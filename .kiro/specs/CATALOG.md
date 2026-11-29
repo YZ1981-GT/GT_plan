@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **814** = 活跃 **4** + 已归档 **810**；
+> **统计**：全部 spec **814** = 活跃 **3** + 已归档 **811**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -28,7 +28,7 @@
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 29 | `backend/app/services/procedure_trim_engine.py` | — |
 | **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 157 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
-| [（未归类）](#domain-unclassified) | 0 | — | — |
+| （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
 ## 公式管理 / 公式推送 / 取数链（51 个）
@@ -1044,6 +1044,7 @@
 | 📦已归档 | [`186-platform-release-blocker-closure`](_archive/186-platform-release-blocker-closure/requirements.md) | 24/24 | 平台发布阻断项收口 — 需求 |
 | 📦已归档 | [`187-platform-performance-residual-findings-closure`](_archive/187-platform-performance-residual-findings-closure/requirements.md) | 40/42 | 平台性能收口的范围外发现 — 需求 |
 | 📦已归档 | [`188-platform-heavy-jobs-and-capacity-closure`](_archive/188-platform-heavy-jobs-and-capacity-closure/requirements.md) | 35/36 | 平台重任务、交互性能与容量闭环 — 需求 |
+| 📦已归档 | [`190-operation-log-and-last-login`](_archive/190-operation-log-and-last-login/requirements.md) | 8/8 | 操作日志与最后登录时间 — 需求 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |
@@ -1111,7 +1112,6 @@
 | 📦已归档 | [`multi-standard-unification`](_archive/05-business-features/multi-standard-unification/requirements.md) ⧉platform | 26/26 | 需求文档：多准则状态统一（multi-standard-unification） |
 | 📦已归档 | [`multi-worker-readiness`](_archive/12-2026-06-23-batch/multi-worker-readiness/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`n1-deferred-tax-assets`](_archive/05-business-features/n1-deferred-tax-assets/requirements.md) ⧉platform | 34/34 | Requirements Document: N1 递延所得税资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`operation-log-and-last-login`](operation-log-and-last-login/requirements.md) | 8/8 | 操作日志与最后登录时间 — 需求 |
 | 📦已归档 | [`partner-dashboard`](_archive/05-business-features/partner-dashboard/requirements.md) | 26/27 | Requirements Document — 合伙人仪表盘 (Partner Dashboard) |
 | 📦已归档 | [`pg-pooling-and-load-test`](_archive/04-infra-architecture/pg-pooling-and-load-test/requirements.md) | 11/13 | Requirements: PG 连接池化 + 6000 并发压测（PgBouncer + Locust） |
 | 📦已归档 | [`phase0-infrastructure`](_archive/01-phase-foundation/phase0-infrastructure/requirements.md) | 78/78 | 需求文档：第零阶段 — 技术基础设施 |

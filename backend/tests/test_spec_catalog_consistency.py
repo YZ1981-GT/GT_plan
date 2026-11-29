@@ -50,8 +50,12 @@ def test_catalog_is_not_drifted() -> None:
 def test_catalog_links_resolve() -> None:
     """CATALOG 内每条内部链接目标必须存在。"""
     text = CATALOG.read_text(encoding="utf-8")
-    links = [lk for lk in re.findall(r"\]\(([^)]+)\)", text) if not lk.startswith("http")]
-    missing = [lk for lk in links if not (CATALOG.parent / lk).exists()]
+    links = [lk for lk in re.findall(r"\]\(([^)]+)\)", text) if not lk.startswith(("http", "#"))]
+    # 文内锚点（#domain-xxx）单独核对：必须有对应的 <a id=...>
+    anchors = set(re.findall(r'<a id="([^"]+)"', text))
+    dangling = [lk for lk in re.findall(r"\]\(#([^)]+)\)", text) if lk not in anchors]
+    assert not dangling, f"{len(dangling)} 个文内锚点无目标，前 5：{dangling[:5]}"
+    missing = [lk for lk in links if not (CATALOG.parent / lk.split("#")[0]).exists()]
     assert not missing, f"{len(missing)} 条链接点不开，前 5：{missing[:5]}"
 
 

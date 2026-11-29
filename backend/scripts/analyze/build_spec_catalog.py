@@ -253,6 +253,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^109-excel-style", ["platform"]),
     (r"^121-formula-provenance", ["formula", "note"]),
     (r"^151-audit-log-chain", ["platform"]),
+    (r"^190-operation-log", ["platform"]),
     (r"^157-check-contract", ["formula", "note"]),
     (r"^158-consol-note-save", ["consol", "note"]),
     (r"^168-note-disclosure-formula-and-consolidation", ["note", "consol", "formula"]),
@@ -434,7 +435,9 @@ def render() -> tuple[str, dict]:
         lines.append(
             f"| **[{dom['name']}](#domain-{dom['key']})** | {len(items)} | {anchor} | {fe} |"
         )
-    lines.append(f"| [（未归类）](#domain-unclassified) | {len(unclassified)} | — | — |")
+    # 锚点只在存在未归类 spec 时才生成，空时不给链接，避免悬空锚点
+    uncls_label = "[（未归类）](#domain-unclassified)" if unclassified else "（未归类）"
+    lines.append(f"| {uncls_label} | {len(unclassified)} | — | — |")
     lines.append("")
 
     return "\n".join(lines) + "\n", {"rows": rows, "by_key": by_key, "unclassified": unclassified, "dom_names": dom_names}
