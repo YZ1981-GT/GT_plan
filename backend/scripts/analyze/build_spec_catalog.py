@@ -444,9 +444,11 @@ def render_domain_sections(ctx: dict) -> str:
     lines: list[str] = []
     for dom in DOMAINS:
         items = ctx["by_key"][dom["key"]]
+        # 锚点无条件输出：概览表对每个域都写了 #domain-{key} 跳转链，
+        # 域空时若不写锚点，链接就是死链（守卫 test_catalog_links_resolve 按定义集判）
+        lines.append(f'<a id="domain-{dom["key"]}"></a>')
         if not items:
             continue
-        lines.append(f'<a id="domain-{dom["key"]}"></a>')
         lines.append(f"## {dom['name']}（{len(items)} 个）")
         lines.append("")
         lines.append("| 状态 | Spec | 进度 | 需求标题 |")
@@ -462,8 +464,10 @@ def render_domain_sections(ctx: dict) -> str:
         lines.append("")
         lines.append("[↑ 返回概览](#top)")
         lines.append("")
+    # 未归类锚点同样无条件输出：概览表恒写 #domain-unclassified 跳转链，
+    # 未归类为 0 时若不写锚点即死链（与域锚点同一判据）
+    lines.append('<a id="domain-unclassified"></a>')
     if ctx["unclassified"]:
-        lines.append('<a id="domain-unclassified"></a>')
         lines.append(f"## 未归类（{len(ctx['unclassified'])} 个）")
         lines.append("")
         lines.append("| 状态 | Spec | 需求标题 |")

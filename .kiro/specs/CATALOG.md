@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **814** = 活跃 **4** + 已归档 **810**；
+> **统计**：全部 spec **815** = 活跃 **5** + 已归档 **810**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -25,7 +25,7 @@
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 26 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 11 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
-| **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 29 | `backend/app/services/procedure_trim_engine.py` | — |
+| **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 30 | `backend/app/services/procedure_trim_engine.py` | — |
 | **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 157 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | [（未归类）](#domain-unclassified) | 0 | — | — |
@@ -984,7 +984,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-procedure"></a>
-## 程序裁剪 / 生成 / 委派 / 权限（29 个）
+## 程序裁剪 / 生成 / 委派 / 权限（30 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1001,6 +1001,7 @@
 | 📦已归档 | [`a-review-checklist-rbac`](_archive/12-2026-06-23-batch/a-review-checklist-rbac/requirements.md) ⧉cycle | 31/40 | Requirements Document |
 | 📦已归档 | [`authorization-enforcement-baseline`](_archive/12-2026-06-23-batch/authorization-enforcement-baseline/requirements.md) | 15/15 | Requirements Document |
 | 📦已归档 | [`custom-query-authorization-hardening`](_archive/12-2026-06-23-batch/custom-query-authorization-hardening/design.md) ⧉global-modules | 13/13 | Custom Query Authorization Hardening — Bugfix Design |
+| 🟢活跃 | [`org-branch-hierarchy-permission`](org-branch-hierarchy-permission/requirements.md) | 0/10 | 组织层级与分公司数据权限（方案 B，实体级）— 需求 |
 | 📦已归档 | [`phase2-role-experience-boost`](_archive/01-phase-foundation/phase2-role-experience-boost/requirements.md) | 32/32 | Requirements Document — Phase 2 角色体验提升 |
 | 📦已归档 | [`platform-context-permission-foundation`](_archive/04-infra-architecture/platform-context-permission-foundation/requirements.md) ⧉platform | 111/111 | 需求文档：平台上下文、年度与权限基础统一 |
 | 📦已归档 | [`platform-role-workbench-quality-loop`](_archive/04-infra-architecture/platform-role-workbench-quality-loop/requirements.md) ⧉platform | 111/111 | 需求文档：五类角色作业台与质量闭环 |
@@ -1210,3 +1211,5 @@
 | 📦已归档 | [`template-library-formula-preset-custom`](_archive/05-business-features/template-library-formula-preset-custom/requirements.md) | 16/16 | Requirements Document |
 
 [↑ 返回概览](#top)
+
+<a id="domain-unclassified"></a>

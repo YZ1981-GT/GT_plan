@@ -48,11 +48,34 @@ def test_catalog_is_not_drifted() -> None:
 
 
 def test_catalog_links_resolve() -> None:
-    """CATALOG 内每条内部链接目标必须存在。"""
+    """CATALOG 内每条内部链接目标必须存在。
+
+    两类目标判据不同：
+    - 文件链接（`tasks.md` 等）：按磁盘文件存在性判；
+    - 页内锚点（`#domain-*`、`#top`）：按文中 `<a id="...">` 定义判——
+      它们不是文件路径，拿 `.exists()` 判会恒假阴（2026-11-29 修复的预存恒红）。
+    """
     text = CATALOG.read_text(encoding="utf-8")
-    links = [lk for lk in re.findall(r"\]\(([^)]+)\)", text) if not lk.startswith("http")]
-    missing = [lk for lk in links if not (CATALOG.parent / lk).exists()]
-    assert not missing, f"{len(missing)} 条链接点不开，前 5：{missing[:5]}"
+    anchors = set(re.findall(r'<a id="([^"]+)"></a>', text))
+    file_links: list[str] = []
+    page_anchors: list[str] = []
+    for lk in re.findall(r"\]\(([^)]+)\)", text):
+        if lk.startswith("http"):
+            continue
+        if lk.startswith("#"):
+            page_anchors.append(lk[1:])
+        else:
+            file_links.append(lk)
+    # 判据防空转：两类链接都必须解析到非空集合
+    assert file_links, "没解析到任何文件链接（判据抽不到值）"
+    assert page_anchors, "没解析到任何页内锚点（判据抽不到值）"
+    missing_files = [lk for lk in file_links if not (CATALOG.parent / lk).exists()]
+    missing_anchors = [a for a in page_anchors if a not in anchors]
+    assert not missing_files, f"{len(missing_files)} 条文件链接点不开，前 5：{missing_files[:5]}"
+    assert not missing_anchors, (
+        f"{len(missing_anchors)} 条页内锚点无 <a id> 定义（域 0 个 spec 时概览表仍写链接即此形态），"
+        f"前 5：{missing_anchors[:5]}"
+    )
 
 
 def test_catalog_stats_are_self_consistent() -> None:
