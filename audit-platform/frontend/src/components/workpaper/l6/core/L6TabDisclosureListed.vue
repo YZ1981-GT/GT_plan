@@ -304,7 +304,11 @@ async function syncToDisclosureNotes(): Promise<void> {
 
 function jumpToNote() {
   const route = buildNoteJumpRoute(props.projectId, 'L6', 'listed')
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('缺少项目上下文，无法跳转附注')
+  }
 }
 
 function handleAI(section: string) {

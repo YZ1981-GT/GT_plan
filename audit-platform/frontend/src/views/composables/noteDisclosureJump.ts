@@ -509,15 +509,18 @@ export function isH1FixedAssetNoteSection(noteSection: string): boolean {
 }
 
 /**
- * 是否像 H3 投资性房地产相关附注节（五、21 / 八、22）。
- * 权威 note_template_variant_matrix.json · tou_zi_xing_fang_di_chan：上市→五、21，国企→八、22。
+ * 是否像 H3 投资性房地产相关附注节（五、21 / 八、21）。
+ * 权威 note_template_variant_matrix.json · tou_zi_xing_fang_di_chan：上市→五、21，国企→八、21
+ * （模板与真库 section_title 均为「投资性房地产」；登记表 H3 soe=八、21 同值）。
  * 单/双位数字须**精确===**匹配（五、21 禁 startsWith，防误伤五、210 类未来章节）。
  * 关键词"投资性房地产"兜底。
+ * 🔴 历史笔误勘误（2026-11-29）：原八、22 分支会把固定资产章（isH1 同值）在此处
+ * 先于 isH1 命中，国企固定资产章「跳披露表」错到 H3 披露表；八、22 归 isH1。
  */
 export function isH3InvestmentPropertyNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、21' || s === '八、22') return true
+  if (s === '五、21' || s === '八、21') return true
   if (s === '投资性房地产' || (s.includes('投资性房地产') && !s.includes('累计折旧'))) return true
   return false
 }

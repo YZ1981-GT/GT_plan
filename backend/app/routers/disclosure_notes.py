@@ -409,6 +409,10 @@ async def set_formula_gray(
     flag_modified(project, "wizard_state")
 
     await db.flush()
+    # 平台约定「service 只 flush、router 端点显式 commit」（get_db 只 close 不 commit，
+    # 去掉这行 = 写入静默丢失）。不走 DisclosureMutationCoordinator 的理由：本端点只写
+    # project.wizard_state 一个 bool（非附注域数据），无并发冲突面、无事件联动，
+    # 同值重复写天然幂等。
     await db.commit()
 
     return {
@@ -1661,6 +1665,14 @@ async def ai_fill_note_section(
     - message_id：服务端为本次草稿签发的 assistant 消息 ID，供 ``/api/ai-chat/adopt``
       按 ID 读取权威正文（dsh-agent-panel-integration Req 8.1）。章节未实例化或
       reference_only（无生成正文）时为 ``None``，此时不可采纳。
+
+    鉴权口径（readonly 的理由，2026-11-29 复核补充）：本端点**不写** DisclosureNote /
+    note_* 表，附注内容只能经采纳流（``/api/ai-chat/adopt``，带 review 级门）落库。
+    唯一副作用是 ``_issue_note_draft_message`` 写一条 ``ai_chat_message``（assistant 草稿
+    登记 = 采纳契约的权威正文锚点），属会话域数据而非附注域写入，且写入失败 fail-open
+    只回 ``message_id=None`` 让前端禁用采纳。因此「readonly + 登录成员即可预览」是刻意
+    设计；若将来要把「触发 LLM 调用」也按写权限收口，改挂 ``require_note_edit_access``
+    并同步前端按钮门控即可。
     """
     from app.models.knowledge_models import KnowledgeDocument
     from app.services.note_knowledge_enricher import NoteKnowledgeEnricher
@@ -1799,6 +1811,8 @@ async def batch_ai_fill_notes(
 
     每章独立生成稳定 ``generation_id/message_id``；浏览器丢失响应后以同一
     idempotency_key 重放即可取回原任务，采纳已有 message，不再重新调用模型。
+    鉴权 readonly 与单章 ai-fill 同口径：本端点只建任务（platform_jobs 域），
+    附注内容仍须经采纳流落库。
     """
     from app.routers.ai_task_jobs import AiTaskJobCreate, create_job
 

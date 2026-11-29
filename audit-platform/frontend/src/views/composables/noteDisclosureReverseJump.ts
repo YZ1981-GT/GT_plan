@@ -48,7 +48,9 @@ export const DISCLOSURE_NOTE_SECTION_MAP: Record<string, NoteSectionVariants> = 
   // 故 map 只登记主节（章节号权威 note_template_variant_matrix.json · chang_qi_gu_quan_tou_zi）。
   G7: { listed: '五、18', soe: '八、18' },
   H1: { listed: '五、22', soe: '八、22' }, // 固定资产
-  H3: { listed: '五、21', soe: '八、22' }, // 投资性房地产（注：国企版附注章节与固定资产同号八、22，靠内容区分）
+  H3: { listed: '五、21', soe: '八、21' }, // 投资性房地产（权威 = note_template_variant_matrix ·
+  // tou_zi_xing_fang_di_chan soe_standalone=八、21；模板与真库 section_title 均为「投资性房地产」。
+  // 原注释「国企版与固定资产同号八、22」及正向 isH3 的 八、22 分支是历史笔误，守卫已对拍登记表）
   H8: { listed: '五、25', soe: '八、26' }, // 使用权资产
   H9: { listed: '五、47', soe: '八、52' }, // 租赁负债
   I1: { listed: '五、26', soe: '八、27' }, // 无形资产
@@ -73,7 +75,9 @@ export const DISCLOSURE_NOTE_SECTION_MAP: Record<string, NoteSectionVariants> = 
   K3: { listed: '五、42', soe: '八、42' },  // 其他应付款
   K4: { listed: '五、44', soe: '八、48' },  // 其他流动负债
   K5: { listed: '五、50', soe: '八、55' },  // 预计负债
-  K6: { listed: '持有待售资产', soe: '八、12' }, // 持有待售资产
+  // K6 持有待售资产：权威 = note_template_variant_matrix（登记表 listed=五、11「持有待售资产和持有待售负债」
+  // / soe=八、12）。原 listed 用标题「持有待售资产」走 resolveSectionInList 模糊解析，现改精确编号。
+  K6: { listed: '五、11', soe: '八、12' }, // 持有待售资产和持有待售负债
   K7: { listed: '五、51', soe: '八、56' },  // 递延收益
   K8: { listed: '五、64', soe: '八、65' },  // 销售费用
   K9: { listed: '五、65', soe: '八、66' },  // 管理费用
@@ -89,15 +93,24 @@ export const DISCLOSURE_NOTE_SECTION_MAP: Record<string, NoteSectionVariants> = 
   N1: { listed: '五、30', soe: '八、31' }, // 递延所得税资产（和递延所得税负债）
   N2: { listed: '五、41', soe: '八、41' }, // 应交税费
   N4: { listed: '五、63', soe: null }, // 税金及附加（仅上市有独立章节）
-  N5: { listed: null, soe: '八、78' }, // 所得税费用（上市有 五、81，跳转未接，见 isN5IncomeTaxExpenseNoteSection）
+  N5: { listed: '五、81', soe: '八、78' }, // 所得税费用（权威 note_template_variant_matrix ·
+  // suo_de_shui_fei_yong listed_standalone=五、81，2026-11-29 补上；此前 listed=null 使上市公司
+  // 项目点「跳转附注」恒报「缺少项目上下文」——真实原因是映射缺失）
   // L1 短期借款（权威 note_template_variant_matrix.json · duan_qi_jie_kuan）
   L1: { listed: '五、33', soe: '八、33' }, // 短期借款
   // L3 长期借款（权威 note_template_variant_matrix.json · chang_qi_jie_kuan）
   L3: { listed: '五、45', soe: '八、49' }, // 长期借款
   // L5 长期应付款（权威 note_template_variant_matrix.json · chang_qi_ying_fu_kuan）
   L5: { listed: '五、48', soe: '八、53' }, // 长期应付款
+  // L6 专项应付款：无独立章节，与 L5 共章节（l5NoteSectionMap.ts 头注释：源 xlsx 两版
+  // 都写「【长期应付款与专项应付款的合计数披露详见P5-1】」；L6 推「专项应付款」子表
+  // 到 L5 章节，靠 sub_table_data 按 key 浅合并）。反向跳转同样指向 L5 章节。
+  L6: { listed: '五、48', soe: '八、53' }, // 专项应付款 → 长期应付款章节
   // L7 其他非流动负债（权威 note_template_variant_matrix.json · qi_ta_fei_liu_dong_fu_zhai）
   L7: { listed: '五、52', soe: '八、57' }, // 其他非流动负债
+  // L8 财务费用（权威 note_template_variant_matrix.json · cai_wu_fei_yong，
+  // 与 l8NoteSectionMap.ts L8_NOTE_SECTION、登记表 L8 三处同值）
+  L8: { listed: '五、67', soe: '八、68' }, // 财务费用
   // M 循环权益类（权威 note_template_variant_matrix.json）
   M2: { soe: '八、58' },                    // 实收资本（仅国企）
   M3: { listed: '五、56' },                  // 库存股（仅上市）
@@ -111,6 +124,16 @@ export const DISCLOSURE_NOTE_SECTION_MAP: Record<string, NoteSectionVariants> = 
   H4: { listed: '五、23', soe: '八、23' }, // 工程物资 → 在建工程章节
   // H6 固定资产清理推送到 H1 固定资产附注章节（子表），反向跳转同样指向固定资产章节。
   H6: { listed: '五、22', soe: '八、22' }, // 固定资产清理 → 固定资产章节
+  // 以下 7 码：后端登记表（note_workpaper_sync_registry.json）有、披露 Tab 宿主已接
+  // buildNoteJumpRoute 或可接，2026-11-29 对拍补齐（原缺失导致宿主跳转恒 null 死按钮）：
+  H7: { listed: '五、24', soe: '八、24' },   // 生产性生物资产
+  J2: { listed: '五、49', soe: '八、54' },  // 长期应付职工薪酬
+  // 应付利息（L2）/ 应付股利（M1）/ 其他应付款（K3）三码共用「其他应付款」章节（登记表现状，
+  // 应付利息 / 应付股利是其他应付款的子项），反向跳转同章节属导航共用，不涉及数据所有权。
+  L2: { listed: '五、42', soe: '八、42' },  // 应付利息 → 其他应付款章节
+  L4: { listed: '五、46', soe: '八、50' },  // 应付债券
+  M1: { listed: '五、42', soe: '八、42' },  // 应付股利 → 其他应付款章节
+  M8: { listed: '五、60', soe: '八、94' },  // 一般风险准备
   // J1 应付职工薪酬（五、40 / 八、40，J1 独占，不与 J2 共用；精确===匹配）
   J1: { listed: '五、40', soe: '八、40' },
   // F3 应付票据（五、36 / 八、36）

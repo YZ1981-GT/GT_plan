@@ -236,8 +236,9 @@ describe('reverse jump · N1 递延所得税资产', () => {
     expect(known.soe.size).toBeGreaterThan(50)
     expect(known.listed).toContain('五、78')
 
-    // K6 上市「持有待售资产」是标题定位（模板无独立编号节），按标题由 resolveSectionInList 解析，不在本守卫内
-    const TITLE_LOCATED = new Set(['K6:listed'])
+    // K6 上市已改精确编号 五、11（2026-11-29），TITLE_LOCATED 白名单清空；
+    // 后续若再出现「模板无独立编号节、按标题定位」的条目，在此登记并写明原因。
+    const TITLE_LOCATED = new Set<string>([])
     const offenders: string[] = []
     let checked = 0
     for (const [wp, v] of Object.entries(DISCLOSURE_NOTE_SECTION_MAP)) {
@@ -252,5 +253,21 @@ describe('reverse jump · N1 递延所得税资产', () => {
     expect(offenders).toEqual([])
     // 改挂前的上市旧编号（「三」章下的截断值）不得再出现在映射里
     expect(Object.values(DISCLOSURE_NOTE_SECTION_MAP).filter(v => String(v.listed ?? '').startsWith('三、'))).toEqual([])
+  })
+})
+
+// N5 所得税费用（2026-11-29 补 listed=五、81，权威 matrix · suo_de_shui_fei_yong）
+describe('reverse jump · N5 所得税费用', () => {
+  it('maps N5 listed→五、81 soe→八、78 and builds routes', () => {
+    expect(DISCLOSURE_NOTE_SECTION_MAP.N5).toEqual({ listed: '五、81', soe: '八、78' })
+    expect((buildNoteJumpRoute('p1', 'N5', 'listed') as any).query)
+      .toEqual({ section: '五、81', noteTemplate: 'listed' })
+    expect((buildNoteJumpRoute('p1', 'N5', 'soe') as any).query)
+      .toEqual({ section: '八、78', noteTemplate: 'soe' })
+  })
+
+  it('与正向 isN5IncomeTaxExpenseNoteSection 判定一致（八、78 / 标题）', async () => {
+    const fwd = await import('../noteDisclosureJump')
+    expect(fwd.isN5IncomeTaxExpenseNoteSection('八、78')).toBe(true)
   })
 })
