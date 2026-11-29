@@ -55,6 +55,22 @@ def audited_baddebt(entries: Mapping[str, Any]) -> float:
     return _round2(sum(_row_audited(entries, "baddebt", rk) for rk in PORTFOLIO_ROW_KEYS))
 
 
+def has_audited_inputs(entries: Mapping[str, Any]) -> bool:
+    """K1-1 审定表是否存过任何一个组合行条目（未审 / AJE / RJE 任一非空）。
+
+    一个都没存过（底稿还没建立明细、没从四表带入）⇒ 审定合计不是「0」而是「取不到」：
+    附注主表不得拿它写 0（与试算表审定数不符，合计行还会跟着重算成 0）。
+    """
+    for prefix in ("receivable", "baddebt"):
+        for row_key in PORTFOLIO_ROW_KEYS:
+            base = f"K1-1-{prefix}-{row_key}"
+            for suffix in ("unadj", "aje", "rje"):
+                raw = entries.get(f"{base}-{suffix}")
+                if raw is not None and str(raw).strip() != "":
+                    return True
+    return False
+
+
 def audited_net(entries: Mapping[str, Any]) -> float:
     """净值审定合计 = 原值合计 − 坏账合计。"""
     return _round2(audited_receivable(entries) - audited_baddebt(entries))

@@ -167,13 +167,22 @@ class TestK1NoteRows:
         assert rows[0]["ending"] == 100.0
         assert rows[0]["ending_resolved"] is True
 
-    def test_empty_entries_ending_zero(self):
-        """空 entries 时 ending=0（k1_calc 缺项=0 口径）。"""
+    def test_empty_entries_ending_is_unresolved_not_zero(self):
+        """K1-1 一个组合行条目都没存过 ⇒ 期末「取不到」，不能当 0 写进附注（试算表有余额时会写出 0）。"""
         binding = K1Binding()
         binding._last_tb_data = _make_tb_snapshot().tb_data
         rows = binding.note_rows({}, "listed", _make_rule())
-        assert rows[0]["ending"] == 0.0
-        assert rows[0]["ending_resolved"] is True
+        assert rows[0]["ending_resolved"] is False
+        assert k1_calc.has_audited_inputs({}) is False
+        assert k1_calc.has_audited_inputs({"K1-1-receivable-r0-unadj": "  "}) is False
+
+    def test_any_stored_row_makes_missing_items_count_as_zero(self):
+        """已有明细时缺项仍按 0 算（原口径）：只存了一格，其余缺项为 0，期末已取到。"""
+        binding = K1Binding()
+        binding._last_tb_data = _make_tb_snapshot().tb_data
+        rows = binding.note_rows({"K1-1-receivable-r0-unadj": "100"}, "listed", _make_rule())
+        assert rows[0]["ending"] == 100.0 and rows[0]["ending_resolved"] is True
+        assert k1_calc.has_audited_inputs({"K1-1-baddebt-r3-rje": "0"}) is True, "0 是存过的值，不是缺失"
 
     def test_output_format_matches_e1_note_rows(self):
         """输出 dict 的 key 集合与 E1 note_rows 格式一致。"""

@@ -273,7 +273,8 @@ class K1Binding:
         """
         # ending 从 entries 取审定净值
         ending = k1_calc.audited_net(entries)
-        ending_resolved = True  # entries 始终可算（缺项 = 0）
+        # 缺项按 0 算只在「已有明细」时成立；明细一个都没存过 ⇒ 取不到，不写 0（引擎对 unresolved 记跳过）
+        ending_resolved = k1_calc.has_audited_inputs(entries)
 
         # opening 从 TB 年初余额取（load_sources 时已缓存）
         tb_data = self._last_tb_data
