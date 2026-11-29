@@ -6,13 +6,15 @@
 - 只改：存储为 manual、值为空、``_cell_meta.manual_value`` 为空、且现行 binding 对这一格没有自动取数来源（与生成同一判定
   ``binding_cell_unbound``）。用户「一键清除公式」改成 manual 的格（binding 有自动来源）、有值或有预填 / 备份值的格不动；
 - 改法：去掉该格的 ``_cell_modes`` 键，``_cell_meta`` 记 ``unbound``；``_tables`` 各表与顶层 ``rows``（首表镜像）各自按格判定；
-- 默认只出报告；``--apply`` 只对项目名带「【测试】」的项目实写（真实项目只出报告），写前把原 ``table_data`` 备份到
+- 默认只出报告；``--apply`` 只对项目名带「【测试】」的项目实写；真实项目须再显式带 ``--allow-real-project <该项目 id>``
+  （id 必须与 ``--project`` 里的某一个相同，用户逐项目放行才用），写前把原 ``table_data`` 备份到
   ``backend/backups/``，逐条只更新 ``table_data`` 一列（不盖「最近一次编辑」：这是数据修复，不是人工编辑）。
 
 用法::
 
     python backend/scripts/fix/fix_note_manual_placeholders.py --project <uuid> [--year 2025]          # 报告
     python backend/scripts/fix/fix_note_manual_placeholders.py --project <uuid> --apply               # 只限【测试】项目
+    python backend/scripts/fix/fix_note_manual_placeholders.py --project <uuid> --apply --allow-real-project <uuid>
     python backend/scripts/fix/fix_note_manual_placeholders.py --all                                  # 全部项目只出报告
 """
 from __future__ import annotations
@@ -126,7 +128,8 @@ def apply_plan(table_data: dict, changes: list[dict]) -> dict:
     return out
 
 
-async def run(project_ids: list[UUID] | None, year: int | None, apply: bool) -> int:
+async def run(project_ids: list[UUID] | None, year: int | None, apply: bool,
+              allow_real: frozenset[UUID] = frozenset()) -> int:
     import sqlalchemy as sa
 
     from app.core.database import async_session
@@ -162,8 +165,8 @@ async def run(project_ids: list[UUID] | None, year: int | None, apply: bool) -> 
                   + (f"；不动：{dict(skipped)}" if skipped else ""))
             if not apply or not plans:
                 continue
-            if TEST_PROJECT_MARK not in (name or ""):
-                print(f"  ↳ 不是【测试】项目：只出报告，不写入")
+            if TEST_PROJECT_MARK not in (name or "") and pid not in allow_real:
+                print(f"  ↳ 不是【测试】项目：只出报告，不写入（真实项目须 --allow-real-project {pid}）")
                 continue
             BACKUP_DIR.mkdir(parents=True, exist_ok=True)
             backup = BACKUP_DIR / f"note_manual_placeholders_{str(pid)[:8]}_{datetime.now():%Y%m%d_%H%M%S}.json"
@@ -186,11 +189,16 @@ def main(argv: list[str] | None = None) -> int:
     target.add_argument("--project", action="append", type=UUID, help="项目 id（可重复）")
     target.add_argument("--all", action="store_true", help="全部项目（只出报告）")
     parser.add_argument("--year", type=int, default=None)
-    parser.add_argument("--apply", action="store_true", help="实写（只限【测试】项目）")
+    parser.add_argument("--apply", action="store_true", help="实写（【测试】项目；真实项目须再带 --allow-real-project）")
+    parser.add_argument("--allow-real-project", action="append", type=UUID, default=[],
+                        help="放行实写的真实项目 id（必须同时出现在 --project 里；可重复）")
     args = parser.parse_args(argv)
     if args.all and args.apply:
-        parser.error("--all 只出报告；实写请逐个 --project 指定【测试】项目")
-    return asyncio.run(run(args.project, args.year, args.apply))
+        parser.error("--all 只出报告；实写请逐个 --project 指定项目")
+    stray = set(args.allow_real_project) - set(args.project or [])
+    if stray:
+        parser.error(f"--allow-real-project 必须同时出现在 --project 里：{sorted(map(str, stray))}")
+    return asyncio.run(run(args.project, args.year, args.apply, frozenset(args.allow_real_project)))
 
 
 if __name__ == "__main__":

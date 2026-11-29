@@ -218,3 +218,35 @@ def test_fix_tool_run_writes_only_test_projects_with_backup(tmp_path, monkeypatc
         written = db.updates[0].compile().params["table_data"]
         with patch("app.services.note_template_bindings_loader.get_binding_for_section", return_value=BINDING):
             assert written == FIX.apply_plan(_note(), FIX.plan_note(_note(), "五、1")[0])
+
+
+def _run_real_project(tmp_path, monkeypatch, allow):
+    pid = uuid4()
+    note = SimpleNamespace(id=uuid4(), note_section="五、1", year=2025, table_data=_note())
+    db = _FakeDb([(pid, "某医药公司_2025")], [note])
+    monkeypatch.setattr(FIX, "BACKUP_DIR", tmp_path)
+    with (patch("app.core.database.async_session", db.session),
+          patch("app.services.note_template_bindings_loader.get_binding_for_section", return_value=BINDING)):
+        assert asyncio.run(FIX.run(None, None, True, frozenset({pid}) if allow else frozenset())) == 0
+    return db, list(tmp_path.glob("note_manual_placeholders_*.json"))
+
+
+def test_fix_tool_real_project_written_only_when_explicitly_allowed(tmp_path, monkeypatch):
+    db, backups = _run_real_project(tmp_path, monkeypatch, allow=True)
+    assert (len(db.updates), db.commits, len(backups)) == (1, 1, 1), "放行的真实项目：先备份再写"
+
+
+def test_fix_tool_real_project_not_allowed_stays_report_only(tmp_path, monkeypatch):
+    db, backups = _run_real_project(tmp_path, monkeypatch, allow=False)
+    assert (len(db.updates), db.commits, len(backups)) == (0, 0, 0)
+
+
+def test_fix_tool_allow_real_project_must_also_be_in_project_list(monkeypatch):
+    run = AsyncMock(return_value=0)
+    monkeypatch.setattr(FIX, "run", run)
+    with pytest.raises(SystemExit):
+        FIX.main(["--project", str(uuid4()), "--apply", "--allow-real-project", str(uuid4())])
+    run.assert_not_called()
+    pid = uuid4()
+    assert FIX.main(["--project", str(pid), "--apply", "--allow-real-project", str(pid)]) == 0
+    assert run.call_args.args[3] == frozenset({pid})

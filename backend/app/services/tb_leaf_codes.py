@@ -94,27 +94,58 @@ def select_leaves(
     items = list(rows)
     codes = [_code(code_of(r)) for r in items]
     amounts = [_amount(amount_of(r)) for r in items]
-    leaves = leaf_code_set(codes)
-    picked = [r for r, c in zip(items, codes) if c in leaves]
-    total = sum((a for a, c in zip(amounts, codes) if c in leaves), Decimal("0"))
-
     by_code: dict[str, Decimal] = {}
     for c, a in zip(codes, amounts):
         by_code[c] = by_code.get(c, Decimal("0")) + a
-    leaf_amounts = [(c, by_code[c]) for c in sorted(leaves)]
+    pure_leaves = leaf_code_set(codes)
+    promoted = empty_children_parents(by_code, pure_leaves)
+    leaves = frozenset(
+        c for c in pure_leaves if not any(c != p and c.startswith(p) for p in promoted)
+    ) | promoted
+    picked = [r for r, c in zip(items, codes) if c in leaves]
+    total = sum((a for a, c in zip(amounts, codes) if c in leaves), Decimal("0"))
+
+    leaf_amounts = [(c, by_code[c]) for c in sorted(pure_leaves)]
     warnings: list[dict[str, Any]] = []
-    for parent in sorted(set(by_code) - leaves):
+    for parent in sorted(set(by_code) - pure_leaves):
         leaf_sum = sum((a for c, a in leaf_amounts if c.startswith(parent)), Decimal("0"))
         diff = by_code[parent] - leaf_sum
         if abs(diff) > LEAF_DIFF_TOLERANCE:
+            message = (_empty_children_message(scope, parent, column, by_code[parent]) if parent in promoted
+                       else _message(scope, parent, column, by_code[parent], leaf_sum, diff))
             warnings.append({
                 "code": parent,
                 "parent": by_code[parent],
                 "leaf_sum": leaf_sum,
                 "diff": diff,
-                "message": _message(scope, parent, column, by_code[parent], leaf_sum, diff),
+                "message": message,
             })
     return LeafSelection(rows=picked, total=total, warnings=warnings)
+
+
+def empty_children_parents(by_code: dict[str, Decimal], pure_leaves: frozenset[str]) -> frozenset[str]:
+    """本级有金额、下级科目**每一个**金额都为 0 的父码（取最外层）：下级是空科目骨架，按本级取数。
+
+    导入的试算表常带一套全 0 的下级科目（如 ``2211`` 应付职工薪酬下 ``221101~221104`` 全 0，金额只记在本级）。
+    只取叶子会得 0，把整科目余额丢掉（安徽 2025 实测：E1 / J1 / M2 / N2 被推成 0）。判据是「每一个下级都为 0」
+    而不是「下级合计为 0」：下级正负相抵合计为 0 时仍按叶子取数并照常告警。
+    """
+    out: set[str] = set()
+    for parent in sorted(set(by_code) - pure_leaves, key=len):
+        if any(parent.startswith(p) for p in out):
+            continue  # 祖先已按本级取数
+        if abs(by_code[parent]) <= LEAF_DIFF_TOLERANCE:
+            continue
+        descendants = [c for c in by_code if c != parent and c.startswith(parent)]
+        if descendants and all(by_code[c] == 0 for c in descendants):
+            out.add(parent)
+    return frozenset(out)
+
+
+def _empty_children_message(scope: str, code: str, column: str | None, parent: Decimal) -> str:
+    col = f"（{column}）" if column else ""
+    return (f"{scope}科目 {code}{col}下级科目金额全部为 0，本级金额 {format_amount(parent)}；"
+            f"已按本级金额取数（下级是空科目骨架）")
 
 
 def leaf_total(

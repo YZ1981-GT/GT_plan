@@ -271,18 +271,25 @@ class K1Binding:
         期末 = ``k1_calc.audited_net(entries)``（原值 − 坏账 = 审定净值，从条目计算）；
         期初 = TB ``年初余额``：原值（1221）− 坏账准备（1231-03），试算表口径的上期净值。
         """
-        # ending 从 entries 取审定净值
-        ending = k1_calc.audited_net(entries)
-        # 缺项按 0 算只在「已有明细」时成立；明细一个都没存过 ⇒ 取不到，不写 0（引擎对 unresolved 记跳过）
-        ending_resolved = k1_calc.has_audited_inputs(entries)
+        tb_data = self._last_tb_data
+
+        def _tb_net(column: str) -> float:
+            assert tb_data is not None
+            return _round2(float(tb_data.get(K1_GROSS_CODE, {}).get(column, Decimal("0")))
+                           - sum(float(tb_data.get(c, {}).get(column, Decimal("0"))) for c in K1_PROVISION_CODES))
+
+        # ending：K1-1 审定表有明细 ⇒ 取审定净值（缺项按 0）；一个条目都没存过（底稿还没建立明细）⇒ 退回试算表
+        # 审定净值（与期初同口径）；试算表也取不到 ⇒ 未取到，引擎跳过，不写 0
+        if k1_calc.has_audited_inputs(entries):
+            ending, ending_resolved = k1_calc.audited_net(entries), True
+        elif tb_data is not None:
+            ending, ending_resolved = _tb_net("期末余额"), True
+        else:
+            ending, ending_resolved = 0.0, False
 
         # opening 从 TB 年初余额取（load_sources 时已缓存）
-        tb_data = self._last_tb_data
         if tb_data is not None:
-            def _opening(code: str) -> float:
-                return float(tb_data.get(code, {}).get("年初余额", Decimal("0")))
-
-            opening = _round2(_opening(K1_GROSS_CODE) - sum(_opening(c) for c in K1_PROVISION_CODES))
+            opening = _tb_net("年初余额")
             opening_resolved = True
         else:
             opening = 0.0

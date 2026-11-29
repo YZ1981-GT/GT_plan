@@ -167,14 +167,28 @@ class TestK1NoteRows:
         assert rows[0]["ending"] == 100.0
         assert rows[0]["ending_resolved"] is True
 
-    def test_empty_entries_ending_is_unresolved_not_zero(self):
-        """K1-1 一个组合行条目都没存过 ⇒ 期末「取不到」，不能当 0 写进附注（试算表有余额时会写出 0）。"""
+    def test_empty_entries_fall_back_to_tb_audited_net_not_zero(self):
+        """K1-1 一个组合行条目都没存过 ⇒ 期末退回试算表审定净值（1221 − 1231-03），不按缺项=0 写 0。
+
+        安徽 2025：底稿未建明细时附注 八、9 期末被写成 0，而试算表其他应收款 2.70 亿。
+        """
         binding = K1Binding()
-        binding._last_tb_data = _make_tb_snapshot().tb_data
+        tb = dict(_make_tb_snapshot().tb_data)
+        tb["1221"] = {"期末余额": Decimal("269885933.03"), "年初余额": Decimal("150302795.09")}
+        tb["1231-03"] = {"期末余额": Decimal("900217.36"), "年初余额": Decimal("639230.01")}
+        binding._last_tb_data = tb
         rows = binding.note_rows({}, "listed", _make_rule())
-        assert rows[0]["ending_resolved"] is False
+        assert rows[0]["ending_resolved"] is True
+        assert rows[0]["ending"] == 268985715.67
+        assert rows[0]["opening"] == 149663565.08
         assert k1_calc.has_audited_inputs({}) is False
         assert k1_calc.has_audited_inputs({"K1-1-receivable-r0-unadj": "  "}) is False
+
+    def test_empty_entries_and_no_tb_is_unresolved(self):
+        """明细与试算表都取不到 ⇒ 期末未取到（引擎跳过，不写 0）。"""
+        binding = K1Binding()
+        rows = binding.note_rows({}, "listed", _make_rule())
+        assert rows[0]["ending_resolved"] is False
 
     def test_any_stored_row_makes_missing_items_count_as_zero(self):
         """已有明细时缺项仍按 0 算（原口径）：只存了一格，其余缺项为 0，期末已取到。"""

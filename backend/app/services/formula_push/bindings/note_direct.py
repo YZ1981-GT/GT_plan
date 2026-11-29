@@ -120,6 +120,27 @@ def opening_value(
     return value, resolved, None
 
 
+#: 备抵科目（准则科目表一级码）：余额存正数、在报表里抵减所属资产
+CONTRA_ACCOUNT_PREFIXES: tuple[str, ...] = (
+    "1231",  # 坏账准备
+    "1471",  # 存货跌价准备
+    "1482",  # 持有待售资产减值准备
+    "1502",  # 债权投资减值准备
+    "1512",  # 长期股权投资减值准备
+    "1602",  # 累计折旧
+    "1603",  # 固定资产减值准备
+    "1622",  # 生产性生物资产累计折旧
+    "1632",  # 累计折耗
+    "1702",  # 累计摊销
+    "1703",  # 无形资产减值准备
+    "1712",  # 商誉减值准备
+)
+
+
+def is_contra_code(code: str) -> bool:
+    return any(str(code).startswith(p) for p in CONTRA_ACCOUNT_PREFIXES)
+
+
 def code_note_rows(
     wp_code: str, account_name: str, codes: tuple[str, ...], tb_data: Mapping[str, Mapping[str, Decimal]],
     prior_pl: PriorPlSnapshot | None,
@@ -142,10 +163,14 @@ def code_note_rows(
             row["opening_reason"] = opening_reason
         rows.append(row)
     if len(codes) > 1:
-        missing = next((r for r in rows if not r["opening_resolved"]), None)
+        # 合计只加账面余额科目：备抵科目（坏账 / 跌价 / 减值准备、累计折旧 / 摊销）存正数，原来直接相加
+        # ⇒ 应收账款 1122 + 1231-02 坏账准备当成账面余额（安徽 2025 八、5 小计 649,927,062.83，应为 623,025,343.06）。
+        # 兜底写入的是「减：…准备」之前的账面余额合计（note_total_push.pick_fallback_total），备抵额由附注自己那一行体现
+        gross = [r for r, code in zip(rows, codes) if not is_contra_code(code)]
+        missing = next((r for r in gross if not r["opening_resolved"]), None)
         total = {
             "key": f"{wp_code}-note-total", "label": account_name, "note_label": account_name, "is_total": True,
-            "is_memo": False, "ending": sum(r["ending"] for r in rows), "opening": sum(r["opening"] for r in rows),
+            "is_memo": False, "ending": sum(r["ending"] for r in gross), "opening": sum(r["opening"] for r in gross),
             "ending_resolved": True, "opening_resolved": missing is None,
         }
         if missing is not None and missing.get("opening_reason"):

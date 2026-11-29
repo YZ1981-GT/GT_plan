@@ -457,11 +457,12 @@ class TestNoteRows:
         for r in data_rows:
             assert "无形资产_" in r["label"]
 
-        # 合计行
+        # 合计行 = 账面余额科目之和（备抵 1702 / 1703 不计入，正负号存法都一样）：兜底写的是「减：…」之前的账面余额合计；
+        # 原来三者直接相加，试算表正数口径下得 原值 + 累计摊销 + 减值（安徽 2025 八、5 同类缺陷）
         total = total_rows[0]
         assert total["label"] == "无形资产"
-        expected_ending = 400000.0 + (-120000.0) + (-15000.0)  # = 265000
-        expected_opening = 350000.0 + (-100000.0) + (-10000.0)  # = 240000
+        expected_ending = 400000.0
+        expected_opening = 350000.0
         assert total["ending"] == pytest.approx(expected_ending)
         assert total["opening"] == pytest.approx(expected_opening)
         assert total["ending_resolved"] is True

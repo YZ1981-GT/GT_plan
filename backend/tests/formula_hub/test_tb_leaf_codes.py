@@ -60,7 +60,18 @@ def _gold(rows, amount=_amt):
             (amount(r) for r in leaves if r[0].startswith(p)), D(0))
         if abs(diff) > _TOL:
             warns.add((p, diff))
-    return sum((amount(r) for r in leaves), D(0)), warns
+
+    def code_sum(c):
+        return sum((amount(r) for r in rows if r[0] == c), D(0))
+
+    def empty_children(c):  # 本级有数、每一个下级码金额都为 0
+        desc = {o for o in codes if o != c and o.startswith(c)}
+        return bool(desc) and abs(code_sum(c)) > _TOL and all(code_sum(o) == 0 for o in desc)
+
+    promoted = {c for c in codes if is_parent(c) and empty_children(c)}
+    promoted = {c for c in promoted if not any(c != p and c.startswith(p) for p in promoted)}
+    picked = [r for r in rows if (r[0] in promoted) or (not is_parent(r[0]) and not any(r[0].startswith(p) for p in promoted))]
+    return sum((amount(r) for r in picked), D(0)), warns
 
 
 # ── 纯函数：PBT ───────────────────────────────────────────────────────────────
@@ -108,7 +119,10 @@ def test_pbt_parent_never_counted_and_warning_threshold(rows):
     """选中行恰为叶子（父行不计入）、合计 = 叶子和；告警恰为 |父 − 其下叶子和| > 0.005 的父码，差额与金标准一致。"""
     sel = select_leaves(rows, _code, _amt, column="期末余额", scope="2025 年度试算表")
     codes = {r[0] for r in rows}
-    assert all(not any(o != r[0] and o.startswith(r[0]) for o in codes) for r in sel.rows)
+    sums = {c: sum((r[1] for r in rows if r[0] == c), D(0)) for c in codes}
+    for r in sel.rows:  # 选中行是叶子，或「下级全部为 0」的本级
+        desc = [o for o in codes if o != r[0] and o.startswith(r[0])]
+        assert not desc or all(sums[o] == 0 for o in desc)
     total, warns = _gold(rows)
     assert sel.total == total
     assert {(w["code"], w["diff"]) for w in sel.warnings} == warns
@@ -141,6 +155,34 @@ def test_warning_threshold_boundary(delta, warned):
     sel = select_leaves([("1231", D(90) + delta), ("1231-01", D(40)), ("1231-02", D(50))], _code, _amt)
     assert bool(sel.warnings) is warned
     assert LEAF_DIFF_TOLERANCE == _TOL
+
+
+def test_parent_with_all_zero_children_uses_parent_amount():
+    """安徽 2025：2211 = 12,067,280.12、221101~221104 全 0 ⇒ 按本级取数（原先得 0，把整科目余额丢掉）。"""
+    rows = [("2211", D("12067280.12")), ("221101", D(0)), ("221102", D(0)), ("221103", D(0))]
+    sel = select_leaves(rows, _code, _amt, column="期末余额", scope="2025 年度试算表")
+    assert sel.total == D("12067280.12") and [r[0] for r in sel.rows] == ["2211"]
+    (w,) = sel.warnings
+    assert w["code"] == "2211" and "下级科目金额全部为 0" in w["message"]
+
+
+def test_children_netting_to_zero_are_not_treated_as_empty():
+    """下级正负相抵合计为 0 ≠ 空骨架：仍按叶子取数（0）并告警父子不符。"""
+    sel = select_leaves([("2211", D(100)), ("221101", D(50)), ("221102", D(-50))], _code, _amt)
+    assert sel.total == D(0) and {r[0] for r in sel.rows} == {"221101", "221102"}
+    assert "不一致" in sel.warnings[0]["message"]
+
+
+def test_zero_parent_with_real_children_still_sums_children():
+    """反方向（父 0、子有数，安徽 1231）不受影响：照旧按叶子合计。"""
+    sel = select_leaves([("1231", D(0)), ("1231-01", D(40)), ("1231-02", D(0))], _code, _amt)
+    assert sel.total == D(40)
+
+
+def test_nested_empty_children_promote_outermost_parent_only():
+    rows = [("4001", D(150)), ("400101", D(0)), ("40010101", D(0)), ("400102", D(0))]
+    sel = select_leaves(rows, _code, _amt)
+    assert sel.total == D(150) and [r[0] for r in sel.rows] == ["4001"]
 
 
 def test_nested_parents_warn_each_level():
