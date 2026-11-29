@@ -847,6 +847,10 @@ async def _push_note(
                         # 这一格取不到（如损益类上期没有上年数据）：合计格不写，该字段的逐行记录如实记跳过
                         unresolved_fields[field_name] = (source_row.get(f"{value_key}_reason")
                                                          or "底稿未取到该行数值（本项目无此科目）")
+                if not is_single:  # 备抵科目写「减：…准备」行（只在兜底写的是账面余额合计时）
+                    wrote |= note_total_push.push_contra_row(
+                        ctx, rule=rule, section=section, table_name=table_name, table=table, note_rows=all_note_rows,
+                        total_idx=total_idx, paper=paper, record=_record_note, note_addr_id=note_addr_id)
                 skip_total_recalc = True  # 已直接写入合计行，跳过后续重算
                 # fallback_wrote 仅在至少一个字段真正调用了 _push_note_cell 时为 True
                 # （所有 resolved=False 时兜底路径进入但没写——per-row skip 应保持 skipped）

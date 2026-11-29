@@ -161,6 +161,8 @@ def code_note_rows(
         }
         if opening_reason:
             row["opening_reason"] = opening_reason
+        if len(codes) > 1 and is_contra_code(code):
+            row["contra"] = True  # 备抵科目：兜底时写进附注「减：…准备」行（note_total_push.push_contra_row）
         rows.append(row)
     if len(codes) > 1:
         # 合计只加账面余额科目：备抵科目（坏账 / 跌价 / 减值准备、累计折旧 / 摊销）存正数，原来直接相加

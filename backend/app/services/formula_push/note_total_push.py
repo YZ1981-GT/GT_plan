@@ -19,8 +19,8 @@ from app.services.formula_push.policy import Decision, decide_note
 from app.services.formula_push.results import BLOCKED, PushItem
 from app.services.formula_push.rules import PushRule
 
-__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "find_total_by_label", "note_keep_reason", "pick_fallback_total",
-           "push_note_cell", "push_note_total", "with_ownership"]
+__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "find_provision_row", "find_total_by_label", "note_keep_reason",
+           "pick_fallback_total", "push_contra_row", "push_note_cell", "push_note_total", "with_ownership"]
 
 PERIOD_LABELS: dict[str, str] = {"end": "期末", "prior": "期初"}
 #: 分「账面余额 / 减值准备 / 账面价值」三列写的字段：旧格式表（按列序存数）只认得出期末 / 期初金额列，这几列不按位置猜
@@ -105,6 +105,43 @@ def pick_fallback_total(rows: Any) -> tuple[int | None, str | None]:
             return gross[0], None
     labels = "、".join(note_writer.row_label(rows[i]) or "（无名）" for i in candidates)
     return None, f"表里有 {len(candidates)} 个合计行（{labels}），不知道科目余额该写哪一行，不兜底"
+
+
+def find_provision_row(rows: Any) -> int | None:
+    """表里唯一一行「减：…准备」（非合计行）的行号；没有或多于一行 ⇒ None。"""
+    hits = [
+        i for i, row in enumerate(rows or [])
+        if isinstance(row, dict) and not (row.get("is_total") or row.get("row_type") in ("total", "subtotal"))
+        and _PROVISION_RE.fullmatch(note_writer.row_label(row).replace(" ", ""))
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
+def push_contra_row(
+    ctx: _SkipCtx, *, rule: PushRule, section: str, table_name: str, table: note_writer.NoteTable,
+    note_rows: list[dict], total_idx: int, paper: Any, record: Callable[..., None],
+    note_addr_id: Callable[[str, str, str, str], str],
+) -> bool:
+    """科目余额兜底写进了账面余额合计（「减：…准备」之前那一行）时，把备抵科目（取数行 ``contra=True``）写进该备抵行。
+
+    原先只写账面余额、备抵行留空 ⇒ 最终合计（账面价值）被附注公式算成「账面余额 − 空」，与报表净额不符
+    （安徽 2025 八、5：合计 623,025,343.06，报表应收账款 596,123,623.29）。只在备抵行恰好一行、且在兜底合计行之后时写。
+    """
+    contra = [r for r in note_rows if r.get("contra")]
+    index = find_provision_row(table.rows)
+    if not contra or index is None or index <= total_idx:
+        return False
+    row = table.rows[index]
+    label = note_writer.row_label(row) or "减：准备"
+    wrote = False
+    for field_name in rule.target.fields:
+        value_key, period = note_writer.NOTE_FIELDS[field_name]
+        if not all(r.get(f"{value_key}_resolved") for r in contra):
+            continue
+        value = sum(float(r[value_key]) for r in contra)
+        wrote |= push_note_cell(ctx, rule=rule, section=section, addr=note_addr_id(section, table_name, label, period),
+                                table=table, row=row, field_name=field_name, value=value, paper=paper, record=record)
+    return wrote
 
 
 def note_keep_reason(mode: str | None, decision: Decision) -> str | None:

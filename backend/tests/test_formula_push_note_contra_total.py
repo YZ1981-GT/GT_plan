@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
+
 from app.services.formula_push.bindings.note_direct import (
     CONTRA_ACCOUNT_PREFIXES,
     code_note_rows,
@@ -40,3 +42,72 @@ def test_contra_prefix_table():
     assert is_contra_code("1231-02") and is_contra_code("1602") and is_contra_code("170301")
     assert not is_contra_code("1122") and not is_contra_code("1601") and not is_contra_code("6001")
     assert len(set(CONTRA_ACCOUNT_PREFIXES)) == len(CONTRA_ACCOUNT_PREFIXES)
+
+
+# ── 生产路径：兜底写账面余额合计时，备抵科目写进「减：…准备」行 ─────────────────────────────
+
+def _aging_table() -> dict:
+    rows = [{"label": "1年以内（含1年）", "values": [None, None]},
+            {"label": "小 计", "values": [None, None], "is_total": True, "row_type": "subtotal"},
+            {"label": "减：坏账准备", "values": [None, None]},
+            {"label": "合 计", "values": [None, None], "is_total": True, "row_type": "total"}]
+    table = {"name": "货币资金", "headers": ["账 龄", "期末数", "期初数"], "rows": rows}
+    return {"headers": list(table["headers"]), "rows": [dict(r) for r in rows],
+            "_tables": [{**table, "rows": [dict(r) for r in rows]}]}
+
+
+def _rows(gross, contra, *, contra_flag=True):
+    base = {"is_memo": False, "ending_resolved": True, "opening_resolved": True}
+    out = [
+        {**base, "key": "x-1122", "label": "应收账款_1122", "note_label": "应收账款_1122", "is_total": False,
+         "ending": gross[0], "opening": gross[1]},
+        {**base, "key": "x-1231-02", "label": "应收账款_1231-02", "note_label": "应收账款_1231-02",
+         "is_total": False, "ending": contra[0], "opening": contra[1]},
+        {**base, "key": "x-total", "label": "应收账款", "note_label": "应收账款", "is_total": True,
+         "ending": gross[0], "opening": gross[1]},
+    ]
+    if contra_flag:
+        out[1]["contra"] = True
+    return out
+
+
+async def _push_with_rows(monkeypatch, note_rows):
+    import sqlalchemy as sa
+
+    from app.models.report_models import DisclosureNote
+    from app.services.formula_push.bindings.e1 import E1Binding
+    from tests._formula_push_env import make_env
+
+    monkeypatch.setattr(E1Binding, "note_rows", lambda self, entries, template_type, rule: note_rows)
+    async with make_env(monkeypatch) as env:
+        await env.add_note("五、1", _aging_table())
+        await env.push(skip_note_followup=True)
+        async with env.factory() as db:
+            td = (await db.execute(sa.select(DisclosureNote.table_data).where(
+                DisclosureNote.project_id == env.pid, DisclosureNote.note_section == "五、1",
+            ).execution_options(populate_existing=True))).scalar_one()
+    return {r["label"]: r["values"] for r in td["_tables"][0]["rows"]}
+
+
+@pytest.mark.asyncio
+async def test_engine_writes_contra_into_provision_row(monkeypatch):
+    rows = await _push_with_rows(monkeypatch, _rows((623025343.06, 527338132.41), (26901719.77, 12052106.46)))
+    assert rows["小 计"] == [623025343.06, 527338132.41]
+    assert rows["减：坏账准备"] == [26901719.77, 12052106.46]
+    assert rows["合 计"][0] in (None, ""), "最终合计由附注公式算（本用例跳过附注公式），引擎不写"
+
+
+@pytest.mark.asyncio
+async def test_engine_leaves_provision_row_alone_without_contra_rows(monkeypatch):
+    rows = await _push_with_rows(monkeypatch, _rows((100.0, 90.0), (10.0, 9.0), contra_flag=False))
+    assert rows["小 计"] == [100, 90]
+    assert rows["减：坏账准备"] == [None, None]
+
+
+def test_find_provision_row_requires_exactly_one_non_total_row():
+    from app.services.formula_push.note_total_push import find_provision_row
+
+    assert find_provision_row(_aging_table()["rows"]) == 2
+    two = _aging_table()["rows"] + [{"label": "减：减值准备", "values": []}]
+    assert find_provision_row(two) is None
+    assert find_provision_row([{"label": "减：坏账准备", "is_total": True}]) is None
