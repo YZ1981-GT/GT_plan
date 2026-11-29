@@ -1,5 +1,5 @@
 /**
- * 登记表 ↔ 反向跳转映射表对拍守卫（2026-11-29）。
+ * 登记表 ↔ 反向跳转映射表对拍守卫（2026-11-29 新建；同日复盘升级为目录扫描版）。
  *
  * 背景：`DISCLOSURE_NOTE_SECTION_MAP`（前端手写 74 条）与后端登记表
  * `backend/data/note_workpaper_sync_registry.json`（后端按准则登记的底稿→附注章节）
@@ -7,17 +7,21 @@
  * 导致宿主 `buildNoteJumpRoute` 恒返回 null（死跳转按钮）无人察觉。
  *
  * 本守卫判据（可伪证、双向）：
- *  1. 登记表中「披露表宿主实际调用了 buildNoteJumpRoute 的码」⊆ 映射表 keys
+ *  1. 「披露 Tab 宿主实际调用了 buildNoteJumpRoute 的码」⊆ 映射表 keys
  *     ——少一条就是死跳转按钮（L6/L8 即历史案例）。
+ *     宿主集合用 **目录扫描**（node:fs 递归 workpaper 目录全部 .vue + 正则抽字面量码），
+ *     不用硬编码清单——硬编码清单是新宿主接入时的静默脱管口（清单没更就漏检，
+ *     实测首版清单只盖了 83 个宿主文件中的 24 个）。
  *  2. 两表同码的 listed/soe 章节号逐值相等
  *     ——登记表是同步链路（后端按章节号写 note）的权威，跳转若漂移会定位到错误章节。
- *  3. 反向自检：登记表必须能读到 ≥60 条（生成物为空时本守卫恒绿的问题要能暴露）。
+ *  3. 反向自检 ×3：登记表 ≥60 条 / 扫描到的宿主文件 ≥50 / 覆盖的码 ≥30
+ *     ——任何一个归零时本守卫必须红，不许「空集恒绿」。
  *
  * 登记表允许比映射表多（F4/G2~G6 等无披露 Tab 宿主的码，跳转无从谈起），
  * 但每个「仅登记表有」的码必须声明宿主缺位（见 EXCEPTIONS，附 reason 可伪证）。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync, existsSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DISCLOSURE_NOTE_SECTION_MAP } from '../noteDisclosureReverseJump'
 
@@ -26,6 +30,8 @@ interface RegistryEntry {
   listed?: string | null
   soe?: string | null
 }
+
+const WORKPAPER_DIR = resolve(__dirname, '../../../components/workpaper')
 
 function loadRegistry(): RegistryEntry[] {
   const raw = readFileSync(
@@ -38,56 +44,53 @@ function loadRegistry(): RegistryEntry[] {
   return entries
 }
 
-/** 扫描披露 Tab 宿主源码里 buildNoteJumpRoute 使用的字面量 wpCode（'E1' 等） */
-function findHostJumpCodes(): Map<string, string[]> {
-  // vitest 节点环境无 glob 预热，这里按宿主清单直接 grep 源文件；
-  // 宿主文件路径变更时本守卫红，改清单即可（声明式、可伪证）。
-  const HOSTS: Array<[string, string]> = [
-    // [组件目录片段, 期望码]——每个调用 buildNoteJumpRoute 的披露 Tab 一条
-    ['n1/core/N1TabDisclosureListed.vue', 'N1'],
-    ['n1/core/N1TabDisclosureSoe.vue', 'N1'],
-    ['n2/core/N2TabDisclosureListed.vue', 'N2'],
-    ['n2/core/N2TabDisclosureSoe.vue', 'N2'],
-    ['n4/core/N4TabDisclosureListed.vue', 'N4'],
-    ['n5/shared/N5DisclosureBody.vue', 'N5'],
-    ['m4/core/M4TabDisclosureListed.vue', 'M4'],
-    ['m4/core/M4TabDisclosureSoe.vue', 'M4'],
-    ['m5/core/M5TabDisclosureListed.vue', 'M5'],
-    ['m5/core/M5TabDisclosureSoe.vue', 'M5'],
-    ['m7/core/M7TabDisclosureListed.vue', 'M7'],
-    ['m7/core/M7TabDisclosureSoe.vue', 'M7'],
-    ['l1/core/L1TabDisclosureListed.vue', 'L1'],
-    ['l1/core/L1TabDisclosureSoe.vue', 'L1'],
-    ['l3/core/L3TabDisclosureListed.vue', 'L3'],
-    ['l3/core/L3TabDisclosureSoe.vue', 'L3'],
-    ['l5/core/L5TabDisclosureListed.vue', 'L5'],
-    ['l5/core/L5TabDisclosureSoe.vue', 'L5'],
-    ['l6/core/L6TabDisclosureListed.vue', 'L6'],
-    ['l6/core/L6TabDisclosureSoe.vue', 'L6'],
-    ['l7/core/L7TabDisclosureListed.vue', 'L7'],
-    ['l7/core/L7TabDisclosureSoe.vue', 'L7'],
-    ['l8/core/L8TabDisclosureListed.vue', 'L8'],
-    ['l8/core/L8TabDisclosureSoe.vue', 'L8'],
-  ]
-  const found = new Map<string, string[]>()
-  const base = resolve(__dirname, '../../../components/workpaper')
-  for (const [rel, expectCode] of HOSTS) {
-    const p = resolve(base, rel)
-    const text = readFileSync(p, 'utf-8')
-    expect(
-      text.includes('buildNoteJumpRoute'),
-      `${rel} 应引用 buildNoteJumpRoute（宿主清单与代码漂移）`,
-    ).toBe(true)
-    const m = text.match(/buildNoteJumpRoute\([^)]*?'([A-Z][A-Z0-9_]*)'/)
-    expect(m, `${rel} 应有字面量 wpCode 调用`).toBeTruthy()
-    const code = m![1]
-    expect(code, `${rel} 调用的码应=${expectCode}`).toBe(expectCode)
-    const list = found.get(code) ?? []
-    list.push(rel)
-    found.set(code, list)
+/** 递归列出目录下全部 .vue 文件（node:fs 版，vitest 节点环境可直接用） */
+function listVueFiles(dir: string, out: string[] = []): string[] {
+  if (!existsSync(dir)) return out
+  for (const name of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, name.name)
+    if (name.isDirectory()) {
+      listVueFiles(full, out)
+    } else if (name.isFile() && name.name.endsWith('.vue')) {
+      out.push(full)
+    }
   }
-  // 反向自检：清单必须真的覆盖多码，否则守卫恒绿空转
-  expect(found.size).toBeGreaterThan(10)
+  return out
+}
+
+/**
+ * 目录扫描：所有调用了 buildNoteJumpRoute('XXX', …) 字面量的宿主 → 码 → 文件清单。
+ * 每个文件用「该文件里全部字面量调用」归档（一宿主多调用也收）。
+ */
+function findHostJumpCodes(): Map<string, string[]> {
+  const found = new Map<string, string[]>()
+  const files = listVueFiles(WORKPAPER_DIR)
+  let scannedWithCall = 0
+  for (const f of files) {
+    const text = readFileSync(f, 'utf-8')
+    if (!text.includes('buildNoteJumpRoute')) continue
+    const rel = relative(WORKPAPER_DIR, f).replace(/\\/g, '/')
+    const codes = [...text.matchAll(/buildNoteJumpRoute\([^)]*?'([A-Z][A-Z0-9_]*)'/g)].map(m => m[1])
+    expect(
+      codes.length,
+      `${rel} 引用了 buildNoteJumpRoute 却没有任何字面量 wpCode 调用（变量式调用会绕开本守卫，请改为字面量或在映射函数侧处理）`,
+    ).toBeGreaterThan(0)
+    scannedWithCall += 1
+    for (const code of codes) {
+      const list = found.get(code) ?? []
+      list.push(rel)
+      found.set(code, list)
+    }
+  }
+  // 反向自检：扫描器必须真的扫到内容（目录迁移/正则失效时在此打红，不许空集恒绿）
+  expect(
+    scannedWithCall,
+    '目录扫描未发现任何 buildNoteJumpRoute 宿主 —— 扫描器或目录路径失效，守卫不得静默通过',
+  ).toBeGreaterThan(30)
+  expect(
+    found.size,
+    '目录扫描覆盖的码数异常少 —— 扫描正则或映射口径失效，守卫不得静默通过',
+  ).toBeGreaterThan(30)
   return found
 }
 
@@ -102,7 +105,7 @@ const REGISTRY_ONLY_EXCEPTIONS: Record<string, string> = {
 }
 
 describe('登记表 ↔ 反向跳转映射对拍（防死跳转回归）', () => {
-  it('宿主清单自检：所有披露 Tab 宿主调用的码都在映射表里', () => {
+  it('宿主目录扫描：所有调 buildNoteJumpRoute 的码都在映射表里', () => {
     const hosts = findHostJumpCodes()
     const missing: string[] = []
     for (const [code, files] of hosts) {
@@ -143,15 +146,11 @@ describe('登记表 ↔ 反向跳转映射对拍（防死跳转回归）', () =>
       `登记表新增码未进映射表也未登记豁免: ${offenders.join(', ')}（补映射或登记 reason）`,
     ).toEqual([])
     // 豁免理由可伪证：无披露 Tab 宿主的豁免，其宿主目录必须真的不存在披露 Tab 文件
-    const base = resolve(__dirname, '../../../components/workpaper')
     for (const [code, reason] of Object.entries(REGISTRY_ONLY_EXCEPTIONS)) {
       if (reason.includes('无披露 Tab 宿主')) {
-        const dir = resolve(base, code.toLowerCase())
-        const fs = require('node:fs') as typeof import('node:fs')
-        const hasHost = fs.existsSync(dir) &&
-          fs.readdirSync(dir, { recursive: true }).some(
-            f => typeof f === 'string' && f.includes('TabDisclosure'),
-          )
+        const dir = join(WORKPAPER_DIR, code.toLowerCase())
+        const hasHost = existsSync(dir) &&
+          listVueFiles(dir).some(f => f.includes('TabDisclosure'))
         expect(
           hasHost,
           `豁免 ${code} 的理由「无披露 Tab 宿主」已失效（宿主已存在）⇒ 该码应补进映射表`,

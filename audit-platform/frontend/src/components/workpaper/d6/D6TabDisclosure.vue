@@ -812,7 +812,11 @@ const isSyncing = ref(false)
 
 function jumpToNote(target: DisclosureVariant): void {
   const route = buildNoteJumpRoute(props.projectId || '', 'D6', target)
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 // ─── 说明文本域的 AI 辅助 + 复核入口（共享 composable）──────────────────────

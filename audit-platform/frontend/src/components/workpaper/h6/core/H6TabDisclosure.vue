@@ -251,7 +251,11 @@ const rootClass = computed(() => (isListed.value ? 'h6-disc-listed' : 'h6-disc-s
 const router = useRouter()
 function jumpToNote(variant: DisclosureVariant) {
   const route = buildNoteJumpRoute(props.projectId, 'H6', variant)
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 const ui = computed(() => {

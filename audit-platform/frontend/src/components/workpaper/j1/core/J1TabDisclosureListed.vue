@@ -379,7 +379,11 @@ async function syncToDisclosureNotes() {
 const router = useRouter()
 function jumpToNote() {
   const route = buildNoteJumpRoute(props.projectId, 'J1', 'listed')
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 // ── 多区块导入导出（共享组件 CycleImportExportDropdown → J1 既有三端点） ──────

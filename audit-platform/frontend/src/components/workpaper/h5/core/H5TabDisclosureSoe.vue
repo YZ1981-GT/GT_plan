@@ -235,7 +235,11 @@ watch(
 // ─── 跳转回附注 ──────────────────────────────────────────────────────────────
 function jumpToNote(): void {
   const route = buildNoteJumpRoute(props.projectId, 'H5', 'soe')
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 function fmtAmt(val: number | null | undefined): string { return val == null ? '-' : val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 </script>

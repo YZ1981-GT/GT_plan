@@ -176,7 +176,11 @@ async function syncToDisclosureNotes() {
 
 function jumpToNote(variant: 'listed' | 'soe') {
   const route = buildNoteJumpRoute(props.projectId, 'L3', variant)
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 // ─── 保存后自动同步（防抖/非阻塞/失败静默）──────────────────────────────────

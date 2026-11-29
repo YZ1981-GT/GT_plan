@@ -701,7 +701,11 @@ const isSyncing = ref(false)
 
 function jumpToNote(target: DisclosureVariant): void {
   const route = buildNoteJumpRoute(props.projectId || '', 'D5', target)
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 /** 底稿披露表 → 附注单向推送（当前 activeVariant 对应上市/国企）。 */

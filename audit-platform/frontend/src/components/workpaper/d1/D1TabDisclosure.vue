@@ -126,7 +126,11 @@ const router = useRouter()
 function jumpToNote(target?: NoteVariant): void {
   const v = target || props.variant as NoteVariant
   const route = buildNoteJumpRoute(props.projectId, 'D1', v)
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 const pendingSaveItems = ref<any[]>([])

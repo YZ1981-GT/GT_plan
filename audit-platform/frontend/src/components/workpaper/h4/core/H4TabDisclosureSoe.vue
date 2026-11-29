@@ -291,7 +291,11 @@ async function syncToNotes(): Promise<void> {
 
 function jumpToNote() {
   const route = buildNoteJumpRoute(props.projectId, 'H4', 'soe')
-  if (route) router.push(route)
+  if (route) {
+    router.push(route)
+  } else {
+    ElMessage.warning('无法跳转：缺少项目上下文或该底稿无附注章节映射')
+  }
 }
 
 function updateSummary(
