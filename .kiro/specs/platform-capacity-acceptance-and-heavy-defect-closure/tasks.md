@@ -52,7 +52,7 @@
 
 ## C. 前端虚拟化（R5）
 
-- [ ] C1 虚拟化表交互契约（D1 前置，约 1000 行前端）：离屏逻辑选区 / 编辑器回收 /
+- [x] C1 虚拟化表交互契约（D1 前置，约 1000 行前端）：离屏逻辑选区 / 编辑器回收 /
   稳定行与列 key / 公式格 / 批注锚点 / 无障碍协议定义 + GtVirtualTable 接入层。
   - 单测对拍先行（GridKernel 事件）；任何既有能力回退即阻断。
 - [ ] C2 TB 1000/5000 行 canary（D1 本体）与 C3 附注 / 合并表接入（D3）：
@@ -202,3 +202,12 @@ C1 先于 C2/C3；C2/C3* 随 A3 窗口取证
   （formula_service 变异后与 HEAD byte-equal）；并发会话同日交付的
   A2（fakeserver/run_smoke/编排单测）与 C1（virtualInteractionContract
   626 行 + spec 389 行）文件在工作区完好，本会话未触碰。
+- **2026-11-29 C1 接入层交付**：`GtVirtualTable.vue` 新增可选 `rowKey` prop（**不传则行为与原先完全一致**，
+  当前全前端无页面使用该组件）；传了即启用契约：`VirtualTableAdapter` 实例（选区按稳定行 key、
+  `syncData` 随数据重排收缩、`@rows-rendered` 回写渲染窗口触发编辑会话回收）、单元格
+  `role=gridcell`/`aria-selected`/选中样式、键盘走契约 `virtualKeyAction`（方向键/Home/End/Esc/Ctrl+A）、
+  读屏 `aria-live` 取 `virtualAnnounceText`；`defineExpose({ getAdapter })` 供 C2/C3 取编辑与批注接口，
+  新增 `cell-selection-change` 事件。合并格不在契约内（el-table-v2 无 rowspan）。
+  验证：`GtVirtualTable.contract.spec.ts` 6 例 + 契约 25 例 + 既有 perf 11 例共 42 passed；
+  变异（`syncData` 改空）精确红在「重排后选区跟行走」1 例。**未做**：全量 vue-tsc（本机 OOM 风险，
+  需 40GB 堆单跑）、真实 1000/5000 行 Playwright（属 C2，依赖容量环境）。
