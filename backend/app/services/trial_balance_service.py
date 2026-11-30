@@ -124,6 +124,10 @@ class TrialBalanceService:
                 _resolved_std_subq().label("std"),
                 signed_closing.label("sc"),
                 signed_opening.label("so"),
+                # 方向缺失的行：余额可能是无符号绝对值（见上），这类科目贷方类仍按 abs 取，不按符号翻转
+                sa.case(
+                    (sa.or_(bal.c.closing_direction.is_(None), bal.c.opening_direction.is_(None)), 1), else_=0,
+                ).label("nodir"),
             )
             .select_from(bal)
             .where(balance_filter)
@@ -135,6 +139,7 @@ class TrialBalanceService:
                 agg_sub.c.std.label("standard_account_code"),
                 sa.func.coalesce(sa.func.sum(agg_sub.c.sc), 0).label("total_closing"),
                 sa.func.coalesce(sa.func.sum(agg_sub.c.so), 0).label("total_opening"),
+                sa.func.coalesce(sa.func.sum(agg_sub.c.nodir), 0).label("nodir_rows"),
             )
             .where(agg_sub.c.std.isnot(None))
             .group_by(agg_sub.c.std)
@@ -260,8 +265,15 @@ class TrialBalanceService:
                 # 贷方类（负债/权益）需取绝对值转为 v2 自然正数。
                 direction, _source = resolve_account_direction(code, name or "")
                 if direction == "credit":
-                    closing = abs(closing)
-                    opening = abs(opening)
+                    if agg is not None and not int(getattr(agg, "nodir_rows", 0) or 0):
+                        # 叶子都带方向 ⇒ 汇总值是「借正贷负」有符号数：贷方类取反。借方余额的负债（应交税费留抵 /
+                        # 待认证进项）存负数。原来 abs() 把借方余额也当贷方余额 ⇒ 负债虚增两倍借方余额、资产负债表不平
+                        # （2026-11-30【测试】安徽 2221 期末借方 1,270,034.29 被存成负债 +1,270,034.29，未审差 2,540,068.58）
+                        closing = -closing
+                        opening = -opening
+                    else:
+                        closing = abs(closing)
+                        opening = abs(opening)
 
             row = existing_rows.get(code)
             if row:

@@ -496,3 +496,62 @@ async def test_mixed_direction_magnitude_nets_by_direction(pg_factory):
     tb_map = {r.standard_account_code: r for r in rows}
     # 净额 5000（而非旧 bug 的 11000）
     assert tb_map["2202"].unadjusted_amount == Decimal("5000")
+
+
+async def _seed_net_debit_liability(factory, uid, *, with_opening_direction: bool):
+    """负债科目净额在借方（应交税费留抵 / 待认证进项）：贷方叶子 1000，借方叶子 4000 ⇒ 净借方 3000。"""
+    async with factory() as db:
+        pid = _TEST_PROJECT_ID
+        db.add(AccountChart(
+            project_id=pid, account_code="2221", account_name="应交税费",
+            direction=AccountDirection.credit, level=1,
+            category=AccountCategory.liability, source=AccountSource.standard,
+        ))
+        for code, name in (("T2221A", "应交税费-未交增值税"), ("T2221B", "应交税费-待认证进项税额")):
+            db.add(AccountMapping(
+                project_id=pid, original_account_code=code, original_account_name=name,
+                standard_account_code="2221", mapping_type=MappingType.auto_exact, created_by=uid,
+            ))
+        opening_dir = ("credit", "debit") if with_opening_direction else (None, None)
+        db.add_all([
+            TbBalance(project_id=pid, year=_TEST_YEAR, company_code=_COMPANY,
+                      account_code="T2221A", account_name="应交税费-未交增值税",
+                      opening_balance=Decimal("500"), closing_balance=Decimal("1000"),
+                      closing_direction="credit", opening_direction=opening_dir[0]),
+            TbBalance(project_id=pid, year=_TEST_YEAR, company_code=_COMPANY,
+                      account_code="T2221B", account_name="应交税费-待认证进项税额",
+                      opening_balance=Decimal("2000"), closing_balance=Decimal("4000"),
+                      closing_direction="debit", opening_direction=opening_dir[1]),
+        ])
+        await db.commit()
+    return pid
+
+
+@pytest.mark.asyncio
+async def test_liability_with_net_debit_balance_is_negative(pg_factory):
+    """负债净额在借方 ⇒ 未审数存负数（−3000）。原来 abs() 存成 +3000，负债虚增 6000、资产负债表不平
+    （2026-11-30【测试】安徽 2221 应交税费期末借方 1,270,034.29，未审差 2,540,068.58、期初差 5,125,407.28）。"""
+    factory, uid = pg_factory
+    pid = await _seed_net_debit_liability(factory, uid, with_opening_direction=True)
+    async with factory() as db:
+        svc = TrialBalanceService(db)
+        await svc.recalc_unadjusted(pid, _TEST_YEAR, _COMPANY)
+        await db.commit()
+        rows = await svc.get_trial_balance(pid, _TEST_YEAR, _COMPANY)
+    row = {r.standard_account_code: r for r in rows}["2221"]
+    assert row.unadjusted_amount == Decimal("-3000")
+    assert row.opening_balance == Decimal("-1500")
+
+
+@pytest.mark.asyncio
+async def test_liability_without_direction_on_some_rows_keeps_abs(pg_factory):
+    """有叶子方向缺失（余额可能是无符号存储）⇒ 仍按 abs 取，不翻转符号（兼容旧账套）。"""
+    factory, uid = pg_factory
+    pid = await _seed_net_debit_liability(factory, uid, with_opening_direction=False)
+    async with factory() as db:
+        svc = TrialBalanceService(db)
+        await svc.recalc_unadjusted(pid, _TEST_YEAR, _COMPANY)
+        await db.commit()
+        rows = await svc.get_trial_balance(pid, _TEST_YEAR, _COMPANY)
+    row = {r.standard_account_code: r for r in rows}["2221"]
+    assert row.unadjusted_amount == Decimal("3000")
