@@ -155,7 +155,7 @@ def push_note_cell(
     ctx: _SkipCtx, *, rule: PushRule, section: str, addr: str, table: note_writer.NoteTable,
     row: dict, field_name: str, value: float, paper: Any, record: Callable[..., None],
 ) -> bool:
-    ok, current, cell_mode = note_writer.read_cell(row, field_name, table.value_keys)
+    ok, current, cell_mode = note_writer.read_table_cell(table, row, field_name)
     if not ok:
         period = note_writer.NOTE_FIELDS[field_name][1]
         detail = f"：{table.column_note}" if table.column_note else ""
@@ -170,7 +170,7 @@ def push_note_cell(
     mode = note_writer.external_mode(table.section_locked, cell_mode)
     decision = decide_note(formula_value=value, current_value=current, cell_mode=mode)
     if decision.writes:
-        note_writer.write_cell(row, field_name, value, table.value_keys)
+        note_writer.write_table_cell(table, row, field_name, value)
     record(ctx, rule, section, addr, decision, value, current, paper, note_keep_reason(mode, decision))
     return decision.writes
 
@@ -188,10 +188,11 @@ def push_note_total(
     wrote = False
     for field_name in rule.target.fields:
         _, period = note_writer.NOTE_FIELDS[field_name]
-        ok, current, cell_mode = note_writer.read_cell(total_row, field_name, table.value_keys)
+        ok, current, cell_mode = note_writer.read_table_cell(table, total_row, field_name)
         if not ok:
             continue
-        value = note_writer.total_formula(table.rows, index, field_name, table.value_keys)
+        value = note_writer.total_formula(table.rows, index, note_writer.cell_key(table, field_name),
+                                          table.value_keys)
         addr = note_addr_id(section, table_name, label, period)
         if value is None:
             ctx.skip(rule.rule_id, "note", "note", addr,
@@ -202,7 +203,7 @@ def push_note_total(
         mode = note_writer.external_mode(table.section_locked, cell_mode)
         decision = decide_note(formula_value=value, current_value=current, cell_mode=mode)
         if decision.writes:
-            note_writer.write_cell(total_row, field_name, value, table.value_keys)
+            note_writer.write_table_cell(table, total_row, field_name, value)
             wrote = True
         record(ctx, rule, section, addr, decision, value, current, paper, note_keep_reason(mode, decision))
     return wrote

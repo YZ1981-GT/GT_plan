@@ -270,6 +270,15 @@ class NoteTable:
     column_note: str | None = None  # 旧格式表头认不出期末 / 期初列时的说明（拼进跳过原因）
     ownership: Any = None  # 写入归属判定（``note_write_ownership.WriteGate``；design §13）；None = 不判（测试直调）
     table_key: str | None = None  # 归属矩阵里的表名 = 推送规则表名
+    #: 子表（F2）规则字段 → 该表实际列键（``_sub_table_field_keys``）；值为 None = 认不出、不写。None = 不映射
+    field_keys: Mapping[str, str | None] | None = None
+
+
+def cell_key(table: NoteTable, field: str) -> str | None:
+    """规则字段在这张表里读写的键；认不出对应列返回 None（调用方跳过并说明，不写进不显示的键）。"""
+    if table.field_keys and field in table.field_keys:
+        return table.field_keys[field]
+    return field
 
 
 def detect_manual_override(table_data: Any) -> bool:
@@ -360,6 +369,31 @@ def legacy_value_keys(table: Mapping[str, Any]) -> tuple[list[str], str | None]:
     return keys, note
 
 
+def _sub_table_field_keys(
+    name: str, defs: list[dict], label_def: dict | None, value_keys: list[str],
+) -> tuple[dict[str, str | None], str | None]:
+    """子表（F2）行按业务键存数，键名由各底稿披露表自定（``current_amount`` / ``end_carrying`` / ``endBalance``…）。
+
+    规则字段 ``end_amount`` / ``prior_amount`` 不在该表列里时，按表头认出期末 / 期初金额列映射过去（与旧格式兜底
+    ``legacy_value_keys`` 同一认列口径）；认不出唯一那列 ⇒ 映射为 None、不写。原来直接写 ``row["end_amount"]``，
+    该键不在列定义里、编辑器与报表附注列都不显示 ⇒ 推送「成功」而附注仍是 0（2026-11-30 浏览器实测：本项目
+    39 张表，含 八、66 管理费用 本期发生额、八、22 固定资产 期末账面价值）。
+    """
+    missing = [f for f, _side, _label in _LEGACY_FIELDS if f not in value_keys]
+    if not defs or not missing:
+        return {}, None
+    view = {
+        "name": name,
+        "headers": [(label_def or {}).get("label") or ""] + [d.get("label") or "" for d in defs if d is not label_def],
+        "columns": defs,
+    }
+    mapped, note = legacy_value_keys(view)
+    out: dict[str, str | None] = {}
+    for f in missing:
+        out[f] = value_keys[mapped.index(f)] if f in mapped and mapped.index(f) < len(value_keys) else None
+    return out, (note if any(v is None for v in out.values()) else None)
+
+
 def _find_table(tables: list, name: str) -> int | None:
     """与规则表名同名（去空白比）的那张表的序号；没有返回 None。"""
     want = _norm_header(name)
@@ -433,7 +467,9 @@ def locate_table(table_data: Any, table: str, *, exact: bool = False) -> tuple[N
             cols, dict) else []
         label_def = next((d for d in defs if d.get("is_label")), defs[0] if defs else None)
         value_keys = [d["key"] for d in defs if d is not label_def]
-        return NoteTable(rows=rows, value_keys=value_keys, section_locked=detect_manual_override(table_data)), None
+        field_keys, note = _sub_table_field_keys(table, defs, label_def, value_keys)
+        return NoteTable(rows=rows, value_keys=value_keys, section_locked=detect_manual_override(table_data),
+                         column_note=note, field_keys=field_keys), None
 
     # ③ 无 sub_table_data → 旧格式兜底（需求 1.2）。有 ``_tables`` 就写它（编辑器显示的就是它，顶层 rows 只是首表
     #    镜像、由调用方写完后 ``sync_first_table_mirror``）；列按表头认（见 ``legacy_value_keys``）
@@ -629,6 +665,24 @@ def write_cell(row: dict, field: str, value: float, value_keys: list[str]) -> No
     row[field] = number
 
 
+def read_table_cell(table: NoteTable, row: dict, field: str) -> tuple[bool, Any, str | None]:
+    """按表的字段映射读（``cell_key``）；映射为 None ⇒ 不可定位。"""
+    key = cell_key(table, field)
+    if key is None:
+        return False, None, None
+    return read_cell(row, key, table.value_keys)
+
+
+def write_table_cell(table: NoteTable, row: dict, field: str, value: float) -> None:
+    """按表的字段映射写；映射到别的列时顺手去掉此前误写的规则字段键（编辑器不显示的残留）。"""
+    key = cell_key(table, field)
+    if key is None:
+        return
+    write_cell(row, key, value, table.value_keys)
+    if key != field and field not in table.value_keys:
+        row.pop(field, None)
+
+
 def external_mode(section_locked: bool, cell_mode: str | None) -> str | None:
     """整节人工覆盖或单元格 locked → locked；单元格 manual → manual；其余 None（按推送状态判）。"""
     if section_locked or cell_mode == "locked":
@@ -638,7 +692,7 @@ def external_mode(section_locked: bool, cell_mode: str | None) -> str | None:
     return None
 
 
-def total_formula(rows: Sequence[Any], total_index: int, field: str, value_keys: list[str]) -> float | None:
+def total_formula(rows: Sequence[Any], total_index: int, field: str | None, value_keys: list[str]) -> float | None:
     """合计 = 合计行之前各非合计行该列之和（缺值按 0；「其中：」行在合计之后，天然不计）。
 
     上方各行这一列一个数都没有 ⇒ 返回 ``None``：合计是「不知道」，不是 0（填了 0 的格算有数）。原来全空也按 0 求和，
@@ -647,6 +701,8 @@ def total_formula(rows: Sequence[Any], total_index: int, field: str, value_keys:
     """
     total = 0.0
     has_number = False
+    if field is None:
+        return None
     for row in rows[:total_index]:
         if not isinstance(row, dict) or row.get("is_total"):
             continue
