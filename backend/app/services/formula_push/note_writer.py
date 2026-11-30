@@ -208,6 +208,9 @@ NOTE_FIELDS: dict[str, tuple[str, str]] = {
     "gain_loss": ("gain_loss", "end"),
     "asset_amount": ("asset_amount", "end"),
     "liability_amount": ("liability_amount", "end"),
+    # N1 递延所得税「未经抵销」表的递延所得税资产 / 负债列（暂时性差异列不由试算表取数）
+    "end_tax": ("end_tax", "end"),
+    "prior_tax": ("prior_tax", "prior"),
 }
 
 #: 默认骨架字段——不指定 fields 时 build_main_skeleton 沿用此列表（E1 等旧规则向后兼容）。

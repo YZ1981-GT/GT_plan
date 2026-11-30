@@ -61,6 +61,29 @@ _ROLLFORWARD_LABELS: dict[str, dict[str, tuple[str, str]]] = {
     "M6": {"soe": ("本期期末余额", "上年年末余额"), "listed": ("期末未分配利润", "调整前上期末未分配利润")},
 }
 
+#: 附注主表是「分组 + 组内小计」的底稿 → 小计行定位（``分组标题›小计``，见 ``note_total_push.find_total_by_label``）。
+#: N1 递延所得税资产写「未经抵销的递延所得税资产和递延所得税负债」表资产段的「小计」：表里资产段 / 负债段各有一个
+#: 「小计」，原来规则按表名「递延所得税资产」校验章节标题 ⇒ 恒「八、31 是递延所得税资产和递延所得税负债章节」跳过。
+_GROUP_TOTAL_LABELS: dict[str, dict[str, str]] = {
+    "N1": {"soe": "一、递延所得税资产›小计", "listed": "递延所得税资产：›小计"},
+}
+
+
+def _group_total_rows(
+    wp_code: str, code: str, label: str, tb_data: Mapping[str, Mapping[str, Decimal]],
+) -> list[dict]:
+    """分组小计一行：``end_tax`` = 期末审定数、``prior_tax`` = 年初余额（写后不再按上方各行重算）。"""
+    ending, ending_ok = _tb_value(tb_data, code, "期末余额")
+    opening, opening_ok = _tb_value(tb_data, code, "年初余额")
+    return [{
+        "key": f"{wp_code}-note-group-total", "label": label, "note_label": label, "is_total": False,
+        "is_memo": False, "match_total": True,
+        "end_tax": ending, "end_tax_resolved": ending_ok, "prior_tax": opening, "prior_tax_resolved": opening_ok,
+        # 主表规则字段兜底（规则改回 end_amount / prior_amount 时同值）
+        "ending": ending, "ending_resolved": ending_ok, "opening": opening, "opening_resolved": opening_ok,
+    }]
+
+
 #: 口径单一来源没有标准科目的底稿：不取试算表、不推附注主表，相关格子交给用户填写（规则清单里也不得有它们的取数规则）。
 _NO_ACCOUNT_REASONS: dict[str, str] = {
     "L7": "其他非流动负债是报表行、由多个明细科目归集，没有标准科目（l_cycle_specs 不给兜底码）；"
@@ -298,6 +321,9 @@ class NoteDirectBinding:
             return []
         if self._book_value_range is not None:
             return self._book_value_rows(rule)
+        group = _GROUP_TOTAL_LABELS.get(self.wp_code, {}).get(template_type)
+        if group is not None and len(self.account_prefixes) == 1:
+            return _group_total_rows(self.wp_code, self.account_prefixes[0], group, tb_data)
         labels = _ROLLFORWARD_LABELS.get(self.wp_code, {}).get(template_type)
         if labels is not None and len(self.account_prefixes) == 1:
             return _rollforward_rows(self.wp_code, self.account_prefixes[0], labels, tb_data)

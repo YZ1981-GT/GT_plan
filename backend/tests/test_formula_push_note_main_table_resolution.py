@@ -161,6 +161,36 @@ def test_retained_earnings_rollforward_rows():
     assert [r["note_label"] for r in other.note_rows({}, "soe", _rule("M5.note.main"))] == ["盈余公积"]
 
 
+def test_group_total_label_picks_subtotal_inside_the_group():
+    """「分组标题›小计」取该分组标题之后第一个小计（递延所得税表资产段 / 负债段各有一个「小计」）。"""
+    rows = [{"label": "一、递延所得税资产"}, {"label": "资产减值准备"}, {"label": "小计", "row_type": "subtotal"},
+            {"label": "二、递延所得税负债"}, {"label": "其他"}, {"label": "小计", "is_total": True}]
+    assert note_total_push.find_total_by_label(rows, "一、递延所得税资产›小计") == 2
+    assert note_total_push.find_total_by_label(rows, "二、递延所得税负债›小计") == 5
+    assert note_total_push.find_total_by_label(rows, "递延所得税资产：›小计") is None  # 分组标题不存在 ⇒ 不写
+    listed = [{"label": "递延所得税资产："}, {"label": "小计", "is_total": True}]
+    assert note_total_push.find_total_by_label(listed, "递延所得税资产：›小计") == 1
+
+
+def test_deferred_tax_asset_targets_unoffset_table_asset_subtotal():
+    """N1 写「未经抵销」表资产段小计的递延所得税资产列（八、31 原来恒「不是递延所得税资产章节」跳过）。"""
+    from app.services.formula_push import engine as engine_mod
+    from app.services.formula_push.bindings.note_direct import note_direct_for
+
+    rule = _rule("N1.note.main")
+    assert rule.target.fields == ("end_tax", "prior_tax")
+    for template_type in ("soe", "listed"):
+        table_name = rule.target.resolve_table(template_type)
+        assert table_name == "未经抵销的递延所得税资产和递延所得税负债"
+        assert "递延所得税负债" in engine_mod._expected_section_title(rule, template_type, table_name)
+    binding = note_direct_for("N1")
+    binding._last_tb_data = _tb(**{"1811": (8048699.80, 7000000)})
+    rows = binding.note_rows({}, "soe", rule)
+    assert [(r["note_label"], r["end_tax"], r["prior_tax"], r["match_total"]) for r in rows] == [
+        ("一、递延所得税资产›小计", 8048699.80, 7000000.0, True)]
+    assert binding.note_rows({}, "listed", rule)[0]["note_label"] == "递延所得税资产：›小计"
+
+
 def test_d1_tb_total_row_only_used_when_note_detail_blank():
     """试算表兜底合计行只在附注明细行全空 / 全 0 时用；明细已有数 ⇒ 去掉，合计按明细重算。"""
     tb_row = {"note_label": "合计", "match_total": True, "only_when_note_blank": True, "is_total": False,

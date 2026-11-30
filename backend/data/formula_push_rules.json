@@ -6643,15 +6643,19 @@
         "table": "递延所得税资产",
         "rows": "n1_note_main",
         "fields": [
-          "end_amount",
-          "prior_amount"
-        ]
+          "end_tax",
+          "prior_tax"
+        ],
+        "table_by_template": {
+          "listed": "未经抵销的递延所得税资产和递延所得税负债",
+          "soe": "未经抵销的递延所得税资产和递延所得税负债"
+        }
       },
       "source": {
         "kind": "derivation",
         "name": "n1_note_main",
         "params": {},
-        "formula_text": "递延所得税资产附注主表推送：期末 = TB 审定数，期初 = TB 年初余额"
+        "formula_text": "递延所得税资产附注推送：「未经抵销的递延所得税资产和递延所得税负债」表资产段「小计」的递延所得税资产列，期末 = TB 1811 审定数，期初 = TB 年初余额；明细行由底稿披露表填"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",

@@ -454,9 +454,11 @@ def test_n5_soe_section():
 
 @pytest.mark.parametrize("code", ALL_N_CODES, ids=ALL_N_CODES)
 def test_n_note_rule_fields_are_end_and_prior(code: str):
-    """N 系列 note.main 一律使用 end_amount / prior_amount 双字段。"""
+    """N 系列 note.main 使用期末 / 期初双字段；N1 写「未经抵销」表的递延所得税资产列（end_tax / prior_tax，
+    2026-11-30 起，见 test_formula_push_note_main_table_resolution::test_deferred_tax_asset_targets_unoffset_table_asset_subtotal）。"""
     rule = _note_rule(code)
-    assert set(rule.target.fields) == {"end_amount", "prior_amount"}, f"{code} fields"
+    expected = {"end_tax", "prior_tax"} if code == "N1" else {"end_amount", "prior_amount"}
+    assert set(rule.target.fields) == expected, f"{code} fields"
 
 
 # ── N policy = editable ─────────────────────────────────────────────────────
@@ -546,7 +548,8 @@ def test_n_balance_note_rows_uses_ending_balance(
     assert row["ending_resolved"] is True
     assert row["opening_resolved"] is True
     assert row["is_total"] is False
-    assert row["label"] == account_name
+    # N1 写「未经抵销」表资产段小计（分组小计定位），其余科目按科目名对行
+    assert row["label"] == ("递延所得税资产：›小计" if code == "N1" else account_name)
 
 
 # ── N4/N5 损益类 binding note_rows ──────────────────────────────────────────

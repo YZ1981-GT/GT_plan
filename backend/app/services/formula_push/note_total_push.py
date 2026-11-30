@@ -71,8 +71,23 @@ def _blocked(ctx: _SkipCtx, rule: PushRule, addr: str, table: note_writer.NoteTa
     return True
 
 
+#: 分组内合计的写法「分组标题›合计行名」：表里有多个同名合计行（递延所得税表资产段 / 负债段各有一个「小计」）时，
+#: 取该分组标题行之后的第一个同名合计行
+GROUP_TOTAL_SEP = "›"
+
+
 def find_total_by_label(rows: Any, label: str) -> int | None:
-    """分段合计表：按行名精确、唯一地对上合计行（不做包含匹配）。"""
+    """分段合计表：按行名精确、唯一地对上合计行（不做包含匹配）；``分组标题›合计行名`` 取分组内的那一行。"""
+    if GROUP_TOTAL_SEP in label:
+        header, total = label.split(GROUP_TOTAL_SEP, 1)
+        norm = lambda s: str(s or "").replace(" ", "").rstrip("：:")  # noqa: E731
+        start = next((i for i, row in enumerate(rows) if isinstance(row, dict)
+                      and norm(note_writer.row_label(row)) == norm(header)), None)
+        if start is None:
+            return None
+        return next((i for i in range(start + 1, len(rows)) if isinstance(rows[i], dict)
+                     and (rows[i].get("is_total") or rows[i].get("row_type") in ("total", "subtotal"))
+                     and norm(note_writer.row_label(rows[i])) == norm(total)), None)
     hits = [
         index for index, row in enumerate(rows)
         if isinstance(row, dict) and (row.get("is_total") or row.get("row_type") == "total")

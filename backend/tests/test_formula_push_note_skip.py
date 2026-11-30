@@ -1788,7 +1788,8 @@ class TestExpectedSectionTitle:
         ("G2.note.main", "soe", "其他应收款"),
         # 没声明 table_by_template：主表名即章节名，照旧
         ("K1.note.main", "soe", "其他应收款"),
-        ("N1.note.main", "soe", "递延所得税资产"),
+        # 2026-11-30 起 N1 写 八、31「未经抵销的递延所得税资产和递延所得税负债」表，章节标题取种子
+        ("N1.note.main", "soe", "递延所得税资产和递延所得税负债"),
     ], ids=["D4-soe", "D4-listed", "K6-soe", "K6-listed", "D2-soe", "D2-listed", "D1-soe", "G2-soe", "K1-soe",
             "N1-soe"])
     def test_expected_title(self, rule_id: str, template_type: str, expected: str):
