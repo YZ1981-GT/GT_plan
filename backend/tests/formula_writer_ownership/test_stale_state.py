@@ -93,6 +93,30 @@ async def test_clear_note_stale_only_targets_currently_stale_rows():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("op", ["mark", "clear"])
+async def test_stale_writes_lock_rows_in_id_order_on_postgres(op):
+    """一次批准多笔调整 ⇒ 多个 ADJUSTMENT_APPROVED 处理器并发标记同一项目附注；
+    整表 UPDATE 的加锁顺序随执行计划 ⇒ 2026-11-30 实测 DeadlockDetectedError。
+    在 PG 方言下目标行必须经「ORDER BY id … FOR UPDATE」子查询按 id 顺序取锁。"""
+    from sqlalchemy.dialects import postgresql
+
+    from app.services.stale_state import StaleSource, clear_note_stale, mark_note_stale
+
+    db = FakeDb(rowcount=1)
+    if op == "mark":
+        await mark_note_stale(db, uuid4(), source=StaleSource.ADJUSTMENT, sections=None, year=2025)
+    else:
+        await clear_note_stale(db, uuid4(), sections=["八、1"], year=2025)
+    assert len(db.statements) == 1
+    sql = str(db.statements[0].compile(dialect=postgresql.dialect())).replace("\n", " ")
+    assert sql.startswith("UPDATE disclosure_notes")
+    assert re.search(
+        r"disclosure_notes\.id IN \(SELECT disclosure_notes\.id .*ORDER BY disclosure_notes\.id FOR UPDATE\)",
+        sql,
+    ), sql
+
+
+@pytest.mark.asyncio
 async def test_unknown_source_is_rejected_before_database_write():
     from app.services.stale_state import mark_note_stale
 

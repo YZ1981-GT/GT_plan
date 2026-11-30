@@ -79,6 +79,22 @@ def _source_value(source: str | StaleSource) -> str:
     return value
 
 
+def _ids_locked_in_order(conditions: list):
+    """目标行 id 子查询：按 id 排序并 FOR UPDATE。
+
+    整表 ``UPDATE … WHERE project/year`` 的加锁顺序取决于执行计划，几个事务同时标记
+    同一项目的附注（一次批准 5 笔调整 ⇒ 5 个 ADJUSTMENT_APPROVED 处理器并发）时会互相
+    等对方已锁的行 ⇒ PG 判死锁、整个处理器回滚（2026-11-30 浏览器实测日志
+    ``DeadlockDetectedError … UPDATE disclosure_notes SET is_stale``）。
+    ``UPDATE … WHERE id IN (SELECT id … ORDER BY id FOR UPDATE)``：带锁定子句的子查询
+    不会被展开，按 id 顺序取锁 ⇒ 经本模块的写入方取锁顺序一致。SQLite 不渲染 FOR UPDATE。
+    """
+    return (
+        sa.select(DisclosureNote.id).where(*conditions)
+        .order_by(DisclosureNote.id).with_for_update()
+    )
+
+
 def _base_conditions(project_id: UUID | str, year: int | None) -> list:
     conditions = [
         DisclosureNote.project_id == project_id,
@@ -118,7 +134,7 @@ async def mark_note_stale(
         conditions.append(DisclosureNote.note_section.in_(list(dict.fromkeys(sections))))
     result = await db.execute(
         sa.update(DisclosureNote)
-        .where(*conditions)
+        .where(DisclosureNote.id.in_(_ids_locked_in_order(conditions)))
         .values(is_stale=True, stale_source=source_value)
         .execution_options(synchronize_session=False)
     )
@@ -145,7 +161,10 @@ async def clear_note_stale(
     ])
     result = await db.execute(
         sa.update(DisclosureNote)
-        .where(*conditions)
+        .where(
+            DisclosureNote.id.in_(_ids_locked_in_order(conditions)),
+            DisclosureNote.is_stale == sa.true(),
+        )
         .values(is_stale=False, stale_source=None)
         .execution_options(synchronize_session=False)
     )
