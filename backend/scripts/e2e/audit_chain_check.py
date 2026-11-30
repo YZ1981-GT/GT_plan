@@ -242,7 +242,8 @@ async def stage6(ctx: Ctx, db) -> None:
 
     reps = await db.fetch(
         "select row_name, current_period_amount amt from financial_report where project_id=$1 and year=$2 and not is_deleted "
-        "and report_type::text in ('balance_sheet','income_statement')", ctx.project_id, ctx.year)
+        "and report_type::text in ('balance_sheet','income_statement') order by report_type, row_code",
+        ctx.project_id, ctx.year)
     by_name: dict[str, Decimal] = {}
     for r in reps:  # 报表同名多行（利润表上下两段）取非零那行
         key, amt = _norm_title(r["row_name"]), dec(r["amt"])
