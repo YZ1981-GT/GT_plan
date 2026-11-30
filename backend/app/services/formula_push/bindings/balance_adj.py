@@ -85,6 +85,8 @@ class AdjudicationSpec:
     #: H1 / I1 的科目里有累计折旧 / 摊销、减值准备（备抵），逐码出行再相加会把备抵当正数并进合计
     #: （spec formula-fetch-followup-defect-closure R6.3）⇒ 必须按账面价值声明。
     note_lines: tuple[NoteLine, ...] = ()
+    #: ``(底稿键, 值)``：底稿里该键等于该值时不推附注主表（H3 公允价值模式没有成本计量表的四段数）
+    note_skip_when: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -393,6 +395,8 @@ class BalanceAdjudicationBinding:
         from app.services.formula_push.bindings.note_direct import code_note_rows
 
         account_name = _load_account_name(spec.wp_code)
+        if spec.note_skip_when and str(entries.get(spec.note_skip_when[0]) or "") == spec.note_skip_when[1]:
+            return []
         if spec.note_lines:
             return _line_note_rows(spec.wp_code, spec.note_lines, tb_data)
         if spec.merge_note_codes and len(codes) > 1:
@@ -465,8 +469,13 @@ def _line_note_rows(
             "ending_resolved": ending_resolved,
             "opening_resolved": opening_resolved,
         })
-    if len(lines) == 1 and not lines[0].match_total:
-        rows.append({**rows[0], "key": f"{wp_code}-note-total", "is_total": True})
+    if rows and not any(line.match_total for line in lines):
+        # 多行（H1 固定资产 + 固定资产清理）合计 = 各行之和；附注对不上任何行时兜底写合计
+        total = {**rows[0], "key": f"{wp_code}-note-total", "is_total": True}
+        for side in ("ending", "opening"):
+            total[side] = _round2(sum(r[side] for r in rows))
+            total[f"{side}_resolved"] = any(r[f"{side}_resolved"] for r in rows)
+        rows.append(total)
     return rows
 
 
@@ -634,11 +643,27 @@ _SPECS: dict[str, AdjudicationSpec] = {
     #    固定资产表「固定资产」行；国企无形资产情况表四段合计行），原先逐码出行、合计行把备抵当正数相加
     #    （和平 2025 固定资产合计被推成 1601 + 1602，spec formula-fetch-followup-defect-closure R6.3）。
     "H1": AdjudicationSpec(
-        wp_code="H1", account_codes=('1601', '1602', '1603'), sheet_code="H1-1", has_provision=False,
-        note_lines=(NoteLine("固定资产", ("1601",), ("1602", "1603")),),
+        wp_code="H1", account_codes=('1601', '1602', '1603', '1606'), sheet_code="H1-1", has_provision=False,
+        # 附注「固定资产」表 = 固定资产 + 固定资产清理（报表 BS-028 同口径含 1606）；固定资产清理行原先没有推送方
+        # ⇒ 合计少 1606（2026-11-30 实测 八、22 合计 22,975,478.03，报表 22,980,861.79）。同一张表只能有一个推送方，
+        # 不另立 H6 规则（规则校验「一个单元格只能有一个写入方」）
+        note_lines=(NoteLine("固定资产", ("1601",), ("1602", "1603")), NoteLine("固定资产清理", ("1606",))),
     ),  # 固定资产
     "H2": AdjudicationSpec(wp_code="H2", account_codes=('1604',), sheet_code="H2-1", has_provision=False),  # 在建工程
-    "H3": AdjudicationSpec(wp_code="H3", account_codes=('1521',), sheet_code="H3-1", has_provision=False),  # 投资性房地产
+    # 投资性房地产：附注「以成本计量」表是五段合计（原值 / 累计折旧摊销 / 净值 / 减值准备 / 账面价值），
+    # 原先只出「投资性房地产」一行 ⇒ 五个合计行不知道写哪个、一格不写，附注恒 0（2026-11-30 浏览器实测 八、21）。
+    # 公允价值模式（底稿 H3-measurement-model = fair_value）没有这些段，不推。
+    "H3": AdjudicationSpec(
+        wp_code="H3", account_codes=('1521', '1525', '1526', '1527'), sheet_code="H3-1", has_provision=False,
+        note_lines=(
+            NoteLine("一、账面原值合计", ("1521",), match_total=True),
+            NoteLine("二、累计折旧和累计摊销合计", ("1525", "1526"), match_total=True),
+            NoteLine("三、投资性房地产账面净值合计", ("1521",), ("1525", "1526"), match_total=True),
+            NoteLine("四、投资性房地产减值准备累计金额合计", ("1527",), match_total=True),
+            NoteLine("五、投资性房地产账面价值合计", ("1521",), ("1525", "1526", "1527"), match_total=True),
+        ),
+        note_skip_when=("H3-measurement-model", "fair_value"),
+    ),
     "H4": AdjudicationSpec(wp_code="H4", account_codes=('1605',), sheet_code="H4-1", has_provision=False),  # 工程物资
     "H5": AdjudicationSpec(wp_code="H5", account_codes=('1631',), sheet_code="H5-1", has_provision=False),  # 油气资产
     # 🔴 H6 / H8 / H9 / I1~I5 的科目取自口径单一来源（不在这里再写一份字面量）。原先手写的是映射码 / 错码：

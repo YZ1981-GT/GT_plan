@@ -763,7 +763,7 @@ async def _push_note(
     # spec: formula-push-note-row-matching · 需求 1.2 — (addr_id, reason, 字段) 延迟记录
     pending_row_skips: list[tuple[str, str, str]] = []
     # 缓存 note_rows 结果，避免重复调用（消除隐式一致性依赖）
-    all_note_rows = binding.note_rows(overlay, template_type, rule)
+    all_note_rows = note_total_push.applicable_note_rows(binding.note_rows(overlay, template_type, rule), table)
     data_rows = [r for r in all_note_rows if not r["is_total"] and not r["is_memo"]]
     # 合计按附注实际行重算（见 _push_note_total）；「其中：」备注行不由底稿取数
     targets = [
@@ -847,10 +847,10 @@ async def _push_note(
                         # 这一格取不到（如损益类上期没有上年数据）：合计格不写，该字段的逐行记录如实记跳过
                         unresolved_fields[field_name] = (source_row.get(f"{value_key}_reason")
                                                          or "底稿未取到该行数值（本项目无此科目）")
-                if not is_single:  # 备抵科目写「减：…准备」行（只在兜底写的是账面余额合计时）
-                    wrote |= note_total_push.push_contra_row(
-                        ctx, rule=rule, section=section, table_name=table_name, table=table, note_rows=all_note_rows,
-                        total_idx=total_idx, paper=paper, record=_record_note, note_addr_id=note_addr_id)
+                # 兜底写的是账面余额合计（「减：…准备」之前）时：备抵科目写准备行，并重算最终合计（账面价值）
+                wrote |= note_total_push.push_contra_row(
+                    ctx, rule=rule, section=section, table_name=table_name, table=table, note_rows=all_note_rows,
+                    total_idx=total_idx, paper=paper, record=_record_note, note_addr_id=note_addr_id)
                 skip_total_recalc = True  # 已直接写入合计行，跳过后续重算
                 # fallback_wrote 仅在至少一个字段真正调用了 _push_note_cell 时为 True
                 # （所有 resolved=False 时兜底路径进入但没写——per-row skip 应保持 skipped）

@@ -369,6 +369,30 @@ def legacy_value_keys(table: Mapping[str, Any]) -> tuple[list[str], str | None]:
     return keys, note
 
 
+def _main_sub_table_name(table_data: Mapping[str, Any], sub: Mapping[str, Any], table: str) -> str | None:
+    """主表规则表名不是子表键时，取本节主表：同名（去空白比）优先，否则按 ``_tables`` 顺序（= 模板顺序）的首张子表。
+
+    与旧格式兜底 ``_pick_table``「同名就推那张，否则首表」同口径。规则表名多是章节名（「无形资产」「应付职工薪酬」），
+    底稿披露表写进来的子表名是模板表名（「无形资产情况」「应付职工薪酬列示」）；原来这里只认精确键 ⇒ 去建骨架、
+    又因章节已有数据被拒 ⇒ 附注一直是 0（2026-11-30 浏览器实测 八、27 / 八、40）。
+    只给主表规则用（子表规则 ``exact``）；写哪一行仍按行名 / 合计行兜底判定，认不出的不写。
+    """
+    want = _norm_header(table)
+    for key, rows in sub.items():
+        if _is_sub_table(rows) and _norm_header(key) == want:
+            return key
+    for t in table_data.get("_tables") or []:
+        name = t.get("name") if isinstance(t, dict) else None
+        if name in sub and _is_sub_table(sub[name]):
+            return name
+    return None
+
+
+def _is_sub_table(value: Any) -> bool:
+    """子表两种存法：行列表（F2 / F3），或整表 ``{rows, columns, headers}``。"""
+    return isinstance(value, list) or (isinstance(value, dict) and isinstance(value.get("rows"), list))
+
+
 def _sub_table_field_keys(
     name: str, defs: list[dict], label_def: dict | None, value_keys: list[str],
 ) -> tuple[dict[str, str | None], str | None]:
@@ -460,6 +484,15 @@ def locate_table(table_data: Any, table: str, *, exact: bool = False) -> tuple[N
     sub = table_data.get("sub_table_data")
     if isinstance(sub, dict) and sub:
         rows = sub.get(table)
+        if not _is_sub_table(rows) and not exact:
+            main = _main_sub_table_name(table_data, sub, table)
+            if main is not None:
+                table, rows = main, sub[main]
+        if isinstance(rows, dict) and isinstance(rows.get("rows"), list):
+            # 整表形态 {rows, columns, headers}（行按 values 列序存数）：与旧格式兜底同一认列口径
+            keys, note = legacy_value_keys(rows)
+            return NoteTable(rows=rows["rows"], value_keys=keys, section_locked=detect_manual_override(table_data),
+                             column_note=note), None
         if not isinstance(rows, list):
             return None, f"附注中没有「{table}」表"
         cols = table_data.get("_sub_table_columns")

@@ -3304,7 +3304,11 @@
         "fields": [
           "end_amount",
           "prior_amount"
-        ]
+        ],
+        "table_by_template": {
+          "listed": "其他应收款",
+          "soe": "其他应收款"
+        }
       },
       "source": {
         "kind": "derivation",
@@ -3411,7 +3415,11 @@
         "fields": [
           "end_amount",
           "prior_amount"
-        ]
+        ],
+        "table_by_template": {
+          "listed": "其他应收款",
+          "soe": "其他应收款"
+        }
       },
       "source": {
         "kind": "derivation",
@@ -4215,13 +4223,17 @@
         "fields": [
           "end_amount",
           "prior_amount"
-        ]
+        ],
+        "table_by_template": {
+          "listed": "按成本计量的投资性房地产",
+          "soe": "以成本计量"
+        }
       },
       "source": {
         "kind": "derivation",
         "name": "h3_note_main",
         "params": {},
-        "formula_text": "投资性房地产附注主表推送：期末 = TB 审定数，期初 = TB 年初余额"
+        "formula_text": "投资性房地产附注推送（国企「以成本计量」五段合计）：原值 = 1521、累计折旧和摊销 = 1525 + 1526、净值 = 原值 − 折旧摊销、减值准备 = 1527、账面价值 = 净值 − 减值准备（期末取审定数、期初取年初余额）；公允价值模式不推"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
@@ -4359,7 +4371,7 @@
         "kind": "derivation",
         "name": "h1_note_main",
         "params": {},
-        "formula_text": "固定资产附注主表推送：「固定资产」= 固定资产 − 累计折旧 − 固定资产减值准备（1601 − 1602 − 1603；期末取审定数、期初取年初余额），合计按附注上方各行重算"
+        "formula_text": "固定资产附注主表推送：「固定资产」= 固定资产 − 累计折旧 − 固定资产减值准备（1601 − 1602 − 1603），「固定资产清理」= 1606（期末取审定数、期初取年初余额），合计按附注上方各行重算"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",

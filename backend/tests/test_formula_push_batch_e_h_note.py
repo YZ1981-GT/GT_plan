@@ -216,7 +216,8 @@ def test_h_code_without_note_main(code: str):
 # (code, account_code, account_name)
 H_BALANCE_ADJ_NOTE_CODES = [
     ("H2", "1604", "在建工程"),
-    ("H3", "1521", "投资性房地产"),
+    # H3 投资性房地产改按成本计量五段合计出行（见 test_formula_push_note_main_table_resolution
+    # ::test_h3_cost_model_five_segments_and_fair_value_skipped），不再是单科目一行
     ("H4", "1605", "工程物资"),
 ]
 
@@ -298,6 +299,7 @@ def test_h1_note_rows_are_book_value():
         "1601": {"期末余额": Decimal("100000"), "年初余额": Decimal("80000"), "本期发生额": Decimal("20000")},
         "1602": {"期末余额": Decimal("50000"), "年初余额": Decimal("40000"), "本期发生额": Decimal("10000")},
         "1603": {"期末余额": Decimal("30000"), "年初余额": Decimal("20000"), "本期发生额": Decimal("10000")},
+        "1606": {"期末余额": Decimal("5000"), "年初余额": Decimal("0"), "本期发生额": Decimal("5000")},
     }
 
     rule = _h_note_rule("H1")
@@ -305,10 +307,12 @@ def test_h1_note_rows_are_book_value():
 
     data_rows = [r for r in rows if not r["is_total"]]
     total_rows = [r for r in rows if r["is_total"]]
-    assert [r["label"] for r in data_rows] == ["固定资产"]
+    # 附注「固定资产」表 = 固定资产 + 固定资产清理（报表固定资产项目同口径含 1606，2026-11-30 起 H1 推送清理行）
+    assert [r["label"] for r in data_rows] == ["固定资产", "固定资产清理"]
     assert data_rows[0]["ending"] == 20000.0  # 100000 − 50000 − 30000
     assert data_rows[0]["opening"] == 20000.0  # 80000 − 40000 − 20000
-    assert len(total_rows) == 1 and total_rows[0]["ending"] == 20000.0 and total_rows[0]["opening"] == 20000.0
+    assert (data_rows[1]["ending"], data_rows[1]["opening"]) == (5000.0, 0.0)
+    assert len(total_rows) == 1 and total_rows[0]["ending"] == 25000.0 and total_rows[0]["opening"] == 20000.0
 
 
 def test_h1_note_rows_without_contra_accounts_use_cost_only():

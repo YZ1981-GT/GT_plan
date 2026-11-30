@@ -1784,12 +1784,13 @@ class TestExpectedSectionTitle:
         ("D2.note.main", "soe", "应收账款"),
         ("D2.note.main", "listed", "应收账款"),
         ("D1.note.main", "soe", "应收票据"),
+        # 应收利息是 八、9「其他应收款」主表的一行（2026-11-30 起 G2 声明 table_by_template=其他应收款）
+        ("G2.note.main", "soe", "其他应收款"),
         # 没声明 table_by_template：主表名即章节名，照旧
         ("K1.note.main", "soe", "其他应收款"),
         ("N1.note.main", "soe", "递延所得税资产"),
-        ("G2.note.main", "soe", "应收利息"),
-    ], ids=["D4-soe", "D4-listed", "K6-soe", "K6-listed", "D2-soe", "D2-listed", "D1-soe", "K1-soe", "N1-soe",
-            "G2-soe"])
+    ], ids=["D4-soe", "D4-listed", "K6-soe", "K6-listed", "D2-soe", "D2-listed", "D1-soe", "G2-soe", "K1-soe",
+            "N1-soe"])
     def test_expected_title(self, rule_id: str, template_type: str, expected: str):
         rule = self._rule(rule_id)
         table_name = rule.target.resolve_table(template_type) or rule.target.table

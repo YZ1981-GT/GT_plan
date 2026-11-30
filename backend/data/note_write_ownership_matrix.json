@@ -50,12 +50,8 @@
   {"template_type": "listed", "note_section": "五、8", "wp_codes": ["G2", "G3", "K1"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "其他应收款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K1.note.main"]},
-   {"table_key": "其他应收款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K1.note.main"]},
-   {"table_key": "应收利息", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main"]},
-   {"table_key": "应收利息", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main"]},
-   {"table_key": "应收股利", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G3.note.main"]},
-   {"table_key": "应收股利", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G3.note.main"]}
+   {"table_key": "其他应收款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main", "G3.note.main", "K1.note.main"]},
+   {"table_key": "其他应收款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main", "G3.note.main", "K1.note.main"]}
   ]},
   {"template_type": "listed", "note_section": "五、9", "wp_codes": ["F2"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -124,8 +120,8 @@
   {"template_type": "listed", "note_section": "五、21", "wp_codes": ["H3"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "投资性房地产", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]},
-   {"table_key": "投资性房地产", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]}
+   {"table_key": "按成本计量的投资性房地产", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]},
+   {"table_key": "按成本计量的投资性房地产", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]}
   ]},
   {"template_type": "listed", "note_section": "五、22", "wp_codes": ["H1", "H6"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -503,12 +499,8 @@
   {"template_type": "soe", "note_section": "八、9", "wp_codes": ["G2", "G3", "K1"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "其他应收款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K1.note.main"]},
-   {"table_key": "其他应收款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K1.note.main"]},
-   {"table_key": "应收利息", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main"]},
-   {"table_key": "应收利息", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main"]},
-   {"table_key": "应收股利", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G3.note.main"]},
-   {"table_key": "应收股利", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G3.note.main"]}
+   {"table_key": "其他应收款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main", "G3.note.main", "K1.note.main"]},
+   {"table_key": "其他应收款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["G2.note.main", "G3.note.main", "K1.note.main"]}
   ]},
   {"template_type": "soe", "note_section": "八、10", "wp_codes": ["F2"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -579,8 +571,8 @@
   {"template_type": "soe", "note_section": "八、21", "wp_codes": ["H3"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "投资性房地产", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]},
-   {"table_key": "投资性房地产", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]}
+   {"table_key": "以成本计量", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]},
+   {"table_key": "以成本计量", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H3.note.main"]}
   ]},
   {"template_type": "soe", "note_section": "八、22", "wp_codes": ["H1", "H6"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},

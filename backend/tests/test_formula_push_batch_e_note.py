@@ -610,8 +610,18 @@ async def test_d1_listed_builds_skeleton_when_table_missing(env_listed):
 
 
 @pytest.mark.asyncio
-async def test_d1_no_data_does_not_persist_empty_skeleton(env_listed):
-    """缺表、但 D1 没有任何数据：骨架只在内存里建，没有一格可写 ⇒ 附注不动，合计不写 0，逐格说明原因。"""
+async def test_d1_no_data_does_not_persist_empty_skeleton(env_listed, monkeypatch):
+    """缺表、但 D1 没有任何数据：骨架只在内存里建，没有一格可写 ⇒ 附注不动，合计不写 0，逐格说明原因。
+
+    「没有任何数据」= 底稿无分类快照、试算表也没有 1121：2026-11-30 起试算表有 1121 时合计行按试算表写
+    （见 test_formula_push_note_main_table_resolution::test_d1_without_workpaper_snapshot_writes_total_from_tb），
+    所以这里把试算表也拿掉。
+    """
+    async def no_tb_load(self, db, project_id, year, wp_id):
+        self._last_tb_data = None
+        return TierASources(formula=FormulaSources(), template_type="listed")
+
+    monkeypatch.setattr(TierAAnchorBinding, "load_sources", no_tb_load)
     await env_listed.seed_entries(base_entries())
     original = {
         "_source": "workpaper",

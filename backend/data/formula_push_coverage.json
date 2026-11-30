@@ -382,7 +382,8 @@
       "account_prefixes": [
         "1601",
         "1602",
-        "1603"
+        "1603",
+        "1606"
       ],
       "rule_count": 3,
       "owned_key_count": 2,
@@ -412,7 +413,10 @@
       "wp_code": "H3",
       "level": "L3",
       "account_prefixes": [
-        "1521"
+        "1521",
+        "1525",
+        "1526",
+        "1527"
       ],
       "rule_count": 4,
       "owned_key_count": 3,

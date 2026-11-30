@@ -120,7 +120,9 @@ async def test_engine_uses_pick_fallback_total_on_the_real_push_path(monkeypatch
         rows = await stored_rows(env)
     assert seen and "减：坏账准备" in seen[0], "引擎在真实推送路径上把本表行交给了 pick_fallback_total"
     assert rows["小 计"][0] is not None, "返回账面余额合计 ⇒ 这一格被写入"
-    assert rows["合 计"][0] in (None, ""), "最终合计不写"
+    # 最终合计（账面价值）= 小计 − 准备行（空 = 0）：2026-11-30 起兜底写了账面余额合计后一并写，原先留空
+    # （八、7 预付款项 / 八、18 长期股权投资 小计有数、合计一直空着）
+    assert rows["合 计"][0] == rows["小 计"][0], "最终合计 = 账面余额合计 − 准备（空）"
 
     # ② 返回「不兜底 + 原因」⇒ 一格不写，原因进回执
     async with make_env(monkeypatch) as env2:

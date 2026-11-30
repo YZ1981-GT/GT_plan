@@ -305,6 +305,23 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any]) -> list[dict]:
     return result
 
 
+def _d1_total_from_tb(tb_data: Mapping[str, Mapping[str, Decimal]]) -> list[dict]:
+    """D1 无快照时的合计行：余额 = 1121、坏账准备 = 1231-01、账面价值 = 余额 − 坏账准备（期末审定 / 期初年初）。"""
+    row: dict[str, Any] = {
+        "key": "D1-note-total", "note_label": "合计", "label": "合计",
+        "is_total": False, "is_memo": False, "match_total": True,
+        "only_when_note_blank": True,  # 附注明细行已有数（前端推过）⇒ 合计按明细重算，不用试算表数（applicable_note_rows）
+    }
+    for side, column in (("end", "期末余额"), ("prior", "年初余额")):
+        balance, balance_ok = _tb_value(tb_data, "1121", column)
+        provision, provision_ok = _tb_value(tb_data, "1231-01", column)
+        row[f"{side}_balance"], row[f"{side}_balance_resolved"] = balance, balance_ok
+        row[f"{side}_provision"], row[f"{side}_provision_resolved"] = provision, provision_ok
+        row[f"{side}_book_value"] = round(balance - provision, 2)
+        row[f"{side}_book_value_resolved"] = balance_ok
+    return [row] if row["end_balance_resolved"] or row["prior_balance_resolved"] else []
+
+
 def _tb_value(
     tb_data: Mapping[str, Mapping[str, Decimal]], code: str, column: str,
 ) -> tuple[float, bool]:
@@ -405,7 +422,12 @@ class TierAAnchorBinding:
         """
         # D1 六字段路径：从 entries 读分类 + 坏账快照
         if self.wp_code == "D1" and rule.rule_id == "D1.note.main":
-            return _d1_note_rows_from_entries(entries)
+            rows = _d1_note_rows_from_entries(entries)
+            if not rows and self._last_tb_data is not None:
+                # 底稿没打开过（没有分类 / 坏账快照）：按票据种类拆不出来，只把试算表审定数写进「合计」行。
+                # 原先返回空 ⇒ 附注应收票据恒 0（2026-11-30 浏览器实测 八、4，报表 19,046,910.15）
+                return _d1_total_from_tb(self._last_tb_data)
+            return rows
 
         # 其他 Tier A 科目：从 TB 取数（原逻辑）
         tb_data = self._last_tb_data

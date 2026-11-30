@@ -15,11 +15,13 @@ import re
 from typing import Any, Callable, Protocol
 
 from app.services.formula_push import note_writer
+from app.services.formula_push.js_compat import read_number
 from app.services.formula_push.policy import Decision, decide_note
 from app.services.formula_push.results import BLOCKED, PushItem
 from app.services.formula_push.rules import PushRule
 
-__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "find_provision_row", "find_total_by_label", "note_keep_reason",
+__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "find_provision_row", "find_total_by_label",
+           "note_keep_reason",
            "pick_fallback_total", "push_contra_row", "push_note_cell", "push_note_total", "with_ownership"]
 
 PERIOD_LABELS: dict[str, str] = {"end": "期末", "prior": "期初"}
@@ -79,6 +81,24 @@ def find_total_by_label(rows: Any, label: str) -> int | None:
     return hits[0] if len(hits) == 1 else None
 
 
+def applicable_note_rows(note_rows: list[dict], table: note_writer.NoteTable) -> list[dict]:
+    """去掉只在附注明细行全空时才用的取数行（``only_when_note_blank``）。
+
+    D1 底稿没有分类快照时只能把试算表数写进「合计」；附注明细行已有数（前端推过）时合计按明细重算，
+    试算表兜底会把明细之和改成科目余额。
+    """
+    if not any(r.get("only_when_note_blank") for r in note_rows):
+        return note_rows
+    # 明细行全是 0 也算空（附注生成 / 离屏同步会把空格写成 0；2026-11-30 实测 八、4 两行全 0 ⇒ 合计被重算成 0）
+    has_numbers = any(
+        read_number(note_writer.read_cell(row, key, table.value_keys)[1]) not in (None, 0)
+        for row in table.rows
+        if isinstance(row, dict) and not (row.get("is_total") or row.get("row_type") in ("total", "subtotal"))
+        for key in table.value_keys
+    )
+    return [r for r in note_rows if not r.get("only_when_note_blank")] if has_numbers else note_rows
+
+
 def pick_fallback_total(rows: Any) -> tuple[int | None, str | None]:
     """明细行一个都没命中时，科目余额该写哪个合计行 → ``(行号, 不兜底的原因)``。
 
@@ -91,6 +111,20 @@ def pick_fallback_total(rows: Any) -> tuple[int | None, str | None]:
     candidates = note_writer.total_row_candidates(rows)
     if not candidates:
         return None, None
+    provision = next(
+        (i for i, row in enumerate(rows)
+         if isinstance(row, dict) and not (row.get("is_total") or row.get("row_type") == "total")
+         and _PROVISION_RE.fullmatch(note_writer.row_label(row).replace(" ", ""))),
+        None,
+    )
+    if provision is not None and not any(i < provision for i in candidates):
+        # 底稿披露表写进来的「小 计」行没带 is_total（模板里是 subtotal）：账面余额合计就是「减：…准备」之前那一行
+        # 「小计」。原先只剩最终合计一个候选 ⇒ 账面余额写进了账面价值合计（2026-11-30 实测 八、5 合计 623,025,343.06，
+        # 报表应收账款 596,123,623.29），坏账准备行也因此不写。
+        subtotal = [i for i, row in enumerate(rows[:provision])
+                    if note_writer.row_label(row).replace(" ", "") == "小计"]
+        if len(subtotal) == 1:
+            return subtotal[0], None
     if len(candidates) == 1:
         return candidates[0], None
     provision = next(
@@ -129,18 +163,39 @@ def push_contra_row(
     """
     contra = [r for r in note_rows if r.get("contra")]
     index = find_provision_row(table.rows)
-    if not contra or index is None or index <= total_idx:
+    if index is None or index <= total_idx:
         return False
     row = table.rows[index]
     label = note_writer.row_label(row) or "减：准备"
+    finals = [i for i in note_writer.total_row_candidates(table.rows) if i > index]
     wrote = False
     for field_name in rule.target.fields:
         value_key, period = note_writer.NOTE_FIELDS[field_name]
-        if not all(r.get(f"{value_key}_resolved") for r in contra):
-            continue
-        value = sum(float(r[value_key]) for r in contra)
-        wrote |= push_note_cell(ctx, rule=rule, section=section, addr=note_addr_id(section, table_name, label, period),
-                                table=table, row=row, field_name=field_name, value=value, paper=paper, record=record)
+        if contra:
+            if not all(r.get(f"{value_key}_resolved") for r in contra):
+                continue
+            value = sum(float(r[value_key]) for r in contra)
+            wrote |= push_note_cell(ctx, rule=rule, section=section,
+                                    addr=note_addr_id(section, table_name, label, period), table=table, row=row,
+                                    field_name=field_name, value=value, paper=paper, record=record)
+        else:
+            # 单科目没有备抵科目（预付款项 1123、长期股权投资 1511）：准备行不推，按附注里现有的准备数（空 = 0）算账面价值
+            # （2026-11-30 实测 八、7 / 八、18 小计有数、合计一直空着）
+            ok_p, provision, _ = note_writer.read_table_cell(table, row, field_name)
+            if not ok_p:
+                continue
+            value = read_number(provision) or 0.0
+        # 「减：…准备」之后唯一的最终合计 = 账面价值 = 账面余额合计 − 准备。兜底写了账面余额后不再重算合计，
+        # 原先最终合计留着旧数（2026-11-30 实测 八、5 合计 623,025,343.06 ≠ 报表 596,123,623.29）
+        ok, gross, _ = note_writer.read_table_cell(table, table.rows[total_idx], field_name)
+        number = read_number(gross) if ok else None
+        if len(finals) == 1 and number is not None:
+            final = table.rows[finals[0]]
+            wrote |= push_note_cell(
+                ctx, rule=rule, section=section,
+                addr=note_addr_id(section, table_name, note_writer.row_label(final) or "合计", period),
+                table=table, row=final, field_name=field_name, value=round(number - value, 2), paper=paper,
+                record=record)
     return wrote
 
 

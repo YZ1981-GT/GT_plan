@@ -94,7 +94,9 @@ async def test_engine_writes_contra_into_provision_row(monkeypatch):
     rows = await _push_with_rows(monkeypatch, _rows((623025343.06, 527338132.41), (26901719.77, 12052106.46)))
     assert rows["小 计"] == [623025343.06, 527338132.41]
     assert rows["减：坏账准备"] == [26901719.77, 12052106.46]
-    assert rows["合 计"][0] in (None, ""), "最终合计由附注公式算（本用例跳过附注公式），引擎不写"
+    # 最终合计（账面价值）= 小计 − 坏账准备，由引擎一并写入：原先留给附注公式算，但推送后附注公式不一定跑
+    # （2026-11-30 浏览器实测 八、5 合计停在 623,025,343.06，报表应收账款 596,123,623.29）
+    assert rows["合 计"] == [596123623.29, 515286025.95]
 
 
 @pytest.mark.asyncio
@@ -102,6 +104,7 @@ async def test_engine_leaves_provision_row_alone_without_contra_rows(monkeypatch
     rows = await _push_with_rows(monkeypatch, _rows((100.0, 90.0), (10.0, 9.0), contra_flag=False))
     assert rows["小 计"] == [100, 90]
     assert rows["减：坏账准备"] == [None, None]
+    assert rows["合 计"] == [100, 90]  # 准备行空 = 0 ⇒ 账面价值 = 小计
 
 
 def test_find_provision_row_requires_exactly_one_non_total_row():
