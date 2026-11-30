@@ -10,6 +10,9 @@
         </el-tag>
       </div>
       <div class="section-header-right">
+        <el-button size="small" type="primary" plain :loading="tbFilling" :disabled="isReadonly" @click="handleTbFill">
+          从试算表取数
+        </el-button>
         <el-button size="small" type="primary" plain :loading="adjPull.loading.value" :disabled="isReadonly" @click="openBringInAdjustment">
           <el-icon><Download /></el-icon> 带入调整
         </el-button>
@@ -41,7 +44,7 @@
         期末余额 = 期初 + 贷方（净利润转入） − 借方（分配：提取盈余公积 + 宣告股利）。
         审定数 = 未审数 + AJE + RJE。
         核心公式链：期末未分配利润 = 期初 + 本年净利润 − 提取盈余公积(M5) − 应付股利(M1)。
-        审定数变化自动回写试算表（4104）并通知M5/M1联动组件。
+        审定数经「发布到试算表」二次确认后回写试算表（4104）；本期损益类调整须计入审定数（「从试算表取数」自动列出）。
       </div>
     </div>
 
@@ -92,6 +95,7 @@
               <el-input-number
                 :model-value="row.beginning"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'beginning', val ?? 0)"
@@ -113,6 +117,7 @@
               <el-input-number
                 :model-value="row.creditAmount"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'creditAmount', val ?? 0)"
@@ -134,6 +139,7 @@
               <el-input-number
                 :model-value="row.debitAmount"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'debitAmount', val ?? 0)"
@@ -162,6 +168,7 @@
               <el-input-number
                 :model-value="row.unadjusted"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'unadjusted', val ?? 0)"
@@ -178,6 +185,7 @@
               <el-input-number
                 :model-value="row.aje"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'aje', val ?? 0)"
@@ -194,6 +202,7 @@
               <el-input-number
                 :model-value="row.rje"
                 :controls="false"
+                :precision="2"
                 size="small"
                 style="width:100%"
                 @change="(val: number | undefined) => handleUpdateRow($index, 'rje', val ?? 0)"
@@ -328,7 +337,7 @@
         <li>提取盈余公积：<strong>借方减少</strong>（借:利润分配-未分配利润 贷:盈余公积）</li>
         <li>宣告分配股利：<strong>借方减少</strong>（借:利润分配-未分配利润 贷:应付股利）</li>
         <li>审定数 = 未审数 + AJE（账项调整） + RJE（重分类调整）</li>
-        <li>审定数变化自动回写 TB（科目 4104）并通知 M5/M1 联动组件</li>
+        <li>审定数经「发布到试算表」确认后回写 TB（科目 4104）；损益类调整对净利润的影响单列一行计入审定数</li>
         <li>合计行应与明细表 M6-2 的期末未分配利润一致（交叉验证）</li>
         <li>「带入调整」：从集中登记按科目 4104 拉取调整分录，逐笔分配到各利润分配项目行的 AJE/RJE，带入后审定数自动更新并联动附注</li>
       </ul>
@@ -371,6 +380,8 @@ import { eventBus } from '@/utils/eventBus'
 import type { GenerateWorkpaperAiText } from '../../composables/useWorkpaperScaffold'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { M_CYCLE_ACCOUNT, mAccountLabel } from '../../composables/mCycleAccountScope'
+import { fetchM6TbFigures, M6_ADJ_PL_ROW_KEY, M6_ADJ_TB_ROW_KEY } from '../../composables/useM6TbFill'
+import { tbErrorText } from '@/services/trialBalanceRows'
 
 const props = defineProps<{ wpId: string; projectId: string; isReadonly: boolean }>()
 const emit = defineEmits<{ (e: 'navigate', sheetName: string): void; (e: 'save'): void }>()
@@ -474,6 +485,57 @@ async function handleAddRow(): Promise<void> {
     })
     if (value && value.trim()) addRow(value.trim())
   } catch { /* 用户取消 */ }
+}
+
+// ─── 从试算表取数：4104 本科目一行 + 本期损益调整净影响一行（稳定键，重复取数只更新这两行） ───
+const tbFilling = ref(false)
+
+function upsertTbRow(key: string, values: Partial<M6AdjudicationRow> & { itemName: string }): void {
+  let idx = rows.value.findIndex((r) => r.key === key)
+  if (idx < 0) {
+    addRow(values.itemName, values.category ?? 'other')
+    idx = rows.value.length - 1
+    rows.value[idx].key = key
+  }
+  Object.assign(rows.value[idx], values)
+  // updateRow 重算公式列并触发整行保存（M6-1-{key}-data）
+  composableUpdateRow(idx, 'itemName', values.itemName)
+}
+
+async function handleTbFill(): Promise<void> {
+  if (props.isReadonly || tbFilling.value) return
+  tbFilling.value = true
+  try {
+    const fig = await fetchM6TbFigures(props.projectId)
+    upsertTbRow(M6_ADJ_TB_ROW_KEY, {
+      itemName: '未分配利润（试算表 4104）',
+      category: 'beginning',
+      beginning: fig.opening,
+      creditAmount: fig.periodCredit,
+      debitAmount: fig.periodDebit,
+      unadjusted: fig.account.unadjusted,
+      aje: fig.account.aje,
+      rje: fig.account.rje,
+      tbBalance: fig.account.audited,
+    })
+    upsertTbRow(M6_ADJ_PL_ROW_KEY, {
+      itemName: '本期损益类调整对净利润的影响',
+      category: 'net-profit',
+      beginning: 0,
+      creditAmount: 0,
+      debitAmount: 0,
+      unadjusted: 0,
+      aje: fig.netProfit.aje,
+      rje: fig.netProfit.rje,
+      tbBalance: 0,
+    })
+    await saveAdjudication()
+    ElMessage.success('已从试算表取数；审定数与试算表不一致时请「发布到试算表」')
+  } catch (err: any) {
+    ElMessage.error(err?.response ? tbErrorText(err) : (err?.message || '试算表取数失败'))
+  } finally {
+    tbFilling.value = false
+  }
 }
 
 // ─── UI State ────────────────────────────────────────────────────────────────

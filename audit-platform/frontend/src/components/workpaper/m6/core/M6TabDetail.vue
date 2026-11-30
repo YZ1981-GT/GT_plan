@@ -58,11 +58,21 @@
         <el-button size="small" @click="handleReview">
           <el-icon><Check /></el-icon> 复核
         </el-button>
+        <el-button size="small" type="primary" plain :loading="tbFilling" :disabled="isReadonly" @click="handleTbFill">
+          从试算表取数
+        </el-button>
         <el-button type="primary" size="small" :loading="isSaving" @click="handleSave">
           保存
         </el-button>
       </div>
     </div>
+
+    <el-alert v-if="tbGap !== null && Math.abs(tbGap) >= 0.01" type="warning" :closable="false" show-icon class="linkage-alert">
+      <template #title>
+        结转差异 {{ fmtAmount(tbGap) }}：试算表 4104 未审期末 ≠ 上年年末余额 + 未审净利润 − 提取盈余公积。未自动补平，
+        请在「应付现金股利 / 其他」等行补录并在备注说明原因（如以前年度损益调整、直接计入未分配利润的事项）。
+      </template>
+    </el-alert>
 
     <!-- ═══ 方法论上下文（琥珀色左边线+浅黄背景） ═══ -->
     <div class="methodology-context">
@@ -142,7 +152,7 @@
               </el-tooltip>
             </template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.unadjustedAmount" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'unadjustedAmount', val ?? 0)" />
+              <el-input-number :model-value="row.unadjustedAmount" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'unadjustedAmount', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.unadjustedAmount) }}</span>
           </template>
@@ -151,7 +161,7 @@
           <template #default="{ row, $index }">
             <template v-if="row.isFormula"><span class="formula-value">{{ fmtAmount(row.ajeAmount) }}</span></template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.ajeAmount" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'ajeAmount', val ?? 0)" />
+              <el-input-number :model-value="row.ajeAmount" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'ajeAmount', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.ajeAmount) }}</span>
           </template>
@@ -160,7 +170,7 @@
           <template #default="{ row, $index }">
             <template v-if="row.isFormula"><span class="formula-value">{{ fmtAmount(row.rjeAmount) }}</span></template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.rjeAmount" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'rjeAmount', val ?? 0)" />
+              <el-input-number :model-value="row.rjeAmount" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'rjeAmount', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.rjeAmount) }}</span>
           </template>
@@ -187,7 +197,7 @@
               <span class="formula-value">{{ fmtAmount(row.priorUnadjusted) }}</span>
             </template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.priorUnadjusted" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorUnadjusted', val ?? 0)" />
+              <el-input-number :model-value="row.priorUnadjusted" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorUnadjusted', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.priorUnadjusted) }}</span>
           </template>
@@ -196,7 +206,7 @@
           <template #default="{ row, $index }">
             <template v-if="row.isFormula"><span class="formula-value">{{ fmtAmount(row.priorAje) }}</span></template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.priorAje" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorAje', val ?? 0)" />
+              <el-input-number :model-value="row.priorAje" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorAje', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.priorAje) }}</span>
           </template>
@@ -205,7 +215,7 @@
           <template #default="{ row, $index }">
             <template v-if="row.isFormula"><span class="formula-value">{{ fmtAmount(row.priorRje) }}</span></template>
             <template v-else-if="!isReadonly">
-              <el-input-number :model-value="row.priorRje" :controls="false" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorRje', val ?? 0)" />
+              <el-input-number :model-value="row.priorRje" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => handleUpdate($index, 'priorRje', val ?? 0)" />
             </template>
             <span v-else>{{ fmtAmount(row.priorRje) }}</span>
           </template>
@@ -335,6 +345,8 @@ import { useM6Detail, type M6DetailRow, type M6DetailCategory } from '../../comp
 import { eventBus } from '@/utils/eventBus'
 import type { GenerateWorkpaperAiText } from '../../composables/useWorkpaperScaffold'
 import GtIndexChip from '../../GtIndexChip.vue'
+import { fetchM6TbFigures } from '../../composables/useM6TbFill'
+import { tbErrorText } from '@/services/trialBalanceRows'
 
 const props = defineProps<{ wpId: string; projectId: string; isReadonly: boolean }>()
 const emit = defineEmits<{ (e: 'navigate', sheetName: string): void; (e: 'save'): void }>()
@@ -497,7 +509,8 @@ function getFormulaTooltip(row: M6DetailRow): string {
 
 // ─── 交叉验证 ────────────────────────────────────────────────────────────────
 const crossValidation = computed(() => {
-  const adjEndResp = formData.allResponses.value.get('M6-1-audited-end-balance')
+  // 审定表保存时写的是 M6-1-total-audited（原读的 M6-1-audited-end-balance 无写入方 ⇒ 恒按 0 比）
+  const adjEndResp = formData.allResponses.value.get('M6-1-total-audited')
   const adjEndBalance = Number(adjEndResp?.remark) || 0
   return crossValidateWithAdjudication(adjEndBalance)
 })
@@ -547,6 +560,37 @@ async function handleSave() {
 
 function saveAuditNote() {
   formData.debouncedSave('M6-2-auditNote', { remark: auditNote.value || null })
+}
+
+// ─── 从试算表取数（上年年末 / 本期净利润三列 / 提取盈余公积；结转差异只提示不补平） ───
+const tbFilling = ref(false)
+const tbGap = ref<number | null>(null)
+
+async function handleTbFill() {
+  if (props.isReadonly || tbFilling.value) return
+  tbFilling.value = true
+  try {
+    const fig = await fetchM6TbFigures(props.projectId)
+    const fill: Array<[M6DetailCategory, { unadjustedAmount: number; ajeAmount: number; rjeAmount: number }]> = [
+      ['retained-beginning', { unadjustedAmount: fig.opening, ajeAmount: 0, rjeAmount: 0 }],
+      ['net-profit', { unadjustedAmount: fig.netProfit.unadjusted, ajeAmount: fig.netProfit.aje, rjeAmount: fig.netProfit.rje }],
+      ['statutory-surplus', { unadjustedAmount: fig.statutorySurplus, ajeAmount: 0, rjeAmount: 0 }],
+      ['discretionary-surplus', { unadjustedAmount: fig.discretionarySurplus, ajeAmount: 0, rjeAmount: 0 }],
+    ]
+    const missing: string[] = []
+    for (const [category, amounts] of fill) {
+      const idx = detailRows.value.findIndex((r) => r.category === category && !r.isFormula)
+      if (idx < 0) { missing.push(category); continue }
+      detailRows.value[idx] = { ...detailRows.value[idx], ...amounts, source: '试算表' }
+    }
+    tbGap.value = fig.rollforwardGap
+    await handleSave()
+    ElMessage.success(missing.length ? `已从试算表取数（缺少行：${missing.join('、')}）` : '已从试算表取数')
+  } catch (err: any) {
+    ElMessage.error(err?.response ? tbErrorText(err) : (err?.message || '试算表取数失败'))
+  } finally {
+    tbFilling.value = false
+  }
 }
 
 // ─── AI + 复核 ───────────────────────────────────────────────────────────────
