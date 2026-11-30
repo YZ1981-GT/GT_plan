@@ -416,6 +416,59 @@ def _match_voucher_lines(
     return [(adjustment_lines[index], ledger_lines[matched[index]]) for index in range(len(adjustment_lines))]
 
 
+async def _candidate_ledger_lines(
+    db: AsyncSession, *, project_id: UUID, year: int, dataset_id: UUID,
+    account_codes: list[str], code_map: dict[str, set[str]], entries: dict[UUID, list[dict[str, Any]]],
+) -> list[Any]:
+    """只取「可能匹配」的凭证的分录（限 ``account_codes``），结果与整科目全量加载后匹配相同。
+
+    一张凭证要成为候选，至少有一行与某条调整行科目、借贷栏、金额都相同 ⇒ 先在库里按这三项找出凭证键，
+    再取这些凭证在 ``account_codes`` 内的全部分录交给 ``_match_voucher_lines``。原来把这些科目的序时账
+    整体载入（安徽页面链路 12 万行）再逐张凭证匹配，单次 20 秒、调整大厅每次保存后都重取。
+    调整行借贷栏不明（两栏都非零或都为零）时退回全量加载，不冒险收窄。
+    """
+    from app.services.voucher_identity import SIDE_CREDIT, SIDE_DEBIT, side_of, signed_amount, to_decimal
+
+    base = get_filter_with_dataset_id(TbLedger.__table__, project_id, year, dataset_id)
+    conditions = []
+    for group_lines in entries.values():
+        for line in group_lines:
+            side = side_of(line["debit_amount"], line["credit_amount"])
+            if side not in (SIDE_DEBIT, SIDE_CREDIT):
+                return list((await db.execute(sa.select(TbLedger).where(
+                    base, TbLedger.account_code.in_(account_codes),
+                ))).scalars().all())
+            amount = to_decimal(signed_amount(line["debit_amount"], line["credit_amount"], side)).quantize(
+                to_decimal("0.01"))
+            codes = sorted(code_map.get(line["standard_account_code"], {line["standard_account_code"]}))
+            hit, other = (TbLedger.debit_amount, TbLedger.credit_amount) if side == SIDE_DEBIT else (
+                TbLedger.credit_amount, TbLedger.debit_amount)
+            conditions.append(sa.and_(
+                TbLedger.account_code.in_(codes), hit == amount, sa.func.coalesce(other, 0) == 0,
+            ))
+    if not conditions:
+        return []
+    keys = (await db.execute(sa.select(
+        TbLedger.company_code, TbLedger.voucher_date, TbLedger.voucher_type, TbLedger.voucher_no,
+    ).where(base, sa.or_(*conditions)).distinct())).all()
+    if not keys:
+        return []
+    wanted = {VoucherKey.of(year=year, company_code=c, voucher_date=d, voucher_type=t, voucher_no=n)
+              for c, d, t, n in keys}
+    def _in_or_null(column, values):
+        present = sorted({v for v in values if v is not None})
+        clause = column.in_(present) if present else sa.false()
+        return sa.or_(clause, column.is_(None)) if any(v is None for v in values) else clause
+
+    rows = (await db.execute(sa.select(TbLedger).where(
+        base, TbLedger.account_code.in_(account_codes),
+        _in_or_null(TbLedger.voucher_date, [d for _c, d, _t, _n in keys]),
+        _in_or_null(TbLedger.voucher_no, [n for _c, _d, _t, n in keys]),
+    ))).scalars().all()
+    # 日期 / 凭证号两列分别 IN 会多取别的组合，按完整凭证键再筛一次
+    return [row for row in rows if VoucherKey.from_row(row, year=year) in wanted]
+
+
 async def suggest_bookings(
     db: AsyncSession, *, project_id: UUID, year: int,
 ) -> list[dict[str, Any]]:
@@ -467,10 +520,10 @@ async def suggest_bookings(
     account_codes = sorted({code for values in code_map.values() for code in values})
     if not account_codes:
         return []
-    ledger = list((await db.execute(sa.select(TbLedger).where(
-        get_filter_with_dataset_id(TbLedger.__table__, project_id, year, active.id),
-        TbLedger.account_code.in_(account_codes),
-    ))).scalars().all())
+    ledger = await _candidate_ledger_lines(
+        db, project_id=project_id, year=year, dataset_id=active.id,
+        account_codes=account_codes, code_map=code_map, entries=entries,
+    )
     vouchers = group_by_voucher_key(ledger)
     results: list[dict[str, Any]] = []
     for group_id, rows in groups.items():
