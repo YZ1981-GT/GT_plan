@@ -151,6 +151,7 @@ def register_system_routers(app: FastAPI) -> None:
     from app.routers.t_accounts import router as ta_router
     from app.routers.metabase import router as mb_router
     from app.routers.attachments import router as att_router
+    from app.routers.attachment_evidence_metadata import router as att_meta_router
     from app.routers.custom_templates import router as cust_router
     from app.routers.accounting_standards import router as as_router
     from app.routers.i18n import router as i18n_router
@@ -172,7 +173,7 @@ def register_system_routers(app: FastAPI) -> None:
     from app.routers.system_settings import router as ss_router
     from app.routers.shared_config import router as sc_router
 
-    for r in [gtc_router, ta_router, mb_router, att_router, cust_router,
+    for r in [gtc_router, ta_router, mb_router, att_router, att_meta_router, cust_router,
               as_router, i18n_router, at_router, sig_router, aip_router,
               reg_router, aiu_router, aim_router, rb_router, ps_router,
               kb_router, kf_router, tl_router, ff_router, tc_router, perf_router, sec_router,
