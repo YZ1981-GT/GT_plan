@@ -6,7 +6,7 @@
 import { ref, computed, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getDisclosureNoteTree, type DisclosureNoteTreeItem } from '@/services/auditPlatformApi'
-import { chapterLabel } from '@/views/composables/noteChapterLabels'
+import { chapterDisplayNumbers, chapterLabel } from '@/views/composables/noteChapterLabels'
 import { api } from '@/services/apiProxy'
 import { useAcnr } from '@/services/acnr/useAcnr'
 import { withLoading } from '@/composables/useLoading'
@@ -245,6 +245,11 @@ export function useNoteTree(options: UseNoteTreeOptions): UseNoteTreeReturn {
     if (!notes.length) return []
 
     const result: TreeNode[] = []
+    // 显示章号按本项目实际出现的章顺延（单体国企没有七 / 十二 / 十三 ⇒ 「八」显示为「七」），与四版 Word / 交付件一致
+    const displayNo = chapterDisplayNumbers(
+      templateType.value,
+      CHAPTER_GROUPS.map(c => c.prefix).filter(p => notes.some(n => n.note_section.startsWith(p + '、'))),
+    )
 
     for (const ch of CHAPTER_GROUPS) {
       const prefix = ch.prefix + '、'
@@ -252,7 +257,7 @@ export function useNoteTree(options: UseNoteTreeOptions): UseNoteTreeReturn {
       if (!items.length) continue  // 空章节不显示
 
       // 章标题：该章章行（note_section 恰为章号）的标题优先，没有章行才用内置名称
-      const chLabel = `${ch.prefix}、${chapterLabel(notes, ch.prefix, templateType.value) || items[0]?.section_title || ''}`
+      const chLabel = `${displayNo[ch.prefix] ?? ch.prefix}、${chapterLabel(notes, ch.prefix, templateType.value) || items[0]?.section_title || ''}`
 
       // 会计政策（国企四/上市三）：直接按模板顺序平铺，不分大类
       if ((ch.prefix === '三' || ch.prefix === '四') && items.length > 10) {

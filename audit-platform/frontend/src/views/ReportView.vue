@@ -1218,14 +1218,24 @@ const showZeroWithNote = ref(true) // 默认自动显示金额=0但附注有内�
 const rowNoteMapping = ref<Record<string, string>>({})
 /** 全局连续附注序号（跨报表类型连续编排：BS→IS→CFS→EQ→CFSS） */
 const rowNoteSeqMap = ref<Record<string, number>>({})
+/**
+ * 附注列显示值（row_code → 交付件导出该格的值；null = 导出留空）。带项目 + 年度取数时后端按导出同一编号方案给出
+ * （单体国企「八」章在交付件里是「七」）；只有静态映射时为空表 ⇒ 附注列回退显示 section_code。
+ */
+const rowNoteDisplay = ref<Record<string, string | null>>({})
 
 let rowNoteMappingSeq = 0
 async function loadRowNoteMapping() {
   const seq = ++rowNoteMappingSeq
   try {
     const standard = `${selectedTemplateType.value}_${reportScope.value}` || 'soe_standalone'
+    const params: Record<string, unknown> = { applicable_standard: standard }
+    if (projectId.value && year.value != null) {
+      params.project_id = projectId.value
+      params.year = year.value
+    }
     const data = await api.get('/api/report-config/row-note-mapping', {
-      params: { applicable_standard: standard },
+      params,
       _silent: true,
       _dedupe: false,
     } as any)
@@ -1233,15 +1243,20 @@ async function loadRowNoteMapping() {
     if (data && typeof data === 'object') {
       const mapped: Record<string, string> = {}
       const seqs: Record<string, number> = {}
+      const displays: Record<string, string | null> = {}
+      const projectScoped = '_meta' in (data as object)
       for (const [code, info] of Object.entries(data)) {
+        if (code === '_meta') continue
         if (info && typeof info === 'object') {
           const i = info as any
           if (i.section_code) mapped[code] = i.section_code
           if (i.seq) seqs[code] = i.seq
+          if (projectScoped) displays[code] = typeof i.display === 'string' && i.display ? i.display : null
         }
       }
       rowNoteMapping.value = mapped
       rowNoteSeqMap.value = seqs
+      rowNoteDisplay.value = displays
     }
   } catch { /* fail-open: 动态映射加载失败回退硬编码 */ }
 }
@@ -1286,7 +1301,7 @@ const {
   getNoteSection,
   getNoteLabel,
   goToNote,
-} = useReportColumns({ isConsolidated, activeTab, rows, noteHasDataSections, showZeroWithNote, rowNoteMapping, rowNoteSeqMap, bsNoteCount, isNoteCount })
+} = useReportColumns({ isConsolidated, activeTab, rows, noteHasDataSections, showZeroWithNote, rowNoteMapping, rowNoteSeqMap, rowNoteDisplay, bsNoteCount, isNoteCount })
 
 // ─── useReportMapping composable ────────────────────────────────────────────
 const {

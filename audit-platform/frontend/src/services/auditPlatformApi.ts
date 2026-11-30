@@ -982,8 +982,14 @@ export async function getDisclosureNoteTree(
   return data
 }
 
-export async function getDisclosureNoteDetail(projectId: string, year: number, noteSection: string): Promise<DisclosureNoteDetail> {
-  const { data } = await http.get(P_dn.detail(projectId, year, noteSection))
+/**
+ * 附注章节详情。章节还没生成时后端 404「附注章节不存在」——「读不到就跳过」的调用方传 `{ _silent: true }`，
+ * 否则全局拦截器会先弹一次错误提示（首次生成附注时 D2 播种基线即如此，2026-11-30 浏览器走查）。
+ */
+export async function getDisclosureNoteDetail(
+  projectId: string, year: number, noteSection: string, config?: AxiosRequestConfig,
+): Promise<DisclosureNoteDetail> {
+  const { data } = await http.get(P_dn.detail(projectId, year, noteSection), config)
   return data
 }
 

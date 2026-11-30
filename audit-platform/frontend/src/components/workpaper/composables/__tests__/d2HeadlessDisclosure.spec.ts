@@ -94,7 +94,8 @@ describe('d2HeadlessProvider', () => {
     await seedD2SyncBaseline(source, { projectId: 'p1', year: null, variant: 'soe' })
     expect(h.detail).not.toHaveBeenCalled()
     await seedD2SyncBaseline(source, { projectId: 'p1', year: 2025, variant: 'soe' })
-    expect(h.detail).toHaveBeenCalledWith('p1', 2025, '八、5')
+    // 首次生成附注时章节还不存在 ⇒ 读取必须静默，否则全局拦截器弹「附注章节不存在」
+    expect(h.detail).toHaveBeenCalledWith('p1', 2025, '八、5', expect.objectContaining({ _silent: true }))
     expect(source.seedSyncedTablesFromNote).toHaveBeenCalledTimes(1)
   })
 

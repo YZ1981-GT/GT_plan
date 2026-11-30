@@ -16,6 +16,11 @@ export interface UseReportColumnsOptions {
   rowNoteMapping?: Ref<Record<string, string>>
   /** 后端返回的全局连续附注序号 row_code→seq（跨报表类型连续编排） */
   rowNoteSeqMap?: Ref<Record<string, number>>
+  /**
+   * 后端按交付件导出同一编号方案给出的附注列显示值（row_code → 格值；null = 导出留空）。
+   * 有值的行优先用它显示（单体国企「八、1」在交付件里是「七、1」）；为空表时回退 section_code。
+   */
+  rowNoteDisplay?: Ref<Record<string, string | null>>
   /** 资产负债表 tab 实际显示的附注序号数（供其他 tab 接续编号） */
   bsNoteCount?: Ref<number>
   /** 利润表 tab 实际显示的附注序号数（供现金流量表接续编号） */
@@ -271,7 +276,7 @@ export function getNoteSectionForJump(rowCode: string): string | null {
 }
 
 export function useReportColumns(options: UseReportColumnsOptions): UseReportColumnsReturn {
-  const { isConsolidated, activeTab, rows, noteHasDataSections, showZeroWithNote, rowNoteMapping, rowNoteSeqMap, bsNoteCount, isNoteCount } = options
+  const { isConsolidated, activeTab, rows, noteHasDataSections, showZeroWithNote, rowNoteMapping, rowNoteSeqMap, rowNoteDisplay, bsNoteCount, isNoteCount } = options
   const router = useRouter()
 
   // ─── Equity columns (computed) ──────────────────────────────────────────────
@@ -412,6 +417,11 @@ export function useReportColumns(options: UseReportColumnsOptions): UseReportCol
 
   /** 获取动态附注序号标签（五、N）—— 使用后端全局连续序号（跨报表类型接续），无则不显示 */
   function getNoteLabel(rowCode: string): string | null {
+    // 项目口径（带 project_id + year 取数）：与交付件导出同一格值，导出留空的行这里也不显示
+    const displays = rowNoteDisplay?.value || {}
+    if (Object.keys(displays).length > 0) {
+      return rowCode in displays ? displays[rowCode] : null
+    }
     // 优先使用后端返回的 section_code（真实附注章节号）
     const backendMapping = rowNoteMapping?.value || {}
     if (Object.keys(backendMapping).length > 0) {

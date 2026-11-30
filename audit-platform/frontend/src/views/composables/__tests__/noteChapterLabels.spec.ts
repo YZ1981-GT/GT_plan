@@ -11,9 +11,12 @@ import { computed, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  CONSOLIDATED_ONLY_CHAPTERS,
   LISTED_CHAPTER_LABELS,
   SOE_CHAPTER_LABELS,
+  chapterDisplayNumbers,
   chapterLabel,
+  chineseNumeral,
 } from '@/views/composables/noteChapterLabels'
 
 const mockGetTree = vi.fn()
@@ -49,6 +52,48 @@ describe('chapterLabel', () => {
   })
 })
 
+describe('chapterDisplayNumbers（目录显示章号 = 四版 Word 自动编号）', () => {
+  function seedConsolOnly(std: 'soe' | 'listed'): string[] {
+    const raw = readFileSync(resolve(__dirname, `../../../../../../backend/data/note_template_${std}.json`), 'utf-8')
+    const sections = JSON.parse(raw.replace(/^\uFEFF/, '')).sections as Array<{
+      section_number: string; level: number; scope?: string
+    }>
+    return sections.filter(s => s.level === 1 && s.scope === 'consolidated_only').map(s => s.section_number)
+  }
+
+  it.each(['soe', 'listed'] as const)('%s 合并专属章与种子 scope 逐条一致', (std) => {
+    expect([...CONSOLIDATED_ONLY_CHAPTERS[std]]).toEqual(seedConsolOnly(std))
+  })
+
+  it('国企单体：八→七、十四→十一（soe_standalone.docx 共 11 章）；合并按库内章号', () => {
+    const soeAll = Object.keys(SOE_CHAPTER_LABELS)
+    const single = chapterDisplayNumbers('soe', soeAll, 'standalone')
+    expect(single['八']).toBe('七')
+    expect(single['十四']).toBe('十一')
+    expect(single['七']).toBeUndefined()
+    expect(new Set(soeAll.map(p => single[p]).filter(Boolean)).size).toBe(11)
+    const consol = chapterDisplayNumbers('soe', soeAll, 'consolidated')
+    for (const p of soeAll) expect(consol[p]).toBe(p)
+  })
+
+  it('上市单体：十七→十六（listed_standalone.docx 共 16 章）', () => {
+    const listedAll = Object.keys(LISTED_CHAPTER_LABELS)
+    const single = chapterDisplayNumbers('listed', listedAll, 'standalone')
+    expect(single['十五']).toBe('十五')
+    expect(single['十七']).toBe('十六')
+    expect(single['十六']).toBeUndefined()
+  })
+
+  it('不传口径时按出现的合并专属章推断', () => {
+    expect(chapterDisplayNumbers('soe', ['一', '八'])['八']).toBe('七')
+    expect(chapterDisplayNumbers('soe', ['一', '七', '八'])['八']).toBe('八')
+  })
+
+  it('chineseNumeral 与后端 chinese_numeral 同口径', () => {
+    expect([1, 9, 10, 11, 14, 20, 21].map(chineseNumeral)).toEqual(['一', '九', '十', '十一', '十四', '二十', '二十一'])
+  })
+})
+
 describe('useNoteTree 章节点标题', () => {
   it('取章行标题而不是写死的旧章名', async () => {
     const { useNoteTree } = await import('@/views/composables/useNoteTree')
@@ -63,7 +108,32 @@ describe('useNoteTree 章节点标题', () => {
       isEqcrRole: computed(() => false),
     })
     await fetchTree()
-    expect(treeData.value.map(n => n.label)).toEqual(['一、公司（企业）基本情况', '十四、财务报表之批准'])
+    // 没有合并专属章（七 / 十二 / 十三）⇒ 单体口径：「财务报表之批准」在国企单体 Word 里是第十一章
+    expect(treeData.value.map(n => n.label)).toEqual(['一、公司（企业）基本情况', '十一、财务报表之批准'])
+  })
+
+  it('国企单体目录章号连续（不再出现 六 → 八 的缺号），合并项目保持库内章号', async () => {
+    const { useNoteTree } = await import('@/views/composables/useNoteTree')
+    const chapters = (codes: string[]) => codes.map((c, i) => ({ id: `n${i}`, note_section: `${c}、1`, section_title: c, sort_order: i }))
+    const standalone = ['一', '二', '三', '四', '五', '六', '八', '九', '十', '十一', '十四']
+    mockGetTree.mockResolvedValue(chapters(standalone))
+    const a = useNoteTree({
+      projectId: computed(() => 'p3'), year: computed(() => 2025), templateType: ref('soe'),
+      isEqcrRole: computed(() => false),
+    })
+    await a.fetchTree()
+    expect(a.treeData.value.map(n => n.label.split('、')[0]))
+      .toEqual(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'])
+    expect(a.treeData.value.map(n => n.id)).toContain('chapter_八') // 节点 id 仍按库内章号（拖拽 / 定位不受影响）
+
+    mockGetTree.mockResolvedValue(chapters([...standalone, '七', '十二', '十三']))
+    const b = useNoteTree({
+      projectId: computed(() => 'p4'), year: computed(() => 2025), templateType: ref('soe'),
+      isEqcrRole: computed(() => false),
+    })
+    await b.fetchTree()
+    expect(b.treeData.value.map(n => n.label.split('、')[0]))
+      .toEqual(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四'])
   })
 
   it('上市单体「五」取章行的口径名（内置名称是合并版）', async () => {

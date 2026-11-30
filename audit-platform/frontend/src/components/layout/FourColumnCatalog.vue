@@ -73,7 +73,7 @@
       <div v-for="chapter in noteChapters" :key="chapter.prefix" class="gt-catalog-group">
         <div class="gt-catalog-group-title" @click="toggleGroup('note-' + chapter.prefix)">
           <span>{{ expanded['note-' + chapter.prefix] ? '−' : '+' }}</span>
-          <span>{{ chapter.prefix }}、{{ chapter.label }} ({{ chapter.items.length }})</span>
+          <span>{{ chapter.display }}、{{ chapter.label }} ({{ chapter.items.length }})</span>
         </div>
         <div v-if="expanded['note-' + chapter.prefix]" class="gt-catalog-group-items">
           <div
@@ -142,7 +142,7 @@ import { DataLine, Notebook, Document, TrendCharts, FolderOpened, Connection } f
 import { api } from '@/services/apiProxy'
 import * as P from '@/services/apiPaths'
 import { eventBus } from '@/utils/eventBus'
-import { chapterLabel } from '@/views/composables/noteChapterLabels'
+import { chapterDisplayNumbers, chapterLabel } from '@/views/composables/noteChapterLabels'
 
 const props = defineProps<{
   project: any
@@ -274,7 +274,13 @@ const CHAPTER_PREFIXES = ['一', '二', '三', '四', '五', '六', '七', '八'
 
 const noteChapters = computed(() => {
   if (!noteSections.value.length) return []
-  const chapters: Array<{ prefix: string; label: string; items: any[] }> = []
+  const chapters: Array<{ prefix: string; display: string; label: string; items: any[] }> = []
+  // 显示章号按本项目实际出现的章顺延（与编辑器树、交付件一致；库内编号不变）
+  const displayNo = chapterDisplayNumbers(
+    props.project?.template_type,
+    CHAPTER_PREFIXES.filter(p => noteSections.value.some((s: any) => String(s.code).startsWith(p + '、'))),
+    props.project?.report_scope,
+  )
 
   for (const prefix of CHAPTER_PREFIXES) {
     const items: any[] = []
@@ -288,7 +294,7 @@ const noteChapters = computed(() => {
     if (items.length > 0) {
       const rows = noteSections.value.map((s: any) => ({ note_section: s.code, section_title: s.title }))
       const label = chapterLabel(rows, prefix, props.project?.template_type) || prefix
-      chapters.push({ prefix, label, items })
+      chapters.push({ prefix, display: displayNo[prefix] ?? prefix, label, items })
     }
   }
 

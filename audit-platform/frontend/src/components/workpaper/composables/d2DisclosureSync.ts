@@ -46,7 +46,10 @@ export async function seedD2SyncBaseline(
 ): Promise<void> {
   if (source.syncedTableNames.value.length !== 0 || ctx.year == null) return
   try {
-    const detail: any = await getDisclosureNoteDetail(ctx.projectId, ctx.year, D2_NOTE_SECTION[ctx.variant])
+    // 读不到是预期内的（首次生成附注时章节还不存在）⇒ 静默，不让全局拦截器弹「附注章节不存在」
+    const detail: any = await getDisclosureNoteDetail(
+      ctx.projectId, ctx.year, D2_NOTE_SECTION[ctx.variant], { _silent: true } as any,
+    )
     source.seedSyncedTablesFromNote(detail?.table_data)
   } catch {
     // 附注章节不存在 / 网络失败 → 跳过播种
