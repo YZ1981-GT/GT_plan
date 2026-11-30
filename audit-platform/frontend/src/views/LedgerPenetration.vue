@@ -30,7 +30,7 @@
         >
           <el-option v-for="y in yearOptions" :key="y" :value="y">
             <span>{{ y }}年</span>
-            <el-tag v-if="availableYears.includes(y)" size="small" type="success" style="margin-left: 6px; transform: scale(0.85)">有数据</el-tag>
+            <el-tag v-if="availableYearsSet.has(y)" size="small" type="success" style="margin-left: 6px; transform: scale(0.85)">有数据</el-tag>
             <el-tag v-else-if="siblingYearMap[y]" size="small" type="warning" style="margin-left: 6px; transform: scale(0.85)">{{ siblingYearMap[y] }}</el-tag>
           </el-option>
         </el-select>
@@ -1587,11 +1587,15 @@ const yearOptions = computed(() => {
 const availableYears = ref<number[]>([])
 const siblingYears = ref<Array<{ year: number; project_id: string; project_name: string }>>([])
 
+// 🔴 优化：把 availableYears 转为 Set，避免每次 includes() 遍历
+const availableYearsSet = computed(() => new Set(availableYears.value))
+
 // 同客户其他项目年份映射（供年度选择器显示"其他项目"提示）
 const siblingYearMap = computed(() => {
   const map: Record<number, string> = {}
+  const availSet = availableYearsSet.value  // 使用 Set 加速查找
   for (const s of siblingYears.value) {
-    if (!availableYears.value.includes(s.year)) {
+    if (!availSet.has(s.year)) {
       // 取项目名最后的年份部分去掉，只显示简短标识
       map[s.year] = '其他项目'
     }
