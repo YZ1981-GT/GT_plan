@@ -18,6 +18,29 @@
           这些附件尚无可引用的治理版本，请从附件管理重新上传或生成版本。
         </span>
       </el-form-item>
+      <!-- 元数据完整门：属性不全的附件关联恒 422，在这里就地补齐（原先没有任何补齐入口） -->
+      <div v-if="needsMetadata" class="gt-adj-evidence__meta">
+        <el-alert type="warning" :closable="false" show-icon
+          :title="selectedMeta!.metadata_missing.length
+            ? `该附件证据属性不完整（缺${missingFieldLabels(selectedMeta!.metadata_missing)}），补齐后才能关联`
+            : '该附件证据属性尚未确认，核对后点「保存证据属性」才能关联'" />
+        <el-form-item label="来源">
+          <el-select v-model="metaForm.source_type" placeholder="请选择来源" clearable style="width: 100%">
+            <el-option v-for="opt in sourceOptions" :key="opt" :label="opt" :value="opt" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="取得日期">
+          <el-date-picker v-model="metaForm.obtained_date" type="date" value-format="YYYY-MM-DD"
+            placeholder="选择日期" :disabled-date="isFutureDate" />
+        </el-form-item>
+        <el-form-item label="提供方">
+          <el-input v-model="metaForm.provider" maxlength="200" placeholder="填写提供方名称" />
+        </el-form-item>
+        <el-checkbox v-model="metaForm.is_key_evidence">标记为关键证据</el-checkbox>
+        <el-button size="small" :loading="metaSaving" :disabled="!metaFormFilled" @click="saveMetadata">
+          保存证据属性
+        </el-button>
+      </div>
       <el-form-item v-else label="凭证证据 ID">
         <el-input v-model="voucherId" placeholder="从序时账凭证详情复制凭证证据 ID" />
       </el-form-item>
@@ -45,10 +68,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listAttachments } from '@/services/commonApi'
-import { useEvidenceRefs } from '@/composables/useEvidenceRefs'
+import {
+  listAttachmentEvidenceMetadata, missingFieldLabels, updateAttachmentEvidenceMetadata,
+  type AttachmentEvidenceMetadataItem,
+} from '@/services/attachmentEvidenceMetadataApi'
+import { isNewlyCreatedRef, useEvidenceRefs } from '@/composables/useEvidenceRefs'
 import { newUuid } from '@/utils/uuid'
 
 const props = defineProps<{ projectId: string; year: number | null }>()
@@ -65,14 +92,69 @@ const voucherId = ref('')
 const label = ref('')
 
 const attachmentOptions = computed(() => attachments.value.filter((item) => item.current_version_id))
-const canAdd = computed(() => props.year != null && !!groupId.value
+// 证据属性按附件 id 取；读不到（旧后端 / 请求失败）⇒ 不拦，交给后端元数据门判
+const metadataById = ref<Record<string, AttachmentEvidenceMetadataItem>>({})
+const sourceOptions = ref<string[]>([])
+const selectedMeta = computed<AttachmentEvidenceMetadataItem | null>(() => {
+  const selected = attachmentOptions.value.find((item) => item.current_version_id === selectedVersionId.value)
+  return selected ? metadataById.value[selected.id] || null : null
+})
+const needsMetadata = computed(() => targetType.value === 'attachment_version'
+  && !!selectedMeta.value && selectedMeta.value.metadata_status !== 'complete')
+const metaForm = reactive({ source_type: null as string | null, provider: '', obtained_date: null as string | null, is_key_evidence: false })
+const metaSaving = ref(false)
+const metaFormFilled = computed(() => !!metaForm.source_type && !!metaForm.obtained_date && !!metaForm.provider.trim())
+watch(selectedMeta, (meta) => {
+  metaForm.source_type = meta?.source_type || null
+  metaForm.provider = meta?.provider || ''
+  metaForm.obtained_date = meta?.obtained_date || null
+  metaForm.is_key_evidence = !!meta?.is_key_evidence
+})
+const canAdd = computed(() => props.year != null && !!groupId.value && !needsMetadata.value
   && (targetType.value === 'attachment_version' ? !!selectedVersionId.value : !!voucherId.value.trim()))
+
+function isFutureDate(day: Date): boolean {
+  return day.getTime() > Date.now()
+}
+
+async function loadMetadata(): Promise<void> {
+  try {
+    const result = await listAttachmentEvidenceMetadata(props.projectId)
+    sourceOptions.value = result.source_type_options
+    metadataById.value = Object.fromEntries(result.items.map((item) => [item.id, item]))
+  } catch {
+    metadataById.value = {}
+  }
+}
+
+async function saveMetadata(): Promise<void> {
+  const selected = attachmentOptions.value.find((item) => item.current_version_id === selectedVersionId.value)
+  if (!selected || !metaFormFilled.value || metaSaving.value) return
+  metaSaving.value = true
+  try {
+    const saved = await updateAttachmentEvidenceMetadata(selected.id, {
+      source_type: metaForm.source_type,
+      provider: metaForm.provider.trim(),
+      obtained_date: metaForm.obtained_date,
+      is_key_evidence: metaForm.is_key_evidence,
+    })
+    metadataById.value = { ...metadataById.value, [selected.id]: saved }
+    ElMessage.success('证据属性已保存')
+  } catch (e: any) {
+    const data = e?.response?.data
+    const detail = typeof data?.detail === 'string' ? data.detail : ''
+    ElMessage.error(`保存证据属性失败：${detail || data?.message || '请稍后重试'}`)
+  } finally {
+    metaSaving.value = false
+  }
+}
 
 async function reload(): Promise<void> {
   if (!groupId.value || props.year == null) return
   await Promise.all([
     queryRefs({ direction: 'source', source_type: 'adjustment', source_id: groupId.value, status: 'active', limit: 100 }),
     listAttachments(props.projectId).then((items) => { attachments.value = items }),
+    loadMetadata(),
   ])
 }
 
@@ -102,7 +184,7 @@ async function addRef(): Promise<void> {
     context: JSON.stringify({ purpose: 'adjustment_review_evidence' }),
   }, newUuid())
   if (!result) return
-  ElMessage.success(result.created ? '证据已关联' : '该证据已关联')
+  ElMessage.success(isNewlyCreatedRef(result) ? '证据已关联' : '该证据已关联')
   selectedVersionId.value = ''
   voucherId.value = ''
   label.value = ''
@@ -126,5 +208,8 @@ defineExpose({ open })
 
 <style scoped>
 .gt-adj-evidence__form { margin-top: 14px; }
+.gt-adj-evidence__meta { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.gt-adj-evidence__meta .el-alert { margin-bottom: 8px; }
+.gt-adj-evidence__meta .el-button { align-self: flex-start; margin-top: 4px; }
 .gt-adj-evidence__hint { display: block; margin-top: 4px; color: var(--gt-color-warning); font-size: var(--gt-font-size-xs); }
 </style>

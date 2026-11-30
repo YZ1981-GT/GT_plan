@@ -56,6 +56,24 @@ export interface ImpactResult {
   truncated: boolean
 }
 
+/**
+ * 创建引用的回执（后端 evidence_ref_router.create_evidence_ref）：新建 / 同一意图再次提交
+ * 返回 `idempotent_hit`；同一幂等键重放只返回 `{ replayed, command_root_id }`。
+ * 没有 `created` 字段 —— 原先按 `created` 判断，新建也恒提示「该证据已关联」。
+ */
+export interface CreateRefResult {
+  id?: string
+  intent_hash?: string
+  idempotent_hit?: boolean
+  replayed?: boolean
+  command_root_id?: string
+}
+
+/** 回执是否表示「这次新建了引用」（而不是命中已有的同一引用）。 */
+export function isNewlyCreatedRef(result: CreateRefResult): boolean {
+  return !result.idempotent_hit && !result.replayed
+}
+
 export interface CreateRefParams {
   source_type: string
   source_id: string
@@ -163,7 +181,7 @@ export function useEvidenceRefs(projectId: Ref<string>, year: Ref<number>) {
   async function createRef(
     params: CreateRefParams,
     idempotencyKey?: string
-  ): Promise<{ id: string; status: string; created: boolean } | null> {
+  ): Promise<CreateRefResult | null> {
     loading.value = true
     error.value = null
     try {

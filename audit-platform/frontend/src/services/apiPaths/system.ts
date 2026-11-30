@@ -324,6 +324,10 @@ export const attachments = {
   ocrConfirm: (id: string) => `/api/attachments/${id}/ocr-confirm`,
   /** 重新识别（重置状态并调度识别任务） */
   retryOcr: (id: string) => `/api/attachments/${id}/retry-ocr`,
+  /** 本项目附件的证据属性与完整状态（关联正式证据前须完整） */
+  evidenceMetadataList: (pid: string) => `/api/projects/${pid}/attachment-evidence-metadata`,
+  /** 补齐 / 修改附件证据属性（来源 / 取得日期 / 提供方 / 关键证据） */
+  evidenceMetadata: (id: string) => `/api/attachments/${id}/evidence-metadata`,
   /** 附件版本列表（AttachmentVersionsDialog 加载用） */
   versions: (id: string) => `/api/attachments/${id}/versions`,
   /** 回滚附件到指定版本（创建新版本复制旧版本内容） */
