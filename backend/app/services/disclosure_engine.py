@@ -651,6 +651,7 @@ class RefillReport:
     failed_sections: list[str] = field(default_factory=list)
     cleared_sections: list[str] = field(default_factory=list)
     text_only_sections: list[str] = field(default_factory=list)
+    no_source_sections: list[str] = field(default_factory=list)  # 无可自动计算的格；不算重算成功，清过期由 finalize 定
     cells_updated: int = 0
     records: list[CellRefillRecord] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -2431,7 +2432,7 @@ class DisclosureEngine:
                 continue
 
             if not section_attempted:
-                # 没有可计算的自动单元格（纯手工/锁定/无 binding），不能宣称重算成功。
+                report.no_source_sections.append(section)  # 纯手工/锁定/无 binding：不能宣称重算成功
                 continue
 
             if section_touched:

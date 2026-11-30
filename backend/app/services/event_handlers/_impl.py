@@ -1563,7 +1563,10 @@ def register_event_handlers() -> None:
         for row_code in changed_row_codes[:50]:  # Limit to prevent excessive BFS
             uri = f"REPORT:{row_code}::"
             try:
-                await stale_engine.on_change(uri, payload.project_id, payload.year)
+                # 两个发布方（报表全量生成 / 公式管理刷新报表范围）都已在同一次运算里重算了报表内部依赖：
+                # 只把下游底稿 / 附注 / 交付件标过期，不再把报表行标回过期
+                await stale_engine.on_change(uri, payload.project_id, payload.year,
+                                             skip_modules=frozenset({"REPORT"}))
             except Exception as e:
                 logger.warning("[stale_engine] on_report_row_changed failed for %s: %s", uri, e)
 

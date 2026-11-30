@@ -116,8 +116,10 @@ async def _finalize_refill_report(
     """执行最终附注公式，剔除失败章节，并只清完整成功章节的 stale。"""
     from app.services.stale_state import clear_note_stale
 
+    no_source = [s for s in (getattr(report, "no_source_sections", None) or [])
+                 if s not in report.recomputed_sections and s not in report.failed_sections]
     formulas = await _apply_final_note_formulas(
-        db, project_id, year, list(report.recomputed_sections)
+        db, project_id, year, list(report.recomputed_sections) + no_source
     )
     for section in formulas.get("formula_sections") or []:
         if section not in report.changed_sections:
@@ -140,14 +142,19 @@ async def _finalize_refill_report(
                 "message": message,
             })
     report.errors.extend(formulas["formula_errors"])
-    if report.recomputed_sections:
+    # 没有自动格的章节：没有上游可重算 ⇒ 一刀切标上的过期（调整审批 / 撤回 / 账套激活）刷新时清掉，
+    # 否则它永远清不掉、交付件出具门禁「附注章节过期」永远过不去（【测试】安徽 28 节实测）。
+    # 附注公式失败的照旧留过期；不计入「重算成功」。
+    no_source_ok = [s for s in no_source if s not in failed]
+    to_clear = list(report.recomputed_sections) + no_source_ok
+    if to_clear:
         await clear_note_stale(
             db,
             project_id,
-            sections=report.recomputed_sections,
+            sections=to_clear,
             year=year,
         )
-    report.cleared_sections = list(report.recomputed_sections)
+    report.cleared_sections = to_clear
     return formulas
 
 
@@ -282,6 +289,19 @@ class NoteWpMappingService:
 
         # 收集映射中有底稿前缀的所有 section
         affected_sections: list[str] = list(mapping.keys())
+        # 再并上当前标过期的章节：没有底稿映射的章节（关联方 / 或有事项 / 税项等）被调整审批、撤回一刀切
+        # 标过期后，原先「全部刷新」从不碰它们 ⇒ 永远过期，交付件出具门禁过不去
+        stale_q = sa.select(DisclosureNote.note_section).where(
+            DisclosureNote.project_id == project_id,
+            DisclosureNote.year == year,
+            DisclosureNote.is_deleted == sa.false(),
+            DisclosureNote.is_stale == sa.true(),
+        )
+        seen = set(affected_sections)
+        for (section,) in (await self.db.execute(stale_q)).all():
+            if section and section not in seen:
+                seen.add(section)
+                affected_sections.append(section)
 
         # 2. 获取附注总数（向后兼容 total_notes）
         note_count_q = sa.select(sa.func.count()).select_from(DisclosureNote).where(

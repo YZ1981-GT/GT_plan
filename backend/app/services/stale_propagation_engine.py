@@ -74,6 +74,48 @@ def _identity_of(uri: str, index: Any = None) -> Any:
     return None
 
 
+def _report_targets(uris: list[str], standard: str | None) -> tuple[list[str], dict[str, set[str]]]:
+    """REPORT 图键 → (不限报表类型的行次, {报表类型: 行次})，只留本项目准则的。
+
+    图键 ``REPORT:{行次}:{准则}:{报表类型}``：四套准则的行次各自编号（listed 的 BS-042 与 soe 的 BS-042
+    不是同一项目），原先只取行次写库 ⇒ 别的准则的依赖边把本项目无关行标过期，报表重算后约 1 秒又被标回
+    （【测试】安徽 soe 单体：BS-042 / BS-053 恒过期，交付件出具门禁永远过不去）。
+    准则段为空（``REPORT:BS-027::``）或本项目准则未知（``standard`` 为 None）时按行次标（宁可多标，不漏标）。
+    """
+    codes: set[str] = set()
+    pairs: dict[str, set[str]] = {}
+    for uri in uris:
+        parts = uri.split(":")
+        code = parts[1].strip() if len(parts) > 1 else ""
+        if not code:
+            continue
+        uri_standard = parts[2].strip() if len(parts) > 2 else ""
+        report_type = parts[3].strip() if len(parts) > 3 else ""
+        if uri_standard and standard and uri_standard != standard:
+            continue
+        if report_type and uri_standard and standard:
+            pairs.setdefault(report_type, set()).add(code)
+        else:
+            codes.add(code)
+    return sorted(codes), pairs
+
+
+async def _project_report_standard(session: AsyncSession, project_id: UUID | str) -> str | None:
+    """本项目报表准则（soe_standalone 等）；解析失败返回 None（调用方按行次全标）。"""
+    try:
+        from app.services.report_config_service import ReportConfigService
+
+        pid = _coerce_uuid(project_id)
+        if pid is None:
+            return None
+        # 保存点：只读查询失败也不能让后面的过期写入落在 aborted 事务里
+        async with session.begin_nested():
+            return str(await ReportConfigService.resolve_applicable_standard(session, pid) or "") or None
+    except Exception as exc:  # noqa: BLE001 —— 准则取不到时退回旧口径（按行次标），不阻断传播
+        logger.warning("[StalePropagation] 取项目报表准则失败，按行次标过期: %s", exc)
+        return None
+
+
 #: 推迟加载时第一次被读到才补齐的实例字段（spec backend-startup-and-request-overhead R1.4）。
 #: 2026-10-30 合入远端 T21：原 `_addr_id_index` 已换成按目录版本惰性构建的 `_identity_index` / `_identity_version`。
 _DEFERRED_FIELDS: Final[frozenset[str]] = frozenset(
@@ -302,10 +344,13 @@ class StalePropagationEngine:
 
         # Group URIs by module prefix
         wp_codes: list[str] = []
-        report_codes: list[str] = []
         note_codes: list[str] = []
         # DELIVERABLE:{word_export_task_id}:{section_code}
         deliverable_codes: list[tuple[str, str]] = []
+
+        # REPORT:{行次}:{准则}:{报表类型}：同一行次在不同准则下是不同项目（listed 的 BS-042 ≠ soe 的 BS-042），
+        # 写库前按本项目准则 / 报表类型过滤，见 _report_targets
+        report_uris: list[str] = []
 
         for uri in uris:
             parts = uri.split(":", 2)
@@ -314,7 +359,7 @@ class StalePropagationEngine:
             if module == "WP" and code:
                 wp_codes.append(code)
             elif module == "REPORT" and code:
-                report_codes.append(code)
+                report_uris.append(uri)
             elif module == "NOTE" and code:
                 note_codes.append(code)
             elif module == "DELIVERABLE" and code:
@@ -342,17 +387,32 @@ class StalePropagationEngine:
                     ).values(prefill_stale=True).execution_options(synchronize_session=False))
                     counts["wp"] = result.rowcount or 0
 
-                # Mark reports stale
-                if report_codes:
-                    result = await session.execute(
-                        text(
-                            "UPDATE financial_report SET is_stale = true "
-                            "WHERE project_id = :pid AND year = :year "
-                            "AND row_code = ANY(:codes)"
-                        ),
-                        {"pid": pid, "year": year, "codes": report_codes},
-                    )
-                    counts["report"] = result.rowcount or 0
+                # Mark reports stale（只标本项目准则下的行次；带报表类型的按 行次 + 类型 精确命中）
+                if report_uris:
+                    standard = await _project_report_standard(session, project_id)
+                    report_codes, report_pairs = _report_targets(report_uris, standard)
+                    total_report = 0
+                    if report_codes:
+                        result = await session.execute(
+                            text(
+                                "UPDATE financial_report SET is_stale = true "
+                                "WHERE project_id = :pid AND year = :year "
+                                "AND row_code = ANY(:codes)"
+                            ),
+                            {"pid": pid, "year": year, "codes": report_codes},
+                        )
+                        total_report += result.rowcount or 0
+                    for report_type, codes in sorted(report_pairs.items()):
+                        result = await session.execute(
+                            text(
+                                "UPDATE financial_report SET is_stale = true "
+                                "WHERE project_id = :pid AND year = :year "
+                                "AND CAST(report_type AS TEXT) = :rtype AND row_code = ANY(:codes)"
+                            ),
+                            {"pid": pid, "year": year, "rtype": report_type, "codes": sorted(codes)},
+                        )
+                        total_report += result.rowcount or 0
+                    counts["report"] = total_report
 
                 # Mark notes stale through the single DisclosureNote state entry point.
                 if note_codes:
@@ -501,7 +561,8 @@ class StalePropagationEngine:
     # ─── Unified Entry Point (Task 2.5) ──────────────────────────────────
 
     async def on_change(
-        self, source_uri: str, project_id: UUID | str, year: int, *, strict: bool = False
+        self, source_uri: str, project_id: UUID | str, year: int, *, strict: bool = False,
+        skip_modules: frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         """统一入口：变更 → BFS → 写 DB → SSE 推送。
 
@@ -520,6 +581,10 @@ class StalePropagationEngine:
         strict : bool
             耐久传播显式开启：拒绝无年度降级，写事务失败上抛，失败不发送成功通知或审计。
             默认兼容模式在写入回滚后返回 degraded/error，不把回滚前计数当成成功。
+        skip_modules : frozenset[str]
+            不标过期的目标模块（``REPORT`` / ``WP`` / ``NOTE`` / ``DELIVERABLE``）。报表重算后发的
+            ``REPORT_ROW_CHANGED`` 传 ``{"REPORT"}``：报表行之间的依赖在同一次重算里已按拓扑顺序算完，
+            再标过期会让刚算好的行立刻变回过期（出具门禁永远过不去）。
 
         Returns
         -------
@@ -550,6 +615,10 @@ class StalePropagationEngine:
 
         # BFS 遍历
         affected_uris = self._bfs_many(start_keys, max_depth=5) if start_keys else []
+        # skip_modules：调用方已在同一次运算里重算过的模块（如报表全量生成后的报表内部依赖），不再标过期
+        if skip_modules:
+            skip = {m.upper() for m in skip_modules}
+            affected_uris = [u for u in affected_uris if u.split(":", 1)[0].upper() not in skip]
 
         if not affected_uris:
             return {"affected": [], "total": 0, "degraded": False}
