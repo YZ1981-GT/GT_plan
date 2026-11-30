@@ -572,8 +572,12 @@ def _match_single(
                 match_method="bad_debt_sub_account",
             )
 
-    # Priority 0: Full code exact match (e.g. "221101" → "221101 工资")
-    if normalized in std_by_code:
+    # Priority 0: Full code exact match —— 只认一级码（4 位）。
+    # 下级码各家客户自己编号，与标准科目表的二级码同号不同义：安徽「1012.02 银行承兑汇票保证金」曾被精确命中
+    # 「101202 银行本票存款」、「2221.02 未交增值税」命中「222102 应交消费税」。另外只把部分下级映射到二级码、
+    # 其余仍落一级码，试算表取数按叶子口径会丢掉落在一级码上的金额。下级一律走下面的前缀规则归到一级码
+    # （坏账准备二级码由上面的 Priority -1 按名称关键词处理）。
+    if len(normalized) <= 4 and normalized in std_by_code:
         std = std_by_code[normalized]
         return MappingSuggestion(
             original_account_code=code,

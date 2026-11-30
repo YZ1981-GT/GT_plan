@@ -114,6 +114,14 @@ class TestSubjectMapper:
         m = _mapper(tree=[]).map("主营业务收入")
         assert (m.account_code, m.source, m.in_report) == ("6001", "标准科目表", True)
 
+    def test_cost_account_maps_to_standard_chart_5xxx(self):
+        """标准科目表 2026-11-29 起与报表同一套编码（5001 生产成本、4xxx 权益），「生产成本」按标准科目表落 5001。
+
+        原来标准表把生产成本编在 4001（与报表 4001 实收资本撞码），只能判「都找不到」。
+        """
+        m = _mapper(tree=[]).map("生产成本")
+        assert (m.account_code, m.source) == ("5001", "标准科目表")
+
     def test_sub_account_under_parent(self):
         m = _mapper(tree=[*_TREE, ("151102", "损益调整")]).map("长期股权投资", "损益调整")
         assert (m.account_code, m.account_name, m.note) == ("151102", "损益调整", None)
@@ -124,7 +132,6 @@ class TestSubjectMapper:
         ("4-3对所有者的分配", "（四）利润分配", "所有者权益变动表项目"),
         ("2-3股份支付计入所有者权益的金额", None, "所有者权益变动表项目"),
         ("专项储备", "（二）所有者投入和减少资本", "所有者权益变动表项目"),
-        ("生产成本", None, "都找不到"),     # 标准表 4 开头成本类不参与（报表 4 开头是权益）
         ("在建工程减值准备", None, "都找不到"),  # 减值准备表「十一、在建工程减值准备」配成 TB('1604')，附表不作依据
         ("", None, "没有科目名称"),
     ])

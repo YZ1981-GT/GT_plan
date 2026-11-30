@@ -140,11 +140,43 @@ TRIAL_BALANCE_OPENING_KNOWN: dict[tuple[str, str], str] = {
 }
 
 
-#: 旧制科目表（仓库内 `standard_account_chart.json` 的 3xxx/5xxx 段实测就是旧制口径）
-#: 用作白名单的反向锚点，防「把 `3201 利润分配` 加进白名单来消红」。
-_STANDARD_CHART_JSON = (
-    Path(__file__).resolve().parents[2] / "data" / "standard_account_chart.json"
-)
+#: 旧制科目表 3xxx/5xxx 段（白名单的反向锚点，防「把 `3201 利润分配` 加进白名单来消红」）。
+#: 原来直接读仓库内 `standard_account_chart.json` 的这一段；2026-11-29 该科目表改成平台通用的 2006 国标口径
+#: （4xxx 权益 / 5xxx 成本，见 test_standard_account_chart_platform_codes.py），旧制段在此原样冻结（取自改前版本）。
+_LEGACY_CHART_NAMES: dict[str, str] = {
+    "3001": "实收资本",
+    "3002": "资本公积",
+    "300201": "资本溢价",
+    "300202": "其他资本公积",
+    "3003": "其他权益工具",
+    "3101": "盈余公积",
+    "310101": "法定盈余公积",
+    "310102": "任意盈余公积",
+    "3102": "其他综合收益",
+    "3104": "本年利润",
+    "3201": "利润分配",
+    "320101": "提取法定盈余公积",
+    "320102": "提取任意盈余公积",
+    "320103": "应付现金股利",
+    "320104": "未分配利润",
+    "5001": "主营业务收入",
+    "5051": "其他业务收入",
+    "5111": "投资收益",
+    "5301": "营业外收入",
+    "5401": "主营业务成本",
+    "5402": "其他业务成本",
+    "5403": "营业税金及附加",
+    "5601": "销售费用",
+    "5602": "管理费用",
+    "5603": "财务费用",
+    "560301": "利息支出",
+    "560302": "利息收入",
+    "560303": "手续费",
+    "5711": "营业外支出",
+    "5801": "所得税费用",
+    "580101": "当期所得税费用",
+    "580102": "递延所得税费用",
+}
 
 
 def root_code(code: str) -> str:
@@ -602,15 +634,14 @@ class TestWhitelistIntegrity:
     def test_whitelist_cannot_silence_legacy_semantics(self):
         """🔴 反向锁死：白名单里的名字不得等于旧制科目表对该码的名字。
 
-        真源 = 仓库内 `standard_account_chart.json`（其 3xxx/5xxx 段就是旧制口径：
+        真源 = 冻结的旧制科目表 `_LEGACY_CHART_NAMES`（取自 2026-11-29 前的 standard_account_chart.json：
         `3001 实收资本` / `3201 利润分配` / `5001 主营业务收入` / `5401 主营业务成本`）。
         这条断言意味着「把 `3201 利润分配` 加进白名单」这种消红手法会直接打红。
         """
         legacy = _legacy_chart_names()
         assert legacy, "旧制科目表锚点为空（正则/文件失效）→ 本断言会空转"
         assert legacy.get("3201") == "利润分配", (
-            "standard_account_chart.json 的 3xxx/5xxx 段不再是旧制口径，"
-            "本断言的锚点失效，需重新选真源"
+            "冻结的旧制科目表锚点失效（3201 不再是利润分配），需重新选真源"
         )
         for code, name in CAS2006_WHITELIST:
             legacy_name = legacy.get(code)
@@ -664,16 +695,5 @@ def _strip_comments_and_docstrings(src: str) -> str:
 
 
 def _legacy_chart_names() -> dict[str, str]:
-    """从 `standard_account_chart.json` 取 3xxx/5xxx 段的 (码 → 名)。"""
-    import json
-
-    assert _STANDARD_CHART_JSON.exists(), (
-        f"缺 {_STANDARD_CHART_JSON.name} —— 白名单的反向锚点丢了，断言会空转"
-    )
-    data = json.loads(_STANDARD_CHART_JSON.read_text(encoding="utf-8"))
-    out: dict[str, str] = {}
-    for acc in data.get("accounts", []):
-        code = str(acc.get("code") or "")
-        if LEGACY_CODE_RE.match(code):
-            out[code] = str(acc.get("name") or "")
-    return out
+    """旧制科目表 3xxx/5xxx 段的 (码 → 名)（冻结表，只保留落在旧制扫描区间里的码）。"""
+    return {code: name for code, name in _LEGACY_CHART_NAMES.items() if LEGACY_CODE_RE.match(code)}

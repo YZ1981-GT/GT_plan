@@ -62,13 +62,12 @@ CONFIRMATION_CROSS_CYCLE: dict[str, dict[str, tuple[str, str]]] = {
 }
 
 #: 条目名与科目名规则的例外：按循环（整循环）或按条目
-NAME_RULE_EXEMPT_CYCLES: dict[str, str] = {
-    "M": "平台标准科目表（standard_account_chart.json）把权益类编在 3xxx，客户科目表与 2006 国标在 4xxx；"
-         "M 循环以 M_CYCLE_SPECS（已真库对账）为准",
-}
+#: 原有 M 循环整循环豁免（「标准科目表把权益编在 3xxx」）已于 2026-11-29 撤销：标准科目表改成 4xxx 权益
+#: （test_standard_account_chart_platform_codes.py），M 循环条目名与科目码已一致，判据对它照常生效。
+NAME_RULE_EXEMPT_CYCLES: dict[str, str] = {}
 NAME_RULE_EXEMPT_ENTRIES: dict[str, str] = {
     "L8-5": "汇兑损益是财务费用的明细项（平台标准科目表 6201 汇兑损益是金融企业科目）",
-    "I2-4": "开发支出转入无形资产：本表取的是开发支出 1704",
+    # 「I2-4 开发支出转入无形资产」豁免于 2026-11-29 撤销：标准科目表补了 1704 开发支出，条目名与码已一致
 }
 
 
