@@ -17,6 +17,10 @@ _HIGH_RISK_RULES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("significant_estimate", "重大会计估计", ("重大会计估计", "重大估计", "复杂估计")),
     ("abnormal_voucher", "异常凭证", ("异常凭证", "无凭证", "补录凭证")),
 )
+#: 含「销售 / 收入」字样但不是收入确认的科目与表述：先去掉再判「收入确认」关键词。
+#: 原先「销售费用 / 其他应付款」一笔暂估被判收入确认风险 ⇒ 要合伙人终审 + 证据（2026-11-30 浏览器实测 AJE-008）。
+#: 收入类科目本身仍按编码（6001 / 6051）识别，不靠这组词。
+_NOT_REVENUE_PHRASES = ("销售费用", "营业外收入", "利息收入")
 _PERIOD_END_TERMS = ("期末", "年末", "结账后", "资产负债表日后")
 _REVENUE_CODES = ("6001", "6051")
 
@@ -59,8 +63,12 @@ async def project_adjustment_risk(
     )
     codes = {str(row.account_code or "") for row in rows}
     flags: list[dict[str, str]] = []
+    revenue_text = text
+    for phrase in _NOT_REVENUE_PHRASES:
+        revenue_text = revenue_text.replace(phrase, " ")
     for code, label, terms in _HIGH_RISK_RULES:
-        if any(term in text for term in terms):
+        haystack = revenue_text if code == "revenue_recognition" else text
+        if any(term in haystack for term in terms):
             flags.append(_flag(code, label, f"摘要或科目含{label}相关表述"))
     if any(account.startswith(_REVENUE_CODES) for account in codes) and not any(
         item["code"] == "revenue_recognition" for item in flags
