@@ -111,6 +111,12 @@ def should_skip_empty_section(note: dict) -> bool:
     if not isinstance(table_data, dict):
         # 无文本且无表数据 → 视为全空
         return True
+    # 底稿同步来源（_source=workpaper）的数据在 sub_table_data，_tables 只是空骨架：
+    # 先按渲染 / note_has_data 同一投影取有效表，否则货币资金等有数章节被判「全空」⇒
+    # 报表附注列不编号、按跳过空章节导出时整节丢失（2026-11-30 浏览器走查）。
+    from app.services.note_content_utils import effective_table_data
+
+    table_data = effective_table_data(table_data)
     tables_to_check = table_data.get("_tables") or [table_data]
     for tbl in tables_to_check:
         if not isinstance(tbl, dict):

@@ -270,3 +270,32 @@ class TestJinjaRefRendering:
         # No mapping returns the original text (empty rendered_numbers short-circuits)
         result = pre_render_jinja_refs(text, {})
         assert "未知章节" in result
+
+
+def test_workpaper_source_note_with_sub_table_data_not_skipped():
+    """底稿同步来源：数据在 sub_table_data、_tables 只是空骨架 ⇒ 不能判「全空」跳过。
+
+    2026-11-30 浏览器走查：新项目货币资金（八、1）经离屏底稿同步写入 sub_table_data，_tables 为模板骨架
+    （值全 None）⇒ 原判据只看 _tables 判空 ⇒ 报表附注列不给货币资金编号、跳过空章节的导出丢整节。
+    """
+    note = {
+        "text_content": None,
+        "table_data": {
+            "_source": "workpaper",
+            "_tables": [{"name": "货币资金", "rows": [{"label": "库存现金", "values": [None, None]}]}],
+            "sub_table_data": {
+                "货币资金": [{"label": "库存现金", "end_amount": 376.73, "prior_amount": 286.73}],
+            },
+            "_sub_table_columns": {
+                "货币资金": [
+                    {"key": "label", "title": "项目", "is_label": True},
+                    {"key": "end_amount", "title": "期末余额"},
+                    {"key": "prior_amount", "title": "期初余额"},
+                ],
+            },
+        },
+    }
+    assert should_skip_empty_section(note) is False
+    # 对照：同样结构但 sub_table_data 也全空 ⇒ 仍判空
+    note["table_data"]["sub_table_data"]["货币资金"][0].update(end_amount=None, prior_amount=None)
+    assert should_skip_empty_section(note) is True

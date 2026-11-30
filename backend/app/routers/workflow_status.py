@@ -131,7 +131,7 @@ async def get_workflow_status(
     elif not wp_completed:
         next_action = {"label": "生成底稿", "route": f"/projects/{project_id}/workpapers"}
     elif not notes_completed:
-        next_action = {"label": "生成附注", "route": f"/projects/{project_id}/disclosure"}
+        next_action = {"label": "生成附注", "route": f"/projects/{project_id}/disclosure-notes"}
 
     return {
         "steps": steps,

@@ -586,6 +586,8 @@ class FsNoteRefPlan:
     #: 报表模板编码 → (附注编码, 附注标题)（``report_row_note_mapping.json``）；只在节标题对不上、
     #: 且映射标题与本行行名一致时兜底（映射按编码登记，而模板与库内是两套编码，不可单凭编码采信）
     hints: dict[str, tuple[str, str]] = field(default_factory=dict)
+    #: 节（``region.order``）→ 认领该节的库内附注 ``note_section``（报表页附注列点击跳转用；无人认领的节不在内）
+    note_sections: dict[int, str] = field(default_factory=dict)
 
     def region_for(self, label: str, *, parent: bool = False, hint_code: str | None = None) -> OutlineRegion | None:
         pos = self.outline.parent_chapter_pos if parent else self.outline.main_chapter_pos
@@ -612,6 +614,15 @@ class FsNoteRefPlan:
         if region is None:
             return None
         return self.numbers.get(region.order)
+
+    def section_for(self, label: str, *, parent: bool = False, hint_code: str | None = None) -> str | None:
+        """与 ``ref_for`` 同一判定找节，返回认领该节的库内附注编号（报表页附注列点击跳转目标）。
+
+        消费方 ``report_note_refs.project_row_note_refs`` 于 bb29a49f6 入库，本方法当时只在未合入的
+        8eed682ec 里 ⇒ 报表页带项目参数取附注列恒 AttributeError 500（2026-11-30 浏览器走查）。
+        """
+        region = self.region_for(label, parent=parent, hint_code=hint_code)
+        return None if region is None else self.note_sections.get(region.order)
 
 
 async def build_fs_note_ref_plan(
@@ -657,4 +668,11 @@ async def build_fs_note_ref_plan(
     }
     kept |= container_orders(outline, kept)
     numbers = number_regions(outline, lambda r: r.order in kept)
-    return FsNoteRefPlan(outline=outline, numbers=numbers, has_notes=bool(notes), hints=dict(hints or {}))
+    note_sections: dict[int, str] = {}
+    for r in outline.regions:
+        n = matcher.for_region(outline, r)
+        section = (getattr(n, "note_section", None) or "").strip() if n is not None else ""
+        if section:
+            note_sections[r.order] = section
+    return FsNoteRefPlan(outline=outline, numbers=numbers, has_notes=bool(notes), hints=dict(hints or {}),
+                         note_sections=note_sections)
