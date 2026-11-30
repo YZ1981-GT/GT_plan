@@ -388,6 +388,12 @@ def test_m_note_direct_note_rows_uses_ending_balance(code: str):
     rule = _note_rule(code)
     rows = binding.note_rows({}, "listed", rule)
 
+    expected_label = M_TABLE_EXPECTED[code]
+    if code == "M6":
+        # 未分配利润附注是余额变动表：期末行（本期 = 期末、上期 = 年初）+ 期初行（2026-11-30 起，见
+        # test_formula_push_note_main_table_resolution::test_retained_earnings_rollforward_rows）
+        assert [r["note_label"] for r in rows] == ["期末未分配利润", "调整前上期末未分配利润"]
+        rows, expected_label = rows[:1], "期末未分配利润"
     assert len(rows) == 1
     row = rows[0]
     assert row["ending"] == 800000.0, f"{code} ending 应取期末余额（权益类），非本期发生额"
@@ -395,7 +401,7 @@ def test_m_note_direct_note_rows_uses_ending_balance(code: str):
     assert row["ending_resolved"] is True
     assert row["opening_resolved"] is True
     assert row["is_total"] is False
-    assert row["label"] == M_TABLE_EXPECTED[code]
+    assert row["label"] == expected_label
 
 
 # ========================================================================

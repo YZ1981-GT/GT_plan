@@ -53,6 +53,14 @@ BOOK_VALUE_FIELDS: tuple[str, ...] = (
     "end_gross", "end_impairment", "end_net", "prior_gross", "prior_impairment", "prior_net",
 )
 
+#: 附注主表是余额变动表（行 = 期初 / 增减 / 期末，列 = 本期 / 上期）的底稿 → (期末行名, 期初行名)：期末行写
+#: 本期 = 期末余额、上期 = 年初余额；期初行只写本期 = 年初余额（上期列是上年年初，本年试算表没有）。
+#: 国企 八、63 未分配利润表没有「未分配利润」行，原来恒「表中没有『未分配利润』行」跳过、附注一直是 0
+#: （2026-11-30 浏览器实测，报表未分配利润 212,442,513.14）；上市版行名是「期末未分配利润 / 调整前上期末未分配利润」。
+_ROLLFORWARD_LABELS: dict[str, dict[str, tuple[str, str]]] = {
+    "M6": {"soe": ("本期期末余额", "上年年末余额"), "listed": ("期末未分配利润", "调整前上期末未分配利润")},
+}
+
 #: 口径单一来源没有标准科目的底稿：不取试算表、不推附注主表，相关格子交给用户填写（规则清单里也不得有它们的取数规则）。
 _NO_ACCOUNT_REASONS: dict[str, str] = {
     "L7": "其他非流动负债是报表行、由多个明细科目归集，没有标准科目（l_cycle_specs 不给兜底码）；"
@@ -290,6 +298,9 @@ class NoteDirectBinding:
             return []
         if self._book_value_range is not None:
             return self._book_value_rows(rule)
+        labels = _ROLLFORWARD_LABELS.get(self.wp_code, {}).get(template_type)
+        if labels is not None and len(self.account_prefixes) == 1:
+            return _rollforward_rows(self.wp_code, self.account_prefixes[0], labels, tb_data)
         return code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
 
     def _book_value_rows(self, rule: PushRule) -> list[dict]:
@@ -316,6 +327,23 @@ class NoteDirectBinding:
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
         return []
+
+
+def _rollforward_rows(
+    wp_code: str, code: str, labels: tuple[str, str], tb_data: Mapping[str, Mapping[str, Decimal]],
+) -> list[dict]:
+    """余额变动表的期末行（本期 = 期末余额、上期 = 年初余额）与期初行（本期 = 年初余额，上期取不到）。"""
+    closing_label, opening_label = labels
+    ending, ending_ok = _tb_value(tb_data, code, "期末余额")
+    opening, opening_ok = _tb_value(tb_data, code, "年初余额")
+    base = {"is_total": False, "is_memo": False}
+    return [
+        {**base, "key": f"{wp_code}-note-closing", "label": closing_label, "note_label": closing_label,
+         "ending": ending, "opening": opening, "ending_resolved": ending_ok, "opening_resolved": opening_ok},
+        {**base, "key": f"{wp_code}-note-opening", "label": opening_label, "note_label": opening_label,
+         "ending": opening, "opening": 0.0, "ending_resolved": opening_ok, "opening_resolved": False,
+         "opening_reason": "上期列是上年年初余额，本年试算表没有，附注保持原值"},
+    ]
 
 
 async def _load_book_values(db: Any, project_id: UUID, year: int, lo: str, hi: str) -> dict[str, Any]:

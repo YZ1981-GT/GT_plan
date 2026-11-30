@@ -239,14 +239,10 @@
   {"template_type": "listed", "note_section": "五、42", "wp_codes": ["K3", "L2", "M1"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "其他应付款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main"]},
-   {"table_key": "其他应付款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main"]},
+   {"table_key": "其他应付款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main", "L2.note.main", "M1.note.main"]},
+   {"table_key": "其他应付款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main", "L2.note.main", "M1.note.main"]},
    {"table_key": "其他应付款（按款项性质列示）", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.subtable_4"]},
-   {"table_key": "其他应付款（按款项性质列示）", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.subtable_4"]},
-   {"table_key": "应付利息", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["L2.note.main"]},
-   {"table_key": "应付利息", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["L2.note.main"]},
-   {"table_key": "应付股利", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M1.note.main"]},
-   {"table_key": "应付股利", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M1.note.main"]}
+   {"table_key": "其他应付款（按款项性质列示）", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.subtable_4"]}
   ]},
   {"template_type": "listed", "note_section": "五、44", "wp_codes": ["K4"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -696,12 +692,8 @@
   {"template_type": "soe", "note_section": "八、42", "wp_codes": ["K3", "L2", "M1"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "其他应付款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main"]},
-   {"table_key": "其他应付款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main"]},
-   {"table_key": "应付利息", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["L2.note.main"]},
-   {"table_key": "应付利息", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["L2.note.main"]},
-   {"table_key": "应付股利", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M1.note.main"]},
-   {"table_key": "应付股利", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M1.note.main"]},
+   {"table_key": "其他应付款", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main", "L2.note.main", "M1.note.main"]},
+   {"table_key": "其他应付款", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.main", "L2.note.main", "M1.note.main"]},
    {"table_key": "按款项性质列示", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.subtable_4"]},
    {"table_key": "按款项性质列示", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["K3.note.subtable_4"]}
   ]},

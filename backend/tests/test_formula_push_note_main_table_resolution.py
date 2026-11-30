@@ -143,6 +143,24 @@ def test_d1_without_workpaper_snapshot_writes_total_from_tb():
     assert rows[0]["prior_book_value"] == 128513068.71
 
 
+def test_retained_earnings_rollforward_rows():
+    """未分配利润附注是余额变动表：期末行 本期 = 期末余额、上期 = 年初余额；期初行只有本期 = 年初余额（八、63）。"""
+    from app.services.formula_push.bindings.note_direct import note_direct_for
+
+    binding = note_direct_for("M6")
+    binding._last_tb_data = _tb(**{"4104": (212442513.14, 221612077.42)})
+    for template_type, (closing, opening) in (("soe", ("本期期末余额", "上年年末余额")),
+                                              ("listed", ("期末未分配利润", "调整前上期末未分配利润"))):
+        rows = binding.note_rows({}, template_type, _rule("M6.note.main"))
+        got = [(r["note_label"], r["ending"], r["ending_resolved"], r["opening"], r["opening_resolved"]) for r in rows]
+        assert got == [(closing, 212442513.14, True, 221612077.42, True),
+                       (opening, 221612077.42, True, 0.0, False)], template_type
+    # 其他单科目权益类照旧一行（科目名）
+    other = note_direct_for("M5")
+    other._last_tb_data = _tb(**{code: (1, 2) for code in other.account_prefixes})
+    assert [r["note_label"] for r in other.note_rows({}, "soe", _rule("M5.note.main"))] == ["盈余公积"]
+
+
 def test_d1_tb_total_row_only_used_when_note_detail_blank():
     """试算表兜底合计行只在附注明细行全空 / 全 0 时用；明细已有数 ⇒ 去掉，合计按明细重算。"""
     tb_row = {"note_label": "合计", "match_total": True, "only_when_note_blank": True, "is_total": False,
@@ -191,3 +209,20 @@ def test_interest_and_dividend_receivable_target_other_receivables_main_table():
     for rid in ("G2.note.main", "G3.note.main"):
         target = _rule(rid).target
         assert dict(target.table_by_template) == {"listed": "其他应收款", "soe": "其他应收款"}, rid
+
+
+def test_interest_and_dividend_payable_target_other_payables_main_table():
+    """应付利息 / 应付股利是 八、42 / 五、42「其他应付款」主表的行：按主表名声明后章节标题校验用种子标题「其他应付款」。
+
+    原来按「应付利息」校验 ⇒ 恒「八、42 是其他应付款章节，不是应付利息」跳过，主表应付利息行恒 0、合计少 2231
+    （2026-11-30 浏览器实测 八、42 合计 127,262,832.88，报表其他应付款 128,998,570.55）。
+    """
+    from app.services.formula_push import engine as engine_mod
+
+    for rid in ("L2.note.main", "M1.note.main"):
+        rule = _rule(rid)
+        assert dict(rule.target.table_by_template) == {"listed": "其他应付款", "soe": "其他应付款"}, rid
+        for template_type in ("soe", "listed"):
+            table_name = rule.target.resolve_table(template_type)
+            assert engine_mod._expected_section_title(rule, template_type, table_name) == "其他应付款", (
+                rid, template_type)

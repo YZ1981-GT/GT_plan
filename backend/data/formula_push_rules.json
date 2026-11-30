@@ -5868,13 +5868,17 @@
         "fields": [
           "end_amount",
           "prior_amount"
-        ]
+        ],
+        "table_by_template": {
+          "listed": "其他应付款",
+          "soe": "其他应付款"
+        }
       },
       "source": {
         "kind": "derivation",
         "name": "l2_note_main",
         "params": {},
-        "formula_text": "应付利息附注主表推送：期末 = TB 审定数，期初 = TB 年初余额"
+        "formula_text": "应付利息附注推送：写「其他应付款」主表「应付利息」行，期末 = TB 审定数，期初 = TB 年初余额；主表合计按各行重算"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
@@ -6143,13 +6147,17 @@
         "fields": [
           "end_amount",
           "prior_amount"
-        ]
+        ],
+        "table_by_template": {
+          "listed": "其他应付款",
+          "soe": "其他应付款"
+        }
       },
       "source": {
         "kind": "derivation",
         "name": "m1_note_main",
         "params": {},
-        "formula_text": "应付股利附注主表推送：期末 = TB 审定数，期初 = TB 年初余额"
+        "formula_text": "应付股利附注推送：写「其他应付款」主表「应付股利」行，期末 = TB 审定数，期初 = TB 年初余额；主表合计按各行重算"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
