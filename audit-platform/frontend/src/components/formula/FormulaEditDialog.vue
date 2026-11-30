@@ -430,6 +430,7 @@
 </template>
 
 <script setup lang="ts">
+import { cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
 import { ref, shallowRef, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -1057,13 +1058,7 @@ function buildNoteSourceTree(notes: any[]): any[] {
   return result
 }
 
-const CYCLE_LABEL_MAP: Record<string, string> = {
-  A: 'A 完成阶段', B: 'B 计划了解', C: 'C 控制测试',
-  D: 'D 销售收入', E: 'E 货币资金', F: 'F 采购存货',
-  G: 'G 投资', H: 'H 固定资产', I: 'I 无形资产',
-  J: 'J 职工薪酬', K: 'K 管理费用', L: 'L 筹资',
-  M: 'M 股东权益', N: 'N 税费', S: 'S 专项',
-}
+// WP 域循环中文标签：与程序裁剪页页签同一来源（原先各写一份，公式管理写成「G 生产循环 / J 投资循环 / L 人力循环」）
 
 /** 构建与公式管理中心左侧一致的五域树 */
 const sourceTreeData = computed(() => {
@@ -1143,7 +1138,7 @@ const sourceTreeData = computed(() => {
         })
       cycleNodes.push({
         key: `wp_c_${cycle.toLowerCase()}`,
-        label: CYCLE_LABEL_MAP[cycle.toUpperCase()] || `${cycle} 循环`,
+        label: cycleLabel(cycle.toUpperCase()),
         icon: '',
         children: parentNodes,
       })

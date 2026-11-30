@@ -499,6 +499,7 @@
 </template>
 
 <script setup lang="ts">
+import { cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
 import { ref, shallowRef, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -1357,13 +1358,7 @@ const DOMAIN_TREE_META: Record<string, { label: string; icon: string }> = {
   aux: { label: '辅助余额', icon: '📎' },
 }
 
-// WP 域循环中文标签
-const CYCLE_LABEL_MAP: Record<string, string> = {
-  D: 'D 销售循环', E: 'E 货币资金', F: 'F 采购循环',
-  G: 'G 生产循环', H: 'H 固定资产', I: 'I 无形资产',
-  J: 'J 投资循环', K: 'K 筹资循环', L: 'L 人力循环',
-  M: 'M 权益循环', N: 'N 税项循环', S: 'S 特定项目',
-}
+// WP 域循环中文标签：与程序裁剪页页签同一来源（原先各写一份，公式管理写成「G 生产循环 / J 投资循环 / L 人力循环」）
 
 // 报表子类（动态从 report_config API 获取，项目不同可能有不同报表类型）
 // 初始值即为静态降级列表，确保树打开时报表域不为空
@@ -1552,7 +1547,7 @@ function buildWpDomainTree(sheets: AcnrSheetEntry[]) {
       })
     cycleNodes.push({
       key: `wp_cycle_${cycle.toLowerCase()}`,
-      label: CYCLE_LABEL_MAP[cycle.toUpperCase()] || `${cycle} 循环`,
+      label: cycleLabel(cycle.toUpperCase()),
       icon: '',
       children: parentNodes,
     })
