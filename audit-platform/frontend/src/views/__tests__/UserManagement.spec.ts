@@ -34,10 +34,10 @@ import UserManagement from '../UserManagement.vue'
 import StaffBindingDialog from '@/components/system/StaffBindingDialog.vue'
 
 const USERS = [
-  { id: 'u-admin', username: 'admin', email: 'admin@example.com', role: 'admin', is_active: true },
-  { id: 'u-a', username: 'auditor_a', email: 'a@example.com', role: 'auditor', is_active: true },
-  { id: 'u-m', username: 'manager_m', email: 'm@example.com', role: 'manager', is_active: true },
-  { id: 'u-b', username: 'reader_b', email: 'b@example.com', role: 'readonly', is_active: false },
+  { id: 'u-admin', username: 'admin', full_name: '管理员', email: 'admin@example.com', role: 'admin', is_active: true },
+  { id: 'u-a', username: 'auditor_a', full_name: '审计员甲', email: 'a@example.com', role: 'auditor', is_active: true },
+  { id: 'u-m', username: 'manager_m', full_name: '经理丙', email: 'm@example.com', role: 'manager', is_active: true },
+  { id: 'u-b', username: 'reader_b', full_name: '只读乙', email: 'b@example.com', role: 'readonly', is_active: false },
 ]
 
 const RowScope = defineComponent({
@@ -105,9 +105,11 @@ beforeEach(() => {
 describe('用户管理 — 列表与启用 / 停用', () => {
   it('显示状态与「只读」角色；自己没有停用按钮，停用的账号显示「启用」', async () => {
     const { row, actions } = await mountPage()
-    expect(actions('u-admin')).toEqual(['编辑', '重置密码'])
-    expect(actions('u-a')).toEqual(['编辑', '重置密码', '停用'])
-    expect(actions('u-b')).toEqual(['编辑', '重置密码', '启用'])
+    // 「删除」是权限中心页（827da88d4）加的；删自己那一行按钮禁用（后端同样拒绝）
+    expect(actions('u-admin')).toEqual(['编辑', '重置密码', '删除'])
+    expect(row('u-admin').find('[data-label="操作"]').findAll('button').at(-1)!.attributes('disabled')).toBeDefined()
+    expect(actions('u-a')).toEqual(['编辑', '重置密码', '停用', '删除'])
+    expect(actions('u-b')).toEqual(['编辑', '重置密码', '启用', '删除'])
     expect(row('u-b').find('[data-label="状态"]').text()).toBe('停用')
     expect(row('u-b').find('[data-label="角色"]').text()).toBe('只读')
   })
@@ -130,11 +132,11 @@ describe('用户管理 — 列表与启用 / 停用', () => {
 })
 
 describe('用户管理 — 编辑只发改了的字段', () => {
-  it('用户名不可改；改了邮箱只发邮箱（不带用户名、不带空密码）', async () => {
+  it('改了邮箱只发邮箱（不带未改的用户名 / 全名、不带空密码）', async () => {
     const { wrapper, vm } = await mountPage()
     vm.editUser(USERS[1])
     await flushPromises()
-    expect(wrapper.find('input[placeholder="请输入用户名"]').attributes('disabled')).toBeDefined()
+    // 用户名在 V149 权限中心页允许修改（后端 UserUpdate 接受，唯一性由后端校验）；没改就不发
     expect(wrapper.find('input[placeholder="请输入密码"]').exists()).toBe(false)
     vm.form.email = 'new@example.com'
     await vm.saveUser()
