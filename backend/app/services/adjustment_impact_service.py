@@ -9,7 +9,8 @@ account_chart、wp_account_mapping.json 进行计算。
 性能要求：< 500ms（前端 debounce 500ms 触发）
 
 核心算法：
-  1) 对每个 line_item，从 AccountChart 读 direction（debit/credit）
+  1) 对每个 line_item 判科目方向（debit/credit）：与审批入账同一规则
+     ``resolve_account_direction``（account_chart 只用来确认科目存在）
   2) 计算"科目变动方向"signed delta：
      - debit 科目（资产/费用）：delta = debit - credit
      - credit 科目（负债/权益/收入）：delta = credit - debit
@@ -59,24 +60,52 @@ def _signed_delta(
 
 
 async def _load_account_directions(
-    db: AsyncSession, project_id: UUID, account_codes: list[str]
+    db: AsyncSession, project_id: UUID, account_codes: list[str], year: int | None = None,
 ) -> dict[str, AccountDirection]:
-    """批量查 account_chart.direction，返回 {account_code: direction}。"""
+    """返回 {account_code: direction}，与审批入账（``recalc_adjustments``）同一判定。
+
+    入账时调整净额按 ``resolve_account_direction(编码, 试算表科目名)`` 归一到科目
+    自然方向；预览若另取 account_chart.direction，同一编码的 standard / client 两行
+    方向不一致时（如客户把存货跌价准备、累计折旧记成借方）会任取其一 ⇒ 预览的审定数
+    与批准后实际写入的方向相反。这里只用 account_chart 判断「科目是否存在」
+    （不存在的编码仍记为方向未知、不猜），方向一律走入账规则：名称取试算表行，
+    没有试算表行时取标准科目表名称。
+    """
     if not account_codes:
         return {}
+    from app.services.ledger_import.direction_resolver import resolve_account_direction
+
     rows = (
         await db.execute(
-            sa.select(AccountChart.account_code, AccountChart.direction).where(
+            sa.select(AccountChart.account_code, AccountChart.account_name, AccountChart.source).where(
                 AccountChart.project_id == project_id,
                 AccountChart.account_code.in_(account_codes),
                 AccountChart.is_deleted.is_(False),
             )
         )
     ).all()
+    chart_names: dict[str, str] = {}
+    for code, name, source in rows:
+        is_standard = (getattr(source, "value", source) == "standard")
+        if code not in chart_names or (is_standard and name):
+            chart_names[code] = name or chart_names.get(code, "")
+    tb_names: dict[str, str] = {}
+    if year is not None and chart_names:
+        tb_rows = (await db.execute(sa.select(
+            TrialBalance.standard_account_code, TrialBalance.account_name,
+        ).where(
+            TrialBalance.project_id == project_id,
+            TrialBalance.year == year,
+            TrialBalance.standard_account_code.in_(sorted(chart_names)),
+            TrialBalance.is_deleted == sa.false(),
+        ))).all()
+        for code, name in tb_rows:
+            if name:
+                tb_names.setdefault(code, name)
     out: dict[str, AccountDirection] = {}
-    for code, direction in rows:
-        # 同一 code 可能同时存在 standard / client 两条，任取其一即可
-        out.setdefault(code, direction)
+    for code, chart_name in chart_names.items():
+        direction, _source = resolve_account_direction(code, tb_names.get(code) or chart_name or "")
+        out[code] = AccountDirection.credit if direction == "credit" else AccountDirection.debit
     return out
 
 
@@ -274,7 +303,7 @@ async def preview_impact(
     unique_codes = sorted({c for c, _, _ in accounts})
 
     # ── Step 2: 并行加载方向 + 报表行映射 ──
-    direction_map = await _load_account_directions(db, project_id, unique_codes)
+    direction_map = await _load_account_directions(db, project_id, unique_codes, year)
     rlm_map = await _load_report_line_mappings(db, project_id, unique_codes)
 
     # ── Step 3: 计算科目与每个 (report_type, row_code) 累计 delta ──

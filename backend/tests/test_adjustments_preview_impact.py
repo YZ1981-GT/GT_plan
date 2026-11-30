@@ -528,3 +528,48 @@ async def test_preview_impact_never_guesses_missing_account_direction(db_session
     )
     assert result["affected_report_rows"] == []
     assert result["direction_unknown_accounts"] == ["9998"]
+
+
+@pytest.mark.asyncio
+async def test_preview_direction_matches_posting_when_client_chart_disagrees(db_session, seeded):
+    """同一编码的客户科目表行方向与标准科目相反（客户把存货跌价准备记成借方）时，
+    预览必须与审批入账（recalc_adjustments → resolve_account_direction）同向。
+
+    2026-11-30 浏览器实测：贷记 1416 存货跌价准备 200000，预览审定数从 24,912.02
+    变成 -175,087.98（按客户行的 debit 算），批准后实际入账是 +200000。
+    """
+    from app.services.adjustment_impact_service import preview_impact
+    from app.services.ledger_import.direction_resolver import resolve_account_direction
+
+    # 客户行先落库：旧实现「任取其一」会取到它
+    db_session.add(AccountChart(
+        project_id=seeded, account_code="1416", account_name="存货跌价准备",
+        direction=AccountDirection.debit, level=1,
+        category=AccountCategory.asset, source=AccountSource.client,
+    ))
+    await db_session.flush()
+    db_session.add_all([
+        AccountChart(
+            project_id=seeded, account_code="1416", account_name="存货跌价准备",
+            direction=AccountDirection.credit, level=1,
+            category=AccountCategory.asset, source=AccountSource.standard,
+        ),
+        TrialBalance(
+            project_id=seeded, year=2025, company_code="001",
+            standard_account_code="1416", account_name="存货跌价准备",
+            account_category=AccountCategory.asset, unadjusted_amount=Decimal("24912.02"),
+            aje_adjustment=Decimal("0"), rje_adjustment=Decimal("0"),
+            wp_adjustment=Decimal("0"), audited_amount=Decimal("24912.02"),
+        ),
+    ])
+    await db_session.flush()
+
+    result = await preview_impact(
+        db_session, seeded,
+        [{"account_code": "1416", "debit": 0, "credit": 200000}], year=2025,
+    )
+    tb = {row["account_code"]: row for row in result["affected_tb_accounts"]}
+    assert resolve_account_direction("1416", "存货跌价准备")[0] == "credit"
+    assert tb["1416"]["delta"] == Decimal("200000")
+    assert tb["1416"]["projected_audited"] == Decimal("224912.02")
+    assert result["direction_unknown_accounts"] == []
