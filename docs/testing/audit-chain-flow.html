@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>审计作业平台 全链路测试流程</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:26px 30px;background:#f4f6fa;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1f2937;width:1680px}
+h1{margin:0 0 4px;font-size:26px;color:#4b2a7b}
+.sub{color:#6b7280;font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stage{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+.stage h2{margin:0;padding:9px 14px;font-size:16px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.stage h2 small{font-size:11px;font-weight:normal;background:rgba(255,255,255,.22);padding:2px 7px;border-radius:9px}
+.sec{padding:8px 14px 0;font-size:12.5px;line-height:1.6}
+.sec .t{font-weight:bold;color:#374151;font-size:12px;margin-bottom:2px}
+.sec ol,.sec ul{margin:0;padding-left:18px}
+.where{color:#2563eb}
+.chk{margin:8px 14px 12px;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.55;background:#f3f4f6;color:#374151;border:1px dashed #d1d5db}
+.note{margin:0 14px 12px;padding:6px 9px;border-radius:6px;font-size:12px;line-height:1.5}
+.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.c1 h2{background:#4b2a7b}.c2 h2{background:#2563eb}.c3 h2{background:#0d9488}.c4 h2{background:#d97706}
+.c5 h2{background:#dc2626}.c6 h2{background:#7c3aed}.c7 h2{background:#059669}.c8 h2{background:#374151}
+.num{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:rgba(255,255,255,.25);margin-right:6px;font-size:13px}
+b{color:#111827}
+.bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}
+.box{background:#fff;border-radius:10px;padding:12px 16px;font-size:12.5px;line-height:1.75;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.box h3{margin:0 0 6px;font-size:14px;color:#4b2a7b}
+code{background:#eef2ff;color:#3730a3;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.legend{margin-top:12px;display:flex;gap:18px;font-size:12px;color:#4b5563}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:5px}
+</style></head><body>
+<h1>审计作业平台 · 全链路测试流程（四表入库 → Word 附注）</h1>
+<div class="sub">协作者按 1→8 顺序操作；每阶段做完跑一次验收脚本对应阶段。基准项目【测试】安徽页面链路有限公司_2025 · 2026-11-30</div>
+<div class="grid">
+
+ <div class="stage c1"><h2><span><span class="num">1</span>四表入库</span><small>脚本阶段 1</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">项目 → 试算表</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li><b>一键导入数据</b>：余额表 + 序时账（+ 辅助余额 / 辅助明细）</li>
+   <li>数据集校验通过 → <b>激活</b></li>
+   <li>科目映射自动匹配；<b>🔗 映射规则</b> 补漏未映射科目</li>
+   <li><b>🔄 全量重算</b>（未审数 = 叶子按方向汇总）</li></ol></div>
+  <div class="sec"><div class="t">预期</div><ul>
+   <li>未审 / 期初 资产 = 负债 + 权益（差 0）</li>
+   <li>借方余额的负债（应交税费留抵）按负数计</li></ul></div>
+  <div class="chk">检查：有生效数据集 · 未映射科目 · 未审 / 期初 A=L+E</div></div>
+
+ <div class="stage c2"><h2><span><span class="num">2</span>人员与委派</span><small>脚本阶段 2</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">人员档案 · 项目 → 团队 · 程序裁剪 · 底稿</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li>人员档案新增人员并<b>绑定登录账号</b></li>
+   <li>项目团队加：合伙人 / 经理 / 审计员 / 复核人</li>
+   <li><b>程序裁剪</b>（粗裁 → 细裁）→ <b>生成底稿</b></li>
+   <li><b>委派</b>：按循环 / 底稿 / 程序行指派编制人</li>
+   <li>用被委派人账号登录，「我的底稿」能看到</li></ol></div>
+  <div class="sec"><div class="t">预期</div><ul><li>审计员只看到被委派循环的底稿，只能改本人程序行</li></ul></div>
+  <div class="chk">检查：团队角色 · 底稿份数 · 有编制人的底稿数</div></div>
+
+ <div class="stage c3"><h2><span><span class="num">3</span>公式设置</span><small>脚本阶段 3</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">⚙️ 公式管理（报表 / 附注 / 底稿 / 推送）· 全局公式</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li>选行 → 编辑公式 → <b>▶ 调试运行</b> 看取数轨迹</li>
+   <li>保存时选范围：<b>仅本项目</b> / 设为全局</li>
+   <li>全局发布后：跟随项目自动生效，冲突进「待确认」</li>
+   <li>处理「待确认」：采用全局 / 保留本项目</li></ol></div>
+  <div class="note ok">本轮全局发布：存货 = 存货类 − 跌价准备；现金流附表 8 行未注册列名「发生额」改规范列名</div>
+  <div class="chk">检查：报表行计算失败 0 · 待确认 0</div></div>
+
+ <div class="stage c4"><h2><span><span class="num">4</span>调整分录</span><small>脚本阶段 4</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">项目 → 调整分录大厅</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li>录入 AJE / RJE（借贷平衡、编号查重、科目带审定余额）</li>
+   <li><b>提交复核</b>（选复核人）→ 复核人 <b>通过 / 驳回</b></li>
+   <li>需要时 <b>撤回提交 / 撤回复核</b></li></ol></div>
+  <div class="sec"><div class="t">预期</div><ul>
+   <li>通过后试算表 AJE/RJE 列变化，报表 / 附注标过期</li>
+   <li>草稿、待复核、已驳回的分录不进试算表，但会挡住出具</li></ul></div>
+  <div class="chk">检查：每笔借贷平衡 · 未通过分录清单</div></div>
+
+ <div class="stage c5"><h2><span><span class="num">5</span>明细表 / 审定表</span><small>脚本阶段 5</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">底稿编辑页（各循环）</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li>明细表 <b>刷新取数</b>（从四表带入）</li>
+   <li>审定表 <b>带入调整</b>：按科目拉已通过分录</li>
+   <li>核对 审定 = 未审 + AJE + RJE，与试算表差异为 0</li>
+   <li><b>发布到试算表</b>（二次确认）</li>
+   <li><b>M6 未分配利润</b>：明细表 / 审定表「<b>从试算表取数</b>」→ 发布</li></ol></div>
+  <div class="note ok">M6 把损益类调整（本例 −1,900,000）带进 4104，审定资产负债表平衡</div>
+  <div class="chk">检查：审定 A=L+E · 损益调整净额 = 4104 底稿发布调整</div></div>
+
+ <div class="stage c6"><h2><span><span class="num">6</span>推送 / 披露表取数</span><small>脚本阶段 6</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">公式管理 → 📤 公式推送 · 附注编辑</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li><b>全部推送</b>：审定表 → 披露表 → 附注主表</li>
+   <li>附注页 <b>🔁 全部刷新</b>：底稿披露同步 + 离屏同步 + 附注公式</li>
+   <li>逐章打开附注：每张表格右上角看<b>来源</b>（底稿 / 推送 / 手工）</li>
+   <li>点单元格「来源诊断」溯源到底稿格 / 试算表科目</li></ol></div>
+  <div class="note warn">已接披露表 69 节中还有 9 张表没有披露表来源（应收账款组合计提 4 张、持有待售 3 张等）</div>
+  <div class="chk">检查：附注主表合计 = 报表 · 每张附注表格有披露表来源</div></div>
+
+ <div class="stage c7"><h2><span><span class="num">7</span>报表生成</span><small>脚本阶段 7</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">项目 → 财务报表</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li><b>刷新 / 点击重算</b>：报表取审定数</li>
+   <li>看过期横幅、计算失败提示</li>
+   <li><b>审核</b>：表间勾稽 / 跨表核对</li></ol></div>
+  <div class="sec"><div class="t">预期</div><ul>
+   <li>资产总计 = 负债和所有者权益总计</li>
+   <li>利润表净利润 = 试算表审定损益净额</li></ul></div>
+  <div class="note warn">待拍板：利润表全局公式（营业成本含税金、减值损失符号），存量发布工具已备，需决定</div>
+  <div class="chk">检查：过期行 0 · BS 平衡 · 净利润对账</div></div>
+
+ <div class="stage c8"><h2><span><span class="num">8</span>Word 附注 / 交付</span><small>脚本阶段 8</small></h2>
+  <div class="sec"><div class="t">入口</div><span class="where">附注编辑 → 📤 导入导出 · 交付中心</span></div>
+  <div class="sec"><div class="t">操作</div><ol>
+   <li>附注 <b>导出 Word</b>，打开核对标题导航与金额</li>
+   <li>交付中心 <b>一键生成全套</b>（报告 + 报表 + 附注）</li>
+   <li><b>上传附注文档</b> / 内容模板：批量填叙述章节</li>
+   <li>数据变化后 <b>刷新交付件</b>；出具前一致性闸门</li></ol></div>
+  <div class="note ok">Word 导出实测：166 节标题带大纲级别、167 张表、关键金额齐全</div>
+  <div class="chk">检查：附注无过期 · Word 标题 / 占位符 / 关键金额</div></div>
+</div>
+
+<div class="bottom">
+ <div class="box"><h3>联动关系（谁会自动触发谁）</h3>
+  调整分录<b>通过 / 撤回</b> → 试算表审定数变 → 自动公式推送（底稿 → 附注）+ 报表、附注标过期<br>
+  底稿审定表<b>发布到试算表</b> → 同上<br>
+  公式<b>全局发布</b> → 跟随项目的报表行标过期 → 报表页重算生效<br>
+  报表<b>重算</b> → 只把下游底稿 / 附注标过期，不再把刚算好的报表行标回过期（本轮修复）<br>
+  附注<b>全部刷新</b> → 先推送再离屏同步，推送写入的格不会被覆盖；无自动格的章节刷新时清过期（本轮修复）</div>
+ <div class="box"><h3>验收脚本（只读）</h3>
+  <code>.venv\Scripts\python.exe backend/scripts/e2e/audit_chain_check.py --project-id &lt;项目ID&gt;</code><br>
+  只跑某几段：<code>--stages 1,4,7</code><br>
+  另存结果 / Word：<code>--json tmp_chain/r.json --docx-out tmp_chain/n.docx</code><br>
+  退出码：有「未通过」为 1；「提示」不影响退出码<br>
+  说明文档：<code>docs/testing/audit-chain-e2e-test-guide.md</code></div>
+</div>
+<div class="legend"><span><i class="dot" style="background:#a7f3d0"></i>本轮已修复 / 实测通过</span><span><i class="dot" style="background:#fed7aa"></i>待处理 / 待拍板</span><span><i class="dot" style="background:#e5e7eb"></i>脚本检查项</span></div>
+</body></html>
