@@ -254,6 +254,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^121-formula-provenance", ["formula", "note"]),
     (r"^151-audit-log-chain", ["platform"]),
     (r"^190-operation-log", ["platform"]),
+    (r"^191-formula-explainability", ["formula", "platform"]),
     (r"^157-check-contract", ["formula", "note"]),
     (r"^158-consol-note-save", ["consol", "note"]),
     (r"^168-note-disclosure-formula-and-consolidation", ["note", "consol", "formula"]),

@@ -58,6 +58,13 @@ export interface UseNoteRefreshOptions {
   canWrite?: ComputedRef<boolean> | Ref<boolean>
 }
 
+export interface WorkpaperPullSummary {
+  lines: string[]
+  warn: boolean
+  /** prepare、push 与离屏同步均未出现失败；合法跳过和人工保护不算失败。 */
+  complete: boolean
+}
+
 export interface UseNoteRefreshReturn {
   refreshLoading: Ref<boolean>
   refreshAllLoading: Ref<boolean>
@@ -67,7 +74,9 @@ export interface UseNoteRefreshReturn {
   onManualRefresh: () => Promise<void>
   onStaleRecalc: () => Promise<void>
   /** 只执行 prepare→headless→push；调用方随后执行 refill→note formulas。 */
-  syncFromWorkpaperDisclosures: (section: string | null) => Promise<{ lines: string[]; warn: boolean }>
+  syncFromWorkpaperDisclosures: (section: string | null) => Promise<WorkpaperPullSummary>
+  /** 与上项相同，但显式冻结项目/年度，供首次生成跨请求编排使用。 */
+  syncFromWorkpaperDisclosuresFor: (projectId: string, year: number, section: string | null) => Promise<WorkpaperPullSummary>
   showRefreshResultMessage: (result: RefreshFromWorkpapersResult, extra?: { lines: string[]; warn: boolean }) => void
   onWorkpaperSaved: (payload: { projectId: string }) => void
   onDisclosureNoteTextUpdated: (payload: Record<string, unknown>) => void
@@ -155,26 +164,42 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
    * 从底稿取数（spec note-pull-header-formula-closure R2）：后端按公式推送规则把审定数推到附注主表，
    * 再对已接入离屏同步的底稿按披露 Tab 同一套代码现算披露表同步到附注。失败不阻断后续刷新，原因并入提示。
    */
-  async function _pullFromWorkpapers(section: string | null): Promise<{ lines: string[]; warn: boolean }> {
+  async function _pullFromWorkpapersFor(
+    targetProjectId: string, targetYear: number, section: string | null,
+  ): Promise<WorkpaperPullSummary> {
     // 两阶段保证顺序：先拿上下文跑披露 builder，再用审定数覆盖主表；表内公式由随后 refill 最后执行。
-    const prepared = await pullFromWorkpapers(projectId.value, year.value, section, 'prepare')
+    const prepared = await pullFromWorkpapers(targetProjectId, targetYear, section, 'prepare')
     let outcomes: HeadlessSyncOutcome[] = []
     let pending: string[] = []
     if (prepared.result) {
       try {
         ({ outcomes, pending } = await runHeadlessDisclosure(prepared.result, {
-          projectId: projectId.value, year: year.value, allSections: section === null,
+          projectId: targetProjectId, year: targetYear, allSections: section === null,
         }))
       } catch (err: any) {
         outcomes = [{ wpCode: '—', section: section || '', status: 'failed', message: err?.message || '离屏同步失败' }]
       }
     }
     const pushed = prepared.result
-      ? await pullFromWorkpapers(projectId.value, year.value, section, 'push')
+      ? await pullFromWorkpapers(targetProjectId, targetYear, section, 'push')
       : { result: null, error: null }
     const result = pushed.result ?? prepared.result
     const errors = [prepared.error, pushed.error].filter((item): item is string => !!item)
-    return describeWorkpaperPull(result, errors.length ? errors.join('；') : null, outcomes, { pendingWpCodes: pending })
+    const summary = describeWorkpaperPull(
+      result,
+      errors.length ? errors.join('；') : null,
+      outcomes,
+      { pendingWpCodes: pending },
+    )
+    const complete = errors.length === 0
+      && !result?.push?.error
+      && pending.length === 0
+      && outcomes.every(outcome => outcome.status !== 'failed')
+    return { ...summary, complete }
+  }
+
+  function _pullFromWorkpapers(section: string | null) {
+    return _pullFromWorkpapersFor(projectId.value, year.value, section)
   }
 
   /**
@@ -459,6 +484,7 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
     onManualRefresh,
     onStaleRecalc,
     syncFromWorkpaperDisclosures: _pullFromWorkpapers,
+    syncFromWorkpaperDisclosuresFor: _pullFromWorkpapersFor,
     showRefreshResultMessage,
     onWorkpaperSaved,
     onDisclosureNoteTextUpdated,

@@ -30,8 +30,8 @@ _VK = VoucherKey.of(year=2025, company_code="001", voucher_date="2025-01-07", vo
 _BACKEND = Path(__file__).resolve().parent.parent
 _APP = _BACKEND / "app"
 _MIGRATION = _BACKEND / "migrations" / "V139__sampling_registry_batch_binding.sql"
-#: V210 起批次唯一索引按凭证键去重（含日期 / 主体 / 凭证字三个表达式列），是 ON CONFLICT 目标的现行依据
-_BATCH_INDEX_MIGRATION = _BACKEND / "migrations" / "V210__voucher_identity_sampled_vouchers.sql"
+#: V255 起批次唯一索引按凭证键去重（含日期 / 主体 / 凭证字三个表达式列），是 ON CONFLICT 目标的现行依据
+_BATCH_INDEX_MIGRATION = _BACKEND / "migrations" / "V255__voucher_identity_sampled_vouchers.sql"
 
 
 def _strip_comments(src: str) -> str:

@@ -290,6 +290,37 @@ class TestApplyBasic:
         assert prov[0]["entity_node_key"] == "A:sub"
         assert len(prov[0]["contributions"]) >= 1
 
+    @pytest.mark.asyncio
+    async def test_stale_standalone_note_blocks_apply(self, db, user, consol_project, child_projects):
+        source = [["A费", "10", "5"]]
+        await _seed_disclosure(db, child_projects[0].id, source)
+        tmpl = await create_template(
+            db, template_type="soe", section_id=_SECTION,
+            rows=[{"canonical_name": "A费"}, {"canonical_name": "合计", "row_type": "total"}],
+            created_by=user.id,
+        )
+        tr = tmpl["latest_version"]["rows"]
+        vid = UUID(tmpl["latest_version"]["id"])
+        await bind_template_version(db, project_id=consol_project.id, section_id=_SECTION,
+                                    template_version_id=vid, bound_by=user.id)
+        h = compute_source_structure_hash(_SECTION, source)
+        await confirm_mapping(
+            db, project_id=consol_project.id, section_id=_SECTION, year=_YEAR,
+            template_version_id=vid, source_structure_hash=h,
+            mappings=[{"source_label": "A费", "target_row_id": tr[0]["target_row_id"], "mapping_action": "map"}],
+            entity_node_keys=[{"node_key": "A:sub", "project_id": str(child_projects[0].id), "hash": h}],
+            confirmed_by=user.id,
+        )
+        import sqlalchemy as sa
+        note = (await db.execute(sa.select(DisclosureNote).where(
+            DisclosureNote.project_id == child_projects[0].id,
+        ))).scalar_one()
+        note.is_stale, note.stale_source = True, "trial_balance"
+        await db.flush()
+        with pytest.raises(ApplyError) as exc:
+            await apply_detail_refresh(db, project_id=consol_project.id, section_id=_SECTION, year=_YEAR)
+        assert exc.value.code == "SOURCE_NOTE_STALE"
+
 
 class TestApplyProtection:
     """手工保护与 locked。"""

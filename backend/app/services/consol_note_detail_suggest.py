@@ -84,6 +84,38 @@ def suggest_template_rows(
     previous_year_suggestions: list[dict[str, Any]] | None = None,
     fuzzy_threshold: float = 0.75,
 ) -> list[dict[str, Any]]:
+    """逐 canonical hash 独立生成建议；同标签可在不同结构组选择不同目标。"""
+    suggestions: list[dict[str, Any]] = []
+    for group in source_groups:
+        group_hash = str(group.get("hash") or "")
+        accepted_history_hashes = {group_hash, *group.get("legacy_hashes", [])}
+        group_history = [
+            mapping for mapping in (history_mappings or [])
+            if not mapping.get("source_structure_hash")
+            or mapping.get("source_structure_hash") in accepted_history_hashes
+        ]
+        group_items = _suggest_template_rows_for_group(
+            [group],
+            existing_template_rows=existing_template_rows,
+            history_mappings=group_history,
+            previous_year_suggestions=previous_year_suggestions,
+            fuzzy_threshold=fuzzy_threshold,
+        )
+        suggestions.extend([
+            {**item, **({"source_structure_hash": group_hash} if group_hash else {})}
+            for item in group_items
+        ])
+    return suggestions
+
+
+def _suggest_template_rows_for_group(
+    source_groups: list[dict[str, Any]],
+    *,
+    existing_template_rows: list[dict[str, Any]] | None = None,
+    history_mappings: list[dict[str, Any]] | None = None,
+    previous_year_suggestions: list[dict[str, Any]] | None = None,
+    fuzzy_threshold: float = 0.75,
+) -> list[dict[str, Any]]:
     """生成模板建议行列表。
 
     每条来源标签依次匹配（命中即停）：

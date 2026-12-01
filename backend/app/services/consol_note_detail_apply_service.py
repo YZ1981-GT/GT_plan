@@ -83,6 +83,8 @@ async def apply_detail_refresh(
     """
     from app.services.consol_note_detail_source_service import (
         compute_source_structure_hash,
+        compute_source_structure_hash_v1,
+        extract_source_rows,
         load_source_tables,
         resolve_section_template_type,
         source_group,
@@ -161,6 +163,20 @@ async def apply_detail_refresh(
         db, source_pids, section_id, year, template_type=template_type,
     )
 
+    stale_sources = [
+        {"node_key": b.entity_node_key, "reason": sources[b.entity_project_id].reason}
+        for b in confirmed
+        if b.entity_project_id in sources
+        and getattr(sources[b.entity_project_id], "status_code", "") == "stale"
+    ]
+    if stale_sources:
+        raise ApplyError(
+            409,
+            "SOURCE_NOTE_STALE",
+            f"{len(stale_sources)} 家企业的单体附注待刷新，本次未改写合并附注",
+            {"entities": stale_sources[:50]},
+        )
+
     def _rows_of(pid: UUID) -> list[Any]:
         src = sources.get(pid)
         # R15 / ADR-11：unreadable（金额列全未匹配）的来源不当作有行——apply 不应按空金额写入
@@ -168,17 +184,23 @@ async def apply_detail_refresh(
 
     # 服务端每次 apply 都复核绑定时结构，不能只相信可选的客户端 preview hash。
     fresh_confirmed: list[ConsolNoteMappingBinding] = []
+    legacy_compatible: list[tuple[ConsolNoteMappingBinding, str]] = []
     structure_changed: list[str] = []
     for b in confirmed:
-        current_hash = compute_source_structure_hash(section_id, _rows_of(b.entity_project_id))
-        if current_hash != b.bound_source_hash:
+        source_rows = _rows_of(b.entity_project_id)
+        current_hash = compute_source_structure_hash(section_id, source_rows)
+        legacy_hash = compute_source_structure_hash_v1(section_id, source_rows)
+        accepted_hashes = {current_hash, legacy_hash}
+        if b.bound_source_hash not in accepted_hashes:
             b.status = "stale"
             stale.append(b)
             structure_changed.append(b.entity_node_key)
             continue
+        if b.bound_source_hash == legacy_hash and legacy_hash != current_hash:
+            legacy_compatible.append((b, current_hash))
         if preview_entity_hashes:
             expected = preview_entity_hashes.get(b.entity_node_key)
-            if expected is not None and current_hash != expected:
+            if expected is not None and expected not in accepted_hashes:
                 raise ApplyError(
                     409, "SOURCE_CHANGED",
                     f"企业 {b.entity_node_key} 的来源数据已变化，请重新预览",
@@ -201,6 +223,35 @@ async def apply_detail_refresh(
             sa.select(ConsolNoteMappingRule).where(ConsolNoteMappingRule.id.in_(rule_ids))
         )).scalars().all():
             rule_cache[rule.id] = rule
+
+    # v1 绑定只有在旧规则对当前逐行 selector 仍闭合时才兼容；通过后原位升级为 v2 指纹。
+    if legacy_compatible:
+        from app.services.consol_note_mapping_rule_service import MappingRuleError, _validate_source_coverage
+
+        incompatible: list[dict[str, Any]] = []
+        for legacy_binding, current_hash in legacy_compatible:
+            legacy_rule = rule_cache.get(legacy_binding.rule_id)
+            if legacy_rule is None:
+                continue
+            try:
+                _validate_source_coverage(
+                    legacy_rule.mappings if isinstance(legacy_rule.mappings, list) else [],
+                    {legacy_binding.entity_node_key: extract_source_rows(_rows_of(legacy_binding.entity_project_id))},
+                    set(),
+                )
+            except MappingRuleError as exc:
+                legacy_binding.status = "stale"
+                incompatible.append({"node_key": legacy_binding.entity_node_key, "reason": exc.message})
+            else:
+                legacy_binding.bound_source_hash = current_hash
+        if incompatible:
+            await db.flush()
+            raise ApplyError(
+                409,
+                "SOURCE_CHANGED",
+                "存量映射与当前 selector 结构不再闭合，请重新预览并确认映射",
+                {"stale_entities": incompatible[:50]},
+            )
 
     unmapped_labels: list[str] = []
     for b in confirmed:
@@ -327,6 +378,37 @@ async def apply_detail_refresh(
         for leaf in (scope_leaves or [])
         if leaf.node_key not in bound_keys and leaf.project_id is not None and _rows_of(leaf.project_id)
     ]
+    # 完整性按“实际计入”判，不按“有 binding”判。stale binding、读不出来源，以及未绑定但
+    # 来源 missing/stale/unreadable/no_source 的数据叶子都会让本次结果保持待更新；本期明确
+    # not_applicable 或用户显式 excluded 才可安全按零贡献处理。
+    incomplete_by_key: dict[str, dict[str, str]] = {
+        b.entity_node_key: {
+            "node_key": b.entity_node_key,
+            "reason": "来源结构已变化，需重新确认映射",
+        }
+        for b in stale
+    }
+    applied_keys = set(applied_entities)
+    for binding_item in confirmed:
+        if binding_item.entity_node_key in applied_keys:
+            continue
+        source = sources.get(binding_item.entity_project_id)
+        incomplete_by_key[binding_item.entity_node_key] = {
+            "node_key": binding_item.entity_node_key,
+            "reason": (getattr(source, "reason", None) if source is not None else None) or "未读到可用来源",
+        }
+    for leaf in scope_leaves or []:
+        if leaf.project_id is None or leaf.node_key in bound_keys:
+            continue
+        source = sources.get(leaf.project_id)
+        status = getattr(source, "status_code", "missing") if source is not None else "missing"
+        if status == "not_applicable":
+            continue
+        incomplete_by_key[leaf.node_key] = {
+            "node_key": leaf.node_key,
+            "reason": (getattr(source, "reason", None) if source is not None else None) or "来源未生成或不可读",
+        }
+    incomplete_entities = list(incomplete_by_key.values())
 
     # ── 6. 读取 consol_note_data ──
     note_record = await _load_or_create_note_data(
@@ -377,9 +459,16 @@ async def apply_detail_refresh(
     data["_detail_applied_at"] = datetime.now(timezone.utc).isoformat()
 
     note_record.data = data
-    from app.services.consol_note_stale_state import clear_stale
+    from app.services.consol_note_stale_state import (
+        ConsolNoteStaleSource,
+        clear_stale,
+        mark_stale,
+    )
 
-    clear_stale(note_record)
+    if incomplete_entities:
+        mark_stale(note_record, ConsolNoteStaleSource.MAPPING_INCOMPLETE)
+    else:
+        clear_stale(note_record)
     note_record.updated_at = datetime.now(timezone.utc)
     # V243：来源投影
     from app.services.consol_note_source_projection import compute_source_mode, source_digest as _sd, update_source_projection
@@ -405,6 +494,7 @@ async def apply_detail_refresh(
         "skipped_stale": [b.entity_node_key for b in stale],
         "skipped_entities": skipped_entities,
         "unbound_entities": unbound_entities,
+        "incomplete_entities": incomplete_entities,
         "out_of_scope_count": len(out_of_scope),
         "filled_count": len(built.automatic_written),
         "kept_manual_count": len(kept_manual),

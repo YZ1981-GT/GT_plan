@@ -249,6 +249,9 @@ class TestFullChainFromStandaloneNotes:
         assert result["status"] == "applied"
         assert result["applied_entity_count"] == 2
         assert result["unbound_entities"] == [] and result["skipped_entities"] == []
+        assert result["incomplete_entities"] == [{
+            "node_key": "B:subsidiary", "reason": "单体附注未生成章节 八、1",
+        }]
 
         record = await _note_record(db, G, "G:consol")
         rows = {r[0]: r for r in record.data["rows"]}
@@ -265,7 +268,8 @@ class TestFullChainFromStandaloneNotes:
         assert record.data["headers"] == find_table("soe", _SECTION)["headers"]
         assert record.data["_last_write_source"] == "detail_mapping"
         assert record.data["_detail_entity_count"] == 2
-        assert record.is_stale is False
+        assert record.is_stale is True
+        assert record.stale_reason == "mapping_incomplete"
 
     @pytest.mark.asyncio
     async def test_restricted_cash_is_second_table_of_same_section(self, db, user, group):
@@ -394,6 +398,13 @@ class TestStaleOnChildNoteSaved:
     async def _applied(self, db, user, group) -> DisclosureNote:
         G = group["G"]
         note = await _seed_cash_note(db, group["A"], A_ROWS)
+        # 其余数据叶子没参与映射，但明确标为本期无此情形；这是安全零贡献，初始合并结果可为 fresh。
+        for child in (group["A1"], group["B"]):
+            db.add(DisclosureNote(
+                project_id=child.id, year=_YEAR, note_section="八、1",
+                section_title="货币资金", table_data={}, is_empty=True, status="draft",
+            ))
+        await db.flush()
         await _bind_template_from_suggestion(db, user, G)
         await _confirm_all_groups(db, user, G, await preview_detail_refresh(
             db, project_id=G.id, section_id=_SECTION, year=_YEAR))

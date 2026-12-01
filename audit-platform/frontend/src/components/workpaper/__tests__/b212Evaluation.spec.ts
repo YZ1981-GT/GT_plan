@@ -8,9 +8,11 @@
  *
  * Spec: b2-predecessor-communication-hardening Task 6/7
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
+
+enableAutoUnmount(afterEach)
 
 const mockGet = vi.fn()
 const mockPut = vi.fn()

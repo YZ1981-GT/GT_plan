@@ -381,16 +381,26 @@ class UpgradeRuleRequest(BaseModel):
     mappings: list[dict]
 
 
-class ConfirmMappingRequest(BaseModel):
-    section_id: str
-    year: int
+class ConfirmMappingGroup(BaseModel):
     template_version_id: str
     source_structure_hash: str
     mappings: list[dict]
     entity_node_keys: list[dict]  # [{node_key, project_id, hash}]
     excluded_node_keys: list[str] = Field(default_factory=list)
+
+
+class ConfirmMappingRequest(ConfirmMappingGroup):
+    section_id: str
+    year: int
     preview_token: str | None = None
     current_entity_hashes: dict[str, str] | None = None
+
+
+class ConfirmMappingsRequest(BaseModel):
+    section_id: str
+    year: int
+    groups: list[ConfirmMappingGroup]
+    preview_token: str | None = None
 
 
 @router.get("/api/projects/{project_id}/consol-note-mapping/rules")
@@ -465,25 +475,20 @@ async def api_get_rule_versions(
     return await get_rule_versions(db, project_id=project_id, section_id=section_id, source_structure_hash=source_structure_hash)
 
 
-@router.post("/api/projects/{project_id}/consol-note-detail-refresh/confirm-mapping")
-async def api_confirm_mapping(
-    project_id: UUID,
-    body: ConfirmMappingRequest,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_project_access("edit")),
-    _lock_check=Depends(check_consol_lock),
-):
-    """确认映射——校验 + 写规则 + 批量绑定。409 表示来源已变化需重新预览。"""
-    from app.services.consol_note_mapping_rule_service import MappingRuleError, confirm_mapping
-    # 不信任请求体里的 entity project/hash：按当前企业树与单体附注现读重建。
-    from app.services.consol_note_detail_source_service import scan_all_entities
+async def _confirm_one_mapping_group(
+    db: AsyncSession, *, project_id: UUID, section_id: str, year: int,
+    group: ConfirmMappingGroup, authoritative: dict[str, dict[str, Any]],
+    confirmed_by: UUID, preview_token: str | None,
+) -> dict[str, Any]:
+    """按服务端现读企业树/单体附注确认一组；只 flush，调用端统一 commit。"""
+    from app.services.consol_note_detail_source_service import extract_source_rows
+    from app.services.consol_note_mapping_rule_service import confirm_mapping
 
-    scanned = await scan_all_entities(
-        db, consol_project_id=project_id, section_id=body.section_id, year=body.year,
-    )
-    authoritative = {item["node_key"]: item for item in scanned}
     canonical_entities: list[dict[str, Any]] = []
-    for requested in body.entity_node_keys:
+    source_rows_by_entity: dict[str, list[dict[str, Any]]] = {}
+    canonical_hashes: set[str] = set()
+    compatible_hashes: set[str] = set()
+    for requested in group.entity_node_keys:
         node_key = str(requested.get("node_key") or "")
         current = authoritative.get(node_key)
         if current is None or current.get("project_id") is None:
@@ -497,52 +502,168 @@ async def api_confirm_mapping(
                 "error_code": "ENTITY_PROJECT_MISMATCH",
                 "message": f"企业节点 {node_key} 与单体项目不匹配，请重新预览",
             })
-        if current["hash"] != body.source_structure_hash:
+        accepted_hashes = {current["hash"], current.get("legacy_hash")}
+        if group.source_structure_hash not in accepted_hashes:
             raise HTTPException(status_code=409, detail={
                 "error_code": "SOURCE_STRUCTURE_CONFLICT",
                 "message": f"企业 {node_key} 的来源结构已变化，请重新预览",
             })
+        canonical_hashes.add(current["hash"])
+        if current.get("legacy_hash"):
+            compatible_hashes.add(current["legacy_hash"])
         canonical_entities.append({
-            "node_key": node_key,
-            "project_id": str(current["project_id"]),
-            "hash": current["hash"],
+            "node_key": node_key, "project_id": str(current["project_id"]), "hash": current["hash"],
         })
+        source_rows_by_entity[node_key] = extract_source_rows(current.get("rows") or [])
+    if not canonical_hashes:
+        raise HTTPException(status_code=422, detail={
+            "error_code": "EMPTY_MAPPING_ENTITIES",
+            "message": "当前结构组没有可确认的企业",
+        })
+    if len(canonical_hashes) != 1:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "SOURCE_STRUCTURE_CONFLICT",
+            "message": "旧版结构组现已拆成多个 selector 结构，请重新预览后按组确认",
+        })
+    canonical_hash = next(iter(canonical_hashes))
+    return await confirm_mapping(
+        db, project_id=project_id, section_id=section_id, year=year,
+        template_version_id=UUID(group.template_version_id),
+        source_structure_hash=canonical_hash, mappings=group.mappings,
+        entity_node_keys=canonical_entities, excluded_node_keys=group.excluded_node_keys,
+        confirmed_by=confirmed_by, preview_token=preview_token,
+        current_entity_hashes={item["node_key"]: item["hash"] for item in canonical_entities},
+        source_rows_by_entity=source_rows_by_entity,
+        legacy_hashes=sorted(compatible_hashes),
+    )
+
+
+def _validate_mapping_entity_set(
+    scanned: list[dict[str, Any]], groups: list[ConfirmMappingGroup],
+) -> None:
+    """批量确认必须覆盖预览时全部可用企业，且每家只出现一次。"""
+    usable = {
+        str(item.get("node_key") or ""): item
+        for item in scanned
+        if item.get("project_id") is not None and item.get("rows")
+    }
+    expected = set(usable)
+    expected_by_hash: dict[str, set[str]] = {}
+    for node_key, item in usable.items():
+        expected_by_hash.setdefault(str(item.get("hash") or ""), set()).add(node_key)
+    counts: dict[str, int] = {}
+    invalid_excluded: list[dict[str, Any]] = []
+    partition_conflicts: list[dict[str, Any]] = []
+    seen_hashes: dict[str, int] = {}
+    for group_index, group in enumerate(groups):
+        local_keys = [str(item.get("node_key") or "") for item in group.entity_node_keys]
+        local_set = set(local_keys)
+        for node_key in local_keys:
+            counts[node_key] = counts.get(node_key, 0) + 1
+        for node_key in group.excluded_node_keys:
+            if node_key not in local_set:
+                invalid_excluded.append({"group_index": group_index, "node_key": node_key})
+        canonical_hashes = {str(usable[key].get("hash") or "") for key in local_set if key in usable}
+        if len(canonical_hashes) != 1:
+            partition_conflicts.append({"group_index": group_index, "hashes": sorted(canonical_hashes)})
+            continue
+        canonical_hash = next(iter(canonical_hashes))
+        if canonical_hash in seen_hashes:
+            partition_conflicts.append({
+                "group_index": group_index,
+                "hash": canonical_hash,
+                "duplicate_of": seen_hashes[canonical_hash],
+            })
+        else:
+            seen_hashes[canonical_hash] = group_index
+        expected_partition = expected_by_hash.get(canonical_hash, set())
+        if local_set != expected_partition:
+            partition_conflicts.append({
+                "group_index": group_index,
+                "hash": canonical_hash,
+                "missing": sorted(expected_partition - local_set),
+                "extra": sorted(local_set - expected_partition),
+            })
+    requested = set(counts)
+    missing = sorted(expected - requested)
+    extra = sorted(requested - expected)
+    duplicates = sorted(node_key for node_key, count in counts.items() if count > 1)
+    if missing or extra or duplicates or invalid_excluded or partition_conflicts:
+        raise HTTPException(status_code=409, detail={
+            "error_code": "MAPPING_ENTITY_SET_CONFLICT",
+            "message": "映射确认的企业集合与当前可用数据叶子不一致，请重新预览",
+            "detail": {
+                "missing": missing,
+                "extra": extra,
+                "duplicates": duplicates,
+                "invalid_excluded": invalid_excluded,
+                "hash_partition_conflicts": partition_conflicts,
+            },
+        })
+
+
+def _broadcast_mapping_confirmed(project_id: UUID, section_id: str, year: int, bound_count: int) -> None:
     try:
-        result = await confirm_mapping(
-            db,
-            project_id=project_id,
-            section_id=body.section_id,
-            year=body.year,
-            template_version_id=UUID(body.template_version_id),
-            source_structure_hash=body.source_structure_hash,
-            mappings=body.mappings,
-            entity_node_keys=canonical_entities,
-            excluded_node_keys=body.excluded_node_keys,
-            confirmed_by=user.id,
-            preview_token=body.preview_token,
-            current_entity_hashes={item["node_key"]: item["hash"] for item in canonical_entities},
-        )
+        from app.services.event_bus import event_bus
+        event_bus.broadcast_raw("consol.note_mapping_confirmed", {
+            "project_id": str(project_id), "section_id": section_id,
+            "year": year, "bound_count": bound_count,
+        })
+    except Exception:
+        pass  # SSE 失败不阻断业务
+
+
+@router.post("/api/projects/{project_id}/consol-note-detail-refresh/confirm-mapping")
+async def api_confirm_mapping(
+    project_id: UUID,
+    body: ConfirmMappingRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_project_access("edit")),
+    _lock_check=Depends(check_consol_lock),
+):
+    """单组确认已退役；必须一次提交全部结构组，避免同 hash 分组相互覆盖。"""
+    raise HTTPException(status_code=410, detail={
+        "error_code": "SINGLE_MAPPING_CONFIRM_RETIRED",
+        "message": "单组映射确认已退役，请重新预览并一次确认全部结构组",
+    })
+
+
+@router.post("/api/projects/{project_id}/consol-note-detail-refresh/confirm-mappings")
+async def api_confirm_mappings(
+    project_id: UUID,
+    body: ConfirmMappingsRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_project_access("edit")),
+    _lock_check=Depends(check_consol_lock),
+):
+    """一次事务确认全部结构组；任一组失败则全部回滚，不留下半确认规则。"""
+    from app.services.consol_note_detail_source_service import scan_all_entities
+    from app.services.consol_note_mapping_rule_service import MappingRuleError
+
+    if not body.groups:
+        raise HTTPException(status_code=422, detail={"error_code": "EMPTY_MAPPING_GROUPS", "message": "没有可确认的结构组"})
+    scanned = await scan_all_entities(db, consol_project_id=project_id, section_id=body.section_id, year=body.year)
+    authoritative = {item["node_key"]: item for item in scanned}
+    results: list[dict[str, Any]] = []
+    try:
+        _validate_mapping_entity_set(scanned, body.groups)
+        for group in body.groups:
+            results.append(await _confirm_one_mapping_group(
+                db, project_id=project_id, section_id=body.section_id, year=body.year,
+                group=group, authoritative=authoritative,
+                confirmed_by=user.id, preview_token=body.preview_token,
+            ))
         await db.commit()
-
-        # SSE 通知：映射已确认，前端刷新 stale/映射状态
-        try:
-            from app.services.event_bus import event_bus
-            event_bus.broadcast_raw(
-                "consol.note_mapping_confirmed",
-                {
-                    "project_id": str(project_id),
-                    "section_id": body.section_id,
-                    "year": body.year,
-                    "bound_count": result.get("bound_count", 0),
-                },
-            )
-        except Exception:
-            pass  # SSE 失败不阻断业务
-
-        return result
-    except MappingRuleError as exc:
+    except (MappingRuleError, HTTPException) as exc:
         await db.rollback()
-        raise HTTPException(status_code=exc.status, detail={"error_code": exc.code, "message": exc.message, "detail": exc.detail})
+        if isinstance(exc, MappingRuleError):
+            raise HTTPException(status_code=exc.status, detail={
+                "error_code": exc.code, "message": exc.message, "detail": exc.detail,
+            })
+        raise
+    bound_count = sum(int(result.get("bound_count") or 0) for result in results)
+    _broadcast_mapping_confirmed(project_id, body.section_id, body.year, bound_count)
+    return {"action": "confirmed_batch", "groups": results, "bound_count": bound_count}
 
 
 # ─── apply（Phase 4） ────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ from app.models.core import User
 from app.schemas.auth import UserUpdate
 from app.services import auth_service
 from app.services.audit_logger_enhanced import audit_logger
+from app.services.security_monitor import security_monitor
 
 router = APIRouter(prefix="/api", tags=["security"])
 

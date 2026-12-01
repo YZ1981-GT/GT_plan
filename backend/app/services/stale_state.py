@@ -33,6 +33,7 @@ class StaleSource(StrEnum):
     FORMULA_SETTINGS = "formula_settings"
     TRIAL_BALANCE = "trial_balance"
     FORMULA_PUSH = "formula_push"
+    NOTE_GENERATE_PENDING = "note_generate_pending"
     WORKPAPER_SYNC = "workpaper_sync"
     LINKAGE_PROPAGATION = "linkage_propagation"
 
@@ -52,6 +53,7 @@ STALE_SOURCE_LABELS: dict[StaleSource, str] = {
     StaleSource.FORMULA_SETTINGS: "公式设置已变化",
     StaleSource.TRIAL_BALANCE: "试算表已变化",
     StaleSource.FORMULA_PUSH: "公式推送已完成",
+    StaleSource.NOTE_GENERATE_PENDING: "附注已生成，待完成自动刷新",
     StaleSource.WORKPAPER_SYNC: "底稿数据已同步",
     StaleSource.LINKAGE_PROPAGATION: "依赖链数据已变化",
 }
@@ -148,8 +150,9 @@ async def clear_note_stale(
     *,
     sections: Sequence[str],
     year: int | None = None,
+    preserve_sources: Sequence[str | StaleSource] = (),
 ) -> int:
-    """在调用方当前事务内清除成功重算章节的 stale 和来源。"""
+    """清除成功重算章节的 stale；``preserve_sources`` 用于跨阶段编排的粘性状态。"""
     unique_sections = list(dict.fromkeys(sections))
     if not unique_sections:
         return 0
@@ -159,6 +162,12 @@ async def clear_note_stale(
         DisclosureNote.note_section.in_(unique_sections),
         DisclosureNote.is_stale == sa.true(),
     ])
+    preserved = [_source_value(source) for source in preserve_sources]
+    if preserved:
+        conditions.append(sa.or_(
+            DisclosureNote.stale_source.is_(None),
+            DisclosureNote.stale_source.not_in(preserved),
+        ))
     result = await db.execute(
         sa.update(DisclosureNote)
         .where(

@@ -93,6 +93,30 @@ async def test_clear_note_stale_only_targets_currently_stale_rows():
 
 
 @pytest.mark.asyncio
+async def test_clear_note_stale_can_preserve_generate_pending_source():
+    from sqlalchemy.dialects import postgresql
+
+    from app.services.stale_state import StaleSource, clear_note_stale
+
+    db = FakeDb(rowcount=1)
+    await clear_note_stale(
+        db,
+        uuid4(),
+        sections=["八、1"],
+        year=2025,
+        preserve_sources=[StaleSource.NOTE_GENERATE_PENDING],
+    )
+    compiled = db.statements[0].compile(dialect=postgresql.dialect())
+    sql = str(compiled)
+    assert "stale_source" in sql and "NOT IN" in sql
+    assert any(
+        value == StaleSource.NOTE_GENERATE_PENDING.value
+        or value == [StaleSource.NOTE_GENERATE_PENDING.value]
+        for value in compiled.params.values()
+    )
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("op", ["mark", "clear"])
 async def test_stale_writes_lock_rows_in_id_order_on_postgres(op):
     """一次批准多笔调整 ⇒ 多个 ADJUSTMENT_APPROVED 处理器并发标记同一项目附注；

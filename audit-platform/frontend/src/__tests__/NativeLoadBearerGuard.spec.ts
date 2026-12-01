@@ -71,6 +71,7 @@ const SCRIPT_NAVIGATIONS: Entry[] = [
   { file: 'stores/auth.ts', expr: "'/login'", kind: 'frontend-route', why: '登录页' },
   { file: 'utils/http.ts', expr: "'/login'", count: 3, kind: 'frontend-route', why: '登录页' },
   { file: 'utils/openLedgerWindow.ts', expr: 'resolved.href', kind: 'frontend-route', why: 'router.resolve 结果' },
+  { file: 'views/AgentStore.vue', expr: 'agent.url', kind: 'external', why: '代理商店内硬编码的五个致同 AI 助手站外地址' },
   { file: 'views/ConsolidationIndex.vue', expr: 'finalRoute', kind: 'frontend-route', why: '地址库跳转路由' },
   { file: 'views/LedgerStandalonePage.vue', expr: '`/projects/${projectId.value}/ledger`', kind: 'frontend-route', why: '账表页' },
   { file: 'views/LedgerStandalonePage.vue', expr: "'/login'", kind: 'frontend-route', why: '登录页' },

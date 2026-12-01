@@ -49,13 +49,16 @@ ANHUI_RESTRICTED = {"name": "受限制的货币资金明细", "headers": ["项�
 ]}
 
 
-def _read(td: dict, section_id: str, template_type: str = "soe"):
+def _read(
+    td: dict, section_id: str, template_type: str = "soe", *, source_provenance: str | None = None,
+):
     entry = resolve_mapping_entry(template_type, section_id) or {}
     return read_source_table(
         td,
         consol_table=find_table(template_type, section_id),
         table_name=entry.get("standalone_table_name"),
         title=entry.get("consol_title"),
+        source_provenance=source_provenance,
     )
 
 
@@ -115,6 +118,28 @@ class TestReadSourceTable:
         st = _read(td, "五-1-1")
         assert [r["label"] for r in st.rows] == ["现金", "银行存款", "合计"]
         assert st.rows[1]["values"] == [110.3, 148151.74]
+
+    def test_legacy_workpaper_snapshot_requires_sync_fingerprint(self):
+        """旧记录没有 sub_table_data：同步指纹齐全才允许读物化 `_tables`，无指纹不能冒充新鲜来源。"""
+        legacy = {
+            "_source": "workpaper",
+            "_tables": [ANHUI_CASH],
+            "_last_sync_wp_id": "wp-1",
+            "_last_sync_at": "2026-01-01T00:00:00Z",
+        }
+        assert _read(legacy, "五-1-1").rows
+        blocked = _read({"_source": "workpaper", "_tables": [ANHUI_CASH]}, "五-1-1")
+        assert blocked.status_code == "unreadable"
+        assert "没有表格" in (blocked.reason or "")
+
+    def test_formula_push_materialized_table_is_valid_without_builder_fingerprint(self):
+        """formula push 明确声明自身 provenance，其 `_tables` 是最终展示表，不要求底稿 builder 指纹。"""
+        pushed = {"_source": "workpaper", "_tables": [ANHUI_CASH]}
+        result = _read(pushed, "五-1-1", source_provenance="formula_push")
+        assert result.status_code == "found"
+        assert result.rows[0]["label"] == "库存现金"
+        # 相同容器没有服务端 provenance 时仍 fail-closed，不能放宽成无条件 fallback。
+        assert _read(pushed, "五-1-1").status_code == "unreadable"
 
     def test_receivable_end_table_plus_continuation_and_ratio_skipped(self):
         """五-5-2 合并一张 11 列表 ↔ 单体期末表 +「（续：期初数）」续表；比例 / 损失率列不加总。"""

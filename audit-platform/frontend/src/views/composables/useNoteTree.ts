@@ -42,8 +42,10 @@ export interface UseNoteTreeOptions {
   isEqcrRole: ComputedRef<boolean>
   /** 可写态（partner-manager-edit-permission）；缺省时不影响既有行为 */
   canWrite?: ComputedRef<boolean> | Ref<boolean>
-  /** Called after fetchTree succeeds to refresh section numbering */
-  onTreeLoaded?: () => void
+  /** Called when fetchTree starts; return value is passed to onTreeLoaded for stale/event fencing. */
+  onTreeLoadStart?: () => unknown
+  /** Called after fetchTree succeeds to refresh section numbering / sync derived state. */
+  onTreeLoaded?: (token?: unknown) => void
 }
 
 export interface UseNoteTreeReturn {
@@ -220,7 +222,7 @@ function buildGroupedChildren(
 // ─── Composable 主体 ─────────────────────────────────────────────────────────────
 
 export function useNoteTree(options: UseNoteTreeOptions): UseNoteTreeReturn {
-  const { projectId, year, templateType, isEqcrRole, canWrite, onTreeLoaded } = options
+  const { projectId, year, templateType, isEqcrRole, canWrite, onTreeLoadStart, onTreeLoaded } = options
 
   // ─── Reactive state ─────────────────────────────────────────────────────────
   const noteList = ref<DisclosureNoteTreeItem[]>([])
@@ -231,10 +233,11 @@ export function useNoteTree(options: UseNoteTreeOptions): UseNoteTreeReturn {
 
   // ─── fetchTree ──────────────────────────────────────────────────────────────
   const fetchTree = withLoading(treeLoading, async () => {
+    const loadToken = onTreeLoadStart?.()
     try {
       noteList.value = await getDisclosureNoteTree(projectId.value, year.value)
-      // C.3.11: 刷新章节序号
-      onTreeLoaded?.()
+      // C.3.11: 刷新章节序号 / 同步依赖树结果的状态
+      onTreeLoaded?.(loadToken)
     }
     catch { noteList.value = [] }
   })

@@ -61,7 +61,7 @@ def test_summarize_push_counts_ownership_blocks_as_skipped_and_blocked():
 
 
 def test_manual_value_count_only_counts_filled_manual_cells():
-    """旧生成器标了一片空 manual 格（重药安徽 八、5）不算人工填写；有值的 manual / locked 才算。"""
+    """旧生成器标的一片空 manual 格不算；有值的 manual / locked 才算，显式填写 0 也受保护。"""
     td = {"_tables": [
         {"rows": [{"values": [None, None], "_cell_modes": {"0": "manual", "1": "manual"}}]},
         {"rows": [
@@ -69,7 +69,7 @@ def test_manual_value_count_only_counts_filled_manual_cells():
             {"values": [5.0], "_cell_modes": {"0": "auto"}},
         ]},
     ]}
-    assert svc.manual_value_count(td) == 2
+    assert svc.manual_value_count(td) == 3
     assert svc.manual_value_count({"rows": [{"values": [1], "_cell_modes": {"0": "manual"}}]}) == 1
     assert svc.manual_value_count(None) == 0
 
@@ -77,6 +77,7 @@ def test_manual_value_count_only_counts_filled_manual_cells():
 @dataclass
 class _Db:
     project: object | None
+    active_template_type: str | None = None
     got: list = field(default_factory=list)
 
     async def get(self, model, key):
@@ -112,6 +113,10 @@ def stubs(monkeypatch):
         calls["other"] = sorted(exclude)
         return {"九、9": {"exists": True, "synced_before": False, "manual_values": 3}}
 
+    async def fake_template_type(db, project_id):
+        return db.active_template_type or db.project.template_type
+
+    monkeypatch.setattr(svc, "resolve_active_note_template_type", fake_template_type)
     monkeypatch.setattr(svc, "_push", fake_push)
     monkeypatch.setattr(svc, "_mark_synced_sections", fake_marks)
     monkeypatch.setattr(svc, "_other_section_states", fake_other)
@@ -139,9 +144,11 @@ async def test_pull_pushes_exactly_the_section_workpapers(stubs):
 
 
 @pytest.mark.asyncio
-async def test_listed_project_uses_listed_sections(stubs):
-    out = await svc.pull_sections(_Db(SimpleNamespace(template_type="listed")), PID, 2025,
-                                  sections=None, user_id=None)
+async def test_wizard_template_type_wins_over_project_column(stubs):
+    out = await svc.pull_sections(
+        _Db(SimpleNamespace(template_type="soe"), active_template_type="listed"), PID, 2025,
+        sections=None, user_id=None,
+    )
     assert all(r["section"].startswith("五、") for r in out["sections"])
     assert "D2" in stubs["push"][2]
     # 全部刷新：其余章节的状态也回给前端（离屏同步写注册表外的章节时判「已有人工填写不覆盖」，R1.1）
@@ -169,6 +176,10 @@ async def test_push_refusal_is_reported_not_raised(monkeypatch):
     async def refuse(*a, **k):
         raise engine.PushActionError("公式推送只作用于项目审计年度（2026），本次为 2025 年度，未推送")
 
+    async def template_type(*_a, **_k):
+        return "soe"
+
+    monkeypatch.setattr(svc, "resolve_active_note_template_type", template_type)
     monkeypatch.setattr(svc, "_mark_synced_sections", marks)
     monkeypatch.setattr(svc, "_workpaper_ids", nothing)
     monkeypatch.setattr(svc, "_applicable_standards", nothing)

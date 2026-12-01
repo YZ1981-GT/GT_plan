@@ -30,7 +30,12 @@ vi.mock('@/services/apiProxy', () => ({
 }))
 
 // Mock element-plus icons
-vi.mock('@element-plus/icons-vue', () => ({
+// 🔴 2026-12-01：必须是**部分** mock。整体替换后只剩这 4 个导出，而 element-plus 自己的
+//    组件（el-alert → packages/utils/vue/icon.ts）会 import `Close`，取不到就在**收集期**抛
+//    `No "Close" export is defined on the "@element-plus/icons-vue" mock` ⇒ 整个 spec 文件
+//    一个用例都跑不了（CI frontend-build 的唯一 Failed Suite）。
+vi.mock('@element-plus/icons-vue', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   Loading: { template: '<i />' },
   CircleCloseFilled: { template: '<i />' },
   WarningFilled: { template: '<i />' },

@@ -29,6 +29,7 @@ from app.services.consol_note_detail_suggest import (  # 建议算法拆出；�
     suggest_template_rows,
 )
 from app.services.consol_note_standalone_reader import SourceTable
+from app.services.note_template_type_resolver import resolve_active_note_template_types
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +123,7 @@ def extract_source_rows(rows: list[Any]) -> list[dict[str, str]]:
 
     返回 ``[{label, row_type, key, occurrence, group, group_occurrence}]``（``occurrence`` = 同名行出现序号，从 0 起；
     ``group`` / ``group_occurrence`` = 同名行所在分组与组内序号，读取层带出，没有时按 ``consol_note_row_groups`` 现算；
-    三者都不进结构指纹）；集团下推的行另带 ``_pushed_row_id``。
+    三者均是映射 selector，参与结构指纹）；集团下推的行另带 ``_pushed_row_id``。
     """
     from app.services.consol_note_row_groups import row_groups
 
@@ -151,59 +152,63 @@ def extract_source_rows(rows: list[Any]) -> list[dict[str, str]]:
     return items
 
 
-#: 只给建议 / 取行做判别、不进结构指纹的键
-_NOT_IN_FINGERPRINT = frozenset({"_pushed_row_id", "occurrence", "group", "group_occurrence"})
+#: v2 只排除下推行身份；分组/出现序是映射 selector 的组成部分，必须进指纹。
+_NOT_IN_FINGERPRINT = frozenset({"_pushed_row_id"})
+#: v1 曾排除 selector 字段。部署 v2 后继续双读，避免所有存量绑定被误判 stale。
+_V1_NOT_IN_FINGERPRINT = frozenset({"_pushed_row_id", "occurrence", "group", "group_occurrence"})
 
 
-def compute_source_structure_hash(section_id: str, rows: list[Any]) -> str:
-    """计算来源结构指纹（SHA-256）。排除金额，只含标签/行类型/键。
-
-    数据行排序后再算（行顺序不同但行名集合相同的子企业共用一条映射规则），
-    合计/小计行不参与排序（位置固定）。
-    """
-    # 下推行身份（_pushed_row_id）只给建议做 exact_id，不进指纹：下推不改行名 / 行类型，映射照旧有效 ——
-    # 进指纹的话每次「📤 下推模板」都让已确认的企业变成「结构已变化」，重新汇总跳过它（2026-10-26 浏览器实测）
-    # 同名行出现序号（occurrence）同理不进指纹：它由行名与顺序决定，key 已含同名序号，加进来只会让已确认的企业全部失效；
-    # 分组（group / group_occurrence）同理（spec note-chain-followup-optimizations R3）
-    items = [{k: v for k, v in it.items() if k not in _NOT_IN_FINGERPRINT} for it in extract_source_rows(rows)]
-    # 分离数据行和合计/小计行——合计行位置不参与指纹
-    data_items = [it for it in items if it.get("row_type") == "data"]
-    other_items = [it for it in items if it.get("row_type") != "data"]
-    # 数据行按 label 排序（忽略行顺序差异）
-    data_items.sort(key=lambda it: it.get("label", ""))
-    sorted_items = data_items + other_items
+def _source_structure_hash(section_id: str, rows: list[Any], excluded_keys: frozenset[str]) -> str:
+    items = [{k: v for k, v in item.items() if k not in excluded_keys} for item in extract_source_rows(rows)]
+    # 数据行按 label 排序；同名行维持原顺序，使 selector 次序变化进入 v2 指纹。
+    data_items = [item for item in items if item.get("row_type") == "data"]
+    other_items = [item for item in items if item.get("row_type") != "data"]
+    data_items.sort(key=lambda item: item.get("label", ""))
     payload = json.dumps(
-        {"section_id": section_id, "items": sorted_items},
+        {"section_id": section_id, "items": data_items + other_items},
         ensure_ascii=False,
         sort_keys=True,
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def compute_source_structure_hash_v1(section_id: str, rows: list[Any]) -> str:
+    """计算旧版结构指纹，仅用于存量规则和绑定的兼容读取。"""
+    return _source_structure_hash(section_id, rows, _V1_NOT_IN_FINGERPRINT)
+
+
+def compute_source_structure_hash(section_id: str, rows: list[Any]) -> str:
+    """计算 v2 来源结构指纹，包含映射 selector 依赖的出现序与分组。"""
+    return _source_structure_hash(section_id, rows, _NOT_IN_FINGERPRINT)
+
+
 def group_entities_by_structure(
     entities: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """按 source_structure_hash 分组。
-
-    输入：``[{node_key, project_id, company_name, section_id, rows, hash}]``
-    输出：``[{hash, section_id, source_rows, entities: [{node_key, project_id, company_name}]}]``
-    """
+    """按 v2 指纹分组，并携带该组可兼容读取的 v1 指纹。"""
     groups: dict[str, dict[str, Any]] = {}
     for entity in entities:
-        h = entity["hash"]
-        if h not in groups:
-            groups[h] = {
-                "hash": h,
+        current_hash = entity["hash"]
+        if current_hash not in groups:
+            groups[current_hash] = {
+                "hash": current_hash,
+                "legacy_hashes": set(),
                 "section_id": entity["section_id"],
                 "source_rows": extract_source_rows(entity["rows"]),
                 "entities": [],
             }
-        groups[h]["entities"].append({
+        legacy_hash = entity.get("legacy_hash")
+        if legacy_hash and legacy_hash != current_hash:
+            groups[current_hash]["legacy_hashes"].add(legacy_hash)
+        groups[current_hash]["entities"].append({
             "node_key": entity["node_key"],
             "project_id": str(entity["project_id"]),
             "company_name": entity.get("company_name", ""),
         })
-    return list(groups.values())
+    result = list(groups.values())
+    for group in result:
+        group["legacy_hashes"] = sorted(group["legacy_hashes"])
+    return result
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -289,23 +294,20 @@ async def load_source_tables(
         return {pid: SourceTable(reason=reason, status="no_source") for pid in ids}
     standalone_title = str(entry.get("standalone_section_title") or "").strip()
 
-    # 每家来源企业按自己的附注模板口径识别标题行。合并项目可能是国企口径、子企业是上市口径；
-    # 目标列仍取合并模板，来源表头/续表规则必须取该单体项目自己的 soe/listed。
-    from app.models.core import Project
-
+    # 每家来源企业按自己的附注模板口径识别标题行。生成、底稿拉取与合并来源统一读
+    # wizard basic_info；projects.template_type 不再参与本链路运行时判定。
+    resolved_variants = await resolve_active_note_template_types(db, ids)
     source_variants = {
         pid: ("listed" if "listed" in str(value or "").lower() else "soe")
-        for pid, value in (await db.execute(
-            sa.select(Project.id, Project.template_type).where(
-                Project.id.in_(ids), Project.is_deleted == sa.false(),
-            )
-        )).all()
+        for pid, value in resolved_variants.items()
     }
 
     notes = (await db.execute(
         sa.select(
             DisclosureNote.project_id, DisclosureNote.note_section, DisclosureNote.table_data,
             DisclosureNote.is_empty, DisclosureNote.section_title,
+            DisclosureNote.is_stale, DisclosureNote.stale_source,
+            DisclosureNote.last_sync_source,
         )
         .where(
             DisclosureNote.project_id.in_(ids),
@@ -327,6 +329,12 @@ async def load_source_tables(
             out[pid] = SourceTable(reason=f"单体附注未生成章节 {standalone_section}", status="missing")
         elif note.is_empty:
             out[pid] = SourceTable(reason=f"单体附注 {standalone_section} 标为本期无此情形", status="not_applicable")
+        elif bool(getattr(note, "is_stale", False)):
+            source = str(getattr(note, "stale_source", None) or "上游数据")
+            out[pid] = SourceTable(
+                reason=f"单体附注 {standalone_section} 因{source}变化而待刷新，请先在该单体项目执行附注刷新",
+                status="stale",
+            )
         else:
             std = source_variants.get(pid, template_type)
             # R16 / ADR-12：跨口径按三件套定位；缺三件套 fail closed
@@ -353,6 +361,7 @@ async def load_source_tables(
                 std=std,
                 consol_section_id=section_id,
                 standalone_section=note.note_section,
+                source_provenance=note.last_sync_source,
             )
     return out
 
@@ -399,6 +408,7 @@ async def scan_all_entities(
             "section_id": section_id,
             "rows": rows,
             "hash": compute_source_structure_hash(section_id, rows),
+            "legacy_hash": compute_source_structure_hash_v1(section_id, rows),
             "source_status": source.to_status() if source is not None else {"status": "missing"},
         })
     return entities
@@ -425,6 +435,10 @@ async def preview_detail_refresh(
     scanned = await scan_all_entities(
         db, consol_project_id=project_id, section_id=section_id, year=year, tree=tree,
     )
+    source_rows_by_entity = {
+        e["node_key"]: extract_source_rows(e["rows"])
+        for e in scanned if e.get("rows")
+    }
     entities = [e for e in scanned if e["rows"]]
     entity_sources = _entity_source_report(scanned)
     groups = group_entities_by_structure(entities)
@@ -464,7 +478,8 @@ async def preview_detail_refresh(
     for entity in entities:
         existing_binding = bindings_by_key.get(entity["node_key"])
         if existing_binding is not None:
-            if existing_binding.bound_source_hash != entity["hash"]:
+            accepted_hashes = {entity["hash"], entity["legacy_hash"]}
+            if existing_binding.bound_source_hash not in accepted_hashes:
                 stale_entities.append({
                     "node_key": entity["node_key"],
                     "company_name": entity.get("company_name", ""),
@@ -486,7 +501,7 @@ async def preview_detail_refresh(
         )).scalars().all()
         for rule in rules:
             for m in (rule.mappings if isinstance(rule.mappings, list) else []):
-                history.append(m)
+                history.append({**m, "source_structure_hash": rule.source_structure_hash})
 
     # 5. 生成建议
     suggestions = suggest_template_rows(
@@ -504,19 +519,33 @@ async def preview_detail_refresh(
     # 6. 为每组标注映射状态
     for group in groups:
         group_hash = group["hash"]
-        # 查找该组是否已有规则
-        existing_rule = None
-        for rule in (rules if template_version_id else []):
-            if rule.source_structure_hash == group_hash:
-                existing_rule = rule
-                break
+        accepted_rule_hashes = {group_hash, *group.get("legacy_hashes", [])}
+        # v2 规则优先；尚未升级的 v1 规则继续可读。
+        existing_rule = next(
+            (rule for rule in (rules if template_version_id else []) if rule.source_structure_hash == group_hash),
+            None,
+        )
+        if existing_rule is None:
+            existing_rule = next(
+                (
+                    rule for rule in (rules if template_version_id else [])
+                    if rule.source_structure_hash in accepted_rule_hashes
+                ),
+                None,
+            )
         group["has_rule"] = existing_rule is not None
         group["rule_id"] = str(existing_rule.id) if existing_rule else None
-        # 所有企业都已确认且非 stale？
+        # 所有企业都绑定到该规则且非 stale，才算整组已确认。
         stale_keys = {se["node_key"] for se in stale_entities}
         group["all_confirmed"] = (
             existing_rule is not None
-            and all(e["node_key"] not in stale_keys for e in group["entities"])
+            and all(
+                entity["node_key"] not in stale_keys
+                and (binding := bindings_by_key.get(entity["node_key"])) is not None
+                and binding.status == "confirmed"
+                and binding.rule_id == existing_rule.id
+                for entity in group["entities"]
+            )
         )
 
     # 7. 生成 preview_token
@@ -550,8 +579,9 @@ async def preview_detail_refresh(
         # 每家企业的来源读取状态（含未参与映射的企业及原因、未对上的列）
         "entity_sources": entity_sources,
         "missing_count": sum(1 for s in entity_sources if s["status"] != "found"),
-        # 存 token_data 供 apply 校验
+        # 内部字段只供自动映射/并发校验；HTTP 预览路由过滤下划线键。
         "_token_data": token_data,
+        "_source_rows_by_entity": source_rows_by_entity,
     }
 
 

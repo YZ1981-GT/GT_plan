@@ -5,10 +5,9 @@ spec: consol-note-detail-template-and-mapping Phase 2 Task 14
 """
 from __future__ import annotations
 
-import pytest
-
 from app.services.consol_note_detail_source_service import (
     compute_source_structure_hash,
+    compute_source_structure_hash_v1,
     extract_source_rows,
     group_entities_by_structure,
     suggest_template_rows,
@@ -106,6 +105,22 @@ class TestComputeSourceStructureHash:
         # 排序后 hash 相同——同样的行不同顺序的子企业共用规则
         assert ha == hb
 
+    def test_selector_group_changes_hash(self):
+        """同名行集合相同但所在分组不同，映射 selector 语义不同，必须拆成不同结构组。"""
+        rows_a = [
+            {"label": "机器设备", "_group": "一、账面原值", "_group_occurrence": 0},
+            {"label": "机器设备", "_group": "二、累计折旧", "_group_occurrence": 0},
+        ]
+        rows_b = [
+            {"label": "机器设备", "_group": "一、账面原值", "_group_occurrence": 0},
+            {"label": "机器设备", "_group": "三、减值准备", "_group_occurrence": 0},
+        ]
+        assert compute_source_structure_hash("五-22-2", rows_a) != compute_source_structure_hash("五-22-2", rows_b)
+        # v1 不含 selector 字段；部署 v2 后必须继续识别这个存量指纹，而不是把全部绑定误判 stale。
+        assert compute_source_structure_hash_v1("五-22-2", rows_a) == compute_source_structure_hash_v1(
+            "五-22-2", rows_b,
+        )
+
     def test_pushed_row_identity_does_not_change_hash(self):
         """下推只给行打集团行身份、不改行名 / 行类型：指纹不变，已确认的映射照旧有效（否则每次下推都让已确认企业
         变成「结构已变化」，重新汇总跳过它 —— 2026-10-26 浏览器实测）；身份仍留在来源行里给 exact_id 用。"""
@@ -156,7 +171,7 @@ class TestSuggestTemplateRows:
     ]
 
     def _groups(self, labels: list[str]) -> list[dict]:
-        return [{"source_rows": [{"label": l, "row_type": "data", "key": f"{l}#0"} for l in labels], "entities": []}]
+        return [{"source_rows": [{"label": label, "row_type": "data", "key": f"{label}#0"} for label in labels], "entities": []}]
 
     def test_exact_match(self):
         result = suggest_template_rows(
@@ -207,8 +222,7 @@ class TestSuggestTemplateRows:
         assert result[0]["suggested_target"] is None
         assert result[0]["confidence"] == 0.0
 
-    def test_dedup_labels_across_groups(self):
-        """多个组出现相同标签只返回一次。"""
+    def test_same_label_in_different_structure_groups_stays_independent(self):
         h1 = "a" * 64
         h2 = "b" * 64
         groups = [
@@ -216,8 +230,23 @@ class TestSuggestTemplateRows:
             {"hash": h2, "source_rows": [{"label": "X", "row_type": "data", "key": "X#0"}], "entities": []},
         ]
         result = suggest_template_rows(groups, existing_template_rows=[])
-        assert len(result) == 1
-        assert result[0]["source_label"] == "X"
+        assert len(result) == 2
+        assert [(item["source_label"], item["source_structure_hash"]) for item in result] == [("X", h1), ("X", h2)]
+
+    def test_history_mapping_is_isolated_by_structure_hash(self):
+        h1, h2 = "a" * 64, "b" * 64
+        groups = [
+            {"hash": h1, "source_rows": [{"label": "差旅交通费", "row_type": "data", "key": "x#0"}]},
+            {"hash": h2, "source_rows": [{"label": "差旅交通费", "row_type": "data", "key": "x#0"}]},
+        ]
+        history = [
+            {"source_structure_hash": h1, "source_label": "差旅交通费", "target_row_id": "t1"},
+            {"source_structure_hash": h2, "source_label": "差旅交通费", "target_row_id": "t2"},
+        ]
+        result = suggest_template_rows(groups, existing_template_rows=self.TEMPLATE, history_mappings=history)
+        assert [(item["source_structure_hash"], item["suggested_target"]["target_row_id"]) for item in result] == [
+            (h1, "t1"), (h2, "t2"),
+        ]
 
     def test_empty_groups(self):
         result = suggest_template_rows([], existing_template_rows=self.TEMPLATE)

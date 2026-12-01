@@ -1103,7 +1103,7 @@ async function fetchNoteTree() {
   const reqKey = currentProjectCacheKey.value
   try {
     // 优先从项目级附注 API 加载（项目不同结构不同）
-    if (props.projectId && props.year) {
+    if (props.projectId && props.year && props.scope !== 'consol_note') {
       const { getDisclosureNoteTree } = await import('@/services/auditPlatformApi')
       let notes: unknown = []
       try {
@@ -3341,7 +3341,7 @@ async function onImportPresetFormulas() {
       const presets = data ?? []
       notePresetFormulas.value = presets
       ElMessage.success(`已加载 ${presets.length} 条附注校验预设公式（${fmTemplateType.value === 'soe' ? '国企版' : '上市版'}）`)
-    } catch (e) { handleApiError(e, '加载附注预设公式失败') }
+    } catch (e) { handleApiError(e, '加载附注校验预设失败') }
     finally { loadingData.value = false }
     return
   }
@@ -3676,7 +3676,7 @@ function noteBoardRows(): any[] {
     _domainLabel: '附注',
     _level: LEVEL_TEMPLATE,
     _report_type_label: '—',
-    _source_type: '附注预设',
+    _source_type: '附注校验预设',
     _editable: false,
     _locateKey: r.row_code ? noteSectionToNodeKey(String(r.row_code).split('-')[0]) : 'note',
   }))
@@ -3789,7 +3789,7 @@ watch(showFormulaDashboard, async (v) => {
   } finally {
     dashboardCoverage.value = [
       { label: '报表预设', count: reportBoardRows().length },
-      { label: '附注预设', count: noteBoardRows().length },
+      { label: '附注校验预设', count: noteBoardRows().length },
       { label: '项目级公式', count: projectScopeBoardRows().length },
       { label: '试算表覆盖', count: tbBoardRows().length },
     ]

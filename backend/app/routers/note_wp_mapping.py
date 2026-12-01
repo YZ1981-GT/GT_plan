@@ -78,117 +78,15 @@ async def refresh_all_bindings(
     user=Depends(get_current_user),
     _gate=Depends(require_note_edit_access(consol_lock=False)),
 ):
-    """全量 binding 取数刷新：对所有已有 binding 的章节走 _build_with_binding 重取数。
+    """已退役的错数写路径；显式 410，禁止静默缩小范围后冒充兼容。
 
-    与 refresh-from-workpapers 区别：
-    - refresh-from-workpapers 只刷新有底稿映射（DEFAULT_WP_MAPPING）的章节
-    - 本端点刷新**所有**已生成且有 binding 的章节（binding 从 note_template_bindings.json 加载），
-      包括从未收到底稿同步的章节（这些章节的表格完全由 binding + resolver 驱动）
-    - 执行公式二次求值（sum/report/aging 公式家族）
-
-    返回 { cells_updated, sections_recomputed, text_only_sections, formula_evaluated, errors }
+    请使用 ``refresh-from-workpapers``（全项目）或 ``{note_section}/refresh-from-workpaper``（当前章）。
     """
-    from app.services.disclosure_engine import DisclosureEngine
-    from app.services.note_formula_gray_service import is_note_formula_enabled
-
-    engine = DisclosureEngine(db)
-
-    # 1. binding 取数刷新（section_codes=None 刷新全部已生成章节）
-    section_codes = [note_section] if note_section else None
-    report = await engine.refill_sections(
-        project_id, year, section_codes, skip_manual=True
-    )
-
-    # 2. 公式二次求值：只对完整重算成功的章节再跑一遍
-    formula_evaluated = 0
-    formula_on = await is_note_formula_enabled(db, project_id)
-    if formula_on and report.recomputed_sections:
-        import sqlalchemy as sa
-        from copy import deepcopy
-        from app.models.report_models import DisclosureNote
-        from sqlalchemy.orm.attributes import flag_modified
-
-        for section in list(report.recomputed_sections):
-            try:
-                result = await db.execute(
-                    sa.select(DisclosureNote).where(
-                        DisclosureNote.project_id == project_id,
-                        DisclosureNote.year == year,
-                        DisclosureNote.note_section == section,
-                        DisclosureNote.is_deleted == sa.false(),
-                    )
-                )
-                note = result.scalar_one_or_none()
-                if not note or not note.table_data:
-                    raise ValueError("章节没有可供公式求值的表格数据")
-                original_td = deepcopy(note.table_data)
-                updated_td = await engine._evaluate_note_formulas(
-                    project_id, year, section, note.table_data,
-                )
-                if updated_td != original_td:
-                    note.table_data = updated_td
-                    flag_modified(note, "table_data")
-                    if section not in report.changed_sections:
-                        report.changed_sections.append(section)
-                formula_evaluated += 1
-            except Exception as e:
-                message = f"公式求值失败 {section}: {e}"
-                report.errors.append(message)
-                report.error_details.append({
-                    "section": section,
-                    "stage": "formula",
-                    "message": str(e),
-                })
-                if section not in report.failed_sections:
-                    report.failed_sections.append(section)
-                if section in report.recomputed_sections:
-                    report.recomputed_sections.remove(section)
-
-    # 3. 对完整重算成功的章节清除 stale（统一入口）
-    stale_cleared = 0
-    if report.recomputed_sections:
-        from app.services.stale_state import clear_note_stale
-
-        stale_cleared = await clear_note_stale(
-            db,
-            project_id,
-            sections=report.recomputed_sections,
-            year=year,
-        )
-        report.cleared_sections = list(report.recomputed_sections)
-
-    await db.flush()
-    await db.commit()
-
-    resp = {
-        "requested_sections": report.requested_sections,
-        "recomputed_sections": report.recomputed_sections,
-        "sections_recomputed": report.recomputed_sections,  # 兼容旧客户端
-        "changed_sections": report.changed_sections,
-        "failed_sections": report.failed_sections,
-        "cleared_sections": report.cleared_sections,
-        "cells_updated": report.cells_updated,
-        "text_only_sections": report.text_only_sections,
-        "formula_evaluated": formula_evaluated,
-        "stale_cleared": stale_cleared,
-        "errors": report.errors,
-        "error_details": report.error_details,
-        "blocked_writes": report.blocked_writes,
-        "message": f"已刷新 {len(report.recomputed_sections)} 个章节，"
-                   f"更新 {report.cells_updated} 个单元格，"
-                   f"公式求值 {formula_evaluated} 个章节"
-                   + (f"，清除 {stale_cleared} 个过期标记" if stale_cleared else ""),
-    }
-    # 底稿来源章节列表（被 refill 跳过的，前端据此提示"请在底稿中同步"）
-    wp_source_sections = [
-        s for s in report.text_only_sections
-        if s not in report.recomputed_sections
-    ]
-    if wp_source_sections:
-        resp["workpaper_source_skipped"] = wp_source_sections
-    # 刷新后自动补跑校验（fail-open）
-    resp["validation"] = await run_validation_best_effort(db, project_id, year)
-    return resp
+    raise HTTPException(status_code=410, detail={
+        "error_code": "NOTE_REFRESH_ALL_BINDINGS_RETIRED",
+        "message": "该刷新入口已退役，请使用附注页“刷新”或“全部刷新”",
+        "replacement": f"/api/disclosure-notes/{project_id}/{year}/refresh-from-workpapers",
+    })
 
 
 @router.post("/{project_id}/{year}/{note_section}/refresh-from-workpaper")

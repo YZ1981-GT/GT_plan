@@ -933,8 +933,10 @@ export interface DisclosureNoteTreeItem {
   content_type: string
   status: string
   sort_order: number
-  /** 是否过期（stale 标记，后端 query_builder 路径下发；树端点可能不含 → 可选） */
+  /** 是否过期（持久化真源；目录刷新后据此重建红点） */
   is_stale?: boolean
+  /** 过期来源：report/report_fallback/workpaper/trial_balance，历史数据可能为空 */
+  stale_source?: string | null
   /** 是否空章节（前端离线导出按此判定 has_data；后端树端点可能不含 → 可选） */
   is_empty?: boolean
   /** 最新校验 findings 计数（树端点 additive 附加；P0-4 校验落库后后端注入） */
@@ -965,8 +967,18 @@ export interface NoteValidationFinding {
   actual_value: string | null
 }
 
-export async function generateDisclosureNotes(projectId: string, year: number, templateType: string = 'soe') {
-  const { data } = await http.post(P_dn.generate, { project_id: projectId, year, template_type: templateType })
+export async function generateDisclosureNotes(
+  projectId: string,
+  year: number,
+  templateType: string = 'soe',
+  deferFormulas = false,
+) {
+  const { data } = await http.post(P_dn.generate, {
+    project_id: projectId,
+    year,
+    template_type: templateType,
+    defer_formulas: deferFormulas,
+  })
   return data
 }
 

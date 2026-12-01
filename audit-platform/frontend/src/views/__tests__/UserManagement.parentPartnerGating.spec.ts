@@ -43,6 +43,17 @@ vi.mock('@/services/commonApi', () => ({
   listDepartments: vi.fn(async () => [{ id: 'dept-1', name: '审计一部' }]),
 }))
 
+vi.mock('@/services/projectCreationGrantApi', () => ({
+  listProjectCreationGrants: vi.fn(async () => []),
+  grantProjectCreation: vi.fn(async () => ({})),
+  revokeProjectCreationGrant: vi.fn(async () => ({})),
+}))
+
+vi.mock('@/services/staffBindingApi', () => ({
+  listStaffBindings: vi.fn(async () => []),
+  unbindStaffFromUser: vi.fn(async () => ({})),
+}))
+
 const PARTNER = {
   id: 'p-1', username: 'partner_zhang', full_name: '张合伙人',
   email: 'zhang@example.com', role: 'partner', is_active: true,
@@ -51,8 +62,8 @@ const PARTNER = {
 let usersPayload: any[] = [PARTNER]
 
 /**
- * 全部 7 个角色 → 是否应展示「上级合伙人」。
- * 🔴 单一真源：与 UserManagement.vue 的 ROLE_OPTIONS 逐值对齐（7 个角色一个不少），
+ * 全部 8 个角色 → 是否应展示「上级合伙人」。
+ * 🔴 单一真源：与 UserManagement.vue 的 ROLE_OPTIONS 逐值对齐（8 个角色一个不少），
  * 下面所有用例一律从本表派生，不在断言里内联角色名。
  * 只测 2 个角色会漏掉「某个角色被错误纳入/排除」。
  *
@@ -69,6 +80,7 @@ const ROLE_EXPECTATIONS: ReadonlyArray<readonly [string, boolean]> = [
   ['auditor', true],
   ['qc', false],
   ['eqcr', false],
+  ['readonly', false],
 ]
 
 // 期望表自身的完整性自检：必须同时含 true 与 false 两侧，
@@ -107,7 +119,7 @@ afterEach(() => {
 
 describe('UserManagement 上级合伙人角色门控（Task 4.3 / Req 3.4）', () => {
   it('期望表自身覆盖正反两侧（防「恒 true / 恒 false」蒙过全表）', () => {
-    expect(ROLE_EXPECTATIONS).toHaveLength(7)
+    expect(ROLE_EXPECTATIONS).toHaveLength(8)
     expect(_hasPositive).toBe(true)
     expect(_hasNegative).toBe(true)
   })

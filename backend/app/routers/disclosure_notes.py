@@ -34,7 +34,7 @@ from app.models.audit_platform_schemas import EventPayload, EventType
 from app.models.core import User
 from app.routers.deliverable import _guard_action
 from app.services.deliverable_permissions import DeliverableAction
-from app.models.report_models import DisclosureNote, NoteStatus
+from app.models.report_models import DisclosureNote
 from app.models.report_schemas import (
     DisclosureNoteDetail,
     DisclosureNoteGenerateRequest,
@@ -248,19 +248,49 @@ async def generate_notes(
         )
         if not check["ok"]:
             raise HTTPException(status_code=400, detail=check)
+
+        # 附注模板口径与生成引擎共用 wizard basic_info 单一来源，避免路由读 projects.template_type、
+        # 编辑器与引擎读 wizard_state 而出现同一项目两种口径。
+        requested_template_type = data.template_type
         engine = DisclosureEngine(db)
+        effective_template_type = await engine._get_active_template_type(data.project_id)
+        if effective_template_type != requested_template_type:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error_code": "NOTE_TEMPLATE_TYPE_CONFLICT",
+                    "message": (
+                        f"项目附注模板为 {effective_template_type}，本次请求为 {requested_template_type}；"
+                        "请刷新项目配置后重试"
+                    ),
+                },
+            )
         try:
             results = await engine.generate_notes(
-                data.project_id, data.year, data.template_type,
+                data.project_id,
+                data.year,
+                data.template_type,
+                evaluate_formulas=not data.defer_formulas,
             )
         except HTTPException:
             raise
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"附注生成失败: {str(e)}")
+        generated_sections = [
+            str(item.get("note_section") or "") for item in results
+            if isinstance(item, dict) and item.get("note_section")
+        ]
+        if generated_sections:
+            from app.services.stale_state import StaleSource, mark_note_stale
+            await mark_note_stale(
+                db, data.project_id, year=data.year, sections=generated_sections,
+                source=StaleSource.NOTE_GENERATE_PENDING,
+            )
         return {
             "message": "附注生成成功",
             "note_count": len(results),
             "notes": results,
+            "formulas_deferred": data.defer_formulas,
             # 写入归属被拒的格：生成合并没有改写公式推送写定的格（spec formula-writer-ownership-and-stale §13）
             "blocked_writes": engine.blocked_writes,
         }
@@ -270,7 +300,11 @@ async def generate_notes(
             event_type=EventType.NOTE_SECTION_SAVED,
             project_id=data.project_id,
             year=data.year,
-            extra={"action": "generate", "template_type": data.template_type},
+            extra={
+                "action": "generate",
+                "template_type": data.template_type,
+                "formulas_deferred": data.defer_formulas,
+            },
         )
 
     result = await _coordinator(

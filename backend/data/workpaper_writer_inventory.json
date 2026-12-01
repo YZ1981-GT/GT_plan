@@ -3965,7 +3965,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 743,
+      "line": 749,
       "module": "app.routers.wp_bulk_router",
       "qualname": "bulk_import",
       "resolver_identities": [],
@@ -4017,7 +4017,7 @@
         "side_effects": [],
         "sql_update_columns": [],
         "swallowed_exception_lines": [
-          1063
+          1069
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -4025,7 +4025,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 1035,
+      "line": 1041,
       "module": "app.routers.wp_bulk_router",
       "qualname": "bulk_import_rollback",
       "resolver_identities": [],
@@ -7347,7 +7347,7 @@
         "artifact_write_targets": [
           {
             "attr": "copy2",
-            "line": 290,
+            "line": 291,
             "target": "unclassified"
           }
         ],
@@ -7365,8 +7365,8 @@
         "side_effects": [],
         "sql_update_columns": [],
         "swallowed_exception_lines": [
-          266,
-          285
+          267,
+          286
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -7374,7 +7374,7 @@
       },
       "is_async": false,
       "kind": "writer_resolver",
-      "line": 229,
+      "line": 230,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "_resolve_wp_file",
       "resolver_identities": [
@@ -7434,7 +7434,7 @@
       },
       "is_async": true,
       "kind": "resolver",
-      "line": 657,
+      "line": 658,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "get_sheet_onlyoffice_config",
       "resolver_identities": [
@@ -7496,7 +7496,7 @@
       },
       "is_async": true,
       "kind": "resolver",
-      "line": 1050,
+      "line": 1056,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "get_sheet_wopi_contents",
       "resolver_identities": [
@@ -7548,7 +7548,7 @@
         "side_effects": [],
         "sql_update_columns": [],
         "swallowed_exception_lines": [
-          619
+          620
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -7556,7 +7556,7 @@
       },
       "is_async": true,
       "kind": "resolver",
-      "line": 563,
+      "line": 564,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "get_template_structure",
       "resolver_identities": [
@@ -7612,7 +7612,7 @@
       },
       "is_async": true,
       "kind": "resolver",
-      "line": 962,
+      "line": 968,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "get_whole_excel_grid",
       "resolver_identities": [
@@ -7654,7 +7654,7 @@
         "artifact_write_targets": [
           {
             "attr": "write_bytes",
-            "line": 1830,
+            "line": 1836,
             "target": "unclassified"
           }
         ],
@@ -7677,10 +7677,10 @@
           "checklist_responses.remark"
         ],
         "swallowed_exception_lines": [
-          1844,
-          1861,
-          1908,
-          1928
+          1850,
+          1867,
+          1914,
+          1934
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -7688,7 +7688,7 @@
       },
       "is_async": true,
       "kind": "writer_resolver",
-      "line": 1758,
+      "line": 1764,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "import_structured_docx",
       "resolver_identities": [
@@ -7733,7 +7733,7 @@
         "artifact_write_targets": [
           {
             "attr": "write_bytes",
-            "line": 1507,
+            "line": 1513,
             "target": "unclassified"
           }
         ],
@@ -7759,16 +7759,16 @@
           "checklist_responses.remark"
         ],
         "swallowed_exception_lines": [
-          1388,
-          1428,
-          1497,
-          1528,
-          1596,
-          1629,
-          1673,
-          1685,
-          1728,
-          1736
+          1394,
+          1434,
+          1503,
+          1534,
+          1602,
+          1635,
+          1679,
+          1691,
+          1734,
+          1742
         ],
         "unified_commit_calls": [],
         "version_fields_read": [
@@ -7780,7 +7780,7 @@
       },
       "is_async": true,
       "kind": "writer_resolver",
-      "line": 1278,
+      "line": 1284,
       "module": "app.routers.wp_onlyoffice_router",
       "qualname": "post_sheet_onlyoffice_callback",
       "resolver_identities": [
@@ -13928,7 +13928,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 1292,
+      "line": 1346,
       "module": "app.routers.wp_sync_router",
       "qualname": "adopt_substrate",
       "resolver_identities": [],
@@ -19985,7 +19985,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 634,
+      "line": 602,
       "module": "app.services.n2_taxes_payable_service",
       "qualname": "import_data",
       "resolver_identities": [],
@@ -20037,7 +20037,7 @@
           "checklist_responses.remark"
         ],
         "swallowed_exception_lines": [
-          612
+          580
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -20045,7 +20045,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 542,
+      "line": 510,
       "module": "app.services.n3_deferred_tax_liabilities_service",
       "qualname": "import_data",
       "resolver_identities": [],
@@ -20097,7 +20097,7 @@
           "checklist_responses.remark"
         ],
         "swallowed_exception_lines": [
-          714
+          678
         ],
         "unified_commit_calls": [],
         "version_fields_read": [],
@@ -20105,7 +20105,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 643,
+      "line": 607,
       "module": "app.services.n4_taxes_and_surcharges_service",
       "qualname": "parse_import_file",
       "resolver_identities": [],
@@ -25989,7 +25989,7 @@
       "writer_id": "app.services.wp_xlsx_export_service::_sync_export_workpaper_xlsx"
     }
   ],
-  "inventory_digest": "3254ae0b4670e4b6b7628e58133169a6fcb698777ac58dbc3c4d37fca0d04831",
+  "inventory_digest": "9e43a7901907d011581f086d8937e0e5b97677dab58b8cc2d89c5190589093e7",
   "overlay_digest": "261853b1787b6951b1ea67d10b02f5e73b8462d54ce4d79e451a8fe4063482c2",
   "representation_upgrade_lane": [
     {
@@ -26308,7 +26308,7 @@
     }
   ],
   "schema_version": 1,
-  "source_digest": "8b657dda6577749d789257efd0d314381599ba8131ed8e6037f1e37b45919a04",
+  "source_digest": "aac0341d6e7276ed99702f9127d0a45828b5378ebcf038cd02405949fd3901ef",
   "stats": {
     "artifact_snapshot_only_count": 1,
     "by_content_store": {

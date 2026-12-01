@@ -56,7 +56,7 @@ class SourceTable:
     ratio_columns: list[str] = field(default_factory=list)
     reason: str | None = None  # 没读到来源行时的中文原因
     # missing（未生成）/ not_applicable（本期无此情形）/ no_source（合并特有章节）/
-    # unreadable（有附注但读不出表）；空 = 按 rows 推断
+    # stale（单体附注上游已变化，必须先刷新）/ unreadable（有附注但读不出表）；空 = 按 rows 推断
     status: str = ""
     # 怎么认到的这张表：name 按表名 / structure 按表头结构 / single_table 章节只有一张表 /
     # transposed 行列互换后认到（R14）
@@ -93,6 +93,10 @@ _SKIP_ROW_TYPES = frozenset({
 })
 
 
+class _SourceProjectionError(ValueError):
+    """底稿披露容器无法投影；合并拉取必须 fail-closed，不能回退历史 `_tables`。"""
+
+
 def _row_label(row: Any) -> str:
     if isinstance(row, dict):
         return str(row.get("label") or "").strip()
@@ -121,15 +125,38 @@ def _source_row_type(row: Any, label: str) -> str | None:
 
 def _tables_of(
     table_data: Any, *, section_number: str | None = None, source_template: str | None = None,
+    source_provenance: str | None = None,
 ) -> list[Any]:
     """用户在单体附注里看到的表格（workpaper 来源先投影 sub_table_data）。
 
     无 ``_tables`` 的旧单表格式表头为空时，与附注编辑器读时同一补齐口径
     （``note_header_projector``：模板表头列数对得上就用模板，否则按行 ``_cell_meta`` 语义）。
     """
+    if not isinstance(table_data, dict):
+        return []
+    if table_data.get("_source") in {"workpaper", "workpaper_html"}:
+        from app.services.note_sub_table_projector import project_sub_tables
+
+        try:
+            projected = project_sub_tables(table_data)
+        except Exception as exc:  # noqa: BLE001 — 合并取数不允许回退陈旧模板表
+            raise _SourceProjectionError(f"底稿披露表投影失败：{type(exc).__name__}: {exc}") from exc
+        # formula push 以 ``last_sync_source=formula_push``（模型列）声明 `_tables` 是当前最终展示表；
+        # 它有意不写底稿 builder 的 table_data 指纹。显式 provenance 才可读，普通无指纹 workpaper
+        # 容器仍 fail-closed，避免把陈旧模板快照当作单体最终数。
+        legacy = table_data.get("_tables")
+        if not projected and source_provenance == "formula_push" and isinstance(legacy, list) and legacy:
+            return legacy
+        # 存量兼容：旧同步记录只有物化 `_tables`、没有 `sub_table_data`。仅当两项同步指纹齐全时，
+        # 才把该已同步快照视为可读；章节 stale 已在 load_source_tables 进入本读取层前阻断。
+        if not projected and table_data.get("_last_sync_wp_id") and table_data.get("_last_sync_at"):
+            if isinstance(legacy, list) and legacy:
+                return legacy
+        return projected or []
+
     from app.services.note_content_utils import effective_table_data
 
-    etd = effective_table_data(table_data) if isinstance(table_data, dict) else None
+    etd = effective_table_data(table_data)
     if not isinstance(etd, dict) or not etd:
         return []
     tables = etd.get("_tables")
@@ -229,6 +256,7 @@ def read_source_table(
     std: str | None = None,
     consol_section_id: str | None = None,
     standalone_section: str | None = None,
+    source_provenance: str | None = None,
 ) -> SourceTable:
     """读一家企业单体附注章节里与合并章节对应的表（转置口径见 ``_read_transposed``）。
 
@@ -238,8 +266,12 @@ def read_source_table(
     kwargs: dict[str, Any] = {
         "table_name": table_name, "title": title, "section_title": section_title,
         "std": std, "consol_section_id": consol_section_id, "standalone_section": standalone_section,
+        "source_provenance": source_provenance,
     }
-    direct = _read_aligned(table_data, consol_table=consol_table, **kwargs)
+    try:
+        direct = _read_aligned(table_data, consol_table=consol_table, **kwargs)
+    except _SourceProjectionError as exc:
+        return SourceTable(reason=str(exc), status="unreadable")
     # 这道前置门是「成功路径零额外开销」，不是正确性判据（`looks_transposed` 已足够严，
     # 摘掉它结果也不变）⇒ 只能白盒断言（见 tests/test_note_table_transpose.py::TestRetryGates）
     if not _may_be_transposed(direct) or not isinstance(consol_table, dict):
@@ -265,7 +297,12 @@ def _read_transposed(
 
     std = kwargs.get("std")
     standalone_section = kwargs.get("standalone_section")
-    tables = _tables_of(table_data, section_number=standalone_section, source_template=std)
+    tables = _tables_of(
+        table_data,
+        section_number=standalone_section,
+        source_template=std,
+        source_provenance=kwargs.get("source_provenance"),
+    )
     label_header = (consol_table.get("headers") or [None])[0]
     for table in tables:
         if not looks_transposed(consol_table, table):
@@ -296,6 +333,7 @@ def _read_aligned(
     std: str | None = None,
     consol_section_id: str | None = None,
     standalone_section: str | None = None,
+    source_provenance: str | None = None,
 ) -> SourceTable:
     """按合并模板列语义键认列读取（原 ``read_source_table`` 本体）。
 
@@ -303,7 +341,12 @@ def _read_aligned(
     ``section_title`` 为单体章节标题（旧单表格式的表没有名字时用来确认是主表）。
     ``std`` / ``consol_section_id`` / ``standalone_section`` 用于套标题行库词表里的逐表覆盖。
     """
-    tables = _tables_of(table_data, section_number=standalone_section, source_template=std)
+    tables = _tables_of(
+        table_data,
+        section_number=standalone_section,
+        source_template=std,
+        source_provenance=source_provenance,
+    )
     if not tables:
         return SourceTable(reason="单体附注该章节没有表格数据")
     vocab = load_vocabulary()

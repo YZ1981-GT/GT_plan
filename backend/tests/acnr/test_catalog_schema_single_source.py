@@ -2,7 +2,7 @@
 
 - 已提交 schema 文件与 build_schema() 逐字节相等；
 - 四类受控约束与常量逐值相等；
-- 真实目录 0 错误；4 份历史快照只做加载测试；
+- 真实目录 0 错误；全部历史快照只做加载测试；
 - 变异（产物副本）：词表外 functional_type / registry_version 旧形态 / 删 sheet_code /
   给 cell 加 project_id → 各自红并点名 JSON 路径。
 """
@@ -92,7 +92,7 @@ def test_four_snapshots_load_and_validate():
               "20261027161822.json", "20261028075152.json",
               "20261028130507.json", "20261028151046.json",
               "20261029002303.json", "20261029075533.json",
-              "20261030063137.json"}  # 4 份 T07 前快照 + 已被取代的发布批次快照（T07、T09、T10、T22、段十输入变化批次、段十 RV10.1-02 批次、T29 统一显示名批次、单元格坐标复核前的末批次、坐标复核批次）
+              "20261030063137.json", "20261030155451.json"}  # T07 前快照 + 已被取代的发布批次快照
     release = json.loads((_ACNR / "catalog_report.json").read_text(encoding="utf-8"))["release"]["registry_version"]
     # 既有快照 + 当前发布批次的快照
     assert {s.name for s in snaps} == legacy | {f"{release}.json"}

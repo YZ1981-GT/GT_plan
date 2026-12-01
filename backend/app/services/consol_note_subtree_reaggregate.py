@@ -92,7 +92,7 @@ class ReaggregateCancelled(RuntimeError):
 WRITE_SOURCE = "subtree_aggregate"
 #: 这些拉数失败要用户去「📋 明细映射」处理（列入待确认映射企业）
 _PENDING_APPLY_CODES = frozenset({
-    "NO_BINDINGS", "UNMAPPED_ROWS", "SOURCE_CHANGED", "VERSION_MISSING", "TEMPLATE_BINDING_MISMATCH",
+    "NO_BINDINGS", "UNMAPPED_ROWS", "SOURCE_CHANGED", "SOURCE_NOTE_STALE", "VERSION_MISSING", "TEMPLATE_BINDING_MISMATCH",
 })
 
 from app.services.consol_note_reaggregate_result import (
