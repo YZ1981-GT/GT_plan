@@ -60,6 +60,11 @@ class ReportRow(BaseModel):
     is_stale: bool = False
     calc_error: str | None = None
     blank_reason: str | None = None
+    # R2：过期原因稳定码与中文（``report_freshness.STALE_REASONS``）；未过期为 None。
+    # 🔴 schema 不声明 = pydantic 直接丢弃 —— 路由已把整个 row_status 展开进 dict，
+    # 少这两行就会出现「视图只说已过期、tooltip 却能说出原因」的不一致。
+    stale_reason: str | None = None
+    stale_reason_label: str | None = None
 
 
 class ReportResponse(BaseModel):
@@ -455,6 +460,11 @@ class ReportProvenanceResponse(BaseModel):
     envelope: dict[str, Any] | None = None
     run: dict[str, Any] | None = None
     stale: bool = False
+    #: 过期原因稳定码与中文（``report_freshness.STALE_REASONS``）；未过期为 None。
+    #: 界面据此区分「定义被改了」「计算逻辑升版了」「只是被标记待重算」—— 这决定用户是去改公式
+    #: 还是直接重新生成（spec formula-explainability-and-operability-closure R2）。
+    stale_reason: str | None = None
+    stale_reason_label: str | None = None
     legacy: bool = False
     computed_by_label: str | None = None
     inputs_redacted: bool = False

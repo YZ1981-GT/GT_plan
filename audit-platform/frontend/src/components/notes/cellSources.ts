@@ -6,6 +6,7 @@
  */
 import { api } from '@/services/apiProxy'
 import * as P from '@/services/apiPaths'
+import type { FinalValueProvenance } from '@/utils/provenanceDisplay'
 
 /** 一格的存储坐标：投影表（底稿来源）带 subTableKey + 来源行号 + 业务列键；存储表是表序号 + 行 + 列（列不含行名列）。 */
 export interface CellSourceRef {
@@ -34,13 +35,28 @@ export interface CellSourcesResult {
   conflicts?: Array<{ kind: string; message: string }>
   error?: string
   message?: string
-  /** S5 公式来源信封：双层 provenance（applied_attempt + last_calculation） */
-  formula_provenance?: {
-    value_state?: string
-    calculation_applied?: boolean
-    applied_attempt?: Record<string, unknown> | null
-    last_calculation?: Record<string, unknown> | null
+  /**
+   * S5 公式来源信封：双层 provenance（applied_attempt + last_calculation）。
+   * 与报表侧同一个后端契约（`redact_final_provenance` 的输出），类型共用 `FinalValueProvenance`。
+   */
+  formula_provenance?: FinalValueProvenance | null
+  /**
+   * 该格最近一次公式运行的摘要（后端 `note_cell_sources` 已返回，改造前前端未声明也未展示）。
+   * 失败计数字段是 `failed_count`（报表侧叫 `failed_rows`）。
+   */
+  formula_run?: {
+    id?: string
+    status?: string
+    trigger?: string
+    started_at?: string | null
+    finished_at?: string | null
+    executed_count?: number
+    updated_count?: number
+    failed_count?: number
+    error_summary?: string | null
   } | null
+  /** 有跨项目输入因权限被脱敏（后端已返回，前端此前未声明）。 */
+  inputs_redacted?: boolean
 }
 
 export function fetchCellSources(

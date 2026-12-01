@@ -13,8 +13,10 @@
     <!-- spec formula-governance-coverage-closure R4：本项目公式包（导出本项目适配 / 导入为本项目适配） -->
     <FormulaImportExportDropdown mode="package" :project-id="projectId" :can-edit-project="canEditProject"
       @package-applied="onPackageApplied" />
-    <!-- spec formula-management-repair-closure R1.4：公式变更推到下游的结果（处理中 / 失败原因 / 已完成） -->
-    <FormulaPropagationStatus ref="propagationRef" :project-id="projectId" />
+    <!-- spec formula-management-repair-closure R1.4：公式变更推到下游的结果（处理中 / 失败原因 / 已完成）
+         spec formula-explainability-and-operability-closure R5：`can-edit` 决定是否给人工重试 / 死信重投入口。
+         🔴 必须显式传：Boolean prop 不传会被转成 false，入口会整体消失。 -->
+    <FormulaPropagationStatus ref="propagationRef" :project-id="projectId" :can-edit="canEditProject" />
   </template>
   <FormulaTemplateSaveDialog v-model="showSave" :project-id="projectId" :default-domain="domain"
     :default-scope="defaultScope" :can-edit-project="canEditProject" />

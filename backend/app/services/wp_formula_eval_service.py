@@ -468,3 +468,46 @@ async def evaluate_wp_formula_expression(
     result = execute(expr, ctx)
     errors.extend(result.errors)
     return result.value, errors
+
+
+async def evaluate_wp_formula_value(
+    db: AsyncSession,
+    *,
+    project_id: UUID,
+    year: int,
+    expression: str,
+    parsed_data: dict | None = None,
+    parent_wp_code: str | None = None,
+    wp_values: dict[str, Decimal] | None = None,
+    strict_wp: bool = False,
+) -> tuple[Decimal | None, list[str]]:
+    """取值用的安全入口：**取不到数一律返回 ``None``**，绝不把占位 0 交给写入方。
+
+    与 :func:`evaluate_wp_formula_expression` 的唯一差别是返回值语义：
+
+    * 后者返回 ``tuple[Decimal, list[str]]`` —— 取数失败时 ``Decimal`` 是**占位 0**，
+      安全完全取决于调用方是否记得判 ``errors``；
+    * 本函数在 ``errors`` 非空（取不到数 / 写法无法识别 / L1 求值失败）或内部未得数时返回
+      ``(None, errors)``，于是「忘了判 errors」的后果从「静默写 0」变成「写 None / 留空」。
+
+    🔴 为什么要这个入口而不是改原函数签名：原函数有 20+ 调用方（含 render 策略注入与函数支持
+    矩阵声明），把返回类型放宽成 ``Decimal | None`` 会让未迁移的调用方在后续算术处 TypeError。
+    新增薄入口可以逐个迁移写值方，且**不改变任何现有行为**（五个写值方本来就是「有 errors 则
+    不落值」，本入口只是把这个判断收到一处）。
+
+    参数逐个显式转发（不用 ``**kwargs``）：参数名拼错在定义处就暴露；两个函数的关键字参数集合
+    由守卫 ``test_wp_formula_eval_error_consumption`` 断言一致，新增参数漏同步会打红。
+    """
+    value, errors = await evaluate_wp_formula_expression(
+        db,
+        project_id=project_id,
+        year=year,
+        expression=expression,
+        parsed_data=parsed_data,
+        parent_wp_code=parent_wp_code,
+        wp_values=wp_values,
+        strict_wp=strict_wp,
+    )
+    if errors or value is None:
+        return None, errors
+    return value, errors

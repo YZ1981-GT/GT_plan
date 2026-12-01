@@ -78,11 +78,21 @@ def test_stale_clause_sql_text():
 
 
 def test_row_status_and_note():
+    # R2：``row_status`` 追加了 ``stale_reason`` / ``stale_reason_label``（既有三键逐字不变）。
+    # 断言写成「既有键原样 + 新键符合预期」而不是整 dict 相等 —— 整 dict 相等会让以后每次加键都红，
+    # 但又挡不住既有键被改值；分开断言两件事才是真判据。
     status = rf.row_status(_row(is_stale=True, calc_error="除数为 0"), "TB('1001','期末余额')")
-    assert status == {"is_stale": True, "calc_error": "除数为 0", "blank_reason": None}
-    assert rf.status_note(status) == "已过期；计算失败：除数为 0"
+    assert status["is_stale"] is True
+    assert status["calc_error"] == "除数为 0"
+    assert status["blank_reason"] is None
+    assert status["stale_reason"] == "marked"
+    assert status["stale_reason_label"] == "已标记待重算"
+    assert rf.status_note(status) == "已过期（已标记待重算）；计算失败：除数为 0"
     blank = rf.row_status(_row(blank_reason="取数超出合并口径"), "TB('1001','期末余额')")
-    assert blank == {"is_stale": False, "calc_error": None, "blank_reason": "取数超出合并口径"}
+    assert blank["is_stale"] is False
+    assert blank["calc_error"] is None
+    assert blank["blank_reason"] == "取数超出合并口径"
+    assert blank["stale_reason"] is None and blank["stale_reason_label"] is None
     assert rf.status_note(blank) == "留空：取数超出合并口径"
     assert rf.status_note(rf.row_status(_row(), "TB('1001','期末余额')")) == ""
 
@@ -144,6 +154,8 @@ def _assert_view(rows: list[dict]) -> None:
     for code, shape in BY_CODE.items():
         assert (got[code]["is_stale"], got[code]["calc_error"], got[code]["blank_reason"]) == (
             shape.row_stale, shape.calc_error, shape.blank_reason), code
+        # R2：视图逐行也带过期原因，界面据此显示具体类别而非笼统一句
+        assert got[code].get("stale_reason") == shape.row_stale_reason, code
 
 
 def _assert_export(content: bytes) -> None:
@@ -157,10 +169,18 @@ def _assert_export(content: bytes) -> None:
     assert list(header) == ["行次代码", "项目", "期末余额", "年初余额", "说明"]
     notes = {r[0]: (r[4] or "") for r in body}
     for code, shape in BY_CODE.items():
+        # R2：导出链路用完整 row_status（含过期原因），期望值须按同一组键算 —— 只传 3 键会算出
+        # 不带类别的「已过期」，与导出实际内容不符
         expected = rf.status_note({"is_stale": shape.row_stale, "calc_error": shape.calc_error,
-                                   "blank_reason": shape.blank_reason})
+                                   "blank_reason": shape.blank_reason,
+                                   "stale_reason": shape.row_stale_reason})
         assert notes[code] == expected, code
-    assert notes["FHT14-001"] == "已过期" and notes["FHT14-005"] == "留空：取数超出合并口径"
+    # 存量行（计算版本为空）过期原因是计算版本；留空行不过期
+    assert notes["FHT14-001"] == "已过期（计算版本已升级）"
+    assert notes["FHT14-005"] == "留空：取数超出合并口径"
+    # 公式改了的行与显式标记的行，类别必须能区分开
+    assert notes["FHT14-003"] == "已过期（公式文本已变化）"
+    assert notes["FHT14-004"] == "已过期（已标记待重算）；计算失败：除数为 0"
 
 
 def test_report_view_and_export_rows():

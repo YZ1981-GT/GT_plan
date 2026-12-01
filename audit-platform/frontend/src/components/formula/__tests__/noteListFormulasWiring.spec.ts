@@ -292,8 +292,10 @@ describe('附注章节公式的编辑 / 新增 / 保存交给附注公式弹窗'
     const { resolve } = await import('node:path')
     const src = readFileSync(resolve(__dirname, '../FormulaManagerDialog.vue'), 'utf-8')
     expect(src).toMatch(/<NoteFormulaDialog[^>]*v-model="showNoteFormulaDialog"[^>]*:current-note="noteDialogTarget"/)
-    // 工具栏按钮：没有具体章节时禁用（不是点了才提示）
-    expect(src).toMatch(/data-testid="fm-note-edit" :disabled="!noteEditTarget"/)
+    // 工具栏按钮：没有具体章节时禁用（不是点了才提示）；
+    // spec formula-explainability-and-operability-closure R6 起同时按只读禁用，两个条件都要在。
+    expect(src).toMatch(/data-testid="fm-note-edit" :disabled="[^"]*!noteEditTarget"/)
+    expect(src).toMatch(/data-testid="fm-note-edit" :disabled="[^"]*formulaReadOnly/)
     expect(src).toContain('@saved="onNoteFormulasSaved"')
   })
 })

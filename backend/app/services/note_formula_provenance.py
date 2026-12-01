@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import inspect
+import logging
 import weakref
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -12,6 +13,8 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 
 def _decimal(value: Any) -> Decimal | None:
@@ -205,6 +208,53 @@ async def _advisory_lock(db: AsyncSession, project_id: UUID, year: int, section:
     )
 
 
+async def record_run_failure(
+    *,
+    project_id: UUID,
+    year: int,
+    note_section: str,
+    trigger: str,
+    triggered_by: UUID | None,
+    error: BaseException,
+    superseded_run_id: UUID | None = None,
+) -> bool:
+    """在独立会话里记一条失败运行记录，使调用方回滚后仍查得到；返回是否写成功。
+
+    与 ``formula_push.persistence.record_failure`` 同形，差别只在这里**必须另开会话**：
+    推送那条路径由 ``execute_and_commit`` 先 ``rollback`` 再复用同一 session 留痕，而附注执行器
+    运行在调用方事务内、无权替调用方决定回滚（调用方可能持有自己的保存点或已提交的部分工作）。
+
+    🔴 留痕失败绝不掩盖原异常：本函数自身吞掉所有异常并只记日志，由调用方继续 ``raise`` 原异常
+    （验收标准 R4.2）。返回值仅供测试与诊断，调用方不据此改变控制流。
+    """
+    from app.core.database import async_session
+    from app.models.note_formula_models import NoteFormulaRun
+
+    now = datetime.now(timezone.utc)
+    summary = f"{type(error).__name__}: {error}"
+    if superseded_run_id is not None:
+        summary = f"{summary}（原运行记录 {superseded_run_id} 随调用方事务回滚）"
+    try:
+        async with async_session() as session:
+            if not await table_available(session, "note_formula_run"):
+                return False
+            session.add(NoteFormulaRun(
+                project_id=project_id, year=year, note_section=note_section,
+                trigger=trigger, triggered_by=triggered_by,
+                status="failed", failed_count=1,
+                started_at=now, finished_at=now,
+                error_summary=summary[:4000],
+            ))
+            await session.commit()
+        return True
+    except Exception:  # noqa: BLE001 — 留痕是尽力而为，不能替换掉原始失败
+        logger.exception(
+            "附注公式失败留痕写入失败 project=%s year=%s section=%s",
+            project_id, year, note_section,
+        )
+        return False
+
+
 async def execute_with_run(
     body: Callable[..., Awaitable[dict[str, Any]]],
     db: AsyncSession,
@@ -242,12 +292,19 @@ async def execute_with_run(
                 provenance_computed_by=triggered_by,
             )
         except Exception as exc:
-            if run is not None:
-                run.status = "failed"
-                run.failed_count = 1
-                run.error_summary = f"{type(exc).__name__}: {exc}"[:4000]
-                run.finished_at = datetime.now(timezone.utc)
-                await db.flush()
+            # 🔴 失败留痕必须走**独立会话**：本函数运行在调用方事务内，异常上抛后调用方会回滚，
+            # 原事务里那条 run 随之消失 —— 这正是真库 `note_formula_run` 里 failed 恒为 0 的原因
+            # （2,460 次运行 partial 1,734 / succeeded 726 / failed 0），"为什么算不出来"查无实据。
+            # 同时**不在原事务上再做任何写操作**：PG 上异常往往已使事务 aborted，此时 flush /
+            # delete 会二次报错并掩盖原异常。原事务那条 run 的归宿交给调用方 —— 回滚即消失（常见），
+            # 提交则以 `running` 留存（语义 = 开始了没正常收尾，不计入 failed 统计）。
+            # 与公式推送 `formula_push/persistence.record_failure` 同形（spec
+            # formula-explainability-and-operability-closure R4 / ADR-FEO-03）。
+            await record_run_failure(
+                project_id=project_id, year=year, note_section=note_section,
+                trigger=trigger, triggered_by=triggered_by, error=exc,
+                superseded_run_id=run.id if run is not None else None,
+            )
             raise
         if run is None:
             return result

@@ -343,6 +343,14 @@ _UNCHANGED_ROUTES: dict[tuple[str, str], str] = {
     ("GET", f"{_PFS}/propagation"): (
         "新增只读端点（spec formula-management-repair-closure R1.3）：require_project_access('readonly')；"
         "未登录 401 / 非成员 403 / 只读成员放行见 test_propagation_status.py"),
+    ("POST", f"{_PFS}/propagation/retry"): (
+        "新增写端点（spec formula-explainability-and-operability-closure R5.1）："
+        "require_project_access('edit')；未登录 401 / 非成员 403 / 只读成员 403 / 跨项目 outbox_id 404 "
+        "见 tests/formula_settings/test_propagation_retry.py（端点级，真发请求）"),
+    ("POST", f"{_PFS}/propagation/dead-letters/requeue"): (
+        "新增写端点（spec formula-explainability-and-operability-closure R5.4）："
+        "require_project_access('edit')；拒绝矩阵与跨项目 dlq_id 404 同上，"
+        "见 tests/formula_settings/test_propagation_retry.py"),
     # ── formula（公式中央 API） ──
     ("DELETE", "/api/formula/custom-functions/{name}"): (
         "admin only（权限不变）；管理员过门后 501、注册表不变：写接口停用（spec formula-management-repair-closure R3.3，"

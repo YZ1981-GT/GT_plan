@@ -84,6 +84,44 @@ def _stored_definition_hash(row: Any) -> str | None:
     return applied.get("definition_hash") or None
 
 
+#: 过期原因的稳定码 → 中文（spec formula-explainability-and-operability-closure R2）。
+#: 四类互斥且按 :func:`stale_reason` 的判定顺序取首个命中。
+STALE_REASONS: dict[str, str] = {
+    "marked": "已标记待重算",
+    "calc_version": "计算版本已升级",
+    "definition_hash": "公式定义已变化",
+    "formula_text": "公式文本已变化",
+}
+
+
+def stale_reason(
+    row: Any, effective_formula: str | None, definition_hash: str | None = None,
+) -> str | None:
+    """这一行**为什么**过期：返回 :data:`STALE_REASONS` 的键；未过期返回 ``None``。
+
+    判定顺序（与改造前 ``is_effectively_stale`` 的分支顺序逐条相同）：
+
+    1. ``marked`` —— 已标过期（``is_stale``）；
+    2. ``calc_version`` —— 计算版本不是当前版本（含存量行的 NULL，D13-A）；
+    3. ``definition_hash`` —— 行上有生成时的定义哈希且与当前生效定义的哈希不同；
+    4. ``formula_text`` —— 没有哈希可比时，退回比较 ``formula_used`` 与生效公式的规范化文本。
+
+    🔴 :func:`is_effectively_stale` 已改成本函数的薄包装 —— 过期判据全平台只有这一份实现。
+    原先"布尔判定"与"原因派生"若各写一遍，变异只改一处时守卫会照绿（memory 铁律：同一判据
+    写两份 = 判据失效）。
+    """
+    if is_marked_stale(row):
+        return "marked"
+    if _get(row, "calc_version") != CALC_VERSION:
+        return "calc_version"
+    stored = _stored_definition_hash(row) if definition_hash is not None else None
+    if stored is not None:
+        return "definition_hash" if stored != definition_hash else None
+    if normalize_formula(_get(row, "formula_used")) != normalize_formula(effective_formula):
+        return "formula_text"
+    return None
+
+
 def is_effectively_stale(row: Any, effective_formula: str | None, definition_hash: str | None = None) -> bool:
     """逐行读者的过期判据：:func:`stale_clause` 的两条之一成立，或生成时定义与当前生效定义不同。
 
@@ -92,28 +130,36 @@ def is_effectively_stale(row: Any, effective_formula: str | None, definition_has
 
     ``definition_hash``（当前生效定义的哈希，S5 ADR-FPE-06）：行上有生成时的定义哈希时以哈希为准 ——
     公式文本相同而其他执行字段变了也算过期；存量行没有哈希、或调用方不给 ⇒ 退回按 ``formula_used`` 文本比较。
+
+    实现是 :func:`stale_reason` 的薄包装（唯一判据，见该函数说明）。
     """
-    if is_flag_stale(row):
-        return True
-    stored = _stored_definition_hash(row) if definition_hash is not None else None
-    if stored is not None:
-        return stored != definition_hash
-    return normalize_formula(_get(row, "formula_used")) != normalize_formula(effective_formula)
+    return stale_reason(row, effective_formula, definition_hash) is not None
 
 
 def row_status(row: Any, effective_formula: str | None, definition_hash: str | None = None) -> dict[str, Any]:
-    """逐行读者展示用：``is_stale``（:func:`is_effectively_stale`，含定义哈希）+ ``calc_error`` + ``blank_reason``。"""
-    stale = is_effectively_stale(row, effective_formula, definition_hash)
+    """逐行读者展示用：``is_stale`` + ``stale_reason`` / ``stale_reason_label`` + ``calc_error`` + ``blank_reason``。
+
+    🔴 既有三个键的名字与取值逐字不变（现有读者零回归，读者清单见
+    ``tests/formula_hub/test_report_freshness_readers.py``）；R2 只**追加**两个原因键，
+    未过期时两者为 ``None`` —— 不返回空串，也不返回 ``fresh`` 之类的伪类别。
+    """
+    reason = stale_reason(row, effective_formula, definition_hash)
     return {
-        "is_stale": stale,
+        "is_stale": reason is not None,
+        "stale_reason": reason,
+        "stale_reason_label": STALE_REASONS.get(reason) if reason else None,
         "calc_error": _get(row, "calc_error") or None,
         "blank_reason": _get(row, "blank_reason") or None,
     }
 
 
 def status_note(status: Mapping[str, Any]) -> str:
-    """导出用的一格说明：「已过期」「计算失败：…」「留空：…」按此顺序以「；」连接；三者皆无 ⇒ 空串。"""
-    parts = ["已过期"] if status.get("is_stale") else []
+    """导出用的一格说明：「已过期（原因）」「计算失败：…」「留空：…」按此顺序以「；」连接；三者皆无 ⇒ 空串。
+
+    带得出原因就写「已过期（公式定义已变化）」；拿不到原因（旧调用方只给 ``is_stale``）仍写「已过期」。
+    """
+    label = STALE_REASONS.get(str(status.get("stale_reason") or "")) or status.get("stale_reason_label")
+    parts = [f"已过期（{label}）" if label else "已过期"] if status.get("is_stale") else []
     if status.get("calc_error"):
         parts.append(f"计算失败：{status['calc_error']}")
     if status.get("blank_reason"):

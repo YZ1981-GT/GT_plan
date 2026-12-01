@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any, Literal
 
 import sqlalchemy as sa
@@ -210,16 +211,42 @@ async def list_domains(current_user: User = Depends(get_current_user)):
     return {"domains": domains_out, "is_admin": _is_admin(current_user)}
 
 
+def _parse_publish_cursor(cursor: str | None) -> tuple[Any, uuid.UUID] | None:
+    """翻页游标 ``"<published_at ISO>|<id>"`` → ``(datetime, UUID)``；坏游标 400 而不是静默当第一页。
+
+    静默忽略会让「点下一页却又回到第一页」，用户无从判断是没有更多还是参数坏了。
+    """
+    if not cursor:
+        return None
+    head, _, tail = cursor.partition("|")
+    try:
+        return datetime.fromisoformat(head), uuid.UUID(tail)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail={"code": "bad_cursor", "message": "翻页游标格式无效"}) from None
+
+
 @router.get("/publishes")
 async def get_publishes(domain: str | None = Query(None, max_length=32), scope: str | None = Query(None, max_length=40),
                         status: Literal["published", "pending", "rejected"] | None = Query(None),
-                        limit: int = Query(50, ge=1, le=200), db: AsyncSession = Depends(get_db),
+                        limit: int = Query(50, ge=1, le=200),
+                        cursor: str | None = Query(None, max_length=80, description="上一页末条的 next_cursor"),
+                        db: AsyncSession = Depends(get_db),
                         current_user: User = Depends(get_current_user)):
-    """发布记录：任何登录用户可调，结果按查看人过滤并裁掉他项目信息（需求 7.4，ADR-FHIC-20）。"""
+    """发布记录：任何登录用户可调，结果按查看人过滤并裁掉他项目信息（需求 7.4，ADR-FHIC-20）。
+
+    分页（R7）：游标式。``next_cursor`` 非空表示可能还有更早的记录；为空表示到底了。
+    只有本页恰好满 ``limit`` 条、且末条有 ``published_at`` 时才给游标 —— 候选记录
+    ``published_at`` 为空，拿不到可比较的游标，这时如实不给（不造一个会漏数据的游标）。
+    """
     if domain:
         _domain(domain)
     viewer = await Viewer.load(db, current_user)
-    return {"items": await list_publishes(db, viewer=viewer, domain=domain, scope=scope, status=status, limit=limit)}
+    items = await list_publishes(db, viewer=viewer, domain=domain, scope=scope, status=status,
+                                 limit=limit, before=_parse_publish_cursor(cursor))
+    next_cursor = None
+    if len(items) == limit and items[-1].get("published_at"):
+        next_cursor = f"{items[-1]['published_at']}|{items[-1]['id']}"
+    return {"items": items, "next_cursor": next_cursor}
 
 
 @router.post("/candidates/{publish_id}/preview")
@@ -332,6 +359,49 @@ async def resolve(project_id: uuid.UUID, body: ResolveBody, db: AsyncSession = D
     # recalc_domains：有效定义真的变了、会重算的域（全选「保留本项目」时为空 ⇒ 前端不能说「会按新定义重算」）
     return {**{k: v for k, v in result.items() if k != "events"},
             "recalc_domains": sorted({ev["domain"] for ev in events})}
+
+
+class PropagationRetryBody(BaseModel, extra="forbid"):
+    """人工重试请求体（R5.1）：不传 ``outbox_ids`` = 重试本项目全部失败条目。"""
+
+    outbox_ids: list[uuid.UUID] | None = Field(None, max_length=50)
+
+
+class DeadLetterRequeueBody(BaseModel, extra="forbid"):
+    """死信重投请求体（R5.4）：不传 ``dlq_ids`` = 重投本项目全部未处理死信。"""
+
+    dlq_ids: list[uuid.UUID] | None = Field(None, max_length=50)
+
+
+@project_router.post("/propagation/retry")
+async def retry_propagation(project_id: uuid.UUID, body: PropagationRetryBody,
+                            db: AsyncSession = Depends(get_db),
+                            current_user: User = Depends(require_project_access("edit"))):
+    """重投本项目失败的公式联动事件（R5.1~R5.3）。
+
+    走既有唯一派发口；不属于本项目的 ``outbox_id`` 显式拒绝（404），不静默跳过。
+    """
+    from app.services.formula_settings.propagation_retry import retry_failed
+
+    result = await _run(db, retry_failed(db, project_id, outbox_ids=body.outbox_ids,
+                                          user_id=current_user.id))
+    await db.commit()
+    return result
+
+
+@project_router.post("/propagation/dead-letters/requeue")
+async def requeue_propagation_dead_letters(
+    project_id: uuid.UUID, body: DeadLetterRequeueBody, db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """把本项目未处理的公式域死信重新入队（R5.4）；提交后立即投递。"""
+    from app.services.formula_settings.propagation_retry import requeue_dead_letters
+
+    result = await _run(db, requeue_dead_letters(db, project_id, dlq_ids=body.dlq_ids,
+                                                  user_id=current_user.id))
+    await db.commit()
+    await publish_pending(db)
+    return result
 
 
 @project_router.get("/apply-targets")

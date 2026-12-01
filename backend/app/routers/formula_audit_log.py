@@ -12,6 +12,7 @@ API:
 import json
 import uuid
 from datetime import datetime, timezone
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -74,7 +75,12 @@ async def get_audit_log(
     module: str = '',
     row_code: str = '',
     legacy_without_year: bool = Query(False, description="同时返回载荷无 year 字段的旧条目"),
-    limit: int = 100,
+    # 🔴 必须用 Annotated 而不是 `limit: int = Query(100, ...)`：本函数有一批**直接以普通函数
+    # 调用**它的既有测试（不经 HTTP）。写成 `= Query(...)` 时直调拿到的默认值是 `Query` 对象，
+    # 会被当 SQL 参数绑定并抛 `type 'Query' is not supported`（实测 13 个用例红）。
+    # Annotated 形式下默认值仍是普通 int，HTTP 层照样做 422 校验。
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0, description="跳过的条数（翻页用）")] = 0,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("readonly")),
 ):
@@ -82,6 +88,18 @@ async def get_audit_log(
 
     按 ``payload->>'year'`` 过滤，只返回本年度条目。
     ``legacy_without_year=true`` 时同时返回载荷无 ``year`` 字段的旧条目。
+
+    分页（spec formula-explainability-and-operability-closure R7）：``limit`` + ``offset``。
+    返回体保持**裸数组**不变（唯一消费方是公式历史页；改成分页信封是破坏性变更，
+    收益只有一个总数）。拿满 ``limit`` 条即表示可能还有更早的，界面给「加载更多」。
+
+    🔴 ``limit`` 原先是 `int = 100` **没有上界**，而每条还要算 ``current_version``
+    （逐条查当前修订号）⇒ 一个 `limit=100000` 的请求就能把连接池和 CPU 打满。
+    现在钉在 ≤200。
+
+    已知取舍：按 ``ts DESC`` 的 OFFSET 翻页期间若有新留痕写入（新条目排在最前），
+    下一页可能重复一条。审计留痕是追加写、浏览期间新增罕见，故不引入游标；
+    真要精确可按 (ts, id) 做 keyset。
     """
     is_pg = _is_postgres(db)
     year_str = str(year)
@@ -128,8 +146,10 @@ async def get_audit_log(
             query += " AND json_extract(payload, '$.row_code') = :rc"
         params["rc"] = row_code
 
-    query += " ORDER BY ts DESC LIMIT :lim"
+    # ts 可能相同（同一次发布写多条）⇒ 带上 id 让顺序在两页之间稳定
+    query += " ORDER BY ts DESC, id DESC LIMIT :lim OFFSET :off"
     params["lim"] = limit
+    params["off"] = offset
 
     result = await db.execute(text(query), params)
     rows = result.fetchall()

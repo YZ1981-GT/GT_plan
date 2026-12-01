@@ -31,6 +31,10 @@ export const projectFormulaSettings = {
   pending: (pid: string) => `/api/projects/${pid}/formula-settings/pending`,
   /** GET 本项目公式变更的联动（传播）状态：处理中 / 失败（含原因）/ 已完成、未处理死信数 */
   propagation: (pid: string) => `/api/projects/${pid}/formula-settings/propagation`,
+  /** POST 人工重投失败的公式联动事件（不传 outbox_ids = 全部失败条目） */
+  propagationRetry: (pid: string) => `/api/projects/${pid}/formula-settings/propagation/retry`,
+  /** POST 把未处理的公式域死信重新入队（不传 dlq_ids = 全部未处理死信） */
+  propagationRequeue: (pid: string) => `/api/projects/${pid}/formula-settings/propagation/dead-letters/requeue`,
   /** POST 处理待确认（采用新上游 / 保留本项目 / 手工修改） */
   resolve: (pid: string) => `/api/projects/${pid}/formula-settings/pending/resolve`,
   /** GET `?domain=` 「应用到指定项目」可选目标 */

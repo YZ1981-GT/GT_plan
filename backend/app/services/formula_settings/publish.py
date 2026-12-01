@@ -351,7 +351,8 @@ def _redact(item: dict[str, Any], member_text: set[str]) -> dict[str, Any]:
 
 
 async def list_publishes(db: AsyncSession, *, viewer: Viewer, domain: str | None = None, scope: str | None = None,
-                         status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+                         status: str | None = None, limit: int = 50,
+                         before: tuple[Any, uuid.UUID] | None = None) -> list[dict[str, Any]]:
     """发布记录，按 (published_at, id) 倒序；非 admin 只返回可见记录并裁掉他项目信息（需求 7.4，ADR-FHIC-20）。
 
     非 admin 可见：①已发布的全局记录；②全局候选（待审核 / 已驳回）—— 提交人本人，或本人是来源项目成员；
@@ -359,6 +360,13 @@ async def list_publishes(db: AsyncSession, *, viewer: Viewer, domain: str | None
     PostgreSQL 把 ①~③ 下推为 SQL 条件，④ 逐条判定；SQLite（单测）四条都在 Python 判定。过滤后不足 ``limit`` 条时，
     以本批最后一条的 (published_at, id) 为游标取下一批（每批 ``limit`` 条），直到满 ``limit`` 或没有更多 ——
     最近 ``limit`` 条都不可见时第一页仍是其后的可见记录。
+
+    ``before``（spec formula-explainability-and-operability-closure R7）= 翻页游标
+    ``(published_at, id)``，只返回严格早于它的记录。
+
+    🔴 **为什么是游标而不是 OFFSET**：非 admin 的可见性④是在 Python 里逐条判定的，
+    SQL 的 OFFSET 作用在**过滤前**的行上 ⇒ 第二页会跳过/重复不定数量的可见记录。
+    游标加在 ``base`` 上，admin 直取与非 admin 扫描两条路径都受同一条件约束。
     """
     limit = max(1, min(limit, 200))
     base = sa.select(FormulaPublish)
@@ -368,6 +376,11 @@ async def list_publishes(db: AsyncSession, *, viewer: Viewer, domain: str | None
         base = base.where(FormulaPublish.scope == scope)
     if status:
         base = base.where(FormulaPublish.status == status)
+    if before is not None:
+        before_at, before_id = before
+        base = base.where(sa.or_(FormulaPublish.published_at < before_at,
+                                 sa.and_(FormulaPublish.published_at == before_at,
+                                         FormulaPublish.id < before_id)))
     order = (FormulaPublish.published_at.desc(), FormulaPublish.id.desc())
     if viewer.admin:
         return [publish_to_dict(r) for r in (await db.execute(base.order_by(*order).limit(limit))).scalars()]

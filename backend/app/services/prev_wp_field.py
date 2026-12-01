@@ -170,16 +170,18 @@ class PriorWpFieldResolver:
         source = await self.source()
         if source.project_id is None:
             return PrevFieldValue(None, source.reason, expression)
-        from app.services.wp_formula_eval_service import evaluate_wp_formula_expression
+        from app.services.wp_formula_eval_service import evaluate_wp_formula_value
 
         expression = _rewrite_tb_calls(expression)
         try:
             async with self.db.begin_nested():
-                value, errors = await evaluate_wp_formula_expression(
+                # 安全入口：取不到数返回 None，不给占位 0（原函数的 Decimal 在失败时是占位值）
+                value, errors = await evaluate_wp_formula_value(
                     self.db, project_id=source.project_id, year=source.year, expression=expression)
         except Exception as exc:  # noqa: BLE001
             logger.warning("上年数据求值失败 %s: %s", expression, exc)
             return PrevFieldValue(None, f"上年数据求值失败：{exc}", expression)
-        if errors:
+        if value is None:
+            # 与改造前逐字等价：原先判 `if errors`，而安全入口恰在 errors 非空时返 None
             return PrevFieldValue(None, "上年数据求值失败：" + "；".join(errors), expression)
         return PrevFieldValue(value, "", expression)

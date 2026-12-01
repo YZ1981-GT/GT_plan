@@ -305,3 +305,93 @@ describe('CellTraceDialog — 最终来源', () => {
     expect(html).toContain("SUM(TB('1001'")
   })
 })
+
+// ─── 公式来源信封展开（spec formula-explainability-and-operability-closure R1）────────────
+//
+// 后端 `note_cell_sources` 早已返回 `formula_provenance`（含 `error_code`、`inputs`）、
+// `formula_run.error_summary` 与 `inputs_redacted`，改造前弹窗只显示「已采用 / 未采用 + 最终状态」。
+// 展示格式化与报表侧 `ReportProvenanceTooltip` 共用 `utils/provenanceDisplay`，不写第二份。
+
+describe('CellTraceDialog — 公式来源信封展开', () => {
+  function mountWithProvenance(extra: Record<string, unknown>) {
+    routeGet({ '/cell-sources': { ...sourcesResp, ...extra } })
+    const wrapper = mount(CellTraceDialog, {
+      props: {
+        modelValue: true, noteId: 'n9', rowIdx: 3, colIdx: 0, projectId: 'p1', year: 2025, noteSection: '五、1',
+        sourceRef: { tableIndex: 0, row: 3, col: 0, subTableKey: '货币资金', valueKey: 'end_amount' },
+      },
+      global: globalStubs,
+    })
+    return wrapper
+  }
+
+  it('计算失败时显示稳定错误码与运行级错误，二者分行', async () => {
+    const wrapper = mountWithProvenance({
+      formula_provenance: {
+        value_state: 'failed',
+        calculation_applied: false,
+        last_calculation: { calculation_status: 'failed', error_code: 'NOTE_FORMULA_NO_VALUE', input_count: 0 },
+      },
+      formula_run: { status: 'partial', error_summary: '本章节 2 格公式未取到数', failed_count: 2 },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-test="provenance-error-code"]').text()).toContain('NOTE_FORMULA_NO_VALUE')
+    const runError = wrapper.get('[data-test="provenance-run-error"]').text()
+    expect(runError).toContain('本章节 2 格公式未取到数')
+    // 附注的失败计数单位是「格」，不是报表侧的「行」
+    expect(runError).toContain('本次 2 格失败')
+  })
+
+  it('逐项展示取数明细，超上限只报剩余条数', async () => {
+    const inputs = Array.from({ length: 14 }, (_, i) => ({
+      kind: 'TB', key: `100${i}|期末余额`, value: `${i}.00`, source_ref: `trial_balance:100${i}`,
+    }))
+    const wrapper = mountWithProvenance({
+      formula_provenance: {
+        value_state: 'auto',
+        calculation_applied: true,
+        last_calculation: { calculation_status: 'succeeded', input_count: 14, inputs },
+      },
+    })
+    await flushPromises()
+    const panel = wrapper.get('[data-test="provenance-inputs"]')
+    expect(panel.findAll('.gt-cell-source-input')).toHaveLength(12)
+    expect(panel.text()).toContain('TB · 1000|期末余额')
+    expect(panel.text()).toContain('另有 2 项未展示')
+  })
+
+  it('截断与脱敏同时提示；空值输入显示「空」', async () => {
+    const wrapper = mountWithProvenance({
+      formula_provenance: {
+        value_state: 'auto',
+        calculation_applied: true,
+        last_calculation: {
+          calculation_status: 'succeeded',
+          input_count: 300,
+          inputs_truncated: true,
+          inputs: [{ kind: 'REPORT', key: 'BS-002|本期', value: null }],
+        },
+      },
+      inputs_redacted: true,
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-test="provenance-truncated"]').text()).toContain('展示已截断')
+    expect(wrapper.html()).toContain('部分跨项目输入因权限已脱敏')
+    expect(wrapper.get('[data-test="provenance-inputs"]').text()).toContain('空')
+    expect(wrapper.get('[data-test="provenance-inputs"]').text()).toContain('另有 299 项未展示')
+  })
+
+  it('成功且无运行错误时不渲染失败原因与运行错误行', async () => {
+    const wrapper = mountWithProvenance({
+      formula_provenance: {
+        value_state: 'auto',
+        calculation_applied: true,
+        last_calculation: { calculation_status: 'succeeded', input_count: 1, error_code: null },
+      },
+      formula_run: { status: 'succeeded', error_summary: null, failed_count: 0 },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-test="provenance-error-code"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="provenance-run-error"]').exists()).toBe(false)
+  })
+})

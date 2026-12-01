@@ -16,13 +16,17 @@
         <el-option label="执行" value="execute" />
         <el-option label="回滚" value="rollback" />
       </el-select>
-      <el-button size="small" :loading="loading" @click="loadHistory">🔄 刷新</el-button>
-      <span class="gt-fh-count">共 {{ filteredEntries.length }} 条记录</span>
+      <!-- 🔴 必须写成 loadHistory()：@click 会把 PointerEvent 当第一个实参传进去，
+           直接绑 `loadHistory` 会让 `append` 收到一个真值 ⇒ 刷新变成追加（列表翻倍） -->
+      <el-button size="small" :loading="loading" @click="loadHistory()">🔄 刷新</el-button>
+      <span class="gt-fh-count">
+        共 {{ filteredEntries.length }} 条记录{{ hasMore ? '（还有更早的未加载）' : '' }}
+      </span>
     </div>
 
     <div v-if="loadError" class="gt-fh-load-error">
       <el-alert :title="loadError" type="error" :closable="false" show-icon />
-      <el-button size="small" :loading="loading" @click="loadHistory">重试</el-button>
+      <el-button size="small" :loading="loading" @click="loadHistory()">重试</el-button>
     </div>
 
     <!-- 时间线 -->
@@ -82,6 +86,14 @@
     <!-- 空状态 -->
     <el-empty v-else-if="!loading && !loadError" description="暂无公式变更记录" />
 
+    <!-- R7：还有更早的变更时给「加载更早」；筛选只作用在已加载的条目上，这里说明清楚 -->
+    <div v-if="hasMore && !loadError" class="gt-fh-more">
+      <el-button size="small" :loading="loading" data-testid="fh-load-more" @click="loadHistory(true)">
+        加载更早的变更
+      </el-button>
+      <span class="gt-fh-more-hint">上方筛选只作用于已加载的记录</span>
+    </div>
+
     <!-- 加载中 -->
     <div v-if="loading" style="text-align: center; padding: 40px;">
       <el-icon class="is-loading" :size="24"><Loading /></el-icon>
@@ -137,6 +149,8 @@ const emit = defineEmits<{
 const loading = ref(false)
 const loadError = ref('')
 const entries = ref<HistoryEntry[]>([])
+/** 本页拿满 ⇒ 可能还有更早的变更（后端返回裸数组、无总数，R7） */
+const hasMore = ref(false)
 const filterRowCode = ref('')
 const filterAction = ref('')
 const rollingBack = ref<string | null>(null)
@@ -154,10 +168,25 @@ const filteredEntries = computed(() => {
 })
 
 let loadSequence = 0
+/** 每页条数（后端上限 200）。spec formula-explainability-and-operability-closure R7 */
+const PAGE_SIZE = 200
 
-async function loadHistory() {
+/**
+ * 加载历史。`append=true` 时接着往后取一页。
+ *
+ * 改造前固定 `limit: 200` 且无 offset ⇒ 公式改动超过 200 次后，更早的变更在界面上
+ * **完全不存在**，而用户看到的是一张「完整」的历史表 —— 对以留痕为生命线的模块，
+ * 这是「看不见就等于没发生」。
+ *
+ * 「还有更多」的判据：本页恰好拿满 `PAGE_SIZE`（后端返回裸数组，没有总数；
+ * 不为了一个总数把返回体改成信封 —— 那是破坏性变更）。
+ */
+async function loadHistory(append = false) {
   const sequence = ++loadSequence
-  entries.value = []
+  if (!append) {
+    entries.value = []
+    hasMore.value = false
+  }
   loadError.value = ''
   if (!props.projectId || !props.year) {
     loading.value = false
@@ -166,15 +195,17 @@ async function loadHistory() {
   loading.value = true
   try {
     const data = await api.get(formulaAuditLog.list(props.projectId, props.year), {
-      params: { limit: 200 },
+      params: { limit: PAGE_SIZE, offset: append ? entries.value.length : 0 },
       _silent: true,
       _dedupe: false,
     } as any)
     if (sequence !== loadSequence) return
-    entries.value = Array.isArray(data) ? data : []
+    const page: HistoryEntry[] = Array.isArray(data) ? data : []
+    entries.value = append ? [...entries.value, ...page] : page
+    hasMore.value = page.length === PAGE_SIZE
   } catch (error: any) {
     if (sequence !== loadSequence) return
-    entries.value = []
+    if (!append) entries.value = []
     if (error?.code !== 'ERR_CANCELED' && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
       loadError.value = formulaErrorText(error, '公式历史加载失败')
     }
@@ -356,6 +387,17 @@ watch(() => [props.projectId, props.year], () => {
   font-size: 12px;
   color: var(--gt-color-text-tertiary);
   margin-left: auto;
+}
+.gt-fh-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.gt-fh-more-hint {
+  font-size: 12px;
+  color: var(--gt-color-text-tertiary);
 }
 .gt-fh-timeline {
   max-height: calc(100vh - 400px);

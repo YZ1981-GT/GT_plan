@@ -120,12 +120,17 @@
               @changed="onFormulaSettingsChanged" />
             <el-button size="small" @click="onImportPresetFormulas" :loading="loadingData">📥 导入预设</el-button>
             <el-button size="small" @click="onExportFormulaTemplate">📤 导出模板</el-button>
+            <!-- spec formula-explainability-and-operability-closure R6：写动作在只读态必须禁用。
+                 运行时 guardFormulaMutation 仍然保留（纵深防御）；这里解决的是「按钮可点、点了只弹提示」。 -->
             <el-button v-if="isNoteDomainNodeKey(selectedNodeKey)" size="small" type="primary" plain
-              data-testid="fm-note-edit" :disabled="!noteEditTarget"
+              data-testid="fm-note-edit" :disabled="formulaReadOnly || !noteEditTarget"
               :title="noteEditTarget ? '' : '请先在左侧选择具体的附注章节'" @click="openNoteFormulaEditor()">✏️ 编辑本章节公式</el-button>
-            <el-button size="small" @click="onAddFormulaRow">+ 新增公式</el-button>
-            <el-button size="small" @click="onSaveAllFormulas" :loading="applying">💾 保存</el-button>
-            <el-button size="small" type="primary" class="gt-fm-apply-btn" @click="onApplyFormulas" :loading="applying">⚡ 应用自动运算</el-button>
+            <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
+            <el-button size="small" :disabled="formulaReadOnly" @click="onSaveAllFormulas" :loading="applying">💾 保存</el-button>
+            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly" @click="onApplyFormulas" :loading="applying">⚡ 应用自动运算</el-button>
+            <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
+              当前账号只有公式查看权限，不能修改或执行公式
+            </span>
           </div>
         </div>
 
@@ -237,9 +242,10 @@
                       size="small"
                       type="warning"
                       text
+                      :disabled="formulaReadOnly"
                       @click="onRestorePresetFormula(row)"
                     >↺ 恢复预设</el-button>
-                    <el-button size="small" type="danger" text @click="onDeleteUserFormula(row)">删除</el-button>
+                    <el-button size="small" type="danger" text :disabled="formulaReadOnly" @click="onDeleteUserFormula(row)">删除</el-button>
                   </template>
                 </el-table-column>
               </el-table>
@@ -390,7 +396,7 @@
           </el-table-column>
           <el-table-column label="操作" width="120" align="center">
             <template #default="{ row }">
-              <el-button v-if="canRestoreRow(row)" size="small" link @click.stop="onRestoreGlobal(row)">恢复全局</el-button>
+              <el-button v-if="canRestoreRow(row)" size="small" link :disabled="formulaReadOnly" @click.stop="onRestoreGlobal(row)">恢复全局</el-button>
               <!-- Task 1.4 / ADR-FMC-02：surfaced/extraction 只读投影 —— 不渲染「编辑」按钮，
                    仅标「只读」，避免把后端 readonly:true 的说明投影当成可编辑权威公式。 -->
               <el-tooltip v-if="isReadonlyProjectionRow(row)" content="取数/溯源说明投影，只读不可编辑" placement="top">
@@ -399,7 +405,7 @@
               <el-tooltip v-else-if="_isRowOwnedByPush(row)" content="此单元格由系统公式推送维护，不可编辑" placement="top">
                 <el-button size="small" link disabled>编辑</el-button>
               </el-tooltip>
-              <el-button v-else size="small" link type="primary" @click.stop="startEdit(row)">编辑</el-button>
+              <el-button v-else size="small" link type="primary" :disabled="formulaReadOnly" @click.stop="startEdit(row)">编辑</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -4163,6 +4169,13 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
   background: var(--gt-color-primary-bg);
   border-top: 1px solid var(--gt-color-border-info);
 }
+/* 只读提示：写动作全部禁用时说明原因（R6），否则按钮灰掉没有任何解释 */
+.gt-fm-readonly-hint {
+  font-size: var(--gt-font-size-xs);
+  color: var(--gt-color-text-secondary);
+  align-self: center;
+}
+
 /* 应用自动运算按钮蓝色 */
 .gt-fm-dialog .gt-fm-apply-btn {
   background: linear-gradient(135deg, #2d5a87, #3a7cb8) !important;

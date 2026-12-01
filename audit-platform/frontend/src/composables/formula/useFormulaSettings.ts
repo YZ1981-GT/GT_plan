@@ -179,6 +179,34 @@ export interface PropagationStatus {
   last_published_at: string | null
   recent_failures: PropagationFailure[]
 }
+/** 人工重试逐条回执（后端 `propagation_retry.retry_failed().items`） */
+export interface PropagationRetryItem {
+  outbox_id: string
+  /** 本次是否真的派发成功（false = 仍失败，`last_error` 带原因） */
+  ok: boolean
+  domain?: string
+  year?: number | null
+  /** 由 `publish_one` 累加；人工重试失败同样 +1，不绕过自动重试上限 */
+  attempt_count?: number
+  status?: string
+  last_error?: string | null
+  /** 调用 `publish_one` 本身抛错时才有（与 `last_error` 互补） */
+  error?: string
+}
+/** `POST …/propagation/retry` 回执（R5.1） */
+export interface PropagationRetryResult {
+  project_id: string
+  requested: number
+  succeeded: number
+  failed: number
+  items: PropagationRetryItem[]
+}
+/** `POST …/propagation/dead-letters/requeue` 回执（R5.4） */
+export interface DeadLetterRequeueResult {
+  project_id: string
+  requeued: number
+  items: Array<{ dlq_id: string; outbox_id: string; year: number | null; failure_reason: string | null }>
+}
 export interface Resolution {
   item_id: string
   choice: ResolutionChoice

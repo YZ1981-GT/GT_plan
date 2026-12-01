@@ -12,7 +12,8 @@ import {
 } from '@/services/apiPaths'
 import type {
   ApplyTarget, ApplyTargetKind, CheckCatalogQuery, CheckRuleSource, Decisions, Definition, EffectiveResult, FormulaDomainInfo,
-  FormulaTemplateInfo, GlobalSlot, PendingItem, PropagationStatus, PublishRecord, Resolution, SlotChange, SyncPreview,
+  DeadLetterRequeueResult,
+  FormulaTemplateInfo, GlobalSlot, PendingItem, PropagationRetryResult, PropagationStatus, PublishRecord, Resolution, SlotChange, SyncPreview,
   TemplateDetail,
   TemplateSubscriber, TemplateSubscription, TemplateVersion, TemplateDiff, TemplateDiffChange,
 } from '@/composables/formula/useFormulaSettings'
@@ -33,8 +34,9 @@ export const formulaSettingsApi = {
   publishGlobal: (domain: string, body: {
     scope: string; changes: SlotChange[]; decisions: Decisions; request_id: string; note?: string
   }) => api.post<Record<string, any>>(P.globalPublish(domain), body, silent()),
-  publishes: (params: { domain?: string; scope?: string; status?: string; limit?: number } = {}) =>
-    api.get<{ items: PublishRecord[] }>(P.publishes, silent({ params })),
+  /** `cursor` = 上一页的 `next_cursor`（R7 游标翻页）；`next_cursor` 为空表示没有更早的记录 */
+  publishes: (params: { domain?: string; scope?: string; status?: string; limit?: number; cursor?: string } = {}) =>
+    api.get<{ items: PublishRecord[]; next_cursor: string | null }>(P.publishes, silent({ params })),
   candidatePreview: (id: string) => api.post<SyncPreview>(P.candidatePreview(id), {}, silent()),
   reviewCandidate: (id: string, body: { approve: boolean; decisions?: Decisions; note?: string }) =>
     api.post<Record<string, any>>(P.candidateReview(id), body, silent()),
@@ -45,6 +47,14 @@ export const formulaSettingsApi = {
     api.get<{ project_id: string; count: number; items: PendingItem[] }>(PP.pending(pid), silent({ _dedupe: false })),
   /** 联动状态轮询：不去重（同页别的组件不会请求它，去重只会取消上一轮） */
   propagation: (pid: string) => api.get<PropagationStatus>(PP.propagation(pid), silent({ _dedupe: false })),
+  /** 人工重投失败的公式联动事件（R5.1）；不传 `outboxIds` = 本项目全部失败条目 */
+  retryPropagation: (pid: string, outboxIds?: string[]) =>
+    api.post<PropagationRetryResult>(PP.propagationRetry(pid),
+      outboxIds?.length ? { outbox_ids: outboxIds } : {}, silent()),
+  /** 死信重新入队（R5.4）；不传 `dlqIds` = 本项目全部未处理死信 */
+  requeueDeadLetters: (pid: string, dlqIds?: string[]) =>
+    api.post<DeadLetterRequeueResult>(PP.propagationRequeue(pid),
+      dlqIds?.length ? { dlq_ids: dlqIds } : {}, silent()),
   /** `recalc_domains`：有效定义真的变了（会重算）的域；全选「保留本项目」时为空 */
   resolve: (pid: string, resolutions: Resolution[]) =>
     api.post<{ resolved: Array<Record<string, any>>; recalc_domains?: string[] }>(PP.resolve(pid), { resolutions }, silent()),

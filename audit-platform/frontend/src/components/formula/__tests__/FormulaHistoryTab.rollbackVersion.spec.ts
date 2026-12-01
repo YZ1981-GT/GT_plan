@@ -54,8 +54,9 @@ describe('公式历史回滚：点按钮发出的请求带 expected_version', ()
     post.mockResolvedValue({ ok: true, restored_formula: ENTRY.old_formula })
     const w = mountTab()
     await flushPromises()
+    // spec formula-explainability-and-operability-closure R7：首屏多带一个 offset=0（翻页用）
     expect(get).toHaveBeenCalledWith(LIST_PATH, {
-      params: { limit: 200 },
+      params: { limit: 200, offset: 0 },
       _silent: true,
       _dedupe: false,
     })

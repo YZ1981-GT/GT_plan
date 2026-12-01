@@ -57,6 +57,7 @@
       </template>
     </section>
     <!-- S5 公式来源信封：显示 calculation_applied 与最终值状态 -->
+    <!-- R1：失败原因、运行错误与逐项取数明细同报表侧口径展开（共用 utils/provenanceDisplay） -->
     <section v-if="sources?.formula_provenance" class="gt-cell-source gt-cell-source--provenance" data-test="formula-provenance">
       <div class="gt-cell-source-final">
         <span class="gt-cell-source-final__label">公式来源信封</span>
@@ -64,6 +65,29 @@
           {{ sources.formula_provenance.calculation_applied ? '已采用' : '未采用' }}
         </el-tag>
         <span class="gt-cell-source-final__detail">{{ provenanceStateLabel }}</span>
+      </div>
+      <div v-if="provenanceErrorCode" class="gt-cell-source-final" data-test="provenance-error-code">
+        <span class="gt-cell-source-final__label">失败原因</span>
+        <span class="gt-cell-source-final__detail gt-cell-source--warn">{{ provenanceErrorCode }}</span>
+      </div>
+      <div v-if="provenanceRunError" class="gt-cell-source-final" data-test="provenance-run-error">
+        <span class="gt-cell-source-final__label">运行错误</span>
+        <span class="gt-cell-source-final__detail gt-cell-source--warn">{{ provenanceRunError }}</span>
+      </div>
+      <div v-if="provenanceInputs.length" class="gt-cell-source-inputs" data-test="provenance-inputs">
+        <div class="gt-cell-source-final__label">取数明细</div>
+        <div v-for="(item, idx) in provenanceInputs" :key="idx" class="gt-cell-source-input">
+          <span class="gt-cell-source-input__label" :title="item.sourceRef">{{ item.label }}</span>
+          <span class="gt-cell-source-input__value">{{ item.value }}</span>
+        </div>
+        <div v-if="provenanceHiddenInputs" class="gt-cell-source-final__detail">
+          另有 {{ provenanceHiddenInputs }} 项未展示
+        </div>
+      </div>
+      <div v-if="provenanceAttempt?.inputs_truncated" class="gt-cell-source-final__detail gt-cell-source--warn"
+        data-test="provenance-truncated">输入项过多，展示已截断</div>
+      <div v-if="sources.inputs_redacted" class="gt-cell-source-final__detail gt-cell-source--warn">
+        部分跨项目输入因权限已脱敏
       </div>
     </section>
     <OutputAttachmentLinks
@@ -228,6 +252,14 @@ import * as P from '@/services/apiPaths'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import OutputAttachmentLinks from '@/components/attachment/OutputAttachmentLinks.vue'
 import { fetchCellSources, stepStatus, type CellSourceRef, type CellSourcesResult } from './cellSources'
+import {
+  attemptErrorCode,
+  hiddenInputCount,
+  provenanceInputRows,
+  runErrorText,
+  valueStateLabel,
+  type ProvenanceAttempt,
+} from '@/utils/provenanceDisplay'
 
 interface BindingMeta {
   source?: string
@@ -374,20 +406,25 @@ const sources = ref<CellSourcesResult | null>(null)
 const sourcesLoading = ref(false)
 const sourcesError = ref<string | null>(null)
 
-// S5 公式来源信封：最终值状态标签
-const _VALUE_STATE_LABELS: Record<string, string> = {
-  auto: '自动计算并已采用',
-  manual: '人工填写',
-  locked: '已锁定',
-  kept: '保留旧值',
-  pending_confirm: '等待确认',
-  failed: '计算失败',
-}
+// S5 公式来源信封：展示格式化与报表侧 ReportProvenanceTooltip 共用一份（utils/provenanceDisplay），
+// 两处读的是同一个后端契约（redact_final_provenance 的输出），各写一份必然漂移。
 const provenanceStateLabel = computed(() => {
   const prov = sources.value?.formula_provenance
-  if (!prov) return ''
-  return _VALUE_STATE_LABELS[prov.value_state || ''] || prov.value_state || '暂无状态'
+  return prov ? valueStateLabel(prov) : ''
 })
+/** 当前值实际采用的那次计算优先；没有就看最近一次（与报表侧同口径）。 */
+const provenanceAttempt = computed<ProvenanceAttempt | null>(
+  () => sources.value?.formula_provenance?.last_calculation
+    || sources.value?.formula_provenance?.applied_attempt || null)
+const provenanceErrorCode = computed(() => attemptErrorCode(provenanceAttempt.value))
+/** 附注的失败计数字段是 `formula_run.failed_count`（报表侧是 `failed_rows`），单位是「格」。 */
+const provenanceRunError = computed(() => runErrorText({
+  errorSummary: sources.value?.formula_run?.error_summary,
+  failedCount: sources.value?.formula_run?.failed_count,
+}, '格'))
+const provenanceInputs = computed(() => provenanceInputRows(provenanceAttempt.value))
+const provenanceHiddenInputs = computed(
+  () => hiddenInputCount(provenanceAttempt.value, provenanceInputs.value.length))
 
 function sourcesErrorText(err: any): string {
   const status = err?.response?.status
@@ -489,6 +526,30 @@ watch(
 .gt-cell-source-meta {
   color: var(--el-text-color-secondary);
   word-break: break-word;
+}
+.gt-cell-source--warn {
+  color: var(--el-color-warning);
+}
+.gt-cell-source-inputs {
+  margin: 6px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--el-border-color-light);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.gt-cell-source-input {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: var(--gt-font-size-xs);
+}
+.gt-cell-source-input__label {
+  color: var(--el-text-color-secondary);
+  word-break: break-all;
+}
+.gt-cell-source-input__value {
+  flex: 0 0 auto;
+  font-family: 'Consolas', 'Courier New', monospace;
 }
 .gt-cell-source-meta {
   margin: 6px 0;

@@ -273,6 +273,9 @@ async def get_report_row_provenance(
         envelope=envelope,
         run=run_payload,
         stale=bool(freshness["is_stale"]),
+        # R2：过期原因与 is_stale 同源（``row_status`` 内部走 ``stale_reason``），界面不再只说「已变化」
+        stale_reason=freshness.get("stale_reason"),
+        stale_reason_label=freshness.get("stale_reason_label"),
         legacy=legacy or envelope is None,
         computed_by_label=computed_by_label,
         inputs_redacted=inputs_redacted,

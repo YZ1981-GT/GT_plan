@@ -6,14 +6,19 @@
 <template>
   <div class="gt-fpr" data-testid="formula-publish-records">
     <div class="gt-fpr-bar">
-      <el-select v-model="status" size="small" style="width: 140px" @change="load">
+      <!-- 🔴 必须写成 load()：el-select 的 change 会把新值当第一个实参传进去，
+           直接绑 `load` 会让 `append` 收到 'published' 这种真值 ⇒ 换筛选条件变成「追加 + 用旧游标」 -->
+      <el-select v-model="status" size="small" style="width: 140px" @change="load()">
         <el-option value="" label="全部状态" />
         <el-option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key" :label="label" />
       </el-select>
-      <el-select v-model="domain" size="small" clearable placeholder="全部公式域" style="width: 180px" @change="load">
+      <el-select v-model="domain" size="small" clearable placeholder="全部公式域" style="width: 180px" @change="load()">
         <el-option v-for="d in domains" :key="d.key" :value="d.key" :label="d.label" />
       </el-select>
-      <el-button size="small" :loading="loading" @click="load">刷新</el-button>
+      <el-button size="small" :loading="loading" @click="load()">刷新</el-button>
+      <span class="gt-fpr-count" data-testid="fpr-count">
+        已加载 {{ items.length }} 条{{ nextCursor ? '（还有更早的）' : '' }}
+      </span>
     </div>
     <el-table v-loading="loading" :data="items" size="small" border max-height="calc(100vh - 320px)" row-key="id"
       empty-text="暂无记录">
@@ -50,6 +55,10 @@
         </template>
       </el-table-column>
     </el-table>
+    <!-- R7：有更早记录时给「加载更多」；没有就不显示（不给一个点了没反应的按钮） -->
+    <div v-if="nextCursor" class="gt-fpr-more">
+      <el-button size="small" :loading="loading" data-testid="fpr-load-more" @click="load(true)">加载更早的记录</el-button>
+    </div>
     <FormulaPublishPreviewDialog v-model="previewVisible" :preview="preview" :loading="previewLoading"
       title="审核全局候选：发布前影响预览" submit-text="通过并发布" :hint="previewHint" :submit="onApprove" />
   </div>
@@ -77,6 +86,8 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const items = ref<PublishRecord[]>([])
 const loading = ref(false)
+/** 后端给的下一页游标；空串 = 没有更早的记录了（R7） */
+const nextCursor = ref('')
 const status = ref('')
 const domain = ref('')
 const preview = ref<SyncPreview | null>(null)
@@ -116,12 +127,26 @@ function impactSummary(r: PublishRecord): string {
   return parts.join('，')
 }
 
-async function load() {
+/** 每页条数（后端上限 200）；翻页用后端给的游标，不用 offset（见后端 `list_publishes` 注释） */
+const PAGE_SIZE = 100
+
+/**
+ * 取一页。`append=false` 为首页 / 换筛选条件（清空列表与游标）。
+ *
+ * spec formula-explainability-and-operability-closure R7：改造前固定取 100 条且没有
+ * 任何「还有更多」的提示 —— 记录超过 100 条时**更早的记录在界面上根本不存在**，
+ * 而用户看到的是一张「完整」的表。
+ */
+async function load(append = false) {
   loading.value = true
   try {
-    items.value = (await formulaSettingsApi.publishes({
-      status: status.value || undefined, domain: domain.value || undefined, limit: 100,
-    }))?.items || []
+    const resp = await formulaSettingsApi.publishes({
+      status: status.value || undefined, domain: domain.value || undefined, limit: PAGE_SIZE,
+      cursor: append ? (nextCursor.value || undefined) : undefined,
+    })
+    const page = resp?.items || []
+    items.value = append ? [...items.value, ...page] : page
+    nextCursor.value = resp?.next_cursor || ''
   } catch (e: any) {
     ElMessage.error(formulaErrorText(e, '加载发布记录失败'))
   } finally {
@@ -176,10 +201,13 @@ async function onReject(row: PublishRecord) {
   }
 }
 
-onMounted(load)
-defineExpose({ load })
+onMounted(() => load())
+// 对外只暴露「重新从第一页取」，不把 append 开关露出去（宿主传事件对象会误触发追加）
+defineExpose({ load: () => load() })
 </script>
 
 <style scoped>
 .gt-fpr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.gt-fpr-count { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary); margin-left: auto; }
+.gt-fpr-more { display: flex; justify-content: center; margin-top: 8px; }
 </style>

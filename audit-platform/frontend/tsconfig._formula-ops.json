@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@fixtures/*": ["../../backend/tests/fixtures/*"]
+    }
+  },
+  "include": [
+    "src/components/formula/settings/FormulaPropagationStatus.vue",
+    "src/components/formula/settings/FormulaSettingsToolbar.vue",
+    "src/components/formula/settings/FormulaPublishRecords.vue",
+    "src/components/formula/settings/__tests__/FormulaPropagationStatus.spec.ts",
+    "src/components/formula/FormulaHistoryTab.vue",
+    "src/components/formula/__tests__/formulaPagination.spec.ts",
+    "src/components/formula/__tests__/formulaReadOnlyAndRoleGuard.spec.ts",
+    "src/services/formulaSettingsApi.ts",
+    "src/services/apiPaths/formulaSettings.ts",
+    "src/composables/formula/useFormulaSettings.ts",
+    "src/env.d.ts"
+  ]
+}

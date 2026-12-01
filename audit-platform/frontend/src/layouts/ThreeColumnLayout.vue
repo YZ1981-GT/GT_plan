@@ -477,7 +477,10 @@ const FALLBACK_NAV = [
   { key: 'archive', label: '归档', icon: Box, path: '/archive', maturity: 'production', roles: ['admin', 'partner', 'manager'] },
   { key: 'attachments', label: '附件', icon: Paperclip, path: '/attachments', maturity: 'production', roles: ['admin', 'partner', 'manager', 'auditor'] },
   { key: 'template-library', label: '模板库', icon: Document, path: '/template-library', maturity: 'production', roles: ['admin', 'partner', 'manager', 'auditor', 'qc'] },
-  { key: 'formula-global', label: '全局公式', icon: Grid, path: '/settings/formula-global', maturity: 'production', roles: ['admin', 'partner', 'manager', 'auditor', 'qc'] },
+  // spec formula-explainability-and-operability-closure R6：补 eqcr —— 页面本身是只读的（写操作后端判权），
+  // 而 EQCR 技术复核人要复核公式定义却看不到入口。`signing_partner` 不是系统角色（只是
+  // `assignment_service.ROLE_MAP` 的项目分派角色键），写进来是死条目。
+  { key: 'formula-global', label: '全局公式', icon: Grid, path: '/settings/formula-global', maturity: 'production', roles: ['admin', 'partner', 'manager', 'auditor', 'qc', 'eqcr'] },
   { key: 'permissions', label: '权限管理', icon: UserFilled, path: '/settings/permissions', maturity: 'production', roles: ['admin'] },
   { key: 'departments', label: '部门管理', icon: OfficeBuilding, path: '/settings/departments', maturity: 'production', roles: ['admin'] },
   { key: 'operation-logs', label: '操作日志', icon: Document, path: '/settings/operation-logs', maturity: 'production', roles: ['admin'] },

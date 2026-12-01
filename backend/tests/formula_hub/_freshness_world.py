@@ -56,22 +56,25 @@ class Shape:
     override: str | None = None
     summary_stale: bool = False  # stale_clause（汇总类读者）
     row_stale: bool = False  # is_effectively_stale（逐行读者）
+    #: 逐行读者判过期时的原因码（``report_freshness.STALE_REASONS``）；未过期为 None。
+    #: R2 起逐行口径要把"为什么过期"也说清楚，夹具显式声明以便断言分类而不是只断言布尔。
+    row_stale_reason: str | None = None
 
 
 SHAPES: tuple[Shape, ...] = (
     Shape("FHT14-001", "存量行：计算版本为空（D13-A）", "TB('1001','期末余额')", "TB('1001','期末余额')", None,
-          summary_stale=True, row_stale=True),
+          summary_stale=True, row_stale=True, row_stale_reason="calc_version"),
     Shape("FHT14-002", "新鲜：生成时公式只差首尾空白", " TB('1002','期末余额') ", "TB('1002','期末余额')", CALC_VERSION),
     Shape("FHT14-003", "公式改了（尚未标过期）：只有逐行读者判过期", "TB('1121','期末余额')", "TB('1122','期末余额')",
-          CALC_VERSION, row_stale=True),
+          CALC_VERSION, row_stale=True, row_stale_reason="formula_text"),
     Shape("FHT14-004", "计算失败：保留旧值并标过期", "TB('1123','期末余额')", "TB('1123','期末余额')", CALC_VERSION,
-          is_stale=True, calc_error="除数为 0", summary_stale=True, row_stale=True),
+          is_stale=True, calc_error="除数为 0", summary_stale=True, row_stale=True, row_stale_reason="marked"),
     Shape("FHT14-005", "口径留空：金额为空、不过期", "TB('1131','期末余额')", "TB('1131','期末余额')", CALC_VERSION,
           blank_reason="取数超出合并口径"),
     Shape("FHT14-006", "本项目覆盖 = 生成时公式（准则行不同）⇒ 新鲜", "TB('1601','期末余额')", "TB('1602','期末余额')",
           CALC_VERSION, override="TB('1601','期末余额')"),
     Shape("FHT14-007", "旧计算版本", "TB('1701','期末余额')", "TB('1701','期末余额')", CALC_VERSION - 1,
-          summary_stale=True, row_stale=True),
+          summary_stale=True, row_stale=True, row_stale_reason="calc_version"),
 )
 BY_CODE = {s.code: s for s in SHAPES}
 SUMMARY_STALE = sorted(s.code for s in SHAPES if s.summary_stale)
