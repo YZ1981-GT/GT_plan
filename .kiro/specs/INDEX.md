@@ -547,7 +547,7 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
-| [`consolidation-autotree-formula-chain-integrity-closure`](_archive/192-consolidation-autotree-formula-chain-integrity-closure/tasks.md) | ✅ **60/60**（已归档 _archive/192）（自动树只读化、三码确认合同与左右联动完成，余 41） | **合并自动树与公式全链路一致性收口**：合并模块改三码只读树；三码全等确认可审计；修节点联动、局部 operation 与 stale 补偿；四表事件接耐久离屏披露；退役试算/报表/附注/底稿通用直写旁路。 |
+| [`i-cycle-runtime-wiring-and-disclosure-closure`](i-cycle-runtime-wiring-and-disclosure-closure/tasks.md) | **0/46** | **I 类运行取数、公式预设与披露附注闭环**：I1～I6 四表取数与报表同口径、科目映射诊断、当前页公式预设、上市/国企披露表结构对齐、附注推送动态行识别。 |
 | [`platform-global-display-settings-closure`](platform-global-display-settings-closure/tasks.md) | **19/29**（余 10） | **平台全局显示设置收口**：账号显示偏好、项目单位、度量合同、账套导入与正式导出边界。 |
 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/tasks.md) | **0/11**（余 11，其中 `*` 5 项需专用容量环境；B1/B4/C1 本机可开工） | **平台容量验收与重任务残留缺陷收口**（承接 `_archive/188` 交接）：六类安全计数探针·分布式负载机编排·6000 VU 梯度实跑与判定·PgBouncer 2%→100% 灰度脚本与实跑·多 worker 2/4/8 零丢失零重复·合并附注差额节点语义裁决与真实大项目基线·知识检索索引落地生产·流式路由 DB 作用域 111 条逐条迁移·TB 虚拟化交互契约与 canary。 |
 | [`onlyoffice-sheet-open-via-published-artifact`](onlyoffice-sheet-open-via-published-artifact/tasks.md) | **22/34**（余 12 项全部依赖治理前置/人的裁决/真环境） | **Sheet 级 OnlyOffice 改走 Published Representation**：建立显式 sheet→entry 映射，让单 sheet / 整册入口打开同一条 published artifact；目标 sheet 用 descriptor/actionLink 表达，不再复制模板、隐藏 sheet 或按 sheet 名猜父级；按 binding 状态逐入口 drain 旧 config/WOPI/callback。 |
