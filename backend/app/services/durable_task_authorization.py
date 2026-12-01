@@ -42,7 +42,7 @@ async def resolve_task_actor(
         return created_by
 
     # 按项目成员中 partner / manager 角色查找（角色数值越小越高级）
-    from app.models.core import ProjectAssignment
+    from app.models.staff_models import ProjectAssignment
 
     rows = (await db.execute(
         sa.select(ProjectAssignment.staff_id)
@@ -70,7 +70,7 @@ async def _can_edit(db: AsyncSession, user_id: UUID, project_id: UUID) -> bool:
         return False
     if user.role == "admin":
         return True
-    from app.models.core import ProjectAssignment
+    from app.models.staff_models import ProjectAssignment
 
     member = (await db.execute(
         sa.select(ProjectAssignment.id).where(
