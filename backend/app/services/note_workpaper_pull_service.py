@@ -24,6 +24,8 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.services.note_template_type_resolver import resolve_active_note_template_type
+
 logger = logging.getLogger(__name__)
 
 #: 每个章节回报的跳过原因条数上限（提示条只放得下几条）
@@ -148,7 +150,8 @@ async def _applicable_standards(db: AsyncSession, project_id: UUID) -> list[str]
 def manual_value_count(table_data: Any) -> int:
     """附注表格里人工填过的格数（``_cell_modes`` 为 manual / locked 且有值）。
 
-    旧生成器把不少格标成 manual 却没有值（重药安徽 八、5 十五张表全是空 manual 格）—— 只数有值的。
+    旧生成器把不少格标成 manual 却没有值（重药安徽 八、5 十五张表全是空 manual 格）—— 只数有值的；
+    数值 0 是用户明确填写的值，同样受首次接管保护。
     前端离屏同步据此判断：从未由底稿同步、又有人工填写的章节不拿底稿数据覆盖（同步后编辑器改显示披露表投影，
     人工填的模板表格会被盖住）。
     """
@@ -169,7 +172,8 @@ def manual_value_count(table_data: Any) -> int:
                 if mode not in ("manual", "locked") or not str(col).isdigit() or int(col) >= len(values):
                     continue
                 v = values[int(col)]
-                if v not in (None, "") and not (isinstance(v, (int, float)) and v == 0):
+                # 数值 0 也是审计师明确填写的结论，不能当成“空值”让首次底稿同步覆盖。
+                if v not in (None, ""):
                     count += 1
     return count
 
@@ -302,7 +306,7 @@ async def pull_sections(
     project = await db.get(Project, project_id)
     if project is None:
         raise LookupError("项目不存在")
-    variant = project.template_type or "soe"
+    variant = await resolve_active_note_template_type(db, project_id)
     by_section = codes_by_section(variant, sections)
     target_sections = list(by_section)
     supported = set(supported_wp_codes())

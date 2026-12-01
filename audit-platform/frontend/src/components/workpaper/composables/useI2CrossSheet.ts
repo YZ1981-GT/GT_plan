@@ -329,12 +329,12 @@ export function useI2CrossSheet(allResponses: Ref<Map<string, any>>): {
             sourceRowId: r.rowId,
           }))
 
+      // 按 wpCode 认来源；不带科目码（开发支出的科目码因项目而异，消费方 I1-5 也不读）
       window.dispatchEvent(new CustomEvent('development:capitalized-to-intangible', {
         detail: {
           amount: newVal,
           items,
           wpCode: 'I2',
-          accountCode: '1717',
         },
       }))
     }

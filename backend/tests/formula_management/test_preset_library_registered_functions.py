@@ -75,6 +75,20 @@ def _usable_cells() -> list[tuple[str, dict]]:
     return [(wp, c) for wp, c in _all_cells() if wp and (c.get("cell_ref") or "").strip() and c.get("formula")]
 
 
+def _usable_cells_with_sheet() -> list[tuple[str, str, dict]]:
+    """同 ``_usable_cells``，另带映射所在 sheet —— 预设去重键 ``dedup_key()`` 的第二段。
+
+    i-cycle-runtime-wiring-and-disclosure-closure 任务 10：workpaper 预设按 ``(page_key, sheet_name, target_cell)``
+    去重（同格不同页的预设不再被首个吞掉），report / note 的 sheet 为空、仍是旧两键口径。
+    """
+    data = json.loads(MAPPING_PATH.read_text(encoding="utf-8"))
+    return [
+        ((m.get("wp_code") or "").strip(), (m.get("sheet") or "").strip(), cell)
+        for m in data["mappings"] for cell in m.get("cells") or []
+        if (m.get("wp_code") or "").strip() and (cell.get("cell_ref") or "").strip() and cell.get("formula")
+    ]
+
+
 def _unregistered_by_source(entries: list[pl.PresetEntry]) -> dict[str, Counter]:
     registered = _registered()
     found: dict[str, Counter] = {}
@@ -115,8 +129,8 @@ def test_frozen_unregistered_names_still_occur():
 
 # ── （b）两条 TB_AUX 预设不变 ────────────────────────────────────────────────
 def test_two_tb_aux_presets_keep_formula_bytes():
-    oracle = {(f"workpaper:{wp}", c["cell_ref"].strip()): c["formula"] for wp, c in _usable_cells()
-              if "TB_AUX(" in c["formula"]}
+    oracle = {(f"workpaper:{wp}", sheet, c["cell_ref"].strip()): c["formula"]
+              for wp, sheet, c in _usable_cells_with_sheet() if "TB_AUX(" in c["formula"]}
     assert len(oracle) == 2 and sum("TB_AUX(" in (c.get("formula") or "") for _, c in _all_cells()) == 2
     groups = {"convert": pl.convert_prefill_presets(), "library": [e for e in _library() if e.source == PREFILL]}
     for label, entries in groups.items():

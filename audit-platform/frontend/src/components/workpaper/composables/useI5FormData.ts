@@ -7,10 +7,10 @@
  *
  * 职责：
  * - allResponses Map 加载 + saveImmediate + debouncedSave(2s) + saveBatch
- * - writebackTrialBalance（科目1911其他非流动资产，借方/资产类）
+ * - TB 回写走审定表显式发布门（科目来自本项目报表取数口径）
  * - selfLoad逻辑（render-config?force_component_type=i5-other-noncurrent-assets）
  * - projectContext加载（含business_category/applicable_standards）
- * - TB自动取数 unadjusted_amount → 审定表未审数（仅1911）
+ * - TB自动取数 unadjusted_amount → 审定表未审数（报表取数口径科目，取不到时不猜码）
  * - setTbValues → 从render策略seed或TB手动设置未审数
  */
 import { fetchTrialBalanceRows, tbSumUnder, type TrialBalanceRow } from '@/services/trialBalanceRows'
@@ -18,6 +18,7 @@ import { ref, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
 import { api } from '@/services/apiProxy'
+import { iCycleQueryCodes, pickITbSourceCodes } from './iCycleAccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +33,7 @@ export interface ProjectContext {
   applicable_standards?: string[]
 }
 
-/** I5仅一个科目1911其他非流动资产 */
+/** 字段名沿用旧契约；值是本项目报表取数口径里「其他非流动资产」的科目合计。 */
 export interface TbUnadjusted {
   otherNoncurrent1911: number
 }
@@ -40,9 +41,8 @@ export interface TbUnadjusted {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DEBOUNCE_MS = 2000
-const ACCOUNT_CODE_1911 = '1911'
 
-/** TB 数据（bundle 子组件契约） */
+/** TB 数据（bundle 子组件契约；字段名沿用旧契约，不代表科目码为 1911）。 */
 export interface I5TbData {
   unadjusted1911: number
   audited1911: number
@@ -225,14 +225,32 @@ export function useI5FormData(
    * 当 htmlData prop 为 null 时（bundle内嵌场景）自行调用。
    * 404 静默处理（_silent:true）。
    */
-  function _applyTbFromList(list: readonly TrialBalanceRow[]): void {
-    const code = ACCOUNT_CODE_1911
-    const u1911 = tbSumUnder(list, code, 'unadjusted_amount') ?? 0
-    const a1911 = tbSumUnder(list, code, 'audited_amount') ?? 0
+  function _applyTbFromList(list: readonly TrialBalanceRow[], codes: readonly string[]): void {
+    const unadjusted = tbSumUnder(list, codes, 'unadjusted_amount') ?? 0
+    const audited = tbSumUnder(list, codes, 'audited_amount') ?? 0
     // 资产负债类上年审定数 = 本年期初余额（端点没有 prior_* 字段，原先上年数恒 0）
-    const p1911 = tbSumUnder(list, code, 'opening_balance') ?? 0
-    tbData.value = { unadjusted1911: u1911, audited1911: a1911, priorAudited1911: p1911 }
-    tbUnadjusted.value = { otherNoncurrent1911: u1911 }
+    const prior = tbSumUnder(list, codes, 'opening_balance') ?? 0
+    tbData.value = { unadjusted1911: unadjusted, audited1911: audited, priorAudited1911: prior }
+    tbUnadjusted.value = { otherNoncurrent1911: unadjusted }
+  }
+
+  function _sheetHtmlValue(data: any, key: string): unknown {
+    for (const sheet of Array.isArray(data?.sheets) ? data.sheets : []) {
+      const value = sheet?.html_data?.[key]
+      if (value != null) return value
+    }
+    return undefined
+  }
+
+  function _projectMappedCodes(): string[] {
+    const source = pickITbSourceCodes(renderMeta.value) ?? pickITbSourceCodes(options?.htmlData?.value)
+    return source ? iCycleQueryCodes(source, 'I5') : []
+  }
+
+  /** 合并一个 responses 对象（{item_id: {...}}）到目标 Map —— 与 H 类宿主同款 */
+  function _mergeResponses(map: Map<string, ChecklistItem>, src: any): void {
+    if (!src || typeof src !== 'object') return
+    for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } as ChecklistItem : { item_id: k, remark: v } as ChecklistItem)
   }
 
   async function selfLoad(): Promise<void> {
@@ -243,12 +261,13 @@ export function useI5FormData(
     isLoading.value = true
     try {
       const html = options?.htmlData?.value
-      if (html?.allResponses) {
+      if (html) {
+        // 🔴 后端 render 把数据放在 responses_snapshot，allResponses 可能为空；
+        //    先合并 allResponses 再合并 responses_snapshot（后写胜出，与 H 类同款）。
         const map = new Map<string, ChecklistItem>()
-        for (const [k, v] of Object.entries(html.allResponses)) {
-          map.set(k, v as ChecklistItem)
-        }
-        allResponses.value = map
+        _mergeResponses(map, html.allResponses)
+        _mergeResponses(map, html.responses_snapshot)
+        if (map.size > 0) allResponses.value = map
         renderMeta.value = html
       } else {
         const res = await http.get(`/api/workpapers/${wpId.value}/render-config`, {
@@ -256,15 +275,17 @@ export function useI5FormData(
           _silent: true,
         } as any)
         const data = res.data?.data || res.data
-        renderMeta.value = data?.html_data ?? data ?? {}
+        const meta = data?.html_data ?? data ?? {}
+        renderMeta.value = {
+          ...meta,
+          tb_values: meta?.tb_values ?? _sheetHtmlValue(data, 'tb_values'),
+          tb_source_codes: meta?.tb_source_codes ?? _sheetHtmlValue(data, 'tb_source_codes'),
+        }
         const map = new Map<string, ChecklistItem>()
         if (data?.sheets && Array.isArray(data.sheets)) {
           for (const sheet of data.sheets) {
-            if (sheet.html_data?.allResponses) {
-              for (const [k, v] of Object.entries(sheet.html_data.allResponses)) {
-                map.set(k, v as ChecklistItem)
-              }
-            }
+            _mergeResponses(map, sheet.html_data?.allResponses)
+            _mergeResponses(map, sheet.html_data?.responses_snapshot)
           }
         }
         allResponses.value = map
@@ -309,26 +330,46 @@ export function useI5FormData(
   // ─── TB自动取数 unadjusted_amount ──────────────────────────────────────────
 
   /**
-   * 从 trial_balance 自动获取科目 1911 的未审数。
-   * 填入审定表"未审数"列。科目不存在时显示0+黄色warning。
+   * 按本项目报表取数口径的其他非流动资产科目取试算表未审 / 审定 / 期初数。
+   *
+   * 后端 render 的 `tb_values` 是同一映射口径的种子；试算表取数失败时才退回种子。
+   * 项目没有映射科目时不查不存在的科目码，金额保持 0，来源面板负责说明「本项目无此科目」。
    */
   async function _loadTbData(): Promise<void> {
     if (!projectId.value) return
 
-    const seeded1911 = renderMeta.value?.tb_values?.other_noncurrent_1911_unadjusted
-    if (seeded1911 != null) {
-      const u = Number(seeded1911) || 0
-      tbData.value = { unadjusted1911: u, audited1911: 0, priorAudited1911: 0 }
-      tbUnadjusted.value = { otherNoncurrent1911: u }
+    const seeds = renderMeta.value?.tb_values ?? {}
+    const seededUnadjusted = seeds.other_noncurrent_assets_unadjusted
+    const seededAudited = seeds.other_noncurrent_assets_audited
+    const applySeeds = (): boolean => {
+      if (seededUnadjusted == null && seededAudited == null) return false
+      const unadjusted = Number(seededUnadjusted) || 0
+      tbData.value = {
+        unadjusted1911: unadjusted,
+        audited1911: Number(seededAudited) || 0,
+        priorAudited1911: 0,
+      }
+      tbUnadjusted.value = { otherNoncurrent1911: unadjusted }
+      return true
+    }
+
+    const codes = _projectMappedCodes()
+    if (!codes.length) {
+      if (!applySeeds()) {
+        tbData.value = { unadjusted1911: 0, audited1911: 0, priorAudited1911: 0 }
+        tbUnadjusted.value = { otherNoncurrent1911: 0 }
+      }
       return
     }
 
     try {
-      const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: ACCOUNT_CODE_1911 })
-      _applyTbFromList(rows)
+      const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: codes })
+      _applyTbFromList(rows, codes)
     } catch {
-      tbData.value = { unadjusted1911: 0, audited1911: 0, priorAudited1911: 0 }
-      tbUnadjusted.value = { otherNoncurrent1911: 0 }
+      if (!applySeeds()) {
+        tbData.value = { unadjusted1911: 0, audited1911: 0, priorAudited1911: 0 }
+        tbUnadjusted.value = { otherNoncurrent1911: 0 }
+      }
     }
   }
 

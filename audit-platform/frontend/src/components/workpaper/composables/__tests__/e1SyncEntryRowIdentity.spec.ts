@@ -330,9 +330,23 @@ describe('Property 23 ③：删除后再新增不复用旧 id，原行数据不�
       const countBefore = h.api.rows.value.length
       h.api.addRow('principal', 'other')
       const added = h.api.rows.value[h.api.rows.value.length - 1]
-      expect(String(added.id)).not.toBe(String(countBefore))
-      expect(String(added.id)).not.toMatch(/(^|[^0-9])(3|4)$/)
+      const indexDerived = [countBefore, countBefore + 1].map(String)
+      expect(indexDerived).not.toContain(String(added.id))
+      // 🔴 2026-12-01：原判据是 `not.toMatch(/(^|[^0-9])(3|4)$/)`，即「末位字符不得是 3 / 4」。
+      //    真实 id 带 base36 随机尾段（如 `…-0y49u4`），末位恰是 3 / 4 的概率约 2/36 ≈ 5.6%
+      //    ⇒ 判据会随机假红（CI frontend-build 实测命中一次）。
+      //    「下标派生」的真实形态是**末段整段就是下标**（`row-3` / `…_4`），按段比对既精确又不看运气。
+      const lastSegmentOf = (id: string): string => id.split(/[-_]/).pop() ?? ''
+      expect(indexDerived).not.toContain(lastSegmentOf(String(added.id)))
       expect(String(added.id).length, '身份必须足够宽以避免碰撞').toBeGreaterThan(10)
+      // 反向自检：判据必须真能抓住「下标派生」的几种形态，否则上面三条就是空转
+      for (const bad of [String(countBefore), `bank-principal-other-${countBefore}`,
+                         `row_${countBefore + 1}`]) {
+        expect(
+          indexDerived.includes(bad) || indexDerived.includes(lastSegmentOf(bad)),
+          `判据漏掉了下标派生形态：${bad}`,
+        ).toBe(true)
+      }
     } finally {
       h.unmount()
     }

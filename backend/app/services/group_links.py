@@ -52,6 +52,10 @@ GROUP_FIELDS: tuple[str, ...] = (
 _UNCHECKED = object()
 
 _SCOPE_LABELS = {"consolidated": "合并", "standalone": "单户"}
+_CONFIRMATION_BY_SELF_KIND = {
+    "top": "self_top",
+    "ultimate": "self_ultimate",
+}
 
 
 def _blank_to_none(value: Any) -> str | None:
@@ -101,6 +105,58 @@ def normalize_group_fields(data: Any) -> None:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     data.relation_to_parent = relation if _has_effective_parent(data) else None
+
+
+def validate_group_confirmation(data: Any) -> str | None:
+    """按规范化后的三码校验自引用确认合同，并返回现行 self kind。"""
+    company_code = _blank_to_none(getattr(data, "company_code", None))
+    kind = self_reference_kind(
+        company_code,
+        getattr(data, "parent_company_code", None),
+        getattr(data, "ultimate_company_code", None),
+    )
+    required = _CONFIRMATION_BY_SELF_KIND.get(kind)
+    confirmed = _blank_to_none(getattr(data, "group_relation_confirmation", None))
+    codes = {
+        "company_code": company_code,
+        "parent_company_code": _blank_to_none(getattr(data, "parent_company_code", None)),
+        "ultimate_company_code": _blank_to_none(getattr(data, "ultimate_company_code", None)),
+    }
+    if required is None:
+        if confirmed is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error_code": "GROUP_RELATION_CONFIRMATION_MISMATCH",
+                    "message": "当前集团关系不需要自引用确认，请刷新后重新填写",
+                    "required_confirmation": None,
+                    "provided_confirmation": confirmed,
+                    **codes,
+                },
+            )
+        return kind
+    if confirmed is None:
+        raise HTTPException(
+            status_code=428,
+            detail={
+                "error_code": "GROUP_RELATION_CONFIRMATION_REQUIRED",
+                "message": SELF_REFERENCE_NOTICES[kind],
+                "required_confirmation": required,
+                **codes,
+            },
+        )
+    if confirmed != required:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error_code": "GROUP_RELATION_CONFIRMATION_MISMATCH",
+                "message": "集团关系确认与当前三码含义不一致，请重新确认",
+                "required_confirmation": required,
+                "provided_confirmation": confirmed,
+                **codes,
+            },
+        )
+    return kind
 
 
 async def find_counterpart(
@@ -242,7 +298,7 @@ async def prepare_group_fields(
         notices += await infer_ultimate_from_parent(db, data, audit_year)
     notices += default_relation_by_name(data)
 
-    kind = self_reference_kind(company_code, data.parent_company_code, data.ultimate_company_code)
+    kind = validate_group_confirmation(data)
     previous_kind = None if inherit else self_reference_kind(
         company_code, previous_parent_code, previous_ultimate_code
     )
@@ -601,6 +657,7 @@ __all__ = [
     "normalize_group_fields",
     "prepare_group_fields",
     "propagate_to_counterpart",
+    "validate_group_confirmation",
     "reparent_project",
     "update_group_relationship",
     "sync_group_links",

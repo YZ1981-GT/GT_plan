@@ -4,7 +4,7 @@
  * 对齐致同 Excel：审计目标 → 样本选取 → 截止日前后分段 → 说明 → 结论
  * 跨期判定：单据日与记账日分处截止日两侧（isCutoffPeriodCrossing）
  */
-import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, watch, toValue, type MaybeRefOrGetter, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
 import { eventBus } from '@/utils/eventBus'
@@ -99,6 +99,11 @@ export function useCycleCutoff(params: {
   syncCriteriaPeer?: boolean
   /** 行/标准变更 debounce 自动保存(ms)，0=关闭，默认 400 */
   autoSaveMs?: number
+  /**
+   * 运行态科目码（本项目报表取数口径给出的码）。给了就替代 `config.accountCode`，用于自动提取样本、
+   * 跨期调整草稿和 A13 推送；没给或为空时用配置里的标准码。
+   */
+  accountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
 }): {
   forwardRows: Ref<CutoffRow[]>
   backwardRows: Ref<CutoffRow[]>
@@ -151,6 +156,14 @@ export function useCycleCutoff(params: {
     autoSaveMs = 400,
   } = params
   const defaultDays = params.cutoffThresholdDays ?? config.defaultThresholdDays ?? 5
+
+  /** 本次取样 / 草稿用的科目码：运行态口径码优先，退配置标准码 */
+  function _accountCodes(): string[] {
+    const runtime = [...new Set(
+      (toValue(params.accountCodes) || []).map((code) => String(code ?? '').trim()).filter(Boolean),
+    )]
+    return runtime.length ? runtime : [config.accountCode].filter(Boolean)
+  }
 
   function _resolveYear(): number | string | undefined {
     const y = params.year
@@ -642,7 +655,7 @@ export function useCycleCutoff(params: {
       const res = await http.post(
         `/api/projects/${projectId.value}/sampling/cutoff-test`,
         {
-          account_codes: [config.accountCode],
+          account_codes: _accountCodes(),
           year: yr,
           days_before: daysBefore,
           days_after: daysAfter,
@@ -782,7 +795,7 @@ export function useCycleCutoff(params: {
         category: '账项调整',
         entryType: 'AJE',
         reportItem: config.draftDefaults.reportItem,
-        accountCode: config.draftDefaults.accountCode,
+        accountCode: _accountCodes()[0] || config.draftDefaults.accountCode,
         accountName: config.draftDefaults.accountName,
         noteItem: '',
         debitAmount: debit,
@@ -832,7 +845,7 @@ export function useCycleCutoff(params: {
     try {
       eventBus.emit('a13:push-misstatement' as any, {
         wpCode: cycleWp,
-        accountCode: config.accountCode,
+        accountCode: _accountCodes()[0] || config.accountCode,
         projectId: projectId.value,
         source: sheetLabel,
         items: crossing.map((r) => ({

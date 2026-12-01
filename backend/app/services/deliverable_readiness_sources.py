@@ -138,33 +138,45 @@ class ReadinessSourceChecks:
         report_scope: str | None = None,
     ) -> SourceStatus:
         """按项目口径检查最后一次成功推送并记录其不可变 run 摘要。"""
-        if str(report_scope or "").lower() == "consolidated":
-            from app.models.consol_push_models import ConsolPushRun as RunModel
-            source_kind = "consol_push_run"
-            component = "consol_push"
+        is_consolidated = str(report_scope or "").lower() == "consolidated"
+        full_operation = None
+        if is_consolidated:
+            source_kind = "consol_report_run"
+            component = "consol_operation"
         else:
             from app.models.formula_push_models import FormulaPushRun as RunModel
+
             source_kind = "formula_push_run"
             component = "formula_push"
 
         try:
-            runs = list(
-                (
-                    await db.execute(
-                        sa.select(RunModel)
-                        .where(
-                            RunModel.project_id == project_id,
-                            RunModel.year == year,
-                            RunModel.status == "succeeded",
+            if is_consolidated:
+                from app.services.consol_report_run_service import resolve_published_operation_run
+
+                published = await resolve_published_operation_run(db, project_id, year)
+                if published is None:
+                    runs = []
+                else:
+                    full_operation, published_run = published
+                    runs = [published_run]
+            else:
+                runs = list(
+                    (
+                        await db.execute(
+                            sa.select(RunModel)
+                            .where(
+                                RunModel.project_id == project_id,
+                                RunModel.year == year,
+                                RunModel.status == "succeeded",
+                            )
+                            .order_by(
+                                RunModel.finished_at.desc().nullslast(),
+                                RunModel.started_at.desc(),
+                                RunModel.id.desc(),
+                            )
                         )
-                        .order_by(
-                            RunModel.finished_at.desc().nullslast(),
-                            RunModel.started_at.desc(),
-                            RunModel.id.desc(),
-                        )
-                    )
-                ).scalars().all()
-            )
+                    ).scalars().all()
+                )
         except Exception as exc:
             logger.warning("%s query failed: %s", component, exc)
             blockers.append(ReadinessBlocker(
@@ -185,12 +197,15 @@ class ReadinessSourceChecks:
             latest_payload = {
                 "id": latest.id,
                 "status": latest.status,
-                "trigger_source": latest.trigger_source,
+                "trigger_source": latest.trigger if is_consolidated else latest.trigger_source,
             }
-            if source_kind == "consol_push_run":
+            if is_consolidated:
                 latest_payload.update(
-                    steps=latest.steps,
-                    warnings=latest.warnings,
+                    operation_id=latest.operation_id,
+                    operation_revision=latest.operation_revision,
+                    row_digest=latest.row_digest,
+                    row_count=latest.row_count,
+                    report_types=latest.report_types,
                 )
             else:
                 latest_payload.update(
@@ -207,20 +222,28 @@ class ReadinessSourceChecks:
                 "source_kind": source_kind,
                 "run_id": str(latest.id) if latest is not None else None,
                 "run_status": latest.status if latest is not None else None,
+                "operation_id": str(full_operation.id) if full_operation is not None else None,
+                "is_full_run": full_operation is not None,
                 "content_digest": content_digest(
                     [latest_payload] if latest_payload is not None else []
                 ),
             },
         )
 
-        if latest is None:
+        if is_consolidated and full_operation is None:
             blockers.append(ReadinessBlocker(
                 code="upstream_not_ready",
-                message=(
-                    "合并推送未成功运行，合并报表与附注可能不完整"
-                    if source_kind == "consol_push_run"
-                    else "公式推送未成功运行，下游底稿/附注数据可能不完整"
-                ),
+                message="没有完整成功的合并 operation，notes-only 运行不能用于正式交付",
+                evidence={
+                    "component": "consol_operation",
+                    "project_id": str(project_id),
+                    "year": year,
+                },
+            ))
+        elif latest is None:
+            blockers.append(ReadinessBlocker(
+                code="upstream_not_ready",
+                message="公式推送未成功运行，下游底稿/附注数据可能不完整",
                 evidence={"component": component, "project_id": str(project_id), "year": year},
             ))
         return status

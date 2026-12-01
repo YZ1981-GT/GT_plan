@@ -7,7 +7,7 @@
  *
  * 职责：
  * - allResponses Map 加载 + saveImmediate + debouncedSave(2s) + saveBatch
- * - writebackTB（科目6602研发费用，**损益类！回写发生额非期末余额**）
+ * - 研发费用（科目按本项目报表取数口径，未下发时标准码 6604；**损益类！取发生额非期末余额**）
  * - selfLoad逻辑（render-config?force_component_type=i6-research-development-expense）
  * - tbData：TB发生额数据（未审借方发生/贷方发生/审定发生额）
  * - 与H10同款处理逻辑：损益类取发生额
@@ -16,13 +16,14 @@
  * - 资产类(I1~I5): TB取期末余额 → audited_amount = 期末余额
  * - 损益类(I6):    TB取发生额   → audited_amount = 借方发生 - 贷方发生
  *                  来源: tb_ledger 发生额汇总，而非 tb_balance 期末余额
- * - 6602为借方科目：借方=费用增加，贷方=费用冲回/结转
+ * - 研发费用为借方科目：借方=费用增加，贷方=费用冲回/结转
  */
 import { fetchTrialBalanceRows, tbProfitLossUnder } from '@/services/trialBalanceRows'
 import { ref, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { parseNum } from './useI6FormulaEngine'
+import { iCycleQueryCodes, pickITbSourceCodes } from './iCycleAccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export interface ProjectContext {
 
 /**
  * 损益类TB数据结构（发生额！非余额）
- * 6602研发费用：借方=费用增加，贷方=费用冲回/结转
+ * 研发费用：借方=费用增加，贷方=费用冲回/结转
  */
 export interface I6TbData {
   /** 未审借方发生额（费用增加） */
@@ -55,7 +56,6 @@ export interface I6TbData {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DEBOUNCE_MS = 2000
-const ACCOUNT_CODE_6602 = '6602'
 const COMPONENT_TYPE = 'i6-research-development-expense'
 
 // ─── Composable ──────────────────────────────────────────────────────────────
@@ -275,7 +275,7 @@ export function useI6FormData(options: {
   // ─── TB发生额取数（损益类！非余额） ───────────────────────────────────────
 
   /**
-   * 损益类取发生额！从 tb_ledger / trial-balance 获取科目6602的发生额数据。
+   * 损益类取发生额！从 trial-balance 取研发费用科目的发生额（码按 render 下发的本项目报表取数口径）。
    * 来源字段：borrowing_amount（借方发生）/ lending_amount（贷方发生）
    * 或：period_debit / period_credit
    *
@@ -299,9 +299,10 @@ export function useI6FormData(options: {
     }
 
     try {
-      const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: ACCOUNT_CODE_6602 })
+      const codes = iCycleQueryCodes(pickITbSourceCodes(renderMeta.value), 'I6')
+      const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: codes })
       // 损益类本期借 / 贷按试算表单边口径拆（端点没有 borrowing / lending / debit_amount，原先恒 0）
-      const pl = tbProfitLossUnder(rows, ACCOUNT_CODE_6602)
+      const pl = tbProfitLossUnder(rows, codes)
       const found = pl.found
 
       tbData.value = {
@@ -312,7 +313,7 @@ export function useI6FormData(options: {
       }
 
       if (!found) {
-        ElMessage.warning('科目6602研发费用未在试算表中找到，发生额显示为0')
+        ElMessage.warning(`研发费用科目（${codes.join('、')}）未在试算表中找到，发生额显示为0`)
       }
     } catch {
       tbData.value = {
@@ -324,7 +325,7 @@ export function useI6FormData(options: {
     }
   }
 
-  // 注：原 writebackTB（PUT /api/projects/.../trial-balance/writeback，科目 6602 发生额）为零消费死代码，已移除；
+  // 注：原 writebackTB（PUT /api/projects/.../trial-balance/writeback，按研发费用发生额）为零消费死代码，已移除；
   // TB 回写走显式发布门 publish-to-tb（活路径在 useI6Adjudication.writeback，含 I6→I2 联动，M9/task13 改造）。
   // spec: tb-writeback-explicit-publish-gate Task 17
 

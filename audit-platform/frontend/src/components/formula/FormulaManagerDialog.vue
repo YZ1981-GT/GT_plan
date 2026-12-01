@@ -1103,7 +1103,7 @@ async function fetchNoteTree() {
   const reqKey = currentProjectCacheKey.value
   try {
     // 优先从项目级附注 API 加载（项目不同结构不同）
-    if (props.projectId && props.year) {
+    if (props.projectId && props.year && props.scope !== 'consol_note') {
       const { getDisclosureNoteTree } = await import('@/services/auditPlatformApi')
       let notes: unknown = []
       try {
@@ -1395,6 +1395,16 @@ const reportTypesLoaded = ref(false)
 const reportTypesCacheKey = ref<string | null>(null)
 
 async function loadReportTypes() {
+  // 全局入口没有项目上下文：直接使用静态目录。向后端传空 project_id 会得到 422，
+  // 且该请求没有任何可用的项目级语义。
+  if (!props.projectId) {
+    reportTypes.value = Object.entries(REPORT_SUBTYPE_LABELS_FALLBACK).map(([type, label]) => ({
+      type, label, count: countFormulas(type),
+    }))
+    reportTypesLoaded.value = true
+    reportTypesCacheKey.value = currentProjectCacheKey.value
+    return
+  }
   // 缓存按 project key 隔离：切项目后缓存键不等 → 判未命中、重新加载（需求 10.1）。
   if (reportTypesLoaded.value && cacheKeyMatches(reportTypesCacheKey.value, currentProjectCacheKey.value)) return
   const reqKey = currentProjectCacheKey.value
@@ -3314,6 +3324,30 @@ async function onExportFormulaTemplate() {
 async function onImportPresetFormulas() {
   loadingData.value = true
 
+  // 底稿当前页：后端已把 prefill_formula_mapping 投影成 surfaced 只读预设。
+  // 这里只重新加载当前 sheet，不把只读预设写进 wp_formula（避免第二写入方）。
+  if (selectedNodeKey.value.startsWith('wp_') && selectedWpCode.value) {
+    try {
+      await loadWpFormulas(selectedWpCode.value, selectedWpSheetCode.value)
+      const presets = wpFormulaRows.value.filter(
+        (row: any) => String(row?.formula_source || '').startsWith('公式预设('),
+      )
+      const unsupported = presets.filter((row: any) => row?.execution_state === 'unsupported').length
+      if (!presets.length) {
+        ElMessage.info('当前底稿页暂无预设公式')
+      } else if (unsupported) {
+        ElMessage.warning(`已加载当前页 ${presets.length} 条预设，其中 ${unsupported} 条仅作来源说明，当前执行器暂不支持`)
+      } else {
+        ElMessage.success(`已加载当前页 ${presets.length} 条预设公式`)
+      }
+    } catch (e) {
+      handleApiError(e, '加载底稿预设公式失败')
+    } finally {
+      loadingData.value = false
+    }
+    return
+  }
+
   // 报表类：从 report_config 加载
   if (activeReportType.value) {
     const reportType = activeReportType.value
@@ -3341,7 +3375,7 @@ async function onImportPresetFormulas() {
       const presets = data ?? []
       notePresetFormulas.value = presets
       ElMessage.success(`已加载 ${presets.length} 条附注校验预设公式（${fmTemplateType.value === 'soe' ? '国企版' : '上市版'}）`)
-    } catch (e) { handleApiError(e, '加载附注预设公式失败') }
+    } catch (e) { handleApiError(e, '加载附注校验预设失败') }
     finally { loadingData.value = false }
     return
   }
@@ -3676,7 +3710,7 @@ function noteBoardRows(): any[] {
     _domainLabel: '附注',
     _level: LEVEL_TEMPLATE,
     _report_type_label: '—',
-    _source_type: '附注预设',
+    _source_type: '附注校验预设',
     _editable: false,
     _locateKey: r.row_code ? noteSectionToNodeKey(String(r.row_code).split('-')[0]) : 'note',
   }))
@@ -3789,7 +3823,7 @@ watch(showFormulaDashboard, async (v) => {
   } finally {
     dashboardCoverage.value = [
       { label: '报表预设', count: reportBoardRows().length },
-      { label: '附注预设', count: noteBoardRows().length },
+      { label: '附注校验预设', count: noteBoardRows().length },
       { label: '项目级公式', count: projectScopeBoardRows().length },
       { label: '试算表覆盖', count: tbBoardRows().length },
     ]

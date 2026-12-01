@@ -3,8 +3,10 @@
  *
  * spec: tb-writeback-explicit-publish-gate Task 13 / Req 1,2,5,6,8。
  *
- * 覆盖 I1(多科目 1701/1702/1703 balance) / I3(1711) / I4(1801) / I5(1911) /
- * I6(6602 occurrence，含 I6→I2 联动) 的 adjudication 层 publishToTb：
+ * 覆盖 I1(多科目 1701/1702/1703 balance) / I2(1704) / I3(1711) / I4(1801) / I5(报表口径码，如 1922) /
+ * I6(6604 occurrence，含 I6→I2 联动) 的 adjudication 层 publishToTb：
+ *   - 科目码按本项目报表取数口径（宿主传 accountCodes）；不传时 I1~I4 / I6 用标准码，I5 没有标准码
+ *   - 有多个科目或没有科目时：先提示、不弹确认、不发布（审定表只有合计数，不能自动拆分）
  *   - 确认放行 → POST publish-to-tb 命中 sheet_name/科目/amount_kind
  *   - 取消二次确认 → 无 post、无 emit
  *   - readonly → 无 post（I 循环 gate 在宿主 disabled + 早退；此处以确认取消模拟）
@@ -89,7 +91,7 @@ async function buildI2(): Promise<{ publishToTb: () => Promise<void> }> {
     allResponses: ref(new Map()),
     tbData: ref({ unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0 }),
     wpId: ref('wp-i2'),
-    accountCode: ref('1717'),
+    accountCode: ref('1704'),
     saveResponses: vi.fn().mockResolvedValue(undefined),
   })
   return { publishToTb: c.publishToTb }
@@ -106,7 +108,8 @@ async function buildI4(): Promise<{ publishToTb: () => Promise<void> }> {
 }
 async function buildI5(): Promise<{ publishToTb: () => Promise<void> }> {
   const { useI5Adjudication } = await import('../useI5Adjudication')
-  const c = useI5Adjudication(ref('wp-i5'), ref('p'), ref(new Map()), { onSave: () => {} })
+  // 其他非流动资产没有标准科目：码只来自报表取数口径（如 1922）
+  const c = useI5Adjudication(ref('wp-i5'), ref('p'), ref(new Map()), { onSave: () => {}, accountCodes: ref(['1922']) })
   return { publishToTb: c.publishToTb }
 }
 async function buildI6(): Promise<{ publishToTb: () => Promise<void> }> {
@@ -123,11 +126,11 @@ async function buildI6(): Promise<{ publishToTb: () => Promise<void> }> {
 
 const cases: Case[] = [
   { wp: 'I1', wpId: 'wp-i1', sheetCode: /I1-1/, accounts: ['1701', '1702', '1703'], amountKind: 'balance', multi: true, build: buildI1 },
-  { wp: 'I2', wpId: 'wp-i2', sheetCode: /I2-1/, accounts: ['1717'], amountKind: 'balance', build: buildI2 },
+  { wp: 'I2', wpId: 'wp-i2', sheetCode: /I2-1/, accounts: ['1704'], amountKind: 'balance', build: buildI2 },
   { wp: 'I3', wpId: 'wp-i3', sheetCode: /I3-1/, accounts: ['1711'], amountKind: 'balance', build: buildI3 },
   { wp: 'I4', wpId: 'wp-i4', sheetCode: /I4-1/, accounts: ['1801'], amountKind: 'balance', build: buildI4 },
-  { wp: 'I5', wpId: 'wp-i5', sheetCode: /I5-1/, accounts: ['1911'], amountKind: 'balance', build: buildI5 },
-  { wp: 'I6', wpId: 'wp-i6', sheetCode: /I6-1/, accounts: ['6602'], amountKind: 'occurrence', build: buildI6 },
+  { wp: 'I5', wpId: 'wp-i5', sheetCode: /I5-1/, accounts: ['1922'], amountKind: 'balance', build: buildI5 },
+  { wp: 'I6', wpId: 'wp-i6', sheetCode: /I6-1/, accounts: ['6604'], amountKind: 'occurrence', build: buildI6 },
 ]
 
 describe('I 循环审定表显式发布门 publish-to-tb（参数化）', () => {
@@ -197,11 +200,77 @@ describe('I 循环审定表显式发布门 publish-to-tb（参数化）', () => 
     await publishToTb()
 
     const pub = findPublishCall()
-    expect(pub![1].writeback_rows[0]).toMatchObject({ account_code: '6602', amount_kind: 'occurrence' })
+    expect(pub![1].writeback_rows[0]).toMatchObject({ account_code: '6604', amount_kind: 'occurrence' })
 
     // I6→I2 联动事件保留
     const research = dispatched.find((e) => e.type === 'research:expense-updated')
     expect(research).toBeDefined()
     expect(research!.detail).toMatchObject({ source: 'I6-adjudication' })
+  })
+
+  // ─── 科目口径：按报表口径码发布；多码 / 无码先提示、不弹确认、不发布 ───────────
+  describe('按本项目报表取数口径发布（恰好一个科目才发布）', () => {
+    async function i3(codes: string[]) {
+      const { useI3Adjudication } = await import('../useI3Adjudication')
+      return useI3Adjudication(ref('wp-i3'), ref('p'), ref(new Map()), { onSave: () => {}, accountCodes: ref(codes) })
+    }
+    async function i4(codes: string[]) {
+      const { useI4Adjudication } = await import('../useI4Adjudication')
+      return useI4Adjudication(ref('wp-i4'), ref('p'), ref(new Map()), { onSave: () => {}, accountCodes: ref(codes) })
+    }
+
+    it('I3 / I4：发布用口径码，事件带同一组码', async () => {
+      await (await i3(['1711.09'])).publishToTb()
+      expect(findPublishCall()![1].writeback_rows.map((r: any) => r.account_code)).toEqual(['1711.09'])
+      expect(findAdjudicated()!.detail.accountCodes).toEqual(['1711.09'])
+      mockPost.mockClear()
+      dispatched = []
+      await (await i4(['1801.01'])).publishToTb()
+      expect(findPublishCall()![1].writeback_rows.map((r: any) => r.account_code)).toEqual(['1801.01'])
+      expect(findAdjudicated()!.detail.accountCodes).toEqual(['1801.01'])
+    })
+
+    it.each([
+      ['I3 对应两个科目', () => i3(['1711', '1712'])],
+      ['I3 本项目没有商誉科目', () => i3([])],
+      ['I4 对应两个科目', () => i4(['1801', '1802'])],
+      ['I4 本项目没有长期待摊费用科目', () => i4([])],
+    ] as const)('%s：先提示，不弹确认、不发布', async (_title, build) => {
+      const { ElMessage } = await import('element-plus')
+      vi.mocked(ElMessage.warning).mockClear()
+      await (await build()).publishToTb()
+      expect(mockConfirm).not.toHaveBeenCalled()
+      expect(findPublishCall()).toBeUndefined()
+      expect(ElMessage.warning).toHaveBeenCalledTimes(1)
+    })
+
+    it('I1：三段各按口径码发布；某段有多个科目则整体不发布', async () => {
+      const { useI1Adjudication } = await import('../useI1Adjudication')
+      const codes = ref({ cost: ['1701.01'], amortization: ['1702.01'], impairment: ['1703.01'] })
+      const c = useI1Adjudication(ref('wp-i1'), ref('p'), ref(new Map()), { onSave: () => {}, accountCodes: codes })
+      expect(c.publishBlockedReason.value).toBe('')
+      expect(c.publishAccountCodes.value).toEqual(['1701.01', '1702.01', '1703.01'])
+      await c.publishToTb()
+      expect(findPublishCall()![1].writeback_rows.map((r: any) => r.account_code)).toEqual(['1701.01', '1702.01', '1703.01'])
+
+      mockPost.mockClear()
+      mockConfirm.mockClear()
+      codes.value = { cost: ['1701', '1705'], amortization: ['1702'], impairment: ['1703'] }
+      expect(c.publishBlockedReason.value).toContain('原值对应多个科目（1701、1705）')
+      await c.publishToTb()
+      expect(mockConfirm).not.toHaveBeenCalled()
+      expect(findPublishCall()).toBeUndefined()
+    })
+
+    it('I1：某段本项目没有科目且该段审定额为 0 ⇒ 跳过该段，其余段照常发布', async () => {
+      const { useI1Adjudication } = await import('../useI1Adjudication')
+      const c = useI1Adjudication(ref('wp-i1'), ref('p'), ref(new Map()), {
+        onSave: () => {},
+        accountCodes: ref({ cost: ['1701'], amortization: ['1702'], impairment: [] }),
+      })
+      expect(c.publishAccountCodes.value).toEqual(['1701', '1702'])
+      await c.publishToTb()
+      expect(findPublishCall()![1].writeback_rows.map((r: any) => r.account_code)).toEqual(['1701', '1702'])
+    })
   })
 })

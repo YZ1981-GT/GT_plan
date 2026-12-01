@@ -19,6 +19,7 @@ export const NOTE_STALE_SOURCE_LABELS = {
   formula_settings: '公式设置已变化',
   trial_balance: '试算表已变化',
   formula_push: '公式推送已完成',
+  note_generate_pending: '附注已生成，待完成自动刷新',
   workpaper_sync: '底稿数据已同步',
   linkage_propagation: '依赖链数据已变化',
 } as const satisfies Record<string, string>

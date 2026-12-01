@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-01",
+  "candidate_head": "76a57432ea8f903f7db17ce2b7c4249aebdc339f",
+  "approved_source_digest_before": "b64c281023bb91c81281631758de04e4426da0599b3bf83ea34368429625c1df",
+  "approved_source_digest_after": "7fc41d01e28e5748788ec3beafde07f89a66314632ee0fe97328ab1b944d4cde",
+  "comparison_base": "backend/data/workpaper_sync_entry_manifest.json",
+  "reviewed_fields": [
+    "capability",
+    "migration_state",
+    "adapter_id",
+    "html_store",
+    "canonical_resolver",
+    "effective_entry_id",
+    "independent_entry",
+    "capability_target",
+    "capability_target_blocked_by",
+    "mount_components"
+  ],
+  "reviewed_provenance_fields": [
+    "wp_match.wp_code_adjudication_source"
+  ],
+  "entry_count_before": 197,
+  "entry_count_after": 197,
+  "added_entry_ids": [],
+  "removed_entry_ids": [],
+  "changed_entries": [],
+  "provenance_only_changes": [
+    {
+      "entry_id": "xlsx/gt-b22-a-control-matrix",
+      "field": "wp_match.wp_code_adjudication_source",
+      "before": null,
+      "after": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
+      "impact": "仅补充 wp_code 裁决来源，不改变 capability、适配器、挂载或运行时行为"
+    }
+  ],
+  "stats_equal": true,
+  "stats": {
+    "host_count": 195,
+    "mount_count": 338,
+    "entry_count": 197,
+    "independent_entry_count": 145,
+    "parent_duplicate_count": 52,
+    "unreachable_count": 0,
+    "unadjudicated_count": 77,
+    "legacy_fake_bidirectional_count": 58,
+    "capability_counts": {
+      "bidirectional": 112
+    },
+    "by_component": {
+      "GtOnlyOfficeSheet": 224,
+      "OnlyOfficeWordDialog": 2,
+      "WorkpaperSyncEditorHost": 108,
+      "WorkpaperWordEditor": 4
+    }
+  },
+  "verdict": "零能力损失：entry 集合、受审能力字段、挂载组件与全部统计逐值不变；另有 B22A 一项 provenance-only 裁决来源补全，可更新 approved_source_digest。"
+}

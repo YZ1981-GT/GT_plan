@@ -13,14 +13,14 @@ surface 到公式管理中心，让每张 sheet 都能体现其取数逻辑。
   - logic_check  逻辑审核（TB 核对、审定↔明细勾稽、三角勾稽、借贷平衡、跨期判定、
                  CAS6/CAS8 判定、VR-I6-01 校验等）
 
-科目方向（从各 composable 的 ACCOUNT_CODE_* 常量核实）：
+科目方向（标准科目码；运行时按本项目报表取数口径取科目：报表公式优先，公式为空用报表行映射；口径单一来源 four_table/i_cycle_accounts）：
   I1 无形资产：1701 无形资产（借方/资产类）+ 1702 累计摊销（贷方/备抵类）
               + 1703 无形资产减值准备（贷方/备抵类）
-  I2 开发支出：1717 开发支出（借方/资产类）
+  I2 开发支出：1704 开发支出（借方/资产类）
   I3 商誉：    1711 商誉（借方/资产类，**不摊销**，仅年度减值测试）
   I4 长期待摊费用：1801（借方/资产类）
-  I5 其他非流动资产：1911（借方/资产类）
-  I6 研发费用：6602（**损益类/借方科目**，取发生额非余额；净发生额=借方−贷方）
+  I5 其他非流动资产：无标准科目（借方/资产类；按本项目报表公式取科目，公式为空时用报表行映射，都没有时不取数）
+  I6 研发费用：6604（**损益类/借方科目**，取发生额非余额；净发生额=借方−贷方）
 """
 from __future__ import annotations
 
@@ -193,7 +193,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
     },
     # ═══════════════════════════════════════════════════════════════════════
-    # I2 开发支出（资产借方 1717）
+    # I2 开发支出（资产借方；标准码 1704，运行时按本项目报表取数口径）
     #   CAS6 五条件资本化 + I6↔I2 双向联动 + I2→I1 转入 + 减值DCF + 截止
     # ═══════════════════════════════════════════════════════════════════════
     "I2": {
@@ -209,11 +209,11 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "审定表明细带入（seedAdjudicationFromI22）", "useI2Adjudication.seedFromDetail"),
             ("从 I2-3 同步 AJE/RJE", "按项目名精确匹配，剩余按期末未审占比分摊", "取数",
              "调整分录同步至审定表（applyAjeFromI23）", "useI2Adjudication.syncAjeFromI23"),
-            ("试算平衡表数核对", "期末审定合计 − 试算平衡表数(1717)", "logic_check",
-             "审定合计与 TB 开发支出(1717)核对（tbDiff）", "useI2Adjudication.tbDiff"),
+            ("试算平衡表数核对", "期末审定合计 − 试算平衡表数(报表取数口径的开发支出科目)", "logic_check",
+             "审定合计与 TB 开发支出核对（tbDiff；科目按报表取数口径，未下发时 1704）", "useI2Adjudication.tbDiff"),
             ("期末余额 ↔ I2-2 明细交叉验证", "审定表期末余额合计 − I2-2 资本化期末合计", "logic_check",
              "审定表↔明细勾稽（detailTotals.capitalized）", "useI2CrossSheet.detailTotals"),
-            ("试算表1717期末余额(TB核对)", "TB('1717','期末余额')", "取数", "审定表TB↔审定核对标量", "Tier A"),
+            ("试算表1704期末余额(TB核对)", "TB('1704','期末余额')", "取数", "审定表TB↔审定核对标量（推送锚点按标准码）", "Tier A"),
         ],
         # I2-2 明细表
         "I2-2": [
@@ -505,7 +505,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
     },
     # ═══════════════════════════════════════════════════════════════════════
-    # I5 其他非流动资产（资产借方 1911；标准资产类 期末=期初+增加-减少）
+    # I5 其他非流动资产（资产借方，无标准科目，按本项目报表取数口径；标准资产类 期末=期初+增加-减少）
     #   明细对齐 Excel 原值/减值/净值三层
     # ═══════════════════════════════════════════════════════════════════════
     "I5": {
@@ -525,11 +525,10 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "有 I5-2 嵌套原值/减值时展示三层矩阵（buildI5ThreeLayerLeadFromDetail）", "useI5Adjudication.threeLayerLeadRows"),
             ("三角勾稽校验", "(期初 + 增加 − 减少) − 期末 = 0", "logic_check",
              "其他非流动资产勾稽平衡（calcTriangleReconciliation）", "useI5FormulaEngine.calcTriangleReconciliation"),
-            ("试算平衡表数核对", "审定合计 − 试算平衡表数(1911)", "logic_check",
-             "审定合计与 TB 其他非流动资产(1911)核对（tbDifference）", "useI5Adjudication.tbDifference"),
+            ("试算平衡表数核对", "审定合计 − 试算平衡表数(报表取数口径的其他非流动资产科目)", "logic_check",
+             "审定合计与 TB 其他非流动资产核对（tbDifference；取不到科目时不核对）", "useI5Adjudication.tbDifference"),
             ("审定表 ↔ I5-2 明细交叉验证", "审定期末合计 − I5-2 明细净值期末合计", "logic_check",
              "审定表↔明细勾稽（buildI5AdjudicationCrossCheck）", "useI5Adjudication.crossCheck"),
-            ("试算表1911期末余额(TB核对)", "TB('1911','期末余额')", "取数", "审定表TB↔审定核对标量", "Tier A"),
         ],
         # I5-2 明细表
         "I5-2": [
@@ -561,7 +560,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
     },
     # ═══════════════════════════════════════════════════════════════════════
-    # I6 研发费用（**损益类借方 6602**；取发生额非余额；净发生额=借方−贷方）
+    # I6 研发费用（**损益类借方**；标准码 6604，运行时按本项目报表取数口径；取发生额非余额；净发生额=借方−贷方）
     #   月度12列明细 + VR-I6-01(费用化+资本化=研发总额) + 截止
     # ═══════════════════════════════════════════════════════════════════════
     "I6": {
@@ -579,15 +578,15 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "27 行合计（calcSubtotal）", "useI6FormulaEngine.calcSubtotal / useI6Adjudication.totalRow"),
             ("从 I6-2 明细按类别聚合", "按费用类别聚合月度合计→本期未审", "取数",
              "审定表从明细带入（syncFromDetail）", "useI6Adjudication.syncFromDetail"),
-            ("从 I6-3 同步 AJE/RJE", "按 6602 汇总净额，按类别匹配写入本期 AJE/RJE", "取数",
+            ("从 I6-3 同步 AJE/RJE", "按研发费用科目（报表口径码或科目名为研发费用）汇总净额，按类别匹配写入本期 AJE/RJE", "取数",
              "调整分录同步（applyAjeFromI63）", "useI6Adjudication.syncFromI63"),
             ("VR-I6-01 校验", "费用化(I6本期审定) + 资本化(I2) = 研发总额（容差 0.01）", "logic_check",
              "研发投入拆分校验（validateVRI601）", "useI6FormulaEngine.validateVRI601"),
-            ("试算平衡表数核对", "本期审定合计 − 试算平衡表数(6602 发生额)", "logic_check",
-             "审定发生额与 TB 研发费用(6602)核对（tbDifference）", "useI6Adjudication.tbDifference"),
+            ("试算平衡表数核对", "本期审定合计 − 试算平衡表数(研发费用科目发生额)", "logic_check",
+             "审定发生额与 TB 研发费用核对（tbDifference；科目按报表取数口径，未下发时 6604）", "useI6Adjudication.tbDifference"),
             ("审定表 ↔ I6-2 明细交叉验证", "本期审定合计 − I6-2 月度合计之和", "logic_check",
              "审定表↔明细月度勾稽（detailCrossValidation）", "useI6Adjudication.detailCrossValidation"),
-            ("试算表6602审定发生额(TB核对)", "TB('6602','审定数')", "取数", "审定表TB↔审定核对标量，损益类借方", "Tier A"),
+            ("试算表6604本期发生额(TB核对)", "TB('6604','本期发生额')", "取数", "审定表TB↔审定核对标量，损益类借方（推送锚点按标准码）", "Tier A"),
         ],
         # I6-2 明细表（月度12列横向）
         "I6-2": [
@@ -602,7 +601,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         "I6-3": [
             ("借贷平衡校验", "Σ 借方合计 = Σ 贷方合计（容差 0.01）", "logic_check",
              "调整分录借贷平衡（calcDebitCreditBalance）", "useI6FormulaEngine.calcDebitCreditBalance"),
-            ("按类别汇总 6602 净额回写审定表", "按 6602 汇总净额，按类别写入本期 AJE/RJE", "取数",
+            ("按类别汇总研发费用净额回写审定表", "按研发费用科目汇总净额，按类别写入本期 AJE/RJE", "取数",
              "回写 I6-1 审定表（applyAjeFromI63）", "useI6Adjudication.syncFromI63"),
         ],
         # I6-4 针对性检查

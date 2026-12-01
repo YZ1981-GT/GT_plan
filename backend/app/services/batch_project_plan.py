@@ -280,6 +280,28 @@ def _prepare_create_group_fields(
         )
 
 
+def _self_reference_confirmations(
+    rows: list[workbook_io.ParsedRow],
+) -> list[dict[str, Any]]:
+    """把计划中的自引用三码按企业与含义归并成稳定确认清单。"""
+    grouped: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for row in rows:
+        kind = self_reference_kind(
+            row.company_code, row.parent_company_code, row.ultimate_company_code
+        )
+        if kind is not None:
+            grouped[(row.company_code, kind)].append(row.row_number)
+    return [
+        {
+            "company_code": company_code,
+            "kind": kind,
+            "row_numbers": sorted(set(row_numbers)),
+            "message": _SELF_REFERENCE_ROW_HINTS[kind],
+        }
+        for (company_code, kind), row_numbers in sorted(grouped.items())
+    ]
+
+
 async def analyze_batch(
     file_bytes: bytes,
     db: AsyncSession,
@@ -479,6 +501,7 @@ async def analyze_batch(
         row for row in parsed_rows
         if row.action in ("create", "update", "unchanged") and not row_errors[row.row_number]
     ]
+    self_reference_confirmations = _self_reference_confirmations(valid_rows)
     for row in (item for item in valid_rows if item.action == "create"):
         overlay.append(SimpleNamespace(
             id=uuid4(), company_code=row.company_code,
@@ -558,6 +581,10 @@ async def analyze_batch(
             sum(bool(messages) for number, messages in row_errors.items() if number > 0)
             + int(bool(row_errors.get(0)))
         ),
+        confirmation_required=len({
+            item["company_code"] for item in self_reference_confirmations
+        }),
+        self_reference_confirmations=self_reference_confirmations,
     )
     summary.auto_root = len(auto_root_keys)
     dependencies = build_plan_dependencies(
@@ -568,6 +595,7 @@ async def analyze_batch(
         template_root_project_id=template_root.id if template_root is not None else None,
     )
     dependencies["creation_grants"] = creation_grants
+    dependencies["self_reference_confirmations"] = self_reference_confirmations
     response = BatchValidateResponse(
         valid=not errors, total_rows=len(parsed_rows), tree_preview=tree_preview,
         errors=errors, warnings=warnings, summary=summary,
@@ -636,6 +664,23 @@ async def parse_and_import(
         row for row in actionable
         if row.action == "create" and row.row_number not in errors_by_row
     ]
+    # 兼容的单步导入没有确认载荷，不能绕过持久计划的自引用确认合同。
+    self_reference_rows = [
+        row for row in candidates
+        if self_reference_kind(
+            row.company_code, row.parent_company_code, row.ultimate_company_code
+        ) is not None
+    ]
+    if self_reference_rows:
+        failures.extend(
+            BatchImportFailure(
+                row_number=row.row_number,
+                errors=["三码自引用关系必须先预校验并逐项确认，再执行批量建项"],
+            )
+            for row in self_reference_rows
+        )
+        blocked_rows = {row.row_number for row in self_reference_rows}
+        candidates = [row for row in candidates if row.row_number not in blocked_rows]
     if not candidates:
         return BatchImportResult(
             success_count=0, fail_count=len(failures), failures=failures,

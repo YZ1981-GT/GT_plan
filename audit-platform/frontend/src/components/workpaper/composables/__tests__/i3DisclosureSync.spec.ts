@@ -23,6 +23,11 @@ describe('i3DisclosureSyncPayload', () => {
     noteProcess: '采用预计未来现金流量现值。',
     noteAssumptions: '增长率5%，折现率12%。',
     noteResult: '本期无需计提减值。',
+    noteOther: '其他说明。',
+    noteCgu: '资产组范围与以前年度一致。',
+    cguRows: [
+      { rowId: 'cgu-1', name: 'AAA资产组', amount: 840, description: '按业务分摊', remark: '可收回金额充足' },
+    ],
   }
 
   it('builds movement subtable with total', () => {
@@ -84,10 +89,15 @@ describe('i3DisclosureSyncPayload', () => {
     const payloads = buildI3ListedSyncPayloads('wp-1', ['listed_standalone'], {
       ...snap,
       performanceRows: [
-        { name: 'AAA公司', commitmentStatus: '已完成', impairmentAmount: 0 },
+        {
+          rowId: 'perf-1', name: 'AAA公司',
+          currentCommitment: 100, currentActual: 110, currentCompletionRate: '110%',
+          priorCommitment: 90, priorActual: 95, priorCompletionRate: '105.56%',
+          currentImpairment: 0, priorImpairment: 5,
+        },
       ],
       assumptionParams: [
-        { label: 'AAA资产组', grossMargin: '28%', growthRate: '5%', discountRate: '12%' },
+        { rowId: 'ag-1', label: 'AAA资产组', grossMargin: '28%', growthRate: '5%', discountRate: '12%' },
       ],
     })
     expect(payloads).toHaveLength(1)
@@ -95,10 +105,17 @@ describe('i3DisclosureSyncPayload', () => {
     expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.bookValue]).toBeTruthy()
     expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.impairment]).toBeTruthy()
     expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.performance]).toHaveLength(1)
-    expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.performance]![0].业绩承诺完成情况).toBe('已完成')
-    expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.assumptions]).toHaveLength(1)
-    expect(payloads[0].sub_table_data[I3_LISTED_SUBTABLE.assumptions]![0].折现率).toBe('12%')
+    const performance = payloads[0].sub_table_data[I3_LISTED_SUBTABLE.performance]![0]
+    expect(performance.本期承诺业绩).toBe(100)
+    expect(performance.本期实际业绩).toBe(110)
+    expect(performance.本期完成率).toBe('110%')
+    expect(performance.上期商誉减值).toBe(5)
+    const assumptions = payloads[0].sub_table_data[I3_LISTED_SUBTABLE.assumptions]!
+    expect(assumptions.map((row) => row.label)).toEqual(['毛利率', '增长率', '折现率'])
+    expect(assumptions[2]['asset_group_ag-1']).toBe('12%')
     expect(payloads[0].sub_table_data._note_texts?.length).toBeGreaterThan(0)
+    const listedCgu = payloads[0].sub_table_data._note_texts?.find((note) => note.section === 'listed-cgu')
+    expect(listedCgu?.text).toContain('AAA资产组：分摊商誉账面金额 840 元')
   })
 
   it('builds soe sync payload for 八、29', () => {
@@ -106,6 +123,8 @@ describe('i3DisclosureSyncPayload', () => {
     expect(payloads).toHaveLength(1)
     expect(payloads[0].section_id).toBe(I3_NOTE_SECTION.soe)
     expect(payloads[0].sub_table_data[I3_SOE_SUBTABLE.bookValue]).toBeTruthy()
+    const soeCgu = payloads[0].sub_table_data._note_texts?.find((note) => note.section === 'soe-cgu')
+    expect(soeCgu?.text).toContain('AAA资产组：分摊商誉账面金额 840 元')
   })
 
   it('skips listed when only soe standard applies', () => {

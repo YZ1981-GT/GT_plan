@@ -48,13 +48,13 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "36b4cec6cbd0680e5b37cadcc2db40a4eceeb0421f2aa036dd407521e23e5740"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "d51c5dfd2b3cdd806b8d179ea3ffe6cae6ef0707bc2f7e561e19d33d68b26c1b"
 
-export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "26708767e63fd645ad049562b3609f99fee21c32ec075291fb6e70f4b9da4ad9"
+export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
 
-export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "ab4391050529ae1fd598952aed539dffda07c59adeac89e0335fceaba8457a6f"
+export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "151049a931b599ff48f42ee58231a1aa3e117e21c7a50258669487e456d48e57"
 
 export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "by_component": {
@@ -2985,6 +2985,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
         "B22A"
       ]

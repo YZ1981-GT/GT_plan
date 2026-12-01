@@ -107,9 +107,8 @@ describe('i4HeadlessProvider', () => {
     expect(J(sent)).toBe(J(tab.bodies[0]))
     const rows = sent.sub_table_data[I4_LISTED_SUBTABLE.movement] as Array<Record<string, unknown>>
     expect(rows.map((x) => [x.label, x.期末余额])).toEqual([['使用权资产改良及维护支出', 100], ['开办费', 40], ['合计', 140]])
-    expect((sent.sub_table_data._note_texts as Array<{ section: string; text: string }>).map((n) => n.section))
-      .toEqual(['listed-current-portion', 'listed-other'])
-    expect(sent.sub_table_data._note_texts[0].text).toContain('8.00')
+    // Word 本节没有文本框（只有模板里的两段固定提示）：一年内到期说明 / 其他说明留在底稿，不覆盖附注正文
+    expect(sent.sub_table_data._note_texts).toBeUndefined()
   })
 
   it('国企：请求体与 Tab 同步逐字节相同，写 八、30（摊销 / 其他减少分列 + 原因）', async () => {

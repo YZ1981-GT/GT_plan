@@ -2,18 +2,20 @@
  * useI2Cutoff — 开发支出截止性测试（I2-13 / I2-14）
  * 基于 useCycleCutoff 通用引擎
  */
-import type { Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
 import {
   useCycleCutoff,
   type CutoffRow,
   type CutoffSampleCriteria,
   type CutoffDirection,
 } from './useCycleCutoff'
+import { I2_GROSS_FALLBACK_STANDARD } from './i2AccountScope'
 
 export type { CutoffRow, CutoffSampleCriteria, CutoffDirection }
 
+/** 科目码只作兜底（标准码 1704）；运行态由宿主传本项目报表取数口径的开发支出科目（accountCodes） */
 const I2_CUTOFF_CONFIG = {
-  accountCode: '1717',
+  accountCode: I2_GROSS_FALLBACK_STANDARD,
   forwardRowsKey: 'I2-13-rows',
   backwardRowsKey: 'I2-14-rows',
   forwardCriteriaKey: 'I2-13-sample-criteria',
@@ -25,7 +27,7 @@ const I2_CUTOFF_CONFIG = {
   adjustmentRowsKey: 'I2-3-rows',
   draftDefaults: {
     reportItem: '开发支出',
-    accountCode: '1717',
+    accountCode: I2_GROSS_FALLBACK_STANDARD,
     accountName: '开发支出',
     defaultIndexRef: 'I2',
   },
@@ -39,6 +41,8 @@ export function useI2Cutoff(params: {
   cutoffThresholdDays?: number
   year?: Ref<number | string | undefined> | number | string
   autoSaveMs?: number
+  /** 本项目报表取数口径的开发支出科目码（宿主从 tbSourceCodes 取） */
+  accountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
 }): ReturnType<typeof useCycleCutoff> {
   return useCycleCutoff({
     config: I2_CUTOFF_CONFIG,

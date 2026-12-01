@@ -222,3 +222,89 @@ describe('GtI1IntangibleAssets sheetName 分发', () => {
     expect(wrapper.find('[data-testid="I1TabAdjudication"]').exists()).toBe(true)
   })
 })
+
+
+// ─── responses_snapshot 加载测试 ─────────────────────────────────────────────
+// 🔴 后端 render 策略把 checklist 数据放在 `responses_snapshot`，前端 selfLoad 必须合并该键。
+// spec: i-cycle-four-table-and-report-formula-closure（responses_snapshot 加载缺陷修复）
+
+describe('GtI1IntangibleAssets responses_snapshot 加载', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('htmlData 仅含 responses_snapshot（无 allResponses）→ 子组件收到持久化数据', async () => {
+    const wrapper = mount(GtI1IntangibleAssets, {
+      props: {
+        wpId: 'wp-001',
+        projectId: 'proj-001',
+        sheetName: 'I1-1 审定表',
+        htmlData: {
+          responses_snapshot: {
+            'I1-adj-cost-rows': { remark: '{"software":4900426.62}', conclusion: '' },
+            'I1-1-tb-cost': { remark: '4900426.62', conclusion: '' },
+          },
+        },
+      },
+      global: { stubs },
+    })
+    await nextTick()
+    await nextTick()
+
+    // allResponses 是宿主内部 ref，透传给 I1TabAdjudication 的 :all-responses prop。
+    // 通过 vm 读取宿主暴露的内部状态。
+    const vm = wrapper.vm as any
+    // _mergeResponses 应把 responses_snapshot 写入 allResponses Map
+    expect(vm.allResponses.size).toBeGreaterThanOrEqual(2)
+    expect(vm.allResponses.get('I1-adj-cost-rows')?.remark).toBe('{"software":4900426.62}')
+    expect(vm.allResponses.get('I1-1-tb-cost')?.remark).toBe('4900426.62')
+  })
+
+  it('htmlData 同时含 allResponses 和 responses_snapshot → snapshot 后写胜出', async () => {
+    const wrapper = mount(GtI1IntangibleAssets, {
+      props: {
+        wpId: 'wp-001',
+        projectId: 'proj-001',
+        sheetName: 'I1-1 审定表',
+        htmlData: {
+          allResponses: {
+            'I1-1-tb-cost': { remark: '旧值', conclusion: '' },
+            'I1-only-in-all': { remark: 'kept', conclusion: '' },
+          },
+          responses_snapshot: {
+            'I1-1-tb-cost': { remark: '新值（snapshot胜出）', conclusion: '' },
+            'I1-only-in-snap': { remark: 'also-kept', conclusion: '' },
+          },
+        },
+      },
+      global: { stubs },
+    })
+    await nextTick()
+    await nextTick()
+
+    const vm = wrapper.vm as any
+    // snapshot 后写胜出
+    expect(vm.allResponses.get('I1-1-tb-cost')?.remark).toBe('新值（snapshot胜出）')
+    // allResponses 独有项保留
+    expect(vm.allResponses.get('I1-only-in-all')?.remark).toBe('kept')
+    // snapshot 独有项保留
+    expect(vm.allResponses.get('I1-only-in-snap')?.remark).toBe('also-kept')
+  })
+
+  it('htmlData 两键均为空 → allResponses 仍为空 Map（不崩溃）', async () => {
+    const wrapper = mount(GtI1IntangibleAssets, {
+      props: {
+        wpId: 'wp-001',
+        projectId: 'proj-001',
+        sheetName: 'I1-1 审定表',
+        htmlData: {},
+      },
+      global: { stubs },
+    })
+    await nextTick()
+    await nextTick()
+
+    const vm = wrapper.vm as any
+    expect(vm.allResponses.size).toBe(0)
+  })
+})

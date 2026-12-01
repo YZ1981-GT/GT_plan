@@ -401,11 +401,13 @@ class TestGenerateEndpointRegression:
         _LOCAL_LOCKS.clear()
 
         db = MagicMock()
-        db.execute = AsyncMock()
+        db.execute = AsyncMock(return_value=_ScalarResult("soe"))
         db.commit = AsyncMock()
         db.rollback = AsyncMock()
 
         fake_notes = [{"id": "n1", "section": "五、1"}, {"id": "n2", "section": "五、2"}]
+        generate = AsyncMock(return_value=fake_notes)
+        resolve_template = AsyncMock(return_value="soe")
 
         with patch(
             "app.routers.disclosure_notes.assert_note_edit_access", new=AsyncMock()
@@ -413,14 +415,17 @@ class TestGenerateEndpointRegression:
             "app.services.prerequisite_checker.PrerequisiteChecker.check",
             new=AsyncMock(return_value={"ok": True}),
         ), patch(
+            "app.services.disclosure_engine.DisclosureEngine._get_active_template_type",
+            new=resolve_template,
+        ), patch(
             "app.services.disclosure_engine.DisclosureEngine.generate_notes",
-            new=AsyncMock(return_value=fake_notes),
+            new=generate,
         ), patch(
             "app.services.event_bus.event_bus.publish", new=AsyncMock()
         ), patch(
             "app.core.redis.redis_client", None
         ):
-            request = DisclosureNoteGenerateRequest(project_id=PROJECT_ID, year=2025)
+            request = DisclosureNoteGenerateRequest(project_id=PROJECT_ID, year=2025, defer_formulas=True)
             result = _run(notes_router.generate_notes(request, db, _user(), "gen-001"))
 
         assert result["committed"] is True
@@ -430,7 +435,33 @@ class TestGenerateEndpointRegression:
         # 业务响应包含 note_count 和 message
         assert result["note_count"] == 2
         assert result["message"] == "附注生成成功"
+        assert result["formulas_deferred"] is True
+        resolve_template.assert_awaited_once_with(PROJECT_ID)
+        generate.assert_awaited_once_with(PROJECT_ID, 2025, "soe", evaluate_formulas=False)
         assert db.commit.await_count == 1
+
+    def test_null_project_template_type_defaults_to_soe_and_rejects_listed(self):
+        """历史 NULL 与其余读取链同按 soe 解释，客户端不能借空值任选上市模板。"""
+        _LOCAL_RESULTS.clear()
+        _LOCAL_LOCKS.clear()
+        db = MagicMock()
+        db.execute = AsyncMock(return_value=_ScalarResult(None))
+        db.commit = AsyncMock()
+        db.rollback = AsyncMock()
+        generate = AsyncMock(return_value=[])
+        with patch("app.routers.disclosure_notes.assert_note_edit_access", new=AsyncMock()), patch(
+            "app.services.prerequisite_checker.PrerequisiteChecker.check", new=AsyncMock(return_value={"ok": True}),
+        ), patch(
+            "app.services.disclosure_engine.DisclosureEngine._get_active_template_type", new=AsyncMock(return_value="soe"),
+        ), patch("app.services.disclosure_engine.DisclosureEngine.generate_notes", new=generate), patch(
+            "app.services.event_bus.event_bus.publish", new=AsyncMock(),
+        ), patch("app.core.redis.redis_client", None):
+            request = DisclosureNoteGenerateRequest(project_id=PROJECT_ID, year=2025, template_type="listed")
+            with pytest.raises(HTTPException) as exc_info:
+                _run(notes_router.generate_notes(request, db, _user(), "gen-null-template"))
+        assert exc_info.value.status_code == 409
+        assert exc_info.value.detail["error_code"] == "NOTE_TEMPLATE_TYPE_CONFLICT"
+        generate.assert_not_awaited()
 
     def test_generate_prerequisite_failure_returns_400(self):
         """业务前提失败：PrerequisiteChecker 不满足时 coordinator 抛 HTTPException 400。"""
@@ -467,6 +498,7 @@ class TestGenerateEndpointRegression:
         _LOCAL_LOCKS.clear()
 
         db = MagicMock()
+        db.execute = AsyncMock(return_value=_ScalarResult("soe"))
         db.commit = AsyncMock()
         db.rollback = AsyncMock()
 
@@ -475,6 +507,9 @@ class TestGenerateEndpointRegression:
         ), patch(
             "app.services.prerequisite_checker.PrerequisiteChecker.check",
             new=AsyncMock(return_value={"ok": True}),
+        ), patch(
+            "app.services.disclosure_engine.DisclosureEngine._get_active_template_type",
+            new=AsyncMock(return_value="soe"),
         ), patch(
             "app.services.disclosure_engine.DisclosureEngine.generate_notes",
             new=AsyncMock(side_effect=RuntimeError("DB timeout")),

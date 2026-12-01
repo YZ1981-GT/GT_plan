@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import logging
+from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
@@ -43,14 +44,19 @@ async def list_import_types(
     result = []
     for t in ImportType:
         cols = TEMPLATE_COLUMNS.get(t, [])
-        result.append({
+        retired = _RETIRED_IMPORTS.get(t)
+        entry: dict[str, Any] = {
             "type": t.value,
             "label": IMPORT_TYPE_LABELS.get(t, t.value),
+            "writable": retired is None,
             "columns": [
                 {"name": c[0], "required": c[1], "data_type": c[2], "example": c[3]}
                 for c in cols
             ],
-        })
+        }
+        if retired is not None:
+            entry["retired_reason"] = retired
+        result.append(entry)
     return result
 
 
@@ -81,6 +87,14 @@ async def download_template(
 _RETIRED_IMPORTS: dict[ImportType, str] = {
     # 旧实现调用的 cell_formula_evaluator.save_formula_batch 从未存在 ⇒ 每次导入都整批失败
     ImportType.formula: "Excel 公式导入已下线，请改用公式管理顶栏的「公式包 → 导入公式包到本项目」",
+    # spec consolidation-autotree-formula-chain-integrity-closure 任务 6：
+    # 下列四类调用的 upsert_* 方法从未在目标 service 实现，每行恒 AttributeError。
+    # 权威写入路径：试算表由四表导入 + 审定表发布门；报表由 ReportEngine.generate；
+    # 附注由公式推送 + 离屏刷新；底稿由 WpImportDialog（专用入口）。
+    ImportType.report: "通用报表导入已下线（写入方法从未实现），请使用报表生成功能",
+    ImportType.disclosure_note: "通用附注导入已下线（写入方法从未实现），请使用公式推送或离屏刷新",
+    ImportType.workpaper: "通用底稿导入已下线（写入方法从未实现），请使用底稿专用导入",
+    ImportType.trial_balance: "通用试算表导入已下线（写入方法从未实现），请使用四表导入 v2",
 }
 
 
@@ -237,7 +251,7 @@ async def _dispatch_import(
             raise HTTPException(status_code=400, detail=f"{IMPORT_TYPE_LABELS.get(import_type, '')}导入需要指定 project_id")
         return project_id
 
-    y = year or 2025
+    y = year or 2025  # TODO: adjustments 已独立校验 year；staff 不需要；其余已退役
 
     if import_type == ImportType.adjustments:
         return await _import_adjustments(rows, _require_project(), y, user, db, mode=mode)

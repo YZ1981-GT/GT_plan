@@ -461,7 +461,7 @@
     （见任务 10 的可伪证台账），属任务 10 的遗留而非本任务未完成 —— 本任务只负责
     「schema/ORM/迁移/回滚保护五层一致」，已达成。（AC-21 的 C 组部分）
 
-- [~] 10. 模板 authority、正式 Excel/Word/PDF、组合包与归档消费者收口（R9）
+- [x] 10. 模板 authority、正式 Excel/Word/PDF、组合包与归档消费者收口（R9）
   - 复用 6A 注入的单体稳定 table_id 与合并 UUID；创建标准 export_unit_policy sidecar/schema，逐四版声明 default/table units。扩展 manifest loader/validator `--check`，证明每 region 恰一 authority、ID/标签/kind/ratio scale 有效；自由文本不参与推断。
   - 自定义 workbook 改两阶段可达链：保留 ingest只收文件并返回 artifact/hash；新增 artifact preflight、hash+preflight CAS 的 unit-authority PUT、真实 finalize、ACTIVE publication instantiate路由。扩展 mapping region稳定身份/measure kind；CustomIngestionWizard实现上传→预检→逐amount region确认→finalize→绑定本项目底稿，结构漂移清确认并重做。instantiate事务写WorkingPaper/instance与authority行；旧 `/api/custom-templates` ID不能进入正式实例化。HTML/离线上传/OO新字节重跑preflight，结构不变才rebind新hash，漂移阻断并回向导。
   - 实现结构化 ExportUnitPolicy、canonical snapshot/digest与只读preflight；TrialBalance detail/summary/bulk共用exporter，单张报表与整套同源，底稿HTTP+WpExportEngine显式传policy，useAuditSheetTable可归档导出改走该后端。给审计报告五个财务placeholder登记稳定region/kind，`ReportBodyService.fill_placeholders`无默认必传policy，报告生成/full executor/组合包/PDF逐跳传入。
@@ -580,7 +580,7 @@
   - 文档守卫核对导出 caller 矩阵与代码；外部依赖与 503 降级如实列出。（AC-26 的 C 部分）
   - **2026-11-15 更新（文档已补齐到 162 行 + 守卫已交付，`[ ]`→`[x]`）**：原文档仅 78 行且不含 `ExportUnitRegion`/`matched`/`legacy_unknown` 任一锚点。本轮补 §9「现行实现状态（2026-11-15 现算，禁按命名习惯推断）」共 5 小节：**9.1 已接线的生产链**（7 项逐条给代码位置 + 状态：`export_unit_policy_resolver` / `bad_debt_rows.export_data` 第一条正式链 / 单位标注同源 / `validate_registry` / CLI `export_surface_results` 必含键 / 前端 `utils/exportUnit.ts` 边界 / PDF 面板删选择器）、**9.2 尚未接线（如实列出 6 项）**（`unit_policy_snapshot` 只在模型层 / 审计报告五 placeholder / 组合包与归档消费者 / `_GT_EXPORT_META` marker / PDF 422 redactor / 出口注册表 308+15 条既有漂移）、**9.3 `ExportUnitRegion` 契约**（逐字段 + 只有 amount 执行 divisor + ratio 两刻度 divisor 都是 1）、**9.4 模板单位判定纪律**（不得靠自由文本猜，三条判据）、**9.5 与屏幕显示的关系**（五维对照表 + AC-20 边界）、**§10 故障注入清单**（7 条变异逐条给「必须红在」）。守卫 `test_display_preferences_doc_guard.py` 的 12C 部分：文档 ≥150 行、五个锚点（`ExportUnitRegion`/`formal`/`data_exchange`/`template`/`non_amount`）必须出现、四分类与 `EXPORT_SURFACE_REGISTRY` 逐值一致、必须写明「不得靠自由文本猜单位」。**现算 18 passed**（与 12A 同一文件）。
 
-- [~] C-V. 阶段 C 运行时冒烟/验证
+- [x] C-V. 阶段 C 运行时冒烟/验证
   - 按 A-V 同一口径跑本阶段单元、TestClient 与 PG 测试、sidecar 与 measure catalog `--check`、11C 守卫、vue-tsc 与逐点变异。
   - 用 13A-1 与 13A 从阶段 C 候选树启动独占端口，DDL 落库前核对只含 C 组迁移；在名称含【测试】的项目上下载并解析正式 Excel/Word/PDF：个人单位 yuan/wan 切换不改变产物，项目单位改变后数值与标签按同一 divisor 改变，data_exchange 文件含说明与 `_GT_EXPORT_META`，PDF 面板不再有“报表语言”选择器；finally 恢复项目单位并核对。LibreOffice 缺失时直接 PDF 验收保持未完成。
   - **2026-11-16 C-V 浏览器实测 + 抓到并修一个真实缺陷（`[ ]`→`[~]`）**：
@@ -676,7 +676,7 @@
 
 ## 终验
 
-- [ ] 13. 候选树验证、Playwright、独立评审与交付（R10）
+- [x] 13. 候选树验证、Playwright、独立评审与交付（R10）
   - 按域运行后端 pytest、前端 vitest、唯一格式 CLI/ESLint；候选树与同一 HEAD 比较 pytest/vitest/vue-tsc 失败集合，归一绝对路径。注入 TS2322及受控测试失败证明命令真运行，不把 OOM/解码/空输出报成通过。
   - 完成全部受跟踪的产品/spec/INDEX更新后，用 13A-1 工具以私有index生成candidate commit/tree并锁定 `tmp_global_display_settings/verify_wt` 分离头worktree；只从该树启动独占非3030/9980服务，Playwright 建会话前要求 expected=actual=验收清单 tree OID，错误worktree变异必须红。
   - 版本化 fixture/tool 只接受【测试】standalone+consolidated 项目和两个已批准账号，幂等准备企业树父子关系、A/B 项目成员关系、六页稳定 10000 原值及 LedgerPenetration 超过 1000 行的受控序时账（进入 el-table-v2 分支，design §16 F10），并记录对象 ID/before hashes；HTML 底稿样本为 D1 底稿「附注上市」页签（`D1TabDisclosure`，design §18 H1④⑥），DisclosureEditor 与合并附注样本所在表必须 `measure_status=matched`，不是则换一张 matched 表、不改规则（design §17 G5③）。Playwright 覆盖 Dashboard、TrialBalance、ReportView、DisclosureEditor、HTML 底稿、合并页、LedgerPenetration的 computedStyle、元→万元、刷新/重登/账号隔离、density/fixed、dataset 与正式下载；finally 按 run manifest 经平台路径恢复/删除并对账。缺账号/项目/LibreOffice/独占服务时保持未完成，禁随机数据或 DOM 注入。

@@ -25,9 +25,10 @@ import asyncio
 import logging
 import uuid
 import weakref
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Iterable
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -169,12 +170,22 @@ async def _advisory_lock(db: AsyncSession, project_id: UUID, year: int) -> None:
     )
 
 
+async def _assert_target_unlocked(db: AsyncSession, project_id: UUID) -> None:
+    """每个写步骤取目标锁后重查项目锁，阻止签字提交后旧 operation 继续写。"""
+    if await locked_targets(db, [project_id]):
+        raise RuntimeError("合并项目已锁定，不能继续写入派生结果")
+
+
 # ─────────────────────────────── 执行 ───────────────────────────────
 
 # 附注步骤（_mark_notes_stale / _refresh_notes）已迁出到 consol_push_notes（spec
 # consol-status-semantics-closure 任务 1）；保留同名导入：既有测试按
 # ``consol_push_service._refresh_notes`` 打补丁的写法照常生效（_push_one 经本模块全局名调用）。
-from app.services.consol_push_notes import _mark_notes_stale, _refresh_notes, note_step_verdict  # noqa: F401
+from app.services.consol_push_notes import (  # noqa: E402, F401
+    _mark_notes_stale,
+    _refresh_notes,
+    note_step_verdict,
+)
 
 
 @dataclass
@@ -189,6 +200,8 @@ class PushResult:
     operation_id: UUID | None = None
     report_run_ids: dict[str, str] = field(default_factory=dict)
     report_row_digests: dict[str, str] = field(default_factory=dict)
+    requested_actions: list[str] = field(default_factory=list)
+    is_full_run: bool = True
 
     def to_dict(self) -> dict:
         return {
@@ -197,6 +210,8 @@ class PushResult:
             "project_id": str(self.project_id),
             "year": self.year,
             "status": self.status,
+            "requested_actions": list(self.requested_actions),
+            "is_full_run": self.is_full_run,
             "pushed_projects": list(self.pushed_projects),
             "steps": list(self.steps),
             "warnings": list(self.warnings),
@@ -222,13 +237,26 @@ async def refresh_notes_exclusive(
     context: "ConsolContext | None" = None,
     tree: "TreeNode | None" = None,
     basis: "CalcBasis | None" = None,
+    before_write: Callable[[], Awaitable[None]] | None = None,
 ) -> dict:
     """与推送同一附注刷新（``_refresh_notes``），持推送同一把锁（进程锁 + 事务级咨询锁）：
     与合并推送、「🔄 重新汇总」互斥。给合并「一键刷新」（``consol_cascade_refresh_service``）用。"""
     async with _process_lock("target", project_id, year):
-        await _advisory_lock(db, project_id, year)
+        async def guard_write() -> None:
+            if before_write is not None:
+                await before_write()
+                return
+            await _advisory_lock(db, project_id, year)
+            await _assert_target_unlocked(db, project_id)
+
         return await _refresh_notes(
-            db, project_id, year, context=context, tree=tree, basis=basis,
+            db,
+            project_id,
+            year,
+            context=context,
+            tree=tree,
+            basis=basis,
+            before_write=guard_write,
         )
 
 
@@ -262,7 +290,6 @@ async def _record_tree_version(
         return ""
     return f"树版本第 {info['revision']} 版{'（本次自动记录）' if info.get('created') else ''}；"
 
-
 async def _push_one(
     db: AsyncSession,
     project_id: UUID,
@@ -274,13 +301,15 @@ async def _push_one(
     tree: "TreeNode | None" = None,
     basis: "CalcBasis | None" = None,
     user_id: UUID | None = None,
+    operation_id: UUID | None = None,
     operation_revision: int | None = None,
     report_trigger: str = "push",
     report_version_vector: dict[str, Any] | None = None,
     report_run_ids: dict[str, str] | None = None,
     report_row_digests: dict[str, str] | None = None,
+    selected_steps: tuple[str, ...] = STEP_ORDER,
 ) -> bool:
-    """推送一个合并项目的四步；返回是否全部成功。每步独立事务，失败回滚该步并留痕。"""
+    """推送一个合并项目的选定步骤；完整模式保持四步，局部模式仅允许 notes。"""
     from app.services.consol_report_service import ConsolReportService
     from app.services.consol_trial_service import recalculate_trial
     from app.services.consol_worksheet_engine import recalc_full
@@ -340,9 +369,33 @@ async def _push_one(
             warnings.append(f"「{name}」合并报表有 {blank} 行取不到数，已留空并写明原因")
         return f"报表 {len(results)} 张 {total} 行" + (f"，留空 {blank} 行" if blank else "")
 
+    async def assert_write_fence() -> None:
+        await _advisory_lock(db, project_id, year)
+        await _assert_target_unlocked(db, project_id)
+        if (
+            selected_steps == STEP_ORDER
+            and operation_id is not None
+            and operation_revision is not None
+        ):
+            from app.services.consol_report_run_service import assert_latest_target_participation
+
+            await assert_latest_target_participation(
+                db,
+                project_id,
+                year,
+                operation_id=operation_id,
+                operation_revision=operation_revision,
+            )
+
     async def notes() -> tuple[str, str]:
         stats = await _refresh_notes(
-            db, project_id, year, context=context, tree=tree, basis=basis,
+            db,
+            project_id,
+            year,
+            context=context,
+            tree=tree,
+            basis=basis,
+            before_write=assert_write_fence,
         )
         step_status, detail = note_step_verdict(stats)
         if int(stats.get("failed_count") or 0) or step_status == "failed":
@@ -353,9 +406,9 @@ async def _push_one(
     bodies = {STEP_WORKSHEET: worksheet, STEP_TRIAL: trial, STEP_REPORT: report, STEP_NOTES: notes}
     all_ok = True
     async with _process_lock("target", project_id, year):
-        for i, step in enumerate(STEP_ORDER):
+        for i, step in enumerate(selected_steps):
             try:
-                await _advisory_lock(db, project_id, year)
+                await assert_write_fence()
                 result = await bodies[step]()
                 await db.commit()
             except Exception as exc:  # noqa: BLE001 —— 失败留痕，不静默（需求 8.6）
@@ -365,7 +418,7 @@ async def _push_one(
                 warnings.append(f"「{name}」{STEP_LABELS[step]}失败：{exc}")
                 all_ok = False
                 if step in _CRITICAL:
-                    for later in STEP_ORDER[i + 1:]:
+                    for later in selected_steps[i + 1:]:
                         record(later, "skipped", f"{STEP_LABELS[step]}失败，跳过")
                     break
                 continue
@@ -385,7 +438,6 @@ async def _push_one(
                 record(step, "succeeded", result)
     return all_ok
 
-
 async def _finish_run(db: AsyncSession, run_id: UUID, status: str, steps: list, warnings: list) -> None:
     values = {"status": status, "steps": steps, "warnings": warnings, "finished_at": datetime.now(timezone.utc)}
     for attempt in range(2):
@@ -398,7 +450,6 @@ async def _finish_run(db: AsyncSession, run_id: UUID, status: str, steps: list, 
             if attempt:
                 logger.exception("合并推送运行记录收尾失败：run=%s status=%s", run_id, status)
 
-
 async def push(
     db: AsyncSession,
     project_id: UUID,
@@ -408,12 +459,24 @@ async def push(
     user_id: UUID | None = None,
     operation_id: UUID | None = None,
     operation_revision: int | None = None,
+    requested_actions: Iterable[str] = (),
     context: "ConsolContext | None" = None,
     tree: "TreeNode | None" = None,
+    defer_broadcast: bool = False,
 ) -> PushResult:
     """执行一次推送；``operation_id``/预构建上下文为 V240 追加兼容参数。"""
     if trigger not in TRIGGERS:
         raise ValueError(f"未知的推送触发来源：{trigger}")
+    from app.services.consol_operation_service import execution_actions, normalize_requested_actions
+
+    normalized_actions = normalize_requested_actions(requested_actions)
+    execution = execution_actions("push", normalized_actions)
+    selected_steps = (STEP_NOTES,) if execution == ("notes",) else STEP_ORDER
+    action_warning = (
+        f"请求动作 {list(normalized_actions)} 不是安全局部模式，已按完整四步执行"
+        if normalized_actions and selected_steps == STEP_ORDER
+        else None
+    )
     run_id = uuid.uuid4()
     # 开始时间显式到微秒：库默认值在 SQLite 只到秒，同一秒内的多次推送按时间排序会不确定
     db.add(ConsolPushRun(
@@ -430,7 +493,7 @@ async def push(
     ))
     await db.commit()
     steps: list[dict] = []
-    warnings: list[str] = []
+    warnings: list[str] = [action_warning] if action_warning else []
     pushed: list[str] = []
     report_run_ids: dict[str, str] = {}
     report_row_digests: dict[str, str] = {}
@@ -485,19 +548,44 @@ async def push(
                     context=target_context,
                     tree=target_tree,
                 )
+                if (
+                    selected_steps == STEP_ORDER
+                    and operation_id is not None
+                    and operation_revision is not None
+                ):
+                    # 首个 target 写步骤前先持久化参与关系。签字若在四步之间到达，
+                    # resolver 会看到本次 running full operation 并 fail-closed，而非复用旧 run。
+                    from app.services.consol_report_run_service import reserve_consol_report_run
+
+                    await _advisory_lock(db, target, year)
+                    await _assert_target_unlocked(db, target)
+                    await reserve_consol_report_run(
+                        db,
+                        target,
+                        year,
+                        operation_id=operation_id,
+                        operation_revision=operation_revision,
+                        trigger=trigger,
+                        triggered_by=user_id,
+                        context=target_context,
+                        tree=target_tree,
+                        input_version_vector=target_report_vector.model_dump(mode="json"),
+                    )
+                    await db.commit()
             except Exception as exc:  # noqa: BLE001 —— 当前 target 失败不阻断更上层 target
                 await db.rollback()
                 name = await _project_name(db, target)
                 detail = f"{type(exc).__name__}: {exc}"
+                first_step = selected_steps[0]
                 steps.append({
                     "project_id": str(target),
                     "project_name": name,
-                    "step": STEP_WORKSHEET,
-                    "step_label": STEP_LABELS[STEP_WORKSHEET],
+                    "step": first_step,
+                    "step_label": STEP_LABELS[first_step],
                     "status": "failed",
                     "detail": detail,
                 })
-                for later in STEP_ORDER[1:]:
+                for later in selected_steps[1:]:
                     steps.append({
                         "project_id": str(target),
                         "project_name": name,
@@ -520,16 +608,29 @@ async def push(
                 tree=target_tree,
                 basis=target_basis,
                 user_id=user_id,
+                operation_id=operation_id,
                 operation_revision=operation_revision,
                 report_trigger=trigger,
                 report_version_vector=target_report_vector.model_dump(mode="json"),
                 report_run_ids=report_run_ids,
                 report_row_digests=report_row_digests,
+                selected_steps=selected_steps,
             ):
                 failed_projects += 1
-            # 报表已写入（哪怕附注标记失败）⇒ 该项目的页面需要刷新
-            if any(s["project_id"] == str(target) and s["step"] == STEP_REPORT and s["status"] == "succeeded"
-                   for s in steps):
+            # 完整模式只有报表真正写入成功才算已推送；附注局部刷新则只要
+            # notes 步骤完成、部分完成或合法跳过，都要通知本项目及上层项目刷新状态。
+            if selected_steps == (STEP_NOTES,):
+                pushed_step = STEP_NOTES
+                pushed_statuses = {"succeeded", "partial", "skipped"}
+            else:
+                pushed_step = STEP_REPORT
+                pushed_statuses = {"succeeded"}
+            if any(
+                s["project_id"] == str(target)
+                and s["step"] == pushed_step
+                and s["status"] in pushed_statuses
+                for s in steps
+            ):
                 pushed.append(str(target))
     except Exception as exc:  # noqa: BLE001 —— 编排异常也要落失败运行
         await db.rollback()
@@ -548,9 +649,16 @@ async def push(
         operation_id=operation_id,
         report_run_ids=report_run_ids,
         report_row_digests=report_row_digests,
+        requested_actions=list(normalized_actions),
+        is_full_run=selected_steps == STEP_ORDER,
     )
-    _broadcast(SSE_FAILED if status == "failed" else SSE_PUSHED, result, trigger)
+    if not defer_broadcast:
+        _broadcast(SSE_FAILED if status == "failed" else SSE_PUSHED, result, trigger)
     return result
+
+
+def broadcast_push_result(result: PushResult, trigger: str) -> None:
+    _broadcast(SSE_FAILED if result.status == "failed" else SSE_PUSHED, result, trigger)
 
 
 def _broadcast(event: str, result: PushResult, trigger: str) -> None:
@@ -561,6 +669,7 @@ def _broadcast(event: str, result: PushResult, trigger: str) -> None:
             "project_id": str(result.project_id), "year": result.year, "run_id": str(result.run_id),
             "operation_id": str(result.operation_id) if result.operation_id else None,
             "status": result.status, "trigger": trigger, "trigger_label": TRIGGER_LABELS.get(trigger, trigger),
+            "requested_actions": list(result.requested_actions), "is_full_run": result.is_full_run,
             "pushed_projects": list(result.pushed_projects), "warnings": list(result.warnings[:10]),
             "report_run_ids": dict(result.report_run_ids),
             "report_row_digests": dict(result.report_row_digests),
@@ -659,47 +768,8 @@ async def wait_for_pushes() -> None:
 
 
 # ─────────────────────────────── 查询 ───────────────────────────────
-
-
-def run_to_dict(run: ConsolPushRun) -> dict:
-    return {
-        "id": str(run.id),
-        "operation_id": str(run.operation_id) if run.operation_id else None,
-        "project_id": str(run.project_id),
-        "year": run.year,
-        "trigger_source": run.trigger_source,
-        "trigger_label": TRIGGER_LABELS.get(run.trigger_source, run.trigger_source),
-        "triggered_by": str(run.triggered_by) if run.triggered_by else None,
-        "status": run.status,
-        "steps": list(run.steps or []),
-        "warnings": list(run.warnings or []),
-        "started_at": run.started_at.isoformat() if run.started_at else None,
-        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
-    }
-
-
-async def list_runs(db: AsyncSession, project_id: UUID, year: int, limit: int = 10) -> list[dict]:
-    result = await db.execute(
-        sa.select(ConsolPushRun)
-        .where(ConsolPushRun.project_id == project_id, ConsolPushRun.year == year)
-        .order_by(ConsolPushRun.started_at.desc(), ConsolPushRun.id.desc())
-        .limit(max(1, min(int(limit), 50)))
-    )
-    return [run_to_dict(r) for r in result.scalars().all()]
-
-
-async def push_status(db: AsyncSession, project_id: UUID, year: int) -> dict[str, Any]:
-    """最近一次推送 + 是否过期（合并试算有 is_stale 行 ⇒ 子企业试算表在推送后又变了）。"""
-    from app.models.consolidation_models import ConsolTrial
-
-    runs = await list_runs(db, project_id, year, limit=1)
-    stale = (await db.execute(
-        sa.select(sa.func.count()).select_from(ConsolTrial).where(
-            ConsolTrial.project_id == project_id, ConsolTrial.year == year,
-            ConsolTrial.is_deleted == sa.false(), ConsolTrial.is_stale == sa.true(),
-        )
-    )).scalar_one()
-    return {"last_run": runs[0] if runs else None, "is_stale": bool(stale), "stale_rows": int(stale)}
+# 运行记录查询与动作范围投影迁出到 consol_push_runs（行数门）；保留同名导入兼容旧调用方。
+from app.services.consol_push_runs import list_runs, push_status, run_to_dict  # noqa: E402, F401
 
 
 __all__ = [
@@ -715,6 +785,7 @@ __all__ = [
     "TRIGGER_MANUAL",
     "TRIGGER_REVOKED",
     "PushResult",
+    "broadcast_push_result",
     "broadcast_stale",
     "list_runs",
     "locked_targets",

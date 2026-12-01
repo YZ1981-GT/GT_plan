@@ -23,6 +23,7 @@ import {
   calcChangeRate,
   calcVarianceFromExpected,
 } from './useI2FormulaEngine'
+import { I2_GROSS_FALLBACK_STANDARD } from './i2AccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -362,7 +363,7 @@ export function normalizeI2DetailRow(raw: any): I2DetailRow {
   return row
 }
 
-/** 行级账项调整净额（对 1717：增 - 减） */
+/** 行级账项调整净额（对开发支出：增 - 减） */
 export function rowAjeNet(row: I2DetailRow): number {
   return row.ajeIncrease - row.ajeDecToIA - row.ajeDecToPL
 }
@@ -371,8 +372,25 @@ export function useI2Detail(params: {
   allResponses: Ref<Map<string, any>>
   saveResponses: (sheetCode: string, data: Record<string, any>) => Promise<void>
   adjEndSubtotal?: Ref<number>
+  /** 本项目报表取数口径里「开发支出」的标准科目码；不传时用标准码 1704 */
+  accountCodes?: Ref<readonly string[]>
 }) {
   const { allResponses, saveResponses } = params
+  const devCodes = computed(() => {
+    const list = params.accountCodes ? params.accountCodes.value : [I2_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => _str(code).trim()).filter(Boolean))]
+  })
+
+  /**
+   * I2-3 分录行是否影响开发支出：报表取数口径的开发支出科目码，或科目名为「开发支出」。
+   * 旧版新增行写的占位码不在任何科目表里，这些行的科目名都是「开发支出」，按名称照样认得出。
+   */
+  function _isDevLine(line: any): boolean {
+    const code = _str(line?.accountCode || '')
+    const name = _str(line?.accountName || line?.account || '')
+    if (code && devCodes.value.some((prefix) => code === prefix || code.startsWith(prefix))) return true
+    return name.includes('开发支出')
+  }
 
   const rows = ref<I2DetailRow[]>([])
   const activeSegment = ref(0)
@@ -447,17 +465,14 @@ export function useI2Detail(params: {
     }
   })
 
-  /** I2-3 1717 账项净额 vs 明细账项调整合计 */
+  /** I2-3 开发支出账项净额 vs 明细账项调整合计 */
   const ajeLinkage: ComputedRef<I2AjeLinkage> = computed(() => {
     const i23 = _getJson(I23_ROWS_KEY) || _getJson(LEGACY_I23_KEY)
     let i23AjeNet = 0
     let i23RowCount = 0
     if (Array.isArray(i23)) {
       for (const line of i23) {
-        const code = _str(line.accountCode || line.account || '')
-        const name = _str(line.accountName || line.account || '')
-        const isDev = code.startsWith('1717') || name.includes('开发支出')
-        if (!isDev) continue
+        if (!_isDevLine(line)) continue
         const cat = _str(line.category || line.entryType || '')
         if (cat.includes('报表') || cat.toUpperCase() === 'RJE') continue
         i23AjeNet += _num(line.debitAmount ?? line.debit) - _num(line.creditAmount ?? line.credit)
@@ -549,10 +564,7 @@ export function useI2Detail(params: {
     const fallbackIdx = activeRowIndex.value >= 0 ? activeRowIndex.value : 0
 
     for (const line of i23) {
-      const code = _str(line.accountCode || line.account || '')
-      const name = _str(line.accountName || line.account || '')
-      const isDev = code.startsWith('1717') || name.includes('开发支出')
-      if (!isDev) continue
+      if (!_isDevLine(line)) continue
       const cat = _str(line.category || line.entryType || '')
       if (cat.includes('报表') || cat.toUpperCase() === 'RJE') continue
 
@@ -590,7 +602,7 @@ export function useI2Detail(params: {
       unmatched,
       message: applied
         ? `已从 I2-3 同步 ${applied} 笔账项至明细${unmatched ? `（其中 ${unmatched} 笔未匹配项目名，已归入当前/首行）` : ''}`
-        : 'I2-3 中无 1717 开发支出账项调整行',
+        : 'I2-3 中无开发支出账项调整行',
     }
   }
 

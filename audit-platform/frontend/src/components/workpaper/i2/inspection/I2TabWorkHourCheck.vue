@@ -413,6 +413,7 @@ import {
  * spec: voucher-sampling-account-scope-and-attach-closure R1.1/R1.4
  */
 import { i2GrossQueryCodes } from '@/components/workpaper/composables/i2AccountScope'
+import { I6_GROSS_FALLBACK_STANDARD } from '@/components/workpaper/composables/i6AccountScope'
 import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import {
   pullSamplesForWorkpaper,
@@ -466,7 +467,9 @@ const auditConclusion = ref('')
 const columnViewMode = ref<'compact' | 'full'>('compact')
 const isReadonly = computed(() => Boolean(props.isReadonly))
 const samplingVisible = ref(false)
-const tb6602 = ref<number | null>(null)
+/** 试算表研发费用（I6 标准码 6604）对照数；6602 是管理费用，不能当研发费用对照 */
+const tbRdExpense = ref<number | null>(null)
+const TB_RD_EXPENSE_LABEL = `TB 研发费用(${I6_GROSS_FALLBACK_STANDARD})`
 const samplingYear = computed<number | null>(() => props.year ?? null)
 
 const summary = computed(() => summarizeI2WorkHourRows(rows.value))
@@ -489,7 +492,9 @@ const analysisLaborCurrent = computed(() => {
 })
 
 const reconcileResult = computed(() =>
-  reconcileWorkHourSalaryVsAnalysis(summary.value.totalSalary, analysisLaborCurrent.value, tb6602.value),
+  reconcileWorkHourSalaryVsAnalysis(
+    summary.value.totalSalary, analysisLaborCurrent.value, tbRdExpense.value, TB_RD_EXPENSE_LABEL,
+  ),
 )
 
 const riskHint = computed(() => {
@@ -541,7 +546,7 @@ function saveAuditConclusion(val: string) {
 watch(() => props.allResponses, () => { loadData(); hydrateAudit() }, { immediate: true })
 onMounted(() => {
   hydrateAudit()
-  void _loadTb6602()
+  void _loadTbRdExpense()
   void hourRows.ready()
 })
 
@@ -757,15 +762,16 @@ async function onSamplesFilled(payload: EngineFilledPayload) {
   if (!out.cancelled) samplingVisible.value = false
 }
 
-async function _loadTb6602(): Promise<void> {
+async function _loadTbRdExpense(): Promise<void> {
   if (!props.projectId) return
   try {
-    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: '6602' })
-    const family = tbRowsUnder(rows, '6602')
+    const code = I6_GROSS_FALLBACK_STANDARD
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: code })
+    const family = tbRowsUnder(rows, code)
     const total = family.reduce((sum, r) => sum + (tbNumber(r.audited_amount) ?? tbNumber(r.unadjusted_amount) ?? 0), 0)
-    tb6602.value = family.length ? Math.abs(total) : null
+    tbRdExpense.value = family.length ? Math.abs(total) : null
   } catch {
-    tb6602.value = null
+    tbRdExpense.value = null
   }
 }
 

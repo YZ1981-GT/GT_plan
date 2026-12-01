@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Any, Sequence
+from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -174,14 +174,29 @@ async def get_active_rule_for_hash(
     project_id: UUID,
     section_id: str,
     source_structure_hash: str,
+    legacy_hashes: list[str] | None = None,
 ) -> ConsolNoteMappingRule | None:
-    """按结构指纹查找活跃规则。"""
+    """按 v2 指纹查活跃规则；没有时兼容读取给定的 v1 指纹。"""
+    base = (
+        ConsolNoteMappingRule.project_id == project_id,
+        ConsolNoteMappingRule.section_id == section_id,
+        ConsolNoteMappingRule.is_active == sa.true(),
+    )
+    exact = (await db.execute(
+        sa.select(ConsolNoteMappingRule).where(
+            *base,
+            ConsolNoteMappingRule.source_structure_hash == source_structure_hash,
+        ).order_by(ConsolNoteMappingRule.version_number.desc()).limit(1)
+    )).scalar_one_or_none()
+    if exact is not None:
+        return exact
+    compatible = sorted({value for value in (legacy_hashes or []) if value and value != source_structure_hash})
+    if not compatible:
+        return None
     return (await db.execute(
         sa.select(ConsolNoteMappingRule).where(
-            ConsolNoteMappingRule.project_id == project_id,
-            ConsolNoteMappingRule.section_id == section_id,
-            ConsolNoteMappingRule.source_structure_hash == source_structure_hash,
-            ConsolNoteMappingRule.is_active == sa.true(),
+            *base,
+            ConsolNoteMappingRule.source_structure_hash.in_(compatible),
         ).order_by(ConsolNoteMappingRule.version_number.desc()).limit(1)
     )).scalar_one_or_none()
 
@@ -205,6 +220,8 @@ async def confirm_mapping(
     confirmed_by: UUID | None = None,
     preview_token: str | None = None,
     current_entity_hashes: dict[str, str] | None = None,
+    source_rows_by_entity: dict[str, list[dict[str, Any]]] | None = None,
+    legacy_hashes: list[str] | None = None,
 ) -> dict[str, Any]:
     """确认映射——校验 + 写规则 + 批量绑定。
 
@@ -212,9 +229,17 @@ async def confirm_mapping(
         entity_node_keys: ``[{node_key, project_id, hash}]`` 要绑定的企业列表
         excluded_node_keys: 排除的企业 node_key 列表
         current_entity_hashes: ``{node_key: current_hash}``，用于 409 校验
+        source_rows_by_entity: 服务端现读的逐企业来源结构行；提供时校验每行恰好处理一次
+        legacy_hashes: 当前 v2 结构组对应的 v1 指纹，仅用于接管存量规则
     """
     _validate_hash(source_structure_hash)
+    compatible_hashes = sorted({value for value in (legacy_hashes or []) if value != source_structure_hash})
+    for compatible_hash in compatible_hashes:
+        _validate_hash(compatible_hash)
     _validate_mappings(mappings)
+    excluded = set(excluded_node_keys or [])
+    if source_rows_by_entity is not None:
+        _validate_source_coverage(mappings, source_rows_by_entity, excluded)
     await _verify_template_version(db, template_version_id)
 
     # 校验模板版本与项目绑定一致
@@ -246,16 +271,18 @@ async def confirm_mapping(
                     {"node_key": nk, "expected": source_structure_hash, "actual": current},
                 )
 
-    excluded = set(excluded_node_keys or [])
-
-    # 查找或创建规则
+    # 查找或创建规则。精确 v2 命中按原语义升版；v1 兼容命中只接管本组，
+    # 不能把同一 v1 指纹下、但 v2 selector 结构不同的其他企业一起迁移。
     existing = await get_active_rule_for_hash(
         db, project_id=project_id, section_id=section_id,
         source_structure_hash=source_structure_hash,
+        legacy_hashes=compatible_hashes,
     )
+    existing_is_legacy = existing is not None and existing.source_structure_hash != source_structure_hash
+    legacy_rule = existing if existing_is_legacy else None
     now = datetime.now(timezone.utc)
-    if existing is not None:
-        # 升版：停用旧版，将指向旧版的绑定迁移到新版
+    if existing is not None and not existing_is_legacy:
+        # 精确 v2 升版：停用旧版，将同一 v2 规则的其他绑定迁移到新版。
         old_rule_id = existing.id
         existing.is_active = False
         await db.flush()
@@ -272,16 +299,15 @@ async def confirm_mapping(
         )
         db.add(rule)
         await db.flush()
-        # 迁移引用旧规则的绑定（本次未传入的企业）
         incoming_keys = {ent["node_key"] for ent in entity_node_keys}
         orphan_bindings = (await db.execute(
             sa.select(ConsolNoteMappingBinding).where(
                 ConsolNoteMappingBinding.rule_id == old_rule_id,
             )
         )).scalars().all()
-        for ob in orphan_bindings:
-            if ob.entity_node_key not in incoming_keys:
-                ob.rule_id = rule.id
+        for orphan in orphan_bindings:
+            if orphan.entity_node_key not in incoming_keys:
+                orphan.rule_id = rule.id
         if orphan_bindings:
             await db.flush()
     else:
@@ -349,6 +375,15 @@ async def confirm_mapping(
         bound_count += 1
 
     await db.flush()
+    if legacy_rule is not None:
+        remaining = int((await db.execute(
+            sa.select(sa.func.count()).select_from(ConsolNoteMappingBinding).where(
+                ConsolNoteMappingBinding.rule_id == legacy_rule.id,
+            )
+        )).scalar_one())
+        if remaining == 0:
+            legacy_rule.is_active = False
+            await db.flush()
 
     return {
         "action": "confirmed",
@@ -471,6 +506,97 @@ def _validate_group(i: int, m: dict[str, Any]) -> None:
                                f"第 {i+1} 条映射 source_group 与 source_occurrence 只能给一个（按分组或按第几次出现取行）")
     if occurrence is not None and (not isinstance(occurrence, int) or isinstance(occurrence, bool) or occurrence < 0):
         raise MappingRuleError(400, "INVALID_GROUP", f"第 {i+1} 条映射 source_group_occurrence 必须是从 0 起的整数")
+
+
+def _matching_source_indexes(mapping: dict[str, Any], rows: list[dict[str, Any]]) -> list[int]:
+    """按 apply 同一 selector 语义返回命中的来源行下标。"""
+    label = str(mapping.get("source_label") or "").strip()
+    matched = [i for i, row in enumerate(rows) if str(row.get("label") or "").strip() == label]
+    group = mapping.get("source_group")
+    group_occurrence = mapping.get("source_group_occurrence")
+    occurrence = mapping.get("source_occurrence")
+    if isinstance(group, str):
+        matched = [
+            i for i in matched
+            if str(rows[i].get("group") or "") == group
+            and (not isinstance(group_occurrence, int) or rows[i].get("group_occurrence") == group_occurrence)
+        ]
+    elif isinstance(occurrence, int) and not isinstance(occurrence, bool):
+        matched = [i for i in matched if rows[i].get("occurrence") == occurrence]
+    if not matched and mapping.get("target_row_id"):
+        target = str(mapping["target_row_id"])
+        matched = [i for i, row in enumerate(rows) if str(row.get("_pushed_row_id") or "") == target]
+    return matched
+
+
+def _row_ref(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "label": row.get("label"),
+        "occurrence": row.get("occurrence"),
+        "group": row.get("group"),
+        "group_occurrence": row.get("group_occurrence"),
+    }
+
+
+def _validate_source_coverage(
+    mappings: list[dict[str, Any]],
+    source_rows_by_entity: dict[str, list[dict[str, Any]]],
+    excluded: set[str],
+) -> None:
+    """确认规则必须对每家企业的当前来源行闭合，且合并语义显式。
+
+    结构指纹为兼容存量会忽略分组/出现序，因此这里逐企业校验真实行，防止同 hash 下规则
+    只覆盖其中一种分组结构而静默漏数。
+    """
+    for node_key, rows in source_rows_by_entity.items():
+        if node_key in excluded:
+            continue
+        claims: dict[int, list[int]] = {i: [] for i in range(len(rows))}
+        target_sources: dict[str, set[int]] = {}
+        target_actions: dict[str, set[str]] = {}
+        for mapping_index, mapping in enumerate(mappings):
+            action = str(mapping.get("mapping_action") or "")
+            if action == "create":
+                raise MappingRuleError(
+                    400, "UNSUPPORTED_CREATE_MAPPING",
+                    "确认映射前请先在明细模板中创建目标行；规则不能在 apply 阶段临时建行",
+                    {"node_key": node_key, "mapping_index": mapping_index},
+                )
+            matched = _matching_source_indexes(mapping, rows)
+            if not matched:
+                raise MappingRuleError(
+                    400, "SOURCE_SELECTOR_NOT_FOUND",
+                    f"企业 {node_key} 的第 {mapping_index + 1} 条映射找不到来源行，请重新预览",
+                    {"node_key": node_key, "mapping_index": mapping_index, "mapping": mapping},
+                )
+            for source_index in matched:
+                claims[source_index].append(mapping_index)
+            if action in {"map", "map_merge"}:
+                target = str(mapping.get("target_row_id") or "")
+                target_sources.setdefault(target, set()).update(matched)
+                target_actions.setdefault(target, set()).add(action)
+
+        missing = [_row_ref(rows[i]) for i, owners in claims.items() if not owners]
+        duplicate = [
+            {**_row_ref(rows[i]), "mapping_indexes": owners}
+            for i, owners in claims.items() if len(owners) > 1
+        ]
+        if missing or duplicate:
+            raise MappingRuleError(
+                400, "SOURCE_ROWS_NOT_CLOSED",
+                f"企业 {node_key} 的来源行未完整处理：漏 {len(missing)} 行、重复 {len(duplicate)} 行",
+                {"node_key": node_key, "missing": missing[:20], "duplicate": duplicate[:20]},
+            )
+        implicit = [
+            target for target, sources in target_sources.items()
+            if len(sources) > 1 and target_actions.get(target) != {"map_merge"}
+        ]
+        if implicit:
+            raise MappingRuleError(
+                400, "IMPLICIT_MERGE",
+                "多条来源行汇入同一目标行时必须全部选择“合并映射”",
+                {"node_key": node_key, "target_row_ids": implicit[:20]},
+            )
 
 
 async def _verify_template_version(db: AsyncSession, vid: UUID) -> None:

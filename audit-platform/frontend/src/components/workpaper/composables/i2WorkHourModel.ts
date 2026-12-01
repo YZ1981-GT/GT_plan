@@ -413,12 +413,15 @@ export function assertI2WorkHourCanConclude(
 }
 
 /**
- * 工时表薪酬合计 与 I2-5 人工费本期数（可选 TB 6602）勾稽核对，容差 0.01
+ * 工时表薪酬合计 与 I2-5 人工费本期数勾稽核对，容差 0.01；可选再与试算表研发费用对照。
+ *
+ * 对照科目是研发费用（标准码 6604），不是 6602 管理费用。
  */
 export function reconcileWorkHourSalaryVsAnalysis(
   workHourTotalSalary: number,
   analysisLaborCurrent: number,
-  tb6602?: number | null,
+  tbReference?: number | null,
+  tbLabel = 'TB 研发费用',
 ): I2WorkHourReconcileResult {
   const a = _num(workHourTotalSalary)
   const b = _num(analysisLaborCurrent)
@@ -430,10 +433,10 @@ export function reconcileWorkHourSalaryVsAnalysis(
     ? `工时表薪酬合计 ${a.toFixed(2)} 与 I2-5 人工费本期数一致`
     : `工时表薪酬合计 ${a.toFixed(2)} 与 I2-5 人工费本期数 ${b.toFixed(2)} 存在差异 ${diff.toFixed(2)}，请核实`
 
-  if (tb6602 != null && Number.isFinite(Number(tb6602))) {
-    const c = _num(tb6602)
+  if (tbReference != null && Number.isFinite(Number(tbReference))) {
+    const c = _num(tbReference)
     const okTb = Math.abs(a - c) <= 0.01
-    message += okTb ? `；与 TB 6602 一致` : `；与 TB 6602(${c.toFixed(2)}) 存在差异`
+    message += okTb ? `；与 ${tbLabel} 一致` : `；与 ${tbLabel}(${c.toFixed(2)}) 存在差异`
   }
 
   return { ok, diff, diffRate, message }

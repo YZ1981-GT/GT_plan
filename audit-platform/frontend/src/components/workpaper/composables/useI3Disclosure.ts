@@ -16,6 +16,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { I3_CGU_AUTOFILL_DESCRIPTION } from './i3NoteSectionMap'
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type I3DisclosureVariant = 'listed' | 'soe'
@@ -136,17 +137,24 @@ export interface I3DisclosureDynamicRow {
   remark: string
 }
 
-/** 上市附注：业绩承诺完成及对应商誉减值（对齐 note_template 子表） */
+/** 上市附注：业绩承诺完成及对应商誉减值（2026.01 Word 三级表头）。 */
 export interface I3PerformanceRow {
   rowId: string
   /** 项目 / 被投资单位 */
   name: string
-  /** 业绩承诺完成情况 */
-  commitmentStatus: string
-  /** 商誉减值金额 */
-  impairmentAmount: number
-  /** 承诺期 / 备注 */
+  currentCommitment: number
+  currentActual: number
+  currentCompletionRate: string
+  priorCommitment: number
+  priorActual: number
+  priorCompletionRate: string
+  currentImpairment: number
+  priorImpairment: number
+  /** 底稿审计说明，不作为 Word 表格列。 */
   remark: string
+  /** 历史三列结构读回兼容，保存新结构时不再使用。 */
+  commitmentStatus?: string
+  impairmentAmount?: number
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -369,11 +377,19 @@ export function useI3Disclosure(
   }
 
   function _normalizePerformanceRow(raw: any): I3PerformanceRow {
+    const legacyStatus = String(raw?.commitmentStatus || '')
+    const legacyImpairment = Number(raw?.impairmentAmount) || 0
     return {
       rowId: String(raw?.rowId || `perf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
       name: String(raw?.name || ''),
-      commitmentStatus: String(raw?.commitmentStatus || ''),
-      impairmentAmount: Number(raw?.impairmentAmount) || 0,
+      currentCommitment: Number(raw?.currentCommitment) || 0,
+      currentActual: Number(raw?.currentActual) || 0,
+      currentCompletionRate: String(raw?.currentCompletionRate || legacyStatus),
+      priorCommitment: Number(raw?.priorCommitment) || 0,
+      priorActual: Number(raw?.priorActual) || 0,
+      priorCompletionRate: String(raw?.priorCompletionRate || ''),
+      currentImpairment: Number(raw?.currentImpairment ?? legacyImpairment) || 0,
+      priorImpairment: Number(raw?.priorImpairment) || 0,
       remark: String(raw?.remark || ''),
     }
   }
@@ -533,7 +549,7 @@ export function useI3Disclosure(
       rowId: reuseCgu(name, 'cgu'),
       name,
       amount,
-      description: '自 I3-2 明细按 CGU 汇总',
+      description: I3_CGU_AUTOFILL_DESCRIPTION,
       remark: '',
     }))
 
@@ -548,8 +564,14 @@ export function useI3Disclosure(
           // performanceRows 此刻为空（见外层条件）⇒ 无旧身份可复用，上游无 rowId 即新生成
           rowId: r.rowId ? `perf-${r.rowId}` : _stableRowId('perf'),
           name: String(r.investee || `项目${i + 1}`),
-          commitmentStatus: '',
-          impairmentAmount: Number(r.impIncrease ?? r.currentImpairment) || 0,
+          currentCommitment: 0,
+          currentActual: 0,
+          currentCompletionRate: '',
+          priorCommitment: 0,
+          priorActual: 0,
+          priorCompletionRate: '',
+          currentImpairment: Number(r.impIncrease ?? r.currentImpairment) || 0,
+          priorImpairment: 0,
           remark: '',
         }))
       _persistPerformance()
@@ -644,11 +666,19 @@ export function useI3Disclosure(
       impairmentRows: impairmentRows.value.map((r) => ({ ...r })),
       cguRows: (sectionRows.value.cgu_allocation || []).map((r) => ({ ...r })),
       performanceRows: performanceRows.value.map((r) => ({
+        rowId: r.rowId,
         name: r.name,
-        commitmentStatus: r.commitmentStatus,
-        impairmentAmount: r.impairmentAmount,
+        currentCommitment: r.currentCommitment,
+        currentActual: r.currentActual,
+        currentCompletionRate: r.currentCompletionRate,
+        priorCommitment: r.priorCommitment,
+        priorActual: r.priorActual,
+        priorCompletionRate: r.priorCompletionRate,
+        currentImpairment: r.currentImpairment,
+        priorImpairment: r.priorImpairment,
       })),
       assumptionParams: assumptionParamRows.value.map((r) => ({
+        rowId: r.rowId,
         label: r.label,
         grossMargin: r.grossMargin,
         growthRate: r.growthRate,
@@ -674,8 +704,14 @@ export function useI3Disclosure(
     performanceRows.value.push({
       rowId: `perf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name,
-      commitmentStatus: '',
-      impairmentAmount: 0,
+      currentCommitment: 0,
+      currentActual: 0,
+      currentCompletionRate: '',
+      priorCommitment: 0,
+      priorActual: 0,
+      priorCompletionRate: '',
+      currentImpairment: 0,
+      priorImpairment: 0,
       remark: '',
     })
     _persistPerformance()
@@ -710,8 +746,14 @@ export function useI3Disclosure(
       performanceRows.value.push({
         rowId: _stableRowId('perf'),
         name,
-        commitmentStatus: '',
-        impairmentAmount: Number(imp?.increase) || 0,
+        currentCommitment: 0,
+        currentActual: 0,
+        currentCompletionRate: '',
+        priorCommitment: 0,
+        priorActual: 0,
+        priorCompletionRate: '',
+        currentImpairment: Number(imp?.increase) || 0,
+        priorImpairment: 0,
         remark: '',
       })
       existing.add(name)

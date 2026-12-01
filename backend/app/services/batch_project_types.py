@@ -23,6 +23,8 @@ class BatchActionSummary(BaseModel):
     skip: int = 0
     auto_root: int = 0
     error: int = 0
+    confirmation_required: int = 0
+    self_reference_confirmations: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class BatchImportResult(BaseModel):
@@ -36,6 +38,7 @@ class BatchImportResult(BaseModel):
     auto_root_count: int = 0
     project_ids: list[str] = Field(default_factory=list)
     root_project_ids: list[str] = Field(default_factory=list)
+    confirmed_self_reference_codes: list[str] = Field(default_factory=list)
     idempotent: bool = False
 
 

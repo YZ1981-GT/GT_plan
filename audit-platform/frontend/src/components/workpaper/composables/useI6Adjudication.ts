@@ -9,13 +9,13 @@
  *   K: 变动率（IF(E=0 AND J=0, 0, IF(E=0 AND J>0, 1, J/E))）
  *
  * 核心特征：
- *   - **损益类科目6602！取发生额非余额（与H10同款）**
+ *   - **损益类科目（研发费用，标准码 6604；运行态取本项目报表取数口径）！取发生额非余额（与H10同款）**
  *   - 审定 = 未审 + AJE + RJE（上期&本期各一组）
  *   - 变动额 = 本期审定 - 上期审定
  *   - 变动率 = IF(E=0 AND J=0, 0, IF(E=0 AND J>0, 1, J/E))
  *   - 合计行 = 各列SUM
  *   - I2联动面板：费用化(I6) + 资本化(I2) = 研发总额（VR-I6-01）
- *   - TB回写：发生额（科目6602）
+ *   - TB回写：发生额（研发费用科目；6602 是管理费用，不往那里写）
  *
  * Spec: .kiro/specs/i6-research-development-expense/
  * Task: 3.3
@@ -37,6 +37,7 @@ import {
   validateVRI601,
 } from './useI6FormulaEngine'
 import { applyAjeFromI63 } from './i6AdjustmentModel'
+import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -109,7 +110,6 @@ export interface I6CrossSheetData {
 
 const ITEM_ROWS = 'I6-1-rows'
 const ITEM_PREFIX = 'I6-adj'
-const ACCOUNT_CODE_6602 = '6602'
 /** 变动率超阈值(±30%)高亮 */
 const CHANGE_RATE_THRESHOLD = 30
 
@@ -147,13 +147,23 @@ function calcI6ChangeRate(priorAudited: number, changeAmount: number): number | 
 
 export function useI6Adjudication(options: {
   allResponses: Ref<Map<string, any>>
+  /** 字段名沿用旧契约，值是本项目研发费用科目的发生额（不代表科目码是 6602） */
   tbData: Ref<{ unadjusted6602: number; audited6602: number }>
   crossSheet?: I6CrossSheetData
   wpId?: Ref<string>
   projectId?: Ref<string>
   isReadonly?: Ref<boolean> | ComputedRef<boolean>
+  /**
+   * 本项目报表取数口径里「研发费用」的标准科目码（可多个）；不传时用标准码 6604。
+   * 审定表只有合计数，恰好一个码时才能发布到试算表。
+   */
+  accountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   onSave?: (itemId: string, value: any) => void
 }) {
+  const accountCodes = computed(() => {
+    const list = options.accountCodes ? options.accountCodes.value : [I6_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
   // ─── State ─────────────────────────────────────────────────────────────────
 
   /** 审定表数据行 */
@@ -333,7 +343,7 @@ export function useI6Adjudication(options: {
 
   // ─── Computed: TB差异 ─────────────────────────────────────────────────────
 
-  /** TB未审发生额（科目6602） */
+  /** TB未审发生额（研发费用科目） */
   const tbUnadjusted: ComputedRef<number> = computed(() => {
     return options.tbData.value.unadjusted6602
   })
@@ -561,7 +571,7 @@ export function useI6Adjudication(options: {
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
       detail: {
         wpCode: 'I6',
-        accountCodes: [ACCOUNT_CODE_6602],
+        accountCodes: [...accountCodes.value],
         auditedTotal,
         isOccurrence: true, // 损益类标记
       },
@@ -595,23 +605,32 @@ export function useI6Adjudication(options: {
     isChanged.value = false
   }
 
-  // ─── 显式发布到试算表（显式确认门，损益类发生额 6602）────────────────────────
+  // ─── 显式发布到试算表（显式确认门，损益类发生额）──────────────────────────
 
   /**
-   * 确认发布审定发生额到试算表（科目 6602 研发费用，**发生额 occurrence**）。
+   * 确认发布审定发生额到试算表（研发费用科目，**发生额 occurrence**）。
    *
    * spec: tb-writeback-explicit-publish-gate Task 13 / Req 2,6。
    * 二次确认（中文）→ 保存明细 → `POST /workpapers/{wpId}/audit-determination/publish-to-tb`
-   * （审定表 sheet 名 I6-1 + writeback_rows 预算行 6602，amount_kind='occurrence'）。
+   * （审定表 sheet 名 I6-1 + writeback_rows 预算行，amount_kind='occurrence'）。
+   * 科目 = 本项目报表取数口径里研发费用的唯一科目码（未下发时标准码 6604）；有多个科目时
+   * 审定表只有合计数，不自动拆分发布。6602 是管理费用，不能写到那里。
    * 发布成功后保留 I6→I2 联动（research:expense-updated）+ substantive:adjudicated。
    * 用户取消 → 无任何副作用（不写 TB、不 emit）。
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    if (accountCodes.value.length !== 1) {
+      ElMessage.warning(accountCodes.value.length
+        ? `本项目研发费用对应多个科目（${accountCodes.value.join('、')}），审定表只有合计数，不能自动拆分发布；请在试算表按科目处理`
+        : '本项目报表取数口径中没有研发费用科目，不能发布到试算表')
+      return
+    }
+    const publishCode = accountCodes.value[0]
 
     try {
       await ElMessageBox.confirm(
-        '发布后将把研发费用审定发生额（科目 6602）写入试算表（trial_balance），'
+        `发布后将把研发费用审定发生额（科目 ${publishCode}）写入试算表（trial_balance），`
         + '并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -638,11 +657,11 @@ export function useI6Adjudication(options: {
           // sheet 名固定含审定表子码 I6-1，后端 extract_determination_wp_code 据此解出 I6-1
           sheet_name: '审定表I6-1',
           writeback_rows: [
-            { account_code: ACCOUNT_CODE_6602, audited_amount: auditedTotal, amount_kind: 'occurrence' },
+            { account_code: publishCode, audited_amount: auditedTotal, amount_kind: 'occurrence' },
           ],
         },
       )
-      ElMessage.success(resp?.message || '已发布审定发生额到试算表(6602)')
+      ElMessage.success(resp?.message || `已发布审定发生额到试算表(${publishCode})`)
       // 发布成功 → 保留下游联动（含 I6→I2 research:expense-updated）
       _emitAdjudicated()
       isChanged.value = false
@@ -716,7 +735,7 @@ export function useI6Adjudication(options: {
     }
   }
 
-  /** 从 I6-3 分录汇总 6602 净额并写入审定行 AJE/RJE */
+  /** 从 I6-3 分录汇总研发费用净额并写入审定行 AJE/RJE */
   function syncFromI63(adjRows?: any[]): void {
     if (options.isReadonly?.value) return
     const source = adjRows?.length
@@ -726,11 +745,11 @@ export function useI6Adjudication(options: {
           return Array.isArray(raw) ? raw : []
         })()
     if (!source.length) {
-      ElMessage.info('I6-3 无 6602 相关调整可同步')
+      ElMessage.info('I6-3 无研发费用相关调整可同步')
       return
     }
     const dataRows = rows.value.filter((r) => r.类别 !== '合  计')
-    const result = applyAjeFromI63(dataRows, source)
+    const result = applyAjeFromI63(dataRows, source, accountCodes.value)
     for (const updated of result.rows) {
       const row = rows.value.find((r) => r.类别 === updated.类别)
       if (row) {
@@ -742,7 +761,7 @@ export function useI6Adjudication(options: {
     isChanged.value = true
     _persist()
     if (!result.applied && Math.abs(result.totalAje) < 0.005 && Math.abs(result.totalRje) < 0.005) {
-      ElMessage.info('I6-3 无 6602 相关调整可同步')
+      ElMessage.info('I6-3 无研发费用相关调整可同步')
       return
     }
     ElMessage.success(

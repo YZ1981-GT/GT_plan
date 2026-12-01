@@ -46,6 +46,7 @@ import {
   buildI63DraftsFromDetail,
 } from './i6AdjustmentModel'
 import { mergeI63LinesSkippingExisting } from './i6AdjDraftHelpers'
+import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -333,7 +334,7 @@ function detectAnomalyMonthsForRow(months: number[]): number[] {
 }
 
 /**
- * 将 TB 6602 未审发生额分配至各行（写入 12 月列，与 I1-9 摊销回填一致）
+ * 将 TB 研发费用未审发生额分配至各行（写入 12 月列，与 I1-9 摊销回填一致）
  * 多行时按上期审定占比分配；上期为 0 时平均分配
  */
 export function allocateTbNetToDetailRows(
@@ -383,9 +384,16 @@ export function useI6Detail(options: {
   allResponses: Ref<Map<string, any>>
   onSave?: (itemId: string, value: any) => void
   isReadonly?: Ref<boolean>
+  /** 字段名沿用旧契约，值是本项目研发费用科目的发生额（不代表科目码是 6602） */
   tbData?: Ref<{ unadjusted6602: number; audited6602?: number }>
+  /** 本项目报表取数口径里「研发费用」的标准科目码；不传时用标准码 6604 */
+  accountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
 }) {
   const { allResponses, onSave, isReadonly, tbData } = options
+  const rdCodes = computed(() => {
+    const list = options.accountCodes ? options.accountCodes.value : [I6_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
   const readonly = isReadonly ?? computed(() => false)
 
   // ─── Internal State ────────────────────────────────────────────────────────
@@ -528,7 +536,7 @@ export function useI6Detail(options: {
     }
   })
 
-  /** 与 TB 6602 未审发生额勾稽 */
+  /** 与 TB 研发费用未审发生额勾稽 */
   const tbCrossCheck = computed(() => {
     const tbNet = tbData?.value?.unadjusted6602 ?? 0
     const detailUnadj = totalRow.value.unadjTotal
@@ -551,7 +559,7 @@ export function useI6Detail(options: {
     if (!Array.isArray(adjRows) || !adjRows.length) {
       return { hasData: false, isBalanced: true, detailAje: totalRow.value.aje, detailRje: totalRow.value.rje, i63Aje: 0, i63Rje: 0, diffAje: 0, diffRje: 0 }
     }
-    const nets = aggregateI63Nets(adjRows)
+    const nets = aggregateI63Nets(adjRows, rdCodes.value)
     const diffAje = totalRow.value.aje - nets.ajeNet
     const diffRje = totalRow.value.rje - nets.rjeNet
     return {
@@ -587,11 +595,11 @@ export function useI6Detail(options: {
     if (readonly.value) return { ok: false, message: '只读' }
     const source = adjRows?.length ? adjRows : _parseI63Rows()
     if (!source.length) return { ok: false, message: 'I6-3 无调整分录可同步' }
-    const result = applyAjeToI62Detail(storedRows.value, source)
+    const result = applyAjeToI62Detail(storedRows.value, source, rdCodes.value)
     storedRows.value = result.rows as I6DetailStoredRow[]
     _persist()
     if (!result.applied && Math.abs(result.totalAje) < 0.005 && Math.abs(result.totalRje) < 0.005) {
-      return { ok: false, message: 'I6-3 中无 6602 研发费用相关调整' }
+      return { ok: false, message: 'I6-3 中无研发费用相关调整' }
     }
     return {
       ok: true,
@@ -605,7 +613,7 @@ export function useI6Detail(options: {
   /** 将 I6-2 明细 AJE/RJE 推送为 I6-3 平衡分录 */
   function pushAjeToI63(): { ok: boolean; message: string; added: number } {
     if (readonly.value) return { ok: false, message: '只读', added: 0 }
-    const drafts = buildI63DraftsFromDetail(storedRows.value)
+    const drafts = buildI63DraftsFromDetail(storedRows.value, rdCodes.value[0])
     if (!drafts.length) return { ok: false, message: '明细表无 AJE/RJE 可推送', added: 0 }
     const existing = _parseI63Rows()
     const { merged, added } = mergeI63LinesSkippingExisting(existing, drafts)
@@ -626,7 +634,7 @@ export function useI6Detail(options: {
   }
 
   /**
-   * 从 TB 6602 写入各行未审发生额（12 月列）
+   * 从 TB 研发费用写入各行未审发生额（12 月列）
    * @param tbUnadjustedNet 未审净发生额；缺省时取 tbData.unadjusted6602
    */
   function applyTbData(tbUnadjustedNet?: number): { ok: boolean; message: string } {
@@ -644,7 +652,7 @@ export function useI6Detail(options: {
         : '平均分配')
     return {
       ok: true,
-      message: `已从 TB 6602 写入未审合计 ${tbNet.toLocaleString('zh-CN')}（${mode}，${allocated.length} 行，计入 12 月）`,
+      message: `已从 TB 研发费用（${rdCodes.value.join('、')}）写入未审合计 ${tbNet.toLocaleString('zh-CN')}（${mode}，${allocated.length} 行，计入 12 月）`,
     }
   }
 
@@ -831,11 +839,11 @@ export function useI6Detail(options: {
     monthlyRatios,
     /** 与 I6-1 审定合计勾稽 */
     adjudicationCrossCheck,
-    /** 与 TB 6602 未审发生额勾稽 */
+    /** 与 TB 研发费用未审发生额勾稽 */
     tbCrossCheck,
     /** 与 I6-3 AJE/RJE 勾稽 */
     i63CrossCheck,
-    /** 从 TB 6602 写入未审发生额 */
+    /** 从 TB 研发费用写入未审发生额 */
     applyTbData,
     /** 从 I6-3 同步 AJE/RJE */
     syncAjeFromI63,

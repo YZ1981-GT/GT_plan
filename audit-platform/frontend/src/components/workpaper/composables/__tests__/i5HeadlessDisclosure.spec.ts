@@ -36,6 +36,18 @@ const LISTED = [
     { rowId: 'r1', item: '预付土地出让金', endGross: 100000, endImpairment: 0, priorGross: 80000, priorImpairment: 0 },
     { rowId: 'r2', item: '合同资产', endGross: 50000, endImpairment: 5000, priorGross: 40000, priorImpairment: 2000 },
   ]),
+  r('I5-disc-listed-contract-cost', {
+    categories: [{ id: 'cat_1', label: '销售佣金' }],
+    rows: [
+      { key: 'opening', values: { cat_1: 100 } },
+      { key: 'increase', values: { cat_1: 50 } },
+      { key: 'amortization', values: { cat_1: 20 } },
+      { key: 'impairment', values: { cat_1: 10 } },
+      { key: 'closing', values: { cat_1: 999 } },
+    ],
+    policyCapitalization: '增量佣金预计可收回，按收入确认进度摊销。',
+    policyShortTerm: '一年内摊销的成本于发生时计入损益。',
+  }),
   r('I5-disc-listed-other-note', '其他非流动资产主要为预付土地款。'),
   // I5-2 明细与披露期末有差额 ⇒ Tab 同步前先确认
   r('I5-2-rows', [{ category: '预付土地出让金', endBalance: 90000, netValue: 90000, beginBalance: 80000 }]),
@@ -103,8 +115,16 @@ describe('i5HeadlessProvider', () => {
     const rows = sent.sub_table_data[I5_LISTED_SUBTABLE.main] as Array<Record<string, unknown>>
     expect(rows.find((x) => x.label === '合同资产')).toMatchObject({ end_book: 50000, end_impair: 5000, end_carrying: 45000, prior_carrying: 38000 })
     expect(rows.at(-1)).toMatchObject({ label: '合计', end_carrying: 145000, prior_carrying: 118000, is_total: true })
+    expect(sent.sub_table_data[I5_LISTED_SUBTABLE.contractCost].at(-1)).toMatchObject({
+      label: '期末余额', cat_1: 120, 合计: 120,
+    })
+    expect(sent.columns[I5_LISTED_SUBTABLE.contractCost].map((column: any) => column.label)).toEqual([
+      '项  目', '销售佣金', '合计',
+    ])
     expect(sent.sub_table_data._note_texts).toEqual([
       { section: 'listed-other', title: '其他非流动资产说明', text: '其他非流动资产主要为预付土地款。' },
+      { section: 'listed-contract-capitalization', title: '合同取得成本资本化判断与摊销方法', text: '增量佣金预计可收回，按收入确认进度摊销。' },
+      { section: 'listed-contract-short-term', title: '摊销期限不超过一年的合同取得成本说明', text: '一年内摊销的成本于发生时计入损益。' },
     ])
   })
 

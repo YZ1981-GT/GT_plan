@@ -23,7 +23,7 @@ export const I3_LISTED_SUBTABLE = {
   bookValue: '商誉账面原值',
   impairment: '商誉减值准备',
   assumptions: '商誉减值测试关键假设',
-  performance: '业绩承诺完成及商誉减值情况',
+  performance: '业绩承诺完成及对应商誉减值情况',
 } as const
 
 export const I3_SOE_SUBTABLE = {
@@ -39,9 +39,16 @@ export const I3_SOE_SUBTABLE = {
  */
 export const I3_LEGACY_OBSOLETE_TABLES = [
   '资产组的可收回金额是依据管理层编制的五年期预测，采用未来现金流量折合现值计算。超过该五年期的现金流量采用以下所述的估计增长率作出推算。采用未来现金流量折现方法所运用的假设主要包括：',
+  '业绩承诺完成及商誉减值情况',
   '业绩承诺完成及对应商誉减值情况如下：',
   '（1）商誉账面原值',
 ] as const
+
+/**
+ * 「从 I3-2 带入」时 CGU 行「分摊依据」写的占位说明：只在底稿里提示数据来源，
+ * 不是分摊依据本身，生成附注正文时跳过。
+ */
+export const I3_CGU_AUTOFILL_DESCRIPTION = '自 I3-2 明细按 CGU 汇总'
 
 export function isListedStandard(s: string): boolean {
   const x = String(s).toLowerCase()

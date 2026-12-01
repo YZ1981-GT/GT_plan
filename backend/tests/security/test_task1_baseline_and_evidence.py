@@ -226,7 +226,8 @@ def test_sha256_size_recompute_and_precheck(tmp_path: Path):
     # Tamper the artifact -> precheck must detect SHA/size mismatch.
     art.write_bytes(payload + b"tampered")
     problems = ev.precheck(manifest_path=manifest, schema_path=ev.SCHEMA_PATH, spec_dir=spec_dir)
-    assert any("SHA-256 mismatch" in p or "size mismatch" in p for p in problems)
+    # 判据按「点名产物 + 报不一致」，不绑定文案（见 test_task14_property_gaps 同处注释）
+    assert any("evidence/artifacts/a.json" in p and "mismatch" in p for p in problems), problems
 
 
 def test_append_run_rejects_dotdot_and_absolute(tmp_path: Path):

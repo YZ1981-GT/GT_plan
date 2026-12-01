@@ -6,10 +6,13 @@
  * 借方调整金额 / 贷方调整金额 / 索引 / 备注
  *
  * 联动：
- * - EventBus adjustment:created → I2 审定表 AJE/RJE（1717）
- * - 中央调整分录模块双向同步（含 1717 的完整分录组）
+ * - EventBus adjustment:created → I2 审定表 AJE/RJE（开发支出科目）
+ * - 中央调整分录模块双向同步（含开发支出科目的完整分录组）
  * - a13:push-misstatement（账项调整）
  * - 兼容旧存档 I2-3-entries（date/account/debit/credit/summary/entryType）
+ *
+ * 开发支出的科目码来自本项目报表取数口径（`primaryAccountCodes`，宿主从 render 下发的
+ * `tb_source_codes` 取）；未下发时用标准码 1704（account_chart 实证）。
  */
 import {
   ref,
@@ -24,6 +27,7 @@ import {
 import { api } from '@/services/apiProxy'
 import { adjustments as adjPaths } from '@/services/apiPaths/accounting'
 import { eventBus } from '@/utils/eventBus'
+import { I2_GROSS_FALLBACK_STANDARD, I2_WRONG_LEGACY_ACCOUNT } from './i2AccountScope'
 
 export type I2AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -59,13 +63,16 @@ const RJE_NET_KEY = 'I2-3-rje-net'
 const WP_CODE = 'I2'
 const BALANCE_TOLERANCE = 0.01
 
-/** 中央模块：含这些科目前缀视为开发支出相关 */
+/**
+ * 中央模块：开发支出的常见对方科目（只作预筛；是否导入还要看分录里有没有开发支出科目）。
+ * 名称按 account_chart：5301 研发支出、6604 研发费用、6602 / 5602 管理费用。
+ */
 const I2_RELATED_PREFIXES = [
-  '1717', // 开发支出
   '1701', // 转入无形资产
-  '5301', // 研发费用（部分准则口径）
-  '6602', // 管理费用/研发费用
-  '5601',
+  '5301', // 研发支出
+  '6604', // 研发费用（费用化转出）
+  '6602', // 管理费用
+  '5602', // 管理费用（小企业会计准则科目表）
   '1002',
   '2202',
   '2211',
@@ -73,18 +80,26 @@ const I2_RELATED_PREFIXES = [
 
 export const I2_CATEGORY_OPTIONS: readonly I2AdjCategory[] = ['账项调整', '报表调整', '其他']
 
-export const I2_ADJ_ACCOUNT_OPTIONS = [
-  { code: '1717', name: '开发支出' },
+/** 对方科目选项；开发支出本身的选项按报表口径码在组合函数里补在最前面 */
+const I2_ADJ_BASE_ACCOUNT_OPTIONS = [
   { code: '1701', name: '无形资产' },
-  { code: '5301', name: '研发费用' },
+  { code: '5301', name: '研发支出' },
+  { code: '6604', name: '研发费用' },
   { code: '6602', name: '管理费用' },
-  { code: '5601', name: '管理费用' },
+  { code: '5602', name: '管理费用' },
   { code: '1002', name: '银行存款' },
   { code: '2202', name: '应付账款' },
   { code: '2211', name: '应付职工薪酬' },
   { code: '1221', name: '其他应收款' },
   { code: '4104', name: '利润分配' },
 ] as const
+
+/** 科目下拉：开发支出（报表口径码）在前，其后是常见对方科目 */
+export function buildI2AdjAccountOptions(primaryCodes: readonly string[]): Array<{ code: string; name: string }> {
+  const dynamic = primaryCodes.map((code) => ({ code, name: '开发支出' }))
+  const seen = new Set(dynamic.map((item) => item.code))
+  return [...dynamic, ...I2_ADJ_BASE_ACCOUNT_OPTIONS.filter((item) => !seen.has(item.code))]
+}
 
 export function yearFromI2Responses(allResponses?: Map<string, any> | null): number | null {
   if (!allResponses) return null
@@ -144,14 +159,14 @@ function parseAmt(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-function isI2RelatedAccount(code: string): boolean {
+function isI2RelatedAccount(code: string, primaryCodes: readonly string[]): boolean {
   const c = String(code || '')
-  return I2_RELATED_PREFIXES.some((p) => c === p || c.startsWith(p))
+  return [...primaryCodes, ...I2_RELATED_PREFIXES].some((p) => c === p || c.startsWith(p))
 }
 
-function isDevExAccount(code: string): boolean {
+function isDevExAccount(code: string, primaryCodes: readonly string[]): boolean {
   const c = String(code || '')
-  return c === '1717' || c.startsWith('1717') || c.includes('开发支出')
+  return primaryCodes.some((p) => c === p || c.startsWith(p)) || c.includes('开发支出')
 }
 
 function entryTypeFromModule(t: string | undefined): 'AJE' | 'RJE' {
@@ -164,30 +179,44 @@ function categoryFromEntryType(et: 'AJE' | 'RJE'): I2AdjCategory {
   return et === 'RJE' ? '报表调整' : '账项调整'
 }
 
-function reportItemForAccount(code: string): string {
-  if (isDevExAccount(code)) return '开发支出'
+function reportItemForAccount(code: string, primaryCodes: readonly string[]): string {
+  if (isDevExAccount(code, primaryCodes)) return '开发支出'
   if (code.startsWith('1701')) return '无形资产'
-  if (code.startsWith('5301') || code.startsWith('6602')) return '研发费用'
+  if (code.startsWith('6604')) return '研发费用'
+  if (code.startsWith('6602') || code.startsWith('5602')) return '管理费用'
   return ''
-}
-
-function resolveAccountCode(raw: any): string {
-  if (raw.accountCode) return String(raw.accountCode)
-  const name = String(raw.accountName || raw.account || '')
-  const known = I2_ADJ_ACCOUNT_OPTIONS.find((o) => o.name === name || name.includes(o.name))
-  return known?.code || ''
 }
 
 export function useI2Adjustment(params: {
   wpId: Ref<string>
   projectId: Ref<string>
   allResponses: Ref<Map<string, any>>
+  /** 本项目报表取数口径里「开发支出」的标准科目码；不传时用标准码 1704 */
+  primaryAccountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   isReadonly?: Ref<boolean>
   auditYear?: Ref<number | null | undefined> | ComputedRef<number | null | undefined>
   onSave?: (itemId: string, value: any) => void
 }) {
   const { allResponses, onSave } = params
   const isReadonly = params.isReadonly ?? ref(false)
+  const primaryCodes = computed(() => {
+    const list = params.primaryAccountCodes ? params.primaryAccountCodes.value : [I2_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
+  const primaryCode = computed(() => primaryCodes.value[0] || '')
+  const accountOptions = computed(() => buildI2AdjAccountOptions(primaryCodes.value))
+  const codesLabel = computed(() => primaryCodes.value.join('、'))
+
+  function resolveAccountCode(raw: any): string {
+    const stored = String(raw.accountCode ?? '').trim()
+    // 旧版本地新增行的默认码 1717 不存在：换成本项目开发支出科目（没有口径码时留空，由推送时拦下）。
+    // 从调整分录模块同步来的行（带 sourceGroupId）照原样显示，那是模块里的真实科目。
+    if (stored === I2_WRONG_LEGACY_ACCOUNT && !raw.sourceGroupId) return primaryCode.value
+    if (stored) return stored
+    const name = String(raw.accountName || raw.account || '')
+    const known = accountOptions.value.find((o) => o.name === name || name.includes(o.name))
+    return known?.code || ''
+  }
 
   const rows = ref<I2AdjustmentRow[]>([])
   const auditNote = ref('')
@@ -218,7 +247,7 @@ export function useI2Adjustment(params: {
     const category = categoryFromLegacy(raw)
     const entryType = entryTypeFromCategory(category)
     const accountCode = resolveAccountCode(raw)
-    const known = I2_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === accountCode)
+    const known = accountOptions.value.find((o) => o.code === accountCode)
     const debitAmount = parseAmt(raw.debitAmount ?? raw.debit)
     const creditAmount = parseAmt(raw.creditAmount ?? raw.credit)
     const description = String(raw.description ?? raw.summary ?? '')
@@ -229,7 +258,7 @@ export function useI2Adjustment(params: {
       description,
       category,
       entryType,
-      reportItem: String(raw.reportItem ?? (reportItemForAccount(accountCode) || '开发支出')),
+      reportItem: String(raw.reportItem ?? (reportItemForAccount(accountCode, primaryCodes.value) || '开发支出')),
       accountCode,
       accountName,
       noteItem: String(raw.noteItem ?? ''),
@@ -312,7 +341,7 @@ export function useI2Adjustment(params: {
     let ajeNet = 0
     let rjeNet = 0
     for (const r of list) {
-      if (!isDevExAccount(r.accountCode) && r.accountName !== '开发支出') continue
+      if (!isDevExAccount(r.accountCode, primaryCodes.value) && r.accountName !== '开发支出') continue
       const net = r.debitAmount - r.creditAmount
       if (r.category === '报表调整' || r.entryType === 'RJE') rjeNet += net
       else ajeNet += net
@@ -358,7 +387,7 @@ export function useI2Adjustment(params: {
       category,
       entryType: adjustType,
       reportItem: '开发支出',
-      accountCode: '1717',
+      accountCode: primaryCode.value,
       accountName: '开发支出',
       noteItem: '',
       debitAmount: 0,
@@ -380,7 +409,7 @@ export function useI2Adjustment(params: {
       category: partial.category || categoryFromEntryType(entryType),
       entryType,
       reportItem: partial.reportItem || '开发支出',
-      accountCode: partial.accountCode || '1717',
+      accountCode: resolveAccountCode({ accountCode: partial.accountCode || primaryCode.value }),
       accountName: partial.accountName || '开发支出',
       noteItem: partial.noteItem || '',
       debitAmount: Number(partial.debitAmount) || 0,
@@ -416,9 +445,9 @@ export function useI2Adjustment(params: {
       row.category = categoryFromEntryType(row.entryType)
     } else if (field === 'accountCode') {
       row.accountCode = String(value ?? '')
-      const known = I2_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === row.accountCode)
+      const known = accountOptions.value.find((o) => o.code === row.accountCode)
       if (known) row.accountName = known.name
-      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode)
+      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode, primaryCodes.value)
     } else if (field === 'description' || field === 'summary') {
       row.description = String(value ?? '')
     } else if (field in row) {
@@ -445,7 +474,7 @@ export function useI2Adjustment(params: {
         wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.ajeNet),
-        accountCode: '1717',
+        accountCode: primaryCode.value,
         accountName: '开发支出',
         description: `I2-3 开发支出账项净额 ${nets.ajeNet}`,
         ...payload,
@@ -528,11 +557,17 @@ export function useI2Adjustment(params: {
     }
 
     let pushed = 0
+    let missingAccountGroups = 0
     let list = [...rows.value]
     for (const lines of groups.values()) {
       const debit = lines.reduce((s, r) => s + r.debitAmount, 0)
       const credit = lines.reduce((s, r) => s + r.creditAmount, 0)
       if (Math.abs(debit - credit) >= BALANCE_TOLERANCE) continue
+      // 科目必须来自本行或本项目开发支出科目；旧版占位码 1717 已在读回时换掉
+      if (lines.some((r) => !String(r.accountCode || primaryCode.value || '').trim())) {
+        missingAccountGroups++
+        continue
+      }
       try {
         const et = entryTypeFromCategory(String(lines[0].category))
         const res: any = await api.post(
@@ -543,7 +578,7 @@ export function useI2Adjustment(params: {
             company_code: 'default',
             description: `[I2] ${lines[0].description || '开发支出调整'}`,
             line_items: lines.map((r) => ({
-              standard_account_code: r.accountCode || '1717',
+              standard_account_code: r.accountCode || primaryCode.value,
               account_name: r.accountName || undefined,
               debit_amount: r.debitAmount,
               credit_amount: r.creditAmount,
@@ -572,6 +607,11 @@ export function useI2Adjustment(params: {
         : `已推送 ${pushed} 笔至调整分录模块`
     } else if (groupBalanceIssues.value.length) {
       lastSyncMsg.value = `无可推送：有 ${groupBalanceIssues.value.length} 组「调整事项」组内借贷不平衡`
+    } else if (missingAccountGroups) {
+      lastSyncMsg.value = `无可推送：有 ${missingAccountGroups} 组分录缺少科目，且本项目报表取数口径中没有开发支出科目`
+    }
+    if (pushed > 0 && missingAccountGroups) {
+      lastSyncMsg.value = `${lastSyncMsg.value}；另有 ${missingAccountGroups} 组缺少科目已跳过`
     }
     return pushed
   }
@@ -600,12 +640,12 @@ export function useI2Adjustment(params: {
       for (const item of items) {
         const lines = item.line_items || item.lines || []
         const hasRelated = lines.some((li: any) =>
-          isI2RelatedAccount(li.standard_account_code || li.account_code),
+          isI2RelatedAccount(li.standard_account_code || li.account_code, primaryCodes.value),
         )
         if (!hasRelated) continue
         const hasCore = lines.some((li: any) => {
           const c = String(li.standard_account_code || li.account_code || '')
-          return isDevExAccount(c)
+          return isDevExAccount(c, primaryCodes.value)
         })
         if (!hasCore) continue
 
@@ -624,7 +664,7 @@ export function useI2Adjustment(params: {
                 description: desc,
                 category: categoryFromEntryType(et),
                 entryType: et,
-                reportItem: reportItemForAccount(accountCode),
+                reportItem: reportItemForAccount(accountCode, primaryCodes.value),
                 accountCode,
                 accountName: li.account_name || accountCode,
                 debitAmount: li.debit_amount,
@@ -643,7 +683,9 @@ export function useI2Adjustment(params: {
       _persist([...manual, ...imported])
       lastSyncMsg.value = imported.length
         ? `已同步 ${imported.length} 行`
-        : '调整分录模块中无含 1717 开发支出的相关分录'
+        : primaryCodes.value.length
+          ? `调整分录模块中无含 ${codesLabel.value} 开发支出的相关分录`
+          : '本项目报表取数口径中没有开发支出科目，无法从调整分录模块识别相关分录'
       return imported.length
     } catch {
       lastSyncMsg.value = '同步失败，请稍后重试'
@@ -698,7 +740,8 @@ export function useI2Adjustment(params: {
     lastSyncMsg,
     lastPushMsg,
     categoryOptions: I2_CATEGORY_OPTIONS,
-    accountOptions: I2_ADJ_ACCOUNT_OPTIONS,
+    accountOptions,
+    primaryAccountCodes: primaryCodes,
     addRow,
     addDraftRow,
     removeRow,

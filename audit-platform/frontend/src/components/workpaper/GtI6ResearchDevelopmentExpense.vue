@@ -189,10 +189,12 @@
  */
 import { fetchTrialBalanceRows, tbSumUnder } from '@/services/trialBalanceRows'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
-import { ref, computed, onMounted, provide, toRef, defineAsyncComponent, inject} from 'vue'
+import { ref, computed, onMounted, provide, toRef, defineAsyncComponent, inject, watch } from 'vue'
 import http from '@/utils/http'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
+import { iCycleQueryCodes, pickITbSourceCodes } from './composables/iCycleAccountScope'
+import type { TbSourceCodes } from './composables/shared/tbSourceCodes'
 import { useI6DualMode } from './composables/useI6DualMode'
 import { useI6CrossSheet } from './composables/useI6CrossSheet'
 import { resolveI6DisclosureVisibility } from './composables/i6ApplicableSheets'
@@ -247,12 +249,18 @@ const applicableStandards = useHostApplicableStandards({
 const disclosureVis = computed(() => resolveI6DisclosureVisibility(applicableStandards.value))
 const isLoading = ref(true)
 const allResponses = ref<Map<string, any>>(new Map())
+/**
+ * 研发费用试算表数据。字段名沿用子组件契约（不代表科目码是 6602，那是管理费用）；
+ * 值按本项目报表取数口径的研发费用科目取（未下发时标准码 6604）。
+ */
 const tbData = ref({
-  /** 6602 未审发生额 */
+  /** 研发费用未审发生额 */
   unadjusted6602: 0,
-  /** 6602 审定发生额 */
+  /** 研发费用审定发生额 */
   audited6602: 0,
 })
+/** 自载（父级没给 htmlData）时 render-config 下发的科目溯源；父级 htmlData 有值时不用 */
+const _i6SelfLoadedTbSource = ref<TbSourceCodes | null>(null)
 
 // ─── 双模式 useI6DualMode (OO 健康检查 + el-segmented) ──────────────────────
 const dualMode = useI6DualMode({
@@ -323,15 +331,20 @@ async function saveResponse(_sheetCode: string, data: Record<string, any>): Prom
   }
 }
 
-// ─── TB自动取数（6602研发费用 — 损益类取发生额！） ──────────────────────────────
+// ─── TB自动取数（研发费用 — 损益类取发生额！科目取本项目报表取数口径） ─────────────
 async function _loadTbData(): Promise<void> {
   if (!props.projectId) return
+  const codes = iCycleQueryCodes(_i6TbSourceCodes.value, 'I6')
+  if (!codes.length) {
+    tbData.value = { unadjusted6602: 0, audited6602: 0 }
+    return
+  }
   try {
     // 经试算表唯一入口取数（年度为空时后端按项目审计年度取）；损益类未审数即本期发生额
-    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: '6604' })
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: codes })
     tbData.value = {
-      unadjusted6602: tbSumUnder(rows, '6604', 'unadjusted_amount') ?? 0,
-      audited6602: tbSumUnder(rows, '6604', 'audited_amount') ?? 0,
+      unadjusted6602: tbSumUnder(rows, codes, 'unadjusted_amount') ?? 0,
+      audited6602: tbSumUnder(rows, codes, 'audited_amount') ?? 0,
     }
   } catch {
     // TB取数失败静默处理
@@ -339,17 +352,19 @@ async function _loadTbData(): Promise<void> {
 }
 
 // ─── selfLoad ────────────────────────────────────────────────────────────────
+/** 合并一个 responses 对象（{item_id: {...}}）到目标 Map —— 与 H 类宿主同款 */
+function _mergeResponses(map: Map<string, any>, src: any): void {
+  if (!src || typeof src !== 'object') return
+  for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } : { item_id: k, remark: v })
+}
+
 async function selfLoad(): Promise<void> {
   try {
     if (props.htmlData) {
-      // 从父级透传的 htmlData 中提取 responses
-      if (props.htmlData.allResponses) {
-        const map = new Map<string, any>()
-        for (const [k, v] of Object.entries(props.htmlData.allResponses)) {
-          map.set(k, v)
-        }
-        allResponses.value = map
-      }
+      const map = new Map<string, any>()
+      _mergeResponses(map, props.htmlData.allResponses)
+      _mergeResponses(map, props.htmlData.responses_snapshot)
+      if (map.size > 0) allResponses.value = map
     } else {
       // selfLoad: 自行调用 render-config
       const res = await http.get(`/api/workpapers/${props.wpId}/render-config`, {
@@ -360,14 +375,14 @@ async function selfLoad(): Promise<void> {
       if (data?.sheets && Array.isArray(data.sheets)) {
         const map = new Map<string, any>()
         for (const sheet of data.sheets) {
-          if (sheet.html_data?.allResponses) {
-            for (const [k, v] of Object.entries(sheet.html_data.allResponses)) {
-              map.set(k, v)
-            }
-          }
+          _mergeResponses(map, sheet.html_data?.allResponses)
+          _mergeResponses(map, sheet.html_data?.responses_snapshot)
+          // 自载场景没有父级 htmlData：科目口径取 render 下发的报表取数口径
+          _i6SelfLoadedTbSource.value ??= pickITbSourceCodes(sheet.html_data)
         }
         allResponses.value = map
       }
+      _i6SelfLoadedTbSource.value ??= pickITbSourceCodes(data?.html_data ?? data)
     }
   } catch (err) {
     console.warn('[GtI6ResearchDevelopmentExpense] selfLoad failed:', err)
@@ -386,14 +401,16 @@ provide('i6VersionTrailRef', versionTrailRef)
 provide('i6OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任务 19）───
-import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i6TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；自载（htmlData 为空）时用 selfLoad 取到的 render 下发值
+const _i6TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? _i6SelfLoadedTbSource.value)
 provide('tbSourceCodes', _i6TbSourceCodes)
+// 科目口径变了（render 重新下发 / 自载取到）就按新口径重新取试算表
+watch(() => iCycleQueryCodes(_i6TbSourceCodes.value, 'I6').join(','), () => { void _loadTbData() })
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 onMounted(() => {
-  void selfLoad()
-  void _loadTbData()
+  // 先自载（可能带回 render 的科目溯源），再按该口径取试算表
+  void selfLoad().then(() => _loadTbData())
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

@@ -55943,13 +55943,13 @@
       "table_index": 2,
       "table_id": "550e4554-5a6b-5c9b-831b-656d718a1bde",
       "table_name": "商誉减值测试关键假设",
-      "header_fingerprint": "011c7024bfc92c20ca9d8d1126db68055c59de4d73a9bcc92a0c0b3f728de668",
+      "header_fingerprint": "ab56f4a80a0e3216d6ae69ff0a75391a3b8ffc2aa0990175d8443eac3d829710",
       "columns": [
         {
           "column_id": "38f12000-3c2e-5a41-8a2c-dba7457b812c",
           "index": 0,
           "path": [
-            "资产组/业务"
+            "关键假设"
           ],
           "semantic_key": "§label",
           "kind": "text",
@@ -55957,37 +55957,15 @@
           "source": "header-library"
         },
         {
-          "column_id": "b19411bb-b2c4-5c71-914e-c0022ec1f3e4",
+          "column_id": "36d86246-a6bb-5e55-8001-6787404b97e2",
           "index": 1,
           "path": [
-            "毛利率"
+            "XX地区铁路运输业务"
           ],
-          "semantic_key": "-|毛利率|ratio",
-          "kind": "ratio",
+          "semantic_key": "-|XX地区铁路运输业务",
+          "kind": "amount",
           "ratio_scale": null,
-          "source": "unresolved-ratio-scale"
-        },
-        {
-          "column_id": "07aa7707-753d-5032-8c36-1c2d825e49f2",
-          "index": 2,
-          "path": [
-            "增长率"
-          ],
-          "semantic_key": "-|增长率|ratio",
-          "kind": "ratio",
-          "ratio_scale": null,
-          "source": "unresolved-ratio-scale"
-        },
-        {
-          "column_id": "4c5fa9cb-8010-5136-8670-993c345a44ab",
-          "index": 3,
-          "path": [
-            "折现率"
-          ],
-          "semantic_key": "-|折现率|ratio",
-          "kind": "ratio",
-          "ratio_scale": null,
-          "source": "unresolved-ratio-scale"
+          "source": "header-library"
         }
       ]
     },
@@ -55996,8 +55974,8 @@
       "section_id": "五、28",
       "table_index": 3,
       "table_id": "ca127b9a-0a1f-5f27-8f81-fff3de6da977",
-      "table_name": "业绩承诺完成及商誉减值情况",
-      "header_fingerprint": "ffe6b902858b187b1570750fe55c011028927fb0a2ed02a80dbdd5a9a94337ed",
+      "table_name": "业绩承诺完成及对应商誉减值情况",
+      "header_fingerprint": "e84f8d738994cfc30ff7d6c178af360ce91a4d0c259acd8ce3f0056e2e1990dd",
       "columns": [
         {
           "column_id": "5ef67b89-5981-55cd-b1a8-146ab2367739",
@@ -56011,23 +55989,97 @@
           "source": "header-library"
         },
         {
-          "column_id": "ddf597a6-b5aa-5d3d-b082-6e1455c79123",
+          "column_id": "29294553-d3b1-5955-847b-f5b3336b791b",
           "index": 1,
           "path": [
-            "业绩承诺完成情况"
+            "业绩承诺完成情况",
+            "本期-承诺业绩"
           ],
-          "semantic_key": "-|业绩承诺完成情况|text",
-          "kind": "text",
+          "semantic_key": "cur|业绩承诺完成情况/承诺业绩",
+          "kind": "amount",
           "ratio_scale": null,
           "source": "header-library"
         },
         {
-          "column_id": "389fb3f0-19ae-5ccc-b9e2-d12a12089e2a",
+          "column_id": "d238ee48-538a-55bb-a06d-7d11af57a5f8",
           "index": 2,
           "path": [
-            "商誉减值金额"
+            "业绩承诺完成情况",
+            "本期-实际业绩"
           ],
-          "semantic_key": "-|商誉减值金额",
+          "semantic_key": "cur|业绩承诺完成情况/实际业绩",
+          "kind": "amount",
+          "ratio_scale": null,
+          "source": "header-library"
+        },
+        {
+          "column_id": "a2f9b802-28f5-5c68-804d-56f72bcf2d2e",
+          "index": 3,
+          "path": [
+            "业绩承诺完成情况",
+            "本期-完成率"
+          ],
+          "semantic_key": "cur|业绩承诺完成情况/完成率|ratio",
+          "kind": "ratio",
+          "ratio_scale": null,
+          "source": "unresolved-ratio-scale"
+        },
+        {
+          "column_id": "212c17c6-736c-59e5-bc6f-868401a73da3",
+          "index": 4,
+          "path": [
+            "业绩承诺完成情况",
+            "上期-承诺业绩"
+          ],
+          "semantic_key": "prev|业绩承诺完成情况/承诺业绩",
+          "kind": "amount",
+          "ratio_scale": null,
+          "source": "header-library"
+        },
+        {
+          "column_id": "05eff8a6-4613-55e7-8ffc-84c57a37eb72",
+          "index": 5,
+          "path": [
+            "业绩承诺完成情况",
+            "上期-实际业绩"
+          ],
+          "semantic_key": "prev|业绩承诺完成情况/实际业绩",
+          "kind": "amount",
+          "ratio_scale": null,
+          "source": "header-library"
+        },
+        {
+          "column_id": "830408af-e5b0-5aa9-9061-ab152b94b7cf",
+          "index": 6,
+          "path": [
+            "业绩承诺完成情况",
+            "上期-完成率"
+          ],
+          "semantic_key": "prev|业绩承诺完成情况/完成率|ratio",
+          "kind": "ratio",
+          "ratio_scale": null,
+          "source": "unresolved-ratio-scale"
+        },
+        {
+          "column_id": "0bf7d24d-8e2d-51ec-930a-ea25a26939c5",
+          "index": 7,
+          "path": [
+            "商誉减值金额",
+            "本期"
+          ],
+          "semantic_key": "cur|商誉减值金额",
+          "kind": "amount",
+          "ratio_scale": null,
+          "source": "header-library"
+        },
+        {
+          "column_id": "2e84407b-07a2-5fa4-b95e-1a37397e6b56",
+          "index": 8,
+          "path": [
+            "商誉减值金额",
+            "上期"
+          ],
+          "semantic_key": "prev|商誉减值金额",
           "kind": "amount",
           "ratio_scale": null,
           "source": "header-library"

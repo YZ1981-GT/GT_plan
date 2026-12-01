@@ -7,9 +7,12 @@
  *
  * 联动：
  * - i6:adjustment-writeback → I6-1 审定表 AJE/RJE
- * - 中央调整分录模块双向同步（含 6602 的完整分录组）
+ * - 中央调整分录模块双向同步（含研发费用科目的完整分录组）
  * - a13:push-misstatement（账项调整）
  * - 兼容旧存档（category=AJE/RJE, debit/credit）
+ *
+ * 研发费用的科目码来自本项目报表取数口径（`primaryAccountCodes`，宿主从 render 下发的
+ * `tb_source_codes` 取）；未下发时用标准码 6604。6602 是管理费用，只作对方科目。
  */
 import {
   ref,
@@ -29,6 +32,9 @@ import {
   entryTypeFromCategory,
   isI6ExpenseAccount,
 } from './i6AdjustmentModel'
+import { I6_GROSS_FALLBACK_STANDARD, I6_WRONG_LEGACY_ACCOUNT } from './i6AccountScope'
+import { K9_ACCOUNT_NAME, K9_FALLBACK_STANDARD } from './k9AccountScope'
+import { I2_GROSS_FALLBACK_STANDARD } from './i2AccountScope'
 
 export type I6AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -60,21 +66,33 @@ const RJE_NET_KEY = 'I6-3-rje-net'
 const WP_CODE = 'I6'
 const BALANCE_TOLERANCE = 0.01
 
-const I6_RELATED_PREFIXES = ['6602', '5301', '5602', '1717', '1002', '2202', '2211', '1123', '1221']
+/**
+ * 中央模块：研发费用的常见对方科目（只作预筛；是否导入还要看分录里有没有研发费用科目）。
+ * 名称按 account_chart：5301 研发支出、6602 / 5602 管理费用、1704 开发支出。
+ */
+const I6_RELATED_PREFIXES = ['5301', K9_FALLBACK_STANDARD, '5602', I2_GROSS_FALLBACK_STANDARD, '1002', '2202', '2211', '1123', '1221']
 
 export const I6_CATEGORY_OPTIONS: readonly I6AdjCategory[] = ['账项调整', '报表调整', '其他']
 
-export const I6_ADJ_ACCOUNT_OPTIONS = [
-  { code: '6602', name: '研发费用' },
-  { code: '5301', name: '研发费用' },
-  { code: '5602', name: '研发费用' },
-  { code: '1717', name: '开发支出' },
+/** 对方科目选项；研发费用本身的选项按报表口径码在组合函数里补在最前面 */
+const I6_ADJ_BASE_ACCOUNT_OPTIONS = [
+  { code: '5301', name: '研发支出' },
+  { code: I2_GROSS_FALLBACK_STANDARD, name: '开发支出' },
+  { code: K9_FALLBACK_STANDARD, name: K9_ACCOUNT_NAME },
+  { code: '5602', name: '管理费用' },
   { code: '1002', name: '银行存款' },
   { code: '2202', name: '应付账款' },
   { code: '2211', name: '应付职工薪酬' },
   { code: '1123', name: '预付账款' },
   { code: '1221', name: '其他应收款' },
 ] as const
+
+/** 科目下拉：研发费用（报表口径码）在前，其后是常见对方科目 */
+export function buildI6AdjAccountOptions(primaryCodes: readonly string[]): Array<{ code: string; name: string }> {
+  const dynamic = primaryCodes.map((code) => ({ code, name: '研发费用' }))
+  const seen = new Set(dynamic.map((item) => item.code))
+  return [...dynamic, ...I6_ADJ_BASE_ACCOUNT_OPTIONS.filter((item) => !seen.has(item.code))]
+}
 
 function generateRowId(): string {
   return `i6-adj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -86,14 +104,15 @@ function parseAmt(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-function isI6RelatedAccount(code: string): boolean {
+function isI6RelatedAccount(code: string, primaryCodes: readonly string[]): boolean {
   const c = String(code || '')
-  return I6_RELATED_PREFIXES.some((p) => c === p || c.startsWith(p))
+  return [...primaryCodes, ...I6_RELATED_PREFIXES].some((p) => c === p || c.startsWith(p))
 }
 
-function reportItemForAccount(code: string): string {
-  if (isI6ExpenseAccount(code)) return '研发费用'
-  if (code.startsWith('1717')) return '开发支出'
+function reportItemForAccount(code: string, primaryCodes: readonly string[]): string {
+  if (isI6ExpenseAccount(code, '', primaryCodes)) return '研发费用'
+  if (code.startsWith(I2_GROSS_FALLBACK_STANDARD)) return '开发支出'
+  if (code.startsWith(K9_FALLBACK_STANDARD) || code.startsWith('5602')) return K9_ACCOUNT_NAME
   return ''
 }
 
@@ -105,13 +124,6 @@ function entryTypeFromModule(t: string | undefined): 'AJE' | 'RJE' {
 
 function categoryFromEntryType(et: 'AJE' | 'RJE'): I6AdjCategory {
   return et === 'RJE' ? '报表调整' : '账项调整'
-}
-
-function resolveAccountCode(raw: any): string {
-  if (raw.accountCode) return String(raw.accountCode)
-  const name = String(raw.accountName || raw.account || '')
-  const known = I6_ADJ_ACCOUNT_OPTIONS.find((o) => o.name === name || name.includes(o.name))
-  return known?.code || '6602'
 }
 
 export function resolveI6AuditYear(opts: {
@@ -141,12 +153,34 @@ export function useI6Adjustment(params: {
   wpId: Ref<string>
   projectId: Ref<string>
   allResponses: Ref<Map<string, any>>
+  /** 本项目报表取数口径里「研发费用」的标准科目码；不传时用标准码 6604 */
+  primaryAccountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   isReadonly?: Ref<boolean>
   auditYear?: Ref<number | null | undefined> | ComputedRef<number | null | undefined>
   onSave?: (itemId: string, value: any) => void
 }) {
   const { allResponses, onSave } = params
   const isReadonly = params.isReadonly ?? ref(false)
+  const primaryCodes = computed(() => {
+    const list = params.primaryAccountCodes ? params.primaryAccountCodes.value : [I6_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
+  const primaryCode = computed(() => primaryCodes.value[0] || '')
+  const accountOptions = computed(() => buildI6AdjAccountOptions(primaryCodes.value))
+  const codesLabel = computed(() => primaryCodes.value.join('、'))
+
+  function resolveAccountCode(raw: any): string {
+    const stored = String(raw.accountCode ?? '').trim()
+    const name = String(raw.accountName || raw.account || '')
+    // 旧版本地新增行：管理费用的码 6602 标成了「研发费用」⇒ 换成本项目研发费用科目。
+    // 从调整分录模块同步来的行（带 sourceGroupId）照原样显示，那是模块里的真实科目。
+    if (stored === I6_WRONG_LEGACY_ACCOUNT && name.includes('研发费用') && !raw.sourceGroupId) {
+      return primaryCode.value
+    }
+    if (stored) return stored
+    const known = accountOptions.value.find((o) => o.name === name || name.includes(o.name))
+    return known?.code || primaryCode.value
+  }
 
   const rows = ref<I6AdjustmentRow[]>([])
   const auditNote = ref('')
@@ -173,7 +207,7 @@ export function useI6Adjustment(params: {
     const category = categoryFromLegacy(raw) as I6AdjCategory
     const entryType = entryTypeFromCategory(category)
     const accountCode = resolveAccountCode(raw)
-    const known = I6_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === accountCode)
+    const known = accountOptions.value.find((o) => o.code === accountCode)
     const debitAmount = parseAmt(raw.debitAmount ?? raw.debit)
     const creditAmount = parseAmt(raw.creditAmount ?? raw.credit)
     return {
@@ -182,7 +216,7 @@ export function useI6Adjustment(params: {
       description: String(raw.description ?? raw.summary ?? ''),
       category,
       entryType,
-      reportItem: String(raw.reportItem ?? (reportItemForAccount(accountCode) || '研发费用')),
+      reportItem: String(raw.reportItem ?? (reportItemForAccount(accountCode, primaryCodes.value) || '研发费用')),
       accountCode,
       accountName: String(raw.accountName || raw.account || known?.name || '研发费用'),
       noteItem: String(raw.noteItem ?? ''),
@@ -240,7 +274,7 @@ export function useI6Adjustment(params: {
     let ajeNet = 0
     let rjeNet = 0
     for (const r of list) {
-      if (!isI6ExpenseAccount(r.accountCode, r.accountName)) continue
+      if (!isI6ExpenseAccount(r.accountCode, r.accountName, primaryCodes.value)) continue
       const net = r.debitAmount - r.creditAmount
       if (r.category === '报表调整' || r.entryType === 'RJE') rjeNet += net
       else ajeNet += net
@@ -281,7 +315,7 @@ export function useI6Adjustment(params: {
       category,
       entryType: entryTypeFromCategory(category),
       reportItem: partial?.reportItem || '研发费用',
-      accountCode: partial?.accountCode || '6602',
+      accountCode: partial?.accountCode || primaryCode.value,
       accountName: partial?.accountName || '研发费用',
       noteItem: partial?.noteItem || '',
       debitAmount: partial?.debitAmount ?? 0,
@@ -318,9 +352,9 @@ export function useI6Adjustment(params: {
       row.entryType = entryTypeFromCategory(String(row.category))
     } else if (field === 'accountCode') {
       row.accountCode = String(value ?? '')
-      const known = I6_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === row.accountCode)
+      const known = accountOptions.value.find((o) => o.code === row.accountCode)
       if (known) row.accountName = known.name
-      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode)
+      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode, primaryCodes.value)
     } else if (field === 'debit' || field === 'debitAmount') {
       row.debitAmount = parseAmt(value)
     } else if (field === 'credit' || field === 'creditAmount') {
@@ -350,7 +384,7 @@ export function useI6Adjustment(params: {
         wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.ajeNet),
-        accountCode: '6602',
+        accountCode: primaryCode.value,
         accountName: '研发费用',
         description: `I6-3 研发费用账项净额 ${nets.ajeNet}`,
         ...payload,
@@ -424,7 +458,7 @@ export function useI6Adjustment(params: {
             company_code: 'default',
             description: `[I6] ${lines[0].description || '研发费用调整'}`,
             line_items: lines.map((r) => ({
-              standard_account_code: r.accountCode || '6602',
+              standard_account_code: r.accountCode || primaryCode.value,
               account_name: r.accountName || undefined,
               debit_amount: r.debitAmount,
               credit_amount: r.creditAmount,
@@ -473,11 +507,13 @@ export function useI6Adjustment(params: {
       for (const item of items) {
         const lines = item.line_items || item.lines || []
         const hasRelated = lines.some((li: any) =>
-          isI6RelatedAccount(li.standard_account_code || li.account_code),
+          isI6RelatedAccount(li.standard_account_code || li.account_code, primaryCodes.value),
         )
         if (!hasRelated) continue
         const hasCore = lines.some((li: any) =>
-          isI6ExpenseAccount(String(li.standard_account_code || li.account_code || ''), li.account_name),
+          isI6ExpenseAccount(
+            String(li.standard_account_code || li.account_code || ''), li.account_name, primaryCodes.value,
+          ),
         )
         if (!hasCore) continue
 
@@ -499,14 +535,14 @@ export function useI6Adjustment(params: {
             indexRef: '调整分录模块',
             remark: '来自调整分录模块',
             sourceGroupId: groupId || undefined,
-            reportItem: reportItemForAccount(accountCode),
+            reportItem: reportItemForAccount(accountCode, primaryCodes.value),
             noteItem: '研发费用',
           }, imported.length))
         }
       }
 
       if (!imported.length) {
-        lastSyncMsg.value = '调整分录模块中无含 6602 研发费用的相关分录'
+        lastSyncMsg.value = `调整分录模块中无含 ${codesLabel.value} 研发费用的相关分录`
         return 0
       }
       _persist([...rows.value, ...imported])
@@ -539,7 +575,7 @@ export function useI6Adjustment(params: {
   function suggestConclusionTemplate(): string {
     if (!rows.value.length) return '本期研发费用未见需调整事项，调整分录汇总表无分录。'
     if (!isBalanced.value) return '调整分录尚未借贷平衡，请先修正后再形成结论。'
-    return `上述研发费用相关调整分录依据充分、整表借贷平衡；6602 账项净额 ${ajeNet.value.toLocaleString('zh-CN')}、报表重分类净额 ${rjeNet.value.toLocaleString('zh-CN')}，已回写 I6-1 / 可推送 A13。`
+    return `上述研发费用相关调整分录依据充分、整表借贷平衡；研发费用（${codesLabel.value}）账项净额 ${ajeNet.value.toLocaleString('zh-CN')}、报表重分类净额 ${rjeNet.value.toLocaleString('zh-CN')}，已回写 I6-1 / 可推送 A13。`
   }
 
   function onModuleUpdated() {
@@ -579,7 +615,9 @@ export function useI6Adjustment(params: {
     saveAndPublish,
     suggestConclusionTemplate,
     I6_CATEGORY_OPTIONS,
-    I6_ADJ_ACCOUNT_OPTIONS,
+    /** 科目下拉（研发费用 = 报表口径码，其后是对方科目）；模板里读 `.value` */
+    accountOptions,
+    primaryAccountCodes: primaryCodes,
   }
 }
 

@@ -66,6 +66,38 @@ def _ensure_pg_enum_types() -> None:
 
 _ensure_pg_enum_types()
 Base.metadata.create_all(engine)
+
+
+# ── 空库引导：补齐旧迁移执行时所需、但最新 ORM 已删除的过渡列 ──
+def _ensure_pre_migration_legacy_shape() -> None:
+    """让最新 ORM ``create_all`` 产物可从首个迁移顺序执行到当前版本。
+
+    V212 会先在 ``sys_dept.code`` 上建索引，V270 才删除该列。最新 ORM 已不含
+    ``code``，所以空库经 ``create_all`` 后直接执行迁移会在 V212 中止。这里只在
+    V270 尚未登记时补一个临时可空列；迁移继续运行到 V270 后会按正式脚本删除它。
+    已完成 V270 的数据库不会被重新加列。
+    """
+    if engine.dialect.name != "postgresql":
+        return
+
+    with engine.begin() as conn:
+        schema_version_exists = bool(
+            conn.execute(text("SELECT to_regclass('public.schema_version') IS NOT NULL")).scalar()
+        )
+        v270_applied = False
+        if schema_version_exists:
+            v270_applied = bool(
+                conn.execute(
+                    text("SELECT EXISTS (SELECT 1 FROM schema_version WHERE version = '270')")
+                ).scalar()
+            )
+        if not v270_applied:
+            conn.execute(
+                text("ALTER TABLE sys_dept ADD COLUMN IF NOT EXISTS code VARCHAR(50) NULL")
+            )
+
+
+_ensure_pre_migration_legacy_shape()
 tables = sorted(Base.metadata.tables.keys())
 print(f"\nCreated {len(tables)} tables:")
 for t in tables:
@@ -74,7 +106,9 @@ for t in tables:
 # ── 自动加载种子数据 ──
 # 通用规则：建表后调用后端所有 /seed 端点（它们本身是幂等的）
 # 这样种子数据的加载逻辑只维护在各服务层一处，脚本不重复硬编码
-import json, urllib.request, urllib.error
+import json  # noqa: E402
+import urllib.error  # noqa: E402
+import urllib.request  # noqa: E402
 
 API_BASE = os.environ.get("API_BASE_URL", "http://localhost:9980")
 

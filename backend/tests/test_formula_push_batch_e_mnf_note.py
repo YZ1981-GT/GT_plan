@@ -401,6 +401,10 @@ def test_m_note_direct_note_rows_uses_ending_balance(code: str):
     assert row["ending_resolved"] is True
     assert row["opening_resolved"] is True
     assert row["is_total"] is False
+    if code in ("M4", "M5"):
+        # 多列变动表：只写「合计」行，明细行不写（否则同一科目被写进每个明细行而翻倍）
+        expected_label = "合计"
+        assert row["match_total"] is True
     assert row["label"] == expected_label
 
 

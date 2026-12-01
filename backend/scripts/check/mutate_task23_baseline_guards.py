@@ -140,13 +140,19 @@ MUTATIONS: tuple[Mutation, ...] = (
         note="存量 payload 多一键 ⇒ hash 全变 ⇒ 在途 preview 凭证全部 409",
     ),
     # ── 回收基线 3：智能裁剪真读科目金额 ──
+    # 🔴 2026-12-01 重锚：T23-4 / T23-8 原锚点是
+    #    `? Number((ctx.accounts as any)[accountName]?.amount)`，而取金额早已收敛到统一入口
+    #    `resolveAccountAmount`（spec procedure-trim-report-line-account-resolution R5.1/R6.2），
+    #    该行在 `ProcedureTrimming.vue` 里**已不存在** ⇒ 两条恒 ANCHOR-MISS、本脚本恒 exit 1。
+    #    这不是守卫缺陷（判据 `referencesAmountValue` 仍承重，它自己的注释就写着现行写法是
+    #    `resolvedAmount.amount`），而是脚本锚点过期；按现算源码重锚、变异意图不变。
     Mutation(
         mid="T23-4",
         what="buildAndDecide 退回「丢弃 amount」形态（金额恒 null，重要性维度静默失效）",
         target=TRIM_VUE,
-        anchor="? Number((ctx.accounts as any)[accountName]?.amount)",
-        old="? Number((ctx.accounts as any)[accountName]?.amount)",
-        new="? null",
+        anchor="const accountAmount = resolvedAmount.amount",
+        old="const accountAmount = resolvedAmount.amount",
+        new="const accountAmount = null",
         sides=("ts",),
         expect=("金额被真读并传入决策内核", "M3 真实 buildAndDecide",
                 "M4 「剥类型声明」这一步不得过宽"),
@@ -193,13 +199,13 @@ MUTATIONS: tuple[Mutation, ...] = (
         mid="T23-8",
         what="把取金额那一行伪装成类型字面量形态（复现「过滤过宽吞掉真实取值行」）",
         target=TRIM_VUE,
-        anchor="? Number((ctx.accounts as any)[accountName]?.amount)",
-        old="? Number((ctx.accounts as any)[accountName]?.amount)",
-        new="? Number(((ctx.accounts as any) as { amount: number })[accountName]?.amount)",
+        anchor="const accountAmount = resolvedAmount.amount",
+        old="const accountAmount = resolvedAmount.amount",
+        new="const accountAmount = (resolvedAmount as { amount: number }).amount",
         sides=("ts",),
         expect=("M4 「剥类型声明」这一步不得过宽", "金额被真读并传入决策内核",
                 "M3 真实 buildAndDecide"),
-        note="过滤器把该行当类型注解剥掉 ⇒ scanned 里再无 `?.amount` ⇒ M4 必红",
+        note="该行带上 `{ amount: number }` 后被过滤器当类型注解剥掉 ⇒ scanned 里再无 `.amount` ⇒ M4 必红",
     ),
     # ── 新增判据 (a)：no_data 集合等价 ──
     Mutation(

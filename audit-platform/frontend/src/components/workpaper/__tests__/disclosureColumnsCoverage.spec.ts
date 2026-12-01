@@ -363,6 +363,12 @@ const P1_ROUTE: Record<string, { spec: string; complete: boolean; note?: string 
     complete: true,
     note: 'h8-right-of-use-disclosure-alignment：列 key ≡ 模板列 key + 行键 ⊆ columns.key + flat 表态',
   },
+  buildI5ContractCostColumns: {
+    spec: 'composables/__tests__/i5Disclosure.spec.ts',
+    complete: true,
+    note: 'I5 合同取得成本（i-cycle-runtime-wiring-and-disclosure-closure 任务 25~27）：动态类别列用稳定 id 作 key；'
+      + '列键集 ≡ 每行数据键集；两版列结构相同、行集不同（上市多「本年计提减值损失」）',
+  },
   buildI1ListedColumns: {
     spec: 'composables/__tests__/iDisclosureColumns.spec.ts',
     complete: false,

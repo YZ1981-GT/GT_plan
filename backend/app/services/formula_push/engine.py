@@ -41,11 +41,10 @@ from app.services.formula_push.bindings import get_binding, supported_wp_codes
 from app.services.formula_push.persistence import (
     execute_and_commit as _execute_and_commit,
     load_states as _load_states,
-    notify_committed,
     rule_inputs as _rule_inputs,
     save_states as _save_states,
 )
-from app.services.formula_push.policy import Decision, decide, decide_note, values_equal
+from app.services.formula_push.policy import Decision, decide, values_equal
 from app.services.formula_push.results import CONFLICT, FALLBACK_TO_TOTAL, SKIPPED, PushItem, RunResult, _enum_value
 from app.services.formula_push.rules import (
     TRIGGERS,
@@ -889,13 +888,14 @@ async def _push_note(
     note.last_sync_wp_id = paper.id
     note.last_sync_at = ctx.now
     note.last_sync_user_id = ctx.triggered_by
-    from app.services.stale_state import clear_note_stale
+    from app.services.stale_state import StaleSource, clear_note_stale
 
     await clear_note_stale(
         ctx.db,
         note.project_id,
         sections=[section],
         year=note.year,
+        preserve_sources=[StaleSource.NOTE_GENERATE_PENDING],
     )
     # 「最近一次编辑」：用户点推送记操作人；事件触发的推送没有操作人，不动编辑人（原来直接赋 None，
     # 把上一位编辑人清空；spec disclosure-note-template-word-realignment Task 18）

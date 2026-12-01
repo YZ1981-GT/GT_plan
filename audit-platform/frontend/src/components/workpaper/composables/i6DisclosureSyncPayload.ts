@@ -70,39 +70,17 @@ export function buildI6ExpenseSubTable(rows: I6DisclosureRow[]): Record<string, 
   return dataRows
 }
 
-function buildNoteTexts(snap: I6DisclosureSyncSnapshot, variant: I6DisclosureVariant): Record<string, unknown>[] {
-  const notes: Array<{ section: string; title: string; text: string }> = []
-  const push = (section: string, title: string, text?: string) => {
-    const t = (text || '').trim()
-    if (t) notes.push({ section, title, text: t })
-  }
-
-  if (variant === 'listed') {
-    push('listed-capitalization', '研发支出资本化情况说明', snap.capitalizationNote)
-    push('listed-projects', '重要研发项目说明', snap.projectsNote)
-  } else {
-    push('soe-supplement', '研发费用补充说明', snap.supplementNote)
-  }
-
-  return notes as unknown as Record<string, unknown>[]
-}
-
+/** Word 本节只有固定提示段，底稿补充说明不作为附注模板正文写入（留在底稿）。 */
 export function buildI6ListedSubTableData(snap: I6DisclosureSyncSnapshot): Record<string, Record<string, unknown>[]> {
-  const out: Record<string, Record<string, unknown>[]> = {
+  return {
     [I6_LISTED_SUBTABLE.expenseByNature]: buildI6ExpenseSubTable(snap.rows),
   }
-  const notes = buildNoteTexts(snap, 'listed')
-  if (notes.length) out._note_texts = notes
-  return out
 }
 
 export function buildI6SoeSubTableData(snap: I6DisclosureSyncSnapshot): Record<string, Record<string, unknown>[]> {
-  const out: Record<string, Record<string, unknown>[]> = {
+  return {
     [I6_SOE_SUBTABLE.expenseByNature]: buildI6ExpenseSubTable(snap.rows),
   }
-  const notes = buildNoteTexts(snap, 'soe')
-  if (notes.length) out._note_texts = notes
-  return out
 }
 
 export function buildI6ListedSyncPayloads(

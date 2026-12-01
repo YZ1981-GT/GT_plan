@@ -334,7 +334,10 @@ def test_p20_evidence_append_only_hash_complete(payload, status, unsafe, tamper,
             problems = ev.precheck(
                 manifest_path=manifest, schema_path=ev.SCHEMA_PATH, spec_dir=spec_dir
             )
-            assert any("SHA-256 mismatch" in p or "size mismatch" in p for p in problems)
+            # 🔴 判据按「点名了这个产物 + 报了不一致」，不绑定具体文案：
+            #    2026-12-01 把 sha / size 两条消息并成一条（换行形态容差）时，
+            #    原先写死 "SHA-256 mismatch" 的断言当场假红。
+            assert any(rel in p and "mismatch" in p for p in problems), problems
         else:
             # 未篡改 → precheck 干净（重算一致）。
             assert ev.precheck(

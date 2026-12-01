@@ -1,7 +1,14 @@
 /**
  * i6AdjustmentModel — I6-3 调整分录 → I6-1 审定表 AJE/RJE 分摊逻辑
+ *
+ * 研发费用的科目码来自本项目报表取数口径（调用方传 `accountCodes`），未下发时用标准码 6604。
+ * 6602 / 5602 是管理费用，不当研发费用认；旧版行科目名是「研发费用」，按名称照样认得出。
  */
 import type { I6AdjudicationRow } from './useI6Adjudication'
+import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
+
+/** 没传报表口径码时的研发费用科目口径 */
+const DEFAULT_I6_CODES: readonly string[] = [I6_GROSS_FALLBACK_STANDARD]
 
 function _num(v: unknown): number {
   const n = Number(v)
@@ -28,11 +35,19 @@ export const I6_ADJ_CATEGORY_ALIASES: Record<string, string[]> = {
   其他费用: ['其他'],
 }
 
-export function isI6ExpenseAccount(code: string, name?: string): boolean {
-  const c = String(code || '')
+/**
+ * 分录行是否影响研发费用：报表取数口径的研发费用科目码，或科目名为「研发费用 / 研发支出」。
+ * 不按 6602 / 5602 认（那是管理费用）。
+ */
+export function isI6ExpenseAccount(
+  code: string,
+  name?: string,
+  accountCodes: readonly string[] = DEFAULT_I6_CODES,
+): boolean {
+  const c = String(code || '').trim()
   const n = String(name || '')
-  return c.startsWith('6602') || c.startsWith('5301') || c.startsWith('5602')
-    || n.includes('研发费用') || n.includes('研发支出')
+  if (c && accountCodes.some((prefix) => prefix && (c === prefix || c.startsWith(prefix)))) return true
+  return n.includes('研发费用') || n.includes('研发支出')
 }
 
 export function entryTypeFromCategory(category: string): 'AJE' | 'RJE' {
@@ -93,10 +108,11 @@ function allocateByUnadj(
   })
 }
 
-/** 从 I6-3 分录行汇总 6602 净额并写入 I6-1 各行 AJE/RJE */
+/** 从 I6-3 分录行汇总研发费用净额并写入 I6-1 各行 AJE/RJE */
 export function applyAjeFromI63(
   rows: I6AdjudicationRow[],
   adjRows: any[],
+  accountCodes: readonly string[] = DEFAULT_I6_CODES,
 ): {
   rows: I6AdjudicationRow[]
   applied: number
@@ -114,7 +130,7 @@ export function applyAjeFromI63(
   for (const line of adjRows || []) {
     const code = _str(line?.accountCode)
     const name = _str(line?.accountName)
-    if (!isI6ExpenseAccount(code, name)) continue
+    if (!isI6ExpenseAccount(code, name, accountCodes)) continue
     const debit = _num(line?.debitAmount ?? line?.debit)
     const credit = _num(line?.creditAmount ?? line?.credit)
     const net = _round2(debit - credit)
@@ -223,10 +239,11 @@ function resolveDetailCategory(
   return null
 }
 
-/** 从 I6-3 分录汇总 6602 净额并写入 I6-2 各行 AJE/RJE */
+/** 从 I6-3 分录汇总研发费用净额并写入 I6-2 各行 AJE/RJE */
 export function applyAjeToI62Detail<T extends I62DetailAjeRow>(
   detailRows: T[],
   adjRows: any[],
+  accountCodes: readonly string[] = DEFAULT_I6_CODES,
 ): {
   rows: T[]
   applied: number
@@ -243,7 +260,7 @@ export function applyAjeToI62Detail<T extends I62DetailAjeRow>(
   for (const line of adjRows || []) {
     const code = _str(line?.accountCode)
     const name = _str(line?.accountName)
-    if (!isI6ExpenseAccount(code, name)) continue
+    if (!isI6ExpenseAccount(code, name, accountCodes)) continue
     const debit = _num(line?.debitAmount ?? line?.debit)
     const credit = _num(line?.creditAmount ?? line?.credit)
     const net = _round2(debit - credit)
@@ -322,12 +339,15 @@ export function applyAjeToI62Detail<T extends I62DetailAjeRow>(
   return { rows: next, applied: matchedByName, approx: false, totalAje, totalRje, matchedByName }
 }
 
-/** 汇总 I6-3 中 6602 行的 AJE/RJE 净额（用于与 I6-2 勾稽） */
-export function aggregateI63Nets(adjRows: any[]): { ajeNet: number; rjeNet: number } {
+/** 汇总 I6-3 中研发费用行的 AJE/RJE 净额（用于与 I6-2 勾稽） */
+export function aggregateI63Nets(
+  adjRows: any[],
+  accountCodes: readonly string[] = DEFAULT_I6_CODES,
+): { ajeNet: number; rjeNet: number } {
   let ajeNet = 0
   let rjeNet = 0
   for (const line of adjRows || []) {
-    if (!isI6ExpenseAccount(_str(line?.accountCode), _str(line?.accountName))) continue
+    if (!isI6ExpenseAccount(_str(line?.accountCode), _str(line?.accountName), accountCodes)) continue
     const net = _round2(_num(line?.debitAmount ?? line?.debit) - _num(line?.creditAmount ?? line?.credit))
     const et = entryTypeFromCategory(categoryFromLegacy(line))
     if (et === 'RJE') rjeNet = _round2(rjeNet + net)
@@ -344,6 +364,8 @@ function _appendBalancedI63Pair(
     category: '账项调整' | '报表调整'
     entryType: 'AJE' | 'RJE'
     ts: number
+    /** 研发费用一侧的科目码（报表口径码，或标准码 6604） */
+    expenseAccountCode: string
   },
 ): void {
   const abs = Math.abs(opts.signedAmount)
@@ -359,7 +381,7 @@ function _appendBalancedI63Pair(
       category: opts.category,
       entryType: opts.entryType,
       reportItem: '研发费用',
-      accountCode: '6602',
+      accountCode: opts.expenseAccountCode,
       accountName: '研发费用',
       noteItem: opts.nature,
       debitAmount: increaseExpense ? abs : 0,
@@ -384,12 +406,17 @@ function _appendBalancedI63Pair(
   )
 }
 
-/** 自 I6-2 明细行生成 I6-3 平衡借贷分录对 */
+/**
+ * 自 I6-2 明细行生成 I6-3 平衡借贷分录对。
+ * 研发费用一侧记 `expenseAccountCode`（报表取数口径的研发费用科目，未给时用标准码 6604）。
+ */
 export function buildI63DraftsFromDetail(
   detailRows: Array<{ category: string; expenseNature?: string; aje: number; rje: number }>,
+  expenseAccountCode: string = I6_GROSS_FALLBACK_STANDARD,
 ): any[] {
   const drafts: any[] = []
   const ts = Date.now()
+  const code = String(expenseAccountCode || '').trim() || I6_GROSS_FALLBACK_STANDARD
   for (const row of detailRows) {
     const nature = _str(row.expenseNature || row.category)
     if (!nature) continue
@@ -400,6 +427,7 @@ export function buildI63DraftsFromDetail(
         category: '账项调整',
         entryType: 'AJE',
         ts,
+        expenseAccountCode: code,
       })
     }
     if (Math.abs(row.rje) > 0.005) {
@@ -409,6 +437,7 @@ export function buildI63DraftsFromDetail(
         category: '报表调整',
         entryType: 'RJE',
         ts,
+        expenseAccountCode: code,
       })
     }
   }

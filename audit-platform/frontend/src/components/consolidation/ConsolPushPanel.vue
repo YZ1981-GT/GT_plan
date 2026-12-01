@@ -52,6 +52,9 @@
         <template #default="{ row }">{{ formatTime(row.finished_at || row.started_at) || '—' }}</template>
       </el-table-column>
       <el-table-column prop="trigger_label" label="触发来源" min-width="110" />
+      <el-table-column label="范围" width="96">
+        <template #default="{ row }">{{ row.is_full_run === false ? '仅附注刷新' : '完整推送' }}</template>
+      </el-table-column>
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="runStatusType(row.status)" size="small">{{ runStatusLabel(row.status) }}</el-tag>

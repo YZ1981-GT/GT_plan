@@ -363,7 +363,7 @@
  * 双模式: el-segmented(HTML/OnlyOffice) + useI2DualMode
  *
  * 集成联动（Phase 6）：
- * - 6.1 writebackTrialBalance(1717) 在 I2TabAdjudication 保存后通过 emit 触发
+ * - 6.1 TB 回写走 I2TabAdjudication 的显式发布门（科目来自本项目报表取数口径）
  * - 6.2 useI2CrossSheet: subscribe research:expense-updated / publish development:capitalized-updated
  * - 6.3 useI2CrossSheet: publish development:capitalized-to-intangible (watch i1TransferAmount)
  * - 6.5 GtIndexChip: I2→I6/I1/A13
@@ -382,6 +382,8 @@ import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useI2CrossSheet } from './composables/useI2CrossSheet'
 import { useI2DualMode } from './composables/useI2DualMode'
 import { fetchI2TbData, persistI2TbData } from './composables/useI2FormData'
+import { iCycleQueryCodes, pickITbSourceCodes } from './composables/iCycleAccountScope'
+import type { TbSourceCodes } from './composables/shared/tbSourceCodes'
 import CycleTabProcedure from './shared/CycleTabProcedure.vue'
 import HiFourTableSourcePanel from './shared/HiFourTableSourcePanel.vue'
 import { getHiExtractionSegments } from './composables/hiExtractionSegments'
@@ -437,6 +439,8 @@ const emit = defineEmits<{ (e: 'save'): void; (e: 'completed'): void; (e: 'navig
 const isReadonly = computed(() => !!props.readonly)
 const isLoading = ref(true)
 const allResponses = ref<Map<string, any>>(new Map())
+/** 自载（父级没给 htmlData）时 render-config 下发的科目溯源；父级 htmlData 有值时不用 */
+const _i2SelfLoadedTbSource = ref<TbSourceCodes | null>(null)
 
 /** 从 sheetName 提取编码 (I2/I2A/I2-1~I2-16/附注) */
 const currentSheet = computed(() => {
@@ -502,17 +506,19 @@ async function saveResponse(_sheetCode: string, data: Record<string, any>): Prom
 }
 
 // ─── selfLoad ────────────────────────────────────────────────────────────────
+/** 合并一个 responses 对象（{item_id: {...}}）到目标 Map —— 与 H 类宿主同款 */
+function _mergeResponses(map: Map<string, any>, src: any): void {
+  if (!src || typeof src !== 'object') return
+  for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } : { item_id: k, remark: v })
+}
+
 async function selfLoad(): Promise<void> {
   try {
     if (props.htmlData) {
-      // 从父级透传的 htmlData 中提取 responses
-      if (props.htmlData.allResponses) {
-        const map = new Map<string, any>()
-        for (const [k, v] of Object.entries(props.htmlData.allResponses)) {
-          map.set(k, v)
-        }
-        allResponses.value = map
-      }
+      const map = new Map<string, any>()
+      _mergeResponses(map, props.htmlData.allResponses)
+      _mergeResponses(map, props.htmlData.responses_snapshot)
+      if (map.size > 0) allResponses.value = map
     } else {
       // selfLoad: 自行调用 render-config
       const res = await http.get(`/api/workpapers/${props.wpId}/render-config`, {
@@ -523,24 +529,26 @@ async function selfLoad(): Promise<void> {
       if (data?.sheets && Array.isArray(data.sheets)) {
         const map = new Map<string, any>()
         for (const sheet of data.sheets) {
-          if (sheet.html_data?.allResponses) {
-            for (const [k, v] of Object.entries(sheet.html_data.allResponses)) {
-              map.set(k, v)
-            }
-          }
+          _mergeResponses(map, sheet.html_data?.allResponses)
+          _mergeResponses(map, sheet.html_data?.responses_snapshot)
+          // 自载场景没有父级 htmlData：科目口径取 render 下发的报表取数口径
+          _i2SelfLoadedTbSource.value ??= pickITbSourceCodes(sheet.html_data)
         }
         allResponses.value = map
       }
+      _i2SelfLoadedTbSource.value ??= pickITbSourceCodes(data?.html_data ?? data)
     }
   } catch (err) {
     console.warn('[GtI2DevelopmentExpenditure] selfLoad failed:', err)
   } finally {
     isLoading.value = false
   }
-  // 预热 TB(1717) 数据：I2-1 打开前已就位，避免首次进入审定表时的空白闪烁
-  if (!allResponses.value.get('I2-tb-data')) {
+  // 预热开发支出试算表数据（本项目报表取数口径的科目）：I2-1 打开前已就位，避免首次进入审定表时的空白闪烁。
+  // 只读不落库；快照是否按当前科目口径取的由 I2-1 挂载时再核对。
+  const i2Codes = iCycleQueryCodes(_i2TbSourceCodes.value, 'I2')
+  if (!isReadonly.value && i2Codes.length && !allResponses.value.get('I2-tb-data')) {
     try {
-      const tb = await fetchI2TbData(props.projectId)
+      const tb = await fetchI2TbData(props.projectId, i2Codes)
       await persistI2TbData(saveResponse, tb)
     } catch {
       // 静默：I2-1 自身 onMounted 会重试
@@ -565,8 +573,8 @@ provide('i2VersionTrailRef', versionTrailRef)
 provide('i2OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任務 19）───
-import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i2TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；自载（htmlData 为空）时用 selfLoad 取到的 render 下发值
+const _i2TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? _i2SelfLoadedTbSource.value)
 provide('tbSourceCodes', _i2TbSourceCodes)
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────

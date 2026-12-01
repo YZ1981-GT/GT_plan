@@ -1,8 +1,9 @@
 /**
  * 四表库取数溯源 —— 跨循环共享视图模型（零 Vue 依赖纯函数）。
  *
- * 后端真源 = `app/services/four_table/report_line_accounts.ReportLineAccounts.as_dict()`
- * （各循环 render 策略透出 `html_data.tb_source_codes`）。字段名逐字对齐，改一侧必改另一侧。
+ * 后端真源 = `app/services/four_table/i_cycle_accounts.ICycleAccounts.as_dict()`
+ * （项目/准则 `report_config` 公式优先，公式为空的行用项目已确认的 `report_line_mapping`，再经
+ * `account_mapping` 反解客户原始码；各循环 render 透出 `html_data.tb_source_codes`）。
  *
  * 链路：报表行（`BS-xxx`）→ `report_config.formula`（按项目适用准则）→ 标准码
  * → `account_mapping` 反解 → 客户原始码 → `tb_balance` 叶子聚合。
@@ -25,6 +26,7 @@
  */
 export type TbResolvedFrom =
   | 'report_config'
+  | 'report_line_mapping'
   | 'fallback'
   /** 客户科目表按名称命中（最权威 —— 客户真实在用的科目） */
   | 'account_chart_client'
@@ -93,6 +95,16 @@ export interface TbSourceCodes {
   provision_standard?: string[]
   /** 附加科目 `{标准码: [原始码, ...]}`（报表公式引用但不并入原值的科目） */
   extra?: Record<string, string[]>
+  /** 项目已确认的“标准科目 → 报表行”映射明细。 */
+  report_lines?: Array<{
+    report_line_code?: string
+    report_line_name?: string
+    report_type?: string
+  }>
+  /** 项目映射标准码方向：add=+1 / subtract=-1。 */
+  mapping_signs?: Record<string, number>
+  /** 与 resolved_from 同源的兼容字段。 */
+  mapping_source?: TbResolvedFrom
   /** 报表公式里各 TB() 的符号 `[[标准码, +1|-1], ...]` */
   signed_codes?: Array<[string, number]>
   /** 命中的报表公式原文 */
@@ -133,7 +145,10 @@ export interface TbSourceCodes {
   /** 命中的 `report_config.applicable_standard` */
   matched_standard?: string
   /**
-   * 解析诊断（`row_name_mismatch` / `chart_conflict` / `unclaimed`）。
+   * 解析诊断（`row_name_mismatch` / `chart_conflict` / `unclaimed`；I 类项目报表行映射另有
+   * `ambiguous_project_report_lines` / `ambiguous_project_mapping_sign` /
+   * `project_mapping_sign_mismatch` / `project_mapping_unclaimed` / `project_mapping_query_failed` /
+   * `project_mapping_differs_from_formula`）。
    * 🔴 非空**不代表取数失败** —— 多为「报表配置与科目表不一致」，界面应橙色提示供人工复核。
    */
   diagnostics?: Array<Record<string, unknown>>
@@ -176,6 +191,8 @@ export interface TbSourceCodes {
 /** 中文化解析来源（UI 全中文化铁律） */
 export function tbResolvedFromLabel(v: string | undefined | null): string {
   switch (v) {
+    case 'report_line_mapping':
+      return '项目报表行映射'
     case 'report_config':
       return '报表规则映射'
     case 'account_chart_client':
@@ -199,6 +216,7 @@ export function tbResolvedFromTagType(
   v: string | undefined | null,
 ): 'success' | 'warning' | 'info' {
   switch (v) {
+    case 'report_line_mapping':
     case 'report_config':
     case 'account_chart_client':
     case 'account_chart_standard':
@@ -207,6 +225,35 @@ export function tbResolvedFromTagType(
       return 'info'
     default:
       return 'warning'
+  }
+}
+
+/** 溯源面板一侧（原值 / 备抵）的来源标签与 el-tag 类型 */
+export interface TbSideSource {
+  label: string
+  tagType: 'success' | 'warning' | 'info'
+}
+
+/**
+ * 原值 / 备抵一侧的解析来源（溯源面板标签）。
+ *
+ * 🔴 I 类段化解析（`segments`）不下发 `provision_resolved_from`，顶层 `resolved_from` 又是各段合并后的来源
+ * ⇒ 旧面板把 I1「累计摊销 + 减值准备」恒显示成「兜底科目」（实测【测试】安徽：三段都由报表公式认领）。
+ * 有 `segments` 时按该侧各段自己的来源汇总：同一来源写该来源，来源不同逐段写明；
+ * 没有 `segments`（二分 gross/provision 与语义解析信封）照旧读 `resolved_from` / `provision_resolved_from`。
+ */
+export function tbSideSource(
+  src: TbSourceCodes | null | undefined,
+  side: 'gross' | 'provision',
+): TbSideSource {
+  const flat = side === 'gross' ? src?.resolved_from : src?.provision_resolved_from
+  const segs = (src?.segments || []).filter((s) => !!s.absolute === (side === 'provision'))
+  if (!segs.length) return { label: tbResolvedFromLabel(flat), tagType: tbResolvedFromTagType(flat) }
+  const kinds = [...new Set(segs.map((s) => s.resolved_from))]
+  if (kinds.length === 1) return { label: tbResolvedFromLabel(kinds[0]), tagType: tbResolvedFromTagType(kinds[0]) }
+  return {
+    label: segs.map((s) => `${s.label || s.segment} ${tbResolvedFromLabel(s.resolved_from)}`).join('、'),
+    tagType: segs.some((s) => tbResolvedFromTagType(s.resolved_from) === 'warning') ? 'warning' : 'success',
   }
 }
 
@@ -221,6 +268,104 @@ export function tbConflictTexts(src: TbSourceCodes | null | undefined): string[]
     ([slot, reportCode, actualCode]) =>
       `${slot}：报表公式引用 ${reportCode}，但本项目该科目实为 ${actualCode}（已按科目表取数）`,
   )
+}
+
+const PROJECT_MAPPING_SEGMENT_LABELS: Readonly<Record<string, string>> = {
+  cost: '原值',
+  amortization: '累计摊销',
+  impairment: '减值准备',
+  expense: '费用',
+}
+
+function _diagText(value: unknown): string {
+  return String(value ?? '').trim()
+}
+
+/** 句首主语：有科目名时「科目 1702（累计摊销）」，没有时「科目 1705 」（与后文隔一个空格） */
+function _diagCodeSubject(d: Record<string, unknown>): string {
+  const code = _diagText(d.code)
+  const name = _diagText(d.chart_name)
+  return name ? `科目 ${code}（${name}）` : `科目 ${code} `
+}
+
+/** 诊断里的科目列表 →「5301（营业外收入，加项）、5603（财务费用，加项）」 */
+function _diagCodeList(items: unknown): string {
+  return (Array.isArray(items) ? items : [])
+    .map((item) => {
+      const it = (item || {}) as Record<string, unknown>
+      const code = _diagText(it.code)
+      if (!code) return ''
+      const name = _diagText(it.chart_name)
+      const direction = _diagText(it.mapping_sign) === 'subtract' ? '减项' : '加项'
+      return `${code}（${name ? `${name}，` : ''}${direction}）`
+    })
+    .filter(Boolean)
+    .join('、')
+}
+
+/**
+ * 项目报表行映射（`report_line_mapping`）整体或部分未采用的原因（逐条中文句）。
+ *
+ * 报表生成只按报表公式取数，底稿同此口径：公式在用时项目映射只核对（不一致 ⇒
+ * `project_mapping_differs_from_formula`）；公式为空的行才按项目映射取数，此时同名多行、同码既加又减、
+ * 方向与段不符、归不到任何段的科目不取。这里把原因写清楚，审计师才知道去改映射还是改本项目报表公式。
+ */
+export function tbProjectMappingIssueTexts(src: TbSourceCodes | null | undefined): string[] {
+  const out: string[] = []
+  for (const raw of src?.diagnostics || []) {
+    const d = (raw || {}) as Record<string, unknown>
+    switch (d.kind) {
+      case 'ambiguous_project_report_lines': {
+        const lines = Array.isArray(d.lines) ? d.lines : []
+        const text = lines
+          .map((line) => {
+            const l = (line || {}) as Record<string, unknown>
+            return [_diagText(l.report_line_code), _diagText(l.report_line_name)].filter(Boolean).join(' ')
+          })
+          .filter(Boolean)
+          .join('、')
+        out.push(
+          `本项目报表行映射里有 ${lines.length} 个报表行都对应本科目（${text}），无法确定取哪一行，`
+          + '未采用项目映射；请在报表行映射中只保留一行',
+        )
+        break
+      }
+      case 'ambiguous_project_mapping_sign': {
+        const codes = Array.isArray(d.standard_codes) ? d.standard_codes.map(_diagText).filter(Boolean) : []
+        out.push(`科目 ${codes.join('、')} 在本项目报表行映射里同时是加项和减项，方向无法判断，未采用`)
+        break
+      }
+      case 'project_mapping_sign_mismatch': {
+        const segment = _diagText(d.expected_segment)
+        const label = PROJECT_MAPPING_SEGMENT_LABELS[segment] || segment
+        const direction = _diagText(d.mapping_sign) === 'subtract' ? '减项' : '加项'
+        out.push(`${_diagCodeSubject(d)}在本项目报表行映射里是${direction}，与「${label}」的方向不符，未采用`)
+        break
+      }
+      case 'project_mapping_unclaimed':
+        out.push(`${_diagCodeSubject(d)}已映射到本报表行，但按科目名归不到本底稿的任何取数段，未采用`)
+        break
+      case 'project_mapping_query_failed':
+        out.push('读取本项目报表行映射失败，已改按报表规则取数')
+        break
+      case 'project_mapping_differs_from_formula': {
+        const parts: string[] = []
+        const mappingOnly = _diagCodeList(d.mapping_only)
+        const formulaOnly = _diagCodeList(d.formula_only)
+        if (mappingOnly) parts.push(`映射里有、公式里没有 ${mappingOnly}`)
+        if (formulaOnly) parts.push(`公式里有、映射里没有 ${formulaOnly}`)
+        const row = _diagText(d.row_code)
+        out.push(
+          `本项目报表行映射与报表公式${row ? `（${row}）` : ''}不一致：${parts.join('；')}。`
+          + '底稿与报表一样按报表公式取数；若映射才是对的，请在公式管理里改本项目的报表公式',
+        )
+        break
+      }
+      default:
+        break
+    }
+  }
+  return out
 }
 
 /** 需人工映射的旧准则科目说明（逐条） */

@@ -169,7 +169,7 @@ export function buildI1ListedSubTableData(state: I1ListedSyncSnapshot): Record<s
       { section: 'listed-indefinite', title: '使用寿命不确定的无形资产说明', text: state.noteIndefinite || '' },
       { section: 'listed-mortgage', title: '用于担保的无形资产', text: state.noteMortgage || '' },
       { section: 'listed-impairment', title: '无形资产减值说明', text: state.noteImpairment || '' },
-      { section: 'listed-sale', title: '通过政府补助取得的土地使用权', text: state.noteSale || '' },
+      { section: 'listed-sale', title: '明显高于账面价值出售无形资产说明', text: state.noteSale || '' },
       { section: 'listed-important', title: '重要单项无形资产说明', text: state.noteImportant || '' },
       { section: 'listed-data-resource', title: '数据资源说明', text: state.noteDataResource || '' },
       { section: 'listed-amort-alloc', title: '本期摊销费用归属', text: state.amortAlloc ? formatAmortAllocNote(state.amortAlloc) : '' },
@@ -220,7 +220,7 @@ export function buildI1SoeSubTableData(state: I1SoeSyncSnapshot): Record<string,
       layer: flat.layer,
     })
   }
-  return {
+  const out: Record<string, Record<string, unknown>[]> = {
     [I1_SOE_SUBTABLE.movement]: movementRows,
     _note_texts: [
       { section: 'soe-indefinite', title: '使用寿命不确定的无形资产说明', text: state.noteIndefinite || '' },
@@ -228,11 +228,22 @@ export function buildI1SoeSubTableData(state: I1SoeSyncSnapshot): Record<string,
       { section: 'soe-valuation', title: '无形资产计量方法', text: state.noteValuation || '' },
       { section: 'soe-impairment', title: '无形资产减值说明', text: state.noteImpairment || '' },
       { section: 'soe-not-ready', title: '尚未达到可使用状态的无形资产', text: state.noteNotReady || '' },
-      { section: 'soe-sale', title: '通过政府补助取得的土地使用权', text: state.noteSale || '' },
+      { section: 'soe-sale', title: '明显高于账面价值出售无形资产说明', text: state.noteSale || '' },
       { section: 'soe-title', title: '未办妥产权证书的土地使用权', text: state.noteTitle || '' },
+      { section: 'soe-data-resource', title: '数据资源说明', text: state.noteDataResource || '' },
       { section: 'soe-amort-alloc', title: '本期摊销费用归属', text: state.amortAlloc ? formatAmortAllocNote(state.amortAlloc) : '' },
     ].filter((n) => (n.text || '').trim()) as unknown as Record<string, unknown>[],
   }
+  if (state.dataResource) {
+    const hasDataResource = Math.abs(Number(state.dataResource.costBegin) || 0)
+      + Math.abs(Number(state.dataResource.costIncPurchase) || 0)
+      + Math.abs(Number(state.dataResource.costIncRd) || 0)
+      + Math.abs(Number(state.dataResource.costIncOther) || 0) > 0.005
+    if (hasDataResource) {
+      out[I1_SOE_SUBTABLE.dataResource] = buildDataResourceSubTableRows(state.dataResource)
+    }
+  }
+  return out
 }
 
 export function buildI1ListedSyncPayloads(

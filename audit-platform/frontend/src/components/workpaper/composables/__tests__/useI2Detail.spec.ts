@@ -76,28 +76,28 @@ describe('useI2Detail syncAjeFromI23', () => {
             {
               description: '补记课题1资本化',
               category: '账项调整',
-              accountCode: '1717',
+              accountCode: '1704',
               debitAmount: 1000,
               creditAmount: 0,
             },
             {
               description: '课题1转无形资产',
               category: '账项调整',
-              accountCode: '1717',
+              accountCode: '1704',
               debitAmount: 0,
               creditAmount: 400,
             },
             {
               description: '课题2费用化转出',
               category: '账项调整',
-              accountCode: '1717',
+              accountCode: '1704',
               debitAmount: 0,
               creditAmount: 200,
             },
             {
               description: '报表重分类课题1',
               category: '报表调整',
-              accountCode: '1717',
+              accountCode: '1704',
               debitAmount: 50,
               creditAmount: 0,
             },
@@ -123,6 +123,30 @@ describe('useI2Detail syncAjeFromI23', () => {
     expect(p1.ajeIncrease).not.toBe(1050)
 
     expect(api.ajeLinkage.value.detailAjeNet).toBe(rowAjeNet(p1) + rowAjeNet(p2))
+  })
+
+  it('按报表取数口径的开发支出科目认 I2-3 分录（不按固定码）', () => {
+    const allResponses = ref(new Map<string, any>([
+      ['I2-2-rows', { remark: JSON.stringify([{ projectName: '课题1', unadjOpening: 0 }]) }],
+      [
+        'I2-3-rows',
+        {
+          remark: JSON.stringify([
+            { description: '补记课题1资本化', category: '账项调整', accountCode: '530102', debitAmount: 300, creditAmount: 0 },
+            // 不是本项目开发支出科目、科目名也不是开发支出 ⇒ 不计入
+            { description: '补记课题1资本化', category: '账项调整', accountCode: '1704', debitAmount: 70, creditAmount: 0 },
+          ]),
+        },
+      ],
+    ]))
+    const api = useI2Detail({
+      allResponses,
+      saveResponses: vi.fn(async () => {}),
+      accountCodes: ref(['5301']),
+    })
+    api.syncAjeFromI23()
+    expect(api.rows.value[0].ajeIncrease).toBe(300)
+    expect(api.ajeLinkage.value.i23AjeNet).toBe(300)
   })
 
   it('合计行审定期末正确', () => {

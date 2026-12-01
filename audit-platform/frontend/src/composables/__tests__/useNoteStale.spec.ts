@@ -137,6 +137,19 @@ describe('useNoteStale — Sprint 3 Task 3.6', () => {
     wrapper.unmount()
   })
 
+  it('旧树响应晚到时不覆盖请求后收到的 SSE stale 事件', async () => {
+    const { result, wrapper } = withSetup(() => useNoteStale(projectId))
+    const token = result.captureTreeSync()
+    eventBus.emit('sse:sync-event', {
+      event_type: 'adjustment.batch_committed', project_id: 'proj-A',
+      extra: { affected_note_sections: ['五、9'] },
+    } as SyncEventPayload)
+    await nextTick()
+    result.syncFromTree([], token)
+    expect(result.isStale('五、9')).toBe(true)
+    wrapper.unmount()
+  })
+
   it('其他项目的 SSE 事件被过滤（project_id 不匹配）', async () => {
     const { result, wrapper } = withSetup(() => useNoteStale(projectId))
 

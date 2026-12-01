@@ -1,6 +1,6 @@
-"""挂凭登记表按凭证键去重（spec voucher-identity-writeback-and-audit-phase 任务 3，V210，发现 N3）。
+"""挂凭登记表按凭证键去重（spec voucher-identity-writeback-and-audit-phase 任务 3，V255，发现 N3）。
 
-- 静态：V210 / R210 的列、约束、两条唯一索引；ORM 三层一致。
+- 静态：V255 / R255 的列、约束、两条唯一索引；ORM 三层一致。
 - 单元：``register_sampled_vouchers`` 新格式（凭证键）按键成行、旧格式（只有号）按号去重、阶段取日志。
 - pg_only（回滚事务）：同一批次两张同号不同日 / 同日同号不同凭证字的凭证都能登记（N3）；重复登记不增行；
   旧格式日志重复登记不增行（索引里日期为空折叠成哨兵值）；手工侧同日同号不同凭证字可分别挂；阶段约束。
@@ -29,8 +29,8 @@ from app.services import sampling_registry_service as reg
 from app.services.voucher_identity import VoucherKey
 
 _MIG = Path(__file__).resolve().parents[1] / "migrations"
-V210 = (_MIG / "V210__voucher_identity_sampled_vouchers.sql").read_text(encoding="utf-8")
-R210 = (_MIG / "R210__rollback_voucher_identity_sampled_vouchers.sql").read_text(encoding="utf-8")
+V255 = (_MIG / "V255__voucher_identity_sampled_vouchers.sql").read_text(encoding="utf-8")
+R255 = (_MIG / "R255__rollback_voucher_identity_sampled_vouchers.sql").read_text(encoding="utf-8")
 #: 单元用例的占位项目；pg_only 用例由 ``pg`` 夹具换成库里现存的项目（sampled_vouchers.project_id 有外键）
 PROJECT = uuid.UUID("f4b778ad-23b3-49ab-b3c8-ee62a5f82226")
 COMPANY = "重庆医药集团四川物流有限公司"
@@ -58,21 +58,21 @@ def _log(**criteria):
 class TestMigrationText:
     def test_columns_and_constraint_idempotent(self):
         for col in ("company_code varchar", "voucher_type varchar(20)", "phase varchar(16)"):
-            assert f"ADD COLUMN IF NOT EXISTS {col}" in V210
-        assert "ck_sampled_vouchers_phase" in V210
-        assert "CHECK (phase IS NULL OR phase IN ('preliminary', 'final'))" in V210
-        for m in re.finditer(r"CREATE (UNIQUE )?INDEX", V210):
-            assert V210[m.start() : m.start() + 60].count("IF NOT EXISTS") == 1
+            assert f"ADD COLUMN IF NOT EXISTS {col}" in V255
+        assert "ck_sampled_vouchers_phase" in V255
+        assert "CHECK (phase IS NULL OR phase IN ('preliminary', 'final'))" in V255
+        for m in re.finditer(r"CREATE (UNIQUE )?INDEX", V255):
+            assert V255[m.start() : m.start() + 60].count("IF NOT EXISTS") == 1
 
     def test_manual_index_keys_on_voucher_key_and_wp(self):
-        idx = _create_index_sql(V210, "uq_sampled_voucher_manual_project_year_no")
+        idx = _create_index_sql(V255, "uq_sampled_voucher_manual_project_year_no")
         for expr in ("voucher_no", "(COALESCE(voucher_date, DATE '1900-01-01'))", "(COALESCE(company_code, ''))",
                      "(COALESCE(voucher_type, ''))", "COALESCE(working_paper_id"):
             assert expr in idx
         assert idx.rstrip().endswith("WHERE is_deleted = false AND batch_id IS NULL")
 
     def test_batch_index_keys_on_voucher_key(self):
-        idx = _create_index_sql(V210, "uq_sampled_vouchers_batch")
+        idx = _create_index_sql(V255, "uq_sampled_vouchers_batch")
         for expr in ("(COALESCE(voucher_date, DATE '1900-01-01'))", "(COALESCE(company_code, ''))",
                      "(COALESCE(voucher_type, ''))", "working_paper_id", "batch_id"):
             assert expr in idx
@@ -80,15 +80,15 @@ class TestMigrationText:
         assert idx.rstrip().endswith("WHERE is_deleted = false")
 
     def test_rebuild_only_when_definition_lacks_voucher_type(self):
-        assert V210.count("indexdef NOT LIKE '%voucher_type%'") == 2
+        assert V255.count("indexdef NOT LIKE '%voucher_type%'") == 2
 
     def test_rollback_restores_old_indexes_and_refuses_on_conflict(self):
-        assert "RAISE EXCEPTION" in R210
-        assert "ON sampled_vouchers (project_id, year, voucher_no, working_paper_id, batch_id)" in R210
+        assert "RAISE EXCEPTION" in R255
+        assert "ON sampled_vouchers (project_id, year, voucher_no, working_paper_id, batch_id)" in R255
         for col in ("phase", "voucher_type", "company_code"):
-            assert f"DROP COLUMN IF EXISTS {col}" in R210
+            assert f"DROP COLUMN IF EXISTS {col}" in R255
         # 先恢复索引再删列：删列会级联删掉表达式索引
-        assert R210.index("CREATE UNIQUE INDEX uq_sampled_vouchers_batch") < R210.index("DROP COLUMN")
+        assert R255.index("CREATE UNIQUE INDEX uq_sampled_vouchers_batch") < R255.index("DROP COLUMN")
 
 
 class TestOrmContract:
@@ -241,10 +241,10 @@ async def test_pg_phase_constraint(pg):
 
 
 @pytest.mark.pg_only
-async def test_pg_live_indexes_match_v210(pg):
+async def test_pg_live_indexes_match_v255(pg):
     rows = dict((await pg.execute(sa.text(
         "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'sampled_vouchers'"
     ))).all())
     for name in ("uq_sampled_voucher_manual_project_year_no", "uq_sampled_vouchers_batch"):
         for col in ("voucher_date", "company_code", "voucher_type"):
-            assert col in rows[name], f"{name} 缺 {col}：本地库未应用 V210"
+            assert col in rows[name], f"{name} 缺 {col}：本地库未应用 V255"

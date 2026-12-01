@@ -157,6 +157,11 @@ export function useI5TargetedCheck(
     projectId?: MaybeRefOrGetter<string | null | undefined>
     /** 整张底稿只读：抽凭回填 / 挂凭导入 / 撤销一律不改行 */
     isReadonly?: MaybeRefOrGetter<boolean | undefined>
+    /**
+     * 本项目报表取数口径给出的「其他非流动资产」科目码；推送到 I5-3 的分录用第一个码记其他非流动资产一侧
+     * （与 I5-3 新增行的默认科目一致）。取不到时不推送（I5 没有统一的标准科目码）。
+     */
+    primaryAccountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
   },
 ) {
   const getMap = typeof allResponses === 'function'
@@ -438,7 +443,18 @@ export function useI5TargetedCheck(
     if (!pushable.length) {
       return { ok: false, added: 0, message: '无分类/跨期/减值类核对×可推送（资料类请先补证据）' }
     }
-    const lines = buildI53LinesFromTargetedDrafts(pushable)
+    const primaryCodes = [...new Set(
+      (toValue(options?.primaryAccountCodes) || []).map((code) => String(code ?? '').trim()).filter(Boolean),
+    )]
+    const primaryAccountCode = primaryCodes[0] || ''
+    if (!primaryAccountCode) {
+      return {
+        ok: false,
+        added: 0,
+        message: '本项目报表取数口径里没有「其他非流动资产」对应的科目，无法生成调整分录；请先在公式管理或报表行映射里补上后再推送',
+      }
+    }
+    const lines = buildI53LinesFromTargetedDrafts(pushable, primaryAccountCode)
     if (!lines.length) return { ok: false, added: 0, message: '草稿金额无效，未生成分录' }
 
     const existing = _safeParseArray(getMap().get('I5-3-rows'))
@@ -470,10 +486,13 @@ export function useI5TargetedCheck(
     }
     if (options?.onSave) await options.onSave(STORAGE_NOTE, auditNote.value)
 
+    const codeHint = primaryCodes.length > 1
+      ? `；其他非流动资产一侧记 ${primaryAccountCode}，报表取数口径有 ${primaryCodes.join('、')}，请在 I5-3 核对科目`
+      : ''
     return {
       ok: true,
       added,
-      message: `已推送 ${added} 行至 I5-3（请打开调整分录复核并同步审定表）`,
+      message: `已推送 ${added} 行至 I5-3（请打开调整分录复核并同步审定表${codeHint}）`,
     }
   }
 

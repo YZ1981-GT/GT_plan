@@ -6,11 +6,13 @@
  *
  * Property 3: 元信息自动填充 — first-load client_name/period from project context
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import * as fc from 'fast-check'
 import ElementPlus from 'element-plus'
+
+enableAutoUnmount(afterEach)
 
 // ─── Mock API ────────────────────────────────────────────────────────────────
 
@@ -21,6 +23,12 @@ vi.mock('@/services/apiProxy', () => ({
   api: {
     get: (...args: any[]) => mockGet(...args),
     put: (...args: any[]) => mockPut(...args),
+  },
+}))
+
+vi.mock('@/utils/http', () => ({
+  default: {
+    get: vi.fn(async () => ({ data: { data: { healthy: true } } })),
   },
 }))
 

@@ -2,12 +2,13 @@
  * useI3Adjudication — I3-1 商誉审定表
  *
  * 对齐 Excel：未审 → 账项调整 → 审定；行自 I3-2 带入；AJE/RJE 自 I3-3；
- * 本期减值可自 I3-6；与 TB 1711 / I3-2 勾稽。
+ * 本期减值可自 I3-6；与 TB（报表取数口径的商誉科目，标准码 1711）/ I3-2 勾稽。
  */
-import { ref, computed, watch, type Ref } from 'vue'
+import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { useI3CrossSheet } from './useI3CrossSheet'
+import { I3_GROSS_FALLBACK_STANDARD } from './i3AccountScope'
 import {
   type I3AdjudicationRowModel,
   type I3AdjudicationCrossCheck,
@@ -53,7 +54,6 @@ export interface I3ChecklistItem {
 }
 
 const ITEM_PREFIX = 'I3-adj'
-const ACCOUNT_CODE_1711 = '1711'
 
 export function useI3Adjudication(
   wpId: Ref<string>,
@@ -65,11 +65,20 @@ export function useI3Adjudication(
     crossSheetImpairment?: Ref<number>
     asOfYear?: Ref<number | null> | (() => number | null)
     onSave?: (itemId: string, value: any) => void
+    /**
+     * 本项目报表取数口径里「商誉」的标准科目码（宿主从 render 下发的 `tb_source_codes` 取）。
+     * 不传时用标准码 1711；本项目确实没有该科目时传空数组。审定表只有合计数，恰好一个码时才能发布。
+     */
+    accountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   },
 ) {
   const rows = ref<I3AdjudicationRow[]>([])
   const auditNote = ref('')
   const auditConclusion = ref('')
+  const accountCodes = computed(() => {
+    const list = options?.accountCodes ? options.accountCodes.value : [I3_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
 
   const {
     detailTotals,
@@ -164,8 +173,8 @@ export function useI3Adjudication(
     const auditedTotal = subtotals.value.audited
     return [
       {
-        label: '商誉(1711)',
-        accountCode: ACCOUNT_CODE_1711,
+        label: accountCodes.value.length ? `商誉(${accountCodes.value.join('、')})` : '商誉',
+        accountCode: accountCodes.value[0] || '',
         audited: auditedTotal,
         tbAmount: tbUnadj,
         difference: Math.round((auditedTotal - tbUnadj) * 100) / 100,
@@ -284,12 +293,12 @@ export function useI3Adjudication(
       }
       return []
     })()
-    const result = applyAjeFromI33(rows.value, adjRows)
+    const result = applyAjeFromI33(rows.value, adjRows, accountCodes.value)
     if (Math.abs(result.totalAje) < 0.005 && Math.abs(result.totalRje) < 0.005) {
       // 回退：无行级明细时用 crossSheet 合计分摊
       const { totalAje, totalRje } = adjustmentSync.value
       if (Math.abs(totalAje) < 0.005 && Math.abs(totalRje) < 0.005) {
-        return { ok: false, message: 'I3-3 无 1711 相关 AJE/RJE 可同步' }
+        return { ok: false, message: 'I3-3 无商誉科目相关 AJE/RJE 可同步' }
       }
       rows.value = allocateI3Adjustments(rows.value, totalAje, totalRje, true)
       _persist()
@@ -338,6 +347,7 @@ export function useI3Adjudication(
       impairmentTotal: subtotals.value.impairment,
       tbDiff: tbDiff.value,
       crossCheck: crossCheck.value,
+      accountCodes: accountCodes.value,
     })
   }
 
@@ -353,7 +363,7 @@ export function useI3Adjudication(
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
       detail: {
         wpCode: 'I3',
-        accountCodes: [ACCOUNT_CODE_1711],
+        accountCodes: [...accountCodes.value],
         auditedTotal: subtotals.value.audited,
         netValue: subtotals.value.netValue,
       },
@@ -393,18 +403,26 @@ export function useI3Adjudication(
   // ─── 显式发布到试算表（显式确认门，复刻 D2/D4-1 范式） ────────────────────────
 
   /**
-   * 确认发布审定数到试算表（科目 1711 商誉）。
+   * 确认发布审定数到试算表（商誉；科目按本项目报表取数口径，须恰好一个）。
    *
    * spec: tb-writeback-explicit-publish-gate Task 13 / Req 2。
    * 二次确认（中文）→ 保存明细 → `POST /workpapers/{wpId}/audit-determination/publish-to-tb`
-   * （审定表 sheet 名 I3-1 + writeback_rows 预算行 1711 balance）。用户取消 → 无副作用。
+   * （审定表 sheet 名 I3-1 + writeback_rows 预算行：映射科目 balance）。用户取消 → 无副作用。
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    // 先确认科目口径再弹确认框：多科目 / 无科目时不让用户先确认、后告知不能发布
+    if (accountCodes.value.length !== 1) {
+      ElMessage.warning(accountCodes.value.length
+        ? `本项目商誉对应多个科目（${accountCodes.value.join('、')}），审定表只有合计数，不能自动拆分发布；请在试算表按科目处理`
+        : '本项目报表取数口径中没有商誉科目，无法发布')
+      return
+    }
+    const publishCode = accountCodes.value[0]
 
     try {
       await ElMessageBox.confirm(
-        '发布后将把商誉审定数（科目 1711）写入试算表（trial_balance），'
+        `发布后将把商誉审定数（科目 ${publishCode}）写入试算表（trial_balance），`
         + '并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -433,7 +451,7 @@ export function useI3Adjudication(
           // sheet 名固定含审定表子码 I3-1，后端 extract_determination_wp_code 据此解出 I3-1
           sheet_name: '审定表I3-1',
           writeback_rows: [
-            { account_code: ACCOUNT_CODE_1711, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
+            { account_code: publishCode, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
           ],
         },
       )

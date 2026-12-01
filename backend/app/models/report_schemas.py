@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.models.report_models import (
     CashFlowCategory,
@@ -312,10 +312,11 @@ class DisclosureNoteUpdate(BaseModel):
 
 
 class DisclosureNoteGenerateRequest(BaseModel):
-    """生成附注请求"""
+    """生成附注请求。defer_formulas 用于“骨架→底稿同步→最终公式”的首次生成编排。"""
     project_id: UUID
     year: int
-    template_type: str = "soe"
+    template_type: Literal["soe", "listed", "custom"] = "soe"
+    defer_formulas: bool = False
 
 
 # ===================================================================

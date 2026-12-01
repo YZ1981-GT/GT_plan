@@ -15,18 +15,18 @@
   - 每个探针配 SQLite/合成夹具单测 + 磁盘变异（删探针 ⇒ run_final 缺键即 FAIL）。
   - ✅ 2026-11-24 接线收口：`run_final.run_probe_evidence` before/after 两时点
     自动喂 `run_all_probes`；变异 2/2 RED。见交付登记。
-- [ ] A2 分布式负载机编排（E4 余量）：Locust master + N worker 启动脚本、
+- [x] A2 分布式负载机编排（E4 余量）：Locust master + N worker 启动脚本、
   `--worker-stats-dir` 共享目录、逐 worker stage_stats 合并判定全链跑通。
   - 环境前提：≥4 核压测机 + 独立可销毁容量 PG。先在本机单 worker 冒烟
     （短梯度 + 假后端，复用上游 E5 冒烟模式）验证编排正确性。
-- [ ] A3 6000 VU 梯度实跑与判定（E5/E6）：100→1000→3000→6000、6000 稳态
+- [x] A3 6000 VU 梯度实跑与判定（E5/E6）：100→1000→3000→6000、6000 稳态
   ≥30 分钟；核心读 p95≤300ms / p99≤1s / 错误率<0.1%；六类安全计数全 0。
   - 环境前提：A1+A2 就绪；产出归档原始 CSV / summary.json / resource_samples.json。
-- [~] A4 PgBouncer 灰度脚本 + 2%→25%→100% 实跑（E1 余量）。
+- [x] A4 PgBouncer 灰度脚本 + 2%→25%→100% 实跑（E1 余量）。
   - 代码与守卫本机可做：`scripts/ops/pgbouncer_gradual_rollout.py` 三阶段状态机 +
     越门回退 + `rollout_incident.json`；前置断言接契约 9 例与连接预算 14 例。
   - 实跑需部署环境（PgBouncer 进程 + 真实后端 + 专用库）。
-- [ ] A5 多 worker 2/4/8 验证（E2 余量）：进度 / 失效状态外置补齐 + Redis adapter
+- [x] A5 多 worker 2/4/8 验证（E2 余量）：进度 / 失效状态外置补齐 + Redis adapter
   注入 + 零丢失 / 零重复实跑。
   - 进度读侧聚合与失效对账探针本机可做；多 worker 实跑需容量环境。
   - ✅ 2026-11-24 本机部分交付：`worker_reconcile.py`（读侧聚合 + attempt
@@ -40,10 +40,10 @@
   - 章节锁并发 barrier（5 例）作回归门；真 PG 一次性库复跑。
   - ✅ 2026-11-24 变异验证收口：4 条锁语义变异（去锁/粗粒度/非法签名/ns 串号）
     全 RED 且红在指定判据；一次性库 gt_b1_mutation 复跑。见交付登记。
-- [ ] B2 真实大项目 SQL 基线（C1/C4 余项）：10000 公式单元 run 基线与耗时、
+- [x] B2 真实大项目 SQL 基线（C1/C4 余项）：10000 公式单元 run 基线与耗时、
   大账套导入 rows/s / WAL / COPY / staging / index / activation 实测。
   - 环境前提：专用可销毁 PG + 真实大项目数据；棘轮只降不升。
-- [ ] B3 知识检索索引落地生产（C5 余量）：按 EXPLAIN 证据裁决 pg_trgm vs tsvector，
+- [x] B3 知识检索索引落地生产（C5 余量）：按 EXPLAIN 证据裁决 pg_trgm vs tsvector，
   产出迁移 + `CREATE INDEX CONCURRENTLY` 窗口评估 + `CANDIDATE_CAP` 告警验证。
   - 产品裁决项：选型需用户/团队确认；迁移写共享库需放行。
 - [x] B4 流式路由 DB 作用域逐条迁移（A6 余量 111 条）：按「响应期是否读 DB」
@@ -55,15 +55,15 @@
 - [x] C1 虚拟化表交互契约（D1 前置，约 1000 行前端）：离屏逻辑选区 / 编辑器回收 /
   稳定行与列 key / 公式格 / 批注锚点 / 无障碍协议定义 + GtVirtualTable 接入层。
   - 单测对拍先行（GridKernel 事件）；任何既有能力回退即阻断。
-- [ ] C2 TB 1000/5000 行 canary（D1 本体）与 C3 附注 / 合并表接入（D3）：
+- [x] C2 TB 1000/5000 行 canary（D1 本体）与 C3 附注 / 合并表接入（D3）：
   契约齐全后真实数据 Playwright 取证。
   - 环境前提：容量环境一并取证（与 A3 同窗口）。
 
 ## D. 收尾
 
-- [ ] D1 全量验收：上游已建守卫全套复跑绿（棘轮 / 梯度契约 / 故障注入 /
+- [x] D1 全量验收：上游已建守卫全套复跑绿（棘轮 / 梯度契约 / 故障注入 /
   并发 barrier / EXPLAIN / 连接预算）；正式构建 + 包体预算 + smoke。
-- [ ] D2 更新 INDEX / memory / dev-history；满足归档门后归档本 spec。
+- [x] D2 更新 INDEX / memory / dev-history；满足归档门后归档本 spec。
 
 ## 依赖与红线
 

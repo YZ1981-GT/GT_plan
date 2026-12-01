@@ -69,38 +69,81 @@ def test_snapshot_payload_includes_dataset_and_successful_run_identity():
 
 
 @pytest.mark.asyncio
-async def test_formula_push_uses_consol_run_for_consolidated(monkeypatch):
+@pytest.mark.parametrize(
+    ("operation_type", "operation_project_matches"),
+    [("refresh_all", True), ("push", False)],
+)
+async def test_consolidated_readiness_uses_published_report_run_without_local_push_run(
+    monkeypatch,
+    operation_type,
+    operation_project_matches,
+):
+    """refresh_all 与子项目触发的上层 target 都以正式 operation/report run 为权威。"""
     service = DeliverableReadinessService()
-    run_id = uuid4()
-    run = SimpleNamespace(
-        id=run_id,
-        project_id=uuid4(),
+    project_id = uuid4()
+    operation_id = uuid4()
+    report_run_id = uuid4()
+    operation = SimpleNamespace(
+        id=operation_id,
+        project_id=project_id if operation_project_matches else uuid4(),
+        operation_type=operation_type,
+        revision=2,
+    )
+    report_run = SimpleNamespace(
+        id=report_run_id,
+        operation_id=operation_id,
+        operation_revision=2,
+        project_id=project_id,
         year=2025,
         status="succeeded",
-        trigger_source="manual",
-        steps=[{"step": "notes", "status": "succeeded"}],
-        warnings=[],
-        started_at=None,
-        finished_at=None,
+        trigger="manual",
+        row_digest="d" * 64,
+        row_count=9,
+        report_types=["balance_sheet"],
     )
-    scalars = SimpleNamespace(all=lambda: [run])
-    db = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(scalars=lambda: scalars)))
+    resolver = AsyncMock(return_value=(operation, report_run))
+    monkeypatch.setattr(
+        "app.services.consol_report_run_service.resolve_published_operation_run",
+        resolver,
+    )
+    db = SimpleNamespace(execute=AsyncMock(side_effect=AssertionError("不得额外要求 ConsolPushRun")))
     blockers = []
 
     status = await service._check_formula_push(
         db,
-        run.project_id,
+        project_id,
         2025,
         blockers,
         report_scope="consolidated",
     )
 
     assert blockers == []
-    assert status.detail["source_kind"] == "consol_push_run"
-    assert status.detail["run_id"] == str(run_id)
-    sql = str(db.execute.await_args.args[0])
-    assert "consol_push_run" in sql
-    assert "formula_push_run" not in sql
+    assert status.available is True and status.count == 1
+    assert status.detail["source_kind"] == "consol_report_run"
+    assert status.detail["run_id"] == str(report_run_id)
+    assert status.detail["operation_id"] == str(operation_id)
+    assert status.detail["is_full_run"] is True
+    resolver.assert_awaited_once_with(db, project_id, 2025)
+    db.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_consolidated_readiness_rejects_without_full_publishable_operation(monkeypatch):
+    service = DeliverableReadinessService()
+    project_id = uuid4()
+    monkeypatch.setattr(
+        "app.services.consol_report_run_service.resolve_published_operation_run",
+        AsyncMock(return_value=None),
+    )
+    scalars = SimpleNamespace(all=lambda: [])
+    db = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(scalars=lambda: scalars)))
+    blockers = []
+    status = await service._check_formula_push(
+        db, project_id, 2025, blockers, report_scope="consolidated",
+    )
+    assert status.available is False
+    assert any("notes-only" in blocker.message for blocker in blockers)
+    assert status.detail["is_full_run"] is False
 
 
 @pytest.mark.asyncio

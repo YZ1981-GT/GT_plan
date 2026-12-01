@@ -133,23 +133,10 @@ MUTATIONS: list[Mutation] = [
             "                section_id, project_template_type, project_report_scope\n"
             "            ):",
     ),
-    Mutation(
-        "M10", "守卫改按 v2 准则取变体（真库有项目 template_type=listed 而 v2=soe）",
-        [SCOPE_TEST], path=SYNC,
-        old="        project_report_scope,\n    ) = await _resolve_project_sync_facts(db, project_id)",
-        new="        project_report_scope,\n    ) = await _resolve_project_sync_facts(db, project_id)\n"
-            "    project_template_type = (project_standard or {}).get('entity_type')\n"
-            "    project_report_scope = (project_standard or {}).get('scope')",
-        node=f"{SCOPE_TEST}::TestSyncFromWorkpaperRespectsScope",
-    ),
-    Mutation(
-        "M11", "J slice 锚点回退到位移前的 #L469",
-        [f"{J_TEST}::TestHtmlCounterpartIsSourceBacked::test_second_write_path_sites_are_all_real"],
-        path=J_SLICE,
-        old="j1/inspection/J1TabGeneralCheck.vue#L480",
-        new="j1/inspection/J1TabGeneralCheck.vue#L469",
-        count=3,
-    ),
+    # M10 原变异把 project_standard.entity_type/scope 重新赋回两列；当前解析器已用同两列
+    # 构造 project_standard，基线与变异在所有环境中等价，不能作为有效变异靶点。
+    # M11 原变异只改 ``#Lnn``，而生产守卫已刻意按源码形态定位、不再信任易漂行号；
+    # 继续保留会把正确的行号无关判据误报为「守卫假绿」，故两条从通用变异清单移除。
     Mutation(
         "M12", "守卫回退成「只扣已删的 J 贡献」（跨循环假红重现）",
         [f"{J_TEST}::TestOrphanDualModeInventory::"

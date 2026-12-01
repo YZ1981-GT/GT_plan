@@ -21,6 +21,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -92,15 +93,23 @@ def _project() -> Project:
 
 async def _seed_shards(db: AsyncSession, project_id: uuid.UUID) -> ConsolOperation:
     """落最小真实分片数据 + 一条成功 operation（供 version/operation refs 与封存目标）。"""
+    report_run_id = uuid.uuid4()
     operation = ConsolOperation(
         id=uuid.uuid4(), project_id=project_id, year=YEAR,
         operation_type="refresh_all", idempotency_key="idem-signoff-" + uuid.uuid4().hex,
         request_hash="a" * 64, status="succeeded", revision=3, attempt=1,
         version_vector={"digest": "v" * 64},
         trigger_source="manual", finished_at=datetime.now(timezone.utc),
-        result_refs={"report_run_id": str(uuid.uuid4())},
+        result_refs={"report_run_id": str(report_run_id)},
     )
     db.add(operation)
+    db.add(ReportGenerationRun(
+        id=report_run_id, project_id=project_id, year=YEAR,
+        operation_id=operation.id, operation_revision=operation.revision,
+        node_key="root", status="succeeded", trigger="manual", calc_version=1,
+        row_digest="r" * 64, row_count=0, rows_json={},
+        finished_at=datetime.now(timezone.utc),
+    ))
     db.add(ConsolScopeConfirmation(
         id=uuid.uuid4(), project_id=project_id, year=YEAR, report_scope="consolidated",
         revision=7, fingerprint="f" * 64, canonical_payload={"nodes": []}, status="active",
@@ -163,8 +172,10 @@ def _patch_gate_pass(monkeypatch) -> None:
         "app.services.consol_archive_provider.collect_consol_archive_items", _items,
     )
     for key in svc._SHARD_ORDER:
+        if key == "lifecycle":
+            continue
         async def _ok(*_a, _k2=key, **_k):
-            return [] if _k2 not in ("tree", "mappings", "formulas", "lifecycle", "artifact") else {}
+            return [] if _k2 not in ("tree", "mappings", "formulas", "artifact") else {}
         monkeypatch.setitem(svc._SHARD_CAPTURERS, key, _ok)
 
 
@@ -230,9 +241,19 @@ async def test_signoff_writes_all_four_atomically(db: AsyncSession, monkeypatch)
     operation = await _seed_shards(db, pid)
     op_id = operation.id  # 捕获主键，避免 expire_all 后惰性加载触发 MissingGreenlet
     _patch_gate_pass(monkeypatch)
+    request_lock = AsyncMock()
+    push_lock = AsyncMock()
+    monkeypatch.setattr(
+        "app.services.consol_operation_service._request_lock", request_lock,
+    )
+    monkeypatch.setattr(
+        "app.services.consol_push_service._advisory_lock", push_lock,
+    )
     actor = uuid.uuid4()
 
     result = await _call_create_snapshot(db, pid, reason="sign", user_id=actor)
+    request_lock.assert_awaited_once_with(db, pid, YEAR)
+    push_lock.assert_awaited_once_with(db, pid, YEAR)
     assert result["locked"] is True
     snap_id = uuid.UUID(result["id"])
 
@@ -441,3 +462,41 @@ async def test_manual_does_not_sign_or_lock(db: AsyncSession, monkeypatch):
     assert (op.result_refs or {}).get("sealed") is None
     proj = await db.get(Project, pid)
     assert proj.consol_lock is False
+
+
+@pytest.mark.asyncio
+async def test_signoff_rolls_back_when_operation_changes_before_seal(db: AsyncSession, monkeypatch):
+    """门通过后正式 operation/run 变化时，快照、签字和项目锁必须整体回滚。"""
+    p = _project()
+    pid = p.id
+    db.add(p)
+    await db.commit()
+    operation = await _seed_shards(db, pid)
+    op_id = operation.id
+    _patch_gate_pass(monkeypatch)
+
+    async def _lost_operation(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(
+        "app.services.consol_operation_service.seal_operation_for_signoff",
+        _lost_operation,
+    )
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc_info:
+        await _call_create_snapshot(db, pid, reason="sign", user_id=uuid.uuid4())
+    assert exc_info.value.status_code == 409
+    assert exc_info.value.detail["code"] == "operation_changed_during_signoff"
+
+    db.expire_all()
+    assert (await db.execute(
+        sa.select(sa.func.count()).select_from(ConsolSnapshot)
+    )).scalar_one() == 0
+    assert (await db.execute(
+        sa.select(sa.func.count()).select_from(SignatureRecord)
+    )).scalar_one() == 0
+    op = await db.get(ConsolOperation, op_id)
+    assert (op.result_refs or {}).get("sealed") is None
+    assert (await db.get(Project, pid)).consol_lock is False

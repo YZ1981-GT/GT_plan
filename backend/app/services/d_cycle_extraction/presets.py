@@ -230,10 +230,10 @@ async def resolve_effective(
     # 2. 有效定义覆盖（ADR-FGR-08：本项目 > 全局，与 coordinator / 预填同一来源，不直查 wp_formula）。
     #    本项目停用行一并取回（include_disabled），同锚点禁用 > custom > 预设。
     #    「preset」层是预填映射（prefill_formula_mapping）而非本模块的 Tier A 预设库 ⇒ 不参与覆盖。
-    from app.services.formula_settings.wp_effective import effective_cell_formulas
+    from app.services.workpaper_effective_definitions import effective_cell_definitions
 
     try:
-        _, cells = await effective_cell_formulas(
+        _, cells = await effective_cell_definitions(
             db, _as_uuid(project_id), _as_uuid(wp_id), include_disabled=True,
         )
     except Exception as e:  # noqa: BLE001
@@ -578,12 +578,12 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
     "H8": [{"sheet_name": "H8-2", "anchor": "H8-2-rows", "description": "明细表合同级原值 ← tb_balance 1901 叶子子科目（_build_h8_detail_prefill）"}],
     "H9": [{"sheet_name": "H9-1", "anchor": "H9-1-rows", "description": "审定表租赁负债/未确认融资费用 ← tb_balance 2205+子科目（负债贷方/备抵借方）"}],
     "H10": [{"sheet_name": "H10-1", "anchor": "H10-1-adjudicated-amount", "description": "审定表资产处置损益 ← tb_balance 6115 借贷发生额（损益类）"}],
-    "I1": [{"sheet_name": "I1-1", "anchor": "I1-adj-cost/amort/impair-rows", "description": "审定表原值/累计摊销/减值三区块 ← tb_balance 1701/1702/1703 子科目余额"}],
-    "I2": [{"sheet_name": "I2-1", "anchor": "I2-1-rows", "description": "审定表开发支出 ← tb_balance 1717 子科目余额（资产类）"}],
-    "I3": [{"sheet_name": "I3-1", "anchor": "I3-adj-rows", "description": "审定表商誉 ← tb_balance 1711（不摊销仅减值）"}],
-    "I4": [{"sheet_name": "I4-1", "anchor": "I4-adj-rows", "description": "审定表长期待摊费用 ← tb_balance 1801 子科目余额"}],
-    "I5": [{"sheet_name": "I5-1", "anchor": "I5-adj-rows", "description": "审定表其他非流动资产 ← tb_balance 1911 子科目余额"}],
-    "I6": [{"sheet_name": "I6-1", "anchor": "I6-1-rows", "description": "审定表研发费用 ← tb_balance 6602 发生额（损益类借方）"}],
+    "I1": [{"sheet_name": "I1-1", "anchor": "I1-adj-cost/amort/impair-rows", "description": "审定表原值/累计摊销/减值三区块 ← tb_balance 本项目报表取数口径的科目（标准码 1701/1702/1703，经科目映射反解到客户科目）子科目余额"}],
+    "I2": [{"sheet_name": "I2-1", "anchor": "I2-1-rows", "description": "审定表开发支出 ← tb_balance 本项目报表取数口径的开发支出科目（标准码 1704）子科目余额（资产类）"}],
+    "I3": [{"sheet_name": "I3-1", "anchor": "I3-adj-rows", "description": "审定表商誉 ← tb_balance 本项目报表取数口径的商誉科目（标准码 1711；不摊销仅减值）"}],
+    "I4": [{"sheet_name": "I4-1", "anchor": "I4-adj-rows", "description": "审定表长期待摊费用 ← tb_balance 本项目报表取数口径的科目（标准码 1801）子科目余额"}],
+    "I5": [{"sheet_name": "I5-1", "anchor": "I5-adj-rows", "description": "审定表其他非流动资产 ← tb_balance 本项目报表取数口径的科目子科目余额（无标准科目；取不到时不预填）"}],
+    "I6": [{"sheet_name": "I6-1", "anchor": "I6-1-rows", "description": "审定表研发费用 ← tb_balance 本项目报表取数口径的研发费用科目（标准码 6604）发生额（损益类借方）"}],
 }
 
 

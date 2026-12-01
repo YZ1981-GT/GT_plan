@@ -185,6 +185,12 @@ export function useI2Disclosure(
     if (!movementRows.value.length) {
       return { ok: false, message: '暂无 I2-2/I2-7 项目数据可供自动取数' }
     }
+    if (variant === 'soe' && !noteText.value.trim()) {
+      const disclosures = movementRows.value
+        .filter((row) => row.capStartDate || row.capBasis || row.progress)
+        .map((row) => `${row.name || '未命名项目'}：资本化开始时点${row.capStartDate || '待补充'}；具体依据${row.capBasis || '待补充'}；截至期末研发进度${row.progress || '待补充'}。`)
+      if (disclosures.length) noteText.value = disclosures.join('\n')
+    }
     const parts = [`已取数 ${movementRows.value.length} 个项目`]
     if (enriched.filled) parts.push(`补齐资本化信息 ${enriched.filled} 处`)
     if (enriched.fuzzyMatched.length) {

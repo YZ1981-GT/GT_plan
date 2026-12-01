@@ -46,7 +46,6 @@ from app.services.wp_disclosure_derived_tables import (
     rebuild_other_payables_summary,
 )
 from app.services.wp_disclosure_owner_ledger import (
-    TABLE_OWNER_LEDGER_KEY,
     apply_table_owner_ledger as _apply_table_owner_ledger,
 )
 from app.services.wp_disclosure_sync_batch import run_sync_batch_from_workpaper
@@ -1211,13 +1210,14 @@ async def sync_from_workpaper(
         note.last_sync_wp_id = wp_id
         note.last_sync_at = now
         note.last_sync_user_id = user.id
-        from app.services.stale_state import clear_note_stale
+        from app.services.stale_state import StaleSource, clear_note_stale
 
         await clear_note_stale(
             db,
             project_id,
             sections=[section_id],
             year=note.year,
+            preserve_sources=[StaleSource.NOTE_GENERATE_PENDING],
         )
         note.updated_by = user.id
         note.updated_at = now
@@ -1525,13 +1525,14 @@ class WpDisclosureSyncService:
             )
 
         note.table_data = existing_table_data
-        from app.services.stale_state import clear_note_stale
+        from app.services.stale_state import StaleSource, clear_note_stale
 
         await clear_note_stale(
             db,
             project_id,
             sections=[section_id],
             year=note.year,
+            preserve_sources=[StaleSource.NOTE_GENERATE_PENDING],
         )
         note.last_sync_source = "workpaper_html"
         note.last_sync_wp_id = wp_id

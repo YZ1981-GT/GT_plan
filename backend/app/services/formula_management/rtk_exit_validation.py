@@ -37,6 +37,7 @@ stdout 变 None、只断言 returncode 的测试必假绿」是同一类「外�
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from typing import Sequence
@@ -127,7 +128,7 @@ def run_gate_subprocess(
     """运行门禁子进程，按 §7.4③ 捕获输出并判内层成败。
 
     Args:
-      argv: 命令 argv（可含 ``rtk`` 前缀；内层校验不依赖 RTK 外层码透传）。
+      argv: 命令 argv（可含 ``rtk`` 前缀；RTK 未安装时直跑内层命令，内层校验仍不依赖外层码透传）。
       cwd: 工作目录。
       expected_markers: **至少命中一个**的预期输出标记（缺全部 = marker_missing 假绿风险）。
       failure_markers: 命中即判内层失败的标记（如 ``[FAIL]`` / ``Error`` / ``Traceback``）；
@@ -144,9 +145,15 @@ def run_gate_subprocess(
     if env:
         run_env.update(env)
 
+    command = list(argv)
+    # RTK 只是可选输出压缩层。CI / 干净部署环境可能没有安装它；此时直接运行内层
+    # 命令，并继续用同一套输出标记校验，不能让辅助工具缺失阻断真正的门禁。
+    if is_rtk_wrapped(command) and shutil.which(command[0], path=run_env.get("PATH")) is None:
+        command = command[1:]
+
     try:
         proc = subprocess.run(
-            list(argv),
+            command,
             cwd=str(cwd) if cwd is not None else None,
             capture_output=True,
             encoding="utf-8",

@@ -15,7 +15,11 @@ from app.models.consol_note_data_models import ConsolNoteData
 from app.models.consol_note_mapping_models import ConsolNoteMappingRule
 from app.services.consol_note_auto_mapping import auto_map_sections
 from app.services.consol_note_detail_apply_service import apply_detail_refresh
-from app.services.consol_note_detail_source_service import compute_source_structure_hash, extract_source_rows
+from app.services.consol_note_detail_source_service import (
+    compute_source_structure_hash,
+    compute_source_structure_hash_v1,
+    extract_source_rows,
+)
 from app.services.consol_note_detail_suggest import suggest_template_rows
 from app.services.consol_note_detail_template_service import bind_template_version, create_template
 from app.services.consol_note_mapping_rule_service import MappingRuleError, _validate_mappings, confirm_mapping
@@ -37,18 +41,19 @@ def _rows(rows):
     return [{"label": r[0], "values": [float(r[1]), None], "row_type": "data"} for r in rows]
 
 
-def test_reader_numbers_same_name_rows_and_fingerprint_ignores_it():
+def test_reader_numbers_same_name_rows_and_v1_fingerprint_stays_compatible():
     table = {"_tables": [{"name": "t", "headers": ["项目", "本期发生额", "上期发生额"], "rows": _rows(DUP)}]}
     src = read_source_table(table, consol_table={"headers": ["项目", "本期发生额", "上期发生额"]}, table_name="t")
     assert [(r["label"], r["_occurrence"]) for r in src.rows] == [("（1）", 0), ("（2）", 0), ("（1）", 1)]
     assert [i["occurrence"] for i in extract_source_rows(src.rows)] == [0, 0, 1]
     bare = [{k: v for k, v in r.items() if k != "_occurrence"} for r in src.rows]
     assert compute_source_structure_hash(_SECTION, src.rows) == compute_source_structure_hash(_SECTION, bare), (
-        "出现序号不进结构指纹（否则已确认的企业全部变成「结构已变化」）")
-    # 与 R11 之前的算法（HEAD 934e68f4c 实算）逐字相同：已确认的绑定不因本次改动失效。只比上面两份是不够的 ——
-    # 不带 _occurrence 的行会按顺序数出同样的序号，把序号算进指纹两份照样相等
-    assert compute_source_structure_hash("五-1-1", src.rows) == (
-        "f28b1b842f174a01809c0a03262a6765dca843a2deb3fbd8060357f6968df704")
+        "显式与按顺序现算的出现序号相同，v2 指纹应一致")
+    # 与 R11 之前的算法（HEAD 934e68f4c 实算）逐字相同：v1 双读保证存量绑定不因部署失效；
+    # v2 则有意包含 selector 字段，后续结构变更能拆组。
+    legacy = "f28b1b842f174a01809c0a03262a6765dca843a2deb3fbd8060357f6968df704"
+    assert compute_source_structure_hash_v1("五-1-1", src.rows) == legacy
+    assert compute_source_structure_hash("五-1-1", src.rows) != legacy
 
 
 def _group(labels: list[str]) -> dict:

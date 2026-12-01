@@ -37,9 +37,6 @@
     "src/components/workpaper/__tests__/GtA1731ConsultationExecution.spec.ts": [
       "GET /api/workpapers/onlyoffice/health"
     ],
-    "src/components/workpaper/__tests__/GtA173ConsultationRecord.spec.ts": [
-      "GET /api/workpapers/onlyoffice/health"
-    ],
     "src/components/workpaper/__tests__/GtA174DisagreementRecord.spec.ts": [
       "GET /api/workpapers/onlyoffice/health"
     ],

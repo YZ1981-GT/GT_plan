@@ -21,7 +21,8 @@
 ``source`` / ``description``。
 
 预设库 = ``formula_presets_seed.json``（**新增/显式**预设，如报表勾稽 logic_check）
-∪ 上述三源**读时收敛**结果，按 ``(page_key, target_cell)`` **去重**（Req 22.3）。
+∪ 上述三源**读时收敛**结果；workpaper 按 ``(page_key, sheet_name, target_cell)``
+去重，report/note 的 ``sheet_name`` 为空，行为与旧两键口径一致（Req 22.3）。
 
 Requirements: 22.1, 22.3, 22.5, 22.7
 """
@@ -67,10 +68,11 @@ class PresetEntry:
     source: str = "manual"
     description: str = ""
     variant: str | None = None  # soe / listed / None（宽表/报表无变体）
+    sheet_name: str | None = None  # workpaper 页内 sheet 身份；report/note 为 None
 
-    def dedup_key(self) -> tuple[str, str]:
-        """去重键：(page_key, target_cell)（Req 22.3）。"""
-        return (self.page_key, self.target_cell)
+    def dedup_key(self) -> tuple[str, str, str]:
+        """去重键：workpaper 纳入 sheet，避免同格不同页被吞。"""
+        return (self.page_key, self.sheet_name or "", self.target_cell)
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -84,6 +86,8 @@ class PresetEntry:
         }
         if self.variant:
             d["variant"] = self.variant
+        if self.sheet_name:
+            d["sheet_name"] = self.sheet_name
         return d
 
 
@@ -200,7 +204,7 @@ def convert_prefill_presets() -> list[PresetEntry]:
         if not wp_code:
             continue
         page_key = f"workpaper:{wp_code}"
-        cycle = wp_code[0] if wp_code and wp_code[0].isalpha() else None
+        sheet_name = (m.get("sheet") or "").strip() or None
         for cell in m.get("cells", []) or []:
             cell_ref = (cell.get("cell_ref") or "").strip()
             formula = cell.get("formula") or ""
@@ -216,6 +220,7 @@ def convert_prefill_presets() -> list[PresetEntry]:
                     source="prefill_formula_mapping",
                     description=cell.get("description") or "",
                     variant=None,
+                    sheet_name=sheet_name,
                 )
             )
     return entries
@@ -303,6 +308,7 @@ def load_seed_presets() -> list[PresetEntry]:
     for p in data.get("presets", []) or []:
         page_key = (p.get("page_key") or "").strip()
         target_cell = (p.get("target_cell") or "").strip()
+        sheet_name = (p.get("sheet_name") or "").strip() or None
         expression = p.get("expression") or ""
         if not page_key or not target_cell:
             continue
@@ -316,6 +322,7 @@ def load_seed_presets() -> list[PresetEntry]:
                 source=p.get("source") or "seed",
                 description=p.get("description") or "",
                 variant=p.get("variant"),
+                sheet_name=sheet_name,
             )
         )
     return entries
@@ -336,6 +343,7 @@ def load_custom_presets() -> list[PresetEntry]:
     for p in data.get("presets", []) or []:
         page_key = (p.get("page_key") or "").strip()
         target_cell = (p.get("target_cell") or "").strip()
+        sheet_name = (p.get("sheet_name") or "").strip() or None
         expression = p.get("expression") or ""
         if not page_key or not target_cell:
             continue
@@ -349,6 +357,7 @@ def load_custom_presets() -> list[PresetEntry]:
                 source="custom",  # 强制 custom（隔离来源标注，Property 3）
                 description=p.get("description") or "",
                 variant=p.get("variant"),
+                sheet_name=sheet_name,
             )
         )
     return entries
@@ -385,13 +394,13 @@ def db_custom_entries() -> list[PresetEntry]:
 def build_preset_library(
     *, include_sources: bool = True, custom_entries: Iterable[PresetEntry] | None = None,
 ) -> tuple[list[PresetEntry], dict[str, int]]:
-    """构建统一预设库：custom ∪ seed ∪ 收敛源，按 ``(page_key, target_cell)`` 去重。
+    """构建统一预设库：custom ∪ seed ∪ 收敛源，按页面、sheet、目标格去重。
 
     custom = 数据库自定义预设（``custom_entries``，缺省取进程内缓存）在前，旧文件
     ``formula_custom_presets.json``（只读兼容）在后。
 
-    **自定义（custom）置于最前** → 同 ``(page_key, target_cell)`` 键覆盖通用（seed/
-    收敛源），"去重首个赢"（Property 4）。显式 seed 次之，收敛源最后；相同去重键的
+    **自定义（custom）置于最前** → 同 ``dedup_key()``（页面、工作表、目标格；report/note
+    的工作表为空）覆盖通用（seed/收敛源），"去重首个赢"（Property 4）。显式 seed 次之，收敛源最后；相同去重键的
     后来者跳过（skipped）。
 
     **🔴 custom 与 ``include_sources`` 正交、恒前置**：``include_sources`` 只控制
@@ -413,7 +422,7 @@ def build_preset_library(
             ]
         )
 
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str]] = set()
     result: list[PresetEntry] = []
     stats: dict[str, int] = {"inserted": 0, "skipped": 0}
     for group in ordered:

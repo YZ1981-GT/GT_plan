@@ -1,7 +1,7 @@
 <template>
   <div class="i6-adjudication">
     <div class="methodology-context">
-      <p><strong>研发费用审定原理：</strong>科目6602（损益类/借方）。取发生额非余额。</p>
+      <p><strong>研发费用审定原理：</strong>科目 {{ i6CodesText }}（损益类/借方，取本项目报表取数口径）。取发生额非余额。</p>
       <p>审定数=未审数+AJE+RJE。数据优先自 I6-2 明细引用；TB数据行用于与试算表勾稽。</p>
       <p>I6↔I2联动：费用化(I6)+资本化(I2)=研发总额(VR-I6-01)。变动率超±30%需补充说明。</p>
     </div>
@@ -9,7 +9,7 @@
     <el-alert
       type="info"
       :closable="false"
-      title="审计目标：核实研发费用（6602）本期发生额的完整性与准确性，验证费用化与资本化划分（VR-I6-01）恰当，为附注披露及加计扣除提供审定依据。"
+      :title="`审计目标：核实${i6SubjectLabel}本期发生额的完整性与准确性，验证费用化与资本化划分（VR-I6-01）恰当，为附注披露及加计扣除提供审定依据。`"
       class="objective-alert"
     />
 
@@ -87,16 +87,24 @@
           </el-button>
           <el-button size="small" :disabled="isReadonly" @click="adj.syncFromDetail(true)">强制覆盖</el-button>
           <el-button size="small" :disabled="isReadonly" @click="adj.writeback()">保存</el-button>
-          <el-button
-            size="small"
-            type="warning"
-            :disabled="isReadonly"
-            :loading="adj.publishing.value"
-            data-testid="i6-publish-tb"
-            @click="adj.publishToTb()"
+          <el-tooltip
+            :disabled="i6AccountCodes.length === 1"
+            :content="i6AccountCodes.length ? '报表取数口径有多个科目，审定表合计数不能自动拆分发布' : '本项目报表取数口径中没有研发费用科目'"
+            placement="top"
           >
-            发布到试算表(6602发生额)
-          </el-button>
+            <span>
+              <el-button
+                size="small"
+                type="warning"
+                :disabled="isReadonly || i6AccountCodes.length !== 1"
+                :loading="adj.publishing.value"
+                data-testid="i6-publish-tb"
+                @click="adj.publishToTb()"
+              >
+                发布到试算表{{ i6AccountCodes.length === 1 ? `(${i6AccountCodes[0]}发生额)` : '' }}
+              </el-button>
+            </span>
+          </el-tooltip>
           <el-button size="small" type="default" text @click="handleReview">复核</el-button>
         </div>
       </div>
@@ -279,10 +287,10 @@
       <summary>编制说明</summary>
       <ol>
         <li>类别行数据引用 I6-2 明细（未审/AJE/RJE/审定），公式：审定=未审+AJE+RJE。</li>
-        <li>合计行为各类别加总；TB数据行为试算表6602未审发生额；差异=合计本期审定−TB数据。</li>
+        <li>合计行为各类别加总；TB数据行为试算表研发费用（{{ i6CodesText }}）未审发生额；差异=合计本期审定−TB数据。</li>
         <li>回写TB后发布 <code>substantive:adjudicated</code>，驱动附注披露表自动刷新。</li>
         <li>附注同步目标：上市 §五、66 / 国企 §八、67「研发费用（按费用性质列示）」。</li>
-        <li>「带入调整」：从集中登记按科目 6602 拉取调整分录，逐笔分配到各费用类别的本期 AJE/RJE，带入后审定数自动更新并联动附注。</li>
+        <li>「带入调整」：从集中登记按报表取数口径的研发费用科目（{{ i6CodesText }}）拉取调整分录，逐笔分配到各费用类别的本期 AJE/RJE，带入后审定数自动更新并联动附注。</li>
       </ol>
     </details>
 
@@ -290,7 +298,7 @@
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="6602 研发费用"
+      :subject-label="i6SubjectLabel"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
@@ -298,7 +306,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download } from '@element-plus/icons-vue'
 import GtIndexChip from '../../GtIndexChip.vue'
@@ -310,10 +318,11 @@ import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBring
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import { getICycleSourceConfig, extractTbSourceCodes } from '../../composables/useICycleFourTableSource'
 import {
-  iCycleAccountCode,
+  iCycleAccountAbsent,
   iCycleQueryCodes,
   iCycleSpec,
 } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -343,7 +352,24 @@ const emit = defineEmits<{
 const openReviewDialog = inject<(section?: string) => void>('openReviewDialog', () => {})
 
 const sourceConfig = getICycleSourceConfig('I6')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
+
+// 🔴 科目码走 `iCycleAccountScope` 单一真源（render 下发的 tb_source_codes 优先、
+//    常量仅兜底），**禁止硬编码字面量** —— 改造前写死 '6602'（管理费用）导致
+//    拉不到研发费用的调整分录、且 substantive:adjudicated 载荷带错码使附注失联。
+//    必须声明在 useI6Adjudication 之前：它在 setup 期就读取 accountCodes。
+//    render 明确下发「本项目没有该科目」时为空（不带入、不发布，不往不存在的科目写数）。
+const i6AccountCodes = computed(() => (
+  iCycleAccountAbsent(tbSourceCodes.value, 'I6') ? [] : iCycleQueryCodes(tbSourceCodes.value, 'I6')
+))
+const i6AccountCode = computed(() => i6AccountCodes.value[0] || '')
+const i6CodesText = computed(() => (i6AccountCodes.value.length ? i6AccountCodes.value.join('、') : '无对应科目'))
+const i6SubjectLabel = computed(() => {
+  const name = iCycleSpec('I6')?.accountName || '研发费用'
+  return i6AccountCodes.value.length ? `${name}(${i6AccountCodes.value.join('、')})` : name
+})
 
 const adj = useI6Adjudication({
   allResponses: computed(() => props.allResponses),
@@ -352,6 +378,8 @@ const adj = useI6Adjudication({
   wpId: computed(() => props.wpId),
   projectId: computed(() => props.projectId),
   isReadonly: computed(() => props.isReadonly),
+  // 发布到试算表只在恰好映射一个科目时可用（审定表只有合计数，不能自动拆分）
+  accountCodes: i6AccountCodes,
   onSave: (itemId, value) => emit('save', itemId, value),
 })
 
@@ -394,16 +422,7 @@ const {
 })
 
 // ─── 从集中登记带入调整（研发费用，损益借方；带入本期 AJE/RJE） ───
-//
-// 🔴 科目码走 `iCycleAccountScope` 单一真源（render 下发的 tb_source_codes 优先、
-//    常量仅兜底），**禁止硬编码字面量** —— 改造前写死 '6602'（管理费用）导致
-//    拉不到研发费用的调整分录、且 substantive:adjudicated 载荷带错码使附注失联。
-const i6AccountCodes = computed(() => iCycleQueryCodes(tbSourceCodes.value, 'I6'))
-const i6AccountCode = computed(() => iCycleAccountCode(tbSourceCodes.value, 'I6'))
-const i6SubjectLabel = computed(() => {
-  const name = iCycleSpec('I6')?.accountName || '研发费用'
-  return i6AccountCode.value ? `${name}(${i6AccountCode.value})` : name
-})
+// 科目口径见文件前部 i6AccountCodes / i6AccountCode / i6SubjectLabel。
 const bringInRows = computed(() =>
   adj.rows.value.map((r) => ({ rowKey: r.rowId, name: r.类别, aje: r.本期AJE, rje: r.本期RJE })),
 )

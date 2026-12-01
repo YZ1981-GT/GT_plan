@@ -2,8 +2,8 @@
 
 幂等：预设库 = ``formula_presets_seed.json``（显式新增预设）∪ 三处收敛源
 （``prefill_formula_mapping`` / ``check_presets`` / ``wide_table_presets``，由
-``preset_library`` 适配层读时收敛），按 ``(page_key, target_cell)`` 去重
-（遵循 ``seed_note_account_mappings.py`` 的幂等去重模式）。
+``preset_library`` 适配层读时收敛）。workpaper 预设按
+``(page_key, sheet_name, target_cell)`` 去重，report/note 的 sheet 为空，保持旧两键语义。
 
 本脚本把去重后的**逐页登记**物化到 ``backend/data/formula_presets/inventory.json``
 （Preset Inventory，承载公式页面 → page_key + preset_status + formula_count），
@@ -100,7 +100,7 @@ def main() -> None:
 
     print("\n[OK] Formula Preset Library")
     print(f"  Inserted (deduped): {result['inserted']}")
-    print(f"  Skipped (duplicate page_key+target_cell): {result['skipped']}")
+    print(f"  Skipped (duplicate page+sheet+target): {result['skipped']}")
     print(f"  Total pages: {result['total_pages']}")
     print(f"  Total formulas: {result['total_formulas']}")
     print(f"  By source: {result['by_source']}")

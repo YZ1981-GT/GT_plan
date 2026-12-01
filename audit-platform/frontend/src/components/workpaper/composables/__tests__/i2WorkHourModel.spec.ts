@@ -195,11 +195,12 @@ describe('reconcileWorkHourSalaryVsAnalysis', () => {
     expect(r.message).toContain('差异')
   })
 
-  it('includes TB 6602 comparison when provided', () => {
+  it('includes TB 研发费用 comparison when provided（对照科目是研发费用，不是 6602 管理费用）', () => {
     const okMsg = reconcileWorkHourSalaryVsAnalysis(10000, 10000, 10000)
-    expect(okMsg.message).toContain('TB 6602 一致')
-    const mismatchMsg = reconcileWorkHourSalaryVsAnalysis(10000, 10000, 9500)
-    expect(mismatchMsg.message).toContain('TB 6602')
+    expect(okMsg.message).toContain('TB 研发费用 一致')
+    const mismatchMsg = reconcileWorkHourSalaryVsAnalysis(10000, 10000, 9500, 'TB 研发费用(6604)')
+    expect(mismatchMsg.message).toContain('TB 研发费用(6604)(9500.00)')
     expect(mismatchMsg.message).toContain('差异')
+    expect(mismatchMsg.message).not.toContain('6602')
   })
 })

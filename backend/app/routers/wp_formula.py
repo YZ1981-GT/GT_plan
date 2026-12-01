@@ -29,6 +29,7 @@ from app.services.d_cycle_extraction.presets import (
     tier_b_provenance,
 )
 from app.services.formula_settings import wp_changes
+from app.services.formula_management import wp_surfaced_presets as surfaced_presets
 from app.services.formula_management.sheet_identity_filter import (
     filter_items_by_sheet_uid,
 )
@@ -609,6 +610,8 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
         return []
     base = re.sub(r"-\d+[A-Z]?$", "", wp_code)  # E1-1 / E1A → E1
     out: list[dict] = []
+    if base in surfaced_presets.I_CYCLE_BASES:  # I 类当前页预设（只读）；静态公式目录照常在下面给出
+        out.extend(surfaced_presets.i_cycle_preset_rows(base, _unsupported_function_detail))
     if base == "E1":
         # 1) TB 核对合计（科目集来自报表规则映射 BS-002，项目级可覆盖）→ 归属审定表 E1-1
         try:
@@ -731,10 +734,12 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
                 # 避免挂不存在的节点导致前端按 sheet_codes 过滤后永不显示。
                 is_coded = bool(re.match(r"^[A-Za-z]+\d+(-\d+)?$", sheet_code))
                 target_sheet = sheet_code if is_coded else f"{base}-1"
+                # 目录编码可能只是 ACNR 别名（I1 审定表 ACNR 编码 I1、别名 I1-1）⇒ 补 ACNR 编码，否则选中该页看不到
+                sheet_codes = surfaced_presets.with_acnr_sheet_code(base, target_sheet)
                 for i, (name, formula, cat, desc, src) in enumerate(entries):
                     out.append({
                         "id": f"{base}-surfaced-{sheet_code}-{i}", "readonly": True,
-                        "sheet_codes": [target_sheet],
+                        "sheet_codes": list(sheet_codes),
                         "row_code": target_sheet, "row_name": name,
                         "formula": formula, "formula_category": cat,
                         "formula_description": desc, "formula_source": src,
@@ -1036,6 +1041,9 @@ async def save_formula(
                     detail=error,
                 )
 
+    # I1～I6 专属页读 checklist_responses、没有可写锚点 ⇒ 只保存定义与预览，不写 parsed_data（wp_surfaced_presets）
+    writes_grid = not (is_dcycle_anchor or is_f2_anchor or surfaced_presets.is_i_cycle_wp(wp_code))
+
     # 仅 auto_calc 求值回填目标单元（Req 14.3）；logic_check / reasonability
     # 绝不改值（Req 6.3 / 7.3），不写回单元。跨 sheet 引用经 CrossSheetResolver
     # 追溯（Req 14.2），传 parsed_data + parent_wp_code 启用。
@@ -1062,8 +1070,8 @@ async def save_formula(
             # 原先网格 cell 照写 0（R5 真库走查：REPORT 期初缺数、PREV 无上年试算表、附注无章节都写成 0），
             # 与 D-cycle 锚点「不静默落空」口径不一致。
             evaluated_value = None
-        if not is_dcycle_anchor and not is_f2_anchor:
-            # 普通网格 cell（∉ known_anchors）/ 非 D-cycle / 主开关关 → parsed_data 网格写回（零回归）
+        if writes_grid:
+            # 普通网格 cell（∉ known_anchors）/ 非专属结构化组件 → parsed_data 网格写回
             _display = format_cell_display_value(evaluated_value)
 
             # ─── custom 底稿：求值结果必须**双写 xlsx 与投影** ───
@@ -1124,7 +1132,7 @@ async def save_formula(
 
     linkage: dict | None = None
     # D-cycle 锚点未写 parsed_data 网格 → 无网格 cell 变更可传播，跳过 linkage（避免误导）。
-    if wp_code and saved.formula_type == "auto_calc" and not is_dcycle_anchor and not is_f2_anchor:
+    if wp_code and saved.formula_type == "auto_calc" and writes_grid:
         try:
             from app.services.wp_formula_linkage_service import (
                 propagate_custom_wp_cell_change,
@@ -1168,7 +1176,7 @@ async def save_formula(
     await wp_changes.publish(db)
     # NOTE: touch_wp_registry 已由 ACNR events.on_workpaper_saved 统一处理（R23.1/R23.2）
 
-    payload: dict = {"saved": _formula_to_dict(saved)}
+    payload: dict = {"saved": _formula_to_dict(saved), **surfaced_presets.i_cycle_save_receipt(wp_code)}
     if changed_slots:  # R4：公式管理据此问「应用范围」（公式位与 /effective 同口径；没变就不带、不打扰）
         payload["changed_slot_keys"] = changed_slots
     if saved.formula_type == "auto_calc":

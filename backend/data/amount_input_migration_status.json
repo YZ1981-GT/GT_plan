@@ -1,11 +1,11 @@
 {
   "scanned_files": 1895,
   "totals": {
-    "el_input_number": 3036,
+    "el_input_number": 3006,
     "el_input_number_with_formatter": 18,
-    "wp_amount_input": 1920
+    "wp_amount_input": 1927
   },
-  "column_classified_total": 3744,
+  "column_classified_total": 3720,
   "confirmed_violation": [
     {
       "file": "d2/D2TabDetail.vue",
@@ -8666,45 +8666,6 @@
       "batch": 3
     },
     {
-      "file": "m3/core/M3TabDetail.vue",
-      "line": 122,
-      "label": "回购金额",
-      "full_label": "回购金额",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m3/core/M3TabDetail.vue",
-      "line": 223,
-      "label": "注销金额",
-      "full_label": "注销金额",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m3/core/M3TabDetail.vue",
-      "line": 272,
-      "label": "期初金额",
-      "full_label": "期初金额",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
       "file": "m3/inspection/M3TabTreasuryCheck.vue",
       "line": 246,
       "label": "注销金额",
@@ -9134,34 +9095,8 @@
       "batch": 3
     },
     {
-      "file": "m5/core/M5TabDetail.vue",
-      "line": 76,
-      "label": "本期计提",
-      "full_label": "本期计提",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m5/core/M5TabDetail.vue",
-      "line": 149,
-      "label": "本期计提",
-      "full_label": "本期计提",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
       "file": "m6/core/M6TabAdjudication.vue",
-      "line": 105,
+      "line": 109,
       "label": "贷方发生(净利润转入)",
       "full_label": "贷方发生(净利润转入)",
       "control": "el-input-number",
@@ -9174,7 +9109,7 @@
     },
     {
       "file": "m6/core/M6TabAdjudication.vue",
-      "line": 126,
+      "line": 131,
       "label": "借方发生(分配)",
       "full_label": "借方发生(分配)",
       "control": "el-input-number",
@@ -9187,7 +9122,7 @@
     },
     {
       "file": "m6/core/M6TabAdjudication.vue",
-      "line": 159,
+      "line": 165,
       "label": "未审",
       "full_label": "未审",
       "control": "el-input-number",
@@ -9200,7 +9135,7 @@
     },
     {
       "file": "m6/core/M6TabAdjudication.vue",
-      "line": 175,
+      "line": 182,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -9213,7 +9148,7 @@
     },
     {
       "file": "m6/core/M6TabAdjudication.vue",
-      "line": 191,
+      "line": 199,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -9252,7 +9187,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 137,
+      "line": 147,
       "label": "未审-本期",
       "full_label": "未审-本期",
       "control": "el-input-number",
@@ -9265,7 +9200,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 150,
+      "line": 160,
       "label": "AJE-本期",
       "full_label": "AJE-本期",
       "control": "el-input-number",
@@ -9278,7 +9213,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 159,
+      "line": 169,
       "label": "RJE-本期",
       "full_label": "RJE-本期",
       "control": "el-input-number",
@@ -9291,7 +9226,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 184,
+      "line": 194,
       "label": "未审-上期",
       "full_label": "未审-上期",
       "control": "el-input-number",
@@ -9304,7 +9239,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 195,
+      "line": 205,
       "label": "AJE-上期",
       "full_label": "AJE-上期",
       "control": "el-input-number",
@@ -9317,7 +9252,7 @@
     },
     {
       "file": "m6/core/M6TabDetail.vue",
-      "line": 204,
+      "line": 214,
       "label": "RJE-上期",
       "full_label": "RJE-上期",
       "control": "el-input-number",
@@ -9424,149 +9359,6 @@
       "line": 83,
       "label": "贷方金额",
       "full_label": "贷方金额",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 95,
-      "label": "期初余额",
-      "full_label": "期初余额",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 101,
-      "label": "本期计提",
-      "full_label": "本期计提",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 117,
-      "label": "期初AJE",
-      "full_label": "期初AJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 123,
-      "label": "期初RJE",
-      "full_label": "期初RJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 129,
-      "label": "计提AJE",
-      "full_label": "计提AJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 135,
-      "label": "计提RJE",
-      "full_label": "计提RJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 165,
-      "label": "费用化支出",
-      "full_label": "费用化支出",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 171,
-      "label": "使用AJE",
-      "full_label": "使用AJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 177,
-      "label": "使用RJE",
-      "full_label": "使用RJE",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 207,
-      "label": "资本化支出",
-      "full_label": "资本化支出",
-      "control": "el-input-number",
-      "has_formatter": false,
-      "semantic": "amount",
-      "bucket": "confirmed_violation",
-      "reason": "",
-      "non_amount_category": null,
-      "batch": 3
-    },
-    {
-      "file": "m7/core/M7TabDetail.vue",
-      "line": 229,
-      "label": "上期计提",
-      "full_label": "上期计提",
       "control": "el-input-number",
       "has_formatter": false,
       "semantic": "amount",
@@ -10295,6 +10087,19 @@
       "line": 119,
       "label": "账面价值",
       "full_label": "账面价值",
+      "control": "el-input-number",
+      "has_formatter": false,
+      "semantic": "amount",
+      "bucket": "confirmed_violation",
+      "reason": "",
+      "non_amount_category": null,
+      "batch": 3
+    },
+    {
+      "file": "n2/calc/N2TabExportRefund.vue",
+      "line": 109,
+      "label": "金额",
+      "full_label": "金额",
       "control": "el-input-number",
       "has_formatter": false,
       "semantic": "amount",
@@ -11036,7 +10841,7 @@
     },
     {
       "file": "d1/D1TabDetailCustomer.vue",
-      "line": 594,
+      "line": 596,
       "label": "",
       "full_label": "",
       "control": "el-input-number",
@@ -11049,7 +10854,7 @@
     },
     {
       "file": "d1/D1TabDisclosure.vue",
-      "line": 973,
+      "line": 986,
       "label": "col.label",
       "full_label": "grp.group / col.label",
       "control": "WpAmountInput",
@@ -11062,7 +10867,7 @@
     },
     {
       "file": "d1/D1TabDisclosure.vue",
-      "line": 1753,
+      "line": 1766,
       "label": "mc.label",
       "full_label": "本期变动情况 / mc.label",
       "control": "WpAmountInput",
@@ -11075,7 +10880,7 @@
     },
     {
       "file": "d1/D1TabDisclosure.vue",
-      "line": 2120,
+      "line": 2133,
       "label": "col.label",
       "full_label": "grp.group / col.label",
       "control": "WpAmountInput",
@@ -11166,7 +10971,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 719,
+      "line": 723,
       "label": "endLabel",
       "full_label": "endLabel",
       "control": "WpAmountInput",
@@ -11179,7 +10984,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 736,
+      "line": 740,
       "label": "priorLabel",
       "full_label": "priorLabel",
       "control": "WpAmountInput",
@@ -11192,7 +10997,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1067,
+      "line": 1071,
       "label": "isSoeVariant ? '账面余额' : endLabel",
       "full_label": "isSoeVariant ? '账面余额' : endLabel",
       "control": "WpAmountInput",
@@ -11205,7 +11010,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1079,
+      "line": 1083,
       "label": "priorLabel",
       "full_label": "priorLabel",
       "control": "WpAmountInput",
@@ -11218,7 +11023,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1092,
+      "line": 1096,
       "label": "isSoeVariant ? '坏账准备' : '期末坏账准备'",
       "full_label": "isSoeVariant ? '坏账准备' : '期末坏账准备'",
       "control": "WpAmountInput",
@@ -11231,7 +11036,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1849,
+      "line": 1853,
       "label": "isSoeVariant ? '账面余额' : '应收账款期末余额'",
       "full_label": "isSoeVariant ? '账面余额' : '应收账款期末余额'",
       "control": "WpAmountInput",
@@ -11244,7 +11049,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1889,
+      "line": 1893,
       "label": "isSoeVariant ? '坏账准备' : '坏账准备和合同资产减值准备期末余额'",
       "full_label": "isSoeVariant ? '坏账准备' : '坏账准备和合同资产减值准备期末余额'",
       "control": "WpAmountInput",
@@ -11296,7 +11101,7 @@
     },
     {
       "file": "d4/core/D4TabDisclosureListed.vue",
-      "line": 722,
+      "line": 726,
       "label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "full_label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "control": "WpAmountInput",
@@ -11309,7 +11114,7 @@
     },
     {
       "file": "d4/core/D4TabDisclosureSoe.vue",
-      "line": 604,
+      "line": 608,
       "label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "full_label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "control": "WpAmountInput",
@@ -12168,8 +11973,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 140,
-      "label": "dis.colLabels.value.movement.opening",
-      "full_label": "dis.colLabels.value.movement.opening",
+      "label": "dis.colLabels.value.movement!.opening",
+      "full_label": "dis.colLabels.value.movement!.opening",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12181,8 +11986,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 151,
-      "label": "dis.colLabels.value.movement.increase",
-      "full_label": "dis.colLabels.value.movement.increase",
+      "label": "dis.colLabels.value.movement!.increase",
+      "full_label": "dis.colLabels.value.movement!.increase",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12194,8 +11999,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 162,
-      "label": "dis.colLabels.value.movement.decrease",
-      "full_label": "dis.colLabels.value.movement.decrease",
+      "label": "dis.colLabels.value.movement!.decrease",
+      "full_label": "dis.colLabels.value.movement!.decrease",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12207,8 +12012,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 173,
-      "label": "dis.colLabels.value.movement.closing",
-      "full_label": "dis.colLabels.value.movement.closing",
+      "label": "dis.colLabels.value.movement!.closing",
+      "full_label": "dis.colLabels.value.movement!.closing",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12220,8 +12025,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 212,
-      "label": "dis.colLabels.value.designated.opening",
-      "full_label": "dis.colLabels.value.designated.opening",
+      "label": "dis.colLabels.value.designated!.opening",
+      "full_label": "dis.colLabels.value.designated!.opening",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12233,8 +12038,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 223,
-      "label": "dis.colLabels.value.designated.closing",
-      "full_label": "dis.colLabels.value.designated.closing",
+      "label": "dis.colLabels.value.designated!.closing",
+      "full_label": "dis.colLabels.value.designated!.closing",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -13063,6 +12868,19 @@
       "batch": 3
     },
     {
+      "file": "i5/core/I5ContractCostBlock.vue",
+      "line": 58,
+      "label": "category.label",
+      "full_label": "category.label",
+      "control": "WpAmountInput",
+      "has_formatter": false,
+      "semantic": "ambiguous",
+      "bucket": "ambiguous",
+      "reason": "dynamic_label",
+      "non_amount_category": null,
+      "batch": 3
+    },
+    {
       "file": "i5/core/I5TabDetail.vue",
       "line": 128,
       "label": "col.label",
@@ -13466,5 +13284,5 @@
       "batch": 3
     }
   ],
-  "ok_count": 2709
+  "ok_count": 2699
 }

@@ -10,7 +10,7 @@ wp-deeplink-locate-coverage-closure 停用了原 C10 / C8 / B20 / B30 / E100 等
 覆盖：业务视图 execute、模板执行、构建器 execute 三入口逐字段断言 §2.2；两张表同一 A1（目录里的 ``E1/E1-14/A50`` 与
 ``E1/E1-22/A50``）各取各值并带各自的 ``source.sheet_code``；文本格 ``text``；
 表单底稿 ``value_in_form_storage``；未生成底稿 ``wp_missing``；顺序与重复逐项对应；构建器 ``/preview`` 只解析不取值、
-``/export-excel`` 追加「单元格取值」工作表；权限矩阵（非成员合伙人、只有委派的经理、无关经理）两入口放行一致；缺年度且项目
+``/export-excel`` 追加「单元格取值」工作表；权限矩阵（非成员合伙人、只有委派的经理、无关经理）按当前项目可见集逐入口一致判定；缺年度且项目
 无年度 ⇒ ``YEAR_REQUIRED``；不带 acnr_targets 的旧请求与带目标的响应除 ``acnr_results`` 外逐字段相等；模板存非法
 acnr_targets ⇒ 422 不 500；拒绝时取数函数调用 0 次。
 """
@@ -318,7 +318,11 @@ async def test_rejection_is_422_with_chinese_issues_and_reads_nothing(world: Wor
 
 
 async def test_permission_matrix_is_the_same_for_both_entries(world: World):
-    """非成员合伙人、只有委派的经理放行；无关经理 403——两入口的项目归属结论一致。
+    """非成员合伙人与无关经理均拒绝；只有委派的经理按入口能力区分。
+
+    合伙人项目可见集以 ``partner_visible_project_ids`` 为准，只包括本人创建、下属创建、
+    签字负责、持有底稿、团队委派或成员项目；没有任何归属关系的合伙人不能再像 admin
+    一样读取全部项目。因此「非成员合伙人」在两个入口都应为 403 ``FORBIDDEN_PROJECT``。
 
     「只有委派的经理」（没有成员行、只有一条委派）在两入口都过了项目归属；但 advanced-query-linkage-closure
     ADR-AQL-19（B6）起它是审计循环受限身份（平台口径：没有成员行 ⇒ 链路不唯一 ⇒ 受限）：业务视图按循环过滤后照常 200，
@@ -346,7 +350,7 @@ async def test_permission_matrix_is_the_same_for_both_entries(world: World):
             assert b.json()["detail"]["error_code"] == q.json()["detail"]["error_code"] == "FORBIDDEN_PROJECT"
         if label == "只有委派的经理":
             assert q.json()["detail"]["error_code"] == "CYCLE_SCOPED_PROJECT", q.text[:300]
-    assert got == {"非成员合伙人": (200, 200), "只有委派的经理": (200, 403), "无关经理": (403, 403)}
+    assert got == {"非成员合伙人": (403, 403), "只有委派的经理": (200, 403), "无关经理": (403, 403)}
 
 
 async def test_template_with_illegal_targets_is_422_not_500(world: World):

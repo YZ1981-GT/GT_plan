@@ -85,15 +85,15 @@
         "write_client_import": "import http from '@/utils/http'",
         "write_client_import_source": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L271",
         "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
-        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L380",
+        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L394",
         "read_carrier": "host_inline_render_config_refetch",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
         "endpoint_read": "props.htmlData.allResponses 优先（父级 render-config 透传）；无则 GET /api/workpapers/{wpId}/render-config?force_component_type=i1-intangible-assets",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L418-L445",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L431-L465",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "remark_only_conclusion_null",
-        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L382",
+        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L396",
         "shape": "json_array_of_row_objects",
         "transport_key_kind": "literal_item_id",
         "transport_key_shape": "I1-2-rows",
@@ -127,8 +127,8 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L271",
-        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L380",
-        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L418",
+        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L394",
+        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L431",
         "audit-platform/frontend/src/components/workpaper/composables/useI1Detail.ts#L164",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i1_intangible_assets.py",
@@ -231,23 +231,23 @@
         "write_client_import": "import http from '@/utils/http'",
         "write_client_import_source": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L371",
         "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
-        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L486",
+        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L490",
         "read_carrier": "host_inline_render_config_refetch",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue",
         "endpoint_read": "props.htmlData.allResponses 优先；无则 GET /api/workpapers/{wpId}/render-config?force_component_type=i2-development-expenditure",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L496-L523",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L500-L527",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "remark_only_conclusion_null",
-        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L478-L482",
+        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L482-L486",
         "shape": "json_array_of_row_objects",
         "transport_key_kind": "literal_item_id",
         "transport_key_shape": "I2-2-rows",
         "row_identity_key": "rowId",
         "row_identity_generator": "module_function",
-        "row_identity_generator_helper_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L162",
+        "row_identity_generator_helper_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L163",
         "row_identity_generator_helper_form": "`i22-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`",
-        "row_identity_generator_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L167",
+        "row_identity_generator_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L168",
         "row_identity_generator_form": "generateRowId()",
         "row_identity_is_positional": false,
         "forbidden_row_identity_kinds": [
@@ -265,7 +265,7 @@
           "owner_module": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts",
           "owner_constant": "ITEM_ID_ROWS",
           "owner_declaration_kind": "module_constant",
-          "owner_constant_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L145",
+          "owner_constant_source": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L146",
           "what_it_holds": "开发支出明细（I2-2）整表 —— 研究开发项目名称 + 未审滚动（期初/本期增加/计入无形资产或存货/计入当期损益/期末）+ 期初调整 + 账项调整 + 审定数",
           "template_relative_path": "I/I2 开发支出.xlsx",
           "template_sheet": "明细表I2-2",
@@ -275,10 +275,10 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L371",
-        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L486",
-        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L496",
-        "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L145",
-        "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L185",
+        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L490",
+        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L500",
+        "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L146",
+        "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L193",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i2_development_expenditure.py",
         "backend/wp_templates/I/I2 开发支出.xlsx!明细表I2-2!A10 = '研究开发项目名称'"
@@ -375,15 +375,15 @@
         "write_client_import": "import http from '@/utils/http'",
         "write_client_import_source": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L220",
         "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
-        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L319",
+        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L327",
         "read_carrier": "host_inline_render_config_refetch",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
         "endpoint_read": "props.htmlData.allResponses 优先；无则 GET /api/workpapers/{wpId}/render-config?force_component_type=i3-goodwill",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L355-L382",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L360-L387",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "remark_only_conclusion_null",
-        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L321",
+        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L329",
         "shape": "json_array_of_row_objects",
         "transport_key_kind": "literal_item_id",
         "transport_key_shape": "I3-2-rows",
@@ -418,10 +418,10 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L220",
-        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L319",
-        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L355",
+        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L327",
+        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L360",
         "audit-platform/frontend/src/components/workpaper/composables/useI3Detail.ts#L186",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L487",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L503",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i3_goodwill.py",
         "backend/wp_templates/I/I3 商誉.xlsx!明细表I3-2!A10 = '被投资单位名称或形成商誉的事项'"
@@ -522,15 +522,15 @@
         "write_client_import": "import http from '@/utils/http'",
         "write_client_import_source": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L199",
         "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
-        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296",
+        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304",
         "read_carrier": "host_inline_render_config_refetch",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue",
         "endpoint_read": "props.htmlData.allResponses 优先；无则 GET /api/workpapers/{wpId}/render-config?force_component_type=i4-long-term-prepaid",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L338-L365",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L348-L378",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "dual_write_remark_and_conclusion_for_status_marker",
-        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L288-L293",
+        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296-L301",
         "payload_column_mode_note": "🔴 本 entry 是全 slice 唯一按 item_id 形态**分流写列**的：`/-(completion|completion-ok)$/.test(itemId)` 命中时把值同时写进 conclusion 与 remark，否则只写 remark（#L288-L292）。contract 的 mode/value_type 必须按这条正则分流声明，写死「全部只写 remark」会漏掉状态标记项。",
         "shape": "json_array_of_row_objects",
         "transport_key_kind": "literal_item_id",
@@ -567,8 +567,8 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L199",
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296",
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L338",
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304",
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L348",
         "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts#L180",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i4_long_term_prepaid.py",
@@ -673,7 +673,7 @@
         "read_carrier": "formdata_composable",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts",
         "endpoint_read": "GET /api/workpapers/{wpId}/render-config（composable 内，#L280）+ props.htmlData 透传给子 Tab",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L280",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L297",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "passthrough_remark_and_conclusion",
@@ -714,7 +714,7 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L109",
-        "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L280",
+        "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L297",
         "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L180",
         "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L185",
         "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue#L161",
@@ -818,22 +818,22 @@
         "write_client_import": "import http from '@/utils/http'",
         "write_client_import_source": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L190",
         "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
-        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292",
-        "endpoint_write_second_site": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L311（批量 saveResponse，供 I6-5/I6-6 截止测试子组件契约）",
+        "endpoint_write_source": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300",
+        "endpoint_write_second_site": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L319（批量 saveResponse，供 I6-5/I6-6 截止测试子组件契约）",
         "read_carrier": "host_inline_render_config_refetch",
         "read_carrier_path": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue",
         "endpoint_read": "props.htmlData.allResponses 优先；无则 GET /api/workpapers/{wpId}/render-config?force_component_type=i6-research-development-expense",
-        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L350-L377",
+        "endpoint_read_source": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L363-L393",
         "endpoint_source": "backend/app/routers/checklist_responses.py",
         "payload_column": "remark",
         "payload_column_mode": "remark_only_conclusion_null",
-        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L294",
+        "payload_write_site": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L302",
         "shape": "json_array_of_row_objects",
         "transport_key_kind": "literal_item_id_with_legacy_alias",
         "transport_key_shape": "I6-2-detail-rows（LEGACY_STORAGE_KEY = 'I6-2-rows' 仍被读兼容）",
         "row_identity_key": "id",
         "row_identity_generator": "inline_template_literal",
-        "row_identity_generator_source": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L250",
+        "row_identity_generator_source": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L251",
         "row_identity_generator_form": "`detail-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`",
         "row_identity_is_positional": false,
         "forbidden_row_identity_kinds": [
@@ -851,7 +851,7 @@
           "owner_module": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts",
           "owner_constant": "STORAGE_KEY",
           "owner_declaration_kind": "module_constant",
-          "owner_constant_source": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L152",
+          "owner_constant_source": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L153",
           "what_it_holds": "研发费用明细（I6-2）整表 —— 类别（A 列）/费用性质（X 列）+ 1月..12月十二列 + 本期未审合计 + AJE/RJE + 审定 + 占比 + 上期对照",
           "template_relative_path": "I/I6 研发费用.xlsx",
           "template_sheet": "明细表I6-2",
@@ -861,11 +861,11 @@
       },
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L190",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L311",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L350",
-        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L152",
-        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L163",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L319",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L363",
+        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L153",
+        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L164",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i6_research_development_expense.py",
         "backend/wp_templates/I/I6 研发费用.xlsx!明细表I6-2!A8 = '类别'",
@@ -1549,7 +1549,7 @@
           ]
         },
         "second_write_path": {
-          "xlsx/gt-i2-development-expenditure": "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L185（PUT checklist-responses），消费方 = 宿主 + composables/useI2Adjudication.ts + composables/useI2Impairment.ts + i2/core/I2TabAdjudication.vue"
+          "xlsx/gt-i2-development-expenditure": "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L193（PUT checklist-responses），消费方 = 宿主 + composables/useI2Adjudication.ts + composables/useI2Impairment.ts + i2/core/I2TabAdjudication.vue"
         }
       },
       {
@@ -1775,7 +1775,7 @@
         "row_identity": {
           "kind": "generated_opaque_string_with_fixed_total_row",
           "identity_field": "rowId",
-          "source_ref": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L167",
+          "source_ref": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L168",
           "fixed_total_row_note": "useI2Detail.ts#L408 有固定身份 `rowId: '__total__'` 的派生合计行，契约必须把它排除在业务行之外（与 H5/H7 的 `rowId: 'subtotal'` 同型）"
         }
       },
@@ -1787,7 +1787,7 @@
           "kind": "generated_opaque_string_with_disclosure_layer_array_index_derivation",
           "identity_field": "rowId",
           "source_ref": "audit-platform/frontend/src/components/workpaper/composables/useI3Detail.ts#L274",
-          "disclosure_layer_defect_ref": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L488"
+          "disclosure_layer_defect_ref": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L504"
         }
       },
       {
@@ -1818,7 +1818,7 @@
         "row_identity": {
           "kind": "generated_opaque_string_with_legacy_rowid_fallback",
           "identity_field": "id",
-          "source_ref": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L250",
+          "source_ref": "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L251",
           "legacy_fallback_note": "useI6Detail.ts#L278 的 `r.rowId ?? r.id ?? \\`row-${Math.random()...}\\`` 与 #L303 的 `raw.id ?? raw.rowId ?? \\`row-${Date.now()}...\\`` 是从旧结构（rowId）迁移到新结构（id）的兼容分支 —— 两者都以生成串兜底、**不含下标**，故不是位置化。契约必须声明「读认两个字段名、写只写 id」。"
         }
       }
@@ -1832,7 +1832,7 @@
         "why_worst": "身份**完全**由数组下标构成、无任何稳定兜底，且结果经 `_persistSection` 真写进 checklist_responses ⇒ 下标一旦变化，历史金额与备注串到另一个资产组。",
         "hits": [
           {
-            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L488",
+            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L504",
             "expression": "rowId: `cgu-${i}`",
             "context": "pullFromDetailRows() 里 `Array.from(byCgu.entries()).map(([name, amount], i) => ...)` —— i 是 Map.entries() 的数组下标",
             "writes_to_key": "`${ITEM_PREFIX}-cgu_allocation-rows`（ITEM_PREFIX_LISTED='I3-disc-listed' / ITEM_PREFIX_SOE='I3-disc-soe'，useI3Disclosure.ts 的模块常量）",
@@ -1846,19 +1846,19 @@
         "why_still_a_defect": "主身份是上游行的稳定 rowId，只在上游缺 rowId 时回落到下标 —— 回落分支在「四表 prefill 派生的行尚未被保存」「旧版本持久化数据无 rowId」两种情形下**会**执行，届时身份即位置化。比 family_a 弱但不是零风险。",
         "hits": [
           {
-            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L441",
+            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L457",
             "expression": "rowId: `bv-${r.rowId || i}`",
             "writes_to_key": "`${ITEM_PREFIX}-book-value-matrix`",
             "entry_id": "xlsx/gt-i3-goodwill"
           },
           {
-            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L463",
+            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L479",
             "expression": "rowId: `imp-${r.rowId || i}`",
             "writes_to_key": "`${ITEM_PREFIX}-impairment-matrix`",
             "entry_id": "xlsx/gt-i3-goodwill"
           },
           {
-            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L503",
+            "site": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L519",
             "expression": "rowId: `perf-${r.rowId || i}`",
             "writes_to_key": "`${ITEM_PREFIX}-performance-rows`（_persistPerformance，仅 listed variant）",
             "entry_id": "xlsx/gt-i3-goodwill",
@@ -1999,8 +1999,8 @@
       "source_refs": [
         "audit-platform/frontend/src/components/workpaper/composables/useI4FormData.ts",
         "audit-platform/frontend/src/components/workpaper/composables/useI6FormData.ts",
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292",
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300",
         ".kiro/specs/_archive/08-disclosure-notes/i-cycle-extraction-formula-and-disclosure-closure/tasks.md"
       ]
     },
@@ -2018,12 +2018,12 @@
       "must_fix_before": "为 xlsx/gt-i3-goodwill 发布 per-entry contract（step 6）之前；xlsx/gt-i1-intangible-assets 的 family_b 那一条同理",
       "owner_task": "🔴 需新立任务（原 owner spec `i-cycle-extraction-formula-and-disclosure-closure` 已归档）+ Task 51 后续 step 6",
       "source_refs": [
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L441",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L463",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L488",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L497",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L503",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L870",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L457",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L479",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L504",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L513",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L519",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L912",
         "audit-platform/frontend/src/components/workpaper/composables/i1DisclosureEnhance.ts#L241",
         "audit-platform/frontend/src/components/workpaper/i3/impairment/I3TabRecoverableTest.vue#L686"
       ]
@@ -2067,7 +2067,7 @@
       "must_fix_before": "为 xlsx/gt-i6-research-development-expense 与 xlsx/gt-i4-long-term-prepaid 发布 per-entry contract（step 6）之前",
       "owner_task": "🔴 需新立任务（原 owner spec 已归档）",
       "source_refs": [
-        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L163",
+        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L164",
         "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts#L184",
         "backend/wp_templates/I/I6 研发费用.xlsx!明细表I6-2!A9:A12",
         "backend/wp_templates/I/I6 研发费用.xlsx!明细表I6-2!A13:A18",

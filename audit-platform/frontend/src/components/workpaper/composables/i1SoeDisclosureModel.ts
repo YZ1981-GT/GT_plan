@@ -221,6 +221,8 @@ export const I1_SOE_GUIDANCE = {
 
 export interface I1SoeSyncSnapshot {
   layers: I1SoeLayerBlock[]
+  dataResource?: import('./i1DisclosureEnhance').I1DataResourceMove
+  noteDataResource?: string
   noteIndefinite: string
   noteMortgage: string
   noteValuation: string

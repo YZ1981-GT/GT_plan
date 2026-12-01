@@ -220,8 +220,13 @@ def test_r4_overrides_and_aliases_correspond(catalog):
     assert {(1, 1), (8, 8)} <= {(c, s) for c, _t, s, _r in items[("listed", "五-23-3")]["columns"]}
     assert [4, "五、57#1", 6, "exact"] in items[("listed", "五-57-2")]["columns"]
     assert items[("listed", "五-13-2")]["columns"] == [[1, "五、13#1", 1, "exact"], [3, "五、13#1", 2, "exact"]]
-    # 单体只有一期：商誉减值金额 = 本期；业绩承诺四列与上期减值单体没有
-    assert items[("listed", "五-28-4")]["columns"] == [[7, "五、28#3", 2, "exact"]]
+    # 单体按 2026.01 Word 改成三级表头（i-cycle-runtime-wiring-and-disclosure-closure；两级模型下中间一级写进子列名
+    # 「本期-承诺业绩」）：承诺业绩 / 实际业绩（本期、上期）与商誉减值金额（本期、上期）逐列对上；完成率是比例，不取数
+    assert items[("listed", "五-28-4")]["columns"] == [
+        [1, "五、28#3", 1, "exact"], [2, "五、28#3", 2, "exact"], [4, "五、28#3", 4, "exact"],
+        [5, "五、28#3", 5, "exact"], [7, "五、28#3", 7, "exact"], [8, "五、28#3", 8, "exact"],
+    ]
+    assert items[("listed", "五-28-4")]["unmatched"] == []
     for n in (1, 2):
         table = f"十七、境内外会计准则下会计数据差异#{n - 1}"
         item = items[("listed", f"十七-境内外会计准则下会计数据差异-{n}")]

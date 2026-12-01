@@ -284,8 +284,12 @@ async def create_project(
 
     # --- 集团架构字段：单项目按库存继承；批量计划已一次预取，只做同源纯校验 ---
     if group_fields_prepared:
-        from app.services.group_links import normalize_group_fields
+        from app.services.group_links import (
+            normalize_group_fields,
+            validate_group_confirmation,
+        )
         normalize_group_fields(data)
+        validate_group_confirmation(data)
         notices: list[str] = []
     else:
         from app.services.group_links import prepare_group_fields
@@ -379,6 +383,7 @@ _BASIC_INFO_FIELD_LABELS: dict[str, str] = {
     "company_code": "企业代码",
     "parent_company_code": "上级企业代码",
     "ultimate_company_code": "最终控制方代码",
+    "group_relation_confirmation": "集团关系确认",
     "short_name": "项目简称",
     "template_type": "附注模板类型",
     "company_subtype": "报告模板类型",

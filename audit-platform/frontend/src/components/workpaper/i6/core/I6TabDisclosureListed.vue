@@ -38,7 +38,7 @@
     <div class="methodology-block">
       <div class="methodology-title">CAS 附注披露要求（上市公司版）</div>
       <div class="methodology-content">
-        按费用性质列示研发费用本期与上期发生额。科目6602（借方/损益类）取发生额非余额。
+        按费用性质列示研发费用本期与上期发生额。科目 6604（借方/损益类）取发生额非余额。
         财会〔2019〕6号：含费用化研发支出及计入管理费用的自行开发无形资产摊销。
       </div>
     </div>
@@ -98,27 +98,6 @@
             <span v-else class="amount-cell">{{ displayPrefs.fmtAmount(row.priorAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="变动额" min-width="110" align="right">
-          <template #default="{ row }">
-            <span class="formula-cell">{{ fmtAmt(row.currentAmount - row.priorAmount) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="变动率" min-width="90" align="right">
-          <template #default="{ row }">
-            <span class="formula-cell" :class="{ 'rate-warn': isHighRate(row) }">{{ fmtPct(row) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="说明" min-width="140">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" :model-value="row.remark" size="small" @change="(v: string) => disc.updateCell(row.rowId, 'remark', v)" />
-            <span v-else>{{ row.remark || '-' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="占比" width="80" align="right">
-          <template #default="{ row }">
-            <span class="formula-cell">{{ fmtPctOfTotal(row.currentAmount) }}</span>
-          </template>
-        </el-table-column>
         <el-table-column v-if="!isReadonly" label="操作" width="56" align="center">
           <template #default="{ row }">
             <el-button type="danger" link size="small" @click="disc.removeRow(row.rowId)">删</el-button>
@@ -133,9 +112,20 @@
     </el-card>
 
     <el-card shadow="never" class="disclosure-card">
+      <template #header><span class="section-title">底稿分析（不作为附注表列）</span></template>
+      <el-table :data="disc.rows.value" border size="small">
+        <el-table-column prop="item" label="项目" min-width="140" />
+        <el-table-column label="变动额" width="120" align="right"><template #default="{ row }">{{ fmtAmt(row.currentAmount - row.priorAmount) }}</template></el-table-column>
+        <el-table-column label="变动率" width="100" align="right"><template #default="{ row }"><span :class="{ 'rate-warn': isHighRate(row) }">{{ fmtPct(row) }}</span></template></el-table-column>
+        <el-table-column label="本期占比" width="100" align="right"><template #default="{ row }">{{ fmtPctOfTotal(row.currentAmount) }}</template></el-table-column>
+        <el-table-column label="审计说明" min-width="180"><template #default="{ row }"><el-input v-if="!isReadonly" :model-value="row.remark" size="small" @change="(v: string) => disc.updateCell(row.rowId, 'remark', v)" /><span v-else>{{ row.remark || '-' }}</span></template></el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" class="disclosure-card">
       <template #header>
         <div class="section-title-row">
-          <span class="section-title">费用化与资本化说明</span>
+          <span class="section-title">底稿补充说明（不作为 Word 附注固定段落）</span>
           <el-button size="small" type="primary" link :loading="disc.isAiGenerating.value" :disabled="isReadonly" @click="handleAi('capitalization')">AI</el-button>
         </div>
       </template>
@@ -152,7 +142,7 @@
     <el-card shadow="never" class="disclosure-card">
       <template #header>
         <div class="section-title-row">
-          <span class="section-title">重大研发项目进展</span>
+          <span class="section-title">重大研发项目底稿说明（不作为 Word 附注固定段落）</span>
           <el-button size="small" type="primary" link :loading="disc.isAiGenerating.value" :disabled="isReadonly" @click="handleAi('projects')">AI</el-button>
         </div>
       </template>

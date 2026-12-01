@@ -20,7 +20,7 @@
  * Task: 3.3
  * Requirements: 2.1-2.11
  */
-import { ref, computed, watch, type Ref } from 'vue'
+import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import type { ChecklistItem, TbData } from './useI1FormData'
@@ -34,6 +34,7 @@ import {
   calcChangeRate,
 } from './useI1FormulaEngine'
 import { I1_DEFAULT_CATEGORIES as _I1_CATEGORY_SLOTS } from './i1CategoryScope'
+import { I1_AMORT_FALLBACK, I1_GROSS_FALLBACK_STANDARD, I1_IMPAIR_FALLBACK } from './i1AccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -123,6 +124,18 @@ const NET_EXPLAIN_KEY = `${ITEM_PREFIX}-net-explanations`
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * I1 三段的科目码（本项目报表取数口径；宿主按 render 下发的 `tb_source_codes` 取）。
+ * 某段本项目确实没有科目时传空数组；不传整个对象时三段都用标准码 1701 / 1702 / 1703。
+ */
+export interface I1SegmentAccountCodes {
+  cost: readonly string[]
+  amortization: readonly string[]
+  impairment: readonly string[]
+}
+
+type I1Segment = keyof I1SegmentAccountCodes
+
 export function useI1Adjudication(
   wpId: Ref<string>,
   projectId: Ref<string>,
@@ -133,8 +146,40 @@ export function useI1Adjudication(
     crossSheetAmortAudited?: Ref<number>
     crossSheetImpairAudited?: Ref<number>
     onSave?: (itemId: string, value: any) => void
+    /** 三段科目码（见 I1SegmentAccountCodes）；审定表各段只有合计数，每段恰好一个码才能发布该段 */
+    accountCodes?: Ref<I1SegmentAccountCodes> | ComputedRef<I1SegmentAccountCodes>
   },
 ) {
+  // ─── 三段科目口径 ──────────────────────────────────────────────────────────
+
+  const segmentCodes = computed<Record<I1Segment, string[]>>(() => {
+    const src = options?.accountCodes?.value
+    const norm = (list: readonly string[] | undefined, fallback: string): string[] =>
+      [...new Set((list ?? [fallback]).map((code) => String(code ?? '').trim()).filter(Boolean))]
+    return {
+      cost: norm(src?.cost, I1_GROSS_FALLBACK_STANDARD),
+      amortization: norm(src?.amortization, I1_AMORT_FALLBACK),
+      impairment: norm(src?.impairment, I1_IMPAIR_FALLBACK),
+    }
+  })
+
+  /** 「科目名(码)」；该段没有科目时只显示科目名 */
+  function _segmentLabel(name: string, codes: readonly string[]): string {
+    return codes.length ? `${name}(${codes.join('、')})` : name
+  }
+
+  /** I1-3 分录行属于哪一段（按三段口径码前缀；都不属于返回 null） */
+  function _segmentOfCode(code: string): I1Segment | null {
+    const c = String(code || '').trim()
+    if (!c) return null
+    const codes = segmentCodes.value
+    const hit = (list: readonly string[]) => list.some((p) => c === p || c.startsWith(p))
+    if (hit(codes.cost)) return 'cost'
+    if (hit(codes.amortization)) return 'amortization'
+    if (hit(codes.impairment)) return 'impairment'
+    return null
+  }
+
   // ─── State ─────────────────────────────────────────────────────────────────
 
   /** 区块一：无形资产-原值（1701借方/资产类） */
@@ -515,10 +560,11 @@ export function useI1Adjudication(
     const costAudited = costSubtotal.value.audited
     const amortAudited = amortSubtotal.value.audited
     const impairAudited = impairmentSubtotal.value.audited
+    const codes = segmentCodes.value
     return [
-      { label: '无形资产(1701)', accountCode: '1701', audited: costAudited, tbAmount: tb.unadjusted1701, difference: costAudited - tb.unadjusted1701 },
-      { label: '累计摊销(1702)', accountCode: '1702', audited: amortAudited, tbAmount: tb.unadjusted1702, difference: amortAudited - tb.unadjusted1702 },
-      { label: '减值准备(1703)', accountCode: '1703', audited: impairAudited, tbAmount: tb.unadjusted1703, difference: impairAudited - tb.unadjusted1703 },
+      { label: _segmentLabel('无形资产', codes.cost), accountCode: codes.cost[0] || '', audited: costAudited, tbAmount: tb.unadjusted1701, difference: costAudited - tb.unadjusted1701 },
+      { label: _segmentLabel('累计摊销', codes.amortization), accountCode: codes.amortization[0] || '', audited: amortAudited, tbAmount: tb.unadjusted1702, difference: amortAudited - tb.unadjusted1702 },
+      { label: _segmentLabel('减值准备', codes.impairment), accountCode: codes.impairment[0] || '', audited: impairAudited, tbAmount: tb.unadjusted1703, difference: impairAudited - tb.unadjusted1703 },
     ]
   })
 
@@ -578,11 +624,36 @@ export function useI1Adjudication(
     _persist()
   }
 
-  // ─── Constants for TB writeback ─────────────────────────────────────────────
+  // ─── 发布口径（每段恰好一个科目码才发布该段） ─────────────────────────────────
 
-  const ACCOUNT_CODE_1701 = '1701'
-  const ACCOUNT_CODE_1702 = '1702'
-  const ACCOUNT_CODE_1703 = '1703'
+  /**
+   * 某段有多个科目 → 整体不发布（审定表各段只有合计数，不能自动拆分）；
+   * 某段本项目没有科目：该段审定额为 0 时跳过，不为 0 时整体不发布（没有可写的试算表科目）。
+   */
+  const publishPlan = computed<{ rows: Array<{ segment: I1Segment; code: string; label: string }>; error: string }>(() => {
+    const codes = segmentCodes.value
+    const segs: Array<{ segment: I1Segment; label: string; codes: string[]; amount: number }> = [
+      { segment: 'cost', label: '原值', codes: codes.cost, amount: costSubtotal.value.audited },
+      { segment: 'amortization', label: '累计摊销', codes: codes.amortization, amount: amortSubtotal.value.audited },
+      { segment: 'impairment', label: '减值准备', codes: codes.impairment, amount: impairmentSubtotal.value.audited },
+    ]
+    const multi = segs.filter((s) => s.codes.length > 1)
+    if (multi.length) {
+      return {
+        rows: [],
+        error: `本项目${multi.map((s) => `${s.label}对应多个科目（${s.codes.join('、')}）`).join('；')}，`
+          + '审定表各段只有合计数，不能自动拆分发布；请在试算表按科目处理',
+      }
+    }
+    const missing = segs.filter((s) => !s.codes.length && Math.abs(s.amount) > 0.005)
+    if (missing.length) {
+      return { rows: [], error: `本项目报表取数口径中没有${missing.map((s) => s.label).join('、')}科目，但审定表该段有金额，无法发布` }
+    }
+    const rows = segs.filter((s) => s.codes.length === 1).map((s) => ({ segment: s.segment, code: s.codes[0], label: s.label }))
+    return rows.length ? { rows, error: '' } : { rows, error: '本项目报表取数口径中没有无形资产科目，无法发布' }
+  })
+  const publishBlockedReason = computed(() => publishPlan.value.error)
+  const publishAccountCodes = computed(() => publishPlan.value.rows.map((r) => r.code))
 
   // ─── 显式发布门状态（防重复提交，供发布按钮 :loading 绑定） ─────────────────
   const publishing = ref(false)
@@ -593,7 +664,9 @@ export function useI1Adjudication(
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
       detail: {
         wpCode: 'I1',
-        accountCodes: [ACCOUNT_CODE_1701, ACCOUNT_CODE_1702, ACCOUNT_CODE_1703],
+        accountCodes: [...new Set([
+          ...segmentCodes.value.cost, ...segmentCodes.value.amortization, ...segmentCodes.value.impairment,
+        ])],
         auditedCost: costSubtotal.value.audited,
         auditedAmort: amortSubtotal.value.audited,
         auditedImpairment: impairmentSubtotal.value.audited,
@@ -641,20 +714,26 @@ export function useI1Adjudication(
   // ─── 显式发布到试算表（显式确认门，复刻 D2/D4-1 范式） ────────────────────────
 
   /**
-   * 确认发布审定数到试算表（多科目 1701 原值 / 1702 累计摊销 / 1703 减值准备）。
+   * 确认发布审定数到试算表（原值 / 累计摊销 / 减值准备三段；科目按本项目报表取数口径，每段恰好一个）。
    *
    * spec: tb-writeback-explicit-publish-gate Task 13 / Req 2,5。
    * 二次确认（中文）→ 保存明细 → 单次 `POST /workpapers/{wpId}/audit-determination/publish-to-tb`
-   * （审定表 sheet 名 I1-1 + writeback_rows 三科目预算行，balance 口径，单次原子发布）。
+   * （审定表 sheet 名 I1-1 + writeback_rows 各段映射科目预算行，balance 口径，单次原子发布）。
    * 后端校验发布权限、发 publish_confirmed=True + token → 回写 handler 幂等回写
    * trial_balance。用户取消 → 无任何副作用（不写 TB、不 emit）。
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    // 先确认科目口径再弹确认框：不让用户先确认、后告知不能发布
+    const plan = publishPlan.value
+    if (plan.error) {
+      ElMessage.warning(plan.error)
+      return
+    }
 
     try {
       await ElMessageBox.confirm(
-        '发布后将把无形资产审定数（科目 1701 原值 / 1702 累计摊销 / 1703 减值准备）'
+        `发布后将把无形资产审定数（科目 ${plan.rows.map((r) => `${r.code} ${r.label}`).join(' / ')}）`
         + '写入试算表（trial_balance），并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -677,17 +756,22 @@ export function useI1Adjudication(
 
     publishing.value = true
     try {
-      // 多科目单次原子发布：三科目一次 writeback_rows（余额类 balance）
+      // 多科目单次原子发布：各段一次 writeback_rows（余额类 balance）
+      const amountOf: Record<I1Segment, number> = {
+        cost: auditedCost,
+        amortization: auditedAmort,
+        impairment: auditedImpairment,
+      }
       const resp: any = await api.post(
         `/api/workpapers/${wpId.value}/audit-determination/publish-to-tb`,
         {
           // sheet 名固定含审定表子码 I1-1，后端 extract_determination_wp_code 据此解出 I1-1
           sheet_name: '审定表I1-1',
-          writeback_rows: [
-            { account_code: ACCOUNT_CODE_1701, audited_amount: auditedCost, amount_kind: 'balance' },
-            { account_code: ACCOUNT_CODE_1702, audited_amount: auditedAmort, amount_kind: 'balance' },
-            { account_code: ACCOUNT_CODE_1703, audited_amount: auditedImpairment, amount_kind: 'balance' },
-          ],
+          writeback_rows: plan.rows.map((r) => ({
+            account_code: r.code,
+            audited_amount: amountOf[r.segment],
+            amount_kind: 'balance',
+          })),
         },
       )
       ElMessage.success(resp?.message || '已发布到试算表')
@@ -1018,13 +1102,14 @@ export function useI1Adjudication(
               const isRje =
                 r.category === '报表调整'
                 || String(r.entryType || '').toUpperCase() === 'RJE'
-              if (code === '1701' || code.startsWith('1701')) {
+              const segment = _segmentOfCode(code)
+              if (segment === 'cost') {
                 if (isRje) costRje += net
                 else costAje += net
-              } else if (code === '1702' || code.startsWith('1702')) {
+              } else if (segment === 'amortization') {
                 if (isRje) amortRje += net
                 else amortAje += net
-              } else if (code === '1703' || code.startsWith('1703')) {
+              } else if (segment === 'impairment') {
                 if (isRje) impairRje += net
                 else impairAje += net
               }
@@ -1044,7 +1129,7 @@ export function useI1Adjudication(
 
     const totalAbs = Math.abs(cA) + Math.abs(cR) + Math.abs(aA) + Math.abs(aR) + Math.abs(iA) + Math.abs(iR)
     if (totalAbs < 0.005) {
-      return { applied: false, message: 'I1-3 暂无 1701/1702/1703 调整净额' }
+      return { applied: false, message: 'I1-3 暂无无形资产（原值 / 累计摊销 / 减值准备）调整净额' }
     }
 
     _allocateAdjField(costRows.value.filter((r) => !r.isSubtotal), 'aje', cA)
@@ -1058,8 +1143,8 @@ export function useI1Adjudication(
     return {
       applied: true,
       message:
-        `已从 I1-3 回写：1701 AJE ${cA.toLocaleString('zh-CN')} / RJE ${cR.toLocaleString('zh-CN')}；`
-        + `1702 AJE ${aA.toLocaleString('zh-CN')}；1703 AJE ${iA.toLocaleString('zh-CN')}`,
+        `已从 I1-3 回写：原值 AJE ${cA.toLocaleString('zh-CN')} / RJE ${cR.toLocaleString('zh-CN')}；`
+        + `累计摊销 AJE ${aA.toLocaleString('zh-CN')}；减值准备 AJE ${iA.toLocaleString('zh-CN')}`,
     }
   }
 
@@ -1101,6 +1186,10 @@ export function useI1Adjudication(
     // 显式发布到试算表（二次确认门）
     publishToTb,
     publishing,
+    /** 不能发布的原因（空串 = 可发布）；按钮禁用与提示用 */
+    publishBlockedReason,
+    /** 将要发布的科目码（按段顺序） */
+    publishAccountCodes,
     saveNote,
     saveConclusion,
     saveQualitativeNotes,

@@ -358,6 +358,8 @@ const {
   saveResponses: props.saveResponse,
   projectId: toRef(props, 'projectId'),
   year: toRef(props, 'year'),
+  // 自动提取样本 / 跨期草稿用本项目报表取数口径的开发支出科目（与抽凭口径同源）
+  accountCodes: () => i2GrossQueryCodes(_injectedTbSrc?.value ?? null),
 })
 
 const criteria = computed(() => backwardCriteria.value)

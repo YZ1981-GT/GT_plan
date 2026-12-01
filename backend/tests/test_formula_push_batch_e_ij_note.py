@@ -327,7 +327,9 @@ def test_j1_note_direct_note_rows():
     assert row["ending_resolved"] is True
     assert row["opening_resolved"] is True
     assert row["is_total"] is False
-    assert row["label"] == "应付职工薪酬"
+    # 应付职工薪酬是多列变动表：只写「合计」行
+    assert row["label"] == "合计"
+    assert row["match_total"] is True
 
 
 def test_j2_note_direct_note_rows():

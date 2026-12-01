@@ -8,7 +8,7 @@ function adjRow(partial: Record<string, unknown>) {
     description: '测试',
     category: '账项调整',
     entryType: 'AJE',
-    accountCode: '6602',
+    accountCode: '6604',
     accountName: '研发费用',
     noteItem: '人工费',
     debitAmount: 100,
@@ -61,7 +61,7 @@ describe('i6AdjustmentModel', () => {
     expect(result.totalAje).toBe(200)
   })
 
-  it('aggregateI63Nets 汇总 6602 净额', () => {
+  it('aggregateI63Nets 汇总研发费用净额', () => {
     const nets = aggregateI63Nets([
       adjRow({ debitAmount: 100 }),
       { ...adjRow({ debitAmount: 0, creditAmount: 20 }), category: '报表调整' },
@@ -70,18 +70,34 @@ describe('i6AdjustmentModel', () => {
     expect(nets.rjeNet).toBe(-20)
   })
 
-  it('buildI63DraftsFromDetail 生成借贷平衡分录对', () => {
+  it('6602 管理费用不当研发费用；按报表口径码认（如 5301 研发支出）', () => {
+    const lines = [
+      adjRow({ accountCode: '6602', accountName: '管理费用', debitAmount: 70 }),
+      adjRow({ accountCode: '530101', accountName: '人工', debitAmount: 30 }),
+    ]
+    // 标准码口径（6604）：两行都不是研发费用
+    expect(aggregateI63Nets(lines).ajeNet).toBe(0)
+    // 本项目把研发费用映射到 5301：只认 5301 那行
+    expect(aggregateI63Nets(lines, ['5301']).ajeNet).toBe(30)
+    // 旧版行：码是 6602、科目名是「研发费用」⇒ 按名称仍认
+    expect(aggregateI63Nets([adjRow({ accountCode: '6602', debitAmount: 9 })]).ajeNet).toBe(9)
+  })
+
+  it('buildI63DraftsFromDetail 生成借贷平衡分录对（研发费用一侧记报表口径码）', () => {
     const lines = buildI63DraftsFromDetail([
       { category: '人工费', expenseNature: '人工费', aje: 100, rje: 0 },
       { category: '材料费', expenseNature: '材料费', aje: 0, rje: 50 },
     ])
     expect(lines).toHaveLength(4)
-    const ajeDebit = lines.find((l) => l.noteItem === '人工费' && l.accountCode === '6602')
+    const ajeDebit = lines.find((l) => l.noteItem === '人工费' && l.accountCode === '6604')
     const ajeCredit = lines.find((l) => l.noteItem === '人工费' && l.accountCode === '2241')
     expect(ajeDebit?.debitAmount).toBe(100)
     expect(ajeCredit?.creditAmount).toBe(100)
-    const rjeDebit = lines.find((l) => l.noteItem === '材料费' && l.accountCode === '6602')
+    const rjeDebit = lines.find((l) => l.noteItem === '材料费' && l.accountCode === '6604')
     expect(rjeDebit?.debitAmount).toBe(50)
     expect(rjeDebit?.category).toBe('报表调整')
+    expect(lines.some((l) => l.accountCode === '6602')).toBe(false)
+    const mapped = buildI63DraftsFromDetail([{ category: '人工费', expenseNature: '人工费', aje: 10, rje: 0 }], '5301')
+    expect(mapped.find((l) => l.reportItem === '研发费用')?.accountCode).toBe('5301')
   })
 })

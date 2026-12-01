@@ -17,7 +17,7 @@
     },
     "utils/http.ts": {
       "lines": [
-        304
+        305
       ],
       "why": "仅判断该 URL 是否要带 client_instance 头"
     }

@@ -4,7 +4,7 @@
   "generated_by": "backend/scripts/seed/seed_formula_presets.py",
   "summary": {
     "total_pages": 245,
-    "total_formulas": 4235,
+    "total_formulas": 4380,
     "by_scope": {
       "note": {
         "pages": 126,
@@ -16,7 +16,7 @@
       },
       "workpaper": {
         "pages": 112,
-        "formula_count": 1300
+        "formula_count": 1445
       }
     }
   },
@@ -1342,7 +1342,7 @@
       "page_key": "workpaper:D1",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 19,
+      "formula_count": 28,
       "cycle": "D",
       "wp_code": "D1",
       "sources": [
@@ -1354,7 +1354,7 @@
       "page_key": "workpaper:D2",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 22,
+      "formula_count": 29,
       "cycle": "D",
       "wp_code": "D2",
       "sources": [
@@ -1366,7 +1366,7 @@
       "page_key": "workpaper:D3",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 15,
+      "formula_count": 21,
       "cycle": "D",
       "wp_code": "D3",
       "sources": [
@@ -1377,7 +1377,7 @@
       "page_key": "workpaper:D4",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 35,
+      "formula_count": 44,
       "cycle": "D",
       "wp_code": "D4",
       "sources": [
@@ -1389,7 +1389,7 @@
       "page_key": "workpaper:D5",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 11,
+      "formula_count": 13,
       "cycle": "D",
       "wp_code": "D5",
       "sources": [
@@ -1400,7 +1400,7 @@
       "page_key": "workpaper:D6",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 16,
+      "formula_count": 25,
       "cycle": "D",
       "wp_code": "D6",
       "sources": [
@@ -1411,7 +1411,7 @@
       "page_key": "workpaper:D7",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 15,
+      "formula_count": 21,
       "cycle": "D",
       "wp_code": "D7",
       "sources": [
@@ -1521,7 +1521,7 @@
       "page_key": "workpaper:G1",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 23,
+      "formula_count": 27,
       "cycle": "G",
       "wp_code": "G1",
       "sources": [
@@ -1532,7 +1532,7 @@
       "page_key": "workpaper:G10",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 8,
+      "formula_count": 11,
       "cycle": "G",
       "wp_code": "G10",
       "sources": [
@@ -1543,7 +1543,7 @@
       "page_key": "workpaper:G11",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 13,
+      "formula_count": 16,
       "cycle": "G",
       "wp_code": "G11",
       "sources": [
@@ -1554,7 +1554,7 @@
       "page_key": "workpaper:G12",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 7,
+      "formula_count": 10,
       "cycle": "G",
       "wp_code": "G12",
       "sources": [
@@ -1565,7 +1565,7 @@
       "page_key": "workpaper:G13",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 10,
+      "formula_count": 14,
       "cycle": "G",
       "wp_code": "G13",
       "sources": [
@@ -1576,7 +1576,7 @@
       "page_key": "workpaper:G14",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 10,
+      "formula_count": 13,
       "cycle": "G",
       "wp_code": "G14",
       "sources": [
@@ -1587,7 +1587,7 @@
       "page_key": "workpaper:G2",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 8,
+      "formula_count": 11,
       "cycle": "G",
       "wp_code": "G2",
       "sources": [
@@ -1598,7 +1598,7 @@
       "page_key": "workpaper:G3",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 8,
+      "formula_count": 11,
       "cycle": "G",
       "wp_code": "G3",
       "sources": [
@@ -1609,7 +1609,7 @@
       "page_key": "workpaper:G4",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 10,
+      "formula_count": 20,
       "cycle": "G",
       "wp_code": "G4",
       "sources": [
@@ -1620,7 +1620,7 @@
       "page_key": "workpaper:G5",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 10,
+      "formula_count": 14,
       "cycle": "G",
       "wp_code": "G5",
       "sources": [
@@ -1631,7 +1631,7 @@
       "page_key": "workpaper:G6",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 8,
+      "formula_count": 16,
       "cycle": "G",
       "wp_code": "G6",
       "sources": [
@@ -1642,7 +1642,7 @@
       "page_key": "workpaper:G7",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 24,
+      "formula_count": 32,
       "cycle": "G",
       "wp_code": "G7",
       "sources": [
@@ -1653,7 +1653,7 @@
       "page_key": "workpaper:G8",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 9,
+      "formula_count": 14,
       "cycle": "G",
       "wp_code": "G8",
       "sources": [
@@ -1664,7 +1664,7 @@
       "page_key": "workpaper:G9",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 8,
+      "formula_count": 11,
       "cycle": "G",
       "wp_code": "G9",
       "sources": [
@@ -1686,7 +1686,7 @@
       "page_key": "workpaper:H1",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 41,
+      "formula_count": 59,
       "cycle": "H",
       "wp_code": "H1",
       "sources": [
@@ -1719,7 +1719,7 @@
       "page_key": "workpaper:H3",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 16,
+      "formula_count": 19,
       "cycle": "H",
       "wp_code": "H3",
       "sources": [
@@ -1785,7 +1785,7 @@
       "page_key": "workpaper:H9",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 17,
+      "formula_count": 18,
       "cycle": "H",
       "wp_code": "H9",
       "sources": [
@@ -1796,7 +1796,7 @@
       "page_key": "workpaper:I1",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 23,
+      "formula_count": 29,
       "cycle": "I",
       "wp_code": "I1",
       "sources": [
@@ -1862,7 +1862,7 @@
       "page_key": "workpaper:J1",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 27,
+      "formula_count": 28,
       "cycle": "J",
       "wp_code": "J1",
       "sources": [
@@ -1873,7 +1873,7 @@
       "page_key": "workpaper:J2",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 9,
+      "formula_count": 10,
       "cycle": "J",
       "wp_code": "J2",
       "sources": [
@@ -2027,7 +2027,7 @@
       "page_key": "workpaper:K8",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 30,
+      "formula_count": 31,
       "cycle": "K",
       "wp_code": "K8",
       "sources": [
@@ -2104,7 +2104,7 @@
       "page_key": "workpaper:L3",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 18,
+      "formula_count": 19,
       "cycle": "L",
       "wp_code": "L3",
       "sources": [
@@ -2478,7 +2478,7 @@
       "page_key": "workpaper:N2",
       "scope": "workpaper",
       "preset_status": "presetted",
-      "formula_count": 19,
+      "formula_count": 20,
       "cycle": "N",
       "wp_code": "N2",
       "sources": [

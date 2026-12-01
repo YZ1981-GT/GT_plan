@@ -16,6 +16,11 @@ import {
   summarizeI5Disclosure,
   type I5DisclosureRow,
 } from './i5DisclosureModel'
+import {
+  buildI5ContractCostColumns,
+  buildI5ContractCostRows,
+  type I5ContractCostState,
+} from './i5ContractCostModel'
 import type { ColumnDef } from './disclosureColumnDefs'
 
 export interface I5SyncFromWorkpaperPayload {
@@ -50,6 +55,7 @@ const I5_SOE_COLUMNS: ColumnDef[] = [
 export interface I5DisclosureSyncSnapshot {
   rows: I5DisclosureRow[]
   otherNote?: string
+  contractCost?: I5ContractCostState
 }
 
 function _num(v: unknown): number {
@@ -65,6 +71,26 @@ function _rowSignificant(r: I5DisclosureRow): boolean {
       + _num(r.priorGross) + _num(r.priorImpairment) + _num(r.priorBookValue),
     ) > 0.005
   )
+}
+
+function contractCostNotes(
+  state: I5DisclosureSyncSnapshot,
+  variant: I5DisclosureVariant,
+): Array<Record<string, string>> {
+  const contract = state.contractCost
+  if (!contract) return []
+  return [
+    {
+      section: `${variant}-contract-capitalization`,
+      title: '合同取得成本资本化判断与摊销方法',
+      text: contract.policyCapitalization.trim(),
+    },
+    {
+      section: `${variant}-contract-short-term`,
+      title: '摊销期限不超过一年的合同取得成本说明',
+      text: contract.policyShortTerm.trim(),
+    },
+  ].filter((note) => note.text)
 }
 
 export function buildI5ListedSubTableData(state: I5DisclosureSyncSnapshot): Record<string, Record<string, unknown>[]> {
@@ -95,12 +121,17 @@ export function buildI5ListedSubTableData(state: I5DisclosureSyncSnapshot): Reco
 
   const notes = [
     { section: 'listed-other', title: '其他非流动资产说明', text: (state.otherNote || '').trim() },
-  ].filter((n) => n.text)
+    ...contractCostNotes(state, 'listed'),
+  ].filter((note) => note.text)
 
-  return {
+  const result: Record<string, Record<string, unknown>[]> = {
     [I5_LISTED_SUBTABLE.main]: dataRows,
     ...(notes.length ? { _note_texts: notes as unknown as Record<string, unknown>[] } : {}),
   }
+  if (state.contractCost) {
+    result[I5_LISTED_SUBTABLE.contractCost] = buildI5ContractCostRows(state.contractCost)
+  }
+  return result
 }
 
 export function buildI5SoeSubTableData(state: I5DisclosureSyncSnapshot): Record<string, Record<string, unknown>[]> {
@@ -123,12 +154,17 @@ export function buildI5SoeSubTableData(state: I5DisclosureSyncSnapshot): Record<
 
   const notes = [
     { section: 'soe-other', title: '其他非流动资产说明', text: (state.otherNote || '').trim() },
-  ].filter((n) => n.text)
+    ...contractCostNotes(state, 'soe'),
+  ].filter((note) => note.text)
 
-  return {
+  const result: Record<string, Record<string, unknown>[]> = {
     [I5_SOE_SUBTABLE.main]: dataRows,
     ...(notes.length ? { _note_texts: notes as unknown as Record<string, unknown>[] } : {}),
   }
+  if (state.contractCost) {
+    result[I5_SOE_SUBTABLE.contractCost] = buildI5ContractCostRows(state.contractCost)
+  }
+  return result
 }
 
 export function buildI5ListedSyncPayloads(
@@ -144,7 +180,12 @@ export function buildI5ListedSyncPayloads(
     section_id: I5_NOTE_SECTION.listed,
     current_standard: resolveI5CurrentStandard(variant, applicableStandards),
     sub_table_data: buildI5ListedSubTableData(state),
-    columns: { [I5_LISTED_SUBTABLE.main]: I5_LISTED_COLUMNS },
+    columns: {
+      [I5_LISTED_SUBTABLE.main]: I5_LISTED_COLUMNS,
+      ...(state.contractCost
+        ? { [I5_LISTED_SUBTABLE.contractCost]: buildI5ContractCostColumns(state.contractCost) }
+        : {}),
+    },
   }]
 }
 
@@ -161,6 +202,11 @@ export function buildI5SoeSyncPayloads(
     section_id: I5_NOTE_SECTION.soe,
     current_standard: resolveI5CurrentStandard(variant, applicableStandards),
     sub_table_data: buildI5SoeSubTableData(state),
-    columns: { [I5_SOE_SUBTABLE.main]: I5_SOE_COLUMNS },
+    columns: {
+      [I5_SOE_SUBTABLE.main]: I5_SOE_COLUMNS,
+      ...(state.contractCost
+        ? { [I5_SOE_SUBTABLE.contractCost]: buildI5ContractCostColumns(state.contractCost) }
+        : {}),
+    },
   }]
 }
