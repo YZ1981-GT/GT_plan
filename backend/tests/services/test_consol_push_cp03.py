@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -207,15 +206,17 @@ async def test_refresh_notes_classifies_leaves_and_keeps_previous_node_after_lat
 
     from app.services.consol_push_service import _refresh_notes
 
+    before_write = AsyncMock()
     result = await _refresh_notes(
         db,
         PROJECT_ID,
         YEAR,
         tree=_tree("G:consol", "A:consol"),
         context=object(),
+        before_write=before_write,
     )
+    assert before_write.await_count == 3, "stale 标记与每个节点写入前都须重新取锁并检查项目锁"
 
-    by_section = {}
     # 生产代码 _refresh_notes 已简化为聚合计数（无 leaf_results），
     # 只验证整体聚合一致
     assert result["refreshed_count"] >= 1

@@ -180,12 +180,39 @@ async def on_trial_balance_updated(payload: Any) -> None:
     if await _is_consolidated_project(project_id):
         logger.debug("formula_push: 跳过合并项目 %s 的 TRIAL_BALANCE_UPDATED", project_id)
         return
-    account_codes = getattr(payload, "account_codes", None)
-    account_codes = tuple(account_codes or ())
-    codes = _matching_codes(account_codes)
-    if account_codes and any(str(c).strip() for c in account_codes if c is not None) and not codes:
-        return
-    await _push(project_id, int(year), "TRIAL_BALANCE_UPDATED", codes=codes)
+    # 单体项目：创建耐久 headless 任务（formula push + 附注离屏刷新），不再即时 _push()
+    actor_id = _as_uuid(getattr(payload, "actor_id", None))
+    try:
+        from app.core.database import async_session
+        from app.services.note_headless_refresh_executor import enqueue_headless_refresh
+
+        async with async_session() as db:
+            result = await enqueue_headless_refresh(
+                db,
+                project_id,
+                int(year),
+                actor_id=actor_id,
+                source_event="TRIAL_BALANCE_UPDATED",
+            )
+            await db.commit()
+        if result.get("error"):
+            logger.warning(
+                "formula_push: 离屏刷新入队失败 project=%s year=%s：%s，回退即时推送",
+                project_id, year, result["error"],
+            )
+            # 入队失败回退到即时 formula_push（不能静默丢失）
+            await _push(project_id, int(year), "TRIAL_BALANCE_UPDATED")
+        else:
+            from app.core.worker_wakeup import wake_worker
+
+            wake_worker("platform_job_worker")
+            logger.info(
+                "formula_push: 离屏刷新已入队 project=%s year=%s job=%s created=%s",
+                project_id, year, result.get("job_id"), result.get("created"),
+            )
+    except Exception:  # noqa: BLE001 — 入队失败回退即时推送
+        logger.exception("formula_push: 离屏刷新入队异常 project=%s year=%s，回退即时推送", project_id, year)
+        await _push(project_id, int(year), "TRIAL_BALANCE_UPDATED")
 
 
 async def on_workpaper_saved(payload: Any) -> None:

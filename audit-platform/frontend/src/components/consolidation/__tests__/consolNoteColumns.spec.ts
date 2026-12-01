@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { buildColumnTree, columnDepth, columnLeaves, columnPaths, type NoteColNode } from '../composables/consolNoteColumns'
+import { buildConsolNoteTabColumns, type ConsolNoteTabColumn } from '../composables/consolNoteTabColumns'
+import { buildNoteColumnTree, noteColumnDepth, type NoteColNode as AuthorityColNode } from '@/views/composables/noteColumnTree'
 import { headerRows } from '../composables/consolEntityView'
 
 // 国企 八、5「按坏账准备计提方法分类」底稿 / Word 同形：期间 / 账面余额·坏账准备 / 金额·比例
@@ -160,18 +162,28 @@ describe('consolNoteColumns 列树', () => {
   })
 })
 
-// 编辑器列树（另一份 spec 的产物）存在时才对拍；不存在时整组跳过（不是通过）
-const editorModules = import.meta.glob('../../../views/composables/noteColumnTree.ts', { eager: true }) as Record<
-  string,
-  { buildNoteColumnTree?: (table: unknown) => NoteColNode[] }
->
-const editorBuild = Object.values(editorModules)[0]?.buildNoteColumnTree
+function authorityAsTab(nodes: AuthorityColNode[]): ConsolNoteTabColumn[] {
+  return nodes.map((node) => ({
+    label: node.label,
+    colIndex: node.children?.length ? -1 : (node.headerIdx ?? -1),
+    ...(node.children?.length ? { children: authorityAsTab(node.children) } : {}),
+  }))
+}
 
-describe.skipIf(!editorBuild)('parity：与单体附注编辑器列树对拍（noteColumnTree.ts 存在时）', () => {
-  it('样例表与四份模板全部表格逐表一致；不一致 ⇒ 编辑器列树已改读法，这里应改为直接复用它', () => {
+function renderedTabTree(table: any): ConsolNoteTabColumn[] {
+  return buildConsolNoteTabColumns(table) || authorityAsTab(buildNoteColumnTree(table))
+}
+
+describe('ConsolNoteTab 与权威列树对拍', () => {
+  it('样例与四版模板全部表格逐表一致，且当前模板深度不超过页面支持的三层', () => {
     const samples = [THREE_LEVEL, TREE_GROUPS, COLUMN_GROUPS, SLASH_FLAT, SPLIT_GROUPS, { headers: [] }]
-    const all = [...samples, ...templateTables().map((t) => t.table)]
-    const diff = all.filter((table) => JSON.stringify(buildColumnTree(table)) !== JSON.stringify(editorBuild!(table)))
-    expect(diff.map((t: any) => t.name ?? t.section_id ?? JSON.stringify(t.headers))).toEqual([])
+    const all = [...samples, ...templateTables().map((item) => item.table)]
+    expect(all.length).toBeGreaterThan(1000)
+    const diff = all.filter((table) => (
+      JSON.stringify(renderedTabTree(table))
+      !== JSON.stringify(authorityAsTab(buildNoteColumnTree(table)))
+    ))
+    expect(diff.map((table: any) => table.name ?? table.section_id ?? JSON.stringify(table.headers))).toEqual([])
+    expect(Math.max(...all.map((table) => noteColumnDepth(buildNoteColumnTree(table))))).toBeLessThanOrEqual(3)
   })
 })

@@ -113,6 +113,8 @@ class BasicInfoSchema(BaseModel):
     relation_to_parent: str | None = None  # 与上级关系：subsidiary（子公司）/ branch（分公司）
     ultimate_company_name: str | None = None  # 最终控制方名称
     ultimate_company_code: str | None = None  # 最终控制方代码（统一社会信用代码，可空）
+    # 三码自引用确认只属于本次项目向导合同，随 wizard_state 保存，不写 projects 独立列。
+    group_relation_confirmation: Literal["self_top", "self_ultimate"] | None = None
     signing_partner_id: UUID | None = None
     manager_id: UUID | None = None
 
@@ -1025,6 +1027,7 @@ class EventPayload(BaseModel):
     event_type: EventType
     project_id: UUID
     year: int | None = None
+    actor_id: UUID | None = None
     account_codes: list[str] | None = None
     batch_id: UUID | None = None
     entry_group_id: UUID | None = None

@@ -48,9 +48,11 @@ describe('batchProjectImport', () => {
   it('确认阶段只发送计划身份，不再携带文件', async () => {
     const receipt = { created_count: 2 }
     mocks.post.mockResolvedValue({ data: receipt })
-    await expect(applyBatchProjectPlan('plan-1', 'operation-1')).resolves.toBe(receipt)
+    await expect(applyBatchProjectPlan('plan-1', 'operation-1', ['B', 'A', 'A'])).resolves.toBe(receipt)
     expect(mocks.post).toHaveBeenCalledWith('/api/projects/batch-apply', {
-      validation_id: 'plan-1', idempotency_key: 'operation-1',
+      validation_id: 'plan-1',
+      idempotency_key: 'operation-1',
+      confirmed_self_reference_codes: ['A', 'B'],
     }, { _silent: true })
   })
 

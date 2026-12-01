@@ -757,7 +757,6 @@
 <script setup lang="ts">
 import { copyRichText, copyText } from '@/utils/clipboard'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { waitForPlatformJob } from '@/services/platformJobs'
@@ -800,7 +799,7 @@ import {
   type NoteEditRow,
 } from '@/components/consolidation/composables/consolNoteView'
 import { recalcConsolTotalRows } from '@/views/composables/noteTotalTerms'
-import { useAcnr } from '@/services/acnr/useAcnr'
+import { buildConsolNoteTabColumns } from '@/components/consolidation/composables/consolNoteTabColumns'
 import ConsolNoteMappingDialog from '@/components/consolidation/ConsolNoteMappingDialog.vue'
 import ConsolNoteTemplateManagerDialog from '@/components/consolidation/ConsolNoteTemplateManagerDialog.vue'
 import ConsolNoteAutoRefreshSwitch from '@/components/consolidation/ConsolNoteAutoRefreshSwitch.vue'
@@ -821,7 +820,7 @@ import { useTableToolbar } from '@/composables/useTableToolbar'
 import GtAmountCell from '@/components/common/GtAmountCell.vue'
 import { useAutoSave, buildDisclosureDraftKey, type DraftContext } from '@/composables/useAutoSave'
 import { eventBus } from '@/utils/eventBus'
-import type { ConsolCatalogSelectPayload, ConsolTreeAggregatePayload, ConsolNoteAuditAllPayload } from '@/utils/eventBus'
+import type { ConsolTreeAggregatePayload, ConsolNoteAuditAllPayload } from '@/utils/eventBus'
 import { useConsolWorkspaceGuard } from '@/components/consolidation/composables/useConsolWorkspaceGuard'
 import { handleApiError } from '@/utils/errorHandler'
 import { parseApiError } from '@/composables/useApiError'
@@ -854,46 +853,12 @@ const emit = defineEmits<{
   (e: 'restore-note-context', context: { projectId: string; year: number; nodeKey: string; variant: string; sectionId: string }): void
 }>()
 
-// ─── ACNR NOTE 域索引解析（Req 20.3/20.4/20.7/20.9） ──────────────────────────
-// 合并附注 note section 引用经 useAcnr().resolveIndex('note:'+sectionId) 解析/跳转，
-// NOTE 域走 full_resolve V1 delegation，无需预登记 L1 catalog（Req 17.4）。
-const router = useRouter()
-const acnr = useAcnr(() => props.projectId)
-
 /**
  * 源单体附注 section 的稳定 NOTE 地址标识（Req 20.4 reaggregate 溯源）。
- * 合并附注按同一 section 汇总各单体附注，故源 section 以 `note:{section}` 标识，
- * 与整个寻址体系一致，可追溯。仅为标识用途，不参与 reaggregate 计算。
+ * 合并附注按同一 section 汇总各单体附注，故源 section 以 `note:{section}` 标识。
  */
 function sourceNoteAddr(sectionId?: string): string {
   return sectionId ? `note:${sectionId}` : ''
-}
-
-/**
- * 跳转到某合并附注 section（Req 20.3）。
- * 先经 ACNR resolveIndex('note:'+sectionId) 解析：
- *   - found=true 且有 jump_route → 直接按 ACNR 返回路由跳转（不自拼路由，R7.3 铁律）；
- *   - found=false / 无 jump_route / 异常 / 空 → 回退现有 note 导航 onNoteNodeClick（Req 20.7/20.9，无回归）。
- */
-async function jumpToNoteSection(sectionId?: string, title?: string) {
-  if (!sectionId) return
-  // CP-05：ACNR 跳转也走子操作守卫——scope/变体切换或更新的跳转进来后，本次晚到解析一律作废
-  // （既不 routerPush 也不回退加载旧章节）；连续两次跳转只有最新的生效。
-  const ticket = noteSubOpGuard.startRequest()
-  try {
-    const res = await acnr.resolveIndex(sourceNoteAddr(sectionId))
-    if (noteSubOpGuard.isStale(ticket)) return
-    if (res.found && res.jump_route) {
-      router.push(res.jump_route)
-      return
-    }
-  } catch {
-    if (noteSubOpGuard.isStale(ticket)) return
-    /* ACNR 不可用 → 回退现有导航 */
-  }
-  if (noteSubOpGuard.isStale(ticket)) return
-  // miss / 无 jump_route / 异常 → 回退现有 note 导航（行为不变）
-  onNoteNodeClick({ section_id: sectionId, title })
 }
 
 // 当前请求目标章节独立于已渲染章节；切换章节后旧响应不得写入新章节。
@@ -1025,179 +990,11 @@ async function loadCheckRules(context: NoteContextSnapshot, signal?: AbortSignal
  *   - colIndex 对应 headers 数组下标（叶子列才有，非叶子为 -1）
  *   - children 存在时为分组列（el-table-column 嵌套渲染）
  */
-interface MultiHeaderCol {
-  label: string
-  colIndex: number
-  children?: MultiHeaderCol[]
-}
-
-const parsedMultiHeader = computed<MultiHeaderCol[] | null>(() => {
-  const sec = selectedNoteSection.value
-  if (!sec) return null
-
-  // ── 路径 A：按 _column_groups 构建分组表头（与单体附注 DisclosureEditor 同结构） ──
-  // CP-04：当 multi_header 有 3+ 行时跳过 Path A（只能建两层），让 Path B 递归处理三层
-  const cg: Array<{ group: string; start: number; span: number }> | null = sec.columnGroups
-  const mhRows: string[][] | null = sec?.multiHeader
-  const hasThreeOrMoreHeaderRows = mhRows && Array.isArray(mhRows) && mhRows.length >= 3
-  if (cg && Array.isArray(cg) && cg.length > 0 && !hasThreeOrMoreHeaderRows) {
-    const headers: string[] = sec.headers || []
-    const mhForLabels: string[][] | null = sec.multiHeader
-    // 子列标签优先从 multi_header 末行取（最底层真实标签），降级到 headers 拆分最后一段
-    const leafRow: string[] | null = (mhForLabels && Array.isArray(mhForLabels) && mhForLabels.length >= 2)
-      ? mhForLabels[mhForLabels.length - 1]
-      : null
-    const result: MultiHeaderCol[] = []
-    let pos = 0
-    for (const g of cg) {
-      // 分组前的独立列
-      while (pos < g.start && pos < headers.length) {
-        result.push({ label: headers[pos] || '', colIndex: pos })
-        pos++
-      }
-      // 分组列
-      const children: MultiHeaderCol[] = []
-      for (let i = g.start; i < g.start + g.span && i < headers.length; i++) {
-        // 优先：multi_header 末行的真实标签
-        let label = (leafRow && i < leafRow.length) ? (leafRow[i] || '').trim() : ''
-        if (!label) {
-          // 降级：从合并 headers（/连接的）取最后一段
-          const parts = (headers[i] || '').split('/')
-          label = parts[parts.length - 1] || headers[i] || ''
-        }
-        children.push({ label, colIndex: i })
-      }
-      if (children.length > 0) {
-        result.push({ label: g.group, colIndex: -1, children })
-      }
-      pos = g.start + g.span
-    }
-    // 分组后的剩余独立列
-    while (pos < headers.length) {
-      result.push({ label: headers[pos] || '', colIndex: pos })
-      pos++
-    }
-    return result.length > 0 ? result : null
-  }
-
-  // ── 路径 B（降级）：按 multi_header 二维数组解析（P0 实现，保留作为降级路径） ──
-  const mh: string[][] | null = sec?.multiHeader
-  if (!mh || !Array.isArray(mh) || mh.length < 2) return null
-
-  const rowCount = mh.length
-  const colCount = mh[0]?.length || 0
-  if (colCount === 0) return null
-
-  // 构建 grid：计算每个单元格的 colspan 和 rowspan
-  const grid: Array<Array<{ text: string; colspan: number; rowspan: number; occupied: boolean }>> = []
-  for (let r = 0; r < rowCount; r++) {
-    grid[r] = []
-    for (let c = 0; c < colCount; c++) {
-      grid[r][c] = { text: (mh[r]?.[c] || '').trim(), colspan: 1, rowspan: 1, occupied: false }
-    }
-  }
-
-  // 标记被合并的单元格：横向（非空列向右吞并连续空列 = colspan）
-  // 注意：如果空列上方有非空内容，说明它可能是纵向合并的一部分，不横向吞并
-  for (let r = 0; r < rowCount; r++) {
-    let c = 0
-    while (c < colCount) {
-      if (grid[r][c].text !== '') {
-        // 向右找连续空列（排除可能是纵向合并的空位）
-        let end = c + 1
-        while (end < colCount && grid[r][end].text === '') {
-          // 检查上方是否有非空内容（纵向合并优先）
-          let hasAbove = false
-          for (let rr = r - 1; rr >= 0; rr--) {
-            if (grid[rr][end].text !== '' && !grid[rr][end].occupied) {
-              hasAbove = true
-              break
-            }
-          }
-          if (hasAbove) break  // 这个空位留给纵向合并
-          end++
-        }
-        if (end > c + 1) {
-          grid[r][c].colspan = end - c
-          for (let cc = c + 1; cc < end; cc++) grid[r][cc].occupied = true
-        }
-        c = end
-      } else {
-        c++
-      }
-    }
-  }
-
-  // 纵向合并（上方非空→下方空=rowspan）
-  for (let c = 0; c < colCount; c++) {
-    for (let r = rowCount - 1; r >= 1; r--) {
-      if (grid[r][c].text === '' && !grid[r][c].occupied) {
-        // 向上找最近的非空锚点（跳过所有空列）
-        let anchor = r - 1
-        while (anchor >= 0 && grid[anchor][c].text === '') anchor--
-        if (anchor >= 0 && grid[anchor][c].text !== '') {
-          grid[anchor][c].rowspan = r - anchor + 1
-          for (let rr = anchor + 1; rr <= r; rr++) grid[rr][c].occupied = true
-        }
-      }
-    }
-  }
-
-  // 只处理 2~3 行表头的常见场景：转为嵌套 el-table-column 结构
-  // 策略：第一行的每个非 occupied 单元格是顶层列。
-  // 如果它的 rowspan == rowCount，它是叶子列（独立列跨全部行）。
-  // 如果它的 rowspan < rowCount，它是分组列，其 children 由下一行对应 colspan 范围内的列构成。
-  const result: MultiHeaderCol[] = []
-  for (let c = 0; c < colCount; c++) {
-    const cell = grid[0][c]
-    if (cell.occupied) continue
-
-    if (cell.rowspan >= rowCount) {
-      // 独立列，跨全部行
-      result.push({ label: cell.text, colIndex: c })
-    } else {
-      // 分组列：收集 children 从下一行开始
-      const children = collectChildren(grid, 1, c, c + cell.colspan, rowCount, colCount)
-      if (children.length > 0) {
-        result.push({ label: cell.text, colIndex: -1, children })
-      } else {
-        // 无法解析子列时降级为扁平列
-        for (let cc = c; cc < c + cell.colspan && cc < colCount; cc++) {
-          result.push({ label: sec.headers[cc] || '', colIndex: cc })
-        }
-      }
-    }
-  }
-
-  return result.length > 0 ? result : null
-})
-
-/** 递归收集子列（支持 3 行表头的二级嵌套） */
-function collectChildren(
-  grid: Array<Array<{ text: string; colspan: number; rowspan: number; occupied: boolean }>>,
-  startRow: number, startCol: number, endCol: number,
-  totalRows: number, totalCols: number,
-): MultiHeaderCol[] {
-  const children: MultiHeaderCol[] = []
-  for (let c = startCol; c < endCol && c < totalCols; c++) {
-    const cell = grid[startRow][c]
-    if (cell.occupied) continue
-
-    if (cell.rowspan + startRow >= totalRows) {
-      // 叶子
-      children.push({ label: cell.text, colIndex: c })
-    } else {
-      // 继续嵌套
-      const sub = collectChildren(grid, startRow + 1, c, c + cell.colspan, totalRows, totalCols)
-      if (sub.length > 0) {
-        children.push({ label: cell.text, colIndex: -1, children: sub })
-      } else {
-        children.push({ label: cell.text, colIndex: c })
-      }
-    }
-  }
-  return children
-}
+const parsedMultiHeader = computed(() => (
+  selectedNoteSection.value
+    ? buildConsolNoteTabColumns(selectedNoteSection.value)
+    : null
+))
 
 const { isEditing: noteEditMode, isDirty: noteDirty, enterEdit: enterNoteEdit, exitEdit: exitNoteEdit, markDirty: markNoteDirty, clearDirty: clearNoteDirty } = useEditMode({ guardRoute: false })
 const workspaceGuard = useConsolWorkspaceGuard()
@@ -2396,6 +2193,9 @@ async function performSaveNoteData(): Promise<boolean> {
   // 否则说明页面已切走，严禁把旧数据 PUT 到新上下文。
   const loaded = loadedNoteContext.value
   if (!loaded
+    || loaded.projectId !== props.projectId
+    || loaded.year !== props.year
+    || loaded.nodeKey !== (currentNodeKey() || '')
     || loaded.variant !== String(props.standard || 'soe')
     || loaded.sectionId !== String(sec.section_id || '')) {
     return false
@@ -3341,16 +3141,6 @@ function onDocClick(e: MouseEvent) {
   noteCtx.closeContextMenu()
 }
 
-// Listen for catalog select events to load note sections
-function onConsolCatalogSelect(data: ConsolCatalogSelectPayload) {
-  if (!data) return
-  if (data.type === 'note' && data.sectionId) {
-    // Req 20.3：note section 引用经 ACNR resolveIndex('note:'+sectionId) 解析/跳转，
-    // miss/异常回退现有 note 导航（jumpToNoteSection 内部处理）。
-    jumpToNoteSection(data.sectionId, data.title)
-  }
-}
-
 // Listen for tree aggregate events
 function onTreeAggregate(detail: ConsolTreeAggregatePayload) {
   if (!detail) return
@@ -3396,7 +3186,6 @@ onMounted(() => {
     discard: discardCurrentNoteDraft,
   }) || null
   document.addEventListener('click', onDocClick)
-  eventBus.on('consol-catalog-select', onConsolCatalogSelect)
   eventBus.on('consol-tree-aggregate', onTreeAggregate)
   eventBus.on('consol-note-audit-all', onNoteAuditAllEvent)
   eventBus.on('shortcut:save', onShortcutSave)
@@ -3407,7 +3196,6 @@ onUnmounted(() => {
   unregisterWorkspaceDraft?.()
   unregisterWorkspaceDraft = null
   document.removeEventListener('click', onDocClick)
-  eventBus.off('consol-catalog-select', onConsolCatalogSelect)
   eventBus.off('consol-tree-aggregate', onTreeAggregate)
   eventBus.off('consol-note-audit-all', onNoteAuditAllEvent)
   eventBus.off('shortcut:save', onShortcutSave)

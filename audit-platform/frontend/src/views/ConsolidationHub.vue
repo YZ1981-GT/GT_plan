@@ -77,6 +77,9 @@
             clearable
             :prefix-icon="Search"
           />
+          <span class="ch-toolbar-hint">企业树由项目基本信息中的本企业、上级企业和最终控制方代码自动生成，不在合并模块手工拖拽。</span>
+          <el-button @click="goProjectManagement">维护项目基本信息</el-button>
+          <el-button v-if="canBatchCreate" @click="showBatchImport = true">导出或回导当前树</el-button>
         </div>
 
         <!-- 无搜索匹配 -->
@@ -131,11 +134,7 @@
               :filter-node-method="filterNodeMethod"
               :expand-on-click-node="false"
               default-expand-all
-              draggable
-              :allow-drag="allowDrag"
-              :allow-drop="allowDrop"
               @node-click="onNodeClick"
-              @node-drop="onNodeDrop"
               @node-contextmenu="onNodeContextMenu"
             >
               <template #default="{ data }">
@@ -259,12 +258,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Connection, OfficeBuilding, Plus, Refresh, Search, Document, Upload, Clock } from '@element-plus/icons-vue'
 import { useGroupTree, highlightSegments, consolMethodLabel, formatShareholding, countConsolMethods, type TreeNode, type GroupTree } from '@/composables/useGroupTree'
 import { api } from '@/services/apiProxy'
-import { handleApiError } from '@/utils/errorHandler'
-import { reparentSummary, isParentCodeConflict, type ReparentResult } from '@/components/consolidation/composables/consolReparent'
 import BatchImportDialog from '@/components/wizard/BatchImportDialog.vue'
 import ConsolScopeConfigDialog from '@/components/wizard/ConsolScopeConfigDialog.vue'
 import { previewScopeConfirmation, type ScopeConfirmationPreview } from '@/services/consolScopeConfirmationApi'
@@ -402,127 +399,9 @@ onMounted(() => {
   fetchTree('consolidated').then(loadAllTreeChanges)
 })
 
-// ─── Task 15: 树形拖拽调整层级 ────────────────────────────────────────────────
-//
-// allow-drop 语义决策：只允许 'inner'（拖入目标节点 → 目标成为新上级），
-// 'prev'/'next'（同级重排序）一律禁止——重排序不改变父子层级，对"调整上级企业代码"
-// 无意义，且会引入"释放到根 / 释放到目标 parent"的歧义。因此 onNodeDrop 只处理 inner。
-//
-// el-tree 的 draggable 天然限制在同一 <el-tree> 实例内拖拽，每棵集团树是独立 el-tree
-// 实例 → 跨 ultimate 树拖拽天然被阻止；allow-drag 进一步禁止拖动 ultimate 根节点本身。
-
-/** 收集一个节点的全部后代 id（含自身），用于禁循环判定 */
-function collectNodeIds(node: TreeNode, acc: Set<string>): void {
-  if (!node) return
-  acc.add(node.id)
-  for (const child of node.children || []) collectNodeIds(child, acc)
-}
-
-/**
- * allow-drag：禁止拖动最终控制方根节点本身（companyCode === 所属树的 ultimateCode），
- * 仅子公司可被重新挂接。其余节点可拖。
- */
-function allowDrag(draggingNode: any): boolean {
-  const data = draggingNode?.data as TreeNode | undefined
-  if (!data) return false
-  // 找到该节点所属的集团树，根节点（companyCode === ultimateCode）不可拖
-  const owningTree = trees.value.find((t) =>
-    (t.children || []).some((n) => containsNode(n, data.id)),
-  )
-  if (owningTree && data.companyCode && data.companyCode === owningTree.ultimateCode) {
-    return false
-  }
-  return true
-}
-
-/** 递归判断 node 子树中是否含 targetId */
-function containsNode(node: TreeNode, targetId: string): boolean {
-  if (node.id === targetId) return true
-  return (node.children || []).some((c) => containsNode(c, targetId))
-}
-
-/**
- * allow-drop：仅允许 'inner'（成为子节点）；禁止拖到自身或自身后代下（防循环）。
- */
-function allowDrop(draggingNode: any, dropNode: any, type: 'prev' | 'inner' | 'next'): boolean {
-  if (type !== 'inner') return false
-  const dragData = draggingNode?.data as TreeNode | undefined
-  const dropData = dropNode?.data as TreeNode | undefined
-  if (!dragData || !dropData) return false
-  // 不能拖到自己身上
-  if (dragData.id === dropData.id) return false
-  // 不能拖到自己的后代下（防循环）
-  const descendants = new Set<string>()
-  collectNodeIds(dragData, descendants)
-  if (descendants.has(dropData.id)) return false
-  return true
-}
-
-/**
- * node-drop：拖拽释放后弹确认 → 调 PATCH 更新 parent_company_code。
- * @param draggingNode 被拖动节点
- * @param dropNode 目标节点
- * @param dropType 放置类型（已由 allow-drop 限定为 inner）
- */
-async function onNodeDrop(
-  draggingNode: any,
-  dropNode: any,
-  dropType: 'before' | 'after' | 'inner',
-) {
-  const dragData = draggingNode?.data as TreeNode | undefined
-  const dropData = dropNode?.data as TreeNode | undefined
-  if (!dragData || !dropData || dropType !== 'inner') {
-    // 非预期类型 → 重建树恢复原位
-    reload()
-    return
-  }
-
-  const childName = dragData.companyName || dragData.label || '该企业'
-  const newParentName = dropData.companyName || dropData.label || '目标企业'
-  const newParentCode = dropData.companyCode || null
-
-  // Task 15.3：拖拽操作确认弹窗
-  try {
-    await ElMessageBox.confirm(
-      `将「${childName}」的上级调整为「${newParentName}」，是否确认？`,
-      '确认调整层级',
-      { confirmButtonText: '确认', cancelButtonText: '取消', type: 'warning' },
-    )
-  } catch {
-    // 用户取消 → 重建树恢复原位（el-tree 已在视图上移动了节点）
-    reload()
-    return
-  }
-
-  try {
-    // 合并项目与单户项目同改（上级代码 / 名称 / 关系 / 控制方补齐 / 向导数据），回执说明同步了哪些项目（R3.3）
-    const result = await api.patch<ReparentResult>(`/api/projects/${dragData.id}/parent-code`, {
-      parent_company_code: newParentCode,
-      parent_company_name: dropData.companyName || null,
-      expected_parent_company_code: dragData.parentCompanyCode ?? null,
-    }, { _silent: true } as any)
-    ElNotification({
-      title: '层级调整成功',
-      message: reparentSummary(result),
-      type: result?.notices?.length ? 'warning' : 'success',
-      duration: 8000,
-    })
-    reload()
-  } catch (e: any) {
-    if (isParentCodeConflict(e)) {
-      ElNotification({
-        title: '层级已被调整',
-        message: '企业树已被他人调整，已刷新为最新结构',
-        type: 'warning',
-        duration: 8000,
-      })
-      reload()
-      return
-    }
-    // 400 成环 / 422 代码不合法 → 后端说明；403 无权；其余通用。无论如何重建树恢复原位
-    handleApiError(e, '层级调整')
-    reload()
-  }
+// 企业树是项目三码的只读投影。层级修改统一回到项目基本信息，批量关系修改走当前树回导。
+function goProjectManagement() {
+  router.push('/projects')
 }
 
 // ─── Task 16.1: 节点右键菜单 + 层级变更历史 ───────────────────────────────────
@@ -694,8 +573,9 @@ function onTreeVersionRecorded(preview: ScopeConfirmationPreview) {
 .ch-body { padding: 24px 32px 32px; }
 
 /* ── 工具栏 ── */
-.ch-toolbar { margin-bottom: 16px; display: flex; }
+.ch-toolbar { margin-bottom: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ch-search { max-width: 320px; }
+.ch-toolbar-hint { flex: 1 1 360px; color: var(--gt-color-text-secondary); font-size: var(--gt-font-size-xs); line-height: 1.5; }
 
 /* ── 集团树卡片 ── */
 .ch-tree-card {

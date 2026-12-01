@@ -189,6 +189,7 @@ async def run(stop_event: asyncio.Event) -> None:
     from app.services import export_pack_executor  # noqa: F401
     from app.services.consol_note_reaggregate_executor import execute_consol_note_reaggregate  # noqa: F401
     from app.services.formula_push import durable_job_executor as formula_push_durable_job_executor  # noqa: F401
+    from app.services import note_headless_refresh_executor  # noqa: F401
 
     while not stop_event.is_set():
         try:

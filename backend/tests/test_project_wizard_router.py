@@ -228,31 +228,77 @@ class TestGroupFieldsEndpoints:
 
     @pytest.mark.asyncio
     async def test_create_accepts_parent_equal_to_self_as_top(self, client: AsyncClient):
-        """需求 1.5：上级=本企业不再 422 —— 本企业就是上级企业；关系置空，响应说明处理方式。"""
+        """自引用必须经显式确认；缺确认 428、错确认 409、正确确认后保存。"""
         own = BASIC_INFO["company_code"]
+        payload = {
+            **BASIC_INFO,
+            "parent_company_code": own,
+            "relation_to_parent": "分公司",
+        }
+        missing = await client.post("/api/projects", json=payload)
+        assert missing.status_code == 428, missing.text
+        assert missing.json()["detail"]["error_code"] == "GROUP_RELATION_CONFIRMATION_REQUIRED"
+        assert missing.json()["detail"]["required_confirmation"] == "self_top"
+
+        mismatch = await client.post(
+            "/api/projects",
+            json={**payload, "group_relation_confirmation": "self_ultimate"},
+        )
+        assert mismatch.status_code == 409, mismatch.text
+        assert mismatch.json()["detail"]["error_code"] == "GROUP_RELATION_CONFIRMATION_MISMATCH"
+
         resp = await client.post(
             "/api/projects",
-            json={**BASIC_INFO, "parent_company_code": own, "relation_to_parent": "分公司"},
+            json={**payload, "group_relation_confirmation": "self_top"},
         )
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert body["parent_company_code"] == own
         assert body["relation_to_parent"] is None
-        assert body["notices"] == [
-            "上级企业代码与本企业相同，已按「本企业就是上级企业」处理：本企业为集团顶层企业，不另建上级节点"
-        ]
+        wizard = await client.get(f"/api/projects/{body['id']}/wizard")
+        assert wizard.json()["steps"]["basic_info"]["data"]["group_relation_confirmation"] == "self_top"
 
     @pytest.mark.asyncio
     async def test_create_three_codes_equal_is_ultimate(self, client: AsyncClient):
         own = BASIC_INFO["company_code"]
+        payload = {
+            **BASIC_INFO,
+            "parent_company_code": own,
+            "ultimate_company_code": own,
+        }
+        missing = await client.post("/api/projects", json=payload)
+        assert missing.status_code == 428, missing.text
+        assert missing.json()["detail"]["required_confirmation"] == "self_ultimate"
+
         resp = await client.post(
             "/api/projects",
-            json={**BASIC_INFO, "parent_company_code": own, "ultimate_company_code": own},
+            json={**payload, "group_relation_confirmation": "self_ultimate"},
         )
         assert resp.status_code == 200, resp.text
         assert resp.json()["notices"] == [
             "三个代码相同，已按「本企业即为最终控制方（集团总部或母公司）」处理"
         ]
+        wizard = await client.get(f"/api/projects/{resp.json()['id']}/wizard")
+        assert wizard.json()["steps"]["basic_info"]["data"]["group_relation_confirmation"] == "self_ultimate"
+
+    @pytest.mark.asyncio
+    async def test_save_basic_info_requires_fresh_self_confirmation(self, client: AsyncClient):
+        project_id = (await client.post("/api/projects", json=BASIC_INFO)).json()["id"]
+        own = BASIC_INFO["company_code"]
+        payload = {**BASIC_INFO, "parent_company_code": own}
+
+        missing = await client.put(
+            f"/api/projects/{project_id}/wizard/basic_info", json=payload,
+        )
+        assert missing.status_code == 428, missing.text
+
+        saved = await client.put(
+            f"/api/projects/{project_id}/wizard/basic_info",
+            json={**payload, "group_relation_confirmation": "self_top"},
+        )
+        assert saved.status_code == 200, saved.text
+        data = saved.json()["steps"]["basic_info"]["data"]
+        assert data["group_relation_confirmation"] == "self_top"
 
     @pytest.mark.asyncio
     async def test_create_rejects_invalid_relation(self, client: AsyncClient):

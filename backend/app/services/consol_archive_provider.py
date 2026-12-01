@@ -25,8 +25,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.consol_operation_models import ConsolOperation
-from app.models.report_generation_models import ConsolArtifact, ReportGenerationRun
+from app.models.report_generation_models import ConsolArtifact
 from app.services.consol_workpaper_shell import WP_CODE, get_consol_workpaper_shell
 
 # 签字/锁定类快照的 trigger_reason（与 consol_snapshot_service._LOCK_REASONS 同口径）。
@@ -54,14 +53,15 @@ async def collect_consol_archive_items(
     """
     items: list[dict[str, Any]] = []
 
-    # 1. succeeded operation ---------------------------------------------------
-    operation = (await db.execute(
-        sa.select(ConsolOperation).where(
-            ConsolOperation.project_id == project_id,
-            ConsolOperation.year == year,
-            ConsolOperation.status == "succeeded",
-        ).order_by(ConsolOperation.finished_at.desc()).limit(1)
-    )).scalar_one_or_none()
+    # 1. 最近一次可发布的完整 succeeded operation ------------------------------
+    from app.services.consol_report_run_service import resolve_published_operation_run
+
+    resolved = await resolve_published_operation_run(db, project_id, year)
+    if resolved is None:
+        operation = None
+        run = None
+    else:
+        operation, run = resolved
 
     if operation is None:
         items.append({
@@ -82,8 +82,7 @@ async def collect_consol_archive_items(
     })
 
     # 2. report run ------------------------------------------------------------
-    run = await _resolve_report_run(db, operation)
-    run_id = (operation.result_refs or {}).get("report_run_id")
+    run_id = str(run.id) if run is not None else None
     if run is None or run.status != "succeeded":
         items.append({
             "kind": "report_run",
@@ -110,6 +109,7 @@ async def collect_consol_archive_items(
                 ConsolArtifact.year == year,
                 ConsolArtifact.kind == kind,
                 ConsolArtifact.status == "ready",
+                ConsolArtifact.report_run_id == (run.id if run is not None else None),
             ).order_by(ConsolArtifact.ready_at.desc()).limit(1)
         )).scalar_one_or_none()
         if artifact is None:
@@ -141,7 +141,14 @@ async def collect_consol_archive_items(
             })
 
     # 4. 签字快照（required source；sign/lock 场景缺失或损坏 ⇒ fail-closed，R9.1/R9.2）--------
-    items.append(await _snapshot_item(db, project_id, year, require_snapshot=require_snapshot))
+    items.append(await _snapshot_item(
+        db,
+        project_id,
+        year,
+        require_snapshot=require_snapshot,
+        operation=operation,
+        run=run,
+    ))
 
     # 5. 薄底稿壳（附件证据 / 审计清单都挂在壳的 wp_id 上，先解析壳）--------------------------
     shell = await get_consol_workpaper_shell(db, project_id)
@@ -171,25 +178,14 @@ async def collect_consol_archive_items(
     return items
 
 
-async def _resolve_report_run(
-    db: AsyncSession, operation: ConsolOperation
-) -> ReportGenerationRun | None:
-    """从 operation.result_refs.report_run_id 取报表运行；id 无效/不存在返回 None。"""
-    run_id = (operation.result_refs or {}).get("report_run_id")
-    if not run_id:
-        return None
-    try:
-        return await db.get(ReportGenerationRun, UUID(str(run_id)))
-    except (ValueError, TypeError):
-        return None
-
-
 async def _snapshot_item(
     db: AsyncSession,
     project_id: UUID,
     year: int,
     *,
     require_snapshot: bool,
+    operation: Any,
+    run: Any,
 ) -> dict[str, Any]:
     """签字快照清单项：取最近一个 sign/lock 快照并校验哈希可还原。
 
@@ -200,35 +196,50 @@ async def _snapshot_item(
     from app.models.phase10_models import ConsolSnapshot
     from app.services.consol_snapshot_service import restore_consol_snapshot
 
-    # 只认 sign/lock 快照作为归档 required source；手工诊断快照不算（R9.1 可 partial）。
-    # 按创建时间倒序取最近一个 sign/lock 快照（trigger_reason 命中或 snapshot_data._locked 为真）。
-    all_rows = (await db.execute(
-        sa.select(ConsolSnapshot).where(
-            ConsolSnapshot.project_id == project_id,
-            ConsolSnapshot.year == year,
-        ).order_by(ConsolSnapshot.created_at.desc())
-    )).scalars().all()
-    sign_snapshot = None
-    for row in all_rows:
-        reason = (row.trigger_reason or "").lower()
-        data = row.snapshot_data or {}
-        if reason in _SIGN_LOCK_REASONS or bool(data.get("_locked")):
-            sign_snapshot = row
-            break
-
-    if sign_snapshot is None:
-        if require_snapshot:
-            return {
-                "kind": "sign_snapshot",
-                "label": "签字快照",
-                "status": "missing",
-                "reason": "没有已签字/锁定的合并快照（归档要求完整签字快照）",
-            }
+    sealed_by_project = dict((operation.result_refs or {}).get("sealed_by_project") or {})
+    sealed_ref = sealed_by_project.get(str(project_id))
+    if not isinstance(sealed_ref, dict) or not sealed_ref.get("snapshot_id"):
         return {
             "kind": "sign_snapshot",
             "label": "签字快照",
-            "status": "not_applicable",
-            "reason": "无签字快照（诊断口径不要求）",
+            "status": "missing" if require_snapshot else "not_applicable",
+            "reason": "最新合并运行尚未重新签字",
+            "operation_id": str(operation.id),
+            "report_run_id": str(run.id),
+        }
+    try:
+        wanted_snapshot_id = UUID(str(sealed_ref["snapshot_id"]))
+    except (TypeError, ValueError):
+        return {
+            "kind": "sign_snapshot",
+            "label": "签字快照",
+            "status": "missing",
+            "reason": "最新合并运行的签字快照引用无效",
+        }
+    sign_snapshot = (await db.execute(
+        sa.select(ConsolSnapshot).where(
+            ConsolSnapshot.id == wanted_snapshot_id,
+            ConsolSnapshot.project_id == project_id,
+            ConsolSnapshot.year == year,
+        )
+    )).scalar_one_or_none()
+    if sign_snapshot is None:
+        return {
+            "kind": "sign_snapshot",
+            "label": "签字快照",
+            "status": "missing",
+            "reason": "最新合并运行引用的签字快照不存在",
+            "snapshot_id": str(wanted_snapshot_id),
+        }
+    reason = (sign_snapshot.trigger_reason or "").lower()
+    data = sign_snapshot.snapshot_data or {}
+    if reason not in _SIGN_LOCK_REASONS and not bool(data.get("_locked")):
+        return {
+            "kind": "sign_snapshot",
+            "label": "签字快照",
+            "status": "missing",
+            "reason": "最新合并运行引用的不是签字/锁定快照",
+            "snapshot_id": str(sign_snapshot.id),
         }
 
     restored = restore_consol_snapshot(sign_snapshot)
@@ -239,6 +250,30 @@ async def _snapshot_item(
             "status": "missing",
             "reason": "签字快照哈希校验失败或不可还原（完整性受损）",
             "snapshot_id": str(sign_snapshot.id),
+        }
+
+    manifest = dict(restored.get("manifest") or {})
+    operation_ref = dict(manifest.get("operation_ref") or {})
+    expected_operation_id = str(operation.id)
+    expected_run_id = str(run.id)
+    snapshot_hash = str(restored.get("hash") or "")
+    binding_matches = (
+        str(operation_ref.get("operation_id") or "") == expected_operation_id
+        and str(operation_ref.get("report_run_id") or "") == expected_run_id
+        and isinstance(sealed_ref, dict)
+        and str(sealed_ref.get("snapshot_id") or "") == str(sign_snapshot.id)
+        and str(sealed_ref.get("snapshot_hash") or "") == snapshot_hash
+        and str(sealed_ref.get("report_run_id") or "") == expected_run_id
+    )
+    if not binding_matches:
+        return {
+            "kind": "sign_snapshot",
+            "label": "签字快照",
+            "status": "missing",
+            "reason": "最新合并运行尚未重新签字，快照与 operation/report run 不一致",
+            "snapshot_id": str(sign_snapshot.id),
+            "operation_id": expected_operation_id,
+            "report_run_id": expected_run_id,
         }
 
     return {

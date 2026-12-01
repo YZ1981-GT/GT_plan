@@ -56,10 +56,16 @@ describe('合并推送 raw SSE 接线', () => {
     expect(index).toContain('for (const eventName of Object.values(CONSOL_PUSH_EVENTS))')
     expect(index).toContain('onConsolPushEvent,')
     expect(index).toContain('{ onReconnect: recoverConsolPushAfterReconnect }')
-    expect(index).toContain('Promise.allSettled([')
-    expect(index).toContain('loadConsolPushStatus()')
-    expect(index).toContain('refreshCurrentAfterConsolPush()')
-    expect(index).toContain('loadGroupTree()')
+    // 重连校准：先提交 fresh 企业树，再并行重查推送状态与当前视图（树提交不能取消并行请求）
+    const reconnect = index.slice(
+      index.indexOf('async function recoverConsolPushAfterReconnect'),
+      index.indexOf('function bindConsolPushEvents'),
+    )
+    expect(reconnect).toContain('await loadGroupTree({')
+    expect(reconnect).toContain('Promise.allSettled([')
+    expect(reconnect.indexOf('await loadGroupTree({')).toBeLessThan(reconnect.indexOf('Promise.allSettled(['))
+    expect(reconnect).toContain('loadConsolPushStatus()')
+    expect(reconnect).toContain('refreshCurrentAfterConsolPush({ treeAlreadyLoaded: true, noteSection, navigationEpoch })')
     // 年度未就绪（null）时不认任何推送事件
     expect(index).toContain('const eventYear = effectiveConsolYear()')
     expect(index).toContain('if (eventYear == null || !isCurrentConsolPushEvent(payload, projectId.value, eventYear)) return')
@@ -78,7 +84,7 @@ describe('合并推送 raw SSE 接线', () => {
     const pushedAt = refresh.indexOf('eventName !== CONSOL_PUSH_EVENTS.pushed')
     expect(failedAt).toBeGreaterThan(0)
     expect(pushedAt).toBeGreaterThan(failedAt)
-    expect(refresh.slice(failedAt, pushedAt)).not.toContain('refreshCurrentAfterConsolPush()')
+    expect(refresh.slice(failedAt, pushedAt)).not.toContain('refreshCurrentAfterConsolPush(')
   })
 
   it('页面过期横幅直接 manual 推送，排队回执后不提前清除权威 stale', () => {

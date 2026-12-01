@@ -6,6 +6,7 @@
  */
 import Decimal from 'decimal.js'
 import type {
+  ConsolPushRun,
   ConsolPushStatus,
   ConsolReportTrialRow,
   ConsolTrialBalanceCheck,
@@ -220,10 +221,18 @@ export function formatTime(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString('zh-CN', { hour12: false })
 }
 
-/** 最近一次推送的一句话说明（无记录 ⇒ 提示从未推送） */
+function describePushRun(run: ConsolPushRun): string {
+  const when = formatTime(run.finished_at || run.started_at)
+  const scope = run.is_full_run === false ? '，仅附注刷新' : ''
+  return `${when}（${run.trigger_label || run.trigger_source}，${runStatusLabel(run.status)}${scope}）`
+}
+
+/** 最近一次推送的一句话说明（无记录 ⇒ 提示从未推送）；最近一次只是附注刷新时补充最近完整推送 */
 export function pushStatusText(status: ConsolPushStatus | null | undefined): string {
   const run = status?.last_run
   if (!run) return '尚未推送过：合并报表与附注还没有按当前分录生成'
-  const when = formatTime(run.finished_at || run.started_at)
-  return `最近推送：${when}（${run.trigger_label || run.trigger_source}，${runStatusLabel(run.status)}）`
+  const text = `最近推送：${describePushRun(run)}`
+  const fullRun = status?.last_full_run
+  if (run.is_full_run !== false || fullRun === undefined) return text
+  return fullRun ? `${text}；最近完整推送：${describePushRun(fullRun)}` : `${text}；尚无完整合并推送`
 }

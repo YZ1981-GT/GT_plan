@@ -39,6 +39,7 @@ from app.services.consol_report_run_service import (
     operation_input_digest,
     published_report_payload,
     report_row_digest,
+    reserve_consol_report_run,
     resolve_published_run,
 )
 from app.services.consol_version_vector import digest_payload
@@ -180,6 +181,20 @@ async def test_materialize_is_idempotent_and_only_succeeded_operation_publishes(
     await db.commit()
     basis = FakeBasis(p.id)
     ctx = context(p.id, op.id)
+    reserved_id = await reserve_consol_report_run(
+        db,
+        p.id,
+        YEAR,
+        operation_id=op.id,
+        operation_revision=1,
+        trigger="manual",
+        triggered_by=None,
+        context=ctx,
+        tree=basis.tree,
+        input_version_vector=VECTOR,
+    )
+    await db.commit()
+    participation_started_at = (await db.get(ReportGenerationRun, reserved_id)).started_at
     calls = 0
 
     async def fake_generate(service, project_id, year, standard, **kwargs):
@@ -208,7 +223,8 @@ async def test_materialize_is_idempotent_and_only_succeeded_operation_publishes(
             triggered_by=None, context=ctx, tree=basis.tree, basis=basis,
             applicable_standard="soe_consolidated",
         )
-    assert first.run_id == second.run_id
+    assert first.run_id == second.run_id == reserved_id
+    assert (await db.get(ReportGenerationRun, reserved_id)).started_at == participation_started_at
     assert calls == 1
     assert first.row_count == 1 and first.row_digest
     row = (await db.execute(sa.select(FinancialReport))).scalar_one()
@@ -234,6 +250,12 @@ async def test_materialize_is_idempotent_and_only_succeeded_operation_publishes(
     selected_run, rows = await published_report_payload(db, p.id, YEAR, "balance_sheet")
     assert selected_run.id == first.run_id
     assert rows[0]["current_period_amount"] == "123.45"
+
+    # notes-only 即使错误残留 report ref，也不能成为正式发布运行。
+    op.operation_type = "push"
+    op.request_payload = {"requested_actions": ["notes"]}
+    await db.flush()
+    assert await resolve_published_run(db, p.id, YEAR) is None
 
 
 @pytest.mark.asyncio
@@ -569,6 +591,8 @@ async def test_formal_refresh_uses_report_run_not_legacy_materialization():
     reconcile = SimpleNamespace(is_reconciled=True, diffs=[], max_abs_diff=Decimal("0"))
     legacy = AsyncMock()
     materialize = AsyncMock(return_value=report)
+    before_write = AsyncMock()
+    notes_refresh = AsyncMock(return_value={"note_status": "persisted"})
     db = AsyncMock()
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
@@ -580,21 +604,23 @@ async def test_formal_refresh_uses_report_run_not_legacy_materialization():
          patch("app.services.consol_cascade_refresh_service.reconcile_worksheet_vs_trial", new=AsyncMock(return_value=reconcile)), \
          patch("app.services.consol_cascade_refresh_service.generate_consol_reports_sync", new=legacy), \
          patch("app.services.consol_report_run_service.materialize_consol_report_run", new=materialize), \
-         patch("app.services.consol_cascade_refresh_service.refresh_notes_exclusive", new=AsyncMock(return_value={"note_status": "persisted"})):
+         patch("app.services.consol_cascade_refresh_service.refresh_notes_exclusive", new=notes_refresh):
         result = await refresh_all(
             db, pid, YEAR, context=ctx, tree=tree, operation_revision=2,
-            triggered_by=None, report_trigger="manual",
+            triggered_by=None, report_trigger="manual", before_write=before_write,
         )
     assert result.report_run_id == report.run_id
     assert result.report_row_digest == "r" * 64
     assert materialize.await_count == 1
     assert materialize.await_args.kwargs["operation_revision"] == 2
     assert materialize.await_args.kwargs["basis"] is basis
+    assert before_write.await_count == 3
+    assert notes_refresh.await_args.kwargs["before_write"] is before_write
     assert legacy.await_count == 0, "正式 operation 不得再走无 run 的 legacy 报表物化"
 
 
 @pytest.mark.asyncio
-async def test_failed_report_run_rolls_back_and_preserves_previous_published_value(db: AsyncSession):
+async def test_failed_report_run_rolls_back_current_value_but_blocks_old_publication(db: AsyncSession):
     p, old_op, old_run = await _published_fixture(db)
     pid = p.id
     old_run_id = old_run.id
@@ -605,6 +631,7 @@ async def test_failed_report_run_rolls_back_and_preserves_previous_published_val
         provenance={"run_id": str(old_run_id)},
     ))
     new_op = operation(pid)
+    new_op.queued_at = datetime.now(timezone.utc) + timedelta(minutes=1)
     db.add(new_op)
     await db.commit()
     new_op_id = new_op.id
@@ -640,4 +667,6 @@ async def test_failed_report_run_rolls_back_and_preserves_previous_published_val
         ReportGenerationRun.project_id == pid,
     ))).scalars().all()
     assert [run.id for run in runs] == [old_run_id]
-    assert (await resolve_published_run(db, pid, YEAR)).id == old_run_id
+    assert await resolve_published_run(db, pid, YEAR) is None, (
+        "较新 full operation 尚未成功时，即使当前槽回滚到旧值也不得重新授权旧 run"
+    )

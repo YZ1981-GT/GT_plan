@@ -70,12 +70,18 @@ def install_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.asyncio
 async def test_request_replay_coalesce_and_conflict(db: AsyncSession, monkeypatch: pytest.MonkeyPatch):
-    p = project(); db.add(p); await db.commit(); install_snapshot(monkeypatch)
+    p = project()
+    db.add(p)
+    await db.commit()
+    install_snapshot(monkeypatch)
     first = await service.request_operation(
         db, project_id=p.id, year=YEAR, operation_type="push",
         idempotency_key="request-one", trigger_source="formula_changed", requested_actions=("notes",),
     )
     await db.commit()
+    first_payload = service.operation_payload(first.operation)
+    assert first_payload["requested_actions"] == ["notes"]
+    assert first_payload["is_full_run"] is False
     second = await service.request_operation(
         db, project_id=p.id, year=YEAR, operation_type="refresh_all",
         idempotency_key="request-two", trigger_source="manual", requested_actions=("report",),
@@ -85,7 +91,10 @@ async def test_request_replay_coalesce_and_conflict(db: AsyncSession, monkeypatc
     assert second.operation.revision == 2
     assert second.operation.operation_type == "refresh_all"
     assert set(second.operation.idempotency_keys) == {"request-one", "request-two"}
-    assert second.operation.request_payload["requested_actions"] == ["notes", "report"]
+    assert second.operation.request_payload["requested_actions"] == []
+    assert second.operation.request_payload["fallback_actions"] == ["report"]
+    second_payload = service.operation_payload(second.operation)
+    assert second_payload["fallback_actions"] == ["report"]
 
     replay = await service.request_operation(
         db, project_id=p.id, year=YEAR, operation_type="refresh_all",
@@ -103,7 +112,10 @@ async def test_request_replay_coalesce_and_conflict(db: AsyncSession, monkeypatc
 async def test_claim_blocks_pending_then_expired_lease_is_reclaimed(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch,
 ):
-    p = project(); db.add(p); await db.commit(); install_snapshot(monkeypatch)
+    p = project()
+    db.add(p)
+    await db.commit()
+    install_snapshot(monkeypatch)
     first = await service.request_operation(
         db, project_id=p.id, year=YEAR, operation_type="push",
         idempotency_key="claim-one", trigger_source="manual",
@@ -153,7 +165,10 @@ async def test_claim_blocks_pending_then_expired_lease_is_reclaimed(
 
 @pytest.mark.asyncio
 async def test_cancel_and_legacy_partial_payload(db: AsyncSession, monkeypatch: pytest.MonkeyPatch):
-    p = project(); db.add(p); await db.commit(); install_snapshot(monkeypatch)
+    p = project()
+    db.add(p)
+    await db.commit()
+    install_snapshot(monkeypatch)
     created = await service.request_operation(
         db, project_id=p.id, year=YEAR, operation_type="refresh_all",
         idempotency_key="cancel-me", trigger_source="manual",
@@ -171,10 +186,14 @@ async def test_cancel_and_legacy_partial_payload(db: AsyncSession, monkeypatch: 
             {"step": "notes", "status": "failed"},
         ], errors=[{"step": "notes", "error": "injected"}], result_refs={}, metrics={},
     )
-    db.add(partial); await db.commit()
+    db.add(partial)
+    await db.commit()
     payload = service.legacy_refresh_payload(partial)
     assert payload["status"] == "completed"
     assert payload["operation_status"] == "partial"
+    assert payload["requested_actions"] == []
+    assert payload["fallback_actions"] == []
+    assert payload["is_full_run"] is True
     assert payload["errors"][0]["step"] == "notes"
 
 
@@ -202,16 +221,31 @@ async def test_refresh_runner_publishes_report_run_ref_with_existing_refs_preser
         report_run_id=report_run_id, report_row_digest="r" * 64,
     )
     complete = AsyncMock(return_value=True)
+    reserve = AsyncMock(return_value=report_run_id)
+    fence = AsyncMock()
+    db = AsyncMock()
     with patch("app.services.consol_cascade_refresh_service.refresh_all", new=AsyncMock(return_value=refresh_result)) as refresh, \
+         patch("app.services.consol_push_service._advisory_lock", new=AsyncMock()) as advisory, \
+         patch("app.services.consol_push_service._assert_target_unlocked", new=AsyncMock()) as unlocked, \
+         patch("app.services.consol_report_run_service.reserve_consol_report_run", new=reserve), \
+         patch("app.services.consol_report_run_service.assert_latest_target_participation", new=fence), \
          patch.object(runner, "_post_vector", new=AsyncMock(return_value=v)), \
          patch.object(runner, "complete_operation", new=complete):
         result = await runner._execute_refresh(
-            AsyncMock(), operation, claim,
+            db, operation, claim,
             ConsolContext(project_id=pid, year=YEAR, run_id=op_id, tree_fingerprint="a" * 64),
             SimpleNamespace(node_key="ROOT:consol"), 0.0,
         )
+        await refresh.await_args.kwargs["before_write"]()
     assert result.status == "succeeded"
     assert refresh.await_args.kwargs["operation_revision"] == 3
+    assert callable(refresh.await_args.kwargs["before_write"])
+    reserve.assert_awaited_once()
+    assert reserve.await_args.kwargs["operation_id"] == op_id
+    assert advisory.await_count == 2 and unlocked.await_count == 2
+    fence.assert_awaited_once_with(
+        db, pid, YEAR, operation_id=op_id, operation_revision=3,
+    )
     refs = complete.await_args.kwargs["result_refs"]
     assert refs["report_run_id"] == str(report_run_id)
     assert refs["report_row_digest"] == "r" * 64
@@ -236,6 +270,8 @@ async def test_push_runner_publishes_source_and_parent_report_run_refs():
     v = vector()
     operation = SimpleNamespace(
         id=op_id, trigger_source="formula_changed", triggered_by=None,
+        request_payload={"requested_actions": []},
+        operation_type="push",
         version_vector=v.model_dump(mode="json"),
     )
     push_result = SimpleNamespace(
@@ -255,6 +291,7 @@ async def test_push_runner_publishes_source_and_parent_report_run_refs():
         )
     assert result.status == "succeeded"
     assert push.await_args.kwargs["operation_revision"] == 2
+    assert push.await_args.kwargs["requested_actions"] == ()
     refs = complete.await_args.kwargs["result_refs"]
     assert refs["report_run_ids"] == push_result.report_run_ids
     assert refs["report_row_digests"] == push_result.report_row_digests
@@ -262,3 +299,101 @@ async def test_push_runner_publishes_source_and_parent_report_run_refs():
     assert refs["report_row_digest"] == "s" * 64
     assert refs["input_revision"] == 2
     assert "push_run_id" in refs and "post_version_vector" in refs
+
+
+@pytest.mark.asyncio
+async def test_push_runner_passes_exact_notes_action():
+    from app.services import consol_operation_runner as runner
+
+    pid, op_id = uuid.uuid4(), uuid.uuid4()
+    claim = service.OperationClaim(
+        operation_id=op_id, project_id=pid, year=YEAR, operation_type="push",
+        lease_owner=uuid.uuid4(), revision=1,
+    )
+    v = vector()
+    operation = SimpleNamespace(
+        id=op_id, trigger_source="formula_changed", triggered_by=None,
+        request_payload={"requested_actions": ["notes"]}, operation_type="push",
+        version_vector=v.model_dump(mode="json"),
+    )
+    push_result = SimpleNamespace(
+        run_id=uuid.uuid4(), status="succeeded", warnings=[], steps=[],
+        pushed_projects=[str(pid)], report_run_ids={}, report_row_digests={},
+    )
+    with patch("app.services.consol_push_service.push", new=AsyncMock(return_value=push_result)) as push, \
+         patch.object(runner, "_post_vector", new=AsyncMock(return_value=v)), \
+         patch.object(runner, "complete_operation", new=AsyncMock(return_value=True)):
+        result = await runner._execute_push(
+            AsyncMock(), operation, claim,
+            ConsolContext(project_id=pid, year=YEAR, run_id=op_id, tree_fingerprint="a" * 64),
+            SimpleNamespace(node_key="ROOT:consol"), 0.0,
+        )
+    assert result.status == "succeeded"
+    assert push.await_args.kwargs["requested_actions"] == ("notes",)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("actions", [("future_action",), ("notes", "report")])
+async def test_push_runner_preserves_nonlocal_actions_for_safe_fallback_warning(actions):
+    """runner 透传规范化请求动作，由 push 单点执行 full 并留下安全降级 warning。"""
+    from app.services import consol_operation_runner as runner
+
+    pid, op_id = uuid.uuid4(), uuid.uuid4()
+    claim = service.OperationClaim(
+        operation_id=op_id, project_id=pid, year=YEAR, operation_type="push",
+        lease_owner=uuid.uuid4(), revision=1,
+    )
+    v = vector()
+    operation = SimpleNamespace(
+        id=op_id, trigger_source="formula_changed", triggered_by=None,
+        request_payload={"requested_actions": list(reversed(actions))},
+        operation_type="push", version_vector=v.model_dump(mode="json"),
+    )
+    push_result = SimpleNamespace(
+        run_id=uuid.uuid4(), status="succeeded", warnings=["已按完整四步执行"], steps=[],
+        pushed_projects=[str(pid)], report_run_ids={}, report_row_digests={},
+    )
+    with patch("app.services.consol_push_service.push", new=AsyncMock(return_value=push_result)) as push, \
+         patch.object(runner, "_post_vector", new=AsyncMock(return_value=v)), \
+         patch.object(runner, "complete_operation", new=AsyncMock(return_value=True)):
+        result = await runner._execute_push(
+            AsyncMock(), operation, claim,
+            ConsolContext(project_id=pid, year=YEAR, run_id=op_id, tree_fingerprint="a" * 64),
+            SimpleNamespace(node_key="ROOT:consol"), 0.0,
+        )
+
+    assert result.status == "succeeded"
+    assert push.await_args.kwargs["requested_actions"] == tuple(sorted(actions))
+
+
+@pytest.mark.asyncio
+async def test_push_runner_replays_merged_fallback_actions_for_warning():
+    """queued full 吸收未知动作后，worker 仍把原动作交给 push 留下降级 warning。"""
+    from app.services import consol_operation_runner as runner
+
+    pid, op_id = uuid.uuid4(), uuid.uuid4()
+    claim = service.OperationClaim(
+        operation_id=op_id, project_id=pid, year=YEAR, operation_type="push",
+        lease_owner=uuid.uuid4(), revision=1,
+    )
+    v = vector()
+    operation = SimpleNamespace(
+        id=op_id, trigger_source="manual", triggered_by=None,
+        request_payload={"requested_actions": [], "fallback_actions": ["future_action"]},
+        operation_type="push", version_vector=v.model_dump(mode="json"),
+    )
+    push_result = SimpleNamespace(
+        run_id=uuid.uuid4(), status="succeeded", warnings=["已按完整四步执行"], steps=[],
+        pushed_projects=[str(pid)], report_run_ids={}, report_row_digests={},
+    )
+    with patch("app.services.consol_push_service.push", new=AsyncMock(return_value=push_result)) as push, \
+         patch.object(runner, "_post_vector", new=AsyncMock(return_value=v)), \
+         patch.object(runner, "complete_operation", new=AsyncMock(return_value=True)):
+        result = await runner._execute_push(
+            AsyncMock(), operation, claim,
+            ConsolContext(project_id=pid, year=YEAR, run_id=op_id, tree_fingerprint="a" * 64),
+            SimpleNamespace(node_key="ROOT:consol"), 0.0,
+        )
+
+    assert result.status == "succeeded"
+    assert push.await_args.kwargs["requested_actions"] == ("future_action",)

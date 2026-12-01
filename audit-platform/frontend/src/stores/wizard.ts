@@ -27,6 +27,8 @@ export interface BasicInfo {
   relation_to_parent: string
   ultimate_company_name: string
   ultimate_company_code: string
+  /** 三码自引用确认，仅在 top / ultimate 组合经用户明确确认后发送。 */
+  group_relation_confirmation?: 'self_top' | 'self_ultimate' | null
   signing_partner_id: string | null
   manager_id: string | null
   budget_hours: number | null

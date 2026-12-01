@@ -40,11 +40,13 @@ describe('集团合并工作台动作真实语义', () => {
   })
 
   it('正式报表与实时预览分栏，正式导出固定到 report run 的 immutable artifact', () => {
+    const contentLoader = read('components/consolidation/composables/useConsolContentLoaders.ts')
     expect(index).toContain('value="published"')
     expect(index).toContain('value="preview"')
-    expect(index).toContain("mode: requestedMode")
-    expect(index).toContain('envelope?.report_run_id')
-    expect(index).toContain("`${base}|${consolReportMode.value}|${consolReportRunId.value || 'latest'}`")
+    expect(contentLoader).toContain("mode: request.mode")
+    expect(contentLoader).toContain("mode: options.reportMode.value")
+    expect(contentLoader).toContain('envelope?.report_run_id')
+    expect(contentLoader).toContain("`${base}|${request.mode}|${request.runId || 'latest'}`")
     expect(index).toContain('createConsolArtifact(')
     expect(index).toContain('consolArtifactDownloadUrl(')
     expect(index).toContain(':disabled="!consolReportIsPublished"')
