@@ -1758,7 +1758,7 @@ backend/app/services/qc_engine.py  959
 #     2026-10-26 audit-year-calendar-fallback-ratchet 浠诲姟 8.2锛氱粍浠跺勾搴︽敼涓哄涓?> 璺敱 > 椤圭洰淇℃伅鍚庯紝
 #     3 涓す鍏疯ˉ椤圭洰瀹¤骞村害銆佸姞銆岄」鐩湭璁剧疆瀹¤骞村害涓嶅啓瀛楁瑕嗙洊銆嶇敤渚嬶紙+27锛夈€?
 #     鎷嗗垎鏂瑰悜锛氭寜 A16 妯″紡 / 閫氱敤妯″紡 / 绛惧瓧涓庡瓧娈佃鐩栦笁缁勬媶鏂囦欢锛屽叡浜々鎶藉埌 __tests__ 杈呭姪妯″潡銆?
-audit-platform/frontend/src/components/workpaper/__tests__/WorkpaperWordEditor.spec.ts  1956
+audit-platform/frontend/src/components/workpaper/__tests__/WorkpaperWordEditor.spec.ts  2054
 #   procedure_task_transition_service.py 鈥斺€?鍘嗗彶澶ф枃浠讹紙HEAD 宸?918 琛屼笖鏈櫥璁帮紝浠讳綍鏀瑰姩閮戒細琚棬绂佹嫆锛夈€?
 #     2026-10-27 procedure-chain-hardening-and-java-contracts R22锛氳浆娲剧殑浠诲姟鍘嗗彶 / outbox 鏀硅杞淳鍓嶇殑鐪熷疄鐘舵€侊紙+1锛夈€?
 #     鎷嗗垎鏂瑰悜锛氱姸鎬佽浆鎹紙assign / reassign / submit 鈥︼級涓庡啓鍏ワ紙浠诲姟鍘嗗彶 + 鏈夊簭 outbox + 绮剧‘鎶曞奖锛変袱鍧楋紝鍐欏叆鍧楁娊鎴愮嫭绔嬫ā鍧椼€?

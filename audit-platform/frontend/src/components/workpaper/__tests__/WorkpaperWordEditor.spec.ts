@@ -10,7 +10,7 @@
  *
  * Validates: Requirements 3（跳转页模式 — 主/补分离）
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 // Mock vue-router
@@ -138,6 +138,12 @@ function createWrapper(props: any = {}) {
     },
   })
 }
+
+// 🔴 CI fix: jsdom 不支持 <a>.click() 触发的导航（下载触发 "Not implemented: navigation"）。
+// 全局 mock HTMLAnchorElement.prototype.click 防止 stderr 噪音让 CI vitest 非零退出。
+const _origAnchorClick = HTMLAnchorElement.prototype.click
+beforeEach(() => { HTMLAnchorElement.prototype.click = vi.fn() })
+afterAll(() => { HTMLAnchorElement.prototype.click = _origAnchorClick })
 
 describe('WorkpaperWordEditor — 主/补分离', () => {
   beforeEach(() => {

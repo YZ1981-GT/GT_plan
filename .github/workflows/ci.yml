@@ -69,6 +69,12 @@ jobs:
           python scripts/seed/init_tables.py
           psql -h localhost -U test -d audit_test -c "ALTER TABLE service_identities ALTER COLUMN id SET DEFAULT gen_random_uuid();"
           psql -h localhost -U test -d audit_test -c "DROP TABLE IF EXISTS ai_chat_action_receipts, ai_chat_tool_calls, ai_chat_attachments, ai_chat_runs CASCADE;"
+          # 🔴 2026-12-01：ORM create_all 建的 sys_dept 不含 code 列（ORM 在 V270 才删列，
+          # 但 Department 模型已移除 code）。V212 的 CREATE TABLE IF NOT EXISTS 跳过已存在
+          # 的表，后续 CREATE INDEX ON sys_dept(code) 在缺列的表上报错。
+          # init_tables.py 有 _ensure_pre_migration_legacy_shape 补列逻辑，但连续数轮
+          # CI 仍在此处红 ⇒ 加 psql 显式兜底，幂等安全。
+          psql -h localhost -U test -d audit_test -c "ALTER TABLE sys_dept ADD COLUMN IF NOT EXISTS code VARCHAR(50) NULL;"
           python -c "import asyncio,sys; from app.core.migration_runner import MigrationRunner; r=asyncio.run(MigrationRunner(database_url='postgresql+asyncpg://test:test@localhost:5432/audit_test').run_pending()); print('migrations executed:', len(r.executed), 'failed:', [f.version for f in r.failed]); sys.exit(1 if r.failed else 0)"
       - name: Run tests (exclude integration/e2e)
         run: |
@@ -117,6 +123,7 @@ jobs:
           python scripts/seed/init_tables.py
           psql -h localhost -U postgres -d test_audit -c "ALTER TABLE service_identities ALTER COLUMN id SET DEFAULT gen_random_uuid();"
           psql -h localhost -U postgres -d test_audit -c "DROP TABLE IF EXISTS ai_chat_action_receipts, ai_chat_tool_calls, ai_chat_attachments, ai_chat_runs CASCADE;"
+          psql -h localhost -U postgres -d test_audit -c "ALTER TABLE sys_dept ADD COLUMN IF NOT EXISTS code VARCHAR(50) NULL;"
           python -c "import asyncio,sys; from app.core.migration_runner import MigrationRunner; r=asyncio.run(MigrationRunner(database_url='postgresql+asyncpg://postgres:postgres@localhost:5432/test_audit').run_pending()); print('migrations executed:', len(r.executed), 'failed:', [f.version for f in r.failed]); sys.exit(1 if r.failed else 0)"
       # 调整模块验收库（真双事务并发 / 非 superuser RLS / outbox 派发不自锁）：从刚建好的
       # test_audit 克隆结构 + V235 + 探针角色。原先 CI 里不建它，GT_ADJ_ACCEPT_DB_URL 一族

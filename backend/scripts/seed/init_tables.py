@@ -95,6 +95,9 @@ def _ensure_pre_migration_legacy_shape() -> None:
             conn.execute(
                 text("ALTER TABLE sys_dept ADD COLUMN IF NOT EXISTS code VARCHAR(50) NULL")
             )
+            print("  ✅ sys_dept.code 列已补齐（V212 迁移前置条件）")
+        else:
+            print("  ℹ️  V270 已执行，sys_dept.code 列无需补齐")
 
 
 _ensure_pre_migration_legacy_shape()

@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.base import PermissionLevel, ProjectUserRole, UserRole
-from app.models.core import ProjectUser, User
+from app.models.core import Department, ProjectUser, User
 from app.routers.formula_push import router
 from app.services.formula_push.bindings import get_binding, supported_wp_codes
 from tests._formula_push_env import CASH_OPENING, YEAR, base_entries, make_env
@@ -25,7 +25,7 @@ from tests._formula_push_env import CASH_OPENING, YEAR, base_entries, make_env
 
 @pytest_asyncio.fixture
 async def env(monkeypatch):
-    async with make_env(monkeypatch, extra_tables=(User.__table__, ProjectUser.__table__)) as e:
+    async with make_env(monkeypatch, extra_tables=(User.__table__, ProjectUser.__table__, Department.__table__)) as e:
         yield e
 
 

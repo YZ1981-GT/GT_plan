@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { ref, computed } from 'vue'
 
 // ─── Mock API ───
 const mockGet = vi.fn()
@@ -25,6 +26,25 @@ vi.mock('@/services/workpaperApi', () => ({
     { wp_code: 'C21', wp_id: 'wp-c21-id', id: 'idx-c21' },
     { wp_code: 'C21-1', wp_id: 'wp-c21-1-id', id: 'idx-c21-1' },
   ]),
+}))
+
+// 🔴 CI fix: useEntrySyncReadiness 经 workpaperSyncApi → @/utils/http（axios）发请求，
+// 不走 apiProxy mock，触发网络隔离守卫。mock 整个 composable 返回惰性空值。
+vi.mock('../sync/useEntrySyncReadiness', () => ({
+  useEntrySyncReadiness: () => ({
+    readiness: ref(null),
+    loadState: ref('ready'),
+    errorMessage: ref(''),
+    presentation: computed(() => ({
+      showModeSwitch: false,
+      modeOptions: [],
+      defaultMode: 'html',
+      showCapabilityNotice: false,
+      capabilityNoticeType: 'info',
+      capabilityNoticeMessage: '',
+    })),
+    refresh: vi.fn(),
+  }),
 }))
 
 vi.mock('vue-router', () => ({
