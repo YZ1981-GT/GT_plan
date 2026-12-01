@@ -262,7 +262,7 @@ def precheck(
                 continue
             sha, size = sha256_and_size(abs_path)
             problems.append(
-                f"run {rid}: artifact content mismatch for {rel} "
+                f"run {rid}: SHA-256/size mismatch for {rel} "
                 f"(recorded sha256={art.get('sha256')} size={art.get('size')}, "
                 f"recomputed sha256={sha} size={size}；换行形态差异已被容忍，故这是实质内容变化)"
             )
