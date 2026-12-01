@@ -1121,7 +1121,7 @@ class TestGetAllLedgerEntriesStablePagination:
             batch = await svc.get_all_ledger_entries(
                 FAKE_PROJECT_ID, YEAR, page=page, page_size=page_size,
             )
-            total = batch["total"]
+            total = batch["total"] if total is None else total  # 只有首页查 COUNT，后续页返回 0
             for row in batch["items"]:
                 debit_sum += float(row["debit_amount"] or 0)
                 credit_sum += float(row["credit_amount"] or 0)
