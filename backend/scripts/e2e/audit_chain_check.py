@@ -35,6 +35,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
+# 中文 Windows 控制台默认 GBK：阶段 8 的明细里有 🔁 等字符，不强制 UTF-8 会
+# UnicodeEncodeError 直接中断（与 seed_formula_e2e.py 同一处理）。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):  # 非 TextIOWrapper（被重定向到管道等）
+        pass
+
 PASS, WARN, FAIL = "通过", "提示", "未通过"
 CENT = Decimal("0.01")
 
@@ -344,12 +352,15 @@ async def stage7(ctx: Ctx, db, rows: list[dict]) -> None:
 # ─── 阶段 8 Word 附注与出具门禁 ─────────────────────────────────────────────
 
 
-def _docx_texts(data: bytes) -> tuple[str, int, int]:
+def _docx_texts(data: bytes) -> tuple[str, int, int, list[str]]:
     doc = zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml").decode("utf-8")
     paras = re.findall(r"<w:p[ >].*?</w:p>", doc, flags=re.S)
     heads = sum(1 for p in paras if re.search(r'w:outlineLvl w:val="\d"', p))
+    section_bookmarks = re.findall(
+        r'<w:bookmarkStart[^>]*w:name="note_section_([^"]+)"', doc
+    )
     full = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", doc))
-    return full, heads, doc.count("<w:tbl>")
+    return full, heads, doc.count("<w:tbl>"), section_bookmarks
 
 
 async def stage8(ctx: Ctx, db, docx_out: str | None) -> None:
@@ -358,8 +369,20 @@ async def stage8(ctx: Ctx, db, docx_out: str | None) -> None:
         "order by 1", ctx.project_id, ctx.year)
     ctx.add(8, "附注无过期章节（出具门禁）", PASS if not stale else FAIL, f"过期 {len(stale)} 节（附注页「🔁 全部刷新」）",
             [r["note_section"] for r in stale])
-    sections = await db.fetchval(
-        "select count(*) from disclosure_notes where project_id=$1 and year=$2 and not is_deleted", ctx.project_id, ctx.year)
+    active_sections = [r["note_section"] for r in await db.fetch(
+        "select note_section from disclosure_notes where project_id=$1 and year=$2 and not is_deleted",
+        ctx.project_id, ctx.year,
+    )]
+    # Word 导出会按模板变体 + 报表口径过滤章节。分母必须与导出器同源，不能拿项目内全部活动章节比较：
+    # standalone 项目可能保留 consolidated_only 章节作为模板存量，但导出器会正确排除它们。
+    from app.services.note_section_catalog import note_applies_to_report_scope
+
+    report_scope = ctx.standard.removeprefix(f"{ctx.template}_") or "standalone"
+    eligible_sections = [
+        code for code in active_sections
+        if note_applies_to_report_scope(code, ctx.template, report_scope)
+    ]
+    sections = len(eligible_sections)
     try:
         data = http(ctx, "POST", f"/api/disclosure-notes/{ctx.project_id}/{ctx.year}/export-word", {}, raw=True)
     except urllib.error.HTTPError as exc:
@@ -368,9 +391,29 @@ async def stage8(ctx: Ctx, db, docx_out: str | None) -> None:
     if docx_out:
         Path(docx_out).parent.mkdir(parents=True, exist_ok=True)
         Path(docx_out).write_bytes(data)
-    full, heads, tables = _docx_texts(data)
+    full, heads, tables, section_bookmarks = _docx_texts(data)
     ctx.add(8, "附注 Word 可导出", PASS, f"{len(data):,} 字节，表格 {tables} 张" + (f"，已存 {docx_out}" if docx_out else ""))
-    ctx.add(8, "Word 每个章节标题带大纲级别", PASS if heads >= sections else FAIL, f"标题 {heads} / 章节 {sections}")
+    bookmark_set = set(section_bookmarks)
+    expected_set = set(eligible_sections)
+    missing_sections = sorted(expected_set - bookmark_set)
+    extra_sections = sorted(bookmark_set - expected_set)
+    duplicate_sections = sorted({code for code in section_bookmarks if section_bookmarks.count(code) > 1})
+    exact = (
+        heads == sections
+        and len(section_bookmarks) == sections
+        and not missing_sections
+        and not extra_sections
+        and not duplicate_sections
+    )
+    ctx.add(
+        8,
+        "Word 每个章节标题带大纲级别",
+        PASS if exact else FAIL,
+        f"标题 {heads} / 章节 {sections} / 章节书签 {len(section_bookmarks)}",
+        [f"缺章节：{code}" for code in missing_sections]
+        + [f"多章节：{code}" for code in extra_sections]
+        + [f"重复章节：{code}" for code in duplicate_sections],
+    )
     leftovers = [t for t in ("{{", "}}", "[待填", "TODO", "None", "nan") if t in full]
     ctx.add(8, "Word 无残留占位符", PASS if not leftovers else FAIL, "、".join(leftovers) or "无")
     amounts = await db.fetch(

@@ -1,7 +1,7 @@
 {
   "version": "2026-1",
   "auto_generated": true,
-  "generated_at": "2026-10-27T15:55:46.969324",
+  "generated_at": "2026-12-01T08:45:29.559558",
   "generator": "scripts/generate_note_template_bindings.py",
   "coverage_note": "自动生成版本（前置 P-1 未完成）；50+ 变动表 binding 待审计师手工标注。本版仅自动绑定 期末/期初/上年/账龄/账面/原值/折旧/减值 等可静态推导列；本期增减/计提比例/公式列均留 manual placeholder + todo。",
   "valid_sources": [
@@ -59,14 +59,14 @@
       "total_sections": 190,
       "sections_with_tables": 120,
       "sections_with_binding": 75,
-      "binding_cells": 2611,
+      "binding_cells": 2577,
       "coverage_ratio": 0.39473684210526316
     },
     "listed": {
       "total_sections": 206,
       "sections_with_tables": 138,
       "sections_with_binding": 89,
-      "binding_cells": 3080,
+      "binding_cells": 3060,
       "coverage_ratio": 0.4320388349514563
     },
     "merged_sections": 163
@@ -19008,7 +19008,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19035,7 +19036,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19049,7 +19051,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19076,7 +19079,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19090,7 +19094,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19117,7 +19122,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19136,7 +19142,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19163,7 +19170,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19177,7 +19185,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19204,7 +19213,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19223,7 +19233,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19250,7 +19261,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19264,7 +19276,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19291,7 +19304,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19305,7 +19319,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19332,7 +19347,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19351,7 +19367,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19378,7 +19395,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19392,7 +19410,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19419,7 +19438,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -19433,7 +19453,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "current_year_increase": {
                   "source": "manual",
@@ -19460,7 +19481,8 @@
                     "1631"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             }
@@ -23582,8 +23604,8 @@
               "semantic": "closing_balance"
             },
             {
-              "text": "期初余额",
-              "semantic": "opening_balance"
+              "text": "年初余额",
+              "semantic": "manual_text"
             }
           ],
           "rows": {
@@ -23599,16 +23621,6 @@
                   ],
                   "mode": "auto",
                   "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -23618,16 +23630,6 @@
                 "closing_balance": {
                   "source": "trial_balance",
                   "field": "audited_amount",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
                   "account_codes": [
                     "1811",
                     "2901"
@@ -23657,8 +23659,8 @@
               "semantic": "closing_balance"
             },
             {
-              "text": "期初余额",
-              "semantic": "opening_balance"
+              "text": "年初余额",
+              "semantic": "manual_text"
             },
             {
               "text": "备注",
@@ -23672,16 +23674,6 @@
                 "closing_balance": {
                   "source": "trial_balance",
                   "field": "audited_amount",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
                   "account_codes": [
                     "1811",
                     "2901"
@@ -23703,16 +23695,6 @@
                   ],
                   "mode": "auto",
                   "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -23722,16 +23704,6 @@
                 "closing_balance": {
                   "source": "trial_balance",
                   "field": "audited_amount",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
                   "account_codes": [
                     "1811",
                     "2901"
@@ -23753,16 +23725,6 @@
                   ],
                   "mode": "auto",
                   "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -23778,16 +23740,6 @@
                   ],
                   "mode": "auto",
                   "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -23797,16 +23749,6 @@
                 "closing_balance": {
                   "source": "trial_balance",
                   "field": "audited_amount",
-                  "account_codes": [
-                    "1811",
-                    "2901"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
                   "account_codes": [
                     "1811",
                     "2901"
@@ -24915,15 +24857,6 @@
             "短期薪酬": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -24941,30 +24874,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "离职后福利-设定提存计划": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -24982,30 +24897,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "辞退福利": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -25023,30 +24920,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "一年内到期的其他福利": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -25064,30 +24943,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "其他": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -25105,15 +24966,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -29813,15 +29665,6 @@
             "资本（或股本）溢价": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -29839,30 +29682,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "其他资本公积": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -29880,15 +29705,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -29900,15 +29716,6 @@
             "其中：国有独享资本公积": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -29926,15 +29733,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             }
@@ -30115,15 +29913,6 @@
             "法定盈余公积金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -30141,30 +29930,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "任意盈余公积金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -30182,30 +29953,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "储备基金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -30223,30 +29976,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "企业发展基金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -30264,30 +29999,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "其他": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -30305,15 +30022,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -31790,7 +31498,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "fair_value": {
                   "source": "trial_balance",
@@ -31799,7 +31508,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -31808,7 +31518,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -31822,7 +31533,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "fair_value": {
                   "source": "trial_balance",
@@ -31831,7 +31543,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -31840,7 +31553,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -31854,7 +31568,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "fair_value": {
                   "source": "trial_balance",
@@ -31863,7 +31578,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -31872,7 +31588,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -31886,7 +31603,8 @@
                     "2601"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "fair_value": {
                   "source": "trial_balance",
@@ -31895,7 +31613,8 @@
                     "2601"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -31904,7 +31623,8 @@
                     "2601"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -32742,7 +32462,8 @@
                     "1001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -32751,7 +32472,8 @@
                     "1001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -32956,7 +32678,8 @@
                     "2202"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -32965,7 +32688,8 @@
                     "2202"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -32998,7 +32722,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -33007,7 +32732,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33040,7 +32766,8 @@
                     "2241"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -33049,7 +32776,8 @@
                     "2241"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33176,7 +32904,8 @@
                     "1012"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -33187,7 +32916,8 @@
                     "1012"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33277,7 +33007,8 @@
                     "1122"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -33286,7 +33017,8 @@
                     "1122"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33376,7 +33108,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -33385,7 +33118,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33475,7 +33209,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -33484,7 +33219,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33574,7 +33310,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -33583,7 +33320,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -60560,14 +60298,6 @@
             "短期薪酬": {
               "row_type": "data",
               "binding": {
-                "prior_year_value": {
-                  "source": "prior_year_note",
-                  "field": "value",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -60585,29 +60315,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "离职后福利-设定提存计划": {
               "row_type": "data",
               "binding": {
-                "prior_year_value": {
-                  "source": "prior_year_note",
-                  "field": "value",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -60625,29 +60338,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "辞退福利": {
               "row_type": "data",
               "binding": {
-                "prior_year_value": {
-                  "source": "prior_year_note",
-                  "field": "value",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -60665,29 +60361,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "一年内到期的其他福利": {
               "row_type": "data",
               "binding": {
-                "prior_year_value": {
-                  "source": "prior_year_note",
-                  "field": "value",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -60705,15 +60384,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "2211"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -65696,15 +65366,6 @@
             "股本溢价": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -65722,30 +65383,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "其他资本公积": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -65763,15 +65406,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4002"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -66692,15 +66326,6 @@
             "法定盈余公积": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -66718,30 +66343,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "任意盈余公积": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -66759,30 +66366,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "储备基金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -66800,30 +66389,12 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
             "企业发展基金": {
               "row_type": "data",
               "binding": {
-                "opening_balance": {
-                  "source": "trial_balance",
-                  "field": "opening_balance",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
-                },
                 "current_year_increase": {
                   "source": "manual",
                   "field": "value",
@@ -66841,15 +66412,6 @@
                   ],
                   "mode": "manual",
                   "todo": "待 P-1 审计师手工标注（变动列/计提比例/公式列）"
-                },
-                "closing_balance": {
-                  "source": "trial_balance",
-                  "field": "audited_amount",
-                  "account_codes": [
-                    "4101"
-                  ],
-                  "mode": "auto",
-                  "agg": "sum"
                 }
               }
             },
@@ -68488,7 +68050,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -68497,7 +68060,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -68511,7 +68075,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -68520,7 +68085,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -68534,7 +68100,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -68543,7 +68110,8 @@
                     "2502"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -68557,7 +68125,8 @@
                     "2601"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance": {
                   "source": "trial_balance",
@@ -68566,7 +68135,8 @@
                     "2601"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69092,7 +68662,8 @@
                     "2202"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -69101,7 +68672,8 @@
                     "2202"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69134,7 +68706,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -69143,7 +68716,8 @@
                     "2001"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69176,7 +68750,8 @@
                     "2241"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "opening_balance": {
                   "source": "trial_balance",
@@ -69185,7 +68760,8 @@
                     "2241"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69312,7 +68888,8 @@
                     "1012"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -69323,7 +68900,8 @@
                     "1012"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69413,7 +68991,8 @@
                     "1122"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -69422,7 +69001,8 @@
                     "1122"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -69512,7 +69092,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "closing_balance_col3": {
                   "source": "trial_balance",
@@ -69521,7 +69102,8 @@
                     "2501"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },

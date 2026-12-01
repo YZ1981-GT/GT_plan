@@ -1389,6 +1389,16 @@ const reportTypesLoaded = ref(false)
 const reportTypesCacheKey = ref<string | null>(null)
 
 async function loadReportTypes() {
+  // 全局入口没有项目上下文：直接使用静态目录。向后端传空 project_id 会得到 422，
+  // 且该请求没有任何可用的项目级语义。
+  if (!props.projectId) {
+    reportTypes.value = Object.entries(REPORT_SUBTYPE_LABELS_FALLBACK).map(([type, label]) => ({
+      type, label, count: countFormulas(type),
+    }))
+    reportTypesLoaded.value = true
+    reportTypesCacheKey.value = currentProjectCacheKey.value
+    return
+  }
   // 缓存按 project key 隔离：切项目后缓存键不等 → 判未命中、重新加载（需求 10.1）。
   if (reportTypesLoaded.value && cacheKeyMatches(reportTypesCacheKey.value, currentProjectCacheKey.value)) return
   const reqKey = currentProjectCacheKey.value

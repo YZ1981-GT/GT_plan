@@ -501,3 +501,34 @@ async def test_dispatch_resolver_swallows_exceptions():
         ctx,
     )
     assert val is None
+
+
+@pytest.mark.asyncio
+async def test_trial_balance_missing_sum_requires_explicit_zero_policy():
+    """非空 TB 中错码不能静默归零；只有显式可选科目策略才把加总空集解释为 0。"""
+    ctx = _ctx()
+    ctx["_tb_cache"]["1001"] = {"audited": 1.0, "opening": 1.0, "unadjusted": 1.0}
+    binding = {
+        "source": "trial_balance",
+        "field": "audited_amount",
+        "account_codes": ["9999"],
+        "agg": "sum",
+    }
+    assert await resolve_trial_balance(binding, ctx) is None
+    assert await resolve_trial_balance({**binding, "missing_policy": "zero"}, ctx) == 0.0
+
+
+@pytest.mark.asyncio
+async def test_trial_balance_zero_policy_does_not_apply_to_empty_cache_or_non_additive_agg():
+    """数据源为空与非加总聚合继续 fail-closed，不因 zero policy 伪造结果。"""
+    binding = {
+        "source": "trial_balance",
+        "field": "audited_amount",
+        "account_codes": ["1631"],
+        "agg": "sum",
+        "missing_policy": "zero",
+    }
+    assert await resolve_trial_balance(binding, _ctx()) is None
+    ctx = _ctx()
+    ctx["_tb_cache"]["1001"] = {"audited": 1.0, "opening": 1.0, "unadjusted": 1.0}
+    assert await resolve_trial_balance({**binding, "agg": "first"}, ctx) is None

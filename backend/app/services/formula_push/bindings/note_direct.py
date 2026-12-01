@@ -61,6 +61,21 @@ _ROLLFORWARD_LABELS: dict[str, dict[str, tuple[str, str]]] = {
     "M6": {"soe": ("本期期末余额", "上年年末余额"), "listed": ("期末未分配利润", "调整前上期末未分配利润")},
 }
 
+#: 附注主表是「期初余额 / 本期增加 / 本期减少 / 期末余额」四列的**变动表**，且底稿科目只有一个
+#: ⇒ 只写「合计」行（``match_total``），明细行是手工拆分项（法定/任意/储备…），不能由科目余额整额填。
+#:
+#: 🔴 不登记会怎样（2026-11-30 重庆医药集团医疗器械_2025 真库实证）：
+#:   ``code_note_rows`` 只出一行 ``label="盈余公积"``，``note_writer.find_row`` 用包含匹配命中
+#:   **第一个明细行**「法定盈余公积金」⇒ 该明细被写成科目全额、其余明细为空、合计 = sum(detail) 不变；
+#:   而 ``refresh-all-bindings`` 走 binding 行级取数，把同一科目灌进**每一行**
+#:   （八、62 合计 155,630,008.80 = 31,126,001.76 × 5、八、60 7,802,751.32 = 3,901,375.66 × 2、
+#:   八、40 22,380,102.25 = 4,476,020.45 × 5）。
+_ROLLFORWARD_TOTAL_ONLY: dict[str, dict[str, str]] = {
+    "M4": {"soe": "合计", "listed": "合计"},
+    "M5": {"soe": "合计", "listed": "合计"},
+    "J1": {"soe": "合计", "listed": "合计"},
+}
+
 #: 附注主表是「分组 + 组内小计」的底稿 → 小计行定位（``分组标题›小计``，见 ``note_total_push.find_total_by_label``）。
 #: N1 递延所得税资产写「未经抵销的递延所得税资产和递延所得税负债」表资产段的「小计」：表里资产段 / 负债段各有一个
 #: 「小计」，原来规则按表名「递延所得税资产」校验章节标题 ⇒ 恒「八、31 是递延所得税资产和递延所得税负债章节」跳过。
@@ -324,6 +339,9 @@ class NoteDirectBinding:
         group = _GROUP_TOTAL_LABELS.get(self.wp_code, {}).get(template_type)
         if group is not None and len(self.account_prefixes) == 1:
             return _group_total_rows(self.wp_code, self.account_prefixes[0], group, tb_data)
+        total_only = _ROLLFORWARD_TOTAL_ONLY.get(self.wp_code, {}).get(template_type)
+        if total_only is not None and len(self.account_prefixes) == 1:
+            return _rollforward_total_rows(self.wp_code, self.account_prefixes[0], total_only, tb_data)
         labels = _ROLLFORWARD_LABELS.get(self.wp_code, {}).get(template_type)
         if labels is not None and len(self.account_prefixes) == 1:
             return _rollforward_rows(self.wp_code, self.account_prefixes[0], labels, tb_data)
@@ -353,6 +371,20 @@ class NoteDirectBinding:
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
         return []
+
+
+def _rollforward_total_rows(
+    wp_code: str, code: str, label: str, tb_data: Mapping[str, Mapping[str, Decimal]],
+) -> list[dict]:
+    """多列变动表只写「合计」行的期末 / 上期两列，明细行不写（避免同一科目被写进每个明细行而翻倍）。"""
+    ending, ending_ok = _tb_value(tb_data, code, "期末余额")
+    opening, opening_ok = _tb_value(tb_data, code, "年初余额")
+    return [{
+        "key": f"{wp_code}-note-total-only", "label": label, "note_label": label,
+        "is_total": False, "is_memo": False, "match_total": True,
+        "ending": ending, "ending_resolved": ending_ok,
+        "opening": opening, "opening_resolved": opening_ok,
+    }]
 
 
 def _rollforward_rows(
