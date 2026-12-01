@@ -1,0 +1,46 @@
+{
+  "_doc": [
+    "知识库检索金标准查询集（eval_knowledge_retrieval.py 消费）。",
+    "relevance 判定：分块 content_text 包含 terms 中任意一个子串即视为相关（二值）。",
+    "这是**词法代理真值**，不是人工标注：当前索引只有试算表/调整分录的结构化行，",
+    "没有散文语料（knowledge_documents 为 0 行），所以只能以科目名做客观锚点。",
+    "等知识文档入库后，应补充人工标注的语义查询。",
+    "eval_project 默认取「重药控股安徽有限公司 2025」（206 个分块，真实数据）。"
+  ],
+  "eval_project": "0ec33ac9-3de5-4e65-b3bf-f9dccd7b2a49",
+  "queries": [
+    {"query": "应收账款", "terms": ["应收账款"], "kind": "exact"},
+    {"query": "坏账准备", "terms": ["坏账准备"], "kind": "exact"},
+    {"query": "存货跌价准备", "terms": ["存货跌价准备"], "kind": "exact"},
+    {"query": "递延所得税资产", "terms": ["递延所得税资产"], "kind": "exact"},
+    {"query": "长期股权投资", "terms": ["长期股权投资"], "kind": "exact"},
+    {"query": "使用权资产", "terms": ["使用权资产"], "kind": "exact"},
+    {"query": "合同负债", "terms": ["合同负债"], "kind": "exact"},
+    {"query": "营业收入", "terms": ["营业收入"], "kind": "exact"},
+    {"query": "管理费用", "terms": ["管理费用"], "kind": "exact"},
+    {"query": "研发费用", "terms": ["研发费用"], "kind": "exact"},
+
+    {"query": "坏账准备-应收账款", "terms": ["坏账准备-应收账款"], "kind": "detail"},
+    {"query": "坏账准备-应收票据", "terms": ["坏账准备-应收票据"], "kind": "detail"},
+    {"query": "坏账准备-其他应收款", "terms": ["坏账准备-其他应收款"], "kind": "detail"},
+    {"query": "使用权资产累计折旧", "terms": ["使用权资产累计折旧"], "kind": "detail"},
+    {"query": "投资性房地产累计摊销", "terms": ["投资性房地产累计摊销"], "kind": "detail"},
+
+    {"query": "公司欠供应商的货款", "terms": ["应付账款"], "kind": "paraphrase"},
+    {"query": "股东投入的注册资本", "terms": ["实收资本"], "kind": "paraphrase"},
+    {"query": "按账龄计提的应收款减值", "terms": ["坏账准备"], "kind": "paraphrase"},
+    {"query": "租赁办公楼的资产", "terms": ["使用权资产"], "kind": "paraphrase"},
+    {"query": "向银行借的短期资金", "terms": ["短期借款"], "kind": "paraphrase"},
+    {"query": "员工工资和社保", "terms": ["应付职工薪酬"], "kind": "paraphrase"},
+    {"query": "增值税和所得税", "terms": ["应交税费"], "kind": "paraphrase"},
+    {"query": "存货贬值损失", "terms": ["存货跌价准备"], "kind": "paraphrase"},
+    {"query": "商誉减值", "terms": ["商誉"], "kind": "paraphrase"},
+    {"query": "历年累积未分配的利润", "terms": ["未分配利润"], "kind": "paraphrase"},
+
+    {"query": "预收账款", "terms": ["预收账款"], "kind": "exact"},
+    {"query": "预计负债", "terms": ["预计负债"], "kind": "exact"},
+    {"query": "长期待摊费用", "terms": ["长期待摊费用"], "kind": "exact"},
+    {"query": "其他综合收益", "terms": ["其他综合收益"], "kind": "exact"},
+    {"query": "专项储备", "terms": ["专项储备"], "kind": "exact"}
+  ]
+}

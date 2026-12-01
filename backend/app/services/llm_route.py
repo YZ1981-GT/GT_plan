@@ -304,6 +304,7 @@ async def route_rerank(
     documents: list[str],
     *,
     top_n: int | None = None,
+    instruction: str | None = None,
     timeout: float = 20.0,
 ) -> list[RerankScore]:
     """重排按路由顺序调用：可转移错误换下一个候选并冷却，其余错误原样抛出。
@@ -318,7 +319,8 @@ async def route_rerank(
             continue
         try:
             scores = await rerank(
-                candidate.config, query, documents, top_n=top_n, timeout=timeout
+                candidate.config, query, documents,
+                top_n=top_n, instruction=instruction, timeout=timeout,
             )
         except LLMRuntimeError as exc:
             if not exc.failover:

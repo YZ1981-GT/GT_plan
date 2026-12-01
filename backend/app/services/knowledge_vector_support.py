@@ -11,6 +11,7 @@ spec enterprise-embedding-rerank-closure：
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from sqlalchemy import select
@@ -27,6 +28,71 @@ RERANK_RECALL_FACTOR = 3
 RERANK_RECALL_CAP = 50
 #: 单篇送重排的正文上限（分块 500 字；词法层给的是片段）—— 控制请求体积
 RERANK_MAX_DOC_CHARS = 2000
+#: 知识库检索任务指令：query 侧 embedding 与 rerank 共用同一口径。
+#: 只对指令感知模型生效（``llm_runtime.supports_embedding_instruction`` /
+#: ``supports_rerank_instruction``）；document 侧（建索引）不加，两侧必须不对称。
+KB_RETRIEVAL_INSTRUCTION = "给定中文审计知识库查询，检索能回答该问题的段落"
+#: RRF 的秩平滑常数（原论文与多数实现取 60）：越大越弱化名次差异。
+RRF_K = 60
+#: markdown 表格行：以 ``|`` 开头且至少两个 ``|``（表头/分隔行/数据行同形）。
+_TABLE_ROW = re.compile(r"^\s*\|.*\|")
+
+
+def chunk_markdown_table(text: str, chunk_size: int) -> list[str] | None:
+    """整篇都是 markdown 表格时按**行**切块，表头（含分隔行）随每块重复。
+
+    为什么不能按字符切：审计底稿的试算表/调整分录明细是表格，按 500 字符硬切会把一行
+    科目从中间劈开，向量化后既不是完整科目也不是完整金额；表头不随行重复，切出来的块
+    也没有列含义。
+
+    只处理「整篇都是表格」的情形：混合正文时按字符切虽然不理想，但不会丢内容；按行切
+    会把表格之外的行丢掉。不是表格返回 ``None``，由调用方走固定切分。
+    """
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) < 3 or not all(_TABLE_ROW.match(line) for line in lines):
+        return None
+    header, body = lines[:2], lines[2:]
+    chunks: list[str] = []
+    current = list(header)
+    for row in body:
+        candidate = current + [row]
+        if len("\n".join(candidate)) > chunk_size and len(current) > len(header):
+            chunks.append("\n".join(current))
+            current = list(header) + [row]
+        else:
+            current = candidate
+    if len(current) > len(header):
+        chunks.append("\n".join(current))
+    return chunks or None
+
+
+def rrf_fuse(
+    runs: list[list[dict[str, Any]]], *, key: Any, k: int = RRF_K
+) -> list[dict[str, Any]]:
+    """Reciprocal Rank Fusion：按**名次**而非原始分数合并多路召回。
+
+    为什么必须按名次：向量余弦分数量级是 1e-3（企业网关实测 0.002~0.004），BM25 分数是
+    另一个量级，直接按分数合并会让一路系统性压掉另一路。RRF 只用名次，天然免疫量纲差异。
+
+    同一分块在多路命中时累加 ``1/(k + rank)``；返回按融合分降序，``score`` 取融合分，
+    原分保存在 ``recall_score``（重排后 ``score`` 会被重排分覆盖，口径与 ``rerank_hits`` 一致）。
+    """
+    fused: dict[Any, dict[str, Any]] = {}
+    for run in runs:
+        for rank, hit in enumerate(run):
+            identity = key(hit)
+            contribution = 1.0 / (k + rank + 1)
+            existing = fused.get(identity)
+            if existing is None:
+                item = dict(hit)
+                item["recall_score"] = hit.get("score")
+                item["rrf_score"] = contribution
+                item["score"] = contribution
+                fused[identity] = item
+            else:
+                existing["rrf_score"] += contribution
+                existing["score"] = existing["rrf_score"]
+    return sorted(fused.values(), key=lambda hit: hit["rrf_score"], reverse=True)
 
 
 def recall_size(top_k: int, rerank_enabled: bool) -> int:
@@ -119,7 +185,9 @@ async def rerank_hits(
         return hits
     documents = [str(hit.get("content") or "")[:RERANK_MAX_DOC_CHARS] for hit in hits]
     try:
-        scores = await ai_svc.rerank(text, documents, route=route)
+        scores = await ai_svc.rerank(
+            text, documents, route=route, instruction=KB_RETRIEVAL_INSTRUCTION
+        )
     except Exception as exc:  # noqa: BLE001 - fail-open：保持召回顺序
         logger.warning("重排失败，保持召回顺序：%s: %s", type(exc).__name__, exc)
         return hits

@@ -124,21 +124,25 @@ class TestBusinessDataSource:
 
     @pytest.mark.asyncio
     async def test_fetch_texts_trial_balance(self, mock_db_session):
-        """TrialBalance 数据正确提取。"""
+        """TrialBalance 数据正确提取（四表重构后的真实字段）。"""
         mock_tb = MagicMock()
         mock_tb.id = uuid4()
-        mock_tb.account_code = "1122"
+        mock_tb.year = 2024
+        mock_tb.company_code = "C001"
+        mock_tb.standard_account_code = "1122"
         mock_tb.account_name = "应收账款"
-        mock_tb.period = "2024-12"
-        mock_tb.opening_balance = 1000000.0
-        mock_tb.closing_balance = 1200000.0
+        mock_tb.account_category = "asset"
+        mock_tb.unadjusted_amount = 1000000.0
+        mock_tb.aje_adjustment = 100000.0
+        mock_tb.rje_adjustment = 0.0
+        mock_tb.audited_amount = 1200000.0
 
         call_count = [0]
 
         async def execute_side_effect(*args, **kwargs):
             call_count[0] += 1
             mock_res = MagicMock()
-            # TrialBalance is the 3rd query (after DocumentScan and AdjustmentEntry)
+            # TrialBalance is the 3rd query (after DocumentScan and Adjustment)
             if call_count[0] == 3:
                 mock_res.scalars.return_value = MagicMock(
                     all=MagicMock(return_value=[mock_tb])
@@ -160,6 +164,106 @@ class TestBusinessDataSource:
         assert source_id == mock_tb.id
         assert "1122" in text
         assert "应收账款" in text
+
+    @pytest.mark.asyncio
+    async def test_fetch_texts_adjustment_header(self, mock_db_session):
+        """Adjustment 头表数据正确提取（description 是人工说明，检索价值最高）。"""
+        mock_adj = MagicMock()
+        mock_adj.id = uuid4()
+        mock_adj.adjustment_no = "AJE-001"
+        mock_adj.adjustment_type = "aje"
+        mock_adj.description = "补提坏账准备"
+        mock_adj.account_code = "1122"
+        mock_adj.account_name = "应收账款"
+        mock_adj.debit_amount = 100.0
+        mock_adj.credit_amount = 0.0
+
+        call_count = [0]
+
+        async def execute_side_effect(*args, **kwargs):
+            call_count[0] += 1
+            mock_res = MagicMock()
+            if call_count[0] == 2:  # 第 2 个查询是 Adjustment
+                mock_res.scalars.return_value = MagicMock(
+                    all=MagicMock(return_value=[mock_adj])
+                )
+            else:
+                mock_res.scalars.return_value = MagicMock(
+                    all=MagicMock(return_value=[])
+                )
+            return mock_res
+
+        mock_db_session.execute = execute_side_effect
+
+        source = BusinessDataSource(mock_db_session)
+        texts = await source.fetch_texts(uuid4())
+
+        assert len(texts) == 1
+        source_type, source_id, text = texts[0]
+        assert source_type == KnowledgeSourceType.adjustment
+        assert source_id == mock_adj.id
+        assert "AJE-001" in text and "补提坏账准备" in text
+
+    @pytest.mark.asyncio
+    async def test_fetch_texts_runs_on_real_model_instances(self):
+        """用**真实 ORM 实例**跑一遍：MagicMock 对任意属性都返回 mock，字段漂移因此长期无人发现。
+
+        2026-12-01 真库重建 18/23 分区失败，根因就是本文件的字段引用（TrialBalance.account_code /
+        AdjustmentEntry.entry_description）早已不存在，而全部用例都在 MagicMock 上跑。
+        """
+        from decimal import Decimal
+
+        from app.models.ai_models import DocumentScan, DocumentType
+        from app.models.audit_platform_models import AccountCategory, Adjustment, AdjustmentType, TrialBalance
+
+        project_id = uuid4()
+        doc = DocumentScan(
+            id=uuid4(), project_id=project_id, file_path="/tmp/x.pdf",
+            file_name="采购合同.pdf", document_type=DocumentType.contract,
+        )
+        adj = Adjustment(
+            id=uuid4(), project_id=project_id, year=2025, company_code="C001",
+            adjustment_no="AJE-001", adjustment_type=AdjustmentType.aje,
+            description="补提坏账准备", account_code="1122", account_name="应收账款",
+            debit_amount=Decimal("100.00"), credit_amount=Decimal("0"),
+            entry_group_id=uuid4(),
+        )
+        tb = TrialBalance(
+            id=uuid4(), project_id=project_id, year=2025, company_code="C001",
+            standard_account_code="1122", account_name="应收账款",
+            account_category=AccountCategory.asset,
+            unadjusted_amount=Decimal("1000"), aje_adjustment=Decimal("100"),
+            rje_adjustment=Decimal("0"), audited_amount=Decimal("1100"),
+        )
+
+        class _Rows:
+            def __init__(self, rows):
+                self._rows = rows
+
+            def scalars(self):
+                return SimpleNamespace(all=lambda: self._rows)
+
+        class _Session:
+            def __init__(self, batches):
+                self._batches = list(batches)
+
+            async def execute(self, *args, **kwargs):
+                return _Rows(self._batches.pop(0))
+
+        texts = await BusinessDataSource(_Session([[doc], [adj], [tb]])).fetch_texts(project_id)
+
+        assert [t[0] for t in texts] == [
+            KnowledgeSourceType.document_scan,
+            KnowledgeSourceType.adjustment,
+            KnowledgeSourceType.trial_balance,
+        ]
+        assert "采购合同.pdf" in texts[0][2]
+        assert "补提坏账准备" in texts[1][2]
+        assert "1122" in texts[2][2] and "1100" in texts[2][2]
+        # 枚举必须按 .value 渲染：f"{AccountCategory.asset}" 会输出 "AccountCategory.asset"，
+        # 把类名噪声写进索引正文，稀释向量语义
+        assert "（asset）" in texts[2][2] and "AccountCategory" not in texts[2][2]
+        assert "（aje）" in texts[1][2] and "AdjustmentType" not in texts[1][2]
 
 
 class TestKnowledgeIndexServiceRegistry:
@@ -216,9 +320,9 @@ class TestKnowledgeIndexServiceRegistry:
         from unittest.mock import patch
 
         with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
+            service._ai_svc, "embedding_batch", new_callable=AsyncMock
         ) as mock_embed:
-            mock_embed.return_value = [0.1] * 768
+            mock_embed.side_effect = lambda texts, *a, **k: [[0.1] * 768 for _ in texts]
             count = await service.build_index(project_id=uuid4())
 
         assert count == 0  # Empty project
