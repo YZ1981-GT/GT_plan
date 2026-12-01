@@ -258,9 +258,19 @@ def test_text_anchor_check_wired_into_ci():
 
 def _pg_texts() -> list[str]:
     import psycopg2
+    from sqlalchemy.engine import make_url
 
-    conn = psycopg2.connect(dbname="audit_platform", user="postgres", password="postgres",
-                            host="localhost", port=5432, connect_timeout=5)
+    from app.core.config import settings
+
+    url = make_url(str(settings.DATABASE_URL))
+    conn = psycopg2.connect(
+        dbname=url.database,
+        user=url.username,
+        password=url.password,
+        host=url.host or "localhost",
+        port=url.port or 5432,
+        connect_timeout=5,
+    )
     conn.set_session(readonly=True, autocommit=True)
     try:
         cur = conn.cursor()

@@ -542,13 +542,13 @@
     ".kiro/specs/_archive/17-2026-10-03-verified-batch/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/g0-4-host-consumes-unified-path/index.json": "61db3d288a1b69eac3e61d31b6c0432500a75b97143556d9efe6f1d2226a5a7b",
     ".kiro/specs/_archive/180-workpaper-html-onlyoffice-bidirectional-writeback-closure/tasks.md": "a8e6e108ca1d84d11c2fe58fb2330a93b2d5387a2800e4cc0f45dd6be826b90c",
     "audit-platform/frontend/scripts/discover-workpaper-sync-mounts.mjs": "511567d6aa9877ee3cb79b614124c2b2243fe988579e9ee757d4aea2134a7994",
-    "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2",
+    "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf",
     "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "30d734a233969f6f2f85569eee36ded5045a790218b30f88e0889ba0aefeece5",
     "audit-platform/frontend/src/components/workpaper/sync/useD2SyncBridge.ts": "77c1690a4352236b99f668834c047c216c8f3014891d942dc7edbab269f8b727",
-    "backend/app/models/workpaper_sync_models.py": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc",
+    "backend/app/models/workpaper_sync_models.py": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171",
     "backend/app/routers/d2_sync_router.py": "5a53630704cdda1d5d2b9bb364f5fd99d6315edc6ca6483b0fd17838fb40e129",
-    "backend/app/routers/wp_onlyoffice_router.py": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2",
-    "backend/app/routers/wp_sync_router.py": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6",
+    "backend/app/routers/wp_onlyoffice_router.py": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa",
+    "backend/app/routers/wp_sync_router.py": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300",
     "backend/app/services/guidance_gid.py": "1a1538ce4760c6195bfaa8d358989a6bd686ecd11d232260ace5fc9037645ba1",
     "backend/app/services/guidance_handoff_consumer_service.py": "99bb29b2321796419a9bad07109f57ea018bb2d9ec1f65595c93f2ed4f955c5f",
     "backend/app/services/workpaper_sync/adapters/registry.py": "70b0e239e8c87f16793e2a422f28f08de8952a3919e26512147875c7a2f95158",
@@ -564,7 +564,7 @@
     "backend/app/services/workpaper_sync/request_application.py": "5155652aa5da4cbf5761d8249a3d602661afb428b3bfe210b055b1ca31bf87a0",
     "backend/app/services/workpaper_sync/resolution.py": "74e94c68315b5c999e86cdfec21e7ec5fb5ad728bf00fbc1680d156db5af9c86",
     "backend/app/services/workpaper_sync/retention.py": "8e38e39089cb57afffeff05b06bf3285d5b7a9dd3d59a209a58e50af64543368",
-    "backend/app/services/workpaper_sync/rooms.py": "0ff9525aec3e77b622d5aec989557c9829c2dd532cbf55e5f08ff7c1c475fb9c",
+    "backend/app/services/workpaper_sync/rooms.py": "9a7f5fca4b60c2d63451d80e38f407eb6686d7f1cdfdb288f929f963f4598e55",
     "backend/data/guidance/contracts/gc0/compatibility_matrix.json": "ff719040a9eff963c55abb7d36eacb2aeb8484640468a425b1cdfae094b6fa44",
     "backend/data/guidance/contracts/gc0/evidence/gc0_evidence.json": "81fd35a249108b99cad9638237cc245595ce177dc28aa36944b1ce091e7e2794",
     "backend/data/guidance/contracts/gc0/fixtures/ack_accepted.json": "499ce1e3c02be04f6ef019cd8385c9eeeb3cf8fb58e40ea50f1b50062522cc2c",
@@ -580,22 +580,22 @@
     "backend/data/guidance/contracts/gc0/schema.json": "6d447d3242365619481b2d1c12305859eafdc7023094f0f033d216795eb51d72",
     "backend/data/guidance/contracts/ghandoff/evidence/ghandoff_consumer_evidence.json": "5a8d6b4cfd27cf0235ca408a19fcef1295805386d93bbb45ceaa70f7c2a870d6",
     "backend/data/guidance/contracts/gid/evidence/gid_evidence.json": "58ac9e0923854e1b04d599d12e68008622e89c4402cf237bf7606a91f15c7b85",
-    "backend/data/workpaper_sync_entry_manifest.json": "cc6cfa65e7824dbe5a7e2d5423f2c995c630232d0510a76c545d1e1edbc647de",
-    "backend/data/workpaper_sync_entry_overlay.json": "ceac30098f73ca85c3dac586e4f7fffce101f77e35fcaf9b671a0ffa76ebc7bd",
+    "backend/data/workpaper_sync_entry_manifest.json": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569",
+    "backend/data/workpaper_sync_entry_overlay.json": "07c692bd9db6a1fa9526c08288d52fcd621eaf3b0a9e71d16d98d50398b12829",
     "backend/data/workpaper_sync_program_milestone_definitions.json": "21988137c70a59b316902aaa37129c0c6f7644ebe9916f654c7bbaddd3a33e89",
-    "backend/data/workpaper_writer_inventory.json": "1ae4819996e97ef6921cbe7babde5bed0969eda4e8309515e29ead16e8db83cd",
+    "backend/data/workpaper_writer_inventory.json": "2ca9a4e2761cd6351b0f29198d610dd742fb86881233dab6a9f5af530a61f142",
     "backend/scripts/check/check_workpaper_writer_revision_gate.py": "ec06b9a62e75164fd9d17216917ccf2b17eae801501ae4354986e0ac5a83c734",
     "backend/scripts/gen/generate_workpaper_sync_manifest.py": "c2dec7f7a028e7f83c403daa9fd9fd57ca0c4d911f48121d2994136ba765ccd5",
     "docs/operations/workpaper-html-onlyoffice-bidirectional-writeback-master-control.md": "b67ab929ceb16cf315a87a7da39706e21c4c5c71258d84e609e7471170588154"
   },
-  "manifest_digest": "36b4cec6cbd0680e5b37cadcc2db40a4eceeb0421f2aa036dd407521e23e5740",
+  "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
   "manifest_facts": {
     "capability_counts": {
       "bidirectional": 112
     },
     "entry_count": 197,
     "independent_entry_count": 145,
-    "manifest_digest": "36b4cec6cbd0680e5b37cadcc2db40a4eceeb0421f2aa036dd407521e23e5740",
+    "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
     "profile_consistent": true,
     "reviewed_entries": {
       "xlsx/b60/gt-b60-bundle": {
@@ -648,8 +648,8 @@
       }
     },
     "self_consistent": true,
-    "source_current": false,
-    "source_reason": "manifest_projection_differs_from_source"
+    "source_current": true,
+    "source_reason": null
   },
   "milestones": [
     {
@@ -1271,7 +1271,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1283,7 +1283,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1291,11 +1291,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1349,7 +1349,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1361,7 +1361,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1369,11 +1369,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1427,7 +1427,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1439,7 +1439,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1447,11 +1447,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1505,7 +1505,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1517,7 +1517,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1525,11 +1525,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1583,7 +1583,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1595,7 +1595,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1603,11 +1603,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1661,7 +1661,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1673,7 +1673,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1681,11 +1681,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1739,7 +1739,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1751,7 +1751,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1759,11 +1759,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1817,7 +1817,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1829,7 +1829,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -1837,11 +1837,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -1964,7 +1964,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2013,7 +2013,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2062,7 +2062,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2111,7 +2111,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2160,7 +2160,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2209,7 +2209,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2258,7 +2258,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2307,7 +2307,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2420,7 +2420,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2469,7 +2469,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2518,7 +2518,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2567,7 +2567,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2616,7 +2616,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2665,7 +2665,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2714,7 +2714,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2763,7 +2763,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2875,7 +2875,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2923,7 +2923,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -2971,7 +2971,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3019,7 +3019,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3067,7 +3067,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3115,7 +3115,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3163,7 +3163,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3211,7 +3211,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3306,7 +3306,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3318,7 +3318,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3326,11 +3326,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3394,7 +3394,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3406,7 +3406,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3414,11 +3414,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3482,7 +3482,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3494,7 +3494,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3502,11 +3502,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3570,7 +3570,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3582,7 +3582,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3590,11 +3590,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3658,7 +3658,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3670,7 +3670,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3678,11 +3678,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3746,7 +3746,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3758,7 +3758,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3766,11 +3766,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3834,7 +3834,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3846,7 +3846,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3854,11 +3854,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -3922,7 +3922,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3934,7 +3934,7 @@
               },
               {
                 "path": "backend/app/models/workpaper_sync_models.py",
-                "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
               },
               {
                 "path": "backend/app/routers/d2_sync_router.py",
@@ -3942,11 +3942,11 @@
               },
               {
                 "path": "backend/app/routers/wp_onlyoffice_router.py",
-                "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
               },
               {
                 "path": "backend/app/routers/wp_sync_router.py",
-                "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
               },
               {
                 "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4037,7 +4037,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4049,7 +4049,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -4057,11 +4057,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4111,7 +4111,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4161,7 +4161,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4210,7 +4210,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4251,7 +4251,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4263,7 +4263,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -4271,11 +4271,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4333,7 +4333,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4345,7 +4345,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -4353,11 +4353,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4407,7 +4407,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4457,7 +4457,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4506,7 +4506,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4547,7 +4547,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4559,7 +4559,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -4567,11 +4567,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4629,7 +4629,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4641,7 +4641,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -4649,11 +4649,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4703,7 +4703,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4753,7 +4753,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4802,7 +4802,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4843,7 +4843,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4855,7 +4855,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -4863,11 +4863,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4925,7 +4925,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4937,7 +4937,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -4945,11 +4945,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -4999,7 +4999,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5049,7 +5049,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5098,7 +5098,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5139,7 +5139,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5151,7 +5151,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -5159,11 +5159,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5221,7 +5221,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5233,7 +5233,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -5241,11 +5241,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5295,7 +5295,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5345,7 +5345,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5394,7 +5394,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5435,7 +5435,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5447,7 +5447,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -5455,11 +5455,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5517,7 +5517,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5529,7 +5529,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -5537,11 +5537,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5591,7 +5591,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5641,7 +5641,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5690,7 +5690,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5731,7 +5731,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5743,7 +5743,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -5751,11 +5751,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5813,7 +5813,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5825,7 +5825,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -5833,11 +5833,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5887,7 +5887,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5937,7 +5937,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -5986,7 +5986,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6027,7 +6027,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6039,7 +6039,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -6047,11 +6047,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6109,7 +6109,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6121,7 +6121,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -6129,11 +6129,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6183,7 +6183,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6233,7 +6233,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6282,7 +6282,7 @@
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6323,7 +6323,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6335,7 +6335,7 @@
             },
             {
               "path": "backend/app/models/workpaper_sync_models.py",
-              "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+              "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
             },
             {
               "path": "backend/app/routers/d2_sync_router.py",
@@ -6343,11 +6343,11 @@
             },
             {
               "path": "backend/app/routers/wp_onlyoffice_router.py",
-              "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+              "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
             },
             {
               "path": "backend/app/routers/wp_sync_router.py",
-              "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+              "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
             },
             {
               "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6455,7 +6455,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6467,7 +6467,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6475,11 +6475,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6533,7 +6533,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6545,7 +6545,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6553,11 +6553,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6611,7 +6611,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6623,7 +6623,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6631,11 +6631,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6689,7 +6689,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6701,7 +6701,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6709,11 +6709,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6767,7 +6767,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6779,7 +6779,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6787,11 +6787,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6845,7 +6845,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6857,7 +6857,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6865,11 +6865,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -6923,7 +6923,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6935,7 +6935,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -6943,11 +6943,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7001,7 +7001,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -7013,7 +7013,7 @@
                       },
                       {
                         "path": "backend/app/models/workpaper_sync_models.py",
-                        "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                        "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                       },
                       {
                         "path": "backend/app/routers/d2_sync_router.py",
@@ -7021,11 +7021,11 @@
                       },
                       {
                         "path": "backend/app/routers/wp_onlyoffice_router.py",
-                        "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                        "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7148,7 +7148,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7197,7 +7197,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7246,7 +7246,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7295,7 +7295,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7344,7 +7344,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7393,7 +7393,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7442,7 +7442,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7491,7 +7491,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7604,7 +7604,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7653,7 +7653,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7702,7 +7702,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7751,7 +7751,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7800,7 +7800,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7849,7 +7849,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7898,7 +7898,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -7947,7 +7947,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8059,7 +8059,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8107,7 +8107,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8155,7 +8155,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8203,7 +8203,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8251,7 +8251,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8299,7 +8299,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8347,7 +8347,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8395,7 +8395,7 @@
                       },
                       {
                         "path": "backend/app/routers/wp_sync_router.py",
-                        "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                        "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                       },
                       {
                         "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8490,7 +8490,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8502,7 +8502,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8510,11 +8510,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8578,7 +8578,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8590,7 +8590,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8598,11 +8598,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8666,7 +8666,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8678,7 +8678,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8686,11 +8686,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8754,7 +8754,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8766,7 +8766,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8774,11 +8774,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8842,7 +8842,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8854,7 +8854,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8862,11 +8862,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -8930,7 +8930,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8942,7 +8942,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -8950,11 +8950,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -9018,7 +9018,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -9030,7 +9030,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -9038,11 +9038,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -9106,7 +9106,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "a7cc234203faecc33c9d67c796961e6f75eac224a5a1d3b4f0d0b70ac73a65b2"
+                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -9118,7 +9118,7 @@
                   },
                   {
                     "path": "backend/app/models/workpaper_sync_models.py",
-                    "sha256": "1880af682e0663bd877b1a11afaaba02aa7704dd6ba66f6f921977ba98d372dc"
+                    "sha256": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171"
                   },
                   {
                     "path": "backend/app/routers/d2_sync_router.py",
@@ -9126,11 +9126,11 @@
                   },
                   {
                     "path": "backend/app/routers/wp_onlyoffice_router.py",
-                    "sha256": "e28442ae4e75ab1df74c258d062244fbf483155b8c713f708770df133f8a77a2"
+                    "sha256": "8d3514c919e8d07511d1c22c4b01afad23eec949c47482b42ef5b086a13c4eaa"
                   },
                   {
                     "path": "backend/app/routers/wp_sync_router.py",
-                    "sha256": "6133afc33198a072823ad71a1df503a4dcb1d01c08a9c631b52837e5b1e8aaf6"
+                    "sha256": "0a3d6169f7a888d09697d83a7462b06e5a339970cdbab290902867e4f4482300"
                   },
                   {
                     "path": "backend/app/services/workpaper_sync/callback_route.py",
@@ -9169,11 +9169,6 @@
     },
     {
       "blockers": [
-        {
-          "predicate_id": "published-entry.manifest-integrity",
-          "reason_code": "manifest_projection_differs_from_source",
-          "result": "stale"
-        },
         {
           "predicate_id": "published-entry.render-materialize-extract-evidence",
           "reason_code": "per_entry_request_path_evidence_missing",
@@ -9219,7 +9214,7 @@
             },
             "entry_count": 197,
             "independent_entry_count": 145,
-            "manifest_digest": "36b4cec6cbd0680e5b37cadcc2db40a4eceeb0421f2aa036dd407521e23e5740",
+            "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
             "profile_consistent": true,
             "reviewed_entries": {
               "xlsx/b60/gt-b60-bundle": {
@@ -9272,16 +9267,16 @@
               }
             },
             "self_consistent": true,
-            "source_current": false,
-            "source_reason": "manifest_projection_differs_from_source"
+            "source_current": true,
+            "source_reason": null
           },
           "id": "published-entry.manifest-integrity",
-          "reason_code": "manifest_projection_differs_from_source",
-          "result": "stale",
+          "reason_code": null,
+          "result": "pass",
           "source_refs": [
             {
               "path": "backend/data/workpaper_sync_entry_manifest.json",
-              "sha256": "cc6cfa65e7824dbe5a7e2d5423f2c995c630232d0510a76c545d1e1edbc647de"
+              "sha256": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569"
             }
           ]
         },
@@ -9329,7 +9324,7 @@
         }
       ],
       "scope": "global",
-      "state": "STALE"
+      "state": "IMPLEMENTED"
     },
     {
       "blockers": [
@@ -9521,11 +9516,6 @@
     {
       "blockers": [
         {
-          "predicate_id": "entry-namespace.manifest-integrity",
-          "reason_code": "manifest_projection_differs_from_source",
-          "result": "stale"
-        },
-        {
           "predicate_id": "entry-namespace.request-path-evidence",
           "reason_code": "request_path_registry_evidence_missing",
           "result": "unverifiable"
@@ -9566,7 +9556,7 @@
             },
             "entry_count": 197,
             "independent_entry_count": 145,
-            "manifest_digest": "36b4cec6cbd0680e5b37cadcc2db40a4eceeb0421f2aa036dd407521e23e5740",
+            "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
             "profile_consistent": true,
             "reviewed_entries": {
               "xlsx/b60/gt-b60-bundle": {
@@ -9619,16 +9609,16 @@
               }
             },
             "self_consistent": true,
-            "source_current": false,
-            "source_reason": "manifest_projection_differs_from_source"
+            "source_current": true,
+            "source_reason": null
           },
           "id": "entry-namespace.manifest-integrity",
-          "reason_code": "manifest_projection_differs_from_source",
-          "result": "stale",
+          "reason_code": null,
+          "result": "pass",
           "source_refs": [
             {
               "path": "backend/data/workpaper_sync_entry_manifest.json",
-              "sha256": "cc6cfa65e7824dbe5a7e2d5423f2c995c630232d0510a76c545d1e1edbc647de"
+              "sha256": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569"
             }
           ]
         },
@@ -9666,7 +9656,7 @@
         }
       ],
       "scope": "global",
-      "state": "STALE"
+      "state": "IMPLEMENTED"
     },
     {
       "blockers": [
@@ -9718,7 +9708,7 @@
         {
           "details": {
             "count": 4,
-            "inventory_digest": "3254ae0b4670e4b6b7628e58133169a6fcb698777ac58dbc3c4d37fca0d04831",
+            "inventory_digest": "9e43a7901907d011581f086d8937e0e5b97677dab58b8cc2d89c5190589093e7",
             "issue": "multi_resolver",
             "sample": [
               "app.routers.wp_onlyoffice_router::get_sheet_onlyoffice_config",
@@ -9733,7 +9723,7 @@
           "source_refs": [
             {
               "path": "backend/data/workpaper_writer_inventory.json",
-              "sha256": "1ae4819996e97ef6921cbe7babde5bed0969eda4e8309515e29ead16e8db83cd"
+              "sha256": "2ca9a4e2761cd6351b0f29198d610dd742fb86881233dab6a9f5af530a61f142"
             }
           ]
         },
@@ -9820,7 +9810,7 @@
           "source_refs": [
             {
               "path": "backend/app/services/workpaper_sync/rooms.py",
-              "sha256": "0ff9525aec3e77b622d5aec989557c9829c2dd532cbf55e5f08ff7c1c475fb9c"
+              "sha256": "9a7f5fca4b60c2d63451d80e38f407eb6686d7f1cdfdb288f929f963f4598e55"
             },
             {
               "path": "backend/app/services/workpaper_sync/command_service.py",
@@ -10168,12 +10158,12 @@
       "state": "BLOCKED"
     }
   ],
-  "program_digest": "c919e39cfb8b80956ecb6655db4812b33d74434f82c0855ea94e1a33d0e379a1",
+  "program_digest": "5bb307b8e49a195cba6c7842109100d4399b5aa97f1582213bd613bcb843c6ae",
   "program_id": "workpaper-html-onlyoffice-bidirectional-writeback",
   "program_state": "STALE",
   "schema_version": "workpaper-sync-program-milestones/v1",
   "source_commit": null,
-  "source_digest": "d89dce0a6e9678dd95831782764653fd2545027865beb7fa82509c690855693c",
+  "source_digest": "fdc535a407312dc195e1a0bb60405b5d66f8cf4ecc2e570d9614cbef0f4d0e51",
   "source_state": "digest_bound_without_common_commit",
   "specs": {
     "custom-workpaper-template-ingestion-and-sync-closure": {
@@ -11045,10 +11035,10 @@
     "milestone_state_counts": {
       "BLOCKED": 6,
       "CLOSED": 0,
-      "IMPLEMENTED": 1,
+      "IMPLEMENTED": 3,
       "ONLYOFFICE_VERIFIED": 0,
       "REQUEST_PATH_VERIFIED": 0,
-      "STALE": 9
+      "STALE": 7
     },
     "spec_count": 8,
     "task_count": 236,
@@ -11097,7 +11087,7 @@
     ]
   },
   "writer_gate_facts": {
-    "inventory_digest": "3254ae0b4670e4b6b7628e58133169a6fcb698777ac58dbc3c4d37fca0d04831",
+    "inventory_digest": "9e43a7901907d011581f086d8937e0e5b97677dab58b8cc2d89c5190589093e7",
     "issue_counts": {
       "after_save_still_increments_revision": 0,
       "artifact_snapshot_writer_not_verifiable": 0,
@@ -11158,7 +11148,7 @@
       ]
     },
     "source_current": true,
-    "source_digest": "8b657dda6577749d789257efd0d314381599ba8131ed8e6037f1e37b45919a04",
+    "source_digest": "aac0341d6e7276ed99702f9127d0a45828b5378ebcf038cd02405949fd3901ef",
     "source_reason": null
   }
 }

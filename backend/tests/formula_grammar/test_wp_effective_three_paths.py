@@ -59,9 +59,9 @@ class TestCoordinatorReadsEffective:
 
 
 class TestTierAReadsEffective:
-    """Tier A resolve_effective 经 effective_cell_formulas 读有效定义。"""
+    """Tier A resolve_effective 经 workpaper facade 读取有效定义。"""
 
-    def test_resolve_effective_calls_effective_cell_formulas(self) -> None:
+    def test_resolve_effective_calls_workpaper_effective_definitions(self) -> None:
         src = (BACKEND_APP / "services" / "d_cycle_extraction" / "presets.py").read_text("utf-8")
         tree = ast.parse(src)
         fn = next(
@@ -76,8 +76,16 @@ class TestTierAReadsEffective:
                     calls.add(node.func.id)
                 elif isinstance(node.func, ast.Attribute):
                     calls.add(node.func.attr)
-        assert "effective_cell_formulas" in calls, (
-            "resolve_effective 没有调用 effective_cell_formulas —— Tier A 仍在直接查 WpFormula"
+        assert "effective_cell_definitions" in calls, (
+            "resolve_effective 未经过 workpaper effective definitions facade"
+        )
+        import_modules = {
+            node.module for node in ast.walk(fn)
+            if isinstance(node, ast.ImportFrom) and node.module
+        }
+        assert "app.services.workpaper_effective_definitions" in import_modules
+        assert "app.services.formula_settings.wp_effective" not in import_modules, (
+            "four-table 域不得直接依赖 formula 域"
         )
 
     def test_resolve_effective_does_not_directly_query_wp_formula(self) -> None:

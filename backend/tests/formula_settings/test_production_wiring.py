@@ -13,7 +13,8 @@ import pytest
 
 APP_ROOT = Path(__file__).resolve().parents[2] / "app"
 
-# 要检查的函数：(模块路径后缀, 函数名)
+# 要检查的函数：(模块路径后缀, 函数名)。模块内部 helper（如
+# formula_catalog.extract_function_names）由公开入口测试覆盖，不要求跨模块调用方。
 WIRED_FUNCTIONS: list[tuple[str, str]] = [
     ("formula_settings.cross_check_rules", "run_user_rules"),
     ("formula_settings.wp_effective", "init_prefill_overrides"),
@@ -31,7 +32,6 @@ WIRED_FUNCTIONS: list[tuple[str, str]] = [
     ("formula_settings.dependencies", "formula_dependencies"),
     ("formula_catalog", "build_catalog"),
     ("formula_catalog", "catalog_stats"),
-    ("formula_catalog", "extract_function_names"),
     ("formula_preloader", "preload"),
 ]
 

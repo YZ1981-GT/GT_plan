@@ -230,10 +230,10 @@ async def resolve_effective(
     # 2. 有效定义覆盖（ADR-FGR-08：本项目 > 全局，与 coordinator / 预填同一来源，不直查 wp_formula）。
     #    本项目停用行一并取回（include_disabled），同锚点禁用 > custom > 预设。
     #    「preset」层是预填映射（prefill_formula_mapping）而非本模块的 Tier A 预设库 ⇒ 不参与覆盖。
-    from app.services.formula_settings.wp_effective import effective_cell_formulas
+    from app.services.workpaper_effective_definitions import effective_cell_definitions
 
     try:
-        _, cells = await effective_cell_formulas(
+        _, cells = await effective_cell_definitions(
             db, _as_uuid(project_id), _as_uuid(wp_id), include_disabled=True,
         )
     except Exception as e:  # noqa: BLE001

@@ -25,6 +25,10 @@ import {
   type UseD2VoucherCheckEnhancedOptions,
 } from '../useD2VoucherCheckEnhanced'
 
+vi.mock('element-plus', () => ({
+  ElMessage: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() },
+}))
+
 // Mock inject to avoid Vue runtime errors in unit tests
 vi.mock('vue', async () => {
   const actual = await vi.importActual('vue')

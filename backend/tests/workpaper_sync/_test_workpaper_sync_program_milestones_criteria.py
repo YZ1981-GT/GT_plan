@@ -165,10 +165,8 @@ KNOWN_BLOCKED: dict[str, frozenset[str]] = {
     "SYNC-DURABLE-APPLICATION": frozenset(
         {"producer_tasks_incomplete", "durable_callback_application_evidence_missing"}
     ),
-    # 🔴 2026-11-22：勿删本条。当日曾因 writer inventory 过期（generated inventory
-    # 不再匹配 source facts）看到该 milestone 的 reason_code「消失」而误判解除；
-    # 重跑 `generate_workpaper_writer_inventory.py --apply` 后 multi_resolver 仍为 4 条，
-    # 两个 reason_code 都真实成立（同 memory 里记录过的「清册过期造成的假象」）。
+    # 2026-12-01 重跑 writer inventory 后 source_current 恢复为 true，multi_resolver 仍为 4；
+    # 两个 reason_code 均真实存在，保留本条，后续只能在现算清零后删除。
     "SYNC-MULTI-RESOLVER": frozenset(
         {"producer_tasks_incomplete", "writer_gate_multi_resolver_nonzero"}
     ),

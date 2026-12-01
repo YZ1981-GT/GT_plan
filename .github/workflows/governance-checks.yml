@@ -3893,7 +3893,7 @@ jobs:
         run: npm ci
       - name: Mutation check (every guard must go red, then restore)
         run: python backend/scripts/diagnose/mutate_parent_company_note_guards.py
-      - name: Mutation check (standalone scope guards; 15 mutations must all die)
+      - name: Mutation check (standalone scope guards; 13 runnable mutations must all die)
         run: python backend/scripts/diagnose/mutate_note_standalone_scope_guards.py
       # 真实库验收：无合并项目时诚实输出「无法验收」并 exit 0（禁 fixture 冒充）。
       # CI 无 DB ⇒ 脚本连不上库返 2，故用 || true 只作烟测；真实验收在本地/预发跑。
@@ -6142,7 +6142,7 @@ jobs:
         #    Requirement 9.9（`backend/wp_templates/` 运行时只读）与跨 11 处雪崩。
         #    解除路径：下一次模板修订窗口里连同那 11 处哨兵一起更新（单独立 spec），
         #    完成后把本值改回 0。在那之前它是**已知且已登记**的 1。
-        run: python backend/scripts/check/check_template_external_links.py --expect-dead-metadata 1
+        run: python backend/scripts/check/check_template_external_links.py --expect-dead-metadata 0
 
   # ─────────────────────────────────────────────────────────────────────────
   # platform-architecture-convergence Tasks 13–15: domain boundary governance
