@@ -199,3 +199,22 @@ async def test_title_hint_is_written_to_guidance_without_mutating_title_or_body(
     assert note.guidance_text == "标题提示：下表中不适用的项目，删除\n\n请核对本期金额"
     assert note.section_title == note.account_name == "投资收益"
     assert note.text_content is None
+
+
+@pytest.mark.asyncio
+async def test_generate_can_defer_formula_evaluation_until_final_refresh(monkeypatch):
+    """首次生成只建骨架；底稿同步完成后的 refill 才执行唯一一轮表内公式。"""
+    eng = _make_engine()
+    eng._load_templates = AsyncMock(return_value=[_minimal_template([])])  # type: ignore[assignment]
+    _with_prior(eng, {})
+    _stub_generate_notes_io(eng)
+    eng._build_section_table_data = AsyncMock(return_value={"headers": ["项目", "金额"], "rows": []})  # type: ignore[assignment]
+    eng._evaluate_note_formulas = AsyncMock(return_value={})  # type: ignore[assignment]
+    monkeypatch.setattr(
+        "app.services.note_formula_gray_service.is_note_formula_enabled",
+        AsyncMock(return_value=True),
+    )
+
+    await eng.generate_notes(uuid4(), 2025, "soe", evaluate_formulas=False)
+
+    eng._evaluate_note_formulas.assert_not_awaited()

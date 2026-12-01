@@ -3,7 +3,7 @@
 判据：①分组键（一级分组头 / 冒号头 / 表内唯一行细分）对真库常见形态逐行正确，同一处结构重复的只剩组内序号 ②来源少一组 /
 组序不同 ⇒ 按分组对到模板同组的行（可自动确认），不再按第几次出现配到别的组 ③模板里同名行不止一个、来源只有一处 ⇒ 按分组对
 （原先落到模板最后一个同名行）④只能按位置配的 ⇒ ``position``、不自动确认 ⑤apply 按（行名, 分组）取行：同一映射规则下组序不同
-的两家企业各自取对的行 ⑥旧映射（只按行名 / 按第几次出现）照旧 ⑦分组不进结构指纹 ⑧映射校验。
+的两家企业各自取对的行 ⑥旧映射（只按行名 / 按第几次出现）照旧 ⑦分组进入 v2 指纹、v1 仅兼容存量 ⑧映射校验。
 """
 from __future__ import annotations
 
@@ -14,7 +14,11 @@ import sqlalchemy as sa
 
 from app.models.consol_note_data_models import ConsolNoteData
 from app.services.consol_note_detail_apply_service import apply_detail_refresh
-from app.services.consol_note_detail_source_service import compute_source_structure_hash, extract_source_rows
+from app.services.consol_note_detail_source_service import (
+    compute_source_structure_hash,
+    compute_source_structure_hash_v1,
+    extract_source_rows,
+)
 from app.services.consol_note_detail_suggest import is_auto_confirmable, suggest_template_rows
 from app.services.consol_note_detail_template_service import bind_template_version, create_template
 from app.services.consol_note_mapping_rule_service import MappingRuleError, _validate_mappings, confirm_mapping
@@ -132,10 +136,11 @@ def test_position_only_pairs_need_review():
     assert [s["suggested_target"]["target_row_id"] for s in got] == ["t0", "t2", "t1", "t3"], "仍按第几次出现给建议，供复核"
 
 
-def test_group_fields_stay_out_of_the_fingerprint():
+def test_group_fields_enter_v2_fingerprint_but_legacy_v1_remains_compatible():
     rows = [{"label": lb, "row_type": rt} for lb, rt in zip(FIXED, FIXED_TYPES)]
     tagged = [{**r, "_group": "随便", "_group_occurrence": 3} for r in rows]
-    assert compute_source_structure_hash(_SECTION, rows) == compute_source_structure_hash(_SECTION, tagged)
+    assert compute_source_structure_hash(_SECTION, rows) != compute_source_structure_hash(_SECTION, tagged)
+    assert compute_source_structure_hash_v1(_SECTION, rows) == compute_source_structure_hash_v1(_SECTION, tagged)
     assert [(i["group"], i["group_occurrence"]) for i in extract_source_rows(tagged)][:2] == [("随便", 3), ("随便", 3)], (
         "读取层带出的分组优先")
 
@@ -159,7 +164,7 @@ def test_group_selector_validation(bad, code):
 
 A_ROWS = [["一、账面原值合计", "", ""], ["其中：房屋、建筑物", "100", ""], ["机器设备", "10", ""],
           ["二、累计折旧合计", "", ""], ["其中：房屋、建筑物", "40", ""], ["机器设备", "4", ""]]
-B_ROWS = A_ROWS[3:] + A_ROWS[:3]  # 组序相反、行名集合相同 ⇒ 同一结构指纹、同一条规则
+B_ROWS = A_ROWS[3:] + A_ROWS[:3]  # 组序相反：v2 指纹拆组，legacy v1 指纹相同
 
 
 async def _apply(db, user, consol_project, child_projects, mappings_of):
@@ -171,12 +176,22 @@ async def _apply(db, user, consol_project, child_projects, mappings_of):
     vid = UUID(tmpl["latest_version"]["id"])
     await bind_template_version(db, project_id=consol_project.id, section_id=_SECTION, template_version_id=vid,
                                 bound_by=user.id)
-    h = compute_source_structure_hash(_SECTION, [[r[0]] for r in A_ROWS])
-    assert h == compute_source_structure_hash(_SECTION, [[r[0]] for r in B_ROWS]), "夹具：两家同一结构指纹"
-    await confirm_mapping(
-        db, project_id=consol_project.id, section_id=_SECTION, year=_YEAR, template_version_id=vid,
-        source_structure_hash=h, mappings=mappings_of(tr), confirmed_by=user.id, entity_node_keys=[
-            {"node_key": f"{c.company_code}:subsidiary", "project_id": str(c.id), "hash": h} for c in child_projects])
+    hashes = [
+        compute_source_structure_hash(_SECTION, [[row[0]] for row in entity_rows])
+        for entity_rows in (A_ROWS, B_ROWS)
+    ]
+    assert hashes[0] != hashes[1], "selector 分组顺序不同必须拆成两个 v2 结构组"
+    assert compute_source_structure_hash_v1(_SECTION, [[r[0]] for r in A_ROWS]) == (
+        compute_source_structure_hash_v1(_SECTION, [[r[0]] for r in B_ROWS])
+    ), "旧版存量规则仍由 v1 双读接管"
+    mappings = mappings_of(tr)
+    for child, source_hash in zip(child_projects, hashes):
+        await confirm_mapping(
+            db, project_id=consol_project.id, section_id=_SECTION, year=_YEAR, template_version_id=vid,
+            source_structure_hash=source_hash, mappings=mappings, confirmed_by=user.id, entity_node_keys=[
+                {"node_key": f"{child.company_code}:subsidiary", "project_id": str(child.id), "hash": source_hash},
+            ],
+        )
     await apply_detail_refresh(db, project_id=consol_project.id, section_id=_SECTION, year=_YEAR)
     record = (await db.execute(sa.select(ConsolNoteData).where(
         ConsolNoteData.project_id == consol_project.id, ConsolNoteData.section_id == _SECTION))).scalar_one()

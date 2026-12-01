@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **814** = 活跃 **3** + 已归档 **811**；
+> **统计**：全部 spec **816** = 活跃 **4** + 已归档 **812**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,8 +16,8 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 51 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 124 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 52 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 125 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 31 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 104 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 485 | `backend/app/services/auto_data_resolvers` | — |
@@ -26,12 +26,12 @@
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 11 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 29 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 157 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 158 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（51 个）
+## 公式管理 / 公式推送 / 取数链（52 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -55,6 +55,7 @@
 | 📦已归档 | [`161-note-disclosure-pull-regression-and-headless-backend`](_archive/161-note-disclosure-pull-regression-and-headless-backend/requirements.md) ⧉formula | 19/19 | 附注取数回归修复与披露 builder 后端化 — 需求 |
 | 📦已归档 | [`168-note-disclosure-formula-and-consolidation-chain-closure`](_archive/168-note-disclosure-formula-and-consolidation-chain-closure/requirements.md) ⧉consol+formula | 16/16 | 附注披露取数、公式与合并拉数闭环 — 需求 |
 | 📦已归档 | [`169-note-table-structure-formula-pull-closure`](_archive/169-note-table-structure-formula-pull-closure/requirements.md) ⧉formula+consol | 42/42 | 附注表格结构、预设公式与合并拉数收口 — 需求 |
+| 📦已归档 | [`191-formula-explainability-and-operability-closure`](_archive/191-formula-explainability-and-operability-closure/requirements.md) ⧉platform | 19/21 | 公式可解释性与可运维性收口 — 需求 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -90,7 +91,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（124 个）
+## 附注 / 披露表 / 底稿→附注同步（125 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -208,6 +209,7 @@
 | 📦已归档 | [`note-guidance-text-separation`](_archive/08-disclosure-notes/note-guidance-text-separation/requirements.md) | 44/44 | Requirements Document |
 | 📦已归档 | [`note-per-table-guidance`](_archive/08-disclosure-notes/note-per-table-guidance/requirements.md) | 23/23 | 附注多表格 per-table 提示文字治理 |
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
+| 🟢活跃 | [`note-table-formula-refresh-closure`](note-table-formula-refresh-closure/requirements.md) | 23/23 | 附注表结构、公式与自动刷新闭环 — Requirements |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |
 | 📦已归档 | [`parent-company-note-chapter-and-sourcing`](_archive/08-disclosure-notes/parent-company-note-chapter-and-sourcing/requirements.md) | 18/18 | Requirements Document |
@@ -1021,7 +1023,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（157 个）
+## 平台基建 / 性能 / 治理 / 发布（158 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1045,6 +1047,7 @@
 | 📦已归档 | [`187-platform-performance-residual-findings-closure`](_archive/187-platform-performance-residual-findings-closure/requirements.md) | 40/42 | 平台性能收口的范围外发现 — 需求 |
 | 📦已归档 | [`188-platform-heavy-jobs-and-capacity-closure`](_archive/188-platform-heavy-jobs-and-capacity-closure/requirements.md) | 35/36 | 平台重任务、交互性能与容量闭环 — 需求 |
 | 📦已归档 | [`190-operation-log-and-last-login`](_archive/190-operation-log-and-last-login/requirements.md) | 8/8 | 操作日志与最后登录时间 — 需求 |
+| 📦已归档 | [`191-formula-explainability-and-operability-closure`](_archive/191-formula-explainability-and-operability-closure/requirements.md) ⧉platform | 19/21 | 公式可解释性与可运维性收口 — 需求 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |
@@ -1135,7 +1138,7 @@
 | 📦已归档 | [`phase7-role-experience-closure`](_archive/01-phase-foundation/phase7-role-experience-closure/requirements.md) | 50/75 | Requirements Document — Phase 7: EQCR + QC + 工时体验闭环 |
 | 📦已归档 | [`phase8`](_archive/01-phase-foundation/phase8/requirements.md) | 209/209 | Phase 8 — 需求文档 |
 | 📦已归档 | [`platform-architecture-convergence`](_archive/06-engineering-governance/platform-architecture-convergence/requirements.md) | 22/22 | Requirements Document |
-| 🟢活跃 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/requirements.md) | 2/13 | 平台容量验收与重任务残留缺陷收口 — 需求 |
+| 🟢活跃 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/requirements.md) | 4/13 | 平台容量验收与重任务残留缺陷收口 — 需求 |
 | 📦已归档 | [`platform-context-permission-foundation`](_archive/04-infra-architecture/platform-context-permission-foundation/requirements.md) ⧉platform | 111/111 | 需求文档：平台上下文、年度与权限基础统一 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
 | 🟢活跃 | [`platform-global-display-settings-closure`](platform-global-display-settings-closure/requirements.md) | 26/29 | 平台全局显示设置收口：需求 |

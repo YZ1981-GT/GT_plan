@@ -1575,7 +1575,14 @@ const {
   templateType,
   isEqcrRole: computed(() => !noteEdit.showNonEqcrEntries.value),
   canWrite: noteEdit.canWrite,
-  onTreeLoaded: () => numbering.refreshNumbers(),
+  onTreeLoadStart: () => noteStale.captureTreeSync(),
+  onTreeLoaded: (token) => {
+    numbering.refreshNumbers()
+    noteStale.syncFromTree(
+      noteList.value.filter(item => item.is_stale).map(item => item.note_section),
+      Number(token),
+    )
+  },
 })
 // ─── P2-9：附注树快捷筛选 ──────────────────────────────────────────────────────
 const treeFilter = ref<'all' | 'incomplete' | 'has_findings' | 'has_placeholder'>('all')
@@ -2315,6 +2322,7 @@ const {
   refreshLoading, refreshAllLoading, syncError,
   onRefreshFromWP, onRefreshAll, onManualRefresh, onStaleRecalc,
   syncFromWorkpaperDisclosures,
+  syncFromWorkpaperDisclosuresFor,
   showRefreshResultMessage, onWorkpaperSaved, onDisclosureNoteTextUpdated,
 } = useNoteRefresh({
   projectId,
@@ -2793,42 +2801,40 @@ function onNoteImported() {
 
 /** 批量写入成功：被改写的往往不止当前章 ⇒ 作废全部章节缓存，再刷新目录树与当前章（R-19：首版读缓存仍是旧值） */
 async function onNoteTextBatchApplied() {
-  invalidateDetailCache()
-  await fetchTree()
+  invalidateDetailCache(); await fetchTree()
   if (currentNote.value) await fetchDetailFresh(currentNote.value.note_section)
 }
-
 async function onGenerate() {
-  if (templateType.value === 'custom' && !customTemplateId.value) {
-    ElMessage.warning('当前项目未绑定自定义附注模板，请先在项目基本信息中选择')
-    return
-  }
+  if (templateType.value === 'custom' && !customTemplateId.value) { ElMessage.warning('当前项目未绑定自定义附注模板，请先在项目基本信息中选择'); return }
   const { showGuide } = await import('@/composables/useWorkflowGuide')
   const tplLabel = templateType.value === 'listed' ? '上市版' : '国企版'
   const ok = await showGuide('note_generate', '📝 生成附注',
-    `<div style="line-height:1.8;font-size:var(--gt-font-size-sm)"><p>将根据 <b>${tplLabel}</b> 模板生成全部附注章节。</p><p style="color:var(--gt-color-info);font-size:var(--gt-font-size-xs);margin-top:6px">请确认以下准备工作已完成：</p><ul style="padding-left:18px;margin:4px 0"><li>⚠ 已选择正确的模板类型（当前：${tplLabel}）</li><li>⚠ 建议先完成报表生成</li></ul><p style="color:var(--gt-color-info);font-size:var(--gt-font-size-xs);margin-top:6px">按上年附注与模板生成正文，表格数据来自试算表与报表；不调用大模型（需要 AI 起草时在章节内单击「AI 填充」）。</p><p style="color:var(--gt-color-success);font-size:var(--gt-font-size-xs);margin-top:6px">✓ 将生成 170+ 个附注章节</p></div>`,
-    '开始生成')
+    `<div style="line-height:1.8;font-size:var(--gt-font-size-sm)"><p>将根据 <b>${tplLabel}</b> 模板生成全部附注章节。</p><p style="color:var(--gt-color-info);font-size:var(--gt-font-size-xs);margin-top:6px">请确认以下准备工作已完成：</p><ul style="padding-left:18px;margin:4px 0"><li>⚠ 已选择正确的模板类型（当前：${tplLabel}）</li><li>⚠ 建议先完成报表生成</li></ul><p style="color:var(--gt-color-info);font-size:var(--gt-font-size-xs);margin-top:6px">按上年附注与模板生成正文，表格数据来自试算表与报表；不调用大模型（需要 AI 起草时在章节内单击「AI 填充」）。</p><p style="color:var(--gt-color-success);font-size:var(--gt-font-size-xs);margin-top:6px">✓ 将生成 170+ 个附注章节</p></div>`, '开始生成')
   if (!ok) return
+  const target = { projectId: projectId.value, year: year.value, templateType: templateType.value }
   await withLoading(genLoading, async () => {
+    let generated = false
     try {
-      // 首次生成也先用同一完整链：prepare → headless → 审定主表推送；生成后再做 binding 与表内公式。
-      const pulled = await syncFromWorkpaperDisclosures(null)
-      await generateDisclosureNotes(projectId.value, year.value, templateType.value)
-      const refreshed = await refreshDisclosureFromWorkpapers(projectId.value, year.value)
-      invalidateDetailCache()
-      await fetchTree()
-      if (currentNote.value) await fetchDetailFresh(currentNote.value.note_section)
-      ElMessage.success('附注生成并刷新完成')
-      if (pulled.lines.length || refreshed.cells_updated || refreshed.errors?.length) {
-        showRefreshResultMessage(refreshed, pulled)
+      // 固定点击时上下文：先只生成骨架，再执行披露 builder → 审定数推送 → refill/表内公式。
+      await generateDisclosureNotes(target.projectId, target.year, target.templateType, true); generated = true
+      const pulled = await syncFromWorkpaperDisclosuresFor(target.projectId, target.year, null)
+      if (!pulled.complete) {
+        if (projectId.value !== target.projectId || year.value !== target.year) return
+        invalidateDetailCache(); await fetchTree(); if (currentNote.value) await fetchDetailFresh(currentNote.value.note_section)
+        ElMessage.warning(`附注骨架已生成，但自动取数未完成：${pulled.lines.slice(0, 3).join('；') || '底稿披露同步或公式推送失败'}。待处理后请单击“全部刷新”重试`); return
       }
+      const refreshed = await refreshDisclosureFromWorkpapers(target.projectId, target.year)
+      if (projectId.value !== target.projectId || year.value !== target.year) return
+      invalidateDetailCache(); await fetchTree(); if (currentNote.value) await fetchDetailFresh(currentNote.value.note_section)
+      if (refreshed.errors?.length || refreshed.failed_sections?.length) ElMessage.warning('附注骨架和可用数据已生成，但部分章节刷新失败，请查看刷新结果'); else ElMessage.success('附注生成并刷新完成')
+      if (pulled.lines.length || refreshed.cells_updated || refreshed.errors?.length) showRefreshResultMessage(refreshed, pulled)
     } catch (e: any) {
-      const msg = e?.response?.data?.detail || e?.response?.data?.message || e?.message || ''
-      if (msg) ElMessage.warning('附注生成：' + msg)
+      const raw = e?.response?.data?.detail || e?.response?.data?.message || e?.message || '', msg = typeof raw === 'string' ? raw : raw?.message || ''
+      if (generated) ElMessage.warning(`附注骨架已生成，但自动刷新未完成${msg ? `：${msg}` : '，请重试全部刷新'}`)
+      else if (msg) ElMessage.warning(`附注生成：${msg}`)
     }
   })()
 }
-
 // ── 模板切换（已定义在 useNoteTemplate 中但此处保留简化版调用 onGenerate）──
 async function handleTemplateChange(value: string) {
   if (value === 'custom' && !customTemplateId.value) {
@@ -2838,7 +2844,6 @@ async function handleTemplateChange(value: string) {
   }
   await onGenerate()
 }
-
 const onValidate = withLoading(validateLoading, async () => {
   try {
     const tt = templateType.value === 'listed' || templateType.value === 'soe'

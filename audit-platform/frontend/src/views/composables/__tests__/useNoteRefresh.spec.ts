@@ -166,6 +166,47 @@ describe('useNoteRefresh 刷新先从底稿取数（spec note-pull-header-formul
     expect(api.refreshAllLoading.value).toBe(false)
   })
 
+  it('显式上下文刷新始终使用点击时冻结的项目与年度', async () => {
+    const { api } = setup()
+    vi.mocked(pullFromWorkpapers).mockResolvedValue({ result: pullResult(), error: null })
+    await api.syncFromWorkpaperDisclosuresFor('p-frozen', 2024, null)
+    expect(pullFromWorkpapers).toHaveBeenNthCalledWith(1, 'p-frozen', 2024, null, 'prepare')
+    expect(runHeadlessDisclosure).toHaveBeenCalledWith(expect.anything(), {
+      projectId: 'p-frozen', year: 2024, allSections: true,
+    })
+    expect(pullFromWorkpapers).toHaveBeenNthCalledWith(2, 'p-frozen', 2024, null, 'push')
+  })
+
+  it('显式上下文回执区分失败与合法跳过', async () => {
+    const { api } = setup()
+    vi.mocked(pullFromWorkpapers).mockResolvedValueOnce({ result: null, error: 'prepare 失败' })
+    expect((await api.syncFromWorkpaperDisclosuresFor('p1', 2025, null)).complete).toBe(false)
+
+    vi.mocked(pullFromWorkpapers)
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+    vi.mocked(runHeadlessDisclosure).mockResolvedValueOnce({
+      outcomes: [{ wpCode: 'D2', section: '八、5', status: 'skipped', message: '人工填写，保持不变' }],
+      pending: [],
+    })
+    expect((await api.syncFromWorkpaperDisclosuresFor('p1', 2025, null)).complete).toBe(true)
+
+    vi.mocked(pullFromWorkpapers)
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+    vi.mocked(runHeadlessDisclosure).mockResolvedValueOnce({ outcomes: [], pending: ['E1'] })
+    expect((await api.syncFromWorkpaperDisclosuresFor('p1', 2025, null)).complete).toBe(false)
+
+    vi.mocked(pullFromWorkpapers)
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+      .mockResolvedValueOnce({ result: pullResult(), error: null })
+    vi.mocked(runHeadlessDisclosure).mockResolvedValueOnce({
+      outcomes: [{ wpCode: 'D2', section: '八、5', status: 'failed', message: 'builder 崩溃' }],
+      pending: [],
+    })
+    expect((await api.syncFromWorkpaperDisclosuresFor('p1', 2025, null)).complete).toBe(false)
+  })
+
   it('未选章节时不发任何请求', async () => {
     const api = useNoteRefresh({
       projectId: ref('p1'),

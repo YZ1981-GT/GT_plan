@@ -9,7 +9,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 const api = vi.hoisted(() => ({
   previewDetailRefresh: vi.fn(),
-  confirmDetailMapping: vi.fn(),
+  confirmDetailMappings: vi.fn(),
   applyDetailRefresh: vi.fn(),
   getDetailTemplate: vi.fn(),
   getDetailTemplateBinding: vi.fn(),
@@ -18,7 +18,8 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@/services/consolidationApi', () => api)
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
-vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn(), warning: vi.fn(), error: vi.fn() }, ElMessageBox: box }))
+const message = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }))
+vi.mock('element-plus', () => ({ ElMessage: message, ElMessageBox: box }))
 
 import ConsolNoteMappingDialog from '../ConsolNoteMappingDialog.vue'
 
@@ -65,11 +66,11 @@ function preview() {
     }],
     stale_entities: [],
     suggestions: [
-      { source_label: '（1）', source_occurrence: 0, suggested_target: target('t0', '一年以内（1）'), confidence: 1,
+      { source_structure_hash: HASH, source_label: '（1）', source_occurrence: 0, suggested_target: target('t0', '一年以内（1）'), confidence: 1,
         match_type: 'exact', candidates: [], auto_confirmable: true },
-      { source_label: '（1）', source_occurrence: 1, suggested_target: target('t1', '一年以上（1）'), confidence: 1,
+      { source_structure_hash: HASH, source_label: '（1）', source_occurrence: 1, suggested_target: target('t1', '一年以上（1）'), confidence: 1,
         match_type: 'exact', candidates: [], auto_confirmable: true },
-      { source_label: '（2）', suggested_target: target('t2', '（2）'), confidence: 1, match_type: 'exact',
+      { source_structure_hash: HASH, source_label: '（2）', suggested_target: target('t2', '（2）'), confidence: 1, match_type: 'exact',
         candidates: [], auto_confirmable: true },
     ],
     entity_count: 1, group_count: 1, stale_count: 0, entity_sources: [],
@@ -90,7 +91,7 @@ describe('ConsolNoteMappingDialog 同名多行（R11）', () => {
   beforeEach(() => {
     for (const fn of Object.values(api)) fn.mockReset()
     api.previewDetailRefresh.mockResolvedValue(preview())
-    api.confirmDetailMapping.mockResolvedValue({})
+    api.confirmDetailMappings.mockResolvedValue({})
   })
 
   it('同名行逐行显示出现序号，只出现一次的行名不显示', async () => {
@@ -104,12 +105,65 @@ describe('ConsolNoteMappingDialog 同名多行（R11）', () => {
     const confirm = w.findAll('button').find(b => b.text() === '确认映射')!
     await confirm.trigger('click')
     await flushPromises()
-    expect(api.confirmDetailMapping).toHaveBeenCalledTimes(1)
-    const body = api.confirmDetailMapping.mock.calls[0][1]
-    expect(body.source_structure_hash).toBe(HASH)
-    expect(body.mappings.map((m: any) => [m.source_label, m.target_row_id, m.source_occurrence])).toEqual([
+    expect(api.confirmDetailMappings).toHaveBeenCalledTimes(1)
+    const body = api.confirmDetailMappings.mock.calls[0][1]
+    const group = body.groups[0]
+    expect(group.source_structure_hash).toBe(HASH)
+    expect(group.mappings.map((m: any) => [m.source_label, m.target_row_id, m.source_occurrence])).toEqual([
       ['（1）', 't0', 0], ['（1）', 't1', 1], ['（2）', 't2', undefined]])
-    expect('source_occurrence' in body.mappings[2]).toBe(false)
+    expect('source_occurrence' in group.mappings[2]).toBe(false)
+  })
+})
+
+function twoStructureGroupPreview() {
+  const base = preview() as any
+  const hashB = 'b'.repeat(64)
+  base.groups = [
+    { ...base.groups[0], hash: HASH, source_rows: [{ label: '其他', row_type: 'data', key: '其他#0' }],
+      entities: [{ node_key: 'A:sub', project_id: 'pa', company_name: '甲公司' }] },
+    { ...base.groups[0], hash: hashB, source_rows: [{ label: '其他', row_type: 'data', key: '其他#0' }],
+      entities: [{ node_key: 'B:sub', project_id: 'pb', company_name: '乙公司' }] },
+  ]
+  base.suggestions = [
+    { source_structure_hash: HASH, source_label: '其他', suggested_target: base.template_rows[0], confidence: 1,
+      match_type: 'exact', candidates: [], auto_confirmable: true },
+    { source_structure_hash: hashB, source_label: '其他', suggested_target: base.template_rows[1], confidence: 1,
+      match_type: 'exact', candidates: [], auto_confirmable: true },
+  ]
+  base.auto_confirmable_count = 2
+  base.needs_review_count = 0
+  return base
+}
+
+describe('ConsolNoteMappingDialog 结构组隔离', () => {
+  beforeEach(() => {
+    for (const fn of Object.values(api)) fn.mockReset()
+    api.previewDetailRefresh.mockResolvedValue(twoStructureGroupPreview())
+    api.confirmDetailMappings.mockResolvedValue({})
+    message.warning.mockReset()
+  })
+
+  it('同标签在两个 canonical hash 中保留各自目标', async () => {
+    const w = await open()
+    await w.findAll('button').find(b => b.text() === '确认映射')!.trigger('click')
+    await flushPromises()
+    const groups = api.confirmDetailMappings.mock.calls[0][1].groups
+    expect(groups.map((group: any) => [group.source_structure_hash, group.mappings[0].target_row_id]))
+      .toEqual([[HASH, 't0'], ['b'.repeat(64), 't1']])
+  })
+
+  it('apply 回 incomplete_entities 时警告并保持弹窗打开', async () => {
+    api.previewDetailRefresh.mockResolvedValue(preview())
+    api.applyDetailRefresh.mockResolvedValue({
+      status: 'applied', filled_count: 1, kept_manual_count: 0,
+      incomplete_entities: [{ node_key: 'B:sub', reason: '单体附注未生成' }],
+    })
+    const w = await open()
+    await w.findAll('button').find(b => b.text() === '确认并写入')!.trigger('click')
+    await flushPromises()
+    expect(message.warning).toHaveBeenCalledWith(expect.stringContaining('1 家企业未计入'))
+    expect(w.emitted('update:visible')).toBeUndefined()
+    expect(api.previewDetailRefresh).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -123,10 +177,10 @@ function groupedPreview() {
     { label: '机器设备', row_type: 'data', key: '机器设备#1', occurrence: 1, group: '二、累计折旧合计', group_occurrence: 0 } as any,
   ]
   base.suggestions = [
-    { source_label: '机器设备', source_group: '一、账面原值合计', source_group_label: '一、账面原值合计',
+    { source_structure_hash: HASH, source_label: '机器设备', source_group: '一、账面原值合计', source_group_label: '一、账面原值合计',
       source_group_occurrence: 0, suggested_target: target('t0', '机器设备'), confidence: 1, match_type: 'exact',
       candidates: [], auto_confirmable: true } as any,
-    { source_label: '机器设备', source_group: '二、累计折旧合计', source_group_label: '二、累计折旧合计',
+    { source_structure_hash: HASH, source_label: '机器设备', source_group: '二、累计折旧合计', source_group_label: '二、累计折旧合计',
       source_group_occurrence: 0, suggested_target: target('t1', '机器设备'), confidence: 0.6, match_type: 'position',
       candidates: [], auto_confirmable: false } as any,
   ]
@@ -137,7 +191,7 @@ describe('ConsolNoteMappingDialog 同名行按分组（R3）', () => {
   beforeEach(() => {
     for (const fn of Object.values(api)) fn.mockReset()
     api.previewDetailRefresh.mockResolvedValue(groupedPreview())
-    api.confirmDetailMapping.mockResolvedValue({})
+    api.confirmDetailMappings.mockResolvedValue({})
     box.confirm.mockReset()
     box.confirm.mockResolvedValue('confirm')
   })
@@ -154,10 +208,11 @@ describe('ConsolNoteMappingDialog 同名行按分组（R3）', () => {
     const confirm = w.findAll('button').find(b => b.text() === '确认映射')!
     await confirm.trigger('click')
     await flushPromises()
-    const body = api.confirmDetailMapping.mock.calls[0][1]
-    expect(body.mappings.map((m: any) => [m.source_label, m.target_row_id, m.source_group, m.source_group_occurrence]))
+    const body = api.confirmDetailMappings.mock.calls[0][1]
+    const mappings = body.groups[0].mappings
+    expect(mappings.map((m: any) => [m.source_label, m.target_row_id, m.source_group, m.source_group_occurrence]))
       .toEqual([['机器设备', 't0', '一、账面原值合计', 0], ['机器设备', 't1', '二、累计折旧合计', 0]])
-    expect(body.mappings.every((m: any) => !('source_occurrence' in m))).toBe(true)
+    expect(mappings.every((m: any) => !('source_occurrence' in m))).toBe(true)
   })
 })
 
@@ -167,7 +222,7 @@ describe('ConsolNoteMappingDialog 确认前过目（R6.7）', () => {
   beforeEach(() => {
     for (const fn of Object.values(api)) fn.mockReset()
     api.previewDetailRefresh.mockResolvedValue(groupedPreview())
-    api.confirmDetailMapping.mockResolvedValue({})
+    api.confirmDetailMappings.mockResolvedValue({})
     box.confirm.mockReset()
   })
 
@@ -185,24 +240,25 @@ describe('ConsolNoteMappingDialog 确认前过目（R6.7）', () => {
     const [message, title] = box.confirm.mock.calls[0]
     expect(title).toBe('1 行待确认')
     expect(String(message.children)).toContain('「机器设备」→「一年以上（1）」（按位置）')
-    expect(api.confirmDetailMapping).toHaveBeenCalledTimes(1)
+    expect(api.confirmDetailMappings).toHaveBeenCalledTimes(1)
   })
 
   it('弹窗里选「返回检查」：不写规则', async () => {
     box.confirm.mockRejectedValue('cancel')
     await clickConfirm()
-    expect(api.confirmDetailMapping).not.toHaveBeenCalled()
+    expect(api.confirmDetailMappings).not.toHaveBeenCalled()
   })
 
   it('全部可自动确认：不弹窗', async () => {
     api.previewDetailRefresh.mockResolvedValue(preview())
     await clickConfirm()
     expect(box.confirm).not.toHaveBeenCalled()
-    expect(api.confirmDetailMapping).toHaveBeenCalledTimes(1)
+    expect(api.confirmDetailMappings).toHaveBeenCalledTimes(1)
   })
 
   it('模板没有的合计 / 小计行：后端建议忽略 ⇒ 就绪、按忽略带原因提交', async () => {
     const p = preview()
+    p.groups[0].source_rows.push({ label: '小 计', row_type: 'subtotal', key: '小 计#0', occurrence: 0 } as any)
     p.suggestions.push({ source_label: '小 计', suggested_target: null, confidence: 1, match_type: 'total_ignored',
       mapping_action: 'ignore', ignore_reason: '合并模板没有这一行合计 / 小计（合计按本表数据重算）', candidates: [],
       auto_confirmable: true } as any)
@@ -210,8 +266,8 @@ describe('ConsolNoteMappingDialog 确认前过目（R6.7）', () => {
     const w = await clickConfirm()
     expect(w.text()).toContain('模板无此合计')
     expect(box.confirm).not.toHaveBeenCalled()
-    const body = api.confirmDetailMapping.mock.calls[0][1]
-    expect(body.mappings.at(-1)).toMatchObject({ source_label: '小 计', mapping_action: 'ignore',
+    const body = api.confirmDetailMappings.mock.calls[0][1]
+    expect(body.groups[0].mappings.at(-1)).toMatchObject({ source_label: '小 计', mapping_action: 'ignore',
       ignore_reason: '合并模板没有这一行合计 / 小计（合计按本表数据重算）' })
   })
 })
@@ -221,7 +277,7 @@ describe('ConsolNoteMappingDialog 确认前过目（R6.7）', () => {
 describe('ConsolNoteMappingDialog 可自动确认比例（R11）', () => {
   beforeEach(() => {
     for (const fn of Object.values(api)) fn.mockReset()
-    api.confirmDetailMapping.mockResolvedValue({})
+    api.confirmDetailMappings.mockResolvedValue({})
     box.confirm.mockReset()
     box.confirm.mockResolvedValue('confirm')
   })

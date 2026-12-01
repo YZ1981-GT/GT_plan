@@ -29,7 +29,7 @@ _ROLE_OF: dict[str, str] = {
         "manual_editor", "manual_editor_route", "ai_adopt", "ai_draft_apply", "ai_draft_undo", "excel_html",
         "triple_format", "writeback_text", "cell_mode", "clear_formulas", "restore_auto",
     ), "manual"),
-    **dict.fromkeys(("binding_formula_route", "formula_executor", "read_time_rebuild"), "derived"),
+    **dict.fromkeys(("formula_executor", "read_time_rebuild"), "derived"),
     **dict.fromkeys((
         "workpaper_pull_mark", "group_baseline", "group_template", "consol_template_push", "prior_year_import",
         "prior_year_inherit", "offline_import", "text_batch", "cross_reference", "template_reflow", "project_realign",
@@ -102,7 +102,6 @@ NOTE_WRITERS: tuple[NoteWriterSpec, ...] = (
     _w("generate_notes", "app.services.disclosure_engine:DisclosureEngine.generate_notes", "附注生成/重生成", _TABLE + _TEXT, True),
     _w("update_note_values", "app.services.disclosure_engine:DisclosureEngine.update_note_values", "附注增量更新", _TABLE, True),
     _w("binding_refill", "app.services.disclosure_engine:DisclosureEngine.refill_sections", "绑定取数刷新", ("table.rows.values", "table._tables"), True),
-    _w("binding_formula_route", "app.routers.note_wp_mapping:refresh_all_bindings", "绑定刷新后的公式求值", ("table.rows.values", "table._tables", "table.formulas"), True),
     _w("read_time_rebuild", "app.services.disclosure_engine:DisclosureEngine.get_note_detail", "详情读取时修复空表", _TABLE, True, "own_commit"),
     _w("formula_push", "app.services.formula_push.engine:_push_note", "底稿公式推送", ("table.rows.values", "table._tables"), True),
     _w("formula_runtime_apply", "app.services.formula_runtime.adapters.note:NoteMutationAdapter.apply_many", "公式运行应用", ("table.rows.values",), True),

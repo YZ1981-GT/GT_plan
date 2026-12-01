@@ -55,6 +55,10 @@ export interface UseNoteStaleApi {
   hasAny: Ref<boolean>
   /** 给某章节贴 stale 标记 */
   markStale: (sectionNumber: string) => void
+  /** 树请求发出时冻结本地事件版本；晚于该请求到达的事件不得被旧树响应覆盖 */
+  captureTreeSync: () => number
+  /** 用目录树的持久化状态替换本地集合；startedAtVersion 过期时忽略 */
+  syncFromTree: (sectionNumbers: Iterable<string>, startedAtVersion?: number) => void
   /** 移除某章节的 stale 标记（仅本地，不调后端） */
   dismissStale: (sectionNumber: string) => void
   /** 移除全部 stale 标记 */
@@ -66,6 +70,7 @@ export interface UseNoteStaleApi {
 export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
   const staleSections = ref<Set<string>>(new Set())
   const hasAny = ref(false)
+  let eventVersion = 0
 
   function _refreshHasAny() {
     hasAny.value = staleSections.value.size > 0
@@ -73,15 +78,30 @@ export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
 
   function markStale(sectionNumber: string) {
     if (!sectionNumber) return
+    eventVersion += 1
     if (!staleSections.value.has(sectionNumber)) {
       staleSections.value = new Set([...staleSections.value, sectionNumber])
       _refreshHasAny()
     }
   }
 
+  function captureTreeSync(): number {
+    return eventVersion
+  }
+
+  function syncFromTree(sectionNumbers: Iterable<string>, startedAtVersion = eventVersion) {
+    if (startedAtVersion !== eventVersion) return
+    const next = new Set([...sectionNumbers].filter(section => !!section))
+    const current = staleSections.value
+    if (next.size === current.size && [...next].every(section => current.has(section))) return
+    staleSections.value = next
+    _refreshHasAny()
+  }
+
   function dismissStale(sectionNumber: string) {
     if (!sectionNumber) return
     if (!staleSections.value.has(sectionNumber)) return
+    eventVersion += 1
     const next = new Set(staleSections.value)
     next.delete(sectionNumber)
     staleSections.value = next
@@ -98,6 +118,7 @@ export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
 
   function dismissAll() {
     if (staleSections.value.size === 0) return
+    eventVersion += 1
     staleSections.value = new Set()
     _refreshHasAny()
     // eslint-disable-next-line no-console
@@ -137,6 +158,7 @@ export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
     if (!NOTE_STALE_EVENT_TYPES.includes(String(payload.event_type))) return
 
     const sections = _extractSections(payload)
+    eventVersion += 1
     let mutated = false
     const next = new Set(staleSections.value)
     for (const sec of sections) {
@@ -161,6 +183,7 @@ export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
 
   // projectId 切换 → 清空当前项目的 stale 状态（避免跨项目串台）
   watch(projectId, () => {
+    eventVersion += 1
     if (staleSections.value.size === 0) return
     staleSections.value = new Set()
     _refreshHasAny()
@@ -170,6 +193,8 @@ export function useNoteStale(projectId: Ref<string>): UseNoteStaleApi {
     staleSections,
     hasAny,
     markStale,
+    captureTreeSync,
+    syncFromTree,
     dismissStale,
     dismissAll,
     isStale,

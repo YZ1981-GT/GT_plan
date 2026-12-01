@@ -149,9 +149,7 @@ async def _map_section(
     if not preview["groups"]:
         out.status, out.reason = "skipped", _no_source_reason(preview.get("entity_sources"))
         return
-    # 同名行按（分组, 组内序号）各有一条建议（R3：source_group）；只出现一次、模板也只有一个同名行的行名没有分组
-    by_key = {_suggestion_key(s["source_label"], s.get("source_group"), s.get("source_group_occurrence"),
-                              s.get("source_occurrence")): s for s in preview["suggestions"]}
+    # 同名行按（结构组 hash, 分组, 组内序号）隔离建议；不同 canonical 组可选择不同目标。
     bindings = {b.entity_node_key: b for b in (await db.execute(sa.select(ConsolNoteMappingBinding).where(
         ConsolNoteMappingBinding.project_id == project_id, ConsolNoteMappingBinding.section_id == section_id,
     ))).scalars().all()}
@@ -164,6 +162,15 @@ async def _map_section(
                and bindings[e["node_key"]].bound_source_hash == group["hash"] for e in active):
             out.already.extend(active)  # 都已按当前结构确认过（含整组都被排除）
             continue
+        group_suggestions = [
+            suggestion for suggestion in preview["suggestions"]
+            if suggestion.get("source_structure_hash") in (None, group["hash"])
+        ]
+        by_key = {
+            _suggestion_key(s["source_label"], s.get("source_group"), s.get("source_group_occurrence"),
+                            s.get("source_occurrence")): s
+            for s in group_suggestions
+        }
         picked: dict[tuple, dict[str, Any]] = {}
         for sr in group["source_rows"]:
             label = str(sr.get("label") or "")
@@ -177,12 +184,25 @@ async def _map_section(
         if undecided:
             out.pending.extend({**e, "labels": undecided} for e in active)
             continue
+        auto_mappings = [_auto_mapping(k, s) for k, s in picked.items()]
+        target_counts: dict[str, int] = {}
+        for mapping in auto_mappings:
+            if mapping["mapping_action"] != "ignore":
+                target = str(mapping.get("target_row_id") or "")
+                target_counts[target] = target_counts.get(target, 0) + 1
+        for mapping in auto_mappings:
+            if mapping["mapping_action"] != "ignore" and target_counts.get(str(mapping.get("target_row_id") or ""), 0) > 1:
+                mapping["mapping_action"] = "map_merge"
         await confirm_mapping(
             db, project_id=project_id, section_id=section_id, year=year,
             template_version_id=UUID(str(preview["template_version_id"])), source_structure_hash=group["hash"],
-            mappings=[_auto_mapping(k, s) for k, s in picked.items()],
+            mappings=auto_mappings,
             entity_node_keys=[{**e, "hash": group["hash"]} for e in group["entities"]],
             excluded_node_keys=excluded or None, confirmed_by=user_id,
+            source_rows_by_entity={
+                e["node_key"]: preview["_source_rows_by_entity"].get(e["node_key"], [])
+                for e in group["entities"]
+            },
         )
         out.confirmed.extend(active)
     out.status = "mapped" if not out.pending else ("partial" if out.confirmed or out.already else "pending")

@@ -1072,9 +1072,9 @@ class DisclosureEngine:
         ]
 
     async def _get_active_template_type(self, project_id: UUID) -> str:
+        from app.services.note_template_type_resolver import normalize_active_note_template_type
         basic_info = await self._get_project_basic_info(project_id)
-        template_type = basic_info.get("template_type")
-        return template_type if isinstance(template_type, str) and template_type else "soe"
+        return normalize_active_note_template_type(basic_info.get("template_type"))
 
     @staticmethod
     def _persist_source_template(template_type: str) -> SourceTemplate | None:
@@ -1755,11 +1755,12 @@ class DisclosureEngine:
         *,
         only_sections: set[str] | None = None,
         strict: bool = False,
+        evaluate_formulas: bool = True,
     ) -> list[dict]:
         """根据模版生成附注初稿，写入 disclosure_notes 表。
 
-        ``only_sections``：只生成这些编号，其余一行不碰（存量项目补章）；``strict``：取数 / 构表 / 公式求值失败即抛出
-        不降级（写库修复用：降级会 rollback 已写入或补空表且零痕迹）。已软删编号不新建（唯一索引含软删行；软删=删除或裁剪）。
+        ``only_sections``：只生成这些编号，其余一行不碰；``strict``：失败即抛出；``evaluate_formulas=False``：仅生成结构骨架，
+        由调用方在底稿披露同步与审定数推送完成后执行最终公式。已软删编号不新建（唯一索引含软删行；软删=删除或裁剪）。
 
         Validates: Requirements 4.2, 4.3, 4.8, 4.9, 21.3
         """
@@ -1772,7 +1773,6 @@ class DisclosureEngine:
         source_template = self._persist_source_template(template_type)
         push_cache = PushOwnershipCache(self.db, project_id, year)
         results = []
-
         # ── 统一入口：公式灰度按项目解析一次传下游（避免逐格查库）──
         from app.services.note_formula_gray_service import is_note_formula_enabled
 
@@ -1893,7 +1893,7 @@ class DisclosureEngine:
             # 同表/报表在首遍落值后才能算），此处构表后、upsert 前跑第二遍回填；
             # 随后走既有 merge_table_data_preserving_cell_modes 合并保留 manual/locked。
             # 开关关时旁路（零回归 Property 12）；异常 fail-open 不阻断附注生成。
-            if getattr(self, '_formula_on', settings.DISCLOSURE_NOTE_FORMULA_ENABLED) and table_data is not None:
+            if evaluate_formulas and getattr(self, '_formula_on', settings.DISCLOSURE_NOTE_FORMULA_ENABLED) and table_data is not None:
                 try:
                     table_data = await self._evaluate_note_formulas(
                         project_id, year, note_section, table_data,
@@ -2651,8 +2651,8 @@ class DisclosureEngine:
                 "account_name": n.account_name,
                 "content_type": n.content_type.value if n.content_type else None,
                 "status": "not_applicable" if n.is_empty else (n.status.value if n.status else "draft"),
-                "sort_order": n.sort_order,
-                "has_data": note_has_data(n),
+                "sort_order": n.sort_order, "has_data": note_has_data(n),
+                "is_stale": bool(getattr(n, "is_stale", False)), "stale_source": getattr(n, "stale_source", None),
             }
             for n in notes
         ]

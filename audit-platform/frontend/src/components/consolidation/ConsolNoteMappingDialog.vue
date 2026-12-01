@@ -68,9 +68,9 @@
               @change="onTargetChange(row)">
               <el-option v-for="tr in templateRows" :key="tr.target_row_id" :label="tr.canonical_name" :value="tr.target_row_id" />
             </el-select>
-            <el-tooltip v-if="targetMergeCount(row.target_row_id) > 1"
-              :content="`${targetMergeCount(row.target_row_id)} 条来源行合并到此目标`" placement="top">
-              <el-badge :value="targetMergeCount(row.target_row_id)" type="warning" style="margin-left:2px" />
+            <el-tooltip v-if="targetMergeCount(row) > 1"
+              :content="`${targetMergeCount(row)} 条来源行合并到此目标`" placement="top">
+              <el-badge :value="targetMergeCount(row)" type="warning" style="margin-left:2px" />
             </el-tooltip>
           </div>
         </template>
@@ -150,7 +150,7 @@ import type {
 } from '@/services/consolidationApi'
 import {
   previewDetailRefresh,
-  confirmDetailMapping,
+  confirmDetailMappings,
   applyDetailRefresh,
   getDetailTemplate,
   getDetailTemplateBinding,
@@ -159,6 +159,7 @@ import {
 } from '@/services/consolidationApi'
 
 interface MappingRow {
+  source_structure_hash?: string
   source_label: string
   /** 同名行的第几次出现（R11：同一来源表里行名重复时逐行映射；只出现一次的行名没有） */
   source_occurrence?: number
@@ -244,9 +245,10 @@ const allMapped = computed(() => mappingRows.value.every(r =>
 ))
 
 /** 统计某个目标行被多少条非忽略的来源行映射（>1 表示多条来源合并到同一目标） */
-function targetMergeCount(targetRowId: string): number {
-  if (!targetRowId) return 0
-  return mappingRows.value.filter(r => r.target_row_id === targetRowId && r.mapping_action !== 'ignore').length
+function targetMergeCount(row: MappingRow): number {
+  if (!row.target_row_id) return 0
+  return mappingRows.value.filter(r => r.source_structure_hash === row.source_structure_hash
+    && r.target_row_id === row.target_row_id && r.mapping_action !== 'ignore').length
 }
 
 watch(() => props.visible, (v) => { if (v) loadPreview() })
@@ -286,10 +288,15 @@ async function loadPreview() {
     const rows: MappingRow[] = []
 
     for (const suggestion of result.suggestions || []) {
-      // 精确匹配 group 的企业列表；找不到时降级为全部非 stale 企业
-      const matched = labelToEntities.get(placeKey(suggestion.source_label, suggestion.source_group))
+      // v2 建议按 canonical hash 隔离；旧后端没有 hash 时才按标签索引兼容。
+      const structureGroup = suggestion.source_structure_hash
+        ? groups.find(group => group.hash === suggestion.source_structure_hash)
+        : undefined
+      const matched = structureGroup?.entities
+        || labelToEntities.get(placeKey(suggestion.source_label, suggestion.source_group))
       const entities = (matched || allEntities).filter(e => !staleKeys.has(e.node_key))
       rows.push({
+        source_structure_hash: suggestion.source_structure_hash,
         source_label: suggestion.source_label,
         source_occurrence: suggestion.source_occurrence ?? undefined,
         source_group: suggestion.source_group ?? undefined,
@@ -306,6 +313,7 @@ async function loadPreview() {
       })
     }
     mappingRows.value = rows
+    normalizeMergeActions()
   } catch (err: any) {
     errorMsg.value = err?.response?.data?.detail?.message || err?.message || '预览失败'
   } finally {
@@ -323,17 +331,58 @@ function rowClassName({ row }: { row: MappingRow }) {
 /** 用户改选目标行 = 已人工确认这一行（清空则回到待确认） */
 function onTargetChange(row: MappingRow) {
   row._status = row.target_row_id ? 'ready' : 'pending'
+  normalizeMergeActions()
 }
 
-function buildMappings(): MappingRuleItem[] {
-  return mappingRows.value.map(r => ({
+/** 多条来源落到同一目标时，规则必须显式声明合并；目标恢复唯一时退回普通映射。 */
+function normalizeMergeActions() {
+  const counts = new Map<string, number>()
+  const keyOf = (row: MappingRow) => `${row.source_structure_hash || ''}\u0000${row.target_row_id}`
+  for (const row of mappingRows.value) {
+    if (row.mapping_action !== 'ignore' && row.target_row_id) {
+      const key = keyOf(row)
+      counts.set(key, (counts.get(key) || 0) + 1)
+    }
+  }
+  for (const row of mappingRows.value) {
+    if (row.mapping_action === 'ignore' || !row.target_row_id) continue
+    row.mapping_action = (counts.get(keyOf(row)) || 0) > 1 ? 'map_merge' : 'map'
+  }
+}
+
+function rowBelongsToGroup(row: MappingRow, group: DetailRefreshPreview['groups'][number]): boolean {
+  if (row.source_structure_hash && row.source_structure_hash !== group.hash) return false
+  return (group.source_rows || []).some((source) => {
+    if (String(source.label || '').trim() !== row.source_label.trim()) return false
+    if (row.source_group != null) {
+      return String(source.group ?? '') === row.source_group
+        && Number(source.group_occurrence ?? 0) === Number(row.source_group_occurrence ?? 0)
+    }
+    if (row.source_occurrence != null) {
+      return Number(source.occurrence ?? 0) === row.source_occurrence
+    }
+    return true
+  })
+}
+
+function buildMappings(group: DetailRefreshPreview['groups'][number]): MappingRuleItem[] {
+  const rows = mappingRows.value.filter(row => rowBelongsToGroup(row, group))
+  const targets = new Map<string, number>()
+  for (const row of rows) {
+    if (row.mapping_action !== 'ignore' && row.target_row_id) {
+      targets.set(row.target_row_id, (targets.get(row.target_row_id) || 0) + 1)
+    }
+  }
+  return rows.map(r => ({
     source_label: r.source_label,
     // 同名行按分组取行（R3）；旧规则按第几次出现
     ...(r.source_group != null
       ? { source_group: r.source_group, source_group_occurrence: r.source_group_occurrence ?? 0 }
       : (r.source_occurrence != null ? { source_occurrence: r.source_occurrence } : {})),
     target_row_id: r.target_row_id,
-    mapping_action: r.mapping_action,
+    mapping_action: r.mapping_action === 'ignore'
+      ? 'ignore'
+      : (targets.get(r.target_row_id) || 0) > 1 ? 'map_merge' : 'map',
     ignore_reason: r.mapping_action === 'ignore' ? (r._ignore_reason || ignoreReason.value || '不适用') : undefined,
   }))
 }
@@ -365,17 +414,17 @@ async function confirmUnreviewed(): Promise<boolean> {
 async function handleConfirmOnlyInternal() {
   if (!preview.value) throw new Error('no preview')
   const groups = preview.value.groups || []
-  for (const group of groups) {
-    const mappings = buildMappings()
-    await confirmDetailMapping(props.projectId, {
-      section_id: props.sectionId,
-      year: props.year,
-      template_version_id: preview.value.template_version_id || '',
+  await confirmDetailMappings(props.projectId, {
+    section_id: props.sectionId,
+    year: props.year,
+    preview_token: preview.value.preview_token,
+    groups: groups.map(group => ({
+      template_version_id: preview.value!.template_version_id || '',
       source_structure_hash: group.hash,
-      mappings,
+      mappings: buildMappings(group),
       entity_node_keys: group.entities.map(e => ({ ...e, hash: group.hash })),
-    })
-  }
+    })),
+  })
 }
 
 async function handleConfirmOnly() {
@@ -425,10 +474,17 @@ async function handleConfirmAndApply() {
       node_key: props.nodeKey,
     })
     if (result.status === 'applied') {
+      const msg = `已写入：${result.filled_count || 0} 格填入，${result.kept_manual_count || 0} 格保留手工`
+      if (result.incomplete_entities?.length) {
+        const reasons = result.incomplete_entities.slice(0, 3).map(item => `${item.node_key}：${item.reason}`).join('；')
+        ElMessage.warning(`${msg}；${result.incomplete_entities.length} 家企业未计入，结果保持待更新${reasons ? `（${reasons}）` : ''}`)
+        emit('applied')
+        await loadPreview()
+        return
+      }
       const notes: string[] = []
       if (result.unbound_entities?.length) notes.push(`${result.unbound_entities.length} 家企业尚未确认映射，未计入`)
       if (result.skipped_entities?.length) notes.push(`${result.skipped_entities.length} 家企业未读到来源，未计入`)
-      const msg = `已写入：${result.filled_count || 0} 格填入，${result.kept_manual_count || 0} 格保留手工`
       if (notes.length) ElMessage.warning(`${msg}；${notes.join('；')}`)
       else ElMessage.success(msg)
       emit('applied')
@@ -476,7 +532,12 @@ async function onTemplateSaved(tmpl: DetailTemplate) {
         template_version_id: tmpl.latest_version.id,
         confirm: true,
       })
-    } catch { /* 绑定失败不阻断 */ }
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail
+      showTemplateEditor.value = true
+      ElMessage.error(detail?.message || detail || '模板版本已保存，但绑定失败；请处理后重试')
+      return
+    }
   }
   // 刷新预览
   await loadPreview()

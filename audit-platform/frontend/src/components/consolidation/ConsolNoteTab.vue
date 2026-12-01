@@ -9,9 +9,7 @@
         <div class="gt-note-toolbar">
           <h4 class="gt-note-section-title">{{ selectedNoteSection.title }}</h4>
           <ConsolNoteStaleTag :is-stale="selectedNoteSection.isStale" :reason-label="selectedNoteSection.staleReasonLabel" :stale-at="selectedNoteSection.staleAt" />
-          <el-tag v-if="noteAggregateSource" size="small" type="info" style="margin-left:8px;flex-shrink:0">
-            {{ noteAggregateSource }}
-          </el-tag>
+          <el-tag v-if="noteAggregateSource" size="small" type="info" role="button" tabindex="0" style="margin-left:8px;flex-shrink:0;cursor:pointer" @click="showSourceDetail = true" @keydown.enter="showSourceDetail = true">{{ noteAggregateSource }} · 查看来源</el-tag>
           <div class="gt-note-actions">
             <!-- ── 分组 1：编辑与查看 ────────────── -->
             <el-tooltip content="复制整表（可粘贴到 Word/Excel）" placement="bottom">
@@ -309,9 +307,7 @@
         <div class="gt-note-toolbar">
           <h4 class="gt-note-section-title">{{ selectedNoteSection.title }}</h4>
           <ConsolNoteStaleTag :is-stale="selectedNoteSection.isStale" :reason-label="selectedNoteSection.staleReasonLabel" :stale-at="selectedNoteSection.staleAt" />
-          <el-tag v-if="noteAggregateSource" size="small" type="info" style="margin-left:8px;flex-shrink:0">
-            {{ noteAggregateSource }}
-          </el-tag>
+          <el-tag v-if="noteAggregateSource" size="small" type="info" role="button" tabindex="0" style="margin-left:8px;flex-shrink:0;cursor:pointer" @click="showSourceDetail = true" @keydown.enter="showSourceDetail = true">{{ noteAggregateSource }} · 查看来源</el-tag>
           <div class="gt-note-actions">
             <el-button-group size="small">
               <el-button :type="noteEditMode ? '' : 'primary'" @click="leaveNoteEdit">📋 查看</el-button>
@@ -752,6 +748,8 @@
     :template-type="(props.standard?.includes('listed') ? 'listed' : 'soe') as 'soe' | 'listed'"
     @bound="onDetailRefreshApplied"
   />
+
+  <ConsolNoteSourceDetail v-model="showSourceDetail" :data="selectedNoteSection?.savedData || null" :source-label="noteAggregateSource" />
 </template>
 
 <script setup lang="ts">
@@ -806,6 +804,7 @@ import ConsolNoteTemplateManagerDialog from '@/components/consolidation/ConsolNo
 import ConsolNoteAutoRefreshSwitch from '@/components/consolidation/ConsolNoteAutoRefreshSwitch.vue'
 import ConsolNoteTopnNotice from '@/components/consolidation/ConsolNoteTopnNotice.vue'
 import ConsolNoteStaleTag from '@/components/consolidation/ConsolNoteStaleTag.vue'
+import ConsolNoteSourceDetail from '@/components/consolidation/ConsolNoteSourceDetail.vue'
 import { useCellSelection } from '@/composables/useCellSelection'
 import CellContextMenu from '@/components/common/CellContextMenu.vue'
 import ConsolNoteGridCell from '@/components/consolidation/ConsolNoteGridCell.vue'
@@ -942,6 +941,7 @@ function onConsolFixedColumnsChange(): void {
 
 // text_after_table 折叠控制
 const textAfterExpanded = ref(false)
+const showSourceDetail = ref(false)
 
 // 本节数据的最后写入来源：明细映射（从子企业单体附注拉取）/ 公式计算
 const noteAggregateSource = computed(() => {

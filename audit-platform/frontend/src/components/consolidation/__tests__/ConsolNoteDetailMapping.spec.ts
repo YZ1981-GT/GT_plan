@@ -28,7 +28,7 @@ describe('合并附注明细模板 API 函数导出', () => {
     'deactivateDetailMappingRule',
     'previewDetailRefresh',
     'suggestDetailTemplate',
-    'confirmDetailMapping',
+    'confirmDetailMappings',
     'applyDetailRefresh',
   ] as const
 
