@@ -53,6 +53,20 @@
           </div>
         </section>
 
+        <!-- P1-3：冲突项目高亮面板 -->
+        <section v-if="conflictProjects.length" class="gt-fpp-gap">
+          <div class="gt-fpp-h" style="color: var(--el-color-danger);">⚠️ 冲突项目（{{ conflictProjects.length }} 个需处理）</div>
+          <div class="gt-fpp-conflict-list">
+            <div v-for="cp in conflictProjects" :key="cp.project_id" class="gt-fpp-conflict-item">
+              <span class="gt-fpp-conflict-name">{{ cp.name }}</span>
+              <el-tag size="small" type="danger" effect="plain">{{ cp.conflict_count }} 处冲突</el-tag>
+              <span v-if="cp.conflict_slots?.length" class="gt-fpp-conflict-slots">
+                {{ cp.conflict_slots.slice(0, 5).join('、') }}{{ cp.conflict_slots.length > 5 ? '...' : '' }}
+              </span>
+            </div>
+          </div>
+        </section>
+
         <section v-if="allowDefer && !readonlyDecisions && projects.length" class="gt-fpp-gap">
           <div class="gt-fpp-h">
             逐项目处理
@@ -186,6 +200,10 @@ const countTags = computed(() => CATEGORY_ORDER
 const affectedCount = computed(() => props.preview?.summary?.affected_project_count
   ?? new Set((props.preview?.items || []).map((i) => i.project_id)).size)
 
+/** P1-3：冲突项目列表（从 summary.conflict_projects 获取） */
+const conflictProjects = computed<Array<{ project_id: string; name: string; conflict_count: number; conflict_slots: string[] }>>(() =>
+  props.preview?.summary?.conflict_projects || [])
+
 function projectChoice(pid: string): ProjectChoice {
   return projectChoices.value[pid] ?? 'apply'
 }
@@ -227,4 +245,9 @@ async function onSubmit() {
 .gt-fpp-tip { margin-top: 4px; }
 .gt-fpp-code { font-size: var(--gt-font-size-xs); word-break: break-all; white-space: normal; }
 .gt-fpp-new { color: var(--gt-color-primary); }
+/* P1-3：冲突项目列表样式 */
+.gt-fpp-conflict-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.gt-fpp-conflict-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: var(--el-color-danger-light-9, #fef0f0); font-size: 12px; }
+.gt-fpp-conflict-name { font-weight: 600; color: var(--gt-color-text-primary); min-width: 120px; }
+.gt-fpp-conflict-slots { color: var(--gt-color-text-tertiary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

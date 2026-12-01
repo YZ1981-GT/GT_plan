@@ -110,15 +110,19 @@
           </div>
           <div v-if="!isConsolFormulaNode" style="display: flex; gap: 6px; align-items: center;">
             <el-button size="small" @click="showFormulaDashboard = true">📊 公式看板</el-button>
+            <el-button size="small" @click="showHealthDashboard = true">📈 健康度</el-button>
+            <el-button v-if="year" size="small" @click="showCoveragePanel = true">📊 覆盖率</el-button>
             <el-button size="small" @click="onOpenGlobalScopeOverview">🌐 全局公式</el-button>
             <!-- formula-global-settings-sync：全局设置 / 保存为模板 / 订阅模板（取代旧共享配置「公式审核配置」） -->
             <FormulaSettingsToolbar ref="settingsToolbarRef" :project-id="projectId" :domain="settingsDomain"
               :default-scope="settingsScope" :can-edit-global="canEditGlobal" :can-edit-project="!formulaReadOnly"
-              :initial-template-id="initialTemplateId" :initial-template-action="initialTemplateAction"
-              :initial-template-domain="initialTemplateDomain"
+              :initial-template-id="catalogSubscribeTemplateId || initialTemplateId"
+              :initial-template-action="catalogSubscribeTemplateId ? 'subscribe' : initialTemplateAction"
+              :initial-template-domain="catalogSubscribeDomain || initialTemplateDomain"
               @navigate="visible = false"
               @changed="onFormulaSettingsChanged" />
             <el-button size="small" @click="onImportPresetFormulas" :loading="loadingData">📥 导入预设</el-button>
+            <el-button size="small" @click="showTemplateCatalog = true">📚 模板目录</el-button>
             <el-button size="small" @click="onExportFormulaTemplate">📤 导出模板</el-button>
             <!-- spec formula-explainability-and-operability-closure R6：写动作在只读态必须禁用。
                  运行时 guardFormulaMutation 仍然保留（纵深防御）；这里解决的是「按钮可点、点了只弹提示」。 -->
@@ -128,6 +132,7 @@
             <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly" @click="onSaveAllFormulas" :loading="applying">💾 保存</el-button>
             <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly" @click="onApplyFormulas" :loading="applying">⚡ 应用自动运算</el-button>
+            <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">📋 上次对比({{ lastExecutionDiffs.length }})</el-button>
             <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
               当前账号只有公式查看权限，不能修改或执行公式
             </span>
@@ -377,6 +382,23 @@
               <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
             </template>
           </el-table-column>
+          <el-table-column v-if="Object.keys(crossCheckByRow).length > 0" label="校验" width="68" align="center">
+            <template #default="{ row }">
+              <el-tooltip v-if="crossCheckByRow[row.row_code]" placement="top" :show-after="200">
+                <template #content>
+                  <div style="max-width: 320px; font-size: 12px; line-height: 1.6;">
+                    <div v-for="rule in crossCheckByRow[row.row_code].rules" :key="rule.rule_id" style="padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                      <span :style="{ color: rule.status === 'passed' ? '#67c23a' : '#f56c6c' }">{{ rule.status === 'passed' ? '✅' : '❌' }}</span>
+                      {{ rule.description }}
+                      <span v-if="rule.difference" style="color: #e6a23c;"> 差额: {{ rule.difference }}</span>
+                    </div>
+                  </div>
+                </template>
+                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">⚠️</span>
+                <span v-else style="cursor: help; color: var(--gt-color-success);">✅</span>
+              </el-tooltip>
+            </template>
+          </el-table-column>
           <el-table-column label="来源" width="88" align="center">
             <template #default="{ row }">
               <!-- Task 1.4：只读投影不得包装成「自定义」正式公式；标「只读」去伪装。 -->
@@ -476,6 +498,7 @@
       :year="props.year"
       :wp-code="props.wpCode"
       :scope="settingsDomain"
+      :cross-check-by-row="crossCheckByRow"
       @dirty-change="onFormulaDraftDirtyChange"
       @save="onFormulaEditSave"
     />
@@ -501,6 +524,58 @@
       @suggest-to-master="onSuggestToMaster"
       @materialize-presets="onMaterializeReportPresets"
     />
+
+    <!-- P0-1：公式模板目录/市场弹窗 -->
+    <FormulaTemplateCatalog
+      v-model="showTemplateCatalog"
+      :project-id="projectId"
+      :subscribed-ids="subscribedTemplateIds"
+      @subscribe="onCatalogSubscribe"
+      @view-detail="onCatalogViewDetail"
+    />
+
+    <!-- P1-4：公式健康度仪表盘 -->
+    <FormulaHealthDashboard
+      v-model="showHealthDashboard"
+      :project-id="projectId"
+      :year="year"
+    />
+
+    <!-- P2-8：公式执行前后值对比弹窗 -->
+    <el-dialog v-model="showExecutionDiffs" title="📋 公式执行前后对比" width="720px" append-to-body destroy-on-close>
+      <div v-if="lastExecutionAt" style="font-size: 12px; color: var(--gt-color-text-tertiary); margin-bottom: 8px;">
+        执行时间：{{ lastExecutionAt }}　共 {{ lastExecutionDiffs.length }} 处变动
+      </div>
+      <el-table :data="lastExecutionDiffs" size="small" border max-height="calc(100vh - 300px)">
+        <el-table-column prop="row_code" label="行次" width="120" />
+        <el-table-column prop="row_name" label="名称" min-width="160" show-overflow-tooltip />
+        <el-table-column label="旧值" width="130" align="right">
+          <template #default="{ row }">
+            <span style="color: var(--gt-color-text-tertiary);">{{ row.before != null ? row.before.toLocaleString() : '—' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="新值" width="130" align="right">
+          <template #default="{ row }">
+            <span style="font-weight: 600; color: var(--gt-color-primary);">{{ row.after != null ? row.after.toLocaleString() : '—' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="变动" width="130" align="right">
+          <template #default="{ row }">
+            <span v-if="row.diff != null" :style="{ color: row.diff > 0 ? '#67c23a' : row.diff < 0 ? '#f56c6c' : '' }">
+              {{ row.diff > 0 ? '+' : '' }}{{ row.diff.toLocaleString() }}
+            </span>
+            <span v-else>—</span>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+
+    <!-- P2-9：底稿公式覆盖率看板 -->
+    <FormulaCoveragePanel
+      v-model="showCoveragePanel"
+      :project-id="projectId"
+      :year="year"
+    />
   </el-dialog>
 </template>
 
@@ -520,6 +595,7 @@ import {
   wpFormula,
   wpUserFormula,
   formulaPush,
+  projectFormula,
 } from '@/services/apiPaths/formula'
 import { fmtAmount } from '@/utils/formatters'
 import { isOwnedKey } from '@/generated/formulaPushOwnedKeys'
@@ -596,6 +672,9 @@ import FormulaDependencyPanel from './panels/FormulaDependencyPanel.vue'
 import PushCoverageCard from './panels/PushCoverageCard.vue'
 import FormulaDashboardDialog from './FormulaDashboardDialog.vue'
 import FormulaGlobalScopeDialog from './FormulaGlobalScopeDialog.vue'
+import FormulaTemplateCatalog from './FormulaTemplateCatalog.vue'
+import FormulaHealthDashboard from './FormulaHealthDashboard.vue'
+import FormulaCoveragePanel from './FormulaCoveragePanel.vue'
 import FormulaCrossCheckPanel from './FormulaCrossCheckPanel.vue'
 import NoteFormulaDialog from './NoteFormulaDialog.vue'
 
@@ -736,6 +815,47 @@ const scopeCatalog = useFormulaScopeCatalog()
 const scopeFormulas = computed(() => scopeCatalog.getScopeRows(props.scope as FormulaScope))
 // 全局公式总览弹窗开关（Req 24.3：跨全部 7 类 scope 总览）。
 const showGlobalScopeOverview = ref(false)
+const showTemplateCatalog = ref(false)
+const showHealthDashboard = ref(false)
+const showCoveragePanel = ref(false)
+/** P0-1 模板目录：点击订阅后设置此值触发 FormulaTemplateSubscribeDialog */
+const catalogSubscribeTemplateId = ref<string | undefined>(undefined)
+const catalogSubscribeDomain = ref<string | undefined>(undefined)
+/** P2-8：最近一次应用自动运算的前后值对比 */
+const lastExecutionDiffs = ref<Array<{ row_code: string; row_name: string; before: number | null; after: number | null; diff: number | null }>>([])
+const lastExecutionAt = ref<string | null>(null)
+const showExecutionDiffs = ref(false)
+/** 本项目已订阅的模板 ID 列表（供目录页标记「已订阅」） */
+const subscribedTemplateIds = ref<string[]>([])
+/** P0-2：按报表行次聚合的校验状态（row_code → {rules, has_failure}） */
+const crossCheckByRow = ref<Record<string, { rules: any[]; has_failure: boolean }>>({})
+
+/** P0-2：加载表间审核与公式位的关联状态 */
+async function loadCrossCheckByRow() {
+  if (!props.projectId || !props.year) return
+  try {
+    const res = await api.get(projectFormula.crossCheckByRow(props.projectId), { params: { year: props.year } })
+    crossCheckByRow.value = res.by_row || {}
+  } catch { crossCheckByRow.value = {} }
+}
+
+/** 目录页点击订阅：关闭目录、打开订阅弹窗（通过设置 props 触发 FormulaTemplateSubscribeDialog） */
+async function onCatalogSubscribe(tpl: any) {
+  if (!props.projectId) return
+  showTemplateCatalog.value = false
+  // 利用 FormulaSettingsToolbar 内嵌的 FormulaTemplateSubscribeDialog：
+  // 设置 initialTemplateId prop 触发 watch 自动打开订阅弹窗
+  catalogSubscribeTemplateId.value = tpl.id
+  catalogSubscribeDomain.value = tpl.domains?.[0] || 'report'
+}
+
+/** 目录页点击查看详情：跳转全局设置页面的模板 Tab */
+function onCatalogViewDetail(id: string) {
+  showTemplateCatalog.value = false
+  // 关闭公式管理弹窗，跳转全局设置页模板 Tab
+  visible.value = false
+  router.push({ path: '/settings/formula-global', query: { tab: 'templates', template: id } })
+}
 /**
  * 全局总览分组。
  *
@@ -1079,6 +1199,7 @@ function onFmTemplateChange() {
   loadNoteTree()
   loadConsolNoteTree()
   loadRowsForNode(selectedNodeKey.value)
+  loadCrossCheckByRow()
 }
 
 function allowTreeDrop(draggingNode: any, dropNode: any, type: string) {
@@ -3257,6 +3378,16 @@ async function onApplyFormulas() {
 
   applying.value = true
   try {
+    // ── P2-8：执行前快照（旧值） ──
+    // 从 formulaResults 缓存取上一次执行的值；首次执行时缓存为空，快照全是 null。
+    // 对比时区分：首次执行的"null→有值"不算变动（isFirstRun 标记），只有旧值非 null 时才算真正变动。
+    const isFirstRun = Object.keys(formulaResults.value).length === 0
+    const beforeSnapshot: Record<string, number | null> = {}
+    for (const r of formulaRows) {
+      const cached = formulaResults.value[r.row_code || r.id]
+      beforeSnapshot[r.row_code || r.id] = cached?.value ?? null
+    }
+
     // 未配置公式的行也带上（公式为空）：后端按报表生成同口径记 0，供 ROW() 引用，不进结果
     const formulas = [...formulaRows, ...currentRows.value.filter((r: any) => !r.formula)]
       .map((r: any) => ({ row_code: r.row_code || r.id, formula: r.formula || '' }))
@@ -3298,6 +3429,30 @@ async function onApplyFormulas() {
     } else {
       ElMessage.success(`已执行 ${successCount} 条自动运算公式`)
     }
+
+    // ── P2-8：执行后快照（新值）→ 生成对比记录 ──
+    const afterSnapshot: Record<string, number | null> = {}
+    for (const r of results) {
+      if (r.row_code) afterSnapshot[r.row_code] = r.value ?? null
+    }
+    const diffs: Array<{ row_code: string; row_name: string; before: number | null; after: number | null; diff: number | null }> = []
+    for (const r of formulaRows) {
+      const code = r.row_code || r.id
+      const before = beforeSnapshot[code] ?? null
+      const after = afterSnapshot[code] ?? null
+      // 首次执行（before 全 null）：null→有值 不算变动，只有两次执行间值变了才计入
+      if (isFirstRun && before === null) continue
+      if (before !== after) {
+        diffs.push({
+          row_code: code, row_name: r.row_name || '',
+          before, after,
+          diff: before != null && after != null ? after - before : null,
+        })
+      }
+    }
+    lastExecutionDiffs.value = diffs
+    lastExecutionAt.value = new Date().toISOString()
+
     emit('applied')
   } catch (e: any) {
     handleApiError(e, '公式执行失败')
@@ -3425,6 +3580,9 @@ async function onFormulaSettingsChanged(domain?: string) {
   invalidateEffectiveReport(props.projectId)
   allRowsMap.value = {}
   reportStandardByType.value = {}
+  // 清空目录订阅触发器，防止 prop 残留导致订阅弹窗反复弹出
+  catalogSubscribeTemplateId.value = undefined
+  catalogSubscribeDomain.value = undefined
   await loadRowsForNode(selectedNodeKey.value)
   // 表间审核规则不在报表行缓存里，单独重取
   if (domain === 'cross_check') await loadCrossCheckUserRules()

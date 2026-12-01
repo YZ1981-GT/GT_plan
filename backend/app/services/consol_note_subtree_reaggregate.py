@@ -191,6 +191,14 @@ class _Run:
         self.failures: list[dict[str, Any]] = []
         self.pending: dict[str, dict[str, Any]] = {}
         self.incomplete: dict[str, TreeNode] = {}   # 当前章节没算完整的节点
+        # 报表行值一次算好（与章节无关）；spec consol-note-reaggregate-perf P0-2
+        self._hoisted: Any = None
+
+    async def _hoist(self, children: list[tuple[str, dict[str, Decimal]]]) -> Any:
+        """报表行值一次算好，跨章节复用（``_elim`` 每章节都会调）。"""
+        from app.services.consol_note_report_snapshot import hoist_for_node
+        self._hoisted = await hoist_for_node(self._hoisted, self.view, self.measures, self.node.node_key, children)
+        return self._hoisted
 
     @classmethod
     async def prepare(cls, db: AsyncSession, project_id: UUID, year: int, *, node_key: str | None,
@@ -442,6 +450,7 @@ class _Run:
                 self.measures[node.node_key],
                 categories=self.view.basis.categories,
                 children=children,
+                hoisted=await self._hoist(children),
             )
             res = await fill_by_formula(
                 self.db, self.project_id, self.year, sid, node_key=node.node_key,

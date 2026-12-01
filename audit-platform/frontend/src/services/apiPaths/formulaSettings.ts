@@ -53,6 +53,8 @@ export const projectFormulaSettings = {
 export const formulaTemplates = {
   /** GET 可见模板列表；POST 新建模板 */
   list: '/api/formula-templates',
+  /** GET 模板目录/市场（带搜索、热度排序、域分组统计） */
+  catalog: '/api/formula-templates/catalog',
   /** GET 详情；PUT 改名 / 共享范围；DELETE 删除（有订阅时 409） */
   detail: (id: string) => `/api/formula-templates/${id}`,
   /** GET 两个模板版本的规范化差异 */

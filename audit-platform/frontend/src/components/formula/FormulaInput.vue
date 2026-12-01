@@ -57,7 +57,7 @@
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { tokenize, validate, cursorContext, knownFunctions, type ParseToken, type ValidationError } from '@/composables/formula/formulaSyntaxParser'
 import { getCandidateConfig, filterCandidates, type CandidateItem } from '@/composables/formula/formulaParamCandidates'
-import { loadAccountCodes } from '@/composables/formula/useFormulaParamCache'
+import { loadAccountCodes, loadNoteSections } from '@/composables/formula/useFormulaParamCache'
 
 defineOptions({ name: 'FormulaInput' })
 
@@ -70,6 +70,8 @@ const props = withDefaults(defineProps<{
   reportRows?: Array<{ row_code: string; row_name?: string }>
   /** 底稿编码列表（供 WP 参数补全） */
   wpCodes?: string[]
+  /** 审计年度（供 NOTE 附注章节补全） */
+  year?: number
 }>(), {
   placeholder: "如 TB('1001','期末余额') 或 WP('D2','审定数')",
 })
@@ -184,6 +186,8 @@ async function updateSuggestions() {
       } else if (config.source === 'report_fields') {
         const { REPORT_FIELDS } = await import('@/composables/formula/formulaParamCandidates')
         items = REPORT_FIELDS
+      } else if (config.source === 'note_sections' && props.projectId) {
+        items = await loadNoteSections(props.projectId, props.year)
       }
 
       if (items.length) {

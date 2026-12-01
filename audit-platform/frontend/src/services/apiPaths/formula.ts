@@ -215,6 +215,8 @@ export const formulaPanels = {
   dependencies: (projectId: string) => `/api/projects/${projectId}/formula-settings/dependencies`,
   /** GET `?year=` — 表间审核执行历史 */
   crossCheckHistory: (projectId: string) => `/api/projects/${projectId}/formula/cross-check-history`,
+  /** GET `?year=` — 按报表行次聚合校验结果（公式位关联校验状态） */
+  crossCheckByRow: (projectId: string) => `/api/projects/${projectId}/formula/cross-check-by-row`,
 } as const
 
 /** 公式域聚合（便于 `import { formulaApi } from '@/services/apiPaths/formula'`） */
