@@ -433,7 +433,9 @@ async def test_vector_search_compares_only_same_signature_chunks_on_a_real_sessi
             await db.commit()
             service = KnowledgeIndexService(db)
 
-            async def fake_embedding(text: str, model: str | None = None) -> list[float]:
+            async def fake_embedding(
+                text: str, model: str | None = None, *, instruction: str | None = None
+            ) -> list[float]:
                 service._ai_svc.last_embedding_signature = "m@2"
                 return [1.0, 0.0]
 
@@ -529,7 +531,9 @@ async def test_pgvector_path_also_scores_same_signature_text_only_rows(monkeypat
     db.execute = AsyncMock(side_effect=[_Result(rows=[(pg_row, 0.5)]), _Result(scalar_rows=[text_row])])
     service = KnowledgeIndexService(db)
 
-    async def fake_embedding(_query: str, model: str | None = None) -> list[float]:
+    async def fake_embedding(
+        _query: str, model: str | None = None, *, instruction: str | None = None
+    ) -> list[float]:
         service._ai_svc.last_embedding_signature = "wemm-embedding-4b@1024"
         return query_values
 
@@ -539,3 +543,180 @@ async def test_pgvector_path_also_scores_same_signature_text_only_rows(monkeypat
     hits = await service._vector_search(uuid4(), "坏账", 2, "knowledge_doc")
     assert [h["content"] for h in hits] == ["历史文本向量分块", "ANN 分块"]
     assert db.execute.await_count == 2, "ANN 查询后还要取 embedding_vec 为空的同签名分块"
+
+
+# ── R3 补口：指令感知模型（Qwen3-Embedding / Qwen3-Reranker）的 query 侧指令 ─────────
+
+
+def test_embedding_input_text_prefixes_only_instruction_aware_models():
+    from app.services.llm_runtime import embedding_input_text, supports_embedding_instruction
+
+    assert supports_embedding_instruction("wemm-embedding-4b")
+    assert supports_embedding_instruction("Qwen3-Embedding-4B")
+    assert not supports_embedding_instruction("bge-m3")
+    assert embedding_input_text("wemm-embedding-4b", "应收账款", "检索段落") == (
+        "Instruct: 检索段落\nQuery: 应收账款"
+    )
+    # document 侧（不传 instruction）与不吃指令的模型都保持原文
+    assert embedding_input_text("wemm-embedding-4b", "应收账款", None) == "应收账款"
+    assert embedding_input_text("bge-m3", "应收账款", "检索段落") == "应收账款"
+
+
+@pytest.mark.asyncio
+async def test_embedding_sends_the_query_instruction_only_for_instruction_aware_models(net):
+    stub = net({ENTERPRISE: httpx.Response(200, json={"data": [{"embedding": [0.1] * 1024}]})})
+    await embedding(
+        _config(AIModelType.embedding, model_name="wemm-embedding-4b", dims=1024),
+        "坏账准备", instruction="检索段落",
+    )
+    assert _body(stub.seen[-1])["input"] == "Instruct: 检索段落\nQuery: 坏账准备"
+
+    stub = net({ENTERPRISE: httpx.Response(200, json={"data": [{"embedding": [0.1] * 1024}]})})
+    await embedding(
+        _config(AIModelType.embedding, model_name="bge-m3", dims=1024),
+        "坏账准备", instruction="检索段落",
+    )
+    assert _body(stub.seen[-1])["input"] == "坏账准备"  # 非指令感知模型不加前缀
+
+
+@pytest.mark.asyncio
+async def test_rerank_sends_instruction_only_for_qwen3_reranker(net):
+    stub = net({ENTERPRISE: httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 0.5}]})})
+    await rerank(
+        _config(AIModelType.rerank, model_name="qwen3-reranker-4b"),
+        "坏账", ["a"], instruction="检索段落",
+    )
+    assert _body(stub.seen[-1])["instruction"] == "检索段落"
+
+    stub = net({ENTERPRISE: httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 0.5}]})})
+    await rerank(_config(AIModelType.rerank, model_name="m"), "坏账", ["a"], instruction="检索段落")
+    assert "instruction" not in _body(stub.seen[-1])  # 未知字段可能被 Cohere 兼容网关 400
+
+
+@pytest.mark.asyncio
+async def test_query_side_carries_the_kb_instruction_while_indexing_does_not(monkeypatch):
+    """两侧必须不对称：query 带指令、document 不带，否则同一正文与问题的向量落在不同分布。"""
+    from app.services.knowledge_vector_support import KB_RETRIEVAL_INSTRUCTION
+
+    seen: list[str | None] = []
+
+    class _Empty:
+        rowcount = 0
+
+        def scalars(self):
+            return SimpleNamespace(all=lambda: [])
+
+    service = _search_service()
+
+    async def fake_embedding(text, model=None, *, instruction=None):
+        seen.append(instruction)
+        service._ai_svc.last_embedding_signature = "wemm-embedding-4b@1024"
+        return [1.0] + [0.0] * 1023
+
+    service._ai_svc.embedding = fake_embedding  # type: ignore[method-assign]
+    service._pgvector_column_available = AsyncMock(return_value=False)  # type: ignore[method-assign]
+    service._db.execute = AsyncMock(return_value=_Empty())
+    monkeypatch.setattr("app.services.knowledge_index_service.has_foreign_signature", AsyncMock(return_value=False))
+    assert await service._vector_search(uuid4(), "坏账", 3, "knowledge_doc") == []
+    assert seen == [KB_RETRIEVAL_INSTRUCTION]
+
+    batch_seen: list[str | None] = []
+
+    async def fake_embedding_batch(texts, model=None, *, instruction=None):
+        batch_seen.append(instruction)
+        return [[1.0] + [0.0] * 1023 for _ in texts]
+
+    service._ai_svc.embedding_batch = fake_embedding_batch  # type: ignore[method-assign]
+    service._upsert_chunk = AsyncMock()  # type: ignore[method-assign]
+    await service.incremental_update(uuid4(), "knowledge_doc", uuid4(), "应收账款坏账准备")
+    assert batch_seen == [None]  # 建索引不带指令
+
+
+@pytest.mark.asyncio
+async def test_rerank_hits_sends_the_kb_instruction():
+    from app.services.knowledge_vector_support import KB_RETRIEVAL_INSTRUCTION
+
+    ai = SimpleNamespace(rerank=AsyncMock(return_value=[RerankScore(0, 0.9)]))
+    await rerank_hits(ai, ["route"], "坏账", _hits())
+    assert ai.rerank.await_args.kwargs["instruction"] == KB_RETRIEVAL_INSTRUCTION
+
+
+# ── 批量向量化（全量重建索引的性能前提）─────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_embedding_batch_reorders_by_index_and_sends_one_request(net):
+    from app.services.llm_runtime import embedding_batch
+
+    # OpenAI 兼容实现不保证响应顺序与输入一致：必须按 index 落位，否则分块与向量错位
+    stub = net({ENTERPRISE: httpx.Response(200, json={"data": [
+        {"index": 2, "embedding": [0.3] * 1024},
+        {"index": 0, "embedding": [0.1] * 1024},
+        {"index": 1, "embedding": [0.2] * 1024},
+    ]})})
+    vectors = await embedding_batch(
+        _config(AIModelType.embedding, model_name="wemm-embedding-4b", dims=1024),
+        ["甲", "乙", "丙"],
+    )
+    assert [v[0] for v in vectors] == [0.1, 0.2, 0.3]
+    assert len(stub.seen) == 1
+    assert _body(stub.seen[-1])["input"] == ["甲", "乙", "丙"]
+
+
+@pytest.mark.asyncio
+async def test_embedding_batch_splits_into_batches_of_the_configured_size(net, monkeypatch):
+    from app.services import llm_runtime
+
+    monkeypatch.setattr(llm_runtime, "EMBEDDING_BATCH_SIZE", 2)
+    stub = net({ENTERPRISE: httpx.Response(200, json={"data": [
+        {"index": 0, "embedding": [0.1] * 1024},
+        {"index": 1, "embedding": [0.2] * 1024},
+    ]})})
+    vectors = await llm_runtime.embedding_batch(
+        _config(AIModelType.embedding, dims=1024), ["甲", "乙", "丙", "丁"]
+    )
+    assert len(vectors) == 4 and len(stub.seen) == 2  # 4 条 / 每批 2 条
+    assert [_body(r)["input"] for r in stub.seen] == [["甲", "乙"], ["丙", "丁"]]
+
+
+@pytest.mark.asyncio
+async def test_embedding_batch_rejects_missing_rows_and_wrong_dimensions(net):
+    from app.services.llm_runtime import embedding_batch
+
+    net({ENTERPRISE: httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1] * 1024}]})})
+    with pytest.raises(LLMRuntimeError) as exc:
+        await embedding_batch(_config(AIModelType.embedding, dims=1024), ["甲", "乙"])
+    assert exc.value.code == "empty_response"  # 少一条会让分块与向量错位
+
+    net({ENTERPRISE: httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1] * 768}]})})
+    with pytest.raises(LLMRuntimeError) as exc:
+        await embedding_batch(_config(AIModelType.embedding, dims=1024), ["甲"])
+    assert exc.value.code == "embedding_dimension_mismatch" and exc.value.kind == "config"
+
+    net({ENTERPRISE: AssertionError("没有文本时不得发请求")})
+    assert await embedding_batch(_config(AIModelType.embedding, dims=1024), []) == []
+
+
+@pytest.mark.asyncio
+async def test_build_index_embeds_all_chunks_in_one_batch_across_sources():
+    """跨源展平后一次批量：逐分块串行是 O(分块数) 次往返，全量重建要小时级。"""
+    service = _search_service()
+    source_a, source_b = uuid4(), uuid4()
+    service._fetch_project_texts = AsyncMock(return_value=[  # type: ignore[method-assign]
+        ("workpaper", source_a, "甲" * 600),   # 500 字一块 → 2 块
+        ("workpaper", source_b, "乙" * 100),   # 1 块
+    ])
+    calls: list[list[str]] = []
+
+    async def fake_embedding_batch(texts, model=None, *, instruction=None):
+        calls.append(list(texts))
+        return [[0.5] * 1024 for _ in texts]
+
+    service._ai_svc.embedding_batch = fake_embedding_batch  # type: ignore[method-assign]
+    service._ai_svc.last_embedding_signature = "wemm-embedding-4b@1024"
+    service._upsert_chunk = AsyncMock()  # type: ignore[method-assign]
+    service._db.execute = AsyncMock()
+    service._db.commit = AsyncMock()
+    total = await service.build_index(uuid4())
+    assert total == 3 and len(calls) == 1 and len(calls[0]) == 3
+    assert service._upsert_chunk.await_count == 3

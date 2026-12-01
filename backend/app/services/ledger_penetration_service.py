@@ -776,12 +776,7 @@ class LedgerPenetrationService:
 
         items = _attach_extra_fields(items)
 
-        resp = {
-            "items": items,
-            "next_cursor": next_cursor,
-            "has_more": has_more,
-            "limit": limit,
-        }
+        resp = {"items": items, "next_cursor": next_cursor, "has_more": has_more, "limit": limit}
         if total is not None:
             resp["total"] = total
         return resp
@@ -822,6 +817,14 @@ class LedgerPenetrationService:
             except (ValueError, IndexError):
                 pass
 
+        # 首次请求时查总数（后续翻页不重复查）—— 与主序时账游标同口径；原先这里没有 total。
+        total = None
+        if cursor is None:
+            total = (await self.db.execute(
+                sa.select(sa.func.count()).select_from(
+                    sa.select(tbl.c.id).where(*where_clauses).subquery())
+            )).scalar() or 0
+
         stmt = (
             sa.select(
                 tbl.c.id, tbl.c.voucher_date, tbl.c.voucher_no,
@@ -851,12 +854,10 @@ class LedgerPenetrationService:
 
         items = _attach_extra_fields(items)
 
-        return {
-            "items": items,
-            "next_cursor": next_cursor,
-            "has_more": has_more,
-            "limit": limit,
-        }
+        resp = {"items": items, "next_cursor": next_cursor, "has_more": has_more, "limit": limit}
+        if total is not None:
+            resp["total"] = total
+        return resp
 
     # ------------------------------------------------------------------
     # 一次性穿透（CTE 多层级）

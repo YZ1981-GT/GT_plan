@@ -262,12 +262,15 @@ async def get_ledger_entries(
     否则使用传统 OFFSET 分页。
     """
     svc = _svc(db, None)
+    # page_size 与 limit 是同一件事的两个名字：游标分支必须认 page_size，否则 page<=1 时
+    # page_size 被静默忽略（实测 page_size=10 返回全部 50 条）。
+    effective_limit = page_size if page_size != 100 else limit
     # 默认走游标分页（keyset）；仅 page>1 且无 cursor/limit 覆盖时保留 legacy OFFSET
     # （OFFSET 只返原始分录，不含运行余额；前端全量拉取后本地算余额，不能按页切片）
-    if cursor is not None or limit != 100 or page <= 1:
+    if cursor is not None or effective_limit != 100 or page <= 1:
         return await svc.get_ledger_entries_cursor(
             project_id, year, account_code,
-            cursor=cursor, limit=limit,
+            cursor=cursor, limit=effective_limit,
             date_from=date_from, date_to=date_to,
         )
     return await svc.get_ledger_entries(
@@ -507,10 +510,12 @@ async def get_aux_ledger_entries(
 ):
     """辅助明细账（按辅助维度穿透）— 支持游标分页和传统分页"""
     svc = _svc(db, None)
-    if cursor is not None or limit != 100 or page <= 1:
+    # 同 /entries：游标分支必须认 page_size（否则 page<=1 时被静默忽略）
+    effective_limit = page_size if page_size != 100 else limit
+    if cursor is not None or effective_limit != 100 or page <= 1:
         return await svc.get_aux_ledger_entries_cursor(
             project_id, year, account_code,
-            cursor=cursor, limit=limit,
+            cursor=cursor, limit=effective_limit,
             aux_type=aux_type, aux_code=aux_code,
         )
     return await svc.get_aux_ledger_entries(

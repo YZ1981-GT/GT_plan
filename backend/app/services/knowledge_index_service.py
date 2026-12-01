@@ -43,11 +43,14 @@ from app.services.knowledge_doc_search import (
 )
 from app.services.knowledge_vector_support import (
     INDEX_VECTOR_DIM,
+    KB_RETRIEVAL_INSTRUCTION,
+    chunk_markdown_table,
     chunk_vector_values,
     has_foreign_signature,
     recall_size,
     rerank_hits,
     resolve_rerank_route,
+    rrf_fuse,
     score_text_vector_chunks,
 )
 from app.services.vector_store import get_vector_store, PgTextStore
@@ -153,9 +156,16 @@ def _matches_account(content: str, account_code: str) -> bool:
 
 
 def _chunk_text(text: str, chunk_size: int = _CHUNK_SIZE) -> list[str]:
-    """Split text into fixed-size chunks with overlap."""
+    """切分待索引文本：整篇是 markdown 表格时按行切（表头随每块重复），否则按固定长度切。
+
+    表格必须按行切：审计底稿的试算表/调整分录明细是表格，按字符硬切会把一行科目从中间
+    劈开，向量化后既不是完整科目也不是完整金额。
+    """
     if not text or not text.strip():
         return []
+    table_chunks = chunk_markdown_table(text, chunk_size)
+    if table_chunks is not None:
+        return table_chunks
     chunks = []
     start = 0
     while start < len(text):
@@ -210,19 +220,9 @@ def _coerce_uuid_tuple(values: Iterable[Any]) -> tuple[UUID, ...]:
     return tuple(out)
 
 
-def _merge_hits(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """同 (source_type, source_id, chunk_index) 去重保留高分；保持首次出现的相对顺序。"""
-    best: dict[tuple, dict[str, Any]] = {}
-    order: list[tuple] = []
-    for r in results:
-        key = (r.get("source_type"), str(r.get("source_id")), r.get("chunk_index"))
-        prev = best.get(key)
-        if prev is None:
-            best[key] = r
-            order.append(key)
-        elif float(r.get("score") or 0.0) > float(prev.get("score") or 0.0):
-            best[key] = r
-    return [best[k] for k in order]
+def _hit_identity(hit: dict[str, Any]) -> tuple:
+    """RRF 融合键：同 (source_type, source_id, chunk_index) 视为同一分块。"""
+    return (hit.get("source_type"), str(hit.get("source_id")), hit.get("chunk_index"))
 
 
 def _hit_sort_key(r: dict[str, Any]) -> float:
@@ -407,24 +407,26 @@ class KnowledgeIndexService:
         )
 
         texts = await self._fetch_project_texts(project_id)
-        total_chunks = 0
-
-        for source_type, source_id, text in texts:
-            for idx, chunk_text in enumerate(_chunk_text(text)):
-                embedding = await self._ai_svc.embedding(chunk_text)
-                vec = np.array(embedding)
-                await self._upsert_chunk(
-                    project_id=project_id,
-                    source_type=source_type,
-                    source_id=source_id,
-                    content_text=chunk_text,
-                    embedding=vec, embedding_model=self._ai_svc.last_embedding_signature,
-                    chunk_index=idx,
-                )
-                total_chunks += 1
+        # 展平成 (source_type, source_id, chunk_index, chunk_text) 后**跨源**批量向量化：
+        # 逐分块串行调用是 O(分块数) 次 HTTP 往返（企业网关实测 ~900ms/次），全量重建要小时级。
+        pending = [
+            (source_type, source_id, idx, chunk_text)
+            for source_type, source_id, text in texts
+            for idx, chunk_text in enumerate(_chunk_text(text))
+        ]
+        vectors = await self._ai_svc.embedding_batch([item[3] for item in pending])
+        for (source_type, source_id, idx, chunk_text), embedding in zip(pending, vectors):
+            await self._upsert_chunk(
+                project_id=project_id,
+                source_type=source_type,
+                source_id=source_id,
+                content_text=chunk_text,
+                embedding=np.array(embedding), embedding_model=self._ai_svc.last_embedding_signature,
+                chunk_index=idx,
+            )
 
         await self._db.commit()
-        return total_chunks
+        return len(pending)
 
     async def incremental_update(
         self,
@@ -442,15 +444,15 @@ class KnowledgeIndexService:
         _invalidate_bm25_cache(project_id)
 
         st = KnowledgeSourceType(source_type)
-        for idx, chunk_text in enumerate(_chunk_text(content)):
-            embedding = await self._ai_svc.embedding(chunk_text)
-            vec = np.array(embedding)
+        chunks = _chunk_text(content)
+        vectors = await self._ai_svc.embedding_batch(chunks)
+        for idx, (chunk_text, embedding) in enumerate(zip(chunks, vectors)):
             await self._upsert_chunk(
                 project_id=project_id,
                 source_type=st,
                 source_id=source_id,
                 content_text=chunk_text,
-                embedding=vec, embedding_model=self._ai_svc.last_embedding_signature,
+                embedding=np.array(embedding), embedding_model=self._ai_svc.last_embedding_signature,
                 chunk_index=idx,
                 doc_version=doc_version,
             )
@@ -514,26 +516,24 @@ class KnowledgeIndexService:
         recall_k = recall_size(top_k, bool(rerank_route))
 
         vector_hits: list[dict[str, Any]] = []
-        vector_ok = False
         self._foreign_vectors = False
         if text_query:
             try:
                 vector_hits = await self._vector_search(project_id, text_query, recall_k, scope)
-                vector_ok = True
             except Exception as exc:  # noqa: BLE001 - 向量层是可选加速，失败即降级
                 logger.warning(
                     "向量召回不可用，改用文档词法检索：%s: %s", type(exc).__name__, exc
                 )
 
-        results: list[dict[str, Any]] = []
+        runs: list[list[dict[str, Any]]] = []
         if vector_hits:
-            results.extend(
+            runs.append(
                 await self._filter_by_permission(
                     vector_hits, user, project_id=project_id, subject=subject, restrict_to=restrict
                 )
             )
         if scope in ("knowledge_doc", "all"):
-            results.extend(
+            runs.append(
                 await self._lexical_doc_hits(
                     DocSearchRequest(
                         query=text_query,
@@ -546,12 +546,12 @@ class KnowledgeIndexService:
                     )
                 )
             )
-        # 向量不可用，或范围内还有其他向量模型的分块（尚未按当前模型重建）⇒ 业务数据补词法兜底
-        needs_fallback = not vector_ok or self._foreign_vectors
-        if needs_fallback and text_query and scope in ("project_data", "all"):
-            results.extend(await self._index_lexical_fallback(project_id, text_query, recall_k))
+        # 业务数据词法层**始终**参与（不再只在向量不可用时兜底）：向量余弦分数量级 1e-3，
+        # BM25 是另一个量级，按原始分数合并会让一路系统性压掉另一路 ⇒ 用 RRF 按名次融合。
+        if text_query and scope in ("project_data", "all"):
+            runs.append(await self._index_lexical_fallback(project_id, text_query, recall_k))
 
-        results = _merge_hits(results)
+        results = rrf_fuse(runs, key=_hit_identity)
         results = await rerank_hits(self._ai_svc, rerank_route, text_query, results)
         # V119: 上下文相关性加权
         if wp_code or account_code or audit_area:
@@ -755,7 +755,10 @@ class KnowledgeIndexService:
         from app.services.indexing_pipeline import GLOBAL_KB_PROJECT_ID
 
         self._foreign_vectors = False
-        query_embedding = await self._ai_svc.embedding(query)
+        # query 侧才带检索指令；建索引（document 侧）不加前缀，两侧必须不对称
+        query_embedding = await self._ai_svc.embedding(
+            query, instruction=KB_RETRIEVAL_INSTRUCTION
+        )
         signature = self._ai_svc.last_embedding_signature
         query_vec = np.array(query_embedding)
         query_list = query_vec.tolist()

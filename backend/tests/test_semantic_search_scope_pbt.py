@@ -109,12 +109,14 @@ class TestIlikeFallbackProperty:
         # R1: 降级返回非空，且内容就是那条业务分块
         assert len(results) > 0
         assert results[0]["content"] == content
+        # RRF 融合后 score 是融合分（1/(k+rank)），原始召回分保留在 recall_score
         if bm25_enabled:
             assert results[0]["retrieval"] == "bm25"
-            assert 0.0 < results[0]["score"] <= 1.0
+            assert 0.0 < results[0]["recall_score"] <= 1.0
         else:
             assert results[0]["retrieval"] == "ilike"
-            assert results[0]["score"] == 0.0
+            assert results[0]["recall_score"] == 0.0
+        assert 0.0 < results[0]["score"] <= 1.0
 
     @settings(max_examples=5)
     @given(

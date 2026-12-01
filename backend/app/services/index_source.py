@@ -21,11 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ai_models import KnowledgeSourceType, DocumentScan
 from app.models.audit_platform_models import (
     Adjustment,
-    AdjustmentEntry,
     TrialBalance,
 )
-from app.models.report_models import AuditReport
-from app.models.collaboration_models import AuditFinding
 from app.models.knowledge_models import KnowledgeDocument, KnowledgeFolder
 
 
@@ -50,12 +47,18 @@ class IndexSource(Protocol):
         ...
 
 
+def _enum_value(value: object) -> object:
+    """枚举按 ``.value`` 渲染：``f"{AccountCategory.asset}"`` 会输出 ``AccountCategory.asset``，
+    把类名噪声写进索引正文，稀释向量语义。非枚举原样返回。"""
+    return getattr(value, "value", value)
+
+
 class BusinessDataSource:
-    """业务数据索引源 — 包装现有 11 类 KnowledgeSourceType 成员。
+    """业务数据索引源 — 包装现有 KnowledgeSourceType 业务数据。
 
     行为与原 _fetch_project_texts 完全一致，仅从硬编码提取为注册式。
-    实际索引 5 类已实现的业务数据（DocumentScan/AdjustmentEntry/TrialBalance/
-    AuditReport/AuditFinding），其余枚举成员暂无对应查询。
+    实际索引 3 类（DocumentScan / Adjustment 头表 / TrialBalance）；
+    AuditReport / AuditFinding 无对应枚举成员，见下方说明。
     Contract 表已在 V231 删除（Spec F FEAT-001），对应索引段一并移除。
     """
 
@@ -86,24 +89,26 @@ class BusinessDataSource:
             )
             texts.append((KnowledgeSourceType.document_scan, doc.id, content))
 
-        # -- WorkingPaper (AdjustmentEntry) --
-        adj_entry_result = await self._db.execute(
-            select(AdjustmentEntry).where(
-                AdjustmentEntry.adjustment_id.in_(
-                    select(Adjustment.id).where(Adjustment.project_id == project_id)
-                ),
-                AdjustmentEntry.is_deleted == False,  # noqa: E712
+        # -- Adjustment（调整分录**头表**）--
+        # 原实现查 AdjustmentEntry（明细行）却用头表的字段名（entry_description/account_code），
+        # 明细行没有这两个字段 ⇒ 每次 build_index 都在这里 AttributeError。
+        # 头表的 description 是人工写的调整说明，语义检索价值最高，直接索引头表。
+        adj_result = await self._db.execute(
+            select(Adjustment).where(
+                Adjustment.project_id == project_id,
+                Adjustment.is_deleted == False,  # noqa: E712
             )
         )
-        for entry in adj_entry_result.scalars().all():
+        for adj in adj_result.scalars().all():
             content = (
-                f"调整分录 {entry.entry_description or ''}，"
-                f"科目 {entry.account_code or ''} {entry.account_name or ''}，"
-                f"借方 {entry.debit_amount or 0}，贷方 {entry.credit_amount or 0}。"
+                f"调整分录 {adj.adjustment_no}（{_enum_value(adj.adjustment_type)}），"
+                f"说明 {adj.description or ''}，"
+                f"科目 {adj.account_code or ''} {adj.account_name or ''}，"
+                f"借方 {adj.debit_amount or 0}，贷方 {adj.credit_amount or 0}。"
             )
-            texts.append((KnowledgeSourceType.workpaper, entry.id, content))
+            texts.append((KnowledgeSourceType.adjustment, adj.id, content))
 
-        # -- TrialBalance --
+        # -- TrialBalance（四表重构后的字段：standard_account_code / unadjusted_amount 等）--
         tb_result = await self._db.execute(
             select(TrialBalance).where(
                 TrialBalance.project_id == project_id,
@@ -112,44 +117,22 @@ class BusinessDataSource:
         )
         for tb in tb_result.scalars().all():
             content = (
-                f"试算表 {getattr(tb, 'period', '') or ''}，"
-                f"科目 {tb.account_code or ''} {tb.account_name or ''}，"
-                f"期初余额 {tb.opening_balance or 0}，"
-                f"期末余额 {tb.closing_balance or 0}。"
+                f"试算表 {tb.year} 年 {tb.company_code}，"
+                f"科目 {tb.standard_account_code} {tb.account_name or ''}"
+                f"（{_enum_value(tb.account_category)}），"
+                f"未审金额 {tb.unadjusted_amount or 0}，"
+                f"AJE 调整 {tb.aje_adjustment or 0}，"
+                f"RJE 调整 {tb.rje_adjustment or 0}，"
+                f"审定金额 {tb.audited_amount or 0}。"
             )
             texts.append((KnowledgeSourceType.trial_balance, tb.id, content))
 
-        # -- AuditReport --
-        report_result = await self._db.execute(
-            select(AuditReport).where(
-                AuditReport.project_id == project_id,
-                AuditReport.is_deleted == False,  # noqa: E712
-            )
-        )
-        for report in report_result.scalars().all():
-            content = (
-                f"审计报告 {getattr(report, 'title', '') or ''}，"
-                f"类型 {getattr(report, 'report_type', '')}。"
-            )
-            texts.append((KnowledgeSourceType.report, report.id, content))
-
-        # -- Contract -- 表已在 V231 删除（Spec F FEAT-001），索引段移除。
-
-        # -- AuditFinding --
-        finding_result = await self._db.execute(
-            select(AuditFinding).where(
-                AuditFinding.project_id == project_id,
-                AuditFinding.is_deleted == False,  # noqa: E712
-            )
-        )
-        for finding in finding_result.scalars().all():
-            content = (
-                f"审计发现 {finding.finding_code}，"
-                f"严重程度 {finding.severity}，"
-                f"描述 {finding.finding_description or ''}，"
-                f"影响科目 {finding.affected_account or ''}。"
-            )
-            texts.append((KnowledgeSourceType.finding, finding.id, content))
+        # -- AuditReport / AuditFinding -- 暂无对应枚举成员，索引段移除。
+        # ``knowledge_source_type_enum`` 只有 trial_balance/journal/auxiliary/contract/
+        # document_scan/workpaper/adjustment/elimination/confirmation/review_comment/
+        # prior_year_summary/knowledge_doc/address_coordinate，没有 report / finding
+        # （Python 枚举与库内 enum 一致）。原代码写 ``KnowledgeSourceType.report`` /
+        # ``.finding`` 必抛 AttributeError。要索引这两类，需先加枚举值（迁移）再恢复本段。
 
         return texts
 

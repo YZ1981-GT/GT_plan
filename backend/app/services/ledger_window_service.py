@@ -448,11 +448,15 @@ class LedgerWindowService:
     ) -> tuple[LedgerWindowSummary, Decimal, list[str]]:
         """首窗需要的精确摘要 / 范围期初 / 额外列。
 
-        浏览模式（全部科目）的摘要要扫百万行，且与用户、每页条数无关，只取决于
-        数据集 + 筛选条件：命中 ``summary_cache`` 时直接复用（键含数据集 ID，重新导入自然失效）。
+        摘要与锚点都只取决于「数据集 + 筛选条件」，与用户、每页条数无关：命中
+        ``summary_cache`` 时直接复用（键含数据集 ID，重新导入自然失效）。
+
+        🔴 缓存**不只给浏览模式**：科目维度的锚点 SUM 同样要扫「游标之前的全部行」——
+        实测 545,582 行的科目在游标 90% 处要 109 ms（覆盖索引 + VACUUM 后）。
+        整页缓存按用户 + 900s，跨用户或超时后仍会重算，所以摘要缓存必须覆盖科目维度。
         """
         browse = _is_browse_all(query, auxiliary=auxiliary)
-        cache = self.summary_cache if browse else None
+        cache = self.summary_cache
         cache_key = None
         if cache is not None:
             identity = {**_query_identity(kind, project_id, query), "limit": 0, "dataset": str(dataset_id)}

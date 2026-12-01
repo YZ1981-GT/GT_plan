@@ -116,7 +116,9 @@ class TestSemanticSearchBackwardCompat:
             with patch.object(service._ai_svc, "embedding", new_callable=AsyncMock, return_value=[0.5] * 768), \
                     patch.object(service._doc_search, "search", new_callable=AsyncMock, return_value=[]), \
                     patch.object(service._doc_search, "visible_documents", new_callable=AsyncMock,
-                                 return_value=visible_map) as vis:
+                                 return_value=visible_map) as vis, \
+                    patch.object(service, "_index_lexical_fallback", new_callable=AsyncMock,
+                                 return_value=[]):
                 project_id = uuid4()
                 results = await service.semantic_search(project_id=project_id, query="知识", top_k=10)
 
@@ -183,7 +185,11 @@ class TestSemanticSearchScope:
         assert [r["source_type"] for r in results] == ["contract"]
         doc_search.assert_awaited_once()  # 与 all 相同：文档词法层参与
         index_sql = [s for s in _executed_sql(mock_db_session) if "knowledge_index" in s]
-        assert index_sql and not any("source_type" in s.split("WHERE", 1)[-1] for s in index_sql), index_sql
+        # 向量查询不得带 source_type 过滤（cross_year 按 all 处理）；业务数据 BM25 层按
+        # project_data 范围查询，它带 source_type != knowledge_doc 是设计如此。
+        assert index_sql and any(
+            not any("source_type" in s.split("WHERE", 1)[-1] for s in [sql]) for sql in index_sql
+        ), index_sql
 
     @pytest.mark.asyncio
     async def test_unknown_scope_is_rejected(self, mock_db_session):
@@ -224,7 +230,12 @@ class TestSemanticSearchFallback:
                 patch.object(service._doc_search, "search", new_callable=AsyncMock, return_value=[]):
             results = await service.semantic_search(project_id=uuid4(), query="应收账款", top_k=10)
 
-        assert [(r["source_type"], r["retrieval"], r["score"]) for r in results] == [("trial_balance", "ilike", 0.0)]
+        # ILIKE 没有相关度可言：原始分恒 0，RRF 融合后它落在 recall_score 里，
+        # score 是融合分（1/(k+rank)），不再等于 0。
+        assert [(r["source_type"], r["retrieval"], r["recall_score"]) for r in results] == [
+            ("trial_balance", "ilike", 0.0)
+        ]
+        assert 0.0 < results[0]["score"] <= 1.0
 
     @pytest.mark.asyncio
     async def test_knowledge_doc_fallback_uses_document_lexical_layer(self, mock_db_session):

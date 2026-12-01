@@ -34,6 +34,7 @@ from app.services.llm_runtime import (
     RouteCandidate,
     deployment_of,
     embedding as runtime_embedding,
+    embedding_batch as runtime_embedding_batch,
     embedding_signature,
     enabled_model_rows,
     merge_system_messages,
@@ -425,8 +426,15 @@ class AIService:
         self,
         text: str,
         model: str | None = None,
+        *,
+        instruction: str | None = None,
     ) -> list[float]:
-        """使用启用的向量模型生成向量（单一模型、不跨模型兜底），并记录签名。"""
+        """使用启用的向量模型生成向量（单一模型、不跨模型兜底），并记录签名。
+
+        ``instruction`` 只在 **query 侧**传（检索问题）；建索引用 document 侧，不传。
+        是否真的加 ``Instruct: ...\\nQuery: ...`` 前缀由模型族决定，见
+        ``llm_runtime.embedding_input_text``。
+        """
         try:
             route = await self.embedding_route(requested_model=model)
             config = next((c.config for c in route if c.config is not None), None)
@@ -434,7 +442,7 @@ class AIService:
                 raise (route[0].error if route and route[0].error else LLMRuntimeError(
                     "no_model", "没有可用的向量模型配置", kind="config"
                 ))
-            vector = await runtime_embedding(config, text)
+            vector = await runtime_embedding(config, text, instruction=instruction)
         except LLMRuntimeError as exc:
             raise AIServiceUnavailableError(str(exc)) from exc
         self.last_embedding_signature = embedding_signature(config.model_name, len(vector))
@@ -448,6 +456,34 @@ class AIService:
             return await self._client_data_route(AIModelType.embedding, requested_model=requested_model)
         except LLMRuntimeError as exc:
             raise AIServiceUnavailableError(str(exc)) from exc
+
+    async def embedding_batch(
+        self,
+        texts: list[str],
+        model: str | None = None,
+        *,
+        instruction: str | None = None,
+    ) -> list[list[float]]:
+        """批量向量化（建索引用）：与 :meth:`embedding` 同一模型选择与签名口径。
+
+        逐条调用是 O(分块数) 次 HTTP 往返，全量重建知识库索引要小时级；批量后降到
+        N/``EMBEDDING_BATCH_SIZE``。``instruction`` 只在 query 侧传，建索引不传。
+        """
+        if not texts:
+            return []
+        try:
+            route = await self.embedding_route(requested_model=model)
+            config = next((c.config for c in route if c.config is not None), None)
+            if config is None:
+                raise (route[0].error if route and route[0].error else LLMRuntimeError(
+                    "no_model", "没有可用的向量模型配置", kind="config"
+                ))
+            vectors = await runtime_embedding_batch(config, texts, instruction=instruction)
+        except LLMRuntimeError as exc:
+            raise AIServiceUnavailableError(str(exc)) from exc
+        if vectors:
+            self.last_embedding_signature = embedding_signature(config.model_name, len(vectors[0]))
+        return vectors
 
     # -------------------------------------------------------------------------
     # Rerank 重排（可选增强：未启用 = 不重排）
@@ -467,13 +503,16 @@ class AIService:
         *,
         route: list[RouteCandidate] | None = None,
         top_n: int | None = None,
+        instruction: str | None = None,
     ) -> list[RerankScore]:
         """按重排路由给文档打分（分数从高到低）；未启用重排或全部候选失败时抛 AIServiceUnavailableError。"""
         candidates = route if route is not None else await self.rerank_route()
         if not candidates:
             raise AIServiceUnavailableError("未启用重排模型")
         try:
-            return await route_rerank(candidates, query, documents, top_n=top_n)
+            return await route_rerank(
+                candidates, query, documents, top_n=top_n, instruction=instruction
+            )
         except LLMRuntimeError as exc:
             raise AIServiceUnavailableError(str(exc)) from exc
 

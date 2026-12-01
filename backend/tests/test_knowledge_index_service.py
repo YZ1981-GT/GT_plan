@@ -87,9 +87,9 @@ class TestKnowledgeIndexServiceBuildIndex:
         mock_db_session.commit = AsyncMock()
 
         with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
+            service._ai_svc, "embedding_batch", new_callable=AsyncMock
         ) as mock_embed:
-            mock_embed.return_value = [0.1] * 768
+            mock_embed.side_effect = lambda texts, *a, **k: [[0.1] * 768 for _ in texts]
 
             count = await service.build_index(project_id=uuid4())
 
@@ -129,9 +129,9 @@ class TestKnowledgeIndexServiceBuildIndex:
         mock_db_session.commit = AsyncMock()
 
         with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
+            service._ai_svc, "embedding_batch", new_callable=AsyncMock
         ) as mock_embed:
-            mock_embed.return_value = [0.1] * 768
+            mock_embed.side_effect = lambda texts, *a, **k: [[0.1] * 768 for _ in texts]
 
             count = await service.build_index(project_id=uuid4())
 
@@ -150,9 +150,9 @@ class TestKnowledgeIndexServiceIncrementalUpdate:
         mock_db_session.commit = AsyncMock()
 
         with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
+            service._ai_svc, "embedding_batch", new_callable=AsyncMock
         ) as mock_embed:
-            mock_embed.return_value = [0.1] * 768
+            mock_embed.side_effect = lambda texts, *a, **k: [[0.1] * 768 for _ in texts]
 
             await service.incremental_update(
                 project_id=uuid4(),
