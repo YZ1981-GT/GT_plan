@@ -58,7 +58,7 @@ async def compensate(
     report_run_ids_raw = result_refs.get("report_run_ids") or {}
     run_ids = [UUID(rid) for rid in report_run_ids_raw.values() if rid]
     if run_ids:
-        from app.models.consol_report_run_models import ReportGenerationRun
+        from app.models.report_models import ReportGenerationRun
 
         await db.execute(
             sa.update(ReportGenerationRun)
