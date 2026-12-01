@@ -222,9 +222,21 @@ describe('i5TargetedCheckModel', () => {
       emptyI5TargetedRow({ voucherNo: '记-1', debitAmount: 50, check4: '×' }),
     ])
     expect(drafts[0].draftKind).toBe('cutoff')
-    const lines = buildI53LinesFromTargetedDrafts(drafts)
+    const lines = buildI53LinesFromTargetedDrafts(drafts, '1922')
     expect(lines).toHaveLength(2)
     expect(lines.reduce((s, r) => s + r.debitAmount, 0)).toBe(50)
+    // 其他非流动资产一侧记报表口径码，不再写占位码 1911
+    const onaLine = lines.find((l) => l.reportItem === '其他非流动资产')
+    expect(onaLine?.accountCode).toBe('1922')
+    expect(lines.some((l) => l.accountCode === '1911')).toBe(false)
+  })
+
+  it('没有报表口径码时不生成分录', () => {
+    const drafts = buildI5TargetedAdjDrafts([
+      emptyI5TargetedRow({ voucherNo: '记-1', debitAmount: 50, check4: '×' }),
+    ])
+    expect(buildI53LinesFromTargetedDrafts(drafts)).toEqual([])
+    expect(buildI53LinesFromTargetedDrafts(drafts, '  ')).toEqual([])
   })
 
   it('核对× 期限 → current_reclass（I5-2 一年内到期）', () => {
@@ -238,7 +250,7 @@ describe('i5TargetedCheckModel', () => {
       emptyI5TargetedRow({ voucherNo: '记-2', projectName: '预付工程款', debitAmount: 80000, check5: '×' }),
     ], { detailRows, auditYear: 2025 })
     expect(drafts[0].draftKind).toBe('current_reclass')
-    const lines = buildI53LinesFromTargetedDrafts(drafts)
+    const lines = buildI53LinesFromTargetedDrafts(drafts, '1922')
     expect(lines.some((l) => l.accountCode === '1461')).toBe(true)
   })
 
@@ -248,10 +260,31 @@ describe('i5TargetedCheckModel', () => {
         voucherNo: 'A', projectName: '预付工程款', debitAmount: 100, creditAmount: 0,
         failedChecks: ['4.x'], suggestedEntry: '', suggestedNote: '', draftKind: 'cutoff', amount: 100,
       },
-    ])
+    ], '1922')
     const { added, merged } = mergeI53LinesSkippingExisting([], lines)
     expect(added).toBe(2)
     const again = mergeI53LinesSkippingExisting(merged, lines)
     expect(again.added).toBe(0)
+  })
+
+  it('旧版推送留下的 1911 行与新推送的报表口径码行视为同一笔，不重复写入其他非流动资产一侧', () => {
+    const draft = {
+      voucherNo: 'A', projectName: '预付工程款', debitAmount: 100, creditAmount: 0,
+      failedChecks: ['4.x'], suggestedEntry: '', suggestedNote: '', draftKind: 'cutoff' as const, amount: 100,
+    }
+    const legacy = buildI53LinesFromTargetedDrafts([draft], '1922')
+      .map((l) => (l.reportItem === '其他非流动资产' ? { ...l, accountCode: '1911' } : l))
+    const again = mergeI53LinesSkippingExisting(legacy, buildI53LinesFromTargetedDrafts([draft], '1922'))
+    expect(again.added).toBe(0)
+  })
+
+  it('没填科目码的空白行不挡推送分录的其他非流动资产一侧', () => {
+    const draft = {
+      voucherNo: 'A', projectName: '预付工程款', debitAmount: 100, creditAmount: 0,
+      failedChecks: ['4.x'], suggestedEntry: '', suggestedNote: '', draftKind: 'cutoff' as const, amount: 100,
+    }
+    const incoming = buildI53LinesFromTargetedDrafts([draft], '1922')
+    const blank = [{ description: incoming[0].description, accountCode: '', accountName: '', reportItem: '' }]
+    expect(mergeI53LinesSkippingExisting(blank, incoming).added).toBe(2)
   })
 })

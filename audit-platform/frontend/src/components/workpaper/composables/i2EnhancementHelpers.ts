@@ -85,7 +85,8 @@ export async function appendI23DraftAje(opts: {
       category: '账项调整',
       entryType: 'AJE',
       reportItem: opts.draft.reportItem || '开发支出',
-      accountCode: opts.draft.accountCode || '1717',
+      // 没给科目码时留空：I2-3 读回时按科目名「开发支出」换成本项目报表取数口径的开发支出科目
+      accountCode: opts.draft.accountCode || '',
       accountName: opts.draft.accountName || '开发支出',
       noteItem: '',
       debitAmount: debit,

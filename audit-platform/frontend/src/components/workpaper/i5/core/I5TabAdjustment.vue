@@ -47,7 +47,7 @@
       :closable="false"
       class="balance-alert"
     >
-      1911 账项净额 {{ fmtAmt(state.onaAjeNet.value) }}；报表净额 {{ fmtAmt(state.onaRjeNet.value) }}
+      {{ i5AccountLabel }} 账项净额 {{ fmtAmt(state.onaAjeNet.value) }}；报表净额 {{ fmtAmt(state.onaRjeNet.value) }}
       （资产类：借增贷减）
     </el-alert>
 
@@ -268,7 +268,7 @@
             @change="(v: string) => state.updateCell(row.rowId, 'accountCode', v)"
           >
             <el-option
-              v-for="opt in state.accountOptions"
+              v-for="opt in state.accountOptions.value"
               :key="opt.code"
               :label="`${opt.code} ${opt.name}`"
               :value="opt.code"
@@ -424,6 +424,8 @@ import { useI5Adjustment } from '../../composables/useI5Adjustment'
 import { useAdjustmentCentralSync } from '../../composables/useAdjustmentCentralSync'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { extractI5CurrentPortionCandidates } from '../../composables/i5AdjudicationModel'
+import { iCycleQueryCodes } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { consumeI5NavHighlight, setI5NavHighlight } from '../../composables/i5NavBridge'
 import I5SheetImportExport from '../shared/I5SheetImportExport.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
@@ -446,11 +448,18 @@ const openReviewDialog = inject<(id: string) => void>('openReviewDialog', () => 
 const allResponsesRef = computed(() => props.allResponses)
 const selectedRowIds = ref<string[]>([])
 const highlightProject = ref('')
+// 其他非流动资产没有统一标准码：只使用宿主下发的报表取数口径（报表公式 / 报表行映射），取不到时保持为空。
+const injectedTbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const i5PrimaryCodes = computed(() => iCycleQueryCodes(injectedTbSourceCodes?.value ?? null, 'I5'))
+const i5AccountLabel = computed(() => (
+  i5PrimaryCodes.value.length ? `${i5PrimaryCodes.value.join('、')} 其他非流动资产` : '其他非流动资产'
+))
 
 const state = useI5Adjustment({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   allResponses: allResponsesRef as any,
+  primaryAccountCodes: i5PrimaryCodes,
   isReadonly: toRef(props, 'isReadonly'),
   auditYear: toRef(props, 'year'),
   onSave: (itemId, value) => emit('save', itemId, value),
@@ -557,7 +566,14 @@ async function onPushToModule() {
   else ElMessage.warning(state.lastSyncMsg.value || '推送未完成')
 }
 
+function ensureI5PrimaryAccount(): boolean {
+  if (i5PrimaryCodes.value.length) return true
+  ElMessage.warning('本项目报表取数口径中没有其他非流动资产科目，不能自动生成调整草稿')
+  return false
+}
+
 async function onSeedExpenseReclass() {
+  if (!ensureI5PrimaryAccount()) return
   try {
     const { value } = await ElMessageBox.prompt(
       '请输入：项目名称|金额（如：预付工程款|50000）',
@@ -576,6 +592,7 @@ async function onSeedExpenseReclass() {
 }
 
 async function onSeedCurrentPortion() {
+  if (!ensureI5PrimaryAccount()) return
   const raw = props.allResponses.get('I5-2-rows')
   let detail: any[] = []
   try {
@@ -603,7 +620,7 @@ async function onSeedCurrentPortion() {
     .join('；')
   try {
     await ElMessageBox.confirm(
-      `发现 ${candidates.length} 项一年内到期候选：${preview}${candidates.length > 5 ? '…' : ''}。将生成 RJE 草稿（借1461/贷1911），须人工确认后入账。是否继续？`,
+      `发现 ${candidates.length} 项一年内到期候选：${preview}${candidates.length > 5 ? '…' : ''}。将生成 RJE 草稿（借1461/贷${i5PrimaryCodes.value[0]}），须人工确认后入账。是否继续？`,
       '一年内到期重分类',
       { type: 'warning' },
     )

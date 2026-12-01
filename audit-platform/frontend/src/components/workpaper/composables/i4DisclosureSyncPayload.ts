@@ -98,14 +98,8 @@ export function buildI4ListedSubTableData(state: I4DisclosureSyncSnapshot): Reco
     is_total: true,
   })
 
-  const notes = [
-    { section: 'listed-current-portion', title: '一年内到期部分说明', text: (state.footnote || buildI4ListedFootnote(state.currentPortion ?? 0)).trim() },
-    { section: 'listed-other', title: '长期待摊费用补充说明', text: (state.otherNote || '').trim() },
-  ].filter((n) => n.text)
-
   return {
     [I4_LISTED_SUBTABLE.movement]: dataRows,
-    ...(notes.length ? { _note_texts: notes as unknown as Record<string, unknown>[] } : {}),
   }
 }
 
@@ -138,13 +132,8 @@ export function buildI4SoeSubTableData(state: I4DisclosureSyncSnapshot): Record<
     is_total: true,
   })
 
-  const notes = [
-    { section: 'soe-other', title: '长期待摊费用补充说明', text: (state.otherNote || '').trim() },
-  ].filter((n) => n.text)
-
   return {
     [I4_SOE_SUBTABLE.movement]: dataRows,
-    ...(notes.length ? { _note_texts: notes as unknown as Record<string, unknown>[] } : {}),
   }
 }
 

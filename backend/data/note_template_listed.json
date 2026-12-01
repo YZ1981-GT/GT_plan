@@ -15347,10 +15347,8 @@
           "table_id": "550e4554-5a6b-5c9b-831b-656d718a1bde",
           "name": "商誉减值测试关键假设",
           "headers": [
-            "资产组/业务",
-            "毛利率",
-            "增长率",
-            "折现率"
+            "关键假设",
+            "XX地区铁路运输业务"
           ],
           "rows": [
             {
@@ -15366,27 +15364,17 @@
               "row_type": "data"
             }
           ],
-          "guidance": "提示：应披露商誉减值测试所涉及的资产组或资产组组合，以及确定可收回金额所使用的关键假设和方法。列头「资产组/业务」按本项目实际资产组名称列示（源模板示例为「XX地区铁路运输业务」）；行为关键假设参数（毛利率/增长率/折现率）。",
+          "guidance": "提示：应披露商誉减值测试所涉及的资产组或资产组组合，以及确定可收回金额所使用的关键假设和方法。每个资产组一列，按本项目实际资产组名称列示（源模板示例为「XX地区铁路运输业务」）；行为关键假设参数（毛利率/增长率/折现率）。",
           "columns": [
             {
               "key": "label",
-              "label": "资产组/业务",
+              "label": "关键假设",
               "is_label": true,
               "flat": true
             },
             {
-              "key": "毛利率",
-              "label": "毛利率",
-              "format": "percent"
-            },
-            {
-              "key": "增长率",
-              "label": "增长率",
-              "format": "percent"
-            },
-            {
-              "key": "折现率",
-              "label": "折现率",
+              "key": "asset_group_1",
+              "label": "XX地区铁路运输业务",
               "format": "percent"
             }
           ],
@@ -15394,33 +15382,88 @@
         },
         {
           "table_id": "ca127b9a-0a1f-5f27-8f81-fff3de6da977",
-          "name": "业绩承诺完成及商誉减值情况",
+          "name": "业绩承诺完成及对应商誉减值情况",
           "headers": [
             "项目",
-            "业绩承诺完成情况",
-            "商誉减值金额"
+            "本期-承诺业绩",
+            "本期-实际业绩",
+            "本期-完成率",
+            "上期-承诺业绩",
+            "上期-实际业绩",
+            "上期-完成率",
+            "本期",
+            "上期"
           ],
           "rows": [],
           "columns": [
             {
               "key": "项目",
               "label": "项目",
-              "is_label": true,
-              "flat": true
+              "is_label": true
             },
             {
-              "key": "commitment",
-              "label": "业绩承诺完成情况",
-              "format": "text"
+              "key": "本期承诺业绩",
+              "label": "本期-承诺业绩",
+              "group": "业绩承诺完成情况",
+              "format": "amount"
             },
             {
-              "key": "impairment",
-              "label": "商誉减值金额",
+              "key": "本期实际业绩",
+              "label": "本期-实际业绩",
+              "group": "业绩承诺完成情况",
+              "format": "amount"
+            },
+            {
+              "key": "本期完成率",
+              "label": "本期-完成率",
+              "group": "业绩承诺完成情况",
+              "format": "percent"
+            },
+            {
+              "key": "上期承诺业绩",
+              "label": "上期-承诺业绩",
+              "group": "业绩承诺完成情况",
+              "format": "amount"
+            },
+            {
+              "key": "上期实际业绩",
+              "label": "上期-实际业绩",
+              "group": "业绩承诺完成情况",
+              "format": "amount"
+            },
+            {
+              "key": "上期完成率",
+              "label": "上期-完成率",
+              "group": "业绩承诺完成情况",
+              "format": "percent"
+            },
+            {
+              "key": "本期商誉减值",
+              "label": "本期",
+              "group": "商誉减值金额",
+              "format": "amount"
+            },
+            {
+              "key": "上期商誉减值",
+              "label": "上期",
+              "group": "商誉减值金额",
               "format": "amount"
             }
           ],
-          "guidance": "根据业绩承诺协议逐项列示承诺完成情况及对应的商誉减值金额。",
-          "text_after_table": "长期待摊费用"
+          "guidance": "逐项列示本期、上期的承诺业绩、实际业绩、完成率，以及对应的商誉减值金额。",
+          "text_after_table": "长期待摊费用",
+          "_column_groups": [
+            {
+              "group": "业绩承诺完成情况",
+              "start": 1,
+              "span": 6
+            },
+            {
+              "group": "商誉减值金额",
+              "start": 7,
+              "span": 2
+            }
+          ]
         }
       ],
       "text_sections": [
@@ -15460,7 +15503,7 @@
       "auto_numbering": true,
       "lock_number": false,
       "_aligned_by": "i-cycle-four-table-extraction-and-disclosure-alignment",
-      "_aligned_at": "2026-10-25 13:42:21"
+      "_aligned_at": "2026-12-01 14:03:55"
     },
     {
       "section_number": "五、29",

@@ -64,6 +64,7 @@ import {
   I5_LEGACY_OBSOLETE_TABLES,
 } from '../i5NoteSectionMap'
 import { buildI5ListedSyncPayloads, buildI5SoeSyncPayloads } from '../i5DisclosureSyncPayload'
+import { emptyI5ContractCostState } from '../i5ContractCostModel'
 
 // ── I6 研发费用 ──────────────────────────────────────────────────
 import {
@@ -188,8 +189,14 @@ runDisclosureSubtableContract({
 })
 
 // I5
-const i5ListedPayload = buildI5ListedSyncPayloads('wp-i5', null, { rows: [] })
-const i5SoePayload = buildI5SoeSyncPayloads('wp-i5', null, { rows: [] })
+const i5ListedContract = emptyI5ContractCostState('listed')
+const i5SoeContract = emptyI5ContractCostState('soe')
+const i5ListedPayload = buildI5ListedSyncPayloads('wp-i5', null, {
+  rows: [], contractCost: i5ListedContract,
+})
+const i5SoePayload = buildI5SoeSyncPayloads('wp-i5', null, {
+  rows: [], contractCost: i5SoeContract,
+})
 
 runDisclosureSubtableContract({
   cycle: 'I5',
@@ -289,13 +296,10 @@ describe('I 循环 _note_texts 有中文 title 且过滤空文本', () => {
     expect(p.sub_table_data._note_texts).toBeUndefined()
   })
 
-  it('I6 listed 有 title 且空过滤', () => {
+  it('I6 listed 的底稿分析说明不写入 Word 未定义正文', () => {
     const [p] = buildI6ListedSyncPayloads('wp', null, {
-      rows: [], capitalizationNote: '测试',
+      rows: [], capitalizationNote: '底稿内部分析说明',
     })
-    const notes = p.sub_table_data._note_texts as any[]
-    expect(notes.length).toBe(1)
-    expect(notes[0].title).toBe('研发支出资本化情况说明')
-    expect(notes[0].section).toBe('listed-capitalization')
+    expect(p.sub_table_data._note_texts).toBeUndefined()
   })
 })

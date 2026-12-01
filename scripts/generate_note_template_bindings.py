@@ -138,6 +138,25 @@ _ROW_LABEL_SEMANTICS: set[str] = {"manual_text"}
 # 不生成 binding 的 row_type
 _NO_BINDING_ROW_TYPES: set[str] = {"header_label"}
 
+# 这些表的一级科目在项目 TB 中不存在时表示「本项目无此类业务」，加总空集按 0 处理。
+# 必须由 binding 显式声明，resolver 不再把所有缺码一律当 0（错码仍 fail-closed）。
+_MISSING_AS_ZERO_TABLES: set[str] = {
+    "油气资产",
+    "外币货币性项目",
+    "筹资活动产生的各项负债的变动情况",
+    "现金和现金等价物的构成",
+    "资产负债表中的列报项目和相关信息",
+}
+
+# 这些变动表的分类明细是人工拆分项，一级科目余额只能由 formula_push 写「合计」行。
+# binding refill 若逐明细写同一余额，会把合计放大为明细行数倍。
+_TOTAL_ONLY_TABLE_ACCOUNTS: dict[str, frozenset[str]] = {
+    "应付职工薪酬": frozenset({"2211"}),
+    "应付职工薪酬列示": frozenset({"2211"}),
+    "资本公积": frozenset({"4002"}),
+    "盈余公积": frozenset({"4101"}),
+}
+
 
 # ---------------------------------------------------------------------------
 # wp_account_mapping 索引
@@ -321,6 +340,7 @@ def _build_table_binding(
 ) -> tuple[dict[str, Any], int, int]:
     """为单张表生成 binding；返回 (table_binding_dict, n_data_bindings, n_rows_with_binding)."""
     headers = table.get("headers") or []
+    table_name = str(table.get("name") or "").strip()
     semantics = NoteColumnSemantics.identify_headers(list(headers))
 
     header_normalize = [
@@ -365,6 +385,15 @@ def _build_table_binding(
             cell = _build_cell_binding(semantic, codes)
             if cell is None:
                 continue
+            if (
+                cell.get("source") != "manual"
+                and frozenset(cell.get("account_codes") or [])
+                == _TOTAL_ONLY_TABLE_ACCOUNTS.get(table_name)
+            ):
+                # 明细不自动写；formula_push 的 total-only binding 负责唯一合计行（含本期/上期）。
+                continue
+            if cell.get("source") == "trial_balance" and table_name in _MISSING_AS_ZERO_TABLES:
+                cell["missing_policy"] = "zero"
             # 同语义多列时附加索引避免覆盖
             key = semantic
             if key in bindings:

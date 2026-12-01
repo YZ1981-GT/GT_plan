@@ -393,34 +393,34 @@ _I3_LISTED_TABLE3_ALIAS = "资产组的可收回金额是依据管理层编制�
 _I3_LISTED_TABLE3_GUIDANCE = (
     "提示：应披露商誉减值测试所涉及的资产组或资产组组合，"
     "以及确定可收回金额所使用的关键假设和方法。"
-    "列头「资产组/业务」按本项目实际资产组名称列示（源模板示例为「XX地区铁路运输业务」）；"
+    "每个资产组一列，按本项目实际资产组名称列示（源模板示例为「XX地区铁路运输业务」）；"
     "行为关键假设参数（毛利率/增长率/折现率）。"
 )
 
-# 🔴 columns 真源 = 源模板 `附注披露（上市公司）` 的减值测试示例段（该表在源 xlsx 里
-# 是「资产组作列头、关键假设作行」的**列转置**形态，示例只给一个资产组列）。
-# 与前端载荷 `I3_ASSUMPTION_COLUMNS`（`i3DisclosureSyncPayload.ts`）逐字同构 ——
-# 后者已声明 `label='资产组/业务'` + 毛利率/增长率/折现率三个数据列，
-# 而模板侧 `columns=0` 导致 seed 路径退回 `_infer_groups_from_headers` 前缀推断
-# （实测 headers 只有 `['XX地区铁路运输业务']` 一列 = 示例资产组名泄漏成列头）。
-# 单级表 ⇒ 必须显式 `flat`（否则「毛利率/增长率/折现率」无共享前缀虽不会被并组，
-# 但 `None` 态会让投影器每次都走推断分支）。
+# 2026.01 Word 是「关键假设行 × 动态资产组列」的转置表；种子只给一个示例资产组列，
+# 运行时 builder 会按项目 CGU 稳定身份扩展列。
 _I3_LISTED_TABLE3_COLUMNS = flat_columns([
-    ("label", "资产组/业务", None),
-    ("毛利率", "毛利率", PERCENT),
-    ("增长率", "增长率", PERCENT),
-    ("折现率", "折现率", PERCENT),
+    ("label", "关键假设", None),
+    ("asset_group_1", "XX地区铁路运输业务", PERCENT),
 ])
 
-# 表4：业绩承诺完成及商誉减值情况（正名，去尾冒号+去「如下」）
-_I3_LISTED_TABLE4_NAME = "业绩承诺完成及商誉减值情况"
+# 表4：2026.01 Word 三级表头（项目 | 业绩承诺完成情况 > 本期 / 上期 > 承诺业绩·实际业绩·完成率 | 商誉减值金额 > 本期 / 上期）。
+# 附注列模型只有两级 ⇒ 中间一级写进子列名「本期-承诺业绩」（平台约定，G5 同款；标题行库按连字符拆层），
+# 列 key / label / group 与前端 `I3_PERFORMANCE_COLUMNS`（i3DisclosureSyncPayload.ts）逐字一致。
+_I3_LISTED_TABLE4_NAME = "业绩承诺完成及对应商誉减值情况"
 _I3_LISTED_TABLE4_ALIAS = "业绩承诺完成及对应商誉减值情况如下："
-_I3_LISTED_TABLE4_COLUMNS = flat_columns([
-    ("项目", "项目", None),
-    ("commitment", "业绩承诺完成情况", TEXT),
-    ("impairment", "商誉减值金额", AMOUNT),
-])
-_I3_LISTED_TABLE4_GUIDANCE = "根据业绩承诺协议逐项列示承诺完成情况及对应的商誉减值金额。"
+_I3_LISTED_TABLE4_COLUMNS = [
+    {"key": "项目", "label": "项目", "is_label": True},
+    {"key": "本期承诺业绩", "label": "本期-承诺业绩", "group": "业绩承诺完成情况", "format": AMOUNT},
+    {"key": "本期实际业绩", "label": "本期-实际业绩", "group": "业绩承诺完成情况", "format": AMOUNT},
+    {"key": "本期完成率", "label": "本期-完成率", "group": "业绩承诺完成情况", "format": PERCENT},
+    {"key": "上期承诺业绩", "label": "上期-承诺业绩", "group": "业绩承诺完成情况", "format": AMOUNT},
+    {"key": "上期实际业绩", "label": "上期-实际业绩", "group": "业绩承诺完成情况", "format": AMOUNT},
+    {"key": "上期完成率", "label": "上期-完成率", "group": "业绩承诺完成情况", "format": PERCENT},
+    {"key": "本期商誉减值", "label": "本期", "group": "商誉减值金额", "format": AMOUNT},
+    {"key": "上期商誉减值", "label": "上期", "group": "商誉减值金额", "format": AMOUNT},
+]
+_I3_LISTED_TABLE4_GUIDANCE = "逐项列示本期、上期的承诺业绩、实际业绩、完成率，以及对应的商誉减值金额。"
 
 
 def _i3_listed(dry_run: bool, check: bool) -> tuple[list[str], list[str], list[str]]:
@@ -471,7 +471,7 @@ def _i3_listed(dry_run: bool, check: bool) -> tuple[list[str], list[str], list[s
             _I3_LISTED_TABLE4_COLUMNS,
             _clean_rows(3),  # 清 header_label
             _I3_LISTED_TABLE4_GUIDANCE,
-            aliases=[_I3_LISTED_TABLE4_ALIAS],
+            aliases=[_I3_LISTED_TABLE4_ALIAS, "业绩承诺完成及商誉减值情况"],
         ),
     ]
     return run_section(

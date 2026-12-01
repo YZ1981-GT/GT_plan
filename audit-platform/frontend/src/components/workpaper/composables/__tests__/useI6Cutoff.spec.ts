@@ -58,7 +58,7 @@ describe('useI6Cutoff', () => {
     expect(api.backwardCriteria.value.amountThreshold).toBe(5000)
   })
 
-  it('loadFromAutoSampling 调用 6602 截止测试 API', async () => {
+  it('loadFromAutoSampling 未传口径码时按研发费用标准码 6604 调截止测试 API', async () => {
     const http = (await import('@/utils/http')).default
     vi.mocked(http.post).mockResolvedValueOnce({
       data: { entries: [{ voucher_date: '2025-12-28', voucher_no: 'J-1', debit_amount: 1 }] },
@@ -69,10 +69,23 @@ describe('useI6Cutoff', () => {
     // 真实端点 /sampling/cutoff-test，account_codes 数组；方向由客户端分段
     expect(http.post).toHaveBeenCalledWith(
       '/api/projects/proj-i6/sampling/cutoff-test',
-      expect.objectContaining({ account_codes: ['6602'], year: 2025 }),
+      expect.objectContaining({ account_codes: ['6604'], year: 2025 }),
     )
     expect(api.forwardRows.value.length).toBe(1)
     expect(api.forwardRows.value[0].recordDate).toBe('2025-12-28')
+  })
+
+  it('宿主传了报表口径码 ⇒ 按口径码调截止测试 API', async () => {
+    const http = (await import('@/utils/http')).default
+    vi.mocked(http.post).mockClear()
+    vi.mocked(http.post).mockResolvedValueOnce({ data: { entries: [] } })
+    const api = useI6Cutoff({ allResponses, saveResponses, projectId, autoSaveMs: 0, accountCodes: () => ['6604.01', '6604.02'] })
+    api.updateForwardCriteria({ cutoffDate: '2025-12-31' })
+    await api.loadFromAutoSampling('forward')
+    expect(http.post).toHaveBeenCalledWith(
+      '/api/projects/proj-i6/sampling/cutoff-test',
+      expect.objectContaining({ account_codes: ['6604.01', '6604.02'] }),
+    )
   })
 })
 

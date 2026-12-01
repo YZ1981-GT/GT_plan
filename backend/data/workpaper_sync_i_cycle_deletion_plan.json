@@ -41,7 +41,7 @@
           "GET /api/projects/{projectId} (#L280)",
           "GET /api/projects/{projectId}/trial-balance (#L312)"
         ],
-        "real_carrier_instead": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296（宿主内联 http.put）"
+        "real_carrier_instead": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304（宿主内联 http.put）"
       },
       {
         "module": "audit-platform/frontend/src/components/workpaper/composables/useI6FormData.ts",
@@ -61,7 +61,7 @@
           "GET /api/projects/{projectId}/trial-balance (#L301)",
           "PUT /api/projects/{projectId}/trial-balance/writeback (#L355)"
         ],
-        "real_carrier_instead": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292 与 #L311（宿主内联 http.put，单项 + 批量两处）"
+        "real_carrier_instead": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300 与 #L311（宿主内联 http.put，单项 + 批量两处）"
       }
     ],
     "non_orphan_formdata_modules_for_contrast": [
@@ -94,8 +94,8 @@
       "adjudication_reason": "按 AC 12.8 的真判据（有无 HTML 对端）实测：本 entry 的业务内容真实存在于 checklist_responses（primary managed table `I1-2-rows` 存 JSON 行数组，owner 常量 ITEM_ID_ROWS 在 useI1Detail.ts#L164，行身份 rowId 由 #L307 生成为 `row-${Date.now()}-${Math.random()...}`），写入点是宿主内联的 `http.put`(#L380)，读走 props.htmlData.allResponses 优先 + render-config 兜底(#L418-445)；模板依据 `I/I1 无形资产、累计摊销及减值准备.xlsx!明细表I1-2!A8` = '无形资产项目' 与分类真源 `底稿目录!A9:A19`（11 类逐格与 i1CategoryScope.I1_DEFAULT_CATEGORIES 相等）均已 openpyxl 逐格核验 ⇒ html_counterpart_verdict = exists ⇒ **不得**标 single_onlyoffice。同时 AC 12.1 的六件前置未交付 ⇒ 也不得标 bidirectional，capability 终态未定（见 slice 的 blocking_preconditions BP-1..BP-4，本 entry 另叠加 BP-6 的 1 处与 BP-7）。",
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L271",
-        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L380",
-        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L418",
+        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L394",
+        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L431",
         "audit-platform/frontend/src/components/workpaper/composables/useI1Detail.ts#L164",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i1_intangible_assets.py",
@@ -128,10 +128,10 @@
       "adjudication_reason": "按 AC 12.8 的真判据实测：业务内容真实存在于 checklist_responses（primary managed table `I2-2-rows`，owner 常量 ITEM_ID_ROWS 在 useI2Detail.ts#L145，行身份 rowId 由 #L162 的 generateRowId 生成），写入点是宿主内联的 `http.put`(#L486)，**另有第二条写路径** useI2FormData.ts#L185（被宿主 + useI2Adjudication + useI2Impairment + I2TabAdjudication.vue 四方消费），读走 props.htmlData 优先 + render-config 兜底(#L496-523)；模板依据 `I/I2 开发支出.xlsx!明细表I2-2!A10` = '研究开发项目名称' 已 openpyxl 逐格核验 ⇒ html_counterpart_verdict = exists ⇒ **不得**标 single_onlyoffice。AC 12.1 六件前置未交付 ⇒ 也不得标 bidirectional。",
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L371",
-        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L486",
-        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L496",
-        "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L145",
-        "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L185",
+        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L490",
+        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L500",
+        "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L146",
+        "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L193",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i2_development_expenditure.py",
         "backend/wp_templates/I/I2 开发支出.xlsx!明细表I2-2!A10 = '研究开发项目名称'"
@@ -163,10 +163,10 @@
       "adjudication_reason": "按 AC 12.8 的真判据实测：业务内容真实存在于 checklist_responses（primary managed table `I3-2-rows`，owner 常量 ITEM_ID_ROWS 在 useI3Detail.ts#L186，行身份 rowId 由 #L274 生成），写入点是宿主内联的 `http.put`(#L319，失败时 ElMessage.error 报错而非静默)，读走 props.htmlData 优先 + render-config 兜底(#L355-382)；模板依据 `I/I3 商誉.xlsx!明细表I3-2!A10` = '被投资单位名称或形成商誉的事项' 已 openpyxl 逐格核验；披露表行标签在源模板里本身是指向明细表的公式（`附注披露（上市公司）!A9` = `='明细表I3-2'!A14`），即源模板自己声明「披露行由明细行派生」⇒ html_counterpart_verdict = exists ⇒ **不得**标 single_onlyoffice。AC 12.1 六件前置未交付 ⇒ 也不得标 bidirectional。本 entry 是 BP-6 的主要承载者（6 处位置化命中里 5 处在此）。",
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L220",
-        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L319",
-        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L355",
+        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L327",
+        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L360",
         "audit-platform/frontend/src/components/workpaper/composables/useI3Detail.ts#L186",
-        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L488",
+        "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L504",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i3_goodwill.py",
         "backend/wp_templates/I/I3 商誉.xlsx!明细表I3-2!A10 = '被投资单位名称或形成商誉的事项'",
@@ -199,9 +199,9 @@
       "adjudication_reason": "按 AC 12.8 的真判据实测：业务内容真实存在于 checklist_responses（primary managed table `I4-2-rows`，owner 常量 ITEM_ID_ROWS 在 useI4Detail.ts#L180，行身份 rowId 由 #L210 的 generateRowId 生成，持久化在 composable 内先 JSON.stringify #L588），写入点是宿主内联的 `http.put`(#L296) 且**按 item_id 形态分流写列**（`/-(completion|completion-ok)$/` 命中时同时写 conclusion 与 remark，#L288-292），读走 props.htmlData 优先 + render-config 兜底(#L338-365)；模板依据 `I/I4 长期待摊费用.xlsx!明细表I4-2!A8` = '项目名称' 已 openpyxl 逐格核验 ⇒ html_counterpart_verdict = exists ⇒ **不得**标 single_onlyoffice。AC 12.1 六件前置未交付 ⇒ 也不得标 bidirectional。",
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L199",
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L288",
         "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296",
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L338",
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304",
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L348",
         "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts#L180",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i4_long_term_prepaid.py",
@@ -236,7 +236,7 @@
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue#L161",
         "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L109",
-        "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L280",
+        "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L297",
         "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L180",
         "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L185",
         "backend/app/routers/checklist_responses.py",
@@ -277,11 +277,11 @@
       "adjudication_reason": "按 AC 12.8 的真判据实测：业务内容真实存在于 checklist_responses（primary managed table `I6-2-detail-rows` —— 键与身份字段**双双与其余 5 条不同**：owner 常量是 STORAGE_KEY 在 useI6Detail.ts#L152，`LEGACY_STORAGE_KEY='I6-2-rows'`(#L155) 仍在读路径兼容，行身份字段是 `id` 而非 `rowId`，由 #L250 生成为 `detail-${Date.now()}-${Math.random()...}`），写入点是宿主内联的两处 `http.put`（单项 #L292 / 批量 #L311），读走 props.htmlData 优先 + render-config 兜底(#L350-377)；模板依据 `I/I6 研发费用.xlsx!明细表I6-2!A8` = '类别' 与 `A9` = '人工费' 已 openpyxl 逐格核验 ⇒ html_counterpart_verdict = exists ⇒ **不得**标 single_onlyoffice。AC 12.1 六件前置未交付 ⇒ 也不得标 bidirectional。本 entry 另背 BP-5（useI6FormData 448 行零消费）与 BP-8（默认 8 类里后 4 类无任何真源）。",
       "html_counterpart_source_refs": [
         "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L190",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L311",
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L350",
-        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L152",
-        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L163",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L319",
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L363",
+        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L153",
+        "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L164",
         "backend/app/routers/checklist_responses.py",
         "backend/app/routers/wp_render_strategies/_i6_research_development_expense.py",
         "backend/wp_templates/I/I6 研发费用.xlsx!明细表I6-2!A8 = '类别'",

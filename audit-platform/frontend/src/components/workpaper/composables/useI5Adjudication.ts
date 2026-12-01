@@ -2,7 +2,7 @@
  * useI5Adjudication — I5-1 其他非流动资产审定表
  *
  * 镜像 I4-1：未审滚动 → 账项调整 → 审定；行自 I5-2；AJE/RJE 自 I5-3；
- * 与 TB 1911 / I5-2 勾稽；上期审定比较。无摊销列。
+ * 与本项目报表取数口径科目 / I5-2 勾稽；上期审定比较。无摊销列。
  */
 import { ref, computed, watch, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -23,6 +23,7 @@ import {
   appendI5TbReconciliationToLead,
   buildI5VarianceNoteDraft,
   buildI5AdjudicationConclusionDraft,
+  formatI5AccountLabel,
   validateI5AdjudicationSave,
   recalcI5AdjudicationRow,
   formatI5VarianceRate,
@@ -58,7 +59,6 @@ export interface I5ChecklistItem {
 }
 
 const ITEM_PREFIX = 'I5-adj'
-const ACCOUNT_CODE_1911 = '1911'
 const DEFAULT_CATEGORIES = [...I5_DEFAULT_CATEGORIES]
 
 function safeParseRows(raw: unknown): any[] {
@@ -83,9 +83,14 @@ export function useI5Adjudication(
     tbUnadjusted1911?: Ref<number>
     tbAudited1911?: Ref<number>
     tbPriorAudited1911?: Ref<number>
+    /** 本项目报表取数口径里「其他非流动资产」的标准科目码（可多个）。 */
+    accountCodes?: Ref<readonly string[]>
     onSave?: (itemId: string, value: any) => void
   },
 ) {
+  const accountCodes = computed(() =>
+    [...new Set((options?.accountCodes?.value || []).map((code) => String(code || '').trim()).filter(Boolean))],
+  )
   const rows = ref<I5AdjudicationRow[]>([])
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -135,7 +140,7 @@ export function useI5Adjudication(
     const hasNested = detail.some((r: any) => r?.gross && typeof r.gross === 'object')
     if (hasNested) {
       const base = buildI5ThreeLayerLeadFromDetail(detail)
-      return appendI5TbReconciliationToLead(base, tbUnadjusted.value)
+      return appendI5TbReconciliationToLead(base, tbUnadjusted.value, accountCodes.value)
     }
     return leadMatrixRows.value.map((r) => ({ ...r, layer: r.isTotal ? 'total' as const : 'net' as const }))
   })
@@ -152,8 +157,8 @@ export function useI5Adjudication(
   const tbUnadjusted = computed(() => options?.tbUnadjusted1911?.value ?? 0)
   const tbDifference = computed(() => subtotals.value.audited - tbUnadjusted.value)
   const differenceRows = computed<I5DifferenceRow[]>(() => [{
-    label: '其他非流动资产(1911)',
-    accountCode: ACCOUNT_CODE_1911,
+    label: formatI5AccountLabel(accountCodes.value),
+    accountCode: accountCodes.value.join('、'),
     audited: subtotals.value.audited,
     tbAmount: tbUnadjusted.value,
     difference: tbDifference.value,
@@ -219,11 +224,11 @@ export function useI5Adjudication(
     const adj = adjustmentRowsRaw.value.length
       ? adjustmentRowsRaw.value
       : safeParseRows(_getJson('I5-3-rows'))
-    const result = applyAjeFromI53(rows.value, adj)
+    const result = applyAjeFromI53(rows.value, adj, accountCodes.value)
     rows.value = result.rows
     _persist()
     if (!result.applied && Math.abs(result.totalAje) < 0.005 && Math.abs(result.totalRje) < 0.005) {
-      ElMessage.info('I5-3 无 1911 相关调整可同步')
+      ElMessage.info('I5-3 无其他非流动资产相关调整可同步')
       return
     }
     ElMessage.success(
@@ -292,6 +297,7 @@ export function useI5Adjudication(
       tbDiff: tbDifference.value,
       hasAje: rows.value.some((r) => Math.abs(r.aje) + Math.abs(r.rje) > 0.005),
       crossWarning: crossCheck.value.hasWarning,
+      accountCodes: accountCodes.value,
     })
     saveConclusion(auditConclusion.value)
   }
@@ -318,7 +324,7 @@ export function useI5Adjudication(
   /** 发布下游联动事件（仅 emit，不写 TB）。 */
   function _emitAdjudicated(): void {
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
-      detail: { wpCode: 'I5', accountCodes: [ACCOUNT_CODE_1911], auditedTotal: subtotals.value.audited },
+      detail: { wpCode: 'I5', accountCodes: [...accountCodes.value], auditedTotal: subtotals.value.audited },
     }))
   }
 
@@ -361,10 +367,17 @@ export function useI5Adjudication(
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    if (accountCodes.value.length !== 1) {
+      ElMessage.warning(accountCodes.value.length
+        ? `本项目其他非流动资产对应多个科目（${accountCodes.value.join('、')}），审定表只有合计数，不能自动拆分发布；请在试算表按科目处理`
+        : '本项目报表取数口径中没有其他非流动资产科目，不能发布到试算表')
+      return
+    }
+    const accountCode = accountCodes.value[0]
 
     try {
       await ElMessageBox.confirm(
-        '发布后将把其他非流动资产审定数（科目 1911）写入试算表（trial_balance），'
+        `发布后将把其他非流动资产审定数（科目 ${accountCode}）写入试算表（trial_balance），`
         + '并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -390,7 +403,7 @@ export function useI5Adjudication(
           // sheet 名固定含审定表子码 I5-1，后端 extract_determination_wp_code 据此解出 I5-1
           sheet_name: '审定表I5-1',
           writeback_rows: [
-            { account_code: ACCOUNT_CODE_1911, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
+            { account_code: accountCode, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
           ],
         },
       )

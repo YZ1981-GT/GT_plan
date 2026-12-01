@@ -177,7 +177,9 @@ describe('i6TargetedCheckModel', () => {
     const lines = buildI63LinesFromTargetedDrafts(drafts)
     expect(lines).toHaveLength(2)
     expect(lines[0].accountName).toBe('开发支出')
-    expect(lines[0].accountCode).toBe('1717')
+    // 未传码时：开发支出标准码 1704、研发费用标准码 6604（不再是不存在的 1717 / 管理费用 6602）
+    expect(lines[0].accountCode).toBe('1704')
+    expect(lines[1].accountCode).toBe('6604')
     expect(lines[0].category).toBe('账项调整')
     expect(lines[0].debitAmount).toBe(500)
     expect(lines[1].creditAmount).toBe(500)
@@ -185,5 +187,9 @@ describe('i6TargetedCheckModel', () => {
     const { merged, added } = mergeI63LinesSkippingExisting(lines, lines)
     expect(added).toBe(0)
     expect(merged).toHaveLength(2)
+
+    // 传了报表口径码：两侧各记口径码
+    const mapped = buildI63LinesFromTargetedDrafts(drafts, { expenseAccountCode: '6604.09', devExpenditureAccountCode: '1704.02' })
+    expect(mapped.map((l) => l.accountCode)).toEqual(['1704.02', '6604.09'])
   })
 })

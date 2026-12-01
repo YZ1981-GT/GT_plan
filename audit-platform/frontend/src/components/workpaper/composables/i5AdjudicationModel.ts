@@ -1,10 +1,13 @@
 /**
  * i5AdjudicationModel — I5-1 其他非流动资产审定表纯函数
  *
- * 镜像 I4-1 骨架（科目 1911；无摊销列）：
+ * 镜像 I4-1 骨架（无摊销列）：
  *   未审滚动(期初/增/减/期末) → 账项调整 → 审定
- *   行来源 I5-2；AJE/RJE 自 I5-3；与 TB 1911 勾稽
+ *   行来源 I5-2；AJE/RJE 自 I5-3；与本项目报表取数口径里「其他非流动资产」的试算表科目勾稽
  *   变动额/变动率：本期审定 vs 上期审定（上期为 0 → N/A）
+ *
+ * 其他非流动资产没有统一标准科目：科目码来自本项目报表公式，公式为空时来自本项目已确认的报表行映射
+ * （如 1922，或 1901 + 1922），取不到时保持为空，不再假定 1911。
  *
  * 公式：期末 = 期初 + 增加 − 减少；审定 = 未审 + AJE + RJE
  */
@@ -15,6 +18,7 @@ import {
   calcSubtotal,
   calcTriangleReconciliation,
 } from './useI5FormulaEngine'
+import { I5_LEGACY_PLACEHOLDER_ACCOUNT } from './i5AccountScope'
 
 export const I5_ADJ_ROWS_KEY = 'I5-adj-rows'
 export const I5_ADJ_NOTE_KEY = 'I5-adj-audit-note'
@@ -39,6 +43,36 @@ export const I5_DEFAULT_CATEGORIES = [
 
 /** 变动率超过该阈值（%）须在审计说明中解释原因 */
 export const I5_VARIANCE_EXPLAIN_THRESHOLD = 30
+
+export const I5_ACCOUNT_NAME = '其他非流动资产'
+
+function _codeList(codes: readonly string[] | null | undefined): string[] {
+  return [...new Set((codes || []).map((code) => String(code || '').trim()).filter(Boolean))]
+}
+
+/** 「其他非流动资产」科目标签：有报表口径码时带码，没有时只显示科目名。 */
+export function formatI5AccountLabel(codes: readonly string[] | null | undefined): string {
+  const list = _codeList(codes)
+  return list.length ? `${I5_ACCOUNT_NAME}(${list.join('、')})` : I5_ACCOUNT_NAME
+}
+
+/**
+ * I5-3 调整行是否影响其他非流动资产本身。
+ *
+ * 判定顺序：报表口径码 → 旧版占位码 → 科目名 / 报表项目为「其他非流动资产」。
+ * 附注项目不参与判定：一年内到期重分类的借方 1461 行也会把附注项目写成其他非流动资产。
+ */
+export function isI5PrimaryAdjustmentLine(
+  line: { accountCode?: unknown; accountName?: unknown; reportItem?: unknown } | null | undefined,
+  accountCodes: readonly string[] = [],
+): boolean {
+  const code = String(line?.accountCode ?? '').trim()
+  if (!code) return true
+  if (_codeList(accountCodes).some((prefix) => code === prefix || code.startsWith(prefix))) return true
+  if (code === I5_LEGACY_PLACEHOLDER_ACCOUNT || code.startsWith(I5_LEGACY_PLACEHOLDER_ACCOUNT)) return true
+  const names = [line?.accountName, line?.reportItem].map((value) => String(value ?? '').trim())
+  return names.some((name) => name.includes(I5_ACCOUNT_NAME))
+}
 
 export const I5_CONCLUSION_OPTIONS = [
   { key: 'A', label: 'A. 未发现异常，可确认', text: '经审计，其他非流动资产期末余额在所有重大方面公允反映，分类与列报恰当。' },
@@ -469,6 +503,7 @@ export function allocateI5Adjustments(
 export function applyAjeFromI53(
   rows: I5AdjudicationRowModel[],
   adjRows: any[],
+  accountCodes: readonly string[] = [],
 ): {
   rows: I5AdjudicationRowModel[]
   applied: number
@@ -483,8 +518,7 @@ export function applyAjeFromI53(
   const namedRje: Array<{ name: string; net: number }> = []
 
   for (const line of adjRows || []) {
-    const code = String(line?.accountCode || '1911')
-    if (!code.startsWith('1911')) continue
+    if (!isI5PrimaryAdjustmentLine(line, accountCodes)) continue
     const debit = _num(line?.debitAmount ?? line?.debit)
     const credit = _num(line?.creditAmount ?? line?.credit)
     const net = _round2(debit - credit)
@@ -828,6 +862,7 @@ export function extractI5CurrentPortionCandidates(
 export function appendI5TbReconciliationToLead(
   matrix: I5ThreeLayerLeadRow[],
   tbUnadjusted: number,
+  accountCodes: readonly string[] = [],
 ): I5ThreeLayerLeadRow[] {
   if (!matrix.length) return matrix
   const netTotals = matrix.filter((r) => r.isTotal)
@@ -851,7 +886,7 @@ export function appendI5TbReconciliationToLead(
     },
     {
       ...blank,
-      label: 'TB数据(1911)',
+      label: _codeList(accountCodes).length ? `TB数据(${_codeList(accountCodes).join('、')})` : 'TB数据',
       layer: 'tb',
       endAudited: tb,
     },
@@ -907,14 +942,20 @@ export function buildI5AdjudicationConclusionDraft(opts: {
   tbDiff: number
   hasAje: boolean
   crossWarning: boolean
+  accountCodes?: readonly string[]
 }): string {
   const parts = [
     `其他非流动资产审定表共 ${opts.sampleCount} 个项目，审定合计 ${opts.auditedTotal.toFixed(2)}。`,
   ]
   if (opts.hasAje) parts.push('已按 I5-3 账项调整更新 AJE/RJE。')
-  parts.push(Math.abs(opts.tbDiff) < 0.01
-    ? '审定数与 TB(1911) 勾稽一致。'
-    : `审定数与 TB 差异 ${opts.tbDiff.toFixed(2)}，须查明。`)
+  const codes = _codeList(opts.accountCodes)
+  if (!codes.length) {
+    parts.push('本项目报表取数口径中没有其他非流动资产科目，审定数未与试算表勾稽。')
+  } else {
+    parts.push(Math.abs(opts.tbDiff) < 0.01
+      ? `审定数与 TB(${codes.join('、')}) 勾稽一致。`
+      : `审定数与 TB(${codes.join('、')}) 差异 ${opts.tbDiff.toFixed(2)}，须查明。`)
+  }
   if (opts.crossWarning) parts.push('与 I5-2 明细存在勾稽差异，请复核带入。')
   parts.push(opts.hasAje ? I5_CONCLUSION_OPTIONS[1].text : I5_CONCLUSION_OPTIONS[0].text)
   return parts.join('')

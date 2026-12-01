@@ -1159,12 +1159,12 @@ class DisclosureEngine:
                 if code:
                     self._tb_cache[code] = entry
         except Exception as _tb_err:
+            self._tb_cache = {}
             logger.warning("preload tb data failed: %s", _tb_err)
             try:
                 await self.db.rollback()
             except Exception:
                 pass
-
         # 预加载上年附注（避免 generate_notes 循环中 165 次逐章节查询）。
         # 缓存结构扩为 {note_section: {"text": str|None, "table": dict|None}}，
         # 供 resolve_prior_year_note 的 value 模式做单元格级反查（Wave1 Task2.3）。

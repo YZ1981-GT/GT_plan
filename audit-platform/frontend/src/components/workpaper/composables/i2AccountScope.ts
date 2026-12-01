@@ -14,6 +14,13 @@ export const I2_REPORT_ROW_CODE = { listed: 'BS-035', soe: 'BS-046' } as const
 export const I2_GROSS_FALLBACK_STANDARD = '1704'
 
 /**
+ * 历史错码：`1717` 在标准科目表和各项目试算表里都不存在，曾被当成开发支出的科目码
+ * （旧版 I2-3 新增行的默认码）。只用来识别旧数据（读回时换成报表取数口径的开发支出科目）；
+ * 其余源码不得再出现这个字面量。判据见 `__tests__/cycleWrongLegacyAccountCodes.spec.ts`。
+ */
+export const I2_WRONG_LEGACY_ACCOUNT = '1717'
+
+/**
  * 原值查询口径（标准码集）。
  * 运行态取 render 下发的 `tb_source_codes.gross`，常量只作兜底。
  */

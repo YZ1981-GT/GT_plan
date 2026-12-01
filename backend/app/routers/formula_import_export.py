@@ -323,6 +323,7 @@ async def create_custom_preset(
         source="custom",
         description=str(payload.get("description") or ""),
         variant=payload.get("variant"),
+        sheet_name=(str(payload.get("sheet_name") or "").strip() or None),
     )
     if getattr(_user.role, "value", _user.role) != "admin":
         candidate = await custom_presets.submit_candidate(db, [entry], user_id=_user.id)

@@ -490,6 +490,8 @@ export function useI1SoeDisclosure(params: {
 }) {
   const { allResponses, onSave } = params
   const layers = ref<I1SoeLayerBlock[]>(createDefaultI1SoeLayers())
+  const dataResource = ref<I1DataResourceMove>(emptyDataResourceMove())
+  const noteDataResource = ref('')
   const noteIndefinite = ref('')
   const noteMortgage = ref('')
   const noteValuation = ref('')
@@ -510,6 +512,11 @@ export function useI1SoeDisclosure(params: {
     } else {
       layers.value = createDefaultI1SoeLayers()
     }
+    const dr = _parseJson(_getRemark(allResponses.value, DATA_RESOURCE_KEY))
+    dataResource.value = dr && typeof dr === 'object'
+      ? { ...emptyDataResourceMove(), ...dr }
+      : emptyDataResourceMove()
+    noteDataResource.value = String(dataResource.value.note || '')
     noteIndefinite.value = _getRemark(allResponses.value, I1_SOE_KEYS.noteIndefinite) || ''
     noteMortgage.value = _getRemark(allResponses.value, I1_SOE_KEYS.noteMortgage) || ''
     noteValuation.value = _getRemark(allResponses.value, I1_SOE_KEYS.noteValuation) || ''
@@ -533,7 +540,9 @@ export function useI1SoeDisclosure(params: {
 
   function persist(): void {
     if (!onSave) return
+    dataResource.value = { ...dataResource.value, note: noteDataResource.value }
     onSave(I1_SOE_KEYS.layers, layers.value)
+    onSave(DATA_RESOURCE_KEY, dataResource.value)
     onSave(I1_SOE_KEYS.noteIndefinite, noteIndefinite.value)
     onSave(I1_SOE_KEYS.noteMortgage, noteMortgage.value)
     onSave(I1_SOE_KEYS.noteValuation, noteValuation.value)
@@ -559,6 +568,8 @@ export function useI1SoeDisclosure(params: {
   function buildSyncSnapshot(): I1SoeSyncSnapshot {
     return {
       layers: layers.value,
+      dataResource: dataResource.value,
+      noteDataResource: noteDataResource.value,
       noteIndefinite: noteIndefinite.value,
       noteMortgage: noteMortgage.value,
       noteValuation: noteValuation.value,
@@ -621,6 +632,11 @@ export function useI1SoeDisclosure(params: {
     return true
   }
 
+  function updateDataResource(field: keyof I1DataResourceMove, value: number | string): void {
+    dataResource.value = { ...dataResource.value, [field]: value }
+    persist()
+  }
+
   function pullFromSources(opts?: { overwriteNotes?: boolean }): { message: string; count: number } {
     const overwriteNotes = opts?.overwriteNotes === true
     const detail = _loadRows(allResponses.value, 'I1-2-rows')
@@ -635,6 +651,7 @@ export function useI1SoeDisclosure(params: {
       noteNotReady: noteNotReady.value,
       noteSale: noteSale.value,
       noteTitle: noteTitle.value,
+      noteDataResource: noteDataResource.value,
     }
 
     const emptyCats = (): I1SoeCategoryMove[] =>
@@ -643,6 +660,7 @@ export function useI1SoeDisclosure(params: {
     const costCats = emptyCats()
     const amortCats = emptyCats()
     const impairCats = emptyCats()
+    const pulledDataResource = emptyDataResourceMove()
     const find = (arr: I1SoeCategoryMove[], key: string) => arr.find((c) => c.key === key)!
 
     let notReady = 0
@@ -673,6 +691,22 @@ export function useI1SoeDisclosure(params: {
         ic.decrease += split > 0 ? split : num(r.impairmentReversal)
       }
 
+      if (key === 'data') {
+        const costIncrease = preferAuditedAmount(r, 'auditedCostIncrease', 'costIncrease')
+        const method = String(r.costIncreaseMethod || '')
+        pulledDataResource.costBegin += preferAuditedAmount(r, 'auditedCostBegin', 'costBegin')
+        if (/购置|购入|外购/.test(method)) pulledDataResource.costIncPurchase += costIncrease
+        else if (/研发|自行开发/.test(method)) pulledDataResource.costIncRd += costIncrease
+        else pulledDataResource.costIncOther += costIncrease
+        pulledDataResource.costDec += preferAuditedAmount(r, 'auditedCostDecrease', 'costDecrease')
+        pulledDataResource.amortBegin += preferAuditedAmount(r, 'auditedAccAmortBegin', 'accAmortBegin')
+        pulledDataResource.amortInc += num(r.amortProvision) + num(r.amortOtherIncrease)
+        pulledDataResource.amortDec += num(r.amortDisposal) + num(r.amortOtherDecrease) || num(r.amortTransferOut)
+        pulledDataResource.impairBegin += preferAuditedAmount(r, 'auditedImpairmentBegin', 'impairmentBegin')
+        pulledDataResource.impairInc += num(r.impairmentProvision) + num(r.impairOtherIncrease)
+        pulledDataResource.impairDec += num(r.impairDisposal) + num(r.impairOtherDecrease) || num(r.impairmentReversal)
+      }
+
       if (r.indefiniteLife === 'Y' || num(r.usefulLifeMonths) <= 0) {
         indefiniteNames.push(String(r.name || key))
       }
@@ -686,6 +720,10 @@ export function useI1SoeDisclosure(params: {
       { layer: 'impair', categories: impairCats },
       { layer: 'carrying', categories: emptyCats() },
     ])
+    dataResource.value = {
+      ...pulledDataResource,
+      note: overwriteNotes ? '' : kept.noteDataResource,
+    }
 
     amortAlloc.value = aggregateI19AmortAlloc(_loadRows(allResponses.value, 'I1-9-rows'))
 
@@ -720,6 +758,12 @@ export function useI1SoeDisclosure(params: {
         ? `未办妥权属证书的土地使用权/无形资产 ${noTitle} 项，账面价值及原因详见 I1-8。`
         : '',
     )
+    noteDataResource.value = applyNote(
+      kept.noteDataResource,
+      Math.abs(dataResource.value.costBegin) + Math.abs(dataResourceCostInc(dataResource.value)) > 0.005
+        ? '确认为无形资产的数据资源变动见上表；使用寿命、摊销、减值及受限情况按《企业数据资源相关会计处理暂行规定》披露。'
+        : '',
+    )
 
     persist()
     return { message: `已从 I1-2/检查表带入 ${detail.length} 项（金额已更新，文字说明${overwriteNotes ? '已覆盖' : '已保留'}）`, count: detail.length }
@@ -727,6 +771,8 @@ export function useI1SoeDisclosure(params: {
 
   return {
     layers,
+    dataResource,
+    noteDataResource,
     noteIndefinite,
     noteMortgage,
     noteValuation,
@@ -742,6 +788,7 @@ export function useI1SoeDisclosure(params: {
     buildSyncSnapshot,
     persist,
     updateCategory,
+    updateDataResource,
     addCategory,
     removeCategory,
     pullFromSources,

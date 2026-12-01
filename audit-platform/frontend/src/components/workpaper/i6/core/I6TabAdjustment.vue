@@ -5,7 +5,7 @@
       <div class="hint-content">
         <p>1. 列：调整事项说明 / 类别 / 报表项目 / 科目 / 附注项目 / 借方调整金额 / 贷方调整金额 / 索引 / 备注。</p>
         <p>2. 「账项调整」影响审定数（AJE）；「报表调整」为重分类（RJE）；「其他」按账项调整处理。</p>
-        <p>3. 仅列示与研发费用（6602）相关的审计调整；完整分录通常多行且整表及同「调整事项」组内借贷平衡。</p>
+        <p>3. 仅列示与研发费用（{{ i6CodesText }}，取本项目报表取数口径）相关的审计调整；完整分录通常多行且整表及同「调整事项」组内借贷平衡。</p>
         <p>4. 「附注项目」请与 I6-2 费用类别一致，以便 I6-1 精确匹配 AJE/RJE（未匹配则按未审占比近似分摊）。</p>
         <p>5. 保存后回写 I6-1；账项调整可推送 A13；可与中央调整分录模块双向同步。</p>
         <p class="excel-tip">【注】本底稿适用于调整分录较多、较复杂的项目，且仅列示与本报表项目相关的审计调整。项目组可根据实际情况选择是否使用。</p>
@@ -47,7 +47,7 @@
       :closable="false"
       class="balance-alert"
     >
-      6602 账项净额 {{ fmtAmt(state.ajeNet.value) }}；报表净额 {{ fmtAmt(state.rjeNet.value) }}
+      研发费用（{{ i6CodesText }}）账项净额 {{ fmtAmt(state.ajeNet.value) }}；报表净额 {{ fmtAmt(state.rjeNet.value) }}
     </el-alert>
 
     <div class="adj-toolbar">
@@ -212,7 +212,7 @@
             @change="(v: string) => state.updateCell(row.rowId, 'accountCode', v)"
           >
             <el-option
-              v-for="opt in state.I6_ADJ_ACCOUNT_OPTIONS"
+              v-for="opt in state.accountOptions.value"
               :key="opt.code"
               :label="`${opt.code} ${opt.name}`"
               :value="opt.code"
@@ -335,12 +335,14 @@ import AdjustmentCentralStatusTag from '@/components/adjustment/AdjustmentCentra
  * I6TabAdjustment.vue — I6-3 研发费用调整分录汇总
  * 对齐致同 Excel + 中央调整分录模块双向联动 + I6-1 回写 + A13
  */
-import { computed, inject, ref, toRef, onMounted } from 'vue'
+import { computed, inject, ref, toRef, onMounted, type Ref } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GtIndexChip from '../../GtIndexChip.vue'
 import http from '@/utils/http'
 import { useI6Adjustment, resolveI6AuditYear } from '../../composables/useI6Adjustment'
+import { iCycleQueryCodes } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useAdjustmentCentralSync } from '../../composables/useAdjustmentCentralSync'
 import { I6_DETAIL_DEFAULT_CATEGORIES } from '../../composables/useI6Detail'
 
@@ -367,10 +369,16 @@ const auditYear = computed(() =>
 )
 const auditYearDisplay = computed(() => auditYear.value)
 
+// 研发费用科目口径：宿主 provide 的 render 溯源（本项目报表取数口径优先，未下发退标准码 6604）
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const i6PrimaryCodes = computed(() => iCycleQueryCodes(_injectedTbSrc?.value ?? null, 'I6'))
+const i6CodesText = computed(() => (i6PrimaryCodes.value.length ? i6PrimaryCodes.value.join('、') : '无对应科目'))
+
 const state = useI6Adjustment({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   allResponses: allResponsesRef as any,
+  primaryAccountCodes: i6PrimaryCodes,
   isReadonly,
   auditYear,
   onSave: (itemId, value) => emit('save', itemId, value),
@@ -467,7 +475,7 @@ function handleSaveAndSync() {
     return
   }
   state.saveAndPublish()
-  ElMessage.success('已保存并回写 I6-1（6602 AJE/RJE 净额）')
+  ElMessage.success(`已保存并回写 I6-1（研发费用 ${i6CodesText.value} AJE/RJE 净额）`)
 }
 
 async function handleImportExport(cmd: string): Promise<void> {

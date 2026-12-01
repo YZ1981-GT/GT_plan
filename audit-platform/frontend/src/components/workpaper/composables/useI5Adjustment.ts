@@ -18,7 +18,8 @@ import {
 import { api } from '@/services/apiProxy'
 import { adjustments as adjPaths } from '@/services/apiPaths/accounting'
 import { eventBus } from '@/utils/eventBus'
-import { extractI5CurrentPortionCandidates } from './i5AdjudicationModel'
+import { extractI5CurrentPortionCandidates, isI5PrimaryAdjustmentLine } from './i5AdjudicationModel'
+import { I5_LEGACY_PLACEHOLDER_ACCOUNT } from './i5AccountScope'
 
 export type I5AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -54,12 +55,11 @@ const RJE_NET_KEY = 'I5-3-rje-net'
 const WP_CODE = 'I5'
 const BALANCE_TOLERANCE = 0.01
 
-const I5_RELATED_PREFIXES = ['1911', '1461', '6602', '5602', '6401', '1002', '2202', '1123', '1221']
+const I5_RELATED_PREFIXES = ['1461', '6602', '5602', '6401', '1002', '2202', '1123', '1221']
 
 export const I5_CATEGORY_OPTIONS: readonly I5AdjCategory[] = ['账项调整', '报表调整', '其他']
 
-export const I5_ADJ_ACCOUNT_OPTIONS = [
-  { code: '1911', name: '其他非流动资产' },
+const I5_ADJ_BASE_ACCOUNT_OPTIONS = [
   { code: '1461', name: '一年内到期的非流动资产' },
   { code: '1123', name: '预付账款' },
   { code: '1221', name: '其他应收款' },
@@ -90,17 +90,18 @@ export function categoryFromLegacy(raw: any): I5AdjCategory {
   return '账项调整'
 }
 
-function isOnaAccount(code: string): boolean {
-  return String(code || '').startsWith('1911')
+function isOnaAccount(code: string, primaryCodes: readonly string[]): boolean {
+  const value = String(code || '')
+  return primaryCodes.some((prefix) => value === prefix || value.startsWith(prefix))
 }
 
-function isI5RelatedAccount(code: string): boolean {
+function isI5RelatedAccount(code: string, primaryCodes: readonly string[]): boolean {
   const c = String(code || '')
-  return I5_RELATED_PREFIXES.some((p) => c.startsWith(p))
+  return [...primaryCodes, ...I5_RELATED_PREFIXES].some((p) => c === p || c.startsWith(p))
 }
 
-function reportItemForAccount(code: string): string {
-  if (isOnaAccount(code)) return '其他非流动资产'
+function reportItemForAccount(code: string, primaryCodes: readonly string[] = []): string {
+  if (isOnaAccount(code, primaryCodes)) return '其他非流动资产'
   if (String(code).startsWith('1461')) return '一年内到期的非流动资产'
   if (String(code).startsWith('6602') || String(code).startsWith('5602')) return '管理费用'
   if (String(code).startsWith('6401')) return '营业成本'
@@ -108,12 +109,15 @@ function reportItemForAccount(code: string): string {
   return ''
 }
 
-/** 一年内到期重分类 RJE：借 1461 / 贷 1911 */
+/** 一年内到期重分类 RJE：借 1461 / 贷报表取数口径的其他非流动资产科目 */
 export function buildI5CurrentPortionReclassDraft(opts: {
   projectName: string
   amount: number
+  primaryAccountCode?: string
   indexRef?: string
 }): I5AdjustmentRow[] {
+  const primaryAccountCode = String(opts.primaryAccountCode || '').trim()
+  if (!primaryAccountCode) return []
   const amt = Math.round((opts.amount || 0) * 100) / 100
   if (amt <= 0.005) return []
   const desc = `一年内到期重分类-${opts.projectName || '未命名项目'}`
@@ -144,7 +148,7 @@ export function buildI5CurrentPortionReclassDraft(opts: {
       category: '报表调整',
       entryType: 'RJE',
       reportItem: '其他非流动资产',
-      accountCode: '1911',
+      accountCode: primaryAccountCode,
       accountName: '其他非流动资产',
       noteItem: '其他非流动资产',
       debitAmount: 0,
@@ -155,20 +159,23 @@ export function buildI5CurrentPortionReclassDraft(opts: {
   ]
 }
 
-/** 费用化/冲减：借费用 / 贷 1911 */
+/** 费用化/冲减：借费用 / 贷报表取数口径的其他非流动资产科目 */
 export function buildI5ExpenseReclassDraft(opts: {
   projectName: string
   amount: number
+  primaryAccountCode?: string
   expenseAccountCode?: string
   expenseAccountName?: string
   indexRef?: string
 }): I5AdjustmentRow[] {
+  const primaryAccountCode = String(opts.primaryAccountCode || '').trim()
+  if (!primaryAccountCode) return []
   const amt = Math.round((opts.amount || 0) * 100) / 100
   if (amt <= 0.005) return []
   const desc = `其他非流动资产费用化-${opts.projectName || '未命名项目'}`
   const idx = opts.indexRef || 'I5-4'
   const expCode = opts.expenseAccountCode || '6602'
-  const known = I5_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === expCode)
+  const known = I5_ADJ_BASE_ACCOUNT_OPTIONS.find((o) => o.code === expCode)
   const expName = opts.expenseAccountName || known?.name || '管理费用'
   const projectName = String(opts.projectName || '').trim()
   return [
@@ -196,7 +203,7 @@ export function buildI5ExpenseReclassDraft(opts: {
       category: '账项调整',
       entryType: 'AJE',
       reportItem: '其他非流动资产',
-      accountCode: '1911',
+      accountCode: primaryAccountCode,
       accountName: '其他非流动资产',
       noteItem: '其他非流动资产',
       debitAmount: 0,
@@ -211,12 +218,22 @@ export function useI5Adjustment(params: {
   wpId: Ref<string>
   projectId: Ref<string>
   allResponses: Ref<Map<string, any>>
+  primaryAccountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   isReadonly?: Ref<boolean>
   auditYear?: Ref<number | null | undefined> | ComputedRef<number | null | undefined>
   onSave?: (itemId: string, value: any) => void
 }) {
   const { allResponses, onSave } = params
   const isReadonly = params.isReadonly ?? ref(false)
+  const primaryCodes = computed(() =>
+    [...new Set((params.primaryAccountCodes?.value || []).map((code) => String(code || '').trim()).filter(Boolean))],
+  )
+  const primaryCode = computed(() => primaryCodes.value[0] || '')
+  const accountOptions = computed(() => {
+    const dynamic = primaryCodes.value.map((code) => ({ code, name: '其他非流动资产' }))
+    const seen = new Set(dynamic.map((item) => item.code))
+    return [...dynamic, ...I5_ADJ_BASE_ACCOUNT_OPTIONS.filter((item) => !seen.has(item.code))]
+  })
 
   const rows = ref<I5AdjustmentRow[]>([])
   const auditNote = ref('')
@@ -242,11 +259,22 @@ export function useI5Adjustment(params: {
     return String(item?.remark ?? item?.conclusion ?? '')
   }
 
+  /**
+   * 行的科目码：没存码时用报表口径码。旧版本地新增行的默认码 1911 全库不存在 ⇒ 换成口径码
+   * （没有映射时留空，推送调整分录模块时拦下）；从调整分录模块同步来的行（带 sourceGroupId）照原样。
+   */
+  function _resolveAccountCode(raw: any): string {
+    if (raw.accountCode == null) return primaryCode.value
+    const stored = String(raw.accountCode)
+    if (stored.trim() === I5_LEGACY_PLACEHOLDER_ACCOUNT && !raw.sourceGroupId) return primaryCode.value
+    return stored
+  }
+
   function _normalizeRow(raw: any, idx: number): I5AdjustmentRow {
     const category = categoryFromLegacy(raw)
     const entryType = entryTypeFromCategory(category)
-    const accountCode = String(raw.accountCode ?? '1911')
-    const known = I5_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === accountCode)
+    const accountCode = _resolveAccountCode(raw)
+    const known = accountOptions.value.find((o) => o.code === accountCode)
     const debitAmount = parseAmt(raw.debitAmount ?? raw.debit)
     const creditAmount = parseAmt(raw.creditAmount ?? raw.credit)
     const description = String(raw.description ?? raw.summary ?? '')
@@ -256,10 +284,10 @@ export function useI5Adjustment(params: {
       description,
       category,
       entryType,
-      reportItem: String(raw.reportItem ?? reportItemForAccount(accountCode)),
+      reportItem: String(raw.reportItem ?? reportItemForAccount(accountCode, primaryCodes.value)),
       accountCode,
       accountName: String(raw.accountName || known?.name || ''),
-      noteItem: String(raw.noteItem ?? (isOnaAccount(accountCode) ? '其他非流动资产' : '')),
+      noteItem: String(raw.noteItem ?? (isOnaAccount(accountCode, primaryCodes.value) ? '其他非流动资产' : '')),
       debitAmount,
       creditAmount,
       indexRef: String(raw.indexRef ?? raw.refIndex ?? ''),
@@ -344,7 +372,8 @@ export function useI5Adjustment(params: {
       const isRje = r.category === '报表调整' || r.entryType === 'RJE'
       if (isRje) rjeNet += net
       else ajeNet += net
-      if (isOnaAccount(r.accountCode)) {
+      // 与 I5-1 同步 AJE/RJE（applyAjeFromI53）同一判定：口径码 / 旧版默认码 / 科目名为其他非流动资产
+      if (isI5PrimaryAdjustmentLine(r, primaryCodes.value)) {
         if (isRje) onaRje += net
         else onaAje += net
       }
@@ -413,15 +442,15 @@ export function useI5Adjustment(params: {
   function addRow(partial?: Partial<I5AdjustmentRow>): void {
     if (isReadonly.value) return
     const category = (partial?.category as I5AdjCategory) || '账项调整'
-    const accountCode = partial?.accountCode || '1911'
-    const known = I5_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === accountCode)
+    const accountCode = partial?.accountCode || primaryCode.value
+    const known = accountOptions.value.find((o) => o.code === accountCode)
     rows.value.push(_normalizeRow({
       rowId: generateRowId(),
       description: partial?.description || '',
       projectName: partial?.projectName || '',
       category,
       entryType: entryTypeFromCategory(category),
-      reportItem: partial?.reportItem || reportItemForAccount(accountCode),
+      reportItem: partial?.reportItem || reportItemForAccount(accountCode, primaryCodes.value),
       accountCode,
       accountName: partial?.accountName || known?.name || '其他非流动资产',
       noteItem: partial?.noteItem || '其他非流动资产',
@@ -448,10 +477,10 @@ export function useI5Adjustment(params: {
       row.entryType = entryTypeFromCategory(String(row.category))
     } else if (field === 'accountCode') {
       row.accountCode = String(value ?? '')
-      const known = I5_ADJ_ACCOUNT_OPTIONS.find((o) => o.code === row.accountCode)
+      const known = accountOptions.value.find((o) => o.code === row.accountCode)
       if (known) row.accountName = known.name
-      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode)
-      if (isOnaAccount(row.accountCode) && !row.noteItem) row.noteItem = '其他非流动资产'
+      if (!row.reportItem) row.reportItem = reportItemForAccount(row.accountCode, primaryCodes.value)
+      if (isOnaAccount(row.accountCode, primaryCodes.value) && !row.noteItem) row.noteItem = '其他非流动资产'
     } else if (field === 'description' || field === 'summary') {
       row.description = String(value ?? '')
     } else if (field === 'debitAmount' || field === 'creditAmount') {
@@ -482,7 +511,7 @@ export function useI5Adjustment(params: {
         wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.onaAje),
-        accountCode: '1911',
+        accountCode: primaryCode.value,
         accountName: '其他非流动资产',
         description: `I5-3 其他非流动资产账项净额 ${nets.onaAje}`,
         ...payload,
@@ -584,11 +613,17 @@ export function useI5Adjustment(params: {
     }
 
     let pushed = 0
+    let missingAccountGroups = 0
     let list = [...rows.value]
     for (const lines of groups.values()) {
       const debit = lines.reduce((s, r) => s + r.debitAmount, 0)
       const credit = lines.reduce((s, r) => s + r.creditAmount, 0)
       if (Math.abs(debit - credit) >= BALANCE_TOLERANCE) continue
+      // 科目必须来自本行或本项目报表取数口径；不能再用不存在的 1911 补位。
+      if (lines.some((r) => !String(r.accountCode || primaryCode.value || '').trim())) {
+        missingAccountGroups++
+        continue
+      }
       try {
         const et = entryTypeFromCategory(String(lines[0].category))
         const res: any = await api.post(
@@ -599,7 +634,7 @@ export function useI5Adjustment(params: {
             company_code: 'default',
             description: `[I5] ${lines[0].description || '其他非流动资产调整'}`,
             line_items: lines.map((r) => ({
-              standard_account_code: r.accountCode || '1911',
+              standard_account_code: r.accountCode || primaryCode.value,
               account_name: r.accountName || undefined,
               debit_amount: r.debitAmount,
               credit_amount: r.creditAmount,
@@ -628,6 +663,11 @@ export function useI5Adjustment(params: {
         : `已推送 ${pushed} 笔至调整分录模块`
     } else if (groupBalanceIssues.value.length) {
       lastSyncMsg.value = `无可推送：有 ${groupBalanceIssues.value.length} 组「调整事项」组内借贷不平衡`
+    } else if (missingAccountGroups) {
+      lastSyncMsg.value = `无可推送：有 ${missingAccountGroups} 组分录缺少科目，且本项目报表取数口径中没有其他非流动资产科目`
+    }
+    if (pushed > 0 && missingAccountGroups) {
+      lastSyncMsg.value = `${lastSyncMsg.value}；另有 ${missingAccountGroups} 组缺少科目已跳过`
     }
     return pushed
   }
@@ -661,11 +701,11 @@ export function useI5Adjustment(params: {
       for (const item of items) {
         const lines = item.line_items || item.lines || []
         const hasRelated = lines.some((li: any) =>
-          isI5RelatedAccount(li.standard_account_code || li.account_code),
+          isI5RelatedAccount(li.standard_account_code || li.account_code, primaryCodes.value),
         )
         if (!hasRelated) continue
         const hasCore = lines.some((li: any) =>
-          isOnaAccount(String(li.standard_account_code || li.account_code || '')),
+          isOnaAccount(String(li.standard_account_code || li.account_code || ''), primaryCodes.value),
         )
         if (!hasCore) continue
 
@@ -692,14 +732,16 @@ export function useI5Adjustment(params: {
             indexRef: '调整分录模块',
             remark: '来自调整分录模块',
             sourceGroupId: groupId || undefined,
-            reportItem: reportItemForAccount(code),
+            reportItem: reportItemForAccount(code, primaryCodes.value),
             noteItem: '其他非流动资产',
           }, imported.length))
         }
       }
 
       if (!imported.length) {
-        lastSyncMsg.value = '调整分录模块中无含 1911 其他非流动资产的相关分录'
+        lastSyncMsg.value = primaryCodes.value.length
+          ? `调整分录模块中无含 ${primaryCodes.value.join('、')} 其他非流动资产的相关分录`
+          : '本项目报表取数口径中没有其他非流动资产科目，无法从调整分录模块识别相关分录'
         return 0
       }
       _persist([...rows.value, ...imported])
@@ -721,7 +763,7 @@ export function useI5Adjustment(params: {
     let added = 0
     const existingDescs = new Set(rows.value.map((r) => r.description))
     for (const c of candidates) {
-      const lines = buildI5CurrentPortionReclassDraft(c)
+      const lines = buildI5CurrentPortionReclassDraft({ ...c, primaryAccountCode: primaryCode.value })
       if (!lines.length) continue
       if (existingDescs.has(lines[0].description)) continue
       const monthsHint = c.remainingMonths != null ? `剩余${c.remainingMonths}月` : ''
@@ -760,7 +802,7 @@ export function useI5Adjustment(params: {
     indexRef?: string
   }): number {
     if (isReadonly.value) return 0
-    const lines = buildI5ExpenseReclassDraft(opts)
+    const lines = buildI5ExpenseReclassDraft({ ...opts, primaryAccountCode: primaryCode.value })
     if (!lines.length) return 0
     if (rows.value.some((r) => r.description === lines[0].description)) return 0
     rows.value.push(...lines.map((l, i) => _normalizeRow(l, rows.value.length + i)))
@@ -777,7 +819,8 @@ export function useI5Adjustment(params: {
     }
     const aje = onaAjeNet.value
     const rje = onaRjeNet.value
-    return `上述其他非流动资产相关调整分录依据充分、整表借贷平衡；1911 账项净额 ${aje.toLocaleString('zh-CN')}、报表重分类净额 ${rje.toLocaleString('zh-CN')}，已回写 I5-1 / 可推送 A13。`
+    const label = primaryCodes.value.length ? `${primaryCodes.value.join('、')} ` : ''
+    return `上述其他非流动资产相关调整分录依据充分、整表借贷平衡；${label}账项净额 ${aje.toLocaleString('zh-CN')}、报表重分类净额 ${rje.toLocaleString('zh-CN')}，已回写 I5-1 / 可推送 A13。`
   }
 
   return {
@@ -798,7 +841,8 @@ export function useI5Adjustment(params: {
     onaRjeNet,
     projectNameOptions,
     categoryOptions: I5_CATEGORY_OPTIONS,
-    accountOptions: [...I5_ADJ_ACCOUNT_OPTIONS],
+    accountOptions,
+    primaryAccountCodes: primaryCodes,
     addRow,
     removeRow,
     updateCell,

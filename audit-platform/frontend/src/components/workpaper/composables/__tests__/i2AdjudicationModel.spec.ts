@@ -60,12 +60,26 @@ describe('i2AdjudicationModel', () => {
       { projectName: 'B', auditedEnd: 100 },
     ])
     const { rows, applied, approx } = applyAjeFromI23(base, [{
-      lines: [{ accountCode: '1717', debitAmount: 20, creditAmount: 0 }],
-    }])
+      lines: [{ accountCode: '1704', debitAmount: 20, creditAmount: 0 }],
+    }], ['1704'])
     expect(applied).toBe(2)
     expect(approx).toBe(true)
     expect(rows.every((r) => r.ajeApprox)).toBe(true)
     expect(rows[0].endAdj + rows[1].endAdj).toBeCloseTo(20, 2)
+  })
+
+  it('I2-3 按报表口径码认开发支出行；别的科目码且非开发支出名称的行不计入', () => {
+    const base = seedAdjudicationFromI22([{ projectName: 'A', auditedEnd: 100 }])
+    const lines = [
+      { accountCode: '1704.01', debitAmount: 30, creditAmount: 0 },
+      { accountCode: '6604', accountName: '研发费用', debitAmount: 0, creditAmount: 30 },
+    ]
+    expect(applyAjeFromI23(base, [{ lines }], ['1704']).totalAje).toBe(30)
+    // 没给口径码时只认科目名
+    expect(applyAjeFromI23(base, [{ lines }]).totalAje).toBe(0)
+    // 旧版行：占位码不在任何科目表里，但科目名是「开发支出」
+    const legacy = [{ accountCode: '1717', accountName: '开发支出', debitAmount: 12, creditAmount: 0 }]
+    expect(applyAjeFromI23(base, [{ lines: legacy }], ['1704']).totalAje).toBe(12)
   })
 
   it('I2-3 按项目名精确匹配不标近似', () => {
@@ -74,8 +88,8 @@ describe('i2AdjudicationModel', () => {
       { projectName: 'B', auditedEnd: 100 },
     ])
     const { rows, approx, matchedByName } = applyAjeFromI23(base, [{
-      lines: [{ accountCode: '1717', projectName: 'A', debitAmount: 15, creditAmount: 0 }],
-    }])
+      lines: [{ accountCode: '1704', projectName: 'A', debitAmount: 15, creditAmount: 0 }],
+    }], ['1704'])
     expect(matchedByName).toBe(1)
     expect(approx).toBe(false)
     expect(rows.find((r) => r.projectName === 'A')?.endAdj).toBe(15)

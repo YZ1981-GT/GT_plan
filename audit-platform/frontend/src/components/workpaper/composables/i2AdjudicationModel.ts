@@ -213,9 +213,14 @@ export function seedAdjudicationFromI22(detailRows: any[]): I2AdjudicationRow[] 
     }))
 }
 
-function _isDevExpAdjLine(line: any): boolean {
+/**
+ * I2-3 分录行是否影响开发支出本身：报表取数口径的开发支出科目码，或科目名为「开发支出」。
+ * 旧版新增行写的占位码不在任何科目表里，这些行的科目名都是「开发支出」，按名称照样认得出。
+ */
+function _isDevExpAdjLine(line: any, accountCodes: readonly string[]): boolean {
   const code = _str(line?.accountCode || line?.standard_account_code)
-  return code.startsWith('1717') || _str(line?.accountName).includes('开发支出')
+  if (code && accountCodes.some((prefix) => prefix && (code === prefix || code.startsWith(prefix)))) return true
+  return _str(line?.accountName).includes('开发支出')
 }
 
 function _lineNet(line: any): number {
@@ -234,13 +239,14 @@ function _lineProjectName(line: any): string {
 export function applyAjeFromI23(
   rows: I2AdjudicationRow[],
   adjRows: any[],
+  accountCodes: readonly string[] = [],
 ): { rows: I2AdjudicationRow[]; applied: number; approx: boolean; totalAje: number; matchedByName: number } {
   let totalAje = 0
   const named: Array<{ name: string; net: number }> = []
   for (const g of adjRows) {
     const lines = Array.isArray(g?.lines) ? g.lines : [g]
     for (const line of lines) {
-      if (!_isDevExpAdjLine(line)) continue
+      if (!_isDevExpAdjLine(line, accountCodes)) continue
       const net = _lineNet(line)
       totalAje = _round2(totalAje + net)
       const pname = _lineProjectName(line)

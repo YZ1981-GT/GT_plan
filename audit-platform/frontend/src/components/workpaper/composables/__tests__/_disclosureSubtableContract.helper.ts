@@ -23,7 +23,8 @@
  * 覆盖 5 条 Correctness Property：
  * - P1 子表名与模板 `tables[].name` 逐字一致（错位 → 孤儿子表：附注 TAB 永空 + 底稿数据丢失）
  * - P2 章节号存在于对应 variant 的模板
- * - P3 每张表在 `group`（多级表头）与 `flat`（单级表头）之间明确表态，不得都无、不得并存
+ * - P3 每张表在 `group`（多级表头）与 `flat`（单级表头）之间明确表态，不得都无、不得并存；
+ *   `flat` 是整表声明，允许只标首列（与后端 `_extract_column_groups` 同口径）。
  * - P4 列标签与分组名为纯文本（`el-table-column :label` 与 Word 导出都不解析 HTML）
  * - P5 `columns` 的标签列头与该表 `headers[0]` 一致
  * - P6 模板 `tables[].headers` 为纯文本（P4 只看同步 `columns`，模板 headers 原是盲区：

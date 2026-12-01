@@ -4,6 +4,7 @@
  * 兼容旧存档（category=AJE/RJE, debit/credit）
  */
 import { categoryFromLegacy, entryTypeFromCategory } from './i6AdjustmentModel'
+import { I2_GROSS_FALLBACK_STANDARD, I2_WRONG_LEGACY_ACCOUNT } from './i2AccountScope'
 
 export interface I6AdjRow {
   rowId: string
@@ -25,9 +26,12 @@ export interface I6AdjRow {
 
 export const I63_ROWS_KEY = 'I6-3-rows'
 
+/**
+ * 旧行缺科目码时按科目名补码。研发费用不在这里补：它的码按本项目报表取数口径，
+ * 由 I6-3 页面读回时补（useI6Adjustment）；开发支出补标准码 1704（I6 拿不到 I2 的映射）。
+ */
 const ACCOUNT_CODE_BY_NAME: Record<string, string> = {
-  研发费用: '6602',
-  开发支出: '1717',
+  开发支出: I2_GROSS_FALLBACK_STANDARD,
   其他应付款: '2241',
   应付账款: '2202',
   银行存款: '1002',
@@ -61,7 +65,13 @@ function _str(v: unknown): string {
 function _resolveAccountCode(raw: any, accountName: string): string {
   const code = _str(raw?.accountCode)
   if (code) return code
-  return ACCOUNT_CODE_BY_NAME[accountName] || '6602'
+  return ACCOUNT_CODE_BY_NAME[accountName] || ''
+}
+
+/** 开发支出一侧：科目名为开发支出，或码为标准码 1704 / 旧版写的 1717 */
+function _isDevExpenditure(code: string, name: string): boolean {
+  if (name === '开发支出') return true
+  return [I2_GROSS_FALLBACK_STANDARD, I2_WRONG_LEGACY_ACCOUNT].some((p) => code === p || code.startsWith(p))
 }
 
 /** 兼容 I6-4 草稿、截止测试等历史字段 debit/credit、category=AJE */
@@ -77,7 +87,7 @@ export function normalizeI63Row(raw: any): I6AdjRow {
     description: _str(raw?.description || raw?.summary),
     category,
     entryType,
-    reportItem: _str(raw?.reportItem) || (accountCode.startsWith('1717') ? '开发支出' : '研发费用'),
+    reportItem: _str(raw?.reportItem) || (_isDevExpenditure(accountCode, accountName) ? '开发支出' : '研发费用'),
     accountCode,
     accountName,
     noteItem: _str(raw?.noteItem),

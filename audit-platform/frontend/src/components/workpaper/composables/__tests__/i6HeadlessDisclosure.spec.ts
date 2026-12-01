@@ -110,8 +110,8 @@ describe('i6HeadlessProvider', () => {
       { label: '材料费', 本期发生额: 50000, 上期发生额: 40000, row_type: 'data' },
       { label: '合计', 本期发生额: 150000, 上期发生额: 120000, row_type: 'total' },
     ])
-    expect((sent.sub_table_data._note_texts as Array<{ section: string }>).map((n) => n.section))
-      .toEqual(['listed-capitalization', 'listed-projects'])
+    // Word 本节只有固定提示段：资本化 / 重大项目说明留在底稿，不覆盖附注正文
+    expect(sent.sub_table_data._note_texts).toBeUndefined()
   })
 
   it('国企：请求体与 Tab 同步逐字节相同，写 八、67；旧键同样兼容读', async () => {
@@ -121,9 +121,8 @@ describe('i6HeadlessProvider', () => {
     const sent = h.post.mock.calls[0][1]
     expect(J(sent)).toBe(J((await tabSent('soe', SOE, SOE_CTX.applicableStandards)).bodies[0]))
     expect(sent.sub_table_data[I6_SOE_SUBTABLE.expenseByNature][0]).toMatchObject({ label: '委外研发费', 本期发生额: 30000 })
-    expect(sent.sub_table_data._note_texts).toEqual([
-      { section: 'soe-supplement', title: '研发费用补充说明', text: '国企研发费用补充说明。' },
-    ])
+    // 国企 Word 本节没有表后正文：补充说明留在底稿
+    expect(sent.sub_table_data._note_texts).toBeUndefined()
 
     h.post.mockClear()
     h.get.mockResolvedValue(SOE_LEGACY)

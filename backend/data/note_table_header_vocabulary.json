@@ -82,8 +82,6 @@
        "reason": "合并表头在期初余额下标了计算字母「A」，是纯期间列，与单体「期初余额」同一列"},
       {"variant": "listed_consolidated", "table": "五-23-3", "col": 8, "period": "end", "measure": [],
        "reason": "合并表头「期末余额 / E=A+B-C-D」是纯期间列（字母是勾稽式），与单体「期末余额」同一列"},
-      {"variant": "listed_standalone", "table": "五、28#业绩承诺完成及商誉减值情况", "col": 2, "period": "cur", "measure": ["商誉减值金额"],
-       "reason": "单体只有一期「商誉减值金额」即本期，对合并 五-28-4「商誉减值金额/本期」"},
       {"variant": "listed_consolidated", "table": "五-57-2", "col": 4, "period": "cur", "measure": ["税后归属于少数股东"],
        "reason": "合并表头写「减：税后归属于少数股东」（减号是勾稽式），与单体「税后归属于少数股东」同一列"},
       {"variant": "listed_standalone", "table": "十七、境内外会计准则下会计数据差异#同时按照国际会计准则与中国企业会计准则披露的财务报告中净利润和净资产差异情况", "col": 1, "period": "cur", "measure": ["净利润"],

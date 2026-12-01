@@ -98,7 +98,8 @@ _SECTIONS: list[DocSection] = [
             "· workpaper:{wp_code}  底稿页（如 workpaper:D2）",
             "· report:{key}         报表页（如 report:cross_check）",
             "· note:{section}       附注页（如 note:货币资金）",
-            "同一 page_key 下 target_cell 唯一；预设库按 (page_key, target_cell) 去重（幂等）。",
+            "底稿页可填 工作表(sheet_name)，同一单元格地址在不同工作表上各算一条；报表/附注页工作表留空。",
+            "预设库按 (page_key, sheet_name, target_cell) 去重（幂等），工作表留空时等同 (page_key, target_cell)。",
             "一键刷新 / 底稿生成会按 page_key 套用预设为初稿公式；未预设页保留现状。",
         ],
     ),
@@ -107,7 +108,7 @@ _SECTIONS: list[DocSection] = [
         title="五、导入导出与编报说明",
         lines=[
             "导出模板：生成含本编报说明区 + 空白/示例公式行的模板，供离线填写。",
-            "导出数据：导出当前页面/模块已有公式（目标单元、表达式、公式类型、引用、最近计算时间）。",
+            "导出数据：导出当前页面/模块已有公式（工作表、目标单元、表达式、公式类型、引用、最近计算时间）。",
             "导入数据：解析文件并逐条经 ACNR full_resolve 校验引用；悬空项报告并跳过，有效项入库。",
             "文件为 .xlsx；导入以列头匹配，列顺序可变，多余列忽略。",
             "公式类型列必须为 auto_calc / logic_check / reasonability 之一，否则该行按无效跳过。",

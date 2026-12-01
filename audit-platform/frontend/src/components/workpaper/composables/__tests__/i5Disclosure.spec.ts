@@ -16,7 +16,15 @@ import {
   buildI5ListedSyncPayloads,
   buildI5SoeSyncPayloads,
 } from '../i5DisclosureSyncPayload'
-import { I5_NOTE_SECTION, isI5DisclosureApplicable, isI5OtherNoncurrentNoteSection } from '../i5NoteSectionMap'
+import {
+  buildI5ContractCostColumns,
+  buildI5ContractCostRows,
+  emptyI5ContractCostState,
+  normalizeI5ContractCostState,
+  renameI5ContractCostCategory,
+  updateI5ContractCostValue,
+} from '../i5ContractCostModel'
+import { I5_NOTE_SECTION, I5_LISTED_SUBTABLE, I5_SOE_SUBTABLE, isI5DisclosureApplicable, isI5OtherNoncurrentNoteSection } from '../i5NoteSectionMap'
 
 describe('i5DisclosureModel', () => {
   it('账面价值 = 账面余额 − 减值准备', () => {
@@ -54,6 +62,45 @@ describe('i5DisclosureModel', () => {
   it('resolve 标签：别名映射', () => {
     expect(resolveI5DisclosureLabel({ name: '预付土地出让金款', category: '' })).toBe('预付土地出让金')
     expect(resolveI5DisclosureLabel({ category: '合同履约成本' })).toBe('合同履约成本')
+  })
+})
+
+describe('i5ContractCostModel', () => {
+  it('上市版期末余额由期初+增加-摊销-减值自动重算，国企版无减值行', () => {
+    const listed = emptyI5ContractCostState('listed')
+    updateI5ContractCostValue(listed, 'opening', 'cat_1', 100)
+    updateI5ContractCostValue(listed, 'increase', 'cat_1', 50)
+    updateI5ContractCostValue(listed, 'amortization', 'cat_1', 20)
+    updateI5ContractCostValue(listed, 'impairment', 'cat_1', 10)
+    expect(listed.rows.find((row) => row.key === 'closing')?.values.cat_1).toBe(120)
+
+    const soe = emptyI5ContractCostState('soe')
+    expect(soe.rows.some((row) => row.key === 'impairment')).toBe(false)
+  })
+
+  it('动态类别改名保持稳定 key，重复名拒绝', () => {
+    const state = normalizeI5ContractCostState({
+      categories: [{ id: 'cat_1', label: '销售佣金' }, { id: 'cat_2', label: '渠道费' }],
+      rows: [],
+    }, 'listed')
+    expect(renameI5ContractCostCategory(state, 'cat_1', '中介佣金')).toBe(true)
+    expect(state.categories[0]).toEqual({ id: 'cat_1', label: '中介佣金' })
+    expect(renameI5ContractCostCategory(state, 'cat_1', '渠道费')).toBe(false)
+  })
+
+  it('合同取得成本行与动态列结构使用同一类别身份', () => {
+    const state = emptyI5ContractCostState('listed')
+    updateI5ContractCostValue(state, 'opening', 'cat_1', 12)
+    const columns = buildI5ContractCostColumns(state)
+    const rows = buildI5ContractCostRows(state)
+    expect(columns.map((column) => column.key)).toEqual(['label', 'cat_1', '合计'])
+    expect(rows[0]).toMatchObject({ label: '期初余额', cat_1: 12, 合计: 12 })
+    // P1：列键集 ≡ 每行数据键集（row_type 是行类型标记，不是数据列）
+    const columnKeys = columns.map((column) => column.key).sort()
+    for (const row of rows) {
+      expect(Object.keys(row).filter((key) => key !== 'row_type').sort()).toEqual(columnKeys)
+    }
+    expect(buildI5ContractCostColumns().map((column) => column.key)).toEqual(['label', 'cat_1', '合计'])
   })
 })
 
@@ -99,6 +146,34 @@ describe('i5DisclosureSyncPayload', () => {
     const main = data['其他非流动资产']
     expect(main[0].期末余额).toBe(30)
     expect(main[0].年初余额).toBe(12)
+  })
+
+  it('合同取得成本动态表及两段政策正文进入载荷，上市/国企行集不同', () => {
+    const listedCost = emptyI5ContractCostState('listed')
+    listedCost.categories[0].label = '销售佣金'
+    listedCost.policyCapitalization = '预计增量佣金可收回，按相关收入确认进度摊销。'
+    listedCost.policyShortTerm = '摊销期不超过一年的于发生时计入损益。'
+    updateI5ContractCostValue(listedCost, 'opening', 'cat_1', 100)
+    updateI5ContractCostValue(listedCost, 'increase', 'cat_1', 50)
+    updateI5ContractCostValue(listedCost, 'amortization', 'cat_1', 20)
+    updateI5ContractCostValue(listedCost, 'impairment', 'cat_1', 10)
+    const [listed] = buildI5ListedSyncPayloads('wp', ['listed_standalone'], {
+      rows: [], contractCost: listedCost,
+    })
+    expect(listed.sub_table_data[I5_LISTED_SUBTABLE.contractCost].map((row) => row.label)).toEqual([
+      '期初余额', '本年增加', '本年摊销', '本年计提减值损失', '期末余额',
+    ])
+    expect(listed.sub_table_data[I5_LISTED_SUBTABLE.contractCost].at(-1)).toMatchObject({ cat_1: 120, 合计: 120 })
+    expect(listed.columns?.[I5_LISTED_SUBTABLE.contractCost].map((column) => column.label)).toEqual([
+      '项  目', '销售佣金', '合计',
+    ])
+    expect(listed.sub_table_data._note_texts).toHaveLength(2)
+
+    const soeCost = emptyI5ContractCostState('soe')
+    const [soe] = buildI5SoeSyncPayloads('wp', ['soe_standalone'], { rows: [], contractCost: soeCost })
+    expect(soe.sub_table_data[I5_SOE_SUBTABLE.contractCost].map((row) => row.label)).toEqual([
+      '期初余额', '本年增加', '本年摊销', '期末余额',
+    ])
   })
 
   it('同步载荷章节：上市五、31 / 国企八、32', () => {

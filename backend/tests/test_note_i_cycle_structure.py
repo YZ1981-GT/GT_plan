@@ -78,7 +78,8 @@ _VERIFIED_TABLES: dict[tuple[str, str], list[str]] = {
         "重要的资本化研发项目", "开发支出减值准备",
     ],
     ("I2", "soe"): ["开发支出"],
-    ("I3", "listed"): ["商誉账面原值", "商誉减值准备", "业绩承诺完成及商誉减值情况"],
+    # 业绩承诺表按 2026.01 Word 正名（i-cycle-runtime-wiring-and-disclosure-closure 任务 22）
+    ("I3", "listed"): ["商誉账面原值", "商誉减值准备", "业绩承诺完成及对应商誉减值情况"],
     ("I3", "soe"): ["（1）商誉账面价值", "（2）商誉减值准备"],
     ("I4", "listed"): ["长期待摊费用"],
     ("I4", "soe"): ["长期待摊费用"],
@@ -92,7 +93,8 @@ _VERIFIED_TABLES: dict[tuple[str, str], list[str]] = {
 _TWO_LEVEL_TABLES: dict[tuple[str, str], set[str]] = {
     ("I2", "listed"): {"研发支出", "开发支出"},
     ("I2", "soe"): {"开发支出"},
-    ("I3", "listed"): {"商誉账面原值", "商誉减值准备"},
+    # 业绩承诺表：Word 三级表头压成两级（顶层「业绩承诺完成情况」/「商誉减值金额」，子列「本期-承诺业绩」…）
+    ("I3", "listed"): {"商誉账面原值", "商誉减值准备", "业绩承诺完成及对应商誉减值情况"},
     ("I4", "listed"): {"长期待摊费用"},
     ("I5", "listed"): {"其他非流动资产"},
 }
@@ -417,54 +419,21 @@ def test_i4_listed_two_level_headers_from_source():
         assert "本期减少" in groups, f"I4 上市缺 '本期减少' 分组，groups={groups}"
 
 
-def test_i5_listed_two_level_headers_from_source():
-    """I5 上市其他非流动资产：源 xlsx 两级表头应含「期末数」和「上年年末数」分组。"""
-    by_name = _tables_by_name("I5", "listed")
-    tbl = by_name["其他非流动资产"]
-    cols = tbl.get("columns") or []
-    groups = set(c.get("group") for c in cols if c.get("group"))
-    assert "期末数" in groups, f"I5 上市缺 '期末数' 分组，groups={groups}"
-    assert "上年年末数" in groups, f"I5 上市缺 '上年年末数' 分组，groups={groups}"
-
-
-def test_i3_listed_goodwill_book_value_two_level():
-    """I3 上市商誉账面原值：两级表头含「本期增加」「本期减少」。"""
-    by_name = _tables_by_name("I3", "listed")
-    tbl = by_name["商誉账面原值"]
-    cols = tbl.get("columns") or []
-    groups = set(c.get("group") for c in cols if c.get("group"))
-    assert "本期增加" in groups, f"I3 上市商誉账面原值缺 '本期增加' 分组"
-    assert "本期减少" in groups, f"I3 上市商誉账面原值缺 '本期减少' 分组"
-
-
-def test_i2_listed_research_expenditure_two_level():
-    """I2 上市研发支出：两级表头含「本期发生额」「上期发生额」。"""
-    by_name = _tables_by_name("I2", "listed")
-    tbl = by_name["研发支出"]
-    cols = tbl.get("columns") or []
-    groups = set(c.get("group") for c in cols if c.get("group"))
-    assert "本期发生额" in groups, f"I2 上市研发支出缺 '本期发生额' 分组"
-    assert "上期发生额" in groups, f"I2 上市研发支出缺 '上期发生额' 分组"
-
-
-def test_i2_listed_dev_expenditure_two_level():
-    """I2 上市开发支出：两级表头含「本期增加」「本期减少」。"""
-    by_name = _tables_by_name("I2", "listed")
-    tbl = by_name["开发支出"]
-    cols = tbl.get("columns") or []
-    groups = set(c.get("group") for c in cols if c.get("group"))
-    assert "本期增加" in groups, f"I2 上市开发支出缺 '本期增加' 分组"
-    assert "本期减少" in groups, f"I2 上市开发支出缺 '本期减少' 分组"
-
-
-def test_i2_soe_dev_expenditure_two_level():
-    """I2 国企开发支出：两级表头含「本期增加」「本期减少」。"""
-    by_name = _tables_by_name("I2", "soe")
-    tbl = by_name["开发支出"]
-    cols = tbl.get("columns") or []
-    groups = set(c.get("group") for c in cols if c.get("group"))
-    assert "本期增加" in groups, f"I2 国企开发支出缺 '本期增加' 分组"
-    assert "本期减少" in groups, f"I2 国企开发支出缺 '本期减少' 分组"
+@pytest.mark.parametrize(("cycle", "variant", "table", "groups"), [
+    pytest.param("I5", "listed", "其他非流动资产", {"期末数", "上年年末数"}, id="I5_listed"),
+    pytest.param("I3", "listed", "商誉账面原值", {"本期增加", "本期减少"}, id="I3_listed_book_value"),
+    # 业绩承诺表：Word 三级表头压成「分组 + 本期-/上期- 子列」两级（任务 22）
+    pytest.param("I3", "listed", "业绩承诺完成及对应商誉减值情况", {"业绩承诺完成情况", "商誉减值金额"},
+                 id="I3_listed_performance"),
+    pytest.param("I2", "listed", "研发支出", {"本期发生额", "上期发生额"}, id="I2_listed_research"),
+    pytest.param("I2", "listed", "开发支出", {"本期增加", "本期减少"}, id="I2_listed_dev"),
+    pytest.param("I2", "soe", "开发支出", {"本期增加", "本期减少"}, id="I2_soe_dev"),
+])
+def test_two_level_table_groups(cycle: str, variant: str, table: str, groups: set[str]):
+    """两级表头的分组与源模板 / Word 一致。"""
+    cols = _tables_by_name(cycle, variant)[table].get("columns") or []
+    actual = {c.get("group") for c in cols if c.get("group")}
+    assert groups <= actual, f"{cycle}/{variant}/{table} 缺分组 {sorted(groups - actual)}，实有 {sorted(actual)}"
 
 
 def test_i3_soe_tables_are_flat():

@@ -167,7 +167,10 @@ async def resolve_trial_balance(
           "audited": float, "unadjusted": float, "opening": float
       }
 
-    无任一命中或缓存未预热 → None.
+    缓存未预热 / 预载失败 / 整个项目没有试算表 → None。
+    试算表已成功加载且非空，但目标科目全不存在时，只有 binding 显式声明
+    ``missing_policy=zero`` 的加总型可选科目才返回 0；错码 / 未声明缺码仍 fail-closed。
+    非加总聚合仍返回 None，避免臆造首项 / 最大值等语义。
     """
     tb_cache = ctx.get("_tb_cache") or {}
     if not tb_cache:
@@ -186,7 +189,7 @@ async def resolve_trial_balance(
     elif field in ("unadjusted_amount", "unadjusted"):
         cache_key = "unadjusted"
     else:
-        cache_key = field  # 兜底
+        cache_key = field  # 未知字段保持既有 fail-closed 行为
 
     values: list[float] = []
     for code in codes:
@@ -197,10 +200,18 @@ async def resolve_trial_balance(
         if v is not None:
             values.append(v)
 
+    agg = binding.get("agg") or "sum"
     if not values:
+        if (
+            binding.get("missing_policy") == "zero"
+            and bool(tb_cache)
+            and cache_key in {"audited", "opening", "unadjusted"}
+            and agg in {"sum", "sum_minus"}
+        ):
+            return 0.0
         return None
 
-    return _aggregate(values, binding.get("agg") or "sum")
+    return _aggregate(values, agg)
 
 
 # ---------------------------------------------------------------------------

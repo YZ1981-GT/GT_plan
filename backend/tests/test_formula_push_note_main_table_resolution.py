@@ -158,7 +158,8 @@ def test_retained_earnings_rollforward_rows():
     # 其他单科目权益类照旧一行（科目名）
     other = note_direct_for("M5")
     other._last_tb_data = _tb(**{code: (1, 2) for code in other.account_prefixes})
-    assert [r["note_label"] for r in other.note_rows({}, "soe", _rule("M5.note.main"))] == ["盈余公积"]
+    # M5 盈余公积是多列变动表：只写「合计」行
+    assert [r["note_label"] for r in other.note_rows({}, "soe", _rule("M5.note.main"))] == ["合计"]
 
 
 def test_group_total_label_picks_subtotal_inside_the_group():

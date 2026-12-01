@@ -4607,7 +4607,7 @@
           "listed": "五、66",
           "soe": "八、67"
         },
-        "table": "研发费用",
+        "table": "研发费用（按费用性质列示）",
         "rows": "i6_note_main",
         "fields": [
           "end_amount",

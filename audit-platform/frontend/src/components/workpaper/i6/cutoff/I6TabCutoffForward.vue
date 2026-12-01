@@ -14,7 +14,7 @@
       type="info"
       :closable="false"
       class="objective-alert"
-      title="一、审计目标：确认研发费用（6602）已记录于正确的会计期间（从记账凭证追查至支出凭单，关注多记/提前入账）。"
+      title="一、审计目标：确认研发费用已记录于正确的会计期间（从记账凭证追查至支出凭单，关注多记/提前入账）。"
     />
 
     <el-card shadow="never" class="sample-card">
@@ -262,7 +262,7 @@
     <details class="guidance-details">
       <summary>编制提示</summary>
       <div class="guidance-content">
-        <p>1. 本表为「账簿→单据」方向：从期末前后6602记账凭证出发，追查支出凭单（领料单、工时单、委外结算单等）真实性与期间归属。</p>
+        <p>1. 本表为「账簿→单据」方向：从期末前后研发费用科目（{{ samplingAccountCode || '本项目报表取数口径' }}）的记账凭证出发，追查支出凭单（领料单、工时单、委外结算单等）真实性与期间归属。</p>
         <p>2. 跨期判定：支出凭单日期与记账日期分处截止日两侧即为跨期；跨期金额取记账/单据金额。</p>
         <p>3. 本期入账但单据属下期 → 跨期多记；下期入账但单据属本期 → 本期少计。</p>
         <p>4. 发现跨期时应与 I6-6（单据→账）综合评价，并考虑扩大样本；依据企业会计准则及相关研发支出指引。</p>
@@ -363,6 +363,8 @@ const {
   saveResponses: props.saveResponse,
   projectId: toRef(props, 'projectId'),
   year: toRef(props, 'year'),
+  // 自动提取样本 / 跨期草稿用本项目报表取数口径的研发费用科目（与抽凭口径同源）
+  accountCodes: () => i6GrossQueryCodes(_injectedTbSrc?.value ?? null),
 })
 
 const criteria = computed(() => forwardCriteria.value)
