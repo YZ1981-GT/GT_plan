@@ -129,7 +129,7 @@
               style="width:100%"
               @change="(v: number) => updateDataResource(row.field, v)"
             />
-            <span v-else class="formula-cell">{{ fmt(row.value) }}</span>
+            <GtAmountCell v-else class="formula-cell" :value="row.value" unit="yuan" />
           </template>
         </el-table-column>
       </el-table>
@@ -190,6 +190,7 @@ import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
+import GtAmountCell from '@/components/common/GtAmountCell.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useI1SoeDisclosure } from '../../composables/useI1Disclosure'
 import {

@@ -1,6 +1,13 @@
+import { addAmount, quantize } from '@/utils/decimal'
 import { newUuid } from '@/utils/uuid'
 
 export type I5ContractCostVariant = 'listed' | 'soe'
+
+/** 金额格取数：非有限数（含 NaN / ±Infinity）按 0 */
+function finiteAmount(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
+}
 
 export interface I5ContractCostCategory {
   id: string
@@ -135,11 +142,11 @@ export function recalculateI5ContractCostClosing(state: I5ContractCostState): vo
   const closing = byKey.get('closing')
   if (!closing) return
   state.categories.forEach((category) => {
-    const amount = (Number(opening?.values[category.id]) || 0)
-      + (Number(increase?.values[category.id]) || 0)
-      - (Number(amortization?.values[category.id]) || 0)
-      - (Number(impairment?.values[category.id]) || 0)
-    closing.values[category.id] = Math.round((amount + Number.EPSILON) * 100) / 100
+    const at = (row: I5ContractCostRow | undefined) => finiteAmount(row?.values[category.id])
+    // 期末 = 期初 + 本年增加 − 本年摊销 − 本年计提减值（Decimal 计算，四舍五入到分）
+    closing.values[category.id] = quantize(
+      addAmount(at(opening), at(increase)).minus(addAmount(at(amortization), at(impairment))),
+    ).toNumber()
   })
 }
 
@@ -158,7 +165,7 @@ export function updateI5ContractCostValue(
 }
 
 export function i5ContractCostRowTotal(row: I5ContractCostRow): number {
-  return Math.round(Object.values(row.values).reduce((sum, value) => sum + (Number(value) || 0), 0) * 100) / 100
+  return quantize(addAmount(...Object.values(row.values).map(finiteAmount))).toNumber()
 }
 
 /**

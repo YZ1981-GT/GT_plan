@@ -848,6 +848,12 @@ import {
 } from '../../composables/iCycleAccountScope'
 import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
+import {
+  I1_SEGMENT_TO_BLOCK,
+  i1BlockSegment,
+  type ISeedCell,
+  type ISeedExistingRow,
+} from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -975,13 +981,17 @@ const I1_SEED_BLOCK_ROWS: Record<string, ComputedRef<I1AdjudicationRow[]>> = {
   impairment: impairmentRows,
 }
 
-/** 三段行合并成 seed 的行集；跳过小计行（不该被带入覆盖） */
+/**
+ * 三段行合并成 seed 的行集；跳过小计行（不该被带入覆盖）。
+ * 🔴 每行带段键：三段各有一组同名类别行（行键 `row-c-软件` / `row-a-软件` / `row-i-软件`），
+ *    不带段键时按标签取第一个 ⇒ 累计摊销、减值准备两段全落到原值行、静默不写。
+ */
 const i1SeedRows = computed(() => {
-  const out: Array<{ rowId: string; label: string }> = []
-  for (const list of Object.values(I1_SEED_BLOCK_ROWS)) {
+  const out: ISeedExistingRow[] = []
+  for (const [block, list] of Object.entries(I1_SEED_BLOCK_ROWS)) {
     for (const r of list.value) {
       if (r.isSubtotal) continue
-      out.push({ rowId: r.rowId, label: String(r.category ?? '') })
+      out.push({ rowId: r.rowId, label: String(r.category ?? ''), segment: i1BlockSegment(block) })
     }
   }
   return out
@@ -997,15 +1007,13 @@ const {
   htmlData: computed(() => props.htmlData),
   rows: i1SeedRows,
   isReadonly: computed(() => Boolean(props.isReadonly)),
-  // 读值须按 block 定位 —— 三段行键在各自数组内唯一，但跨段可能重名
+  // 读值只读该格所属段的行（段键随格下发）—— 三段行键在各自数组内唯一，但跨段可能重名
   readCell: (cell) => {
-    for (const list of Object.values(I1_SEED_BLOCK_ROWS)) {
-      const row = list.value.find((r) => r.rowId === cell.rowKey)
-      if (!row) continue
-      const v = (row as unknown as Record<string, unknown>)[cell.field]
-      return v == null || v === 0 ? null : Number(v)
-    }
-    return null
+    const block = I1_SEGMENT_TO_BLOCK[(cell as Partial<ISeedCell>).segment ?? '']
+    const row = block ? I1_SEED_BLOCK_ROWS[block]?.value.find((r) => r.rowId === cell.rowKey) : undefined
+    if (!row) return null
+    const v = (row as unknown as Record<string, unknown>)[cell.field]
+    return v == null || v === 0 ? null : Number(v)
   },
   applyCell: (cell, block) => {
     if (!block) return // 段键反查失败 ⇒ 不猜 block（宁缺勿造，避免写错段）

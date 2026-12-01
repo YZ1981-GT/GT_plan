@@ -9,11 +9,11 @@
         本项目无此科目
       </el-tag>
       <template v-else>
-        <el-tag size="small" :type="grossTagType">
-          {{ grossLabel }} {{ resolvedFromLabel(src.resolved_from) }}
+        <el-tag size="small" :type="grossSource.tagType">
+          {{ grossLabel }} {{ grossSource.label }}
         </el-tag>
-        <el-tag v-if="showProvision" size="small" :type="provTagType">
-          {{ provisionLabel }} {{ resolvedFromLabel(src.provision_resolved_from) }}
+        <el-tag v-if="showProvision" size="small" :type="provisionSource.tagType">
+          {{ provisionLabel }} {{ provisionSource.label }}
         </el-tag>
         <el-tag v-if="showProvision && src.use_provision_name_filter" size="small" type="warning">
           已叠加「{{ provisionFilterLabel }}」名称过滤
@@ -174,8 +174,8 @@ import {
   tbExtraEntries,
   tbProjectMappingIssueTexts,
   tbResolvedFromLabel,
-  tbResolvedFromTagType,
   tbSemanticSlots,
+  tbSideSource,
   tbSignedFormulaText,
   tbUnmappedTexts,
   type TbSourceCodes,
@@ -260,8 +260,9 @@ const visible = computed(
 const showProvision = computed(() => !!props.provisionLabel)
 const provisionFilterLabel = computed(() => props.provisionFilterLabel || props.grossLabel)
 
-const grossTagType = computed(() => tbResolvedFromTagType(src.value.resolved_from))
-const provTagType = computed(() => tbResolvedFromTagType(src.value.provision_resolved_from))
+/** 原值 / 备抵一侧的来源标签：I 类段化信封按各段来源汇总（见 `tbSideSource`） */
+const grossSource = computed(() => tbSideSource(src.value, 'gross'))
+const provisionSource = computed(() => tbSideSource(src.value, 'provision'))
 const formulaText = computed(() => tbSignedFormulaText(src.value))
 const projectMappingText = computed(() => (src.value.report_lines || [])
   .map((line) => {

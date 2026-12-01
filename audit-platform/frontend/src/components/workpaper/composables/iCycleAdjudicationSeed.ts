@@ -213,10 +213,12 @@ export const I_CYCLE_SEED_SPECS: Readonly<Record<ICycleWpCode, ISeedSpec>> = {
         closingLabel: '期末未审',
       },
       {
+        // 🔴 同一被投资单位行上原值与减值是两列：减值段写「累计减值准备期末」`accImpairment`。
+        //    原先也写 `unadjusted` ⇒ 两段同一格，后写的减值准备覆盖原值未审数。
         segment: I_SEGMENT_IMPAIRMENT,
         segmentLabel: '商誉减值准备',
-        closingField: 'unadjusted',
-        closingLabel: '期末未审',
+        closingField: 'accImpairment',
+        closingLabel: '期末累计减值',
       },
     ],
     defaults: [],
@@ -275,7 +277,7 @@ export function normalizeSeedLabel(v: unknown): string {
 
 export interface ICycleSeedResult {
   /** 待写入格（交 `planAdjudicationPrefill` 做 plan） */
-  cells: AdjPrefillCell[]
+  cells: ISeedCell[]
   /** 后端有金额但前端无同名行 → 交审计师显式归入，不兜底 */
   unclassified: AdjPrefillUnclassified[]
   /** 本项目无该段科目 → 界面如实说明，不写 0 */
@@ -289,6 +291,24 @@ export interface ISeedExistingRow {
   rowId: string
   /** 该行的标签值（调用方按 `spec.labelField` 取好后传入） */
   label: string
+  /**
+   * 该行所属的后端段键（I1 三段各有一组同名类别行，行键 `row-c-软件` / `row-a-软件` / `row-i-软件` 各不相同）。
+   *
+   * 🔴 给了就只在同段内按标签匹配。原先三段的行混在一起按标签取第一个 ⇒ 累计摊销、减值准备两段的格
+   * 都落到原值行的行键上，`updateCell('amort', 'row-c-软件')` 找不到行、静默不写
+   * （2026-12-01 浏览器实测【测试】安徽：「补填 2 格」，累计摊销 3,110,836.31 没有带入）。
+   */
+  segment?: string
+}
+
+/** 待写入格（带段键：调用方据此定位 I1 的 block，读当前值也只读本段的行） */
+export interface ISeedCell extends AdjPrefillCell {
+  segment: string
+}
+
+/** 前端 block 键 → 后端段键（`I1_SEGMENT_TO_BLOCK` 的反查；非 I1 block 返 `undefined`） */
+export function i1BlockSegment(block: string): string | undefined {
+  return Object.keys(I1_SEGMENT_TO_BLOCK).find((seg) => I1_SEGMENT_TO_BLOCK[seg] === block)
 }
 
 /** 循环声明；未知 wp_code 返 `undefined` */
@@ -324,15 +344,20 @@ export function buildICycleSeedCells(
   }
   if (!spec) return out
 
-  const byLabel = new Map<string, ISeedExistingRow>()
+  // 行按段分组（没有段键的行归 ''）：带段键的行只与同段的预填行匹配，同名取第一个
+  const byLabel = new Map<string, Map<string, ISeedExistingRow>>()
   for (const row of existing || []) {
     const key = normalizeSeedLabel(row.label)
-    if (key && !byLabel.has(key)) byLabel.set(key, row)
+    if (!key) continue
+    const pool = byLabel.get(row.segment ?? '') ?? new Map<string, ISeedExistingRow>()
+    byLabel.set(row.segment ?? '', pool)
+    if (!pool.has(key)) pool.set(key, row)
   }
 
   const segments = prefill?.segments || []
   for (const slot of spec.slots) {
     out.blockOf[slot.segment] = iSegmentToBlock(spec.cycle, slot.segment)
+    const pool = byLabel.get(slot.segment) ?? byLabel.get('')
     const seg = segments.find((s) => s && s.segment === slot.segment)
     if (!seg || !(seg.rows || []).length) {
       // 段缺失或无行 ⇒ 本项目无此科目（不写 0）
@@ -340,7 +365,7 @@ export function buildICycleSeedCells(
       continue
     }
     for (const row of seg.rows) {
-      const hit = byLabel.get(normalizeSeedLabel(row.label))
+      const hit = pool?.get(normalizeSeedLabel(row.label))
       if (!hit) {
         out.unclassified.push({
           code: (row.codes || [])[0] || row.key || '',
@@ -357,6 +382,7 @@ export function buildICycleSeedCells(
         label: row.label,
         periodLabel: `${slot.segmentLabel}·${slot.closingLabel}`,
         sourceCodes: [...(row.codes || [])],
+        segment: slot.segment,
       })
       if (slot.openingField) {
         out.cells.push({
@@ -366,6 +392,7 @@ export function buildICycleSeedCells(
           label: row.label,
           periodLabel: `${slot.segmentLabel}·${slot.openingLabel || '期初未审'}`,
           sourceCodes: [...(row.codes || [])],
+          segment: slot.segment,
         })
       }
     }

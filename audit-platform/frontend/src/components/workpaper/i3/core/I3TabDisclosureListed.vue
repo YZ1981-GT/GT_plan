@@ -456,6 +456,7 @@ import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
+import { addAmount } from '@/utils/decimal'
 import GtIndexChip from '../../GtIndexChip.vue'
 import {
   useI3Disclosure,
@@ -556,10 +557,9 @@ function assumptionMetricValue(param: I3AssumptionParamRow, field: I3AssumptionM
 }
 
 const performanceImpairmentTotal = computed(() =>
-  performanceRows.value.reduce(
-    (sum, row) => sum + (Number(row.currentImpairment) || 0) + (Number(row.priorImpairment) || 0),
-    0,
-  ),
+  addAmount(...performanceRows.value.flatMap((row) =>
+    [row.currentImpairment, row.priorImpairment].map((v) => (Number.isFinite(Number(v)) ? Number(v) : 0)),
+  )).toNumber(),
 )
 
 function handleSeedPerformance() {

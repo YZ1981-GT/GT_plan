@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ElMessageBox } from 'element-plus'
+import GtAmountCell from '@/components/common/GtAmountCell.vue'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import {
   i5ContractCostRowTotal,
@@ -85,11 +86,11 @@ async function renameCategory(id: string, label: string): Promise<void> {
             size="small"
             @change="(value: number) => emit('updateValue', row.key, category.id, value ?? 0)"
           />
-          <span v-else>{{ Number(row.values[category.id] || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</span>
+          <GtAmountCell v-else :value="row.values[category.id]" />
         </template>
       </el-table-column>
       <el-table-column label="合计" width="140" align="right">
-        <template #default="{ row }"><strong>{{ i5ContractCostRowTotal(row).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</strong></template>
+        <template #default="{ row }"><strong><GtAmountCell :value="i5ContractCostRowTotal(row)" /></strong></template>
       </el-table-column>
     </el-table>
     <div class="policy-grid">

@@ -228,6 +228,35 @@ export function tbResolvedFromTagType(
   }
 }
 
+/** 溯源面板一侧（原值 / 备抵）的来源标签与 el-tag 类型 */
+export interface TbSideSource {
+  label: string
+  tagType: 'success' | 'warning' | 'info'
+}
+
+/**
+ * 原值 / 备抵一侧的解析来源（溯源面板标签）。
+ *
+ * 🔴 I 类段化解析（`segments`）不下发 `provision_resolved_from`，顶层 `resolved_from` 又是各段合并后的来源
+ * ⇒ 旧面板把 I1「累计摊销 + 减值准备」恒显示成「兜底科目」（实测【测试】安徽：三段都由报表公式认领）。
+ * 有 `segments` 时按该侧各段自己的来源汇总：同一来源写该来源，来源不同逐段写明；
+ * 没有 `segments`（二分 gross/provision 与语义解析信封）照旧读 `resolved_from` / `provision_resolved_from`。
+ */
+export function tbSideSource(
+  src: TbSourceCodes | null | undefined,
+  side: 'gross' | 'provision',
+): TbSideSource {
+  const flat = side === 'gross' ? src?.resolved_from : src?.provision_resolved_from
+  const segs = (src?.segments || []).filter((s) => !!s.absolute === (side === 'provision'))
+  if (!segs.length) return { label: tbResolvedFromLabel(flat), tagType: tbResolvedFromTagType(flat) }
+  const kinds = [...new Set(segs.map((s) => s.resolved_from))]
+  if (kinds.length === 1) return { label: tbResolvedFromLabel(kinds[0]), tagType: tbResolvedFromTagType(kinds[0]) }
+  return {
+    label: segs.map((s) => `${s.label || s.segment} ${tbResolvedFromLabel(s.resolved_from)}`).join('、'),
+    tagType: segs.some((s) => tbResolvedFromTagType(s.resolved_from) === 'warning') ? 'warning' : 'success',
+  }
+}
+
 /** 是否存在 `report_config` 与实际科目的冲突（溯源面板据此渲染告警条） */
 export function hasTbConflicts(src: TbSourceCodes | null | undefined): boolean {
   return !!(src?.conflicts && src.conflicts.length)
