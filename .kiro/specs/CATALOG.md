@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **816** = 活跃 **4** + 已归档 **812**；
+> **统计**：全部 spec **817** = 活跃 **4** + 已归档 **813**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 52 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 125 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
-| **[合并 / 集团 / 三码企业树](#domain-consol)** | 31 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
+| **[合并 / 集团 / 三码企业树](#domain-consol)** | 32 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 104 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 485 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
@@ -104,6 +104,7 @@
 | 📦已归档 | [`161-note-disclosure-pull-regression-and-headless-backend`](_archive/161-note-disclosure-pull-regression-and-headless-backend/requirements.md) ⧉formula | 19/19 | 附注取数回归修复与披露 builder 后端化 — 需求 |
 | 📦已归档 | [`168-note-disclosure-formula-and-consolidation-chain-closure`](_archive/168-note-disclosure-formula-and-consolidation-chain-closure/requirements.md) ⧉consol+formula | 16/16 | 附注披露取数、公式与合并拉数闭环 — 需求 |
 | 📦已归档 | [`169-note-table-structure-formula-pull-closure`](_archive/169-note-table-structure-formula-pull-closure/requirements.md) ⧉formula+consol | 42/42 | 附注表格结构、预设公式与合并拉数收口 — 需求 |
+| 📦已归档 | [`192-note-table-formula-refresh-closure`](_archive/192-note-table-formula-refresh-closure/requirements.md) | 23/23 | 附注表结构、公式与自动刷新闭环 — Requirements |
 | 📦已归档 | [`22-disclosure-multitable-refresh-and-edit-writeback`](_archive/22-disclosure-multitable-refresh-and-edit-writeback/requirements.md) ⧉note | 8/8 | 附注多表刷新与编辑反写闭环 |
 | 📦已归档 | [`48-consol-note-detail-template-and-mapping`](_archive/48-consol-note-detail-template-and-mapping/requirements.md) | 36/38 | 合并附注明细模板与多企业行映射规则 — 需求 |
 | 📦已归档 | [`49-disclosure-note-template-word-realignment`](_archive/49-disclosure-note-template-word-realignment/requirements.md) | 36/38 | 附注模板按四版 Word 重新对齐 + 存量项目修复 + 编辑留痕补齐 + 大模型改为手动 + 和平药房重建 |
@@ -209,7 +210,6 @@
 | 📦已归档 | [`note-guidance-text-separation`](_archive/08-disclosure-notes/note-guidance-text-separation/requirements.md) | 44/44 | Requirements Document |
 | 📦已归档 | [`note-per-table-guidance`](_archive/08-disclosure-notes/note-per-table-guidance/requirements.md) | 23/23 | 附注多表格 per-table 提示文字治理 |
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
-| 🟢活跃 | [`note-table-formula-refresh-closure`](note-table-formula-refresh-closure/requirements.md) | 23/23 | 附注表结构、公式与自动刷新闭环 — Requirements |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |
 | 📦已归档 | [`parent-company-note-chapter-and-sourcing`](_archive/08-disclosure-notes/parent-company-note-chapter-and-sourcing/requirements.md) | 18/18 | Requirements Document |
@@ -224,7 +224,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-consol"></a>
-## 合并 / 集团 / 三码企业树（31 个）
+## 合并 / 集团 / 三码企业树（32 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -256,6 +256,7 @@
 | 📦已归档 | [`consol-phase1-arch-lock`](_archive/09-consolidation-phases/consol-phase1-arch-lock/requirements.md) | 56/62 | 需求文档：consol-phase1-arch-lock（合并模块 Phase 1 架构修复 + 锁定闭环） |
 | 📦已归档 | [`consol-phase2-orchestration`](_archive/09-consolidation-phases/consol-phase2-orchestration/requirements.md) | 63/69 | 需求文档：consol-phase2-orchestration（合并模块 Phase 2 编排 + 接线 + 报表穿透） |
 | 📦已归档 | [`consol-phase3-frontend-drilldown`](_archive/09-consolidation-phases/consol-phase3-frontend-drilldown/requirements.md) | 57/64 | 需求文档：consol-phase3-frontend-drilldown（合并模块 Phase 3 前端联动 + 附注穿透） |
+| 🟢活跃 | [`consolidation-autotree-formula-chain-integrity-closure`](consolidation-autotree-formula-chain-integrity-closure/requirements.md) | 58/60 | 合并自动树与公式全链路一致性收口 — 需求 |
 | 📦已归档 | [`enterprise-linkage`](_archive/05-business-features/enterprise-linkage/requirements.md) | 56/56 | 需求文档：企业级联动 |
 | 📦已归档 | [`frontend-sse-connection-consolidation`](_archive/04-infra-architecture/frontend-sse-connection-consolidation/requirements.md) ⧉platform | 24/24 | Requirements Document |
 | 📦已归档 | [`phase2-consolidation`](_archive/01-phase-foundation/phase2-consolidation/requirements.md) | 103/103 | 需求文档：第二阶段集团合并 — 集团架构+组成部分审计师+合并抵消+商誉+少数股东+外币折算+合并报表+合并附注 |
