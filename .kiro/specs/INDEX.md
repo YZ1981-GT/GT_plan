@@ -513,6 +513,7 @@
 
 > **2026-11-21 新建 · 2026-11-22 归档 6/6 ✅**：[`b22a-whole-workbook-provider-lane`](_archive/189-b22a-whole-workbook-provider-lane/tasks.md) — B22A 整册（whole-workbook）供给链交付：provider（phase5_b22a_control_matrix，ENTRY_ID xlsx/gt-b22-a-control-matrix / ADAPTER_ID b22a.control_matrix，常量冻结 + 模板 sha256 8058b5f0 字节哨兵）+ store 投影（B22A41-rows 坐标键独立 item，空表合法）+ 磁盘契约 b22a.control_matrix.json（reviewed，assert_contract_file_matches_source 双向锁死）+ capability 终裁（manifest 197 entries，B22A bidirectional/terminal）+ real Anhui first-publication（rep 08a0ef7a，wp 54d2cd18）+ reviewed overlay migrated（project_ids 限定安徽 0ec33ac9）。六阶段全交付并随 commit eee97c78e 推送；whole-workbook canary 四项证据链闭环，回接 onlyoffice-sheet-open-via-published-artifact 3.4（[x]）。2026-11-22 复核：六任务关键交付物逐项在库验证（provider/store/契约/manifest 终裁/裁决表 B22A 行/binding migrated），模板 sha256 哨兵实测一致、契约与代码双向锁死实测通过、空 store 合法发布路径实测通过；两条失败（裁决表 CRLF、attach_wiring 22 红）经基线 worktree 对拍确认与本 spec 无关（前者为 autocrlf 磁盘形态、后者在 eee97c78e^ 同样红）。> **2026-11-25 新增 · 功能域目录 CATALOG**：[CATALOG.md](CATALOG.md) — 813 个 spec（活跃 3 / 归档 810）按 **12 个功能域**做多维索引，一个 spec 可同属多域（复数标记 ⧉）。_archive/ 的时间批次布局**不动**（append-only 审计轨迹），功能域检索由生成式目录提供。生成器 backend/scripts/analyze/build_spec_catalog.py（--check 幂等校验），守卫 backend/tests/test_spec_catalog_consistency.py（4 例：无漂移 / 链接可点开 / 统计自洽 / 域代码锚点存在，两条变异均精确打红）。归档后补生成即可让目录跟上。
 
+> **2026-12-01 新建 · 6/6 ✅**：[`consol-note-reaggregate-perf`](consol-note-reaggregate-perf/tasks.md) — 合并附注重汇总性能收口（真实测量驱动）：P0-1 模板归一化加 `(template_type, mtime)` lru_cache（`_ensure_row_types`/`_ensure_columns` 原每调用遍历 422 项 × 3,434 次）；P0-2 报表行值提到章节循环外（原每章节 9 遍全量、58,765 行实例 / 281 行码 = 209× 重复）⇒ 新增纯计算模块 `consol_note_report_snapshot.py`（`HoistedReportValues` / `build_hoisted` / `hoist_for_node`）+ `report_values(seed=, seed_blank=)` + `note_cell_values(hoisted=)`。真项目实测（【测试】公式同步集团 / 422 章节 / 5 节点）：wall 2665→865 ms（−67.5%）、公式调用 25,690→830（−96.8%）、行实例 58,765→1,565（−97.3%）、模板归一化每轮 0 次（预热后）。12 例守卫 + 8/8 变异全 KILLED；守卫写完当场抓到 2 个实现真 bug（seed 缺 `known`、「留空」与「不存在」语义不等价 → 补 `seed_blank`）。业务铁律固化：附注取数**仍走底稿披露表**（requirements §5，快照模块禁出现 `sub_table_data`/`table_data` 等字样，守卫钉死）。🔴 未验证：`consol_trial` 全库仅 6 行 ⇒ 非空合并数据下的绝对收益未实测。
 ## 〇、如何使用本索引
 
 每个 spec 是一个目录，包含三件套文档：
@@ -547,6 +548,7 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
+| [`consol-note-reaggregate-perf`](consol-note-reaggregate-perf/tasks.md) | 6/6 | 合并附注重汇总性能：模板归一化加 (template_type,mtime) 缓存、报表行值只算一次（wall 2665→865ms，公式调用 25690→830） |
 
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 

@@ -22,6 +22,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -126,10 +127,20 @@ def _load_json(path: Path) -> Any:
     return data
 
 
-def consol_note_tables(template_type: str) -> list[dict]:
-    """合并附注表格模板（``consol_note_sections_{tt}.json``，一项一张表）。调用方不得修改返回值。"""
+def _raw_sections(template_type: str) -> list:
+    """未归一化的模板 section 列表（走 ``_load_json`` 的 mtime 缓存）。"""
     data = _load_json(DATA_DIR / f"consol_note_sections_{template_type}.json")
-    sections = data if isinstance(data, list) else []
+    return data if isinstance(data, list) else []
+
+
+def _normalize_sections(sections: list) -> tuple[dict, ...]:
+    """就地归一化模板 section（幂等），返回 tuple 供缓存。
+
+    归一化三件套（``_column_groups`` / ``columns`` / ``_row_types``）各自幂等早退，
+    但**遍历 422 项本身**是重汇总的热点（实测 3,434 次调用 × 422 项 = 144.9 万次
+    字典查找）。本函数由 :func:`consol_note_tables` 按 ``(template_type, mtime)``
+    缓存调用，同一模板只归一化一次。
+    """
     for section in sections:
         if not isinstance(section, dict):
             continue
@@ -144,7 +155,27 @@ def consol_note_tables(template_type: str) -> list[dict]:
         _ensure_columns(section)
         # 自动推导 _row_types
         _ensure_row_types(section)
-    return sections
+    # tuple 防调用方就地 append/pop 污染缓存（既有 docstring：调用方不得修改返回值）
+    return tuple(s for s in sections if isinstance(s, dict))
+
+
+@lru_cache(maxsize=8)
+def _tables_cached(template_type: str, stamp: float) -> tuple[dict, ...]:
+    """按 ``(template_type, 文件 mtime)`` 缓存的归一化模板；``stamp`` 只用于失效。"""
+    return _normalize_sections(_raw_sections(template_type))
+
+
+def consol_note_tables(template_type: str) -> list[dict]:
+    """合并附注表格模板（``consol_note_sections_{tt}.json``，一项一张表）。调用方不得修改返回值。
+
+    归一化结果按 ``(template_type, mtime)`` 缓存（spec ``consol-note-reaggregate-perf`` P0-1）：
+    同一模板文件在本进程内只遍历一次；文件被改写（mtime 变）自动换新键。
+    返回 ``list``（缓存内部存 tuple）⇒ 既有调用方按 list 遍历 / 按 dict 取值的契约不变。
+    """
+    path = DATA_DIR / f"consol_note_sections_{template_type}.json"
+    if not path.exists():
+        return []
+    return list(_tables_cached(template_type, path.stat().st_mtime))
 
 
 def single_note_sections(template_type: str) -> list[dict]:
@@ -808,17 +839,39 @@ async def note_cell_values(
     *,
     categories: dict | None = None,
     children: Sequence[tuple[str, dict[str, Decimal]]] = (),
+    hoisted: Any = None,
 ) -> list[dict]:
     """附注单元格四度量（纯求值，design §7.2）。抵销 = 权益抵销 + 往来交易抵销（两项都有值时才相加）。
 
     ``children``：直接子节点 (node_key, 合并数度量)；线性公式各子节点之和 = 该单元格合并数（同报表差额表 P4）。
+
+    ``hoisted``：``HoistedReportValues``（spec ``consol-note-reaggregate-perf`` P0-2）。报表行的值与章节
+    无关 ⇒ 传它之后只算本章节的附注行，报表行值直接复用（``REPORT()`` 由 ``seed`` 供数）。
+    不传 ⇒ 走原路径（既有调用方零回归）。两条路径结果逐值相等。
     """
-    rows = [*report_rows, *note_rows(formulas)]
-    by_measure = await node_report(rows, node_measure_values, categories=categories)
-    per_child = [
-        (key, await report_values(rows, values, categories=categories, require_linear=True))
-        for key, values in children
-    ]
+    note = note_rows(formulas)
+    if hoisted is None:
+        rows = [*report_rows, *note]
+        by_measure = await node_report(rows, node_measure_values, categories=categories)
+        per_child = [
+            (key, await report_values(rows, values, categories=categories, require_linear=True))
+            for key, values in children
+        ]
+    else:
+        # 只算附注行；报表行值作 seed（与「报表行先算完」等价）
+        by_measure = {m: hoisted.merged(m, await report_values(
+            note, node_measure_values.get(m) or {}, categories=categories,
+            require_linear=m != MEASURE_CONSOLIDATED, seed=hoisted.seed_for(m),
+            seed_blank=hoisted.blank_for(m),
+        )) for m in hoisted.by_measure} if note else hoisted.by_measure
+        # 子节点同样要覆盖附注行（主表报表行部分复用快照）
+        per_child = [
+            (key, {**(hoisted.per_child.get(key) or {}), **await report_values(
+                note, values, categories=categories, require_linear=True,
+                seed=hoisted.child_seed(key), seed_blank=hoisted.child_blank(key),
+            )} if note else (hoisted.per_child.get(key) or {}))
+            for key, values in children
+        ]
     out = []
     for f in formulas:
         code = _cell_code(f.row_index, f.col_index)

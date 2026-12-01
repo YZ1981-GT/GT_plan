@@ -631,14 +631,33 @@ async def report_values(
     *,
     categories: Mapping[str, Any] | None = None,
     require_linear: bool = False,
+    seed: Mapping[str, Decimal] | None = None,
+    seed_blank: Iterable[str] | None = None,
 ) -> dict[str, RowValue]:
     """对一组科目金额逐行求报表值（design §4.3），返回 {行次: RowValue}。
 
     ``require_linear``：按列分解（个别数 / 调整 / 抵销各度量）时为 True —— 非线性行留空并说明；
     合并报表本身（合并数度量）为 False，非线性行照常求值，``RowValue.linear`` 标出以便差额表注明。
     无公式的行（标题行、手工行）值为 0，``has_formula=False``。
+
+    ``seed`` / ``seed_blank``：**前置行的求值结果**（合并附注重汇总用，spec
+    ``consol-note-reaggregate-perf`` P0-2）。``seed`` 是有值的前置行，``seed_blank`` 是
+    **算过但留空**的前置行 —— 两者都要传：只传有值的会把「留空」误判成「不存在」，
+    而 ``REPORT()`` 对这两种情况的报错文案本就不同（``引用…留空`` vs ``不存在或尚未计算``）。
+    种子同时进 ``known`` / ``done``（有值的另进 ``cache``）⇒ 与「前置行先算完」逐值等价。
     """
-    return await _Pass(ordered_rows(rows), BasisResolver(values, categories=categories), require_linear).run()
+    state = _Pass(ordered_rows(rows), BasisResolver(values, categories=categories), require_linear)
+    if seed:
+        # ``inputs()`` 先查 ``ref not in known``（报「不存在」），再查 ``code in blank``（报「留空」），
+        # 最后查 ``code not in done``（报「尚未计算」）⇒ 三个集合都要按原语义填。
+        state.known.update(seed)
+        state.cache.update(seed)
+        state.done.update(seed)
+    if seed_blank:
+        state.known.update(seed_blank)
+        state.blank.update(seed_blank)
+        state.done.update(seed_blank)
+    return await state.run()
 
 
 def term_matches(term: tuple, account: str) -> bool:
