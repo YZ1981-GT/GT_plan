@@ -14,6 +14,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf-8')
 const index = read('views/ConsolidationIndex.vue')
 const layout = read('layouts/ThreeColumnLayout.vue')
 const nav = read('components/consolidation/ConsolMiddleNav.vue')
+const contentLoaders = read('components/consolidation/composables/useConsolContentLoaders.ts')
 
 /** 取函数体：从声明到下一个顶格的「}」 */
 function body(src: string, decl: string): string {
@@ -29,12 +30,14 @@ describe('单棵树：中栏是唯一的企业树（R7.1）', () => {
     }
   })
 
-  it('当前节点只经 setCurrentNode 切换：中栏选择 / 组织图 / 结构卡片 / 上下文条都走它', () => {
-    const set = body(index, 'function setCurrentNode(node: ConsolTreeNode')
-    expect(set).toContain('currentConsolEntity.value = currentConsolEntityForNode(node)')
+  it('当前节点只经 setCurrentNode 切换：中栏 / 组织图 / 结构卡片 / 上下文条都走原子提交', () => {
+    const set = body(index, 'function setCurrentNode(')
+    expect(set).toContain('commitResolvedNode(node)')
+    expect(set).toContain('if (opts.reportType) consolReportType.value = opts.reportType')
     // 60f2fed793 起 setCurrentNode 包进 workspaceGuard.runTransition（切节点前处理未保存修改），
     // 回调为 async ⇒ 必须 await 重读，否则切换会在重读完成前就结束（runTransition 提前返回）。
-    expect(set).toContain('if (opts.reload !== false && (changed || opts.force)) await reloadCurrentNodeContent()')
+    expect(set).toContain('if (opts.reload !== false && (changed || opts.force || Boolean(opts.reportType)))')
+    expect(set).toContain('await reloadCurrentNodeContent(noteSection)')
     expect(set).toContain('workspaceGuard.runTransition(')
     expect(body(index, 'function onTreeNodeClick(data: ConsolTreeNode)')).toContain('setCurrentNode(data)')
     expect(body(index, 'function onConsolTreeSelect(data: ConsolTreeSelectPayload)')).toContain('setCurrentNode(node')
@@ -69,7 +72,7 @@ describe('差额户呈现（R7.2）', () => {
 
   it('分录变化后重读企业树、通知中栏、重读分录汇总表', () => {
     const changed = body(index, 'function onElimChanged()')
-    expect(changed).toContain('loadGroupTree()')
+    expect(changed).toContain('refreshGroupTree()')
     expect(changed).toContain('notifyTreeChanged()')
     expect(changed).toContain('consolWorksheetTabsRef.value?.reloadEntrySummary()')
     expect(body(index, 'function notifyTreeChanged()')).toContain("eventBus.emit('consol-refresh-done'")
@@ -99,10 +102,10 @@ describe('数据节点显示单体报表 / 附注（R6）', () => {
   })
 
   it('当前节点变化后：报表重读；附注等下一次渲染拿到新节点再重读当前章节；数据节点不读合并附注', () => {
-    const fn = body(index, 'async function reloadCurrentNodeContent()')
-    expect(fn).toContain('loadConsolReport()')
-    expect(fn).toContain("if (activeTab.value !== 'consol_note' || currentStandalone.value) return")
-    expect(fn.indexOf('await nextTick()')).toBeLessThan(fn.indexOf('onNoteNodeClick('))
+    const fn = body(index, 'async function reloadCurrentNodeContent(')
+    expect(fn).toContain('await loadConsolReport()')
+    expect(fn).toContain('noteSection?.section_id')
+    expect(fn.indexOf('await nextTick()')).toBeLessThan(fn.indexOf('onNoteNodeClick?.('))
   })
 })
 
@@ -126,5 +129,67 @@ describe('就绪门与四栏切换（R7.4 / R7.5）', () => {
     expect(fn).toContain('if (payload?._relayed) return')
     expect(fn).toContain("eventBus.emit('four-col-switch', { ...payload, _relayed: true })")
     expect(fn.indexOf('if (payload?._relayed) return')).toBeLessThan(fn.indexOf('eventBus.emit('))
+  })
+})
+
+
+describe('树刷新、报表时序与附注目录单入口（CAFC 2.1~2.4）', () => {
+  const noteTab = read('components/consolidation/ConsolNoteTab.vue')
+
+  it('树请求带取消与上下文守卫，刷新后按旧 key 解析 fresh 节点并原子提交', () => {
+    const load = body(index, 'function loadGroupTree(')
+    expect(load).toContain('treeRequestGuard.startRequest()')
+    expect(load).toContain('getWorksheetTree(requestedProjectId, ticket.signal)')
+    expect(load).toContain('currentConsolEntity.value.nodeKey')
+    expect(load).toContain('resolveRefreshedConsolNode(')
+    expect(load).toContain('commitResolvedNode(resolved)')
+    expect(load).toContain('contentLoaders.clearAll()')
+    expect(load).toContain('workspaceGuard.runTransition(')
+  })
+
+  it('中栏查看报表把目标类型放进同一次节点 transition，重读前不再使用旧 reportType', () => {
+    const select = body(index, 'function onConsolTreeSelect(data: ConsolTreeSelectPayload)')
+    expect(select).toContain('reportType: data.isReport ? data.reportType : undefined')
+    expect(select).not.toContain('if (data.isReport && data.reportType) consolReportType.value = data.reportType')
+    const set = body(index, 'function setCurrentNode(')
+    expect(set.indexOf('consolReportType.value = opts.reportType')).toBeLessThan(set.indexOf('reloadCurrentNodeContent(noteSection)'))
+  })
+
+  it('报表与附注目录请求冻结完整上下文并传 AbortSignal，旧请求不能关闭新 loading', () => {
+    expect(contentLoaders).toContain('reportType: options.reportType()')
+    expect(contentLoaders).toContain('templateType: options.reportTemplateType()')
+    expect(contentLoaders).toContain('{ params, signal: ticket.signal }')
+    expect(contentLoaders).toContain('reportCache.set(reportKey({ ...request, runId: responseRunId })')
+    expect(contentLoaders).toContain('if (!reportGuard.isStale(ticket)) options.report.loading.value = false')
+    expect(contentLoaders).toContain('templateType: options.noteTemplateType()')
+    expect(contentLoaders).toContain('signal: ticket.signal')
+    expect(contentLoaders).toContain('noteGuard.isStale(ticket)')
+  })
+
+  it('consol-catalog-select 只由父页消费，父页等待 props 提交后导航一次', () => {
+    expect(index).toContain("eventBus.on('consol-catalog-select', onConsolCatalogSelect)")
+    expect(noteTab).not.toContain("eventBus.on('consol-catalog-select'")
+    expect(noteTab).not.toContain('function onConsolCatalogSelect')
+    const catalog = body(index, 'function onConsolCatalogSelect(data: ConsolCatalogSelectPayload)')
+    expect(catalog).toContain('await nextTick()')
+    expect(catalog).toContain('await onNoteNodeClick(')
+  })
+})
+
+
+describe('项目与年度 scope 重置（CAFC 2.4）', () => {
+  it('路由项目/年度变化统一取消请求、清两类缓存、重载项目信息与企业树', () => {
+    const reset = body(index, 'function reloadRouteScope()')
+    for (const token of [
+      'treeRequestGuard.abort()', 'contentLoaders.resetScope()',
+      'await loadProjectInfo()', 'await loadGroupTree()',
+    ]) expect(reset).toContain(token)
+    expect(index).toContain("watch(() => [projectId.value, year.value] as const")
+  })
+
+  it('组件卸载取消树、报表和附注目录请求', () => {
+    const unmount = index.slice(index.indexOf('onUnmounted(() => {'), index.indexOf('// 监听树形节点刷新事件'))
+    expect(unmount).toContain('treeRequestGuard.abort()')
+    expect(unmount).toContain('contentLoaders.clearAll()')
   })
 })

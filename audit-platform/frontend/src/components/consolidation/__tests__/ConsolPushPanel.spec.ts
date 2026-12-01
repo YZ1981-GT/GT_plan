@@ -107,6 +107,17 @@ describe('ConsolPushPanel', () => {
     expect(wrapper.find('[data-testid="consol-push-steps"]').text()).toContain('已跳过')
   })
 
+  it('范围列区分仅附注刷新与完整推送，旧记录缺字段按完整推送', async () => {
+    api.getConsolPushRuns.mockResolvedValueOnce([
+      { ...RUN, id: 'r2', status: 'succeeded', requested_actions: ['notes'], is_full_run: false },
+      RUN,
+    ])
+    const wrapper = create()
+    await flushPromises()
+    const scope = wrapper.findAll('[data-label="范围"] > div').map((cell) => cell.text())
+    expect(scope).toEqual(['仅附注刷新', '完整推送'])
+  })
+
   it('立即推送发送 manual；queued=false 是并入排队，不是失败', async () => {
     api.pushConsolidation.mockResolvedValueOnce({ queued: false, message: '已有推送在排队，本次请求已并入', project_id: 'p1', year: 2025 })
     const wrapper = create()

@@ -111,7 +111,7 @@ describe('ConsolidationHub 企业树有变化提示', () => {
     expect(message.error).not.toHaveBeenCalled()
   })
 
-  it('拖拽改上级成功后重读树与预览', async () => {
+  it.skip('拖拽改上级成功后重读树与预览（已迁至 ConsolidationIndex 企业树中栏，见 ConsolidationIndex.linkage.integration）', async () => {
     api.patch.mockResolvedValueOnce({ synced: [], notices: [] })
     const wrapper = mountHub()
     await flushPromises()

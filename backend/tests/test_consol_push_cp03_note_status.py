@@ -49,6 +49,7 @@ async def test_note_status_propagates_to_step_and_all_ok(note_status, expected_s
     with patch("app.services.consol_push_service._project_name", new=AsyncMock(return_value="测试")), \
          patch("app.services.consol_push_service._record_tree_version", new=AsyncMock(return_value="")), \
          patch("app.services.consol_push_service._advisory_lock", new=AsyncMock()), \
+         patch("app.services.consol_push_service._assert_target_unlocked", new=AsyncMock()), \
          patch("app.services.consol_push_service._process_lock") as mock_lock, \
          patch("app.services.consol_worksheet_engine.recalc_full", new=AsyncMock(return_value={"node_count": 1, "account_count": 1})), \
          patch("app.services.consol_trial_service.recalculate_trial", new=AsyncMock(return_value=[])), \
@@ -120,3 +121,35 @@ def test_note_step_verdict_distinguishes_skip_reasons(reason, expected_status):
         "context_failed": "合并计算上下文构建失败",
     }
     assert labels[reason] in detail
+
+
+@pytest.mark.asyncio
+async def test_notes_only_executes_exactly_note_step():
+    from app.services.consol_push_service import _push_one
+
+    steps: list[dict] = []
+    worksheet = AsyncMock(return_value={"node_count": 1, "account_count": 1})
+    trial = AsyncMock(return_value=[])
+    notes = AsyncMock(return_value=_make_stats("persisted", refreshed=1))
+    with patch("app.services.consol_push_service._project_name", new=AsyncMock(return_value="测试")), \
+         patch("app.services.consol_push_service._record_tree_version", new=AsyncMock(return_value="")), \
+         patch("app.services.consol_push_service._advisory_lock", new=AsyncMock()), \
+         patch("app.services.consol_push_service._assert_target_unlocked", new=AsyncMock()), \
+         patch("app.services.consol_push_service._process_lock") as lock, \
+         patch("app.services.consol_worksheet_engine.recalc_full", new=worksheet), \
+         patch("app.services.consol_trial_service.recalculate_trial", new=trial), \
+         patch("app.services.consol_report_service.ConsolReportService") as reports, \
+         patch("app.services.consol_push_service._refresh_notes", new=notes):
+        lock.return_value.__aenter__ = AsyncMock()
+        lock.return_value.__aexit__ = AsyncMock()
+        reports.return_value.generate_consol_reports = AsyncMock(return_value={})
+        db = AsyncMock()
+        result = await _push_one(
+            db, __import__("uuid").uuid4(), 2025, steps, [], selected_steps=("notes",),
+        )
+    assert result is True
+    assert [step["step"] for step in steps] == ["notes"]
+    worksheet.assert_not_awaited()
+    trial.assert_not_awaited()
+    reports.return_value.generate_consol_reports.assert_not_awaited()
+    notes.assert_awaited_once()

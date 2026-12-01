@@ -22,6 +22,13 @@ export interface BatchImportFailure {
   errors: string[]
 }
 
+export interface SelfReferenceConfirmation {
+  company_code: string
+  kind: 'top' | 'ultimate'
+  row_numbers: number[]
+  message: string
+}
+
 export interface BatchSummary {
   create: number
   update: number
@@ -29,6 +36,8 @@ export interface BatchSummary {
   skip: number
   auto_root: number
   error: number
+  confirmation_required: number
+  self_reference_confirmations: SelfReferenceConfirmation[]
 }
 
 export interface BatchWarning {
@@ -88,6 +97,7 @@ export interface BatchImportResult {
   auto_root_count: number
   project_ids: string[]
   root_project_ids: string[]
+  confirmed_self_reference_codes: string[]
   idempotent: boolean
 }
 
@@ -130,10 +140,12 @@ export async function validateBatchProjectFile(
 export async function applyBatchProjectPlan(
   validationId: string,
   idempotencyKey: string,
+  confirmedSelfReferenceCodes: string[] = [],
 ): Promise<BatchImportResult> {
   const response = await http.post('/api/projects/batch-apply', {
     validation_id: validationId,
     idempotency_key: idempotencyKey,
+    confirmed_self_reference_codes: [...new Set(confirmedSelfReferenceCodes)].sort(),
   }, { _silent: true } as any)
   return response.data as BatchImportResult
 }

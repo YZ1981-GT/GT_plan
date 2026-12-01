@@ -1861,7 +1861,8 @@ backend/app/routers/wp_surfaced_h.py  1257
 #   batch_project_plan.py銆乼est_batch_project_import_closure.py锛歜atch-project-import-and-consol-tree-closure 瀹炴柦涓紙0/7锛夛紱
 #     鎷嗗垎鏂瑰悜锛氳鍒掓寜銆岄鏍￠獙 / 渚濊禆搴撳瓨 / 闆嗗洟鏍戞牎楠屻€嶆媶妯″潡锛屾祴璇曟寜 R 缂栧彿鎷嗘枃浠躲€?
 backend/app/services/batch_project_plan.py  971
-backend/tests/test_batch_project_import_closure.py  1069
+backend/tests/test_batch_project_import_closure.py  1180
+#     拆分方向：按功能域（建项 / 树联动 / 确认 / 幂等）拆测试文件。
 # test_note_conversion_preview_rollback.py / test_note_conversion_section_mapping_production.py 鈥斺€?HEAD 宸叉湁
 # 2004 / 971 琛岋紙鍘嗗彶瓒呴檺銆佹湭鐧昏锛夈€俿pec 49 Phase 8 鍔犲浐锛氳浆鎹㈠彧鍦ㄧ郴缁熸爣棰樻椂鏀?section_title / account_name锛?
 # 蹇収涓庡洖婊氳鐩栬繖涓ゅ垪 鈬?蹇収瀛楁瀹堝崼涓庡唴瀛樻浛韬紙savepoint 蹇収銆乨irty 鍒ゅ畾锛夊悇琛ヨ繖涓ゅ垪锛?5 / +4 琛岋級锛?

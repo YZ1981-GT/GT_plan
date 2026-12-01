@@ -18,7 +18,13 @@ from app.models.consol_scope_confirmation_models import ConsolScopeConfirmation
 from app.models.consol_worksheet_data_models import ConsolWorksheetData
 from app.models.core import Project
 from app.schemas.consol_operation import ConsolVersionVector
-from app.services.consol_operation_service import canonical_request, merge_requests, request_digest
+from app.services.consol_operation_service import (
+    canonical_request,
+    execution_actions,
+    is_full_operation_request,
+    merge_requests,
+    request_digest,
+)
 from app.services.consol_version_vector import build_version_vector, digest_payload, vector_digest
 
 YEAR = 2025
@@ -89,4 +95,39 @@ def test_canonical_request_and_merge_are_order_independent():
     merged = merge_requests(left, refresh)
     assert merged["operation_type"] == "refresh_all"
     assert merged["trigger_sources"] == ["formula_changed", "manual"]
-    assert merged["requested_actions"] == sorted(set(merged["requested_actions"]))
+    assert merged["requested_actions"] == []
+    assert merged["fallback_actions"] == ["notes", "trial"]
+    notes_only = canonical_request(
+        project_id=project_id, year=YEAR, operation_type="push",
+        trigger_source="formula_changed", requested_actions=("notes",),
+    )
+    assert merge_requests(notes_only, notes_only)["requested_actions"] == ["notes"]
+    full_push = canonical_request(
+        project_id=project_id, year=YEAR, operation_type="push",
+        trigger_source="manual", requested_actions=(),
+    )
+    assert merge_requests(notes_only, full_push)["requested_actions"] == []
+    assert merge_requests(notes_only, full_push)["fallback_actions"] == []
+    unknown = canonical_request(
+        project_id=project_id, year=YEAR, operation_type="push",
+        trigger_source="formula_changed", requested_actions=("future_action",),
+    )
+    merged_unknown = merge_requests(unknown, notes_only)
+    assert merged_unknown["requested_actions"] == []
+    assert merged_unknown["fallback_actions"] == ["future_action"]
+    assert merge_requests(merged_unknown, full_push)["fallback_actions"] == ["future_action"]
+
+
+@pytest.mark.parametrize(
+    ("operation_type", "actions", "full", "execution"),
+    [
+        ("push", (), True, ()),
+        ("push", ("notes",), False, ("notes",)),
+        ("push", ("unknown",), True, ()),
+        ("push", ("notes", "report"), True, ()),
+        ("refresh_all", ("notes",), True, ()),
+    ],
+)
+def test_requested_action_semantics(operation_type, actions, full, execution):
+    assert is_full_operation_request(operation_type, actions) is full
+    assert execution_actions(operation_type, actions) == execution

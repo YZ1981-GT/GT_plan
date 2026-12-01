@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +42,11 @@ class ExecutionResult:
 
 def _source_inputs_equal(before: dict[str, Any], after: dict[str, Any]) -> bool:
     return all(before.get(key) == after.get(key) for key in _INPUT_GUARD_KEYS)
+
+
+def _changed_input_keys(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """返回发生变化的 input guard key 列表；空列表 = 无变化。"""
+    return [key for key in _INPUT_GUARD_KEYS if before.get(key) != after.get(key)]
 
 
 def _refresh_steps(result: Any) -> list[dict[str, Any]]:
@@ -170,7 +176,13 @@ async def _execute_push(
     started: float,
 ) -> ExecutionResult:
     from app.services.consol_push_service import push
+    from app.services.consol_operation_service import (
+        operation_fallback_actions,
+        operation_requested_actions,
+    )
 
+    requested_actions = operation_requested_actions(operation)
+    push_actions = requested_actions or operation_fallback_actions(operation)
     result = await push(
         db,
         claim.project_id,
@@ -179,8 +191,10 @@ async def _execute_push(
         user_id=operation.triggered_by,
         operation_id=operation.id,
         operation_revision=claim.revision,
+        requested_actions=push_actions,
         context=context,
         tree=tree,
+        defer_broadcast=True,
     )
     errors = [
         {"code": "PUSH_WARNING", "message": warning}
@@ -189,11 +203,15 @@ async def _execute_push(
     ]
     status = result.status
     post = await _post_vector(db, claim, context, tree)
-    if not _source_inputs_equal(dict(operation.version_vector), post.model_dump(mode="json")):
+    changed_keys = _changed_input_keys(dict(operation.version_vector), post.model_dump(mode="json"))
+    if changed_keys:
+        from app.services.consol_operation_stale_service import compensate
+
         status = "stale"
         errors.append({
             "code": "INPUT_VERSION_CHANGED",
             "message": "合并输入在运行期间发生变化，本次结果未标记为正式成功",
+            "changed_keys": changed_keys,
         })
     metrics = {
         "duration_ms": int((time.monotonic() - started) * 1000),
@@ -214,11 +232,29 @@ async def _execute_push(
         if source_run:
             refs["report_run_id"] = source_run
             refs["report_row_digest"] = result.report_row_digests.get(str(claim.project_id))
+    if changed_keys:
+        refs["stale_compensation"] = await compensate(
+            db,
+            project_id=claim.project_id,
+            year=claim.year,
+            result_refs=refs,
+            changed_keys=changed_keys,
+        )
     ok = await complete_operation(
         db, claim, status, steps=list(result.steps), errors=errors, metrics=metrics, result_refs=refs
     )
     if not ok:
         raise OperationConflict("推送结果写回时 lease 或 revision 已失效")
+    # 广播延迟到 post-vector 校验和补偿之后（ADR-CAFC-005）
+    from app.services.consol_push_service import broadcast_push_result, broadcast_stale
+
+    if status == "stale":
+        broadcast_stale(
+            [UUID(pid) for pid in result.pushed_projects if pid],
+            claim.year,
+            claim.project_id,
+        )
+    broadcast_push_result(result, operation.trigger_source)
     return ExecutionResult(status, None, {})
 
 
@@ -231,7 +267,12 @@ async def _execute_refresh(
     started: float,
 ) -> ExecutionResult:
     from app.services.consol_cascade_refresh_service import refresh_all
+    from app.services.consol_push_service import _advisory_lock, _assert_target_unlocked
     from app.services.consol_refresh_job_service import SSE_COMPLETED, SSE_ERROR, SSE_PROGRESS
+    from app.services.consol_report_run_service import (
+        assert_latest_target_participation,
+        reserve_consol_report_run,
+    )
     from app.services.event_bus import event_bus
 
     progress: dict[str, dict[str, Any]] = {}
@@ -257,6 +298,33 @@ async def _execute_refresh(
             "status": status,
         })
 
+    await _advisory_lock(db, claim.project_id, claim.year)
+    await _assert_target_unlocked(db, claim.project_id)
+    await reserve_consol_report_run(
+        db,
+        claim.project_id,
+        claim.year,
+        operation_id=operation.id,
+        operation_revision=claim.revision,
+        trigger=operation.trigger_source,
+        triggered_by=operation.triggered_by,
+        context=context,
+        tree=tree,
+        input_version_vector=dict(operation.version_vector or {}),
+    )
+    await db.commit()
+
+    async def before_write() -> None:
+        await _advisory_lock(db, claim.project_id, claim.year)
+        await _assert_target_unlocked(db, claim.project_id)
+        await assert_latest_target_participation(
+            db,
+            claim.project_id,
+            claim.year,
+            operation_id=operation.id,
+            operation_revision=claim.revision,
+        )
+
     result = await refresh_all(
         db,
         claim.project_id,
@@ -267,15 +335,18 @@ async def _execute_refresh(
         operation_revision=claim.revision,
         triggered_by=operation.triggered_by,
         report_trigger=operation.trigger_source,
+        before_write=before_write,
     )
     status = _refresh_status(result)
     errors = [dict(item) for item in result.errors]
     post = await _post_vector(db, claim, context, tree)
-    if not _source_inputs_equal(dict(operation.version_vector), post.model_dump(mode="json")):
+    changed_keys = _changed_input_keys(dict(operation.version_vector), post.model_dump(mode="json"))
+    if changed_keys:
         status = "stale"
         errors.append({
             "code": "INPUT_VERSION_CHANGED",
             "message": "合并输入在运行期间发生变化，本次结果未标记为正式成功",
+            "changed_keys": changed_keys,
         })
     steps = _refresh_steps(result)
     refresh_result = {
@@ -299,8 +370,20 @@ async def _execute_refresh(
     }
     if result.report_run_id is not None:
         refs["report_run_id"] = str(result.report_run_id)
+        refs["report_run_ids"] = {str(claim.project_id): str(result.report_run_id)}
         refs["report_row_digest"] = result.report_row_digest
         refs["input_revision"] = claim.revision
+        refs["pushed_projects"] = [str(claim.project_id)]
+    if changed_keys:
+        from app.services.consol_operation_stale_service import compensate
+
+        refs["stale_compensation"] = await compensate(
+            db,
+            project_id=claim.project_id,
+            year=claim.year,
+            result_refs=refs,
+            changed_keys=changed_keys,
+        )
     ok = await complete_operation(
         db, claim, status, steps=steps, errors=errors, metrics=metrics, result_refs=refs
     )
@@ -327,6 +410,10 @@ async def _execute_refresh(
         payload["error"] = errors[0].get("message") if errors and "message" in errors[0] else (
             errors[0].get("error") if errors else "合并刷新失败"
         )
+    if changed_keys:
+        from app.services.consol_push_service import broadcast_stale
+
+        broadcast_stale([claim.project_id], claim.year, claim.project_id)
     return ExecutionResult(status, event, payload)
 
 

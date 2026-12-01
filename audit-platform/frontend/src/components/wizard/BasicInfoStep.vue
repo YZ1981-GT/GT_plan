@@ -452,6 +452,7 @@ const form = reactive<BasicInfo>({
   relation_to_parent: '',
   ultimate_company_name: '',
   ultimate_company_code: '',
+  group_relation_confirmation: null,
   signing_partner_id: null,
   manager_id: null,
   budget_hours: null,
@@ -506,20 +507,43 @@ function syncRelationDefault() {
 
 watch(() => [form.parent_company_code, form.client_name, form.company_code], syncRelationDefault)
 
-// 需求 1.5：上级代码 = 本企业代码不拒绝，保存前请用户确认；同一组代码确认过（或回填自已保存数据）不再问
+// 自引用确认必须绑定三码组合与服务端合同值；旧存量数据没有确认字段时必须重新确认。
 const confirmedSelfKey = ref('')
+const requiredGroupConfirmation = computed<'self_top' | 'self_ultimate' | null>(() => {
+  if (selfKind.value === 'top') return 'self_top'
+  if (selfKind.value === 'ultimate') return 'self_ultimate'
+  return null
+})
 
 function groupCodeKey(): string {
   return [form.company_code, form.parent_company_code, form.ultimate_company_code]
-    .map((code) => (code || '').trim())
+    .map((code) => normalizeUsccInput(code) || '')
     .join('|')
 }
 
+watch(
+  () => groupCodeKey(),
+  (key) => {
+    if (key !== confirmedSelfKey.value) {
+      confirmedSelfKey.value = ''
+      form.group_relation_confirmation = null
+    }
+  },
+)
+
 async function confirmSelfReference(): Promise<boolean> {
   const kind = selfKind.value
-  if (!kind) return true
+  const required = requiredGroupConfirmation.value
+  if (!kind || !required) {
+    confirmedSelfKey.value = ''
+    form.group_relation_confirmation = null
+    return true
+  }
   const key = groupCodeKey()
-  if (key === confirmedSelfKey.value) return true
+  if (
+    key === confirmedSelfKey.value
+    && form.group_relation_confirmation === required
+  ) return true
   try {
     await ElMessageBox.confirm(SELF_REFERENCE_CONFIRM[kind], '请确认集团关系', {
       confirmButtonText: kind === 'ultimate' ? '确认，本企业即最终控制方' : '确认，本企业就是上级企业',
@@ -530,6 +554,7 @@ async function confirmSelfReference(): Promise<boolean> {
     return false
   }
   confirmedSelfKey.value = key
+  form.group_relation_confirmation = required
   return true
 }
 
@@ -546,8 +571,13 @@ function applySaved(saved: Partial<BasicInfo> & Record<string, unknown>) {
   if (!form.scenario) form.scenario = 'normal'
   const savedRelation = form.relation_to_parent
   manualRelation.value = savedRelation === 'subsidiary' || savedRelation === 'branch' ? savedRelation : ''
-  // 已保存的「上级=本企业」当时已确认过（或经批量预校验提示），回填后再保存不重复询问
-  confirmedSelfKey.value = selfKind.value ? groupCodeKey() : ''
+  const required = requiredGroupConfirmation.value
+  if (required && form.group_relation_confirmation === required) {
+    confirmedSelfKey.value = groupCodeKey()
+  } else {
+    confirmedSelfKey.value = ''
+    form.group_relation_confirmation = null
+  }
   if (saved.audit_year) {
     auditYearDate.value = String(saved.audit_year)
   }

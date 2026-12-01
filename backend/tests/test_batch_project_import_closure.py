@@ -179,6 +179,62 @@ async def test_persisted_plan_applies_once_and_replays_receipt(engine):
 
 
 @pytest.mark.asyncio
+async def test_persisted_plan_requires_exact_self_reference_confirmation(engine):
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    actor = admin()
+    key = "self-confirmation-plan-0001"
+    file_bytes = make_excel([
+        row("集团顶层", ROOT, 2029, parent=ROOT),
+    ])
+    async with factory() as session:
+        plan, validation, _ = await create_validation_plan(
+            file_bytes,
+            session,
+            actor=actor,
+            file_name="自引用.xlsx",
+            mode="project",
+            idempotency_key=key,
+        )
+        assert validation.valid is True, validation.errors
+        assert validation.summary.confirmation_required == 1
+        assert validation.summary.self_reference_confirmations[0]["company_code"] == ROOT
+        plan_id = plan.id
+        await session.commit()
+
+    async with factory() as session:
+        with pytest.raises(Exception) as missing:
+            await apply_validation_plan(
+                session,
+                plan_id=plan_id,
+                actor=actor,
+                idempotency_key=key,
+                confirmed_self_reference_codes=[],
+            )
+        assert getattr(missing.value, "status_code", None) == 409
+        assert getattr(missing.value, "detail", {})["missing_codes"] == [ROOT]
+        await session.rollback()
+
+    async with factory() as session:
+        result = await apply_validation_plan(
+            session,
+            plan_id=plan_id,
+            actor=actor,
+            idempotency_key=key,
+            confirmed_self_reference_codes=[ROOT],
+        )
+        await session.commit()
+        assert result.confirmed_self_reference_codes == [ROOT]
+        project = (
+            await session.execute(select(Project).where(
+                Project.company_code == ROOT,
+                Project.audit_year == 2029,
+            ))
+        ).scalar_one()
+        basic = project.wizard_state["steps"]["basic_info"]["data"]
+        assert basic["group_relation_confirmation"] == "self_top"
+
+
+@pytest.mark.asyncio
 async def test_same_idempotency_key_different_content_is_conflict(db):
     actor = admin()
     await create_validation_plan(

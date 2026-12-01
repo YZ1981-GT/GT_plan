@@ -135,7 +135,7 @@ describe('ConsolMiddleNav', () => {
     const wrapper = mount(ConsolMiddleNav, { global: { stubs: NavStubs } })
     await flushPromises()
 
-    expect(mockGetTree).toHaveBeenCalledWith('p-g')
+    expect(mockGetTree).toHaveBeenCalledWith('p-g', expect.any(AbortSignal))
     const keys = wrapper.findAll('.tree-item').map((x) => x.attributes('data-key'))
     expect(keys).toEqual(['G:consol', 'G:consol_elim', 'G:parent', 'G:branch_elim', 'G:hq', 'GB:branch', 'A:subsidiary'])
     expect(wrapper.text()).not.toContain('差额表')

@@ -20,13 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.consol_operation_models import ConsolOperation
 from app.models.report_generation_models import ReportGenerationRun
-from app.models.report_models import FinancialReport, FinancialReportType
+from app.models.report_models import FinancialReport
 from app.schemas.consol_context import ConsolContext
 from app.services.consol_version_vector import digest_payload
 from app.services.report_freshness import CALC_VERSION, normalize_formula
 
 logger = logging.getLogger(__name__)
 
+_PUBLISHED_SCAN_PAGE_SIZE = 100
 _SOURCE_INPUT_KEYS = (
     "tree_fingerprint",
     "tb_digest",
@@ -277,6 +278,103 @@ def _snapshot_of(run: ReportGenerationRun) -> ReportRunResult:
     )
 
 
+async def assert_latest_target_participation(
+    db: AsyncSession,
+    project_id: UUID,
+    year: int,
+    *,
+    operation_id: UUID,
+    operation_revision: int,
+) -> None:
+    """拒绝已被更新 target marker 取代的 operation，防止旧运行覆盖当前槽位。"""
+    latest = (await db.execute(
+        sa.select(
+            ReportGenerationRun.operation_id,
+            ReportGenerationRun.operation_revision,
+        )
+        .where(
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.year == year,
+            ReportGenerationRun.operation_id.is_not(None),
+        )
+        .order_by(
+            ReportGenerationRun.started_at.desc(),
+            ReportGenerationRun.created_at.desc(),
+            ReportGenerationRun.id.desc(),
+        )
+        .limit(1)
+    )).first()
+    if latest is None or latest[0] != operation_id or int(latest[1] or 0) != operation_revision:
+        raise ReportRunError(
+            "TARGET_PARTICIPATION_SUPERSEDED",
+            "目标项目已有更新的合并运行，本次旧运行不得继续写入",
+        )
+
+
+async def reserve_consol_report_run(
+    db: AsyncSession,
+    project_id: UUID,
+    year: int,
+    *,
+    operation_id: UUID,
+    operation_revision: int,
+    trigger: str,
+    triggered_by: UUID | None,
+    context: ConsolContext,
+    tree: Any,
+    input_version_vector: dict[str, Any],
+) -> UUID:
+    """在 target 首个写步骤前登记参与关系，使签字门立即看到本次 full operation。"""
+    operation = await db.get(ConsolOperation, operation_id)
+    if operation is None:
+        raise ReportRunError("OPERATION_NOT_FOUND", "合并 operation 不存在", status_code=404)
+    if operation.status != "running" or int(operation.revision) != operation_revision:
+        raise ReportRunError("OPERATION_REVISION_LOST", "合并 operation 已不是本次运行 revision")
+    if int(operation.year) != year:
+        raise ReportRunError("OPERATION_YEAR_MISMATCH", "报表年度与 operation 年度不一致")
+
+    node_key = str(getattr(tree, "node_key", None) or context.node_key or "")
+    existing = (await db.execute(
+        sa.select(ReportGenerationRun).where(
+            ReportGenerationRun.operation_id == operation_id,
+            ReportGenerationRun.operation_revision == operation_revision,
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.node_key == node_key,
+        ).with_for_update()
+    )).scalar_one_or_none()
+    if existing is not None:
+        return existing.id
+
+    now = datetime.now(timezone.utc)
+    run = ReportGenerationRun(
+        project_id=project_id,
+        year=year,
+        operation_id=operation_id,
+        operation_revision=operation_revision,
+        node_key=node_key,
+        trigger=trigger,
+        triggered_by=triggered_by,
+        status="building",
+        calc_version=CALC_VERSION,
+        report_types=[],
+        rows_json={},
+        provenance={
+            "domain": "consolidation",
+            "operation_id": str(operation_id),
+            "operation_revision": operation_revision,
+            "operation_type": operation.operation_type,
+            "request_hash": operation.request_hash,
+            "context": context.model_dump(mode="json"),
+            "version_vector": copy.deepcopy(input_version_vector),
+            "target_participation": True,
+        },
+        started_at=now,
+    )
+    db.add(run)
+    await db.flush()
+    return run.id
+
+
 async def materialize_consol_report_run(
     db: AsyncSession,
     project_id: UUID,
@@ -348,11 +446,13 @@ async def materialize_consol_report_run(
     )
     if existing is None:
         db.add(run)
+        run.started_at = now
+    elif run.started_at is None:
+        run.started_at = now
     run.status = "building"
     run.applicable_standard = standard
     run.input_digest = input_digest
     run.error = None
-    run.started_at = now
     run.finished_at = None
     await db.flush()
 
@@ -455,6 +555,109 @@ def _operation_references_run(operation: ConsolOperation, run: ReportGenerationR
     return isinstance(run_ids, dict) and str(run_ids.get(str(run.project_id)) or "") == wanted
 
 
+async def resolve_published_operation_run(
+    db: AsyncSession,
+    project_id: UUID,
+    year: int,
+    *,
+    operation_id: UUID | None = None,
+    report_run_id: UUID | None = None,
+) -> tuple[ConsolOperation, ReportGenerationRun] | None:
+    """返回最新相关 full operation 的正式 run；最新 full 未成功时 fail-closed。"""
+    target_participation_at = (
+        sa.select(sa.func.max(ReportGenerationRun.started_at))
+        .where(
+            ReportGenerationRun.operation_id == ConsolOperation.id,
+            ReportGenerationRun.operation_revision == ConsolOperation.revision,
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.year == year,
+        )
+        .correlate(ConsolOperation)
+        .scalar_subquery()
+    )
+    related_run = sa.exists(
+        sa.select(sa.literal(1)).where(
+            ReportGenerationRun.operation_id == ConsolOperation.id,
+            ReportGenerationRun.operation_revision == ConsolOperation.revision,
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.year == year,
+        )
+    )
+    operation_stmt = (
+        sa.select(ConsolOperation)
+        .where(
+            ConsolOperation.year == year,
+            sa.or_(ConsolOperation.project_id == project_id, related_run),
+        )
+        .order_by(
+            sa.func.coalesce(target_participation_at, ConsolOperation.queued_at).desc(),
+            ConsolOperation.created_at.desc(),
+            ConsolOperation.id.desc(),
+        )
+    )
+    if operation_id is not None:
+        operation_stmt = operation_stmt.where(ConsolOperation.id == operation_id)
+    if report_run_id is not None:
+        requested_run_exists = sa.exists(
+            sa.select(sa.literal(1)).where(
+                ReportGenerationRun.id == report_run_id,
+                ReportGenerationRun.operation_id == ConsolOperation.id,
+                ReportGenerationRun.project_id == project_id,
+                ReportGenerationRun.year == year,
+            )
+        )
+        operation_stmt = operation_stmt.where(requested_run_exists)
+
+    from app.services.consol_operation_service import (
+        is_full_operation_request,
+        operation_requested_actions,
+    )
+
+    selected_operation = None
+    offset = 0
+    while selected_operation is None:
+        page = list((await db.execute(
+            operation_stmt.limit(_PUBLISHED_SCAN_PAGE_SIZE).offset(offset)
+        )).scalars().all())
+        selected_operation = next(
+            (
+                operation
+                for operation in page
+                if is_full_operation_request(
+                    operation.operation_type,
+                    operation_requested_actions(operation),
+                )
+            ),
+            None,
+        )
+        if selected_operation is not None or len(page) < _PUBLISHED_SCAN_PAGE_SIZE:
+            break
+        offset += len(page)
+    if selected_operation is None or selected_operation.status != "succeeded":
+        return None
+
+    run_stmt = (
+        sa.select(ReportGenerationRun)
+        .where(
+            ReportGenerationRun.operation_id == selected_operation.id,
+            ReportGenerationRun.operation_revision == selected_operation.revision,
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.year == year,
+        )
+        .order_by(
+            ReportGenerationRun.finished_at.desc().nullslast(),
+            ReportGenerationRun.id.desc(),
+        )
+    )
+    if report_run_id is not None:
+        run_stmt = run_stmt.where(ReportGenerationRun.id == report_run_id)
+    for run in (await db.execute(run_stmt)).scalars().all():
+        if not _operation_references_run(selected_operation, run):
+            continue
+        return (selected_operation, run) if run.status == "succeeded" else None
+    return None
+
+
 async def resolve_published_run(
     db: AsyncSession,
     project_id: UUID,
@@ -463,28 +666,12 @@ async def resolve_published_run(
     operation_id: UUID | None = None,
     report_run_id: UUID | None = None,
 ) -> ReportGenerationRun | None:
-    """只返回被 succeeded operation 精确引用的 succeeded run；不回退 legacy/current 行。"""
-    stmt = (
-        sa.select(ReportGenerationRun, ConsolOperation)
-        .join(ConsolOperation, ConsolOperation.id == ReportGenerationRun.operation_id)
-        .where(
-            ReportGenerationRun.project_id == project_id,
-            ReportGenerationRun.year == year,
-            ReportGenerationRun.status == "succeeded",
-            ConsolOperation.status == "succeeded",
-            ConsolOperation.revision == ReportGenerationRun.operation_revision,
-        )
-        .order_by(ConsolOperation.finished_at.desc(), ReportGenerationRun.finished_at.desc())
-        .limit(100)
+    resolved = await resolve_published_operation_run(
+        db, project_id, year,
+        operation_id=operation_id,
+        report_run_id=report_run_id,
     )
-    if operation_id is not None:
-        stmt = stmt.where(ConsolOperation.id == operation_id)
-    if report_run_id is not None:
-        stmt = stmt.where(ReportGenerationRun.id == report_run_id)
-    for run, operation in (await db.execute(stmt)).all():
-        if _operation_references_run(operation, run):
-            return run
-    return None
+    return resolved[1] if resolved is not None else None
 
 
 async def published_report_payload(
@@ -546,12 +733,15 @@ def run_summary(run: ReportGenerationRun) -> dict[str, Any]:
 __all__ = [
     "ReportRunError",
     "ReportRunResult",
+    "assert_latest_target_participation",
     "build_row_provenance",
     "canonical_report_rows",
     "materialize_consol_report_run",
     "operation_input_digest",
     "published_report_payload",
     "report_row_digest",
+    "reserve_consol_report_run",
+    "resolve_published_operation_run",
     "resolve_published_run",
     "run_summary",
     "write_consol_formula_audit",

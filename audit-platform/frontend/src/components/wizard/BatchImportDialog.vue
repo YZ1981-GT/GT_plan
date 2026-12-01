@@ -91,7 +91,24 @@
           <div class="summary-card"><strong>{{ validateResult.summary.unchanged }}</strong><span>无变化</span></div>
           <div class="summary-card"><strong>{{ validateResult.summary.skip }}</strong><span>跳过</span></div>
           <div class="summary-card summary-card--root"><strong>{{ validateResult.summary.auto_root }}</strong><span>自动合并根</span></div>
+          <div class="summary-card summary-card--confirm"><strong>{{ validateResult.summary.confirmation_required || 0 }}</strong><span>待确认企业</span></div>
           <div class="summary-card summary-card--error"><strong>{{ validateResult.summary.error }}</strong><span>错误行</span></div>
+        </div>
+
+        <div v-if="selfReferenceConfirmations.length" class="preview-block confirmation-block" data-testid="self-reference-confirmations">
+          <div class="preview-title preview-title--warning">集团关系逐项确认</div>
+          <p>以下企业的三码包含本企业自引用。确认含义后才能执行，确认只对当前预校验计划有效。</p>
+          <el-checkbox-group v-model="confirmedSelfReferenceCodes" @change="onConfirmationChange">
+            <el-checkbox
+              v-for="item in selfReferenceConfirmations"
+              :key="`${item.company_code}:${item.kind}`"
+              :value="item.company_code"
+              class="confirmation-item"
+            >
+              <strong>{{ item.company_code }}</strong>
+              <span>（Excel 行 {{ item.row_numbers.join('、') }}）{{ item.message }}</span>
+            </el-checkbox>
+          </el-checkbox-group>
         </div>
 
         <div v-if="validateResult.tree_preview.length" class="preview-block">
@@ -228,6 +245,7 @@ interface StoredBatchPlan {
   idempotencyKey: string
   mode: BatchProjectMode
   expiresAt: string
+  confirmedSelfReferenceCodes: string[]
 }
 
 const props = withDefaults(defineProps<{
@@ -258,14 +276,27 @@ const uploadRef = ref<UploadInstance>()
 const validateResult = ref<BatchValidateResponse | null>(null)
 const importResult = ref<BatchImportResult | null>(null)
 const idempotencyKey = ref('')
+const confirmedSelfReferenceCodes = ref<string[]>([])
 let interactionEpoch = 0
 const treeProps = { label: 'label', children: 'children', value: 'nodeKey' }
 
 const mode = computed(() => props.mode)
 const pendingPlanStorageKey = computed(() => `gt:batch-project-plan:${mode.value}`)
+const selfReferenceConfirmations = computed(() =>
+  validateResult.value?.summary.self_reference_confirmations || [],
+)
+const requiredSelfReferenceCodes = computed(() => [...new Set(
+  selfReferenceConfirmations.value.map((item) => item.company_code),
+)].sort())
+const confirmationsComplete = computed(() => {
+  const selected = [...new Set(confirmedSelfReferenceCodes.value)].sort()
+  return selected.length === requiredSelfReferenceCodes.value.length
+    && selected.every((code, index) => code === requiredSelfReferenceCodes.value[index])
+})
 const canApply = computed(() => Boolean(
   validateResult.value?.valid
   && validateResult.value.validation_id
+  && confirmationsComplete.value
   && !importResult.value,
 ))
 const activeStep = computed(() => {
@@ -301,6 +332,7 @@ function savePendingPlan(result: BatchValidateResponse) {
     idempotencyKey: idempotencyKey.value,
     mode: mode.value,
     expiresAt: result.expires_at,
+    confirmedSelfReferenceCodes: [...new Set(confirmedSelfReferenceCodes.value)].sort(),
   }
   sessionStorage.setItem(pendingPlanStorageKey.value, JSON.stringify(stored))
 }
@@ -326,6 +358,18 @@ function readPendingPlan(): StoredBatchPlan | null {
     clearPendingPlan()
     return null
   }
+}
+
+function restoreConfirmationSelection(codes: unknown) {
+  const allowed = new Set(requiredSelfReferenceCodes.value)
+  confirmedSelfReferenceCodes.value = Array.isArray(codes)
+    ? [...new Set(codes.filter((code): code is string => typeof code === 'string' && allowed.has(code)))].sort()
+    : []
+}
+
+function onConfirmationChange() {
+  restoreConfirmationSelection(confirmedSelfReferenceCodes.value)
+  if (validateResult.value?.valid) savePendingPlan(validateResult.value)
 }
 
 function isCurrentPendingRestore(epoch: number, stored: StoredBatchPlan): boolean {
@@ -373,6 +417,7 @@ async function restorePendingPlan(epoch: number) {
         template_version: status.template_version,
         expires_at: status.expires_at,
       }
+      restoreConfirmationSelection(stored.confirmedSelfReferenceCodes)
       ElMessage.info('已恢复上次未执行的批量建项计划')
       return
     }
@@ -397,6 +442,7 @@ function handleOpen() {
   validating.value = false
   importing.value = false
   idempotencyKey.value = ''
+  confirmedSelfReferenceCodes.value = []
   selectedRootId.value = ''
   uploadRef.value?.clearFiles()
   void restorePendingPlan(epoch)
@@ -414,6 +460,7 @@ function handleFileChange(file: UploadFile) {
   clearPendingPlan()
   validateResult.value = null
   importResult.value = null
+  confirmedSelfReferenceCodes.value = []
   idempotencyKey.value = newBatchIdempotencyKey()
 }
 
@@ -494,6 +541,7 @@ async function doValidate() {
   try {
     const result = await validateBatchProjectFile(file, mode.value, key)
     if (expectedEpoch !== interactionEpoch || selectedFile.value !== file) return
+    confirmedSelfReferenceCodes.value = []
     validateResult.value = result
     savePendingPlan(result)
     if (result.valid) {
@@ -560,7 +608,11 @@ async function doApply() {
   const expectedEpoch = interactionEpoch
   importing.value = true
   try {
-    acceptResult(await applyBatchProjectPlan(validationId, idempotencyKey.value), expectedEpoch)
+    acceptResult(await applyBatchProjectPlan(
+      validationId,
+      idempotencyKey.value,
+      confirmedSelfReferenceCodes.value,
+    ), expectedEpoch)
   } catch (error: any) {
     if (expectedEpoch !== interactionEpoch) return
     if (!isAmbiguousApplyOutcome(error)) {
@@ -624,14 +676,19 @@ async function onDownloadErrors() {
 .batch-project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .root-select { width: min(320px, 100%); }
 .validate-button { margin-top: 12px; }
-.summary-grid { display: grid; grid-template-columns: repeat(6, minmax(88px, 1fr)); gap: 8px; margin: 12px 0; }
+.summary-grid { display: grid; grid-template-columns: repeat(7, minmax(82px, 1fr)); gap: 8px; margin: 12px 0; }
 .summary-card { display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border: 1px solid var(--gt-color-border); border-radius: 8px; background: var(--gt-color-fill-lighter); }
 .summary-card strong { font-size: 20px; color: var(--gt-color-text-primary); }
 .summary-card span { margin-top: 3px; color: var(--gt-color-text-secondary); font-size: 11px; }
 .summary-card--create strong { color: var(--el-color-success); }
 .summary-card--update strong { color: var(--el-color-primary); }
 .summary-card--root strong { color: var(--el-color-warning); }
+.summary-card--confirm strong { color: var(--el-color-warning); }
 .summary-card--error strong { color: var(--el-color-danger); }
+.confirmation-block { padding: 12px; border: 1px solid var(--el-color-warning-light-5); border-radius: 8px; background: var(--el-color-warning-light-9); }
+.confirmation-block p { margin-bottom: 8px; }
+.confirmation-item { display: flex; height: auto; margin: 8px 0; white-space: normal; }
+.confirmation-item span { margin-left: 4px; line-height: 1.5; }
 .preview-block { margin-top: 12px; }
 .preview-title { margin-bottom: 7px; color: var(--gt-color-text-secondary); font-size: 12px; font-weight: 600; }
 .preview-title--warning { color: var(--el-color-warning); }

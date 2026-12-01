@@ -51,6 +51,45 @@ def _canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
 
 
+def normalize_requested_actions(value: Iterable[str] | None) -> tuple[str, ...]:
+    return tuple(sorted({str(item).strip() for item in (value or ()) if str(item).strip()}))
+
+
+def operation_requested_actions(operation_or_payload: Any) -> tuple[str, ...]:
+    payload = (
+        getattr(operation_or_payload, "request_payload", None)
+        if not isinstance(operation_or_payload, dict)
+        else operation_or_payload
+    )
+    return normalize_requested_actions((payload or {}).get("requested_actions") or ())
+
+
+def operation_fallback_actions(operation_or_payload: Any) -> tuple[str, ...]:
+    """返回 queued 合并时被 full 吸收但仍须审计/告警的原请求动作。"""
+    payload = (
+        getattr(operation_or_payload, "request_payload", None)
+        if not isinstance(operation_or_payload, dict)
+        else operation_or_payload
+    )
+    return normalize_requested_actions((payload or {}).get("fallback_actions") or ())
+
+
+def is_full_operation_request(
+    operation_type: str,
+    requested_actions: Iterable[str] | None = None,
+) -> bool:
+    """只有 ``push + 精确 notes`` 是局部；空、未知、混合与 refresh_all 均安全全量。"""
+    actions = normalize_requested_actions(requested_actions)
+    return operation_type == "refresh_all" or actions != ("notes",)
+
+
+def execution_actions(
+    operation_type: str,
+    requested_actions: Iterable[str] | None = None,
+) -> tuple[str, ...]:
+    return () if is_full_operation_request(operation_type, requested_actions) else ("notes",)
+
+
 def canonical_request(
     *,
     project_id: UUID,
@@ -69,22 +108,39 @@ def canonical_request(
         "year": int(year),
         "operation_type": operation_type,
         "trigger_sources": [trigger],
-        "requested_actions": sorted({str(item).strip() for item in requested_actions if str(item).strip()}),
+        "requested_actions": list(normalize_requested_actions(requested_actions)),
     }
 
 
 def merge_requests(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
     if left.get("project_id") != right.get("project_id") or left.get("year") != right.get("year"):
         raise ValueError("只能合并同一项目和年度的合并请求")
+    operation_type = (
+        "refresh_all" if "refresh_all" in {left.get("operation_type"), right.get("operation_type")}
+        else "push"
+    )
+    left_actions = operation_requested_actions(left)
+    right_actions = operation_requested_actions(right)
+    left_is_full = is_full_operation_request(str(left.get("operation_type") or "push"), left_actions)
+    right_is_full = is_full_operation_request(str(right.get("operation_type") or "push"), right_actions)
+    requested = (
+        ()
+        if left_is_full or right_is_full
+        else normalize_requested_actions((*left_actions, *right_actions))
+    )
+    fallback_actions = normalize_requested_actions((
+        *operation_fallback_actions(left),
+        *operation_fallback_actions(right),
+        *(left_actions if left_is_full and left_actions else ()),
+        *(right_actions if right_is_full and right_actions else ()),
+    ))
     return {
         "project_id": left["project_id"],
         "year": int(left["year"]),
-        "operation_type": (
-            "refresh_all" if "refresh_all" in {left.get("operation_type"), right.get("operation_type")}
-            else "push"
-        ),
+        "operation_type": operation_type,
         "trigger_sources": sorted(set(left.get("trigger_sources") or []) | set(right.get("trigger_sources") or [])),
-        "requested_actions": sorted(set(left.get("requested_actions") or []) | set(right.get("requested_actions") or [])),
+        "requested_actions": list(requested),
+        "fallback_actions": list(fallback_actions),
     }
 
 
@@ -444,24 +500,36 @@ async def seal_operation_for_signoff(
 
     返回被封存的 operation（无成功 operation 时返回 None）。
     """
+    from app.services.consol_report_run_service import resolve_published_operation_run
+
+    resolved = await resolve_published_operation_run(db, project_id, year)
+    if resolved is None:
+        return None
+    selected_operation, selected_run = resolved
     operation = (await db.execute(
-        sa.select(ConsolOperation).where(
-            ConsolOperation.project_id == project_id,
-            ConsolOperation.year == year,
-            ConsolOperation.status == "succeeded",
-        ).order_by(ConsolOperation.finished_at.desc().nullslast()).limit(1)
+        sa.select(ConsolOperation)
+        .where(ConsolOperation.id == selected_operation.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )).scalar_one_or_none()
     if operation is None:
         return None
 
     refs = dict(operation.result_refs or {})
-    refs["sealed"] = {
+    sealed_ref = {
+        "project_id": str(project_id),
+        "report_run_id": str(selected_run.id),
         "snapshot_id": snapshot_id,
         "snapshot_hash": snapshot_hash,
         "signed_by": str(signed_by) if signed_by else None,
         "sealed_at": datetime.now(timezone.utc).isoformat(),
     }
+    sealed_by_project = dict(refs.get("sealed_by_project") or {})
+    sealed_by_project[str(project_id)] = sealed_ref
+    refs["sealed_by_project"] = sealed_by_project
+    # 兼容既有契约：顶层 sealed 固定表示 operation 所属项目；上层 target 只写映射。
+    if operation.project_id == project_id:
+        refs["sealed"] = sealed_ref
     # 原地改 JSONB 再赋回同一对象 ORM 不发 UPDATE（#conventions 教训）⇒ 赋新 dict。
     operation.result_refs = refs
     operation.updated_at = datetime.now(timezone.utc)
@@ -508,12 +576,17 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def operation_payload(operation: ConsolOperation) -> dict[str, Any]:
+    actions = operation_requested_actions(operation)
+    fallback_actions = operation_fallback_actions(operation)
     return {
         "id": str(operation.id),
         "operation_id": str(operation.id),
         "project_id": str(operation.project_id),
         "year": operation.year,
         "operation_type": operation.operation_type,
+        "requested_actions": list(actions),
+        "fallback_actions": list(fallback_actions),
+        "is_full_run": is_full_operation_request(operation.operation_type, actions),
         "idempotency_key": operation.idempotency_key,
         "request_hash": operation.request_hash,
         "status": operation.status,
@@ -534,6 +607,8 @@ def operation_payload(operation: ConsolOperation) -> dict[str, Any]:
 
 
 def legacy_refresh_payload(operation: ConsolOperation) -> dict[str, Any]:
+    actions = operation_requested_actions(operation)
+    fallback_actions = operation_fallback_actions(operation)
     refs = dict(operation.result_refs or {})
     refresh = dict(refs.get("refresh_result") or {})
     legacy_status = {
@@ -552,6 +627,9 @@ def legacy_refresh_payload(operation: ConsolOperation) -> dict[str, Any]:
         "year": operation.year,
         "status": legacy_status,
         "operation_status": operation.status,
+        "requested_actions": list(actions),
+        "fallback_actions": list(fallback_actions),
+        "is_full_run": is_full_operation_request(operation.operation_type, actions),
         "current_step": (operation.metrics or {}).get("current_step"),
         "steps_completed": refresh.get("steps_completed", [
             row.get("step") for row in operation.steps or [] if row.get("status") == "succeeded"
@@ -570,7 +648,8 @@ def legacy_refresh_payload(operation: ConsolOperation) -> dict[str, Any]:
 __all__ = [
     "LEASE_SECONDS", "OperationBoundaryError", "OperationClaim", "OperationConflict",
     "OperationRequest", "canonical_request", "cancel_operation", "claim_next_operation",
-    "complete_operation", "get_operation", "legacy_refresh_payload", "list_operations",
-    "merge_requests", "operation_payload", "record_progress", "renew_lease",
+    "complete_operation", "execution_actions", "get_operation", "is_full_operation_request",
+    "legacy_refresh_payload", "list_operations", "merge_requests", "normalize_requested_actions",
+    "operation_fallback_actions", "operation_payload", "operation_requested_actions", "record_progress", "renew_lease",
     "request_digest", "request_operation", "validate_project_boundary", "validate_snapshot",
 ]

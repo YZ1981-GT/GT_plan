@@ -18,7 +18,6 @@ from app.deps import get_current_user, require_project_access, require_project_a
 from app.models.core import User
 from app.services.report_trace_service import ReportTraceService
 from app.services.consol_enhanced_service import ConsolLockService, IndependentModuleService
-from app.services.annotation_service import AnnotationService
 from app.services.dataset_query import active_rows_predicate, get_active_filter
 
 router = APIRouter(tags=["phase10-misc"])
@@ -339,6 +338,13 @@ current_user: User = Depends(require_project_access("edit")),
     year = await require_project_audit_year(db, project_id, year)
     sign_lock = _is_lock_reason(reason, None)
     try:
+        if sign_lock:
+            # 与 operation 入队及 target 推送共用项目年度锁：签字事务提交前禁止新写入穿插。
+            from app.services.consol_operation_service import _request_lock
+            from app.services.consol_push_service import _advisory_lock
+
+            await _request_lock(db, project_id, year)
+            await _advisory_lock(db, project_id, year)
         # 服务层只 flush（批 7 任务 7.3 / ADR-CRW-007）；commit 由本路由负责，
         # 使 snapshot + 签字记录 + operation terminal + consol_lock 落在同一事务边界。
         result = await create_consol_snapshot(
@@ -368,12 +374,37 @@ current_user: User = Depends(require_project_access("edit")),
             )
 
             # ② operation terminal / sealed（复用 batch 2 result_refs 通道，只 flush）
-            await seal_operation_for_signoff(
+            sealed_operation = await seal_operation_for_signoff(
                 db, project_id, year,
                 snapshot_id=result["id"],
                 snapshot_hash=result["hash"],
                 signed_by=current_user.id,
             )
+            operation_ref = dict((result.get("manifest") or {}).get("operation_ref") or {})
+            sealed_ref = (
+                dict((sealed_operation.result_refs or {}).get("sealed_by_project") or {}).get(
+                    str(project_id)
+                )
+                if sealed_operation is not None
+                else None
+            )
+            if (
+                sealed_operation is None
+                or str(sealed_operation.id) != str(operation_ref.get("operation_id") or "")
+                or not isinstance(sealed_ref, dict)
+                or str(sealed_ref.get("report_run_id") or "")
+                != str(operation_ref.get("report_run_id") or "")
+            ):
+                raise ConsolSnapshotRejected(
+                    code="operation_changed_during_signoff",
+                    message="签字期间合并 operation 或正式报表运行已变化，请刷新后重试",
+                    failures=[{
+                        "category": "operation",
+                        "code": "operation_changed_during_signoff",
+                        "message": "快照引用与封存 operation/report run 不一致",
+                        "detail": {"snapshot_operation_ref": operation_ref},
+                    }],
+                )
 
             # ③ 合并锁定（复用 ConsolLockService，只 flush）
             lock_before = await ConsolLockService().check_lock(db, project_id)

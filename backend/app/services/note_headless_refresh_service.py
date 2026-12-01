@@ -200,9 +200,15 @@ async def run_headless_refresh(
     api_base: str,
     timeout: float = RUN_TIMEOUT_SECONDS,
     runner_dir: Path | None = None,
+    strict: bool = False,
+    cancel_check: Any | None = None,
 ) -> dict[str, Any]:
     """跑一次离屏刷新（全部章节，或 ``section`` 一个章节），返回执行器结果（``ok`` / ``stage`` / ``outcomes`` / ``pending`` /
-    ``push`` / ``refresh``）加本次运行信息；跑不起来、超时、出错时抛 ``HeadlessRefreshError`` 的子类。"""
+    ``push`` / ``refresh``）加本次运行信息；跑不起来、超时、出错时抛 ``HeadlessRefreshError`` 的子类。
+
+    ``strict=True``：provider/push/formula 失败使调用方得到异常而非 ``ok=False`` 返回值。
+    ``cancel_check``：可选 async callable，每秒调用一次，返回 True 时终止子进程。
+    """
     if not _LOOPBACK.match(api_base):
         raise ValueError(f"离屏执行器只回连本机环回地址，拒绝 {api_base}")
     if section is not None and not (0 < len(section) <= _SECTION_MAX):
@@ -250,8 +256,12 @@ async def run_headless_refresh(
         elapsed_ms = int((time.monotonic() - started) * 1000)
         logger.info("headless refresh done project=%s year=%s section=%s ok=%s elapsed_ms=%s",
                     project_id, year, section, result.get("ok"), elapsed_ms)
-        return {**result, "project_id": str(project_id), "year": int(year), "section": section,
+        enriched = {**result, "project_id": str(project_id), "year": int(year), "section": section,
                 "elapsed_ms": elapsed_ms}
+        if strict and not result.get("ok"):
+            err = result.get("error") or "离屏刷新未全部成功"
+            raise HeadlessRefreshFailed(f"strict 模式：{err}")
+        return enriched
     finally:
         _running.discard(key)
         if token:

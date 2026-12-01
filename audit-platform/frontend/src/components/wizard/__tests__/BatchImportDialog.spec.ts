@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import BatchImportDialog from '../BatchImportDialog.vue'
 
 const api = vi.hoisted(() => ({
@@ -68,6 +69,8 @@ const stubs = {
   'el-tree': true,
   'el-tree-v2': true,
   'el-tag': true,
+  'el-checkbox-group': { template: '<div><slot /></div>', props: ['modelValue'], emits: ['update:modelValue', 'change'] },
+  'el-checkbox': { template: '<label><slot /></label>', props: ['modelValue', 'value'] },
   'el-select': { template: '<div><slot /></div>' },
   'el-option': true,
 }
@@ -128,7 +131,11 @@ describe('BatchImportDialog', () => {
     expect(applyButton.attributes('disabled')).toBeUndefined()
     await applyButton.trigger('click')
     await flushPromises()
-    expect(api.apply).toHaveBeenCalledWith(validation.validation_id, 'client-operation-0001')
+    expect(api.apply).toHaveBeenCalledWith(
+      validation.validation_id,
+      'client-operation-0001',
+      [],
+    )
     expect(api.validate).toHaveBeenCalledTimes(1)
     expect(wrapper.emitted('success')?.[0]?.[0]).toEqual(receipt)
     expect(wrapper.findComponent({ name: 'ElSteps' }).props('active')).toBe(4)
@@ -136,6 +143,45 @@ describe('BatchImportDialog', () => {
     const openRoot = wrapper.findAll('button').find((item) => item.text().includes('进入新建合并项目'))!
     await openRoot.trigger('click')
     expect(wrapper.emitted('open-root')).toEqual([['r1']])
+  })
+
+  it('三码自引用企业必须逐项确认，确认事实随 apply 和计划恢复保存', async () => {
+    const selfCode = '91110000300000000G'
+    api.validate.mockResolvedValueOnce({
+      ...validation,
+      summary: {
+        ...validation.summary,
+        confirmation_required: 1,
+        self_reference_confirmations: [{
+          company_code: selfCode,
+          kind: 'ultimate',
+          row_numbers: [2],
+          message: '三个代码相同，本企业即为最终控制方',
+        }],
+      },
+    })
+    const wrapper = mountDialog()
+    await selectFile(wrapper)
+    await wrapper.findAll('button').find((item) => item.text().includes('预校验并生成计划'))!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('集团关系逐项确认')
+    expect(wrapper.text()).toContain(selfCode)
+    const applyButton = wrapper.findAll('button').find((item) => item.text().includes('确认执行'))!
+    expect(applyButton.attributes('disabled')).toBeDefined()
+
+    ;(wrapper.vm as any).confirmedSelfReferenceCodes = [selfCode]
+    await nextTick()
+    ;(wrapper.vm as any).onConfirmationChange()
+    expect(sessionStorage.getItem('gt:batch-project-plan:project')).toContain(selfCode)
+    expect(applyButton.attributes('disabled')).toBeUndefined()
+    await applyButton.trigger('click')
+    await flushPromises()
+    expect(api.apply).toHaveBeenCalledWith(
+      validation.validation_id,
+      'client-operation-0001',
+      [selfCode],
+    )
   })
 
   it('校验请求失败后保留所选文件，可原地重试', async () => {
@@ -192,6 +238,56 @@ describe('BatchImportDialog', () => {
     expect(api.status).toHaveBeenCalledWith(validation.validation_id)
     const applyButton = wrapper.findAll('button').find((item) => item.text().includes('确认执行'))!
     expect(applyButton.attributes('disabled')).toBeUndefined()
+  })
+
+  it('恢复计划时同步恢复已勾选的自引用企业确认', async () => {
+    const selfCode = '91110000300000000G'
+    const summary = {
+      ...validation.summary,
+      confirmation_required: 1,
+      self_reference_confirmations: [{
+        company_code: selfCode,
+        kind: 'top',
+        row_numbers: [2],
+        message: '本企业就是上级企业',
+      }],
+    }
+    sessionStorage.setItem('gt:batch-project-plan:project', JSON.stringify({
+      validationId: validation.validation_id,
+      idempotencyKey: 'client-operation-0001',
+      mode: 'project',
+      expiresAt: '2030-01-01T00:00:00Z',
+      confirmedSelfReferenceCodes: [selfCode],
+    }))
+    api.status.mockResolvedValue({
+      validation_id: validation.validation_id,
+      mode: 'project',
+      status: 'validated',
+      valid: true,
+      total_rows: 2,
+      errors: [],
+      summary,
+      tree_preview: [],
+      warnings: [],
+      template_version: '2',
+      receipt: null,
+      public_error: null,
+      expires_at: '2030-01-01T00:00:00Z',
+    })
+    const wrapper = mountDialog()
+    wrapper.findComponent({ name: 'ElDialog' }).vm.$emit('open')
+    await flushPromises()
+
+    expect((wrapper.vm as any).confirmedSelfReferenceCodes).toEqual([selfCode])
+    const applyButton = wrapper.findAll('button').find((item) => item.text().includes('确认执行'))!
+    expect(applyButton.attributes('disabled')).toBeUndefined()
+    await applyButton.trigger('click')
+    await flushPromises()
+    expect(api.apply).toHaveBeenCalledWith(
+      validation.validation_id,
+      'client-operation-0001',
+      [selfCode],
+    )
   })
 
   it('弹窗主体限高、操作栏固定且大树不再默认全展开', () => {

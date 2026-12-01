@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -129,6 +129,7 @@ async def refresh_all(
     operation_revision: int | None = None,
     triggered_by: UUID | None = None,
     report_trigger: str = "refresh_all",
+    before_write: Callable[[], Awaitable[None]] | None = None,
 ) -> CascadeRefreshResult:
     """合并链路唯一编排入口（A6/C2，ADR-CONSOL-201）。
 
@@ -197,6 +198,8 @@ async def refresh_all(
     # ---- 步骤 2：worksheet recalc_full（关键步，内部自行 commit）-------------
     _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "running")
     try:
+        if before_write is not None:
+            await before_write()
         await recalc_full(
             db,
             parent_project_id,
@@ -217,6 +220,8 @@ async def refresh_all(
     # ---- 步骤 3：trial recalculate_trial（关键步，只 flush → 本步后统一 commit）
     _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "running")
     try:
+        if before_write is not None:
+            await before_write()
         await recalculate_trial(
             db,
             parent_project_id,
@@ -252,6 +257,8 @@ async def refresh_all(
     # ---- 步骤 5：report 生成（下游步，Phase 1 A3 后已 async，需 await；失败记录后继续）----
     _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "running")
     try:
+        if before_write is not None:
+            await before_write()
         # 正式 operation（context.run_id + revision）写不可变 report run；旧调用保持 legacy 当前槽位行为。
         if resolved_context is not None and resolved_context.run_id is not None and operation_revision is not None:
             from app.services.consol_report_run_service import materialize_consol_report_run
@@ -302,6 +309,7 @@ async def refresh_all(
             context=resolved_context,
             tree=resolved_tree,
             basis=resolved_basis,
+            before_write=before_write,
         )
     except Exception as exc:  # noqa: BLE001 - 下游步，继续
         await _rollback_quietly(db)

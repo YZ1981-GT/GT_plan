@@ -15,6 +15,7 @@ import _mark_notes_stale, _refresh_notes``），既有测试按 ``consol_push_se
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -50,6 +51,7 @@ async def _refresh_notes(
     context: "ConsolContext | None" = None,
     tree: "TreeNode | None" = None,
     basis: "CalcBasis | None" = None,
+    before_write: Callable[[], Awaitable[None]] | None = None,
 ) -> dict:
     """标记 stale → 真正刷新附注 → 返回分口径统计。
 
@@ -57,7 +59,6 @@ async def _refresh_notes(
     ``fill_note_sections`` 执行公式刷新并清除 ``is_stale``。
     返回值区分 section / node_instance / refreshed / failed / skipped 五种计数。
     """
-    from app.models.consol_note_data_models import ConsolNoteData
     from app.services.consol_note_formula_service import (
         consol_note_tables,
         fill_note_sections,
@@ -72,6 +73,8 @@ async def _refresh_notes(
         validate_calc_basis(basis, project_id, year, tree=resolved_tree)
 
     # ── 1. 标记 stale ──
+    if before_write is not None:
+        await before_write()
     stale_count = await _mark_notes_stale(db, project_id, year)
     await db.commit()
 
@@ -151,6 +154,8 @@ async def _refresh_notes(
     for node in nodes:
         node_key = str(node.node_key)
         try:
+            if before_write is not None:
+                await before_write()
             # 从单体附注拉来的节点数据（明细映射 / 子树汇总）不按公式覆盖，只在公式值变化时标待更新
             result = await fill_note_sections(
                 db, project_id, year, section_ids,

@@ -127,6 +127,7 @@ async def batch_apply_projects(
         result = await apply_validation_plan(
             db, plan_id=body.validation_id, actor=current_user,
             idempotency_key=body.idempotency_key,
+            confirmed_self_reference_codes=body.confirmed_self_reference_codes,
         )
     except HTTPException as exc:
         await db.rollback()

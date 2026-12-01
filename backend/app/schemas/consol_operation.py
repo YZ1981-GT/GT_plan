@@ -51,6 +51,9 @@ class ConsolOperationResponse(BaseModel):
     project_id: str
     year: int
     operation_type: OperationType
+    requested_actions: list[str] = Field(default_factory=list)
+    fallback_actions: list[str] = Field(default_factory=list)
+    is_full_run: bool
     idempotency_key: str
     request_hash: str
     status: OperationStatus

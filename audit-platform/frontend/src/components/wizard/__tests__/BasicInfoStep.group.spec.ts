@@ -165,6 +165,7 @@ describe('BasicInfoStep 集团架构', () => {
     expect(data).not.toBeNull()
     expect(data.parent_company_code).toBe(OWN)
     expect(data.relation_to_parent).toBe('')
+    expect(data.group_relation_confirmation).toBe('self_top')
 
     // 同一组代码再次保存不重复问
     await wrapper.vm.validate()
@@ -177,9 +178,10 @@ describe('BasicInfoStep 集团架构', () => {
     await fill(wrapper, { company_code: OWN, parent_company_code: OWN, ultimate_company_code: OWN })
     expect(wrapper.find('[data-testid="self-ref-hint"]').text()).toContain('本企业即为最终控制方')
 
-    await wrapper.vm.validate()
+    const data = await wrapper.vm.validate()
     expect(String(confirmSpy.mock.calls[0][0])).toContain('本企业即为最终控制方（集团总部或母公司）')
     expect((confirmSpy.mock.calls[0][2] as any).confirmButtonText).toBe('确认，本企业即最终控制方')
+    expect(data.group_relation_confirmation).toBe('self_ultimate')
   })
 
   it('用户取消确认 ⇒ 不保存（validate 返回 null），下次仍会再问', async () => {
@@ -193,19 +195,32 @@ describe('BasicInfoStep 集团架构', () => {
     expect(confirmSpy).toHaveBeenCalledTimes(2)
   })
 
-  it('从已保存数据回填的「上级 = 本企业」不再询问；改了代码组合才重新问', async () => {
+  it('仅恢复已持久化的确认值；旧数据缺确认时重新询问，三码变化清除旧确认', async () => {
     const store = useWizardStore()
     store.stepData.basic_info = {
       client_name: '某某集团有限公司', company_code: OWN, parent_company_code: OWN,
+      group_relation_confirmation: 'self_top',
     } as any
     const wrapper = mountStep()
     await flushPromises()
     await wrapper.vm.validate()
     expect(confirmSpy).not.toHaveBeenCalled()
+    expect(wrapper.vm.form.group_relation_confirmation).toBe('self_top')
 
     await fill(wrapper, { ultimate_company_code: OWN })
+    expect(wrapper.vm.form.group_relation_confirmation).toBeNull()
     await wrapper.vm.validate()
     expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(wrapper.vm.form.group_relation_confirmation).toBe('self_ultimate')
+
+    const oldStore = useWizardStore()
+    oldStore.stepData.basic_info = {
+      client_name: '旧存量集团', company_code: OWN, parent_company_code: OWN,
+    } as any
+    const oldWrapper = mountStep()
+    await flushPromises()
+    await oldWrapper.vm.validate()
+    expect(confirmSpy).toHaveBeenCalledTimes(2)
   })
 
   it('普通下级不弹确认', async () => {

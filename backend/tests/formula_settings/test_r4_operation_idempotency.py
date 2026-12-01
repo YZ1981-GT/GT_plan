@@ -91,7 +91,7 @@ async def test_coalescing_preserves_each_original_incoming_hash(operation_world)
         assert merged.operation.request_hash != first_hash
         assert merged.operation.idempotency_keys[main_key] == first_hash
         assert set(merged.operation.idempotency_keys) == {main_key, alias_key}
-        assert merged.operation.request_payload["requested_actions"] == ["notes", "reports"]
+        assert merged.operation.request_payload["requested_actions"] == []
         await db.commit()
     async with factory() as db:
         main = await _request(db, pid, main_key)

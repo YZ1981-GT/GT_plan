@@ -104,6 +104,7 @@
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getWorksheetTree, type ConsolTreeNode, type ConsolTreeResponse } from '@/services/consolidationApi'
+import { isAborted } from '@/components/consolidation/composables/consolRequestGuard'
 import { eventBus, type ConsolCurrentNodePayload } from '@/utils/eventBus'
 import { relationLabel } from '@/utils/groupRelation'
 import {
@@ -138,6 +139,8 @@ const projectId = computed(() => route.params.projectId as string)
 const loading = ref(false)
 const loadError = ref('')
 const response = ref<ConsolTreeResponse | null>(null)
+let treeLoadSequence = 0
+let treeLoadController: AbortController | null = null
 
 const modeText = computed(() => modeLabel(response.value?.mode, response.value?.mode_label))
 const emptyText = computed(() => loadError.value || response.value?.message || '暂无企业树')
@@ -199,18 +202,26 @@ const treeData = computed<NavNode[]>(() => {
 })
 
 async function loadTree() {
-  if (!projectId.value) return
+  const requestedProjectId = projectId.value
+  if (!requestedProjectId) return
+  const sequence = ++treeLoadSequence
+  treeLoadController?.abort()
+  const controller = new AbortController()
+  treeLoadController = controller
   loading.value = true
   loadError.value = ''
   try {
-    response.value = await getWorksheetTree(projectId.value)
-  } catch {
+    const result = await getWorksheetTree(requestedProjectId, controller.signal)
+    if (sequence !== treeLoadSequence || requestedProjectId !== projectId.value) return
+    response.value = result
+  } catch (error) {
+    if (sequence !== treeLoadSequence || controller.signal.aborted || isAborted(error)) return
     response.value = null
     loadError.value = '加载企业树失败，请稍后重试'
   } finally {
-    loading.value = false
+    if (sequence === treeLoadSequence) loading.value = false
   }
-  // 树重建后恢复搜索过滤与当前节点高亮；首次加载向合并页要一次当前节点
+  if (sequence !== treeLoadSequence) return
   await nextTick()
   applyTreeState()
   if (!currentKey.value) eventBus.emit('consol-current-node-request')
@@ -341,7 +352,12 @@ function doRefresh() {
 // 一键刷新 / 分录变更完成后重新读取企业树（诊断与合并方式可能变化）
 function onRefreshDone() { loadTree() }
 
-watch(projectId, (pid, old) => { if (pid && pid !== old) loadTree() })
+watch(projectId, (pid, old) => {
+  if (!pid || pid === old) return
+  currentKey.value = null
+  response.value = null
+  void loadTree()
+})
 
 onMounted(() => {
   eventBus.on('consol-current-node', onCurrentNode)
@@ -351,6 +367,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  treeLoadController?.abort()
+  treeLoadController = null
   document.removeEventListener('click', onDocClickTree)
   eventBus.off('consol-refresh-done', onRefreshDone)
   eventBus.off('consol-current-node', onCurrentNode)

@@ -92,10 +92,17 @@ def _project() -> Project:
     )
 
 
-async def _seed_shards(db: AsyncSession, project_id: uuid.UUID) -> ConsolOperation:
-    """跨多个分片表落最小真实数据，并建一条成功 operation 供 version/operation refs。"""
+async def _seed_shards(
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    *,
+    operation_project_id: uuid.UUID | None = None,
+    report_vector: dict | None = None,
+) -> ConsolOperation:
+    """跨多个分片表落最小真实数据，并建精确配对的正式 operation/run 引用。"""
+    report_run_id = uuid.uuid4()
     operation = ConsolOperation(
-        id=uuid.uuid4(), project_id=project_id, year=YEAR,
+        id=uuid.uuid4(), project_id=operation_project_id or project_id, year=YEAR,
         operation_type="refresh_all", idempotency_key="idem-v2-" + uuid.uuid4().hex,
         request_hash="a" * 64, status="succeeded", revision=3, attempt=1,
         version_vector={
@@ -105,8 +112,17 @@ async def _seed_shards(db: AsyncSession, project_id: uuid.UUID) -> ConsolOperati
             "template_digest": "p" * 64,
         },
         trigger_source="manual", finished_at=datetime.now(timezone.utc),
+        result_refs={"report_run_ids": {str(project_id): str(report_run_id)}},
     )
     db.add(operation)
+    db.add(ReportGenerationRun(
+        id=report_run_id, project_id=project_id, year=YEAR,
+        operation_id=operation.id, operation_revision=operation.revision,
+        node_key="root", status="succeeded", trigger="manual", calc_version=1,
+        row_digest="r" * 64, row_count=0, rows_json={},
+        provenance={"version_vector": report_vector or operation.version_vector},
+        finished_at=datetime.now(timezone.utc),
+    ))
 
     db.add(ConsolScopeConfirmation(
         id=uuid.uuid4(), project_id=project_id, year=YEAR, report_scope="consolidated",
@@ -133,7 +149,9 @@ async def _seed_shards(db: AsyncSession, project_id: uuid.UUID) -> ConsolOperati
 @pytest.mark.asyncio
 async def test_v2_manifest_has_all_eleven_shards(db: AsyncSession):
     """create_consol_snapshot(format_version=2) 捕获全部 11 类分片且 manifest 结构完整。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
 
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual", user_id=uuid.uuid4())
@@ -155,7 +173,9 @@ async def test_v2_manifest_has_all_eleven_shards(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_v2_root_hash_is_over_ordered_shard_hashes(db: AsyncSession):
     """根 hash = 按 _SHARD_ORDER 有序的 (key, shard_hash) 列表的 SHA-256。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
 
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
@@ -166,7 +186,9 @@ async def test_v2_root_hash_is_over_ordered_shard_hashes(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_v2_round_trip_restores_shards_and_validates_all_hashes(db: AsyncSession):
     """还原 v2 快照：分片数据回得来，逐分片 + 根 hash 全部校验通过。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
 
@@ -190,7 +212,9 @@ async def test_v2_round_trip_restores_shards_and_validates_all_hashes(db: AsyncS
 @pytest.mark.asyncio
 async def test_v2_manifest_carries_operation_and_version_refs(db: AsyncSession):
     """manifest 挂最近成功 operation 引用与其版本向量摘要（operation/version refs）。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     operation = await _seed_shards(db, p.id)
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
     manifest = result["manifest"]
@@ -208,12 +232,54 @@ async def test_v2_manifest_carries_operation_and_version_refs(db: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_v2_manifest_uses_upper_target_report_run_version_vector(db: AsyncSession):
+    """子项目触发上层 target 时，manifest 必须绑定上层 run 及其版本向量。"""
+    parent = _project()
+    child = _project()
+    child.name = "【测试】快照v2下级项目_2025"
+    child.client_name = "【测试】快照v2下级项目"
+    child.company_code = "SUB"
+    db.add_all([parent, child])
+    await db.commit()
+    target_vector = {
+        "digest": "z" * 64,
+        "tree_fingerprint": "y" * 64,
+        "tree_revision": 19,
+        "tb_digest": "x" * 64,
+        "elimination_digest": "w" * 64,
+        "formula_digest": "u" * 64,
+        "note_mapping_digest": "n" * 64,
+        "template_digest": "k" * 64,
+    }
+    operation = await _seed_shards(
+        db,
+        parent.id,
+        operation_project_id=child.id,
+        report_vector=target_vector,
+    )
+
+    result = await create_consol_snapshot(db, parent.id, YEAR, reason="manual")
+    manifest = result["manifest"]
+    report_run_id = operation.result_refs["report_run_ids"][str(parent.id)]
+
+    assert operation.project_id == child.id
+    assert manifest["operation_ref"]["operation_id"] == str(operation.id)
+    assert manifest["operation_ref"]["report_run_id"] == report_run_id
+    assert manifest["version_ref"]["report_run_id"] == report_run_id
+    assert manifest["version_ref"]["digest"] == "z" * 64
+    assert manifest["version_ref"]["tree_fingerprint"] == "y" * 64
+    assert manifest["version_ref"]["tree_revision"] == 19
+
+
+@pytest.mark.asyncio
 async def test_v2_compare_snapshot_to_current_reads_trial_shard(db: AsyncSession):
     """compare_snapshot_to_current 在 v2 快照上仍按 trial 分片比对（向后兼容读取）。"""
     from app.models.consolidation_models import AccountCategory
     from app.services.consol_snapshot_service import compare_snapshot_to_current
 
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
     # trial 分片落一行，签字时合并数 = 500.00
     db.add(ConsolTrial(
@@ -253,7 +319,9 @@ async def test_v2_compare_snapshot_to_current_reads_trial_shard(db: AsyncSession
 @pytest.mark.asyncio
 async def test_v2_tampered_root_hash_fails_validation(db: AsyncSession):
     """篡改存储根 hash（_hash）⇒ hash_valid=False（归档 provider 据此 fail-closed）。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
 
@@ -270,7 +338,9 @@ async def test_v2_tampered_root_hash_fails_validation(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_v2_tampered_shard_payload_fails_validation(db: AsyncSession):
     """篡改分片原始数据（payload 内某分片）而 manifest 分片 hash 不符 ⇒ hash_valid=False。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
 
@@ -296,7 +366,9 @@ async def test_v2_tampered_shard_payload_fails_validation(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_v2_tampered_manifest_shard_hash_fails_validation(db: AsyncSession):
     """篡改 manifest 内某分片 hash（payload 不动）⇒ manifest 自相矛盾 ⇒ hash_valid=False。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual")
 
@@ -314,7 +386,9 @@ async def test_v2_tampered_manifest_shard_hash_fails_validation(db: AsyncSession
 @pytest.mark.asyncio
 async def test_v2_partial_when_a_shard_capturer_fails(db: AsyncSession, monkeypatch):
     """某分片采集抛错 ⇒ 该分片记 failed + partial=True，其余分片仍捕获，根 hash 仍可校验。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
 
     async def _boom(*_a, **_k):
@@ -367,7 +441,9 @@ def test_root_hash_changes_when_any_shard_hash_changes():
 @pytest.mark.asyncio
 async def test_v1_backward_compatible_read_still_valid(db: AsyncSession):
     """旧 gzip+base64（v1）快照仍能还原且 hash_valid=True（向后兼容读取）。"""
-    p = _project(); db.add(p); await db.commit()
+    p = _project()
+    db.add(p)
+    await db.commit()
     await _seed_shards(db, p.id)
 
     result = await create_consol_snapshot(db, p.id, YEAR, reason="manual", format_version=1)

@@ -4,19 +4,17 @@ import { defineComponent, h, provide, inject } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const { api, service, message, confirm, bus, excel, confirmBatch, confirmDangerous, acnr, routerPush } = vi.hoisted(() => ({
+const { api, service, message, confirm, bus, excel, confirmBatch, confirmDangerous } = vi.hoisted(() => ({
   api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
   service: { getConsolNoteBreakdown: vi.fn(), listConsolNoteFormulas: vi.fn(), fillConsolNoteByFormula: vi.fn() },
   message: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
   confirm: vi.fn(), bus: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
   excel: { exportMultiSheetData: vi.fn(), readSheetAoa: vi.fn(), readWorkbookAoa: vi.fn() },
-  confirmBatch: vi.fn(), confirmDangerous: vi.fn(), acnr: { resolveIndex: vi.fn() }, routerPush: vi.fn(),
+  confirmBatch: vi.fn(), confirmDangerous: vi.fn(),
 }))
 vi.mock('@/services/apiProxy', () => ({ api }))
 vi.mock('@/services/consolidationApi', () => service)
 vi.mock('element-plus', () => ({ ElMessage: message, ElMessageBox: { confirm } }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
-vi.mock('@/services/acnr/useAcnr', () => ({ useAcnr: () => acnr }))
 vi.mock('@/utils/confirm', () => ({ confirmBatch, confirmDangerous }))
 vi.mock('@/utils/eventBus', () => ({ eventBus: bus }))
 vi.mock('@/utils/errorHandler', () => ({ handleApiError: vi.fn() }))
@@ -96,8 +94,6 @@ beforeEach(() => {
   Object.values(service).forEach((f) => f.mockReset())
   Object.values(message).forEach((f) => f.mockClear())
   Object.values(excel).forEach((f) => f.mockReset())
-  acnr.resolveIndex.mockReset().mockResolvedValue({ found: false })
-  routerPush.mockReset()
   confirmBatch.mockReset().mockResolvedValue(true)
   confirmDangerous.mockReset().mockResolvedValue(true)
   confirm.mockReset().mockResolvedValue('confirm')
@@ -843,17 +839,12 @@ describe('CP05 remaining async scope boundaries', () => {
     expect(state(w).noteBatchLoading).toBe(true)
   })
 
-  it.each([true, false])('late ACNR result found=%s neither navigates nor loads old section', async (found) => {
-    const w = await loaded(), pending = deferred()
-    acnr.resolveIndex.mockReturnValue(pending.promise)
-    const navigating = state(w).jumpToNoteSection('五-5-3')
-    await w.setProps({ standard: 'listed' }); await flushPromises()
-    const current = exposed(w).selectedNoteSection
-    api.get.mockClear()
-    pending.resolve({ found, jump_route: found ? '/old-scope' : undefined }); await navigating
-    expect(routerPush).not.toHaveBeenCalled()
-    expect(api.get).not.toHaveBeenCalled()
-    expect(exposed(w).selectedNoteSection).toBe(current)
+  it('loaded nodeKey 与当前节点不一致时拒绝保存，避免旧编辑写入新节点', async () => {
+    const w = await loaded()
+    state(w).loadedNoteContext.nodeKey = 'OTHER:consol'
+    api.put.mockClear()
+    expect(await state(w).saveNoteData()).toBe(false)
+    expect(api.put).not.toHaveBeenCalled()
   })
 
   it('late aggregate confirmation never posts into the new selection', async () => {
@@ -963,16 +954,6 @@ describe('CP05 reload, response identity and latest navigation', () => {
     expect(message.success).not.toHaveBeenCalled()
   })
 
-  it('latest ACNR navigation wins even when two requests share the same page epoch', async () => {
-    const w = await loaded(), first = deferred(), latest = deferred()
-    acnr.resolveIndex.mockReturnValueOnce(first.promise).mockReturnValueOnce(latest.promise)
-    const old = state(w).jumpToNoteSection('五-5-3')
-    const current = state(w).jumpToNoteSection('五-5-4')
-    latest.resolve({ found: true, jump_route: '/latest' }); await current
-    first.resolve({ found: true, jump_route: '/obsolete' }); await old
-    expect(routerPush).toHaveBeenCalledTimes(1)
-    expect(routerPush).toHaveBeenCalledWith('/latest')
-  })
 })
 
 

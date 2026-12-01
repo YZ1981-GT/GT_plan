@@ -24,6 +24,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import AsyncAdaptedQueuePool
 
 import tests.conftest  # noqa: F401  注册全部模型 + SQLite 方言补丁
 from app.core.database import get_db
@@ -56,15 +57,24 @@ _CONFIG = [
     ("cash_flow_supplement", "CFSS-007", "无形资产摊销", 2, "TB('1702','期末余额')-TB('1702','年初余额')"),
 ]
 
-_engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
-
 
 @pytest_asyncio.fixture
 async def factory():
-    async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    # endpoint 用例会让请求会话与后台 operation 会话并行。普通 ``:memory:``
+    # 由 StaticPool 共用同一连接，两个会话的 SAVEPOINT 会互相释放，产生
+    # ``no such savepoint`` 假失败。命名的 shared-memory DB 允许独立连接共享同一数据。
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///file:consol_push_{uuid.uuid4().hex}"
+        "?mode=memory&cache=shared&uri=true",
+        echo=False,
+        poolclass=AsyncAdaptedQueuePool,
+    )
+    async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
+    try:
+        yield async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    finally:
+        await engine.dispose()
 
 
 @pytest_asyncio.fixture
@@ -468,6 +478,18 @@ def _payload(project):
     }
 
 
+def _note_success_stats() -> dict:
+    return {
+        "stale_marked": 0,
+        "distinct_section_count": 1,
+        "node_count": 1,
+        "refreshed_count": 1,
+        "failed_count": 0,
+        "skipped_count": 0,
+        "note_status": "persisted",
+    }
+
+
 class TestEndpoints:
     @pytest.mark.asyncio
     async def test_approve_push_revoke_roundtrip(self, db, group, client_for, factory):
@@ -487,7 +509,11 @@ class TestEndpoints:
 
         with patch("app.services.event_bus.event_bus.publish", new=capture), \
              patch("app.core.database.async_session", factory), \
-             patch("app.services.event_bus.event_bus.broadcast_raw"):
+             patch("app.services.event_bus.event_bus.broadcast_raw"), \
+             patch(
+                 "app.services.consol_push_service._refresh_notes",
+                 new=AsyncMock(return_value=_note_success_stats()),
+             ):
             async with client_for(admin) as c:
                 base = (await c.post("/api/consolidation/reports/generate", params={"project_id": gid},
                                      json={"project_id": gid, "year": Y, "applicable_standard": "CAS"})).json()
@@ -533,7 +559,7 @@ class TestEndpoints:
 
                 runs = (await c.get(f"/api/consolidation/{gid}/{Y}/push-runs")).json()["runs"]
                 assert [r["trigger_source"] for r in runs] == ["elimination_revoked", "elimination_approved"]
-                assert runs[0]["trigger_label"] == "撤销审批" and runs[0]["status"] == "succeeded"
+                assert runs[0]["trigger_label"] == "撤销审批" and runs[0]["status"] == "succeeded", runs[0]["warnings"]
         actions = (await db.execute(sa.select(AuditLogEntry.action_type).where(
             AuditLogEntry.object_id == uuid.UUID(eid)))).scalars().all()
         assert sorted(actions) == ["consol.elimination.approve", "consol.elimination.revoke"]
@@ -545,8 +571,13 @@ class TestEndpoints:
         db.add(_entry(group["G"], "IA-1", EliminationEntryType.internal_ar_ap,
                       [("2202", "应付账款", "50", "0"), ("1122", "应收账款", "0", "50")]))
         await db.commit()
+        # 本用例验证端点编排，不重复跑 251×8 章 SQLite SAVEPOINT 压测；附注状态另有专测。
         with patch("app.core.database.async_session", factory), \
-             patch("app.services.event_bus.event_bus.broadcast_raw"):
+             patch("app.services.event_bus.event_bus.broadcast_raw"), \
+             patch(
+                 "app.services.consol_push_service._refresh_notes",
+                 new=AsyncMock(return_value=_note_success_stats()),
+             ):
             async with client_for(admin) as c:
                 trial = await c.get("/api/consolidation/worksheet/report-trial",
                                     params={"project_id": gid, "report_type": "balance_sheet"})
@@ -586,7 +617,7 @@ class TestEndpoints:
 
                 await wait_for_pushes()
                 status = (await c.get(f"/api/consolidation/{gid}/{Y}/push-status")).json()
-                assert status["last_run"]["status"] == "succeeded" and status["is_stale"] is False
+                assert status["last_run"]["status"] == "succeeded" and status["is_stale"] is False, status["last_run"]["warnings"]
                 not_consol = await c.post(f"/api/consolidation/{group['B'].id}/{Y}/push")
                 assert not_consol.status_code == 400
                 bogus = await c.post(f"/api/consolidation/{gid}/{Y}/push", json={"trigger": "elimination_approved"})

@@ -748,7 +748,7 @@ async def test_validate_batch_relation_invalid_is_error(db_session):
 
 @pytest.mark.asyncio
 async def test_validate_batch_self_parent_is_warning_not_error(db_session):
-    """需求 1.5：上级=本企业是提示不是错误（批量没有交互确认，预校验即确认环节）。"""
+    """上级=本企业是提示不是错误；预校验列出必须由执行页逐项确认的清单。"""
     rows = [
         _row("公司乙", _USCC_BRANCH, "乙", 2025, _USCC_BRANCH, "", "子公司"),
         _row("集团", _USCC_ULTIMATE, "集团", 2025, _USCC_ULTIMATE, _USCC_ULTIMATE, ""),
@@ -762,21 +762,27 @@ async def test_validate_batch_self_parent_is_warning_not_error(db_session):
         2: ["上级企业代码与本企业代码相同，将按「本企业就是上级企业」处理（集团顶层企业，不另建上级节点）"],
         3: ["三个代码相同，将按「本企业即为最终控制方（集团总部或母公司）」处理"],
     }
+    assert resp.summary.confirmation_required == 2
+    assert {
+        (item["company_code"], item["kind"])
+        for item in resp.summary.self_reference_confirmations
+    } == {(_USCC_BRANCH, "top"), (_USCC_ULTIMATE, "ultimate")}
 
 
 @pytest.mark.asyncio
-async def test_parse_and_import_accepts_self_parent_as_top(engine):
-    """上级=本企业照常导入：代码原样落库、关系置空、不把自己链成自己的上级。"""
+async def test_parse_and_import_rejects_self_parent_without_plan_confirmation(engine):
+    """兼容单步导入没有确认载荷，不得绕过持久计划的逐项确认。"""
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     rows = [_row("公司乙", _USCC_BRANCH, "乙", 2025, _USCC_BRANCH, "", "分公司")]
     async with factory() as db:
         result = await parse_and_import(_make_import_excel(rows), db)
-        assert result.success_count == 1, result.failures
+        assert result.success_count == 0
+        assert result.fail_count == 1
+        assert result.failures[0].errors == [
+            "三码自引用关系必须先预校验并逐项确认，再执行批量建项"
+        ]
     async with factory() as db:
-        p = await _get_project_by_code(db, _USCC_BRANCH)
-        assert p.parent_company_code == _USCC_BRANCH
-        assert p.relation_to_parent is None
-        assert p.parent_project_id is None
+        assert await _get_project_by_code(db, _USCC_BRANCH) is None
 
 
 async def _group_snapshot(db) -> list[tuple]:
