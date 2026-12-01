@@ -571,6 +571,14 @@ async def execute_pipeline(
             if not headers and sheet.preview_rows:
                 headers = [str(c) for c in sheet.preview_rows[0]] if sheet.preview_rows else []
 
+            # 表头作为 dict key 时重复列会互相覆盖（尤其左借方有值、右贷方为空）。
+            # detector 应先合并多层表头；仍重复时拒绝导入而非静默丢金额。
+            if len(headers) != len(set(headers)):
+                raise ValueError(
+                    f"{filename}!{sheet.sheet_name} 存在重复表头，请先确认列映射："
+                    f"{[h for h in headers if headers.count(h) > 1]}"
+                )
+
             logger.info(
                 "Pipeline %s processing sheet %s!%s: type=%s est=%d cols=%d mapped=%d",
                 job_id, filename, sheet.sheet_name,

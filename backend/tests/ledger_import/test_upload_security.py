@@ -315,3 +315,125 @@ async def test_xlsx_security_scan_uses_seekable_spool_without_unbounded_read(
 
     assert file.read_sizes == [8192]
     assert file.file.tell() == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("magic_mime", [None, "application/zip", "application/vnd.ms-excel.sheet.macroenabled.12", MIME_XLSX])
+async def test_macro_free_xlsm_is_accepted_and_readable(audit_log_calls, monkeypatch, magic_mime):
+    import openpyxl
+    from app.services.ledger_import import upload_security
+    from app.services.ledger_import.detector import detect_file
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["科目编码", "科目名称", "期初余额"])
+    ws.append(["1001", "库存现金", 100])
+    output = io.BytesIO()
+    wb.save(output)
+    content = output.getvalue()
+    monkeypatch.setattr(upload_security, "_try_magic", lambda _: magic_mime)
+    upload = _make_upload("余额表.xlsm", content, "application/vnd.ms-excel.sheet.macroEnabled.12")
+    await validate_upload_safety(upload)
+    assert upload.file.tell() == 0
+    result = detect_file(content, "余额表.xlsm")
+    assert not result.errors
+    assert result.sheets
+    assert [c.value for c in openpyxl.load_workbook(io.BytesIO(content)).active[2]] == ["1001", "库存现金", 100]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("entry,reason", [
+    ("xl/EXTERNALLINKS/externalLink1.xml", "external_links_detected"),
+])
+async def test_xlsm_forbidden_parts_are_rejected(audit_log_calls, entry, reason):
+    upload = _make_upload("unsafe.xlsm", _build_valid_xlsx_bytes({entry: b"payload"}))
+    with pytest.raises(HTTPException) as exc:
+        await validate_upload_safety(upload)
+    assert exc.value.status_code == 400
+    assert audit_log_calls[-1]["details"]["reason"] == reason
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("filename,body", [
+    ("fake.xlsm", b"MZ\x90\x00" + b"x" * 64),
+    ("fake.xlsx", b"MZ\x90\x00" + b"x" * 64),
+    ("fake.zip", b"MZ\x90\x00" + b"x" * 64),
+])
+async def test_spoofed_mime_does_not_override_missing_zip_signature(audit_log_calls, filename, body):
+    file = _make_upload(filename, body, MIME_XLSX)
+    with pytest.raises(HTTPException) as exc:
+        await validate_upload_safety(file)
+    assert exc.value.status_code == 415
+
+
+@pytest.mark.asyncio
+async def test_xlsm_with_macro_under_zip_magic_is_accepted(audit_log_calls, monkeypatch):
+    from app.services.ledger_import import upload_security
+
+    monkeypatch.setattr(upload_security, "_try_magic", lambda _: "application/zip")
+    file = _make_upload("with_macro.xlsm", _build_valid_xlsx_bytes({"xl/vbaProject.bin": b"x"}), "application/zip")
+    await validate_upload_safety(file)
+    assert file.file.tell() == 0
+    assert audit_log_calls[-1]["action"] == "upload_accepted"
+    assert audit_log_calls[-1]["details"]["mime"] == upload_security.MIME_XLSM
+
+
+@pytest.mark.asyncio
+async def test_existing_macro_enabled_workbook_is_accepted_without_execution(audit_log_calls):
+    """真实含 VBA 部件的仓库模板可安全读取，且上传校验不修改原文件。"""
+    from pathlib import Path
+    import hashlib
+    from app.services.ledger_import.detector import detect_file_from_path
+    from app.services.ledger_import.upload_security import MIME_XLSM
+
+    path = Path(__file__).resolve().parents[2] / "wp_templates" / "B" / (
+        "B30-2A 组成部分重要性及审计范围（2021年6月）.xlsm"
+    )
+    original_digest = hashlib.sha256(path.read_bytes()).digest()
+    with path.open("rb") as stream:
+        upload = UploadFile(
+            filename=path.name, file=stream, size=path.stat().st_size,
+        )
+        await validate_upload_safety(upload)
+        assert stream.tell() == 0
+    assert hashlib.sha256(path.read_bytes()).digest() == original_digest
+    assert audit_log_calls[-1]["action"] == "upload_accepted"
+    assert audit_log_calls[-1]["details"]["mime"] == MIME_XLSM
+    detection = detect_file_from_path(str(path))
+    assert detection.sheets and not detection.errors
+
+
+@pytest.mark.asyncio
+async def test_macro_xlsm_with_external_link_still_rejected(audit_log_calls):
+    upload = _make_upload("unsafe.xlsm", _build_valid_xlsx_bytes({
+        "xl/vbaProject.bin": b"macro",
+        "xl/externalLinks/externalLink1.xml": b"<externalLink/>",
+    }))
+    with pytest.raises(HTTPException) as exc:
+        await validate_upload_safety(upload)
+    assert exc.value.status_code == 400
+    assert audit_log_calls[-1]["details"]["reason"] == "external_links_detected"
+
+
+@pytest.mark.asyncio
+async def test_xlsm_zip_bomb_with_macro_still_rejected(audit_log_calls):
+    upload = _make_upload("bomb.xlsm", _build_valid_xlsx_bytes({
+        "xl/vbaProject.bin": b"macro",
+        "xl/worksheets/sheet1.xml": b"0" * (2 * 1024 * 1024),
+    }))
+    with pytest.raises(HTTPException) as exc:
+        await validate_upload_safety(upload)
+    assert exc.value.status_code == 400
+    assert audit_log_calls[-1]["details"]["reason"] == "zip_bomb_suspected"
+
+
+@pytest.mark.asyncio
+async def test_zip_renamed_xlsm_without_workbook_is_rejected(audit_log_calls):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as zf:
+        zf.writestr("payload.txt", "not a workbook")
+    file = _make_upload("fake.xlsm", output.getvalue(), MIME_XLSX)
+    with pytest.raises(HTTPException) as exc:
+        await validate_upload_safety(file)
+    assert exc.value.status_code == 415
+    assert audit_log_calls[-1]["details"]["reason"] == "unsupported_file_type"

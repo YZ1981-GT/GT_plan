@@ -35,6 +35,7 @@ import app.models.core  # noqa: F401
 import app.models.audit_platform_models  # noqa: F401
 import app.models.dataset_models  # noqa: F401
 from app.models.audit_platform_schemas import EventPayload, EventType
+from app.models.audit_platform_models import TbBalance, TbLedger
 from app.models.dataset_models import (
     DatasetStatus,
     ImportEventOutbox,
@@ -207,3 +208,64 @@ async def test_republish_same_dataset_does_not_dispatch_twice(
         await DatasetService.publish_dataset_activated(ds_stub)
 
     assert len(captured_activation_events) == 1, "已 published 的 outbox 行不得再次派发"
+
+
+@pytest.mark.asyncio
+async def test_macro_enabled_xlsm_pipeline_writes_and_activates(
+    session_factory, tmp_path, captured_activation_events,
+):
+    """含 VBA 部件的 xlsm 经上传预检与生产管线写入、激活；不运行宏。"""
+    from app.services.ledger_import.pipeline import execute_pipeline
+    from app.services.ledger_import.upload_security import validate_upload_safety
+    from starlette.datastructures import Headers, UploadFile
+    import zipfile
+
+    sample = create_minimal_sample(tmp_path / "minimal_balance_ledger.xlsm")
+    # 附加真实模板的 VBA 部件到可导入的账套样本，验证上传门和解析器
+    # 只读取表格数据，不执行也不改写宏。真实账套 xlsm 的业务映射另需样本验证。
+    macro_template = Path(__file__).resolve().parents[2] / "wp_templates" / "B" / (
+        "B30-2A 组成部分重要性及审计范围（2021年6月）.xlsm"
+    )
+    with zipfile.ZipFile(macro_template) as source:
+        vba_bytes = source.read("xl/vbaProject.bin")
+    with zipfile.ZipFile(sample, "a") as archive:
+        archive.writestr("xl/vbaProject.bin", vba_bytes)
+    with sample.open("rb") as stream:
+        upload = UploadFile(
+            filename=sample.name, file=stream, size=sample.stat().st_size,
+            headers=Headers({"content-type": "application/vnd.ms-excel.sheet.macroEnabled.12"}),
+        )
+        await validate_upload_safety(upload)
+        assert stream.tell() == 0
+    project_id = uuid.uuid4()
+
+    async def _noop_rebuild(*_args, **_kwargs) -> int:
+        return 0
+
+    with patch("app.core.database.async_session", session_factory), \
+         patch("app.services.ledger_import.pipeline._detect_memory_pressure",
+               return_value=True), \
+         patch("app.services.smart_import_engine.rebuild_aux_balance_summary",
+               _noop_rebuild):
+        result = await execute_pipeline(
+            job_id=uuid.uuid4(), project_id=project_id, year=2025,
+            custom_mapping=None, created_by=None,
+            file_sources=[(sample.name, sample)], force_activate=True,
+        )
+
+    assert result.success and result.dataset_id is not None
+    async with session_factory() as db:
+        dataset = await db.get(LedgerDataset, result.dataset_id)
+        balances = (await db.execute(sa.select(TbBalance).where(
+            TbBalance.dataset_id == result.dataset_id,
+        ))).scalars().all()
+        ledger = (await db.execute(sa.select(TbLedger).where(
+            TbLedger.dataset_id == result.dataset_id,
+        ))).scalars().all()
+
+    assert dataset is not None and dataset.status == DatasetStatus.active
+    assert len(balances) == result.balance_rows > 0
+    assert len(ledger) == result.ledger_rows > 0
+    cash = next(row for row in balances if row.account_code == "1001")
+    assert cash.closing_balance == 120, "期末借方 120 不得被相邻空贷方列覆盖"
+    assert len(captured_activation_events) == 1

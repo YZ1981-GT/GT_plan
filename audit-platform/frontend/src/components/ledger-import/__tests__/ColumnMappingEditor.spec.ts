@@ -305,3 +305,52 @@ describe('6.5 DetectionPreview: unknown 人工改为 balance 后可进入列映�
     expect(sheets[1].table_type).toBe('ledger')
   })
 })
+
+
+describe('DetectionPreview 关键列覆盖与识别证据一致', () => {
+  const stubs = {
+    ...globalStubs,
+    'el-table-column': { template: '<div />', props: ['prop', 'label', 'width'] },
+  }
+
+  function preview(sheet: SheetDetection) {
+    const detectionResult = {
+      files: [{ file_name: sheet.file_name, sheets: [sheet], errors: [] }],
+    } as unknown as LedgerDetectionResult
+    return shallowMount(DetectionPreview, { props: { detectionResult }, global: { stubs } })
+  }
+
+  it('借贷两列替代余额且低于 80 分时按后端关键字段组合统计', () => {
+    const sheet = makeSheet({
+      table_type: 'balance',
+      column_mappings: [makeColumnMatch({ standard_field: 'closing_debit', confidence: 70 })],
+      detection_evidence: {
+        level2: {
+          table_type: 'balance', key_columns_hit: 4, key_columns_total: 6,
+          per_type_scores: { balance: { matched_keys: 4, total_keys: 6 } },
+        },
+      },
+    })
+    const wrapper = preview(sheet)
+    expect((wrapper.vm as any).sheetRows[0]).toMatchObject({ keyColumnsCovered: 4, keyColumnsTotal: 6 })
+  })
+
+  it('人工切换类型时不能显示原余额表的关键列覆盖', () => {
+    const sheet = makeSheet({
+      table_type: 'balance',
+      detection_evidence: {
+        level2: {
+          table_type: 'ledger', key_columns_hit: 0, key_columns_total: 5,
+          per_type_scores: { balance: { matched_keys: 3, total_keys: 6 } },
+        },
+      },
+    })
+    const wrapper = preview(sheet)
+    expect((wrapper.vm as any).sheetRows[0]).toMatchObject({ keyColumnsCovered: 3, keyColumnsTotal: 6 })
+  })
+
+  it('旧版响应缺少证据时不伪造 0/1 缺失', () => {
+    const wrapper = preview(makeSheet({ detection_evidence: {} }))
+    expect((wrapper.vm as any).sheetRows[0]).toMatchObject({ keyColumnsCovered: 0, keyColumnsTotal: 0 })
+  })
+})

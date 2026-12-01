@@ -490,3 +490,27 @@ class TestDetectSkipReasonStability:
         sheet = result.sheets[0]
         # Empty rows → data_start_row 0, empty headers
         assert sheet.data_start_row == 0
+
+
+def test_two_pairs_of_balance_subheaders_are_not_data(tmp_path):
+    """两组借/贷恰为四格时，不能把子标题当数据、覆盖现金期末借方。"""
+    import sys
+    from pathlib import Path
+    from app.services.ledger_import.detector import detect_file_from_path
+    from app.services.ledger_import.identifier import identify
+
+    fixture_dir = Path(__file__).resolve().parents[1] / "fixtures" / "ledger_samples"
+    sys.path.insert(0, str(fixture_dir))
+    from minimal_balance_ledger import create_minimal_sample
+
+    sheet = identify(detect_file_from_path(str(create_minimal_sample(tmp_path / "balance.xlsx"))).sheets[0])
+    assert sheet.data_start_row == 4
+    headers = sheet.detection_evidence["header_cells"]
+    assert headers[4:8] == [
+        "期初余额.借方金额", "期初余额.贷方金额",
+        "期末余额.借方金额", "期末余额.贷方金额",
+    ]
+    assert len(headers) == len(set(headers))
+    assert [m.standard_field for m in sheet.column_mappings[6:8]] == [
+        "closing_debit", "closing_credit",
+    ]

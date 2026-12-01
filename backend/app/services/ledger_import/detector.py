@@ -961,11 +961,18 @@ def _detect_header_row(rows: list[list[str]]) -> tuple[int, list[str]]:
                 and cur_unique >= 3
                 and next_unique >= 2
                 and next_fill >= 0.5
-                and len(bottom_non_empty_cells) > next_unique * 2
+                and len(bottom_non_empty_cells) >= next_unique * 2
+                and (
+                    len({c for c in rows[header_start] if str(c or "").strip()}) < sum(
+                        bool(str(c or "").strip()) for c in rows[header_start]
+                    )
+                    or cur_fill < 0.5  # 稀疏上层分组（含三层表头）
+                )
             ):
                 # 子列重复模式：下行 unique 少（如只有"借方金额/贷方金额"）
                 # 但 fill_ratio 高且有大量重复值 → 典型的分组子列表头
-                # 条件：non_empty 数量 > unique * 2（说明值在重复）
+                # 恰好两组借/贷时 non_empty == unique * 2 也应识别；
+                # 上行必须确有重复分组，避免普通两行文本被误合并。
                 is_merged_candidate = True
 
         if is_merged_candidate:

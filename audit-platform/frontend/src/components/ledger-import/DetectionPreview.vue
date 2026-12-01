@@ -118,11 +118,13 @@
       <el-table-column label="关键列覆盖" width="140" align="center">
         <template #default="{ row }">
           <el-tag
+            v-if="row.keyColumnsTotal > 0"
             :type="row.keyColumnsCovered === row.keyColumnsTotal ? 'success' : 'warning'"
             size="small"
           >
             {{ row.keyColumnsCovered }}/{{ row.keyColumnsTotal }} 关键列{{ row.keyColumnsCovered === row.keyColumnsTotal ? '已识别' : '缺失' }}
           </el-tag>
+          <span v-else>待确认</span>
         </template>
       </el-table-column>
 
@@ -309,12 +311,22 @@ const sheetRows = computed<SheetRow[]>(() => {
   const rows: SheetRow[] = []
   for (const file of props.detectionResult.files) {
     for (const sheet of file.sheets) {
-      const keyMappings = sheet.column_mappings.filter(m => m.column_tier === 'key')
-      const covered = keyMappings.filter(m => m.standard_field && m.confidence >= 80).length
+      const level2 = sheet.detection_evidence?.level2 as {
+        table_type?: string
+        key_columns_hit?: number
+        key_columns_total?: number
+        per_type_scores?: Record<string, { matched_keys?: number; total_keys?: number }>
+      } | undefined
+      // 识别器的关键字段组合包含借/贷列替代净额等规则；不能用
+      // column_tier 数量和 UI 自造的 80 分门槛替代后端判据。
+      // 用户手动修改类型时，取该类型的评分，不能沿用原 L2 胜者。
+      const score = sheet.table_type === level2?.table_type
+        ? { matched_keys: level2.key_columns_hit, total_keys: level2.key_columns_total }
+        : level2?.per_type_scores?.[sheet.table_type]
       rows.push({
         ...sheet,
-        keyColumnsCovered: covered,
-        keyColumnsTotal: Math.max(keyMappings.length, 1),
+        keyColumnsCovered: score?.matched_keys ?? 0,
+        keyColumnsTotal: score?.total_keys ?? 0,
       })
     }
   }

@@ -4,7 +4,8 @@
 
 - MIME + magic number 双重检查（magic number 为主，MIME 仅做辅助参考）
 - 按文件类型限制大小（xlsx ≤ 500MB / csv ≤ 1GB / zip ≤ 200MB）
-- xlsx 内部结构扫描：拒绝宏（`xl/vbaProject.bin`）与外部链接
+- xlsx 内部结构扫描：拒绝伪装在 .xlsx 中的宏；.xlsm 宏仅保留原文件，
+  账套导入只读取单元格值、不运行宏。两种格式均拒绝外部链接
   （`xl/externalLinks/*`）
 - zip bomb 检测：总解压后大小 > 压缩后大小 × 100 视为可疑
 - 所有被拒绝上传写入 `audit_logs`（通过 `audit_logger.log_action`）
@@ -42,6 +43,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+MIME_XLSM = "application/vnd.ms-excel.sheet.macroenabled.12"
 MIME_CSV = "text/csv"
 MIME_ZIP = "application/zip"
 
@@ -49,12 +51,13 @@ MIME_ZIP = "application/zip"
 _MB = 1024 * 1024
 MAX_SIZE_BY_MIME: dict[str, int] = {
     MIME_XLSX: 500 * _MB,
+    MIME_XLSM: 500 * _MB,
     MIME_CSV: 1024 * _MB,
     MIME_ZIP: 200 * _MB,
 }
 
 # 允许的 MIME 白名单（magic number 识别结果必须落在这里）
-ALLOWED_MIMES: frozenset[str] = frozenset({MIME_XLSX, MIME_CSV, MIME_ZIP})
+ALLOWED_MIMES: frozenset[str] = frozenset({MIME_XLSX, MIME_XLSM, MIME_CSV, MIME_ZIP})
 
 # 字节签名（用于 python-magic 不可用时的兜底识别）
 _PK_HEADER = b"PK\x03\x04"  # zip / xlsx / docx 等 OOXML 格式的魔数
@@ -103,7 +106,7 @@ async def validate_upload_safety(
     Raises:
         HTTPException 413: 文件超出大小上限 / 疑似 zip bomb
         HTTPException 415: 不支持的 MIME / 类型
-        HTTPException 400: xlsx 含宏或外部链接
+        HTTPException 400: .xlsx 伪装宏或 Excel 含外部链接
     """
     filename = file.filename or "unknown"
     declared_mime = (file.content_type or "").lower().strip()
@@ -156,9 +159,9 @@ async def validate_upload_safety(
             limit_bytes=detected.size_limit,
         )
 
-    # 3. xlsx/zip 结构扫描直接读取 UploadFile 的 seekable spool；只解析 central
+    # 3. Excel/ZIP 结构扫描直接读取 UploadFile 的 seekable spool；只解析 central
     # directory，不再为 500MB 文件创建第二份完整 bytes。
-    if detected.mime in (MIME_XLSX, MIME_ZIP):
+    if detected.mime in (MIME_XLSX, MIME_XLSM, MIME_ZIP):
         try:
             infos, measured_size = await asyncio.to_thread(
                 _read_zip_infos,
@@ -234,83 +237,38 @@ async def validate_upload_safety(
 def _detect_type(head: bytes, filename: str, declared_mime: str) -> _DetectedType:
     """综合 magic number / 字节签名 / 扩展名识别 MIME。"""
 
+    # 文件扩展名必须与真实 ZIP 签名对应；客户端 MIME 不能单独放行。
+    lower_name = filename.lower()
+    if head.startswith(_PK_HEADER) and lower_name.endswith((".xlsx", ".xlsm", ".zip")):
+        mime = MIME_XLSM if lower_name.endswith(".xlsm") else (
+            MIME_XLSX if lower_name.endswith(".xlsx") else MIME_ZIP
+        )
+        return _DetectedType(mime, "signature+ext", MAX_SIZE_BY_MIME[mime])
+
     # 1. 尝试 python-magic（若可用）
     magic_mime = _try_magic(head)
     if magic_mime:
         # magic 优先：xlsx 通常识别为 `application/vnd.openxmlformats-...`
         # 或 `application/zip`（旧版 libmagic）；csv 识别为 `text/plain` 或
         # `text/csv`
-        if magic_mime in ALLOWED_MIMES:
+        if magic_mime == MIME_CSV and lower_name.endswith((".csv", ".tsv")) and _looks_like_text(head):
             return _DetectedType(
                 mime=magic_mime,
                 detected_by="magic",
                 size_limit=MAX_SIZE_BY_MIME[magic_mime],
             )
-        # text/plain + .csv 扩展名 → 视为 csv
-        if magic_mime.startswith("text/") and filename.lower().endswith(".csv"):
+        # text/plain + 文本扩展名，仍须确认实际内容是文本
+        if magic_mime.startswith("text/") and lower_name.endswith((".csv", ".tsv")) and _looks_like_text(head):
             return _DetectedType(
                 mime=MIME_CSV,
                 detected_by="magic+ext",
                 size_limit=MAX_SIZE_BY_MIME[MIME_CSV],
             )
-        # application/zip + .xlsx 扩展名 → 视为 xlsx（后续 zip 扫描会
-        # 进一步确认内部结构）
-        if magic_mime == MIME_ZIP and filename.lower().endswith(".xlsx"):
-            return _DetectedType(
-                mime=MIME_XLSX,
-                detected_by="magic+ext",
-                size_limit=MAX_SIZE_BY_MIME[MIME_XLSX],
-            )
-
-    # 2. 字节签名兜底
-    lower_name = filename.lower()
     if head.startswith(_PK_HEADER):
-        # PK\x03\x04 = zip 家族（包括 xlsx/docx/pptx/zip）
-        if lower_name.endswith(".xlsx"):
-            return _DetectedType(
-                mime=MIME_XLSX,
-                detected_by="signature+ext",
-                size_limit=MAX_SIZE_BY_MIME[MIME_XLSX],
-            )
-        if lower_name.endswith(".zip"):
-            return _DetectedType(
-                mime=MIME_ZIP,
-                detected_by="signature+ext",
-                size_limit=MAX_SIZE_BY_MIME[MIME_ZIP],
-            )
-        # 其他 OOXML / zip 家族（.docx/.pptx/.jar 等）走 ZIP 类但 MIME 不在白名单
-        # → 让上层按 MIME 白名单拒掉
-        return _DetectedType(
-            mime="application/zip-container",
-            detected_by="signature",
-            size_limit=MAX_SIZE_BY_MIME[MIME_ZIP],
-        )
-
-    # 3. 文本识别（csv 无 magic number，按可打印率 + 扩展名）
-    if lower_name.endswith(".csv"):
-        if _looks_like_text(head):
-            return _DetectedType(
-                mime=MIME_CSV,
-                detected_by="extension+text",
-                size_limit=MAX_SIZE_BY_MIME[MIME_CSV],
-            )
-
-    # 4. 其他 → 未知（让白名单拦截）
-    # 声明为 xlsx/zip 但字节签名对不上 → 明确视为非法（而非让它走到 zip scan 被
-    # 误判为 corrupted_zip），给前端返回清晰的 415 unsupported_file_type
-    if declared_mime in (MIME_XLSX, MIME_ZIP):
-        return _DetectedType(
-            mime="application/octet-stream",
-            detected_by="signature-mismatch",
-            size_limit=MAX_SIZE_BY_MIME[MIME_XLSX],
-        )
-
-    mime = declared_mime if declared_mime in ALLOWED_MIMES else "application/octet-stream"
-    return _DetectedType(
-        mime=mime,
-        detected_by="declared" if declared_mime else "unknown",
-        size_limit=MAX_SIZE_BY_MIME.get(mime, MAX_SIZE_BY_MIME[MIME_XLSX]),
-    )
+        return _DetectedType("application/zip-container", "signature", MAX_SIZE_BY_MIME[MIME_ZIP])
+    if lower_name.endswith((".csv", ".tsv")) and _looks_like_text(head):
+        return _DetectedType(MIME_CSV, "extension+text", MAX_SIZE_BY_MIME[MIME_CSV])
+    return _DetectedType("application/octet-stream", "signature-mismatch", MAX_SIZE_BY_MIME[MIME_XLSX])
 
 
 def _try_magic(head: bytes) -> Optional[str]:
@@ -351,11 +309,7 @@ def _looks_like_text(head: bytes) -> bool:
 # ---------------------------------------------------------------------------
 
 
-# xlsx 内部禁用路径（全大小写视为等价；zip 条目大小写敏感，这里保持原样匹配）
-_FORBIDDEN_XLSX_ENTRIES = (
-    "xl/vbaProject.bin",
-    "xl/vbaproject.bin",  # 大小写变种
-)
+# 外部链接始终禁止；宏仅在伪装为 .xlsx 时拒绝。
 _FORBIDDEN_XLSX_PREFIXES = (
     "xl/externalLinks/",
     "xl/externallinks/",
@@ -388,18 +342,35 @@ async def _scan_zip_structure(
     project_id: Optional[UUID],
     ip_address: Optional[str],
 ) -> None:
-    """检查已读取的 ZIP 元数据中的宏、外部链接与压缩比。"""
+    """检查工作簿骨架、.xlsx 宏伪装、外部链接与压缩比。"""
     names = [zi.filename for zi in infos]
 
-    # xlsx 宏 / 外部链接
-    if declared_mime == MIME_XLSX:
+    # Excel 不能仅靠 ZIP 文件头与扩展名判断，至少应有工作簿骨架。
+    if declared_mime in (MIME_XLSX, MIME_XLSM):
+        normalized = {name.replace("\\", "/").lower() for name in names}
+        if not {"[content_types].xml", "xl/workbook.xml"} <= normalized:
+            await _reject(
+                status=415,
+                reason="unsupported_file_type",
+                message="不是有效的 Excel 工作簿结构",
+                filename=filename,
+                mime=declared_mime,
+                size=total_size,
+                user_id=user_id,
+                project_id=project_id,
+                ip_address=ip_address,
+            )
+
+    # .xlsx 不能携带 VBA；.xlsm 可以包含宏，但账套导入只读取单元格值，绝不执行宏。
+    # 外链仍拒绝，两种格式均须经过压缩比和工作簿结构检查。
+    if declared_mime in (MIME_XLSX, MIME_XLSM):
         for name in names:
-            lower = name.lower()
-            if lower == "xl/vbaproject.bin":
+            lower = name.replace("\\", "/").lower()
+            if lower == "xl/vbaproject.bin" and declared_mime == MIME_XLSX:
                 await _reject(
                     status=400,
                     reason="macro_detected",
-                    message="禁止含宏（vbaProject.bin）的 Excel 文件",
+                    message="宏文件请使用 .xlsm 格式，不能伪装为 .xlsx",
                     filename=filename,
                     mime=declared_mime,
                     size=total_size,
@@ -523,6 +494,7 @@ __all__ = [
     "MAX_SIZE_BY_MIME",
     "ZIP_BOMB_RATIO",
     "MIME_XLSX",
+    "MIME_XLSM",
     "MIME_CSV",
     "MIME_ZIP",
 ]
