@@ -247,6 +247,12 @@ export function useI5FormData(
     return source ? iCycleQueryCodes(source, 'I5') : []
   }
 
+  /** 合并一个 responses 对象（{item_id: {...}}）到目标 Map —— 与 H 类宿主同款 */
+  function _mergeResponses(map: Map<string, ChecklistItem>, src: any): void {
+    if (!src || typeof src !== 'object') return
+    for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } as ChecklistItem : { item_id: k, remark: v } as ChecklistItem)
+  }
+
   async function selfLoad(): Promise<void> {
     if (!wpId.value) {
       isLoading.value = false
@@ -255,12 +261,13 @@ export function useI5FormData(
     isLoading.value = true
     try {
       const html = options?.htmlData?.value
-      if (html?.allResponses) {
+      if (html) {
+        // 🔴 后端 render 把数据放在 responses_snapshot，allResponses 可能为空；
+        //    先合并 allResponses 再合并 responses_snapshot（后写胜出，与 H 类同款）。
         const map = new Map<string, ChecklistItem>()
-        for (const [k, v] of Object.entries(html.allResponses)) {
-          map.set(k, v as ChecklistItem)
-        }
-        allResponses.value = map
+        _mergeResponses(map, html.allResponses)
+        _mergeResponses(map, html.responses_snapshot)
+        if (map.size > 0) allResponses.value = map
         renderMeta.value = html
       } else {
         const res = await http.get(`/api/workpapers/${wpId.value}/render-config`, {
@@ -277,11 +284,8 @@ export function useI5FormData(
         const map = new Map<string, ChecklistItem>()
         if (data?.sheets && Array.isArray(data.sheets)) {
           for (const sheet of data.sheets) {
-            if (sheet.html_data?.allResponses) {
-              for (const [k, v] of Object.entries(sheet.html_data.allResponses)) {
-                map.set(k, v as ChecklistItem)
-              }
-            }
+            _mergeResponses(map, sheet.html_data?.allResponses)
+            _mergeResponses(map, sheet.html_data?.responses_snapshot)
           }
         }
         allResponses.value = map
