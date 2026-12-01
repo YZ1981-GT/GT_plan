@@ -24,6 +24,14 @@ vi.mock('@/services/apiProxy', () => ({
   },
 }))
 
+// 🔴 2026-12-01：`utils/http` 的拦截器会调真实 NProgress，`done()` 里排一个 setTimeout；
+//    用例结束、环境拆掉之后那个定时器才触发 ⇒ `NProgress.remove` 里 `document is not defined`
+//    成为 **unhandled error**，vitest 即使 0 failed 也退出 1（CI frontend-build 的 2 errors
+//    就出自本文件）。与另外 10 余个 spec 同一写法：把进度条整个替掉，不留定时器。
+vi.mock('nprogress', () => ({
+  default: { start: vi.fn(), done: vi.fn(), inc: vi.fn(), configure: vi.fn(), remove: vi.fn() },
+}))
+
 vi.mock('element-plus', async () => {
   const actual = await vi.importActual('element-plus')
   return {

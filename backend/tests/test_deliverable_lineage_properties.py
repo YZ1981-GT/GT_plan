@@ -38,6 +38,30 @@ st_uuid = st.builds(uuid.uuid4)
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 
+class _SavepointStub:
+    """`AsyncSession.begin_nested()` 的返回物替身（异步上下文管理器）。
+
+    🔴 真 `AsyncSession.begin_nested()` 是**同步**方法、返回 `AsyncSessionTransaction`；
+    `AsyncMock()` 会把它变成协程，于是生产代码里的 `async with db.begin_nested():`
+    报 `'coroutine' object does not support the asynchronous context manager protocol`。
+    `deps.require_project_access` 的「部门负责人只读兜底」查询就用它做 SAVEPOINT 隔离
+    （查询失败 fail-closed，不让失败语句把调用方事务留在 aborted）。
+    与同文件里 `get_bind` 必须用 `MagicMock` 是同一类坑。
+    """
+
+    async def __aenter__(self) -> "_SavepointStub":
+        return self
+
+    async def __aexit__(self, *_exc: object) -> bool:
+        return False
+
+
+def _attach_savepoint_stub(mock_db: AsyncMock) -> AsyncMock:
+    """给 mock session 补上同步的 `begin_nested`（每次调用给一个新的上下文管理器）。"""
+    mock_db.begin_nested = MagicMock(side_effect=lambda *_a, **_k: _SavepointStub())
+    return mock_db
+
+
 def _make_mock_db_with_note(
     *,
     note_id: uuid.UUID,
@@ -1831,6 +1855,8 @@ async def test_property_24_writeback_permission_gate(
     mock_bind.dialect = MagicMock()
     mock_bind.dialect.name = "postgresql"
     mock_db.get_bind = MagicMock(return_value=mock_bind)
+    # 非 admin 走「部门负责人只读兜底」那段，生产代码在 SAVEPOINT 里查可见集
+    _attach_savepoint_stub(mock_db)
 
     # For non-admin, the permission check queries project_users → return None (no access)
     mock_result = MagicMock()

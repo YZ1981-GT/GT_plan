@@ -4854,6 +4854,17 @@ jobs:
       - name: Mutation check T23 family (retired baselines must stay load-bearing)
         if: steps.scope.outputs.run == 'true'
         run: python backend/scripts/check/mutate_task23_baseline_guards.py
+      # 🔴 2026-12-01：T23 脚本把逐条判定**只写进报告文件**、stdout 一个字都不打
+      #    ⇒ 它在 CI 上失败时日志里只有 `exit code 1`，既看不出是哪条变异、也看不出是
+      #    GREEN / WRONG-TEST / ANCHOR-MISS / 还原漂移中的哪一态（本次 366a75855 实测）。
+      #    失败时把两份报告打出来：没有诊断的门禁等于逼人重跑猜谜。
+      - name: Dump mutation reports (diagnostics on failure)
+        if: failure() && steps.scope.outputs.run == 'true'
+        run: |
+          for f in tmp_mutate_trim_report.txt tmp_t23_mutate_report.txt; do
+            echo "===== $f ====="
+            if [ -f "$f" ]; then cat "$f"; else echo "(未生成)"; fi
+          done
 
   procedure-trim-intelligence-frontend:
     # 程序裁剪与人员委派智能化 —— 前端纯函数守卫 + 跨前后端交叉锁死

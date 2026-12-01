@@ -55,6 +55,35 @@ def sha256_and_size(abs_path: Path) -> tuple[str, int]:
     return h.hexdigest(), size
 
 
+def artifact_integrity_variants(abs_path: Path) -> list[tuple[str, int]]:
+    """同一产物在不同平台检出后可能的 ``(sha256, size)``，按「原字节 → LF → CRLF」去重返回。
+
+    🔴 2026-12-01：产物是文本（json / txt / xml / md），git 按各平台的 eol 配置改写换行 ——
+    仓库 blob 存 LF，Windows 工作树检出成 CRLF。本模块记录的 ``sha256`` / ``size`` 是**录制那台
+    机器的字节**，于是「Windows 上录、Linux 上校验」必然不符：实测 43 个产物里 29 个只差换行
+    （如 ``wp_bound_entry_coverage.snapshot.json`` CRLF 938025 B / LF 908180 B），
+    ``python -m app.security.evidence_manifest`` 在 Linux 上恒报 58 个问题，是**结构性永假门禁**
+    而非真实完整性信号（同一命令在 Windows 检出上恒 OK）。
+
+    这里只容忍换行形态：任何**实质内容**改动（增删字符、改值）在三种形态下都算不上，照旧报错。
+    ``(sha, size)`` 必须成对命中，避免「哈希对上了、尺寸却是别的形态」这种半匹配蒙过去。
+    """
+    raw = Path(abs_path).read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
+    crlf = lf.replace(b"\n", b"\r\n")
+    out: list[tuple[str, int]] = []
+    for data in (raw, lf, crlf):
+        pair = (hashlib.sha256(data).hexdigest(), len(data))
+        if pair not in out:
+            out.append(pair)
+    return out
+
+
+def artifact_matches_record(abs_path: Path, recorded_sha: Any, recorded_size: Any) -> bool:
+    """记录值是否与产物当前内容相符（容忍换行形态差异，见 `artifact_integrity_variants`）。"""
+    return (recorded_sha, recorded_size) in artifact_integrity_variants(abs_path)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -229,17 +258,14 @@ def precheck(
             if not abs_path.exists():
                 problems.append(f"run {rid}: artifact missing on disk: {rel}")
                 continue
+            if artifact_matches_record(abs_path, art.get("sha256"), art.get("size")):
+                continue
             sha, size = sha256_and_size(abs_path)
-            if art.get("sha256") != sha:
-                problems.append(
-                    f"run {rid}: SHA-256 mismatch for {rel} "
-                    f"(recorded {art.get('sha256')}, recomputed {sha})"
-                )
-            if art.get("size") != size:
-                problems.append(
-                    f"run {rid}: size mismatch for {rel} "
-                    f"(recorded {art.get('size')}, recomputed {size})"
-                )
+            problems.append(
+                f"run {rid}: artifact content mismatch for {rel} "
+                f"(recorded sha256={art.get('sha256')} size={art.get('size')}, "
+                f"recomputed sha256={sha} size={size}；换行形态差异已被容忍，故这是实质内容变化)"
+            )
     return problems
 
 

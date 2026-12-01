@@ -36,6 +36,7 @@ from app.security.evidence_manifest import (
     MANIFEST_PATH,
     SCHEMA_PATH,
     SPEC_DIR,
+    artifact_matches_record,
     is_unsafe_rel_path,
     load_manifest,
     sha256_and_size,
@@ -115,16 +116,14 @@ def _verify_run_artifacts(run: dict[str, Any], spec_dir: Path, problems: list[st
         if not abs_path.exists():
             problems.append(f"[15.9] run {rid}: artifact 缺失: {rel}")
             continue
-        sha, size = sha256_and_size(abs_path)
-        if art.get("sha256") != sha:
+        # 换行形态（LF blob ↔ Windows CRLF 检出）不算内容变化，见
+        # `evidence_manifest.artifact_integrity_variants`；实质内容改动照旧打红。
+        if not artifact_matches_record(abs_path, art.get("sha256"), art.get("size")):
+            sha, size = sha256_and_size(abs_path)
             problems.append(
-                f"[15.7/15.11] run {rid}: SHA-256 不符 {rel} "
-                f"(记录 {art.get('sha256')}, 重算 {sha})"
-            )
-        if art.get("size") != size:
-            problems.append(
-                f"[15.8/15.11] run {rid}: size 不符 {rel} "
-                f"(记录 {art.get('size')}, 重算 {size})"
+                f"[15.7/15.8/15.11] run {rid}: artifact 内容不符 {rel} "
+                f"(记录 sha256={art.get('sha256')} size={art.get('size')}, "
+                f"重算 sha256={sha} size={size})"
             )
         checked += 1
     return checked

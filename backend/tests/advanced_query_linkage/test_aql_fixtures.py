@@ -36,6 +36,43 @@ def test_require_pg_only_fails_unmarked_node_and_passes_marked_one() -> None:
 
 
 @pytest.mark.pg_only
+async def test_insert_statement_covers_every_required_column_of_this_database(pg_rollback_session) -> None:
+    """自建项目的裸 SQL 必须覆盖**目标库现算**的全部「NOT NULL 且无默认值」列。
+
+    🔴 2026-12-01：原实现把必填列写死成 5 个（现算于共享开发库）。CI 的空库按 ORM `create_all`
+    建表，`projects.consol_level` 在那里是 NOT NULL 无默认值（共享库里是 nullable + DEFAULT 1）
+    ⇒ 同一段夹具在 CI 上必 `NotNullViolationError`。本条按库现算，两种库都适用。
+    """
+    from tests.advanced_query_linkage import writable_projects as wp
+
+    required = {r[0] for r in await pg_rollback_session.execute(wp._REQUIRED_COLUMNS_SQL)}
+    assert required, "现算必填列为空 ⇒ 查询口径坏了（这张表至少 id/name 是 NOT NULL 无默认值）"
+    statement = str(await wp._insert_statement(pg_rollback_session))
+    missing = sorted(c for c in required if c not in statement)
+    assert not missing, f"INSERT 漏了本库的必填列：{missing}"
+    for caller_column in wp._CALLER_COLUMN_EXPRESSIONS:
+        assert caller_column in statement, f"调用方指定的列 {caller_column} 未出现在 INSERT 里"
+    # 真的能插进去（上一条只看语句文本，不能证明值也对）
+    pid, name = await wp.insert_test_project(pg_rollback_session, name_suffix="必填列现算自检")
+    stored = (await pg_rollback_session.execute(
+        text("SELECT name FROM projects WHERE id = :pid"), {"pid": pid})).scalar_one()
+    assert stored == name
+
+
+@pytest.mark.pg_only
+async def test_unregistered_required_column_fails_closed(pg_rollback_session, monkeypatch) -> None:
+    """现算出的必填列没有登记值时必须当场报错 —— 不许替未知列猜值（反向自检）。"""
+    from tests.advanced_query_linkage import writable_projects as wp
+
+    required = {r[0] for r in await pg_rollback_session.execute(wp._REQUIRED_COLUMNS_SQL)}
+    victim = sorted(required & wp._REQUIRED_COLUMN_EXPRESSIONS.keys())[0]
+    pruned = {k: v for k, v in wp._REQUIRED_COLUMN_EXPRESSIONS.items() if k != victim}
+    monkeypatch.setattr(wp, "_REQUIRED_COLUMN_EXPRESSIONS", pruned)
+    with pytest.raises(AssertionError, match=victim):
+        await wp._insert_statement(pg_rollback_session)
+
+
+@pytest.mark.pg_only
 async def test_rollback_session_commit_only_releases_a_savepoint(pg_rollback_session, gold) -> None:
     # 插入走显式列裸 SQL：ORM 声明的列可以领先于共享库（2026-11-01 缺 `projects.amount_unit` 时
     # `session.add(Project(...))` 当场 UndefinedColumnError），见 `writable_projects` 模块说明。

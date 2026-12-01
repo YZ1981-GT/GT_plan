@@ -11,9 +11,15 @@ ORM 模型声明的列可以**领先于**共享库的实际结构。2026-11-01 �
 2026-11-03 21:48（北京时间）共享库已由他人迁到 V251，`amount_unit` 现已存在（V236 / V248 / V249 仍缺，
 不在 `projects` 上）。具体缺哪一列会变，「ORM 可领先于共享库」这个机理不会变 ⇒ 夹具继续只写显式列。
 
-所以这里用**显式列**的裸 SQL 插入，只写「NOT NULL 且无默认值」的那几列加调用方指定的几列：
-`id` / `name` / `client_name` / `status` / `version`（现算这 5 列是 NOT NULL 且无 DB 默认值），
+所以这里用**显式列**的裸 SQL 插入，只写「NOT NULL 且无默认值」的那些列加调用方指定的几列，
 其余列交给数据库默认值。这样 ORM 再加多少列都与夹具无关。
+
+🔴 2026-12-01：必填列**按目标库现算**，不能写死一张清单 —— 同一套代码建出来的库并不一样：
+共享开发库里 `projects.consol_level` 是 `nullable + DEFAULT 1`，而 CI 的空库引导
+（`init_tables.py` 的 ORM `create_all` + 迁移）按 ORM 声明 `Mapped[int]`（`core.py` 只给了
+Python 侧 `default=1`、没有 `server_default`）建成 **NOT NULL 且无默认值** ⇒ 写死「这 5 列」
+的旧口径在 CI 上必然 `NotNullViolationError`（2026-12-01 实测 `test_aqf_task10_freshness_pg`
+就是这么红的）。现算之后两种库都能用；现算出来的必填列若没有登记值，显式报错（不猜值）。
 
 所有写入都在 `pg_rollback_session` 的回滚事务里，结束整体回滚；名称一律带【测试】前缀。
 """
@@ -27,10 +33,45 @@ from sqlalchemy.ext.asyncio import AsyncSession
 #: 自建项目名称前缀（共享库里凡以此开头的行都是测试残留，便于事后对账）
 TEST_NAME_PREFIX = "【测试】aql"
 
-_INSERT_PROJECT = sa.text(
-    "INSERT INTO projects (id, name, client_name, status, version, audit_year, report_scope, template_type) "
-    "VALUES (:id, :name, :client_name, CAST(:status AS projectstatus), 1, :audit_year, :report_scope, :template_type)"
+#: 现算「NOT NULL 且无 DB 默认值」的列（= 裸 SQL 必须显式写的列）
+_REQUIRED_COLUMNS_SQL = sa.text(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' "
+    "AND table_name = 'projects' AND is_nullable = 'NO' AND column_default IS NULL "
+    "AND is_generated = 'NEVER'"
 )
+
+#: 必填列 → 值表达式。键覆盖两种库现算出来的必填列；缺键即报错，不替未知列猜值。
+_REQUIRED_COLUMN_EXPRESSIONS: dict[str, str] = {
+    "id": ":id",
+    "name": ":name",
+    "client_name": ":client_name",
+    "status": "CAST(:status AS projectstatus)",
+    "version": "1",
+    "consol_level": "1",  # 顶层单体项目即第 1 层（与 ORM 的 Python 侧 default=1 同值）
+}
+
+#: 调用方可指定的列：一律显式写入，便于用例控制取数口径（都可空，与必填列无关）
+_CALLER_COLUMN_EXPRESSIONS: dict[str, str] = {
+    "audit_year": ":audit_year",
+    "report_scope": ":report_scope",
+    "template_type": ":template_type",
+}
+
+
+async def _insert_statement(session: AsyncSession) -> sa.TextClause:
+    """按目标库现算的必填列拼 INSERT（结果不缓存：同一进程可能连不同的库）。"""
+    required = {r[0] for r in await session.execute(_REQUIRED_COLUMNS_SQL)}
+    unknown = sorted(required - _REQUIRED_COLUMN_EXPRESSIONS.keys())
+    if unknown:
+        raise AssertionError(
+            "projects 新增了 NOT NULL 且无默认值的列，夹具不替它猜值："
+            f"{unknown} —— 请在 _REQUIRED_COLUMN_EXPRESSIONS 里登记合适的值"
+        )
+    columns = {name: expr for name, expr in _REQUIRED_COLUMN_EXPRESSIONS.items() if name in required}
+    columns.update(_CALLER_COLUMN_EXPRESSIONS)
+    return sa.text(
+        f"INSERT INTO projects ({', '.join(columns)}) VALUES ({', '.join(columns.values())})"
+    )
 
 
 async def insert_test_project(
@@ -49,7 +90,7 @@ async def insert_test_project(
     pid = uuid.uuid4()
     name = f"{TEST_NAME_PREFIX} {name_suffix} {pid.hex[:8]}"
     await session.execute(
-        _INSERT_PROJECT,
+        await _insert_statement(session),
         {
             "id": pid,
             "name": name,
