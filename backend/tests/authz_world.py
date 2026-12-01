@@ -8,15 +8,15 @@
             yield w
 
 一、数据
-- SQLite 内存库（``StaticPool``，同一条连接）只建六张表：users / projects / project_users / staff_members /
-  project_assignments / disclosure_notes。外键只保留指向这六张表的。模型里用 ``postgresql_where`` 声明的部分索引，
+- SQLite 内存库（``StaticPool``，同一条连接）只建七张表：users / sys_dept / projects / project_users / staff_members /
+  project_assignments / disclosure_notes。外键只保留指向这七张表的。模型里用 ``postgresql_where`` 声明的部分索引，
   在 SQLite 上按同样的列与条件重建为部分索引（``create_all`` 在 SQLite 上建出的唯一索引不带删除条件，会误拒 PG 上合法的
   「一条已删除行 + 一条现行行」）。
 - 端点要读的业务表经可选参数 ``extra_tables`` 补建（``sqlite_world(monkeypatch, extra_tables=(...))``，PG 版同名参数）：
-  建在六张表之后、按外键依赖排序，外键只保留指向本次所建表的，PG 上所需枚举类型同样在临时 schema 内新建。缺省不补建
-  （仍只有六张表）。缺表即该用例失败，不降级跳过。
+  建在七张表之后、按外键依赖排序，外键只保留指向本次所建表的，PG 上所需枚举类型同样在临时 schema 内新建。缺省不补建
+  （仍只有七张表）。缺表即该用例失败，不降级跳过。
 - PG 同构版 ``pg_world``（供 ``pg_only`` 用例）：同一事务内建临时 schema，``SET LOCAL search_path`` 只含该 schema，用同一份
-  建表函数建同样的六张表（枚举类型按 ORM 声明的取值在临时 schema 内新建）。会话以 SAVEPOINT 方式加入该事务，端点里的
+  建表函数建同样的七张表（枚举类型按 ORM 声明的取值在临时 schema 内新建）。会话以 SAVEPOINT 方式加入该事务，端点里的
   ``commit`` 只释放保存点；结束时整体回滚，不留任何对象。连接串只取进程环境变量 ``DATABASE_URL``。
 - 目标项目（固定 id ``TARGET_PROJECT_ID``）在建世界时建好：未归档、未合并锁定、未删除。id 固定，五种身份各在独立的世界里
   也能对同一路径发同一请求（需求 12.2）。
@@ -86,7 +86,7 @@ import app.services.eqcr_resolver as eqcr_resolver
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.base import PermissionLevel, ProjectStatus, ProjectUserRole, UserRole
-from app.models.core import Project, ProjectUser, User
+from app.models.core import Department, Project, ProjectUser, User
 from app.models.report_models import DisclosureNote
 from app.models.staff_models import ProjectAssignment, StaffMember
 
@@ -98,11 +98,10 @@ TARGET_NOTE_ID = uuid.UUID("5a1d0c3e-7b2f-4e61-9c84-2f0d6b9a1e03")  # 目标项�
 
 # 按外键依赖先后排列：建表时依次建，被引用的表在前
 WORLD_TABLES: tuple[Table, ...] = (
-    User.__table__, Project.__table__, ProjectUser.__table__,
+    User.__table__, Department.__table__, Project.__table__, ProjectUser.__table__,
     StaffMember.__table__, ProjectAssignment.__table__, DisclosureNote.__table__,
 )
 WORLD_TABLE_NAMES: frozenset[str] = frozenset(table.name for table in WORLD_TABLES)
-
 # 需求 12.2 五种标准身份与 12.4 三种补充情形；键即 AuthzWorld 上的方法名
 IDENTITY_LABELS: dict[str, str] = {
     "edit_member": "① edit 级成员（manager, edit）",
@@ -118,7 +117,6 @@ STANDARD_IDENTITIES: tuple[str, ...] = (
     "edit_member", "review_member", "readonly_member", "non_member", "project_eqcr",
 )
 SUPPLEMENTARY_IDENTITIES: tuple[str, ...] = ("archived_edit_member", "qc_review_member", "admin_non_member")
-
 # 不可替换的生产门禁（需求 12.1 第三项）。新增门禁形态时在此登记，并把它所在的模块加进 _GUARDED_MODULES。
 PRODUCTION_GATES: tuple[str, ...] = (
     "app.deps.require_project_access",
@@ -161,7 +159,7 @@ def _referred_table(fk: ForeignKeyConstraint) -> str:
 def _enum_types(tables: Iterable[Table] = WORLD_TABLES) -> dict[str, tuple[str, ...]]:
     """所建表用到的原生枚举类型：类型名 → ORM 声明的取值（PG 上在临时 schema 内新建）。
 
-    非原生枚举（``native_enum=False``）在 PG 上建成 VARCHAR，不需要类型；六张表的枚举都是原生且有名字的。
+    非原生枚举（``native_enum=False``）在 PG 上建成 VARCHAR，不需要类型；七张表的枚举都是原生且有名字的。
     """
     found: dict[str, tuple[str, ...]] = {}
     for table in tables:
@@ -174,7 +172,7 @@ def _enum_types(tables: Iterable[Table] = WORLD_TABLES) -> dict[str, tuple[str, 
 
 
 def world_tables(extra_tables: Iterable[Table] = ()) -> tuple[Table, ...]:
-    """本次要建的表：六张表在前（原顺序），``extra_tables`` 去掉重复与六张表后按外键依赖排序追加。"""
+    """本次要建的表：七张表在前（原顺序），``extra_tables`` 去掉重复与七张表后按外键依赖排序追加。"""
     extras = {table.name: table for table in extra_tables if table.name not in WORLD_TABLE_NAMES}
     return (*WORLD_TABLES, *sort_tables(extras.values()))
 
@@ -192,9 +190,9 @@ def _index_statement(index: Index, dialect: str) -> CreateIndex | str:
 
 
 def create_world_schema(conn: Connection, extra_tables: Iterable[Table] = ()) -> None:
-    """在 ``conn`` 上建权限世界的六张表及 ``extra_tables``（供 ``AsyncConnection.run_sync`` 调用）。
+    """在 ``conn`` 上建权限世界的七张表及 ``extra_tables``（供 ``AsyncConnection.run_sync`` 调用）。
 
-    PG 建表时就校验外键目标：六张表里指向补建表的外键（如 disclosure_notes → working_paper）在全部表建完后再
+    PG 建表时就校验外键目标：七张表里指向补建表的外键（如 disclosure_notes → working_paper）在全部表建完后再
     ``ALTER TABLE … ADD`` 补上；SQLite 建表时不校验外键目标，照旧内联。缺省（不补建）时 DDL 与原先逐句相同。
     """
     tables = world_tables(extra_tables)
@@ -747,7 +745,7 @@ class AuthzWorld:
 async def sqlite_world(
     monkeypatch: pytest.MonkeyPatch, *, extra_tables: Iterable[Table] = (),
 ) -> AsyncIterator[AuthzWorld]:
-    """SQLite 内存库版权限世界（``extra_tables``：六张表之外要补建的表）。"""
+    """SQLite 内存库版权限世界（``extra_tables``：七张表之外要补建的表）。"""
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
     try:
         async with engine.begin() as conn:

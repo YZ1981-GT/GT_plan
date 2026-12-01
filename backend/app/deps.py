@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db, set_rls_context
@@ -326,7 +327,19 @@ async def assert_project_permission(
         # 仅授予 readonly：更高操作（review/edit）仍需真实成员行，避免越权写。
         from app.services.dept_head_visibility_service import dept_head_visible_project_ids
 
-        dept_pids = await dept_head_visible_project_ids(current_user, db)
+        try:
+            # 部门负责人是额外的 readonly 授权来源；查询失败时必须 fail-closed 为「不授予」，
+            # 且用 SAVEPOINT 隔离，避免 PG 的失败语句把调用方事务留在 aborted 状态。
+            async with db.begin_nested():
+                dept_pids = await dept_head_visible_project_ids(current_user, db)
+        except SQLAlchemyError as exc:
+            logger.warning(
+                "部门负责人可见集查询失败，按无额外权限处理 user=%s project=%s: %s",
+                current_user.id,
+                project_id,
+                exc,
+            )
+            dept_pids = set()
         if project_id in dept_pids:
             effective_rank = max(effective_rank, PERMISSION_HIERARCHY["readonly"])
 
