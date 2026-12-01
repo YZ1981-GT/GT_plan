@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -25,6 +25,7 @@ from app.services.consol_archive_provider import (
     archive_missing_items,
     collect_consol_archive_items,
 )
+from app.services.consol_operation_service import seal_operation_for_signoff
 from app.services.consol_snapshot_service import create_consol_snapshot
 from app.services.consol_workpaper_shell import (
     WP_CODE,
@@ -242,6 +243,33 @@ async def _build_core_archive(
     return op, run
 
 
+async def _create_signed_snapshot(
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    *,
+    user_id: uuid.UUID | None,
+) -> dict:
+    result = await create_consol_snapshot(
+        db,
+        project_id,
+        YEAR,
+        reason="sign",
+        user_id=user_id,
+        enforce_gate=False,
+    )
+    sealed = await seal_operation_for_signoff(
+        db,
+        project_id,
+        YEAR,
+        snapshot_id=result["id"],
+        snapshot_hash=result["hash"],
+        signed_by=user_id,
+    )
+    assert sealed is not None
+    await db.flush()
+    return result
+
+
 async def _attach_evidence_to_shell(
     db: AsyncSession, project_id: uuid.UUID, wp_id: uuid.UUID,
     *, is_deleted: bool = False,
@@ -283,7 +311,7 @@ class TestArchiveProvider:
         await db.commit()
         # 真实签字快照（reason=sign ⇒ 锁定 + 写 consol.snapshot.create 审计留痕）
         actor = uuid.uuid4()
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=actor, enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=actor)
 
         items = await collect_consol_archive_items(db, p.id, YEAR)
         assert archive_items_complete(items), archive_missing_items(items)
@@ -304,6 +332,54 @@ class TestArchiveProvider:
         audit = next(i for i in items if i["kind"] == "audit_manifest")
         assert audit["entry_count"] >= 1
         assert any(a.startswith("consol.") for a in audit["actions"])
+
+    @pytest.mark.asyncio
+    async def test_new_full_run_requires_new_matching_signature(self, db: AsyncSession):
+        """签字 A 后完成 full B，归档须拒绝旧快照；重签 B 后才恢复 ready。"""
+        p = _project()
+        db.add(p)
+        await db.commit()
+        _op_a, _run_a = await _build_core_archive(db, p.id)
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
+        await db.commit()
+
+        op_b, run_b = await _build_core_archive(db, p.id)
+        later = datetime.now(timezone.utc) + timedelta(minutes=1)
+        op_b.queued_at = later
+        op_b.finished_at = later
+        run_b.started_at = later
+        run_b.finished_at = later
+        await db.commit()
+
+        stale_items = await collect_consol_archive_items(db, p.id, YEAR)
+        stale_snapshot = next(item for item in stale_items if item["kind"] == "sign_snapshot")
+        assert stale_snapshot["status"] == "missing"
+        assert "尚未重新签字" in stale_snapshot["reason"]
+        assert stale_snapshot["operation_id"] == str(op_b.id)
+        assert stale_snapshot["report_run_id"] == str(run_b.id)
+
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
+        await db.commit()
+        refreshed_items = await collect_consol_archive_items(db, p.id, YEAR)
+        refreshed_snapshot = next(item for item in refreshed_items if item["kind"] == "sign_snapshot")
+        assert refreshed_snapshot["status"] == "ready"
+
+    @pytest.mark.asyncio
+    async def test_newer_notes_only_does_not_hide_older_full_operation(self, db: AsyncSession):
+        p = _project(); db.add(p); await db.commit()
+        full, _run = await _build_core_archive(db, p.id)
+        notes = ConsolOperation(
+            id=uuid.uuid4(), project_id=p.id, year=YEAR, operation_type="push",
+            idempotency_key=f"notes-{uuid.uuid4().hex[:8]}", idempotency_keys={},
+            request_hash="n" * 64, request_payload={"requested_actions": ["notes"]},
+            context_json={}, version_vector={}, status="succeeded", revision=1,
+            trigger_source="formula_changed", steps=[], errors=[], result_refs={}, metrics={},
+            finished_at=full.finished_at + timedelta(seconds=1),
+        )
+        db.add(notes); await db.commit()
+        items = await collect_consol_archive_items(db, p.id, YEAR, require_snapshot=False)
+        operation_item = next(item for item in items if item["kind"] == "consol_operation")
+        assert operation_item["operation_id"] == str(full.id)
 
     @pytest.mark.asyncio
     async def test_missing_artifact_blocks_archive(self, db: AsyncSession):
@@ -402,7 +478,7 @@ class TestArchiveProvider:
         await _build_core_archive(db, p.id)
         await ensure_consol_workpaper_shell(db, p.id)
         await db.commit()
-        result = await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False)
+        result = await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
         # 篡改存储哈希，模拟分片/根 hash 不符
         snap_row = await db.get(ConsolSnapshot, uuid.UUID(result["id"]))
         tampered = dict(snap_row.snapshot_data)
@@ -426,7 +502,7 @@ class TestArchiveProvider:
             db, p.id, uuid.UUID(shell["working_paper_id"]), is_deleted=True,
         )
         await db.commit()
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
 
         items = await collect_consol_archive_items(db, p.id, YEAR)
         att_item = next(i for i in items if i["kind"] == "attachments")
@@ -441,7 +517,7 @@ class TestArchiveProvider:
         await _build_core_archive(db, p.id)
         await ensure_consol_workpaper_shell(db, p.id)
         await db.commit()
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
 
         items = await collect_consol_archive_items(db, p.id, YEAR)
         att_item = next(i for i in items if i["kind"] == "attachments")
@@ -458,7 +534,7 @@ class TestArchiveProvider:
         await _attach_evidence_to_shell(db, p.id, uuid.UUID(shell["working_paper_id"]))
         await db.commit()
         # 有效签字快照（user_id=None ⇒ 不写审计留痕），把审计清单隔离成唯一缺件
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=None, enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=None)
 
         items = await collect_consol_archive_items(db, p.id, YEAR)
         missing = archive_missing_items(items)
@@ -473,7 +549,7 @@ class TestArchiveProvider:
         p = _project(); db.add(p); await db.commit()
         await _build_core_archive(db, p.id)
         await db.commit()
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
 
         items = await collect_consol_archive_items(db, p.id, YEAR)
         shell_item = next(i for i in items if i["kind"] == "workpaper_shell")
@@ -522,7 +598,7 @@ class TestArchiveInventoryWiring:
         shell = await ensure_consol_workpaper_shell(db, p.id)
         await _attach_evidence_to_shell(db, p.id, uuid.UUID(shell["working_paper_id"]))
         await db.commit()
-        await create_consol_snapshot(db, p.id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False)
+        await _create_signed_snapshot(db, p.id, user_id=uuid.uuid4())
 
         entries = await _consol_entries(db, p.id, _ArcNames())
         by_source = {e.source_id: e for e in entries}

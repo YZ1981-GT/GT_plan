@@ -101,6 +101,12 @@ async function mounted(res: ConsolTreeResponse) {
   return wrapper
 }
 
+function deferred<T = ConsolTreeResponse>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((res) => { resolve = res })
+  return { promise, resolve }
+}
+
 describe('ConsolMiddleNav 联动', () => {
   beforeEach(() => {
     emitted.length = 0
@@ -148,6 +154,21 @@ describe('ConsolMiddleNav 联动', () => {
     expect(filterNode('gb', { label: '北京分公司', companyCode: 'GB' })).toBe(true)
     expect(filterNode('甲', { label: '北京分公司', companyCode: 'GB' })).toBe(false)
     expect(filterNode('', { label: '北京分公司', companyCode: 'GB' })).toBe(true)
+  })
+
+  it('并发重读只提交最新企业树，迟到响应不覆盖', async () => {
+    const wrapper = await mounted(response())
+    const oldResult = deferred(), latestResult = deferred()
+    mockGetTree.mockReturnValueOnce(oldResult.promise).mockReturnValueOnce(latestResult.promise)
+    const oldLoad = (wrapper.vm as any).loadTree()
+    const latestLoad = (wrapper.vm as any).loadTree()
+    const latestTree = n('LATEST:consol', '最新集团')
+    latestResult.resolve({ ...response(), tree: latestTree })
+    await latestLoad
+    oldResult.resolve({ ...response(), tree: n('OLD:consol', '迟到旧集团') })
+    await oldLoad
+    expect(wrapper.find('[data-key="LATEST:consol"]').exists()).toBe(true)
+    expect(wrapper.find('[data-key="OLD:consol"]').exists()).toBe(false)
   })
 
   it('差额户右键：只有「差额分录 / 查看调整与抵销」，打开分录面板交给合并页；企业节点右键不出现差额分录', async () => {

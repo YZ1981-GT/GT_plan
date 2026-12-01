@@ -97,7 +97,8 @@ def test_injected_basis_rejects_year_project_and_tree_mismatch() -> None:
 @pytest.mark.asyncio
 async def test_push_loads_one_distinct_basis_per_target_and_reuses_it_in_all_steps(monkeypatch) -> None:
     from app.services import consol_calc_basis, consol_context_service, consol_push_service, consol_tree_service
-    from app.services import consol_report_service, consol_trial_service, consol_version_vector, consol_worksheet_engine
+    from app.services import consol_report_run_service, consol_report_service, consol_trial_service
+    from app.services import consol_version_vector, consol_worksheet_engine
 
     source_id, parent_id = uuid.uuid4(), uuid.uuid4()
     targets = (source_id, parent_id)
@@ -129,11 +130,14 @@ async def test_push_loads_one_distinct_basis_per_target_and_reuses_it_in_all_ste
     version_vector = AsyncMock(
         return_value=SimpleNamespace(model_dump=lambda **_kwargs: {})
     )
+    reserve_run = AsyncMock(side_effect=[uuid.uuid4(), uuid.uuid4()])
+    target_fence = AsyncMock()
 
     monkeypatch.setattr(consol_push_service, "push_targets", AsyncMock(return_value=list(targets)))
     monkeypatch.setattr(consol_push_service, "_project_name", AsyncMock(side_effect=lambda _db, pid: str(pid)))
     monkeypatch.setattr(consol_push_service, "_record_tree_version", record_tree)
     monkeypatch.setattr(consol_push_service, "_advisory_lock", AsyncMock())
+    monkeypatch.setattr(consol_push_service, "_assert_target_unlocked", AsyncMock())
     monkeypatch.setattr(consol_push_service, "_refresh_notes", notes)
     monkeypatch.setattr(consol_push_service, "_finish_run", AsyncMock())
     monkeypatch.setattr(consol_push_service, "_broadcast", MagicMock())
@@ -142,6 +146,8 @@ async def test_push_loads_one_distinct_basis_per_target_and_reuses_it_in_all_ste
     monkeypatch.setattr(consol_context_service, "build_target_consol_context", build_target_context)
     monkeypatch.setattr(consol_calc_basis, "load_calc_basis", load_basis)
     monkeypatch.setattr(consol_version_vector, "build_version_vector", version_vector)
+    monkeypatch.setattr(consol_report_run_service, "reserve_consol_report_run", reserve_run)
+    monkeypatch.setattr(consol_report_run_service, "assert_latest_target_participation", target_fence)
     monkeypatch.setattr(consol_worksheet_engine, "recalc_full", worksheet)
     monkeypatch.setattr(consol_trial_service, "recalculate_trial", trial)
     monkeypatch.setattr(consol_report_service.ConsolReportService, "generate_consol_reports", report)
@@ -151,7 +157,14 @@ async def test_push_loads_one_distinct_basis_per_target_and_reuses_it_in_all_ste
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
 
-    result = await consol_push_service.push(db, source_id, YEAR)
+    operation_id = uuid.uuid4()
+    result = await consol_push_service.push(
+        db,
+        source_id,
+        YEAR,
+        operation_id=operation_id,
+        operation_revision=1,
+    )
 
     assert result.status == "succeeded"
     assert result.pushed_projects == [str(source_id), str(parent_id)]
@@ -160,6 +173,11 @@ async def test_push_loads_one_distinct_basis_per_target_and_reuses_it_in_all_ste
     assert build_target_context.await_count == 1
     assert load_basis.await_count == 2
     assert [call.args[1] for call in load_basis.await_args_list] == list(targets)
+    assert reserve_run.await_count == 2
+    assert [call.args[1] for call in reserve_run.await_args_list] == list(targets)
+    assert all(call.kwargs["operation_id"] == operation_id for call in reserve_run.await_args_list)
+    assert target_fence.await_count == len(targets) * 4
+    assert {call.args[1] for call in target_fence.await_args_list} == set(targets)
     assert bases[source_id] is not bases[parent_id]
 
     for index, target in enumerate(targets):

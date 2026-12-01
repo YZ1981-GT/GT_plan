@@ -469,15 +469,15 @@ async def _capture_formulas(db: AsyncSession, project_id: UUID, year: int) -> di
 
 async def _capture_lifecycle(db: AsyncSession, project_id: UUID, year: int) -> dict:
     """分片 lifecycle：生命周期审计留痕摘要 + 最近正式 operation terminal（R9.2 复核/证据摘要 + operation）。"""
-    from app.models.consol_operation_models import ConsolOperation
+    from app.services.consol_report_run_service import resolve_published_operation_run
 
-    operation = (await db.execute(
-        sa.select(ConsolOperation).where(
-            ConsolOperation.project_id == project_id,
-            ConsolOperation.year == year,
-            ConsolOperation.status == "succeeded",
-        ).order_by(ConsolOperation.finished_at.desc()).limit(1)
-    )).scalar_one_or_none()
+    resolved = await resolve_published_operation_run(db, project_id, year)
+    operation = resolved[0] if resolved is not None else None
+    report_run = resolved[1] if resolved is not None else None
+    run_provenance = dict(getattr(report_run, "provenance", {}) or {})
+    target_vector = dict(run_provenance.get("version_vector") or {})
+    if not target_vector and operation is not None:
+        target_vector = dict(operation.version_vector or {})
 
     # 审计留痕哈希链按 project chain_key 追加（无 project_id 列）；与归档 provider 同口径，
     # 仅按 action_type 前缀 consol.* 过滤本模块生命周期留痕，取链尾 hash 作可追溯凭据。
@@ -518,7 +518,15 @@ async def _capture_lifecycle(db: AsyncSession, project_id: UUID, year: int) -> d
             "revision": operation.revision,
             "status": operation.status,
             "request_hash": operation.request_hash,
+            "version_vector": dict(operation.version_vector or {}),
             "finished_at": operation.finished_at.isoformat() if operation.finished_at else None,
+        },
+        "report_run": None if report_run is None else {
+            "id": str(report_run.id),
+            "status": report_run.status,
+            "operation_revision": report_run.operation_revision,
+            "row_digest": report_run.row_digest,
+            "version_vector": target_vector,
         },
         "audit_count": len(audit_rows),
         "audit_tail_hash": tail_hash,
@@ -674,25 +682,31 @@ def _manifest_operation_ref(lifecycle_shard: Any) -> dict[str, Any]:
     operation = lifecycle_shard.get("operation")
     if not isinstance(operation, dict):
         return {}
+    report_run = lifecycle_shard.get("report_run")
     return {
         "operation_id": operation.get("id"),
         "revision": operation.get("revision"),
         "status": operation.get("status"),
         "request_hash": operation.get("request_hash"),
+        "report_run_id": report_run.get("id") if isinstance(report_run, dict) else None,
     }
 
 
-def _manifest_version_ref(operation: Any) -> dict[str, Any]:
-    """从最近成功 operation 的 version_vector 提取版本摘要（version refs）。
+def _manifest_version_ref(operation: Any, report_run: Any | None = None) -> dict[str, Any]:
+    """优先从 target report run 取版本向量，旧数据再回退 operation。"""
 
-    复用批 2 已持久化的 `ConsolOperation.version_vector`，不重算企业树/版本向量。
-    """
-    if operation is None:
-        return {}
-    vector = dict(getattr(operation, "version_vector", {}) or {})
+    def field(value: Any, name: str, default: Any = None) -> Any:
+        return value.get(name, default) if isinstance(value, dict) else getattr(value, name, default)
+
+    run_vector = field(report_run, "version_vector", {}) if report_run is not None else {}
+    if not run_vector and report_run is not None:
+        provenance = field(report_run, "provenance", {}) or {}
+        run_vector = field(provenance, "version_vector", {})
+    vector = dict(run_vector or field(operation, "version_vector", {}) or {})
     if not vector:
         return {}
     return {
+        "report_run_id": field(report_run, "id") if report_run is not None else None,
         "digest": vector.get("digest"),
         "tree_fingerprint": vector.get("tree_fingerprint"),
         "tree_revision": vector.get("tree_revision"),
@@ -702,19 +716,6 @@ def _manifest_version_ref(operation: Any) -> dict[str, Any]:
         "note_mapping_digest": vector.get("note_mapping_digest"),
         "template_digest": vector.get("template_digest"),
     }
-
-
-async def _latest_succeeded_operation(db: AsyncSession, project_id: UUID, year: int):
-    """取最近一次成功 operation（供 version refs；无则 None）。"""
-    from app.models.consol_operation_models import ConsolOperation
-
-    return (await db.execute(
-        sa.select(ConsolOperation).where(
-            ConsolOperation.project_id == project_id,
-            ConsolOperation.year == year,
-            ConsolOperation.status == "succeeded",
-        ).order_by(ConsolOperation.finished_at.desc()).limit(1)
-    )).scalar_one_or_none()
 
 
 # ---------------------------------------------------------------------------
@@ -1044,9 +1045,11 @@ async def _build_v2_snapshot_data(
         shards[key] = value
         shard_hashes[key] = _shard_hash(value)
 
-    operation = await _latest_succeeded_operation(db, project_id, year)
-    operation_ref = _manifest_operation_ref(shards.get("lifecycle"))
-    version_ref = _manifest_version_ref(operation)
+    lifecycle = shards.get("lifecycle")
+    operation_ref = _manifest_operation_ref(lifecycle)
+    operation_payload = lifecycle.get("operation") if isinstance(lifecycle, dict) else None
+    report_run_payload = lifecycle.get("report_run") if isinstance(lifecycle, dict) else None
+    version_ref = _manifest_version_ref(operation_payload, report_run_payload)
     partial = bool(failed_sources)
 
     manifest = _build_v2_manifest(

@@ -151,46 +151,23 @@ async def _lock_plan_memberships(
     await lock_actor_and_project_memberships(db, actor, project_ids)
 
 
+from app.services.batch_project_confirmation import (
+    BatchApplyRequest,
+    assert_self_reference_confirmations,
+    assert_template_root_scope,
+)
+
+
 async def _assert_template_root_scope(
     db: AsyncSession,
     *,
     dependencies: dict[str, Any],
     rows: list[workbook_io.ParsedRow],
 ) -> None:
-    """执行前再确认当前集团树导出模板没有被改造成跨集团更新入口。"""
-    raw_root_id = dependencies.get("template_root_project_id")
-    if raw_root_id in (None, ""):
-        return
-    try:
-        root_project_id = UUID(str(raw_root_id))
-    except (TypeError, ValueError) as exc:
-        raise _stale_plan_error("预校验计划的集团来源已变化，请重新预校验") from exc
-    # 上一步逐项目权限检查会把 RLS 指向末个项目；这里恢复为已经验证可编辑的来源根。
-    from app.core.database import set_rls_context
-    await set_rls_context(db, root_project_id)
-    root = await db.get(Project, root_project_id)
-    if root is None or root.is_deleted or (root.report_scope or "standalone") != "consolidated":
-        raise _stale_plan_error("预校验计划的集团来源已变化，请重新预校验")
-    from app.services.consol_tree_service import build_tree, iter_nodes
-    tree = await build_tree(db, root_project_id)
-    if tree is None:
-        raise _stale_plan_error("预校验计划的集团来源已变化，请重新预校验")
-    member_ids = {node.project_id for node in iter_nodes(tree) if node.project_id is not None}
-    root_code = (root.company_code or "").strip()
-    for row in rows:
-        if row.action == "skip":
-            continue
-        if (
-            row.audit_year != _project_year(root)
-            or row.ultimate_company_code != root_code
-            or (row.action == "update" and row.project_id not in member_ids)
-        ):
-            raise _stale_plan_error("预校验计划的集团来源已变化，请重新预校验")
+    await assert_template_root_scope(db, dependencies=dependencies, rows=rows)
 
 
-class BatchApplyRequest(BaseModel):
-    validation_id: UUID
-    idempotency_key: str
+_assert_self_reference_confirmations = assert_self_reference_confirmations
 
 
 class BatchPlanStatusResponse(BaseModel):
@@ -223,11 +200,13 @@ def _canonical_payload(
     rows: list[workbook_io.ParsedRow],
     *,
     template_root_project_id: str | None,
+    self_reference_confirmations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     return {
         "mode": mode,
         "template_root_project_id": template_root_project_id,
         "rows": [row.model_dump(mode="json") for row in rows],
+        "self_reference_confirmations": self_reference_confirmations or [],
     }
 
 
@@ -303,6 +282,9 @@ async def create_validation_plan(
     payload = _canonical_payload(
         mode, analysis.parsed_rows,
         template_root_project_id=analysis.dependencies.get("template_root_project_id"),
+        self_reference_confirmations=analysis.dependencies.get(
+            "self_reference_confirmations"
+        ),
     )
     digest = _request_hash(payload)
     existing = (await db.execute(sa.select(ProjectBatchImportPlan).where(
@@ -423,6 +405,7 @@ async def _write_relationship_audit(
     before: dict[str, Any],
     after: dict[str, Any],
     synced_ids: list[str],
+    confirmed_self_reference_codes: list[str] | None = None,
 ) -> None:
     try:
         async with db.begin_nested():
@@ -434,12 +417,45 @@ async def _write_relationship_audit(
             ), {
                 "uid": str(actor_id), "pid": str(project_id),
                 "details": json.dumps({
-                    "before": before, "after": after, "synced": synced_ids,
+                    "before": before,
+                    "after": after,
+                    "synced": synced_ids,
+                    "confirmed_self_reference_codes": sorted(
+                        set(confirmed_self_reference_codes or [])
+                    ),
                 }, ensure_ascii=False),
                 "created_at": _now(),
             })
     except Exception:
         # SQLite 没有 app_audit_log/gen_random_uuid；PG 审计增强失败不污染主事务。
+        return
+
+
+async def _write_batch_confirmation_audit(
+    db: AsyncSession,
+    *,
+    actor_id: UUID,
+    plan_id: UUID,
+    confirmed_codes: list[str],
+) -> None:
+    if not confirmed_codes:
+        return
+    try:
+        async with db.begin_nested():
+            await db.execute(sa.text(
+                "INSERT INTO app_audit_log "
+                "(id, user_id, action, resource_type, resource_id, details, created_at) "
+                "VALUES (gen_random_uuid(), :uid, 'project.batch.group_relation_confirm', "
+                "'project_batch_import_plan', :plan_id, CAST(:details AS jsonb), :created_at)"
+            ), {
+                "uid": str(actor_id),
+                "plan_id": str(plan_id),
+                "details": json.dumps({
+                    "confirmed_self_reference_codes": confirmed_codes,
+                }, ensure_ascii=False),
+                "created_at": _now(),
+            })
+    except Exception:
         return
 
 
@@ -449,12 +465,16 @@ async def apply_validation_plan(
     plan_id: UUID,
     actor: Any,
     idempotency_key: str,
+    confirmed_self_reference_codes: list[str] | None = None,
 ) -> BatchImportResult:
     """锁定并执行已验证计划。只 flush；调用方统一 commit。"""
     plan = await get_owned_plan(db, plan_id, actor, for_update=True)
     if plan.idempotency_key != idempotency_key:
         raise HTTPException(status_code=409, detail="幂等键与预校验计划不匹配")
     dependencies = _plan_dependencies(plan)
+    confirmed_codes = _assert_self_reference_confirmations(
+        dependencies, confirmed_self_reference_codes,
+    )
     # 所有状态（含 invalid/failed/applied 回执）先按当前权限过滤，不能让终态绕过撤权。
     await _assert_plan_project_access(
         db, plan=plan, actor=actor, ids_key="read_project_ids", permission="readonly",
@@ -533,9 +553,14 @@ async def apply_validation_plan(
     updated_ids: set[UUID] = set()
     created_by_key: dict[tuple[str, int, str], Project] = {}
     from app.models.audit_platform_schemas import BasicInfoSchema
+    from app.services.group_relation import self_reference_kind
     from app.services.project_wizard_service import create_project
+    confirmation_by_kind = {"top": "self_top", "ultimate": "self_ultimate"}
     for row in create_rows:
         assert row.audit_year is not None
+        confirmation_kind = self_reference_kind(
+            row.company_code, row.parent_company_code, row.ultimate_company_code,
+        )
         data = BasicInfoSchema(
             client_name=row.client_name, audit_year=row.audit_year,
             project_type=row.project_type, accounting_standard=row.accounting_standard,
@@ -546,6 +571,7 @@ async def apply_validation_plan(
             ultimate_company_code=row.ultimate_company_code or None,
             ultimate_company_name=row.ultimate_company_name or None,
             relation_to_parent=row.relation_to_parent,
+            group_relation_confirmation=confirmation_by_kind.get(confirmation_kind),
             manager_id=actor.id if _role_value(actor) == "manager" else None,
         )
         project = await create_project(
@@ -656,6 +682,9 @@ async def apply_validation_plan(
                 "relation_to_parent": target.relation_to_parent,
             },
             synced_ids=synced_ids,
+            confirmed_self_reference_codes=(
+                [row.company_code] if row.company_code in confirmed_codes else []
+            ),
         )
 
     if plan_years:
@@ -690,6 +719,13 @@ async def apply_validation_plan(
         unchanged_count=len(unchanged_rows), skipped_count=len(skipped_rows),
         auto_root_count=len(roots), project_ids=project_ids,
         root_project_ids=root_ids,
+        confirmed_self_reference_codes=confirmed_codes,
+    )
+    await _write_batch_confirmation_audit(
+        db,
+        actor_id=actor.id,
+        plan_id=plan.id,
+        confirmed_codes=confirmed_codes,
     )
     # JSONB 原地改动不会触发 ORM UPDATE；复制后把新建/更新项目纳入后续 status 的当前可读校验。
     stored_dependencies = copy.deepcopy(dependencies)

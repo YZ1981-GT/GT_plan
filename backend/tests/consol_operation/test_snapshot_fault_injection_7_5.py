@@ -57,6 +57,8 @@ from app.models.phase10_models import ConsolSnapshot
 from app.models.report_generation_models import ConsolArtifact, ReportGenerationRun
 from app.models.report_models import FinancialReport, ReportConfig
 from app.services import consol_snapshot_service as svc
+from app.services.consol_operation_service import seal_operation_for_signoff
+from app.services.consol_report_run_service import resolve_published_operation_run
 from app.services.consol_snapshot_service import (
     ConsolSnapshotRejected,
     _SHARD_ORDER,
@@ -107,14 +109,23 @@ async def _seed_shards(db: AsyncSession, project_id: uuid.UUID) -> ConsolOperati
     含一行 consol_trial（供签字后还原 / 漂移对比），其余分片落最小行以使全部 capturer
     真实返回非空（逐个摘 capturer 时才能和"本就为空"区分开）。
     """
+    report_run_id = uuid.uuid4()
     operation = ConsolOperation(
         id=uuid.uuid4(), project_id=project_id, year=YEAR,
         operation_type="refresh_all", idempotency_key="idem-fi-" + uuid.uuid4().hex,
         request_hash="a" * 64, status="succeeded", revision=3, attempt=1,
         version_vector={"digest": "v" * 64, "tree_fingerprint": "f" * 64},
         trigger_source="manual", finished_at=datetime.now(timezone.utc),
+        result_refs={"report_run_id": str(report_run_id)},
     )
     db.add(operation)
+    db.add(ReportGenerationRun(
+        id=report_run_id, project_id=project_id, year=YEAR,
+        operation_id=operation.id, operation_revision=operation.revision,
+        node_key="root", status="succeeded", trigger="manual", calc_version=1,
+        row_digest="r" * 64, row_count=0, rows_json={},
+        finished_at=datetime.now(timezone.utc),
+    ))
     db.add(ConsolScopeConfirmation(
         id=uuid.uuid4(), project_id=project_id, year=YEAR, report_scope="consolidated",
         revision=7, fingerprint="f" * 64, canonical_payload={"nodes": []}, status="active",
@@ -312,6 +323,15 @@ async def _make_locked_snapshot(db: AsyncSession, project_id: uuid.UUID) -> Cons
     result = await create_consol_snapshot(
         db, project_id, YEAR, reason="sign", user_id=uuid.uuid4(), enforce_gate=False,
     )
+    sealed = await seal_operation_for_signoff(
+        db,
+        project_id,
+        YEAR,
+        snapshot_id=result["id"],
+        snapshot_hash=result["hash"],
+        signed_by=uuid.uuid4(),
+    )
+    assert sealed is not None
     await db.commit()
     return await db.get(ConsolSnapshot, uuid.UUID(result["id"]))
 
@@ -388,16 +408,23 @@ async def test_tamper_vector_makes_archive_fail_closed(
     p = _project(); db.add(p); await db.commit()
     await _seed_shards(db, p.id)
     snap = await _make_locked_snapshot(db, p.id)
+    resolved = await resolve_published_operation_run(db, p.id, YEAR)
+    assert resolved is not None
+    operation, run = resolved
 
     # 未篡改：归档项 ready（对照组）
-    before = await _snapshot_item(db, p.id, YEAR, require_snapshot=True)
+    before = await _snapshot_item(
+        db, p.id, YEAR, require_snapshot=True, operation=operation, run=run,
+    )
     assert before["status"] == "ready", before
 
     tamper_fn, _ = _TAMPER_VECTORS[vector]
     snap.snapshot_data = tamper_fn(snap.snapshot_data)
     await db.commit()
 
-    after = await _snapshot_item(db, p.id, YEAR, require_snapshot=True)
+    after = await _snapshot_item(
+        db, p.id, YEAR, require_snapshot=True, operation=operation, run=run,
+    )
     assert after["status"] == "missing"
     assert ("哈希" in after["reason"]) or ("完整性" in after["reason"])
 

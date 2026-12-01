@@ -518,12 +518,17 @@ export interface ConsolPushStep {
 
 export interface ConsolPushRun {
   id: string
+  operation_id?: string | null
   project_id: string
   year: number
   trigger_source: ConsolPushRunTrigger
   trigger_label: string
   triggered_by: string | null
   status: ConsolPushRunStatus
+  /** 规范化请求动作；精确 ['notes'] 才是仅附注刷新 */
+  requested_actions?: string[]
+  /** false = 仅附注刷新；完整四步运行为 true（旧回执缺省按完整处理） */
+  is_full_run?: boolean
   steps: ConsolPushStep[]
   warnings: string[]
   started_at: string | null
@@ -532,6 +537,8 @@ export interface ConsolPushRun {
 
 export interface ConsolPushStatus {
   last_run: ConsolPushRun | null
+  /** 最近一次完整四步运行；“合并推送失败”提示以它为准，仅附注刷新不覆盖 */
+  last_full_run?: ConsolPushRun | null
   /** 子企业试算表在最近一次推送后又变了 ⇒ 建议重新推送 */
   is_stale: boolean
   stale_rows: number
@@ -1376,8 +1383,14 @@ export async function checkConsolBalance(projectId: string, year: number): Promi
 // ─── 差额表 / 工作底稿 API ───────────────────────────────────────────────────
 
 /** 合并企业树（三码推导）+ 合并方式识别 + 诊断 + 年度 */
-export async function getWorksheetTree(projectId: string): Promise<ConsolTreeResponse> {
-  return api.get(`${P.worksheet.tree}?project_id=${projectId}`, { _dedupe: false } as any)
+export async function getWorksheetTree(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<ConsolTreeResponse> {
+  return api.get(`${P.worksheet.tree}?project_id=${projectId}`, {
+    _dedupe: false,
+    signal,
+  } as any)
 }
 
 /** 差额录入可选科目：本树数据叶子试算表科目 ∪ 本树分录明细行科目 */

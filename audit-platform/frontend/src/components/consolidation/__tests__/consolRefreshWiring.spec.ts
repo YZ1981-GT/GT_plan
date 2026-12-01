@@ -14,6 +14,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf-8')
 const index = read('views/ConsolidationIndex.vue')
 const noteTab = read('components/consolidation/ConsolNoteTab.vue')
 const tracking = read('components/consolidation/composables/useConsolRefreshTracking.ts')
+const contentLoaders = read('components/consolidation/composables/useConsolContentLoaders.ts')
 
 // ─── 一键刷新上下文冻结与校验 ──────────────────────────────────────────────
 
@@ -66,7 +67,7 @@ describe('SSE/轮询严格过滤（需求决策）', () => {
 
 describe('附注完成以持久化 GET 为证据（ADR-CNFO-002）', () => {
   it('finish 内调用 reloadNoteForRefresh 而非只刷新目录', () => {
-    expect(tracking).toContain('reloadNoteForRefresh(context)')
+    expect(tracking).toContain('reloadNoteForRefresh(noteContext)')
     expect(tracking).not.toContain('loadConsolNoteTree(true)')
   })
 
@@ -124,16 +125,16 @@ describe('导航路径重读当前章节', () => {
     expect(click).toContain('setCurrentNode(data)')
     // 差额户不再自动弹出分录抽屉（R7.2）
     expect(click).not.toContain('openElimPanel(')
-    const start = index.indexOf('async function reloadCurrentNodeContent()')
+    const start = index.indexOf('async function reloadCurrentNodeContent(')
     const fn = index.slice(start, index.indexOf('\n}', start))
     expect(fn).toContain('await nextTick()')
-    expect(fn).toContain("consolNoteTabRef.value?.onNoteNodeClick({ section_id: section.section_id, title: section.title })")
+    expect(fn).toContain('await consolNoteTabRef.value?.onNoteNodeClick?.(noteSection)')
   })
 
   it('onConsolRefreshEntity notes 类型重读当前章节', () => {
     const fn = index.slice(index.indexOf('function onConsolRefreshEntity('), index.indexOf('function onConsolRefreshEntity(') + 2000)
     expect(fn).toContain("types.includes('notes')")
-    expect(fn).toContain('consolNoteTabRef.value?.onNoteNodeClick({ section_id: section.section_id')
+    expect(fn).toContain('await consolNoteTabRef.value?.onNoteNodeClick?.(noteSection)')
   })
 
   it('onConsolCatalogSelect refresh-note 使用 sectionId 重读', () => {
@@ -174,10 +175,11 @@ describe('ConsolNoteTab 持久化重读错误判定（需求 6.4）', () => {
 // ─── isRefreshBaseContextCurrent ────────────────────────────────────────────
 
 describe('isRefreshBaseContextCurrent 比较完整上下文', () => {
-  it('包含 sectionId 比较', () => {
+  it('包含项目、年度、节点与用户导航代际', () => {
     const fn = index.slice(index.indexOf('function isRefreshBaseContextCurrent('), index.indexOf('function isRefreshBaseContextCurrent(') + 500)
-    expect(fn).toContain('context.sectionId')
-    expect(fn).toContain('selectedNoteSection')
+    expect(fn).toContain('isRefreshScopeCurrent(context)')
+    expect(fn).toContain('currentEntityNodeKey.value === context.nodeKey')
+    expect(fn).toContain('context.navigationEpoch === userNavigationEpoch')
   })
 })
 
@@ -194,7 +196,7 @@ describe('SSE async handler 防 unhandled rejection', () => {
 
 describe('loadGroupTree 返回 Promise<boolean>', () => {
   it('成功返回 true、失败返回 false', () => {
-    const fn = index.slice(index.indexOf('async function loadGroupTree()'), index.indexOf('async function loadGroupTree()') + 1500)
+    const fn = index.slice(index.indexOf('async function loadGroupTree('), index.indexOf('async function loadGroupTree(') + 3200)
     expect(fn).toContain('Promise<boolean>')
     expect(fn).toContain('return true')
     expect(fn).toContain('return false')
@@ -202,23 +204,22 @@ describe('loadGroupTree 返回 Promise<boolean>', () => {
 
   it('composable finish 用 loadGroupTree 返回值判定树状态', () => {
     expect(tracking).toContain('treeOk = await deps.loadGroupTree()')
-    expect(tracking).toContain("state.treeReason = '企业树加载失败'")
+    expect(tracking).toContain("state.treeReason = '企业树加载或切换未完成'")
   })
 })
 
 // ─── 补重读当前章节 ────────────────────────────────────────────────────────
 
-describe('冻结上下文过期时 best-effort 补重读', () => {
-  it('finish 里冻结上下文 stale 时尝试用当前 sectionId 补重读', () => {
+describe('fresh 节点上的章节恢复', () => {
+  it('finish 用当前 fresh nodeKey 与原章节组合重读', () => {
     expect(tracking).toContain('captureRefreshContext()')
-    expect(tracking).toContain('currentCtx.sectionId !== context.sectionId')
-    expect(tracking).toContain('reloadNoteForRefresh(currentCtx)')
+    expect(tracking).toContain('sectionId: context.sectionId || currentCtx.sectionId')
+    expect(tracking).toContain('reloadNoteForRefresh(noteContext)')
   })
 
-  it('补重读只在同项目同年度同节点时触发', () => {
-    expect(tracking).toContain('currentCtx.projectId === context.projectId')
-    expect(tracking).toContain('currentCtx.year === context.year')
-    expect(tracking).toContain('currentCtx.nodeKey === context.nodeKey')
+  it('用户导航代际变化时不把旧章节套到新导航', () => {
+    expect(tracking).toContain('currentCtx?.navigationEpoch === context.navigationEpoch')
+    expect(tracking).toContain('navigationEpoch: context.navigationEpoch')
   })
 })
 
@@ -286,5 +287,48 @@ describe('重新汇总完成摘要接线', () => {
     const fn = index.slice(start, end > start ? end : start + 1800)
     expect(fn).toContain('reaggregateSummary(result)')
     expect(fn).not.toContain('result.errors')
+  })
+})
+
+
+describe('树与内容刷新顺序及 scope 隔离（CAFC 2.4）', () => {
+  it('完成编排先提交企业树，再按 fresh nodeKey 等待报表重读', () => {
+    const finish = tracking.slice(tracking.indexOf('async function finish('), tracking.indexOf('/** 启动追踪', tracking.indexOf('async function finish(')))
+    expect(finish.indexOf('treeOk = await deps.loadGroupTree()')).toBeLessThan(finish.indexOf('await deps.reloadReportView()'))
+    expect(finish).toContain('deps.isContextCurrent(context)')
+  })
+
+  it('stop 使已在 finish / poll 中的旧 scope 失效', () => {
+    const stop = tracking.slice(tracking.indexOf('function stop()'), tracking.indexOf('/**', tracking.indexOf('function stop()')))
+    expect(stop).toContain('settled = true')
+  })
+
+  it('缓存命中接管 loading，并取消旧报表 / 附注目录请求', () => {
+    expect(contentLoaders).toContain('reportGuard.abort()')
+    expect(contentLoaders).toContain('options.report.loading.value = false')
+    expect(contentLoaders).toContain('noteGuard.abort()')
+    expect(contentLoaders).toContain('options.note.loading.value = false')
+  })
+
+  it('项目 scope 重置停止旧刷新和重汇总回调，并使旧 push-status 响应失效', () => {
+    const reset = index.slice(index.indexOf('async function reloadRouteScope()'), index.indexOf("watch(() => [projectId.value, year.value]"))
+    expect(reset).toContain('refreshTracking.stop()')
+    expect(reset).toContain("reaggregateJobId.value = ''")
+    expect(reset).toContain('pushStatusSequence += 1')
+    expect(index).toContain('sequence !== pushStatusSequence')
+  })
+})
+
+
+describe('refresh-all generation 与超时终态', () => {
+  it('每次 start 生成独立 token，SSE / poll / finish 全部校验 generation', () => {
+    expect(tracking).toContain('const token = ++generation')
+    expect(tracking).toContain('token !== generation')
+    expect(tracking).toContain('context, token')
+  })
+
+  it('轮询耗尽走失败 finish 并触发 onSettled，不永久锁住按钮', () => {
+    expect(tracking).toContain('一键刷新状态查询超时，请稍后重试')
+    expect(tracking).toContain('deps.onSettled?.()')
   })
 })

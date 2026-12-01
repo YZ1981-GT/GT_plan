@@ -662,7 +662,6 @@ import {
   consolArtifactDownloadUrl,
   type ConsolMode,
   type ConsolPushStatus,
-  type ConsolReportEnvelope,
   type ConsolReportMode,
   type ConsolTreeDiagnostic,
   type ConsolTreeNode,
@@ -672,7 +671,7 @@ import { api } from '@/services/apiProxy'
 import type { PlatformJobSnapshot } from '@/services/platformJobs'
 import { newUuid } from '@/utils/uuid'
 import { openWorkpaperCell } from '@/services/openWorkpaperCell'
-import { projects as P_proj, reportConfig as P_rc, consolNoteSections as P_cn, consolidation as P_consol } from '@/services/apiPaths'
+import { projects as P_proj, reportConfig as P_rc, consolidation as P_consol } from '@/services/apiPaths'
 import { subscribeProjectEvent, type ProjectEventSubscription } from '@/services/sse/projectEventStream'
 import ConsolWorksheetTabs from '@/components/consolidation/worksheets/ConsolWorksheetTabs.vue'
 import ConsolNoteTab from '@/components/consolidation/ConsolNoteTab.vue'
@@ -731,13 +730,9 @@ import GtToolbar from '@/components/common/GtToolbar.vue'
 import GtAmountCell from '@/components/common/GtAmountCell.vue'
 import GtIndexChip from '@/components/workpaper/GtIndexChip.vue'
 import { useConsolReportAddress } from '@/components/consolidation/composables/useConsolReportAddress'
-import {
-  cacheScopeKey as _cacheScopeKey,
-  reportCacheKey as _reportCacheKey,
-  noteCacheKey as _noteCacheKey,
-  clearEntityCache as _clearEntityCache,
-} from '@/components/consolidation/composables/consolCacheKeys'
-import { createConsolRequestGuard } from '@/components/consolidation/composables/consolRequestGuard'
+import { useConsolContentLoaders } from '@/components/consolidation/composables/useConsolContentLoaders'
+import { createConsolRequestGuard, isAborted } from '@/components/consolidation/composables/consolRequestGuard'
+import { resolveRefreshedConsolNode } from '@/components/consolidation/composables/consolNodeRefresh'
 import {
   consolDrillTargetKey,
   createReportConsolDrillTarget,
@@ -755,9 +750,10 @@ import { useProjectEvents } from '@/composables/useProjectEvents'
 import {
   CONSOL_PUSH_EVENTS,
   isCurrentConsolPushEvent,
-  isFailedPushStatus,
-  isPartialPushStatus,
-  pushEventMessage,
+  isNotesOnlyPush,
+  nextPushFailureMessage,
+  pushDoneFeedback,
+  pushFailedFeedback,
   type ConsolPushEventPayload,
 } from '@/components/consolidation/composables/consolPushEvents'
 
@@ -782,7 +778,7 @@ const consolSnapshotPanelRef = ref<InstanceType<typeof ConsolSnapshotPanel> | nu
 /** 签字锁定成功：刷新项目锁状态（工作区立即转只读）+ 重算 readiness 栏 */
 function onSnapshotLocked() {
   void workspaceAccess.refreshLockStatus()
-  eventBus.emit('consol-lock:detected')
+  eventBus.emit('consol-lock:detected' as any)
   consolReadinessBarRef.value?.load()
 }
 
@@ -841,6 +837,7 @@ const consolPushStatus = ref<ConsolPushStatus | null>(null)
 const consolPushQueuing = ref(false)
 const consolPushFailure = ref('')
 let consolPushSubs: ProjectEventSubscription[] = []
+let pushStatusSequence = 0
 
 /** 合并口径年度：企业树年度 → 信息栏年度 → 路由 / 项目年度；都没有为 null（不按今年兜底） */
 function effectiveConsolYear(): number | null {
@@ -850,14 +847,21 @@ function effectiveConsolYear(): number | null {
 const consolYear = computed<number | null>(() => effectiveConsolYear())
 
 async function loadConsolPushStatus() {
-  const effectiveYear = effectiveConsolYear()
-  if (!projectId.value || !effectiveYear) return
+  const requestedProjectId = projectId.value
+  const requestedYear = effectiveConsolYear()
+  const sequence = ++pushStatusSequence
+  if (!requestedProjectId || !requestedYear) return
   try {
-    consolPushStatus.value = await getConsolPushStatus(projectId.value, effectiveYear)
-    if (!isFailedPushStatus(consolPushStatus.value.last_run?.status)) consolPushFailure.value = ''
-    else if (!consolPushFailure.value) consolPushFailure.value = '最近一次合并推送失败，请在公式管理的“合并推送”页查看完整步骤与警告'
+    const status = await getConsolPushStatus(requestedProjectId, requestedYear)
+    if (
+      sequence !== pushStatusSequence
+      || requestedProjectId !== projectId.value
+      || requestedYear !== effectiveConsolYear()
+    ) return
+    consolPushStatus.value = status
+    consolPushFailure.value = nextPushFailureMessage(status, consolPushFailure.value)
   } catch {
-    consolPushStatus.value = null
+    if (sequence === pushStatusSequence) consolPushStatus.value = null
   }
 }
 
@@ -878,12 +882,29 @@ async function queueConsolPush() {
   }
 }
 
-async function refreshCurrentAfterConsolPush() {
+async function refreshCurrentAfterConsolPush(
+  options: {
+    treeAlreadyLoaded?: boolean
+    noteSection?: NoteSectionSelection
+    navigationEpoch?: number
+  } = {},
+) {
   if (activeTab.value === 'worksheets') await consolWorksheetTabsRef.value?.reload()
-  else if (activeTab.value === 'structure') await refreshGroupTree()
+  else if (activeTab.value === 'structure') {
+    if (!options.treeAlreadyLoaded) await refreshGroupTree()
+  }
   else if (activeTab.value === 'consol_tb') loadConsolTb()
-  else if (activeTab.value === 'consol_report') reloadConsolReportView(true)
-  else if (activeTab.value === 'consol_note') loadConsolNoteTree(true)
+  else if (activeTab.value === 'consol_report') await reloadConsolReportView(true)
+  else if (activeTab.value === 'consol_note') {
+    await loadConsolNoteTree(true)
+    await nextTick()
+    if (
+      options.noteSection?.section_id
+      && options.navigationEpoch === userNavigationEpoch
+    ) {
+      await consolNoteTabRef.value?.onNoteNodeClick?.(options.noteSection)
+    }
+  }
 }
 
 async function onConsolPushEvent(raw: unknown, eventName: string) {
@@ -891,25 +912,39 @@ async function onConsolPushEvent(raw: unknown, eventName: string) {
   const payload = raw as ConsolPushEventPayload
   const eventYear = effectiveConsolYear()
   if (eventYear == null || !isCurrentConsolPushEvent(payload, projectId.value, eventYear)) return
+  const eventContext = { projectId: String(projectId.value), year: eventYear }
   if (eventName === CONSOL_PUSH_EVENTS.stale) {
     await loadConsolPushStatus()
     return
   }
   if (eventName === CONSOL_PUSH_EVENTS.failed) {
-    const message = pushEventMessage(payload, '合并推送失败，请在公式管理的“合并推送”页查看完整步骤与警告')
-    consolPushFailure.value = message
-    ElNotification({ title: '合并推送失败', message, type: 'error', duration: 8000 })
+    const feedback = pushFailedFeedback(payload) // 仅附注刷新失败只发通知，横幅只表示完整推送失败
+    if (!isNotesOnlyPush(payload)) consolPushFailure.value = feedback.message
+    ElNotification({ ...feedback, type: 'error', duration: 8000 })
     await loadConsolPushStatus()
     return
   }
   if (eventName !== CONSOL_PUSH_EVENTS.pushed) return
   notifyTreeChanged() // 推送已记录企业树版本：中栏版本标签与结构变化提示随之更新
-  await Promise.all([loadConsolPushStatus(), refreshCurrentAfterConsolPush()])
-  if (isPartialPushStatus(payload.status)) {
-    ElMessage.warning(pushEventMessage(payload, '合并推送部分成功，请在“合并推送”页查看警告'))
-  } else {
-    ElMessage.success('合并推送完成，当前视图已刷新')
+  let noteSection: NoteSectionSelection = null
+  const navigationEpoch = userNavigationEpoch
+  const treeLoaded = await loadGroupTree({
+    beforeNodeCommit: () => { noteSection = captureCurrentNoteSection() },
+  })
+  if (!isRefreshScopeCurrent(eventContext)) return
+  if (!treeLoaded) {
+    await loadConsolPushStatus()
+    ElMessage.warning('合并推送已完成，但企业树或当前视图未刷新；请处理未保存修改后手动重试')
+    return
   }
+  await Promise.all([
+    loadConsolPushStatus(),
+    refreshCurrentAfterConsolPush({ treeAlreadyLoaded: true, noteSection, navigationEpoch }),
+  ])
+  if (!isRefreshScopeCurrent(eventContext)) return
+  const done = pushDoneFeedback(payload)
+  if (done.partial) ElMessage.warning(done.message)
+  else ElMessage.success(done.message)
 }
 
 function stopConsolPushEvents() {
@@ -917,12 +952,22 @@ function stopConsolPushEvents() {
   consolPushSubs = []
 }
 
-function recoverConsolPushAfterReconnect() {
-  // consol.pushed/push_failed/push_stale 都是 raw：typed replay barrier 补不到，按当前项目全量校准。
-  void Promise.allSettled([
+async function recoverConsolPushAfterReconnect() {
+  const reconnectYear = effectiveConsolYear()
+  if (!reconnectYear) return
+  const context = { projectId: String(projectId.value), year: reconnectYear }
+  // 先提交 fresh 企业树，再按 fresh nodeKey 校准当前内容，避免树提交取消并行请求。
+  let noteSection: NoteSectionSelection = null
+  const navigationEpoch = userNavigationEpoch
+  const treeLoaded = await loadGroupTree({
+    beforeNodeCommit: () => { noteSection = captureCurrentNoteSection() },
+  })
+  if (!isRefreshScopeCurrent(context)) return
+  await Promise.allSettled([
     loadConsolPushStatus(),
-    refreshCurrentAfterConsolPush(),
-    loadGroupTree(),
+    treeLoaded
+      ? refreshCurrentAfterConsolPush({ treeAlreadyLoaded: true, noteSection, navigationEpoch })
+      : Promise.resolve(),
   ])
 }
 
@@ -946,7 +991,9 @@ import {
 } from '@/components/consolidation/composables/useConsolRefreshTracking'
 
 const refreshAllLoading = ref(false)
+let refreshSubmitSequence = 0
 const reaggregateLoading = ref(false)
+let reaggregateSubmitSequence = 0
 const reaggregateJobId = ref('')
 const reaggregateContext = ref<RefreshContext | null>(null)
 const reaggregateJobProjectId = computed(() => reaggregateContext.value?.projectId || projectId.value)
@@ -954,6 +1001,8 @@ const reaggregateJobProjectId = computed(() => reaggregateContext.value?.project
 const refreshTracking = useConsolRefreshTracking({
   reloadReportView: () => reloadConsolReportView(),
   loadGroupTree: () => loadGroupTree(),
+  isContextCurrent: (ctx) => isRefreshScopeCurrent(ctx),
+  onSettled: () => { refreshAllLoading.value = false },
   reloadNoteForRefresh: (ctx) => reloadNoteForRefresh(ctx),
   captureRefreshContext: () => captureRefreshContext(),
   getActiveTab: () => activeTab.value,
@@ -982,14 +1031,17 @@ async function onRefreshAll() {
     ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE)
     return
   }
+  const submitSequence = ++refreshSubmitSequence
   refreshAllLoading.value = true
   refreshProgress.visible = true
   refreshProgress.step = ''
   refreshProgress.current = 0
   refreshProgress.total = 0
   refreshProgress.node = ''
+  let trackingStarted = false
   try {
     const res: any = await api.post(P_consol.refreshAll(context.projectId, context.year))
+    if (submitSequence !== refreshSubmitSequence || !isRefreshScopeCurrent(context)) return
     const jobId = res?.job_id || ''
     const resPid = String(res?.project_id || '')
     const resYear = Number(res?.year || 0)
@@ -1006,7 +1058,9 @@ async function onRefreshAll() {
     }
     ElMessage.success('已开始一键刷新，正在更新整棵树的报表与附注…')
     refreshTracking.start(jobId, context)
+    trackingStarted = true
   } catch (e) {
+    if (submitSequence !== refreshSubmitSequence || !isRefreshScopeCurrent(context)) return
     refreshAllLoading.value = false
     refreshProgress.visible = false
     refreshState.tree = 'failed'
@@ -1014,6 +1068,15 @@ async function onRefreshAll() {
     refreshState.note = 'failed'
     refreshState.noteReason = '请求失败'
     handleApiError(e, '一键刷新全部')
+  } finally {
+    if (
+      !trackingStarted
+      && submitSequence === refreshSubmitSequence
+      && !isRefreshScopeCurrent(context)
+    ) {
+      refreshAllLoading.value = false
+      refreshProgress.visible = false
+    }
   }
 }
 
@@ -1027,6 +1090,7 @@ async function onReaggregateNotes() {
   if (!(await workspaceGuard.confirmTransition('重新汇总附注前，请先处理未保存修改。'))) return
   const context = captureRefreshContext()
   if (!context) { ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE); return }
+  const submitSequence = ++reaggregateSubmitSequence
   reaggregateLoading.value = true
   try {
     const body: Record<string, unknown> = {
@@ -1037,19 +1101,24 @@ async function onReaggregateNotes() {
       operation_id: newUuid(),
     }
     const res: any = await api.post(P_consol.notes.reaggregateAsync(context.projectId, context.year), body)
+    if (submitSequence !== reaggregateSubmitSequence || !isRefreshScopeCurrent(context)) return
     if (!res?.accepted || !res?.job_id) throw new Error('重新汇总任务未返回 job_id')
     reaggregateContext.value = context
     reaggregateJobId.value = String(res.job_id)
     ElMessage.info('附注重新汇总已提交，正在后台执行')
   } catch (e) {
-    handleApiError(e, '重新汇总附注')
+    if (submitSequence === reaggregateSubmitSequence && isRefreshScopeCurrent(context)) {
+      handleApiError(e, '重新汇总附注')
+    }
   } finally {
-    reaggregateLoading.value = false
+    if (submitSequence === reaggregateSubmitSequence) reaggregateLoading.value = false
   }
 }
 
 function onReaggregateJobId(jobId: string): void {
-  reaggregateJobId.value = jobId
+  if (reaggregateContext.value && isRefreshScopeCurrent(reaggregateContext.value)) {
+    reaggregateJobId.value = jobId
+  }
 }
 
 async function onReaggregateCompleted(job: PlatformJobSnapshot): Promise<void> {
@@ -1057,7 +1126,7 @@ async function onReaggregateCompleted(job: PlatformJobSnapshot): Promise<void> {
   const result: any = job.result_ref?.result ?? {}
   reaggregateJobId.value = ''
   reaggregateContext.value = null
-  if (!context) return
+  if (!context || !isRefreshScopeCurrent(context)) return
   const summary = reaggregateSummary(result)
   ElMessage[summary.ok ? 'success' : 'warning'](summary.text)
   activeTab.value = 'consol_note'
@@ -1076,8 +1145,10 @@ async function onReaggregateCompleted(job: PlatformJobSnapshot): Promise<void> {
 }
 
 function onReaggregateFailed(job: PlatformJobSnapshot): void {
+  const context = reaggregateContext.value
   reaggregateJobId.value = ''
   reaggregateContext.value = null
+  if (!context || !isRefreshScopeCurrent(context)) return
   ElMessage.error(job.error_message || '附注重新汇总失败，请重试')
 }
 
@@ -1433,10 +1504,12 @@ async function exportDrillDown() {
   ElMessage.success('已导出')
 }
 
-async function loadProjectInfo() {
+async function loadProjectInfo(): Promise<boolean> {
+  const requestedProjectId = projectId.value
   projectInfoLoaded.value = false
   try {
-    const data = await api.get(P_proj.detail(projectId.value), { validateStatus: (s: number) => s < 600 })
+    const data = await api.get(P_proj.detail(requestedProjectId), { validateStatus: (s: number) => s < 600 })
+    if (requestedProjectId !== projectId.value) return false
     const p = data
     if (p) {
       projectInfo.clientName = p.client_name || p.name || ''
@@ -1452,18 +1525,25 @@ async function loadProjectInfo() {
       if (scope && scope !== 'consolidated') {
         ElMessage.warning('当前为单体项目，无合并报表功能')
         router.push(`/projects/${projectId.value}`)
-        return
+        return false
       }
     }
     projectInfoLoaded.value = true
+    return true
   } catch {
+    if (requestedProjectId !== projectId.value) return false
     projectInfoLoaded.value = false
+    return false
   }
 }
 
 // ─── Tab 1: 集团架构（企业树只渲染后端三码推导结果，需求 9.1）─────────────────────
 const groupTree = ref<ConsolTreeNode[]>([])
 const selectedNode = ref<ConsolTreeNode | null>(null)
+const treeRequestGuard = createConsolRequestGuard(() => ({
+  projectId: projectId.value,
+  routeYear: year.value,
+}))
 const orgViewMode = ref<'chart' | 'tree'>('chart')
 const orgZoom = ref(0.85)
 
@@ -1482,8 +1562,8 @@ function openElimPanel(node: ConsolTreeNode) {
 }
 
 /** 差额分录变更（新增/修改/审批…）后重读企业树：未归属分录诊断可能变化；分录汇总表与中栏同步重读 */
-function onElimChanged() {
-  loadGroupTree()
+async function onElimChanged() {
+  await refreshGroupTree()
   notifyTreeChanged()
   consolWorksheetTabsRef.value?.reloadEntrySummary()
 }
@@ -1495,12 +1575,19 @@ const treeRefreshing = ref(false)
  * 自动建树 5.4：手动刷新企业树（EH4 兜底，事件丢失时用户可手动触发）。
  * 同时复用为 5.3 SSE 事件回调的实现。
  */
+let treeRefreshSequence = 0
 async function refreshGroupTree() {
+  const sequence = ++treeRefreshSequence
+  let noteSection: NoteSectionSelection = null
   treeRefreshing.value = true
   try {
-    await loadGroupTree()
+    if (await loadGroupTree({
+      beforeNodeCommit: () => { noteSection = captureCurrentNoteSection() },
+    })) {
+      await reloadCurrentNodeContent(noteSection)
+    }
   } finally {
-    treeRefreshing.value = false
+    if (sequence === treeRefreshSequence) treeRefreshing.value = false
   }
 }
 
@@ -1509,9 +1596,9 @@ async function refreshGroupTree() {
  * F5 6A.2：consol.note_stale 事件 → 显示"建议重新汇总"提示（warning 不阻断）。
  * 仅响应合并相关事件（其他项目事件忽略；项目过滤由 useProjectEvents 完成）。
  */
-function onConsolScopeChanged(evt: { event_type: string }) {
+async function onConsolScopeChanged(evt: { event_type: string }) {
   if (evt.event_type === 'consol.scope_changed') {
-    refreshGroupTree()
+    await refreshGroupTree()
     notifyTreeChanged()
   } else if (evt.event_type === 'consol.note_stale') {
     // F5：子公司数据变更导致母项目 stale → 提示重新汇总
@@ -1535,42 +1622,61 @@ async function onReaggregateNow() {
  * 读取企业树（三码推导）+ 合并方式 + 诊断 + 年度。
  * 不再回退 listChildProjects：项目列表接口不支持按上级项目过滤，回退结果是全部可见项目（F13）。
  */
-async function loadGroupTree(): Promise<boolean> {
+async function loadGroupTree(
+  options: { beforeNodeCommit?: () => void } = {},
+): Promise<boolean> {
+  const requestedProjectId = projectId.value
+  const hadCommittedTree = groupTree.value.length > 0
+  const ticket = treeRequestGuard.startRequest()
   groupTreeLoaded.value = false
   try {
-    const res = await getWorksheetTree(projectId.value)
-    groupTree.value = res?.tree ? [res.tree] : []
-    treeMode.value = res?.mode ?? null
-    treeModeLabel.value = res?.mode_label ?? null
-    treeYear.value = res?.year ?? null
-    treeMessage.value = res?.tree ? '' : (res?.message || '')
-    treeDiagnostics.value = Array.isArray(res?.diagnostics) ? res.diagnostics : []
-    diagnosticsDismissed.value = false
-    groupTreeLoaded.value = true
-    maybeShowTreeConflicts()
+    const res = await getWorksheetTree(requestedProjectId, ticket.signal)
+    if (treeRequestGuard.isStale(ticket)) return false
+
+    const freshRoot = res?.tree || null
+    const currentKey = currentConsolEntity.value.nodeKey
+    const resolved = resolveRefreshedConsolNode(freshRoot, currentKey)
+    const nodeChanged = (resolved?.node_key || ROOT_CONSOL_NODE_KEY) !== currentKey
+
+    const commitTree = () => {
+      options.beforeNodeCommit?.()
+      contentLoaders.clearAll()
+      groupTree.value = freshRoot ? [freshRoot] : []
+      treeMode.value = res?.mode ?? null
+      treeModeLabel.value = res?.mode_label ?? null
+      treeYear.value = res?.year ?? null
+      treeMessage.value = freshRoot ? '' : (res?.message || '')
+      treeDiagnostics.value = Array.isArray(res?.diagnostics) ? res.diagnostics : []
+      diagnosticsDismissed.value = false
+      groupTreeLoaded.value = true
+      commitResolvedNode(resolved)
+      if (elimPanelNode.value) {
+        elimPanelNode.value = findNodeByKey(freshRoot, elimPanelNode.value.node_key)
+        if (!elimPanelNode.value) elimPanelVisible.value = false
+      }
+      maybeShowTreeConflicts()
+    }
+
+    if (nodeChanged) {
+      const committed = await workspaceGuard.runTransition(
+        '企业树已变化，当前节点将切换到新的企业树位置。请先处理未保存修改。',
+        commitTree,
+      )
+      if (!committed) {
+        groupTreeLoaded.value = hadCommittedTree
+        return false
+      }
+    } else {
+      commitTree()
+    }
+    return true
   } catch (e: any) {
-    // GET 去重导致的 cancel（axios abort）不是真正的失败——静默忽略，
-    // 后发的请求会带回正确数据（http.ts addPending GET 去重机制）。
-    if (isRequestCancelled(e)) return false
-    groupTree.value = []
-    treeMode.value = null
-    treeModeLabel.value = null
-    treeDiagnostics.value = []
+    if (treeRequestGuard.isStale(ticket) || isAborted(e) || isRequestCancelled(e)) return false
+    // 网络失败保留上次成功树和当前节点，不能把脏附注切到不可恢复的空节点。
     treeMessage.value = '加载企业树失败，请稍后重试'
-    groupTreeLoaded.value = false
+    groupTreeLoaded.value = hadCommittedTree
     return false
   }
-  // 树变化后刷新选中节点与面板节点的引用（节点可能已消失）
-  const root = groupTree.value[0]
-  if (selectedNode.value) selectedNode.value = findNodeByKey(root, selectedNode.value.node_key)
-  if (elimPanelNode.value) {
-    const fresh = findNodeByKey(root, elimPanelNode.value.node_key)
-    if (fresh) elimPanelNode.value = fresh
-  }
-  if (!currentConsolEntity.value.nodeKey || currentConsolEntity.value.nodeKey === ROOT_CONSOL_NODE_KEY) {
-    currentConsolEntity.value.nodeKey = root?.node_key || ROOT_CONSOL_NODE_KEY
-  }
-  return true
 }
 
 async function onTreeNodeClick(data: ConsolTreeNode) {
@@ -1674,6 +1780,7 @@ const consolReportIsPublished = computed(() => (
 // 当前选中的合并主体（树形节点），每个合并节点有独立的报表和附注
 const ROOT_CONSOL_NODE_KEY = 'root:consol'
 const currentConsolEntity = ref<CurrentConsolEntity>({ code: '', name: '', nodeKey: ROOT_CONSOL_NODE_KEY })
+let userNavigationEpoch = 0
 
 function effectiveEntityYear(): number | null {
   return treeYear.value ?? projectInfo.year ?? year.value
@@ -1708,48 +1815,73 @@ watch([currentConsolEntity, currentStandalone], () => {
   if (!currentStandalone.value) noteEntity.value = { ...currentConsolEntity.value }
 }, { deep: true })
 
+function commitResolvedNode(node: ConsolTreeNode | null): void {
+  selectedNode.value = node
+  currentConsolEntity.value = node
+    ? currentConsolEntityForNode(node)
+    : { code: '', name: projectInfo.clientName || '', nodeKey: ROOT_CONSOL_NODE_KEY }
+  if (!node || !standaloneEntityOf(node)) {
+    noteEntity.value = { ...currentConsolEntity.value }
+  }
+  if (node && node.node_key !== groupTree.value[0]?.node_key && consolReportMode.value === 'published') {
+    consolReportMode.value = 'preview'
+    consolReportOperationId.value = null
+    consolReportOperationRevision.value = null
+    consolReportRunId.value = null
+    consolReportRowDigest.value = null
+  }
+}
+
 function restoreNoteContext(context: { projectId: string; year: number; nodeKey: string; variant: string }) {
   if (context.projectId !== projectId.value || context.year !== effectiveConsolYear()) return
   consolNoteTemplateType.value = context.variant === 'listed' ? 'listed' : 'soe'
   const node = findNodeByKey(groupTree.value[0], context.nodeKey)
   if (!node) return
-  selectedNode.value = node
-  currentConsolEntity.value = currentConsolEntityForNode(node)
-  noteEntity.value = { ...currentConsolEntity.value }
-  broadcastCurrentNode()
+  commitResolvedNode(node)
 }
 
-async function setCurrentNode(node: ConsolTreeNode, opts: { reload?: boolean; force?: boolean } = {}): Promise<boolean> {
+type NoteSectionSelection = { section_id: string; title?: string } | null
+
+function captureCurrentNoteSection(): NoteSectionSelection {
+  const section = consolNoteTabRef.value?.selectedNoteSection
+  return section?.section_id
+    ? { section_id: section.section_id, title: section.title }
+    : null
+}
+
+async function setCurrentNode(
+  node: ConsolTreeNode,
+  opts: { reload?: boolean; force?: boolean; reportType?: string } = {},
+): Promise<boolean> {
   const changed = currentEntityNodeKey.value !== node.node_key
-  if (!changed && !opts.force) return true
+  if (!changed && !opts.force && !opts.reportType) return true
+  const noteSection = captureCurrentNoteSection()
   return workspaceGuard.runTransition(
     `切换到“${nodeLabel(node)}”前，请处理未保存修改。`,
     async () => {
-      selectedNode.value = node
-      currentConsolEntity.value = currentConsolEntityForNode(node)
-      if (node.node_key !== groupTree.value[0]?.node_key && consolReportMode.value === 'published') {
-        consolReportMode.value = 'preview'
-        consolReportOperationId.value = null
-        consolReportOperationRevision.value = null
-        consolReportRunId.value = null
-        consolReportRowDigest.value = null
+      userNavigationEpoch += 1
+      if (opts.reportType) consolReportType.value = opts.reportType
+      commitResolvedNode(node)
+      if (opts.reload !== false && (changed || opts.force || Boolean(opts.reportType))) {
+        await reloadCurrentNodeContent(noteSection)
       }
-      if (opts.reload !== false && (changed || opts.force)) await reloadCurrentNodeContent()
     },
   )
 }
 
 /** 当前节点变化后重读本页；试算页与差额表监听 selectedNodeKey 自行重读，这里不重复发请求 */
-async function reloadCurrentNodeContent() {
+async function reloadCurrentNodeContent(noteSection: NoteSectionSelection = captureCurrentNoteSection()) {
   if (activeTab.value === 'consol_report') {
-    if (consolReportView.value === 'report') loadConsolReport()
+    if (consolReportView.value === 'report') await loadConsolReport()
     return
   }
   if (activeTab.value !== 'consol_note' || currentStandalone.value) return
-  await nextTick() // 等附注组件拿到新节点（props 在下一次渲染才更新），再重读当前章节
-  const section = consolNoteTabRef.value?.selectedNoteSection
-  if (section?.section_id) consolNoteTabRef.value?.onNoteNodeClick({ section_id: section.section_id, title: section.title })
-  else loadConsolNoteTree()
+  await nextTick()
+  if (noteSection?.section_id) {
+    await consolNoteTabRef.value?.onNoteNodeClick?.(noteSection)
+  } else {
+    await loadConsolNoteTree()
+  }
 }
 
 /** 试算页 / 差额表自己切换了节点（已按新节点重读）⇒ 回写当前节点，中栏同步高亮（R7.1 / R10.2） */
@@ -1772,17 +1904,28 @@ function captureRefreshContext(): RefreshContext | null {
     year: contextYear,
     nodeKey: currentEntityNodeKey.value,
     sectionId: String(consolNoteTabRef.value?.selectedNoteSection?.section_id || ''),
+    navigationEpoch: userNavigationEpoch,
   }
 }
 
-function isRefreshBaseContextCurrent(context: RefreshContext): boolean {
+function isRefreshScopeCurrent(context: Pick<RefreshContext, 'projectId' | 'year'>): boolean {
   return String(projectId.value || '') === context.projectId
     && effectiveConsolYear() === context.year
+}
+
+function isRefreshBaseContextCurrent(context: RefreshContext): boolean {
+  return isRefreshScopeCurrent(context)
     && currentEntityNodeKey.value === context.nodeKey
-    && String(consolNoteTabRef.value?.selectedNoteSection?.section_id || '') === context.sectionId
+    && (
+      context.navigationEpoch == null
+      || context.navigationEpoch === userNavigationEpoch
+    )
 }
 
 async function reloadNoteForRefresh(context: RefreshContext): Promise<any> {
+  if (workspaceGuard.hasDirty.value || workspaceGuard.hasPendingSave.value) {
+    return { status: 'skipped', reason: '当前存在未保存修改，已跳过自动重读' }
+  }
   if (!context.sectionId) {
     return { status: 'skipped', reason: '刷新开始时未选择附注章节' }
   }
@@ -1791,7 +1934,17 @@ async function reloadNoteForRefresh(context: RefreshContext): Promise<any> {
   }
   await nextTick()
   const child = consolNoteTabRef.value
-  if (!child?.reloadCurrentSectionAfterRefresh) {
+  if (!child) {
+    return { status: 'failed', reason: '附注组件未挂载' }
+  }
+  const selectedSectionId = String(child.selectedNoteSection?.section_id || '')
+  if (selectedSectionId !== context.sectionId) {
+    if (!child.onNoteNodeClick) {
+      return { status: 'failed', reason: '附注组件未提供章节导航方法' }
+    }
+    return child.onNoteNodeClick({ section_id: context.sectionId })
+  }
+  if (!child.reloadCurrentSectionAfterRefresh) {
     return { status: 'failed', reason: '附注组件未提供持久化重读方法' }
   }
   return child.reloadCurrentSectionAfterRefresh({
@@ -1815,6 +1968,12 @@ const currentReportLabel = computed(() => {
   return reportNavItems.find(i => i.key === consolReportType.value)?.label || '合并报表'
 })
 const consolReportRows = ref<any[]>([])
+
+// ─── Tab 6: 合并附注目录状态 ──────────────────────────────────────────────────
+const consolNoteTemplateType = ref('soe')
+const consolNoteLoading = ref(false)
+const consolNoteTreeError = ref('')
+const consolNoteTree = ref<any[]>([])
 
 // 合并报表页视图：合并报表 / 差额表（需求 5.4，默认显示根合并节点）
 const consolReportView = ref<'report' | 'breakdown'>('report')
@@ -1853,10 +2012,13 @@ async function setConsolReportView(view: 'report' | 'breakdown') {
   consolBreakdownViewRef.value?.load()
 }
 
-/** 刷新合并报表页的当前视图（推送完成等场景） */
-function reloadConsolReportView(force = false) {
-  if (consolReportView.value === 'breakdown') consolBreakdownViewRef.value?.load()
-  else loadConsolReport(force)
+/** 刷新合并报表页的当前视图（推送完成等场景）。 */
+async function reloadConsolReportView(force = false): Promise<void> {
+  if (consolReportView.value === 'breakdown') {
+    await Promise.resolve(consolBreakdownViewRef.value?.load())
+    return
+  }
+  await loadConsolReport(force)
 }
 
 // ─── 合并报表 报表行 / account 引用 → ACNR REPORT/TB 域（Req 20.1/20.2/20.7/20.9）──
@@ -1870,44 +2032,28 @@ function reportAccountChip(row: any): string | null {
 
 const consolIsConsolidated = computed(() => true)
 const {
-  eqColumns,
-  eqTotalCols,
-  equitySpanMethod,
-  eqRowClassName,
-  eqCellVal,
+  eqColumns, eqTotalCols, equitySpanMethod, eqRowClassName, eqCellVal,
 } = useReportColumns({ isConsolidated: consolIsConsolidated, activeTab, rows: consolReportRows })
 
-// ─── 前端缓存：按项目/年度/节点身份/报表类型缓存，刷新时精确清理 ──────────
-// 纯逻辑已提取到 consolCacheKeys.ts（可测试）；这里仅组装当前 reactive 参数。
-const reportCache = new Map<string, any[]>()
-const noteCache = new Map<string, any[]>()
-
-function cacheScopeKey(nodeKey = currentEntityNodeKey.value): string {
-  return _cacheScopeKey(projectId.value, effectiveEntityYear(), nodeKey)
-}
-
-function reportCacheKey(): string {
-  const base = _reportCacheKey(
-    projectId.value, effectiveEntityYear(), currentEntityNodeKey.value,
-    consolReportType.value, consolReportTemplateType.value,
-  )
-  return `${base}|${consolReportMode.value}|${consolReportRunId.value || 'latest'}`
-}
-function noteCacheKey(): string {
-  return _noteCacheKey(projectId.value, effectiveEntityYear(), currentEntityNodeKey.value, consolNoteTemplateType.value)
-}
-/** 清除指定树节点的缓存（刷新时调用；不能按企业代码清理同企业的其他角色节点） */
-function clearEntityCache(nodeKey: string, types?: string[]) {
-  _clearEntityCache(reportCache, noteCache, projectId.value, effectiveEntityYear(), nodeKey, types)
-}
-
-// ─── 请求上下文保护：切项目/年度/nodeKey 后旧响应不得提交（设计 §七、P9）──────
-// 每次异步加载前 startRequest 递增序号并快照上下文；响应提交前 isStale 校验。
-const reportRequestGuard = createConsolRequestGuard(() => ({
-  projectId: projectId.value,
-  year: effectiveEntityYear(),
-  nodeKey: currentEntityNodeKey.value,
-}))
+const contentLoaders = useConsolContentLoaders({
+  projectId: () => projectId.value, year: effectiveEntityYear,
+  nodeKey: () => currentEntityNodeKey.value,
+  isStandalone: () => Boolean(currentStandalone.value),
+  isRootReportNode: () => isRootConsolReportNode.value,
+  reportType: () => consolReportType.value,
+  reportTemplateType: () => consolReportTemplateType.value, reportMode: consolReportMode,
+  report: {
+    loading: consolReportLoading, error: consolReportError, rows: consolReportRows,
+    operationId: consolReportOperationId, operationRevision: consolReportOperationRevision,
+    runId: consolReportRunId, rowDigest: consolReportRowDigest, notice: consolReportNotice,
+  },
+  loadReportComments: (sheetKey) => { void consolComments.loadComments(sheetKey) },
+  noteTemplateType: () => consolNoteTemplateType.value,
+  note: { loading: consolNoteLoading, error: consolNoteTreeError, tree: consolNoteTree },
+})
+const loadConsolReport = contentLoaders.loadReport
+const loadConsolNoteTree = contentLoaders.loadNoteTree
+const clearEntityCache = contentLoaders.clearEntity
 
 function consolReportRowClass({ row }: { row: any }) {
   if (row.is_total_row) return 'gt-total-row'
@@ -2043,78 +2189,6 @@ function onConsolCtxCompare() {
   ElMessage.info(`差异：${fmtAmt(diff)}`)
 }
 
-async function loadConsolReport(forceRefresh = false) {
-  // 年度未就绪不发请求（R7.4）；数据节点显示单体项目报表面板，不取合并口径（R6）
-  const reportYear = effectiveEntityYear()
-  if (!reportYear || currentStandalone.value) return
-  const requestedMode: ConsolReportMode = isRootConsolReportNode.value ? consolReportMode.value : 'preview'
-  if (consolReportMode.value !== requestedMode) consolReportMode.value = requestedMode
-  if (forceRefresh && requestedMode === 'published') {
-    consolReportOperationId.value = null
-    consolReportOperationRevision.value = null
-    consolReportRunId.value = null
-    consolReportRowDigest.value = null
-  }
-  const cacheKey = reportCacheKey()
-  // 优先读绑定 mode + 精确 run 的缓存
-  if (!forceRefresh && reportCache.has(cacheKey)) {
-    consolReportRows.value = reportCache.get(cacheKey)!
-    return
-  }
-  // §七 请求上下文保护：快照当前上下文与序号，响应提交前校验（P9）
-  const ticket = reportRequestGuard.startRequest()
-  consolReportLoading.value = true
-  consolReportError.value = ''
-  try {
-    const nodeKey = currentEntityNodeKey.value
-    const params: Record<string, string | number> = {
-      report_type: consolReportType.value,
-      node_key: nodeKey,
-      mode: requestedMode,
-    }
-    // 页面已固定到某 run 时继续请求同一 run，避免加载期间新发布导致页面/下载换版。
-    if (requestedMode === 'published' && consolReportRunId.value) {
-      params.report_run_id = consolReportRunId.value
-    }
-    const envelope = await api.get(
-      P_consol.reports.list(projectId.value, reportYear),
-      { params },
-    ) as ConsolReportEnvelope
-    // 响应到达：上下文或序号已变则丢弃（切换节点后旧请求先返回的场景）
-    if (reportRequestGuard.isStale(ticket)) return
-    const result = Array.isArray(envelope?.rows) ? envelope.rows : []
-    consolReportRows.value = result
-    consolReportOperationId.value = envelope?.operation_id || null
-    consolReportOperationRevision.value = envelope?.operation_revision ?? null
-    consolReportRunId.value = envelope?.report_run_id || null
-    consolReportRowDigest.value = envelope?.row_digest || null
-    consolReportNotice.value = envelope?.notice || ''
-    reportCache.set(reportCacheKey(), result)
-    consolComments.loadComments(`report_${consolReportType.value}`)
-  } catch (err: any) {
-    // 过期请求的错误也丢弃，不清空当前节点数据
-    if (reportRequestGuard.isStale(ticket)) return
-    const status = err?.response?.status
-    const detail = err?.response?.data?.detail
-    const message = detail?.message || detail || err?.message || '合并报表读取失败'
-    if (status === 404) {
-      consolReportRows.value = []
-      reportCache.delete(cacheKey)
-      consolReportError.value = message
-    } else {
-      consolReportError.value = message
-    }
-    if (status === 409 && requestedMode === 'published') {
-      consolReportOperationId.value = null
-      consolReportOperationRevision.value = null
-      consolReportRunId.value = null
-      consolReportRowDigest.value = null
-      consolReportNotice.value = '尚无正式结果，可切换到“实时预览”查看当前计算值'
-    }
-  }
-  finally { consolReportLoading.value = false }
-}
-
 async function exportConsolReport() {
   const exportYear = effectiveEntityYear()
   if (exportYear == null) { ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE); return }
@@ -2149,12 +2223,6 @@ function _onConsolReportTemplateApplied(_data: Record<string, any>) {
   loadConsolReport()
 }
 
-// ─── Tab 6: 合并附注 ─────────────────────────────────────────────────────────
-const consolNoteTemplateType = ref('soe')
-const consolNoteLoading = ref(false)
-const consolNoteTreeError = ref('')
-const consolNoteTree = ref<any[]>([])
-
 // ─── 附注全审（delegated to ConsolNoteTab, kept for TB audit reuse） ─────────
 const noteAuditResults = ref<any[]>([])
 const noteAuditSummary = reactive({ totalSections: 0, totalChecks: 0, passCount: 0, errorCount: 0, warnCount: 0 })
@@ -2167,43 +2235,6 @@ function _auditRowClass({ row }: { row: any }) {
   return ''
 }
 
-async function loadConsolNoteTree(forceRefresh = false) {
-  const cacheKey = noteCacheKey()
-  if (!forceRefresh && noteCache.has(cacheKey)) {
-    consolNoteTree.value = noteCache.get(cacheKey)!
-    return
-  }
-  consolNoteLoading.value = true
-  consolNoteTreeError.value = ''
-  try {
-    const data = await api.get(P_cn.list(consolNoteTemplateType.value), {
-      validateStatus: (s: number) => s < 600,
-    })
-    const groups = Array.isArray(data) ? data : (data ?? [])
-    if (!Array.isArray(groups) || !groups.length) {
-      consolNoteTree.value = []
-      noteCache.set(cacheKey, [])
-      return
-    }
-    const tree = groups.map((g: any) => ({
-      label: `${g.parent_seq}. ${g.label}`,
-      parent_seq: g.parent_seq,
-      table_count: g.table_count,
-      children: (g.children || []).map((c: any) => ({
-        section_id: c.section_id,
-        label: c.title,
-        title: c.title,
-        seq: c.seq,
-      })),
-    }))
-    consolNoteTree.value = tree
-    noteCache.set(cacheKey, tree)
-  } catch (err: any) {
-    consolNoteTreeError.value = err?.message || '合并附注目录读取失败'
-  }
-  finally { consolNoteLoading.value = false }
-}
-
 function _getConsolNoteConfigData(): Record<string, any> {
   return { template_type: consolNoteTemplateType.value }
 }
@@ -2214,7 +2245,7 @@ function _onConsolNoteTemplateApplied(_data: Record<string, any>) {
 
 // Delegate note node click to child component
 function onNoteNodeClick(data: any) {
-  consolNoteTabRef.value?.onNoteNodeClick(data)
+  return consolNoteTabRef.value?.onNoteNodeClick?.(data)
 }
 
 // noteTreeSearch/noteTreeRef kept for compatibility but search moved to ConsolCatalog
@@ -2226,8 +2257,11 @@ async function onConsolTreeSelect(data: ConsolTreeSelectPayload) {
   const node = findNodeByKey(groupTree.value[0], data.nodeKey)
   if (!node) return
   const tab = data.isReport ? 'consol_report' : data.switchTab
-  if (!(await setCurrentNode(node, { reload: !tab || tab === activeTab.value, force: Boolean(data.isReport) }))) return
-  if (data.isReport && data.reportType) consolReportType.value = data.reportType
+  if (!(await setCurrentNode(node, {
+    reload: !tab || tab === activeTab.value,
+    force: Boolean(data.isReport),
+    reportType: data.isReport ? data.reportType : undefined,
+  }))) return
   if (tab && tab !== activeTab.value) activeTab.value = tab
 }
 
@@ -2271,11 +2305,10 @@ onMounted(async () => {
   updateConsolEquityTableHeight()
   window.addEventListener('resize', updateConsolEquityTableHeight)
   await loadProjectInfo()
-  // 默认合并主体为项目本身（集团层面）；树加载后用后端根节点稳定身份替换占位键。
-  currentConsolEntity.value = { code: '', name: projectInfo.clientName || '', nodeKey: ROOT_CONSOL_NODE_KEY }
+  // 默认合并主体为项目本身（集团层面）；树加载后原子提交后端根节点稳定身份。
+  commitResolvedNode(null)
   eventBus.on('consol-current-node-request', broadcastCurrentNode)
   await loadGroupTree()
-  broadcastCurrentNode()
   // 就绪门：带 ?tab= 进入时，树与年度就绪后才加载当前页（R7.4）
   loadActiveTabContent()
   bindConsolPushEvents()
@@ -2308,20 +2341,22 @@ onUnmounted(() => {
   eventBus.off('consol-open-elim-panel', onOpenElimPanelEvent)
   eventBus.off('consol-request-push', queueConsolPush)
   eventBus.off('consol-current-node-request', broadcastCurrentNode)
+  treeRequestGuard.abort()
+  contentLoaders.clearAll()
   resetConsolDrillDown()
   refreshTracking.stop()
   stopConsolPushEvents()
 })
 
 // 监听树形节点刷新事件
-function onConsolRefreshEntity(detail: ConsolRefreshEntityPayload) {
+async function onConsolRefreshEntity(detail: ConsolRefreshEntityPayload) {
   if (!detail) return
-  const { companyCode, companyName, nodeKey, types } = detail
+  const { nodeKey, types } = detail
+  const noteSection = captureCurrentNoteSection()
 
-  // 切换到指定树节点；nodeKey 是同企业不同角色之间的唯一身份。
-  currentConsolEntity.value = { code: companyCode, name: companyName, nodeKey }
-  const entityNode = findNodeByKey(groupTree.value[0], nodeKey)
-  if (entityNode) selectedNode.value = entityNode
+  const entityNode = resolveRefreshedConsolNode(groupTree.value[0], nodeKey)
+  if (!entityNode || !(await setCurrentNode(entityNode, { reload: false, force: true }))) return
+  await nextTick()
 
   // 清除该节点的缓存
   clearEntityCache(nodeKey, types)
@@ -2337,11 +2372,9 @@ function onConsolRefreshEntity(detail: ConsolRefreshEntityPayload) {
     loadConsolReport(true)
   }
   if (types.includes('notes')) {
-    loadConsolNoteTree(true)
-    // 同时重读当前章节（不只刷新目录）
-    const section = consolNoteTabRef.value?.selectedNoteSection
-    if (section?.section_id) {
-      consolNoteTabRef.value?.onNoteNodeClick({ section_id: section.section_id, title: section.title })
+    await loadConsolNoteTree(true)
+    if (noteSection?.section_id) {
+      await consolNoteTabRef.value?.onNoteNodeClick?.(noteSection)
     }
   }
 }
@@ -2350,15 +2383,18 @@ function onConsolRefreshEntity(detail: ConsolRefreshEntityPayload) {
 async function onConsolCatalogSelect(data: ConsolCatalogSelectPayload) {
   if (!data) return
   if (data.type === 'report' && data.reportType) {
-    activeTab.value = 'consol_report'
+    const alreadyOnReport = activeTab.value === 'consol_report'
     consolReportType.value = data.reportType
     if (data.standard) consolReportTemplateType.value = data.standard
-    loadConsolReport()
+    activeTab.value = 'consol_report'
+    if (alreadyOnReport) await loadConsolReport()
   } else if (data.type === 'note' && data.sectionId) {
-    activeTab.value = 'consol_note'
+    userNavigationEpoch += 1
     if (data.standard) consolNoteTemplateType.value = data.standard
-    // 直接加载该章节详情
-    onNoteNodeClick({ section_id: data.sectionId, title: data.title })
+    activeTab.value = 'consol_note'
+    // 父页是 catalog 唯一消费入口；等待 Tab 和 standard props 提交后只导航一次。
+    await nextTick()
+    await onNoteNodeClick({ section_id: data.sectionId, title: data.title })
   } else if (data.type === 'refresh-all') {
     // 全部刷新：报表+目录+当前章节
     reloadConsolReportView()
@@ -2413,17 +2449,34 @@ watch([
   () => consolReportView.value,
 ], resetConsolDrillDown)
 
-// 同一路由组件切换项目/企业树年度时重绑项目级 raw SSE，并重读权威推送状态
+let routeScopeSequence = 0
+async function reloadRouteScope() {
+  const sequence = ++routeScopeSequence
+  treeRefreshSequence += 1; treeRefreshing.value = false; pushStatusSequence += 1
+  refreshTracking.stop(); refreshSubmitSequence += 1
+  refreshProgress.visible = false; refreshAllLoading.value = false
+  reaggregateLoading.value = false; reaggregateSubmitSequence += 1
+  reaggregateJobId.value = ''; reaggregateContext.value = null
+  consolPushStatus.value = null; consolPushFailure.value = ''; consolStale.value = false
+  treeRequestGuard.abort()
+  contentLoaders.resetScope()
+  groupTree.value = []; treeYear.value = null; groupTreeLoaded.value = false
+  commitResolvedNode(null)
+  projectInfo.clientName = ''; projectInfo.year = null
+  if (!(await loadProjectInfo()) || sequence !== routeScopeSequence) return
+  commitResolvedNode(null)
+  if (!(await loadGroupTree()) || sequence !== routeScopeSequence) return
+  loadActiveTabContent()
+}
+
+watch(() => [projectId.value, year.value] as const, ([pid, routeYear], old) => {
+  if (!pid || (old && old[0] === pid && old[1] === routeYear)) return
+  void reloadRouteScope()
+})
+
 watch(() => [projectId.value, effectiveConsolYear()] as const, ([pid, y], old) => {
   if (!pid || !y || (old && old[0] === pid && old[1] === y)) return
-  reportCache.clear()
-  consolReportRows.value = []
-  consolReportMode.value = 'published'
-  consolReportOperationId.value = null
-  consolReportOperationRevision.value = null
-  consolReportRunId.value = null
-  consolReportRowDigest.value = null
-  consolReportNotice.value = ''
+  contentLoaders.resetScope()
   bindConsolPushEvents()
   loadConsolPushStatus()
 })

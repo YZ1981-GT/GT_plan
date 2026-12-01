@@ -39,7 +39,7 @@ describe('raw event 恢复清单', () => {
 
     expect(consolidation).toContain('{ onReconnect: recoverConsolPushAfterReconnect }')
     expect(consolidation).toContain('loadConsolPushStatus()')
-    expect(consolidation).toContain('refreshCurrentAfterConsolPush()')
+    expect(consolidation).toContain('refreshCurrentAfterConsolPush({ treeAlreadyLoaded: true')
 
     expect(lineage).toContain('{ onReconnect: refreshLineageAfterEvent }')
     expect(lineage).toContain('void loadSections()')
