@@ -553,3 +553,204 @@ async def formula_dependencies(
     except DependencyTargetError as exc:
         raise HTTPException(status_code=404, detail={"error_code": "FORMULA_DEPENDENCY_TARGET_NOT_FOUND",
                                                      "message": str(exc)}) from None
+
+
+# ── P1-4：公式健康度仪表盘统计 ────────────────────────────────────────────────
+
+
+@project_router.get("/health")
+async def formula_health_stats(
+    project_id: uuid.UUID,
+    year: int | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+) -> dict[str, Any]:
+    """全项目级公式健康度统计 — 按域分布、异常公式排行、跨域汇总。
+
+    spec: formula-management-enhancements · P1-4
+    """
+    import sqlalchemy as sa
+    from app.models.formula_setting_models import FormulaSetting
+    from app.models.wp_optimization_models import CrossCheckResult as CrossCheckResultRow
+    from app.services.formula_settings.effective import effective_slots
+
+    result: dict[str, Any] = {"project_id": str(project_id)}
+
+    # ── 报表域：通过 effective_slots 获取本项目有效定义来统计 ──
+    # 统计口径：叶子取数行（formula 为空但由 report_engine 按科目映射取数）和标题行
+    # 不计入"需要公式"的分母，只有汇总行和校验行才算需要公式。
+    try:
+        report_slots = await effective_slots(db, "report", project_id)
+        report_total = len(report_slots)
+        report_with_formula = 0
+        report_auto = 0
+        report_logic = 0
+        report_reason = 0
+        needs_formula = 0  # 排除标题行和纯取数行后的"需要公式"行数
+        for s in report_slots.values():
+            d = s.definition or {}
+            f = d.get("formula", "")
+            name = s.label or ""
+            structure = s.structure or {}
+            is_title = name.rstrip().endswith("：") or name.rstrip().endswith(":")
+            is_total = structure.get("is_total_row") or any(
+                w in name for w in ("合计", "小计", "总计"))
+            has_formula = bool(f and f.strip())
+            if has_formula:
+                report_with_formula += 1
+                needs_formula += 1
+                cat = d.get("formula_category", "")
+                if cat == "auto_calc":
+                    report_auto += 1
+                elif cat == "logic_check":
+                    report_logic += 1
+                elif cat == "reasonability":
+                    report_reason += 1
+            elif is_total or is_title:
+                # 合计行应有公式但可能缺，标题行不需要
+                if is_total:
+                    needs_formula += 1
+                # 标题行不计入分母
+            else:
+                # 叶子取数行（由 report_engine 按科目映射取数，formula 为空是正常的）
+                # 不计入"需要公式"分母
+                pass
+    except Exception:
+        report_total = report_with_formula = report_auto = report_logic = report_reason = 0
+        needs_formula = 0
+    result["report"] = {
+        "total": report_total,
+        "with_formula": report_with_formula,
+        "needs_formula": needs_formula,
+        "without_formula": needs_formula - report_with_formula,
+        "coverage_percent": round(report_with_formula / needs_formula * 100) if needs_formula else 100,
+        "by_category": {"auto_calc": report_auto, "logic_check": report_logic, "reasonability": report_reason},
+    }
+
+    # ── 表间审核域 ──
+    if year:
+        try:
+            cross_rows = (await db.execute(
+                sa.select(CrossCheckResultRow.rule_id, CrossCheckResultRow.status)
+                .where(CrossCheckResultRow.project_id == project_id, CrossCheckResultRow.year == year)
+            )).all()
+            cross_total = len(cross_rows)
+            cross_passed = sum(1 for r in cross_rows if r.status == "passed")
+            cross_failed = sum(1 for r in cross_rows if r.status == "failed")
+            failed_rules = [{"rule_id": r.rule_id} for r in cross_rows if r.status == "failed"]
+            result["cross_check"] = {
+                "total": cross_total, "passed": cross_passed, "failed": cross_failed,
+                "pass_rate": round(cross_passed / cross_total * 100) if cross_total else 0,
+                "failed_rules": failed_rules[:10],
+            }
+        except Exception:
+            result["cross_check"] = None
+
+    # ── 公式设置域（全局+项目，统计各域公式位覆盖情况）──
+    setting_rows = (await db.execute(
+        sa.select(FormulaSetting.domain, FormulaSetting.layer, sa.func.count().label("cnt"))
+        .where(FormulaSetting.project_id == project_id, FormulaSetting.is_deleted == sa.false())
+        .group_by(FormulaSetting.domain, FormulaSetting.layer)
+    )).all()
+    domain_stats: dict[str, dict[str, int]] = {}
+    for row in setting_rows:
+        d = domain_stats.setdefault(row.domain, {})
+        d[row.layer] = row.cnt
+    result["settings_by_domain"] = domain_stats
+
+    # ── 公式推送域（如果有年度）──
+    if year:
+        from app.models.formula_push_models import FormulaPushState
+        try:
+            push_rows = (await db.execute(
+                sa.select(FormulaPushState.state, sa.func.count().label("cnt"))
+                .where(FormulaPushState.project_id == project_id, FormulaPushState.year == year)
+                .group_by(FormulaPushState.state)
+            )).all()
+            push_stats = {r.state: r.cnt for r in push_rows}
+            result["push"] = {
+                "total": sum(push_stats.values()),
+                "auto": push_stats.get("auto", 0),
+                "manual": push_stats.get("manual", 0),
+                "conflict": push_stats.get("conflict", 0),
+            }
+        except Exception:
+            result["push"] = None
+
+    # ── 汇总 ──
+    total_formulas = report_with_formula + sum(
+        sum(v.values()) for v in domain_stats.values()
+    )
+    result["total_formulas"] = total_formulas
+    result["overall_health"] = result["report"]["coverage_percent"]
+
+    return result
+
+
+# ── P2-9：底稿公式覆盖率看板 ─────────────────────────────────────────────────
+
+
+@project_router.get("/formula-coverage")
+async def formula_coverage(
+    project_id: uuid.UUID,
+    year: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+) -> dict[str, Any]:
+    """底稿公式覆盖率——按审计循环统计公式推送地址的 auto/manual/conflict 分布。
+
+    spec: formula-management-enhancements · P2-9
+    """
+    import re
+    import sqlalchemy as sa
+    from app.models.formula_push_models import FormulaPushState
+
+    try:
+        rows = (await db.execute(
+            sa.select(FormulaPushState.addr_id, FormulaPushState.rule_id,
+                      FormulaPushState.domain, FormulaPushState.state)
+            .where(FormulaPushState.project_id == project_id, FormulaPushState.year == year)
+        )).all()
+    except Exception:
+        # 表可能不存在（未跑推送迁移的老项目）或查询失败
+        return {"project_id": str(project_id), "year": year, "total": 0, "auto": 0,
+                "manual": 0, "conflict": 0, "auto_percent": 0, "by_cycle": {}, "by_domain": {}}
+
+    # 按循环前缀聚合（取 rule_id 的第一个 "." 前的部分作为循环码，如 D1、E1、K1）
+    by_cycle: dict[str, dict[str, int]] = {}
+    for r in rows:
+        prefix = (r.rule_id or "").split(".")[0] if r.rule_id else "other"
+        # 归到大循环（取字母部分）
+        cycle_match = re.match(r"^([A-Z]+)", prefix)
+        cycle = cycle_match.group(1) if cycle_match else "other"
+        stats = by_cycle.setdefault(cycle, {"total": 0, "auto": 0, "manual": 0, "conflict": 0})
+        stats["total"] += 1
+        state = r.state or "auto"
+        if state in stats:
+            stats[state] += 1
+
+    # 按底稿域 / 附注域分组
+    wp_total = sum(1 for r in rows if r.domain == "workpaper")
+    note_total = sum(1 for r in rows if r.domain == "note")
+    wp_auto = sum(1 for r in rows if r.domain == "workpaper" and r.state == "auto")
+    note_auto = sum(1 for r in rows if r.domain == "note" and r.state == "auto")
+
+    total = len(rows)
+    auto_total = sum(1 for r in rows if r.state == "auto")
+    manual_total = sum(1 for r in rows if r.state == "manual")
+    conflict_total = sum(1 for r in rows if r.state == "conflict")
+
+    return {
+        "project_id": str(project_id),
+        "year": year,
+        "total": total,
+        "auto": auto_total,
+        "manual": manual_total,
+        "conflict": conflict_total,
+        "auto_percent": round(auto_total / total * 100) if total else 0,
+        "by_cycle": dict(sorted(by_cycle.items())),
+        "by_domain": {
+            "workpaper": {"total": wp_total, "auto": wp_auto, "percent": round(wp_auto / wp_total * 100) if wp_total else 0},
+            "note": {"total": note_total, "auto": note_auto, "percent": round(note_auto / note_total * 100) if note_total else 0},
+        },
+    }

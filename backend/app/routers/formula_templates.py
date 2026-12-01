@@ -167,6 +167,95 @@ async def list_templates(domain: str | None = Query(None, max_length=32), scope:
     return {"items": items, "is_admin": viewer.admin}
 
 
+@router.get("/catalog")
+async def template_catalog(
+    keyword: str | None = Query(None, max_length=100, description="搜索关键词（名称/说明）"),
+    domain: str | None = Query(None, max_length=32, description="按域筛选"),
+    scope: str | None = Query(None, max_length=40, description="按适用准则筛选"),
+    sort: str = Query("subscribers", description="排序方式：subscribers / updated / name"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """公式模板目录 — 面向全事务所的可发现模板市场。
+
+    与 ``GET /`` 的区别：目录视角按热度排序、带汇总统计、支持搜索，
+    供「浏览和选用模板」场景使用；列表视角供「管理我的模板」使用。
+    """
+    viewer = await _viewer(db, current_user)
+    all_templates = await list_visible(db, viewer, domain=domain, scope=scope)
+
+    # 关键词搜索（名称或说明模糊匹配）
+    if keyword:
+        kw = keyword.lower()
+        all_templates = [t for t in all_templates if kw in (t.name or "").lower()
+                         or kw in (t.description or "").lower()]
+
+    # 批量统计订阅数
+    sub_counts: dict[str, int] = {}
+    if all_templates:
+        tpl_ids = [t.id for t in all_templates]
+        count_rows = (await db.execute(
+            sa.select(
+                FormulaTemplateSubscription.template_id,
+                sa.func.count().label("cnt"),
+            ).where(
+                FormulaTemplateSubscription.template_id.in_(tpl_ids),
+                FormulaTemplateSubscription.is_active == sa.true(),
+            ).group_by(FormulaTemplateSubscription.template_id)
+        )).all()
+        sub_counts = {str(r[0]): r[1] for r in count_rows}
+
+    # 批量统计版本数
+    version_counts: dict[str, int] = {}
+    if all_templates:
+        from app.models.formula_setting_models import FormulaTemplateVersion
+        ver_rows = (await db.execute(
+            sa.select(
+                FormulaTemplateVersion.template_id,
+                sa.func.count().label("cnt"),
+            ).where(FormulaTemplateVersion.template_id.in_(tpl_ids))
+            .group_by(FormulaTemplateVersion.template_id)
+        )).all()
+        version_counts = {str(r[0]): r[1] for r in ver_rows}
+
+    # 排序
+    def _sort_key(t):
+        tid = str(t.id)
+        if sort == "subscribers":
+            return (-sub_counts.get(tid, 0), -(t.updated_at or t.created_at).timestamp())
+        if sort == "name":
+            return (t.name or "", -(t.updated_at or t.created_at).timestamp())
+        # updated（默认回退）
+        return (-(t.updated_at or t.created_at).timestamp(),)
+
+    all_templates.sort(key=_sort_key)
+
+    # 按域分组统计
+    domain_summary: dict[str, int] = {}
+    scope_summary: dict[str, int] = {}
+    for t in all_templates:
+        for d in (t.domains or []):
+            domain_summary[d] = domain_summary.get(d, 0) + 1
+        s = t.applicable_scope or "*"
+        scope_summary[s] = scope_summary.get(s, 0) + 1
+
+    items = []
+    for t in all_templates:
+        tid = str(t.id)
+        d = svc.template_to_dict(t, viewer=viewer)
+        d["subscriber_count"] = sub_counts.get(tid, 0)
+        d["version_count"] = version_counts.get(tid, 0)
+        items.append(d)
+
+    return {
+        "items": items,
+        "total": len(items),
+        "domain_summary": domain_summary,
+        "scope_summary": scope_summary,
+        "is_admin": viewer.admin,
+    }
+
+
 @router.post("", status_code=201)
 async def create_template(body: CreateBody, db: AsyncSession = Depends(get_db),
                           current_user: User = Depends(get_current_user)):

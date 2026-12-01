@@ -65,3 +65,55 @@ export function clearParamCache(projectId?: string) {
     accountCache.clear()
   }
 }
+
+
+// ── P1-5：附注章节编号补全缓存 ──────────────────────────────────────────────
+
+const noteSectionCache = new Map<string, CandidateItem[]>()
+const noteSectionPending = new Map<string, Promise<CandidateItem[]>>()
+
+/**
+ * 获取项目的附注章节编号列表（带缓存）。
+ * 从 GET /api/disclosure-notes/{projectId}/{year} 提取 note_section + section_title。
+ * year 从项目 store 或调用参数取；缓存按 projectId 粒度。
+ */
+export async function loadNoteSections(projectId: string, year?: number): Promise<CandidateItem[]> {
+  if (!projectId) return []
+
+  const cached = noteSectionCache.get(projectId)
+  if (cached) return cached
+
+  const pending = noteSectionPending.get(projectId)
+  if (pending) return pending
+
+  const promise = (async () => {
+    try {
+      // year 未传时尝试用当前年份兜底（附注目录需要年度参数）
+      const y = year || new Date().getFullYear()
+      const res = await api.get(`/api/disclosure-notes/${projectId}/${y}`)
+      const notes = Array.isArray(res) ? res : (res?.items || res?.notes || [])
+      const items: CandidateItem[] = notes
+        .filter((n: any) => n.note_section)
+        .map((n: any) => ({
+          value: n.note_section,
+          label: `${n.note_section} ${n.section_title || ''}`.trim(),
+        }))
+      // 去重
+      const seen = new Set<string>()
+      const unique = items.filter(it => {
+        if (seen.has(it.value)) return false
+        seen.add(it.value)
+        return true
+      })
+      noteSectionCache.set(projectId, unique)
+      return unique
+    } catch {
+      return []
+    } finally {
+      noteSectionPending.delete(projectId)
+    }
+  })()
+
+  noteSectionPending.set(projectId, promise)
+  return promise
+}

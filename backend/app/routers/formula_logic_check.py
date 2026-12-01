@@ -253,3 +253,87 @@ async def cross_check_history(
     await _get_project_or_404(db, project_id)
     runs = await list_history(db, project_id, year, limit)
     return {"project_id": str(project_id), "year": year, "total": len(runs), "runs": runs}
+
+
+# ── P0-2：表间审核结果按报表行次聚合（公式位关联校验状态） ──────────────────
+
+
+@router.get("/api/projects/{project_id}/formula/cross-check-by-row")
+async def cross_check_status_by_row(
+    project_id: UUID,
+    year: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_project_access("readonly")),
+) -> dict[str, Any]:
+    """按报表行次聚合最近一次校验结果，供公式管理弹窗在每个报表公式位上标记校验状态。
+
+    返回 ``{row_code: {rules: [...], has_failure: bool}}``。
+    规则的 ``refs`` 里包含引用的行次编码，据此建立 rule → row_code 的反向映射。
+
+    spec: formula-management-enhancements · P0-2
+    """
+    from app.models.wp_optimization_models import CrossCheckResult as CrossCheckResultRow
+    from app.services.formula_management.logic_check import _CROSS_CHECK_SEEDS
+
+    await _get_project_or_404(db, project_id)
+
+    # 读最近一次校验结果
+    rows = (await db.execute(
+        sa.select(CrossCheckResultRow).where(
+            CrossCheckResultRow.project_id == project_id,
+            CrossCheckResultRow.year == year,
+        ).order_by(CrossCheckResultRow.checked_at.desc())
+    )).scalars().all()
+
+    if not rows:
+        return {"by_row": {}, "total_rules": 0, "failed_count": 0}
+
+    # rule_id → result 行
+    result_map: dict[str, Any] = {}
+    for r in rows:
+        if r.rule_id not in result_map:  # 保留最新的
+            result_map[r.rule_id] = r
+
+    # 建立 rule_id → 关联的 row_code 列表（内置勾稽从 _CROSS_CHECK_SEEDS 的 refs 获取）
+    rule_refs: dict[str, list[str]] = {}
+    for seed in _CROSS_CHECK_SEEDS:
+        rule_refs[seed["id"]] = seed.get("refs", [])
+
+    # 用户规则：从 details 里的 expression 解析 ROW('xxx') 引用
+    import re
+    _ROW_REF_RE = re.compile(r"ROW\(['\"]([^'\"]+)['\"]\)")
+    for rule_id, r in result_map.items():
+        if rule_id not in rule_refs:
+            expr = (r.details or {}).get("expression", "")
+            refs = _ROW_REF_RE.findall(expr)
+            if refs:
+                rule_refs[rule_id] = refs
+
+    # 反向映射：row_code → 关联的规则
+    by_row: dict[str, dict[str, Any]] = {}
+    for rule_id, ref_codes in rule_refs.items():
+        r = result_map.get(rule_id)
+        if r is None:
+            continue
+        rule_info = {
+            "rule_id": rule_id,
+            "description": (r.details or {}).get("description", ""),
+            "status": r.status,
+            "left_amount": str(r.left_amount) if r.left_amount is not None else None,
+            "right_amount": str(r.right_amount) if r.right_amount is not None else None,
+            "difference": str(r.difference) if r.difference is not None else None,
+            "severity": (r.details or {}).get("severity", "warning"),
+        }
+        for code in ref_codes:
+            if code not in by_row:
+                by_row[code] = {"rules": [], "has_failure": False}
+            by_row[code]["rules"].append(rule_info)
+            if r.status == "failed":
+                by_row[code]["has_failure"] = True
+
+    failed_count = sum(1 for r in result_map.values() if r.status == "failed")
+    return {
+        "by_row": by_row,
+        "total_rules": len(result_map),
+        "failed_count": failed_count,
+    }

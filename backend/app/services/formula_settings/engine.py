@@ -318,6 +318,8 @@ def summarize(items: Iterable[PlanItem], projects: Iterable[ProjectInfo],
                                              "status": it.project.status, "frozen": it.project.frozen,
                                              "counts": empty_counts(), "pending": 0, "changed": False})
         row["counts"][cat] = row["counts"].get(cat, 0) + 1
+        if cat == Category.CONFLICT.value:
+            row.setdefault("conflict_slots", []).append(it.label or it.slot_key)
         out = (outcomes or {}).get(it.key)
         if out is not None:
             row["pending"] += int(out.pending)
@@ -330,6 +332,14 @@ def summarize(items: Iterable[PlanItem], projects: Iterable[ProjectInfo],
         "conflict_count": counts.get(Category.CONFLICT.value, 0),
         "pending_total": sum(r["pending"] for r in per.values()),
         "changed_projects": [r["project_id"] for r in per.values() if r["changed"]],
+        # P1-3：冲突项目列表（按冲突数降序），供前端高亮展示
+        "conflict_projects": sorted(
+            [{"project_id": r["project_id"], "name": r["name"],
+              "conflict_count": r["counts"].get(Category.CONFLICT.value, 0),
+              "conflict_slots": r.get("conflict_slots", [])}
+             for r in per.values() if r["counts"].get(Category.CONFLICT.value, 0) > 0],
+            key=lambda x: -x["conflict_count"],
+        ),
     }
 
 

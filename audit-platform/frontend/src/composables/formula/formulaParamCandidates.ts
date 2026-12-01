@@ -16,6 +16,7 @@ export type CandidateSource =
   | 'report_rows'
   | 'report_fields'
   | 'wp_codes'
+  | 'note_sections'
   | 'static'
 
 export interface ParamCandidateConfig {
@@ -62,7 +63,7 @@ const PARAM_CANDIDATES: Record<string, ParamCandidateConfig[]> = {
   LEDGER_DETAIL: [{ source: 'account_codes' }],
   TB_AUX: [{ source: 'account_codes' }],
   COUNT_LEDGER: [{ source: 'account_codes' }],
-  NOTE: [{ source: 'static', staticItems: [] }], // 附注章节需要动态获取，暂不补全
+  NOTE: [{ source: 'note_sections' }], // P1-5：附注章节编号动态补全
 }
 
 /** 查询某函数某参数位的候选配置；无补全返回 null */
