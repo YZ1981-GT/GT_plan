@@ -547,7 +547,6 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
-| [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/tasks.md) | **4/13**（余 9，其中 `*` 5 项需专用容量环境；B1/B4/C1 本机可开工） | **平台容量验收与重任务残留缺陷收口**（承接 `_archive/188` 交接）：六类安全计数探针·分布式负载机编排·6000 VU 梯度实跑与判定·PgBouncer 2%→100% 灰度脚本与实跑·多 worker 2/4/8 零丢失零重复·合并附注差额节点语义裁决与真实大项目基线·知识检索索引落地生产·流式路由 DB 作用域 111 条逐条迁移·TB 虚拟化交互契约与 canary。 |
 
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 
@@ -555,6 +554,7 @@
 |------|------|--------|
 | [`i-cycle-runtime-wiring-and-disclosure-closure`](_archive/193-i-cycle-runtime-wiring-and-disclosure-closure/tasks.md) | ✅ **46/46** 已归档 `_archive/193` | **I 类运行取数、公式预设与披露附注闭环**：I1～I6 四表取数与报表同口径、项目科目映射诊断、当前页公式预设、上市/国企披露表结构对齐 Word 权威、附注推送动态行识别、responses\_snapshot 加载修复。v1.0.408→v1.0.413 合入 dev1.0。 |
 | [`onlyoffice-sheet-open-via-published-artifact`](_archive/195-onlyoffice-sheet-open-via-published-artifact/tasks.md) | ✅ **36/36** 已归档 `_archive/195` | **Sheet 级 OnlyOffice 改走 Published Representation**：SheetOpenBinding 真源与生成器、服务端解析与 Published Artifact 读取、前端宿主切换（room host + descriptor actionLink + 文案门控）、Legacy Drain 与旧路径收口、变异套件与 clean checkout 总验。binding 状态机/drain ledger/resolver/artifact reader/legacy gate 全部就绪并有守卫覆盖。v1.0.419 合入 dev1.0。 |
+| [`platform-capacity-acceptance-and-heavy-defect-closure`](_archive/196-platform-capacity-acceptance-and-heavy-defect-closure/tasks.md) | ✅ **13/13** 已归档 `_archive/196` | **平台容量验收与重任务残留缺陷收口**：六类安全计数探针（越权/连接池/超时/事件序号/幂等/恒等式）+ run\_final 接线、PgBouncer 灰度脚本 + 12 例守卫、多 worker 读侧聚合与失效对账、合并附注章节锁 PG 并发 barrier（含 P0 修复 hashtextextended 非法签名）+ 4 条锁变异、流式路由 111→0 迁移、虚拟化表交互契约 + 接入层。后端 171 passed / 前端 17 passed。v1.0.420 合入 dev1.0。 |
 | [`platform-global-display-settings-closure`](_archive/194-platform-global-display-settings-closure/tasks.md) | ✅ **29/29** 已归档 `_archive/194` | **平台全局显示设置收口**：账号显示偏好 API 与 30 天缓存、项目单位五层一致、根 CSS 四档字号/三档密度、固定列持久化、七类 measure kind、render schema 核心清单、账套导入单位归一（428 硬门/staged 恢复/attempt 证据）、正式导出单位策略、PDF fail-closed、导出面注册表闭合。v1.0.142→v1.0.415 合入 dev1.0。 |
 | [ote-table-formula-refresh-closure\](_archive/192-note-table-formula-refresh-closure/tasks.md) | ✅ **23/23** 已归档 \_archive/192\ | **附注表格公式刷新闭环**：附注表格「按公式填入 / 刷新」链路收口，并顺带修掉 6 处陈旧治理门禁。合入 \dev1.0\ 见 PR #14 / #15 / #18。 |
 | [`workpaper-html-onlyoffice-bidirectional-writeback-closure`](_archive/180-workpaper-html-onlyoffice-bidirectional-writeback-closure/tasks.md) | **47/50**（交接式归档，3 项未完成） | **底稿 HTML 与 OnlyOffice 双向回写 umbrella（交接归档，非最终完成）**：已完成共享 manifest/readiness/UI 治理基础、0.5 文档消费方闭合与 2.8 第①步旧 URL 门；2.8 sheet 级打开对象映射、6.3 全量真实 OO required scenarios、7.5 最终五角色复核转交后续 spec/owner。 |
