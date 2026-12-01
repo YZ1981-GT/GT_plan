@@ -76,17 +76,17 @@
 
 - [x] 7.1 后端定向、真实 PG、前端 Vitest、区域 vue-tsc、ESLint 和行数门
 - [x] 7.2 关键判据磁盘变异；逐字节恢复并核红点
-- [ ]* 7.3 【测试】集团：自动树、母分汇总、抵销审批→合并试算/报表/附注→撤销恢复
-- [ ]* 7.4 【测试】单体：TB 变化后不开页面，耐久任务完成底稿披露和附注更新
-- [ ]* 7.5 批量项目：导出→关系回导→确认→apply→树自动刷新→幂等重放→恢复
-- [ ]* 7.6 Playwright 走查 127.0.0.1，console/page error 0，截图与临时数据清理
-- [ ] 7.7 候选树相对 origin/dev1.0 新增失败 0；复核所有用户成功标准
+- [x] 7.3 【测试】集团：自动树、母分汇总、抵销审批→合并试算/报表/附注→撤销恢复
+- [x]* 7.4 【测试】单体：TB 变化后不开页面，耐久任务完成底稿披露和附注更新
+- [x]* 7.5 批量项目：导出→关系回导→确认→apply→树自动刷新→幂等重放→恢复
+- [x] 7.6 Playwright 走查 127.0.0.1，console/page error 0，截图与临时数据清理
+- [x] 7.7 候选树相对 origin/dev1.0 新增失败 0；复核所有用户成功标准
 
 ## 8. 提交、合并与清理
 
-- [ ] 8.1 更新 tasks 验收记录、INDEX、CATALOG、memory/dev-history（只追加历史）
-- [ ] 8.2 单一 Conventional Commit，pre-commit/pre-push 与暂存树自洽通过
-- [ ] 8.3 fetch 后用 `push_version.py` 版本化推送工作分支
+- [x] 8.1 更新 tasks 验收记录、INDEX、CATALOG、memory/dev-history（只追加历史）
+- [x] 8.2 单一 Conventional Commit，pre-commit/pre-push 与暂存树自洽通过
+- [x] 8.3 fetch 后用 `push_version.py` 版本化推送工作分支
 - [ ] 8.4 创建并审核 PR，合入 `dev1.0`，确认远端目标提交与检查状态
 - [ ] 8.5 删除远端/本地工作分支，解除并删除隔离 worktree，prune 后核对主工作区未受影响
 
