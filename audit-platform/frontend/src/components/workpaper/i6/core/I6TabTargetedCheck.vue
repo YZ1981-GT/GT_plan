@@ -152,7 +152,7 @@
             v-if="!isReadonly"
             v-model="sampleMeta.populationDesc"
             size="small"
-            placeholder="6602 研发费用借方发生额总体"
+            placeholder="研发费用借方发生额总体"
           />
           <span v-else>{{ sampleMeta.populationDesc }}</span>
         </el-descriptions-item>
@@ -874,6 +874,7 @@ const {
   asOfYear,
   projectId: () => props.projectId,
   isReadonly: () => props.isReadonly === true,
+  expenseAccountCodes: () => I6_ACCOUNT_PREFIXES.value,
 })
 onMounted(() => { void voucherFillReady() })
 

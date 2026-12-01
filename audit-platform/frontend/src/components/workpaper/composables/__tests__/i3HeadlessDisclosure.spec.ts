@@ -118,12 +118,27 @@ describe('i3HeadlessProvider', () => {
       ['甲公司', 1200], ['乙公司', 400], ['合计', 1600],
     ])
     expect(data[I3_LISTED_SUBTABLE.impairment].at(-1)).toMatchObject({ label: '合计', 本期增加: 50, 期末余额: 150 })
-    expect(data[I3_LISTED_SUBTABLE.performance]).toEqual([
-      { label: '甲公司', 业绩承诺完成情况: '', 商誉减值金额: 50, row_type: 'data' },
-      { label: '乙公司', 业绩承诺完成情况: '', 商誉减值金额: 0, row_type: 'data' },
+    // 2026.01 Word：项目 + 本期/上期各「承诺业绩 / 实际业绩 / 完成率」+ 本期/上期商誉减值；挂载时本期减值取 I3-2 本期增加
+    const perf = (label: string, current: number) => ({
+      label, 本期承诺业绩: 0, 本期实际业绩: 0, 本期完成率: '', 上期承诺业绩: 0, 上期实际业绩: 0, 上期完成率: '',
+      本期商誉减值: current, 上期商誉减值: 0, row_type: 'data',
+    })
+    expect(data[I3_LISTED_SUBTABLE.performance]).toEqual([perf('甲公司', 50), perf('乙公司', 0)])
+    // 关键假设：行固定为毛利率 / 增长率 / 折现率，资产组作列（列键由资产组 rowId 派生）
+    expect(data[I3_LISTED_SUBTABLE.assumptions]).toEqual([
+      { label: '毛利率', row_type: 'data', asset_group_ap1: '28%' },
+      { label: '增长率', row_type: 'data', asset_group_ap1: '5%' },
+      { label: '折现率', row_type: 'data', asset_group_ap1: '12%' },
     ])
-    expect(data[I3_LISTED_SUBTABLE.assumptions]).toHaveLength(1)
-    expect(data._note_texts).toEqual([{ section: 'listed-process', text: '采用预计未来现金流量现值法。' }])
+    // CGU 段由挂载时按 cguName 汇总的资产组生成；「自 I3-2 明细按 CGU 汇总」是底稿来源提示，不进附注
+    expect(data._note_texts).toEqual([
+      {
+        section: 'listed-cgu',
+        title: '商誉分摊至资产组（组合）情况',
+        text: '甲资产组：分摊商誉账面金额 1,050 元。\n乙资产组：分摊商誉账面金额 400 元。',
+      },
+      { section: 'listed-process', title: '商誉减值测试过程及方法', text: '采用预计未来现金流量现值法。' },
+    ])
   })
 
   it('国企：已存矩阵不被 I3-2 覆盖，请求体与 Tab 逐字节相同，写 八、29', async () => {
@@ -134,7 +149,9 @@ describe('i3HeadlessProvider', () => {
     expect(J(sent)).toBe(J((await tabSync('soe', SOE, SOE_CTX.applicableStandards)).payloads[0]))
     expect(sent.sub_table_data[I3_SOE_SUBTABLE.bookValue].map((x: any) => x.label)).toEqual(['丙公司', '合计'])
     expect(sent.sub_table_data[I3_SOE_SUBTABLE.impairment][0]).toMatchObject({ label: '丙公司', 本期增加: 80, 期末余额: 80 })
-    expect(sent.sub_table_data._note_texts).toEqual([{ section: 'soe-impairment-method', text: '折现率 11%。' }])
+    expect(sent.sub_table_data._note_texts).toEqual([
+      { section: 'soe-impairment-method', title: '商誉减值测试过程、关键假设及结论', text: '折现率 11%。' },
+    ])
   })
 
   it('既没有已存矩阵也没有 I3-2 明细：与 Tab 挂载同样补合计行（Tab 的「矩阵都为空」拦截不触发），载荷相同', async () => {

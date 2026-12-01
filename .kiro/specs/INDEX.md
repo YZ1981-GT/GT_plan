@@ -1,4 +1,5 @@
 # 致同审计作业平台 — Spec 开发索引
+> **2026-12-01 新建 · 0/46（进行中）**：[`i-cycle-runtime-wiring-and-disclosure-closure`](i-cycle-runtime-wiring-and-disclosure-closure/tasks.md) — I1～I6 项目报表行映射、当前页公式预设、上市/国企披露表与附注结构及动态推送全链收口；事实基线来自六本 I 类 xlsx、两份 2026.01 Word 和共享 PG 只读对账。
 > **2026-10-29 新建 · 7/8 + 1 `[ ]*` ✅（2026-11-11 归档；`[ ]*` 为 enforce 下门禁面板浏览器走查，需独立环境，同一流程由 PG 回滚用例覆盖）**：[`check-contract-and-note-executor`](_archive/157-check-contract-and-note-executor/tasks.md) — S2 校对契约与附注执行器（`formula-hub-integrity-closure` 交接）：校对结果五态契约与门禁同一枚举；附注执行器按类别分流（取数类回写、校对类只出问题清单）；校对目录标执行状态；XR 进签字判据；门禁 27 处规则异常改「检查异常，未执行」；enforce 下逐项确认留痕；收尾时补齐 `c39949602` 后端唯一结果遗留的 22 条过期前端用例
 > **2026-10-26 新建 · 编号任务 40/40 + 发布验收清单 14/14 ✅（2026-11-09 归档）**：[`formula-hub-integrity-closure`](_archive/155-formula-hub-integrity-closure/tasks.md) — 公式中枢正确性与安全闭环：中央执行合同（预检 / 预算 / 缺数不补 0）、全局刷新七态、待确认修订号与陈旧决策 409、历史按年度可查与带版本回滚、门禁五态 + 一致性规则注册进签发 / 导出包门禁（默认只提示）、附件溯源按项目、V227~V229；交接 S1~S10（S2 `check-contract-and-note-executor` 仍活跃）；归档前补齐 `formula-integrity-and-propagation-closure` 的半提交并在主开发服浏览器复测回滚按钮与试算失败原因
 > **2026-11-07 新建 · 10/10 ✅（2026-11-09 归档）**：[`formula-integrity-and-propagation-closure`](_archive/156-formula-integrity-and-propagation-closure/tasks.md) — 公式正确性、编辑安全与传播闭环：报表 PREV / AUX 明确拒绝、WP 年度与缺数语义、审核保留 NULL；全局设置编辑篮按 domain/scope 会话绑定、模板发版锁后重读与预览指纹、连续升级保留暂缓项；实际输入与来源可解释；传播完整 slot、持久业务回执、事件幂等、依赖图严格写入与项目年度核对；补齐 v1.0.149 半提交（`formula_number` / `formula_technical_error` / `action_status`），候选树联合回归 2745 passed / 0 failed
@@ -547,6 +548,7 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
+| [`i-cycle-runtime-wiring-and-disclosure-closure`](i-cycle-runtime-wiring-and-disclosure-closure/tasks.md) | **0/46**（进行中） | **I 类运行取数、公式预设与披露附注闭环**：项目 account_mapping / report_line_mapping 进入 I1～I6 取数，当前页公式预设可见，12 张上市/国企披露表及附注结构按 xlsx + 2026.01 Word 双权威校准，动态行从页面/headless 同一 builder 推送。 |
 | [`platform-global-display-settings-closure`](platform-global-display-settings-closure/tasks.md) | **19/29**（余 10） | **平台全局显示设置收口**：账号显示偏好、项目单位、度量合同、账套导入与正式导出边界。 |
 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/tasks.md) | **0/11**（余 11，其中 `*` 5 项需专用容量环境；B1/B4/C1 本机可开工） | **平台容量验收与重任务残留缺陷收口**（承接 `_archive/188` 交接）：六类安全计数探针·分布式负载机编排·6000 VU 梯度实跑与判定·PgBouncer 2%→100% 灰度脚本与实跑·多 worker 2/4/8 零丢失零重复·合并附注差额节点语义裁决与真实大项目基线·知识检索索引落地生产·流式路由 DB 作用域 111 条逐条迁移·TB 虚拟化交互契约与 canary。 |
 | [`onlyoffice-sheet-open-via-published-artifact`](onlyoffice-sheet-open-via-published-artifact/tasks.md) | **22/34**（余 12 项全部依赖治理前置/人的裁决/真环境） | **Sheet 级 OnlyOffice 改走 Published Representation**：建立显式 sheet→entry 映射，让单 sheet / 整册入口打开同一条 published artifact；目标 sheet 用 descriptor/actionLink 表达，不再复制模板、隐藏 sheet 或按 sheet 名猜父级；按 binding 状态逐入口 drain 旧 config/WOPI/callback。 |

@@ -36,7 +36,7 @@
         <p>1. 审定表按原值(1701借方/资产类)、累计摊销(1702贷方/备抵类)、减值准备(1703贷方/备抵类)三区块分别列示。</p>
         <p>2. 资产类：期末=期初+本期增加-本期减少；备抵类：期末=期初+贷方发生(计提/摊销)-借方发生(转回/转出)。</p>
         <p>3. 审定数=未审数+AJE+RJE，应与 TB 未审数核对差异；净值=原值小计-摊销小计-减值小计。</p>
-        <p>4. 审定完成后回写 TB 科目 1701/1702/1703，并与明细表 I1-2 小计交叉验证（差额红色/黄色高亮）。</p>
+        <p>4. 审定完成后「发布到试算表」回写 TB（三段各按本项目报表取数口径的科目：{{ i1CodesSummary }}），并与明细表 I1-2 小计交叉验证（差额红色/黄色高亮）。</p>
       </div>
     </details>
 
@@ -86,9 +86,20 @@
         >
           从 I1-3 回写 AJE/RJE
         </el-button>
-        <el-button size="small" type="warning" :disabled="isReadonly" :loading="publishing" data-testid="i1-publish-tb" @click="handlePublish">
-          发布到试算表(1701/1702/1703)
-        </el-button>
+        <el-tooltip :disabled="!publishBlockedReason" :content="publishBlockedReason" placement="top">
+          <span>
+            <el-button
+              size="small"
+              type="warning"
+              :disabled="isReadonly || !!publishBlockedReason"
+              :loading="publishing"
+              data-testid="i1-publish-tb"
+              @click="handlePublish"
+            >
+              发布到试算表{{ publishAccountCodes.length ? `(${publishAccountCodes.join('/')})` : '' }}
+            </el-button>
+          </span>
+        </el-tooltip>
         <el-tag size="small" :type="isAllReconciled ? 'success' : 'danger'">
           {{ isAllReconciled ? '三角勾稽平衡' : '勾稽不平' }}
         </el-tag>
@@ -96,7 +107,7 @@
           重大变动 {{ significantNetChanges.length }}
         </el-tag>
         <el-tag v-if="canSyncI13" size="small" type="success" effect="plain">
-          I1-3：1701 {{ fmtAmount(i13Nets.costAje) }} / 1702 {{ fmtAmount(-i13Nets.amortAje) }}
+          I1-3：原值 {{ fmtAmount(i13Nets.costAje) }} / 累计摊销 {{ fmtAmount(-i13Nets.amortAje) }}
         </el-tag>
         <el-tag
           v-if="amortProvisionCross.periodTotal !== 0 || amortProvisionCross.provision !== 0"
@@ -776,8 +787,8 @@
         <li>「从 I1-2 带入」：未审模式保留 AJE/RJE；审定覆盖写入明细审定并清零调整；审定=未审+AJE+RJE</li>
         <li>净值变动率≥{{ CHANGE_RATE_THRESHOLD }}% 须在说明事项(1)或分类说明中解释</li>
         <li>结论模板：A 无异常确认 / B 调整后确认 / C 重大未调整或范围受限不能确认</li>
-        <li>「确认审定」回写 TB 1701/1702/1703 并发布 substantive:adjudicated</li>
-        <li>「带入调整(原值/摊销/减值)」：从集中登记按科目 1701/1702/1703 拉取调整分录，逐笔分配到各分类行的 AJE/RJE，带入后审定数自动更新并联动附注</li>
+        <li>「发布到试算表」按报表取数口径的三段科目回写 TB 并发布 substantive:adjudicated</li>
+        <li>「带入调整(原值/摊销/减值)」：从集中登记按报表取数口径的三段科目（{{ i1CodesSummary }}）拉取调整分录，逐笔分配到各分类行的 AJE/RJE，带入后审定数自动更新并联动附注</li>
       </ul>
     </details>
 
@@ -785,7 +796,7 @@
       v-model="bringInCostVisible"
       :matches="adjPullCost.matches.value"
       :row-options="bringInCostRowOptions"
-      subject-label="1701 无形资产原值"
+      :subject-label="i1CostLabel"
       :loading="adjPullCost.loading.value"
       @apply="onBringInCostApply"
     />
@@ -793,7 +804,7 @@
       v-model="bringInAmortVisible"
       :matches="adjPullAmort.matches.value"
       :row-options="bringInAmortRowOptions"
-      subject-label="1702 累计摊销"
+      :subject-label="i1AmortLabel"
       :loading="adjPullAmort.loading.value"
       @apply="onBringInAmortApply"
     />
@@ -801,7 +812,7 @@
       v-model="bringInImpairVisible"
       :matches="adjPullImpair.matches.value"
       :row-options="bringInImpairRowOptions"
-      subject-label="1703 减值准备"
+      :subject-label="i1ImpairLabel"
       :loading="adjPullImpair.loading.value"
       @apply="onBringInImpairApply"
     />
@@ -809,9 +820,15 @@
 </template>
 
 <script setup lang="ts">
-import { inject, ref, computed, toRef, onMounted, onBeforeUnmount, type ComputedRef } from 'vue'
+import { inject, ref, computed, toRef, onMounted, onBeforeUnmount, type ComputedRef, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useI1Adjudication, type I1BlockType, type I1AdjudicationRow, type I1NetValueRow } from '../../composables/useI1Adjudication'
+import {
+  useI1Adjudication,
+  type I1BlockType,
+  type I1AdjudicationRow,
+  type I1NetValueRow,
+  type I1SegmentAccountCodes,
+} from '../../composables/useI1Adjudication'
 import { useI1CrossSheet } from '../../composables/useI1CrossSheet'
 import { useI1ImportExport } from '../../composables/useI1ImportExport'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
@@ -822,6 +839,14 @@ import GtIndexChip from '../../GtIndexChip.vue'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import { getICycleSourceConfig, extractTbSourceCodes } from '../../composables/useICycleFourTableSource'
+import {
+  iCycleAccountAbsent,
+  iCycleQueryCodes,
+  I_SEGMENT_AMORTIZATION,
+  I_SEGMENT_COST,
+  I_SEGMENT_IMPAIRMENT,
+} from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
@@ -854,7 +879,27 @@ const props = defineProps<{
 }>()
 
 const sourceConfig = getICycleSourceConfig('I1')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
+// 三段科目码：本项目报表取数口径优先（render 下发），未下发时标准码 1701 / 1702 / 1703；本项目确实没有该科目的段为空
+function _i1SegmentCodes(segment: string): string[] {
+  return iCycleAccountAbsent(tbSourceCodes.value, 'I1', segment)
+    ? []
+    : iCycleQueryCodes(tbSourceCodes.value, 'I1', segment)
+}
+const i1AccountCodes = computed<I1SegmentAccountCodes>(() => ({
+  cost: _i1SegmentCodes(I_SEGMENT_COST),
+  amortization: _i1SegmentCodes(I_SEGMENT_AMORTIZATION),
+  impairment: _i1SegmentCodes(I_SEGMENT_IMPAIRMENT),
+}))
+function _i1Label(name: string, codes: readonly string[]): string {
+  return codes.length ? `${name}(${codes.join('、')})` : name
+}
+const i1CostLabel = computed(() => _i1Label('无形资产原值', i1AccountCodes.value.cost))
+const i1AmortLabel = computed(() => _i1Label('累计摊销', i1AccountCodes.value.amortization))
+const i1ImpairLabel = computed(() => _i1Label('减值准备', i1AccountCodes.value.impairment))
+const i1CodesSummary = computed(() => [i1CostLabel.value, i1AmortLabel.value, i1ImpairLabel.value].join(' / '))
 
 // ─── Emits ───────────────────────────────────────────────────────────────────
 
@@ -888,6 +933,8 @@ const {
   saveAdjudication,
   publishToTb,
   publishing,
+  publishBlockedReason,
+  publishAccountCodes,
   saveNote,
   saveConclusion,
   saveQualitativeNotes,
@@ -909,6 +956,7 @@ const {
     crossSheetAmortAudited: toRef(props, 'crossSheetAmortAudited'),
     crossSheetImpairAudited: toRef(props, 'crossSheetImpairAudited'),
     onSave: (itemId: string, value: any) => emit('save', itemId, value),
+    accountCodes: i1AccountCodes,
   },
 )
 
@@ -965,7 +1013,8 @@ const {
   },
 })
 
-// ─── 从集中登记带入调整（三科目：1701原值[资产借方] / 1702累计摊销[备抵credit] / 1703减值准备[备抵credit]；带入期末 AJE/RJE） ───
+// ─── 从集中登记带入调整（三段：原值[资产借方] / 累计摊销[备抵credit] / 减值准备[备抵credit]；
+//     科目按本项目报表取数口径；带入期末 AJE/RJE） ───
 const bringInCostRows = computed(() =>
   costRows.value.filter((r) => !r.isSubtotal).map((r) => ({ rowKey: r.rowId, name: r.category, aje: r.aje, rje: r.rje })),
 )
@@ -984,11 +1033,11 @@ const {
 } = useAdjudicationBringIn({
   projectId: computed(() => props.projectId) as any,
   year: useAuditContext().year as any,
-  subjectPrefix: '1701',
+  subjectPrefix: computed(() => i1AccountCodes.value.cost) as any,
   direction: 'debit',
-  subjectCode: '1701',
+  subjectCode: computed(() => i1AccountCodes.value.cost[0] || '') as any,
   wpCode: 'I1',
-  subjectLabel: '无形资产原值(1701)',
+  subjectLabel: i1CostLabel as any,
   rows: bringInCostRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('cost', rowKey, field, value),
   totalAudited: () => costSubtotal.value.audited,
@@ -1002,11 +1051,11 @@ const {
 } = useAdjudicationBringIn({
   projectId: computed(() => props.projectId) as any,
   year: useAuditContext().year as any,
-  subjectPrefix: '1702',
+  subjectPrefix: computed(() => i1AccountCodes.value.amortization) as any,
   direction: 'credit',
-  subjectCode: '1702',
+  subjectCode: computed(() => i1AccountCodes.value.amortization[0] || '') as any,
   wpCode: 'I1',
-  subjectLabel: '累计摊销(1702)',
+  subjectLabel: i1AmortLabel as any,
   rows: bringInAmortRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('amort', rowKey, field, value),
   totalAudited: () => amortSubtotal.value.audited,
@@ -1020,11 +1069,11 @@ const {
 } = useAdjudicationBringIn({
   projectId: computed(() => props.projectId) as any,
   year: useAuditContext().year as any,
-  subjectPrefix: '1703',
+  subjectPrefix: computed(() => i1AccountCodes.value.impairment) as any,
   direction: 'credit',
-  subjectCode: '1703',
+  subjectCode: computed(() => i1AccountCodes.value.impairment[0] || '') as any,
   wpCode: 'I1',
-  subjectLabel: '减值准备(1703)',
+  subjectLabel: i1ImpairLabel as any,
   rows: bringInImpairRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('impairment', rowKey, field, value),
   totalAudited: () => impairmentSubtotal.value.audited,
@@ -1113,7 +1162,7 @@ async function onFileSelected(e: Event) {
   if (file) await importData('I1', file)
 }
 
-// 显式发布门：二次确认 → publish-to-tb 端点（多科目 1701/1702/1703 单次原子发布）
+// 显式发布门：二次确认 → publish-to-tb 端点（三段映射科目单次原子发布）
 // spec: tb-writeback-explicit-publish-gate Task 13
 async function handlePublish() {
   await publishToTb()

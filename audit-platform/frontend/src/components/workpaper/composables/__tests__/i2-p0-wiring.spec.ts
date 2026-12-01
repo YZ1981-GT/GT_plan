@@ -26,29 +26,35 @@ describe('fetchI2TbData', () => {
     apiGet.mockReset()
   })
 
-  it('经试算表唯一入口按 1717 前缀取数：科目及其明细之和（带 /api 前缀，原先缺）', async () => {
+  // 字段名沿用 *1717（存量数据兼容）；科目码按调用方给的报表口径码（兜底标准码 1704），快照里记下所用码
+  it('经试算表唯一入口按口径码取数：科目及其明细之和（带 /api 前缀，原先缺），快照记下所用科目码', async () => {
     apiGet.mockResolvedValue([
-      { standard_account_code: '171701', unadjusted_amount: '100', audited_amount: '120', aje_adjustment: '10', rje_adjustment: '10' },
-      { standard_account_code: '171702', unadjusted_amount: '50', audited_amount: '50', aje_adjustment: '0', rje_adjustment: '0' },
+      { standard_account_code: '170401', unadjusted_amount: '100', audited_amount: '120', aje_adjustment: '10', rje_adjustment: '10' },
+      { standard_account_code: '170402', unadjusted_amount: '50', audited_amount: '50', aje_adjustment: '0', rje_adjustment: '0' },
       { standard_account_code: '2221', unadjusted_amount: '999', audited_amount: '999', aje_adjustment: '0', rje_adjustment: '0' },
     ])
-    const tb = await fetchI2TbData('proj-1')
-    expect(tb).toEqual({ unadjusted1717: 150, audited1717: 170, aje1717: 10, rje1717: 10 })
+    const tb = await fetchI2TbData('proj-1', ['1704'])
+    expect(tb).toEqual({ unadjusted1717: 150, audited1717: 170, aje1717: 10, rje1717: 10, accountCodes: ['1704'] })
     expect(apiGet).toHaveBeenCalledWith(
       '/api/projects/proj-1/trial-balance',
-      expect.objectContaining({ params: { account_prefix: '1717' } }),
+      expect.objectContaining({ params: { account_prefix: '1704' } }),
     )
   })
 
   it('projectId 为空时返回全零，不发起请求', async () => {
-    const tb = await fetchI2TbData('')
-    expect(tb).toEqual({ unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0 })
+    const tb = await fetchI2TbData('', ['1704'])
+    expect(tb).toEqual({ unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0, accountCodes: ['1704'] })
+    expect(apiGet).not.toHaveBeenCalled()
+  })
+
+  it('本项目没有开发支出科目：抛错且不发请求（不按不存在的科目取数）', async () => {
+    await expect(fetchI2TbData('proj-2', [])).rejects.toThrow('没有开发支出科目')
     expect(apiGet).not.toHaveBeenCalled()
   })
 
   it('请求失败抛错，调用方不落库（原先返回全零并被写进 I2-tb-data）', async () => {
     apiGet.mockRejectedValue(new Error('network'))
-    await expect(fetchI2TbData('proj-3')).rejects.toThrow('network')
+    await expect(fetchI2TbData('proj-3', ['1704'])).rejects.toThrow('network')
   })
 })
 

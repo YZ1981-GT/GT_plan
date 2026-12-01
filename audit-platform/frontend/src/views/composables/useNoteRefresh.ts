@@ -29,6 +29,7 @@ import {
   isH9LeaseLiabilityNoteSection,
   isH10AssetDisposalNoteSection,
   isI1IntangibleNoteSection,
+  isI5OtherNoncurrentNoteSection,
   isK1OtherReceivableNoteSection,
   isN1DeferredTaxNoteSection,
   isN2TaxesPayableNoteSection,
@@ -340,15 +341,9 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
         || current.startsWith('八、72')
         || current === '八、72'
       )
-    // 1911 其他非流动资产：五、31 / 八、32
-    const isI5Ona = String(payload.accountCode || '') === '1911'
-      && (
-        current.includes('其他非流动资产')
-        || current.startsWith('五、31')
-        || current.startsWith('八、32')
-        || current === '五、31'
-        || current === '八、32'
-      )
+    // I5 其他非流动资产：没有统一科目码（按报表取数口径，可能为空或不止一个）⇒ 按底稿族认；
+    // 章节判定与「跳转至披露表」共用 isI5OtherNoncurrentNoteSection（五、31 / 八、32 / 名称）
+    const isI5Ona = String(payload.wpCode || '') === 'I5' && isI5OtherNoncurrentNoteSection(current)
     // 6701 资产减值损失（K11）：上市 五、77（关键词兜底改挂前的「三」章旧编号）/ 国企 八、74
     const isK11Impair = String(payload.accountCode || '') === '6701'
       && (

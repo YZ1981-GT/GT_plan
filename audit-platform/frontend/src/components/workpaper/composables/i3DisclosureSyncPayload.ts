@@ -4,7 +4,9 @@
  * - 国企：note_template_soe §八、29
  */
 import {
+  I3_CGU_AUTOFILL_DESCRIPTION,
   I3_DISCLOSURE_SHEET_NAME,
+  I3_LEGACY_OBSOLETE_TABLES,
   I3_LISTED_SUBTABLE,
   I3_NOTE_SECTION,
   I3_SOE_SUBTABLE,
@@ -58,26 +60,42 @@ const I3_SOE_FLAT_COLUMNS: ColumnDef[] = [
   { key: '期末余额', label: '期末余额', format: 'amount', flat: true },
 ]
 
-/**
- * 关键假设参数表（资产组/毛利率/增长率/折现率）。
- *
- * 🔴 与 `note_template_listed` §五、28「商誉减值测试关键假设」逐字同构（Task 15）：
- * 三个比率列 `format: 'percent'`（**不是** amount：不套千分符与「元」单位），
- * 并标 `flat: true` —— 此前既无 `flat` 也无 `group`（P3「未表态」），
- * 会让后端 `_infer_groups_from_headers` 对 4 列 headers 反猜父表头。
- */
-const I3_ASSUMPTION_COLUMNS: ColumnDef[] = [
-  { key: 'label', label: '资产组/业务', is_label: true, flat: true },
-  { key: '毛利率', label: '毛利率', format: 'percent', flat: true },
-  { key: '增长率', label: '增长率', format: 'percent', flat: true },
-  { key: '折现率', label: '折现率', format: 'percent', flat: true },
-]
+/** Word 为「关键假设行 × 动态资产组列」，列键由稳定 rowId 派生。 */
+function assumptionColumnKey(row: { rowId: string; label: string }, index: number): string {
+  const stable = String(row.rowId || '').replace(/[^A-Za-z0-9_-]/g, '_')
+  return `asset_group_${stable || index + 1}`
+}
 
-// 业绩承诺表（项目/业绩承诺完成情况/商誉减值金额）
+function buildAssumptionColumns(
+  params: NonNullable<I3DisclosureSyncSnapshot['assumptionParams']>,
+): ColumnDef[] {
+  return [
+    { key: 'label', label: '关键假设', is_label: true, flat: true },
+    ...params
+      .filter((param) => param.label.trim())
+      .map((param, index) => ({
+        key: assumptionColumnKey(param, index),
+        label: param.label,
+        format: 'percent' as const,
+        flat: true,
+      })),
+  ]
+}
+
+// 2026.01 Word 是三级表头：项目 | 业绩承诺完成情况（本期 / 上期 × 承诺业绩、实际业绩、完成率）| 商誉减值金额（本期 / 上期）。
+// 附注列模型只有两级：顶层保留「业绩承诺完成情况」，中间一级写进子列名「本期-承诺业绩」
+// （平台约定，G5「账面余额-金额」同款；标题行库按连字符拆层，与合并附注三级表头同一语义键）。
+const I3_PERFORMANCE_GROUP = '业绩承诺完成情况'
 const I3_PERFORMANCE_COLUMNS: ColumnDef[] = [
-  { key: 'label', label: '项目', is_label: true, flat: true },
-  { key: '业绩承诺完成情况', label: '业绩承诺完成情况', flat: true },
-  { key: '商誉减值金额', label: '商誉减值金额', format: 'amount', flat: true },
+  { key: 'label', label: '项目', is_label: true },
+  { key: '本期承诺业绩', label: '本期-承诺业绩', group: I3_PERFORMANCE_GROUP, format: 'amount' },
+  { key: '本期实际业绩', label: '本期-实际业绩', group: I3_PERFORMANCE_GROUP, format: 'amount' },
+  { key: '本期完成率', label: '本期-完成率', group: I3_PERFORMANCE_GROUP, format: 'percent' },
+  { key: '上期承诺业绩', label: '上期-承诺业绩', group: I3_PERFORMANCE_GROUP, format: 'amount' },
+  { key: '上期实际业绩', label: '上期-实际业绩', group: I3_PERFORMANCE_GROUP, format: 'amount' },
+  { key: '上期完成率', label: '上期-完成率', group: I3_PERFORMANCE_GROUP, format: 'percent' },
+  { key: '本期商誉减值', label: '本期', group: '商誉减值金额', format: 'amount' },
+  { key: '上期商誉减值', label: '上期', group: '商誉减值金额', format: 'amount' },
 ]
 
 export interface I3DisclosureSyncSnapshot {
@@ -93,12 +111,20 @@ export interface I3DisclosureSyncSnapshot {
   noteCgu?: string
   /** 业绩承诺行（上市） */
   performanceRows?: Array<{
+    rowId: string
     name: string
-    commitmentStatus: string
-    impairmentAmount: number
+    currentCommitment: number
+    currentActual: number
+    currentCompletionRate: string
+    priorCommitment: number
+    priorActual: number
+    priorCompletionRate: string
+    currentImpairment: number
+    priorImpairment: number
   }>
-  /** 关键假设参数表（上市） */
+  /** 关键假设参数：每行代表一个资产组，builder 转置成 Word 的假设行 × 资产组列。 */
   assumptionParams?: Array<{
+    rowId: string
     label: string
     grossMargin?: string
     growthRate?: string
@@ -148,43 +174,67 @@ export function buildI3MovementSubTable(
 function buildAssumptionParamTable(
   params: NonNullable<I3DisclosureSyncSnapshot['assumptionParams']>,
 ): Record<string, unknown>[] {
-  return params
-    .filter((p) => p.label.trim())
-    .map((p) => ({
-      label: p.label,
-      毛利率: p.grossMargin || '',
-      增长率: p.growthRate || '',
-      折现率: p.discountRate || '',
-      row_type: 'data' as const,
-    }))
+  const active = params.filter((param) => param.label.trim())
+  const metricRows: Array<{ label: string; field: 'grossMargin' | 'growthRate' | 'discountRate' }> = [
+    { label: '毛利率', field: 'grossMargin' },
+    { label: '增长率', field: 'growthRate' },
+    { label: '折现率', field: 'discountRate' },
+  ]
+  return metricRows.map((metric) => {
+    const row: Record<string, unknown> = { label: metric.label, row_type: 'data' as const }
+    active.forEach((param, index) => {
+      row[assumptionColumnKey(param, index)] = param[metric.field] || ''
+    })
+    return row
+  })
 }
 
 function buildPerformanceTable(
   rows: NonNullable<I3DisclosureSyncSnapshot['performanceRows']>,
 ): Record<string, unknown>[] {
   return rows
-    .filter((r) => r.name.trim())
-    .map((r) => ({
-      label: r.name,
-      业绩承诺完成情况: r.commitmentStatus || '',
-      商誉减值金额: Number(r.impairmentAmount) || 0,
+    .filter((row) => row.name.trim())
+    .map((row) => ({
+      label: row.name,
+      本期承诺业绩: Number(row.currentCommitment) || 0,
+      本期实际业绩: Number(row.currentActual) || 0,
+      本期完成率: row.currentCompletionRate || '',
+      上期承诺业绩: Number(row.priorCommitment) || 0,
+      上期实际业绩: Number(row.priorActual) || 0,
+      上期完成率: row.priorCompletionRate || '',
+      本期商誉减值: Number(row.currentImpairment) || 0,
+      上期商誉减值: Number(row.priorImpairment) || 0,
       row_type: 'data' as const,
     }))
 }
 
+function cguNarrative(snap: I3DisclosureSyncSnapshot): string {
+  const rows = (snap.cguRows || []).filter((row) => row.name.trim())
+  const detail = rows.map((row) => {
+    const amount = Number(row.amount) || 0
+    const basis = [row.description, row.remark]
+      .map((item) => String(item || '').trim())
+      .filter((item) => item && item !== I3_CGU_AUTOFILL_DESCRIPTION)
+      .join('；')
+    return `${row.name}：分摊商誉账面金额 ${amount.toLocaleString('zh-CN')} 元${basis ? `；${basis}` : ''}。`
+  }).join('\n')
+  return [snap.noteCgu, detail].filter((item) => String(item || '').trim()).join('\n')
+}
+
 function buildNoteTexts(snap: I3DisclosureSyncSnapshot, variant: I3DisclosureVariant): Record<string, unknown>[] {
-  const notes: Array<{ section: string; text: string }> = []
-  const push = (section: string, text?: string) => {
+  // 合并键是 section；title 是附注正文里的小标题（后端缺 title 时会拿 section 键当标题）
+  const notes: Array<{ section: string; title: string; text: string }> = []
+  const push = (section: string, title: string, text?: string) => {
     const t = (text || '').trim()
-    if (t) notes.push({ section, text: t })
+    if (t) notes.push({ section, title, text: t })
   }
   if (variant === 'listed') {
-    push('listed-cgu', snap.noteCgu)
-    push('listed-process', snap.noteProcess)
-    push('listed-assumptions', snap.noteAssumptions)
-    push('listed-sensitivity', snap.noteSensitivity)
-    push('listed-result', snap.noteResult)
-    push('listed-other', snap.noteOther)
+    push('listed-cgu', '商誉分摊至资产组（组合）情况', cguNarrative(snap))
+    push('listed-process', '商誉减值测试过程及方法', snap.noteProcess)
+    push('listed-assumptions', '减值测试关键假设', snap.noteAssumptions)
+    push('listed-sensitivity', '敏感性分析', snap.noteSensitivity)
+    push('listed-result', '减值测试结论', snap.noteResult)
+    push('listed-other', '其他说明', snap.noteOther)
   } else {
     // 国企：合并为一篇减值测试说明
     const soeMain = [
@@ -193,8 +243,8 @@ function buildNoteTexts(snap: I3DisclosureSyncSnapshot, variant: I3DisclosureVar
       snap.noteResult,
       snap.noteOther,
     ].filter((x) => (x || '').trim()).join('\n\n')
-    push('soe-impairment-method', soeMain)
-    push('soe-cgu', snap.noteCgu)
+    push('soe-impairment-method', '商誉减值测试过程、关键假设及结论', soeMain)
+    push('soe-cgu', '商誉分摊至资产组情况', cguNarrative(snap))
   }
   return notes as unknown as Record<string, unknown>[]
 }
@@ -203,6 +253,7 @@ export function buildI3ListedSubTableData(snap: I3DisclosureSyncSnapshot): Recor
   const out: Record<string, Record<string, unknown>[]> = {
     [I3_LISTED_SUBTABLE.bookValue]: buildI3MovementSubTable(snap.bookValueRows, 'bookValue'),
     [I3_LISTED_SUBTABLE.impairment]: buildI3MovementSubTable(snap.impairmentRows, 'impairment'),
+    _removed_table_keys: [...I3_LEGACY_OBSOLETE_TABLES] as unknown as Record<string, unknown>[],
   }
   if (snap.assumptionParams?.length) {
     out[I3_LISTED_SUBTABLE.assumptions] = buildAssumptionParamTable(snap.assumptionParams)
@@ -241,7 +292,7 @@ export function buildI3ListedSyncPayloads(
     columns: {
       [I3_LISTED_SUBTABLE.bookValue]: I3_BOOK_VALUE_COLUMNS,
       [I3_LISTED_SUBTABLE.impairment]: I3_IMPAIRMENT_COLUMNS,
-      [I3_LISTED_SUBTABLE.assumptions]: I3_ASSUMPTION_COLUMNS,
+      [I3_LISTED_SUBTABLE.assumptions]: buildAssumptionColumns(snap.assumptionParams || []),
       [I3_LISTED_SUBTABLE.performance]: I3_PERFORMANCE_COLUMNS,
     },
   }]

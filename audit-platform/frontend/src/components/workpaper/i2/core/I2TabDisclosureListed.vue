@@ -166,23 +166,24 @@
             <span class="formula-cell">{{ fmtNum(row.endBalance) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="资本化开始时点" min-width="120">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.capStartDate" size="small" placeholder="自I2-6" />
-            <span v-else>{{ row.capStartDate || '—' }}</span>
-          </template>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" class="block-card">
+      <template #header><span>续：资本化情况</span></template>
+      <p class="hint">资本化开始时点、具体依据和截至期末研发进度按项目单独披露，不并入开发支出金额主表。</p>
+      <el-table :data="movementRows.filter((row) => row.name || row.capStartDate || row.capBasis || row.progress)" border size="small" max-height="300">
+        <el-table-column label="项  目" min-width="150">
+          <template #default="{ row }"><span>{{ row.name || '（未命名）' }}</span></template>
         </el-table-column>
-        <el-table-column label="资本化依据" min-width="140">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.capBasis" size="small" />
-            <span v-else>{{ row.capBasis || '—' }}</span>
-          </template>
+        <el-table-column label="资本化开始时点" min-width="150">
+          <template #default="{ row }"><el-input v-if="!isReadonly" v-model="row.capStartDate" size="small" placeholder="自 I2-6" /><span v-else>{{ row.capStartDate || '—' }}</span></template>
         </el-table-column>
-        <el-table-column label="研发进度" min-width="100">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.progress" size="small" />
-            <span v-else>{{ row.progress || '—' }}</span>
-          </template>
+        <el-table-column label="资本化的具体依据" min-width="180">
+          <template #default="{ row }"><el-input v-if="!isReadonly" v-model="row.capBasis" size="small" /><span v-else>{{ row.capBasis || '—' }}</span></template>
+        </el-table-column>
+        <el-table-column label="截至期末的研发进度" min-width="160">
+          <template #default="{ row }"><el-input v-if="!isReadonly" v-model="row.progress" size="small" /><span v-else>{{ row.progress || '—' }}</span></template>
         </el-table-column>
       </el-table>
     </el-card>

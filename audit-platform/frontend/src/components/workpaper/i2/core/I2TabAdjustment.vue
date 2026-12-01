@@ -5,9 +5,9 @@
       <div class="hint-content">
         <p>1. 列：调整事项说明 / 类别 / 报表项目 / 科目 / 附注项目 / 借方调整金额 / 贷方调整金额 / 索引 / 备注。</p>
         <p>2. 「账项调整」影响审定数（AJE）；「报表调整」为重分类（RJE）；「其他」按账项调整。</p>
-        <p>3. 仅列示与开发支出相关的审计调整；完整分录通常多行（1717 + 对方科目，如费用化转出、转无形资产）且整表借贷平衡。</p>
+        <p>3. 仅列示与开发支出相关的审计调整；完整分录通常多行（开发支出 {{ i2CodesText }} + 对方科目，如费用化转出、转无形资产）且整表借贷平衡。</p>
         <p>4. 可「从调整分录模块同步 / 推送至调整分录模块」与集中台账双向联动；「推送 A13」将账项调整送入未更正错报汇总。</p>
-        <p>5. 1717 账项/报表净额可回写 I2 审定表 AJE/RJE；借贷须平衡后方可推送中央模块。</p>
+        <p>5. 开发支出账项/报表净额可回写 I2 审定表 AJE/RJE；借贷须平衡后方可推送中央模块。开发支出科目取本项目报表取数口径。</p>
         <p class="excel-tip">提示：本底稿适用于调整分录较多、较复杂的项目，且仅列示与本报表项目相关的审计调整。项目组可根据实际情况选择是否使用。</p>
       </div>
     </details>
@@ -47,7 +47,7 @@
       :closable="false"
       class="balance-alert"
     >
-      1717 账项净额 {{ fmtAmt(state.ajeNet.value) }}；报表净额 {{ fmtAmt(state.rjeNet.value) }}
+      开发支出（{{ i2CodesText }}）账项净额 {{ fmtAmt(state.ajeNet.value) }}；报表净额 {{ fmtAmt(state.rjeNet.value) }}
     </el-alert>
 
     <div class="adj-toolbar">
@@ -201,7 +201,7 @@
             @change="(v: string) => state.updateCell(row.rowId, 'accountCode', v)"
           >
             <el-option
-              v-for="opt in state.accountOptions"
+              v-for="opt in state.accountOptions.value"
               :key="opt.code"
               :label="`${opt.code} ${opt.name}`"
               :value="opt.code"
@@ -316,10 +316,12 @@ import AdjustmentCentralStatusTag from '@/components/adjustment/AdjustmentCentra
  * I2TabAdjustment.vue — I2-3 开发支出调整分录汇总
  * 对齐源 xlsx + I1-3 范式：中央调整模块双向联动 + EventBus + A13
  */
-import { computed, inject, ref, toRef, onMounted } from 'vue'
+import { computed, inject, ref, toRef, onMounted, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useI2Adjustment, resolveI2AuditYear } from '../../composables/useI2Adjustment'
+import { iCycleQueryCodes } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useAdjustmentCentralSync } from '../../composables/useAdjustmentCentralSync'
 import { WorkpaperRuntimeContextKey } from '../../composables/useWorkpaperScaffold'
 
@@ -353,10 +355,16 @@ const auditYear = computed(() =>
 )
 const auditYearDisplay = computed(() => auditYear.value)
 
+// 开发支出科目口径：宿主 provide 的 render 溯源（本项目报表取数口径优先，未下发退标准码 1704）
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const i2PrimaryCodes = computed(() => iCycleQueryCodes(_injectedTbSrc?.value ?? null, 'I2'))
+const i2CodesText = computed(() => (i2PrimaryCodes.value.length ? i2PrimaryCodes.value.join('、') : '无对应科目'))
+
 const state = useI2Adjustment({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   allResponses: allResponsesRef as any,
+  primaryAccountCodes: i2PrimaryCodes,
   isReadonly,
   auditYear,
   onSave: (itemId, value) => {
@@ -446,7 +454,7 @@ function handlePushAll() {
 function handleSaveAndSync() {
   state.saveAndPublish()
   emit('save')
-  ElMessage.success('已保存并回写 I2（1717 AJE/RJE 净额）')
+  ElMessage.success(`已保存并回写 I2（开发支出 ${i2CodesText.value} AJE/RJE 净额）`)
 }
 
 function fmtAmt(v: number | null | undefined): string {

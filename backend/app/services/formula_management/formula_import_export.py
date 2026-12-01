@@ -49,6 +49,7 @@ FORMULA_SHEET_NAME = "公式"
 # 导出/导入列定义：(列头, 字段键)。列头用于 xlsx 头行匹配，字段键用于程序读写。
 _COLUMNS: list[tuple[str, str]] = [
     ("页面键(page_key)", "page_key"),
+    ("工作表(sheet_name)", "sheet_name"),
     ("目标单元(target_cell)", "target_cell"),
     ("公式表达式(expression)", "expression"),
     ("公式类型(formula_type)", "formula_type"),
@@ -63,6 +64,7 @@ _FIELD_KEYS = [c[1] for c in _COLUMNS]
 _EXAMPLE_ROWS: list[list[str]] = [
     [
         "workpaper:D2",
+        "审定表D2-1",
         "C15",
         "TB('1122') + TB('1123')",
         "auto_calc",
@@ -72,6 +74,7 @@ _EXAMPLE_ROWS: list[list[str]] = [
     ],
     [
         "report:cross_check",
+        "",
         "report-cross-check-1",
         "ABS(ROW('assets_total') - (ROW('liabilities_total') + ROW('equity_total'))) <= 1",
         "logic_check",
@@ -88,6 +91,7 @@ _EXAMPLE_ROWS: list[list[str]] = [
     ],
     [
         "report:cross_check",
+        "",
         "report-cross-check-6",
         "ABS(ROW('IS-018') - ROW('IS-017') * 0.25) > ROW('IS-017') * 0.05",
         "reasonability",
@@ -172,6 +176,7 @@ def _write_formula_header(ws) -> None:
 def _entry_to_row(entry: PresetEntry, *, last_computed_at: str | None = None) -> list[Any]:
     return [
         entry.page_key,
+        entry.sheet_name or "",
         entry.target_cell,
         entry.expression,
         entry.formula_type,
@@ -285,7 +290,7 @@ def _read_header_row(ws) -> tuple[int, dict[str, int]] | None:
     for r_idx, row in enumerate(ws.iter_rows(min_row=1, max_row=5, values_only=True), start=1):
         cells = [("" if v is None else str(v).strip()) for v in row]
         # 命中：包含 page_key / target_cell / expression 三个关键列
-        if _HEADERS[0] in cells and _HEADERS[1] in cells and _HEADERS[2] in cells:
+        if _HEADERS[0] in cells and _HEADERS[2] in cells and _HEADERS[3] in cells:
             index = {h: i for i, h in enumerate(cells) if h}
             return r_idx, index
     return None
@@ -330,7 +335,7 @@ async def parse_import_rows(
     if ws is None:
         wb.close()
         raise ValueError(
-            f"未找到公式数据表（需包含列：{_HEADERS[0]} / {_HEADERS[1]} / {_HEADERS[2]}）"
+            f"未找到公式数据表（需包含列：{_HEADERS[0]} / {_HEADERS[2]} / {_HEADERS[3]}）"
         )
 
     header_info = _read_header_row(ws)
@@ -350,11 +355,12 @@ async def parse_import_rows(
             continue
 
         page_key = _safe_str(_cell(row, _HEADERS[0]))
-        target_cell = _safe_str(_cell(row, _HEADERS[1]))
-        expression = _safe_str(_cell(row, _HEADERS[2]))
-        formula_type = _safe_str(_cell(row, _HEADERS[3]))
-        refs_raw = _cell(row, _HEADERS[4])
-        description = _safe_str(_cell(row, _HEADERS[6]))
+        sheet_name = _safe_str(_cell(row, _HEADERS[1])) or None
+        target_cell = _safe_str(_cell(row, _HEADERS[2]))
+        expression = _safe_str(_cell(row, _HEADERS[3]))
+        formula_type = _safe_str(_cell(row, _HEADERS[4]))
+        refs_raw = _cell(row, _HEADERS[5])
+        description = _safe_str(_cell(row, _HEADERS[7]))
 
         # 跳过完全空行 / 只填了说明的行
         if not page_key and not target_cell and not expression:
@@ -416,6 +422,7 @@ async def parse_import_rows(
                 refs=refs,
                 source="import",
                 description=description,
+                sheet_name=sheet_name,
             )
         )
 

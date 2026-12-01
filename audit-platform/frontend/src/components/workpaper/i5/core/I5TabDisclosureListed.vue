@@ -138,6 +138,16 @@
       </el-table>
     </el-card>
 
+    <I5ContractCostBlock
+      :state="disc.contractCost.value"
+      :readonly="isReadonly"
+      @add-category="handleAddContractCategory"
+      @rename-category="handleRenameContractCategory"
+      @remove-category="disc.removeContractCostCategory"
+      @update-value="disc.updateContractCostValue"
+      @update-policy="disc.updateContractCostPolicy"
+    />
+
     <el-card shadow="never" class="disc-card">
       <template #header>
         <div class="card-header">
@@ -209,6 +219,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
 import { useI5Disclosure } from '../../composables/useI5Disclosure'
+import I5ContractCostBlock from './I5ContractCostBlock.vue'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
 
@@ -260,6 +271,18 @@ async function handleAdd(): Promise<void> {
   } catch { /* cancel */ }
 }
 
+async function handleAddContractCategory(label: string): Promise<void> {
+  if (!disc.addContractCostCategory(label)) {
+    ElMessage.warning('类别名称为空或已存在，未新增')
+  }
+}
+
+async function handleRenameContractCategory(id: string, label: string): Promise<void> {
+  if (!disc.renameContractCostCategory(id, label)) {
+    ElMessage.warning('类别名称为空或已存在，未修改')
+  }
+}
+
 async function handleAi(): Promise<void> {
   const text = await disc.generateNoteText()
   if (text) {
@@ -300,6 +323,7 @@ async function syncToDisclosureNotes() {
 watch(
   [
     () => disc.rows,
+    () => disc.contractCost,
     () => disc.otherNote,
     () => disc.auditNote,
     () => disc.auditConclusion,

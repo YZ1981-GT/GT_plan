@@ -16,7 +16,7 @@
  * - OUT: 'research:expense-updated' { detail: { expense: number, total: number } }
  *
  * 科目方向：
- * - 6602 研发费用（借方/损益类）：取发生额非余额
+ * - 研发费用（借方/损益类；标准码 6604，运行态取本项目报表取数口径）：取发生额非余额
  * - 净发生额 = 借方发生 - 贷方发生（借方=费用增加，贷方=冲回/结转）
  *
  * Spec: .kiro/specs/i6-research-development-expense/
@@ -385,12 +385,12 @@ export function useI6CrossSheet(allResponses: Ref<Map<string, any>>): {
    */
   watch(i6ExpenseAmount, (newVal) => {
     const total = newVal + _i2Capitalized.value
+    // 按 wpCode 认来源；不带科目码（6602 是管理费用；研发费用的科目码因项目而异，I2 也不读）
     window.dispatchEvent(new CustomEvent('research:expense-updated', {
       detail: {
         expense: newVal,
         total,
         wpCode: 'I6',
-        accountCode: '6602',
       },
     }))
   })

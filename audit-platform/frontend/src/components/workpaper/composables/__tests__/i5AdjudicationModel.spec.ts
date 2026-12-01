@@ -145,8 +145,9 @@ describe('i5AdjudicationModel', () => {
       gross: { unadjOpening: 100, unadjIncrease: 0, unadjDecrease: 0, unadjEnding: 100, auditedOpening: 100, auditedIncrease: 0, auditedDecrease: 0, auditedEnding: 100 },
       impairment: { unadjOpening: 0, unadjIncrease: 0, unadjDecrease: 0, unadjEnding: 0, auditedOpening: 0, auditedIncrease: 0, auditedDecrease: 0, auditedEnding: 0 },
     }])
-    const withTb = appendI5TbReconciliationToLead(base, 100)
-    expect(withTb.some((r) => r.label === 'TB数据(1911)')).toBe(true)
+    const withTb = appendI5TbReconciliationToLead(base, 100, ['1922'])
+    expect(withTb.some((r) => r.label === 'TB数据(1922)')).toBe(true)
+    expect(appendI5TbReconciliationToLead(base, 100).some((r) => r.label === 'TB数据')).toBe(true)
     const diffRow = withTb.find((r) => r.label === '差异')
     expect(diffRow?.endAudited).toBe(0)
     expect(diffRow?.tbMismatch).toBe(false)
@@ -201,6 +202,21 @@ describe('i5AdjudicationModel', () => {
     )
     expect(result.totalRje).toBe(-30)
     expect(result.rows[0].rje).toBe(-30)
+  })
+
+  it('I5-3 只按报表取数口径科目或其他非流动资产语义取调整，不吞一年内到期借方行', () => {
+    const result = applyAjeFromI53(
+      [emptyI5AdjudicationRow({ projectName: '预付工程款', unadjusted: 100 })],
+      [
+        { accountCode: '1922', accountName: '其他非流动资产', category: '账项调整', projectName: '预付工程款', debit: 0, credit: 20 },
+        { accountCode: '1461', accountName: '一年内到期的非流动资产', reportItem: '一年内到期的非流动资产', noteItem: '其他非流动资产', category: '报表调整', projectName: '预付工程款', debit: 30, credit: 0 },
+        { accountCode: '6602', accountName: '管理费用', category: '账项调整', projectName: '预付工程款', debit: 20, credit: 0 },
+      ],
+      ['1922'],
+    )
+    expect(result.totalAje).toBe(-20)
+    expect(result.totalRje).toBe(0)
+    expect(result.rows[0].aje).toBe(-20)
   })
 
   it('Excel 审定矩阵分列账项/重分类', () => {
@@ -277,17 +293,17 @@ describe('useI5Adjustment drafts', () => {
   })
 
   it('一年内到期 RJE 草稿借贷平衡', () => {
-    const lines = buildI5CurrentPortionReclassDraft({ projectName: '预付工程款', amount: 1000 })
+    const lines = buildI5CurrentPortionReclassDraft({ projectName: '预付工程款', amount: 1000, primaryAccountCode: '1922' })
     expect(lines).toHaveLength(2)
     expect(lines[0].accountCode).toBe('1461')
-    expect(lines[1].accountCode).toBe('1911')
+    expect(lines[1].accountCode).toBe('1922')
     expect(lines.reduce((s, r) => s + r.debitAmount, 0)).toBe(
       lines.reduce((s, r) => s + r.creditAmount, 0),
     )
   })
 
   it('费用化 AJE 草稿借贷平衡', () => {
-    const lines = buildI5ExpenseReclassDraft({ projectName: '预付投资款', amount: 500 })
+    const lines = buildI5ExpenseReclassDraft({ projectName: '预付投资款', amount: 500, primaryAccountCode: '1922' })
     expect(lines[0].category).toBe('账项调整')
     expect(lines.reduce((s, r) => s + r.debitAmount, 0)).toBe(500)
     expect(lines.reduce((s, r) => s + r.creditAmount, 0)).toBe(500)

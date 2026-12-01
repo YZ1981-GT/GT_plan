@@ -26,6 +26,15 @@ import {
   type I5DisclosureRow,
 } from './i5DisclosureModel'
 import {
+  addI5ContractCostCategory,
+  emptyI5ContractCostState,
+  normalizeI5ContractCostState,
+  renameI5ContractCostCategory,
+  removeI5ContractCostCategory,
+  updateI5ContractCostValue,
+  type I5ContractCostState,
+} from './i5ContractCostModel'
+import {
   resolveI5NoteSectionTarget,
   type I5DisclosureVariant,
 } from './i5NoteSectionMap'
@@ -49,6 +58,16 @@ function safeParseRows(jsonStr: string | null | undefined): any[] {
   }
 }
 
+function safeParseObject(jsonStr: string | null | undefined): Record<string, unknown> | null {
+  if (!jsonStr) return null
+  try {
+    const parsed = JSON.parse(jsonStr)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export function useI5Disclosure(
   wpId: Ref<string>,
   projectId: Ref<string>,
@@ -68,6 +87,7 @@ export function useI5Disclosure(
   const isAiGenerating = ref(false)
 
   const rows = ref<I5DisclosureRow[]>(defaultI5DisclosureRows())
+  const contractCost = ref<I5ContractCostState>(emptyI5ContractCostState(variant.value))
   const otherNote = ref('')
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -104,6 +124,7 @@ export function useI5Disclosure(
           rows: I5_DISC_KEYS.listedRows,
           legacy: I5_DISC_KEYS.listedLegacyMatrix,
           note: I5_DISC_KEYS.listedNote,
+          contractCost: I5_DISC_KEYS.listedContractCost,
           auditNote: I5_DISC_KEYS.listedAuditNote,
           auditConclusion: I5_DISC_KEYS.listedAuditConclusion,
         }
@@ -111,6 +132,7 @@ export function useI5Disclosure(
           rows: I5_DISC_KEYS.soeRows,
           legacy: I5_DISC_KEYS.soeLegacyMatrix,
           note: I5_DISC_KEYS.soeNote,
+          contractCost: I5_DISC_KEYS.soeContractCost,
           auditNote: I5_DISC_KEYS.soeAuditNote,
           auditConclusion: I5_DISC_KEYS.soeAuditConclusion,
         }
@@ -128,6 +150,10 @@ export function useI5Disclosure(
       parsed = safeParseRows(allResponses.value.get(keys.legacy)?.remark).map(normalizeI5DisclosureRow)
     }
     rows.value = parsed.length ? parsed : defaultI5DisclosureRows()
+    contractCost.value = normalizeI5ContractCostState(
+      safeParseObject(allResponses.value.get(keys.contractCost)?.remark),
+      variant.value,
+    )
     otherNote.value = String(allResponses.value.get(keys.note)?.remark ?? '')
     auditNote.value = String(allResponses.value.get(keys.auditNote)?.remark ?? '')
     auditConclusion.value = String(allResponses.value.get(keys.auditConclusion)?.remark ?? '')
@@ -136,6 +162,41 @@ export function useI5Disclosure(
   function _persistRows(): void {
     const keys = _keys()
     options.onSave?.(keys.rows, JSON.stringify(rows.value))
+  }
+
+  function persistContractCost(): void {
+    options.onSave?.(_keys().contractCost, JSON.stringify(contractCost.value))
+  }
+
+  function addContractCostCategory(label: string): boolean {
+    const changed = addI5ContractCostCategory(contractCost.value, label)
+    if (changed) persistContractCost()
+    return changed
+  }
+
+  function renameContractCostCategory(id: string, label: string): boolean {
+    const changed = renameI5ContractCostCategory(contractCost.value, id, label)
+    if (changed) persistContractCost()
+    return changed
+  }
+
+  function removeContractCostCategory(id: string): boolean {
+    const changed = removeI5ContractCostCategory(contractCost.value, id)
+    if (changed) persistContractCost()
+    return changed
+  }
+
+  function updateContractCostValue(rowKey: string, categoryId: string, value: unknown): void {
+    updateI5ContractCostValue(contractCost.value, rowKey, categoryId, value)
+    persistContractCost()
+  }
+
+  function updateContractCostPolicy(
+    field: 'policyCapitalization' | 'policyShortTerm',
+    value: string,
+  ): void {
+    contractCost.value[field] = value
+    persistContractCost()
   }
 
   function _persistField(key: string, val: string | number): void {
@@ -220,7 +281,11 @@ export function useI5Disclosure(
    * 当前报告准则不适用本版本时回空数组。
    */
   function buildSyncPayloads() {
-    const state = { rows: rows.value, otherNote: otherNote.value }
+    const state = {
+      rows: rows.value,
+      otherNote: otherNote.value,
+      contractCost: contractCost.value,
+    }
     return isListed.value
       ? buildI5ListedSyncPayloads(wpId.value, _standards(), state)
       : buildI5SoeSyncPayloads(wpId.value, _standards(), state)
@@ -266,14 +331,13 @@ export function useI5Disclosure(
         wpId: wpId.value,
         sheet: isListed.value ? '附注披露（上市公司）' : '附注披露（国有企业）',
         wpCode: 'I5',
-        accountCode: '1911',
+        accountCode: 'I5',
       })
       window.dispatchEvent(new CustomEvent('disclosure:note-text-updated', {
         detail: {
           wpCode: 'I5',
           variant: variant.value,
           sectionId: noteTarget.value.sectionId,
-          accountCode: '1911',
         },
       }))
       ElMessage.success(`已同步至附注 ${noteTarget.value.sectionId}（${synced} 行）`)
@@ -293,7 +357,7 @@ export function useI5Disclosure(
         section: `i5-disclosure-${variant.value}`,
         prompt: '请为其他非流动资产附注生成简要披露说明（含主要构成、重大项目、受限情况）',
         context: [
-          `科目1911其他非流动资产`,
+          '科目来源:按本项目报表取数口径或手工披露',
           `版本:${isListed.value ? '上市公司' : '国有企业'}`,
           `期末账面价值:${t.endBookValue}`,
           `上年/年初账面价值:${t.priorBookValue}`,
@@ -314,7 +378,7 @@ export function useI5Disclosure(
 
   function _onSubstantiveAdjudicated(event: Event): void {
     const detail = (event as CustomEvent).detail
-    if (detail?.wpCode === 'I5' || detail?.accountCode === '1911') {
+    if (detail?.wpCode === 'I5' || detail?.accountCode === 'I5') {
       const detailRows = _readDetailRows()
       if (!detailRows.length) return
       const autoRows = aggregateI5DetailForDisclosure(detailRows)
@@ -344,6 +408,7 @@ export function useI5Disclosure(
     isSyncing,
     isAiGenerating,
     rows,
+    contractCost,
     totals,
     otherNote,
     auditNote,
@@ -354,6 +419,12 @@ export function useI5Disclosure(
     addRow,
     removeRow,
     updateCell,
+    persistContractCost,
+    addContractCostCategory,
+    renameContractCostCategory,
+    removeContractCostCategory,
+    updateContractCostValue,
+    updateContractCostPolicy,
     saveOtherNote,
     saveAuditNote,
     saveAuditConclusion,

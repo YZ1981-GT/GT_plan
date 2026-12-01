@@ -63,9 +63,6 @@ const I2_LISTED_MOVEMENT_COLUMNS: ColumnDef[] = [
   { key: '本期减少_确认为无形资产', label: '确认为无形资产', group: '本期减少', format: 'amount' },
   { key: '本期减少_计入当期损益', label: '计入当期损益', group: '本期减少', format: 'amount' },
   { key: '期末余额', label: '期末数', format: 'amount' },
-  { key: '资本化开始时点', label: '资本化开始时点' },
-  { key: '资本化的具体依据', label: '资本化依据' },
-  { key: '截至期末的研发进度', label: '研发进度' },
 ]
 
 // 重要资本化研发项目表
@@ -74,8 +71,8 @@ const I2_IMPORTANT_COLUMNS: ColumnDef[] = [
   { key: '研发进度', label: '研发进度', flat: true },
   { key: '预计完成时间', label: '预计完成时间', flat: true },
   { key: '预计经济利益产生方式', label: '预计经济利益产生方式', flat: true },
-  { key: '开始资本化的时点', label: '开始资本化时点', flat: true },
-  { key: '开始资本化的具体依据', label: '资本化具体依据', flat: true },
+  { key: '开始资本化的时点', label: '开始资本化的时点', flat: true },
+  { key: '开始资本化的具体依据', label: '开始资本化的具体依据', flat: true },
 ]
 
 // 减值准备分项表
@@ -105,9 +102,6 @@ const I2_SOE_MOVEMENT_COLUMNS: ColumnDef[] = [
   { key: '本期减少_转入当期损益', label: '转入当期损益', group: '本期减少', format: 'amount' },
   { key: '本期减少_其他', label: '其他减少', group: '本期减少', format: 'amount' },
   { key: '期末余额', label: '期末数', format: 'amount' },
-  { key: '资本化开始时点', label: '资本化开始时点' },
-  { key: '资本化的具体依据', label: '资本化依据' },
-  { key: '截至期末的研发进度', label: '研发进度' },
 ]
 
 export interface I2ListedSyncSnapshot {
@@ -144,9 +138,6 @@ export function buildI2ListedMovementSubTable(rows: I2MovementRow[]): Record<str
     本期减少_确认为无形资产: r.decreaseToIntangible,
     本期减少_计入当期损益: r.decreaseToExpense,
     期末余额: r.endBalance,
-    资本化开始时点: r.capStartDate,
-    资本化的具体依据: r.capBasis,
-    截至期末的研发进度: r.progress,
     row_type: 'data' as const,
   }))
   const sum = summarizeMovement(data)
@@ -258,9 +249,6 @@ export function buildI2SoeMovementSubTable(rows: I2MovementRow[]): Record<string
     本期减少_转入当期损益: r.decreaseToExpense,
     本期减少_其他: r.decreaseOther,
     期末余额: r.endBalance,
-    资本化开始时点: r.capStartDate,
-    资本化的具体依据: r.capBasis,
-    截至期末的研发进度: r.progress,
     row_type: 'data' as const,
   }))
   const sum = summarizeMovement(data)

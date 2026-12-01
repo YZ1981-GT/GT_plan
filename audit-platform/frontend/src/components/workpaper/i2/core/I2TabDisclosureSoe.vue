@@ -101,26 +101,8 @@
             <span class="formula-cell">{{ fmtNum(row.endBalance) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="资本化开始时点" min-width="120">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.capStartDate" size="small" placeholder="自I2-6" />
-            <span v-else>{{ row.capStartDate || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="资本化依据" min-width="140">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.capBasis" size="small" />
-            <span v-else>{{ row.capBasis || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="研发进度" min-width="100">
-          <template #default="{ row }">
-            <el-input v-if="!isReadonly" v-model="row.progress" size="small" />
-            <span v-else>{{ row.progress || '—' }}</span>
-          </template>
-        </el-table-column>
       </el-table>
-      <p class="hint-blue">注：披露资本化开始时点、资本化的具体依据、截至期末的研发进度等。</p>
+      <p class="hint-blue">资本化开始时点、具体依据和截至期末研发进度在下方说明中披露，不并入金额主表。</p>
     </el-card>
 
     <el-card shadow="never" class="block-card">

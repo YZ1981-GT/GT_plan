@@ -1,7 +1,7 @@
 """自定义公式预设改存数据库（R14.3，design §16.5）。
 
-* 存储：事务所级公式模板「自定义公式预设」（share_scope=firm，域 ``preset``，公式位 ``{page_key}|{target_cell}``），
-  模板行定义 = 预设条目。不再写代码仓库里的 ``formula_custom_presets.json``（该文件只读兼容，空则无）。
+* 存储：事务所级公式模板「自定义公式预设」（share_scope=firm，域 ``preset``，公式位
+  ``{page_key}|{target_cell}``，带工作表时 ``{page_key}|{sheet_name}|{target_cell}``）；模板行定义 = 预设条目。不再写代码仓库里的 ``formula_custom_presets.json``（该文件只读兼容，空则无）。
   这个模板只是存储：状态 archived（不能订阅），不出现在模板列表里。
 * admin 直接写；其他可写角色（合伙人 / 签字合伙人）提交全局候选（``formula_publish`` status=pending、
   域 ``preset``），admin 在全局设置页审核通过后写入。
@@ -33,11 +33,18 @@ logger = logging.getLogger(__name__)
 DOMAIN = "preset"
 TEMPLATE_NAME = "自定义公式预设"
 REFRESH_SECONDS = 60
-_FIELDS = ("page_key", "target_cell", "expression", "formula_type", "refs", "description", "variant")
+_FIELDS = (
+    "page_key", "sheet_name", "target_cell", "expression", "formula_type",
+    "refs", "description", "variant",
+)
 _state: dict[str, Any] = {"loaded_at": float("-inf"), "inflight": False}
 
 
 def slot_of(entry: PresetEntry) -> str:
+    """公式位。没有工作表时沿用旧的两段写法 ``page_key|target_cell``，库里已存的行照旧按同键覆盖；
+    有工作表时写三段，同一单元格地址在不同工作表上各占一个公式位。"""
+    if entry.sheet_name:
+        return f"{entry.page_key}|{entry.sheet_name}|{entry.target_cell}"
     return f"{entry.page_key}|{entry.target_cell}"
 
 
@@ -97,7 +104,7 @@ async def refresh_cache(db: AsyncSession) -> int:
 
 async def upsert(db: AsyncSession, entries: list[PresetEntry], *, user_id: uuid.UUID | None,
                  note: str | None = None) -> dict[str, int]:
-    """幂等写入（同 ``page_key + target_cell`` 覆盖）；只 flush，调用方 commit 后 :func:`refresh_cache`。"""
+    """幂等写入（同公式位覆盖，见 :func:`slot_of`）；只 flush，调用方 commit 后 :func:`refresh_cache`。"""
     tpl = await preset_template(db, create=True, user_id=user_id)
     existing = await _rows(db, tpl)
     stats = {"inserted": 0, "updated": 0}

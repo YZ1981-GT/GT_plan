@@ -57702,19 +57702,11 @@
           "table_name": "商誉减值测试关键假设",
           "header_normalize": [
             {
-              "text": "资产组/业务",
+              "text": "关键假设",
               "semantic": "manual_text"
             },
             {
-              "text": "毛利率",
-              "semantic": "manual_text"
-            },
-            {
-              "text": "增长率",
-              "semantic": "manual_text"
-            },
-            {
-              "text": "折现率",
+              "text": "XX地区铁路运输业务",
               "semantic": "manual_text"
             }
           ],
@@ -57732,18 +57724,42 @@
         },
         {
           "table_index": 3,
-          "table_name": "业绩承诺完成及商誉减值情况",
+          "table_name": "业绩承诺完成及对应商誉减值情况",
           "header_normalize": [
             {
               "text": "项目",
               "semantic": "manual_text"
             },
             {
-              "text": "业绩承诺完成情况",
+              "text": "本期-承诺业绩",
               "semantic": "manual_text"
             },
             {
-              "text": "商誉减值金额",
+              "text": "本期-实际业绩",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "本期-完成率",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "上期-承诺业绩",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "上期-实际业绩",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "上期-完成率",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "本期",
+              "semantic": "manual_text"
+            },
+            {
+              "text": "上期",
               "semantic": "manual_text"
             }
           ],

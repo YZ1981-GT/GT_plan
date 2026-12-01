@@ -209,6 +209,8 @@ import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { ref, computed, onMounted, watch, provide, toRef, defineAsyncComponent, inject } from 'vue'
 import http from '@/utils/http'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
+import { iCycleQueryCodes, pickITbSourceCodes } from './composables/iCycleAccountScope'
+import type { TbSourceCodes } from './composables/shared/tbSourceCodes'
 import { useI4DualMode } from './composables/useI4DualMode'
 import CycleTabProcedure from './shared/CycleTabProcedure.vue'
 import HiFourTableSourcePanel from './shared/HiFourTableSourcePanel.vue'
@@ -251,11 +253,17 @@ const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 const isLoading = ref(true)
 const allResponses = ref<Map<string, any>>(new Map())
+/**
+ * 长期待摊费用试算表数据。字段名沿用子组件契约（1801 是标准码），值按本项目报表取数口径的
+ * 科目取；render 未下发时用标准码 1801。
+ */
 const tbData = ref({
   unadjusted1801: 0,
   audited1801: 0,
   priorAudited1801: 0,
 })
+/** 自载（父级没给 htmlData）时 render-config 下发的科目溯源；父级 htmlData 有值时不用 */
+const _i4SelfLoadedTbSource = ref<TbSourceCodes | null>(null)
 const amortizationMethod = ref<'straight' | 'units'>('straight')
 
 // ─── 双模式 useI4DualMode (OO 健康检查 + el-segmented) ──────────────────────
@@ -315,17 +323,19 @@ async function handleChildSave(itemId: string, value: any): Promise<void> {
   }
 }
 
-// ─── TB自动取数（1801长期待摊费用） ───────────────────────────────────────────
+// ─── TB自动取数（长期待摊费用，科目取本项目报表取数口径） ─────────────────────────
 async function _loadTbData(): Promise<void> {
   if (!props.projectId) return
+  const codes = iCycleQueryCodes(_i4TbSourceCodes.value, 'I4')
+  if (!codes.length) return
   try {
     // 经试算表唯一入口取数（年度为空时后端按项目审计年度取）
-    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: '1801' })
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: codes })
     tbData.value = {
-      unadjusted1801: tbSumUnder(rows, '1801', 'unadjusted_amount') ?? 0,
-      audited1801: tbSumUnder(rows, '1801', 'audited_amount') ?? 0,
+      unadjusted1801: tbSumUnder(rows, codes, 'unadjusted_amount') ?? 0,
+      audited1801: tbSumUnder(rows, codes, 'audited_amount') ?? 0,
       // 资产负债类上年审定数 = 本年期初余额（端点没有 prior_* 字段，原先上年数恒 0）
-      priorAudited1801: tbSumUnder(rows, '1801', 'opening_balance') ?? 0,
+      priorAudited1801: tbSumUnder(rows, codes, 'opening_balance') ?? 0,
     }
   } catch {
     // TB取数失败静默处理
@@ -359,9 +369,12 @@ async function selfLoad(): Promise<void> {
               map.set(k, v)
             }
           }
+          // 自载场景没有父级 htmlData：科目口径取 render 下发的报表取数口径
+          _i4SelfLoadedTbSource.value ??= pickITbSourceCodes(sheet.html_data)
         }
         allResponses.value = map
       }
+      _i4SelfLoadedTbSource.value ??= pickITbSourceCodes(data?.html_data ?? data)
     }
   } catch (err) {
     console.warn('[GtI4LongTermPrepaid] selfLoad failed:', err)
@@ -388,16 +401,18 @@ provide('i4VersionTrailRef', versionTrailRef)
 provide('i4OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任务 19）───
-import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i4TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；自载（htmlData 为空）时用 selfLoad 取到的 render 下发值
+const _i4TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? _i4SelfLoadedTbSource.value)
 provide('tbSourceCodes', _i4TbSourceCodes)
+// 科目口径变了（render 重新下发 / 自载取到）就按新口径重新取试算表
+watch(() => iCycleQueryCodes(_i4TbSourceCodes.value, 'I4').join(','), () => { void _loadTbData() })
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 watch(currentSheet, () => syncAmortizationBranch())
 onMounted(() => {
   syncAmortizationBranch()
-  void selfLoad()
-  void _loadTbData()
+  // 先自载（可能带回 render 的科目溯源），再按该口径取试算表
+  void selfLoad().then(() => _loadTbData())
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

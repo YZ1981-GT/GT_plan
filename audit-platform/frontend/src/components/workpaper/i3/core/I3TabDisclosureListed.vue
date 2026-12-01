@@ -290,75 +290,35 @@
             披露各资产组预测期毛利率、收入/利润增长率、税前折现率等；与以前年度或外部信息不一致时须在文字说明中披露差异原因。
             同步写入附注「关键假设」参数子表（毛利率/增长率/折现率）。
           </div>
-          <el-table :data="assumptionParamRows" border stripe size="small" class="matrix-table">
-            <el-table-column type="index" width="42" align="center" />
-            <el-table-column label="资产组/业务" min-width="140">
+          <div v-if="assumptionParamRows.length" class="assumption-columns">
+            <div v-for="param in assumptionParamRows" :key="param.rowId" class="assumption-column-editor">
+              <el-input
+                v-if="!isReadonly"
+                v-model="param.label"
+                size="small"
+                placeholder="资产组/业务名称"
+                @change="() => updateAssumptionParamRow(param.rowId, 'label', param.label)"
+              />
+              <span v-else>{{ param.label }}</span>
+              <el-button v-if="!isReadonly" type="danger" link size="small" @click="removeAssumptionParamRow(param.rowId)">删列</el-button>
+            </div>
+          </div>
+          <el-table v-if="assumptionParamRows.length" :data="assumptionMetricRows" border stripe size="small" class="matrix-table">
+            <el-table-column prop="label" label="关键假设" min-width="130" fixed />
+            <el-table-column v-for="param in assumptionParamRows" :key="param.rowId" :label="param.label || '未命名资产组'" min-width="140">
               <template #default="{ row }">
                 <el-input
                   v-if="!isReadonly"
-                  v-model="row.label"
-                  size="small"
-                  placeholder="资产组名称"
-                  @change="() => updateAssumptionParamRow(row.rowId, 'label', row.label)"
-                />
-                <span v-else>{{ row.label }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="毛利率" width="110">
-              <template #default="{ row }">
-                <el-input
-                  v-if="!isReadonly"
-                  v-model="row.grossMargin"
-                  size="small"
-                  placeholder="如 28%"
-                  @change="() => updateAssumptionParamRow(row.rowId, 'grossMargin', row.grossMargin)"
-                />
-                <span v-else>{{ row.grossMargin }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="增长率" width="110">
-              <template #default="{ row }">
-                <el-input
-                  v-if="!isReadonly"
-                  v-model="row.growthRate"
-                  size="small"
-                  placeholder="如 5%"
-                  @change="() => updateAssumptionParamRow(row.rowId, 'growthRate', row.growthRate)"
-                />
-                <span v-else>{{ row.growthRate }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="折现率" width="110">
-              <template #default="{ row }">
-                <el-input
-                  v-if="!isReadonly"
-                  v-model="row.discountRate"
+                  :model-value="assumptionMetricValue(param, row.field)"
                   size="small"
                   placeholder="如 12%"
-                  @change="() => updateAssumptionParamRow(row.rowId, 'discountRate', row.discountRate)"
+                  @change="(value: string) => updateAssumptionParamRow(param.rowId, row.field, value)"
                 />
-                <span v-else>{{ row.discountRate }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="备注" min-width="120">
-              <template #default="{ row }">
-                <el-input
-                  v-if="!isReadonly"
-                  v-model="row.remark"
-                  size="small"
-                  placeholder="预测期/稳定期等"
-                  @change="() => updateAssumptionParamRow(row.rowId, 'remark', row.remark)"
-                />
-                <span v-else>{{ row.remark }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column v-if="!isReadonly" label="操作" width="56" align="center">
-              <template #default="{ row }">
-                <el-button type="danger" link size="small" @click="removeAssumptionParamRow(row.rowId)">删</el-button>
+                <span v-else>{{ assumptionMetricValue(param, row.field) }}</span>
               </template>
             </el-table-column>
           </el-table>
-          <div v-if="!assumptionParamRows.length" class="auto-fill-hint">可从（4）CGU 预填行，再填入参数后同步附注</div>
+          <div v-if="!assumptionParamRows.length" class="auto-fill-hint">可从（4）CGU 预填资产组列，再逐项填写毛利率、增长率和折现率</div>
         </template>
 
         <template v-if="section.hasNoteText">
@@ -417,40 +377,41 @@
             <span v-else>{{ row.name }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="业绩承诺完成情况" min-width="200">
-          <template #default="{ row }">
-            <el-input
-              v-if="!isReadonly"
-              v-model="row.commitmentStatus"
-              size="small"
-              placeholder="如：已完成 / 未完成（完成率XX%）/ 不适用"
-              @change="() => updatePerformanceRow(row.rowId, 'commitmentStatus', row.commitmentStatus)"
-            />
-            <span v-else>{{ row.commitmentStatus }}</span>
-          </template>
+        <el-table-column label="业绩承诺完成情况" align="center">
+          <el-table-column label="本期" align="center">
+            <el-table-column label="承诺业绩" width="125" align="right">
+              <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.currentCommitment" @change="(v: number) => updatePerformanceRow(row.rowId, 'currentCommitment', v)" /><span v-else>{{ fmtAmt(row.currentCommitment) }}</span></template>
+            </el-table-column>
+            <el-table-column label="实际业绩" width="125" align="right">
+              <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.currentActual" @change="(v: number) => updatePerformanceRow(row.rowId, 'currentActual', v)" /><span v-else>{{ fmtAmt(row.currentActual) }}</span></template>
+            </el-table-column>
+            <el-table-column label="完成率" width="105">
+              <template #default="{ row }"><el-input v-if="!isReadonly" v-model="row.currentCompletionRate" size="small" @change="() => updatePerformanceRow(row.rowId, 'currentCompletionRate', row.currentCompletionRate)" /><span v-else>{{ row.currentCompletionRate }}</span></template>
+            </el-table-column>
+          </el-table-column>
+          <el-table-column label="上期" align="center">
+            <el-table-column label="承诺业绩" width="125" align="right">
+              <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.priorCommitment" @change="(v: number) => updatePerformanceRow(row.rowId, 'priorCommitment', v)" /><span v-else>{{ fmtAmt(row.priorCommitment) }}</span></template>
+            </el-table-column>
+            <el-table-column label="实际业绩" width="125" align="right">
+              <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.priorActual" @change="(v: number) => updatePerformanceRow(row.rowId, 'priorActual', v)" /><span v-else>{{ fmtAmt(row.priorActual) }}</span></template>
+            </el-table-column>
+            <el-table-column label="完成率" width="105">
+              <template #default="{ row }"><el-input v-if="!isReadonly" v-model="row.priorCompletionRate" size="small" @change="() => updatePerformanceRow(row.rowId, 'priorCompletionRate', row.priorCompletionRate)" /><span v-else>{{ row.priorCompletionRate }}</span></template>
+            </el-table-column>
+          </el-table-column>
         </el-table-column>
-        <el-table-column label="商誉减值金额" width="140" align="right">
-          <template #default="{ row }">
-            <WpAmountInput
-              v-if="!isReadonly"
-              v-model="row.impairmentAmount"
-              size="small"
-              :disabled="isReadonly"
-              style="width:100%"
-              @change="(v: number) => updatePerformanceRow(row.rowId, 'impairmentAmount', v)"
-            />
-            <span v-else class="amount-cell">{{ fmtAmt(row.impairmentAmount) }}</span>
-          </template>
+        <el-table-column label="商誉减值金额" align="center">
+          <el-table-column label="本期" width="125" align="right">
+            <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.currentImpairment" @change="(v: number) => updatePerformanceRow(row.rowId, 'currentImpairment', v)" /><span v-else>{{ fmtAmt(row.currentImpairment) }}</span></template>
+          </el-table-column>
+          <el-table-column label="上期" width="125" align="right">
+            <template #default="{ row }"><WpAmountInput v-if="!isReadonly" v-model="row.priorImpairment" @change="(v: number) => updatePerformanceRow(row.rowId, 'priorImpairment', v)" /><span v-else>{{ fmtAmt(row.priorImpairment) }}</span></template>
+          </el-table-column>
         </el-table-column>
-        <el-table-column label="备注" min-width="140">
+        <el-table-column label="底稿说明" min-width="140">
           <template #default="{ row }">
-            <el-input
-              v-if="!isReadonly"
-              v-model="row.remark"
-              size="small"
-              placeholder="承诺期/补偿安排等"
-              @change="() => updatePerformanceRow(row.rowId, 'remark', row.remark)"
-            />
+            <el-input v-if="!isReadonly" v-model="row.remark" size="small" placeholder="承诺期/补偿安排等（不作为附注列）" @change="() => updatePerformanceRow(row.rowId, 'remark', row.remark)" />
             <span v-else>{{ row.remark }}</span>
           </template>
         </el-table-column>
@@ -499,6 +460,7 @@ import GtIndexChip from '../../GtIndexChip.vue'
 import {
   useI3Disclosure,
   LISTED_SECTIONS,
+  type I3AssumptionParamRow,
   type I3DisclosureMatrixRow,
 } from '../../composables/useI3Disclosure'
 import { resolveI3NoteSectionTarget } from '../../composables/i3NoteSectionMap'
@@ -580,8 +542,24 @@ const {
   },
 )
 
+type I3AssumptionMetricField = 'grossMargin' | 'growthRate' | 'discountRate'
+
+const assumptionMetricRows: Array<{ label: string; field: I3AssumptionMetricField }> = [
+  { label: '毛利率', field: 'grossMargin' },
+  { label: '增长率', field: 'growthRate' },
+  { label: '折现率', field: 'discountRate' },
+]
+
+/** 关键假设转置表：行 = 假设项，列 = 资产组（el-table 插槽的 row 是 any，取值经此收窄字段） */
+function assumptionMetricValue(param: I3AssumptionParamRow, field: I3AssumptionMetricField): string {
+  return param[field]
+}
+
 const performanceImpairmentTotal = computed(() =>
-  performanceRows.value.reduce((s, r) => s + (Number(r.impairmentAmount) || 0), 0),
+  performanceRows.value.reduce(
+    (sum, row) => sum + (Number(row.currentImpairment) || 0) + (Number(row.priorImpairment) || 0),
+    0,
+  ),
 )
 
 function handleSeedPerformance() {

@@ -116,6 +116,34 @@
       </el-table>
     </section>
 
+    <section class="block">
+      <h3 class="block-title">确认为无形资产的数据资源</h3>
+      <el-table :data="dataResourceRows" border size="small">
+        <el-table-column prop="label" label="项目" min-width="190" />
+        <el-table-column label="金额" min-width="150" align="right">
+          <template #default="{ row }">
+            <WpAmountInput
+              v-if="row.field && !isReadonly"
+              :model-value="(dataResource as any)[row.field]"
+              size="small"
+              style="width:100%"
+              @change="(v: number) => updateDataResource(row.field, v)"
+            />
+            <span v-else class="formula-cell">{{ fmt(row.value) }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-input
+        v-model="noteDataResource"
+        type="textarea"
+        :rows="2"
+        :disabled="isReadonly"
+        placeholder="数据资源使用寿命、摊销、减值、受限及评估等说明"
+        class="data-resource-note"
+        @change="persist"
+      />
+    </section>
+
     <section class="block notes-block">
       <h3 class="block-title">说明（同步至附注）</h3>
       <div v-for="item in noteFields" :key="item.key" class="note-item">
@@ -156,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, toRef, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, toRef, watch, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
@@ -164,6 +192,12 @@ import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useI1SoeDisclosure } from '../../composables/useI1Disclosure'
+import {
+  dataResourceAmortEnd,
+  dataResourceBookEnd,
+  dataResourceCostEnd,
+  dataResourceImpairEnd,
+} from '../../composables/i1DisclosureEnhance'
 import {
   I1_SOE_GUIDANCE,
   I1_SOE_LAYER_META,
@@ -205,6 +239,8 @@ function jumpToNote(target: DisclosureVariant): void {
 
 const {
   layers,
+  dataResource,
+  noteDataResource,
   noteIndefinite,
   noteMortgage,
   noteValuation,
@@ -220,6 +256,7 @@ const {
   buildSyncSnapshot,
   persist,
   updateCategory,
+  updateDataResource,
   addCategory,
   removeCategory,
   pullFromSources,
@@ -261,6 +298,27 @@ const noteFields = [
   { key: 'sale', label: '6、高价出售', model: noteSale, placeholder: I1_SOE_GUIDANCE.sale },
   { key: 'title', label: '7、未办妥权属', model: noteTitle, placeholder: I1_SOE_GUIDANCE.title },
 ]
+
+const dataResourceRows = computed(() => {
+  const m = dataResource.value
+  return [
+    { label: '原值期初', field: 'costBegin', value: m.costBegin },
+    { label: '原值增加-购入', field: 'costIncPurchase', value: m.costIncPurchase },
+    { label: '原值增加-内部研发', field: 'costIncRd', value: m.costIncRd },
+    { label: '原值增加-其他', field: 'costIncOther', value: m.costIncOther },
+    { label: '原值减少', field: 'costDec', value: m.costDec },
+    { label: '原值期末', field: '', value: dataResourceCostEnd(m) },
+    { label: '摊销期初', field: 'amortBegin', value: m.amortBegin },
+    { label: '摊销增加', field: 'amortInc', value: m.amortInc },
+    { label: '摊销减少', field: 'amortDec', value: m.amortDec },
+    { label: '摊销期末', field: '', value: dataResourceAmortEnd(m) },
+    { label: '减值期初', field: 'impairBegin', value: m.impairBegin },
+    { label: '减值增加', field: 'impairInc', value: m.impairInc },
+    { label: '减值减少', field: 'impairDec', value: m.impairDec },
+    { label: '减值期末', field: '', value: dataResourceImpairEnd(m) },
+    { label: '账面价值期末', field: '', value: dataResourceBookEnd(m) },
+  ]
+})
 
 function layerTitle(layer: I1SoeLayer) {
   return I1_SOE_LAYER_META[layer].title
@@ -415,6 +473,8 @@ async function autoSyncToNotes(): Promise<void> {
 watch(
   [
     layers,
+    dataResource,
+    noteDataResource,
     amortAlloc,
     noteIndefinite,
     noteMortgage,

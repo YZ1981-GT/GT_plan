@@ -31,11 +31,21 @@ export function useI2Adjudication(params: {
   allResponses: Ref<Map<string, any>>
   tbData: Ref<I2TbData>
   wpId: Ref<string>
+  /** 首个科目码（兼容旧调用方；给了 accountCodes 时以 accountCodes 为准） */
   accountCode: Ref<string>
+  /**
+   * 本项目报表取数口径里「开发支出」的标准科目码（可多个）。审定表只有合计数，
+   * 恰好一个码时才能发布到试算表；多个码不自动拆分。
+   */
+  accountCodes?: Ref<readonly string[]>
   saveResponses: (sheetCode: string, data: Record<string, any>) => Promise<void>
   onAfterSave?: (summary: I2AdjudicationSummary) => void | Promise<void>
 }) {
   const { allResponses, tbData, wpId, accountCode, saveResponses, onAfterSave } = params
+  const accountCodes = computed(() => {
+    const list = params.accountCodes ? params.accountCodes.value : [accountCode.value]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
 
   /** 显式 TB 发布门的互斥锁；普通 save 永不写 TB。 */
   const publishing = ref(false)
@@ -152,7 +162,7 @@ export function useI2Adjudication(params: {
     const adj = safeParseArray(allResponses.value.get('I2-3-rows'))
     if (!adj.length) return { ok: false, message: '暂无 I2-3 调整分录' }
     if (!rows.value.length) return { ok: false, message: '请先维护项目行再同步调整' }
-    const { rows: next, applied, approx, matchedByName } = applyAjeFromI23(rows.value, adj)
+    const { rows: next, applied, approx, matchedByName } = applyAjeFromI23(rows.value, adj, accountCodes.value)
     rows.value = next
     const parts = [`已写入期末调整至 ${applied} 行`]
     if (matchedByName) parts.push(`其中按项目名精确匹配 ${matchedByName} 笔`)
@@ -188,11 +198,12 @@ export function useI2Adjudication(params: {
     })
     await onAfterSave?.(summary.value)
 
-    // 发布审定事件 → 附注/跨底稿
+    // 发布审定事件 → 附注/跨底稿（科目码 = 报表取数口径的开发支出科目）
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
       detail: {
         wpCode: 'I2',
-        accountCode: '1717',
+        accountCode: accountCodes.value[0] || '',
+        accountCodes: [...accountCodes.value],
         adjudicatedAmount: summary.value.endAudited,
         beginAudited: summary.value.beginAudited,
         transferToIntangible: summary.value.decreaseTransfer,
@@ -216,9 +227,17 @@ export function useI2Adjudication(params: {
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    // 先确认科目口径再弹确认框：多科目 / 无科目时不让用户先确认、后告知不能发布
+    if (accountCodes.value.length !== 1) {
+      ElMessage.warning(accountCodes.value.length
+        ? `本项目开发支出对应多个科目（${accountCodes.value.join('、')}），审定表只有合计数，不能自动拆分发布；请在试算表按科目处理`
+        : '未解析到开发支出科目码，无法发布')
+      return
+    }
+    const publishCode = accountCodes.value[0]
     try {
       await ElMessageBox.confirm(
-        '发布后将把开发支出审定数写入试算表（trial_balance），'
+        `发布后将把开发支出审定数写入试算表（trial_balance，科目 ${publishCode}），`
         + '并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -230,17 +249,13 @@ export function useI2Adjudication(params: {
       ElMessage.error('缺少底稿标识，无法发布')
       return
     }
-    if (!accountCode.value) {
-      ElMessage.warning('未解析到开发支出科目码，无法发布')
-      return
-    }
     await save() // 普通保存，不写 TB
     publishing.value = true
     try {
       const resp: any = await api.post(`/api/workpapers/${wpId.value}/audit-determination/publish-to-tb`, {
         sheet_name: '审定表I2-1',
         writeback_rows: [
-          { account_code: accountCode.value, audited_amount: summary.value.endAudited, amount_kind: 'balance' },
+          { account_code: publishCode, audited_amount: summary.value.endAudited, amount_kind: 'balance' },
         ],
       })
       ElMessage.success(resp?.message || '已发布到试算表')

@@ -95,7 +95,8 @@ describe('useI2Adjustment', () => {
     expect(api_.rows.value).toHaveLength(2)
     expect(api_.rows.value[0].description).toBe('补记资本化')
     expect(api_.rows.value[0].category).toBe('账项调整')
-    expect(api_.rows.value[0].accountCode).toBe('1717')
+    // 旧存档只记科目名：开发支出取报表口径码（未传时标准码 1704；1717 两张科目表都没有）
+    expect(api_.rows.value[0].accountCode).toBe('1704')
     expect(api_.isBalanced.value).toBe(true)
     expect(api_.ajeNet.value).toBe(5000)
   })
@@ -131,7 +132,7 @@ describe('useI2Adjustment', () => {
     expect(eventBus.emit).toHaveBeenCalledWith('adjustment:updated')
   })
 
-  it('syncFromAdjustmentModule imports groups containing 1717', async () => {
+  it('syncFromAdjustmentModule imports groups containing the mapped development-expenditure code', async () => {
     const allResponses = makeMap()
     const onSave = vi.fn()
     ;(api.get as any).mockResolvedValue({
@@ -142,7 +143,7 @@ describe('useI2Adjustment', () => {
             adjustment_type: 'aje',
             description: '[I2] 资本化补记',
             line_items: [
-              { standard_account_code: '1717', account_name: '开发支出', debit_amount: 1000, credit_amount: 0 },
+              { standard_account_code: '1704', account_name: '开发支出', debit_amount: 1000, credit_amount: 0 },
               { standard_account_code: '1002', account_name: '银行存款', debit_amount: 0, credit_amount: 1000 },
             ],
           },
@@ -173,13 +174,30 @@ describe('useI2Adjustment', () => {
     expect(state.rows.value[0].description).toBe('资本化补记')
   })
 
+  it('旧版本地行的默认码 1717 读回时换成报表口径码；模块同步来的行照原样', () => {
+    const allResponses = makeMap([
+      { rowId: 'local', description: '补记', category: '账项调整', accountCode: '1717', accountName: '开发支出', debitAmount: 100, creditAmount: 0 },
+      { rowId: 'mod', description: '模块分录', category: '账项调整', accountCode: '1717', accountName: '开发支出', debitAmount: 0, creditAmount: 100, sourceGroupId: 'g-1' },
+    ])
+    const state = useI2Adjustment({
+      wpId: ref('wp1'),
+      projectId: ref('p1'),
+      allResponses,
+      primaryAccountCodes: ref(['1704.01']),
+      isReadonly: ref(false),
+      onSave: vi.fn(),
+    })
+    expect(state.rows.value.find((r) => r.rowId === 'local')?.accountCode).toBe('1704.01')
+    expect(state.rows.value.find((r) => r.rowId === 'mod')?.accountCode).toBe('1717')
+  })
+
   it('pushToA13 emits a13:push-misstatement for 账项调整', () => {
     const allResponses = makeMap([
       {
         rowId: 'a',
         description: '补记',
         category: '账项调整',
-        accountCode: '1717',
+        accountCode: '1704',
         debitAmount: 100,
         creditAmount: 0,
       },
@@ -187,7 +205,7 @@ describe('useI2Adjustment', () => {
         rowId: 'b',
         description: '重分类',
         category: '报表调整',
-        accountCode: '1717',
+        accountCode: '1704',
         debitAmount: 50,
         creditAmount: 0,
       },

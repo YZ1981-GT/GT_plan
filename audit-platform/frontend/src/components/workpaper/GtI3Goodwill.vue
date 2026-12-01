@@ -221,12 +221,14 @@
  * Spec: .kiro/specs/i3-goodwill/ Task 1.1
  * Requirements: 1.1-1.10
  */
-import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
+import { fetchTrialBalanceRows, tbSumUnder } from '@/services/trialBalanceRows'
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
-import { ref, computed, onMounted, provide, toRef, defineAsyncComponent, inject} from 'vue'
+import { ref, computed, onMounted, provide, toRef, defineAsyncComponent, inject, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
+import { I_SEGMENT_COST, iCycleQueryCodes, pickITbSourceCodes } from './composables/iCycleAccountScope'
+import type { TbSourceCodes } from './composables/shared/tbSourceCodes'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
 import { useI3DualMode } from './composables/useI3DualMode'
@@ -278,10 +280,16 @@ const applicableStandards = useHostApplicableStandards({
 const isReadonly = computed(() => !!props.readonly)
 const isLoading = ref(true)
 const allResponses = ref<Map<string, any>>(new Map())
+/**
+ * 商誉原值试算表数据。字段名沿用子组件契约（1711 是标准码），值按本项目报表取数口径给
+ * 商誉原值段的科目取；render 未下发时用标准码 1711。
+ */
 const tbData = ref({
   unadjusted1711: 0,
   audited1711: 0,
 })
+/** 自载（父级没给 htmlData）时 render-config 下发的科目溯源；父级 htmlData 有值时不用 */
+const _i3SelfLoadedTbSource = ref<TbSourceCodes | null>(null)
 
 // 跨 sheet 联动（供子页 inject）
 const crossSheet = useI3CrossSheet(allResponses)
@@ -336,21 +344,18 @@ async function handleChildSave(itemId: string, value: any): Promise<void> {
   }
 }
 
-// ─── TB自动取数（1711 商誉） ─────────────────────────────────────────────────
+// ─── TB自动取数（商誉原值，科目取本项目报表取数口径） ─────────────────────────────
 async function _loadTbData(): Promise<void> {
   if (!props.projectId) return
+  const codes = iCycleQueryCodes(_i3TbSourceCodes.value, 'I3', I_SEGMENT_COST)
+  if (!codes.length) return
   try {
     // 经试算表唯一入口取数（年度为空时后端按项目审计年度取）
-    const list: any[] = (await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: '1711' })).rows
-    let u1711 = 0, a1711 = 0
-    for (const item of list) {
-      const code = String(item.standard_account_code ?? item.account_code ?? '')
-      if (code.startsWith('1711')) {
-        u1711 += Number(item.unadjusted_amount ?? 0)
-        a1711 += Number(item.audited_amount ?? 0)
-      }
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: codes })
+    tbData.value = {
+      unadjusted1711: tbSumUnder(rows, codes, 'unadjusted_amount') ?? 0,
+      audited1711: tbSumUnder(rows, codes, 'audited_amount') ?? 0,
     }
-    tbData.value = { unadjusted1711: u1711, audited1711: a1711 }
   } catch {
     // TB取数失败静默处理
   }
@@ -383,9 +388,12 @@ async function selfLoad(): Promise<void> {
               map.set(k, v)
             }
           }
+          // 自载场景没有父级 htmlData：科目口径取 render 下发的报表取数口径
+          _i3SelfLoadedTbSource.value ??= pickITbSourceCodes(sheet.html_data)
         }
         allResponses.value = map
       }
+      _i3SelfLoadedTbSource.value ??= pickITbSourceCodes(data?.html_data ?? data)
     }
   } catch (err) {
     console.warn('[GtI3Goodwill] selfLoad failed:', err)
@@ -405,14 +413,19 @@ provide('i3VersionTrailRef', versionTrailRef)
 provide('i3OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任务 19）───
-import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i3TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；自载（htmlData 为空）时用 selfLoad 取到的 render 下发值
+const _i3TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? _i3SelfLoadedTbSource.value)
 provide('tbSourceCodes', _i3TbSourceCodes)
+// 科目口径变了（render 重新下发 / 自载取到）就按新口径重新取试算表
+watch(
+  () => iCycleQueryCodes(_i3TbSourceCodes.value, 'I3', I_SEGMENT_COST).join(','),
+  () => { void _loadTbData() },
+)
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 onMounted(() => {
-  void selfLoad()
-  void _loadTbData()
+  // 先自载（可能带回 render 的科目溯源），再按该口径取试算表
+  void selfLoad().then(() => _loadTbData())
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

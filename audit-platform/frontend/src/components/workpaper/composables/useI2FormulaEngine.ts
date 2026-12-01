@@ -1,6 +1,6 @@
 /**
  * I2 开发支出 — 公式引擎（纯函数，无副作用）
- * 科目：1717开发支出（借方/资产类）
+ * 科目：开发支出（借方/资产类；科目码取本项目报表取数口径，未下发时标准码 1704）
  * 核心特征：CAS6五条件资本化 + I6↔I2双向联动 + I1转入 + 三角勾稽
  * Spec: .kiro/specs/i2-development-expenditure/
  *
@@ -16,7 +16,7 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
   return unadj + aje + rje
 }
 
-/** 资产类期末余额（借方科目1717开发支出）：期末 = 期初 + 借方发生 - 贷方发生 */
+/** 资产类期末余额（借方科目开发支出）：期末 = 期初 + 借方发生 - 贷方发生 */
 export function calcAssetEndBalance(begin: number, debit: number, credit: number): number {
   return begin + debit - credit
 }

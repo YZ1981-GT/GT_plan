@@ -2,7 +2,7 @@
   I4TabAdjudication.vue — I4-1 长期待摊费用审定表
 
   对齐致同 Excel：未审滚动 → 账项调整 → 审定；本期 vs 上期变动；
-  自 I4-2 带入；AJE 自 I4-3；摊销自 I4-6/7；与 TB 1801 勾稽
+  自 I4-2 带入；AJE 自 I4-3；摊销自 I4-6/7；与 TB（报表取数口径的长期待摊费用科目）勾稽
 -->
 <template>
   <div class="i4-adjudication">
@@ -15,7 +15,7 @@
 
     <el-alert type="info" :closable="false" show-icon class="objective-alert">
       <template #title>审计目标</template>
-      检查长期待摊费用(1801)期末余额的存在性、完整性、准确性及列报恰当性；
+      检查{{ i4SubjectLabel }}期末余额的存在性、完整性、准确性及列报恰当性；
       确认摊销计提充分、资本化判断合理；审定数＝未审＋AJE＋RJE，与试算平衡表勾稽一致。
     </el-alert>
 
@@ -164,7 +164,22 @@
       <el-button size="small" plain :disabled="isReadonly" @click="() => applyPriorFromTb()">写入上期审定</el-button>
       <el-button size="small" type="primary" plain :disabled="isReadonly" @click="addRow">+ 新增</el-button>
       <el-button size="small" type="success" :disabled="isReadonly" @click="handleSave">保存</el-button>
-      <el-button size="small" type="warning" :disabled="isReadonly" :loading="publishing" data-testid="i4-publish-tb" @click="handlePublish">发布到试算表(1801)</el-button>
+      <el-tooltip
+        :disabled="i4AccountCodes.length === 1"
+        :content="i4AccountCodes.length ? '报表取数口径有多个科目，审定表合计数不能自动拆分发布' : '本项目报表取数口径中没有长期待摊费用科目'"
+        placement="top"
+      >
+        <span>
+          <el-button
+            size="small"
+            type="warning"
+            :disabled="isReadonly || i4AccountCodes.length !== 1"
+            :loading="publishing"
+            data-testid="i4-publish-tb"
+            @click="handlePublish"
+          >发布到试算表{{ i4AccountCodes.length === 1 ? `(${i4AccountCodes[0]})` : '' }}</el-button>
+        </span>
+      </el-tooltip>
     </div>
 
     <div class="table-section">
@@ -420,10 +435,10 @@
       <summary>编制说明</summary>
       <ol>
         <li>长期待摊费用核算已经发生、摊销期在一年以上的各项费用（如经营租赁方式租入固定资产改良支出等）。</li>
-        <li>摊销直接冲减账面余额（无单独备抵科目）：期末＝期初＋增加−摊销−减少；科目 1801。</li>
+        <li>摊销直接冲减账面余额（无单独备抵科目）：期末＝期初＋增加−摊销−减少；科目按本项目报表取数口径（{{ i4CodesText }}）。</li>
         <li>一年内摊销完毕的部分：一般应重分类至「一年内到期的非流动资产」；但以摊销为后续计量的长期待摊费用，因其自然消耗过程，通常<strong>不要求</strong>仅因剩余摊销期不足一年而重分类（见注释）。</li>
         <li>明细合计、摊销测算、调整分录应与本表勾稽；TB 差异须为 0 后方可回写。</li>
-        <li>「带入调整」：从集中登记按科目 1801 拉取调整分录，逐笔分配到各项目的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
+        <li>「带入调整」：从集中登记按报表取数口径的长期待摊费用科目（{{ i4CodesText }}）拉取调整分录，逐笔分配到各项目的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
       </ol>
     </details>
 
@@ -431,7 +446,7 @@
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="1801 长期待摊费用"
+      :subject-label="i4SubjectLabel"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
@@ -439,7 +454,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, inject } from 'vue'
+import { computed, toRef, inject, type Ref } from 'vue'
 import {
   useI4Adjudication,
   formatI4VarianceRate,
@@ -453,6 +468,8 @@ import GtIndexChip from '../../GtIndexChip.vue'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import { getICycleSourceConfig, extractTbSourceCodes } from '../../composables/useICycleFourTableSource'
+import { iCycleAccountAbsent, iCycleQueryCodes, iCycleSpec } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -474,7 +491,18 @@ const props = defineProps<{
 }>()
 
 const sourceConfig = getICycleSourceConfig('I4')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
+// 长期待摊费用科目码：本项目报表取数口径优先（render 下发），未下发时标准码 1801；本项目确实没有该科目时为空
+const i4AccountCodes = computed(() => (
+  iCycleAccountAbsent(tbSourceCodes.value, 'I4') ? [] : iCycleQueryCodes(tbSourceCodes.value, 'I4')
+))
+const i4CodesText = computed(() => (i4AccountCodes.value.length ? i4AccountCodes.value.join('、') : '无对应科目'))
+const i4SubjectLabel = computed(() => {
+  const name = iCycleSpec('I4')?.accountName || '长期待摊费用'
+  return i4AccountCodes.value.length ? `${name}(${i4AccountCodes.value.join('、')})` : name
+})
 
 const emit = defineEmits<{
   'navigate-sheet': [sheetName: string]
@@ -521,6 +549,7 @@ const {
     tbAudited1801: computed(() => props.tbData?.audited1801 ?? 0),
     tbPriorAudited1801: computed(() => (props.tbData as any)?.priorAudited1801 ?? 0),
     onSave: (itemId: string, value: any) => emit('save', itemId, value),
+    accountCodes: i4AccountCodes,
   },
 )
 
@@ -557,7 +586,7 @@ const {
   applyCell: (cell) => updateCell(cell.rowKey, cell.field as never, cell.amount),
 })
 
-// ─── 从集中登记带入调整（1801 长期待摊费用，资产借方；带入 AJE/RJE） ───
+// ─── 从集中登记带入调整（长期待摊费用，资产借方；科目按本项目报表取数口径；带入 AJE/RJE） ───
 const bringInRows = computed(() =>
   rows.value.map((r) => ({ rowKey: r.rowId, name: r.projectName, aje: r.aje, rje: r.rje })),
 )
@@ -570,11 +599,11 @@ const {
 } = useAdjudicationBringIn({
   projectId: computed(() => props.projectId) as any,
   year: useAuditContext().year as any,
-  subjectPrefix: '1801',
+  subjectPrefix: i4AccountCodes as any,
   direction: 'debit',
-  subjectCode: '1801',
+  subjectCode: computed(() => i4AccountCodes.value[0] || '') as any,
   wpCode: 'I4',
-  subjectLabel: '长期待摊费用(1801)',
+  subjectLabel: i4SubjectLabel as any,
   rows: bringInRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell(rowKey, field, value),
   totalAudited: () => subtotals.value.audited,

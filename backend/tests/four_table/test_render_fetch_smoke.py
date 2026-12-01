@@ -153,6 +153,16 @@ def _build_fake_chart() -> list[_Row]:
 _FAKE_CHART = _build_fake_chart()
 
 
+class _NoopSavepoint:
+    """``begin_nested()`` 的替身：fake session 不进事务，进出都不做事。"""
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
 class FakeSession:
     """按 SQL 关键字路由的 fake session（覆盖取数链路涉及的表）。
 
@@ -163,6 +173,9 @@ class FakeSession:
     def __init__(self, chart=None):
         self.chart = _FAKE_CHART if chart is None else chart
         self.seen: list[str] = []
+
+    def begin_nested(self):  # noqa: D102 — 真实 AsyncSession 都有；I 类项目映射读取放 SAVEPOINT
+        return _NoopSavepoint()
 
     async def execute(self, stmt, params=None):  # noqa: D102
         s = str(stmt)

@@ -17,12 +17,17 @@ export function priorPeriodCutoffDate(cutoffDate: string): string {
   return `${y}-12-31`
 }
 
-/** 是否资本化/开发支出相关摘要 */
+/**
+ * 是否资本化/开发支出相关摘要（按摘要文字判断，不按科目码：开发支出的科目码因项目而异）
+ */
 export function suggestsCapitalization(description: string): boolean {
-  return /资本化|开发支出|1717|无形资产/.test(String(description ?? ''))
+  return /资本化|开发支出|无形资产/.test(String(description ?? ''))
 }
 
-/** 是否涉及费用化/6602（I2↔I6 联动提示） */
+/**
+ * 是否涉及费用化/研发费用（I2↔I6 联动提示；按摘要文字判断，不按科目码，
+ * 6602 是管理费用，不能当研发费用的标志）
+ */
 export function suggestsRdExpense(description: string): boolean {
-  return /6602|费用化|研发费用/.test(String(description ?? ''))
+  return /费用化|研发费用/.test(String(description ?? ''))
 }

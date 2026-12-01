@@ -83,6 +83,20 @@
       </ul>
     </el-alert>
 
+    <!-- 项目报表行映射与报表公式不一致（底稿随报表按公式取数），或公式为空时映射有歧义 / 方向不符：写明原因 -->
+    <el-alert
+      v-if="projectMappingIssueTexts.length"
+      type="warning"
+      show-icon
+      :closable="false"
+      class="src-alert"
+    >
+      <template #title>本项目报表行映射有需核对的地方（以下科目未按项目映射取数）</template>
+      <ul class="src-alert-list">
+        <li v-for="(t, i) in projectMappingIssueTexts" :key="i">{{ t }}</li>
+      </ul>
+    </el-alert>
+
     <!-- 客户仍在用旧准则科目 → 需人工按业务模式与合同现金流量特征（SPPI）判断归属 -->
     <el-alert
       v-if="unmappedTexts.length"
@@ -121,6 +135,12 @@
           报表公式：<code>{{ src.formula }}</code>
           <span class="src-sign">（符号：{{ formulaText }}）</span>
         </p>
+        <p v-if="projectMappingText" class="src-formula">
+          项目报表行映射：<code>{{ projectMappingText }}</code>
+        </p>
+        <p v-if="mappingSignText" class="src-formula">
+          映射方向：<code>{{ mappingSignText }}</code>
+        </p>
         <ul v-if="hints.length" class="src-hint">
           <!-- eslint-disable-next-line vue/no-v-html -- 提示文案来自各循环的编译期常量（无用户输入） -->
           <li v-for="(h, i) in hints" :key="i" v-html="h" />
@@ -152,6 +172,7 @@ import {
   tbCodeListText,
   tbConflictTexts,
   tbExtraEntries,
+  tbProjectMappingIssueTexts,
   tbResolvedFromLabel,
   tbResolvedFromTagType,
   tbSemanticSlots,
@@ -242,6 +263,17 @@ const provisionFilterLabel = computed(() => props.provisionFilterLabel || props.
 const grossTagType = computed(() => tbResolvedFromTagType(src.value.resolved_from))
 const provTagType = computed(() => tbResolvedFromTagType(src.value.provision_resolved_from))
 const formulaText = computed(() => tbSignedFormulaText(src.value))
+const projectMappingText = computed(() => (src.value.report_lines || [])
+  .map((line) => {
+    const code = String(line.report_line_code || '').trim()
+    const name = String(line.report_line_name || '').trim()
+    return [code, name].filter(Boolean).join(' ')
+  })
+  .filter(Boolean)
+  .join('；'))
+const mappingSignText = computed(() => Object.entries(src.value.mapping_signs || {})
+  .map(([code, sign]) => `${code} ${Number(sign) < 0 ? '减项' : '加项'}`)
+  .join('；'))
 const hints = computed(() => props.hints || [])
 
 const resolvedFromLabel = tbResolvedFromLabel
@@ -252,6 +284,9 @@ const resolvedFromLabel = tbResolvedFromLabel
 
 /** 报表公式与本项目科目表冲突（实证 `report_config` 有 4 行错码） */
 const conflictTexts = computed(() => tbConflictTexts(src.value))
+
+/** 项目报表行映射未采用的原因（I 类 `report_line_mapping` 诊断） */
+const projectMappingIssueTexts = computed(() => tbProjectMappingIssueTexts(src.value))
 
 /** 客户仍在用的旧准则同族科目（需人工按 SPPI 判断归属） */
 const unmappedTexts = computed(() => tbUnmappedTexts(src.value))

@@ -9,6 +9,8 @@
 export interface WpFormulaSaveReceipt {
   evaluated_value?: string | number | null
   eval_warnings?: string[] | null
+  writeback_state?: 'definition_only' | string | null
+  writeback_message?: string | null
   /** 保存后的公式行（`definition_version` 在这一层，不在回执顶层） */
   saved?: { definition_version?: number | null } | null
 }
@@ -41,6 +43,13 @@ export function wpFormulaSaveNotice(
     return {
       level: 'warning',
       text: `公式已保存，但${at}没有算出值（已留空）：${warnings.slice(0, 2).join('；')}${more}`,
+      warnings,
+    }
+  }
+  if (receipt?.writeback_state === 'definition_only') {
+    return {
+      level: 'warning',
+      text: receipt.writeback_message || '公式定义和预览已保存，但未直接写入当前页。',
       warnings,
     }
   }

@@ -4,7 +4,7 @@
  * 对齐致同 Excel「审定表 I4-1」编制逻辑：
  *   未审滚动(期初/增/摊/减/期末) → 账项调整(AJE/RJE) → 审定
  *   行来源：明细表 I4-2；调整来自 I4-3；本期摊销可自 I4-6/I4-7
- *   勾稽：审定期末 ≈ I4-2 期末合计；与 TB 1801 差异须为 0
+ *   勾稽：审定期末 ≈ I4-2 期末合计；与 TB（报表取数口径的长期待摊费用科目，标准码 1801）差异须为 0
  *   Excel 另含：本期审定 vs 上期审定（变动额/变动率）
  *
  * 公式：
@@ -19,6 +19,12 @@ import {
   calcSubtotal,
   calcTriangleReconciliation,
 } from './useI4FormulaEngine'
+import { I4_GROSS_FALLBACK_STANDARD } from './i4AccountScope'
+
+/** 去空去重的科目码列表 */
+function _codeList(codes: readonly string[] | null | undefined): string[] {
+  return [...new Set((codes || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+}
 
 export const I4_ADJ_ROWS_KEY = 'I4-adj-rows'
 export const I4_ADJ_NOTE_KEY = 'I4-adj-audit-note'
@@ -338,10 +344,12 @@ export function allocateI4Adjustments(
  * 从 I4-3 写入 AJE/RJE：
  * 1) 优先按 projectName / description 精确匹配
  * 2) 剩余净额：单行直接计入；多行按未审占比分摊并标 ajeApprox
+ * 只认长期待摊费用科目的行：本项目报表取数口径的科目码（不传时标准码 1801）；没填科目码的行照旧认。
  */
 export function applyAjeFromI43(
   rows: I4AdjudicationRowModel[],
   adjRows: any[],
+  accountCodes: readonly string[] = [I4_GROSS_FALLBACK_STANDARD],
 ): {
   rows: I4AdjudicationRowModel[]
   applied: number
@@ -355,9 +363,10 @@ export function applyAjeFromI43(
   const namedAje: Array<{ name: string; net: number }> = []
   const namedRje: Array<{ name: string; net: number }> = []
 
+  const ltpCodes = _codeList(accountCodes)
   for (const line of adjRows || []) {
-    const code = String(line?.accountCode || '1801')
-    if (!code.startsWith('1801')) continue
+    const code = String(line?.accountCode || '').trim()
+    if (code && !ltpCodes.some((p) => code === p || code.startsWith(p))) continue
     const debit = _num(line?.debitAmount ?? line?.debit)
     const credit = _num(line?.creditAmount ?? line?.credit)
     const net = _round2(debit - credit)
@@ -628,17 +637,22 @@ export function buildI4AdjudicationConclusionDraft(opts: {
   tbDiff: number
   hasAje: boolean
   crossWarning: boolean
+  /** 报表取数口径的长期待摊费用科目码；不传时按标准码 1801，传空数组表示本项目没有该科目 */
+  accountCodes?: readonly string[]
 }): string {
+  const codes = _codeList(opts.accountCodes ?? [I4_GROSS_FALLBACK_STANDARD])
   const parts = [
     `长期待摊费用审定表共 ${opts.sampleCount} 个项目，审定合计 ${opts.auditedTotal.toFixed(2)}。`,
   ]
   if (opts.hasAje) {
     parts.push('已按 I4-3 账项调整更新 AJE/RJE。')
   }
-  if (Math.abs(opts.tbDiff) < 0.01) {
-    parts.push('审定数与 TB(1801) 勾稽一致。')
+  if (!codes.length) {
+    parts.push('本项目报表取数口径中没有长期待摊费用科目，审定数未与试算表勾稽。')
+  } else if (Math.abs(opts.tbDiff) < 0.01) {
+    parts.push(`审定数与 TB(${codes.join('、')}) 勾稽一致。`)
   } else {
-    parts.push(`审定数与 TB 差异 ${opts.tbDiff.toFixed(2)}，须查明。`)
+    parts.push(`审定数与 TB(${codes.join('、')}) 差异 ${opts.tbDiff.toFixed(2)}，须查明。`)
   }
   if (opts.crossWarning) {
     parts.push('与 I4-2 明细存在勾稽差异，请复核带入与摊销测算。')

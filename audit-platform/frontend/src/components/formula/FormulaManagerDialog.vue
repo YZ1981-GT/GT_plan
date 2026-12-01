@@ -3318,6 +3318,30 @@ async function onExportFormulaTemplate() {
 async function onImportPresetFormulas() {
   loadingData.value = true
 
+  // 底稿当前页：后端已把 prefill_formula_mapping 投影成 surfaced 只读预设。
+  // 这里只重新加载当前 sheet，不把只读预设写进 wp_formula（避免第二写入方）。
+  if (selectedNodeKey.value.startsWith('wp_') && selectedWpCode.value) {
+    try {
+      await loadWpFormulas(selectedWpCode.value, selectedWpSheetCode.value)
+      const presets = wpFormulaRows.value.filter(
+        (row: any) => String(row?.formula_source || '').startsWith('公式预设('),
+      )
+      const unsupported = presets.filter((row: any) => row?.execution_state === 'unsupported').length
+      if (!presets.length) {
+        ElMessage.info('当前底稿页暂无预设公式')
+      } else if (unsupported) {
+        ElMessage.warning(`已加载当前页 ${presets.length} 条预设，其中 ${unsupported} 条仅作来源说明，当前执行器暂不支持`)
+      } else {
+        ElMessage.success(`已加载当前页 ${presets.length} 条预设公式`)
+      }
+    } catch (e) {
+      handleApiError(e, '加载底稿预设公式失败')
+    } finally {
+      loadingData.value = false
+    }
+    return
+  }
+
   // 报表类：从 report_config 加载
   if (activeReportType.value) {
     const reportType = activeReportType.value

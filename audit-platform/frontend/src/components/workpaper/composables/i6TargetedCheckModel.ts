@@ -20,11 +20,19 @@ import {
   parseI63Rows,
   I63_ROWS_KEY,
 } from './i6AdjDraftHelpers'
+import { I6_GROSS_FALLBACK_STANDARD, I6_WRONG_LEGACY_ACCOUNT } from './i6AccountScope'
+import { I2_GROSS_FALLBACK_STANDARD } from './i2AccountScope'
 
 export { mergeI63LinesSkippingExisting, parseI63Rows, I63_ROWS_KEY } from './i6AdjDraftHelpers'
 export type { I6AdjRow } from './i6AdjDraftHelpers'
 
 export const I6_4_DEFAULT_COVERAGE_THRESHOLD = 20
+
+/** 「本期发生额总体」默认说明：不写科目码（码按本项目报表取数口径，可能不止一个） */
+const I6_4_DEFAULT_POPULATION_DESC = '本期研发费用借方发生额总体（记账凭证总体）'
+
+/** 旧版默认说明把管理费用的码写成了研发费用：读回时换成现在的默认说明（用户改写过的不动） */
+const I6_4_LEGACY_POPULATION_DESC = `本期研发费用（${I6_WRONG_LEGACY_ACCOUNT}）借方发生额总体（记账凭证总体）`
 
 /** Excel「测试内容说明」1~5；第 5 项补全研发费用特有核对 */
 export const I6_4_TEST_CONTENT = [
@@ -193,7 +201,7 @@ export function emptyI6TargetedSampleMeta(partial?: Partial<I6TargetedSampleMeta
     populationCount: 0,
     populationAmount: 0,
     populationCreditAmount: 0,
-    populationDesc: '本期研发费用（6602）借方发生额总体（记账凭证总体）',
+    populationDesc: I6_4_DEFAULT_POPULATION_DESC,
     populationManual: false,
     testReasons: [],
     specificSample: '大额、关联方、委外研发及资本化相关事项作为特定样本 100% 检查',
@@ -227,6 +235,12 @@ function _num(v: unknown): number {
 
 function _str(v: unknown): string {
   return v == null ? '' : String(v)
+}
+
+/** 空说明、旧版带错码的默认说明 → 现在的默认说明；用户写的说明原样保留 */
+function _normalizePopulationDesc(v: unknown): string {
+  const s = _str(v)
+  return !s || s === I6_4_LEGACY_POPULATION_DESC ? I6_4_DEFAULT_POPULATION_DESC : s
 }
 
 export function normalizeI6TargetedRow(raw: any): I6TargetedCheckRow {
@@ -263,7 +277,7 @@ export function normalizeI6TargetedSampleMeta(raw: any): I6TargetedSampleMeta {
     populationCount: _num(raw.populationCount),
     populationAmount: _num(raw.populationAmount),
     populationCreditAmount: _num(raw.populationCreditAmount),
-    populationDesc: _str(raw.populationDesc) || emptyI6TargetedSampleMeta().populationDesc,
+    populationDesc: _normalizePopulationDesc(raw.populationDesc),
     populationManual: !!raw.populationManual,
     testReasons: reasons,
     specificSample: _str(raw.specificSample) || emptyI6TargetedSampleMeta().specificSample,
@@ -614,8 +628,9 @@ export function mapSampledToI6TargetedRow(
       catalog,
     )
     : null
+  // 科目名本身（研发费用 / 研发支出）不当项目名
   const projectName = matched?.projectName
-    || (rawName && !/研发费用|6602/.test(rawName) ? rawName : '')
+    || (rawName && !/研发费用|研发支出/.test(rawName) ? rawName : '')
   return emptyI6TargetedRow({
     voucherDate: _str(s.voucherDate),
     voucherNo: _str(s.voucherNo),
@@ -689,7 +704,7 @@ function _i63DraftLine(partial: Partial<I6AdjRow> & Pick<I6AdjRow, 'description'
     rowId: '',
     category: '账项调整',
     entryType: 'AJE',
-    reportItem: partial.reportItem ?? (partial.accountCode?.startsWith('1717') ? '开发支出' : '研发费用'),
+    reportItem: partial.reportItem ?? (partial.accountName === '开发支出' ? '开发支出' : '研发费用'),
     noteItem: partial.noteItem ?? '',
     indexRef: partial.indexRef ?? 'I6-4',
     remark: partial.remark ?? '',
@@ -697,8 +712,18 @@ function _i63DraftLine(partial: Partial<I6AdjRow> & Pick<I6AdjRow, 'description'
   })
 }
 
-/** I6-4 调整草稿 → I6-3 借贷两行（与 useI6Adjustment 行结构对齐） */
-export function buildI63LinesFromTargetedDrafts(drafts: I6TargetedAdjDraft[]): I6AdjRow[] {
+/**
+ * I6-4 调整草稿 → I6-3 借贷两行（与 useI6Adjustment 行结构对齐）。
+ *
+ * 研发费用一侧记 `expenseAccountCode`（本项目报表取数口径的研发费用科目，未给时标准码 6604；
+ * 6602 是管理费用）；资本化转入一侧记 `devExpenditureAccountCode`（开发支出，未给时标准码 1704）。
+ */
+export function buildI63LinesFromTargetedDrafts(
+  drafts: I6TargetedAdjDraft[],
+  opts: { expenseAccountCode?: string | null; devExpenditureAccountCode?: string | null } = {},
+): I6AdjRow[] {
+  const expenseCode = String(opts.expenseAccountCode ?? '').trim() || I6_GROSS_FALLBACK_STANDARD
+  const devCode = String(opts.devExpenditureAccountCode ?? '').trim() || I2_GROSS_FALLBACK_STANDARD
   const lines: I6AdjRow[] = []
   for (const d of drafts) {
     if (d.draftKind === 'doc_only' || !(d.amount > 0.005)) continue
@@ -711,7 +736,7 @@ export function buildI63LinesFromTargetedDrafts(drafts: I6TargetedAdjDraft[]): I
         _i63DraftLine({
           description: desc,
           reportItem: '开发支出',
-          accountCode: '1717',
+          accountCode: devCode,
           accountName: '开发支出',
           noteItem,
           debitAmount: d.amount,
@@ -722,7 +747,7 @@ export function buildI63LinesFromTargetedDrafts(drafts: I6TargetedAdjDraft[]): I
         _i63DraftLine({
           description: desc,
           reportItem: '研发费用',
-          accountCode: '6602',
+          accountCode: expenseCode,
           accountName: '研发费用',
           noteItem,
           debitAmount: 0,
@@ -737,7 +762,7 @@ export function buildI63LinesFromTargetedDrafts(drafts: I6TargetedAdjDraft[]): I
         _i63DraftLine({
           description: desc,
           reportItem: '研发费用',
-          accountCode: '6602',
+          accountCode: expenseCode,
           accountName: '研发费用',
           noteItem,
           debitAmount: 0,

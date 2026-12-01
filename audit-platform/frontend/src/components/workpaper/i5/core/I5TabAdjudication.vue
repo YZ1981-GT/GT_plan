@@ -2,7 +2,7 @@
   I5TabAdjudication.vue — I5-1 其他非流动资产审定表
 
   对齐致同 Excel：未审滚动 → 账项调整 → 审定；本期 vs 上期变动；
-  自 I5-2 带入；AJE 自 I5-3；与 TB 1911 勾稽
+  自 I5-2 带入；AJE 自 I5-3；与本项目报表取数口径里其他非流动资产的试算表科目勾稽
 -->
 <template>
   <div class="i5-adjudication">
@@ -15,7 +15,7 @@
 
     <el-alert type="info" :closable="false" show-icon class="objective-alert">
       <template #title>审计目标</template>
-      检查其他非流动资产(1911)期末余额的存在性、完整性、准确性及列报恰当性；
+      检查{{ i5AccountLabel }}期末余额的存在性、完整性、准确性及列报恰当性；
       确认分类与期限适当；审定数＝未审＋AJE＋RJE，与试算平衡表勾稽一致。
     </el-alert>
 
@@ -23,7 +23,7 @@
       <p>
         <b>编制逻辑（对齐 Excel I5-1）：</b>
         明细取数(I5-2 原值/减值/净值) → 审定矩阵(期初/期末×未审·账项·重分类·审定) →
-        可编辑净值滚动 + I5-3 AJE/RJE → 与 TB 1911 勾稽；变动率上期为 0 显示 N/A。
+        可编辑净值滚动 + I5-3 AJE/RJE → 与试算表中报表取数口径的其他非流动资产科目勾稽；变动率上期为 0 显示 N/A。
       </p>
     </div>
 
@@ -158,7 +158,22 @@
       <el-button size="small" plain :disabled="isReadonly" @click="() => applyPriorFromTb()">写入上期审定</el-button>
       <el-button size="small" type="primary" plain :disabled="isReadonly" @click="addRow">+ 新增</el-button>
       <el-button size="small" type="success" :disabled="isReadonly" @click="handleSave">保存</el-button>
-      <el-button size="small" type="warning" :disabled="isReadonly" :loading="publishing" data-testid="i5-publish-tb" @click="handlePublish">发布到试算表(1911)</el-button>
+      <el-tooltip
+        :disabled="i5QueryCodes.length === 1"
+        :content="i5QueryCodes.length ? '报表取数口径有多个科目，审定表合计数不能自动拆分发布' : '本项目报表取数口径中没有其他非流动资产科目'"
+        placement="top"
+      >
+        <span>
+          <el-button
+            size="small"
+            type="warning"
+            :disabled="isReadonly || i5QueryCodes.length !== 1"
+            :loading="publishing"
+            data-testid="i5-publish-tb"
+            @click="handlePublish"
+          >发布到试算表{{ i5QueryCodes.length === 1 ? `(${i5QueryCodes[0]})` : '' }}</el-button>
+        </span>
+      </el-tooltip>
     </div>
 
     <div v-if="useVirtualScroll" class="virtual-toolbar">
@@ -445,12 +460,12 @@
       <summary>编制说明（对齐 Excel I5-1）</summary>
       <ol>
         <li>其他非流动资产核算预计无法在一年（或一个正常营业周期）内变现或耗用的非流动资产，如预付土地出让金、预付工程/房屋设备款、合同资产（非流动部分）等。</li>
-        <li>资产类借方科目 1911：期末＝期初＋增加−减少（含到期转出/重分类至流动资产等）。</li>
+        <li>资产类借方科目按本项目报表取数口径确定：期末＝期初＋增加−减少（含到期转出/重分类至流动资产等）。</li>
         <li>审定矩阵分列「账项调整」(AJE) 与「重分类调整」(RJE)；审定数＝未审＋账项＋重分类。</li>
         <li>明细合计(I5-2)、调整分录(I5-3)应与本表勾稽；TB 差异须为 0 后方可回写。</li>
         <li>变动率＝（本期审定−上期审定）/|上期审定|；上期为 0 时显示 N/A（勿出现 #DIV/0!）。变动率超过 30% 的项目须在审计说明中解释原因。</li>
         <li>权属、抵押情况应单独说明；审计结论可选用 A/B/C 模板。</li>
-        <li>「带入调整」：从集中登记按科目 1911 拉取调整分录，逐笔分配到各项目的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
+        <li>「带入调整」：从集中登记按报表取数口径科目拉取调整分录，逐笔分配到各项目的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
       </ol>
     </details>
 
@@ -458,7 +473,7 @@
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="1911 其他非流动资产"
+      :subject-label="i5AccountLabel"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
@@ -466,7 +481,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, inject, onMounted, onUnmounted, ref, h } from 'vue'
+import { computed, toRef, inject, onMounted, onUnmounted, ref, h, type Ref } from 'vue'
 import { ElNotification } from 'element-plus'
 import { useVirtualTable, type VirtualColumn } from '@/composables/useVirtualTable'
 import { setI5NavHighlight, consumeI5NavHighlight } from '../../composables/i5NavBridge'
@@ -489,6 +504,7 @@ import {
   iCycleAccountAbsent,
   iCycleSpec,
 } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -517,7 +533,20 @@ const emit = defineEmits<{
 const openReviewDialog = inject<(section?: string) => void>('openReviewDialog', () => {})
 
 const sourceConfig = getICycleSourceConfig('I5')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
+
+// 🔴 科目码走 iCycleAccountScope 单一真源：render 下发的报表取数口径优先；
+//    I5 没有统一兜底码，取不到时为空，界面据 i5AccountAbsent 提示，不再假定 1911。
+//    必须声明在 useI5Adjudication 之前：它在 setup 期就读取 accountCodes。
+const i5QueryCodes = computed(() => iCycleQueryCodes(tbSourceCodes.value, 'I5'))
+const i5AccountCode = computed(() => iCycleAccountCode(tbSourceCodes.value, 'I5'))
+const i5AccountAbsent = computed(() => iCycleAccountAbsent(tbSourceCodes.value, 'I5'))
+const i5AccountLabel = computed(() => {
+  const name = iCycleSpec('I5')?.accountName || '其他非流动资产'
+  return i5QueryCodes.value.length ? `${name}(${i5QueryCodes.value.join('、')})` : name
+})
 
 const {
   rows,
@@ -559,6 +588,7 @@ const {
     tbUnadjusted1911: computed(() => props.tbData?.unadjusted1911 ?? 0),
     tbAudited1911: computed(() => props.tbData?.audited1911 ?? 0),
     tbPriorAudited1911: computed(() => props.tbData?.priorAudited1911 ?? 0),
+    accountCodes: i5QueryCodes,
     onSave: (itemId: string, value: any) => emit('save', itemId, value),
   },
 )
@@ -595,16 +625,7 @@ const {
 })
 
 // ─── 从集中登记带入调整（其他非流动资产，资产借方；带入 AJE/RJE） ───
-// 🔴 科目码走 iCycleAccountScope 单一真源：render 下发 tb_source_codes 优先，
-//    未下发时回退段兜底码。I5 的兜底码是**空**（`1911` 全库两张科目表都不存在，
-//    宁缺勿造）⇒ 此处可能返空串，属正确行为，界面据 i5AccountAbsent 提示。
-const i5QueryCodes = computed(() => iCycleQueryCodes(tbSourceCodes.value, 'I5'))
-const i5AccountCode = computed(() => iCycleAccountCode(tbSourceCodes.value, 'I5'))
-const i5AccountAbsent = computed(() => iCycleAccountAbsent(tbSourceCodes.value, 'I5'))
-const i5AccountLabel = computed(() => {
-  const name = iCycleSpec('I5')?.accountName || '其他非流动资产'
-  return i5AccountCode.value ? `${name}(${i5AccountCode.value})` : name
-})
+// 科目口径见文件前部 i5QueryCodes / i5AccountCode / i5AccountAbsent。
 const bringInRows = computed(() =>
   rows.value.map((r) => ({ rowKey: r.rowId, name: r.projectName, aje: r.aje, rje: r.rje })),
 )

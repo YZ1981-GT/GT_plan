@@ -37,19 +37,40 @@ describe('I 循环披露 _columns 覆盖', () => {
     expect(sc.every((c) => c.flat)).toBe(true)
   })
 
-  it('I5 其他非流动资产 listed=两级 7 列，soe=期末/年初 flat', () => {
-    const [listed] = buildI5ListedSyncPayloads('wp-i5', null, { rows: [] })
+  it('I5 其他非流动资产 listed=两级 7 列，soe=期末/年初 flat，合同取得成本为动态 flat', () => {
+    const contractCost = {
+      categories: [{ id: 'cat_1', label: '销售佣金' }],
+      rows: [
+        { key: 'opening', label: '期初余额', values: { cat_1: 10 } },
+        { key: 'increase', label: '本年增加', values: { cat_1: 5 } },
+        { key: 'amortization', label: '本年摊销', values: { cat_1: 2 } },
+        { key: 'impairment', label: '本年计提减值损失', values: { cat_1: 1 } },
+        { key: 'closing', label: '期末余额', values: { cat_1: 12 } },
+      ],
+      policyCapitalization: '',
+      policyShortTerm: '',
+    }
+    const [listed] = buildI5ListedSyncPayloads('wp-i5', null, { rows: [], contractCost })
     expect(listed.columns![I5_LISTED_SUBTABLE.main].map((c) => c.label)).toEqual([
       '项  目', '账面余额', '减值准备', '账面价值', '账面余额', '减值准备', '账面价值',
     ])
     expect(listed.columns![I5_LISTED_SUBTABLE.main][1].group).toBe('期末数')
     expect(listed.columns![I5_LISTED_SUBTABLE.main][4].group).toBe('上年年末数')
+    expect(listed.columns![I5_LISTED_SUBTABLE.contractCost].map((c) => c.label)).toEqual([
+      '项  目', '销售佣金', '合计',
+    ])
+    expect(listed.columns![I5_LISTED_SUBTABLE.contractCost][0].flat).toBe(true)
 
-    const [soe] = buildI5SoeSyncPayloads('wp-i5', null, { rows: [] })
+    const soeContractCost = {
+      ...contractCost,
+      rows: contractCost.rows.filter((row) => row.key !== 'impairment'),
+    }
+    const [soe] = buildI5SoeSyncPayloads('wp-i5', null, { rows: [], contractCost: soeContractCost })
     expect(soe.columns![I5_SOE_SUBTABLE.main].map((c) => c.label)).toEqual([
       '项  目', '期末余额', '年初余额',
     ])
     expect(soe.columns![I5_SOE_SUBTABLE.main].every((c) => c.flat)).toBe(true)
+    expect(soe.columns![I5_SOE_SUBTABLE.contractCost][0].flat).toBe(true)
   })
 
   it('I6 研发费用按性质表 listed/soe 同构（项目/本期发生额/上期发生额）', () => {
@@ -139,7 +160,6 @@ describe('I 循环披露 _columns 覆盖', () => {
     expect(listed.columns![I2_LISTED_SUBTABLE.movement].map((c) => c.label)).toEqual([
       '项  目', '期初数', '内部开发支出', '其他增加',
       '确认为无形资产', '计入当期损益', '期末数',
-      '资本化开始时点', '资本化依据', '研发进度',
     ])
     expect(listed.columns![I2_LISTED_SUBTABLE.movement][2].group).toBe('本期增加')
     expect(listed.columns![I2_LISTED_SUBTABLE.movement][4].group).toBe('本期减少')
@@ -153,6 +173,10 @@ describe('I 循环披露 _columns 覆盖', () => {
   it('I3 商誉 listed 两级表头（本期增加/本期减少含子列）+ soe flat 5 列', () => {
     const [listed] = buildI3ListedSyncPayloads('wp-i3', null, {
       bookValueRows: [], impairmentRows: [],
+      assumptionParams: [
+        { rowId: 'ag-1', label: '资产组甲', grossMargin: '20%', growthRate: '5%', discountRate: '10%' },
+        { rowId: 'ag-2', label: '资产组乙', grossMargin: '18%', growthRate: '4%', discountRate: '11%' },
+      ],
     })
     const bv = listed.columns![I3_LISTED_SUBTABLE.bookValue]
     expect(bv[0].label).toBe('被投资单位名称或形成商誉的事项')
@@ -171,10 +195,11 @@ describe('I 循环披露 _columns 覆盖', () => {
     expect(imp[2].group).toBe('本期增加')
     expect(imp[4].group).toBe('本期减少')
 
-    // 假设参数表（动态结构，不标 flat/group — 模板侧 headers[0] 为示例数据）
+    // 假设参数表：Word 转置结构「关键假设行 × 动态资产组列」。
     expect(listed.columns![I3_LISTED_SUBTABLE.assumptions].map((c) => c.label)).toEqual([
-      '资产组/业务', '毛利率', '增长率', '折现率',
+      '关键假设', '资产组甲', '资产组乙',
     ])
+    expect(listed.columns![I3_LISTED_SUBTABLE.assumptions].every((c) => c.flat)).toBe(true)
 
     // SOE flat 5 列
     const [soe] = buildI3SoeSyncPayloads('wp-i3', null, { bookValueRows: [], impairmentRows: [] })

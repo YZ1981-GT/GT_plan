@@ -239,11 +239,19 @@ async def load_i_cycle_extraction(ctx, wp_code: str) -> ICycleExtraction:
         amt = segment_amounts(leaves, seg)
         tb_values["unadjusted_debit"] = amt["debit"]
         tb_values["unadjusted_credit"] = amt["credit"]
-        occurrence = tb_rows.get(seg.segment, {}).get("unadjusted") or amt["debit"]
-        tb_values["occurrence_amount"] = round(occurrence, 2)
-        tb_values["audited_amount"] = round(
-            tb_rows.get(seg.segment, {}).get("audited") or occurrence, 2
+        segment_tb = tb_rows.get(seg.segment)
+        occurrence = (
+            segment_tb["unadjusted"]
+            if segment_tb is not None
+            else amt["debit"]
         )
+        audited = (
+            segment_tb["audited"]
+            if segment_tb is not None
+            else occurrence
+        )
+        tb_values["occurrence_amount"] = round(occurrence, 2)
+        tb_values["audited_amount"] = round(audited, 2)
 
     parent_check = build_parent_check(all_rows, leaves, accounts)
     prefill = build_adjudication_prefill(

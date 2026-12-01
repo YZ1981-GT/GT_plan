@@ -9,7 +9,7 @@
 
     <el-alert type="info" :closable="false" show-icon class="objective-alert">
       <template #title>审计目标</template>
-      核查开发支出(1717)期初/期末余额的真实性与完整性；审定数＝未审数＋账项调整；与 TB 勾稽一致后回写试算并驱动附注披露。
+      核查{{ i2SubjectLabel }}期初/期末余额的真实性与完整性；审定数＝未审数＋账项调整；与 TB 勾稽一致后回写试算并驱动附注披露。
     </el-alert>
 
     <div class="methodology-context">
@@ -54,8 +54,8 @@
 
     <div class="tb-display">
       <el-descriptions :column="4" border size="small">
-        <el-descriptions-item label="TB未审(1717)">{{ fmtAmount(tbData.unadjusted1717) }}</el-descriptions-item>
-        <el-descriptions-item label="TB审定(1717)">{{ fmtAmount(tbData.audited1717) }}</el-descriptions-item>
+        <el-descriptions-item :label="`TB未审(${i2CodesText})`">{{ fmtAmount(tbData.unadjusted1717) }}</el-descriptions-item>
+        <el-descriptions-item :label="`TB审定(${i2CodesText})`">{{ fmtAmount(tbData.audited1717) }}</el-descriptions-item>
         <el-descriptions-item label="AJE">{{ fmtAmount(tbData.aje1717) }}</el-descriptions-item>
         <el-descriptions-item label="RJE">{{ fmtAmount(tbData.rje1717) }}</el-descriptions-item>
       </el-descriptions>
@@ -71,7 +71,22 @@
       <el-button size="small" plain :disabled="isReadonly" @click="handleApplyTb">TB写入汇总行</el-button>
       <el-button size="small" type="primary" plain :disabled="isReadonly" @click="handleAddRow">+ 新增项目</el-button>
       <el-button size="small" type="success" :disabled="isReadonly" data-testid="i2-1-save" @click="handleSave">保存</el-button>
-      <el-button size="small" type="warning" :disabled="isReadonly" :loading="publishing" data-testid="i2-publish-tb" @click="publishToTb">发布到试算表(开发支出)</el-button>
+      <el-tooltip
+        :disabled="i2QueryCodes.length === 1"
+        :content="i2QueryCodes.length ? '报表取数口径有多个科目，审定表合计数不能自动拆分发布' : '本项目报表取数口径中没有开发支出科目'"
+        placement="top"
+      >
+        <span>
+          <el-button
+            size="small"
+            type="warning"
+            :disabled="isReadonly || i2QueryCodes.length !== 1"
+            :loading="publishing"
+            data-testid="i2-publish-tb"
+            @click="publishToTb"
+          >发布到试算表{{ i2QueryCodes.length === 1 ? `(${i2QueryCodes[0]})` : '' }}</el-button>
+        </span>
+      </el-tooltip>
       <el-dropdown v-if="!isReadonly" size="small" :disabled="ieBusy" @command="handleIeCommand">
         <el-button size="small" :loading="ieBusy">导入导出 ▾</el-button>
         <template #dropdown>
@@ -238,7 +253,7 @@
           <li>记录识别的特别风险、重大异常交易、关联方及会计估计相关事项；</li>
           <li>逐项列示审计调整并交叉索引至 I2-3 / 支持性底稿；</li>
           <li>说明与 TB、明细表、附注披露的勾稽结果。</li>
-          <li>「带入调整」：从集中登记按科目 1717 拉取调整分录，逐笔分配到各项目的账项调整列，带入后审定数自动更新并联动附注。</li>
+          <li>「带入调整」：从集中登记按报表取数口径的开发支出科目（{{ i2CodesText }}）拉取调整分录，逐笔分配到各项目的账项调整列，带入后审定数自动更新并联动附注。</li>
         </ul>
       </details>
     </el-card>
@@ -259,7 +274,7 @@
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="1717 开发支出"
+      :subject-label="i2SubjectLabel"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
@@ -268,11 +283,16 @@
 
 <script setup lang="ts">
 import { tbErrorText } from '@/services/trialBalanceRows'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useI2Adjudication, formatChangeRate } from '../../composables/useI2Adjudication'
-import { fetchI2TbData, persistI2TbData, type I2TbData } from '../../composables/useI2FormData'
+import {
+  fetchI2TbData,
+  isI2TbDataCurrent,
+  persistI2TbData,
+  type I2TbData,
+} from '../../composables/useI2FormData'
 import { useI2ImportExport } from '../../composables/useI2ImportExport'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
 import { useAuditContext } from '@/composables/useAuditContext'
@@ -281,10 +301,11 @@ import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBring
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import { getICycleSourceConfig, extractTbSourceCodes } from '../../composables/useICycleFourTableSource'
 import {
-  iCycleAccountCode,
+  iCycleAccountAbsent,
   iCycleQueryCodes,
   iCycleSpec,
 } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -310,20 +331,26 @@ const emit = defineEmits<{ save: []; 'navigate-sheet': [sheetName: string]; impo
 const openReviewDialog = inject<(section: string) => void>('openReviewDialog', () => {})
 
 const sourceConfig = getICycleSourceConfig('I2')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
 
 // ─── 科目口径单一真源（render 下发的 tb_source_codes 优先，常量只作兜底 + 展示） ───
-// 🔴 改造前本文件写死 `1717` —— 全库两张科目表都无此码（正确码 1704，account_chart 实证），
+// 🔴 改造前本文件写死 `1717` —— 全库两张科目表都无此码（标准码 1704，account_chart 实证），
 //    既让「带入调整」拉不到任何分录，又把审定数回写到不存在的科目。
-const i2AccountCode = computed(() => iCycleAccountCode(tbSourceCodes.value, 'I2'))
-const i2QueryCodes = computed(() => iCycleQueryCodes(tbSourceCodes.value, 'I2'))
+//    现按本项目报表取数口径取码；render 未下发时退回标准码 1704；
+//    render 明确下发「本项目没有该科目」时为空（不带入、不发布，不往不存在的科目写数）。
+const i2QueryCodes = computed(() => (
+  iCycleAccountAbsent(tbSourceCodes.value, 'I2') ? [] : iCycleQueryCodes(tbSourceCodes.value, 'I2')
+))
+const i2AccountCode = computed(() => i2QueryCodes.value[0] || '')
+const i2CodesText = computed(() => (i2QueryCodes.value.length ? i2QueryCodes.value.join('、') : '无对应科目'))
 const i2SubjectLabel = computed(() => {
-  const code = i2AccountCode.value
   const name = iCycleSpec('I2')?.accountName || '开发支出'
-  return code ? `${name}(${code})` : name
+  return i2QueryCodes.value.length ? `${name}(${i2QueryCodes.value.join('、')})` : name
 })
 
-const tbData = computed<I2TbData>(() => {
+const storedTbData = computed<I2TbData>(() => {
   const raw = props.allResponses.get('I2-tb-data')
   if (raw && typeof raw === 'object') {
     const o = typeof (raw as any).remark === 'string'
@@ -334,23 +361,37 @@ const tbData = computed<I2TbData>(() => {
       audited1717: Number((o as any).audited1717) || 0,
       aje1717: Number((o as any).aje1717) || 0,
       rje1717: Number((o as any).rje1717) || 0,
+      accountCodes: Array.isArray((o as any).accountCodes) ? (o as any).accountCodes.map(String) : undefined,
     }
   }
   return { unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0 }
 })
+/** 只读打开时按当前科目口径取到的数只放在本页，不写回 `I2-tb-data` */
+const liveTbData = ref<I2TbData | null>(null)
+const tbData = computed<I2TbData>(() => liveTbData.value ?? storedTbData.value)
 
 const allResponsesRef = computed(() => props.allResponses)
 const tbDataRef = computed(() => tbData.value)
 
-// ─── TB 带入（I2-tb-data）：科目1717未审/审定/AJE/RJE，供上方 el-descriptions 展示与差异校验 ──
+// ─── TB 带入（I2-tb-data）：开发支出未审/审定/AJE/RJE，供上方 el-descriptions 展示与差异校验 ──
 const isLoadingTb = ref(false)
 async function handleLoadTb(silent = false): Promise<void> {
   if (!props.projectId) return
+  const codes = i2QueryCodes.value
+  if (!codes.length) {
+    if (!silent) ElMessage.warning('本项目报表取数口径中没有开发支出科目，无法从试算表带入')
+    return
+  }
   isLoadingTb.value = true
   try {
-    const tb: I2TbData = await fetchI2TbData(props.projectId)
+    const tb: I2TbData = await fetchI2TbData(props.projectId, codes)
+    if (props.isReadonly) {
+      liveTbData.value = tb
+      return
+    }
+    liveTbData.value = null
     await persistI2TbData(props.saveResponse, tb)
-    if (!silent) ElMessage.success('已从 TB 带入科目1717数据')
+    if (!silent) ElMessage.success(`已从 TB 带入开发支出（${codes.join('、')}）数据`)
   } catch (err) {
     // 取不到不落库（原先失败也写全零并提示「已带入」）
     if (!silent) ElMessage.warning(`未能从 TB 带入：${tbErrorText(err)}`)
@@ -382,6 +423,8 @@ const {
   tbData: tbDataRef,
   wpId: computed(() => props.wpId),
   accountCode: i2AccountCode,
+  // 发布到试算表只在恰好映射一个科目时可用（审定表只有合计数，不能自动拆分）
+  accountCodes: i2QueryCodes,
   saveResponses: props.saveResponse,
   // 普通保存不再自动回写 TB（Req 1）；TB 回写走显式发布门 publishToTb
 })
@@ -428,7 +471,7 @@ const {
   applyCell: (cell) => updateRow(cell.rowKey, cell.field as never, cell.amount),
 })
 
-// ─── 从集中登记带入调整（1717 开发支出，资产借方；单一「账项调整」列 endAdj，读实时值增量累加） ───
+// ─── 从集中登记带入调整（开发支出，资产借方；单一「账项调整」列 endAdj，读实时值增量累加） ───
 const bringInRows = computed(() =>
   rows.value.map((r) => ({ rowKey: r.rowId, name: r.projectName, aje: 0, rje: 0 })),
 )
@@ -530,7 +573,10 @@ async function onFileSelected(e: Event) {
 }
 
 onMounted(() => {
-  if (!(props.allResponses.get('I2-tb-data'))) void handleLoadTb(true)
+  // 没有快照，或快照不是按当前科目口径取的（旧版按 1717 取、或报表取数口径改了）⇒ 重新带入
+  if (!props.allResponses.get('I2-tb-data') || !isI2TbDataCurrent(storedTbData.value, i2QueryCodes.value)) {
+    void handleLoadTb(true)
+  }
 })
 
 function fmtAmount(value: number | null | undefined): string {

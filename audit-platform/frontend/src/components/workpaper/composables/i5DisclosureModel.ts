@@ -40,12 +40,14 @@ export interface I5DisclosureTotals {
 export const I5_DISC_KEYS = {
   listedRows: 'I5-disc-listed-rows',
   listedNote: 'I5-disc-listed-other-note',
+  listedContractCost: 'I5-disc-listed-contract-cost',
   listedAuditNote: 'I5-disclosure-listed-audit-note',
   listedAuditConclusion: 'I5-disclosure-listed-audit-conclusion',
   /** 旧版变动矩阵持久化键（加载时迁移） */
   listedLegacyMatrix: 'I5-disc-listed-movement-matrix',
   soeRows: 'I5-disc-soe-rows',
   soeNote: 'I5-disc-soe-other-note',
+  soeContractCost: 'I5-disc-soe-contract-cost',
   soeAuditNote: 'I5-disclosure-soe-audit-note',
   soeAuditConclusion: 'I5-disclosure-soe-audit-conclusion',
   soeLegacyMatrix: 'I5-disc-soe-movement-matrix',

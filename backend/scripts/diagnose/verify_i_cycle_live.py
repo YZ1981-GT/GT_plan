@@ -51,7 +51,7 @@ spec: i-cycle-extraction-formula-and-disclosure-closure Task 23 / Requirement 11
 
 **第二版 D4**（现行）：脚本**独立重算**一遍认领结果再比对最终产物::
 
-    claimed, _ = claim_segments(extract_codes_from_formula(formula), name_lookup, specs)
+    claimed, _ = claim_codes(extract_codes_from_formula(formula), name_lookup, specs)  # I5 无标准科目段不看名称
     对每段： should_claim = bool(claimed[seg])
       · should_claim ⇒ resolved_from == report_config 且 standard == claimed[seg]
       · 否则         ⇒ resolved_from == fallback      且 standard == list(spec.fallback)
@@ -62,6 +62,17 @@ spec: i-cycle-extraction-formula-and-disclosure-closure Task 23 / Requirement 11
 **抓不到** `claim_segments` 自身错 —— 后者由 `test_i_cycle_accounts.py::test_i2_1703_unclaimed`
 等单元守卫覆盖，分工明确。
 
+## 项目报表行映射来源（i-cycle-runtime-wiring-and-disclosure-closure）
+
+解析层与报表生成同口径：报表公式在用时按公式取科目；公式为空的行（I5）才用本项目已确认的
+``report_line_mapping``（按行名对上本循环）。映射来源的段 ``resolved_from = report_line_mapping``、
+码集是项目映射码（I5 可以是 1922 等任意码）；报表行身份恒为 ``report_config`` 行次。故：
+
+* D1 不变（``row_code`` 恒为 ``I_CYCLE_ROW_CODES``）；
+* D4：脚本独立重查配置公式（须与 ``a.formula`` 一致）；公式在用 ⇒ 与公式认领比对，公式为空 ⇒
+  与独立重算的映射认领（``claim_project_mapping_codes``）比对，再缺才是兜底；
+* D5：I5 只禁止「兜底来源却有码」——本项目公式（如医疗器械 ``TB('1922')``）与项目映射给的码都是正当来源。
+
 ## 判据清单
 
 | 编号 | 判据 | 强度 |
@@ -69,8 +80,8 @@ spec: i-cycle-extraction-formula-and-disclosure-closure Task 23 / Requirement 11
 | D1 | `row_code` == `I_CYCLE_ROW_CODES[wp]` | 硬 |
 | D2 | `diagnostics` 无 `row_name_mismatch`（行名校验闸未触发 = 没取错行） | 硬 |
 | D3 | `parent_check` 全部 \|diff\| <= 0.01（叶子和 == 父科目额） | 硬 |
-| D4 | 段级 `resolved_from` + `standard` 与**独立重算的**认领结果双向自洽（见上） | 硬 |
-| D5 | I5 `cost` 段 `standard == []`（宁缺勿造，不得凭空造码） | 硬 |
+| D4 | 段级 `resolved_from` + `standard` 与**独立重算的**认领结果（配置公式 → 公式为空时项目映射 → 兜底）双向自洽 | 硬 |
+| D5 | I5 `cost` 段兜底来源时 `standard == []`（宁缺勿造，不得凭空造码） | 硬 |
 | D6 | `unmapped` / 诊断如实列出 | 软（只报告） |
 | D7 | 认领失败但 `client` 源科目表有该码 → 提示可做科目映射（改进机会，非缺陷） | 软（只报告） |
 
@@ -102,15 +113,28 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.services.four_table.i_cycle_accounts import (  # noqa: E402
+    I_CYCLE_EXPECTED_NAMES,
     I_CYCLE_ROW_CODES,
     I_CYCLE_SEGMENTS,
     RESOLVED_FROM_FALLBACK,
+    RESOLVED_FROM_PROJECT_MAPPING,
     RESOLVED_FROM_REPORT,
     build_name_lookup,
-    claim_segments,
+    resolve_row_code,
+    row_name_matches,
 )
 from app.services.four_table.i_cycle_extraction import load_i_cycle_extraction  # noqa: E402
-from app.services.four_table.report_line_accounts import fetch_standard_chart_rows  # noqa: E402
+from app.services.four_table.i_cycle_project_mapping import (  # noqa: E402
+    load_confirmed_project_report_accounts,
+)
+from app.services.four_table.i_cycle_segment_claim import (  # noqa: E402
+    claim_codes,
+    claim_project_mapping_codes,
+)
+from app.services.four_table.report_line_accounts import (  # noqa: E402
+    fetch_applicable_standards,
+    fetch_standard_chart_rows,
+)
 from app.services.report_account_mapping import extract_codes_from_formula  # noqa: E402
 
 CYCLES = ("I1", "I2", "I3", "I4", "I5", "I6")
@@ -128,17 +152,47 @@ _PROJECT_SQL = sa.text(
 )
 
 
+_REPORT_LINE_SQLS = (
+    "SELECT row_name, formula FROM report_config WHERE row_code = :rc"
+    " AND applicable_standard = :std AND is_deleted = false LIMIT 1",
+    "SELECT row_name, formula FROM report_config WHERE row_code = :rc"
+    " AND applicable_standard NOT LIKE 'project:%' AND is_deleted = false"
+    " ORDER BY applicable_standard LIMIT 1",
+)
+
+
+async def _configured_formula(db, project_id, wp: str, standards: list[str]) -> str | None:
+    """独立重查本循环配置的报表行公式：项目行（公式为空 = 停用）→ 适用准则 → 任一非项目配置，再过行名闸。"""
+    row_code = resolve_row_code(wp, standards)
+    lookups = [(_REPORT_LINE_SQLS[0], {"rc": row_code, "std": f"project:{project_id}"})]
+    lookups += [(_REPORT_LINE_SQLS[0], {"rc": row_code, "std": std}) for std in standards if std]
+    lookups.append((_REPORT_LINE_SQLS[1], {"rc": row_code}))
+    for i, (sql, params) in enumerate(lookups):
+        row = (await db.execute(sa.text(sql), params)).fetchone()
+        if row is None:
+            continue
+        if row.formula:
+            return str(row.formula) if row_name_matches(row.row_name, I_CYCLE_EXPECTED_NAMES[wp]) else None
+        if i == 0:
+            return None
+    return None
+
+
 def _judge(
     wp: str,
     ex: Any,
     name_lookup: dict[str, str],
     client_codes: set[str],
+    mapping_claim: dict[str, list[str]],
+    formula: str | None,
 ) -> tuple[list[str], dict[str, Any]]:
     """对单个 (项目, 循环) 施加 D1~D7，返回 (硬性失败描述, 六态快照)。
 
     Args:
         name_lookup: 本项目 **standard 源**科目表的 `{码: 名}`（用于独立重算认领）。
         client_codes: 本项目 **client 源**科目码集（仅供 D7 软提示）。
+        mapping_claim: 独立重算的项目报表行映射认领 ``{段: [码]}``（无映射为空）。
+        formula: 独立重查的配置公式（已过行名闸；映射来源时解析结果不显示它）。
     """
     a = ex.accounts
     fails: list[str] = []
@@ -164,16 +218,22 @@ def _judge(
         fails.append(f"D3 叶子和≠父科目额: {bad_diff}")
 
     # ── D4 独立重算认领结果，再比对最终产物（resolved_from + standard 码集）──────
-    formula_codes_ordered = list(extract_codes_from_formula(a.formula) or [])
+    if (a.formula or None) != (formula or None):
+        fails.append(f"D4 解析用的公式 {a.formula!r} != 独立重查的配置公式 {formula!r}")
+    formula_codes_ordered = list(extract_codes_from_formula(formula) or [])
     specs = I_CYCLE_SEGMENTS[wp]
-    recomputed, unclaimed = claim_segments(formula_codes_ordered, name_lookup, specs)
+    recomputed, unclaimed = claim_codes(formula_codes_ordered, name_lookup, specs)
     spec_by_seg = {sp.segment: sp for sp in specs}
 
     seg_view: list[dict[str, Any]] = []
     for s in a.segments:
-        want_codes = list(recomputed.get(s.segment) or ())
+        mapped = [] if formula else list(mapping_claim.get(s.segment) or ())  # 公式为空才用映射
+        want_codes = mapped or list(recomputed.get(s.segment) or ())
         should_claim = bool(want_codes)
-        want_from = RESOLVED_FROM_REPORT if should_claim else RESOLVED_FROM_FALLBACK
+        want_from = (
+            RESOLVED_FROM_PROJECT_MAPPING if mapped
+            else RESOLVED_FROM_REPORT if should_claim else RESOLVED_FROM_FALLBACK
+        )
         if s.resolved_from != want_from:
             fails.append(
                 f"D4 段 {s.segment}: 重算认领={want_codes or '空'} "
@@ -183,7 +243,7 @@ def _judge(
         if list(s.standard) != expect_std:
             fails.append(
                 f"D4 段 {s.segment}: standard 应为 {expect_std}（"
-                f"{'公式认领' if should_claim else '声明兜底'}），实为 {list(s.standard)}"
+                f"{'项目映射' if mapped else '公式认领' if should_claim else '声明兜底'}），实为 {list(s.standard)}"
             )
         # D7 软提示：认领失败但客户科目表里有这个兜底码 → 建议做科目映射
         if not should_claim:
@@ -212,8 +272,8 @@ def _judge(
         cost = a.segment("cost")
         if cost is None:
             fails.append("D5 I5 缺 cost 段")
-        elif list(cost.standard):
-            fails.append(f"D5 I5 cost 段凭空造码 standard={list(cost.standard)}（1911 全库不存在）")
+        elif cost.resolved_from == RESOLVED_FROM_FALLBACK and list(cost.standard):
+            fails.append(f"D5 I5 cost 段兜底却有码 standard={list(cost.standard)}（无标准科目，宁缺勿造）")
 
     # ── 六态快照 ───────────────────────────────────────────────────────────
     prefill = ex.adjudication_prefill or {}
@@ -225,6 +285,9 @@ def _judge(
         "formula": a.formula,
         "resolved_from_top": a.resolved_from,
         "formula_codes": formula_codes_ordered,
+        "configured_formula": formula,
+        "mapping_claim": mapping_claim,
+        "report_lines": [dict(line) for line in a.report_lines or ()],
         "segments": seg_view,
         "parent_check_diffs": {k: v.get("diff") for k, v in (ex.parent_check or {}).items()},
         "parent_check_bad": bad_diff,
@@ -284,7 +347,8 @@ async def run() -> tuple[int, dict[str, Any]]:
                     "entity_type": p.ent,
                     "cycles": [],
                 }
-                ctx = SimpleNamespace(db=db, project_id=str(p.id), year=p.audit_year)
+                ctx = SimpleNamespace(db=db, project_id=p.id, year=p.audit_year)  # RenderContext 同型（UUID）
+                standards = await fetch_applicable_standards(ctx)
 
                 # D4 要独立重算认领 ⇒ 需与被测代码同源的 standard 科目表；
                 # D7 另取 client 源码集（只作软提示，不参与硬判据）。
@@ -316,7 +380,12 @@ async def run() -> tuple[int, dict[str, Any]]:
                             {"wp_code": wp, "fails": [f"EXC {type(exc).__name__}: {exc}"]}
                         )
                         continue
-                    fails, snap = _judge(wp, ex, name_lookup, client_codes)
+                    rows, _diag = await load_confirmed_project_report_accounts(
+                        ctx, wp, I_CYCLE_EXPECTED_NAMES[wp]
+                    )
+                    mapping_claim, _d, _s = claim_project_mapping_codes(wp, rows, name_lookup, I_CYCLE_SEGMENTS[wp])
+                    formula = await _configured_formula(db, p.id, wp, standards)
+                    fails, snap = _judge(wp, ex, name_lookup, client_codes, mapping_claim, formula)
                     total_fails += len(fails)
                     pj["cycles"].append(snap)
                 report["projects"].append(pj)

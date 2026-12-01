@@ -4,9 +4,14 @@
 
 1. **报表行公式** 优先取项目级覆盖 ``report_config.applicable_standard = 'project:{id}'``，
    其次按项目派生的适用准则精确匹配，最后才是兜底任取一条（且必须过行名校验）。
-2. **标准码 → 客户原始码** 经 ``account_mapping(project_id, standard_account_code)`` 反解；
+   报表生成与试算表按报表行汇总都按公式取数，底稿与它们同一口径。
+2. **公式为空的行**（I5 其他非流动资产）才读本项目已确认的 ``report_line_mapping``
+   （按行名对上本循环，与试算表报表行汇总的补位规则一致）；映射的 ``report_line_code``
+   是映射种子的编号、不是 ``report_config`` 的行次（实测 BS-045 在报表里是应付账款），
+   故报表行身份恒取 ``report_config``。公式在用而映射另有不同科目时只诊断、不改取数。
+3. **标准码 → 客户原始码** 经 ``account_mapping(project_id, standard_account_code)`` 反解；
    同一标准码 `1701` 在 A 项目可能是 `1701`、在 B 项目可能是 `170101` 或 `1701.01`。
-3. **子科目 → 业务维度** 只按 ``tb_balance.account_name`` 归类（见
+4. **子科目 → 业务维度** 只按 ``tb_balance.account_name`` 归类（见
    :mod:`.i1_asset_categories`），编码不参与判定；归类不中的叶子**原样透出**给前端建行，
    不塞进任何桶（R4.2）。
 
@@ -18,7 +23,8 @@
 循环    改造前硬编码                    `account_chart` 实证
 ======  ==============================  ============================================
 I2      ``1717``                        **全库无此码**；开发支出是 ``1704`` → 取数恒空
-I5      ``1911``                        **全库无此码**；其他非流动资产无标准科目 → 恒空
+I5      ``1911``                        **全库无此码**；其他非流动资产无统一标准科目，
+                                        但项目报表映射可明确指定 1922 等项目码
 I6      ``6602``                        ``6602`` 是**管理费用**（全库借方 6.24 亿）；
                                         研发费用是 ``6604`` → 数字完全错
 ======  ==============================  ============================================
@@ -71,6 +77,14 @@ import sqlalchemy as sa
 
 from app.services.report_account_mapping import extract_codes_from_formula
 
+from .i_cycle_project_mapping import load_confirmed_project_report_accounts
+from .i_cycle_segment_claim import (
+    claim_codes,
+    claim_project_mapping_codes,
+    claim_segments,
+    mapping_formula_divergence,
+    mapping_report_lines,
+)
 from .report_line_accounts import (
     RESOLVED_FROM_FALLBACK,
     RESOLVED_FROM_REPORT,
@@ -88,6 +102,9 @@ SEGMENT_COST = "cost"
 SEGMENT_AMORTIZATION = "amortization"
 SEGMENT_IMPAIRMENT = "impairment"
 SEGMENT_EXPENSE = "expense"
+
+#: 项目级已确认报表行映射（标准科目 → 本项目报表行）。
+RESOLVED_FROM_PROJECT_MAPPING = "report_line_mapping"
 
 
 @dataclass(frozen=True)
@@ -155,6 +172,8 @@ class ICycleAccounts:
     segments: tuple[ISegmentAccounts, ...] = ()
     signed_codes: list[tuple[str, int]] = field(default_factory=list)
     resolved_from: str = RESOLVED_FROM_FALLBACK
+    report_lines: tuple[dict, ...] = ()
+    mapping_signs: dict[str, int] = field(default_factory=dict)
     diagnostics: list[dict] = field(default_factory=list)
 
     def segment(self, key: str) -> ISegmentAccounts | None:
@@ -218,6 +237,9 @@ class ICycleAccounts:
             "formula": self.formula,
             "matched_standard": self.matched_standard,
             "resolved_from": self.resolved_from,
+            "mapping_source": self.resolved_from,
+            "report_lines": [dict(line) for line in self.report_lines],
+            "mapping_signs": dict(self.mapping_signs),
             "signed_codes": [[c, s] for c, s in self.signed_codes],
             "segments": [asdict(s) for s in self.segments],
             "diagnostics": list(self.diagnostics),
@@ -438,48 +460,6 @@ def build_name_lookup(chart_rows) -> dict[str, str]:
     return out
 
 
-def claim_segments(
-    codes,
-    name_lookup: dict[str, str],
-    segments: tuple[ISegmentSpec, ...],
-) -> tuple[dict[str, list[str]], list[str]]:
-    """把报表公式解析出的标准码分配到各段。纯函数。
-
-    按 :attr:`ISegmentSpec.claim_priority` 升序，每个码归入首个「命中 ``name_keywords``
-    且不命中 ``exclude_keywords``」的段。名称取不到的码**不认领**（进 ``unclaimed``），
-    绝不按码序猜段。
-
-    Returns:
-        ``(claimed, unclaimed)``：``claimed`` 是 ``{段键: [标准码, ...]}``（保持入参顺序），
-        ``unclaimed`` 是没被任何段认领的码。两者并集 == 去重后的 ``codes``。
-    """
-    ordered = sorted(segments or (), key=lambda s: s.claim_priority)
-    claimed: dict[str, list[str]] = {s.segment: [] for s in (segments or ())}
-    unclaimed: list[str] = []
-    seen: set[str] = set()
-    for raw in codes or []:
-        code = _norm(raw)
-        if not code or code in seen:
-            continue
-        seen.add(code)
-        name = name_lookup.get(code)
-        if not name:
-            unclaimed.append(code)
-            continue
-        hit = None
-        for spec in ordered:
-            if spec.exclude_keywords and any(k in name for k in spec.exclude_keywords):
-                continue
-            if spec.name_keywords and any(k in name for k in spec.name_keywords):
-                hit = spec.segment
-                break
-        if hit is None:
-            unclaimed.append(code)
-        else:
-            claimed[hit].append(code)
-    return claimed, unclaimed
-
-
 def detect_chart_conflict(
     codes,
     name_lookup: dict[str, str],
@@ -603,6 +583,10 @@ async def _fetch_report_line(
 async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
     """解析某 I 类循环的分段科目定位（按项目动态，全程 fail-open）。
 
+    来源顺序与报表生成、试算表按报表行汇总同一口径：报表公式（本项目 → 适用准则）在用时按公式取科目；
+    公式为空的行（I5）才按本项目已确认的报表行映射（按行名对上本循环）取科目；再缺用段兜底码。
+    公式在用而本项目映射另有不同科目时只给诊断（``project_mapping_differs_from_formula``），不改取数。
+
     Args:
         ctx: `RenderContext`（需 `db` / `project_id` / `year`）。
         wp_code: ``'I1'`` ~ ``'I6'``。
@@ -617,11 +601,9 @@ async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
     code = _norm(wp_code).upper()
     specs = I_CYCLE_SEGMENTS[code]
     expected = I_CYCLE_EXPECTED_NAMES.get(code, ())
-
     standards = await fetch_applicable_standards(ctx)
     row_code = resolve_row_code(code, standards)
     row_name, formula, matched_std = await _fetch_report_line(ctx, row_code, standards)
-
     diagnostics: list[dict] = []
 
     # 🔴 行名校验闸：行名不符即丢弃公式（拦住跨准则取错行）
@@ -648,10 +630,9 @@ async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
 
     codes = extract_codes_from_formula(formula)
     signed = extract_signed_codes(formula)
-
     chart_rows = await fetch_standard_chart_rows(ctx)
     name_lookup = build_name_lookup(chart_rows)
-    claimed, unclaimed = claim_segments(codes, name_lookup, specs)
+    claimed, unclaimed = claim_codes(codes, name_lookup, specs)
     diagnostics.extend(
         detect_chart_conflict(unclaimed, name_lookup, expected, row_code=row_code)
     )
@@ -666,15 +647,29 @@ async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
                 }
             )
 
+    # 本项目已确认的报表行映射：公式为空才用来取数，公式在用时只核对差异（报表也只认公式）
+    project_rows, project_diagnostics = await load_confirmed_project_report_accounts(ctx, code, expected)
+    diagnostics.extend(project_diagnostics)
+    mapping_claimed: dict[str, list[str]] = {}
+    mapping_signs: dict[str, int] = {}
+    if formula:
+        diagnostics.extend(mapping_formula_divergence(code, row_code, project_rows, signed, name_lookup))
+    else:
+        mapping_claimed, claim_diagnostics, mapping_signs = claim_project_mapping_codes(
+            code, project_rows, name_lookup, specs
+        )
+        diagnostics.extend(claim_diagnostics)
+
     resolved_segments: list[ISegmentAccounts] = []
     any_from_report = False
     for spec in specs:
-        std = list(claimed.get(spec.segment) or ())
-        seg_from = RESOLVED_FROM_REPORT if std else RESOLVED_FROM_FALLBACK
+        std = list(mapping_claimed.get(spec.segment) or ())
+        seg_from = RESOLVED_FROM_PROJECT_MAPPING
         if not std:
-            std = list(spec.fallback)
-        else:
-            any_from_report = True
+            std = list(claimed.get(spec.segment) or ())
+            seg_from = RESOLVED_FROM_REPORT if std else RESOLVED_FROM_FALLBACK
+            any_from_report = any_from_report or bool(std)
+            std = std or list(spec.fallback)
         original, exact = ([], False)
         if std:
             original, exact = await to_original_codes_with_flag(ctx, std)
@@ -694,6 +689,15 @@ async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
             )
         )
 
+    if mapping_signs:  # 没有公式可展示 ⇒ 带符号码取映射方向（其余段按段方向）
+        signed = [
+            (std_code, mapping_signs.get(std_code, -1 if spec.absolute else 1))
+            for spec, segment in zip(specs, resolved_segments)
+            for std_code in segment.standard
+        ]
+        resolved_from = matched_std = RESOLVED_FROM_PROJECT_MAPPING
+    else:
+        resolved_from = RESOLVED_FROM_REPORT if any_from_report else RESOLVED_FROM_FALLBACK
     return ICycleAccounts(
         wp_code=code,
         row_code=row_code,
@@ -702,7 +706,9 @@ async def resolve_i_cycle_accounts(ctx, wp_code: str) -> ICycleAccounts:
         matched_standard=matched_std,
         segments=tuple(resolved_segments),
         signed_codes=signed,
-        resolved_from=RESOLVED_FROM_REPORT if any_from_report else RESOLVED_FROM_FALLBACK,
+        resolved_from=resolved_from,
+        report_lines=mapping_report_lines(project_rows, set(mapping_signs)) if mapping_signs else (),
+        mapping_signs=mapping_signs,
         diagnostics=diagnostics,
     )
 
@@ -715,6 +721,7 @@ __all__ = [
     "ICycleAccounts",
     "ISegmentAccounts",
     "ISegmentSpec",
+    "RESOLVED_FROM_PROJECT_MAPPING",
     "SEGMENT_AMORTIZATION",
     "SEGMENT_COST",
     "SEGMENT_EXPENSE",

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **814** = 活跃 **3** + 已归档 **811**；
+> **统计**：全部 spec **815** = 活跃 **4** + 已归档 **811**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -17,10 +17,10 @@
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 51 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 124 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 125 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 31 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 104 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 485 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 486 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 26 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -90,7 +90,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（124 个）
+## 附注 / 披露表 / 底稿→附注同步（125 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -184,6 +184,7 @@
 | 📦已归档 | [`h9-h10-remaining-disclosure-alignment`](_archive/08-disclosure-notes/h9-h10-remaining-disclosure-alignment/requirements.md) ⧉cycle | 9/9 | Requirements Document |
 | 📦已归档 | [`i-cycle-extraction-formula-and-disclosure-closure`](_archive/08-disclosure-notes/i-cycle-extraction-formula-and-disclosure-closure/requirements.md) ⧉cycle | 26/26 | Requirements Document |
 | 📦已归档 | [`i-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/i-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 45/45 | Requirements Document |
+| 🟢活跃 | [`i-cycle-runtime-wiring-and-disclosure-closure`](i-cycle-runtime-wiring-and-disclosure-closure/requirements.md) ⧉cycle | 0/46 | 需求文档：I 类运行取数、公式预设与披露附注闭环 |
 | 📦已归档 | [`i1-i3-disclosure-positional-identity-and-classification-source`](_archive/17-2026-10-03-verified-batch/i1-i3-disclosure-positional-identity-and-classification-source/requirements.md) ⧉cycle | 22/22 | Requirements Document |
 | 📦已归档 | [`j-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/j-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 19/19 | Requirements Document |
 | 📦已归档 | [`j1-disclosure-note-linkage`](_archive/05-business-features/j1-disclosure-note-linkage/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -373,7 +374,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（485 个）
+## A~S 循环底稿业务（科目/程序/检查表）（486 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -666,6 +667,7 @@
 | 📦已归档 | [`i-cycle-extraction-formula-and-disclosure-closure`](_archive/08-disclosure-notes/i-cycle-extraction-formula-and-disclosure-closure/requirements.md) ⧉cycle | 26/26 | Requirements Document |
 | 📦已归档 | [`i-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/i-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 45/45 | Requirements Document |
 | 📦已归档 | [`i-cycle-orchestration`](_archive/05-business-features/i-cycle-orchestration/tasks.md) | 1/14 | Implementation Plan: I 循环总调度（i-cycle-orchestration） |
+| 🟢活跃 | [`i-cycle-runtime-wiring-and-disclosure-closure`](i-cycle-runtime-wiring-and-disclosure-closure/requirements.md) ⧉cycle | 0/46 | 需求文档：I 类运行取数、公式预设与披露附注闭环 |
 | 📦已归档 | [`i-cycle-sync-foundation-and-first-canary`](_archive/17-2026-10-03-verified-batch/i-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 26/26 | Requirements Document |
 | 📦已归档 | [`i-cycle-workpapers`](_archive/10-A~S-workpaper-all-cycles-complete/i-cycle-workpapers/requirements.md) | 38/38 | I 类底稿（无形资产循环）— 需求文档 |
 | 📦已归档 | [`i1-i3-disclosure-positional-identity-and-classification-source`](_archive/17-2026-10-03-verified-batch/i1-i3-disclosure-positional-identity-and-classification-source/requirements.md) ⧉cycle | 22/22 | Requirements Document |
@@ -1135,7 +1137,7 @@
 | 📦已归档 | [`phase7-role-experience-closure`](_archive/01-phase-foundation/phase7-role-experience-closure/requirements.md) | 50/75 | Requirements Document — Phase 7: EQCR + QC + 工时体验闭环 |
 | 📦已归档 | [`phase8`](_archive/01-phase-foundation/phase8/requirements.md) | 209/209 | Phase 8 — 需求文档 |
 | 📦已归档 | [`platform-architecture-convergence`](_archive/06-engineering-governance/platform-architecture-convergence/requirements.md) | 22/22 | Requirements Document |
-| 🟢活跃 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/requirements.md) | 2/13 | 平台容量验收与重任务残留缺陷收口 — 需求 |
+| 🟢活跃 | [`platform-capacity-acceptance-and-heavy-defect-closure`](platform-capacity-acceptance-and-heavy-defect-closure/requirements.md) | 4/13 | 平台容量验收与重任务残留缺陷收口 — 需求 |
 | 📦已归档 | [`platform-context-permission-foundation`](_archive/04-infra-architecture/platform-context-permission-foundation/requirements.md) ⧉platform | 111/111 | 需求文档：平台上下文、年度与权限基础统一 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
 | 🟢活跃 | [`platform-global-display-settings-closure`](platform-global-display-settings-closure/requirements.md) | 26/29 | 平台全局显示设置收口：需求 |

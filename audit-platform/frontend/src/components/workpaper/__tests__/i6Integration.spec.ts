@@ -2,7 +2,7 @@
  * I6 研发费用 集成联动验证测试（Phase 6: Tasks 6.1~6.6）
  *
  * 验证6大集成点已正确实现：
- * 6.1 EventBus: TB回写(发生额6602) + substantive:adjudicated
+ * 6.1 EventBus: TB回写(研发费用发生额，报表口径码，兜底 6604) + substantive:adjudicated
  * 6.2 EventBus: I6↔I2双向联动
  * 6.3 cross_wp_references: I6↔I2双向引用
  * 6.4 GtIndexChip: I6→I2 / I2→I6双向跳转
@@ -36,12 +36,12 @@ vi.mock('element-plus', () => ({
   ElMessageBox: { confirm: vi.fn().mockResolvedValue('confirm') },
 }))
 
-// ─── 6.1 EventBus: 保存联动(发生额6602) + 显式发布门 publish-to-tb ────────────
+// ─── 6.1 EventBus: 保存联动(研发费用发生额) + 显式发布门 publish-to-tb ────────────
 //
 // spec: tb-writeback-explicit-publish-gate Task 13。
 // I6 改造后：writeback() 为普通保存（只 emit，不写 TB，Req 1）；TB 回写收敛为
 // publishToTb（二次确认 → POST publish-to-tb，发生额 occurrence，保留 I6→I2 联动）。
-describe('6.1 保存联动(6602) + 显式发布门 publish-to-tb', () => {
+describe('6.1 保存联动(研发费用 6604) + 显式发布门 publish-to-tb', () => {
   let dispatchedEvents: CustomEvent[] = []
   const originalDispatch = window.dispatchEvent
 
@@ -57,7 +57,7 @@ describe('6.1 保存联动(6602) + 显式发布门 publish-to-tb', () => {
     window.dispatchEvent = originalDispatch
   })
 
-  it('useI6Adjudication.writeback() dispatches substantive:adjudicated with account_code 6602', async () => {
+  it('useI6Adjudication.writeback() dispatches substantive:adjudicated with account_code 6604（未传口径码时的标准码）', async () => {
     // 动态导入（mocks已设置）
     const { useI6Adjudication } = await import('../composables/useI6Adjudication')
 
@@ -80,7 +80,7 @@ describe('6.1 保存联动(6602) + 显式发布门 publish-to-tb', () => {
     expect(adjEvent).toBeDefined()
     expect(adjEvent!.detail).toMatchObject({
       wpCode: 'I6',
-      accountCodes: ['6602'],
+      accountCodes: ['6604'],
       isOccurrence: true, // 损益类标记
     })
     expect(typeof adjEvent!.detail.auditedTotal).toBe('number')
@@ -137,7 +137,7 @@ describe('6.1 保存联动(6602) + 显式发布门 publish-to-tb', () => {
     expect(postCalls.some((c: any[]) => String(c[0]).includes('publish-to-tb'))).toBe(false)
   })
 
-  it('publishToTb() 二次确认后走 publish-to-tb（6602 occurrence，不调旧端点）', async () => {
+  it('publishToTb() 二次确认后走 publish-to-tb（6604 occurrence，不调旧端点）', async () => {
     // spec: tb-writeback-explicit-publish-gate Task 13 / Req 2,6
     const { api } = await import('@/services/apiProxy')
     ;(api.put as any).mockClear()
@@ -168,7 +168,7 @@ describe('6.1 保存联动(6602) + 显式发布门 publish-to-tb', () => {
     expect(pubCall[0]).toBe('/api/workpapers/wp-i6-001/audit-determination/publish-to-tb')
     expect(pubCall[1].sheet_name).toMatch(/I6-1/)
     expect(pubCall[1].writeback_rows[0]).toMatchObject({
-      account_code: '6602',
+      account_code: '6604',
       amount_kind: 'occurrence',
     })
   })
@@ -405,7 +405,7 @@ describe('6.4 GtIndexChip: I6→I2 / I2→I6双向跳转', () => {
 // ─── 6.5 截止测试useCutoffAutoSampling集成 ─────────────────────────────────
 
 describe('6.5 截止测试useCutoffAutoSampling集成', () => {
-  it('useI6Cutoff.loadFromAutoSampling(forward) calls POST sampling/cutoff-test with account_codes=[6602]', async () => {
+  it('useI6Cutoff.loadFromAutoSampling(forward) calls POST sampling/cutoff-test with account_codes=[6604]', async () => {
     const http = (await import('@/utils/http')).default
     vi.mocked(http.post).mockClear()
     const { useI6Cutoff } = await import('../composables/useI6Cutoff')
@@ -426,7 +426,7 @@ describe('6.5 截止测试useCutoffAutoSampling集成', () => {
     expect(http.post).toHaveBeenCalledWith(
       '/api/projects/project-cutoff-test/sampling/cutoff-test',
       expect.objectContaining({
-        account_codes: ['6602'],
+        account_codes: ['6604'],
         year: 2025,
         days_before: 5,
         days_after: 5,
@@ -434,7 +434,7 @@ describe('6.5 截止测试useCutoffAutoSampling集成', () => {
     )
   })
 
-  it('useI6Cutoff backward direction also passes account_codes=[6602]', async () => {
+  it('useI6Cutoff backward direction also passes account_codes=[6604]', async () => {
     const http = (await import('@/utils/http')).default
     vi.mocked(http.post).mockClear()
     const { useI6Cutoff } = await import('../composables/useI6Cutoff')
@@ -454,7 +454,7 @@ describe('6.5 截止测试useCutoffAutoSampling集成', () => {
     expect(http.post).toHaveBeenCalledWith(
       '/api/projects/project-cutoff-backward/sampling/cutoff-test',
       expect.objectContaining({
-        account_codes: ['6602'],
+        account_codes: ['6604'],
         year: 2025,
       }),
     )
@@ -487,7 +487,7 @@ describe('6.6 附注EventBus + 双模式OO', () => {
 
     // 模拟 substantive:adjudicated 事件触发
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
-      detail: { wpCode: 'I6', accountCode: '6602', auditedTotal: 150000 },
+      detail: { wpCode: 'I6', accountCode: '6604', auditedTotal: 150000 },
     }))
 
     await nextTick()

@@ -866,6 +866,8 @@ const {
   asOfYear,
   projectId: () => props.projectId,
   isReadonly: () => props.isReadonly === true,
+  // 推送到 I5-3 的分录记本项目报表取数口径给出的科目（与抽凭口径同源）
+  primaryAccountCodes: () => I5_ACCOUNT_PREFIXES.value,
 })
 onMounted(() => { void voucherFillReady() })
 

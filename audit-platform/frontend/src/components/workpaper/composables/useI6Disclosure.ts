@@ -351,7 +351,7 @@ export function useI6Disclosure(
         section: `i6-disclosure-${variant.value}-${section}`,
         prompt: `请为研发费用附注「${section}」生成披露文字描述`,
         context: [
-          '科目6602研发费用，损益类借方，取发生额非余额',
+          '研发费用为损益类借方科目，取本期发生额非余额',
           `版本:${isListed.value ? '上市公司' : '国有企业'}`,
           `本期合计:${t.currentAmount}`,
           `上期合计:${t.priorAmount}`,
@@ -382,7 +382,8 @@ export function useI6Disclosure(
 
   function _onSubstantiveAdjudicated(event: Event): void {
     const detail = (event as CustomEvent).detail
-    if (detail?.wpCode === 'I6' || detail?.accountCodes?.includes?.('6602') || detail?.accountCode === '6602') {
+    // 只认本底稿的审定事件：6602 是管理费用（K9），按科目码认会把 K9 的审定当成研发费用刷新
+    if (detail?.wpCode === 'I6') {
       _autoRefreshFromWorkpaper()
     }
   }

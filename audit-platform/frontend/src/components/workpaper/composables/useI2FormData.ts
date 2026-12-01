@@ -1,5 +1,5 @@
 /**
- * useI2FormData — I2 开发支出底稿数据加载/保存/selfLoad/writebackTB(1717)
+ * useI2FormData — I2 开发支出底稿数据加载/保存/selfLoad/TB 取数
  *
  * Spec: .kiro/specs/i2-development-expenditure/
  * Task: 3.1
@@ -7,9 +7,9 @@
  *
  * 职责：
  * - allResponses Map 加载 + saveImmediate + debouncedSave(2s) + saveBatch
- * - writebackTrialBalance（科目1717开发支出 借方/资产类）
+ * - TB 回写走审定表显式发布门（科目来自本项目报表取数口径）
  * - selfLoad逻辑（render-config?force_component_type=i2-development-expenditure）
- * - TB自动取数 unadjusted_amount → 审定表未审数（1717）
+ * - TB自动取数 unadjusted_amount → 审定表未审数（本项目报表取数口径里「开发支出」的科目，未下发时用标准码 1704）
  * - checklist_responses 前缀 "I2-{sheet}-{field}"
  * - useVersionTrail auto-snapshot 由主入口集成（本composable不直接引入）
  */
@@ -17,6 +17,7 @@ import { fetchTrialBalanceRows, tbSumUnder } from '@/services/trialBalanceRows'
 import { ref, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { iCycleQueryCodes, pickITbSourceCodes } from './iCycleAccountScope'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -26,21 +27,28 @@ export interface ChecklistItem {
   remark: string | null
 }
 
+/**
+ * I2 试算表数据（存于 `I2-tb-data`）。
+ *
+ * 字段名沿用旧契约（库里已存的快照按这些键读回），值是本项目报表取数口径里「开发支出」的
+ * 科目合计，不代表科目码是 1717（该码两张科目表都没有）。
+ */
 export interface I2TbData {
-  /** 科目1717开发支出 未审数（借方/资产类） */
+  /** 开发支出 未审数（借方/资产类） */
   unadjusted1717: number
-  /** 科目1717 审定数 */
+  /** 开发支出 审定数 */
   audited1717: number
-  /** 科目1717 AJE调整 */
+  /** 开发支出 AJE调整 */
   aje1717: number
-  /** 科目1717 RJE调整 */
+  /** 开发支出 RJE调整 */
   rje1717: number
+  /** 本次取数用的科目码；旧快照没有这个字段，科目映射变了据此判断要重新带入 */
+  accountCodes?: string[]
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DEBOUNCE_MS = 2000
-const ACCOUNT_CODE_1717 = '1717'
 const ITEM_PREFIX = 'I2-'
 const ITEM_PREFIX_A = 'I2A-'
 
@@ -332,11 +340,11 @@ export function useI2FormData(params: {
     return result
   }
 
-  // ─── TB自动取数 unadjusted_amount（1717） ──────────────────────────────────
+  // ─── TB自动取数 unadjusted_amount（报表取数口径科目） ─────────────────────────
 
   /**
-   * 从 trial_balance 自动获取科目 1717 的未审数和审定数。
-   * 优先从 render-config seed 取值（后端 render 策略已查询并注入 html_data）。
+   * 按本项目报表取数口径的开发支出科目取试算表未审 / 审定 / AJE / RJE。
+   * 试算表取数失败时退回 render 下发的 `tb_values` 种子（同一映射口径，只有未审 / 审定）。
    */
   async function loadTbData(): Promise<void> {
     await _loadTbData()
@@ -345,45 +353,30 @@ export function useI2FormData(params: {
   async function _loadTbData(): Promise<void> {
     if (!projectId.value) return
 
-    // 优先从 render-config seed 取值（后端 render 策略注入 tb_values）
-    const seeds = renderMeta.value?.tb_values
-    if (seeds?.dev_1717_unadjusted != null) {
-      tbData.value = {
-        unadjusted1717: Number(seeds.dev_1717_unadjusted) || 0,
-        audited1717: Number(seeds.dev_1717_audited ?? 0),
-        aje1717: Number(seeds.dev_1717_aje ?? 0),
-        rje1717: Number(seeds.dev_1717_rje ?? 0),
-      }
+    const codes = iCycleQueryCodes(pickITbSourceCodes(renderMeta.value), 'I2')
+    if (!codes.length) {
+      tbData.value = { unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0, accountCodes: [] }
+      ElMessage.warning('本项目报表取数口径中没有开发支出科目，未审数显示为0')
       return
     }
 
     try {
-      const list: any[] = (await fetchTrialBalanceRows(projectId.value, { accountPrefix: '1717' })).rows
-
-      let unadjusted1717 = 0
-      let audited1717 = 0
-      let aje1717 = 0
-      let rje1717 = 0
-      let found = false
-
-      for (const item of list) {
-        const code = String(item.standard_account_code ?? item.account_code ?? '')
-        if (code.startsWith(ACCOUNT_CODE_1717)) {
-          unadjusted1717 += Number(item.unadjusted_amount ?? 0)
-          audited1717 += Number(item.audited_amount ?? 0)
-          aje1717 += Number(item.aje_adjustment ?? 0)
-          rje1717 += Number(item.rje_adjustment ?? 0)
-          found = true
-        }
-      }
-
-      tbData.value = { unadjusted1717, audited1717, aje1717, rje1717 }
-
+      const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: codes })
+      const found = rows.some((r) => codes.some((c) => String(r.standard_account_code ?? '').startsWith(c)))
+      tbData.value = _sumI2Tb(rows, codes)
       if (!found) {
-        ElMessage.warning('科目1717开发支出未在试算表中找到，未审数显示为0')
+        ElMessage.warning(`开发支出科目（${codes.join('、')}）未在试算表中找到，未审数显示为0`)
       }
     } catch {
-      tbData.value = { unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0 }
+      // render 种子与试算表同一映射口径；种子里没有 AJE / RJE
+      const seeds = renderMeta.value?.tb_values ?? {}
+      tbData.value = {
+        unadjusted1717: Number(seeds.dev_unadjusted) || 0,
+        audited1717: Number(seeds.dev_audited) || 0,
+        aje1717: 0,
+        rje1717: 0,
+        accountCodes: codes,
+      }
     }
   }
 
@@ -454,18 +447,38 @@ export function useI2FormData(params: {
 // 经试算表唯一入口取数；取不到抛错，调用方不落库。原先传入的客户端拼 `/projects/...`（缺 `/api` 前缀）
 // 且失败返回全零 ⇒ 全零被写进 I2-tb-data、还提示「已带入」。
 
-/** 从试算表取科目 1717 未审 / 审定 / AJE / RJE（科目及其明细之和） */
-export async function fetchI2TbData(projectId: string): Promise<I2TbData> {
-  const empty: I2TbData = { unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0 }
-  if (!projectId) return empty
-  const code = ACCOUNT_CODE_1717
-  const { rows } = await fetchTrialBalanceRows(projectId, { accountPrefix: code })
+function _uniqueCodes(codes: readonly string[] | null | undefined): string[] {
+  return [...new Set((codes || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+}
+
+function _sumI2Tb(rows: Parameters<typeof tbSumUnder>[0], codes: readonly string[]): I2TbData {
   return {
-    unadjusted1717: tbSumUnder(rows, code, 'unadjusted_amount') ?? 0,
-    audited1717: tbSumUnder(rows, code, 'audited_amount') ?? 0,
-    aje1717: tbSumUnder(rows, code, 'aje_adjustment') ?? 0,
-    rje1717: tbSumUnder(rows, code, 'rje_adjustment') ?? 0,
+    unadjusted1717: tbSumUnder(rows, codes, 'unadjusted_amount') ?? 0,
+    audited1717: tbSumUnder(rows, codes, 'audited_amount') ?? 0,
+    aje1717: tbSumUnder(rows, codes, 'aje_adjustment') ?? 0,
+    rje1717: tbSumUnder(rows, codes, 'rje_adjustment') ?? 0,
+    accountCodes: [...codes],
   }
+}
+
+/** `I2-tb-data` 快照是否按当前科目口径取的（旧快照不带科目码，一律视为过期） */
+export function isI2TbDataCurrent(tb: Partial<I2TbData> | null | undefined, accountCodes: readonly string[]): boolean {
+  if (!tb || !Array.isArray(tb.accountCodes)) return false
+  const stored = _uniqueCodes(tb.accountCodes).sort()
+  const wanted = _uniqueCodes(accountCodes).sort()
+  return stored.length === wanted.length && stored.every((code, i) => code === wanted[i])
+}
+
+/**
+ * 按本项目报表取数口径的开发支出科目，从试算表取未审 / 审定 / AJE / RJE（科目及其明细之和）。
+ * 科目码由调用方给（`iCycleQueryCodes(tbSourceCodes, 'I2')`）；没有科目码时抛错，调用方不落库。
+ */
+export async function fetchI2TbData(projectId: string, accountCodes: readonly string[]): Promise<I2TbData> {
+  const codes = _uniqueCodes(accountCodes)
+  if (!projectId) return { unadjusted1717: 0, audited1717: 0, aje1717: 0, rje1717: 0, accountCodes: codes }
+  if (!codes.length) throw new Error('本项目报表取数口径中没有开发支出科目，无法从试算表带入')
+  const { rows } = await fetchTrialBalanceRows(projectId, { accountPrefix: codes })
+  return _sumI2Tb(rows, codes)
 }
 
 /** 将取得的 TB 数据写入 'I2-tb-data'（I2-1 审定表消费），saveResponse 的乐观更新会同步刷新 UI */

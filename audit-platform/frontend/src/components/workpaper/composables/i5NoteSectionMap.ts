@@ -21,10 +21,12 @@ export const I5_DISCLOSURE_SHEET_NAME = {
 /** 与 note_template tables[].name 一致 */
 export const I5_LISTED_SUBTABLE = {
   main: '其他非流动资产',
+  contractCost: '合同取得成本',
 } as const
 
 export const I5_SOE_SUBTABLE = {
   main: '其他非流动资产',
+  contractCost: '合同取得成本',
 } as const
 
 /** I5 无旧名需清理（表名未变更） */

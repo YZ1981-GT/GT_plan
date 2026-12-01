@@ -225,9 +225,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI2Detail } from '../../composables/useI2Detail'
+import { iCycleQueryCodes } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useI2ImportExport } from '../../composables/useI2ImportExport'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -252,6 +254,9 @@ const emit = defineEmits<{ save: []; 'navigate-sheet': [sheetName: string]; impo
 const openReviewDialog = inject<(section: string) => void>('openReviewDialog', () => {})
 
 const allResponsesRef = computed(() => props.allResponses)
+// 开发支出科目口径：宿主 provide 的 render 溯源（本项目报表取数口径优先，未下发退标准码 1704）
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const i2AccountCodes = computed(() => iCycleQueryCodes(_injectedTbSrc?.value ?? null, 'I2'))
 
 const {
   rows,
@@ -272,6 +277,7 @@ const {
 } = useI2Detail({
   allResponses: allResponsesRef,
   saveResponses: props.saveResponse,
+  accountCodes: i2AccountCodes,
 })
 
 const AUDIT_NOTE_KEY = 'I2-2-audit-note'

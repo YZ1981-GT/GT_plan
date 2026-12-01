@@ -4,7 +4,7 @@
  * 对齐致同 Excel「审定表 I3-1」编制逻辑：
  *   未审数(期初/增/减/期末) → 账项调整 → 审定数(期初/增/减/期末)
  *   行来源：明细表 I3-2；调整来自 I3-3；本期减值可自 I3-6
- *   勾稽：审定期末 ≈ I3-2 净值合计；与 TB 1711 差异须为 0
+ *   勾稽：审定期末 ≈ I3-2 净值合计；与 TB（报表取数口径的商誉科目，标准码 1711）差异须为 0
  *
  * 数字版按「被投资单位」一行承载原值/减值/净额，公式：
  *   期末 = 期初 + 新并购 − 本期减值（商誉不摊销）
@@ -18,6 +18,12 @@ import {
   calcGoodwillNetValue,
   calcSubtotal,
 } from './useI3FormulaEngine'
+import { I3_GROSS_FALLBACK_STANDARD } from './i3AccountScope'
+
+/** 去空去重的科目码列表 */
+function _codeList(codes: readonly string[] | null | undefined): string[] {
+  return [...new Set((codes || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+}
 
 export const I3_ADJ_ROWS_KEY = 'I3-adj-rows'
 /** 后端/历史导入曾用键，加载时作候选 */
@@ -305,10 +311,12 @@ export function allocateI3Adjustments(
  * 从 I3-3 调整行写入审定表 AJE/RJE（对齐 I2 applyAjeFromI23）：
  * 1) 优先按 investee / description 精确匹配（不标近似）
  * 2) 剩余净额：单行直接计入；多行按未审占比分摊并标 ajeApprox
+ * 只认商誉科目的行：本项目报表取数口径的商誉科目码（不传时标准码 1711）；没填科目码的行不认。
  */
 export function applyAjeFromI33(
   rows: I3AdjudicationRowModel[],
   adjRows: any[],
+  accountCodes: readonly string[] = [I3_GROSS_FALLBACK_STANDARD],
 ): {
   rows: I3AdjudicationRowModel[]
   applied: number
@@ -322,9 +330,10 @@ export function applyAjeFromI33(
   const namedAje: Array<{ name: string; net: number }> = []
   const namedRje: Array<{ name: string; net: number }> = []
 
+  const goodwillCodes = _codeList(accountCodes)
   for (const line of adjRows || []) {
-    const code = String(line?.accountCode || '')
-    if (!code.startsWith('1711')) continue
+    const code = String(line?.accountCode || '').trim()
+    if (!code || !goodwillCodes.some((p) => code === p || code.startsWith(p))) continue
     const debit = _num(line?.debitAmount ?? line?.debit)
     const credit = _num(line?.creditAmount ?? line?.credit)
     const net = _round2(debit - credit)
@@ -549,9 +558,12 @@ export function buildI3AdjudicationConclusionDraft(opts: {
   impairmentTotal: number
   tbDiff: number
   crossCheck?: I3AdjudicationCrossCheck | null
+  /** 报表取数口径的商誉科目码；不传时按标准码 1711，传空数组表示本项目没有该科目 */
+  accountCodes?: readonly string[]
 }): string {
+  const codes = _codeList(opts.accountCodes ?? [I3_GROSS_FALLBACK_STANDARD])
   const parts = [
-    `经审定，商誉(1711)共 ${opts.rowCount} 个被投资单位，审定合计 ${opts.auditedTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，净额 ${opts.netTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}。`,
+    `经审定，商誉${codes.length ? `(${codes.join('、')})` : ''}共 ${opts.rowCount} 个被投资单位，审定合计 ${opts.auditedTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，净额 ${opts.netTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}。`,
   ]
   if (opts.newAcquisitionTotal > 0) {
     parts.push(`本期新增并购确认商誉 ${opts.newAcquisitionTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，已核对入账依据（见 I3-4）。`)
@@ -563,10 +575,12 @@ export function buildI3AdjudicationConclusionDraft(opts: {
   } else {
     parts.push('本期未计提商誉减值。')
   }
-  if (Math.abs(opts.tbDiff) > 0.01) {
+  if (!codes.length) {
+    parts.push('本项目报表取数口径中没有商誉科目，审定数未与试算表勾稽。')
+  } else if (Math.abs(opts.tbDiff) > 0.01) {
     parts.push(`与 TB 差异 ${opts.tbDiff.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，需进一步核对。`)
   } else {
-    parts.push('与试算平衡表(1711)勾稽一致。')
+    parts.push(`与试算平衡表(${codes.join('、')})勾稽一致。`)
   }
   if (opts.crossCheck?.hasWarning) {
     parts.push('与 I3-2 明细合计存在差异，请复核勾稽后再定稿。')

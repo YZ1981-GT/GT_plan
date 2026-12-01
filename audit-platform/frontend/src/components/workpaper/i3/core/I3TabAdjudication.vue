@@ -14,7 +14,7 @@
 
     <el-alert type="info" :closable="false" show-icon class="objective-alert">
       <template #title>审计目标</template>
-      确认商誉(1711)期末余额真实、完整、计价准确；商誉不摊销，本期变动仅来自新并购（增加）与减值（减少）；
+      确认{{ i3SubjectLabel }}期末余额真实、完整、计价准确；商誉不摊销，本期变动仅来自新并购（增加）与减值（减少）；
       审定数＝未审数＋AJE＋RJE，与试算平衡表勾稽一致（CAS8、CAS20）。
     </el-alert>
 
@@ -153,7 +153,22 @@
         :project-id="projectId"
       />
       <el-button size="small" type="success" :disabled="isReadonly" @click="handleSave">保存</el-button>
-      <el-button size="small" type="warning" :disabled="isReadonly" :loading="publishing" data-testid="i3-publish-tb" @click="handlePublish">发布到试算表(1711)</el-button>
+      <el-tooltip
+        :disabled="i3AccountCodes.length === 1"
+        :content="i3AccountCodes.length ? '报表取数口径有多个科目，审定表合计数不能自动拆分发布' : '本项目报表取数口径中没有商誉科目'"
+        placement="top"
+      >
+        <span>
+          <el-button
+            size="small"
+            type="warning"
+            :disabled="isReadonly || i3AccountCodes.length !== 1"
+            :loading="publishing"
+            data-testid="i3-publish-tb"
+            @click="handlePublish"
+          >发布到试算表{{ i3AccountCodes.length === 1 ? `(${i3AccountCodes[0]})` : '' }}</el-button>
+        </span>
+      </el-tooltip>
     </div>
 
     <div class="table-section">
@@ -410,10 +425,10 @@
       <summary>编制提示（对齐 Excel I3-1）</summary>
       <ol>
         <li>优先「从 I3-2 带入」生成被投资单位行；Excel 中审定表金额主要引用明细表。</li>
-        <li>账项调整从 I3-3 同步（仅 1711）；本期减值可从 I3-6 同步或沿用明细本期减值。</li>
+        <li>账项调整从 I3-3 同步（只认商誉科目 {{ i3CodesText }} 的分录）；本期减值可从 I3-6 同步或沿用明细本期减值。</li>
         <li>期末＝期初＋增加−减少；净额＝原值−累计减值；二者应一致。差异行与 TB 须为 0。</li>
-        <li>商誉不摊销、减值不可转回；保存后回写 TB 1711 并通知附注。</li>
-        <li>「带入调整」：从集中登记按科目 1711 拉取调整分录，逐笔分配到各被投资单位的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
+        <li>商誉不摊销、减值不可转回；保存只通知附注，「发布到试算表」才回写 TB（报表取数口径的商誉科目，须恰好一个）。</li>
+        <li>「带入调整」：从集中登记按报表取数口径的商誉科目（{{ i3CodesText }}）拉取调整分录，逐笔分配到各被投资单位的 AJE/RJE，带入后审定数自动更新并联动附注。</li>
       </ol>
     </details>
 
@@ -421,7 +436,7 @@
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="1711 商誉"
+      :subject-label="i3SubjectLabel"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
@@ -429,7 +444,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRef, inject } from 'vue'
+import { ref, computed, toRef, inject, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   useI3Adjudication,
@@ -444,6 +459,8 @@ import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBring
 import I3SheetImportExport from '../shared/I3SheetImportExport.vue'
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import { getICycleSourceConfig, extractTbSourceCodes } from '../../composables/useICycleFourTableSource'
+import { iCycleAccountAbsent, iCycleQueryCodes, iCycleSpec } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudicationSeeding'
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -474,7 +491,18 @@ const openReviewDialog = inject<(section?: string) => void>('openReviewDialog', 
 const isReadonly = computed(() => Boolean(props.isReadonly))
 
 const sourceConfig = getICycleSourceConfig('I3')
-const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；宿主自载（htmlData 为空）时用宿主 provide 的 render 溯源
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const tbSourceCodes = computed(() => extractTbSourceCodes(props.htmlData) ?? _injectedTbSrc?.value ?? null)
+// 商誉科目码：本项目报表取数口径优先（render 下发），未下发时标准码 1711；本项目确实没有该科目时为空
+const i3AccountCodes = computed(() => (
+  iCycleAccountAbsent(tbSourceCodes.value, 'I3') ? [] : iCycleQueryCodes(tbSourceCodes.value, 'I3')
+))
+const i3CodesText = computed(() => (i3AccountCodes.value.length ? i3AccountCodes.value.join('、') : '无对应科目'))
+const i3SubjectLabel = computed(() => {
+  const name = iCycleSpec('I3')?.accountName || '商誉'
+  return i3AccountCodes.value.length ? `${name}(${i3AccountCodes.value.join('、')})` : name
+})
 const projectId = computed(() => props.projectId)
 const asOfYear = computed<number | null>(() => props.year ?? null)
 const quickConclusion = ref('')
@@ -512,6 +540,7 @@ const {
     tbAudited1711: computed(() => props.tbData?.audited1711 ?? 0),
     asOfYear,
     onSave: (itemId: string, value: any) => emit('save', itemId, value),
+    accountCodes: i3AccountCodes,
   },
 )
 
@@ -548,7 +577,7 @@ const {
   applyCell: (cell) => updateCell(cell.rowKey, cell.field as never, cell.amount),
 })
 
-// ─── 从集中登记带入调整（1711 商誉，资产借方；带入 AJE/RJE） ───
+// ─── 从集中登记带入调整（商誉，资产借方；科目按本项目报表取数口径；带入 AJE/RJE） ───
 const bringInRows = computed(() =>
   rows.value.map((r) => ({ rowKey: r.rowId, name: r.investee, aje: r.aje, rje: r.rje })),
 )
@@ -561,11 +590,11 @@ const {
 } = useAdjudicationBringIn({
   projectId: computed(() => props.projectId) as any,
   year: useAuditContext().year as any,
-  subjectPrefix: '1711',
+  subjectPrefix: i3AccountCodes as any,
   direction: 'debit',
-  subjectCode: '1711',
+  subjectCode: computed(() => i3AccountCodes.value[0] || '') as any,
   wpCode: 'I3',
-  subjectLabel: '商誉(1711)',
+  subjectLabel: i3SubjectLabel as any,
   rows: bringInRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell(rowKey, field, value),
   totalAudited: () => subtotals.value.audited,
@@ -602,7 +631,7 @@ const unspecifiedAdjCount = computed(() => {
   for (const r of rows) {
     const code = String(r.accountCode || '')
     const name = String(r.accountName || '')
-    if (!(code.startsWith('1711') || name.includes('商誉'))) continue
+    if (!(i3AccountCodes.value.some((p) => code === p || code.startsWith(p)) || name.includes('商誉'))) continue
     if (!String(r.investee || '').trim()) n++
   }
   return n || (hasAmt ? 1 : 0)

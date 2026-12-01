@@ -149,6 +149,11 @@ export function useI6TargetedCheck(
     projectId?: MaybeRefOrGetter<string | null | undefined>
     /** 整张底稿只读：抽凭回填 / 挂凭导入 / 撤销一律不改行 */
     isReadonly?: MaybeRefOrGetter<boolean | undefined>
+    /**
+     * 本项目报表取数口径里「研发费用」的标准科目码（宿主从 render 下发的 `tb_source_codes` 取）。
+     * 推送 I6-3 时研发费用一侧记第一个码；不传时用标准码 6604。
+     */
+    expenseAccountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
   },
 ) {
   const getMap = typeof allResponses === 'function'
@@ -398,7 +403,10 @@ export function useI6TargetedCheck(
     if (!pushable.length) {
       return { ok: false, added: 0, message: '无资本化/跨期类核对×可推送（资料类请先补证据）' }
     }
-    const lines = buildI63LinesFromTargetedDrafts(pushable)
+    const expenseCodes = [...new Set(
+      (toValue(options?.expenseAccountCodes) || []).map((code) => String(code ?? '').trim()).filter(Boolean),
+    )]
+    const lines = buildI63LinesFromTargetedDrafts(pushable, { expenseAccountCode: expenseCodes[0] })
     if (!lines.length) return { ok: false, added: 0, message: '草稿金额无效，未生成分录' }
 
     const existing = parseI63Rows(getMap().get(I63_ROWS_KEY))
@@ -439,10 +447,13 @@ export function useI6TargetedCheck(
       }))
     } catch { /* ignore */ }
 
+    const codeHint = expenseCodes.length > 1
+      ? `；研发费用一侧记 ${expenseCodes[0]}，报表取数口径有 ${expenseCodes.join('、')}，请在 I6-3 核对科目`
+      : ''
     return {
       ok: true,
       added,
-      message: `已推送 ${added} 行至 I6-3（资本化/跨期草稿，请打开调整分录复核借贷平衡）`,
+      message: `已推送 ${added} 行至 I6-3（资本化/跨期草稿，请打开调整分录复核借贷平衡${codeHint}）`,
     }
   }
 

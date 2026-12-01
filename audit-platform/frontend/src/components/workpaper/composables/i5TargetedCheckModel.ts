@@ -15,7 +15,11 @@
  * 原段落型「分类正确性 / 期限适当性 / 可回收性评估」保留为专项风险关注（建议填报）。
  */
 
-import { extractI5CurrentPortionCandidates } from './i5AdjudicationModel'
+import {
+  extractI5CurrentPortionCandidates,
+  I5_ACCOUNT_NAME,
+  isI5PrimaryAdjustmentLine,
+} from './i5AdjudicationModel'
 
 export const I5_4_DEFAULT_COVERAGE_THRESHOLD = 20
 
@@ -799,8 +803,18 @@ export interface I54ToI53Line {
   remark: string
 }
 
-/** I5-4 调整草稿 → I5-3 分录行 */
-export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I54ToI53Line[] {
+/**
+ * I5-4 调整草稿 → I5-3 分录行。
+ *
+ * 其他非流动资产一侧的科目码只用本项目报表取数口径给出的码（如 1922）；
+ * 取不到时不生成分录，避免把不存在的科目推进 I5-3 和调整分录汇总。
+ */
+export function buildI53LinesFromTargetedDrafts(
+  drafts: I5TargetedAdjDraft[],
+  primaryAccountCode?: string | null,
+): I54ToI53Line[] {
+  const onaCode = String(primaryAccountCode ?? '').trim()
+  if (!onaCode) return []
   const lines: I54ToI53Line[] = []
   for (const d of drafts) {
     if (d.draftKind === 'doc_only' || !(d.amount > 0.005)) continue
@@ -829,7 +843,7 @@ export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I
           category: '账项调整',
           entryType: 'AJE',
           reportItem: '其他非流动资产',
-          accountCode: '1911',
+          accountCode: onaCode,
           accountName: '其他非流动资产',
           noteItem: '其他非流动资产',
           debitAmount: 0,
@@ -861,7 +875,7 @@ export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I
           category: '账项调整',
           entryType: 'AJE',
           reportItem: '其他非流动资产',
-          accountCode: '1911',
+          accountCode: onaCode,
           accountName: '其他非流动资产',
           noteItem: '其他非流动资产',
           debitAmount: 0,
@@ -893,7 +907,7 @@ export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I
           category: '账项调整',
           entryType: 'AJE',
           reportItem: '其他非流动资产',
-          accountCode: '1911',
+          accountCode: onaCode,
           accountName: '其他非流动资产',
           noteItem: '其他非流动资产',
           debitAmount: 0,
@@ -925,7 +939,7 @@ export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I
           category: '报表调整',
           entryType: 'RJE',
           reportItem: '其他非流动资产',
-          accountCode: '1911',
+          accountCode: onaCode,
           accountName: '其他非流动资产',
           noteItem: '其他非流动资产',
           debitAmount: 0,
@@ -939,21 +953,32 @@ export function buildI53LinesFromTargetedDrafts(drafts: I5TargetedAdjDraft[]): I
   return lines
 }
 
-/** 合并进既有 I5-3 行：按 description+accountCode 去重 */
+/**
+ * 去重键里其他非流动资产一侧不比科目码：旧版推送写的是占位码 1911，
+ * 现在写报表口径码，按码比会把同一笔分录的这一侧再推一次、借贷不平。
+ */
+function _i53DedupKey(line: any): string {
+  const desc = String(line?.description || line?.summary || '').trim()
+  const code = String(line?.accountCode || '').trim()
+  if (!desc && !code) return '||'
+  // 没填科目码的行只按科目名认，免得空白行把推送分录的这一侧挡掉
+  const isOnaLeg = code
+    ? isI5PrimaryAdjustmentLine(line)
+    : [line?.accountName, line?.reportItem].some((v) => String(v ?? '').includes(I5_ACCOUNT_NAME))
+  return isOnaLeg ? `${desc}||@${I5_ACCOUNT_NAME}` : `${desc}||${code}`
+}
+
+/** 合并进既有 I5-3 行：按说明 + 科目去重（其他非流动资产一侧按科目名认，见 _i53DedupKey） */
 export function mergeI53LinesSkippingExisting(
   existing: any[],
   incoming: I54ToI53Line[],
 ): { merged: any[]; added: number } {
   const keys = new Set(
-    (existing || []).map((r) => {
-      const desc = String(r?.description || r?.summary || '').trim()
-      const code = String(r?.accountCode || '').trim()
-      return `${desc}||${code}`
-    }).filter((k) => k !== '||'),
+    (existing || []).map(_i53DedupKey).filter((k) => k !== '||'),
   )
   const toAdd: any[] = []
   for (const line of incoming) {
-    const key = `${line.description}||${line.accountCode}`
+    const key = _i53DedupKey(line)
     if (keys.has(key)) continue
     toAdd.push({
       ...line,

@@ -2,12 +2,13 @@
  * useI4Adjudication — I4-1 长期待摊费用审定表
  *
  * 对齐 Excel：未审滚动 → 账项调整 → 审定；行自 I4-2 带入；AJE/RJE 自 I4-3；
- * 本期摊销可自 I4-6/I4-7；与 TB 1801 / I4-2 勾稽；上期审定比较。
+ * 本期摊销可自 I4-6/I4-7；与 TB（报表取数口径的长期待摊费用科目，标准码 1801）/ I4-2 勾稽；上期审定比较。
  */
-import { ref, computed, watch, onMounted, onUnmounted, type Ref } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { useI4CrossSheet } from './useI4CrossSheet'
+import { I4_GROSS_FALLBACK_STANDARD } from './i4AccountScope'
 import {
   type I4AdjudicationRowModel,
   type I4AdjudicationCrossCheck,
@@ -49,7 +50,6 @@ export interface I4ChecklistItem {
 }
 
 const ITEM_PREFIX = 'I4-adj'
-const ACCOUNT_CODE_1801 = '1801'
 
 const DEFAULT_CATEGORIES = ['装修费', '开办费', '租赁改良', '技术转让费', '其他']
 
@@ -76,9 +76,18 @@ export function useI4Adjudication(
     tbAudited1801?: Ref<number>
     tbPriorAudited1801?: Ref<number>
     onSave?: (itemId: string, value: any) => void
+    /**
+     * 本项目报表取数口径里「长期待摊费用」的标准科目码（宿主从 render 下发的 `tb_source_codes` 取）。
+     * 不传时用标准码 1801；本项目确实没有该科目时传空数组。审定表只有合计数，恰好一个码时才能发布。
+     */
+    accountCodes?: Ref<readonly string[]> | ComputedRef<readonly string[]>
   },
 ) {
   const rows = ref<I4AdjudicationRow[]>([])
+  const accountCodes = computed(() => {
+    const list = options?.accountCodes ? options.accountCodes.value : [I4_GROSS_FALLBACK_STANDARD]
+    return [...new Set((list || []).map((code) => String(code ?? '').trim()).filter(Boolean))]
+  })
   const auditNote = ref('')
   const auditConclusion = ref('')
   const significantMatters = ref('')
@@ -141,8 +150,8 @@ export function useI4Adjudication(
   const tbDifference = computed(() => subtotals.value.audited - tbUnadjusted.value)
 
   const differenceRows = computed<I4DifferenceRow[]>(() => [{
-    label: '长期待摊费用(1801)',
-    accountCode: ACCOUNT_CODE_1801,
+    label: accountCodes.value.length ? `长期待摊费用(${accountCodes.value.join('、')})` : '长期待摊费用',
+    accountCode: accountCodes.value[0] || '',
     audited: subtotals.value.audited,
     tbAmount: tbUnadjusted.value,
     difference: tbDifference.value,
@@ -215,11 +224,11 @@ export function useI4Adjudication(
     const adj = adjustmentRowsRaw.value.length
       ? adjustmentRowsRaw.value
       : safeParseRows(_getJson('I4-3-rows'))
-    const result = applyAjeFromI43(rows.value, adj)
+    const result = applyAjeFromI43(rows.value, adj, accountCodes.value)
     rows.value = result.rows
     _persist()
     if (!result.applied && Math.abs(result.totalAje) < 0.005 && Math.abs(result.totalRje) < 0.005) {
-      ElMessage.info('I4-3 无 1801 相关调整可同步')
+      ElMessage.info('I4-3 无长期待摊费用科目相关调整可同步')
       return
     }
     ElMessage.success(
@@ -304,6 +313,7 @@ export function useI4Adjudication(
       tbDiff: tbDifference.value,
       hasAje: rows.value.some((r) => Math.abs(r.aje) + Math.abs(r.rje) > 0.005),
       crossWarning: crossCheck.value.hasWarning,
+      accountCodes: accountCodes.value,
     })
     saveConclusion(auditConclusion.value)
   }
@@ -323,7 +333,7 @@ export function useI4Adjudication(
     window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
       detail: {
         wpCode: 'I4',
-        accountCodes: [ACCOUNT_CODE_1801],
+        accountCodes: [...accountCodes.value],
         auditedTotal: subtotals.value.audited,
       },
     }))
@@ -362,18 +372,26 @@ export function useI4Adjudication(
   // ─── 显式发布到试算表（显式确认门，复刻 D2/D4-1 范式） ────────────────────────
 
   /**
-   * 确认发布审定数到试算表（科目 1801 长期待摊费用）。
+   * 确认发布审定数到试算表（长期待摊费用；科目按本项目报表取数口径，须恰好一个）。
    *
    * spec: tb-writeback-explicit-publish-gate Task 13 / Req 2。
    * 二次确认（中文）→ 保存明细 → `POST /workpapers/{wpId}/audit-determination/publish-to-tb`
-   * （审定表 sheet 名 I4-1 + writeback_rows 预算行 1801 balance）。用户取消 → 无副作用。
+   * （审定表 sheet 名 I4-1 + writeback_rows 预算行：映射科目 balance）。用户取消 → 无副作用。
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value) return
+    // 先确认科目口径再弹确认框：多科目 / 无科目时不让用户先确认、后告知不能发布
+    if (accountCodes.value.length !== 1) {
+      ElMessage.warning(accountCodes.value.length
+        ? `本项目长期待摊费用对应多个科目（${accountCodes.value.join('、')}），审定表只有合计数，不能自动拆分发布；请在试算表按科目处理`
+        : '本项目报表取数口径中没有长期待摊费用科目，无法发布')
+      return
+    }
+    const publishCode = accountCodes.value[0]
 
     try {
       await ElMessageBox.confirm(
-        '发布后将把长期待摊费用审定数（科目 1801）写入试算表（trial_balance），'
+        `发布后将把长期待摊费用审定数（科目 ${publishCode}）写入试算表（trial_balance），`
         + '并触发报表/错报评价等下游重算。确认发布？',
         '发布到试算表确认',
         { confirmButtonText: '确认发布', cancelButtonText: '取消', type: 'warning' },
@@ -399,7 +417,7 @@ export function useI4Adjudication(
           // sheet 名固定含审定表子码 I4-1，后端 extract_determination_wp_code 据此解出 I4-1
           sheet_name: '审定表I4-1',
           writeback_rows: [
-            { account_code: ACCOUNT_CODE_1801, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
+            { account_code: publishCode, audited_amount: subtotals.value.audited, amount_kind: 'balance' },
           ],
         },
       )

@@ -275,12 +275,20 @@
  * Spec: .kiro/specs/i1-intangible-assets/ Task 1.1
  * Requirements: 1.1-1.10
  */
-import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
+import { fetchTrialBalanceRows, tbSumUnder } from '@/services/trialBalanceRows'
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { ref, computed, watch, onMounted, provide, toRef, defineAsyncComponent, inject } from 'vue'
 import http from '@/utils/http'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
+import {
+  I_SEGMENT_AMORTIZATION,
+  I_SEGMENT_COST,
+  I_SEGMENT_IMPAIRMENT,
+  iCycleQueryCodes,
+  pickITbSourceCodes,
+} from './composables/iCycleAccountScope'
+import type { TbSourceCodes } from './composables/shared/tbSourceCodes'
 import { useI1DualMode } from './composables/useI1DualMode'
 import { useI1CrossSheet } from './composables/useI1CrossSheet'
 import CycleTabProcedure from './shared/CycleTabProcedure.vue'
@@ -334,6 +342,10 @@ const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 const isLoading = ref(true)
 const allResponses = ref<Map<string, any>>(new Map())
+/**
+ * 无形资产三段试算表数据。字段名沿用子组件契约（1701 原值 / 1702 累计摊销 / 1703 减值准备是标准码），
+ * 值按本项目报表取数口径给各段的科目取；render 未下发时用这三个标准码。
+ */
 const tbData = ref({
   unadjusted1701: 0,
   audited1701: 0,
@@ -342,6 +354,8 @@ const tbData = ref({
   unadjusted1703: 0,
   audited1703: 0,
 })
+/** 自载（父级没给 htmlData）时 render-config 下发的科目溯源；父级 htmlData 有值时不用 */
+const _i1SelfLoadedTbSource = ref<TbSourceCodes | null>(null)
 const amortizationBranch = ref<'noImpair' | 'withImpair'>('noImpair')
 
 // ─── 跨Sheet：I1-10/11 → I1-9 摊销分配 ─────────────────────────────────────
@@ -399,23 +413,29 @@ async function handleChildSave(itemId: string, value: any): Promise<void> {
   }
 }
 
-// ─── TB自动取数（1701+1702+1703） ───────────────────────────────────────────
+// ─── TB自动取数（原值 / 累计摊销 / 减值准备三段，科目取本项目报表取数口径） ──────────
 async function _loadTbData(): Promise<void> {
   if (!props.projectId) return
+  const src = _i1TbSourceCodes.value
+  const costCodes = iCycleQueryCodes(src, 'I1', I_SEGMENT_COST)
+  const amortCodes = iCycleQueryCodes(src, 'I1', I_SEGMENT_AMORTIZATION)
+  const impairCodes = iCycleQueryCodes(src, 'I1', I_SEGMENT_IMPAIRMENT)
+  const allCodes = [...new Set([...costCodes, ...amortCodes, ...impairCodes])]
+  if (!allCodes.length) return
   try {
     // 经试算表唯一入口取数（年度为空时后端按项目审计年度取；前缀由后端筛选）
-    const list: any[] = (await fetchTrialBalanceRows(props.projectId, {
-      year: props.year,
-      accountPrefix: '1701,1702,1703',
-    })).rows
-    let u1701 = 0, a1701 = 0, u1702 = 0, a1702 = 0, u1703 = 0, a1703 = 0
-    for (const item of list) {
-      const code = String(item.standard_account_code ?? item.account_code ?? '')
-      if (code.startsWith('1701')) { u1701 += Number(item.unadjusted_amount ?? 0); a1701 += Number(item.audited_amount ?? 0) }
-      else if (code.startsWith('1702')) { u1702 += Number(item.unadjusted_amount ?? 0); a1702 += Number(item.audited_amount ?? 0) }
-      else if (code.startsWith('1703')) { u1703 += Number(item.unadjusted_amount ?? 0); a1703 += Number(item.audited_amount ?? 0) }
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year, accountPrefix: allCodes })
+    // 三段的码互不重叠（后端按科目名分段认领），逐段求和
+    const sum = (codes: string[], field: 'unadjusted_amount' | 'audited_amount') =>
+      (codes.length ? tbSumUnder(rows, codes, field) : null) ?? 0
+    tbData.value = {
+      unadjusted1701: sum(costCodes, 'unadjusted_amount'),
+      audited1701: sum(costCodes, 'audited_amount'),
+      unadjusted1702: sum(amortCodes, 'unadjusted_amount'),
+      audited1702: sum(amortCodes, 'audited_amount'),
+      unadjusted1703: sum(impairCodes, 'unadjusted_amount'),
+      audited1703: sum(impairCodes, 'audited_amount'),
     }
-    tbData.value = { unadjusted1701: u1701, audited1701: a1701, unadjusted1702: u1702, audited1702: a1702, unadjusted1703: u1703, audited1703: a1703 }
   } catch {
     // TB取数失败静默处理
   }
@@ -448,9 +468,12 @@ async function selfLoad(): Promise<void> {
               map.set(k, v)
             }
           }
+          // 自载场景没有父级 htmlData：科目口径取 render 下发的报表取数口径
+          _i1SelfLoadedTbSource.value ??= pickITbSourceCodes(sheet.html_data)
         }
         allResponses.value = map
       }
+      _i1SelfLoadedTbSource.value ??= pickITbSourceCodes(data?.html_data ?? data)
     }
   } catch (err) {
     console.warn('[GtI1IntangibleAssets] selfLoad failed:', err)
@@ -494,15 +517,22 @@ provide('i1VersionTrailRef', versionTrailRef)
 provide('i1OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任务 19）───
-import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i1TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+// 父级 htmlData 优先；自载（htmlData 为空）时用 selfLoad 取到的 render 下发值
+const _i1TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? _i1SelfLoadedTbSource.value)
 provide('tbSourceCodes', _i1TbSourceCodes)
+// 科目口径变了（render 重新下发 / 自载取到）就按新口径重新取试算表
+watch(
+  () => [I_SEGMENT_COST, I_SEGMENT_AMORTIZATION, I_SEGMENT_IMPAIRMENT]
+    .map((seg) => iCycleQueryCodes(_i1TbSourceCodes.value, 'I1', seg).join(','))
+    .join('|'),
+  () => { void _loadTbData() },
+)
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 onMounted(() => {
   syncAmortizationBranch()
-  void selfLoad()
-  void _loadTbData()
+  // 先自载（可能带回 render 的科目溯源），再按该口径取试算表
+  void selfLoad().then(() => _loadTbData())
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

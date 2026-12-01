@@ -14,7 +14,8 @@
  *
  * 本守卫：
  * 1. 零容忍组（真源已声明错码的循环）：去掉注释后，文件集里不得再出现错码（解释性 UI 文案逐条登记）；
- * 2. 棘轮组（已登记待决、本 spec 不改的循环 G1 / I2 / I5 / I6）：残留只许减少；
+ * 2. 棘轮组（已登记待决的循环 G1）：残留只许减少；I2 / I5 / I6 已在
+ *    spec i-cycle-runtime-wiring-and-disclosure-closure 清零（科目码改按本项目报表取数口径），移入零容忍组；
  * 3. K1 坏账准备不得用宽口径 `1231` 带入 / 发布（应收票据 / 应收账款的坏账同在该码下）；
  * 4. 全前端「带入调整」的字面量科目码必须属于该底稿在 wp_account_mapping.json 的科目，例外逐条登记理由。
  */
@@ -30,9 +31,9 @@ import { L6_GROSS_FALLBACK_STANDARD, L6_WRONG_LEGACY_ACCOUNT } from '../l6Accoun
 import { L7_GROSS_FALLBACK_STANDARD, L7_WRONG_LEGACY_ACCOUNTS } from '../l7AccountScope'
 import { L3_GROSS_FALLBACK_STANDARD } from '../l3AccountScope'
 import { G1_GROSS_FALLBACK_STANDARD } from '../g1AccountScope'
-import { I2_GROSS_FALLBACK_STANDARD } from '../i2AccountScope'
-import { I5_GROSS_FALLBACK_STANDARD } from '../i5AccountScope'
-import { I6_GROSS_FALLBACK_STANDARD } from '../i6AccountScope'
+import { I2_GROSS_FALLBACK_STANDARD, I2_WRONG_LEGACY_ACCOUNT } from '../i2AccountScope'
+import { I5_GROSS_FALLBACK_STANDARD, I5_WRONG_LEGACY_ACCOUNTS } from '../i5AccountScope'
+import { I6_GROSS_FALLBACK_STANDARD, I6_WRONG_LEGACY_ACCOUNT } from '../i6AccountScope'
 
 // ─── 路径与文件集 ─────────────────────────────────────────────────────────────
 
@@ -211,6 +212,11 @@ const ZERO_CASES: ZeroCase[] = [
   { wp: 'L7', scopeFile: 'l7AccountScope.ts', wrong: L7_WRONG_LEGACY_ACCOUNTS, fallback: L7_GROSS_FALLBACK_STANDARD },
   // L3 的一年内到期重分类贷方原写 2801 —— 2801 是预计负债（K5 的真源兜底码），不是「一年内到期的非流动负债」
   { wp: 'L3', scopeFile: 'l3AccountScope.ts', wrong: [K5_FALLBACK_STANDARD], fallback: L3_GROSS_FALLBACK_STANDARD },
+  // I 循环：科目码按本项目报表取数口径（render 下发的 tb_source_codes），旧码只在真源声明、用来识别旧数据。
+  // 1717 两张科目表都没有；1911 同样不存在、1901 是其他流动资产（K2）；6602 是管理费用（K9，作对方科目时用 K9 真源）
+  { wp: 'I2', scopeFile: 'i2AccountScope.ts', wrong: [I2_WRONG_LEGACY_ACCOUNT], fallback: I2_GROSS_FALLBACK_STANDARD },
+  { wp: 'I5', scopeFile: 'i5AccountScope.ts', wrong: I5_WRONG_LEGACY_ACCOUNTS, fallback: I5_GROSS_FALLBACK_STANDARD },
+  { wp: 'I6', scopeFile: 'i6AccountScope.ts', wrong: [I6_WRONG_LEGACY_ACCOUNT], fallback: I6_GROSS_FALLBACK_STANDARD },
 ]
 
 /**
@@ -258,13 +264,14 @@ describe('零容忍组：真源已声明的错码不得残留（注释里的历�
   })
 
   it('说明目录段确实取到了（防空转）', () => {
-    for (const wp of ['J2', 'K4', 'K5', 'L3', 'L6', 'L7']) {
+    for (const wp of ['J2', 'K4', 'K5', 'L3', 'L6', 'L7', 'I2', 'I5', 'I6']) {
       const sec = surfacedSection(wp)
       expect(sec, `${wp} 段没取到`).not.toBeNull()
       expect(sec!.length, `${wp} 段为空`).toBeGreaterThan(200)
     }
-    // 段边界：J2 段不能吞进 J3
+    // 段边界：J2 段不能吞进 J3；I5 段不能吞进 I6
     expect(surfacedSection('J2')).not.toMatch(/"J3-1"/)
+    expect(surfacedSection('I5')).not.toMatch(/"I6-1"/)
   })
 
   it.each(EXPLANATION_ALLOWLIST.map((a) => [`${a.wp} ${a.file}`, a] as const))('登记项仍有效且只命中一行：%s', (_k, a) => {
@@ -290,9 +297,6 @@ interface RatchetCase {
 
 const RATCHET_CASES: RatchetCase[] = [
   { wp: 'G1', scopeFile: 'g1AccountScope.ts', wrong: ['1501'], fallback: G1_GROSS_FALLBACK_STANDARD, baseline: 44, why: '1501 是持有至到期投资（G4）；交易性金融资产是 1101' },
-  { wp: 'I2', scopeFile: 'i2AccountScope.ts', wrong: ['1717'], fallback: I2_GROSS_FALLBACK_STANDARD, baseline: 53, why: '1717 真实库无此码；开发支出是 1704' },
-  { wp: 'I5', scopeFile: 'i5AccountScope.ts', wrong: ['1911', '1901'], fallback: I5_GROSS_FALLBACK_STANDARD, baseline: 55, why: '其他非流动资产无标准独立码；1901 是其他流动资产（K2）' },
-  { wp: 'I6', scopeFile: 'i6AccountScope.ts', wrong: ['6602'], fallback: I6_GROSS_FALLBACK_STANDARD, baseline: 69, why: '6602 是管理费用（K9）；研发费用是 6604' },
 ]
 
 /** 基线允许的「虚高」上限：现扫比基线少太多说明有人修了却没降基线 */

@@ -145,7 +145,7 @@
       :closable="false"
       show-icon
       class="cap-alert"
-      :title="`有 ${expenseHints.length} 笔摘要涉及费用化/6602，建议同步查阅 I6-5/I6-6 截止底稿。`"
+      :title="`有 ${expenseHints.length} 笔摘要涉及费用化/研发费用，建议同步查阅 I6-5/I6-6 截止底稿。`"
     />
 
     <div class="test-block">
@@ -368,6 +368,8 @@ const {
   saveResponses: props.saveResponse,
   projectId: toRef(props, 'projectId'),
   year: toRef(props, 'year'),
+  // 自动提取样本 / 跨期草稿用本项目报表取数口径的开发支出科目（与抽凭口径同源）
+  accountCodes: () => i2GrossQueryCodes(_injectedTbSrc?.value ?? null),
 })
 
 const criteria = computed(() => forwardCriteria.value)

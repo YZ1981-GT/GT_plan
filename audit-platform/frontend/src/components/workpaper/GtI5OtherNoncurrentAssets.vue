@@ -220,6 +220,7 @@ const {
   isLoading,
   allResponses,
   tbData,
+  renderMeta,
   selfLoad,
   saveImmediate,
 } = useI5FormData(wpIdRef, projectIdRef, { htmlData: htmlDataRef })
@@ -273,8 +274,9 @@ provide('i5VersionTrailRef', versionTrailRef)
 provide('i5OpenVersionHistory', openVersionHistory)
 
 // ─── tbSourceCodes provide（voucher-attach-account-mapping-closure 任务 19）───
+// 父级 htmlData 优先；自载（htmlData 为空）时用 useI5FormData 自载取到的 render 下发值
 import { pickITbSourceCodes } from './composables/iCycleAccountScope'
-const _i5TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData))
+const _i5TbSourceCodes = computed(() => pickITbSourceCodes(props.htmlData) ?? pickITbSourceCodes(renderMeta.value))
 provide('tbSourceCodes', _i5TbSourceCodes)
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────

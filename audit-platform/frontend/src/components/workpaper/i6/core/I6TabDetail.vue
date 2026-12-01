@@ -26,7 +26,7 @@
       :closable="false"
       show-icon
       class="cross-alert"
-      :title="`明细未审合计 ${fmtAmount(tbCrossCheck.detailUnadj)} 与 TB 6602 发生额 ${fmtAmount(tbCrossCheck.tbNet)} 不一致，差额 ${fmtAmount(tbCrossCheck.diff)}`"
+      :title="`明细未审合计 ${fmtAmount(tbCrossCheck.detailUnadj)} 与 TB 研发费用（${i6CodesText}）发生额 ${fmtAmount(tbCrossCheck.tbNet)} 不一致，差额 ${fmtAmount(tbCrossCheck.diff)}`"
     />
 
     <!-- I6-1 勾稽警告 -->
@@ -482,6 +482,8 @@ import {
   type I6DetailTabKey,
 } from '../../composables/useI6Detail'
 import { useI6ImportExport } from '../../composables/useI6ImportExport'
+import { iCycleQueryCodes } from '../../composables/iCycleAccountScope'
+import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { pullI1AmortIntoExpenseDetail } from '../../composables/expenseWpI1AmortPull'
 import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
@@ -510,6 +512,10 @@ const openReviewDialog = inject<(section?: string) => void>('openReviewDialog', 
 const allResponsesRef = toRef(props, 'allResponses') as unknown as Ref<Map<string, any>>
 const isReadonlyRef = toRef(props, 'isReadonly') as Ref<boolean>
 const tbDataRef = computed(() => props.tbData ?? { unadjusted6602: 0, audited6602: 0 })
+// 研发费用科目口径：宿主 provide 的 render 溯源（本项目报表取数口径优先，未下发退标准码 6604）
+const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
+const i6AccountCodes = computed(() => iCycleQueryCodes(_injectedTbSrc?.value ?? null, 'I6'))
+const i6CodesText = computed(() => (i6AccountCodes.value.length ? i6AccountCodes.value.join('、') : '无对应科目'))
 
 const activeTab = ref<I6DetailTabKey>('monthly')
 const tabOptions = DETAIL_TABS.map((t) => ({ label: t.label, value: t.key }))
@@ -553,6 +559,7 @@ const {
   allResponses: allResponsesRef,
   isReadonly: isReadonlyRef,
   tbData: tbDataRef,
+  accountCodes: i6AccountCodes,
   onSave: (itemId, value) => emit('save', itemId, value),
 })
 
