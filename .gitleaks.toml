@@ -83,4 +83,9 @@ regexes = [
   '''perpetual-bond-[0-9]+''',
   # AI 模型预设标识（公开配置，非密钥；V262 迁移 `preset_key = '…'` 被 generic-api-key 误报）
   '''^gt_qwen3_reranker_4b$''',
+  # AI 模型预设标识 / 主键（公开配置，非密钥；V208 写入 + R208 回滚都出现该预设）
+  # 可伪证：`gt_qwen37_max` 是 `ai_model_presets.BUILTIN_TRUSTED_ENDPOINTS` 里登记的
+  # 公开预设 key；十六进制串是 `ai_model_config.id` 的**预设主键**，两者都不是凭据。
+  '''^gt_qwen37_max$''',
+  '''71d00d01-a5b3-4ad7-9f2a-000000000004''',
 ]

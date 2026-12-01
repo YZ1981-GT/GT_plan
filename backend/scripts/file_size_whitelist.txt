@@ -2059,3 +2059,4 @@ audit-platform/frontend/src/components/workpaper/composables/g7DisclosureCrossSh
 backend/app/deps.py  847
 backend/app/routers/review_dialog.py  1151
 backend/app/services/ledger_import/detector.py  1484
+backend/tests/test_ledger_penetration.py  1134
