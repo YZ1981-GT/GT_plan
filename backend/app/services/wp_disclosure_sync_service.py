@@ -46,7 +46,6 @@ from app.services.wp_disclosure_derived_tables import (
     rebuild_other_payables_summary,
 )
 from app.services.wp_disclosure_owner_ledger import (
-    TABLE_OWNER_LEDGER_KEY,
     apply_table_owner_ledger as _apply_table_owner_ledger,
 )
 from app.services.wp_disclosure_sync_batch import run_sync_batch_from_workpaper

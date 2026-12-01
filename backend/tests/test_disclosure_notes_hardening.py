@@ -442,10 +442,12 @@ class TestGenerateEndpointRegression:
 
     def test_null_project_template_type_defaults_to_soe_and_rejects_listed(self):
         """历史 NULL 与其余读取链同按 soe 解释，客户端不能借空值任选上市模板。"""
-        _LOCAL_RESULTS.clear(); _LOCAL_LOCKS.clear()
+        _LOCAL_RESULTS.clear()
+        _LOCAL_LOCKS.clear()
         db = MagicMock()
         db.execute = AsyncMock(return_value=_ScalarResult(None))
-        db.commit = AsyncMock(); db.rollback = AsyncMock()
+        db.commit = AsyncMock()
+        db.rollback = AsyncMock()
         generate = AsyncMock(return_value=[])
         with patch("app.routers.disclosure_notes.assert_note_edit_access", new=AsyncMock()), patch(
             "app.services.prerequisite_checker.PrerequisiteChecker.check", new=AsyncMock(return_value={"ok": True}),

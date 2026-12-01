@@ -16,7 +16,6 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -32,14 +31,11 @@ from app.models.core import Project
 from app.models.report_models import (
     ContentType,
     DisclosureNote,
-    FinancialReport,
-    FinancialReportType,
     NoteStatus,
     SourceTemplate,
 )
 from app.services.note_section_catalog import (
     filter_template_sections,
-    normalize_report_scope,
     normalize_section_code,
     section_title_for_scope,
 )
@@ -1299,11 +1295,6 @@ class DisclosureEngine:
             account_name = wp_account_map.get(wp_code, "")
             if account_name:
                 wp_by_account[account_name] = data
-
-        # 检查模板是否有 detail_discovery 标记（表示明细行应动态生成）
-        has_dynamic_detail = table_template.get("detail_discovery") or any(
-            r.get("is_dynamic_detail") for r in template_rows
-        )
 
         # 查找关联的底稿精细化数据（detail rows）
         # 通过附注科目名 → wp_account_map 反向查找底稿编码 → fine_cache

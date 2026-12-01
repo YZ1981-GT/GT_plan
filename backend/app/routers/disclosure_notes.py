@@ -34,7 +34,7 @@ from app.models.audit_platform_schemas import EventPayload, EventType
 from app.models.core import User
 from app.routers.deliverable import _guard_action
 from app.services.deliverable_permissions import DeliverableAction
-from app.models.report_models import DisclosureNote, NoteStatus
+from app.models.report_models import DisclosureNote
 from app.models.report_schemas import (
     DisclosureNoteDetail,
     DisclosureNoteGenerateRequest,
