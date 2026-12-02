@@ -1272,7 +1272,12 @@ def _formula_ast_expression(
     if isinstance(node, (ASTBinOp, ASTCompare)):
         return f"({render(node.left)}{node.op}{render(node.right)})"
     if isinstance(node, ASTUnary):
-        return f"({node.op}{render(node.operand)})"
+        operand = render(node.operand)
+        # 一元负号后只许跟原子：``-TB(...)`` 取到 -7 时拼成 ``(--7.00)`` 解析失败 ⇒ 整行无值
+        # （cccd3b6e0 起报表引擎改走本函数后出现）。只在这一种情形加括号，其余表达式文本不变
+        if operand.startswith("-"):
+            operand = f"({operand})"
+        return f"({node.op}{operand})"
     if isinstance(node, ASTFuncCall):
         if ctx is not None and node.name == "IF":
             if problem := arity_problem(node.name, len(node.args)):

@@ -183,6 +183,16 @@ class _Collected:
     tb_ranges: list[tuple[str, str]]
 
 
+def _check_column(label: str, column: str) -> None:
+    """未注册列名在形态分析时就留空并点名。
+
+    报表引擎（cccd3b6e0 起）在调用取数器之前先校验列名并抛错，``BasisResolver`` 的同名提示
+    从此到不了用户，只剩「公式执行未返回数值」⇒ 这里静态判定，文案与 ``BasisResolver`` 一致。
+    """
+    if column not in COLUMN_ALIASES:
+        raise _Invalid(f"{label}：列名「{column}」未注册")
+
+
 def _validate(node: Any, seen: _Collected) -> None:
     """遍历 AST：函数是否在合并口径内取数、参数形态、除数为 0；顺带收集行引用、取数科目与函数计数。"""
     if isinstance(node, ASTRowRef):
@@ -207,16 +217,18 @@ def _validate(node: Any, seen: _Collected) -> None:
     name = node.name
     seen.funcs[name] = seen.funcs.get(name, 0) + 1
     if name == "TB":
-        code, _col = _string_args(node, 2)
+        code, col = _string_args(node, 2)
         if not code or "~" in code:
             raise _Invalid("TB() 的科目编码不能为空或含「~」（区间请用 SUM_TB）")
+        _check_column(f"TB('{code}')", col)
         seen.tb_codes.append(code)
         return
     if name == "SUM_TB":
-        rng, _col = _string_args(node, 2)
+        rng, col = _string_args(node, 2)
         parts = [p.strip() for p in rng.split("~")]
         if len(parts) != 2 or not all(parts):
             raise _Invalid(f"SUM_TB() 区间「{rng}」应写成「起始~结束」")
+        _check_column(f"SUM_TB('{parts[0]}~{parts[1]}')", col)
         seen.tb_ranges.append((parts[0], parts[1]))
         return
     if name in _ROW_FUNCS:
