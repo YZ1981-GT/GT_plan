@@ -12,8 +12,13 @@
 | `idx_tb_aux_ledger_active_window` | + aux_type,aux_code | 无 | **2285 MB** |
 | `idx_tb_aux_ledger_active_window_cover` | 同上 | debit,credit | **2339 MB** |
 
-cover 是 plain 的**严格超集**（同样能承接 plain 的全部查询，另加 index-only scan），
-所以 plain 是纯冗余：两表合计 **3169 MB**、写入放大 1/3（1831 万行的表每插一行多维护一条索引）。
+cover 是 plain 的**严格超集**（键序逐列相同、多带两列，任何能用 plain 的计划都能改用 cover），
+所以 plain 是纯冗余：两表合计 **3169 MB**；导入时每行多维护一条索引（各 7 条中的 1 条），
+实测压测表已有 200 万行时 COPY 50 万行 11.3 s → 9.8 s（约 13%）。
+
+注意它**不是「从未被使用」**：精确科目大科目翻页（要回表）优化器挑小的 plain
+（2026-12-02 真表 EXPLAIN，`idx_scan` plain 1953 / cover 9）。删 plain 后该形态改走 cover，
+代价差在索引大小的 4% 以内。
 
 ## 🔴 关键事实：这些索引不在 ORM 里
 
@@ -73,7 +78,8 @@ KNOWN_REDUNDANT_PAIRS: tuple[RedundantPair, ...] = (
         ),
         owner_decision=(
             "2026-12-02 用户拍板：先写守卫钉住 + 出压测报告，DROP 由 DBA 按生产证据执行。"
-            "该表 plain 2 天被扫 1939 次（开发库），不排除生产在用，故暂不删。"
+            "该表 plain 被扫 1953 次（开发库）：大科目翻页时优化器挑它（比 cover 小），"
+            "删后改走 cover、能力不丢；收益是磁盘与导入写入，不是查询速度。"
         ),
         plain_mb=884,
         cover_mb=920,
@@ -236,15 +242,53 @@ def test_no_unregistered_redundant_pairs_in_migrations() -> None:
     )
 
 
-def test_index_names_unique_across_migrations() -> None:
-    """同名索引被两个迁移各建一次会让「先建的那条生效」而后者静默跳过。"""
-    seen: dict[str, str] = {}
-    dup: list[str] = []
-    for name, meta in INDEXES.items():
-        prev = seen.get(name)
-        if prev and prev != meta["file"]:
-            dup.append(f"{name}: {prev} 与 {meta['file']}")
-        seen[name] = meta["file"]
-    # 注释性 dup 只提示，不判红（V222 会在其它迁移里被「验证」重复提及）
-    if dup:
-        pytest.skip("同名索引被多份迁移提及（可能是验证而非新建）：" + "; ".join(dup[:3]))
+def _index_occurrences(migrations_dir: Path) -> dict[str, list[tuple[str, tuple]]]:
+    """{索引名: [(文件, 规范化定义), ...]}，**保留每一次出现**（``INDEXES`` 按名字覆盖，重复项在那里已丢失）。"""
+    occ: dict[str, list[tuple[str, tuple]]] = {}
+    for path in sorted(migrations_dir.glob("V*.sql")):
+        for m in _CREATE_INDEX.finditer(path.read_text(encoding="utf-8", errors="replace")):
+            definition = (
+                m.group("table").lower(),
+                _normalize_columns(m.group("columns")),
+                re.sub(r"\s+", " ", (m.group("tail") or "").lower()).strip(),
+            )
+            occ.setdefault(m.group("name"), []).append((path.name, definition))
+    return occ
+
+
+def _divergent_redefinitions(migrations_dir: Path) -> list[str]:
+    out = []
+    for name, items in sorted(_index_occurrences(migrations_dir).items()):
+        if len({d for _, d in items}) > 1:
+            out.append(f"{name}: " + " | ".join(f"{f} → {d}" for f, d in items))
+    return out
+
+
+def test_same_index_name_has_identical_definition_across_migrations() -> None:
+    """同名索引在多份迁移里出现时（修复迁移重建漏建的索引），定义必须逐项相同。
+
+    ``CREATE INDEX IF NOT EXISTS`` 只按名字判断：库里已有同名索引时，后来的迁移哪怕
+    改了列 / INCLUDE / WHERE 也会被**静默跳过** ⇒ 新库与老库索引定义从此分叉。
+
+    🔴 原用例 ``test_index_names_unique_across_migrations`` 遍历的是按名字去重后的
+    ``INDEXES``，永远找不到重复；找到了也只 skip ⇒ 恒绿（2026-12-02 复盘删除）。
+    """
+    multi = {n: v for n, v in _index_occurrences(MIGRATIONS).items() if len({f for f, _ in v}) > 1}
+    assert multi, "防空转：迁移里应能扫出跨文件重复定义的索引（2026-12-02 现算 24 个）"
+    divergent = _divergent_redefinitions(MIGRATIONS)
+    assert not divergent, (
+        "同名索引在不同迁移里定义不一致（IF NOT EXISTS 会让后者在老库上静默失效）：\n  "
+        + "\n  ".join(divergent)
+    )
+
+
+def test_divergent_redefinition_detector_flags_conflicts(tmp_path: Path) -> None:
+    """正对照：检测器必须能抓到「同名、列不同」的重复定义（否则上一条用例恒绿也看不出来）。"""
+    (tmp_path / "V001__a.sql").write_text(
+        "CREATE INDEX IF NOT EXISTS idx_x ON t (a, b) WHERE is_deleted = false;", encoding="utf-8")
+    (tmp_path / "V002__b.sql").write_text(
+        "CREATE INDEX IF NOT EXISTS idx_x ON t (a, b) INCLUDE (c) WHERE is_deleted = false;", encoding="utf-8")
+    (tmp_path / "V003__c.sql").write_text(
+        "CREATE INDEX IF NOT EXISTS idx_y ON t (a);\nCREATE INDEX IF NOT EXISTS idx_y ON t (a);", encoding="utf-8")
+    found = _divergent_redefinitions(tmp_path)
+    assert len(found) == 1 and found[0].startswith("idx_x:"), found

@@ -92,6 +92,34 @@ INDEXES = {
         ),
         purpose="auxiliary Ledger exact-triplet window order",
     ),
+    # V283 在迁移事务里直接 CREATE INDEX（非并发）：大库上启动时会阻塞两张表的写入。
+    # 部署前先用本工具并发预建，V283 的 IF NOT EXISTS 即为空操作。
+    "ledger-window-cover": IndexSpec(
+        name="idx_tb_ledger_active_window_cover",
+        table="tb_ledger",
+        definition=(
+            "CREATE INDEX CONCURRENTLY idx_tb_ledger_active_window_cover "
+            "ON public.tb_ledger "
+            "(project_id, year, dataset_id, account_code, "
+            "voucher_date ASC NULLS LAST, voucher_no ASC NULLS LAST, id ASC) "
+            "INCLUDE (debit_amount, credit_amount) "
+            "WHERE is_deleted = false"
+        ),
+        purpose="exact-account window anchor SUM as index-only scan (V283)",
+    ),
+    "aux-window-cover": IndexSpec(
+        name="idx_tb_aux_ledger_active_window_cover",
+        table="tb_aux_ledger",
+        definition=(
+            "CREATE INDEX CONCURRENTLY idx_tb_aux_ledger_active_window_cover "
+            "ON public.tb_aux_ledger "
+            "(project_id, year, dataset_id, account_code, aux_type, aux_code, "
+            "voucher_date ASC NULLS LAST, voucher_no ASC NULLS LAST, id ASC) "
+            "INCLUDE (debit_amount, credit_amount) "
+            "WHERE is_deleted = false"
+        ),
+        purpose="auxiliary exact-triplet window anchor SUM as index-only scan (V283)",
+    ),
 }
 
 
