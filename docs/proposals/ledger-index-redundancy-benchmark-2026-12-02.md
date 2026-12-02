@@ -121,3 +121,85 @@ CREATE INDEX IF NOT EXISTS idx_tb_aux_ledger_active_window ON public.tb_aux_ledg
 5. `test_index_names_unique_across_migrations` —— 同名索引被多份迁移各建一次会被静默跳过
 
 守卫**不自动 DROP**（删索引是不可逆生产操作）；它负责让这件事不被遗忘。
+
+---
+
+# 附：批量导入时索引维护成本压测（2026-12-02）
+
+> 这是**同一批索引的另一个用途**：不只影响查询，还影响**导入写入速度**。
+
+## 问题
+
+四表入库走 `COPY`（`writer.bulk_copy_staged` → `asyncpg.copy_records_to_table`，
+阈值 `COPY_THRESHOLD_ROWS = 10000`，并 `SET LOCAL work_mem = '128MB'`）。
+`COPY` 本身是二进制流灌入，**但每插一行都要同步维护表上全部索引**。
+
+`tb_ledger` 6 条索引 / `tb_aux_ledger` 6 条索引 —— 这就是「写入放大」的来源。
+
+## 压测方法（隔离表，零数据风险）
+
+```sql
+CREATE TABLE tb_*_ledger_bench (LIKE tb_*_ledger INCLUDING DEFAULTS INCLUDING CONSTRAINTS)
+```
+
+结构/索引/约束/DEFAULT 照抄，只在隔离表上跑；`finally` 里 `DROP TABLE`。
+跑完核对：**bench 残留 0**、`tb_ledger` 8,405,414 行 / `tb_aux_ledger` 18,319,459 行
+与测试前**完全一致**、4 条窗口索引全部存活。
+
+## 结果
+
+### `tb_ledger`（500,000 行 / 组，两次独立运行，相对关系一致）
+
+| 组 | COPY | 重建索引 | 总计 | 相对 A |
+| --- | --- | --- | --- | --- |
+| **A 保留全部 6 索引** | 8,181 ~ 10,687 ms | 0 | **8,181 ~ 10,687 ms** | 1.00× |
+| **B 全删后重建** | 1,615 ~ 1,968 ms | 2,186 ~ 2,436 ms | **3,801 ~ 4,404 ms** | **2.15 ~ 2.43×** |
+| **C 只留 pkey + 2 核心** | 2,002 ~ 2,492 ms | 1,448 ~ 1,722 ms | **3,450 ~ 4,213 ms** | **2.37 ~ 2.54×** |
+
+### `tb_aux_ledger`（500,000 行 / 组）
+
+| 组 | COPY | 重建索引 | 总计 | 相对 A |
+| --- | --- | --- | --- | --- |
+| **A 保留全部 6 索引** | 9,921 ms | 0 | **9,921 ms** | 1.00× |
+| **C 只留 pkey + 2 核心** | 2,422 ms | 1,953 ms | **4,375 ms** | **2.27×** |
+| **B 全删后重建** | 1,665 ms | 2,808 ms | **4,473 ms** | **2.22×** |
+
+## 结论
+
+| 项 | 结论 |
+| --- | --- |
+| **COPY 拆解** | 删索引后 COPY 从 ~10 s 降到 ~1.7 s（**6×**）—— 索引维护是 COPY 的**主要成本** |
+| **重建开销** | 6 条索引在 50 万行上重建约 2~2.8 s（`maintenance_work_mem` 未调；调大还能压） |
+| **净收益** | 两表都 **2.2~2.5×**，与表无关，稳定复现 |
+| **C 优于 B** | 只留核心索引后重建的量更少 ⇒ 略优（2.27× vs 2.22× on aux；2.54× vs 2.43× on ledger） |
+
+## 建议（生产大批量导入）
+
+**仅当单批 ≥ 数十万行时值得做**（小批重建开销盖过收益）：
+
+```sql
+-- 1) 导入前删非 PK 索引（CONCURRENTLY 避免锁写）
+DROP INDEX CONCURRENTLY IF EXISTS idx_tb_ledger_active_window;      -- 若尚未按上文删除
+DROP INDEX CONCURRENTLY IF EXISTS idx_tb_ledger_active_window_cover;
+DROP INDEX CONCURRENTLY IF EXISTS idx_tb_ledger_active_browse;
+-- ... 其余非 PK 索引
+
+-- 2) COPY 导入
+
+-- 3) 导入后重建（CONCURRENTLY，或导入窗口内直接建更快）
+CREATE INDEX CONCURRENTLY ...;
+VACUUM (ANALYZE) tb_ledger;
+```
+
+**风险**：删除期间**查询会退化**（窗口查询失去 index-only scan）。所以：
+- 适合 **维护窗口 / 首次全量导入**（此时还没人查）
+- **不适合**「线上增量导入」（增量通常远小于 10 万行，收益不抵风险）
+
+## 未做 / 待决
+
+| 项 | 状态 |
+| --- | --- |
+| `maintenance_work_mem` 调大后重建耗时 | ❌ 未测（当前默认值；调大 1~2 GB 预计再快 30~50%） |
+| 千万行级（真实 1831 万行）的收益 | ⚠️ **外推**：50 万行测得 2.2×，千万级索引维护占比更高 ⇒ 收益只会更大，但未实测 |
+| 增量导入（< 10 万行）的门槛值 | ❌ 未测 —— 建议按 10 万 / 50 万 / 100 万三档再测一次确定拐点 |
+| 与 `COPY_THRESHOLD_ROWS = 10000` 的关系 | ⚠️ 该阈值决定走 COPY 还是 INSERT，**与是否删索引是正交的两件事** |
