@@ -1332,12 +1332,14 @@ def _detect_xlsx_from_path(
 
         for i, sheet_name in enumerate(sheet_names):
             try:
-                data = wb.get_sheet_by_index(i).to_python()
+                sheet = wb.get_sheet_by_index(i)
+                # 只取前 20 行；行数用 height（实测与 len(to_python()) 相等，且不受
+                # <dimension> 谎报影响），不再把整张表物化成 Python 列表
                 preview_rows = [
                     [_coerce_cell(c) for c in row]
-                    for row in data[:PREVIEW_ROW_LIMIT]
+                    for row in sheet.to_python(nrows=PREVIEW_ROW_LIMIT)
                 ]
-                row_count_estimate = len(data)
+                row_count_estimate = sheet.height
 
                 # 行宽检查
                 if preview_rows and len(preview_rows) >= 3:
@@ -1365,7 +1367,8 @@ def _detect_xlsx_from_path(
         if fd.sheets:
             calamine_ok = True
     except Exception as calamine_exc:
-        logger.debug("calamine failed for %s: %s, fallback openpyxl", filename, calamine_exc)
+        # warning 而非 debug：此前是 debug，calamine 路径恒失败五个多月无人察觉
+        logger.warning("calamine failed for %s: %s, fallback openpyxl", filename, calamine_exc)
         fd.sheets = []
         fd.errors = []
 
@@ -1428,7 +1431,10 @@ def _build_sheet_detection_from_preview(
         data_start_row=data_start_row,
         table_type="unknown",
         table_type_confidence=0,
-        confidence_level="none",
+        # 🔴 曾写 "none"（不在 ConfidenceLevel 枚举内）⇒ pydantic ValidationError
+        # （ValueError 子类）被上游当「窄行」整文件回退 ⇒ calamine 路径自 2026-06-16
+        # 写成起从未成功过，每个 xlsx 都白跑一遍 calamine 再走 openpyxl
+        confidence_level="manual_required",
         preview_rows=preview_rows,
         detection_evidence=detection_evidence,
     )
