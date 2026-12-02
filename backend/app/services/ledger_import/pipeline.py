@@ -335,15 +335,23 @@ async def execute_pipeline(
         current_chunk_size = 50_000
 
     def _choose_excel_iter(sheet_row_estimate: int):
-        """按 sheet 行数动态选 parser engine。"""
+        """按 sheet 行数动态选 parser engine。
+
+        🔴 大 sheet 曾回退 openpyxl 以省内存，但 openpyxl ``read_only`` 会**信任**
+        ``<dimension ref>`` —— 该元数据被 Excel 写成 ``A1`` 时它只读到 1 行
+        （2026-12-02 实测：陕西华氏 72.9 MB / 497,711 行的表只读到 1 行）。
+        calamine 与全量加载都忽略 dimension，读到全部行 ⇒ 大 sheet 不再回退 openpyxl，
+        改由 ``excel_parser`` 的截断检测兜住（它会在读到的行数明显少于 zip 真实行数时
+        回退全量加载）。内存压力仍由 ``_detect_memory_pressure`` 的 chunk 降级处理。
+        """
         if not use_calamine_global:
             return iter_excel_rows_from_path
         if sheet_row_estimate and sheet_row_estimate >= _CALAMINE_PARSE_MAX_ROWS:
             logger.info(
-                "Pipeline %s sheet has %d rows ≥ %d, using openpyxl",
+                "Pipeline %s sheet has %d rows ≥ %d：仍用 calamine（大 sheet 回退 openpyxl "
+                "会因 <dimension> 谎报静默丢行，见 xlsx_dimension_guard）",
                 job_id, sheet_row_estimate, _CALAMINE_PARSE_MAX_ROWS,
             )
-            return iter_excel_rows_from_path
         return iter_excel_rows_from_path_calamine
 
     logger.info(
