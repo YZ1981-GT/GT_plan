@@ -72,11 +72,16 @@ def _iter_sheet_rows(
         yield chunk
 
 
-def _load_sheet(path_or_bytes, sheet_name: str) -> list[list[Any]]:
+def _load_sheet(path_or_bytes, sheet_name: str, *, absolute: bool = False) -> list[list[Any]]:
     """用 calamine 读取整个 sheet 为 list of rows。
 
     calamine cell 类型：str / int / float / bool / datetime / None。
     保持原值不强制转字符串（与 openpyxl 行为一致）。
+
+    ``absolute=True``：按绝对坐标从 A1 起算（与 openpyxl 一致）。默认 ``False`` 时 calamine
+    会裁掉左上方的空行空列（内容从 B3 起 ⇒ 返回的第 0 行是第 3 行、第 0 列是 B 列）。
+    账套导入必须用 ``True``；``xlsx_read_adapter`` 仍用默认值（其 6 个模板消费方另行评估，
+    见 2026-12-02 复盘：细则引擎按绝对行列号取数，模板对比 / 通用处理器按首行 / 首列取数）。
     """
     from python_calamine import CalamineWorkbook
 
@@ -94,7 +99,7 @@ def _load_sheet(path_or_bytes, sheet_name: str) -> list[list[Any]]:
         )
 
     sheet = wb.get_sheet_by_name(sheet_name)
-    return sheet.to_python()
+    return sheet.to_python(skip_empty_area=not absolute)
 
 
 def iter_excel_rows_from_path_calamine(
@@ -111,7 +116,8 @@ def iter_excel_rows_from_path_calamine(
     """
     logger.info("calamine loading sheet '%s' from %s", sheet_name, path)
     try:
-        sheet_data = _load_sheet(path, sheet_name)
+        # 🔴 绝对坐标：data_start_row 与列映射由识别阶段按 A1 起算给出；裁剪会跳错行、错列
+        sheet_data = _load_sheet(path, sheet_name, absolute=True)
     except Exception as exc:
         logger.exception("calamine load failed for '%s'", sheet_name)
         raise RuntimeError(
@@ -138,7 +144,7 @@ def iter_excel_rows_calamine(
     logger.info("calamine loading sheet '%s' from bytes (%d)",
                 sheet_name, len(content))
     try:
-        sheet_data = _load_sheet(content, sheet_name)
+        sheet_data = _load_sheet(content, sheet_name, absolute=True)
     except Exception as exc:
         logger.exception("calamine load failed for '%s'", sheet_name)
         raise RuntimeError(

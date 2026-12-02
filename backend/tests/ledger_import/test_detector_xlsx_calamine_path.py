@@ -175,3 +175,74 @@ def test_calamine_failure_still_falls_back_and_warns(tmp_path, monkeypatch, capl
     assert fd.sheets and fd.sheets[0].row_count_estimate >= 4 + _DATA_ROWS
     assert any("calamine failed" in r.getMessage() and r.levelno == logging.WARNING
                for r in caplog.records)
+
+
+# ── 表头不在 A1（左上方有空行空列）：calamine 默认裁掉空区，坐标须与 openpyxl 一致 ──
+
+
+def _build_offset_xlsx(path: Path) -> Path:
+    """表头在 B3：前两行空、A 列空（30 行数据）。"""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "sheet1"
+    for col, text in zip("BCDE", ("科目编码", "科目名称", "期末借方", "期末贷方")):
+        ws[f"{col}3"] = text
+    for i in range(30):
+        ws.cell(row=4 + i, column=2, value=f"1{i:03d}")
+        ws.cell(row=4 + i, column=3, value=f"科目{i}")
+        ws.cell(row=4 + i, column=4, value=float(i + 1))
+        ws.cell(row=4 + i, column=5, value=0.0)
+    wb.save(path)
+    return path
+
+
+def test_offset_sheet_detect_uses_absolute_coordinates(tmp_path, openpyxl_calls):
+    """calamine 默认（skip_empty_area=True）把起点裁到 B3 ⇒ data_start_row=1、列号整体左移一列；
+    解析阶段若回退 openpyxl（按绝对坐标）就跳错行、错列。识别结果必须与 openpyxl 同口径。"""
+    path = _build_offset_xlsx(tmp_path / "offset.xlsx")
+    fd = _detect(path)
+    assert openpyxl_calls == []
+    (sheet,) = fd.sheets
+    assert sheet.data_start_row == 3, "表头在第 3 行（0 基 2），数据从 0 基第 3 行起"
+    assert sheet.row_count_estimate == openpyxl.load_workbook(path).active.max_row == 33
+    got = identify(sheet.model_copy())
+    cols = {m.standard_field: m.column_index for m in got.column_mappings if m.standard_field}
+    assert cols.get("account_code") == 1 and cols.get("account_name") == 2, cols
+
+
+def test_offset_sheet_calamine_parser_matches_openpyxl(tmp_path):
+    """解析阶段两个引擎按同一 data_start_row 读出的行必须逐行相等（原 calamine 解析器少 2 行、错一列）。"""
+    from app.services.ledger_import.parsers.excel_parser import iter_excel_rows_from_path
+    from app.services.ledger_import.parsers.excel_parser_calamine import iter_excel_rows_from_path_calamine
+
+    path = _build_offset_xlsx(tmp_path / "offset.xlsx")
+
+    def norm(rows):
+        def cell(v):
+            if v is None or v == "":
+                return ""
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return str(v)
+        return [[cell(v) for v in r][:5] for r in rows]
+
+    op = [r for c in iter_excel_rows_from_path(str(path), "sheet1", data_start_row=3) for r in c]
+    ca = [r for c in iter_excel_rows_from_path_calamine(str(path), "sheet1", data_start_row=3) for r in c]
+    assert len(op) == len(ca) == 30
+    assert norm(op) == norm(ca)
+    assert norm(ca)[0][:3] == ["", 1000.0, "科目0"]
+
+
+def test_empty_sheet_detects_without_error(tmp_path, openpyxl_calls):
+    """空 sheet：calamine 的 end 为 None ⇒ 行数 0、预览为空，不能抛错让整文件回退 openpyxl。"""
+    wb = openpyxl.Workbook()
+    wb.active.title = "data"
+    wb.active["A1"] = "x"
+    wb.create_sheet("empty")
+    path = tmp_path / "with_empty.xlsx"
+    wb.save(path)
+    fd = _detect(path)
+    assert openpyxl_calls == [] and not fd.errors
+    empty = next(s for s in fd.sheets if s.sheet_name == "empty")
+    assert empty.row_count_estimate == 0 and empty.preview_rows == []

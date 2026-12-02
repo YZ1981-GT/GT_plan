@@ -1333,13 +1333,14 @@ def _detect_xlsx_from_path(
         for i, sheet_name in enumerate(sheet_names):
             try:
                 sheet = wb.get_sheet_by_index(i)
-                # 只取前 20 行；行数用 height（实测与 len(to_python()) 相等，且不受
-                # <dimension> 谎报影响），不再把整张表物化成 Python 列表
+                # 只取前 20 行，不物化整表。🔴 skip_empty_area=False：按绝对坐标从 A1 起算，
+                # 与 openpyxl 一致（默认会裁掉左上方空行空列 ⇒ 表头在 B3 时起始行 / 列号整体错位，
+                # 解析阶段回退 openpyxl 就读歪）。行数取绝对末行（不受 <dimension> 谎报影响）
                 preview_rows = [
                     [_coerce_cell(c) for c in row]
-                    for row in sheet.to_python(nrows=PREVIEW_ROW_LIMIT)
+                    for row in sheet.to_python(skip_empty_area=False, nrows=PREVIEW_ROW_LIMIT)
                 ]
-                row_count_estimate = sheet.height
+                row_count_estimate = sheet.end[0] + 1 if sheet.end else 0
 
                 # 行宽检查
                 if preview_rows and len(preview_rows) >= 3:
