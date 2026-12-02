@@ -458,6 +458,7 @@ class _Run:
                 template_type=self.template_type, _view_context=self.view,
                 _precomputed_cells=cells,
                 _precomputed_is_root_consol=node is self.tree,
+                _preloaded_records=self.records,
             )
         except NoteFormulaError as exc:
             return _Outcome(sid, node, ACTION_ELIM, _FAILED, str(exc))

@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -62,6 +62,7 @@ from app.services.consol_report_values import (
 )
 from app.services.consol_tree_service import iter_nodes
 from app.services.note_table_header_library import ColumnKey, column_keys, load_vocabulary, movement_kind
+from app.services.consol_note_preload import resolve_record
 from app.services.consol_note_protection import (
     ProtectionMetadataError,
     protected_cells,
@@ -1300,12 +1301,13 @@ async def fill_by_formula(
     preserve_pulled: bool = False,
     _precomputed_cells: list[dict] | None = None,
     _precomputed_is_root_consol: bool = False,
+    _preloaded_records: Mapping[tuple[str, str | None], "ConsolNoteData | None"] | None = None,
 ) -> dict:
     """「按公式填入」：按节点把合并数写入 ``consol_note_data``；旧调用不带节点键时使用项目级兼容行。
 
-    ``_view_context``: 预构建的合并计算上下文（批量场景传入避免逐章节重建树）。
-    ``preserve_pulled``: 后台刷新（推送后 / 试算表事件）传 True —— 该行是从单体附注拉来的数
-    （``PULLED_SOURCES``）时不改行，公式值与上次快照不同只标 ``is_stale`` 并更新快照（design §9）。
+    ``_view_context``: 预构建的合并计算上下文（批量场景传入避免逐章节重建树）。``preserve_pulled``:
+    后台刷新传 True —— 该行从单体附注拉来（``PULLED_SOURCES``）时不改行，公式值有变化只标
+    ``is_stale``（design §9）。``_preloaded_records``: 批量调用方预取的记录，语义见 ``consol_note_preload``。
     """
     if standard and template_type and note_template_type(standard) != note_template_type(template_type):
         raise NoteFormulaError(
@@ -1337,21 +1339,12 @@ async def fill_by_formula(
     table = find_table(tt, section_id) or {}
     # B1??? + ???????? ?? ????? consol_note_data ??????-?-??????
     await _lock_note_section(db, project_id, breakdown["year"], section_id, node_key)
-    source_record = await _note_data_record(
-        db, project_id, breakdown["year"], section_id, node_key=node_key,
-        is_root_consol=is_root_consol,
+    record = await resolve_record(
+        db, preloaded=_preloaded_records, project_id=project_id, year=breakdown["year"],
+        section_id=section_id, node_key=node_key, is_root_consol=is_root_consol,
+        copy_record=_copy_note_data_record, query_record=_note_data_record,
+        query_exact=_note_data_record_exact,
     )
-    record = source_record
-    if node_key is not None:
-        # 根节点允许从 legacy NULL 行读取，但写入时必须落到节点专属行。
-        record = await _note_data_record_exact(
-            db, project_id, breakdown["year"], section_id, node_key=node_key,
-        )
-        if record is None and source_record is not None and source_record.node_key is None:
-            record = await _copy_note_data_record(
-                db, source_record, project_id=project_id, year=breakdown["year"],
-                section_id=section_id, node_key=node_key,
-            )
     data = dict(record.data or {}) if record is not None and isinstance(record.data, dict) else {}
     headers = data.get("headers") or table.get("headers") or []
     rows = data.get("rows") if isinstance(data.get("rows"), list) and data.get("rows") else table.get("rows") or []
