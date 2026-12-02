@@ -329,3 +329,39 @@ async def test_report_values_seed_does_not_leak_between_calls():
     code = FS._cell_code(0, 1)
     assert with_seed[code].amount == D("55.00")
     assert without_seed[code].amount is None, "种子泄漏到了下一次调用"
+
+
+# ═══════════ 回归（2026-12-02 复盘）：快照必须按差额节点各算一份 ═══════════
+
+
+@pytest.mark.asyncio
+async def test_run_hoist_is_per_elim_node_not_selected_node():
+    """``_Run._hoist`` 曾按 ``self.node``（所选汇总节点）算一份给所有差额节点共用。
+
+    真库实测（某测试集团 2098，4 个差额节点）：236 格中 8 格被填成上级合并数。
+    本例：所选节点 1001=1000，两个差额节点 1001 分别为 -30 / -70 ⇒ 各自 ``REPORT``
+    必须取自己的值，并与不走快照的原路径逐值相等。
+    """
+    from types import SimpleNamespace
+
+    from app.services.consol_note_subtree_reaggregate import _Run
+
+    rows = _rows(5)
+    measures = {
+        "root": {m: {"1001": D("1000")} for m in MEASURES},
+        "elimA": {m: {"1001": D("-30")} for m in MEASURES},
+        "elimB": {m: {"1001": D("-70")} for m in MEASURES},
+    }
+    run = _Run.__new__(_Run)
+    run.node = SimpleNamespace(node_key="root")
+    run.view = SimpleNamespace(rows=rows, basis=SimpleNamespace(categories={}))
+    run.measures = measures
+    run._hoisted = {}
+    formulas = [_NoteFormula(0, 1, "REPORT('BS-000')")]
+    for key, expect in (("elimA", "-30.00"), ("elimB", "-70.00"), ("elimA", "-30.00")):
+        snap = await run._hoist(SimpleNamespace(node_key=key), [])
+        got = await FS.note_cell_values(rows, formulas, measures[key], categories={}, hoisted=snap)
+        base = await FS.note_cell_values(rows, formulas, measures[key], categories={})
+        assert got == base, f"{key}: 快照路径与原路径不等"
+        assert got[0]["individual"] == expect, f"{key} 取到了别的节点的值：{got[0]['individual']}"
+    assert set(run._hoisted) == {"elimA", "elimB"}, "每个差额节点只算一次快照"
