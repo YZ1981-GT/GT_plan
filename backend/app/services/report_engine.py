@@ -60,6 +60,9 @@ from app.services.formula_grammar import (
     ADJ_PATTERN as _ADJ_PATTERN,
 )
 
+#: LIKE 的通配符与转义符：科目码含它们时前缀筛选与 SQL ``LIKE 'code%'`` 不再等价
+_LIKE_META = re.compile(r"[_%\\]")
+
 # Column name mapping: Chinese → TrialBalance field
 _COLUMN_MAP = {
     "期末余额": "audited_amount",
@@ -585,6 +588,9 @@ class ReportFormulaParser:
         self._tb_cache: dict[str, TrialBalance | None] = {}
         # 前缀聚合缓存：父科目码 -> 该科目及其所有子科目行列表（口径根治，2026-07）
         self._tb_prefix_cache: dict[str, list[TrialBalance]] = {}
+        # 本项目年度全部试算表行（前缀聚合在内存里筛，见 _get_tb_rows_prefix）；SUM_TB 区间宽集合按区间缓存
+        self._tb_all: list[TrialBalance] | None = None
+        self._tb_range_cache: dict[tuple[str, str], list[TrialBalance]] = {}
         # A1/A2：可注入金额解析器。None → 默认走内部 trial_balance 取数（单体行为 100% 不变，R1）；
         # 注入 ConsolTrialResolver 时 TB()/SUM_TB() 改走 consol_trial.consol_amount（合并）。
         self.resolver = resolver
@@ -627,19 +633,39 @@ class ReportFormulaParser:
         cached = self._tb_prefix_cache.get(account_code)
         if cached is not None:
             return cached
-        result = await self.db.execute(
-            sa.select(TrialBalance).where(
-                TrialBalance.project_id == self.project_id,
-                TrialBalance.year == self.year,
-                TrialBalance.standard_account_code.like(f"{account_code}%"),
-                TrialBalance.is_deleted == sa.false(),
+        if _LIKE_META.search(account_code):
+            # 科目码里有 LIKE 通配符：保留数据库 LIKE 口径（现库试算表与公式参数里都没有，兜底用）
+            result = await self.db.execute(
+                sa.select(TrialBalance).where(
+                    TrialBalance.project_id == self.project_id,
+                    TrialBalance.year == self.year,
+                    TrialBalance.standard_account_code.like(f"{account_code}%"),
+                    TrialBalance.is_deleted == sa.false(),
+                )
             )
-        )
-        rows = list(result.scalars().all())
+            rows = list(result.scalars().all())
+        else:
+            # 本项目年度试算表一次读出、内存按前缀筛（与 LIKE 'code%' 同口径）：原先每个科目查一次库，
+            # 一次报表生成 222 条（2026-12-02 实测重药安徽），且每条查询都先自动 flush 上一行的改动
+            rows = [r for r in await self._all_tb_rows()
+                    if r.standard_account_code is not None and r.standard_account_code.startswith(account_code)]
         self._tb_prefix_cache[account_code] = rows
         for r in rows:
             self._tb_cache[r.standard_account_code] = r
         return rows
+
+    async def _all_tb_rows(self) -> list[TrialBalance]:
+        """本项目年度全部试算表行（每个解析器实例只读一次；一个项目年度现算最多 214 行）。"""
+        if self._tb_all is None:
+            result = await self.db.execute(
+                sa.select(TrialBalance).where(
+                    TrialBalance.project_id == self.project_id,
+                    TrialBalance.year == self.year,
+                    TrialBalance.is_deleted == sa.false(),
+                ).order_by(TrialBalance.standard_account_code, TrialBalance.company_code, TrialBalance.id)
+            )
+            self._tb_all = list(result.scalars().all())
+        return self._tb_all
 
     async def _resolve_tb(self, account_code: str, column_name: str) -> Decimal:
         """解析 TB('account_code','column_name') → Decimal 值。
@@ -712,21 +738,25 @@ class ReportFormulaParser:
             value = await self._resolve_occurrence(column, start_code, end_code)
         else:
             amount_of, label = self._tb_amount_reader(column_name)
-            result = await self.db.execute(
-                sa.select(TrialBalance).where(
-                    TrialBalance.project_id == self.project_id,
-                    TrialBalance.year == self.year,
-                    TrialBalance.standard_account_code >= start_code,
-                    sa.or_(
-                        TrialBalance.standard_account_code <= end_code,
-                        TrialBalance.standard_account_code.like(f"{end_code}%"),
-                    ),
-                    TrialBalance.is_deleted == sa.false(),
+            rows = self._tb_range_cache.get((start_code, end_code))
+            if rows is None:
+                # 区间比较仍交给数据库：库的排序规则（en_US）比较「1231-01」这类码与 Python 不同
+                result = await self.db.execute(
+                    sa.select(TrialBalance).where(
+                        TrialBalance.project_id == self.project_id,
+                        TrialBalance.year == self.year,
+                        TrialBalance.standard_account_code >= start_code,
+                        sa.or_(
+                            TrialBalance.standard_account_code <= end_code,
+                            TrialBalance.standard_account_code.like(f"{end_code}%"),
+                        ),
+                        TrialBalance.is_deleted == sa.false(),
+                    )
                 )
-            )
-            rows = list(result.scalars().all())
-            for row in rows:
-                self._tb_cache[row.standard_account_code] = row
+                rows = list(result.scalars().all())
+                self._tb_range_cache[(start_code, end_code)] = rows
+                for row in rows:
+                    self._tb_cache[row.standard_account_code] = row
             value = leaf_total(rows, amount_of, column=label, scope=scope_for_year(self.year))
         emit("SUM_TB", f"{code_range}|{column_name}", value,
              f"trial_balance:{code_range}", str(self.project_id))
@@ -1318,6 +1348,10 @@ class ReportEngine:
         # Req 16.3: ROW() 引用经 resolve_ref（ACNR full_resolve，fail-open）规范化。
         # 跨报表共享缓存，避免同一引用重复解析。
         row_ref_cache: dict[str, Any] = {}
+        # 判定只看报表配置 / 试算表科目 / 附注章节，与本次写入的报表行无关 ⇒ 写入前一次判完。
+        # 原先逐行判定：每个新引用的保存点都先把已改的报表行刷进库（2026-12-02 实测重药安徽一次生成刷 92 次）
+        for config in (c for rows in configs.values() for c in rows):
+            await self._resolve_row_refs_via_acnr(config.formula, project_id, row_ref_cache)
 
         # Coverage stats tracking
         coverage_stats: dict[str, dict[str, int]] = {}
@@ -1574,118 +1608,122 @@ class ReportEngine:
         # Req 16.5: 公式解析失败行收集（标注失败行，不产出空报表）
         failed_rows: list[dict] = []
 
-        for config in order_within_type(config_rows, eval_positions):
-            total_rows += 1
-            # 余额统一从 trial_balance 取数，不叠加 report_line_mapping；借贷发生额
-            # 则按实际公式节点从生效余额表取原始码叶子并映射归集。
-            source_accounts = parser_current.extract_account_codes(config.formula)
-            row = existing_rows.get(config.row_code)
-            before = None if row is None else row.current_period_amount
-            if row is None:
-                row = FinancialReport(project_id=project_id, year=year, report_type=report_type,
-                                      row_code=config.row_code, current_period_amount=None)
-                self.db.add(row)
-                existing_rows[config.row_code] = row
+        # 🔴 关闭自动 flush：循环内的取数全是只读（试算表 / 上期 / 配置），逐行 flush 会把
+        # 写入零散发出去 —— 网络慢时每条 40 ms 往返（2026-12-02 实测：一次生成 36 次 545 ms）。
+        # 写入集中到循环后那一次 flush；ROW 引用判定已在 generate_all_reports 写入前判完。
+        with self.db.no_autoflush:
+            for config in order_within_type(config_rows, eval_positions):
+                total_rows += 1
+                # 余额统一从 trial_balance 取数，不叠加 report_line_mapping；借贷发生额
+                # 则按实际公式节点从生效余额表取原始码叶子并映射归集。
+                source_accounts = parser_current.extract_account_codes(config.formula)
+                row = existing_rows.get(config.row_code)
+                before = None if row is None else row.current_period_amount
+                if row is None:
+                    row = FinancialReport(project_id=project_id, year=year, report_type=report_type,
+                                          row_code=config.row_code, current_period_amount=None)
+                    self.db.add(row)
+                    existing_rows[config.row_code] = row
 
-            def record_technical_failure(failure: RowOutcome) -> None:
-                # 只记同事务 attempt；不提交，也不把来源技术异常换成逐行成功回执。
-                write_row(row, config, failure, generated_at=generated_at, source_accounts=source_accounts)
+                def record_technical_failure(failure: RowOutcome) -> None:
+                    # 只记同事务 attempt；不提交，也不把来源技术异常换成逐行成功回执。
+                    write_row(row, config, failure, generated_at=generated_at, source_accounts=source_accounts)
+                    if summary is not None:
+                        summary.record(report_type, config.row_code, before, failure)
+
+                outcome = await compute_row(
+                    parser_current, config, global_row_cache, mode=mode, scope=scope,
+                    strict=True, on_technical_failure=record_technical_failure,
+                )
+                if not outcome.ok:
+                    logger.warning(
+                        "Formula execution failed for %s (%s): %s",
+                        config.row_code, config.row_name, outcome.calc_error,
+                    )
+                warnings.extend(
+                    {"row_code": config.row_code, "row_name": config.row_name,
+                     "type": "formula_warning", "message": text}
+                    for text in outcome.warnings
+                )
+
+                # 上期 / 期初（spec deliverable-trio-generation-accuracy §1.3）：资产负债表取本年
+                # 期初数、期间报表取上年项目；无来源为 None（留空，不再写 0 冒充）
+                try:
+                    prior_amount = await prior_resolver.prior_amount(report_type, config)
+                except Exception:
+                    logger.warning(
+                        "上期金额计算失败 %s (%s)，留空", config.row_code, config.row_name,
+                        exc_info=True,
+                    )
+                    prior_amount = None
+
+                # Req 16.3: ROW() 引用经 resolve_ref（ACNR full_resolve，fail-open）规范化
+                row_refs_meta, dangling_refs = await self._resolve_row_refs_via_acnr(
+                    config.formula, project_id, row_ref_cache,
+                )
+                if dangling_refs:
+                    warnings.append({
+                        "row_code": config.row_code,
+                        "row_name": config.row_name,
+                        "type": "dangling_row_ref",
+                        "message": f"ROW() 引用悬空（无法经 ACNR 解析）: {', '.join(dangling_refs)}",
+                    })
+
+                # Task 1.6: 统计有数据的行
+                if outcome.ok and (outcome.value != 0 or config.formula):
+                    rows_with_data += 1
+
+                # 成功与业务失败同一写入方；技术失败已在同步 callback 记 attempt 后原抛。
+                write_row(row, config, outcome, generated_at=generated_at, source_accounts=source_accounts)
+                row.prior_period_amount = prior_amount
                 if summary is not None:
-                    summary.record(report_type, config.row_code, before, failure)
+                    summary.record(report_type, config.row_code, before, outcome)
+                amount_text = None if row.current_period_amount is None else str(row.current_period_amount)
 
-            outcome = await compute_row(
-                parser_current, config, global_row_cache, mode=mode, scope=scope,
-                strict=True, on_technical_failure=record_technical_failure,
-            )
-            if not outcome.ok:
-                logger.warning(
-                    "Formula execution failed for %s (%s): %s",
-                    config.row_code, config.row_name, outcome.calc_error,
-                )
-            warnings.extend(
-                {"row_code": config.row_code, "row_name": config.row_name,
-                 "type": "formula_warning", "message": text}
-                for text in outcome.warnings
-            )
+                # Task 1.7: 收集调试信息
+                if debug:
+                    debug_trace = {
+                        "row_code": config.row_code,
+                        "row_name": config.row_name,
+                        "formula": config.formula,
+                        "substituted_expression": outcome.substituted_expression,
+                        "result": amount_text,
+                        "error": outcome.calc_error,
+                        "warnings": outcome.warnings,
+                        "trace": outcome.trace,
+                        "source_accounts": source_accounts,
+                    }
+                    debug_rows.append(debug_trace)
 
-            # 上期 / 期初（spec deliverable-trio-generation-accuracy §1.3）：资产负债表取本年
-            # 期初数、期间报表取上年项目；无来源为 None（留空，不再写 0 冒充）
-            try:
-                prior_amount = await prior_resolver.prior_amount(report_type, config)
-            except Exception:
-                logger.warning(
-                    "上期金额计算失败 %s (%s)，留空", config.row_code, config.row_name,
-                    exc_info=True,
-                )
-                prior_amount = None
+                # Req 16.5: 标注解析失败行（不产出空报表，行仍保留）
+                if not outcome.ok:
+                    failed_rows.append({
+                        "row_code": config.row_code,
+                        "row_name": config.row_name,
+                        "formula": config.formula,
+                        "error": outcome.calc_error,
+                    })
 
-            # Req 16.3: ROW() 引用经 resolve_ref（ACNR full_resolve，fail-open）规范化
-            row_refs_meta, dangling_refs = await self._resolve_row_refs_via_acnr(
-                config.formula, project_id, row_ref_cache,
-            )
-            if dangling_refs:
-                warnings.append({
+                row_dict = {
                     "row_code": config.row_code,
                     "row_name": config.row_name,
-                    "type": "dangling_row_ref",
-                    "message": f"ROW() 引用悬空（无法经 ACNR 解析）: {', '.join(dangling_refs)}",
-                })
-
-            # Task 1.6: 统计有数据的行
-            if outcome.ok and (outcome.value != 0 or config.formula):
-                rows_with_data += 1
-
-            # 成功与业务失败同一写入方；技术失败已在同步 callback 记 attempt 后原抛。
-            write_row(row, config, outcome, generated_at=generated_at, source_accounts=source_accounts)
-            row.prior_period_amount = prior_amount
-            if summary is not None:
-                summary.record(report_type, config.row_code, before, outcome)
-            amount_text = None if row.current_period_amount is None else str(row.current_period_amount)
-
-            # Task 1.7: 收集调试信息
-            if debug:
-                debug_trace = {
-                    "row_code": config.row_code,
-                    "row_name": config.row_name,
-                    "formula": config.formula,
-                    "substituted_expression": outcome.substituted_expression,
-                    "result": amount_text,
-                    "error": outcome.calc_error,
-                    "warnings": outcome.warnings,
-                    "trace": outcome.trace,
+                    "current_period_amount": amount_text,
+                    "prior_period_amount": str(prior_amount) if prior_amount is not None else None,
+                    "indent_level": config.indent_level,
+                    "is_total_row": config.is_total_row,
+                    # Req 16.4: 每单元记来源公式 + 最近计算时间
+                    "formula_used": config.formula,
+                    "last_computed_at": row.generated_at.isoformat() if row.generated_at else None,
                     "source_accounts": source_accounts,
+                    # Req 16.3: ROW() 引用经 ACNR 解析后的规范身份（供追溯/tooltip）
+                    "row_refs": row_refs_meta,
+                    # Req 16.5: 失败标注（None=正常；失败行保留旧值并标过期）
+                    "formula_error": outcome.calc_error,
+                    "is_stale": not outcome.ok,
+                    # 需求 4.3 / 6.4：试算表父子不符、组成行无公式、结果为 0 而科目有余额等告警
+                    "warnings": outcome.warnings,
                 }
-                debug_rows.append(debug_trace)
-
-            # Req 16.5: 标注解析失败行（不产出空报表，行仍保留）
-            if not outcome.ok:
-                failed_rows.append({
-                    "row_code": config.row_code,
-                    "row_name": config.row_name,
-                    "formula": config.formula,
-                    "error": outcome.calc_error,
-                })
-
-            row_dict = {
-                "row_code": config.row_code,
-                "row_name": config.row_name,
-                "current_period_amount": amount_text,
-                "prior_period_amount": str(prior_amount) if prior_amount is not None else None,
-                "indent_level": config.indent_level,
-                "is_total_row": config.is_total_row,
-                # Req 16.4: 每单元记来源公式 + 最近计算时间
-                "formula_used": config.formula,
-                "last_computed_at": row.generated_at.isoformat() if row.generated_at else None,
-                "source_accounts": source_accounts,
-                # Req 16.3: ROW() 引用经 ACNR 解析后的规范身份（供追溯/tooltip）
-                "row_refs": row_refs_meta,
-                # Req 16.5: 失败标注（None=正常；失败行保留旧值并标过期）
-                "formula_error": outcome.calc_error,
-                "is_stale": not outcome.ok,
-                # 需求 4.3 / 6.4：试算表父子不符、组成行无公式、结果为 0 而科目有余额等告警
-                "warnings": outcome.warnings,
-            }
-            report_rows.append((config.row_number, row_dict))
+                report_rows.append((config.row_number, row_dict))
 
         await self.db.flush()
 
