@@ -123,6 +123,13 @@ def stubs(monkeypatch):
     monkeypatch.setattr(svc, "_workpaper_ids", fake_ids)
     monkeypatch.setattr(svc, "_applicable_standards", fake_standards)
     monkeypatch.setattr(svc, "_apply_note_formulas", fake_formulas)
+    # 明细自动归集另有用例（test_workpaper_detail_auto_seed.py）；这里的假会话不支持 SQL
+    from app.services import workpaper_detail_auto_seed as seed
+
+    async def no_seed(db, project_id, codes):
+        return []
+
+    monkeypatch.setattr(seed, "seed_empty_details", no_seed)
     return calls
 
 

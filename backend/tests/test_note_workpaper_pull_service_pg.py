@@ -122,15 +122,18 @@ async def test_pull_runs_note_formulas_on_refreshed_sections(pg_session):
     await pg_session.refresh(note)
     t0, t1 = note.table_data["_tables"][0]["rows"], note.table_data["_tables"][1]["rows"]
     assert t0[2]["values"] == [1000.0, 700.0] and note.table_data["rows"][2]["values"] == [1000.0, 700.0]
-    assert t1[2]["values"] == [1000.0, None, 65.0, None, 935.0]
+    # 合计行的比例 / 损失率也按本表合计派生（note_formula_ratios，spec note-table-structure-formula-pull-closure R2）
+    assert t1[2]["values"] == [1000.0, 100.0, 65.0, 6.5, 935.0]
     assert [r["values"][4] for r in t1[:2]] == [80.0, 855.0]
-    assert out["formulas"]["updated"] == 2 + 3 + 2 and out["formulas"]["sections"] == ["八、5"]
-    assert out["sections"][0]["formula_updated"] == 7 and out["formulas"]["errors"] == []
+    assert out["formulas"]["updated"] == 2 + 3 + 2 + 2 and out["formulas"]["sections"] == ["八、5"]
+    assert out["sections"][0]["formula_updated"] == 9 and out["formulas"]["errors"] == []
 
 
 async def test_pull_reports_year_mismatch_instead_of_failing(pg_session):
     project = await mk_project(pg_session)
     project.template_type = "listed"
+    # 附注口径只读向导 basic_info.template_type（note_template_type_resolver），projects.template_type 不参与
+    project.wizard_state = {"steps": {"basic_info": {"data": {"template_type": "listed"}}}}
     project.audit_period_end = date(YEAR + 1, 12, 31)
     await pg_session.flush()
     out = await pull_sections(pg_session, project.id, YEAR, sections=["五、5"], user_id=uuid.uuid4())

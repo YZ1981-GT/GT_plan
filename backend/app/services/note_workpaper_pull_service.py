@@ -315,6 +315,15 @@ async def pull_sections(
     if phase not in {"all", "prepare", "push"}:
         raise ValueError(f"未知取数阶段：{phase}")
 
+    # 浏览器打开 K1 / F1 底稿时会把空明细从辅助余额表归集落库；附注刷新不开底稿，这里补同一步（第一步，之前无待提交写入）
+    detail_seed: list[dict[str, Any]] = []
+    if phase != "push":
+        from app.services.workpaper_detail_auto_seed import seed_empty_details
+
+        detail_seed = await seed_empty_details(
+            db, project_id, {c for cs in by_section.values() for c in cs},
+        )
+
     result, push_error = (None, None)
     if phase != "prepare" and codes:
         result, push_error = await _push(db, project_id, year, codes, user_id)
@@ -355,6 +364,7 @@ async def pull_sections(
         **marks,
         "phase": phase,
         "variant": variant,
+        "detail_seed": detail_seed,
         "formulas": {
             "updated": sum(r["updated"] for r in formula_runs.values()),
             "sections": [s for s in target_sections if (formula_runs.get(s) or {}).get("updated")],
