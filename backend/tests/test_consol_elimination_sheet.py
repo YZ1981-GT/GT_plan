@@ -482,32 +482,28 @@ class TestEndpoints:
             assert lines["rows"] == [], "预演不写库"
 
             assert await committed_count() == 0
-            made = (await c.post(f"{_BASE}/generate-from-worksheet", params={"project_id": gid}, json=_payload())).json()
-            assert (made["created"], made["groups"][0]["entry_no"][:3]) == (1, "IA-")
-            assert await committed_count() == 1, "生成已提交"
-            again = (await c.post(f"{_BASE}/generate-from-worksheet", params={"project_id": gid}, json=_payload())).json()
-            assert (again["created"], again["updated"], again["unchanged"]) == (0, 0, 1)
+            made = await c.post(f"{_BASE}/generate-from-worksheet", params={"project_id": gid}, json=_payload())
+            assert made.status_code == 410, "旧版客户端写入已停用（服务端版本化接口接管，dry_run 预览仍可用）"
+            assert await committed_count() == 0
 
             got = await c.get(f"{_BASE}/tree-lines", params={"project_id": gid, "year": Y})
             assert got.status_code == 200, "固定路径声明在 /{entry_id} 之前，不被当成分录 id"
-            rows = got.json()["rows"]
-            assert [(r["account_code"], r["debit"], r["credit"], r["origin_label"]) for r in rows] == [
-                ("2202", "50.00", "0.00", "内部往来"), ("1122", "0.00", "50.00", "内部往来")]
+            assert got.json()["rows"] == [], "写入停用后无自动生成分录"
 
             legacy = (await c.get(f"{_BASE}/legacy-sheet", params={"project_id": gid, "year": Y})).json()
             assert (legacy["custom_row_count"], legacy["pending"]) == (5, 3)
             converted = await c.post(f"{_BASE}/legacy-sheet/convert", params={"project_id": gid},
                                      json={"year": Y, "entry_type": "internal_ar_ap"})
             assert converted.status_code == 200 and converted.json()["created"] == 2
-            assert await committed_count() == 3, "转入已提交"
+            assert await committed_count() == 2, "转入已提交"
             kinds = {r["origin"]: r["entry_type"] for r in (await c.get(f"{_BASE}/tree-lines", params={"project_id": gid})).json()["rows"]}
-            assert kinds == {ORIGIN_INTERNAL_ARAP: "internal_ar_ap", "legacy_sheet": "internal_ar_ap"}
+            assert kinds == {"legacy_sheet": "internal_ar_ap"}
 
             bad = await c.post(f"{_BASE}/generate-from-worksheet", params={"project_id": gid},
-                               json={**_payload(), "origins": ["legacy_sheet"]})
+                               json={**_payload(dry_run=True), "origins": ["legacy_sheet"]})
             assert bad.status_code == 422, "旧版来源只能走转入端点"
             dup = await c.post(f"{_BASE}/generate-from-worksheet", params={"project_id": gid},
-                               json={**_payload(), "groups": _payload()["groups"] * 2})
+                               json={**_payload(dry_run=True), "groups": _payload()["groups"] * 2})
             assert dup.status_code == 400 and "来源键重复" in dup.json()["detail"]
             standalone = await c.get(f"{_BASE}/tree-lines", params={"project_id": str(b_id)})
             assert standalone.status_code == 400 and "只有合并报表项目" in standalone.json()["detail"]

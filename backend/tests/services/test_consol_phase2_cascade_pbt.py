@@ -419,7 +419,7 @@ class TestRefreshNotesExclusive:
         project_id, year = uuid4(), 2025
         order: list[str] = []
 
-        async def fake_refresh(_db, pid, yr, *, context=None, tree=None, basis=None):
+        async def fake_refresh(_db, pid, yr, *, context=None, tree=None, basis=None, **_kw):
             order.append("refresh")
             return _note_stats()
 

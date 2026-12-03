@@ -96,18 +96,19 @@ async def test_eh4_no_identifiers_passes():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_q4_elimination_approved_triggers_both_recalcs():
-    """ELIMINATION_APPROVED handler → 合并推送 → recalc_full(worksheet) + recalculate_trial 均被调用。
+async def test_q4_elimination_approved_enqueues_operation():
+    """ELIMINATION_APPROVED handler → 持久合并 operation（耐久队列，942dc6412 起）。
 
-    spec consol-elimination-single-source-push 起 handler 经推送服务（差额表 → 试算 → 报表 → 附注标记），
-    推送编排真跑（真 SQLite 会话），只把两步重算换成探针，验证两步都被调且推送运行落库为成功。
+    口径更新（2026-12-02）：handler 不再同步跑 recalc_full / recalculate_trial —— 事件只入队
+    ``request_operation``（幂等键 elimination:{trigger}:{source_id}）并唤醒 worker，重算由
+    ``consol_operation_worker`` 消费。本用例真建 SQLite 库验证 operation 落库。
     """
     import sqlalchemy as sa
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
     import tests.conftest  # noqa: F401  注册全部模型
     from app.models.base import Base
-    from app.models.consol_push_models import ConsolPushRun
+    from app.models.consol_operation_models import ConsolOperation
     from app.models.core import Project
     from app.services import consol_elimination_recalc_handler as h
 
@@ -124,18 +125,15 @@ async def test_q4_elimination_approved_triggers_both_recalcs():
 
         event = MagicMock(project_id=pid, year=2025)
         with patch("app.core.database.async_session", factory), \
-             patch("app.services.consol_worksheet_engine.recalc_full",
-                   new=AsyncMock(return_value={"node_count": 3, "account_count": 0, "orphan_entries": []})) as m_ws, \
-             patch("app.services.consol_trial_service.recalculate_trial", new=AsyncMock(return_value=[])) as m_tr:
+             patch("app.core.worker_wakeup.wake_worker") as m_wake:
             await h.handle_elimination_approved(event)
+        m_wake.assert_called_once_with("consol_operation_worker")
 
-        m_ws.assert_awaited_once()
-        m_tr.assert_awaited_once()
-        assert m_ws.await_args.args[1:] == (pid, 2025) and m_tr.await_args.args[1:] == (pid, 2025)
         async with factory() as db:
-            run = (await db.execute(sa.select(ConsolPushRun))).scalar_one()
-        assert (run.trigger_source, run.status) == ("elimination_approved", "succeeded")
-        assert [s["step"] for s in run.steps] == ["worksheet", "trial", "report", "notes"]
+            op = (await db.execute(sa.select(ConsolOperation))).scalar_one()
+        assert op.project_id == pid and op.year == 2025
+        assert op.operation_type == "push"
+        assert op.idempotency_key.startswith(f"elimination:elimination_approved:")
     finally:
         await engine.dispose()
 

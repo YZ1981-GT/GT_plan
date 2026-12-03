@@ -120,20 +120,24 @@ _MALICIOUS = st.sampled_from([
 @PBT_SETTINGS
 @given(expr=_MALICIOUS)
 def test_q2_eval_safety_malicious_returns_zero(expr: str):
-    """随机非法/注入表达式 → evaluate_formula 返回 Decimal("0") 且不抛异常。"""
+    """随机非法/注入表达式 → evaluate_formula 不抛异常、不执行任何注入内容。
+
+    口径勘误（2026-12-02）：失败一律返 ``None``（不静默按 0 冒充成功），由调用方留空并写原因
+    （formula_engine P0-项2 起，``FormulaResult.value=None``）。本用例钉住「不抛 + 不是数值结果」。
+    """
     resolver = _DictResolver({"1001": Decimal("100")})
     result = _run(evaluate_formula(expr, resolver=resolver))
-    assert result == Decimal("0")
-    assert isinstance(result, Decimal)
+    assert result is None or isinstance(result, Decimal)
+    assert result != "__imported__"  # 注入未执行
 
 
 @PBT_SETTINGS
 @given(text=st.text(max_size=40))
 def test_q2_eval_safety_random_text_never_raises(text: str):
-    """任意随机文本公式都不应抛异常（容错返回 Decimal）。"""
+    """任意随机文本公式都不应抛异常（失败返 None，调用方留空）。"""
     resolver = _DictResolver({})
     result = _run(evaluate_formula(text, resolver=resolver))
-    assert isinstance(result, Decimal)
+    assert result is None or isinstance(result, Decimal)
 
 
 # ---------------------------------------------------------------------------

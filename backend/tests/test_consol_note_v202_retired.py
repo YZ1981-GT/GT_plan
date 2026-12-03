@@ -101,7 +101,9 @@ def _statements(sql: str) -> list[str]:
 
 def test_v208_drops_column_first_then_tables_and_r208_recreates_them() -> None:
     migrations = _BACKEND / "migrations"
-    v208 = _statements((migrations / "V208__retire_consol_note_v202.sql").read_text(encoding="utf-8"))
+    # 迁移号勘误（2026-12-02 复盘）：retire_consol_note_v202 实际按 V253/R253 落库
+    # （V208 号位已被 gt_qwen37_max preset 占用，共享库 schema_version 亦以 V253 登记）
+    v208 = _statements((migrations / "V253__retire_consol_note_v202.sql").read_text(encoding="utf-8"))
     assert v208 == [
         "ALTER TABLE consol_note_mapping_rule DROP COLUMN IF EXISTS promoted_to_template_id",
         "DROP TABLE IF EXISTS consol_note_value_confirmation",
@@ -109,7 +111,7 @@ def test_v208_drops_column_first_then_tables_and_r208_recreates_them() -> None:
         "DROP TABLE IF EXISTS consol_note_structure_lock",
         "DROP TABLE IF EXISTS consol_note_mapping_rule_template",
     ]
-    r208 = (migrations / "R208__retire_consol_note_v202.sql").read_text(encoding="utf-8")
+    r208 = (migrations / "R253__retire_consol_note_v202.sql").read_text(encoding="utf-8")
     v202 = (migrations / "V202__consol_note_mapping_reuse_and_reference.sql").read_text(encoding="utf-8")
     # 回滚按 V202 原样重建：建表 / 建索引 / 加列语句逐条一致
     assert _statements(r208) == _statements(v202)
