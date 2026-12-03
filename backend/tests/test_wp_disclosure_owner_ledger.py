@@ -156,7 +156,7 @@ def _result(**overrides) -> dict:
     ("semantic", "message"),
     [
         ({"blocked_by_manual_override": True}, "人工覆盖保护"),
-        ({"skipped": True, "reason": "section_not_applicable_to_report_scope"}, "未同步"),
+        ({"skipped": True, "reason": "manual_values_never_synced"}, "未同步"),
         ({"row_scope_unresolved": ["外币货币性项目"],
           "row_scope_unresolved_reasons": {"外币货币性项目": "模板缺段首码"}}, "模板缺段首码"),
     ],
@@ -189,6 +189,25 @@ async def test_strict_batch_rolls_back_every_semantic_noop(monkeypatch, semantic
     db.commit.assert_not_awaited()
     db.rollback.assert_awaited_once()
 
+
+@pytest.mark.asyncio
+async def test_strict_batch_scope_not_applicable_is_skipped_not_rollback(monkeypatch):
+    """章节不属于本项目口径（单体项目的「子公司基本情况」）只算跳过，同批其他章节照常同步。"""
+    db = MagicMock(spec=AsyncSession)
+    db.commit = AsyncMock()
+    db.rollback = AsyncMock()
+    seq = [_result(skipped=True, reason="section_not_applicable_to_report_scope"), _result()]
+    single = AsyncMock(side_effect=seq)
+    monkeypatch.setattr(service, "sync_from_workpaper", single)
+    items = [{"sheet_name": "附注披露信息（国企）", "section_id": sid, "sub_table_data": {"表": []},
+              "owner_key": "G7:soe", "replace_owned_tables": True} for sid in ("七、1", "八、18")]
+    out = await service.sync_batch_from_workpaper(
+        db, PROJECT_ID, wp_id=WP_ID, current_standard="soe", items=items,
+        user=MagicMock(id=USER_ID), year=2025, require_all_applied=True)
+    assert out["sections_synced"] == 2 and single.await_count == 2
+    assert out["results"][0]["skipped"] is True
+    db.commit.assert_awaited_once()
+    db.rollback.assert_not_awaited()
 
 @pytest.mark.asyncio
 async def test_strict_batch_passes_owner_contract_and_commits_once(monkeypatch):

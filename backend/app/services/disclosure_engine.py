@@ -2113,6 +2113,7 @@ class DisclosureEngine:
         from app.services.note_source_resolvers import (
             dispatch_resolver,
             resolve_formula,
+            resolver_miss_detail,
         )
         from app.services.note_template_bindings_loader import (
             get_binding_for_section,
@@ -2318,7 +2319,7 @@ class DisclosureEngine:
                                 section_attempted = True
                                 new_val = await dispatch_resolver(cell_binding, ctx)
                                 if new_val is None:
-                                    message = f"{section}：数据解析器未返回结果"
+                                    message = f"{section}：数据解析器未返回结果" + resolver_miss_detail(label, cell_binding)
                                     report.errors.append(message)
                                     report.error_details.append({
                                         "section": section,

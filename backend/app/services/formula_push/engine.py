@@ -37,6 +37,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.formula_push_models import FormulaPushRun, FormulaPushState
 from app.services.formula_warnings import collect as collect_formula_warnings, messages as formula_warning_messages
 from app.services.formula_push import note_row_insert, note_total_push, note_writer
+from app.services.formula_push.js_compat import read_number
 from app.services.formula_push.bindings import get_binding, supported_wp_codes
 from app.services.formula_push.persistence import (
     execute_and_commit as _execute_and_commit,
@@ -793,7 +794,9 @@ async def _push_note(
             if index is None:
                 # spec: formula-push-note-row-matching · 需求 1.2
                 # 延迟记录：合计行兜底成功后将重分类为 fallback_to_total
-                pending_row_skips.append((addr, f"附注「{table_name}」表中没有「{row['note_label']}」行（公式推送不新建行）",
+                _val = read_number(row.get(value_key)) if row.get(f"{value_key}_resolved") else None
+                _why = "取数为 0，按实际内容出行，不补空行" if _val in (None, 0) else "公式推送不新建行"
+                pending_row_skips.append((addr, f"附注「{table_name}」表中没有「{row['note_label']}」行（{_why}）",
                                           field_name))
             elif collided:
                 ctx.skip(rule.rule_id, "note", "note", addr,

@@ -1,7 +1,7 @@
 {
   "version": "2026-1",
   "auto_generated": true,
-  "generated_at": "2026-12-03T13:47:42.115137",
+  "generated_at": "2026-12-03T19:56:57.913651",
   "generator": "scripts/generate_note_template_bindings.py",
   "coverage_note": "自动生成版本（前置 P-1 未完成）；50+ 变动表 binding 待审计师手工标注。本版仅自动绑定 期末/期初/上年/账龄/账面/原值/折旧/减值 等可静态推导列；本期增减/计提比例/公式列均留 manual placeholder + todo。",
   "valid_sources": [
@@ -23788,7 +23788,8 @@
                     "1141"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -58604,7 +58605,8 @@
                     "1141"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "carrying_value": {
                   "source": "trial_balance",
@@ -58613,7 +58615,8 @@
                     "1141"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "impairment_provision_col5": {
                   "source": "trial_balance",
@@ -58622,7 +58625,8 @@
                     "1141"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 },
                 "carrying_value_col6": {
                   "source": "trial_balance",
@@ -58631,7 +58635,8 @@
                     "1141"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },

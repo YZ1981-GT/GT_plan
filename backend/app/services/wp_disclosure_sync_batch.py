@@ -72,6 +72,10 @@ async def run_sync_batch_from_workpaper(
             if require_all_applied:
                 if result.get("blocked_by_manual_override"):
                     raise ValueError(f"附注 {section_id} 被整节人工覆盖保护拦截")
+                if result.get("skipped") and result.get("reason") == "section_not_applicable_to_report_scope":
+                    # 章节本来就不属于本项目口径（如单体项目的「子公司基本情况」）：不是失败，也不能因它让同批其他章节整批回滚
+                    results.append(result)
+                    continue
                 if result.get("skipped"):
                     # 写入归属拒绝接管时 reason 是代码，中文原因在 blocked_writes（spec formula-writer-ownership-and-stale §13）
                     reason = next((str(b["reason"]) for b in result.get("blocked_writes") or [] if b.get("reason")),

@@ -37,3 +37,9 @@
 - [x] 23. 放开 C24 / 批量建项 / 自定义底稿显示扫描上限（R10）；`test_row_caps_lifted_round3.py`；`ALLOWED_LITERAL` 清空；前端提示文字与 C24 旧格式读取循环去掉 500
 - [x] 24. 逐项目测试：【测试】四个项目离屏全部刷新（含写入）后空行普查，安徽 11 → 8（余 八、93 受限资产的按段占位行，属行级合并的段结构，不动）；真实项目只读：7 个项目公式推送试运行均无失败；模拟修剪的待清理行数见 design §7（真实项目未写入，待用户放行）
 - [x] 25. INDEX / CATALOG / 三件套更新、提交推送
+## 批 6 第四轮（R11）
+- [x] 26. 严格批量同步遇口径不适用章节只跳过（R11.1）；`test_wp_disclosure_owner_ledger.py` 原参数改为 `manual_values_never_synced` 仍整批回滚，新增「口径不适用不回滚」用例
+- [x] 27. 取数无结果报错带行 / 来源 / 科目（R11.2）；华氏八、32 根因 = 项目没有 1141 科目且绑定未声明缺码归零
+- [x] 28. 生成器 `_MISSING_AS_ZERO_TABLES` 加「其他非流动资产」，重生成 `note_template_bindings.json`（仅 4 格加 `missing_policy`）（R11.3）；守卫白名单同步
+- [x] 29. 推送跳过文案按取数值区分（R11.4）；刷新响应加 `blocked_writes_summary`（R11.5）；`test_note_refresh_review_fixes.py` 3 例
+- [x] 30. 实测：和平药房 2025 刷新 76 同步 / 14 失败 → 90 同步 / 0 失败，华氏八、32 报错消除，三个真实项目空行普查仍为 0（八、93 按段占位行除外）；INDEX / CATALOG、提交推送

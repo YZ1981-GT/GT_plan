@@ -227,6 +227,28 @@ def _top_level_mirror(table_data: dict[str, Any], row: dict[str, Any]) -> dict[s
     return top[idx] if top[idx].get("label") == row.get("label") else None
 
 
+def summarize_blocked_writes(blocked: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """把被拒写入分成「设计内」和「需要看」两类（additive，原 ``blocked_writes`` 不变）。
+
+    ``inactive_container``：章节已由底稿披露表同步、模板表格被投影覆盖，刷新本来就不该写它 ⇒ 设计内，只列章节号；
+    其余原因（推送格、未登记、人工值）才是用户可能要处理的，按原因计数。
+    """
+    covered: list[str] = []
+    by_reason: dict[str, int] = {}
+    for item in blocked or []:
+        code = str(item.get("reason_code") or "")
+        if code == "inactive_container":
+            section = str(item.get("section") or "")
+            if section and section not in covered:
+                covered.append(section)
+        else:
+            by_reason[code or "unknown"] = by_reason.get(code or "unknown", 0) + 1
+    return {
+        "projection_covered_sections": covered,
+        "needs_attention": by_reason,
+        "needs_attention_count": sum(by_reason.values()),
+    }
+
 class NoteWpMappingService:
     """附注-底稿映射服务"""
 
@@ -335,6 +357,7 @@ class NoteWpMappingService:
             "errors": report.errors,
             "error_details": report.error_details,
             "blocked_writes": report.blocked_writes,
+            "blocked_writes_summary": summarize_blocked_writes(report.blocked_writes),
             **formulas,
         }
 
@@ -369,6 +392,7 @@ class NoteWpMappingService:
             "errors": report.errors,
             "error_details": report.error_details,
             "blocked_writes": report.blocked_writes,
+            "blocked_writes_summary": summarize_blocked_writes(report.blocked_writes),
             **formulas,
         }
 

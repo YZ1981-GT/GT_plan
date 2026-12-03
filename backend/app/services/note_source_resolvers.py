@@ -1059,6 +1059,23 @@ async def dispatch_resolver(
         return None
 
 
+
+def resolver_miss_detail(label: Any, binding: dict[str, Any]) -> str:
+    """取数无结果时说清是哪一行、哪个来源 / 科目（原先只有「数据解析器未返回结果」，无从下手）。"""
+    parts: list[str] = []
+    if label:
+        parts.append(f"行「{label}」")
+    source = binding.get("source")
+    if source:
+        parts.append(f"来源 {source}")
+    codes = binding.get("account_codes")
+    if codes:
+        parts.append("科目 " + "、".join(str(c) for c in codes))
+    if source == "trial_balance" and codes and binding.get("missing_policy") != "zero":
+        parts.append("试算表中没有该科目且未声明缺码归零")
+    return f"（{'，'.join(parts)}）" if parts else ""
+
+
 __all__ = [
     "SOURCE_RESOLVERS",
     "VALID_SOURCES",
@@ -1071,4 +1088,5 @@ __all__ = [
     "resolve_prior_year_note",
     "resolve_trial_balance",
     "resolve_wp_data",
+    "resolver_miss_detail",
 ]
