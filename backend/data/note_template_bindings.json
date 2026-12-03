@@ -1,7 +1,7 @@
 {
   "version": "2026-1",
   "auto_generated": true,
-  "generated_at": "2026-12-03T19:56:57.913651",
+  "generated_at": "2026-12-03T21:41:33.300056",
   "generator": "scripts/generate_note_template_bindings.py",
   "coverage_note": "自动生成版本（前置 P-1 未完成）；50+ 变动表 binding 待审计师手工标注。本版仅自动绑定 期末/期初/上年/账龄/账面/原值/折旧/减值 等可静态推导列；本期增减/计提比例/公式列均留 manual placeholder + todo。",
   "valid_sources": [
@@ -33417,7 +33417,8 @@
                     "1012"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33431,7 +33432,8 @@
                     "1121"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33445,7 +33447,8 @@
                     "1122"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33459,7 +33462,8 @@
                     "1124"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33478,7 +33482,8 @@
                     "1461"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33493,7 +33498,8 @@
                     "1602"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33508,7 +33514,8 @@
                     "1702"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },
@@ -33522,7 +33529,8 @@
                     "1604"
                   ],
                   "mode": "auto",
-                  "agg": "sum"
+                  "agg": "sum",
+                  "missing_policy": "zero"
                 }
               }
             },

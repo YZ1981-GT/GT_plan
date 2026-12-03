@@ -142,6 +142,7 @@ _NO_BINDING_ROW_TYPES: set[str] = {"header_label"}
 # 必须由 binding 显式声明，resolver 不再把所有缺码一律当 0（错码仍 fail-closed）。
 _MISSING_AS_ZERO_TABLES: set[str] = {
     "油气资产",
+    "所有权和使用权受到限制的资产",  # 受限资产各行：项目没有该科目 = 没有这类受限资产
     "其他非流动资产",  # 合同资产行：项目没有 1141 科目 = 没有合同资产，不是取数失败
     "外币货币性项目",
     "筹资活动产生的各项负债的变动情况",
