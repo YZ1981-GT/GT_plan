@@ -14,6 +14,7 @@ Requirements: 5.2, 5.4, 7.7
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 #: 4201 库存股（客户科目表实证）。🔴 2026-10-24 前写 4002 —— 客户科目表里是「资本公积」，
 #: tb-seed 取到的是资本公积余额（spec formula-fetch-followup-defect-closure R1.4）。
 _M3_ACCOUNT_CODE = fallback_code_of("M3")
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

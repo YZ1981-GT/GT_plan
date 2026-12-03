@@ -113,6 +113,10 @@ class SyncFromWorkpaperResponse(BaseModel):
         default_factory=list,
         description="写入归属被拒的格（spec formula-writer-ownership-and-stale design §13）",
     )
+    pruned_rows: dict[str, int] = Field(
+        default_factory=dict,
+        description="按实际内容出行去掉的金额全空 / 全零行数 {表名: 行数}（spec disclosure-dynamic-rows-from-workpaper R8）",
+    )
 
 
 class SyncBatchItem(BaseModel):

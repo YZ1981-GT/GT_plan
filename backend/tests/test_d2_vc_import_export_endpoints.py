@@ -343,11 +343,11 @@ def test_import_data_returns_empty_shape_when_no_standard_sheet_is_present(
     assert response.json() == {"sheets": {}, "warnings": []}
 
 
-def test_import_data_truncates_recognized_sheet_at_5000_rows_with_chinese_warning(
+def test_import_data_keeps_every_row_beyond_former_5000_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """单个标准工作表超过 5000 行时只回传前 5000 行和可见中文警告。"""
-    source_rows = [[f"第{row_index}行"] for row_index in range(subject.MAX_IMPORT_ROWS + 1)]
+    """原 5000 行上限已放开（app.core.import_limits）：6000 行全部回传、没有截断警告。"""
+    source_rows = [[f"第{row_index}行"] for row_index in range(6000)]
     content = _xlsx_bytes({subject.SHEET_CURRENT: source_rows})
 
     with _client(monkeypatch, _allowing_gate([])) as client:
@@ -355,10 +355,8 @@ def test_import_data_truncates_recognized_sheet_at_5000_rows_with_chinese_warnin
 
     assert response.status_code == 200
     body = response.json()
-    assert body["sheets"] == {subject.SHEET_CURRENT: source_rows[:subject.MAX_IMPORT_ROWS]}
-    assert body["warnings"] == [
-        f"工作表“{subject.SHEET_CURRENT}”超过 {subject.MAX_IMPORT_ROWS} 行，只读取前 {subject.MAX_IMPORT_ROWS} 行"
-    ]
+    assert body["sheets"] == {subject.SHEET_CURRENT: source_rows}
+    assert body["warnings"] == []
 
 
 def test_export_data_then_import_preserves_both_zones_and_formula_text(

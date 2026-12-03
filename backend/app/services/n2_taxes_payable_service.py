@@ -19,6 +19,7 @@ Requirements: 4~8, 12.1-12.4
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -379,7 +380,7 @@ async def get_cross_wp_summary(project_id: str, db: Any) -> dict[str, Any]:
 # 导入导出配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # N2 各sheet导出配置（多税种分sheet导出）
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {

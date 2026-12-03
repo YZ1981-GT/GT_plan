@@ -31,7 +31,6 @@ const DATA_KEY = 'G6-2-rows'
 const BALANCE_SHEET_DATE_KEY = 'G6-2-balance-sheet-date'
 const NOTE_KEY = 'G6-2-detail-audit-note'
 const CONCLUSION_KEY = 'G6-2-detail-audit-conclusion'
-const MAX_ROWS = 500
 
 export type G6InvestCategory = '企业债' | '国债' | '金融债' | '公司债' | '其他'
 
@@ -595,7 +594,6 @@ export function useG6MainDetail(opts: UseG6MainDetailOptions) {
 
   async function addRow(): Promise<void> {
     if (opts.isReadonly.value) return
-    if (rows.value.length >= MAX_ROWS) return
     try {
       const { value } = await ElMessageBox.prompt('请输入投资项目名称', '新增投资项目', {
         confirmButtonText: '确定',

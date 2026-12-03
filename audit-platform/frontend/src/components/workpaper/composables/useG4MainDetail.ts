@@ -145,7 +145,6 @@ export type G4DetailTotals = Record<string, number>
 
 const DATA_KEY = 'G4-2-rows'
 const BALANCE_SHEET_DATE_KEY = 'G4-2-balance-sheet-date'
-const MAX_ROWS = 500
 
 export const G4_INVEST_CATEGORY_OPTIONS = [
   '企业债', '国债', '金融债', '公司债', '其他',
@@ -564,10 +563,6 @@ export function useG4MainDetail(opts: UseG4MainDetailOptions) {
 
   async function addRow() {
     if (opts.isReadonly.value) return
-    if (rows.value.length >= MAX_ROWS) {
-      ElMessageBox.alert(`明细行已达上限（${MAX_ROWS}行），无法继续新增。`, '提示')
-      return
-    }
     try {
       const { value } = await ElMessageBox.prompt('请输入投资项目名称', '新增明细行', {
         confirmButtonText: '确定',

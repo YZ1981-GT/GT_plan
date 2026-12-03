@@ -311,6 +311,8 @@ class TestCharacterizationMetadataKeys:
             "created", "revived", "blocked_by_manual_override", "texts_synced",
             "row_scoped_tables", "row_scope_unresolved",
             "row_scope_unresolved_reasons", "push_kept", "blocked_writes",
+            # 2026-12-03 additive `pruned_rows`（spec disclosure-dynamic-rows-from-workpaper R8）：按实际内容出行去掉的空行数
+            "pruned_rows",
         }
         # 无 `_row_scope` 的载荷三者恒为空（Property 1 的另一面）
         assert result["row_scoped_tables"] == []

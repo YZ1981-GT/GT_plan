@@ -16,6 +16,7 @@ Requirements: 4.1, 5.2, 11.3
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -43,7 +44,7 @@ router = APIRouter(prefix="/api/workpapers/{wp_id}/l3", tags=["L3 长期借款"]
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {
     "L3-2", "L3-4", "L3-5", "L3-6", "L3-7", "L3-8",

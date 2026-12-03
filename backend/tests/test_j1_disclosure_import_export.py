@@ -583,7 +583,8 @@ def test_missing_sheet_is_skipped_not_error():
     assert texts[key] == "仅导入文本"
 
 
-def test_row_limit_truncates_with_warning():
+def test_rows_beyond_former_500_limit_are_all_imported():
+    """原 500 行上限已放开（app.core.import_limits）：1200 行全部导入、不报截断。"""
     from openpyxl import Workbook as _Wb
 
     blk = next(b for b in mod._LISTED_BLOCKS if b.suffix == "summary")
@@ -591,11 +592,11 @@ def test_row_limit_truncates_with_warning():
     ws = wb.active
     ws.title = blk.sheet
     ws.append(list(mod.headers_of("listed")))
-    for i in range(mod.ROW_LIMIT + 10):
+    for i in range(1200):
         ws.append([f"x-{i}", f"行{i}", 0, 1, 0, 0, None])
     rows, warns, _f = mod._import_rows(_reload(wb)[blk.sheet], blk, "listed")
-    assert len(rows) == mod.ROW_LIMIT
-    assert any("截断" in w for w in warns)
+    assert len(rows) == 1200
+    assert not any("截断" in w for w in warns)
 
 
 def test_serialize_rows_matches_frontend_shape():

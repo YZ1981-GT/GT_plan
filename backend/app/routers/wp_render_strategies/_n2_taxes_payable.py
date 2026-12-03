@@ -238,6 +238,19 @@ _LABEL_SORT_ORDER: dict[str, int] = {
 }
 
 
+def _dynamic_tax_label(account_name: str | None) -> str:
+    """认不出税种的 2221 子科目 → 行名：去掉「应交税费_」层级前缀与「应交」字样；空或本身就是「其他」→「其他」。"""
+    name = (account_name or "").strip()
+    for sep in ("_", "-", "—", "/", "\\"):
+        if sep in name:
+            name = name.rsplit(sep, 1)[-1].strip()
+    if name in ("应交税费", "其他", "其它"):
+        return _CLASSIFY_KEY_TO_LABEL["other"]
+    if name.startswith("应交") and len(name) > 2:
+        name = name[2:]
+    return name or _CLASSIFY_KEY_TO_LABEL["other"]
+
+
 def _credit_signed(balance: Any, direction: Any) -> float:
     """应交税费子科目余额按贷方为正：借方余额（待认证 / 待抵扣进项税额、多交税金）为负。
 
@@ -245,8 +258,9 @@ def _credit_signed(balance: Any, direction: Any) -> float:
     【测试】安徽 2221 各税种合计 7,647,515.73 而科目余额是借方 1,270,034.29（spec disclosure-dynamic-rows-from-workpaper
     R3）。方向缺失时按贷方（旧口径）。
     """
-    amount = abs(_parse_num(balance))
-    return -amount if str(direction or "").strip().lower() == "debit" else amount
+    from app.services.balance_sign import signed_balance
+
+    return signed_balance(balance, direction, normal_side="credit")
 
 
 async def _build_adjudication_prefill(
@@ -311,10 +325,17 @@ async def _build_adjudication_prefill(
             leaves = list(rows)
         for r in leaves:
             tt = _classify_tax_type(r.account_name)
-            # classifyKey → 源模板 label；未登记的 key 兜底用科目名（保证不丢数据）
-            label = _CLASSIFY_KEY_TO_LABEL.get(tt) or (r.account_name or "其他")
             opening = _credit_signed(r.opening_balance, getattr(r, "opening_direction", None))
             closing = _credit_signed(r.closing_balance, getattr(r, "closing_direction", None))
+            if tt == "other":
+                # 认不出税种的子科目按自身名称出行（待认证 / 待抵扣进项税额、环境保护税…），不再并进「其他」；
+                # 两期都为零的不出行（spec disclosure-dynamic-rows-from-workpaper R7）
+                label = _dynamic_tax_label(r.account_name)
+                if label != _CLASSIFY_KEY_TO_LABEL["other"] and opening == 0 and closing == 0:
+                    continue
+            else:
+                # classifyKey → 源模板 label；未登记的 key 兜底用科目名（保证不丢数据）
+                label = _CLASSIFY_KEY_TO_LABEL.get(tt) or (r.account_name or "其他")
             slot = by_label.get(label)
             if slot is None:
                 slot = {

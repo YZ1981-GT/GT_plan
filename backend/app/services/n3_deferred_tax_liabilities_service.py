@@ -18,6 +18,7 @@ Requirements: 4.1-4.4, 6.6
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -363,7 +364,7 @@ async def get_cross_wp_total(
 # 导入导出配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # N3 各sheet导出配置（明细表N3-2为主要动态行导入导出目标）
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {

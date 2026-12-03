@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -74,7 +75,7 @@ def _export_d7_2_row_dynamic(data: dict, segments: list[Any]) -> list:
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {"D7-1", "D7-2", "D7-3", "D7-4", "D7-5", "D7-6", "D7-7-period", "D7-7-post"}
 
@@ -1038,5 +1039,5 @@ def _get_d7_guidance_text(sheet_code: str) -> list[str]:
         "", "1. 按表头列名依次填写各字段数据。",
         "2. 金额列填写数值（正数），无需添加千分位。",
         "3. 请勿修改表头（第1行列名），否则导入时会校验失败。",
-        "4. 空行将被自动跳过，最多支持500行数据。",
+        "4. 空行将被自动跳过，行数不限。",
     ]

@@ -40,6 +40,7 @@ from app.services.note_shared_table_segments import (
     stamp_baseline_rows,
     template_rows,
 )
+from app.services.note_dynamic_rows import prune_note_table_data as _prune_synced
 from app.services.note_sub_table_projector import normalize_sub_table_data
 from app.services.note_write_ownership import WriteGate, takeover_skip_result
 from app.services.wp_disclosure_derived_tables import (
@@ -1066,6 +1067,9 @@ async def sync_from_workpaper(
             table_data=new_table_data, touched=set(clean_sub_table_data) | derived_tables, gate=gate,
         )
 
+    # ── 按实际内容出行：分类表里金额全空 / 全零的预置行不进附注（推送格已回填；行级合并表不动） ──
+    pruned_rows = _prune_synced(new_table_data, set(clean_sub_table_data or {}) - derived_tables, set(row_scopes))
+
     # ── 叙述段按 `section` 浅合并（原实现是整列表替换）──────────────────────
     #   多循环共用同一附注章节时（G2/G3/K1 共用 五、8/八、9），整替换会让
     #   K1 录的 10 段说明被 G2 的一段整体覆盖。删除走显式 `_removed_text_sections`。
@@ -1252,6 +1256,7 @@ async def sync_from_workpaper(
         # additive：公式推送写过、本次同步来的值与之不同而保持推送值的格（以试算表审定数为准；R3）
         "push_kept": push_kept,
         "blocked_writes": gate.blocked_writes,  # 写入归属被拒的格（design §13）
+        "pruned_rows": pruned_rows,  # additive：按实际内容出行去掉的空行数 {表名: 行数}
     }
 
 
@@ -1523,6 +1528,7 @@ class WpDisclosureSyncService:
                 db, project_id=project_id, year=target_year, section=section_id,
                 table_data=existing_table_data, touched=incoming_sub.keys(), gate=gate,
             )
+        _prune_synced(existing_table_data, set(incoming_sub or {}), set(html_row_scopes or {}))  # 按实际内容出行（同上）
 
         note.table_data = existing_table_data
         from app.services.stale_state import StaleSource, clear_note_stale

@@ -12,6 +12,7 @@ Spec: .kiro/specs/d1-disclosure-note/
 Tasks: 10.1
 Requirements: 14.1, 14.2, 14.3, 14.4, 14.5
 """
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import uuid
@@ -40,7 +41,7 @@ router = APIRouter(prefix="/api/workpapers", tags=["D1附注披露导入导出"]
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 VALID_VARIANTS = frozenset({'listed', 'soe'})
-MAX_IMPORT_ROWS = 200
+MAX_IMPORT_ROWS = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # 🔴 列名必须与**界面**和**附注模板**三方一致（`d1NoteSectionMap.ts` 是列头单一真源）：
 #    「种类」而非「票据种类」、「期末终止确认金额」带「期末」前缀、

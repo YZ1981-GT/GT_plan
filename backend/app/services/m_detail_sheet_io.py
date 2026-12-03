@@ -15,6 +15,7 @@ SQL 只用 PostgreSQL 与 SQLite 共有的语法；本模块只执行语句、�
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -36,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = logging.getLogger(__name__)
 
 #: 单次导入的数据行上限（与平台其余导入一致）
-ROW_LIMIT = 500
+ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 #: 上传文件大小上限
 MAX_FILE_BYTES = 10 * 1024 * 1024
 #: 表头只在前若干行里找（允许文件顶部有标题行）
@@ -461,7 +462,7 @@ def _write_guide(wb: Workbook, specs: Sequence[DetailSheetSpec], warnings: Seque
             f"1. 第 1 行是表头，列名请勿修改；「{spec.key_column.header}」每行必填。",
             "2. 金额列填数字，可带千分位；空白按 0 处理，(123) 表示负数。",
             "3. 「合计」「小计」行由系统按明细计算，导入时自动跳过。",
-            f"4. 导入为整表替换：文件中的行会替换该明细表现有的全部行，单次最多 {ROW_LIMIT} 行。",
+            "4. 导入为整表替换：文件中的行会替换该明细表现有的全部行，行数不限。",
             "5. 浅色表头的列是公式列（只在「导出数据」中出现），导入时忽略，界面按同一公式重算。",
         ]
         lines += [f"   · {rule}" for rule in spec.guidance]

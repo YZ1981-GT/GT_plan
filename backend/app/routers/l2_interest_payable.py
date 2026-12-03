@@ -14,6 +14,7 @@ Requirements: 6.5
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import inspect
 import io
 import json
@@ -47,7 +48,7 @@ router = APIRouter(prefix="/api/l2-interest-payable", tags=["l2-interest-payable
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SHEET_NAME = "L2-2 明细表"
 

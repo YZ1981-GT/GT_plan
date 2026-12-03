@@ -127,21 +127,31 @@ def aggregate_by_slot(
     classify: Callable[[str | None], str],
     *,
     absolute: bool = False,
+    normal_side: str | None = None,
 ) -> dict[str, dict[str, float]]:
     """叶子行 → ``{槽: {opening, closing}}``；全零槽跳过。
 
     Args:
         classify: 子科目名 → 槽键。
-        absolute: 负债类开启 —— 活体实测 `2901` 期末同时存在 `-233512.19`（负数约定）
-            与 `200530.32`（绝对值约定）两种符号口径，统一归一为披露口径正数。
+        normal_side: ``"credit"`` / ``"debit"`` —— 按行上的 ``*_direction`` 取正负（正常方向为正、反向余额为负，
+            ``app.services.balance_sign``）。递延所得税负债传 ``"credit"``：原先一律 ``abs()``，借方余额的子科目
+            也当贷方加进来（spec disclosure-dynamic-rows-from-workpaper R6）。
+        absolute: 旧口径（取绝对值）；``normal_side`` 给了就不用它。
     """
+    from app.services.balance_sign import row_balances
+
     norm: Callable[[float], float] = abs if absolute else (lambda v: v)
     agg: dict[str, dict[str, float]] = {}
     for r in rows:
         slot = classify(getattr(r, "account_name", None))
         cell = agg.setdefault(slot, {"opening": 0.0, "closing": 0.0})
-        cell["opening"] += norm(parse_num(getattr(r, "opening_balance", None)))
-        cell["closing"] += norm(parse_num(getattr(r, "closing_balance", None)))
+        if normal_side in ("debit", "credit"):
+            opening, closing = row_balances(r, normal_side=normal_side)  # type: ignore[arg-type]
+        else:
+            opening = norm(parse_num(getattr(r, "opening_balance", None)))
+            closing = norm(parse_num(getattr(r, "closing_balance", None)))
+        cell["opening"] += opening
+        cell["closing"] += closing
     return {
         slot: {"opening": round(v["opening"], 2), "closing": round(v["closing"], 2)}
         for slot, v in agg.items()

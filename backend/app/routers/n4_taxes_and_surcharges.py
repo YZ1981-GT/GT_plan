@@ -15,6 +15,7 @@ Requirements: 3.4
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -46,7 +47,7 @@ router = APIRouter(
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # 支持导入导出的sheet（动态行表格）
 _SUPPORTED_SHEETS: set[str] = {"N4-2"}
@@ -179,7 +180,7 @@ def _create_template_wb(sheet_code: str) -> Workbook:
         "  - 合计行须与审定表N4-1发生额合计一致",
         "  - 差异=本期税额-N2计提额，非零需说明原因",
         "",
-        f"最大{_ROW_LIMIT}行，超出截断。",
+        "行数不限，文件中的全部数据行都会导入。",
     ]
     for line in guidance_lines:
         ws_guide.append([line])

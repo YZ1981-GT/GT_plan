@@ -6,11 +6,12 @@ POST /api/workpapers/{wp_id}/d2/import-data?sheet=D2-2
 
 使用 openpyxl 生成/解析 xlsx。
 格式校验：列名不匹配时返回 400 + 错误列名列表。
-行数限制：超500行截断 + 返回警告摘要。
+行数不限（app.core.import_limits）。
 支持 D2-1/D2-2/D2-3/D2-4/D2-6/D2-7/D2-9/D2-10/D2-11/D2-12 十个sheet。
 
 Requirements: 19.1-19.7
 """
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 from typing import Any
@@ -59,7 +60,7 @@ VALID_SHEETS = frozenset({
     *_D2_DISCLOSURE_SHEETS.keys(),
 })
 
-MAX_IMPORT_ROWS = 500
+MAX_IMPORT_ROWS = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _D2_1_ROWS: list[tuple[str, str]] = [
     ('individual', '应收账款-单项计提'),
@@ -591,7 +592,7 @@ def _validate_columns(ws: Any, sheet: str) -> list[str]:
 
 
 def _parse_rows(ws: Any, sheet: str) -> tuple[list[dict], str | None]:
-    """解析数据行为 dict 列表，超500行截断。
+    """解析数据行为 dict 列表（行数不限）。
 
     D2-2 保留全部实际列（含动态账龄列），供 _parse_d2_2_rows 按 label 匹配。
     """

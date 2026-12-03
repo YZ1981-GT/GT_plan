@@ -24,6 +24,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from app.models.audit_platform_models import TbBalance
+from app.services.balance_sign import row_balances
 from app.services.dataset_query import get_active_filter
 from app.services.deferred_tax_shared import (
     aggregate_by_slot,
@@ -132,6 +133,8 @@ async def _fetch_tb_data(
                     TbBalance.debit_amount,
                     TbBalance.credit_amount,
                     TbBalance.closing_balance,
+                    TbBalance.opening_direction,
+                    TbBalance.closing_direction,
                 ).where(
                     active_filter,
                     sa.or_(*[code_predicate(TbBalance.account_code, c) for c in codes]),
@@ -147,11 +150,13 @@ async def _fetch_tb_data(
             rows = leaf_rows(list(all_rows))
 
         for row in rows:
-            # 负债类：两种符号约定并存（活体实测 2901 期末既有 -233512.19 也有 200530.32）
-            result["begin_balance"] += abs(_parse_num(row.opening_balance))
+            # 余额按方向取号：贷方为正、借方余额为负（app.services.balance_sign；原先一律 abs()，
+            # 借方余额的子科目也当贷方加进来）。发生额本身是金额，取绝对值。
+            opening, closing = row_balances(row, normal_side="credit")
+            result["begin_balance"] += opening
             result["debit_amount"] += abs(_parse_num(row.debit_amount))
             result["credit_amount"] += abs(_parse_num(row.credit_amount))
-            result["end_balance"] += abs(_parse_num(row.closing_balance))
+            result["end_balance"] += closing
         for k in ("begin_balance", "debit_amount", "credit_amount", "end_balance"):
             result[k] = round(result[k], 2)
     except Exception as e:  # noqa: BLE001
@@ -184,6 +189,8 @@ async def _build_adjudication_prefill(
                     TbBalance.account_name,
                     TbBalance.opening_balance,
                     TbBalance.closing_balance,
+                    TbBalance.opening_direction,
+                    TbBalance.closing_direction,
                 ).where(
                     active_filter,
                     sa.or_(*[code_predicate(TbBalance.account_code, c) for c in codes]),
@@ -196,7 +203,7 @@ async def _build_adjudication_prefill(
 
     roots = {str(c).strip() for c in codes if "~" not in str(c)}
     subs = leaf_rows([r for r in rows if (r.account_code or "").strip() not in roots])
-    return aggregate_by_slot(subs, classify_liability_subaccount, absolute=True)
+    return aggregate_by_slot(subs, classify_liability_subaccount, normal_side="credit")
 
 
 # ─── 主渲染函数 ───────────────────────────────────────────────────────────────

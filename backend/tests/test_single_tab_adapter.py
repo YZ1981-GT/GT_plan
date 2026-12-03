@@ -128,15 +128,16 @@ def test_legacy_failed():
     assert "缺少列" in r.errors[0]
 
 
-def test_legacy_row_limit_exceeded():
-    """imported_count >= ROW_LIMIT → status=partial + row_limit_exceeded。"""
+def test_legacy_large_import_is_not_partial():
+    """行数上限已放开（app.core.import_limits）：导入 1200 行不再判 partial / row_limit_exceeded。"""
+    assert ROW_LIMIT > 10**9
     r = make_import_result_from_legacy({
         "ok": True,
-        "imported_count": ROW_LIMIT,
+        "imported_count": 1200,
         "errors": [],
     })
-    assert r.status == "partial"
-    assert any("row_limit_exceeded" in w for w in r.warnings)
+    assert r.status != "partial"
+    assert not any("row_limit_exceeded" in w for w in r.warnings)
 
 
 # ---------------------------------------------------------------------------

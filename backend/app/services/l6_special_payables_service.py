@@ -17,6 +17,7 @@ Requirements: 2.4, 4.1
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -384,7 +385,7 @@ def validate_liability_direction(
 # 导入导出配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # L6 各sheet导出配置
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {

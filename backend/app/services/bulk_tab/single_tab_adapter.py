@@ -18,6 +18,7 @@ Requirements: 1.3, 2.1, 2.7
 """
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import logging
 from dataclasses import dataclass, field
@@ -87,7 +88,7 @@ def register_adapter(api_prefix: str, adapter: AdapterSpec) -> None:
 # Constants
 # ---------------------------------------------------------------------------
 
-ROW_LIMIT = 500
+ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 
 # ---------------------------------------------------------------------------

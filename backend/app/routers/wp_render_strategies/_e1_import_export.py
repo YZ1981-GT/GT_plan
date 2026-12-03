@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -28,7 +29,7 @@ from app.models.core import User
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["e1-import-export"])
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 _ACCOUNT_CODE_WHITELIST: set[str] = {"1001", "1002", "1012"}
 
 # 中文列名 -> 前端持久化 JSON canonical 字段。dict 顺序即 Excel 列顺序。

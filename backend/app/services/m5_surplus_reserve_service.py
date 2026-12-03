@@ -13,6 +13,7 @@ Requirements: 6.1, 6.6
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -30,7 +31,7 @@ from app.services.project_audit_year import resolve_project_audit_year_for_reque
 logger = logging.getLogger(__name__)
 
 _M5_ACCOUNT_CODE = fallback_code_of("M5")
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 _TOLERANCE = 0.01
 
 

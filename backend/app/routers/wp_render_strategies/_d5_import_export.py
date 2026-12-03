@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -34,7 +35,7 @@ router = APIRouter(tags=["d5-import-export"])
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {"D5-1", "D5-2", "D5-3", "D5-4"}
 
@@ -784,5 +785,5 @@ def _get_d5_guidance_text(sheet_code: str) -> list[str]:
         "2. 金额列填写数值（正数），无需添加千分位。",
         "3. 日期格式：YYYY-MM-DD。",
         "4. 请勿修改表头（第1行列名），否则导入时会校验失败。",
-        "5. 空行将被自动跳过，最多支持500行数据。",
+        "5. 空行将被自动跳过，行数不限。",
     ]

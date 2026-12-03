@@ -41,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, Stric
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.import_limits import IMPORT_ROW_LIMIT
 from app.deps import get_current_user
 from app.models.core import User
 from app.routers._wp_gate import enforce_wp_gate
@@ -74,7 +75,7 @@ XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 MAX_EXPORT_ROWS = 2_000
 MAX_EXPORT_COLUMNS = 17
 MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024
-MAX_IMPORT_ROWS = 5_000
+MAX_IMPORT_ROWS = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 _DANGEROUS_FORMULA_PREFIXES = ("=", "+", "-", "@")
 _RECOGNIZED_IMPORT_SHEETS = (SHEET_CURRENT, SHEET_POST)
 

@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -50,7 +51,7 @@ def _parse_wp_uuid(wp_id: str) -> UUID:
 # Sheet 配置：每种sheet的列头定义
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {
     "D4-1", "D4-2", "D4-3", "D4-4", "D4-6", "D4-7", "D4-7-monthly", "D4-8", "D4-9", "D4-10", "D4-11", "D4-12",
@@ -3031,7 +3032,7 @@ _SHEET_GUIDANCE: dict[str, list[str]] = {
         "",
         "四、导入说明",
         "1. 请勿修改表头（第1行列名），否则导入时会校验失败。",
-        "2. 空行将被自动跳过。最多支持500行数据。",
+        "2. 空行将被自动跳过。行数不限。",
         "3. 金额列填写数值（正数），日期格式YYYY-MM-DD。",
     ],
     "D4-8": [
@@ -3317,7 +3318,7 @@ _GENERIC_GUIDANCE = [
     "二、导入说明",
     "1. 请勿修改表头（第1行列名），否则导入时会校验失败。",
     "2. 空行将被自动跳过。",
-    "3. 最多支持500行数据。",
+    "3. 行数不限。",
 ]
 
 

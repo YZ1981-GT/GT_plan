@@ -18,6 +18,7 @@ Requirements: 4.4-4.7, 6.2-6.4, 7.2-7.3, 9.1-9.6, 10.1-10.3
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -280,7 +281,7 @@ def validate_liability_direction(
 # 导入导出配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # L4-2明细表89列按区段分sheet导出
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {

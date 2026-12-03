@@ -14,6 +14,7 @@ Requirements: 4.1, 11.2
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -39,7 +40,7 @@ router = APIRouter(tags=["l1-short-term-loans"])
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {
     "L1-2", "L1-4", "L1-5", "L1-6", "L1-7", "L1-8",

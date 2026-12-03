@@ -549,7 +549,7 @@
 | spec | 进度 | 一句话 |
 |------|------|--------|
 | [`consol-note-reaggregate-perf`](consol-note-reaggregate-perf/tasks.md) | 6/6 | 合并附注重汇总性能：模板归一化加 (template_type,mtime) 缓存、报表行值只算一次（wall 2665→865ms，公式调用 25690→830） |
-| [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/tasks.md) | 13/13 | 底稿披露表与附注表格按实际内容出行：附注写入方收口（生成补模板表只进 `_tables`、模板绑定刷新不写已同步章节、清理注入投影的模板骨架表）；披露载荷去空默认行（N2 / M1 / M4 / M5 / M7 / M8 / K7~K13，共用 `pruneEmptyDefaultRows`）；N2 国企无明细时期末取审定数、预填按余额方向取号；K7 审定表新增补助项目补行；【测试】安徽实测 + 回归 |
+| [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/tasks.md) | 20/20 | 底稿披露表与附注表格按实际内容出行：附注写入方收口；`sync_from_workpaper` 统一去掉分类表全空 / 全零行（变动表、行级合并表、派生表不动，`note_dynamic_rows`）；N2 国企无明细期末取审定数、认不出税种的子科目按名称出行；N1 / N2 / N3 余额按方向取号（`balance_sign`）；底稿导入去掉 500 行上限（`import_limits`）；【测试】安徽实测 + 回归 |
 
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 

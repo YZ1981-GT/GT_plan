@@ -171,6 +171,8 @@ async def _fetch_tb_for_codes(
                     TbBalance.debit_amount,
                     TbBalance.credit_amount,
                     TbBalance.closing_balance.label("end_balance"),
+                    TbBalance.opening_direction,
+                    TbBalance.closing_direction,
                 ).where(
                     sa.or_(*[_code_predicate(c) for c in codes]),
                     active_filter,
@@ -184,12 +186,20 @@ async def _fetch_tb_for_codes(
         if not rows:
             rows = _leaf_rows(list(all_rows))
 
+        from app.services.balance_sign import row_balances
+
         norm = abs if absolute else (lambda v: v)
         for row in rows:
-            result["begin_balance"] += norm(_parse_num(row.begin_balance))
+            # 余额按方向取号：本科目正常方向为正、反向余额为负（app.services.balance_sign）；
+            # 原先负债侧一律 abs()，借方余额的子科目也当贷方加进来（spec disclosure-dynamic-rows-from-workpaper R6）
+            opening, closing = row_balances(
+                row, normal_side="credit" if direction == "credit" else "debit",
+                opening_attr="begin_balance", closing_attr="end_balance",
+            )
+            result["begin_balance"] += opening
             result["debit_amount"] += norm(_parse_num(row.debit_amount))
             result["credit_amount"] += norm(_parse_num(row.credit_amount))
-            result["end_balance"] += norm(_parse_num(row.end_balance))
+            result["end_balance"] += closing
         for k in ("begin_balance", "debit_amount", "credit_amount", "end_balance"):
             result[k] = round(result[k], 2)
     except Exception as e:  # noqa: BLE001
@@ -292,6 +302,8 @@ async def _fetch_sub_account_rows(
                 TbBalance.account_name,
                 TbBalance.opening_balance,
                 TbBalance.closing_balance,
+                TbBalance.opening_direction,
+                TbBalance.closing_direction,
             ).where(
                 sa.or_(*[_code_predicate(c) for c in codes]),
                 active_filter,
@@ -309,19 +321,28 @@ def _aggregate_by_slot(
     classify,
     *,
     absolute: bool = False,
+    normal_side: str | None = None,
 ) -> dict[str, dict[str, float]]:
     """叶子行 → {槽: {opening, closing}}；全零槽跳过。
 
     Args:
-        absolute: 负债类开启（活体实测 `2901` 两种符号约定并存，统一归一为正数）。
+        normal_side: ``"debit"``（1811 资产段）/ ``"credit"``（2901 负债段）—— 按行上的 ``*_direction`` 取正负，
+            反向余额为负（``app.services.balance_sign``）。
+        absolute: 旧口径（取绝对值）；``normal_side`` 给了就不用它。
     """
+    from app.services.balance_sign import row_balances
+
     norm = abs if absolute else (lambda v: v)
     agg: dict[str, dict[str, float]] = {}
     for r in rows:
         slot = classify(r.account_name)
         cell = agg.setdefault(slot, {"opening": 0.0, "closing": 0.0})
-        cell["opening"] += norm(_parse_num(r.opening_balance))
-        cell["closing"] += norm(_parse_num(r.closing_balance))
+        if normal_side in ("debit", "credit"):
+            opening, closing = row_balances(r, normal_side=normal_side)  # type: ignore[arg-type]
+        else:
+            opening, closing = norm(_parse_num(r.opening_balance)), norm(_parse_num(r.closing_balance))
+        cell["opening"] += opening
+        cell["closing"] += closing
     return {
         slot: {"opening": round(v["opening"], 2), "closing": round(v["closing"], 2)}
         for slot, v in agg.items()
@@ -348,7 +369,7 @@ async def _build_liability_prefill(
     except Exception as e:  # noqa: BLE001 — 预填失败按空处理，不阻塞渲染
         logger.warning("N1 render: 负债段预填 tb_balance 查询失败: %s", e)
         return {}
-    return _aggregate_by_slot(rows, _classify_n1_liability_subaccount, absolute=True)
+    return _aggregate_by_slot(rows, _classify_n1_liability_subaccount, normal_side="credit")
 
 
 async def _build_adjudication_prefill(
@@ -371,7 +392,7 @@ async def _build_adjudication_prefill(
     except Exception as e:  # noqa: BLE001 — 预填失败按空处理，不阻塞渲染
         logger.warning("N1 render: 审定表预填 tb_balance 查询失败: %s", e)
         return {}
-    return _aggregate_by_slot(rows, _classify_n1_subaccount)
+    return _aggregate_by_slot(rows, _classify_n1_subaccount, normal_side="debit")
 
 
 # ─── 主渲染函数 ───────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -78,7 +79,7 @@ def _export_d3_2_row_dynamic(data: dict, segments: list[Any]) -> list:
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {
     "D3-1", "D3-2", "D3-3", "D3-4-debit", "D3-4-credit", "D3-5", "D3-6", "D3-7",

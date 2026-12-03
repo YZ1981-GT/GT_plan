@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -38,7 +39,7 @@ router = APIRouter(tags=["d6-import-export"])
 # Sheet 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SUPPORTED_SHEETS: set[str] = {
     "D6-2", "D6-3", "D6-5", "D6-6-period", "D6-6-post", "D6-8", "D6-9-reversal", "D6-9-writeoff",
@@ -839,5 +840,5 @@ def _get_d6_guidance_text(sheet_code: str) -> list[str]:
         "", "1. 按表头列名依次填写各字段数据。",
         "2. 金额列填写数值（正数），无需添加千分位。",
         "3. 请勿修改表头（第1行列名），否则导入时会校验失败。",
-        "4. 空行将被自动跳过，最多支持500行数据。",
+        "4. 空行将被自动跳过，行数不限。",
     ]

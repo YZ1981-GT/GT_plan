@@ -15,6 +15,7 @@ L0-5: 长期应付款/借款替代程序 4 区块
 """
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import json
 import logging
 from typing import Any
@@ -39,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["l0-import-export"])
 
-ROW_LIMIT = 500
+ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _SHEET_NAME_MAP: dict[str, str] = {
     "L0-5": "替代程序L0-5",

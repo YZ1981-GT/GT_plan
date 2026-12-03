@@ -340,8 +340,8 @@ def _parse_g5_12_import(content: bytes) -> tuple[dict[str, Any], list[str], int]
                 continue
             rows_out.append(_g5_12_excel_to_row(vals, i))
             count += 1
-            if count >= 500:
-                errors.append("超过500行限制，已截断")
+            if count >= ROW_LIMIT:  # 不截断（app.core.import_limits）
+                errors.append(f"超过{ROW_LIMIT}行限制，已截断")
                 break
         return rows_out
 

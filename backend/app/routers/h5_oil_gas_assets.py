@@ -17,6 +17,7 @@ Requirements: 3.3, 12.3
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -56,7 +57,7 @@ router = APIRouter(
 # Constants
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # 支持导入导出的sheet
 _SUPPORTED_SHEETS: set[str] = {"H5-2", "H5-4", "H5-7", "H5-8", "H5-16", "H5-17", "H5-18", "H5-19"}

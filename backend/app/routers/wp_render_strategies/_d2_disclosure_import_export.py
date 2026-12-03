@@ -19,6 +19,7 @@
 """
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 from typing import Any
@@ -51,7 +52,7 @@ DISCLOSURE_SHEETS: dict[str, str] = {
     'D2-disc-soe': 'soe',
 }
 
-MAX_IMPORT_ROWS = 500
+MAX_IMPORT_ROWS = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # ─── 说明文本子节（与前端 D2_NOTE_TEXT_SECTIONS 逐字一致）────────────────────
 
@@ -274,7 +275,7 @@ def _build_instruction_ws(ws, variant: str, segments: list[Any]) -> None:
         ("", False),
         ("三、导入规则", True),
         ("1. 导入按工作表覆盖对应存储（同一表整表替换），未出现的工作表不改动。", False),
-        (f"2. 单表最多 {MAX_IMPORT_ROWS} 行，超出部分截断并返回警告。", False),
+        ("2. 行数不限，文件中的全部数据行都会导入。", False),
         ("3. 名称/单位名称全空且金额全为 0 的行视为空行跳过。", False),
         ("4. 某工作表无有效数据行（或说明为空）时**不清空**既有数据，只在返回中提示；", False),
         ("   如需清空某表，请在底稿页逐行删除。", False),

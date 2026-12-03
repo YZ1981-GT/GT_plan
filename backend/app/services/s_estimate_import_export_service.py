@@ -16,6 +16,7 @@ Requirements: 10.1, 10.2, 10.3, 10.4
 
 from __future__ import annotations
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 import io
 import json
 import logging
@@ -27,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
-_ROW_LIMIT = 500
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Sheet 配置
