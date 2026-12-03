@@ -5,6 +5,7 @@ spec: chain-closure-phase2-formula-push-engine · design §八 · 需求 2.1 / 2
 """
 from __future__ import annotations
 
+import types
 import uuid
 
 import pytest
@@ -36,6 +37,50 @@ def calls(monkeypatch):
     return got
 
 
+@pytest.fixture
+def enq(monkeypatch):
+    """TB 事件现在只入队耐久 headless 任务：记录入队 / 唤醒 / 即时推送 / 失败通知。"""
+    import app.core.database as database
+    from app.core import worker_wakeup
+    from app.services import note_headless_refresh_executor as executor
+
+    rec = types.SimpleNamespace(enqueued=[], woken=[], pushed=[], failed=[], result={"job_id": "j1", "created": True})
+
+    async def fake_enqueue(db, project_id, year, *, actor_id=None, source_event=None):
+        rec.enqueued.append((project_id, year, source_event))
+        if isinstance(rec.result, BaseException):
+            raise rec.result
+        return rec.result
+
+    async def fake_push(*a, **kw):
+        rec.pushed.append((a, kw))
+
+    async def fake_failed(project_id, year, trigger, exc):
+        rec.failed.append((project_id, year, trigger, str(exc)))
+
+    async def not_consolidated(project_id, **kw):
+        return False
+
+    monkeypatch.setattr(executor, "enqueue_headless_refresh", fake_enqueue)
+    class _Sess:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def commit(self):
+            return None
+
+    monkeypatch.setattr(database, "async_session", lambda: _Sess())
+    monkeypatch.setattr(worker_wakeup, "wake_worker", lambda name: rec.woken.append(name))
+    monkeypatch.setattr(triggers, "_push", fake_push)
+    monkeypatch.setattr(triggers, "_notify_failed", fake_failed)
+    monkeypatch.setattr(triggers, "_is_consolidated_project", not_consolidated)
+    return rec
+
+
+
 def tb(codes=None, year=2025, pid=PID) -> EventPayload:
     return EventPayload(event_type=EventType.TRIAL_BALANCE_UPDATED, project_id=pid, year=year, account_codes=codes)
 
@@ -55,51 +100,71 @@ def saved(wp_code="E1", wp_id=WP, year=2025) -> EventPayload:
     (["6601", "2202"], True, {"F4", "K8"}),  # 6601→F4（存货）, 2202→K8（应付职工薪酬）
     (["10"], False, None), (["01001"], False, None),
 ])
-async def test_trial_balance_updated_fires_only_when_cash_accounts_touched(calls, codes, fires, must_include):
+async def test_trial_balance_updated_fires_only_when_cash_accounts_touched(enq, codes, fires, must_include):
+    """现行行为（f469b5257）：TB 事件一律入队一个全量 headless 任务，不再按科目前缀决定是否入队；
+    科目前缀只决定 ``_matching_codes`` 会选中哪些 binding（``fires`` = 选中了 binding 或是全量重算）。"""
     await triggers.on_trial_balance_updated(tb(codes))
-    if not fires:
-        assert calls == []
+    assert len(enq.enqueued) == 1
+    assert enq.pushed == [], "入队成功后不再即时 _push"
+    selected = triggers._matching_codes(codes)
+    if must_include is None:
+        if fires:
+            assert not selected, "全量重算没有选中集合"
     else:
-        assert len(calls) == 1
-        _, _, _, _, selected = calls[0]
-        if must_include is None:
-            assert selected is None, "全量重算 codes 应为 None"
-        else:
-            assert selected is not None, f"应有选中的 codes，但得到 None"
-            assert must_include <= set(selected), (
-                f"应至少包含 {must_include}，实得 {set(selected)}"
-            )
+        assert must_include <= selected, f"应至少包含 {must_include}，实得 {selected}"
+    assert fires == (not codes or bool(selected)), f"binding 选中结果与预期不符：{selected}"
 
 
 @pytest.mark.asyncio
-async def test_trial_balance_updated_passes_only_matching_binding_codes(monkeypatch, calls):
-    # K1 已永久注册（account_prefixes = ('1221', '1231-03')）；测试只验证科目前缀过滤逻辑。
-    await triggers.on_trial_balance_updated(tb(["1001", "1221.01"]))
-    # E1 匹配 1001，K1 匹配 1221 → 两个 binding 都应跑
-    assert len(calls) == 1
-    _, _, _, _, codes = calls[0]
+async def test_trial_balance_updated_passes_only_matching_binding_codes():
+    # K1 已永久注册（account_prefixes = ('1221', '1231-03')）；验证科目前缀过滤逻辑。
+    codes = triggers._matching_codes(["1001", "1221.01"])
     assert "E1" in codes and "K1" in codes
-    calls.clear()
-    await triggers.on_trial_balance_updated(tb(["1001"]))
-    _, _, _, _, codes2 = calls[0]
-    assert "E1" in codes2
-    assert "K1" not in codes2
-    calls.clear()
-    # 不匹配任何 binding 的科目码 → 仍可能匹配 Tier A 码
-    await triggers.on_trial_balance_updated(tb(["9999"]))
-    assert calls == []
+    codes2 = triggers._matching_codes(["1001"])
+    assert "E1" in codes2 and "K1" not in codes2
+    assert triggers._matching_codes(["9999"]) == set()
 
 
 @pytest.mark.asyncio
-async def test_trial_balance_updated_empty_codes_preserve_full_rebuild_compatibility(calls):
+async def test_trial_balance_updated_empty_codes_preserve_full_rebuild_compatibility(enq):
     await triggers.on_trial_balance_updated(tb([]))
-    assert calls == [(PID, 2025, "TRIAL_BALANCE_UPDATED", None, None)]
+    assert enq.enqueued == [(PID, 2025, "TRIAL_BALANCE_UPDATED")]
+    assert enq.woken == ["platform_job_worker"]
+    assert enq.pushed == [] and enq.failed == []
 
 
 @pytest.mark.asyncio
-async def test_trial_balance_updated_without_year_is_not_guessed(calls):
+async def test_trial_balance_updated_without_year_is_not_guessed(enq):
     await triggers.on_trial_balance_updated(tb(year=None))
-    assert calls == [], "缺年度不猜（不 `or 2025`）"
+    assert enq.enqueued == [] and enq.pushed == [], "缺年度不猜（不 `or 2025`）"
+
+
+@pytest.mark.asyncio
+async def test_trial_balance_enqueue_error_falls_back_to_immediate_push(enq):
+    """入队失败（result.error）回退到即时 formula_push，不静默丢失。"""
+    enq.result = {"error": "manifest 过期"}
+    await triggers.on_trial_balance_updated(tb(["1002"]))
+    assert enq.woken == []
+    assert [a[:3] for a, _ in enq.pushed] == [(PID, 2025, "TRIAL_BALANCE_UPDATED")]
+
+
+@pytest.mark.asyncio
+async def test_trial_balance_enqueue_exception_falls_back_to_immediate_push(enq):
+    enq.result = RuntimeError("boom")
+    await triggers.on_trial_balance_updated(tb(None))
+    assert enq.woken == []
+    assert [a[:3] for a, _ in enq.pushed] == [(PID, 2025, "TRIAL_BALANCE_UPDATED")]
+
+
+@pytest.mark.asyncio
+async def test_trial_balance_skips_consolidated_project(enq, monkeypatch):
+    async def yes(project_id, **kw):
+        return True
+
+    monkeypatch.setattr(triggers, "_is_consolidated_project", yes)
+    await triggers.on_trial_balance_updated(tb(None))
+    assert enq.enqueued == []
+
 
 
 @pytest.mark.asyncio
@@ -304,11 +369,11 @@ def test_startup_registers_formula_push_handlers():
     ("4401",  "M10"),  # M10 其他权益工具（原 binding 4501，该码不存在）
     ("1231-03", "K1"),  # K1 其他应收款坏账准备
 ])
-async def test_tier_a_tb_updated_selects_correct_binding(calls, account_code, expected_code):
-    """试算表更新指定科目码时，对应 Tier A binding 被选中推送。"""
+async def test_tier_a_tb_updated_selects_correct_binding(enq, account_code, expected_code):
+    """试算表更新指定科目码时，对应 Tier A binding 被选中，且事件入队。"""
     await triggers.on_trial_balance_updated(tb([account_code]))
-    assert len(calls) == 1
-    _, _, _, _, codes = calls[0]
+    assert len(enq.enqueued) == 1
+    codes = triggers._matching_codes([account_code])
     assert expected_code in codes, f"科目码 {account_code} 应选中 {expected_code}，实得 {codes}"
 
 
@@ -328,24 +393,21 @@ async def test_tier_a_tb_updated_selects_correct_binding(calls, account_code, ex
     ("1231-02", "K1"),  # 应收账款的坏账准备不进其他应收款
     ("1231-01", "K1"),  # 应收票据的坏账准备不进其他应收款
 ])
-async def test_retired_wrong_codes_do_not_select_binding(calls, account_code, not_expected):
-    """R1 改正前 binding / 公式写错的科目：改了试算表不得再触发那张底稿（旧码只会推别的科目的数）。"""
-    await triggers.on_trial_balance_updated(tb([account_code]))
-    selected = set(calls[0][4]) if calls else set()
+async def test_retired_wrong_codes_do_not_select_binding(account_code, not_expected):
+    """R1 改正前 binding / 公式写错的科目：改了试算表不得再选中那张底稿（旧码只会推别的科目的数）。"""
+    selected = triggers._matching_codes([account_code])
     assert not_expected not in selected, f"科目码 {account_code} 不应选中 {not_expected}，实得 {selected}"
 
 
 @pytest.mark.asyncio
-async def test_tier_a_unrelated_code_not_fired(calls):
-    """试算表更新无关科目码（9999）时，Tier A 不触发。"""
-    await triggers.on_trial_balance_updated(tb(["9999"]))
-    assert calls == [], "科目码 9999 不应命中任何 binding"
+async def test_tier_a_unrelated_code_selects_no_binding():
+    """无关科目码（9999）不选中任何 binding（入队的全量任务照常跑，见 f469b5257）。"""
+    assert triggers._matching_codes(["9999"]) == set(), "科目码 9999 不应命中任何 binding"
 
 
 @pytest.mark.asyncio
-async def test_tier_a_full_rebuild_fires(calls):
-    """试算表全量重算（无科目码）时，codes=None 触发全部推送。"""
+async def test_tier_a_full_rebuild_fires(enq):
+    """试算表全量重算（无科目码）时，照常入队。"""
     await triggers.on_trial_balance_updated(tb(None))
-    assert len(calls) == 1
-    _, _, _, _, codes = calls[0]
-    assert codes is None, "全量重算 codes 应为 None"
+    assert len(enq.enqueued) == 1
+    assert triggers._matching_codes(None) is None, "全量重算没有选中集合"

@@ -374,8 +374,8 @@
   {"template_type": "listed", "note_section": "五、66", "wp_codes": ["I6"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "研发费用", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]},
-   {"table_key": "研发费用", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]}
+   {"table_key": "研发费用（按费用性质列示）", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]},
+   {"table_key": "研发费用（按费用性质列示）", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]}
   ]},
   {"template_type": "listed", "note_section": "五、67", "wp_codes": ["L8"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -808,8 +808,8 @@
   {"template_type": "soe", "note_section": "八、67", "wp_codes": ["I6"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "研发费用", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]},
-   {"table_key": "研发费用", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]}
+   {"table_key": "研发费用（按费用性质列示）", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]},
+   {"table_key": "研发费用（按费用性质列示）", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["I6.note.main"]}
   ]},
   {"template_type": "soe", "note_section": "八、68", "wp_codes": ["L8"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},

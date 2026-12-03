@@ -340,6 +340,8 @@ _UNCHANGED_ROUTES: dict[tuple[str, str], str] = {
     ("POST", f"{_PFS}/{{domain}}/apply-preview"): _NOT_CHANGED,
     ("POST", f"{_PFS}/{{domain}}/apply"): _VALIDATOR,
     ("GET", f"{_PFS}/dependencies"): _NOT_CHANGED,
+    ("GET", f"{_PFS}/health"): "只读统计：require_project_access(readonly)，本 spec 不改权限与合同（formula-management-enhancements P1-4 引入，原漏登）",
+    ("GET", f"{_PFS}/formula-coverage"): "只读统计：require_project_access(readonly)，本 spec 不改权限与合同（formula-management-enhancements P2-9 引入，原漏登）",
     ("GET", f"{_PFS}/propagation"): (
         "新增只读端点（spec formula-management-repair-closure R1.3）：require_project_access('readonly')；"
         "未登录 401 / 非成员 403 / 只读成员放行见 test_propagation_status.py"),
@@ -377,6 +379,7 @@ _UNCHANGED_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/api/workpapers/{wp_id}/formulas/batch"): _VALIDATOR,
     # ── formula_templates ──
     ("GET", "/api/formula-templates"): _NOT_CHANGED,
+    ("GET", "/api/formula-templates/catalog"): "get_current_user 只读目录（热度排序 + 搜索），本 spec 不改权限与合同（原漏登）",
     ("GET", "/api/formula-templates/{template_id}"): _NOT_CHANGED,
     ("GET", "/api/formula-templates/{template_id}/subscribers"): _NOT_CHANGED,
     ("GET", "/api/formula-templates/{template_id}/versions"): _NOT_CHANGED,

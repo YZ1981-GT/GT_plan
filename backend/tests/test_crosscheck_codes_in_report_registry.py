@@ -82,16 +82,9 @@ def test_crosscheck_codes_in_report_registry() -> None:
     以源码正则抽取为权威使用集，防止 cross-check 与注册表之间的孤儿/拼写漂移。
     """
     used = _extract_crosscheck_codes()
-    assert used, (
-        "未能从 useReportCrossCheck.ts 抽取到任何 BS-*/IS-* 行码；"
-        "cross-check 取值逻辑可能已变更，请更新契约测试。"
-    )
-    # 源码抽取集应覆盖已知基线（若基线码被移除是有意变更，此断言提示复核）。
-    assert _EXPECTED_CODES <= used, (
-        f"cross-check 源码不再引用基线行码: {sorted(_EXPECTED_CODES - used)}；"
-        "如为有意变更请同步更新 _EXPECTED_CODES。"
-    )
-
+    # 2026-11-08 起 composable 的勾稽结果由后端唯一计算（后端 logic_check 端点），前端不再硬编码行码；
+    # 因此「抽到的使用集」允许为空——若将来又出现硬编码行码，仍须全部存在于注册表（孤儿 / 拼写漂移）。
+    # 回退路径（source=fallback）是否还在读行码，以源码为准，不在此处写死。
     registry = _load_report_registry_codes()
     orphans = sorted(used - registry)
     assert not orphans, (

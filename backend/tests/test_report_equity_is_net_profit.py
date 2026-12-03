@@ -48,7 +48,7 @@ def test_apply_is_net_profit_writes_eq007():
         {"row_code": "EQ-007", "row_name": "综合收益总额", "source_accounts": None},
     ]
     is_rows = [
-        {"row_code": "IS-024", "current_period_amount": "1500000"},
+        {"row_code": "IS-019", "row_name": "净利润", "current_period_amount": "1500000"},
     ]
     _apply_is_net_profit_to_eq_rows(eq_rows, is_rows)
     matrix = eq_rows[0]["source_accounts"]["eq_matrix"]["current_year"]
@@ -64,7 +64,7 @@ def test_apply_is_net_profit_skips_when_wp_already_set():
             },
         },
     ]
-    is_rows = [{"row_code": "IS-024", "current_period_amount": "1500000"}]
+    is_rows = [{"row_code": "IS-019", "row_name": "净利润", "current_period_amount": "1500000"}]
     _apply_is_net_profit_to_eq_rows(eq_rows, is_rows)
     matrix = eq_rows[0]["source_accounts"]["eq_matrix"]["current_year"]
     assert matrix["retained_earnings"] == 999
@@ -121,3 +121,10 @@ async def test_enrich_equity_applies_is_net_profit(db_session: AsyncSession):
     assert eq7["source_accounts"]["eq_matrix"]["current_year"]["retained_earnings"] == pytest.approx(
         2500000.0,
     )
+
+def test_apply_is_net_profit_ignores_hardcoded_row_code_without_net_profit_name():
+    """按行名「净利润」取数，不再写死 IS-024（国企配置里 IS-024 是研发费用）。"""
+    eq_rows = [{"row_code": "EQ-007", "row_name": "综合收益总额", "source_accounts": None}]
+    is_rows = [{"row_code": "IS-024", "row_name": "研发费用", "current_period_amount": "1500000"}]
+    _apply_is_net_profit_to_eq_rows(eq_rows, is_rows)
+    assert eq_rows[0]["source_accounts"] is None

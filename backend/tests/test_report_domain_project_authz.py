@@ -401,7 +401,9 @@ async def test_operation_endpoint_passes_member_and_locks_archived(world) -> Non
     resp, client = await _send(world, adjustments.router, member.user, "POST", path, _ADJ_BODY)
     assert resp.status_code == 423 and resp.json()["detail"]["error_code"] == "PROJECT_ARCHIVED"
     assert create.count == 1
-    client.assert_passed(GATE, times=0)  # 归档守卫先于矩阵与成员判定
+    # 调整分录创建改挂 require_project_permission("adjustment:create")：归档判定在 assert_project_permission
+    # 内部、先于成员级别与细粒度权限，所以 423 仍成立，门禁代码跑 1 次（不再是 require_operation 的 0 次）
+    client.assert_passed(GATE, times=1)
 
 
 # ── 候选口径与门禁同一（R2.3） ──────────────────────────────────────────────────

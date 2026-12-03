@@ -214,6 +214,7 @@ async def test_formula_syntax_valid(db_session: AsyncSession):
     sum_tb_pattern = re.compile(r"SUM_TB\('[^']+','[^']+'\)")
     tb_pattern = re.compile(r"TB\('[^']+','[^']+'\)")
     row_pattern = re.compile(r"ROW\('[^']+'\)")
+    sum_row_pattern = re.compile(r"SUM_ROW\('[^']+','[^']+'\)")
 
     for row in rows:
         if row.formula is None:
@@ -222,6 +223,7 @@ async def test_formula_syntax_valid(db_session: AsyncSession):
         # 移除所有合法 token 后应只剩空白和运算符（先匹配 SUM_TB 再匹配 TB）
         cleaned = sum_tb_pattern.sub("", formula)
         cleaned = tb_pattern.sub("", cleaned)
+        cleaned = sum_row_pattern.sub("", cleaned)
         cleaned = row_pattern.sub("", cleaned)
         cleaned = cleaned.replace("+", "").replace("-", "").replace("*", "").replace("/", "").strip()
         assert cleaned == "", (

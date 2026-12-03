@@ -174,7 +174,7 @@ def extract_with_fine_rule(
 
         # 读取 sheet 数据为 grid
         try:
-            grid = read_sheet_values(wb_path, matched_sheet)
+            grid = read_sheet_values(wb_path, matched_sheet, absolute=True)
         except Exception as e:
             logger.warning("Cannot read sheet %s from %s: %s", matched_sheet, wb_path, e)
             result["sheets"][code] = {"found": False, "reason": str(e)}

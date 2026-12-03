@@ -239,9 +239,13 @@ class QcAnnualReportService:
                 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
                 # 加载模板或新建文档
+                doc = None
                 if TEMPLATE_PATH.exists():
-                    doc = Document(str(TEMPLATE_PATH))
-                else:
+                    try:
+                        doc = Document(str(TEMPLATE_PATH))
+                    except Exception:  # noqa: BLE001 — 仓库里的模板是文本占位符（非有效 docx），按空白文档生成
+                        logger.warning("年报模板不是有效 docx，改用空白文档: %s", TEMPLATE_PATH)
+                if doc is None:
                     doc = Document()
 
                 # 标题页

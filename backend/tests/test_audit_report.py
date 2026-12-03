@@ -143,7 +143,7 @@ async def test_get_templates_filtered(db_session: AsyncSession, seeded_db):
         opinion_type=OpinionType.unqualified,
         company_type=CompanyType.non_listed,
     )
-    assert len(templates) == 7  # 7 sections for unqualified non_listed
+    assert len(templates) == 9  # 种子数据：非上市无保留意见 9 段（含强调事项段 / 其他事项段）
     section_names = [t.section_name for t in templates]
     assert "审计意见段" in section_names
     assert "注册会计师对财务报表审计的责任段" in section_names
@@ -169,7 +169,7 @@ async def test_generate_report_unqualified(db_session: AsyncSession, seeded_db):
     assert report.paragraphs is not None
     assert "审计意见段" in report.paragraphs
     assert "注册会计师对财务报表审计的责任段" in report.paragraphs
-    assert len(report.paragraphs) == 7
+    assert len(report.paragraphs) == 9
 
 
 @pytest.mark.asyncio
@@ -401,7 +401,7 @@ async def test_api_get_templates_filtered(client: AsyncClient):
     assert resp.status_code == 200
     data = resp.json()
     items = data.get("data", data)
-    assert len(items) == 7
+    assert len(items) == 9
 
 
 @pytest.mark.asyncio

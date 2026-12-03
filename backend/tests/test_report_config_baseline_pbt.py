@@ -44,6 +44,12 @@ formula_st = st.text(
 # 项目 ID 策略
 project_id_st = st.uuids()
 
+# 审批通过会按公式文法校验候选公式（FormulaSettingError：公式无法解析），所以正向用例只能用可解析的候选公式；
+# 随机标点文本（如 '00:'）属于「被校验器拒收」的另一条路径，不在本用例范围。
+parsable_formula_st = st.sampled_from([
+    "ROW('BS001')+ROW('BS002')", "TB('1001','期末余额')", "SUM_TB('1001','1009','期末余额')", "1+2", "ROW('BS003')",
+])
+
 STANDARD = "soe_consolidated"
 
 
@@ -220,7 +226,7 @@ class TestE1ControlledPropagation:
     @given(
         row_code=row_code_st,
         original_formula=formula_st,
-        candidate_formula=formula_st,
+        candidate_formula=parsable_formula_st,
         project_id=project_id_st,
     )
     async def test_approved_candidate_merges(

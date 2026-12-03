@@ -34,6 +34,7 @@ from app.models.report_models import (
     OpinionType,
     ReportStatus,
 )
+from app.schemas.export_unit_policy import build_policy
 from app.services import report_body_service as rbs_module
 from app.services.audit_report_service import AuditReportService
 from app.services.report_body_service import (
@@ -430,7 +431,7 @@ def test_auto_placeholder_filled(company_type):
         svc = ReportBodyService(session)
         body = await svc.load_body_template("unqualified", company_type)
         filled = await svc.fill_placeholders(
-            body, project_id, YEAR, report_date=date(2025, 3, 31)
+            body, project_id, YEAR, export_policy=build_policy(project_id, "yuan"), report_date=date(2025, 3, 31)
         )
         for sec in filled["sections"]:
             content = sec["content"]
@@ -473,7 +474,7 @@ def test_financial_placeholder_mapping(total_assets):
                 }
             ],
         }
-        filled = await svc.fill_placeholders(body, project_id, YEAR)
+        filled = await svc.fill_placeholders(body, project_id, YEAR, export_policy=build_policy(project_id, "yuan"))
         # 与服务读取同一行金额比对（消除 Decimal/str 表示差异）
         import sqlalchemy as sa
 
@@ -521,7 +522,7 @@ def test_manual_placeholder_preserved(company_type):
         assert before, "用例前置：应存在手工提示文本"
 
         filled = await svc.fill_placeholders(
-            body, project_id, YEAR, report_date=date(2025, 3, 31)
+            body, project_id, YEAR, export_policy=build_policy(project_id, "yuan"), report_date=date(2025, 3, 31)
         )
         after = []
         for sec in filled["sections"]:
@@ -614,7 +615,7 @@ def test_placeholder_registry_extensible(monkeypatch):
                 }
             ],
         }
-        filled = await svc.fill_placeholders(body, project_id, YEAR)
+        filled = await svc.fill_placeholders(body, project_id, YEAR, export_policy=build_policy(project_id, "yuan"))
         content = filled["sections"][0]["content"]
         assert "{new_metric}" not in content
         assert "888" in content
@@ -683,7 +684,7 @@ def test_financial_placeholder_refresh_on_source_change(old_assets, new_assets):
             ],
         }
         expected_old = await _read_bs039(session, project_id)
-        filled_old = await svc.fill_placeholders(template, project_id, YEAR)
+        filled_old = await svc.fill_placeholders(template, project_id, YEAR, export_policy=build_policy(project_id, "yuan"))
         old_resolved = filled_old["sections"][0]["placeholders_resolved"]
         assert old_resolved["total_assets"]["value"] == expected_old
         # 自动占位符已替换为实体名，手工提示保留

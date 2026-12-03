@@ -16,6 +16,7 @@ Validates: Requirements 3.1, 3.2, 3.3
 from __future__ import annotations
 
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -53,6 +54,8 @@ def _make_tb_result(rows: list[tuple]):
 def _make_db(*, year: int | None, tb_rows: list[tuple]):
     """构造 execute 依次返回 [年度结果, TB 结果] 的 mock db。"""
     db = AsyncMock()
+    # AsyncMock 会把同步的 get_bind() 变成协程；真 AsyncSession.get_bind 是同步的，且本组用例模拟 PG 路径
+    db.get_bind = MagicMock(return_value=SimpleNamespace(dialect=SimpleNamespace(name="postgresql")))
     db.execute = AsyncMock(
         side_effect=[_make_year_result(year), _make_tb_result(tb_rows)]
     )
@@ -186,6 +189,8 @@ async def test_fetch_tb_values_year_none_returns_empty():
 async def test_fetch_tb_values_sql_error_returns_empty():
     """任意 SQL/数据异常 → 记 warning 并降级返回 {}（绝不阻塞渲染，Req 3.3）。"""
     db = AsyncMock()
+    # AsyncMock 会把同步的 get_bind() 变成协程；真 AsyncSession.get_bind 是同步的，且本组用例模拟 PG 路径
+    db.get_bind = MagicMock(return_value=SimpleNamespace(dialect=SimpleNamespace(name="postgresql")))
     db.execute = AsyncMock(side_effect=RuntimeError("DB connection lost"))
     result = await _fetch_audit_sheet_tb_values(_rows("1121"), db=db, project_id=uuid4())
     assert result == {}

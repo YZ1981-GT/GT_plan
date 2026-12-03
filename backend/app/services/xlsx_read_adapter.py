@@ -55,7 +55,7 @@ def _read_openpyxl(path: str | Path, sheet_name: str | None) -> list[list[Any]]:
         wb.close()
 
 
-def _read_calamine(path: str | Path, sheet_name: str | None) -> list[list[Any]]:
+def _read_calamine(path: str | Path, sheet_name: str | None, *, absolute: bool = False) -> list[list[Any]]:
     from app.services.ledger_import.parsers.excel_parser_calamine import _load_sheet
     from python_calamine import CalamineWorkbook
 
@@ -65,7 +65,7 @@ def _read_calamine(path: str | Path, sheet_name: str | None) -> list[list[Any]]:
         sheet_name = wb.sheet_names[0] if wb.sheet_names else ""
         if not sheet_name:
             return []
-    return _load_sheet(path_str, sheet_name)
+    return _load_sheet(path_str, sheet_name, absolute=absolute)
 
 
 def read_sheet_values(
@@ -73,8 +73,14 @@ def read_sheet_values(
     sheet_name: str | None = None,
     *,
     prefer_calamine: bool = True,
+    absolute: bool = False,
 ) -> list[list[Any]]:
-    """读取 sheet 二维值数组（不含样式/公式）。"""
+    """读取 sheet 二维值数组（不含样式/公式）。
+
+    ``absolute=True``：行列下标等于 Excel 绝对坐标（A1 = rows[0][0]），
+    用于按 ``ws.cell(行, 列)`` 取格的调用方；默认保留 calamine 裁掉前导空行 / 空列的行为。
+    openpyxl 路径本来就是绝对坐标，不受影响。
+    """
     fp = Path(path)
     if not fp.exists() or fp.stat().st_size == 0:
         return []
@@ -87,7 +93,7 @@ def read_sheet_values(
 
     try:
         if use_calamine:
-            rows = _read_calamine(fp, sheet_name)
+            rows = _read_calamine(fp, sheet_name, absolute=absolute)
         else:
             rows = _read_openpyxl(fp, sheet_name)
     except Exception as exc:

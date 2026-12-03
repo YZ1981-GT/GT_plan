@@ -422,7 +422,7 @@ async def test_note_validation_result_crud(db_session: AsyncSession, seeded_db):
 
 @pytest.mark.asyncio
 async def test_all_report_types(db_session: AsyncSession):
-    """验证四种报表类型枚举"""
+    """验证全部报表类型枚举都能落库（枚举成员随产品扩充，不写死个数）"""
     for i, rt in enumerate(FinancialReportType):
         rc = ReportConfig(
             report_type=rt,
@@ -437,12 +437,7 @@ async def test_all_report_types(db_session: AsyncSession):
     result = await db_session.execute(select(ReportConfig))
     rows = result.scalars().all()
     types = {r.report_type for r in rows}
-    assert types == {
-        FinancialReportType.balance_sheet,
-        FinancialReportType.income_statement,
-        FinancialReportType.cash_flow_statement,
-        FinancialReportType.equity_statement,
-    }
+    assert types == set(FinancialReportType)
 
 
 @pytest.mark.asyncio

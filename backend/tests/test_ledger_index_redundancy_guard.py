@@ -77,7 +77,7 @@ KNOWN_REDUNDANT_PAIRS: tuple[RedundantPair, ...] = (
             "锚点聚合走 index-only scan 实测 481→109 ms）。cover 严格超集 ⇒ plain 冗余。"
         ),
         owner_decision=(
-            "2026-12-02 用户拍板：先写守卫钉住 + 出压测报告，DROP 由 DBA 按生产证据执行。"
+            "2026-12-02 用户拍板：先写守卫钉住 + 出压测报告；2026-12-02 再拍板「该删就删」，由 V284 删除 plain。"
             "该表 plain 被扫 1953 次（开发库）：大科目翻页时优化器挑它（比 cover 小），"
             "删后改走 cover、能力不丢；收益是磁盘与导入写入，不是查询速度。"
         ),
@@ -93,7 +93,7 @@ KNOWN_REDUNDANT_PAIRS: tuple[RedundantPair, ...] = (
             "是本仓库最大的单笔索引冗余。"
         ),
         owner_decision=(
-            "2026-12-02 用户拍板：待压测。该表两条窗口索引 2 天扫描均为 0（开发库），"
+            "2026-12-02 用户拍板「该删就删」，由 V284 删除 plain。该表两条窗口索引 2 天扫描均为 0（开发库），"
             "但 0 不代表无用——生产若按科目查辅助明细会命中；DROP 前须在生产或压测复现。"
         ),
         plain_mb=2285,
@@ -292,3 +292,14 @@ def test_divergent_redefinition_detector_flags_conflicts(tmp_path: Path) -> None
         "CREATE INDEX IF NOT EXISTS idx_y ON t (a);\nCREATE INDEX IF NOT EXISTS idx_y ON t (a);", encoding="utf-8")
     found = _divergent_redefinitions(tmp_path)
     assert len(found) == 1 and found[0].startswith("idx_x:"), found
+
+
+def test_every_registered_plain_index_is_dropped_by_a_migration() -> None:
+    """登记的 plain 冗余索引必须有后续迁移 DROP（否则登记只是摆设）。"""
+    sql = "\n".join(
+        p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(MIGRATIONS.glob("V28[4-9]__*.sql")) + sorted(MIGRATIONS.glob("V29*__*.sql"))
+    ).lower()
+    for pair in KNOWN_REDUNDANT_PAIRS:
+        assert f"drop index if exists public.{pair.plain}" in sql, f"没有迁移 DROP {pair.plain}"
+        assert f"drop index if exists public.{pair.cover}" not in sql, f"误删了 cover {pair.cover}"
