@@ -1633,8 +1633,8 @@ async function selfLoad() {
         }
       } catch { /* ignore parse errors */ }
     } else {
-      // 兼容旧格式（逐行存储，最多读 500 行）
-      for (let i = 0; i < 500; i++) {
+      // 兼容旧格式（逐行存储，读到第一个空行为止）
+      for (let i = 0; ; i++) {
         const cc = map.get(`C24-5-row-${i}-checkContent`)
         const conc = map.get(`C24-5-row-${i}-conclusion`)
         const idxRef = map.get(`C24-5-row-${i}-indexRef`)

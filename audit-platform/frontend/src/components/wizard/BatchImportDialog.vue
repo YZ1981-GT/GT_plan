@@ -63,7 +63,7 @@
           <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
           <div class="el-upload__text">将 .xlsx 文件拖到此处，或<em>点击选择</em></div>
           <template #tip>
-            <div class="el-upload__tip">最多 500 行、5MB。文件只上传一次，确认时直接执行已预览的计划。</div>
+            <div class="el-upload__tip">不限行数、文件不超过 5MB。文件只上传一次，确认时直接执行已预览的计划。</div>
           </template>
         </el-upload>
         <el-button

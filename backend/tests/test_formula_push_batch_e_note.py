@@ -605,8 +605,9 @@ async def test_d1_listed_builds_skeleton_when_table_missing(env_listed):
     assert "应收票据" in sub, f"应建出「应收票据」骨架，实际 keys={list(sub.keys())}"
     rows = sub["应收票据"]
     labels = [r["label"] for r in rows]
-    assert labels == ["银行承兑汇票", "商业承兑汇票", "合计"]
-    assert rows[0]["end_balance"] == 800000 and rows[2]["end_balance"] == 800000
+    # 建骨架后推送完修剪全空行：没有数的「商业承兑汇票」不留（R9 动态出行）
+    assert labels == ["银行承兑汇票", "合计"]
+    assert rows[0]["end_balance"] == 800000 and rows[1]["end_balance"] == 800000
 
 
 @pytest.mark.asyncio
@@ -641,6 +642,31 @@ async def test_d1_no_data_does_not_persist_empty_skeleton(env_listed, monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_d1_second_push_still_drops_empty_skeleton_rows(env_listed):
+    """第二次推送数没变，也要把附注里残留的全空骨架行去掉（旧骨架不能永远留着）。"""
+    await env_listed.seed_entries(base_entries())
+    await _seed_skeleton_d1(env_listed)
+    await env_listed.add_note("五、4", {
+        "_source": "workpaper",
+        "sub_table_data": {"期末已质押的应收票据": [{"label": "合计", "is_total": True}]},
+        "_sub_table_columns": {"期末已质押的应收票据": [{"key": "label", "is_label": True}]},
+    }, title="应收票据")
+    await env_listed.push(codes=["D1"])
+    import sqlalchemy as sa
+    from sqlalchemy.orm.attributes import flag_modified
+    from app.models.report_models import DisclosureNote
+    async with env_listed.factory() as db:
+        note = (await db.execute(sa.select(DisclosureNote).where(
+            DisclosureNote.project_id == env_listed.pid, DisclosureNote.note_section == "五、4"))).scalar_one()
+        note.table_data["sub_table_data"]["应收票据"].insert(
+            1, {"label": "商业承兑汇票", "end_balance": None, "prior_balance": None})  # 模拟旧版留下的空骨架行
+        flag_modified(note, "table_data")
+        await db.commit()
+    await env_listed.push(codes=["D1"])
+    labels = [r["label"] for r in (await env_listed.note("五、4")).table_data["sub_table_data"]["应收票据"]]
+    assert labels == ["银行承兑汇票", "合计"]
+
+@pytest.mark.asyncio
 async def test_d1_soe_builds_skeleton_with_variant_table_name(env_soe):
     """国企项目：缺表时骨架用「应收票据分类」（soe 变体表名）。"""
     await env_soe.seed_entries(base_entries())
@@ -658,7 +684,8 @@ async def test_d1_soe_builds_skeleton_with_variant_table_name(env_soe):
     assert "应收票据分类" in sub, f"国企骨架应用「应收票据分类」表名，实际 keys={list(sub.keys())}"
     rows = sub["应收票据分类"]
     labels = [r["label"] for r in rows]
-    assert labels == ["银行承兑汇票", "商业承兑汇票", "合计"]
+    # 建骨架后推送完修剪全空行：没有数的「商业承兑汇票」不留（R9 动态出行）
+    assert labels == ["银行承兑汇票", "合计"]
 
 
 # ── Task 4：骨架构建 + 缺表跳过 — 六字段数据写入验证 ─────────────────────

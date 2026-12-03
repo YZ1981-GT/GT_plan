@@ -30,3 +30,10 @@
 - [x] 18. 【测试】安徽实测：74 synced / 6 skipped（同前），校验 53/53；含全空预置行的表 43 → 3（余 E1 公式推送骨架 八、1 / 八、93 与 八、42 派生汇总，见 design §6）；65 张表去掉空行
 - [x] 19. 回归：后端 697 个相关文件候选 vs 干净 HEAD 逐节点比对，新增 9 条均为本轮口径变化、已修（响应模型声明 `pruned_rows`、2 个键集合用例）；前端相关 33 文件 556 passed；磁盘变异 5/5 RED
 - [x] 20. INDEX / 三件套更新、提交推送
+
+## 批 5 第三轮（R9、R10）
+- [x] 21. 行标题库 + 加载器 `note_row_title_library`（精确 → 去 `_code` / 小计 → 别名；`insert_position` 按模板顺序）+ 生成脚本 `--check`（R9.1）
+- [x] 22. 推送改造：`note_row_insert.insert_missing_rows` / `prune_after_push` 接入 `engine._push_note`（R9.2 / R9.3）；`test_note_row_title_library.py` 7 例 + `test_d1_second_push_still_drops_empty_skeleton_rows`；磁盘变异 3/3 RED；既有 `test_formula_push_batch_e_note.py` 两处期望改为「不留空骨架行」
+- [x] 23. 放开 C24 / 批量建项 / 自定义底稿显示扫描上限（R10）；`test_row_caps_lifted_round3.py`；`ALLOWED_LITERAL` 清空；前端提示文字与 C24 旧格式读取循环去掉 500
+- [x] 24. 逐项目测试：【测试】四个项目离屏全部刷新（含写入）后空行普查，安徽 11 → 8（余 八、93 受限资产的按段占位行，属行级合并的段结构，不动）；真实项目只读：7 个项目公式推送试运行均无失败；模拟修剪的待清理行数见 design §7（真实项目未写入，待用户放行）
+- [x] 25. INDEX / CATALOG / 三件套更新、提交推送

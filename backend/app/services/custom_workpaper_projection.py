@@ -39,10 +39,14 @@ from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
+
 logger = logging.getLogger(__name__)
 
 #: 单次扫描的最大行/列（防超大 sheet 把 render-config 拖垮）
-MAX_SCAN_ROWS = 500
+MAX_SCAN_ROWS = IMPORT_ROW_LIMIT  # 不截断；空白尾行由 _data_extent_rows 剪掉
+#: 连续这么多整行为空即认为数据已结束（ws.max_row 常被格式撑到百万行）
+_EMPTY_TAIL_ROWS = 2000
 MAX_SCAN_COLS = 100
 
 #: `GtGridSheet` 的硬依赖键集（前端 `hasData` 与渲染分支消费）。
@@ -169,6 +173,24 @@ def _is_accounting_format(numfmt: str | None) -> bool:
     return "#,##0" in numfmt or "0.00" in numfmt
 
 
+def _data_extent_rows(ws: Any, max_col: int) -> int:
+    """真实数据到第几行：连续 ``_EMPTY_TAIL_ROWS`` 个整行为空即视为结束（不再按固定行数截断）。"""
+    total = min(int(ws.max_row or 0), MAX_SCAN_ROWS)
+    if total <= 0 or max_col <= 0:
+        return 0
+    last = 0
+    gap = 0
+    for r, row in enumerate(ws.iter_rows(min_row=1, max_row=total, max_col=max_col, values_only=True), start=1):
+        if any(v is not None and v != "" for v in row):
+            last = r
+            gap = 0
+        else:
+            gap += 1
+            if gap >= _EMPTY_TAIL_ROWS:
+                break
+    return last
+
+
 def _extract_identity_grid(ws: Any) -> dict[str, Any]:
     """从 openpyxl worksheet 提取**恒等坐标**网格（纯函数，无 DB、无 IO）。
 
@@ -179,8 +201,8 @@ def _extract_identity_grid(ws: Any) -> dict[str, Any]:
 
     单元格形态 `{"v": 值, "r": 行, "c": 列, "style": {...}}`，与既有网格消费方同构。
     """
-    max_row = min(int(ws.max_row or 0), MAX_SCAN_ROWS)
     max_col = min(int(ws.max_column or 0), MAX_SCAN_COLS)
+    max_row = _data_extent_rows(ws, max_col)
     if max_row <= 0 or max_col <= 0:
         return empty_grid()
 

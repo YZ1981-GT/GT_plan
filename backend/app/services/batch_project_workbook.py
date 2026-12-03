@@ -21,11 +21,14 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.workbook.defined_name import DefinedName
 from pydantic import BaseModel
 
+from app.core.import_limits import IMPORT_ROW_LIMIT
 from app.services.group_relation import effective_parent_code
 from app.services.uscc_validator import format_code_error, normalize_uscc_input, validate_uscc
 
 TEMPLATE_VERSION = "2"
-MAX_IMPORT_ROWS = 500
+MAX_IMPORT_ROWS = IMPORT_ROW_LIMIT  # 不限制导入行数（app.core.import_limits）
+#: 模板里下拉校验 / 筛选 / 样式铺到的行数（只影响空白模板的外观，不限制导入）
+TEMPLATE_RANGE_ROWS = 2000
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 24 * 1024 * 1024
 MAX_ZIP_MEMBERS = 1000
@@ -204,7 +207,7 @@ def load_data_sheet(file_bytes: bytes) -> LoadedWorkbook:
     if headers not in (BASE_COLUMNS[:9], BASE_COLUMNS, EXTENDED_COLUMNS):
         raise HTTPException(status_code=400, detail="模板表头已被修改或列顺序不正确，请重新下载模板")
     if (sheet.max_row or 0) > MAX_IMPORT_ROWS + 100:
-        raise HTTPException(status_code=413, detail=f"数据 sheet 超过允许范围（最多 {MAX_IMPORT_ROWS} 行）")
+        raise HTTPException(status_code=413, detail="数据 sheet 超过允许范围")
     rows: list[tuple] = []
     max_col = len(EXTENDED_COLUMNS)
     raw_rows = list(sheet.iter_rows(min_row=2, max_col=max_col))
@@ -263,7 +266,7 @@ def load_data_sheet(file_bytes: bytes) -> LoadedWorkbook:
             continue
         rows.append(row)
         if len(rows) > MAX_IMPORT_ROWS:
-            raise HTTPException(status_code=413, detail=f"文件超过最大行数限制（{MAX_IMPORT_ROWS} 行）")
+            raise HTTPException(status_code=413, detail="文件超过最大行数限制")
     version, template_mode, root_project_id = _read_meta(workbook)
     if version is not None and version != TEMPLATE_VERSION:
         raise HTTPException(
@@ -447,7 +450,7 @@ def _add_list_validation(sheet, column: int, range_name: str) -> None:
         errorTitle="选项不正确",
         error="请从下拉选项中选择",
     )
-    validation.add(f"{letter}2:{letter}{MAX_IMPORT_ROWS + 1}")
+    validation.add(f"{letter}2:{letter}{TEMPLATE_RANGE_ROWS + 1}")
     sheet.add_data_validation(validation)
 
 
@@ -487,7 +490,7 @@ def _style_code_columns(sheet, *, min_row: int = 2, max_row: int | None = None) 
 
 def _style_data_sheet(sheet) -> None:
     sheet.freeze_panes = "A2"
-    sheet.auto_filter.ref = f"A1:M{MAX_IMPORT_ROWS + 1}"
+    sheet.auto_filter.ref = f"A1:M{TEMPLATE_RANGE_ROWS + 1}"
     widths = [28, 23, 18, 12, 16, 20, 12, 27, 29, 23, 22, 38, 68]
     for index, width in enumerate(widths, 1):
         sheet.column_dimensions[get_column_letter(index)].width = width
@@ -496,14 +499,14 @@ def _style_data_sheet(sheet) -> None:
         cell.fill = _HEADER_FILL
         cell.protection = Protection(locked=True)
         cell.comment = Comment(_HEADER_COMMENTS[index], "致同审计平台")
-    for row in sheet.iter_rows(min_row=2, max_row=MAX_IMPORT_ROWS + 1, min_col=1, max_col=13):
+    for row in sheet.iter_rows(min_row=2, max_row=TEMPLATE_RANGE_ROWS + 1, min_col=1, max_col=13):
         for cell in row:
             cell.protection = Protection(locked=False)
         row[11].protection = Protection(locked=True)
         row[12].protection = Protection(locked=True)
         for index in (1, 2, 3, 4, 5, 6):
             row[index - 1].fill = _REQUIRED_FILL
-    _style_code_columns(sheet, min_row=2, max_row=MAX_IMPORT_ROWS + 1)
+    _style_code_columns(sheet, min_row=2, max_row=TEMPLATE_RANGE_ROWS + 1)
     sheet.column_dimensions["L"].hidden = True
     sheet.column_dimensions["M"].hidden = True
     sheet.protection.sheet = True
@@ -539,7 +542,7 @@ def generate_template(*, mode: str = "project") -> BytesIO:
         ("与上级关系(relation)", "有上级时选择子公司或分公司；留空时平台按企业名称判断。"),
         ("集团关系", "上级代码指向直接上级；最终控制方用于归组；关系只能是子公司或分公司。"),
         ("已有项目", "普通模板只新建。现有集团树请从合并模块导出后，将需要修改的行设为“更新集团关系”。"),
-        ("数据上限", f"最多 {MAX_IMPORT_ROWS} 行；不得移动、重命名或删除表头。"),
+        ("数据上限", "不限制行数；不得移动、重命名或删除表头。"),
     ]
     for item in notes_rows:
         notes.append(item)
@@ -653,7 +656,7 @@ def export_workbook(rows: list[list], *, mode: str, root_project_id: str | None 
 
 __all__ = [
     "ACCOUNTING_STANDARD_MAP", "ACCOUNTING_STANDARD_REVERSE", "ACTION_MAP", "ACTION_REVERSE",
-    "BASE_COLUMNS", "EXTENDED_COLUMNS", "LoadedWorkbook", "MAX_IMPORT_ROWS", "MAX_UPLOAD_BYTES",
+    "BASE_COLUMNS", "EXTENDED_COLUMNS", "LoadedWorkbook", "MAX_IMPORT_ROWS", "TEMPLATE_RANGE_ROWS", "MAX_UPLOAD_BYTES",
     "ParsedRow", "PROJECT_TYPE_MAP", "PROJECT_TYPE_REVERSE", "RELATION_MAP", "RELATION_REVERSE",
     "REPORT_SCOPE_MAP", "REPORT_SCOPE_REVERSE", "TEMPLATE_VERSION", "export_workbook",
     "generate_error_workbook", "generate_template", "entity_group_fields_hash",

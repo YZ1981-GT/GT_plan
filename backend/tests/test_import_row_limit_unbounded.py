@@ -15,10 +15,7 @@ APP = Path(__file__).resolve().parents[1] / "app"
 NAMES = {"ROW_LIMIT", "_ROW_LIMIT", "MAX_IMPORT_ROWS"}
 
 #: 仍保留数字上限的模块 → 理由（不是底稿明细导入）
-ALLOWED_LITERAL = {
-    "services/batch_project_workbook.py": "批量建项：一次建项数量的业务上限（另有 5MB 上传上限），不是底稿明细导入",
-    "routers/wp_render_strategies/_c24_import_export.py": "C24 序时账分录导入 20000 行上限，待用户另定（不是 500 行那批）",
-}
+ALLOWED_LITERAL: dict[str, str] = {}
 
 
 def _literal_limits() -> dict[str, list[tuple[str, int]]]:

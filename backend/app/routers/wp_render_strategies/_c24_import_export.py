@@ -18,6 +18,8 @@ import io
 import json
 import logging
 from typing import Any
+
+from app.core.import_limits import IMPORT_ROW_LIMIT
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -38,7 +40,7 @@ router = APIRouter(tags=["c24-import-export"])
 # 配置
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_ROW_LIMIT = 20000  # 分录量可能很大（源模板虚拟数据 10541 行）
+_ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
 _ITEM_ID = "C24-journal-entries"
 

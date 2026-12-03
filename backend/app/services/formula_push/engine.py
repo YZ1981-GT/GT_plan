@@ -36,7 +36,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.formula_push_models import FormulaPushRun, FormulaPushState
 from app.services.formula_warnings import collect as collect_formula_warnings, messages as formula_warning_messages
-from app.services.formula_push import note_total_push, note_writer
+from app.services.formula_push import note_row_insert, note_total_push, note_writer
 from app.services.formula_push.bindings import get_binding, supported_wp_codes
 from app.services.formula_push.persistence import (
     execute_and_commit as _execute_and_commit,
@@ -764,6 +764,10 @@ async def _push_note(
     # 缓存 note_rows 结果，避免重复调用（消除隐式一致性依赖）
     all_note_rows = note_total_push.applicable_note_rows(binding.note_rows(overlay, template_type, rule), table)
     data_rows = [r for r in all_note_rows if not r["is_total"] and not r["is_memo"]]
+    # 按实际内容出行后没有数的模板行不在附注里：有值的取数行按行标题库补回原位（R9）
+    inserted_rows = note_row_insert.insert_missing_rows(
+        table, table_data=table_data, table_name=table_name, template_type=template_type, section=section,
+        data_rows=data_rows, fields=rule.target.fields)
     # 合计按附注实际行重算（见 _push_note_total）；「其中：」备注行不由底稿取数
     targets = [
         note_total_push.find_total_by_label(table.rows, r["note_label"]) if r.get("match_total")
@@ -872,8 +876,11 @@ async def _push_note(
     if not skip_total_recalc and not explicit_totals:
         wrote |= _push_note_total(ctx, rule=rule, section=section, table_name=table_name, table=table, paper=paper)
 
-    if not wrote:
+    pruned_rows = note_row_insert.prune_after_push(table_data, table)  # 推送后按实际内容出行（补的行已有数，不会被去掉）
+    if not wrote and (skeleton_built or not pruned_rows):  # 值没变但还有全空骨架行：也要落库，否则旧骨架永远留着
         return None
+    if inserted_rows:
+        logger.info("formula_push: 附注 %s「%s」按行标题库补行 %s", section, table_name, inserted_rows)
     # JSON `_source` 只描述 sub_table_data 的投影结构（ADR-NRG-007）。原生 `_tables`
     # 写入保持原值；只有本次真正建成骨架且发生写入时，才为缺失的结构来源补标。
     if skeleton_built and table_data.get("_source") is None:
