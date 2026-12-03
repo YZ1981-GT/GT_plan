@@ -59,5 +59,51 @@ def test_total_only_tables_have_no_automatic_detail_binding():
 def test_missing_zero_policy_is_limited_to_optional_business_tables():
     policy_cells = [item for item in _cells() if item[-1].get("missing_policy") == "zero"]
     assert policy_cells, "生成产物必须包含显式缺码归零策略"
-    assert {item[1] for item in policy_cells} == _ZERO_TABLES
+    # 子集而非相等：表里的明细若共用同一科目取数已改为手工（见下一条用例），这张表就不再有自动格可归零（油气资产）
+    assert {item[1] for item in policy_cells} <= _ZERO_TABLES
     assert all(item[-1].get("source") == "trial_balance" for item in policy_cells)
+
+
+def _generator():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "generate_note_template_bindings.py"
+    spec = importlib.util.spec_from_file_location("_gen_note_template_bindings", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_no_table_shares_one_account_binding_across_detail_rows():
+    """同一张表里多条明细行绑同一个试算表取数 = 每行都写科目余额、合计放大成行数倍（2026-12 实测投资性房地产 /
+    无形资产 / 应交税费 / 受限货币资金）。生成器把这类格改为手工占位；产物里不得再有。"""
+    gen = _generator()
+    payload = json.loads(_DATA.read_text(encoding="utf-8"))
+    offenders = []
+    manualized = 0
+    for section, section_binding in payload["bindings"].items():
+        for table in section_binding.get("tables", []):
+            groups = gen.shared_account_groups(table.get("rows") or {})
+            offenders += [(section, table.get("table_name"), key[0], labels) for key, labels in groups.items()]
+            for row in (table.get("rows") or {}).values():
+                for cell in (row.get("binding") or {}).values():
+                    manualized += cell.get("todo") == gen.SHARED_ACCOUNT_TODO
+    assert offenders == [], offenders[:5]
+    assert manualized > 0, "防空转：产物里应能看到被改为手工的共用科目格"
+
+
+def test_shared_account_detector_flags_duplicates_and_spares_distinct_codes():
+    gen = _generator()
+    tb = lambda codes: {"source": "trial_balance", "field": "audited_amount", "account_codes": codes, "mode": "auto"}  # noqa: E731
+    rows = {
+        "房屋": {"row_type": "data", "binding": {"closing_balance": tb(["1521"])}},
+        "土地": {"row_type": "data", "binding": {"closing_balance": tb(["1521"])}},
+        "库存现金": {"row_type": "data", "binding": {"closing_balance": tb(["1001"])}},
+        "合计": {"row_type": "total", "formula": "sum(detail)", "mode": "auto"},
+    }
+    groups = gen.shared_account_groups(rows)
+    assert list(groups.values()) == [["房屋", "土地"]]
+    gen._manualize_shared_account_rows(rows)
+    assert rows["房屋"]["binding"]["closing_balance"]["source"] == "manual"
+    assert rows["土地"]["binding"]["closing_balance"]["mode"] == "manual"
+    assert rows["库存现金"]["binding"]["closing_balance"]["source"] == "trial_balance", "科目不同的明细行保持自动"

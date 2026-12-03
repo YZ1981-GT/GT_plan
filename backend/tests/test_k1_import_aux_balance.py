@@ -231,12 +231,14 @@ def test_manual_rows_not_duplicated_on_reimport(monkeypatch, _stub_active_filter
     assert stored[0]["endBalance"] == 999.0  # 手工数据未被覆盖
 
 
-def test_truncation_flagged_in_message(monkeypatch, _stub_active_filter_and_json_helpers):
+def test_all_units_kept_without_truncation(monkeypatch, _stub_active_filter_and_json_helpers):
+    """归集保留全部往来单位：503 个单位 → 503 行、不提示截断（原先按 500 行截断，明细合计对不上科目余额）。"""
     from app.services.four_table.aux_aggregation import AuxAggregationResult, AuxEntry
     from app.services.four_table.k1_aux_detail import K1_DETAIL_ROW_LIMIT
     import app.routers.wp_render_strategies._k1_import_export as mod
 
-    entries = [AuxEntry(f"单位{i}", 0.0, 0.0, 0.0, float(i)) for i in range(K1_DETAIL_ROW_LIMIT + 5)]
+    assert K1_DETAIL_ROW_LIMIT is None
+    entries = [AuxEntry(f"单位{i}", 0.0, 0.0, 0.0, float(i)) for i in range(503)]
 
     async def _fake_aggregate(db, project_id, year, prefixes):
         return AuxAggregationResult(entries, "客户", len(entries), "ok")
@@ -245,6 +247,6 @@ def test_truncation_flagged_in_message(monkeypatch, _stub_active_filter_and_json
 
     session = _FakeSession(wp_row=SimpleNamespace(project_id=uuid4(), audit_year=2025))
     out = _run(k1_import_aux_balance(wp_id=str(uuid4()), db=session, current_user=None))
-    assert out.get("truncated") is True
-    assert "截断" in out["message"]
-    assert out["total_units"] == K1_DETAIL_ROW_LIMIT + 5
+    assert not out.get("truncated")
+    assert "截断" not in out["message"]
+    assert out["total_units"] == 503 and out["imported_count"] == 503

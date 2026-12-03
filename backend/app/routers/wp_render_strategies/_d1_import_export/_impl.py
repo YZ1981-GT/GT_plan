@@ -3412,7 +3412,7 @@ def _get_guidance_text(sheet_code: str) -> list[str]:
 # 票据种类只在返回 message 里提示，不新增列。
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_D1_AUX_ROW_LIMIT = 500
+_D1_AUX_ROW_LIMIT: int | None = None  # 归集保留全部客户，不截断
 # 归集维度偏好关键词（与 F1 `pick_aux_type` 同口径）
 _D1_AUX_PREFERRED_KEYWORDS = ("客户", "往来", "单位", "供应商")
 
@@ -3433,7 +3433,7 @@ def pick_d1_aux_type(candidates) -> str | None:
     return pool[0][0]
 
 
-def build_d1_customer_rows_from_aux(aux_entries, *, row_limit: int = _D1_AUX_ROW_LIMIT):
+def build_d1_customer_rows_from_aux(aux_entries, *, row_limit: int | None = _D1_AUX_ROW_LIMIT):
     """纯函数：客户维度归集结果 → D1-3 行（只含**录入列**，派生列由前端 recalcRow 现算）。
 
     Args:
@@ -3450,7 +3450,7 @@ def build_d1_customer_rows_from_aux(aux_entries, *, row_limit: int = _D1_AUX_ROW
         label = str(name or "").strip()
         if not label:
             continue
-        if len(rows) >= row_limit:
+        if row_limit is not None and len(rows) >= row_limit:
             break
         rows.append(
             {
@@ -3478,7 +3478,7 @@ async def aggregate_d1_customer_rows_from_aux(
     year: int,
     account_prefixes: list[str],
     *,
-    row_limit: int = _D1_AUX_ROW_LIMIT,
+    row_limit: int | None = _D1_AUX_ROW_LIMIT,
 ):
     """tb_aux_balance 按单一 aux_type 归集 → D1-3 行。
 

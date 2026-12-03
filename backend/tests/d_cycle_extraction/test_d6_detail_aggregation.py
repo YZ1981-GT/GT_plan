@@ -146,11 +146,14 @@ def test_build_rows_default_row_id_is_uuid_like():
     assert len(set(ids)) == 2, "rowId 应唯一"
 
 
-def test_default_row_limit_matches_endpoint():
-    """DEFAULT_ROW_LIMIT 与端点 `_ROW_LIMIT` 一致（500）。"""
-    from app.routers.wp_render_strategies._d6_import_export import _ROW_LIMIT
+def test_aux_aggregation_keeps_all_units_by_default():
+    """辅助余额归集不截断：明细须覆盖全部往来单位（截断会让明细合计与科目余额对不上）。
 
-    assert DEFAULT_ROW_LIMIT == _ROW_LIMIT == 500
+    上传文件的解析上限（端点 `_ROW_LIMIT`）是另一回事，不再与归集共用。"""
+    assert DEFAULT_ROW_LIMIT is None
+    entries = [(f"客户{i}", float(i), 0.0, 0.0, float(i)) for i in range(1, 803)]
+    rows = build_d6_detail_rows_from_aux(entries)
+    assert len(rows) == 802
 
 
 # ---------------------------------------------------------------------------

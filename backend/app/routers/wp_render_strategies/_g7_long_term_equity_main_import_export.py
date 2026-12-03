@@ -734,7 +734,7 @@ def build_g7_detail_rows_from_aux(
     aux_entries: Iterable[Sequence],
     *,
     aux_type: str = "",
-    row_limit: int = ROW_LIMIT,
+    row_limit: int | None = None,
     row_id_factory: Callable[[], str] | None = None,
 ) -> list[dict]:
     """纯函数：1511 辅助余额归集结果 → G7-2 成本法行（section='cost'）。
@@ -742,7 +742,7 @@ def build_g7_detail_rows_from_aux(
     Args:
         aux_entries: 每项按位置解构 ``(aux_name, opening, debit, credit, closing)``。
         aux_type: 归集维度名（写入来源串）。
-        row_limit: 行数上限（超出截断）。
+        row_limit: 行数上限；``None``（默认）= 全部单位，不截断。
         row_id_factory: rowId 工厂（默认 uuid4；单测可注入确定性工厂）。
 
     - 期末优先取账套 closing，缺失回退 opening+debit-credit（增加=借方，减少=贷方）；
@@ -801,7 +801,7 @@ async def aggregate_g7_detail_rows_from_aux(
     year: int,
     *,
     aux_type: str | None = None,
-    row_limit: int = ROW_LIMIT,
+    row_limit: int | None = None,
     row_id_factory: Callable[[], str] | None = None,
 ) -> tuple[list[dict], str | None, int, list[str]]:
     """tb_aux_balance 1511 按单一 aux_type 归集 → G7-2 成本法行。
@@ -963,7 +963,7 @@ async def g7_import_aux_balance(
     merged, affected = _merge_g7_cost_rows(existing_rows, rows_data, overwrite=overwrite)
     await upsert_json_rows(db, wp_id, item_id, merged, field="conclusion")
 
-    truncated = total_units > len(rows_data)
+    truncated = False  # 归集不再截断（row_limit 默认 None）
     msg = (
         f"从辅助余额表(1511·{picked_type})归集 {total_units} 个被投资单位，"
         f"{'覆盖' if overwrite else '新增'} {affected} 行成本法明细（控制类型未取数，请按 G7-4 判断改段）。"

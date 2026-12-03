@@ -26,8 +26,8 @@ import re
 from typing import Any, Callable, Iterable, Sequence
 from uuid import uuid4
 
-#: 归集行数上限（与 F1 同口径；超出截断并由端点提示按重要性补录）
-K1_DETAIL_ROW_LIMIT = 500
+#: 归集行数上限：None = 不截断（审计要求明细覆盖全部往来单位，截断会让明细合计与科目余额对不上）
+K1_DETAIL_ROW_LIMIT: int | None = None
 
 #: 款项性质规则表：`(正则, K1-1 syncKey, K1-2 中文性质名)`。
 #:
@@ -106,7 +106,7 @@ def build_k1_detail_rows_from_aux(
     segments: Sequence[Any],
     related_party_names: Iterable[str] | None = None,
     *,
-    row_limit: int = K1_DETAIL_ROW_LIMIT,
+    row_limit: int | None = K1_DETAIL_ROW_LIMIT,
     row_id_factory: Callable[[], str] | None = None,
     source_hint: str = "",
     source_kind: str = "aux_balance_import",
@@ -119,7 +119,7 @@ def build_k1_detail_rows_from_aux(
         segments: 当前有效账龄段（项目账龄配置），行内 aging 字段按其 key 建桶。
         related_party_names: 项目关联方名称集（`related_party_registry`）；
             名称命中 → `relatedParty='是'`。
-        row_limit: 行数上限（超出截断，由调用方比对 `total_units` 判断是否截断）。
+        row_limit: 行数上限；``None``（默认）= 全部单位，不截断。
         row_id_factory: 行 id 工厂（默认 uuid4；单测注入确定性工厂）。
         source_hint: 写进 `remark` 的来源说明（如 ``1221·客户``）。
 

@@ -32,21 +32,21 @@ WHERE ... is_deleted=false GROUP BY aux_name`），带四表库四铁律违规�
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Iterable, Sequence
+from typing import Callable, Iterable, Sequence
 from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
-# D6-2 明细行上限（与 `_d6_import_export._ROW_LIMIT` 一致；此处独立定义避免端点↔服务循环 import）
-DEFAULT_ROW_LIMIT = 500
+# 辅助余额归集行数上限：None = 不截断（明细须覆盖全部往来单位，截断会让明细合计与科目余额对不上）
+DEFAULT_ROW_LIMIT: int | None = None  # 归集保留全部单位，不截断
 
 
 def build_d6_detail_rows_from_aux(
     aux_entries: Iterable[Sequence],
     *,
-    row_limit: int = DEFAULT_ROW_LIMIT,
+    row_limit: int | None = None,
     row_id_factory: Callable[[], str] | None = None,
     source_kind: str = "aux_balance_import",
 ) -> list[dict]:
@@ -61,7 +61,7 @@ def build_d6_detail_rows_from_aux(
         aux_entries: 可迭代的归集条目，每项按位置解构，至少取 ``entry[0]`` 作 aux_name、
             ``entry[1]`` 作期初余额（兼容既有 `(aux_name, prior, current)` 三元组与
             `AuxEntry(aux_name, opening, debit, credit, closing)` 具名元组）。
-        row_limit: 行数上限（超出截断）。
+        row_limit: 行数上限；``None``（默认）= 全部单位，不截断。
         row_id_factory: 生成 rowId 的工厂（默认 `uuid4`）；单测可注入确定性工厂。
 
     Returns:
@@ -91,7 +91,7 @@ async def aggregate_d6_detail_rows(
     project_id: str,
     year: int,
     *,
-    row_limit: int = DEFAULT_ROW_LIMIT,
+    row_limit: int | None = DEFAULT_ROW_LIMIT,
     row_id_factory: Callable[[], str] | None = None,
 ) -> list[dict]:
     """可复用入口（HTTP 端点 + P0-2 render 自动 seed 共用 / 不新造第 3 套四表库读取）.

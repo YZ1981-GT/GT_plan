@@ -2060,3 +2060,6 @@ backend/app/deps.py  847
 backend/app/routers/review_dialog.py  1151
 backend/app/services/ledger_import/detector.py  1484
 backend/tests/test_ledger_penetration.py  1134
+#   _f1_import_export.py / _g7_long_term_equity_main_import_export.py —— 2026-12-03 入册：HEAD 已超 800 行未登记，本次只把辅助余额归集改为不截断（行数不变）。拆分方向：辅助余额归集（build/aggregate_*_from_aux + 端点）移到 services/four_table。
+backend/app/routers/wp_render_strategies/_f1_import_export.py  1075
+backend/app/routers/wp_render_strategies/_g7_long_term_equity_main_import_export.py  985

@@ -334,6 +334,35 @@ def _row_label(row: dict[str, Any], fallback_index: int) -> str:
     return f"row_{fallback_index}"
 
 
+SHARED_ACCOUNT_TODO = "多条明细行共用同一科目取数，试算表拆不出明细（只合计行可取科目余额）；待审计师手工填或从底稿同步"
+
+
+def shared_account_groups(rows_out: dict[str, dict[str, Any]]) -> dict[tuple, list[str]]:
+    """同一张表里「同列语义 + 同取数字段 + 同科目集」的试算表自动格被多条明细行共用的分组。
+
+    试算表只有科目余额，给不出科目下的分类明细：这样的绑定会把同一个科目余额写进每一条明细行，合计再按
+    明细求和就放大成行数倍（2026-12 实测：投资性房地产 10 格、无形资产 44 格、应交税费 10 格都是同一个数）。
+    """
+    groups: dict[tuple, list[str]] = defaultdict(list)
+    for label, row in rows_out.items():
+        if row.get("row_type") != "data":
+            continue
+        for key, cell in (row.get("binding") or {}).items():
+            if cell.get("source") == "trial_balance" and (cell.get("mode") or "auto") == "auto":
+                groups[(key, cell.get("field"), frozenset(cell.get("account_codes") or []))].append(label)
+    return {k: v for k, v in groups.items() if len(v) > 1}
+
+
+def _manualize_shared_account_rows(rows_out: dict[str, dict[str, Any]]) -> None:
+    """共用同一科目取数的明细格改为手工占位（保留科目码便于溯源）。"""
+    for (key, _field, _codes), labels in shared_account_groups(rows_out).items():
+        for label in labels:
+            cell = rows_out[label]["binding"][key]
+            for k in ("agg", "missing_policy"):
+                cell.pop(k, None)
+            cell.update(source="manual", field="value", mode="manual", todo=SHARED_ACCOUNT_TODO)
+
+
 def _build_table_binding(
     table: dict[str, Any],
     section_codes: list[str],
@@ -406,6 +435,8 @@ def _build_table_binding(
             row_dict["binding"] = bindings
             n_rows_with_binding += 1
         rows_out[label] = row_dict
+
+    _manualize_shared_account_rows(rows_out)
 
     table_binding = {
         "table_index": -1,  # 由调用方填充

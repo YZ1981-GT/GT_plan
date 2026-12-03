@@ -98,11 +98,23 @@ def _load() -> dict[str, Any]:
     return cleaned
 
 
+_cached_mtime: float | None = None
+
+
+def _mtime() -> float | None:
+    try:
+        return BINDINGS_PATH.stat().st_mtime
+    except OSError:
+        return None
+
+
 def _ensure_loaded() -> dict[str, Any]:
-    """触发 lazy-load；返回当前缓存（永远 dict）."""
-    global _cached
-    if _cached is _NOT_LOADED:
+    """触发 lazy-load；返回当前缓存（永远 dict）。文件 mtime 变了就重读（重新生成 binding 后不必重启进程）。"""
+    global _cached, _cached_mtime
+    mtime = _mtime()
+    if _cached is _NOT_LOADED or mtime != _cached_mtime:
         _cached = _load()
+        _cached_mtime = mtime
     return _cached  # type: ignore[return-value]
 
 
@@ -121,8 +133,9 @@ def reload() -> None:
 
     专为单测 / 热加载 / 文件变更后强制刷新。
     """
-    global _cached
+    global _cached, _cached_mtime
     _cached = _NOT_LOADED
+    _cached_mtime = None
 
 
 def get_binding_for_section(section_number: str | None) -> dict | None:

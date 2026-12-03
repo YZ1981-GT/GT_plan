@@ -415,7 +415,7 @@ async def d6_import_aux_balance(
             "message": aux_reason_message(agg.reason, agg.prefixes),
         }
 
-    rows_data: list[dict] = build_d6_detail_rows_from_aux(agg.entries, row_limit=_ROW_LIMIT)
+    rows_data: list[dict] = build_d6_detail_rows_from_aux(agg.entries, row_limit=None)  # 归集保留全部单位
 
     # Merge模式：保留已有行，追加新客户
     item_id = "D6-2-rows"

@@ -1474,7 +1474,8 @@ async def k1_import_aux_balance(
 
     await upsert_json_rows(db, wp_id, _K1_2_DETAIL_ITEM_ID, merged, field="remark")
 
-    truncated = total_units > len(rows_data)
+    # 归集不再截断（K1_DETAIL_ROW_LIMIT=None）；空名称单位被跳过不算截断
+    truncated = K1_DETAIL_ROW_LIMIT is not None and total_units > len(rows_data)
     msg = (
         f"从辅助余额表({source_hint})归集 {total_units} 个往来单位，"
         f"新增 {len(added)} 行；账龄留空，请按实际账龄人工填列。"

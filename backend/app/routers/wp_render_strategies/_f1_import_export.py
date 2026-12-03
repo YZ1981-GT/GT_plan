@@ -821,7 +821,7 @@ def build_f1_detail_rows_from_aux(
     aux_entries: Iterable[Sequence],
     segments: list[Any],
     *,
-    row_limit: int = ROW_LIMIT,
+    row_limit: int | None = None,
     row_id_factory: Callable[[], str] | None = None,
     related_parties: Sequence[str] | None = None,
 ) -> list[dict]:
@@ -830,7 +830,7 @@ def build_f1_detail_rows_from_aux(
     Args:
         aux_entries: 每项按位置解构为 `(aux_name, opening, debit, credit, closing)`。
         segments: 当前有效账龄段（表级覆盖/项目配置），行内 aging 字段按其 key 建桶。
-        row_limit: 行数上限（超出截断）。
+        row_limit: 行数上限；``None``（默认）= 全部单位，不截断。
         row_id_factory: rowId 工厂（默认 uuid4；单测可注入确定性工厂）。
         related_parties: 项目关联方名单（`related_party_registry`）。缺省 / 空列表时
             行为与改造前**逐字一致**（全部 `非关联方`）。
@@ -903,7 +903,7 @@ async def aggregate_f1_detail_rows_from_aux(
     year: int,
     segments: list[Any],
     *,
-    row_limit: int = ROW_LIMIT,
+    row_limit: int | None = None,
     row_id_factory: Callable[[], str] | None = None,
 ) -> tuple[list[dict], str | None, int]:
     """可复用入口：tb_aux_balance 1123 按单一 aux_type 归集 → F1-2 行。
@@ -1049,7 +1049,7 @@ async def f1_import_aux_balance(
     first_label = ""
     if segments:
         first_label = str(getattr(segments[0], "label", "") or "")
-    truncated = total_units > len(rows_data)
+    truncated = False  # 归集不再截断（row_limit 默认 None）
     rp_hits = sum(
         1 for r in new_rows if r.get("relationType") != F1_RELATION_NONE
     )
