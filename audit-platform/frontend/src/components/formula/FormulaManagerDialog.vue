@@ -595,7 +595,6 @@ import {
   wpFormula,
   wpUserFormula,
   formulaPush,
-  projectFormula,
 } from '@/services/apiPaths/formula'
 import { fmtAmount } from '@/utils/formatters'
 import { isOwnedKey } from '@/generated/formulaPushOwnedKeys'
