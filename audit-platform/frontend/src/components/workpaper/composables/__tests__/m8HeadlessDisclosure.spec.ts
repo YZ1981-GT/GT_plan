@@ -80,7 +80,7 @@ describe('m8HeadlessProvider', () => {
     expect(sent.sub_table_data['一般风险准备']).toEqual([
       { label: '一般风险准备—信贷资产', begin_amount: 100000, increase: 20000, decrease: 0, end_amount: 120000 },
       { label: '一般风险准备—投资资产', begin_amount: 0, increase: 0, decrease: 5000, end_amount: -5000 },
-      { label: '一般风险准备—其他', begin_amount: 0, increase: 0, decrease: 0, end_amount: 0 },
+      // 四列全零的预置行不推（spec disclosure-dynamic-rows-from-workpaper R2）
       { label: '合计', begin_amount: 100000, increase: 20000, decrease: 5000, end_amount: 115000, is_total: true },
     ])
     expect(sent.sub_table_data._note_texts).toEqual([

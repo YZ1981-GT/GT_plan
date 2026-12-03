@@ -127,7 +127,8 @@ describe('k13HeadlessProvider', () => {
       ['违约金支出', 150, 0, 0],
       ['合计', 6340, 4800, 5890],
     ])
-    expect(sent.sub_table_data['营业外支出']).toHaveLength(17)
+    // 三列全零的预置去向不推（spec disclosure-dynamic-rows-from-workpaper R2）⇒ 只剩上面有数的 6 行
+    expect(sent.sub_table_data['营业外支出']).toHaveLength(6)
     expect(sent.sub_table_data._note_texts).toEqual([{ section: 'k13-note', title: '营业外支出说明', text: '营业外支出说明' }])
     expect(sent.sub_table_data._removed_table_keys).toEqual(['项  目'])
   })

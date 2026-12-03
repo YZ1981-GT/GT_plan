@@ -167,7 +167,7 @@ describe.each(CASES.map((c) => [`${c.code} ${c.variant}`, c] as const))('%s 离�
     expect(sent.sub_table_data._removed_table_keys).toBeUndefined()
   })
 
-  it('没有已保存数据：按默认行发出（与 Tab 相同），不带说明', async () => {
+  it('没有已保存数据：Tab 按默认行，附注只推合计（按实际内容出行，与 Tab 相同），不带说明', async () => {
     const tabSent = await tabPayload(c, c.noise)
     h.post.mockClear()
     h.get.mockResolvedValue(c.noise)
@@ -175,7 +175,7 @@ describe.each(CASES.map((c) => [`${c.code} ${c.variant}`, c] as const))('%s 离�
     const sent = h.post.mock.calls[0][1]
     expect(J(sent)).toBe(J(tabSent))
     const rows = sent.sub_table_data[c.table] as any[]
-    expect(rows.map((x) => x.label)).toEqual([...c.rows.map((x) => x.label)])
+    expect(rows.map((x) => x.label)).toEqual([c.rows.at(-1)!.label])
     expect(rows.every((x) => x.begin_amount === 0 && x.end_amount === 0)).toBe(true)
     expect(sent.sub_table_data._note_texts).toBeUndefined()
   })

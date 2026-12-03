@@ -10,6 +10,7 @@
  */
 import { normalizeImpairmentCategory } from './useK11Adjudication'
 import type { K11DisclosureRow, K11DisclosureVariant } from './k11NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /** Tab 披露行（整表存在 `K11-disclosure-{variant}-rows` 的 remark） */
 export interface K11DisclosureTabRow {
@@ -150,7 +151,9 @@ export function applyK11AutoFill(rows: K11DisclosureTabRow[], responses: Respons
 
 /** 「同步到附注」的 builder 行：剔合计行，本期发生额 = 计提 − 转回（符号翻转在 builder 单点做） */
 export function k11DisclosureSyncRows(rows: readonly K11DisclosureTabRow[]): K11DisclosureRow[] {
-  return rows
+  // 附注按实际内容出行：预置分类没有发生额的行不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  return pruneEmptyDefaultRows(rows
     .filter((r) => !r.isTotal)
-    .map((r) => ({ project: r.category, currentAmount: r.currentProvision - r.currentReversal, priorAmount: r.priorAmount }))
+    .map((r) => ({ project: r.category, currentAmount: r.currentProvision - r.currentReversal, priorAmount: r.priorAmount })),
+  ['currentAmount', 'priorAmount'])
 }

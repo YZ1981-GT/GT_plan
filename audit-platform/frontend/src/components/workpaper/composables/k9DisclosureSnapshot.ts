@@ -8,6 +8,7 @@
  */
 import { K9_FEE_NATURES, K9_FEE_NATURES_SOE } from './k9FeeNatures'
 import type { K9DisclosureVariant } from './k9NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /** 披露行（`remark` 说明列不进附注） */
 export interface K9DisclosureFormRow {
@@ -109,5 +110,8 @@ export function applyK9AutoFill(responses: K9DisclosureResponses, rows: K9Disclo
 
 /** 披露表 → `buildK9SyncPayload` 的行：合计行由载荷层统一派生，这里只给明细行（避免双合计） */
 export function k9DisclosureSyncRows(rows: readonly K9DisclosureFormRow[]): K9DisclosureFormRow[] {
-  return rows.filter((r) => !r.isTotal)
+  // 附注按实际内容出行：默认费用性质没有发生额（且没写说明）的行不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  return pruneEmptyDefaultRows(rows.filter((r) => !r.isTotal), ['currentAmount', 'priorAmount'], {
+    keep: (r) => Boolean(String(r.remark ?? '').trim()),
+  })
 }

@@ -18,6 +18,10 @@ import {
   type MEquityVariant,
 } from './mEquityChangeNoteSectionMap'
 import { buildM8SyncPayload, type M8DisclosureRow, type M8SyncPayload } from './m8NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
+
+/** 附注按实际内容出行：预置项目行四列全空 / 零就不推（spec disclosure-dynamic-rows-from-workpaper R2） */
+const M_EQUITY_AMOUNT_KEYS = ['begin', 'increase', 'decrease', 'end'] as const
 
 /** 底稿回复（只读 `remark`；Tab 的 `formData.allResponses` 与离屏框架的回复两种来源同口径） */
 export type MEquityDisclosureResponses = ReadonlyMap<string, { remark?: string | null } | undefined>
@@ -143,7 +147,7 @@ export function buildMEquityTabSyncPayload(
   return buildMEquitySyncPayload(wpId, {
     cycle: form.cycle,
     variant: form.variant,
-    rows: mEquityDisclosureSyncRows(state.rows),
+    rows: pruneEmptyDefaultRows(mEquityDisclosureSyncRows(state.rows), M_EQUITY_AMOUNT_KEYS),
     note: state.notes.filter(Boolean).join('\n') || undefined,
   })
 }
@@ -254,7 +258,13 @@ export function buildM7TabSyncPayload(
       end: Number(r.endBalance) || 0,
       remark: r.policyBasis || '',
     }))
-  return buildMEquitySyncPayload(wpId, { cycle: 'M7', variant, rows: snapshotRows, note: note?.trim() || undefined })
+  return buildMEquitySyncPayload(wpId, {
+    cycle: 'M7',
+    variant,
+    // 写了计提依据的行即使金额为零也保留
+    rows: pruneEmptyDefaultRows(snapshotRows, M_EQUITY_AMOUNT_KEYS, { keep: (r) => Boolean(String(r.remark ?? '').trim()) }),
+    note: note?.trim() || undefined,
+  })
 }
 
 // ─── M8：一般风险准备变动表（自有 builder `buildM8SyncPayload`，同为「期初 | 增加 | 减少 | 期末」变动表） ────
@@ -334,5 +344,5 @@ export function buildM8TabSyncPayload(
   rows: readonly M8DisclosureDataRow[],
   note: string,
 ): M8SyncPayload | null {
-  return buildM8SyncPayload(wpId, variant, m8DisclosureSyncRows(rows), note)
+  return buildM8SyncPayload(wpId, variant, pruneEmptyDefaultRows(m8DisclosureSyncRows(rows), M_EQUITY_AMOUNT_KEYS), note)
 }

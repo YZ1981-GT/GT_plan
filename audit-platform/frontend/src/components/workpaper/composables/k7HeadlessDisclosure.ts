@@ -19,7 +19,8 @@ export const k7HeadlessProvider = defineHeadlessProvider({
   // 与宿主 GtK7DeferredIncome 的条目口径一致（K7-{sheet}-{field}）
   prefix: 'K7-',
   setup: ({ ctx, responses }) => loadK7DisclosureState(responses, ctx.variant, K7_HEADLESS_ROW_IDENTITY),
-  prepare: (state, { responses }) => applyK7AutoFill(responses, state.assetRows, state.incomeRows),
+  prepare: (state, { responses, ctx }) =>
+    applyK7AutoFill(responses, state.assetRows, state.incomeRows, K7_HEADLESS_ROW_IDENTITY, ctx.variant),
   build: (state, { ctx }) => {
     const snapshot = buildK7DisclosureSnapshot(ctx.variant, state)
     return buildK7SyncPayload(ctx.variant, ctx.wpId, snapshot.rows, state.narrativeText, snapshot.grantRows)

@@ -103,7 +103,9 @@ describe('k9HeadlessProvider', () => {
     expect(out.sections.map((s) => s.section)).toEqual(['八、66'])
     expect(J(sent)).toBe(J(tabRun.payload))
     const rows = sent.sub_table_data[K9_SOE_SUBTABLE.main] as Array<{ label: string; current_amount: number }>
-    expect(rows.map((r) => r.label)).toEqual([...K9_FEE_NATURES_SOE, '合计'])
+    // 默认清单里没有发生额的费用性质不推（spec disclosure-dynamic-rows-from-workpaper R2），顺序仍按清单
+    expect(rows.map((r) => r.label)).toEqual(['职工薪酬', '研发费', '低值易耗品摊销', '工会经费', '合计'])
+    expect(rows.map((r) => r.label).slice(0, -1).every((l) => K9_FEE_NATURES_SOE.includes(l))).toBe(true)
     expect(rows.find((r) => r.label === '工会经费')?.current_amount).toBe(20)
     expect(rows.find((r) => r.label === '研发费')?.current_amount).toBe(300)
     expect(rows.at(-1)?.current_amount).toBe(1232)

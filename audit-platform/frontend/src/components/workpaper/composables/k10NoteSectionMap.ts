@@ -15,6 +15,7 @@
  * spec: .kiro/specs/k-cycle-disclosure-alignment/ Task 2
  */
 import type { ColumnDef } from './disclosureColumnDefs'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 import {
   plColumnsFor,
   buildPlPayload,
@@ -94,11 +95,13 @@ export function buildK10SyncPayload(
 ): K10SyncPayload {
   const spec = variant === 'listed' ? SPEC_LISTED : SPEC_SOE
   const tableName = variant === 'listed' ? K10_LISTED_SUBTABLE.main : K10_SOE_SUBTABLE.main
-  const mapped: KPlRow[] = rows.map(r => ({
+  // 附注按实际内容出行：预置来源分类没有发生额的行不推（「其中：政府补助」结构行照推；
+  // spec disclosure-dynamic-rows-from-workpaper R2）
+  const mapped: KPlRow[] = pruneEmptyDefaultRows(rows.map(r => ({
     project: r.project,
     currentAmount: r.currentAmount,
     priorAmount: r.priorAmount,
-  }))
+  })), ['currentAmount', 'priorAmount'])
   const afterTotalRows: KPlRow[] =
     variant === 'soe'
       ? [{

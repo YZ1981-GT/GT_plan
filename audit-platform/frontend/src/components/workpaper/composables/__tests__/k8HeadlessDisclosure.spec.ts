@@ -110,7 +110,7 @@ describe('k8HeadlessProvider', () => {
     expect(sent.sub_table_data._removed_table_keys).toBeUndefined()
   })
 
-  it('没有任何数据：两版都回默认费用性质清单，载荷与 Tab 相同', async () => {
+  it('没有任何数据：Tab 回默认费用性质清单，附注载荷只剩合计行（按实际内容出行），载荷与 Tab 相同', async () => {
     for (const variant of ['listed', 'soe'] as const) {
       const responses = NOISE
       const tabRun = await tab(variant, responses)
@@ -118,7 +118,7 @@ describe('k8HeadlessProvider', () => {
       const { sent } = await headless(variant, responses)
       expect(J(sent)).toBe(J(tabRun.payload))
       const rows = sent.sub_table_data[variant === 'listed' ? K8_LISTED_SUBTABLE.main : K8_SOE_SUBTABLE.main] as any[]
-      expect(rows.length).toBe(variant === 'listed' ? 30 : 20)
+      expect(rows.map((r) => r.label)).toEqual(['合计'])
     }
   })
 

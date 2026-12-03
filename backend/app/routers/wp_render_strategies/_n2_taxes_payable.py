@@ -238,6 +238,17 @@ _LABEL_SORT_ORDER: dict[str, int] = {
 }
 
 
+def _credit_signed(balance: Any, direction: Any) -> float:
+    """应交税费子科目余额按贷方为正：借方余额（待认证 / 待抵扣进项税额、多交税金）为负。
+
+    ``tb_balance`` 的余额是绝对值、方向在 ``*_direction``。原先一律取 ``abs()`` ⇒ 借方余额的子科目也当应交加进来，
+    【测试】安徽 2221 各税种合计 7,647,515.73 而科目余额是借方 1,270,034.29（spec disclosure-dynamic-rows-from-workpaper
+    R3）。方向缺失时按贷方（旧口径）。
+    """
+    amount = abs(_parse_num(balance))
+    return -amount if str(direction or "").strip().lower() == "debit" else amount
+
+
 async def _build_adjudication_prefill(
     ctx: RenderContext, year: str | None = None
 ) -> list[dict[str, Any]]:
@@ -247,7 +258,7 @@ async def _build_adjudication_prefill(
       叶子检测天然选出最深层明细（三级退二级退一级）。
     - 按科目名称 `_classify_tax_type` 归类税种 → `_CLASSIFY_KEY_TO_LABEL` 转源模板 label。
     - 同 label 的多个叶子累加（如「增值税」与「未交增值税」并入一行）。
-    - 负债类贷方，金额取 abs() 规避借正贷负符号。
+    - 金额按贷方为正、借方余额为负（``_credit_signed``，读 ``*_direction``）。
 
     Returns:
         **数组**（按源模板 R8~R20 行序，增行在末尾），每项::
@@ -280,6 +291,8 @@ async def _build_adjudication_prefill(
             TbBalance.account_name,
             TbBalance.opening_balance,
             TbBalance.closing_balance,
+            TbBalance.opening_direction,
+            TbBalance.closing_direction,
         ).where(
             TbBalance.account_code.like(f"{_N2_ACCOUNT_CODE}%"),
             active_filter,
@@ -300,8 +313,8 @@ async def _build_adjudication_prefill(
             tt = _classify_tax_type(r.account_name)
             # classifyKey → 源模板 label；未登记的 key 兜底用科目名（保证不丢数据）
             label = _CLASSIFY_KEY_TO_LABEL.get(tt) or (r.account_name or "其他")
-            opening = abs(_parse_num(r.opening_balance))
-            closing = abs(_parse_num(r.closing_balance))
+            opening = _credit_signed(r.opening_balance, getattr(r, "opening_direction", None))
+            closing = _credit_signed(r.closing_balance, getattr(r, "closing_direction", None))
             slot = by_label.get(label)
             if slot is None:
                 slot = {

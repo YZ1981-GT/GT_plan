@@ -164,11 +164,14 @@ def _append_missing_template_tables(
     existing_td: dict,
     new_td: dict,
 ) -> None:
-    """底稿同步来源的 table_data 不覆盖，但追加模板中有而现有数据中缺失的子表。
+    """底稿同步来源的 table_data 不覆盖，但把模板中有而现有数据中缺失的表补进 ``_tables``（结构元数据）。
 
     按表名（name）判断是否已存在。已有同名表不动，只追加缺失的。
-    同时追加到 ``_tables`` 和 ``sub_table_data``（前端对 workpaper 来源优先读后者）。
     就地修改 existing_td（调用方已持有 note.table_data 引用）。
+
+    🔴 不写 ``sub_table_data``（spec disclosure-dynamic-rows-from-workpaper R1.1）：已同步章节的显示源是投影，
+    原先把模板表（带模板行与 binding 取数值）塞进投影 ⇒ 底稿没产出的表也带着模板骨架行显示出来，
+    【测试】安徽 八、21 投资性房地产实测。附注表格只跟随底稿实际产出的表与行。
     """
     from copy import deepcopy
 
@@ -186,27 +189,14 @@ def _append_missing_template_tables(
         if isinstance(t, dict)
     }
 
-    # sub_table_data 是 workpaper 来源的前端投影真源（object，key=表名）
-    sub_td = existing_td.get("sub_table_data")
-    if not isinstance(sub_td, dict):
-        sub_td = None
-
     for tbl in new_tables:
         if not isinstance(tbl, dict):
             continue
         name = (tbl.get("name") or "").strip()
         if not name or name in existing_names:
             continue
-        new_entry = deepcopy(tbl)
-        old_tables.append(new_entry)
+        old_tables.append(deepcopy(tbl))
         existing_names.add(name)
-        # 同步追加到 sub_table_data
-        if sub_td is not None and name not in sub_td:
-            sub_td[name] = {
-                "headers": tbl.get("headers", []),
-                "rows": deepcopy(tbl.get("rows", [])),
-                "columns": deepcopy(tbl.get("columns", [])) if tbl.get("columns") else [],
-            }
 
 
 def _inject_validation_rules(table_data: dict | None, tmpl: dict) -> None:
@@ -2130,7 +2120,7 @@ class DisclosureEngine:
 
         from app.services.note_formula_push_guard import PushOwnershipCache
         from app.services.note_write_ownership import (
-            ANY_TABLE, BINDING_WRITER, FIELD_ROWS, FIELD_SUB_TABLE, WriteGate,
+            ANY_TABLE, BINDING_WRITER, FIELD_ROWS, FIELD_SUB_TABLE, SYNC_WRITER, Verdict, WriteGate,
         )
 
         report = RefillReport()
@@ -2187,8 +2177,12 @@ class DisclosureEngine:
             # 4a. 写入归属（spec formula-writer-ownership-and-stale design §13）：交接章节里底稿披露容器生效 ⇒ 模板表格
             # 已被投影遮住，不再写（原来照写隐藏的 _tables 并计入「已更新」）；推送写定的格归公式推送，模板绑定不改。
             gate = WriteGate(BINDING_WRITER, template_type, section, td)
-            if gate.governed and gate.container == FIELD_SUB_TABLE:
-                gate.record(gate.check(table=ANY_TABLE, field=FIELD_ROWS), table=ANY_TABLE, field=FIELD_ROWS)
+            if gate.container == FIELD_SUB_TABLE:
+                # 投影生效 ⇒ 模板表格被遮住，不论是否在治理域都不写（治理域外原先照写隐藏的 _tables 并计入「已更新」；
+                # spec disclosure-dynamic-rows-from-workpaper R1.2）。治理域外 gate.check 会放行，故直接构造判定。
+                verdict = (gate.check(table=ANY_TABLE, field=FIELD_ROWS) if gate.governed
+                           else Verdict(False, "inactive_container", SYNC_WRITER))
+                gate.record(verdict, table=ANY_TABLE, field=FIELD_ROWS)
                 report.blocked_writes.extend(gate.blocked_writes)
                 continue
             owned = await push_cache.cells(section, td) if gate.governed else {}

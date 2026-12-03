@@ -22,6 +22,7 @@
 import { defineColumns, type ColumnDef } from './disclosureColumnDefs'
 import type { TableNamespaceSpec } from './disclosureSyncedTables'
 import { nz, sumNullable, type NullableAmount } from './shared/disclosureConsistency'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 export type N2DisclosureVariant = 'listed' | 'soe'
 
@@ -241,7 +242,10 @@ export function buildN2SyncPayload(
           is_total: true,
         }
 
-  const subTableData: Record<string, unknown> = { [key]: [...dataRows, totalRow] }
+  // 附注按实际内容出行：没有任何数的预置税种行不推（合计按全部行算，去掉的行全是空 / 零，结果不变）
+  const amountKeys = variant === 'listed' ? ['end', 'prior'] : ['opening', 'payable', 'paid', 'end']
+  const shownRows = pruneEmptyDefaultRows(dataRows, amountKeys)
+  const subTableData: Record<string, unknown> = { [key]: [...shownRows, totalRow] }
 
   const texts = buildN2NoteTexts(snapshot.notes)
   if (texts.length > 0) subTableData._note_texts = texts

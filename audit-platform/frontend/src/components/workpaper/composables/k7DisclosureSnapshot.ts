@@ -8,6 +8,7 @@
  * 传入；载荷不含身份，离屏传 `K7_HEADLESS_ROW_IDENTITY`。
  */
 import type { K7DisclosureRow, K7DisclosureVariant, K7GrantDetailRow } from './k7NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /** 披露表行（与资产相关 / 与收益相关两张底稿表同结构；`reason` 只有上市版有） */
 export interface K7DisclosureFormRow {
@@ -148,15 +149,39 @@ export function loadK7DisclosureState(
   return { assetRows, incomeRows, grantRows, narrativeText: savedNarrative?.remark ? savedNarrative.remark : '' }
 }
 
-function fillFromAudited(rows: K7DisclosureFormRow[], byProject: any): void {
+function fillFromAudited(
+  rows: K7DisclosureFormRow[],
+  byProject: any,
+  newRow: () => string,
+  withReason: boolean,
+): void {
+  if (!byProject || typeof byProject !== 'object') return
+  const seen = new Set<string>()
   for (const row of rows) {
     const src = byProject[row.project]
+    seen.add(row.project)
     if (src) {
       row.beginBalance = Number(src.beginBalance ?? 0)
       row.increase = Number(src.increase ?? 0)
       row.decrease = Number(src.decrease ?? 0)
       row.isAutoFill = true
     }
+  }
+  // 审定表里有、默认行里没有的补助项目补成新行（原先直接丢掉，附注少项目；spec disclosure-dynamic-rows-from-workpaper R2）
+  const totalAt = rows.findIndex((r) => r.isTotal)
+  for (const [project, src] of Object.entries(byProject as Record<string, any>)) {
+    if (!project.trim() || seen.has(project) || !src || typeof src !== 'object') continue
+    const row: K7DisclosureFormRow = {
+      id: newRow(),
+      project,
+      beginBalance: Number(src.beginBalance ?? 0),
+      increase: Number(src.increase ?? 0),
+      decrease: Number(src.decrease ?? 0),
+      ...(withReason ? { reason: '' } : {}),
+      isAutoFill: true,
+    }
+    if (totalAt >= 0) rows.splice(rows.findIndex((r) => r.isTotal), 0, row)
+    else rows.push(row)
   }
 }
 
@@ -168,13 +193,16 @@ export function applyK7AutoFill(
   responses: K7DisclosureResponses,
   assetRows: K7DisclosureFormRow[],
   incomeRows: K7DisclosureFormRow[],
+  ids: Pick<K7RowIdentity, 'newRow'> = K7_HEADLESS_ROW_IDENTITY,
+  variant: K7DisclosureVariant = 'soe',
 ): boolean {
   const adjData = responses.get(AUDITED_BY_TYPE_ITEM)
   if (!adjData?.remark) return false
   try {
     const data = JSON.parse(adjData.remark)
-    if (data?.assetRelated) fillFromAudited(assetRows, data.assetRelated)
-    if (data?.incomeRelated) fillFromAudited(incomeRows, data.incomeRelated)
+    const withReason = variant === 'listed'
+    if (data?.assetRelated) fillFromAudited(assetRows, data.assetRelated, () => ids.newRow('asset'), withReason)
+    if (data?.incomeRelated) fillFromAudited(incomeRows, data.incomeRelated, () => ids.newRow('income'), withReason)
   } catch { /* silent */ }
   return true
 }
@@ -222,5 +250,9 @@ export function buildK7DisclosureSnapshot(
           increase: r.increase ?? 0,
           decrease: r.decrease ?? 0,
         }))
-  return { rows, grantRows: variant === 'soe' ? (src.grantRows ?? []).map(toK7GrantPayloadRow) : [] }
+  // 附注按实际内容出行：预置的补助项目没有数（且没写原因）就不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  const shown = pruneEmptyDefaultRows(rows, ['beginBalance', 'increase', 'decrease'], {
+    keep: (r) => Boolean(String(r.reason ?? '').trim()),
+  })
+  return { rows: shown, grantRows: variant === 'soe' ? (src.grantRows ?? []).map(toK7GrantPayloadRow) : [] }
 }

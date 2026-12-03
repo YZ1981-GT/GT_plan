@@ -108,8 +108,7 @@ describe('k12HeadlessProvider', () => {
       { label: '与日常活动无关的政府补助', current_amount: 1200, prior_amount: 500, non_recurring_amount: 0 },
       { label: '捐赠利得', current_amount: 800, prior_amount: 300, non_recurring_amount: 800 },
       { label: '盘盈利得（不包括存货盘盈及固定资产盘盈）', current_amount: 60, prior_amount: 40, non_recurring_amount: 60 },
-      { label: '碳排放配额出售利得', current_amount: 0, prior_amount: 0, non_recurring_amount: 0 },
-      { label: '其他', current_amount: 0, prior_amount: 0, non_recurring_amount: 0 },
+      // 三列全零的预置分类不推（spec disclosure-dynamic-rows-from-workpaper R2）
       { label: '合计', current_amount: 2060, prior_amount: 840, is_total: true, non_recurring_amount: 860 },
     ])
     expect(sent.sub_table_data._note_texts).toEqual([{ section: 'k12-note', title: '营业外收入说明', text: '营业外收入说明文字' }])
@@ -124,7 +123,9 @@ describe('k12HeadlessProvider', () => {
     expect(J(sent)).toBe(J(tab.payload))
     expect(tab.saves).toEqual(['K12-disc-soe-row-0', 'K12-disc-soe-row-1'])
     const rows = sent.sub_table_data['营业外收入'] as Array<Record<string, unknown>>
-    expect(rows[3]).toEqual({ label: '碳排放配额出售利得', current_amount: 70, prior_amount: 0, non_recurring_amount: 70 })
+    expect(rows.find((r) => r.label === '碳排放配额出售利得'))
+      .toEqual({ label: '碳排放配额出售利得', current_amount: 70, prior_amount: 0, non_recurring_amount: 70 })
+    expect(rows.every((r) => r.is_total || r.current_amount || r.prior_amount || r.non_recurring_amount)).toBe(true)
     expect(rows.at(-1)).toEqual({ label: '合计', current_amount: 2070, prior_amount: 800, is_total: true, non_recurring_amount: 70 })
     expect(sent.sub_table_data._note_texts).toEqual([{ section: 'k12-note', title: '营业外收入说明', text: '国企说明（结论栏）' }])
     expect(sent.sub_table_data._removed_table_keys).toBeUndefined()

@@ -70,6 +70,12 @@ export function useNoteTableProjection(options: UseNoteTableProjectionOptions) {
         for (const key of structuralKeys) {
           if (Object.prototype.hasOwnProperty.call(metadata, key)) merged[key] = metadata[key]
         }
+        // 行类型按服务端行数推导：底稿动态出行后行数可能不同，长度对不上就不采用，按行自身 is_total 渲染
+        // （spec disclosure-dynamic-rows-from-workpaper R1.4）
+        if (Array.isArray(merged._row_types) && Array.isArray(table?.rows)
+          && merged._row_types.length !== table.rows.length) {
+          delete merged._row_types
+        }
         return merged
       })
     }

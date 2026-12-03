@@ -14,6 +14,7 @@
 
 import { defineColumns, type ColumnDef } from './disclosureColumnDefs'
 import { K3_LISTED_SUBTABLE, K3_SOE_SUBTABLE } from './k3NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 export type M1Variant = 'listed' | 'soe'
 
@@ -129,14 +130,14 @@ export function buildM1SyncPayload(
     [dividendTable]: allColumns[dividendTable],
   }
 
-  // 应付股利主表
-  const dividendData = dividendRows
+  // 应付股利主表：预置的股东 / 项目行没有数就不推（附注按实际内容出行，spec disclosure-dynamic-rows-from-workpaper R2）
+  const dividendData = pruneEmptyDefaultRows(dividendRows
     .filter((r) => (r.label ?? '').trim())
     .map((r) => ({
       label: r.label.trim(),
       end_amount: num(r.endAmount),
       prior_amount: num(r.priorAmount),
-    }))
+    })), ['end_amount', 'prior_amount'])
   // 合计行
   dividendData.push({
     label: '合计',

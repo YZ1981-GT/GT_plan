@@ -7,6 +7,7 @@
  * 调同一份计算 ⇒ 两条路径发出逐字节相同的载荷。取数后的逐行 / 动态行保存、提示、事件留在 Tab（经回调）。
  */
 import type { K13DisclosureRow, K13DisclosureVariant } from './k13NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /** 营业外支出标准去向分类（与 K13-1 审定表行对应；国企版为精简分类） */
 export const K13_DISCLOSURE_CATEGORIES: Readonly<Record<K13DisclosureVariant, readonly string[]>> = {
@@ -204,10 +205,11 @@ export function applyK13AutoFill(
 
 /** 「同步到附注」的 builder 行（第 4 列「计入当期非经常性损益的金额」是源模板必填列，旧载荷从未推送） */
 export function k13DisclosureSyncRows(rows: readonly K13DisclosureTabRow[]): K13DisclosureRow[] {
-  return rows.map((r) => ({
+  // 附注按实际内容出行：预置去向三列全空 / 零就不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  return pruneEmptyDefaultRows(rows.map((r) => ({
     project: r.category,
     currentAmount: r.currentAmount,
     priorAmount: r.priorAmount,
     nonRecurringAmount: r.nonRecurring,
-  }))
+  })), ['currentAmount', 'priorAmount', 'nonRecurringAmount'])
 }

@@ -382,3 +382,32 @@ describe('useNoteTableProjection — 稳定列身份与 measure 元数据同列�
     expect(currentNoteTables.value[0].measure_status).toBe('matched')
   })
 })
+
+describe('useNoteTableProjection — 投影行数与服务端 _row_types 对不上（spec disclosure-dynamic-rows-from-workpaper R1.4）', () => {
+  function mountProjected(serverRowTypes: string[], rawRows: any[]) {
+    const currentNote = ref<any>({
+      table_data: {
+        _source: 'workpaper',
+        sub_table_data: { 应交税费: rawRows },
+        _tables: [{ name: '应交税费', _row_types: serverRowTypes, headers: ['项目', '期末'] }],
+      },
+    })
+    return useNoteTableProjection({
+      currentNote,
+      projectSubTablesClient: () => [{ name: '应交税费', headers: ['项目', '期末'], rows: rawRows }],
+      deriveLegacyTableHeaders: () => null,
+    })
+  }
+
+  it('长度不同 ⇒ 丢弃旧 _row_types（否则合计样式落到明细行上）', () => {
+    const rows = [{ label: '增值税' }, { label: '合计', is_total: true }]
+    const { currentNoteTables } = mountProjected(['data', 'data', 'data', 'total'], rows)
+    expect(currentNoteTables.value[0]._row_types).toBeUndefined()
+  })
+
+  it('长度相同 ⇒ 沿用服务端 _row_types', () => {
+    const rows = [{ label: '增值税' }, { label: '合计', is_total: true }]
+    const { currentNoteTables } = mountProjected(['data', 'total'], rows)
+    expect(currentNoteTables.value[0]._row_types).toEqual(['data', 'total'])
+  })
+})

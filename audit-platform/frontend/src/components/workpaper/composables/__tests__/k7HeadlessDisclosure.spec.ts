@@ -123,8 +123,9 @@ describe('k7HeadlessProvider', () => {
     const sent = h.post.mock.calls[0][1]
     expect(J(sent)).toBe(J(tabSent))
     const main = tableRows(sent, K7_SUBTABLE.deferredIncome)
-    // 与资产相关回默认 5 行（其中设备购置补助被自动取数），与收益相关取已保存的 2 行，再加合计
-    expect(main).toHaveLength(8)
+    // 与资产相关回默认 5 行（其中设备购置补助被自动取数），与收益相关取已保存的 2 行；没有数也没写原因的默认行不推
+    // （spec disclosure-dynamic-rows-from-workpaper R2）⇒ 设备购置补助 + 收益相关 2 行 + 合计
+    expect(main).toHaveLength(4)
     expect(main[0]).toEqual({ label: '设备购置补助', values: [1100, 600, 250, 1450, ''] })
     expect(main.find((r) => r.label === '稳岗补贴')?.values).toEqual([90, 0, 0, 90, '人社局稳岗返还'])
     expect(sent.sub_table_data[K7_SUBTABLE.grantDetail]).toBeUndefined()
@@ -153,7 +154,8 @@ describe('k7HeadlessProvider', () => {
     for (const [file, variant] of [['K7TabDisclosureListed.vue', 'listed'], ['K7TabDisclosureSoe.vue', 'soe']] as const) {
       const src = readFileSync(resolve(__dirname, `../../k7/core/${file}`), 'utf-8')
       expect(src).toContain(`loadK7DisclosureState(allResponsesRef.value, '${variant}', ROW_IDENTITY)`)
-      expect(src).toContain('applyK7AutoFill(allResponsesRef.value, assetRelatedRows.value, incomeRelatedRows.value)')
+      expect(src).toContain(
+        `applyK7AutoFill(allResponsesRef.value, assetRelatedRows.value, incomeRelatedRows.value, ROW_IDENTITY, '${variant}')`)
       expect(src.slice(src.indexOf('async function syncToDisclosureNotes'))).toContain(`buildK7DisclosureSnapshot('${variant}', {`)
       expect(src).not.toMatch(/function (initDefaultRows|normalizeGrantRow|toGrantPayloadRow)\b/)
       expect(src).not.toContain("get('K7-1-audited-by-type')")

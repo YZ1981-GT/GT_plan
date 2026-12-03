@@ -143,14 +143,13 @@ describe('k11HeadlessProvider', () => {
     expect(sent.sub_table_data._removed_table_keys).toBeUndefined()
   })
 
-  it('没有任何回复：按 18 项默认分类推 0，与真实 Tab 相同', async () => {
+  it('没有任何回复：Tab 按 18 项默认分类，附注只推合计（按实际内容出行），与真实 Tab 相同', async () => {
     h.get.mockResolvedValue([])
     await k11HeadlessProvider(LISTED)
     const sent = h.post.mock.calls[0][1]
     expect(J(sent)).toBe(J(await tabPayload('listed', [])))
     const rows = sent.sub_table_data['资产减值损失'] as Array<{ label: string; current_amount: number }>
-    expect(rows).toHaveLength(19)
-    expect(rows[16]).toEqual({ label: '商誉减值损失', current_amount: 0, prior_amount: 0 })
+    expect(rows.map((r) => r.label)).toEqual(['合计'])
     expect(sent.sub_table_data._note_texts).toBeUndefined()
   })
 

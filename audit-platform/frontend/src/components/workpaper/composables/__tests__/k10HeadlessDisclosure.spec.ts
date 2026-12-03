@@ -85,11 +85,12 @@ describe('k10HeadlessProvider', () => {
     expect(cfg).toMatchObject({ _silent: true })
     expect(J(sent)).toBe(J(tabRun.payload))
     const rows = sent.sub_table_data[K10_LISTED_SUBTABLE.main] as Array<{ label: string; current_amount: number }>
-    expect(rows).toHaveLength(11)
+    // 两期全零的预置分类不推（spec disclosure-dynamic-rows-from-workpaper R2）
+    expect(rows).toHaveLength(4)
     expect(rows[0]).toEqual({ label: '政府补助-即征即退', current_amount: 1200, prior_amount: 1000 })
-    expect(rows.find((r) => r.label === '政府补助-稳岗补贴')?.current_amount).toBe(0)
-    expect(rows[9]).toEqual({ label: '增值税加计抵减', current_amount: 88, prior_amount: 66 })
-    expect(rows[10]).toMatchObject({ label: '合计', current_amount: 1318, is_total: true })
+    expect(rows.find((r) => r.label === '政府补助-稳岗补贴')).toBeUndefined()
+    expect(rows[2]).toEqual({ label: '增值税加计抵减', current_amount: 88, prior_amount: 66 })
+    expect(rows[3]).toMatchObject({ label: '合计', current_amount: 1318, is_total: true })
     expect(sent.sub_table_data._note_texts).toEqual([
       { section: 'k10-note', title: '其他收益说明', text: '其他收益说明（结论字段）' },
     ])
@@ -102,11 +103,11 @@ describe('k10HeadlessProvider', () => {
     expect(J(sent)).toBe(J(tabRun.payload))
     const rows = sent.sub_table_data[K10_SOE_SUBTABLE.main] as any[]
     expect(rows.map((r) => r.label)).toEqual([
-      '政府补助', '即征即退', '财政贴息', '研发补助', '稳岗补贴', '其他补贴收入', '个税手续费返还', '地方财政奖励',
+      '政府补助', '稳岗补贴', '个税手续费返还', '地方财政奖励',
       '合计', K10_SOE_STRUCTURAL_ROW,
     ])
-    expect(rows[8]).toMatchObject({ current_amount: 650, prior_amount: 410, is_total: true })
-    expect(rows[9]).toEqual({ label: K10_SOE_STRUCTURAL_ROW, current_amount: 570, prior_amount: 400 })
+    expect(rows[4]).toMatchObject({ current_amount: 650, prior_amount: 410, is_total: true })
+    expect(rows[5]).toEqual({ label: K10_SOE_STRUCTURAL_ROW, current_amount: 570, prior_amount: 400 })
   })
 
   it('章节保护命中：不发请求，原因随结果回报', async () => {

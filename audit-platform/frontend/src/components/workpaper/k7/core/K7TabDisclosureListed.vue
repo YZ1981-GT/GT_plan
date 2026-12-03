@@ -214,7 +214,7 @@ function loadSavedData(): void {
 // ─── 自动取数（从K7-1审定表） ────────────────────────────────────────────────
 
 function applyAutoFill(): void {
-  if (applyK7AutoFill(allResponsesRef.value, assetRelatedRows.value, incomeRelatedRows.value)) hasAutoData.value = true
+  if (applyK7AutoFill(allResponsesRef.value, assetRelatedRows.value, incomeRelatedRows.value, ROW_IDENTITY, 'listed')) hasAutoData.value = true
 }
 
 // ─── 字段更新 ────────────────────────────────────────────────────────────────

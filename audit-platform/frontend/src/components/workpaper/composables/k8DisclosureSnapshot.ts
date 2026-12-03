@@ -7,6 +7,7 @@
  * 离屏只改内存里的行。行身份由调用方经 `K8RowIdentity` 传入（Tab：值化身份工厂；载荷不含身份）。
  */
 import type { K8DisclosureVariant } from './k8NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /** 披露行（`remark` 说明列只有上市版有，不进附注） */
 export interface K8DisclosureFormRow {
@@ -153,5 +154,8 @@ export function applyK8AutoFill(
 
 /** 披露表 → `buildK8SyncPayload` 的行：合计行由载荷层统一派生，这里只给明细行（避免双合计） */
 export function k8DisclosureSyncRows(rows: readonly K8DisclosureFormRow[]): K8DisclosureFormRow[] {
-  return rows.filter((r) => !r.isTotal)
+  // 附注按实际内容出行：默认费用性质清单里没有发生额的行不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  return pruneEmptyDefaultRows(rows.filter((r) => !r.isTotal), ['currentAmount', 'priorAmount'], {
+    keep: (r) => Boolean(String(r.remark ?? '').trim()),
+  })
 }

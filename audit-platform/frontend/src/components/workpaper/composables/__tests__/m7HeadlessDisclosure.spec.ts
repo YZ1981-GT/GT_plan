@@ -85,7 +85,7 @@ describe('m7HeadlessProvider', () => {
     expect(sent.sub_table_data['专项储备']).toEqual([
       { label: '安全生产费', begin_amount: 0, increase: 0, decrease: 0, end_amount: 120000 },
       { label: '维简费', begin_amount: 0, increase: 0, decrease: 0, end_amount: 30000 },
-      { label: '其他专项储备', begin_amount: 0, increase: 0, decrease: 0, end_amount: 0 },
+      // 四列全零的预置行不推（spec disclosure-dynamic-rows-from-workpaper R2）
       { label: '合计', begin_amount: 0, increase: 0, decrease: 0, end_amount: 150000, is_total: true },
     ])
     expect(sent.sub_table_data._note_texts).toEqual([
@@ -99,9 +99,7 @@ describe('m7HeadlessProvider', () => {
     expect(out.sections.map((s) => s.section)).toEqual(['八、61'])
     expect(J(sent)).toBe(J(tabSent))
     expect(sent.sub_table_data['专项储备']).toEqual([
-      { label: '安全生产费', begin_amount: 0, increase: 0, decrease: 0, end_amount: 0, remark: '' },
       { label: '维简费', begin_amount: 0, increase: 0, decrease: 0, end_amount: 500, remark: '财企〔2012〕16号' },
-      { label: '其他专项储备', begin_amount: 0, increase: 0, decrease: 0, end_amount: 0, remark: '' },
       { label: '合计', begin_amount: 0, increase: 0, decrease: 0, end_amount: 500, is_total: true, remark: '' },
     ])
     expect(sent.sub_table_data._note_texts?.[0]?.text).toBe('维简费说明')

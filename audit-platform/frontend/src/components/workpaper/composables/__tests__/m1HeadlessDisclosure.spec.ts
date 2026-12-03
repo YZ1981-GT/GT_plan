@@ -87,7 +87,7 @@ describe('m1HeadlessProvider', () => {
     expect(sent.sub_table_data[M1_SOE_SUBTABLES.dividend]).toEqual([
       { label: '应付国有股东股利', end_amount: 1500.5, prior_amount: 1200 },
       { label: '应付法人股东股利', end_amount: 300, prior_amount: 0 },
-      { label: '应付其他股东股利', end_amount: 0, prior_amount: 0 },
+      // 两列全零的预置行不推（spec disclosure-dynamic-rows-from-workpaper R2）
       { label: '合计', end_amount: 1800.5, prior_amount: 1200, is_total: true },
     ])
     expect(Object.keys(sent.sub_table_data)).toEqual([M1_SOE_SUBTABLES.dividend])
@@ -105,9 +105,7 @@ describe('m1HeadlessProvider', () => {
     // 原快照：上年年末余额读不存在的 priorAmount ⇒ 恒 0；合计输入行（5000）重复发出，自算合计 = 920 + 5000
     expect(sent.sub_table_data[M1_LISTED_SUBTABLES.dividend]).toEqual([
       { label: '股东A（境内法人）', end_amount: 800, prior_amount: 650 },
-      { label: '股东B（境内自然人）', end_amount: 0, prior_amount: 0 },
       { label: '股东C（境外法人）', end_amount: 120, prior_amount: 0 },
-      { label: '股东D（其他）', end_amount: 0, prior_amount: 0 },
       { label: '合计', end_amount: 920, prior_amount: 650, is_total: true },
     ])
     // 「超过1年未支付」表暂无录入区块 ⇒ 数据与 columns 都不推，也不删除已有 M1 数据。

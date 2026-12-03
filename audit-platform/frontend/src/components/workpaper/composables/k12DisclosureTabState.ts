@@ -7,6 +7,7 @@
  * 无关的政府补助明细」子表（附注没有对应表，不推）留在 Tab。
  */
 import type { K12DisclosureRow, K12DisclosureVariant } from './k12NoteSectionMap'
+import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
 
 /**
  * 营业外收入标准来源分类（P1 对齐源模板 K12-1 canonical 行，与审定表按 name 匹配）。两版相同：
@@ -126,10 +127,11 @@ export function applyK12AutoFill(
 
 /** 「同步到附注」的 builder 行（第 4 列「计入当期非经常性损益的金额」是源模板必填列，旧载荷从未推送） */
 export function k12DisclosureSyncRows(rows: readonly K12DisclosureTabRow[]): K12DisclosureRow[] {
-  return rows.map((r) => ({
+  // 附注按实际内容出行：预置分类三列全空 / 零就不推（spec disclosure-dynamic-rows-from-workpaper R2）
+  return pruneEmptyDefaultRows(rows.map((r) => ({
     project: r.category,
     currentAmount: r.currentAmount,
     priorAmount: r.priorAmount,
     nonRecurringAmount: r.nonRecurringAmount,
-  }))
+  })), ['currentAmount', 'priorAmount', 'nonRecurringAmount'])
 }

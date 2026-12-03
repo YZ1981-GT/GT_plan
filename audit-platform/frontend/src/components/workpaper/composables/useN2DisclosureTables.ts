@@ -59,6 +59,8 @@ export interface N2SoeRowModel {
   opening: NullableAmount
   payable: NullableAmount
   paid: NullableAmount
+  /** 审定表期末（N2-2 未填时带出；应交 / 已交录入后改按行内公式算期末） */
+  endAudited?: NullableAmount
   _editableLabel?: boolean
 }
 
@@ -169,17 +171,40 @@ export function prefillFromAdjudication(params: {
   }
 
   // 国企版本期应交/已交只存在于 N2-2（源模板 N/O 列），审定表无此口径。
-  // N2-2 未填时，至少用四表种子带出「期初余额」，本期应交/已交留空待录。
-  const soeSource =
+  // N2-2 未填时用审定表（无则四表种子）带出期初与期末审定数，本期应交/已交留空待录：
+  // 原先把应交 / 已交按 0 填 ⇒ 期末 = 期初，附注各税种期末合计对不上试算表
+  // （spec disclosure-dynamic-rows-from-workpaper R3）。
+  const audSource = adjRows.length > 0 ? adjRows : seededAdj
+  const soeSource: N2SoeSourceRow[] =
     (detailRows ?? []).length > 0
       ? detailRows!
-      : seededAdj.map((r) => ({
+      : audSource.map((r) => ({
           taxType: r.taxType,
           audBegin: r.beginAudited,
-          audPayable: 0,
-          audPaid: 0,
+          audPayable: null,
+          audPaid: null,
+          endAudited: r.endAudited,
         }))
   return { soeRows: _prefillSoe(soeSource, existingSoeRows) }
+}
+
+/** 国企预填来源行：N2-2 明细（应交 / 已交齐全）或审定表 / 四表种子（只有期初、期末审定数） */
+interface N2SoeSourceRow {
+  taxType: string
+  audBegin: number
+  audPayable: number | null
+  audPaid: number | null
+  endAudited?: number | null
+}
+
+/**
+ * 国企行期末：应交 / 已交都没填、但带了审定期末 ⇒ 用审定期末；否则按源模板行内公式 期初 + 应交 − 已交。
+ */
+export function n2SoeRowEnd(row: N2SoeRowModel): NullableAmount {
+  if (nz(row.payable) === null && nz(row.paid) === null && nz(row.endAudited ?? null) !== null) {
+    return nz(row.endAudited ?? null)
+  }
+  return computeN2SoeEnd(row)
 }
 
 function _prefillListed(
@@ -236,7 +261,7 @@ function _prefillListed(
 }
 
 function _prefillSoe(
-  detailRows: Array<{ taxType: string; audBegin: number; audPayable: number; audPaid: number }>,
+  detailRows: N2SoeSourceRow[],
   existing?: N2SoeRowModel[],
 ): N2SoeRowModel[] {
   // Start from existing rows or build default skeleton
@@ -244,17 +269,22 @@ function _prefillSoe(
     ? existing.map((r) => ({ ...r }))
     : N2_SOE_TAX_ITEMS.map((item) => ({ item, opening: null, payable: null, paid: null }))
 
-  // Build accumulator: normalized label → { opening, payable, paid }
-  const accum = new Map<string, { opening: number; payable: number; paid: number }>()
+  // 累加：规范名 → 期初 / 应交 / 已交 / 审定期末；应交、已交、审定期末来源没给就保持 null（不塌 0）
+  type Acc = { opening: number; payable: number | null; paid: number | null; endAudited: number | null }
+  const add = (a: number | null, b: number | null | undefined) =>
+    b === null || b === undefined ? a : (a ?? 0) + (Number(b) || 0)
+  const accum = new Map<string, Acc>()
   for (const row of detailRows) {
     const label = normalizeTaxLabel(row.taxType)
     if (!label) continue
-    const prev = accum.get(label) ?? { opening: 0, payable: 0, paid: 0 }
+    const prev = accum.get(label) ?? { opening: 0, payable: null, paid: null, endAudited: null }
     prev.opening += (row.audBegin ?? 0)
-    prev.payable += (row.audPayable ?? 0)
-    prev.paid += (row.audPaid ?? 0)
+    prev.payable = add(prev.payable, row.audPayable)
+    prev.paid = add(prev.paid, row.audPaid)
+    prev.endAudited = add(prev.endAudited, row.endAudited)
     accum.set(label, prev)
   }
+  const r2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100)
 
   // Apply to fixed rows (only null cells)
   const fixedLabels = new Set(N2_FIXED_TAX_LABELS)
@@ -268,12 +298,15 @@ function _prefillSoe(
       row.opening = Math.round(vals.opening * 100) / 100
     }
     if (row.payable === null || row.payable === undefined) {
-      row.payable = Math.round(vals.payable * 100) / 100
+      row.payable = r2(vals.payable)
     }
     if (row.paid === null || row.paid === undefined) {
-      row.paid = Math.round(vals.paid * 100) / 100
+      row.paid = r2(vals.paid)
     }
-    // end is NOT persisted — it's derived by computeN2SoeEnd at read time
+    if (vals.endAudited !== null && (row.endAudited === null || row.endAudited === undefined)) {
+      row.endAudited = r2(vals.endAudited)
+    }
+    // end is NOT persisted — it's derived by n2SoeRowEnd at read time
   }
 
   // Dynamic rows: labels that didn't match any existing row
@@ -284,8 +317,9 @@ function _prefillSoe(
     rows.push({
       item: label,
       opening: Math.round(vals.opening * 100) / 100,
-      payable: Math.round(vals.payable * 100) / 100,
-      paid: Math.round(vals.paid * 100) / 100,
+      payable: r2(vals.payable),
+      paid: r2(vals.paid),
+      ...(vals.endAudited !== null ? { endAudited: r2(vals.endAudited) } : {}),
       _editableLabel: true,
     })
   }
@@ -357,10 +391,12 @@ export function useN2DisclosureTables(opts: UseN2DisclosureTablesOptions) {
         const persistedRows = parseJsonArray<Record<string, unknown>>(detRaw)
         const detailRows = persistedRows?.map(enrichN2DetailRow) ?? []
         const seeds = renderPrefill?.value ?? []
-        if (detailRows.length || seeds.length) {
+        const adjRaw = allResponses.value.get('N2-1-adjudication-rows')?.conclusion
+        const adjRows = parseJsonArray<{ taxType: string; beginAudited: number; endAudited: number }>(adjRaw) ?? []
+        if (detailRows.length || adjRows.length || seeds.length) {
           const result = prefillFromAdjudication({
             variant: 'soe',
-            adjRows: [],
+            adjRows,
             detailRows,
             renderPrefill: seeds,
             existingSoeRows: skeleton,
@@ -383,7 +419,7 @@ export function useN2DisclosureTables(opts: UseN2DisclosureTablesOptions) {
       opening: nz(r.opening),
       payable: nz(r.payable),
       paid: nz(r.paid),
-      end: computeN2SoeEnd(r),
+      end: n2SoeRowEnd(r),
     })),
   )
 

@@ -1,0 +1,23 @@
+# 任务：底稿披露表与附注表格按实际内容动态出行
+
+## 批 1 附注端写入方收口
+- [x] 1. `_append_missing_template_tables` 不再往 `sub_table_data` 塞模板表（R1.1）
+- [x] 2. `refill_sections` 对投影生效章节一律不写 `_tables` 并记 `blocked_writes`（R1.2）
+- [x] 3. 存量清理工具 `fix_note_injected_template_subtables.py`（默认预览；【测试】项目执行）（R1.3）
+  - 「有人工格」只认 manual / locked 且有值的格：模板骨架把无 binding 的格默认标 manual、值为空，真库首轮 58 张全是这种，按模式判会全部误留
+  - 全库预览 4 个项目 75 个章节（【测试】安徽 6 / 重庆和平药房 1 / 陕西华氏 67 / 另一个项目 1）；只对【测试】安徽 `--apply`（备份 `backend/backups/note_injected_template_subtables_20261203_143040.json`），复跑 0；真实项目待用户放行
+- [x] 4. 前端投影 `_row_types` 长度不符不采用（R1.4）
+- [x] 5. 后端用例 `tests/test_note_projection_writers.py`（7 例）+ 磁盘变异 3/3 RED（域外放行 / 补表写投影 / 工具按模式判人工）（R3.4）
+
+## 批 2 builder 动态出行
+- [x] 6. 共用 helper `shared/disclosureDynamicRows.ts`（`isEmptyAmount` / `pruneEmptyDefaultRows`，合计行与 keep 行保留、不改入参）+ 正反用例（R2.1 / R3.1）
+- [x] 7. N2：国企无 N2-2 明细时期初 / 期末取审定表（无则四表种子），应交 / 已交留空；录入应交 / 已交后按行内公式；载荷去空默认行；`n2SoeEndFromAudited.spec.ts` 8 例（R2.1 / R2.3 / R3.3）
+  - 实测追加：后端预填 `_n2_taxes_payable._build_adjudication_prefill` 原先一律 `abs()`，借方余额的子科目（待认证 / 待抵扣进项税额、期末借方的个税）也当应交 ⇒ 各税种合计 7,647,515.73 而科目是借方 1,270,034.29；改按 `*_direction` 取号（`_credit_signed`），用例 `tests/test_n2_prefill_direction.py`
+- [x] 8. M1 / M4 / M5 / M7 / M8 载荷去空默认行（M7 写了计提依据的行保留）（R2.1）
+- [x] 9. K7 ~ K13 载荷去空默认行（K7 / K8 / K9 写了原因 / 说明的行保留）；K7 审定表有、默认行没有的补助项目补成新行（原先直接丢掉）（R2.1）
+- [x] 10. 表驱动用例 `disclosurePayloadDynamicRows.spec.ts`：空回复下只剩合计 / 结构行，有数的行照推（R3.2）；既有离屏 / Tab 对拍用例 15 处随行为更新（Tab 与离屏逐字节相同仍成立）
+
+## 批 3 验证与收尾
+- [x] 11. 【测试】安徽页面链路离屏全部刷新实测（R4.1）：74 synced / 6 skipped（G7 / H1 / H5 / K3 / L5 / M10，本项目没有对应底稿，非本轮引入）；16 个章节去掉空默认行（八、42 / 56 / 60 / 61 / 62 / 65 / 66 / 69 / 74 / 76 / 77 / 94 只剩合计或结构行）；八、41 期初合计 = 科目期初 −2,562,703.64、期末各税种合计 −1,270,034.29 = 科目未审数（与审定数 −1,240,034.29 差的 30,000 是 AJE，N2-1 审定表保存后按税种分摊）；校验 53/53 通过；模板绑定刷新对已同步章节全部记 `inactive_container`、不再写
+- [x] 12. 后端 / 前端相关回归、区域 vue-tsc（R4.2）：前端 193 个相关文件 2355 passed；后端 342 个附注 / 披露 / N2 文件 8734 passed、164 个节点红（25 个文件，多为连库 / 依赖 docx 的用例），同批文件在干净 HEAD worktree 同样 164 红，逐节点差集新增 0；ruff / 行数门通过；区域 vue-tsc 仅 1 条 `useN2DisclosureTables.ts` 段合计类型（HEAD 既有，本轮未动该段）
+- [x] 13. INDEX 登记（活跃表）、CATALOG 重生成、提交推送
