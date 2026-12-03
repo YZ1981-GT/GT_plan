@@ -41,6 +41,7 @@ from app.services.note_shared_table_segments import (
     template_rows,
 )
 from app.services.note_dynamic_rows import prune_note_table_data as _prune_synced
+from app.services.note_dynamic_segments import dynamic_baseline, insert_index, is_dynamic_segment_table
 from app.services.note_sub_table_projector import normalize_sub_table_data
 from app.services.note_write_ownership import WriteGate, takeover_skip_result
 from app.services.wp_disclosure_derived_tables import (
@@ -281,9 +282,10 @@ def _merge_rows_by_scope(
     if tpl_seg is None:
         return baseline, "owner_row_code_not_in_template"
 
+    dynamic = is_dynamic_segment_table(scope.table_name)  # 受限资产类：按实际内容出段（note_dynamic_segments）
     baseline_source = "existing"
     if not baseline:
-        baseline = stamp_baseline_rows(tpl)
+        baseline = dynamic_baseline(tpl) if dynamic else stamp_baseline_rows(tpl)
         baseline_source = "template"
 
     stamped = find_stamped_window(baseline, owner)
@@ -296,6 +298,9 @@ def _merge_rows_by_scope(
                 "只替换首个连续区间 [%d,%d)（脏数据，另需 data-hygiene）",
                 owner, section_number, scope.table_name, start, end,
             )
+    elif dynamic and (dyn_at := insert_index(baseline, tpl, owner)) is not None:
+        start = end = dyn_at  # 本段当前不在附注里：按模板顺序插到已有各段之间
+        window_source = "dynamic_insert"
     else:
         # 🔴 用 `data_end` 而非 `end`：段尾的表级汇总行（合计/小计）**不属于本段**，
         # 否则 owner 一推数据就把合计行删掉（实测 13 个段的尾部挂着这类行）。
@@ -307,6 +312,8 @@ def _merge_rows_by_scope(
         seg_rows: list[Any] = [
             {**dict(r), SEG_KEY: owner} for r in incoming_rows if isinstance(r, Mapping)
         ]
+    elif dynamic:
+        seg_rows = []  # 空推送 → 该段从附注里去掉（按实际内容出段）
     else:
         # 空推送 → 段恢复模板骨架（标签留、数值空），段不消失；同样只到 data_end
         seg_rows = stamp_baseline_rows(tpl)[tpl_seg.start:tpl_seg.data_end]
@@ -1068,7 +1075,8 @@ async def sync_from_workpaper(
         )
 
     # ── 按实际内容出行：分类表里金额全空 / 全零的预置行不进附注（推送格已回填；行级合并表不动） ──
-    pruned_rows = _prune_synced(new_table_data, set(clean_sub_table_data or {}) - derived_tables, set(row_scopes))
+    pruned_rows = _prune_synced(new_table_data, set(clean_sub_table_data or {}) - derived_tables,
+                                {k for k in row_scopes if not is_dynamic_segment_table(k)})
 
     # ── 叙述段按 `section` 浅合并（原实现是整列表替换）──────────────────────
     #   多循环共用同一附注章节时（G2/G3/K1 共用 五、8/八、9），整替换会让
@@ -1528,7 +1536,8 @@ class WpDisclosureSyncService:
                 db, project_id=project_id, year=target_year, section=section_id,
                 table_data=existing_table_data, touched=incoming_sub.keys(), gate=gate,
             )
-        _prune_synced(existing_table_data, set(incoming_sub or {}), set(html_row_scopes or {}))  # 按实际内容出行（同上）
+        _prune_synced(existing_table_data, set(incoming_sub or {}),
+                      {k for k in (html_row_scopes or {}) if not is_dynamic_segment_table(k)})  # 按实际内容出行（同上）
 
         note.table_data = existing_table_data
         from app.services.stale_state import StaleSource, clear_note_stale

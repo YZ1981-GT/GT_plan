@@ -549,7 +549,7 @@
 | spec | 进度 | 一句话 |
 |------|------|--------|
 | [`consol-note-reaggregate-perf`](consol-note-reaggregate-perf/tasks.md) | 6/6 | 合并附注重汇总性能：模板归一化加 (template_type,mtime) 缓存、报表行值只算一次（wall 2665→865ms，公式调用 25690→830） |
-| [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/tasks.md) | 31/31 | 底稿披露表与附注表格按实际内容出行（第四轮：严格批量同步遇口径不适用章节只跳过、取数缺口报错带行 / 科目、其他非流动资产合同资产缺码归零、刷新响应分类被拒写入；第三轮：行标题库 `note_row_title_library` 供公式推送按标题补行、推送后修剪空行；C24 / 批量建项 / 自定义底稿扫描上限放开；逐项目测试）：附注写入方收口；`sync_from_workpaper` 统一去掉分类表全空 / 全零行（变动表、行级合并表、派生表不动，`note_dynamic_rows`）；N2 国企无明细期末取审定数、认不出税种的子科目按名称出行；N1 / N2 / N3 余额按方向取号（`balance_sign`）；底稿导入去掉 500 行上限（`import_limits`）；【测试】安徽实测 + 回归 |
+| [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/tasks.md) | 32/32 | 底稿披露表（受限资产附注按实际内容出段）与附注表格按实际内容出行（第四轮：严格批量同步遇口径不适用章节只跳过、取数缺口报错带行 / 科目、其他非流动资产合同资产缺码归零、刷新响应分类被拒写入；第三轮：行标题库 `note_row_title_library` 供公式推送按标题补行、推送后修剪空行；C24 / 批量建项 / 自定义底稿扫描上限放开；逐项目测试）：附注写入方收口；`sync_from_workpaper` 统一去掉分类表全空 / 全零行（变动表、行级合并表、派生表不动，`note_dynamic_rows`）；N2 国企无明细期末取审定数、认不出税种的子科目按名称出行；N1 / N2 / N3 余额按方向取号（`balance_sign`）；底稿导入去掉 500 行上限（`import_limits`）；【测试】安徽实测 + 回归 |
 
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 

@@ -38,6 +38,7 @@ from hypothesis import strategies as st
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.report_models import DisclosureNote
+from app.services.note_dynamic_segments import is_dynamic_segment_table
 from app.services.note_shared_table_segments import (
     SEG_KEY,
     VARIANT_LISTED,
@@ -501,7 +502,12 @@ class TestTableLevelTotalRowSurvives:
         )
         assert err is None
         assert merged[-1]["label"] == total_label
-        assert len(merged) == len(baseline)
+        if is_dynamic_segment_table(table):
+            # 受限资产类按实际内容出段：空推送 = 该段去掉（合计行仍在），不再恢复骨架（R12）
+            assert len(merged) < len(baseline)
+            assert not [r for r in merged if r.get(SEG_KEY) == owner]
+        else:
+            assert len(merged) == len(baseline)
 
     def test_reverse_check_using_end_would_delete_total(self):
         """🔴 反向自检：用 `end` 而非 `data_end` 做窗口右界，合计行必被删。"""

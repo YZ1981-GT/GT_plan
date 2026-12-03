@@ -43,3 +43,4 @@
 - [x] 28. 生成器 `_MISSING_AS_ZERO_TABLES` 加「其他非流动资产」，重生成 `note_template_bindings.json`（仅 4 格加 `missing_policy`）（R11.3）；守卫白名单同步
 - [x] 29. 推送跳过文案按取数值区分（R11.4）；刷新响应加 `blocked_writes_summary`（R11.5）；`test_note_refresh_review_fixes.py` 3 例
 - [x] 30. 实测：和平药房 2025 刷新 76 同步 / 14 失败 → 90 同步 / 0 失败，华氏八、32 报错消除，三个真实项目空行普查仍为 0（八、93 按段占位行除外）；INDEX / CATALOG、提交推送- [x] 31. 全项目取数缺口普查（6 个项目整项目回滚式刷新）：只剩宜宾 / 重药安徽八、93 受限资产「应收款项融资」(1124) 一处；受限资产表加入缺码归零（8 格），其余 215 个无声明的取试算表绑定在现有项目上不触发，按表裁决留待出现时再做
+- [x] 32. 受限资产附注按实际内容出段（R12）：新模块 `note_dynamic_segments`（名单 / 基线 / 插入位置），`_merge_rows_by_scope` 按名单走动态窗口，同步后修剪不再豁免这两类表；`test_note_dynamic_segments.py` 8 例，`test_disclosure_row_level_merge.py` 空推送用例按新口径改；相关后端 348 + 前端 55 通过；实测【测试】安徽 / 和平药房八、93 只剩有数的行，6 个项目空行普查全 0

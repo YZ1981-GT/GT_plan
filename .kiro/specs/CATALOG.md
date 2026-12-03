@@ -142,7 +142,7 @@
 | 📦已归档 | [`d2-ar-disclosure-template-alignment`](_archive/08-disclosure-notes/d2-ar-disclosure-template-alignment/requirements.md) ⧉cycle | 31/31 | Requirements Document |
 | 📦已归档 | [`d4-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/d4-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 33/33 | Requirements Document |
 | 📦已归档 | [`disclosure-columns-coverage-rollout`](_archive/08-disclosure-notes/disclosure-columns-coverage-rollout/requirements.md) | 71/71 | Requirements Document |
-| 🟢活跃 | [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/requirements.md) | 30/30 | 需求：底稿披露表与附注表格按实际内容动态出行 |
+| 🟢活跃 | [`disclosure-dynamic-rows-from-workpaper`](disclosure-dynamic-rows-from-workpaper/requirements.md) | 31/31 | 需求：底稿披露表与附注表格按实际内容动态出行 |
 | 📦已归档 | [`disclosure-note-follow-actual-content`](_archive/08-disclosure-notes/disclosure-note-follow-actual-content/requirements.md) | 74/74 | Requirements Document |
 | 📦已归档 | [`disclosure-note-formula-and-report-sync`](_archive/08-disclosure-notes/disclosure-note-formula-and-report-sync/requirements.md) | 29/29 | Requirements Document |
 | 📦已归档 | [`disclosure-note-formula-data-population`](_archive/08-disclosure-notes/disclosure-note-formula-data-population/requirements.md) | 25/25 | Requirements Document |
