@@ -209,19 +209,40 @@ def build_frontend(work: Path, onlyoffice_url: str | None = None) -> Path:
 
 class Remote:
     def __init__(self, host: str, password: str) -> None:
+        self.host = host
+        self._password = password
+        self._connect()
+
+    def _connect(self) -> None:
         import paramiko
 
-        self.host = host
+        host = self.host
         self.cli = paramiko.SSHClient()
         self.cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
         try:
-            self.cli.connect(host, username="root", password=password, timeout=30, banner_timeout=30,
+            self.cli.connect(host, username="root", password=self._password, timeout=30, banner_timeout=30,
                              auth_timeout=30, look_for_keys=False, allow_agent=False)
         except Exception as e:  # noqa: BLE001
             raise DeployError(f"连不上 {host}：{type(e).__name__} {e}") from e
+        # 本机构建前端要几分钟，期间连接空闲；内网会掐掉空闲 SSH 连接（之后第一条命令 WinError 10054），发心跳保活
+        self.cli.get_transport().set_keepalive(30)
 
     def run(self, cmd: str, timeout: int = 600, check: bool = True) -> str:
-        _, out, err = self.cli.exec_command(cmd, timeout=timeout)
+        try:
+            _, out, err = self.cli.exec_command(cmd, timeout=timeout)
+        except Exception as e:  # noqa: BLE001  开通道失败 = 命令还没发到服务器，重连后重发不会重复执行
+            say(f"  {self.host} 连接断开（{type(e).__name__}），重连后重试")
+            self.cli.close()
+            for attempt in range(1, 7):
+                try:
+                    self._connect()
+                    break
+                except DeployError as ce:
+                    if attempt == 6:
+                        raise
+                    say(f"  重连失败（第 {attempt} 次，{ce}），20 秒后再试")
+                    time.sleep(20)
+            _, out, err = self.cli.exec_command(cmd, timeout=timeout)
         o = out.read().decode("utf-8", "replace")
         e = err.read().decode("utf-8", "replace")
         rc = out.channel.recv_exit_status()
@@ -535,6 +556,9 @@ def deploy_test(c: Ctx, work: Path, sha: str, ref: str, bdir: str, ts: str) -> N
 
 def deploy_intranet(c: Ctx, work: Path, sha: str, ref: str, bdir: str, ts: str) -> None:
     t, r = c.t, c.app
+    if t.prebuilt_frontend_image:
+        # 前端镜像用本机构建的产物拼；不论代码是否变化都要上传（原先只有 test 目标上传，intranet 打前端镜像时找不到）
+        r.put(work / "dist.tgz", f"{bdir}/dist.tgz")
     if not push_git_bundle(c, work, sha, ref, bdir):
         say("代码未变，仍会重新构建镜像")
     else:
@@ -739,6 +763,10 @@ def main() -> int:
         work.mkdir(parents=True)
         if need_frontend:
             build_frontend(work, t.frontend_onlyoffice_url or None)
+            # 构建期间连接空闲了几分钟，内网会掐断（即使有心跳）；重新建立连接再往下做
+            for r in {id(app): app, id(db): db}.values():
+                r.cli.close()
+                r._connect()
         bdir = f"{t.backup_base}/gt-deploy-{ts}" if t.kind != "systemd" else f"{t.backup_base}/gt-backup-{ts}"
         dump = backup(c, bdir, ts)
         if t.kind == "docker":

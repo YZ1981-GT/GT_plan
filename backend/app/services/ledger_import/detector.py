@@ -906,6 +906,7 @@ def _detect_header_row(rows: list[list[str]]) -> tuple[int, list[str]]:
         # - 含金额格式值（带逗号的数字如 "39,414.01"）
         # - unique 值数量 > 上行 unique 的 2 倍（数据行值通常都不同）
         bottom_row_candidate = rows[next_idx]
+        top_cells_check = [str(c or "").strip() for c in rows[header_start]]
         bottom_cells = [str(c or "").strip() for c in bottom_row_candidate]
         bottom_non_empty_cells = [c for c in bottom_cells if c]
         avg_len = (sum(len(c) for c in bottom_non_empty_cells) / len(bottom_non_empty_cells)
@@ -967,6 +968,16 @@ def _detect_header_row(rows: list[list[str]]) -> tuple[int, list[str]]:
                         bool(str(c or "").strip()) for c in rows[header_start]
                     )
                     or cur_fill < 0.5  # 稀疏上层分组（含三层表头）
+                    or (
+                        # 真实科目余额表的上行每组只在借方列写一次标题，
+                        # 下行在借/贷两列都写子标题；上行各组不同名，不能只靠重复分组名判断。
+                        _has_complementary_positions(top_cells_check, bottom_cells)
+                        and sum(
+                            bool(bottom_cells[i]) and not top_cells_check[i]
+                            and bool(top_cells_check[i - 1])
+                            for i in range(1, min(len(top_cells_check), len(bottom_cells)))
+                        ) >= 2
+                    )
                 )
             ):
                 # 子列重复模式：下行 unique 少（如只有"借方金额/贷方金额"）
