@@ -104,10 +104,10 @@
 | 📦已归档 | [`161-note-disclosure-pull-regression-and-headless-backend`](_archive/161-note-disclosure-pull-regression-and-headless-backend/requirements.md) ⧉formula | 19/19 | 附注取数回归修复与披露 builder 后端化 — 需求 |
 | 📦已归档 | [`168-note-disclosure-formula-and-consolidation-chain-closure`](_archive/168-note-disclosure-formula-and-consolidation-chain-closure/requirements.md) ⧉consol+formula | 16/16 | 附注披露取数、公式与合并拉数闭环 — 需求 |
 | 📦已归档 | [`169-note-table-structure-formula-pull-closure`](_archive/169-note-table-structure-formula-pull-closure/requirements.md) ⧉formula+consol | 42/42 | 附注表格结构、预设公式与合并拉数收口 — 需求 |
-| 📦已归档 | [`192-note-table-formula-refresh-closure`](_archive/192-note-table-formula-refresh-closure/requirements.md) | 23/23 | 附注表结构、公式与自动刷新闭环 — Requirements |
 | 📦已归档 | [`193-i-cycle-runtime-wiring-and-disclosure-closure`](_archive/193-i-cycle-runtime-wiring-and-disclosure-closure/requirements.md) ⧉cycle | 46/46 | 需求文档：I 类运行取数、公式预设与披露附注闭环 |
 | 📦已归档 | [`197-consol-note-reaggregate-perf`](_archive/197-consol-note-reaggregate-perf/requirements.md) | 17/17 | 合并附注重汇总性能收口 — 需求 |
 | 📦已归档 | [`198-disclosure-dynamic-rows-from-workpaper`](_archive/198-disclosure-dynamic-rows-from-workpaper/requirements.md) | 31/31 | 需求：底稿披露表与附注表格按实际内容动态出行 |
+| 📦已归档 | [`199-note-table-formula-refresh-closure`](_archive/199-note-table-formula-refresh-closure/requirements.md) | 23/23 | 附注表结构、公式与自动刷新闭环 — Requirements |
 | 📦已归档 | [`22-disclosure-multitable-refresh-and-edit-writeback`](_archive/22-disclosure-multitable-refresh-and-edit-writeback/requirements.md) ⧉note | 8/8 | 附注多表刷新与编辑反写闭环 |
 | 📦已归档 | [`48-consol-note-detail-template-and-mapping`](_archive/48-consol-note-detail-template-and-mapping/requirements.md) | 36/38 | 合并附注明细模板与多企业行映射规则 — 需求 |
 | 📦已归档 | [`49-disclosure-note-template-word-realignment`](_archive/49-disclosure-note-template-word-realignment/requirements.md) | 36/38 | 附注模板按四版 Word 重新对齐 + 存量项目修复 + 编辑留痕补齐 + 大模型改为手动 + 和平药房重建 |
