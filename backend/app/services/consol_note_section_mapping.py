@@ -87,6 +87,37 @@ def resolve_standalone_table_name(
     return None
 
 
+def standalone_target_of(template_type: str, consol_section_id: str) -> dict[str, Any] | None:
+    """合并章节在单体附注里的落点，给合并页右侧「单体项目附注」联动用。
+
+    返回 ``{note_section, section_title, table_name, by_std}``；``by_std`` 是子企业用另一套附注模板
+    （如国企集团含上市子公司）时的落点 ``{std: {note_section, section_title, table_name}}``。
+    没有映射 / 合并特有章节 ⇒ None（右侧保持默认章节）。
+    """
+    entry = resolve_mapping_entry(template_type, consol_section_id)
+    if not entry:
+        return None
+    by_std: dict[str, dict[str, Any]] = {}
+    raw = entry.get("standalone_source_by_std")
+    if isinstance(raw, dict):
+        for std, src in raw.items():
+            if isinstance(src, dict) and src.get("note_section"):
+                by_std[str(std)] = {
+                    "note_section": src.get("note_section"),
+                    "section_title": src.get("section_title") or "",
+                    "table_name": src.get("table_name") or "",
+                }
+    section = entry.get("standalone_note_section")
+    if not section and not by_std:
+        return None
+    return {
+        "note_section": section or None,
+        "section_title": entry.get("standalone_section_title") or "",
+        "table_name": entry.get("standalone_table_name") or "",
+        "by_std": by_std,
+    }
+
+
 # ─── 反向查询：单体 note_section → 合并 section_id 列表 ────────────────────
 
 

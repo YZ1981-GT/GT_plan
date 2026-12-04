@@ -64,7 +64,7 @@
             <div class="module-card__header">全循环进度</div>
             <div class="module-card__body">
               <!-- TODO: CycleProgressRing.vue 组件（Task 3.3） -->
-              <CycleProgressRing :cycle-progress="cycleProgress" />
+              <CycleProgressRing :cycle-progress="cycleProgress" :error="data?.errors?.cycle_progress || null" />
             </div>
           </div>
         </el-col>

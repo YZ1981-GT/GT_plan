@@ -19,7 +19,7 @@ import { handleApiError } from '@/utils/errorHandler'
 import { createSSE, type SSEConnection } from '@/utils/sse'
 import { summarizeWorkpaperGenerateResult } from '@/utils/workpaperGenerateResult'
 
-export type StepKey = 'recalc_tb' | 'generate_workpapers' | 'generate_reports' | 'generate_notes'
+export type StepKey = 'recalc_tb' | 'generate_workpapers' | 'generate_reports' | 'generate_notes' | 'push_formulas'
 export type StepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped'
 
 export interface StepState {
@@ -44,9 +44,24 @@ const STEP_LABELS: Record<StepKey, string> = {
   generate_workpapers: '生成底稿',
   generate_reports: '生成报表',
   generate_notes: '生成附注',
+  push_formulas: '公式推送（底稿 / 附注取数）',
 }
 
-const STEP_ORDER: StepKey[] = ['recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes']
+const STEP_ORDER: StepKey[] = ['recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes', 'push_formulas']
+
+/** SSE 断开后轮询执行记录的间隔与上限（链路可能跑几分钟；超过上限仍提示「后台仍在执行」，不假装结束） */
+const POLL_INTERVAL_MS = 3000
+const POLL_MAX_ATTEMPTS = 200
+
+/** 公式推送步的摘要（后端 chain_orchestrator._step_push_formulas） */
+export function summarizePushStep(summary: any): string {
+  if (!summary || typeof summary !== 'object') return ''
+  const parts = [`写入 ${summary.written ?? 0} 项`, `未变化 ${summary.unchanged ?? 0} 项`]
+  if (summary.kept) parts.push(`保留 ${summary.kept} 项`)
+  if (summary.skipped) parts.push(`跳过 ${summary.skipped} 项`)
+  const top = Array.isArray(summary.top_skip_reasons) ? summary.top_skip_reasons[0] : null
+  return parts.join('，') + (top?.reason ? `；跳过最多的原因：${top.reason}（${top.count} 项）` : '')
+}
 
 export function useChainExecution(projectId: Ref<string>) {
   const executing = ref(false)
@@ -58,6 +73,8 @@ export function useChainExecution(projectId: Ref<string>) {
 
   // SSE 相关（createSSE = fetch 流，自带 Authorization；原生 EventSource 不能带头，见 subscribeProgress）
   let eventSource: SSEConnection | null = null
+  /** 组件已卸载（cleanup）：不再继续轮询执行记录 */
+  let disposed = false
 
   function buildInitialSteps(): StepState[] {
     return STEP_ORDER.map(key => ({
@@ -195,6 +212,16 @@ export function useChainExecution(projectId: Ref<string>) {
     // 显示摘要通知
     showCompletionMessage()
     showWorkpaperReceipt(results)
+    showPushReceipt(results)
+  }
+
+  /** 「公式推送」步的回执：写入 / 未变化 / 跳过与最主要的跳过原因（只报「写入 0 项」会让人以为推送坏了） */
+  function showPushReceipt(results?: any) {
+    const step = stepStates.value.find((s) => s.key === 'push_formulas')
+    const summary = results?.push_formulas?.summary ?? (step?.status === 'completed' ? step.summary : null)
+    const text = summarizePushStep(summary)
+    if (!text) return
+    ElMessage.info({ message: `公式推送：${text}`, duration: 10000, showClose: true })
   }
 
   /**
@@ -224,9 +251,12 @@ export function useChainExecution(projectId: Ref<string>) {
     }
   }
 
-  /** SSE 断开后检查最终状态 */
-  async function checkFinalStatus(execId: string) {
-    if (!executing.value) return
+  /**
+   * SSE 断开后检查最终状态：链路还在跑就按间隔继续查，直到结束或达到上限。
+   * 原实现查一次没结束就把 executing 置 false ⇒ 按钮恢复、进度消失，像是已经完成（实际仍在后台跑）。
+   */
+  async function checkFinalStatus(execId: string, attempt = 1) {
+    if (!executing.value || disposed) return
     try {
       const executions = await api.get<any[]>(chainWorkflow.executions(projectId.value))
       const exec = Array.isArray(executions)
@@ -248,17 +278,25 @@ export function useChainExecution(projectId: Ref<string>) {
         executionStatus.value = exec.status
         totalDurationMs.value = exec.total_duration_ms || null
         finishExecution()
+      } else if (attempt < POLL_MAX_ATTEMPTS) {
+        // 仍在执行中（执行记录在链路结束时才落库）：继续等待，进度保持显示
+        setTimeout(() => checkFinalStatus(execId, attempt + 1), POLL_INTERVAL_MS)
       } else {
-        // 仍在执行中，继续等待
         executing.value = false
+        ElMessage.warning('一键生成仍在后台执行，请稍后点「刷新」查看结果')
       }
     } catch {
-      executing.value = false
+      if (attempt < POLL_MAX_ATTEMPTS) {
+        setTimeout(() => checkFinalStatus(execId, attempt + 1), POLL_INTERVAL_MS)
+      } else {
+        executing.value = false
+      }
     }
   }
 
-  /** 清理 SSE 连接 */
+  /** 清理 SSE 连接，并停止 SSE 断开后的轮询 */
   function cleanup() {
+    disposed = true
     if (eventSource) {
       eventSource.close()
       eventSource = null

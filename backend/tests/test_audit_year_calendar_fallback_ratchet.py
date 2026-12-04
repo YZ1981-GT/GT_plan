@@ -47,7 +47,6 @@ CALENDAR_YEAR_EXEMPT: dict[str, tuple[int, str]] = {
     "routers/independence.py": (1, "独立性声明待签项目列表按当年过滤"),
     "routers/wp_render_strategies/_g10_disclosure_io.py": (2, "G10 披露 IO 空模板工作簿表头年度"),
     "services/client_quality_trend_service.py": (1, "客户质量趋势终点"),
-    "services/dashboard_aggregator_service.py": (2, "看板审计年度兜底（无 audit_period_end 时）"),
     "services/eqcr_independence_service.py": (2, "年度独立性声明查询/提交按当年"),
     "services/ledger_import/pipeline.py": (1, "导入管线年度兜底"),
     "services/ledger_import/year_detector.py": (1, "导入年度探测 P5 默认值"),

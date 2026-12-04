@@ -2,12 +2,11 @@
 
 Requirements: 2.2, 3.1, 3.2, 4.1, 4.2, 7.2, 9.2, 9.3, 9.5
 
-并发聚合 cycle_progress / vr_summary / open_reviews / timeline / trimming，
+聚合 cycle_progress / vr_summary / open_reviews / timeline / trimming（顺序执行：共用一个会话，不能并发），
 任一子查询失败降级为 null + errors 记录。
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import datetime
 from typing import Any
@@ -26,6 +25,7 @@ from app.models.workpaper_models import (
     WpIndex,
 )
 from app.services.consistency_gate import ConsistencyGate, check_status, five_state_counts, not_passed_checks
+from app.services.project_audit_year import resolve_project_audit_year
 
 logger = logging.getLogger(__name__)
 
@@ -123,23 +123,21 @@ class DashboardAggregatorService:
 
         errors: dict[str, str] = {}
 
-        # Concurrent sub-queries
-        results = await asyncio.gather(
-            self._safe_call("cycle_progress", self._aggregate_cycle_progress(pid)),
-            self._safe_call("vr_summary", self._aggregate_vr_summary(pid, project)),
-            self._safe_call("open_reviews", self._aggregate_open_reviews(pid)),
-            self._safe_call("timeline", self._aggregate_timeline(pid, project)),
-            self._safe_call("trimming_overview", self._aggregate_trimming(pid)),
-            return_exceptions=False,
-        )
+        # 子查询必须顺序执行：它们共用同一个 AsyncSession，而会话不支持并发使用。
+        # 原先 asyncio.gather 并发时，ConsistencyGate 的 savepoint 与循环进度的查询互相打断，
+        # 循环进度报「Can't operate on closed transaction…」被降级为 null，看板「全循环进度」整块空白。
+        results = [
+            await self._safe_call("cycle_progress", self._aggregate_cycle_progress(pid)),
+            await self._safe_call("vr_summary", self._aggregate_vr_summary(pid, project)),
+            await self._safe_call("open_reviews", self._aggregate_open_reviews(pid)),
+            await self._safe_call("timeline", self._aggregate_timeline(pid, project)),
+            await self._safe_call("trimming_overview", self._aggregate_trimming(pid)),
+        ]
 
         response: dict[str, Any] = {
             "project_name": project.name,
-            "audit_year": (
-                project.audit_period_end.year
-                if project.audit_period_end
-                else datetime.now().year
-            ),
+            # 审计年度走单一来源；取不到如实为空（不再回落到今天的年份，否则 2025 年度项目显示成 2026）
+            "audit_year": resolve_project_audit_year(project),
             "last_updated": datetime.now().isoformat(),
         }
 

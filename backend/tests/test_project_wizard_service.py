@@ -271,6 +271,37 @@ class TestUpdateStep:
         assert exc_info.value.status_code == 400
         assert "已确认" in str(exc_info.value.detail)
 
+    @pytest.mark.asyncio
+    async def test_basic_info_editable_in_execution_and_scope_switch(self, db_session: AsyncSession):
+        """执行中的单户项目可把报表类型改为合并（建企业树用）。"""
+        from app.services import project_wizard_service as svc
+
+        project = await svc.create_project(_make_basic_info(), db_session)
+        project.status = ProjectStatus.execution
+        await db_session.commit()
+
+        data = _make_basic_info(report_scope="consolidated").model_dump(mode="json")
+        await svc.update_step(project.id, WizardStep.basic_info, data, db_session)
+
+        await db_session.refresh(project)
+        assert project.report_scope == "consolidated"
+        assert project.status == ProjectStatus.execution
+
+    @pytest.mark.asyncio
+    async def test_basic_info_rejected_when_archived(self, db_session: AsyncSession):
+        """已归档项目不能改基本信息，且提示解除归档。"""
+        from app.services import project_wizard_service as svc
+
+        project = await svc.create_project(_make_basic_info(), db_session)
+        project.status = ProjectStatus.archived
+        await db_session.commit()
+
+        data = _make_basic_info(report_scope="consolidated").model_dump(mode="json")
+        with pytest.raises(Exception) as exc_info:
+            await svc.update_step(project.id, WizardStep.basic_info, data, db_session)
+        assert exc_info.value.status_code == 400
+        assert "归档" in str(exc_info.value.detail)
+
 
 # ===================================================================
 # validate_step

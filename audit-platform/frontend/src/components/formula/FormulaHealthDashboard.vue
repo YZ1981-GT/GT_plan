@@ -97,6 +97,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { api } from '@/services/apiProxy'
+import { projectFormulaSettings as P_pfs } from '@/services/apiPaths/formulaSettings'
 
 defineOptions({ name: 'FormulaHealthDashboard' })
 
@@ -145,10 +146,7 @@ async function loadStats() {
   try {
     const params: Record<string, any> = {}
     if (props.year) params.year = props.year
-    stats.value = await api.get(
-      `/api/projects/${props.projectId}/formula-settings/health`,
-      { params },
-    )
+    stats.value = await api.get(P_pfs.health(props.projectId), { params })
   } catch { stats.value = null } finally { loading.value = false }
 }
 

@@ -194,6 +194,8 @@ async def fill_note_by_formula(
 @router.get("/{standard}")
 async def get_all_sections(standard: str):
     """获取所有章节（按父章节分组的树形结构）"""
+    from app.services.consol_note_section_mapping import standalone_target_of
+
     sections = _load_sections(standard)
     # 按 parent_section 分组
     groups: dict[str, list[dict]] = {}
@@ -209,6 +211,8 @@ async def get_all_sections(standard: str):
             "seq": sec["seq"],
             "parent_seq": sec.get("parent_seq", 0),
             "continuation_of": sec.get("continuation_of"),
+            # 对应的单体附注章节 / 表（合并页选中数据节点时，右侧单体附注据此联动）；合并特有章节为 None
+            "standalone": standalone_target_of(standard, sec["section_id"]),
         })
 
     tree = []

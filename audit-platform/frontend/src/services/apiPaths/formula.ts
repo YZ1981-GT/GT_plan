@@ -175,6 +175,8 @@ export const formulaPush = {
   run: (projectId: string) => `${pushBase(projectId)}/run`,
   /** GET `?year=` — 最近一次运行 + 状态计数 */
   latest: (projectId: string) => `${pushBase(projectId)}/latest`,
+  /** GET — 本人进行中的推送任务 `{job}`（页面刷新后恢复进度条；没有为 null） */
+  activeJob: (projectId: string) => `${pushBase(projectId)}/active-job`,
   /** GET — 推送覆盖率（全局静态数据，不带项目） */
   coverage: () => `/api/formula-push/coverage`,
   /** GET `?year=&state=` — 目标级状态（当前值 / 公式值 / 差异） */

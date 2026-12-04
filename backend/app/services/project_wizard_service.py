@@ -439,13 +439,16 @@ async def update_step(
         if project.audit_year != previous_year_hint:
             raise HTTPException(status_code=409, detail="项目年度已变化，请刷新后重试")
 
-    # basic_info 允许在 created / planning 状态下编辑（从项目详情页"编辑"进入）
-    allowed_statuses = (
-        {ProjectStatus.created, ProjectStatus.planning}
-        if step == WizardStep.basic_info
-        else {ProjectStatus.created}
-    )
-    if project.status not in allowed_statuses:
+    # basic_info 在除「已归档」外的所有状态都可编辑（从项目详情页"编辑"进入）：
+    # 单户项目执行中改为合并、补填上级 / 最终控制方建企业树，都发生在 execution 之后。
+    # 企业代码 / 年度 / 口径变化仍由下方授权、唯一性与「代码被引用」守卫兜底。
+    if step == WizardStep.basic_info:
+        if project.status == ProjectStatus.archived:
+            raise HTTPException(
+                status_code=400,
+                detail="项目已归档，无法修改基本信息；请先解除归档",
+            )
+    elif project.status != ProjectStatus.created:
         raise HTTPException(
             status_code=400,
             detail="项目已确认，无法修改向导步骤",

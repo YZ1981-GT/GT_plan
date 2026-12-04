@@ -509,9 +509,9 @@ def _style_data_sheet(sheet) -> None:
     _style_code_columns(sheet, min_row=2, max_row=TEMPLATE_RANGE_ROWS + 1)
     sheet.column_dimensions["L"].hidden = True
     sheet.column_dimensions["M"].hidden = True
-    sheet.protection.sheet = True
-    sheet.protection.selectLockedCells = False
-    sheet.protection.selectUnlockedCells = True
+    # 不启用工作表保护：保护会让筛选 / 排序 / 插入删除行 / 调列宽全部失效，且超出
+    # TEMPLATE_RANGE_ROWS 的导出行会被锁死。「已有行不许改」由导入时的基线摘要校验兜底。
+    sheet.protection.sheet = False
 
 
 def generate_template(*, mode: str = "project") -> BytesIO:
@@ -636,7 +636,7 @@ def export_workbook(rows: list[list], *, mode: str, root_project_id: str | None 
         ("使用方式", "只修改需要调整的企业行；未变化的行保持“更新集团关系”，预校验会归为无变化。"),
         ("允许修改", "上级企业代码、最终控制方代码、与上级关系、操作类型；新增企业可填写完整新行。"),
         ("禁止修改", "已有行的客户名称、企业代码、简称、年度、项目类型、会计准则、报表类型。"),
-        ("系统字段", "项目ID和关系基线摘要已隐藏并锁定；删除或修改后不能更新原项目。"),
+        ("系统字段", "项目ID和关系基线摘要在隐藏列（L、M）中；请勿删除或修改，否则不能更新原项目。"),
         ("安全确认", "上传后必须核对最终企业树；确认执行前不会修改任何项目。"),
     ):
         notes.append(item)

@@ -82,6 +82,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { api } from '@/services/apiProxy'
+import { projectFormulaSettings as P_pfs } from '@/services/apiPaths/formulaSettings'
 
 defineOptions({ name: 'FormulaCoveragePanel' })
 
@@ -125,10 +126,7 @@ async function loadData() {
   if (!props.projectId || !props.year) return
   loading.value = true
   try {
-    data.value = await api.get(
-      `/api/projects/${props.projectId}/formula-settings/formula-coverage`,
-      { params: { year: props.year } },
-    )
+    data.value = await api.get(P_pfs.formulaCoverage(props.projectId), { params: { year: props.year } })
   } catch { data.value = null } finally { loading.value = false }
 }
 

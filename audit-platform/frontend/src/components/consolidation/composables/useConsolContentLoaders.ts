@@ -199,6 +199,8 @@ export function useConsolContentLoaders(options: LoaderOptions) {
           label: child.title,
           title: child.title,
           seq: child.seq,
+          // 对应的单体附注章节 / 表：选中数据节点时右侧单体附注据此联动
+          standalone: child.standalone ?? null,
         })),
       })) : []
       options.note.tree.value = tree

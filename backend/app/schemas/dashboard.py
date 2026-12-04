@@ -122,7 +122,7 @@ class DashboardSummaryResponse(BaseModel):
     """仪表盘聚合响应"""
 
     project_name: str
-    audit_year: int
+    audit_year: int | None = None  # 项目未设置审计年度时为空（不回落到今天的年份）
     last_updated: str  # ISO 8601
 
     cycle_progress: list[CycleProgressItem] | None = None

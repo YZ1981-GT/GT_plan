@@ -768,7 +768,6 @@ declare module 'vue' {
     FormulaTab: typeof import('./components/template-library/FormulaTab.vue')['default']
     FormulaTemplateCatalog: typeof import('./components/formula/FormulaTemplateCatalog.vue')['default']
     FormulaTemplateDetailDrawer: typeof import('./components/formula/settings/FormulaTemplateDetailDrawer.vue')['default']
-    FormulaTemplateDiffDialog: typeof import('./components/formula/settings/FormulaTemplateDiffDialog.vue')['default']
     FormulaTemplateManager: typeof import('./components/formula/settings/FormulaTemplateManager.vue')['default']
     FormulaTemplateSaveDialog: typeof import('./components/formula/settings/FormulaTemplateSaveDialog.vue')['default']
     FormulaTemplateSubscribeDialog: typeof import('./components/formula/settings/FormulaTemplateSubscribeDialog.vue')['default']

@@ -11,7 +11,8 @@
       {{ note.note_section }} {{ note.section_title }}
     </h4>
     <el-empty v-if="!tables.length && !text" :image-size="60" description="该章节没有表格与正文" />
-    <div v-for="(t, ti) in tables" :key="ti" class="gt-ntr-block">
+    <div v-for="(t, ti) in tables" :key="ti" ref="blockRefs" class="gt-ntr-block"
+      :class="{ 'is-focus': isFocus(t.name) }" :data-focus="isFocus(t.name) ? '1' : undefined">
       <div v-if="t.name" class="gt-ntr-name" data-testid="ntr-table-name">{{ t.name }}</div>
       <div class="gt-ntr-scroll">
         <table class="gt-ntr-table" :data-testid="`ntr-table-${ti}`">
@@ -33,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useNoteTableProjection } from '@/views/composables/useNoteTableProjection'
 import { deriveLegacyTableHeaders, projectSubTablesClient } from '@/components/workpaper/composables/disclosureColumnDefs'
 import { buildColumnTree } from '@/components/consolidation/composables/consolNoteColumns'
@@ -50,7 +51,16 @@ defineOptions({ name: 'NoteTablesReadonly' })
 const props = defineProps<{
   /** 附注章节详情（`GET /api/disclosure-notes/{pid}/{year}/{section}`）；null = 未选章节 */
   note: { note_section?: string; section_title?: string; table_data?: any; text_content?: string | null } | null
+  /** 联动落点的表名：同名的表高亮并滚动到可见位置；空 = 不处理 */
+  focusTable?: string
 }>()
+
+const blockRefs = ref<HTMLElement[]>([])
+const compact = (s: unknown) => String(s ?? '').replace(/\s+/g, '')
+function isFocus(name: string): boolean {
+  const target = compact(props.focusTable)
+  return !!target && compact(name) === target
+}
 
 const { currentNoteTables } = useNoteTableProjection({
   currentNote: computed(() => props.note),
@@ -71,11 +81,20 @@ const tables = computed(() => currentNoteTables.value.map((t: any) => {
 }))
 
 const text = computed(() => plainText(props.note?.text_content))
+
+// 章节换了或落点表变了：渲染完成后把目标表滚进视野（block: nearest，避免整页跳动）
+watch(() => [props.focusTable, tables.value.length, props.note?.note_section] as const, async () => {
+  if (!props.focusTable) return
+  await nextTick()
+  const el = blockRefs.value.find((b) => b?.dataset?.focus === '1')
+  el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+}, { immediate: true, flush: 'post' })
 </script>
 
 <style scoped>
 .gt-ntr { display: flex; flex-direction: column; gap: 12px; }
 .gt-ntr-title { margin: 0; font-size: var(--gt-font-size-sm); color: var(--gt-color-primary); }
+.gt-ntr-block.is-focus { outline: 2px solid var(--gt-color-primary); outline-offset: 4px; border-radius: 4px; }
 .gt-ntr-name { font-size: var(--gt-font-size-xs); font-weight: 600; color: var(--gt-color-text-primary); margin-bottom: 4px; }
 .gt-ntr-scroll { overflow-x: auto; }
 .gt-ntr-table { border-collapse: collapse; min-width: 100%; font-size: var(--gt-font-size-xs); }

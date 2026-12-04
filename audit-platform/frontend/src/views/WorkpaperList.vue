@@ -40,7 +40,7 @@
               </el-button>
             </el-tooltip>
             <el-tooltip content="对所有已接入底稿执行公式推送（审定表/明细表/附注），不打开底稿即可刷新全部公式计算结果" placement="bottom">
-              <el-button @click="onFormulaRefreshAll" :loading="formulaRefreshLoading" size="small">
+              <el-button @click="onFormulaRefreshAll" :loading="formulaRefreshLoading" :disabled="!!formulaPushJobId" size="small">
                 ⚡ 刷新全部公式
               </el-button>
             </el-tooltip>
@@ -127,6 +127,18 @@
       v-if="batchExportTask"
       :task-id="batchExportTask.task_id"
       :total="batchExportTask.total"
+    />
+
+    <!-- 「⚡ 刷新全部公式」后台任务进度：就地显示（公式管理的推送页只显示它自己发起的任务，看不到这一个） -->
+    <PlatformJobProgress
+      v-if="formulaPushJobId"
+      :project-id="projectId"
+      :job-id="formulaPushJobId"
+      title="刷新全部公式"
+      data-testid="wp-formula-push-progress"
+      @update:job-id="formulaPushJobId = $event"
+      @completed="onFormulaPushDone"
+      @failed="onFormulaPushFailed"
     />
 
     <!-- 批量状态变更操作栏 -->
@@ -304,6 +316,8 @@ import WpTemplateCopyDialog from '@/components/workpaper/WpTemplateCopyDialog.vu
 import GenerationPlanDialog from '@/components/workpaper/generation/GenerationPlanDialog.vue'
 import GtCustomWpBatchDialog from '@/components/workpaper/custom/GtCustomWpBatchDialog.vue'
 import ExportProgressBar from '@/components/workpaper/ExportProgressBar.vue'
+import PlatformJobProgress from '@/components/common/PlatformJobProgress.vue'
+import { getActiveFormulaPushJob, type PlatformJobSnapshot } from '@/services/platformJobs'
 
 defineOptions({ name: 'WorkpaperList' })
 
@@ -360,6 +374,8 @@ const showBatchAssign = ref(false)
 const downloadLoading = ref(false)
 const batchExportTask = ref<WorkpaperPackExportTask | null>(null)
 const formulaRefreshLoading = ref(false)
+/** 「刷新全部公式」后台任务 id：页面就地显示进度；任务结束清空 */
+const formulaPushJobId = ref('')
 const showGenerateDialog = ref(false)
 
 const hasData = computed(() => wpIndex.value.length > 0 || wpList.value.length > 0)
@@ -664,12 +680,25 @@ async function onFormulaRefreshAll() {
       { year: currentYear.value, dry_run: false, operation_id: newUuid(), async_mode: true },
     )
     if (!res?.accepted || !res?.job_id) throw new Error('公式推送任务未返回 job_id')
-    ElMessage.info('公式推送已提交，请在公式管理中查看实时进度')
+    formulaPushJobId.value = String(res.job_id)
+    ElMessage.info('公式推送已提交，进度见页面上方')
   } catch (e: any) {
     handleApiError(e, '刷新全部公式')
   } finally {
     formulaRefreshLoading.value = false
   }
+}
+
+function onFormulaPushDone(job: PlatformJobSnapshot) {
+  const summary = (job.result_ref?.summary ?? {}) as Record<string, number | undefined>
+  formulaPushJobId.value = ''
+  ElMessage.success(`刷新全部公式完成：写入 ${summary.written_count ?? 0} 项，保留 ${summary.kept_count ?? 0} 项`)
+  fetchWpIndex()
+}
+
+function onFormulaPushFailed(job: PlatformJobSnapshot) {
+  formulaPushJobId.value = ''
+  ElMessage.error(job.error_message || '刷新全部公式失败，请重试')
 }
 
 /** 打开生成计划弹窗（选模板集、按循环确认；逐个底稿的排除走程序裁剪页） */
@@ -877,6 +906,10 @@ onMounted(async () => {
 
   // 从 URL query 读取视图模式 / 待重算过滤 / 入口参数（规则见 applyRouteQuery）
   applyRouteQuery(route.query)
+  // 刷新页面 / 离开再回来：恢复本人进行中的「刷新全部公式」进度（不阻塞列表加载）
+  void getActiveFormulaPushJob(projectId.value).then((job) => {
+    if (job?.job_id && !formulaPushJobId.value) formulaPushJobId.value = job.job_id
+  })
   await fetchWpIndex()
   // 项目标题与年度均由外层 ProjectContextGate / projectStore 提供，不在本页重复请求项目详情。
   // 加载用户列表

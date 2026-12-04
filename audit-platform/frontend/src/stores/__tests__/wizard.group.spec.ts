@@ -51,6 +51,18 @@ describe('wizard store 集团关系', () => {
     expect('consolidation_type' in payload).toBe(false)
   })
 
+  it('三码自引用已确认 ⇒ 创建请求带 group_relation_confirmation；未确认不发', async () => {
+    post.mockResolvedValue({ data: { id: 'p1', notices: [] } })
+    const store = useWizardStore()
+    await store.createProject(basicInfo({
+      parent_company_code: OWN, ultimate_company_code: OWN, group_relation_confirmation: 'self_ultimate',
+    }))
+    expect(post.mock.calls[0][1].group_relation_confirmation).toBe('self_ultimate')
+
+    await store.createProject(basicInfo({ group_relation_confirmation: null }))
+    expect('group_relation_confirmation' in post.mock.calls[1][1]).toBe(false)
+  })
+
   it('以创建响应的集团关系为准回填，并暴露 notices', async () => {
     post.mockResolvedValue({ data: {
       id: 'p1', parent_company_code: PARENT, parent_company_name: '某某有限公司',

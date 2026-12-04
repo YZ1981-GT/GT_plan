@@ -430,8 +430,8 @@
           v-if="currentStandalone"
           mode="note"
           :entity="currentStandalone"
-          :year="effectiveConsolYear()"
-          @enter-project="onEnterProject(currentNode)"
+          :year="effectiveConsolYear()" :target="standaloneNoteTarget"
+          @enter-project="onEnterProject(currentNode, { noteSection: $event })"
         />
         <!-- v-show 放在包裹元素上：ConsolNoteTab 有多个根节点（弹窗），组件上的 v-show 不生效（浏览器实测两块同时显示） -->
         <div v-show="!currentStandalone" class="gt-consol-note-host">
@@ -702,6 +702,7 @@ import {
   standaloneEntityOf,
   viaLabel,
 } from '@/components/consolidation/composables/consolTreeView'
+import { findStandaloneNoteTarget, standaloneNoteRoute } from '@/components/consolidation/composables/consolEntityView'
 import {
   conflictSignature,
   confirmPushDespiteConflicts,
@@ -1701,7 +1702,7 @@ function goToProject(node: ConsolTreeNode | null) {
  * 跳转前 push 当前路由到导航栈（direction:'down' 下钻），支持 Backspace 返回（T3）。
  * 差额节点与有分公司的汇总节点没有自己的项目，不显示入口。
  */
-function onEnterProject(node: Pick<ConsolTreeNode, 'project_id'> | null) {
+function onEnterProject(node: Pick<ConsolTreeNode, 'project_id'> | null, opts: { noteSection?: string } = {}) {
   const targetId = node?.project_id
   if (!targetId) {
     ElMessage.info('该节点没有对应的项目')
@@ -1715,8 +1716,8 @@ function onEnterProject(node: Pick<ConsolTreeNode, 'project_id'> | null) {
     scroll_position: window.scrollY,
     query: cur.query as Record<string, string>,
   })
-  // 单体项目默认落地页：entry 路由按角色重定向到仪表盘/试算表
-  router.push({ path: `/projects/${targetId}/entry` })
+  // 合并附注里正打开某单体章节 ⇒ 直达该企业附注页并定位；否则单体默认落地页（entry 按角色重定向）
+  router.push(standaloneNoteRoute(targetId, opts.noteSection, effectiveConsolYear()) ?? { path: `/projects/${targetId}/entry` })
 }
 
 /** 试算页个别数穿透「进入项目」（R10.3） */
@@ -1799,6 +1800,7 @@ const NODE_TABS = new Set(['consol_tb', 'consol_report', 'consol_note'])
 const currentNode = computed(() => findNodeByKey(groupTree.value[0], currentEntityNodeKey.value))
 /** 数据节点 ⇒ 右侧显示该企业单体项目的报表 / 附注（R6）；汇总户 / 差额户为 null（仍按合并口径读时计算） */
 const currentStandalone = computed(() => standaloneEntityOf(currentNode.value))
+const standaloneNoteTarget = computed(() => findStandaloneNoteTarget(consolNoteTree.value, consolNoteTabRef.value?.selectedNoteSection?.section_id))
 /** 差额户的报表列名为「调整抵销本期 / 上期」（R7.3） */
 const reportColumnLabels = computed(() => (isElimNode(currentNode.value)
   ? { current: '调整抵销本期', prior: '调整抵销上期' }

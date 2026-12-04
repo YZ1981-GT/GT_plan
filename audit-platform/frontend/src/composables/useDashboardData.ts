@@ -107,7 +107,8 @@ export interface TrimmingData {
 
 export interface DashboardSummary {
   project_name: string
-  audit_year: number
+  /** 项目未设置审计年度时为 null（后端不再回落到今天的年份） */
+  audit_year: number | null
   last_updated: string
 
   cycle_progress: CycleProgressItem[] | null

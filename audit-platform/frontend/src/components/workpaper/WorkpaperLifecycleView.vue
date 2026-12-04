@@ -100,6 +100,20 @@
             </el-button>
             <el-button @click="emit('refresh')">刷新</el-button>
           </div>
+          <!-- 一键生成进度：五步逐步显示（SSE 推送 / 断线后轮询执行记录），不让用户对着转圈的按钮干等 -->
+          <ul v-if="chainShowSteps" class="gt-wp-lc-chain-steps" data-testid="chain-steps">
+            <li v-for="s in chainExec.stepStates.value" :key="s.key" :class="`is-${s.status}`" :data-testid="`chain-step-${s.key}`">
+              <span class="gt-wp-lc-chain-icon">{{ CHAIN_STEP_ICON[s.status] }}</span>
+              <span class="gt-wp-lc-chain-label">{{ s.label }}</span>
+              <span class="gt-wp-lc-chain-meta">
+                {{ CHAIN_STEP_TEXT[s.status] }}<template v-if="s.durationMs"> · {{ (s.durationMs / 1000).toFixed(1) }} 秒</template>
+              </span>
+              <div v-if="s.key === 'push_formulas' && s.status === 'completed'" class="gt-wp-lc-chain-detail">
+                {{ summarizePushStep(s.summary) }}
+              </div>
+              <div v-if="s.error" class="gt-wp-lc-chain-detail is-error">{{ s.error }}</div>
+            </li>
+          </ul>
           <div v-if="recommendations.length" class="gt-wp-lc-card" style="margin-top: 12px">
             <h4 class="gt-wp-lc-h4">智能推荐</h4>
             <ul class="gt-wp-lc-rec-list">
@@ -297,7 +311,7 @@ import http from '@/utils/http'
 import { handleApiError } from '@/utils/errorHandler'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectStore } from '@/stores/project'
-import { useChainExecution } from '@/composables/useChainExecution'
+import { useChainExecution, summarizePushStep, type StepStatus } from '@/composables/useChainExecution'
 
 interface WpItem {
   id: string
@@ -481,6 +495,14 @@ async function loadRecommendations() {
 }
 
 const chainLoading = chainExec.executing
+const CHAIN_STEP_ICON: Record<StepStatus, string> = { pending: '○', running: '⏳', completed: '✅', failed: '❌', skipped: '⏭' }
+const CHAIN_STEP_TEXT: Record<StepStatus, string> = {
+  pending: '等待中', running: '进行中', completed: '已完成', failed: '失败', skipped: '已跳过',
+}
+/** 执行中或已有任一步开始过（结束后保留结果，直到下次执行重置） */
+const chainShowSteps = computed(() =>
+  chainExec.executing.value || chainExec.stepStates.value.some((s) => s.status !== 'pending'))
+
 async function onGenerateChain() {
   // 项目没填审计年度：提示后不执行（store 年度原先初值去年，会按去年生成）
   const chainYear = projectStore.year
@@ -488,10 +510,14 @@ async function onGenerateChain() {
     ElMessage.warning(`${MISSING_AUDIT_YEAR_MESSAGE}（本次未生成）`)
     return
   }
+  // 只负责提交；结束（SSE 终止事件 / 轮询到执行记录）后由下面的 watch 刷新列表。
+  // 原先提交一返回就刷新：链路才刚开始，列表还是旧的。
   await chainExec.executeFullChain(chainYear, undefined, true)
-  // composable 内部已处理成功/失败/冲突消息，执行后刷新列表以反映最新状态
-  emit('refresh')
 }
+
+watch(chainExec.executing, (running, wasRunning) => {
+  if (wasRunning && !running) emit('refresh')
+})
 
 // ════════════════════════════════════════════════════════════
 // 阶段 3：委派执行
@@ -914,6 +940,15 @@ onMounted(async () => {
 .gt-wp-lc-h4 { margin: 0 0 8px; font-size: 14px; color: var(--gt-color-text-primary); font-weight: 600; }
 .gt-wp-lc-desc { font-size: var(--wp-font-size, 13px); color: var(--gt-color-text-secondary); line-height: 1.6; margin: 0; }
 .gt-wp-lc-action-row { display: flex; gap: 8px; }
+.gt-wp-lc-chain-steps { list-style: none; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--gt-color-border-light, #ebeef5); border-radius: 6px; }
+.gt-wp-lc-chain-steps li { padding: 4px 0; font-size: 13px; color: var(--gt-color-text-secondary); }
+.gt-wp-lc-chain-steps li.is-running { color: var(--gt-color-primary); font-weight: 600; }
+.gt-wp-lc-chain-steps li.is-completed { color: var(--gt-color-text-primary); }
+.gt-wp-lc-chain-steps li.is-failed { color: var(--el-color-danger); }
+.gt-wp-lc-chain-icon { display: inline-block; width: 22px; }
+.gt-wp-lc-chain-meta { margin-left: 8px; font-size: 12px; color: var(--gt-color-text-tertiary); font-weight: normal; }
+.gt-wp-lc-chain-detail { margin: 2px 0 0 22px; font-size: 12px; color: var(--gt-color-text-secondary); font-weight: normal; }
+.gt-wp-lc-chain-detail.is-error { color: var(--el-color-danger); }
 
 /* 裁剪/委派统计网格 */
 .gt-wp-lc-tailor-grid {

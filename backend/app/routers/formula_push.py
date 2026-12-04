@@ -5,6 +5,7 @@ spec: chain-closure-phase2-formula-push-engine · design §九 · 任务 12 · �
 | 方法 | 路径 | 权限 | 作用 |
 |---|---|---|---|
 | GET  | /rules?wp_code=E1        | readonly | 规则清单 |
+| GET  | /active-job              | readonly | 本人进行中的推送任务（页面刷新后恢复进度） |
 | POST | /run                     | edit     | 立即推送（dry_run 试跑，事务回滚） |
 | GET  | /latest?year=            | readonly | 最近一次运行 + 状态计数 |
 | GET  | /states?year=&state=     | readonly | 目标级状态（当前值 / 公式值 / 差异） |
@@ -125,6 +126,25 @@ async def list_rules(
         "rules": [{**_rule_view(r), **rule_actions(r, slots.get(r.rule_id)), "status": r.status,
                    "issue": reasons.get(r.rule_id)} for r in picked],
     }
+
+
+@router.get("/active-job")
+async def active_push_job(
+    project_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    """本人在本项目进行中的公式推送任务（排队 / 执行中 / 等待重试）；没有时 ``job`` 为 null。
+
+    页面刷新、离开再回来时据此恢复「刷新全部公式」进度条（任务本身在后台 worker 里跑，不随页面结束）。
+    """
+    from app.services import platform_job_service as jobs
+    from app.services.formula_push.durable_job_executor import OPERATION
+
+    snapshot = await jobs.get_active_job_snapshot(
+        db, project_id=project_id, actor_id=current_user.id, operation=OPERATION,
+    )
+    return {"job": snapshot}
 
 
 @router.post("/run")

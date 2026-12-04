@@ -384,16 +384,29 @@ async def test_generate_template_group_columns_and_rules():
 async def test_generate_template_relation_dropdown():
     """第 10 列带下拉（子公司/分公司，允许留空），覆盖到最大导入行数。"""
     from openpyxl import load_workbook
+    from app.services.batch_project_workbook import TEMPLATE_RANGE_ROWS
 
     output = await generate_template()
     ws = load_workbook(BytesIO(output.getvalue()))["数据"]
     dvs = [dv for dv in ws.data_validations.dataValidation if dv.type == "list"]
     by_range = {str(dv.sqref): dv for dv in dvs}
-    assert set(by_range) == {"E2:E501", "F2:F501", "G2:G501", "J2:J501", "K2:K501"}
-    relation = by_range["J2:J501"]
+    end = TEMPLATE_RANGE_ROWS + 1
+    assert set(by_range) == {f"{c}2:{c}{end}" for c in ("E", "F", "G", "J", "K")}
+    relation = by_range[f"J2:J{end}"]
     assert relation.formula1 == "=GT_BATCH_OPTIONS_10"
     assert relation.allow_blank is True
     assert "GT_BATCH_OPTIONS_10" in ws.parent.defined_names
+
+
+@pytest.mark.parametrize("mode", ["project", "consolidation"])
+def test_template_and_export_data_sheet_not_protected(mode):
+    """模板与导出的“数据”sheet 不得开启工作表保护（否则筛选 / 插删行 / 超限行全被锁）。"""
+    from openpyxl import load_workbook
+    from app.services.batch_project_workbook import export_workbook, generate_template as gen
+
+    for out in (gen(mode=mode), export_workbook([], mode=mode)):
+        ws = load_workbook(BytesIO(out.getvalue()))["数据"]
+        assert ws.protection.sheet is False
 
 
 # ===========================================================================

@@ -567,6 +567,34 @@ async def get_job_snapshot(
     return job_snapshot(job)
 
 
+async def get_active_job_snapshot(
+    db: AsyncSession,
+    *,
+    project_id: UUID,
+    actor_id: UUID,
+    operation: str,
+) -> dict[str, Any] | None:
+    """本人在本项目最近一个未结束（排队 / 执行中 / 等待重试）的某类任务；没有返回 None。
+
+    与 ``get_job_snapshot`` 同一可见口径（按发起人）：页面刷新或离开再回来后据此恢复进度条，
+    且后续按 job_id 轮询不会因为不是本人任务而 404。
+    """
+    job = (
+        await db.execute(
+            sa.select(PlatformJob)
+            .where(
+                PlatformJob.project_id == project_id,
+                PlatformJob.actor_id == actor_id,
+                PlatformJob.operation == operation,
+                ~PlatformJob.status.in_(TERMINAL_STATUSES),
+            )
+            .order_by(PlatformJob.queued_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return job_snapshot(job) if job is not None else None
+
+
 async def queue_snapshot(db: AsyncSession) -> dict[str, int | float]:
     now = await _db_now(db)
     rows = (

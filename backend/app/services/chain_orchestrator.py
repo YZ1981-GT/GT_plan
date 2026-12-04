@@ -3,7 +3,7 @@
 Requirements: 1.1-1.9
 Design: D1 顺序管线 + 容错跳过, D8 互斥锁
 
-执行顺序: recalc_tb → generate_workpapers → generate_reports → generate_notes
+执行顺序: recalc_tb → generate_workpapers → generate_reports → generate_notes → push_formulas
 依赖自动补充: 请求 generate_notes 自动补充 generate_reports
 互斥锁: pg_advisory_xact_lock / asyncio.Lock fallback (SQLite)
 """
@@ -44,6 +44,9 @@ class ChainStep(str, Enum):
     GENERATE_WORKPAPERS = "generate_workpapers"
     GENERATE_REPORTS = "generate_reports"
     GENERATE_NOTES = "generate_notes"
+    # 生成底稿 / 附注只建结构：审定表、明细表、附注表格的数由公式推送写入。原先链路里没有这一步，
+    # 生成完底稿与附注后不推送 ⇒ 数全是空的，只能再手工点「刷新全部公式」（且推送早于附注生成时附注项全被跳过）。
+    PUSH_FORMULAS = "push_formulas"
 
 
 class StepStatus(str, Enum):
@@ -63,12 +66,15 @@ STEP_ORDER = [
     ChainStep.GENERATE_WORKPAPERS,
     ChainStep.GENERATE_REPORTS,
     ChainStep.GENERATE_NOTES,
+    ChainStep.PUSH_FORMULAS,
 ]
 
 DEPENDENCIES: dict[ChainStep, list[ChainStep]] = {
     ChainStep.GENERATE_WORKPAPERS: [ChainStep.RECALC_TB],
     ChainStep.GENERATE_REPORTS: [ChainStep.RECALC_TB],
     ChainStep.GENERATE_NOTES: [ChainStep.GENERATE_REPORTS],
+    # 推送只依赖试算表；底稿 / 附注没生成时推送会如实跳过并说明原因，不强行补生成
+    ChainStep.PUSH_FORMULAS: [ChainStep.RECALC_TB],
 }
 
 # Map step → prerequisite_checker action name
@@ -77,6 +83,7 @@ STEP_TO_ACTION: dict[ChainStep, str] = {
     ChainStep.GENERATE_WORKPAPERS: "generate_workpapers",
     ChainStep.GENERATE_REPORTS: "generate_reports",
     ChainStep.GENERATE_NOTES: "generate_notes",
+    ChainStep.PUSH_FORMULAS: "push_formulas",
 }
 
 # In-memory locks for SQLite fallback (keyed by "project_id:year")
@@ -392,6 +399,8 @@ class ChainOrchestrator:
             return await self._step_generate_reports(db, project_id, year)
         elif step == ChainStep.GENERATE_NOTES:
             return await self._step_generate_notes(db, project_id, year)
+        elif step == ChainStep.PUSH_FORMULAS:
+            return await self._step_push_formulas(db, project_id, year)
         else:
             raise ValueError(f"Unknown step: {step}")
 
@@ -734,6 +743,42 @@ class ChainOrchestrator:
         notes = await engine.generate_notes(project_id, year, template_type=template_type)
         count = len(notes) if isinstance(notes, list) else 0
         return {"template_type": template_type, "generated": count}
+
+    async def _step_push_formulas(self, db: AsyncSession, project_id: UUID, year: int) -> dict:
+        """全量公式推送（与底稿管理「刷新全部公式」同一引擎）：试算表 → 底稿审定表 / 明细表 → 附注。
+
+        放在生成附注之后，附注章节已存在才推得进去。推送自带提交（含提交后对写入章节跑一次附注公式），
+        先提交前面各步：推送失败回滚时不连带丢掉已重算的试算表、已生成的底稿 / 报表 / 附注。
+        """
+        from collections import Counter
+
+        from app.services.formula_push import engine as push_engine
+        from app.services.formula_push.bindings import supported_wp_codes
+        from app.services.workpaper_detail_auto_seed import seed_empty_details
+
+        await db.commit()
+        # 浏览器打开 K1 / F1 底稿时才把空明细从辅助余额表归集落库；一键生成不开底稿，这里补同一步
+        # （与附注「全部刷新」的 note_workpaper_pull_service 同一函数；不抛异常，失败只回滚它自己）
+        detail_seed = await seed_empty_details(db, project_id, set(supported_wp_codes()))
+        result = await push_engine.run_and_commit(
+            db, project_id=project_id, year=year, trigger=push_engine.MANUAL,
+        )
+        summary = result.summary()
+        # 跳过原因按次数归并（「附注尚未生成某章节」「明细尚未建立」等），让用户知道没写进去的为什么
+        reasons = Counter(
+            str(item.reason) for item in result.items
+            if getattr(item, "action", None) == "skipped" and getattr(item, "reason", None)
+        )
+        return {
+            "written": summary["written_count"],
+            "unchanged": summary["unchanged_count"],
+            "kept": summary["kept_count"],
+            "skipped": summary["skipped_count"],
+            "note_sections": len(summary["note_sections"]),
+            "top_skip_reasons": [{"reason": r, "count": n} for r, n in reasons.most_common(5)],
+            "warnings": summary["warnings"][:5],
+            "detail_seed": detail_seed,
+        }
 
     # ------------------------------------------------------------------
     # Dependency resolution

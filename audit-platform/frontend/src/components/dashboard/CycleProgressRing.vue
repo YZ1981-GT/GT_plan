@@ -1,6 +1,11 @@
 <template>
   <div class="cycle-progress-ring">
-    <div class="cycle-progress-grid">
+    <!-- 子查询失败时后端降级为 null + errors：如实说明，不显示成一块空白 -->
+    <el-alert v-if="error" type="warning" :closable="false" show-icon
+      title="全循环进度读取失败" :description="error" data-testid="cycle-progress-error" />
+    <el-empty v-else-if="!cycleProgress.length" :image-size="60" description="暂无循环进度数据"
+      data-testid="cycle-progress-empty" />
+    <div v-else class="cycle-progress-grid">
       <div
         v-for="item in cycleProgress"
         :key="item.cycle"
@@ -31,6 +36,8 @@ use([PieChart, TooltipComponent, CanvasRenderer])
 
 defineProps<{
   cycleProgress: CycleProgressItem[]
+  /** 后端该子查询的失败原因（`errors.cycle_progress`） */
+  error?: string | null
 }>()
 
 const router = useRouter()
@@ -52,6 +59,19 @@ function getColor(rate: number): string {
  * 生成单个环形图的 ECharts option
  */
 function getRingOption(item: CycleProgressItem) {
+  // 该循环没有任何程序：后端按「全部裁剪视为完成」算 100%，这里不能显示成绿色 100%（没有程序 ≠ 做完了）
+  if (!item.total_procedures) {
+    return {
+      tooltip: { trigger: 'item', formatter: `${item.cycle_name}（${item.cycle}）<br/>暂无程序` },
+      series: [{
+        type: 'pie',
+        radius: ['60%', '80%'],
+        label: { show: true, position: 'center', formatter: '—', fontSize: 13, fontWeight: 600, color: '#c0c4cc' },
+        emphasis: { scale: false },
+        data: [{ value: 1, name: '暂无程序', itemStyle: { color: '#f0f0f5' } }],
+      }],
+    }
+  }
   const rate = item.progress_rate
   const color = getColor(rate)
   return {

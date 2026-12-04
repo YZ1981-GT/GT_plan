@@ -89,10 +89,12 @@ describe('面板（真挂载）', () => {
     const w = mountPanel()
     await flushPromises()
     const gets = calls.filter((c) => c.method === 'get').map((c) => c.url)
-    // runs = 推送历史 UI（commit 4c818d977 入库），与 rules/latest/states 一并在挂载期加载。
+    // runs = 推送历史 UI（commit 4c818d977 入库），与 rules/latest/states 一并在挂载期加载；
+    // active-job = 恢复本人进行中的推送任务进度（页面刷新后不丢进度条）。
     expect(gets).toEqual([
       '/api/projects/p1/formula-push/rules', '/api/projects/p1/formula-push/latest',
       '/api/projects/p1/formula-push/states', '/api/projects/p1/formula-push/runs',
+      '/api/projects/p1/formula-push/active-job',
     ])
     const getByUrl = (url: string) => calls.find((c) => c.method === 'get' && c.url === url)
     expect(getByUrl('/api/projects/p1/formula-push/rules')?.params).toEqual({ wp_code: 'E1' })

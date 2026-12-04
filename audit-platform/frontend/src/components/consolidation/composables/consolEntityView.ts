@@ -135,3 +135,75 @@ export function sortNoteSections<T extends NoteSectionItem>(list: ReadonlyArray<
 export function firstSectionWithData(list: ReadonlyArray<NoteSectionItem>): string | null {
   return (list.find((s) => s.has_data) || list[0])?.note_section ?? null
 }
+
+/**
+ * 合并章节在单体附注里的落点（后端 `GET /api/consol-note-sections/{std}` 每个子节点的 `standalone`）。
+ * `by_std`：子企业用另一套附注模板（国企集团含上市子公司）时的落点。
+ */
+export interface StandaloneNoteTarget {
+  note_section?: string | null
+  section_title?: string
+  table_name?: string
+  by_std?: Record<string, { note_section?: string; section_title?: string; table_name?: string }>
+}
+
+const compact = (s: unknown): string => String(s ?? '').replace(/\s+/g, '')
+
+/**
+ * 在单体附注目录里找联动目标章节：按候选落点（默认落点 → 各口径落点）依次「先章节号、后标题」匹配，
+ * 与后端 `standalone_note_filter` 取舍一致。都对不上返回 null，调用方保持默认章节，不猜。
+ */
+export function resolveStandaloneTargetSection(
+  sections: ReadonlyArray<NoteSectionItem>,
+  target: StandaloneNoteTarget | null | undefined,
+): { note_section: string; table_name: string } | null {
+  if (!target || !sections.length) return null
+  const candidates = [
+    { section: target.note_section, title: target.section_title, table: target.table_name },
+    ...Object.values(target.by_std || {}).map((v) => ({ section: v.note_section, title: v.section_title, table: v.table_name })),
+  ]
+  for (const c of candidates) {
+    const byNumber = c.section ? sections.find((s) => s.note_section === c.section) : undefined
+    if (byNumber) return { note_section: byNumber.note_section, table_name: String(c.table || target.table_name || '') }
+  }
+  for (const c of candidates) {
+    const title = compact(c.title)
+    const byTitle = title ? sections.find((s) => compact(s.section_title) === title) : undefined
+    if (byTitle) return { note_section: byTitle.note_section, table_name: String(c.table || target.table_name || '') }
+  }
+  return null
+}
+
+/**
+ * 合并附注目录（`[{children:[{section_id, standalone}]}]`）里，选中的合并章节在单体附注里的落点。
+ * 没选章节、目录里没有、合并特有章节（`standalone` 为空）⇒ null，右侧单体附注保持默认章节。
+ */
+export function findStandaloneNoteTarget(
+  tree: ReadonlyArray<{ children?: ReadonlyArray<{ section_id?: string; standalone?: StandaloneNoteTarget | null }> }> | null | undefined,
+  sectionId: string | null | undefined,
+): StandaloneNoteTarget | null {
+  const id = String(sectionId || '')
+  if (!id) return null
+  for (const group of tree || []) {
+    const hit = (group?.children || []).find((c) => c.section_id === id)
+    if (hit) return hit.standalone ?? null
+  }
+  return null
+}
+
+/**
+ * 「进入该企业项目」：右侧正打开某个单体章节时直达该企业项目的附注编辑页并定位（DisclosureEditor 读 `?section=`）；
+ * 没有章节（报表页签 / 试算页）返回 null，由调用方走默认落地页（entry 路由按角色重定向）。
+ */
+export function standaloneNoteRoute(
+  projectId: string,
+  noteSection: string | null | undefined,
+  year: number | null | undefined,
+): { path: string; query: Record<string, string> } | null {
+  const section = String(noteSection || '').trim()
+  if (!section) return null
+  return {
+    path: `/projects/${projectId}/disclosure-notes`,
+    query: { section, ...(year == null ? {} : { year: String(year) }) },
+  }
+}

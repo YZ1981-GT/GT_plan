@@ -13,7 +13,7 @@
       <span class="gt-cesp-spacer" />
       <el-button v-if="entity.projectId" size="small" :loading="loading" data-testid="cesp-refresh" @click="load">🔄 刷新</el-button>
       <el-button v-if="entity.projectId && state !== 'forbidden'" size="small" type="primary" data-testid="cesp-enter"
-        @click="emit('enter-project')">进入该企业项目</el-button>
+        @click="emit('enter-project', mode === 'note' ? (currentSection || undefined) : undefined)">进入该企业项目</el-button>
     </div>
 
     <div v-if="state" class="gt-cesp-state" data-testid="cesp-state">{{ stateText }}</div>
@@ -35,22 +35,11 @@
       </table>
     </div>
 
-    <!-- 附注：章节目录 + 只读表格 -->
+    <!-- 附注：只读表格。章节由中间目录联动（target），本面板不再自带章节目录（与中间目录重复） -->
     <div v-else v-loading="loading" class="gt-cesp-notes">
-      <aside class="gt-cesp-catalog">
-        <el-input v-model="sectionSearch" size="small" placeholder="搜索章节" clearable data-testid="cesp-search" />
-        <ul class="gt-cesp-sections">
-          <li v-for="s in visibleSections" :key="s.note_section"
-            :class="{ 'is-active': s.note_section === currentSection, 'is-empty': !s.has_data }"
-            :title="s.has_data ? '' : '该章节没有数据'" :data-testid="`cesp-section-${s.note_section}`"
-            @click="selectSection(s.note_section)">
-            {{ s.note_section }} {{ s.section_title }}
-          </li>
-        </ul>
-      </aside>
-      <div v-loading="detailLoading" class="gt-cesp-note-body">
+      <div v-loading="detailLoading" class="gt-cesp-note-body" :data-section="currentSection || undefined">
         <div v-if="detailError" class="gt-cesp-state" data-testid="cesp-detail-error">{{ detailError }}</div>
-        <NoteTablesReadonly v-else-if="detail" :note="detail" />
+        <NoteTablesReadonly v-else-if="detail" :note="detail" :focus-table="focusTable" />
       </div>
     </div>
   </div>
@@ -69,10 +58,12 @@ import {
   firstSectionWithData,
   projectVisibleInOptions,
   reportNotGenerated,
+  resolveStandaloneTargetSection,
   sortNoteSections,
   standaloneStateText,
   stateFromError,
   type NoteSectionItem,
+  type StandaloneNoteTarget,
   type StandaloneMode,
   type StandaloneState,
 } from '@/components/consolidation/composables/consolEntityView'
@@ -85,9 +76,12 @@ const props = defineProps<{
   year: number | null
   /** 报表模式：与合并报表页顶部的报表标签共用 */
   reportType?: string
+  /** 附注模式：中间目录选中的合并章节在单体附注里的落点；空 = 默认第一个有数据的章节 */
+  target?: StandaloneNoteTarget | null
 }>()
 
-const emit = defineEmits<{ (e: 'enter-project'): void }>()
+/** 附注模式下带上当前打开的单体章节号，合并页据此直接进该企业项目的附注页并定位；报表模式不带 */
+const emit = defineEmits<{ (e: 'enter-project', section?: string): void }>()
 
 const projectStore = useProjectStore()
 const loading = ref(false)
@@ -95,18 +89,13 @@ const state = ref<StandaloneState>(null)
 const stateText = computed(() => standaloneStateText(state.value, props.mode))
 const rows = ref<any[]>([])
 const sections = ref<NoteSectionItem[]>([])
-const sectionSearch = ref('')
 const currentSection = ref<string | null>(null)
 const detail = ref<any>(null)
 const detailLoading = ref(false)
 const detailError = ref('')
+/** 联动落点里的表名：选中章节后在只读表格里高亮并滚动到这张表 */
+const focusTable = ref('')
 let seq = 0
-
-const visibleSections = computed(() => {
-  const q = sectionSearch.value.trim()
-  if (!q) return sections.value
-  return sections.value.filter((s) => `${s.note_section} ${s.section_title}`.includes(q))
-})
 
 function amount(v: unknown): string {
   return v === null || v === undefined || v === '' ? '' : fmtAmount(v)
@@ -161,7 +150,9 @@ async function load() {
       state.value = 'not_generated'
       return
     }
-    const first = firstSectionWithData(sections.value)
+    const linked = resolveStandaloneTargetSection(sections.value, props.target)
+    focusTable.value = linked?.table_name || ''
+    const first = linked?.note_section || firstSectionWithData(sections.value)
     if (first) await selectSection(first)
   } catch (e) {
     if (my === seq) state.value = stateFromError(e)
@@ -194,6 +185,18 @@ async function selectSection(section: string) {
 watch(() => [props.entity?.projectId, props.entity?.nodeKey, props.year, props.mode, props.reportType] as const, () => load(),
   { immediate: true })
 
+/** 中间目录换了章节：目录已加载时只重选章节（不重新取目录）；没有落点 / 对不上则保持当前章节，不乱跳 */
+watch(() => props.target, async (target) => {
+  if (props.mode !== 'note' || !sections.value.length) return
+  const linked = resolveStandaloneTargetSection(sections.value, target)
+  if (!linked) {
+    focusTable.value = ''
+    return
+  }
+  focusTable.value = linked.table_name
+  if (linked.note_section !== currentSection.value) await selectSection(linked.note_section)
+}, { deep: true })
+
 defineExpose({ load, state, rows, sections, currentSection })
 </script>
 
@@ -214,14 +217,5 @@ defineExpose({ load, state, rows, sections, currentSection })
 .gt-cesp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gt-cesp-total td { font-weight: 700; }
 .gt-cesp-notes { display: flex; gap: 12px; min-height: 360px; }
-.gt-cesp-catalog { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
-.gt-cesp-sections { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 340px); overflow-y: auto; }
-.gt-cesp-sections li {
-  padding: 4px 8px; font-size: var(--gt-font-size-xs); cursor: pointer; border-radius: var(--gt-radius-sm, 4px);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.gt-cesp-sections li:hover { background: var(--gt-color-primary-bg, #f4f0fa); }
-.gt-cesp-sections li.is-active { background: var(--gt-color-primary-bg, #f4f0fa); color: var(--gt-color-primary); font-weight: 600; }
-.gt-cesp-sections li.is-empty { color: var(--gt-color-text-placeholder); }
 .gt-cesp-note-body { flex: 1; min-width: 0; max-height: calc(100vh - 300px); overflow: auto; }
 </style>

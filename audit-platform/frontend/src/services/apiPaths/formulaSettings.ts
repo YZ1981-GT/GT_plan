@@ -47,6 +47,10 @@ export const projectFormulaSettings = {
   applyPreview: (pid: string, domain: string) => `/api/projects/${pid}/formula-settings/${domain}/apply-preview`,
   /** POST 应用范围执行 */
   apply: (pid: string, domain: string) => `/api/projects/${pid}/formula-settings/${domain}/apply`,
+  /** GET `?year=` 公式健康度统计（公式管理「健康度」看板） */
+  health: (pid: string) => `/api/projects/${pid}/formula-settings/health`,
+  /** GET `?year=` 公式推送覆盖率（公式管理「覆盖率」面板） */
+  formulaCoverage: (pid: string) => `/api/projects/${pid}/formula-settings/formula-coverage`,
 } as const
 
 /** 公式模板（`/api/formula-templates`） */

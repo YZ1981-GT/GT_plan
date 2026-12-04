@@ -226,7 +226,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { formulaPush } from '@/services/apiPaths'
-import type { PlatformJobSnapshot } from '@/services/platformJobs'
+import { getActiveFormulaPushJob, type PlatformJobSnapshot } from '@/services/platformJobs'
 import { newUuid } from '@/utils/uuid'
 import { formulaSettingsApi } from '@/services/formulaSettingsApi'
 import { showFormulaError, type Definition } from '@/composables/formula/useFormulaSettings'
@@ -538,6 +538,12 @@ watch(outcomeFilter, () => { if (selectedRunId.value) loadRunItems() })
 
 onMounted(loadAll)
 onMounted(loadRunHistory)
+// 恢复本人进行中的推送任务进度（任一入口发起的都算：底稿管理「刷新全部公式」、本面板「全部推送」）
+onMounted(async () => {
+  if (!props.projectId || activeJobId.value) return
+  const job = await getActiveFormulaPushJob(props.projectId)
+  if (job?.job_id && !activeJobId.value) activeJobId.value = job.job_id
+})
 watch(() => [props.projectId, props.year, props.wpCode], loadAll)
 watch(() => [props.projectId, props.year, props.wpCode], loadRunHistory)
 </script>

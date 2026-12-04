@@ -200,3 +200,58 @@ def test_parent_company_investment_income_never_falls_back_to_main_chapter():
     entry = next(item for item in data["mappings"]["soe"] if item["consol_section_id"] == "十二-投资收益-1")
     assert entry["standalone_section_title"] == "投资收益"
     assert entry["match_type"] in {"table_title", "chapter", "exact", "section_override"}
+
+
+class TestStandaloneTargetOf:
+    """合并页选中数据节点时，右侧单体附注按它联动到对应章节 / 表。"""
+
+    def test_cash_restricted_table_points_to_cash_section(self):
+        from app.services.consol_note_section_mapping import standalone_target_of
+
+        target = standalone_target_of("soe", "五-1-2")
+        assert target is not None
+        assert target["note_section"] == "八、1"
+        assert target["section_title"] == "货币资金"
+        assert target["table_name"] == "受限制的货币资金明细"
+        # 子企业用上市附注模板时的落点（国企集团含上市子公司）
+        assert target["by_std"]["listed"]["note_section"] == "五、1"
+        assert target["by_std"]["listed"]["table_name"] == "受限制的货币资金明细"
+
+    def test_unknown_section_has_no_target(self):
+        from app.services.consol_note_section_mapping import standalone_target_of
+
+        assert standalone_target_of("soe", "不存在的章节") is None
+
+    def test_every_mapped_entry_has_a_target_and_unmapped_has_none(self):
+        """映射条目与落点一一对应：有单体章节号 ⇒ 有落点；没有章节号也没有各口径落点 ⇒ None。"""
+        from app.services.consol_note_section_mapping import resolve_mapping_entry, standalone_target_of
+
+        data = json.loads(MAPPING_PATH.read_text(encoding="utf-8"))
+        for template_type, entries in data["mappings"].items():
+            checked = 0
+            for entry in entries:
+                sid = entry.get("consol_section_id")
+                if not sid:
+                    continue
+                target = standalone_target_of(template_type, sid)
+                has_section = bool(entry.get("standalone_note_section"))
+                if has_section:
+                    assert target and target["note_section"] == entry["standalone_note_section"], (template_type, sid)
+                checked += 1
+            assert checked > 0, template_type
+            assert resolve_mapping_entry(template_type, "不存在的章节") is None
+
+
+@pytest.mark.asyncio
+async def test_note_section_list_endpoint_carries_standalone_target():
+    """目录端点给每个子节点带 standalone；合并特有章节为 None，不影响原有字段。"""
+    from app.routers.consol_note_sections import get_all_sections
+
+    tree = await get_all_sections("soe")
+    children = {c["section_id"]: c for group in tree for c in group["children"]}
+    cash = children["五-1-2"]
+    assert cash["title"] == "受限制的货币资金明细"
+    assert cash["standalone"]["note_section"] == "八、1"
+    assert cash["standalone"]["table_name"] == "受限制的货币资金明细"
+    assert all("standalone" in c for c in children.values())
+    assert any(c["standalone"] is None for c in children.values()), "应存在合并特有章节（无单体对应）"

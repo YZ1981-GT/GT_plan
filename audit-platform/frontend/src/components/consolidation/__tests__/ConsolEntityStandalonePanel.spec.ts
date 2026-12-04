@@ -24,6 +24,9 @@ import {
   noteCellText,
   plainText,
   reportNotGenerated,
+  findStandaloneNoteTarget,
+  resolveStandaloneTargetSection,
+  standaloneNoteRoute,
   stateFromError,
 } from '../composables/consolEntityView'
 import { buildColumnTree } from '../composables/consolNoteColumns'
@@ -153,9 +156,10 @@ describe('ConsolEntityStandalonePanel', () => {
     })
     const wrapper = mountPanel({ mode: 'note' })
     await flushPromises()
-    const items = wrapper.findAll('[data-testid^="cesp-section-"]')
-    expect(items.map((i) => i.attributes('data-testid'))).toEqual(['cesp-section-五、1', 'cesp-section-五、2'])
-    expect(items[0].classes()).toContain('is-empty')
+    // 章节由中间目录联动，面板不再自带章节目录 / 搜索框；没有落点时默认打开第一个有数据的章节
+    expect(wrapper.find('[data-testid="cesp-search"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid^="cesp-section-"]')).toHaveLength(0)
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('五、2')
     expect(get).toHaveBeenLastCalledWith('/api/disclosure-notes/p-a/2025/五、2', { _silent: true })
     expect(wrapper.find('[data-testid="ntr-title"]').text()).toBe('五、2 应收账款')
     const table = wrapper.find('[data-testid="ntr-table-0"]')
@@ -175,6 +179,135 @@ describe('ConsolEntityStandalonePanel', () => {
     const empty = mountPanel({ mode: 'note' })
     await flushPromises()
     expect(empty.find('[data-testid="cesp-state"]').text()).toBe('该企业单体项目尚未生成附注')
+  })
+
+  // ── 中间目录选中的合并章节 → 右侧单体附注联动 ──
+  const NOTE_LIST = [
+    { note_section: '八、1', section_title: '货币资金', sort_order: 10, has_data: true },
+    { note_section: '八、2', section_title: '应收账款', sort_order: 20, has_data: true },
+    { note_section: '一', section_title: '公司基本情况', sort_order: 1, has_data: true },
+  ]
+  function mockNotes() {
+    get.mockImplementation((url: string) => {
+      if (url === '/api/disclosure-notes/p-a/2025') return Promise.resolve(NOTE_LIST)
+      const section = url.split('/').pop() as string
+      const title = NOTE_LIST.find((s) => s.note_section === section)?.section_title
+      return Promise.resolve({
+        note_section: section, section_title: title,
+        table_data: { _tables: [
+          { name: '货币资金明细', headers: ['项目', '金额'], rows: [{ label: '库存现金', values: [1] }] },
+          { name: '受限制的货币资金明细', headers: ['项目', '金额'], rows: [{ label: '保证金', values: [2] }] },
+        ] },
+      })
+    })
+  }
+  const CASH_TARGET = { note_section: '八、1', section_title: '货币资金', table_name: '受限制的货币资金明细', by_std: {} }
+
+  it('联动：带落点时直接打开对应章节（不再停在「公司基本情况」），并高亮落点表', async () => {
+    mockNotes()
+    const wrapper = mountPanel({ mode: 'note', target: CASH_TARGET })
+    await flushPromises()
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('八、1')
+    expect(get).toHaveBeenLastCalledWith('/api/disclosure-notes/p-a/2025/八、1', { _silent: true })
+    const blocks = wrapper.findAll('.gt-ntr-block')
+    expect(blocks.map((b) => b.classes().includes('is-focus'))).toEqual([false, true])
+  })
+
+  it('「进入该企业项目」：附注模式带出当前打开的单体章节（合并页据此直达附注页），报表模式不带', async () => {
+    mockNotes()
+    const note = mountPanel({ mode: 'note', target: CASH_TARGET })
+    await flushPromises()
+    await note.find('[data-testid="cesp-enter"]').trigger('click')
+    expect(note.emitted('enter-project')?.[0]).toEqual(['八、1'])
+
+    get.mockResolvedValue([{ row_code: 'BS-001', row_name: '货币资金', current_period_amount: '1.00', prior_period_amount: '2.00' }])
+    const report = mountPanel({ mode: 'report' })
+    await flushPromises()
+    await report.find('[data-testid="cesp-enter"]').trigger('click')
+    expect(report.emitted('enter-project')?.[0]).toEqual([undefined])
+  })
+
+  it('联动：目录换章节只重选章节、不重新取目录；落点对不上 / 为空保持当前章节不乱跳', async () => {
+    mockNotes()
+    const wrapper = mountPanel({ mode: 'note', target: CASH_TARGET })
+    await flushPromises()
+    const listCalls = () => get.mock.calls.filter((c) => c[0] === '/api/disclosure-notes/p-a/2025').length
+    expect(listCalls()).toBe(1)
+
+    await wrapper.setProps({ target: { note_section: '八、2', section_title: '应收账款', table_name: '', by_std: {} } })
+    await flushPromises()
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('八、2')
+    expect(listCalls()).toBe(1)
+
+    await wrapper.setProps({ target: { note_section: '九、9', section_title: '不存在的章节', table_name: '', by_std: {} } })
+    await flushPromises()
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('八、2')
+    await wrapper.setProps({ target: null })
+    await flushPromises()
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('八、2')
+  })
+
+  it('联动：没有落点（合并特有章节）时保持原行为，默认第一个有数据的章节', async () => {
+    mockNotes()
+    const wrapper = mountPanel({ mode: 'note', target: null })
+    await flushPromises()
+    expect(wrapper.find('.gt-cesp-note-body').attributes('data-section')).toBe('一')
+    expect(wrapper.findAll('.gt-ntr-block.is-focus')).toHaveLength(0)
+  })
+})
+
+describe('findStandaloneNoteTarget / standaloneNoteRoute（合并页联动与「进入该企业项目」）', () => {
+  const TARGET = { note_section: '八、1', section_title: '货币资金', table_name: '受限制的货币资金明细', by_std: {} }
+  const tree = [
+    { children: [{ section_id: '五-1-1', standalone: null }, { section_id: '五-1-2', standalone: TARGET }] },
+    { children: [{ section_id: '五-2-1' }] },
+  ]
+
+  it('按选中的合并章节取落点；没选 / 目录里没有 / 合并特有章节为 null', () => {
+    expect(findStandaloneNoteTarget(tree, '五-1-2')).toEqual(TARGET)
+    expect(findStandaloneNoteTarget(tree, '五-1-1')).toBeNull()
+    expect(findStandaloneNoteTarget(tree, '五-2-1')).toBeNull()
+    expect(findStandaloneNoteTarget(tree, '不存在')).toBeNull()
+    expect(findStandaloneNoteTarget(tree, '')).toBeNull()
+    expect(findStandaloneNoteTarget(null, '五-1-2')).toBeNull()
+  })
+
+  it('有章节 ⇒ 附注页带 section / year；没有章节 ⇒ null（走默认落地页）', () => {
+    expect(standaloneNoteRoute('p1', '八、1', 2025)).toEqual({
+      path: '/projects/p1/disclosure-notes', query: { section: '八、1', year: '2025' },
+    })
+    expect(standaloneNoteRoute('p1', ' 八、1 ', null)).toEqual({
+      path: '/projects/p1/disclosure-notes', query: { section: '八、1' },
+    })
+    expect(standaloneNoteRoute('p1', undefined, 2025)).toBeNull()
+    expect(standaloneNoteRoute('p1', '  ', 2025)).toBeNull()
+  })
+})
+
+describe('resolveStandaloneTargetSection', () => {
+  const sections = [
+    { note_section: '五、1', section_title: '货币资金' },
+    { note_section: '八、1', section_title: '货币 资金' },
+    { note_section: '八、5', section_title: '应收账款' },
+  ]
+
+  it('先按章节号、后按标题（忽略空白）；多个口径落点依次尝试', () => {
+    expect(resolveStandaloneTargetSection(sections, { note_section: '八、5', section_title: '随便' })?.note_section).toBe('八、5')
+    // 章节号对不上，按标题（空白不敏感）
+    expect(resolveStandaloneTargetSection(sections, { note_section: '九、1', section_title: '货币资金', table_name: 'T' }))
+      .toEqual({ note_section: '五、1', table_name: 'T' })
+    // 子企业用上市模板：默认落点（八、1）不存在，走 by_std.listed（五、1）
+    const listedOnly = [{ note_section: '五、1', section_title: '货币资金' }]
+    expect(resolveStandaloneTargetSection(listedOnly, {
+      note_section: '八、1', section_title: '', table_name: '',
+      by_std: { listed: { note_section: '五、1', section_title: '货币资金', table_name: '受限制的货币资金明细' } },
+    })).toEqual({ note_section: '五、1', table_name: '受限制的货币资金明细' })
+  })
+
+  it('没有落点 / 目录为空 / 都对不上 ⇒ null（调用方保持默认，不猜）', () => {
+    expect(resolveStandaloneTargetSection(sections, null)).toBeNull()
+    expect(resolveStandaloneTargetSection([], { note_section: '八、1' })).toBeNull()
+    expect(resolveStandaloneTargetSection(sections, { note_section: '十、1', section_title: '不存在' })).toBeNull()
   })
 })
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
@@ -178,6 +179,26 @@ async def validate_project_boundary(
     return project
 
 
+async def _sync_note_seed_before_vector(db: AsyncSession, template_type: str | None) -> None:
+    """拍起始版本向量前先把合并附注种子公式同步到当前模板 / 报表配置。
+
+    运行里的「附注」步骤（consol_note_subtree_reaggregate）会调 ``ensure_seeded``，
+    种子与模板或报表配置漂移时新建 / 更新 / 删除 ``consol_note_formula`` 行；若这一步发生在
+    起始向量之后，``formula_digest`` 必变，整次运行就被判 ``INPUT_VERSION_CHANGED`` 而不算正式成功
+    （合并报表因此「没有已发布结果」）。提前同步后运行期间再同步只会是「无变化」。
+    同步失败不阻断入队：记日志后照旧拍向量，最坏情况退回原行为。
+    """
+    from app.services.consol_note_formula_service import NOTE_TEMPLATE_TYPES, ensure_seeded
+
+    tt = template_type or "soe"
+    if tt not in NOTE_TEMPLATE_TYPES:
+        return
+    try:
+        await ensure_seeded(db, tt)
+    except Exception:  # noqa: BLE001 - 种子同步是尽力而为，不能挡住用户入队
+        logging.getLogger(__name__).warning("入队前同步合并附注种子公式失败（template_type=%s）", tt, exc_info=True)
+
+
 async def _snapshot(
     db: AsyncSession,
     project_id: UUID,
@@ -192,6 +213,7 @@ async def _snapshot(
         raise OperationBoundaryError(409, "CONSOL_TREE_MISSING", "当前项目没有可计算的企业树")
     seed = ConsolContext(project_id=project_id, year=year, run_id=operation_id)
     context = await build_consol_context(db, project_id, year, tree=tree, seed=seed)
+    await _sync_note_seed_before_vector(db, context.template_type)
     vector = await build_version_vector(db, context=context, tree=tree)
     context = context.with_resolution(
         source_version=vector.digest,

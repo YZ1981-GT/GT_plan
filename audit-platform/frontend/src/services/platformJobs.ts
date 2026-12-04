@@ -1,4 +1,5 @@
 import { api } from '@/services/apiProxy'
+import { formulaPush } from '@/services/apiPaths'
 import { subscribeProjectEvent } from '@/services/sse/projectEventStream'
 import { newUuid } from '@/utils/uuid'
 
@@ -60,6 +61,19 @@ export function platformJobPercent(job: Pick<PlatformJobSnapshot, 'progress_curr
 
 export async function getPlatformJob(projectId: string, jobId: string): Promise<PlatformJobSnapshot> {
   return api.get(`/api/projects/${projectId}/platform-jobs/${jobId}`, { _silent: true, _background: true } as any)
+}
+
+/**
+ * 本人在本项目进行中的公式推送任务（`GET /formula-push/active-job`）；没有或读取失败返回 null。
+ * 页面刷新 / 离开再回来时据此恢复进度条（任务在后台 worker 里跑，不随页面结束）。
+ */
+export async function getActiveFormulaPushJob(projectId: string): Promise<PlatformJobSnapshot | null> {
+  try {
+    const res: any = await api.get(formulaPush.activeJob(projectId), { _silent: true, _background: true } as any)
+    return res?.job ?? null
+  } catch {
+    return null
+  }
 }
 
 export async function cancelPlatformJob(projectId: string, jobId: string): Promise<PlatformJobSnapshot> {

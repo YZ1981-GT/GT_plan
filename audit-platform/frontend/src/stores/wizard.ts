@@ -204,6 +204,10 @@ export const useWizardStore = defineStore('wizard', {
           const value = (basicInfo[key] ?? '').trim()
           if (value) payload[key] = value
         }
+        // 三码自引用确认：用户在向导里确认过才有值；漏发则后端对「上级=本企业 / 三码相同」恒返回 428
+        if (basicInfo.group_relation_confirmation) {
+          payload.group_relation_confirmation = basicInfo.group_relation_confirmation
+        }
         if (basicInfo.signing_partner_id) {
           payload.signing_partner_id = basicInfo.signing_partner_id
         }
