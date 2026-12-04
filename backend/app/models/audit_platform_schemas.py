@@ -33,6 +33,7 @@ from app.models.audit_platform_models import (
     MappingType,
     ReviewStatus,
 )
+from app.core.request_actor import current_actor_id as _current_actor_id
 from app.schemas._common import AmountDecimal, OptionalAmountDecimal
 from app.schemas.consol_context import ConsolContext
 
@@ -1027,7 +1028,9 @@ class EventPayload(BaseModel):
     event_type: EventType
     project_id: UUID
     year: int | None = None
-    actor_id: UUID | None = None
+    # 缺省取当前请求 / 事件派发上下文的操作人（app.core.request_actor），
+    # 耐久任务据此解析授权主体；系统后台发布时为 None。
+    actor_id: UUID | None = Field(default_factory=lambda: _current_actor_id())
     account_codes: list[str] | None = None
     batch_id: UUID | None = None
     entry_group_id: UUID | None = None

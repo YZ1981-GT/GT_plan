@@ -115,6 +115,11 @@ async def get_current_user(
     if user is None:
         raise HTTPException(status_code=401, detail="用户不存在或已被禁用")
 
+    # 登记本请求的操作人：本请求内发布的事件 EventPayload.actor_id 缺省取它，
+    # 耐久任务（离屏附注刷新等）据此解析授权主体（app.core.request_actor）。
+    from app.core.request_actor import set_current_actor_id
+    set_current_actor_id(user.id)
+
     return user
 
 

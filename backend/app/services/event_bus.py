@@ -438,7 +438,15 @@ class EventBus:
         self._pending.pop(dedup_key, None)
         # 先按原 dedup_key 清 pending（补齐会改 year → 改 key），再补年度
         await self._backfill_year(payload)
+        # 操作人：载荷没带就取派发上下文的；处理器运行期间把它设为当前操作人，
+        # 使处理器里发布的下游事件（TB 重算 → TRIAL_BALANCE_UPDATED 等）继承同一 actor。
+        from app.core.request_actor import actor_scope, current_actor_id
+        if payload.actor_id is None:
+            payload.actor_id = current_actor_id()
+        with actor_scope(payload.actor_id):
+            await self._dispatch_to_handlers(payload)
 
+    async def _dispatch_to_handlers(self, payload: EventPayload) -> None:
         event_type = payload.event_type
         handlers = self._handlers.get(event_type, [])
         logger.debug(

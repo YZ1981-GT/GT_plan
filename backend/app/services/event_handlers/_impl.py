@@ -76,6 +76,7 @@ def _make_handler(service_class, method_name: str, after_commit_event_type: Even
                         event_type=after_commit_event_type,
                         project_id=payload.project_id,
                         year=payload.year,
+                        actor_id=payload.actor_id,
                         account_codes=payload.account_codes,
                         batch_id=payload.batch_id,
                         entry_group_id=payload.entry_group_id,

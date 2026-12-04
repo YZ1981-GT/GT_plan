@@ -58,6 +58,18 @@ async def resolve_task_actor(
         if user_id is not None and await _can_edit(db, user_id, project_id):
             return user_id
 
+    # 项目成员表中 edit 级的活跃用户
+    pu_rows = (await db.execute(
+        sa.text(
+            "SELECT user_id FROM project_users WHERE project_id = :pid AND is_deleted = false "
+            "AND permission_level::text = 'edit' ORDER BY created_at"
+        ),
+        {"pid": str(project_id)},
+    )).scalars().all()
+    for uid in pu_rows:
+        if await _can_edit(db, UUID(str(uid)), project_id):
+            return UUID(str(uid))
+
     return None
 
 
@@ -70,26 +82,33 @@ async def _can_edit(db: AsyncSession, user_id: UUID, project_id: UUID) -> bool:
         return False
     if user.role == "admin":
         return True
-    from app.models.staff_models import ProjectAssignment
-
+    # 1) project_users 成员行且为 edit 级
+    pu = (await db.execute(
+        sa.text(
+            "SELECT 1 FROM project_users WHERE project_id = :pid AND user_id = :uid "
+            "AND is_deleted = false AND permission_level::text = 'edit' LIMIT 1"
+        ),
+        {"pid": str(project_id), "uid": str(user_id)},
+    )).first()
+    if pu is not None:
+        return True
+    # 2) 人员档案委派：staff_members.user_id = 用户，project_assignments.staff_id = 档案
     member = (await db.execute(
-        sa.select(ProjectAssignment.id).where(
-            ProjectAssignment.project_id == project_id,
-            ProjectAssignment.is_deleted == sa.false(),
-            sa.or_(
-                ProjectAssignment.staff_id == user_id,
-                # staff_members.account_id = user_id 的关联
-            ),
-        ).limit(1)
-    )).scalar_one_or_none()
+        sa.text(
+            "SELECT 1 FROM project_assignments pa JOIN staff_members sm ON sm.id = pa.staff_id "
+            "WHERE pa.project_id = :pid AND pa.is_deleted = false "
+            "AND sm.user_id = :uid AND sm.is_deleted = false LIMIT 1"
+        ),
+        {"pid": str(project_id), "uid": str(user_id)},
+    )).first()
     return member is not None
 
 
 async def _staff_to_user(db: AsyncSession, staff_id: UUID) -> UUID | None:
-    """staff_members.account_id → user_id。"""
+    """staff_members.user_id → user_id。"""
     try:
         row = (await db.execute(
-            sa.text("SELECT account_id FROM staff_members WHERE id = :sid AND is_deleted = false"),
+            sa.text("SELECT user_id FROM staff_members WHERE id = :sid AND is_deleted = false"),
             {"sid": str(staff_id)},
         )).first()
         return UUID(str(row[0])) if row and row[0] else None

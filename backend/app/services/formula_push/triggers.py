@@ -196,7 +196,8 @@ async def on_trial_balance_updated(payload: Any) -> None:
             )
             await db.commit()
         if result.get("error"):
-            logger.warning(
+            # 项目无可用授权成员属预期降级（已回退即时推送），不是故障
+            (logger.info if result["error"] == "找不到授权主体" else logger.warning)(
                 "formula_push: 离屏刷新入队失败 project=%s year=%s：%s，回退即时推送",
                 project_id, year, result["error"],
             )
