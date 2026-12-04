@@ -121,6 +121,14 @@ async def handle_consol_note_formula_refresh(event: EventPayload) -> dict[str, o
         "ended_at": None,
     }
 
+    extra = getattr(event, "extra", None) or {}
+    if event_type == EventType.WORKPAPER_SAVED.value and (extra.get("audit_action") or extra.get("source") == "apply_reply"):
+        # 不是底稿事件（曾有函证状态流转借 WORKPAPER_SAVED 广播）：不报警，直接跳过
+        base["skipped"].append({"scope": "event", "reason": "非底稿事件（函证状态流转），不触发合并附注刷新"})
+        base["ended_at"] = _now()
+        logger.debug("合并附注自动刷新跳过非底稿事件：%s", event_type)
+        return base
+
     if project_id is None or not isinstance(year, int) or isinstance(year, bool) or year <= 0:
         base["status"] = "failed"
         base["failed"].append({

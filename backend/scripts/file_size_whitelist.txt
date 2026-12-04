@@ -2065,3 +2065,7 @@ backend/app/routers/wp_render_strategies/_f1_import_export.py  1075
 backend/app/routers/wp_render_strategies/_g7_long_term_equity_main_import_export.py  985
 #   _f2_disclosure_import_export.py —— 2026-12-03 入册：HEAD 已 877 行（超 800）未登记，本次只把模板说明里的「行数上限 500」改为「行数不限」（行数不变）。拆分方向：导出模板构建（_write_guide / 各区块工作表）移到独立模块。
 backend/app/routers/wp_render_strategies/_f2_disclosure_import_export.py  877
+#   confirmation_evidence_service.py —— 2026-12-04 登记。该文件在本次修复前已超 800 行
+#     （函证附件 / OCR / 回填多能力域同文件）；本次只把回函事件从 WORKPAPER_SAVED 改为
+#     CONFIRMATION_RECEIVED，净增约 8 行。拆分归附件 / 函证模块后续收敛，baseline 记当前真实值。
+backend/app/services/confirmation_evidence_service.py 1031

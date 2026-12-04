@@ -910,7 +910,7 @@ async def apply_reply(
     3. 写 confirmed_amount / reply_date / diff_amount 到函证记录
     4. 置 status = target_status（用户确认值，非系统自动定终态）
     5. 写 confirmation_action_log（action=apply_reply，保留 OCR 原值 + 最终落库值双值留痕）
-    6. 发布状态变化事件（复用现有 event_bus 下游刷新链）
+    6. 关联源底稿时发布 CONFIRMATION_RECEIVED（下游 stale 传播）
     7. 返回结果 dict（含建议状态 + 实际状态 + diff 等）
 
     只 flush 不 commit（router 统一 commit）。
@@ -990,21 +990,28 @@ async def apply_reply(
 
     await db.flush()
 
-    # ── Step 9: 发布状态变化事件（复用现有 event_bus 下游刷新链） ──
+    # ── Step 9: 发布回函事件（下游 stale 传播） ──
+    # 只有关联了源函证底稿（wp_id）才能确定传播源；无源底稿就不发，不臆测。
+    # 不再借 WORKPAPER_SAVED 广播：它没有 wp_id / wp_code，会让公式推送、合并附注等 handler 报警跳过。
     try:
-        from app.services.event_bus import event_bus
         from app.models.audit_platform_schemas import EventPayload, EventType
+        from app.services.confirmation_service import derive_source_wp_code_and_year
+        from app.services.event_bus import event_bus
 
-        await event_bus.publish_immediate(EventPayload(
-            event_type=EventType.WORKPAPER_SAVED,
-            project_id=confirmation.project_id,
-            extra={
-                "source": "apply_reply",
-                "confirmation_id": str(confirmation_id),
-                "status": target_status,
-                "confirmed_amount": confirmed_amount,
-            },
-        ))
+        wp_code, year = await derive_source_wp_code_and_year(db, confirmation_id)
+        if wp_code:
+            await event_bus.publish_immediate(EventPayload(
+                event_type=EventType.CONFIRMATION_RECEIVED,
+                project_id=confirmation.project_id,
+                year=year,
+                extra={
+                    "source": "apply_reply",
+                    "wp_code": wp_code,
+                    "confirmation_id": str(confirmation_id),
+                    "reply_status": target_status,
+                    "reply_amount": confirmed_amount,
+                },
+            ))
     except Exception:
         # 事件发布失败不阻断主动作（best-effort）
         pass

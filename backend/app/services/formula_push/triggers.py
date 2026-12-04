@@ -220,6 +220,10 @@ async def on_workpaper_saved(payload: Any) -> None:
     project_id, year = _as_uuid(getattr(payload, "project_id", None)), getattr(payload, "year", None)
     wp_id = _as_uuid(extra.get("wp_id"))
     if project_id is None or not year or wp_id is None:
+        if wp_id is None and (extra.get("audit_action") or extra.get("source") == "apply_reply"):
+            # 函证等非底稿业务曾借 WORKPAPER_SAVED 广播（无 wp_id / wp_code）：不是待修的缺字段，静默跳过
+            logger.debug("formula_push: 忽略非底稿 WORKPAPER_SAVED(extra=%s)", sorted(extra))
+            return
         logger.warning("formula_push: WORKPAPER_SAVED(%s) 缺 project_id / year / wp_id，未推送", extra.get("wp_code"))
         return
     # 合并项目的底稿保存由 consol_push 处理
