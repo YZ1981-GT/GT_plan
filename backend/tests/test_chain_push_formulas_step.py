@@ -41,9 +41,10 @@ async def test_push_step_commits_previous_steps_then_runs_full_push(monkeypatch)
         assert "codes" not in kwargs or kwargs["codes"] is None  # 全量
         return SimpleNamespace(summary=lambda: summary, items=items)
 
-    async def fake_seed(db_, pid, codes):
+    async def fake_seed(db_, pid, codes, *, year=None):
         calls.append("seed")
-        assert {"K1", "F1"} <= set(codes)  # 推送接入清单里的码都交给明细播种（它自己只认 K1 / F1）
+        assert {"K1", "F1", "E1"} <= set(codes)  # 推送接入清单里的码都交给明细播种（它认 K1 / F1 / E1）
+        assert year == 2025
         return [{"wp_code": "K1", "status": "seeded"}]
 
     monkeypatch.setattr(push_engine, "run_and_commit", fake_run_and_commit)

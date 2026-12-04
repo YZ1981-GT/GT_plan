@@ -757,9 +757,9 @@ class ChainOrchestrator:
         from app.services.workpaper_detail_auto_seed import seed_empty_details
 
         await db.commit()
-        # 浏览器打开 K1 / F1 底稿时才把空明细从辅助余额表归集落库；一键生成不开底稿，这里补同一步
+        # 浏览器打开 K1 / F1 / E1 底稿时才把空明细归集落库；一键生成不开底稿，这里补同一步
         # （与附注「全部刷新」的 note_workpaper_pull_service 同一函数；不抛异常，失败只回滚它自己）
-        detail_seed = await seed_empty_details(db, project_id, set(supported_wp_codes()))
+        detail_seed = await seed_empty_details(db, project_id, set(supported_wp_codes()), year=year)
         result = await push_engine.run_and_commit(
             db, project_id=project_id, year=year, trigger=push_engine.MANUAL,
         )

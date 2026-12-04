@@ -61,6 +61,11 @@ async def execute_formula_push(
             if user is None:
                 raise FormulaPushJobError("公式推送任务发起人已不存在")
             await assert_project_permission(db, user, claim.project_id, "edit")
+            # 打开底稿时才会归集的空明细（K1 / F1 / E1）在推送前补齐，否则行级推送整批跳过；不抛异常
+            from app.services.formula_push.bindings import supported_wp_codes
+            from app.services.workpaper_detail_auto_seed import seed_empty_details
+
+            await seed_empty_details(db, claim.project_id, set(codes or supported_wp_codes()), year=year)
             result = await engine.run_and_commit(
                 db,
                 project_id=claim.project_id,

@@ -289,7 +289,8 @@ def test_every_route_declares_project_access_dependency():
         assert levels, f"{fn.name} 未挂 require_project_access"
         routes[fn.name] = levels[0]
         assert levels[0] == ("edit" if verbs[0] == "post" else "readonly"), (fn.name, levels)
-    assert set(routes) == {"list_bindings", "list_rules", "run_push", "latest", "states", "adopt", "lock", "list_runs", "run_items"}
+    assert set(routes) == {"list_bindings", "list_rules", "run_push", "latest", "states", "adopt", "lock", "list_runs", "run_items",
+                           "active_push_job"}
     # 豁免的全局端点只有静态覆盖率：路径无项目、只要求登录、不取数据库（覆盖率来自注册表与编码表文件）
     assert set(global_routes) == {"push_coverage"}
     for fn in global_routes.values():

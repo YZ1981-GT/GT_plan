@@ -106,16 +106,48 @@ async def _candidates(db, project_id: UUID, codes: set[str]) -> list[tuple[SeedS
     return out
 
 
-async def seed_empty_details(db, project_id: UUID, wp_codes: Iterable[str]) -> list[dict[str, Any]]:
+async def _seed_e1(db, project_id: UUID, year: int) -> dict[str, Any]:
+    """E1 货币资金明细（现金 / 银行 / 账户清单 / 数字货币）：键缺失才归集。
+
+    与 K1 / F1 的端点函数一样在这里提交：调用方随后的推送若失败回滚，不应连带丢掉已归集的明细。
+    """
+    from app.services.e1_detail_seed import seed_e1_details
+
+    try:
+        out = await seed_e1_details(db, project_id, year)
+        if out.get("written"):
+            await db.commit()
+        return out
+    except Exception as exc:  # noqa: BLE001 — fail-open
+        logger.warning("E1 明细自动归集失败 project=%s：%s", project_id, exc)
+        await _safe_rollback(db)
+        return {"wp_code": "E1", "status": "failed", "reason": f"{type(exc).__name__}: {exc}"[:300]}
+
+
+async def seed_empty_details(
+    db, project_id: UUID, wp_codes: Iterable[str], *, year: int | None = None,
+) -> list[dict[str, Any]]:
     """对 ``wp_codes`` 里的 K1 / F1 底稿做「明细为空才归集」，返回逐底稿结果（不抛异常）。
+
+    给了 ``year`` 且码集合含 E1 时，另做 E1 明细归集（键缺失才写）；E1 排在 K1 / F1 之后（它们会 commit）。
 
     🔴 端点函数内部会 ``commit``：调用方必须在**还没有任何待提交写入**时调用（附注取数里是第一步）；
     单张失败时回滚本会话再继续，回滚只丢这一张的半截归集。
     """
     codes = {str(c).strip() for c in wp_codes if c}
-    if not codes & {s.wp_code for s in SEED_SPECS}:
+    want_e1 = year is not None and "E1" in codes
+    if not codes & {s.wp_code for s in SEED_SPECS} and not want_e1:
         return []
+    results = await _seed_k1_f1(db, project_id, codes)
+    if want_e1:
+        results.append(await _seed_e1(db, project_id, year))  # type: ignore[arg-type]
+    return results
+
+
+async def _seed_k1_f1(db, project_id: UUID, codes: set[str]) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
+    if not codes & {s.wp_code for s in SEED_SPECS}:
+        return results
     try:
         candidates = await _candidates(db, project_id, codes)
     except Exception as exc:  # noqa: BLE001 — fail-open

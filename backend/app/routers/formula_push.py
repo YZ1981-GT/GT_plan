@@ -163,6 +163,13 @@ async def run_push(
 
     # dry run 以及旧客户端同步写入：面板需要立刻展示逐项结果，保持兼容接口。
     if body.dry_run or not body.async_mode:
+        if not body.dry_run:  # 试跑不写库；实际推送前补齐打开底稿时才归集的空明细
+            from app.services.formula_push.bindings import supported_wp_codes
+            from app.services.workpaper_detail_auto_seed import seed_empty_details
+
+            await seed_empty_details(
+                db, project_id, set(body.wp_codes or supported_wp_codes()), year=body.year,
+            )
         try:
             result = await engine.run_and_commit(
                 db, project_id=project_id, year=body.year, trigger=engine.MANUAL,

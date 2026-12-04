@@ -321,7 +321,7 @@ async def pull_sections(
         from app.services.workpaper_detail_auto_seed import seed_empty_details
 
         detail_seed = await seed_empty_details(
-            db, project_id, {c for cs in by_section.values() for c in cs},
+            db, project_id, {c for cs in by_section.values() for c in cs}, year=year,
         )
 
     result, push_error = (None, None)

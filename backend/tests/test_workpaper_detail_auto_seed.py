@@ -101,9 +101,10 @@ async def test_failure_is_isolated_and_rolled_back(monkeypatch):
 async def test_pull_sections_wires_seed_before_push(monkeypatch, phase, expect_seed):
     order: list[str] = []
 
-    async def fake_seed(db, project_id, codes):
+    async def fake_seed(db, project_id, codes, *, year=None):
         order.append("seed")
         assert {"K1", "F1"} <= set(codes)
+        assert year is not None  # E1 明细归集要年度
         return [{"wp_code": "K1", "status": "seeded"}]
 
     async def fake_push(db, project_id, year, codes, user_id):
