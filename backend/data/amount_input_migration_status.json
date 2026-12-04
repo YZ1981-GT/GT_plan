@@ -12869,7 +12869,7 @@
     },
     {
       "file": "i5/core/I5ContractCostBlock.vue",
-      "line": 58,
+      "line": 59,
       "label": "category.label",
       "full_label": "category.label",
       "control": "WpAmountInput",
