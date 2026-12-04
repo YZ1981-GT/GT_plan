@@ -7,7 +7,7 @@
  * 🔴 只给分类表（按项目 / 税种 / 出资方列示）用；变动表的结构行（期初 / 本期增加 / 期末）即使为零也要保留，
  * 不能套用。合计 / 小计行（`is_total`）一律保留，由调用方按留下的行重算。
  *
- * spec: .kiro/specs/disclosure-dynamic-rows-from-workpaper/ R2
+ * spec: .kiro/specs/_archive/198-disclosure-dynamic-rows-from-workpaper/ R2
  */
 
 export type DynamicRowValue = unknown

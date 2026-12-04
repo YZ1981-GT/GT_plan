@@ -243,7 +243,7 @@ def test_index_has_no_broken_local_links(index_lines: list[str]) -> None:
 
 
 def test_active_specs_table_contains_no_archived_spec(
-    index_lines: list[str], archived_specs: dict[str, str]
+    index_lines: list[str], archived_specs: dict[str, str], active_spec_dirs: set[str]
 ) -> None:
     """活跃表（§一 第一张表）里不得出现已经归档的 spec。
 
@@ -254,7 +254,10 @@ def test_active_specs_table_contains_no_archived_spec(
     是裸反引号，判据对它们一行都没看见。
     """
     rows = _active_table_rows(index_lines)
-    assert rows, "活跃表一行都没取到：判据的分母是空的，再怎么断言都恒绿"
+    has_active = any((SPECS_DIR / d / "tasks.md").exists() for d in active_spec_dirs)
+    if has_active:
+        assert rows, "活跃表一行都没取到：判据的分母是空的，再怎么断言都恒绿"
+    # 没有活跃 spec（全部归档）是合法状态：此时活跃表应为空，解析器本身由 row_parser 自检用例兜底
     stale = [
         (ln, name)
         for ln, cell in rows
@@ -282,8 +285,11 @@ def test_active_table_lists_exactly_the_active_specs(
     表是对账用的，少一行就等于这个 spec 的状态没人对账。
     """
     expected = {d for d in active_spec_dirs if (SPECS_DIR / d / "tasks.md").exists()}
-    assert expected, "没有任何带 tasks.md 的活跃 spec：分母为空，判据恒绿"
     rows = _active_table_rows(index_lines)
+    if not expected:
+        # 全部归档：活跃表必须同样为空（不能留下已归档 spec 的行）
+        assert not rows, f"没有活跃 spec，活跃表却还有 {len(rows)} 行：{[c[:40] for _, c in rows]}"
+        return
     listed: dict[str, int] = {}
     bad_form: list[tuple[int, str]] = []
     for ln, cell in rows:
@@ -545,7 +551,7 @@ def test_tracked_spec_paths_is_available_here() -> None:
     assert paths, "`git ls-files .kiro/specs/` 取不到已入库路径：统计行判据会被 skip 掉"
     assert any(p.endswith("/tasks.md") for p in paths)
     active, archived = _specs_from_paths(paths)
-    assert active and archived, f"入库口径算出的集合不该为空：active={len(active)} archived={len(archived)}"
+    assert archived, f"入库口径算出的归档集合不该为空：archived={len(archived)}"  # 活跃可为空（全部归档）
 
 
 def test_statistics_line_pattern_matches_the_wording_actually_used() -> None:
@@ -607,7 +613,9 @@ def test_active_table_checks_catch_a_fabricated_drift(
     names = {n for _, cell in _active_table_rows(polluted) if (n := _row_spec_name(cell))}
     assert some_archived in names, "裸反引号的归档行没被判据看见（正是本轮修的那个盲区）"
 
-    # 形态二：删掉活跃表的一行
+    # 形态二：删掉活跃表的一行（没有活跃 spec 时表里无行可删，只验形态一）
+    if not expected:
+        return
     trimmed = [line for i, line in enumerate(index_lines) if i != sep + 1]
     trimmed_names = {n for _, cell in _active_table_rows(trimmed) if (n := _row_spec_name(cell))}
     assert trimmed_names != expected and len(trimmed_names) == len(expected) - 1, (
