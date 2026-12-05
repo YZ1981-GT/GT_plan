@@ -29,6 +29,71 @@ def _ensure_windows_selector_loop() -> None:
     _uv_asyncio_loop.asyncio_setup = _win_asyncio_setup
 
 
+def _is_connection_refused(exc: BaseException) -> bool:
+    """连不上数据库（端口未监听 / 容器未就绪）。鉴权失败、库不存在等不算，直接抛。"""
+    seen: set[int] = set()
+    stack: list[BaseException] = [exc]
+    while stack:
+        e = stack.pop()
+        if id(e) in seen:
+            continue
+        seen.add(id(e))
+        if isinstance(e, (ConnectionRefusedError, ConnectionResetError, TimeoutError)):
+            return True
+        if isinstance(e, OSError) and (
+            getattr(e, "errno", None) in (10061, 111, 61) or "Connect call failed" in str(e)
+        ):
+            return True
+        for nxt in (e.__cause__, e.__context__, getattr(e, "orig", None)):
+            if isinstance(nxt, BaseException):
+                stack.append(nxt)
+    return False
+
+
+async def _wait_for_database(database_url: str) -> None:
+    """等数据库能连上再跑迁移：Docker Desktop 刚启动时容器比后端晚就绪。
+
+    只对「连接被拒绝 / 超时」重试，最多等 ``GT_DB_WAIT_SECONDS``（默认 120）秒；
+    其他错误（密码错、库不存在）立即抛出，不掩盖真问题。
+    """
+    import logging
+    import time
+
+    import sqlalchemy as sa
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    if not database_url.startswith("postgresql"):
+        return
+    budget = float(os.environ.get("GT_DB_WAIT_SECONDS", "120"))
+    deadline = time.monotonic() + budget
+    log = logging.getLogger("audit_platform")
+    attempt = 0
+    while True:
+        attempt += 1
+        engine = create_async_engine(database_url, pool_pre_ping=False)
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(sa.text("SELECT 1"))
+            if attempt > 1:
+                log.warning("[启动] 数据库已就绪（第 %d 次尝试）", attempt)
+            return
+        except Exception as exc:  # noqa: BLE001
+            if not _is_connection_refused(exc):
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    f"数据库在 {budget:.0f} 秒内一直连不上（{exc}）。"
+                    "请确认 Docker Desktop 已启动且 audit-postgres 容器为 healthy；"
+                    "等待时长可用环境变量 GT_DB_WAIT_SECONDS 调整"
+                ) from exc
+            if attempt == 1:
+                print(f"[启动] 数据库暂未就绪，等待中（最多 {budget:.0f} 秒）…", file=sys.stderr, flush=True)
+            await asyncio.sleep(min(2.0, remaining))
+        finally:
+            await engine.dispose()
+
+
 def _bootstrap_before_uvicorn() -> None:
     """在 uvicorn ASGI lifespan 之前执行迁移等 DB 启动任务。
 
@@ -59,6 +124,7 @@ def _bootstrap_before_uvicorn() -> None:
 
         log_level = os.getenv("LOG_LEVEL", "WARNING").upper()
         setup_logging(level=log_level, json_format=False)
+        await _wait_for_database(settings.DATABASE_URL)
         # 使用独立引擎并在引导结束后 dispose，避免污染 app.core.database.engine
         # （bootstrap 的 asyncio.run 关闭后，共享引擎连接会绑定已死 loop）。
         runner = MigrationRunner(database_url=settings.DATABASE_URL)
