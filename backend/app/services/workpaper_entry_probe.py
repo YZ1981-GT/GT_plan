@@ -128,8 +128,13 @@ _PROBE_SQL = f"""
 WITH wps AS (
     SELECT wi.wp_code AS wp_code,
            wp.id      AS wp_id,
-           ((wp.parsed_data - string_to_array(:sys_keys, ',')) <> '{{}}'::jsonb)
-               AS parsed_has
+           -- 🔴 先判类型：真库有 parsed_data = JSON 标量 null 的行，`'null'::jsonb - text[]`
+           --    直接报 cannot delete from scalar，整个事务 aborted（2026-12-05）
+           (CASE jsonb_typeof(wp.parsed_data)
+                WHEN 'object' THEN (wp.parsed_data - string_to_array(:sys_keys, ',')) <> '{{}}'::jsonb
+                WHEN 'array'  THEN jsonb_array_length(wp.parsed_data) > 0
+                ELSE false
+            END) AS parsed_has
     FROM wp_index wi
     JOIN working_paper wp
       ON wp.wp_index_id = wi.id

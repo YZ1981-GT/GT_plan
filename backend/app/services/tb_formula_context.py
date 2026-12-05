@@ -156,6 +156,15 @@ async def build_tb_formula_data(
 
         occurrence = await fetch_occurrence_by_standard_code(db, project_id, year)
         merge_occurrence_into_tb_data(tb_data, occurrence)
+        # 只有发生额、试算表里没有行的科目（merge 新建的条目只带借贷两键）：余额类列按 0 补齐，
+        # 调整额照常查 —— 否则下面的键集断言让整张试算表汇总 500（2026-12-05 科目 1012）。
+        for code, cols in tb_data.items():
+            if "期末余额" in cols:
+                continue
+            for key in ("期末余额", "审定数", "未审数", "年初余额", "本期发生额"):
+                cols.setdefault(key, Decimal("0"))
+            cols.setdefault("AJE调整", adj_lookup(code, "aje_net"))
+            cols.setdefault("RJE调整", adj_lookup(code, "rje_net"))
     except Exception:
         logger.warning(
             "试算平衡表：发生额取数失败（project=%s year=%s），"
