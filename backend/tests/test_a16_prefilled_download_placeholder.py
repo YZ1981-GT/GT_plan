@@ -23,7 +23,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.database import get_db
-from app.deps import get_current_user, require_project_access
+from app.deps import get_current_user, get_current_user_stream, require_project_access
 from app.models.core import User, UserRole
 
 ADMIN_USER_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
@@ -71,6 +71,7 @@ def _make_app(db_session: AsyncSession) -> FastAPI:
 
     app.dependency_overrides[get_db] = _override_db
     app.dependency_overrides[get_current_user] = _override_user
+    app.dependency_overrides[get_current_user_stream] = _override_user
     app.dependency_overrides[require_project_access("readonly")] = _override_user
     return app
 

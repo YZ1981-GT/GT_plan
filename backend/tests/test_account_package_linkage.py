@@ -82,6 +82,15 @@ class TestDeterminationWritebackPublish:
                 return (2025,)
 
         class _StubDB:
+            def get_bind(self):
+                class _Dialect:
+                    name = "postgresql"
+
+                class _Bind:
+                    dialect = _Dialect()
+
+                return _Bind()
+
             async def execute(self, *a, **k):
                 return _StubResult()
 
@@ -172,6 +181,15 @@ class TestDeterminationWritebackPublish:
                 return (2025,)
 
         class _StubDB:
+            def get_bind(self):
+                class _Dialect:
+                    name = "postgresql"
+
+                class _Bind:
+                    dialect = _Dialect()
+
+                return _Bind()
+
             async def execute(self, *a, **k):
                 return _StubResult()
 
