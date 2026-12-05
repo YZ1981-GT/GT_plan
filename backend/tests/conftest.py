@@ -358,3 +358,42 @@ def _audit_queue_stays_out_of_shared_redis(monkeypatch):
         return await original(self)
 
     monkeypatch.setattr(AuditLoggerEnhanced, "_get_redis", _guarded)
+
+
+# ─── 测试里发布的事件不进开发环境共享 Redis Stream ────────────────────────────────────
+# EventBus 把每条事件 XADD 进 `audit:events`，共享后端（9980）启动时按 consumer group 重放给处理器。测试用随机
+# project_id 发事件 ⇒ 后端启动一片 `report_generation_run_project_id_fkey` 外键报错（2026-12-05 实测：stream 1 万条里
+# 1505 条属于 627 个不存在的项目）。与上面审计队列同口径：非 fakeredis 时 EventBus 走纯内存模式。
+#
+# 只挡「模块级默认客户端」（= 共享开发 Redis）：用例自己换进去的客户端（fakeredis / 手写假 Redis / 用一次性键的
+# 真 Redis 客户端）照旧放行，那些是被测对象本身。
+import app.core.redis as _core_redis_at_import  # noqa: E402
+
+_SHARED_REDIS_CLIENT = _core_redis_at_import.redis_client
+
+
+def _uses_shared_redis() -> bool:
+    import app.core.redis as core_redis
+
+    return core_redis.redis_client is _SHARED_REDIS_CLIENT
+
+
+@pytest.fixture(autouse=True)
+def _event_stream_stays_out_of_shared_redis(monkeypatch):
+    from app.services.event_bus import EventBus
+
+    original_get = EventBus._get_redis
+    original_raw = EventBus._persist_raw_to_stream
+
+    async def _guarded_get(self):
+        if _uses_shared_redis():
+            return None
+        return await original_get(self)
+
+    async def _guarded_raw(self, event_type, extra):
+        if _uses_shared_redis():
+            return None
+        return await original_raw(self, event_type, extra)
+
+    monkeypatch.setattr(EventBus, "_get_redis", _guarded_get)
+    monkeypatch.setattr(EventBus, "_persist_raw_to_stream", _guarded_raw)

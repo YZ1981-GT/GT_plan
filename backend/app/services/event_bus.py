@@ -553,7 +553,32 @@ class EventBus:
             # True = 本轮之后既无 pending 也无新条目，可以停止后台续跑。
             "exhausted": None,
             "last_error": None,
+            # 项目已不存在而 ACK 跳过的条目数（处理器跑下去只会撞外键）。
+            "skipped_missing_project_count": 0,
         }
+
+    async def _replay_project_exists(self, project_id: Any, report: dict[str, Any]) -> bool:
+        """replay 条目的项目是否仍在 ``projects`` 表（含软删除行）；本轮内缓存，查询失败按存在处理。"""
+        if not project_id:
+            return True
+        cache: dict[str, bool] = self.__dict__.setdefault("_replay_project_cache", {})
+        key = str(project_id)
+        if key in cache:
+            return cache[key]
+        try:
+            import sqlalchemy as sa
+
+            from app.core.database import async_session
+
+            async with async_session() as db:
+                found = (await db.execute(
+                    sa.text("SELECT 1 FROM projects WHERE id = CAST(:pid AS uuid)"), {"pid": key},
+                )).first() is not None
+        except Exception as exc:  # noqa: BLE001 — 判不了就照旧分发，不丢事件
+            logger.debug("EventBus: replay 项目存在性检查失败（按存在处理）：%s", exc)
+            return True
+        cache[key] = found
+        return found
 
     async def _handle_replay_entry(self, redis: Any, msg_id: Any, data: Any, report: dict[str, Any]) -> bool:
         """处理并 ACK 一条 replay 条目；返回是否成功重建并分发。"""
@@ -572,6 +597,13 @@ class EventBus:
                 sorted(data.keys()) if isinstance(data, dict) else type(data).__name__,
                 item_exc,
             )
+            await redis.xack(_STREAM_KEY, _CONSUMER_GROUP, msg_id)
+            report["acked_count"] += 1
+            return False
+
+        if not await self._replay_project_exists(payload.project_id, report):
+            # 项目已删除（或是测试写进共享 Redis 的随机项目）：处理器只会撞外键 / 查空，ACK 跳过并计数
+            report["skipped_missing_project_count"] += 1
             await redis.xack(_STREAM_KEY, _CONSUMER_GROUP, msg_id)
             report["acked_count"] += 1
             return False
@@ -634,6 +666,7 @@ class EventBus:
         """
         limit = batch_size or REPLAY_BATCH_SIZE
         report = self._new_replay_report()
+        self._replay_project_cache = {}  # 每轮重新判：项目可能在两轮之间被建 / 删
         redis = await self._get_redis()
         if not redis:
             self._last_replay_report = report
