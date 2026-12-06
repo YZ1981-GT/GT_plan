@@ -24,16 +24,16 @@ from enum import Enum
 # 库内公式有 `TB('1231', '期末余额')` 写法，AST 内核本就接受；旧「无空格」正则匹配不上 ⇒
 # report_engine 的 L2 预载跳过该 token ⇒ 内核按空 tb_data **静默求 0**。真实库 soe_standalone
 # 资产减值准备表 10 行、现金流量表补充资料 15 行、权益变动表 2 行因此恒为 0（安徽坏账准备 2,896 万导出 0）。
-TB_PATTERN = re.compile(r"TB\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
-SUM_TB_PATTERN = re.compile(r"SUM_TB\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
-ROW_PATTERN = re.compile(r"ROW\(\s*'([^']+)'\s*\)")
-SUM_ROW_PATTERN = re.compile(r"SUM_ROW\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
-REPORT_PATTERN = re.compile(r"REPORT\('([^']+)','([^']+)'\)")
-NOTE_PATTERN = re.compile(r"NOTE\('([^']+)','([^']+)','([^']+)'\)")
-WP_PATTERN = re.compile(r"WP\('([^']+)','([^']+)'(?:,'([^']+)')?\)")
-PREV_PATTERN = re.compile(r"PREV\('([^']+)','([^']+)'(?:,'([^']+)')?\)")
-AUX_PATTERN = re.compile(r"AUX\('([^']+)','([^']*?)','([^']+)'\)")
-ADJ_PATTERN = re.compile(r"ADJ\('([^']+)','([^']+)'\)")
+TB_PATTERN = re.compile(r"TB\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)")
+SUM_TB_PATTERN = re.compile(r"SUM_TB\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)")
+ROW_PATTERN = re.compile(r"ROW\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)")
+SUM_ROW_PATTERN = re.compile(r"SUM_ROW\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)")
+REPORT_PATTERN = re.compile(r"REPORT\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22]\)")
+NOTE_PATTERN = re.compile(r"NOTE\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22]\)")
+WP_PATTERN = re.compile(r"WP\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22](?:,[\x27\x22]([^\x27\x22]+)[\x27\x22])?\)")
+PREV_PATTERN = re.compile(r"PREV\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22](?:,[\x27\x22]([^\x27\x22]+)[\x27\x22])?\)")
+AUX_PATTERN = re.compile(r"AUX\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]*?)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22]\)")
+ADJ_PATTERN = re.compile(r"ADJ\([\x27\x22]([^\x27\x22]+)[\x27\x22],[\x27\x22]([^\x27\x22]+)[\x27\x22]\)")
 
 # 有序 token 列表（SUM_ROW/SUM_TB 必须在 ROW/TB 之前以避免部分匹配）
 #
@@ -64,15 +64,15 @@ TOKEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 # ═══════════════════════════════════════════════════════════════════════════════
 
 RELAXED_FORMULA_PATTERNS: dict[str, re.Pattern[str]] = {
-    'TB': re.compile(r"TB\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)"),
-    'SUM_TB': re.compile(r"SUM_TB\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)"),
-    'ROW': re.compile(r"ROW\(\s*'([^']+)'\s*\)"),
-    'SUM_ROW': re.compile(r"SUM_ROW\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)"),
-    'REPORT': re.compile(r"REPORT\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)"),
-    'NOTE': re.compile(r"NOTE\(\s*'([^']+)'\s*,\s*'([^']+)'\s*(?:,\s*'([^']+)')?\s*\)"),
-    'WP': re.compile(r"WP\(\s*'([^']+)'\s*,\s*'([^']+)'\s*(?:,\s*'([^']+)')?\s*\)"),
-    'AUX': re.compile(r"AUX\(\s*'([^']+)'\s*,\s*'([^']+)'\s*(?:,\s*'([^']+)')?\s*\)"),
-    'PREV': re.compile(r"PREV\(\s*'([^']+)'\s*,\s*'([^']+)'\s*(?:,\s*'([^']+)')?\s*\)"),
+    'TB': re.compile(r"TB\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)"),
+    'SUM_TB': re.compile(r"SUM_TB\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)"),
+    'ROW': re.compile(r"ROW\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)"),
+    'SUM_ROW': re.compile(r"SUM_ROW\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)"),
+    'REPORT': re.compile(r"REPORT\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)"),
+    'NOTE': re.compile(r"NOTE\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)"),
+    'WP': re.compile(r"WP\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)"),
+    'AUX': re.compile(r"AUX\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)"),
+    'PREV': re.compile(r"PREV\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)"),
     # 🔴 **ADJ 刻意不在本表内**（2026-09-28 实测后撤回，
     #    spec tb-adjustment-column-formula-closure Phase 1 Task 1.7）。
     #

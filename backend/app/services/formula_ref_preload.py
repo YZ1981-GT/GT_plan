@@ -38,7 +38,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-_Q = r"\s*'([^']*)'\s*"
+_Q = r"\s*[\x27\x22]([^\x27\x22]*)[\x27\x22]\s*"
 #: 前面不能紧挨标识符字符：``TB_AUX(…)`` 里的 ``AUX(`` 不是 AUX 引用，``SUM_ROW(`` 里的 ``ROW(`` 不是 ROW
 _START = r"(?<![A-Za-z0-9_])"
 PREV_TB_RE = re.compile(_START + r"PREV\(\s*TB\(" + _Q + "," + _Q + r"\)\s*\)")
