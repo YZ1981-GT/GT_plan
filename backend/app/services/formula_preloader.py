@@ -56,17 +56,17 @@ def _gap(gaps: list[str] | None, reason: str) -> None:
 
 # ── 公式文本扫描正则 ──────────────────────────────────────────────────────────
 
-_TB_RE = re.compile(r"(?:SUM_)?TB\(\s*'([^']+)'")
-_ADJ_RE = re.compile(r"ADJ\(\s*'([^']+)'")
+_TB_RE = re.compile(r"(?:SUM_)?TB\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]")
+_ADJ_RE = re.compile(r"ADJ\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]")
 #: 报表行引用（ROW / SUM_ROW / REPORT）：调用方没给 row_cache 时据此决定是否读本年度报表
 _REPORT_REF_RE = re.compile(r"(?<![A-Za-z0-9_])(?:ROW|SUM_ROW|REPORT)\s*\(")
-_WP_RE = re.compile(r"WP\(\s*'([^']+)'\s*,\s*'([^']+)'(?:\s*,\s*'([^']+)')?\s*\)")
+_WP_RE = re.compile(r"WP\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22](?:\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)")
 #: LEDGER('科目','方向'[,'范围'])；前面紧挨字母 / 下划线的（COUNT_LEDGER）不算
-_LEDGER_RE = re.compile(r"(?<![A-Za-z0-9_])LEDGER\(\s*'([^']+)'\s*,\s*'([^']+)'\s*(?:,\s*'([^']+)')?\s*\)")
+_LEDGER_RE = re.compile(r"(?<![A-Za-z0-9_])LEDGER\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22])?\s*\)")
 #: COUNT_LEDGER('科目'[,'范围'])：原先混在 LEDGER 里扫，第二参被当成方向、期间恒按全年 ⇒ 非全年的笔数恒取不到
-_COUNT_LEDGER_RE = re.compile(r"COUNT_LEDGER\(\s*'([^']+)'\s*(?:,\s*'([^']+)'\s*)?\)")
-_LEDGER_DETAIL_RE = re.compile(r"LEDGER_DETAIL\(\s*'([^']+)'\s*(?:,\s*'([^']+)'\s*)?(?:,\s*'([^']+)'\s*)?\)")
-_TB_AUX_RE = re.compile(r"TB_AUX\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
+_COUNT_LEDGER_RE = re.compile(r"COUNT_LEDGER\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*)?\)")
+_LEDGER_DETAIL_RE = re.compile(r"LEDGER_DETAIL\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*)?(?:,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*)?\)")
+_TB_AUX_RE = re.compile(r"TB_AUX\(\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*,\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]\s*\)")
 
 
 def _scan_refs(formulas: list[str]) -> dict[str, set]:
