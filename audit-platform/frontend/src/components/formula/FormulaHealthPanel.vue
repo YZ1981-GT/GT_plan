@@ -1,15 +1,21 @@
 <!--
   项目级公式健康度面板（spec: formula-management-deep-optimization · R2）。
-  六维度卡片 + 按循环下钻。嵌入 FormulaDashboardDialog 的「📊 项目健康度」Tab。
+  六维度卡片 + 按循环下钻。嵌入 FormulaDashboardDialog 的「📊 项目健康度（六维度）」折叠区。
+
+  🔴 2026-12-06（spec 收口 P0-2）：本面板数据源 = ``GET /api/formula-health/{pid}/{y}``
+  （``formula_health_service.compute_health``），六维度 = 推送覆盖率 / 推送成功率 /
+  报表公式配置率 / 冲突待确认 / 表间审核通过率 / 报表过期率。
+  **不要**与工具栏「📈 公式健康度」的 ``overall_health``（= 报表公式覆盖率，
+  ``/api/projects/{pid}/formula-settings/health``）混为一谈 —— 两个接口两套分母。
 -->
 <template>
   <div v-loading="loading" class="gt-fh-panel">
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
 
-    <!-- 健康度总分 -->
+    <!-- 健康度总分（六维度综合，非报表覆盖率） -->
     <div class="gt-fh-score">
       <span class="gt-fh-score-value" :style="{ color: scoreColor }">{{ overallScore == null ? '—' : `${overallScore}%` }}</span>
-      <span class="gt-fh-score-label">公式健康度</span>
+      <span class="gt-fh-score-label">项目健康度（六维度）</span>
     </div>
 
     <!-- 六维度卡片 -->

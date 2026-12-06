@@ -1,11 +1,18 @@
 <!--
-  公式健康度仪表盘 — 全项目级公式健康统计，按域分布、异常排行。
+  公式健康度仪表盘 — 按域分布的公式定义统计（报表覆盖率、表间审核、推送、各域公式位分布）。
 
   spec: formula-management-enhancements · P1-4
-  从 FormulaManagerDialog 的「📊 公式看板」按钮打开（替代/增强 FormulaDashboardDialog）。
+  从 FormulaManagerDialog 的「📈 公式健康度」按钮打开（替代/增强 FormulaDashboardDialog）。
+
+  🔴 2026-12-06（spec 收口 P0-2）：本面板的数据源是
+  ``GET /api/projects/{pid}/formula-settings/health``，主指标 ``overall_health``
+  就是**报表公式覆盖率**（标题行/叶子取数行不计入分母，合计行算分母）——
+  与 ``FormulaHealthPanel`` 的六维度口径（``/api/formula-health/{pid}/{y}``）**不是同一套统计**。
+  两个面板曾都叫「健康度」，同一个项目会显示两个不同的百分比。现分别命名：
+  本面板 = 「公式健康度」，公式看板内嵌的那个 = 「项目健康度」。
 -->
 <template>
-  <el-dialog v-model="visible" title="📊 公式健康度仪表盘" width="780px" top="4vh" append-to-body destroy-on-close>
+  <el-dialog v-model="visible" title="📈 公式健康度" width="780px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fhd">
       <!-- 顶部总览卡片 -->
       <div class="gt-fhd-overview">

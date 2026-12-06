@@ -110,7 +110,11 @@
           </div>
           <div v-if="!isConsolFormulaNode" style="display: flex; gap: 6px; align-items: center;">
             <el-button size="small" @click="showFormulaDashboard = true">📊 公式看板</el-button>
-            <el-button size="small" @click="showHealthDashboard = true">📈 健康度</el-button>
+            <!-- 🔴 2026-12-06：两个「健康度」是两个不同数字源，按钮/标题必须区分口径（spec 收口 P0-2）：
+                 本按钮 → /api/projects/{pid}/formula-settings/health（报表覆盖率为主的口径）；
+                 看板内的 FormulaHealthPanel → /api/formula-health/{pid}/{y}（六维度口径）。
+                 曾两者都叫「健康度」，用户看到同一项目两个不同百分比无从判断谁对。 -->
+            <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">📈 公式健康度</el-button>
             <el-button v-if="year" size="small" @click="showCoveragePanel = true">📊 覆盖率</el-button>
             <el-button size="small" @click="onOpenGlobalScopeOverview">🌐 全局公式</el-button>
             <!-- formula-global-settings-sync：全局设置 / 保存为模板 / 订阅模板（取代旧共享配置「公式审核配置」） -->
