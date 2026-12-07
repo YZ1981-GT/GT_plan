@@ -136,53 +136,29 @@ async def execute_full_chain(
         )
 
     # Parse steps
-    chain_steps: list[ChainStep] | None = None
     if body.steps:
         try:
-            chain_steps = [ChainStep(s) for s in body.steps]
+            steps = [ChainStep(s).value for s in body.steps]
         except ValueError as e:
             raise HTTPException(status_code=400, detail=f"Invalid step: {e}")
+    else:
+        steps = [s.value for s in ChainStep]
 
-    # Create progress callback that broadcasts to SSE subscribers
-    execution_id_holder: list[str] = []
-
-    async def progress_cb(event_type: str, payload: dict[str, Any]) -> None:
-        if execution_id_holder:
-            await _broadcast(execution_id_holder[0], event_type, payload)
+    # spec formula-hub-data-chain-closure R1.5：统一刷新只有一套 —— 本入口改建公式管理数据中枢的耐久刷新任务
+    # （原同步长请求 + 进程内锁 + 收不到事件的 SSE 已退役）；前端按 job_id 轮询 /formula-hub/refresh/{job_id}
+    from app.services import platform_job_service as jobs
+    from app.services.formula_hub import refresh_jobs
 
     try:
-        execution = await chain_orchestrator.execute_full_chain(
-            db=db,
-            project_id=project_id,
-            year=year,
-            steps=chain_steps,
-            force=body.force,
-            trigger_type="manual",
-            triggered_by=current_user.id,
-            progress_cb=progress_cb,
+        job = await refresh_jobs.enqueue_refresh(
+            db, project_id=project_id, year=year, actor_id=current_user.id, steps=steps,
         )
-        execution_id_holder.append(execution.id)
-
         await db.commit()
-
-        # Cleanup subscribers after completion
-        _cleanup_subscribers(execution.id)
-
-        return {
-            "execution_id": execution.id,
-            "status": execution.status,
-            "steps": execution.steps,
-            "total_duration_ms": execution.total_duration_ms,
-            "started_at": execution.started_at.isoformat() if execution.started_at else None,
-            "completed_at": execution.completed_at.isoformat() if execution.completed_at else None,
-        }
-
-    except ChainConflictError as e:
-        raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
-        logger.exception("Chain execution failed for project %s", project_id)
+    except jobs.PlatformJobConflict as e:
         await db.rollback()
-        raise HTTPException(status_code=500, detail=f"Chain execution failed: {str(e)}")
+        raise HTTPException(status_code=409, detail=str(e))
+    refresh_jobs.wake()
+    return _job_response(job)
 
 
 @router.get("/progress/{execution_id}")
@@ -566,35 +542,38 @@ async def retry_execution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("edit")),
 ):
-    """重试失败步骤
+    """重试失败步骤：按原刷新任务的失败 / 因依赖跳过的步骤重建一个统一刷新任务（R1.5）。
 
     Requirements: 15.1-15.3
     """
+    from app.services import platform_job_service as jobs
+    from app.services.formula_hub import refresh_jobs
+
     try:
-        execution = await chain_orchestrator.retry_execution(
-            db=db,
-            project_id=project_id,
-            execution_id=execution_id,
+        job = await refresh_jobs.retry_failed_steps(
+            db, project_id=project_id, job_id=UUID(str(execution_id)), actor_id=current_user.id,
         )
         await db.commit()
-
-        return {
-            "execution_id": execution.id,
-            "status": execution.status,
-            "steps": execution.steps,
-            "total_duration_ms": execution.total_duration_ms,
-            "started_at": execution.started_at.isoformat() if execution.started_at else None,
-            "completed_at": execution.completed_at.isoformat() if execution.completed_at else None,
-        }
-
-    except ChainConflictError as e:
-        raise HTTPException(status_code=409, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-    except Exception as e:
-        logger.exception("Retry failed for execution %s", execution_id)
+    except (ValueError, refresh_jobs.RetryNotAvailable) as e:
+        raise HTTPException(status_code=404, detail=str(e) or "执行记录不存在")
+    except jobs.PlatformJobConflict as e:
         await db.rollback()
-        raise HTTPException(status_code=500, detail=f"Retry failed: {str(e)}")
+        raise HTTPException(status_code=409, detail=str(e))
+    refresh_jobs.wake()
+    return _job_response(job)
+
+
+def _job_response(job: dict[str, Any]) -> dict[str, Any]:
+    """统一刷新任务的回执（字段与旧 ExecutionResponse 兼容：execution_id = 任务 id）。"""
+    return {
+        "execution_id": job["job_id"],
+        "job_id": job["job_id"],
+        "status": job["status"],
+        "steps": {s: {"status": "pending"} for s in job["steps"]},
+        "total_duration_ms": None,
+        "started_at": None,
+        "completed_at": None,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -663,23 +642,22 @@ async def batch_execute(
                     continue
 
                 parsed_steps = (
-                    [ChainStep(s) for s in steps] if steps else None
+                    [ChainStep(s).value for s in steps] if steps else [s.value for s in ChainStep]
                 )
 
-                execution = await chain_orchestrator.execute_full_chain(
-                    db=db,
-                    project_id=pid,
-                    year=year,
-                    steps=parsed_steps,
-                    force=True,
-                    trigger_type="batch",
+                # spec formula-hub-data-chain-closure R1.5：逐项目建统一刷新任务（后台执行），不再同步跑全链
+                from app.services.formula_hub import refresh_jobs
+
+                job = await refresh_jobs.enqueue_refresh(
+                    db, project_id=pid, year=year, actor_id=current_user.id, steps=parsed_steps,
                 )
                 await db.commit()
+                refresh_jobs.wake()
 
                 results.append({
                     "project_id": pid_str,
                     "status": "success",
-                    "execution_id": execution.id,
+                    "execution_id": job["job_id"],
                 })
                 success_count += 1
 

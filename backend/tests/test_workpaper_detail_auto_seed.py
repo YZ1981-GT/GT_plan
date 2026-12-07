@@ -111,6 +111,12 @@ async def test_pull_sections_wires_seed_before_push(monkeypatch, phase, expect_s
         order.append("push")
         return None, None
 
+    async def fake_prepare(*_a, **_k):
+        order.append("prepare")
+        return None, {"ran": False, "error": None}
+
+    monkeypatch.setattr(pull, "_prepare_workpapers", fake_prepare)
+
     async def fake_variant(db, project_id):
         return "soe"
 

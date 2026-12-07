@@ -20,6 +20,7 @@ import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { parseNum, calcChangeRate, calcSubtotal } from './useD1FormulaEngine'
 import type { TemplateChangeRate } from './templateChangeRate'
 import {
+  D1_ADJ_CENTRAL_APPLIED_KEY,
   D1_ADJ_CONCLUSION_KEY,
   D1_ADJ_NOTE_KEY,
   D1_ADJ_ROWS_KEY,
@@ -36,6 +37,8 @@ import {
   d1AdjRowKey,
   isD1AdjAnchor,
   readD1AdjudicationTotals,
+  readD1CentralAppliedGroupIds,
+  recordD1ManualCentralApplied,
   readD1AnchorReason,
   readD1BadDebtTotal,
   readD1CategoryTotal,
@@ -564,6 +567,24 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     }, 2000)
   }
 
+  // ─── 集中调整带入台账（后端自动带入 + 手工带入共用，防重复带入）────────────
+
+  /** 台账里已带入的分录组（「带入调整」弹窗据此不再列出） */
+  function centralAppliedGroupIds(): string[] {
+    return readD1CentralAppliedGroupIds(allResponses.value)
+  }
+
+  /** 手工带入后记台账（与审定表改动同一批保存） */
+  function recordCentralApplied(groupIds: string[], allocations: Array<{ rowKey: string; aje: number; rje: number }>): void {
+    if (isReadonly.value || !groupIds.length) return
+    setLocal(D1_ADJ_CENTRAL_APPLIED_KEY, null, recordD1ManualCentralApplied(allResponses.value, groupIds, allocations))
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => {
+      saveTimer = null
+      flushAdjItems()
+    }, 2000)
+  }
+
   // ─── Cross-Sheet Refresh (legacy compat, now no-op since data is computed) ─
 
   async function refreshCrossSheetData(): Promise<void> {
@@ -694,6 +715,8 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     // Task 33：四态同步器与恢复取数（UI 的「恢复取数」入口调后者）。
     syncDerivedIntoStore,
     restoreDerivedValue,
+    centralAppliedGroupIds,
+    recordCentralApplied,
     saveAuditNote,
     saveAuditConclusion,
     aiGenerateNote,

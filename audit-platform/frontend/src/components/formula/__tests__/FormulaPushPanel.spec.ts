@@ -189,7 +189,8 @@ describe('公式管理弹窗接线（源码级）', () => {
     expect(src).not.toContain('PUSH_WP_CODES')
     expect(src).toContain('formulaPush.bindings(props.projectId)')
     expect(src).toMatch(/<el-tab-pane v-if="projectId && year" name="formula_push">/)
-    expect(src).toContain("['user_formulas', 'history', 'formula_push'].includes(activeCategory)")
+    // 「数据链路」页签（spec formula-hub-data-chain-closure）同样隐藏主公式表
+    expect(src).toContain("['user_formulas', 'history', 'formula_push', 'data_chain'].includes(activeCategory)")
     expect(src).toContain('<FormulaPushPanel')
     // 未接入底稿的说明
     expect(src).toContain('本底稿尚未接入自动推送')

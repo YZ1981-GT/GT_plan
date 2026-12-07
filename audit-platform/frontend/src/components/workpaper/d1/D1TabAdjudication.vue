@@ -87,6 +87,8 @@ const {
   aiGenerateConclusion,
   // Task 33：逐格四态的「恢复取数」入口（D1CellOverrideBadge 的 @restore 调它）。
   restoreDerivedValue,
+  centralAppliedGroupIds,
+  recordCentralApplied,
 } = useD1Adjudication({
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
@@ -130,6 +132,9 @@ const {
   updateCell: (rowKey: string, field: any, value: number) =>
     updateCell(rowKey, field === 'rje' ? 'current-rje' : 'current-aje', value),
   totalAudited: () => trialBalanceDiff.value.auditedAmount,
+  // 后端公式中枢已自动带入的（及手工带入过的）分录组记在台账里，弹窗不再列出，防重复带入
+  excludeGroupIds: centralAppliedGroupIds,
+  onApplied: recordCentralApplied,
 })
 
 // ─── Loading & Active Threads ────────────────────────────────────────────────

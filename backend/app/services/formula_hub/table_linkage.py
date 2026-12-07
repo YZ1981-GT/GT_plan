@@ -1,0 +1,421 @@
+"""D~N 底稿明细表 → 审定表行关联（spec formula-hub-data-chain-closure R5）。
+
+按注册表 ``backend/data/wp_table_linkage.json`` 逐码执行：
+
+1. 读明细行清单（``checklist_responses.remark`` JSON 数组），按分组字段（经归一化器）分组求和，
+   金额字段按候选顺序取第一个出现在行里的字段（新旧两种行结构并存）；
+2. 每个审定块：缺少的分组补行（动态行，``rowId = 前缀 + 分组``）；有数据的行不删；
+   每行写明细合计（``detailAudited`` / ``detailUnadjusted`` / ``detailBegin``）、差额 ``detailDiff`` 与
+   ``detailMissing``（明细里已没有该分组）；行全空（与前端 ``rowEmpty`` 同判据）时才按 ``fill_empty`` 补值，
+   再按 ``derive`` 重算审定数。未审数 / 调整 / 人工值不覆盖；
+3. 内容不变不写；写入走底稿条目 CAS 写入方（与公式推送同一个 adapter），并记 ``wp`` 域来源。
+
+前端只读这些字段做展示，不再自行写回（避免前后端互相覆盖）。
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import uuid
+from collections import defaultdict
+from collections.abc import Mapping
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
+
+REGISTRY_PATH = Path(__file__).resolve().parents[3] / "data" / "wp_table_linkage.json"
+DETAIL_FIELDS = ("detailAudited", "detailUnadjusted", "detailBegin", "detailDiff", "detailMissing")
+_SKIP_NAMES = frozenset({"合计", "小计"})
+
+
+# ── 归一化器（与前端同口径；改动须同步前端并跑对拍用例） ─────────────────────────
+
+_FA_CATEGORIES = ("房屋及建筑物", "机器设备", "运输设备", "办公设备", "其他设备")
+
+
+def _classify_fa(text: str) -> str | None:
+    """同 ``h1CategoryClassify.classifyFaCategory``。"""
+    s = re.sub(r"\s+", "", text or "")
+    if not s:
+        return None
+    if re.search(r"房屋|建筑|厂房|仓库|构筑物|不动产|房产|土地", s):
+        return "房屋及建筑物"
+    if re.search(r"运输|车辆|汽车|客车|货车|专用车|挂车|叉车|拖拉机|船舶|飞机|机动车", s):
+        return "运输设备"
+    if re.search(r"办公|电子设备|电脑|计算机|打印|复印|服务器|网络|监控|摄像|空调|家具|器具", s):
+        return "办公设备"
+    if (re.search(r"机器|机械|生产|生产线|流水线|机组|专用设备|通用设备|锅炉|电机|装置|仪器|仪表", s)
+            and not re.search(r"办公|电子|运输", s)):
+        return "机器设备"
+    if re.search(r"其他|未分类|低值", s):
+        return "其他设备"
+    if re.search(r"设备|机床|工具", s):
+        return "机器设备"
+    return None
+
+
+def normalize_fa_category(name: Any) -> str:
+    """同 ``h1CategoryClassify.normalizeFaCategory``。"""
+    n = str(name or "").strip()
+    if n == "电子设备":
+        return "办公设备"
+    if n in ("其他", "未分类"):
+        return "其他设备"
+    hit = _classify_fa(n)
+    if hit:
+        return hit
+    return n or "其他设备"
+
+
+NORMALIZERS = {"fa_category": normalize_fa_category, "identity": lambda v: str(v or "").strip()}
+
+#: 结构与通用「分组求和」不同的科目走专用处理器（登记 ``"handler"``；模块按需导入）。
+#: 处理器签名 ``(db, project_id, year, wp_id, *, triggered_by) -> 结果 dict``。
+HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1"}
+
+
+def detail_items(entry: Mapping[str, Any]) -> list[str]:
+    """登记项的明细条目键（通用项 ``detail.item_id``；处理器项 ``detail_items``）。"""
+    return list(entry["detail_items"]) if "handler" in entry else [entry["detail"]["item_id"]]
+
+
+def audited_items(entry: Mapping[str, Any]) -> list[str]:
+    return list(entry["audited_items"]) if "handler" in entry else [b["item_id"] for b in entry["blocks"]]
+
+
+def _handler(name: str):
+    import importlib
+
+    module, _, attr = HANDLERS[name].partition(":")
+    return getattr(importlib.import_module(module), attr)
+
+
+# ── 注册表 ──────────────────────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=1)
+def load_registry() -> dict[str, dict[str, Any]]:
+    data = json.loads(REGISTRY_PATH.read_bytes())
+    entries: dict[str, dict[str, Any]] = {}
+    for entry in data.get("entries") or []:
+        code = str(entry["wp_code"])
+        if code in entries:
+            raise ValueError(f"关联注册表重复登记 {code}")
+        if "handler" in entry:
+            if entry["handler"] not in HANDLERS:
+                raise ValueError(f"{code}: 未知关联处理器 {entry['handler']}")
+            entries[code] = entry
+            continue
+        if entry["detail"].get("normalizer", "identity") not in NORMALIZERS:
+            raise ValueError(f"{code}: 未知归一化器 {entry['detail'].get('normalizer')}")
+        entries[code] = entry
+    return entries
+
+
+def linked_codes() -> tuple[str, ...]:
+    return tuple(sorted(load_registry()))
+
+
+# ── 纯计算 ──────────────────────────────────────────────────────────────────
+
+
+def _num(value: Any) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if number == number else 0.0  # NaN → 0
+
+
+def _r2(value: float) -> float:
+    return round(value + 0.0, 2)
+
+
+def _parse_rows(raw: Any) -> list[dict[str, Any]] | None:
+    if raw is None or raw == "":
+        return None
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return None
+    return [r for r in data if isinstance(r, dict)] if isinstance(data, list) else None
+
+
+def _pick(row: Mapping[str, Any], candidates: list[str]) -> float:
+    for name in candidates:
+        if name in row and row.get(name) not in (None, ""):
+            return _num(row.get(name))
+    return 0.0
+
+
+def detail_group(entry: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """明细行的分组：``group_field``（及 ``group_fallback_fields``）第一个非空值经归一化；都空取 ``group_default``。"""
+    detail = entry["detail"]
+    normalize = NORMALIZERS[detail.get("normalizer", "identity")]
+    for name in (detail["group_field"], *detail.get("group_fallback_fields", ())):
+        raw = row.get(name)
+        if raw not in (None, "") and str(raw).strip():
+            return normalize(raw)
+    return normalize(detail.get("group_default", ""))
+
+
+def group_detail(entry: Mapping[str, Any], detail_rows: list[dict[str, Any]], block: Mapping[str, Any]):
+    """``{分组: {sum_name: 金额}}`` 与 ``{分组: [明细行]}``（跳过合计 / 小计行）。"""
+    sums: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    members: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in detail_rows:
+        if row.get("isSubtotal") or row.get("isTotal") or str(row.get("name") or "").strip() in _SKIP_NAMES:
+            continue
+        group = detail_group(entry, row)
+        members[group].append(row)
+        for name, candidates in block["sums"].items():
+            sums[group][name] += _pick(row, candidates)
+    return {g: {k: _r2(v) for k, v in s.items()} for g, s in sums.items()}, members
+
+
+def link_block(entry: Mapping[str, Any], block: Mapping[str, Any], audited_rows: list[dict[str, Any]] | None,
+               detail_rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """返回 ``(新的审定行清单, 分组明细)``；不改入参。"""
+    normalize = NORMALIZERS[entry["detail"].get("normalizer", "identity")]
+    sums, members = group_detail(entry, detail_rows, block)
+    # 前端存了小计行的块（如 I1）原样保留小计行；新分组插在第一行小计之前
+    rows = [dict(r) for r in (audited_rows or [])]
+    present = {normalize(r.get("category")) for r in rows if not r.get("isSubtotal")}
+    first_subtotal = next((i for i, r in enumerate(rows) if r.get("isSubtotal")), len(rows))
+    added: list[dict[str, Any]] = []
+    for group in sums:  # 动态行：明细里有、审定表没有的分组补行（按明细出现顺序）
+        if group not in present:
+            added.append({**entry["row_template"], "rowId": f"{block['row_id_prefix']}{group}", "category": group})
+            present.add(group)
+    rows[first_subtotal:first_subtotal] = added
+    empty_fields = entry.get("empty_fields") or []
+    derive = entry.get("derive") or {}
+    for row in rows:
+        if row.get("isSubtotal"):
+            continue
+        group = normalize(row.get("category"))
+        hit = sums.get(group)
+        if hit is None:
+            for name in block["sums"]:
+                row[name] = 0.0
+            row["detailMissing"] = True
+            row.pop("detailDiff", None)
+            continue
+        row["detailMissing"] = False
+        for name, value in hit.items():
+            row[name] = value
+        if all(_num(row.get(f)) == 0 for f in empty_fields):
+            for target, source in (block.get("fill_empty") or {}).items():
+                row[target] = hit.get(source, 0.0)
+        for target, parts in derive.items():
+            row[target] = _r2(sum(_num(row.get(p)) for p in parts))
+        if "detailAudited" in hit:
+            row["detailDiff"] = _r2(_num(row.get("audited")) - hit["detailAudited"])
+    return rows, members
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+# ── 执行 ────────────────────────────────────────────────────────────────────
+
+
+async def _workpaper_id(db: AsyncSession, project_id: uuid.UUID, wp_code: str) -> uuid.UUID | None:
+    from app.services.formula_push.engine import _find_workpapers
+
+    papers = await _find_workpapers(db, project_id, wp_code)
+    return papers[0].id if papers else None
+
+
+async def link_workpaper(
+    db: AsyncSession, project_id: uuid.UUID, year: int, wp_code: str, *,
+    wp_id: uuid.UUID | None = None, triggered_by: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    """关联一张底稿；返回 ``{wp_code, status, written[], added_rows, reason?}``。"""
+    from app.services.formula_push.engine import _read_entries
+    from app.services.formula_runtime.adapters.workpaper import (
+        RAW_CELL, VersionConflict, WorkpaperMutationAdapter, _version_from_timestamp,
+    )
+    from app.services.formula_runtime.contracts import CanonicalFormulaTarget, FormulaMutation
+
+    entry = load_registry().get(wp_code)
+    if entry is None:
+        return {"wp_code": wp_code, "status": "skipped", "reason": "未登记关联"}
+    wp_id = wp_id or await _workpaper_id(db, project_id, wp_code)
+    if wp_id is None:
+        return {"wp_code": wp_code, "status": "skipped", "reason": "项目没有该底稿"}
+    if "handler" in entry:
+        return await _handler(entry["handler"])(db, project_id, year, wp_id, triggered_by=triggered_by)
+    snapshot = await _read_entries(db, wp_id, wp_code)
+    detail = _parse_rows(snapshot.get(entry["detail"]["item_id"], (None, None))[0])
+    if not detail:
+        return {"wp_code": wp_code, "status": "skipped", "reason": "明细表还没有行"}
+    mutations, records, added = [], [], 0
+    for block in entry["blocks"]:
+        item = block["item_id"]
+        before_raw, version = snapshot.get(item, (None, _version_from_timestamp(None)))
+        before = _parse_rows(before_raw)
+        new_rows, members = link_block(entry, block, before, detail)
+        added += len(new_rows) - len(before or [])
+        records.extend(_provenance_records(wp_id, item, entry, block, new_rows, members))
+        after = json.dumps(new_rows, ensure_ascii=False)
+        if before is not None and _canonical(before) == _canonical(new_rows):
+            continue
+        target = CanonicalFormulaTarget(
+            domain="workpaper", project_id=project_id, year=year, addr_id=f"{wp_code}/*/{item}",
+            locator={"wp_id": str(wp_id), "item": item, "cell": RAW_CELL, "storage_field": "remark"}, wp_id=wp_id,
+        )
+        mutations.append(FormulaMutation(target=target, before_value=before_raw, after_value=after,
+                                         expected_version=version))
+    if mutations:
+        savepoint = await db.begin_nested()
+        try:
+            await WorkpaperMutationAdapter(db).apply_many(mutations)
+        except VersionConflict as exc:
+            await savepoint.rollback()
+            return {"wp_code": wp_code, "status": "conflict",
+                    "reason": f"条目 {exc.target.locator.get('item')} 刚被其他人修改，下次刷新再关联"}
+        except BaseException:
+            await savepoint.rollback()
+            raise
+        await savepoint.commit()
+    await _save_provenance(db, project_id, year, wp_code, records, triggered_by)
+    return {"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
+            "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0)}
+
+
+def _provenance_records(wp_id, item, entry, block, rows, members):
+    out = []
+    normalize = NORMALIZERS[entry["detail"].get("normalizer", "identity")]
+    detail_item = entry["detail"]["item_id"]
+    for row in rows:
+        group = normalize(row.get("category"))
+        if row.get("isSubtotal") or row.get("detailMissing"):
+            continue
+        inputs = [
+            {"kind": "WP_ROW", "key": str(m.get("name") or m.get("category") or m.get("rowId") or "")[:500] or "明细行",
+             "value": {k: _pick(m, c) for k, c in block["sums"].items()},
+             "source_ref": f"wp:{wp_id}:{detail_item}:{m.get('rowId')}:row" if m.get("rowId") else f"wp:{wp_id}:{detail_item}"}
+            for m in members.get(group, [])
+        ]
+        out.append((f"wp:{wp_id}:{item}:{row.get('rowId')}:detailAudited", row.get("detailAudited"), inputs, group))
+    return out
+
+
+async def _save_provenance(db, project_id, year, wp_code, records, triggered_by) -> None:
+    from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
+    from app.services.formula_provenance import definition_identity
+
+    if not records:
+        return
+    try:
+        async with db.begin_nested():
+            identity = definition_identity(
+                version=1, layer="system", kind="wp_linkage", source_id=f"wp_table_linkage:{wp_code}",
+                snapshot={"wp_code": wp_code, "rule": "审定表分组行明细合计 = 明细表同分组行金额之和"},
+            )
+            prior = await _existing(db, project_id, year, [r[0] for r in records])
+            run_id = await _create_run(db, project_id, year, "wp", "table_linkage", triggered_by,
+                                       {"wp_code": wp_code, "rows": len(records)})
+            built = [build_record(key, "detailAudited", value, inputs, prior.get(key), run_id=run_id,
+                                  computed_by=triggered_by, domain="wp", identity=identity)
+                     for key, value, inputs, _group in records]
+            await upsert_values(db, project_id, year, run_id, built)
+    except Exception as exc:  # noqa: BLE001 —— 来源记录失败不影响关联写入
+        logger.warning("底稿关联来源记录失败 %s: %s", wp_code, exc)
+
+
+async def run_linkage(
+    db: AsyncSession, project_id: uuid.UUID, year: int, *, codes: list[str] | None = None,
+    triggered_by: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    results = []
+    for code in codes or linked_codes():
+        try:
+            results.append(await link_workpaper(db, project_id, year, code, triggered_by=triggered_by))
+        except Exception as exc:  # noqa: BLE001 —— 单码失败不影响其他码
+            logger.exception("底稿关联失败 %s", code)
+            results.append({"wp_code": code, "status": "failed", "reason": f"{type(exc).__name__}：{str(exc)[:200]}"})
+    counts: dict[str, int] = defaultdict(int)
+    for r in results:
+        counts[r["status"]] += 1
+    return {"linked_codes": len(results), "counts": dict(counts), "results": results}
+
+
+async def on_workpaper_saved(payload: Any) -> None:
+    """明细表保存后关联本底稿（R5.3）；只处理已登记的码，失败只记日志。"""
+    extra = getattr(payload, "extra", None) or {}
+    project_id, year = getattr(payload, "project_id", None), getattr(payload, "year", None)
+    code = str(extra.get("wp_code") or "").split("-")[0].strip().upper()
+    wp_id = extra.get("wp_id")
+    if not project_id or not year or code not in load_registry() or not wp_id:
+        return
+    from app.core.database import async_session
+
+    try:
+        async with async_session() as db:
+            result = await link_workpaper(db, project_id, int(year), code, wp_id=uuid.UUID(str(wp_id)),
+                                          triggered_by=getattr(payload, "actor_id", None))
+            await db.commit()
+    except Exception:  # noqa: BLE001
+        logger.exception("底稿保存后关联失败 project=%s wp=%s", project_id, wp_id)
+        return
+    await _refresh_notes_if_linked(payload, [result], "WORKPAPER_SAVED")
+
+
+async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], source_event: str) -> None:
+    """关联写了审定表 ⇒ 附注跟着刷新（审定表 → 披露子表 → 附注）；否则什么都不做。"""
+    if not any((r or {}).get("status") == "linked" for r in results):
+        return
+    from app.services.formula_push.triggers import _as_uuid, enqueue_note_refresh
+
+    await enqueue_note_refresh(_as_uuid(payload.project_id), int(payload.year),
+                               actor_id=_as_uuid(getattr(payload, "actor_id", None)), source_event=source_event)
+
+
+#: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
+ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",)}
+
+
+async def on_adjustment_changed(payload: Any) -> None:
+    """调整分录审批通过 / 撤回复核：命中科目的底稿重新关联（审定表 AJE / RJE 跟着变）；失败只记日志。"""
+    project_id, year = getattr(payload, "project_id", None), getattr(payload, "year", None)
+    if not project_id or not year:
+        return
+    extra = getattr(payload, "extra", None) or {}
+    touched = [str(c) for c in (getattr(payload, "account_codes", None) or extra.get("account_codes") or [])]
+    codes = [code for code, prefixes in ADJUSTMENT_LINKED.items()
+             if code in load_registry() and (not touched or any(t.startswith(p) for t in touched for p in prefixes))]
+    if not codes:
+        return
+    from app.core.database import async_session
+
+    try:
+        async with async_session() as db:
+            outcome = await run_linkage(db, project_id, int(year), codes=codes,
+                                        triggered_by=getattr(payload, "actor_id", None))
+            await db.commit()
+    except Exception:  # noqa: BLE001
+        logger.exception("调整变化后关联失败 project=%s codes=%s", project_id, codes)
+        return
+    await _refresh_notes_if_linked(payload, outcome.get("results") or [], "ADJUSTMENT_CHANGED")
+
+
+_REGISTERED: set[int] = set()
+
+
+def register_linkage_handlers(event_bus: Any) -> None:
+    from app.models.audit_platform_schemas import EventType
+
+    if id(event_bus) in _REGISTERED:
+        return
+    event_bus.subscribe(EventType.WORKPAPER_SAVED, on_workpaper_saved)
+    for event in (EventType.ADJUSTMENT_APPROVED, EventType.ADJUSTMENT_REVIEW_REVOKED):
+        event_bus.subscribe(event, on_adjustment_changed)
+    _REGISTERED.add(id(event_bus))

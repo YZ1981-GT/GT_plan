@@ -157,6 +157,10 @@ def register_report_routers(app: FastAPI) -> None:
     from app.routers.formula_push import global_router as formula_push_global_router
     app.include_router(formula_push_global_router, tags=["formula-push"])
 
+    # ═══ formula-hub-data-chain-closure：公式管理数据中枢（链路状态 / 来源 / 统一刷新 / 表间关联） ═══
+    from app.routers.formula_hub import router as formula_hub_router
+    app.include_router(formula_hub_router, tags=["formula-hub"])
+
     # ═══ §106. disclosure-note-doc-upload-and-batch-fill：附注内容模板与正文批量导入 ═══
     from app.routers.note_content_templates import router as note_ct_router
     app.include_router(note_ct_router, tags=["note-content-templates"])

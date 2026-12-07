@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.services.formula_settings.definitions import exec_view
 
-ProvenanceDomain = Literal["report", "note", "push"]
+#: tb / adjustment / wp：spec formula-hub-data-chain-closure R2（试算表分量、调整列、底稿格，入 formula_value_provenance）
+ProvenanceDomain = Literal["report", "note", "push", "tb", "adjustment", "wp"]
 ProvenanceValueSlot = Literal["current", "prior", "opening", "adjustment"]
 ProvenanceValueState = Literal[
     "auto", "manual", "locked", "kept", "pending_confirm", "failed"

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "_doc": "D~N 底稿明细表 → 审定表行关联注册表（spec formula-hub-data-chain-closure R5）。引擎 backend/app/services/formula_hub/table_linkage.py。字段名均现读前端组合函数确认，改动须同步前端。",
+  "entries": [
+    {
+      "wp_code": "D1",
+      "_source": "前端 d1AdjudicationModel.syncD1DerivedIntoRows（原值 ← D1-2 D1-cat-rows 按票据种类；坏账 ← D1-4 D1-bd-notetype-rows；落 D1-adj-rows，逐格四态不覆盖人工值）；后端逐函数移植于 formula_hub/linkage_d1.py，夹具 d1_adjudication_sync_parity.json 对拍",
+      "handler": "d1_adjudication",
+      "detail_items": ["D1-cat-rows", "D1-bd-notetype-rows"],
+      "audited_items": ["D1-adj-rows"]
+    },
+    {
+      "wp_code": "H1",
+      "_source": "前端 useH1Adjudication（H1-1-cost/dep/impair-rows）+ useH1CrossSheet（H1-2-rows 字段）；分类归一同 h1CategoryClassify.normalizeFaCategory",
+      "detail": {"item_id": "H1-2-rows", "group_field": "category", "normalizer": "fa_category"},
+      "row_template": {"beginBalance": 0, "debit": 0, "credit": 0, "endBalance": 0, "unadjusted": 0,
+                       "aje": 0, "rje": 0, "audited": 0, "isSubtotal": false, "isEditable": true},
+      "empty_fields": ["beginBalance", "debit", "credit", "unadjusted", "aje", "rje"],
+      "derive": {"audited": ["unadjusted", "aje", "rje"]},
+      "blocks": [
+        {"item_id": "H1-1-cost-rows", "row_id_prefix": "row-c-",
+         "sums": {"detailAudited": ["costEndAud", "originalCostEnd"], "detailUnadjusted": ["originalCostEnd"],
+                  "detailBegin": ["originalCostBegin"]},
+         "fill_empty": {"unadjusted": "detailUnadjusted", "beginBalance": "detailBegin"}},
+        {"item_id": "H1-1-dep-rows", "row_id_prefix": "row-d-",
+         "sums": {"detailAudited": ["depEndAud", "accDepEnd"], "detailUnadjusted": ["accDepEnd"],
+                  "detailBegin": ["accDepBegin"]},
+         "fill_empty": {"unadjusted": "detailUnadjusted", "beginBalance": "detailBegin"}},
+        {"item_id": "H1-1-impair-rows", "row_id_prefix": "row-i-",
+         "sums": {"detailAudited": ["impairEndAud", "impairmentEnd"], "detailUnadjusted": ["impairmentEnd"],
+                  "detailBegin": ["impairmentBegin"]},
+         "fill_empty": {"unadjusted": "detailUnadjusted", "beginBalance": "detailBegin"}}
+      ]
+    },
+    {
+      "wp_code": "I1",
+      "_source": "前端 useI1Adjudication（I1-adj-cost/amort/impair-rows，小计行存于行清单）+ fillFromDetail（I1-2-rows 字段与「未审带入」口径：期初 / 增加 / 减少 / 期末，未审数 = 期末）",
+      "detail": {"item_id": "I1-2-rows", "group_field": "category", "group_fallback_fields": ["type"],
+                 "group_default": "其他", "normalizer": "identity"},
+      "row_template": {"beginBalance": 0, "increase": 0, "decrease": 0, "endBalance": 0, "unadjusted": 0,
+                       "aje": 0, "rje": 0, "audited": 0, "isSubtotal": false, "isEditable": true},
+      "empty_fields": ["beginBalance", "increase", "decrease", "unadjusted", "aje", "rje"],
+      "derive": {"audited": ["unadjusted", "aje", "rje"]},
+      "blocks": [
+        {"item_id": "I1-adj-cost-rows", "row_id_prefix": "row-c-",
+         "sums": {"detailAudited": ["auditedCostEnd", "costEnd"], "detailUnadjusted": ["costEnd"],
+                  "detailBegin": ["costBegin"], "detailIncrease": ["costIncrease"], "detailDecrease": ["costDecrease"]},
+         "fill_empty": {"beginBalance": "detailBegin", "increase": "detailIncrease", "decrease": "detailDecrease",
+                        "endBalance": "detailUnadjusted", "unadjusted": "detailUnadjusted"}},
+        {"item_id": "I1-adj-amort-rows", "row_id_prefix": "row-a-",
+         "sums": {"detailAudited": ["auditedAccAmortEnd", "accAmortEnd"], "detailUnadjusted": ["accAmortEnd"],
+                  "detailBegin": ["accAmortBegin"], "detailIncrease": ["amortProvision"], "detailDecrease": ["amortTransferOut"]},
+         "fill_empty": {"beginBalance": "detailBegin", "increase": "detailIncrease", "decrease": "detailDecrease",
+                        "endBalance": "detailUnadjusted", "unadjusted": "detailUnadjusted"}},
+        {"item_id": "I1-adj-impair-rows", "row_id_prefix": "row-i-",
+         "sums": {"detailAudited": ["auditedImpairmentEnd", "impairmentEnd"], "detailUnadjusted": ["impairmentEnd"],
+                  "detailBegin": ["impairmentBegin"], "detailIncrease": ["impairmentProvision"],
+                  "detailDecrease": ["impairmentReversal"]},
+         "fill_empty": {"beginBalance": "detailBegin", "increase": "detailIncrease", "decrease": "detailDecrease",
+                        "endBalance": "detailUnadjusted", "unadjusted": "detailUnadjusted"}}
+      ]
+    }
+  ]
+}

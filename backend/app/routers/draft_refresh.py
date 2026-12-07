@@ -1,4 +1,4 @@
-"""全局一键刷新统一入口（合伙人专属，Global_Refresh）.
+"""公式运行时应用入口（原「全局一键刷新」；2026-12-07 起为本项目编辑级成员可用，统一刷新入口见 formula_hub）.
 
 公式管理库（formula-management-library）Task 5.5 / 设计 Components §1 与 §13。
 formula-runtime-convergence Task 15: 收敛路由权限与 API 契约 [Req 10,12,13｜P13,P15]。
@@ -41,7 +41,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.deps import assert_project_permission, require_role
+from app.deps import assert_project_permission, get_current_user
 from app.models.core import User
 from app.schemas.formula_runtime import (
     DraftRefreshRequest,
@@ -74,13 +74,16 @@ router = APIRouter(
 # 配置级可逆）；**刻意不放开 auditor/readonly** —— 全局刷新会批量改写全项目
 # 底稿/报表/附注初稿，审计助理不应有此权限（测试 test_auditor_stays_denied 钉死）。
 PARTNER_ROLES = ["partner", "signing_partner", "admin"]
+# 🔴 spec formula-hub-data-chain-closure R1.2 / R1.5（用户 2026-12-07 拍板「放给项目成员」）：
+# 刷新改为本项目编辑级成员可用（路由内 assert_project_permission(edit)），本常量不再用于门禁，
+# 只保留给引用它的历史测试与审计登记；统一刷新的唯一入口见 routers/formula_hub.py。
 
 
 @router.post("/draft-refresh", response_model=DraftRefreshResponse)
 async def one_click_draft_refresh(
     body: DraftRefreshRequest,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_role(PARTNER_ROLES)),
+    _user: User = Depends(get_current_user),
 ) -> DraftRefreshResponse:
     """全局一键刷新统一入口（合伙人专属，Global_Refresh，公式管理库 Req 1）。
 
@@ -208,7 +211,7 @@ async def one_click_draft_refresh(
 async def rollback_draft_refresh(
     run_id: UUID,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_role(PARTNER_ROLES)),
+    _user: User = Depends(get_current_user),
 ) -> RollbackResponse:
     """回滚指定 Execution_Run（合伙人专属）。
 

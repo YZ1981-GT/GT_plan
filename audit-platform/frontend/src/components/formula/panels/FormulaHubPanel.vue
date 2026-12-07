@@ -1,0 +1,242 @@
+<template>
+  <div class="gt-fhub" data-testid="formula-hub-panel">
+    <!-- 一、链路状态 -->
+    <div class="gt-fhub-section">
+      <div class="gt-fhub-title">
+        <span>🔗 数据链路（四表 → 未审 → 调整 → 审定 → 报表 → 底稿 → 附注）</span>
+        <el-button size="small" link type="primary" :loading="statusLoading" @click="loadStatus">刷新状态</el-button>
+      </div>
+      <el-alert v-if="statusError" :title="statusError" type="warning" :closable="false" show-icon />
+      <div class="gt-fhub-chain">
+        <div v-for="s in stages" :key="s.stage" class="gt-fhub-stage" :class="{ 'is-warn': (s.stale || s.pending) && s.available, 'is-bad': !s.available }"
+          :data-testid="`hub-stage-${s.stage}`">
+          <div class="gt-fhub-stage-name">{{ s.label }}</div>
+          <div class="gt-fhub-stage-sum">{{ s.summary }}</div>
+          <div v-if="s.last_run" class="gt-fhub-stage-run">最近：{{ fmtTime(s.last_run.at) }} · {{ s.last_run.status }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 二、统一刷新 -->
+    <div class="gt-fhub-section">
+      <div class="gt-fhub-title"><span>🔄 统一刷新（唯一刷新入口，后台执行，可离开页面）</span></div>
+      <el-checkbox-group v-model="pickedSteps" :disabled="!canEdit || hub.running.value" class="gt-fhub-steps">
+        <el-checkbox v-for="s in hub.steps.value" :key="s.key" :value="s.key" :label="s.key" :data-testid="`hub-step-${s.key}`">
+          {{ s.label }}<span v-if="s.depends_on.length" class="gt-fhub-dep">（依赖 {{ s.depends_on.map(stepLabel).join('、') }}）</span>
+        </el-checkbox>
+      </el-checkbox-group>
+      <div v-if="pickedSteps.includes('apply_runtime')" class="gt-fhub-scopes">
+        <span class="gt-fhub-dep">公式运行时范围：</span>
+        <el-checkbox-group v-model="pickedScopes" :disabled="hub.running.value">
+          <el-checkbox v-for="s in runtimeScopes" :key="s.key" :value="s.key" :label="s.key">{{ s.label }}</el-checkbox>
+        </el-checkbox-group>
+        <el-checkbox v-model="confirmOverwrite" :disabled="hub.running.value">确认覆盖团队人工编辑单元</el-checkbox>
+      </div>
+      <div class="gt-fhub-actions">
+        <el-button type="primary" size="small" :disabled="!canEdit || !pickedSteps.length || hub.running.value"
+          :loading="hub.submitting.value" data-testid="hub-refresh-submit" @click="onSubmit">开始刷新</el-button>
+        <span v-if="!canEdit" class="gt-fhub-dep">需要本项目编辑权限</span>
+        <span v-if="hub.error.value" class="gt-fhub-err">{{ hub.error.value }}</span>
+      </div>
+      <div v-if="hub.job.value" class="gt-fhub-job" data-testid="hub-job">
+        <el-progress :percentage="percent" :status="jobProgressStatus" :stroke-width="10" />
+        <div class="gt-fhub-dep">{{ jobText }}</div>
+        <el-table v-if="stepRows.length" :data="stepRows" size="small" border class="gt-fhub-step-table">
+          <el-table-column prop="label" label="步骤" min-width="220" />
+          <el-table-column label="结果" width="90" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" :type="statusMeta(row.status).type">{{ statusMeta(row.status).text }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="说明" min-width="240" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.error || row.reason || summaryText(row.summary) }}</template>
+          </el-table-column>
+          <el-table-column label="耗时" width="80" align="right">
+            <template #default="{ row }">{{ row.duration_ms != null ? `${(row.duration_ms / 1000).toFixed(1)}s` : '' }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- 三、查来源 -->
+    <div class="gt-fhub-section">
+      <div class="gt-fhub-title"><span>🔎 查试算表科目来源</span></div>
+      <div class="gt-fhub-actions">
+        <el-input v-model="lookupCode" size="small" placeholder="标准科目码，如 1122" style="width: 160px" />
+        <el-select v-model="lookupComponent" size="small" style="width: 120px">
+          <el-option v-for="c in COMPONENTS" :key="c.value" :label="c.label" :value="c.value" />
+        </el-select>
+        <el-input v-model="lookupCompany" size="small" placeholder="公司编码" style="width: 90px" />
+        <el-button size="small" :disabled="!lookupCode.trim()" data-testid="hub-lookup" @click="onLookup">查来源</el-button>
+      </div>
+      <FormulaValueSourcePanel :project-id="projectId" :year="year" :target="sourceTarget" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+/**
+ * 公式管理「数据链路」页签（spec formula-hub-data-chain-closure R1 / R3 / R4）：
+ * 链路状态 + 唯一统一刷新入口 + 来源追溯。逻辑都在本组件与 useFormulaHubRefresh，公式管理弹窗只挂载。
+ */
+import { computed, onMounted, ref, watch } from 'vue'
+import { api } from '@/services/apiProxy'
+import { draftRefresh, formulaHub } from '@/services/apiPaths/formula'
+import FormulaValueSourcePanel from './FormulaValueSourcePanel.vue'
+import {
+  HUB_STEP_STATUS, useFormulaHubRefresh, type HubStepResult, type ValueSourceTarget,
+} from '../composables/useFormulaHubRefresh'
+
+const props = defineProps<{
+  projectId?: string
+  year?: number | null
+  canEdit?: boolean
+  /** 公式管理选中行对应的值（报表行 / 附注格等），面板据此显示来源 */
+  target?: ValueSourceTarget | null
+}>()
+const emit = defineEmits<{ (e: 'refreshed'): void }>()
+
+const projectIdRef = computed(() => props.projectId)
+const yearRef = computed(() => props.year ?? null)
+const hub = useFormulaHubRefresh(projectIdRef, yearRef)
+
+interface Stage { stage: string; label: string; available: boolean; summary?: string; stale?: number; pending?: number;
+  last_run?: { at?: string | null; status?: string } | null }
+const stages = ref<Stage[]>([])
+const statusLoading = ref(false)
+const statusError = ref('')
+const pickedSteps = ref<string[]>([])
+const pickedScopes = ref<string[]>([])
+const runtimeScopes = ref<Array<{ key: string; label: string }>>([])
+const confirmOverwrite = ref(false)
+const lookupCode = ref('')
+const lookupCompany = ref('001')
+const lookupComponent = ref('audited')
+const manualTarget = ref<ValueSourceTarget | null>(null)
+const COMPONENTS = [
+  { value: 'audited', label: '审定数' }, { value: 'unadjusted', label: '未审数' },
+  { value: 'aje', label: '审计调整' }, { value: 'rje', label: '重分类调整' }, { value: 'wp_adjustment', label: '底稿调整' },
+]
+
+const sourceTarget = computed(() => manualTarget.value || props.target || null)
+const percent = computed(() => {
+  const j = hub.job.value
+  if (!j || !j.progress_total) return j && ['succeeded', 'failed'].includes(j.status) ? 100 : 0
+  return Math.min(100, Math.round((j.progress_current / j.progress_total) * 100))
+})
+const jobProgressStatus = computed(() => {
+  const s = hub.job.value?.result_ref?.status || hub.job.value?.status
+  if (s === 'failed') return 'exception'
+  if (s === 'partially_failed') return 'warning'
+  if (s === 'completed' || s === 'succeeded') return 'success'
+  return undefined
+})
+const jobText = computed(() => {
+  const j = hub.job.value
+  if (!j) return ''
+  if (j.status === 'failed') return `刷新失败：${j.error_message || '未知原因'}`
+  if (j.status === 'succeeded') {
+    const r = j.result_ref?.status
+    return r === 'completed' ? '刷新完成' : r === 'partially_failed' ? '刷新完成，部分步骤失败（见下表）' : '刷新结束，所有步骤都未成功'
+  }
+  return j.progress_message || '排队中…'
+})
+const stepRows = computed(() => {
+  const res = hub.stepResults.value as Record<string, HubStepResult>
+  const order = hub.job.value?.result_ref?.order || Object.keys(res)
+  return order.map((k) => ({ key: k, ...res[k] })).filter((r) => r.label)
+})
+
+function stepLabel(key: string): string {
+  return hub.steps.value.find((s) => s.key === key)?.label || key
+}
+function statusMeta(status: string) {
+  return HUB_STEP_STATUS[status] || { text: status, type: 'info' as const }
+}
+function summaryText(summary: Record<string, unknown> | undefined): string {
+  if (!summary) return ''
+  const parts: string[] = []
+  for (const [k, v] of Object.entries(summary)) {
+    if (v == null || typeof v === 'object') continue
+    parts.push(`${k}: ${v}`)
+    if (parts.length >= 4) break
+  }
+  return parts.join('，')
+}
+function fmtTime(iso?: string | null): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-CN', { hour12: false })
+}
+
+async function loadStatus(): Promise<void> {
+  if (!props.projectId) return
+  statusLoading.value = true
+  statusError.value = ''
+  try {
+    const params = props.year != null ? { year: props.year } : {}
+    const data: any = await api.get(formulaHub.chainStatus(props.projectId), { params, _silent: true } as any)
+    stages.value = Array.isArray(data?.stages) ? data.stages : []
+  } catch (e: any) {
+    statusError.value = e?.response?.status === 403 ? '无权查看本项目链路状态' : '链路状态读取失败'
+  } finally {
+    statusLoading.value = false
+  }
+}
+
+async function loadRuntimeScopes(): Promise<void> {
+  if (!props.projectId || props.year == null) return
+  try {
+    const data: any = await api.get(draftRefresh.scopes, { params: { project_id: props.projectId, year: props.year }, _silent: true } as any)
+    runtimeScopes.value = (data?.items || []).filter((i: any) => i.key !== 'report').map((i: any) => ({ key: i.key, label: i.label }))
+  } catch {
+    runtimeScopes.value = []
+  }
+}
+
+async function onSubmit(): Promise<void> {
+  const job = await hub.submit({ steps: pickedSteps.value, runtimeScopes: pickedScopes.value, confirmOverwrite: confirmOverwrite.value })
+  if (job) void loadStatus()
+}
+
+function onLookup(): void {
+  const code = lookupCode.value.trim()
+  const company = lookupCompany.value.trim() || '001'
+  const domain = ['aje', 'rje'].includes(lookupComponent.value) ? 'adjustment' : 'tb'
+  manualTarget.value = { domain, key: `${domain}:${company}:${code}:${lookupComponent.value}`, label: `${code} ${lookupComponent.value}` }
+}
+
+watch(() => props.target, () => { manualTarget.value = null })
+watch(() => hub.job.value?.status, (s, old) => {
+  if (s === 'succeeded' && old && old !== 'succeeded') {
+    void loadStatus()
+    emit('refreshed')
+  }
+})
+
+onMounted(async () => {
+  await Promise.all([loadStatus(), hub.loadSteps().catch(() => undefined), loadRuntimeScopes()])
+  pickedSteps.value = hub.steps.value.filter((s) => s.default).map((s) => s.key)
+  await hub.resume().catch(() => undefined)
+})
+</script>
+
+<style scoped>
+.gt-fhub { padding: 4px 12px 12px; }
+.gt-fhub-section { margin-bottom: 14px; }
+.gt-fhub-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600;
+  font-size: var(--gt-font-size-sm); margin-bottom: 8px; }
+.gt-fhub-chain { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.gt-fhub-stage { border: 1px solid var(--gt-color-border-light); border-radius: 6px; padding: 6px 8px; min-height: 64px; }
+.gt-fhub-stage.is-warn { border-color: var(--gt-color-wheat); }
+.gt-fhub-stage.is-bad { border-color: var(--gt-color-danger); }
+.gt-fhub-stage-name { font-weight: 600; font-size: var(--gt-font-size-xs); }
+.gt-fhub-stage-sum, .gt-fhub-stage-run { font-size: 11px; color: var(--gt-color-text-secondary); line-height: 1.5; }
+.gt-fhub-steps { display: flex; flex-direction: column; gap: 2px; }
+.gt-fhub-dep { font-size: 11px; color: var(--gt-color-text-tertiary); }
+.gt-fhub-err { font-size: var(--gt-font-size-xs); color: var(--gt-color-danger); }
+.gt-fhub-scopes { margin: 6px 0 0 20px; }
+.gt-fhub-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.gt-fhub-job { margin-top: 8px; }
+.gt-fhub-step-table { margin-top: 6px; }
+</style>

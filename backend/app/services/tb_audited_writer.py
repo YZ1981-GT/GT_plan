@@ -223,6 +223,14 @@ async def write_audited_row(session: AsyncSession, row: TrialBalance, audited_am
         .where(TrialBalance.id == row.id, TrialBalance.is_deleted.is_(False))
         .values(**values, updated_at=now)
     )
+    # 值来源入库（spec formula-hub-data-chain-closure R2）：保存点隔离，失败不影响写入
+    from app.services.formula_hub.value_provenance import record_tb_components
+
+    await record_tb_components(
+        session, row.project_id, int(row.year), company_code=str(row.company_code),
+        account_codes=[str(row.standard_account_code)], components=("wp_adjustment", "audited"),
+        trigger="audited_table_runtime", publish_sources={str(row.standard_account_code): "公式运行时审定表"},
+    )
 
 
 async def publish_rows(
@@ -245,6 +253,7 @@ async def publish_rows(
     result = PublishRowsResult()
     publish_time = datetime.now(timezone.utc)
     seen: set[str] = set()
+    published_companies: dict[str, list[str]] = {}
 
     for raw_row in rows:
         account_code, audited_amount = _row_values(raw_row)
@@ -324,10 +333,20 @@ async def publish_rows(
                     published_at=publish_time,
                 )
             )
+            published_companies.setdefault(str(target.company_code), []).append(account_code)
         else:
             result.skipped.append(
                 PublishRowSkip(account_code, "目标行在发布期间已删除或不存在")
             )
 
     await session.flush()
+    # 值来源入库（spec formula-hub-data-chain-closure R2）：底稿调整记发布来源，审定数记四个分量
+    from app.services.formula_hub.value_provenance import record_tb_components
+
+    for company_code, codes in published_companies.items():
+        await record_tb_components(
+            session, project_id, year, company_code=company_code, account_codes=codes,
+            components=("wp_adjustment", "audited"), trigger="publish_to_tb",
+            publish_sources={code: source for code in codes},
+        )
     return result

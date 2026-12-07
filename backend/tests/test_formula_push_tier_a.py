@@ -174,7 +174,9 @@ class TestTierARegistration:
         """规则清单全部通过校验；Tier A 7 码至少 8 条底稿规则。"""
         rules = load_rules()
         assert len(rules) >= 56
-        tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"]
+        # 只数试算表锚点公式规则（D1 另有披露表子表派生规则，见 test_formula_push_batch_e_note / formula_hub 用例）
+        tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"
+                           and r.source.kind == "formula"]
         assert len(tier_a_wp_rules) == 8
 
 
@@ -193,8 +195,8 @@ class TestAnchorPushParity:
         code_rules = rules_for(rules, wp_code=code)
         assert len(code_rules) >= 1, f"{code} 应至少有 1 条规则"
         for rule in code_rules:
-            if rule.stage == "note":
-                continue  # 附注规则不走 workpaper_targets，由 note_rows() 处理
+            if rule.stage == "note" or rule.source.kind != "formula":
+                continue  # 附注规则由 note_rows() 处理；派生规则（D1 披露表子表）不是试算表锚点
             targets, skips = binding.workpaper_targets(rule, {}, sources)
             assert len(skips) == 0, f"{rule.rule_id} 不应跳过: {skips}"
             assert len(targets) == 1, f"{rule.rule_id} 应恰好产生 1 个目标"
@@ -230,7 +232,7 @@ class TestSubtractionPrecision:
         binding = binding_for("D1")
         sources = _make_sources("D1")
         all_rules = rules_for(load_rules(), wp_code="D1")
-        rules = [r for r in all_rules if r.stage != "note"]
+        rules = [r for r in all_rules if r.stage != "note" and r.source.kind == "formula"]
         assert len(rules) == 1
         targets, skips = binding.workpaper_targets(rules[0], {}, sources)
         assert len(targets) == 1
@@ -328,8 +330,8 @@ class TestUnavailableSkip:
         sources = _make_sources(code, available=False)
         rules = rules_for(load_rules(), wp_code=code)
         for rule in rules:
-            if rule.stage == "note":
-                continue  # 附注规则不走 workpaper_targets
+            if rule.stage == "note" or rule.source.kind != "formula":
+                continue  # 附注规则不走 workpaper_targets；派生规则不取试算表
             targets, skips = binding.workpaper_targets(rule, {}, sources)
             assert targets == [], f"{rule.rule_id} 不应有目标（试算表不可用）"
             assert len(skips) >= 1

@@ -170,6 +170,7 @@
             <span class="formula-cell" title="审定=未审+AJE+RJE">{{ fmtAmt(row.audited) }}</span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="H1-2" />
       </el-table>
     </el-card>
 
@@ -272,6 +273,7 @@
             <span class="formula-cell" title="审定=未审+AJE+RJE">{{ fmtAmt(row.audited) }}</span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="H1-2" />
       </el-table>
     </el-card>
 
@@ -374,6 +376,7 @@
             <span class="formula-cell" title="审定=未审+AJE+RJE">{{ fmtAmt(row.audited) }}</span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="H1-2" />
       </el-table>
     </el-card>
 
@@ -681,6 +684,7 @@
 </template>
 
 <script setup lang="ts">
+import WpDetailLinkageColumns from '@/components/workpaper/common/WpDetailLinkageColumns.vue'
 import { ref, computed, inject, toRef } from 'vue'
 import { MagicStick, Download } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

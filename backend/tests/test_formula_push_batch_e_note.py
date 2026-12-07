@@ -1439,7 +1439,11 @@ def test_d1_note_rows_both_snapshots():
 
 
 def test_d1_note_rows_cat_only():
-    """只有分类快照、无坏账 → provision=None、book_value=None、对应 resolved=False。"""
+    """只有分类快照、无坏账 → 坏账准备取审定表坏账区（0），账面价值 = 余额（与披露表主表同口径）。
+
+    口径变更（spec formula-hub-data-chain-closure）：主表推送改读审定表 D1-1 模型，与离屏同步写出的披露表主表
+    同源；原先坏账缺失写 None、账面价值不出，附注主表与披露表不一致。
+    """
     entries = {
         "D1-cat-rows": _d1_cat_rows_json([
             _make_cat_row("fixed-bank", "银行承兑汇票", prior_unadj=100000),
@@ -1449,24 +1453,16 @@ def test_d1_note_rows_cat_only():
 
     assert len(rows) == 1
     bank = rows[0]
-    assert bank["end_balance"] == 100000.0
-    assert bank["end_balance_resolved"] is True
-    assert bank["prior_balance"] == 100000.0
-    assert bank["prior_balance_resolved"] is True
-    # 坏账缺失
-    assert bank["end_provision"] is None
-    assert bank["end_provision_resolved"] is False
-    assert bank["prior_provision"] is None
-    assert bank["prior_provision_resolved"] is False
-    # 账面价值也缺失（不用余额补）
-    assert bank["end_book_value"] is None
-    assert bank["end_book_value_resolved"] is False
-    assert bank["prior_book_value"] is None
-    assert bank["prior_book_value_resolved"] is False
+    assert (bank["end_balance"], bank["prior_balance"]) == (100000.0, 100000.0)
+    assert (bank["end_provision"], bank["prior_provision"]) == (0.0, 0.0)
+    assert (bank["end_book_value"], bank["prior_book_value"]) == (100000.0, 100000.0)
+    assert all(bank[f"{f}_resolved"] for f in
+               ("end_balance", "end_provision", "end_book_value",
+                "prior_balance", "prior_provision", "prior_book_value"))
 
 
 def test_d1_note_rows_bd_only():
-    """只有坏账快照、无分类 → balance=None、book_value=None。"""
+    """只有坏账快照、无分类 → 余额 0、坏账准备取坏账区、账面价值 = −坏账。"""
     entries = {
         "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
             _make_bd_notetype_row("fixed-bank", "银行承兑汇票小计", cur_unadj=50000),
@@ -1476,12 +1472,9 @@ def test_d1_note_rows_bd_only():
 
     assert len(rows) == 1
     bank = rows[0]
-    assert bank["end_balance"] is None
-    assert bank["end_balance_resolved"] is False
+    assert bank["end_balance"] == 0.0
     assert bank["end_provision"] == 50000.0
-    assert bank["end_provision_resolved"] is True
-    assert bank["end_book_value"] is None
-    assert bank["end_book_value_resolved"] is False
+    assert bank["end_book_value"] == -50000.0
 
 
 def test_d1_note_rows_empty_entries():
@@ -1544,16 +1537,17 @@ def test_d1_note_rows_with_aje_rje():
 
 
 def test_d1_note_rows_preserves_slug_order():
-    """行顺序由分类快照中首次出现的 slug 决定。"""
+    """行顺序与审定表 / 披露表主表一致：银行承兑、商业承兑两个固定行恒在前，其余按 D1-2 顺序。"""
     entries = {
         "D1-cat-rows": _d1_cat_rows_json([
+            _make_cat_row("dynamic-x1", "信用证", prior_unadj=300),
             _make_cat_row("fixed-commercial", "商业承兑汇票", prior_unadj=100),
             _make_cat_row("fixed-bank", "银行承兑汇票", prior_unadj=200),
         ]),
     }
     rows = _d1_note_rows_from_entries(entries)
 
-    assert [r["label"] for r in rows] == ["commercial", "bank"]
+    assert [r["label"] for r in rows] == ["bank", "commercial", "c-x1"]
 
 
 # ── TierAAnchorBinding.note_rows 代理测试 ────────────────────────────────
@@ -1729,3 +1723,4 @@ def test_d4_soe_section_differs_from_listed():
     assert d4_rule.target.sections.get("soe") == "八、64"
     # soe 章节号与 listed 不对称（62 vs 64）
     assert d4_rule.target.sections["listed"][-2:] != d4_rule.target.sections["soe"][-2:]
+

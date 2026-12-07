@@ -96,14 +96,15 @@ def summarize_push(result: Any, sections: list[str]) -> dict[str, dict[str, Any]
 
 
 async def _push(db: AsyncSession, project_id: UUID, year: int, codes: list[str],
-                user_id: UUID | None) -> tuple[Any | None, str | None]:
-    """经推送页同一提交包装执行推送；业务上不能推（年度不符等）回原因，不抛。"""
+                user_id: UUID | None, *, note_stage: bool = True) -> tuple[Any | None, str | None]:
+    """经推送页同一提交包装执行推送；业务上不能推（年度不符等）回原因，不抛。``note_stage=False`` 只推底稿。"""
     from app.services.formula_push import engine
 
     try:
         result = await engine.run_and_commit(
             db, project_id=project_id, year=year, trigger=engine.MANUAL, triggered_by=user_id, codes=codes,
             skip_note_followup=True,  # 刷新链路自己最后执行公式，不需要中间 follow-up（R20）
+            note_stage=note_stage,
         )
     except engine.PushActionError as exc:
         return None, str(exc)
@@ -111,6 +112,29 @@ async def _push(db: AsyncSession, project_id: UUID, year: int, codes: list[str],
         logger.warning("附注刷新：公式推送失败 project=%s year=%s: %s", project_id, year, exc, exc_info=True)
         return None, f"公式推送失败：{type(exc).__name__}: {exc}"
     return result, None
+
+
+async def _prepare_workpapers(db: AsyncSession, project_id: UUID, year: int, all_codes: set[str],
+                              push_codes: list[str], user_id: UUID | None) -> tuple[Any, dict[str, Any]]:
+    """附注推送前先让底稿自身是最新的：①已登记的明细 → 审定表关联 ②只推底稿规则（审定表 → 披露子表）。
+
+    都失败不阻断刷新（关联逐码隔离；推送失败回原因）。返回 ``(关联结果或 None, {ran, error})``。
+    """
+    from app.services.formula_hub import table_linkage
+
+    linkage = None
+    linked = sorted(c for c in all_codes if c in table_linkage.load_registry())
+    if linked:
+        try:
+            linkage = await table_linkage.run_linkage(db, project_id, year, codes=linked, triggered_by=user_id)
+        except Exception as exc:  # noqa: BLE001 —— 关联失败不影响刷新其余步骤
+            logger.warning("附注刷新：底稿关联失败 project=%s: %s", project_id, exc, exc_info=True)
+            linkage = {"error": f"{type(exc).__name__}: {exc}"}
+    if not push_codes:
+        return linkage, {"ran": False, "error": None}
+    await db.commit()  # 推送失败会整体回滚：先提交种子与关联，免得被连带撤销
+    result, error = await _push(db, project_id, year, push_codes, user_id, note_stage=False)
+    return linkage, {"ran": result is not None, "error": error}
 
 
 async def _workpaper_ids(db: AsyncSession, project_id: UUID, codes: list[str]) -> dict[str, str]:
@@ -324,6 +348,14 @@ async def pull_sections(
             db, project_id, {c for cs in by_section.values() for c in cs}, year=year,
         )
 
+    # 底稿表间关联（明细 → 审定表）+ 只推底稿（审定表 → 披露子表）：附注推送读的是推送前的底稿，
+    # 不先做这两步，审定数变化要晚一轮才进附注（spec formula-hub-data-chain-closure 复盘 D1 缺陷 3）
+    linkage, prepare_push = (None, {"ran": False, "error": None})
+    if phase != "push":
+        linkage, prepare_push = await _prepare_workpapers(
+            db, project_id, year, {c for cs in by_section.values() for c in cs}, codes, user_id,
+        )
+
     result, push_error = (None, None)
     if phase != "prepare" and codes:
         result, push_error = await _push(db, project_id, year, codes, user_id)
@@ -365,6 +397,8 @@ async def pull_sections(
         "phase": phase,
         "variant": variant,
         "detail_seed": detail_seed,
+        "linkage": linkage,
+        "prepare_push": prepare_push,
         "formulas": {
             "updated": sum(r["updated"] for r in formula_runs.values()),
             "sections": [s for s in target_sections if (formula_runs.get(s) or {}).get("updated")],

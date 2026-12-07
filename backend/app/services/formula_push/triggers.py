@@ -76,10 +76,11 @@ async def _push(
     *,
     wp_id: UUID | None = None,
     codes: Iterable[str] | None = None,
-) -> None:
+) -> Any | None:
     from app.core.database import async_session
     from app.services.formula_push.engine import PushActionError, run_and_commit
 
+    result = None
     try:
         async with async_session() as db:
             result = await run_and_commit(
@@ -99,6 +100,31 @@ async def _push(
     except Exception as exc:  # noqa: BLE001 — 事件副作用失败不冒泡；run_and_commit 已记 failed 运行记录
         logger.exception("formula_push[%s] 失败 project=%s year=%s", trigger, project_id, year)
         await _notify_failed(project_id, year, trigger, exc)
+    return result
+
+
+async def enqueue_note_refresh(project_id: UUID, year: int, *, actor_id: UUID | None, source_event: str) -> bool:
+    """底稿侧数据变了（关联写了审定表 / 推送写了披露子表）⇒ 排一次附注离屏刷新（准备 → 离屏 → 推送 → 公式）。
+
+    附注推送读的是推送前的底稿，同一次推送写的披露子表要等下一轮才进附注；排刷新把这一轮补上。失败只记日志。
+    """
+    try:
+        from app.core.database import async_session
+        from app.core.worker_wakeup import wake_worker
+        from app.services.note_headless_refresh_executor import enqueue_headless_refresh
+
+        async with async_session() as db:
+            queued = await enqueue_headless_refresh(db, project_id, int(year), actor_id=actor_id,
+                                                    source_event=source_event)
+            await db.commit()
+        if queued.get("error"):
+            logger.info("formula_push: 附注刷新未入队 project=%s：%s", project_id, queued["error"])
+            return False
+        wake_worker("platform_job_worker")
+        return True
+    except Exception:  # noqa: BLE001 —— 入队失败不影响保存
+        logger.warning("formula_push: 附注刷新入队异常 project=%s", project_id, exc_info=True)
+        return False
 
 
 async def _notify_failed(project_id: UUID, year: int, trigger: str, exc: BaseException) -> None:
@@ -239,7 +265,11 @@ async def on_workpaper_saved(payload: Any) -> None:
         main_code = _main_wp_code(raw_code)
     if main_code not in _watched_prefixes():
         return
-    await _push(project_id, int(year), "WORKPAPER_SAVED", wp_id=wp_id, codes={main_code})
+    result = await _push(project_id, int(year), "WORKPAPER_SAVED", wp_id=wp_id, codes={main_code})
+    # 这次推送写了披露子表（``*-disc-*``）：同一次推送的附注读的是写前值 ⇒ 排一次附注刷新
+    if result is not None and any("-disc-" in str(i) for i in (result.changed_items or [])):
+        await enqueue_note_refresh(project_id, int(year), actor_id=_as_uuid(getattr(payload, "actor_id", None)),
+                                   source_event="WORKPAPER_SAVED")
 
 
 _REGISTERED: set[int] = set()

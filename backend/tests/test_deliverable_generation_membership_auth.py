@@ -43,6 +43,7 @@ from app.models.base import PermissionLevel, ProjectUserRole
 from app.models.chain_execution import ChainExecution
 from app.models.phase13_models import WordExportTask
 from app.models.report_models import FinancialReport
+from app.services.formula_hub import refresh_jobs
 from app.routers import (
     chain_workflow, deliverable, deliverable_lineage, disclosure_notes, note_ai, note_export, word_export,
 )
@@ -140,6 +141,7 @@ def _stub_business(world: AuthzWorld) -> dict[str, ServiceStub]:
                                 started_at=None, completed_at=None)
     lineage = {"written": [], "rejected": [], "skipped": [], "failed": [], "refreshed": [], "messages": []}
     tasks, orch = word_export.ExportTaskService, type(chain_workflow.chain_orchestrator)
+    hub_job = {"job_id": EXEC, "status": "queued", "created": True, "steps": ["recalc_tb"]}
     targets = {
         "check_note_consistency": (note_consistency, "check_note_consistency", _INCONSISTENT),
         "get_job": (ExportJobService, "get_job", job),
@@ -169,8 +171,9 @@ def _stub_business(world: AuthzWorld) -> dict[str, ServiceStub]:
         "get_section_states": (deliverable_lineage.DeliverableSectionStateService, "get_section_states", []),
         "capability": (deliverable_lineage, "_require_capability", "ok"),
         "audit_log": (type(deliverable_lineage.audit_logger), "log_action", None),
-        "execute_full_chain": (orch, "execute_full_chain", execution),
-        "retry_execution": (orch, "retry_execution", execution),
+        # spec formula-hub-data-chain-closure R1.5：全链路 / 重试 / 批量执行都改建统一刷新任务
+        "execute_full_chain": (refresh_jobs, "enqueue_refresh", hub_job),
+        "retry_execution": (refresh_jobs, "retry_failed_steps", hub_job),
         "get_execution_history": (orch, "get_execution_history", []),
     }
     return {key: world.stub(owner, attr, returns=value) for key, (owner, attr, value) in targets.items()}

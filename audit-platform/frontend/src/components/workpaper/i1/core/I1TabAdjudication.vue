@@ -313,6 +313,7 @@
             </span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="I1-2" />
         <el-table-column label="变动额" min-width="100" align="right">
           <template #header>
             <el-tooltip content="变动额 = 期末审定 − 期初（对齐 Excel 比较列）" placement="top">
@@ -447,6 +448,7 @@
             </span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="I1-2" />
       
         <el-table-column label="变动额" min-width="100" align="right">
           <template #default="{ row }">
@@ -578,6 +580,7 @@
             </span>
           </template>
         </el-table-column>
+        <WpDetailLinkageColumns detail-code="I1-2" />
       
         <el-table-column label="变动额" min-width="100" align="right">
           <template #default="{ row }">
@@ -820,6 +823,7 @@
 </template>
 
 <script setup lang="ts">
+import WpDetailLinkageColumns from '@/components/workpaper/common/WpDetailLinkageColumns.vue'
 import { inject, ref, computed, toRef, onMounted, onBeforeUnmount, type ComputedRef, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {

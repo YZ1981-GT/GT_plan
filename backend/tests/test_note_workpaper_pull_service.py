@@ -130,6 +130,12 @@ def stubs(monkeypatch):
         return []
 
     monkeypatch.setattr(seed, "seed_empty_details", no_seed)
+
+    async def fake_prepare(db, project_id, year, all_codes, push_codes, user_id):
+        calls["prepare"] = (sorted(all_codes), list(push_codes))
+        return {"counts": {"linked": 1}}, {"ran": True, "error": None}
+
+    monkeypatch.setattr(svc, "_prepare_workpapers", fake_prepare)
     return calls
 
 
@@ -146,6 +152,8 @@ async def test_pull_pushes_exactly_the_section_workpapers(stubs):
     assert row["section"] == "八、42" and row["written"] == 1 and row["formula_updated"] == 2
     assert row["wp_ids"] == {"K3": "wp-K3", "L2": "wp-L2", "M1": "wp-M1"}
     assert out["push"]["ran"] is True and out["push"]["written"] == 1
+    assert stubs["prepare"] == (["K3", "L2", "M1"], ["K3", "L2", "M1"]), "推送附注前先关联 + 只推底稿"
+    assert out["linkage"] == {"counts": {"linked": 1}} and out["prepare_push"]["ran"] is True
     assert out["applicable_standards"] == ["soe_standalone"] and out["variant"] == "soe"
     assert "other" not in stubs and out["section_states"] == {}, "单章节刷新：注册表外的章节不在本次范围"
 
@@ -192,6 +200,11 @@ async def test_push_refusal_is_reported_not_raised(monkeypatch):
     monkeypatch.setattr(svc, "_applicable_standards", nothing)
     monkeypatch.setattr(svc, "_apply_note_formulas", nothing)
     monkeypatch.setattr(engine, "run_and_commit", refuse)
+
+    async def no_prepare(*_a, **_k):
+        return None, {"ran": False, "error": None}
+
+    monkeypatch.setattr(svc, "_prepare_workpapers", no_prepare)
     out = await svc.pull_sections(_Db(SimpleNamespace(template_type="soe")), PID, 2025,
                                   sections=["八、5"], user_id=None)
     assert out["push"]["ran"] is False
@@ -259,3 +272,47 @@ async def test_push_crash_is_reported_not_raised(monkeypatch):
     monkeypatch.setattr(engine, "run_and_commit", boom)
     result, error = await svc._push(object(), PID, 2025, ["D2"], None)
     assert result is None and "连接中断" in error
+
+
+@pytest.mark.asyncio
+async def test_prepare_links_registered_codes_then_pushes_workpapers_only(monkeypatch):
+    """附注推送前：已登记关联的码先跑明细 → 审定表，再只推底稿（审定表 → 披露子表），不写附注。"""
+    from app.services.formula_hub import table_linkage
+    from app.services.formula_push import engine
+
+    seen: dict = {}
+
+    async def fake_linkage(db, project_id, year, *, codes=None, triggered_by=None):
+        seen["linkage"] = list(codes)
+        return {"counts": {"linked": 1}}
+
+    async def fake_run(db, **kwargs):
+        seen["run"] = (kwargs["codes"], kwargs["note_stage"], db.committed)
+        return RunResult(project_id=PID, year=2025, trigger="manual")
+
+    class _CommitDb:
+        committed = 0
+
+        async def commit(self):
+            self.committed += 1
+
+    monkeypatch.setattr(table_linkage, "load_registry", lambda: {"D1": {}})
+    monkeypatch.setattr(table_linkage, "run_linkage", fake_linkage)
+    monkeypatch.setattr(engine, "run_and_commit", fake_run)
+    linkage, prep = await svc._prepare_workpapers(_CommitDb(), PID, 2025, {"D1", "D2"}, ["D1", "D2"], None)
+    assert seen["linkage"] == ["D1"] and linkage == {"counts": {"linked": 1}}
+    assert seen["run"] == (["D1", "D2"], False, 1), "只推底稿；推送前先提交关联写入"
+    assert prep == {"ran": True, "error": None}
+
+
+@pytest.mark.asyncio
+async def test_prepare_linkage_failure_does_not_block(monkeypatch):
+    from app.services.formula_hub import table_linkage
+
+    async def boom(*_a, **_k):
+        raise RuntimeError("关联炸了")
+
+    monkeypatch.setattr(table_linkage, "load_registry", lambda: {"D1": {}})
+    monkeypatch.setattr(table_linkage, "run_linkage", boom)
+    linkage, prep = await svc._prepare_workpapers(object(), PID, 2025, {"D1"}, [], None)
+    assert "关联炸了" in linkage["error"] and prep == {"ran": False, "error": None}
