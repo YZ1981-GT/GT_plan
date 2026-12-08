@@ -32,7 +32,8 @@ ROWS_TABLE_KEY: Final[str] = "deferred_tax_asset_detail_rows"
 HEADER_ROW: Final[int] = 9
 HEADER_LEAF_ROW: Final[int] = 10
 FIRST_DATA_ROW: Final[int] = 11
-LAST_DATA_ROW: Final[int] = 40
+#: R40 是「……」续行占位行，不是业务行（instrumentation BP-21 判据会拒；2026-12-08 体检）
+LAST_DATA_ROW: Final[int] = 39
 FOOTER_ROW: Final[int] = 42
 MANAGED_LAST_COL: Final[str] = "N"
 UUID_COL: Final[str] = "O"
@@ -89,5 +90,5 @@ FORMULA_MASK: Final[tuple[str, ...]] = SPEC_N12.formula_mask
 _HTML_STORE_NOTE: Final[str] = "N1-2 明细表存成 N1-2-detail-rows 的 conclusion（JSON 数组）。"
 _REVIEWED_BASIS: Final[str] = (
     "openpyxl 逐格实测 N1 递延所得税资产.xlsx 的 递延所得税资产明细表N1-2：两级表头 R9/R10，"
-    "14列 A-N，数据区 R11-R40（30行含占位）、R42 合计 SUM，四公式列 E/H/K/N。审定表 N1-1 全公式一格不写。"
+    "14列 A-N，数据区 R11-R39（R40「……」占位行不受管）、R42 合计 SUM，四公式列 E/H/K/N。审定表 N1-1 全公式一格不写。"
 )

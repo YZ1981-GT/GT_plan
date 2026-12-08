@@ -1,5 +1,5 @@
 {
-  "digest_count": 254,
+  "digest_count": 247,
   "providers": [
     {
       "label": "b60",
@@ -172,10 +172,9 @@
     {
       "label": "g2",
       "adapter_id": "g2.interest_receivable_detail",
-      "contract_payload_sha256": "4396e710ec08535c5576d5e76312772012bd8e8efcdc5175718b3c332b16c1df",
+      "contract_payload_sha256": "27dc403fe5946308ed8eaacd8c6e9bc59b7bdd653d7c01b94b19d483105e5516",
       "sheet_digests": {
-        "g202-managed": "6164fd52a30331cb6dccbefa4218625dc1c10bc0fcf110030e663e15adaad72b",
-        "g21-managed": "c413e1d63b106c1b722cfe2e8d869f5eb0cf420c374ee35237150e7b3d6f3673"
+        "g202-managed": "6164fd52a30331cb6dccbefa4218625dc1c10bc0fcf110030e663e15adaad72b"
       },
       "store_projection_sha256": "a83d1613fd43acbfa7cd2f9ab3976e2695b9cb7229c51f63915036d63c9dc4d2",
       "instrumentation_sha256": "d9572c23d7f757812ed10e17c60a61b3e86c26e6e965efa021cca03d17f90171"
@@ -295,10 +294,9 @@
     {
       "label": "g9",
       "adapter_id": "g9.other_noncurrent_detail",
-      "contract_payload_sha256": "58af1cb9059b147e3f72c15a50ea8d62f5ace2342a7795cc2595fcec32bcf9a2",
+      "contract_payload_sha256": "00f38e3a643b5c9c2c26934b641a676daff726bf1cf0a9f89dfa9eddb5186cbb",
       "sheet_digests": {
-        "g902-managed": "d9abce4001bf33dd76b83104aea2fbfa223fab6a17baf9df34cfaf328275152e",
-        "g91-managed": "7afd84e05cbe9ce358004a697c3f712d0a246cc1d6d8326f8c8bf0b89f8cc5a1"
+        "g902-managed": "d9abce4001bf33dd76b83104aea2fbfa223fab6a17baf9df34cfaf328275152e"
       },
       "store_projection_sha256": "60fac0ffbde378db249907d0c29530367933cb925b689ca7c8775491c2276170",
       "instrumentation_sha256": "5d922515f034e6f843da2fd7907fd0dbe07ec95d5c0927019922827ca575fcad"
@@ -306,10 +304,9 @@
     {
       "label": "g10",
       "adapter_id": "g10.trading_liabilities_detail",
-      "contract_payload_sha256": "b2837f57ce04557efac9141791b4c3ecd7b038511a754e1c89a4ffe97bf4f68a",
+      "contract_payload_sha256": "a378f8ebdf37f6092815c9a7e3311688479c0cf6a2bc69b1e79f05eb99a50f82",
       "sheet_digests": {
-        "g1002-managed": "179878c0c735084d13f22b03682d53e9eaf2b875282fb26974806638bb54e225",
-        "g101-managed": "6f003bd845a3f21edfd78400b570b53d37b90a2909d993ca6692e09ac0e25a76"
+        "g1002-managed": "179878c0c735084d13f22b03682d53e9eaf2b875282fb26974806638bb54e225"
       },
       "store_projection_sha256": "799120bc9cfbec3e8640fa184f36cdc09e1bca44753a801c1a44e75ed31f7aab",
       "instrumentation_sha256": "cc19c479161829f9c1e2cf098b7acbe021d1074755ae97c98c1f5478cae023ab"
@@ -317,10 +314,9 @@
     {
       "label": "g8",
       "adapter_id": "g8.other_equity_detail",
-      "contract_payload_sha256": "124d5a641ed3702cd2e11b2955d85bf84a2c93a9c77dacb048a08d3774622241",
+      "contract_payload_sha256": "ce759062e9af5c86c05f26cabb8dbdf94d91ef7c0f696d87576ea40a17e523dd",
       "sheet_digests": {
-        "g802-managed": "988cd9aa157543a631a96167cb4f28d9917e5c72f9e364b48ca48ce441c4dcff",
-        "g81-managed": "d0c22cbb363c11c92ff782624dbe8d1e2d60e36962e62b9a89000b7e40d8de47"
+        "g802-managed": "988cd9aa157543a631a96167cb4f28d9917e5c72f9e364b48ca48ce441c4dcff"
       },
       "store_projection_sha256": "08df13ad898f381ea180ddfc3c3b2eda603b9a1d7aff1e756608b66938bd6953",
       "instrumentation_sha256": "abb8aae6f07069841bfe4f74240593bcd269edbc33169994ffa471fd09da4860"
@@ -328,54 +324,53 @@
     {
       "label": "g14",
       "adapter_id": "g14.credit_impairment_detail",
-      "contract_payload_sha256": "486572102e2cc0a92ddc6b54a31b05ae4728571b51c89b17bbb6a5494bc11598",
+      "contract_payload_sha256": "4d41b4fbede00d0b96dab748a10e2f96c4df047009242f284b9cf5f001450f1e",
       "sheet_digests": {
         "g1402-managed": "a02861856c74200f2b68f5de0fa9a7ef4c42d29fcea47e9d363b712e0c8dd17d",
-        "g141-managed": "e05991ec096b1c5986d896167cd20dbc4515e4b0c10ec7b1f8ac3308a8e1365d"
+        "g141-managed": "6312071f118bfda783f941cabd0853ae0da091abd04cacd7497946969da71208"
       },
       "store_projection_sha256": "fca05f581a8fd68c41ade4292d9c33e1bc3646c2fbdfce9f84f208b38e85cf93",
-      "instrumentation_sha256": "92463d9f1f579c1269ab716e4afc33ea265505a64040d12d431a5c287b41b652"
+      "instrumentation_sha256": "94791dd83dd6e24443f96982bc11ca8e64b62a10a2c2092e1ab30efc1bbc0596"
     },
     {
       "label": "g11",
       "adapter_id": "g11.investment_income_detail",
-      "contract_payload_sha256": "0aaa192bc4399b1d53a5e53ab045b210ef5e80883d98ca0c8fa38db648130b32",
+      "contract_payload_sha256": "90bde298ab0455cd9875355c0104218a504e822d59972486a590f8d381717230",
       "sheet_digests": {
         "g1102-managed": "a848813d9443c3f4fd42b53c6c35541d378450bb3c5cea04aa19985604912401",
-        "g111-managed": "fb38346ee6785db2b25791c641577e42a30ad37c905998248b845b33b54263b1"
+        "g111-managed": "92c6e8306e3a89e41265d445ce1c21b3feb4dc9f679f5d6e8e2faa65b59d0dfb"
       },
       "store_projection_sha256": "7d7632ce8eed527dcd3d2d88c13d3a86631185d578b655c9ad52b2dc1d1c1168",
-      "instrumentation_sha256": "b8dc7c8f72dca479101ddea33a9e7e8376c77fe0e03b62d68e396c06af985965"
+      "instrumentation_sha256": "80f6ae8bff94f1723af015a4ac8f0fd1b75ed7a8020940dcc5f3aa5b392240ab"
     },
     {
       "label": "g13",
       "adapter_id": "g13.fair_value_changes_detail",
-      "contract_payload_sha256": "84a8e360bac9e4b5c12f2aa6ebbf4cb2cef564446f2ad2f8c23f9e17de22edc1",
+      "contract_payload_sha256": "a7cfd5d4f18731daea3ad3b17dd720b932df5a3b2665fe690c8bfeaa6607a45d",
       "sheet_digests": {
         "g1302-managed": "0cc15bd2f39a52a4c658c965e2ea14326e4634e86df80d32cad583237458e96b",
-        "g131-managed": "3394bfd41c530d01ec8499471a994650943c41d1218dfe53350cef41a7ac04c6"
+        "g131-managed": "fad2371721a57cf89ce7f5d8f34919d7bc0bfa1a1e2504eb07c81592f1197b4d"
       },
       "store_projection_sha256": "f20d3ac0257ca402dfdded14244d21b86afb0c1d105fb3eaf321f44b29768843",
-      "instrumentation_sha256": "9f9214443c73df5e00c3d1ac6a23cc770a303b47f60958897aa47a84d7fc413c"
+      "instrumentation_sha256": "7fb88fd7c696a5e6d62736cb6da4c09402204305f8e1e4990da99cf1697d9d78"
     },
     {
       "label": "g12",
       "adapter_id": "g12.net_hedge_detail",
-      "contract_payload_sha256": "3f2c0f562624725f71adcb1cc4cbf96e0f43546eecb2dc61670bee07f3410f30",
+      "contract_payload_sha256": "2217cb4b58ae3797a45af2ba72fe44cafbe010939eded1e427f99a1efbdc70ea",
       "sheet_digests": {
         "g1202-managed": "83ba5f34ad29a9f830c59c2c4beb94f07c0fed7b789811f5e752d719e580aa5d",
-        "g121-managed": "a908f3b45371fe1b89fe77b4e7249992ae7a006cd757cdf98037a553f88d9d67"
+        "g121-managed": "83a6e7e9367602ff1f978729c29d3ceb7074b7d14bef9ceb0a4fc3c48e7fc08a"
       },
       "store_projection_sha256": "256747815306768f2d030f6f75c4f0ed3eb14123bfe88cddf7aae8c56b60f3be",
-      "instrumentation_sha256": "dd454f33ae6b84b3d0fe6c82778b608270f610bf589883138ddb485cf47e2dbc"
+      "instrumentation_sha256": "f07a0ddbbbcc714ea35bc413d5e296123708a3cb0ad37ddc4567416611e82a5c"
     },
     {
       "label": "g1",
       "adapter_id": "g1.trading_financial_assets_detail",
-      "contract_payload_sha256": "9b4924d6ea3d8e0984beafdd5235d5bf2576f053a95babcffd3165fc72e0999d",
+      "contract_payload_sha256": "ed72ca0284040707b2ff568f064ec0ae88d539a82c8ec3c0bdee2109e0a9e3d2",
       "sheet_digests": {
-        "g102-managed": "d0b0d033a35586e3c7d70b0235ad591d1ee1e8469b3fc5525cfd425be64aafe9",
-        "g11-managed": "4579bcc5a7eaf28d625867f16ba1dc2e51616777c029dbd546ab9e9f9aa826d5"
+        "g102-managed": "d0b0d033a35586e3c7d70b0235ad591d1ee1e8469b3fc5525cfd425be64aafe9"
       },
       "store_projection_sha256": "72443e48f8ff6b90305fed85852c35e34cce14a92fcc11725c8a008271629dee",
       "instrumentation_sha256": "722496f18460eedcaebf59520ff669c0d97552394a9ca0c13ab14da30b123367"
@@ -383,10 +378,9 @@
     {
       "label": "g3",
       "adapter_id": "g3.dividend_receivable_detail",
-      "contract_payload_sha256": "43f58edb854b83ca3d39b3ca0e1204dea8d39b3eb97ca299c223c8b27a93c6ea",
+      "contract_payload_sha256": "9e72c5048c4baa556887e46e9fa1a4c7d5a395197c00251937a345b598d256f7",
       "sheet_digests": {
-        "g302-managed": "91dc1a77574f4769c9c57813e45b61066914b2772c645ab9fa49fb188fc5c101",
-        "g31-managed": "5c4a03c38f5408565369ba6d4fef2af0a95cecb19861743a86ffe4e398d956c6"
+        "g302-managed": "91dc1a77574f4769c9c57813e45b61066914b2772c645ab9fa49fb188fc5c101"
       },
       "store_projection_sha256": "cb7452036b9e034291cffb4fd81a35ea113c79300b719946899920adf9086b22",
       "instrumentation_sha256": "1a59af60173141c357428793cc03a53a67b51b752cb22540d756fa444098dcc6"
@@ -404,10 +398,9 @@
     {
       "label": "g6",
       "adapter_id": "g6.other_bond_main",
-      "contract_payload_sha256": "07bf315d118b73d41ba440f6a95bd5596faa4d7bc78e4192edec0eda6eed9605",
+      "contract_payload_sha256": "e8af654240efd182af0d814e41d338d1ec7de3c06860dc2552f2271aa82e33a1",
       "sheet_digests": {
-        "g605-managed": "3b3be1ea63122c2c00e75eff7eea027e621aabb823ff8b41b78de7cd6d077500",
-        "g61-managed": "6a75ecc9fda7641147b67832c87e9ab758377fb02e16dca34dfd570510bbd353"
+        "g605-managed": "3b3be1ea63122c2c00e75eff7eea027e621aabb823ff8b41b78de7cd6d077500"
       },
       "store_projection_sha256": "68621a553b5cc18328f5ee597907368b525267be9ec08a848c408fc73589619d",
       "instrumentation_sha256": "e21575dbdaa6a9fbfb534069a17381b2a4b1edc08c6b165a5fa179505df5cc61"

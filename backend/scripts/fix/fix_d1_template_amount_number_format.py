@@ -34,7 +34,7 @@ xf（`s="96"`）并只替换它的 `numFmtId`**，做到「除数字格式外一
 用法：`--check` 只报告不写盘；`--apply` 写盘。
 写盘后 `TEMPLATE_SHA256` 会变，必须按顺序重生成：
   1. `backend/scripts/gen/generate_phase5_d1_contract.py --apply`
-  2. `backend/scripts/fix/fix_d1_republish_representation.py --apply`
+  2. `backend/scripts/fix/republish_entry_from_template.py --entry-id xlsx/gt-d1-notes-receivable --wp-id <id> --apply`
 """
 from __future__ import annotations
 
@@ -361,7 +361,7 @@ def run(*, apply: bool) -> dict[str, Any]:
         print(f"[apply] 已写盘，备份 → {report['backup']}")
         print("[apply] 🔴 接下来必须按顺序重生成：")
         print("        1) python backend/scripts/gen/generate_phase5_d1_contract.py --apply")
-        print("        2) python backend/scripts/fix/fix_d1_republish_representation.py --apply")
+        print("        2) python backend/scripts/fix/republish_entry_from_template.py --entry-id xlsx/gt-d1-notes-receivable --wp-id <id> --apply")
     else:
         print("[check] 未写盘（--apply 才写）")
     return report

@@ -60,17 +60,8 @@ KNOWN_UNCOVERED: Mapping[str, frozenset[str]] = {
         {"d71-managed", "d74-managed", "d75-managed", "d76-managed", "d77-managed"}
     ),
     "xlsx/gt-e1-monetary-fund": frozenset({"e14-managed"}),
-    "xlsx/gt-g1-trading-financial-assets": frozenset({"g11-managed"}),
-    "xlsx/gt-g2-interest-receivable": frozenset({"g21-managed"}),
-    "xlsx/gt-g3-dividend-receivable": frozenset({"g31-managed"}),
-    "xlsx/gt-g6-other-bond-main": frozenset({"g61-managed"}),
-    "xlsx/gt-g8-other-equity-instruments": frozenset({"g81-managed"}),
-    "xlsx/gt-g9-other-noncurrent-financial": frozenset({"g91-managed"}),
-    "xlsx/gt-g10-trading-financial-liabilities": frozenset({"g101-managed"}),
-    "xlsx/gt-g11-investment-income": frozenset({"g111-managed"}),
-    "xlsx/gt-g12-net-hedge-gains": frozenset({"g121-managed"}),
-    "xlsx/gt-g13-fair-value-changes": frozenset({"g131-managed"}),
-    "xlsx/gt-g14-credit-impairment-loss": frozenset({"g141-managed"}),
+    # G1~G14 审定表 13 条 2026-12-08 删除：G11~G14 审定表已挂进 instrumentation 静态区，
+    # 其余 G 审定表已关闭、不再进契约（workpaper-sync-online-edit-availability-closure）
 }
 
 D2_ENTRY = "xlsx/gt-d2-accounts-receivable"

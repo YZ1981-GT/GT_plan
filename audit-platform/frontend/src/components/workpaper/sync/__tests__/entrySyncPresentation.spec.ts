@@ -45,6 +45,22 @@ describe('deriveEntrySyncPresentation', () => {
     expect(got).toMatchObject({ showHtml: true, showOnlyOffice: false, canSwitchToOnlyOffice: false })
   })
 
+  it('runtime blocked 时摘要显示后端可执行的原因，没有原因才用通用句', () => {
+    const reason = { code: 'CONTRACT_DRIFT', message: '底稿模板或同步契约已更新，这份底稿的在线编辑版本需要重新发布。', next_action: '请联系管理员重新发布' }
+    const withReason = deriveEntrySyncPresentation(value({
+      can_claim_bidirectional: false,
+      runtime: { ...value().runtime, ready: false },
+      reason,
+    }), 'ready')
+    expect(withReason.noticeSummary).toBe(reason.message)
+    const noReason = deriveEntrySyncPresentation(value({
+      can_claim_bidirectional: false,
+      runtime: { ...value().runtime, ready: false },
+      reason: null,
+    }), 'ready')
+    expect(noReason.noticeSummary).toBe('当前 adapter、契约或发布版本未通过运行时校验')
+  })
+
   it('首版 representation 缺失时保留在线编辑入口以触发首次发布', () => {
     const got = deriveEntrySyncPresentation(value({
       allowed_modes: ['html'],

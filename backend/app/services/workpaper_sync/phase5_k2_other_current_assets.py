@@ -53,13 +53,18 @@ CONFIG: Final[KAdjustmentEntryConfig] = KAdjustmentEntryConfig(
         "I": "indexRef", "J": "remark",
     },
     store_only_keys=("seq",),
+    # 本册 R22 是「【注：…】」，不是另外几册的「提示：…」（整格精确匹配，openpyxl 现读）
+    footer_marker=(
+        "【注：本底稿适用于调整分录较多、较复杂的项目，且仅列示与本报表项目相关的审计调整。"
+        "项目组可根据项目实际情况选择是否使用该底稿。】"
+    ),
     html_store_note=(
         "前端 `K2TabAdjustment.vue` 以 `{ remark: JSON.stringify(entries) }` "
         "写 `K2-3-adj-entries`。ITEM_PREFIX='K2-3-adj'。"
     ),
     reviewed_basis=(
         "openpyxl 逐格实测 `K/K2 其他流动资产.xlsx` 的 `调整分录汇总K2-3`：单级表头 R5 十列 A..J、"
-        "数据区 R6:R21 纯空白待填（公式格 0 / 裸 IF 0）、R22 是「提示：」文字、"
+        "数据区 R6:R21 纯空白待填（公式格 0 / 裸 IF 0）、R22 是「【注：…】」文字、"
         "整册裸 IF 0 格。"
     ),
 )

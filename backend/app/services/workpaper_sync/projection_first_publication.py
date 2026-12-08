@@ -813,21 +813,13 @@ async def _approved_projection_bundle_id(
     """
     import sqlalchemy as sa
 
-    from app.services.workpaper_sync.models import AuthorityModel
     from app.services.workpaper_sync.projection_lane_registry import (
         _SQL_CRITERION_A,
-        authority_model_logical_id,
+        criterion_a_params,
     )
 
     row = (
-        await session.execute(
-            sa.text(_SQL_CRITERION_A),
-            {
-                "authority_logical_id": authority_model_logical_id(contract_id),
-                "projection_authority_type": AuthorityModel.projection_contract.value,
-                "approved": "approved",
-            },
-        )
+        await session.execute(sa.text(_SQL_CRITERION_A), criterion_a_params(contract_id))
     ).first()
     if row is None:  # pragma: no cover — 判据 A 已在 resolve_plan 里为真
         raise ProjectionBundleNotProvisionedError(
@@ -1351,6 +1343,19 @@ def _row_bearing_table_key(*, contract: Any, provider: Any) -> str:
                 if table.row_identity is not None
                 and str(table.table_key) in candidates
             ]
+            if len(matched) > 1:
+                # 同 sheet 多段（G3-2 两区 AH / AI）：按首张 spec 的 UUID 列唯一对齐，
+                # 与 sibling 对齐 `_align_specs_to_sibling_tables` 同一规则
+                uuid_cols = _uuid_col_by_table(contract)
+                spec_uuid = str(getattr(first, "uuid_col", "") or "")
+                by_uuid = [
+                    key for key in matched
+                    if spec_uuid and any(
+                        uuid_cols.get((sheet.sheet_key, key)) == spec_uuid for sheet in contract.sheets
+                    )
+                ]
+                if len(by_uuid) == 1:
+                    matched = by_uuid
             if len(matched) == 1:
                 return matched[0]
             raise ProviderCapabilityError(

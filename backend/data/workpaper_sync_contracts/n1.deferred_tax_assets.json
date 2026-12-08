@@ -6,7 +6,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "58db244b856f1843f486d169a47d5aa443137e54748369a38d3a3f7db8811550",
+  "instrumentation_definition_sha256": "b1eba572e17d4bcd350ad5ac4b1e76a7d4b49b4a666b9ded3d1148701e0446d8",
   "review": {
     "authority_root": "backend/wp_templates",
     "derived_readonly_sheet": {
@@ -29,7 +29,7 @@
       "table": "checklist_responses"
     },
     "pilot_class": "n_cycle_deferred_tax_assets",
-    "reviewed_basis": "openpyxl 逐格实测 N1 递延所得税资产.xlsx 的 递延所得税资产明细表N1-2：两级表头 R9/R10，14列 A-N，数据区 R11-R40（30行含占位）、R42 合计 SUM，四公式列 E/H/K/N。审定表 N1-1 全公式一格不写。"
+    "reviewed_basis": "openpyxl 逐格实测 N1 递延所得税资产.xlsx 的 递延所得税资产明细表N1-2：两级表头 R9/R10，14列 A-N，数据区 R11-R39（R40「……」占位行不受管）、R42 合计 SUM，四公式列 E/H/K/N。审定表 N1-1 全公式一格不写。"
   },
   "review_status": "reviewed",
   "schema_version": "contract-definition:v1",
@@ -258,10 +258,10 @@
             }
           ],
           "formula_mask": [
-            "E11:E40",
-            "H11:H40",
-            "K11:K40",
-            "N11:N40"
+            "E11:E39",
+            "H11:H39",
+            "K11:K39",
+            "N11:N39"
           ],
           "header_rows": 1,
           "row_identity": {

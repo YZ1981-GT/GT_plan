@@ -1192,9 +1192,28 @@ WHERE a.logical_id = :authority_logical_id
   AND a.authority_model_type = :projection_authority_type
   AND a.state = :approved
   AND b.state = :approved
-ORDER BY b.approved_at DESC NULLS LAST, b.created_at DESC
+-- 与磁盘契约一致的 bundle 优先：定义回退到旧形态时发布器复用的是一条较早 approved 的
+-- bundle，只按 approved_at 取会拿到后来那条（已与磁盘不符）⇒ 发布即 StaleAdapterError
+ORDER BY (b.contract_slot_digest = :disk_contract_digest) DESC,
+         b.approved_at DESC NULLS LAST, b.created_at DESC
 LIMIT 1
 """
+
+
+def criterion_a_params(contract_id: str) -> dict[str, str]:
+    """判据 A 的绑定参数（两个调用方共用，SQL 与参数不各写一份）。"""
+    from app.services.workpaper_sync.models import AuthorityModel
+
+    try:
+        disk_digest = _disk_contract_canonical_digest(contract_id)
+    except Exception:  # noqa: BLE001 —— 磁盘契约不可用时只是不加偏好；L5 判据另有专门拒绝点
+        disk_digest = ""
+    return {
+        "authority_logical_id": authority_model_logical_id(contract_id),
+        "projection_authority_type": AuthorityModel.projection_contract.value,
+        "approved": "approved",
+        "disk_contract_digest": disk_digest,
+    }
 
 #: 判据 B —— 该 **(wp, entry)** 是否有 current published representation。
 #:
@@ -1253,7 +1272,6 @@ async def observe_lane_supply(
     try:
         import sqlalchemy as sa
 
-        approved = "approved"
         projection_type = AuthorityModel.projection_contract.value
 
         # ── 判据 A ────────────────────────────────────────────
@@ -1262,11 +1280,7 @@ async def observe_lane_supply(
             row_a = (
                 await session.execute(
                     sa.text(_SQL_CRITERION_A),
-                    {
-                        "authority_logical_id": authority_model_logical_id(contract_id),
-                        "projection_authority_type": projection_type,
-                        "approved": approved,
-                    },
+                    criterion_a_params(contract_id),
                 )
             ).first()
             if row_a is not None:

@@ -2069,3 +2069,7 @@ backend/app/routers/wp_render_strategies/_f2_disclosure_import_export.py  877
 #     （函证附件 / OCR / 回填多能力域同文件）；本次只把回函事件从 WORKPAPER_SAVED 改为
 #     CONFIRMATION_RECEIVED，净增约 8 行。拆分归附件 / 函证模块后续收敛，baseline 记当前真实值。
 backend/app/services/confirmation_evidence_service.py 1031
+#   test_static_only_instrumentation_lane.py —— 2026-12-08 登记。HEAD 已 1818 行（>800）未登记，
+#     本次只在分母豁免集加 `phase5_adjudication_sheet` 一条（+3 行，审定表静态区挂载帮手）。
+#     拆分方向：按 Property 拆成 lane 形态 / 寄生静态区零回归 / 观测器静态臂三个文件。
+backend/tests/workpaper_sync/test_static_only_instrumentation_lane.py 1821

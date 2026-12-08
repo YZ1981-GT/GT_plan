@@ -239,7 +239,9 @@ def assert_entry_selectable(
 #: 明细表G10-2（单区 R11-R20）
 _INCLUDE_G1002: Final[bool] = True
 #: 审定表G10-1（AdjudicationSheetSpec，已实施）
-_INCLUDE_G1001: Final[bool] = True
+_INCLUDE_G1001: Final[bool] = False  # 2026-12-08 关闭：审定表字段按列声明一种 mode，但模板里同列在小计 / 账面价值等区是公式
+#: （如 SUM / 引用明细表），声明 editable 会把公式覆盖成字面量；按格区分 mode 前不受管
+#: （workpaper-sync-online-edit-availability-closure 整册体检，与 G5 2026-10-08 同处置）
 
 
 def managed_row_table_specs() -> tuple[Any, ...]:
@@ -307,7 +309,12 @@ def _instrumentation_of(spec: Any) -> ExcelInstrumentationSpec:
 
 def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
     """全部 instrumentation 声明（G10 单区 ⇒ **一条**）。"""
-    return tuple(_instrumentation_of(s) for s in managed_row_table_specs())
+    from app.services.workpaper_sync.phase5_adjudication_sheet import mount_adjudication_static_sheet
+
+    # 审定表（契约已声明）以静态区寄生到首个动态 spec，否则注入后没有 definedName、发布即结构漂移
+    return mount_adjudication_static_sheet(
+        tuple(_instrumentation_of(s) for s in managed_row_table_specs()), adjudication_spec()
+    )
 
 
 def template_definition_payload() -> dict[str, Any]:

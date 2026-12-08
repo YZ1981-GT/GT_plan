@@ -82,7 +82,7 @@ WP_CODES: Final[frozenset[str]] = frozenset({"J2"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "J/J2 长期应付职工薪酬-设定受益计划净资产.xlsx"
 TEMPLATE_SHA256: Final[str] = (
-    "10c0518352105d5efd5256a6245b78123b57f4c9af9673ceeee97f63125541e8"
+    "f81985109ef70ecaf9a1560915074e49796b2ad08a6deef36dd68b5d0daec5bb"
 )
 
 # ═══════════════════════════════════════════════════════════════════════════

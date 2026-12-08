@@ -788,8 +788,8 @@
   "size": 99479
  },
  "G/G3 应收股利.xlsx": {
-  "sha256": "02a5727230a7e2b1f0d3504b87e45ab1998505bb891e8687f3fe0bd9be17a093",
-  "size": 480411
+  "size": 66640,
+  "sha256": "8dc36bb9177bbf41c517f15ffe763dcb7b45c5cd00bcfe3b6d0f53c02c7c5461"
  },
  "G/G4 债权投资.xlsx": {
   "sha256": "df73c58aa3ec6b7d0c85053c24e1bc045fce62cebe83655a4276e5b7d5a4e58a",
@@ -888,8 +888,8 @@
   "size": 166762
  },
  "J/J2 长期应付职工薪酬-设定受益计划净资产.xlsx": {
-  "sha256": "10c0518352105d5efd5256a6245b78123b57f4c9af9673ceeee97f63125541e8",
-  "size": 86309
+  "size": 62484,
+  "sha256": "f81985109ef70ecaf9a1560915074e49796b2ad08a6deef36dd68b5d0daec5bb"
  },
  "J/J3 股份支付.xlsx": {
   "sha256": "d2e9d7eb236b6476ccdc6edde1fadbd7119476bb2769bd95c9c9cc1699621bb4",

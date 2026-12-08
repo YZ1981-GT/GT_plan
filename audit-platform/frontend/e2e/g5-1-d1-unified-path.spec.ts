@@ -203,7 +203,7 @@ test.describe('G5-1 D1-3 unified host path', () => {
     } catch {
       // 🔴 提前诊断注册链阻塞（2026-10-04）：D1 的 sync 端点在 manifest 注册链上
       // 受其他 entry（如 D2 的 contract drift）阻塞时，store-projection 会返回 422。
-      // 这不是 D1 的缺陷——D1 整册门（verify_d1_full_book_real_stack.py）已用隔离式
+      // 这不是 D1 的缺陷——D1 整册门（verify_full_book_real_stack.py --entry D1）已用隔离式
       // attach 验证通过。此处如实记录 422 的内容供排查。
       const non200 = hits.filter((h) => h.kind === 'user_sync' && h.status && h.status >= 400)
       const registrationBlocked = non200.some(

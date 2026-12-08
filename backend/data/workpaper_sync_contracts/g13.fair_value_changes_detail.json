@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "153459a543643c8de44c2d1851d9d064fd22b4d2e2cf9c155dcf778992399816",
+  "instrumentation_definition_sha256": "fd95b2141ca9cd360b0555a396e556e8fe61eca359774d50e07467880fe44d58",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-g13-fair-value-changes",
@@ -469,7 +469,7 @@
               "header_source_ref": "源xlsx!审定表G13-1!I5",
               "header_text": "增减变动率",
               "json_pointer": "/main/changeRate",
-              "mode": "formula",
+              "mode": "auto_source",
               "source_ref": "源xlsx!审定表G13-1!I7",
               "stable_field_key": "g131_adj_main/change_rate",
               "store_item_id": "",

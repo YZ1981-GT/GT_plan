@@ -209,6 +209,9 @@ _O = build_orchestration(Phase5EntryConfig(
     row_identity_store_key=ROW_IDENTITY_STORE_KEY, error_code_prefix="sync_phase5_k1_writeoff",
     build_contract_payload_fn=build_contract_payload, contract_file_path_fn=_contract_path,
     instrumentation_spec_fn=instrumentation_spec,
+    # 转回 / 核销两段同 sheet（I / J 两个 UUID 列）：attach 要靠复数 specs 补核销段的兄弟
+    # binding，否则 extract 只读转回段（整册体检「反读缺 writeoff」）
+    instrumentation_specs_fn=instrumentation_specs,
 ))
 _HOLDER["orch"] = _O
 

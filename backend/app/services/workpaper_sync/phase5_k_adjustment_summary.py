@@ -116,6 +116,8 @@ class KAdjustmentEntryConfig:
     store_only_keys: tuple[str, ...] = ()
     html_store_note: str = ""
     reviewed_basis: str = ""
+    #: footer 整格全文；只有模板措辞与另外几册不同时才给（K2 是「【注：…】」）。
+    footer_marker: str = FOOTER_MARKER
 
     @property
     def template_id(self) -> str:
@@ -165,7 +167,7 @@ def build_spec(cfg: KAdjustmentEntryConfig) -> RowTableSheetSpec:
         field_specs=_field_specs(cfg),
         #: 数据区公式格现算 0 ⇒ 无公式列、formula_mask 为空（CS-13 空分母成立）。
         formula_columns=(),
-        footer_marker=FOOTER_MARKER,
+        footer_marker=cfg.footer_marker,
         #: footer 是合并的提示文字，不承载 SUM（13 册「调整分录汇总」SUM 数现算全 0）。
         footer_carries_total_formula=False,
         error_label=f"{cfg.managed_sheet}",
@@ -258,7 +260,7 @@ def build_k_adjustment_provider(cfg: KAdjustmentEntryConfig) -> types.SimpleName
             uuid_col=UUID_COL,
             table_name=cfg.table_name,
             authority_model=AuthorityModel.projection_contract,
-            footer_marker=FOOTER_MARKER,
+            footer_marker=cfg.footer_marker,
             store_item_id=cfg.store_item_id,
             row_identity_store_key=ROW_IDENTITY_STORE_KEY,
             error_code_prefix=f"sync_phase5_k{cfg.n}",

@@ -21,7 +21,7 @@
       "table": "checklist_responses"
     },
     "pilot_class": "k2_adjustment_summary",
-    "reviewed_basis": "openpyxl 逐格实测 `K/K2 其他流动资产.xlsx` 的 `调整分录汇总K2-3`：单级表头 R5 十列 A..J、数据区 R6:R21 纯空白待填（公式格 0 / 裸 IF 0）、R22 是「提示：」文字、整册裸 IF 0 格。"
+    "reviewed_basis": "openpyxl 逐格实测 `K/K2 其他流动资产.xlsx` 的 `调整分录汇总K2-3`：单级表头 R5 十列 A..J、数据区 R6:R21 纯空白待填（公式格 0 / 裸 IF 0）、R22 是「【注：…】」文字、整册裸 IF 0 格。"
   },
   "review_status": "reviewed",
   "schema_version": "contract-definition:v1",
@@ -191,7 +191,7 @@
           ],
           "footer_anchor": {
             "carries_total_formula": false,
-            "marker": "提示：本底稿适用于调整分录较多、较复杂的项目，且仅列示与本报表项目相关的审计调整。项目组可根据项目实际情况选择是否使用该底稿。",
+            "marker": "【注：本底稿适用于调整分录较多、较复杂的项目，且仅列示与本报表项目相关的审计调整。项目组可根据项目实际情况选择是否使用该底稿。】",
             "search_column": "A"
           },
           "formula_mask": [],

@@ -2271,3 +2271,47 @@ class TestPublishDoesNotDowngradeExistingGates:
             "`_identity_binding` 又读了 `observed_dynamic_columns` —— 那是 (label, key) 对，"
             "喂给 `dynamic_column_columns` 会把 label 当列标"
         )
+
+
+class TestOnlineEditAvailabilityClosureRegressions:
+    """spec workpaper-sync-online-edit-availability-closure（2026-12-08 重发布预演抓到的三处）。"""
+
+    def test_row_bearing_table_key_disambiguates_same_sheet_regions_by_uuid_col(self) -> None:
+        """G3-2 两区（AH / AI）同在一张 sheet：按首张 spec 的 UUID 列选主表，不得报「匹配到 2 张」。"""
+        from app.services.workpaper_sync import phase5_g3_dividend_receivable as G3
+        from app.services.workpaper_sync.contracts import load_contract
+        from app.services.workpaper_sync.projection_first_publication import _row_bearing_table_key
+
+        contract = load_contract(G3.ADAPTER_ID)
+        first = G3.instrumentation_specs()[0]
+        key = _row_bearing_table_key(contract=contract, provider=G3)
+        sheet = next(s for s in contract.canonical_payload["sheets"] if s["sheet_key"] == first.resolved_sheet_key)
+        assert next(t for t in sheet["tables"] if t["table_key"] == key)["uuid_col"] == first.uuid_col
+
+    def test_formula_cell_with_excel_error_cache_is_cleared_not_normalized(self) -> None:
+        """F2-47 `=F20/E20` 缓存 `#DIV/0!`：去掉 `<v>` 交给重算，而不是按 amount 规范化报错。"""
+        from types import SimpleNamespace
+
+        from app.services.workpaper_sync.contracts import FieldMode, ValueType
+        from app.services.workpaper_sync.excel_materialize import CellWriteKind, _formula_write
+
+        spec = SimpleNamespace(mode=FieldMode.formula, value_type=ValueType.amount, stable_field_key="t/x")
+        kind, value = _formula_write(
+            CellWriteKind.cached_value_only, SimpleNamespace(value="#DIV/0!"), spec, "G20")
+        assert (kind, value) == (CellWriteKind.cached_value_cleared, None)
+        # 普通数值照旧规范化写缓存值
+        kind, _ = _formula_write(CellWriteKind.cached_value_only, SimpleNamespace(value="12.5"), spec, "G20")
+        assert kind is CellWriteKind.cached_value_only
+
+    def test_criterion_a_prefers_bundle_matching_disk_contract(self) -> None:
+        """定义回退到旧形态时发布器复用较早 approved 的 bundle：判据 A 必须按磁盘契约优先取它。"""
+        from app.services.workpaper_sync.contracts import load_contract
+        from app.services.workpaper_sync.projection_lane_registry import (
+            _SQL_CRITERION_A,
+            criterion_a_params,
+        )
+
+        sql = " ".join(_SQL_CRITERION_A.split())
+        assert "ORDER BY (b.contract_slot_digest = :disk_contract_digest) DESC," in sql
+        params = criterion_a_params("g2.interest_receivable_detail")
+        assert params["disk_contract_digest"] == load_contract("g2.interest_receivable_detail").canonical_sha256

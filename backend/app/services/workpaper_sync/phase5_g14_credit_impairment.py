@@ -303,7 +303,12 @@ def _instrumentation_of(spec: Any) -> ExcelInstrumentationSpec:
 
 def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
     """全部 instrumentation 声明（G14 单区 ⇒ **一条**）。"""
-    return tuple(_instrumentation_of(s) for s in managed_row_table_specs())
+    from app.services.workpaper_sync.phase5_adjudication_sheet import mount_adjudication_static_sheet
+
+    # 审定表（契约已声明）以静态区寄生到首个动态 spec，否则注入后没有 definedName、发布即结构漂移
+    return mount_adjudication_static_sheet(
+        tuple(_instrumentation_of(s) for s in managed_row_table_specs()), adjudication_spec()
+    )
 
 
 def template_definition_payload() -> dict[str, Any]:

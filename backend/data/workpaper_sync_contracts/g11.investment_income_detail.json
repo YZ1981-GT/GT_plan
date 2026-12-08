@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "c21939cb695c071fc56d706562bd92490fbfe12f74fca6dbb6ca74c77b34668f",
+  "instrumentation_definition_sha256": "7a79ab9892a3652cb34752d71cf6b9a33052c78948673c4455b5be3dd731a282",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-g11-investment-income",
@@ -567,7 +567,7 @@
               "header_source_ref": "源xlsx!审定表G11-1!I5",
               "header_text": "增减变动率",
               "json_pointer": "/main/changeRate",
-              "mode": "formula",
+              "mode": "auto_source",
               "source_ref": "源xlsx!审定表G11-1!I7",
               "stable_field_key": "g111_adj_main/change_rate",
               "store_item_id": "",

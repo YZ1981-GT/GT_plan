@@ -2239,11 +2239,11 @@
       },
       {
         "name": "G3 应收股利.xlsx",
-        "size": 480411,
-        "sha256": "02a5727230a7e2b1f0d3504b87e45ab1998505bb891e8687f3fe0bd9be17a093",
+        "size": 66640,
+        "sha256": "8dc36bb9177bbf41c517f15ffe763dcb7b45c5cd00bcfe3b6d0f53c02c7c5461",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-g3-dividend-receivable",
-        "normalized_structure_hash": "fec64268e9bc19deea77b3c04670095b08dc85a82f6eecc25af650ed24eb1e34"
+        "normalized_structure_hash": "6dabee641b076f0b79f19e1511cec6ad1f2b9e9385240f05e384a546d4eb8a85"
       },
       {
         "name": "G4 债权投资.xlsx",

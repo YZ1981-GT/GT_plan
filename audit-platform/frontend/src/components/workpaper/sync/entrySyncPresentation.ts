@@ -166,7 +166,8 @@ export function deriveEntrySyncPresentation(
     return notice(
       { ...base, showHtml: true, showOnlyOffice: false, canSwitchToHtml: true },
       'danger', '在线编辑不可用',
-      '当前 adapter、契约或发布版本未通过运行时校验', readiness.reason,
+      // 后端原因已写成用户能执行的话（模板更新需重发布等），优先显示；没有原因时才用通用句
+      readiness.reason?.message || '当前 adapter、契约或发布版本未通过运行时校验', readiness.reason,
     )
   }
   const ready: EntrySyncPresentation = {

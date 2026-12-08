@@ -76,7 +76,7 @@ EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wire
 TEMPLATE_RELATIVE_PATH: Final[str] = "G/G3 应收股利.xlsx"
 #: 逐字取 slice `authoritative_templates.files`（完整 64 位；480,411 B）
 TEMPLATE_SHA256: Final[str] = (
-    "02a5727230a7e2b1f0d3504b87e45ab1998505bb891e8687f3fe0bd9be17a093"
+    "8dc36bb9177bbf41c517f15ffe763dcb7b45c5cd00bcfe3b6d0f53c02c7c5461"
 )
 
 #: 受管 store item（明细表G9-2 的三区共用）—— 按值取自 `useG9Detail.ts` 的 `ITEM_ID_ROWS`
@@ -196,7 +196,9 @@ def assert_entry_selectable(
 #: 明细表G9-2（三区）
 _INCLUDE_G902: Final[bool] = True
 #: 审定表G3-1（AdjudicationSheetSpec，已实施）
-_INCLUDE_G901: Final[bool] = True
+_INCLUDE_G901: Final[bool] = False  # 2026-12-08 关闭：审定表字段按列声明一种 mode，但模板里同列在小计 / 账面价值等区是公式
+#: （如 SUM / 引用明细表），声明 editable 会把公式覆盖成字面量；按格区分 mode 前不受管
+#: （workpaper-sync-online-edit-availability-closure 整册体检，与 G5 2026-10-08 同处置）
 
 
 def managed_row_table_specs() -> tuple[Any, ...]:
@@ -279,7 +281,12 @@ def _instrumentation_of(spec: Any) -> ExcelInstrumentationSpec:
 
 def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
     """全部 instrumentation 声明（**三段各一条** —— uuid_col 与行区间逐段不同）。"""
-    return tuple(_instrumentation_of(s) for s in managed_row_table_specs())
+    from app.services.workpaper_sync.phase5_adjudication_sheet import mount_adjudication_static_sheet
+
+    # 审定表（契约已声明）以静态区寄生到首个动态 spec，否则注入后没有 definedName、发布即结构漂移
+    return mount_adjudication_static_sheet(
+        tuple(_instrumentation_of(s) for s in managed_row_table_specs()), adjudication_spec()
+    )
 
 
 def template_definition_payload() -> dict[str, Any]:
@@ -597,11 +604,24 @@ async def attach_pilot_adapters(
     observation = await resolve_published_frozen_definitions(
         session=session, representation=representation, contract=contract
     )
+    # 同 sheet 多段（如 G3-2 两区 AH / AI）：补兄弟 binding，否则 extract 只读主段
+    #（2026-12-08 整册体检「反读缺 g3_2_rows_r2」）；对齐内核与发布链同一个
+    import sys as _sys
+
+    from app.services.workpaper_sync.phase5_row_table_sheet import attach_sibling_bindings
+
+    sibling_bindings = attach_sibling_bindings(
+        provider=_sys.modules[__name__],
+        primary=observation.identity_binding,
+        contract=contract,
+        dynamic_bindings=observation.identity_binding.dynamic_column_columns,
+    )
     register_adapter(
         registry,
         adapter=build_excel_adapter(
             definitions=observation.definitions,
             binding=observation.identity_binding,
+            sibling_bindings=sibling_bindings,
             direction="html_to_oo",
         ),
         bundle=bundle,

@@ -63,7 +63,9 @@ _FIELD_SPECS: Final[tuple[tuple[str, str, str, str, str, str, str], ...]] = (
     ("current_aje", "F", "editable", "amount", "currentAje", "审计调整数", "E5"),
     ("current_audited", "G", "formula", "amount", "currentAudited", "审定数", "E5"),
     ("change_amount", "H", "formula", "amount", "changeAmount", "增减变动额", "H5"),
-    ("change_rate", "I", "formula", "ratio", "changeRate", "增减变动率", "H5"),
+    # 变动率是裸 IF：G 循环登记了 OO 崩溃中性化，materialize 前 <f> 被摘成纯值 ⇒
+    # 不能声明 formula（发布即「I7 没有公式」），照 L8 / G11-1102 按 auto_source
+    ("change_rate", "I", "auto_source", "ratio", "changeRate", "增减变动率", "H5"),
 )
 
 

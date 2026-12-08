@@ -32,9 +32,11 @@ from app.services.workpaper_sync.contracts import parse_contract  # noqa: E402
 from app.services.workpaper_sync.definitions import canonical_digest  # noqa: E402
 
 #: `(标签, provider 模块名)` —— 新增 entry 只加一行。
-#: 🔴 J 循环 manifest 只有 **2 条 J entry**（1 独立 + 1 parent_duplicate）⇒ 本表恒 1 行。
+#: 🔴 原注「J 循环只有 1 条独立 entry」已过期：J2 设定受益计划后来单独接入（契约
+#:    `j2.defined_benefit_detail.json`），此前没有生成入口，模板净化后无从重生成（2026-12-08）。
 _PROVIDERS: tuple[tuple[str, str], ...] = (
     ("j1", "phase5_j1_employee_compensation"),
+    ("j2", "phase5_j2_defined_benefit"),
 )
 
 
