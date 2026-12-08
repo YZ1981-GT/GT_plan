@@ -3,7 +3,8 @@
 前端 D1-1 审定表本来就有完整的跨表关联（``d1AdjudicationModel.ts``）：
 
 * 原值区 ← D1-2 原值明细（``D1-cat-rows``，按票据种类；动态种类各成一行）；
-* 坏账区 ← D1-4「按票据种类小计」（``D1-bd-notetype-rows``）；
+* 坏账区 ← D1-4「按票据种类小计」= D1-4 明细行按票据种类求和（:func:`derive_note_type_rows`；模板 R23/R24
+  是录入格，平台改为推导，结果仍落 ``D1-bd-notetype-rows`` 供 OO 静态区读取）；
 * 关联值物化进审定表行数组 ``D1-adj-rows``（``stored`` + ``derivedSnapshot``），按逐格四态
   判断是否被人工覆盖：未覆盖的格（S1 / S3）跟随明细，覆盖的格（S2 / S4）只推快照、不改值。
 
@@ -251,24 +252,125 @@ def read_category_amounts(responses: Responses) -> dict[str, dict[str, float]]:
     return out
 
 
-def read_bad_debt_by_note_type(responses: Responses) -> dict[str, dict[str, float]]:
-    """``readD1BadDebtByNoteType``（D1-4 R23/R24）。"""
-    out: dict[str, dict[str, float]] = {}
-    for raw in _json_array(responses, BD_NOTETYPE_KEY):
-        note_type = _get(raw, "noteType")
-        if note_type is None:
-            note_type = _get(raw, "category")
-        slug = category_slug(_js_str(_get(raw, "rowId")), _js_str(note_type))
-        if not slug:
+# ── D1-4「按票据种类小计」= 明细行按票据种类求和（``deriveD1NoteTypeRows`` 等的移植） ──────────
+#
+# 模板 R23/R24 是录入格（明细行按计提方法拆、没有票据种类列）。平台给明细行记票据种类：显式选择
+# > 行名写明 > D1-2 只有一种票据有余额；小计 = 同种类明细行逐列求和，找不到种类的行不进小计。
+
+BD_INDIVIDUAL_KEY = "D1-bd-individual-rows"
+BD_PORTFOLIO_KEY = "D1-bd-portfolio-rows"
+_NOTETYPE_FIELDS = ("priorUnadjusted", "priorAje", "priorRje", "currentUnadjusted", "currentAje", "currentRje")
+_WS_ALL = re.compile(r"[\s\u3000]+")
+
+
+def _note_type_core(label: Any) -> str:
+    return re.sub(r"汇票$", "", re.sub(r"(小计|合计)$", "", _WS_ALL.sub("", _js_str(label))))
+
+
+def _match_category(text: Any, categories: list[dict[str, Any]]) -> dict[str, Any] | None:
+    t = _WS_ALL.sub("", _js_str(text))
+    if not t:
+        return None
+    best = None
+    for c in categories:
+        core = _note_type_core(c["label"])
+        if core and core in t and len(core) > len(_note_type_core(best["label"] if best else None)):
+            best = c
+    return best
+
+
+def bad_debt_row_amounts(raw: Any) -> dict[str, float]:
+    """``d1BadDebtRowAmounts``：期末未审 = 期初未审 + 计提 − 收回 − 转回 − 核销 + 其他。"""
+    prior = _n(_get(raw, "priorUnadjusted"))
+    current = (prior + _n(_get(raw, "currentProvision")) - _n(_get(raw, "currentRecovery"))
+               - _n(_get(raw, "currentReversal")) - _n(_get(raw, "currentWriteOff")) + _n(_get(raw, "currentOther")))
+    return _with_audited({
+        "priorUnadjusted": prior, "priorAje": _n(_get(raw, "priorAje")), "priorRje": _n(_get(raw, "priorRje")),
+        "currentUnadjusted": current, "currentAje": _n(_get(raw, "currentAje")), "currentRje": _n(_get(raw, "currentRje")),
+    })
+
+
+def resolve_bad_debt_row_category(raw: Any, categories, with_balance) -> dict[str, str]:
+    """``resolveD1BadDebtRowCategory``。"""
+    explicit = _js_str(_get(raw, "noteType")).strip()
+    if explicit:
+        hit = _match_category(explicit, categories)
+        return ({"slug": hit["slug"], "label": hit["label"], "source": "explicit"} if hit
+                else {"slug": "", "label": explicit, "source": "explicit"})
+    by_label = _match_category(_get(raw, "label"), categories)
+    if by_label:
+        return {"slug": by_label["slug"], "label": by_label["label"], "source": "label"}
+    if len(with_balance) == 1:
+        return {"slug": with_balance[0]["slug"], "label": with_balance[0]["label"], "source": "single"}
+    return {"slug": "", "label": "", "source": ""}
+
+
+def categories_with_balance(responses: Responses) -> list[dict[str, Any]]:
+    """``readD1CategoriesWithBalance``。"""
+    amounts = read_category_amounts(responses)
+    return [c for c in read_categories(responses)
+            if c["slug"] in amounts and (abs(amounts[c["slug"]]["priorUnadjusted"]) > 0.005
+                                         or abs(amounts[c["slug"]]["currentUnadjusted"]) > 0.005)]
+
+
+def _sum_list(items: list[dict[str, float]]) -> dict[str, float]:
+    out = {}
+    for k in _AMOUNT_KEYS:
+        acc = 0.0
+        for x in items:
+            acc = acc + _n(x[k])
+        out[k] = acc
+    return out
+
+
+def derive_note_type_rows(responses: Responses) -> dict[str, Any]:
+    """``deriveD1NoteTypeRows``：``{"rows", "unclassified": {count, amounts, labels}, "has_detail"}``。"""
+    categories = read_categories(responses)
+    with_balance = categories_with_balance(responses)
+    by_slug: dict[str, list[dict[str, float]]] = {}
+    unclassified: list[dict[str, float]] = []
+    labels: list[str] = []
+    has_detail = False
+    for key in (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY):
+        for raw in _json_array(responses, key):
+            amounts = bad_debt_row_amounts(raw)
+            if all(abs(amounts[f]) <= 0.005 for f in _NOTETYPE_FIELDS):
+                continue
+            has_detail = True
+            cat = resolve_bad_debt_row_category(raw, categories, with_balance)
+            if not cat["slug"]:
+                unclassified.append(amounts)
+                labels.append(_js_str(_get(raw, "label")).strip() or "未命名行")
+                continue
+            by_slug.setdefault(cat["slug"], []).append(amounts)
+    rows = []
+    for c in categories:
+        if not (c["isFixed"] or c["slug"] in by_slug):
             continue
-        _accumulate(out, slug, _with_audited({
-            "priorUnadjusted": _n(_get(raw, "priorUnadjusted")),
-            "priorAje": _n(_get(raw, "priorAje")),
-            "priorRje": _n(_get(raw, "priorRje")),
-            "currentUnadjusted": _n(_get(raw, "currentUnadjusted")),
-            "currentAje": _n(_get(raw, "currentAje")),
-            "currentRje": _n(_get(raw, "currentRje")),
-        }))
+        s = _sum_list(by_slug.get(c["slug"], []))
+        rows.append({"rowId": c["rowId"], "noteType": f"{c['label']}小计" if c["isFixed"] else c["label"],
+                     "isFixed": c["isFixed"], **{f: s[f] for f in _NOTETYPE_FIELDS}})
+    return {"rows": rows, "unclassified": {"count": len(unclassified), "amounts": _sum_list(unclassified),
+                                           "labels": labels}, "has_detail": has_detail}
+
+
+def serialize_note_type_rows(rows: list[dict[str, Any]]) -> str:
+    """与前端 ``serializeNoteTypeRows`` 同形（落库只为 OO 静态区与后端读取）。"""
+    out = [{"rowId": r["rowId"], "noteType": r["noteType"], "isFixed": r["isFixed"],
+            **{f: js_json_number(r[f]) for f in _NOTETYPE_FIELDS}} for r in rows]
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+def read_bad_debt_by_note_type(responses: Responses) -> dict[str, dict[str, float]]:
+    """``readD1BadDebtByNoteType``：D1-4 没有非零明细行 ⇒ 空（无上游，审定表保留手工值）。"""
+    derived = derive_note_type_rows(responses)
+    if not derived["has_detail"]:
+        return {}
+    out: dict[str, dict[str, float]] = {}
+    for row in derived["rows"]:
+        slug = category_slug(row["rowId"], row["noteType"])
+        if slug:
+            out[slug] = _with_audited({f: row[f] for f in _NOTETYPE_FIELDS})
     return out
 
 
@@ -483,7 +585,7 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     responses = await _read_responses(db, wp_id)
     seeded, seed_meta = await _seed_missing_details(db, project_id, year, wp_id, responses)
     merged: dict[str, dict[str, Any]] = {**responses, **{k: {"remark": v, "conclusion": None} for k, v in seeded.items()}}
-    if not _json_array(merged, CAT_ROWS_KEY) and not _json_array(merged, BD_NOTETYPE_KEY):
+    if not any(_json_array(merged, k) for k in (CAT_ROWS_KEY, BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY)):
         return {"wp_code": "D1", "status": "skipped", "reason": "明细表还没有行"}
     new_raw = sync_derived_into_rows(merged)
 
@@ -509,6 +611,9 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                                expected_version=(before or {}).get("version") or _version_from_timestamp(None))
 
     mutations = [mutation(k, v) for k, v in seeded.items()]
+    notetype_raw = _note_type_change(merged)
+    if notetype_raw is not None:
+        mutations.append(mutation(BD_NOTETYPE_KEY, notetype_raw))
     if seed_meta is not None and seed_meta != read_seed_meta(responses):
         mutations.append(mutation(SEED_META_KEY, json.dumps(seed_meta, ensure_ascii=False, sort_keys=True)))
     if new_raw is not None:
@@ -534,6 +639,19 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             "added_rows": _added_rows(responses, final), "adjustments": adjustment_results}
 
 
+def _note_type_change(responses: Responses) -> str | None:
+    """按票据种类小计（明细行求和）与库里不同 ⇒ 新串；D1-4 没有明细金额或已一致 ⇒ None。"""
+    derived = derive_note_type_rows(responses)
+    if not derived["has_detail"]:
+        return None
+    new_raw = serialize_note_type_rows(derived["rows"])
+    try:
+        current = json.loads((responses.get(BD_NOTETYPE_KEY) or {}).get("remark") or "null")
+    except (TypeError, ValueError):
+        current = None
+    return None if current == json.loads(new_raw) else new_raw
+
+
 def _added_rows(before: Responses, after: Responses) -> int:
     old = {r["rowId"] for r in read_adj_rows(before)}
     return len([r for r in read_adj_rows(after) if r["rowId"] not in old])
@@ -542,7 +660,7 @@ def _added_rows(before: Responses, after: Responses) -> int:
 def _detail_amount(section: str, raw: Mapping[str, Any]) -> float:
     if section == "gross":
         return _n(raw.get("priorUnadjusted")) + _n(raw.get("currentIncrease")) - _n(raw.get("currentDecrease"))
-    return _n(raw.get("currentUnadjusted"))
+    return bad_debt_row_amounts(raw)["currentUnadjusted"]
 
 
 def provenance_records(wp_id: uuid.UUID, responses: Responses) -> list[tuple[str, Any, list[dict[str, Any]]]]:
@@ -551,17 +669,20 @@ def provenance_records(wp_id: uuid.UUID, responses: Responses) -> list[tuple[str
 
     rows = {r["rowId"]: r for r in read_adj_rows(responses)}
     derived = {"gross": read_category_amounts(responses), "bd": read_bad_debt_by_note_type(responses)}
-    sources = {"gross": (CAT_ROWS_KEY, "category"), "bd": (BD_NOTETYPE_KEY, "noteType")}
+    categories, with_balance = read_categories(responses), categories_with_balance(responses)
     out = []
-    for section, (detail_key, name_field) in sources.items():
-        members: dict[str, list[dict[str, Any]]] = {}
-        for raw in _json_array(responses, detail_key):
-            if not isinstance(raw, dict):
-                continue
-            name = raw.get(name_field) if raw.get(name_field) is not None else raw.get("category")
-            slug = category_slug(_js_str(raw.get("rowId")), _js_str(name))
-            if slug:
-                members.setdefault(slug, []).append(raw)
+    for section in ("gross", "bd"):
+        members: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        # 原值 ← D1-2 按票据种类行；坏账 ← D1-4 明细行按所属票据种类（小计由它们求和）
+        keys = (CAT_ROWS_KEY,) if section == "gross" else (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY)
+        for detail_key in keys:
+            for raw in _json_array(responses, detail_key):
+                if not isinstance(raw, dict):
+                    continue
+                slug = (category_slug(_js_str(raw.get("rowId")), _js_str(raw.get("category"))) if section == "gross"
+                        else resolve_bad_debt_row_category(raw, categories, with_balance)["slug"])
+                if slug:
+                    members.setdefault(slug, []).append((detail_key, raw))
         for slug, raws in members.items():
             row = rows.get(f"{section}-{slug}")
             if row is None:
@@ -571,10 +692,10 @@ def provenance_records(wp_id: uuid.UUID, responses: Responses) -> list[tuple[str
                 continue
             inputs = [{
                 "kind": "WP_ROW",
-                "key": (_js_str(r.get(name_field) or r.get("category")) or "明细行")[:500],
+                "key": (_js_str(r.get("category") if section == "gross" else r.get("label")) or "明细行")[:500],
                 "value": _detail_amount(section, r),
                 "source_ref": f"wp:{wp_id}:{detail_key}:{_js_str(r.get('rowId'))}:row",
-            } for r in raws]
+            } for detail_key, r in raws]
             out.append((wp_value_key(wp_id, ADJ_ROWS_KEY, row["rowId"], "current-unadj"), value, inputs))
     return out
 
@@ -592,7 +713,7 @@ async def _save_provenance(db, project_id, year, wp_id, responses, triggered_by)
         async with db.begin_nested():
             identity = definition_identity(
                 version=1, layer="system", kind="wp_linkage", source_id="wp_table_linkage:D1",
-                snapshot={"wp_code": "D1", "rule": "D1-1 原值 = D1-2 同票据种类明细；坏账 = D1-4 按票据种类小计"},
+                snapshot={"wp_code": "D1", "rule": "D1-1 原值 = D1-2 同票据种类明细；坏账 = D1-4 明细行按票据种类求和"},
             )
             prior = await _existing(db, project_id, year, [r[0] for r in records])
             run_id = await _create_run(db, project_id, year, "wp", "table_linkage", triggered_by,

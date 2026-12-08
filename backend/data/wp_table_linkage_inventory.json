@@ -11,7 +11,7 @@
       "binding": "tier_a",
       "audited_source": "anchor",
       "linked": true,
-      "detail_item": "D1-cat-rows+D1-bd-notetype-rows",
+      "detail_item": "D1-cat-rows+D1-bd-individual-rows+D1-bd-portfolio-rows",
       "audited_items": [
         "D1-adj-rows"
       ]

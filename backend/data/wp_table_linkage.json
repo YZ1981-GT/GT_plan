@@ -4,9 +4,9 @@
   "entries": [
     {
       "wp_code": "D1",
-      "_source": "前端 d1AdjudicationModel.syncD1DerivedIntoRows（原值 ← D1-2 D1-cat-rows 按票据种类；坏账 ← D1-4 D1-bd-notetype-rows；落 D1-adj-rows，逐格四态不覆盖人工值）；后端逐函数移植于 formula_hub/linkage_d1.py，夹具 d1_adjudication_sync_parity.json 对拍",
+      "_source": "前端 d1AdjudicationModel.syncD1DerivedIntoRows（原值 ← D1-2 D1-cat-rows 按票据种类；坏账 ← D1-4 明细行 D1-bd-individual-rows / D1-bd-portfolio-rows 按票据种类求和（D1-bd-notetype-rows 为推导结果）；落 D1-adj-rows，逐格四态不覆盖人工值）；后端逐函数移植于 formula_hub/linkage_d1.py，夹具 d1_adjudication_sync_parity.json 对拍",
       "handler": "d1_adjudication",
-      "detail_items": ["D1-cat-rows", "D1-bd-notetype-rows"],
+      "detail_items": ["D1-cat-rows", "D1-bd-individual-rows", "D1-bd-portfolio-rows"],
       "audited_items": ["D1-adj-rows"]
     },
     {

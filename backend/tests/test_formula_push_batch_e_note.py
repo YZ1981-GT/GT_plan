@@ -347,7 +347,7 @@ async def _seed_d1_entries(env, *, cat_rows: list[dict], bd_rows: list[dict]) ->
     """向 D1 底稿的 checklist_responses 种入分类 + 坏账快照。"""
     entries = {
         "D1-cat-rows": _d1_cat_rows_json(cat_rows),
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json(bd_rows),
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json(bd_rows),
     }
     async with env.factory() as db:
         for item, remark in entries.items():
@@ -1288,9 +1288,26 @@ def _d1_cat_rows_json(rows: list[dict]) -> str:
     return _json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
 
 
-def _d1_bd_notetype_rows_json(rows: list[dict]) -> str:
-    """构造 D1-bd-notetype-rows JSON 字符串（与前端 useD1BadDebt serializeNoteTypeRows 同口径）。"""
-    return _json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+def _d1_bd_detail_rows_json(rows: list[dict]) -> str:
+    """把「按票据种类小计」期望值换成 D1-4 组合明细行（每种一行、显式选票据种类）的 JSON。
+
+    「按票据种类小计」= D1-4 明细行按票据种类求和（spec formula-hub-data-chain-closure）：不再单独录入，
+    推送侧从明细行派生。期末未审 = 期初未审 + 本期计提 ⇒ 计提取二者之差。
+    """
+    detail = [{
+        "rowId": f"bd-{r['rowId']}",
+        "category": "portfolio",
+        "label": "组合",
+        "isSubRow": True,
+        "noteType": r["noteType"].removesuffix("小计"),
+        "priorUnadjusted": r["priorUnadjusted"],
+        "priorAje": r["priorAje"],
+        "priorRje": r["priorRje"],
+        "currentProvision": r["currentUnadjusted"] - r["priorUnadjusted"],
+        "currentAje": r["currentAje"],
+        "currentRje": r["currentRje"],
+    } for r in rows]
+    return _json.dumps(detail, ensure_ascii=False, separators=(",", ":"))
 
 
 def _make_cat_row(row_id: str, category: str, *,
@@ -1315,7 +1332,7 @@ def _make_cat_row(row_id: str, category: str, *,
 def _make_bd_notetype_row(row_id: str, note_type: str, *,
                           prior_unadj=0.0, prior_aje=0.0, prior_rje=0.0,
                           cur_unadj=0.0, cur_aje=0.0, cur_rje=0.0) -> dict:
-    """构造单条坏账按票据种类行（与前端 serializeNoteTypeRows 一致）。"""
+    """构造单条坏账「按票据种类小计」期望行（由 ``_d1_bd_detail_rows_json`` 换成明细行）。"""
     return {
         "rowId": row_id,
         "noteType": note_type,
@@ -1395,7 +1412,7 @@ def test_d1_note_rows_both_snapshots():
             _make_cat_row("fixed-commercial", "商业承兑汇票",
                           prior_unadj=400000, cur_increase=200000, cur_decrease=100000),
         ]),
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json([
             _make_bd_notetype_row("fixed-bank", "银行承兑汇票小计",
                                   prior_unadj=30000, cur_unadj=50000),
             _make_bd_notetype_row("fixed-commercial", "商业承兑汇票小计",
@@ -1464,7 +1481,7 @@ def test_d1_note_rows_cat_only():
 def test_d1_note_rows_bd_only():
     """只有坏账快照、无分类 → 余额 0、坏账准备取坏账区、账面价值 = −坏账。"""
     entries = {
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json([
             _make_bd_notetype_row("fixed-bank", "银行承兑汇票小计", cur_unadj=50000),
         ]),
     }
@@ -1488,7 +1505,7 @@ def test_d1_note_rows_dynamic_row():
         "D1-cat-rows": _d1_cat_rows_json([
             _make_cat_row("dynamic-abc123", "供应链票据", prior_unadj=200000),
         ]),
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json([
             # 坏账侧用相同的 rowId pattern
             _make_bd_notetype_row("dynamic-abc123", "供应链票据", cur_unadj=10000),
         ]),
@@ -1512,7 +1529,7 @@ def test_d1_note_rows_with_aje_rje():
                           cur_increase=300000,
                           cur_aje=20000, cur_rje=10000),
         ]),
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json([
             _make_bd_notetype_row("fixed-bank", "银行承兑汇票小计",
                                   prior_unadj=30000, prior_aje=2000, prior_rje=1000,
                                   cur_unadj=50000, cur_aje=3000, cur_rje=1500),
@@ -1563,7 +1580,7 @@ def test_d1_binding_note_rows_dispatches_to_entries():
         "D1-cat-rows": _d1_cat_rows_json([
             _make_cat_row("fixed-bank", "银行承兑汇票", prior_unadj=100000),
         ]),
-        "D1-bd-notetype-rows": _d1_bd_notetype_rows_json([
+        "D1-bd-portfolio-rows": _d1_bd_detail_rows_json([
             _make_bd_notetype_row("fixed-bank", "银行承兑汇票小计", cur_unadj=5000),
         ]),
     }

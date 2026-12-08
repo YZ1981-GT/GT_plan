@@ -45,7 +45,8 @@ _PL_PREFIX = "6"
 
 #: D1 分类快照 item_id（与前端 useD1DetailCategory.ts STORAGE_KEY 一致）
 _D1_CAT_ROWS_KEY = "D1-cat-rows"
-#: D1 坏账按票据种类快照 item_id（与前端 d1AdjudicationModel.ts D1_BD_NOTETYPE_KEY 一致）
+#: D1 坏账按票据种类快照 item_id（与前端 d1AdjudicationModel.ts D1_BD_NOTETYPE_KEY 一致）；
+#: 取数不读它 —— 坏账按票据种类由 D1-4 明细行现算（``linkage_d1.derive_note_type_rows``）
 _D1_BD_NOTETYPE_KEY = "D1-bd-notetype-rows"
 
 #: 固定行 rowId → 稳定 slug（与前端 d1CategorySlug 同构）
@@ -371,8 +372,9 @@ class TierAAnchorBinding:
 
         responses = _d1_responses(entries)
         gap = provision_gap(responses)
-        # 审定表 / 附注主表的坏账准备按票据种类取 D1-4「按票据种类小计」；没填全时附注主表坏账与试算表对不上
-        out = [f"D1：{gap}，附注主表坏账准备按此列示，请在 D1-4 填写「按票据种类小计」"] if gap else []
+        # 审定表 / 附注主表的坏账准备按票据种类取 D1-4「按票据种类小计」（明细行按票据种类求和）；
+        # 有明细行没有票据种类时附注主表坏账与试算表对不上
+        out = [f"D1：{gap}，附注主表坏账准备按此列示，请在 D1-4 明细行选择票据种类"] if gap else []
         return out + [f"D1：{w}" for w in disclosure_warnings(responses) if w != gap]
 
 

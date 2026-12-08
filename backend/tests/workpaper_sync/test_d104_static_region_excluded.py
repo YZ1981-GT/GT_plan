@@ -234,10 +234,12 @@ def test_frontend_store_key_and_readers_are_untouched_by_withdrawal() -> None:
     fe = _BACKEND.parent / "audit-platform/frontend/src/components/workpaper"
     bad_debt = (fe / "composables/useD1BadDebt.ts").read_text(encoding="utf-8")
     model = (fe / "composables/d1AdjudicationModel.ts").read_text(encoding="utf-8")
-    # 前端仍以该键读写（不因契约撤回而改）
+    # 前端仍以该键写（不因契约撤回而改）。spec formula-hub-data-chain-closure（2026-12-07）起
+    # 该区是「明细行按票据种类求和」的派生结果：保存时写派生值，不再从库里回读成录入值
     assert "D1_BD_NOTETYPE_KEY" in bad_debt
     assert "serializeNoteTypeRows" in bad_debt
-    assert "loadNoteTypeRows" in bad_debt
-    # D1-1 取数源仍从该键读
+    assert "deriveD1NoteTypeRows" in bad_debt
+    # D1-1 取数源 = 同一派生（明细行按票据种类求和）
     assert "readD1BadDebtByNoteType" in model
+    assert "deriveD1NoteTypeRows" in model
     assert "D1_BD_NOTETYPE_KEY = 'D1-bd-notetype-rows'" in model

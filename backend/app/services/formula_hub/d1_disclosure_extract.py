@@ -3,7 +3,7 @@
 两部分：
 
 1. :func:`adjudication_totals` —— 前端 ``readD1AdjudicationTotals`` 的逐函数移植（审定表三区块唯一取数入口：
-   原值 ← D1-2、坏账 ← D1-4 按票据种类小计，逐格四态合并人工覆盖值，净值 = 原值 − 坏账）。附注主表推送
+   原值 ← D1-2、坏账 ← D1-4 明细行按票据种类求和，逐格四态合并人工覆盖值，净值 = 原值 − 坏账）。附注主表推送
    ``D1.note.main`` 与披露表主表都读它，审定表上录的调整因此一并进附注。前后端对拍夹具
    ``backend/tests/fixtures/d1_adjudication_sync_parity.json``。
 2. :func:`disclosure_value` —— 披露表子表从 D1 其他底稿取数（权威模板披露页这些子表没有跨表公式，平台原先全靠
@@ -302,15 +302,17 @@ def bad_debt_totals(responses: m.Responses) -> dict[str, float] | None:
 
 
 def provision_gap(responses: m.Responses) -> str | None:
-    """审定表坏账区（D1-4 按票据种类小计）与 D1-4 合计对不上时的说明；对得上或没有 D1-4 返回 None。"""
+    """审定表坏账区（D1-4 明细行按票据种类求和）与 D1-4 合计对不上时的说明；对得上或没有 D1-4 返回 None。"""
     d14 = bad_debt_totals(responses)
     if d14 is None:
         return None
     adj = adjudication_totals(responses)["provisionTotal"]
     for col, label in (("currentAudited", "期末"), ("priorAudited", "期初")):
         if abs(adj[col] - d14[col]) > 0.005:
-            return (f"审定表坏账准备{label} {adj[col]:,.2f} 与 D1-4 坏账准备合计 {d14[col]:,.2f} 不一致"
-                    f"（D1-4「按票据种类小计」未填或未填全）")
+            unknown = m.derive_note_type_rows(responses)["unclassified"]
+            why = (f"D1-4 有 {unknown['count']} 行明细没有票据种类（{'、'.join(unknown['labels'])}），未计入按票据种类小计"
+                   if unknown["count"] else "审定表坏账准备被人工改过")
+            return f"审定表坏账准备{label} {adj[col]:,.2f} 与 D1-4 坏账准备合计 {d14[col]:,.2f} 不一致（{why}）"
     return None
 
 

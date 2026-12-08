@@ -26,6 +26,9 @@ def test_parity_with_frontend(case):
     assert d1.read_categories(responses) == expected["categories"]
     assert d1.read_category_amounts(responses) == expected["gross"]
     assert d1.read_bad_debt_by_note_type(responses) == expected["bd"]
+    # D1-4「按票据种类小计」= Σ 明细行按票据种类（与前端 deriveD1NoteTypeRows 逐值一致）
+    derived = d1.derive_note_type_rows(responses)
+    assert {**{k: v for k, v in derived.items() if k != "has_detail"}, "hasDetail": derived["has_detail"]} == expected["noteType"]
     out = d1.sync_derived_into_rows(responses)
     assert (None if out is None else json.loads(out)) == expected["synced"]
     # 审定表三区块（附注主表推送 / 披露表主表的取数）同步前后都与前端 readD1AdjudicationTotals 一致
@@ -122,11 +125,19 @@ def patched(monkeypatch):
 async def test_link_writes_adj_rows_once_then_unchanged(patched):
     pid, wp = uuid.uuid4(), uuid.uuid4()
     res = await d1.link_d1(_Db(), pid, 2025, wp)
-    assert res["status"] == "linked" and res["written"] == ["D1-adj-rows"] and res["added_rows"] == 4
-    mutation = patched["applied"][0]
-    assert mutation.before_value is None and mutation.target.locator["item"] == "D1-adj-rows"
+    # D1-4 有明细金额 ⇒ 按票据种类小计（明细行求和）一并写回，与前端派生逐值一致
+    assert res["status"] == "linked" and res["written"] == ["D1-bd-notetype-rows", "D1-adj-rows"]
+    assert res["added_rows"] == len(CASES[0]["expected"]["synced"]) == 6
+    by_item = {m.target.locator["item"]: m for m in patched["applied"]}
+    notetype = by_item["D1-bd-notetype-rows"]
+    assert notetype.before_value is None
+    assert json.loads(notetype.after_value) == json.loads(
+        d1.serialize_note_type_rows(CASES[0]["expected"]["noteType"]["rows"]))
+    mutation = by_item["D1-adj-rows"]
+    assert mutation.before_value is None
     assert json.loads(mutation.after_value) == CASES[0]["expected"]["synced"]
 
+    patched["responses"]["D1-bd-notetype-rows"] = {"remark": notetype.after_value, "conclusion": None, "version": "v2"}
     patched["responses"]["D1-adj-rows"] = {"remark": mutation.after_value, "conclusion": None, "version": "v2"}
     patched["applied"].clear()
     again = await d1.link_d1(_Db(), pid, 2025, wp)
@@ -150,7 +161,19 @@ async def test_link_skips_without_detail_and_reports_conflict(patched):
     patched["conflict"] = True
     db = _Db()
     res = await d1.link_d1(db, uuid.uuid4(), 2025, uuid.uuid4())
-    assert res["status"] == "conflict" and "D1-adj-rows" in res["reason"] and db.log == ["rollback"]
+    # 首个被写条目（按票据种类小计）版本冲突 ⇒ 整批回滚，原因点名该条目
+    assert res["status"] == "conflict" and "D1-bd-notetype-rows" in res["reason"] and db.log == ["rollback"]
+
+
+@pytest.mark.asyncio
+async def test_link_does_not_write_notetype_without_detail_amounts(patched):
+    responses = _fresh_responses()
+    for key in ("D1-bd-portfolio-rows", "D1-bd-individual-rows"):
+        responses.pop(key, None)
+    patched["responses"] = responses
+    res = await d1.link_d1(_Db(), uuid.uuid4(), 2025, uuid.uuid4())
+    assert "D1-bd-notetype-rows" not in res.get("written", [])
+    assert all(m.target.locator["item"] != "D1-bd-notetype-rows" for m in patched["applied"])
 
 
 def test_provenance_skips_overridden_rows():

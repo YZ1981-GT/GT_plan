@@ -29,10 +29,6 @@ SOURCES = {
         {"rowId": "fixed-commercial", "category": "商业承兑汇票", "priorUnadjusted": 200, "currentIncrease": 100,
          "currentDecrease": 0},
     ]),
-    "D1-bd-notetype-rows": _r([
-        {"rowId": "fixed-bank", "noteType": "银行承兑汇票小计", "priorUnadjusted": 0, "currentUnadjusted": 0},
-        {"rowId": "fixed-commercial", "noteType": "商业承兑汇票小计", "priorUnadjusted": 12, "currentUnadjusted": 15},
-    ]),
     "D1-pledge-rows": _r([
         {"id": "p1", "noteType": "银行承兑汇票", "noteAmount": 300, "pledgeAmount": 300},
         {"id": "p2", "noteType": "银行承兑汇票", "noteAmount": 100, "pledgeAmount": 50},
@@ -52,8 +48,9 @@ SOURCES = {
                                             "overdueTransferAmount": 9}]}),
     "D1-bd-individual-rows": _r([{"rowId": "fixed-individual", "category": "individual", "label": "按单项计提",
                                   "isSubRow": False}]),
+    # 「按票据种类小计」由 D1-4 明细行按票据种类求和（不再单独录入）：组合行选了商业承兑汇票
     "D1-bd-portfolio-rows": _r([{"rowId": "fixed-portfolio", "category": "portfolio", "label": "按组合计提",
-                                 "isSubRow": False, "priorUnadjusted": 10, "priorAje": 2, "currentProvision": 8,
+                                 "noteType": "商业承兑汇票", "isSubRow": False, "priorUnadjusted": 10, "priorAje": 2, "currentProvision": 8,
                                  "currentRecovery": 1, "currentReversal": 0.5, "currentWriteOff": 1.5,
                                  "currentOther": 0, "currentAje": 0, "currentRje": 0}]),
     "D1-writeoff-reversal-rows": _r([{"id": "rv1", "unitName": "甲公司", "reason": "收回欠款", "recoveryMethod": "银行转账",
@@ -62,6 +59,12 @@ SOURCES = {
                                       "writeoffAmount": 1.5, "writeoffReason": "破产清算", "writeoffProcedure": "董事会审批",
                                       "isRelatedPartyGenerated": "否"}]),
 }
+
+
+def _without_note_type(responses=SOURCES) -> dict:
+    """D1-4 组合行去掉票据种类：D1-2 有两类有余额 ⇒ 该行无法归类、不计入按票据种类小计。"""
+    rows = json.loads(responses["D1-bd-portfolio-rows"]["remark"])
+    return {**responses, "D1-bd-portfolio-rows": _r([{k: v for k, v in r.items() if k != "noteType"} for r in rows])}
 
 
 def _value(table: str, variant: str = "soe", responses=SOURCES):
@@ -125,12 +128,27 @@ def test_class_rows_skip_when_individual_provision_exists():
                      "provision": 5, "lossRate": 0.1, "basis": ""}]
 
 
-def test_class_rows_skip_when_notetype_subtotal_disagrees_with_d14():
-    """审定表坏账（D1-4 按票据种类小计）≠ D1-4 合计 ⇒ 分类表不写（否则与变动表期末数对不上）。"""
-    responses = {**SOURCES, "D1-bd-notetype-rows": _r([])}
+def test_class_rows_skip_when_detail_rows_unclassified():
+    """D1-4 明细行归不到票据种类 ⇒ 按票据种类小计 ≠ D1-4 合计 ⇒ 分类表不写，原因点名没有票据种类的行。"""
+    responses = _without_note_type()
     value, reason = dx.disclosure_value("class-end-rows", responses, "soe")
-    assert value is None and "按票据种类小计" in reason and "15.00" in reason
+    assert value is None and "按票据种类小计" in reason and "15.00" in reason and "按组合计提" in reason
     assert dx.provision_gap(SOURCES) is None
+
+
+def test_note_type_inferred_from_label_or_single_category():
+    """票据种类：明确选择 > 行名含种类 > D1-2 只有一类有余额；都不满足才算未归类。"""
+    by_label = _without_note_type()
+    rows = json.loads(by_label["D1-bd-portfolio-rows"]["remark"])
+    rows[0]["label"] = "商业承兑汇票组合"
+    by_label = {**by_label, "D1-bd-portfolio-rows": _r(rows)}
+    assert dx.provision_gap(by_label) is None
+    only_commercial = {**_without_note_type(), "D1-cat-rows": _r([
+        {"rowId": "fixed-commercial", "category": "商业承兑汇票", "priorUnadjusted": 200, "currentIncrease": 100}])}
+    assert dx.provision_gap(only_commercial) is None
+    explicit_unknown = {**SOURCES, "D1-bd-portfolio-rows": _r([{**rows[0], "noteType": "信用证"}])}
+    gap = dx.provision_gap(explicit_unknown)
+    assert gap and "没有票据种类" in gap and "15.00" in gap
 
 
 def test_class_rows_skip_other_note_types():
@@ -157,26 +175,24 @@ def test_no_source_data_writes_nothing(table):
     assert value is None and reason
 
 
-def test_binding_warns_when_notetype_subtotal_missing():
-    """D1-4 有坏账而「按票据种类小计」没填 ⇒ 推送告警（附注主表坏账会与试算表对不上）。"""
+def test_binding_warns_when_detail_rows_unclassified():
+    """D1-4 有坏账而明细行归不到票据种类 ⇒ 推送告警（附注主表坏账会与试算表对不上）。"""
     from app.services.formula_push.bindings.tier_a import binding_for
 
     entries = {k: v["remark"] for k, v in SOURCES.items()}
     (prior,) = binding_for("D1").entry_warnings(entries)  # SOURCES 的 D1-4 期初有 AJE 2
     assert "期初调整合计 2.00" in prior and "其他" in prior
-    entries["D1-bd-notetype-rows"] = "[]"
+    entries = {k: v["remark"] for k, v in _without_note_type().items()}
     warning, prior_again = binding_for("D1").entry_warnings(entries)
     assert "按票据种类小计" in warning and "15.00" in warning and prior_again == prior
+    assert "请在 D1-4 明细行选择票据种类" in warning
     assert binding_for("D2").entry_warnings(entries) == []
 
 
 def test_disclosure_warnings_writeoff_mismatch_and_clean():
     """D1-4 本期核销 ≠ D1-16 核销区合计 ⇒ 提示（披露核销金额取 D1-4）；对得上、无期初调整 ⇒ 无提示。"""
     portfolio = json.loads(SOURCES["D1-bd-portfolio-rows"]["remark"])
-    notetype = json.loads(SOURCES["D1-bd-notetype-rows"]["remark"])
-    notetype[1]["priorUnadjusted"] = 10
-    clean = {**SOURCES, "D1-bd-portfolio-rows": _r([{**portfolio[0], "priorAje": 0}]),
-             "D1-bd-notetype-rows": _r(notetype)}
+    clean = {**SOURCES, "D1-bd-portfolio-rows": _r([{**portfolio[0], "priorAje": 0}])}
     assert dx.disclosure_warnings(clean) == []
     mismatch = {**clean, "D1-writeoff-writeoff-rows": _r([{"id": "wo1", "unitName": "乙", "writeoffAmount": 4}])}
     (warning,) = dx.disclosure_warnings(mismatch)
