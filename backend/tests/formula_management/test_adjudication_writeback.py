@@ -44,6 +44,10 @@ class FakeTBRow:
         self.aje_adjustment = Decimal("0")
         self.wp_adjustment = Decimal("0")
         self.is_deleted = False
+        # write_audited_row 写完记值来源（spec formula-hub-data-chain-closure R2）要用的行身份
+        self.project_id = uuid4()
+        self.year = 2025
+        self.company_code = "001"
 
 
 def _mock_db_with_rows(rows: list[FakeTBRow] | None = None):
