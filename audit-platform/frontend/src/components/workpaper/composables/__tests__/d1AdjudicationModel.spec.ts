@@ -16,6 +16,7 @@ import {
   D1_ADJ_FIELDS,
   D1_ADJ_PREFIX,
   D1_BD_NOTETYPE_KEY,
+  D1_BD_PORTFOLIO_KEY,
   D1_CAT_ROWS_KEY,
   D1_FIXED_CATEGORIES,
   d1AdjAnchor,
@@ -199,12 +200,14 @@ describe('Property 6: 净值 = 原值 − 坏账（源模板 B16=B8-B12 逐列�
         { rowId: 'fixed-bank', category: '银行承兑汇票', priorUnadjusted: 300, currentIncrease: 100, currentDecrease: 40 },
         { rowId: 'fixed-commercial', category: '商业承兑汇票', priorUnadjusted: 200, currentIncrease: 0, currentDecrease: 50 },
       ]),
-      [D1_BD_NOTETYPE_KEY]: JSON.stringify([
-        { rowId: 'fixed-bank', noteType: '银行承兑汇票小计', isFixed: true, priorUnadjusted: 30, currentUnadjusted: 20 },
-        { rowId: 'fixed-commercial', noteType: '商业承兑汇票小计', isFixed: true, priorUnadjusted: 10, currentUnadjusted: 5 },
+      // 坏账按票据种类小计 = D1-4 明细行按票据种类求和
+      [D1_BD_PORTFOLIO_KEY]: JSON.stringify([
+        { rowId: 'p1', label: '银行承兑汇票组合', priorUnadjusted: 30, currentReversal: 10 },
+        { rowId: 'p2', label: '商业承兑汇票组合', priorUnadjusted: 10, currentReversal: 5 },
       ]),
     })
     const t = readD1AdjudicationTotals(m)
+    expect(t.provisionTotal.currentUnadjusted).toBe(25)
     expect(t.netTotal.currentAudited).toBeCloseTo(
       t.grossTotal.currentAudited - t.provisionTotal.currentAudited,
       6,
@@ -279,15 +282,26 @@ describe('Property 7: 动态票据种类不丢金额', () => {
 // ─── 坏账按票据种类小计 ──────────────────────────────────────────────────────
 
 describe('readD1BadDebtByNoteType（源模板 D1-4 R23/R24 → D1-1 坏账区块）', () => {
-  it('按 rowId 映射到与原值同一 slug，使净值可逐类别相减', () => {
+  it('明细行按票据种类求和，映射到与原值同一 slug，使净值可逐类别相减', () => {
+    const m = mapOf({
+      [D1_BD_PORTFOLIO_KEY]: JSON.stringify([
+        { rowId: 'p1', label: '银行承兑汇票组合', priorUnadjusted: 30, currentReversal: 10 },
+      ]),
+    })
+    const out = readD1BadDebtByNoteType(m)
+    // 固定两行恒在（商承为 0），银承 = 30 − 10
+    expect(Object.keys(out)).toEqual(['bank', 'commercial'])
+    expect(out.bank.currentUnadjusted).toBe(20)
+    expect(out.commercial.currentUnadjusted).toBe(0)
+  })
+
+  it('🔴 旧的「按票据种类小计」录入值不再是取数源（只认明细行）', () => {
     const m = mapOf({
       [D1_BD_NOTETYPE_KEY]: JSON.stringify([
         { rowId: 'fixed-bank', noteType: '银行承兑汇票小计', priorUnadjusted: 30, currentUnadjusted: 20 },
       ]),
     })
-    const out = readD1BadDebtByNoteType(m)
-    expect(Object.keys(out)).toEqual(['bank'])
-    expect(out.bank.currentUnadjusted).toBe(20)
+    expect(readD1BadDebtByNoteType(m)).toEqual({})
   })
 
   it('未填该块时坏账行不标为「已取数」（改造前恒标 true 却是 0）', () => {

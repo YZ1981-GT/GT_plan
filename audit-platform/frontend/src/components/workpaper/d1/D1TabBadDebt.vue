@@ -58,13 +58,12 @@ const {
   saveAuditProcedures,
   saveAuditNote,
   saveAuditConclusion,
-  // 按票据种类小计块（源模板 R23/R24 → D1-1 审定表坏账区块取数源）
+  // 按票据种类小计块（= 明细行按票据种类求和，只读；源模板 R23/R24 → D1-1 审定表坏账区块取数源）
   noteTypeRows,
   noteTypeSubtotal,
   noteTypeCheck,
-  // 🔴 裁决 A1：不再解构 `addNoteTypeRow`（新增入口已移除）
-  removeNoteTypeRow,
-  updateNoteTypeCell,
+  noteTypeOptions,
+  rowNoteType,
 } = useD1BadDebt({
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
@@ -90,15 +89,18 @@ function fmtAmount(val: number): string {
 //
 // 该块是**独立于「按单项/按组合」的第二个维度**：主表按计提方法拆，本块按票据种类拆，
 // 源模板专门留这两行去喂 D1-1 审定表坏账区块（`D1-1!B12=D1-4!B23`、`F12=!K23`）。
-// 四表库 1231 只有总额、无票据种类拆分，且按原值比例分摊坏账无审计依据 → 本块手工录入
-// + 与主表合计做勾稽提示（宁缺勿造）。
+// 模板里这两行是录入格（明细行没有票据种类列，只能再录一遍）；平台改为明细行选票据种类、
+// 本块按种类求和（只读）。四表库 1231 只有总额，不按原值比例分摊坏账（宁缺勿造）。
 
 const noteTypeTableData = computed(() => [...noteTypeRows.value, noteTypeSubtotal.value])
 
-// 🔴 2026-09-28 裁决 A1：`onAddNoteTypeRow` 已删除（原 prompt 新增票据种类行）。
-//    理由见模板 R23/R24 上下零余量的说明（本文件「按票据种类小计」表头处注释）。
-//    `removeNoteTypeRow` **保留** —— 它只允许删非 `isFixed` 行，用于清理历史遗留的
-//    自定义行；两行固定行删不掉。
+/** 明细行「票据种类」单元格：显式选择优先；没选时显示推断结果（行名 / D1-2 只有一种票据）。 */
+function noteTypePlaceholder(row: BadDebtRow): string {
+  const cat = rowNoteType(row)
+  if (cat.source === 'label') return `自动：${cat.label}（行名）`
+  if (cat.source === 'single') return `自动：${cat.label}（D1-2 只有这一种）`
+  return '请选择'
+}
 
 // ─── Table Data ──────────────────────────────────────────────────────────────
 
@@ -366,6 +368,24 @@ function onReview(sectionId: string) {
           </template>
         </el-table-column>
 
+        <!-- 票据种类：决定本行进哪一行「按票据种类小计」（模板没有此列，平台补） -->
+        <el-table-column label="票据种类" min-width="170">
+          <template #default="{ row }">
+            <template v-if="row.rowId !== 'subtotal'">
+              <el-select
+                :model-value="row.noteType || ''"
+                size="small"
+                clearable
+                :placeholder="noteTypePlaceholder(row)"
+                :disabled="isReadonly"
+                @change="(v: string) => updateCell(row.rowId, 'noteType', v || '')"
+              >
+                <el-option v-for="opt in noteTypeOptions" :key="opt" :label="opt" :value="opt" />
+              </el-select>
+            </template>
+          </template>
+        </el-table-column>
+
         <el-table-column label="期初未审" min-width="110" align="right">
           <template #default="{ row }">
             <WpAmountInput
@@ -539,15 +559,16 @@ function onReview(sectionId: string) {
           需要第三种票据种类（如供应链票据）请先改源模板留行，再把本区改判为动态行区。
           详见 `.kiro/specs/d1-sync-row-table-engine-and-d1-coverage/tasks.md` K 节。
         -->
-        <el-tag size="small" type="info" effect="plain" style="margin-left:auto">
-          固定两行（随源模板 R23/R24）
+        <el-tag size="small" type="success" effect="plain" style="margin-left:auto">
+          自动：明细行按票据种类求和
         </el-tag>
       </div>
 
       <div class="notetype-hint">
         本块按<strong>票据种类</strong>拆分（与上表按<strong>计提方法</strong>拆分是两个维度，
-        切的是同一批坏账准备）。四表库 1231 只提供总额、无票据种类拆分，按原值比例分摊没有
-        审计依据，故此处由审计师依据 D1-15 ECL 测算手工填列。
+        切的是同一批坏账准备），由上表各行按「票据种类」列求和，不需要再录一遍。
+        行名写明了票据种类（如「商业承兑汇票组合」）或 D1-2 只有一种票据时自动归类；
+        其余行请在「票据种类」列选择。
       </div>
 
       <el-table
@@ -559,48 +580,23 @@ function onReview(sectionId: string) {
       >
         <el-table-column label="票据种类" min-width="200">
           <template #default="{ row }">
-            <span v-if="row.isFixed">{{ row.noteType }}</span>
-            <el-input
-              v-else
-              :model-value="row.noteType"
-              size="small"
-              :disabled="isReadonly"
-              @input="(v: string) => updateNoteTypeCell(row.rowId, 'noteType', v)"
-            />
+            <span>{{ row.noteType }}</span>
           </template>
         </el-table-column>
         <el-table-column label="期初余额" align="center">
           <el-table-column label="期初未审数" align="right" min-width="130">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.priorUnadjusted)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.priorUnadjusted"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'priorUnadjusted', v)"
-              />
+              <span v-html="fmtAmount(row.priorUnadjusted)" />
             </template>
           </el-table-column>
           <el-table-column label="账项调整" align="right" min-width="120">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.priorAje)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.priorAje"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'priorAje', v)"
-              />
+              <span v-html="fmtAmount(row.priorAje)" />
             </template>
           </el-table-column>
           <el-table-column label="重分类调整" align="right" min-width="120">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.priorRje)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.priorRje"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'priorRje', v)"
-              />
+              <span v-html="fmtAmount(row.priorRje)" />
             </template>
           </el-table-column>
           <el-table-column label="期初审定数" align="right" min-width="130">
@@ -612,35 +608,17 @@ function onReview(sectionId: string) {
         <el-table-column label="期末余额" align="center">
           <el-table-column label="期末未审数" align="right" min-width="130">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.currentUnadjusted)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.currentUnadjusted"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'currentUnadjusted', v)"
-              />
+              <span v-html="fmtAmount(row.currentUnadjusted)" />
             </template>
           </el-table-column>
           <el-table-column label="账项调整" align="right" min-width="120">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.currentAje)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.currentAje"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'currentAje', v)"
-              />
+              <span v-html="fmtAmount(row.currentAje)" />
             </template>
           </el-table-column>
           <el-table-column label="重分类调整" align="right" min-width="120">
             <template #default="{ row }">
-              <span v-if="row.rowId === 'notetype-subtotal'" v-html="fmtAmount(row.currentRje)" />
-              <WpAmountInput
-                v-else
-                :model-value="row.currentRje"
-                :disabled="isReadonly"
-                @update:model-value="(v: number) => updateNoteTypeCell(row.rowId, 'currentRje', v)"
-              />
+              <span v-html="fmtAmount(row.currentRje)" />
             </template>
           </el-table-column>
           <el-table-column label="期末审定数" align="right" min-width="130">
@@ -649,18 +627,6 @@ function onReview(sectionId: string) {
             </template>
           </el-table-column>
         </el-table-column>
-        <el-table-column label="操作" width="80" align="center">
-          <template #default="{ row }">
-            <el-button
-              v-if="!row.isFixed && row.rowId !== 'notetype-subtotal'"
-              size="small"
-              type="danger"
-              link
-              :disabled="isReadonly"
-              @click="removeNoteTypeRow(row.rowId)"
-            >删除</el-button>
-          </template>
-        </el-table-column>
       </el-table>
 
       <div
@@ -668,7 +634,7 @@ function onReview(sectionId: string) {
         :class="noteTypeCheck.pending ? 'is-pending' : (noteTypeCheck.ok ? 'is-ok' : 'is-diff')"
       >
         <span v-if="noteTypeCheck.pending">
-          ⓘ 勾稽：本块合计应等于上表合计（源模板 R22 = R23 + R24）—— 尚未填列
+          ⓘ 勾稽：本块合计应等于上表合计（源模板 R22 = R23 + R24）—— 上表还没有金额
         </span>
         <span v-else>{{ noteTypeCheck.ok ? '✅ ' : '⚠️ ' }}{{ noteTypeCheck.message }}</span>
       </div>

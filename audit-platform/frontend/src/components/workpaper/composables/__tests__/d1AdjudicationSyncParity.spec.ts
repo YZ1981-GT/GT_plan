@@ -4,7 +4,8 @@
  * spec: formula-hub-data-chain-closure R5（D 循环 D1）
  *
  * 后端 `app/services/formula_hub/linkage_d1.py` 逐函数移植了 `d1AdjudicationModel.ts` 的
- * `readD1Categories` / `readD1CategoryAmounts` / `readD1BadDebtByNoteType` / `syncD1DerivedIntoRows`，
+ * `readD1Categories` / `readD1CategoryAmounts` / `deriveD1NoteTypeRows`（D1-4 明细行按票据种类求和）/
+ * `readD1BadDebtByNoteType` / `syncD1DerivedIntoRows`，
  * 供中枢刷新与 D1 保存事件在不打开页面时把审定表跟明细表对齐。本 spec 用真函数算出期望值并与
  * `backend/tests/fixtures/d1_adjudication_sync_parity.json` 逐值比对；后端
  * `tests/formula_hub/test_linkage_d1.py` 用同一夹具断言 Python 输出相等。**任一侧改口径，另一侧必红。**
@@ -18,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   D1_ADJ_ROWS_KEY,
+  deriveD1NoteTypeRows,
   readD1AdjudicationTotals,
   readD1BadDebtByNoteType,
   readD1Categories,
@@ -53,8 +55,14 @@ const CAT_ROWS = [
   { rowId: 'fixed-commercial', category: '商业承兑汇票', isFixed: true, priorUnadjusted: 0, priorAje: 1.1, priorRje: 0, currentIncrease: 200.5, currentDecrease: 0.25, currentAje: 10, currentRje: -2.2 },
   { rowId: 'dynamic-tb-1', category: '信用证', isFixed: false, priorUnadjusted: 55021577.23, currentIncrease: 0.1, currentDecrease: 0.2 },
 ]
-const NOTE_TYPE_ROWS = [
-  { rowId: 'fixed-bank', noteType: '银行承兑汇票', priorUnadjusted: 1, currentUnadjusted: 2.5, currentAje: 0.3 },
+/** D1-4 明细行：行名写明（银行承兑）/ 显式选择（信用证）/ 找不到种类（按单项那行）/ 全零行（不计） */
+const BD_PORTFOLIO = [
+  { rowId: 'fixed-portfolio', label: '按组合计提', isSubRow: false, priorUnadjusted: 0 },
+  { rowId: 'sub-1', label: '银行承兑汇票组合', isSubRow: true, priorUnadjusted: 1, currentProvision: 1.5, currentAje: 0.3 },
+  { rowId: 'sub-2', label: '应收A公司', noteType: '信用证', isSubRow: true, priorUnadjusted: 2, priorAje: 0.4, currentProvision: 1, currentRecovery: 0.5, currentRje: -0.1 },
+]
+const BD_INDIVIDUAL = [
+  { rowId: 'fixed-individual', label: '按单项计提', isSubRow: false, priorUnadjusted: 5, currentWriteOff: 1, currentOther: 0.25 },
 ]
 
 function toMap(responses: Responses): Map<string, D1AnchorResponse> {
@@ -70,7 +78,9 @@ function sync(responses: Responses): string | null {
 }
 
 function buildCases(): Array<{ name: string; responses: Responses }> {
-  const fresh: Responses = { 'D1-cat-rows': r(CAT_ROWS), 'D1-bd-notetype-rows': r(NOTE_TYPE_ROWS) }
+  const fresh: Responses = {
+    'D1-cat-rows': r(CAT_ROWS), 'D1-bd-portfolio-rows': r(BD_PORTFOLIO), 'D1-bd-individual-rows': r(BD_INDIVIDUAL),
+  }
   const synced = sync(fresh)
   return [
     { name: 'fresh_creates_dynamic_rows', responses: fresh },
@@ -111,7 +121,12 @@ function buildCases(): Array<{ name: string; responses: Responses }> {
           null,
           7,
         ]),
-        'D1-bd-notetype-rows': r([{ rowId: '', noteType: null, category: '商业', currentUnadjusted: '3' }]),
+        'D1-bd-portfolio-rows': r([
+          { rowId: '', label: '商业 承兑汇票', priorUnadjusted: '3', currentProvision: ' 1 ' },
+          { rowId: 'x', label: '中文', noteType: '  中文  ', currentProvision: '1,000.5' },
+          null,
+          7,
+        ]),
         [D1_ADJ_ROWS_KEY]: { remark: '{not json', conclusion: null },
       },
     },
@@ -136,6 +151,22 @@ function buildCases(): Array<{ name: string; responses: Responses }> {
       },
     },
     { name: 'no_detail', responses: { [D1_ADJ_ROWS_KEY]: r([{ rowId: 'gross-bank', label: 'x', source: 'tb' }]) } },
+    {
+      // D1-2 只有银行承兑有余额 ⇒ 没写种类的「按组合计提」行归银行承兑
+      name: 'single_category_infers_type',
+      responses: {
+        'D1-cat-rows': r([CAT_ROWS[0], { rowId: 'fixed-commercial', category: '商业承兑汇票', priorUnadjusted: 0 }]),
+        'D1-bd-portfolio-rows': r([{ rowId: 'fixed-portfolio', label: '按组合计提', priorUnadjusted: 4, currentProvision: 2 }]),
+      },
+    },
+    {
+      // 显式选了 D1-2 没有的种类 ⇒ 不另起一行（D1-1 没有落点），算找不到种类
+      name: 'explicit_unknown_type_unclassified',
+      responses: {
+        'D1-cat-rows': r(CAT_ROWS),
+        'D1-bd-portfolio-rows': r([{ rowId: 'sub-9', label: '银行承兑汇票组合', noteType: '供应链票据', priorUnadjusted: 6 }]),
+      },
+    },
   ]
 }
 
@@ -155,6 +186,7 @@ function compute(responses: Responses) {
     categories: readD1Categories(map),
     gross: readD1CategoryAmounts(map),
     bd: readD1BadDebtByNoteType(map),
+    noteType: deriveD1NoteTypeRows(map),
     synced: out === null ? null : JSON.parse(out),
     totals: totalsOf(map),
     totalsAfterSync: totalsOf(after),
@@ -179,7 +211,16 @@ describe('D1 审定表关联双侧夹具', () => {
   it('夹具覆盖动态种类、幂等、人工覆盖不被冲掉', () => {
     const cases = Object.fromEntries(buildFixture().cases.map(c => [c.name, c.expected]))
     const fresh = cases.fresh_creates_dynamic_rows.synced as Array<Record<string, unknown>>
-    expect(fresh.map(x => x.rowId)).toEqual(['gross-bank', 'gross-commercial', 'gross-c-tb-1', 'bd-bank'])
+    expect(fresh.map(x => x.rowId)).toEqual([
+      'gross-bank', 'gross-commercial', 'gross-c-tb-1', 'bd-bank', 'bd-commercial', 'bd-c-tb-1',
+    ])
+    // 按票据种类小计 = 明细行按种类求和：银行承兑 ← 行名，信用证 ← 显式选择，按单项那行找不到种类
+    const nt = cases.fresh_creates_dynamic_rows.noteType
+    expect(nt.rows.map((x: { rowId: string }) => x.rowId)).toEqual(['fixed-bank', 'fixed-commercial', 'dynamic-tb-1'])
+    expect(nt.rows[0].currentUnadjusted).toBe(2.5)
+    expect(nt.unclassified).toMatchObject({ count: 1, labels: ['按单项计提'] })
+    expect(cases.single_category_infers_type.bd.bank.currentUnadjusted).toBe(6)
+    expect(cases.explicit_unknown_type_unclassified.noteType.unclassified.count).toBe(1)
     expect(cases.idempotent_after_sync.synced).toBeNull()
     const legacy = cases.legacy_per_cell_values_kept.synced as Array<Record<string, unknown>>
     expect(legacy.find(x => x.rowId === 'gross-bank')?.['current-unadj']).toBe(999)

@@ -26,7 +26,16 @@ import {
   calcBadDebtEndBalance,
 } from './useD1FormulaEngine'
 import { calcSourceEclProfitLoss, publishGCycleSourceEcl } from './gCycleSourceEcl'
-import { D1_BD_NOTETYPE_KEY } from './d1AdjudicationModel'
+import {
+  D1_BD_INDIVIDUAL_KEY,
+  D1_BD_NOTETYPE_KEY,
+  D1_BD_PORTFOLIO_KEY,
+  deriveD1NoteTypeRows,
+  readD1Categories,
+  readD1CategoriesWithBalance,
+  resolveD1BadDebtRowCategory,
+  type D1BadDebtRowCategory,
+} from './d1AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -37,6 +46,8 @@ export interface BadDebtRow {
   category: 'individual' | 'portfolio'  // 按单项 | 按组合
   label: string
   isSubRow: boolean      // 是否为展开子行
+  /** 票据种类（显式选择；空 ⇒ 按行名 / D1-2 推断，见 `resolveD1BadDebtRowCategory`）。决定本行进哪一行「按票据种类小计」。 */
+  noteType?: string
   priorUnadjusted: number
   priorAje: number
   priorRje: number
@@ -60,8 +71,9 @@ export interface BadDebtRow {
  * （`D1-1!B12='坏账准备明细表D1-4'!B23`、`F12=!K23`；商承同理指向 B24/K24）。
  * 改造前前端完全没有这个块 → 审定表坏账区块**无取数来源**，只能恒 0。
  *
- * 四表库侧宁缺勿造：`tb_balance` 的 1231.01 只有总额、无票据种类拆分，且按原值比例
- * 分摊坏账没有审计依据（坏账按单项/组合计量），故本块只手工录入 + 与 D1-4 合计勾稽提示。
+ * 模板里 R23/R24 是录入格（明细行没有票据种类列，只能再录一遍）。平台给明细行记票据种类，
+ * 本块 = 同种类明细行逐列求和（`deriveD1NoteTypeRows`），只读；找不到种类的行单独报出。
+ * 四表库 1231 只有总额，不按原值比例分摊坏账（没有审计依据）。
  */
 export interface BadDebtNoteTypeRow {
   /** `fixed-bank` / `fixed-commercial` / `nt-*`（与 `d1AdjudicationModel.d1CategorySlug` 同构）。 */
@@ -89,8 +101,8 @@ export interface UseD1BadDebtOptions {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const INDIVIDUAL_STORAGE_KEY = 'D1-bd-individual-rows'
-const PORTFOLIO_STORAGE_KEY = 'D1-bd-portfolio-rows'
+const INDIVIDUAL_STORAGE_KEY = D1_BD_INDIVIDUAL_KEY
+const PORTFOLIO_STORAGE_KEY = D1_BD_PORTFOLIO_KEY
 /** 与 `d1AdjudicationModel.D1_BD_NOTETYPE_KEY` 同一常量（单一真源在模型侧）。 */
 const NOTETYPE_STORAGE_KEY = D1_BD_NOTETYPE_KEY
 const PROCEDURES_KEY = 'D1-bd-procedures'
@@ -136,38 +148,6 @@ const DEFAULT_PORTFOLIO_ROW: BadDebtRow = {
   currentRje: 0,
   currentAudited: 0,
 }
-
-/** 按票据种类小计默认两行（行名逐字取自源模板 D1-4 A23 / A24）。 */
-const DEFAULT_NOTETYPE_ROWS: BadDebtNoteTypeRow[] = [
-  {
-    rowId: 'fixed-bank',
-    noteType: '银行承兑汇票小计',
-    isFixed: true,
-    priorUnadjusted: 0,
-    priorAje: 0,
-    priorRje: 0,
-    priorAudited: 0,
-    currentUnadjusted: 0,
-    currentAje: 0,
-    currentRje: 0,
-    currentAudited: 0,
-  },
-  {
-    rowId: 'fixed-commercial',
-    noteType: '商业承兑汇票小计',
-    isFixed: true,
-    priorUnadjusted: 0,
-    priorAje: 0,
-    priorRje: 0,
-    priorAudited: 0,
-    currentUnadjusted: 0,
-    currentAje: 0,
-    currentRje: 0,
-    currentAudited: 0,
-  },
-]
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** 重算按票据种类小计行的派生列（源模板 E23=B23+C23+D23 / N23=K23+L23+M23）。 */
 function recalcNoteTypeRow(row: BadDebtNoteTypeRow): BadDebtNoteTypeRow {
@@ -215,9 +195,6 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
 
   const individualRows = ref<BadDebtRow[]>([recalcRow({ ...DEFAULT_INDIVIDUAL_ROW })])
   const portfolioRows = ref<BadDebtRow[]>([recalcRow({ ...DEFAULT_PORTFOLIO_ROW })])
-  const noteTypeRows = ref<BadDebtNoteTypeRow[]>(
-    DEFAULT_NOTETYPE_ROWS.map((r) => recalcNoteTypeRow({ ...r })),
-  )
   const auditProcedures = ref('')
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -240,6 +217,7 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
         category,
         label: r.label || '',
         isSubRow: Boolean(r.isSubRow),
+        noteType: String(r.noteType ?? '').trim(),
         priorUnadjusted: parseNum(r.priorUnadjusted),
         priorAje: parseNum(r.priorAje),
         priorRje: parseNum(r.priorRje),
@@ -268,45 +246,9 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     }
   }
 
-  /** 反序列化「按票据种类小计」块；缺失固定行时补齐（不覆盖已录入的动态行）。 */
-  function loadNoteTypeRows(): BadDebtNoteTypeRow[] {
-    const raw = allResponses.value.get(NOTETYPE_STORAGE_KEY)?.remark
-    if (!raw) return DEFAULT_NOTETYPE_ROWS.map((r) => recalcNoteTypeRow({ ...r }))
-    try {
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        return DEFAULT_NOTETYPE_ROWS.map((r) => recalcNoteTypeRow({ ...r }))
-      }
-      const loaded: BadDebtNoteTypeRow[] = parsed.map((r: any) =>
-        recalcNoteTypeRow({
-          rowId: String(r.rowId || generateRowId()),
-          noteType: String(r.noteType ?? r.label ?? ''),
-          isFixed: Boolean(r.isFixed),
-          priorUnadjusted: parseNum(r.priorUnadjusted),
-          priorAje: parseNum(r.priorAje),
-          priorRje: parseNum(r.priorRje),
-          priorAudited: 0,
-          currentUnadjusted: parseNum(r.currentUnadjusted),
-          currentAje: parseNum(r.currentAje),
-          currentRje: parseNum(r.currentRje),
-          currentAudited: 0,
-        }),
-      )
-      for (const [idx, def] of DEFAULT_NOTETYPE_ROWS.entries()) {
-        if (!loaded.some((r) => r.rowId === def.rowId)) {
-          loaded.splice(idx, 0, recalcNoteTypeRow({ ...def }))
-        }
-      }
-      return loaded
-    } catch {
-      return DEFAULT_NOTETYPE_ROWS.map((r) => recalcNoteTypeRow({ ...r }))
-    }
-  }
-
   function loadFromResponses(): void {
     individualRows.value = loadRows(INDIVIDUAL_STORAGE_KEY, DEFAULT_INDIVIDUAL_ROW, 'individual')
     portfolioRows.value = loadRows(PORTFOLIO_STORAGE_KEY, DEFAULT_PORTFOLIO_ROW, 'portfolio')
-    noteTypeRows.value = loadNoteTypeRows()
   }
 
   function loadMetaFromResponses(): void {
@@ -371,6 +313,7 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
       category: r.category,
       label: r.label,
       isSubRow: r.isSubRow,
+      ...(r.noteType ? { noteType: r.noteType } : {}),
       priorUnadjusted: r.priorUnadjusted,
       priorAje: r.priorAje,
       priorRje: r.priorRje,
@@ -549,7 +492,7 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
   // ─── Update Cell ─────────────────────────────────────────────────────────
 
   /** 编辑单元格 → 公式重算 → debounce 保存 */
-  function updateCell(rowId: string, field: string, value: number): void {
+  function updateCell(rowId: string, field: string, value: number | string): void {
     if (isReadonly.value) return
 
     // Try individual rows first
@@ -578,7 +521,7 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     }
   }
 
-  function applyFieldUpdate(row: BadDebtRow, field: string, value: number): void {
+  function applyFieldUpdate(row: BadDebtRow, field: string, value: number | string): void {
     const numericFields: Array<keyof BadDebtRow> = [
       'priorUnadjusted', 'priorAje', 'priorRje',
       'currentProvision', 'currentRecovery', 'currentReversal',
@@ -587,66 +530,40 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     ]
     if (field === 'label') {
       row.label = String(value)
+    } else if (field === 'noteType') {
+      row.noteType = String(value ?? '').trim()
     } else if (numericFields.includes(field as keyof BadDebtRow)) {
       ;(row as any)[field] = parseNum(value)
     }
   }
 
   // ─── 按票据种类小计块（源模板 R23/R24，喂 D1-1 审定表坏账区块）────────────
+  //
+  // 小计 = 同种类明细行逐列求和（模板 R23/R24 是录入格，平台改为推导，不再重复录入）。
+  // 源模板只有 R23/R24 两行、上下零余量：其余种类（财务公司承兑汇票等）在 HTML 侧照常出行、
+  // 喂 D1-1，OO 静态区只投影两行固定行（同步层 `SPEC_D104_NOTETYPE`）。
 
-  // ═══════════════════════════════════════════════════════════════════════
-  // 🔴 2026-09-28 裁决 A1：`addNoteTypeRow` 已删除（原可无限新增票据种类行）
-  // ═══════════════════════════════════════════════════════════════════════
-  //
-  // 源模板 `坏账准备明细表D1-4` 的票据种类小计**只有 R23/R24 两行**，紧接 R25 就是
-  // 「三、审计说明」—— 上下零余量（openpyxl 现读实测）。同步层把该区声明为
-  // `static_region`（`phase5_d1_04_bad_debt.SPEC_D104_NOTETYPE`，
-  // first_data_row=23 / last_data_row=24），设计上**绕开位移链**、不会自动插行
-  // ⇒ 新增的第三行在 Excel 侧无处可去，OO 往返时静默丢失。
-  //
-  // 真库实测：该键全库只有 2 个元素（`fixed-bank` / `fixed-commercial`），
-  // 即此入口从未被真正使用过 ⇒ 删除不涉及数据迁移。
-  //
-  // 要支持第三种票据种类（如供应链票据）须先改源模板留行、再把本区改判为动态行区
-  // （涉及框架层 `footer_row > last_data_row` 约束，因为该区在 footer R22 **之下**）。
-  // 详见 `.kiro/specs/d1-sync-row-table-engine-and-d1-coverage/tasks.md` K 节。
-  //
-  // `removeNoteTypeRow` 保留：它只允许删非 `isFixed` 行，用于清理历史遗留自定义行。
-
-  function removeNoteTypeRow(rowId: string): void {
-    if (isReadonly.value) return
-    const target = noteTypeRows.value.find((r) => r.rowId === rowId)
-    if (!target || target.isFixed) return
-    noteTypeRows.value = noteTypeRows.value.filter((r) => r.rowId !== rowId)
-    scheduleSave()
+  /** 用当前编辑中的明细行（而不是库里的旧值）推导：D1-2 票据种类仍取 allResponses。 */
+  function currentResponses(): Map<string, ChecklistResponse> {
+    const map = new Map(allResponses.value)
+    map.set(INDIVIDUAL_STORAGE_KEY, { item_id: INDIVIDUAL_STORAGE_KEY, conclusion: null, remark: serializeRows(individualRows.value) } as ChecklistResponse)
+    map.set(PORTFOLIO_STORAGE_KEY, { item_id: PORTFOLIO_STORAGE_KEY, conclusion: null, remark: serializeRows(portfolioRows.value) } as ChecklistResponse)
+    return map
   }
 
-  function updateNoteTypeCell(rowId: string, field: string, value: number | string): void {
-    if (isReadonly.value) return
-    const idx = noteTypeRows.value.findIndex((r) => r.rowId === rowId)
-    if (idx === -1) return
-    const row = { ...noteTypeRows.value[idx] }
-    if (field === 'noteType') {
-      if (row.isFixed) return // 固定行名逐字取自源模板，不允许改
-      row.noteType = String(value)
-    } else if (
-      (
-        [
-          'priorUnadjusted',
-          'priorAje',
-          'priorRje',
-          'currentUnadjusted',
-          'currentAje',
-          'currentRje',
-        ] as string[]
-      ).includes(field)
-    ) {
-      ;(row as any)[field] = parseNum(value)
-    }
-    const next = [...noteTypeRows.value]
-    next[idx] = recalcNoteTypeRow(row)
-    noteTypeRows.value = next
-    scheduleSave()
+  const noteTypeDerivation = computed(() => deriveD1NoteTypeRows(currentResponses()))
+
+  const noteTypeRows: ComputedRef<BadDebtNoteTypeRow[]> = computed(() =>
+    noteTypeDerivation.value.rows.map((r) => recalcNoteTypeRow({ ...r, priorAudited: 0, currentAudited: 0 })),
+  )
+
+  /** 明细行可选的票据种类（= D1-2 的票据种类，固定两种恒在）。 */
+  const noteTypeOptions = computed(() => readD1Categories(allResponses.value).map((c) => c.label))
+
+  /** 某明细行当前归入的票据种类及来源（界面显示「自动：…」用）。 */
+  function rowNoteType(row: BadDebtRow): D1BadDebtRowCategory {
+    const map = allResponses.value
+    return resolveD1BadDebtRowCategory(row, readD1Categories(map), readD1CategoriesWithBalance(map))
   }
 
   const noteTypeSubtotal: ComputedRef<BadDebtNoteTypeRow> = computed(() => {
@@ -668,9 +585,9 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
   })
 
   /**
-   * 勾稽提示：按票据种类合计 应等于 D1-4 主体合计（源模板 R22 合计 ↔ R23+R24）。
+   * 勾稽：按票据种类合计 应等于 D1-4 主体合计（源模板 R22 = R23 + R24）。
    *
-   * 两个维度切的是同一批坏账准备，故期初/期末未审必须逐分对上；差异即漏填或重复填。
+   * 小计由明细行求和，差额只可能来自「找不到票据种类」的明细行 —— 报出这些行，请在明细行选择票据种类。
    */
   const noteTypeCheck = computed(() => {
     const nt = noteTypeSubtotal.value
@@ -678,16 +595,18 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     const priorDiff = nt.priorUnadjusted - total.priorUnadjusted
     const currentDiff = nt.currentUnadjusted - total.currentUnadjusted
     const ok = Math.abs(priorDiff) <= 0.01 && Math.abs(currentDiff) <= 0.01
+    const { count, labels } = noteTypeDerivation.value.unclassified
     return {
       ok,
       priorDiff,
       currentDiff,
-      /** 全零（尚未录入）时不报差异，只提示待填 */
-      pending:
-        Math.abs(nt.priorUnadjusted) <= 0.005 && Math.abs(nt.currentUnadjusted) <= 0.005,
+      /** D1-4 还没有金额时不报差异 */
+      pending: !noteTypeDerivation.value.hasDetail,
+      unclassifiedLabels: labels,
       message: ok
         ? '按票据种类小计与本表合计一致'
-        : `按票据种类小计与本表合计不一致（期初差异 ${priorDiff.toFixed(2)}，期末差异 ${currentDiff.toFixed(2)}）`,
+        : `${count} 行明细没有票据种类（${labels.join('、')}），未计入小计（期初差 ${priorDiff.toFixed(2)}，`
+          + `期末差 ${currentDiff.toFixed(2)}）—— 请在上表「票据种类」列选择`,
     }
   })
 
@@ -728,12 +647,11 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     saveAuditProcedures,
     saveAuditNote,
     saveAuditConclusion,
-    // 按票据种类小计块（源模板 R23/R24 → D1-1 审定表坏账区块取数源）
+    // 按票据种类小计块（= 明细行按票据种类求和，只读；源模板 R23/R24 → D1-1 审定表坏账区块取数源）
     noteTypeRows,
     noteTypeSubtotal,
     noteTypeCheck,
-    // 🔴 裁决 A1：`addNoteTypeRow` 已删除，不再导出
-    removeNoteTypeRow,
-    updateNoteTypeCell,
+    noteTypeOptions,
+    rowNoteType,
   }
 }

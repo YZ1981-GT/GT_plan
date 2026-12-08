@@ -113,37 +113,40 @@ describe('P18：D1-15 从 D1-4 individual/portfolio 区取数', () => {
 })
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 2. notetype 区（第三区）→ readD1BadDebtByNoteType（D1-1 坏账区块的取数源）
+// 2. D1-1 坏账区块 → readD1BadDebtByNoteType（= D1-4 明细行按票据种类求和）
+//    spec formula-hub-data-chain-closure（2026-12-07）：notetype 区不再是录入源，
+//    D1-1 坏账区块从 individual / portfolio 明细行的 `noteType`（或行名）按种类求和。
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('P18：D1-1 坏账区块从 D1-4 notetype 区取数', () => {
-  it('回写侧的 noteType 行 ⇒ readD1BadDebtByNoteType 读得到', () => {
+describe('P18：D1-1 坏账区块从 D1-4 明细行按票据种类取数', () => {
+  it('明细行带 noteType ⇒ readD1BadDebtByNoteType 读得到该种类', () => {
     const map = mapWith({
-      [D1_BD_NOTETYPE_KEY]: [
-        { rowId: 'fixed-bank', noteType: '银行承兑汇票', isFixed: true,
-          priorUnadjusted: 1000, currentUnadjusted: 2000 },
+      [D1_BD_PORTFOLIO_KEY]: [
+        { rowId: 'p1', label: '组合一', noteType: '银行承兑汇票', priorUnadjusted: 1000, currentProvision: 1000 },
       ],
     })
     const out = readD1BadDebtByNoteType(map)
-    const slugs = Object.keys(out)
-    expect(slugs.length).toBe(1)
-    expect(out[slugs[0]].priorUnadjusted).toBe(1000)
+    expect(out.bank.priorUnadjusted).toBe(1000)
+    expect(out.bank.currentUnadjusted).toBe(2000)
   })
 
-  it('🔴 变异反证：回写侧把 noteType 改名成 label ⇒ 分类 slug 落空、读不出该行', () => {
-    // 若第三区错用 individual 区的 `label` 键，readD1BadDebtByNoteType 就取不到分类名
+  it('🔴 notetype 区单独存在（旧录入值）不再被当成取数源', () => {
+    const map = mapWith({ [D1_BD_NOTETYPE_KEY]: [noteTypeRow('银行承兑汇票', 1000)] })
+    expect(readD1BadDebtByNoteType(map)).toEqual({})
+  })
+
+  it('🔴 变异反证：回写侧把 noteType 改名 ⇒ 行归不到种类、不计入（不静默算进某一类）', () => {
     const map = mapWith({
-      [D1_BD_NOTETYPE_KEY]: [
-        { rowId: 'fixed-bank', label: '银行承兑汇票', isFixed: true, priorUnadjusted: 1000 },
+      'D1-cat-rows': [
+        { rowId: 'fixed-bank', category: '银行承兑汇票', priorUnadjusted: 5 },
+        { rowId: 'fixed-commercial', category: '商业承兑汇票', priorUnadjusted: 5 },
+      ],
+      [D1_BD_PORTFOLIO_KEY]: [
+        { rowId: 'p1', label: '组合一', noteTypeTYPO: '银行承兑汇票', priorUnadjusted: 1000 },
       ],
     })
     const out = readD1BadDebtByNoteType(map)
-    // rowId=fixed-bank 仍能生成 slug（读法对 rowId 有兜底），但 noteType 缺失 ⇒
-    // 至少证明「label 不是 notetype 区的分类键」。断言分类名不来自 label：
-    const slugs = Object.keys(out)
-    // 只要没有任何 slug 是从 '银行承兑汇票' 这个 label 派生的，就说明 label 键不被 notetype 读法采纳
-    for (const s of slugs) {
-      expect(s).not.toContain('银行承兑汇票')
-    }
+    expect(out.bank.priorUnadjusted).toBe(0)
+    expect(out.commercial.priorUnadjusted).toBe(0)
   })
 })
