@@ -339,10 +339,10 @@ import {
   calcInterestDifference,
 } from '../useD1FormulaEngine'
 
-// 业务模式判定结果常量（与实现保持一致）
+// 业务模式判定结果常量（源模板 D1-6 B21 的三个结果文字，逐字）
 const MODE_CASHFLOW = '属于以收取合同现金流量为目标的业务模式'
 const MODE_CASHFLOW_SALE = '属于以收取合同现金流量和出售金融资产为目标的业务模式'
-const MODE_OTHER = '其他业务模式（以公允价值计量且其变动计入当期损益）'
+const MODE_OTHER = '属于其他业务模式'
 
 // QA 单元格取值生成器：'Y' | 'N' | ''
 const qaValue = () => fc.constantFrom<'Y' | 'N' | ''>('Y', 'N', '')
@@ -355,29 +355,43 @@ describe('Feature: d1-endorsement-discount, Property 1: QA矩阵业务模式判�
   /**
    * **Validates: Requirements 2.4, 2.5, 2.6**
    *
-   * determineBusinessMode 分支逻辑（镜像实现的条件顺序）：
-   * - Q1=Y ∧ Q2=N → 收取合同现金流量为目标
-   * - Q1=Y ∧ Q2=Y ∧ Q4=Y → 收取合同现金流量和出售金融资产
-   * - Q1=N ∨ (Q2=Y ∧ Q4=N) → 其他业务模式
-   * - 其余 → ''
+   * determineBusinessMode 逐分支对应源模板 D1-6 B21：
+   * IF(AND(Q1="是",Q2="否"), 收取和出售, IF(AND(Q1="是",Q2="是"), 其他,
+   *   IF(AND(Q3="是",Q4<>"是"), 收取和出售, IF(Q4="是", 其他, 收取合同现金流量))))
+   * 四问都没答 ⇒ ''（平台扩展：未判断时不出结论）。
    */
-  it('determineBusinessMode follows the exact branch ordering of the IF formula', () => {
+  it('determineBusinessMode follows the exact branch ordering of the template B21 formula', () => {
     fc.assert(
       fc.property(qaValue(), qaValue(), qaValue(), qaValue(), (q1, q2, q3, q4) => {
         const result = determineBusinessMode(q1, q2, q3, q4)
 
-        if (q1 === 'Y' && q2 === 'N') {
-          expect(result).toBe(MODE_CASHFLOW)
-        } else if (q1 === 'Y' && q2 === 'Y' && q4 === 'Y') {
+        if (!q1 && !q2 && !q3 && !q4) {
+          expect(result).toBe('')
+        } else if (q1 === 'Y' && q2 === 'N') {
           expect(result).toBe(MODE_CASHFLOW_SALE)
-        } else if (q1 === 'N' || (q2 === 'Y' && q4 === 'N')) {
+        } else if (q1 === 'Y' && q2 === 'Y') {
+          expect(result).toBe(MODE_OTHER)
+        } else if (q3 === 'Y' && q4 !== 'Y') {
+          expect(result).toBe(MODE_CASHFLOW_SALE)
+        } else if (q4 === 'Y') {
           expect(result).toBe(MODE_OTHER)
         } else {
-          expect(result).toBe('')
+          expect(result).toBe(MODE_CASHFLOW)
         }
       }),
       { numRuns: 100 },
     )
+  })
+
+  it('模板默认答案（是/否/否/否）判为收取和出售 ⇒ 列报为应收款项融资', () => {
+    const mode = determineBusinessMode('Y', 'N', 'N', 'N')
+    expect(mode).toBe(MODE_CASHFLOW_SALE)
+    expect(determineReportItem(mode)).toBe('应收款项融资')
+    // 模板 C/D 列默认答案（是/是/否/否）⇒ 其他业务模式
+    expect(determineBusinessMode('Y', 'Y', 'N', 'N')).toBe(MODE_OTHER)
+    // 只答了未来出售题 ⇒ 收取和出售
+    expect(determineBusinessMode('N', 'N', 'Y', 'N')).toBe(MODE_CASHFLOW_SALE)
+    expect(determineBusinessMode('N', 'N', 'N', 'N')).toBe(MODE_CASHFLOW)
   })
 })
 

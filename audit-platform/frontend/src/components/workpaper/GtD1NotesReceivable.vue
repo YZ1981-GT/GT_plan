@@ -133,6 +133,7 @@
         :sheet-name="props.sheetName"
 
         :tb-seed-amount="tbNotesReceivableAmount"
+        :tb-seed-opening-amount="tbNotesReceivableOpeningAmount"
 
         :tb-seed-provenance="tbNotesReceivableProvenance"
 
@@ -676,6 +677,15 @@ const tbNotesReceivableAmount = computed<number>(() => {
   const ctx = props.htmlData?.project_context ?? props.htmlData?.projectContext
   const v = Number(ctx?.tb_amount)
   return Number.isFinite(v) ? v : 0
+})
+
+/** 期初 TB 数（模板 E19）：render 未下发时为 null（区别于真实的 0）。 */
+const tbNotesReceivableOpeningAmount = computed<number | null>(() => {
+  const ctx = props.htmlData?.project_context ?? props.htmlData?.projectContext
+  const raw = ctx?.tb_opening_amount
+  if (raw === undefined || raw === null || raw === '') return null
+  const v = Number(raw)
+  return Number.isFinite(v) ? v : null
 })
 
 /** TB 核对行取数溯源：原值 / 坏账准备 / 净额，供审定表 tooltip 展示（可追溯口径）。 */

@@ -6,7 +6,8 @@
  *
  * 职责：
  * - 管理按票据种类分类的动态行数据
- * - 预设固定行（银行承兑汇票 + 商业承兑汇票）
+ * - 预设固定行 = 权威模板 D1-2 的三个票据种类行（银行承兑 / 财务公司承兑 / 商业承兑，R11~R13 同序），
+ *   其余票据种类（信用证等）按实际内容新增动态行
  * - 动态行 CRUD（添加/删除/编辑）
  * - 自动计算公式字段（priorAudited / currentUnadjusted / currentAudited）
  * - 小计行 computed（SUM 所有明细行）
@@ -60,38 +61,61 @@ const PROCEDURES_KEY = 'D1-cat-procedures'
 const NOTE_KEY = 'D1-cat-note'
 const CONCLUSION_KEY = 'D1-cat-conclusion'
 
+function fixedRow(rowId: string, category: string): CategoryRow {
+  return {
+    rowId,
+    category,
+    isFixed: true,
+    priorUnadjusted: 0,
+    priorAje: 0,
+    priorRje: 0,
+    priorAudited: 0,
+    currentIncrease: 0,
+    currentDecrease: 0,
+    currentUnadjusted: 0,
+    currentAje: 0,
+    currentRje: 0,
+    currentAudited: 0,
+  }
+}
+
+/**
+ * 固定行 = 权威模板 D1-2 的三个票据种类行，顺序即模板 R11~R13。
+ * 🔴 顺序不能改：OO 侧 D1-2 按载荷顺序把行落进模板的三个固定行，D1-1 的跨表公式引的是
+ *    R11（银行承兑）/ R13（商业承兑）；少了财务公司承兑这一行，商业承兑就会落到 R12、
+ *    D1-1 读到的是下一行（动态行或空行）。与后端种子 `d1_detail_seed.D1_FIXED_CATEGORY_ROWS` 同序。
+ */
 const DEFAULT_FIXED_ROWS: CategoryRow[] = [
-  {
-    rowId: 'fixed-bank',
-    category: '银行承兑汇票',
-    isFixed: true,
-    priorUnadjusted: 0,
-    priorAje: 0,
-    priorRje: 0,
-    priorAudited: 0,
-    currentIncrease: 0,
-    currentDecrease: 0,
-    currentUnadjusted: 0,
-    currentAje: 0,
-    currentRje: 0,
-    currentAudited: 0,
-  },
-  {
-    rowId: 'fixed-commercial',
-    category: '商业承兑汇票',
-    isFixed: true,
-    priorUnadjusted: 0,
-    priorAje: 0,
-    priorRje: 0,
-    priorAudited: 0,
-    currentIncrease: 0,
-    currentDecrease: 0,
-    currentUnadjusted: 0,
-    currentAje: 0,
-    currentRje: 0,
-    currentAudited: 0,
-  },
+  fixedRow('fixed-bank', '银行承兑汇票'),
+  fixedRow('fixed-finance', '财务公司承兑汇票'),
+  fixedRow('fixed-commercial', '商业承兑汇票'),
 ]
+
+/** 读入行：缺的固定行补上，固定行按模板顺序排在前，其余行保持原序接在后面。 */
+export function normalizeD1CategoryRows(parsed: unknown): CategoryRow[] {
+  const list = Array.isArray(parsed) ? parsed : []
+  const loaded: CategoryRow[] = list.map((r: any) => recalcRow({
+    rowId: r?.rowId || generateRowId(),
+    category: r?.category || '',
+    isFixed: Boolean(r?.isFixed),
+    priorUnadjusted: parseNum(r?.priorUnadjusted),
+    priorAje: parseNum(r?.priorAje),
+    priorRje: parseNum(r?.priorRje),
+    priorAudited: 0,
+    currentIncrease: parseNum(r?.currentIncrease),
+    currentDecrease: parseNum(r?.currentDecrease),
+    currentUnadjusted: 0,
+    currentAje: parseNum(r?.currentAje),
+    currentRje: parseNum(r?.currentRje),
+    currentAudited: 0,
+  }))
+  const fixed = DEFAULT_FIXED_ROWS.map((d) => {
+    const hit = loaded.find((r) => r.rowId === d.rowId)
+    return hit ? { ...hit, isFixed: true } : recalcRow({ ...d })
+  })
+  const fixedIds = new Set(DEFAULT_FIXED_ROWS.map((d) => d.rowId))
+  return [...fixed, ...loaded.filter((r) => !fixedIds.has(r.rowId))]
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -147,40 +171,7 @@ export function useD1DetailCategory(options: UseD1DetailCategoryOptions) {
       return
     }
     try {
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        rows.value = DEFAULT_FIXED_ROWS.map(r => recalcRow({ ...r }))
-        return
-      }
-      // Parse and ensure all numeric fields are proper numbers
-      const loadedRows: CategoryRow[] = parsed.map((r: any) => recalcRow({
-        rowId: r.rowId || generateRowId(),
-        category: r.category || '',
-        isFixed: Boolean(r.isFixed),
-        priorUnadjusted: parseNum(r.priorUnadjusted),
-        priorAje: parseNum(r.priorAje),
-        priorRje: parseNum(r.priorRje),
-        priorAudited: 0, // will be recalculated
-        currentIncrease: parseNum(r.currentIncrease),
-        currentDecrease: parseNum(r.currentDecrease),
-        currentUnadjusted: 0, // will be recalculated
-        currentAje: parseNum(r.currentAje),
-        currentRje: parseNum(r.currentRje),
-        currentAudited: 0, // will be recalculated
-      }))
-
-      // Ensure fixed rows are present
-      const hasBank = loadedRows.some(r => r.rowId === 'fixed-bank')
-      const hasCommercial = loadedRows.some(r => r.rowId === 'fixed-commercial')
-      if (!hasBank) {
-        loadedRows.unshift(recalcRow({ ...DEFAULT_FIXED_ROWS[0] }))
-      }
-      if (!hasCommercial) {
-        const bankIdx = loadedRows.findIndex(r => r.rowId === 'fixed-bank')
-        loadedRows.splice(bankIdx + 1, 0, recalcRow({ ...DEFAULT_FIXED_ROWS[1] }))
-      }
-
-      rows.value = loadedRows
+      rows.value = normalizeD1CategoryRows(JSON.parse(raw))
     } catch {
       // JSON parse failed, fall back to defaults
       rows.value = DEFAULT_FIXED_ROWS.map(r => recalcRow({ ...r }))
@@ -216,34 +207,7 @@ export function useD1DetailCategory(options: UseD1DetailCategoryOptions) {
           return
         }
         try {
-          const parsed = JSON.parse(raw)
-          if (!Array.isArray(parsed) || parsed.length === 0) {
-            rows.value = DEFAULT_FIXED_ROWS.map(r => recalcRow({ ...r }))
-            return
-          }
-          const loadedRows: CategoryRow[] = parsed.map((r: any) => recalcRow({
-            rowId: r.rowId || generateRowId(),
-            category: r.category || '',
-            isFixed: Boolean(r.isFixed),
-            priorUnadjusted: parseNum(r.priorUnadjusted),
-            priorAje: parseNum(r.priorAje),
-            priorRje: parseNum(r.priorRje),
-            priorAudited: 0,
-            currentIncrease: parseNum(r.currentIncrease),
-            currentDecrease: parseNum(r.currentDecrease),
-            currentUnadjusted: 0,
-            currentAje: parseNum(r.currentAje),
-            currentRje: parseNum(r.currentRje),
-            currentAudited: 0,
-          }))
-          const hasBank = loadedRows.some(r => r.rowId === 'fixed-bank')
-          const hasCommercial = loadedRows.some(r => r.rowId === 'fixed-commercial')
-          if (!hasBank) loadedRows.unshift(recalcRow({ ...DEFAULT_FIXED_ROWS[0] }))
-          if (!hasCommercial) {
-            const bankIdx = loadedRows.findIndex(r => r.rowId === 'fixed-bank')
-            loadedRows.splice(bankIdx + 1, 0, recalcRow({ ...DEFAULT_FIXED_ROWS[1] }))
-          }
-          rows.value = loadedRows
+          rows.value = normalizeD1CategoryRows(JSON.parse(raw))
         } catch {
           rows.value = DEFAULT_FIXED_ROWS.map(r => recalcRow({ ...r }))
         }

@@ -171,6 +171,13 @@ function buildTotalRow(rows: EndorsementRow[]): EndorsementRow {
   return total
 }
 
+/** 日期文本 → 当天 0 点时间戳（只取前 10 位 YYYY-MM-DD / YYYY/MM/DD）；空或无法识别返回 null。 */
+export function d1DateValue(v: unknown): number | null {
+  const m = String(v ?? '').trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)
+  if (!m) return null
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+}
+
 /** 将 MemoRow 映射为 EndorsementRow（从备查簿导入） */
 function mapMemoRow(memo: MemoRow, table: 'discount' | 'endorse'): EndorsementRow {
   const row = emptyEndorsementRow()
@@ -369,12 +376,24 @@ export function useD1EndorsementDetail(options: UseD1EndorsementDetailOptions) {
    * 状态取权威模板 D1-7 K 列下拉值；存量旧值（已贴现 / 已背书）经 normalizeMemoStatus 归一后同样命中。
    * 导入后为可编辑动态行（rowType='dynamic'，新 rowId）。
    */
-  function importFromMemo(table: 'discount' | 'endorse', memoRows: MemoRow[]): void {
-    if (isReadonly.value) return
+  function importFromMemo(
+    table: 'discount' | 'endorse',
+    memoRows: MemoRow[],
+    cutoffDate = '',
+  ): { imported: number; skippedMatured: number } {
+    if (isReadonly.value) return { imported: 0, skippedMatured: 0 }
     const targetStatus = table === 'discount' ? '贴现' : '背书'
-    const mapped = (memoRows ?? [])
-      .filter((m) => normalizeMemoStatus(m.status) === targetStatus)
-      .map((m) => mapMemoRow(m, table))
+    const matched = (memoRows ?? []).filter((m) => normalizeMemoStatus(m.status) === targetStatus)
+    // 本表只列「资产负债表日尚未到期」的票据（模板 D1-7 W 列 IF(I<$B$10,0,…)）：
+    // 到期日已填且早于截止日的跳过；到期日没填的仍带入，由审计员补录后判断。
+    const cutoff = d1DateValue(cutoffDate)
+    const kept = cutoff === null
+      ? matched
+      : matched.filter((m) => {
+        const due = d1DateValue(m.maturityDate)
+        return due === null || due >= cutoff
+      })
+    const mapped = kept.map((m) => mapMemoRow(m, table))
 
     if (table === 'discount') {
       discountRows.value = mapped
@@ -382,6 +401,7 @@ export function useD1EndorsementDetail(options: UseD1EndorsementDetailOptions) {
       endorseRows.value = mapped
     }
     scheduleSave()
+    return { imported: mapped.length, skippedMatured: matched.length - kept.length }
   }
 
   // ─── 审计说明 / 审计结论 ───────────────────────────────────────────────────

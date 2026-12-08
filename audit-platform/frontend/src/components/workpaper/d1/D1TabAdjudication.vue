@@ -51,6 +51,8 @@ const props = defineProps<{
   isReadonly: boolean
   sheetName?: string
   tbSeedAmount?: number
+  /** 期初 TB 净额（模板 E19）；render 未下发时为 null */
+  tbSeedOpeningAmount?: number | null
   /** TB 核对行取数溯源（原值 / 坏账准备 / 净额），由宿主从 render 的 project_context 派生 */
   tbSeedProvenance?: { gross: number; provision: number; net: number; hasProvision: boolean }
   /**
@@ -77,6 +79,7 @@ const {
   adjudicationSections,
   crossSheetStatus,
   trialBalanceDiff,
+  trialBalanceDiffPrior,
   auditNote,
   auditConclusion,
   autoChangeDescription,
@@ -102,6 +105,7 @@ const {
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   openReviewDialog: openReviewDialog ?? undefined,
   tbSeedAmount: computed(() => props.tbSeedAmount ?? 0) as Ref<number>,
+  tbSeedOpeningAmount: computed(() => props.tbSeedOpeningAmount ?? 0) as Ref<number>,
 })
 
 // ─── 从集中登记带入调整（1121 应收票据，资产借方；带入期末 AJE/RJE） ─────────────
@@ -453,27 +457,37 @@ const dSourceHints = [
             = <strong v-html="fmtAmount(tbSeedProvenance.net)" />
           </span>
         </div>
-        <div class="tb-row">
-          <span class="tb-label">试算平衡表数:</span>
-          <!-- 🔴 可编辑金额只能用 WpAmountInput：el-input-number 的 :formatter 在
-               本平台 EP 版本下不存在（千分符从不生效），见平台级数值格式铁律 -->
-          <WpAmountInput
-            v-if="!isReadonly"
-            :model-value="trialBalanceDiff.tbAmount"
-            @update:model-value="(v: number) => updateCell('tb', 'amount', v || 0)"
-          />
-          <span v-else v-html="fmtAmount(trialBalanceDiff.tbAmount)" />
-        </div>
-        <div class="tb-row">
-          <span class="tb-label">审定表审定数:</span>
-          <span style="font-weight: 600" v-html="fmtAmount(trialBalanceDiff.auditedAmount)" />
-        </div>
-        <!-- 🔴 一致性判定必须走 matched（按分容差）：浮点噪声会让 diff 显示 0.00 却打红 -->
-        <div class="tb-row" :class="{ 'diff-warning': !trialBalanceDiff.matched }">
-          <span class="tb-label">差异:</span>
-          <span v-html="fmtAmount(trialBalanceDiff.diff)" />
-          <el-tag v-if="trialBalanceDiff.matched" type="success" size="small" style="margin-left:8px">✓ 一致</el-tag>
-          <el-tag v-else type="danger" size="small" style="margin-left:8px">✗ 存在差异</el-tag>
+        <!-- 模板 R19/R20：期初 E19 / E20=E18-E19，期末 I19 / I20=I18-I19 -->
+        <div
+          v-for="tb in [
+            { period: '期初', diff: trialBalanceDiffPrior, field: 'amount-prior' },
+            { period: '期末', diff: trialBalanceDiff, field: 'amount' },
+          ]"
+          :key="tb.period"
+          class="tb-period"
+        >
+          <div class="tb-row">
+            <span class="tb-label">{{ tb.period }}试算平衡表数:</span>
+            <!-- 🔴 可编辑金额只能用 WpAmountInput：el-input-number 的 :formatter 在
+                 本平台 EP 版本下不存在（千分符从不生效），见平台级数值格式铁律 -->
+            <WpAmountInput
+              v-if="!isReadonly"
+              :model-value="tb.diff.tbAmount"
+              @update:model-value="(v: number) => updateCell('tb', tb.field, v || 0)"
+            />
+            <span v-else v-html="fmtAmount(tb.diff.tbAmount)" />
+          </div>
+          <div class="tb-row">
+            <span class="tb-label">{{ tb.period }}审定数:</span>
+            <span style="font-weight: 600" v-html="fmtAmount(tb.diff.auditedAmount)" />
+          </div>
+          <!-- 🔴 一致性判定必须走 matched（按分容差）：浮点噪声会让 diff 显示 0.00 却打红 -->
+          <div class="tb-row" :class="{ 'diff-warning': !tb.diff.matched }">
+            <span class="tb-label">差异:</span>
+            <span v-html="fmtAmount(tb.diff.diff)" />
+            <el-tag v-if="tb.diff.matched" type="success" size="small" style="margin-left:8px">✓ 一致</el-tag>
+            <el-tag v-else type="danger" size="small" style="margin-left:8px">✗ 存在差异</el-tag>
+          </div>
         </div>
       </div>
 

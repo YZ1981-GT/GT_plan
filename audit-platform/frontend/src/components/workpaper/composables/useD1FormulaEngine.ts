@@ -285,9 +285,16 @@ function memoYear(raw: string): number {
   return key === 0 ? 1900 : Math.floor(key / 10000)
 }
 
-/** 模板 Q 列：年初余额 = IF(YEAR(收到票据日期) = YEAR(截止日期) - 1, 票据金额, 0) */
+/**
+ * 模板 Q 列：年初余额 = IF(AND(收到票据日期<>"", YEAR(收到票据日期) < YEAR(截止日期)), 票据金额, 0)
+ *
+ * 🔴 原模板是 `YEAR(收到日期) = YEAR(截止日期) - 1`：只认上一年收到的票，两年前收到、跨年仍在手的
+ *    票据年初余额算成 0、整笔记进「本期收到」（R = H − Q）。改为「截止年之前收到的都是年初持有」，
+ *    模板同步修订（`fix_template_formula_defects.py` D1-7 Q 列）。收到日期空白 ⇒ 0。
+ */
 export function calcMemoOpeningBalance(amount: number, receivedDate: string, cutoffDate: string): number {
-  return memoYear(receivedDate) === memoYear(cutoffDate) - 1 ? amount : 0
+  if (!String(receivedDate ?? '').trim()) return 0
+  return memoYear(receivedDate) < memoYear(cutoffDate) ? amount : 0
 }
 
 /** 模板 R 列：本期收到 = 票据金额 - 年初余额 */
@@ -392,25 +399,30 @@ export function suggestCreditRating(acceptor: string, noteType: string): string 
 /**
  * QA矩阵业务模式判定：根据4个 Y/N 答案返回业务模式描述
  *
- * D1-6 业务模式分析，对应源模板 R21 的 IF(AND(...)) 嵌套公式：
- * - Q1=Y ∧ Q2=N → 以收取合同现金流量为目标的业务模式
- * - Q1=Y ∧ Q2=Y ∧ Q4=Y → 以收取合同现金流量和出售金融资产为目标的业务模式
- * - Q1=N ∨ (Q2=Y ∧ Q4=N) → 其他业务模式（以公允价值计量且其变动计入当期损益）
- * - 其余 → ''（判定条件不足）
+ * D1-6 业务模式分析，逐分支对应源模板 B21 的 IF(AND(...)) 嵌套公式（Q1 = 现在是否大额频繁背书 /
+ * 贴现且终止确认，Q2 = 现在持有目的是否交易性或按公允价值管理，Q3 / Q4 = 未来预期的同两问）：
+ * 1. Q1=是 ∧ Q2=否 → 收取合同现金流量和出售（应收款项融资）
+ * 2. Q1=是 ∧ Q2=是 → 其他业务模式
+ * 3. Q3=是 ∧ Q4≠是 → 收取合同现金流量和出售
+ * 4. Q4=是 → 其他业务模式
+ * 5. 其余 → 以收取合同现金流量为目标
+ *
+ * 🔴 旧实现与模板相反（Q1=是 ∧ Q2=否 判成「收取合同现金流量为目标」，Q3 完全没用），
+ *    模板默认答案（是 / 否 / 否 / 否）因此把应收款项融资判成了应收票据。四问都没答时返回 ''（未判断）。
  */
+export const D1_MODE_COLLECT = '属于以收取合同现金流量为目标的业务模式'
+export const D1_MODE_COLLECT_AND_SELL = '属于以收取合同现金流量和出售金融资产为目标的业务模式'
+export const D1_MODE_OTHER = '属于其他业务模式'
+
 export function determineBusinessMode(
   q1: 'Y' | 'N' | '', q2: 'Y' | 'N' | '', q3: 'Y' | 'N' | '', q4: 'Y' | 'N' | ''
 ): string {
-  if (q1 === 'Y' && q2 === 'N') {
-    return '属于以收取合同现金流量为目标的业务模式'
-  }
-  if (q1 === 'Y' && q2 === 'Y' && q4 === 'Y') {
-    return '属于以收取合同现金流量和出售金融资产为目标的业务模式'
-  }
-  if (q1 === 'N' || (q2 === 'Y' && q4 === 'N')) {
-    return '其他业务模式（以公允价值计量且其变动计入当期损益）'
-  }
-  return ''
+  if (!q1 && !q2 && !q3 && !q4) return ''
+  if (q1 === 'Y' && q2 === 'N') return D1_MODE_COLLECT_AND_SELL
+  if (q1 === 'Y' && q2 === 'Y') return D1_MODE_OTHER
+  if (q3 === 'Y' && q4 !== 'Y') return D1_MODE_COLLECT_AND_SELL
+  if (q4 === 'Y') return D1_MODE_OTHER
+  return D1_MODE_COLLECT
 }
 
 /**

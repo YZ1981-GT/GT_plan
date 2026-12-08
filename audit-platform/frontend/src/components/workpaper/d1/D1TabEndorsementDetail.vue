@@ -20,7 +20,8 @@
  * Requirements: 7.1-7.5, 8.1-8.5, 9.1-9.4, 12.1, 16.1-16.6, 17.1-17.5
  */
 import { ref, inject, toRef, computed, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   useD1EndorsementDetail,
   type EndorsementRow,
@@ -89,7 +90,8 @@ const {
 
 // ─── Dropdown Options ─────────────────────────────────────────────────────────
 
-const NOTE_TYPE_OPTIONS = ['银行承兑汇票', '商业承兑汇票']
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
 const RATING_OPTIONS = ['AAA', 'AA+', 'AA', 'AA-', 'A+', 'A', '其他']
 const YN_OPTIONS = ['是', '否']
 
@@ -261,14 +263,29 @@ function getMemoRows(): MemoRow[] {
   }
 }
 
-function doImport(table: TableKey) {
+async function doImport(table: TableKey) {
   const memoRows = getMemoRows()
   if (!memoRows.length) {
     ElMessage.info('备查簿暂无数据，请先在D1-7中录入')
     return
   }
-  importFromMemo(table, memoRows)
-  ElMessage.success('已从备查簿D1-7导入')
+  const existing = table === 'discount' ? discountRows.value : endorseRows.value
+  if (existing.length) {
+    try {
+      await ElMessageBox.confirm(
+        `导入会替换本表现有的 ${existing.length} 行，确定继续吗？`,
+        '从备查簿导入',
+        { type: 'warning', confirmButtonText: '替换导入', cancelButtonText: '取消' },
+      )
+    } catch {
+      return
+    }
+  }
+  // 只带入资产负债表日（D1-7 截止日）尚未到期的票据
+  const cutoff = props.allResponses.get('D1-memo-cutoff-date')?.remark ?? ''
+  const r = importFromMemo(table, memoRows, cutoff)
+  const skipped = r.skippedMatured ? `，跳过 ${r.skippedMatured} 张截止日前已到期的票据` : ''
+  ElMessage.success(`已从备查簿D1-7导入 ${r.imported} 行${skipped}`)
 }
 
 // ─── Review ────────────────────────────────────────────────────────────────────

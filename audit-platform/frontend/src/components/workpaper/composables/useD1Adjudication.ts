@@ -25,9 +25,9 @@ import {
   D1_ADJ_NOTE_KEY,
   D1_ADJ_ROWS_KEY,
   D1_ADJ_TB_AMOUNT_KEY,
+  D1_ADJ_TB_AMOUNT_PRIOR_KEY,
   D1_ADJ_VALUE_FIELD_MAP,
   d1AdjAnchorByRowKey,
-  readD1AdjCellValue,
   readD1BadDebtByNoteType,
   readD1CategoryAmounts,
   restoreD1AdjDerivedValue,
@@ -118,6 +118,8 @@ export interface UseD1AdjudicationOptions {
   openReviewDialog?: (params: { sectionId: string; sectionLabel: string; relatedData?: Record<string, unknown> }) => void
   /** 试算平衡表应收票据(1121)数：由 render 提供，用于 TB 差异行预填（手工录入优先） */
   tbSeedAmount?: Ref<number>
+  /** 期初试算平衡表数（trial_balance.opening_balance 净额）：模板 E19 */
+  tbSeedOpeningAmount?: Ref<number>
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -139,7 +141,10 @@ const SECTION_META: Record<D1AdjSection, { label: string; editable: boolean }> =
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 export function useD1Adjudication(options: UseD1AdjudicationOptions) {
-  const { allResponses, wpId, projectId, saveImmediate, isReadonly, openReviewDialog, tbSeedAmount } = options
+  const {
+    allResponses, wpId, projectId, saveImmediate, isReadonly, openReviewDialog,
+    tbSeedAmount, tbSeedOpeningAmount,
+  } = options
 
   // ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -339,24 +344,37 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
 
   // ─── Trial Balance Diff ──────────────────────────────────────────────────
 
-  const trialBalanceDiff: ComputedRef<TrialBalanceDiffRow> = computed(() => {
-    // 手工录入的 D1-adj-tb-amount 优先；未录入时回退 render 预填的 TB(1121) 数
-    const manual = getVal(D1_ADJ_TB_AMOUNT_KEY).remark
-    const tbAmount = (manual !== null && manual !== '')
-      ? parseNum(manual)
-      : (tbSeedAmount?.value ?? 0)
-    const netSection = adjudicationSections.value.find(s => s.sectionKey === 'net-value')
-    const auditedAmount = netSection?.subtotalRow.currentAudited ?? 0
-    // 差异按分取整，消除浮点噪声（与显示口径一致；源模板 D1-1 E20=E18-E19）
+  function buildTbDiff(manualKey: string, seed: number, auditedAmount: number): TrialBalanceDiffRow {
+    // 手工录入优先；未录入时回退 render 预填的 TB(1121) 净额
+    const manual = getVal(manualKey).remark
+    const tbAmount = (manual !== null && manual !== '') ? parseNum(manual) : seed
+    // 差异按分取整，消除浮点噪声（与显示口径一致）
     const rawDiff = auditedAmount - tbAmount
-    const diff = Math.round(rawDiff * 100) / 100
     return {
       tbAmount,
       auditedAmount,
-      diff,
+      diff: Math.round(rawDiff * 100) / 100,
       matched: Math.abs(rawDiff) <= D1_ADJ_AMOUNT_TOLERANCE,
     }
-  })
+  }
+
+  const netSubtotal = computed(
+    () => adjudicationSections.value.find(s => s.sectionKey === 'net-value')?.subtotalRow,
+  )
+
+  /** 期末：源模板 D1-1 I20 = I18 − I19。 */
+  const trialBalanceDiff: ComputedRef<TrialBalanceDiffRow> = computed(() =>
+    buildTbDiff(D1_ADJ_TB_AMOUNT_KEY, tbSeedAmount?.value ?? 0, netSubtotal.value?.currentAudited ?? 0),
+  )
+
+  /** 期初：源模板 D1-1 E20 = E18 − E19（期初 TB 取 trial_balance.opening_balance 净额）。 */
+  const trialBalanceDiffPrior: ComputedRef<TrialBalanceDiffRow> = computed(() =>
+    buildTbDiff(
+      D1_ADJ_TB_AMOUNT_PRIOR_KEY,
+      tbSeedOpeningAmount?.value ?? 0,
+      netSubtotal.value?.priorAudited ?? 0,
+    ),
+  )
 
   // ─── Audit Note & Conclusion ─────────────────────────────────────────────
 
@@ -430,7 +448,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
       lines.push(`  小计 期初审定=${sec.subtotalRow.priorAudited} 期末审定=${sec.subtotalRow.currentAudited} 变动=${sec.subtotalRow.change}`)
     }
     const diff = trialBalanceDiff.value
-    lines.push(`试算平衡表差异：${diff.diff}`)
+    lines.push(`试算平衡表差异：期初 ${trialBalanceDiffPrior.value.diff} 期末 ${diff.diff}`)
     return lines.join('\n')
   }
 
@@ -635,57 +653,12 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     }
   )
 
-  /** 监听 adjustment:created → 累加 AJE/RJE */
-  function onAdjustmentCreated(e: Event): void {
-    const detail = (e as CustomEvent).detail
-    if (!detail || detail.wpCode !== 'D1') return
+  // 🔴 不再监听 `adjustment:created` 直接改审定表 AJE / RJE（spec formula-hub-data-chain-closure，2026-12-07）：
+  //    D1 调整分录页「发布」时就发这个事件（分录还没审批），原处理把每笔都按正数累加进「银行承兑汇票」行
+  //    （事件里没有借贷科目，按科目映射恒落到兜底行；贷方没有取负；重复发布重复累加），且与后端
+  //    已审批调整带入（`formula_hub/d1_adjustment_bringin`，按 D1-2 票据种类分配、台账防重复）叠加成双份。
+  //    审定表的调整只走：已审批分录由后端带入（无歧义部分）+ 审计员在审定表手工分配（带入调整弹窗）。
 
-    const entryType: 'AJE' | 'RJE' = detail.entryType
-    const amount = parseNum(detail.amount)
-    if (amount === 0) return
-
-    // Determine which row to update based on account code
-    const targetRowKey = resolveRowKeyFromAccount(detail.debitAccount || detail.creditAccount || '')
-    if (!targetRowKey) return
-
-    // 🔴 与 updateCell 同走行数组单写（Task 32）——此处改造前写 per-cell 锚点，
-    //    若只切 updateCell 会让同一格在两种形态间抖动（谁后写谁生效）。
-    //    累加基数用**双读**当前值（行对象优先、回落 per-cell），不是只读 per-cell。
-    const fieldSuffix = entryType === 'AJE' ? 'current-aje' : 'current-rje'
-    const existing = readD1AdjCellValue(allResponses.value, targetRowKey, fieldSuffix)
-    setLocal(
-      D1_ADJ_ROWS_KEY,
-      null,
-      serializeD1AdjRows(allResponses.value, totals.value.categories, {
-        rowId: targetRowKey,
-        field: fieldSuffix,
-        value: existing + amount,
-      }),
-    )
-
-    // Debounce save
-    if (saveTimer) clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      saveTimer = null
-      flushAdjItems()
-    }, 2000)
-  }
-
-  function resolveRowKeyFromAccount(accountCode: string): string | null {
-    // Map account codes to row keys
-    if (accountCode.startsWith('1121') || accountCode.includes('银行承兑')) return d1AdjRowKey('gross', 'bank')
-    if (accountCode.startsWith('1122') || accountCode.includes('商业承兑')) return d1AdjRowKey('gross', 'commercial')
-    if (accountCode.startsWith('1231') || accountCode.includes('坏账')) return d1AdjRowKey('bd', 'bank')
-    return d1AdjRowKey('gross', 'bank') // fallback to first row
-  }
-
-  // Register EventBus listeners
-  function registerHandler(event: string, handler: (e: Event) => void): void {
-    window.addEventListener(event, handler)
-    eventListeners.push({ event, handler })
-  }
-
-  registerHandler('adjustment:created', onAdjustmentCreated)
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
 
@@ -707,6 +680,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     crossSheetStatus,
     crossCheckRows,
     trialBalanceDiff,
+    trialBalanceDiffPrior,
     auditNote,
     auditConclusion,
     autoChangeDescription,

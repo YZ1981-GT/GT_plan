@@ -50,8 +50,8 @@ const {
   cutoffDate,
   bankRows,
   commercialRows,
-  bankSubtotal,
-  commercialSubtotal,
+  noteTypeGroups,
+  noteTypeOptions,
   grandTotal,
   reconciliationRows,
   hasDifference,
@@ -87,7 +87,8 @@ const {
 
 // ─── Dropdown Options ─────────────────────────────────────────────────────────
 
-const NOTE_TYPE_OPTIONS = ['银行承兑汇票', '商业承兑汇票']
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = noteTypeOptions
 // 票据状态 / 是否终止确认取权威模板 K 列 / X 列下拉值（S/T/U 与 SUMIFS 按这些值判断）
 const STATUS_OPTIONS = [...D1_MEMO_STATUS_OPTIONS]
 const DERECOGNIZED_OPTIONS = [...D1_MEMO_DERECOGNIZED_OPTIONS]
@@ -189,7 +190,7 @@ async function generateConclusionWithAI() {
 function cardTabLabel(row: MemoRow): string {
   const no = row.noteNumber?.trim()
   if (no) return no.length > 14 ? `${no.slice(0, 14)}…` : no
-  return row.category === 'bank' ? '银行承兑（新）' : '商业承兑（新）'
+  return `${String(row.noteType || '').replace(/汇票$/, '') || '票据'}（新）`
 }
 
 function onCardUpdate(rowId: string, field: keyof MemoRow, value: string | number) {
@@ -344,11 +345,9 @@ const auditCols: ColDesc[] = [
 
 // ─── Combined Table Data ──────────────────────────────────────────────────────
 
+// 按实际票据种类分组：每组明细 + 该种类小计（银承 / 商承恒在，其余种类有行才出组）
 const tableData = computed<MemoRow[]>(() => [
-  ...bankRows.value,
-  bankSubtotal.value,
-  ...commercialRows.value,
-  commercialSubtotal.value,
+  ...noteTypeGroups.value.flatMap((g) => [...g.rows, g.subtotal]),
   grandTotal.value,
 ])
 
@@ -532,12 +531,14 @@ const GUIDANCE_TEXTS = [
           </el-upload>
         </el-button-group>
         <el-button-group>
-          <el-button size="small" :disabled="isReadonly" @click="addRow('bank')">
-            + 银行承兑
-          </el-button>
-          <el-button size="small" :disabled="isReadonly" @click="addRow('commercial')">
-            + 商业承兑
-          </el-button>
+          <el-dropdown trigger="click" :disabled="isReadonly" @command="(t: string) => addRow(t)">
+            <el-button size="small" :disabled="isReadonly">+ 新增票据</el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-for="t in NOTE_TYPE_OPTIONS" :key="t" :command="t">{{ t }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </el-button-group>
         <div class="toolbar-chips">
           <GtIndexChip value="wp:D1-2" :context-project-id="projectId" />
