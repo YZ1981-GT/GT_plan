@@ -20,7 +20,9 @@
   ② Instrumentation 注入（Excel Table + 隐藏 UUID 列）
   ③ 磁盘契约与 source digest 一致
   ④ Store projection 空载荷处理
-  ⑤ PG entry_state + content_representation 存在且一致
+  ⑤ PG entry_state + content_representation 存在且一致；并逐个「底稿 × 入口」当前版本判
+     有效 / 过期 / 无契约（冻结 contract / template / instrumentation digest ↔ 磁盘契约），
+     `--json <路径>` 写报告，供 republish_entry_from_template.py --from-report 取过期清单
   ⑥ API：render-config 可加载 + sync descriptor 可获取（需 OO 在线 + 真实底稿文件）
 
 环境要求：
@@ -34,8 +36,8 @@ from __future__ import annotations
 import argparse
 import importlib
 import io
+import json
 import sys
-import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -170,11 +172,134 @@ def verify_one(row: dict, *, check_pg: bool = False, check_api: bool = False) ->
         return entry_id, "fail", details + [f"{type(e).__name__}: {str(e)[:80]}"]
 
 
+# ── ⑤′ 已发布版本是否过期（冻结 digest ↔ 磁盘契约现算 digest）────────────────
+#
+# 与运行时同一判据：`adapters.registry.assert_contract_identity_frozen`（contract slot ↔
+# 契约 canonical digest）+ `SyncContract.assert_matches_bundle_slots`（template /
+# instrumentation slot ↔ 契约声明的两个 definition digest）。任一不等 ⇒ 运行时 fail closed，
+# 界面显示「在线编辑不可用」，必须重新发布。
+
+#: 每个「底稿 × 入口」取最新一代版本（generation 优先、同代按创建时间），并带出运行时指针
+#: `working_paper_sync_entry_state.current_representation_id` 是否指向它：运行时只认指针，
+#: 没有指针的版本对界面等于「从未发布」（`adapter_not_registered`），同样要重新发布。
+FRESHNESS_SQL = """
+SELECT DISTINCT ON (r.wp_id, r.entry_id)
+       r.wp_id::text AS wp_id, r.entry_id, r.adapter_id, r.generation,
+       r.created_at::date::text AS published_on, w.project_id::text AS project_id,
+       p.client_name, b.contract_slot_digest, b.template_slot_digest,
+       b.instrumentation_slot_digest,
+       (s.current_representation_id IS NOT NULL AND s.current_representation_id = r.id) AS has_pointer
+FROM working_paper_content_representation r
+JOIN working_paper_sync_definition_bundle b ON b.id = r.definition_bundle_id
+JOIN working_paper w ON w.id = r.wp_id
+JOIN projects p ON p.id = w.project_id
+JOIN wp_index i ON i.id = w.wp_index_id
+LEFT JOIN working_paper_sync_entry_state s ON s.wp_id = r.wp_id AND s.entry_id = r.entry_id
+-- 与运行时注册同一可见性：底稿 / 项目 / 索引行任一已删除 ⇒ 不再可用，不计入（target_bound_registration）
+WHERE w.is_deleted = false AND p.is_deleted = false AND i.is_deleted = false
+ORDER BY r.wp_id, r.entry_id, r.generation DESC, r.created_at DESC
+"""
+
+#: `not_offered` = manifest 里该入口的生效能力不是 bidirectional（能力未裁决 / pending），
+#: 界面本就不开放在线编辑，不是重发布对象。`unbound` = 版本存在但运行时指针没指向它，
+#: 界面同样不可用，是重发布对象。
+FRESHNESS_STATES = ("current", "stale", "unbound", "no_contract", "not_offered")
+
+
+def classify_representation(
+    expected: dict[str, str] | None, frozen: dict[str, str | None], *, offered: bool = True,
+    bound: bool = True,
+) -> tuple[str, list[str]]:
+    """一个已发布版本的状态：`current` / `stale`（列出不一致的槽位）/ `unbound` / `no_contract` / `not_offered`。"""
+    if not offered:
+        return "not_offered", []
+    if not bound:
+        return "unbound", []
+    if expected is None:
+        return "no_contract", []
+    mismatched = [slot for slot in ("contract", "template", "instrumentation")
+                  if frozen.get(slot) != expected[slot]]
+    return ("stale" if mismatched else "current"), mismatched
+
+
+def contract_digests(adapter_id: str) -> dict[str, str] | None:
+    """磁盘契约现算的三个 digest；契约不存在 / 不可加载返回 None。"""
+    from app.services.workpaper_sync.contracts import load_contract
+
+    try:
+        c = load_contract(adapter_id)
+    except Exception:  # noqa: BLE001 —— 无契约（如 opaque-* 命名空间）如实归 no_contract
+        return None
+    return {
+        "contract": c.canonical_sha256,
+        "template": c.template_definition_sha256,
+        "instrumentation": c.instrumentation_definition_sha256,
+    }
+
+
+def entry_offered(entry_id: str) -> bool:
+    """manifest 里该入口的生效能力是否为 bidirectional（与运行时 `assert_bidirectional_ready` 同口径）。"""
+    from app.services.workpaper_sync.entry_profile import effective_capability, manifest_entries_by_id
+
+    entry = manifest_entries_by_id().get(str(entry_id))
+    if entry is None:
+        return False
+    cap = effective_capability(entry)
+    return str(getattr(cap, "value", cap)) == "bidirectional"
+
+
+def freshness_report(rows: list[dict], digests_of=contract_digests, offered_of=entry_offered) -> dict:
+    """逐个已发布版本判状态，并按状态 / 客户汇总（纯函数，`digests_of` / `offered_of` 可替换以便测试）。"""
+    cache: dict[str, dict[str, str] | None] = {}
+    offered_cache: dict[str, bool] = {}
+    items = []
+    for r in rows:
+        aid = r["adapter_id"]
+        if aid not in cache:
+            cache[aid] = digests_of(aid)
+        eid = r["entry_id"]
+        if eid not in offered_cache:
+            offered_cache[eid] = offered_of(eid)
+        state, mismatched = classify_representation(cache[aid], {
+            "contract": r.get("contract_slot_digest"),
+            "template": r.get("template_slot_digest"),
+            "instrumentation": r.get("instrumentation_slot_digest"),
+        }, offered=offered_cache[eid], bound=bool(r.get("has_pointer", True)))
+        items.append({
+            "client": r.get("client_name"), "project_id": r.get("project_id"), "wp_id": r["wp_id"],
+            "entry_id": r["entry_id"], "adapter_id": aid, "generation": r.get("generation"),
+            "published_on": r.get("published_on"), "state": state, "mismatched": mismatched,
+        })
+    by_state = {s: sum(1 for i in items if i["state"] == s) for s in FRESHNESS_STATES}
+    by_client: dict[str, dict[str, int]] = {}
+    for i in items:
+        c = by_client.setdefault(i["client"] or "?", {s: 0 for s in FRESHNESS_STATES})
+        c[i["state"]] += 1
+    return {"total": len(items), "by_state": by_state, "by_client": by_client, "items": items}
+
+
+def load_freshness_rows(dsn: str) -> list[dict]:
+    import psycopg2
+    import psycopg2.extras
+
+    conn = psycopg2.connect(dsn)
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(FRESHNESS_SQL)
+        return [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+PG_DSN = "postgresql://postgres:postgres@127.0.0.1:5432/audit_platform"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="双向回写六路端到端验证")
     parser.add_argument("--entry", help="只验证指定 entry_id")
-    parser.add_argument("--pg", action="store_true", help="包含 PG 第⑤路验证")
+    parser.add_argument("--pg", action="store_true", help="包含 PG 第⑤路验证（含已发布版本是否过期）")
     parser.add_argument("--api", action="store_true", help="包含 API 第⑥路验证")
+    parser.add_argument("--json", dest="json_path", help="把已发布版本状态报告写成 JSON（需 --pg）")
     args = parser.parse_args()
 
     rows = DELIVERED_PER_ENTRY_CONTRACTS
@@ -204,17 +329,41 @@ def main() -> int:
     print(f"⏭ 跳过: {len(skipped)}")
 
     if failed:
-        print(f"\n❌ 失败:")
+        print("\n❌ 失败:")
         for line in failed:
             print(line)
 
     if args.entry and passed:
-        print(f"\n详情:")
+        print("\n详情:")
         for line in passed:
             print(line)
 
     if total > 0:
         print(f"\n通过率: {len(passed)/total*100:.1f}%")
+
+    if args.pg:
+        pg_rows = load_freshness_rows(PG_DSN)
+        if args.entry:
+            pg_rows = [r for r in pg_rows if r["entry_id"] == args.entry]
+        report = freshness_report(pg_rows)
+        s = report["by_state"]
+        print(f"\n{'='*70}")
+        print(f"已发布在线编辑版本：{report['total']} 个（有效 {s['current']} / 过期 {s['stale']} / "
+              f"未生效 {s['unbound']} / 无契约 {s['no_contract']} / 入口未开放双向 {s['not_offered']}）")
+        for client, cnt in sorted(report["by_client"].items()):
+            print(f"  {client}: 有效 {cnt['current']} / 过期 {cnt['stale']} / 未生效 {cnt['unbound']} / "
+                  f"无契约 {cnt['no_contract']} / 未开放 {cnt['not_offered']}")
+        redo = [i for i in report["items"] if i["state"] in ("stale", "unbound")]
+        if redo:
+            print(f"  需重新发布 {len(redo)} 份（过期 + 未生效）："
+                  "republish_entry_from_template.py --from-report <本报告>")
+        if args.json_path:
+            Path(args.json_path).write_text(
+                json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
+            print(f"  报告已写入 {args.json_path}")
+    elif args.json_path:
+        print("⚠ --json 需要同时给 --pg")
     return 1 if failed else 0
 
 

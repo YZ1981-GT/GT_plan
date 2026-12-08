@@ -315,8 +315,8 @@
       },
       {
         "name": "J2 长期应付职工薪酬-设定受益计划净资产.xlsx",
-        "size": 86309,
-        "sha256": "10c0518352105d5efd5256a6245b78123b57f4c9af9673ceeee97f63125541e8",
+        "size": 62484,
+        "sha256": "f81985109ef70ecaf9a1560915074e49796b2ad08a6deef36dd68b5d0daec5bb",
         "belongs_to_entry": null,
         "excluded_reason": "🔴 J2 宿主 GtJ2DefinedBenefitPlan.vue 在 source manifest 里不是 entry（无 GtOnlyOfficeSheet 挂载点，见 slice_scope.excluded_from_slice 第 3 条）⇒ 本册没有可归属的 entry_id。它仍要登记在这里并冻结 digest：① 它确实在 backend/wp_templates/J 下（目录集合等值判据的分母）；② template_resolution_audit 要证明 J2 码不会回落到 J1 册；③ 将来 J2 若接上 OO 入口，这份 digest 是它的 template identity 基线。SR-8 要求 belongs_to_entry 为 null 时必须给 excluded_reason —— 本 slice 是 D~I 六轮里**第一份**真正走到 SR-8 null 分支的（H 循环有两条但理由是 pilot/整册服务多 entry，不是「宿主不是 entry」）。",
         "sheet_count": 9,

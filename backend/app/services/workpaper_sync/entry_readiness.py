@@ -182,13 +182,13 @@ def _reason(code: str, detail: str | None = None) -> ReadinessReason:
             "请按提示补齐契约、definition bundle 或目标版本绑定。",
         ),
         "CONTRACT_DRIFT": (
-            "同步契约声明的结构与已发布版本不一致。",
-            "按「模板 → 插桩 → 契约 → bundle → representation」重新发布新 definitions，"
-            "不要按旧坐标继续写格。",
+            "底稿模板或同步契约已更新，这份底稿的在线编辑版本需要重新发布。",
+            "请联系管理员重新发布（republish_entry_from_template.py，会先发新定义再出新版本）；"
+            "在此之前可在结构化视图继续编辑，数据不受影响。",
         ),
         "PUBLISHED_IDENTITY_DRIFT": (
-            "该版本冻结的受管结构与当前实测不一致。",
-            "先对该底稿重新投影产出新版本，再进入在线编辑。",
+            "这份底稿的在线编辑版本与当前模板结构不一致，需要重新发布。",
+            "请联系管理员重新发布（republish_entry_from_template.py）；在此之前可在结构化视图继续编辑，数据不受影响。",
         ),
         "FROZEN_INSTRUMENTATION_UNUSABLE": (
             "该版本冻结的插桩信息缺少反读所需的锚点。",
@@ -211,8 +211,8 @@ def _reason(code: str, detail: str | None = None) -> ReadinessReason:
             "补齐 template / instrumentation / contract 三个 slot 后重新发布 bundle。",
         ),
         "RUNTIME_REGISTRATION_FAILED": (
-            "同步定义校验失败，当前不能进入在线编辑。",
-            "请修复契约或发布版本漂移后重试。",
+            "在线编辑的同步定义校验没有通过，当前不能进入在线编辑。",
+            "请联系管理员按原因修复后重新发布（republish_entry_from_template.py）；在此之前可在结构化视图继续编辑。",
         ),
         "EVIDENCE_MISSING": (
             "双向链路已接入，但真实验收证据尚未生成。",
@@ -264,6 +264,7 @@ class DefinitionBundleMismatch(SyncDomainError):
 #: error_code 全集必须被本表覆盖，新增一类而忘了映射即打红。
 _RUNTIME_FAILURE_REASONS: Mapping[str, str] = {
     "sync_contract_structure_drift": "CONTRACT_DRIFT",
+    "adapter_stale": "CONTRACT_DRIFT",
     "published_identity_observed_drift": "PUBLISHED_IDENTITY_DRIFT",
     "published_identity_frozen_child_unusable": "FROZEN_INSTRUMENTATION_UNUSABLE",
     "entry_source_fact_unavailable": "ENTRY_SOURCE_FACT_UNAVAILABLE",

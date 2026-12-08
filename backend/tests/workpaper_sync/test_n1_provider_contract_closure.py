@@ -63,7 +63,9 @@ def test_n1_geometry_matches_authoritative_template() -> None:
     try:
         ws = wb[provider.MANAGED_SHEET]
         assert provider.FIRST_DATA_ROW == 11
-        assert provider.LAST_DATA_ROW == 40
+        # R40 是「……」续行占位（带公式），instrumentation BP-21 拒把占位行算进受管区 ⇒ 受管到 R39
+        #（2026-12-08 整册体检：40 时插桩恒失败，N1 从未能发布）
+        assert provider.LAST_DATA_ROW == 39
         assert provider.FOOTER_ROW == 42
         assert provider.SPEC_N12.footer_carries_total_formula is True
         assert ws["A40"].value == "……"
@@ -72,10 +74,10 @@ def test_n1_geometry_matches_authoritative_template() -> None:
         assert ws["C42"].value == "=SUM(C11:C41)"
         assert ws["N42"].value == "=SUM(N11:N41)"
         assert provider.FORMULA_MASK == (
-            "E11:E40",
-            "H11:H40",
-            "K11:K40",
-            "N11:N40",
+            "E11:E39",
+            "H11:H39",
+            "K11:K39",
+            "N11:N39",
         )
     finally:
         wb.close()

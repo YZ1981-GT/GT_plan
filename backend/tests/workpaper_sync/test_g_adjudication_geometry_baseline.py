@@ -235,16 +235,9 @@ class TestP4EngineNowExists:
         """已接入审定表的 G provider 返回非 None。"""
         import importlib
 
+        # 2026-12-08（workpaper-sync-online-edit-availability-closure 整册体检）：只有 G11~G14
+        # 的审定表能真实发布；其余按列声明一种 mode、同列在小计 / 账面价值区是公式，关闭（见 _PENDING）
         _WIRED = [
-            "phase5_g1_trading_financial_assets",
-            "phase5_g2_interest_receivable",
-            "phase5_g3_dividend_receivable",
-            "phase5_g4_bond_investment",
-            "phase5_g5_long_term_receivable",
-            "phase5_g6_other_bond",
-            "phase5_g8_other_equity",
-            "phase5_g9_other_noncurrent",
-            "phase5_g10_trading_liabilities",
             "phase5_g11_investment_income",
             "phase5_g12_net_hedge_gains",
             "phase5_g13_fair_value_changes",
@@ -262,7 +255,17 @@ class TestP4EngineNowExists:
         """尚未接入审定表的 G provider 仍返回 None（全部已接入 ⇒ 空清单）。"""
         import importlib
 
-        _PENDING: list[str] = []
+        _PENDING: list[str] = [
+            "phase5_g1_trading_financial_assets",
+            "phase5_g2_interest_receivable",
+            "phase5_g3_dividend_receivable",
+            "phase5_g4_bond_investment",
+            "phase5_g5_long_term_receivable",
+            "phase5_g6_other_bond",
+            "phase5_g8_other_equity",
+            "phase5_g9_other_noncurrent",
+            "phase5_g10_trading_liabilities",
+        ]
         for mod_name in _PENDING:
             mod = importlib.import_module(f"app.services.workpaper_sync.{mod_name}")
             result = mod.adjudication_spec()
@@ -298,3 +301,51 @@ class TestP5G51OutOfBoundDefect:
             assert f == f"={col}9-{col}22", f"{col}35 实得 {f!r}，应为 ={col}9-{col}22"
         refs = [int(m) for f in row.values() for m in re.findall(r"[A-Z]+(\d+)", f)]
         assert max(refs) <= max_row, f"35 行公式引用到 R{max(refs)}，超出 max_row={max_row}"
+
+
+class TestAdjudicationMountedIntoInstrumentation:
+    """契约声明的审定表必须也进 instrumentation（否则注入后没有 definedName，发布即结构漂移）。
+
+    2026-12-08 整册体检：G2 / G11 / G14 发布报 `sync_contract_structure_drift`
+    （`H:static:N`），根因是审定表只进了契约 `sheets[]`、没挂到 `static_sheets`。
+    """
+
+    @pytest.mark.parametrize("mod_name", [
+        "phase5_g11_investment_income", "phase5_g12_net_hedge_gains",
+        "phase5_g13_fair_value_changes", "phase5_g14_credit_impairment",
+    ])
+    def test_contract_sheets_are_all_instrumented(self, mod_name: str) -> None:
+        import importlib
+
+        mod = importlib.import_module(f"app.services.workpaper_sync.{mod_name}")
+        specs = mod.instrumentation_specs()
+        instrumented = {s.resolved_sheet_key for s in specs} | {
+            st["sheet_key"] for s in specs for st in s.static_sheets
+        }
+        contract_keys = {s["sheet_key"] for s in mod.build_contract_payload()["sheets"]}
+        assert contract_keys <= instrumented, sorted(contract_keys - instrumented)
+        adj = mod.adjudication_spec()
+        static = next(st for st in specs[0].static_sheets if st["sheet_key"] == adj.sheet_key)
+        assert static["region_boundary_locator"]["defined_name"] == f"GT_MANAGED_REGION_{adj.template_id}"
+        assert static["region_boundary_locator"]["region_kind"] == "static"
+        assert [t["table_key"] for t in static["tables"]] == [s.table_key for s in adj.sections]
+
+    def test_mount_is_noop_when_adjudication_is_off(self) -> None:
+        from app.services.workpaper_sync import phase5_g5_long_term_receivable as G5
+        from app.services.workpaper_sync.phase5_adjudication_sheet import mount_adjudication_static_sheet
+
+        specs = tuple(G5._instrumentation_of(s) for s in G5.managed_row_table_specs())
+        assert G5.adjudication_spec() is None
+        assert mount_adjudication_static_sheet(specs, None) == specs
+
+    @pytest.mark.parametrize("mod_name", [
+        "phase5_g11_investment_income", "phase5_g12_net_hedge_gains",
+        "phase5_g13_fair_value_changes", "phase5_g14_credit_impairment",
+    ])
+    def test_neutralized_if_columns_are_not_declared_formula(self, mod_name: str) -> None:
+        """G 循环登记了 OO 崩溃中性化（摘裸 IF 的 `<f>`），变动率列声明 formula 会让发布报「没有公式」。"""
+        import importlib
+
+        mod = importlib.import_module(f"app.services.workpaper_sync.{mod_name}")
+        modes = {f[0]: f[2] for f in mod.adjudication_spec().field_specs}
+        assert modes["change_rate"] == "auto_source"

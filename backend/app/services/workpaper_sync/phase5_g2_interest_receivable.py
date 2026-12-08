@@ -241,7 +241,9 @@ _INCLUDE_G206: Final[bool] = False
 #: `G2TabVoucherCheck.vue` 的 `d4/contract-ocr` 写入路径，见 GF-P1 的重裁）
 _INCLUDE_G208: Final[bool] = False
 #: G2-1 审定表（AdjudicationSheetSpec，已实施）
-_INCLUDE_G201: Final[bool] = True
+_INCLUDE_G201: Final[bool] = False  # 2026-12-08 关闭：审定表字段按列声明一种 mode，但模板里同列在小计 / 账面价值等区是公式
+#: （如 SUM / 引用明细表），声明 editable 会把公式覆盖成字面量；按格区分 mode 前不受管
+#: （workpaper-sync-online-edit-availability-closure 整册体检，与 G5 2026-10-08 同处置）
 
 
 def managed_row_table_specs() -> tuple[Any, ...]:
@@ -309,7 +311,12 @@ def _instrumentation_of(spec: Any) -> ExcelInstrumentationSpec:
 
 def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
     """本 entry 的全部 instrumentation 声明（**复数** —— 注册路径读的是这个）。"""
-    return tuple(_instrumentation_of(s) for s in managed_row_table_specs())
+    from app.services.workpaper_sync.phase5_adjudication_sheet import mount_adjudication_static_sheet
+
+    # 审定表（契约已声明）以静态区寄生到首个动态 spec，否则注入后没有 definedName、发布即结构漂移
+    return mount_adjudication_static_sheet(
+        tuple(_instrumentation_of(s) for s in managed_row_table_specs()), adjudication_spec()
+    )
 
 
 def template_definition_payload() -> dict[str, Any]:

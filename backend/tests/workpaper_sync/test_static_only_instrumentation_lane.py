@@ -1760,6 +1760,9 @@ class TestProperty7ParasiticStaticRegionsZeroRegression:
             # 但运行时产出为空 ⇒ 与 E1 同型的**空分母**成员，不是漏掉的成员。
             # 反向断言见 `test_d1_static_region_is_an_empty_denominator_by_switch`。
             "phase5_d1_expansion",
+            # 框架层帮手 `mount_adjudication_static_sheet`（2026-12-08）：自己不是 entry，
+            # 调用它的 G11~G14 provider 才是分母成员（审定表静态区寄生在首张动态 spec 上）
+            "phase5_adjudication_sheet",
         }
         assert not unexplained, (
             f"源码命中 `static_sheets=` 但既不在分母、也无登记理由: {sorted(unexplained)}"

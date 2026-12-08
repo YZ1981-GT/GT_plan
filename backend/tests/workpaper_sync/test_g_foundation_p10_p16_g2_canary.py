@@ -910,7 +910,8 @@ class TestGfP19EngineLevelRoundTrip:
         """🔴 **2026-09-30 按原判据的指引改写**：capability 门已放开，剩下的是真栈整册跑。
 
         原判据断言「门仍关着 ⇒ 整册 materialize/verify 不可达」，并在门放开后打红提示
-        「请改跑生产整册 materialize/verify（照 `scripts/e2e/verify_d4_full_book_real_stack.py`），
+        「请改跑生产整册 materialize/verify（照 `scripts/e2e/verify_d4_full_book_real_stack.py`，
+        2026-12-07 已并入通用脚本 `scripts/e2e/verify_full_book_real_stack.py --entry <G2> --wp-id <id>`），
         并移除本登记判据」。门确实已放开（overlay 裁决 + digest 门复核批准 + 生成器
         `--apply`），但**真栈整册跑需要 PG + OnlyOffice 容器与已落 representation 的 G2 项目**，
         不在本轮环境内。
@@ -924,7 +925,7 @@ class TestGfP19EngineLevelRoundTrip:
             "capability 门又关上了 ⇒ manifest 可能被手改或重生成漂移，"
             "先核 `generate_workpaper_sync_manifest.py --check`"
         )
-        runner = _BACKEND / "scripts" / "e2e" / "verify_d4_full_book_real_stack.py"
+        runner = _BACKEND / "scripts" / "e2e" / "verify_full_book_real_stack.py"
         assert runner.is_file(), (
             f"真栈整册跑的参照脚本不存在：{runner} ⇒ "
             "本判据指向的「下一步」已失效，须重新指认执行对象"

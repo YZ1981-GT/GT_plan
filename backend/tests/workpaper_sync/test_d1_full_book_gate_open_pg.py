@@ -2,7 +2,8 @@
 """D1 整册真栈门（tasks 25~29 共同门）的**门已通**回归判据。
 
 spec: d1-sync-row-table-engine-and-d1-coverage · Tasks 25~29 的门
-harness: `backend/scripts/e2e/verify_d1_full_book_real_stack.py`（现 exit 0）
+harness: `backend/scripts/e2e/verify_full_book_real_stack.py --entry xlsx/gt-d1-notes-receivable --wp-id <id>`
+（原 `verify_d1_full_book_real_stack.py`，2026-12-07 改为按入口参数化的通用脚本）
 根因判据: `test_d1_instrumentation_specs_forwarder.py`
 
 ═══ 本文件的来历（阻塞 → 定案 → 翻面）═══
@@ -19,7 +20,8 @@ fail-closed」这一事实，并内置**失效条目反向检查**：一旦 repr
     整册发布在**结构上从来不可能成功** —— 与静态 table、与「数据没准备好」都无关。
   * **修复**：entry 模块补复数薄转发 + `instrumentation_definition_payload`
     改走 `build_instrumentation_payload_for_sheets`。
-  * **重新发布**：`backend/scripts/fix/fix_d1_republish_representation.py --apply`。
+  * **重新发布**：`backend/scripts/fix/republish_entry_from_template.py --entry-id xlsx/gt-d1-notes-receivable --wp-id <id> --apply`
+    （原 D1 专用 `fix_d1_republish_representation.py`，2026-12-08 并入通用工具后删除）。
   * **门**：受管区 18 / sheet 12 / store item 17，materialize + extract + verify
     equivalent=True。
 
@@ -306,9 +308,9 @@ def test_gate_is_open_frozen_hash_matches_recomputed(snap: dict[str, Any]) -> No
     （「一旦重新发布就转红，逼迫更新登记」），它已按设计转红并被兑现：
 
       * 根因修复见 `test_d1_instrumentation_specs_forwarder.py`；
-      * representation 由 `backend/scripts/fix/fix_d1_republish_representation.py --apply`
-        重新发布；
-      * 整册门 `backend/scripts/e2e/verify_d1_full_book_real_stack.py` 现 exit 0。
+      * representation 由 D1 专用重发布脚本（现已并入
+        `republish_entry_from_template.py`）重新发布；
+      * 整册门 `backend/scripts/e2e/verify_full_book_real_stack.py`（D1 入口）现 exit 0。
 
     翻面之后它继续有守卫价值：任何让两侧再次脱钩的改动（改契约不重发布、
     改 instrumentation 声明面、退回单数入口）都会让这条转红。
@@ -320,7 +322,7 @@ def test_gate_is_open_frozen_hash_matches_recomputed(snap: dict[str, Any]) -> No
         f"冻结值与现算值又脱钩了 ⇒ 整册门会重新 fail-closed。\n"
         f"  frozen = {frozen}\n  now    = {now}\n"
         f"改了契约或 instrumentation 声明面之后必须重新发布 representation："
-        f"`python backend/scripts/fix/fix_d1_republish_representation.py --apply`"
+        f"`python backend/scripts/fix/republish_entry_from_template.py --entry-id xlsx/gt-d1-notes-receivable --wp-id <id> --apply`"
     )
 
 

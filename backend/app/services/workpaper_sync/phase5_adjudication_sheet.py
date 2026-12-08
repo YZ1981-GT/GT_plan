@@ -367,3 +367,57 @@ def _cell_row(cell_ref: str) -> int:
     """从 A1 形态的格引用提取行号（如 "B12" → 12）。"""
     digits = "".join(c for c in cell_ref if c.isdigit())
     return int(digits) if digits else 0
+
+
+def instrumentation_static_sheet_for_adjudication(spec: AdjudicationSheetSpec) -> dict:
+    """审定表的 **instrumentation 形态**静态区声明（挂到主动态 spec 的 `static_sheets`）。
+
+    🔴 :func:`static_sheet_payload_for_adjudication` 产出的是**契约形态**（`locator` +
+       `tables[]` + `footer`），只进契约 `sheets[]`。instrumentation 要的是
+       `region_boundary_locator`（definedName + 矩形）+ `tables[*].table_key`。G 循环 10 个
+       审定表只进了契约、没进 instrumentation ⇒ 注入后没有 definedName ⇒ 发布 / 注册时
+       `assert_no_structure_drift` 报 `sync_contract_structure_drift`（2026-12-08 整册体检：
+       G2 / G11 / G14 `H:static:N`）。形态与 D1-1 `static_sheet_payload_d11` 一致；
+       矩形 = 首个表头行 ~ footer 末行 × A ~ 最右受管列。
+    """
+    from openpyxl.utils import get_column_letter
+
+    first_row = min(
+        (*spec.header_rows, *(s.title_row for s in spec.sections if s.title_row)),
+        default=1,
+    )
+    last_row = max(
+        r for r in (
+            spec.total_row, spec.tb_row, spec.diff_row,
+            *(s.subtotal_row for s in spec.sections), *(s.last_data_row for s in spec.sections),
+        ) if r
+    )
+    last_col = max((col_index(f[1]) for f in spec.field_specs), default=1)
+    return {
+        "sheet_key": spec.sheet_key,
+        "excel_name": spec.managed_sheet,
+        "template_id": spec.template_id,
+        "region_boundary_locator": {
+            "anchor": "defined_name_ref",
+            "defined_name": f"GT_MANAGED_REGION_{spec.template_id}",
+            "range": f"$A${first_row}:${get_column_letter(last_col)}${last_row}",
+            "region_kind": "static",
+        },
+        "tables": [{"table_key": s.table_key} for s in spec.sections],
+    }
+
+
+def mount_adjudication_static_sheet(specs: tuple, adjudication: AdjudicationSheetSpec | None) -> tuple:
+    """把审定表静态区寄生到首个动态 instrumentation spec 上（审定表关闭时原样返回）。"""
+    from dataclasses import replace
+
+    specs = tuple(specs)
+    if adjudication is None or not specs:
+        return specs
+    first = specs[0]
+    if any(s.get("sheet_key") == adjudication.sheet_key for s in first.static_sheets):
+        return specs
+    mounted = replace(
+        first, static_sheets=(*first.static_sheets, instrumentation_static_sheet_for_adjudication(adjudication))
+    )
+    return (mounted, *specs[1:])

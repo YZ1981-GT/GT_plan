@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
-"""净化 F1 预付账款 / F5 营业成本权威模板（过 OOXML `external_relationships` 安全门）。
+"""净化权威模板的断链外部关系（过 OOXML `external_relationships` 安全门）。
 
 spec: `f1-sync-coverage-and-first-canary` / `f5-sync-coverage-and-first-canary`
-（2026-10-07 首版发布 `--check` 两册被 `ooxml_security_rejected` 挡下后）
+（2026-10-07 首版发布 `--check` 两册被 `ooxml_security_rejected` 挡下后）；
+`workpaper-sync-online-edit-availability-closure`（2026-12-08 重发布预演 G3 / J2 同样被挡，
+并入本工具，原名 `sanitize_f1_f5_template_external_links.py`）
 
 范式：照 `sanitize_i_cycle_template_external_links.py`
 （`backend/wp_templates/` 运行时只读，模板升级必须显式净化 + `.preclean.bak` + 重算 sha256）
@@ -13,6 +15,8 @@ spec: `f1-sync-coverage-and-first-canary` / `f5-sync-coverage-and-first-canary`
 |---|---|---|---|---|---|
 | F1 预付账款 | 10 | 6 | 12 | 0 | 0 |
 | F5 营业成本 | 2 | 0 | 2 | 0 | 0 |
+| G3 应收股利 | 36 | 0 | 78 | 0 | 0 |
+| J2 长期应付职工薪酬-设定受益计划净资产 | 8 | 6 | 5 | 0 | 0 |
 
 处置（与 I/J/D 系同口径）：
   ① 删 `xl/externalLinks/*` 部件与其 `_rels`；`[Content_Types].xml` 删对应 Override；
@@ -22,8 +26,10 @@ spec: `f1-sync-coverage-and-first-canary` / `f5-sync-coverage-and-first-canary`
 
 用法（仓库根）::
 
-    & .venv/Scripts/python.exe backend/scripts/fix/sanitize_f1_f5_template_external_links.py          # 预演
-    & .venv/Scripts/python.exe backend/scripts/fix/sanitize_f1_f5_template_external_links.py --apply  # 写盘 + .bak
+    & .venv/Scripts/python.exe backend/scripts/fix/sanitize_template_external_links.py          # 预演
+    & .venv/Scripts/python.exe backend/scripts/fix/sanitize_template_external_links.py --apply  # 写盘 + .bak
+
+净化后要同步：provider 的 `TEMPLATE_SHA256`、`generate_phase5_*_contract.py --apply`、重发布。
 
 判成败：①净化后 OOXML 门 PASS 且 `.preclean.bak` 仍 REJECT ②受管 sheet 逐格 0 diff + merge 不变
 ③各项计数逐值等于期望。不看退出码。
@@ -46,22 +52,27 @@ _SPEC.loader.exec_module(_I)
 
 _Target = _I._Target
 
-_TPL_DIR = _I._REPO / "backend" / "wp_templates" / "F"
+_TPL_ROOT = _I._REPO / "backend" / "wp_templates"
 
-TARGETS: tuple[_Target, ...] = (
+#: (模板子目录, 期望) —— 期望值逐册现算，任何一项对不上即不写盘
+TARGETS: tuple[tuple[str, _Target], ...] = (
     #: F1：10 个外链部件（5 个 xml + 5 个 rels）、6 个外部公式、12 个外部 defined name
-    _Target("F1 预付账款.xlsx", "关联方及交易检查表F1-6", 10, 6, 12, 0, 0),
+    ("F", _Target("F1 预付账款.xlsx", "关联方及交易检查表F1-6", 10, 6, 12, 0, 0)),
     #: F5：2 个外链部件（1 个 xml + 1 个 rels）、0 个外部公式、2 个外部 defined name
-    _Target("F5 营业成本.xlsx", "重大调整核查表F5-8", 2, 0, 2, 0, 0),
+    ("F", _Target("F5 营业成本.xlsx", "重大调整核查表F5-8", 2, 0, 2, 0, 0)),
+    #: G3：36 个外链部件（18 xml + 18 rels）、78 个外部 defined name，受管 sheet 无外部公式
+    ("G", _Target("G3 应收股利.xlsx", "明细表G3-2", 36, 0, 78, 0, 0)),
+    #: J2：8 个外链部件、6 个外部公式（去 <f> 保 <v>）、5 个外部 defined name
+    ("J", _Target("J2 长期应付职工薪酬-设定受益计划净资产.xlsx", "明细表J2-2", 8, 6, 5, 0, 0)),
 )
 
 
 def main() -> int:
     apply = "--apply" in sys.argv[1:]
     ok = True
-    for t in TARGETS:
-        # 覆盖 _TPL_DIR（I 循环内核指向 I 目录，这里要指向 F 目录）
-        path = _TPL_DIR / t.file_name
+    for sub, t in TARGETS:
+        # I 循环内核指向 I 目录，这里按册指定子目录
+        path = _TPL_ROOT / sub / t.file_name
         bak = path.with_suffix(path.suffix + ".preclean.bak")
         src = bak.read_bytes() if bak.exists() else path.read_bytes()
         out, stats = _I.sanitize_bytes(src)
@@ -85,6 +96,13 @@ def main() -> int:
         print(f"   stats={stats} expected={expected}")
         print(f"   managed {t.managed_sheet}: cells {len(b_snap)}->{len(a_snap)}"
               f" diffs={diffs[:8]} merged_same={b_merged == a_merged}")
+        already_clean = (
+            gate_before[0] and out == src and not any(stats.values())
+        )
+        if already_clean:
+            # 门负例 .bak 不在（未入库 / 已清理）且模板已是净化态：幂等通过，不再写盘
+            print("   [ok] 已是净化态（无 .preclean.bak 可复核门负例）")
+            continue
         passed = (
             not gate_before[0]
             and gate_after[0]

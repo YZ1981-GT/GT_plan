@@ -85,7 +85,9 @@ EXPECTED_XLSX_COUNT = 351
 #:    `D/D4 收入底稿.xlsx` 199,204 → 225,256 B（+26,052 B），数量不变；
 #:    同提交同步了 D4 adapter/provider 与契约，逐文件快照更新为提交态。
 #:    2026-12-07 D1 应收票据再修 §2-34~§2-39，+63 B。
-EXPECTED_TOTAL_BYTES = 45_795_405
+#:    2026-12-08 G3 / J2 断链外部关系净化（`sanitize_template_external_links.py`，重发布预演被
+#:    OOXML 门挡下），-437,596 B。
+EXPECTED_TOTAL_BYTES = 45_357_809
 
 #: 允许与基线不符的**未提交工作树改动**（不是永久豁免）。
 #:

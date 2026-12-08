@@ -197,12 +197,14 @@ def test_cross_sheet_is_materialized_as_cached_value_only() -> None:
 # ── 真契约 25 格 ────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("adapter_id", ["g3.dividend_receivable_detail", "g11.investment_income_detail"])
+# 2026-12-08：G3 审定表关闭（按列声明的 mode 与小计 / 账面价值区的公式冲突），其 21 格不再受管；
+# 现存真契约里 cross_sheet 字段只剩 G11 审定表 4 格
+@pytest.mark.parametrize("adapter_id", ["g11.investment_income_detail"])
 def test_real_cross_sheet_fields_locate_as_formula(adapter_id: str) -> None:
     contract = C.load_contract(adapter_id)
     index = M.ContractIndex(contract)
     cross = [t for t in index._templates if t.spec.mode is C.FieldMode.cross_sheet]
-    assert len(cross) == {"g3.dividend_receivable_detail": 21, "g11.investment_income_detail": 4}[adapter_id]
+    assert len(cross) == {"g11.investment_income_detail": 4}[adapter_id]
     for template in cross:
         assert M.ContractIndex._protection(template) is CF.ProtectionPolicy.read_only_formula
         assert template.spec.is_protected

@@ -522,6 +522,16 @@ def main() -> int:
         )
 
     if args.update:
+        # 契约 / instrumentation 变了的 provider：已发布的在线编辑版本冻结的是旧 digest，
+        # 运行时会 fail-closed（界面「在线编辑不可用」）⇒ 提示重发布，不连库
+        old = {p["label"]: p for p in ((_load_baseline() or {}).get("providers") or [])}
+        changed = sorted(
+            p["label"] for p in current["providers"]
+            if p["label"] in old and any(
+                p.get(k) != old[p["label"]].get(k)
+                for k in ("contract_payload_sha256", "instrumentation_sha256")
+            )
+        )
         _DIGEST_PATH.write_text(
             json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -530,6 +540,10 @@ def main() -> int:
             print(f"   {p['label']:>4}  contract={p['contract_payload_sha256'][:12]} "
                   f"projection={(p['store_projection_sha256'] or 'N/A')[:12]:>12} "
                   f"instr={p['instrumentation_sha256'][:12]}")
+        if changed:
+            print(f"⚠ 契约或 instrumentation 有变化：{changed} —— 已发布的在线编辑版本会失效，需重发布：")
+            print("   python backend/scripts/e2e/verify_bidirectional_roundtrip.py --pg --json <报告>")
+            print("   python backend/scripts/fix/republish_entry_from_template.py --from-report <报告> --check")
         return 0
 
     baseline = _load_baseline()

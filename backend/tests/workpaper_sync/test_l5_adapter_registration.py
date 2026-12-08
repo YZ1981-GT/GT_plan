@@ -332,82 +332,47 @@ class TestRealDbNamespace:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 🔴 平台 observer 同键多区消歧（spec T7 根因修复 —— L5 两区同键首次真实命中逼出）
+# 🔴 平台 observer 同 sheet 多区消歧（L5 售后租回 / 分期付款两区同在 l52-managed）
 #
-# 修改文件：`published_identity_observer.PublishedIdentityObserver._build_identity_binding`
-# + 新增 `_primary_table_key_by_frozen_table_name` / `_resolve_provider_for_contract`。
-# 受影响面：所有「同一 sheet_key 下多张 row_identity 表」的 entry（当前真实命中仅 L5；
-# G9 范式 manifest_capability_enabled()==False、从未翻、不走此路径，改后它若翻 manifest 直接受益）。
+# 原先的修法（按冻结 table_name 经 provider 消歧）在并发合并中丢失，本类曾被 xfail 掉，
+# 结果 L5 / K1 / F2-25 发布后注册一律报「主 sheet 锚点未能唯一对齐」（2026-12-08 整册体检）。
+# 现修法只看契约：每段声明自己的 `uuid_col`，冻结锚点带 `uuid_column_letter`，按它唯一对齐
+# （与发布侧 `_align_specs_to_sibling_tables` 同一规则）。
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-@pytest.mark.xfail(reason="PublishedIdentityObserver 接口已被并发会话重构，方法名变更", strict=False)
-class TestObserverSameSheetKeyDisambiguation:
-    """同 sheet_key 多受管区：用冻结 anchors['table_name'] 选主表 + table_name 对不上仍 fail-closed。"""
+def _bind(anchors: dict):
+    from app.services.workpaper_sync import published_identity_observer as OBS
 
-    def _observer(self):
-        from app.services.workpaper_sync.published_identity_observer import (
-            PublishedIdentityObserver,
-        )
-        # 本测试只调纯函数 `_primary_table_key_by_frozen_table_name`（不碰 DB/字节），
-        # 故 observer 的构造依赖用 None 占位即可（该方法不触达它们）。
-        return PublishedIdentityObserver.__new__(PublishedIdentityObserver)
+    class _Res:
+        representation_id = "r"
+        content_version_id = "c"
+        representation_generation = 1
+        adapter_id = "a"
+        adapter_build_digest = "d"
+        bundle = None
 
-    def test_picks_primary_region_by_frozen_table_name(self) -> None:
-        """主区 anchors['table_name']=GT_L52_..._R1 ⇒ 选 long_term_payable_rows_r1。"""
-        obs = self._observer()
-        contract = L5.load_contract_from_disk()
-        anchors = {"table_name": "GT_L52_LONG_TERM_PAYABLE_ROWS_R1"}
-        matched = ["long_term_payable_rows_r1", "long_term_payable_rows_r2"]
-        picked = obs._primary_table_key_by_frozen_table_name(
-            contract=contract, anchors=anchors, matched=matched, ctx={},
-        )
-        assert picked == "long_term_payable_rows_r1"
+    observer = OBS.PublishedIdentityObserver.__new__(OBS.PublishedIdentityObserver)
+    observer._identity_context = lambda **_kw: {}  # type: ignore[method-assign]
+    return OBS.PublishedIdentityObserver._build_identity_binding(
+        observer, contract=L5.load_contract_from_disk(),
+        anchors={"sheet_key": "l52-managed", "table_name": "T", "metadata_sheet": "_GT_SYNC", **anchors},
+        dynamic_bindings={}, entry_id="xlsx/gt-l5-long-term-payables",
+        resolution=_Res(), correlation_id="cid",
+    )
 
-    def test_picks_second_region_when_anchor_is_r2(self) -> None:
-        """若冻结锚点是区② ⇒ 选 long_term_payable_rows_r2（证明不是写死挑第一张）。"""
-        obs = self._observer()
-        contract = L5.load_contract_from_disk()
-        anchors = {"table_name": "GT_L52_LONG_TERM_PAYABLE_ROWS_R2"}
-        matched = ["long_term_payable_rows_r1", "long_term_payable_rows_r2"]
-        picked = obs._primary_table_key_by_frozen_table_name(
-            contract=contract, anchors=anchors, matched=matched, ctx={},
-        )
-        assert picked == "long_term_payable_rows_r2"
 
-    def test_fail_closed_when_table_name_matches_nothing(self) -> None:
-        """🔴 变异证明：table_name 对不上任何一张 ⇒ fail-closed，不得随手挑第一张。"""
+class TestObserverSameSheetDisambiguation:
+    def test_picks_region_by_frozen_uuid_column(self) -> None:
+        assert _bind({"uuid_column_letter": "AD"}).table_key == "long_term_payable_rows_r1"
+        # 锚点是区② ⇒ 选 r2（证明不是写死挑第一张）
+        assert _bind({"uuid_column_letter": "AE"}).table_key == "long_term_payable_rows_r2"
+
+    @pytest.mark.parametrize("letter", ["ZZ", ""])
+    def test_fail_closed_when_uuid_column_matches_nothing(self, letter: str) -> None:
         from app.services.workpaper_sync.published_identity_observer import (
             FrozenChildUnusableError,
         )
 
-        obs = self._observer()
-        contract = L5.load_contract_from_disk()
-        anchors = {"table_name": "GT_L52_BOGUS_TABLE_NAME"}  # 故意传错
-        matched = ["long_term_payable_rows_r1", "long_term_payable_rows_r2"]
-        with pytest.raises(FrozenChildUnusableError, match="消歧命中 0 张"):
-            obs._primary_table_key_by_frozen_table_name(
-                contract=contract, anchors=anchors, matched=matched, ctx={},
-            )
-
-    def test_fail_closed_when_frozen_table_name_empty(self) -> None:
-        """🔴 变异证明：冻结锚点缺 table_name ⇒ fail-closed（空集上不恒真放行）。"""
-        from app.services.workpaper_sync.published_identity_observer import (
-            FrozenChildUnusableError,
-        )
-
-        obs = self._observer()
-        contract = L5.load_contract_from_disk()
-        with pytest.raises(FrozenChildUnusableError, match="anchors\\['table_name'\\]"):
-            obs._primary_table_key_by_frozen_table_name(
-                contract=contract, anchors={"table_name": ""},
-                matched=["long_term_payable_rows_r1", "long_term_payable_rows_r2"], ctx={},
-            )
-
-    def test_resolve_provider_for_contract_maps_adapter_to_module(self) -> None:
-        """observer 按 contract_id 经 STORE_MERGE_REGISTRY 解析到 L5 provider 模块。"""
-        obs = self._observer()
-        contract = L5.load_contract_from_disk()
-        provider = obs._resolve_provider_for_contract(contract=contract, ctx={})
-        assert provider.__name__.endswith("phase5_l5_long_term_payables")
-        assert callable(getattr(provider, "managed_row_table_specs", None))
+        with pytest.raises(FrozenChildUnusableError, match="未能唯一对齐"):
+            _bind({"uuid_column_letter": letter})

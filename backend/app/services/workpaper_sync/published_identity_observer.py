@@ -1165,6 +1165,24 @@ class PublishedIdentityObserver:
             )
         primary_sheet = str(anchors.get("sheet_key") or "").strip()
         matched = [table_key for sheet_key, table_key in row_tables if sheet_key == primary_sheet]
+        if len(matched) > 1:
+            # 同一主 sheet 上多段受管行区（L5 售后租回 / 分期付款、K1 转回 / 核销、F2-25 两段）：
+            # 每段有自己的隐藏 UUID 列，契约逐表声明 `uuid_col`，冻结锚点带
+            # `uuid_column_letter` ⇒ 按它唯一对齐（与首版发布按 ROWS_TABLE_KEY 选主表同一张）。
+            # 契约没声明 uuid_col 或对不上时 matched 仍 >1，照旧 fail-closed。
+            # 与发布侧 `_align_specs_to_sibling_tables` 同一取法（不另写一份）
+            from app.services.workpaper_sync.projection_first_publication import (
+                _uuid_col_by_table,
+            )
+
+            uuid_letter = str(anchors.get("uuid_column_letter") or "").strip()
+            declared_cols = _uuid_col_by_table(contract)
+            by_uuid = [
+                k for k in matched
+                if uuid_letter and declared_cols.get((primary_sheet, k)) == uuid_letter
+            ]
+            if len(by_uuid) == 1:
+                matched = by_uuid
         if len(matched) == 1:
             table_key = matched[0]
         elif len(row_tables) == 1:

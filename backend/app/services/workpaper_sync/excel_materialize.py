@@ -1829,6 +1829,27 @@ def _write_kind_for(spec: FieldSpec) -> CellWriteKind:
     return CellWriteKind.inline_text
 
 
+#: Excel 错误值字面量。公式格的缓存值可以合法地是它们（模板里 `=F20/E20` 在 E 为空时缓存
+#: `#DIV/0!`）；公式格的缓存值只是显示用，打开后会重算，不进往返比对（G1 排除 formula）。
+_EXCEL_ERROR_LITERALS: Final[frozenset[str]] = frozenset({
+    "#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!",
+    "#GETTING_DATA", "#SPILL!", "#CALC!",
+})
+
+
+def _formula_write(kind: CellWriteKind, field: FieldValue, spec: FieldSpec, coord: str) -> tuple[CellWriteKind, Any]:
+    """公式格写缓存值：缓存值是 Excel 错误值时去掉 `<v>` 交给重算，而不是按数值规范化报错。
+
+    2026-12-08 F2-47 跌价准备测试表：`book_amt` 是 `=F20/E20`，模板缓存 `#DIV/0!`，首版发布
+    把它当 amount 规范化 ⇒ `excel_materialize_editable_write_failed`，整册发不出去。
+    """
+    if kind is CellWriteKind.cached_value_only and isinstance(field.value, str) and (
+        field.value.strip().upper() in _EXCEL_ERROR_LITERALS
+    ):
+        return CellWriteKind.cached_value_cleared, None
+    return kind, _normalised_write_value(field, spec, coord)
+
+
 def _normalised_write_value(field: FieldValue, spec: FieldSpec, coord: str) -> Any:
     """把 projection 值规范化成落盘值。规范化失败即 fail visible。
 
@@ -2130,11 +2151,12 @@ def plan_managed_writes(
                 f"(ref={view.shared_ref})—— 覆盖主格会让整组成员失效；"
                 "该格要么改契约声明成 formula，要么先在模板里解开共享公式"
             )
+        kind, value = _formula_write(kind, field, spec, coord)
         writes.append(
             CellWrite(
                 coord=coord,
                 kind=kind,
-                value=_normalised_write_value(field, spec, coord),
+                value=value,
                 stable_field_key=key,
                 row_key=identity,
                 mode=spec.mode,
@@ -2611,11 +2633,12 @@ def _plan_static_writes(
                     f"契约把 {key!r} 声明为 {spec.mode.value}，但 {coord} 是共享公式主格 "
                     f"(ref={view.shared_ref})—— 覆盖主格会让整组成员失效"
                 )
+            kind, value = _formula_write(kind, field, spec, coord)
             writes.append(
                 CellWrite(
                     coord=coord,
                     kind=kind,
-                    value=_normalised_write_value(field, spec, coord),
+                    value=value,
                     stable_field_key=key,
                     row_key="",
                     mode=spec.mode,
