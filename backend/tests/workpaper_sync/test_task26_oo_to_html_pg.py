@@ -448,7 +448,7 @@ async def _collect() -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915 - 一次
     from sqlalchemy.pool import NullPool
 
     from app.core.config import settings
-    from app.core.migration_runner import MigrationRunner
+    from tests.workpaper_sync.task26_schema_followups import forward_statements  # V151 + 后续迁移
     from app.models.dataset_models import ImportEventConsumption, ImportEventOutbox
     from app.models.workpaper_sync_models import (
         WorkpaperArtifact,
@@ -500,7 +500,7 @@ async def _collect() -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915 - 一次
     if not _MIGRATION.exists():
         raise _HarnessError(f"缺少迁移文件: {_MIGRATION}")
 
-    forward = MigrationRunner._split_sql_statements(_MIGRATION.read_text(encoding="utf-8"))
+    forward = forward_statements(_MIGRATION)
     schema = f"{_SCHEMA_PREFIX}{uuid.uuid4().hex[:12]}"
     ssl_off = {"ssl": False} if getattr(settings, "DB_DISABLE_SSL", False) else {}
     base_root = Path(tempfile.mkdtemp(prefix="tmp_task26_store_"))

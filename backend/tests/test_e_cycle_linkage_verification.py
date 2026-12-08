@@ -184,13 +184,17 @@ class TestTask29ConfirmationHubRoute:
             if ct == "confirmation-hub"
         ]
         assert "E0" in confirmation_codes, "E0 不在 confirmation-hub 类型列表中"
-        assert "D0" in confirmation_codes, "D0 也应在 confirmation-hub 列表（参照物）"
+        # 参照物：同为函证中枢的 F0 / G0（D0 已不登记主码，只登记 D0-1~D0-8 子 sheet 专用组件）
+        assert {"F0", "G0"} <= set(confirmation_codes), "F0 / G0 也应在 confirmation-hub 列表（参照物）"
+        assert "D0" not in _WP_CODE_OVERRIDE
 
     def test_e0_and_d0_same_component_type(self):
-        """E0 和 D0 使用相同 componentType（confirmation-hub）。"""
-        assert _WP_CODE_OVERRIDE.get("E0") == _WP_CODE_OVERRIDE.get("D0"), (
-            "E0 和 D0 应使用相同的 confirmation-hub componentType"
-        )
+        """E0 与 D0 同型：函证汇总 / 对象核实子 sheet 用同一组专用组件。"""
+        for sub in ("1", "2", "8"):
+            assert _WP_CODE_OVERRIDE.get(f"E0-{sub}") == _WP_CODE_OVERRIDE.get(f"D0-{sub}"), (
+                f"E0-{sub} 和 D0-{sub} 应使用相同的函证子 sheet componentType"
+            )
+        assert _WP_CODE_OVERRIDE["E0-1"] == "confirmation-summary"
 
     def test_confirmation_hub_is_valid_component_type(self):
         """confirmation-hub 是合法的 componentType。"""
@@ -223,12 +227,12 @@ class TestTask30DisclosureNotesRoute:
 
     def test_e_cycle_d_form_table_not_route_to_notes(self):
         """E 类 d-form-table 底稿不会错误路由到 disclosure_notes。"""
-        # E1-1（审定表）、E1-2（明细表）应该是 d-form-table 不是 c-note-table
+        # E1-1（审定表）、E1-2（明细表）由 E1 货币资金专用组件渲染，不是 c-note-table
         d_form_codes = ["E1-1", "E1-2", "E1-6", "E1-10"]
         for code in d_form_codes:
             ct = _WP_CODE_OVERRIDE.get(code)
-            assert ct == "d-form-table", (
-                f"{code} 应为 d-form-table，不应路由到 disclosure_notes"
+            assert ct == "e1-monetary-fund", (
+                f"{code} 应为 e1-monetary-fund，实际为 {ct}；不应路由到 disclosure_notes"
             )
 
     def test_d_cycle_c_note_table_pattern_reference(self):

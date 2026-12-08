@@ -89,13 +89,20 @@ def test_switch_is_off_and_would_restore_when_flipped() -> None:
 # ═══════════════════════════════════════════════════════════════════════
 
 
+#: v1.0.253（75b538b59）起 D1-1 审定表作为静态受管 sheet 常开挂载（修整册首版发布 500）：
+#: 契约 = 撤回 notetype 后的 12 sheet / 18 table + `d11-managed` 1 sheet / 3 table
+D11_STATIC_SHEET = "d11-managed"
+D11_STATIC_TABLES = ["adj_gross_rows", "adj_bad_debt_rows", "adj_net_rows"]
+
+
 def test_contract_has_18_tables_and_no_notetype_static_table() -> None:
-    """契约回到 12 sheet / 18 table，且不含 notetype 静态 table。"""
+    """契约 = 13 sheet / 21 table（含 D1-1 审定表静态区），且不含 notetype 静态 table。"""
     contract = parse_contract(P.build_contract_payload(), adapter_id=P.ADAPTER_ID)
     sheets = len(contract.sheets)
     table_keys = {t.table_key for s in contract.sheets for t in s.tables}
-    assert sheets == 12, f"sheet={sheets}，期望 12"
-    assert len(table_keys) == 18, f"table={len(table_keys)}，期望 18（撤回静态 table 后）"
+    assert sheets == 13, f"sheet={sheets}，期望 13（12 + D1-1 审定表静态区）"
+    assert len(table_keys) == 21, f"table={len(table_keys)}，期望 21（18 + D1-1 审定表 3 张）"
+    assert set(D11_STATIC_TABLES) <= table_keys
     assert STATIC_TABLE_KEY not in table_keys, (
         f"{STATIC_TABLE_KEY} 仍在契约里 —— 开关关了却没空转，通路门控有漏"
     )
@@ -111,7 +118,11 @@ def test_static_item_not_in_all_store_item_ids() -> None:
 def test_static_region_payloads_and_declarations_are_empty() -> None:
     """契约 payload 侧 + instrumentation 侧的静态声明都空转（同源同开关）。"""
     assert EXP.static_region_table_payloads() == ()
-    assert EXP._static_sheet_declarations() == ()
+    # instrumentation 侧只剩 D1-1 审定表那一张常开静态 sheet，不含 D1-4 notetype
+    decls = EXP._static_sheet_declarations()
+    assert [d["sheet_key"] for d in decls] == [D11_STATIC_SHEET]
+    assert [t["table_key"] for t in decls[0]["tables"]] == D11_STATIC_TABLES
+    assert STATIC_TABLE_KEY not in json.dumps(decls)
 
 
 def test_projection_and_merge_registries_are_empty() -> None:

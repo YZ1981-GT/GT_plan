@@ -72,6 +72,9 @@ async def _scenario() -> dict:
 
     assert engine.dialect.name == "postgresql", f"需要 PostgreSQL，实际 {engine.dialect.name}"
     schema = f"tmp_formula_push_{uuid.uuid4().hex[:10]}"
+    # 前面的用例可能在别的事件循环里用过共享引擎且没释放：先丢掉池里的旧连接（close=False 不碰旧循环），
+    # 否则第一条语句就在已关闭的循环上写 socket（'NoneType' object has no attribute 'send'）
+    await engine.dispose(close=False)
     v169 = _MIGRATIONS / "V169__formula_push_engine.sql"
     r169 = _MIGRATIONS / "R169__rollback_formula_push_engine.sql"
     v248 = _MIGRATIONS / "V248__formula_push_provenance.sql"  # ORM 已声明 provenance 列

@@ -62,6 +62,7 @@ def test_source_type_enum_values():
     expected = {
         "trial_balance", "ledger", "audit_sheet", "workpaper",
         "adjustment", "report", "note", "attachment", "ai",
+        "deliverable",  # 出品物章节溯源（deliverable_lineage → LinkageFacadeService.trace）
     }
     actual = {e.value for e in SourceType}
     assert actual == expected
@@ -158,7 +159,8 @@ def test_resolve_route_response_model():
 
 
 def test_source_target_type_enum_values_match():
-    """前后端枚举一致性：SourceType 和 TargetType 值域必须完全一致。"""
+    """SourceType 与 TargetType 值域只差 ``deliverable``（出品物只作来源，不作联动目标）。"""
     source_values = {e.value for e in SourceType}
     target_values = {e.value for e in TargetType}
-    assert source_values == target_values
+    assert source_values - target_values == {"deliverable"}
+    assert target_values <= source_values
