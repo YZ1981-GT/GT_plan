@@ -514,36 +514,6 @@ class FormulaRuntimeCoordinator:
         return None
 
     @staticmethod
-    def _intent_to_mutation(
-        intent: MutationIntent,
-        project_id: UUID,
-        year: int,
-    ) -> FormulaMutation:
-        """Fallback conversion of MutationIntent to FormulaMutation without adapter."""
-        t = intent.target
-        target = CanonicalFormulaTarget(
-            domain=t.domain,
-            project_id=t.project_id or project_id,
-            year=t.year or year,
-            addr_id=t.addr_id,
-            locator=dict(t.locator) if t.locator else {},
-            wp_id=t.wp_id,
-        )
-        source_id = None
-        try:
-            from uuid import UUID as _UUID
-            source_id = _UUID(intent.formula_id)
-        except (ValueError, TypeError):
-            pass
-        return FormulaMutation(
-            target=target,
-            before_value=None,
-            after_value=intent.computed_value,
-            expected_version=None,
-            source_formula_id=source_id,
-        )
-
-    @staticmethod
     def _infer_domain(formula: WpFormula) -> str:
         """Infer target domain from formula context.
 

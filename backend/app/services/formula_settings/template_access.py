@@ -23,6 +23,11 @@ STORE_DOMAIN = "preset"
 
 
 def is_admin(user) -> bool:
+    """admin 判定的**唯一实现**（``can_edit_global`` 与模板可见性都委托到这里）。
+
+    口径：``role`` 可能是 ``UserRole`` 枚举（取 ``.value``）也可能是字符串
+    （原样用）；``None``/空值一律非 admin。
+    """
     role = getattr(user, "role", None)
     return str(getattr(role, "value", role) or "") == "admin"
 

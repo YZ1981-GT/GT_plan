@@ -15,10 +15,13 @@
   >
     <PushCoverageCard :show="visible" :project-id="projectId" :year="year" />
 
-    <!-- spec: formula-management-deep-optimization · R2 — 项目级公式健康度 -->
+    <!-- spec: formula-management-deep-optimization · R2 — 项目级公式健康度
+         🔴 2026-12-06（spec 收口 P0-2）：本面板走 /api/formula-health/{pid}/{y}（六维度），
+         与工具栏「📈 公式健康度」（/api/projects/{pid}/formula-settings/health，报表覆盖率为主）
+         是两个不同口径。标题必须区分，否则同一项目会看到两个不同的健康度百分比。 -->
     <details v-if="projectId && year" style="margin-bottom: 10px;">
       <summary style="cursor: pointer; font-weight: 600; font-size: var(--gt-font-size-sm); padding: 4px 0;">
-        📊 项目公式健康度
+        📊 项目健康度（六维度）
       </summary>
       <FormulaHealthPanel :project-id="projectId" :year="year" />
     </details>
