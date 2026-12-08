@@ -1,0 +1,260 @@
+# 设计：公式管理数据中枢收口
+
+## 1. 现状核对（2026-12-07 现读代码）
+
+| 环节 | 写入函数 | 触发 | 来源记录 |
+|---|---|---|---|
+| 四表 → 未审数 | `TrialBalanceService.recalc_unadjusted` | `DATA_IMPORTED` / `LEDGER_DATASET_ACTIVATED` / `MAPPING_CHANGED` | 无 |
+| 调整 → 调整列 | `recalc_adjustments` + `recalc_audited`（审批同事务） | 审批 / 撤回 / CRUD 事件 | 无 |
+| 底稿 → 审定数 | `tb_audited_writer.publish_rows` / `write_audited_row` | 发布门（人工确认） | 无 |
+| 试算表 → 报表 | `ReportEngine.regenerate_affected` | `TRIAL_BALANCE_UPDATED` | `financial_report.provenance` |
+| 试算表 → 底稿 / 附注 | `formula_push.engine`（81 码） | `TRIAL_BALANCE_UPDATED`（离屏任务）/ `WORKPAPER_SAVED` | `formula_push_state.provenance` |
+| 报表 → 附注 | `DisclosureEngine.update_note_values` | `REPORTS_UPDATED` | 附注 `_formula_provenance` |
+
+两套刷新：
+- `DraftRefreshOrchestrator`：范围勾选、PG 事务咨询锁、幂等、快照回滚；路由 `require_role(partner, admin)`。
+- `ChainOrchestrator`：五步 + 依赖补齐；锁是进程内 `asyncio.Lock`；执行记录事后写；SSE 回调在
+  `execution_id_holder` 赋值前全部丢弃（前端只能靠轮询）。
+
+D~N 审定表：后端推送只写单值锚点和审定合计（`balance_adj_extract.AUDITED_SOURCES` 逐码声明前端行清单键）；
+审定表分类行由前端组合函数定义（如 H1 `H1_FA_CATEGORIES` 固定分类 + TB 子科目预填），与明细表 `H1-2-rows`
+只做合计交叉核对。
+
+## 2. 统一刷新（R1）
+
+新模块 `backend/app/services/formula_hub/refresh.py` + executor `formula_hub/refresh_executor.py`（operation
+`formula_hub_refresh`），路由 `backend/app/routers/formula_hub.py`。
+
+步骤（顺序即执行顺序）：
+
+| 步骤键 | 实现 | 依赖 |
+|---|---|---|
+| `recalc_tb` | `ChainOrchestrator._step_recalc_tb` | — |
+| `generate_workpapers` | `ChainOrchestrator._step_generate_workpapers` | recalc_tb |
+| `generate_reports` | `ChainOrchestrator._step_generate_reports` | recalc_tb |
+| `generate_notes` | `ChainOrchestrator._step_generate_notes` | generate_reports |
+| `link_workpapers` | `formula_hub.table_linkage.run_linkage`（R5） | recalc_tb |
+| `push_formulas` | `ChainOrchestrator._step_push_formulas` | recalc_tb |
+| `apply_runtime` | `DraftRefreshOrchestrator.generate(scopes=...)` | — |
+| `refresh_notes` | `note_disclosure_refresh_service` 全部章节按底稿刷新 | push_formulas |
+
+执行模型：每步一个会话 + 提交（步骤间结果不互相回滚）；整个任务持
+`pg_advisory_lock(hashtextextended('formula_hub_refresh:{pid}:{year}'))` 会话级锁（SQLite 跳过），拿不到即
+任务失败「项目正在刷新」。幂等交给 `platform_job_service.create_or_get_job`（请求哈希 = 步骤 + 年度 + 范围）。
+进度：每步开始 / 结束调 `report(current, total, message, stage)`；步骤明细写进 `result_ref.steps`。
+
+旧入口：`execute-full-chain` 创建同一任务并返回 `{execution_id: job_id, status, job_id}`；
+`draft-refresh` 与其回滚端点改为项目 edit（删 `require_role`）；前端 `useChainExecution` 改轮询中枢任务，
+`GtRefreshScopeDialog` 改提交中枢任务（勾选范围 → `apply_runtime` 的 scopes）。
+
+## 3. 值来源入库（R2）
+
+迁移（号实施时现取）：
+
+```sql
+CREATE TABLE IF NOT EXISTS formula_value_run (
+  id UUID PRIMARY KEY, project_id UUID NOT NULL, year INT NOT NULL, domain VARCHAR(32) NOT NULL,
+  trigger VARCHAR(64) NOT NULL, triggered_by UUID NULL, status VARCHAR(16) NOT NULL DEFAULT 'succeeded',
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(), finished_at TIMESTAMPTZ NULL, summary JSONB NULL);
+CREATE TABLE IF NOT EXISTS formula_value_provenance (
+  id UUID PRIMARY KEY, project_id UUID NOT NULL, year INT NOT NULL, domain VARCHAR(32) NOT NULL,
+  value_key VARCHAR(512) NOT NULL, value JSONB NULL, provenance JSONB NOT NULL,
+  run_id UUID NULL REFERENCES formula_value_run(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (project_id, year, domain, value_key));
+```
+
+键格式：`tb:{company}:{code}:{unadjusted|wp_adjustment|audited}`、`adjustment:{company}:{code}:{aje|rje}`、
+`wp:{wp_id}:{item_id}[:{row_id}:{field}]`。
+
+记录器 `formula_hub/value_provenance.py`：
+- `record_tb_components(db, project_id, year, company_code, account_codes, components, trigger)`：一次查询取
+  叶子余额（与 `recalc_unadjusted` 同一过滤：`get_active_filter` + `leaf_condition` + `resolved_standard_code`）、
+  一次查询取已审批分录组（与 `recalc_adjustments` 同口径，另按 `entry_group_id` 分组），按科目组装 `InputAtom`，
+  `build_attempt` + `advance_final_value` 后批量 upsert；整段在 `begin_nested()` 里，失败记降级日志不上抛。
+- 定义身份：`definition_identity(kind="tb_rule", layer="system", source_id="trial_balance:{component}",
+  snapshot={"rule": 口径说明文本})`。
+- 调用点：三个 recalc 函数末尾（各记自己的分量 + 审定数）、`publish_rows` / `write_audited_row` 之后
+  （底稿调整 + 审定数，取数明细为发布来源）。
+
+## 4. 统一来源查询与链路状态（R3 / R4）
+
+`formula_hub/source_service.py` 按域分派：
+
+| 域 | key | 来源 |
+|---|---|---|
+| tb / adjustment / wp | 值键 | `formula_value_provenance` |
+| report | `{report_type}:{row_code}` | `financial_report.provenance` |
+| push | addr_id | `formula_push_state.provenance` |
+| note | `{section}!{target}` | `disclosure_notes.table_data._formula_provenance` |
+
+`upstream` 由 `InputAtom` 推出：`TB_BALANCE` → 四表叶子（ledger 穿透链接）、`ADJUSTMENT` → 分录组、
+`TB_COMPONENT` / `TB`（报表取数 `trial_balance:{code}`）→ `tb:*` 键、`WP_ROW` → `wp:*` 键。
+
+`chain-status`：未审数（试算表行数 + 最近 `tb` 运行）、调整（已审批分录组数 + 待审批数）、审定（发布确认数）、
+报表（`report_generation_run` 最近一次 + `is_stale` 计数）、底稿（`prefill_stale` 计数 + 推送最近运行 +
+关联未覆盖数）、附注（`is_stale` 计数 + 最近 `NoteFormulaRun`）。
+
+前端：`components/formula/panels/FormulaHubPanel.vue`（链路状态 + 刷新 + 任务进度）、
+`components/formula/panels/FormulaValueSourcePanel.vue`（来源面板，复用 `utils/provenanceDisplay.ts`）；
+公式管理只加一个页签与挂载点（文件已超行数门，逻辑全部在新组件）。
+
+## 5. 审定表与明细表关联（R5）
+
+注册表 `backend/data/wp_table_linkage.json`（每码一条）：
+
+```json
+{"wp_code": "H1",
+ "detail": {"item_id": "H1-2-rows", "group_field": "category", "normalizer": "fa_category"},
+ "blocks": [{"item_id": "H1-1-cost-rows", "row_id_prefix": "row-c-",
+             "sum": {"detailEnd": ["costEndAud", "originalCostEnd"], "detailBegin": ["costBegin"]}},
+            ...],
+ "fill_empty": {"unadjusted": "detailEnd", "beginBalance": "detailBegin"}}
+```
+
+引擎 `formula_hub/table_linkage.py`：
+1. 读明细行清单（`checklist_responses.remark` JSON），按分组字段（经归一化器）分组求和（字段候选按顺序取第一个出现的）。
+2. 对每个审定块：读现有行；缺少的分组补行（`rowId = prefix + 分组`、`isEditable: true`）；为每行写
+   `detailAmount` / `detailBegin` 与 `detailDiff = audited − detailAmount`、`detailMissing`（明细无此分组）；
+   行全空（与前端 `rowEmpty` 同判据：期初、借、贷、未审、AJE、RJE 全 0）才按 `fill_empty` 补值。
+3. 内容不变不写（按规范化 JSON 比较）；写入记 `wp` 域来源。
+
+前端只读这些新字段（显示「明细合计 / 差异」），不再自行推导写回。
+
+## 6. 附注动态行（R6）
+
+现状核对后不重做：`_archive/198-disclosure-dynamic-rows-from-workpaper` 已交付附注按披露表实际内容出行
+（`note_dynamic_rows` 去全空行、`note_row_title_library` 按标题插回、`note_dynamic_segments` 按内容出段）。
+统一刷新的 `refresh_notes` 步骤直接调离屏刷新 `run_headless_refresh`，与附注页「🔁 全部刷新」、`TRIAL_BALANCE_UPDATED`
+触发的离屏任务同一写入口。关联写回的审定行沿用前端存储键与行结构（`rowId` / `category` + 金额字段），披露 builder 无需改动即可读到新增分组。
+
+## 6.1 关联清单（R5.5）
+
+`backend/scripts/gen/gen_wp_table_linkage_inventory.py` 输出 `backend/data/wp_table_linkage_inventory.json`（`--check` 幂等）：
+81 个 D~N 主编码，现算审定合计来源分布 anchor 51 / key 8 / rows 7 / unavailable 4 / key+unavailable 3 / fixed_rows 3 /
+rows+unavailable 2 / by_mode 1 / dynamic_rows 1 / sections 1；已关联 1（H1）。守卫：已关联数只升（≥1）、读不到审定合计数只降（≤9）。
+
+## 7. 验证
+
+- 后端：各模块单测（SQLite）+ 真 PG 用例（来源写入与试算表重算同事务、锁、幂等）；变异：删记录器调用、
+  改关联判据、改步骤依赖各自应红。
+- 前端：面板单测 + 区域 vue-tsc；浏览器实测用【测试】项目。
+
+## 8. D1 应收票据链路修复（样板，2026-12-07）
+
+### 8.1 复盘结论（修复前）
+
+| 环节 | 修复前 | 修复后 |
+|---|---|---|
+| 明细表 → 审定表 | 前端打开 D1-1 才同步；不打开页面库里不跟明细 | 后端 `formula_hub/linkage_d1.py` 逐函数移植 `syncD1DerivedIntoRows`（中枢「底稿表间关联」步骤 + D1 保存事件），明细条目缺失时落四表种子；逐格四态不覆盖人工值 |
+| 调整表 → 审定表 | 只有「带入调整」弹窗手工分配；页面开着时浏览器事件 | 已审批调整由后端自动带入分配无歧义的部分（`d1_adjustment_bringin.py`，台账 `D1-adj-central-applied` 防重复；审批 / 撤回事件触发）；弹窗不再列出已带入组 |
+| 审定表 → 披露表主表 | 前端读审定表；后端推送 `D1.note.main` 读 D1-2 明细 ⇒ 两条写入路径口径不同，推送拥有格还会盖掉同步值 | 后端主表推送改读审定表模型（`d1_disclosure_extract.adjudication_totals`，前端 `readD1AdjudicationTotals` 的移植，夹具对拍）；动态票据种类（信用证）补行，合计含它 |
+| D1 其他底稿 → 披露表子表 | 权威模板这些子表无跨表公式，平台全靠手工录入 | 20 条推送规则 `D1.disc.{soe,listed}.*`（可编辑三态），从 D1-12 / D1-8 / D1-7 / D1-15 / D1-4 / D1-16 / 审定表取数写 `D1-disc-*`；来源无数据不写 |
+| 披露表 → 附注 | 离屏刷新 `buildD1SyncPayload` 推全部子表（已通） | 不变；后端写出的子表经契约用例证明前端认得、能推到附注 |
+
+**两条附注写入路径**：同一节附注（国企 八、4 / 上市 五、4）的 `sub_table_data` 有两个写入方——①离屏 / 披露页
+同步（`sync-from-workpaper`，写全部子表，主表取审定表）；②公式推送 `D1.note.main`（只写主表六列，归属矩阵把这六列判给
+推送，同步后 `reapply_pushed_cells` 把推送值重放回来）。修复前②读明细表，审定表上录的调整进不了附注且盖掉①的正确值；
+现在两条同读审定表模型。
+
+**子表取数口径**（`d1_disclosure_extract.TABLES`）：质押 ← D1-12 按票据类型汇总质押金额；背书贴现 ← D1-8 两区票面金额按是否
+终止确认分列；转应收 ← D1-7 逾期行的逾期转应收金额；单项计提（期末）← D1-15 单项区；变动表 ← D1-4（本期调整并入计提，
+收回并入转回，「其他」按披露减项轧差使期末 = D1-4 期末审定）；转回 / 核销 ← D1-16；核销金额 ← D1-4 核销合计（无 D1-4 取
+D1-16）；分类表 ← 审定表（只在全部按组合计提、且审定表坏账 = D1-4 合计时取数）。上市单项上年末、组合明细（ECL 无银承
+/ 商承之分）保持手工。
+
+**真库结论（重药安徽，回滚事务实测）**：主表三类（含信用证期初 55,021,577.23）合计期末 20,209,198.18 / 期初
+131,550,200.96 与试算表一致；变动表、核销金额由 D1-4 种子取数写出；分类表因 D1-4「按票据种类小计」未填（审定表坏账 0
+≠ D1-4 合计 1,162,288.03）不写并告警；其余子表来源底稿为空，跳过并写明原因。
+
+### 8.2 推广到其他科目的修复步骤
+
+每个科目按下面顺序做，每步都要有代码证据，不凭命名推断：
+
+1. **盘点链路**：读该科目前端组合函数，列出 审定表 / 明细表 / 调整表 / 披露表各子表的存储键（`item_id`）、行结构、
+   派生口径（哪些列落库、哪些读时现算），以及权威模板（`backend/wp_templates/`）各 sheet 的跨表公式。
+2. **查后端现有路径**：`formula_push_rules.json` 里该科目的规则、binding 的 `note_rows` 读哪张表；
+   `note_write_ownership_matrix.json` 里附注各格归谁；离屏 provider（`components/workpaper/headless/providers/*`）
+   与 `buildXSyncPayload` 读哪些键。凡同一附注格有两个写入方且读的不是同一份数，就是要修的口径分叉。
+3. **真库核对**：查该科目各存储键在真库的实际形态与条数（`checklist_responses`、`disclosure_notes.table_data` 的
+   `sub_table_data` / `_tables`），确认哪些子表有来源数据。
+4. **明细 → 审定表**：结构是通用「分组求和 + 补行」的登记进 `wp_table_linkage.json`；前端已有完整同步逻辑（如
+   四态覆盖）的，写专用处理器（`HANDLERS`）逐函数移植，配前后端对拍夹具（前端 vitest 用真函数生成）。
+5. **审定表 → 附注主表**：附注主表推送改读审定表模型（与披露表主表同一来源），动态行标 `dynamic_row` 补行。
+6. **底稿 → 披露子表**：逐张子表找来源底稿，写 `disclosure_value` 式的取数函数（产出与前端持久化行同形），
+   登记可编辑推送规则（`stage=source`、`policy=editable`、`kind=derivation`，按附注模板只写一版）；来源无数据不写。
+   用后端生成的夹具跑前端真组合函数 + `buildXSyncPayload` 做契约用例。
+7. **调整 → 审定表**：只自动带入分配无歧义的已审批调整，台账防重复，弹窗排除已带入组；有歧义的留给手工。
+8. **种子与并发写**（复盘二，§8.3）：种子落库必须带「上次种子」记录，否则四表重导后明细冻结；后端写入会被不带版本校验的
+   前端整批保存冲掉的格，记写入检查点；底稿侧任何后端写入（关联 / 披露子表）之后，附注刷新在推送前先跑底稿阶段。
+9. **扫「可推导却要录入」的格**（复盘三，§8.4）：逐 sheet 列出模板的录入格（无公式的金额格），逐个问「它能不能从本表或
+   别的表已有的明细算出来」。典型是**第二维度小计**：明细按 A 维度拆（如计提方法），小计按 B 维度拆（如票据种类），模板因
+   明细行没有 B 维度列只好让人再录一遍。做法：给明细行加 B 维度属性（显式选择 > 行名写明 > 只有一个候选时推断），小计
+   = 同属性明细行逐列求和（SUMIF 等价），前后端各一份并对拍；推断不出的行**不计入、单独点名**，不按比例分摊（没有审计依据）；
+   小计区界面改只读，旧的录入值不再作取数源（只为 OO 静态区与后端读取保存派生值）。
+10. **复核表间公式，不只逐行对拍**：除明细 → 审定表的逐行同步外，把模板里的跨 sheet 引用（`='某表'!B23`）、勾稽格
+   （R22 = R23 + R24 这类）、期初列逐个对到平台实现，列出「已实现 / 只实现一半（如只有期末差异）/ 未实现」；模板自身的
+   错误（区间漏行、少一类、精度不一、引用序号列）登记进 `scripts/fix/fix_template_formula_defects.py` 或本设计，
+   不在平台侧悄悄绕开。
+11. **验证**：单测 + 推送端到端（SQLite 真 ORM，含人工改过不覆盖）+ 磁盘变异全红 + 与 HEAD 基线 worktree 比失败集合 +
+   真库回滚事务实测 + 区域 vue-tsc；生成物 `--check`（推送覆盖率、独占键、关联清单）。
+
+### 8.3 D1 复盘二（2026-12-07）：发现与修复
+
+| # | 问题 | 修复 | 守卫 |
+|---|---|---|---|
+| 1 | 四表种子落库后，渲染时的临时种子不再触发（`_has_persisted`），四表重导后 D1-2 / D1-4 停在旧数 | `linkage_d1.plan_seed`：旁路条目 `D1-seed-meta` 记上次落库种子的规范串（`seed_canonical`：只比有内容的字段，零 / 空不算，金额按分取整）；条目缺失 / 全零骨架 / 现值仍等于上次种子而新种子变了 ⇒ 换新；现值与上次种子不同（有人改过）⇒ 不动 | `test_seed_*`、`test_link_writes_seed_meta` |
+| 2 | 审定表保存不带版本校验：页面拿旧数据整批保存（`flushAdjItems`）会冲掉后端刚带入的 AJE / RJE，台账仍记已带入 ⇒ 调整丢失 | 台账加写入检查点 `_cells = {"rowKey\|field": [写前值, 写后值]}`；现值 = 写前值 ⇒ 补回差额（结果 `restored`）；现值既非写前也非写后 ⇒ 接受为人工修改并停止跟踪。前端 `readD1CentralAppliedGroupIds` 跳过 `_` 开头的键，手工带入原样保留检查点 | `test_stale_page_overwrite_is_restored`、`test_user_edit_after_bringin_is_accepted`、`d1CentralAppliedLedger.spec.ts` |
+| 3 | 附注推送读的是推送前的底稿：同一次推送写的 `D1-disc-*`、关联写的审定表要晚一轮才进附注；底稿保存触发的推送不排附注刷新 | ①附注刷新准备阶段（`pull_sections` phase=prepare / all）先跑已登记的底稿关联，再只推底稿规则（`engine.run(..., note_stage=False)`），推送前先提交关联写入；②`triggers.on_workpaper_saved` 推送写了 `*-disc-*` ⇒ `enqueue_note_refresh`；③关联处理器（底稿保存 / 调整审批撤回）写了审定表 ⇒ 同样排刷新。都 fail-open；引擎写入不发 `WORKPAPER_SAVED`，不回环 | `test_prepare_*`、`test_workpaper_saved_disclosure_write_enqueues_note_refresh`、`test_linkage_handlers_enqueue_*`、`test_note_stage_false_pushes_workpaper_only` |
+| 4 | 变动表把 D1-4 期初调整轧进「其他」、D1-4 与 D1-16 核销合计不一致时无人知晓 | `d1_disclosure_extract.disclosure_warnings` → 推送告警（不阻断） | `test_disclosure_warnings_*` |
+| 5 | 已知限制（未修）：`useD1Disclosure` 只在挂载时读一次行；披露页开着时后端写了子表，用户在旧数上编辑后会变成人工值 | 待前端订阅 `formula.pushed` 后重读（另立任务） | — |
+
+**限制**：问题 2 的检查点只覆盖「台账键在页面打开时还不存在」的情况；页面打开时台账已存在，旧页面会连台账一起存回旧版，
+下次关联把该组当成未带入、在旧值上重新带入，结果同样正确。根治仍是审定表保存改 CAS。
+
+**真库（重药安徽，回滚事务）**：关联写 D1-2 / D1-4 种子 + `D1-seed-meta` + 审定表；再跑 `unchanged`；告警
+「审定表坏账准备期末 0.00 与 D1-4 坏账准备合计 1,162,288.03 不一致」。共享库未执行 V285（`formula_value_provenance` 缺表），
+来源记录按设计 fail-open 只记日志。
+
+**推广要点**：已并入 §8.2 第 8 步。
+
+### 8.4 D1 复盘三（2026-12-07）：「按票据种类小计」改为推导 + D1 公式全面复核
+
+**D1-4 的结构**：明细按计提方法拆（R13–16 单项、R18–21 组合），R22 合计；R23/R24「按票据种类小计」（银承 / 商承）在模板里是
+录入格（B/C/D、F–J、L/M 手填，只有 E/K/N 是公式），因为明细行没有票据种类列。D1-1 审定表坏账区直接引用它
+（`B12='D1-4'!B23`、`F12=K23`，第 13 行取 R24）。⇒ 审计员要把同一笔坏账按另一维度再录一遍，录错就是审定表坏账与 D1-4
+合计对不上。
+
+**修复**：明细行加「票据种类」列（`noteType`，下拉候选 = D1-2 的票据种类）。小计 = 同种类明细行逐列求和
+（前端 `deriveD1NoteTypeRows`，后端 `linkage_d1.derive_note_type_rows`，夹具 `d1_adjudication_sync_parity.json` 对拍）。
+行归类次序：显式选择 > 行名含种类（取最长命中）> D1-2 只有一种票据有余额；显式选了 D1-2 没有的种类、或都判不出 ⇒ 未归类，
+不计入小计，勾稽提示与推送告警点名这些行。界面小计区只读、去掉删行；D1-1 坏账区与附注主表都从派生值取；后端关联写回
+`D1-bd-notetype-rows`（只为 OO 静态区与后端读取，旧录入值不再作取数源）；OO 侧对 R23/R24 的编辑会被派生值覆盖
+（契约模式不改，改了要换契约身份并重发布）。否决：保留手工录入；按原值比例分摊（没有审计依据）；允许 D1-2 没有的种类（D1-1 无落点）。
+
+**真库（重药安徽，回滚事务只读探针）**：种子组合行「按组合计提」期末 1,162,288.03、期初 3,037,132.25，D1-2 有银承 / 商承 /
+信用证三类余额 ⇒ 判不出种类，未归类；`provision_gap` 报「D1-4 有 1 行明细没有票据种类（按组合计提），未计入按票据种类小计」。
+即：这家要由审计员在 D1-4 明细行选一次票据种类，之后小计、审定表、附注自动跟随，不再录第二遍。
+
+**D1 公式复核（模板 vs 平台）**：
+
+| 类别 | 项 | 现状 |
+|---|---|---|
+| 未实现 / 只实现一半 | D1-1 期初试算表差异（E19/E20） | 只有期末差异（`useD1Adjudication.trialBalanceDiff`），期初未比 |
+| | D1-13 G48–G50 检查比率 | 平台未核对 |
+| | D1-6 B21 四问 IF 与 `determineReportItem` 字符串匹配 | 未逐分支核对 |
+| 重复录入 | D1-3 与 D1-2 | 无勾稽 |
+| | D1-12 质押与 D1-7 O 列 | 未推导 |
+| | D1-15 | 只从 D1-4 预填 |
+| | D1-8 | 可从 D1-7 导入 |
+| | D1-16 转回 / 核销与 D1-4 | 同步按钮补列（`patchD1PortfolioChangeColumns`）+ 推送告警，已缓解 |
+| 模板缺陷 | D1-1 第 8/9、12/13 行只有两类票据 | B10/B14 漏 D1-2 R12 财务公司（平台按动态类别补行） |
+| | D1-1 D12/D13/H12/H13 | 未链接 |
+| | D1-4 | 无财务公司行；无 R22 = R23 + R24 勾稽（平台已加） |
+| | D1-7 Q 列 | 期初只取上年；SUMIFS 只覆盖两类 |
+| | D1-13 G48 与 G49/G50 | 取整精度不一、无 IFERROR |
+| | D1-15 H25 | 求和区间含序号列 |
+| | 披露分母 | 上市 C53:C61 用 $B$47、国企 C16/C18，待核 |
+| 已修 | `fix_template_formula_defects.py` §2-12 / §2-20 / §2-21 | — |
+| 已核对无误 | D1-4 G/J 对应 | G ↔ `currentOther`、J ↔ `currentRecovery`（按加减方向，见 `phase5_d1_04_bad_debt.py`） |
+
+上表「未实现 / 重复录入 / 模板缺陷」各项未在本轮修，按 §8.2 第 9、10 步另立任务。

@@ -35,6 +35,11 @@ _VERDICT_PATH = (
     / ".kiro/specs/d1-sync-row-table-engine-and-d1-coverage/evidence"
     / "task27-d1-5-single-html-adjudication.json"
 )
+if not _VERDICT_PATH.exists():  # spec 已归档（与下方 D4-4 裁决同样回落归档目录）
+    _VERDICT_PATH = (
+        _REPO / ".kiro/specs/_archive/31-row-table-engine-and-d1-coverage"
+        / "d1-sync-row-table-engine-and-d1-coverage/evidence/task27-d1-5-single-html-adjudication.json"
+    )
 
 
 @pytest.fixture(scope="module")

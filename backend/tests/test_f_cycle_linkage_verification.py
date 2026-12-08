@@ -159,24 +159,22 @@ class TestTask42AutoDataSourceBinding:
     async def test_risk_for_cycle_with_f_cycle(self):
         """risk_for_cycle resolver 用 cycle='F' 正确返回（含空数据降级）。"""
         pid = uuid.uuid4()
-        with patch("app.services.field_override_service.FieldOverrideService") as MockSvc:
-            mock_svc = AsyncMock()
-            MockSvc.return_value = mock_svc
-            mock_svc.get_batch = AsyncMock(return_value={
-                "risk_f1": {
-                    "cycle_code": "F",
-                    "description": "存货跌价风险",
-                    "assertion": "计价和分摊",
-                    "risk_level": "high",
-                    "is_special_risk": "true",
-                },
-            })
+        # 现行来源 = B50 底稿（b50_risk_reader，单一真源）；原先 field_override 从不被写入、联动恒空
+        risks = [
+            {"risk_id": "r1", "account": "存货", "cycle": "F", "assertion": "valuation",
+             "assertion_cn": "计价和分摊", "risk_level": "H", "is_special_risk": True,
+             "description": "存货跌价风险"},
+            {"risk_id": "r2", "account": "应收账款", "cycle": "D", "assertion": "existence",
+             "assertion_cn": "存在", "risk_level": "M", "is_special_risk": False,
+             "description": "收入虚增"},
+        ]
+        with patch("app.services.b50_risk_reader.load_b50_risks", AsyncMock(return_value=risks)):
             result = await resolve_auto_data_source(
                 AsyncMock(), pid, 2025, "risk_for_cycle", cycle="F"
             )
         assert result is not None
-        assert len(result["risks"]) == 1
-        assert "1项风险" in result["summary"]
+        assert [r["risk_id"] for r in result["risks"]] == ["r1"], "只取 F 循环的风险"
+        assert "1项认定层次风险" in result["summary"] and "1项特别风险" in result["summary"]
         assert result["risks"][0]["is_special_risk"] is True
 
     @pytest.mark.anyio
@@ -301,13 +299,15 @@ class TestTask44ConfirmationHubRoute:
             if ct == "confirmation-hub"
         ]
         assert "F0" in confirmation_codes, "F0 不在 confirmation-hub 类型列表中"
-        assert "D0" in confirmation_codes, "D0 也应在列表（参照物）"
+        # D0 已不登记主码（只登记 D0-1~D0-8 子 sheet 专用组件），参照物改为 E0 / G0
         assert "E0" in confirmation_codes, "E0 也应在列表（参照物）"
+        assert "G0" in confirmation_codes, "G0 也应在列表（参照物）"
 
     def test_f0_d0_e0_same_component_type(self):
-        """F0/D0/E0 使用相同 componentType（confirmation-hub）。"""
-        assert _WP_CODE_OVERRIDE.get("F0") == _WP_CODE_OVERRIDE.get("D0")
-        assert _WP_CODE_OVERRIDE.get("F0") == _WP_CODE_OVERRIDE.get("E0")
+        """F0 与 E0 同为函证中枢；F0 / D0 子 sheet 用同一组函证专用组件。"""
+        assert _WP_CODE_OVERRIDE.get("F0") == _WP_CODE_OVERRIDE.get("E0") == "confirmation-hub"
+        for sub in ("1", "2", "3", "4", "4b", "7", "8"):
+            assert _WP_CODE_OVERRIDE.get(f"F0-{sub}") == _WP_CODE_OVERRIDE.get(f"D0-{sub}"), sub
 
     def test_confirmation_hub_is_valid_component_type(self):
         """confirmation-hub 是合法的 componentType。"""
@@ -367,18 +367,25 @@ class TestTask45DisclosureNotesRoute:
 
     def test_f_class_d_form_table_not_misrouted(self):
         """F 类 d-form-table 底稿不会被错误路由到 disclosure_notes。"""
-        # F1-1、F2-1 等审定表应该是 d-form-table
-        d_form_codes = ["F1-1", "F2-1", "F3-1", "F4-1", "F5-1"]
-        for code in d_form_codes:
+        # F1-1、F2-1 等审定表由各科目专用组件渲染（与主码同组件），不是 c-note-table
+        for n in range(1, 6):
+            code = f"F{n}-1"
             ct = _WP_CODE_OVERRIDE.get(code)
-            assert ct == "d-form-table", (
-                f"{code} 应为 d-form-table，实际为 {ct}"
+            # F4 不登记主码（裁决 F4-H2），与程序表码 F4A 比
+            main = _WP_CODE_OVERRIDE.get(f"F{n}") or _WP_CODE_OVERRIDE.get(f"F{n}A")
+            assert ct and ct != "c-note-table" and ct == main, (
+                f"{code} 应与 F{n} 同一专用组件，实际为 {ct}"
             )
 
     def test_f_main_workpapers_registered(self):
-        """F1~F5 主底稿已注册（附注 sheet 在主模板中）。"""
-        for code in ["F1", "F2", "F3", "F4", "F5"]:
+        """F1/F2/F3/F5 主底稿已注册；F4 按裁决 F4-H2 不登记主码，靠逐 sheet 登记覆盖（附注 sheet 用复合键）。"""
+        for code in ["F1", "F2", "F3", "F5"]:
             assert code in _WP_CODE_OVERRIDE, f"{code} 主底稿未注册"
+        # F4-H2：F4A 幻影码撞程序表路由码，主码 F4 刻意不登记（test_f4_canary_and_contract 同样钉住）
+        assert "F4" not in _WP_CODE_OVERRIDE
+        assert _WP_CODE_OVERRIDE.get("F4A") == "f4-accounts-payable"
+        for key in ("F4-1", "F4-2", "F4-附注披露信息(上市公司)", "F4-附注披露信息(国企)"):
+            assert _WP_CODE_OVERRIDE.get(key) == "f4-accounts-payable", key
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -397,12 +404,12 @@ class TestTask46AccountingEstimateB51:
         )
 
     def test_f2_47_49_registered_as_audit_sheet(self):
-        """F2-47/F2-48/F2-49 注册为 audit-sheet。"""
+        """F2-47/F2-48/F2-49 注册为存货跌价准备专用组件（原通用 audit-sheet 已替换）。"""
         for i in range(47, 50):
             code = f"F2-{i}"
             assert code in _WP_CODE_OVERRIDE, f"{code} 未注册"
-            assert _WP_CODE_OVERRIDE[code] == "audit-sheet", (
-                f"{code} 应为 audit-sheet，实际为 {_WP_CODE_OVERRIDE[code]}"
+            assert _WP_CODE_OVERRIDE[code] == "f2-inventory-valuation-impairment", (
+                f"{code} 应为 f2-inventory-valuation-impairment，实际为 {_WP_CODE_OVERRIDE[code]}"
             )
 
     def test_f2a_step_references_depreciation_sheets(self, f2a_items):

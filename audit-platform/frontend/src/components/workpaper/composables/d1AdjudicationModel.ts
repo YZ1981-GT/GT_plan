@@ -66,7 +66,8 @@ export const D1_BD_PORTFOLIO_KEY = 'D1-bd-portfolio-rows'
  *
  * 源模板里这两行是**专门喂 D1-1 坏账区块**的额外小计块（`D1-1!B12=D1-4!B23`），
  * 与「按单项/按组合」是两个维度：D1-4 主体按**计提方法**拆，本块按**票据种类**拆。
- * 四表库 1231 只有总额、无票据种类拆分 → 本块只手工录入（宁缺勿造，不做比例分摊）。
+ * 本块由明细行按票据种类求和得出（`deriveD1NoteTypeRows`），不手工录入；落库只为 OO 侧
+ * D1-4 R23/R24 静态区与后端读取。四表库 1231 只有总额，不做比例分摊（宁缺勿造）。
  */
 export const D1_BD_NOTETYPE_KEY = 'D1-bd-notetype-rows'
 
@@ -118,6 +119,47 @@ export function d1AdjRowKey(section: D1AdjSection, slug: string): string {
 
 /** 审定表 TB↔审定净值核对行锚点（Tier A 公式 `TB('1121','期末余额')` 的落点）。 */
 export const D1_ADJ_TB_AMOUNT_KEY = `${D1_ADJ_PREFIX}tb-amount`
+/**
+ * 集中调整带入台账（`{分录组 id: {by: 'manual' | 'backend', …}}`）。
+ *
+ * 后端公式中枢（`formula_hub/d1_adjustment_bringin.py`）把分配无歧义的已审批调整自动带入审定表原值区
+ * AJE / RJE 并记 `by: 'backend'`；「带入调整」弹窗手工带入后记 `by: 'manual'`。台账里的分录组弹窗不再列出，
+ * 两边都不会重复带入。后端只冲回 / 补足自己带入的组，不碰手工带入的。
+ */
+export const D1_ADJ_CENTRAL_APPLIED_KEY = `${D1_ADJ_PREFIX}central-applied`
+
+/** 台账里已带入的分录组 id。 */
+export function readD1CentralAppliedGroupIds(map: D1ResponseMap): string[] {
+  const raw = map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark
+  if (!raw) return []
+  try {
+    const data = JSON.parse(raw)
+    // `_cells` 等 `_` 开头的键是后端写入检查点，不是分录组
+    return data && typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).filter((k) => !k.startsWith('_')) : []
+  } catch {
+    return []
+  }
+}
+
+/** 记手工带入：返回新的台账串（已在台账的组不改；键排序与后端同形）。 */
+export function recordD1ManualCentralApplied(
+  map: D1ResponseMap,
+  groupIds: readonly string[],
+  allocations: ReadonlyArray<{ rowKey: string; aje: number; rje: number }>,
+): string {
+  let data: Record<string, unknown> = {}
+  try {
+    const parsed = JSON.parse(map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark || '{}')
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed
+  } catch { /* 坏台账按空处理 */ }
+  for (const id of groupIds) {
+    if (!(id in data)) data[id] = { by: 'manual', allocations: allocations.map((a) => ({ ...a })) }
+  }
+  const sorted: Record<string, unknown> = {}
+  for (const k of Object.keys(data).sort()) sorted[k] = data[k]
+  return JSON.stringify(sorted)
+}
+
 /** 审定表审计说明 / 审计结论锚点。 */
 export const D1_ADJ_NOTE_KEY = `${D1_ADJ_PREFIX}note`
 export const D1_ADJ_CONCLUSION_KEY = `${D1_ADJ_PREFIX}conclusion`
@@ -806,28 +848,174 @@ export function readD1CategoryAmounts(map: D1ResponseMap): Record<string, D1Peri
   return out
 }
 
+// ─── D1-4「按票据种类小计」= 明细行按票据种类求和 ──────────────────────────────
+//
+// 源模板 R23 / R24 是录入格：D1-4 明细行按**计提方法**（单项 / 组合）拆，模板没有记录每行属于哪种
+// 票据，所以只能让审计员再按票据种类把同一批坏账准备录一遍（两个维度切同一批数，易漏易错）。
+// 平台给每个明细行记「票据种类」（显式选择，或从行名 / D1-2 推断），小计 = 同种类明细行逐列求和
+// （相当于模板里按票据种类的 SUMIF），不再手工录入。找不到种类的行不进小计、单独报出。
+
+/** 明细行票据种类的来源：显式选择 / 行名里写明 / D1-2 只有一种有余额的票据 / 找不到。 */
+export type D1NoteTypeSource = 'explicit' | 'label' | 'single' | ''
+
+export interface D1BadDebtRowCategory {
+  slug: string
+  label: string
+  source: D1NoteTypeSource
+}
+
+/** 持久化的「按票据种类小计」行（与 `useD1BadDebt.serializeNoteTypeRows` 同形）。 */
+export interface D1NoteTypeStoredRow {
+  rowId: string
+  noteType: string
+  isFixed: boolean
+  priorUnadjusted: number
+  priorAje: number
+  priorRje: number
+  currentUnadjusted: number
+  currentAje: number
+  currentRje: number
+}
+
+export interface D1NoteTypeDerivation {
+  rows: D1NoteTypeStoredRow[]
+  /** 找不到票据种类、没进小计的明细行（金额合计 + 行名）。 */
+  unclassified: { count: number; amounts: D1PeriodAmounts; labels: string[] }
+  /** D1-4 是否有非零明细行（没有 ⇒ 审定表坏账区无上游，保留手工值）。 */
+  hasDetail: boolean
+}
+
+const D1_NOTETYPE_AMOUNT_FIELDS = [
+  'priorUnadjusted', 'priorAje', 'priorRje', 'currentUnadjusted', 'currentAje', 'currentRje',
+] as const
+
+/** 票据种类名的比较核：去空白与「小计 / 合计」「汇票」后缀（「银行承兑汇票小计」→「银行承兑」）。 */
+function d1NoteTypeCore(label: unknown): string {
+  return String(label ?? '').replace(/[\s\u3000]+/g, '').replace(/(小计|合计)$/, '').replace(/汇票$/, '')
+}
+
+/** 文本里写明的票据种类（取最长命中，免得「承兑」之类的短名抢先）。 */
+function d1MatchCategory(text: unknown, categories: readonly D1Category[]): D1Category | null {
+  const t = String(text ?? '').replace(/[\s\u3000]+/g, '')
+  if (!t) return null
+  let best: D1Category | null = null
+  for (const c of categories) {
+    const core = d1NoteTypeCore(c.label)
+    if (core && t.includes(core) && core.length > d1NoteTypeCore(best?.label).length) best = c
+  }
+  return best
+}
+
+/** D1-4 一行的期初 / 期末金额（期末未审 = 期初未审 + 计提 − 收回 − 转回 − 核销 + 其他，同 `readD1BadDebtTotal`）。 */
+function d1BadDebtRowAmounts(raw: any): D1PeriodAmounts {
+  const priorUnadjusted = n(raw?.priorUnadjusted)
+  return d1WithAudited({
+    priorUnadjusted,
+    priorAje: n(raw?.priorAje),
+    priorRje: n(raw?.priorRje),
+    currentUnadjusted:
+      priorUnadjusted + n(raw?.currentProvision) - n(raw?.currentRecovery) - n(raw?.currentReversal)
+      - n(raw?.currentWriteOff) + n(raw?.currentOther),
+    currentAje: n(raw?.currentAje),
+    currentRje: n(raw?.currentRje),
+  })
+}
+
 /**
- * 从 D1-4「按票据种类小计」块读坏账准备（供 D1-1 坏账区块 cross-sheet 取数）。
+ * D1-4 明细行属于哪种票据：显式选择（`noteType`）> 行名里写明（如「商业承兑汇票组合」）>
+ * D1-2 只有一种票据有余额（无歧义）。显式选了 D1-2 没有的种类 ⇒ 找不到（不另起一行，D1-1 没有落点）。
+ */
+export function resolveD1BadDebtRowCategory(
+  raw: any,
+  categories: readonly D1Category[],
+  withBalance: readonly D1Category[],
+): D1BadDebtRowCategory {
+  const explicit = String(raw?.noteType ?? '').trim()
+  if (explicit) {
+    const hit = d1MatchCategory(explicit, categories)
+    return hit ? { slug: hit.slug, label: hit.label, source: 'explicit' } : { slug: '', label: explicit, source: 'explicit' }
+  }
+  const byLabel = d1MatchCategory(raw?.label, categories)
+  if (byLabel) return { slug: byLabel.slug, label: byLabel.label, source: 'label' }
+  if (withBalance.length === 1) return { slug: withBalance[0].slug, label: withBalance[0].label, source: 'single' }
+  return { slug: '', label: '', source: '' }
+}
+
+/** D1-2 有余额的票据种类（期初或期末未审非零）。 */
+export function readD1CategoriesWithBalance(map: D1ResponseMap): D1Category[] {
+  const amounts = readD1CategoryAmounts(map)
+  return readD1Categories(map).filter((c) => {
+    const a = amounts[c.slug]
+    return Boolean(a) && (Math.abs(a.priorUnadjusted) > 0.005 || Math.abs(a.currentUnadjusted) > 0.005)
+  })
+}
+
+/** 「按票据种类小计」= D1-4 明细行按票据种类逐列求和；固定两行恒在，其余种类有数才出行。 */
+export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
+  const categories = readD1Categories(map)
+  const withBalance = readD1CategoriesWithBalance(map)
+  const bySlug = new Map<string, D1PeriodAmounts[]>()
+  const unclassified: D1PeriodAmounts[] = []
+  const labels: string[] = []
+  let hasDetail = false
+  for (const key of [D1_BD_INDIVIDUAL_KEY, D1_BD_PORTFOLIO_KEY]) {
+    for (const raw of readJsonArray(map, key)) {
+      const amounts = d1BadDebtRowAmounts(raw)
+      if (D1_NOTETYPE_AMOUNT_FIELDS.every((f) => Math.abs(amounts[f]) <= 0.005)) continue
+      hasDetail = true
+      const cat = resolveD1BadDebtRowCategory(raw, categories, withBalance)
+      if (!cat.slug) {
+        unclassified.push(amounts)
+        labels.push(String(raw?.label ?? '').trim() || '未命名行')
+        continue
+      }
+      bySlug.set(cat.slug, [...(bySlug.get(cat.slug) ?? []), amounts])
+    }
+  }
+  const rows = categories
+    .filter((c) => c.isFixed || bySlug.has(c.slug))
+    .map((c) => {
+      const s = d1SumAmounts(bySlug.get(c.slug) ?? [])
+      return {
+        rowId: c.rowId,
+        noteType: c.isFixed ? `${c.label}小计` : c.label,
+        isFixed: c.isFixed,
+        priorUnadjusted: s.priorUnadjusted,
+        priorAje: s.priorAje,
+        priorRje: s.priorRje,
+        currentUnadjusted: s.currentUnadjusted,
+        currentAje: s.currentAje,
+        currentRje: s.currentRje,
+      }
+    })
+  return {
+    rows,
+    unclassified: { count: unclassified.length, amounts: d1SumAmounts(unclassified), labels },
+    hasDetail,
+  }
+}
+
+/**
+ * D1-1 坏账区块的取数来源：「按票据种类小计」（= D1-4 明细行按票据种类求和，见 `deriveD1NoteTypeRows`）。
  *
  * 源模板 `D1-1!B12='坏账准备明细表D1-4'!B23`（银行承兑汇票小计）/ `!B24`（商业承兑汇票小计），
- * 期末列 `F12=!K23`。D1-4 的「按单项/按组合」是**另一个维度**（计提方法），不能直接喂
- * 审定表的票据种类行，故源模板专门留了这两行小计。
+ * 期末列 `F12=!K23`。D1-4 没有非零明细行时返回空（无上游，审定表保留手工值）。
  */
 export function readD1BadDebtByNoteType(map: D1ResponseMap): Record<string, D1PeriodAmounts> {
+  const derived = deriveD1NoteTypeRows(map)
+  if (!derived.hasDetail) return {}
   const out: Record<string, D1PeriodAmounts> = {}
-  for (const raw of readJsonArray(map, D1_BD_NOTETYPE_KEY)) {
-    const slug = d1CategorySlug(String(raw?.rowId ?? ''), String(raw?.noteType ?? raw?.category ?? ''))
+  for (const row of derived.rows) {
+    const slug = d1CategorySlug(row.rowId, row.noteType)
     if (!slug) continue
-    const priorUnadjusted = n(raw?.priorUnadjusted)
-    const amounts = d1WithAudited({
-      priorUnadjusted,
-      priorAje: n(raw?.priorAje),
-      priorRje: n(raw?.priorRje),
-      currentUnadjusted: n(raw?.currentUnadjusted),
-      currentAje: n(raw?.currentAje),
-      currentRje: n(raw?.currentRje),
+    out[slug] = d1WithAudited({
+      priorUnadjusted: row.priorUnadjusted,
+      priorAje: row.priorAje,
+      priorRje: row.priorRje,
+      currentUnadjusted: row.currentUnadjusted,
+      currentAje: row.currentAje,
+      currentRje: row.currentRje,
     })
-    out[slug] = out[slug] ? d1SumAmounts([out[slug], amounts]) : amounts
   }
   return out
 }

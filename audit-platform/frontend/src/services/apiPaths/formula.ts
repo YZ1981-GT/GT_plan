@@ -151,6 +151,23 @@ export const draftRefresh = {
   rollback: (runId: string) => `/api/workpapers/draft-refresh/${runId}/rollback`,
 } as const
 
+// ─── 公式管理数据中枢（spec formula-hub-data-chain-closure）：链路状态 / 来源 / 统一刷新 ───
+
+export const formulaHub = {
+  /** GET `…/formula-hub/chain-status?year=` — 四表 → 未审 → 调整 → 审定 → 报表 → 底稿 → 附注 */
+  chainStatus: (projectId: string) => `/api/projects/${projectId}/formula-hub/chain-status`,
+  /** GET `…/formula-hub/source?domain=&key=&year=` — 任一值的来源 + 上游节点 */
+  source: (projectId: string) => `/api/projects/${projectId}/formula-hub/source`,
+  /** GET `…/formula-hub/refresh/steps` — 刷新步骤目录 */
+  refreshSteps: (projectId: string) => `/api/projects/${projectId}/formula-hub/refresh/steps`,
+  /** POST `…/formula-hub/refresh` — 提交统一刷新（耐久任务，唯一刷新入口） */
+  refresh: (projectId: string) => `/api/projects/${projectId}/formula-hub/refresh`,
+  /** GET `…/formula-hub/refresh/active` — 本人进行中的刷新任务 */
+  refreshActive: (projectId: string) => `/api/projects/${projectId}/formula-hub/refresh/active`,
+  /** GET `…/formula-hub/refresh/{job_id}` — 刷新任务进度与步骤结果 */
+  refreshJob: (projectId: string, jobId: string) => `/api/projects/${projectId}/formula-hub/refresh/${jobId}`,
+} as const
+
 // ─── 附注公式（章节级） ───────────────────────────────────────────────────────
 
 export const noteFormula = {

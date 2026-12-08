@@ -33,3 +33,8 @@ def register_formula_settings_startup() -> None:
         )
 
     register_formula_settings_handlers(event_bus)
+
+    # spec formula-hub-data-chain-closure R5.3：D~N 明细表保存 → 后端关联审定表行（前端不再重复写回）
+    from app.services.formula_hub.table_linkage import register_linkage_handlers
+
+    register_linkage_handlers(event_bus)

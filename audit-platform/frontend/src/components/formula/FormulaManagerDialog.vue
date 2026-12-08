@@ -300,6 +300,12 @@
               </el-empty>
             </div>
           </el-tab-pane>
+          <!-- spec formula-hub-data-chain-closure：链路状态 + 唯一统一刷新入口 + 来源追溯（逻辑全在 FormulaHubPanel） -->
+          <el-tab-pane v-if="projectId" name="data_chain">
+            <template #label>🔗 数据链路</template>
+            <FormulaHubPanel v-if="activeCategory === 'data_chain'" :project-id="projectId" :year="year ?? null"
+              :can-edit="!formulaReadOnly" :target="hubSourceTarget" @refreshed="emit('applied')" />
+          </el-tab-pane>
         </el-tabs>
 
         <!-- 批量操作栏 -->
@@ -318,7 +324,7 @@
         <el-alert v-if="selectedNodeKey === 'tb_detail' && tbDetailNotWired" :title="tbDetailNotWired" type="warning"
           :closable="false" show-icon data-testid="fm-tb-detail-not-wired" />
         <el-alert v-if="wpSheetLocateMiss" :title="wpSheetLocateMiss" type="warning" :closable="false" show-icon />
-        <el-table v-if="!isConsolFormulaNode && !isCrossCheckMode && !['user_formulas', 'history', 'formula_push'].includes(activeCategory)" v-loading="wpFormulaLoading" ref="formulaTableRef" class="gt-fm-main-table" :data="filteredRows" size="small" border max-height="calc(100vh - 300px)" style="width: 100%"
+        <el-table v-if="!isConsolFormulaNode && !isCrossCheckMode && !['user_formulas', 'history', 'formula_push', 'data_chain'].includes(activeCategory)" v-loading="wpFormulaLoading" ref="formulaTableRef" class="gt-fm-main-table" :data="filteredRows" size="small" border max-height="calc(100vh - 300px)" style="width: 100%"
           :header-cell-style="{ background: '#edf3f9', fontSize: '12px', whiteSpace: 'nowrap' }"
           :row-class-name="getRowClassName"
           @selection-change="onSelectionChange"
@@ -606,6 +612,8 @@ import FormulaEditDialog from './FormulaEditDialog.vue'
 import FormulaHistoryTab from './FormulaHistoryTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
+import FormulaHubPanel from './panels/FormulaHubPanel.vue'
+import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
 import ConsolFormulaManagementPanel from './ConsolFormulaManagementPanel.vue'
 import {
   CONSOL_REPORT_TREE_ITEMS,
@@ -1163,6 +1171,8 @@ function reportTypeOfNode(nodeKey: string): string {
 
 /** 当前选中节点对应的报表类型（空串 = 当前不是报表类节点）。 */
 const activeReportType = computed(() => reportTypeOfNode(selectedNodeKey.value))
+/** 「数据链路」页签的来源查询目标（选中报表行时设置） */
+const hubSourceTarget = ref<ValueSourceTarget | null>(null)
 
 /** 归一化调用页模板类型：仅 soe / listed 两版预设，custom 等按国企版兜底。 */
 function normalizeTemplateType(t?: string): 'soe' | 'listed' {
@@ -3041,8 +3051,11 @@ function onSelectionChange(rows: any[]) {
   selectedRows.value = rows
 }
 
-function onRowClick(_row: any) {
-  // 单击行时高亮，不自动打开编辑
+function onRowClick(row: any) {
+  // 单击行时高亮，不自动打开编辑；报表行同时作为「数据链路」页签的来源查询目标（spec formula-hub-data-chain-closure R3.4）
+  hubSourceTarget.value = activeReportType.value && row?.row_code
+    ? { domain: 'report', key: `${activeReportType.value}:${row.row_code}`, label: `${row.row_code} ${row.row_name || ''}` }
+    : null
 }
 
 function getRowClassName({ row }: { row: any }) {

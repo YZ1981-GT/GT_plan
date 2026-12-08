@@ -1,0 +1,668 @@
+{
+  "_doc": "生成文件，勿手改；python backend/scripts/gen/gen_wp_table_linkage_inventory.py",
+  "counts": {
+    "codes": 81,
+    "linked": 3,
+    "audited_unavailable": 9
+  },
+  "entries": [
+    {
+      "wp_code": "D1",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": true,
+      "detail_item": "D1-cat-rows+D1-bd-individual-rows+D1-bd-portfolio-rows",
+      "audited_items": [
+        "D1-adj-rows"
+      ]
+    },
+    {
+      "wp_code": "D2",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "D3",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "D4",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "D5",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "D6",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "D7",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "E1",
+      "binding": "e1",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "F1",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "F2",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "F3",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "F4",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "F5",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G1",
+      "binding": "balance_adj",
+      "audited_source": "unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G2",
+      "binding": "balance_adj",
+      "audited_source": "key+unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G3",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G4",
+      "binding": "balance_adj",
+      "audited_source": "key+unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G5",
+      "binding": "balance_adj",
+      "audited_source": "key+unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G6",
+      "binding": "balance_adj",
+      "audited_source": "unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G7",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G8",
+      "binding": "balance_adj",
+      "audited_source": "unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G9",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G10",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G11",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G12",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G13",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "G14",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H1",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": true,
+      "detail_item": "H1-2-rows",
+      "audited_items": [
+        "H1-1-cost-rows",
+        "H1-1-dep-rows",
+        "H1-1-impair-rows"
+      ]
+    },
+    {
+      "wp_code": "H2",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H3",
+      "binding": "balance_adj",
+      "audited_source": "by_mode",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H4",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H5",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H6",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H7",
+      "binding": "balance_adj",
+      "audited_source": "unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H8",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H9",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "H10",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "I1",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": true,
+      "detail_item": "I1-2-rows",
+      "audited_items": [
+        "I1-adj-cost-rows",
+        "I1-adj-amort-rows",
+        "I1-adj-impair-rows"
+      ]
+    },
+    {
+      "wp_code": "I2",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "I3",
+      "binding": "balance_adj",
+      "audited_source": "rows+unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "I4",
+      "binding": "balance_adj",
+      "audited_source": "rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "I5",
+      "binding": "balance_adj",
+      "audited_source": "rows+unavailable",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "I6",
+      "binding": "tier_a",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "J1",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "J2",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K1",
+      "binding": "k1",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K2",
+      "binding": "balance_adj",
+      "audited_source": "dynamic_rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K3",
+      "binding": "balance_adj",
+      "audited_source": "fixed_rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K4",
+      "binding": "balance_adj",
+      "audited_source": "fixed_rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K5",
+      "binding": "balance_adj",
+      "audited_source": "fixed_rows",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K6",
+      "binding": "balance_adj",
+      "audited_source": "sections",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K7",
+      "binding": "balance_adj",
+      "audited_source": "key",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K8",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K9",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K10",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K11",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K12",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "K13",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L1",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L2",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L3",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L4",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L5",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L6",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L7",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "L8",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M1",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M2",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M3",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M4",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M5",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M6",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M7",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M8",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M9",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "M10",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "N1",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "N2",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "N3",
+      "binding": "n3",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "N4",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    },
+    {
+      "wp_code": "N5",
+      "binding": "note_direct",
+      "audited_source": "anchor",
+      "linked": false,
+      "detail_item": null,
+      "audited_items": []
+    }
+  ]
+}

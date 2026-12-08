@@ -1,0 +1,56 @@
+"""统一刷新的耐久任务 executor（operation ``formula_hub_refresh``）。
+
+执行时重验本项目 edit 权限；持项目刷新锁；逐步上报进度；步骤结果写进 ``result_ref``。
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import sqlalchemy as sa
+
+from app.services import platform_job_service as jobs
+from app.services.platform_job_registry import ExecutorOutcome, ProgressReporter, register_executor
+
+OPERATION = "formula_hub_refresh"
+
+
+class FormulaHubRefreshError(RuntimeError):
+    retryable = False
+
+
+async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: ProgressReporter) -> ExecutorOutcome:
+    from app.core.database import async_session
+    from app.deps import assert_project_permission
+    from app.models.core import User
+    from app.services.formula_hub.refresh import RefreshBusy, project_refresh_lock, resolve_steps, run_refresh
+
+    payload: dict[str, Any] = claim.payload_ref
+    try:
+        year = int(payload.get("year"))
+    except (TypeError, ValueError) as exc:
+        raise FormulaHubRefreshError("刷新任务缺少有效年度") from exc
+    steps = resolve_steps(payload.get("steps"))
+    async with async_session() as db:
+        user = (await db.execute(sa.select(User).where(User.id == claim.actor_id))).scalar_one_or_none()
+        if user is None:
+            raise FormulaHubRefreshError("刷新任务发起人已不存在")
+        await assert_project_permission(db, user, claim.project_id, "edit")
+
+    async def progress(current: int, total: int, message: str, stage: str) -> bool:
+        return await report(current, total, message, stage)
+
+    try:
+        async with project_refresh_lock(claim.project_id, year):
+            result = await run_refresh(
+                project_id=claim.project_id, year=year, actor_id=claim.actor_id, steps=steps,
+                runtime_scopes=payload.get("runtime_scopes") or (),
+                confirm_overwrite=bool(payload.get("confirm_overwrite")),
+                idempotency_key=f"hub:{claim.job_id}", progress=progress,
+            )
+    except RefreshBusy as exc:
+        raise FormulaHubRefreshError(str(exc)) from exc
+    await report(len(steps), len(steps), "刷新完成", "finished")
+    return ExecutorOutcome(result_ref=result)
+
+
+register_executor(OPERATION, execute_formula_hub_refresh)

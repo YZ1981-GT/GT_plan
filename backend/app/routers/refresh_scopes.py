@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.deps import assert_project_permission, require_role
+from app.deps import assert_project_permission, get_current_user
 from app.models.core import User
 from app.services.formula_management.refresh_scope_discovery import (
     RefreshScopeDiscovery,
@@ -45,7 +45,7 @@ async def list_refresh_scopes(
     project_id: UUID,
     year: int,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_role(PARTNER_ROLES)),
+    _user: User = Depends(get_current_user),
 ):
     """列出全局刷新可勾选范围项（合伙人专属，Req 20）。
 

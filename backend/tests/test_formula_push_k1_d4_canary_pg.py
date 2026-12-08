@@ -119,6 +119,9 @@ async def _scenario(monkeypatch) -> dict:
     assert engine.dialect.name == "postgresql", f"需要 PostgreSQL，实际 {engine.dialect.name}"
 
     schema = f"tmp_formula_push_canary_{uuid.uuid4().hex[:10]}"
+    # 前面的用例可能在别的事件循环里用过共享引擎且没释放：先丢掉池里的旧连接（close=False 不碰旧循环），
+    # 否则第一条语句就在已关闭的循环上写 socket（'NoneType' object has no attribute 'send'）
+    await engine.dispose(close=False)
     project_id = uuid.uuid4()
     k1_idx, k1_wp = uuid.uuid4(), uuid.uuid4()
     d4_idx, d4_wp = uuid.uuid4(), uuid.uuid4()

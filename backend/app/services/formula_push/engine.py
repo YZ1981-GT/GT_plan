@@ -307,8 +307,9 @@ async def run(
     codes: Iterable[str] | None = None,
     dry_run: bool = False,
     force_addr_ids: Iterable[str] = (),
+    note_stage: bool = True,
 ) -> RunResult:
-    """执行一次推送（调用方事务内，只 flush 不 commit）。"""
+    """执行一次推送（调用方事务内，只 flush 不 commit）。``note_stage=False`` 只推底稿规则、不推附注（附注刷新的准备阶段）。"""
     if trigger not in RUN_TRIGGERS:
         raise ValueError(f"未知触发来源 {trigger!r}（可选 {RUN_TRIGGERS}）")
     force = frozenset(str(a) for a in force_addr_ids)
@@ -318,13 +319,13 @@ async def run(
         if not dry_run:
             return await _execute(
                 db, project_id=project_id, year=year, trigger=trigger,
-                triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force,
+                triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force, note_stage=note_stage,
             )
         savepoint = await db.begin_nested()
         try:
             result = await _execute(
                 db, project_id=project_id, year=year, trigger=trigger,
-                triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force,
+                triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force, note_stage=note_stage,
             )
         finally:
             await savepoint.rollback()
@@ -335,7 +336,7 @@ async def run(
 
 async def _execute(
     db, *, project_id: UUID, year: int, trigger: str, triggered_by: UUID | None,
-    wp_id: UUID | None, codes: frozenset[str] | None, force: frozenset[str],
+    wp_id: UUID | None, codes: frozenset[str] | None, force: frozenset[str], note_stage: bool = True,
 ) -> RunResult:
     result = RunResult(project_id=project_id, year=year, trigger=trigger, forced=sorted(force))
     exists, audit_year = await _project_audit_year(db, project_id)
@@ -422,7 +423,7 @@ async def _execute(
             try:
                 await _push_workpaper(
                     ctx, wp_code=code, binding=binding, rules=code_rules,
-                    paper=paper, push_note=is_note_owner,
+                    paper=paper, push_note=is_note_owner and note_stage,
                 )
             except Exception as exc:  # noqa: BLE001 — 单张底稿隔离
                 await savepoint.rollback()
@@ -981,7 +982,7 @@ async def run_and_commit(
     codes: Iterable[str] | None = None,
     dry_run: bool = False,
     force_addr_ids: Iterable[str] = (),
-    skip_note_followup: bool = False,
+    skip_note_followup: bool = False, note_stage: bool = True,
 ) -> RunResult:
     """执行并提交；dry_run 只回滚不提交。
 
@@ -991,7 +992,7 @@ async def run_and_commit(
     return await _execute_and_commit(
         run, PushActionError, db, project_id=project_id, year=year, trigger=trigger,
         triggered_by=triggered_by, wp_id=wp_id, codes=codes,
-        dry_run=dry_run, force_addr_ids=force_addr_ids,
+        dry_run=dry_run, force_addr_ids=force_addr_ids, note_stage=note_stage,
         _skip_note_followup=skip_note_followup,
     )
 

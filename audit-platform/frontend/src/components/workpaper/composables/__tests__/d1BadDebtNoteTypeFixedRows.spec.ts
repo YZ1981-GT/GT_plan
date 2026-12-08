@@ -12,11 +12,17 @@
  *
  * 真库实测该键全库只有 2 个元素（`fixed-bank`/`fixed-commercial`），
  * 即原「+ 票据种类」入口从未被真正使用过 ⇒ 删除不涉及数据迁移。
+ *
+ * spec formula-hub-data-chain-closure（2026-12-07）：本区改为**派生**——
+ * = D1-4 明细行按票据种类求和（`deriveD1NoteTypeRows`），审计员不再录入，
+ * 因而也没有逐格编辑 / 删行入口；两条固定行由派生函数保证恒在。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+
+import { D1_BD_PORTFOLIO_KEY, deriveD1NoteTypeRows } from '../d1AdjudicationModel'
 
 /**
  * 🔴 扫描前必须剥掉注释。
@@ -57,18 +63,29 @@ describe('A1：票据种类小计区固定两行', () => {
     expect(HOST_SRC).not.toContain('ElMessageBox')
   })
 
-  it('两条固定行仍在（不能把区本身删掉）', () => {
-    expect(COMPOSABLE_SRC).toContain("'fixed-bank'")
-    expect(COMPOSABLE_SRC).toContain("'fixed-commercial'")
-    expect(COMPOSABLE_SRC).toContain('DEFAULT_NOTETYPE_ROWS')
+  it('两条固定行恒在：没有任何明细时派生结果仍是银承 / 商承两行', () => {
+    const empty = deriveD1NoteTypeRows(new Map())
+    expect(empty.rows.map((r) => [r.rowId, r.isFixed])).toEqual([
+      ['fixed-bank', true], ['fixed-commercial', true]])
+    expect(empty.hasDetail).toBe(false)
   })
 
-  it('removeNoteTypeRow 保留且仍只允许删非固定行（清理历史遗留）', () => {
-    expect(COMPOSABLE_SRC).toContain('function removeNoteTypeRow')
-    const fn = COMPOSABLE_SRC.slice(
-      COMPOSABLE_SRC.indexOf('function removeNoteTypeRow'),
-    ).slice(0, 400)
-    expect(fn, 'isFixed 守卫丢了 ⇒ 两条固定行会被删掉').toContain('isFixed')
+  it('🔴 小计区只读：composable 不再有逐格编辑 / 删行入口，小计由明细派生', () => {
+    expect(COMPOSABLE_SRC).not.toContain('function updateNoteTypeCell')
+    expect(COMPOSABLE_SRC).not.toContain('function removeNoteTypeRow')
+    expect(COMPOSABLE_SRC).toMatch(/noteTypeDerivation\s*=\s*computed\(\(\)\s*=>\s*deriveD1NoteTypeRows\(/)
+    expect(COMPOSABLE_SRC).toMatch(/noteTypeRows[^=]*=\s*computed\([\s\S]{0,80}noteTypeDerivation\.value\.rows/)
+    expect(HOST_SRC).not.toContain('removeNoteTypeRow')
+    expect(HOST_SRC).not.toContain('updateNoteTypeCell')
+  })
+
+  it('明细行选了票据种类 ⇒ 计入该种类小计（SUMIF 等价）', () => {
+    const map = new Map([[D1_BD_PORTFOLIO_KEY, { remark: JSON.stringify([
+      { rowId: 'p1', label: '组合一', noteType: '商业承兑汇票', priorUnadjusted: 3, currentProvision: 4 },
+    ]), conclusion: null }]]) as never
+    const commercial = deriveD1NoteTypeRows(map).rows.find((r) => r.rowId === 'fixed-commercial')
+    expect(commercial?.priorUnadjusted).toBe(3)
+    expect(commercial?.currentUnadjusted).toBe(7)
   })
 
   it('🔴 变异反证：把新增函数加回来 ⇒ 守卫必红', () => {
@@ -78,8 +95,8 @@ describe('A1：票据种类小计区固定两行', () => {
 
   it('表头处留了「为什么不能新增」的说明（避免后人又加回去）', () => {
     // 这条用**原文**：说明就在注释与 el-tag 文案里
-    expect(HOST_RAW).toContain('固定两行')
     expect(HOST_RAW).toMatch(/零余量|R23\/R24/)
+    expect(HOST_RAW).toContain('只读')
   })
 
   it('剥注释器本身可用（正反各一条，防「剥过头把代码也剥了」）', () => {

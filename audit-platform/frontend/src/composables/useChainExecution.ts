@@ -3,7 +3,7 @@
  *
  * 职责：
  * - 调用 execute-full-chain API 触发全链路执行
- * - 通过 SSE 订阅实时进度
+ * - 按 job_id 轮询公式管理数据中枢的刷新任务进度（spec formula-hub-data-chain-closure）
  * - 管理各步骤状态（pending → running → completed/failed）
  * - 暴露 loading / executing / stepStatuses 给 UI 层
  *
@@ -14,9 +14,9 @@
 import { ref, computed, type Ref } from 'vue'
 import { api } from '@/services/apiProxy'
 import { chainWorkflow } from '@/services/apiPaths'
+import { formulaHub } from '@/services/apiPaths/formula'
 import { ElMessage } from 'element-plus'
 import { handleApiError } from '@/utils/errorHandler'
-import { createSSE, type SSEConnection } from '@/utils/sse'
 import { summarizeWorkpaperGenerateResult } from '@/utils/workpaperGenerateResult'
 
 export type StepKey = 'recalc_tb' | 'generate_workpapers' | 'generate_reports' | 'generate_notes' | 'push_formulas'
@@ -34,6 +34,8 @@ export interface StepState {
 
 export interface ChainExecutionResult {
   execution_id: string
+  /** 公式管理数据中枢刷新任务 id（execute-full-chain 现在只建任务，进度按它轮询） */
+  job_id?: string
   status: string
   steps: Record<string, any>
   total_duration_ms?: number
@@ -49,9 +51,10 @@ const STEP_LABELS: Record<StepKey, string> = {
 
 const STEP_ORDER: StepKey[] = ['recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes', 'push_formulas']
 
-/** SSE 断开后轮询执行记录的间隔与上限（链路可能跑几分钟；超过上限仍提示「后台仍在执行」，不假装结束） */
+/** 轮询刷新任务的间隔与上限（链路可能跑几分钟；超过上限仍提示「后台仍在执行」，不假装结束） */
 const POLL_INTERVAL_MS = 3000
 const POLL_MAX_ATTEMPTS = 200
+const TERMINAL_JOB_STATUSES = new Set(['succeeded', 'failed', 'cancelled'])
 
 /** 公式推送步的摘要（后端 chain_orchestrator._step_push_formulas） */
 export function summarizePushStep(summary: any): string {
@@ -71,8 +74,6 @@ export function useChainExecution(projectId: Ref<string>) {
   const executionStatus = ref<string>('')
   const conflictMessage = ref('')
 
-  // SSE 相关（createSSE = fetch 流，自带 Authorization；原生 EventSource 不能带头，见 subscribeProgress）
-  let eventSource: SSEConnection | null = null
   /** 组件已卸载（cleanup）：不再继续轮询执行记录 */
   let disposed = false
 
@@ -129,8 +130,8 @@ export function useChainExecution(projectId: Ref<string>) {
       executionId.value = result.execution_id
       executionStatus.value = result.status
 
-      // 订阅 SSE 进度
-      subscribeProgress(result.execution_id)
+      // spec formula-hub-data-chain-closure R1.5：全链路改为公式管理数据中枢的耐久刷新任务，按 job_id 轮询进度
+      void pollHubJob(result.job_id || result.execution_id)
     } catch (err: any) {
       executing.value = false
       // 处理 409 冲突（项目正在执行中）
@@ -146,67 +147,57 @@ export function useChainExecution(projectId: Ref<string>) {
     }
   }
 
-  /** 订阅 SSE 进度流 */
-  function subscribeProgress(execId: string) {
-    if (eventSource) {
-      eventSource.close()
-      eventSource = null
-    }
-
-    // 🔴 旧实现：原生 EventSource + `?token=` 查询参数。该端点只认 Bearer 头（`get_current_user`，
-    //    `?token=` 实测 401）⇒ 进度流从未连上；且后端按 `event: step_started` 等**具名事件**推送、载荷不带
-    //    type，EventSource.onmessage 只收无名事件 ⇒ 即便连上也收不到。createSSE = fetch 流（带 Authorization），
-    //    按事件名分派；用事件名补齐 type（终止事件 chain_completed 靠它识别）。
-    const conn = createSSE(chainWorkflow.progress(projectId.value, execId), { maxRetries: 0 })
-    eventSource = conn
-
-    conn.onMessage((data, event) => {
-      if (!data || typeof data !== 'object') return
-      handleSSEEvent(event ? { ...(data as Record<string, unknown>), type: event } : data)
-    })
-
-    conn.onError(() => {
-      // SSE 连接断开（可能已完成或网络问题）
-      if (eventSource !== conn) return
-      conn.close()
-      eventSource = null
-      // 如果还在执行中，延迟检查最终状态
-      if (executing.value) {
-        setTimeout(() => checkFinalStatus(execId), 2000)
+  /** 中枢刷新任务的步骤结果 → 本组件的步骤状态（只认 STEP_ORDER 里的五步） */
+  function applyHubSteps(job: any) {
+    const steps = job?.result_ref?.steps as Record<string, any> | undefined
+    for (const state of stepStates.value) {
+      const info = steps?.[state.key]
+      if (info) {
+        state.status = (info.status as StepStatus) || state.status
+        state.durationMs = info.duration_ms
+        state.error = info.error
+        state.summary = info.summary
+      } else if (job?.stage === state.key && state.status === 'pending') {
+        state.status = 'running'
       }
-    })
+    }
   }
 
-  /** 处理 SSE 事件 */
-  function handleSSEEvent(data: any) {
-    const { step, status, type, duration_ms, error_message, summary, total_duration_ms, results } = data
-
-    // 终止事件：全链路完成
-    if (type === 'chain_completed') {
-      totalDurationMs.value = total_duration_ms || null
-      executionStatus.value = 'completed'
-      finishExecution(results)
-      return
-    }
-
-    // 步骤状态更新
-    if (step && status) {
-      const stepState = stepStates.value.find(s => s.key === step)
-      if (stepState) {
-        stepState.status = status as StepStatus
-        if (duration_ms) stepState.durationMs = duration_ms
-        if (error_message) stepState.error = error_message
-        if (summary) stepState.summary = summary
+  /** 轮询中枢刷新任务直到结束（后台耐久执行，页面离开不影响任务本身） */
+  async function pollHubJob(jobId: string, attempt = 1): Promise<void> {
+    if (!executing.value || disposed || !jobId) return
+    try {
+      const data: any = await api.get(formulaHub.refreshJob(projectId.value, jobId), { _dedupe: false } as any)
+      const job = data?.job
+      applyHubSteps(job)
+      if (job && TERMINAL_JOB_STATUSES.has(job.status)) {
+        const chainStatus = job.result_ref?.status
+        executionStatus.value = job.status === 'failed' ? 'failed' : (chainStatus || job.status)
+        totalDurationMs.value = job.result_ref?.total_duration_ms ?? null
+        if (job.status === 'failed' && job.error_message) {
+          for (const state of stepStates.value) {
+            if (state.status === 'pending' || state.status === 'running') {
+              state.status = 'failed'
+              state.error = job.error_message
+            }
+          }
+        }
+        finishExecution(job.result_ref?.steps)
+        return
       }
+    } catch {
+      // 读进度失败：继续按间隔重试，直到上限
+    }
+    if (attempt < POLL_MAX_ATTEMPTS) {
+      setTimeout(() => pollHubJob(jobId, attempt + 1), POLL_INTERVAL_MS)
+    } else {
+      executing.value = false
+      ElMessage.warning('一键生成仍在后台执行，请稍后点「刷新」查看结果')
     }
   }
 
   /** 执行完成后的处理 */
   function finishExecution(results?: any) {
-    if (eventSource) {
-      eventSource.close()
-      eventSource = null
-    }
     executing.value = false
 
     // 显示摘要通知
@@ -251,56 +242,9 @@ export function useChainExecution(projectId: Ref<string>) {
     }
   }
 
-  /**
-   * SSE 断开后检查最终状态：链路还在跑就按间隔继续查，直到结束或达到上限。
-   * 原实现查一次没结束就把 executing 置 false ⇒ 按钮恢复、进度消失，像是已经完成（实际仍在后台跑）。
-   */
-  async function checkFinalStatus(execId: string, attempt = 1) {
-    if (!executing.value || disposed) return
-    try {
-      const executions = await api.get<any[]>(chainWorkflow.executions(projectId.value))
-      const exec = Array.isArray(executions)
-        ? executions.find((e: any) => e.id === execId || e.execution_id === execId)
-        : null
-      if (exec && (exec.status === 'completed' || exec.status === 'failed' || exec.status === 'partially_failed')) {
-        // 从执行记录更新步骤状态
-        if (exec.steps) {
-          for (const [key, info] of Object.entries(exec.steps as Record<string, any>)) {
-            const stepState = stepStates.value.find(s => s.key === key)
-            if (stepState && info) {
-              stepState.status = (info as any).status || stepState.status
-              stepState.durationMs = (info as any).duration_ms
-              stepState.error = (info as any).error
-              stepState.summary = (info as any).summary
-            }
-          }
-        }
-        executionStatus.value = exec.status
-        totalDurationMs.value = exec.total_duration_ms || null
-        finishExecution()
-      } else if (attempt < POLL_MAX_ATTEMPTS) {
-        // 仍在执行中（执行记录在链路结束时才落库）：继续等待，进度保持显示
-        setTimeout(() => checkFinalStatus(execId, attempt + 1), POLL_INTERVAL_MS)
-      } else {
-        executing.value = false
-        ElMessage.warning('一键生成仍在后台执行，请稍后点「刷新」查看结果')
-      }
-    } catch {
-      if (attempt < POLL_MAX_ATTEMPTS) {
-        setTimeout(() => checkFinalStatus(execId, attempt + 1), POLL_INTERVAL_MS)
-      } else {
-        executing.value = false
-      }
-    }
-  }
-
-  /** 清理 SSE 连接，并停止 SSE 断开后的轮询 */
+  /** 组件卸载：停止轮询（任务本身在后台继续） */
   function cleanup() {
     disposed = true
-    if (eventSource) {
-      eventSource.close()
-      eventSource = null
-    }
   }
 
   return {

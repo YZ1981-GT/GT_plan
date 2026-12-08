@@ -2201,6 +2201,546 @@
       "description": "商誉审定表 derived 合计「净值」；来源：i3AdjudicationModel（审定 = 期末净额未审 + AJE + RJE）"
     },
     {
+      "rule_id": "D1.disc.soe.pledged",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-pledged-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "pledged-rows"
+        },
+        "formula_text": "期末已质押的应收票据 ← D1-12 质押检查：按票据类型汇总质押金额"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「期末已质押的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.endorsed",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-endorsed-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "endorsed-rows"
+        },
+        "formula_text": "期末已背书或贴现但尚未到期的应收票据 ← D1-8 贴现区 + 背书区：按票据类型汇总票面金额，按是否终止确认分列"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「期末已背书或贴现但尚未到期的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.transfer",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-transfer-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "transfer-rows"
+        },
+        "formula_text": "期末因出票人未履约而其转应收账款的票据 ← D1-7 备查簿：逾期标「是」的逾期转应收金额，按票据类型汇总"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「期末因出票人未履约而其转应收账款的票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.class_end",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-class-end-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "class-end-rows"
+        },
+        "formula_text": "按坏账准备计提方法分类（期末） ← 审定表 D1-1 期末审定数（仅全部按组合计提时）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「按坏账准备计提方法分类（期末）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.class_prior",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-class-prior-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "class-prior-rows"
+        },
+        "formula_text": "按坏账准备计提方法分类（期初） ← 审定表 D1-1 期初审定数（仅全部按组合计提时）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「按坏账准备计提方法分类（期初）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.individual_end",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-individual-end-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "individual-end-rows"
+        },
+        "formula_text": "按单项计提坏账准备（期末） ← D1-15 单项计提区：债务人 / 余额 / 实际计提 / 依据"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「按单项计提坏账准备（期末）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.movement",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-movement-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "movement-rows"
+        },
+        "formula_text": "本期计提、收回或转回的坏账准备 ← D1-4 坏账准备明细：期初审定、计提（含本期调整）、收回或转回、核销、其他"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「本期计提、收回或转回的坏账准备」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.reversal",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-reversal-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "reversal-rows"
+        },
+        "formula_text": "本期转回或收回金额重要的坏账准备 ← D1-16 转回区：单位 / 原因 / 方式 / 金额 / 转回前累计计提"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「本期转回或收回金额重要的坏账准备」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.writeoff_amount",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-writeoff-amount"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "writeoff-amount"
+        },
+        "formula_text": "本期实际核销的应收票据 ← D1-4 本期核销合计（无 D1-4 时取 D1-16 核销区合计）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「本期实际核销的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.soe.writeoff",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-soe-writeoff-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "soe",
+          "table": "writeoff-rows"
+        },
+        "formula_text": "重要的应收票据核销情况 ← D1-16 核销区：单位 / 性质 / 金额 / 原因 / 程序 / 是否关联交易"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（国企 八、4）「重要的应收票据核销情况」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.pledged",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-pledged-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "pledged-rows"
+        },
+        "formula_text": "期末已质押的应收票据 ← D1-12 质押检查：按票据类型汇总质押金额"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「期末已质押的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.endorsed",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-endorsed-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "endorsed-rows"
+        },
+        "formula_text": "期末已背书或贴现但尚未到期的应收票据 ← D1-8 贴现区 + 背书区：按票据类型汇总票面金额，按是否终止确认分列"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「期末已背书或贴现但尚未到期的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.transfer",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-transfer-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "transfer-rows"
+        },
+        "formula_text": "期末因出票人未履约而其转应收账款的票据 ← D1-7 备查簿：逾期标「是」的逾期转应收金额，按票据类型汇总"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「期末因出票人未履约而其转应收账款的票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.class_end",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-class-end-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "class-end-rows"
+        },
+        "formula_text": "按坏账准备计提方法分类（期末） ← 审定表 D1-1 期末审定数（仅全部按组合计提时）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「按坏账准备计提方法分类（期末）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.class_prior",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-class-prior-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "class-prior-rows"
+        },
+        "formula_text": "按坏账准备计提方法分类（期初） ← 审定表 D1-1 期初审定数（仅全部按组合计提时）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「按坏账准备计提方法分类（期初）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.individual_end",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-individual-end-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "individual-end-rows"
+        },
+        "formula_text": "按单项计提坏账准备（期末） ← D1-15 单项计提区：债务人 / 余额 / 实际计提 / 依据"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「按单项计提坏账准备（期末）」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.movement",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-movement-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "movement-rows"
+        },
+        "formula_text": "本期计提、收回或转回的坏账准备 ← D1-4 坏账准备明细：期初审定、计提（含本期调整）、收回或转回、核销、其他"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「本期计提、收回或转回的坏账准备」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.reversal",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-reversal-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "reversal-rows"
+        },
+        "formula_text": "本期转回或收回金额重要的坏账准备 ← D1-16 转回区：单位 / 原因 / 方式 / 金额 / 转回前累计计提"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「本期转回或收回金额重要的坏账准备」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.writeoff_amount",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-writeoff-amount"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "writeoff-amount"
+        },
+        "formula_text": "本期实际核销的应收票据 ← D1-4 本期核销合计（无 D1-4 时取 D1-16 核销区合计）"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「本期实际核销的应收票据」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
+      "rule_id": "D1.disc.listed.writeoff",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-disc",
+        "item_id": "D1-disc-listed-writeoff-rows"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d1_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "writeoff-rows"
+        },
+        "formula_text": "重要的应收票据核销情况 ← D1-16 核销区：单位 / 性质 / 金额 / 原因 / 程序 / 是否关联交易"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D1 披露表（上市 五、4）「重要的应收票据核销情况」从 D1 底稿取数；来源无数据时不写，用户改过的不覆盖（可编辑三态）"
+    },
+    {
       "rule_id": "D1.note.main",
       "page_key": "workpaper:D1",
       "stage": "note",

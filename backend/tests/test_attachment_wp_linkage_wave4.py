@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.models.attachment_models import Attachment, AttachmentWorkingPaper
 from app.models.base import Base
+from app.models.confirmation_models import Confirmation, ConfirmationAttachmentLink
+from app.models.evidence_governance_models import EvidenceRef
+from app.models.workpaper_models import WorkingPaper, WpIndex
 from app.models.core import Project, ProjectStatus, ProjectType, User
 from app.models.wp_optimization_models import EvidenceLink
 from app.services.attachment_service import AttachmentService
@@ -37,6 +40,13 @@ _CORE_TABLES = [
     Attachment.__table__,
     AttachmentWorkingPaper.__table__,
     EvidenceLink.__table__,
+    # 证据就绪度是严格判定（任一依赖读失败即 unknown、不给 evidence_requirements）：
+    # 函证分项 / 凭证样本 / 证据引用要读下面这些表，测试库必须建出来（原先缺表 ⇒ 恒 unknown）
+    WpIndex.__table__,
+    WorkingPaper.__table__,
+    Confirmation.__table__,
+    ConfirmationAttachmentLink.__table__,
+    EvidenceRef.__table__,
 ]
 
 
@@ -198,7 +208,8 @@ class TestGetWpAttachmentsEvidenceReq:
                 return_value={"wp_code": "E1", "project_id": seeded_db["project_id"], "prefill_stale": False, "audit_year": None},
             ),
             patch(
-                "app.services.workpaper_evidence_requirements.build_evidence_requirements",
+                # 证据就绪度走严格版（EvidenceReadinessService._evaluate_strict 现场 import）
+                "app.services.workpaper_evidence_requirements.build_evidence_requirements_strict",
                 side_effect=RuntimeError("boom"),
             ),
         ):
@@ -206,6 +217,7 @@ class TestGetWpAttachmentsEvidenceReq:
 
         assert len(result["items"]) == 1
         assert "evidence_requirements" not in result
+        assert result["evidence_readiness"]["status"] == "unknown"
 
 
 @pytest.fixture(autouse=True)

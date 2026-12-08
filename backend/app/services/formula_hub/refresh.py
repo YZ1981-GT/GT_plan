@@ -1,0 +1,244 @@
+"""统一刷新（spec formula-hub-data-chain-closure R1）：唯一一套刷新编排，以耐久任务执行。
+
+步骤可勾选，依赖自动补齐；每步独立会话 + 提交（步骤间结果不互相回滚），某步失败只跳过依赖它的步骤。
+同项目同年度同时只跑一个：任务期间持数据库会话级咨询锁（跨进程有效；SQLite 测试跳过）。
+
+步骤实现复用既有服务（不复制计算）：试算表 / 生成 / 推送取 ``ChainOrchestrator`` 的步骤函数，
+公式运行时应用取 ``DraftRefreshOrchestrator``，附注从底稿刷新取离屏刷新 ``run_headless_refresh``，
+表间关联取 ``formula_hub.table_linkage``。
+"""
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import Any
+
+import sqlalchemy as sa
+
+logger = logging.getLogger(__name__)
+
+STEPS: tuple[str, ...] = (
+    "recalc_tb", "generate_workpapers", "generate_reports", "generate_notes",
+    "link_workpapers", "push_formulas", "apply_runtime", "refresh_notes",
+)
+STEP_LABELS: dict[str, str] = {
+    "recalc_tb": "重算试算表（四表 → 未审数 → 调整 → 审定数）",
+    "generate_workpapers": "生成底稿",
+    "generate_reports": "生成报表",
+    "generate_notes": "生成附注",
+    "link_workpapers": "底稿表间关联（明细表 → 审定表）",
+    "push_formulas": "公式推送（试算表 → 底稿 → 附注）",
+    "apply_runtime": "应用公式运行时（底稿 / 审定表 / 附注公式）",
+    "refresh_notes": "附注从底稿披露表刷新",
+}
+DEPENDENCIES: dict[str, tuple[str, ...]] = {
+    "generate_workpapers": ("recalc_tb",),
+    "generate_reports": ("recalc_tb",),
+    "generate_notes": ("generate_reports",),
+    "link_workpapers": ("recalc_tb",),
+    "push_formulas": ("recalc_tb",),
+    "refresh_notes": ("recalc_tb",),
+}
+DEFAULT_STEPS: tuple[str, ...] = ("recalc_tb", "generate_reports", "link_workpapers", "push_formulas", "refresh_notes")
+
+
+class RefreshRequestError(ValueError):
+    pass
+
+
+class RefreshBusy(RuntimeError):
+    pass
+
+
+def resolve_steps(requested: Iterable[str] | None) -> list[str]:
+    """校验步骤名并补齐依赖，按规范顺序返回。"""
+    wanted = list(requested) if requested else list(DEFAULT_STEPS)
+    unknown = [s for s in wanted if s not in STEPS]
+    if unknown:
+        raise RefreshRequestError(f"未知刷新步骤：{'、'.join(unknown)}")
+    resolved = set(wanted)
+    grew = True
+    while grew:
+        grew = False
+        for step in list(resolved):
+            for dep in DEPENDENCIES.get(step, ()):
+                if dep not in resolved:
+                    resolved.add(dep)
+                    grew = True
+    return [s for s in STEPS if s in resolved]
+
+
+@asynccontextmanager
+async def project_refresh_lock(project_id: uuid.UUID, year: int):
+    """会话级咨询锁：拿不到 ⇒ ``RefreshBusy``。SQLite（测试）不加锁。"""
+    from app.core.database import engine
+
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    key = f"formula_hub_refresh:{project_id}:{year}"
+    async with engine.connect() as conn:
+        got = (await conn.execute(sa.text("SELECT pg_try_advisory_lock(hashtextextended(:k, 0))"), {"k": key})).scalar()
+        await conn.commit()
+        if not got:
+            raise RefreshBusy("本项目本年度正在刷新，请等待完成后再试")
+        try:
+            yield
+        finally:
+            await conn.execute(sa.text("SELECT pg_advisory_unlock(hashtextextended(:k, 0))"), {"k": key})
+            await conn.commit()
+
+
+# ── 步骤实现 ─────────────────────────────────────────────────────────────────
+
+
+async def _load_user(db: Any, user_id: uuid.UUID):
+    from app.models.core import User
+
+    user = (await db.execute(sa.select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is None:
+        raise RefreshRequestError("刷新任务发起人已不存在")
+    return user
+
+
+async def _chain_step(name: str, db: Any, project_id: uuid.UUID, year: int, _ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.services.chain_orchestrator import ChainOrchestrator
+
+    return await getattr(ChainOrchestrator(), f"_step_{name}")(db, project_id, year)
+
+
+async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.services.formula_hub.table_linkage import run_linkage
+
+    return await run_linkage(db, project_id, year, triggered_by=ctx["actor_id"])
+
+
+async def _runtime_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.services.draft_refresh_service import DraftRefreshService
+    from app.services.event_bus import event_bus
+    from app.services.formula_management.draft_refresh_orchestrator import DraftRefreshOrchestrator
+
+    scopes = list(ctx.get("runtime_scopes") or [])
+    if not scopes:
+        return {"skipped": True, "reason": "未勾选公式运行时范围"}
+    precheck = await DraftRefreshService().precheck(db, project_id=project_id, year=year)
+    if not precheck.can_refresh:
+        raise RefreshRequestError("四表库数据不完整，不能应用公式运行时")
+    user = await _load_user(db, ctx["actor_id"])
+    result, _application = await DraftRefreshOrchestrator(db).generate(
+        project_id=project_id, year=year, operator=user, scopes=scopes,
+        confirm_overwrite=bool(ctx.get("confirm_overwrite")), transaction_mode="all_or_nothing",
+        idempotency_key=ctx.get("idempotency_key"),
+    )
+    data = result.to_dict() if hasattr(result, "to_dict") else {}
+    if data.get("outcome") == "failed":
+        await db.rollback()
+        raise RefreshRequestError("公式运行时应用失败：" + "；".join(str(f) for f in data.get("failures", [])[:5]))
+    await db.commit()
+    for event in getattr(result, "post_commit_events", None) or []:
+        try:
+            await event_bus.publish_immediate(event)
+        except Exception:  # noqa: BLE001 —— 已提交，事件失败只记日志
+            logger.exception("公式运行时应用已提交，事件投递失败")
+    return {k: data.get(k) for k in ("status", "outcome", "run_id", "applied_count", "recomputed_count",
+                                     "draft_marked_count", "failed_count", "warnings") if k in data}
+
+
+async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.core.config import settings
+    from app.services.note_headless_refresh_service import loopback_api_base, run_headless_refresh
+
+    api_base = loopback_api_base(None, default_port=int(getattr(settings, "PORT", 9980)))
+    result = await run_headless_refresh(
+        project_id=project_id, year=year, user_id=ctx["actor_id"], section=None, api_base=api_base,
+    )
+    if not result.get("ok"):
+        raise RefreshRequestError(result.get("error") or "附注离屏刷新未全部成功")
+    return {"elapsed_ms": result.get("elapsed_ms"), "provider_count": len(result.get("outcomes") or []),
+            "pending_count": len(result.get("pending") or [])}
+
+
+StepFn = Callable[[Any, uuid.UUID, int, dict[str, Any]], Awaitable[dict[str, Any]]]
+
+
+def _step_fns() -> dict[str, StepFn]:
+    def chain(name: str) -> StepFn:
+        async def run(db, pid, year, ctx):
+            return await _chain_step(name, db, pid, year, ctx)
+        return run
+
+    return {
+        "recalc_tb": chain("recalc_tb"),
+        "generate_workpapers": chain("generate_workpapers"),
+        "generate_reports": chain("generate_reports"),
+        "generate_notes": chain("generate_notes"),
+        "link_workpapers": _link_step,
+        "push_formulas": chain("push_formulas"),
+        "apply_runtime": _runtime_step,
+        "refresh_notes": _notes_step,
+    }
+
+
+# ── 编排 ────────────────────────────────────────────────────────────────────
+
+ProgressFn = Callable[[int, int, str, str], Awaitable[bool]]
+
+
+async def run_refresh(
+    *,
+    project_id: uuid.UUID,
+    year: int,
+    actor_id: uuid.UUID,
+    steps: Sequence[str],
+    runtime_scopes: Sequence[str] = (),
+    confirm_overwrite: bool = False,
+    idempotency_key: str | None = None,
+    progress: ProgressFn | None = None,
+    session_factory: Callable[[], Any] | None = None,
+    step_fns: dict[str, StepFn] | None = None,
+) -> dict[str, Any]:
+    """按顺序执行；返回 ``{status, steps: {step: {...}}, total_duration_ms}``。不抛步骤内异常。"""
+    if session_factory is None:
+        from app.core.database import async_session as session_factory  # type: ignore[no-redef]
+    fns = step_fns or _step_fns()
+    ordered = resolve_steps(steps)
+    ctx = {"actor_id": actor_id, "runtime_scopes": list(runtime_scopes), "confirm_overwrite": confirm_overwrite,
+           "idempotency_key": idempotency_key}
+    results: dict[str, dict[str, Any]] = {s: {"status": "pending", "label": STEP_LABELS[s]} for s in ordered}
+    failed: set[str] = set()
+    started = time.monotonic()
+    for index, step in enumerate(ordered):
+        if progress is not None and not await progress(index, len(ordered), STEP_LABELS[step], step):
+            results[step].update(status="cancelled", reason="任务租约已失效或已取消")
+            break
+        if any(dep in failed for dep in DEPENDENCIES.get(step, ())):
+            results[step].update(status="skipped", reason="依赖的步骤失败")
+            failed.add(step)
+            continue
+        step_started = time.monotonic()
+        results[step].update(status="running", started_at=datetime.now(timezone.utc).isoformat())
+        try:
+            async with session_factory() as db:
+                summary = await fns[step](db, project_id, year, ctx)
+                await db.commit()
+            skipped = isinstance(summary, dict) and summary.get("skipped")
+            results[step].update(status="skipped" if skipped else "completed", summary=summary,
+                                 reason=summary.get("reason") if skipped else None)
+        except Exception as exc:  # noqa: BLE001 —— 单步失败只记录并跳过依赖步
+            logger.exception("统一刷新步骤失败 step=%s project=%s year=%s", step, project_id, year)
+            failed.add(step)
+            results[step].update(status="failed", error=f"{type(exc).__name__}：{str(exc)[:500]}")
+        results[step]["duration_ms"] = int((time.monotonic() - step_started) * 1000)
+    statuses = [r["status"] for r in results.values()]
+    if all(s in ("completed", "skipped") for s in statuses) and "failed" not in statuses:
+        status = "completed"
+    elif all(s in ("failed", "skipped", "cancelled", "pending") for s in statuses):
+        status = "failed"
+    else:
+        status = "partially_failed"
+    return {"status": status, "steps": results, "order": ordered,
+            "total_duration_ms": int((time.monotonic() - started) * 1000)}

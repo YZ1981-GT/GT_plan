@@ -81,6 +81,8 @@ regexes = [
   '''M10JudgmentDimension''',
   '''M2-M2-5-verify-rows''',
   '''perpetual-bond-[0-9]+''',
+  # D1 底稿存储键（`LEDGER_KEY = "D1-adj-central-applied"`、`*_KEY = "D1-…-rows"`，公式中枢 D1 取数常量）
+  '''^D1-[a-z][a-z0-9-]+$''',
   # AI 模型预设标识（公开配置，非密钥；V262 迁移 `preset_key = '…'` 被 generic-api-key 误报）
   '''^gt_qwen3_reranker_4b$''',
   # AI 模型预设标识 / 主键（公开配置，非密钥；V208 写入 + R208 回滚都出现该预设）

@@ -113,7 +113,8 @@ FRONTEND_NEW_FIELD_ANCHORS: tuple[tuple[str, str, str], ...] = (
 #: 字段 → 宿主 `.vue`
 _HOST_OF = {
     "useD1InventoryCount.ts": "D1TabInventoryCount.vue",
-    "useD1SamplingVouching.ts": "D1TabSamplingVouching.vue",
+    # 宿主已改名为「凭证检查」页签（D1TabSamplingVouching.vue 不再存在）
+    "useD1SamplingVouching.ts": "D1TabVoucherCheck.vue",
 }
 
 #: 向后兼容别名（旧判据名），指向类 ② —— 类 ① 已修完故不再单列。

@@ -155,6 +155,9 @@ async def test_d1_notes_receivable_pbt():
     wp_id = str(wp_row.id)
     project_id = str(wp_row.project_id)
 
+    # 🔴 只清理本测试写过的条目：原先按 `item_id LIKE 'D1-%'` 删整张底稿的 D1 条目，而底稿是 `LIMIT 1` 随便取的，
+    #    碰上真实 D1 底稿就会删掉审计师录入的数据
+    written: set[str] = set()
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         try:
@@ -164,6 +167,7 @@ async def test_d1_notes_receivable_pbt():
             # ═══════════════════════════════════════════════════════════════════
             for i in range(5):
                 items = _generate_round_trip_batch()
+                written.update(item["item_id"] for item in items)
 
                 # PUT: save items
                 resp = await client.put(
@@ -212,6 +216,7 @@ async def test_d1_notes_receivable_pbt():
             for i in range(5):
                 conclusion = random.choice(VALID_D1_CONCLUSIONS)
                 item_id = _random_d1_item_id()
+                written.add(item_id)
 
                 resp = await client.put(
                     f"/api/workpapers/{wp_id}/checklist-responses",
@@ -232,6 +237,7 @@ async def test_d1_notes_receivable_pbt():
             for i in range(5):
                 conclusion = random.choice(INVALID_D1_CONCLUSIONS)
                 item_id = _random_d1_item_id()
+                written.add(item_id)  # 预期 422 不落库；万一落了也一并清掉
 
                 resp = await client.put(
                     f"/api/workpapers/{wp_id}/checklist-responses",
@@ -252,6 +258,7 @@ async def test_d1_notes_receivable_pbt():
             # ═══════════════════════════════════════════════════════════════════
             for i in range(5):
                 item_id = _random_d1_item_id()
+                written.add(item_id)
 
                 resp = await client.put(
                     f"/api/workpapers/{wp_id}/checklist-responses",
@@ -272,9 +279,9 @@ async def test_d1_notes_receivable_pbt():
             )
             try:
                 async with cleanup_engine.begin() as conn:
-                    await conn.execute(text(
-                        "DELETE FROM checklist_responses "
-                        "WHERE wp_id = :wp_id AND item_id LIKE 'D1-%%'"
-                    ), {"wp_id": wp_id})
+                    for item_id in sorted(written):
+                        await conn.execute(text(
+                            "DELETE FROM checklist_responses WHERE wp_id = :wp_id AND item_id = :item_id"
+                        ), {"wp_id": wp_id, "item_id": item_id})
             finally:
                 await cleanup_engine.dispose()

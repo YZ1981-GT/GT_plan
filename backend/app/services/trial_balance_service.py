@@ -307,7 +307,20 @@ class TrialBalanceService:
             self.db.add_all(new_rows)
 
         await self.db.flush()
+        await self._record_provenance(project_id, year, company_code, account_codes, ("unadjusted",), "recalc_unadjusted")
         return _income_expense_fallback
+
+    async def _record_provenance(
+        self, project_id: UUID, year: int, company_code: str, account_codes: list[str] | None,
+        components: tuple[str, ...], trigger: str,
+    ) -> None:
+        """值来源入库（spec formula-hub-data-chain-closure R2）；保存点隔离，失败不影响重算。"""
+        from app.services.formula_hub.value_provenance import record_tb_components
+
+        await record_tb_components(
+            self.db, project_id, year, company_code=company_code, account_codes=account_codes,
+            components=components, trigger=trigger,
+        )
 
     # ------------------------------------------------------------------
     # 调整列重算
@@ -414,6 +427,9 @@ class TrialBalanceService:
                 row.aje_adjustment = sign * vals["aje"]
 
         await self.db.flush()
+        await self._record_provenance(
+            project_id, year, company_code, sorted(codes_to_update), ("aje", "rje"), "recalc_adjustments",
+        )
 
     # ------------------------------------------------------------------
     # 审定数重算
@@ -451,6 +467,7 @@ class TrialBalanceService:
             )
 
         await self.db.flush()
+        await self._record_provenance(project_id, year, company_code, account_codes, ("audited",), "recalc_audited")
 
     # ------------------------------------------------------------------
     # 全量重算

@@ -55,7 +55,18 @@ export interface I1AdjudicationRow {
   audited: number             // 审定数（公式列）
   isSubtotal?: boolean        // 小计行标记
   isEditable?: boolean        // 可编辑标记
+  /** 明细表 I1-2 关联字段（后端 formula_hub.table_linkage 写入，spec formula-hub-data-chain-closure R5）：只读、原样保留 */
+  detailAudited?: number
+  detailUnadjusted?: number
+  detailBegin?: number
+  detailDiff?: number
+  detailMissing?: boolean
 }
+
+/** 后端关联写入、前端原样保留的字段（保存时不能丢） */
+const LINKAGE_FIELDS = [
+  'detailAudited', 'detailUnadjusted', 'detailBegin', 'detailIncrease', 'detailDecrease', 'detailDiff', 'detailMissing',
+] as const
 
 /** 四、净值（按分类 + 变动额/率，对齐 Excel） */
 export interface I1NetValueRow {
@@ -258,6 +269,14 @@ export function useI1Adjudication(
   }
 
   function _normalizeRow(raw: any): I1AdjudicationRow {
+    const row = _baseRow(raw)
+    for (const field of LINKAGE_FIELDS) {
+      if (raw[field] !== undefined) (row as any)[field] = raw[field]
+    }
+    return row
+  }
+
+  function _baseRow(raw: any): I1AdjudicationRow {
     return {
       rowId: raw.rowId ?? `row-${Math.random().toString(36).slice(2, 10)}`,
       category: raw.category ?? '',

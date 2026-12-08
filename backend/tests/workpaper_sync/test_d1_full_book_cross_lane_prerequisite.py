@@ -44,6 +44,10 @@ _REPO = Path(__file__).resolve().parents[3]
 _SYNC = _REPO / "backend" / "app" / "services" / "workpaper_sync"
 _CONTRACTS = _SYNC / "contracts.py"
 _MUTATION = _SYNC / "content_mutation.py"
+#: roundtrip 豁免的实现住处（v1.0.300 起 `content_mutation._assert_roundtrip_equivalent` 只是薄壳，
+#: 转发给 ``roundtrip_equivalence.assert_roundtrip_equivalent``）
+_ROUNDTRIP = _SYNC / "roundtrip_equivalence.py"
+_ROUNDTRIP_REL = "backend/app/services/workpaper_sync/roundtrip_equivalence.py"
 
 _SYMBOL = "is_template_skeleton_identity"
 
@@ -74,8 +78,18 @@ def calls_symbol(source: str) -> bool:
     return False
 
 
+def _delegates_to_roundtrip(mutation_src: str) -> bool:
+    """content_mutation 是否从 roundtrip_equivalence 导入实现（薄壳转发）。"""
+    for node in ast.walk(ast.parse(mutation_src)):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").endswith("roundtrip_equivalence"):
+            return True
+    return False
+
+
 def _mutation_calls_symbol() -> bool:
-    return calls_symbol(_MUTATION.read_text(encoding="utf-8"))
+    """豁免调用点：实现模块里真调用了符号，且 content_mutation 确实转发到该模块。"""
+    return calls_symbol(_ROUNDTRIP.read_text(encoding="utf-8")) and _delegates_to_roundtrip(
+        _MUTATION.read_text(encoding="utf-8"))
 
 
 def test_cross_lane_prerequisite_is_present_or_explained() -> None:
@@ -91,7 +105,8 @@ def test_cross_lane_prerequisite_is_present_or_explained() -> None:
         f"contracts.py 里应已定义 {_SYMBOL}（managed-row-convergence E3 的产物）"
     )
     assert called, (
-        f"content_mutation.py 里应已调用 {_SYMBOL}（合取放行的第 ① 条件）"
+        f"roundtrip_equivalence.py 里应已调用 {_SYMBOL}（合取放行的第 ① 条件），"
+        "且 content_mutation 转发到该模块"
     )
 
 
@@ -104,8 +119,7 @@ def test_exemption_keeps_fail_closed_shape() -> None:
     """
     if not (_contracts_defines_symbol() and _mutation_calls_symbol()):
         pytest.fail("依赖应已在本检出（上一条已断言）—— 此处不应再触发")
-    src = _MUTATION.read_text(encoding="utf-8")
-    i = src.find(_SYMBOL, src.find("def "))
+    src = _ROUNDTRIP.read_text(encoding="utf-8")
     # 取调用点附近的代码（不含前面那一大段说明注释）
     call_idx = -1
     for node in ast.walk(ast.parse(src)):
@@ -194,13 +208,14 @@ def _dependency_is_on_head() -> bool:
     mutation_src = _head_source(
         "backend/app/services/workpaper_sync/content_mutation.py"
     )
-    if contracts_src is None or mutation_src is None:
+    roundtrip_src = _head_source(_ROUNDTRIP_REL)
+    if contracts_src is None or mutation_src is None or roundtrip_src is None:
         return False
     defined = any(
         isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == _SYMBOL
         for n in ast.parse(contracts_src).body
     )
-    return defined and calls_symbol(mutation_src)
+    return defined and calls_symbol(roundtrip_src) and _delegates_to_roundtrip(mutation_src)
 
 
 def upgrade_verdict(landed: bool, has_skip: bool) -> str | None:

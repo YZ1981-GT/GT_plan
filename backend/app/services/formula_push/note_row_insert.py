@@ -43,14 +43,22 @@ def insert_missing_rows(
     if _projection_key(table_data, table) is None:
         return []
     titles = table_titles(template_type, section, table_name)
-    if not titles:
-        return []
     added: list[str] = []
     for r in data_rows:
         if r.get("match_total") or not _has_value(r, fields):
             continue
         labels = [r.get("note_label"), r.get("label")]
         if note_writer.find_row(table.rows, [str(x) for x in labels if x]) is not None:
+            continue
+        if r.get("dynamic_row") and r.get("note_label"):
+            # 底稿里按实际内容增减的行（如 D1 主表的票据种类「信用证」）：模板里没有也插，放在第一个合计行之前。
+            # 不插的话合计按附注已有行重算会漏掉这一行，离屏同步带上该行后，推送写定的合计格又把错数写回去。
+            at = next((i for i, row in enumerate(table.rows) if isinstance(row, Mapping) and row.get("is_total")),
+                      len(table.rows))
+            table.rows.insert(at, {"label": str(r["note_label"])})
+            added.append(str(r["note_label"]))
+            continue
+        if not titles:
             continue
         title = match_title(titles, labels)
         if title is None or note_writer.find_row(table.rows, [title]) is not None:

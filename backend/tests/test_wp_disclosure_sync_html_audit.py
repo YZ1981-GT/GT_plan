@@ -64,6 +64,17 @@ class FakeDB:
     async def rollback(self):
         pass
 
+    def begin_nested(self):
+        """审计写入放在保存点里（best_effort）：给一个什么都不做的保存点。"""
+        class _Savepoint:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        return _Savepoint()
+
 
 # ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -155,8 +166,7 @@ class TestAuditLogWriteVerification:
         with patch.object(service, '_get_section_mapping', new=AsyncMock(return_value=mapping)), \
              patch.object(service, '_get_note', new=AsyncMock(return_value=existing_note)), \
              patch.object(service, '_broadcast_synced', MagicMock()), \
-             patch('app.models.audit_log_models.AuditLogEntry') as MockEntry:
-            MockEntry.return_value = MagicMock()
+             patch('app.services.audit_log_helper.append_audit_log', new=AsyncMock()) as append:
             result = await service.sync_from_html(
                 fake_db, wp_id=wp_id, sheet_name="存货附注C",
                 sub_table_data={"st1": [{"v": 1}]},
@@ -164,14 +174,16 @@ class TestAuditLogWriteVerification:
             )
 
         assert result["success"] is True
-        MockEntry.assert_called_once()
-        kwargs = MockEntry.call_args[1]
-        assert kwargs["user_id"] == user.id
-        assert kwargs["action_type"] == "disclosure_sync_update"
-        assert kwargs["object_type"] == "disclosure_note"
-        assert kwargs["payload"]["wp_id"] == str(wp_id)
-        assert kwargs["payload"]["section_id"] == section_id
-        assert kwargs["payload"]["source"] == "workpaper_html"
+        # 审计写入方是 audit_log_helper.append_audit_log（ADR-ALC-07/08 收口，取代直接 new AuditLogEntry）
+        append.assert_awaited_once()
+        db_arg, entry = append.await_args.args
+        assert db_arg is fake_db
+        assert entry["user_id"] == user.id
+        assert entry["action"] == "disclosure_sync_update"
+        assert entry["resource_type"] == "disclosure_note"
+        assert entry["details"]["wp_id"] == str(wp_id)
+        assert entry["details"]["section_id"] == section_id
+        assert entry["details"]["source"] == "workpaper_html"
 
     @pytest.mark.asyncio
     async def test_audit_log_failure_does_not_block_sync(self):

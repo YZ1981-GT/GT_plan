@@ -411,3 +411,31 @@ async def test_tier_a_full_rebuild_fires(enq):
     await triggers.on_trial_balance_updated(tb(None))
     assert len(enq.enqueued) == 1
     assert triggers._matching_codes(None) is None, "全量重算没有选中集合"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed, expect_enqueue", [
+    (["D1-disc-movement-rows"], True),
+    (["D1-adj-rows"], False),
+    ([], False),
+], ids=["disc-written", "other-item", "nothing"])
+async def test_workpaper_saved_disclosure_write_enqueues_note_refresh(enq, monkeypatch, changed, expect_enqueue):
+    """推送写了披露子表 ⇒ 同次推送的附注读的是写前值，排一次附注离屏刷新（复盘 D1 缺陷 3）。"""
+    async def push_with_result(*a, **kw):
+        enq.pushed.append((a, kw))
+        return types.SimpleNamespace(changed_items=changed)
+
+    monkeypatch.setattr(triggers, "_push", push_with_result)
+    await triggers.on_workpaper_saved(saved(wp_code="D1"))
+    assert len(enq.pushed) == 1
+    assert enq.enqueued == ([(PID, 2025, "WORKPAPER_SAVED")] if expect_enqueue else [])
+    assert enq.woken == (["platform_job_worker"] if expect_enqueue else [])
+
+
+@pytest.mark.asyncio
+async def test_enqueue_note_refresh_failure_is_swallowed(enq):
+    enq.result = RuntimeError("队列不可用")
+    assert await triggers.enqueue_note_refresh(PID, 2025, actor_id=None, source_event="WORKPAPER_SAVED") is False
+    enq.result = {"job_id": None, "error": "找不到授权主体"}
+    assert await triggers.enqueue_note_refresh(PID, 2025, actor_id=None, source_event="WORKPAPER_SAVED") is False
+    assert enq.woken == []

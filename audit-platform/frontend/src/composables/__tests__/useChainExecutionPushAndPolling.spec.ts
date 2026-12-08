@@ -1,23 +1,12 @@
 /**
- * useChainExecution：一键生成链路的「公式推送」步与断线后的轮询。
+ * useChainExecution：一键生成链路（spec formula-hub-data-chain-closure R1.5 起改为公式管理数据中枢的耐久刷新任务）。
  *
- * 1. 链路末尾加了公式推送：完成后提示写入 / 未变化 / 跳过与最主要的跳过原因（只报「写入 0 项」像是推送坏了）。
- * 2. SSE 断开后链路仍在跑：原实现查一次没结束就把 executing 置 false（按钮恢复、进度消失），现在持续轮询到结束。
+ * 1. 提交 `execute-full-chain` 只建任务，进度按 job_id 轮询 `/formula-hub/refresh/{job_id}`，直到终态才结束
+ *    （原 SSE 进度流在 execution_id 赋值前就丢事件，前端只能靠轮询，现在轮询是唯一通路）。
+ * 2. 结束时按「公式推送」「生成底稿」步结果单独提示（只报「写入 0 项」会让人以为推送坏了）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-
-class FakeConn {
-  static all: FakeConn[] = []
-  msg: ((d: any, e?: string) => void) | null = null
-  err: ((e: any) => void) | null = null
-  closed = false
-  constructor(public url: string) { FakeConn.all.push(this) }
-  onMessage(h: (d: any, e?: string) => void) { this.msg = h }
-  onError(h: (e: any) => void) { this.err = h }
-  close() { this.closed = true }
-}
-vi.mock('@/utils/sse', () => ({ createSSE: (url: string) => new FakeConn(url) }))
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }))
 vi.mock('@/services/apiProxy', () => ({ api: { post: (...a: any[]) => post(...a), get: (...a: any[]) => get(...a) } }))
@@ -31,9 +20,13 @@ const PUSH_SUMMARY = {
   top_skip_reasons: [{ reason: '附注尚未生成「八、9 其他应收款」章节', count: 80 }],
 }
 
+function job(status: string, steps: Record<string, any> = {}, extra: Record<string, any> = {}) {
+  return { job: { job_id: 'job-1', status, stage: extra.stage ?? null, error_message: extra.error ?? null,
+    result_ref: status === 'running' ? null : { status: extra.chain ?? 'completed', steps, total_duration_ms: 99 } } }
+}
+
 beforeEach(() => {
-  FakeConn.all = []
-  post.mockReset().mockResolvedValue({ execution_id: 'exec-1', status: 'running', steps: {} })
+  post.mockReset().mockResolvedValue({ execution_id: 'job-1', job_id: 'job-1', status: 'queued', steps: {} })
   get.mockReset()
   for (const k of ['success', 'warning', 'error', 'info'] as const) vi.mocked(ElMessage[k]).mockClear()
 })
@@ -54,44 +47,64 @@ describe('公式推送步', () => {
     expect(summarizePushStep(null)).toBe('')
   })
 
-  it('链路结束时按推送步结果单独提示', async () => {
+  it('任务结束时按推送步结果单独提示', async () => {
+    get.mockResolvedValueOnce(job('succeeded', { push_formulas: { status: 'completed', summary: PUSH_SUMMARY } }))
     const c = useChainExecution(ref('p1'))
     await c.executeFullChain(2025)
-    FakeConn.all[0].msg!({ step: 'push_formulas', status: 'completed', summary: PUSH_SUMMARY }, 'step_completed')
-    FakeConn.all[0].msg!({ results: { push_formulas: { summary: PUSH_SUMMARY } } }, 'chain_completed')
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
     const [arg] = vi.mocked(ElMessage.info).mock.calls.at(-1)!
     expect(String((arg as any).message)).toContain('公式推送：写入 0 项，未变化 131 项')
+    expect(get.mock.calls[0][0]).toBe('/api/projects/p1/formula-hub/refresh/job-1')
   })
 })
 
-describe('SSE 断开后的轮询', () => {
-  it('链路仍在跑时持续轮询、保持执行中，直到拿到终态', async () => {
+describe('刷新任务轮询', () => {
+  it('任务仍在跑时持续轮询、保持执行中，直到拿到终态', async () => {
     vi.useFakeTimers()
     get
-      .mockResolvedValueOnce([])  // 执行记录还没落库
-      .mockResolvedValueOnce([{ id: 'exec-1', status: 'running' }])
-      .mockResolvedValueOnce([{ id: 'exec-1', status: 'completed', steps: { push_formulas: { status: 'completed', summary: PUSH_SUMMARY } } }])
+      .mockResolvedValueOnce(job('queued'))
+      .mockResolvedValueOnce(job('running', {}, { stage: 'recalc_tb' }))
+      .mockResolvedValueOnce(job('succeeded', { recalc_tb: { status: 'completed', duration_ms: 12 },
+        push_formulas: { status: 'completed', summary: PUSH_SUMMARY } }))
     const c = useChainExecution(ref('p1'))
     await c.executeFullChain(2025)
-    FakeConn.all[0].err!(new Error('断开'))
-
-    await vi.advanceTimersByTimeAsync(2000)   // 第一次查：没落库
+    await vi.advanceTimersByTimeAsync(0)
     expect(c.executing.value).toBe(true)
-    await vi.advanceTimersByTimeAsync(3000)   // 第二次查：running
-    expect(c.executing.value).toBe(true)
-    await vi.advanceTimersByTimeAsync(3000)   // 第三次查：completed
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(c.stepStates.value.find((s) => s.key === 'recalc_tb')?.status).toBe('running')
+    await vi.advanceTimersByTimeAsync(3000)
     expect(c.executing.value).toBe(false)
     expect(get).toHaveBeenCalledTimes(3)
-    expect(c.stepStates.value.find((s) => s.key === 'push_formulas')?.status).toBe('completed')
+    expect(c.stepStates.value.find((s) => s.key === 'recalc_tb')?.durationMs).toBe(12)
+    expect(c.totalDurationMs.value).toBe(99)
+  })
+
+  it('任务整体失败：未结束的步骤标失败并带原因', async () => {
+    get.mockResolvedValueOnce({ job: { job_id: 'job-1', status: 'failed', error_message: '本项目本年度正在刷新', result_ref: null } })
+    const c = useChainExecution(ref('p1'))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    expect(c.stepStates.value.every((s) => s.status === 'failed' && s.error === '本项目本年度正在刷新')).toBe(true)
+    expect(ElMessage.error).toHaveBeenCalled()
+  })
+
+  it('「生成底稿」步的回执单独提示，失败的编码与原因写进提示', async () => {
+    const summary = { created: 1, created_codes: ['E1'], failures: [{ wp_code: 'A1', error: '模板文件被占用' }], header_unfilled: 1 }
+    get.mockResolvedValueOnce(job('succeeded', { generate_workpapers: { status: 'completed', summary } }))
+    const c = useChainExecution(ref('p1'))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    const messages = vi.mocked(ElMessage.warning).mock.calls.map(([a]) => String((a as any)?.message ?? a))
+    const receipt = messages.find((m) => m.startsWith('生成底稿：'))
+    expect(receipt).toContain('1 个编码生成失败：A1（模板文件被占用）')
   })
 
   it('组件卸载（cleanup）后不再继续轮询', async () => {
     vi.useFakeTimers()
-    get.mockResolvedValue([{ id: 'exec-1', status: 'running' }])
+    get.mockResolvedValue(job('running'))
     const c = useChainExecution(ref('p1'))
     await c.executeFullChain(2025)
-    FakeConn.all[0].err!(new Error('断开'))
-    await vi.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(3000)
     const calls = get.mock.calls.length
     c.cleanup()
     await vi.advanceTimersByTimeAsync(30000)

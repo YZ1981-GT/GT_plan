@@ -172,6 +172,11 @@ from app.models.formula_push_models import (  # noqa: F401
     FormulaPushRun,
     FormulaPushState,
 )
+# 试算表 / 调整分录 / 底稿格的值来源（迁移 V285）
+from app.models.formula_value_models import (  # noqa: F401
+    FormulaValueProvenance,
+    FormulaValueRun,
+)
 # 合并推送运行记录 / 合并附注单元格公式（迁移 V172）
 from app.models.consol_push_models import (  # noqa: F401
     ConsolNoteFormula,

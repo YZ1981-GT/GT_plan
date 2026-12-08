@@ -50,6 +50,13 @@ export interface UseAdjudicationBringInOptions {
   updateCell: (rowKey: string, field: any, value: number) => void
   /** 取当前审定合计（事件 auditedAmount） */
   totalAudited: () => number
+  /**
+   * 已带入过的分录组（台账），不再列出（可选）。D1 由后端公式中枢自动带入分配无歧义的已审批调整，
+   * 并在 `D1-adj-central-applied` 记台账；弹窗再列出就会重复带入（spec formula-hub-data-chain-closure）。
+   */
+  excludeGroupIds?: () => readonly string[]
+  /** 手工带入后回调（记台账用，可选）：本次弹窗里的全部分录组 + 分配结果 */
+  onApplied?: (groupIds: string[], allocations: AdjudicationAllocation[]) => void
 }
 
 export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
@@ -64,8 +71,15 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
     (opts.rows.value as AdjudicationRowLike[]).map((r) => ({ rowKey: r.rowKey, name: r.name })),
   )
 
+  /** 去掉台账里已带入的分录组 */
+  function dropApplied(): void {
+    const done = new Set(opts.excludeGroupIds?.() ?? [])
+    if (done.size) adjPull.matches.value = adjPull.matches.value.filter((m) => !done.has(m.entry_group_id))
+  }
+
   async function open(): Promise<void> {
     await adjPull.load()
+    dropApplied()
     if (!adjPull.matches.value.length) {
       ElMessage.info(`未找到命中${unwrap(opts.subjectLabel)}的调整分录`)
       return
@@ -90,6 +104,7 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
       auditedAmount: opts.totalAudited(),
       timestamp: Date.now(),
     })
+    opts.onApplied?.(adjPull.matches.value.map((m) => m.entry_group_id), payload.allocations)
     ElMessage.success('已带入调整分录，审定数已更新并联动披露/附注')
   }
 
@@ -97,7 +112,7 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
   const pendingCount = computed(() => adjPull.matches.value.length)
 
   // 挂载时静默加载匹配数（供 banner 立即显示，不弹 message）
-  onMounted(() => { adjPull.load().catch(() => {}) })
+  onMounted(() => { adjPull.load().then(dropApplied).catch(() => {}) })
 
   return { adjPull, visible, rowOptions, open, apply, pendingCount }
 }

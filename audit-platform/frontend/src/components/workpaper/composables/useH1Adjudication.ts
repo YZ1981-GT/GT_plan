@@ -46,7 +46,19 @@ export interface AdjudicationRow {
   audited: number
   isSubtotal?: boolean
   isEditable?: boolean
+  /**
+   * 明细表关联字段（后端 formula_hub.table_linkage 写入，spec formula-hub-data-chain-closure R5）：
+   * H1-2 同分类明细合计（审定口径 / 未审 / 期初）、审定数与明细之差、明细里已无此分类。前端只读展示、原样保留。
+   */
+  detailAudited?: number
+  detailUnadjusted?: number
+  detailBegin?: number
+  detailDiff?: number
+  detailMissing?: boolean
 }
+
+/** 后端关联写入、前端原样保留的字段（保存时不能丢） */
+const LINKAGE_FIELDS = ['detailAudited', 'detailUnadjusted', 'detailBegin', 'detailDiff', 'detailMissing'] as const
 
 /** 净值行（按分类派生：原值−折旧−减值） */
 export interface NetValueRow {
@@ -224,6 +236,9 @@ export function useH1Adjudication(
       audited: Number(raw.audited) || 0,
       isSubtotal: false,
       isEditable: raw.isEditable ?? true,
+    }
+    for (const field of LINKAGE_FIELDS) {
+      if (raw[field] !== undefined) (row as any)[field] = raw[field]
     }
     _recalcRow(row, prefix === 'c')
     return row

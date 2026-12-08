@@ -52,6 +52,7 @@ function payloadBranch(variant: keyof typeof TABS): string {
 /** 去注释：守卫注释里会写反例，不剥离会误报（J1 接线守卫首版即因此） */
 function stripComments(src: string): string {
   return src
+    .replace(/\r\n/g, '\n') // Windows 检出是 CRLF，下面按 '\n}\n' 切函数体
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1')
 }

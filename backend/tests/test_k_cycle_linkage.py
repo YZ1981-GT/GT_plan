@@ -111,11 +111,15 @@ class TestTask39ConfirmationHub:
         assert _WP_CODE_OVERRIDE["K0"] == "confirmation-hub"
 
     def test_k0_sub_codes_are_d_form_table(self):
-        """K0-1~K0-5 函证辅助表映射为 d-form-table。"""
-        for i in range(1, 6):
-            code = f"K0-{i}"
-            assert _WP_CODE_OVERRIDE[code] == "d-form-table", (
-                f"{code} 应为 d-form-table，实际为 '{_WP_CODE_OVERRIDE[code]}'"
+        """K0-1~K0-5 函证辅助表映射为函证专用组件（与 E0 / F0 同一组；原通用 d-form-table 已替换）。"""
+        expected = {
+            "K0-1": "confirmation-summary", "K0-2": "confirmation-entity-verify",
+            "K0-3": "confirmation-followup", "K0-4": "confirmation-diff-reconcile",
+            "K0-5": "confirmation-alternative-k05",
+        }
+        for code, ct in expected.items():
+            assert _WP_CODE_OVERRIDE[code] == ct, (
+                f"{code} 应为 {ct}，实际为 '{_WP_CODE_OVERRIDE[code]}'"
             )
 
 

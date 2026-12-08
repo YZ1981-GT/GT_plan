@@ -45,7 +45,8 @@ _PL_PREFIX = "6"
 
 #: D1 分类快照 item_id（与前端 useD1DetailCategory.ts STORAGE_KEY 一致）
 _D1_CAT_ROWS_KEY = "D1-cat-rows"
-#: D1 坏账按票据种类快照 item_id（与前端 d1AdjudicationModel.ts D1_BD_NOTETYPE_KEY 一致）
+#: D1 坏账按票据种类快照 item_id（与前端 d1AdjudicationModel.ts D1_BD_NOTETYPE_KEY 一致）；
+#: 取数不读它 —— 坏账按票据种类由 D1-4 明细行现算（``linkage_d1.derive_note_type_rows``）
 _D1_BD_NOTETYPE_KEY = "D1-bd-notetype-rows"
 
 #: 固定行 rowId → 稳定 slug（与前端 d1CategorySlug 同构）
@@ -159,149 +160,40 @@ def _d1_category_slug(row_id: str, category: str = "") -> str:
     return f"c-{safe}" if safe else ""
 
 
-def _d1_note_rows_from_entries(entries: Mapping[str, Any]) -> list[dict]:
-    """从 D1 entries 快照构建六字段附注行。
+def _d1_responses(entries: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """推送叠加层 ``{item_id: remark}`` → D1 模型的 responses 形态。"""
+    return {k: {"remark": v, "conclusion": None} for k, v in entries.items()}
 
-    读 ``D1-cat-rows``（分类明细 → 余额/balance）和 ``D1-bd-notetype-rows``
-    （坏账按票据种类 → 坏账准备/provision），按 slug 聚合后计算六字段。
 
-    分类快照公式（与前端 ``recalcRow`` + ``readD1CategoryAmounts`` 同口径，即模板 D1-2 ``H = B + F - G``）：
-    - ``priorAudited = priorUnadjusted + priorAje + priorRje``
-    - ``currentUnadjusted = priorUnadjusted + currentIncrease - currentDecrease``
-      （期初**未审**起算；原用期初审定，有期初调整时附注期末余额多一个期初调整额 ——
-      spec oo-writeback-template-parity-closure R2）
-    - ``currentAudited = currentUnadjusted + currentAje + currentRje``
-    → ``end_balance = currentAudited``，``prior_balance = priorAudited``
+def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe") -> list[dict]:
+    """D1 附注主表六字段行：与披露表主表同一来源（审定表 D1-1 模型 ``readD1AdjudicationTotals`` 的后端移植）。
 
-    坏账按票据种类公式（``readD1BadDebtByNoteType`` 同口径）：
-    - ``priorAudited = priorUnadjusted + priorAje + priorRje``
-    - ``currentAudited = currentUnadjusted + currentAje + currentRje``
-    → ``end_provision = currentAudited``，``prior_provision = priorAudited``
-
-    账面价值 = 余额 - 坏账准备（有任一侧缺失则不计算，标 unresolved）。
+    原先直接读 D1-2 明细与 D1-4 按票据种类小计，审定表上录的调整（AJE / RJE 人工覆盖）进不了附注，且与离屏同步
+    写出的主表不一致（推送拥有格会盖掉同步值）。现在两条路径同读审定表：余额 = 原值审定数、坏账准备 = 坏账审定数、
+    账面价值 = 二者之差；审定表没有数时取披露表手工 / 导入的主表。全零行不出（与同步时的「按实际内容出行」一致）。
     """
-    cat_raw = entries.get(_D1_CAT_ROWS_KEY)
-    bd_raw = entries.get(_D1_BD_NOTETYPE_KEY)
+    from app.services.formula_hub.d1_disclosure_extract import summary_rows
 
-    cat_rows = _safe_json_array(cat_raw)
-    bd_rows = _safe_json_array(bd_raw)
-
-    has_cat = len(cat_rows) > 0
-    has_bd = len(bd_rows) > 0
-
-    if not has_cat and not has_bd:
+    rows = summary_rows(_d1_responses(entries), variant if variant in ("soe", "listed") else "soe")
+    if not rows:
         return []
-
-    # ── 聚合分类数据（余额） ──────────────────────────────────────────
-    # slug → {end_balance, prior_balance}
-    cat_by_slug: dict[str, dict[str, float]] = {}
-    slug_labels: dict[str, str] = {}  # slug → 中文标签（取第一次出现的 category 名）
-    slug_order: list[str] = []  # 保持插入顺序
-
-    for row in cat_rows:
-        row_id = str(row.get("rowId", ""))
-        category = str(row.get("category", ""))
-        slug = _d1_category_slug(row_id, category)
-        if not slug:
-            continue
-
-        prior_unadj = _safe_float(row.get("priorUnadjusted"))
-        prior_aje = _safe_float(row.get("priorAje"))
-        prior_rje = _safe_float(row.get("priorRje"))
-        prior_audited = prior_unadj + prior_aje + prior_rje
-
-        cur_increase = _safe_float(row.get("currentIncrease"))
-        cur_decrease = _safe_float(row.get("currentDecrease"))
-        cur_unadj = prior_unadj + cur_increase - cur_decrease
-        cur_aje = _safe_float(row.get("currentAje"))
-        cur_rje = _safe_float(row.get("currentRje"))
-        cur_audited = cur_unadj + cur_aje + cur_rje
-
-        if slug in cat_by_slug:
-            cat_by_slug[slug]["end_balance"] += cur_audited
-            cat_by_slug[slug]["prior_balance"] += prior_audited
-        else:
-            cat_by_slug[slug] = {"end_balance": cur_audited, "prior_balance": prior_audited}
-            slug_order.append(slug)
-
-        if slug not in slug_labels:
-            slug_labels[slug] = category or _D1_SLUG_LABELS.get(slug, slug)
-
-    # ── 聚合坏账数据（坏账准备） ──────────────────────────────────────
-    # slug → {end_provision, prior_provision}
-    bd_by_slug: dict[str, dict[str, float]] = {}
-
-    for row in bd_rows:
-        row_id = str(row.get("rowId", ""))
-        note_type = str(row.get("noteType", row.get("category", "")))
-        slug = _d1_category_slug(row_id, note_type)
-        if not slug:
-            continue
-
-        prior_unadj = _safe_float(row.get("priorUnadjusted"))
-        prior_aje = _safe_float(row.get("priorAje"))
-        prior_rje = _safe_float(row.get("priorRje"))
-        prior_audited = prior_unadj + prior_aje + prior_rje
-
-        cur_unadj = _safe_float(row.get("currentUnadjusted"))
-        cur_aje = _safe_float(row.get("currentAje"))
-        cur_rje = _safe_float(row.get("currentRje"))
-        cur_audited = cur_unadj + cur_aje + cur_rje
-
-        if slug in bd_by_slug:
-            bd_by_slug[slug]["end_provision"] += cur_audited
-            bd_by_slug[slug]["prior_provision"] += prior_audited
-        else:
-            bd_by_slug[slug] = {"end_provision": cur_audited, "prior_provision": prior_audited}
-
-        # 坏账行可能有分类没有的 slug（虽罕见），补进顺序
-        if slug not in slug_labels:
-            slug_labels[slug] = note_type or _D1_SLUG_LABELS.get(slug, slug)
-        if slug not in slug_order:
-            slug_order.append(slug)
-
-    # ── 组装六字段行 ──────────────────────────────────────────────────
+    fields = ("end_balance", "end_provision", "end_book_value", "prior_balance", "prior_provision", "prior_book_value")
+    source = ("endBalance", "endProvision", "endBookValue", "priorBalance", "priorProvision", "priorBookValue")
     result: list[dict] = []
-    for slug in slug_order:
-        cat = cat_by_slug.get(slug)
-        bd = bd_by_slug.get(slug)
-        label = slug_labels.get(slug, slug)
-
-        end_balance = cat["end_balance"] if cat else None
-        prior_balance = cat["prior_balance"] if cat else None
-        end_provision = bd["end_provision"] if bd else None
-        prior_provision = bd["prior_provision"] if bd else None
-
-        # 账面价值 = 余额 - 坏账准备；任一侧 None 则 book_value 也 None
-        if end_balance is not None and end_provision is not None:
-            end_book_value = end_balance - end_provision
-        else:
-            end_book_value = None
-        if prior_balance is not None and prior_provision is not None:
-            prior_book_value = prior_balance - prior_provision
-        else:
-            prior_book_value = None
-
-        result.append({
-            "key": f"D1-note-{slug}",
-            "note_label": label,
-            "label": slug,
-            "is_total": False,
-            "is_memo": False,
-            "end_balance": end_balance,
-            "end_balance_resolved": end_balance is not None,
-            "end_provision": end_provision,
-            "end_provision_resolved": end_provision is not None,
-            "end_book_value": end_book_value,
-            "end_book_value_resolved": end_book_value is not None,
-            "prior_balance": prior_balance,
-            "prior_balance_resolved": prior_balance is not None,
-            "prior_provision": prior_provision,
-            "prior_provision_resolved": prior_provision is not None,
-            "prior_book_value": prior_book_value,
-            "prior_book_value_resolved": prior_book_value is not None,
-        })
-
+    for r in rows:
+        values = {f: float(r[s]) for f, s in zip(fields, source)}
+        if all(abs(v) < 0.005 for v in values.values()):
+            continue
+        item: dict[str, Any] = {
+            "key": f"D1-note-{r['slug']}", "note_label": r["category"] or _D1_SLUG_LABELS.get(r["slug"], r["slug"]),
+            "label": r["slug"], "is_total": False, "is_memo": False,
+            # 票据种类随 D1-2 增减（动态行）：附注里没有就补行，合计才对得上试算表
+            "dynamic_row": True,
+        }
+        for f in fields:
+            item[f] = values[f]
+            item[f"{f}_resolved"] = True
+        result.append(item)
     return result
 
 
@@ -334,6 +226,28 @@ def _tb_value(
         return 0.0, False
     raw = bucket.get(column, Decimal("0"))
     return float(raw), True
+
+
+def _d1_disclosure_target(rule: PushRule, entries: Mapping[str, Any], sources: TierASources,
+                          addr: str) -> tuple[list[WorkpaperTarget], list[TargetSkip]]:
+    """D1 披露表子表：从 D1 其他底稿取数（``formula_hub.d1_disclosure_extract``）。只写本项目附注模板那一版。"""
+    from app.services.formula_hub.d1_disclosure_extract import canonical_current, disclosure_value
+
+    params = rule.source.params_map
+    variant, table = str(params.get("variant") or ""), str(params.get("table") or "")
+    labels = {"soe": "国企", "listed": "上市"}
+    if sources.template_type not in labels:
+        return [], [TargetSkip(rule.rule_id, addr, "项目未设置附注模板类型（国企 / 上市），不知道写哪一版披露表")]
+    if sources.template_type != variant:
+        return [], [TargetSkip(rule.rule_id, addr,
+                               f"本项目附注为{labels[sources.template_type]}模板，不写{labels.get(variant, variant)}版披露表")]
+    value, reason = disclosure_value(table, _d1_responses(entries), variant)
+    if value is None:
+        return [], [TargetSkip(rule.rule_id, addr, f"{reason}，披露表保持手工填写")]
+    return [WorkpaperTarget(
+        rule_id=rule.rule_id, policy=rule.policy, addr_id=addr, item_id=rule.target.item_id,
+        formula_value=value, current_value=canonical_current(table, entries.get(rule.target.item_id)),
+    )], []
 
 
 class TierAAnchorBinding:
@@ -377,10 +291,12 @@ class TierAAnchorBinding:
         if target.domain != "workpaper":
             raise ValueError(f"{rule.rule_id} 不是底稿目标")
         kind = rule.source.kind
+        addr = workpaper_addr_id(self.wp_code, target.sheet_code, target.item_id)
+        if kind == "derivation" and self.wp_code == "D1" and rule.source.name == "d1_disclosure":
+            return _d1_disclosure_target(rule, entries, sources, addr)
         if kind != "formula":
             raise ValueError(f"{rule.rule_id}: Tier A 只支持 formula 来源，收到 {kind!r}")
 
-        addr = workpaper_addr_id(self.wp_code, target.sheet_code, target.item_id)
         reason = sources.formula.unavailable_reason(rule.source.context_map)
         if reason:
             return [], [TargetSkip(rule.rule_id, addr, reason)]
@@ -399,6 +315,15 @@ class TierAAnchorBinding:
     def apply(self, entries: dict[str, Any], target: WorkpaperTarget, value: Any) -> bool:
         """单值键写入；返回存储值是否改变。"""
         old = entries.get(target.item_id)
+        if isinstance(value, str) and target.item_id.startswith("D1-disc-"):
+            # 披露表子表（规范 JSON 串 / 数值串）：语义相同不写，避免前端改键序或数值写法被当成改动
+            from app.services.formula_hub.d1_disclosure_extract import canonical_current
+
+            table = target.item_id.split("-", 3)[3]
+            if canonical_current(table, old) == value:
+                return False
+            entries[target.item_id] = value
+            return True
         new = "" if value is None else js_number_to_string(float(value))
         entries[target.item_id] = new
         return old != new
@@ -422,7 +347,7 @@ class TierAAnchorBinding:
         """
         # D1 六字段路径：从 entries 读分类 + 坏账快照
         if self.wp_code == "D1" and rule.rule_id == "D1.note.main":
-            rows = _d1_note_rows_from_entries(entries)
+            rows = _d1_note_rows_from_entries(entries, template_type)
             if not rows and self._last_tb_data is not None:
                 # 底稿没打开过（没有分类 / 坏账快照）：按票据种类拆不出来，只把试算表审定数写进「合计」行。
                 # 原先返回空 ⇒ 附注应收票据恒 0（2026-11-30 浏览器实测 八、4，报表 19,046,910.15）
@@ -441,7 +366,16 @@ class TierAAnchorBinding:
         return code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
-        return []
+        if self.wp_code != "D1":
+            return []
+        from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
+
+        responses = _d1_responses(entries)
+        gap = provision_gap(responses)
+        # 审定表 / 附注主表的坏账准备按票据种类取 D1-4「按票据种类小计」（明细行按票据种类求和）；
+        # 有明细行没有票据种类时附注主表坏账与试算表对不上
+        out = [f"D1：{gap}，附注主表坏账准备按此列示，请在 D1-4 明细行选择票据种类"] if gap else []
+        return out + [f"D1：{w}" for w in disclosure_warnings(responses) if w != gap]
 
 
 async def _load_template_type(db: Any, project_id: UUID) -> str | None:
@@ -454,7 +388,7 @@ async def _load_template_type(db: Any, project_id: UUID) -> str | None:
 
 #: 有附注推送规则的 Tier A 科目及其派生名
 _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {
-    "D1": frozenset({"d1_note_main"}),
+    "D1": frozenset({"d1_note_main", "d1_disclosure"}),
     "D2": frozenset({"d2_note_main"}),
     "D3": frozenset({"d3_note_main"}),
     "D4": frozenset({"d4_note_main"}),

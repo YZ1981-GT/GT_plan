@@ -27,7 +27,8 @@ class SourceType(str, Enum):
 
 
 class TargetType(str, Enum):
-    """数据目标类型枚举（与 SourceType 值域一致）。"""
+    """数据目标类型枚举（= SourceType 去掉 ``deliverable``：出品物只作溯源起点，没有指向它的联动，
+    路由解析也不处理它）。"""
     trial_balance = "trial_balance"
     ledger = "ledger"
     audit_sheet = "audit_sheet"
