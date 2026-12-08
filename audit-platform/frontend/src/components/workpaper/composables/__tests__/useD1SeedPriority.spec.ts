@@ -88,14 +88,18 @@ describe('useD1DetailCategory — seed 消费', () => {
       isReadonly: ref(false),
     })
 
-    // 3 行被正确加载
-    expect(rows.value).toHaveLength(3)
+    // seed 3 行 + 模板固定行「财务公司承兑汇票」补位（模板 R11~R13 三个固定行在前，其余种类随后）
+    expect(rows.value.map((r) => r.rowId)).toEqual([
+      'fixed-bank', 'fixed-finance', 'fixed-commercial', 'dynamic-credit-letter',
+    ])
     expect(rows.value[0].category).toBe('银行承兑汇票')
     expect(rows.value[0].currentIncrease).toBe(12460611.29)
-    expect(rows.value[1].category).toBe('商业承兑汇票')
-    expect(rows.value[1].currentIncrease).toBe(7748586.89)
-    expect(rows.value[2].category).toBe('信用证')
-    expect(rows.value[2].isFixed).toBe(false)
+    expect(rows.value[1].category).toBe('财务公司承兑汇票')
+    expect(rows.value[1].currentIncrease).toBe(0)
+    expect(rows.value[2].category).toBe('商业承兑汇票')
+    expect(rows.value[2].currentIncrease).toBe(7748586.89)
+    expect(rows.value[3].category).toBe('信用证')
+    expect(rows.value[3].isFixed).toBe(false)
 
     // 公式字段自动计算：priorAudited = prior + aje + rje
     expect(rows.value[0].priorAudited).toBe(5000000)
@@ -107,7 +111,7 @@ describe('useD1DetailCategory — seed 消费', () => {
     expect(subtotalRow.value.currentIncrease).toBeCloseTo(12460611.29 + 7748586.89 + 0, 2)
   })
 
-  it('无 seed 且无持久化数据时回退默认固定行（银行+商业，全零）', () => {
+  it('无 seed 且无持久化数据时回退模板三个固定行（银行 / 财务公司 / 商业，全零）', () => {
     const allResponses = makeAllResponses({})
 
     const { rows } = useD1DetailCategory({
@@ -118,11 +122,8 @@ describe('useD1DetailCategory — seed 消费', () => {
       isReadonly: ref(false),
     })
 
-    expect(rows.value).toHaveLength(2)
-    expect(rows.value[0].rowId).toBe('fixed-bank')
-    expect(rows.value[0].currentIncrease).toBe(0)
-    expect(rows.value[1].rowId).toBe('fixed-commercial')
-    expect(rows.value[1].currentIncrease).toBe(0)
+    expect(rows.value.map((r) => r.rowId)).toEqual(['fixed-bank', 'fixed-finance', 'fixed-commercial'])
+    expect(rows.value.every((r) => r.currentIncrease === 0)).toBe(true)
   })
 
   it('持久化数据存在时 composable 加载持久化内容（seed 不出现由后端保证）', () => {
@@ -184,8 +185,8 @@ describe('useD1DetailCategory — seed 消费', () => {
       isReadonly: ref(false),
     })
 
-    // 初始：默认空行
-    expect(rows.value).toHaveLength(2)
+    // 初始：模板三个固定行
+    expect(rows.value).toHaveLength(3)
     expect(rows.value[0].currentIncrease).toBe(0)
 
     // 模拟 selfLoad 注入 seed 到 allResponses（GtD1NotesReceivable.selfLoad 的行为）
@@ -223,7 +224,7 @@ describe('useD1DetailCategory — seed 消费', () => {
 
     // watch 触发后重新加载
     expect(rows.value[0].currentIncrease).toBe(9999999)
-    expect(rows.value[1].currentIncrease).toBe(1111111)
+    expect(rows.value.find((r) => r.rowId === 'fixed-commercial')?.currentIncrease).toBe(1111111)
   })
 })
 

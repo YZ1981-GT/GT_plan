@@ -23,13 +23,13 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  *
  * Requirements: 7.1-7.6, 8.1-8.6, 9.1-9.5, 14.1-14.5, 18.1-18.5, 18.7
  */
-import { inject, toRef, ref, type Ref } from 'vue'
+import { computed, inject, toRef, ref, type Ref } from 'vue'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useD1PledgeCheck } from '../composables/useD1PledgeCheck'
 import {
-  NOTE_TYPE_OPTIONS,
   formatNegativeAmount,
   type PledgeRow,
 } from '../composables/d1InspectionFormulas'
@@ -37,6 +37,8 @@ import type { ChecklistItem, ChecklistResponse } from '../composables/useD1FormD
 import GtIndexChip from '../GtIndexChip.vue'
 import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
+import D1CrossCheckBar from './D1CrossCheckBar.vue'
+import { d1PledgeVsMemoCheck } from '../composables/d1DetailCrossChecks'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
 import http from '@/utils/http'
 
@@ -57,6 +59,9 @@ const injectedDisplayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsSt
 
 // 复核对话
 const openReviewDialog = inject<any>('openReviewDialog', null)
+
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
@@ -96,6 +101,9 @@ const {
   },
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
+
+/** D1-12 H18（票据金额合计）↔ D1-7 备查簿「是否质押 = 是」的票据金额。 */
+const memoPledgeCheck = computed(() => d1PledgeVsMemoCheck(props.allResponses, sumNoteAmount.value))
 
 // ─── Formatters ──────────────────────────────────────────────────────────────
 
@@ -535,6 +543,13 @@ const GUIDANCE_TEXTS = [
         <span class="summary-label">质押金额合计：</span>
         <span class="summary-value" v-html="fmtAmount(sumPledgeAmount)" />
       </div>
+
+      <D1CrossCheckBar
+        title="与 D1-7 备查簿核对"
+        :rows="[memoPledgeCheck]"
+        detail-label="本表"
+        reference-label="备查簿已质押"
+      />
 
       <!-- 质押汇总区 -->
       <div class="section-title">质押汇总</div>

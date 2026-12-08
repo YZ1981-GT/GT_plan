@@ -13,10 +13,11 @@ import type { ChecklistResponse } from './useD1FormData'
 export type D1DisclosureApi = ReturnType<typeof useD1Disclosure>
 
 export type BadDebtDisplayRow = {
-  rowKind: 'fixed' | 'hint' | 'individual' | 'summary'
+  rowKind: 'fixed' | 'dynamic' | 'hint' | 'individual' | 'summary'
   rowId: string
   label: string
-  source?: 'single' | 'bank' | 'commercial'
+  /** 来源行：单项 / 组合的票据种类 slug（bank / commercial / c-*） */
+  source?: string
   balance: number
   ratio: number
   provision: number
@@ -40,16 +41,33 @@ export function readD1SectionNotes(
   return next
 }
 
-/** 上市分类展开行（单项 / 其中：/ 单项明细 / 组合 / 其中：/ 银承 / 商承 / 合计），比率按当前金额现算（F4-25 / F4-12） */
+/**
+ * 分类表「按组合计提-{票据种类}」行（每个实际票据种类一行，银承 / 商承在前）：
+ * `{ slug, label, row }`，label 取票据种类名（「按组合计提-」之后的部分）。
+ */
+export function d1PortfolioClassRows(rows: readonly BadDebtClassRowLike[], period: 'end' | 'prior') {
+  const prefix = `class-${period}-portfolio-`
+  return rows
+    .filter((r) => r.rowId.startsWith(prefix))
+    .map((r) => ({
+      slug: r.rowId.slice(prefix.length),
+      label: String(r.label ?? '').replace(/^按组合计提-/, ''),
+      row: r,
+    }))
+}
+
+type BadDebtClassRowLike = { rowId: string; label: string; balance: number; provision: number }
+
+/** 上市分类展开行（单项 / 其中：/ 单项明细 / 组合 / 其中：/ 各票据种类 / 合计），比率按当前金额现算（F4-25 / F4-12） */
 export function buildD1BadDebtDisplayRows(d: D1DisclosureApi, period: 'end' | 'prior'): BadDebtDisplayRow[] {
   const classRows = period === 'end' ? d.classEndRows.value : d.classPriorRows.value
   const total = period === 'end' ? d.classEndTotal.value : d.classPriorTotal.value
   const individuals = period === 'end' ? d.individualEndRows.value : d.individualPriorRows.value
   const single = classRows.find(r => r.rowId === `class-${period}-individual`)
-  const bank = classRows.find(r => r.rowId === `class-${period}-portfolio-bank`)
-  const commercial = classRows.find(r => r.rowId === `class-${period}-portfolio-commercial`)
-  const comboBalance = (bank?.balance || 0) + (commercial?.balance || 0)
-  const comboProvision = (bank?.provision || 0) + (commercial?.provision || 0)
+  // 组合 = 每个实际票据种类一行（银承 / 商承恒在；财务公司承兑汇票、信用证等有就出行）
+  const portfolio = d1PortfolioClassRows(classRows, period)
+  const comboBalance = portfolio.reduce((s, p) => s + (p.row.balance || 0), 0)
+  const comboProvision = portfolio.reduce((s, p) => s + (p.row.provision || 0), 0)
   const comboBookValue = comboBalance - comboProvision
   const comboRatio = ratioOf(comboBalance, total.balance)
   const comboLossRate = ratioOf(comboProvision, comboBalance)
@@ -90,28 +108,18 @@ export function buildD1BadDebtDisplayRows(d: D1DisclosureApi, period: 'end' | 'p
       bookValue: comboBookValue,
     },
     { rowKind: 'hint', rowId: `combo-hint-${period}`, label: '其中：', balance: 0, ratio: 0, provision: 0, lossRate: 0, bookValue: 0 },
-    {
-      rowKind: 'fixed',
-      rowId: `bank-${period}`,
-      label: '银行承兑汇票',
-      source: 'bank',
-      balance: bank?.balance || 0,
-      ratio: ratioOf(bank?.balance || 0, total.balance),
-      provision: bank?.provision || 0,
-      lossRate: ratioOf(bank?.provision || 0, bank?.balance || 0),
-      bookValue: (bank?.balance || 0) - (bank?.provision || 0),
-    },
-    {
-      rowKind: 'fixed',
-      rowId: `commercial-${period}`,
-      label: '商业承兑汇票',
-      source: 'commercial',
-      balance: commercial?.balance || 0,
-      ratio: ratioOf(commercial?.balance || 0, total.balance),
-      provision: commercial?.provision || 0,
-      lossRate: ratioOf(commercial?.provision || 0, commercial?.balance || 0),
-      bookValue: (commercial?.balance || 0) - (commercial?.provision || 0),
-    },
+    ...portfolio.map(({ slug, label, row }) => ({
+      rowKind: (slug === 'bank' || slug === 'commercial' ? 'fixed' : 'dynamic') as BadDebtDisplayRow['rowKind'],
+      // 银承 / 商承沿用原 rowId（附注模板固定行）；其余种类按 slug 区分
+      rowId: `${slug}-${period}`,
+      label,
+      source: slug,
+      balance: row.balance || 0,
+      ratio: ratioOf(row.balance || 0, total.balance),
+      provision: row.provision || 0,
+      lossRate: ratioOf(row.provision || 0, row.balance || 0),
+      bookValue: (row.balance || 0) - (row.provision || 0),
+    })),
     {
       rowKind: 'summary',
       rowId: `total-${period}`,
@@ -151,10 +159,9 @@ export function buildD1SoeClassRows(d: D1DisclosureApi, period: 'end' | 'prior')
   const rows = period === 'end' ? d.classEndRows.value : d.classPriorRows.value
   const total = period === 'end' ? d.classEndTotal.value : d.classPriorTotal.value
   const single = rows.find(r => r.rowId === `class-${period}-individual`)
-  const bank = rows.find(r => r.rowId === `class-${period}-portfolio-bank`)
-  const commercial = rows.find(r => r.rowId === `class-${period}-portfolio-commercial`)
-  const comboBalance = (bank?.balance || 0) + (commercial?.balance || 0)
-  const comboProvision = (bank?.provision || 0) + (commercial?.provision || 0)
+  const portfolio = d1PortfolioClassRows(rows, period)
+  const comboBalance = portfolio.reduce((s, p) => s + (p.row.balance || 0), 0)
+  const comboProvision = portfolio.reduce((s, p) => s + (p.row.provision || 0), 0)
   return [
     {
       rowId: `soe-${period}-single`, label: '按单项计提坏账准备',
@@ -213,6 +220,10 @@ export function buildD1SoeAgingRows(d: D1DisclosureApi) {
 
   const c = build('commercial')
   const b = build('bank')
+  // 银承 / 商承以外的票据种类：附注模板没有账龄明细块，按分类表的组合行各出一行小计（没有数不出行）
+  const extras = d1PortfolioClassRows(d.classEndRows.value, 'end')
+    .filter((p) => p.slug !== 'bank' && p.slug !== 'commercial')
+    .filter((p) => Math.abs(p.row.balance || 0) > 0.005 || Math.abs(p.row.provision || 0) > 0.005)
   const detailRows = (g: ReturnType<typeof build>) => g.detail.map(r => ({
     rowKind: 'detail',
     rowId: r.rowId,
@@ -222,8 +233,8 @@ export function buildD1SoeAgingRows(d: D1DisclosureApi) {
     provision: r.provision || 0,
     lossRate: ratioOf(r.provision || 0, r.balance || 0),
   }))
-  const totalBalance = c.balance + b.balance
-  const totalProvision = c.provision + b.provision
+  const totalBalance = c.balance + b.balance + extras.reduce((s, p) => s + (p.row.balance || 0), 0)
+  const totalProvision = c.provision + b.provision + extras.reduce((s, p) => s + (p.row.provision || 0), 0)
 
   return [
     {
@@ -238,6 +249,12 @@ export function buildD1SoeAgingRows(d: D1DisclosureApi) {
       balance: b.balance, provision: b.provision, lossRate: ratioOf(b.provision, b.balance),
     },
     ...detailRows(b),
+    ...extras.map((p) => ({
+      rowKind: 'subtotal', rowId: `soe-${p.slug}-subtotal`, sourceType: p.slug,
+      hasDetail: false, name: `${p.label}小计：`,
+      balance: p.row.balance || 0, provision: p.row.provision || 0,
+      lossRate: ratioOf(p.row.provision || 0, p.row.balance || 0),
+    })),
     {
       rowKind: 'summary', rowId: 'soe-aging-total', sourceType: 'commercial' as const,
       name: '合计', balance: totalBalance, provision: totalProvision,

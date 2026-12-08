@@ -463,8 +463,8 @@ MUTATIONS: list[Mutation] = [
         #    再改（→ 6d834112…）。scope_check 的期望值原先停在更早的 e6e8dcf2…（锚点更新时漏改），
         #    变异本身一直落不到期望值上，一并改成变异值。
         #    变异仍是「末位改一位」。
-        anchor='        "sha256": "6d83411214bb5282886ca7f082880f3d4e842c5b05bd0b4337cddc02c021d3d5",',
-        new='        "sha256": "6d83411214bb5282886ca7f082880f3d4e842c5b05bd0b4337cddc02c021d3d0",',
+        anchor='        "sha256": "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35154",',
+        new='        "sha256": "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35150",',
         want=f"{_P28}::test_authoritative_templates_digests_recompute",
         wants=(f"{_P28}::test_every_entry_template_ref_is_registered_with_digest",),
         why="模板 sha256 改一位仍绿 ⇒ 首轮的 `assert tpath.exists()` 只查存在不查内容，"
@@ -472,7 +472,7 @@ MUTATIONS: list[Mutation] = [
         scope_check=_slice_template_field(
             "D1 应收票据.xlsx",
             "sha256",
-            "6d83411214bb5282886ca7f082880f3d4e842c5b05bd0b4337cddc02c021d3d0",
+            "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35150",
         ),
         tags=("template", "data", "failopen"),
     ),

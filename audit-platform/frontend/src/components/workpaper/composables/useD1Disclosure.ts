@@ -236,18 +236,35 @@ export function useD1Disclosure(options: UseD1DisclosureOptions) {
   //    旧实现把 ratio 存进行对象、编辑时用**编辑前**的合计做分母且只重算被编辑行 →
   //    浏览器实测比例漂移到 162.50%（应 100.00%）并随同步污染附注。
   function buildClassRowsRaw(periodKey: string): Ref<BadDebtClassRow[]> {
-    const defaults: BadDebtClassRow[] = [
-      { rowId: `class-${periodKey}-individual`, rowType: 'fixed', label: '按单项计提', isFixed: true, balance: 0, ratio: 0, provision: 0, lossRate: 0, bookValue: 0 },
-      { rowId: `class-${periodKey}-portfolio-bank`, rowType: 'fixed', label: '按组合计提-银行承兑汇票', isFixed: true, balance: 0, ratio: 0, provision: 0, lossRate: 0, bookValue: 0 },
-      { rowId: `class-${periodKey}-portfolio-commercial`, rowType: 'fixed', label: '按组合计提-商业承兑汇票', isFixed: true, balance: 0, ratio: 0, provision: 0, lossRate: 0, bookValue: 0 },
-    ]
-    const loaded = loadRows<BadDebtClassRow>(`class-${periodKey}-rows`)
-    return ref(loaded.length ? loaded : [...defaults])
+    return ref(loadRows<BadDebtClassRow>(`class-${periodKey}-rows`))
   }
 
   /** 录入态（持久化对象）—— 只有 balance / provision 有意义 */
-  const classEndRowsRaw = buildClassRowsRaw('end')
-  const classPriorRowsRaw = buildClassRowsRaw('prior')
+  const classEndRowsStored = buildClassRowsRaw('end')
+  const classPriorRowsStored = buildClassRowsRaw('prior')
+
+  /**
+   * 分类表行 = 按单项 + 每个**实际票据种类**一行「按组合计提-{票据种类}」（D1-2 有财务公司承兑汇票、
+   * 信用证等就多出对应行；银承 / 商承恒在）。已存的行原样保留（含手工录入值），缺的种类补 0 行。
+   * 🔴 原先写死银承 / 商承两行：其他种类的余额在分类表里没有落点，组合合计少数、与主表合计对不上。
+   */
+  function withCategoryClassRows(periodKey: string, stored: readonly BadDebtClassRow[]): BadDebtClassRow[] {
+    const zero = (rowId: string, label: string, isFixed: boolean): BadDebtClassRow => ({
+      rowId, rowType: isFixed ? 'fixed' : 'dynamic', label, isFixed, balance: 0, ratio: 0, provision: 0, lossRate: 0, bookValue: 0,
+    })
+    const wanted = [
+      zero(`class-${periodKey}-individual`, '按单项计提', true),
+      ...adjTotals.value.categories.map((c) =>
+        zero(`class-${periodKey}-portfolio-${c.slug}`, `按组合计提-${c.label}`, c.isFixed)),
+    ]
+    const byId = new Map(stored.map((r) => [r.rowId, r]))
+    const merged = wanted.map((w) => byId.get(w.rowId) ?? w)
+    const wantedIds = new Set(wanted.map((w) => w.rowId))
+    return [...merged, ...stored.filter((r) => !wantedIds.has(r.rowId))]
+  }
+
+  const classEndRowsRaw = computed<BadDebtClassRow[]>(() => withCategoryClassRows('end', classEndRowsStored.value))
+  const classPriorRowsRaw = computed<BadDebtClassRow[]>(() => withCategoryClassRows('prior', classPriorRowsStored.value))
 
   function totalOf(rows: readonly BadDebtClassRow[]): BadDebtClassRow {
     const totalBalance = calcSubtotal(rows.map(r => r.balance))
@@ -614,12 +631,12 @@ export function useD1Disclosure(options: UseD1DisclosureOptions) {
       transferRows.value = transferRows.value.map(r => r.rowId === rowId ? { ...r, [field]: field === 'category' ? value : numVal } : r)
       persistRows('transfer-rows', transferRows.value)
     } else if (section === 'classEnd') {
-      // 只写录入列；派生列由 classEndRows computed 按新合计重新推导
-      classEndRowsRaw.value = classEndRowsRaw.value.map(r => r.rowId === rowId ? { ...r, [field]: numVal } : r)
-      persistRows('class-end-rows', classEndRowsRaw.value)
+      // 只写录入列；派生列由 classEndRows computed 按新合计重新推导（补出来的种类行在这里落库）
+      classEndRowsStored.value = classEndRowsRaw.value.map(r => r.rowId === rowId ? { ...r, [field]: numVal } : r)
+      persistRows('class-end-rows', classEndRowsStored.value)
     } else if (section === 'classPrior') {
-      classPriorRowsRaw.value = classPriorRowsRaw.value.map(r => r.rowId === rowId ? { ...r, [field]: numVal } : r)
-      persistRows('class-prior-rows', classPriorRowsRaw.value)
+      classPriorRowsStored.value = classPriorRowsRaw.value.map(r => r.rowId === rowId ? { ...r, [field]: numVal } : r)
+      persistRows('class-prior-rows', classPriorRowsStored.value)
     } else if (section === 'individualEnd') {
       individualEndRows.value = individualEndRows.value.map(r => {
         if (r.rowId !== rowId) return r

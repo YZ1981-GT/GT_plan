@@ -22,6 +22,7 @@
  * Requirements: 10.1-10.9, 11.1-11.4, 12.1, 16.1-16.6
  */
 import { ref, inject, toRef, computed, type Ref } from 'vue'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import { ElMessage } from 'element-plus'
 import {
   useD1InterestCheck,
@@ -81,7 +82,8 @@ const {
 
 // ─── Dropdown Options ─────────────────────────────────────────────────────────
 
-const NOTE_TYPE_OPTIONS = ['银行承兑汇票', '商业承兑汇票']
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
 
 // ─── Column Descriptors (13 列) ──────────────────────────────────────────────
 

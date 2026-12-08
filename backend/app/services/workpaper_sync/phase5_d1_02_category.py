@@ -16,9 +16,16 @@ requirements 批次表写 D1-2 是「固定 2 + 动态行」混合身份。**ope
 模板只画了 **3 个固定票据种类行**（R11 银行承兑 / R12 财务公司承兑 / R13 商业承兑），
 footer R14「合计」紧接其后，**零动态行区域**。
 
-⇒ 按 D4-6 范式判「**稳定 key 固定行**」：`row_identity_key='key'`（不是 `rowId`）、行不增删，
-   但**仍是 `excel_table` binding 且仍注入 UUID 列** —— 判据是「有没有行维度」而不是
-   「行会不会变」（spec design §附表二）。
+⇒ 首版按 D4-6 范式判「稳定 key 固定行」（`row_identity_key='key'`、A 列 `noteType`）。
+
+🔴🔴 2026-12-07 改为 **`rowId` 动态行**（spec formula-hub-data-chain-closure，对齐写入方）：
+   写入方前端 `useD1DetailCategory.serializeRows()` 与四表种子 `d1_detail_seed` 落库的行身份
+   一直是 `rowId`、A 列是 `category`，**从来没有 `key` / `noteType`** ⇒ 旧声明下
+   `store_row_identity` 对任何真实载荷都抛「缺少稳定行身份 'key'」⇒ D1 整册 OO 投影失败
+   （守卫 `test_d1_json_key_matches_frontend_store` 因真库无 D1-cat-rows 载荷把它列为
+   UNVERIFIABLE，所以长期没被发现）。同时票据种类不止模板三类（信用证等按客户科目表出现），
+   按实际内容插行：三个模板固定行（`FIXED_ROW_KEYS_D102`，rowId 与前端 / 种子同名同序）
+   落在 R11~R13，其余种类插在 R13 之后、合计行随之扩展。
 
 ═══ 几何（逐格实测，禁推演）═══
 
@@ -53,10 +60,11 @@ SHEET_KEY_D102: Final[str] = f"{TEMPLATE_ID_D102.lower()}-managed"
 ROWS_TABLE_KEY_D102: Final[str] = "category_detail_rows"
 STORE_ITEM_ID_D102: Final[str] = "D1-cat-rows"
 
-#: 🔴 稳定 key 固定行（D4-6 范式 `ROW_IDENTITY_KEY_D46="key"`）—— 不是 UUID 动态行。
-ROW_IDENTITY_STORE_KEY_D102: Final[str] = "key"
+#: 行身份 = 写入方（前端 / 四表种子）落库的 `rowId`。
+ROW_IDENTITY_STORE_KEY_D102: Final[str] = "rowId"
 
-#: 三个固定票据种类行的稳定 key（顺序即 Excel 行序 R11→R13，与模板 A 列标签一一对应）。
+#: 三个模板固定票据种类行的 rowId（顺序即 Excel 行序 R11→R13，与模板 A 列标签一一对应；
+#: 前端 `DEFAULT_FIXED_ROWS` / 种子 `D1_FIXED_CATEGORY_ROWS` 同名同序）。
 FIXED_ROW_KEYS_D102: Final[tuple[tuple[str, int, str], ...]] = (
     ("fixed-bank", 11, "银行承兑汇票"),
     ("fixed-finance", 12, "财务公司承兑汇票"),
@@ -76,7 +84,7 @@ UUID_COL_D102: Final[str] = "L"
 #: 顺序即 Excel 列序 A→K；表头文本与 R10 逐字相等（实测）。
 #: E/H/K 三列模板内逐行有真公式 ⇒ formula；其余 8 列无公式 ⇒ editable。
 FIELD_SPECS_D102: Final[tuple[tuple[str, str, str, str, str, str, str], ...]] = (
-    ("note_type", "A", "editable", "text", "noteType", "票据种类", ""),
+    ("note_type", "A", "editable", "text", "category", "票据种类", ""),
     ("prior_unadjusted", "B", "editable", "amount", "priorUnadjusted", "期初未审数", ""),
     ("prior_aje", "C", "editable", "amount", "priorAje", "账项调整", ""),
     ("prior_rje", "D", "editable", "amount", "priorRje", "重分类调整", ""),

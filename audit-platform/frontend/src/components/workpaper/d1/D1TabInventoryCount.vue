@@ -23,10 +23,10 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * Requirements: 1.1-1.6, 2.1-2.5, 3.1-3.5, 14.1-14.5, 18.1-18.3, 18.6-18.7
  */
 import { inject, toRef, ref, type Ref } from 'vue'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import { ElMessage } from 'element-plus'
 import { useD1InventoryCount } from '../composables/useD1InventoryCount'
 import {
-  NOTE_TYPE_OPTIONS,
   NOTE_STATUS_OPTIONS,
   DIFFERENCE_OPTIONS,
   formatNegativeAmount,
@@ -58,6 +58,9 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 // 复核对话
 const openReviewDialog = inject<any>('openReviewDialog', null)
+
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 

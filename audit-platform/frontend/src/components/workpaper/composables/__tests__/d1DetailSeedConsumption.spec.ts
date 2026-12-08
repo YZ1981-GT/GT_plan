@@ -168,18 +168,18 @@ function mountBadDebt(seed: Record<string, unknown> = {}, eclTestTotal = 0) {
 
 describe('D1 seed 消费: useD1DetailCategory（D1-2 原值明细）', () => {
   /** **Validates: Requirements 7.3** */
-  it('无持久化时 seed 就位 → 三行全部加载且种类名正确', () => {
+  it('无持久化时 seed 就位 → 三行全部加载且种类名正确（模板固定行「财务公司承兑汇票」补位）', () => {
     const { api } = mountCategory({ [CAT_ROWS_KEY]: backendSeededCategoryRows() })
 
-    expect(api.rows.value).toHaveLength(3)
+    // 模板 R11~R13 三个固定行在前（seed 没有的财务公司行补零行），其余实际种类随后
     expect(api.rows.value.map(r => r.rowId)).toEqual([
-      'fixed-bank', 'fixed-commercial', 'dynamic-tb-1',
+      'fixed-bank', 'fixed-finance', 'fixed-commercial', 'dynamic-tb-1',
     ])
     expect(api.rows.value.map(r => r.category)).toEqual([
-      '银行承兑汇票', '商业承兑汇票', '信用证',
+      '银行承兑汇票', '财务公司承兑汇票', '商业承兑汇票', '信用证',
     ])
     // 固定行/动态行标记随 seed 保留（动态行可被审计师删除，固定行不可）
-    expect(api.rows.value.map(r => r.isFixed)).toEqual([true, true, false])
+    expect(api.rows.value.map(r => r.isFixed)).toEqual([true, true, true, false])
   })
 
   it('每行 roll-forward 守恒：期末未审 = 期初 + 借 − 贷 = tb 期末', () => {

@@ -186,12 +186,14 @@ def test_d103_spec_equals_provider_constants() -> None:
 
 
 def test_d102_is_stable_key_fixed_rows_not_dynamic(workbook) -> None:
-    """🔴 实测：D1-2 只有 3 个固定票据种类行、零动态行 ⇒ row_identity_key='key'（D4-6 范式）。"""
+    """D1-2 行身份 = 写入方落库的 `rowId`：模板 3 个固定种类行 + 按实际票据种类插的动态行。
+
+    🔴 2026-12-07 由 `key` 改为 `rowId`：前端 serializeRows 与四表种子落库的身份一直是 rowId，
+    旧声明 `key` 让 store_row_identity 对任何真实载荷都抛错（D1 整册 OO 投影失败）。
+    """
     spec = D102.SPEC_D102
-    assert spec.row_identity_key == "key", (
-        "D1-2 是稳定 key 固定行（3 个写死的票据种类），不是 UUID 动态行 —— "
-        "spec 首版的「固定 2 + 动态行」假设已被 openpyxl 实测推翻"
-    )
+    assert spec.row_identity_key == "rowId"
+    assert [k for k, _r, _l in D102.FIXED_ROW_KEYS_D102] == ["fixed-bank", "fixed-finance", "fixed-commercial"]
     # 仍是 excel_table binding 且仍注入 UUID 列（判据是「有没有行维度」而非「行会不会变」）
     assert spec.binding_kind is BindingKind.excel_table
     assert spec.uuid_col == "L"

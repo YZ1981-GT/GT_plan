@@ -151,10 +151,18 @@ def test_note_type_inferred_from_label_or_single_category():
     assert gap and "没有票据种类" in gap and "15.00" in gap
 
 
-def test_class_rows_skip_other_note_types():
-    responses = {**SOURCES, "D1-cat-rows": _r([{"rowId": "dynamic-x", "category": "信用证", "priorUnadjusted": 5}])}
+def test_class_rows_add_one_row_per_actual_note_type():
+    """D1-2 出现银承 / 商承以外的票据（信用证等）⇒ 分类表按实际种类加一行「按组合计提-{种类}」，不再整表不取数。"""
+    cat = json.loads(SOURCES["D1-cat-rows"]["remark"])
+    responses = {**SOURCES, "D1-cat-rows": _r(cat + [{"rowId": "dynamic-x", "category": "信用证", "priorUnadjusted": 5}])}
     value, reason = dx.disclosure_value("class-end-rows", responses, "soe")
-    assert value is None and "信用证" in reason
+    assert reason is None
+    rows = json.loads(value)
+    assert [r["label"] for r in rows] == [
+        "按单项计提", "按组合计提-银行承兑汇票", "按组合计提-商业承兑汇票", "按组合计提-信用证"]
+    lc = rows[-1]
+    assert (lc["rowType"], lc["isFixed"], lc["balance"]) == ("dynamic", False, 5)
+    assert rows[1]["balance"] == 1000 and rows[2]["balance"] == 300 and rows[2]["provision"] == 15
 
 
 def test_reversal_and_writeoff_tables():

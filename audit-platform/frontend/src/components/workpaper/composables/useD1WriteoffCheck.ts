@@ -53,7 +53,7 @@ export interface ReversalRow {
 export interface WriteoffRow {
   id: string                    // uuid
   unitName: string              // A: 单位名称
-  noteNature: string            // B: 应收票据的性质（银行承兑汇票/商业承兑汇票/其他）
+  noteNature: string            // B: 应收票据的性质（D1-2 的实际票据种类 / 其他）
   writeoffAmount: number        // C: 核销金额
   writeoffReason: string        // D: 核销原因
   writeoffProcedure: string     // E: 履行的核销程序
@@ -65,8 +65,8 @@ export interface WriteoffRow {
 /** 收回方式枚举 */
 export type RecoveryMethod = '现金收回' | '银行转账' | '票据兑现' | '以物抵债' | '债务重组' | '其他'
 
-/** 应收票据性质枚举 */
-export type NoteNature = '银行承兑汇票' | '商业承兑汇票' | '其他'
+/** 应收票据性质：D1-2 的实际票据种类（财务公司承兑汇票等随 D1-2 出现）或「其他」 */
+export type NoteNature = string
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 常量
@@ -77,7 +77,7 @@ export const RECOVERY_METHODS: RecoveryMethod[] = [
   '现金收回', '银行转账', '票据兑现', '以物抵债', '债务重组', '其他',
 ]
 
-/** 应收票据性质选项 */
+/** 应收票据性质缺省选项（没有 D1-2 时）；页面用 D1-2 实际票据种类 + 「其他」 */
 export const NOTE_NATURES: NoteNature[] = [
   '银行承兑汇票', '商业承兑汇票', '其他',
 ]

@@ -327,3 +327,30 @@ def test_without_projection_slice_rows_still_stay_in_their_region(
         if len(rows) > 2
     }
     assert bloated == {}, f"去掉切片后别区的行串进来了（框架层表前缀过滤失效？）：{bloated}"
+
+
+def test_d102_real_frontend_payload_projects_and_round_trips_extra_note_types(contract) -> None:
+    """D1-2 用前端 / 四表种子的真实形态（rowId + category）投影，第 4 种票据（信用证）不丢。
+
+    🔴 2026-12-07 前 D1-2 声明的行身份是 `key`、A 列 json_key 是 `noteType`，而写入方落库的是
+    `rowId` / `category` ⇒ 对任何真实载荷 `store_row_identity` 都抛错，整册 OO 投影失败。
+    """
+    from app.services.workpaper_sync import phase5_d1_02_category as D102
+
+    rows = [
+        {"rowId": "fixed-bank", "category": "银行承兑汇票", "isFixed": True, "priorUnadjusted": 800,
+         "currentIncrease": 500, "currentDecrease": 300},
+        {"rowId": "fixed-finance", "category": "财务公司承兑汇票", "isFixed": True, "priorUnadjusted": 0},
+        {"rowId": "fixed-commercial", "category": "商业承兑汇票", "isFixed": True, "priorUnadjusted": 200,
+         "currentIncrease": 100},
+        {"rowId": "dynamic-lc-1", "category": "信用证", "isFixed": False, "priorUnadjusted": 5},
+    ]
+    payloads = {D102.STORE_ITEM_ID_D102: json.dumps(rows, ensure_ascii=False)}
+    proj = ENTRY.build_combined_store_projection(payloads, contract=contract)
+    updates = ENTRY.merge_projection_into_all_d1_stores(projection=proj, base_by_item={})
+    merged, *_rest = updates[D102.STORE_ITEM_ID_D102]
+    by_id = {r.get("rowId"): r for r in merged}
+    # 空基线合并按行身份排序；前端读入时 normalizeD1CategoryRows 再按模板固定行在前排好，这里只比集合
+    assert set(by_id) == {"fixed-bank", "fixed-finance", "fixed-commercial", "dynamic-lc-1"}
+    assert by_id["dynamic-lc-1"].get("category") == "信用证"
+    assert float(by_id["fixed-bank"].get("priorUnadjusted") or 0) == 800

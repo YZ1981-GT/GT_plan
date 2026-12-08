@@ -206,8 +206,8 @@ export function useD1Adjustment(options: UseD1AdjustmentOptions) {
       // 🔴 已删除两条死写入 `D1-adj-bank-acceptance-aje-dr` / `-rje-dr`：
       // 全平台**无任何读取方**，且形状不匹配 `d_cycle_anchor_registry.json` 的 D1 锚点
       // 正则（后端 seed 会直接丢弃），只是在 checklist_responses 里堆无用行。
-      // 调整分录 → 审定表 AJE/RJE 的真实通路是 EventBus `adjustment:created`
-      // → `useD1Adjudication.onAdjustmentCreated` → `D1-adj-{section}-{slug}-current-{aje|rje}`。
+      // 调整分录 → 审定表 AJE/RJE 只走已审批分录的后端带入（`formula_hub/d1_adjustment_bringin`，
+      // 按 D1-2 票据种类分配、台账防重复）与审定表「带入调整」手工分配；本页「发布」只通知其他订阅方。
     ]
     allResponses.value.set(STORAGE_KEY, items[0])
     saveImmediate(items)

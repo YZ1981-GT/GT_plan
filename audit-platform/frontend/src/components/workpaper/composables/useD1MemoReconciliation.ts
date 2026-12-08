@@ -5,7 +5,9 @@
  * Task: 4.1
  *
  * 职责：
- * - 管理 31 列票据备查簿宽表（bankRows 银行承兑 / commercialRows 商业承兑动态行）
+ * - 管理 31 列票据备查簿宽表。存储仍按 OO 两个受管区分桶（bankRows = 银行承兑汇票，
+ *   commercialRows = 商业承兑汇票及其他票据：财务公司承兑汇票、信用证等），**展示、小计与汇总
+ *   按每行的实际票据种类**分组（noteTypeGroups），票据种类候选取 D1-2 的实际种类，不写死两类
  * - 「审计核对」区 Q~W（年初余额 / 本期收到 / 本期背书 / 本期到期承兑 / 本期贴现 /
  *   年末持有票据余额 / 期末未到期背书或贴现金额）按权威模板行公式计算、只读（deriveMemoRow）
  * - 小计/合计 computed（bankSubtotal / commercialSubtotal / grandTotal，SUM 所有数值列）
@@ -48,6 +50,7 @@ import {
   suggestDerecognized,
   isDateBefore,
 } from './useD1FormulaEngine'
+import { matchD1NoteTypeCategory, readD1Categories, readD1NoteTypeOptions } from './d1AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -56,9 +59,10 @@ export type SaveFn = (items: ChecklistItem[]) => Promise<void>
 export interface MemoRow {
   rowId: string
   rowType: 'fixed' | 'dynamic' | 'summary'
-  category: 'bank' | 'commercial'  // 所属分类
+  /** 存储分桶 = OO 受管区（区一 银行承兑 / 区二 商业承兑及其他）；展示按 noteType 分组。 */
+  category: 'bank' | 'commercial'
   // 基本信息区 (8列)
-  noteType: string        // 票据类型（银行承兑/商业承兑）
+  noteType: string        // 票据类型（D1-2 的实际票据种类）
   noteNumber: string      // 票据号
   receivedDate: string    // 收到日期
   endorser: string        // 前手
@@ -191,13 +195,58 @@ export const MEMO_DERIVED_FIELDS: ReadonlySet<string> = new Set<keyof MemoRow>([
   'unexpiredEndorsedDiscounted',
 ])
 
-/** 模板 G29:G32 四个分类与对应的 SUMIFS 条件（K 票据状态 + A 票据类型） */
-const UNEXPIRED_MATRIX: ReadonlyArray<{ label: string; status: string; noteType: string }> = [
-  { label: '已背书未到期银行承兑汇票', status: '背书', noteType: '银行承兑汇票' },
-  { label: '已背书未到期商业承兑汇票', status: '背书', noteType: '商业承兑汇票' },
-  { label: '已贴现未到期银行承兑汇票', status: '贴现', noteType: '银行承兑汇票' },
-  { label: '已贴现未到期商业承兑汇票', status: '贴现', noteType: '商业承兑汇票' },
+/**
+ * 「贴现、票据已背书未到期明细」的状态维度（模板 G29:G32 = 背书 / 贴现 × 票据类型的 SUMIFS）。
+ * 🔴 票据类型维度按**实际票据种类**展开：模板只列银承 / 商承两类，财务公司承兑汇票等其他种类
+ *    的未到期背书贴现金额在模板里两格都不命中、整笔漏掉（H34 勾稽留差额）。
+ */
+const UNEXPIRED_STATUSES: ReadonlyArray<{ status: string; prefix: string }> = [
+  { status: '背书', prefix: '已背书未到期' },
+  { status: '贴现', prefix: '已贴现未到期' },
 ]
+
+/** 票据种类 → 存储分桶（OO 受管区）：银行承兑汇票进区一，其余（商业承兑 / 财务公司承兑 / 信用证…）进区二。 */
+export function memoBucketOf(noteType: unknown): 'bank' | 'commercial' {
+  return String(noteType ?? '').replace(/[\s\u3000]+/g, '').includes('银行承兑') ? 'bank' : 'commercial'
+}
+
+/** 一组同票据种类的行（展示 / 小计用）。 */
+export interface MemoNoteTypeGroup {
+  key: string
+  label: string
+  rows: MemoRow[]
+  subtotal: MemoRow
+}
+
+/**
+ * 按实际票据种类分组：组序 = D1-2 的票据种类顺序（银承 / 商承恒在前），再接行里出现、D1-2 没有的种类。
+ * 票据种类按 D1-2 种类名的核心词匹配（「银行承兑」与「银行承兑汇票」同组）；没填种类的行按所在分桶归组。
+ */
+export function groupMemoRowsByNoteType(
+  rows: readonly MemoRow[],
+  categoryLabels: readonly string[],
+): MemoNoteTypeGroup[] {
+  const categories = categoryLabels.map((label, i) => ({ slug: `k${i}`, label, isFixed: i < 2, rowId: `k${i}` }))
+  const labelOf = (row: MemoRow): string => {
+    const raw = String(row.noteType ?? '').trim()
+    if (!raw) return row.category === 'bank' ? '银行承兑汇票' : '商业承兑汇票'
+    return matchD1NoteTypeCategory(raw, categories)?.label ?? raw
+  }
+  const order: string[] = [...categoryLabels]
+  const byLabel = new Map<string, MemoRow[]>()
+  for (const row of rows) {
+    const label = labelOf(row)
+    if (!order.includes(label)) order.push(label)
+    byLabel.set(label, [...(byLabel.get(label) ?? []), row])
+  }
+  return order
+    .filter((label, i) => i < 2 || byLabel.has(label))
+    .map((label, i) => {
+      const members = byLabel.get(label) ?? []
+      const key = `t${i}`
+      return { key, label, rows: members, subtotal: buildSummaryRow(members, key, `${label}小计`) }
+    })
+}
 
 /** 金额比较容差（分）：合计是浮点累加，按分判差异 */
 const CENT = 0.005
@@ -213,12 +262,13 @@ function generateRowId(): string {
 export function emptyMemoRow(
   category: 'bank' | 'commercial',
   rowType: 'fixed' | 'dynamic' | 'summary' = 'dynamic',
+  noteType?: string,
 ): MemoRow {
   return {
     rowId: generateRowId(),
     rowType,
     category,
-    noteType: category === 'bank' ? '银行承兑汇票' : '商业承兑汇票',
+    noteType: noteType ?? (category === 'bank' ? '银行承兑汇票' : '商业承兑汇票'),
     noteNumber: '',
     receivedDate: '',
     endorser: '',
@@ -281,14 +331,14 @@ function serializeRow(row: MemoRow): any {
   return data
 }
 
-/** 构建某分类的合计行（SUM 所有数值列） */
+/** 构建一组行的合计行（SUM 所有数值列）；`key` 进 rowId（`summary-{key}`）。 */
 function buildSummaryRow(
-  rows: MemoRow[],
-  category: 'bank' | 'commercial',
+  rows: readonly MemoRow[],
+  key: string,
   label: string,
 ): MemoRow {
-  const summary = emptyMemoRow(category, 'summary')
-  summary.rowId = `summary-${category}`
+  const summary = emptyMemoRow(key === 'bank' ? 'bank' : 'commercial', 'summary')
+  summary.rowId = `summary-${key}`
   summary.noteType = label
   for (const f of NUMERIC_FIELDS) {
     ;(summary as any)[f] = calcSubtotal(rows.map((r) => (r as any)[f] as number))
@@ -601,21 +651,35 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
     ...commercialRows.value,
   ])
 
+  /** 票据种类候选：D1-2 的实际种类 + 行里已填的种类（见 `readD1NoteTypeOptions`）。 */
+  const noteTypeOptions: ComputedRef<string[]> = computed(() =>
+    readD1NoteTypeOptions(allResponses.value, allDataRows.value.map((r) => r.noteType)),
+  )
+
+  /** 按实际票据种类分组（展示 / 小计）：银承、商承恒在，其余种类有行才出组。 */
+  const noteTypeGroups: ComputedRef<MemoNoteTypeGroup[]> = computed(() =>
+    groupMemoRowsByNoteType(allDataRows.value, readD1Categories(allResponses.value).map((c) => c.label)),
+  )
+
   /**
    * 「贴现、票据已背书未到期明细」（模板 G29:I32）：
-   * SUMIFS(W, X="是"/"否", K=状态, A=票据类型)，按「是否终止确认」分两列。
+   * SUMIFS(W, X="是"/"否", K=状态, A=票据类型)，按「是否终止确认」分两列；票据类型按实际种类展开。
    */
   const unexpiredSummaryRows: ComputedRef<UnexpiredSummaryRow[]> = computed(() =>
-    UNEXPIRED_MATRIX.map(({ label, status, noteType }) => {
-      let derecognized = 0
-      let notDerecognized = 0
-      for (const r of allDataRows.value) {
-        if (r.status !== status || r.noteType !== noteType) continue
-        if (r.isDerecognized === '是') derecognized += r.unexpiredEndorsedDiscounted
-        else if (r.isDerecognized === '否') notDerecognized += r.unexpiredEndorsedDiscounted
-      }
-      return { category: label, derecognized, notDerecognized }
-    }),
+    UNEXPIRED_STATUSES.flatMap(({ status, prefix }) =>
+      noteTypeGroups.value
+        .filter((g, i) => i < 2 || g.rows.some((r) => r.status === status))
+        .map((g) => {
+          let derecognized = 0
+          let notDerecognized = 0
+          for (const r of g.rows) {
+            if (r.status !== status) continue
+            if (r.isDerecognized === '是') derecognized += r.unexpiredEndorsedDiscounted
+            else if (r.isDerecognized === '否') notDerecognized += r.unexpiredEndorsedDiscounted
+          }
+          return { category: `${prefix}${g.label}`, derecognized, notDerecognized }
+        }),
+    ),
   )
 
   /** 模板 H33 / I33 合计 */
@@ -647,10 +711,17 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
 
   // ─── Row CRUD ────────────────────────────────────────────────────────────
 
-  /** 在指定分类末尾新增一个空动态行 */
-  function addRow(category: 'bank' | 'commercial'): void {
+  /**
+   * 新增一个空动态行。参数是票据种类（如「财务公司承兑汇票」），或兼容旧调用的分桶名
+   * `'bank'` / `'commercial'`；行按票据种类落到对应分桶（OO 受管区）末尾。
+   */
+  function addRow(noteTypeOrBucket: string): void {
     if (isReadonly.value) return
-    const newRow = emptyMemoRow(category, 'dynamic')
+    const noteType = noteTypeOrBucket === 'bank'
+      ? '银行承兑汇票'
+      : noteTypeOrBucket === 'commercial' ? '商业承兑汇票' : String(noteTypeOrBucket ?? '').trim()
+    const category = memoBucketOf(noteType)
+    const newRow = emptyMemoRow(category, 'dynamic', noteType)
     if (category === 'bank') {
       bankRows.value = [...bankRows.value, newRow]
     } else {
@@ -699,7 +770,25 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
     }
 
     if (applyTo(bankRows) || applyTo(commercialRows)) {
+      if (field === 'noteType') rebucket(rowId)
       scheduleSave()
+    }
+  }
+
+  /** 改了票据种类 ⇒ 行移到对应分桶（OO 受管区）末尾，分桶与票据种类保持一致。 */
+  function rebucket(rowId: string): void {
+    const inBank = bankRows.value.find((r) => r.rowId === rowId)
+    const row = inBank ?? commercialRows.value.find((r) => r.rowId === rowId)
+    if (!row || !String(row.noteType ?? '').trim()) return
+    const target = memoBucketOf(row.noteType)
+    if (target === row.category) return
+    const moved = { ...row, category: target }
+    if (inBank) {
+      bankRows.value = bankRows.value.filter((r) => r.rowId !== rowId)
+      commercialRows.value = [...commercialRows.value, moved]
+    } else {
+      commercialRows.value = commercialRows.value.filter((r) => r.rowId !== rowId)
+      bankRows.value = [...bankRows.value, moved]
     }
   }
 
@@ -751,6 +840,8 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
     commercialRows,
     bankSubtotal,
     commercialSubtotal,
+    noteTypeGroups,
+    noteTypeOptions,
     grandTotal,
     reconciliationRows,
     hasDifference,

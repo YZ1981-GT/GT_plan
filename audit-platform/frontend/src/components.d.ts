@@ -242,6 +242,7 @@ declare module 'vue' {
     D1BusinessModeCard: typeof import('./components/workpaper/d1/D1BusinessModeCard.vue')['default']
     D1BusinessModeMatrix: typeof import('./components/workpaper/d1/D1BusinessModeMatrix.vue')['default']
     D1CellOverrideBadge: typeof import('./components/workpaper/d1/D1CellOverrideBadge.vue')['default']
+    D1CrossCheckBar: typeof import('./components/workpaper/d1/D1CrossCheckBar.vue')['default']
     D1DisclosureConsistencyPanel: typeof import('./components/workpaper/d1/D1DisclosureConsistencyPanel.vue')['default']
     D1MemoNoteCard: typeof import('./components/workpaper/d1/D1MemoNoteCard.vue')['default']
     D1PreparationHandbookDialog: typeof import('./components/workpaper/d1/D1PreparationHandbookDialog.vue')['default']

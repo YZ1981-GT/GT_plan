@@ -25,10 +25,10 @@ from app.services.workpaper_sync.phase5_row_table_sheet import (
 
 
 class TestD102CategorySpec:
-    """D1-2：稳定 key 固定行（不是 UUID 动态行）。"""
+    """D1-2：模板 3 个固定种类行 + 按实际票据种类插行，行身份 = 写入方的 rowId。"""
 
-    def test_row_identity_is_stable_key_not_row_id(self) -> None:
-        assert SPEC_D102.row_identity_key == "key"
+    def test_row_identity_is_writer_row_id(self) -> None:
+        assert SPEC_D102.row_identity_key == "rowId"
 
     def test_binding_kind_is_excel_table_despite_fixed_rows(self) -> None:
         """🔴 关键判据：稳定 key 固定行仍是 excel_table binding（仍注入 UUID 列），

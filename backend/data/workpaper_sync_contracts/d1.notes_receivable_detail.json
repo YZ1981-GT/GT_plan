@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "cfffe8104fe9485e8ba3441a7e38a99446f2b36e016b2f79f8ebf2c1e04b16fa",
+  "instrumentation_definition_sha256": "4eea595c0af7da41865eb5496ebcc068310a703dc0ad8ddb953b2fcd864dbf6f",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d1-notes-receivable",
@@ -302,7 +302,7 @@
               "column_key": "note_type",
               "header_source_ref": "源xlsx!原值明细表（按类别）D1-2!A10",
               "header_text": "票据种类",
-              "json_pointer": "/rows/{row_uuid}/noteType",
+              "json_pointer": "/rows/{row_uuid}/category",
               "mode": "editable",
               "source_ref": "源xlsx!原值明细表（按类别）D1-2!A11",
               "stable_field_key": "category_detail_rows/{row_uuid}/note_type",
@@ -472,7 +472,7 @@
           ],
           "header_rows": 1,
           "row_identity": {
-            "json_pointer": "/rows/*/key",
+            "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
           "table_key": "category_detail_rows",
@@ -4952,9 +4952,9 @@
     }
   ],
   "template": {
-    "normalized_structure_hash": "84819887b6322b28b19b6ef8d2d0b259553337011544e1299b1c5434c4b7569b",
+    "normalized_structure_hash": "5a01fe55168b80e3434c5080cc143c5c0729fba61f12ad90bc73e1fc59e2ff3e",
     "relative_path": "D/D1 应收票据.xlsx",
-    "template_sha256": "6d83411214bb5282886ca7f082880f3d4e842c5b05bd0b4337cddc02c021d3d5"
+    "template_sha256": "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35154"
   },
-  "template_definition_sha256": "7b5889c616fec991698767065aeadfa365a44a99d82deffb615af72153097557"
+  "template_definition_sha256": "93d350fc8385ec146d2f42a48d1b6cf0adcf9acf7e924643cfc2709ab1f86d82"
 }

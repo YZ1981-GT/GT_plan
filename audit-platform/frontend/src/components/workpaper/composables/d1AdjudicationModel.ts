@@ -119,6 +119,8 @@ export function d1AdjRowKey(section: D1AdjSection, slug: string): string {
 
 /** 审定表 TB↔审定净值核对行锚点（Tier A 公式 `TB('1121','期末余额')` 的落点）。 */
 export const D1_ADJ_TB_AMOUNT_KEY = `${D1_ADJ_PREFIX}tb-amount`
+/** 期初试算平衡表数（模板 E19，E20=E18-E19）：手工优先，未填回退 render 的期初 TB 净额。 */
+export const D1_ADJ_TB_AMOUNT_PRIOR_KEY = `${D1_ADJ_PREFIX}tb-amount-prior`
 /**
  * 集中调整带入台账（`{分录组 id: {by: 'manual' | 'backend', …}}`）。
  *
@@ -806,6 +808,9 @@ export function readD1Categories(map: D1ResponseMap): D1Category[] {
     const label = String(raw?.category ?? '').trim()
     const slug = d1CategorySlug(rowId, label)
     if (!slug) continue
+    // 模板预置、但本项目没有数的固定行（财务公司承兑汇票）不进审定表 / 附注：没有就不出行。
+    // 审计员自己新增的动态行即使暂时为 0 也保留（是有意加的）。
+    if (isD1TemplatePresetRow(rowId) && !hasD1CategoryAmount(raw)) continue
     const existing = out.find((c) => c.slug === slug)
     if (existing) {
       // 固定行沿用源模板行名（用户改名也不覆盖固定语义）；非固定行同步最新名
@@ -815,6 +820,22 @@ export function readD1Categories(map: D1ResponseMap): D1Category[] {
     out.push({ slug, label: label || rowId, isFixed: false, rowId })
   }
   return out
+}
+
+/** 权威模板 D1-2 预置、但 D1-1 没有固定行的票据种类（D1-2 R12）。 */
+const D1_TEMPLATE_PRESET_LABELS: readonly string[] = ['财务公司承兑汇票']
+
+/** D1-2 里模板预置、却不在 D1-1 固定行里的行（`fixed-finance` 财务公司承兑汇票）。 */
+function isD1TemplatePresetRow(rowId: string): boolean {
+  return rowId.startsWith('fixed-') && !D1_FIXED_CATEGORIES.some((c) => c.rowId === rowId)
+}
+
+const D1_CAT_INPUT_FIELDS = [
+  'priorUnadjusted', 'priorAje', 'priorRje', 'currentIncrease', 'currentDecrease', 'currentAje', 'currentRje',
+] as const
+
+function hasD1CategoryAmount(raw: any): boolean {
+  return D1_CAT_INPUT_FIELDS.some((f) => Math.abs(n(raw?.[f])) > 0.005)
 }
 
 /**
@@ -892,6 +913,30 @@ const D1_NOTETYPE_AMOUNT_FIELDS = [
 /** 票据种类名的比较核：去空白与「小计 / 合计」「汇票」后缀（「银行承兑汇票小计」→「银行承兑」）。 */
 function d1NoteTypeCore(label: unknown): string {
   return String(label ?? '').replace(/[\s\u3000]+/g, '').replace(/(小计|合计)$/, '').replace(/汇票$/, '')
+}
+
+/**
+ * 文本写的是哪种票据（按 D1-2 的实际票据种类，取最长命中）—— 供各明细表（备查簿 / 质押 /
+ * 背书贴现 / 抽凭等）按「票据种类」分组、选项与汇总共用，不各写一份「银行 / 商业」判断。
+ */
+export function matchD1NoteTypeCategory(text: unknown, categories: readonly D1Category[]): D1Category | null {
+  return d1MatchCategory(text, categories)
+}
+
+/**
+ * 明细表「票据种类」下拉的候选 = D1-2 的实际票据种类（银承 / 商承恒在，财务公司承兑汇票、
+ * 信用证等按 D1-2 追加），再并上行里已经填了、但 D1-2 没有的种类（不丢已录内容）。
+ */
+export function readD1NoteTypeOptions(map: D1ResponseMap, present: readonly unknown[] = []): string[] {
+  const out = readD1Categories(map).map((c) => c.label)
+  // D1-2 里还没有数的预置种类（财务公司承兑汇票）也可选：明细表可能先于 D1-2 录到它
+  //（D1-2 还没保存过时取模板 D1-2 的预置行名）
+  const d12Labels = readJsonArray(map, D1_CAT_ROWS_KEY).map((r: any) => r?.category)
+  for (const raw of [...d12Labels, ...D1_TEMPLATE_PRESET_LABELS, ...present]) {
+    const label = String(raw ?? '').trim()
+    if (label && !out.includes(label)) out.push(label)
+  }
+  return out
 }
 
 /** 文本里写明的票据种类（取最长命中，免得「承兑」之类的短名抢先）。 */

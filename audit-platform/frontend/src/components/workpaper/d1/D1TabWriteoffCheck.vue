@@ -18,13 +18,13 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  *              7.1-7.5, 8.1-8.6, 9.1, 9.4, 12.1-12.7
  */
 import { ref, inject, toRef, computed, type Ref } from 'vue'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import {
   useD1WriteoffCheck,
   RECOVERY_METHODS,
-  NOTE_NATURES,
   YN_OPTIONS,
   type ReversalRow,
   type WriteoffRow,
@@ -64,6 +64,10 @@ const injectedDisplayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsSt
 const openReviewDialog = inject<any>('openReviewDialog', null)
 const wpIdImportRef = toRef(props, 'wpId') as unknown as Ref<string>
 const { onExportTemplate, onExportData, onImportFile } = useD1TabImportExport(wpIdImportRef, 'D1-16')
+
+// 票据性质候选 = D1-2 的实际票据种类 + 「其他」（不写死银承 / 商承两类）
+const NOTE_NATURE_TYPES = useD1NoteTypeOptions(() => props.allResponses)
+const NOTE_NATURES = computed(() => [...NOTE_NATURE_TYPES, '其他'])
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 

@@ -27,12 +27,13 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * Requirements: 10.1-10.4, 11.1-11.4, 12.1-12.6, 13.1-13.5, 14.1-14.5, 18.1-18.4, 18.7
  */
 import { ref, inject, toRef, computed, defineAsyncComponent, onMounted, type Ref } from 'vue'
+import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
+import { d1InspectionRatios } from '../composables/d1DetailCrossChecks'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useD1SamplingVouching } from '../composables/useD1SamplingVouching'
 import {
-  NOTE_TYPE_OPTIONS,
   EXISTENCE_OPTIONS,
   ACCURACY_OPTIONS,
   APPROPRIATENESS_OPTIONS,
@@ -102,6 +103,9 @@ const injectedDisplayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsSt
 // 复核对话
 const openReviewDialog = inject<any>('openReviewDialog', null)
 
+// 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
+const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -152,6 +156,15 @@ const {
   },
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
+
+/** 模板 R48~R50：检查金额 = 凭证检查借方 G32 / 贷方 H32 / 期后检查 G45，账面金额取 D1-2 合计。 */
+const inspectionRatios = computed(() =>
+  d1InspectionRatios(props.allResponses, {
+    debit: vouchingRows.value.reduce((s, r) => s + (Number(r.amount) || 0), 0),
+    credit: vouchingRows.value.reduce((s, r) => s + (Number(r.creditAmount) || 0), 0),
+    ending: specificSamples.value.reduce((s, r) => s + (Number(r.amount) || 0), 0),
+  }),
+)
 
 // 🔴 2026-09-28：13 → 19（补 6 个 Excel 列：凭证日期 B / 对方明细科目 F / 贷方金额 H /
 //    核对内容4 M / 核对内容5 N / 是否异常 P；`supportDoc`(I) 并入已有「支持性文件」列不另计）。
@@ -1156,14 +1169,39 @@ const SAMPLING_METHOD_TEXTS = [
 
       <!-- ═══════════════════ 核对结果区 ═══════════════════ -->
       <div class="summary-row">
-        <span class="summary-label">核查笔数 (G32)：</span>
+        <span class="summary-label">已核查笔数：</span>
         <span class="summary-value">{{ checkedCount }}</span>
         <span class="summary-separator">|</span>
-        <span class="summary-label">核查金额合计 (H32)：</span>
+        <span class="summary-label">已核查金额合计：</span>
         <span class="summary-value" v-html="fmtAmount(checkedAmountTotal)" />
       </div>
 
-      <!-- ═══════════════════ 例外汇总区 E48-G50 ═══════════════════ -->
+      <!-- ═══════ 审计说明 1：本期发生额、期末余额检查比例（模板 R47~R50）═══════
+           账面金额 E48~E50 取 D1-2 合计（本期增加 / 本期减少 / 期末审定），
+           检查金额 F48 = G32（借方）/ F49 = H32（贷方）/ F50 = G45（期后检查），
+           G = IF(E=0, "", ROUND(F/E, 4))。 -->
+      <div class="section-title">本期发生额、期末余额检查比例</div>
+      <table class="recon-table">
+        <thead>
+          <tr>
+            <th>方向</th>
+            <th>账面金额</th>
+            <th>检查金额</th>
+            <th>检查比例</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in inspectionRatios" :key="r.key">
+            <td>{{ r.direction }}</td>
+            <td class="recon-num" v-html="fmtAmount(r.bookAmount)" />
+            <td class="recon-num" v-html="fmtAmount(r.checkedAmount)" />
+            <td class="recon-num">{{ r.ratio === null ? '' : (r.ratio * 100).toFixed(2) + '%' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="field-hint">检查比例较低时应扩大检查样本量或说明原因。</p>
+
+      <!-- ═══════════════════ 例外汇总区（平台补充，模板无对应格）═══════════════════ -->
       <div class="section-title">例外汇总</div>
       <table class="recon-table">
         <thead>

@@ -17,6 +17,8 @@ import { useD1DetailCustomer, type CustomerRow } from '../composables/useD1Detai
 import type { ChecklistResponse } from '../composables/useD1FormData'
 import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
+import D1CrossCheckBar from './D1CrossCheckBar.vue'
+import { d1CustomerVsCategoryChecks } from '../composables/d1DetailCrossChecks'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1VirtualBrowse } from '../composables/useD1VirtualBrowse'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
@@ -117,6 +119,14 @@ const {
   relatedParties: relatedParties as Ref<string[]>,
   bsDate: toRef(props, 'bsDate') as unknown as Ref<string>,
 })
+
+/** D1-3 合计（不受搜索过滤影响）↔ D1-2 合计：期初审定 G21↔E14、期末审定 O21↔K14。 */
+const categoryChecks = computed(() =>
+  d1CustomerVsCategoryChecks(props.allResponses, {
+    priorAudited: rows.value.reduce((s, r) => s + (Number(r.priorAudited) || 0), 0),
+    currentAudited: rows.value.reduce((s, r) => s + (Number(r.currentAudited) || 0), 0),
+  }),
+)
 
 const loadingPostSettlement = ref(false)
 // 🔴 原先「从辅助余额表导入」整段被插进了 onImportPostSettlement 的函数体里：loadingAux / onImportFromAux
@@ -614,6 +624,13 @@ function onReview(sectionId: string) {
         </el-table-column>
       </el-table>
     </div>
+
+    <D1CrossCheckBar
+      title="与 D1-2 合计核对"
+      :rows="categoryChecks"
+      detail-label="按客户"
+      reference-label="按类别"
+    />
 
     <p class="relation-legend">
       关联关系说明：橙色高亮行为关联方（自动匹配

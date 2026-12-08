@@ -486,12 +486,9 @@ async function onAddMovementDetail(): Promise<void> {
   } catch { /* 用户取消 */ }
 }
 
-function updateBadDebtClassFixed(period: 'end' | 'prior', source: 'single' | 'bank' | 'commercial', field: 'balance' | 'provision', value: number) {
-  const rowId = source === 'single'
-    ? `class-${period}-individual`
-    : source === 'bank'
-      ? `class-${period}-portfolio-bank`
-      : `class-${period}-portfolio-commercial`
+/** `source` = 'single' 或组合的票据种类 slug（bank / commercial / c-*，每个实际票据种类一行）。 */
+function updateBadDebtClassFixed(period: 'end' | 'prior', source: string, field: 'balance' | 'provision', value: number) {
+  const rowId = source === 'single' ? `class-${period}-individual` : `class-${period}-portfolio-${source}`
   updateCell(period === 'end' ? 'classEnd' : 'classPrior', rowId, field, value)
 }
 
@@ -1329,7 +1326,7 @@ async function syncRestrictedAssetsToNote(): Promise<void> {
                       <template #default="{ row }">
                         <template v-if="row.rowKind === 'summary' || (row.rowKind === 'subtotal' && row.hasDetail)"><GtAmountCell :class="['gt-amount', row.rowKind==='summary' ? 'gt-amount-strong' : '']" :value="row.balance" /></template>
                         <template v-else-if="row.rowKind === 'subtotal'">
-                          <WpAmountInput :model-value="row.balance" size="small" :disabled="isReadonly" @change="(v: number) =>updateBadDebtClassFixed('end', row.sourceType === 'bank' ? 'bank' : 'commercial', 'balance', v)" style="width:100%" />
+                          <WpAmountInput :model-value="row.balance" size="small" :disabled="isReadonly" @change="(v: number) =>updateBadDebtClassFixed('end', row.sourceType, 'balance', v)" style="width:100%" />
                         </template>
                         <template v-else><WpAmountInput :model-value="row.balance" size="small" :disabled="isReadonly" @change="(v: number) =>updateCell(`portfolio-${row.sourceType}-end`, row.rowId, 'balance', v)" style="width:100%" /></template>
                       </template>
@@ -1338,7 +1335,7 @@ async function syncRestrictedAssetsToNote(): Promise<void> {
                       <template #default="{ row }">
                         <template v-if="row.rowKind === 'summary' || (row.rowKind === 'subtotal' && row.hasDetail)"><GtAmountCell :class="['gt-amount', row.rowKind==='summary' ? 'gt-amount-strong' : '']" :value="row.provision" /></template>
                         <template v-else-if="row.rowKind === 'subtotal'">
-                          <WpAmountInput :model-value="row.provision" size="small" :disabled="isReadonly" @change="(v: number) =>updateBadDebtClassFixed('end', row.sourceType === 'bank' ? 'bank' : 'commercial', 'provision', v)" style="width:100%" />
+                          <WpAmountInput :model-value="row.provision" size="small" :disabled="isReadonly" @change="(v: number) =>updateBadDebtClassFixed('end', row.sourceType, 'provision', v)" style="width:100%" />
                         </template>
                         <template v-else><WpAmountInput :model-value="row.provision" size="small" :disabled="isReadonly" @change="(v: number) =>updateCell(`portfolio-${row.sourceType}-end`, row.rowId, 'provision', v)" style="width:100%" /></template>
                       </template>

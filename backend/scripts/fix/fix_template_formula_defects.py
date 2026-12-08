@@ -109,9 +109,12 @@ def fixes() -> list[Fix]:
     out += [Fix(D6, "合同资产减值准备明细表D6-3", f"N{r}", f"=E{r}+SUM(H{r}:I{r})-SUM(J{r}:L{r})",
                 f"=K{r}+L{r}+M{r}") for r in (12, 17)]
     out += [Fix(K1, "坏账准备明细表K1-3", "L11", "=D11+SUM(G11:G11)-SUM(I11:K11)", "=J11+K11")]
-    # §2-12 D1-7：同列其他行取 C 列日期
-    out += [Fix(D1, "应收票据备查簿核对D1-7", "Q23", "=IF(YEAR(A23)=YEAR($B$10)-1,H23,0)",
-                "=IF(YEAR(C23)=YEAR($B$10)-1,H23,0)")]
+    # §2-12 D1-7：Q23 原写 A23（同列其他行取 C 列日期），已修；§2-34 再整列改成新口径，Q23 并入那一批
+    # §2-34 D1-7 年初余额只认「上一年收到」：两年前收到、跨年仍在手的票据算成 0、整笔记进本期收到（R=H−Q）。
+    #       改为截止年之前收到的都算年初持有；收到日期空白 ⇒ 0（同前端 calcMemoOpeningBalance）
+    d17_q = '=IF(AND(C{r}<>"",YEAR(C{r})<YEAR($B$10)),H{r},0)'
+    d17 = "应收票据备查簿核对D1-7"
+    out += _col("Q", (*range(13, 18), *range(19, 24)), "=IF(YEAR(C{r})=YEAR($B$10)-1,H{r},0)", d17_q, D1, d17)
     # §2-13 D4-27：M17:M19 缺「总计」（两本 D4 工作簿同一张表）
     for book in D4_BOOKS:
         out += _col("M", range(17, 20), None, "=SUM(C{r}:L{r})", book, "识别未披露的关联方D4-27")
@@ -221,6 +224,38 @@ def fixes() -> list[Fix]:
             "=C12-B12+D12-E12-F12+G12",
         ),
     ]
+    out += _d1_review_three()
+    return out
+
+
+def _d1_review_three() -> list[Fix]:
+    """第五批：D1 公式全面复核（spec formula-hub-data-chain-closure design §8.4 / §8.5）。"""
+    out: list[Fix] = []
+    # §2-35 D1-15 小计行 H25 对「索引号」文本列求和（SUM 忽略文本恒 0）；单项区小计 R18 本就不加 H
+    out += [Fix(D1, "应收票据坏账准备测试表D1-15", "H25", "=SUM(H22:H24)", None)]
+    # §2-36 D1-13 检查比例：G48 取 4 位、G49 / G50 取 2 位（百分比格式下只显示到整数百分比），
+    #       账面金额为 0 时 #DIV/0! ⇒ 统一 4 位、账面为 0 留空
+    d113 = "应收票据检查表D1-13"
+    out += [Fix(D1, d113, "G48", "=ROUND(F48/E48,4)", '=IF(E48=0,"",ROUND(F48/E48,4))'),
+            Fix(D1, d113, "G49", "=ROUND(F49/E49,2)", '=IF(E49=0,"",ROUND(F49/E49,4))'),
+            Fix(D1, d113, "G50", "=ROUND(F50/E50,2)", '=IF(E50=0,"",ROUND(F50/E50,4))')]
+    # §2-37 D1-3 合计行漏了「被审计单位重分类调整」K21（同行其余 11 列都有 SUM(x11:x20)）
+    out += [Fix(D1, "原值明细表（按客户）D1-3", "K21", None, "=SUM(K11:K20)", cached="0")]
+    # §2-38 上市披露「上年年末余额」段：比例分母取了期末段的银行承兑汇票 B47（应为本段合计 B62，
+    #       合计行 C62 自己就用 B62）；按组合计提 B58 / D58 加的是「其中：」行 R59 而非银行承兑 R60
+    #       （同表期末段 B45 = B47 + B48）；银行承兑行 R60 缺预期信用损失率与账面价值
+    lst = "附注披露信息（上市公司）"
+    out += [Fix(D1, lst, f"C{r}", f"=IFERROR(B{r}/$B$47,0)", f"=IFERROR(B{r}/$B$62,0)")
+            for r in (53, 54, 55, 56, 57, 58, 60, 61)]
+    out += [Fix(D1, lst, "B58", "=B59+B61", "=B60+B61"), Fix(D1, lst, "D58", "=D59+D61", "=D60+D61"),
+            Fix(D1, lst, "E60", None, "=IF(B60=0,,D60/B60)", cached="0"),
+            Fix(D1, lst, "F60", None, "=B60-D60", cached="0")]
+    # §2-39 国企披露分类表：比例分母取了表头文字格 B15 / B22（IFERROR 后恒 0），合计行取了表外 B57；
+    #       应为本段合计 B18（期末）/ B25（期初）
+    soe = "附注披露信息（国企）"
+    out += [Fix(D1, soe, f"C{r}", f"=IFERROR(B{r}/$B$15*100,0)", f"=IFERROR(B{r}/$B$18*100,0)") for r in (16, 17)]
+    out += [Fix(D1, soe, "C18", "=IFERROR(B18/$B$57*100,0)", "=IFERROR(B18/$B$18*100,0)")]
+    out += [Fix(D1, soe, f"C{r}", f"=IFERROR(B{r}/$B$22*100,0)", f"=IFERROR(B{r}/$B$25*100,0)") for r in (23, 24, 25)]
     return out
 
 
