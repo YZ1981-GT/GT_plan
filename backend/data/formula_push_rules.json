@@ -1107,6 +1107,30 @@
       "description": "应收票据审定表锚点「D1-adj-tb-amount」= TB('1121','期末余额') - TB('1231-01','期末余额')；Tier A 单公式推送"
     },
     {
+      "rule_id": "D1.adj_tb_amount_prior",
+      "page_key": "workpaper:D1",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D1",
+        "sheet_code": "D1-1",
+        "item_id": "D1-adj-tb-amount-prior"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1121','年初余额') - TB('1231-01','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收票据审定表期初锚点「D1-adj-tb-amount-prior」= TB('1121','年初余额') - TB('1231-01','年初余额')（模板 D1-1 E19）；Tier A 单公式推送"
+    },
+    {
       "rule_id": "D2.adj_tb_amount",
       "page_key": "workpaper:D2",
       "stage": "source",

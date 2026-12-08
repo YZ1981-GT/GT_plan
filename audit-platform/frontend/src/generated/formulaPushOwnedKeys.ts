@@ -2,7 +2,7 @@
 // spec: formula-push-all-subjects-rollout · 需求 4.1
 
 export const FORMULA_PUSH_OWNED: Record<string, { exact: readonly string[]; patterns: readonly string[] }> = {
-  D1: { exact: ['D1-adj-tb-amount'], patterns: [] },
+  D1: { exact: ['D1-adj-tb-amount', 'D1-adj-tb-amount-prior'], patterns: [] },
   D2: { exact: ['D2-adj-tb-amount'], patterns: [] },
   D3: { exact: ['D3-adj-trial-balance-amount'], patterns: [] },
   D4: { exact: ['D4-1-adj-tb-6001', 'D4-1-adj-tb-6051'], patterns: [] },

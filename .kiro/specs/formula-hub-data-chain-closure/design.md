@@ -270,7 +270,7 @@ D1-16）；分类表 ← 审定表（只在全部按组合计提、且审定表�
 | 1 | D1-2 | 🔴 同步契约的行身份原为 `key`、A 列 json_key 为 `noteType`，写入方落库的是 `rowId` / `category` ⇒ 对任何真实载荷都抛错，整册 OO 投影失败（守卫因真库无载荷列为 UNVERIFIABLE，长期没被发现）。改为 `rowId` + `category`；固定行 = 模板三行（银承 / 财务公司 / 商承，与 D1-1 引用 R11/R13 对齐），其余种类插在固定行之后；前端 `normalizeD1CategoryRows` 与种子 `D1_FIXED_CATEGORY_ROWS` 同序 | `test_d102_real_frontend_payload_projects_and_round_trips_extra_note_types`、`test_d102_is_stable_key_fixed_rows_not_dynamic` |
 | 2 | D1-6 | 🔴 业务模式判定与模板 B21 分支不一致 ⇒ 按模板四问 IF 逐分支重写（`determineBusinessMode`），四问全空返回空 | `useD1FormulaEngine.spec.ts` |
 | 3 | D1-1 | 🔴 前端「调整分录创建 → 写 D1-1 AJE」把未审批草稿记入、贷方符号反、重复发布累加，且与后端带入重复计数 ⇒ 删除该路径，只留后端 `d1_adjustment_bringin`（已审批、有台账）与手工分配 | — |
-| 4 | D1-1 | 期初试算差异（模板 E19 / E20 = E18 − E19）：render 下发 `tb_opening_amount`（`trial_balance.opening_balance` 1121 − 1231-01 期初，与期末同为净额），审定表显示期初 / 期末两组核对，手工值 `D1-adj-tb-amount-prior` 优先；导入导出「试算平衡表数」行的期初列落同一键 | `test_net_tb_amount_nets_opening_balance_too`、`d1DynamicNoteTypes.spec.ts` |
+| 4 | D1-1 | 期初试算差异（模板 E19 / E20 = E18 − E19）：render 下发 `tb_opening_amount`（`trial_balance.opening_balance` 1121 − 1231-01 期初，与期末同为净额），审定表显示期初 / 期末两组核对，手工值 `D1-adj-tb-amount-prior` 优先；导入导出「试算平衡表数」行的期初列落同一键；期初与期末一样进公式管理：Tier A 预设 + 推送规则 `D1.adj_tb_amount_prior` = `TB('1121','年初余额') - TB('1231-01','年初余额')`（可按项目改写，试算表更新时推送；render 的 `tb_opening_amount` 只作公式缺失时的回退） | `test_net_tb_amount_nets_opening_balance_too`、`d1DynamicNoteTypes.spec.ts` |
 | 5 | D1-3 ↔ D1-2 | 合计勾稽：期初审定 G21 ↔ E14、期末审定 O21 ↔ K14（全部种类，不受搜索过滤） | `d1DetailCrossChecks` + spec |
 | 6 | D1-12 ↔ D1-7 | 质押票据金额 H18 ↔ 备查簿「是否质押 = 是」的票据金额（两个分桶，不计小计行） | 同上 |
 | 7 | D1-13 | 检查比例 R48~R50：账面取 D1-2 合计（本期增加 / 本期减少 / 期末审定），检查金额取凭证检查借方 / 贷方与期后检查合计，账面为 0 留空、4 位小数；原「核查笔数 (G32) / 核查金额合计 (H32)」标注错格，已去掉 | 同上 |
@@ -290,7 +290,7 @@ D1-3 K21 补 `SUM`；上市附注 C53~C61 分母改 `$B$62`、B58 / D58 = 两类
 
 **真库（重药安徽，只读）**：render 下发期初 TB 净额 128,513,068.71（1121 期初 131,550,200.96 − 1231-01 期初 3,037,132.25）；
 浏览器（拦截全部写请求）看到期初差异 3,037,132.25，正是 D1-4 未归类的组合行期初坏账 —— 与 §8.4 一致，选一次票据种类即消。
-D1 底稿要按新契约重发布后在线编辑才可用（`republish_entry_from_template.py`，待用户放行）。
+已按新契约重发布（用户放行）：`republish_entry_from_template.py` 直接跑会因冻结 bundle 仍是旧契约被拒（`StaleAdapterError`），须用 `fix_d1_republish_representation.py` 先发新 template / instrumentation / contract / bundle 再发新版（revision 10→11）；整册真栈门通过，界面恢复「在线编辑」，提示 OO 真实验收证据待按新身份重录。
 
 **验证**：后端 D1 相关 1111 例与基线逐例比对新增失败 0（基线 62 例预存红不变）；前端 1292 例新增失败 0；磁盘变异 11 / 11 红、
 阴性对照绿；区域 vue-tsc 相对基线新增 0；生成器 / store 双向 / coverage_guard 通过。`gen_template_formula_parity.py --check`
