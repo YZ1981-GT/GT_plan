@@ -1,0 +1,20 @@
+{
+  "reviewed_at": "2026-12-07",
+  "trigger": "D1 票据种类动态化（spec formula-hub-data-chain-closure design §8.5）：GtD1NotesReceivable.vue 加一行 prop 绑定、D1 子 Tab 改动",
+  "approved_old": "7fc41d01e28e5748788ec3beafde07f89a66314632ee0fe97328ab1b944d4cde",
+  "approved_new": "bfb96e43a7aa73780dcfc189147c2e2a5e079e0a1b803f27d8140f06602ff23f",
+  "method": "内存里把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍",
+  "result": {
+    "entries": "197 = 197，零增零减",
+    "stats_equal": true,
+    "capability_facts_changed": 0,
+    "changed_entries": [
+      {
+        "entry_id": "xlsx/gt-d1-notes-receivable",
+        "only_field": "mounts[].sourceSpan",
+        "detail": "GtOnlyOfficeSheet 挂点 L427-435 → L428-436（宿主模板上方多一行 prop 绑定，组件 / 条件 / 属性逐值不变）"
+      }
+    ]
+  },
+  "verdict": "零能力损失，可批准"
+}
