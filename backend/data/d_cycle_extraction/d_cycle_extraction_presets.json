@@ -36,6 +36,13 @@
       "sheet_name": "D1-1",
       "formula_type": "auto_calc",
       "description": "试算表应收票据**净额**期末余额（审定数）= 原值 1121 − 坏账准备 1231-01，供 D1-1 审定表 TB↔审定**净值**核对行（D1-adj-tb-amount）。🔴 必须是净额口径（双证）：① 源模板 D1-1 的差异数 E20=E18-E19，E18 是「三、应收票据净值」小计 → 被比较的「试算平衡表数」E19 必然是净额；② report_config 的 BS-005 应收票据在 soe_standalone 下公式正是 TB('1121','期末余额')-TB('1231-01','期末余额')（报表按净额列示）。原登记的 TB('1121','期末余额') 是原值口径 → 核对行必然显示一个恰好等于坏账准备金额的**假差异**（实测项目 0ec33ac9：审定净值 19,046,910.15 vs 原值 20,209,198.18，差异 1,162,288.03 = 坏账准备）。求值经 get_active_filter 数据集版本读取；客户科目编码不同时可在公式管理面板按项目改写（Tier A 可编辑）。"
+    },
+    {
+      "anchor": "D1-adj-tb-amount-prior",
+      "expression": "TB('1121','年初余额') - TB('1231-01','年初余额')",
+      "sheet_name": "D1-1",
+      "formula_type": "auto_calc",
+      "description": "试算表应收票据**净额**期初余额 = 原值 1121 − 坏账准备 1231-01（trial_balance.opening_balance），供 D1-1 审定表期初 TB↔审定净值核对行（模板 E19，E20=E18−E19）。与期末预设同为净额口径；render 未求得时回退 project_context.tb_opening_amount（同口径）。客户科目编码不同时可在公式管理面板按项目改写。"
     }
   ],
   "D3": [

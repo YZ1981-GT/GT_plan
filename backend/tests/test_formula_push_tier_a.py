@@ -177,7 +177,8 @@ class TestTierARegistration:
         # 只数试算表锚点公式规则（D1 另有披露表子表派生规则，见 test_formula_push_batch_e_note / formula_hub 用例）
         tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"
                            and r.source.kind == "formula"]
-        assert len(tier_a_wp_rules) == 8
+        # 9 = 原 8 条 + D1 期初试算平衡表净额（D1-adj-tb-amount-prior，模板 D1-1 E19）
+        assert len(tier_a_wp_rules) == 9
 
 
 # ── 锚点公式求值与推送一致性 ────────────────────────────────────────────
@@ -206,8 +207,8 @@ class TestAnchorPushParity:
                 f"{rule.rule_id} 推送值 {t.formula_value} ≠ 直接求值 {expected}"
             )
 
-    def test_anchor_count_is_8(self):
-        """全部 8 条锚点都在测试 TB 数据下成功推送。"""
+    def test_anchor_count_is_9(self):
+        """全部 9 条锚点都在测试 TB 数据下成功推送（D1 期末 + 期初两条）。"""
         rules = load_rules()
         count = 0
         for code in TIER_A_CODES:
@@ -218,7 +219,7 @@ class TestAnchorPushParity:
                     continue
                 targets, _ = binding.workpaper_targets(rule, {}, sources)
                 count += len(targets)
-        assert count == 8
+        assert count == 9
 
 
 # ── D1 / D2 减项码精确性 ────────────────────────────────────────────────
@@ -232,14 +233,17 @@ class TestSubtractionPrecision:
         binding = binding_for("D1")
         sources = _make_sources("D1")
         all_rules = rules_for(load_rules(), wp_code="D1")
-        rules = [r for r in all_rules if r.stage != "note" and r.source.kind == "formula"]
-        assert len(rules) == 1
-        targets, skips = binding.workpaper_targets(rules[0], {}, sources)
+        rules = {r.target.item_id: r for r in all_rules if r.stage != "note" and r.source.kind == "formula"}
+        assert set(rules) == {"D1-adj-tb-amount", "D1-adj-tb-amount-prior"}
+        targets, skips = binding.workpaper_targets(rules["D1-adj-tb-amount"], {}, sources)
         assert len(targets) == 1
         # 1121 期末 500000 - 1231-01 期末 30000 = 470000
         assert targets[0].formula_value == pytest.approx(470000.0)
         # 验证父码 1231（999999）没有被误吞：如果用父码，结果会是 500000-999999 < 0
         assert targets[0].formula_value > 0
+        # 期初：1121 年初 400000 - 1231-01 年初 20000 = 380000（父码 1231 年初 888888 不吞）
+        prior, _ = binding.workpaper_targets(rules["D1-adj-tb-amount-prior"], {}, sources)
+        assert len(prior) == 1 and prior[0].formula_value == pytest.approx(380000.0)
 
     def test_d2_subtraction_uses_only_subcode(self):
         """D2 = TB('1122','期末余额') - TB('1231-02','期末余额')"""

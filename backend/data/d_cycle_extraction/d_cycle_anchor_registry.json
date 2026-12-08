@@ -37,6 +37,7 @@
       "useD6Adjudication.ts:getNumFromResponse → map.get('D6-1-tb-amount')?.remark",
       "useD2Adjudication.ts → getVal('D2-adj-tb-amount').remark",
       "useD1Adjudication.ts → getVal('D1-adj-tb-amount').remark",
+      "useD1Adjudication.ts → getVal('D1-adj-tb-amount-prior').remark（期初，D1_ADJ_TB_AMOUNT_PRIOR_KEY）",
       "useD3Adjudication.ts → allResponses.get('D3-adj-trial-balance-amount')?.remark",
       "useD4Adjudication.ts → allResponses.get('D4-1-adj-tb-6001'/'D4-1-adj-tb-6051')?.remark",
       "useD5Adjudication.ts → allResponses.get('D5-1-tb-amount')?.remark",
@@ -45,7 +46,7 @@
     "map": {
       "D6": { "D6-1-tb-amount": "remark" },
       "D2": { "D2-adj-tb-amount": "remark" },
-      "D1": { "D1-adj-tb-amount": "remark" },
+      "D1": { "D1-adj-tb-amount": "remark", "D1-adj-tb-amount-prior": "remark" },
       "D3": { "D3-adj-trial-balance-amount": "remark" },
       "D4": { "D4-1-adj-tb-6001": "remark", "D4-1-adj-tb-6051": "remark" },
       "D5": { "D5-1-tb-amount": "remark" },
@@ -96,6 +97,7 @@
   ],
   "D1": [
     "D1-adj-tb-amount",
+    "D1-adj-tb-amount-prior",
     "D1-adj-note",
     "D1-adj-conclusion",
     "re:^D1-adj-(gross|bd|net)-[A-Za-z0-9_-]+-(prior-unadj|prior-aje|prior-rje|current-unadj|current-aje|current-rje|reason)$",

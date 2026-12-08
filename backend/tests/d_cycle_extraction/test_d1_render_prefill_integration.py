@@ -49,6 +49,9 @@ _D1_ANCHOR = "D1-adj-tb-amount"
 # 原登记的原值口径会让核对行显示一个恰好等于坏账准备的**假差异**
 # （实测项目 0ec33ac9：审定净值 19,046,910.15 vs 原值 20,209,198.18，差 1,162,288.03）。
 _D1_EXPRESSION = "TB('1121','期末余额') - TB('1231-01','期末余额')"
+# 期初（模板 D1-1 E19）：同口径净额，列名用推送上下文认的「年初余额」（= trial_balance.opening_balance）
+_D1_ANCHOR_PRIOR = "D1-adj-tb-amount-prior"
+_D1_EXPRESSION_PRIOR = "TB('1121','年初余额') - TB('1231-01','年初余额')"
 
 # D1 render characterization 基线顶层键
 _BASELINE_KEYS = {"sheet_name", "project_context", "responses_snapshot"}
@@ -402,18 +405,23 @@ def test_coexist_with_existing_detail_seed(monkeypatch):
 
 
 def test_d1_preset_passes_both_gates(monkeypatch):
-    """D1 预设（净额口径）通过锚点合法性 + 受支持函数双门。"""
+    """D1 预设（期末 / 期初两条，净额口径）通过锚点合法性 + 受支持函数双门。
+
+    期初条对应模板 D1-1 E19（E20=E18-E19），与期末同为「原值 1121 − 坏账准备 1231-01」。
+    """
     _reset_presets_cache(monkeypatch)
     presets = load_presets("D1")
-    assert len(presets) == 1, "D1 应有且仅有 1 条 Tier A 预设（应收票据净额，宁缺勿造）"
-    entry = presets[0]
-    assert entry["anchor"] == _D1_ANCHOR
-    assert entry["expression"] == _D1_EXPRESSION
-    assert is_known_anchor("D1", entry["anchor"]) is True
-    assert find_unsupported_formula_functions(entry["expression"]) == []
-    # 口径守卫：必须同时含原值与坏账准备两项且是减项（原值口径会产生假差异）
-    assert "TB('1121'" in entry["expression"] and "- TB('1231-01'" in entry["expression"]
-    assert "净额" in entry["description"], "description 须写明净额口径与依据"
+    assert [p["anchor"] for p in presets] == [_D1_ANCHOR, _D1_ANCHOR_PRIOR], (
+        "D1 Tier A 预设 = 期末 + 期初试算平衡表净额（宁缺勿造）"
+    )
+    assert presets[0]["expression"] == _D1_EXPRESSION
+    assert presets[1]["expression"] == _D1_EXPRESSION_PRIOR
+    for entry in presets:
+        assert is_known_anchor("D1", entry["anchor"]) is True
+        assert find_unsupported_formula_functions(entry["expression"]) == []
+        # 口径守卫：必须同时含原值与坏账准备两项且是减项（原值口径会产生假差异）
+        assert "TB('1121'" in entry["expression"] and "- TB('1231-01'" in entry["expression"]
+        assert "净额" in entry["description"], "description 须写明净额口径与依据"
 
 
 def test_resolve_effective_returns_d1_preset(monkeypatch):
@@ -421,7 +429,8 @@ def test_resolve_effective_returns_d1_preset(monkeypatch):
     _reset_presets_cache(monkeypatch)
     db = _FormulaFakeSession(wp=_wp(), wp_code="D1", user_formulas=[])
     result = _run(resolve_effective(db, uuid4(), "D1", uuid4()))
-    assert len(result) == 1
+    assert [r["anchor"] for r in result] == [_D1_ANCHOR, _D1_ANCHOR_PRIOR]
+    assert result[1]["expression"] == _D1_EXPRESSION_PRIOR and result[1]["source"] == SOURCE_PRESET
     b = result[0]
     assert b["anchor"] == _D1_ANCHOR
     assert b["expression"] == _D1_EXPRESSION
@@ -437,8 +446,9 @@ def test_resolve_effective_user_override_becomes_custom(monkeypatch):
     user = _wp_formula(_D1_ANCHOR, expression="TB('1121','期初余额')", wp=wp)
     db = _FormulaFakeSession(wp=wp, wp_code="D1", user_formulas=[user])
     result = _run(resolve_effective(db, wp.id, "D1", wp.project_id))
-    assert len(result) == 1
+    assert len(result) == 2
     assert result[0]["source"] == SOURCE_CUSTOM
+    assert result[1]["source"] == SOURCE_PRESET, "只覆盖期末那条，期初仍走预设"
     assert result[0]["expression"] == "TB('1121','期初余额')"
 
 
