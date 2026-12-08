@@ -25,7 +25,7 @@ spec: d1-sync-row-table-engine-and-d1-coverage · Task 29 · Requirements 5.1
 R25 `合计` 是两区的总计行（公式引用 Q18+Q24 等）。
 R28-R34 是核对区（备查簿/明细账/差异 + 贴现/背书分类汇总），全部是公式格，不受管。
 
-🔴 公式区 Q-T（审计核对区）在**数据区内**有行级公式（Q=IF(YEAR(C)=YEAR($B$10)-1,H,0) /
+🔴 公式区 Q-T（审计核对区）在**数据区内**有行级公式（Q=IF(AND(C<>"",YEAR(C)<YEAR($B$10)),H,0) /
 R=H-Q / S=IF(K="背书",H,0) / T=IF(K="到期承兑",H,0)），声明为 formula。
 
 🔴 `row_identity_key = "rowId"`（与 D1-3/D1-8 一致）。
@@ -108,7 +108,8 @@ _FIELD_SPECS_D107: Final[tuple[tuple[str, str, str, str, str, str, str], ...]] =
 
 _FORMULA_COLUMNS_D107: Final[tuple[str, ...]] = ("Q", "R", "S", "T")
 _FORMULA_TEMPLATES_BANK: Final[dict[str, str]] = {
-    "Q": "=IF(YEAR(C{r})=YEAR($B$10)-1,H{r},0)",
+    # 2026-12-07 模板修订：截止年之前收到的票都是年初持有（原 `YEAR(C)=YEAR($B$10)-1` 漏两年前的票）
+    "Q": '=IF(AND(C{r}<>"",YEAR(C{r})<YEAR($B$10)),H{r},0)',
     "R": "=H{r}-Q{r}",
     "S": '=IF(K{r}="背书",H{r},0)',
     "T": '=IF(K{r}="到期承兑",H{r},0)',

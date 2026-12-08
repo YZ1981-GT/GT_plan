@@ -653,6 +653,23 @@ def test_net_tb_amount_noop_without_provision():
     assert no_prov == {"tb_amount": 100.0}
 
 
+def test_net_tb_amount_nets_opening_balance_too():
+    """期初 TB（模板 D1-1 E19，E20=E18-E19）与期末同口径取净额，原值留 `tb_opening_amount_gross`。"""
+    pc = {
+        "tb_amount": 500.0,
+        "tb_provision_amount": 120.0,
+        "tb_opening_amount": 300.0,
+        "tb_provision_opening_amount": 40.0,
+    }
+    d1._net_tb_amount(pc)
+    assert pc["tb_opening_amount"] == 260.0
+    assert pc["tb_opening_amount_gross"] == 300.0
+    # 期初没有坏账准备时期初净额 = 原值
+    pc2 = {"tb_amount": 500.0, "tb_provision_amount": 120.0, "tb_opening_amount": 300.0}
+    d1._net_tb_amount(pc2)
+    assert pc2["tb_opening_amount"] == 300.0
+
+
 def test_net_tb_amount_matches_tier_a_preset_semantics(monkeypatch):
     """回退标量与 Tier A 预设**同口径**：都是 原值 − 坏账准备。
 

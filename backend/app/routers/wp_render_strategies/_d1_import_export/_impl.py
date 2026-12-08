@@ -85,6 +85,8 @@ _D1_1_FIELDS: list[tuple[str, str, bool]] = [
     ("current-rje", "期末RJE", False),
     ("reason", "原因分析", True),
 ]
+#: 「试算平衡表数」行：期初 E19 / 期末 I19 的落点（前端 D1_ADJ_TB_AMOUNT[_PRIOR]_KEY）。
+_D1_1_TB_KEYS = {"prior-unadj": "D1-adj-tb-amount-prior", "current-unadj": "D1-adj-tb-amount"}
 
 _D1_14_ROWS: list[tuple[str, str]] = [
     ("D1-policy-overview-left", "政策概述-公司政策描述"),
@@ -1874,11 +1876,8 @@ async def _export_d1_1_data(wp_id: str, db: AsyncSession) -> StreamingResponse:
         values = [row_key, label]
         for field_key, _header, is_text in _D1_1_FIELDS:
             if row_key == "tb":
-                if field_key == "current-unadj":
-                    raw_tb = responses.get("D1-adj-tb-amount", "")
-                    values.append(_safe_float(raw_tb) if raw_tb else 0.0)
-                else:
-                    values.append("" if is_text else 0.0)
+                raw_tb = responses.get(_D1_1_TB_KEYS.get(field_key, ""), "")
+                values.append(_safe_float(raw_tb) if raw_tb else ("" if is_text else 0.0))
                 continue
             item_id = f"D1-adj-{row_key}-{field_key}"
             raw = responses.get(item_id, "")
@@ -2025,10 +2024,9 @@ async def _import_d1_1_data(
             if val is None or (not is_text and val == ""):
                 continue
             if row_key == "tb":
-                if field_key != "current-unadj":
-                    continue
-                await _upsert_d1_cell(db, wp_id, "D1-adj-tb-amount", str(_safe_float(val)))
-                field_count += 1
+                if field_key in _D1_1_TB_KEYS:
+                    await _upsert_d1_cell(db, wp_id, _D1_1_TB_KEYS[field_key], str(_safe_float(val)))
+                    field_count += 1
                 continue
             item_id = f"D1-adj-{row_key}-{field_key}"
             remark = str(val) if is_text else str(_safe_float(val))

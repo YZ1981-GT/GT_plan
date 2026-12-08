@@ -73,6 +73,15 @@ def _category_from_name(name: str) -> str:
     return n
 
 
+#: 权威模板 D1-2 的三个固定票据种类行（R11~R13）：(叶子名关键字, rowId, 种类名)。
+#: 与前端 `useD1DetailCategory.DEFAULT_FIXED_ROWS`、OO 契约 `phase5_d1_02_category.FIXED_ROW_KEYS_D102` 同序。
+D1_FIXED_CATEGORY_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("银行承兑", "fixed-bank", "银行承兑汇票"),
+    ("财务公司", "fixed-finance", "财务公司承兑汇票"),
+    ("商业承兑", "fixed-commercial", "商业承兑汇票"),
+)
+
+
 def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
     """把 1121 叶子子科目映射为 D1-2 原值明细行（D1-cat-rows JSON）.
 
@@ -83,12 +92,16 @@ def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
         D1-cat-rows 行 dict 列表。roll-forward 映射：
           priorUnadjusted=opening / currentIncrease=debit / currentDecrease=credit
           （→ 前端 currentUnadjusted computed = opening + debit − credit = closing）。
-        名称含「银行承兑」→ `fixed-bank`；含「商业承兑」→ `fixed-commercial`；
-        其余叶子作动态行 `dynamic-tb-{n}`（种类名取叶子名去前缀）。
-        全零叶子（无期初、无发生）跳过。前端 loadFromResponses 会补齐缺失的固定行。
+        名称含「银行承兑」→ `fixed-bank`；含「财务公司」→ `fixed-finance`；含「商业承兑」→
+        `fixed-commercial`（与权威模板 D1-2 的三个固定行 R11~R13 同序）；其余叶子作动态行
+        `dynamic-tb-{n}`（种类名取叶子名去前缀）。同一固定种类有多个叶子时，第二个起作动态行
+        （行身份不能重复）。全零叶子（无期初、无发生）跳过。输出按「固定行（模板顺序）→ 动态行」
+        排序 —— OO 侧 D1-2 按此顺序落进模板的三个固定行，D1-1 的跨表公式（引 R11 / R13）才对得上。
+        前端 loadFromResponses 会补齐缺失的固定行。
     """
     rows: list[dict] = []
     dyn_idx = 0
+    used_fixed: set[str] = set()
     for lf in leaves:
         opening = float(lf.get("opening") or 0)
         debit = float(lf.get("debit") or 0)
@@ -100,10 +113,11 @@ def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
         ):
             continue
         name = (lf.get("name") or "").strip()
-        if "银行承兑" in name:
-            row_id, category, is_fixed = "fixed-bank", "银行承兑汇票", True
-        elif "商业承兑" in name:
-            row_id, category, is_fixed = "fixed-commercial", "商业承兑汇票", True
+        fixed = next(((rid, label) for kw, rid, label in D1_FIXED_CATEGORY_ROWS
+                      if kw in name and rid not in used_fixed), None)
+        if fixed is not None:
+            row_id, category, is_fixed = fixed[0], fixed[1], True
+            used_fixed.add(row_id)
         else:
             dyn_idx += 1
             row_id, category, is_fixed = (
@@ -125,7 +139,8 @@ def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
                 "currentRje": 0,
             }
         )
-    return rows
+    order = {rid: i for i, (_kw, rid, _label) in enumerate(D1_FIXED_CATEGORY_ROWS)}
+    return sorted(rows, key=lambda r: order.get(r["rowId"], len(order)))  # 稳定排序：动态行保持原序
 
 
 def build_d1_bad_debt_rows_from_tb(leaves: list[dict]) -> tuple[list[dict], list[dict]]:

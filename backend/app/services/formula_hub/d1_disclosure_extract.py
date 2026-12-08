@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -136,8 +137,9 @@ def _rows(responses: m.Responses, key: str) -> list[dict[str, Any]]:
 
 
 def _kind(note_type: Any) -> str:
-    text = m._js_str(note_type)
-    return "bank" if "银行" in text else "commercial" if "商业" in text else "other"
+    # 按票据种类的核心词认（「银行承兑」/「商业承兑」）；只认「银行」会把「银行信用证」等归进银行承兑
+    text = re.sub(r"[\s\u3000]+", "", m._js_str(note_type))
+    return "bank" if "银行承兑" in text else "commercial" if "商业承兑" in text else "other"
 
 
 def _by_note_type(items: list[tuple[Any, dict[str, float]]], fixed: tuple[str, ...], prefix: str,
@@ -334,7 +336,7 @@ def disclosure_warnings(responses: m.Responses) -> list[str]:
 
 
 def _class(responses, variant, period: str):
-    """按计提方法分类：只在全部按组合计提时取数（单项余额拆不到票据种类）。组合-银承 / 商承 = 审定表同类审定数。"""
+    """按计提方法分类：只在全部按组合计提时取数（单项余额拆不到票据种类）。组合-{票据种类} = 审定表同类审定数。"""
     if [r for r in _rows(responses, ECL_INDIVIDUAL_KEY) if abs(m._n(r.get("balance"))) > 0.005] or any(
             abs(m._n(r.get(k))) > 0.005 for r in _bad_debt_rows(responses)[0]
             for k in ("priorUnadjusted", "currentProvision", "currentAje", "currentRje")):
@@ -346,19 +348,18 @@ def _class(responses, variant, period: str):
     if gap:  # 分类表坏账要与变动表期末一致，对不上就不写（宁缺勿造）
         return None, gap
     col = "currentAudited" if period == "end" else "priorAudited"
-    extra = [c["label"] for c in t["categories"] if c["slug"] not in ("bank", "commercial")
-             and (abs(t["gross"][c["slug"]][col]) > 0.005 or abs(t["provision"][c["slug"]][col]) > 0.005)]
-    if extra:
-        return None, f"审定表有银行 / 商业承兑以外的票据种类（{'、'.join(extra)}），分类表无对应行，请手工填写"
 
-    def row(kind: str, label: str, slug: str | None) -> dict[str, Any]:
+    def row(kind: str, label: str, slug: str | None, fixed: bool = True) -> dict[str, Any]:
         bal = t["gross"][slug][col] if slug else 0.0
         prov = t["provision"][slug][col] if slug else 0.0
-        return {"rowId": f"class-{period}-{kind}", "rowType": "fixed", "label": label, "isFixed": True,
-                "balance": bal, "ratio": 0, "provision": prov, "lossRate": 0, "bookValue": 0}
+        return {"rowId": f"class-{period}-{kind}", "rowType": "fixed" if fixed else "dynamic", "label": label,
+                "isFixed": fixed, "balance": bal, "ratio": 0, "provision": prov, "lossRate": 0, "bookValue": 0}
 
-    return [row("individual", "按单项计提", None), row("portfolio-bank", "按组合计提-银行承兑汇票", "bank"),
-            row("portfolio-commercial", "按组合计提-商业承兑汇票", "commercial")], None
+    # 每个实际票据种类一行「按组合计提-{种类}」（同前端 useD1Disclosure.withCategoryClassRows）：
+    # 银承 / 商承恒在，财务公司承兑汇票、信用证等按审定表的种类出行（原先遇到其他种类整表不取数）
+    return [row("individual", "按单项计提", None)] + [
+        row(f"portfolio-{c['slug']}", f"按组合计提-{c['label']}", c["slug"], bool(c["isFixed"]))
+        for c in t["categories"]], None
 
 
 #: 子表名（``D1-disc-{variant}-`` 之后的部分）→ (取数函数, 来源说明)

@@ -126,8 +126,11 @@ TEMPLATE_RELATIVE_PATH: Final[str] = "D/D1 应收票据.xlsx"
 #: 🔴 2026-10-26 再更新两次（`efa8e23d…` → `2e75538c…` → 本值，spec oo-writeback-template-parity-closure R1，
 #: 逐格清单 `scripts/fix/fix_template_formula_defects.py`）：D1-7 Q23 年初余额改取 C 列收票日期；
 #: D1-1 B8:D8 改取 D1-2 银行承兑汇票行 R11（原取合计行 R14）；D1-15 ④「期末坏账准备账面余额」改为录入格。
+#: 🔴 2026-12-07 再更新（`6d834112…` → 本值，同一修订清单 §2-34~§2-39）：D1-7 Q 列年初余额改「截止年
+#: 之前收到」、D1-15 H25 清空、D1-13 G48~G50 账面为 0 时留空并取 4 位、D1-3 K21 补合计、
+#: 附注上市 / 国企占比分母改为合计行。
 TEMPLATE_SHA256: Final[str] = (
-    "6d83411214bb5282886ca7f082880f3d4e842c5b05bd0b4337cddc02c021d3d5"
+    "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35154"
 )
 
 #: 受管 sheet 的真实 tab 名（构建期选择器；运行时定位一律走 identity 锚点）。

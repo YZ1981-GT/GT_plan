@@ -65,6 +65,12 @@ def _net_tb_amount(project_context: dict) -> None:
         prov = float(project_context.get(f"tb_provision_amount{key}") or 0) if key else provision
         project_context[f"tb_amount_gross{key}"] = gross
         project_context[gross_key] = gross - prov
+    # 期初同口径：E19 比的是 E18（期初净值审定），故期初 TB 也取净额。
+    if "tb_opening_amount" in project_context:
+        gross_open = float(project_context.get("tb_opening_amount") or 0)
+        prov_open = float(project_context.get("tb_provision_opening_amount") or 0)
+        project_context["tb_opening_amount_gross"] = gross_open
+        project_context["tb_opening_amount"] = gross_open - prov_open
 
 
 async def _seed_tb_provision_amount(
@@ -91,7 +97,8 @@ async def _seed_tb_provision_amount(
             await ctx.db.execute(
                 sa.text(
                     "SELECT COALESCE(SUM(unadjusted_amount), 0) AS unadjusted, "
-                    "COALESCE(SUM(audited_amount), 0) AS audited "
+                    "COALESCE(SUM(audited_amount), 0) AS audited, "
+                    "COALESCE(SUM(opening_balance), 0) AS opening "
                     "FROM trial_balance "
                     "WHERE project_id = :pid AND year = :year AND is_deleted = false "
                     f"AND ({like_clauses})"
@@ -106,6 +113,7 @@ async def _seed_tb_provision_amount(
         project_context["tb_provision_amount"] = audited if audited else unadjusted
         project_context["tb_provision_amount_unadjusted"] = unadjusted
         project_context["tb_provision_amount_audited"] = audited
+        project_context["tb_provision_opening_amount"] = abs(float(getattr(row, "opening", 0) or 0))
     except Exception as e:  # noqa: BLE001
         logger.warning("D1 render: trial_balance 坏账准备查询失败（fail-open）: %s", e)
 
@@ -192,7 +200,8 @@ async def render(ctx: RenderContext) -> dict | None:
             await db.execute(
                 sa.text(
                     "SELECT COALESCE(SUM(unadjusted_amount), 0) AS unadjusted, "
-                    "COALESCE(SUM(audited_amount), 0) AS audited "
+                    "COALESCE(SUM(audited_amount), 0) AS audited, "
+                    "COALESCE(SUM(opening_balance), 0) AS opening "
                     "FROM trial_balance "
                     "WHERE project_id = :pid AND year = :year AND is_deleted = false "
                     "AND standard_account_code LIKE '1121%'"
@@ -207,6 +216,9 @@ async def render(ctx: RenderContext) -> dict | None:
             project_context["tb_amount"] = audited if audited else unadjusted
             project_context["tb_amount_unadjusted"] = unadjusted
             project_context["tb_amount_audited"] = audited
+            # 期初数：源模板 D1-1 E19 为「试算平衡表数（期初）」、E20=E18-E19。
+            # trial_balance.opening_balance 即本年试算表的期初余额（上年审定结转）。
+            project_context["tb_opening_amount"] = float(getattr(tb_row, "opening", 0) or 0)
     except Exception as e:  # noqa: BLE001
         logger.warning("D1 render: trial_balance(1121) 查询失败: %s", e)
 

@@ -195,6 +195,19 @@ def category_slug(row_id: Any, category: Any = "") -> str:
     return f"c-{safe}" if safe else ""
 
 
+_CAT_INPUT_FIELDS = ("priorUnadjusted", "priorAje", "priorRje", "currentIncrease", "currentDecrease",
+                     "currentAje", "currentRje")
+
+
+def _is_template_preset_row(row_id: str) -> bool:
+    """D1-2 模板预置、D1-1 没有固定行的行（``fixed-finance``）。"""
+    return row_id.startswith("fixed-") and row_id not in {c["rowId"] for c in FIXED_CATEGORIES}
+
+
+def _has_category_amount(raw: Any) -> bool:
+    return any(abs(_n(_get(raw, f))) > 0.005 for f in _CAT_INPUT_FIELDS)
+
+
 def read_categories(responses: Responses) -> list[dict[str, Any]]:
     """``readD1Categories``：固定两类恒在前，其余按 D1-2 顺序追加。"""
     out = [dict(c) for c in FIXED_CATEGORIES]
@@ -203,6 +216,9 @@ def read_categories(responses: Responses) -> list[dict[str, Any]]:
         label = _js_str(_get(raw, "category")).strip()
         slug = category_slug(row_id, label)
         if not slug:
+            continue
+        # 模板预置、本项目没有数的固定行（财务公司承兑汇票）不进审定表 / 附注（同前端 isD1TemplatePresetRow）
+        if _is_template_preset_row(row_id) and not _has_category_amount(raw):
             continue
         existing = next((c for c in out if c["slug"] == slug), None)
         if existing is not None:
