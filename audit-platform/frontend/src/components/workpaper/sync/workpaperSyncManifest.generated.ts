@@ -48,9 +48,9 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "cdcd59c86b15757bd5dac73f69d00a357ef689dc2603bf00ac1ef41ed4c82370"
 
-export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "d51c5dfd2b3cdd806b8d179ea3ffe6cae6ef0707bc2f7e561e19d33d68b26c1b"
+export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "29df3df1db419ce7504174e170700fda72ac983840066ff65f034dc742c66896"
 
 export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
 
@@ -5568,8 +5568,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L271",
-      "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L380",
-      "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L418",
+      "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L394",
+      "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L431",
       "audit-platform/frontend/src/components/workpaper/composables/useI1Detail.ts#L164",
       "backend/app/routers/checklist_responses.py",
       "backend/app/routers/wp_render_strategies/_i1_intangible_assets.py",
@@ -5616,10 +5616,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L371",
-      "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L486",
-      "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L496",
-      "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L145",
-      "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L185",
+      "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L490",
+      "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L500",
+      "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts#L146",
+      "audit-platform/frontend/src/components/workpaper/composables/useI2FormData.ts#L193",
       "backend/app/routers/checklist_responses.py",
       "backend/app/routers/wp_render_strategies/_i2_development_expenditure.py",
       "backend/wp_templates/I/I2 开发支出.xlsx!明细表I2-2!A10 = '研究开发项目名称'"
@@ -5668,10 +5668,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L220",
-      "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L319",
-      "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L355",
+      "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L327",
+      "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L360",
       "audit-platform/frontend/src/components/workpaper/composables/useI3Detail.ts#L186",
-      "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L487",
+      "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts#L503",
       "backend/app/routers/checklist_responses.py",
       "backend/app/routers/wp_render_strategies/_i3_goodwill.py",
       "backend/wp_templates/I/I3 商誉.xlsx!明细表I3-2!A10 = '被投资单位名称或形成商誉的事项'"
@@ -5716,8 +5716,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L199",
-      "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L296",
-      "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L338",
+      "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L304",
+      "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L348",
       "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts#L180",
       "backend/app/routers/checklist_responses.py",
       "backend/app/routers/wp_render_strategies/_i4_long_term_prepaid.py",
@@ -5766,7 +5766,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L109",
-      "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L280",
+      "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L297",
       "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L180",
       "audit-platform/frontend/src/components/workpaper/composables/useI5Detail.ts#L185",
       "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue#L161",
@@ -5815,11 +5815,11 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L190",
-      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L292",
-      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L311",
-      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L350",
-      "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L152",
-      "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L163",
+      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L300",
+      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L319",
+      "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L363",
+      "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L153",
+      "audit-platform/frontend/src/components/workpaper/composables/useI6Detail.ts#L164",
       "backend/app/routers/checklist_responses.py",
       "backend/app/routers/wp_render_strategies/_i6_research_development_expense.py",
       "backend/wp_templates/I/I6 研发费用.xlsx!明细表I6-2!A8 = '类别'",
