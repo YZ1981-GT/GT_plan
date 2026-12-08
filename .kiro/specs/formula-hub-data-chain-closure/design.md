@@ -258,3 +258,40 @@ D1-16）；分类表 ← 审定表（只在全部按组合计提、且审定表�
 | 已核对无误 | D1-4 G/J 对应 | G ↔ `currentOther`、J ↔ `currentRecovery`（按加减方向，见 `phase5_d1_04_bad_debt.py`） |
 
 上表「未实现 / 重复录入 / 模板缺陷」各项未在本轮修，按 §8.2 第 9、10 步另立任务。
+
+### 8.5 D1 复盘四（2026-12-07）：票据种类按实际内容出行 + §8.4 复核表逐项收口
+
+**原则**：票据种类不写死银承 / 商承。D1-2 的种类（模板三个固定行 + 按客户科目表出现的信用证等）是唯一来源，
+其余各表的候选、分组、小计都从它取（`readD1Categories` / `readD1NoteTypeOptions` / `matchD1NoteTypeCategory`，
+后端 `linkage_d1.read_categories` 同口径）。模板预置但本项目没有数的「财务公司承兑汇票」不进审定表和附注。
+
+| # | 表 | 修复 | 守卫 |
+|---|---|---|---|
+| 1 | D1-2 | 🔴 同步契约的行身份原为 `key`、A 列 json_key 为 `noteType`，写入方落库的是 `rowId` / `category` ⇒ 对任何真实载荷都抛错，整册 OO 投影失败（守卫因真库无载荷列为 UNVERIFIABLE，长期没被发现）。改为 `rowId` + `category`；固定行 = 模板三行（银承 / 财务公司 / 商承，与 D1-1 引用 R11/R13 对齐），其余种类插在固定行之后；前端 `normalizeD1CategoryRows` 与种子 `D1_FIXED_CATEGORY_ROWS` 同序 | `test_d102_real_frontend_payload_projects_and_round_trips_extra_note_types`、`test_d102_is_stable_key_fixed_rows_not_dynamic` |
+| 2 | D1-6 | 🔴 业务模式判定与模板 B21 分支不一致 ⇒ 按模板四问 IF 逐分支重写（`determineBusinessMode`），四问全空返回空 | `useD1FormulaEngine.spec.ts` |
+| 3 | D1-1 | 🔴 前端「调整分录创建 → 写 D1-1 AJE」把未审批草稿记入、贷方符号反、重复发布累加，且与后端带入重复计数 ⇒ 删除该路径，只留后端 `d1_adjustment_bringin`（已审批、有台账）与手工分配 | — |
+| 4 | D1-1 | 期初试算差异（模板 E19 / E20 = E18 − E19）：render 下发 `tb_opening_amount`（`trial_balance.opening_balance` 1121 − 1231-01 期初，与期末同为净额），审定表显示期初 / 期末两组核对，手工值 `D1-adj-tb-amount-prior` 优先；导入导出「试算平衡表数」行的期初列落同一键 | `test_net_tb_amount_nets_opening_balance_too`、`d1DynamicNoteTypes.spec.ts` |
+| 5 | D1-3 ↔ D1-2 | 合计勾稽：期初审定 G21 ↔ E14、期末审定 O21 ↔ K14（全部种类，不受搜索过滤） | `d1DetailCrossChecks` + spec |
+| 6 | D1-12 ↔ D1-7 | 质押票据金额 H18 ↔ 备查簿「是否质押 = 是」的票据金额（两个分桶，不计小计行） | 同上 |
+| 7 | D1-13 | 检查比例 R48~R50：账面取 D1-2 合计（本期增加 / 本期减少 / 期末审定），检查金额取凭证检查借方 / 贷方与期后检查合计，账面为 0 留空、4 位小数；原「核查笔数 (G32) / 核查金额合计 (H32)」标注错格，已去掉 | 同上 |
+| 8 | D1-8 | 从备查簿导入只带截止日尚未到期的票据（模板 W：`IF(I<$B$10,0,…)`），到期日没填的仍带入；替换已有行前确认，提示跳过张数 | 同上 |
+| 9 | D1-7 | 存储仍按 OO 两个受管区分桶（区一银承，区二其余全部种类），展示 / 小计 / 未到期汇总按实际票据种类分组；新增行按种类下拉；年初余额 Q 改为「截止年之前收到」（原式只取上一年，漏两年前的票） | 同上 |
+| 10 | 附注 | 分类表按每个实际种类出「按组合计提-{种类}」行（前端 `withCategoryClassRows`、后端 `d1_disclosure_extract._class`，原先遇到第三种票据整表不取数）；国企账龄对其他种类出小计行 | `test_class_rows_add_one_row_per_actual_note_type` |
+| 11 | 明细表下拉 | 背书 / 贴息 / 质押 / 监盘 / 抽凭 / 核销的票据种类候选改读 D1-2（`useD1NoteTypeOptions`） | — |
+
+**模板修订**（`fix_template_formula_defects.py` §2-34~§2-39，`--check` 通过，模板哨兵 `6d834112…` → `c149b1a9…`，契约 / golden /
+快照 / manifest slice / 三参 PREV 定位表随改）：D1-7 Q13:17、Q19:23；D1-15 H25 清空；D1-13 G48~G50 → `IF(E=0,"",ROUND(F/E,4))`；
+D1-3 K21 补 `SUM`；上市附注 C53~C61 分母改 `$B$62`、B58 / D58 = 两类合计；国企 C16~C18 改 `$B$18`、C23~C25 改 `$B$25`。
+
+**未做（框架限制）**：OO 侧固定区插行 —— D1-1（两行固定，E19 / I19 在插入点下方）、D1-4 R23/R24、D1-7 两区按种类分节，
+插行引擎遇插入点下方有静态字段即拒（`contract_static_row_below_insertion`），需要「相对标记行定位的静态字段」能力。
+在此之前：HTML 侧按实际种类展示与计算；OO 侧 D1-7 非银承都在「商业承兑汇票」区（合计正确、区名不准）；D1-1 OO 两行
+只显示银承 / 商承；模板 SUMIFS H29:I32 仍只两类。
+
+**真库（重药安徽，只读）**：render 下发期初 TB 净额 128,513,068.71（1121 期初 131,550,200.96 − 1231-01 期初 3,037,132.25）；
+浏览器（拦截全部写请求）看到期初差异 3,037,132.25，正是 D1-4 未归类的组合行期初坏账 —— 与 §8.4 一致，选一次票据种类即消。
+D1 底稿要按新契约重发布后在线编辑才可用（`republish_entry_from_template.py`，待用户放行）。
+
+**验证**：后端 D1 相关 1111 例与基线逐例比对新增失败 0（基线 62 例预存红不变）；前端 1292 例新增失败 0；磁盘变异 11 / 11 红、
+阴性对照绿；区域 vue-tsc 相对基线新增 0；生成器 / store 双向 / coverage_guard 通过。`gen_template_formula_parity.py --check`
+在基线上就崩（B22A-4-1 sheet 名带空格，`source_ref` 不匹配 ⇒ 行号 0），不在本轮范围。
