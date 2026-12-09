@@ -180,3 +180,21 @@ async def test_linkage_without_detail_is_skipped(env) -> None:
     async with env.factory() as db:
         result = await link_workpaper(db, env.pid, 2025, "D2")
     assert result["status"] == "skipped"
+
+
+def test_aging_records_sum_segments_and_name_the_gap() -> None:
+    """D2-2 按账龄段汇总（附注账龄段同口径）；各段之和与合计不一致时另记一条差额说明。"""
+    from app.services.formula_hub.d2_value_sources import aging_records
+
+    rows = [{"rowId": "a", "customerName": "甲", "currentAudited": 100, "priorAudited": 50,
+             "agingAudited": {"within1": 70, "y1to2": 30}, "agingPrior": {"within1": 50}},
+            {"rowId": "b", "customerName": "乙", "currentAudited": 20, "priorAudited": 0,
+             "agingAudited": {"within1": 5}, "agingPrior": {}}]
+    segs = [("within1", "1年以内"), ("y1to2", "1-2年")]
+    recs = {r[0].split(":", 2)[2]: r for r in aging_records("W", json.dumps(rows), segs)}
+    assert recs["D2-detail-rows:aging-within1:agingAudited"][1] == 75
+    assert [a["key"] for a in recs["D2-detail-rows:aging-within1:agingAudited"][2]] == ["D2-2 · 甲", "D2-2 · 乙"]
+    assert recs["D2-detail-rows:aging-y1to2:agingAudited"][1] == 30
+    gap = recs["D2-detail-rows:aging-gap:agingAudited"]
+    assert gap[1] == 15 and "差 15.00" in gap[2][0]["key"]
+    assert "D2-detail-rows:aging-gap:agingPrior" not in recs, "期初各段之和 = 合计，不记差额"

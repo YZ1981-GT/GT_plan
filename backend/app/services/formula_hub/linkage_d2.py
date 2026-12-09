@@ -24,6 +24,17 @@ async def _tb_1122(db, project_id: uuid.UUID, year: int) -> dict[str, float] | N
     return {"unadjusted": float(row[0] or 0), "opening": float(row[1] or 0)}
 
 
+async def _segments(db, project_id: uuid.UUID) -> list[tuple[str, str]]:
+    """项目账龄配置里 D2 的生效段（与前端 useAgingConfig 同源）；读不到用 D2 默认 5 年段。"""
+    from app.services import aging_config_service as acs
+
+    try:
+        segs = await acs.get_effective_segments(project_id, "D2", db)
+    except Exception:  # noqa: BLE001
+        segs = acs.PRESET_SEGMENTS[acs.DEFAULT_SUBJECT_PRESETS["D2"]]
+    return [(s.key, s.label) for s in segs]
+
+
 async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d2_adjudication, d2_value_sources
@@ -35,7 +46,8 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     if not model["hasDetail"] and not model["provision"]["hasRows"] and not any(
             k.startswith("D2-adj-") and k != d2_adjudication.TB_AMOUNT_ITEM for k in remarks):
         return {"wp_code": "D2", "status": "skipped", "reason": "明细表还没有行"}
-    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year))
+    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year),
+                                           await _segments(db, project_id))
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by)
     gap = d2_adjudication.gap_reason(model)
     return {"wp_code": "D2", "status": "unchanged", "written": [], "sources": saved,

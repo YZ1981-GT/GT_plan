@@ -353,7 +353,8 @@ def _class(responses, variant, period: str):
         bal = t["gross"][slug][col] if slug else 0.0
         prov = t["provision"][slug][col] if slug else 0.0
         return {"rowId": f"class-{period}-{kind}", "rowType": "fixed" if fixed else "dynamic", "label": label,
-                "isFixed": fixed, "balance": bal, "ratio": 0, "provision": prov, "lossRate": 0, "bookValue": 0}
+                "isFixed": fixed, "balance": round(bal, 2), "ratio": 0, "provision": round(prov, 2), "lossRate": 0,
+                "bookValue": 0}  # 按分取整：逐行求和的浮点尾数（12460611.290000021）不落库
 
     # 每个实际票据种类一行「按组合计提-{种类}」（同前端 useD1Disclosure.withCategoryClassRows）：
     # 银承 / 商承恒在，财务公司承兑汇票、信用证等按审定表的种类出行（原先遇到其他种类整表不取数）

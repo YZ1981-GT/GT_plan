@@ -129,10 +129,48 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any]) -> list[Record]:
     return out
 
 
-def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, float] | None) -> list[Record]:
+#: 附注账龄表各段取自 D2-2 哪组账龄（期末 = 期末审定账龄，期初 = 期初审定账龄）
+_AGING_PERIODS = (("agingAudited", "currentAudited", "期末审定"), ("agingPrior", "priorAudited", "期初审定"))
+
+
+def aging_records(wp_id: Any, raw: Any, segments: list[tuple[str, str]]) -> list[Record]:
+    """D2-2 按账龄段汇总（附注 八、5 / 五、5 账龄段由离屏同步取同一口径）；各段之和与金额合计不一致时写明差额。
+
+    ``segments`` = 项目账龄配置的 ``[(段 key, 段名)]``。
+    """
+    rows = [r for r in m._array(raw) if isinstance(r, dict)]
+    out: list[Record] = []
+    for nested, amount_field, label in _AGING_PERIODS:
+        total = round(sum(m.parse_num(r.get(amount_field)) for r in rows), 2)
+        aged = 0.0
+        for key, name in segments:
+            def seg_value(r: Mapping[str, Any], _k: str = key) -> float:
+                box = r.get(nested)
+                return m.parse_num(box.get(_k)) if isinstance(box, dict) else 0.0
+
+            value = round(sum(seg_value(r) for r in rows), 2)
+            aged += value
+            top = sorted((r for r in rows if abs(seg_value(r)) >= m.TOLERANCE), key=lambda r: -abs(seg_value(r)))
+            inputs = [_atom("WP_ROW", f"D2-2 · {r.get('customerName') or r.get('rowId') or '明细行'}", round(seg_value(r), 2))
+                      for r in top[:TOP_ROWS]]
+            if len(top) > TOP_ROWS:
+                inputs.append(_atom("HINT", f"{name}有数的明细共 {len(top)} 行，列出金额最大的 {TOP_ROWS} 行", None))
+            out.append((_key(wp_id, m.DETAIL_ITEM, f"aging-{key}", nested), value, inputs,
+                        f"D2-2 明细表 · 账龄 {name} · {label}", f"D2-2 各行{label}账龄「{name}」之和"))
+        if rows and abs(round(aged, 2) - total) >= m.TOLERANCE:
+            out.append((_key(wp_id, m.DETAIL_ITEM, "aging-gap", nested), round(total - aged, 2), [_atom(
+                "HINT", f"D2-2 {label}账龄各段之和 {aged:,.2f} 与{label}合计 {total:,.2f} 差 {total - aged:,.2f}，"
+                        "附注账龄段之和与小计对不上", None)],
+                        f"D2-2 明细表 · 账龄未分段 · {label}", "合计 − 各账龄段之和"))
+    return out
+
+
+def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, float] | None,
+                segments: list[tuple[str, str]] = ()) -> list[Record]:
     model = m.totals_from_remarks(remarks)
     rows = m.detail_rows(remarks.get(m.DETAIL_ITEM))
-    return (detail_records(wp_id, rows, tb_1122) if rows else []) + adjudication_records(wp_id, model)
+    aging = aging_records(wp_id, remarks.get(m.DETAIL_ITEM), list(segments)) if rows and segments else []
+    return (detail_records(wp_id, rows, tb_1122) if rows else []) + aging + adjudication_records(wp_id, model)
 
 
 async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: list[Record],
