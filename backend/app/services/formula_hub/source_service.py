@@ -299,8 +299,10 @@ async def list_workpaper_sources(
     for row in (await db.execute(sa.select(P).where(
         P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.like(f"wp:{wp_id}:%"),
     ).order_by(P.value_key))).scalars().all():
+        # 离屏同步到附注各格的来源（d2_note_sync_sources）单列一组，与底稿内部的表间关联分开
+        group = "同步到附注" if ":note-sync:" in row.value_key else "底稿表间关联"
         items.append({"domain": "wp", "key": row.value_key, "label": _snapshot_label(row.provenance) or row.value_key,
-                      "value": row.value, "group": "底稿表间关联", "updated_at": _iso(row.updated_at)})
+                      "value": row.value, "group": group, "updated_at": _iso(row.updated_at)})
     descriptions = _rule_descriptions()
     states = (await db.execute(sa.select(FormulaPushState).where(
         FormulaPushState.project_id == project_id, FormulaPushState.year == year,

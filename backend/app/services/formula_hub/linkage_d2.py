@@ -35,9 +35,17 @@ async def _segments(db, project_id: uuid.UUID) -> list[tuple[str, str]]:
     return [(s.key, s.label) for s in segs]
 
 
+async def _variant(db, project_id: uuid.UUID) -> str:
+    """附注口径：项目模板 ``soe`` → 八、5、``listed`` → 五、5（与离屏同步同一判定）。"""
+    from app.models.core import Project
+
+    value = (await db.execute(sa.select(Project.template_type).where(Project.id == project_id))).scalar_one_or_none()
+    return str(getattr(value, "value", value) or "")
+
+
 async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
-    from app.services.formula_hub import d2_adjudication, d2_value_sources
+    from app.services.formula_hub import d2_adjudication, d2_note_sync_sources, d2_value_sources
     from app.services.formula_push.engine import _read_entries
 
     snapshot = await _read_entries(db, wp_id, "D2")
@@ -46,9 +54,12 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     if not model["hasDetail"] and not model["provision"]["hasRows"] and not any(
             k.startswith("D2-adj-") and k != d2_adjudication.TB_AMOUNT_ITEM for k in remarks):
         return {"wp_code": "D2", "status": "skipped", "reason": "明细表还没有行"}
-    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year),
-                                           await _segments(db, project_id))
+    segments = await _segments(db, project_id)
+    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year), segments)
+    records += d2_note_sync_sources.movement_records(wp_id, remarks)
+    records += d2_note_sync_sources.note_sync_records(wp_id, await _variant(db, project_id), remarks, segments)
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by)
+    await d2_note_sync_sources.prune_stale(db, project_id, year, wp_id, {r[0] for r in records})
     gap = d2_adjudication.gap_reason(model)
     return {"wp_code": "D2", "status": "unchanged", "written": [], "sources": saved,
             **({"reason": gap} if gap else {})}

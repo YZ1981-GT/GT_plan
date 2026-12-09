@@ -57,6 +57,11 @@ def wp_value_key(wp_id: Any, item_id: str, row_id: str | None = None, field: str
     return f"{base}:{row_id}:{field}" if row_id and field else base
 
 
+def note_sync_key(wp_id: Any, table: str, label: str, field: str) -> str:
+    """底稿披露表离屏同步到附注的一格（附注子表名 / 行名 / 列）的来源键；附注格溯源按同一函数查。"""
+    return wp_value_key(wp_id, "note-sync", f"{table}|{str(label)[:120]}", field)
+
+
 def domain_of_key(value_key: str) -> str:
     return value_key.split(":", 1)[0]
 
