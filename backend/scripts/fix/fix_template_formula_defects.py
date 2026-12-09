@@ -256,6 +256,23 @@ def _d1_review_three() -> list[Fix]:
     out += [Fix(D1, soe, f"C{r}", f"=IFERROR(B{r}/$B$15*100,0)", f"=IFERROR(B{r}/$B$18*100,0)") for r in (16, 17)]
     out += [Fix(D1, soe, "C18", "=IFERROR(B18/$B$57*100,0)", "=IFERROR(B18/$B$18*100,0)")]
     out += [Fix(D1, soe, f"C{r}", f"=IFERROR(B{r}/$B$22*100,0)", f"=IFERROR(B{r}/$B$25*100,0)") for r in (23, 24, 25)]
+    # §2-40 D1-1 坏账区重分类调整 D12/D13（期初）、H12/H13（期末）是空白录入格，而同行未审 / 账项调整
+    #       都取 D1-4「按票据种类小计」R23 / R24（B/C ← B/C、F/G ← K/L）；D1-4 有重分类列 D / M，
+    #       平台页面也按 D1-4 带入 ⇒ OO 侧审定数 E12 / I12 漏算重分类。补成同口径取数
+    #       （spec d1-formula-management-and-save-integrity-closure design §8）
+    d11, d14 = "审定表D1-1", "'坏账准备明细表D1-4'"
+    out += [Fix(D1, d11, f"{c}{r}", None, f"={d14}!{src}{r + 11}", cached="0")
+            for c, src in (("D", "D"), ("H", "M")) for r in (12, 13)]
+    # §2-41 D1-7「已背书 / 已贴现未到期商业承兑汇票」按 A 列 = 「商业承兑汇票」求和；而备查簿区二
+    #       存放除银行承兑以外的全部种类（财务公司承兑、信用证等，A 列是各自种类名）⇒ 它们不计入，
+    #       H34 勾稽 = W25 − H33 − I33 显示假差异。改为「同条件全部票据 − 银行承兑那一行」：
+    #       仍用原 13:24 整段（两区插行时区间照常随位移扩张；小计行 K 列为空、天然不满足 K 条件），
+    #       H34 只剩「未填是否终止确认」一类真差异
+    d17s = "应收票据备查簿核对D1-7"
+    for coord, flag, status, bank in (("H30", "是", "背书", "H29"), ("I30", "否", "背书", "I29"),
+                                      ("H32", "是", "贴现", "H31"), ("I32", "否", "贴现", "I31")):
+        rng = f'$W$13:$W$24,$X$13:$X$24,"{flag}",$K$13:$K$24,"{status}"'
+        out.append(Fix(D1, d17s, coord, f'=SUMIFS({rng},$A$13:$A$24,"商业承兑汇票")', f"=SUMIFS({rng})-{bank}"))
     return out
 
 

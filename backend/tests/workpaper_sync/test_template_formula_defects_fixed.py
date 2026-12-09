@@ -72,6 +72,39 @@ def test_n5_fourth_batch_cells_are_explicitly_in_the_fix_list() -> None:
     assert required <= actual
 
 
+def test_d1_review_four_cells_are_explicitly_in_the_fix_list() -> None:
+    """§2-40 / §2-41（spec d1-formula-management-and-save-integrity-closure §8）：清单里点名这 8 格，且口径钉死。"""
+    by = {(f.sheet, f.coord): f for f in _FIXES if f.template == "D/D1 应收票据.xlsx"}
+    d14 = "'坏账准备明细表D1-4'"
+    for coord, ref in (("D12", "D23"), ("D13", "D24"), ("H12", "M23"), ("H13", "M24")):
+        fix = by[("审定表D1-1", coord)]
+        assert fix.old is None and fix.new == f"={d14}!{ref}", fix
+    for coord, bank in (("H30", "H29"), ("I30", "I29"), ("H32", "H31"), ("I32", "I31")):
+        fix = by[("应收票据备查簿核对D1-7", coord)]
+        assert '"商业承兑汇票"' in fix.old and fix.new.endswith(f")-{bank}") and "$A$" not in fix.new, fix
+
+
+def test_d1_1_formula_cells_in_data_rows_are_all_masked() -> None:
+    """D1-1 三区数据行 / 小计行 B:K 的模板公式格必须全部进 cell_mask（否则 OO 回写会写掉模板公式）；
+    反过来 mask 里的格在模板里也必须是公式（防登记了不存在的公式格）。"""
+    from app.services.workpaper_sync.phase5_d1_01_adjudication import MANAGED_SHEET_D101, SPEC_D101
+
+    wb = openpyxl.load_workbook(TEMPLATES / "D/D1 应收票据.xlsx", read_only=True, data_only=False)
+    try:
+        ws = wb[MANAGED_SHEET_D101]
+        formulas = {
+            cell.coordinate
+            for row in ws.iter_rows(min_row=8, max_row=20, min_col=2, max_col=11)
+            for cell in row
+            if isinstance(cell.value, str) and cell.value.startswith("=")
+        }
+    finally:
+        wb.close()
+    assert {"D12", "D13", "H12", "H13"} <= formulas
+    assert formulas - SPEC_D101.masked_cells == set(), sorted(formulas - SPEC_D101.masked_cells)
+    assert SPEC_D101.masked_cells - formulas == set(), sorted(SPEC_D101.masked_cells - formulas)
+
+
 @pytest.mark.parametrize("template", _BOOKS)
 def test_every_listed_cell_is_fixed_in_the_authoritative_template(template: str) -> None:
     off = _off_list(template, (TEMPLATES / template).read_bytes())

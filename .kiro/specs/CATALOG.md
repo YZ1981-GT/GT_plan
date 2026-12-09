@@ -67,7 +67,7 @@
 | 📦已归档 | [`83-formula-fetch-followup-defect-closure`](_archive/83-formula-fetch-followup-defect-closure/requirements.md) | 33/34 | 取数口径后续缺陷收口 —— 需求 |
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
-| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 25/25 | 需求：D1 应收票据公式管理与保存可靠性收口 |
+| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 29/36 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
@@ -523,7 +523,7 @@
 | 📦已归档 | [`d1-ecl-provision`](_archive/05-business-features/d1-ecl-provision/requirements.md) | 36/36 | Requirements Document |
 | 📦已归档 | [`d1-endorsement-discount`](_archive/05-business-features/d1-endorsement-discount/requirements.md) | 51/51 | Requirements Document |
 | 📦已归档 | [`d1-extraction-chain-completion`](_archive/08-disclosure-notes/d1-extraction-chain-completion/requirements.md) | 28/28 | Requirements Document |
-| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 25/25 | 需求：D1 应收票据公式管理与保存可靠性收口 |
+| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 📦已归档 | [`d1-four-table-extraction-formula-wiring`](_archive/08-disclosure-notes/d1-four-table-extraction-formula-wiring/requirements.md) | 14/14 | Requirements Document |
 | 📦已归档 | [`d1-inspection-check`](_archive/05-business-features/d1-inspection-check/requirements.md) | 52/52 | Requirements Document |
 | 📦已归档 | [`d1-notes-receivable`](_archive/13-2026-06-29-batch/d1-notes-receivable/requirements.md) ⧉cycle | 76/76 | Requirements Document |
