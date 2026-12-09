@@ -6,8 +6,9 @@
 - 推送最近一次写入 / 核对一致（推送状态 ``auto``、有推送值）的格归推送：同步写入后恢复推送值，逐格回报 ``push_kept``
   （前端提示「以试算表审定数为准」）；
 - 合计格分两种（与引擎同口径）：表里还有推送写的数据格 ⇒ 合计是推送按本表重算的，只在本次恢复了数据格时按本表重算
-  （``note_writer.total_formula``，与 ``_push_note_total`` 同一函数）；表里只有合计格是推送写的 ⇒ 合计行兜底写入的科目
-  合计（数据行一行都没对上），与数据格一样恢复推送值；
+  （``note_writer.total_formula``，与 ``_push_note_total`` 同一函数，按 ``note_total_terms`` 构成：「小计 − 减：坏账准备」）；
+  表里只有合计格是推送写的 ⇒ 合计行兜底写入的科目合计，与数据格一样恢复推送值；推送写了「小计」（账龄段空时兜底写的
+  科目余额）⇒ 小计与数据格一样恢复，合计构成里直接用这一格、不按空的账龄段重算；
 - 整节人工覆盖（``_manual_override``）不动；规则已删除 / 本项目停用的推送状态不认（2026-10-27 删除的子表规则在真库留有
   状态）；同一期间对应多个字段的规则（D1 主表六字段）无法从地址还原字段，不恢复；同名行有两行以上、找不到行的不恢复。
 
@@ -50,6 +51,10 @@ def _value_keys(table_data: dict, table: str) -> list[str]:
 
 def _is_total(row: Any) -> bool:
     return isinstance(row, dict) and bool(row.get("is_total") or row.get("row_type") == "total")
+
+
+def _is_subtotal(row: Any) -> bool:
+    return isinstance(row, dict) and (row.get("row_type") == "subtotal" or "小计" in _norm(note_writer.row_label(row)))
 
 
 def _norm(text: Any) -> str:
@@ -118,9 +123,15 @@ async def reapply_pushed_cells(
             continue
         if gate is not None and not gate.protects_pushed(table, fields[0]):
             continue  # 治理域内矩阵没有声明这一格归推送：按基础条目归底稿披露同步，不恢复
-        (totals if _is_total(rows[index]) else cells).append(
+        # 推送只写最终合计（``_push_note_total``）；写了「小计」的是兜底写入的科目合计 ⇒ 与数据格一样恢复
+        (totals if _is_total(rows[index]) and not _is_subtotal(rows[index]) else cells).append(
             (table, index, fields[0], period, label, state.last_pushed_value))
     data_tables = {c[0] for c in cells}
+    # 推送写定的小计在合计构成里直接用格里的数（「合计 = 小计 − 减：坏账准备」，不按空的账龄段重算小计）
+    pinned: dict[tuple[str, str], list[int]] = {}
+    for table, index, field, *_rest in cells:
+        if _is_subtotal(sub[table][index]):
+            pinned.setdefault((table, field), []).append(index)
 
     kept: list[dict[str, Any]] = []
     restored: set[str] = set()
@@ -144,7 +155,7 @@ async def reapply_pushed_cells(
         if table in data_tables and table in restored:  # 推送按本表重算的合计：恢复了数据格才重算
             rows, keys = sub[table], _value_keys(table_data, table)
             ok, incoming, _mode = note_writer.read_cell(rows[index], field, keys)
-            total = note_writer.total_formula(rows, index, field, keys)
+            total = note_writer.total_formula(rows, index, field, keys, pinned.get((table, field), ()))
             # 上方各行这一列都没有数 ⇒ 不重算（与 ``_push_note_total`` 同口径，不写 0）
             if ok and total is not None and not values_equal(incoming, total):
                 note_writer.write_cell(rows[index], field, total, keys)

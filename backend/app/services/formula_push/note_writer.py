@@ -728,26 +728,28 @@ def external_mode(section_locked: bool, cell_mode: str | None) -> str | None:
     return None
 
 
-def total_formula(rows: Sequence[Any], total_index: int, field: str | None, value_keys: list[str]) -> float | None:
-    """合计 = 合计行之前各非合计行该列之和（缺值按 0；「其中：」行在合计之后，天然不计）。
+def total_formula(rows: Sequence[Any], total_index: int, field: str | None, value_keys: list[str],
+                  fixed: Sequence[int] = ()) -> float | None:
+    """合计按 ``note_total_terms.resolved_total`` 的构成（「小计 − 减：坏账准备」）求值，判不准退回合计行之前各非合计行
+    之和；一个数都没有 ⇒ ``None``（合计不知道，不是 0；2026-10-31 真库空表合计曾被写成 0）。"""
+    from app.services.note_total_terms import resolved_total
 
-    上方各行这一列一个数都没有 ⇒ 返回 ``None``：合计是「不知道」，不是 0（填了 0 的格算有数）。原来全空也按 0 求和，
-    推送把空表的合计写成 0（2026-10-31 真库：三个项目 八、9 其他应收款、八、42 其他应付款 主表合计都是 [0, 0]）。
-    spec disclosure-note-template-word-realignment Task 34/35。
-    """
-    total = 0.0
-    has_number = False
     if field is None:
         return None
-    for row in rows[:total_index]:
-        if not isinstance(row, dict) or row.get("is_total"):
-            continue
-        ok, current, _ = read_cell(row, field, value_keys)
-        number = read_number(current) if ok else None
-        if number is not None:
-            total = total + number
-            has_number = True
-    return total if has_number else None
+
+    def read(i: int) -> float | None:
+        ok, current, _ = read_cell(rows[i], field, value_keys) if isinstance(rows[i], dict) else (False, None, None)
+        return read_number(current) if ok else None
+
+    planned, value = resolved_total(list(rows), total_index, read, fixed)
+    if planned:  # 存量格带浮点尾差（23125478.029999997）：去掉 6 位以下的尾差，分与比例都不受影响
+        return None if value is None else round(float(value), 6)
+    numbers = [n for i, r in enumerate(rows[:total_index])
+               if isinstance(r, dict) and not r.get("is_total") and (n := read(i)) is not None]
+    total = 0.0
+    for number in numbers:  # 逐项相加（不用 sum()：3.12 起是补偿求和，与历史推送值尾差不同）
+        total += number
+    return total if numbers else None
 
 
 def has_obscured_data(table_data: dict, table_name: str) -> str | None:

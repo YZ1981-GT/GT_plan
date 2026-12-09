@@ -237,6 +237,34 @@ async def test_total_with_empty_column_is_not_recomputed_to_zero(env) -> None:
 
 
 @pytest.mark.asyncio
+async def test_aging_subtotal_contra_total_keeps_subtotal_minus_provision(env) -> None:
+    """账龄段空、推送兜底写「小 计」、坏账准备与「合 计」：同步来的 0 / 小计 + 坏账准备 全部还原，合计 = 小计 − 坏账准备。
+
+    2026-12-09 安徽 八、5：离屏同步把合计重算成 小计 + 坏账准备 = 650,427,062.83（小计被当明细、坏账准备被加）。
+    """
+    from app.models.formula_push_models import FormulaPushState
+
+    table = "（1）按账龄披露应收账款"
+    async with env.factory() as db:
+        for label, value in (("小 计", 624025343.06), ("减：坏账准备", 26401719.77), ("合 计", 597623623.29)):
+            db.add(FormulaPushState(
+                id=uuid.uuid4(), project_id=env.pid, year=YEAR, addr_id=f"note://五、1/{table}/{label}.end",
+                rule_id=E1_NOTE_RULE, domain="note", note_section="五、1", state="auto", last_pushed_value=value,
+            ))
+        await db.commit()
+        td = {"sub_table_data": {table: [
+            {"label": "1年以内", "end_amount": 0}, {"label": "5年以上", "end_amount": 0},
+            {"label": "小计", "end_amount": 0, "is_total": True, "row_type": "subtotal"},
+            {"label": "减：坏账准备", "end_amount": 0}, {"label": "合 计", "end_amount": 0, "is_total": True},
+        ]}}
+        kept = await reapply_pushed_cells(db, project_id=env.pid, year=YEAR, section="五、1", table_data=td,
+                                          touched=[table])
+    rows = td["sub_table_data"][table]
+    assert [r["end_amount"] for r in rows[2:]] == [624025343.06, 26401719.77, pytest.approx(597623623.29)]
+    assert {(k["row"], k["kind"]) for k in kept} == {("小 计", "cell"), ("减：坏账准备", "cell"), ("合 计", "total")}
+
+
+@pytest.mark.asyncio
 async def test_untouched_tables_and_unknown_states_are_ignored(env) -> None:
     async with env.factory() as db:
         td = {"sub_table_data": {"货币资金": [{"label": "库存现金", "end_amount": 999}]}}

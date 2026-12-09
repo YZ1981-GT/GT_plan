@@ -33,7 +33,8 @@ from decimal import Decimal
 from typing import Any, Callable, Iterable
 
 __all__ = [
-    "ROLLFORWARD_REASON", "flatten_terms", "label_row_type", "plan_description", "row_kind", "sum_terms",
+    "ROLLFORWARD_REASON", "flatten_terms", "label_row_type", "plan_description", "resolved_total", "row_kind",
+    "sum_terms",
     "total_order", "total_terms",
 ]
 
@@ -345,6 +346,35 @@ def sum_terms(terms: Iterable[tuple[int, int]], read: Callable[[int], Decimal | 
         total += value if sign > 0 else -value
         seen = True
     return total if seen else None
+
+
+def resolved_total(rows: list[Any], row: int, read: Callable[[int], Any],
+                   fixed: Iterable[int] = ()) -> tuple[bool, Decimal | None]:
+    """合计 / 小计按构成求值：``(判得准, 值)``。
+
+    构成里的小计先按它自己的构成重算，明细全空再用格里存的数；``fixed`` 里的行（推送写定的小计）直接用格里的数、不重算。
+    「小计 / 减：坏账准备 / 合计」⇒ 合计 = 小计 − 坏账准备，不把小计、坏账准备当明细相加（2026-12-09 安徽 八、5 合计
+    被披露同步重算成 小计 + 坏账准备 = 650,427,062.83）。
+    """
+    plans, _reasons = total_terms(rows)
+    if row not in plans:
+        return False, None
+    pinned = set(fixed)
+
+    def stored(i: int) -> Decimal | None:
+        value = read(i)
+        return None if value is None else Decimal(str(value))
+
+    def compute(r: int, seen: frozenset[int]) -> Decimal | None:
+        def value(i: int) -> Decimal | None:
+            if i in plans and i not in seen and i not in pinned:
+                inner = compute(i, seen | {i})
+                if inner is not None:
+                    return inner
+            return stored(i)
+        return sum_terms(plans[r], value)
+
+    return True, compute(row, frozenset({row}))
 
 
 def plan_description(rows: list[Any], terms: list[tuple[int, int]]) -> str:
