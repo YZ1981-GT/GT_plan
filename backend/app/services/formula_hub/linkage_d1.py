@@ -580,7 +580,9 @@ async def _seed_missing_details(db, project_id, year, wp_id, responses) -> tuple
     from app.core.config import settings
     from app.services.d_cycle_extraction import d1_detail_seed as seed
 
-    if not getattr(settings, "D_CYCLE_DETAIL_SEED_ENABLED", False):
+    # 与渲染时临时种子同一门控：主开关 ∧ 子开关（只开子开关不生效，见 config.D_CYCLE_DETAIL_SEED_ENABLED）
+    if not (getattr(settings, "D_CYCLE_FOUR_TABLE_EXTRACTION_ENABLED", False)
+            and getattr(settings, "D_CYCLE_DETAIL_SEED_ENABLED", False)):
         return {}, None
     snapshot: dict[str, Any] = {}
     ctx = SimpleNamespace(db=db, project_id=project_id, year=year, wp_id=wp_id)
@@ -673,70 +675,8 @@ def _added_rows(before: Responses, after: Responses) -> int:
     return len([r for r in read_adj_rows(after) if r["rowId"] not in old])
 
 
-def _detail_amount(section: str, raw: Mapping[str, Any]) -> float:
-    if section == "gross":
-        return _n(raw.get("priorUnadjusted")) + _n(raw.get("currentIncrease")) - _n(raw.get("currentDecrease"))
-    return bad_debt_row_amounts(raw)["currentUnadjusted"]
-
-
-def provenance_records(wp_id: uuid.UUID, responses: Responses) -> list[tuple[str, Any, list[dict[str, Any]]]]:
-    """跟随明细（期末未审 = 明细合计）的审定行各记一条：``(value_key, 值, 输入明细行)``。人工覆盖的行不记。"""
-    from app.services.formula_hub.value_provenance import wp_value_key
-
-    rows = {r["rowId"]: r for r in read_adj_rows(responses)}
-    derived = {"gross": read_category_amounts(responses), "bd": read_bad_debt_by_note_type(responses)}
-    categories, with_balance = read_categories(responses), categories_with_balance(responses)
-    out = []
-    for section in ("gross", "bd"):
-        members: dict[str, list[tuple[str, dict[str, Any]]]] = {}
-        # 原值 ← D1-2 按票据种类行；坏账 ← D1-4 明细行按所属票据种类（小计由它们求和）
-        keys = (CAT_ROWS_KEY,) if section == "gross" else (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY)
-        for detail_key in keys:
-            for raw in _json_array(responses, detail_key):
-                if not isinstance(raw, dict):
-                    continue
-                slug = (category_slug(_js_str(raw.get("rowId")), _js_str(raw.get("category"))) if section == "gross"
-                        else resolve_bad_debt_row_category(raw, categories, with_balance)["slug"])
-                if slug:
-                    members.setdefault(slug, []).append((detail_key, raw))
-        for slug, raws in members.items():
-            row = rows.get(f"{section}-{slug}")
-            if row is None:
-                continue
-            value = read_field_with_fallback(row, responses, "current-unadj")
-            if not _eq(value, derived[section][slug]["currentUnadjusted"]):
-                continue
-            inputs = [{
-                "kind": "WP_ROW",
-                "key": (_js_str(r.get("category") if section == "gross" else r.get("label")) or "明细行")[:500],
-                "value": _detail_amount(section, r),
-                "source_ref": f"wp:{wp_id}:{detail_key}:{_js_str(r.get('rowId'))}:row",
-            } for detail_key, r in raws]
-            out.append((wp_value_key(wp_id, ADJ_ROWS_KEY, row["rowId"], "current-unadj"), value, inputs))
-    return out
-
-
 async def _save_provenance(db, project_id, year, wp_id, responses, triggered_by) -> None:
-    import logging
+    """来源记录（四表 → 明细 → 审定表 ← 调整），见 :mod:`formula_hub.d1_value_sources`；失败不影响关联写入。"""
+    from app.services.formula_hub import d1_value_sources
 
-    from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
-    from app.services.formula_provenance import definition_identity
-
-    records = provenance_records(wp_id, responses)
-    if not records:
-        return
-    try:
-        async with db.begin_nested():
-            identity = definition_identity(
-                version=1, layer="system", kind="wp_linkage", source_id="wp_table_linkage:D1",
-                snapshot={"wp_code": "D1", "rule": "D1-1 原值 = D1-2 同票据种类明细；坏账 = D1-4 明细行按票据种类求和"},
-            )
-            prior = await _existing(db, project_id, year, [r[0] for r in records])
-            run_id = await _create_run(db, project_id, year, "wp", "table_linkage", triggered_by,
-                                       {"wp_code": "D1", "rows": len(records)})
-            built = [build_record(key, "current-unadj", value, inputs, prior.get(key), run_id=run_id,
-                                  computed_by=triggered_by, domain="wp", identity=identity)
-                     for key, value, inputs in records]
-            await upsert_values(db, project_id, year, run_id, built)
-    except Exception as exc:  # noqa: BLE001 —— 来源记录失败不影响关联写入
-        logging.getLogger(__name__).warning("D1 关联来源记录失败: %s", exc)
+    await d1_value_sources.save(db, project_id, year, wp_id, responses, triggered_by)

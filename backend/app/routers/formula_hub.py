@@ -4,6 +4,7 @@
 |---|---|---|---|
 | GET  | /chain-status?year=          | readonly | 链路状态（四表 → 未审 → 调整 → 审定 → 报表 → 底稿 → 附注） |
 | GET  | /source?domain=&key=&year=   | readonly | 任一值的来源 + 可点开的上游节点 |
+| GET  | /sources?wp_id=&year=        | readonly | 本底稿已有来源记录的值清单（关联值 + 推送目标） |
 | GET  | /refresh/steps               | readonly | 刷新步骤目录（名称 / 依赖 / 默认） |
 | POST | /refresh                     | edit     | 提交统一刷新（耐久任务） |
 | GET  | /refresh/active              | readonly | 本人进行中的刷新任务 |
@@ -65,6 +66,23 @@ async def get_source(
                                       domain=domain, key=key)
     except SourceKeyInvalid as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except SourceNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/sources")
+async def list_sources(
+    project_id: UUID,
+    wp_id: UUID = Query(...),
+    year: int | None = Query(None, ge=2000, le=2100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    from app.services.formula_hub.source_service import SourceNotFound, list_workpaper_sources
+
+    try:
+        return await list_workpaper_sources(db, project_id=project_id, year=await _year(db, project_id, year),
+                                            wp_id=wp_id)
     except SourceNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

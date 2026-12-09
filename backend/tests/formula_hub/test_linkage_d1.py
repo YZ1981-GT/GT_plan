@@ -142,6 +142,8 @@ async def test_link_writes_adj_rows_once_then_unchanged(patched):
     patched["applied"].clear()
     again = await d1.link_d1(_Db(), pid, 2025, wp)
     assert again["status"] == "unchanged" and patched["applied"] == []
+    # 每次关联都写值来源（formula-hub §8.6），参数是本底稿与关联后的内容
+    assert patched["prov"][3] == wp and "D1-adj-rows" in patched["prov"][4]
 
 
 @pytest.mark.asyncio
@@ -174,19 +176,6 @@ async def test_link_does_not_write_notetype_without_detail_amounts(patched):
     res = await d1.link_d1(_Db(), uuid.uuid4(), 2025, uuid.uuid4())
     assert "D1-bd-notetype-rows" not in res.get("written", [])
     assert all(m.target.locator["item"] != "D1-bd-notetype-rows" for m in patched["applied"])
-
-
-def test_provenance_skips_overridden_rows():
-    case = next(c for c in CASES if c["name"] == "four_states_and_foreign_rows")
-    responses = {**case["responses"], "D1-adj-rows": {"remark": json.dumps(case["expected"]["synced"]), "conclusion": None}}
-    recs = d1.provenance_records(uuid.uuid4(), responses)
-    assert [r[1] for r in recs] == [150]  # 期末未审跟随明细 100 + 80 − 30
-    assert recs[0][2][0]["value"] == 150
-    responses_overridden = json.loads(json.dumps(responses))
-    rows = json.loads(responses_overridden["D1-adj-rows"]["remark"])
-    rows[0]["current-unadj"] = 1
-    responses_overridden["D1-adj-rows"]["remark"] = json.dumps(rows)
-    assert d1.provenance_records(uuid.uuid4(), responses_overridden) == []
 
 
 # ── 已审批调整 → 审定表（d1_adjustment_bringin） ─────────────────────────────

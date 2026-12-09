@@ -174,9 +174,15 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
     """
     from app.services.formula_hub.d1_disclosure_extract import summary_rows
 
-    rows = summary_rows(_d1_responses(entries), variant if variant in ("soe", "listed") else "soe")
+    from app.services.formula_hub.d1_disclosure_extract import adjudication_totals
+    from app.services.formula_inputs import emit
+
+    responses = _d1_responses(entries)
+    rows = summary_rows(responses, variant if variant in ("soe", "listed") else "soe")
     if not rows:
         return []
+    # 来源：附注每格 ← 审定表同票据种类的期初 / 期末审定（值键见 d1_value_sources.adj_value_key），可逐级追到四表
+    from_adjudication = adjudication_totals(responses)["hasData"]
     fields = ("end_balance", "end_provision", "end_book_value", "prior_balance", "prior_provision", "prior_book_value")
     source = ("endBalance", "endProvision", "endBookValue", "priorBalance", "priorProvision", "priorBookValue")
     result: list[dict] = []
@@ -194,6 +200,15 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
             item[f] = values[f]
             item[f"{f}_resolved"] = True
         result.append(item)
+        for period, prefix in (("end", "current"), ("prior", "prior")):
+            tag = f"#note:{item['note_label']}.{period}"
+            if not from_adjudication:
+                emit("WP_TABLE", f"披露表主表（手工 / 导入）· {item['note_label']}", values[f"{period}_balance"],
+                     f"wp_table:D1-disc-{variant}-top-summary-rows{tag}")
+                continue
+            for section, part, name in (("gross", "balance", "余额"), ("bd", "provision", "坏账准备")):
+                emit("WP_ROW", f"D1-1 审定表 · {item['note_label']} · {name}（{'期末' if period == 'end' else '期初'}审定）",
+                     values[f"{period}_{part}"], f"wp-item:D1-adj-rows:{section}-{r['slug']}:{prefix}-aud{tag}")
     return result
 
 
@@ -204,9 +219,14 @@ def _d1_total_from_tb(tb_data: Mapping[str, Mapping[str, Decimal]]) -> list[dict
         "is_total": False, "is_memo": False, "match_total": True,
         "only_when_note_blank": True,  # 附注明细行已有数（前端推过）⇒ 合计按明细重算，不用试算表数（applicable_note_rows）
     }
+    from app.services.formula_inputs import emit
+
     for side, column in (("end", "期末余额"), ("prior", "年初余额")):
         balance, balance_ok = _tb_value(tb_data, "1121", column)
         provision, provision_ok = _tb_value(tb_data, "1231-01", column)
+        for code, amount, ok in (("1121", balance, balance_ok), ("1231-01", provision, provision_ok)):
+            if ok:  # 来源：底稿没打开过时合计行直接取试算表
+                emit("TB", f"{code}|{column}", amount, f"trial_balance:{code}#note:合计.{side}")
         row[f"{side}_balance"], row[f"{side}_balance_resolved"] = balance, balance_ok
         row[f"{side}_provision"], row[f"{side}_provision_resolved"] = provision, provision_ok
         row[f"{side}_book_value"] = round(balance - provision, 2)
@@ -244,6 +264,16 @@ def _d1_disclosure_target(rule: PushRule, entries: Mapping[str, Any], sources: T
     value, reason = disclosure_value(table, _d1_responses(entries), variant)
     if value is None:
         return [], [TargetSkip(rule.rule_id, addr, f"{reason}，披露表保持手工填写")]
+    from app.services.formula_hub.d1_disclosure_extract import TABLE_SOURCES, TABLES
+    from app.services.formula_inputs import emit
+
+    for item in TABLE_SOURCES.get(table, ()):  # 来源：取自 D1 哪几张底稿表（口径说明见 TABLES），值 = 来源行数
+        try:
+            parsed = json.loads(entries.get(item) or "null")
+        except (TypeError, ValueError):
+            parsed = None
+        emit("WP_TABLE", f"{item} · {TABLES[table][1]}", len(parsed) if isinstance(parsed, list) else None,
+             f"wp_table:{item}")
     return [WorkpaperTarget(
         rule_id=rule.rule_id, policy=rule.policy, addr_id=addr, item_id=rule.target.item_id,
         formula_value=value, current_value=canonical_current(table, entries.get(rule.target.item_id)),
@@ -302,7 +332,7 @@ class TierAAnchorBinding:
             return [], [TargetSkip(rule.rule_id, addr, reason)]
 
         from app.services.formula_engine import execute
-        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map))
+        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map, rule.source.expression))
         if not result.ok or result.value is None:
             reason = "；".join(result.errors) or ("公式被拦截" if result.blocked else "公式未返回数值")
             return [], [TargetSkip(rule.rule_id, addr, "公式求值失败：" + reason)]

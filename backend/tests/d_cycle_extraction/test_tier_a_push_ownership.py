@@ -79,6 +79,8 @@ def test_effective_rules_read_failure_falls_back_to_rule_file(monkeypatch):
     (out,) = _run(apply_push_ownership(None, PID, "D1", [b]))
     assert out["readonly"] is True and out["source"] == SOURCE_PUSH
     assert out["expression"] == "TB('1121','期末余额') - TB('1231-01','期末余额')", "回退规则清单的系统预设"
+    # 推送状态表的目标地址：公式管理点这一行查来源用（formula-hub §8.6）
+    assert out["push_addr_id"] == "D1/D1-1/D1-adj-tb-amount"
 
 
 def test_no_owned_anchor_returns_copy_without_db(monkeypatch):

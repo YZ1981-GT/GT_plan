@@ -377,6 +377,16 @@ TABLES: dict[str, tuple[Callable[..., tuple[Any, str | None]], str]] = {
 }
 
 
+#: 子表 → 取数来源条目（来源记录用：公式管理里看到披露子表取自哪几张底稿表）
+TABLE_SOURCES: dict[str, tuple[str, ...]] = {
+    "pledged-rows": (PLEDGE_KEY,), "endorsed-rows": (DISCOUNT_KEY, ENDORSE_KEY), "transfer-rows": (MEMO_KEY,),
+    "class-end-rows": (m.ADJ_ROWS_KEY,), "class-prior-rows": (m.ADJ_ROWS_KEY,),
+    "individual-end-rows": (ECL_INDIVIDUAL_KEY,), "movement-rows": (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY),
+    "reversal-rows": (REVERSAL_KEY,), "writeoff-amount": (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY, WRITEOFF_KEY),
+    "writeoff-rows": (WRITEOFF_KEY,),
+}
+
+
 def _normalize(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _normalize(v) for k, v in value.items()}

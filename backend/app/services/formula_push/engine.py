@@ -567,7 +567,7 @@ async def _push_workpaper(
                     current_after=t.formula_value if decision.writes else t.current_value,
                     state=decision.state, record_pushed=decision.record_pushed, forced=addr in ctx.force,
                     definition_identity=push_rule_identity(rule, ctx.ruleset_hash),
-                    inputs=_rule_inputs(rule, rule_inputs, t.formula_value),
+                    inputs=_rule_inputs(rule, rule_inputs, t.formula_value, wp_id=paper.id),
                     calculation_applied=decision.record_pushed and t.formula_value is not None,
                 )))
     for text in binding.entry_warnings(overlay):
@@ -608,7 +608,7 @@ async def _push_workpaper(
             with collect_formula_inputs() as note_inputs:
                 section = await _push_note(ctx, rule=rule, binding=binding, overlay=overlay, sources=sources, paper=paper)
             for state_write in ctx.state_writes[write_start:]:
-                state_write.inputs = _rule_inputs(rule, note_inputs, state_write.formula_value)
+                state_write.inputs = _rule_inputs(rule, note_inputs, state_write.formula_value, addr_id=state_write.addr_id, wp_id=paper.id)
             if section:
                 sections.append(section)
     result.workpapers.append({

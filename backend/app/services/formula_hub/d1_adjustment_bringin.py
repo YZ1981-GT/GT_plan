@@ -30,16 +30,16 @@ _DETAIL_FIELD = {"aje": "currentAje", "rje": "currentRje"}
 
 
 async def load_approved_groups(db, project_id: uuid.UUID, year: int) -> list[dict[str, Any]]:
-    """已审批分录组中命中原值科目的部分：``[{group_id, type, net, names}]``。"""
+    """已审批分录组中命中原值科目的部分：``[{group_id, type, net, names, no}]``（``no`` = 分录编号，来源展示用）。"""
     rows = (await db.execute(sa.text(
-        "SELECT entry_group_id, adjustment_type, account_code, account_name, debit_amount, credit_amount "
+        "SELECT entry_group_id, adjustment_type, account_code, account_name, debit_amount, credit_amount, adjustment_no "
         "FROM adjustments WHERE project_id = :p AND year = :y AND is_deleted = false "
         "AND review_status = 'approved' AND account_code LIKE :prefix"
     ), {"p": str(project_id), "y": year, "prefix": f"{GROSS_PREFIX}%"})).all()
     groups: dict[str, dict[str, Any]] = {}
-    for gid, typ, _code, name, debit, credit in rows:
+    for gid, typ, _code, name, debit, credit, no in rows:
         g = groups.setdefault(str(gid), {"group_id": str(gid), "type": "rje" if str(getattr(typ, "value", typ)).lower() == "rje" else "aje",
-                                         "net": 0.0, "names": []})
+                                         "net": 0.0, "names": [], "no": str(no or "")})
         g["net"] += float(debit or 0) - float(credit or 0)
         if name:
             g["names"].append(str(name))

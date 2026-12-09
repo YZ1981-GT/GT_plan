@@ -14,6 +14,7 @@ spec: chain-closure-phase2-formula-push-engine · design §四 / ADR-PUSH-001 / 
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -146,6 +147,42 @@ async def load_hall_adjustments(db, project_id: UUID, year: int, codes: Collecti
     return out
 
 
+_TB_REF = re.compile(r"(?<![A-Za-z_])(SUM_TB|TB)\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
+
+
+def tb_references(expression: str | None) -> list[tuple[bool, str, str]] | None:
+    """公式里的 ``TB('科目','列')`` / ``SUM_TB('起~止','列')`` 引用：``[(是否区间, 科目或区间, 规范列名)]``。
+
+    没有公式返回 ``None``（调用方照旧记全部）；有 ``TB(`` 却一个都解析不出（动态参数等）同样返回 ``None``。
+    """
+    from app.services.formula_engine import COLUMN_ALIASES
+
+    if not expression:
+        return None
+    refs = [(m.group(1) == "SUM_TB", m.group(2).strip(), COLUMN_ALIASES.get(m.group(3).strip(), m.group(3).strip()))
+            for m in _TB_REF.finditer(expression)
+            if not re.search(r"PREV\(\s*$", expression[:m.start()])]  # PREV(TB(…)) 取上年数据，不是本年试算表
+    if not refs and "TB(" in expression:
+        return None
+    return refs
+
+
+def _referenced(refs: list[tuple[bool, str, str]], code: str, column: str) -> bool:
+    from app.services.formula_engine import COLUMN_ALIASES
+
+    canon = COLUMN_ALIASES.get(column, column)
+    for is_range, target, col in refs:
+        if col != canon:
+            continue
+        if not is_range and code == target:
+            return True
+        if is_range and "~" in target:
+            start, end = target.split("~", 1)
+            if start <= code[:len(start)] <= end:
+                return True
+    return False
+
+
 @dataclass
 class FormulaSources:
     """一次推送用到的公式上下文素材。"""
@@ -156,8 +193,12 @@ class FormulaSources:
     tb: TbAuditedSnapshot | None = None
     hall_adj: dict[str, dict[str, Decimal]] = field(default_factory=dict)
 
-    def context_for(self, context: Mapping[str, str]) -> FormulaContext:
-        """按规则声明的 context 组装 FormulaContext（未声明的维度不给数据）。"""
+    def context_for(self, context: Mapping[str, str], expression: str | None = None) -> FormulaContext:
+        """按规则声明的 context 组装 FormulaContext（未声明的维度不给数据）。
+
+        ``expression`` 给出时来源只记公式真正引用的科目 × 列（原先把预载的每个科目每一列都记成输入，
+        期末公式的来源里也列出年初余额、本期发生额）；公式里的引用解析不出来时照旧全部记下。
+        """
         tb_data: dict[str, dict[str, Decimal]] = {}
         adj_data: dict[str, dict[str, Decimal]] = {}
         if context.get("tb") in self._TB_CONTEXTS:
@@ -165,9 +206,11 @@ class FormulaSources:
                 raise RuntimeError("试算表审定口径未加载")
             tb_data = {k: dict(v) for k, v in self.tb.tb_data.items()}
             from app.services.formula_inputs import emit
+            refs = tb_references(expression)
             for code, values in tb_data.items():
                 for column, value in values.items():
-                    emit("TB", f"{code}|{column}", value, f"trial_balance:{code}")
+                    if refs is None or _referenced(refs, code, column):
+                        emit("TB", f"{code}|{column}", value, f"trial_balance:{code}")
         if context.get("adj") == "hall_approved_excluding_workpaper":
             adj_data = {k: dict(v) for k, v in self.hall_adj.items()}
             from app.services.formula_inputs import emit
