@@ -87,7 +87,8 @@ EXPECTED_XLSX_COUNT = 351
 #:    2026-12-07 D1 应收票据再修 §2-34~§2-39，+63 B。
 #:    2026-12-08 G3 / J2 断链外部关系净化（`sanitize_template_external_links.py`，重发布预演被
 #:    OOXML 门挡下），-437,596 B。
-EXPECTED_TOTAL_BYTES = 45_357_809
+#:    2026-12-09 D1 应收票据再修 §2-40 / §2-41（D1-1 坏账区重分类取 D1-4、D1-7 未到期分类），+15 B。
+EXPECTED_TOTAL_BYTES = 45_357_824
 
 #: 允许与基线不符的**未提交工作树改动**（不是永久豁免）。
 #:

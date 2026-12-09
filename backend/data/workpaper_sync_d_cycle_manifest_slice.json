@@ -838,8 +838,8 @@
       },
       {
         "name": "D1 应收票据.xlsx",
-        "size": 120207,
-        "sha256": "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35154",
+        "size": 120222,
+        "sha256": "68c08b0e0da0f9f6445e6a45c31185535b4f107dc2cfb132d54596cd68466ef5",
         "belongs_to_entry": "xlsx/gt-d1-notes-receivable",
         "read_with": "openpyxl data_only"
       },

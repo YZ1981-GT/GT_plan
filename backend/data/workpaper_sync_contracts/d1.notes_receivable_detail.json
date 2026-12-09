@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "4eea595c0af7da41865eb5496ebcc068310a703dc0ad8ddb953b2fcd864dbf6f",
+  "instrumentation_definition_sha256": "ed0fcccbffcfb81b95a9e80b0d2ac45634658183ff02fc989be5d3d0e910105c",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d1-notes-receivable",
@@ -4495,6 +4495,8 @@
             "C12",
             "C13",
             "C14",
+            "D12",
+            "D13",
             "D14",
             "E12",
             "E13",
@@ -4505,6 +4507,8 @@
             "G12",
             "G13",
             "G14",
+            "H12",
+            "H13",
             "H14",
             "I12",
             "I13",
@@ -4952,9 +4956,9 @@
     }
   ],
   "template": {
-    "normalized_structure_hash": "5a01fe55168b80e3434c5080cc143c5c0729fba61f12ad90bc73e1fc59e2ff3e",
+    "normalized_structure_hash": "5f8101a0f1bde3cabdb9d44074bf4fd741bfbb86f38beebdc12bc40424a370a3",
     "relative_path": "D/D1 应收票据.xlsx",
-    "template_sha256": "c149b1a9206ba4841222db7b5ea889ee6fe7fc7e7990e5ce3f41d24e21a35154"
+    "template_sha256": "68c08b0e0da0f9f6445e6a45c31185535b4f107dc2cfb132d54596cd68466ef5"
   },
-  "template_definition_sha256": "93d350fc8385ec146d2f42a48d1b6cf0adcf9acf7e924643cfc2709ab1f86d82"
+  "template_definition_sha256": "dfad6512dff161d56ee7257ad755447b863b7ec42c462e71b89a084dc61e0044"
 }
