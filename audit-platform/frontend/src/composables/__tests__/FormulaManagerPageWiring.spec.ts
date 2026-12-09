@@ -255,4 +255,28 @@ describe('real FormulaManagerDialog page context', () => {
     expect(row.formula_description).toContain('当前值 19,046,910.15')
     w.unmount()
   })
+
+  it('点推送独占行：作为「数据链路」页签的来源目标（push 域，键 = 推送目标地址；formula-hub §8.6）', async () => {
+    endpoints.wpFormulas.once = () => Promise.resolve({
+      items: [], surfaced: [],
+      extraction: {
+        tierA: [{
+          anchor: 'D1-adj-tb-amount', sheet_name: '审定表E1-1', expression: "TB('1121','期末余额')", label: '试算平衡表数（期末）',
+          source: 'push', readonly: true, push_rule_id: 'D1.adj_tb_amount', push_addr_id: 'D1/D1-1/D1-adj-tb-amount', value: 1,
+        }],
+        tierB: [],
+      },
+    })
+    const w = create()
+    await w.setProps({ modelValue: true })
+    await flushPromises()
+
+    const row = state(w).currentRows.find((r: any) => r.row_code === 'D1-adj-tb-amount')
+    expect(row.formula_description).toContain('「🔗 数据链路」页签看来源')
+    state(w).onRowClick(row)
+    expect(state(w).hubSourceTarget).toEqual({ domain: 'push', key: 'D1/D1-1/D1-adj-tb-amount', label: '试算平衡表数（期末）' })
+    state(w).onRowClick({ row_code: 'x' })  // 没有推送地址、也不是报表行 ⇒ 清空
+    expect(state(w).hubSourceTarget).toBeNull()
+    w.unmount()
+  })
 })

@@ -58,16 +58,37 @@
       </div>
     </div>
 
-    <!-- 三、查来源 -->
+    <!-- 三、本底稿的值来源（从底稿打开公式管理时） -->
+    <div v-if="wpId" class="gt-fhub-section" data-testid="hub-wp-sources">
+      <div class="gt-fhub-title">
+        <span>📄 本底稿的值来源（{{ wpSourceCode || wpCode || '当前底稿' }}，点一行在下方查看来源）</span>
+        <el-button size="small" link type="primary" :loading="wpSourcesLoading" @click="loadWpSources">刷新</el-button>
+      </div>
+      <el-alert v-if="wpSourcesError" :title="wpSourcesError" type="warning" :closable="false" show-icon />
+      <el-table v-else :data="wpSources" size="small" border max-height="260" highlight-current-row
+        empty-text="还没有来源记录：运行一次统一刷新（底稿表间关联、公式推送）后生成" @row-click="pickWpSource">
+        <el-table-column prop="group" label="类别" width="110" />
+        <el-table-column prop="label" label="项目" min-width="280" show-overflow-tooltip />
+        <el-table-column label="当前值" width="150" align="right">
+          <template #default="{ row }">{{ fmtCell(row.value) }}</template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 四、查来源 -->
     <div class="gt-fhub-section">
       <div class="gt-fhub-title"><span>🔎 查试算表科目来源</span></div>
       <div class="gt-fhub-actions">
-        <el-input v-model="lookupCode" size="small" placeholder="标准科目码，如 1122" style="width: 160px" />
+        <el-select v-model="lookupCode" size="small" filterable allow-create default-first-option clearable
+          placeholder="选择或输入标准科目码" style="width: 240px" :loading="tbAccountsLoading"
+          data-testid="hub-lookup-account" @visible-change="(open: boolean) => open && loadTbAccounts()">
+          <el-option v-for="a in tbAccounts" :key="a.code" :label="`${a.code} ${a.name}`" :value="a.code" />
+        </el-select>
         <el-select v-model="lookupComponent" size="small" style="width: 120px">
           <el-option v-for="c in COMPONENTS" :key="c.value" :label="c.label" :value="c.value" />
         </el-select>
         <el-input v-model="lookupCompany" size="small" placeholder="公司编码" style="width: 90px" />
-        <el-button size="small" :disabled="!lookupCode.trim()" data-testid="hub-lookup" @click="onLookup">查来源</el-button>
+        <el-button size="small" :disabled="!String(lookupCode ?? '').trim()" data-testid="hub-lookup" @click="onLookup">查来源</el-button>
       </div>
       <FormulaValueSourcePanel :project-id="projectId" :year="year" :target="sourceTarget" />
     </div>
@@ -82,6 +103,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/services/apiProxy'
 import { draftRefresh, formulaHub } from '@/services/apiPaths/formula'
+import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
+import { fmtAmount } from '@/utils/formatters'
 import FormulaValueSourcePanel from './FormulaValueSourcePanel.vue'
 import {
   HUB_STEP_STATUS, useFormulaHubRefresh, type HubStepResult, type ValueSourceTarget,
@@ -93,6 +116,9 @@ const props = defineProps<{
   canEdit?: boolean
   /** 公式管理选中行对应的值（报表行 / 附注格等），面板据此显示来源 */
   target?: ValueSourceTarget | null
+  /** 从底稿打开公式管理时的底稿实例：列出本底稿已有来源记录的值 */
+  wpId?: string | null
+  wpCode?: string | null
 }>()
 const emit = defineEmits<{ (e: 'refreshed'): void }>()
 
@@ -109,7 +135,7 @@ const pickedSteps = ref<string[]>([])
 const pickedScopes = ref<string[]>([])
 const runtimeScopes = ref<Array<{ key: string; label: string }>>([])
 const confirmOverwrite = ref(false)
-const lookupCode = ref('')
+const lookupCode = ref<string | undefined>('')
 const lookupCompany = ref('001')
 const lookupComponent = ref('audited')
 const manualTarget = ref<ValueSourceTarget | null>(null)
@@ -117,6 +143,15 @@ const COMPONENTS = [
   { value: 'audited', label: '审定数' }, { value: 'unadjusted', label: '未审数' },
   { value: 'aje', label: '审计调整' }, { value: 'rje', label: '重分类调整' }, { value: 'wp_adjustment', label: '底稿调整' },
 ]
+
+interface WpSourceItem { domain: string; key: string; label: string; value: unknown; group: string }
+const wpSources = ref<WpSourceItem[]>([])
+const wpSourceCode = ref('')
+const wpSourcesLoading = ref(false)
+const wpSourcesError = ref('')
+const tbAccounts = ref<Array<{ code: string; name: string }>>([])
+const tbAccountsLoading = ref(false)
+let wpSourcesSeq = 0
 
 const sourceTarget = computed(() => manualTarget.value || props.target || null)
 const percent = computed(() => {
@@ -199,23 +234,72 @@ async function onSubmit(): Promise<void> {
   if (job) void loadStatus()
 }
 
+function fmtCell(value: unknown): string {
+  if (value == null || value === '') return '—'
+  const n = Number(value)
+  if (typeof value !== 'object' && Number.isFinite(n)) return fmtAmount(n)
+  const text = typeof value === 'string' ? value : JSON.stringify(value)
+  return text.length > 24 ? `${text.slice(0, 24)}…` : text
+}
+
+async function loadWpSources(): Promise<void> {
+  if (!props.projectId || !props.wpId) return
+  const mine = ++wpSourcesSeq
+  wpSourcesLoading.value = true
+  wpSourcesError.value = ''
+  try {
+    const params: Record<string, unknown> = { wp_id: props.wpId }
+    if (props.year != null) params.year = props.year
+    const data: any = await api.get(formulaHub.sources(props.projectId), { params, _silent: true } as any)
+    if (mine !== wpSourcesSeq) return
+    wpSources.value = Array.isArray(data?.items) ? data.items : []
+    wpSourceCode.value = String(data?.wp_code || '')
+  } catch (e: any) {
+    if (mine !== wpSourcesSeq) return
+    wpSources.value = []
+    const status = e?.response?.status
+    wpSourcesError.value = status === 403 ? '无权查看本底稿的来源' : status === 404 ? '底稿不存在或不属于本项目' : '本底稿来源读取失败'
+  } finally {
+    if (mine === wpSourcesSeq) wpSourcesLoading.value = false
+  }
+}
+
+function pickWpSource(row: WpSourceItem): void {
+  manualTarget.value = { domain: row.domain, key: row.key, label: row.label }
+}
+
+async function loadTbAccounts(): Promise<void> {
+  if (!props.projectId || tbAccounts.value.length || tbAccountsLoading.value) return
+  tbAccountsLoading.value = true
+  try {
+    const { rows } = await fetchTrialBalanceRows(props.projectId, { year: props.year ?? null })
+    tbAccounts.value = rows.map((r) => ({ code: r.standard_account_code, name: r.account_name || '' }))
+  } catch {
+    tbAccounts.value = []  // 取不到科目列表时仍可直接输入科目码
+  } finally {
+    tbAccountsLoading.value = false
+  }
+}
+
 function onLookup(): void {
-  const code = lookupCode.value.trim()
+  const code = String(lookupCode.value ?? '').trim()
   const company = lookupCompany.value.trim() || '001'
   const domain = ['aje', 'rje'].includes(lookupComponent.value) ? 'adjustment' : 'tb'
   manualTarget.value = { domain, key: `${domain}:${company}:${code}:${lookupComponent.value}`, label: `${code} ${lookupComponent.value}` }
 }
 
 watch(() => props.target, () => { manualTarget.value = null })
+watch(() => [props.wpId, props.year], () => { void loadWpSources() })
 watch(() => hub.job.value?.status, (s, old) => {
   if (s === 'succeeded' && old && old !== 'succeeded') {
     void loadStatus()
+    void loadWpSources()
     emit('refreshed')
   }
 })
 
 onMounted(async () => {
-  await Promise.all([loadStatus(), hub.loadSteps().catch(() => undefined), loadRuntimeScopes()])
+  await Promise.all([loadStatus(), hub.loadSteps().catch(() => undefined), loadRuntimeScopes(), loadWpSources()])
   pickedSteps.value = hub.steps.value.filter((s) => s.default).map((s) => s.key)
   await hub.resume().catch(() => undefined)
 })

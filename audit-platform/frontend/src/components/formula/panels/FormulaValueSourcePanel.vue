@@ -97,7 +97,9 @@ const errorCode = computed(() => attemptErrorCode(attempt.value))
 const definitionText = computed(() => {
   const a: any = attempt.value
   if (!a) return '—'
-  const rule = a.definition_snapshot?.rule || a.definition_snapshot?.formula || ''
+  const s = a.definition_snapshot || {}
+  // 推送规则的快照是整条规则：口径取来源公式 / 说明（formula-hub §8.6）
+  const rule = s.rule || s.formula || s.source?.expression || s.source?.formula_text || ''
   return rule ? String(rule) : `${a.definition_ref?.kind || ''} · v${a.definition_version || 1} · ${a.definition_layer || ''}`
 })
 const runText = computed(() => {
@@ -113,6 +115,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 const KIND_LABELS: Record<string, string> = {
   TB_BALANCE: '余额表', ADJUSTMENT: '调整分录', TB_COMPONENT: '试算表分量', TB: '试算表', WP_ROW: '底稿明细行',
   WP_PUBLISH: '底稿发布', FOUR_TABLE: '四表', DERIVED: '派生', FORMULA: '公式',
+  MANUAL: '手工录入', WP_TABLE: '底稿明细表',
 }
 
 function kindLabel(kind: string): string {

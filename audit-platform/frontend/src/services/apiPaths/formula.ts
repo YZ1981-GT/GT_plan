@@ -158,6 +158,8 @@ export const formulaHub = {
   chainStatus: (projectId: string) => `/api/projects/${projectId}/formula-hub/chain-status`,
   /** GET `…/formula-hub/source?domain=&key=&year=` — 任一值的来源 + 上游节点 */
   source: (projectId: string) => `/api/projects/${projectId}/formula-hub/source`,
+  /** GET `…/formula-hub/sources?wp_id=&year=` — 本底稿已有来源记录的值清单（关联值 + 推送目标） */
+  sources: (projectId: string) => `/api/projects/${projectId}/formula-hub/sources`,
   /** GET `…/formula-hub/refresh/steps` — 刷新步骤目录 */
   refreshSteps: (projectId: string) => `/api/projects/${projectId}/formula-hub/refresh/steps`,
   /** POST `…/formula-hub/refresh` — 提交统一刷新（耐久任务，唯一刷新入口） */

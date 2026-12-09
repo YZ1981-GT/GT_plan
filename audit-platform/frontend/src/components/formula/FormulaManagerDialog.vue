@@ -304,7 +304,8 @@
           <el-tab-pane v-if="projectId" name="data_chain">
             <template #label>🔗 数据链路</template>
             <FormulaHubPanel v-if="activeCategory === 'data_chain'" :project-id="projectId" :year="year ?? null"
-              :can-edit="!formulaReadOnly" :target="hubSourceTarget" @refreshed="emit('applied')" />
+              :can-edit="!formulaReadOnly" :target="hubSourceTarget" :wp-id="wpId || null" :wp-code="wpCode || null"
+              @refreshed="emit('applied')" />
           </el-tab-pane>
         </el-tabs>
 
@@ -2269,8 +2270,8 @@ async function loadWpFormulas(wpCode: string, sheetCode: string) {
       // 推送独占锚点（试算平衡表数）：只读，改写入口是「公式推送」页（spec d1-formula-management-and-save-integrity-closure R2）
       rows.push({
         id: b.id || `tierA-${b.anchor || b.target_cell || rows.length}`, row_code: b.target_cell || b.anchor || '', row_name: b.label || '',
-        formula: b.expression || '', formula_category: '取数', readonly: b.readonly === true,
-        formula_description: [b.readonly ? `由公式推送规则 ${b.push_rule_id} 写入，在「公式推送」页改写` : (b.semantic || b.note || ''),
+        formula: b.expression || '', formula_category: '取数', readonly: b.readonly === true, push_addr_id: b.push_addr_id || null,
+        formula_description: [b.readonly ? `由公式推送规则 ${b.push_rule_id} 写入，在「公式推送」页改写；选中后在「🔗 数据链路」页签看来源` : (b.semantic || b.note || ''),
           typeof b.value === 'number' ? `当前值 ${fmtAmount(b.value)}` : ''].filter(Boolean).join('；'),
         formula_source: b.readonly ? '公式推送' : '四表提取(Tier A)',
       })
@@ -3055,10 +3056,11 @@ function onSelectionChange(rows: any[]) {
 }
 
 function onRowClick(row: any) {
-  // 单击行时高亮，不自动打开编辑；报表行同时作为「数据链路」页签的来源查询目标（spec formula-hub-data-chain-closure R3.4）
-  hubSourceTarget.value = activeReportType.value && row?.row_code
-    ? { domain: 'report', key: `${activeReportType.value}:${row.row_code}`, label: `${row.row_code} ${row.row_name || ''}` }
-    : null
+  // 单击行时高亮，不自动打开编辑；报表行 / 底稿推送锚点同时作为「数据链路」页签的来源查询目标（formula-hub R3.4 / §8.6）
+  hubSourceTarget.value = row?.push_addr_id ? { domain: 'push', key: row.push_addr_id, label: row.row_name || row.push_addr_id }
+    : activeReportType.value && row?.row_code
+      ? { domain: 'report', key: `${activeReportType.value}:${row.row_code}`, label: `${row.row_code} ${row.row_name || ''}` }
+      : null
 }
 
 function getRowClassName({ row }: { row: any }) {
