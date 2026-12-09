@@ -76,7 +76,8 @@ NORMALIZERS = {"fa_category": normalize_fa_category, "identity": lambda v: str(v
 
 #: 结构与通用「分组求和」不同的科目走专用处理器（登记 ``"handler"``；模块按需导入）。
 #: 处理器签名 ``(db, project_id, year, wp_id, *, triggered_by) -> 结果 dict``。
-HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1"}
+HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1",
+                            "d2_adjudication": "app.services.formula_hub.linkage_d2:link_d2"}
 
 
 def detail_items(entry: Mapping[str, Any]) -> list[str]:

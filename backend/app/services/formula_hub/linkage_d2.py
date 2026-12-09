@@ -1,0 +1,42 @@
+"""D2 应收账款「底稿表间关联」处理器（spec formula-hub-data-chain-closure §8.8）。
+
+D2-1 审定表在前端读时由 D2-2 明细 SUMIF 现算，没有要写回的审定行；关联这一步只按同一模型
+（:mod:`d2_adjudication`）记录各值来源，让公式管理能从附注一路追到 D2-2 明细与试算表。不写底稿 ⇒ 状态恒为
+``unchanged`` / ``skipped``，不触发附注刷新。
+"""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import sqlalchemy as sa
+
+
+async def _tb_1122(db, project_id: uuid.UUID, year: int) -> dict[str, float] | None:
+    from app.models.audit_platform_models import TrialBalance
+
+    row = (await db.execute(sa.select(TrialBalance.unadjusted_amount, TrialBalance.opening_balance).where(
+        TrialBalance.project_id == project_id, TrialBalance.year == year,
+        TrialBalance.standard_account_code == "1122", TrialBalance.is_deleted.is_(False),
+    ).limit(1))).first()
+    if row is None:
+        return None
+    return {"unadjusted": float(row[0] or 0), "opening": float(row[1] or 0)}
+
+
+async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
+                  triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
+    from app.services.formula_hub import d2_adjudication, d2_value_sources
+    from app.services.formula_push.engine import _read_entries
+
+    snapshot = await _read_entries(db, wp_id, "D2")
+    remarks = {item: value for item, (value, _version) in snapshot.items()}
+    model = d2_adjudication.totals_from_remarks(remarks)
+    if not model["hasDetail"] and not model["provision"]["hasRows"] and not any(
+            k.startswith("D2-adj-") and k != d2_adjudication.TB_AMOUNT_ITEM for k in remarks):
+        return {"wp_code": "D2", "status": "skipped", "reason": "明细表还没有行"}
+    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year))
+    saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by)
+    gap = d2_adjudication.gap_reason(model)
+    return {"wp_code": "D2", "status": "unchanged", "written": [], "sources": saved,
+            **({"reason": gap} if gap else {})}

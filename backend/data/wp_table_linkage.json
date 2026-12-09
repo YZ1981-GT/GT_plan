@@ -10,6 +10,13 @@
       "audited_items": ["D1-adj-rows"]
     },
     {
+      "wp_code": "D2",
+      "_source": "前端 d2AdjudicationModel.readD2AdjudicationTotals（审定表 D2-1 读时由 D2-2 D2-detail-rows 按 creditRiskClassification SUMIF 现算、没有持久化的审定行；坏账 ← D2-3 D2-bd-*-rows 小计行）；后端移植于 formula_hub/d2_adjudication.py，夹具 d2_adjudication_parity.json 对拍；关联只记来源（formula_hub/linkage_d2.py），不写底稿",
+      "handler": "d2_adjudication",
+      "detail_items": ["D2-detail-rows", "D2-bd-individual-rows", "D2-bd-aging-rows", "D2-bd-customer-rows"],
+      "audited_items": []
+    },
+    {
       "wp_code": "H1",
       "_source": "前端 useH1Adjudication（H1-1-cost/dep/impair-rows）+ useH1CrossSheet（H1-2-rows 字段）；分类归一同 h1CategoryClassify.normalizeFaCategory",
       "detail": {"item_id": "H1-2-rows", "group_field": "category", "normalizer": "fa_category"},

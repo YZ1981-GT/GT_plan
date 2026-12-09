@@ -424,9 +424,18 @@ class TierAAnchorBinding:
         # 损益类（6 开头）期末取「本期发生额」、上期取上年试算表发生额（本年年初余额恒为 0，不能当上期）
         from app.services.formula_push.bindings.note_direct import code_note_rows
 
-        return code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
+        rows = code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
+        if self.wp_code == "D2" and rule.rule_id == "D2.note.main":  # 审定表模型完整时读审定表（§8.8）
+            from app.services.formula_hub.d2_note_main import note_rows as d2_note_rows
+
+            return d2_note_rows(entries, rows)
+        return rows
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
+        if self.wp_code == "D2":
+            from app.services.formula_hub.d2_note_main import warnings as d2_warnings
+
+            return d2_warnings(entries)
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
