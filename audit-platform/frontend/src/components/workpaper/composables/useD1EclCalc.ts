@@ -12,6 +12,8 @@ import { ref, computed, watch, onScopeDispose, type Ref, type ComputedRef } from
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import http from '@/utils/http'
 import { registerPendingFlusher } from '../sync/pendingWrites'
+import { calcAuditedAmount, calcBadDebtEndBalance, parseNum } from './useD1FormulaEngine'
+import { readD1BadDebtTotal } from './d1AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -527,6 +529,19 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
   })
 
   /**
+   * ④「期末坏账准备账面余额」合计 ↔ D1-4 期末审定合计（与 D1-1 坏账区块同一读法 `readD1BadDebtTotal`）。
+   *
+   * ④ 只在点「从D1-4取数」时预填、之后可手改；D1-4 再改时本表不会跟着变 ⇒ 两表各录一遍、不一致无人知晓。
+   * 这里常显核对结果（D1-4 未填时为 null，不提示）。
+   */
+  const d1_4ProvisionCheck = computed<{ d1_4: number; d1_15: number; diff: number } | null>(() => {
+    if (!d1_4DataAvailable.value) return null
+    const d1_4 = readD1BadDebtTotal(allResponses.value).currentAudited
+    const d1_15 = grandTotalRow.value.actualProvision
+    return { d1_4, d1_15, diff: d1_15 - d1_4 }
+  })
+
+  /**
    * 从D1-4坏账准备明细表取数填入E列（期末坏账准备账面余额）
    *
    * 匹配逻辑：
@@ -594,10 +609,24 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
     try {
       const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
       if (!Array.isArray(parsed)) return []
-      return parsed.map(r => ({
-        label: String(r.label || '').trim(),
-        currentAudited: Number(r.currentAudited) || 0,
-      })).filter(r => r.label.length > 0)
+      // 🔴 D1-4 行只持久化录入列（`useD1BadDebt.serializeRows`），期末审定是派生列、库里没有。
+      //    原先直接读 `r.currentAudited` ⇒ 恒为 0，「从D1-4取数」把匹配到的行全填成 0。
+      //    这里按 D1-4 同一口径现算：期末未审 = 期初未审 + 计提 + 其他增加 − 收回 − 转回 − 核销
+      //    （模板 K = B + SUM(F:G) − SUM(H:J)），期末审定 = 期末未审 + 账项调整 + 重分类（N = K + L + M）。
+      return parsed.map(r => {
+        const currentUnadjusted = calcBadDebtEndBalance(
+          parseNum(r.priorUnadjusted),
+          parseNum(r.currentProvision),
+          parseNum(r.currentRecovery),
+          parseNum(r.currentReversal),
+          parseNum(r.currentWriteOff),
+          parseNum(r.currentOther),
+        )
+        return {
+          label: String(r.label || '').trim(),
+          currentAudited: calcAuditedAmount(currentUnadjusted, parseNum(r.currentAje), parseNum(r.currentRje)),
+        }
+      }).filter(r => r.label.length > 0)
     } catch {
       return []
     }
@@ -697,6 +726,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
     // D1-4取数
     d1_4DataAvailable,
+    d1_4ProvisionCheck,
     pullFromD1_4,
   }
 }

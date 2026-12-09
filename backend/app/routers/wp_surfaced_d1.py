@@ -169,6 +169,11 @@ D1_CATALOG: dict[str, list[SheetFormula]] = {
         ("超重要性", "重要性 > 0 ∧ |差异合计| > 重要性", "logic_check", "（checkExceedsMateriality）", "useD1EclCalc"),
         ("ECL 应计提 ↔ D1-4 坏账准备", "ECL 应计提合计 − D1-4 小计期末审定；ECL 已测算且 |差异| > 1 时在其他表顶部提示", "logic_check",
          "（eclVsBadDebtDiff）", "useD1CrossSheet"),
+        ("从 D1-4 取数", "按名称匹配 D1-4 行，取期末审定（期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 − 其他减少（含收回）"
+         " + 账项调整 + 重分类）填入 ④",
+         "取数", "D1-4 只存录入列，期末审定按同口径现算（pullFromD1_4，calcBadDebtEndBalance，calcAuditedAmount）", "useD1EclCalc"),
+        ("④ 合计 ↔ D1-4 期末审定", "④期末坏账准备账面余额合计 − D1-4 期末审定合计；|差异| > 0.005 时在取数按钮旁提示", "logic_check",
+         "④ 只在取数时预填，D1-4 再改不会跟着变（d1_4ProvisionCheck，readD1BadDebtTotal）", "useD1EclCalc"),
     ],
     # ── D1-16 坏账准备转回、核销检查 ────────────────────────────────────────────
     "D1-16": [
