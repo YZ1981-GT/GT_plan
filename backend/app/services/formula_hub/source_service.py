@@ -50,6 +50,13 @@ def _attempt(provenance: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     return None
 
 
+def _is_zero(value: Any) -> bool:
+    try:
+        return abs(float(value)) < 0.005
+    except (TypeError, ValueError):
+        return False
+
+
 def _tb_column_component(column: str) -> str | None:
     """试算表列 → 有来源记录的分量；年初 / 期初余额、发生额没有分量记录（返回 ``None``，节点不可再追溯）。"""
     if "未审" in column:
@@ -71,7 +78,9 @@ def upstream_nodes(provenance: Mapping[str, Any] | None, *, company_of: Mapping[
         node: dict[str, Any] = {"kind": kind, "label": atom.get("key"), "value": atom.get("value"),
                                 "source_ref": ref or None, "domain": None, "key": None, "drillable": False}
         if ref.startswith(("tb:", "adjustment:", "wp:")):
-            node.update(domain=ref.split(":", 1)[0], key=ref, drillable=True)
+            # 试算表分量为 0（没有已审批调整 / 底稿未发布）没有可追的来源，不给「继续追溯」
+            zero_component = kind == "TB_COMPONENT" and _is_zero(atom.get("value"))
+            node.update(domain=ref.split(":", 1)[0], key=ref, drillable=not zero_component)
         elif ref.startswith("trial_balance:"):
             code = ref.split(":", 1)[1]
             component = _tb_column_component(str(atom.get("key") or "").partition("|")[2])

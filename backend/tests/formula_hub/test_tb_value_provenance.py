@@ -121,8 +121,10 @@ async def test_source_service_returns_drillable_upstream(db_session, seeded_db):
     audited = await get_value_source(db_session, project_id=pid, year=2025, domain="tb",
                                      key=vp.tb_value_key("001", "1002", "audited"))
     assert "银行存款" in audited["label"] and "审定数" in audited["label"]
-    assert {n["key"] for n in audited["upstream"] if n["drillable"]} == {
+    assert {n["key"] for n in audited["upstream"]} == {
         vp.tb_value_key("001", "1002", c) for c in ("unadjusted", "rje", "aje", "wp_adjustment")}
+    # 为 0 的分量（没有已审批调整 / 底稿未发布）没有可追的来源：列出但不给「继续追溯」（原先点开是 404）
+    assert {n["key"] for n in audited["upstream"] if n["drillable"]} == {vp.tb_value_key("001", "1002", "unadjusted")}
     unadj = await get_value_source(db_session, project_id=pid, year=2025, domain="tb",
                                    key=vp.tb_value_key("001", "1002", "unadjusted"))
     assert sorted(n["key"] for n in unadj["upstream"]) == ["C1002", "C1003"]

@@ -115,7 +115,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 const KIND_LABELS: Record<string, string> = {
   TB_BALANCE: '余额表', ADJUSTMENT: '调整分录', TB_COMPONENT: '试算表分量', TB: '试算表', WP_ROW: '底稿明细行',
   WP_PUBLISH: '底稿发布', FOUR_TABLE: '四表', DERIVED: '派生', FORMULA: '公式',
-  MANUAL: '手工录入', WP_TABLE: '底稿明细表',
+  MANUAL: '手工录入', WP_TABLE: '底稿明细表', HINT: '说明',
 }
 
 function kindLabel(kind: string): string {

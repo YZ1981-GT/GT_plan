@@ -106,6 +106,21 @@ def test_adjustment_cell_points_to_approved_group_and_manual_rest():
     assert aud[1] == 175 and {a["key"] for a in aud[2]} == {"期末未审", "期末审计调整"}
 
 
+def test_zero_bad_debt_row_is_recorded_with_reason():
+    """坏账判不出票据种类时审定表坏账行全是 0：仍记来源并写明原因（附注 / 合计引用它，点开不能是 404）。"""
+    from app.services.formula_hub import linkage_d1 as m
+
+    commercial = {**_BANK_ROW, "rowId": "fixed-commercial", "category": "商业承兑汇票"}
+    base = _resp(**{"D1-cat-rows": [_BANK_ROW, commercial],
+                    "D1-bd-portfolio-rows": [{"rowId": "fixed-portfolio", "label": "按组合计提", "priorUnadjusted": 9}]})
+    responses = {**base, "D1-adj-rows": {"remark": m.sync_derived_into_rows(base), "conclusion": None}}
+    recs = _by_key(vs.adjudication_records(WP, responses, []))
+    aud = recs[vs.adj_value_key(WP, "bd", "bank", "current", "aud")]
+    assert aud[1] == 0
+    unadj = recs[vs.adj_value_key(WP, "bd", "bank", "current", "unadj")]
+    assert [a["kind"] for a in unadj[2]] == ["HINT"] and "未计入按票据种类小计" in unadj[2][0]["key"]
+
+
 # ── 推送：附注格输入按格分配 / 本底稿引用可追溯 / 公式只记引用列 ─────────────────
 
 

@@ -172,9 +172,7 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
     写出的主表不一致（推送拥有格会盖掉同步值）。现在两条路径同读审定表：余额 = 原值审定数、坏账准备 = 坏账审定数、
     账面价值 = 二者之差；审定表没有数时取披露表手工 / 导入的主表。全零行不出（与同步时的「按实际内容出行」一致）。
     """
-    from app.services.formula_hub.d1_disclosure_extract import summary_rows
-
-    from app.services.formula_hub.d1_disclosure_extract import adjudication_totals
+    from app.services.formula_hub.d1_disclosure_extract import adjudication_totals, provision_gap, summary_rows
     from app.services.formula_inputs import emit
 
     responses = _d1_responses(entries)
@@ -183,11 +181,14 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
         return []
     # 来源：附注每格 ← 审定表同票据种类的期初 / 期末审定（值键见 d1_value_sources.adj_value_key），可逐级追到四表
     from_adjudication = adjudication_totals(responses)["hasData"]
+    # 审定表坏账准备与 D1-4 合计对不上（D1-4 有明细行判不出票据种类）：逐种类坏账 / 账面价值不写（宁缺勿造），
+    # 合计行直接写 D1-4 合计（= 试算表），附注合计才与报表一致（原先写进逐种类 0、合计按 0 重算，账面价值比报表多出整笔坏账）
+    gap = provision_gap(responses) if from_adjudication else None
     fields = ("end_balance", "end_provision", "end_book_value", "prior_balance", "prior_provision", "prior_book_value")
     source = ("endBalance", "endProvision", "endBookValue", "priorBalance", "priorProvision", "priorBookValue")
     result: list[dict] = []
     for r in rows:
-        values = {f: float(r[s]) for f, s in zip(fields, source)}
+        values = {f: round(float(r[s]), 2) for f, s in zip(fields, source)}
         if all(abs(v) < 0.005 for v in values.values()):
             continue
         item: dict[str, Any] = {
@@ -198,7 +199,9 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
         }
         for f in fields:
             item[f] = values[f]
-            item[f"{f}_resolved"] = True
+            item[f"{f}_resolved"] = not (gap and ("provision" in f or "book_value" in f))
+            if not item[f"{f}_resolved"]:
+                item[f"{f}_reason"] = f"{gap}；本行坏账准备 / 账面价值不写，合计行取 D1-4 合计"
         result.append(item)
         for period, prefix in (("end", "current"), ("prior", "prior")):
             tag = f"#note:{item['note_label']}.{period}"
@@ -209,7 +212,35 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
             for section, part, name in (("gross", "balance", "余额"), ("bd", "provision", "坏账准备")):
                 emit("WP_ROW", f"D1-1 审定表 · {item['note_label']} · {name}（{'期末' if period == 'end' else '期初'}审定）",
                      values[f"{period}_{part}"], f"wp-item:D1-adj-rows:{section}-{r['slug']}:{prefix}-aud{tag}")
+    if gap and result:
+        result.append(_d1_gap_total_row(responses, result))
     return result
+
+
+def _d1_gap_total_row(responses: Mapping[str, Any], rows: list[dict]) -> dict:
+    """坏账对不上时的合计行：余额 = 各种类余额之和，坏账准备 = D1-4 合计（期初 / 期末审定），账面价值 = 二者之差。"""
+    from app.services.formula_hub import linkage_d1 as m
+    from app.services.formula_hub.d1_disclosure_extract import bad_debt_totals
+    from app.services.formula_inputs import emit
+
+    d14 = bad_debt_totals(responses) or {"priorAudited": 0.0, "currentAudited": 0.0}
+    total: dict[str, Any] = {"key": "D1-note-total", "note_label": "合计", "label": "合计",
+                             "is_total": False, "is_memo": False, "match_total": True}
+    for period, col in (("end", "currentAudited"), ("prior", "priorAudited")):
+        balance = round(sum(r[f"{period}_balance"] for r in rows), 2)
+        provision = round(float(d14[col]), 2)
+        for f, v in (("balance", balance), ("provision", provision), ("book_value", round(balance - provision, 2))):
+            total[f"{period}_{f}"], total[f"{period}_{f}_resolved"] = v, True
+        tag = f"#note:合计.{period}"
+        for r in rows:  # 来源：余额 ← 各种类审定表原值；坏账准备 ← D1-4 各明细行
+            emit("WP_ROW", f"D1-1 审定表 · {r['note_label']} · 余额", r[f"{period}_balance"],
+                 f"wp-item:D1-adj-rows:gross-{r['label']}:{'current' if period == 'end' else 'prior'}-aud{tag}")
+        for item in (m.BD_INDIVIDUAL_KEY, m.BD_PORTFOLIO_KEY):
+            for raw in m._json_array(responses, item):
+                if isinstance(raw, dict) and m._js_str(raw.get("rowId")):
+                    emit("WP_ROW", f"D1-4 {m._js_str(raw.get('label')) or '明细行'} · 坏账准备",
+                         round(m.bad_debt_row_amounts(raw)[col], 2), f"wp-item:{item}:{m._js_str(raw.get('rowId'))}:row{tag}")
+    return total
 
 
 def _d1_total_from_tb(tb_data: Mapping[str, Mapping[str, Decimal]]) -> list[dict]:

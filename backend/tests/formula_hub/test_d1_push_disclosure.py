@@ -39,6 +39,37 @@ def test_d1_note_rows_follow_adjudication_override():
     assert rows[0]["end_balance"] == 1580.0
 
 
+def test_d1_note_rows_unclassified_bad_debt_keeps_total_tied_to_d14():
+    """D1-4 明细行判不出票据种类（D1-2 有两种票据有余额）：逐种类坏账 / 账面价值不写、给出原因；合计行写 D1-4 合计，
+    账面价值合计 = 余额合计 − D1-4 坏账（与报表一致）。原先逐种类写 0、合计坏账 0，账面价值比报表多出整笔坏账（重药安徽实测）。"""
+    entries = {
+        "D1-cat-rows": _d1_cat_rows_json([
+            _make_cat_row("fixed-bank", "银行承兑汇票", prior_unadj=1000.1, cur_increase=500),
+            _make_cat_row("fixed-commercial", "商业承兑汇票", prior_unadj=0.1, cur_increase=0.2),
+        ]),
+        "D1-bd-portfolio-rows": _json.dumps([{"rowId": "fixed-portfolio", "label": "按组合计提", "priorUnadjusted": 30,
+                                              "currentProvision": 20}]),
+    }
+    rows = _d1_note_rows_from_entries(entries)
+    by_label = {r["note_label"]: r for r in rows}
+    bank = by_label["银行承兑汇票"]
+    assert bank["end_balance"] == 1500.1 and bank["end_balance_resolved"] is True
+    assert bank["end_provision_resolved"] is False and "未计入按票据种类小计" in bank["end_provision_reason"]
+    assert bank["end_book_value_resolved"] is False
+    assert by_label["商业承兑汇票"]["end_balance"] == 0.3  # 按分取整（原先写进 0.30000000000000004 这类浮点尾数）
+    total = by_label["合计"]
+    assert total["match_total"] is True
+    assert (total["end_balance"], total["end_provision"], total["end_book_value"]) == (1500.4, 50.0, 1450.4)
+    assert (total["prior_balance"], total["prior_provision"], total["prior_book_value"]) == (1000.2, 30.0, 970.2)
+    # 选了票据种类后对得上 ⇒ 逐种类照常写、不出合计行
+    entries["D1-bd-portfolio-rows"] = _json.dumps([{"rowId": "fixed-portfolio", "label": "按组合计提", "noteType": "银行承兑汇票",
+                                                    "priorUnadjusted": 30, "currentProvision": 20}])
+    rows = _d1_note_rows_from_entries(entries)
+    assert "合计" not in {r["note_label"] for r in rows}
+    bank = next(r for r in rows if r["note_label"] == "银行承兑汇票")
+    assert (bank["end_provision"], bank["end_book_value"], bank["end_provision_resolved"]) == (50.0, 1450.1, True)
+
+
 def test_d1_note_rows_fall_back_to_disclosure_summary():
     """审定表没有数 → 取披露表手工 / 导入的主表（按项目附注模板那一版）。"""
     entries = {"D1-disc-listed-top-summary-rows": _json.dumps([

@@ -119,11 +119,15 @@ def adjudication_records(wp_id: Any, responses: m.Responses, groups: list[Mappin
     from app.services.formula_hub import d1_adjustment_bringin as bringin
     from app.services.formula_hub.d1_disclosure_extract import adjudication_totals
 
+    from app.services.formula_hub.d1_disclosure_extract import provision_gap
+
     totals = adjudication_totals(responses)
     derived = {"gross": m.read_category_amounts(responses), "bd": m.read_bad_debt_by_note_type(responses)}
     members = _members(responses)
     ledger = bringin.read_ledger(responses)
     by_group = {str(g.get("group_id")): g for g in groups}
+    existing = {r["rowId"] for r in m.read_adj_rows(responses)}
+    gap = provision_gap(responses)
     out: list[Record] = []
     for section, amounts_by_slug in (("gross", totals["gross"]), ("bd", totals["provision"])):
         for cat in totals["categories"]:
@@ -132,7 +136,8 @@ def adjudication_records(wp_id: Any, responses: m.Responses, groups: list[Mappin
             head = f"{ITEM_LABELS[m.ADJ_ROWS_KEY]} · {SECTION_LABELS[section]} · {cat['label']}"
             for period in ("prior", "current"):
                 values = {p: round(m._n(amounts[f"{period}{c}"]), 2) for p, c in _CAMEL.items()}
-                if all(abs(v) < m.TOLERANCE for v in values.values()):
+                # 全零且审定表没有这一行才不记；有行的全零格也记（附注 / 合计引用它，点开要能看到「为什么是 0」）
+                if all(abs(v) < m.TOLERANCE for v in values.values()) and row_key not in existing:
                     continue
                 parts: dict[str, list[dict[str, Any]]] = {}
                 rows = members[section].get(slug, [])
@@ -143,6 +148,8 @@ def adjudication_records(wp_id: Any, responses: m.Responses, groups: list[Mappin
                     "source_ref": _wp_ref(wp_id, item, m._js_str(raw.get("rowId")), DETAIL_FIELD),
                 } for item, raw in rows] if follows else
                     [_manual("审定表人工录入（未跟随明细表）", values["unadj"])] if abs(values["unadj"]) >= m.TOLERANCE else [])
+                if section == "bd" and gap and not rows:  # 坏账为 0 的原因：D1-4 明细行判不出票据种类
+                    parts["unadj"].append({"kind": "HINT", "key": gap[:500], "value": None, "source_ref": None})
                 for part in ("aje", "rje"):
                     atoms: list[dict[str, Any]] = []
                     if period == "current":

@@ -225,7 +225,9 @@ async def run_refresh(
             async with session_factory() as db:
                 summary = await fns[step](db, project_id, year, ctx)
                 await db.commit()
-            skipped = isinstance(summary, dict) and summary.get("skipped")
+            # 只认步骤主动声明的「跳过」（``{"skipped": True}``）：公式推送的摘要里 ``skipped`` 是跳过的格数，
+            # 原先按真值判，推送跑完也被标成「已跳过」（重药安徽实测 skipped=95 / written=12），重试还会把它当未完成重跑
+            skipped = isinstance(summary, dict) and summary.get("skipped") is True
             results[step].update(status="skipped" if skipped else "completed", summary=summary,
                                  reason=summary.get("reason") if skipped else None)
         except Exception as exc:  # noqa: BLE001 —— 单步失败只记录并跳过依赖步
