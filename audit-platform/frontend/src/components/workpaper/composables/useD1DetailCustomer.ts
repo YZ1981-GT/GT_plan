@@ -26,6 +26,7 @@
  *   期末审定 = 期末未审 + 期末AJE + 期末RJE
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
@@ -39,7 +40,8 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface CustomerRow {
   rowId: string
@@ -615,6 +617,26 @@ export function useD1DetailCustomer(options: UseD1DetailCustomerOptions) {
   }
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistRows()
+  }
+  registerPendingFlusher(flushPendingSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingMetaSave(): void {
+    if (!metaSaveTimer) return
+    clearTimeout(metaSaveTimer)
+    metaSaveTimer = null
+    persistMeta()
+  }
+  registerPendingFlusher(flushPendingMetaSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

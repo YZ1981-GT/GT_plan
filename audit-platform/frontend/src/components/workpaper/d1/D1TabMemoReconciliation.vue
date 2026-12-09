@@ -4,6 +4,7 @@
  *
  * 卡片视图 / 宽表视图 + 联动计算 + AI辅助 + D1-2/D1-8勾稽
  */
+import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, inject, toRef, computed, watch, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -44,6 +45,9 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 // 复核对话（Task 19 预留）：仅当 provider 存在时展示 💬 按钮
 const openReviewDialog = inject<any>('openReviewDialog', null)
 
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -77,11 +81,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
 

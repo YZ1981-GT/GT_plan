@@ -4,8 +4,8 @@
  *
  * 卡片视图 / 矩阵视图 + (一) 业务模式及依据 + (二) 分类判断 QA + 审计意见区 + AI
  */
+import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, computed, inject, toRef, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { useD1BusinessMode, type BusinessModeRow } from '../composables/useD1BusinessMode'
 import type { ChecklistItem, ChecklistResponse } from '../composables/useD1FormData'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
@@ -14,7 +14,6 @@ import D1BusinessModeCard from './D1BusinessModeCard.vue'
 import D1BusinessModeMatrix from './D1BusinessModeMatrix.vue'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
-import http from '@/utils/http'
 
 const props = defineProps<{
   allResponses: Map<string, any>
@@ -25,6 +24,9 @@ const props = defineProps<{
 }>()
 
 const openReviewDialog = inject<((params: { sectionId: string }) => void) | null>('openReviewDialog', null)
+
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
 
 const {
   basisRows,
@@ -43,13 +45,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items: ChecklistItem[]) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch {
-      ElMessage.warning('保存失败，请重试')
-    }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
 

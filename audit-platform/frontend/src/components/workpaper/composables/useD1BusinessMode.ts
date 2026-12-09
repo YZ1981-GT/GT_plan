@@ -18,6 +18,7 @@
  * Requirements: 1.1-1.6, 2.1-2.8, 3.1-3.5, 13.1, 13.5, 13.6
  */
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { determineBusinessMode, determineReportItem } from './useD1FormulaEngine'
 
@@ -43,7 +44,8 @@ export interface QAMatrix {
   cells: QACell[][]        // [4行][3列]
 }
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface UseD1BusinessModeOptions {
   allResponses: Ref<Map<string, ChecklistResponse>>
@@ -356,6 +358,16 @@ export function useD1BusinessMode(options: UseD1BusinessModeOptions) {
   }
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistToResponses()
+  }
+  registerPendingFlusher(flushPendingSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

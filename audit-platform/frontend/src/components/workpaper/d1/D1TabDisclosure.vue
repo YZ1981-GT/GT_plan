@@ -8,9 +8,9 @@
  * 通过 variant='listed'|'soe' 区分上市/国企版本。
  * 每个子节用 el-card 折叠卡片渲染对应 el-table。
  */
-import { ref, computed, watch, inject } from 'vue'
-import { useDebounceFn } from '@vueuse/core'
+import { ref, computed, watch, inject, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { Lock, Delete, Plus } from '@element-plus/icons-vue'
 import {
   useD1Disclosure,
@@ -43,7 +43,7 @@ import {
 } from '../composables/restrictedAssetsNoteSectionMap'
 // fail closed 提示文案单一真源（含**为什么**，不只是哪张表）
 import { rowScopeFailureMessage } from '../composables/shared/rowScopeFailure'
-import type { ChecklistResponse } from '../composables/useD1FormData'
+import { useD1Persistence, type ChecklistResponse } from '../composables/useD1FormData'
 import type { Ref } from 'vue'
 import { useAgingConfig, PRESET_SEGMENTS } from '@/composables/useAgingConfig'
 import GtIndexChip from '../GtIndexChip.vue'
@@ -155,30 +155,31 @@ function dedupeByItemId(items: any[]): any[] {
   return [...byId.values()]
 }
 
-const debouncedSave = useDebounceFn(async () => {
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；失败 / 冲突由宿主提示与横幅；
+// spec d1-formula-management-and-save-integrity-closure R3）。本页保留 2 秒合批，
+// 计时器登记进切在线编辑前的屏障（`registerPendingFlusher`），卸载时也落库，不再随页面丢掉。
+const d1Persistence = useD1Persistence()
+const reloadWorkpaperData = inject<(() => Promise<void> | void) | null>('reloadWorkpaperData', null)
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+
+async function flushDisclosureSave(): Promise<void> {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
   if (pendingSaveItems.value.length === 0) return
   const items = dedupeByItemId(pendingSaveItems.value)
   pendingSaveItems.value = []
   if (items.length === 0) return
-  try {
-    await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, {
-      project_id: props.projectId,
-      items,
-    })
-    // 保存成功后自动同步到附注（防抖/非阻塞/失败静默）
-    autoSync.scheduleAutoSync(syncToDisclosureNotes)
-  } catch (err) {
-    // 保存失败必须让用户知道（旧实现完全静默 → 数据丢了没人发现）
-    ElMessage.warning('披露表保存失败，请检查网络后重新编辑该单元格')
-    // eslint-disable-next-line no-console
-    console.error('[D1TabDisclosure] checklist-responses 保存失败', err)
-  }
-}, 2000)
+  // 保存成功后自动同步到附注（防抖/非阻塞/失败静默）
+  if (await d1Persistence.save(items)) autoSync.scheduleAutoSync(syncToDisclosureNotes)
+}
 
 async function saveWithDebounce(items: any[]): Promise<void> {
   pendingSaveItems.value.push(...items)
-  debouncedSave()
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => { void flushDisclosureSave() }, 2000)
 }
+
+registerPendingFlusher(flushDisclosureSave)
+onBeforeUnmount(() => { void flushDisclosureSave() })
 
 // ─── 适用准则（宿主真源）─────────────────────────────────────────────────────
 // 🔴 必须在 setup 作用域调用（内部 inject）；写进 syncToDisclosureNotes 函数体里
@@ -578,6 +579,8 @@ async function handleImportFile(file: File) {
       ElMessage.error(`列名不匹配: ${data.invalid_columns.join(', ')}`)
     } else {
       ElMessage.success(`导入成功: ${data?.rowCount ?? 0}行`)
+      // 后台已写入导入数据：换成最新数据（否则界面停在旧值，且版本过期使下次保存被拒）
+      await reloadWorkpaperData?.()
     }
   } catch { ElMessage.error('导入失败') }
 }

@@ -24,6 +24,7 @@
  * Requirements: 1.1-1.6, 2.1-2.5, 3.1-3.5, 15.1, 15.5, 15.7
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { sumColumn, type InventoryCountRow } from './d1InspectionFormulas'
@@ -33,7 +34,8 @@ import http from '@/utils/http'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 export type DebounceSaveFn = (item: ChecklistItem) => void
 
 /** 核对区聚合 */
@@ -453,6 +455,16 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
   }
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistRows()
+  }
+  registerPendingFlusher(flushPendingSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

@@ -8,9 +8,9 @@
  * 固定行结构：按单项计提（可展开子行）+ 按组合计提（可展开子行）+ 小计
  * ECL差异警告（小计行旁黄色 el-alert）
  */
+import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, inject, toRef, computed, type Ref } from 'vue'
 // 🔴 裁决 A1 移除新增入口后 `ElMessageBox` 不再使用（原只用于 prompt 票据种类名）。
-import { ElMessage } from 'element-plus'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 import { useD1BadDebt, type BadDebtRow } from '../composables/useD1BadDebt'
 import type { ChecklistResponse } from '../composables/useD1FormData'
@@ -18,7 +18,6 @@ import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -38,9 +37,17 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 const openReviewDialog = inject<((params: { sectionId: string }) => void) | null>('openReviewDialog', null)
 
-// ─── ECL Test Total (from allResponses or default 0) ─────────────────────────
+// ─── D1-15 ECL 应计提合计（D1-15 保存时写入；未测算 ⇒ null，不比较）────────────
 
-const eclTestTotal = ref(0)
+const eclTestTotal = computed<number | null>(() => {
+  const raw = props.allResponses.get('D1-ecl-total-should-provision')?.remark
+  if (raw === null || raw === undefined || String(raw).trim() === '') return null
+  const n = Number(String(raw).replace(/,/g, ''))
+  return Number.isFinite(n) ? n : null
+})
+
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
@@ -68,11 +75,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   eclTestTotal,
 })

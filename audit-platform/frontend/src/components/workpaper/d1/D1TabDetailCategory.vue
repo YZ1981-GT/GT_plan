@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useD1Persistence } from '../composables/useD1FormData'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 /**
  * D1TabDetailCategory.vue — 原值明细按类别D1-2 HTML渲染
@@ -10,7 +11,6 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * 预设银行承兑/商业承兑固定行（不可删除）+ 动态行增删 + 小计行自动SUM
  */
 import { computed, inject, ref, toRef, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { useD1DetailCategory, type CategoryRow } from '../composables/useD1DetailCategory'
 import type { ChecklistResponse } from '../composables/useD1FormData'
 import GtReviewDot from '../GtReviewDot.vue'
@@ -18,7 +18,6 @@ import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1VirtualBrowse } from '../composables/useD1VirtualBrowse'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -38,6 +37,9 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 const openReviewDialog = inject<((params: { sectionId: string }) => void) | null>('openReviewDialog', null)
 
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -56,11 +58,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
 

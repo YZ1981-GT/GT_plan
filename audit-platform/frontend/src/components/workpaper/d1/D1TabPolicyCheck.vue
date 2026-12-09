@@ -21,12 +21,11 @@ import {
   type PolicyConclusion,
   type PolicyChangeFlag,
 } from '../composables/useD1PolicyCheck'
-import type { ChecklistResponse } from '../composables/useD1FormData'
+import { useD1Persistence, type ChecklistItem, type ChecklistResponse } from '../composables/useD1FormData'
 import type { Ref } from 'vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
-import http from '@/utils/http'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -50,26 +49,19 @@ const { onExportTemplate, onExportData, onImportFile } = useD1TabImportExport(wp
 
 // ─── Save helpers ────────────────────────────────────────────────────────────
 
-async function saveImmediate(items: any[]): Promise<void> {
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）。
+// 原先本页私有防抖共用一个计时器：2 秒内先改政策概述、再改 ECL 模型 ⇒ 前一段被清掉、从未保存。
+// 现在逐条交宿主防抖（按条目记待存），同一窗口内改过的几段都会落库。
+const d1Persistence = useD1Persistence()
+
+async function saveImmediate(items: ChecklistItem[]): Promise<void> {
   if (props.isReadonly) return
-  try {
-    await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-  } catch {
-    ElMessage.warning('保存失败，请重试')
-  }
+  await d1Persistence.save(items)
 }
 
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-async function debouncedSave(items: any[]): Promise<void> {
+async function debouncedSave(items: ChecklistItem[]): Promise<void> {
   if (props.isReadonly) return
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(async () => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch {
-      ElMessage.warning('保存失败，请重试')
-    }
-  }, 2000)
+  for (const item of items) d1Persistence.saveDebounced(item)
 }
 
 // ─── Composable ──────────────────────────────────────────────────────────────

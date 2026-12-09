@@ -14,8 +14,7 @@ import { useAuditContext } from '@/composables/useAuditContext'
 import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import GtIndexChip from '../GtIndexChip.vue'
-import type { ChecklistResponse } from '../composables/useD1FormData'
-import http from '@/utils/http'
+import { useD1Persistence, type ChecklistItem, type ChecklistResponse } from '../composables/useD1FormData'
 
 const props = defineProps<{
   wpId: string
@@ -27,12 +26,12 @@ const props = defineProps<{
 
 const openReviewDialog = inject<((sectionId: string) => void) | null>('openReviewDialog', null)
 
-async function saveImmediate(items: Array<{ item_id: string; conclusion: string | null; remark: string | null }>) {
-  try {
-    await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-  } catch {
-    ElMessage.warning('保存失败，请重试')
-  }
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+
+async function saveImmediate(items: ChecklistItem[]): Promise<void> {
+  if (props.isReadonly) return
+  await d1Persistence.save(items)
 }
 
 const {

@@ -79,6 +79,20 @@
 
       </div>
 
+      <!-- 保存被拒（版本冲突等）：队列已冻结，必须载入最新数据后重做（R3.2） -->
+      <el-alert v-if="saveBlocked" type="error" :closable="false" show-icon class="d1-save-blocked"
+        data-testid="d1-save-blocked" :title="saveBlocked.message">
+        <el-button size="small" type="primary" :loading="pushReloading" @click="loadLatest">载入最新数据</el-button>
+      </el-alert>
+      <!-- 公式推送：后台已更新本底稿（不静默替换正在编辑的内容，R3.6） -->
+      <el-alert v-else-if="pushNotice" type="info" :closable="true" show-icon class="d1-save-blocked"
+        data-testid="d1-push-notice" :title="`后台已按公式推送更新 ${pushNotice.count} 项数据`" @close="pushNotice = null">
+        <el-button size="small" :loading="pushReloading" @click="loadLatest">载入最新数据（放弃未保存的修改）</el-button>
+      </el-alert>
+
+      <!-- dataEpoch：载入最新数据后整体重挂，各页重新从数据读一次 -->
+      <div :key="dataEpoch" class="d1-tab-body">
+
       <!-- 底稿目录 / D1 主入口 -->
 
       <D1TabIndex
@@ -457,6 +471,8 @@
 
       />
 
+      </div>
+
       </template>
 
     </template>
@@ -482,10 +498,11 @@
 
  */
 
-import { ref, computed, defineAsyncComponent, toRef, inject, onMounted, onBeforeUnmount, provide } from 'vue'
+import { ref, computed, defineAsyncComponent, toRef, inject, onMounted, onBeforeUnmount, provide, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
+import { subscribeProjectEvent } from '@/services/sse/projectEventStream'
 
-import { useD1FormData } from './composables/useD1FormData'
+import { useD1FormData, D1_PERSISTENCE_KEY } from './composables/useD1FormData'
 
 import { useD1Procedure } from './composables/useD1Procedure'
 
@@ -609,6 +626,14 @@ const {
 
   loadAll,
 
+  hydrate,
+
+  reload,
+
+  blocked: saveBlocked,
+
+  dataEpoch,
+
   saveImmediate,
 
   saveDebouncedText,
@@ -618,6 +643,31 @@ const {
   saving: formSaving,
 
 } = useD1FormData(toRef(props, 'wpId'), toRef(props, 'projectId'))
+
+// 切换 sheet：等旧页面卸载时的保存落库后，若服务端数据已变（后台关联 / 推送写过）就换成最新再挂新页面，
+// 免得新页面拿旧版本保存被 409（spec d1-formula-management-and-save-integrity-closure R3.2）
+watch(() => props.sheetName, () => {
+  void flushPendingSave().catch(() => undefined).then(() => reload({ onlyIfChanged: true }))
+}, { flush: 'post' })
+
+// ─── 公式推送提示条（SSE formula.pushed，做法同 E1 / K1：只提示，用户点了才载入）────────
+const pushNotice = ref<{ count: number } | null>(null)
+const pushReloading = ref(false)
+const _pushSub = subscribeProjectEvent(props.projectId, 'formula.pushed', (data: any) => {
+  if (!data || data.dry_run || !Array.isArray(data.wp_ids) || !data.wp_ids.includes(props.wpId)) return
+  const items = (Array.isArray(data.changed_items) ? data.changed_items : [])
+    .filter((id: unknown) => typeof id === 'string' && id.startsWith('D1-'))
+  if (items.length) pushNotice.value = { count: items.length }
+})
+
+async function loadLatest(): Promise<void> {
+  pushReloading.value = true
+  try {
+    if (await reload()) pushNotice.value = null
+  } finally {
+    pushReloading.value = false
+  }
+}
 
 
 
@@ -821,7 +871,8 @@ const syncBridge = useWorkpaperSyncBridge({
   // 谓词：capability 从 source-backed manifest 现算，禁止宿主内联字面量
   capability: capabilityForEntry(D1_SYNC_ENTRY_ID),
   flushHtml: async () => {
-    flushPendingSave()
+    // 必须等写入落库（含各页私有防抖，经 pendingWrites 屏障）；失败抛出 ⇒ 桥保持结构化视图
+    await flushPendingSave()
     const snap = await readStoreProjection({
       projectId: props.projectId,
       wpId: props.wpId,
@@ -1008,11 +1059,15 @@ const versionTrailRef = runtime?.version.versionTrailRef ?? ref<{ openDrawer: ()
 const openVersionHistory = runtime?.version.openVersionHistory ?? (() => undefined)
 const scheduleAutoSnapshot = runtime?.version.scheduleAutoSnapshot ?? (() => undefined)
 
-// 保存成功后触发版本快照
-const saveImmediateWithSnapshot = async (...args: Parameters<typeof saveImmediate>) => {
-  await saveImmediate(...args)
-  scheduleAutoSnapshot()
-}
+// 各页唯一的写入口（保存成功后触发版本快照）
+provide(D1_PERSISTENCE_KEY, {
+  save: async (items) => {
+    const ok = await saveImmediate(items)
+    if (ok) scheduleAutoSnapshot()
+    return ok
+  },
+  saveDebounced: saveDebouncedText,
+})
 
 const { getThreadDot, getRowDot } = useD1ReviewThreads(wpIdRef)
 provide('d1GetThreadDot', getThreadDot)
@@ -1022,15 +1077,13 @@ provide('getRowDot', getRowDot)
 
 useWorkpaperEntryInjections({
   onJumpToSection: (sheetLabel) => emit('jump-to-section', sheetLabel),
-  reloadFn: () => loadAll(),
+  // 导入 / 版本回滚后台已整体改写数据：换成最新数据并重挂页面（只在挂载时读数据的页面才会刷新，
+  // 版本号也随之更新 —— 否则下一次保存会因版本过期被拒）
+  reloadFn: async () => { await reload() },
 })
-
-provide('d1SaveImmediate', saveImmediateWithSnapshot)
 
 const _d1TbSourceCodes = computed(() => pickDTbSourceCodes(props.htmlData))
 provide('tbSourceCodes', _d1TbSourceCodes)
-
-provide('d1SaveDebouncedText', saveDebouncedText)
 
 provide('d1SuppressLocalOo', true)
 
@@ -1052,16 +1105,8 @@ async function selfLoad(): Promise<void> {
 
   if (props.htmlData?.responses_snapshot) {
 
-    const map = new Map<string, any>()
-
-    for (const [k, v] of Object.entries(props.htmlData.responses_snapshot)) {
-
-      // 以 Map 键为权威 item_id 注入（snapshot 值不含 item_id → 否则保存时 items 缺 item_id 触发 422）
-      map.set(k, (v && typeof v === 'object') ? { item_id: k, ...v } : { item_id: k, remark: v })
-
-    }
-
-    allResponses.value = map as any
+    // 以 Map 键为权威 item_id 注入；快照里库中已有的行带 version，作保存的 if_match 基线
+    hydrate(props.htmlData.responses_snapshot)
 
     isLoading.value = false
 
@@ -1093,7 +1138,8 @@ onMounted(() => { void selfLoad() })
 
 onBeforeUnmount(() => {
 
-  flushPendingSave()
+  void flushPendingSave().catch(() => undefined)
+  _pushSub.close()
 
 })
 
@@ -1149,6 +1195,22 @@ const d1NEntrySync = useEntrySyncReadiness({
   gap: 12px;
 
   margin-bottom: 12px;
+
+}
+
+.d1-save-blocked {
+
+  margin-bottom: 12px;
+
+}
+
+.d1-tab-body {
+
+  display: flex;
+
+  flex-direction: column;
+
+  flex: 1;
 
 }
 

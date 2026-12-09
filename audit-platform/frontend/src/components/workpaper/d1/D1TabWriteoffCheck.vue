@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useD1Persistence } from '../composables/useD1FormData'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 /**
  * D1TabWriteoffCheck.vue — D1-16 坏账准备转回/核销检查表
@@ -36,7 +37,6 @@ import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
-import http from '@/utils/http'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +68,9 @@ const { onExportTemplate, onExportData, onImportFile } = useD1TabImportExport(wp
 // 票据性质候选 = D1-2 的实际票据种类 + 「其他」（不写死银承 / 商承两类）
 const NOTE_NATURE_TYPES = useD1NoteTypeOptions(() => props.allResponses)
 const NOTE_NATURES = computed(() => [...NOTE_NATURE_TYPES, '其他'])
+
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
@@ -105,15 +108,8 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items: ChecklistItem[]) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
-  saveDebouncedText: (item: ChecklistItem) => {
-    http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items: [item] })
-      .catch(() => { /* silent */ })
-  },
+  saveImmediate: d1Persistence.save,
+  saveDebouncedText: d1Persistence.saveDebounced,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   // P17：entry 级 OO 会话信号，composable 侧据此拒绝跨 sheet 直写
   ooSessionActive: computed(() => props.ooSessionActive === true) as Ref<boolean>,

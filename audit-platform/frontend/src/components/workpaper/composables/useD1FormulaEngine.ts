@@ -387,7 +387,7 @@ export function suggestDerecognized(
   return '否'
 }
 
-/** 信用评级建议：高信用银行承兑默认 AA 档，商业承兑默认其他 */
+/** 信用评级建议：商业承兑 → 其他；高信用银行承兑 → AA；其余 → A */
 export function suggestCreditRating(acceptor: string, noteType: string): string {
   if (noteType.includes('商业')) return '其他'
   if (isHighCreditBank(acceptor)) return 'AA'
