@@ -14,13 +14,12 @@ import { ref, computed, inject, toRef, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete } from '@element-plus/icons-vue'
 import { useD1EclCalc, formatAmountDisplay } from '../composables/useD1EclCalc'
-import type { ChecklistResponse } from '../composables/useD1FormData'
+import { useD1Persistence, type ChecklistItem, type ChecklistResponse } from '../composables/useD1FormData'
 import type { Ref } from 'vue'
 import GtIndexChip from '../GtIndexChip.vue'
 import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -49,26 +48,20 @@ const fmtAmount = computed(() => displayPrefs.fmtAmount)
 
 // ─── Save helpers ────────────────────────────────────────────────────────────
 
-async function saveImmediate(items: any[]): Promise<void> {
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）。
+// 原先本页私有防抖共用一个计时器：2 秒内先改测算行、再改审计说明 ⇒ 前一次被清掉、从未保存。
+// 现在逐条交宿主防抖（按条目记待存），同一窗口内改过的都会落库。
+const d1Persistence = useD1Persistence()
+const reloadWorkpaperData = inject<(() => Promise<void> | void) | null>('reloadWorkpaperData', null)
+
+async function saveImmediate(items: ChecklistItem[]): Promise<void> {
   if (props.isReadonly) return
-  try {
-    await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-  } catch {
-    ElMessage.warning('保存失败，请重试')
-  }
+  await d1Persistence.save(items)
 }
 
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-async function debouncedSave(items: any[]): Promise<void> {
+async function debouncedSave(items: ChecklistItem[]): Promise<void> {
   if (props.isReadonly) return
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(async () => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch {
-      ElMessage.warning('保存失败，请重试')
-    }
-  }, 2000)
+  for (const item of items) d1Persistence.saveDebounced(item)
 }
 
 // ─── Composable ──────────────────────────────────────────────────────────────
@@ -116,7 +109,10 @@ async function handleImport(file: File) {
   try {
     await importData(file)
     ElMessage.success('导入成功')
-    hydrate()
+    // 后台已写入导入数据：宿主换成最新数据并重挂本页（原先在旧数据上 hydrate，界面停在旧值，
+    // 且版本过期使下次保存被拒）；不在宿主内时退回本地 hydrate
+    if (reloadWorkpaperData) await reloadWorkpaperData()
+    else hydrate()
   } catch {
     ElMessage.error('导入失败，请检查文件格式')
   }

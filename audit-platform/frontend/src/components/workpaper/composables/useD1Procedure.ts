@@ -21,7 +21,8 @@ export interface ProcedureStep {
   relatedTab: string | null
 }
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 /** Tab 完成状态判定 */
 export function getTabStatusFromResponses(tabResponses: ChecklistResponse[]): TabStatus {

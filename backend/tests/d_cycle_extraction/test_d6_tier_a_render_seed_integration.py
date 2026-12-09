@@ -28,6 +28,7 @@ spec: .kiro/specs/d-cycle-tier-a-writeback-detail-seed/
 from __future__ import annotations
 
 import asyncio
+import re
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
@@ -41,6 +42,7 @@ from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
     SOURCE_PRESET,
 )
+from tests.d_cycle_extraction._push_doubles import patch_effective_push
 
 _TB_ANCHOR = "D6-1-tb-amount"
 
@@ -228,8 +230,9 @@ def test_flag_on_manual_priority_not_overwritten(monkeypatch):
 
 
 def test_flag_on_disabled_source_not_seeded(monkeypatch):
-    """source=disabled 的绑定 → 不 seed 该锚点（R3.3）。"""
+    """source=disabled 的绑定 → 不 seed 该锚点（R3.3）。推送独占锚点以推送规则状态为准。"""
     _enable_flag(monkeypatch)
+    patch_effective_push(monkeypatch, wp_code="D6", anchor=_TB_ANCHOR, status="invalid")
     _isolate_tier_b(monkeypatch)
     _mock_resolver(monkeypatch, [_binding(source=SOURCE_DISABLED)])
     _mock_evaluator(monkeypatch, value=Decimal("123456"))
@@ -340,7 +343,7 @@ def test_seed_is_transient_no_db_write(monkeypatch):
     assert result["responses_snapshot"][_TB_ANCHOR]["remark"] == "123456"
     # 但无任何写库（fake session 只有 SELECT，无 insert/update）
     assert all(
-        ("insert" not in sql and "update" not in sql) for sql in db.executed_sql
+        not re.search(r"\binsert\s+into\b|\bupdate\s+\w+\s+set\b", sql) for sql in db.executed_sql
     ), "Tier A transient seed 不得写 checklist_responses/DB（Property 13）"
 
 

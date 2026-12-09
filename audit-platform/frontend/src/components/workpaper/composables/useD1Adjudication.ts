@@ -15,6 +15,7 @@
  * Requirements: 1.1~1.8, 2.1~2.5, 3.1~3.4, 8.1, 8.5, 8.6
  */
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { parseNum, calcChangeRate, calcSubtotal } from './useD1FormulaEngine'
@@ -48,7 +49,8 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface AdjudicationDetailRow {
   rowKey: string
@@ -662,11 +664,20 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
 
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    flushAdjItems()
+  }
+  registerPendingFlusher(flushPendingSave)
+
   onBeforeUnmount(() => {
-    if (saveTimer) {
-      clearTimeout(saveTimer)
-      saveTimer = null
-    }
+    // 原先只清计时器不保存：改了调整 / 原因后 2 秒内切到别的表 ⇒ 这次修改丢掉。现在立即落库
+    // （宿主重载换数据时卸载，宿主会丢弃这次保存 —— 那正是要放弃的旧数据）。
+    flushPendingSave()
     for (const { event, handler } of eventListeners) {
       window.removeEventListener(event, handler)
     }

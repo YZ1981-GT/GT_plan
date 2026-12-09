@@ -181,11 +181,11 @@ def test_property1_dcycle_anchor_skips_parsed_data_returns_value(monkeypatch):
     响应返回 evaluated_value（供前端即时显示）。"""
     _enable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     spies = _patch_save_path(monkeypatch, saved=saved, evaluated=98765.43)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
 
-    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     assert spies["write"] == [], "D-cycle 锚点应跳过 write_cell_to_parsed_data（Property 1）"
     assert resp["evaluated_value"] == str(98765.43), "应返回 evaluated_value 供前端即时显示"
@@ -197,11 +197,11 @@ def test_property1_sheet_level_wp_code_strips_suffix(monkeypatch):
     """wp_code 为 sheet 级 'D6-1' 时剥离后缀得 base 'D6'，锚点路由仍生效（跳过网格写）。"""
     _enable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     spies = _patch_save_path(monkeypatch, saved=saved, evaluated=555.0)
     db = _FakeSession(wp=wp, wp_code="D6-1", user_formulas=[])
 
-    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     assert spies["write"] == [], "sheet 级 wp_code 'D6-1' 剥离后缀 → D6，锚点路由生效"
     assert resp["evaluated_value"] == str(555.0)
@@ -216,11 +216,11 @@ def test_property13_dcycle_anchor_no_db_writeback(monkeypatch):
     """
     _enable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     _patch_save_path(monkeypatch, saved=saved)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
 
-    _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     joined = " ".join(db.executed_sql).lower()
     assert "checklist_responses" not in joined, (
@@ -271,11 +271,11 @@ def test_property2_flag_off_dcycle_anchor_writes_parsed_data(monkeypatch):
     """主开关关时 D-cycle 锚点仍走 parsed_data（逐字节零回归 / R1.6, R6.1）。"""
     _disable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     spies = _patch_save_path(monkeypatch, saved=saved, evaluated=1.0)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
 
-    _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     assert len(spies["write"]) == 1, "主开关关时 D-cycle 锚点仍写 parsed_data（零回归）"
 
@@ -290,12 +290,12 @@ def test_property3_dcycle_anchor_eval_error_returns_warnings_no_value(monkeypatc
     """D-cycle 锚点求值有 eval_errors → 返回 eval_warnings 且不返回错误/0 的 evaluated_value。"""
     _enable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     spies = _patch_save_path(
         monkeypatch, saved=saved, evaluated=0.0, eval_errors=["TB('x'): 无法解析"])
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
 
-    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     assert resp.get("eval_warnings") == ["TB('x'): 无法解析"]
     assert "evaluated_value" not in resp, "求值失败不返回错误/0 的 evaluated_value（不静默落空）"
@@ -335,7 +335,7 @@ def test_property4_save_evaluates_via_shared_evaluator(monkeypatch):
     """保存求值经共享 evaluate_wp_formula_expression（其 _resolve_tb/_resolve_sum_tb 经
     get_active_filter，由契约守卫 G2 锁定）——锚点与网格两路径都调用它，参数传 project_id/year。"""
     _enable(monkeypatch)
-    for target, wp_code in (("D6-1-tb-amount", "D6"), ("B5", "D6")):
+    for target, wp_code in (("D6-1-note-explanation", "D6"), ("B5", "D6")):
         wp = _wp()
         saved = _saved_formula(target, wp=wp)
         spies = _patch_save_path(monkeypatch, saved=saved, evaluated=1.0)
@@ -351,12 +351,58 @@ def test_property12_logic_check_never_writes_value(monkeypatch):
     """Property 12 护栏：logic_check 类型不求值不写回（不写 parsed_data、无 evaluated_value）。"""
     _enable(monkeypatch)
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp, formula_type="logic_check")
+    saved = _saved_formula("D6-1-note-explanation", wp=wp, formula_type="logic_check")
     spies = _patch_save_path(monkeypatch, saved=saved)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
 
-    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+    resp = _run(router_mod.save_formula(wp.id, _body("D6-1-note-explanation"), db=db, user=_user()))
 
     assert spies["write"] == []
     assert spies["eval"] == [], "logic_check 不求值（不改值 / R6.4）"
     assert "evaluated_value" not in resp
+
+
+# ---------------------------------------------------------------------------
+# 推送独占锚点（试算平衡表数）只在「公式推送」页改写
+#   spec: d1-formula-management-and-save-integrity-closure R2.2
+#   上面各用例原先用 D6-1-tb-amount；它由推送规则 D6.1_tb_amount 独占写入，保存即 409，
+#   故改用同循环非独占的已登记锚点 D6-1-note-explanation 继续测「锚点不写 parsed_data」分支。
+# ---------------------------------------------------------------------------
+
+
+def test_push_owned_anchor_save_rejected_before_persist(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    _enable(monkeypatch)
+    wp = _wp()
+    saved_calls: list = []
+
+    async def _fake_save(*a, **kw):
+        saved_calls.append(kw)
+        return _saved_formula("D6-1-tb-amount", wp=wp), []
+
+    spies = _patch_save_path(monkeypatch, saved=_saved_formula("D6-1-tb-amount", wp=wp))
+    monkeypatch.setattr(router_mod.wp_formula_service, "save", _fake_save)
+    db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
+
+    with pytest.raises(HTTPException) as exc:
+        _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+
+    assert exc.value.status_code == 409
+    assert exc.value.detail["error_code"] == "FORMULA_ANCHOR_OWNED_BY_PUSH"
+    assert exc.value.detail["push_rule_id"] == "D6.1_tb_amount"
+    assert "公式推送" in exc.value.detail["message"]
+    assert saved_calls == [] and spies["write"] == [], "拒收必须发生在落库之前"
+
+
+def test_push_owned_anchor_of_other_cycle_not_rejected_on_d_workpaper(monkeypatch):
+    """同名锚点只在它所属循环的底稿上拒收（D6 的锚点放到 D2 底稿上照常走分支判断）。"""
+    _enable(monkeypatch)
+    wp = _wp()
+    spies = _patch_save_path(monkeypatch, saved=_saved_formula("D6-1-tb-amount", wp=wp), evaluated=1.0)
+    db = _FakeSession(wp=wp, wp_code="D2", user_formulas=[])
+
+    _run(router_mod.save_formula(wp.id, _body("D6-1-tb-amount"), db=db, user=_user()))
+
+    assert len(spies["eval"]) == 1

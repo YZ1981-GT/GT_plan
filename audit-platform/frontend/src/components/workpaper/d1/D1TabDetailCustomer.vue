@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useD1Persistence } from '../composables/useD1FormData'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 /**
  * D1TabDetailCustomer.vue — 原值明细按客户 D1-3 HTML渲染
@@ -23,7 +24,6 @@ import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1VirtualBrowse } from '../composables/useD1VirtualBrowse'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
 import { getWpIndex } from '@/services/workpaperApi'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -88,6 +88,9 @@ async function goToClientRelatedPartyList() {
   }
 }
 
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -110,11 +113,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   relatedParties: relatedParties as Ref<string[]>,
   bsDate: toRef(props, 'bsDate') as unknown as Ref<string>,

@@ -19,6 +19,7 @@ from uuid import uuid4
 import pytest
 
 from app.routers.checklist_responses import _version_of
+from app.routers.wp_render_strategies import _d1_notes_receivable as d1
 from app.routers.wp_render_strategies import _d2_accounts_receivable as d2
 from app.routers.wp_render_strategies import _g1_trading_financial_assets as g1
 from app.routers.wp_render_strategies import _k1_other_receivables as k1
@@ -129,6 +130,19 @@ def test_d2_inline_snapshot_carries_version(monkeypatch):
     out = asyncio.run(d2.render(_ctx(db)))
     assert db.checklist_sql, "没有执行 checklist 查询"
     assert out["responses_snapshot"]["D2-vc-current-rows"]["version"] == VERSION
+
+
+def test_d1_inline_snapshot_carries_version(monkeypatch):
+    """D1 各页保存改走宿主写入队列 + 严格版本校验（spec d1-formula-management-and-save-integrity-closure R3）：
+    快照缺版本 ⇒ 库里已有的行（如后台带入调整后的 D1-adj-rows）一保存就 428。"""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "D_CYCLE_FOUR_TABLE_EXTRACTION_ENABLED", False)
+    monkeypatch.setattr(settings, "D_CYCLE_DETAIL_SEED_ENABLED", False)
+    db = _SnapshotSession(["D1-adj-rows"])
+    out = asyncio.run(d1.render(_ctx(db)))
+    assert db.checklist_sql, "没有执行 checklist 查询"
+    assert out["responses_snapshot"]["D1-adj-rows"]["version"] == VERSION
 
 
 def test_g1_inline_snapshot_carries_version():

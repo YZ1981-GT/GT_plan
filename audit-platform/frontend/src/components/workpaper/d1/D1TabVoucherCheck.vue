@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useD1Persistence } from '../composables/useD1FormData'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 /**
  * D1TabVoucherCheck.vue — D1-13 应收票据凭证检查 HTML渲染
@@ -106,6 +107,10 @@ const openReviewDialog = inject<any>('openReviewDialog', null)
 // 票据种类候选 = D1-2 的实际票据种类（财务公司承兑汇票、信用证等随 D1-2 出现），不写死两类
 const NOTE_TYPE_OPTIONS = useD1NoteTypeOptions(() => props.allResponses)
 
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+const reloadWorkpaperData = inject<(() => Promise<void> | void) | null>('reloadWorkpaperData', null)
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -145,15 +150,8 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items: ChecklistItem[]) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
-  saveDebouncedText: (item: ChecklistItem) => {
-    http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items: [item] })
-      .catch(() => { /* silent */ })
-  },
+  saveImmediate: d1Persistence.save,
+  saveDebouncedText: d1Persistence.saveDebounced,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
 
@@ -488,6 +486,8 @@ async function handleImportUpload(uploadFile: any) {
   const result = await importData(file)
   if (result.success) {
     ElMessage.success(`导入成功：${result.rowCount} 行`)
+    // 后台已写入导入数据：换成最新数据（否则界面停在旧值，且版本过期使下次保存被拒）
+    await reloadWorkpaperData?.()
   } else {
     ElMessage.warning(result.errors?.[0] || '导入失败')
   }

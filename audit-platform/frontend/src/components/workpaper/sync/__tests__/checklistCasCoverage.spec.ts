@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 const SRC = resolve(__dirname, '../../../..')
 
 const STRICT_FORM_DATA = [
+  // spec d1-formula-management-and-save-integrity-closure R3：D1 各页经宿主唯一写入口
+  'components/workpaper/composables/useD1FormData.ts',
   'components/workpaper/composables/useD4FormData.ts',
   'components/workpaper/composables/useF2FormData.ts',
   'components/workpaper/composables/useF2ValuationFormData.ts',

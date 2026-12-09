@@ -17,6 +17,7 @@
  * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 8.2, 8.5, 8.7
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import {
@@ -28,7 +29,8 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface CategoryRow {
   rowId: string          // 'fixed-bank' | 'fixed-commercial' | 'dynamic-{uuid}'
@@ -389,6 +391,26 @@ export function useD1DetailCategory(options: UseD1DetailCategoryOptions) {
     auditConclusion.value = text
     scheduleMetaSave()
   }
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistRows()
+  }
+  registerPendingFlusher(flushPendingSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingMetaSave(): void {
+    if (!metaSaveTimer) return
+    clearTimeout(metaSaveTimer)
+    metaSaveTimer = null
+    persistMeta()
+  }
+  registerPendingFlusher(flushPendingMetaSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

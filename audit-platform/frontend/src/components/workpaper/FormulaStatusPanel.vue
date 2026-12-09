@@ -74,11 +74,15 @@ interface TierABinding {
   expression: string
   formula_type: string
   description: string
-  source: 'preset' | 'custom' | 'disabled'
+  source: 'preset' | 'custom' | 'disabled' | 'push'
   tier: 'A'
   value?: number | string | null
   /** P1-4：取数语义标注（trial_balance 审定核对标量，与 Tier B 未审口径消歧） */
   semantic?: string
+  /** 推送独占锚点：只读，改写入口是「公式推送」页（spec d1-formula-management-and-save-integrity-closure R2） */
+  readonly?: boolean
+  push_rule_id?: string
+  label?: string
 }
 
 /** Tier B 四表库自动预填只读溯源 */
@@ -133,11 +137,13 @@ const sourceLabel: Record<string, string> = {
   preset: '预设',
   custom: '自定义',
   disabled: '已禁用',
+  push: '公式推送',
 }
 const sourceTagType: Record<string, string> = {
   preset: 'info',
   custom: 'primary',
   disabled: 'danger',
+  push: 'success',
 }
 
 /** 按 sheet 分组：union of items / tierA / tierB 的 sheet_name。 */
@@ -487,7 +493,7 @@ defineExpose({ loadFormulas })
 
         <!-- Tier A 可编辑提取公式 -->
         <div v-if="grp.tierA.length" class="tier-section">
-          <div class="tier-section-title">Tier A 提取公式（可编辑）</div>
+          <div class="tier-section-title">Tier A 提取公式</div>
           <div
             v-for="b in grp.tierA"
             :key="`A-${b.anchor}`"
@@ -495,14 +501,15 @@ defineExpose({ loadFormulas })
             :class="{ 'is-disabled': b.source === 'disabled' }"
           >
             <div class="formula-header">
-              <span class="formula-cell">{{ b.anchor }}</span>
+              <span class="formula-cell">{{ b.label || b.anchor }}</span>
               <el-tag size="small" :type="(sourceTagType[b.source] as any)">{{ sourceLabel[b.source] }}</el-tag>
             </div>
             <div class="formula-detail">{{ b.expression || '（已禁用，不自动填充）' }}</div>
             <div v-if="b.semantic" class="formula-semantic">🔖 {{ b.semantic }}</div>
-            <div v-if="b.description" class="formula-desc">{{ b.description }}</div>
+            <div v-if="b.readonly" class="formula-desc" data-testid="tier-a-push-owned">由公式推送规则 {{ b.push_rule_id }} 写入，在「公式推送」页改写</div>
+            <div v-else-if="b.description" class="formula-desc">{{ b.description }}</div>
             <div class="formula-value">当前值：{{ displayValue(b.value) }}</div>
-            <div v-if="canEdit" class="formula-actions">
+            <div v-if="canEdit && !b.readonly" class="formula-actions">
               <el-button link type="primary" size="small" @click="openEdit(b)">编辑</el-button>
               <el-button
                 v-if="b.source === 'custom' || b.source === 'disabled'"

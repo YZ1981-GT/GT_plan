@@ -24,6 +24,8 @@ from app.models.workpaper_models import WorkingPaper, WpFormula, WpIndex
 from app.services.d_cycle_extraction.anchor_registry import is_known_anchor
 from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
+    apply_push_ownership,
+    push_owned_rule_id,
     resolve_effective as resolve_effective_extraction,
     tier_a_semantic,
     tier_b_provenance,
@@ -569,7 +571,8 @@ async def _build_extraction_block(
         return None
     base = m.group(1)
 
-    tier_a = await resolve_effective_extraction(db, wp.id, base, wp.project_id)
+    tier_a = await apply_push_ownership(
+        db, wp.project_id, base, await resolve_effective_extraction(db, wp.id, base, wp.project_id))
     # d-cycle-tier-a-writeback-detail-seed Task 3.1（R2 / Property 4/5）：GET 对每条 Tier A
     # binding 求值填 value（get_active_filter 同口径，单条 fail-open）。year 从 projects.audit_year
     # 解析（拿不到 → 全部 value=None）。P1-4：附取数语义标注（Tier A = trial_balance 审定核对
@@ -584,7 +587,7 @@ async def _build_extraction_block(
         "wp_code": base,
         "enabled": True,
         "note": (
-            "Tier A 可编辑公式（预设∪用户，读时收敛，取 trial_balance 审定核对标量，"
+            "Tier A 试算平衡表数核对公式（由公式推送规则写入，只读，在「公式推送」页改写；"
             "已逐条求值填当前值）+ Tier B 四表库未审/明细预填只读溯源"
             "（tb_balance/tb_aux_balance/序时账，value 由 render adjudication_prefill 提供）。"
         ),
@@ -904,6 +907,12 @@ async def save_formula(
 
     # ── 纵深防御：拒收非 wp kind 与只读投影伪标记（Task 1.4 / ADR-FMC-02） ──
     _reject_non_wp_kind(body)
+    # 推送独占锚点只在「公式推送」页改写（spec d1-formula-management-and-save-integrity-closure R2.2）
+    _m = push_owned_rule_id(None, body.target_cell) and _D_CYCLE_RE.match(await _resolve_wp_code(db, wp) or "")
+    if _m and (_rid := push_owned_rule_id(_m.group(1), body.target_cell)):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+            "error_code": "FORMULA_ANCHOR_OWNED_BY_PUSH", "push_rule_id": _rid,
+            "message": f"该格由公式推送规则 {_rid} 写入，请在「公式推送」页改写公式。"})
 
     # 不受支持函数硬阻断（写库前，仅作用于本编辑公式保存路径 = Tier A 入口）。
     unsupported, unsupported_issues = _unsupported_function_detail(body.expression)

@@ -34,6 +34,7 @@
  * Requirements: 4.1-4.8, 5.1-5.6, 6.1-6.5, 13.2, 13.5, 13.6, 13.7
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import {
@@ -54,7 +55,8 @@ import { matchD1NoteTypeCategory, readD1Categories, readD1NoteTypeOptions } from
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface MemoRow {
   rowId: string
@@ -824,6 +826,16 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
   }
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistToResponses()
+  }
+  registerPendingFlusher(flushPendingSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

@@ -19,6 +19,7 @@
  *
  * Requirements: 7.1-7.5, 8.1-8.5, 9.1-9.4, 12.1, 16.1-16.6, 17.1-17.5
  */
+import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, inject, toRef, computed, type Ref } from 'vue'
 import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -38,7 +39,6 @@ import { useWorkpaperWideTable } from '../composables/useWorkpaperWideTable'
 import { useWorkpaperBrowseMode } from '../composables/useWorkpaperBrowseMode'
 import { virtualTextCol, virtualNumCol, virtualSelectCol } from '../composables/virtualColumnHelpers'
 import type { VirtualColumn } from '@/composables/useVirtualTable'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -58,6 +58,9 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 // 复核对话（Task 19 预留）：仅当 provider 存在时展示 💬 按钮
 const openReviewDialog = inject<any>('openReviewDialog', null)
+
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
@@ -80,11 +83,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items: ChecklistItem[]) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
 })
 

@@ -37,6 +37,7 @@
  * Requirements: 10.1-10.4, 11.1-11.4, 12.1-12.6, 13.1-13.5, 15.4, 15.6, 15.10
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import {
@@ -53,7 +54,8 @@ import { legacyIdentity, useVoucherCheckFill, withRowMeta, type PreparedItem } f
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 export type DebounceSaveFn = (item: ChecklistItem) => void
 
 export interface UseD1SamplingVouchingOptions {
@@ -756,6 +758,26 @@ export function useD1SamplingVouching(options: UseD1SamplingVouchingOptions) {
   }
 
   // ─── Cleanup ─────────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingVouchingSave(): void {
+    if (!vouchingSaveTimer) return
+    clearTimeout(vouchingSaveTimer)
+    vouchingSaveTimer = null
+    persistVouchingRows()
+  }
+  registerPendingFlusher(flushPendingVouchingSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSamplesSave(): void {
+    if (!samplesSaveTimer) return
+    clearTimeout(samplesSaveTimer)
+    samplesSaveTimer = null
+    persistSpecificSamples()
+  }
+  registerPendingFlusher(flushPendingSamplesSave)
 
   onBeforeUnmount(() => {
     if (vouchingSaveTimer) {

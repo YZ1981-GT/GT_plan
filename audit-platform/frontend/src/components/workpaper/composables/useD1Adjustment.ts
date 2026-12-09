@@ -2,6 +2,7 @@
  * useD1Adjustment — D1-5 调整分录（对齐 D4-4 双列借贷模型）
  */
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { parseNum } from './useD1FormulaEngine'
 
@@ -328,6 +329,16 @@ export function useD1Adjustment(options: UseD1AdjustmentOptions) {
       updateEntry(entry.index, { isPushedToAdjTable: true })
     }
   }
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!debounceTimer) return
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+    persistRows()
+  }
+  registerPendingFlusher(flushPendingSave)
 
   onBeforeUnmount(() => {
     if (debounceTimer) {

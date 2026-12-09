@@ -24,6 +24,7 @@
  *              9.5-9.7, 10.1-10.5, 11.2-11.4, 12.1-12.3
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import {
@@ -178,7 +179,8 @@ export function getMissingWriteoffFields(row: WriteoffRow): string[] {
 // Types — Composable Options
 // ═══════════════════════════════════════════════════════════════════════════
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 export type DebounceSaveFn = (item: ChecklistItem) => void
 
 export interface UseD1WriteoffCheckOptions {
@@ -735,6 +737,36 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
   }
 
   // ─── Cleanup ───────────────────────────────────────────────────────────
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingReversalSave(): void {
+    if (!reversalSaveTimer) return
+    clearTimeout(reversalSaveTimer)
+    reversalSaveTimer = null
+    persistReversalRows()
+  }
+  registerPendingFlusher(flushPendingReversalSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingWriteoffSave(): void {
+    if (!writeoffSaveTimer) return
+    clearTimeout(writeoffSaveTimer)
+    writeoffSaveTimer = null
+    persistWriteoffRows()
+  }
+  registerPendingFlusher(flushPendingWriteoffSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingTotalsSave(): void {
+    if (!totalsSaveTimer) return
+    clearTimeout(totalsSaveTimer)
+    totalsSaveTimer = null
+    persistTotals()
+  }
+  registerPendingFlusher(flushPendingTotalsSave)
 
   onBeforeUnmount(() => {
     if (reversalSaveTimer) {

@@ -2266,10 +2266,13 @@ async function loadWpFormulas(wpCode: string, sheetCode: string) {
     const ex = data?.extraction
     for (const b of (ex?.tierA || [])) {
       if (!matchesWpExtractionSheet(b, sheetCode, wpCode)) continue
+      // 推送独占锚点（试算平衡表数）：只读，改写入口是「公式推送」页（spec d1-formula-management-and-save-integrity-closure R2）
       rows.push({
         id: b.id || `tierA-${b.anchor || b.target_cell || rows.length}`, row_code: b.target_cell || b.anchor || '', row_name: b.label || '',
-        formula: b.expression || '', formula_category: '取数',
-        formula_description: b.semantic || b.note || '', formula_source: '四表提取(Tier A)',
+        formula: b.expression || '', formula_category: '取数', readonly: b.readonly === true,
+        formula_description: [b.readonly ? `由公式推送规则 ${b.push_rule_id} 写入，在「公式推送」页改写` : (b.semantic || b.note || ''),
+          typeof b.value === 'number' ? `当前值 ${fmtAmount(b.value)}` : ''].filter(Boolean).join('；'),
+        formula_source: b.readonly ? '公式推送' : '四表提取(Tier A)',
       })
     }
     for (const b of (ex?.tierB || [])) {

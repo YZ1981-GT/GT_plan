@@ -8,9 +8,10 @@
  *
  * Requirements: 6.1-9.5, 10.1-10.5, 12.2-12.6, 14.6, 15.1-15.7, 16.1-16.4
  */
-import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, watch, onScopeDispose, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import http from '@/utils/http'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -393,47 +394,90 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
   // ─── 行数据持久化（debounce保存） ────────────────────────────────────────
 
   let saveRowsTimer: ReturnType<typeof setTimeout> | null = null
+  /**
+   * 待存的区段。🔴 原先计时器回调闭包只记最后一次调用的 section：2 秒内先改组合、再改单项
+   * ⇒ 组合那次被清掉、从未保存。现在累积待存区段，到点一起存。
+   */
+  const pendingRowSections = new Set<'portfolio' | 'individual'>()
+
+  function persistPendingRows(): void {
+    const items: ChecklistItem[] = []
+    if (pendingRowSections.has('portfolio')) {
+      items.push({
+        item_id: ECL_ITEM_IDS.portfolioRows,
+        remark: serializeRows(portfolioRows.value),
+        conclusion: null,
+      })
+    }
+    if (pendingRowSections.has('individual')) {
+      items.push({
+        item_id: ECL_ITEM_IDS.individualRows,
+        remark: serializeRows(individualRows.value),
+        conclusion: null,
+      })
+    }
+    pendingRowSections.clear()
+    if (items.length > 0) {
+      saveImmediate(items)
+    }
+  }
 
   function scheduleSaveRows(section: 'portfolio' | 'individual' | 'both'): void {
     if (isReadonly.value) return
+    if (section === 'portfolio' || section === 'both') pendingRowSections.add('portfolio')
+    if (section === 'individual' || section === 'both') pendingRowSections.add('individual')
     if (saveRowsTimer) clearTimeout(saveRowsTimer)
     saveRowsTimer = setTimeout(() => {
-      const items: ChecklistItem[] = []
-      if (section === 'portfolio' || section === 'both') {
-        items.push({
-          item_id: ECL_ITEM_IDS.portfolioRows,
-          remark: serializeRows(portfolioRows.value),
-          conclusion: null,
-        })
-      }
-      if (section === 'individual' || section === 'both') {
-        items.push({
-          item_id: ECL_ITEM_IDS.individualRows,
-          remark: serializeRows(individualRows.value),
-          conclusion: null,
-        })
-      }
-      if (items.length > 0) {
-        saveImmediate(items)
-      }
+      saveRowsTimer = null
+      persistPendingRows()
     }, 2000)
   }
 
   // ─── 跨Spec写出：grandTotalRow变更时debounce写出 ─────────────────────────
 
   let crossSpecTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingTotal: SumRow | null = null
+
+  function persistCrossSpecTotals(): void {
+    const total = pendingTotal
+    pendingTotal = null
+    if (!total) return
+    // 只写真变了的合计：打开本页时 hydrate 也会触发合计变化，原先每次打开都回写三条同值记录
+    const items = [
+      { item_id: ECL_ITEM_IDS.totalShouldProvision, remark: String(total.shouldProvision), conclusion: null },
+      { item_id: ECL_ITEM_IDS.totalActualProvision, remark: String(total.actualProvision), conclusion: null },
+      { item_id: ECL_ITEM_IDS.totalDifference, remark: String(total.difference), conclusion: null },
+    ].filter((it) => allResponses.value.get(it.item_id)?.remark !== it.remark)
+    if (items.length > 0) saveImmediate(items)
+  }
 
   watch(grandTotalRow, (newTotal) => {
     if (isReadonly.value) return
+    pendingTotal = newTotal
     if (crossSpecTimer) clearTimeout(crossSpecTimer)
     crossSpecTimer = setTimeout(() => {
-      saveImmediate([
-        { item_id: ECL_ITEM_IDS.totalShouldProvision, remark: String(newTotal.shouldProvision), conclusion: null },
-        { item_id: ECL_ITEM_IDS.totalActualProvision, remark: String(newTotal.actualProvision), conclusion: null },
-        { item_id: ECL_ITEM_IDS.totalDifference, remark: String(newTotal.difference), conclusion: null },
-      ])
+      crossSpecTimer = null
+      persistCrossSpecTotals()
     }, 2000)
   }, { deep: true })
+
+  /** 切在线编辑前 / 卸载时强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。原先本页没有卸载落库，
+   *  改完 2 秒内切表这次修改就丢了。 */
+  function flushPendingSave(): void {
+    if (saveRowsTimer) {
+      clearTimeout(saveRowsTimer)
+      saveRowsTimer = null
+      persistPendingRows()
+    }
+    if (crossSpecTimer) {
+      clearTimeout(crossSpecTimer)
+      crossSpecTimer = null
+      persistCrossSpecTotals()
+    }
+  }
+  registerPendingFlusher(flushPendingSave)
+  onScopeDispose(flushPendingSave)
 
   // ─── Hydrate ──────────────────────────────────────────────────────────────
 

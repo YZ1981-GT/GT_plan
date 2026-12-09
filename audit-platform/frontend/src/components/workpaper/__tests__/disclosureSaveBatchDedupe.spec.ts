@@ -80,10 +80,16 @@ describe('披露表防抖累积批次必须按 item_id 去重', () => {
   })
 
   it('保存失败不得完全静默（数据丢了要让用户知道）', () => {
+    // spec d1-formula-management-and-save-integrity-closure R3：披露表改经 D1 宿主的唯一写入口，
+    // 失败提示收在宿主写入层（网络类 ElMessage、确定性拒绝进横幅），本页不再各自提示。
     const file = path.join(WORKPAPER_ROOT, 'd1', 'D1TabDisclosure.vue')
     const text = fs.readFileSync(file, 'utf-8')
-    const block = text.slice(text.indexOf('const debouncedSave'), text.indexOf('async function saveWithDebounce'))
-    expect(block).toMatch(/ElMessage\.(warning|error)/)
+    const block = text.slice(text.indexOf('async function flushDisclosureSave'), text.indexOf('async function saveWithDebounce'))
+    expect(block).toContain('d1Persistence.save(')
+    const host = fs.readFileSync(path.join(WORKPAPER_ROOT, 'composables', 'useD1FormData.ts'), 'utf-8')
+    const persist = host.slice(host.indexOf('persist: async'), host.indexOf('blockOnError:'))
+    expect(persist).toMatch(/ElMessage\.(warning|error)/)
+    expect(persist).toContain('blocked.value = { message: blockedMessage(err) }')
   })
 })
 

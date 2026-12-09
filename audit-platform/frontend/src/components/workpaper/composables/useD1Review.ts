@@ -14,7 +14,8 @@ import { computed, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import { PROCEDURE_STEPS_CONFIG } from './d1Constants'
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export function useD1Review(
   allResponses: Ref<Map<string, ChecklistResponse>>,

@@ -18,120 +18,11 @@ surface 到公式管理中心，让每张 sheet 都能体现其取数逻辑。
 """
 from __future__ import annotations
 
+from app.routers.wp_surfaced_d1 import D1_CATALOG
+
 SheetFormula = tuple[str, str, str, str, str]  # (项目名, 公式, 分类, 说明, 来源)
 
 CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
-    # ═══════════════════════════════════════════════════════════════════════
-    # D1 应收票据（资产借方 1121；含 ECL 坏账 / 业务模式 / 背书贴现）
-    # ═══════════════════════════════════════════════════════════════════════
-    "D1": {
-        # D1-1 审定表（三区块：原值/坏账/净值）
-        "D1-1": [
-            ("审定数", "未审数 + 账项调整(AJE) + 重分类调整(RJE)", "计算",
-             "各行审定金额（calcAuditedAmount）", "useD1Adjudication"),
-            ("应收票据净值", "应收票据原值 − 坏账准备", "计算",
-             "第三区块逐行净值=原值行−坏账行（calcNetValue）", "useD1Adjudication"),
-            ("区块小计", "Σ 区块内明细行", "计算",
-             "原值/坏账/净值各区块小计（calcSubtotal）", "useD1Adjudication"),
-            ("变动额", "期末审定数 − 期初审定数", "计算",
-             "本期净值较期初变动额", "useD1Adjudication"),
-            ("变动率", "变动额 ÷ 期初审定数", "计算",
-             "期初=0 特殊处理（calcChangeRate）；|变动率|>30% 红色高亮（isChangeRateExceeding）",
-             "useD1FormulaEngine"),
-            ("从 D1-2 按类别带入", "按承兑类型（银行/商业）从 D1-2 明细带入原值各列", "取数",
-             "原值区块行数据取自 D1-cat-rows（categoryRows 匹配银行承兑/商业承兑）", "useD1Adjudication"),
-            ("试算平衡表数核对", "净值审定合计 − 试算平衡表数(1121)", "logic_check",
-             "审定净值与 TB 应收票据(1121)核对，差异须查明（D1-adj-tb-amount 优先，回退 render 预填）",
-             "useD1Adjudication"),
-        ],
-        # D1-2 按类别明细
-        "D1-2": [
-            ("期末未审数", "期初未审 + 本期增加 − 本期减少", "计算",
-             "按承兑类别原值明细期末未审（calcCurrentUnadjusted）", "useD1FormulaEngine"),
-            ("审定数", "未审数 + AJE + RJE", "计算",
-             "各类别审定金额（calcAuditedAmount）", "useD1FormulaEngine"),
-            ("比例", "IFERROR(本行余额 ÷ 合计行余额, 0)", "计算",
-             "各类别占比（safeDivide 语义）", "useD1FormulaEngine"),
-        ],
-        # D1-3 按客户明细
-        "D1-3": [
-            ("期末未审数", "期初未审 + 本期增加 − 本期减少", "计算",
-             "按客户原值明细期末未审（calcCurrentUnadjusted）", "useD1FormulaEngine"),
-            ("审定数", "未审数 + AJE + RJE", "计算",
-             "各客户审定金额（calcAuditedAmount）", "useD1FormulaEngine"),
-        ],
-        # D1-4 坏账准备
-        "D1-4": [
-            ("期末未审数", "期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 − 其他减少（含收回）", "计算",
-             "坏账准备明细期末未审（calcBadDebtEndBalance）", "useD1FormulaEngine"),
-            ("预期信用损失率", "各阶段迁徙率连乘", "计算",
-             "按组合计提损失率（calcExpectedLossRate）", "useD1FormulaEngine"),
-            ("应计提", "余额 × 损失率", "计算",
-             "单项/组合计提（calcProvision）", "useD1FormulaEngine"),
-            ("差异", "应计提 − 期末坏账准备账面余额", "计算",
-             "正值少提/负值多提（calcDifference，模板 ⑤=③-④）", "useD1FormulaEngine"),
-        ],
-        # D1-5 调整分录
-        "D1-5": [
-            ("借贷平衡校验", "Σ 借方金额 = Σ 贷方金额", "logic_check",
-             "调整分录借贷平衡", "D1-5 调整分录"),
-            ("AJE/RJE 回写审定表", "按科目将 AJE/RJE 累加到 D1-1 审定表对应行", "取数",
-             "监听 adjustment:created 按科目映射行（resolveRowKeyFromAccount）", "useD1Adjudication"),
-        ],
-        # D1-6 业务模式（QA矩阵 IF 判定）
-        "D1-6": [
-            ("业务模式判定", "IF(Q1=是∧Q2=否→收取合同现金流量为目标; Q1=是∧Q2=是∧Q4=是→收取+出售; 否则→其他业务模式)",
-             "logic_check", "四问答矩阵推导业务模式（determineBusinessMode）", "useD1FormulaEngine"),
-            ("列报项目判定", "收取+出售→应收款项融资; 收取为目标→应收票据; 其他业务模式→以公允价值计量金融资产",
-             "logic_check", "业务模式→列报科目映射（determineReportItem）", "useD1FormulaEngine"),
-        ],
-        # D1-7 备查簿
-        "D1-7": [
-            ("年初余额", "收到票据日期的年度 = 截止日期年度 − 1 → 票据金额，否则 0；本期收到 = 票据金额 − 年初余额",
-             "计算", "模板 Q / R 列（calcMemoOpeningBalance / calcMemoCurrentReceived）", "useD1FormulaEngine"),
-            ("本期背书 / 到期承兑 / 贴现", "票据状态 = 背书 / 到期承兑 / 贴现 → 票据金额，否则 0", "计算",
-             "模板 S / T / U 列（calcMemoStatusMovements）", "useD1FormulaEngine"),
-            ("年末持有票据余额", "年初余额 + 本期收到 − 本期背书 − 本期到期承兑 − 本期贴现", "计算",
-             "模板 V 列（calcMemoEndingBalance）", "useD1FormulaEngine"),
-            ("期末未到期背书或贴现金额", "到期日 ≥ 截止日期 ∧ 流转日期 < 到期日 → 本期背书 + 本期贴现，否则 0",
-             "计算", "模板 W 列（calcUnexpiredEndorsedDiscounted）", "useD1FormulaEngine"),
-            ("备查簿与明细账核对", "备查簿：期初 = 年初余额合计，本期减少 = 背书 + 到期承兑 + 贴现；"
-             "明细账取 D1-2 期初未审数 / 本期增加 / 本期减少；差异 = 备查簿 − 明细账", "logic_check",
-             "模板 A28:E31", "useD1MemoReconciliation"),
-            ("高信用银行判定", "承兑人名称 ∈ 6大行+9家上市股份制银行关键词", "logic_check",
-             "承兑人信用识别（isHighCreditBank）", "useD1FormulaEngine"),
-            ("终止确认建议", "票据状态为贴现/背书 ∧ 银行承兑 ∧ 高信用银行 → 是；商业承兑 → 否", "logic_check",
-             "终止确认倾向建议（suggestDerecognized）", "useD1FormulaEngine"),
-            ("信用评级建议", "高信用银行承兑→AA；商业承兑→其他", "logic_check",
-             "信用评级默认档（suggestCreditRating）", "useD1FormulaEngine"),
-        ],
-        # D1-8 背书贴现明细
-        "D1-8": [
-            ("已贴现未终止确认合计", "Σ（已贴现尚未到期且未终止确认）汇票金额", "计算",
-             "仍列示应收票据/表外披露（discountNotDerecognizedTotal），与 D5 应收款项融资勾稽",
-             "useD1CrossSheet"),
-            ("已背书转让合计", "Σ（已背书转让尚未到期）汇票金额", "计算",
-             "表外披露口径（endorsedTransferTotal）", "useD1CrossSheet"),
-            ("期末未到期背书或贴现金额", "取自备查簿 D1-7 W 列：到期日 ≥ 截止日期 ∧ 流转日期 < 到期日 → 本期背书 + 本期贴现",
-             "计算", "审计基准日尚未到期部分（calcUnexpiredEndorsedDiscounted）", "useD1FormulaEngine"),
-        ],
-        # D1-9 贴息检查
-        "D1-9": [
-            ("贴息天数", "到期日 − 贴现日", "计算",
-             "自然天数差，贴现日晚于到期日按 0（calcDiscountDays）", "useD1FormulaEngine"),
-            ("应计贴现利息", "票面金额 × 贴现率 × 贴息天数 ÷ 360", "计算",
-             "P×R×D/360（calcDiscountInterest）", "useD1FormulaEngine"),
-            ("贴息差异", "应计贴现利息 − 账面贴现利息", "logic_check",
-             "与账面核对，差异≠0 高亮（calcInterestDifference）", "useD1FormulaEngine"),
-        ],
-        # D1-15 ECL 模型测算
-        "D1-15": [
-            ("ECL 应计提减值合计", "各阶段 Σ 应计提减值", "计算",
-             "ECL 模型应计提（D1-ecl-total-should-provision）", "useD1CrossSheet"),
-            ("ECL 应计提 ↔ D1-4 坏账准备勾稽", "ECL 模型应计提 − D1-4 坏账准备明细审定合计", "logic_check",
-             "二者理论应一致，差异>阈值提示复核（eclVsBadDebtDiff）", "useD1CrossSheet"),
-        ],
-    },
     # ═══════════════════════════════════════════════════════════════════════
     # D2 应收账款（资产借方 1122；含 ECL 单项/组合迁徙率 / 质押保理 / 截止）
     # ═══════════════════════════════════════════════════════════════════════
@@ -693,3 +584,6 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
     },
 }
+
+# D1 目录在独立模块维护（spec d1-formula-management-and-save-integrity-closure）
+CATALOG["D1"] = D1_CATALOG

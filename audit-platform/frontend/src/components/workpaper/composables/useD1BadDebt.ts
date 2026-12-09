@@ -17,6 +17,7 @@
  * Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 8.4, 8.5
  */
 import { newUuid } from '@/utils/uuid'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import {
@@ -39,7 +40,8 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SaveFn = (items: ChecklistItem[]) => Promise<void>
+/** 宿主写入口（`useD1Persistence().save`）返回是否已落库；本页只等待、不取值。 */
+export type SaveFn = (items: ChecklistItem[]) => Promise<unknown>
 
 export interface BadDebtRow {
   rowId: string
@@ -96,7 +98,8 @@ export interface UseD1BadDebtOptions {
   projectId: Ref<string>
   saveImmediate: SaveFn
   isReadonly: Ref<boolean>
-  eclTestTotal: Ref<number>  // ECL测试Tab结果，用于差异警告
+  /** D1-15 ECL 应计提合计（`D1-ecl-total-should-provision`）；null = D1-15 未测算，不提示差异 */
+  eclTestTotal: Ref<number | null>
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -424,15 +427,22 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
 
   // ─── ECL Difference & Warning ────────────────────────────────────────────
 
-  const eclDifference: ComputedRef<number> = computed(() => {
-    return subtotalRow.value.currentAudited - eclTestTotal.value
+  /**
+   * 与 D1-15 ECL 测算差异 = D1-15 ECL 应计提合计 − 本表小计期末审定数（正值表示少提）。
+   *
+   * 与 D1-15 表头 ⑤=③−④、宿主 `eclVsBadDebtDiff` 同向。D1-15 未测算（null）⇒ 不比较：
+   * 原先页面恒传 0，只要本表有余额就提示「与ECL测试差异」（2026-12-09 修）。
+   */
+  const eclDifference: ComputedRef<number | null> = computed(() => {
+    if (eclTestTotal.value === null) return null
+    return eclTestTotal.value - subtotalRow.value.currentAudited
   })
 
   const eclWarning: ComputedRef<string | null> = computed(() => {
     const diff = eclDifference.value
-    if (diff === 0) return null
+    if (diff === null || Math.abs(diff) <= 0.005) return null
     const sign = diff > 0 ? '+' : '-'
-    return `与ECL测试差异: ${sign}${Math.abs(diff)}元`
+    return `与ECL测试差异（ECL 应计提 − 本表期末审定）: ${sign}${Math.abs(diff).toFixed(2)}元`
   })
 
   // ─── Sub-Row CRUD ────────────────────────────────────────────────────────
@@ -618,6 +628,26 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
     (amount) => { publishGCycleSourceEcl('D1', amount) },
     { immediate: true },
   )
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingSave(): void {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    persistToResponses()
+  }
+  registerPendingFlusher(flushPendingSave)
+
+  /** 切在线编辑前强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
+   *  spec d1-formula-management-and-save-integrity-closure R3）。 */
+  function flushPendingMetaSave(): void {
+    if (!metaSaveTimer) return
+    clearTimeout(metaSaveTimer)
+    metaSaveTimer = null
+    persistMeta()
+  }
+  registerPendingFlusher(flushPendingMetaSave)
 
   onBeforeUnmount(() => {
     if (saveTimer) {

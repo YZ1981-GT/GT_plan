@@ -9,6 +9,7 @@
  * 跨sheet自动取数浅蓝色背景 + 变动率>30%红色高亮 + 试算平衡表差异。
  * 审计说明/结论区域 + AI生成 + 复核对话入口。
  */
+import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, computed, inject, toRef, onMounted, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download } from '@element-plus/icons-vue'
@@ -27,7 +28,6 @@ import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { useAdjudicationBringIn } from '../composables/useAdjudicationBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
-import http from '@/utils/http'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import WpAmountInput from '../shared/WpAmountInput.vue'
@@ -73,6 +73,9 @@ const openReviewDialog = inject<((params: { sectionId: string; sectionLabel: str
 const wpIdRef = toRef(props, 'wpId') as Ref<string>
 const { onExportTemplate, onExportData, onImportFile } = useD1TabImportExport(wpIdRef, 'D1-1')
 
+// 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
+const d1Persistence = useD1Persistence()
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 const {
@@ -96,11 +99,7 @@ const {
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
   projectId: toRef(props, 'projectId') as Ref<string>,
-  saveImmediate: async (items) => {
-    try {
-      await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, { items })
-    } catch { ElMessage.warning('保存失败，请重试') }
-  },
+  saveImmediate: d1Persistence.save,
   loadSubWorkpaperData: async () => ({}),
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   openReviewDialog: openReviewDialog ?? undefined,

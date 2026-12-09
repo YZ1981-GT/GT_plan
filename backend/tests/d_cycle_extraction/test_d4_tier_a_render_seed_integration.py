@@ -26,6 +26,7 @@ from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
     SOURCE_PRESET,
 )
+from tests.d_cycle_extraction._push_doubles import patch_effective_push
 
 _ANCHOR_6001 = "D4-1-adj-tb-6001"
 _ANCHOR_6051 = "D4-1-adj-tb-6051"
@@ -206,8 +207,9 @@ def test_manual_priority_per_anchor(monkeypatch):
 
 
 def test_disabled_per_anchor(monkeypatch):
-    """6051 disabled → 不 seed；6001 preset → 仍 seed（逐锚点独立）。"""
+    """6051 disabled → 不 seed；6001 preset → 仍 seed（逐锚点独立）。推送独占锚点以推送规则状态为准。"""
     _enable(monkeypatch)
+    patch_effective_push(monkeypatch, wp_code="D4", anchor=_ANCHOR_6051, status="invalid")
     _mock_resolver(monkeypatch, _dual_bindings(source_6051=SOURCE_DISABLED))
     _mock_evaluator_by_expr(monkeypatch)
     snap = _run(d4.render(_ctx(_FakeSession())))["responses_snapshot"]

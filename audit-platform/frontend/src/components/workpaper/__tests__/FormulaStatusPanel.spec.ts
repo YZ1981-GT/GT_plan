@@ -166,7 +166,7 @@ describe('FormulaStatusPanel', () => {
     expect(text).toContain('D6-2')
     // 三层标题
     expect(text).toContain('持久化公式')
-    expect(text).toContain('Tier A 提取公式（可编辑）')
+    expect(text).toContain('Tier A 提取公式')
     expect(text).toContain('Tier B 自动预填来源（只读）')
     // 值复用 seed（不重求值）
     expect(text).toContain('123,456')
@@ -202,7 +202,7 @@ describe('FormulaStatusPanel', () => {
     expect(text).toContain('Tier B 0')
     expect(text).toContain('持久化公式')
     // 无 extraction → 无 Tier A/B 分层
-    expect(text).not.toContain('Tier A 提取公式（可编辑）')
+    expect(text).not.toContain('Tier A 提取公式')
     expect(text).not.toContain('Tier B 自动预填来源（只读）')
   })
 
@@ -358,6 +358,6 @@ describe('FormulaStatusPanel', () => {
     expect(findBtnByText(wrapper, '恢复默认').length).toBe(0)
     expect(findBtnByText(wrapper, '禁用').length).toBe(0)
     // 但内容仍可查看
-    expect(wrapper.text()).toContain('Tier A 提取公式（可编辑）')
+    expect(wrapper.text()).toContain('Tier A 提取公式')
   })
 })

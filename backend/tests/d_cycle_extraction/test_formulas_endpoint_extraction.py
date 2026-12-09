@@ -198,7 +198,8 @@ def test_get_merges_preset_custom_disabled_and_tier_b(monkeypatch):
     assert ext["enabled"] is True
 
     tier_a = {b["anchor"]: b for b in ext["tierA"]}
-    assert tier_a["D6-1-tb-amount"]["source"] == SOURCE_PRESET
+    # D6-1-tb-amount 由推送规则独占：只读显示推送规则（spec d1-formula-management-and-save-integrity-closure R2）
+    assert tier_a["D6-1-tb-amount"]["source"] == "push" and tier_a["D6-1-tb-amount"]["readonly"] is True
     assert tier_a["D6-1-note-conclusion"]["source"] == SOURCE_CUSTOM
     assert tier_a["D6-1-note-conclusion"]["expression"] == "SUM_TB('1141~1403','期末余额')"
     assert tier_a["D6-1-note-explanation"]["source"] == SOURCE_DISABLED
@@ -504,7 +505,7 @@ def test_put_dangling_ref_returns_422(monkeypatch):
     monkeypatch.setattr(router_mod.wp_formula_service, "save", _fake_save)
 
     body = router_mod.FormulaSaveRequest(
-        sheet_name="D6-1", target_cell="D6-1-tb-amount",
+        sheet_name="D6-1", target_cell="D6-1-note-explanation",
         expression="WP('Dbogus','B5')", year=2025,
     )
 
@@ -523,7 +524,7 @@ def test_put_unsupported_function_returns_422(monkeypatch):
     )
 
     body = router_mod.FormulaSaveRequest(
-        sheet_name="D6-1", target_cell="D6-1-tb-amount",
+        sheet_name="D6-1", target_cell="D6-1-note-explanation",
         expression="AUX('1141','客户','期末余额')", year=2025,
     )
 
