@@ -87,6 +87,9 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | None]]] = {
     "calculateShouldProvision": [("余额×损失率", "returnbalance*lossRate", None)],
     "eclDifference": [("ECL应计提合计-本表小计期末审定数", "eclTestTotal.value-subtotalRow.value.currentAudited", None)],
     "isBalanced": [("<0.005", "Math.abs(balanceDiff.value)<BALANCE_TOLERANCE", None)],
+    "pullFromD1_4": [("+账项调整+重分类", "calcAuditedAmount(currentUnadjusted,parseNum(r.currentAje),parseNum(r.currentRje))",
+                      "parseD1_4Rows")],
+    "d1_4ProvisionCheck": [("④期末坏账准备账面余额合计-D1-4期末审定合计", "diff:d1_15-d1_4", None)],
 }
 
 _IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
