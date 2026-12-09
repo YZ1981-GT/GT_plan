@@ -295,3 +295,21 @@ D1-3 K21 补 `SUM`；上市附注 C53~C61 分母改 `$B$62`、B58 / D58 = 两类
 **验证**：后端 D1 相关 1111 例与基线逐例比对新增失败 0（基线 62 例预存红不变）；前端 1292 例新增失败 0；磁盘变异 11 / 11 红、
 阴性对照绿；区域 vue-tsc 相对基线新增 0；生成器 / store 双向 / coverage_guard 通过。`gen_template_formula_parity.py --check`
 在基线上就崩（B22A-4-1 sheet 名带空格，`source_ref` 不匹配 ⇒ 行号 0），不在本轮范围。
+
+### 8.6 D1 复盘五（2026-12-09）：公式管理里看得到 D1 每个值的来源
+
+**评估结论（修复前，现读代码 + 共享库只读 + admin 调 GET 接口）**：后端链路能从四表刷到附注，但公式管理里看不到 D1 的来源。
+
+| # | 问题 | 修复 | 守卫 |
+|---|---|---|---|
+| 1 | 选中行只对报表行设来源目标，底稿 / 推送 / 附注域后端有接口、前端没接 | 「数据链路」页签按底稿列出已有来源的值（新端点 `GET …/formula-hub/sources?wp_id=`：底稿关联值 + `wp_id` 为本底稿或规则编号以本底稿编码开头的推送目标），点一行在下方看来源；D1 节点点「试算平衡表数」两行（推送独占）即以 push 域为目标（Tier A 绑定带 `push_addr_id`）；查试算表科目改为从试算表选 | `FormulaHubPanel.spec.ts`、`FormulaManagerPageWiring.spec.ts`、`test_sources_endpoint_requires_membership` |
+| 2 | 附注主表来源只有一条「派生 d1_note_main」，追不到审定表 | D1 附注取数行 emit 本格输入（`wp-item:D1-adj-rows:{gross|bd}-{种类}:{期间}-aud#note:{行}.{期间}`）；`persistence.rule_inputs` 按附注目标标记只给本格（合计格取同一期间全部），并把本底稿条目引用换成 `wp:{wp_id}:…` 值键；底稿没打开过时合计行取试算表，记 TB 输入；披露子表记取自哪几张底稿表（`WP_TABLE`，`d1_disclosure_extract.TABLE_SOURCES`） | `test_note_inputs_are_scoped_to_their_cell_and_bound_to_paper`、`test_note_cell_traces_back_to_detail_row` |
+| 3 | 底稿域只记「审定表期末未审 = 明细合计」一类 | 新模块 `formula_hub/d1_value_sources.py`（`link_d1` 末尾写入）：D1-2 / D1-4 明细行 ← 四表叶子（行内容与本次种子相同，`d1_detail_seed.seed_sources` 同一口径给逐行叶子）或手工录入；审定表各票据种类期初 / 期末 未审 ← 明细行或人工覆盖、审计调整 / 重分类 ← 台账记录的已审批分录组（带分录编号）+ 手工差额、审定 = 三分量；展示名写进定义快照（`definition_snapshot.label`），来源查询优先用它 | `test_detail_row_equal_to_seed_points_to_four_table_leaf`、`test_unadjusted_follows_detail_and_audited_sums_parts`、`test_overridden_unadjusted_is_manual`、`test_adjustment_cell_points_to_approved_group_and_manual_rest` |
+| 4 | 推送来源把预载的每个科目每一列都记成输入（期末公式也列年初、本期发生额） | `FormulaSources.context_for(context, expression)` 按公式里的 `TB(…)` / `SUM_TB(…)` 引用只记被引用的科目 × 列（`PREV(TB(…))` 不算本年）；解析不出引用照旧全记；5 个 binding 调用点传表达式 | `test_tb_references_only_referenced_columns`、端到端用例断言 D1.adj_tb_amount 输入只有期末余额 |
+| 5 | 试算表「年初余额」输入被映射到审定数记录（点开是期末审定数的来源） | 年初 / 期初列不可再追溯（没有分量记录） | `test_upstream_marks_opening_and_workpaper_tables_not_drillable` |
+| 6 | Tier B 说明过期（仍写按「银行」/「商业」匹配、锚点 `bank|commercial`） | 改为按 D1-2 实际票据种类出行、坏账按明细行票据种类求和 | — |
+| 7 | 关联落种子只看子开关，与渲染种子（主 ∧ 子）门控不一致 | `_seed_missing_details` 改主 ∧ 子 | — |
+
+**链路**：附注格（push 域）→ D1-1 审定表期末审定（wp 域）→ 期末未审 / 审计调整 / 重分类 → D1-2 / D1-4 明细行 → 四表叶子科目（「查四表」跳查账）；调整格 → 分录组。D1 试算平衡表数（push 域）→ 试算表审定数（tb 域）→ 四个分量 → 未审数 → 四表叶子。
+
+**限制**：值来源在「底稿表间关联」运行时写入（统一刷新、D1 保存、调整审批 / 撤回）；没运行过的项目清单为空，面板提示先刷新。D1-2 行内容与本次种子不同即记手工录入（审计员改过一格也算）。年初余额没有分量记录，链路到试算表年初余额为止。共享库至今没跑过关联与新推送规则（`formula_value_provenance` 0 行），真实数据上的端到端走查待用户放行写库后做。
