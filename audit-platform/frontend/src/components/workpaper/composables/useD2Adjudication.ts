@@ -344,6 +344,25 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
     return { amount: diff, isZero: Math.abs(diff) < 0.005 }
   })
 
+  /**
+   * 期初（模板 E53 = E27 − E52）：试算平衡表数（期初）由推送规则 D2.adj_tb_amount_prior
+   * （TB('1122','年初余额') − TB('1231-02','年初余额')）写入 `D2-adj-tb-amount-prior`；没写入时为 null，不比（不显示假差异）。
+   * spec formula-hub-data-chain-closure §8.9
+   */
+  const trialBalanceAmountPrior: ComputedRef<number | null> = computed(() => {
+    const raw = getVal('D2-adj-tb-amount-prior').remark
+    return raw === null || raw === undefined || String(raw).trim() === '' ? null : parseNum(raw)
+  })
+  const netTotalAuditedPrior: ComputedRef<number> = computed(
+    () => totalRow.value.priorAudited - model.value.provision.total.prior,
+  )
+  const trialBalanceDiffPrior: ComputedRef<{ amount: number; isZero: boolean } | null> = computed(() => {
+    const tb = trialBalanceAmountPrior.value
+    if (tb === null) return null
+    const diff = Math.round((netTotalAuditedPrior.value - tb) * 100) / 100
+    return { amount: diff, isZero: Math.abs(diff) < 0.005 }
+  })
+
   // ─── Update Cell ───────────────────────────────────────────────────────
 
   /**
@@ -654,6 +673,9 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
     netTotalAudited,
     trialBalanceAmount,
     trialBalanceDiff,
+    netTotalAuditedPrior,
+    trialBalanceAmountPrior,
+    trialBalanceDiffPrior,
 
     // 操作
     updateCell,

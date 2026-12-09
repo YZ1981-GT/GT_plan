@@ -348,3 +348,51 @@ describe('D2-2 未填信用风险组合方式的行一次设置（spec formula-h
     }
   })
 })
+
+// ═══════════════════════════════════════════════════════════════════════════
+describe('D2-1 期初试算差异 + 账龄组合附表（spec formula-hub-data-chain-closure §8.9）', () => {
+  const detail = JSON.stringify([
+    { rowId: 'a', creditRiskClassification: '账龄组合', currentUnadjusted: 100, currentAudited: 100, priorAudited: 80,
+      agingAudited: { within1: 70, y1to2: 30 }, agingPrior: { within1: 80 } },
+    { rowId: 'b', creditRiskClassification: '单项计提', currentUnadjusted: 50, currentAudited: 50, priorAudited: 40,
+      agingAudited: { within1: 50 }, agingPrior: { y2to3: 40 } },
+  ])
+  const bd = JSON.stringify([{ rowId: 'fixed-aging', isFixed: true, priorAudited: 12, currentAudited: 15 }])
+  function setup(entries: Record<string, string>) {
+    const scope = effectScope()
+    const api = scope.run(() => useD2Adjudication({
+      wpId: ref('wp-1'), projectId: ref('proj-1'), allResponses: responses(entries) as never, isReadonly: ref(true),
+    }))!
+    return { api, stop: () => scope.stop() }
+  }
+
+  it('期初：净值期初审定 − 推送写入的期初试算平衡表数；没写入时不比', () => {
+    const none = setup({ 'D2-detail-rows': detail, 'D2-bd-aging-rows': bd })
+    try {
+      expect(none.api.netTotalAuditedPrior.value).toBe(108) // 80 + 40 − 12
+      expect(none.api.trialBalanceAmountPrior.value).toBeNull()
+      expect(none.api.trialBalanceDiffPrior.value).toBeNull()
+    } finally {
+      none.stop()
+    }
+    const some = setup({ 'D2-detail-rows': detail, 'D2-bd-aging-rows': bd, 'D2-adj-tb-amount-prior': '100' })
+    try {
+      expect(some.api.trialBalanceDiffPrior.value).toEqual({ amount: 8, isZero: false })
+    } finally {
+      some.stop()
+    }
+  })
+
+  it('账龄附表只取「账龄组合」行，且读得到 nested 账龄（原先映射丢了 nested，恒 0）', () => {
+    const map = responses({ 'D2-detail-rows': detail })
+    const scope = effectScope()
+    const cross = scope.run(() => useD2CrossSheet({ allResponses: map as never }))!
+    try {
+      expect(cross.agingGroupFromDetail.value).toMatchObject({ within1: 70, y1to2: 30, y2to3: 0 })
+      expect(cross.agingFromDetail.value.audited).toMatchObject({ within1: 120, y1to2: 30 })
+      expect(cross.agingFromDetail.value.prior).toMatchObject({ within1: 80, y2to3: 40 })
+    } finally {
+      scope.stop()
+    }
+  })
+})

@@ -146,6 +146,11 @@ export function sumAgingBySegments(
   return result
 }
 
+function nestedAging(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([k, v]) => [k, parseNum(v)]))
+}
+
 function mapDetailRow(raw: Record<string, unknown>): DetailRow {
   return {
     rowId: String(raw.rowId ?? ''),
@@ -183,6 +188,11 @@ function mapDetailRow(raw: Record<string, unknown>): DetailRow {
     auditedAging3to4: parseNum(raw.auditedAging3to4),
     auditedAging4to5: parseNum(raw.auditedAging4to5),
     auditedAgingOver5: parseNum(raw.auditedAgingOver5),
+    // nested keyed 账龄原样带上（agingCellValue 优先读它）：原先映射只留扁平旧字段，现行存储（只有 nested）
+    // 在 D2-1 账龄附表 / D2-5 账龄分布恒为 0。spec formula-hub-data-chain-closure §8.9
+    agingPrior: nestedAging(raw.agingPrior),
+    agingCurrent: nestedAging(raw.agingCurrent),
+    agingAudited: nestedAging(raw.agingAudited),
     creditRiskClassification: String(raw.creditRiskClassification ?? raw.AI ?? ''),
     groupName: String(raw.groupName ?? ''),
     isConfirmation: Boolean(raw.isConfirmation),
@@ -359,6 +369,16 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
     }
   })
 
+  /**
+   * 「（一）账龄组合原值」= 信用风险组合方式为「账龄组合」的明细行按账龄求和（模板 D2-1 R29~R35，R35 小计应等于 R10 账龄组合）。
+   * 原先附表取全部明细行的账龄（含单项计提 / 客户类型组合 / 未分类），小计与 R10 对不上。spec formula-hub-data-chain-closure §8.9
+   */
+  const agingGroupFromDetail: ComputedRef<D2AgingBands> = computed(() => {
+    const rows = (detailRows.value as unknown as Record<string, unknown>[])
+      .filter((r) => r.creditRiskClassification === '账龄组合')
+    return sumAgingBySegments(rows, 'audited', effectiveAgingSegments.value)
+  })
+
   // ─── D2-1↔D2-2 勾稽校验 ───────────────────────────────────────────────
   // 明细表(D2-2)合计 vs 审定表(D2-1)审定额 差异提示
 
@@ -446,6 +466,7 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
     adjudicationForDisclosure,
     agingSegments: effectiveAgingSegments,
     agingFromDetail,
+    agingGroupFromDetail,
     reconciliationDiff,
     unclassifiedDetail,
     eclVsBadDebtDiff,

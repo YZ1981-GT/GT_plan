@@ -484,6 +484,14 @@ describe('d2NoteSectionMap', () => {
     expect(rows[7].is_total).toBeUndefined()
   })
 
+  it('金额列按分取整（逐行求和的浮点尾数不进附注），比例列不动', () => {
+    const s = agingSnap()
+    s.agingRows[0] = { ...s.agingRows[0], endAmount: 510369332.3699999, priorAmount: 0.1 + 0.2 }
+    const p = buildD2SyncPayload('soe', 'wp-2', null, s)
+    const rows = p.sub_table_data[D2_TABLE_NAMES.soe.aging] as any[]
+    expect(rows[0]).toMatchObject({ end_amount: 510369332.37, prior_amount: 0.3 })
+  })
+
   it('R6 上市账龄行首档不带（含1年），其余同披露口径', () => {
     const p = buildD2SyncPayload('listed', 'wp-1', null, agingSnap())
     const rows = p.sub_table_data[D2_TABLE_NAMES.listed.aging] as any[]

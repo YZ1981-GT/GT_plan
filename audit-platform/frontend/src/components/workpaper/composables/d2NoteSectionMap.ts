@@ -507,6 +507,24 @@ function twoPeriodRow(
 }
 
 /**
+ * 金额列按分取整（与推送同口径）：1260 行明细逐行求和的浮点尾数（510369332.3699999）原样进附注 JSON，
+ * 与推送写的格差一个尾差就被判成「被改过」。只动列定义里 `format: amount` 的数字列。
+ */
+function roundAmountColumns(sub: Record<string, unknown>, columns: Record<string, ColumnDef[]>): void {
+  for (const [name, cols] of Object.entries(columns)) {
+    const rows = sub[name]
+    if (!Array.isArray(rows)) continue
+    const keys = cols.filter((c) => c.format === AMT).map((c) => c.key)
+    for (const row of rows as Record<string, unknown>[]) {
+      for (const k of keys) {
+        const v = row?.[k]
+        if (typeof v === 'number' && Number.isFinite(v)) row[k] = Math.round(v * 100) / 100
+      }
+    }
+  }
+}
+
+/**
  * 构建 D2 → 附注 sync-from-workpaper 载荷。
  * 上市：五、5（10 张固定表 + N 张组合计提分表）；国企：八、5（9 张固定表 + N 张组合分表）。
  */
@@ -971,6 +989,7 @@ export function buildD2SyncPayload(
     pushed: dataTableNames(sub),
   })
   if (removed.length > 0) sub._removed_table_keys = removed
+  roundAmountColumns(sub, columns)
 
   return {
     wp_id: wpId,

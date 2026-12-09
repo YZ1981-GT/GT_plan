@@ -60,6 +60,9 @@ const {
   netTotalAudited,
   trialBalanceAmount,
   trialBalanceDiff,
+  netTotalAuditedPrior,
+  trialBalanceAmountPrior,
+  trialBalanceDiffPrior,
   updateCell,
   isChangeRateWarning,
   sumifStatus,
@@ -361,7 +364,7 @@ function normalizeAgingLabel(label: string): string {
 
 const agingTableRows = computed(() => {
   const segments = agingSegments.value
-  const source = crossSheet.agingFromDetail.value.audited as Record<string, number>
+  const source = crossSheet.agingGroupFromDetail.value as Record<string, number>
   const bdRows = (() => {
     try {
       const raw = props.allResponses.get('D2-bd-aging-rows')?.remark
@@ -509,6 +512,9 @@ const dSourceHints = [
     <el-alert v-if="!trialBalanceDiff.isZero" type="error" :closable="false" class="tb-alert">
       试算平衡表差异：{{ displayPrefs.fmtAmount(trialBalanceDiff.amount) }}（按应收账款净值 = 原值 − 坏账准备比对）
     </el-alert>
+    <el-alert v-if="trialBalanceDiffPrior && !trialBalanceDiffPrior.isZero" type="error" :closable="false" class="tb-alert">
+      期初试算平衡表差异：{{ displayPrefs.fmtAmount(trialBalanceDiffPrior.amount) }}（期初净值审定 − 试算平衡表期初净额）
+    </el-alert>
 
     <el-skeleton :loading="loading" :rows="8" animated>
       <template #default>
@@ -589,7 +595,7 @@ const dSourceHints = [
                 <li>账龄段统一由<b>项目账龄配置</b>决定，三种枚举：<b>3 年段 / 5 年段 / 自定义</b></li>
                 <li>修改入口：项目设置中心 → 底稿配置 → 账龄配置（需项目经理及以上权限）</li>
                 <li>保存后 D2-1 审定表、D2-2 明细、D2-3 坏账、D2-5 分析、ECL/政策检查、附注披露表账龄列头与取数口径同步变化</li>
-                <li>本表账龄组合原值取自 D2-2 明细表期末审定账龄；坏账准备取自 D2-3 账龄组合子行</li>
+                <li>本表账龄组合原值取自 D2-2 明细表「信用风险组合方式 = 账龄组合」各行的期末审定账龄（小计应等于上表账龄组合）；坏账准备取自 D2-3 账龄组合子行</li>
               </ul>
             </template>
           </el-alert>
@@ -621,6 +627,13 @@ const dSourceHints = [
           <span>试算平衡表数（应收账款净额）：{{ displayPrefs.fmtAmount(trialBalanceAmount) }}</span>
           <span :class="{ 'rate-warning': !trialBalanceDiff.isZero }">
             差异：{{ displayPrefs.fmtAmount(trialBalanceDiff.amount) }}
+          </span>
+        </div>
+        <div class="tb-row">
+          <span>期初净值审定合计：{{ displayPrefs.fmtAmount(netTotalAuditedPrior) }}</span>
+          <span>试算平衡表数（期初净额）：{{ trialBalanceAmountPrior === null ? '未取数（试算表更新后由公式推送写入）' : displayPrefs.fmtAmount(trialBalanceAmountPrior) }}</span>
+          <span v-if="trialBalanceDiffPrior" :class="{ 'rate-warning': !trialBalanceDiffPrior.isZero }">
+            差异：{{ displayPrefs.fmtAmount(trialBalanceDiffPrior.amount) }}
           </span>
         </div>
       </template>
