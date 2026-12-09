@@ -96,6 +96,36 @@ describe('d2DisclosureDerive — 纯映射', () => {
     expect(got.every((r) => r.contractAssetAmount === 0 && r.provision === 0)).toBe(true)
   })
 
+  it('单项计提账面余额取 D2-2 同名「单项计提」明细的双期审定（同名多行相加，组合行不算）', () => {
+    const detail = [
+      { customerName: '甲公司', creditRiskClassification: '单项计提', currentAudited: 1000, priorAudited: 800 },
+      { customerName: ' 甲公司 ', creditRiskClassification: '单项计提', currentAudited: '200', priorAudited: 0 },
+      { customerName: '甲公司', creditRiskClassification: '账龄组合', currentAudited: 999, priorAudited: 999 },
+      { customerName: '乙公司', AI: '单项计提', currentAudited: 50, priorAudited: 40 },
+    ]
+    expect(deriveIndividualRows(BAD_DEBT, detail).map((r) => [r.name, r.endAmount, r.priorAmount])).toEqual([
+      ['甲公司', 1200, 800], ['乙公司', 50, 40]])
+    // D2-2 没有同名单项行 ⇒ 0（需人工填）
+    expect(deriveIndividualRows(BAD_DEBT, []).every((r) => r.endAmount === 0 && r.priorAmount === 0)).toBe(true)
+  })
+
+  it('前五名：前十名没录时按 D2-2 客户汇总期末审定取 5 名，坏账准备取 D2-3 同名单项子行', () => {
+    const detail = [
+      ...['子', '丑', '寅', '卯', '辰', '巳'].map((n, i) => ({ customerName: `${n}公司`, currentAudited: (i + 1) * 100 })),
+      { customerName: '子公司', currentAudited: 650 },
+      { customerName: '甲公司', currentAudited: 300 },
+      { customerName: '零公司', currentAudited: 0 },
+    ]
+    const got = deriveTop5Rows([], detail, BAD_DEBT)
+    expect(got.map((r) => [r.companyName, r.arAmount, r.provision])).toEqual([
+      ['子公司', 750, 0], ['巳公司', 600, 0], ['辰公司', 500, 0], ['卯公司', 400, 0], ['寅公司', 300, 0]])
+    // 同额按名称排序；单项客户带出坏账准备
+    const tie = deriveTop5Rows([], [{ customerName: '甲公司', currentAudited: 5 }, { customerName: '乙公司', currentAudited: 5 }], BAD_DEBT)
+    expect(tie.map((r) => [r.companyName, r.provision])).toEqual([['乙公司', 120], ['甲公司', 180]])
+    // 前十名有行 ⇒ 仍取前十名（D2-2 不参与）
+    expect(deriveTop5Rows(TOP10, detail, BAD_DEBT)[0].companyName).toBe('戊公司')
+  })
+
   it('非数组 / 脏数据不抛', () => {
     for (const bad of [null, undefined, '[]', 0, {}, [null, 1, 'x']]) {
       expect(deriveIndividualRows(bad)).toEqual([])

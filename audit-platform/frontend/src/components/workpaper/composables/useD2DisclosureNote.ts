@@ -988,10 +988,12 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
   function sourceRows(itemId: string): unknown {
     return safeParse<unknown>(allResponses.value.get(itemId)?.remark, [])
   }
-  const derivedIndividualRows = () => deriveIndividualRows(sourceRows('D2-bd-individual-rows'))
+  const derivedIndividualRows = () =>
+    deriveIndividualRows(sourceRows('D2-bd-individual-rows'), sourceRows('D2-detail-rows'))
   const derivedReversalRows = () => deriveReversalRows(sourceRows('D2-writeoff-reversal-rows'))
   const derivedWriteOffRows = () => deriveWriteOffRows(sourceRows('D2-writeoff-writeoff-rows'))
-  const derivedTop5Rows = () => deriveTop5Rows(sourceRows('D2-analysis-top10'))
+  const derivedTop5Rows = () =>
+    deriveTop5Rows(sourceRows('D2-analysis-top10'), sourceRows('D2-detail-rows'), sourceRows('D2-bd-individual-rows'))
 
   // 组合计提分表
   function buildPortfolioRows(): D2PortfolioRow[] {
