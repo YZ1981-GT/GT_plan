@@ -57,6 +57,20 @@ export interface CellSourcesResult {
   } | null
   /** 有跨项目输入因权限被脱敏（后端已返回，前端此前未声明）。 */
   inputs_redacted?: boolean
+  /**
+   * 投影格（底稿披露表同步写的）在底稿侧的来源记录：底稿表间关联按披露表同一口径记下的 `wp:{底稿}:note-sync:…`
+   * 值（目前 D2）。`domain + key` 交给公式管理的统一来源面板逐级追溯；`differs` = 附注当前值与底稿推算值不一致。
+   */
+  sync_origin?: CellSyncOrigin | null
+}
+
+export interface CellSyncOrigin {
+  domain: string
+  key: string
+  label: string
+  value: unknown
+  rule?: string | null
+  differs: boolean
 }
 
 export function fetchCellSources(
