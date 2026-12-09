@@ -20,7 +20,7 @@
  * 不是恰好都读到了）。回写侧形态直接复用后端字段名常量，避免手抄漂移。
  */
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
+import { effectScope, ref } from 'vue'
 
 import {
   D1_BD_INDIVIDUAL_KEY,
@@ -29,6 +29,8 @@ import {
   readD1BadDebtByNoteType,
 } from '../d1AdjudicationModel'
 import { useD1EclCalc } from '../useD1EclCalc'
+import { useD1BadDebt } from '../useD1BadDebt'
+import { flushPendingWrites } from '../../sync/pendingWrites'
 import type { ChecklistResponse } from '../useD1FormData'
 
 type Row = Record<string, unknown>
@@ -41,9 +43,15 @@ function mapWith(entries: Record<string, Row[]>): Map<string, ChecklistResponse>
   return m
 }
 
-/** 回写侧 individual/portfolio 区行对象的真实形态（A 列键 = `label`）。 */
-function labelRow(label: string, currentAudited: number): Row {
-  return { rowId: `GTROW-${label}`, label, currentAudited, isSubRow: true }
+/**
+ * individual/portfolio 区行对象的真实落库形态（A 列键 = `label`）。
+ *
+ * 🔴 只有录入列：`useD1BadDebt.serializeRows` 不存派生列 `currentAudited`（期末审定读时现算）。
+ *    原夹具直接造了 `currentAudited` ⇒ 这里的「取数」用例一直是绿的，而真实数据下 D1-15
+ *    「从D1-4取数」恒填 0（spec d1-formula-management-and-save-integrity-closure，2026-12-09）。
+ */
+function labelRow(label: string, inputs: Partial<Record<string, number>>): Row {
+  return { rowId: `GTROW-${label}`, label, isSubRow: true, ...inputs }
 }
 
 /** 回写侧 notetype 区行对象的真实形态（A 列键 = `noteType`，固定行）。 */
@@ -68,7 +76,7 @@ describe('P18：D1-15 从 D1-4 individual/portfolio 区取数', () => {
   }
 
   it('portfolio 区有数据 ⇒ d1_4DataAvailable = true', () => {
-    const map = mapWith({ [D1_BD_PORTFOLIO_KEY]: [labelRow('甲公司', 500)] })
+    const map = mapWith({ [D1_BD_PORTFOLIO_KEY]: [labelRow('甲公司', { priorUnadjusted: 500 })] })
     expect(ecl(map).d1_4DataAvailable.value).toBe(true)
   })
 
@@ -82,8 +90,12 @@ describe('P18：D1-15 从 D1-4 individual/portfolio 区取数', () => {
     expect(ecl(map).d1_4DataAvailable.value).toBe(false)
   })
 
-  it('pullFromD1_4 把 portfolio 区的 currentAudited 按 label↔debtor 匹配进 D1-15', () => {
-    const map = mapWith({ [D1_BD_PORTFOLIO_KEY]: [labelRow('甲公司', 777)] })
+  it('pullFromD1_4 把 portfolio 区的期末审定（按录入列现算）按 label↔debtor 匹配进 D1-15', () => {
+    // 期末审定 = 期初未审 600 + 计提 200 + 其他 30 − 收回 10 − 转回 20 − 核销 50 + 账项 17 + 重分类 10 = 777
+    const map = mapWith({ [D1_BD_PORTFOLIO_KEY]: [labelRow('甲公司', {
+      priorUnadjusted: 600, currentProvision: 200, currentOther: 30, currentRecovery: 10,
+      currentReversal: 20, currentWriteOff: 50, currentAje: 17, currentRje: 10,
+    })] })
     const api = ecl(map)
     // 造一个 debtor 同名的 portfolio 行
     api.portfolioRows.value = [
@@ -96,9 +108,8 @@ describe('P18：D1-15 从 D1-4 individual/portfolio 区取数', () => {
     expect(pulled.autoPulled).toBe(true)
   })
 
-  it('🔴 变异反证：回写侧把 currentAudited 改名 ⇒ 下游归零', () => {
-    // 模拟后端 json_key 从 currentAudited 漂成别的名字
-    const badRow = { rowId: 'x', label: '甲公司', currentAuditedTYPO: 777 }
+  it('🔴 只有派生列 currentAudited、没有录入列 ⇒ 不采信（期末审定一律按录入列现算，与 D1-4 页同口径）', () => {
+    const badRow = { rowId: 'x', label: '甲公司', currentAudited: 777 }
     const map = mapWith({ [D1_BD_PORTFOLIO_KEY]: [badRow] })
     const api = ecl(map)
     api.portfolioRows.value = [
@@ -107,8 +118,64 @@ describe('P18：D1-15 从 D1-4 individual/portfolio 区取数', () => {
     ]
     api.pullFromD1_4()
     const pulled = api.portfolioRows.value.find((r: any) => r.debtor === '甲公司') as any
-    // 字段名对不上 ⇒ 匹配到的是 currentAudited=0（Number(undefined)||0），不是 777
+    // 没有录入列 ⇒ 现算为 0，不读落库里可能过期的派生值
     expect(pulled.actualProvision).toBe(0)
+  })
+})
+
+describe('P18：D1-15 取数用 D1-4 页真实保存出来的数据', () => {
+  it('useD1BadDebt 保存的行 ⇒ D1-15 拿到与 D1-4 页一致的期末审定', async () => {
+    const saved: Array<{ item_id: string; remark: string | null }> = []
+    const scope = effectScope()
+    const bd = scope.run(() => useD1BadDebt({
+      allResponses: ref(new Map()) as any,
+      wpId: ref('wp-1'),
+      projectId: ref('proj-1'),
+      eclTestTotal: ref(null),
+      saveImmediate: async (items: any[]) => { saved.push(...items) },
+      isReadonly: ref(false),
+    } as any))!
+    try {
+      bd.addSubRow('portfolio')
+      const sub = bd.portfolioRows.value.find((r: any) => r.isSubRow)! as any
+      bd.updateCell(sub.rowId, 'label', '甲公司')
+      bd.updateCell(sub.rowId, 'priorUnadjusted', 600)
+      bd.updateCell(sub.rowId, 'currentProvision', 200)
+      bd.updateCell(sub.rowId, 'currentAje', -50)
+      const expected = (bd.portfolioRows.value.find((r: any) => r.rowId === sub.rowId) as any).currentAudited
+      expect(expected).toBe(750)
+      await flushPendingWrites()
+      const stored = saved.filter((i) => i.item_id === D1_BD_PORTFOLIO_KEY).pop()
+      expect(stored, '没保存出 D1-4 组合区').toBeTruthy()
+      const storedRow = JSON.parse(stored!.remark!).find((r: any) => r.label === '甲公司')
+      expect(storedRow).not.toHaveProperty('currentAudited')
+
+      const map = new Map<string, ChecklistResponse>([[D1_BD_PORTFOLIO_KEY, { item_id: D1_BD_PORTFOLIO_KEY, conclusion: null, remark: stored!.remark }]])
+      const api = useD1EclCalc({
+        allResponses: ref(map) as any, wpId: ref('wp-1'), projectId: ref('proj-1'), isReadonly: ref(false),
+        saveImmediate: async () => {}, debouncedSave: async () => {},
+      } as any)
+      api.portfolioRows.value = [{ debtor: '甲公司', balance: 1000, lossRate: 0.1, actualProvision: 0,
+        shouldProvision: 0, difference: 0, autoPulled: false } as any]
+      api.pullFromD1_4()
+      expect((api.portfolioRows.value[0] as any).actualProvision).toBe(expected)
+      // ④ 合计 ↔ D1-4 期末审定合计：取数后一致；之后 D1-4 再改（④ 不跟着变）⇒ 显出差异
+      expect(api.d1_4ProvisionCheck.value).toEqual({ d1_4: 750, d1_15: 750, diff: 0 })
+      const changed = JSON.parse(stored!.remark!).map((r: any) => (r.label === '甲公司' ? { ...r, currentProvision: 300 } : r))
+      map.set(D1_BD_PORTFOLIO_KEY, { item_id: D1_BD_PORTFOLIO_KEY, conclusion: null, remark: JSON.stringify(changed) })
+      const recheck = useD1EclCalc({
+        allResponses: ref(new Map(map)) as any, wpId: ref('wp-1'), projectId: ref('proj-1'), isReadonly: ref(false),
+        saveImmediate: async () => {}, debouncedSave: async () => {},
+      } as any)
+      recheck.portfolioRows.value = api.portfolioRows.value
+      expect(recheck.d1_4ProvisionCheck.value).toEqual({ d1_4: 850, d1_15: 750, diff: -100 })
+      expect(useD1EclCalc({
+        allResponses: ref(new Map()) as any, wpId: ref('wp-1'), projectId: ref('proj-1'), isReadonly: ref(false),
+        saveImmediate: async () => {}, debouncedSave: async () => {},
+      } as any).d1_4ProvisionCheck.value).toBeNull()
+    } finally {
+      scope.stop()
+    }
   })
 })
 

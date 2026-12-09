@@ -93,6 +93,7 @@ const {
   importData,
   pullFromD1_4,
   d1_4DataAvailable,
+  d1_4ProvisionCheck,
 } = useD1EclCalc({
   allResponses: toRef(props, 'allResponses') as unknown as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as unknown as Ref<string>,
@@ -266,6 +267,13 @@ const guidanceContent = `1. D=B×C 含义：应计提坏账准备 = 审定应收
         从D1-4取数
       </el-button>
       <span v-if="!d1_4DataAvailable" class="d1-4-hint">⚠️ D1-4坏账准备明细表尚未填写</span>
+      <!-- ④ 合计 ↔ D1-4 期末审定合计（④ 只在取数时预填，D1-4 再改不会跟着变） -->
+      <span v-else-if="d1_4ProvisionCheck" data-testid="d1-15-vs-d1-4"
+        :class="Math.abs(d1_4ProvisionCheck.diff) > 0.005 ? 'd1-4-hint' : 'd1-4-ok'">
+        ④期末坏账准备账面余额合计 {{ fmtAmount(d1_4ProvisionCheck.d1_15) }}，D1-4 期末审定合计
+        {{ fmtAmount(d1_4ProvisionCheck.d1_4) }}<template v-if="Math.abs(d1_4ProvisionCheck.diff) > 0.005">，差异
+          {{ fmtAmount(d1_4ProvisionCheck.diff) }}，可点「从D1-4取数」重取或核对</template><template v-else>，一致</template>
+      </span>
     </div>
 
     <div>
@@ -809,6 +817,12 @@ const guidanceContent = `1. D=B×C 含义：应计提坏账准备 = 审定应收
 .d1-4-hint {
   font-size: 12px;
   color: #e6a23c;
+  white-space: nowrap;
+}
+
+.d1-4-ok {
+  font-size: 12px;
+  color: #67c23a;
   white-space: nowrap;
 }
 
