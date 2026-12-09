@@ -37,12 +37,13 @@ def test_every_d_cycle_tier_a_preset_is_push_owned():
             assert push_owned_rule_id(code, b["anchor"]), f"{code} {b['anchor']} 没有推送规则"
             assert b["label"], f"{code} {b['anchor']} 缺显示名称 label"
             seen += 1
-    assert seen == 8
+    assert seen == 9  # D2 加期初试算平衡表数（formula-hub §8.9）
 
 
 def test_d1_anchors_map_to_their_rules():
     assert push_owned_rule_id("D1", "D1-adj-tb-amount") == "D1.adj_tb_amount"
     assert push_owned_rule_id("D1", "D1-adj-tb-amount-prior") == "D1.adj_tb_amount_prior"
+    assert push_owned_rule_id("D2", "D2-adj-tb-amount-prior") == "D2.adj_tb_amount_prior"
     assert push_owned_rule_id("D1", "D1-adj-note") is None
     assert push_owned_rule_id("D2", "D1-adj-tb-amount") is None, "只认本循环的规则"
     assert push_owned_rule_id(None, "D1-adj-tb-amount") == "D1.adj_tb_amount"

@@ -45,7 +45,7 @@
     ],
     "map": {
       "D6": { "D6-1-tb-amount": "remark" },
-      "D2": { "D2-adj-tb-amount": "remark" },
+      "D2": { "D2-adj-tb-amount": "remark", "D2-adj-tb-amount-prior": "remark" },
       "D1": { "D1-adj-tb-amount": "remark", "D1-adj-tb-amount-prior": "remark" },
       "D3": { "D3-adj-trial-balance-amount": "remark" },
       "D4": { "D4-1-adj-tb-6001": "remark", "D4-1-adj-tb-6051": "remark" },
@@ -89,6 +89,7 @@
   ],
   "D2": [
     "D2-adj-tb-amount",
+    "D2-adj-tb-amount-prior",
     "D2-adj-total-aje",
     "D2-adj-total-rje",
     "D2-adj-confirm-summary",

@@ -240,7 +240,8 @@ def test_d2_has_tb_amount_tier_a_preset(monkeypatch):
     """
     _reset_presets_cache(monkeypatch)
     presets = load_presets("D2")
-    assert len(presets) == 1, "Task 5.1：D2 应有且仅有 1 条 Tier A 预设（1122 总额，宁缺勿造）"
+    # 期末 + 期初两条净额（formula-hub §8.9）；分类行仍不注册（宁缺勿造）
+    assert [p["anchor"] for p in presets] == ["D2-adj-tb-amount", "D2-adj-tb-amount-prior"]
     entry = presets[0]
     assert entry["anchor"] == "D2-adj-tb-amount"
     assert entry["expression"] == "TB(\'1122\',\'期末余额\') - TB(\'1231-02\',\'期末余额\')"

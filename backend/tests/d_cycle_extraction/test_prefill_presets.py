@@ -358,7 +358,7 @@ def test_load_presets_real_json_d6_tier_a(monkeypatch):
     assert entry["tier"] == "A"
 
     d2 = load_presets("D2")
-    assert len(d2) == 1
+    assert [e["anchor"] for e in d2] == ["D2-adj-tb-amount", "D2-adj-tb-amount-prior"]  # formula-hub §8.9
     d2_entry = d2[0]
     assert d2_entry["anchor"] == "D2-adj-tb-amount"
     # 净额口径（原值 1122 − 坏账准备 1231-02）：源模板 D2-1 比的是「三、应收账款净值」，

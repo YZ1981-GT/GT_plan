@@ -177,8 +177,8 @@ class TestTierARegistration:
         # 只数试算表锚点公式规则（D1 另有披露表子表派生规则，见 test_formula_push_batch_e_note / formula_hub 用例）
         tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"
                            and r.source.kind == "formula"]
-        # 9 = 原 8 条 + D1 期初试算平衡表净额（D1-adj-tb-amount-prior，模板 D1-1 E19）
-        assert len(tier_a_wp_rules) == 9
+        # 10 = 原 8 条 + D1 / D2 期初试算平衡表净额（D1-adj-tb-amount-prior 模板 D1-1 E19；D2-adj-tb-amount-prior 模板 D2-1 E52）
+        assert len(tier_a_wp_rules) == 10
 
 
 # ── 锚点公式求值与推送一致性 ────────────────────────────────────────────
@@ -208,7 +208,7 @@ class TestAnchorPushParity:
             )
 
     def test_anchor_count_is_9(self):
-        """全部 9 条锚点都在测试 TB 数据下成功推送（D1 期末 + 期初两条）。"""
+        """全部 10 条锚点都在测试 TB 数据下成功推送（D1、D2 各期末 + 期初两条）。"""
         rules = load_rules()
         count = 0
         for code in TIER_A_CODES:
@@ -219,7 +219,7 @@ class TestAnchorPushParity:
                     continue
                 targets, _ = binding.workpaper_targets(rule, {}, sources)
                 count += len(targets)
-        assert count == 9
+        assert count == 10
 
 
 # ── D1 / D2 减项码精确性 ────────────────────────────────────────────────
@@ -250,13 +250,16 @@ class TestSubtractionPrecision:
         binding = binding_for("D2")
         sources = _make_sources("D2")
         all_rules = rules_for(load_rules(), wp_code="D2")
-        rules = [r for r in all_rules if r.stage != "note"]
-        assert len(rules) == 1
-        targets, skips = binding.workpaper_targets(rules[0], {}, sources)
+        rules = {r.target.item_id: r for r in all_rules if r.stage != "note"}
+        assert set(rules) == {"D2-adj-tb-amount", "D2-adj-tb-amount-prior"}
+        targets, skips = binding.workpaper_targets(rules["D2-adj-tb-amount"], {}, sources)
         assert len(targets) == 1
         # 1122 期末 800000 - 1231-02 期末 50000 = 750000
         assert targets[0].formula_value == pytest.approx(750000.0)
         assert targets[0].formula_value > 0
+        # 期初：1122 年初 700000 - 1231-02 年初 40000 = 660000（父码 1231 年初 888888 不吞）
+        prior, _ = binding.workpaper_targets(rules["D2-adj-tb-amount-prior"], {}, sources)
+        assert len(prior) == 1 and prior[0].formula_value == pytest.approx(660000.0)
 
     def test_d1_d2_parent_code_not_counted(self):
         """造同时含父码 1231 与子目 -01/-02 的 TB 数据：前缀 '1231-01%' 不命中 '1231'。
