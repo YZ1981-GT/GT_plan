@@ -18,6 +18,7 @@ import {
 import type { ChecklistResponse } from './useD2FormData'
 import type { DetailRow } from './useD2Detail'
 import { PRESET_SEGMENTS, type AgingSegment } from '@/composables/useAgingConfig'
+import { readD2AdjudicationTotals } from './d2AdjudicationModel'
 
 /** D2-1 按「信用风险组合方式」汇总的三类（D2-2 的 SUMIF 判据，严格相等）。 */
 export const D2_CREDIT_RISK_CLASSES: readonly string[] = ['单项计提', '账龄组合', '客户类型组合']
@@ -310,33 +311,17 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
 
   // ─── D2-1 → 附注审定数据 ───────────────────────────────────────────────
 
+  // 与审定表页同一模型（d2AdjudicationModel：明细有行时 SUMIF 优先）；原先这里「手工优先、明细兜底」，
+  // 审定表上看不到的旧手工值会进附注（spec formula-hub-data-chain-closure §8.8）
   const adjudicationForDisclosure: ComputedRef<D2DisclosureSourceData> = computed(() => {
-    const agg = sumifAggregation.value
-
-    function readAudited(
-      rowKey: string,
-      aggKey: 'individual' | 'aging' | 'customerType',
-    ): { prior: number; current: number } {
-      const priorUnadjusted = parseNum(getVal(`D2-adj-${rowKey}-prior-unadjusted`).remark)
-        || (agg ? agg[aggKey].priorAudited : 0)
-      const priorAje = parseNum(getVal(`D2-adj-${rowKey}-prior-aje`).remark)
-      const priorRje = parseNum(getVal(`D2-adj-${rowKey}-prior-rje`).remark)
-      const prior = getAuditedAmount(priorUnadjusted, priorAje, priorRje)
-
-      const currentUnadjusted = parseNum(getVal(`D2-adj-${rowKey}-current-unadjusted`).remark)
-        || (agg ? agg[aggKey].currentUnadjusted : 0)
-      const currentAje = parseNum(getVal(`D2-adj-${rowKey}-current-aje`).remark)
-        || (agg ? agg[aggKey].currentAje : 0)
-      const currentRje = parseNum(getVal(`D2-adj-${rowKey}-current-rje`).remark)
-        || (agg ? agg[aggKey].currentRje : 0)
-      const current = getAuditedAmount(currentUnadjusted, currentAje, currentRje)
-
-      return { prior, current }
+    const model = readD2AdjudicationTotals((id) => getVal(id).remark)
+    const pair = (rowKey: string) => {
+      const c = model.classes.find((x) => x.rowKey === rowKey)!
+      return { prior: c.prior.audited, current: c.current.audited }
     }
-
-    const individual = readAudited('individual', 'individual')
-    const aging = readAudited('aging', 'aging')
-    const customerType = readAudited('customer-type', 'customerType')
+    const individual = pair('individual')
+    const aging = pair('aging')
+    const customerType = pair('customer-type')
 
     return {
       individual,

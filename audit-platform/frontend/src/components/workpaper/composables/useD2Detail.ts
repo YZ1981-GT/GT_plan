@@ -39,6 +39,10 @@ import {
 } from '@/composables/useAgingMigration'
 import { D2_SAVE_ITEMS_KEY, type D2SaveItemsFn } from './d2InjectionKeys'
 import { registerPendingFlusher } from '../sync/pendingWrites'
+import { D2_CLASS_ROWS } from './d2AdjudicationModel'
+
+/** 「信用风险组合方式」三类（与审定表 SUMIF 同一判据：严格相等） */
+const D2_CREDIT_RISK_OPTIONS: readonly string[] = D2_CLASS_ROWS.map(c => c.classification)
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -407,6 +411,27 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
       debounceSave()
     }
   }
+
+  /**
+   * 把「信用风险组合方式」未填（不是三类之一）的行一次设为 `value`，返回改了几行。
+   * 1260 行的明细逐行下拉不现实；平台不替审计师判断（不按金额 / 比例推断），由审计师选定后一次落库。
+   * spec formula-hub-data-chain-closure §8.8
+   */
+  function fillBlankClassification(value: string): number {
+    if (isReadonly.value || !D2_CREDIT_RISK_OPTIONS.includes(value)) return 0
+    let count = 0
+    for (const row of rows.value) {
+      if (D2_CREDIT_RISK_OPTIONS.includes(row.creditRiskClassification)) continue
+      row.creditRiskClassification = value
+      count += 1
+    }
+    if (count > 0) immediateSave()
+    return count
+  }
+
+  const blankClassificationCount: ComputedRef<number> = computed(
+    () => rows.value.filter(r => !D2_CREDIT_RISK_OPTIONS.includes(r.creditRiskClassification)).length,
+  )
 
   // ─── Virtual Scroll ────────────────────────────────────────────────────
 
@@ -818,6 +843,8 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
     addRow,
     removeRow,
     updateCell,
+    fillBlankClassification,
+    blankClassificationCount,
 
     // 关联方匹配
     matchRelatedParty,

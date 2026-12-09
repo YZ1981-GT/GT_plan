@@ -485,6 +485,8 @@ const str = (v: unknown): string => String(v ?? '')
 /** 合计行判定：容忍模板字面的全角空格（`合 计`）与无空格形态（`合计`）。 */
 const isTotalLabel = (label: string): boolean =>
   String(label ?? '').replace(/[\s\u3000]/g, '') === '合计'
+const isSubtotalLabel = (label: string): boolean =>
+  String(label ?? '').replace(/[\s\u3000]/g, '').endsWith('小计')
 
 /**
  * 🔴 `is_total` 必须用**映射前**的原始 label 判定：披露口径把 `合计` 映射为 `合 计`
@@ -498,6 +500,9 @@ function twoPeriodRow(
   if (opts.end !== false) out.end_amount = num(r.endAmount)
   if (opts.prior !== false) out.prior_amount = num(r.priorAmount)
   if (r.isTotal || isTotalLabel(str(r.label))) out.is_total = true
+  // 「小计」「1年以内小计」带小计行型：后端合计构成（note_total_terms）据此认出「合计 = 小计 − 减：坏账准备」，
+  // 漏标时小计被当明细、同步重算把合计写成 小计 + 坏账准备（2026-12-09 安徽 八、5）。
+  if (isSubtotalLabel(str(r.label))) Object.assign(out, { is_total: true, row_type: 'subtotal' })
   return out
 }
 

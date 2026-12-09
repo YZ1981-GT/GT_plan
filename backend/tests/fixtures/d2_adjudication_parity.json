@@ -1,0 +1,538 @@
+{
+  "_comment": "vitest d2AdjudicationParity.spec.ts 生成；pytest tests/formula_hub/test_d2_adjudication.py 断言 Python 输出逐值相等",
+  "cases": [
+    {
+      "name": "detail_sumif_with_unclassified",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":100.25,\"currentAje\":5,\"currentRje\":-1,\"priorAudited\":80,\"currentAudited\":104.25},{\"rowId\":\"b\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":\"200.5\",\"currentAje\":0,\"currentRje\":0,\"priorAudited\":150,\"currentAudited\":200.5},{\"rowId\":\"c\",\"creditRiskClassification\":\"账龄组合\",\"S\":30,\"Z\":1,\"AA\":2,\"priorAudited\":\"10abc\",\"currentAudited\":33},{\"rowId\":\"d\",\"creditRiskClassification\":\"\",\"AI\":\"客户类型组合\",\"currentUnadjusted\":7,\"priorAudited\":0},{\"rowId\":\"e\",\"creditRiskClassification\":\"\",\"currentUnadjusted\":999,\"priorAudited\":500,\"currentAudited\":999},{\"rowId\":\"f\",\"creditRiskClassification\":\"账龄组合 \",\"currentUnadjusted\":1,\"currentAudited\":1}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"priorAudited\":3,\"currentAudited\":4.5},{\"rowId\":\"s\",\"isFixed\":false,\"currentAudited\":99}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"priorAudited\":\"6\",\"currentAudited\":12}]"
+      },
+      "expected": {
+        "hasDetail": true,
+        "classes": [
+          {
+            "rowKey": "individual",
+            "label": "应收账款-单项计提",
+            "classification": "单项计提",
+            "prior": {
+              "unadjusted": 80,
+              "aje": 0,
+              "rje": 0,
+              "audited": 80
+            },
+            "current": {
+              "unadjusted": 100.25,
+              "aje": 5,
+              "rje": -1,
+              "audited": 104.25
+            }
+          },
+          {
+            "rowKey": "aging",
+            "label": "应收账款-账龄组合",
+            "classification": "账龄组合",
+            "prior": {
+              "unadjusted": 160,
+              "aje": 0,
+              "rje": 0,
+              "audited": 160
+            },
+            "current": {
+              "unadjusted": 230.5,
+              "aje": 1,
+              "rje": 2,
+              "audited": 233.5
+            }
+          },
+          {
+            "rowKey": "customer-type",
+            "label": "应收账款-客户类型组合",
+            "classification": "客户类型组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            }
+          }
+        ],
+        "total": {
+          "prior": {
+            "unadjusted": 240,
+            "aje": 0,
+            "rje": 0,
+            "audited": 240
+          },
+          "current": {
+            "unadjusted": 337.75,
+            "aje": 6,
+            "rje": 1,
+            "audited": 344.75
+          }
+        },
+        "provision": {
+          "individual": {
+            "prior": 3,
+            "current": 4.5
+          },
+          "aging": {
+            "prior": 6,
+            "current": 12
+          },
+          "customerType": {
+            "prior": 0,
+            "current": 0
+          },
+          "total": {
+            "prior": 9,
+            "current": 16.5
+          },
+          "hasRows": true
+        },
+        "net": {
+          "prior": 231,
+          "current": 328.25
+        },
+        "unclassified": {
+          "count": 2,
+          "currentUnadjusted": 1000,
+          "currentAudited": 1000,
+          "priorAudited": 500
+        }
+      }
+    },
+    {
+      "name": "detail_wins_over_manual",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":100.25,\"currentAje\":5,\"currentRje\":-1,\"priorAudited\":80,\"currentAudited\":104.25},{\"rowId\":\"b\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":\"200.5\",\"currentAje\":0,\"currentRje\":0,\"priorAudited\":150,\"currentAudited\":200.5},{\"rowId\":\"c\",\"creditRiskClassification\":\"账龄组合\",\"S\":30,\"Z\":1,\"AA\":2,\"priorAudited\":\"10abc\",\"currentAudited\":33},{\"rowId\":\"d\",\"creditRiskClassification\":\"\",\"AI\":\"客户类型组合\",\"currentUnadjusted\":7,\"priorAudited\":0},{\"rowId\":\"e\",\"creditRiskClassification\":\"\",\"currentUnadjusted\":999,\"priorAudited\":500,\"currentAudited\":999},{\"rowId\":\"f\",\"creditRiskClassification\":\"账龄组合 \",\"currentUnadjusted\":1,\"currentAudited\":1}]",
+        "D2-adj-aging-current-unadjusted": "5000",
+        "D2-adj-aging-prior-aje": "2.5",
+        "D2-adj-individual-prior-rje": "-1"
+      },
+      "expected": {
+        "hasDetail": true,
+        "classes": [
+          {
+            "rowKey": "individual",
+            "label": "应收账款-单项计提",
+            "classification": "单项计提",
+            "prior": {
+              "unadjusted": 80,
+              "aje": 0,
+              "rje": -1,
+              "audited": 79
+            },
+            "current": {
+              "unadjusted": 100.25,
+              "aje": 5,
+              "rje": -1,
+              "audited": 104.25
+            }
+          },
+          {
+            "rowKey": "aging",
+            "label": "应收账款-账龄组合",
+            "classification": "账龄组合",
+            "prior": {
+              "unadjusted": 160,
+              "aje": 2.5,
+              "rje": 0,
+              "audited": 162.5
+            },
+            "current": {
+              "unadjusted": 230.5,
+              "aje": 1,
+              "rje": 2,
+              "audited": 233.5
+            }
+          },
+          {
+            "rowKey": "customer-type",
+            "label": "应收账款-客户类型组合",
+            "classification": "客户类型组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            }
+          }
+        ],
+        "total": {
+          "prior": {
+            "unadjusted": 240,
+            "aje": 2.5,
+            "rje": -1,
+            "audited": 241.5
+          },
+          "current": {
+            "unadjusted": 337.75,
+            "aje": 6,
+            "rje": 1,
+            "audited": 344.75
+          }
+        },
+        "provision": {
+          "individual": {
+            "prior": 0,
+            "current": 0
+          },
+          "aging": {
+            "prior": 0,
+            "current": 0
+          },
+          "customerType": {
+            "prior": 0,
+            "current": 0
+          },
+          "total": {
+            "prior": 0,
+            "current": 0
+          },
+          "hasRows": false
+        },
+        "net": {
+          "prior": 241.5,
+          "current": 344.75
+        },
+        "unclassified": {
+          "count": 2,
+          "currentUnadjusted": 1000,
+          "currentAudited": 1000,
+          "priorAudited": 500
+        }
+      }
+    },
+    {
+      "name": "no_detail_manual",
+      "remarks": {
+        "D2-adj-individual-current-unadjusted": "300",
+        "D2-adj-individual-current-aje": "10",
+        "D2-adj-aging-prior-unadjusted": "1,000",
+        "D2-adj-customer-type-current-rje": " 7 ",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer-type\",\"isFixed\":\"yes\",\"currentAudited\":1}]"
+      },
+      "expected": {
+        "hasDetail": false,
+        "classes": [
+          {
+            "rowKey": "individual",
+            "label": "应收账款-单项计提",
+            "classification": "单项计提",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 300,
+              "aje": 10,
+              "rje": 0,
+              "audited": 310
+            }
+          },
+          {
+            "rowKey": "aging",
+            "label": "应收账款-账龄组合",
+            "classification": "账龄组合",
+            "prior": {
+              "unadjusted": 1,
+              "aje": 0,
+              "rje": 0,
+              "audited": 1
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          {
+            "rowKey": "customer-type",
+            "label": "应收账款-客户类型组合",
+            "classification": "客户类型组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 7,
+              "audited": 7
+            }
+          }
+        ],
+        "total": {
+          "prior": {
+            "unadjusted": 1,
+            "aje": 0,
+            "rje": 0,
+            "audited": 1
+          },
+          "current": {
+            "unadjusted": 300,
+            "aje": 10,
+            "rje": 7,
+            "audited": 317
+          }
+        },
+        "provision": {
+          "individual": {
+            "prior": 0,
+            "current": 0
+          },
+          "aging": {
+            "prior": 0,
+            "current": 0
+          },
+          "customerType": {
+            "prior": 0,
+            "current": 1
+          },
+          "total": {
+            "prior": 0,
+            "current": 1
+          },
+          "hasRows": true
+        },
+        "net": {
+          "prior": 1,
+          "current": 316
+        },
+        "unclassified": {
+          "count": 0,
+          "currentUnadjusted": 0,
+          "currentAudited": 0,
+          "priorAudited": 0
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "remarks": {},
+      "expected": {
+        "hasDetail": false,
+        "classes": [
+          {
+            "rowKey": "individual",
+            "label": "应收账款-单项计提",
+            "classification": "单项计提",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          {
+            "rowKey": "aging",
+            "label": "应收账款-账龄组合",
+            "classification": "账龄组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          {
+            "rowKey": "customer-type",
+            "label": "应收账款-客户类型组合",
+            "classification": "客户类型组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        ],
+        "total": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "provision": {
+          "individual": {
+            "prior": 0,
+            "current": 0
+          },
+          "aging": {
+            "prior": 0,
+            "current": 0
+          },
+          "customerType": {
+            "prior": 0,
+            "current": 0
+          },
+          "total": {
+            "prior": 0,
+            "current": 0
+          },
+          "hasRows": false
+        },
+        "net": {
+          "prior": 0,
+          "current": 0
+        },
+        "unclassified": {
+          "count": 0,
+          "currentUnadjusted": 0,
+          "currentAudited": 0,
+          "priorAudited": 0
+        }
+      }
+    },
+    {
+      "name": "bad_json",
+      "remarks": {
+        "D2-detail-rows": "{x",
+        "D2-bd-aging-rows": "[1, null, {\"isFixed\": true, \"currentAudited\": \"2\"}]"
+      },
+      "expected": {
+        "hasDetail": false,
+        "classes": [
+          {
+            "rowKey": "individual",
+            "label": "应收账款-单项计提",
+            "classification": "单项计提",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          {
+            "rowKey": "aging",
+            "label": "应收账款-账龄组合",
+            "classification": "账龄组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          {
+            "rowKey": "customer-type",
+            "label": "应收账款-客户类型组合",
+            "classification": "客户类型组合",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        ],
+        "total": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "provision": {
+          "individual": {
+            "prior": 0,
+            "current": 0
+          },
+          "aging": {
+            "prior": 0,
+            "current": 2
+          },
+          "customerType": {
+            "prior": 0,
+            "current": 0
+          },
+          "total": {
+            "prior": 0,
+            "current": 2
+          },
+          "hasRows": true
+        },
+        "net": {
+          "prior": 0,
+          "current": -2
+        },
+        "unclassified": {
+          "count": 0,
+          "currentUnadjusted": 0,
+          "currentAudited": 0,
+          "priorAudited": 0
+        }
+      }
+    }
+  ]
+}

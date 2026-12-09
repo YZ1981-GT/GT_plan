@@ -305,3 +305,46 @@ describe('从余额表导入超上限：回执是警告，不是成功', () => {
     expect(tab).toMatch(/if \(!result\.truncated\) ElMessage\.success\(`导入完成/)
   })
 })
+
+// ═══════════════════════════════════════════════════════════════════════════
+describe('D2-2 未填信用风险组合方式的行一次设置（spec formula-hub-data-chain-closure §8.8）', () => {
+  it('只改未填 / 非三类的行、落库一次；不认的值不改', async () => {
+    const saved: unknown[] = []
+    let api!: ReturnType<typeof useD2Detail>
+    const detail = JSON.stringify([
+      { rowId: 'a', customerName: '甲', creditRiskClassification: '', currentUnadjusted: 10 },
+      { rowId: 'b', customerName: '乙', creditRiskClassification: '账龄组合', currentUnadjusted: 20 },
+      { rowId: 'c', customerName: '丙', creditRiskClassification: '账龄组合 ', currentUnadjusted: 30 },
+    ])
+    const Child = defineComponent({
+      setup() {
+        api = useD2Detail({
+          wpId: ref('wp-1'), projectId: ref('proj-1'),
+          allResponses: responses({ 'D2-detail-rows': detail }) as never,
+          isReadonly: ref(false), relatedParties: ref([]),
+        })
+        return () => null
+      },
+    })
+    const wrapper = mount(defineComponent({
+      setup() {
+        provide(D2_SAVE_ITEMS_KEY, (async (items: unknown[]) => { saved.push(...items) }) as never)
+        return () => h(Child)
+      },
+    }))
+    try {
+      expect(api.blankClassificationCount.value).toBe(2)
+      expect(api.fillBlankClassification('不存在的类')).toBe(0)
+      expect(saved).toHaveLength(0)
+      expect(api.fillBlankClassification('单项计提')).toBe(2)
+      expect(api.rows.value.map((r) => r.creditRiskClassification)).toEqual(['单项计提', '账龄组合', '单项计提'])
+      expect(api.blankClassificationCount.value).toBe(0)
+      await nextTick()
+      const stored = (saved as Array<{ item_id: string; remark: string }>).find((i) => i.item_id === 'D2-detail-rows')
+      expect(stored && JSON.parse(stored.remark).map((r: { creditRiskClassification: string }) => r.creditRiskClassification))
+        .toEqual(['单项计提', '账龄组合', '单项计提'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})

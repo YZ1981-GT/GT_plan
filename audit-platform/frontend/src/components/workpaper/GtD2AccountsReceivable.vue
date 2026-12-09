@@ -59,7 +59,8 @@
         class="d2-unclassified-alert"
       >
         D2-2 明细表有 {{ crossSheet.unclassifiedDetail.value.count }} 行未填「信用风险组合方式」，
-        合计审定数 {{ fmtAmt(crossSheet.unclassifiedDetail.value.totalAudited) }} 未汇总进 D2-1 审定表。
+        合计审定数 {{ fmtAmt(crossSheet.unclassifiedDetail.value.totalAudited) }} 未汇总进 D2-1 审定表；
+        可在 D2-2 明细表工具栏一次设置，设置前附注主表按试算表列示。
       </el-alert>
       <!-- D2 主入口 / 目录 -->
       <D2TabIndex

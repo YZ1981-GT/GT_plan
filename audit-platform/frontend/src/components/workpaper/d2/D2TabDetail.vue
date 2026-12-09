@@ -4,7 +4,7 @@
  * 横向滚动, 固定前2列, 关联方橙色背景, 搜索过滤, 虚拟滚动>30行
  */
 import { computed, h, inject, ref, toRef, watch, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useD2Detail, type DetailRow } from '../composables/useD2Detail'
 import { useD2AiGenerate } from '../composables/useD2AiGenerate'
 import { useD2TabImportExport } from '../composables/useD2TabImportExport'
@@ -69,6 +69,8 @@ const {
   addRow,
   removeRow,
   updateCell,
+  fillBlankClassification,
+  blankClassificationCount,
   useVirtualScroll,
   importFromAuxBalance,
   importPostPaymentFromLedger,
@@ -215,6 +217,24 @@ async function handleImportFromAux(): Promise<void> {
   }
 }
 
+// 「信用风险组合方式」未填的行不进 D2-1 审定表任何分类（1260 行逐行下拉不现实）：选定后一次设置
+const bulkClassification = ref('')
+async function handleFillBlankClassification(): Promise<void> {
+  const value = bulkClassification.value
+  const count = blankClassificationCount.value
+  if (!value || count === 0) return
+  try {
+    await ElMessageBox.confirm(
+      `将「信用风险组合方式」未填的 ${count} 行全部设为「${value}」，D2-1 审定表与附注随之更新。已填的行不变。`,
+      '批量设置信用风险组合方式', { confirmButtonText: '设置', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  ElMessage.success(`已设置 ${fillBlankClassification(value)} 行`)
+  bulkClassification.value = ''
+}
+
 const fetchingPostPayment = ref(false)
 async function handleImportPostPayment(): Promise<void> {
   if (props.isReadonly) return
@@ -301,6 +321,15 @@ function handleEdit(row: DetailRow, field: string, value: any) {
         <el-button size="small" type="primary" :disabled="isReadonly" @click="addRow">
           添加客户
         </el-button>
+        <template v-if="!isReadonly && blankClassificationCount > 0">
+          <el-divider direction="vertical" />
+          <el-select v-model="bulkClassification" size="small" placeholder="信用风险组合方式" style="width: 150px">
+            <el-option v-for="opt in CREDIT_RISK_OPTIONS" :key="opt" :label="opt" :value="opt" />
+          </el-select>
+          <el-button size="small" :disabled="!bulkClassification" @click="handleFillBlankClassification">
+            设置未填的 {{ blankClassificationCount }} 行
+          </el-button>
+        </template>
       </div>
       <div class="toolbar-right">
         <el-input
