@@ -70,7 +70,7 @@
 | 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
-| 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 29/36 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
+| 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 36/45 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
 | 📦已归档 | [`formula-management-library`](_archive/05-business-features/formula-management-library/requirements.md) | 92/92 | Requirements Document |
 | 📦已归档 | [`formula-management-runtime-closure`](_archive/04-infra-architecture/formula-management-runtime-closure/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`formula-manager-closure`](_archive/55-batch-2026-10-21/formula-manager-closure/requirements.md) | 30/30 | 需求文档：公式管理平台缺陷闭环（formula-manager-closure） |
