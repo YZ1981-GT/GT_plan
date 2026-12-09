@@ -231,4 +231,28 @@ describe('real FormulaManagerDialog page context', () => {
     expect(state(w).userFormulasList).toEqual([])
     w.unmount()
   })
+
+  it('推送独占的 Tier A 行只读：带显示名称、改写入口与当前值（spec d1-formula-management-and-save-integrity-closure R2）', async () => {
+    endpoints.wpFormulas.once = () => Promise.resolve({
+      items: [], surfaced: [],
+      extraction: {
+        tierA: [{
+          anchor: 'E1-1-tb', sheet_name: '审定表E1-1', expression: "TB('1001','期末余额')", label: '试算平衡表数（期末）',
+          source: 'push', readonly: true, push_rule_id: 'E1.x', value: 19046910.15,
+        }],
+        tierB: [],
+      },
+    })
+    const w = create()
+    await w.setProps({ modelValue: true })
+    await flushPromises()
+
+    const row = state(w).currentRows.find((r: any) => r.row_code === 'E1-1-tb')
+    expect(row.readonly).toBe(true)
+    expect(row.row_name).toBe('试算平衡表数（期末）')
+    expect(row.formula_source).toBe('公式推送')
+    expect(row.formula_description).toContain('由公式推送规则 E1.x 写入，在「公式推送」页改写')
+    expect(row.formula_description).toContain('当前值 19,046,910.15')
+    w.unmount()
+  })
 })
