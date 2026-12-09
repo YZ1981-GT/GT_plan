@@ -42,7 +42,8 @@
   - [x] 4.2 `entry_readiness` 的 `CONTRACT_DRIFT` / `PUBLISHED_IDENTITY_DRIFT` / `RUNTIME_REGISTRATION_FAILED` 改成「模板已更新，需管理员重新发布；在此之前可在结构化视图继续编辑」；`adapter_stale` 归 `CONTRACT_DRIFT`；前端 `entrySyncPresentation` 副文案优先 reason.message（新用例 1 条，sync 目录 1654 例通过）
   - [x] 4.3 浏览器核对：和平药房 G14-2 失效时显示「底稿模板或同步契约已更新，这份底稿的在线编辑版本需要重新发布。」；重发布后同一页出现「结构化视图 / 在线编辑」切换，提示改为「验收证据待更新」（OO 真实验收证据需按新身份重录，属预期）
 
-- [ ] 5. 收尾
+- [x] 5. 收尾
   - [x] 5.1 回归：改动文件相关后端 / 前端用例对 HEAD 基线新增失败 0；行数门、ruff、区域 vue-tsc
     - 后端 188 个相关文件对 HEAD 基线 worktree 逐例比对新增失败 0、修好基线红 22；前端 sync 目录 1654 例通过；行数门 exit 0；改动行 ruff 无新增（文件内既有告警未动）；`entrySyncPresentation.ts` 单文件 tsc 只报依赖的路径别名
-  - [ ] 5.2 INDEX.md 登记、design 写复盘；提交推送（`push_version.py`）并 PR 合入 dev1.0
+  - [x] 5.2 INDEX.md 登记、design 写复盘；提交推送（`push_version.py`）并 PR 合入 dev1.0
+    - v1.0.464（480992166）已推送，PR #24 已合入 dev1.0（242f1ec32，dev1.0 与本分支无内容差异，2026-12-09 核对）
