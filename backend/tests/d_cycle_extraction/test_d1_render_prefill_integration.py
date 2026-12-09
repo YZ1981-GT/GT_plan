@@ -469,7 +469,9 @@ def test_get_endpoint_surfaces_d1_preset_in_tier_a(monkeypatch):
     assert _D1_ANCHOR in tier_a
     binding = tier_a[_D1_ANCHOR]
     assert binding["expression"] == _D1_EXPRESSION
-    assert binding["source"] == SOURCE_PRESET
+    # 推送独占锚点：公式管理只读显示推送规则（spec d1-formula-management-and-save-integrity-closure R2）
+    assert binding["source"] == "push" and binding["readonly"] is True
+    assert binding["push_rule_id"] == 'D1.adj_tb_amount'
     assert binding["tier"] == "A"
     assert binding["value"] is None  # R5.6：GET 不逐条重求值
 

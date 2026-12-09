@@ -14,6 +14,7 @@
   "D6": [
     {
       "anchor": "D6-1-tb-amount",
+      "label": "试算平衡表数（期末）",
       "expression": "TB('1141','期末余额')",
       "sheet_name": "D6-1",
       "formula_type": "auto_calc",
@@ -23,6 +24,7 @@
   "D2": [
     {
       "anchor": "D2-adj-tb-amount",
+      "label": "试算平衡表数（期末）",
       "expression": "TB('1122','期末余额') - TB('1231-02','期末余额')",
       "sheet_name": "D2-1",
       "formula_type": "auto_calc",
@@ -32,6 +34,7 @@
   "D1": [
     {
       "anchor": "D1-adj-tb-amount",
+      "label": "试算平衡表数（期末）",
       "expression": "TB('1121','期末余额') - TB('1231-01','期末余额')",
       "sheet_name": "D1-1",
       "formula_type": "auto_calc",
@@ -39,6 +42,7 @@
     },
     {
       "anchor": "D1-adj-tb-amount-prior",
+      "label": "试算平衡表数（期初）",
       "expression": "TB('1121','年初余额') - TB('1231-01','年初余额')",
       "sheet_name": "D1-1",
       "formula_type": "auto_calc",
@@ -48,6 +52,7 @@
   "D3": [
     {
       "anchor": "D3-adj-trial-balance-amount",
+      "label": "试算平衡表数（期末）",
       "expression": "TB('2203','期末余额')",
       "sheet_name": "D3-1",
       "formula_type": "auto_calc",
@@ -57,6 +62,7 @@
   "D4": [
     {
       "anchor": "D4-1-adj-tb-6001",
+      "label": "试算平衡表数（主营业务收入 6001）",
       "expression": "TB('6001','本期发生额')",
       "sheet_name": "D4-1",
       "formula_type": "auto_calc",
@@ -64,6 +70,7 @@
     },
     {
       "anchor": "D4-1-adj-tb-6051",
+      "label": "试算平衡表数（其他业务收入 6051）",
       "expression": "TB('6051','本期发生额')",
       "sheet_name": "D4-1",
       "formula_type": "auto_calc",
@@ -77,6 +84,7 @@
   "D7": [
     {
       "anchor": "D7-1-adj-aging-trial-balance-currentAudited",
+      "label": "试算平衡表数（期末）",
       "expression": "TB('2205','期末余额')",
       "sheet_name": "D7-1",
       "formula_type": "auto_calc",

@@ -181,11 +181,11 @@ def test_put_auto_calc_currently_writes_parsed_data_for_d_cycle_anchor(monkeypat
     """
     _disable(monkeypatch)  # 显式关闭（.env 可能已设为 True，不依赖默认值）
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     calls = _patch_save_path(monkeypatch, saved=saved, evaluated=98765.43)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
     body = router_mod.FormulaSaveRequest(
-        sheet_name="D6-1", target_cell="D6-1-tb-amount",
+        sheet_name="D6-1", target_cell="D6-1-note-explanation",
         expression="TB('1141','期末余额')", year=2025,
     )
 
@@ -193,7 +193,7 @@ def test_put_auto_calc_currently_writes_parsed_data_for_d_cycle_anchor(monkeypat
 
     # 当前：write_cell_to_parsed_data 被调用（写进网格），且 cell_ref = 锚点 target_cell
     assert len(calls) == 1
-    assert calls[0]["cell_ref"] == "D6-1-tb-amount"
+    assert calls[0]["cell_ref"] == "D6-1-note-explanation"
     assert calls[0]["sheet_name"] == "D6-1"
     # 响应含 evaluated_value（str 化）
     assert resp["evaluated_value"] == str(98765.43)
@@ -211,12 +211,12 @@ def test_put_auto_calc_dcycle_anchor_flag_gated_parsed_data_write(monkeypatch):
     """
     # 主开关关：D-cycle 锚点仍写 parsed_data（零回归）
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp)
+    saved = _saved_formula("D6-1-note-explanation", wp=wp)
     calls_off = _patch_save_path(monkeypatch, saved=saved)
     _disable(monkeypatch)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
     body = router_mod.FormulaSaveRequest(
-        sheet_name="D6-1", target_cell="D6-1-tb-amount",
+        sheet_name="D6-1", target_cell="D6-1-note-explanation",
         expression="TB('1141','期末余额')", year=2025,
     )
     _run(router_mod.save_formula(wp.id, body, db=db, user=_user()))
@@ -224,7 +224,7 @@ def test_put_auto_calc_dcycle_anchor_flag_gated_parsed_data_write(monkeypatch):
 
     # 主开关开：D-cycle 锚点跳过 parsed_data 写（决策1 / Property 1）
     wp2 = _wp()
-    saved2 = _saved_formula("D6-1-tb-amount", wp=wp2)
+    saved2 = _saved_formula("D6-1-note-explanation", wp=wp2)
     calls_on = _patch_save_path(monkeypatch, saved=saved2)
     _enable(monkeypatch)
     db2 = _FakeSession(wp=wp2, wp_code="D6", user_formulas=[])
@@ -235,11 +235,11 @@ def test_put_auto_calc_dcycle_anchor_flag_gated_parsed_data_write(monkeypatch):
 def test_put_logic_check_does_not_write_parsed_data(monkeypatch):
     """基线：logic_check 类型不改值（不写网格），且响应无 evaluated_value（零回归护栏）。"""
     wp = _wp()
-    saved = _saved_formula("D6-1-tb-amount", wp=wp, formula_type="logic_check")
+    saved = _saved_formula("D6-1-note-explanation", wp=wp, formula_type="logic_check")
     calls = _patch_save_path(monkeypatch, saved=saved)
     db = _FakeSession(wp=wp, wp_code="D6", user_formulas=[])
     body = router_mod.FormulaSaveRequest(
-        sheet_name="D6-1", target_cell="D6-1-tb-amount",
+        sheet_name="D6-1", target_cell="D6-1-note-explanation",
         expression="TB('1141','期末余额')", year=2025,
         formula_type="logic_check",
     )

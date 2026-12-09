@@ -69,6 +69,7 @@ from app.services.d_cycle_extraction.presets import (
 from app.services.d_cycle_extraction.tier_a_seed import seed_tier_a_reconciliation
 from app.services.wp_formula_eval_service import _resolve_tb
 from app.services.wp_parsed_data_service import format_cell_display_value
+from tests.d_cycle_extraction._push_doubles import patch_effective_push
 
 
 def _run(coro):
@@ -79,13 +80,14 @@ def _run(coro):
 # 生成式策略常量（confirmed 已登记锚点，非臆造）
 # ---------------------------------------------------------------------------
 
-# 确认已登记的 D-cycle 锚点（is_known_anchor True）——供 P1/P3/P12 保存路径
+# 确认已登记的 D-cycle 锚点（is_known_anchor True）——供 P1/P3/P12 保存路径。
+# 试算平衡表数锚点由公式推送独占、保存即 409（spec d1-formula-management-and-save-integrity-closure R2.2），
+# 不在此列。
 _KNOWN_ANCHORS = [
-    ("D6", "D6-1-tb-amount"),
     ("D6", "D6-1-note-conclusion"),
     ("D6", "D6-1-note-explanation"),
     ("D6", "D6-2-rows"),
-    ("D2", "D2-adj-tb-amount"),
+    ("D2", "D2-adj-total-aje"),
     ("D2", "D2-detail-rows"),
 ]
 
@@ -444,7 +446,8 @@ def test_pbt_p5_get_tier_a_value_single_fail_open(monkeypatch, fail_flags, value
     monkeypatch.setattr(settings, "D_CYCLE_FOUR_TABLE_EXTRACTION_ENABLED", True)
     # 每条锚点唯一（用 index 拼 note 锚点变体，均为 D6 已登记？——用固定两个已知 + 其余复用
     # tb-amount 表达式区分 fail/success 靠表达式内嵌标记）
-    anchors = ["D6-1-tb-amount", "D6-1-note-conclusion", "D6-1-note-explanation", "D6-2-rows"]
+    # 不含推送独占的 D6-1-tb-amount：它的表达式按推送规则替换（见 test_tier_a_push_ownership.py）
+    anchors = ["D6-1-adj-block1-rowKeys", "D6-1-note-conclusion", "D6-1-note-explanation", "D6-2-rows"]
     bindings = []
     fail_exprs = set()
     for i, fail in enumerate(fail_flags):
@@ -602,6 +605,8 @@ def test_pbt_p6_render_seed_manual_priority_correct_field(
         "anchor": anchor, "expression": "TB('x','期末余额')",
         "source": SOURCE_DISABLED if disabled else SOURCE_PRESET, "tier": "A",
     }
+    # 推送独占锚点的停用以推送规则状态为准（spec d1-formula-management-and-save-integrity-closure R2）
+    patch_effective_push(monkeypatch, wp_code=wp_code, anchor=anchor, status="invalid" if disabled else None)
     snap: dict = {}
     if persisted:
         snap[anchor] = {field: "999999", "conclusion": "keep", "remark": "999999"}

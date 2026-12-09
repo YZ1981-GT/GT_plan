@@ -39,6 +39,7 @@ from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
     SOURCE_PRESET,
 )
+from tests.d_cycle_extraction._push_doubles import patch_effective_push
 
 # (module, wp_code, anchor, expression, has_project_tb_amount)
 _CYCLES = [
@@ -258,8 +259,12 @@ def test_empty_persisted_value_gets_seeded(monkeypatch, module, wp_code, anchor,
 
 @pytest.mark.parametrize("module,wp_code,anchor,expr,has_tb", _CYCLES)
 def test_disabled_binding_not_seeded(monkeypatch, module, wp_code, anchor, expr, has_tb):
-    """source=disabled 的绑定 → 不 seed 该锚点（R3.3）。"""
+    """source=disabled 的绑定 → 不 seed 该锚点（R3.3）。
+
+    推送独占锚点的停用以推送规则为准（底稿侧停用被推送公式覆盖），故同时把推送规则置为失效。
+    """
     _enable(monkeypatch, module)
+    patch_effective_push(monkeypatch, wp_code=wp_code, anchor=anchor, status="invalid")
     _mock_resolver(
         monkeypatch, module, [_binding(anchor, expr, source=SOURCE_DISABLED, wp_code=wp_code)]
     )

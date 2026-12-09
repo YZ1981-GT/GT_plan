@@ -250,13 +250,29 @@ def test_property7_default_preset_equiv_tb_amount(monkeypatch):
     assert seed_val == str(tb_amount), "默认预设 seed 与 tb_amount 口径一致（默认行为不变）"
 
 
-def test_edited_custom_formula_takes_effect(monkeypatch):
-    """编辑即生效：用户 custom 公式 TB('1141','年初余额') → seed 按新公式取期初余额。"""
+def test_wp_custom_formula_does_not_override_push_owned_anchor(monkeypatch):
+    """底稿公式改写对推送独占锚点无效：seed 仍按推送规则求值（推送值落库后同样以推送为准）。
+
+    原用例「编辑即生效」只在推送从未写过该格时成立；推送写过后 seed 手工优先跳过、推送用自己的
+    表达式 ⇒ 改了不生效。改为推送是唯一来源（spec d1-formula-management-and-save-integrity-closure R2）。
+    """
     _enable(monkeypatch)
     _reset_presets(monkeypatch)
     _patch_filters(monkeypatch)
     user = [_user_formula(_ANCHOR, expression="TB('1141','年初余额')")]
     result = _run(d6.render(_ctx(_session(user_formulas=user))))
+    assert result["responses_snapshot"][_ANCHOR]["remark"] == "98765.43"
+
+
+def test_push_rule_rewrite_takes_effect_in_seed(monkeypatch):
+    """在「公式推送」页改写（本项目有效推送公式）→ seed 按改写后的公式取数。"""
+    from tests.d_cycle_extraction._push_doubles import patch_effective_push
+
+    _enable(monkeypatch)
+    _reset_presets(monkeypatch)
+    _patch_filters(monkeypatch)
+    patch_effective_push(monkeypatch, wp_code="D6", anchor=_ANCHOR, expression="TB('1141','年初余额')")
+    result = _run(d6.render(_ctx(_session())))
     # 年初余额 → opening_balance = 12345.67
     assert result["responses_snapshot"][_ANCHOR]["remark"] == "12345.67"
 
@@ -294,13 +310,18 @@ def test_empty_persisted_value_gets_seeded(monkeypatch):
 
 
 def test_property_disabled_binding_not_seeded(monkeypatch):
-    """user 禁用绑定（category=__disabled__）→ 不 seed 该锚点。"""
+    """推送规则失效（status≠active）→ 不 seed 该锚点（R3.3）；底稿侧停用对推送独占锚点无效。"""
+    from tests.d_cycle_extraction._push_doubles import patch_effective_push
+
     _enable(monkeypatch)
     _reset_presets(monkeypatch)
     _patch_filters(monkeypatch)
     user = [_user_formula(_ANCHOR, expression="", category="__disabled__")]
-    result = _run(d6.render(_ctx(_session(user_formulas=user))))
-    assert _ANCHOR not in result["responses_snapshot"], "disabled 绑定不 seed（R3.3）"
+    seeded = _run(d6.render(_ctx(_session(user_formulas=user))))
+    assert seeded["responses_snapshot"][_ANCHOR]["remark"] == "98765.43", "底稿侧停用不影响推送独占锚点"
+    patch_effective_push(monkeypatch, wp_code="D6", anchor=_ANCHOR, status="invalid")
+    result = _run(d6.render(_ctx(_session())))
+    assert _ANCHOR not in result["responses_snapshot"], "推送规则失效 ⇒ 不 seed（R3.3）"
 
 
 # ---------------------------------------------------------------------------

@@ -18,6 +18,7 @@ import logging
 import sqlalchemy as sa
 
 from app.core.config import settings
+from app.services.checklist_response_cas import checklist_snapshot_entry
 from app.services.d_cycle_extraction.d1_account_resolver import (
     D1AccountCodes,
     resolve_d1_account_codes,
@@ -132,18 +133,17 @@ async def render(ctx: RenderContext) -> dict | None:
     try:
         result = await db.execute(
             sa.text(
-                "SELECT item_id, conclusion, remark "
+                "SELECT item_id, conclusion, remark, updated_at "
                 "FROM checklist_responses WHERE wp_id = :wp_id "
                 "AND item_id LIKE 'D1-%' "
                 "LIMIT 1000"
             ),
             {"wp_id": str(wp_id)},
         )
+        # 带 version：前端保存走严格版本校验（spec d1-formula-management-and-save-integrity-closure R3），
+        # 快照不带版本 ⇒ 库里已有的行一保存就 428
         for row in result.fetchall():
-            responses_snapshot[row.item_id] = {
-                "conclusion": row.conclusion or "",
-                "remark": row.remark or "",
-            }
+            responses_snapshot[row.item_id] = checklist_snapshot_entry(row)
     except Exception as e:  # noqa: BLE001
         logger.warning("D1 render: checklist_responses 查询失败 wp_id=%s: %s", wp_id, e)
 

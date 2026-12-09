@@ -112,6 +112,7 @@ def _normalize_preset_entry(wp_code: str, entry: Any) -> dict | None:
         "expression": expression,
         "formula_type": str(entry.get("formula_type") or "auto_calc").strip(),
         "description": str(entry.get("description") or "").strip(),
+        "label": str(entry.get("label") or "").strip(),
         "source": SOURCE_PRESET,
         "tier": "A",
     }
@@ -259,6 +260,63 @@ async def resolve_effective(
     )
 
 
+# ─── 推送独占锚点（spec d1-formula-management-and-save-integrity-closure R2）──────────
+#
+# 全部 Tier A 锚点（试算平衡表数核对标量）都是公式推送 system 规则的独占键：推送值落库后
+# render 种子「手工优先」跳过、推送用自己的表达式 ⇒ 在底稿节点改 Tier A 公式不生效。
+# 这里把这类锚点的表达式换成本项目**有效**推送公式（含全局 / 本项目改写）并标只读，
+# GET 显示与 render 种子同口径；改写入口只有「公式推送」页。
+
+SOURCE_PUSH = "push"
+
+
+def push_owned_rule_id(wp_code: str | None, anchor: str) -> str | None:
+    """该锚点由哪条推送规则（来源为公式）写入；不是推送独占锚点 → None。``wp_code=None`` = 任一底稿。"""
+    from app.services.formula_push.engine import load_push_rules
+
+    for rule in load_push_rules():
+        t = rule.target
+        if (wp_code is None or rule.wp_code == wp_code) and t.domain == "workpaper" and t.item_id == anchor \
+                and rule.source.kind == "formula":
+            return rule.rule_id
+    return None
+
+
+async def apply_push_ownership(db: AsyncSession, project_id: UUID | str, wp_code: str,
+                               bindings: list[dict]) -> list[dict]:
+    """对 :func:`resolve_effective` 的结果套推送独占：独占锚点换成本项目有效推送公式并标只读。
+
+    GET 公式列表与 render 种子都在 ``resolve_effective`` 之后调用本函数（同一口径）；
+    非独占锚点原样返回。规则停用 / 失效 ⇒ ``source=disabled``（种子跳过、GET 不求值）。
+    """
+    effective = {b.get("anchor"): b for b in bindings}
+    owned = {a: rid for a in effective if a and (rid := push_owned_rule_id(wp_code, a))}
+    if not owned:
+        return list(bindings)
+    by_id: dict[str, Any] = {}
+    try:
+        from app.services.formula_settings.push_settings import effective_push_rules
+
+        rules, _ = await effective_push_rules(db, _as_uuid(project_id))
+        by_id = {r.rule_id: r for r in rules}
+    except Exception as e:  # noqa: BLE001 — 读有效定义失败：按规则清单（系统预设）显示，仍只读
+        logger.warning("d_cycle 推送有效公式读取失败（按系统预设显示）: %s", e)
+        from app.services.formula_push.engine import load_push_rules
+
+        by_id = {r.rule_id: r for r in load_push_rules()}
+    for anchor, rid in owned.items():
+        b = dict(effective[anchor])
+        rule = by_id.get(rid)
+        active = rule is not None and rule.status == "active"
+        b.update(
+            expression=(rule.source.expression or "").strip() if rule is not None else b.get("expression", ""),
+            source=SOURCE_PUSH if active else SOURCE_DISABLED,
+            readonly=True, push_rule_id=rid, push_status=rule.status if rule is not None else "missing",
+        )
+        effective[anchor] = b
+    return [effective[b.get("anchor")] for b in bindings]
+
+
 def _as_uuid(value: UUID | str) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
 
@@ -281,7 +339,7 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
             "sheet_name": "D6-1",
             "anchor": "D6-1-tb-amount",
             "description": (
-                "审定表 TB↔审定核对行 ← Tier A 可编辑公式 TB('1141','期末余额')（1141 合同"
+                "审定表 TB↔审定核对行 ← 公式推送规则写入的 TB('1141','期末余额')（1141 合同"
                 "资产总额）。🔴 2026-08-01 科目码纠正：原登记 TB('1402','期末余额') —— 1402 是"
                 "**在途物资**（存货类，属 F2 循环），活体实证该码有 12 行/136,268.13 数据"
                 "→ 错误预设会把存货的钱当合同资产带进审定表（不是恒空，是显示错数）。"
@@ -338,7 +396,7 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
                 "审定表分类行（单项计提/账龄组合/客户类型组合）未审数**不从四表库填**："
                 "TB 1122 只有科目总额、无信用风险组合维度（宁缺勿造 R3.4）→ 分类未审由"
                 "D2-2 明细按信用风险组合方式 SUMIF 聚合派生。可从四表库干净取的仅"
-                "D2-adj-tb-amount，已作 Tier A 可编辑公式**净额口径**"
+                "D2-adj-tb-amount，由公式推送规则写入，**净额口径**"
                 "TB('1122','期末余额') - TB('1231-02','期末余额')（原值 1122 − 坏账准备"
                 "1231-02；🔴 2026-08-01 由原值口径修正：源模板 审定表D2-1 被比较项是"
                 "「三、应收账款净值」合计 A27，report_config BS-006 soe_standalone 同口径，"
@@ -435,8 +493,8 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
             "sheet_name": "D1-1",
             "anchor": "D1-adj-tb-amount",
             "description": (
-                "审定表 TB↔审定净值核对行 ← Tier A 可编辑公式 TB('1121','期末余额')（1121 总额，"
-                "trial_balance 审定口径）；供审计师核对审定净值合计与试算平衡表数差异。"
+                "审定表 TB↔审定净值核对行 ← 公式推送规则 D1.adj_tb_amount（期初 D1.adj_tb_amount_prior）写入，"
+                "净额口径 TB('1121','期末余额') − TB('1231-01','期末余额')；在「公式推送」页改写。"
             ),
         },
         {
@@ -479,7 +537,7 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
                 "二、按账龄段）未审数**不从四表库填**：TB 2203 只有科目总额、无「性质/账龄」"
                 "组合维度（宁缺勿造 R3.4）→ 分类未审由 D3-2 明细（D3-det-rows）SUMIF 聚合派生。"
                 "可从四表库干净取的仅 D3-adj-trial-balance-amount（2203 总额，TB↔账龄合计核对"
-                "标量），已作 Tier A 可编辑公式 TB('2203','期末余额')。"
+                "标量），由公式推送规则写入 TB('2203','期末余额')（「公式推送」页改写）。"
             ),
         },
     ],
@@ -503,8 +561,8 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
                 "审定表主营/其他收入明细行（按产品/项目）未审数**不从四表库填**：TB 6001/6051"
                 "只有科目总额、无产品/项目维度（宁缺勿造 R3.4）→ 明细行由 D4-2/D4-3 明细"
                 "SUMIF 聚合派生。可从四表库干净取的仅 D4-1-adj-tb-6001/D4-1-adj-tb-6051"
-                "（6001 主营/6051 其他审定发生额，TB↔审定小计核对标量），已作 Tier A 可编辑"
-                "公式 TB('6001','审定数')/TB('6051','审定数')。"
+                "（6001 主营/6051 其他审定发生额，TB↔审定小计核对标量），由公式推送规则写入"
+                "TB('6001','审定数')/TB('6051','审定数')。"
                 "锚点键 = 前端新模型 rowsItemId(D4_ADJ_ROWS_SPEC)=`D4-1-rows`（initRows 首读，"
                 "per-field `D4-1-{rowId}-{field}`）；旧整行 JSON 键 `D4-1-adj-rows` 仅前端 "
                 "migrateLegacyD4Rows 迁移读兼容，不再作后端主键（Task 8 对齐）。"
@@ -568,7 +626,7 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
                 "组合维度（宁缺勿造 R3.4）→ 分类未审由 D7-2 明细（D7-2-rows）SUMIF 聚合派生"
                 "（useD7Adjudication natAgg/agingByKey）。可从四表库干净取的仅"
                 " D7-1-adj-aging-trial-balance-currentAudited（2205 总额，试算平衡表数核对标量），"
-                "已作 Tier A 可编辑公式 TB('2205','期末余额')。"
+                "由公式推送规则写入 TB('2205','期末余额')（「公式推送」页改写）。"
             ),
         },
     ],
