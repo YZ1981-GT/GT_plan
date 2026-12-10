@@ -589,14 +589,13 @@ export function buildD2SyncPayload(
           aging: str(r.aging),
           loss_rate: num(r.lossRate),
         })),
-        {
-          label: DISCLOSURE_TOTAL_LABEL,
-          end_amount: individuals.reduce((s, r) => s + num(r.endAmount), 0),
-          provision: individuals.reduce((s, r) => s + num(r.provision), 0),
-          aging: '',
-          loss_rate: 0,
-          is_total: true,
-        },
+        (() => {
+          const book = individuals.reduce((s, r) => s + num(r.endAmount), 0)
+          const prov = individuals.reduce((s, r) => s + num(r.provision), 0)
+          // 合计行计提比例按合计两格算（原先写死 0，附注合计行比例恒为 0.00）
+          return { label: DISCLOSURE_TOTAL_LABEL, end_amount: book, provision: prov, aging: '',
+            loss_rate: book !== 0 ? (prov / book) * 100 : 0, is_total: true }
+        })(),
       ],
       INDIVIDUAL_COLUMNS_SOE,
     )
