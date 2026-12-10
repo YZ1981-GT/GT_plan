@@ -1,0 +1,2651 @@
+{
+ "version": 1,
+ "_doc": "调整分录行明细维度登记表（spec adjustment-detail-dimensions）。按科目码前缀（最长前缀优先）登记所属底稿与需要的维度；维度键只用 counterparty / item / category / aging / classification；sources：aux=四表辅助账名称、aging=项目账龄配置（subject 为账龄科目）、fixed=固定选项、wp_rows=底稿明细行已有值（item_id + field）。选项只是候选，允许录入列表外的值。加载 backend/app/services/adjustment_detail_dims.py，守卫 backend/tests/test_adjustment_detail_dims_registry.py。",
+ "entries": [
+  {
+   "prefix": "1121",
+   "wp_code": "D1",
+   "label": "应收票据",
+   "dims": [
+    {
+     "key": "category",
+     "label": "票据种类",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "银行承兑汇票",
+        "商业承兑汇票",
+        "财务公司承兑汇票"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D1-cat-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "counterparty",
+     "label": "出票人 / 客户",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D1-cust-rows",
+       "field": "customerName"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1231-01",
+   "wp_code": "D1",
+   "label": "坏账准备-应收票据",
+   "dims": [
+    {
+     "key": "category",
+     "label": "票据种类",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "银行承兑汇票",
+        "商业承兑汇票",
+        "财务公司承兑汇票"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D1-cat-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "counterparty",
+     "label": "出票人 / 客户",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1122",
+   "wp_code": "D2",
+   "label": "应收账款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D2-detail-rows",
+       "field": "customerName"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "信用风险组合",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "账龄组合",
+        "客户类型组合"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "D2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1231-02",
+   "wp_code": "D2",
+   "label": "坏账准备-应收账款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户（单项计提）",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D2-detail-rows",
+       "field": "customerName"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "账龄组合",
+        "客户类型组合"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段（账龄组合）",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "D2"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "客户类型（客户类型组合）",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D2-bd-customer-rows",
+       "field": "label"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2203",
+   "wp_code": "D3",
+   "label": "预收款项",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D3-det-rows",
+       "field": "customerName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D3-det-rows",
+       "field": "nature"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "D3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6001",
+   "wp_code": "D4",
+   "label": "主营业务收入",
+   "dims": [
+    {
+     "key": "category",
+     "label": "收入类别",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6051",
+   "wp_code": "D4",
+   "label": "其他业务收入",
+   "dims": [
+    {
+     "key": "category",
+     "label": "收入类别",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1124",
+   "wp_code": "D5",
+   "label": "应收款项融资",
+   "dims": [
+    {
+     "key": "category",
+     "label": "票据种类",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "银行承兑汇票",
+        "商业承兑汇票",
+        "财务公司承兑汇票"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "counterparty",
+     "label": "出票人 / 客户",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1141",
+   "wp_code": "D6",
+   "label": "合同资产",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D6-3-rows",
+       "field": "customerName"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "合同",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1231-05",
+   "wp_code": "D6",
+   "label": "合同资产减值准备",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2205",
+   "wp_code": "D7",
+   "label": "合同负债",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "客户",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D7-2-rows",
+       "field": "customerName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D7-2-rows",
+       "field": "nature"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "D7"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1001",
+   "wp_code": "E1",
+   "label": "库存现金",
+   "dims": [
+    {
+     "key": "item",
+     "label": "账户",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "开户银行",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1002",
+   "wp_code": "E1",
+   "label": "银行存款",
+   "dims": [
+    {
+     "key": "item",
+     "label": "账户",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "开户银行",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1012",
+   "wp_code": "E1",
+   "label": "其他货币资金",
+   "dims": [
+    {
+     "key": "item",
+     "label": "账户",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "开户银行",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1123",
+   "wp_code": "F1",
+   "label": "预付款项",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "供应商",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "F1-det-rows",
+       "field": "supplierName"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "F1"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1231-04",
+   "wp_code": "F1",
+   "label": "坏账准备-预付款项",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "供应商",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1401",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1402",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1403",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1404",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1405",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1406",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1407",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1408",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1409",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1411",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1416",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1421",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1431",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1441",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1451",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1452",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1461",
+   "wp_code": "F2",
+   "label": "存货",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1471",
+   "wp_code": "F2",
+   "label": "存货跌价准备",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1472",
+   "wp_code": "F2",
+   "label": "合同履约成本减值准备",
+   "dims": [
+    {
+     "key": "category",
+     "label": "存货类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "原材料",
+        "在产品",
+        "库存商品",
+        "周转材料",
+        "委托加工物资",
+        "发出商品",
+        "合同履约成本",
+        "消耗性生物资产"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "存货项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2201",
+   "wp_code": "F3",
+   "label": "应付票据",
+   "dims": [
+    {
+     "key": "category",
+     "label": "票据种类",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "银行承兑汇票",
+        "商业承兑汇票",
+        "财务公司承兑汇票"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "counterparty",
+     "label": "收款人 / 供应商",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2202",
+   "wp_code": "F4",
+   "label": "应付账款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "供应商",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "F4-2-rows",
+       "field": "supplierName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": []
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "F4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6401",
+   "wp_code": "F5",
+   "label": "主营业务成本",
+   "dims": [
+    {
+     "key": "category",
+     "label": "成本类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6402",
+   "wp_code": "F5",
+   "label": "其他业务成本",
+   "dims": [
+    {
+     "key": "category",
+     "label": "成本类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1101",
+   "wp_code": "G1",
+   "label": "交易性金融资产",
+   "dims": [
+    {
+     "key": "item",
+     "label": "投资项目",
+     "sources": []
+    },
+    {
+     "key": "category",
+     "label": "金融资产类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1132",
+   "wp_code": "G2",
+   "label": "应收利息",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "债务人",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "G2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1131",
+   "wp_code": "G3",
+   "label": "应收股利",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "被投资单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1504",
+   "wp_code": "G4",
+   "label": "债权投资",
+   "dims": [
+    {
+     "key": "item",
+     "label": "债券项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1531",
+   "wp_code": "G5",
+   "label": "长期应收款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "债务人",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "G5-4-rows",
+       "field": "debtorName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": []
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "G5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1506",
+   "wp_code": "G6",
+   "label": "其他债权投资",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1511",
+   "wp_code": "G7",
+   "label": "长期股权投资",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "被投资单位",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "G7-2-rows",
+       "field": "investeeName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "投资类型",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "对子公司投资",
+        "对合营企业投资",
+        "对联营企业投资"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1512",
+   "wp_code": "G7",
+   "label": "长期股权投资减值准备",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "被投资单位",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "G7-2-rows",
+       "field": "investeeName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "投资类型",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "对子公司投资",
+        "对合营企业投资",
+        "对联营企业投资"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1507",
+   "wp_code": "G8",
+   "label": "其他权益工具投资",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "被投资单位",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "G8-detail-rows",
+       "field": "investeeName"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1519",
+   "wp_code": "G9",
+   "label": "其他非流动金融资产",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2101",
+   "wp_code": "G10",
+   "label": "交易性金融负债",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    },
+    {
+     "key": "category",
+     "label": "分类",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6111",
+   "wp_code": "G11",
+   "label": "投资收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "收益来源",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "被投资单位",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6103",
+   "wp_code": "G12",
+   "label": "净敞口套期收益",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6101",
+   "wp_code": "G13",
+   "label": "公允价值变动收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "产生来源",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6702",
+   "wp_code": "G14",
+   "label": "信用减值损失",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1601",
+   "wp_code": "H1",
+   "label": "固定资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "房屋及建筑物",
+        "机器设备",
+        "运输设备",
+        "办公设备",
+        "其他设备"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "H1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1602",
+   "wp_code": "H1",
+   "label": "累计折旧",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "房屋及建筑物",
+        "机器设备",
+        "运输设备",
+        "办公设备",
+        "其他设备"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "H1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1603",
+   "wp_code": "H1",
+   "label": "固定资产减值准备",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "房屋及建筑物",
+        "机器设备",
+        "运输设备",
+        "办公设备",
+        "其他设备"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "H1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1604",
+   "wp_code": "H2",
+   "label": "在建工程",
+   "dims": [
+    {
+     "key": "item",
+     "label": "工程项目",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "H2-2-rows",
+       "field": "projectName"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1521",
+   "wp_code": "H3",
+   "label": "投资性房地产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "房屋、建筑物",
+        "土地使用权"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1605",
+   "wp_code": "H4",
+   "label": "工程物资",
+   "dims": [
+    {
+     "key": "category",
+     "label": "物资类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1631",
+   "wp_code": "H5",
+   "label": "油气资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1606",
+   "wp_code": "H6",
+   "label": "固定资产清理",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1621",
+   "wp_code": "H7",
+   "label": "生产性生物资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1641",
+   "wp_code": "H8",
+   "label": "使用权资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1651",
+   "wp_code": "H8",
+   "label": "使用权资产累计折旧",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2601",
+   "wp_code": "H9",
+   "label": "租赁负债",
+   "dims": [
+    {
+     "key": "item",
+     "label": "租赁项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2651",
+   "wp_code": "H9",
+   "label": "租赁负债",
+   "dims": [
+    {
+     "key": "item",
+     "label": "租赁项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6115",
+   "wp_code": "H10",
+   "label": "资产处置收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1701",
+   "wp_code": "I1",
+   "label": "无形资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "土地使用权",
+        "软件",
+        "专利权",
+        "非专利技术",
+        "商标权",
+        "著作权",
+        "特许权",
+        "其他"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "I1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1702",
+   "wp_code": "I1",
+   "label": "累计摊销",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "土地使用权",
+        "软件",
+        "专利权",
+        "非专利技术",
+        "商标权",
+        "著作权",
+        "特许权",
+        "其他"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "I1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1703",
+   "wp_code": "I1",
+   "label": "无形资产减值准备",
+   "dims": [
+    {
+     "key": "category",
+     "label": "资产类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "土地使用权",
+        "软件",
+        "专利权",
+        "非专利技术",
+        "商标权",
+        "著作权",
+        "特许权",
+        "其他"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "I1-2-rows",
+       "field": "category"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "资产名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1704",
+   "wp_code": "I2",
+   "label": "开发支出",
+   "dims": [
+    {
+     "key": "item",
+     "label": "研发项目",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "I2-2-rows",
+       "field": "projectName"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1711",
+   "wp_code": "I3",
+   "label": "商誉",
+   "dims": [
+    {
+     "key": "item",
+     "label": "被投资单位 / 形成商誉的事项",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "I3-3-rows",
+       "field": "investee"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1801",
+   "wp_code": "I4",
+   "label": "长期待摊费用",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "I4-2-rows",
+       "field": "projectName"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6604",
+   "wp_code": "I6",
+   "label": "研发费用",
+   "dims": [
+    {
+     "key": "category",
+     "label": "费用项目",
+     "sources": []
+    },
+    {
+     "key": "item",
+     "label": "研发项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2211",
+   "wp_code": "J1",
+   "label": "应付职工薪酬",
+   "dims": [
+    {
+     "key": "category",
+     "label": "薪酬类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "短期薪酬",
+        "离职后福利-设定提存计划",
+        "辞退福利",
+        "一年内到期的其他福利"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "J1-3-adjustment-rows",
+       "field": "category"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2705",
+   "wp_code": "J2",
+   "label": "长期应付职工薪酬",
+   "dims": [
+    {
+     "key": "category",
+     "label": "类别",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1221",
+   "wp_code": "K1",
+   "label": "其他应收款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "单位",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "K1-2-detail-rows",
+       "field": "debtorName"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "K1-2-detail-rows",
+       "field": "nature"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "K1"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1231-03",
+   "wp_code": "K1",
+   "label": "坏账准备-其他应收款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "K1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1901",
+   "wp_code": "K2",
+   "label": "其他流动资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2241",
+   "wp_code": "K3",
+   "label": "其他应付款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "单位",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "K3-2-rows",
+       "field": "counterparty"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "款项性质",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "K3-2-rows",
+       "field": "nature"
+      }
+     ]
+    },
+    {
+     "key": "aging",
+     "label": "账龄段",
+     "sources": [
+      {
+       "type": "aging",
+       "subject": "K3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2801",
+   "wp_code": "K5",
+   "label": "预计负债",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1481",
+   "wp_code": "K6",
+   "label": "持有待售资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2401",
+   "wp_code": "K7",
+   "label": "递延收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "与资产相关",
+        "与收益相关"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6601",
+   "wp_code": "K8",
+   "label": "销售费用",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6602",
+   "wp_code": "K9",
+   "label": "管理费用",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6117",
+   "wp_code": "K10",
+   "label": "其他收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6701",
+   "wp_code": "K11",
+   "label": "资产减值损失",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6301",
+   "wp_code": "K12",
+   "label": "营业外收入",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6711",
+   "wp_code": "K13",
+   "label": "营业外支出",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2001",
+   "wp_code": "L1",
+   "label": "短期借款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "贷款单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "借款类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "信用借款",
+        "保证借款",
+        "抵押借款",
+        "质押借款"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2231",
+   "wp_code": "L2",
+   "label": "应付利息",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "贷款单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2501",
+   "wp_code": "L3",
+   "label": "长期借款",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "贷款单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    },
+    {
+     "key": "category",
+     "label": "借款类别",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "信用借款",
+        "保证借款",
+        "抵押借款",
+        "质押借款"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2502",
+   "wp_code": "L4",
+   "label": "应付债券",
+   "dims": [
+    {
+     "key": "item",
+     "label": "债券名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2701",
+   "wp_code": "L5",
+   "label": "长期应付款",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    },
+    {
+     "key": "counterparty",
+     "label": "单位",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2702",
+   "wp_code": "L5",
+   "label": "未确认融资费用",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2711",
+   "wp_code": "L6",
+   "label": "专项应付款",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "6603",
+   "wp_code": "L8",
+   "label": "财务费用",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "2232",
+   "wp_code": "M1",
+   "label": "应付股利",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "股东",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "4001",
+   "wp_code": "M2",
+   "label": "实收资本",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "股东 / 投资者",
+     "sources": [
+      {
+       "type": "aux"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "4201",
+   "wp_code": "M3",
+   "label": "库存股",
+   "dims": [
+    {
+     "key": "item",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "4002",
+   "wp_code": "M4",
+   "label": "资本公积",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "资本溢价（股本溢价）",
+        "其他资本公积"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "4101",
+   "wp_code": "M5",
+   "label": "盈余公积",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "法定盈余公积",
+        "任意盈余公积"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "4104",
+   "wp_code": "M6",
+   "label": "未分配利润",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "4301",
+   "wp_code": "M7",
+   "label": "专项储备",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "4003",
+   "wp_code": "M9",
+   "label": "其他综合收益",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "4401",
+   "wp_code": "M10",
+   "label": "其他权益工具",
+   "dims": [
+    {
+     "key": "item",
+     "label": "工具名称",
+     "sources": []
+    }
+   ]
+  },
+  {
+   "prefix": "1811",
+   "wp_code": "N1",
+   "label": "递延所得税资产",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "N1-2-detail-rows",
+       "field": "category"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2221",
+   "wp_code": "N2",
+   "label": "应交税费",
+   "dims": [
+    {
+     "key": "category",
+     "label": "税种",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "增值税",
+        "消费税",
+        "企业所得税",
+        "个人所得税",
+        "城市维护建设税",
+        "教育费附加",
+        "地方教育附加",
+        "房产税",
+        "城镇土地使用税",
+        "印花税",
+        "车船税",
+        "土地增值税",
+        "资源税",
+        "环境保护税"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "2901",
+   "wp_code": "N3",
+   "label": "递延所得税负债",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "N3-2-rows",
+       "field": "category"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6403",
+   "wp_code": "N4",
+   "label": "税金及附加",
+   "dims": [
+    {
+     "key": "category",
+     "label": "税种",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "增值税",
+        "消费税",
+        "企业所得税",
+        "个人所得税",
+        "城市维护建设税",
+        "教育费附加",
+        "地方教育附加",
+        "房产税",
+        "城镇土地使用税",
+        "印花税",
+        "车船税",
+        "土地增值税",
+        "资源税",
+        "环境保护税"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "N4-2-detail-rows",
+       "field": "taxType"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "6801",
+   "wp_code": "N5",
+   "label": "所得税费用",
+   "dims": [
+    {
+     "key": "category",
+     "label": "项目",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "当期所得税费用",
+        "递延所得税费用"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

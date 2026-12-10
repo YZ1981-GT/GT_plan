@@ -54,6 +54,12 @@ TEMPLATE_COLUMNS: dict[ImportType, list[tuple[str, bool, str, str]]] = {
         ("报表项目", False, "文本(自动联动)", ""),
         ("借方金额", False, "数值", ""),
         ("贷方金额", False, "数值", "100000"),
+        # 明细维度（可选，spec adjustment-detail-dimensions）：把调整推到底稿审定表的具体客户 / 类别 / 账龄段
+        ("往来单位", False, "文本", ""),
+        ("项目", False, "文本", ""),
+        ("类别", False, "文本", ""),
+        ("账龄段", False, "文本", ""),
+        ("计提方式", False, "文本", ""),
     ],
     ImportType.report: [
         ("行次", True, "整数", "1"),
@@ -161,6 +167,10 @@ _ADJ_HEADER_ALIASES: dict[str, str] = {
     "科目名称": "二级科目名称",
     "科目编码": "二级科目编码",
 }
+
+# 明细维度列（可选，spec adjustment-detail-dimensions）：往来单位 / 项目 / 类别 / 账龄段 / 计提方式。
+# 不进 TEMPLATE_COLUMNS（示例行比较按 TEMPLATE_COLUMNS 位置），有这些表头就读出来。
+_ADJ_DIM_COLUMNS: frozenset[str] = frozenset({"往来单位", "项目", "类别", "账龄段", "计提方式"})
 
 # 说明型 sheet（不含数据行）
 _ADJ_SHEET_SKIP_NAMES = {"关注事项", "标准科目库", "项目科目库", "说明", "Sheet1"}
@@ -692,7 +702,7 @@ def parse_import_data(
             if normalized in known_set or name in (
                 "借方科目代码", "借方科目名称", "贷方科目代码", "贷方科目名称",
                 "借方金额", "贷方金额",  # 可能直接含,也属于已知
-            ):
+            ) or (import_type == ImportType.adjustments and name in _ADJ_DIM_COLUMNS):
                 # 旧模板专用字段保留原名供 _import_adjustments 兜底处理
                 col_map[normalized if normalized in known_set else name] = idx
 

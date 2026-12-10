@@ -148,14 +148,7 @@ class AdjustmentService:
             adjustment_type=data.adjustment_type,
             description=data.description,
             entry_group_id=entry_group_id,
-            lines=[AdjustmentGroupLine(
-                standard_account_code=line.standard_account_code,
-                detail_account_code=line.detail_account_code,
-                account_name=line.account_name,
-                report_line_code=line.report_line_code,
-                debit_amount=line.debit_amount,
-                credit_amount=line.credit_amount,
-            ) for line in data.line_items],
+            lines=[AdjustmentGroupLine.from_item(line) for line in data.line_items],
             content_revision=1,
             audit_phase=audit_phase,
             created_by=user_id,
@@ -284,14 +277,7 @@ class AdjustmentService:
                 adjustment_type=adj_type,
                 description=desc,
                 entry_group_id=entry_group_id,
-                lines=[AdjustmentGroupLine(
-                    standard_account_code=line.standard_account_code,
-                    detail_account_code=line.detail_account_code,
-                    account_name=line.account_name,
-                    report_line_code=line.report_line_code,
-                    debit_amount=line.debit_amount,
-                    credit_amount=line.credit_amount,
-                ) for line in data.line_items],
+                lines=[AdjustmentGroupLine.from_item(line) for line in data.line_items],
                 content_revision=new_revision,
                 audit_phase=audit_phase,
                 review_status=ReviewStatus.draft,
@@ -967,6 +953,7 @@ class AdjustmentService:
                 report_line_code=e.report_line_code,
                 debit_amount=e.debit_amount,
                 credit_amount=e.credit_amount,
+                detail_dims=getattr(e, "detail_dims", None) or None,
             )
             for e in entry_rows
         ]

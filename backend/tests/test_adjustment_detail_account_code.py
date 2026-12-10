@@ -120,8 +120,10 @@ def test_p2_import_keeps_level1_normalization_and_persists_detail():
 def test_create_update_persist_detail_code():
     """create_entry / update_entry 均持久化 detail_account_code。"""
     src = _read("app/services/adjustment_service.py")
-    # create / update 两处（循环变量名为 line）
-    assert src.count("detail_account_code=line.detail_account_code") == 2
+    # create / update 两处都经同一个接口行 → 写入行转换（spec adjustment-detail-dimensions 收成 from_item）
+    assert src.count("AdjustmentGroupLine.from_item(line) for line in data.line_items") == 2
+    writer = _read("app/services/adjustment_group_writer.py")
+    assert "detail_account_code=line.detail_account_code" in writer.split("def from_item", 1)[1].split("\n\n", 1)[0]
 
 
 def test_orm_has_detail_account_code_nullable():

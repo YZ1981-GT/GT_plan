@@ -896,6 +896,20 @@ async def get_account_dropdown(
     return [o.model_dump() for o in options]
 
 
+@router.get("/detail-dims")
+async def get_detail_dims(
+    project_id: UUID,
+    account_code: str = Query(..., min_length=1, max_length=40),
+    year: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    """分录行科目需要的明细维度与候选值（spec adjustment-detail-dimensions；候选只是提示，可录列表外的值）。"""
+    from app.services import adjustment_detail_dims
+
+    return await adjustment_detail_dims.options(db, str(project_id), year, account_code)
+
+
 @router.get("/wp-summary/{wp_code}", status_code=410)
 async def get_wp_summary(
     project_id: UUID,
@@ -1201,6 +1215,7 @@ async def export_adjustment_template(
         ("• H 报表项目", f"自动填充 (公式),依据【映射规则】关联到 {template_label} 的报表行"),
         ("• I 借方金额", "正数,与贷方互斥 (同一行只填一个)"),
         ("• J 贷方金额", "正数,与借方互斥 (同一行只填一个)"),
+        ("• K~O 明细维度 (可选)", "往来单位 / 项目 / 类别 / 账龄段 / 计提方式：填了才能把调整推到底稿审定表的具体客户、类别、账龄段"),
         ("", ""),
         ("二、4 列联动机制", "section"),
         ("第一步: 在 E 列下拉选择 二级科目名称 (本项目实际明细科目)", ""),
@@ -1275,6 +1290,8 @@ async def export_adjustment_template(
         "二级科目编码", "二级科目名称",
         "一级科目编码", "一级科目名称", "报表项目",
         "借方金额", "贷方金额",
+        # K~O 明细维度（可选，用于把调整推到底稿审定表 / 明细表的具体行与账龄段）
+        "往来单位", "项目", "类别", "账龄段", "计提方式",
     ]
     header_fill = PatternFill(start_color="F4F0FA", end_color="F4F0FA", fill_type="solid")
     header_font = Font(bold=True, size=11)
@@ -1343,6 +1360,8 @@ async def export_adjustment_template(
         ws.column_dimensions["H"].width = 22   # 报表项目(联动)
         ws.column_dimensions["I"].width = 14   # 借方
         ws.column_dimensions["J"].width = 14   # 贷方
+        for col in "KLMNO":  # 明细维度
+            ws.column_dimensions[col].width = 16
         ws.freeze_panes = "A2"
 
         # ─── 4 列联动公式 (第 2 行起,覆盖示例行 + 全部数据行) ─────
