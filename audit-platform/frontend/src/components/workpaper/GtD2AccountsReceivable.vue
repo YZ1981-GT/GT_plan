@@ -49,6 +49,19 @@
 
       <!-- HTML 结构化视图 -->
       <template v-else>
+      <!-- 后台（公式中枢关联 / 已审批调整带入 / 明细跟随四表）改了本底稿，或保存因版本冲突被拒：只提示，点了才载入 -->
+      <el-alert v-if="pushNotice.notice.value" :type="pushNotice.notice.value.kind === 'conflict' ? 'error' : 'info'"
+        :closable="pushNotice.notice.value.kind !== 'conflict'" show-icon class="d2-unclassified-alert"
+        data-testid="d2-push-notice" @close="pushNotice.dismiss()"
+        :title="pushNotice.notice.value.kind === 'conflict'
+          ? '本底稿已被后台或他人更新，刚才的修改没保存'
+          : `后台已更新本底稿 ${pushNotice.notice.value.itemIds.length} 项数据（调整分录带入 / 明细跟随四表）`">
+        <span>当前页面仍显示打开时的数据；载入后这几项以最新数据为准（其余未保存的修改保留）。</span>
+        <el-button size="small" type="primary" link :loading="pushNotice.reloading.value"
+          @click="pushNotice.loadLatest()">载入最新数据</el-button>
+      </el-alert>
+      <!-- dataEpoch：载入最新数据后各页重挂，重新从数据读一次 -->
+      <div :key="pushNotice.epoch.value" class="d2-tab-body">
       <!-- D2-2 未填「信用风险组合方式」的行不进 D2-1 的 SUMIF 汇总：点名行数与金额，免得 D2-1 合计静默为 0
            （spec writeback-followup-issue-closure R11.2；crossSheet 是普通对象，模板里嵌套 computed 须写 .value） -->
       <el-alert
@@ -232,6 +245,7 @@
         :all-responses="allResponses"
         :is-readonly="isReadonly"
       />
+      </div>
       </template>
     </template>
 
@@ -247,7 +261,8 @@
 /**
  * GtD2AccountsReceivable.vue — D2 应收账款底稿主入口
  */
-import { ref, computed, onMounted, onBeforeUnmount, provide, inject, toRef, defineAsyncComponent, type Ref } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, provide, inject, toRef, watch, defineAsyncComponent, type Ref } from 'vue'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useAgingConfig } from '@/composables/useAgingConfig'
 import { useD2FormData, type ChecklistResponse } from './composables/useD2FormData'
@@ -365,6 +380,16 @@ const runtime = inject(WorkpaperRuntimeContextKey, null)
 const formData = useD2FormData(toRef(props, 'wpId'), toRef(props, 'projectId'), toRef(props, 'htmlData'))
 const allResponses = computed(() => formData.allResponses.value)
 const saving = formData.saving
+// 后台更新本底稿（formula.pushed，含公式中枢关联 / 调整带入）与保存版本冲突：提示 + 只重载被改的条目
+const pushNotice = useLinkagePushNotice({
+  projectId: toRef(props, 'projectId'), wpId: toRef(props, 'wpId'), itemPrefix: 'D2-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
+})
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
 
 /**
  * 项目账龄配置（枚举账龄：3年段 / 5年段 / 自定义）——D2 全部账龄口径的单一真源。
@@ -643,6 +668,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('d2:save-items', handleD2SaveItems)
+  pushNotice.close()
   void formData.flushPendingSave().catch(() => undefined)
 })
 

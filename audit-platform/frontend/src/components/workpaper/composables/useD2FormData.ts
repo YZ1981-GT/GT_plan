@@ -67,6 +67,8 @@ export function useD2FormData(wpId: Ref<string>, projectId?: Ref<string>, htmlDa
   const allResponses = persistence.responses
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存被 CAS 拒（409 / 428）的条目；宿主提示载入最新数据后清空 */
+  const conflictItems = ref<string[]>([])
 
   // ─── 试算表参考数（D2-2↔TB 原值核对 + 锚点回退种子共用一次取数）──────────
 
@@ -157,7 +159,12 @@ export function useD2FormData(wpId: Ref<string>, projectId?: Ref<string>, htmlDa
       await Promise.all(items.map((item) => persistence.save(item.item_id, item)))
     } catch (err: any) {
       const msg = err?.message || ''
-      if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
+      const status = err?.response?.status
+      if (status === 409 || status === 428) {
+        // 版本冲突：后台（公式中枢关联 / 调整带入）或他人先改过 ⇒ 重试也是同样结果，必须载入最新后重做
+        conflictItems.value = [...new Set([...conflictItems.value, ...items.map((i) => i.item_id)])]
+        ElMessage.warning('本底稿已被后台或他人更新，这次修改没保存；请点页面上方「载入最新数据」后重做')
+      } else if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
         ElMessage.error('保存失败，请稍后重试')
       }
       throw err
@@ -257,6 +264,8 @@ export function useD2FormData(wpId: Ref<string>, projectId?: Ref<string>, htmlDa
     loadTbReference,
     stateOf: persistence.stateOf,
     cancelPendingSave: persistence.cancel,
+    reloadItems: persistence.reloadItems,
+    conflictItems,
   }
 }
 
