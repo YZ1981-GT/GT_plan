@@ -27,7 +27,17 @@ export interface AdjudicationAdjMatch {
   net: number
   /** 命中的科目名（用于目标分类行的智能猜测） */
   accountNames: string[]
+  /**
+   * 匹配项键：一个分录组的命中行按明细维度拆成几项（同维度的行合并），各项分别选目标行；
+   * 只有一项时 = 分录组 id（旧调用方按组 id 记目标的写法不变）。
+   */
+  key?: string
+  /** 这一项的明细维度（往来单位 / 项目 / 类别 / 账龄段 / 计提方式；分录行没带为空） */
+  dims?: Partial<Record<'counterparty' | 'item' | 'category' | 'aging' | 'classification', string>>
 }
+
+/** 带入时按维度找目标行的优先级（与后端 adjustment_detail_dims.DIM_KEYS 同序） */
+export const DIM_MATCH_ORDER = ['counterparty', 'item', 'category', 'aging', 'classification'] as const
 
 /**
  * 归一 `Ref | getter | 值` 三形态。
@@ -78,28 +88,35 @@ export function useAdjudicationAdjustmentPull(opts: UseAdjudicationAdjustmentPul
       const items: any[] = Array.isArray(data) ? data : (data?.items || [])
       const out: AdjudicationAdjMatch[] = []
       for (const g of items) {
-        let debit = 0
-        let credit = 0
-        const names: string[] = []
+        // 命中科目的行按明细维度分组（同维度合并），各组分别成一个匹配项
+        const parts = new Map<string, { debit: number; credit: number; names: string[]; dims: AdjudicationAdjMatch['dims'] }>()
         for (const li of (g.line_items || [])) {
           const code = String(li.standard_account_code || '')
           if (code && prefixes.some((p) => code.startsWith(p))) {
-            debit += Number(li.debit_amount) || 0
-            credit += Number(li.credit_amount) || 0
-            if (li.account_name) names.push(String(li.account_name))
+            const dims = cleanMatchDims(li.detail_dims)
+            const sig = JSON.stringify(dims)
+            const part = parts.get(sig) ?? { debit: 0, credit: 0, names: [], dims }
+            part.debit += Number(li.debit_amount) || 0
+            part.credit += Number(li.credit_amount) || 0
+            if (li.account_name) part.names.push(String(li.account_name))
+            parts.set(sig, part)
           }
         }
-        if (debit === 0 && credit === 0) continue
-        const net = direction === 'debit' ? debit - credit : credit - debit
-        out.push({
-          entry_group_id: g.entry_group_id,
-          adjustment_no: g.adjustment_no,
-          description: g.description,
-          adjustment_type: String(g.adjustment_type || 'aje').toLowerCase() === 'rje' ? 'rje' : 'aje',
-          source_wp_code: g.source_ref ? String(g.source_ref).split(':')[0] : undefined,
-          origin: g.origin,
-          net: Math.round(net * 100) / 100,
-          accountNames: names,
+        const kept = [...parts.values()].filter((p) => p.debit !== 0 || p.credit !== 0)
+        kept.forEach((part, i) => {
+          const net = direction === 'debit' ? part.debit - part.credit : part.credit - part.debit
+          out.push({
+            entry_group_id: g.entry_group_id,
+            adjustment_no: g.adjustment_no,
+            description: g.description,
+            adjustment_type: String(g.adjustment_type || 'aje').toLowerCase() === 'rje' ? 'rje' : 'aje',
+            source_wp_code: g.source_ref ? String(g.source_ref).split(':')[0] : undefined,
+            origin: g.origin,
+            net: Math.round(net * 100) / 100,
+            accountNames: part.names,
+            key: kept.length > 1 ? `${g.entry_group_id}#${i + 1}` : g.entry_group_id,
+            dims: part.dims,
+          })
         })
       }
       matches.value = out
@@ -111,6 +128,43 @@ export function useAdjudicationAdjustmentPull(opts: UseAdjudicationAdjustmentPul
   }
 
   return { matches, loading, load }
+}
+
+/** 分录行明细维度只留五个固定键的非空值（同维度的行合并成一项） */
+function cleanMatchDims(raw: unknown): AdjudicationAdjMatch['dims'] {
+  const out: Record<string, string> = {}
+  if (raw && typeof raw === 'object') {
+    for (const key of DIM_MATCH_ORDER) {
+      const text = String((raw as Record<string, unknown>)[key] ?? '').trim()
+      if (text) out[key] = text
+    }
+  }
+  return out
+}
+
+const normName = (s: unknown) => String(s ?? '').replace(/[\s\u3000]/g, '')
+
+/**
+ * 定目标行：分录行带了明细维度 ⇒ 按维度精确找（往来单位 → 项目 → 类别 → 账龄段 → 计提方式，第一个恰好命中一行的为准，
+ * `by: 'dims'`）；没带维度或维度都没命中 ⇒ 按名称猜（`by: 'name'`）；再兜底「其他」/ 末行（`by: 'fallback'`）。
+ */
+export function guessTarget(
+  match: Pick<AdjudicationAdjMatch, 'description' | 'accountNames' | 'dims'>,
+  rows: Array<{ rowKey: string; name: string; match?: string }>,
+  opts: { fallback?: boolean } = {},
+): { rowKey: string; by: 'dims' | 'name' | 'fallback' | '' } {
+  if (!rows.length) return { rowKey: '', by: '' }
+  const term = (r: { name: string; match?: string }) => normName(r.match ?? r.name)
+  for (const key of DIM_MATCH_ORDER) {
+    const wanted = normName(match.dims?.[key])
+    if (!wanted) continue
+    const hits = rows.filter((r) => term(r) && term(r) === wanted)
+    if (hits.length === 1) return { rowKey: hits[0].rowKey, by: 'dims' }
+  }
+  const byName = guessTargetRowKey(match, rows, { ...opts, fallback: false })
+  if (byName) return { rowKey: byName, by: 'name' }
+  const fb = guessTargetRowKey(match, rows, opts)
+  return { rowKey: fb, by: fb ? 'fallback' : '' }
 }
 
 /**

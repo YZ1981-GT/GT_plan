@@ -35,3 +35,43 @@ export function recordManualCentralApplied(
   for (const k of Object.keys(data).sort()) sorted[k] = data[k]
   return JSON.stringify(sorted)
 }
+
+/**
+ * 多科目审定表（H1 / I1 等，后端 `formula_hub/adjustment_push.py`）的台账键是 `分录组 id@科目前缀`：
+ * 一笔处置分录可同时动原值与累计折旧，各科目块分别记。取本块已带入的分录组 id（去掉 `@前缀`）。
+ */
+export function readPushAppliedGroupIds(raw: string | null | undefined, prefix: string): string[] {
+  const suffix = `@${prefix}`
+  return readCentralAppliedGroupIds(raw)
+    .filter((k) => k.endsWith(suffix))
+    .map((k) => k.slice(0, -suffix.length))
+}
+
+/** 多科目审定表记手工带入：键带 `@科目前缀`，后端推送按同键跳过这些分录组。 */
+export function recordManualPushApplied(
+  raw: string | null | undefined,
+  prefix: string,
+  groupIds: readonly string[],
+  allocations: ReadonlyArray<{ rowKey: string; aje: number; rje: number }>,
+): string {
+  return recordManualCentralApplied(raw, groupIds.map((id) => `${id}@${prefix}`), allocations)
+}
+
+/**
+ * 多科目审定表「带入调整」弹窗的台账接线：`appliedIds(前缀)` 给 `excludeGroupIds`，`recordApplied(前缀)` 给 `onApplied`
+ * （只读时不记；记好的台账串交宿主 `save` 持久化）。
+ */
+export function pushLedgerHooks(opts: {
+  read: () => string | null | undefined
+  isReadonly: () => boolean
+  save: (raw: string) => void
+}) {
+  return {
+    appliedIds: (prefix: string) => readPushAppliedGroupIds(opts.read(), prefix),
+    recordApplied: (prefix: string) =>
+      (groupIds: string[], allocations: ReadonlyArray<{ rowKey: string; aje: number; rje: number }>): void => {
+        if (opts.isReadonly() || !groupIds.length) return
+        opts.save(recordManualPushApplied(opts.read(), prefix, groupIds, allocations))
+      },
+  }
+}

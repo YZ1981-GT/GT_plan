@@ -836,6 +836,7 @@ import {
 import { useI1CrossSheet } from '../../composables/useI1CrossSheet'
 import { useI1ImportExport } from '../../composables/useI1ImportExport'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
+import { pushLedgerHooks } from '../../composables/adjudicationCentralLedger'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { eventBus } from '@/utils/eventBus'
 import { Download } from '@element-plus/icons-vue'
@@ -1027,6 +1028,17 @@ const {
 
 // ─── 从集中登记带入调整（三段：原值[资产借方] / 累计摊销[备抵credit] / 减值准备[备抵credit]；
 //     科目按本项目报表取数口径；带入期末 AJE/RJE） ───
+// 带「资产类别」明细维度的已审批调整由后端公式中枢推到审定表（缺行插行），记在台账 `I1-adj-central-applied`
+// （键 `分录组@科目前缀`，前缀按后端联动登记 1701 / 1702 / 1703）；弹窗不再列出，手工带入也记台账，两边不重复带入。
+const I1_ADJ_CENTRAL_APPLIED_ITEM = 'I1-adj-central-applied'
+const { appliedIds: i1AppliedIds, recordApplied: i1RecordApplied } = pushLedgerHooks({
+  read: () => props.allResponses.get(I1_ADJ_CENTRAL_APPLIED_ITEM)?.remark,
+  isReadonly: () => props.isReadonly,
+  save: (raw) => {
+    props.allResponses.set(I1_ADJ_CENTRAL_APPLIED_ITEM, { item_id: I1_ADJ_CENTRAL_APPLIED_ITEM, conclusion: null, remark: raw })
+    emit('save', I1_ADJ_CENTRAL_APPLIED_ITEM, raw)
+  },
+})
 const bringInCostRows = computed(() =>
   costRows.value.filter((r) => !r.isSubtotal).map((r) => ({ rowKey: r.rowId, name: r.category, aje: r.aje, rje: r.rje })),
 )
@@ -1053,6 +1065,8 @@ const {
   rows: bringInCostRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('cost', rowKey, field, value),
   totalAudited: () => costSubtotal.value.audited,
+  excludeGroupIds: () => i1AppliedIds('1701'),
+  onApplied: i1RecordApplied('1701'),
 })
 const {
   adjPull: adjPullAmort,
@@ -1071,6 +1085,8 @@ const {
   rows: bringInAmortRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('amort', rowKey, field, value),
   totalAudited: () => amortSubtotal.value.audited,
+  excludeGroupIds: () => i1AppliedIds('1702'),
+  onApplied: i1RecordApplied('1702'),
 })
 const {
   adjPull: adjPullImpair,
@@ -1089,6 +1105,8 @@ const {
   rows: bringInImpairRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('impairment', rowKey, field, value),
   totalAudited: () => impairmentSubtotal.value.audited,
+  excludeGroupIds: () => i1AppliedIds('1703'),
+  onApplied: i1RecordApplied('1703'),
 })
 
 const { adjustmentNets } = useI1CrossSheet(toRef(props, 'allResponses'))

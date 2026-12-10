@@ -698,6 +698,7 @@ import {
 import { useH1CrossSheet } from '../../composables/useH1CrossSheet'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
+import { pushLedgerHooks } from '../../composables/adjudicationCentralLedger'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import WpSemanticAccountSourcePanel from '../../shared/WpSemanticAccountSourcePanel.vue'
@@ -817,6 +818,14 @@ const impairDisplayRows = computed(() => [
 ])
 
 // ─── 从集中登记带入调整（三科目：1601原值[资产借]/1602累计折旧[备抵贷]/1603减值[备抵贷]；带入AJE/RJE） ───
+// 带「资产类别」明细维度的已审批调整由后端公式中枢推到审定表（缺行插行），记在台账 `H1-adj-central-applied`
+// （键 `分录组@科目前缀`）；弹窗不再列出这些分录组，手工带入的也记进台账，两边都不重复带入。
+const H1_ADJ_CENTRAL_APPLIED_ITEM = 'H1-adj-central-applied'
+const { appliedIds: h1AppliedIds, recordApplied: h1RecordApplied } = pushLedgerHooks({
+  read: () => props.allResponses.get(H1_ADJ_CENTRAL_APPLIED_ITEM)?.remark,
+  isReadonly: () => props.isReadonly,
+  save: (raw) => saveResponse(H1_ADJ_CENTRAL_APPLIED_ITEM, raw), // 宿主 persistResponse 同时更新本地 Map
+})
 const bringInCostRows = computed(() =>
   costRows.value
     .filter((r) => !r.isSubtotal)
@@ -839,6 +848,8 @@ const {
   rows: bringInCostRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('cost', rowKey, field, value),
   totalAudited: () => costSubtotal.value.audited,
+  excludeGroupIds: () => h1AppliedIds('1601'),
+  onApplied: h1RecordApplied('1601'),
 })
 
 const bringInDepRows = computed(() =>
@@ -863,6 +874,8 @@ const {
   rows: bringInDepRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('dep', rowKey, field, value),
   totalAudited: () => depSubtotal.value.audited,
+  excludeGroupIds: () => h1AppliedIds('1602'),
+  onApplied: h1RecordApplied('1602'),
 })
 
 const bringInImpairRows = computed(() =>
@@ -887,6 +900,8 @@ const {
   rows: bringInImpairRows,
   updateCell: (rowKey: string, field: any, value: number) => updateCell('impair', rowKey, field, value),
   totalAudited: () => impairSubtotal.value.audited,
+  excludeGroupIds: () => h1AppliedIds('1603'),
+  onApplied: h1RecordApplied('1603'),
 })
 
 const fluctuationPlaceholder = computed(() => {

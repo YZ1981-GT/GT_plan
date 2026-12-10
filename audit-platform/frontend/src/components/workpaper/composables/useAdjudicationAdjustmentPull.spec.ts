@@ -11,6 +11,7 @@ vi.mock('@/services/auditPlatformApi', () => ({
 
 import {
   useAdjudicationAdjustmentPull,
+  guessTarget,
   guessTargetRowKey,
 } from './useAdjudicationAdjustmentPull'
 
@@ -107,5 +108,58 @@ describe('guessTargetRowKey', () => {
   })
   it('空行集 → 空串', () => {
     expect(guessTargetRowKey({ description: 'x', accountNames: [] }, [])).toBe('')
+  })
+})
+
+// spec adjustment-detail-dimensions：分录行带明细维度
+describe('useAdjudicationAdjustmentPull.load 按明细维度拆项', () => {
+  beforeEach(() => {
+    listAdjustmentsMock.mockReset()
+  })
+
+  it('同组命中行按维度拆成几项（同维度合并），键 = 组号#n；只有一项时键 = 组号', async () => {
+    listAdjustmentsMock.mockResolvedValue({ items: [
+      { entry_group_id: 'g1', adjustment_no: 'AJE-1', adjustment_type: 'aje', line_items: [
+        { standard_account_code: '1122', debit_amount: 30, credit_amount: 0, detail_dims: { counterparty: ' 甲医院 ', aging: '1年以内' } },
+        { standard_account_code: '1122', debit_amount: 10, credit_amount: 0, detail_dims: { aging: '1年以内', counterparty: '甲医院' } },
+        { standard_account_code: '1122', debit_amount: 20, credit_amount: 0, detail_dims: { counterparty: '乙医院', junk: 'x' } },
+        { standard_account_code: '6001', debit_amount: 0, credit_amount: 60 },
+      ] },
+      { entry_group_id: 'g2', adjustment_no: 'AJE-2', adjustment_type: 'aje', line_items: [
+        { standard_account_code: '1122', debit_amount: 5, credit_amount: 0 },
+      ] },
+    ] })
+    const pull = useAdjudicationAdjustmentPull({ projectId: 'p1', year: 2025, subjectPrefix: '1122', direction: 'debit' })
+    await pull.load()
+    const got = pull.matches.value.map((m) => ({ key: m.key, net: m.net, dims: m.dims }))
+    expect(got).toEqual([
+      { key: 'g1#1', net: 40, dims: { counterparty: '甲医院', aging: '1年以内' } },
+      { key: 'g1#2', net: 20, dims: { counterparty: '乙医院' } },
+      { key: 'g2', net: 5, dims: {} },
+    ])
+  })
+})
+
+describe('guessTarget', () => {
+  const rows = [{ rowKey: 'a', name: '人民医院' }, { rowKey: 'b', name: '阜阳市人民医院' }, { rowKey: 'o', name: '其他' }]
+
+  it('维度精确命中优先于摘要（摘要写了更长的名字也不带偏）', () => {
+    expect(guessTarget({ description: '阜阳市人民医院', accountNames: [], dims: { counterparty: '人民医院' } }, rows))
+      .toEqual({ rowKey: 'a', by: 'dims' })
+  })
+
+  it('按维度优先级逐个试：往来单位没命中就看类别；行的 match 词优先于显示名', () => {
+    const rs = [{ rowKey: 'x', name: '账龄组合 · 1年以内', match: '1年以内' }, { rowKey: 'y', name: '其他' }]
+    expect(guessTarget({ description: '', accountNames: [], dims: { counterparty: '无此客户', aging: '1 年以内' } }, rs))
+      .toEqual({ rowKey: 'x', by: 'dims' })
+  })
+
+  it('维度命中多行不算命中，退回按名称猜；再退到兜底；不兜底则留空', () => {
+    const dup = [{ rowKey: 'a', name: '甲' }, { rowKey: 'b', name: '甲' }, { rowKey: 'o', name: '其他' }]
+    expect(guessTarget({ description: '', accountNames: [], dims: { counterparty: '甲' } }, dup))
+      .toEqual({ rowKey: 'o', by: 'fallback' })
+    expect(guessTarget({ description: '人民医院回款', accountNames: [] }, rows)).toEqual({ rowKey: 'a', by: 'name' })
+    expect(guessTarget({ description: 'zzz', accountNames: [] }, rows, { fallback: false })).toEqual({ rowKey: '', by: '' })
+    expect(guessTarget({ description: 'x', accountNames: [] }, [])).toEqual({ rowKey: '', by: '' })
   })
 })
