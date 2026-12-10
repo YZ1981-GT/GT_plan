@@ -121,16 +121,23 @@ export function useAdjudicationAdjustmentPull(opts: UseAdjudicationAdjustmentPul
  */
 export function guessTargetRowKey(
   match: Pick<AdjudicationAdjMatch, 'description' | 'accountNames'>,
-  rows: Array<{ rowKey: string; name: string }>,
+  /** ``match`` = 按名称猜目标时用的词（缺省用 ``name``；显示名带了分类前缀时传原始行名） */
+  rows: Array<{ rowKey: string; name: string; match?: string }>,
+  opts: { fallback?: boolean } = {},
 ): string {
   if (!rows.length) return ''
   const hay = `${match.description || ''} ${(match.accountNames || []).join(' ')}`.trim()
   if (hay) {
-    for (const r of rows) {
-      const n = (r.name || '').trim()
-      if (n && (hay.includes(n) || n.includes(hay))) return r.rowKey
-    }
+    // 名称最长的命中优先（「人民医院」与「阜阳市人民医院」都命中时取后者，与后端 d2_adjustment_bringin 同）
+    const term = (r: { name: string; match?: string }) => (r.match ?? r.name ?? '').trim()
+    const hits = rows.filter((r) => {
+      const n = term(r)
+      return n && (hay.includes(n) || n.includes(hay))
+    })
+    if (hits.length) return hits.reduce((a, b) => (term(b).length > term(a).length ? b : a)).rowKey
   }
+  // 明细客户行很多时不兜底：猜不到就留空让人选（spec formula-hub-data-chain-closure §8.11）
+  if (opts.fallback === false) return ''
   const other = rows.find((r) => (r.name || '').includes('其他'))
   return other ? other.rowKey : rows[rows.length - 1].rowKey
 }

@@ -15,6 +15,10 @@ import { formatTemplateChangeRate, type TemplateChangeRate } from '../composable
 import { useD2SaveInject } from '../composables/useD2SaveInject'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { useAdjudicationBringIn } from '../composables/useAdjudicationBringIn'
+import {
+  D2_ADJ_CENTRAL_APPLIED_ITEM, D2_DETAIL_ITEM, detailBringInRows, readD2CentralAppliedGroupIds,
+  recordD2ManualCentralApplied, setDetailAdjustment,
+} from '../composables/d2DetailBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import GtIndexChip from '../GtIndexChip.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
@@ -75,11 +79,35 @@ const {
 const crossSheet = useD2CrossSheet({ allResponses: toRef(props, 'allResponses') as Ref<Map<string, any>> })
 
 // ─── 从集中登记带入调整（1122 应收账款，资产借方；带入期末 AJE/RJE） ────────────
+// D2-2 有行时 D2-1 调整列按明细 SUMIF，写审定表分类行不生效 ⇒ 改为选客户行写进 D2-2（formula-hub §8.11）
+const detailRaw = (): string | null => props.allResponses.get(D2_DETAIL_ITEM)?.remark ?? null
+const detailTargets = computed(() => detailBringInRows(detailRaw()))
+const bringInToDetail = computed(() => detailTargets.value.length > 0)
 const bringInRows = computed(() =>
-  adjudicationRows.value
-    .filter((r) => r.rowKey !== 'total')
-    .map((r) => ({ rowKey: r.rowKey, name: r.label, aje: r.currentAje, rje: r.currentRje })),
+  bringInToDetail.value
+    ? detailTargets.value
+    : adjudicationRows.value
+      .filter((r) => r.rowKey !== 'total')
+      .map((r) => ({ rowKey: r.rowKey, name: r.label, aje: r.currentAje, rje: r.currentRje })),
 )
+function setResponse(itemId: string, remark: string): void {
+  props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark })
+}
+function bringInUpdateCell(rowKey: string, field: 'aje' | 'rje', value: number): void {
+  if (!bringInToDetail.value) {
+    updateCell(rowKey, field === 'rje' ? 'current-rje' : 'current-aje', value)
+    return
+  }
+  setResponse(D2_DETAIL_ITEM, setDetailAdjustment(detailRaw(), rowKey, field, value))
+}
+function bringInApplied(groupIds: string[], allocations: Array<{ rowKey: string; aje: number; rje: number }>): void {
+  if (props.isReadonly || !groupIds.length) return
+  const ledger = recordD2ManualCentralApplied(props.allResponses.get(D2_ADJ_CENTRAL_APPLIED_ITEM)?.remark, groupIds, allocations)
+  setResponse(D2_ADJ_CENTRAL_APPLIED_ITEM, ledger)
+  const items = [{ item_id: D2_ADJ_CENTRAL_APPLIED_ITEM, conclusion: null, remark: ledger }]
+  if (bringInToDetail.value) items.push({ item_id: D2_DETAIL_ITEM, conclusion: null, remark: detailRaw() ?? '[]' })
+  void saveItems(items)
+}
 const {
   adjPull,
   visible: bringInVisible,
@@ -95,9 +123,13 @@ const {
   wpCode: 'D2',
   subjectLabel: '应收账款(1122)',
   rows: bringInRows,
-  updateCell: (rowKey: string, field: any, value: number) =>
-    updateCell(rowKey, field === 'rje' ? 'current-rje' : 'current-aje', value),
+  updateCell: bringInUpdateCell,
   totalAudited: () => totalRow.value.currentAudited,
+  // 后端公式中枢已自动带入的（及手工带入过的）分录组记在台账里，弹窗不再列出，防重复带入
+  excludeGroupIds: () => readD2CentralAppliedGroupIds(props.allResponses.get(D2_ADJ_CENTRAL_APPLIED_ITEM)?.remark),
+  onApplied: bringInApplied,
+  // 带入只改客户行 AJE / RJE 与期末审定，审定账龄不推算（账龄组合小计会与账龄表差这笔调整）
+  appliedHint: () => (bringInToDetail.value ? '请到 D2-2 把这些客户行的审定账龄按实际分配' : ''),
 })
 
 const { generateAndConfirm, aiAvailable } = useD2AiGenerate(toRef(props, 'wpId'))
@@ -683,7 +715,8 @@ const dSourceHints = [
       v-model="bringInVisible"
       :matches="adjPull.matches.value"
       :row-options="bringInRowOptions"
-      subject-label="1122 应收账款"
+      :no-fallback-guess="bringInToDetail"
+      subject-label="1122 应收账款（D2-2 有行时带入客户行）"
       :loading="adjPull.loading.value"
       @apply="onBringInApply"
     />
