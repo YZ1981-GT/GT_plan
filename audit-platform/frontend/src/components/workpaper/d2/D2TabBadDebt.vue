@@ -7,7 +7,7 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * 打磨基准：D1 检查型底稿（审计目标 / 金额列可编辑 / 计算列只读+tooltip /
  *           ECL 差异联动 / 审计说明+结论 / 编制提示）
  */
-import { ref, inject, toRef, onMounted, type Ref } from 'vue'
+import { ref, computed, inject, toRef, onMounted, type Ref } from 'vue'
 import { useD2BadDebt, type BadDebtRow } from '../composables/useD2BadDebt'
 import { useD2TabImportExport } from '../composables/useD2TabImportExport'
 import { useD2AiGenerate } from '../composables/useD2AiGenerate'
@@ -16,6 +16,11 @@ import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
+import { useAuditContext } from '@/composables/useAuditContext'
+import { useAdjudicationBringIn } from '../composables/useAdjudicationBringIn'
+import { readCentralAppliedGroupIds, recordManualCentralApplied } from '../composables/adjudicationCentralLedger'
+import { D2_BD_ADJ_CENTRAL_APPLIED_ITEM, D2_BD_SUBJECT_PREFIX, badDebtBringInRows } from '../composables/d2BadDebtBringIn'
+import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 
 const props = defineProps<{
   wpId: string
@@ -60,6 +65,35 @@ const sections: Array<{ category: Category; title: string; rows: Ref<BadDebtRow[
   { category: 'aging', title: '按账龄组合', rows: agingRows },
   { category: 'customer-type', title: '按客户类型组合', rows: customerTypeRows },
 ]
+
+// ─── 从集中登记带入调整（1231-02 坏账准备-应收账款，贷方为正；写目标行期末 AJE / RJE，formula-hub §8.11） ─────
+const bringInRows = computed(() => badDebtBringInRows(sections.map((s) => ({ title: s.title, rows: s.rows.value }))))
+function bringInApplied(groupIds: string[], allocations: Array<{ rowKey: string; aje: number; rje: number }>): void {
+  if (props.isReadonly || !groupIds.length) return
+  const ledger = recordManualCentralApplied(props.allResponses.get(D2_BD_ADJ_CENTRAL_APPLIED_ITEM)?.remark, groupIds, allocations)
+  props.allResponses.set(D2_BD_ADJ_CENTRAL_APPLIED_ITEM, { item_id: D2_BD_ADJ_CENTRAL_APPLIED_ITEM, conclusion: null, remark: ledger })
+  // 台账与三分类行一起存（行刚被 updateCell 改过；防抖保存稍后会再存一次同样内容）
+  const items = [{ item_id: D2_BD_ADJ_CENTRAL_APPLIED_ITEM, conclusion: null, remark: ledger },
+    ...(['D2-bd-individual-rows', 'D2-bd-aging-rows', 'D2-bd-customer-rows'] as const).map((key, i) =>
+      ({ item_id: key, conclusion: null, remark: JSON.stringify(sections[i].rows.value) }))]
+  window.dispatchEvent(new CustomEvent('d2:save-items', { detail: { items } }))
+}
+const { adjPull, visible: bringInVisible, rowOptions: bringInRowOptions, open: openBringIn, apply: onBringInApply } =
+  useAdjudicationBringIn({
+    projectId: toRef(props, 'projectId') as any,
+    year: useAuditContext().year as any,
+    subjectPrefix: D2_BD_SUBJECT_PREFIX,
+    direction: 'credit',
+    subjectCode: D2_BD_SUBJECT_PREFIX,
+    wpCode: 'D2',
+    subjectLabel: '坏账准备-应收账款(1231-02)',
+    rows: bringInRows,
+    updateCell: (rowKey: string, field: 'aje' | 'rje', value: number) =>
+      updateCell(rowKey, field === 'rje' ? 'currentRje' : 'currentAje', value),
+    totalAudited: () => totalRow.value.currentAudited,
+    excludeGroupIds: () => readCentralAppliedGroupIds(props.allResponses.get(D2_BD_ADJ_CENTRAL_APPLIED_ITEM)?.remark),
+    onApplied: bringInApplied,
+  })
 
 /** 汇总固定行：若该分类存在子行，则汇总行为自动合计（只读）；无子行时可直接录入 */
 function isRowEditable(rows: BadDebtRow[], row: BadDebtRow): boolean {
@@ -127,6 +161,8 @@ const GUIDANCE_TEXTS = [
           <el-button size="small">导入数据</el-button>
         </el-upload>
       </el-button-group>
+      <el-button size="small" type="primary" plain :disabled="isReadonly" :loading="adjPull.loading.value"
+        data-testid="d2-bd-bring-in" @click="openBringIn">带入调整</el-button>
     </div>
 
     <!-- ECL差异警告 -->
@@ -283,6 +319,16 @@ const GUIDANCE_TEXTS = [
       <summary>📋 编制提示</summary>
       <p v-for="(t, i) in GUIDANCE_TEXTS" :key="'g-' + i">{{ t }}</p>
     </details>
+
+    <AdjudicationBringInDialog
+      v-model="bringInVisible"
+      :matches="adjPull.matches.value"
+      :row-options="bringInRowOptions"
+      no-fallback-guess
+      subject-label="1231-02 坏账准备-应收账款（带入 D2-3 目标行期末调整）"
+      :loading="adjPull.loading.value"
+      @apply="onBringInApply"
+    />
   </div>
 </template>
 
