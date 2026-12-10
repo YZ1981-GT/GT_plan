@@ -25,7 +25,8 @@ section 级。
 | current_period_acquisition / disposal / writeoff / recover | manual | n/a         | 同上 |
 | current_year_provision                        | manual              | n/a              | 同上 |
 | provision_ratio                               | manual              | n/a              | 同上 |
-| original_value / accumulated_depreciation / impairment_provision / carrying_value / cost / fair_value | trial_balance | audited_amount | 取期末 |
+| original_value / accumulated_depreciation / impairment_provision / carrying_value / cost | trial_balance | audited_amount | 取期末 |
+| fair_value                                    | manual              | n/a              | 试算表只有科目余额，给不出公允价值变动 / 层次拆分 |
 | category_subtotal                             | formula             | n/a              | mode=auto + formula=sum |
 | formula_result                                | manual              | n/a              | mode=manual + 用户公式 |
 | manual_text                                   | (跳过)              | n/a              | 行标识列不生成 binding |
@@ -116,11 +117,14 @@ _TB_AUDITED_SEMANTICS: set[str] = {
     "impairment_provision",
     "carrying_value",
     "cost",
-    "fair_value",
 }
 
 # 这些列因「自动取数能力不足」暂留 manual placeholder（待 P-1 审计师补）
+# fair_value：表头含「公允价值」的列多是变动额（「公允价值变动」「本期公允价值变动」）或层次拆分（「第一层次公允价值计量」），
+# 原来按试算表期末余额取数 ⇒ 八、81「筹资活动产生的各项负债的变动情况」的「公允价值变动」列被写成与期末余额相同的数
+# （重药安徽等 4 个项目实测）、九、5 三个层次列各写一遍同一余额。试算表给不出这些拆分，留给审计师 / 底稿同步。
 _MANUAL_PLACEHOLDER_SEMANTICS: set[str] = {
+    "fair_value",
     "current_year_increase",
     "current_year_decrease",
     "current_period_acquisition",
@@ -247,6 +251,7 @@ def _build_cell_binding(
         {"closing_balance", "opening_balance", "prior_year_value"}
         | set(_AGING_BUCKET_NAMES)
         | set(_TB_AUDITED_SEMANTICS)
+        | {"fair_value"}  # 无科目码时沿用「待手工填或从底稿同步」说明；有科目码也不按余额取（见 _MANUAL_PLACEHOLDER_SEMANTICS）
     )
     if semantic in _ACCOUNT_DEPENDENT and not account_codes:
         base["todo"] = "待审计师手工填或从底稿同步（无科目码自动映射）"
