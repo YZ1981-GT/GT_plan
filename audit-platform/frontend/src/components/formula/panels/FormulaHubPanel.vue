@@ -65,10 +65,20 @@
         <el-button size="small" link type="primary" :loading="wpSourcesLoading" @click="loadWpSources">刷新</el-button>
       </div>
       <el-alert v-if="wpSourcesError" :title="wpSourcesError" type="warning" :closable="false" show-icon />
-      <el-table v-else :data="wpSources" size="small" border max-height="260" highlight-current-row
+      <div v-if="!wpSourcesError && wpSources.length" class="gt-fhub-actions">
+        <el-select v-model="wpSourceGroup" size="small" clearable placeholder="全部类别" style="width: 150px"
+          data-testid="hub-wp-sources-group">
+          <el-option v-for="g in wpSourceGroups" :key="g.name" :label="`${g.name}（${g.count}）`" :value="g.name" />
+        </el-select>
+        <el-input v-model="wpSourceQuery" size="small" clearable placeholder="按项目 / 口径搜索" style="width: 220px"
+          data-testid="hub-wp-sources-query" />
+        <span class="gt-fhub-hint">共 {{ filteredWpSources.length }} 项</span>
+      </div>
+      <el-table v-if="!wpSourcesError" :data="filteredWpSources" size="small" border max-height="260" highlight-current-row
         empty-text="还没有来源记录：运行一次统一刷新（底稿表间关联、公式推送）后生成" @row-click="pickWpSource">
         <el-table-column prop="group" label="类别" width="110" />
         <el-table-column prop="label" label="项目" min-width="280" show-overflow-tooltip />
+        <el-table-column prop="rule" label="口径" min-width="200" show-overflow-tooltip />
         <el-table-column label="当前值" width="150" align="right">
           <template #default="{ row }">{{ fmtCell(row.value) }}</template>
         </el-table-column>
@@ -144,8 +154,21 @@ const COMPONENTS = [
   { value: 'aje', label: '审计调整' }, { value: 'rje', label: '重分类调整' }, { value: 'wp_adjustment', label: '底稿调整' },
 ]
 
-interface WpSourceItem { domain: string; key: string; label: string; value: unknown; group: string }
+interface WpSourceItem { domain: string; key: string; label: string; value: unknown; group: string; rule?: string | null }
 const wpSources = ref<WpSourceItem[]>([])
+// D2 一张底稿有几百个来源（附注每格一条）：按类别 / 关键字筛
+const wpSourceGroup = ref('')
+const wpSourceQuery = ref('')
+const wpSourceGroups = computed(() => {
+  const counts = new Map<string, number>()
+  for (const s of wpSources.value) counts.set(s.group, (counts.get(s.group) ?? 0) + 1)
+  return [...counts].map(([name, count]) => ({ name, count }))
+})
+const filteredWpSources = computed(() => {
+  const q = wpSourceQuery.value.trim()
+  return wpSources.value.filter((s) => (!wpSourceGroup.value || s.group === wpSourceGroup.value)
+    && (!q || s.label.includes(q) || String(s.rule ?? '').includes(q)))
+})
 const wpSourceCode = ref('')
 const wpSourcesLoading = ref(false)
 const wpSourcesError = ref('')
@@ -321,6 +344,7 @@ onMounted(async () => {
 .gt-fhub-err { font-size: var(--gt-font-size-xs); color: var(--gt-color-danger); }
 .gt-fhub-scopes { margin: 6px 0 0 20px; }
 .gt-fhub-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.gt-fhub-hint { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); }
 .gt-fhub-job { margin-top: 8px; }
 .gt-fhub-step-table { margin-top: 6px; }
 </style>

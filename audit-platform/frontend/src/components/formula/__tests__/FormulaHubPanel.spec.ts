@@ -119,6 +119,18 @@ describe('FormulaHubPanel', () => {
     expect(sourceCall[1].params).toMatchObject({ domain: 'push', key: 'note://八、4/应收票据分类/银行承兑汇票.end' })
   })
 
+  it('来源多时按关键字筛（项目或口径），显示筛后条数', async () => {
+    const w = mountPanel({ wpId: 'wp-1', wpCode: 'D1' })
+    await flushPromises()
+    const section = w.find('[data-testid="hub-wp-sources"]')
+    expect(section.findAll('.el-table__row')).toHaveLength(2)
+    // el-input 把 data-testid 透传到内部 input 上
+    await section.find('input[data-testid="hub-wp-sources-query"]').setValue('银行承兑汇票（期末）')
+    await flushPromises()
+    expect(section.findAll('.el-table__row')).toHaveLength(1)
+    expect(section.text()).toContain('共 1 项')
+  })
+
   it('没有底稿实例时不请求底稿来源清单', async () => {
     mountPanel()
     await flushPromises()
