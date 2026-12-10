@@ -114,6 +114,12 @@ def load_registry() -> dict[str, dict[str, Any]]:
             continue
         if entry["detail"].get("normalizer", "identity") not in NORMALIZERS:
             raise ValueError(f"{code}: 未知归一化器 {entry['detail'].get('normalizer')}")
+        block_items = {b["item_id"] for b in entry["blocks"]}
+        for prefix, cfg in ((entry.get("adjustment_push") or {}).get("accounts") or {}).items():
+            if cfg.get("item_id") not in block_items or cfg.get("direction") not in ("debit", "credit"):
+                raise ValueError(f"{code}: 调整推送 {prefix} 指向的审定表块 / 方向不合法")
+            if cfg["item_id"] not in entry["adjustment_push"].get("row_id_prefix", {}):
+                raise ValueError(f"{code}: 调整推送缺 {cfg['item_id']} 的插行编号前缀")
         entries[code] = entry
     return entries
 
@@ -258,22 +264,37 @@ async def link_workpaper(
     if not detail:
         return {"wp_code": wp_code, "status": "skipped", "reason": "明细表还没有行"}
     mutations, records, added = [], [], 0
+    from app.services.formula_hub import adjustment_push
+
+    befores = {b["item_id"]: _parse_rows(snapshot.get(b["item_id"], (None, None))[0]) for b in entry["blocks"]}
+    first = {b["item_id"]: link_block(entry, b, befores[b["item_id"]], detail)[0] for b in entry["blocks"]}
+    # 关联后再把已审批调整按类别维度推到审定表行（缺行插行），推过的块再关联一次补齐明细合计 / 差异 / 审定数
+    adjustment_results, ledger_after, adjusted = await _push_adjustments(
+        db, project_id, year, wp_code, entry, snapshot, first)
+    linked: dict[str, tuple[list[dict[str, Any]] | None, list[dict[str, Any]], Any]] = {}
     for block in entry["blocks"]:
         item = block["item_id"]
+        new_rows, members = link_block(entry, block, adjusted.get(item, first[item]), detail)
+        linked[item] = (befores[item], new_rows, members)
+
+    def mutation(item: str, after: str) -> FormulaMutation:
         before_raw, version = snapshot.get(item, (None, _version_from_timestamp(None)))
-        before = _parse_rows(before_raw)
-        new_rows, members = link_block(entry, block, before, detail)
-        added += len(new_rows) - len(before or [])
-        records.extend(_provenance_records(wp_id, item, entry, block, new_rows, members))
-        after = json.dumps(new_rows, ensure_ascii=False)
-        if before is not None and _canonical(before) == _canonical(new_rows):
-            continue
         target = CanonicalFormulaTarget(
             domain="workpaper", project_id=project_id, year=year, addr_id=f"{wp_code}/*/{item}",
             locator={"wp_id": str(wp_id), "item": item, "cell": RAW_CELL, "storage_field": "remark"}, wp_id=wp_id,
         )
-        mutations.append(FormulaMutation(target=target, before_value=before_raw, after_value=after,
-                                         expected_version=version))
+        return FormulaMutation(target=target, before_value=before_raw, after_value=after, expected_version=version)
+
+    for block in entry["blocks"]:
+        item = block["item_id"]
+        before, new_rows, members = linked[item]
+        added += len(new_rows) - len(before or [])
+        records.extend(_provenance_records(wp_id, item, entry, block, new_rows, members))
+        if before is not None and _canonical(before) == _canonical(new_rows):
+            continue
+        mutations.append(mutation(item, json.dumps(new_rows, ensure_ascii=False)))
+    if ledger_after is not None:
+        mutations.append(mutation(adjustment_push.ledger_item(wp_code), ledger_after))
     if mutations:
         savepoint = await db.begin_nested()
         try:
@@ -288,7 +309,34 @@ async def link_workpaper(
         await savepoint.commit()
     await _save_provenance(db, project_id, year, wp_code, records, triggered_by)
     return {"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
-            "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0)}
+            "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0),
+            **({"adjustments": adjustment_results} if adjustment_results else {})}
+
+
+async def _push_adjustments(db, project_id, year, wp_code, entry, snapshot, befores) -> tuple[list[dict], str | None, dict]:
+    """登记了 ``adjustment_push`` 的底稿：已审批调整按类别维度推到审定表行（缺行插行）。
+
+    返回 ``(逐组结果, 新台账或 None, {审定表块: 推送后的行}（只含改了的块）)``。
+    """
+    push = entry.get("adjustment_push")
+    if not push:
+        return [], None, {}
+    from app.services.formula_hub import adjustment_push
+    from app.services.formula_hub import d1_adjustment_bringin as loader
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for prefix in push.get("accounts") or {}:
+        try:
+            async with db.begin_nested():  # 读失败不让 PG 事务 aborted；读不到就整步不做（按空算会冲回已带入的）
+                groups[prefix] = await loader.load_approved_groups(db, project_id, year, prefix)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("%s 读取已审批调整（%s）失败，本次不带入: %s", wp_code, prefix, exc)
+            return [{"status": "skipped", "reason": "读取已审批调整分录失败（已记日志），本次不带入"}], None, {}
+    normalize = NORMALIZERS[entry["detail"].get("normalizer", "identity")]
+    changed, ledger_after, results = adjustment_push.plan(
+        entry, {item: rows or [] for item, rows in befores.items()},
+        snapshot.get(adjustment_push.ledger_item(wp_code), (None, None))[0], groups, normalize)
+    return results, ledger_after, changed
 
 
 def _provenance_records(wp_id, item, entry, block, rows, members):
@@ -381,7 +429,17 @@ async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], 
 
 
 #: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
-ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122",)}
+ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122", "1231-02")}
+
+
+def adjustment_linked() -> dict[str, tuple[str, ...]]:
+    """调整审批 / 撤回要重关联的底稿 → 科目前缀：处理器底稿（D1 / D2）+ 登记了 ``adjustment_push`` 的通用关联底稿。"""
+    out = dict(ADJUSTMENT_LINKED)
+    for code, entry in load_registry().items():
+        push = entry.get("adjustment_push")
+        if push:
+            out[code] = tuple(push.get("accounts") or ())
+    return out
 
 
 async def on_adjustment_changed(payload: Any) -> None:
@@ -391,7 +449,7 @@ async def on_adjustment_changed(payload: Any) -> None:
         return
     extra = getattr(payload, "extra", None) or {}
     touched = [str(c) for c in (getattr(payload, "account_codes", None) or extra.get("account_codes") or [])]
-    codes = [code for code, prefixes in ADJUSTMENT_LINKED.items()
+    codes = [code for code, prefixes in adjustment_linked().items()
              if code in load_registry() and (not touched or any(t.startswith(p) for t in touched for p in prefixes))]
     if not codes:
         return
