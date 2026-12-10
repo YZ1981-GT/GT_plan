@@ -29,20 +29,27 @@ _FIELD = {"aje": "current-aje", "rje": "current-rje"}
 _DETAIL_FIELD = {"aje": "currentAje", "rje": "currentRje"}
 
 
-async def load_approved_groups(db, project_id: uuid.UUID, year: int) -> list[dict[str, Any]]:
-    """已审批分录组中命中原值科目的部分：``[{group_id, type, net, names, no}]``（``no`` = 分录编号，来源展示用）。"""
+async def load_approved_groups(db, project_id: uuid.UUID, year: int, prefix: str = GROSS_PREFIX) -> list[dict[str, Any]]:
+    """已审批分录组中命中原值科目的部分：``[{group_id, type, net, names, descriptions, no}]``（``no`` = 分录编号）。
+
+    ``prefix`` = 科目码前缀（D1 应收票据 1121；D2 应收账款 1122 也用这个函数）。
+    """
     rows = (await db.execute(sa.text(
-        "SELECT entry_group_id, adjustment_type, account_code, account_name, debit_amount, credit_amount, adjustment_no "
-        "FROM adjustments WHERE project_id = :p AND year = :y AND is_deleted = false "
+        "SELECT entry_group_id, adjustment_type, account_code, account_name, debit_amount, credit_amount, adjustment_no, "
+        "description FROM adjustments WHERE project_id = :p AND year = :y AND is_deleted = false "
         "AND review_status = 'approved' AND account_code LIKE :prefix"
-    ), {"p": str(project_id), "y": year, "prefix": f"{GROSS_PREFIX}%"})).all()
+    ).bindparams(sa.bindparam("p", type_=sa.Uuid)),  # 按 Uuid 绑定：PG 原生、SQLite 存 32 位十六进制都对得上
+        {"p": project_id if isinstance(project_id, uuid.UUID) else uuid.UUID(str(project_id)), "y": year,
+         "prefix": f"{prefix}%"})).all()
     groups: dict[str, dict[str, Any]] = {}
-    for gid, typ, _code, name, debit, credit, no in rows:
+    for gid, typ, _code, name, debit, credit, no, desc in rows:
         g = groups.setdefault(str(gid), {"group_id": str(gid), "type": "rje" if str(getattr(typ, "value", typ)).lower() == "rje" else "aje",
-                                         "net": 0.0, "names": [], "no": str(no or "")})
+                                         "net": 0.0, "names": [], "descriptions": [], "no": str(no or "")})
         g["net"] += float(debit or 0) - float(credit or 0)
         if name:
             g["names"].append(str(name))
+        if desc and str(desc) not in g["descriptions"]:
+            g["descriptions"].append(str(desc))
     return [{**g, "net": round(g["net"], 2)} for g in groups.values() if abs(g["net"]) > 0.005]
 
 

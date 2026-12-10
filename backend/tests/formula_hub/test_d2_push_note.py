@@ -101,14 +101,22 @@ def _input_refs(state) -> set[str]:
 
 
 @pytest.mark.asyncio
+def _reconciled():
+    """与试算表对得上的一套：原值 310（含 AJE 10）+ 690 = 1000、期初 800；坏账 25 + 35 = 60、期初 40。"""
+    detail = _detail()
+    detail[1].update(currentUnadjusted=690, currentAudited=690)
+    bd = {**BD, "D2-bd-aging-rows": [{**BD["D2-bd-aging-rows"][0], "currentAudited": 35}]}
+    return {"D2-detail-rows": detail, **bd}
+
+
 async def test_complete_adjudication_feeds_note_and_traces_to_d2_1(env) -> None:
-    """明细都分了类、D2-3 有小计行 ⇒ 小计 = D2-1 原值审定（含 D2-2 审计调整 10）、坏账 = D2-3、合计 = 净值。"""
-    await _seed_d2(env, {"D2-detail-rows": _detail(), **BD})
+    """明细都分了类、D2-3 有小计行、与试算表对得上 ⇒ 小计 ← D2-1 原值审定（含 D2-2 审计调整 10）、坏账 ← D2-3、合计 = 净值。"""
+    await _seed_d2(env, _reconciled())
     await env.push(codes=["D2"])
     cells = _cells(await env.note(SECTION))
-    assert cells["小 计"] == (1010.0, 800.0)
-    assert cells["减：坏账准备"] == (61.0, 40.0)
-    assert cells["合 计"] == (949.0, 760.0), "合计 = 小计 − 坏账准备"
+    assert cells["小 计"] == (1000.0, 800.0)
+    assert cells["减：坏账准备"] == (60.0, 40.0)
+    assert cells["合 计"] == (940.0, 760.0), "合计 = 小计 − 坏账准备"
     states = await env.states()
     wp = env.d2_wp_id
     subtotal = _input_refs(states[f"note://{SECTION}/{TABLE}/小 计.end"])
@@ -117,6 +125,18 @@ async def test_complete_adjudication_feeds_note_and_traces_to_d2_1(env) -> None:
     assert f"wp:{wp}:D2-bd:aging:current-aud" in contra and not any("D2-adj" in r for r in contra)
     total = _input_refs(states[f"note://{SECTION}/{TABLE}/合 计.end"])
     assert {f"wp:{wp}:D2-adj:individual:current-aud", f"wp:{wp}:D2-bd:individual:current-aud"} <= total
+
+
+@pytest.mark.asyncio
+async def test_adjudication_not_matching_trial_balance_falls_back_with_the_difference(env) -> None:
+    """审定表完整但与试算表审定数差 10（D2-2 录了没进试算表的调整 / 已审批调整没分到客户行）⇒ 附注跟试算表（= 报表），写明差额。"""
+    await _seed_d2(env, {"D2-detail-rows": _detail(), **BD})
+    result = await env.push(codes=["D2"])
+    cells = _cells(await env.note(SECTION))
+    assert cells["小 计"] == (1000.0, 800.0) and cells["减：坏账准备"] == (60.0, 40.0)
+    subtotal = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/小 计.end"])
+    assert "trial_balance:1122" in subtotal and not any("D2-adj" in r for r in subtotal)
+    assert any("差 10.00" in w and "试算表" in w for w in result.warnings), result.warnings
 
 
 @pytest.mark.asyncio
@@ -142,7 +162,7 @@ async def test_note_cell_traces_through_d2_1_to_detail_and_trial_balance(env, mo
     from app.services.formula_hub.source_service import get_value_source
     from app.services.formula_hub.table_linkage import link_workpaper
 
-    await _seed_d2(env, {"D2-detail-rows": _detail(), **BD})
+    await _seed_d2(env, _reconciled())
     await env.push(codes=["D2"])
     async with env.factory() as db:
         conn = await db.connection()
@@ -151,7 +171,7 @@ async def test_note_cell_traces_through_d2_1_to_detail_and_trial_balance(env, mo
         await db.commit()
 
     async def tb_1122(*_a):
-        return {"unadjusted": 1000.0, "opening": 800.0}
+        return {"unadjusted": 990.0, "opening": 800.0}
 
     monkeypatch.setattr(linkage_d2, "_tb_1122", tb_1122)
     async with env.factory() as db:
@@ -162,7 +182,7 @@ async def test_note_cell_traces_through_d2_1_to_detail_and_trial_balance(env, mo
                                       key=f"note://{SECTION}/{TABLE}/小 计.end")
         aud_key = next(n["key"] for n in note["upstream"] if n["drillable"] and n["key"].endswith("aging:current-aud"))
         aud = await get_value_source(db, project_id=env.pid, year=2025, domain="wp", key=aud_key)
-        assert "账龄组合" in aud["label"] and float(aud["value"]) == 700
+        assert "账龄组合" in aud["label"] and float(aud["value"]) == 690
         unadj = await get_value_source(db, project_id=env.pid, year=2025, domain="wp",
                                        key=next(n["key"] for n in aud["upstream"] if n["key"].endswith("current-unadj")))
         agg = await get_value_source(db, project_id=env.pid, year=2025, domain="wp", key=unadj["upstream"][0]["key"])
@@ -170,7 +190,7 @@ async def test_note_cell_traces_through_d2_1_to_detail_and_trial_balance(env, mo
         assert [n["label"] for n in agg["upstream"] if n["kind"] == "WP_ROW"] == ["D2-2 · 乙"]
         total = await get_value_source(db, project_id=env.pid, year=2025, domain="wp",
                                        key=f"wp:{env.d2_wp_id}:D2-detail-rows:total:currentUnadjusted")
-        assert any(n["kind"] == "TB" for n in total["upstream"]) and float(total["value"]) == 1000
+        assert any(n["kind"] == "TB" for n in total["upstream"]) and float(total["value"]) == 990
 
 
 @pytest.mark.asyncio

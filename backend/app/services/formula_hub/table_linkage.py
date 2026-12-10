@@ -381,7 +381,7 @@ async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], 
 
 
 #: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
-ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",)}
+ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122",)}
 
 
 async def on_adjustment_changed(payload: Any) -> None:

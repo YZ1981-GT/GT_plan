@@ -44,12 +44,23 @@ def _atom(kind: str, key: str, value: Any, ref: str | None = None) -> dict[str, 
             "source_ref": ref}
 
 
-def detail_records(wp_id: Any, rows: list[dict[str, Any]], tb_1122: Mapping[str, float] | None) -> list[Record]:
-    """D2-2 明细合计（期末未审 / 期初审定）← 试算表 1122（与试算表一致时）或明细表录入 / 导入；各分类汇总 ← 明细行。"""
+def detail_records(wp_id: Any, rows: list[dict[str, Any]], tb_1122: Mapping[str, float] | None,
+                   seed_report: Mapping[str, Any] | None = None) -> list[Record]:
+    """D2-2 明细合计（期末未审 / 期初审定）← 试算表 1122（与试算表一致时）或明细表录入 / 导入；各分类汇总 ← 明细行。
+
+    ``seed_report`` = 本次跟随四表的结果（:mod:`d2_detail_seed`）：有则加一条四表输入（可「查四表」）并写明跟随情况。
+    """
+    from app.services.formula_hub.d2_detail_seed import report_text
+
     out: list[Record] = []
     for field, tb_col, tb_label in (("currentUnadjusted", "unadjusted", "期末未审数"), ("priorAudited", "opening", "年初余额")):
         total = round(sum(r[field] for r in rows), 2)
-        hint = _atom("HINT", f"D2-2 明细表共 {len(rows)} 行（按客户，一般由「从余额表导入」按 1122 客户辅助余额生成）", None)
+        if seed_report and seed_report.get("entries"):
+            hint = _atom("FOUR_TABLE", f"D2-2 明细 {len(rows)} 行跟随四表：{report_text(seed_report, seed_report['entries'])}",
+                         seed_report.get("closing") if field == "currentUnadjusted" else None, "tb_balance:1122")
+        else:
+            reason = (seed_report or {}).get("skipped") or "统一刷新未开启跟随四表"
+            hint = _atom("HINT", f"D2-2 明细表共 {len(rows)} 行（{reason}；可在明细表「从余额表导入」）", None)
         tb_value = None if tb_1122 is None else round(float(tb_1122.get(tb_col) or 0), 2)
         if tb_value is not None and abs(tb_value - total) < m.TOLERANCE:
             inputs = [_atom("TB", f"1122|{'期末余额' if field == 'currentUnadjusted' else '年初余额'}", tb_value,
@@ -168,11 +179,12 @@ def aging_records(wp_id: Any, raw: Any, segments: list[tuple]) -> list[Record]:
 
 
 def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, float] | None,
-                segments: list[tuple] = ()) -> list[Record]:
+                segments: list[tuple] = (), *, seed_report: Mapping[str, Any] | None = None) -> list[Record]:
     model = m.totals_from_remarks(remarks)
     rows = m.detail_rows(remarks.get(m.DETAIL_ITEM))
     aging = aging_records(wp_id, remarks.get(m.DETAIL_ITEM), list(segments)) if rows and segments else []
-    return (detail_records(wp_id, rows, tb_1122) if rows else []) + aging + adjudication_records(wp_id, model)
+    return ((detail_records(wp_id, rows, tb_1122, seed_report) if rows else []) + aging
+            + adjudication_records(wp_id, model))
 
 
 async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: list[Record],

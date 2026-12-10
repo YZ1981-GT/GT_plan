@@ -11,7 +11,7 @@
     },
     {
       "wp_code": "D2",
-      "_source": "前端 d2AdjudicationModel.readD2AdjudicationTotals（审定表 D2-1 读时由 D2-2 D2-detail-rows 按 creditRiskClassification SUMIF 现算、没有持久化的审定行；坏账 ← D2-3 D2-bd-*-rows 小计行）；后端移植于 formula_hub/d2_adjudication.py，夹具 d2_adjudication_parity.json 对拍；关联只记来源（formula_hub/linkage_d2.py），不写底稿",
+      "_source": "前端 d2AdjudicationModel.readD2AdjudicationTotals（审定表 D2-1 读时由 D2-2 D2-detail-rows 按 creditRiskClassification SUMIF 现算、没有持久化的审定行；坏账 ← D2-3 D2-bd-*-rows 小计行）；后端移植于 formula_hub/d2_adjudication.py，夹具 d2_adjudication_parity.json 对拍；关联（formula_hub/linkage_d2.py）只写 D2-2 四表列（d2_detail_seed：按 1122 客户辅助余额逐户合并、手工优先，种子记录 D2-seed-meta），审定表不写、只记来源",
       "handler": "d2_adjudication",
       "detail_items": ["D2-detail-rows", "D2-bd-individual-rows", "D2-bd-aging-rows", "D2-bd-customer-rows"],
       "audited_items": []

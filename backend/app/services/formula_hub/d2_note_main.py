@@ -76,15 +76,37 @@ def _tb_rows(tb_rows: list[dict], gap: str) -> list[dict]:
     return tb_rows
 
 
+def tb_gap(tb_rows: list[dict], model: Mapping[str, Any]) -> str | None:
+    """审定表模型与试算表审定数对不上的原因（如已审批调整没分配到 D2-2 客户行）；对得上或试算表没取到数返回 None。
+
+    附注是报表的附注：审定表与试算表不一致时附注主表跟试算表（与报表同数），差额写进来源与推送告警，等审定表编完再改回。
+    """
+    for row in tb_rows:
+        if row.get("is_total"):
+            continue
+        for side, prefix, name in PERIODS:
+            col = "ending" if side == "end" else "opening"
+            if not row.get(f"{col}_resolved"):
+                continue
+            mine = model["provision"]["total"][prefix] if row.get("contra") else model["total"][prefix]["audited"]
+            what = "D2-3 坏账准备合计" if row.get("contra") else "D2-1 原值审定合计"
+            diff = round(mine - float(row.get(col) or 0), 2)
+            if abs(diff) >= 0.01:
+                return (f"{what}（{name}）{mine:,.2f} 与试算表 {float(row.get(col) or 0):,.2f} 差 {diff:,.2f}"
+                        "（已审批调整没分配到 D2-2 客户行、试算表还没按调整重算，或明细与试算表不一致）")
+    return None
+
+
 def note_rows(entries: Mapping[str, Any], tb_rows: list[dict]) -> list[dict]:
     """``tb_rows`` = ``note_direct.code_note_rows`` 的试算表行（1122、1231-02 备抵、账面余额合计）；没有则不推。"""
     if not tb_rows:
         return []
     model = model_mod.totals_from_remarks(entries)
-    gap = model_mod.gap_reason(model)
+    gap = model_mod.gap_reason(model) or tb_gap(tb_rows, model)
     return _tb_rows(tb_rows, gap) if gap else _model_rows(tb_rows, model)
 
 
-def warnings(entries: Mapping[str, Any]) -> list[str]:
-    gap = model_mod.gap_reason(model_mod.totals_from_remarks(entries))
+def warnings(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[str]:
+    model = model_mod.totals_from_remarks(entries)
+    gap = model_mod.gap_reason(model) or (tb_gap(tb_rows, model) if tb_rows else None)
     return [f"D2：{gap}，附注主表按试算表列示"] if gap and "还没有行" not in gap else []

@@ -434,8 +434,11 @@ class TierAAnchorBinding:
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
         if self.wp_code == "D2":
             from app.services.formula_hub.d2_note_main import warnings as d2_warnings
+            from app.services.formula_push.bindings.note_direct import code_note_rows
 
-            return d2_warnings(entries)
+            tb = self._last_tb_data  # 审定表与试算表对不上也告警（附注主表改跟试算表）
+            return d2_warnings(entries, None if tb is None else code_note_rows(
+                self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap

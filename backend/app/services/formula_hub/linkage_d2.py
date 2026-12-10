@@ -9,7 +9,11 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import logging
+
 import sqlalchemy as sa
+
+logger = logging.getLogger(__name__)
 
 
 async def _tb_1122(db, project_id: uuid.UUID, year: int) -> dict[str, float] | None:
@@ -48,18 +52,77 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     from app.services.formula_hub import d2_adjudication, d2_note_sync_sources, d2_value_sources
     from app.services.formula_push.engine import _read_entries
 
+    from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
+    from app.services.formula_hub import d2_adjustment_bringin as bringin
+    from app.services.formula_hub import d2_detail_seed
+
     snapshot = await _read_entries(db, wp_id, "D2")
     remarks = {item: value for item, (value, _version) in snapshot.items()}
+    segments = await _segments(db, project_id)
+    # D2-2 跟随四表（新增客户 / 没人改过的行换成本次四表数），写入走底稿 CAS
+    seeded, seed_report = await d2_detail_seed.seed_detail(db, project_id, year, remarks, segments)
+    remarks.update(seeded)
+    # 已审批的 1122 调整分录 → D2-2 客户行 AJE / RJE（分配无歧义的部分；台账防重复带入）
+    try:
+        async with db.begin_nested():  # 读失败不让 PG 事务 aborted；读不到就整步不做（按空列表算会把已带入的冲回）
+            groups = await d1_bringin.load_approved_groups(db, project_id, year, bringin.GROSS_PREFIX)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("D2 读取已审批调整失败，本次不带入: %s", exc)
+        groups = None
+    detail_raw, ledger_raw, adjustment_results = (
+        bringin.plan(remarks, groups) if groups is not None
+        else (None, None, [{"status": "skipped", "reason": "读取已审批调整分录失败（已记日志），本次不带入"}]))
+    if detail_raw is not None:
+        seeded[d2_adjudication.DETAIL_ITEM] = detail_raw
+    if ledger_raw is not None:
+        seeded[bringin.LEDGER_ITEM] = ledger_raw
+    if seeded:
+        conflict = await _write(db, project_id, year, wp_id, snapshot, seeded)
+        if conflict:
+            return {"wp_code": "D2", "status": "conflict", "reason": conflict}
+        remarks.update(seeded)
     model = d2_adjudication.totals_from_remarks(remarks)
     if not model["hasDetail"] and not model["provision"]["hasRows"] and not any(
             k.startswith("D2-adj-") and k != d2_adjudication.TB_AMOUNT_ITEM for k in remarks):
         return {"wp_code": "D2", "status": "skipped", "reason": "明细表还没有行"}
-    segments = await _segments(db, project_id)
-    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year), segments)
+    records = d2_value_sources.all_records(wp_id, remarks, await _tb_1122(db, project_id, year), segments,
+                                           seed_report=seed_report)
     records += d2_note_sync_sources.movement_records(wp_id, remarks)
     records += d2_note_sync_sources.note_sync_records(wp_id, await _variant(db, project_id), remarks, segments)
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by)
     await d2_note_sync_sources.prune_stale(db, project_id, year, wp_id, {r[0] for r in records})
     gap = d2_adjudication.gap_reason(model)
-    return {"wp_code": "D2", "status": "unchanged", "written": [], "sources": saved,
+    written = sorted(seeded)
+    return {"wp_code": "D2", "status": "linked" if d2_adjudication.DETAIL_ITEM in seeded else "unchanged",
+            "written": written, "sources": saved,
+            **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
+            **({"adjustments": adjustment_results} if adjustment_results else {}),
             **({"reason": gap} if gap else {})}
+
+
+async def _write(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, snapshot: dict, writes: dict[str, str]) -> str | None:
+    """底稿 CAS 写入（版本取读入时的快照）；有人刚改过 ⇒ 回滚本次写入、返回原因。"""
+    from app.services.formula_runtime.adapters.workpaper import (
+        RAW_CELL, VersionConflict, WorkpaperMutationAdapter, _version_from_timestamp,
+    )
+    from app.services.formula_runtime.contracts import CanonicalFormulaTarget, FormulaMutation
+
+    mutations = []
+    for item, after in writes.items():
+        before, version = snapshot.get(item, (None, None))
+        mutations.append(FormulaMutation(
+            target=CanonicalFormulaTarget(
+                domain="workpaper", project_id=project_id, year=year, addr_id=f"D2/*/{item}", wp_id=wp_id,
+                locator={"wp_id": str(wp_id), "item": item, "cell": RAW_CELL, "storage_field": "remark"}),
+            before_value=before, after_value=after, expected_version=version or _version_from_timestamp(None)))
+    savepoint = await db.begin_nested()
+    try:
+        await WorkpaperMutationAdapter(db).apply_many(mutations)
+    except VersionConflict as exc:
+        await savepoint.rollback()
+        return f"条目 {exc.target.locator.get('item')} 刚被其他人修改，下次刷新再关联"
+    except BaseException:
+        await savepoint.rollback()
+        raise
+    await savepoint.commit()
+    return None
