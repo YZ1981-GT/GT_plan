@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 
-const api = vi.hoisted(() => ({ createAdjustment: vi.fn(), updateAdjustment: vi.fn() }))
+const api = vi.hoisted(() => ({ createAdjustment: vi.fn(), updateAdjustment: vi.fn(), getAdjustmentDetailDims: vi.fn() }))
 vi.mock('@/services/auditPlatformApi', () => api)
 
 import AdjustmentEntryDialog from '../AdjustmentEntryDialog.vue'
@@ -39,6 +39,13 @@ const button = (text: string) =>
 beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
+  // 明细维度：1122 登记了往来单位 + 账龄段，其他科目没登记
+  api.getAdjustmentDetailDims.mockImplementation(async (_p: string, _y: number, code: string) => ({
+    account_code: code, wp_code: code === '1122' ? 'D2' : null, label: null, warnings: [],
+    dims: code === '1122'
+      ? [{ key: 'counterparty', label: '客户', options: ['甲医院'] }, { key: 'aging', label: '账龄段', options: ['1年以内'] }]
+      : [],
+  }))
 })
 afterEach(() => {
   while (mounted.length) mounted.pop()!.unmount()
@@ -144,6 +151,30 @@ describe('AdjustmentEntryDialog', () => {
         { standard_account_code: '1231', debit_amount: 0, credit_amount: 80 },
       ],
     })
+  })
+
+  it('明细维度：编辑时原样带回并显示，保存随行提交；没登记维度的科目显示「—」（spec adjustment-detail-dimensions）', async () => {
+    api.updateAdjustment.mockResolvedValue({ entry_group_id: 'g7', adjustment_no: 'AJE-007' })
+    const w = mountDialog()
+    vm(w).openEdit({
+      entry_group_id: 'g7', adjustment_no: 'AJE-007', adjustment_type: 'aje', description: '补记收入', review_status: 'draft',
+      line_items: [
+        { standard_account_code: '1122', account_name: '应收账款', debit_amount: '10', credit_amount: '0',
+          detail_dims: { counterparty: '甲医院', aging: '1年以内' } },
+        { standard_account_code: '6702', account_name: '信用减值损失', debit_amount: '0', credit_amount: '10' },
+      ],
+    })
+    await flushPromises()
+    expect(api.getAdjustmentDetailDims).toHaveBeenCalledWith('p1', 2025, '1122')
+    expect(document.querySelector('[data-testid="adj-line-dims-btn"]')?.textContent?.trim()).toBe('甲医院 · 1年以内')
+    expect(document.querySelector('.gt-adj-dims-empty')?.textContent).toBe('—')
+    button('保存').click()
+    await flushPromises()
+    expect(api.updateAdjustment.mock.calls[0][2].line_items).toEqual([
+      { standard_account_code: '1122', account_name: '应收账款', debit_amount: 10, credit_amount: 0,
+        detail_dims: { counterparty: '甲医院', aging: '1年以内' } },
+      { standard_account_code: '6702', account_name: '信用减值损失', debit_amount: 0, credit_amount: 10 },
+    ])
   })
 
   it('本项目没有标准科目：提示先做科目映射', async () => {

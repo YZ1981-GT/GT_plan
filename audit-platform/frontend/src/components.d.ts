@@ -33,6 +33,7 @@ declare module 'vue' {
     AdjustmentHallTable: typeof import('./components/adjustment/AdjustmentHallTable.vue')['default']
     AdjustmentImpactPreview: typeof import('./components/adjustment/AdjustmentImpactPreview.vue')['default']
     AdjustmentImportDialog: typeof import('./components/adjustment/AdjustmentImportDialog.vue')['default']
+    AdjustmentLineDims: typeof import('./components/adjustment/AdjustmentLineDims.vue')['default']
     AdjustmentReasonDialog: typeof import('./components/adjustment/AdjustmentReasonDialog.vue')['default']
     AdjustmentSubmitReviewDialog: typeof import('./components/adjustment/AdjustmentSubmitReviewDialog.vue')['default']
     AdjustmentTreatmentDialog: typeof import('./components/adjustment/AdjustmentTreatmentDialog.vue')['default']

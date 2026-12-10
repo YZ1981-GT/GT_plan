@@ -23,6 +23,8 @@ export const adjustments = {
   batchCommit: (pid: string) => `/api/projects/${pid}/adjustments/batch-commit`,
   summary: (pid: string) => `/api/projects/${pid}/adjustments/summary`,
   accountDropdown: (pid: string) => `/api/projects/${pid}/adjustments/account-dropdown`,
+  /** 分录行科目需要的明细维度与候选值（spec adjustment-detail-dimensions） */
+  detailDims: (pid: string) => `/api/projects/${pid}/adjustments/detail-dims`,
   exportSummary: (pid: string) => `/api/projects/${pid}/adjustments/export-summary`,
   exportTemplate: (pid: string) => `/api/projects/${pid}/adjustments/export-template`,
   convertToMisstatement: (pid: string, groupId: string) => `/api/projects/${pid}/adjustments/${groupId}/convert-to-misstatement`,

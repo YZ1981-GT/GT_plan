@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" :title="title" width="920px" append-to-body :close-on-click-modal="false"
+  <el-dialog v-model="visible" :title="title" width="1080px" append-to-body :close-on-click-modal="false"
     :before-close="beforeDialogClose" class="gt-adj-entry-dialog" style="max-width: calc(100vw - 32px)">
     <el-alert
       v-if="accountsReady && !accountOptions.length"
@@ -78,6 +78,12 @@
             </el-select>
           </template>
         </el-table-column>
+        <el-table-column label="明细维度" min-width="170">
+          <template #default="{ row }">
+            <AdjustmentLineDims v-model="row.detail_dims" :project-id="projectId" :year="year"
+              :account-code="row.standard_account_code" />
+          </template>
+        </el-table-column>
         <el-table-column label="借方" width="150">
           <template #default="{ row }">
             <el-input-number v-model="row.debit_amount" :min="0" :precision="2" :controls="false" size="small" style="width: 100%"
@@ -132,6 +138,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import AdjustmentImpactPreview from './AdjustmentImpactPreview.vue'
+import AdjustmentLineDims from './AdjustmentLineDims.vue'
 import { createAdjustment, updateAdjustment, type AccountOption } from '@/services/auditPlatformApi'
 import { fmtAmount, fmtAmountWithZero } from '@/utils/formatters'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
@@ -234,7 +241,8 @@ function openEdit(row: {
   entry_group_id: string; adjustment_no?: string | null; adjustment_type?: string; description?: string | null
   review_status?: string; content_revision?: number; rejection_reason?: string | null; audit_phase?: 'preliminary' | 'final'
   line_items?: Array<{ standard_account_code: string; account_name?: string | null; detail_account_code?: string | null
-    report_line_code?: string | null; debit_amount: unknown; credit_amount: unknown }>
+    report_line_code?: string | null; debit_amount: unknown; credit_amount: unknown
+    detail_dims?: EditableLine['detail_dims'] }>
 }) {
   const amount = (v: unknown) => (Number(v) ? Number(v) : undefined)
   reset({
@@ -252,6 +260,7 @@ function openEdit(row: {
       account_name: li.account_name || '',
       detail_account_code: li.detail_account_code || null,
       report_line_code: li.report_line_code || null,
+      detail_dims: li.detail_dims ? { ...li.detail_dims } : null,
       debit_amount: amount(li.debit_amount),
       credit_amount: amount(li.credit_amount),
     })),
@@ -273,6 +282,7 @@ function onAccountChange(row: EditableLine) {
   row.account_name = opt?.name || ''
   row.detail_account_code = null
   row.report_line_code = null
+  row.detail_dims = null // 维度按科目登记，换了科目就不再适用
 }
 
 /** 一行只能记一个方向：填了借方就清空贷方，反之亦然 */

@@ -30,7 +30,7 @@
                 <tbody>
                   <tr v-for="(li, idx) in row.line_items || []" :key="idx">
                     <td>{{ li.standard_account_code }}<span v-if="li.detail_account_code" class="gt-adj-detail-code"> / {{ li.detail_account_code }}</span></td>
-                    <td>{{ li.account_name }}</td>
+                    <td>{{ li.account_name }}<span v-if="dimsText(li)" class="gt-adj-detail-code" data-testid="adj-line-dims"> · {{ dimsText(li) }}</span></td>
                     <td class="c"><span :class="isDebit(li) ? 'gt-adj-dir-dr' : 'gt-adj-dir-cr'">{{ isDebit(li) ? '借' : '贷' }}</span></td>
                     <td class="r gt-amt"><GtAmountCell v-if="isDebit(li)" :value="li.debit_amount" /></td>
                     <td class="r gt-amt"><GtAmountCell v-if="!isDebit(li)" :value="li.credit_amount" /></td>
@@ -207,6 +207,9 @@ const tableRef = ref<any>(null)
 
 const isAje = (row: HallEntry) => String(row.adjustment_type || '').toLowerCase() === 'aje'
 const isDebit = (li: { debit_amount: unknown }) => Number(li.debit_amount) > 0
+/** 分录行明细维度（往来单位 / 项目 / 类别 / 账龄段 / 计提方式）的展示串 */
+const dimsText = (li: { detail_dims?: Record<string, string> | null }) =>
+  Object.values(li.detail_dims || {}).filter((v) => String(v || '').trim()).join(' · ')
 
 function isDirectionSwitch(items: Array<{ debit_amount: unknown }>, idx: number): boolean {
   return idx > 0 && isDebit(items[idx - 1]) !== isDebit(items[idx])
