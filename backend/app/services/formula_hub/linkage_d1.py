@@ -610,8 +610,15 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     # 已审批的集中调整 → 审定表原值区 AJE / RJE（只做分配无歧义的部分，台账防重复带入）
     from app.services.formula_hub import d1_adjustment_bringin as bringin
 
+    groups = await bringin.load_approved_groups(db, project_id, year)
+    # 分录的「票据种类」维度在 D1-2 没有 ⇒ 先在 D1-2 插该种类，审定表按它出行后再带入
+    cat_raw = bringin.reconcile_categories(merged, groups)
+    if cat_raw is not None:
+        seeded[CAT_ROWS_KEY] = cat_raw
+        merged = {**merged, CAT_ROWS_KEY: {"remark": cat_raw, "conclusion": None}}
+        new_raw = sync_derived_into_rows(merged)
     after_sync = {**merged, ADJ_ROWS_KEY: {"remark": new_raw, "conclusion": None}} if new_raw is not None else merged
-    deltas, ledger, adjustment_results = bringin.plan(after_sync, await bringin.load_approved_groups(db, project_id, year))
+    deltas, ledger, adjustment_results = bringin.plan(after_sync, groups)
     adjusted = bringin.apply_deltas(after_sync, deltas)
     if adjusted is not None:
         new_raw = adjusted

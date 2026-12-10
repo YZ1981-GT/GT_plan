@@ -42,8 +42,11 @@ def test_applies_to_the_unique_customer_named_in_the_entry_longest_name_wins() -
     assert rows["r1"]["currentAje"] == 30 and rows["r1"]["currentAudited"] == 130 and rows["r2"]["currentAje"] == 0
     assert results[0]["status"] == "applied" and results[0]["customer"] == "阜阳市人民医院"
     stored = json.loads(ledger)
-    assert stored["g1"] == {"by": "backend", "rowId": "r1", "customer": "阜阳市人民医院", "field": "currentAje",
-                            "type": "aje", "amount": 30} and stored["_cells"] == {"r1|currentAje": [0, 30]}
+    assert {k: stored["g1"][k] for k in ("by", "rowId", "customer", "field", "type", "amount", "parts")} == {
+        "by": "backend", "rowId": "r1", "customer": "阜阳市人民医院", "field": "currentAje", "type": "aje", "amount": 30,
+        "parts": [{"rowKey": "r1", "field": "currentAje", "amount": 30}]}
+    assert stored["_cells"] == {"r1|currentAje": [0, 30]}
+    assert results[0]["by"] == "name" and "账龄" in results[0]["hint"], "没带维度 ⇒ 标明按摘要猜、账龄要人工分配"
     model = d2_adjudication.totals_from_remarks({d2_adjudication.DETAIL_ITEM: detail})
     assert next(c for c in model["classes"] if c["rowKey"] == "aging")["current"]["aje"] == 30, "D2-1 SUMIF 跟着变"
 
@@ -54,7 +57,7 @@ def test_ambiguous_or_unnamed_or_already_adjusted_rows_are_skipped_with_reason()
                                               _g("two", 5, ["阜阳市人民医院"], ["及人民医院"])])
     by = {r["group_id"]: r for r in results}
     assert by["dup"]["status"] == "skipped" and "有多行" in by["dup"]["reason"]
-    assert by["none"]["status"] == "skipped" and "没有写到" in by["none"]["reason"]
+    assert by["none"]["status"] == "skipped" and "没写到" in by["none"]["reason"]
     assert by["two"]["status"] == "applied", "「人民医院」被「阜阳市人民医院」包含 ⇒ 只算长名"
     pre = _rows()
     pre[0]["currentRje"] = 7
@@ -90,6 +93,90 @@ def test_stale_page_overwrite_is_restored_and_user_edit_is_accepted() -> None:
     assert none is None and "_cells" not in json.loads(ledger2), "接受人工修改、不再跟踪"
 
 
+SEGMENTS = [("within1", "1年以内", 0), ("y1to2", "1-2年", 366)]
+
+
+def _part(net, dims=None, names=()):
+    return {"net": net, "dims": dims or {}, "names": list(names)}
+
+
+def test_detail_dims_target_the_customer_and_aging_segment_exactly() -> None:
+    """分录行带往来单位 + 账龄段 ⇒ 按维度精确定到客户行，金额同时加到该行这一段审定账龄；摘要写别的客户也不影响。"""
+    rows = _rows()
+    rows[0]["agingAudited"] = {"within1": 100, "y1to2": 0}
+    group = {**_g("g1", 30, ["应收账款"], ["补记人民医院收入"]),
+             "parts": [_part(30, {"counterparty": "阜阳市人民医院", "aging": "1-2年"}, ["应收账款"])]}
+    detail, ledger, results = b.plan(_remarks(rows), [group], SEGMENTS)
+    row = _by_id(detail)["r1"]
+    assert row["currentAje"] == 30 and row["agingAudited"] == {"within1": 100, "y1to2": 30}
+    assert results[0]["by"] == "dims" and "hint" not in results[0]
+    stored = json.loads(ledger)
+    assert stored["_cells"]["r1|agingAudited.y1to2"] == [0, 30]
+    reverted, _l, results = b.plan({d2_adjudication.DETAIL_ITEM: detail, b.LEDGER_ITEM: ledger}, [], SEGMENTS)
+    assert _by_id(reverted)["r1"]["agingAudited"]["y1to2"] == 0 and _by_id(reverted)["r1"]["currentAje"] == 0
+
+
+def test_group_parts_are_allocated_separately_and_all_or_nothing() -> None:
+    """一组里两行分别是两个客户（净额 0 的客户间重分类）⇒ 各写各的；有一行的客户不在明细 ⇒ 整组不带入。"""
+    group = {**_g("g1", 0, typ="rje"), "parts": [_part(20, {"counterparty": "阜阳市人民医院"}),
+                                                  _part(-20, {"counterparty": "人民医院"})]}
+    detail, _l, results = b.plan(_remarks(), [group], SEGMENTS)
+    rows = _by_id(detail)
+    assert rows["r1"]["currentRje"] == 20 and rows["r2"]["currentRje"] == -20 and results[0]["status"] == "applied"
+    bad = {**group, "parts": [_part(20, {"counterparty": "新客户"}), _part(-20, {"counterparty": "人民医院", "aging": "9年"})]}
+    detail, _l, results = b.plan(_remarks(), [bad], SEGMENTS)
+    assert detail is None and results[0]["status"] == "skipped" and "9年" in results[0]["reason"], (
+        "有一部分定不了 ⇒ 整组不带入，前一部分刚插的行也不留")
+
+
+def test_missing_counterparty_inserts_a_row_and_revoke_removes_it() -> None:
+    """分录的往来单位不在 D2-2 ⇒ 插一行（组合 / 账龄段取自维度，D2-1 按组合 SUMIF）；撤回后该行全为 0 ⇒ 删掉。"""
+    group = {**_g("g1", 40), "parts": [_part(40, {"counterparty": "合肥新客户", "classification": "账龄组合",
+                                                  "aging": "1年以内"})]}
+    detail, ledger, results = b.plan(_remarks(), [group], SEGMENTS)
+    rows = json.loads(detail)
+    new = next(r for r in rows if r["customerName"] == "合肥新客户")
+    assert new["currentAje"] == 40 and new["currentAudited"] == 40 and new["agingAudited"]["within1"] == 40
+    assert new["creditRiskClassification"] == "账龄组合" and results[0]["inserted"] == ["合肥新客户"]
+    model = d2_adjudication.totals_from_remarks({d2_adjudication.DETAIL_ITEM: detail})
+    assert next(c for c in model["classes"] if c["rowKey"] == "aging")["current"]["aje"] == 40, "D2-1 跟着变"
+    assert json.loads(ledger)["g1"]["inserted"] == [new["rowId"]]
+    again, ledger2, _r = b.plan({d2_adjudication.DETAIL_ITEM: detail, b.LEDGER_ITEM: ledger}, [group], SEGMENTS)
+    assert again is None and ledger2 is None, "再跑不重复插行"
+    reverted, _l, _r = b.plan({d2_adjudication.DETAIL_ITEM: detail, b.LEDGER_ITEM: ledger}, [], SEGMENTS)
+    assert "合肥新客户" not in {r["customerName"] for r in json.loads(reverted)}, "撤回后插的行删掉"
+    edited = json.loads(detail)
+    next(r for r in edited if r["customerName"] == "合肥新客户")["priorUnadjusted"] = 5  # 有人在这行补了数
+    kept, _l, _r = b.plan({d2_adjudication.DETAIL_ITEM: json.dumps(edited), b.LEDGER_ITEM: ledger}, [], SEGMENTS)
+    assert "合肥新客户" in {r["customerName"] for r in json.loads(kept)}, "补录过的行不删"
+    no_class = {**_g("g2", 5), "parts": [_part(5, {"counterparty": "无组合客户"})]}
+    _d, _l, results = b.plan(_remarks(), [no_class], SEGMENTS)
+    assert "没有信用风险组合" in results[0]["hint"]
+
+
+def test_dims_change_reverts_and_reapplies_and_legacy_ledger_still_matches() -> None:
+    """同一组改了往来单位（金额不变）⇒ 冲回旧客户、带到新客户；升级前的台账条目（没有签名）按净额比，不会被重带。"""
+    first = {**_g("g1", 30), "parts": [_part(30, {"counterparty": "阜阳市人民医院"})]}
+    detail, ledger, _r = b.plan(_remarks(), [first], SEGMENTS)
+    moved = {**first, "parts": [_part(30, {"counterparty": "人民医院"})]}
+    again, _l, results = b.plan({d2_adjudication.DETAIL_ITEM: detail, b.LEDGER_ITEM: ledger}, [moved], SEGMENTS)
+    rows = _by_id(again)
+    assert rows["r1"]["currentAje"] == 0 and rows["r2"]["currentAje"] == 30
+    assert {r["status"] for r in results} == {"reverted", "applied"}
+    legacy_rows = _rows()
+    legacy_rows[0]["currentAje"] = 30
+    legacy = {"g1": {"by": "backend", "rowId": "r1", "customer": "阜阳市人民医院", "field": "currentAje", "type": "aje",
+                     "amount": 30}}
+    none, ledger2, _r = b.plan(_remarks(recalc_rows(legacy_rows), legacy), [_g("g1", 30, ["阜阳市人民医院"])], SEGMENTS)
+    assert none is None and ledger2 is None
+    reverted, _l, _r = b.plan(_remarks(recalc_rows(legacy_rows), legacy), [], SEGMENTS)
+    assert _by_id(reverted)["r1"]["currentAje"] == 0, "旧台账也能冲回"
+
+
+def recalc_rows(rows):
+    return [recalc_row(r) for r in rows]
+
+
 def test_single_row_detail_takes_unnamed_entries() -> None:
     detail, _l, results = b.plan(_remarks(_rows()[:1]), [_g("g1", -10, ["应收账款"])])
     assert _by_id(detail)["r1"]["currentAje"] == -10 and results[0]["status"] == "applied"
@@ -101,7 +188,7 @@ async def test_linkage_brings_approved_adjustment_into_d2_2_and_reverts_on_revok
 
     import sqlalchemy as sa
 
-    from app.models.audit_platform_models import Adjustment, TrialBalance
+    from app.models.audit_platform_models import Adjustment, AdjustmentEntry, TrialBalance
     from app.models.base import Base
     from app.models.formula_value_models import FormulaValueProvenance, FormulaValueRun
     from app.services.formula_hub import linkage_d2
@@ -109,11 +196,12 @@ async def test_linkage_brings_approved_adjustment_into_d2_2_and_reverts_on_revok
     from app.services.formula_push.engine import _read_entries
     from tests.formula_hub.test_d2_push_note import _seed_d2
 
-    assert ADJUSTMENT_LINKED["D2"] == ("1122",), "审批 / 撤回 1122 调整时重新关联 D2"
+    assert ADJUSTMENT_LINKED["D2"] == ("1122", "1231-02"), "审批 / 撤回 1122 或坏账准备-应收账款调整时重新关联 D2"
     async with env.factory() as db:
         conn = await db.connection()
         await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=[
-            FormulaValueRun.__table__, FormulaValueProvenance.__table__, TrialBalance.__table__, Adjustment.__table__]))
+            FormulaValueRun.__table__, FormulaValueProvenance.__table__, TrialBalance.__table__, Adjustment.__table__,
+            AdjustmentEntry.__table__]))
         await db.commit()
     await _seed_d2(env, {"D2-detail-rows": _rows()})
 
@@ -127,12 +215,16 @@ async def test_linkage_brings_approved_adjustment_into_d2_2_and_reverts_on_revok
     monkeypatch.setattr(linkage_d2, "_tb_1122", no_tb)
     gid = uuid.uuid4()
     async with env.factory() as db:
-        for no, code, name, debit, credit in (("AJE-1", "1122", "应收账款-阜阳市人民医院", 30, 0),
-                                              ("AJE-1", "6001", "主营业务收入", 0, 30)):
-            db.add(Adjustment(id=uuid.uuid4(), project_id=env.pid, year=2025, company_code="001", adjustment_no=no,
+        for line_no, (no, code, name, debit, credit) in enumerate((("AJE-1", "1122", "应收账款-阜阳市人民医院", 30, 0),
+                                                                    ("AJE-1", "6001", "主营业务收入", 0, 30)), start=1):
+            adj_id = uuid.uuid4()
+            db.add(Adjustment(id=adj_id, project_id=env.pid, year=2025, company_code="001", adjustment_no=no,
                               adjustment_type="aje", account_code=code, account_name=name, debit_amount=debit,
                               credit_amount=credit, entry_group_id=gid, review_status="approved", created_by=env.user_id
                               if hasattr(env, "user_id") else uuid.uuid4()))
+            await db.flush()
+            db.add(AdjustmentEntry(adjustment_id=adj_id, entry_group_id=gid, line_no=line_no, standard_account_code=code,
+                                   account_name=name, debit_amount=debit, credit_amount=credit))
         await db.commit()
 
     async def detail():

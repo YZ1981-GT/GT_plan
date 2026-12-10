@@ -55,6 +55,7 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
     from app.services.formula_hub import d2_adjustment_bringin as bringin
     from app.services.formula_hub import d2_detail_seed
+    from app.services.formula_hub import d2_provision_bringin as provision
 
     snapshot = await _read_entries(db, wp_id, "D2")
     remarks = {item: value for item, (value, _version) in snapshot.items()}
@@ -63,19 +64,27 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     seeded, seed_report = await d2_detail_seed.seed_detail(db, project_id, year, remarks, segments)
     remarks.update(seeded)
     # 已审批的 1122 调整分录 → D2-2 客户行 AJE / RJE（分配无歧义的部分；台账防重复带入）
-    try:
-        async with db.begin_nested():  # 读失败不让 PG 事务 aborted；读不到就整步不做（按空列表算会把已带入的冲回）
-            groups = await d1_bringin.load_approved_groups(db, project_id, year, bringin.GROSS_PREFIX)
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("D2 读取已审批调整失败，本次不带入: %s", exc)
-        groups = None
+    async def approved(prefix: str):
+        try:
+            async with db.begin_nested():  # 读失败不让 PG 事务 aborted；读不到就整步不做（按空列表算会把已带入的冲回）
+                return await d1_bringin.load_approved_groups(db, project_id, year, prefix)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("D2 读取已审批调整（%s）失败，本次不带入: %s", prefix, exc)
+            return None
+
+    failed = [{"status": "skipped", "reason": "读取已审批调整分录失败（已记日志），本次不带入"}]
+    groups = await approved(bringin.GROSS_PREFIX)
     detail_raw, ledger_raw, adjustment_results = (
-        bringin.plan(remarks, groups) if groups is not None
-        else (None, None, [{"status": "skipped", "reason": "读取已审批调整分录失败（已记日志），本次不带入"}]))
+        bringin.plan(remarks, groups, segments) if groups is not None else (None, None, failed))
     if detail_raw is not None:
         seeded[d2_adjudication.DETAIL_ITEM] = detail_raw
     if ledger_raw is not None:
         seeded[bringin.LEDGER_ITEM] = ledger_raw
+    # 坏账准备-应收账款（1231-02）调整 → D2-3（只按分录行的明细维度定目标，不猜）
+    provision_groups = await approved(provision.PROVISION_PREFIX)
+    provision_writes, provision_results = (
+        provision.plan(remarks, provision_groups, segments) if provision_groups is not None else ({}, failed))
+    seeded.update(provision_writes)
     if seeded:
         conflict = await _write(db, project_id, year, wp_id, snapshot, seeded)
         if conflict:
@@ -93,10 +102,12 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     await d2_note_sync_sources.prune_stale(db, project_id, year, wp_id, {r[0] for r in records})
     gap = d2_adjudication.gap_reason(model)
     written = sorted(seeded)
-    return {"wp_code": "D2", "status": "linked" if d2_adjudication.DETAIL_ITEM in seeded else "unchanged",
+    rows_written = {d2_adjudication.DETAIL_ITEM, *provision.ITEMS.values()} & set(seeded)
+    return {"wp_code": "D2", "status": "linked" if rows_written else "unchanged",
             "written": written, "sources": saved,
             **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
             **({"adjustments": adjustment_results} if adjustment_results else {}),
+            **({"provision_adjustments": provision_results} if provision_results else {}),
             **({"reason": gap} if gap else {})}
 
 

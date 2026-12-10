@@ -194,7 +194,9 @@ def test_bringin_single_category_applies_and_ledgers():
     responses["D1-adj-rows"] = {"remark": synced, "conclusion": None}
     deltas, ledger, results = bringin.plan(responses, [{"group_id": "g1", "type": "aje", "net": 30.0, "names": []}])
     assert deltas == {"gross-bank": {"current-aje": 30.0}}
-    assert ledger["g1"] == {"by": "backend", "rowKey": "gross-bank", "field": "current-aje", "type": "aje", "amount": 30.0}
+    assert {k: ledger["g1"][k] for k in ("by", "rowKey", "field", "type", "amount")} == {
+        "by": "backend", "rowKey": "gross-bank", "field": "current-aje", "type": "aje", "amount": 30.0}
+    assert ledger["g1"]["parts"] == [{"rowKey": "gross-bank", "field": "current-aje", "amount": 30.0}]
     raw = bringin.apply_deltas(responses, deltas)
     row = next(r for r in json.loads(raw) if r["rowId"] == "gross-bank")
     assert row["current-aje"] == 30
