@@ -157,6 +157,28 @@ async def upsert_values(
     return len(records)
 
 
+async def prune_wp_values(
+    db: AsyncSession, project_id: uuid.UUID, year: int, prefixes: Iterable[str], keep: set[str],
+) -> int:
+    """删掉记录器本次不再产生的底稿值来源（``prefixes`` = 本记录器拥有的 ``wp:{底稿}:{条目}:`` 前缀）。
+
+    记录器只 upsert 本次有数的格（调整为 0、明细删行不记）：调整分录撤回后，旧的「期末审计调整 15,000」会一直留在
+    公式管理的底稿来源清单里，与表上的 0 对不上（重药安徽调整分录测试撤回后实测）。只在前缀内删，别的记录器的键不动。
+    """
+    from app.models.formula_value_models import FormulaValueProvenance as P
+
+    stale: list[str] = []
+    for prefix in {p for p in prefixes if p}:
+        escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stale += [k for k in (await db.execute(sa.select(P.value_key).where(
+            P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.like(f"{escaped}%", escape="\\"),
+        ))).scalars().all() if k not in keep]
+    for start in range(0, len(stale), 500):
+        await db.execute(sa.delete(P).where(
+            P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.in_(stale[start:start + 500])))
+    return len(stale)
+
+
 def build_record(
     key: str, component: str, value: Any, inputs: list[dict[str, Any]], prior: Any, *,
     run_id: uuid.UUID, computed_by: uuid.UUID | None, domain: str, identity: Any | None = None,

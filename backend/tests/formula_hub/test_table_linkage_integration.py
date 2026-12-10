@@ -147,7 +147,13 @@ async def test_approved_adjustments_push_into_audited_rows_by_category_and_inser
             await db.commit()
         assert again["status"] == "unchanged", ("台账已有 ⇒ 不重复带入", again)
 
+        foreign = f"wp:{env.wp_id}:H1-1-cost-rowsX:row-c-办公设备:detailAudited"  # 前缀相近但不是本块
+        # 插行本身带 detailMissing 不记来源；旧记录用一条本块前缀下、本次不再产生的行（明细删了的类别）
+        stale = f"wp:{env.wp_id}:H1-1-cost-rows:row-c-已删类别:detailAudited"
         async with env.factory() as db:
+            for key in (foreign, stale):
+                db.add(FormulaValueProvenance(id=uuid.uuid4(), project_id=env.pid, year=YEAR, domain="wp",
+                                              value_key=key, value=1, provenance={}))
             await db.execute(sa.update(Adjustment).where(Adjustment.entry_group_id == g2).values(review_status="draft"))
             await db.commit()
             revoked = await tl.link_workpaper(db, env.pid, YEAR, "H1")
@@ -157,6 +163,12 @@ async def test_approved_adjustments_push_into_audited_rows_by_category_and_inser
         dep = {r["category"]: r for r in json.loads(entries["H1-1-dep-rows"])}
         assert "办公设备" not in cost and dep["机器设备"]["aje"] == 0 and cost["运输设备"]["aje"] == 10
         assert "reverted" in {r["status"] for r in revoked["adjustments"]}
+        # 本次不再产生的旧行：来源清单里也不再有它（原来只 upsert，旧记录一直留在公式管理的底稿来源里）
+        async with env.factory() as db:
+            keys = set((await db.execute(sa.select(FormulaValueProvenance.value_key))).scalars().all())
+        assert stale not in keys
+        assert f"wp:{env.wp_id}:H1-1-cost-rows:row-c-运输设备:detailAudited" in keys
+        assert foreign in keys, "只删本次关联过的块前缀下的旧记录"
         assert tl.adjustment_linked()["H1"] == ("1601", "1602", "1603")
     finally:
         await env_cm.__aexit__(None, None, None)

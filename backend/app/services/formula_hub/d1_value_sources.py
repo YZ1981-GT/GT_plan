@@ -190,7 +190,9 @@ async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, responses
 
     from app.core.config import settings
     from app.services.formula_hub import d1_adjustment_bringin as bringin
-    from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
+    from app.services.formula_hub.value_provenance import (
+        _create_run, _existing, build_record, prune_wp_values, upsert_values, wp_value_key,
+    )
     from app.services.formula_provenance import definition_identity
 
     try:
@@ -201,6 +203,10 @@ async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, responses
 
                 seeds = await seed_sources(SimpleNamespace(db=db, project_id=project_id, year=year, wp_id=wp_id))
             records = all_records(wp_id, responses, seeds, await bringin.load_approved_groups(db, project_id, year))
+            # 本次不再产生的旧记录（调整撤回 / 明细删行 / 金额变 0）一并删掉，来源清单与表上一致
+            await prune_wp_values(db, project_id, year, [
+                wp_value_key(wp_id, item) + ":" for item in (m.ADJ_ROWS_KEY, m.CAT_ROWS_KEY, BD_INDIVIDUAL_KEY,
+                                                             BD_PORTFOLIO_KEY)], {r[0] for r in records})
             if not records:
                 return 0
             prior = await _existing(db, project_id, year, [r[0] for r in records])

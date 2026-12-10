@@ -246,6 +246,22 @@ async def test_note_cell_traces_back_to_detail_row(env_soe, monkeypatch):  # noq
                                         key=unadj["upstream"][0]["key"])
         assert detail["key"].endswith("D1-cat-rows:fixed-bank:row") and detail["upstream"][0]["kind"] == "MANUAL"
 
+        # 调整撤回后不再产生的「期末重分类调整」旧记录：下次记来源时删掉（重药安徽测试撤回后来源清单仍列 10,000）
+        import sqlalchemy as sa
+
+        from app.services.formula_hub.value_provenance import upsert_values
+
+        wp = env_soe.d1_wp_id
+        stale = vs.adj_value_key(wp, "gross", "bank", "current", "rje")
+        foreign = f"wp:{wp}:D1-pledge-rows:x:amount"  # 不归本记录器
+        await upsert_values(db, env_soe.pid, 2025, None, [(stale, 10000, {}), (foreign, 1, {})])
+        await db.commit()
+        assert await vs.save(db, env_soe.pid, 2025, wp, responses, None) > 0
+        await db.commit()
+        keys = set((await db.execute(sa.select(FormulaValueProvenance.value_key))).scalars().all())
+        assert stale not in keys and foreign in keys
+        assert vs.adj_value_key(wp, "gross", "bank", "current", "aud") in keys
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("who", "status"), [("non_member", 403), ("readonly", 404)])

@@ -308,7 +308,8 @@ async def link_workpaper(
             await savepoint.rollback()
             raise
         await savepoint.commit()
-    await _save_provenance(db, project_id, year, wp_code, records, triggered_by)
+    await _save_provenance(db, project_id, year, wp_code, records, triggered_by,
+                           prefixes=[f"wp:{wp_id}:{item}:" for item in linked])
     return _with_wp({"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
                      "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0),
                      **({"adjustments": adjustment_results} if adjustment_results else {})}, wp_id)
@@ -384,10 +385,18 @@ def _provenance_records(wp_id, item, entry, block, rows, members):
     return out
 
 
-async def _save_provenance(db, project_id, year, wp_code, records, triggered_by) -> None:
-    from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
+async def _save_provenance(db, project_id, year, wp_code, records, triggered_by, *, prefixes=()) -> None:
+    """``prefixes``：本次关联过的审定表块（``wp:{wp}:{条目}:``），其中本次不再产生的旧行（调整撤回后删掉的插行等）一并删。"""
+    from app.services.formula_hub.value_provenance import (
+        _create_run, _existing, build_record, prune_wp_values, upsert_values,
+    )
     from app.services.formula_provenance import definition_identity
 
+    try:
+        async with db.begin_nested():
+            await prune_wp_values(db, project_id, year, prefixes, {r[0] for r in records})
+    except Exception as exc:  # noqa: BLE001 —— 来源清理失败不影响关联写入
+        logger.warning("底稿关联旧来源清理失败 %s: %s", wp_code, exc)
     if not records:
         return
     try:

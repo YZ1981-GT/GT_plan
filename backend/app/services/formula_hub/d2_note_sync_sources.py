@@ -367,25 +367,19 @@ def _movement(b: Builder, remarks: Mapping[str, Any], provision: Mapping[str, An
 
 
 async def prune_stale(db, project_id: Any, year: int, wp_id: Any, keep: set[str]) -> int:
-    """删掉本底稿不再产生的 note-sync 记录（客户改名、明细删行、金额变 0 后旧行留在来源清单里）；失败只记日志。"""
+    """删掉本底稿不再产生的来源记录（客户改名、明细删行、金额变 0 / 调整撤回后旧行留在来源清单里）；失败只记日志。
+
+    ``keep`` 须是本次 D2 全部记录的键（d2_value_sources + movement_records + note_sync_records，见 ``linkage_d2``）。"""
     import logging
 
-    import sqlalchemy as sa
+    from app.services.formula_hub.value_provenance import note_sync_key, prune_wp_values, wp_value_key
 
-    from app.models.formula_value_models import FormulaValueProvenance as P
-    from app.services.formula_hub.value_provenance import note_sync_key
-
-    prefix = note_sync_key(wp_id, "", "", "x").split("|", 1)[0]  # wp:{wp}:note-sync:
+    # note-sync（wp:{wp}:note-sync:）+ 本底稿表间关联的明细 / 审定表 / 坏账准备（d2_value_sources，调整撤回后旧值不留）
+    prefixes = [note_sync_key(wp_id, "", "", "x").split("|", 1)[0],
+                *(wp_value_key(wp_id, item) + ":" for item in ("D2-detail-rows", "D2-adj", "D2-bd"))]
     try:
         async with db.begin_nested():
-            stale = [k for k in (await db.execute(sa.select(P.value_key).where(
-                P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.like(f"{prefix}%"),
-            ))).scalars().all() if k not in keep]
-            for start in range(0, len(stale), 500):
-                await db.execute(sa.delete(P).where(
-                    P.project_id == project_id, P.year == year, P.domain == "wp",
-                    P.value_key.in_(stale[start:start + 500])))
-            return len(stale)
+            return await prune_wp_values(db, project_id, year, prefixes, keep)
     except Exception as exc:  # noqa: BLE001
         logging.getLogger(__name__).warning("D2 附注同步来源清理失败: %s", exc)
         return 0

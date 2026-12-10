@@ -172,13 +172,20 @@ async def test_note_cell_trace_finds_sync_origin_and_reports_drift(env, monkeypa
         from app.services.formula_hub import d2_value_sources
 
         stale = s.sync_key(env.d2_wp_id, "旧表", "已删客户", "amount")
-        await d2_value_sources.save(db, env.pid, 2025, env.d2_wp_id, [(stale, 1.0, [], "旧", "旧")], None)
+        # 调整撤回后不再产生的审定表 / 明细表调整格（原来只 upsert ⇒ 「期末审计调整 15,000」一直留在来源清单）
+        stale_adj = f"wp:{env.d2_wp_id}:D2-adj:customer-type:current-aje"
+        stale_detail = f"wp:{env.d2_wp_id}:D2-detail-rows:class-customer-type:currentRje"
+        foreign = f"wp:{env.d2_wp_id}:D2-adj-tb-amount"  # 不在 D2 记录器的前缀内（D2-adj: 带冒号）
+        await d2_value_sources.save(db, env.pid, 2025, env.d2_wp_id, [
+            (k, 1.0, [], "旧", "旧") for k in (stale, stale_adj, stale_detail, foreign)], None)
         await db.commit()
         await link_workpaper(db, env.pid, 2025, "D2")
         await db.commit()
         keys = set((await db.execute(sa.select(FormulaValueProvenance.value_key))).scalars().all())
-        assert stale not in keys
+        assert {stale, stale_adj, stale_detail}.isdisjoint(keys)
+        assert foreign in keys
         assert f"wp:{env.d2_wp_id}:note-sync:{TABLE}|1年以内（含1年）:end_amount" in keys
+        assert f"wp:{env.d2_wp_id}:D2-adj:aging:current-aud" in keys
 
 
 @pytest.mark.asyncio
