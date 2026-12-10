@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Iterable
 from uuid import UUID
 
@@ -69,6 +70,14 @@ def _locate(rows: list, label: str) -> int | None:
     return note_writer.find_row(rows, [label]) if label else None
 
 
+def _sub_table_key(table_data: Mapping[str, Any], sub: Mapping[str, Any], table: str, rule_id: str) -> str:
+    """推送地址表名 → 章节里实际的子表键，与 ``note_writer.locate_table`` 同口径：精确命中优先；主表规则再按
+    ``_main_sub_table_name`` 映射；子表规则（``.note.subtable_``）只认精确同名。"""
+    if table in sub or ".note.subtable_" in str(rule_id):
+        return table
+    return note_writer._main_sub_table_name(table_data, sub, table) or table
+
+
 async def _owned_states(db: AsyncSession, project_id: UUID, year: int, section: str | None) -> list[Any]:
     """推送写定（状态 auto、有推送值）的附注格；``section=None`` 取本项目年度全部章节（批量写入一次查完）。"""
     from app.models.formula_push_models import FormulaPushState
@@ -98,8 +107,11 @@ async def reapply_pushed_cells(
     touched = {str(t) for t in touched}
     if not (isinstance(sub, dict) and touched) or note_writer.detect_manual_override(table_data):
         return []
-    states = [s for s in await _owned_states(db, project_id, year, section)
-              if (parsed := parse_note_addr(s.addr_id)) and parsed[1] in touched]
+    # 推送地址里的表名是规则表名：主表规则多写章节名（「无形资产」），实际子表键是模板表名（「无形资产情况」）——
+    # 推送写入时 ``locate_table`` 按 ``_main_sub_table_name`` 映射过去，这里必须同口径，否则同步后不恢复、附注退回底稿值
+    states = [(s, key) for s in await _owned_states(db, project_id, year, section)
+              if (parsed := parse_note_addr(s.addr_id))
+              and (key := _sub_table_key(table_data, sub, parsed[1], s.rule_id)) in touched]
     if not states:
         return []
     from app.services.formula_settings.push_settings import effective_push_rules
@@ -110,8 +122,8 @@ async def reapply_pushed_cells(
     # (表, 行号, 字段, 期间, 行名, 推送值)；合计格单列
     cells: list[tuple[str, int, str, str, str, Any]] = []
     totals: list[tuple[str, int, str, str, str, Any]] = []
-    for state in states:
-        _sec, table, label, period = parse_note_addr(state.addr_id)
+    for state, table in states:
+        _sec, _addr_table, label, period = parse_note_addr(state.addr_id)
         rule = rule_of.get(state.rule_id)
         rows = sub.get(table)
         # 有效规则清单逐条保留停用（status=disabled）/ 失效（invalid）的规则，只认 active（与引擎「本次会推」同口径）

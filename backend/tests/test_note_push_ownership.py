@@ -276,6 +276,38 @@ async def test_untouched_tables_and_unknown_states_are_ignored(env) -> None:
 
 
 @pytest.mark.asyncio
+async def test_main_rule_table_name_maps_to_the_template_sub_table(env) -> None:
+    """主表规则地址写章节名（I1「无形资产」），章节里的子表键是模板表名（「无形资产情况」）：推送写入按同一映射写进去，
+    同步后也必须按它恢复（原来只认精确表名 ⇒ 打开 I1 披露页同步一次，原价合计退回底稿值，直到下次推送）。
+    子表规则（``.note.subtable_``）仍只认精确同名。"""
+    from app.models.formula_push_models import FormulaPushState
+
+    async with env.factory() as db:
+        db.add(FormulaPushState(
+            id=uuid.uuid4(), project_id=env.pid, year=YEAR, addr_id="note://五、1/货币资金明细表/库存现金.end",
+            rule_id=E1_NOTE_RULE, domain="note", note_section="五、1", state="auto", last_pushed_value=77.0,
+        ))
+        await db.commit()
+        td = {"_tables": [{"name": "货币资金"}], "sub_table_data": {"货币资金": [
+            {"label": "库存现金", "end_amount": 999}, {"label": "合计", "is_total": True, "end_amount": 999}]}}
+        kept = await reapply_pushed_cells(db, project_id=env.pid, year=YEAR, section="五、1", table_data=td,
+                                          touched=["货币资金"])
+    assert {(k["table"], k["row"], k["pushed"]) for k in kept if k["kind"] == "cell"} >= {("货币资金", "库存现金", 77.0)}
+    assert td["sub_table_data"]["货币资金"][0]["end_amount"] == 77.0
+
+
+def test_sub_table_rule_keeps_its_exact_table_name() -> None:
+    """子表规则（``.note.subtable_``）写的就是子表名：没对上不能借主表映射挪到别的子表（与 ``locate_table`` 同口径）。"""
+    from app.services.note_push_ownership import _sub_table_key
+
+    td = {"_tables": [{"name": "货币资金"}], "sub_table_data": {"货币资金": []}}
+    sub = td["sub_table_data"]
+    assert _sub_table_key(td, sub, "货币资金明细表", E1_NOTE_RULE) == "货币资金", "主表规则按模板表名映射"
+    assert _sub_table_key(td, sub, "货币资金明细表", "F1.note.subtable_0") == "货币资金明细表"
+    assert _sub_table_key(td, sub, "货币资金", "F1.note.subtable_0") == "货币资金"
+
+
+@pytest.mark.asyncio
 async def test_html_entry_merges_tables_and_keeps_pushed_cells(env, monkeypatch) -> None:
     """HTML 入口：按表名浅合并（原先整体替换 sub_table_data，本次没推的「受限制的货币资金明细」丢失），推送格同样保持。"""
     note_id = (await env.note("五、1")).id
