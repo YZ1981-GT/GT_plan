@@ -225,6 +225,10 @@ async def run_refresh(
             async with session_factory() as db:
                 summary = await fns[step](db, project_id, year, ctx)
                 await db.commit()
+            if step == "link_workpapers" and isinstance(summary, dict):
+                from app.services.formula_hub.table_linkage import broadcast_linked
+
+                broadcast_linked(project_id, year, summary.get("results"), source="formula_hub_refresh")
             # 只认步骤主动声明的「跳过」（``{"skipped": True}``）：公式推送的摘要里 ``skipped`` 是跳过的格数，
             # 原先按真值判，推送跑完也被标成「已跳过」（重药安徽实测 skipped=95 / written=12），重试还会把它当未完成重跑
             skipped = isinstance(summary, dict) and summary.get("skipped") is True

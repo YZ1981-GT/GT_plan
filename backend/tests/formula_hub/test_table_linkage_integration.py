@@ -49,6 +49,7 @@ async def test_detail_save_links_audited_rows_and_records_source(monkeypatch):
             await db.commit()
         assert result["status"] == "linked", result
         assert set(result["written"]) == {"H1-1-cost-rows", "H1-1-dep-rows", "H1-1-impair-rows"}
+        assert result["wp_id"] == str(env.wp_id), "写了条目 ⇒ 带底稿 id，提交后据此通知开着的页面"
         entries = await env.entries()
         cost = {r["category"]: r for r in json.loads(entries["H1-1-cost-rows"])}
         assert cost["机器设备"]["unadjusted"] == 58 and cost["机器设备"]["audited"] == 60  # 人工值不覆盖
@@ -65,7 +66,7 @@ async def test_detail_save_links_audited_rows_and_records_source(monkeypatch):
         async with env.factory() as db:
             again = await tl.link_workpaper(db, env.pid, YEAR, "H1")
             await db.commit()
-        assert again["status"] == "unchanged" and again["written"] == []
+        assert again["status"] == "unchanged" and again["written"] == [] and "wp_id" not in again
     finally:
         await cm.__aexit__(None, None, None)
 

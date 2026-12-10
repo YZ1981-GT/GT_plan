@@ -390,6 +390,53 @@ async def test_linkage_handlers_enqueue_note_refresh_only_when_linked(monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_linkage_handlers_notify_open_pages_after_commit(monkeypatch):
+    """底稿保存 / 调整审批撤回触发的关联写了条目 ⇒ **提交之后**发 formula.pushed（开着的页面提示载入）。"""
+    from types import SimpleNamespace
+
+    import app.core.database as database
+    from app.services import event_bus as eb
+    from app.services.formula_push import triggers
+
+    log: list = []
+
+    class _Sess:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def commit(self):
+            log.append("commit")
+
+    wp = str(uuid.uuid4())
+
+    async def fake_link(db, pid, year, code, *, wp_id=None, triggered_by=None):
+        return {"wp_code": code, "status": "linked", "written": ["D1-adj-rows"], "wp_id": wp}
+
+    async def fake_run(db, pid, year, *, codes=None, triggered_by=None):
+        return {"results": [{"wp_code": "D2", "status": "unchanged", "written": ["D2-adj-central-applied"], "wp_id": wp}]}
+
+    async def fake_enqueue(*_a, **_k):
+        return True
+
+    monkeypatch.setattr(database, "async_session", lambda: _Sess())
+    monkeypatch.setattr(tl, "link_workpaper", fake_link)
+    monkeypatch.setattr(tl, "run_linkage", fake_run)
+    monkeypatch.setattr(triggers, "enqueue_note_refresh", fake_enqueue)
+    monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda name, payload: log.append((name, payload["source"],
+                                                                                        payload["changed_items"])))
+    pid = uuid.uuid4()
+    await tl.on_workpaper_saved(SimpleNamespace(project_id=pid, year=2025, actor_id=None,
+                                                extra={"wp_code": "D1-2", "wp_id": wp}))
+    await tl.on_adjustment_changed(SimpleNamespace(project_id=pid, year=2025, actor_id=None,
+                                                   account_codes=["1122"], extra={}))
+    assert log == ["commit", ("formula.pushed", "workpaper_saved", ["D1-adj-rows"]),
+                   "commit", ("formula.pushed", "adjustment_changed", ["D2-adj-central-applied"])]
+
+
+@pytest.mark.asyncio
 async def test_link_bringin_then_rerun_is_unchanged(patched):
     """带入一次后再跑：台账（含写入检查点）不变 ⇒ 不重写任何条目。"""
     patched["responses"] = {k: {**v, "version": "v1"} for k, v in _bank_only().items()}

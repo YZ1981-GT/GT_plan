@@ -258,7 +258,8 @@ async def link_workpaper(
     if wp_id is None:
         return {"wp_code": wp_code, "status": "skipped", "reason": "项目没有该底稿"}
     if "handler" in entry:
-        return await _handler(entry["handler"])(db, project_id, year, wp_id, triggered_by=triggered_by)
+        return _with_wp(await _handler(entry["handler"])(db, project_id, year, wp_id, triggered_by=triggered_by),
+                        wp_id)
     snapshot = await _read_entries(db, wp_id, wp_code)
     detail = _parse_rows(snapshot.get(entry["detail"]["item_id"], (None, None))[0])
     if not detail:
@@ -308,9 +309,35 @@ async def link_workpaper(
             raise
         await savepoint.commit()
     await _save_provenance(db, project_id, year, wp_code, records, triggered_by)
-    return {"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
-            "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0),
-            **({"adjustments": adjustment_results} if adjustment_results else {})}
+    return _with_wp({"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
+                     "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0),
+                     **({"adjustments": adjustment_results} if adjustment_results else {})}, wp_id)
+
+
+def _with_wp(result: dict[str, Any], wp_id: uuid.UUID) -> dict[str, Any]:
+    """写了底稿条目的结果带上底稿 id（提交后据此通知开着该底稿的页面）。"""
+    if result.get("written"):
+        result["wp_id"] = str(wp_id)
+    return result
+
+
+def broadcast_linked(project_id: Any, year: int, results: list[dict[str, Any]] | None, *, source: str) -> dict | None:
+    """关联 / 调整带入**提交后**发 ``formula.pushed``（与公式推送同一事件）：开着这些底稿的页面提示「后台已更新」，
+    用户点了才载入（不静默替换正在编辑的内容；页面拿旧版本保存会被 CAS 拒）。没写任何条目不发。"""
+    wp_ids = sorted({str(r["wp_id"]) for r in results or [] if r and r.get("written") and r.get("wp_id")})
+    if not wp_ids:
+        return None
+    items = sorted({str(i) for r in results or [] if r and r.get("wp_id") for i in r.get("written") or []})
+    payload = {"project_id": str(project_id), "year": int(year), "run_id": None, "dry_run": False,
+               "wp_ids": wp_ids, "changed_items": items, "stages": ["linkage"], "note_sections": [],
+               "written_count": len(items), "source": source}
+    try:
+        from app.services.event_bus import event_bus
+
+        event_bus.broadcast_raw("formula.pushed", payload)
+    except Exception:  # noqa: BLE001 —— 通知失败不影响已提交的写入
+        logger.warning("底稿关联：SSE 通知失败 project=%s", project_id, exc_info=True)
+    return payload
 
 
 async def _push_adjustments(db, project_id, year, wp_code, entry, snapshot, befores) -> tuple[list[dict], str | None, dict]:
@@ -415,6 +442,7 @@ async def on_workpaper_saved(payload: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.exception("底稿保存后关联失败 project=%s wp=%s", project_id, wp_id)
         return
+    broadcast_linked(project_id, int(year), [result], source="workpaper_saved")
     await _refresh_notes_if_linked(payload, [result], "WORKPAPER_SAVED")
 
 
@@ -463,6 +491,7 @@ async def on_adjustment_changed(payload: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.exception("调整变化后关联失败 project=%s codes=%s", project_id, codes)
         return
+    broadcast_linked(project_id, int(year), outcome.get("results"), source="adjustment_changed")
     await _refresh_notes_if_linked(payload, outcome.get("results") or [], "ADJUSTMENT_CHANGED")
 
 

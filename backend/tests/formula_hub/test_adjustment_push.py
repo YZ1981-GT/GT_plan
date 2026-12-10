@@ -124,3 +124,26 @@ def test_credit_block_flips_sign_and_rje_goes_to_rje_and_dims_change_reapplies()
     dep2 = {r["category"]: r for r in moved["H1-1-dep-rows"]}
     assert dep2["机器设备"]["rje"] == 0 and dep2["运输设备"]["rje"] == 4
     assert [r["status"] for r in res] == ["reverted", "applied"]
+
+
+def test_broadcast_linked_notifies_open_pages_only_for_written_workpapers(monkeypatch):
+    """关联 / 调整带入提交后发 formula.pushed（stages=linkage），只含写了条目的底稿；什么都没写不发。"""
+    from app.services import event_bus as eb
+
+    sent = []
+    monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda name, payload: sent.append((name, payload)))
+    results = [
+        {"wp_code": "D2", "status": "linked", "written": ["D2-detail-rows", "D2-adj-central-applied"], "wp_id": "w2"},
+        {"wp_code": "D1", "status": "unchanged", "written": [], "wp_id": "w1"},
+        {"wp_code": "H1", "status": "skipped", "reason": "明细表还没有行"},
+        None,
+    ]
+    payload = tl.broadcast_linked("p", 2025, results, source="adjustment_changed")
+    assert sent == [("formula.pushed", payload)]
+    assert payload["wp_ids"] == ["w2"] and payload["stages"] == ["linkage"] and payload["dry_run"] is False
+    assert payload["changed_items"] == ["D2-adj-central-applied", "D2-detail-rows"] and payload["year"] == 2025
+    sent.clear()
+    assert tl.broadcast_linked("p", 2025, results[1:], source="x") is None and sent == []
+    # 通知失败不抛（写入已提交）
+    monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda *_a: (_ for _ in ()).throw(RuntimeError("redis")))
+    assert tl.broadcast_linked("p", 2025, results[:1], source="x")["wp_ids"] == ["w2"]
