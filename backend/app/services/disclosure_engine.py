@@ -2115,10 +2115,9 @@ class DisclosureEngine:
             resolve_formula,
             resolver_miss_detail,
         )
-        from app.services.note_template_bindings_loader import (
-            get_binding_for_section,
-        )
+        from app.services.note_template_bindings_loader import get_binding_for_section
 
+        from app.services import note_binding_retire as retire
         from app.services.note_formula_push_guard import PushOwnershipCache
         from app.services.note_write_ownership import (
             ANY_TABLE, BINDING_WRITER, FIELD_ROWS, FIELD_SUB_TABLE, SYNC_WRITER, Verdict, WriteGate,
@@ -2187,6 +2186,8 @@ class DisclosureEngine:
                 report.blocked_writes.extend(gate.blocked_writes)
                 continue
             owned = await push_cache.cells(section, td) if gate.governed else {}
+            # 推送写定的格（治理域外也查，遇到模板撤掉公式的格才查）：这些格的值归公式推送，不是本绑定写的，不清
+            push_held: dict | None = owned if gate.governed else None
 
             # 4. 获取 binding + 计算待刷新的表清单
             sec_binding = get_binding_for_section(section)
@@ -2252,6 +2253,7 @@ class DisclosureEngine:
 
                 ctx["table_index"] = table_index
                 table_touched = False
+                retired_cols: set[int] = set()  # 本次因模板撤掉公式而清空的列：合计格随之重算 / 清空
 
                 try:
                     for row_idx, row in enumerate(rows):
@@ -2277,7 +2279,17 @@ class DisclosureEngine:
                                 cell_meta,
                             )
                             if binding_cell_unbound(cell_binding):
-                                # 无 binding / manual 无预填值 → 没有值可算，不拿空值覆盖已写入的值（R5）
+                                # 无 binding / manual 无预填值 → 没有值可算，不拿空值覆盖已写入的值（R5）；例外：本绑定
+                                # 自动写的、模板现在把公式撤掉了 ⇒ 清空（公式变了才改数据，note_binding_retire）
+                                if retire.binding_retired_cell(section, label, col_idx, cell_modes, cell_binding,
+                                                               cell_meta, values, td, table_index, row_idx, table_obj):
+                                    push_held = push_held if push_held is not None else await push_cache.cells(section, td)
+                                    if (table_index, row_idx, col_idx) not in push_held:
+                                        old_val = retire.retire_cell(row, col_idx, cell_modes, cell_meta)
+                                        retired_cols.add(col_idx)
+                                        table_touched = section_touched = section_attempted = True
+                                        report.cells_updated += 1
+                                        report.records.append(CellRefillRecord(section, row_idx, col_idx, old_val, None))
                                 continue
 
                             # skip_manual: 仅处理 auto 单元格；但兼容 legacy——老生成器把
@@ -2378,6 +2390,7 @@ class DisclosureEngine:
                         break
 
                     # 重算合计行（逐表）；推送写定的合计格（兜底写入的科目合计等）归公式推送，不重算
+                    retire.zero_retired_totals(rows, retired_cols, table_index, push_held)
                     if table_touched:
                         pushed_totals = {
                             (r_i, c_i): cell for (t_i, r_i, c_i), cell in owned.items() if t_i == table_index
