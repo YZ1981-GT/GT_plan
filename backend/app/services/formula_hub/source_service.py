@@ -301,8 +301,11 @@ async def list_workpaper_sources(
     ).order_by(P.value_key))).scalars().all():
         # 离屏同步到附注各格的来源（d2_note_sync_sources）单列一组，与底稿内部的表间关联分开
         group = "同步到附注" if ":note-sync:" in row.value_key else "底稿表间关联"
+        snapshot = (_attempt(row.provenance) or {}).get("definition_snapshot")
         items.append({"domain": "wp", "key": row.value_key, "label": _snapshot_label(row.provenance) or row.value_key,
-                      "value": row.value, "group": group, "updated_at": _iso(row.updated_at)})
+                      "value": row.value, "group": group, "updated_at": _iso(row.updated_at),
+                      # 口径（「D2-2 各行期末审定账龄「1年以内」之和」「披露表手工覆盖」）：清单里直接看到每格怎么来的
+                      "rule": snapshot.get("rule") if isinstance(snapshot, Mapping) else None})
     descriptions = _rule_descriptions()
     states = (await db.execute(sa.select(FormulaPushState).where(
         FormulaPushState.project_id == project_id, FormulaPushState.year == year,
@@ -311,5 +314,5 @@ async def list_workpaper_sources(
     for st in states:
         items.append({"domain": "push", "key": st.addr_id, "label": _push_label(st.addr_id, st.rule_id, descriptions),
                       "value": st.current_value, "group": "推送到附注" if st.domain == "note" else "推送到底稿",
-                      "updated_at": _iso(st.updated_at)})
+                      "updated_at": _iso(st.updated_at), "rule": f"推送规则 {st.rule_id}"})
     return {"wp_id": str(wp_id), "wp_code": wp_code, "items": items}

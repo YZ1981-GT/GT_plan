@@ -133,17 +133,19 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any]) -> list[Record]:
 _AGING_PERIODS = (("agingAudited", "currentAudited", "期末审定"), ("agingPrior", "priorAudited", "期初审定"))
 
 
-def aging_records(wp_id: Any, raw: Any, segments: list[tuple[str, str]]) -> list[Record]:
+def aging_records(wp_id: Any, raw: Any, segments: list[tuple]) -> list[Record]:
     """D2-2 按账龄段汇总（附注 八、5 / 五、5 账龄段由离屏同步取同一口径）；各段之和与金额合计不一致时写明差额。
 
-    ``segments`` = 项目账龄配置的 ``[(段 key, 段名)]``。
+    ``segments`` = 项目账龄配置的 ``[(段 key, 段名[, 起始天数])]``。
     """
     rows = [r for r in m._array(raw) if isinstance(r, dict)]
     out: list[Record] = []
     for nested, amount_field, label in _AGING_PERIODS:
         total = round(sum(m.parse_num(r.get(amount_field)) for r in rows), 2)
         aged = 0.0
-        for key, name in segments:
+        for seg in segments:
+            key, name = seg[0], seg[1]
+
             def seg_value(r: Mapping[str, Any], _k: str = key) -> float:
                 box = r.get(nested)
                 return m.parse_num(box.get(_k)) if isinstance(box, dict) else 0.0
@@ -166,7 +168,7 @@ def aging_records(wp_id: Any, raw: Any, segments: list[tuple[str, str]]) -> list
 
 
 def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, float] | None,
-                segments: list[tuple[str, str]] = ()) -> list[Record]:
+                segments: list[tuple] = ()) -> list[Record]:
     model = m.totals_from_remarks(remarks)
     rows = m.detail_rows(remarks.get(m.DETAIL_ITEM))
     aging = aging_records(wp_id, remarks.get(m.DETAIL_ITEM), list(segments)) if rows and segments else []

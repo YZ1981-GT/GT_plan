@@ -284,18 +284,30 @@ def _decide(*, mode: str, projected: bool, value: Any, formula: dict | None, bin
     return final, steps, conflicts
 
 
+def _row_identity(rows: list | None, index: int) -> str | None:
+    """子表行的身份：行名；同表同名的第 n 行（n ≥ 2）记 ``行名#n``（与 ``d2_note_sync_lists.row_identities`` 同规则）。"""
+    if not isinstance(rows, list) or not 0 <= index < len(rows) or not isinstance(rows[index], dict):
+        return None
+    label = rows[index].get("label")
+    if label is None:
+        return None
+    label = str(label)
+    n = sum(1 for r in rows[:index + 1] if isinstance(r, dict) and str(r.get("label")) == label)
+    return label if n == 1 else f"{label}#{n}"
+
+
 async def _sync_origin(db: AsyncSession, project_id: UUID, year: int, wp_id: str | None, table_key: str,
-                       raw_row: Any, value_key: str | None, value: Any) -> dict[str, Any] | None:
+                       label: str | None, value_key: str | None, value: Any) -> dict[str, Any] | None:
     """投影格在底稿侧的来源记录（底稿表间关联按同一口径记下的 ``note-sync`` 值，见 ``d2_note_sync_sources``）。
 
-    没有记录（该底稿没接入、还没跑过关联）回 ``None``。``differs`` = 当前值与底稿推算值差一分以上。
+    没有记录（该底稿没接入、还没跑过关联）回 ``None``。``differs`` = 当前值与底稿推算值差一分以上
+    （比例列按百分点差 0.005 以上）。
     """
     from app.models.formula_value_models import FormulaValueProvenance as P
     from app.services.formula_hub.source_service import _snapshot_label, upstream_nodes
     from app.services.formula_hub.value_provenance import note_sync_key
     from app.services.formula_provenance import redact_final_provenance
 
-    label = raw_row.get("label") if isinstance(raw_row, dict) else None
     if not wp_id or label is None or not value_key:
         return None
     key = note_sync_key(wp_id, table_key, str(label), value_key)
@@ -408,8 +420,8 @@ async def diagnose_cell(db: AsyncSession, project_id: UUID, year: int, section: 
     section_locked = detect_manual_override(td)
     final, steps, conflicts = _decide(mode=mode, projected=projected, value=value, formula=formula, binding=binding,
                                       pushes=pushes, section_locked=section_locked, sync=sync)
-    sync_origin = (await _sync_origin(db, project_id, year, sync.get("wp_id"), str(table["_source_sub_table_key"]), raw,
-                                      key, value) if projected else None)
+    sync_origin = (await _sync_origin(db, project_id, year, sync.get("wp_id"), str(table["_source_sub_table_key"]),
+                                      _row_identity(cell_rows, cell_row), key, value) if projected else None)
     for item in steps if sync_origin else ():
         if item["kind"] == "sync":
             item["detail"] += f"；底稿口径：{sync_origin['rule'] or sync_origin['label']}（{_num(sync_origin['value'])}）"

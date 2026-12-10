@@ -32,7 +32,7 @@ async def _segments(db, project_id: uuid.UUID) -> list[tuple[str, str]]:
         segs = await acs.get_effective_segments(project_id, "D2", db)
     except Exception:  # noqa: BLE001
         segs = acs.PRESET_SEGMENTS[acs.DEFAULT_SUBJECT_PRESETS["D2"]]
-    return [(s.key, s.label) for s in segs]
+    return [(s.key, s.label, s.dayFrom) for s in segs]
 
 
 async def _variant(db, project_id: uuid.UUID) -> str:

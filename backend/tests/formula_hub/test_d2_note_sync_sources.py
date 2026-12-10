@@ -82,11 +82,9 @@ def test_overrides_and_user_rows_are_recorded_as_manual() -> None:
     assert seg[1] == 900 and seg[2][0]["kind"] == "MANUAL" and "自动取数为 1,000.00" in seg[2][1]["key"]
     assert cells["（1）按账龄披露应收账款|小 计:end_amount"][1] == 910, "小计随覆盖值"
     assert cells["（2）按坏账准备计提方法分类披露应收账款|按账龄组合计提坏账准备:provision"][1] == 99
-    top = {k for k in cells if k.startswith("（5）")}
-    assert top == {"（5）按欠款方归集的期末余额前五名的应收账款|录入户:ar_amount",
-                   "（5）按欠款方归集的期末余额前五名的应收账款|录入户:provision",
-                   "（5）按欠款方归集的期末余额前五名的应收账款|合 计:ar_amount",
-                   "（5）按欠款方归集的期末余额前五名的应收账款|合 计:provision"}
+    top = {k.split("|", 1)[1] for k in cells if k.startswith("（5）")}
+    assert top == {f"{row}:{col}" for row in ("录入户", "合 计") for col in ("ar_amount", "provision", "ratio")}
+    assert cells["（5）按欠款方归集的期末余额前五名的应收账款|录入户:ar_amount"][2][0]["kind"] == "MANUAL"
 
 
 def test_listed_variant_uses_listed_table_names_and_vertical_movement() -> None:
@@ -163,6 +161,8 @@ async def test_note_cell_trace_finds_sync_origin_and_reports_drift(env, monkeypa
 
         listing = await list_workpaper_sources(db, project_id=env.pid, year=2025, wp_id=env.d2_wp_id)
         groups = {i["key"]: i["group"] for i in listing["items"]}
+        rules = {i["key"]: i.get("rule") for i in listing["items"]}
+        assert "账龄「1年以内」" in rules[f"wp:{env.d2_wp_id}:note-sync:{TABLE}|1年以内（含1年）:end_amount"], "清单直接带口径"
         assert groups[f"wp:{env.d2_wp_id}:note-sync:{TABLE}|1年以内（含1年）:end_amount"] == "同步到附注"
         assert groups[f"wp:{env.d2_wp_id}:D2-adj:aging:current-aud"] == "底稿表间关联"
         # 变动表上游的 D2-3 变动列值键也记下了（附注 → D2-3 本期计提可继续追溯）
@@ -194,3 +194,14 @@ async def test_variant_reads_project_template(env) -> None:  # noqa: F811
         project.template_type = "listed"
         await db.commit()
         assert await _variant(db, env.pid) == "listed"
+
+
+def test_row_identity_numbers_repeated_labels_like_the_recorder() -> None:
+    """附注里同名的第 n 行（国企继续涉入资产 / 负债块同名项目）按 ``行名#n`` 查来源，与记来源同一规则。"""
+    from app.services.formula_hub.d2_note_sync_lists import row_identities
+    from app.services.note_cell_sources import _row_identity
+
+    rows = [{"label": "资产："}, {"label": "证券化"}, {"label": "资产小计"}, {"label": "负债："}, {"label": "证券化"}]
+    assert [_row_identity(rows, i) for i in range(len(rows))] == ["资产：", "证券化", "资产小计", "负债：", "证券化#2"]
+    assert [i for i, _r in row_identities(rows, lambda _r: True)] == [_row_identity(rows, i) for i in range(len(rows))]
+    assert _row_identity(rows, 9) is None and _row_identity([{"x": 1}], 0) is None
