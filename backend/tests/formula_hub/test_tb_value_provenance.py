@@ -104,6 +104,34 @@ async def test_recorder_failure_does_not_break_recalc(db_session, seeded_db, mon
     assert {r.standard_account_code: r.unadjusted_amount for r in rows}["1002"] == Decimal("57000")
 
 
+async def test_adjustment_inputs_follow_the_column_direction_and_no_negative_zero():
+    """贷方科目调整列是贷方为正：分录组净额（借 − 贷）原样列出会是「-8,000 + -6,000 = 14,000」⇒ 翻成与列同号；
+    对得上就不翻、对不上（口径不同）原样列出；没有调整的贷方科目不显示「-0」。（重药安徽调整分录实测发现）"""
+    g = lambda v: {"kind": "ADJUSTMENT", "key": "x", "value": Decimal(v), "source_ref": "adjustment_group:x"}  # noqa: E731
+    flipped = vp._directed_inputs([g("-8000"), g("-6000")], Decimal("14000.00"))
+    assert [i["value"] for i in flipped] == [Decimal("8000"), Decimal("6000")]
+    assert [i["value"] for i in vp._directed_inputs([g("700")], Decimal("700"))] == [Decimal("700")]
+    assert [i["value"] for i in vp._directed_inputs([g("5"), g("-3")], Decimal("9"))] == [Decimal("5"), Decimal("-3")]
+    assert vp._directed_inputs([], Decimal("0")) == []
+    assert str(vp._dec(Decimal("-0"))) == "0" and str(vp._dec("-0.00")) == "0.00"
+
+
+async def test_credit_account_adjustment_input_matches_the_column(db_session, seeded_db):  # noqa: F811
+    """全量重算落库的贷方科目（2202 应付账款）调整来源：取数明细与调整列同号，合计等于列值。"""
+    pid = seeded_db
+    svc = TrialBalanceService(db_session)
+    await svc.recalc_unadjusted(pid, 2025)
+    await _add_adj(db_session, pid=pid, adj_type=AdjustmentType.aje, account_code="2202", account_name="应付账款",
+                   debit=Decimal("0"), credit=Decimal("800"), adjustment_no="AJE-8")
+    await svc.full_recalc(pid, 2025)
+    await db_session.commit()
+
+    prov, row = await _prov(db_session, pid, vp.tb_value_key("001", "2202", "aje"))
+    inputs = prov.applied_attempt.inputs
+    assert Decimal(row.value) == Decimal("800")
+    assert [Decimal(str(i.value)) for i in inputs] == [Decimal("800")], "贷方科目的分录组净额要翻成列的方向"
+
+
 async def test_value_key_format():
     wp = uuid.uuid4()
     assert vp.tb_value_key("001", "1122", "aje") == "adjustment:001:1122:aje"

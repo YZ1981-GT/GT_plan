@@ -80,7 +80,19 @@ def _identity(component: str):
 
 
 def _dec(value: Any) -> Decimal:
-    return Decimal(str(value)) if value is not None else Decimal("0")
+    # + 0 去掉负零：贷方科目没有调整时归一后是 -0，来源面板会显示「-0.00」
+    return Decimal(str(value)) + 0 if value is not None else Decimal("0")
+
+
+def _directed_inputs(inputs: list[dict[str, Any]], total: Any) -> list[dict[str, Any]]:
+    """分录组净额（Σ借 − Σ贷）换成与试算表调整列同一方向：贷方科目（负债 / 权益 / 收入 / 备抵）列里存的是贷方为正，
+    原样列出时来源面板是「-8,000 + -6,000 = 14,000」。各分录组之和与列值互为相反数才翻（方向由列值本身证明，
+    不另查科目方向）；对不上时原样列出，不猜。"""
+    raw = sum((_dec(i.get("value")) for i in inputs), Decimal("0"))
+    col = _dec(total)
+    if not inputs or raw == 0 or abs(raw + col) >= Decimal("0.005") or abs(raw - col) < Decimal("0.005"):
+        return inputs
+    return [{**i, "value": -_dec(i.get("value")) + 0} for i in inputs]
 
 
 async def _create_run(
@@ -323,10 +335,12 @@ async def _record(
         for component in components:
             key = tb_value_key(company_code, code, component)
             value = getattr(row, _COMPONENT_COLUMN[component])
+            if isinstance(value, Decimal):
+                value = value + 0  # 负零 → 0
             if component == "unadjusted":
                 inputs = unadj_inputs.get(code, [])
             elif component in ADJ_COMPONENTS:
-                inputs = adj_inputs.get((code, component), [])
+                inputs = _directed_inputs(adj_inputs.get((code, component), []), value)
             elif component == "wp_adjustment":
                 source = publish_sources.get(code)
                 inputs = ([{"kind": "WP_PUBLISH", "key": source, "value": _dec(value), "source_ref": source}]
