@@ -207,7 +207,14 @@ async function handleImportFromAux(): Promise<void> {
   if (props.isReadonly) return
   importing.value = true
   try {
-    const result = await importFromAuxBalance(props.projectId)
+    const result = await importFromAuxBalance(props.projectId, {
+      // 与余额表不一致的行（手工改过 / 四表重新导入过）：问一次是否覆盖；覆盖后统一刷新按四表跟随
+      confirmOverwrite: (names) => ElMessageBox.confirm(
+        `${names.length} 户的期初未审 / 借方 / 贷方发生额与余额表不一致（如 ${names.slice(0, 3).join('、')}${names.length > 3 ? ' 等' : ''}）。`
+          + '用余额表覆盖这三列？（分类、账龄、调整不动；选「保留」则只补空着的格）',
+        '从余额表导入', { confirmButtonText: '用余额表覆盖', cancelButtonText: '保留', distinguishCancelAndClose: true, type: 'warning' },
+      ).then(() => true, () => false),
+    })
     // 截断时导入函数已弹出常驻警告，这里不再叠一条「导入完成」把它盖掉
     if (!result.truncated) ElMessage.success(`导入完成：新增 ${result.added} 行，更新 ${result.updated} 行`)
   } catch {

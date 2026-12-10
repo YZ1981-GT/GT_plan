@@ -257,14 +257,14 @@ describe('从余额表导入超上限：回执是警告，不是成功', () => {
     expect(auxImportPrompt(parseAuxImportResponse({ data: { imported_count: 3, message: 'ok' } })).level).toBe('success')
   })
 
-  function mountDetail() {
+  function mountDetail(detail = '[]') {
     let api!: ReturnType<typeof useD2Detail>
     const Child = defineComponent({
       setup() {
         api = useD2Detail({
           wpId: ref('wp-1'),
           projectId: ref('proj-1'),
-          allResponses: responses({ 'D2-detail-rows': '[]' }) as never,
+          allResponses: responses({ 'D2-detail-rows': detail }) as never,
           isReadonly: ref(false),
           relatedParties: ref([]),
         })
@@ -297,6 +297,34 @@ describe('从余额表导入超上限：回执是警告，不是成功', () => {
       expect(message.success).not.toHaveBeenCalled()
     } finally {
       wrapper.unmount()
+    }
+  })
+
+  it('D2-2：与余额表不一致的行只问一次；确认覆盖才换三列，保留则只补空格（formula-hub §8.11）', async () => {
+    const detail = JSON.stringify([
+      { rowId: 'a', customerName: '甲', priorUnadjusted: 100, debitOccurrence: 0, creditOccurrence: 5, currentAje: 7 },
+      { rowId: 'b', customerName: '乙', priorUnadjusted: 50, debitOccurrence: 0, creditOccurrence: 0 },
+    ])
+    const fresh = [
+      { customerName: '甲', priorUnadjusted: 120, debitOccurrence: 30, creditOccurrence: 5 },
+      { customerName: '乙', priorUnadjusted: 50, debitOccurrence: 10, creditOccurrence: 0 },
+    ]
+    for (const answer of [true, false]) {
+      httpPost.mockResolvedValue({ rows: fresh })
+      const asked: string[][] = []
+      const { wrapper, api } = mountDetail(detail)
+      try {
+        await nextTick()
+        await api().importFromAuxBalance('proj-1', { confirmOverwrite: async (names) => { asked.push(names); return answer } })
+        const byName = Object.fromEntries(api().rows.value.map((r) => [r.customerName, r]))
+        expect(asked).toEqual([['甲']]) // 乙只是空格待补，不算不一致
+        expect(byName['甲'].priorUnadjusted).toBe(answer ? 120 : 100)
+        expect(byName['甲'].debitOccurrence).toBe(30) // 空格两种情况都补
+        expect(byName['甲'].currentAje).toBe(7) // 调整列不动
+        expect(byName['乙'].debitOccurrence).toBe(10)
+      } finally {
+        wrapper.unmount()
+      }
     }
   })
 

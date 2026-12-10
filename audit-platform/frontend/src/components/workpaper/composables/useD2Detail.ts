@@ -549,6 +549,13 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
    */
   async function importFromAuxBalance(
     _projectId?: string,
+    opts: {
+      /**
+       * 已有行的期初未审 / 借方 / 贷方与余额表不一致（手工改过，或四表重新导入过）时问一次是否用余额表覆盖；
+       * 返回 true ⇒ 这些行的三列改成余额表数（之后统一刷新按四表跟随，formula-hub §8.11）。不传 = 手工优先（原行为）。
+       */
+      confirmOverwrite?: (names: string[]) => Promise<boolean>
+    } = {},
   ): Promise<{ imported: number; updated: number; added: number; truncated: boolean }> {
     const empty = { imported: 0, updated: 0, added: 0, truncated: false }
     const wid = wpId?.value
@@ -567,19 +574,26 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
       }
 
       // 按客户名去重 merge（只填后端返回的录入列，不写派生列 / Property 4）
+      const findRow = (name: string) => rows.value.find(r => r.customerName.trim().toLowerCase() === name.toLowerCase())
+      const FIELDS = ['priorUnadjusted', 'debitOccurrence', 'creditOccurrence'] as const
+      const conflicts = new Set<string>()
+      for (const item of importedRows) {
+        const name = String(item.customerName || item.aux_name || '').trim()
+        const row = name ? findRow(name) : undefined
+        if (row && FIELDS.some(f => row[f] && Math.abs(row[f] - (Number(item[f]) || 0)) >= 0.005)) conflicts.add(name)
+      }
+      const overwrite = conflicts.size > 0 && opts.confirmOverwrite ? await opts.confirmOverwrite([...conflicts]) : false
       let updated = 0
       let added = 0
       for (const item of importedRows) {
         const customerName = String(item.customerName || item.aux_name || '').trim()
         if (!customerName) continue
-        const existing = rows.value.find(
-          r => r.customerName.trim().toLowerCase() === customerName.toLowerCase()
-        )
+        const existing = findRow(customerName)
         if (existing) {
-          // 手工优先：只在字段缺失/为 0 时填录入列，不覆盖已录数据
-          if (!existing.priorUnadjusted) existing.priorUnadjusted = Number(item.priorUnadjusted) || 0
-          if (!existing.debitOccurrence) existing.debitOccurrence = Number(item.debitOccurrence) || 0
-          if (!existing.creditOccurrence) existing.creditOccurrence = Number(item.creditOccurrence) || 0
+          // 手工优先：只在字段缺失/为 0 时填录入列；确认过覆盖的行三列都换成余额表数
+          for (const f of FIELDS) {
+            if (!existing[f] || (overwrite && conflicts.has(customerName))) existing[f] = Number(item[f]) || 0
+          }
           recalcRow(existing)
           updated++
         } else {
