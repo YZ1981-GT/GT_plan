@@ -144,6 +144,12 @@ def test_broadcast_linked_notifies_open_pages_only_for_written_workpapers(monkey
     assert payload["changed_items"] == ["D2-adj-central-applied", "D2-detail-rows"] and payload["year"] == 2025
     sent.clear()
     assert tl.broadcast_linked("p", 2025, results[1:], source="x") is None and sent == []
+    # 只补写了四表种子记录（页面不显示）⇒ 不提示；与页面条目同写时只列页面条目
+    meta_only = [{"wp_code": "D4", "status": "unchanged", "written": ["D4-2-seed-meta"], "wp_id": "w4"}]
+    assert tl.broadcast_linked("p", 2025, meta_only, source="workpaper_saved") is None and sent == []
+    mixed = [{"wp_code": "D3", "status": "linked", "written": ["D3-det-rows", "D3-seed-meta"], "wp_id": "w3"}]
+    assert tl.broadcast_linked("p", 2025, mixed, source="x")["changed_items"] == ["D3-det-rows"]
+    sent.clear()
     # 通知失败不抛（写入已提交）
     monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda *_a: (_ for _ in ()).throw(RuntimeError("redis")))
     assert tl.broadcast_linked("p", 2025, results[:1], source="x")["wp_ids"] == ["w2"]

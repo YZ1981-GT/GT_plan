@@ -20,6 +20,7 @@
  * spec: d4-four-table-extraction-and-disclosure-alignment (Task 5.2)
  * Requirements: 4.2, 4.3, 4.8
  */
+import { readD4DetailAggregates, D4_UNNAMED } from './d4AdjudicationModel'
 import { ref, computed, watch, onBeforeUnmount, onMounted, inject, getCurrentInstance, type Ref, type ComputedRef } from 'vue'
 import { D4_MAIN_REVENUE_STANDARD } from './d4AccountScope'
 import { parseNum, calcSubtotal } from './useD4FormulaEngine'
@@ -274,51 +275,25 @@ export function useD4Disclosure(options: UseD4DisclosureOptions) {
         }
       }
 
-      // 2. 从D4-2明细表按产品汇总 → 填充Section 2(按产品类型)
-      const d4_2_resp = allResponses.value.get('D4-2-rows')
-      if (d4_2_resp?.remark && section2Rows.value.length === 0) {
-        try {
-          const rows = JSON.parse(d4_2_resp.remark)
-          if (Array.isArray(rows) && rows.length > 0) {
-            const productRows = rows.map((r: any) => ({
-              rowId: `s2-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-              category: r.productName || r.name || '',
-              currentAmount: (() => {
-                const months = Array.isArray(r.months) ? r.months.map(parseNum) : []
-                return months.reduce((s: number, v: number) => s + v, 0) + parseNum(r.auditAdjustment)
-              })(),
-              priorAmount: parseNum(r.priorAudited),
-            })).filter((r: any) => r.category)
-            if (productRows.length > 0) {
-              section2Rows.value = productRows
-              persist(SECTION2_KEY, JSON.stringify(productRows))
-            }
-          }
-        } catch { /* silent */ }
-      }
-
-      // 3. 从D4-3其他收入 → 追加到Section 2
-      const d4_3_resp = allResponses.value.get('D4-3-rows')
-      if (d4_3_resp?.remark) {
-        try {
-          const rows = JSON.parse(d4_3_resp.remark)
-          if (Array.isArray(rows) && rows.length > 0) {
-            const existingCategories = new Set(section2Rows.value.map(r => r.category))
-            const otherRows = rows.filter((r: any) => {
-              const name = r.name || r.productName || ''
-              return name && !existingCategories.has(name)
-            }).map((r: any) => ({
-              rowId: `s2-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-              category: r.name || r.productName || '其他业务',
-              currentAmount: parseNum(r.currentUnadjusted) + parseNum(r.currentAdjustment),
-              priorAmount: parseNum(r.priorAudited),
-            }))
-            if (otherRows.length > 0) {
-              section2Rows.value = [...section2Rows.value, ...otherRows]
-              persist(SECTION2_KEY, JSON.stringify(section2Rows.value))
-            }
-          }
-        } catch { /* silent */ }
+      // 2. D4-2 按产品 + 3. D4-3 其他业务按项目 → Section 2（按产品类型）；只在 Section 2 还没有行时填。
+      // 口径取审定表派生行同一模型（d4AdjudicationModel：审定 = 未审 + 审计调整）。
+      // 🔴 原先读 `productName / name / priorAudited`（D4-2 / D4-3 真实字段是 `product / item`、上期 = 未审 + 调整）⇒
+      //    行名恒空被过滤掉、Section 2 从没填上（spec d3-d4-formula-hub-linkage C11）。
+      if (section2Rows.value.length === 0) {
+        const agg = readD4DetailAggregates((id) => allResponses.value.get(id)?.remark ?? null)
+        const newRowId = () => `s2-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+        const productRows = [...agg.main, ...agg.other]
+          .filter((g) => g.label !== D4_UNNAMED)
+          .map((g) => ({
+            rowId: newRowId(),
+            category: g.label,
+            currentAmount: g.currentUnadjusted + g.currentAje,
+            priorAmount: g.priorUnadjusted + g.priorAje,
+          }))
+        if (productRows.length > 0) {
+          section2Rows.value = productRows
+          persist(SECTION2_KEY, JSON.stringify(productRows))
+        }
       }
 
       // 持久化TB缓存

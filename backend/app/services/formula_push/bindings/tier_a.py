@@ -18,6 +18,7 @@ spec: formula-push-note-rollout-batch-e · Task 2 · 需求 E2
 """
 from __future__ import annotations
 
+import importlib
 import json
 import re
 from collections.abc import Mapping
@@ -334,12 +335,14 @@ class TierAAnchorBinding:
     async def load_sources(self, db: Any, project_id: UUID, year: int, wp_id: UUID | None) -> TierASources:
         """取齐推送所需的全部源数据（只有试算表审定口径；损益类另取上年试算表作上期）。"""
         warnings: list[str] = []
-        tb = await load_tb_audited(db, project_id, year, self.account_prefixes)
+        # 附注主表另需的科目（D4「营业收入、营业成本」的成本列 6401 / 6402）一并取；锚点公式只用 account_prefixes
+        codes = tuple(dict.fromkeys(self.account_prefixes + _NOTE_EXTRA_CODES.get(self.wp_code, ())))
+        tb = await load_tb_audited(db, project_id, year, codes)
         if len(tb.company_codes) > 1:
             warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")
         # 缓存 TB 数据供 note_rows 使用（engine 的 note_rows 签名不传 sources）
         self._last_tb_data = tb.tb_data if tb.available else None
-        self._last_prior_pl = await load_prior_pl(db, project_id, year, self.account_prefixes) if tb.available else None
+        self._last_prior_pl = await load_prior_pl(db, project_id, year, codes) if tb.available else None
         # 加载附注模板类型
         template_type = await _load_template_type(db, project_id)
         return TierASources(formula=FormulaSources(tb=tb), template_type=template_type, warnings=warnings)
@@ -425,20 +428,27 @@ class TierAAnchorBinding:
         from app.services.formula_push.bindings.note_direct import code_note_rows
 
         rows = code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
-        if self.wp_code == "D2" and rule.rule_id == "D2.note.main":  # 审定表模型完整时读审定表（§8.8）
-            from app.services.formula_hub.d2_note_main import note_rows as d2_note_rows
+        hub = _HUB_NOTE_MAIN.get(self.wp_code)
+        if hub and rule.rule_id == hub[0]:  # 审定表模型完整且与试算表一致时读审定表（§8.8 / d3-d4 §3.3）
+            return importlib.import_module(hub[1]).note_rows(entries, rows)
+        if self.wp_code == "D4" and rule.rule_id == "D4.note.main":  # 收入 / 成本四列（d3-d4 §4.3）
+            from app.services.formula_hub.d4_note_main import note_rows as d4_note_rows
 
-            return d2_note_rows(entries, rows)
+            return d4_note_rows(entries, tb_data, self._last_prior_pl)
         return rows
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
-        if self.wp_code == "D2":
-            from app.services.formula_hub.d2_note_main import warnings as d2_warnings
+        hub = _HUB_NOTE_MAIN.get(self.wp_code)
+        if hub:
             from app.services.formula_push.bindings.note_direct import code_note_rows
 
             tb = self._last_tb_data  # 审定表与试算表对不上也告警（附注主表改跟试算表）
-            return d2_warnings(entries, None if tb is None else code_note_rows(
+            return importlib.import_module(hub[1]).warnings(entries, None if tb is None else code_note_rows(
                 self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
+        if self.wp_code == "D4":
+            from app.services.formula_hub.d4_note_main import warnings as d4_warnings
+
+            return d4_warnings(entries, self._last_tb_data, self._last_prior_pl)
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
@@ -458,6 +468,16 @@ async def _load_template_type(db: Any, project_id: UUID) -> str | None:
     value = await DisclosureEngine(db)._get_active_template_type(project_id)
     return value if isinstance(value, str) and value else None
 
+
+#: 附注主表要、锚点公式不引用的科目（取试算表时一并取）
+_NOTE_EXTRA_CODES: dict[str, tuple[str, ...]] = {"D4": ("6401", "6402")}
+
+#: 附注主表读公式中枢审定表模型的科目：``{底稿: (规则 id, 取数模块)}``；模块提供 ``note_rows(entries, tb_rows)`` /
+#: ``warnings(entries, tb_rows)``（模型不完整或与试算表对不上时改取试算表并点名原因）
+_HUB_NOTE_MAIN: dict[str, tuple[str, str]] = {
+    "D2": ("D2.note.main", "app.services.formula_hub.d2_note_main"),
+    "D3": ("D3.note.main", "app.services.formula_hub.d3_note_main"),
+}
 
 #: 有附注推送规则的 Tier A 科目及其派生名
 _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {

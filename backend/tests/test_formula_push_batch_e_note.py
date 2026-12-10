@@ -1635,10 +1635,14 @@ def test_d3_note_rows_tb_path():
 
 
 def test_d4_note_rows_pl_dual_code():
-    """D4 营业收入+营业成本：损益类双科目 6001+6051，ending 取本期发生额，含合计行。"""
+    """D4 营业收入、营业成本：主营 6001 / 6401、其他业务 6051 / 6402 四列（本期 / 上期 × 收入 / 成本），含合计行。
+
+    spec d3-d4-formula-hub-linkage §4.3：原规则只声明 end_amount / prior_amount，附注「收入 / 成本」分组表认不出列 ⇒ 从未写过。
+    """
     rules = load_rules()
     d4_rule = next(r for r in rules if r.rule_id == "D4.note.main")
     assert d4_rule.target.sections == {"listed": "五、62", "soe": "八、64"}
+    assert list(d4_rule.target.fields) == ["end_revenue", "end_cost", "prior_revenue", "prior_cost"]
 
     from app.services.formula_push.sources import PriorPlSnapshot
 
@@ -1646,28 +1650,26 @@ def test_d4_note_rows_pl_dual_code():
     binding._last_tb_data = {  # 本年年初余额（损益类真库恒 0）不是上期，这里故意给非 0 值证明没被读
         "6001": {"本期发生额": Decimal("900000"), "年初余额": Decimal("1")},
         "6051": {"本期发生额": Decimal("600000"), "年初余额": Decimal("1")},
+        "6401": {"本期发生额": Decimal("800000"), "年初余额": Decimal("1")},
+        "6402": {"本期发生额": Decimal("400000"), "年初余额": Decimal("1")},
     }
     binding._last_prior_pl = PriorPlSnapshot({
         "6001": {"本期发生额": Decimal("700000")}, "6051": {"本期发生额": Decimal("500000")},
+        "6401": {"本期发生额": Decimal("650000")}, "6402": {"本期发生额": Decimal("300000")},
     })
     rows = binding.note_rows({}, "listed", d4_rule)
 
-    # 双科目 → 2 行数据 + 1 行合计 = 3 行
-    assert len(rows) == 3
-    # 损益类：ending 取「本期发生额」，上期取上年试算表发生额
-    assert rows[0]["ending"] == 900000.0
-    assert rows[0]["opening"] == 700000.0
-    assert rows[1]["ending"] == 600000.0
-    assert rows[1]["opening"] == 500000.0
-    # 合计行
-    assert rows[2]["is_total"] is True
-    assert rows[2]["ending"] == 1500000.0
-    assert rows[2]["opening"] == 1200000.0 and rows[2]["opening_resolved"] is True
+    assert [r["label"] for r in rows] == ["主营业务", "其他业务", "合计"]
+    main, other, total = rows
+    assert (main["end_revenue"], main["end_cost"], main["prior_revenue"], main["prior_cost"]) == (900000, 800000, 700000, 650000)
+    assert (other["end_revenue"], other["end_cost"], other["prior_revenue"], other["prior_cost"]) == (600000, 400000, 500000, 300000)
+    assert total["is_total"] is True and total["end_revenue"] == 1500000 and total["prior_cost"] == 950000
+    assert all(r["prior_revenue_resolved"] for r in rows)
     # 上年数据取不到 ⇒ 各行与合计行的上期都不出值（不推 0）
     binding._last_prior_pl = PriorPlSnapshot(None, "损益类上期发生额取上年试算表：没有上年项目")
     rows = binding.note_rows({}, "listed", d4_rule)
-    assert [r["opening_resolved"] for r in rows] == [False, False, False]
-    assert all("没有上年项目" in r["opening_reason"] for r in rows)
+    assert [r["prior_revenue_resolved"] for r in rows] == [False, False, False]
+    assert all("没有上年项目" in r["prior_revenue_reason"] for r in rows[:2])
 
 
 def test_d5_has_no_account_and_no_rules():
@@ -1723,10 +1725,10 @@ def test_d7_note_rows_tb_path():
 
 
 def test_d3_to_d7_rules_have_correct_fields():
-    """D2~D7 全部使用 end_amount / prior_amount 双字段（D1 是六字段）。"""
+    """D2 / D3 / D6 / D7 使用 end_amount / prior_amount 双字段（D1 是六字段，D4 是收入 / 成本四字段，见上）。"""
     rules = load_rules()
     expected_fields = {"end_amount", "prior_amount"}
-    for code in ["D2", "D3", "D4", "D6", "D7"]:  # D5 无科目、没有附注主表规则
+    for code in ["D2", "D3", "D6", "D7"]:  # D5 无科目、没有附注主表规则
         rule = next(r for r in rules if r.rule_id == f"{code}.note.main")
         actual = set(rule.target.fields)
         assert actual == expected_fields, f"{code} fields mismatch: {actual}"

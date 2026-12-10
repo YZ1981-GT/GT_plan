@@ -51,6 +51,7 @@ import {
   labelKey,
 } from './shared/dynamicAdjudicationRows'
 import type { ChecklistResponse } from './useD4FormData'
+import { readD4DetailAggregates, type D4DetailAggregates, type D4DetailAmounts } from './d4AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -589,37 +590,21 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
 
   // ─── CrossSheet data (from allResponses D4-2/D4-3/D4-4) ─────────────
 
-  const mainRevenueByProduct = computed<Record<string, { current: number; prior: number }>>(() => {
-    const resp = allResponses.value.get('D4-2-rows')
-    const rows = safeParseRows<any>(resp?.remark)
-    const result: Record<string, { current: number; prior: number }> = {}
-    for (const row of rows) {
-      const product = row.product || '未命名'
-      const months = Array.isArray(row.months) ? row.months.map(parseNum) : []
-      const periodTotal = months.reduce((s: number, v: number) => s + v, 0)
-      const audited = periodTotal + parseNum(row.auditAdjustment)
-      const priorAudited = parseNum(row.priorUnadjusted) + parseNum(row.priorAdjustment)
-      if (!result[product]) result[product] = { current: 0, prior: 0 }
-      result[product].current += audited
-      result[product].prior += priorAudited
-    }
-    return result
+  // 派生行口径单一来源：d4AdjudicationModel（后端 formula_hub/d4_adjudication.py 同式移植，夹具对拍）。
+  // 本期未审 = D4-2 月份之和 N、本期审计调整 = O；上期未审 = Q、上期审计调整 = R（D4-3 同理）。
+  // 🔴 原先未审取 N + O / Q + R（审定数），D4-1 再加一遍行上 AJE ⇒ 调整双计。
+  const detailAggregates = computed<D4DetailAggregates>(() => {
+    const responses = allResponses.value
+    return readD4DetailAggregates((id) => readRaw(responses as Map<string, unknown>, id) || null)
   })
 
-  const otherRevenueByItem = computed<Record<string, { current: number; prior: number }>>(() => {
-    const resp = allResponses.value.get('D4-3-rows')
-    const rows = safeParseRows<any>(resp?.remark)
-    const result: Record<string, { current: number; prior: number }> = {}
-    for (const row of rows) {
-      const item = row.item || '未命名'
-      const currentAudited = parseNum(row.currentUnadjusted) + parseNum(row.currentAdjustment)
-      const priorAudited = parseNum(row.priorUnadjusted) + parseNum(row.priorAdjustment)
-      if (!result[item]) result[item] = { current: 0, prior: 0 }
-      result[item].current += currentAudited
-      result[item].prior += priorAudited
-    }
-    return result
-  })
+  const mainRevenueByProduct = computed<Record<string, D4DetailAmounts>>(() =>
+    Object.fromEntries(detailAggregates.value.main.map((g) => [g.label, g])),
+  )
+
+  const otherRevenueByItem = computed<Record<string, D4DetailAmounts>>(() =>
+    Object.fromEntries(detailAggregates.value.other.map((g) => [g.label, g])),
+  )
 
   const adjustmentTotals = computed(() => {
     const resp = allResponses.value.get('D4-4-rows')
@@ -627,7 +612,8 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     let mainAje = 0, mainRje = 0, otherAje = 0, otherRje = 0
     for (const row of rows) {
       const code = row.accountName || row.accountCode || ''
-      const amount = parseNum(row.debitAmount) - parseNum(row.creditAmount)
+      // 收入是贷方科目：调增收入 = 贷方（spec d3-d4-formula-hub-linkage；原先借 − 贷，方向反了）
+      const amount = parseNum(row.creditAmount) - parseNum(row.debitAmount)
       const isMain = code.includes(D4_MAIN_REVENUE_STANDARD)
       const isOther = code.includes(D4_OTHER_REVENUE_STANDARD)
       if (isMain) {
@@ -687,13 +673,13 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   function buildCrossSheetRow(
     section: 'main' | 'other',
     label: string,
-    agg: { current: number; prior: number },
+    agg: D4DetailAmounts,
   ): AdjudicationRow {
     const rowKey = `xsheet-${section}-${labelKey(label)}`
     // 🔴 逐格覆盖（Task 14）：currentUnadjusted / priorUnadjusted 两个派生字段按四态定显示值——
     //    S1/S3 用上游派生值，S2/S4 用 OO 侧人工覆盖值（选项 b）。AJE/RJE 派生恒 0（Task 16 处理）。
-    const curCell = _resolveDerivedCell(rowKey, 'currentUnadjusted', agg.current)
-    const priorCell = _resolveDerivedCell(rowKey, 'priorUnadjusted', agg.prior)
+    const curCell = _resolveDerivedCell(rowKey, 'currentUnadjusted', agg.currentUnadjusted)
+    const priorCell = _resolveDerivedCell(rowKey, 'priorUnadjusted', agg.priorUnadjusted)
     const cellOverrides: Record<
       string,
       { state: 'S1' | 'S2' | 'S3' | 'S4'; stored: number; snap: number; derived: number }
@@ -705,9 +691,10 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     //    ⇒ 审计师对派生行填的调整不丢」——注释描述的行为并不存在。改为走单源读
     //    （getRowFieldValue：行对象优先、缺回落 per-field），使注释成真：派生行的未审数来自
     //    上游聚合（curCell/priorCell），而 AJE/RJE 若审计师在 OO/D4-1 填过则读回、不被抹 0。
-    const currentAje = getRowFieldValue(rowKey, 'currentAje')
+    // 审计调整取明细（D4-2 O / D4-3 账项调整，已审批调整由公式管理带入明细行），只读；重分类明细没有列，读 D4-1 行格
+    const currentAje = agg.currentAje
     const currentRje = getRowFieldValue(rowKey, 'currentRje')
-    const priorAje = getRowFieldValue(rowKey, 'priorAje')
+    const priorAje = agg.priorAje
     const priorRje = getRowFieldValue(rowKey, 'priorRje')
     return {
       rowKey,
@@ -1077,16 +1064,12 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     const d4_2_rows = safeParseRows<any>(d4_2_resp.remark)
     if (d4_2_rows.length === 0) return null
 
-    let d4_2_total = 0
-    for (const row of d4_2_rows) {
-      const months = Array.isArray(row.months) ? row.months.map(parseNum) : []
-      const periodTotal = months.reduce((s: number, v: number) => s + v, 0)
-      d4_2_total += periodTotal + parseNum(row.auditAdjustment)
-    }
-
-    const diff = mainSubtotal.currentAudited - d4_2_total
+    // 同口径比「未审 + 审计调整」：重分类调整明细表没有列（只在 D4-1 行上录），不参与核对
+    const t = detailAggregates.value.total.main
+    const mine = mainSubtotal.currentUnadjusted + mainSubtotal.currentAje
+    const diff = mine - t.currentAudited
     if (Math.abs(diff) > BALANCE_TOLERANCE) {
-      return `D4-1主营小计(${mainSubtotal.currentAudited.toFixed(2)}) 与 D4-2合计(${d4_2_total.toFixed(2)}) 差异${diff.toFixed(2)}`
+      return `D4-1主营小计（未审+审计调整 ${mine.toFixed(2)}）与 D4-2合计(${t.currentAudited.toFixed(2)}) 差异${diff.toFixed(2)}`
     }
     return null
   })
@@ -1099,14 +1082,12 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     const d4_3_rows = safeParseRows<any>(d4_3_resp.remark)
     if (d4_3_rows.length === 0) return null
 
-    let d4_3_total = 0
-    for (const row of d4_3_rows) {
-      d4_3_total += parseNum(row.currentUnadjusted) + parseNum(row.currentAdjustment)
-    }
-
-    const diff = otherSubtotal.currentAudited - d4_3_total
+    // 同口径比「未审 + 审计调整」：重分类调整明细表没有列（只在 D4-1 行上录），不参与核对
+    const t = detailAggregates.value.total.other
+    const mine = otherSubtotal.currentUnadjusted + otherSubtotal.currentAje
+    const diff = mine - t.currentAudited
     if (Math.abs(diff) > BALANCE_TOLERANCE) {
-      return `D4-1其他小计(${otherSubtotal.currentAudited.toFixed(2)}) 与 D4-3合计(${d4_3_total.toFixed(2)}) 差异${diff.toFixed(2)}`
+      return `D4-1其他小计（未审+审计调整 ${mine.toFixed(2)}）与 D4-3合计(${t.currentAudited.toFixed(2)}) 差异${diff.toFixed(2)}`
     }
     return null
   })

@@ -2911,15 +2911,17 @@
         "table": "营业收入和营业成本",
         "rows": "d4_note_main",
         "fields": [
-          "end_amount",
-          "prior_amount"
+          "end_revenue",
+          "end_cost",
+          "prior_revenue",
+          "prior_cost"
         ]
       },
       "source": {
         "kind": "derivation",
         "name": "d4_note_main",
         "params": {},
-        "formula_text": "营业收入和营业成本附注主表：期末 = TB('6001'+'6051','本期发生额')，期初 = TB('6001'+'6051','年初余额')"
+        "formula_text": "营业收入和营业成本附注主表：主营业务 收入 = TB('6001','本期发生额')、成本 = TB('6401','本期发生额')；其他业务 收入 = TB('6051','本期发生额')、成本 = TB('6402','本期发生额')；上期取上年试算表发生额；合计 = 两行之和。收入列在 D4-2 / D4-3 合计与试算表一致时来源指向 D4-1 审定表"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",

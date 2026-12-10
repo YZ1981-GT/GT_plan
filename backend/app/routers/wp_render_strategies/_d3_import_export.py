@@ -511,6 +511,10 @@ async def d3_import_aux_balance(
             "rowId": str(uuid4()),
             "customerName": entry.aux_name,
             "priorUnadjusted": entry.opening,
+            # 借 / 贷发生也写（与 D2 端点一致）：导入行与四表一致 ⇒ 公式管理统一刷新时按种子跟随四表
+            # （spec d3-d4-formula-hub-linkage C7；原先只写期初 ⇒ 与四表不一致、永远按手工处理）
+            "debit": entry.debit,
+            "credit": entry.credit,
             "agingPrior": dict(aging_skeleton["agingPrior"]),
             "agingAudited": dict(aging_skeleton["agingAudited"]),
             "source_kind": "aux_balance_import",

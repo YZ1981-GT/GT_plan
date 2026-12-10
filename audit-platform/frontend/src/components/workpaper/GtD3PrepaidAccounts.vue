@@ -5,6 +5,15 @@
     </div>
 
     <template v-else>
+      <el-alert v-if="pushNotice.notice.value" :type="pushNotice.notice.value.kind === 'conflict' ? 'error' : 'info'"
+        :closable="pushNotice.notice.value.kind !== 'conflict'" show-icon class="d3-push-notice"
+        data-testid="d3-push-notice" @close="pushNotice.dismiss()"
+        :title="pushNotice.notice.value.kind === 'conflict'
+          ? `本底稿 ${pushNotice.notice.value.itemIds.length} 项数据已被后台或他人更新，刚才的修改没保存`
+          : `后台已更新本底稿 ${pushNotice.notice.value.itemIds.length} 项数据（调整分录带入 / 明细跟随四表）`">
+        <el-button size="small" type="primary" link :loading="pushNotice.reloading.value"
+          @click="pushNotice.loadLatest()">载入最新数据</el-button>
+      </el-alert>
       <div v-if="showModeToolbar" class="d3-mode-toolbar">
         <el-segmented v-if="d3PEntrySync.presentation.value.showModeSwitch" v-model="renderMode" :options="renderModeOptions" size="small" :disabled="isD3DetailSheet && syncBusy" />
         <el-tag v-if="!isD3DetailSheet && !dualMode.ooAvailable.value" size="small" type="warning">OO不可用</el-tag>
@@ -33,7 +42,8 @@
         @fallback="onOoFallback"
       />
 
-      <template v-else>
+      <!-- epoch：载入最新数据后各页重新从数据读一次（各页大多在挂载时把行解析成本地状态） -->
+      <div v-else :key="pushNotice.epoch.value" class="d3-tab-body">
         <D3TabIndex
           v-if="currentSheet === 'directory' || currentSheet === 'D3' || currentSheet === 'skip'"
           :wp-id="props.wpId"
@@ -154,7 +164,7 @@
           :available-sheets="availableSheets"
           :applicable-standards="applicableStandards"
         />
-      </template>
+      </div>
     </template>
 
     <GtWpReviewRail
@@ -172,7 +182,8 @@
  *
  * 由外层 GtWpRenderer 的 sheetName 控制当前 sheet，不再使用内部 el-tabs。
  */
-import { ref, computed, onMounted, provide, toRef, inject, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, provide, toRef, inject, watch, defineAsyncComponent } from 'vue'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useD3FormData } from './composables/useD3FormData'
 import { useD3CrossSheet } from './composables/useD3CrossSheet'
@@ -234,6 +245,10 @@ const isReadonly = computed(() => !!props.readonly)
 const wpIdRef = computed(() => props.wpId)
 const projectIdRef = computed(() => props.projectId)
 
+const formData = useD3FormData({
+  wpId: wpIdRef,
+  projectId: projectIdRef,
+})
 const {
   allResponses,
   loadAll,
@@ -241,10 +256,20 @@ const {
   saveBatch,
   debouncedSave,
   flushPendingSave,
-} = useD3FormData({
-  wpId: wpIdRef,
-  projectId: projectIdRef,
+} = formData
+
+// 后台更新本底稿（formula.pushed：公式中枢关联 / 已审批调整带入 / D3-2 跟随四表）与保存版本冲突：提示 + 只重载被改的条目
+// （spec d3-d4-formula-hub-linkage R6；与 D2 同一套 useLinkagePushNotice）
+const pushNotice = useLinkagePushNotice({
+  projectId: projectIdRef, wpId: wpIdRef, itemPrefix: 'D3-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
 })
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
+onBeforeUnmount(() => pushNotice.close())
 
 // 项目账龄配置（subject='D3'）→ 供跨sheet账龄聚合 segment-driven（支持自定义账龄段）
 const { segments: agingSegments } = useAgingConfig(projectIdRef, 'D3')
@@ -331,7 +356,7 @@ const syncBridge = useWorkpaperSyncBridge({
   sheetKey: syncSheetKey,
   capability: capabilityForEntry(D3_SYNC_ENTRY_ID),
   flushHtml: async () => {
-    flushPendingSave()
+    await flushPendingSave()
     const snap = await readStoreProjection({
       projectId: props.projectId,
       wpId: props.wpId,
@@ -449,12 +474,10 @@ async function selfLoad(): Promise<void> {
     ?? props.htmlData?.applicable_standards,
   )
 
-  if (props.htmlData?.responses_snapshot) {
-    const map = new Map<string, any>()
-    for (const [k, v] of Object.entries(props.htmlData.responses_snapshot)) {
-      map.set(k, v)
-    }
-    allResponses.value = map as any
+  const snapshot = props.htmlData?.responses_snapshot
+  if (snapshot && typeof snapshot === 'object' && Object.keys(snapshot).length > 0) {
+    // 经持久化层初始化：快照里的版本号进 CAS 记账（直接替换 Map 会丢版本 ⇒ 之后保存一律 428）
+    formData.hydrate(snapshot)
     isLoading.value = false
     return
   }
@@ -507,6 +530,9 @@ const d3PEntrySync = useEntrySyncReadiness({
 }
 .loading-container {
   padding: 24px;
+}
+.d3-push-notice {
+  margin-bottom: 8px;
 }
 .d3-mode-toolbar {
   display: flex;

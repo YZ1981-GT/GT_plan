@@ -1,0 +1,155 @@
+{
+  "_comment": "vitest d4AdjudicationParity.spec.ts 生成；pytest tests/formula_hub/test_d4_adjudication.py 断言 Python 输出逐值相等",
+  "cases": [
+    {
+      "name": "main_and_other",
+      "remarks": {
+        "D4-2-rows": "[{\"rowId\":\"a\",\"product\":\"批发_纯销\",\"months\":[100.5,100.5,100.5,100.5,100.5,100.5,100.5,100.5,100.5,100.5,100.5,100.5],\"auditAdjustment\":30,\"priorUnadjusted\":900,\"priorAdjustment\":-5},{\"rowId\":\"b\",\"product\":\"批发_纯销\",\"months\":[1,\"2\",\"x\",null],\"auditAdjustment\":\"4\"},{\"rowId\":\"c\",\"product\":\"\",\"months\":[1,1,1,1,1,1,1,1,1,1,1,1]},{\"rowId\":\"d\",\"product\":\"物流_仓储\",\"months\":\"bad\",\"priorUnadjusted\":\"7\"}]",
+        "D4-3-rows": "[{\"rowId\":\"o1\",\"item\":\"出租固定资产\",\"currentUnadjusted\":50,\"currentAdjustment\":-2,\"priorUnadjusted\":40,\"priorAdjustment\":1},{\"rowId\":\"o2\",\"item\":\"未命名\",\"currentUnadjusted\":3}]"
+      },
+      "expected": {
+        "main": [
+          {
+            "label": "批发_纯销",
+            "rows": 2,
+            "currentUnadjusted": 1209,
+            "currentAje": 34,
+            "priorUnadjusted": 900,
+            "priorAje": -5
+          },
+          {
+            "label": "未命名",
+            "rows": 1,
+            "currentUnadjusted": 12,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0
+          },
+          {
+            "label": "物流_仓储",
+            "rows": 1,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 7,
+            "priorAje": 0
+          }
+        ],
+        "other": [
+          {
+            "label": "出租固定资产",
+            "rows": 1,
+            "currentUnadjusted": 50,
+            "currentAje": -2,
+            "priorUnadjusted": 40,
+            "priorAje": 1
+          },
+          {
+            "label": "未命名",
+            "rows": 1,
+            "currentUnadjusted": 3,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0
+          }
+        ],
+        "total": {
+          "main": {
+            "currentUnadjusted": 1221,
+            "currentAje": 34,
+            "priorUnadjusted": 907,
+            "priorAje": -5,
+            "currentAudited": 1255,
+            "priorAudited": 902
+          },
+          "other": {
+            "currentUnadjusted": 53,
+            "currentAje": -2,
+            "priorUnadjusted": 40,
+            "priorAje": 1,
+            "currentAudited": 51,
+            "priorAudited": 41
+          }
+        },
+        "hasDetail": true,
+        "unnamed": {
+          "main": 1,
+          "other": 1
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "remarks": {},
+      "expected": {
+        "main": [],
+        "other": [],
+        "total": {
+          "main": {
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "currentAudited": 0,
+            "priorAudited": 0
+          },
+          "other": {
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "currentAudited": 0,
+            "priorAudited": 0
+          }
+        },
+        "hasDetail": false,
+        "unnamed": {
+          "main": 0,
+          "other": 0
+        }
+      }
+    },
+    {
+      "name": "bad_json",
+      "remarks": {
+        "D4-2-rows": "{x",
+        "D4-3-rows": "[1, null, \"x\", {}]"
+      },
+      "expected": {
+        "main": [],
+        "other": [
+          {
+            "label": "未命名",
+            "rows": 1,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0
+          }
+        ],
+        "total": {
+          "main": {
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "currentAudited": 0,
+            "priorAudited": 0
+          },
+          "other": {
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "currentAudited": 0,
+            "priorAudited": 0
+          }
+        },
+        "hasDetail": true,
+        "unnamed": {
+          "main": 0,
+          "other": 1
+        }
+      }
+    }
+  ]
+}

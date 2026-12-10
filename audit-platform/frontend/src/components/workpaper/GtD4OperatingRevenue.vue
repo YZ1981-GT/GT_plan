@@ -7,6 +7,15 @@
 
     <!-- 根据外层 GtWpRenderer 传入的 sheetName 分发到对应子组件 -->
     <template v-else>
+      <el-alert v-if="pushNotice.notice.value" :type="pushNotice.notice.value.kind === 'conflict' ? 'error' : 'info'"
+        :closable="pushNotice.notice.value.kind !== 'conflict'" show-icon class="d4-push-notice"
+        data-testid="d4-push-notice" @close="pushNotice.dismiss()"
+        :title="pushNotice.notice.value.kind === 'conflict'
+          ? `本底稿 ${pushNotice.notice.value.itemIds.length} 项数据已被后台或他人更新，刚才的修改没保存`
+          : `后台已更新本底稿 ${pushNotice.notice.value.itemIds.length} 项数据（调整分录带入 / 明细跟随序时账）`">
+        <el-button size="small" type="primary" link :loading="pushNotice.reloading.value"
+          @click="pushNotice.loadLatest()">载入最新数据</el-button>
+      </el-alert>
       <div v-if="showModeToolbar && !isD4DedicatedSyncSheet" class="d4-mode-toolbar">
         <el-segmented v-if="d4OEntrySync.presentation.value.showModeSwitch" v-model="renderMode" :options="renderModeOptions" size="small" :disabled="isD4DetailSheet && syncBusy" />
         <el-tag v-if="isLegacyOoBlocked" size="small" type="info" title="本表尚未接入双向同步，在线编辑的改动无法回写到结构化数据，故暂不开放，以免数据丢失">
@@ -42,7 +51,8 @@
         @fallback="onOoFallback"
       />
 
-      <template v-else>
+      <!-- epoch：载入最新数据后各页重新从数据读一次 -->
+      <div v-else :key="pushNotice.epoch.value" class="d4-tab-body">
       <!-- D4 主sheet (fallback) -->
       <D4TabIndex
         v-if="currentSheet === 'D4' || currentSheet === 'skip'"
@@ -129,7 +139,7 @@
         :has-export-business="crossSheet.hasExportBusiness.value"
         :available-sheets="availableSheets"
       />
-      </template>
+      </div>
     </template>
 
     <GtWpReviewRail
@@ -156,6 +166,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, provide, toRef, inject, defineAsyncComponent, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useD4FormData, type ChecklistResponse } from './composables/useD4FormData'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
 import { useD4ImportExport, type D4ImportableSheet } from './composables/useD4ImportExport'
 // 注：D4_MAIN_REVENUE_STANDARD / D4_OTHER_REVENUE_STANDARD 原仅用于已移除的
 //     handleD4Writeback 孤儿监听器（spec tb-writeback-explicit-publish-gate Task 17 批C），一并移除 import。
@@ -274,6 +285,19 @@ const formData = useD4FormData({
   projectId: toRef(props, 'projectId'),
 })
 const { flushPendingSave } = formData
+
+// 后台更新本底稿（formula.pushed：公式中枢关联 / 已审批调整带入 / D4-2 跟随序时账）与保存版本冲突：提示 + 只重载被改的条目
+// （spec d3-d4-formula-hub-linkage R6；与 D2 / D3 同一套 useLinkagePushNotice）
+const pushNotice = useLinkagePushNotice({
+  projectId: toRef(props, 'projectId'), wpId: toRef(props, 'wpId'), itemPrefix: 'D4-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
+})
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
+onBeforeUnmount(() => pushNotice.close())
 provide('d4SaveItems', async (items: ChecklistResponse[]) => {
   await formData.saveBatch(items.map(item => ({
     itemId: item.item_id,
@@ -768,6 +792,9 @@ const d4OEntrySync = useEntrySyncReadiness({
   padding: 24px;
 }
 
+.d4-push-notice {
+  margin-bottom: 8px;
+}
 .d4-mode-toolbar {
   display: flex;
   align-items: center;

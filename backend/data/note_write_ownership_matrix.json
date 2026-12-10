@@ -350,8 +350,10 @@
   {"template_type": "listed", "note_section": "五、62", "wp_codes": ["D4"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "营业收入和营业成本", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
-   {"table_key": "营业收入和营业成本", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]}
+   {"table_key": "营业收入和营业成本", "field_key": "table.cell:end_cost", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入和营业成本", "field_key": "table.cell:end_revenue", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入和营业成本", "field_key": "table.cell:prior_cost", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入和营业成本", "field_key": "table.cell:prior_revenue", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]}
   ]},
   {"template_type": "listed", "note_section": "五、63", "wp_codes": ["N4"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -790,8 +792,10 @@
   {"template_type": "soe", "note_section": "八、64", "wp_codes": ["D4"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "营业收入、营业成本", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
-   {"table_key": "营业收入、营业成本", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]}
+   {"table_key": "营业收入、营业成本", "field_key": "table.cell:end_cost", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入、营业成本", "field_key": "table.cell:end_revenue", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入、营业成本", "field_key": "table.cell:prior_cost", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]},
+   {"table_key": "营业收入、营业成本", "field_key": "table.cell:prior_revenue", "owner": "formula_push", "scope": "pushed_cells", "rules": ["D4.note.main"]}
   ]},
   {"template_type": "soe", "note_section": "八、65", "wp_codes": ["K8"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},

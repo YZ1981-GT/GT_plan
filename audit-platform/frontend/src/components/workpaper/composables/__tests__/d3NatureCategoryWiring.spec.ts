@@ -181,11 +181,18 @@ describe('Property 33: NATURE_ROWS 派生自单一真源', () => {
     }
   })
 
-  it('NATURE_LABEL_TO_KEY 是派生赋值而非字面量对象', () => {
+  it('不得出现第二份性质 label → rowKey 映射；按性质汇总由单一模型按真源遍历', () => {
     const src = stripComments(USE_D3_ADJ)
-    expect(src).toMatch(/NATURE_LABEL_TO_KEY[^=]*=\s*D3_NATURE_LABEL_TO_KEY/)
     // 反向：不得出现 `'xxx': 'fixed-asset-sales'` 这类第二份映射
     expect(src).not.toMatch(/:\s*'fixed-asset-sales'/)
+    // 审定表口径收敛到 d3AdjudicationModel（spec d3-d4-formula-hub-linkage §3.1），它按 D3_NATURE_CATEGORIES 遍历
+    expect(src).toMatch(/readD3AdjudicationModel/)
+    const model = stripComments(readSrc('composables/d3AdjudicationModel.ts'))
+    expect(model).toMatch(/D3_NATURE_CATEGORIES\.map\(/)
+    for (const label of D3_NATURE_LABELS) {
+      if (label === '其他') continue
+      expect(model.includes(`'${label}'`), `d3AdjudicationModel.ts 出现性质 label 字面量 ${label}`).toBe(false)
+    }
   })
 })
 

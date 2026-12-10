@@ -241,7 +241,13 @@
     {
      "key": "category",
      "label": "收入类别",
-     "sources": []
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D4-2-rows",
+       "field": "product"
+      }
+     ]
     },
     {
      "key": "counterparty",
@@ -262,7 +268,13 @@
     {
      "key": "category",
      "label": "收入类别",
-     "sources": []
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D4-3-rows",
+       "field": "item"
+      }
+     ]
     },
     {
      "key": "counterparty",

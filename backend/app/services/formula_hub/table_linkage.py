@@ -77,7 +77,9 @@ NORMALIZERS = {"fa_category": normalize_fa_category, "identity": lambda v: str(v
 #: 结构与通用「分组求和」不同的科目走专用处理器（登记 ``"handler"``；模块按需导入）。
 #: 处理器签名 ``(db, project_id, year, wp_id, *, triggered_by) -> 结果 dict``。
 HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1",
-                            "d2_adjudication": "app.services.formula_hub.linkage_d2:link_d2"}
+                            "d2_adjudication": "app.services.formula_hub.linkage_d2:link_d2",
+                            "d3_adjudication": "app.services.formula_hub.linkage_d3:link_d3",
+                            "d4_adjudication": "app.services.formula_hub.linkage_d4:link_d4"}
 
 
 def detail_items(entry: Mapping[str, Any]) -> list[str]:
@@ -324,11 +326,17 @@ def _with_wp(result: dict[str, Any], wp_id: uuid.UUID) -> dict[str, Any]:
 
 def broadcast_linked(project_id: Any, year: int, results: list[dict[str, Any]] | None, *, source: str) -> dict | None:
     """关联 / 调整带入**提交后**发 ``formula.pushed``（与公式推送同一事件）：开着这些底稿的页面提示「后台已更新」，
-    用户点了才载入（不静默替换正在编辑的内容；页面拿旧版本保存会被 CAS 拒）。没写任何条目不发。"""
-    wp_ids = sorted({str(r["wp_id"]) for r in results or [] if r and r.get("written") and r.get("wp_id")})
+    用户点了才载入（不静默替换正在编辑的内容；页面拿旧版本保存会被 CAS 拒）。没写任何页面条目不发 —— 四表种子记录
+    ``*-seed-meta`` 只给后端判断「明细有没有人改过」、页面不显示：只写了它不提示（2026-12-10 浏览器实测：打开 D4 页
+    自动保存触发关联、只补写 ``D4-2-seed-meta``，页面却提示「后台已更新 1 项」）。"""
+    def visible(result: dict[str, Any]) -> list[str]:
+        return [str(i) for i in result.get("written") or [] if not str(i).endswith("-seed-meta")]
+
+    shown = [r for r in results or [] if r and r.get("wp_id") and visible(r)]
+    wp_ids = sorted({str(r["wp_id"]) for r in shown})
     if not wp_ids:
         return None
-    items = sorted({str(i) for r in results or [] if r and r.get("wp_id") for i in r.get("written") or []})
+    items = sorted({i for r in shown for i in visible(r)})
     payload = {"project_id": str(project_id), "year": int(year), "run_id": None, "dry_run": False,
                "wp_ids": wp_ids, "changed_items": items, "stages": ["linkage"], "note_sections": [],
                "written_count": len(items), "source": source}
@@ -466,7 +474,8 @@ async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], 
 
 
 #: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
-ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122", "1231-02")}
+ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122", "1231-02"), "D3": ("2203",),
+                                                 "D4": ("6001", "6051")}
 
 
 def adjustment_linked() -> dict[str, tuple[str, ...]]:

@@ -1,22 +1,21 @@
 /**
- * useD3FormData — D3 预收账款数据加载/debounce保存/即时保存/批量保存
+ * useD3FormData — D3 预收账款数据加载 / debounce 保存 / 即时保存 / 批量保存
  *
- * Spec: .kiro/specs/d3-prepaid-accounts/
- * Task: 3.1
+ * Spec: .kiro/specs/d3-prepaid-accounts/ Task 3.1；d3-d4-formula-hub-linkage §3.4
  *
- * 职责：
+ * 持久化走共享 `useChecklistPersistence`（CAS 版本、只重载点名条目、放弃本地修改）：公式管理在后台改了本底稿
+ * （D3-2 跟随四表、已审批调整带入）时，页面拿旧版本保存会被拒（409 / 428）而不是静默覆盖；宿主据 `conflictItems`
+ * 与 `useLinkagePushNotice` 提示「载入最新数据」。🔴 原先自建直连 `api.put` 无版本号，后写覆盖先写。
+ *
  * - 从 GET /api/workpapers/:wpId/checklist-responses 加载 D3-* 数据
- * - debounce 2s 文本字段保存（per item_id 独立计时器）
- * - 结论/状态/选择类字段立即保存（saveImmediate）
- * - 批量保存（saveBatch）
- * - 组件卸载时 flush 未保存数据（onScopeDispose）
- * - trial_balance 回写：writebackTrialBalance（科目2203）
- * - selfLoad逻辑（render-config?force_component_type=d3-prepaid-accounts）
- * - 关联方清单加载：loadRelatedParties
+ * - debounce 2s 文本字段保存（per item_id 独立计时器）；结论 / 状态 / 选择类字段立即保存
+ * - 组件卸载时 flush 未保存数据（持久化层 onScopeDispose）
+ * - selfLoad 逻辑（render-config?force_component_type=d3-prepaid-accounts）、关联方清单加载
  */
-import { ref, onScopeDispose, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useChecklistPersistence } from '@/composables/workpaper/useChecklistPersistence'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -36,32 +35,23 @@ export interface UseD3FormDataOptions {
 export function useD3FormData(options: UseD3FormDataOptions) {
   const { wpId, projectId } = options
 
-  const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
+  const persistence = useChecklistPersistence({ wpId, projectId, debounceMs: 2000 })
+  const allResponses = persistence.responses as unknown as Ref<Map<string, ChecklistResponse>>
   const isLoading = ref(false)
-
-  // Per-item debounce timers
-  const _debounceTimers = new Map<string, ReturnType<typeof setTimeout>>()
-  // Track pending items for flush
-  const _pendingItems = new Set<string>()
+  /** 保存被 CAS 拒（409 / 428）的条目；宿主提示载入最新数据后清空 */
+  const conflictItems = ref<string[]>([])
 
   // ─── Load ────────────────────────────────────────────────────────────────
 
   async function loadResponses(): Promise<void> {
     if (!wpId.value) return
     try {
-      const res = await api.get(`/api/workpapers/${wpId.value}/checklist-responses`)
-      const responses: any[] = Array.isArray(res) ? res : (res?.data ?? [])
-      const map = new Map<string, ChecklistResponse>()
-      for (const r of responses) {
-        if (r.item_id?.startsWith('D3-')) {
-          map.set(r.item_id, {
-            item_id: r.item_id,
-            conclusion: r.conclusion ?? null,
-            remark: r.remark ?? null,
-          })
-        }
+      await persistence.load()
+      const d3 = new Map<string, unknown>()
+      for (const [itemId, response] of persistence.responses.value) {
+        if (itemId.startsWith('D3-')) d3.set(itemId, response)
       }
-      allResponses.value = map
+      persistence.hydrate(d3)
     } catch {
       ElMessage.warning('D3数据加载失败，可手动填写')
     }
@@ -90,6 +80,11 @@ export function useD3FormData(options: UseD3FormDataOptions) {
     }
   }
 
+  /** 用 render-config snapshot 初始化（保留历史响应格式兼容） */
+  function hydrate(source: unknown): void {
+    persistence.hydrate(source)
+  }
+
   /** 从项目关联方清单加载关联方名单 */
   async function loadRelatedParties(): Promise<string[]> {
     if (!projectId.value) return []
@@ -107,20 +102,25 @@ export function useD3FormData(options: UseD3FormDataOptions) {
 
   // ─── Save ────────────────────────────────────────────────────────────────
 
-  async function _doSave(items: Array<{ item_id: string; conclusion: string | null; remark: string | null }>): Promise<void> {
-    if (!wpId.value || items.length === 0) return
+  function patchOf(data: Partial<ChecklistResponse>): Partial<ChecklistResponse> {
+    return {
+      ...(data.conclusion !== undefined ? { conclusion: data.conclusion } : {}),
+      ...(data.remark !== undefined ? { remark: data.remark } : {}),
+    }
+  }
+
+  async function doSave(entries: Array<{ itemId: string; data: Partial<ChecklistResponse> }>): Promise<void> {
+    if (!wpId.value || entries.length === 0) return
     try {
-      await api.put(`/api/workpapers/${wpId.value}/checklist-responses`, {
-        project_id: projectId.value,
-        items: items.map((item) => ({
-          item_id: item.item_id,
-          conclusion: item.conclusion || null,
-          remark: item.remark || null,
-        })),
-      })
+      await Promise.all(entries.map(({ itemId, data }) => persistence.save(itemId, patchOf(data))))
     } catch (err: any) {
       const msg = err?.message || ''
-      if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
+      const status = err?.response?.status
+      if (status === 409 || status === 428) {
+        // 版本冲突：后台（公式中枢关联 / 调整带入）或他人先改过 ⇒ 重试也是同样结果，必须载入最新后重做
+        conflictItems.value = [...new Set([...conflictItems.value, ...entries.map((e) => e.itemId)])]
+        ElMessage.warning('本底稿已被后台或他人更新，这次修改没保存；请点页面上方「载入最新数据」后重做')
+      } else if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
         ElMessage.error('保存失败，请稍后重试')
       }
     }
@@ -128,125 +128,46 @@ export function useD3FormData(options: UseD3FormDataOptions) {
 
   /** 立即保存指定 item（结论/状态/选择类字段触发） */
   async function saveImmediate(itemId: string, data: Partial<ChecklistResponse>): Promise<void> {
-    // 取消该 item 的 debounce 定时器
-    const timer = _debounceTimers.get(itemId)
-    if (timer) {
-      clearTimeout(timer)
-      _debounceTimers.delete(itemId)
-    }
-    _pendingItems.delete(itemId)
-
-    // 合并到 allResponses
-    const existing = allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
-    const updated: ChecklistResponse = {
-      ...existing,
-      item_id: itemId,  // 以 Map 键为权威 item_id（防 responses_snapshot 载入值缺 item_id 致 422）
-      ...(data.conclusion !== undefined ? { conclusion: data.conclusion } : {}),
-      ...(data.remark !== undefined ? { remark: data.remark } : {}),
-    }
-    allResponses.value.set(itemId, updated)
-
-    await _doSave([updated])
+    await doSave([{ itemId, data }])
   }
 
-  /** 批量保存多个 items */
+  /**
+   * 批量保存多个 items。
+   * 🔴 同一批次不得重复提交相同 item_id（联动回写常见：先写整表 JSON、再写其中某个汇总字段）⇒ 后写覆盖先写。
+   */
   async function saveBatch(items: Array<{ itemId: string; data: Partial<ChecklistResponse> }>): Promise<void> {
-    // 🔴 同一批次不得重复提交相同 item_id：后端会**整批拒绝** → 该批全部数据丢失
-    //    （联动回写常见：先写整表 JSON、再写其中某个汇总字段）。
-    //    同 itemId 多次传入时后写覆盖先写，与「用户最后一次输入」语义一致。
-    const deduped = [...new Map(items.map((it) => [it.itemId, it])).values()]
-    const toSave: ChecklistResponse[] = []
-    for (const { itemId, data } of deduped) {
-      // 取消 debounce
-      const timer = _debounceTimers.get(itemId)
-      if (timer) {
-        clearTimeout(timer)
-        _debounceTimers.delete(itemId)
-      }
-      _pendingItems.delete(itemId)
-
-      const existing = allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
-      const updated: ChecklistResponse = {
-        ...existing,
-        item_id: itemId,  // 以 Map 键为权威 item_id（防 responses_snapshot 载入值缺 item_id 致 422）
-        ...(data.conclusion !== undefined ? { conclusion: data.conclusion } : {}),
-        ...(data.remark !== undefined ? { remark: data.remark } : {}),
-      }
-      allResponses.value.set(itemId, updated)
-      toSave.push(updated)
-    }
-
-    await _doSave(toSave)
+    await doSave([...new Map(items.map((it) => [it.itemId, it])).values()])
   }
 
   /** debounce 2s 文本字段保存（per item_id 独立计时器） */
   function debouncedSave(itemId: string, data: Partial<ChecklistResponse>): void {
-    // 合并到 allResponses
-    const existing = allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
-    const updated: ChecklistResponse = {
-      ...existing,
-      item_id: itemId,  // 以 Map 键为权威 item_id（防 responses_snapshot 载入值缺 item_id 致 422）
-      ...(data.conclusion !== undefined ? { conclusion: data.conclusion } : {}),
-      ...(data.remark !== undefined ? { remark: data.remark } : {}),
-    }
-    allResponses.value.set(itemId, updated)
-    _pendingItems.add(itemId)
+    persistence.saveDebounced(itemId, patchOf(data))
+  }
 
-    // 重置该 item 的定时器
-    const prevTimer = _debounceTimers.get(itemId)
-    if (prevTimer) clearTimeout(prevTimer)
-
-    const timer = setTimeout(() => {
-      _debounceTimers.delete(itemId)
-      _pendingItems.delete(itemId)
-      _doSave([updated])
-    }, 2000)
-    _debounceTimers.set(itemId, timer)
+  /** flush 掉 2s debounce 未落库的条目（sync bridge flushHtml 前、组件卸载时） */
+  async function flushPendingSave(): Promise<void> {
+    await persistence.flush()
   }
 
   // 注：原 writebackTrialBalance（PUT /trial-balance/writeback，科目 2203）为零消费死代码，已移除。
   // D3-1 审定数回写走显式发布门（随批次改造），普通保存/数据变化不写 TB。
   // spec: tb-writeback-explicit-publish-gate Task 2 / Req 1,9。
 
-  // ─── Flush（组件卸载） ───────────────────────────────────────────────────
-
-  function _flushPending(): void {
-    // 清除所有 debounce 定时器
-    for (const timer of _debounceTimers.values()) {
-      clearTimeout(timer)
-    }
-    _debounceTimers.clear()
-
-    // 保存所有 pending items
-    if (_pendingItems.size > 0) {
-      const items: ChecklistResponse[] = []
-      for (const itemId of _pendingItems) {
-        const resp = allResponses.value.get(itemId)
-        if (resp) items.push(resp)
-      }
-      _pendingItems.clear()
-      if (items.length > 0) {
-        _doSave(items)
-      }
-    }
-  }
-
-  // ─── Lifecycle ───────────────────────────────────────────────────────────
-
-  onScopeDispose(() => {
-    _flushPending()
-  })
-
   return {
     allResponses,
     isLoading,
     loadAll,
+    hydrate,
     loadRelatedParties,
     saveImmediate,
     saveBatch,
     debouncedSave,
     // G5-1 D3-2 canary：sync bridge flushHtml 前需 flush 掉 2s debounce 未落库的行
-    flushPendingSave: _flushPending,
+    flushPendingSave,
+    stateOf: persistence.stateOf,
+    cancelPendingSave: persistence.cancel,
+    reloadItems: persistence.reloadItems,
+    conflictItems,
   }
 }
 

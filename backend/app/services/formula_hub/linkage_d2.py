@@ -111,7 +111,8 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             **({"reason": gap} if gap else {})}
 
 
-async def _write(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, snapshot: dict, writes: dict[str, str]) -> str | None:
+async def _write(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, snapshot: dict, writes: dict[str, str], *,
+                 wp_code: str = "D2") -> str | None:
     """底稿 CAS 写入（版本取读入时的快照）；有人刚改过 ⇒ 回滚本次写入、返回原因。"""
     from app.services.formula_runtime.adapters.workpaper import (
         RAW_CELL, VersionConflict, WorkpaperMutationAdapter, _version_from_timestamp,
@@ -123,7 +124,7 @@ async def _write(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, snapsho
         before, version = snapshot.get(item, (None, None))
         mutations.append(FormulaMutation(
             target=CanonicalFormulaTarget(
-                domain="workpaper", project_id=project_id, year=year, addr_id=f"D2/*/{item}", wp_id=wp_id,
+                domain="workpaper", project_id=project_id, year=year, addr_id=f"{wp_code}/*/{item}", wp_id=wp_id,
                 locator={"wp_id": str(wp_id), "item": item, "cell": RAW_CELL, "storage_field": "remark"}),
             before_value=before, after_value=after, expected_version=version or _version_from_timestamp(None)))
     savepoint = await db.begin_nested()

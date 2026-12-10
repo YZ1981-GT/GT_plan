@@ -188,7 +188,7 @@ def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, fl
 
 
 async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: list[Record],
-               triggered_by: uuid.UUID | None) -> int:
+               triggered_by: uuid.UUID | None, *, wp_code: str = "D2") -> int:
     """批量写入；失败只记日志（来源记录不影响关联）。"""
     from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
     from app.services.formula_provenance import definition_identity
@@ -199,15 +199,15 @@ async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: 
         async with db.begin_nested():
             prior = await _existing(db, project_id, year, [r[0] for r in records])
             run_id = await _create_run(db, project_id, year, "wp", "table_linkage", triggered_by,
-                                       {"wp_code": "D2", "values": len(records)})
+                                       {"wp_code": wp_code, "values": len(records)})
             built = [build_record(
                 key, key.rsplit(":", 1)[-1], value, inputs, prior.get(key), run_id=run_id, computed_by=triggered_by,
                 domain="wp", identity=definition_identity(
-                    version=1, layer="system", kind="wp_linkage", source_id="wp_table_linkage:D2",
-                    snapshot={"wp_code": "D2", "label": label, "rule": rule},
+                    version=1, layer="system", kind="wp_linkage", source_id=f"wp_table_linkage:{wp_code}",
+                    snapshot={"wp_code": wp_code, "label": label, "rule": rule},
                 ),
             ) for key, value, inputs, label, rule in records]
             return await upsert_values(db, project_id, year, run_id, built)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("D2 来源记录失败: %s", exc)
+        logger.warning("%s 来源记录失败: %s", wp_code, exc)
         return 0

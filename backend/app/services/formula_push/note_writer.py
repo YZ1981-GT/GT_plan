@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services.formula_push.js_compat import js_json_number, read_number
+from app.services.formula_push.note_template_columns import fill_template_column_keys, sub_table_template_keys
 from app.services.note_table_header_library import column_keys, movement_kind, parse_segment, period_side
 
 logger = logging.getLogger(__name__)
@@ -367,6 +368,7 @@ def legacy_value_keys(table: Mapping[str, Any]) -> tuple[list[str], str | None]:
             keys[hit] = field
         else:
             missing.append(label)
+    fill_template_column_keys(table, keys)  # 表头认不出的列按模板列键补认（收入 / 成本分组表）
     note = None if not missing else (
         f"表头里找不到唯一的「{' / '.join(missing)}」金额列（{'、'.join(h for h in headers if h)}），不按位置猜")
     return keys, note
@@ -505,8 +507,8 @@ def locate_table(table_data: Any, table: str, *, exact: bool = False) -> tuple[N
         value_keys = [d["key"] for d in defs if d is not label_def]
         field_keys, note = _sub_table_field_keys(table, defs, label_def, value_keys)
         return NoteTable(rows=rows, value_keys=value_keys, section_locked=detect_manual_override(table_data),
-                         column_note=note, field_keys=field_keys), None
-
+                         column_note=note, field_keys={**sub_table_template_keys(table_data, table, defs, value_keys),
+                                                       **field_keys}), None
     # ③ 无 sub_table_data → 旧格式兜底（需求 1.2）。有 ``_tables`` 就写它（编辑器显示的就是它，顶层 rows 只是首表
     #    镜像、由调用方写完后 ``sync_first_table_mirror``）；列按表头认（见 ``legacy_value_keys``）
     locked = detect_manual_override(table_data)

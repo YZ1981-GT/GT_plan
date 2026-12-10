@@ -390,8 +390,9 @@ def read_bad_debt_by_note_type(responses: Responses) -> dict[str, dict[str, floa
     return out
 
 
-def read_field_with_fallback(row: Mapping[str, Any] | None, responses: Responses, field: str) -> float:
-    """``readRowFieldWithFallback``：行对象顶层值优先，缺则回落 per-cell 键。"""
+def read_field_with_fallback(row: Mapping[str, Any] | None, responses: Responses, field: str, *,
+                             prefix: str = ADJ_PREFIX) -> float:
+    """``readRowFieldWithFallback``：行对象顶层值优先，缺则回落 per-cell 键（``{prefix}-{rowId}-{field}``）。"""
     if row:
         direct = _num_or_none(row.get(field))
         if direct is not None:
@@ -399,7 +400,7 @@ def read_field_with_fallback(row: Mapping[str, Any] | None, responses: Responses
     rid = (row or {}).get("rowId") or ""
     if not rid:
         return 0.0
-    return read_num(responses, f"{ADJ_PREFIX}-{rid}-{field}")
+    return read_num(responses, f"{prefix}-{rid}-{field}")
 
 
 # ── 四态 ────────────────────────────────────────────────────────────────────

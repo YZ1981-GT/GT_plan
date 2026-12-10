@@ -14,7 +14,7 @@
  * 判据构造法（同 D4）：不写死聚合口径，先挂载拿 S1 态的派生值当基准，再据它构造覆盖/上游变化。
  */
 import { describe, it, expect } from 'vitest'
-import { ref, effectScope, nextTick, type Ref } from 'vue'
+import { ref, effectScope, nextTick, watch, type Ref } from 'vue'
 import * as fc from 'fast-check'
 import {
   resolveCellState,
@@ -51,7 +51,6 @@ function makeCrossSheet(natureCurrent: Record<string, number> = {}) {
     ]),
     longTermRows: ref([]),
     relatedPartyRows: ref([]),
-    adjustmentTotals: ref({ ajeTotal: 0, rjeTotal: 0 }),
     adjudicationForDisclosure: ref({ natureAggregation: {}, agingAggregation: {}, longTermRows: [] }),
     postPeriodSettlementSync: ref({ byCustomer: {}, total: 0 }),
     crossSheetStatus: ref('loaded' as const),
@@ -65,6 +64,12 @@ function run(allResponses: Responses, crossSheet: ReturnType<typeof makeCrossShe
       allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
     allResponses.value.set(itemId, { ...existing, ...data } as ChecklistResponse)
   }
+  // 上游 = D3-2 明细（审定表期末未审派生值 = 按款项性质 SUMIF「期末未审」Q，spec d3-d4-formula-hub-linkage §3.1）：
+  // 把 mock 的各性质聚合值同步写成 D3-det-rows，测试改「上游」仍然只改明细、不碰 stored/snap
+  scope.run(() => watch(crossSheet.natureAggregation, (agg) => {
+    const rows = Object.entries(agg).map(([nature, v]) => ({ nature, endUnadjusted: v.current, endAudited: v.current }))
+    allResponses.value.set('D3-det-rows', { item_id: 'D3-det-rows', conclusion: null, remark: JSON.stringify(rows) })
+  }, { immediate: true, flush: 'sync' }))
   const api = scope.run(() =>
     useD3Adjudication({
       allResponses,
