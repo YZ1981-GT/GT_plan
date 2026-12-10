@@ -134,6 +134,40 @@ export function deriveTop5Rows(raw: unknown, detailRaw?: unknown, individualRaw?
 }
 
 /**
+ * D2-5「期末前十名」从 D2-2 明细带入：按客户名称汇总期末 / 期初审定，按期末余额降序取前 10 名（同额按名称，与前五名兜底
+ * 同一排序）；账龄取该客户期末审定账龄里金额最大的那段（`segments` = 项目账龄配置 `[{key, label}]`），信用期 / 逾期金额
+ * 仍需人工填。
+ */
+export function deriveTop10FromDetail(
+  detailRaw: unknown,
+  segments: ReadonlyArray<{ key: string; label: string }> = [],
+): Array<{ customerName: string; endBalance: number; beginBalance: number; aging: string }> {
+  const acc = new Map<string, { end: number; begin: number; aging: Record<string, number> }>()
+  for (const r of rows(detailRaw)) {
+    const name = text(r.customerName)
+    if (!name) continue
+    const cur = acc.get(name) ?? { end: 0, begin: 0, aging: {} }
+    cur.end += parseNum(r.currentAudited)
+    cur.begin += parseNum(r.priorAudited)
+    const box = r.agingAudited && typeof r.agingAudited === 'object' ? r.agingAudited : {}
+    for (const s of segments) cur.aging[s.key] = (cur.aging[s.key] ?? 0) + parseNum((box as any)[s.key])
+    acc.set(name, cur)
+  }
+  // 逐行相加会带浮点尾差（44591089.68000001），带入的是用户数据 ⇒ 按分取整后再比较 / 落库
+  const cents = (x: number) => Math.round(x * 100) / 100
+  return [...acc.entries()]
+    .map(([name, v]) => [name, { ...v, end: cents(v.end), begin: cents(v.begin) }] as const)
+    .filter(([, v]) => v.end !== 0)
+    .sort((a, b) => b[1].end - a[1].end || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .slice(0, 10)
+    .map(([name, v]) => {
+      const top = segments.reduce<{ label: string; amount: number } | null>(
+        (best, s) => (Math.abs(v.aging[s.key] ?? 0) > Math.abs(best?.amount ?? 0) ? { label: s.label, amount: v.aging[s.key] } : best), null)
+      return { customerName: name, endBalance: v.end, beginBalance: v.begin, aging: top?.label ?? '' }
+    })
+}
+
+/**
  * 派生行里「已有行没有的那些」（按单位名称去重；名称为空的行一律算新增，与原「带入」口径一致）。
  * ``nameOf`` 从两侧各自的行上取单位名称（披露行是 `companyName` / `name`）。
  */
