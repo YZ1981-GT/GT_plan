@@ -92,6 +92,53 @@ async def seed_detail(db, project_id, year: int, remarks: Mapping[str, Any]):
     return await detail_seed.seed_from_aux(db, project_id, year, remarks, "D6", seed_spec(), len(FOUR_TABLE_FIELDS))
 
 
+PROVISION_SEED_ROW_ID = "row-seed-provision-group"
+PROVISION_SEED_META_ITEM = "D6-bd-seed-meta"
+_PROVISION_SEED_FIELDS = ("priorUnadjusted", "provision", "reversal")
+
+
+def seed_provision(remarks: Mapping[str, Any], tb: Mapping[str, float] | None) -> tuple[dict[str, str], dict | None]:
+    """D6-3 跟随试算表 1142 + 1231-05（同 D1-4 坏账准备种子，``d1_detail_seed.build_d1_bad_debt_rows_from_tb``）。
+
+    试算表只有合计、不拆单项 / 组合 ⇒ 只记一行「按组合评估计提」：期初未审 = 期初、本期净增记计提、净减记转回，
+    期初 + 计提 − 转回 = 期末未审。D6-3 还没有行时写入；只剩这一行且审计员没改过（金额 = 上次种子）时跟着试算表
+    更新；审计员改过或拆了行就不再动。原先 D6-3 不跟随，有减值准备余额时 D6-1 坏账准备合计恒 0、与试算表差整额。
+    返回 ``(要写的条目, 报告)``。
+    """
+    import json
+
+    try:
+        rows = json.loads(remarks.get(m.PROVISION_ITEM) or "[]")
+        meta = json.loads(remarks.get(PROVISION_SEED_META_ITEM) or "{}")
+    except (TypeError, ValueError):
+        return {}, None
+    if not isinstance(rows, list) or not isinstance(meta, dict):
+        return {}, None
+    if rows:
+        only = rows[0] if len(rows) == 1 and isinstance(rows[0], dict) else None
+        untouched = only is not None and only.get("rowId") == PROVISION_SEED_ROW_ID and all(
+            abs(parse_num(only.get(f)) - parse_num(meta.get(f))) < 0.005 for f in _PROVISION_SEED_FIELDS)
+        if not untouched:
+            return {}, None
+    if tb is None:
+        return {}, None
+    opening, closing = abs(float(tb["opening"])), abs(float(tb["unadjusted"]))
+    if opening < 0.005 and closing < 0.005 and not rows:
+        return {}, None
+    net = closing - opening
+    seed = {"priorUnadjusted": round(opening, 2), "provision": round(max(net, 0.0), 2),
+            "reversal": round(max(-net, 0.0), 2)}
+    if rows and all(abs(parse_num(rows[0].get(f)) - seed[f]) < 0.005 for f in _PROVISION_SEED_FIELDS):
+        return {}, None
+    row = {**(rows[0] if rows else empty_provision_row("按组合评估计提", "group")), **seed,
+           "rowId": PROVISION_SEED_ROW_ID}
+    recalc_provision(row)
+    return ({m.PROVISION_ITEM: json.dumps([row], ensure_ascii=False),
+             PROVISION_SEED_META_ITEM: json.dumps(seed, ensure_ascii=False, sort_keys=True)},
+            {"rows": 1, "opening": seed["priorUnadjusted"], "closing": round(closing, 2),
+             "note": "试算表 1142 + 1231-05 只有合计，按组合评估计提列示；单项计提请在 D6-3 拆分"})
+
+
 def gross_bringin_spec() -> detail_bringin.BringinSpec:
     return detail_bringin.BringinSpec(
         detail_item=m.DETAIL_ITEM, ledger_item=LEDGER_ITEM, name_field="customerName",

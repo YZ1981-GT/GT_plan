@@ -25,6 +25,10 @@ async def link_d6(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     remarks = {item: value for item, (value, _version) in snapshot.items()}
     seeded, seed_report = await parts.seed_detail(db, project_id, year, remarks)
     remarks.update(seeded)
+    tb_provision = await lc.tb_amounts(db, project_id, year, parts.PROVISION_PREFIXES)
+    provision_seeded, provision_seed = parts.seed_provision(remarks, tb_provision)
+    seeded.update(provision_seeded)
+    remarks.update(provision_seeded)
     adjustment_results: list[dict[str, Any]] = []
     gross_groups = await lc.approved_groups(db, project_id, year, parts.GROSS_PREFIX, "D6")
     provision_groups: list[dict[str, Any]] | None = []
@@ -51,11 +55,11 @@ async def link_d6(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             k.startswith("D6-1-adj-") for k in remarks):
         return lc.result("D6", "skipped", seeded, 0, gap="明细表还没有行")
     tb_gross = await lc.tb_amounts(db, project_id, year, (parts.GROSS_PREFIX,))
-    tb_provision = await lc.tb_amounts(db, project_id, year, parts.PROVISION_PREFIXES)
     records = parts.all_records(wp_id, remarks, tb_gross, tb_provision, seed_report)
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D6")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d6_adjudication.DETAIL_ITEM, d6_adjudication.PROVISION_ITEM, parts.ADJ_ITEM), "D6")
     written_rows = {d6_adjudication.DETAIL_ITEM, d6_adjudication.PROVISION_ITEM} & set(seeded)
     return lc.result("D6", "linked" if written_rows else "unchanged", seeded, saved, seed_report=seed_report,
-                     adjustments=adjustment_results, gap=d6_adjudication.gap_reason(model))
+                     adjustments=adjustment_results, gap=d6_adjudication.gap_reason(model),
+                     **({"provision_seed": provision_seed} if provision_seed else {}))
