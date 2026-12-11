@@ -213,7 +213,7 @@ async def test_d6_note_writes_six_columns_from_adjudication(env) -> None:
     await env.push(codes=["D6"])
     keys = [c["key"] for c in D6_COLS[1:]]
     assert _cells(await env.note(D6_SECTION), D6_TABLE, keys)["合  计"] == (600.0, 50.0, 550.0, 500.0, 40.0, 460.0)
-    refs = _refs((await env.states())[f"note://{D6_SECTION}/{D6_TABLE}/合  计.end"])
+    refs = _refs((await env.states())[f"note://{D6_SECTION}/{D6_TABLE}/合  计.end#end_book_balance"])
     assert f"wp:{env.wp['D6']}:D6-adj:block1-total:current-aud" in refs
 
 

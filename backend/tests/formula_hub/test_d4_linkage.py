@@ -187,9 +187,9 @@ async def test_note_writes_revenue_and_cost_columns(env) -> None:
     assert cells["主营业务"] == [1200, 900, 1000, 800]
     assert cells["其他业务"] == [50, 30, 40, 20]
     assert cells["合计"] == [1250, 930, 1040, 820]
-    refs = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/主营业务.end"])
+    refs = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/主营业务.end#end_revenue"])
     assert f"wp:{env.d4_wp_id}:D4-adj:main-total:current-aud" in refs and "trial_balance:6401" in refs
-    other = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/其他业务.end"])
+    other = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/其他业务.end#end_revenue"])
     assert "trial_balance:6051" in other and not any("D4-adj" in r for r in other)
 
 
@@ -198,7 +198,7 @@ async def test_detail_not_matching_trial_balance_falls_back_with_warning(env) ->
     await _seed(env, {"D4-2-rows": [_prod("甲", [90] * 12)]})
     result = await env.push(codes=["D4"])
     assert _cells(await env.note(SECTION))["主营业务"][0] == 1200, "附注收入跟试算表（= 报表）"
-    refs = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/主营业务.end"])
+    refs = _input_refs((await env.states())[f"note://{SECTION}/{TABLE}/主营业务.end#end_revenue"])
     assert "trial_balance:6001" in refs and not any("D4-adj" in r for r in refs)
     assert any("差 -120.00" in w for w in result.warnings), result.warnings
 

@@ -52,7 +52,7 @@ from app.services.formula_push.rules import (
     BindingSpec,
     PushRule,
     load_rules,
-    note_addr_id,
+    note_addr_id, note_cell_addr,
     rules_for,
 )
 from app.services.formula_runtime.adapters.workpaper import (
@@ -791,7 +791,7 @@ async def _push_note(
         collided = index is not None and len(claims[index]) > 1
         for field_name in rule.target.fields:
             value_key, period = note_writer.NOTE_FIELDS[field_name]
-            addr = note_addr_id(section, table_name, row["note_label"], period)
+            addr = note_cell_addr(rule, section, table_name, row["note_label"], field_name)
             if index is None:
                 # spec: formula-push-note-row-matching · 需求 1.2
                 # 延迟记录：合计行兜底成功后将重分类为 fallback_to_total
@@ -845,7 +845,7 @@ async def _push_note(
                 for field_name in rule.target.fields:
                     value_key, period = note_writer.NOTE_FIELDS[field_name]
                     if source_row.get(f"{value_key}_resolved"):
-                        addr = note_addr_id(section, table_name, total_label, period)
+                        addr = note_cell_addr(rule, section, table_name, total_label, field_name)
                         wrote |= _push_note_cell(ctx, rule=rule, section=section, addr=addr, table=table,
                                                  row=total_row, field_name=field_name,
                                                  value=source_row[value_key], paper=paper)

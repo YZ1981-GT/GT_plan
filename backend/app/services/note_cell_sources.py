@@ -122,7 +122,7 @@ async def _push_facts(db: AsyncSession, project_id: UUID, year: int, section: st
     from app.services.formula_push import note_writer
     from app.services.formula_push.policy import values_equal
     from app.services.formula_settings.push_settings import effective_push_rules
-    from app.services.note_push_ownership import _locate, parse_note_addr
+    from app.services.note_push_ownership import _locate, parse_note_addr, period_fields
 
     if cell_rows is None:
         return []
@@ -146,7 +146,7 @@ async def _push_facts(db: AsyncSession, project_id: UUID, year: int, section: st
         cell_key = located.value_keys[col] if col < len(located.value_keys) else None
         rule = rule_of.get(state.rule_id)
         if rule is not None:
-            fields = [f for f in rule.target.fields if note_writer.NOTE_FIELDS.get(f, ("", ""))[1] == period]
+            fields = period_fields(rule, period, state.addr_id)
             if cell_key not in fields:
                 continue  # 这条规则写的是这一行的别的列
             ambiguous = len(fields) != 1

@@ -264,13 +264,26 @@ def _rule_descriptions() -> dict[str, str]:
         return {}
 
 
+#: 多列附注规则的字段名（地址 ``#字段`` 后缀）→ 列名
+_NOTE_FIELD_LABELS: dict[str, str] = {
+    "end_balance": "期末账面余额", "end_provision": "期末坏账准备", "end_book_value": "期末账面价值",
+    "prior_balance": "期初账面余额", "prior_provision": "期初坏账准备", "prior_book_value": "期初账面价值",
+    "end_book_balance": "期末账面余额", "end_impairment": "期末减值准备", "prior_book_balance": "期初账面余额",
+    "prior_impairment": "期初减值准备", "end_gross": "期末账面余额", "end_net": "期末账面价值",
+    "prior_gross": "期初账面余额", "prior_net": "期初账面价值",
+    "end_revenue": "本期收入", "end_cost": "本期成本", "prior_revenue": "上期收入", "prior_cost": "上期成本",
+}
+
+
 def _push_label(addr_id: str, rule_id: str, descriptions: Mapping[str, str]) -> str:
     """推送目标的展示名：附注格「附注 八、4 应收票据分类 · 合计（期末）」；底稿格取规则说明。"""
     if addr_id.startswith("note://"):
         section, _, rest = addr_id[len("note://"):].partition("/")
         table, _, cell = rest.rpartition("/")
+        cell, _, field = cell.partition("#")  # 多列规则地址带字段（…/合计.end#end_provision）
         row, _, period = cell.rpartition(".")
-        return f"附注 {section} {table} · {row}（{'期初' if period == 'prior' else '期末'}）"
+        column = f" · {_NOTE_FIELD_LABELS.get(field, field)}" if field else ""
+        return f"附注 {section} {table} · {row}（{'期初' if period == 'prior' else '期末'}）{column}"
     text = descriptions.get(rule_id) or ""
     # 规则说明的「名称」部分：到第一个书名号结束（「期末已质押的应收票据」），否则到第一个「=」「；」为止
     text = text[:text.index("」") + 1] if "」" in text else text.split("=", 1)[0].split("；", 1)[0]

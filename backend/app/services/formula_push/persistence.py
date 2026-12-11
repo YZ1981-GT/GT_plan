@@ -38,7 +38,7 @@ def _for_target(items: list[Any], addr_id: str | None) -> list[Any]:
     if not tagged or not addr_id:
         return items
     plain = [a for a in items if NOTE_TAG not in (a.source_ref or "")]
-    tail = addr_id.rsplit("/", 1)[-1]
+    tail = addr_id.rsplit("/", 1)[-1].split("#", 1)[0]  # 多列规则地址的「#字段」后缀不参与按格取来源
     mine = [a for a in tagged if (a.source_ref or "").split(NOTE_TAG, 1)[1] == tail]
     if not mine:
         period = tail.rsplit(".", 1)[-1]

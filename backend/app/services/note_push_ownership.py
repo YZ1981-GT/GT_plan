@@ -25,14 +25,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.formula_push import note_writer
 from app.services.formula_push.policy import values_equal
+from app.services.formula_push.rules import NOTE_FIELD_SEP
 
-__all__ = ["parse_note_addr", "reapply_pushed_cells"]
+__all__ = ["note_addr_field", "parse_note_addr", "period_fields", "reapply_pushed_cells"]
+
+
+def note_addr_field(addr: str) -> str | None:
+    """多列规则地址带的字段（``…/合计.end#end_provision`` → ``end_provision``）；不带 ⇒ None。"""
+    if not isinstance(addr, str) or NOTE_FIELD_SEP not in addr:
+        return None
+    return addr.split(NOTE_FIELD_SEP, 1)[1] or None
+
+
+def period_fields(rule: Any, period: str, addr: str) -> list[str]:
+    """推送状态这一格对应的规则字段：地址带字段 ⇒ 就是它；否则该期间的全部字段（多于一个 ⇒ 无法还原）。"""
+    field = note_addr_field(addr)
+    fields = [f for f in rule.target.fields if note_writer.NOTE_FIELDS.get(f, ("", ""))[1] == period]
+    return [field] if field in fields else ([] if field else fields)
 
 
 def parse_note_addr(addr: str) -> tuple[str, str, str, str] | None:
     """``note://五、1/货币资金/库存现金.end`` → (章节, 表名, 行名, 期间)；不是附注地址返回 None。"""
     if not isinstance(addr, str) or not addr.startswith("note://"):
         return None
+    addr = addr.split(NOTE_FIELD_SEP, 1)[0]  # 多列规则的字段后缀见 note_addr_field
     body, _, period = addr[len("note://"):].rpartition(".")
     section, _, rest = body.partition("/")
     table, _, label = rest.rpartition("/")
@@ -135,7 +151,7 @@ async def reapply_pushed_cells(
         # 有效规则清单逐条保留停用（status=disabled）/ 失效（invalid）的规则，只认 active（与引擎「本次会推」同口径）
         if rule is None or rule.status != "active" or not isinstance(rows, list):
             continue
-        fields = [f for f in rule.target.fields if note_writer.NOTE_FIELDS.get(f, ("", ""))[1] == period]
+        fields = period_fields(rule, period, state.addr_id)
         index = _locate(rows, label)
         if len(fields) != 1 or index is None:
             continue

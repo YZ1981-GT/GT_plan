@@ -387,3 +387,50 @@ async def test_governed_gate_checks_ownership_by_rule_table_name(env) -> None:
                                           touched=["无形资产情况"], gate=gate)
     assert td["sub_table_data"]["无形资产情况"][0]["end_amount"] == 4900426.62
     assert [(k["row"], k["kind"]) for k in kept] == [("一、原价合计", "fallback_total")]
+
+
+# ── d5-d6-d7-formula-hub-linkage §11：一个期间写多列的规则逐列一个地址 ─────────────────────────────────────────
+
+
+def test_multi_field_rule_addr_carries_field_and_parses_back() -> None:
+    from types import SimpleNamespace
+
+    from app.services.formula_push.rules import note_cell_addr
+    from app.services.note_push_ownership import note_addr_field, period_fields
+
+    six = SimpleNamespace(target=SimpleNamespace(fields=[
+        "end_balance", "end_provision", "end_book_value", "prior_balance", "prior_provision", "prior_book_value"]))
+    two = SimpleNamespace(target=SimpleNamespace(fields=["end_amount", "prior_amount"]))
+    addr = note_cell_addr(six, "八、4", "应收票据分类", "合计", "end_provision")
+    assert addr == "note://八、4/应收票据分类/合计.end#end_provision"
+    assert parse_note_addr(addr) == ("八、4", "应收票据分类", "合计", "end") and note_addr_field(addr) == "end_provision"
+    assert period_fields(six, "end", addr) == ["end_provision"]
+    assert note_cell_addr(two, "五、1", "货币资金", "合计", "end_amount") == "note://五、1/货币资金/合计.end", "单列地址不变"
+    assert period_fields(two, "end", "note://五、1/货币资金/合计.end") == ["end_amount"]
+    assert len(period_fields(six, "end", "note://八、4/应收票据分类/合计.end")) == 3, "旧地址仍判不出是哪一列"
+
+
+@pytest.mark.asyncio
+async def test_multi_field_cells_restored_column_by_column(env) -> None:
+    """D1 六字段：同步把坏账准备写成 0（底稿披露表还没填）⇒ 按逐列地址恢复推送值，账面余额 / 账面价值各回各列。"""
+    from app.models.formula_push_models import FormulaPushState
+
+    rule = "D1.note.main"
+    async with env.factory() as db:
+        for field, value in (("end_balance", 20209198.18), ("end_provision", 1162288.03), ("end_book_value", 19046910.15)):
+            db.add(FormulaPushState(
+                id=uuid.uuid4(), project_id=env.pid, year=YEAR, addr_id=f"note://五、1/受限制的货币资金明细/合计.end#{field}",
+                rule_id=rule, domain="note", note_section="五、1", state="auto", last_pushed_value=value,
+            ))
+        await db.commit()
+        cols = [{"key": "label", "is_label": True}, {"key": "end_balance"}, {"key": "end_provision"},
+                {"key": "end_book_value"}]
+        td = {"_sub_table_columns": {"受限制的货币资金明细": cols}, "sub_table_data": {"受限制的货币资金明细": [
+            {"label": "合计", "is_total": True, "end_balance": 20209198.18, "end_provision": 0,
+             "end_book_value": 20209198.18}]}}
+        kept = await reapply_pushed_cells(db, project_id=env.pid, year=YEAR, section="五、1", table_data=td,
+                                          touched=["受限制的货币资金明细"])
+    total = td["sub_table_data"]["受限制的货币资金明细"][0]
+    assert (total["end_balance"], total["end_provision"], total["end_book_value"]) == (
+        20209198.18, 1162288.03, 19046910.15)
+    assert {k["field"] for k in kept} == {"end_provision", "end_book_value"}

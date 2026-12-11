@@ -41,7 +41,7 @@ async def push_owned_cell_details(
     from app.services.formula_push import note_writer
     from app.services.formula_push.policy import values_equal
     from app.services.note_formula_tables import iter_note_tables
-    from app.services.note_push_ownership import _locate, _owned_states, parse_note_addr
+    from app.services.note_push_ownership import _locate, _owned_states, parse_note_addr, period_fields
 
     if states is None:
         states = await _owned_states(db, project_id, year, section)
@@ -67,7 +67,7 @@ async def push_owned_cell_details(
         r = _locate(located.rows, label)
         if t is None or r is None or not isinstance(located.rows[r], dict):
             continue
-        fields = {f for f in rule.target.fields if note_writer.NOTE_FIELDS.get(f, ("", ""))[1] == period}
+        fields = set(period_fields(rule, period, state.addr_id))
         values = located.rows[r].get("values") if isinstance(located.rows[r].get("values"), list) else []
         for c, key in enumerate(located.value_keys):
             if key in fields and c < len(values) and values_equal(values[c], state.last_pushed_value):

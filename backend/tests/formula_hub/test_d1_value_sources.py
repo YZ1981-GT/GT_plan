@@ -206,7 +206,7 @@ async def test_note_cell_traces_back_to_detail_row(env_soe, monkeypatch):  # noq
                                      "sub_table_data": {"应收票据分类": [blank]}}, title="应收票据")
     await env_soe.push(codes=["D1"])
     states = await env_soe.states()
-    note_state = states["note://八、4/应收票据分类/银行承兑汇票.end"]
+    note_state = states["note://八、4/应收票据分类/银行承兑汇票.end#end_balance"]
     refs = sorted(i["source_ref"] for i in note_state.provenance["applied_attempt"]["inputs"])
     # 只有本格（银行承兑 · 期末）的两项：原值期末审定 + 坏账期末审定（不混入期初、不混入别的种类）
     assert refs == sorted(vs.adj_value_key(env_soe.d1_wp_id, s, "bank", "current", "aud") for s in ("gross", "bd"))
@@ -235,8 +235,8 @@ async def test_note_cell_traces_back_to_detail_row(env_soe, monkeypatch):  # noq
         assert any("附注 八、4" in i["label"] for i in listing["items"])
         # 附注格 → 审定表期末审定 → 期末未审 → D1-2 明细行（种子关闭时如实记手工录入）
         note = await get_value_source(db, project_id=env_soe.pid, year=2025, domain="push",
-                                      key="note://八、4/应收票据分类/银行承兑汇票.end")
-        assert note["label"] == "附注 八、4 应收票据分类 · 银行承兑汇票（期末）"
+                                      key="note://八、4/应收票据分类/银行承兑汇票.end#end_balance")
+        assert note["label"] == "附注 八、4 应收票据分类 · 银行承兑汇票（期末） · 期末账面余额"
         aud_node = next(n for n in note["upstream"] if n["drillable"] and n["key"].endswith("gross-bank:current-aud"))
         aud = await get_value_source(db, project_id=env_soe.pid, year=2025, domain="wp", key=aud_node["key"])
         assert "期末审定" in aud["label"] and float(aud["value"]) == 150

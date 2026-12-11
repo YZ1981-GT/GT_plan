@@ -18,7 +18,7 @@ from app.services.formula_push import note_writer
 from app.services.formula_push.js_compat import read_number
 from app.services.formula_push.policy import Decision, decide_note
 from app.services.formula_push.results import BLOCKED, PushItem
-from app.services.formula_push.rules import PushRule
+from app.services.formula_push.rules import PushRule, note_cell_addr
 
 __all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "fallback_target", "find_provision_row",
            "find_total_by_label", "note_keep_reason",
@@ -212,7 +212,7 @@ def push_contra_row(
                 continue
             value = sum(float(r[value_key]) for r in contra)
             wrote |= push_note_cell(ctx, rule=rule, section=section,
-                                    addr=note_addr_id(section, table_name, label, period), table=table, row=row,
+                                    addr=note_cell_addr(rule, section, table_name, label, field_name), table=table, row=row,
                                     field_name=field_name, value=value, paper=paper, record=record)
         else:
             # 单科目没有备抵科目（预付款项 1123、长期股权投资 1511）：准备行不推，按附注里现有的准备数（空 = 0）算账面价值
@@ -229,7 +229,7 @@ def push_contra_row(
             final = table.rows[finals[0]]
             wrote |= push_note_cell(
                 ctx, rule=rule, section=section,
-                addr=note_addr_id(section, table_name, note_writer.row_label(final) or "合计", period),
+                addr=note_cell_addr(rule, section, table_name, note_writer.row_label(final) or "合计", field_name),
                 table=table, row=final, field_name=field_name, value=round(number - value, 2), paper=paper,
                 record=record)
     return wrote
@@ -284,7 +284,7 @@ def push_note_total(
             continue
         value = note_writer.total_formula(table.rows, index, note_writer.cell_key(table, field_name),
                                           table.value_keys)
-        addr = note_addr_id(section, table_name, label, period)
+        addr = note_cell_addr(rule, section, table_name, label, field_name)
         if value is None:
             ctx.skip(rule.rule_id, "note", "note", addr,
                      f"合计行「{label}」上方各行这一列都没有数，合计不按 0 重算，附注保持原值")
