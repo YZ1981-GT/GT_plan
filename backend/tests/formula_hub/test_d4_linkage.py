@@ -241,7 +241,8 @@ async def test_linkage_seeds_from_ledger_and_brings_in_adjustment(env, monkeypat
     async with env.factory() as db:
         first = await link_workpaper(db, env.pid, 2025, "D4")
         await db.commit()
-    assert first["status"] == "linked" and set(first["written"]) == {"D4-2-rows", "D4-2-seed-meta"}
+    assert first["status"] == "linked" and set(first["written"]) == {"D4-2-rows", "D4-2-seed-meta", "D4-7-monthly",
+                                                                     "D4-7-seed-meta"}
     groups["6001"].append({"group_id": "g1", "type": "aje", "net": -30.0, "names": ["营业收入_批发"], "descriptions": [],
                            "no": "1", "parts": [{"net": -30.0, "dims": {}, "names": ["营业收入_批发"]}]})
     async with env.factory() as db:

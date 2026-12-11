@@ -4,7 +4,8 @@ D4-1 主营 / 其他业务派生行在前端读时由 D4-2 / D4-3 现算，没�
 
 1. D4-2 跟随序时账（:mod:`d4_detail_seed`，6001 贷方产品 × 月；没人改过的行换成本次数）；
 2. 已审批的 6001 / 6051 调整分录 → D4-2 产品行本期审计调整 / D4-3 项目行账项调整（:mod:`d4_adjustment_bringin`）；
-3. 写入走底稿 CAS（与 D2 同一 ``_write``）；
+3. D4-6 指标 / D4-7 月度 / 附注披露表试算表缓存跟随最新数（:mod:`d4_analysis_follow`，人工改过的格保留）；
+   以上写入走底稿 CAS（与 D2 同一 ``_write``）；
 4. 按同一口径（:mod:`d4_adjudication`）记录各值来源（:mod:`d4_value_sources`），清掉本次不再产生的旧来源。
 """
 from __future__ import annotations
@@ -33,7 +34,9 @@ async def _tb(db, project_id: uuid.UUID, year: int) -> dict[str, float | None]:
 async def link_d4(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
-    from app.services.formula_hub import d2_value_sources, d4_adjudication, d4_detail_seed, d4_value_sources
+    from app.services.formula_hub import (
+        d2_value_sources, d4_adjudication, d4_analysis_follow, d4_detail_seed, d4_value_sources,
+    )
     from app.services.formula_hub import d4_adjustment_bringin as bringin
     from app.services.formula_hub.linkage_d2 import _write
     from app.services.formula_hub.linkage_d3 import prune_stale
@@ -61,13 +64,17 @@ async def link_d4(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             seeded[spec.ledger_item] = ledger_raw
             remarks[spec.ledger_item] = ledger_raw
         adjustment_results += [{**r, "account": prefix} for r in results]
+    analysis, analysis_report = await d4_analysis_follow.writes(db, project_id, year, remarks)  # D4-6 / D4-7 / 披露表缓存
+    seeded.update(analysis)
+    remarks.update(analysis)
     if seeded:
         conflict = await _write(db, project_id, year, wp_id, snapshot, seeded, wp_code="D4")
         if conflict:
             return {"wp_code": "D4", "status": "conflict", "reason": conflict}
     model = d4_adjudication.aggregates_from_remarks(remarks)
     if not model["hasDetail"]:
-        return {"wp_code": "D4", "status": "skipped", "reason": "明细表还没有行",
+        return {"wp_code": "D4", "status": "skipped", "reason": "明细表还没有行", "written": sorted(seeded),
+                **({"analysis": analysis_report} if analysis_report else {}),
                 **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {})}
     records = d4_value_sources.all_records(wp_id, remarks, await _tb(db, project_id, year), seed_report)
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D4")
@@ -80,4 +87,5 @@ async def link_d4(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             "written": written, "sources": saved,
             **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
             **({"adjustments": adjustment_results} if adjustment_results else {}),
+            **({"analysis": analysis_report} if analysis_report else {}),
             **({"reason": "；".join(gaps)} if gaps else {})}

@@ -255,3 +255,50 @@ async def test_linkage_without_detail_is_skipped(env) -> None:
     async with env.factory() as db:
         result = await link_workpaper(db, env.pid, 2025, "D3")
     assert result["status"] == "skipped"
+
+
+def test_analysis_totals_from_balance_leaves(monkeypatch) -> None:
+    """D3-4 试算表借 / 贷方发生额 = 余额表预收科目叶子之和（父行不重复计）；没有该科目 ⇒ None、不写。"""
+    import asyncio
+
+    from app.services.d_cycle_extraction import d_aux_import
+    from app.services.formula_hub import d3_analysis_totals as t
+    from app.services.four_table import tb_fetch
+    from app.services.four_table.leaf_aggregation import LeafRow
+
+    rows = [LeafRow("2203", "预收账款", 0, 80, 120, 200, "credit"), LeafRow("2203.01", "甲", 0, 50, 100, 150, "credit"),
+            LeafRow("2203.02", "乙", 0, 30, 20, 50, "credit"), LeafRow("1122", "应收账款", 0, 9, 9, 0, "debit")]
+    state = {"rows": rows}
+
+    async def prefixes(_db, _pid, _code):
+        return ["2203"], "BS-046", "test"
+
+    async def fetch(_ctx, *, label=""):
+        return state["rows"]
+
+    monkeypatch.setattr(d_aux_import, "resolve_d_cycle_gross_prefixes", prefixes)
+    monkeypatch.setattr(tb_fetch, "fetch_tb_balance_all", fetch)
+    occ = asyncio.run(t.occurrence(None, uuid.uuid4(), 2025))
+    assert (occ["debit"], occ["credit"]) == (120.0, 200.0) and occ["leaf_codes"] == ["2203.01", "2203.02"]
+    assert t.writes({t.DEBIT_ITEM: "120"}, occ) == {t.CREDIT_ITEM: "200"}, "与当前值相同的格不写"
+    assert {r[0].split(":")[2] for r in t.records("w", occ)} == {t.DEBIT_ITEM, t.CREDIT_ITEM}
+    state["rows"] = [rows[-1]]
+    assert asyncio.run(t.occurrence(None, uuid.uuid4(), 2025)) is None and t.writes({}, None) == {}
+
+
+@pytest.mark.asyncio
+async def test_linkage_writes_analysis_totals_even_without_detail(env, monkeypatch) -> None:
+    from app.services.formula_hub import d3_analysis_totals as t
+    from app.services.formula_hub.table_linkage import link_workpaper
+    from app.services.formula_push.engine import _read_entries
+
+    async def occ(*_a):
+        return {"debit": 120.0, "credit": 200.0, "prefixes": ["2203"], "leaf_codes": ["2203.01"]}
+
+    monkeypatch.setattr(t, "occurrence", occ)
+    async with env.factory() as db:
+        result = await link_workpaper(db, env.pid, 2025, "D3")
+        await db.commit()
+        entries = await _read_entries(db, env.d3_wp_id, "D3")
+    assert result["status"] == "skipped" and set(result["written"]) == {t.DEBIT_ITEM, t.CREDIT_ITEM}
+    assert (entries[t.DEBIT_ITEM][0], entries[t.CREDIT_ITEM][0]) == ("120", "200")

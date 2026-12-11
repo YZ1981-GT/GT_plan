@@ -15,7 +15,6 @@ import {
   calcMonthlyTotal,
   calcAuditedWithAdj,
   calcSubtotal,
-  calcProportion,
   parseNum,
 } from './useD4FormulaEngine'
 import type { ChecklistResponse, ProjectContext } from './useD4FormData'
@@ -228,32 +227,8 @@ export function useD4CrossSheet(options: UseD4CrossSheetOptions) {
     }))
   })
 
-  // ─── D4-2 → D4-9 客户结构数据（Top排名） ─────────────────────────────
-
-  /** 按审定金额降序排列，计算占比 */
-  const customerStructureData: ComputedRef<Array<{ name: string; amount: number; proportion: number }>> = computed(() => {
-    const rows = d4Row2Data.value
-    if (rows.length === 0) return []
-
-    // 计算每行审定金额
-    const rowsWithAudited = rows.map(row => {
-      const monthsArr = Array.isArray(row.months) ? row.months.map(parseNum) : []
-      const periodTotal = calcMonthlyTotal(monthsArr)
-      const audited = calcAuditedWithAdj(periodTotal, parseNum(row.auditAdjustment))
-      return { name: row.product || '未命名', amount: audited }
-    })
-
-    // 按金额降序排列
-    const sorted = [...rowsWithAudited].sort((a, b) => b.amount - a.amount)
-
-    // 计算总额和占比
-    const total = calcSubtotal(sorted.map(r => r.amount))
-    return sorted.map(row => ({
-      name: row.name,
-      amount: row.amount,
-      proportion: calcProportion(row.amount, total),
-    }))
-  })
+  // 🔴 原有 customerStructureData（「D4-2 → D4-9 客户结构」）已删：它取的是 D4-2 **产品**名，D4-10「从 D4-9 导入客户」
+  //    因此把产品当客户导入。D4-9 客户改由公式管理刷新按辅助余额表 6001 客户维度写入（spec d3-d4-formula-hub-linkage 续）。
 
   // ─── D4-1 → 附注 ─────────────────────────────────────────────────────
 
@@ -344,8 +319,6 @@ export function useD4CrossSheet(options: UseD4CrossSheetOptions) {
     adjustmentTotals,
     // D4-2 → D4-8 产品毛利数据
     productRevenueForMargin,
-    // D4-2 → D4-9 客户结构数据（Top排名）
-    customerStructureData,
     // D4-1 → 附注
     adjudicationForDisclosure,
     // IPO组可见性

@@ -131,6 +131,45 @@ export function computeRow(stored: StoredRevenueRow): RevenueDetailRow {
   return out
 }
 
+/**
+ * 序时账按产品 × 月的发生额并进明细行（纯函数）：同名产品只有一行 ⇒ 只换 12 个月金额（审计调整、上期、备注等不动）；
+ * 没有该产品 ⇒ 追加一行；同名多行 ⇒ 不知道该改哪行，不动并点名。与后端 `d4_detail_seed` 跟随序时账同一合并规则。
+ */
+export function mergeLedgerMonths(
+  rows: readonly StoredRevenueRow[],
+  ledgerRows: ReadonlyArray<{ product?: string; months?: unknown }>,
+  newId: () => string,
+): { rows: StoredRevenueRow[]; added: string[]; updated: string[]; duplicates: string[] } {
+  const out = rows.map((r) => ({ ...r }))
+  const byName = new Map<string, number[]>()
+  out.forEach((r, i) => {
+    const name = String(r.product ?? '').trim()
+    if (name) byName.set(name, [...(byName.get(name) ?? []), i])
+  })
+  const added: string[] = []
+  const updated: string[] = []
+  const duplicates: string[] = []
+  for (const lr of ledgerRows) {
+    const name = String(lr.product ?? '').trim() || '未命名'
+    const months = Array.isArray(lr.months) && lr.months.length === 12 ? lr.months.map(parseNum) : [...EMPTY_MONTHS]
+    const hits = byName.get(name) ?? []
+    if (hits.length > 1) {
+      duplicates.push(name)
+      continue
+    }
+    if (hits.length === 1) {
+      out[hits[0]].months = months
+      updated.push(name)
+      continue
+    }
+    out.push({ rowId: newId(), product: name, months, auditAdjustment: 0, priorUnadjusted: 0, priorAdjustment: 0,
+      remark: '序时账导入' })
+    byName.set(name, [out.length - 1])
+    added.push(name)
+  }
+  return { rows: out, added, updated, duplicates }
+}
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 export function useD4RevenueDetail(options: UseD4BaseOptions) {
@@ -293,7 +332,7 @@ export function useD4RevenueDetail(options: UseD4BaseOptions) {
 
     try {
       await ElMessageBox.confirm(
-        `将从序时账导入 ${ledgerRows.length} 个产品的 ${year} 年度月度收入（现有行保留，导入行以"序时账导入"标注）。是否继续？`,
+        `将按序时账更新 ${ledgerRows.length} 个产品的 ${year} 年度月度收入：已有同名产品行只换 1~12 月金额（审计调整、上期、备注不动），没有的产品新增一行。是否继续？`,
         '从序时账导入',
         { type: 'info', confirmButtonText: '导入', cancelButtonText: '取消' },
       )
@@ -301,22 +340,13 @@ export function useD4RevenueDetail(options: UseD4BaseOptions) {
       return // 用户取消
     }
 
-    for (const lr of ledgerRows) {
-      const months = Array.isArray(lr.months) && lr.months.length === 12
-        ? lr.months.map(parseNum)
-        : [...EMPTY_MONTHS]
-      storedData.value.push({
-        rowId: generateRowId(),
-        product: String(lr.product || '未命名'),
-        months,
-        auditAdjustment: 0,
-        priorUnadjusted: 0,
-        priorAdjustment: 0,
-        remark: '序时账导入',
-      })
-    }
+    // 🔴 原先每次都追加新行 ⇒ 导两次收入翻倍。改为按产品名合并（与公式管理「刷新」跟随序时账同一规则）
+    const merged = mergeLedgerMonths(storedData.value, ledgerRows, generateRowId)
+    storedData.value = merged.rows
     persistRows()
-    ElMessage.success(`已导入 ${ledgerRows.length} 行主营业务收入明细`)
+    const parts = [`新增 ${merged.added.length} 个产品`, `更新 ${merged.updated.length} 个产品`]
+    if (merged.duplicates.length) parts.push(`${merged.duplicates.join('、')} 有多行同名，未更新`)
+    ElMessage.success(`序时账导入完成：${parts.join('，')}`)
   }
 
   // ─── Persist / Save ──────────────────────────────────────────────────

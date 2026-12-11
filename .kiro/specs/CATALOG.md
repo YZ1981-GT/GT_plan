@@ -68,7 +68,7 @@
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
-| 🟢活跃 | [`d3-d4-formula-hub-linkage`](d3-d4-formula-hub-linkage/requirements.md) ⧉cycle | 8/9 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 🟢活跃 | [`d3-d4-formula-hub-linkage`](d3-d4-formula-hub-linkage/requirements.md) ⧉cycle | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 38/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
@@ -539,7 +539,7 @@
 | 📦已归档 | [`d2-ar-disclosure-template-alignment`](_archive/08-disclosure-notes/d2-ar-disclosure-template-alignment/requirements.md) ⧉cycle | 31/31 | Requirements Document |
 | 📦已归档 | [`d2-post-review-fixes`](_archive/05-business-features/d2-post-review-fixes/tasks.md) | 7/7 | Implementation Plan: D2 复盘修复 |
 | 📦已归档 | [`d2-sync-coverage-via-row-table-engine`](_archive/16-workpaper-sync-cycle-lanes/d2-sync-coverage-via-row-table-engine/requirements.md) ⧉cycle | 16/18 | Requirements Document |
-| 🟢活跃 | [`d3-d4-formula-hub-linkage`](d3-d4-formula-hub-linkage/requirements.md) ⧉cycle | 8/9 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 🟢活跃 | [`d3-d4-formula-hub-linkage`](d3-d4-formula-hub-linkage/requirements.md) ⧉cycle | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
 | 📦已归档 | [`d3-prepaid-accounts`](_archive/05-business-features/d3-prepaid-accounts/requirements.md) | 83/83 | Requirements Document: D3 预收账款底稿专属HTML精美组件 |
 | 📦已归档 | [`d3-sync-coverage-via-row-table-engine`](_archive/17-2026-10-03-verified-batch/d3-sync-coverage-via-row-table-engine/requirements.md) ⧉cycle | 17/17 | Requirements Document |
 | 📦已归档 | [`d4-1-adjudication-bidirectional-writeback-and-formula-io`](_archive/14-d4-bidirectional-writeback/d4-1-adjudication-bidirectional-writeback-and-formula-io/requirements.md) ⧉cycle | 12/12 | Requirements Document |

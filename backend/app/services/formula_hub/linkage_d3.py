@@ -4,7 +4,8 @@ D3-1 审定表在前端读时由 D3-2 明细 SUMIF 现算，没有要写回的�
 
 1. D3-2 跟随四表（:mod:`d3_detail_seed`，2203 客户辅助余额；没人改过的行换成本次四表数）；
 2. 已审批的 2203 调整分录 → D3-2 客户行期末账项 / 重分类调整（:mod:`d3_adjustment_bringin`）；
-3. 两步的写入走底稿 CAS（与 D2 同一 ``_write``）；
+3. D3-4 分析表「试算表总计」借 / 贷方发生额 ← 余额表叶子科目（:mod:`d3_analysis_totals`）；
+   以上写入走底稿 CAS（与 D2 同一 ``_write``）；
 4. 按同一模型（:mod:`d3_adjudication`）记录各值来源（:mod:`d3_value_sources`），清掉本次不再产生的旧来源。
 """
 from __future__ import annotations
@@ -58,7 +59,7 @@ async def link_d3(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
     from app.services.formula_hub import d2_value_sources
-    from app.services.formula_hub import d3_adjudication, d3_detail_seed, d3_value_sources
+    from app.services.formula_hub import d3_adjudication, d3_analysis_totals, d3_detail_seed, d3_value_sources
     from app.services.formula_hub import d3_adjustment_bringin as bringin
     from app.services.formula_hub.linkage_d2 import _write
     from app.services.formula_push.engine import _read_entries
@@ -82,19 +83,25 @@ async def link_d3(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
             seeded[d3_adjudication.DETAIL_ITEM] = detail_raw
         if ledger_raw is not None:
             seeded[bringin.LEDGER_ITEM] = ledger_raw
+    occ = await d3_analysis_totals.occurrence(db, project_id, year)  # D3-4 试算表借 / 贷方发生额总计
+    seeded.update(d3_analysis_totals.writes(remarks, occ))
     if seeded:
         conflict = await _write(db, project_id, year, wp_id, snapshot, seeded, wp_code="D3")
         if conflict:
             return {"wp_code": "D3", "status": "conflict", "reason": conflict}
         remarks.update(seeded)
     model = d3_adjudication.totals_from_remarks(remarks, segments)
+    analysis = d3_analysis_totals.records(wp_id, occ)
     if not model["hasDetail"] and not any(k.startswith("D3-adj-") and k != d3_adjudication.TB_ANCHOR for k in remarks):
-        return {"wp_code": "D3", "status": "skipped", "reason": "明细表还没有行"}
+        saved = await d2_value_sources.save(db, project_id, year, wp_id, analysis, triggered_by, wp_code="D3") \
+            if analysis else 0
+        return {"wp_code": "D3", "status": "skipped", "reason": "明细表还没有行", "written": sorted(seeded),
+                "sources": saved}
     records = d3_value_sources.all_records(wp_id, remarks, await _tb_2203(db, project_id, year), segments,
-                                           seed_report=seed_report)
+                                           seed_report=seed_report) + analysis
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D3")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
-                      (d3_adjudication.DETAIL_ITEM, "D3-adj"), "D3")
+                      (d3_adjudication.DETAIL_ITEM, "D3-adj", *d3_analysis_totals.ITEMS), "D3")
     gap = d3_adjudication.gap_reason(model)
     written = sorted(seeded)
     return {"wp_code": "D3", "status": "linked" if d3_adjudication.DETAIL_ITEM in seeded else "unchanged",

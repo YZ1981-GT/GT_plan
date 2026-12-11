@@ -19,6 +19,7 @@ import { useD4SyncMode, D4_SYNC_ENTRY_ID } from '../composables/useD4SyncMode'
 import { useEntrySyncReadiness } from '../../sync/useEntrySyncReadiness'
 import GtEntrySyncCapabilityNotice from '../../sync/GtEntrySyncCapabilityNotice.vue'
 import { useD4ImportExport } from '../../composables/useD4ImportExport'
+import { indicatorDiffs, mergeIndicatorRows, type IndicatorRow } from '../composables/d4IndicatorRows'
 
 const props = defineProps<{
   wpId: string
@@ -104,19 +105,7 @@ function updateAuditProcess(val: string) {
 }
 
 // ─── 指标表 ──────────────────────────────────────────────────────────
-interface IndicatorRow {
-  key: string
-  name: string
-  formula?: string
-  source?: string
-  current: number
-  prior: number
-  diff1: number | null
-  analysis1: string
-  industryAvg: number | null
-  diff2: number | null
-  analysis2: string
-}
+
 
 const DEFAULT_INDICATORS: Array<{ key: string; name: string; formula: string; source: string }> = [
   { key: 'ar-to-assets', name: '应收账款/总资产', formula: '应收账款余额 / 资产总额', source: 'TB 科目1122 / 资产总计' },
@@ -126,40 +115,28 @@ const DEFAULT_INDICATORS: Array<{ key: string; name: string; formula: string; so
   { key: 'discount-ratio', name: '销售折扣/销售额', formula: '折扣金额 / 销售收入', source: 'TB 科目6001(折扣)' },
   { key: 'allowance-ratio', name: '销售折让/销售额', formula: '折让金额 / 销售收入', source: 'TB 科目6001(折让)' },
   { key: 'return-ratio', name: '销货退回/销售额', formula: '退货金额 / 销售收入', source: 'TB 科目6001(退货)' },
-  { key: 'bad-debt-ratio', name: '坏账准备金额/应收账款余额', formula: '坏账准备 / 应收账款', source: 'TB 科目1231/1122' },
+  { key: 'bad-debt-ratio', name: '坏账准备金额/应收账款余额', formula: '坏账准备 / 应收账款', source: 'TB 科目1231-02（坏账准备-应收账款）/1122' },
   { key: 'revenue-per-employee', name: '人均创收=销售收入/员工总数', formula: '收入 / 员工数', source: 'TB 科目6001 / project_info' },
-  { key: 'net-profit-margin', name: '销售净利率=净利润/销售收入', formula: '净利润 / 收入', source: 'TB 科目4103/6001' },
-  { key: 'profit-per-employee', name: '人均创利=净利润/员工总数', formula: '净利润 / 员工数', source: 'TB 科目4103 / project_info' },
+  { key: 'net-profit-margin', name: '销售净利率=净利润/销售收入', formula: '净利润 / 收入', source: '利润表净利润 / TB 科目6001' },
+  { key: 'profit-per-employee', name: '人均创利=净利润/员工总数', formula: '净利润 / 员工数', source: '利润表净利润 / project_info' },
   { key: 'sales-to-material', name: '当期销售金额/主要原材料采购金额', formula: '销售收入 / 原材料采购', source: 'TB 科目6001/4001(材料)' },
 ]
 
 const indicators = ref<IndicatorRow[]>([])
 
 function loadIndicators() {
+  // 存的行按指标 key 叠到固定 12 项上：公式管理刷新只写算得出的指标（key + 本期 / 上期），名称 / 公式 / 来源取这里
+  // （spec d3-d4-formula-hub-linkage 续）。没存过的指标用打开页面时的预填；算不出的留空（不造 0）。
+  let stored: any[] = []
   const resp = props.allResponses.get('D4-6-indicators-v2')
   if (resp?.remark) {
-    try { const p = JSON.parse(resp.remark); if (Array.isArray(p) && p.length) { indicators.value = p; return } } catch {}
+    try { const p = JSON.parse(resp.remark); if (Array.isArray(p)) stored = p.filter((r) => r && typeof r === 'object') } catch {}
   }
-  // 无持久化数据 → 用 DEFAULT_INDICATORS 初始化，并从 indicator_prefill 预填（Req 8.1）
-  const prefill = props.htmlData?.indicator_prefill ?? {}
-  indicators.value = DEFAULT_INDICATORS.map(d => {
-    const p = prefill[d.key]
-    return {
-      key: d.key, name: d.name, formula: d.formula, source: d.source,
-      current: p?.current ?? 0, prior: p?.prior ?? 0,
-      diff1: null, analysis1: '',
-      industryAvg: null, diff2: null, analysis2: '',
-    }
-  })
+  indicators.value = mergeIndicatorRows(DEFAULT_INDICATORS, stored, props.htmlData?.indicator_prefill ?? {})
 }
 watch(() => props.allResponses.get('D4-6-indicators-v2')?.remark, () => loadIndicators(), { immediate: true })
 
-const computedIndicators = computed(() => indicators.value.map(row => {
-  const diff1 = row.prior !== 0 ? (row.current - row.prior) / Math.abs(row.prior) : null
-  const diff2 = row.industryAvg != null && row.industryAvg !== 0
-    ? (row.current - row.industryAvg) / Math.abs(row.industryAvg) : null
-  return { ...row, diff1, diff2 }
-}))
+const computedIndicators = computed(() => indicators.value.map(row => ({ ...row, ...indicatorDiffs(row) })))
 
 function updateIndicator(idx: number, field: keyof IndicatorRow, val: any) {
   if (props.isReadonly) return

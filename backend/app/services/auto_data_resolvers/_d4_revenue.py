@@ -433,7 +433,7 @@ async def _resolve_d4_ledger_monthly_by_product(
 # 数据源统一走 tb_aux_balance 的客户维度（aux_name = 客户名/姓名）：
 #   * 本期销售金额  → 收入科目 6001/6051 的贷方发生额（credit_amount）
 #   * 期末应收账款余额 → 应收账款 1122 的期末余额（closing_balance）
-#   * 合同负债期末余额 → 合同负债 2203 的期末余额（closing_balance）
+#   * 合同负债期末余额 → 合同负债 2205 的期末余额（closing_balance）
 #
 # 🔴 走 get_active_filter 统一入口（数据集隔离），禁止裸 is_deleted==False。
 # 🔴 匹配不到 → **值字段为 None（不是 0）** —— 0 会被误解为「已核对为零」（宁缺勿造）。
@@ -446,7 +446,7 @@ from app.models.audit_platform_models import TbAuxBalance  # noqa: E402
 #: 收入 / 应收 / 合同负债 的科目前缀（标准科目表）。
 _REVENUE_PREFIXES = ("6001", "6051")
 _AR_PREFIX = "1122"
-_CONTRACT_LIAB_PREFIX = "2203"
+_CONTRACT_LIAB_PREFIX = "2205"  # 2203 是预收账款（D3），合同负债是 2205（标准科目表）
 
 
 async def _aux_amount_by_customer(
@@ -570,7 +570,7 @@ async def _resolve_d4_28_customer_balances(
     **kwargs: Any,
 ) -> dict[str, Any] | None:
     """D4-28 客户信息核查清单：按客户名称取销售金额（6001/6051）+ 应收账款期末余额（1122）
-    + 合同负债期末余额（2203）。三者都匹配不到才返回 None。"""
+    + 合同负债期末余额（2205）。三者都匹配不到才返回 None。"""
     customer_name = str(kwargs.get("customer_name") or kwargs.get("customerName") or "")
     if not customer_name.strip():
         return {

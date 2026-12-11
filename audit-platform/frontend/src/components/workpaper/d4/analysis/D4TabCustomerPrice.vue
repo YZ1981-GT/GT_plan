@@ -30,7 +30,7 @@ import { useD4ImportExport } from '../../composables/useD4ImportExport'
 import GtIndexChip from '../../GtIndexChip.vue'
 import type useD4CrossSheet from '../../composables/useD4CrossSheet'
 import { eventBus } from '@/utils/eventBus'
-import { mergeCustomers } from '../../composables/d4PriceUpstreamMerge'
+import { mergeCustomers, readD4CustomerRows } from '../../composables/d4PriceUpstreamMerge'
 import {
   D4_10_TOTAL_AMOUNT_PRESET,
   resolvePresetOrOverride,
@@ -46,7 +46,7 @@ const props = defineProps<{
 const openReviewDialog = inject<((sectionId: string) => void) | null>('openReviewDialog', null)
 
 // ─── 上游联动（宿主 provide 的 useD4CrossSheet 实例） ────────────────────
-// 从 D4-9 客户结构（customerStructureData，派生自 D4-2 主营明细）取重要客户行。
+// 「从 D4-9 导入客户」读 D4-9 本期客户行（见 importFromUpstream）；本期销售总额取 D4-2 未审合计。
 type D4CrossSheet = ReturnType<typeof useD4CrossSheet>
 const crossSheet = inject<D4CrossSheet | null>('d4CrossSheet', null)
 
@@ -331,9 +331,11 @@ const importingUpstream = ref(false)
 async function importFromUpstream() {
   if (props.isReadonly) return
   if (!crossSheet) { ElMessage.warning('上游联动未就绪，请在营业收入底稿内打开本表'); return }
-  const upstream = crossSheet.customerStructureData.value
-  if (!upstream || upstream.length === 0) {
-    ElMessage.warning('D4-2 主营明细为空，无法取客户结构；请先编制 D4-2 主营业务收入明细')
+  // 🔴 原先取交叉表的「客户结构」派生值 —— 那是 D4-2 的**产品**名，不是客户。改读 D4-9 本期客户行
+  //    （公式管理刷新按辅助余额表 6001 客户维度写入；spec d3-d4-formula-hub-linkage 续）
+  const upstream = readD4CustomerRows(props.allResponses.get('D4-9-data')?.remark)
+  if (upstream.length === 0) {
+    ElMessage.warning('D4-9 重要客户结构还没有客户；请先在公式管理点「刷新」或在 D4-9 填写客户')
     return
   }
   importingUpstream.value = true

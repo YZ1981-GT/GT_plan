@@ -473,6 +473,22 @@ export function mapD4ContractToDimension(contract: {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
+ * 序时账穿透接口（`GET /ledger/entries/{科目}*`）的分录 → 导入弹窗行。收入确认在贷方：只列贷方有发生额的分录，
+ * 金额取贷方发生额（借方冲回不列，避免把退货 / 结转当成收入凭证）。
+ */
+export function ledgerEntriesForImport(items: unknown): Array<{ date: string; voucherNo: string; summary: string; amount: number }> {
+  if (!Array.isArray(items)) return []
+  return items
+    .filter((it: any) => parseNum(it?.credit_amount) > 0)
+    .map((it: any) => ({
+      date: String(it.voucher_date ?? '').slice(0, 10),
+      voucherNo: String(it.voucher_no ?? ''),
+      summary: String(it.summary ?? ''),
+      amount: parseNum(it.credit_amount),
+    }))
+}
+
+/**
  * 从序时账条目创建 TransactionItem，预填充记账凭证维度。
  * 其他维度保持默认空值。
  */

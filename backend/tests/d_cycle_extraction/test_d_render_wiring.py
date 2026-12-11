@@ -96,7 +96,8 @@ def test_property2_d3_保留有意的交叉核对():
     供 D3 披露表做 CAS14 预收拆分口径核对。误删会让该核对静默失效。
     """
     code = _code(_ALL_CYCLES["D3"])
-    assert "LIKE '2205%'" in code, "D3↔D7 交叉核对被误删"
+    # 2026-12-11 改为精确码 + 本年度（原 LIKE '2205%' 不限年度，把各年度、父子码全加在一起）
+    assert "standard_account_code = '2205'" in code and "year = :year" in code, "D3↔D7 交叉核对被误删"
     assert "D3-d7-tb-audited-amount" in code, "D3↔D7 交叉核对的锚点被误删"
 
 
