@@ -84,7 +84,8 @@ class ReportTrendAnalysisService:
             .order_by(FinancialReport.row_code)
         )
         result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        from app.services.report_layout_order import order_report_rows
+        return await order_report_rows(self.db, project_id, result.scalars().all(), report_type=report_type)
 
     @staticmethod
     def _get_amount(row, mode: str) -> Decimal:

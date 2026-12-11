@@ -35,6 +35,8 @@ from app.services.dataset_query import active_rows_predicate
 from app.services.event_bus import event_bus
 from app.services.formula_provenance import redact_final_provenance
 from app.services.report_engine import ReportEngine
+from app.services.report_layout_conversion import LAYOUT_ALIAS_SOURCE
+from app.services.report_layout_order import order_report_rows
 from app.services.report_freshness import (
     definition_hash_for,
     formula_for,
@@ -316,13 +318,14 @@ async def get_report(
         )
         .order_by(FinancialReport.row_code)
     )
-    rows = result.scalars().all()
+    rows = await order_report_rows(db, project_id, result.scalars().all(), report_type=report_type)
 
     if not rows:
         # 无已生成数据——返回该标准的模板行次结构（空值）
         from app.services.report_config_service import ReportConfigService
         svc = ReportConfigService(db)
-        configs = await svc.list_configs(report_type=report_type, applicable_standard=std)
+        configs = [c for c in await svc.list_configs(report_type=report_type, applicable_standard=std)
+                   if c.formula_source != LAYOUT_ALIAS_SOURCE]
         if configs:
             return [
                 ReportRow(
@@ -517,7 +520,7 @@ async def get_multi_year_report(
         )
         .order_by(FinancialReport.row_code, FinancialReport.year)
     )
-    all_rows = result.scalars().all()
+    all_rows = await order_report_rows(db, project_id, result.scalars().all(), report_type=report_type)
 
     # 按 row_code 分组
     row_map: dict[str, dict[int, FinancialReport]] = {}

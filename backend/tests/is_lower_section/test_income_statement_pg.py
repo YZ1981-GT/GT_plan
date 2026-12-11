@@ -54,25 +54,59 @@ def _seed_blocks() -> dict[str, list[dict]]:
             if block.get("report_type") == IS.value and block.get("applicable_standard") in STANDARDS}
 
 
+_CODE_MAPS: dict[str, dict[str, str]] = {}
+
+
+async def _code_maps(db) -> dict[str, dict[str, str]]:
+    """种子编码 → 库内编码（版式归一后库内编码以库为准，与种子不同；按 report_layout_conversion 的对行规则现算）。"""
+    from types import SimpleNamespace
+
+    from app.services.report_layout_conversion import family_of, plan_table
+
+    if _CODE_MAPS:
+        return _CODE_MAPS
+    rows = (await db.execute(text(
+        "SELECT applicable_standard, row_code, row_name, row_number, formula FROM report_config "
+        "WHERE is_deleted = false AND report_type = 'income_statement' AND applicable_standard = ANY(:s)"),
+        {"s": list(STANDARDS)})).all()
+    for standard, seed_rows in _seed_blocks().items():
+        live = [SimpleNamespace(row_code=r[1], row_name=r[2], row_number=r[3], formula=r[4]) for r in rows
+                if r[0] == standard]
+        plan = plan_table(seed_rows, live, family=family_of(standard), report_type=IS.value)
+        missing = [s["row_code"] for s, hit in zip(plan.seed_rows, plan.assign) if hit is None]
+        assert plan.ok and not missing, f"{standard} 库内利润表未按致同版归一：缺 {missing}，孤行 {plan.orphans}"
+        _CODE_MAPS[standard] = {s["row_code"]: hit.row_code for s, hit in zip(plan.seed_rows, plan.assign)}
+    return _CODE_MAPS
+
+
+def _translated(standard: str, values: dict[str, Decimal]) -> dict[str, Decimal]:
+    return {_CODE_MAPS[standard][code]: value for code, value in values.items()}
+
+
 async def _apply_candidate_definitions(db) -> None:
-    """把候选种子公式 / input 来源写进本测试外层事务；每行必须命中一次，不新增、不提交。"""
+    """把候选种子公式 / input 来源（换成库内编码）写进本测试外层事务；每行必须命中一次，不新增、不提交。"""
+    from app.services.report_layout_conversion import translate_seed_formula
+
+    maps = await _code_maps(db)
     for standard, rows in _seed_blocks().items():
+        layout_codes = [maps[standard][r["row_code"]] for r in rows]
         for row in rows:
-            formula = (row.get("formula") or "").strip() or None
+            formula = translate_seed_formula((row.get("formula") or "").strip() or None, rows, layout_codes)
             source = (row.get("formula_source") or "").strip() or None
             if formula is None and source != "input":
                 continue
+            code = maps[standard][row["row_code"]]
             result = await db.execute(
                 sa.update(ReportConfig)
                 .where(
                     ReportConfig.applicable_standard == standard,
                     ReportConfig.report_type == IS,
-                    ReportConfig.row_code == row["row_code"],
+                    ReportConfig.row_code == code,
                     ReportConfig.is_deleted == sa.false(),
                 )
                 .values(formula=formula, formula_source=source)
             )
-            assert result.rowcount == 1, f"{standard} {row['row_code']} 存量 report_config 未唯一命中"
+            assert result.rowcount == 1, f"{standard} {code}（种子 {row['row_code']}）存量 report_config 未唯一命中"
     await db.flush()
 
 
@@ -115,7 +149,7 @@ async def _compute_pg(db, project_id: uuid.UUID, standard: str) -> tuple[dict[st
     assert plan.cycles == (), f"{standard} 真 PG 有循环：{plan.cycles}"
     scope = RowScope.of(configs, cycles=plan.cycles)
     cache = scope.start_cache()
-    inputs = manual_inputs(standard)
+    inputs = _translated(standard, manual_inputs(standard))
     cache.update(inputs)
     parser = ReportFormulaParser(db, project_id, YEAR)
     values: dict[str, Decimal] = {}
@@ -137,7 +171,7 @@ async def test_four_standards_pg_match_independent_gold_and_are_linear():
         await _apply_candidate_definitions(db)
         for standard in STANDARDS:
             produced, _outcomes = await _compute_pg(db, project_id, standard)
-            gold = gold_values(standard)
+            gold = _translated(standard, gold_values(standard))
             mismatch = {code: (produced.get(code), value) for code, value in gold.items()
                         if produced.get(code) != value}
             assert mismatch == {}, f"{standard} 真 PG vs 独立金标准不符：{mismatch}"
@@ -201,7 +235,8 @@ async def test_full_report_engine_generation_after_formula_hub_x1():
             if Decimal(rows[code]["current_period_amount"]) != gold.values[code]
         }
         assert mismatch == {}, f"完整 ReportEngine vs 金标准不符：{mismatch}"
-        assert rows["IS-046"]["current_period_amount"] not in (None, "0", "0.00")
+        net_profit = _CODE_MAPS["soe_standalone"]["IS-046"]  # 种子 IS-046 = 五、净利润
+        assert rows[net_profit]["current_period_amount"] not in (None, "0", "0.00")
 
 
 async def _reset_publish_targets_to_old_state(db) -> None:
