@@ -245,7 +245,7 @@
 
     <!-- 核对行：与试算平衡表核对 -->
     <div class="tb-check-row">
-      <span class="tb-label">与试算平衡表核对（科目1141）：</span>
+      <span class="tb-label">与试算平衡表核对（1141 − 1142 − 1231-05 净额）：</span>
       <span>{{ fmtAmount(trialBalanceAmount) }}</span>
       <el-tag v-if="trialBalanceDiff !== 0" type="danger" size="small" class="diff-tag">差异 {{ fmtAmount(trialBalanceDiff) }}</el-tag>
       <el-tag v-else type="success" size="small" class="diff-tag">核对一致</el-tag>

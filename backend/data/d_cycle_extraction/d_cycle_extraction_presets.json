@@ -15,10 +15,10 @@
     {
       "anchor": "D6-1-tb-amount",
       "label": "试算平衡表数（期末）",
-      "expression": "TB('1141','期末余额')",
+      "expression": "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')",
       "sheet_name": "D6-1",
       "formula_type": "auto_calc",
-      "description": "试算表 1141 合同资产期末余额（审定数），供 D6-1 审定表 TB↔审定核对行（D6-1-tb-amount）。🔴 科目码纠正（2026-08-01）：原登记 TB('1402','期末余额') —— 1402 是**在途物资**（存货类科目，标准科目表实证），与合同资产无关，取数恒错/恒空。合同资产科目为 1141（标准科目表实证 direction=debit），report_config 的报表行 BS-011 合同资产在四个准则下公式一律 TB('1141','期末余额')。求值经 get_active_filter 数据集版本读取，与 Tier B prefill 同口径。分类未审/原值 block1 属 Tier B 复杂归集（动态 rowKey），不在此。"
+      "description": "试算表合同资产**净额**期末余额（审定数）= 原值 1141 − 合同资产减值准备 1142 − 坏账准备-合同资产 1231-05，供 D6-1 审定表 TB↔「三、合同资产净值」核对行（D6-1-tb-amount）。🔴 净额口径（2026-12 实测，spec d5-d6-d7-formula-hub-linkage §9 G2）：页面比的是净值合计（GtD6ContractAssets 取 block3 = 原值 − 坏账），原值口径会显示一个恰好等于减值准备的假差异（【测试】项目 1130 vs 1050，差异 80 = 1231-05 期末），与 D1 / D2 同款。两种减值科目逐项目只用一种，并减不会重复。原记录（原值口径时期）：🔴 科目码纠正（2026-08-01）：原登记 TB('1402','期末余额') —— 1402 是**在途物资**（存货类科目，标准科目表实证），与合同资产无关，取数恒错/恒空。合同资产科目为 1141（标准科目表实证 direction=debit），report_config 的报表行 BS-011 合同资产在四个准则下公式一律 TB('1141','期末余额')。求值经 get_active_filter 数据集版本读取，与 Tier B prefill 同口径。分类未审/原值 block1 属 Tier B 复杂归集（动态 rowKey），不在此。"
     }
   ],
   "D2": [
@@ -85,7 +85,26 @@
       "description": "试算表 6051 其他业务收入审定发生额，供 D4-1 审定表其他小计 TB↔审定核对行（D4-1-adj-tb-6051）。损益类 audited_amount 存审定发生额。可表达为单条 TB 公式（Tier A）可编辑；求值经 get_active_filter 数据集版本读取，与 Tier B prefill 同口径。其他收入明细行由 D4-3 明细（D4-3-rows）聚合、非 TB 按维度拆分（宁缺勿造 R3.4），不在此。"
     }
   ],
+  "D5": [
+    {
+      "anchor": "D5-1-tb-amount",
+      "label": "试算平衡表数（期末）",
+      "expression": "TB('1124','期末余额')",
+      "sheet_name": "D5-1",
+      "formula_type": "auto_calc",
+      "description": "试算表 1124 应收款项融资期末余额（审定数），供 D5-1 审定表 TB↔「应收款项融资公允价值合计」核对行。🔴 2026-12 重新裁决（spec d5-d6-d7-formula-hub-linkage §9 G4，推翻下方 _D5_removed 的 2026-08-01 结论）：标准科目表收入 1124 应收款项融资（报表项目专用科目，报表行 BS-007 四准则同码）——没有它，BS-007 恒为 0、审计重分类（借 应收款项融资 / 贷 应收票据）也录不进来；客户未单设 1124 时期末为 0，录入重分类后即等于重分类金额，与 D5-1 审定合计同口径，不再是恒空假接线。"
+    },
+    {
+      "anchor": "D5-1-adj-trial-balance-priorUnadjusted",
+      "label": "试算平衡表数（期初）",
+      "expression": "TB('1124','年初余额')",
+      "sheet_name": "D5-1",
+      "formula_type": "auto_calc",
+      "description": "试算表 1124 应收款项融资年初余额，供 D5-1 审定表期初 TB↔审定核对；口径同期末。"
+    }
+  ],
   "_D5_removed": {
+    "_superseded": "2026-12 已重新裁决并恢复 D5 预设（见上方 D5 段 description）；本段保留作历史记录。",
     "_why": "🔴 2026-08-01 移除 D5 的 Tier A 预设（原 anchor=D5-1-tb-amount，expression=TB('1124','期末余额')）。依据：①『应收款项融资』是**报表项目**（以公允价值计量且其变动计入其他综合收益的应收票据/应收账款），会计准则**没有对应的一级科目**；②标准科目表实证 `1124` 不存在（1121 应收票据 / 1122 应收账款 / 1123 预付账款 / 1131 应收股利 / 1132 应收利息，无 1124）；③活体四表库实证 `trial_balance` 与 `tb_balance` 的 `1124%` 均为 **0 行** → 该预设求值恒为 0，是一条『看起来有取数、实际永远拿不到数』的假接线。保留它比没有更糟（审计师以为取过数）。→ D5-1 审定表『试算平衡表数』改为手工录入 + 由 D5-2 明细聚合核对（宁缺勿造）。注：`report_config` 的报表行 BS-007 应收款项融资四准则也都写 `TB('1124','期末余额')`，属**平台级报表配置缺陷**（该报表行同样恒为 0），本 spec 只报告不改（影响全部项目报表）。若某客户确实把 FVOCI 部分单设了科目，可在公式管理面板按项目新增 Tier A 公式（用户覆盖优先于预设）。守卫：tests/d_cycle_extraction/test_d_cycle_account_codes.py::test_d5_nonexistent_code_is_not_silently_kept",
     "_spec": ".kiro/specs/d-cycle-extraction-chain-completion/ Task 1.4 / Requirement 4"
   },
@@ -97,6 +116,14 @@
       "sheet_name": "D7-1",
       "formula_type": "auto_calc",
       "description": "试算表 2205 合同负债期末余额（审定数），供 D7-1 审定表账龄区块 TB↔账龄合计核对行（D7-1-adj-aging-trial-balance-currentAudited，试算平衡表数）。可表达为单条 TB 公式（Tier A）可编辑；求值经 get_active_filter 数据集版本读取，与 Tier B prefill 同口径；render project_context.tb_amount 亦按 2205 seed（前端 tbSeedAmount 回退，本预设作可编辑覆盖）。审定表双区块固定分类（一、按性质：预收货款/开发项目预收款/预收工程款/其他；二、按账龄段）的未审数由 D7-2 明细（D7-2-rows）SUMIF 聚合（useD7Adjudication natAgg/agingByKey）、非 TB 按维度拆分（宁缺勿造 R3.4），不在此。"
+    },
+    {
+      "anchor": "D7-1-adj-aging-trial-balance-priorAudited",
+      "label": "试算平衡表数（期初）",
+      "expression": "TB('2205','年初余额')",
+      "sheet_name": "D7-1",
+      "formula_type": "auto_calc",
+      "description": "试算表 2205 合同负债年初余额，供 D7-1 审定表期初 TB↔账龄合计核对（原先只有期末，期初核对恒显示整额差异；spec d5-d6-d7-formula-hub-linkage §9 G1）。"
     }
   ],
   "H5": [

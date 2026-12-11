@@ -42,7 +42,7 @@ from app.services.formula_push.sources import FormulaSources, TbAuditedSnapshot
 PRESETS_PATH = Path(__file__).resolve().parents[1] / "data" / "d_cycle_extraction" / "d_cycle_extraction_presets.json"
 RULES_PATH = Path(__file__).resolve().parents[1] / "data" / "formula_push_rules.json"
 
-TIER_A_CODES = ("D1", "D2", "D3", "D4", "D6", "D7", "I6")
+TIER_A_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "I6")
 # H5~H10, I1~I5 已迁移到 BalanceAdjudicationBinding（批 C 审定表族）
 
 # 真实试算表审定数据（含子目码，覆盖 21 条锚点引用的全部科目码）
@@ -60,8 +60,12 @@ _TB_DATA: dict[str, dict[str, Decimal]] = {
     # D4: 6001, 6051（损益类，审定发生额）
     "6001": {"期末余额": Decimal("2000000"), "年初余额": Decimal("1500000"), "本期发生额": Decimal("500000")},
     "6051": {"期末余额": Decimal("300000"), "年初余额": Decimal("200000"), "本期发生额": Decimal("100000")},
-    # D6: 1141
+    # D5: 1124 应收款项融资
+    "1124": {"期末余额": Decimal("66000"), "年初余额": Decimal("55000")},
+    # D6: 1141 − 1142 − 1231-05（净额）
     "1141": {"期末余额": Decimal("80000"), "年初余额": Decimal("70000")},
+    "1142": {"期末余额": Decimal("3000"), "年初余额": Decimal("2000")},
+    "1231-05": {"期末余额": Decimal("1000"), "年初余额": Decimal("500")},
     # D7: 2205
     "2205": {"期末余额": Decimal("350000"), "年初余额": Decimal("300000")},
     # H5: 1631
@@ -178,7 +182,8 @@ class TestTierARegistration:
         tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"
                            and r.source.kind == "formula"]
         # 10 = 原 8 条 + D1 / D2 期初试算平衡表净额（D1-adj-tb-amount-prior 模板 D1-1 E19；D2-adj-tb-amount-prior 模板 D2-1 E52）
-        assert len(tier_a_wp_rules) == 10
+        # 13 = 10 + D5 期末 / 期初（1124）+ D7 期初（spec d5-d6-d7-formula-hub-linkage §9 G1 / G4）
+        assert len(tier_a_wp_rules) == 13
 
 
 # ── 锚点公式求值与推送一致性 ────────────────────────────────────────────
@@ -208,7 +213,7 @@ class TestAnchorPushParity:
             )
 
     def test_anchor_count_is_9(self):
-        """全部 10 条锚点都在测试 TB 数据下成功推送（D1、D2 各期末 + 期初两条）。"""
+        """全部 13 条锚点都在测试 TB 数据下成功推送（D1、D2、D5、D7 各期末 + 期初两条）。"""
         rules = load_rules()
         count = 0
         for code in TIER_A_CODES:
@@ -219,7 +224,7 @@ class TestAnchorPushParity:
                     continue
                 targets, _ = binding.workpaper_targets(rule, {}, sources)
                 count += len(targets)
-        assert count == 10
+        assert count == 13
 
 
 # ── D1 / D2 减项码精确性 ────────────────────────────────────────────────

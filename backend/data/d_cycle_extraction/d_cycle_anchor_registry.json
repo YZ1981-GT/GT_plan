@@ -49,7 +49,7 @@
       "D1": { "D1-adj-tb-amount": "remark", "D1-adj-tb-amount-prior": "remark" },
       "D3": { "D3-adj-trial-balance-amount": "remark" },
       "D4": { "D4-1-adj-tb-6001": "remark", "D4-1-adj-tb-6051": "remark" },
-      "D5": { "D5-1-tb-amount": "remark" },
+      "D5": { "D5-1-tb-amount": "remark", "D5-1-adj-trial-balance-priorUnadjusted": "remark" },
       "D7": { "D7-1-adj-aging-trial-balance-currentAudited": "remark", "D7-1-adj-aging-trial-balance-priorAudited": "remark" },
       "H5": { "H5-1-tb-amount": "remark", "H5-1-tb-depletion": "remark" },
       "H6": { "H6-1-tb-amount": "remark" },
@@ -127,6 +127,7 @@
   ],
   "D5": [
     "D5-1-tb-amount",
+    "D5-1-adj-trial-balance-priorUnadjusted",
     "D5-1-note-explanation",
     "D5-1-note-conclusion",
     "re:^D5-1-adj-(notes-receivable|accounts-receivable)-(priorUnadjusted|priorAje|priorRje|currentUnadjusted|currentAje|currentRje)$",

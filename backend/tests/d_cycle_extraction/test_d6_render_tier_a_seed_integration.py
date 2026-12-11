@@ -30,10 +30,13 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
+
 from app.routers.wp_render_strategies import _d6_contract_assets as d6
 from app.services import wp_formula_eval_service as eval_mod
 from app.services.d_cycle_extraction import prefill as prefill_mod
 from app.services.d_cycle_extraction import presets as presets_mod
+from tests.d_cycle_extraction._tb_doubles import ZERO_TB_ROW, binds_provision_only
 
 _ANCHOR = "D6-1-tb-amount"
 _BASELINE_KEYS = {
@@ -85,6 +88,7 @@ class _FakeSession:
         rp_rows=None,
         user_formulas=None,
         tb_resolve_row=None,
+        provision_agg_row=None,
     ):
         self.checklist_rows = checklist_rows or []
         self.project_row = project_row
@@ -92,6 +96,8 @@ class _FakeSession:
         self.rp_rows = rp_rows or []
         self.user_formulas = user_formulas or []
         self.tb_resolve_row = tb_resolve_row
+        #: 备抵科目聚合行（render 取 tb_provision_amount 用）；None = 无数据
+        self.provision_agg_row = provision_agg_row
         self.executed_sql: list[str] = []
 
     async def execute(self, stmt, params=None):
@@ -101,6 +107,12 @@ class _FakeSession:
         if "from wp_formula" in sl:
             return _FakeResult(scalar_rows=self.user_formulas)
         if "trial_balance" in sl:
+            # 备抵科目（1142 合同资产减值准备 / 1231-05 坏账准备-合同资产）：本夹具无数据
+            # （TB 净额口径 = 原值 − 备抵，spec d5-d6-d7-formula-hub-linkage §9 G2）
+            if binds_provision_only(stmt, params):
+                if self.provision_agg_row is not None and ("coalesce" in sl or "sum(abs" in sl):
+                    return _FakeResult(one=self.provision_agg_row)
+                return _FakeResult(one=ZERO_TB_ROW, rows=[], scalar=None, scalar_rows=[])
             # D6 render 聚合（COALESCE(SUM(ABS(...）→ fetchone；_resolve_tb ORM select → scalar
             if "coalesce" in sl or "sum(abs" in sl:
                 return _FakeResult(one=self.tb_agg_row)
@@ -248,6 +260,19 @@ def test_property7_default_preset_equiv_tb_amount(monkeypatch):
     seed_val = result["responses_snapshot"][_ANCHOR]["remark"]
     tb_amount = result["project_context"]["tb_amount"]
     assert seed_val == str(tb_amount), "默认预设 seed 与 tb_amount 口径一致（默认行为不变）"
+
+
+def test_tb_amount_is_net_of_provision(monkeypatch):
+    """project_context.tb_amount = 原值 − 备抵（D6-1 比的是「三、合同资产净值」，与推送锚点同口径；
+    原值口径会显示恰好等于减值准备的假差异，spec d5-d6-d7-formula-hub-linkage §9 G2）。"""
+    _enable(monkeypatch)
+    _reset_presets(monkeypatch)
+    _patch_filters(monkeypatch)
+    db = _session()
+    db.provision_agg_row = SimpleNamespace(amount=765.43, unadjusted=765.43, audited=765.43)
+    pc = _run(d6.render(_ctx(db)))["project_context"]
+    assert pc["tb_amount"] == pytest.approx(98765.43 - 765.43)
+    assert pc["tb_provision_amount"] == pytest.approx(765.43)
 
 
 def test_wp_custom_formula_does_not_override_push_owned_anchor(monkeypatch):

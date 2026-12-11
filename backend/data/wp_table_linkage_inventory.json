@@ -42,7 +42,7 @@
     },
     {
       "wp_code": "D5",
-      "binding": "note_direct",
+      "binding": "tier_a",
       "audited_source": "anchor",
       "linked": true,
       "detail_item": "D5-2-rows",

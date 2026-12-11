@@ -279,8 +279,10 @@ async def render(ctx: RenderContext) -> dict | None:
     d6_codes = None
     try:
         d6_codes = await resolve_d_cycle_account_codes(ctx, _D6_WP_CODE)
+        # 净额（原值 − 1142 / 1231-05）：D6-1 核对的是「三、合同资产净值」，与推送锚点 / Tier A 预设同口径
+        # （spec d5-d6-d7-formula-hub-linkage §9 G2；D2 同款）
         await seed_tb_amount_scalars(
-            ctx, d6_codes, project_context, write_zero_when_missing=True
+            ctx, d6_codes, project_context, net_of_provision=True, write_zero_when_missing=True
         )
     except Exception as e:  # noqa: BLE001 — fail-open
         logger.warning("D6 render: 科目解析/取数异常（fail-open）: %s", e)

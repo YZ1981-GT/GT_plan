@@ -351,7 +351,8 @@ def test_load_presets_real_json_d6_tier_a(monkeypatch):
     assert len(d6) == 1
     entry = d6[0]
     assert entry["anchor"] == "D6-1-tb-amount"
-    assert entry["expression"] == "TB('1141','期末余额')"
+    # 净额口径（spec d5-d6-d7-formula-hub-linkage §9 G2）
+    assert entry["expression"] == "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')"
     assert entry["sheet_name"] == "D6-1"
     assert entry["formula_type"] == "auto_calc"
     assert entry["source"] == SOURCE_PRESET

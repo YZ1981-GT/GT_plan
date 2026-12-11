@@ -77,7 +77,8 @@ CORRECTED_CODES: dict[str, tuple[str, ...]] = {
     "M10": ("4401",),              # 原 4501（不存在）
     "K1": ("1221", "1231-03"),     # 原 1231（按前缀含全部坏账准备）
     # spec formula-fetch-followup-defect-closure R6.2：全库不存在的码 ⇒ 无科目声明
-    "D5": (),                      # 原 1124
+    # 2026-12 重新裁决：标准科目表收入 1124 应收款项融资（spec d5-d6-d7-formula-hub-linkage §9 G4）
+    "D5": ("1124",),
     "K4": (),                      # 原 2261
 }
 
@@ -165,7 +166,7 @@ def test_corrected_formula_rules_use_binding_codes():
 
 def test_no_account_bindings_have_reason_and_no_tb_or_note_main_rules():
     no_account = [code for code in supported_wp_codes() if not get_binding(code).account_prefixes]
-    assert sorted(no_account) == ["D5", "I5", "K4", "L7", "M8"]
+    assert sorted(no_account) == ["I5", "K4", "L7", "M8"]
     rules = load_rules()
     for code in no_account:
         assert getattr(get_binding(code), "no_account_reason", "").strip(), code

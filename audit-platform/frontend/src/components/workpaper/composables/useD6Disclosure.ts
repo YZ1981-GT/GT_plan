@@ -111,25 +111,35 @@ export function useD6Disclosure(options: UseD6DisclosureOptions) {
       priorBookValue: parseNum(r.priorOriginal) - parseNum(r.priorImpairment),
     }))
 
-    // (2) 减值计提情况
-    const section2Rows: DisclosureRow[] = (eclData.categories || []).map((r: any, idx: number) => {
-      const total = parseNum(eclData.totalBalance)
-      return {
-        rowId: `s2-${idx}`,
-        label: r.label || '',
-        endBalance: parseNum(r.balance),
-        endPercentage: calcPercentage(parseNum(r.balance), total),
-        endAmount: parseNum(r.provision),
-        endLossRate: parseNum(r.lossRate) * 100,
-      }
-    })
+    // (2) 减值计提情况：按单项 / 按组合两类（D6-8 单项行 / 组合各段合计）。
+    // 🔴 原读 eclData.categories / singleItems / totalBalance —— useD6CrossSheet.eclForDisclosure 只给
+    // singleRows / agingGroups / totalProvision ⇒ (2)(3) 两节恒空（spec d5-d6-d7-formula-hub-linkage §9 G6）
+    const singleRows: any[] = eclData.singleRows || []
+    const groupRows: any[] = (eclData.agingGroups || []).flatMap((g: any) => g.rows || [])
+    const categories = [
+      { label: '按单项计提坏账准备', rows: singleRows },
+      { label: '按组合计提坏账准备', rows: groupRows },
+    ].map((c) => ({
+      label: c.label,
+      balance: c.rows.reduce((s: number, r: any) => s + parseNum(r.balance), 0),
+      provision: c.rows.reduce((s: number, r: any) => s + parseNum(r.provision), 0),
+    })).filter((c) => c.balance || c.provision)
+    const totalBalance = categories.reduce((s, c) => s + c.balance, 0)
+    const section2Rows: DisclosureRow[] = categories.map((r, idx: number) => ({
+      rowId: `s2-${idx}`,
+      label: r.label,
+      endBalance: r.balance,
+      endPercentage: calcPercentage(r.balance, totalBalance),
+      endAmount: r.provision,
+      endLossRate: r.balance ? (r.provision / r.balance) * 100 : 0,
+    }))
 
     // (3) 按单项明细
-    const section3Rows: DisclosureRow[] = (eclData.singleItems || []).map((r: any, idx: number) => ({
+    const section3Rows: DisclosureRow[] = singleRows.map((r: any, idx: number) => ({
       rowId: `s3-${idx}`,
-      label: r.debtorName || '',
-      balance: parseNum(r.auditedBalance),
-      provision: parseNum(r.expectedProvision),
+      label: r.name || '',
+      balance: parseNum(r.balance),
+      provision: parseNum(r.provision),
       lossRate: parseNum(r.lossRate) * 100,
       reason: r.basis || '',
     }))
@@ -138,7 +148,8 @@ export function useD6Disclosure(options: UseD6DisclosureOptions) {
     const section4Rows: DisclosureRow[] = [] // 通过groupedDetails管理
 
     // (5) 本期计提/转回/核销
-    const section5Rows: DisclosureRow[] = (impData.changes || []).map((r: any, idx: number) => ({
+    // useD6CrossSheet 给的是 rows（原读 changes ⇒ 本节恒空、附注减值准备变动表从未写过数）
+    const section5Rows: DisclosureRow[] = (impData.rows || []).map((r: any, idx: number) => ({
       rowId: `s5-${idx}`,
       label: r.itemName || '',
       provision: parseNum(r.provision),
@@ -177,7 +188,8 @@ export function useD6Disclosure(options: UseD6DisclosureOptions) {
     }))
 
     // (2) 合同资产减值准备：项目/期初/计提/转回/转销核销/期末/原因
-    const section2Rows: DisclosureRow[] = (impData.changes || []).map((r: any, idx: number) => ({
+    // useD6CrossSheet 给的是 rows（原读 changes ⇒ 本节恒空）
+    const section2Rows: DisclosureRow[] = (impData.rows || []).map((r: any, idx: number) => ({
       rowId: `soe2-${idx}`,
       label: r.itemName || '',
       priorBalance: parseNum(r.priorAudited),

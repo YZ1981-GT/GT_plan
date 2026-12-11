@@ -37,7 +37,8 @@ def test_every_d_cycle_tier_a_preset_is_push_owned():
             assert push_owned_rule_id(code, b["anchor"]), f"{code} {b['anchor']} 没有推送规则"
             assert b["label"], f"{code} {b['anchor']} 缺显示名称 label"
             seen += 1
-    assert seen == 9  # D2 加期初试算平衡表数（formula-hub §8.9）
+    # 9 = D2 加期初试算平衡表数（formula-hub §8.9）；12 = + D5 期末 / 期初 + D7 期初（d5-d6-d7 §9 G1 / G4）
+    assert seen == 12
 
 
 def test_d1_anchors_map_to_their_rules():

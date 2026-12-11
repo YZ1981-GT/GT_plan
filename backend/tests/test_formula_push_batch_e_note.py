@@ -1672,18 +1672,23 @@ def test_d4_note_rows_pl_dual_code():
     assert all("没有上年项目" in r["prior_revenue_reason"] for r in rows[:2])
 
 
-def test_d5_has_no_account_and_no_rules():
-    """D5 应收款项融资：各项目科目表与试算表都没有 1124 ⇒ 无科目声明，不取试算表、不推附注（原规则恒推 0）。
+def test_d5_tier_a_anchors_and_no_note_rule():
+    """D5 应收款项融资：原判定（spec formula-fetch-followup-defect-closure R6.2）各项目都没有 1124 ⇒ 无科目、无规则。
 
-    spec formula-fetch-followup-defect-closure R6.2。
+    2026-12 重新裁决（spec d5-d6-d7-formula-hub-linkage §9 G4）：标准科目表收入 1124，D5 改 Tier A 锚点
+    （审定表期末 / 期初试算平衡表数）；附注仍由底稿离屏同步写，不设附注主表推送规则。
     """
-    from app.services.formula_push.bindings.note_direct import note_direct_for
+    from app.services.formula_push.bindings import get_binding
 
-    binding = note_direct_for("D5")
-    assert binding.account_prefixes == ()
-    assert "1124" in binding.no_account_reason
+    binding = get_binding("D5")
+    assert binding.account_prefixes == ("1124",)
     assert binding.derivations == frozenset()
-    assert [r.rule_id for r in load_rules() if r.wp_code == "D5"] == []
+    rules = [r for r in load_rules() if r.wp_code == "D5"]
+    assert {r.target.item_id: r.source.expression for r in rules} == {
+        "D5-1-tb-amount": "TB('1124','期末余额')",
+        "D5-1-adj-trial-balance-priorUnadjusted": "TB('1124','年初余额')",
+    }
+    assert not [r for r in rules if r.stage == "note"]
 
 
 def test_d6_note_rows_tb_path():

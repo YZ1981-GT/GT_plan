@@ -43,7 +43,8 @@ _D6_ANCHOR = "D6-1-tb-amount"
 #    BS-011 四准则一律 `TB('1141','期末余额')`）。原登记的 `1402` 是**在途物资**（存货类），
 #    活体实证该码有数（12 行 / 136,268.13）→ 错误预设会把存货的钱当合同资产带进审定表。
 #    守卫：test_d_cycle_account_codes.py::test_d6_preset_points_to_contract_asset
-_D6_EXPRESSION = "TB('1141','期末余额')"
+#    净额口径（原值 − 1142 − 1231-05，D6-1 核对「三、合同资产净值」；spec d5-d6-d7-formula-hub-linkage §9 G2）
+_D6_EXPRESSION = "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')"
 
 
 def _run(coro):

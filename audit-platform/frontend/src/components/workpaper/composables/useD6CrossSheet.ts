@@ -56,7 +56,10 @@ export interface EclDisclosureData {
 }
 
 export interface ImpairmentChangeData {
-  rows: Array<{ item: string; provision: number; reversal: number; writeOff: number; otherIncrease: number; otherDecrease: number }>
+  rows: Array<{
+    itemName: string; priorAudited: number; provision: number; reversal: number; writeOff: number
+    otherIncrease: number; otherDecrease: number; endAudited: number
+  }>
   totals: { provision: number; reversal: number; writeOff: number; otherIncrease: number; otherDecrease: number }
 }
 
@@ -249,9 +252,13 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
   const impairmentChangesForDisclosure: ComputedRef<ImpairmentChangeData> = computed(() => {
     const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-3-rows'))
 
+    // 审定口径：期初 = 期初审定、期末 = 期末审定；期末审计调整（补提 / 冲回）并入本期计提，
+    // 使「期初 + 计提 − 转回 − 核销 ± 其他 = 期末」逐行成立（附注减值准备变动表要能勾稽）
     const mapped = rows.map((r: any) => ({
-      item: r.itemName || '',
-      provision: parseNum(r.provision),
+      itemName: r.itemName || '',
+      priorAudited: parseNum(r.priorAudited),
+      endAudited: parseNum(r.endAudited),
+      provision: parseNum(r.provision) + parseNum(r.endAje) + parseNum(r.endRje),
       reversal: parseNum(r.reversal),
       writeOff: parseNum(r.writeOff),
       otherIncrease: parseNum(r.otherIncrease),

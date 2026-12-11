@@ -7,7 +7,8 @@
  *   期末未审派生值 = SUMIF(L 期末未审余额，含被审计单位重分类)；D5-2 没有行时取审定表手工格。
  *   🔴 原先期末未审取 SUMIF(O 期末审定) 再加 D5-3 调整合计（同一笔调整还同时加到两行）+ 会话累加 ⇒ 调整算两遍以上。
  * - 减：其他综合收益-公允价值变动：期末未审派生 = 小计期末审定 − D5-4 公允价值合计（D5-4 没有行时手工），其余手工。
- * - 公允价值合计 = 小计 − OCI 变动；试算平衡表数 期末 `D5-1-tb-amount` / 期初手工。
+ * - 公允价值合计 = 小计 − OCI 变动；试算平衡表数 期末 `D5-1-tb-amount` / 期初 `D5-1-adj-trial-balance-priorUnadjusted`
+ *   （公式推送锚点 TB('1124')，§9 G4）。
  */
 import {
   buildClassRow, classCellId, classRows, detailTotalOf, looseReason, manualClassRow, minusTotals, parseNum,

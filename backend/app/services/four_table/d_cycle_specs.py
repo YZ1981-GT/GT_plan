@@ -166,10 +166,14 @@ D5_SPEC = SemanticAccountSpec(
         #      由前端呈现「本项目无此科目」而非 0。
         #    注：`report_config` 的 `BS-007` 四准则均写 `TB('1124')`，属同一业务事实，
         #      不在本 spec 修正范围（该表缺陷归 report-config-account-code-integrity）。
+        # 🟢 2026-12 重新裁决（spec d5-d6-d7-formula-hub-linkage §9 G4）：平台标准科目表收入
+        #    `1124 应收款项融资`（CAS 码，BS-007 同码），兜底码改为 1124 ⇒ 有该科目的客户能映射、
+        #    审计重分类（借 应收款项融资）能录入并进 BS-007；没有该科目的项目试算表无 1124 行，
+        #    取数仍是 found=False（不造 0）。
         SemanticAccountSlot(
             key="gross", names=("应收款项融资",),
             exclude_names=_PROVISION_WORDS,
-            fallback_standard_codes=(), label="应收款项融资",
+            fallback_standard_codes=("1124",), label="应收款项融资",
         ),
     ),
 )

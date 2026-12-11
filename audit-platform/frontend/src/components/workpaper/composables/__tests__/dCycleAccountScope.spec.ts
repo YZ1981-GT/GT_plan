@@ -209,12 +209,16 @@ describe('Property 12: 前后端科目声明交叉锁死', () => {
   })
 
   it('🔴 锁的是 D_ACCOUNT_SPECS 而非未接线的 d_cycle_specs', () => {
-    // 实证两者对 D5 的 gross 兜底不同 —— 锁错模块 = 守卫导入错模块
+    // 两份的写法不同（D_ACCOUNT_SPECS 用 fallback_gross= / d_cycle_specs 用 slots 的 fallback_standard_codes=），
+    // 锁错模块 = 守卫导入错模块。原先另凭「两者对 D5 兜底码不同」区分；2026-12 两处都改为 1124
+    // （spec d5-d6-d7-formula-hub-linkage §9 G4），改按写法区分。
     const notWired = stripPy(fs.readFileSync(NOT_WIRED_SPEC, 'utf-8'))
     expect(fs.existsSync(NOT_WIRED_SPEC)).toBe(true)
-    // 未接线那份对 D5 是 fallback_standard_codes=()（空）
-    expect(notWired).toMatch(/fallback_standard_codes=\(\)/)
-    // 而本守卫读的那份对 D5 是 ('1124',)
+    const d5At = notWired.indexOf('D5_SPEC = SemanticAccountSpec(')
+    const d5NotWired = d5At < 0 ? '' : notWired.slice(d5At, notWired.indexOf('D6_SPEC =', d5At))
+    expect(d5NotWired).toMatch(/fallback_standard_codes=\("1124",\)/)
+    expect(d5NotWired).not.toContain('fallback_gross')
+    // 本守卫读的那份对 D5 是 ('1124',)
     expect(tupleItems(backendSpecBlock(RESOLVER_SRC, 'D5_SPEC'), 'fallback_gross')).toEqual([
       '1124',
     ])

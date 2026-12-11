@@ -44,6 +44,7 @@ from tests.d_cycle_extraction._endpoint_doubles import (
 from app.routers.wp_render_strategies import _d6_contract_assets as d6
 from app.services.d_cycle_extraction import presets as presets_mod
 from app.services.d_cycle_extraction.presets import SOURCE_PRESET
+from tests.d_cycle_extraction._tb_doubles import ZERO_TB_ROW, binds_provision_only
 
 
 def _run(coro):
@@ -368,6 +369,8 @@ class _RenderSession:
         if "related_party_registry" in s:
             return _RenderFakeResult(rows=self.rp_rows)
         if "trial_balance" in s:
+            if binds_provision_only(stmt, params):  # D6 备抵（净额口径另查一次）：本夹具无数据
+                return _RenderFakeResult(one=ZERO_TB_ROW)
             return _RenderFakeResult(one=self.tb_row)
         if "from projects" in s or "projects where" in s:
             return _RenderFakeResult(one=self.project_row)

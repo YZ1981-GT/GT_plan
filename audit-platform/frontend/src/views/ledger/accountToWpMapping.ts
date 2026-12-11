@@ -2,7 +2,7 @@
  * accountToWpMapping.ts — 科目编码前缀 → 底稿推荐映射（由 wp_account_mapping.json 生成）
  *
  * 用途：挂凭弹窗根据凭证涉及的科目自动推荐相关底稿。
- * 来源：backend/data/wp_account_mapping.json 中 D~N 循环各底稿主条目的 account_codes（76 张底稿、104 行）；
+ * 来源：backend/data/wp_account_mapping.json 中 D~N 循环各底稿主条目的 account_codes（77 张底稿、105 行）；
  *       函证底稿（D0 / E0 …）与没有标准科目的底稿不列。
  * 维护：映射表更新后运行 `python backend/scripts/gen/gen_account_to_wp_ts.py --write` 重新生成，`--check` 校验一致。
  *
@@ -30,6 +30,7 @@ export const ACCOUNT_WP_MAPPINGS: AccountWpMapping[] = [
   { prefix: '2203', wpCode: 'D3', wpName: '预收款项', cycle: 'D' },
   { prefix: '6001', wpCode: 'D4', wpName: '营业收入', cycle: 'D' },
   { prefix: '6051', wpCode: 'D4', wpName: '营业收入', cycle: 'D' },
+  { prefix: '1124', wpCode: 'D5', wpName: '应收款项融资', cycle: 'D' },
   { prefix: '1141', wpCode: 'D6', wpName: '合同资产', cycle: 'D' },
   { prefix: '2205', wpCode: 'D7', wpName: '合同负债', cycle: 'D' },
   // E 货币资金

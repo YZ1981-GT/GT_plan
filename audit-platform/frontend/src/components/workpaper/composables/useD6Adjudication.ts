@@ -73,7 +73,7 @@ export interface UseD6AdjudicationOptions {
   projectId: Ref<string>
   isReadonly?: Ref<boolean>
   /**
-   * 试算平衡表数种子（render `project_context.tb_amount`，BS-011 叶子口径）。
+   * 试算平衡表数种子（render `project_context.tb_amount`，净额 = 1141 − 1142 − 1231-05，与推送锚点同口径）。
    * 仅在用户未手工保存 `D6-1-tb-amount` 时回退使用（手工优先）。
    */
   tbSeedAmount?: Ref<number | null | undefined>

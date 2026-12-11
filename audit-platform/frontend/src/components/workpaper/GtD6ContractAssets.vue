@@ -304,7 +304,7 @@ const globalAlerts = computed(() => {
   if (tbRef > 0 && Math.abs(tbAmount - tbRef) > 1) {
     alerts.push({
       type: 'warning',
-      message: `D6-1审定净值合计(${tbAmount.toLocaleString()}) ↔ 试算平衡表1141(${tbRef.toLocaleString()}) 差异 ${(tbAmount - tbRef).toLocaleString()}`,
+      message: `D6-1审定净值合计(${tbAmount.toLocaleString()}) ↔ 试算平衡表合同资产净额(${tbRef.toLocaleString()}) 差异 ${(tbAmount - tbRef).toLocaleString()}`,
       excludeSheets: ['D6-1'],
     })
   }

@@ -503,6 +503,9 @@ _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {
 
 def binding_for(wp_code: str) -> TierAAnchorBinding:
     """族 binding 工厂：按预设库为指定底稿编码创建 TierAAnchorBinding 实例。"""
-    codes = _all_account_codes(wp_code)
+    # 锚点公式里引用的备抵科目（D6 净额 = 1141 − 1142 − 1231-05）只随 _NOTE_EXTRA_CODES 一并取数，不算本底稿
+    # 主科目：主科目个数决定附注合计行兜底口径（单科目才按本科目写合计行，engine is_single）
+    extra = _NOTE_EXTRA_CODES.get(wp_code, ())
+    codes = tuple(c for c in _all_account_codes(wp_code) if c not in extra)
     derivations = _NOTE_DERIVATIONS.get(wp_code)
     return TierAAnchorBinding(wp_code=wp_code, account_prefixes=codes, derivations=derivations)

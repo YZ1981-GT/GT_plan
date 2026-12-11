@@ -206,12 +206,23 @@ def _pg_codes(codes: list[str]) -> set[str] | None:
         conn.close()
 
 
+#: 平台标准科目表在已有项目建账之后新增的科目：已有项目的 account_chart 里还没有行（录调整 / 下拉按静态标准表兜底，
+#: adjustment_service._validate_account_codes），新建项目与增量加载标准表后才有。每条必须真在静态标准表里。
+_ADDED_AFTER_EXISTING_PROJECTS = {
+    "1124": "应收款项融资（2026-12，spec d5-d6-d7-formula-hub-linkage §9 G4）",
+}
+
+
+def test_added_standard_codes_are_in_static_chart():
+    assert set(_ADDED_AFTER_EXISTING_PROJECTS) <= set(_STD_CODES)
+
+
 def test_codes_exist_in_real_account_chart():
     codes = sorted(_all_codes(_MAPPINGS))
     found = _pg_codes(codes)
     if found is None:
         pytest.skip("本地 PostgreSQL 不可用")
-    assert [c for c in codes if c not in found] == []
+    assert [c for c in codes if c not in found and c not in _ADDED_AFTER_EXISTING_PROJECTS] == []
 
 
 # ─── 3 / 4 族级对单一来源 ─────────────────────────────────────────────
@@ -244,7 +255,8 @@ def test_confirmation_cross_cycle_codes_are_live_and_declared_by_named_family():
     assert problems == []
 
 
-@pytest.mark.parametrize("fam", ["D5", "I5", "K4", "L7", "M8"])
+#: D5：2026-12 标准科目表收入 1124、移出本组（spec d5-d6-d7-formula-hub-linkage §9 G4）
+@pytest.mark.parametrize("fam", ["I5", "K4", "L7", "M8"])
 def test_no_standard_account_means_empty_mapping(fam):
     assert declared_codes(fam) == ()
     assert _family_codes(_families(_MAPPINGS)[fam]) == set()
@@ -323,11 +335,12 @@ def test_frontend_account_to_wp_table_rows():
     assert ("1506", "G6") in rows and ("1507", "G8") in rows and ("1901", "K2") in rows
     assert ("2705", "J2") in rows and ("4201", "M3") in rows and ("4401", "M10") in rows
     assert {("1641", "H8"), ("1651", "H8"), ("2601", "H9"), ("2651", "H9")} <= set(rows)
-    forbidden = {("1503", "G6"), ("1701", "K2"), ("1901", "H8"), ("2611", "J2"), ("1124", "D5"), ("2261", "K4"),
+    forbidden = {("1503", "G6"), ("1701", "K2"), ("1901", "H8"), ("2611", "J2"), ("2261", "K4"),
                  ("4103", "M5"), ("1606B", "H6")}
     assert forbidden.isdisjoint(rows)
+    assert ("1124", "D5") in rows, "D5 应收款项融资 1124（2026-12 收入标准科目表）"
     assert not [wp for _code, wp in rows if wp.endswith("0") and len(wp) == 2], "函证底稿不进挂凭推荐"
-    assert {wp for _c, wp in rows}.isdisjoint({"D5", "I5", "K4", "L7", "M8", "J3"}), "没有标准科目的底稿不列"
+    assert {wp for _c, wp in rows}.isdisjoint({"I5", "K4", "L7", "M8", "J3"}), "没有标准科目的底稿不列"
 
 
 # ─── 自检：判据对植入的错码打红（证明上面不是恒绿） ─────────────────────
@@ -351,7 +364,7 @@ def _planted(changes: dict[str, list[str]]) -> list[dict]:
         ({"G8": ["1503"]}, "G8: 映射码 1503"),  # 旧准则可供出售金融资产
         ({"K2-1": ["1701"]}, "K2: 映射码 1701"),  # 无形资产
         ({"M5": ["4103"]}, "M5: 映射码 4103"),  # 本年利润
-        ({"D5": ["1124"]}, "D5: 单一来源声明为空"),
+        ({"K4": ["2261"]}, "K4: 单一来源声明为空"),
         ({"J2*": []}, "J2: 单一来源的原值码 2705 没进映射"),
         ({"E0-4": ["1122"]}, "E0: 函证码 1122"),
         ({"A1": ["1001"]}, "A1: 列了科目"),

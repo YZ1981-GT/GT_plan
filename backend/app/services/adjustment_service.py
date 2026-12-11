@@ -811,7 +811,15 @@ class AdjustmentService:
         project_id: UUID,
         codes: list[str],
     ) -> None:
-        """校验每行 standard_account_code 存在于 account_chart（source=standard）"""
+        """校验每行 standard_account_code 存在于本项目标准科目（account_chart source=standard）
+        或平台静态标准科目表（项目建账后标准表新增的科目，如 1124 应收款项融资，
+        不要求每个项目回填 account_chart 才能录调整）。"""
+        if not codes:
+            return
+        from app.services.account_chart_service import standard_chart_entries
+
+        static_codes = {str(e.get("code")) for e in standard_chart_entries() if e.get("code")}
+        codes = [c for c in codes if c not in static_codes]
         if not codes:
             return
         ac = AccountChart.__table__

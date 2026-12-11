@@ -279,6 +279,16 @@ _FOURTH_BATCH: list[tuple[list[str], list[str], list[str], str]] = [
 for _codes, _old, _new, _why in _FOURTH_BATCH:
     _add_family(_codes, "account_codes", _old, _new, _why)
 
+# ── 2026-12 第五批（spec d5-d6-d7-formula-hub-linkage §9 G4）──
+#: 平台标准科目表收入 1124 应收款项融资（CAS 码，报表行 BS-007 同码），d_cycle_specs D5 兜底码改为 1124
+#: ⇒ 第二批「1124 全库不存在 ⇒ 改为空」推翻：没有该科目的项目由取数四态 found=False 表达，不靠映射为空。
+_FIFTH_BATCH: list[tuple[list[str], list[str], list[str], str]] = [
+    (["D5", "D5-1", "D5-2"], [], ["1124"],
+     "标准科目表收入 1124 应收款项融资（BS-007 同码），d_cycle_specs D5 兜底码 1124；调整分录可录、审定表锚点可推"),
+]
+for _codes, _old, _new, _why in _FIFTH_BATCH:
+    _add_family(_codes, "account_codes", _old, _new, _why)
+
 
 def _load() -> dict[str, Any]:
     return json.loads(MAPPING_PATH.read_text(encoding="utf-8"))

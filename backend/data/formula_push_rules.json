@@ -1266,13 +1266,61 @@
         "context": {
           "tb": "trial_balance_audited"
         },
-        "expression": "TB('1141','期末余额')"
+        "expression": "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
         "manual"
       ],
-      "description": "合同资产审定表锚点「D6-1-tb-amount」= TB('1141','期末余额')；Tier A 单公式推送"
+      "description": "合同资产审定表锚点「D6-1-tb-amount」= TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')（净额：D6-1 核对的是「三、合同资产净值」，与 D1 / D2 同口径）；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D5.1_tb_amount",
+      "page_key": "workpaper:D5",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D5",
+        "sheet_code": "D5-1",
+        "item_id": "D5-1-tb-amount"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1124','期末余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收款项融资审定表锚点「D5-1-tb-amount」= TB('1124','期末余额')（报表行 BS-007 同码）；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D5.1_tb_amount_prior",
+      "page_key": "workpaper:D5",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D5",
+        "sheet_code": "D5-1",
+        "item_id": "D5-1-adj-trial-balance-priorUnadjusted"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1124','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收款项融资审定表期初锚点「D5-1-adj-trial-balance-priorUnadjusted」= TB('1124','年初余额')；Tier A 单公式推送"
     },
     {
       "rule_id": "D7.1_adj_aging_trial_balance_currentAudited",
@@ -1297,6 +1345,30 @@
         "manual"
       ],
       "description": "合同负债审定表锚点「D7-1-adj-aging-trial-balance-currentAudited」= TB('2205','期末余额')；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D7.1_adj_aging_trial_balance_priorAudited",
+      "page_key": "workpaper:D7",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D7",
+        "sheet_code": "D7-1",
+        "item_id": "D7-1-adj-aging-trial-balance-priorAudited"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('2205','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "合同负债审定表期初锚点「D7-1-adj-aging-trial-balance-priorAudited」= TB('2205','年初余额')；Tier A 单公式推送"
     },
     {
       "rule_id": "H10.1_tb_amount",
