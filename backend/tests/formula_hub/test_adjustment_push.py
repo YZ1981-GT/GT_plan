@@ -153,3 +153,13 @@ def test_broadcast_linked_notifies_open_pages_only_for_written_workpapers(monkey
     # 通知失败不抛（写入已提交）
     monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda *_a: (_ for _ in ()).throw(RuntimeError("redis")))
     assert tl.broadcast_linked("p", 2025, results[:1], source="x")["wp_ids"] == ["w2"]
+
+
+def test_ledger_entry_whose_target_row_is_gone_is_voided_and_reapplied():
+    """审定表行重建（rowId 变了）⇒ 台账的目标行不在：作废并按当前行重新带入，不再一直当「已带入」。"""
+    groups = {"1601": [_group("g2", 3, ({"category": "机器设备"}, 3))]}
+    _changed, ledger, _r = _plan(_blocks(), None, groups)
+    rebuilt = _blocks([{**_row("机器设备"), "rowId": "row-new-机器设备"}, _row("运输设备")])
+    changed, _l, results = _plan(rebuilt, ledger, groups)
+    assert _cost(changed)["机器设备"]["aje"] == 3 and _cost(changed)["机器设备"]["rowId"] == "row-new-机器设备"
+    assert [r["status"] for r in results] == ["reverted", "applied"] and "不在明细里" in results[0]["reason"]

@@ -17,7 +17,8 @@ from collections import defaultdict
 from collections.abc import Mapping
 from typing import Any
 
-from app.services.formula_hub.d1_adjustment_bringin import entry_parts, group_parts, ledger_entry_current, parts_signature
+from app.services.formula_hub.d1_adjustment_bringin import (TARGETS_GONE, entry_parts, entry_targets_present,
+                                                             group_parts, ledger_entry_current, parts_signature)
 
 CELLS_KEY = "_cells"
 TOLERANCE = 0.005
@@ -102,13 +103,14 @@ def plan(entry: Mapping[str, Any], blocks_rows: dict[str, list[dict[str, Any]]],
         if e.get("by") != "backend":
             continue
         g = live.get(gid)
-        if g is not None and g["type"] == e.get("type") and ledger_entry_current(e, g):
+        present = entry_targets_present(e, by_key)
+        if g is not None and g["type"] == e.get("type") and ledger_entry_current(e, g) and present:
             continue
         for p in entry_parts(e):
             deltas[str(p.get("rowKey"))][str(p.get("field"))] -= float(p.get("amount") or 0)
         ledger.pop(gid)
         drop_if_empty.update(e.get("inserted") or [])
-        results.append({"group_id": gid, "status": "reverted"})
+        results.append({"group_id": gid, "status": "reverted", **({} if present else {"reason": TARGETS_GONE})})
     own: dict[tuple[str, str], float] = defaultdict(float)
     for e in old_ledger.values():
         if isinstance(e, dict) and e.get("by") == "backend":

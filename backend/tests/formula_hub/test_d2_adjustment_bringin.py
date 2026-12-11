@@ -250,3 +250,18 @@ async def test_linkage_brings_approved_adjustment_into_d2_2_and_reverts_on_revok
         await db.commit()
     assert revoked["status"] == "linked" and revoked["adjustments"][0]["status"] == "reverted"
     assert _by_id((await detail())[d2_adjudication.DETAIL_ITEM])["r1"]["currentAje"] == 0
+
+
+def test_ledger_entry_whose_target_row_is_gone_is_voided_and_reapplied_to_current_rows() -> None:
+    """明细重新导入 / 种子换了行（rowId 变了）⇒ 台账里的目标行不在明细里：原先一直当「已带入」，调整静默丢失。"""
+    detail, ledger, _r = b.plan(_remarks(), [_g("g1", 30, ["阜阳市人民医院"])])
+    reimported = [{**r, "rowId": f"new-{r['rowId']}"} for r in _rows()]  # 重新导入：同客户、新 rowId、不含调整
+    again, ledger2, results = b.plan({d2_adjudication.DETAIL_ITEM: json.dumps(reimported), b.LEDGER_ITEM: ledger},
+                                     [_g("g1", 30, ["阜阳市人民医院"])])
+    rows = _by_id(again)
+    assert rows["new-r1"]["currentAje"] == 30 and rows["new-r1"]["currentAudited"] == 130
+    by = [r["status"] for r in results]
+    assert by == ["reverted", "applied"] and "不在明细里" in results[0]["reason"]
+    assert json.loads(ledger2)["g1"]["rowId"] == "new-r1"
+    # 目标行还在 ⇒ 照旧不动（不能因为这条规则反复冲回 / 带入）
+    assert b.plan({d2_adjudication.DETAIL_ITEM: again, b.LEDGER_ITEM: ledger2}, [_g("g1", 30, ["阜阳市人民医院"])])[:2] == (None, None)

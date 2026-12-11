@@ -145,6 +145,16 @@ def entry_parts(entry: dict[str, Any]) -> list[dict[str, Any]]:
              "amount": entry.get("amount")}]
 
 
+#: 台账作废原因：带入过的目标行已不在明细里
+TARGETS_GONE = "带入过的目标行已不在明细里（明细重新导入或换了行），按当前明细重新带入"
+
+
+def entry_targets_present(entry: dict[str, Any], row_keys: Any) -> bool:
+    """台账条目写过的目标行都还在。明细重新导入 / 种子换了行 ⇒ 不在：调整其实已不在明细里，台账须作废重新带入
+    （否则一直当「已带入」，调整静默丢失）。"""
+    return all(str(p.get("rowKey") or p.get("rowId")) in row_keys for p in entry_parts(entry))
+
+
 INSERTED_MARK = "insertedBy"
 
 

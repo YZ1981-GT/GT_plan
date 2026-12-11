@@ -101,3 +101,15 @@ def test_ledger_prevents_duplicates_and_revoke_reverts() -> None:
     assert _rows(reverted, "individual")["i1"]["currentAje"] == 0 and results[0]["status"] == "reverted"
     manual = _remarks(json.dumps({"g1": {"by": "manual", "allocations": []}}))
     assert p.plan(manual, [group], SEGMENTS)[0] == {}, "手工带入过的组不动"
+
+
+def test_ledger_entry_whose_target_row_is_gone_is_voided_and_reapplied() -> None:
+    """D2-3 重新导入（子行 rowId 变了）⇒ 台账的目标行不在：作废并按当前行重新带入，不再静默丢掉调整。"""
+    grp = [_group("g2", [{"net": -5, "dims": {"classification": "账龄组合", "aging": "1-2年"}, "names": []}])]
+    writes, _r = p.plan(_remarks(), grp, SEGMENTS)
+    state = _remarks(ledger=writes[p.LEDGER_ITEM])
+    aging = [{**r, "rowId": "b2" if r["rowId"] == "a2" else r["rowId"]} for r in json.loads(state[p.ITEMS["aging"]])]
+    state[p.ITEMS["aging"]] = json.dumps(aging, ensure_ascii=False)
+    again, results = p.plan(state, grp, SEGMENTS)
+    assert _rows(again, "aging")["b2"]["currentAje"] == 5
+    assert [r["status"] for r in results] == ["reverted", "applied"] and "不在明细里" in results[0]["reason"]

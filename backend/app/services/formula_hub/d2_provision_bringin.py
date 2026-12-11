@@ -20,7 +20,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.services.adjustment_detail_dims import aging_key
-from app.services.formula_hub.d1_adjustment_bringin import entry_parts, group_parts, ledger_entry_current, parts_signature
+from app.services.formula_hub.d1_adjustment_bringin import (TARGETS_GONE, entry_parts, entry_targets_present,
+                                                             group_parts, ledger_entry_current, parts_signature)
 from app.services.formula_hub.d2_adjudication import TOLERANCE, parse_num
 
 LEDGER_ITEM = "D2-bd-adj-central-applied"
@@ -168,13 +169,14 @@ def plan(remarks: Mapping[str, Any], groups: list[dict[str, Any]],
         if entry.get("by") != "backend":
             continue
         g = live.get(gid)
-        if g is not None and g["type"] == entry.get("type") and ledger_entry_current(entry, g):
+        present = entry_targets_present(entry, by_key)
+        if g is not None and g["type"] == entry.get("type") and ledger_entry_current(entry, g) and present:
             continue
         for part in entry_parts(entry):
             deltas[str(part.get("rowKey"))][str(part.get("field"))] -= float(part.get("amount") or 0)
         ledger.pop(gid)
         drop_if_empty.update(entry.get("inserted") or [])
-        results.append({"group_id": gid, "status": "reverted"})
+        results.append({"group_id": gid, "status": "reverted", **({} if present else {"reason": TARGETS_GONE})})
     own: dict[tuple[str, str], float] = defaultdict(float)
     for e in old_ledger.values():
         if isinstance(e, dict) and e.get("by") == "backend":
