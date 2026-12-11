@@ -495,6 +495,10 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
       writeOff: 0,
       otherIncrease: 0,
       otherDecrease: 0,
+      /** 期末账项调整 + 重分类调整 */
+      currentAdj: 0,
+      /** 期初账项调整 + 重分类调整 */
+      priorAdj: 0,
     }
     for (const key of keys) {
       const rows = safeParse<Record<string, any>[]>(allResponses.value.get(key)?.remark, [])
@@ -507,6 +511,8 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
       acc.writeOff += parseNum(fixed.currentWriteOff)
       acc.otherIncrease += parseNum(fixed.currentOtherIncrease)
       acc.otherDecrease += parseNum(fixed.currentOtherDecrease)
+      acc.currentAdj += parseNum(fixed.currentAje) + parseNum(fixed.currentRje)
+      acc.priorAdj += parseNum(fixed.priorAje) + parseNum(fixed.priorRje)
     }
     return acc
   })
@@ -838,11 +844,13 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
   const MOVEMENT_LABELS: Array<{ key: keyof D2MovementValues; label: string; autoSource: string }> = [
     // 源模板 r117 行名为「上年年末余额」，且 B117=C19（= 账龄表「减：坏账准备」上年年末列）
     { key: 'priorBalance', label: '上年年末余额', autoSource: '取自本页账龄表「减：坏账准备」上年年末余额（回退 D2-3 期初审定合计）' },
-    { key: 'provision', label: '本期计提', autoSource: '取自 D2-3（本期计提合计）' },
+    // 审定口径（同 D1 变动表）：本期的账项 / 重分类调整并入「本期计提」，期初调整并入「其他」，
+    // 期初审定 + 变动 = 期末审定（只用未审变动时期末少了审计调整）
+    { key: 'provision', label: '本期计提', autoSource: '取自 D2-3（本期计提合计 + 期末账项调整 + 重分类调整）' },
     { key: 'reversal', label: '本期收回或转回', autoSource: '取自 D2-3（本期转回合计）' },
     { key: 'writeOff', label: '本期核销', autoSource: '取自 D2-3（本期核销合计）' },
     { key: 'transfer', label: '本期转销', autoSource: '' },
-    { key: 'other', label: '其他', autoSource: '取自 D2-3（其他增加 − 其他减少）' },
+    { key: 'other', label: '其他', autoSource: '取自 D2-3（其他增加 − 其他减少 − 期初账项 / 重分类调整）' },
   ]
 
   const movementFields: ComputedRef<D2MovementField[]> = computed(() => {
@@ -852,11 +860,11 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
     const agingPriorBadDebt = agingRows.value.find((r) => r.kind === 'badDebt')?.priorAmount ?? 0
     const autoMap: Record<keyof D2MovementValues, number> = {
       priorBalance: agingPriorBadDebt !== 0 ? agingPriorBadDebt : bd.priorAudited,
-      provision: bd.provision,
+      provision: bd.provision + bd.currentAdj,
       reversal: bd.reversal,
       writeOff: bd.writeOff,
       transfer: 0,
-      other: bd.otherIncrease - bd.otherDecrease,
+      other: bd.otherIncrease - bd.otherDecrease - bd.priorAdj,
     }
     return MOVEMENT_LABELS.map(({ key, label, autoSource }) => {
       const cell = cellValue(`movement:${key}`, autoMap[key])
@@ -898,7 +906,11 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
       const fixed = (Array.isArray(catRows) ? catRows : []).find((r) => r?.isFixed)
 
       const prior = parseNum(fixed?.priorAudited)
-      const prov = parseNum(fixed?.currentProvision)
+      // 审定口径：国企表只有计提 / 转回 / 核销三列 ⇒ 本期调整、其他增减、期初调整并入「计提」，
+      // 期初审定 + 计提 − 转回 − 核销 = 期末审定（模板 F = B + C − D − E）
+      const prov = parseNum(fixed?.currentProvision) + parseNum(fixed?.currentAje) + parseNum(fixed?.currentRje)
+        + parseNum(fixed?.currentOtherIncrease) - parseNum(fixed?.currentOtherDecrease)
+        - parseNum(fixed?.priorAje) - parseNum(fixed?.priorRje)
       const rev = parseNum(fixed?.currentReversal)
       const wo = parseNum(fixed?.currentWriteOff)
       const end = parseNum(fixed?.currentAudited)
@@ -912,7 +924,7 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
         writeOffAmount: cellValue(`movementCat:writeoff:${key}`, wo).amount,
         endAmount: cellValue(`movementCat:end:${key}`, end).amount,
         auto: true,
-        autoSource: '取自 D2-3 坏账准备明细表（对应分类小计的逐列变动数）',
+        autoSource: '取自 D2-3 坏账准备明细表对应分类小计（审定口径：计提含本期调整与其他增减）',
       }
     })
     rows.push({
