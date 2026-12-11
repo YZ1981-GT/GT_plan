@@ -1,0 +1,583 @@
+{
+  "_comment": "vitest d5AdjudicationParity.spec.ts 生成；pytest tests/formula_hub/test_d5_d6_adjudication.py 断言 Python 输出逐值相等",
+  "cases": [
+    {
+      "name": "detail_with_fair_value",
+      "remarks": {
+        "D5-2-rows": "[{\"rowId\":\"a\",\"itemName\":\"甲银行承兑\",\"category\":\"应收票据\",\"priorUnadjusted\":100,\"priorAje\":5,\"priorRje\":-1,\"priorAudited\":104,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310},{\"rowId\":\"b\",\"itemName\":\"乙\",\"category\":\"应收账款\",\"priorUnadjusted\":\"50\",\"priorAudited\":50,\"endUnadjusted\":\"80.5\",\"endAudited\":80.5},{\"rowId\":\"c\",\"itemName\":\"丙\",\"category\":\"\",\"endUnadjusted\":7,\"endAudited\":7},{\"rowId\":\"d\",\"itemName\":\"丁\",\"category\":\"应收票据\",\"endUnadjusted\":\"abc\",\"endAje\":3,\"endAudited\":3}]",
+        "D5-4-rows": "[{\"fairValue\":380},{\"fairValue\":\"5.5\"},{\"fairValue\":\"x\"}]",
+        "D5-1-adj-notes-receivable-currentAje": "999",
+        "D5-1-adj-oci-change-priorUnadjusted": "2",
+        "D5-1-adj-oci-change-currentAje": "1",
+        "D5-1-tb-amount": "384.5"
+      },
+      "expected": {
+        "hasDetail": true,
+        "rows": [
+          {
+            "section": "",
+            "rowKey": "notes-receivable",
+            "label": "应收票据",
+            "prior": {
+              "unadjusted": 100,
+              "aje": 5,
+              "rje": -1,
+              "audited": 104
+            },
+            "current": {
+              "unadjusted": 300,
+              "aje": 23,
+              "rje": -10,
+              "audited": 313
+            },
+            "derivedCurrentUnadjusted": 300
+          },
+          {
+            "section": "",
+            "rowKey": "accounts-receivable",
+            "label": "应收账款",
+            "prior": {
+              "unadjusted": 50,
+              "aje": 0,
+              "rje": 0,
+              "audited": 50
+            },
+            "current": {
+              "unadjusted": 80.5,
+              "aje": 0,
+              "rje": 0,
+              "audited": 80.5
+            },
+            "derivedCurrentUnadjusted": 80.5
+          }
+        ],
+        "subtotal": {
+          "prior": {
+            "unadjusted": 150,
+            "aje": 5,
+            "rje": -1,
+            "audited": 154
+          },
+          "current": {
+            "unadjusted": 380.5,
+            "aje": 23,
+            "rje": -10,
+            "audited": 393.5
+          }
+        },
+        "oci": {
+          "section": "",
+          "rowKey": "oci-change",
+          "label": "减：其他综合收益-公允价值变动",
+          "prior": {
+            "unadjusted": 2,
+            "aje": 0,
+            "rje": 0,
+            "audited": 2
+          },
+          "current": {
+            "unadjusted": 8,
+            "aje": 1,
+            "rje": 0,
+            "audited": 9
+          },
+          "derivedCurrentUnadjusted": 8
+        },
+        "fairValueTotal": {
+          "prior": {
+            "unadjusted": 148,
+            "aje": 5,
+            "rje": -1,
+            "audited": 152
+          },
+          "current": {
+            "unadjusted": 372.5,
+            "aje": 22,
+            "rje": -10,
+            "audited": 384.5
+          }
+        },
+        "fairValue": 385.5,
+        "trialBalance": {
+          "current": 384.5,
+          "prior": null
+        },
+        "unclassified": {
+          "count": 1,
+          "endAudited": 7,
+          "endUnadjusted": 7,
+          "priorAudited": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 387.5,
+          "endAudited": 400.5,
+          "priorUnadjusted": 150,
+          "priorAudited": 154
+        }
+      },
+      "gap": "D5-2 明细表有 1 行类别不是应收票据 / 应收账款（期末审定合计 7.00），未汇总进 D5-1 审定表"
+    },
+    {
+      "name": "overrides",
+      "remarks": {
+        "D5-2-rows": "[{\"rowId\":\"a\",\"itemName\":\"甲银行承兑\",\"category\":\"应收票据\",\"priorUnadjusted\":100,\"priorAje\":5,\"priorRje\":-1,\"priorAudited\":104,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310},{\"rowId\":\"b\",\"itemName\":\"乙\",\"category\":\"应收账款\",\"priorUnadjusted\":\"50\",\"priorAudited\":50,\"endUnadjusted\":\"80.5\",\"endAudited\":80.5},{\"rowId\":\"c\",\"itemName\":\"丙\",\"category\":\"\",\"endUnadjusted\":7,\"endAudited\":7},{\"rowId\":\"d\",\"itemName\":\"丁\",\"category\":\"应收票据\",\"endUnadjusted\":\"abc\",\"endAje\":3,\"endAudited\":3}]",
+        "D5-4-rows": "[{\"fairValue\":380}]",
+        "D5-1-adj-notes-receivable-currentUnadjusted": "305",
+        "D5-1-adj-notes-receivable-currentUnadjusted-snap": "290",
+        "D5-1-adj-oci-change-currentUnadjusted": "9"
+      },
+      "expected": {
+        "hasDetail": true,
+        "rows": [
+          {
+            "section": "",
+            "rowKey": "notes-receivable",
+            "label": "应收票据",
+            "prior": {
+              "unadjusted": 100,
+              "aje": 5,
+              "rje": -1,
+              "audited": 104
+            },
+            "current": {
+              "unadjusted": 305,
+              "aje": 23,
+              "rje": -10,
+              "audited": 318
+            },
+            "derivedCurrentUnadjusted": 300,
+            "override": {
+              "state": "S4",
+              "stored": 305,
+              "snap": 290,
+              "derived": 300
+            }
+          },
+          {
+            "section": "",
+            "rowKey": "accounts-receivable",
+            "label": "应收账款",
+            "prior": {
+              "unadjusted": 50,
+              "aje": 0,
+              "rje": 0,
+              "audited": 50
+            },
+            "current": {
+              "unadjusted": 80.5,
+              "aje": 0,
+              "rje": 0,
+              "audited": 80.5
+            },
+            "derivedCurrentUnadjusted": 80.5
+          }
+        ],
+        "subtotal": {
+          "prior": {
+            "unadjusted": 150,
+            "aje": 5,
+            "rje": -1,
+            "audited": 154
+          },
+          "current": {
+            "unadjusted": 385.5,
+            "aje": 23,
+            "rje": -10,
+            "audited": 398.5
+          }
+        },
+        "oci": {
+          "section": "",
+          "rowKey": "oci-change",
+          "label": "减：其他综合收益-公允价值变动",
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 9,
+            "aje": 0,
+            "rje": 0,
+            "audited": 9
+          },
+          "derivedCurrentUnadjusted": 18.5,
+          "override": {
+            "state": "S2",
+            "stored": 9,
+            "snap": 0,
+            "derived": 18.5
+          }
+        },
+        "fairValueTotal": {
+          "prior": {
+            "unadjusted": 150,
+            "aje": 5,
+            "rje": -1,
+            "audited": 154
+          },
+          "current": {
+            "unadjusted": 376.5,
+            "aje": 23,
+            "rje": -10,
+            "audited": 389.5
+          }
+        },
+        "fairValue": 380,
+        "trialBalance": {
+          "current": null,
+          "prior": null
+        },
+        "unclassified": {
+          "count": 1,
+          "endAudited": 7,
+          "endUnadjusted": 7,
+          "priorAudited": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 387.5,
+          "endAudited": 400.5,
+          "priorUnadjusted": 150,
+          "priorAudited": 154
+        }
+      },
+      "gap": "D5-2 明细表有 1 行类别不是应收票据 / 应收账款（期末审定合计 7.00），未汇总进 D5-1 审定表"
+    },
+    {
+      "name": "no_detail_manual",
+      "remarks": {
+        "D5-1-adj-accounts-receivable-priorUnadjusted": "7",
+        "D5-1-adj-accounts-receivable-currentUnadjusted": "40",
+        "D5-1-adj-oci-change-currentUnadjusted": "3",
+        "D5-1-adj-trial-balance-priorUnadjusted": "7"
+      },
+      "expected": {
+        "hasDetail": false,
+        "rows": [
+          {
+            "section": "",
+            "rowKey": "notes-receivable",
+            "label": "应收票据",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          {
+            "section": "",
+            "rowKey": "accounts-receivable",
+            "label": "应收账款",
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 40,
+              "aje": 0,
+              "rje": 0,
+              "audited": 40
+            },
+            "derivedCurrentUnadjusted": null
+          }
+        ],
+        "subtotal": {
+          "prior": {
+            "unadjusted": 7,
+            "aje": 0,
+            "rje": 0,
+            "audited": 7
+          },
+          "current": {
+            "unadjusted": 40,
+            "aje": 0,
+            "rje": 0,
+            "audited": 40
+          }
+        },
+        "oci": {
+          "section": "",
+          "rowKey": "oci-change",
+          "label": "减：其他综合收益-公允价值变动",
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 3,
+            "aje": 0,
+            "rje": 0,
+            "audited": 3
+          },
+          "derivedCurrentUnadjusted": null
+        },
+        "fairValueTotal": {
+          "prior": {
+            "unadjusted": 7,
+            "aje": 0,
+            "rje": 0,
+            "audited": 7
+          },
+          "current": {
+            "unadjusted": 37,
+            "aje": 0,
+            "rje": 0,
+            "audited": 37
+          }
+        },
+        "fairValue": null,
+        "trialBalance": {
+          "current": null,
+          "prior": 7
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D5-2 明细表还没有行"
+    },
+    {
+      "name": "empty",
+      "remarks": {},
+      "expected": {
+        "hasDetail": false,
+        "rows": [
+          {
+            "section": "",
+            "rowKey": "notes-receivable",
+            "label": "应收票据",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          {
+            "section": "",
+            "rowKey": "accounts-receivable",
+            "label": "应收账款",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          }
+        ],
+        "subtotal": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "oci": {
+          "section": "",
+          "rowKey": "oci-change",
+          "label": "减：其他综合收益-公允价值变动",
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "derivedCurrentUnadjusted": null
+        },
+        "fairValueTotal": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "fairValue": null,
+        "trialBalance": {
+          "current": null,
+          "prior": null
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D5-2 明细表还没有行"
+    },
+    {
+      "name": "bad_json",
+      "remarks": {
+        "D5-2-rows": "{x",
+        "D5-4-rows": "[1]"
+      },
+      "expected": {
+        "hasDetail": false,
+        "rows": [
+          {
+            "section": "",
+            "rowKey": "notes-receivable",
+            "label": "应收票据",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          {
+            "section": "",
+            "rowKey": "accounts-receivable",
+            "label": "应收账款",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          }
+        ],
+        "subtotal": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "oci": {
+          "section": "",
+          "rowKey": "oci-change",
+          "label": "减：其他综合收益-公允价值变动",
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "derivedCurrentUnadjusted": null
+        },
+        "fairValueTotal": {
+          "prior": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          },
+          "current": {
+            "unadjusted": 0,
+            "aje": 0,
+            "rje": 0,
+            "audited": 0
+          }
+        },
+        "fairValue": null,
+        "trialBalance": {
+          "current": null,
+          "prior": null
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D5-2 明细表还没有行"
+    }
+  ]
+}

@@ -92,13 +92,6 @@
           <template #default="{ row }">
             <el-input-number v-if="canEdit(row, 'priorUnadjusted')" :model-value="row.priorUnadjusted" :controls="false" size="small" style="width:100%" @change="(v: number | undefined) => updateCell(row.rowKey, 'priorUnadjusted', v ?? 0)" />
             <span v-else :class="cellClass(row)">{{ fmtAmount(row.priorUnadjusted) }}</span>
-            <!-- 逐格四态覆盖徽标（Task 20）：性质区 prior 是 cross_sheet 派生格 -->
-            <DerivedCellOverrideBadge
-              :overrides="row.cellOverrides"
-              field="priorUnadjusted"
-              :readonly="isReadonly"
-              @restore="restoreDerivedValue('nature', row.rowKey, 'priorUnadjusted')"
-            />
           </template>
         </el-table-column>
         <el-table-column label="AJE" width="100" align="right">
@@ -193,13 +186,6 @@
         <el-table-column label="期初未审" width="115" align="right">
           <template #default="{ row }">
             <span :class="cellClass(row)">{{ fmtAmount(row.priorUnadjusted) }}</span>
-            <!-- 账龄区 prior 也是 cross_sheet 派生格（Task 20 起两列独立判定） -->
-            <DerivedCellOverrideBadge
-              :overrides="row.cellOverrides"
-              field="priorUnadjusted"
-              :readonly="isReadonly"
-              @restore="restoreDerivedValue('aging', row.rowKey, 'priorUnadjusted')"
-            />
           </template>
         </el-table-column>
         <el-table-column label="AJE" width="100" align="right">

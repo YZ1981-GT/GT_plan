@@ -1,21 +1,9 @@
-"""Wave 1 / Task 2.1 —— D6 render 接入 Tier B `adjudication_prefill` 集成测试.
+"""D6 render 不再下发 `adjudication_prefill`（spec d5-d6-d7-formula-hub-linkage §5）.
 
-spec: .kiro/specs/d-cycle-four-table-extraction-formulas/
-      (Requirements 1.1, 1.5, 1.6, 2.3, 7.1, 7.2 / Property 2, 9)
-
-覆盖：
-  * **Property 9（灰度零回归）**：开关关闭（默认）时 `_d6_contract_assets.render` 顶层键
-    与 characterization 基线逐字节等价，**不含** `adjudication_prefill`。
-  * **开关开启 + block1 空** → 返回 `adjudication_prefill`（叶子子科目行，附 source 标注），
-    映射 opening/closing → 期初/期末未审（block1 原值）。
-  * **Property 2（手工优先）**：block1 已有非空未审数据（`responses_snapshot` 含
-    `D6-1-adj-block1-*-currentUnadjusted` 或 `rowKeys` 非空）时 **不** 返回 adjudication_prefill，
-    不覆盖手工/既有一键取数结果。
-  * 叶子防双算在 render 集成链路生效（Property 1 复用）。
-  * 无子科目 / 取数异常 → fail-open（省略 adjudication_prefill，不阻断 render，Property 4）。
-
-fake async session 按 SQL 文本路由；prefill 的 `get_active_filter` 经 monkeypatch 隔离，
-tb_balance 叶子行由 fake session 回 `SELECT ... FROM tb_balance`。
+原 Tier B「审定表预填」在打开页面时把 tb_balance 1141 叶子子科目写进 D6-1 一、原值区手工格；D6-1 原值现按
+D6-2 合同类型 SUMIF（审定表模型 `formula_hub/d6_adjudication.py`），D6-2 由公式管理「刷新」从四表种入，
+render 再下发一份预填会与明细并存、口径分叉。本文件钉住：灰度开关开 / 关、tb_balance 有没有叶子，render 都
+不返回该键，且顶层键与 characterization 基线一致。
 """
 from __future__ import annotations
 
@@ -159,173 +147,40 @@ def _disable_flag(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Property 9: 灰度关闭零回归
+# render 不下发审定表预填
 # ---------------------------------------------------------------------------
 
 
 def test_flag_off_no_prefill_baseline_equivalent(monkeypatch):
-    """开关关闭（默认）→ 顶层键 == characterization 基线，无 adjudication_prefill。"""
+    """开关关闭 → 顶层键 == characterization 基线，无 adjudication_prefill。"""
     _disable_flag(monkeypatch)
     result = _run(d6.render(_ctx(_session())))
     assert set(result.keys()) == _BASELINE_KEYS
     assert "adjudication_prefill" not in result
 
 
-def test_flag_off_ignores_tb_balance_rows(monkeypatch):
-    """开关关闭时，即便 tb_balance 有叶子子科目，也不返回 adjudication_prefill。"""
-    _disable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "合同资产-明细", opening=800.0, closing=1000.0)]
-    result = _run(d6.render(_ctx(_session(tb_balance_rows=rows))))
-    assert "adjudication_prefill" not in result
-
-
-# ---------------------------------------------------------------------------
-# 开关开启 + block1 空 → 返回 adjudication_prefill
-# ---------------------------------------------------------------------------
-
-
-def test_flag_on_returns_prefill_rows(monkeypatch):
-    """开关开启 + block1 空 → adjudication_prefill 含叶子行（opening/closing + source）。"""
+@pytest.mark.parametrize("checklist", [
+    [],
+    [_checklist_row("D6-1-adj-block1-rowKeys", remark="[]")],
+    [_checklist_row("D6-1-adj-block1-row-abc-currentAje", remark="100")],
+])
+def test_flag_on_with_leaves_still_no_prefill(monkeypatch, checklist):
+    """开关开 + tb_balance 有 1141 叶子 + block1 空（原先恰是会预填的情形）→ 仍不返回 adjudication_prefill。"""
     _enable_flag(monkeypatch)
     _patch_active_filter(monkeypatch)
     rows = [
         _tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0),
         _tb_leaf("1141.02", "服务类合同资产", opening=200.0, closing=300.0),
     ]
-    result = _run(d6.render(_ctx(_session(tb_balance_rows=rows))))
-    assert "adjudication_prefill" in result
-    prefill = result["adjudication_prefill"]
-    assert isinstance(prefill, list)
-    assert len(prefill) == 2
-    # 按 abs(closing) 降序
-    assert [r["code"] for r in prefill] == ["1141.01", "1141.02"]
-    first = prefill[0]
-    assert first["name"] == "工程类合同资产"
-    assert first["opening_balance"] == 800.0
-    assert first["closing_balance"] == 1000.0
-    # 来源标注 + block1 目标（供前端 seed 原值期初/期末未审）
-    assert first["source"] == "four-table"
-    assert first["block"] == "block1"
-    # additive：既有键保留
-    assert _BASELINE_KEYS.issubset(set(result.keys()))
-
-
-def test_flag_on_leaf_only_no_double_count(monkeypatch):
-    """render 集成链路叶子防双算（Property 1 复用）：中间级 rollup 不入 prefill。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [
-        _tb_leaf("1141.01", "合同资产-中间级", opening=800.0, closing=1000.0),
-        _tb_leaf("1141.01.01", "合同资产-明细", opening=800.0, closing=1000.0),
-    ]
-    result = _run(d6.render(_ctx(_session(tb_balance_rows=rows))))
-    prefill = result["adjudication_prefill"]
-    assert len(prefill) == 1
-    assert prefill[0]["code"] == "1141.01.01"
-    assert sum(r["closing_balance"] for r in prefill) == 1000.0
-
-
-def test_flag_on_no_subaccounts_fails_open(monkeypatch):
-    """开关开 + tb_balance 无子科目 → 无 adjudication_prefill（Property 4，不阻断）。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    result = _run(d6.render(_ctx(_session(tb_balance_rows=[]))))
-    assert "adjudication_prefill" not in result
-    assert _BASELINE_KEYS.issubset(set(result.keys()))
-
-
-def test_flag_on_tb_balance_error_fails_open(monkeypatch):
-    """开关开 + tb_balance 查询异常 → fail-open（省略 adjudication_prefill，render 正常）。
-
-    d-cycle-four-table-extraction-and-disclosure-completion R1 起额外输出两个 additive
-    溯源键。🔴 本用例的核心是 **tb_balance 抛异常时 render 仍正常返回** ——
-    故这两个键允许出现（它们自身也 fail-open：取数失败时 slots 为空态而非缺席）。
-    """
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    result = _run(d6.render(_ctx(_session(raise_on_tb_balance=True))))
+    result = _run(d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows))))
     assert "adjudication_prefill" not in result
     keys = set(result.keys())
     assert _BASELINE_KEYS <= keys
-    assert keys - _BASELINE_KEYS <= {"tb_source_codes", "parent_check"}
+    # 开关开时的既有 additive 键（取数溯源 / 明细 transient seed）不受影响
+    assert keys - _BASELINE_KEYS <= {"tb_source_codes", "parent_check", "detail_prefill"}
 
 
-# ---------------------------------------------------------------------------
-# Property 2: 手工优先（block1 已有未审数据 → 不覆盖）
-# ---------------------------------------------------------------------------
-
-
-def test_property2_existing_perfield_unadjusted_blocks_prefill(monkeypatch):
-    """block1 某行已有 currentUnadjusted 非空 → 不返回 adjudication_prefill（手工优先）。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0)]
-    checklist = [
-        _checklist_row("D6-1-adj-block1-row-abc-currentUnadjusted", remark="500000"),
-    ]
-    result = _run(
-        d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows)))
-    )
-    assert "adjudication_prefill" not in result
-
-
-def test_property2_existing_rowkeys_blocks_prefill(monkeypatch):
-    """block1 行键清单非空 → 视为已建行 → 不预填。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0)]
-    checklist = [
-        _checklist_row("D6-1-adj-block1-rowKeys", remark='["row-abc","row-def"]'),
-    ]
-    result = _run(
-        d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows)))
-    )
-    assert "adjudication_prefill" not in result
-
-
-def test_property2_empty_rowkeys_does_not_block(monkeypatch):
-    """block1 行键清单为空数组 → 视为未填 → 仍预填。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0)]
-    checklist = [_checklist_row("D6-1-adj-block1-rowKeys", remark="[]")]
-    result = _run(
-        d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows)))
-    )
-    assert "adjudication_prefill" in result
-    assert len(result["adjudication_prefill"]) == 1
-
-
-def test_property2_block2_or_note_data_does_not_block(monkeypatch):
-    """block2（坏账准备）/ note 文本已填不影响 block1 原值预填（手工优先仅针对 block1）。"""
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0)]
-    checklist = [
-        _checklist_row("D6-1-adj-block2-row-x-currentUnadjusted", remark="123"),
-        _checklist_row("D6-1-note-conclusion", remark="结论文本"),
-        _checklist_row("D6-1-tb-amount", remark="98765.43"),
-    ]
-    result = _run(
-        d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows)))
-    )
-    assert "adjudication_prefill" in result
-    assert len(result["adjudication_prefill"]) == 1
-
-
-def test_property2_block1_adjustment_only_still_prefills(monkeypatch):
-    """block1 仅有 AJE/RJE（调整）而无未审数 → 不算「已填未审」→ 仍预填。
-
-    手工优先只看原值未审（priorUnadjusted/currentUnadjusted），审计判断调整不阻断。
-    """
-    _enable_flag(monkeypatch)
-    _patch_active_filter(monkeypatch)
-    rows = [_tb_leaf("1141.01", "工程类合同资产", opening=800.0, closing=1000.0)]
-    checklist = [
-        _checklist_row("D6-1-adj-block1-row-abc-currentAje", remark="100"),
-    ]
-    result = _run(
-        d6.render(_ctx(_session(checklist_rows=checklist, tb_balance_rows=rows)))
-    )
-    assert "adjudication_prefill" in result
+def test_render_module_has_no_prefill_builder():
+    """render 模块不再引用审定表预填构建函数（防止回加）。"""
+    assert not hasattr(d6, "build_d_adjudication_prefill")
+    assert not hasattr(d6, "_block1_has_user_data")

@@ -15,11 +15,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from app.services.formula_hub.d2_adjudication import TOLERANCE, parse_num
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -177,3 +180,29 @@ async def side_session_call(db, fn):
 
     async with AsyncSession(bind) as side:
         return await fn(side)
+
+
+async def seed_from_aux(db, project_id, year: int, remarks: Mapping[str, Any], wp_code: str, spec: SeedSpec,
+                        width: int) -> tuple[dict[str, str], dict[str, Any] | None]:
+    """D 循环明细跟随四表（D5 / D6 / D7 共用，与 D3 ``seed_detail`` 同款）：``(要写的条目, 报告或 None（没开）)``。
+
+    归集走 ``aggregate_d_cycle_aux``（与「从余额表导入」同一共享件，含期初方向更正）；读失败 / 四表没有可归集的
+    辅助余额 ⇒ 不写、报告写明原因。"""
+    from app.services.d_cycle_extraction.d_aux_import import aggregate_d_cycle_aux
+
+    if not enabled():
+        return {}, None
+    label = spec.detail_label.strip()
+    try:
+        agg = await side_session_call(db, lambda s: aggregate_d_cycle_aux(s, str(project_id), year, wp_code))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("%s 跟随四表读取失败: %s", label, exc)
+        return {}, {"skipped": f"读取四表辅助余额失败（已记日志），{label} 本次不跟随", "entries": 0}
+    if not agg.entries:
+        return {}, {"skipped": f"四表没有可归集的辅助余额（{agg.reason}），{label} 不跟随", "entries": 0}
+    writes, report = writes_for(spec, remarks, agg.entries, width)
+    report["entries"] = len(agg.entries)
+    report["closing"] = round(sum(float(e.closing) for e in agg.entries), 2)
+    report["opening"] = round(sum(float(e.opening) for e in agg.entries), 2)
+    report["opening_sign_fixed"] = list(getattr(agg, "opening_sign_fixed", ()) or ())
+    return writes, report

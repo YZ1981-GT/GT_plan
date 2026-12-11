@@ -1687,7 +1687,9 @@ def test_d5_has_no_account_and_no_rules():
 
 
 def test_d6_note_rows_tb_path():
-    """D6 合同资产：单科目 1141，双字段；有 table_by_template（上市「合同资产」/ 国企「合同资产情况」）。"""
+    """D6 合同资产：六列表（期末 / 期初 × 账面余额 / 减值准备 / 账面价值，spec d5-d6-d7-formula-hub-linkage §5）；
+    有 table_by_template（上市「合同资产」/ 国企「合同资产情况」）。D6-2 没有行 ⇒ 合计行取试算表（原值 1141、减值
+    1142 + 1231-05）。原规则只有 end_amount / prior_amount，附注表从未写对。"""
     rules = load_rules()
     d6_rule = next(r for r in rules if r.rule_id == "D6.note.main")
     assert d6_rule.target.sections == {"listed": "五、10", "soe": "八、11"}
@@ -1698,12 +1700,15 @@ def test_d6_note_rows_tb_path():
     binding = TierAAnchorBinding(wp_code="D6", account_prefixes=("1141",))
     binding._last_tb_data = {
         "1141": {"期末余额": Decimal("350000"), "年初余额": Decimal("200000")},
+        "1231-05": {"期末余额": Decimal("15000"), "年初余额": Decimal("8000")},
     }
     rows = binding.note_rows({}, "soe", d6_rule)
 
     assert len(rows) == 1
-    assert rows[0]["ending"] == 350000.0
-    assert rows[0]["opening"] == 200000.0
+    row = rows[0]
+    assert row["label"] == "合计"
+    assert (row["end_book_balance"], row["end_impairment"], row["end_book_value"]) == (350000.0, 15000.0, 335000.0)
+    assert (row["prior_book_balance"], row["prior_impairment"], row["prior_book_value"]) == (200000.0, 8000.0, 192000.0)
 
 
 def test_d7_note_rows_tb_path():
@@ -1725,13 +1730,16 @@ def test_d7_note_rows_tb_path():
 
 
 def test_d3_to_d7_rules_have_correct_fields():
-    """D2 / D3 / D6 / D7 使用 end_amount / prior_amount 双字段（D1 是六字段，D4 是收入 / 成本四字段，见上）。"""
+    """D2 / D3 / D7 使用 end_amount / prior_amount 双字段；D6 是六列（D1 六字段、D4 收入 / 成本四字段，见上）。"""
     rules = load_rules()
     expected_fields = {"end_amount", "prior_amount"}
-    for code in ["D2", "D3", "D6", "D7"]:  # D5 无科目、没有附注主表规则
+    for code in ["D2", "D3", "D7"]:  # D5 无科目、没有附注主表规则
         rule = next(r for r in rules if r.rule_id == f"{code}.note.main")
         actual = set(rule.target.fields)
         assert actual == expected_fields, f"{code} fields mismatch: {actual}"
+    d6 = next(r for r in rules if r.rule_id == "D6.note.main")
+    assert set(d6.target.fields) == {f"{side}_{field}" for side in ("end", "prior")
+                                     for field in ("book_balance", "impairment", "book_value")}
 
 
 def test_d4_soe_section_differs_from_listed():

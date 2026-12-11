@@ -373,6 +373,10 @@ async def d5_import_aux_balance(
             "category": "应收账款",
             "itemName": entry.aux_name,
             "priorUnadjusted": entry.opening,
+            # 本期增加 / 减少 = 借 / 贷发生（资产类）：导入行与四表一致 ⇒ 统一刷新按种子跟随四表
+            # （spec d5-d6-d7-formula-hub-linkage C6；原先只写期初）
+            "periodIncrease": entry.debit,
+            "periodDecrease": entry.credit,
             "source_kind": "aux_balance_import",
         })
 

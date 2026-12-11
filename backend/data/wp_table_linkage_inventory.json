@@ -2,7 +2,7 @@
   "_doc": "生成文件，勿手改；python backend/scripts/gen/gen_wp_table_linkage_inventory.py",
   "counts": {
     "codes": 81,
-    "linked": 6,
+    "linked": 9,
     "audited_unavailable": 9
   },
   "entries": [
@@ -44,24 +44,24 @@
       "wp_code": "D5",
       "binding": "note_direct",
       "audited_source": "anchor",
-      "linked": false,
-      "detail_item": null,
+      "linked": true,
+      "detail_item": "D5-2-rows",
       "audited_items": []
     },
     {
       "wp_code": "D6",
       "binding": "tier_a",
       "audited_source": "anchor",
-      "linked": false,
-      "detail_item": null,
+      "linked": true,
+      "detail_item": "D6-2-rows+D6-3-rows",
       "audited_items": []
     },
     {
       "wp_code": "D7",
       "binding": "tier_a",
       "audited_source": "anchor",
-      "linked": false,
-      "detail_item": null,
+      "linked": true,
+      "detail_item": "D7-2-rows",
       "audited_items": []
     },
     {

@@ -2948,22 +2948,26 @@
         "table": "合同资产",
         "rows": "d6_note_main",
         "fields": [
-          "end_amount",
-          "prior_amount"
+          "end_book_balance",
+          "end_impairment",
+          "end_book_value",
+          "prior_book_balance",
+          "prior_impairment",
+          "prior_book_value"
         ]
       },
       "source": {
         "kind": "derivation",
         "name": "d6_note_main",
         "params": {},
-        "formula_text": "合同资产附注主表：期末 = TB('1141','期末余额')，期初 = TB('1141','年初余额')"
+        "formula_text": "合同资产附注主表合计行：账面余额 = TB('1141')，减值准备 = TB('1142') + TB('1231-05')，账面价值 = 账面余额 − 减值准备（期末取期末余额、期初取年初余额）；D6-1 原值 / 坏账准备合计与试算表一致时来源指向 D6-1 审定表"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
         "WORKPAPER_SAVED",
         "manual"
       ],
-      "description": "合同资产附注主表推送（上市 五、10「合同资产」 / 国企 八、11「合同资产情况」）期末 / 期初数"
+      "description": "合同资产附注主表推送（上市 五、10「合同资产」 / 国企 八、11「合同资产情况」）合计行六列：期末 / 期初 × 账面余额 · 减值准备 · 账面价值"
     },
     {
       "rule_id": "D7.note.main",

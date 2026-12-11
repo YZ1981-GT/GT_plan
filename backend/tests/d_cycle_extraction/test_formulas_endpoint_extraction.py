@@ -216,8 +216,8 @@ def test_get_merges_preset_custom_disabled_and_tier_b(monkeypatch):
         assert b["editable"] is False
         assert b["source"] == "prefill"
         assert b["value"] is None
-    # 描述明确指向四表库来源（来源可溯 / Property 11）
-    assert any("tb_balance 1141" in b["description"] for b in ext["tierB"])
+    # 描述明确指向四表库来源（来源可溯 / Property 11）：原值区经 D6-2 明细从 tb_aux_balance 1141 种入
+    assert any("tb_aux_balance 1141" in b["description"] for b in ext["tierB"])
 
 
 def test_get_surfaces_semantic_labels_p1_4(monkeypatch):

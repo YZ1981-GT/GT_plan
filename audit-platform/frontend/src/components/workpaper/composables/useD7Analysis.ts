@@ -65,6 +65,13 @@ export interface UseD7AnalysisOptions {
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   wpId: Ref<string>
   projectId: Ref<string>
+  /** 项目审计年度（「从序时账导入」按它取序时账） */
+  auditYear?: Ref<number | null | undefined>
+}
+
+/** D7-4「从序时账导入」调的 resolver 端点（后端 `routers/auto_data.py`） */
+export function d7LedgerAnalysisUrl(projectId: string): string {
+  return `/api/projects/${projectId}/auto-data/d7_ledger_analysis`
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -277,15 +284,15 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
   async function importFromLedger(): Promise<void> {
     try {
       const http = (await import('@/utils/http')).default
-      const year = parseInt(allResponses.value.get('D7-4-audit-year')?.remark || '0') || null
+      // 🔴 原先年度取 `D7-4-audit-year`（没有任何写入方 ⇒ 恒提示未设年度）、调 `/api/auto-data/d7_ledger_analysis`
+      //    （不存在的路由）；改取项目审计年度、调真路由 `/api/projects/{项目}/auto-data/{source}`
+      const year = options.auditYear?.value ?? null
       if (year == null) {
         // 同一块里后面有 `const { ElMessage } = await import(...)`：这里直接用会落进暂时性死区（ReferenceError）
         ;(await import('element-plus')).ElMessage.warning('未设置审计年度，无法读取序时账分析')
         return
       }
-      const res = await http.get('/api/auto-data/d7_ledger_analysis', {
-        params: { project_id: options.projectId.value, year },
-      })
+      const res = await http.get(d7LedgerAnalysisUrl(options.projectId.value), { params: { year } })
       const data = res.data?.data || res.data || {}
 
       // Fill debit rows
@@ -312,13 +319,8 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
         persistCreditRows()
       }
 
-      // Update TB totals for cross-check
-      if (data.debit_total) {
-        debouncedSave('D7-4-debit-total', { remark: String(data.debit_total) })
-      }
-      if (data.credit_total) {
-        debouncedSave('D7-4-credit-total', { remark: String(data.credit_total) })
-      }
+      // 试算表借 / 贷合计（D7-4-debit-total / credit-total）由公式管理「刷新」按余额表 2205 叶子发生额写，这里不写
+      // （序时账一级码合计与余额表口径不同，两个写入方会互相覆盖）
 
       const { ElMessage } = await import('element-plus')
       ElMessage.success(`已从序时账导入：借方${debitByCounter.length}项，贷方${creditByCounter.length}项`)

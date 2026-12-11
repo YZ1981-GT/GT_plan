@@ -435,6 +435,10 @@ class TierAAnchorBinding:
             from app.services.formula_hub.d4_note_main import note_rows as d4_note_rows
 
             return d4_note_rows(entries, tb_data, self._last_prior_pl)
+        if self.wp_code == "D6" and rule.rule_id == "D6.note.main":  # 账面余额 / 减值准备 / 账面价值六列（d5-d6-d7 §5）
+            from app.services.formula_hub.d6_note_main import note_rows as d6_note_rows
+
+            return d6_note_rows(entries, tb_data)
         return rows
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
@@ -449,6 +453,10 @@ class TierAAnchorBinding:
             from app.services.formula_hub.d4_note_main import warnings as d4_warnings
 
             return d4_warnings(entries, self._last_tb_data, self._last_prior_pl)
+        if self.wp_code == "D6":
+            from app.services.formula_hub.d6_note_main import warnings as d6_warnings
+
+            return d6_warnings(entries, self._last_tb_data)
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
@@ -470,13 +478,14 @@ async def _load_template_type(db: Any, project_id: UUID) -> str | None:
 
 
 #: 附注主表要、锚点公式不引用的科目（取试算表时一并取）
-_NOTE_EXTRA_CODES: dict[str, tuple[str, ...]] = {"D4": ("6401", "6402")}
+_NOTE_EXTRA_CODES: dict[str, tuple[str, ...]] = {"D4": ("6401", "6402"), "D6": ("1142", "1231-05")}
 
 #: 附注主表读公式中枢审定表模型的科目：``{底稿: (规则 id, 取数模块)}``；模块提供 ``note_rows(entries, tb_rows)`` /
 #: ``warnings(entries, tb_rows)``（模型不完整或与试算表对不上时改取试算表并点名原因）
 _HUB_NOTE_MAIN: dict[str, tuple[str, str]] = {
     "D2": ("D2.note.main", "app.services.formula_hub.d2_note_main"),
     "D3": ("D3.note.main", "app.services.formula_hub.d3_note_main"),
+    "D7": ("D7.note.main", "app.services.formula_hub.d7_note_main"),
 }
 
 #: 有附注推送规则的 Tier A 科目及其派生名

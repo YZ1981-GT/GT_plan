@@ -79,13 +79,6 @@
               <el-tooltip v-if="row.isFromCrossSheet" content="跨sheet自动取数" placement="top">
                 <el-icon style="margin-left:4px;color:#409eff"><InfoFilled /></el-icon>
               </el-tooltip>
-              <el-tag
-                v-if="row.isFourTableSeed"
-                size="small"
-                type="success"
-                effect="plain"
-                style="margin-left:4px"
-              >自动取数</el-tag>
             </span>
           </template>
         </el-table-column>
@@ -94,7 +87,7 @@
         <el-table-column label="期初未审" width="120" align="right">
           <template #default="{ row }">
             <el-input-number
-              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic'"
+              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic' && !row.detailDriven"
               :model-value="row.priorUnadjusted"
               :controls="false"
               size="small"
@@ -102,16 +95,6 @@
               @change="(v: number | undefined) => updateCell(block.blockKey, row.rowKey, 'priorUnadjusted', v ?? 0)"
             />
             <span v-else :class="amtCellClass(row)">{{ fmtAmount(row.priorUnadjusted) }}</span>
-            <!--
-              逐格四态覆盖徽标（Task 20）。block3（净值）是纯公式区、composable 不产生
-              cellOverrides ⇒ 本组件自动不渲染，无需按 blockKey 加 v-if。
-            -->
-            <DerivedCellOverrideBadge
-              :overrides="row.cellOverrides"
-              field="priorUnadjusted"
-              :readonly="isReadonly"
-              @restore="restoreDerivedValue(block.blockKey, row.rowKey, 'priorUnadjusted')"
-            />
           </template>
         </el-table-column>
 
@@ -119,7 +102,7 @@
         <el-table-column label="AJE" width="100" align="right">
           <template #default="{ row }">
             <el-input-number
-              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic'"
+              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic' && !row.detailDriven"
               :model-value="row.priorAje"
               :controls="false"
               size="small"
@@ -134,7 +117,7 @@
         <el-table-column label="RJE" width="100" align="right">
           <template #default="{ row }">
             <el-input-number
-              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic'"
+              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic' && !row.detailDriven"
               :model-value="row.priorRje"
               :controls="false"
               size="small"
@@ -177,7 +160,7 @@
         <el-table-column label="AJE" width="100" align="right">
           <template #default="{ row }">
             <el-input-number
-              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic'"
+              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic' && !row.detailDriven"
               :model-value="row.currentAje"
               :controls="false"
               size="small"
@@ -192,7 +175,7 @@
         <el-table-column label="RJE" width="100" align="right">
           <template #default="{ row }">
             <el-input-number
-              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic'"
+              v-if="row.isEditable && !isReadonly && row.rowType === 'dynamic' && !row.detailDriven"
               :model-value="row.currentRje"
               :controls="false"
               size="small"
@@ -241,7 +224,7 @@
         <el-table-column v-if="block.blockKey !== 'block3' && !isReadonly" label="" width="60" align="center" fixed="right">
           <template #default="{ row }">
             <el-button
-              v-if="row.rowType === 'dynamic'"
+              v-if="row.rowType === 'dynamic' && !row.detailDriven"
               type="danger"
               text
               size="small"
@@ -391,7 +374,7 @@
  */
 import { ref, computed, inject, toRef, type Ref } from 'vue'
 import { InfoFilled, Download } from '@element-plus/icons-vue'
-import { useD6Adjudication, type AdjudicationBlock, type AdjudicationRow, type AdjudicationPrefillRow } from '../composables/useD6Adjudication'
+import { useD6Adjudication, type AdjudicationBlock, type AdjudicationRow } from '../composables/useD6Adjudication'
 import DerivedCellOverrideBadge from '../shared/DerivedCellOverrideBadge.vue'
 import { useD6AiGenerate } from '../composables/useD6AiGenerate'
 import { isChangeRateExceeding } from '../composables/useD6FormulaEngine'
@@ -420,8 +403,6 @@ const props = defineProps<{
   saveImmediate: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   crossSheet: ReturnType<typeof useD6CrossSheet>
-  /** 四表库审定表预填（render 的 html_data.adjudication_prefill；灰度关/已填时为空）。 */
-  adjudicationPrefill?: AdjudicationPrefillRow[]
   /**
    * render 下发的本 sheet `html_data`（含 `tb_source_codes` / `parent_check`）。
    *
@@ -436,7 +417,6 @@ const props = defineProps<{
 }>()
 
 const allResponsesRef = toRef(props, 'allResponses') as unknown as Ref<Map<string, ChecklistResponse>>
-const adjudicationPrefillRef = toRef(props, 'adjudicationPrefill') as unknown as Ref<AdjudicationPrefillRow[] | undefined>
 
 // ─── Inject ──────────────────────────────────────────────────────────────────
 
@@ -462,7 +442,7 @@ const {
   saveImmediate: props.saveImmediate,
   debouncedSave: props.debouncedSave,
   crossSheet: props.crossSheet,
-  adjudicationPrefill: adjudicationPrefillRef,
+  isReadonly: toRef(props, 'isReadonly'),
 })
 
 const { generateAndConfirm, aiAvailable, loading: aiLoading } = useD6AiGenerate(toRef(props, 'wpId'))
@@ -475,7 +455,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
 const bringInRows = computed(() => {
   const block1 = blocks.value.find((b) => b.blockKey === 'block1')
   return (block1?.rows ?? [])
-    .filter((r) => r.rowType === 'dynamic' && r.isEditable)
+    .filter((r) => r.rowType === 'dynamic' && r.isEditable && !r.detailDriven)
     .map((r) => ({ rowKey: r.rowKey, name: r.label, aje: r.currentAje, rje: r.currentRje }))
 })
 const {

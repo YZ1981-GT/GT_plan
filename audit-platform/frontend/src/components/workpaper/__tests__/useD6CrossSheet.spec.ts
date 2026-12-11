@@ -10,7 +10,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
+import { ref } from 'vue'
 import { parseNum, calcSubtotal, calcBlockTotal, calcNetValue } from '../composables/useD6FormulaEngine'
+import { useD6CrossSheet } from '../composables/useD6CrossSheet'
 
 // ─── Property 5: 按分类聚合正确性 ─────────────────────────────────────────────
 // **Validates: Requirements 3.1, 3.2, 5.5, 5.6**
@@ -148,5 +150,48 @@ describe('Feature: d6-contract-assets, Property 12: 三区块交叉验证（净�
       ),
       { numRuns: 100 },
     )
+  })
+})
+
+// ─── 真实 composable：各下游都从审定表模型派生（spec d5-d6-d7-formula-hub-linkage §5）────────────
+
+describe('useD6CrossSheet 读审定表模型（与 D6-1 页面同一口径）', () => {
+  function cs(extra: Record<string, string> = {}) {
+    const J = JSON.stringify
+    const entries: Record<string, string> = {
+      'D6-2-rows': J([
+        { contractType: '工程施工', priorUnadjusted: 50, endUnadjusted: 100, endAje: 10, endAudited: 999 },
+        { contractType: '', endUnadjusted: 40, endAudited: 999 },
+      ]),
+      'D6-3-rows': J([{ category: 'single', endUnadjusted: 20, priorUnadjusted: 5, endAudited: 999 }]),
+      'D6-4-rows': J([{ debitAmount: 777, creditAmount: 666 }]),
+      'D6-1-adj-block1-deduction-currentUnadjusted': '30',
+      ...extra,
+    }
+    const map = new Map(Object.entries(entries).map(([k, v]) => [k, { item_id: k, conclusion: null, remark: v }]))
+    return useD6CrossSheet({ allResponses: ref(map) as any })
+  }
+
+  it('原值 / 坏账按 未审 + 调整 分列（不读明细「审定」列、不叠加 D6-4）', () => {
+    const c = cs()
+    expect(c.originalValueAggregation.value).toEqual({ 工程施工: { prior: 50, current: 110 }, 其他: { prior: 0, current: 40 } })
+    expect(c.impairmentAggregation.value).toEqual({ single: { prior: 5, current: 20 } })
+    expect(c.blockTotals.value.block1).toEqual({ subtotal: 150, deduction: 30, total: 120 })
+    expect(c.blockTotals.value.block3.total).toBe(100)
+    expect('adjustmentTotals' in c).toBe(false)
+  })
+
+  it('附注 (1) 合同资产情况按净值行键给出原值 / 减值（原先读不存在的 classificationRows ⇒ 恒空）', () => {
+    const rows = cs().adjudicationForDisclosure.value.classificationRows
+    expect(rows).toEqual([
+      { label: '工程施工', endOriginal: 110, endImpairment: 0, priorOriginal: 50, priorImpairment: 0 },
+      { label: '其他', endOriginal: 40, endImpairment: 0, priorOriginal: 0, priorImpairment: 0 },
+      { label: '按单项评估计提', endOriginal: 0, endImpairment: 20, priorOriginal: 0, priorImpairment: 5 },
+    ])
+  })
+
+  it('ECL 差异与坏账区小计比（不再按明细审定列）', () => {
+    const c = cs({ 'D6-8-single-rows': JSON.stringify([{ expectedProvision: 26 }]) })
+    expect(c.eclVsImpairmentDiff.value).toEqual({ diff: 6, isSignificant: true })
   })
 })

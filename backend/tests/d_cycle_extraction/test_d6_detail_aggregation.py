@@ -35,7 +35,10 @@ _FRONTEND_D6 = (
     Path(__file__).resolve().parents[3]
     / "audit-platform/frontend/src/components/workpaper/composables/useD6Detail.ts"
 )
-_RECORD_KEYS = {"rowId", "seqNo", "contractName", "customerName", "priorUnadjusted", "source_kind"}
+_BASE_KEYS = {"rowId", "seqNo", "contractName", "customerName", "priorUnadjusted", "source_kind"}
+#: 借 / 贷发生也是录入列（spec d5-d6-d7-formula-hub-linkage C6：导入行与四表一致，统一刷新才按种子跟随）；
+#: 只有带借贷的 `AuxEntry`（导入端点归集）才写，旧三元组没有这两项
+_RECORD_KEYS = _BASE_KEYS | {"debitAmount", "creditAmount"}
 
 
 def _seq_factory():
@@ -90,7 +93,7 @@ def test_build_rows_only_record_columns():
     """行键 = 录入列；不含账龄列与派生列（Property 4 / 红基线 ④ 不伪造账龄）。"""
     rows = build_d6_detail_rows_from_aux([("c", 1.0, 2.0)], row_id_factory=_seq_factory())
     keys = set(rows[0].keys())
-    assert keys == _RECORD_KEYS
+    assert keys == _BASE_KEYS
     assert not [k for k in keys if k.startswith(("agePrior", "ageEnd", "receivable"))]
     fields, derived = _frontend_detail_row_fields()
     assert {"priorAudited", "endUnadjusted", "endAudited"} <= derived, "前端派生列标注变了"

@@ -79,7 +79,10 @@ NORMALIZERS = {"fa_category": normalize_fa_category, "identity": lambda v: str(v
 HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1",
                             "d2_adjudication": "app.services.formula_hub.linkage_d2:link_d2",
                             "d3_adjudication": "app.services.formula_hub.linkage_d3:link_d3",
-                            "d4_adjudication": "app.services.formula_hub.linkage_d4:link_d4"}
+                            "d4_adjudication": "app.services.formula_hub.linkage_d4:link_d4",
+                            "d5_adjudication": "app.services.formula_hub.linkage_d5:link_d5",
+                            "d6_adjudication": "app.services.formula_hub.linkage_d6:link_d6",
+                            "d7_adjudication": "app.services.formula_hub.linkage_d7:link_d7"}
 
 
 def detail_items(entry: Mapping[str, Any]) -> list[str]:
@@ -475,7 +478,8 @@ async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], 
 
 #: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
 ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122", "1231-02"), "D3": ("2203",),
-                                                 "D4": ("6001", "6051")}
+                                                 "D4": ("6001", "6051"), "D5": ("1124",),
+                                                 "D6": ("1141", "1142", "1231-05"), "D7": ("2205",)}
 
 
 def adjustment_linked() -> dict[str, tuple[str, ...]]:

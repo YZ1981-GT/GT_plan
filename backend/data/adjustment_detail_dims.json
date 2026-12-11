@@ -293,25 +293,34 @@
    "label": "应收款项融资",
    "dims": [
     {
-     "key": "category",
-     "label": "票据种类",
+     "key": "counterparty",
+     "label": "明细项目 / 往来单位",
      "sources": [
       {
-       "type": "fixed",
-       "options": [
-        "银行承兑汇票",
-        "商业承兑汇票",
-        "财务公司承兑汇票"
-       ]
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D5-2-rows",
+       "field": "itemName"
       }
      ]
     },
     {
-     "key": "counterparty",
-     "label": "出票人 / 客户",
+     "key": "category",
+     "label": "类别",
      "sources": [
       {
-       "type": "aux"
+       "type": "fixed",
+       "options": [
+        "应收票据",
+        "应收账款"
+       ]
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D5-2-rows",
+       "field": "category"
       }
      ]
     }
@@ -331,29 +340,74 @@
       },
       {
        "type": "wp_rows",
-       "item_id": "D6-3-rows",
+       "item_id": "D6-2-rows",
        "field": "customerName"
       }
      ]
     },
     {
-     "key": "item",
-     "label": "合同",
-     "sources": []
+     "key": "category",
+     "label": "合同类型",
+     "sources": [
+      {
+       "type": "wp_rows",
+       "item_id": "D6-2-rows",
+       "field": "contractType"
+      }
+     ]
     }
    ]
   },
   {
    "prefix": "1231-05",
    "wp_code": "D6",
+   "label": "坏账准备-合同资产",
+   "dims": [
+    {
+     "key": "counterparty",
+     "label": "项目（单项计提）",
+     "sources": [
+      {
+       "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D6-3-rows",
+       "field": "itemName"
+      }
+     ]
+    },
+    {
+     "key": "classification",
+     "label": "计提方式",
+     "sources": [
+      {
+       "type": "fixed",
+       "options": [
+        "单项计提",
+        "组合计提"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "prefix": "1142",
+   "wp_code": "D6",
    "label": "合同资产减值准备",
    "dims": [
     {
      "key": "counterparty",
-     "label": "客户",
+     "label": "项目（单项计提）",
      "sources": [
       {
        "type": "aux"
+      },
+      {
+       "type": "wp_rows",
+       "item_id": "D6-3-rows",
+       "field": "itemName"
       }
      ]
     },
@@ -379,7 +433,7 @@
    "dims": [
     {
      "key": "counterparty",
-     "label": "客户",
+     "label": "单位",
      "sources": [
       {
        "type": "aux"
@@ -387,7 +441,7 @@
       {
        "type": "wp_rows",
        "item_id": "D7-2-rows",
-       "field": "customerName"
+       "field": "companyName"
       }
      ]
     },
@@ -396,9 +450,18 @@
      "label": "款项性质",
      "sources": [
       {
+       "type": "fixed",
+       "options": [
+        "预收货款",
+        "开发项目预收款",
+        "预收工程款",
+        "其他"
+       ]
+      },
+      {
        "type": "wp_rows",
        "item_id": "D7-2-rows",
-       "field": "nature"
+       "field": "natureType"
       }
      ]
     },

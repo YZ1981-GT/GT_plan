@@ -26,11 +26,15 @@ import type { ChecklistResponse } from '../useD7FormData'
 const J = JSON.stringify
 const RESPONSES = [
   { item_id: 'D7-2-rows', remark: J([
-    { rowId: 'r1', natureType: '预收货款', endAudited: 300, priorAudited: 200, agingAudited: { within1: 300 } },
-    { rowId: 'r2', natureType: '预收工程款', endAudited: 150, priorAudited: 50, agingAudited: { y1to2: 150 } },
+    // 审定 = 未审 + 调整（披露表读 D7-1 审定表模型：未审取期末未审余额、调整取账项 / 重分类调整）
+    { rowId: 'r1', natureType: '预收货款', endUnadjusted: 280, endAje: 20, endAudited: 300, priorUnadjusted: 200,
+      priorAudited: 200, agingAudited: { within1: 300 } },
+    { rowId: 'r2', natureType: '预收工程款', endUnadjusted: 150, endAudited: 150, priorUnadjusted: 50, priorAudited: 50,
+      agingAudited: { y1to2: 150 } },
   ]), conclusion: null },
-  { item_id: 'D7-1-adj-nature-non-current-deduction-currentAudited', remark: '50', conclusion: null },
-  { item_id: 'D7-1-adj-nature-non-current-deduction-priorAudited', remark: '20', conclusion: null },
+  // 扣减行审定 = 手工未审 + 调整（原先读的 `…-currentAudited` 没有写入方）
+  { item_id: 'D7-1-adj-nature-non-current-deduction-currentUnadjusted', remark: '50', conclusion: null },
+  { item_id: 'D7-1-adj-nature-non-current-deduction-priorUnadjusted', remark: '20', conclusion: null },
   { item_id: 'D7-5-rows', remark: J([{ customerName: '甲公司', endBalance: 120, reason: '项目未完工' }]), conclusion: null },
   { item_id: 'D7-note-listed-section3-rows', remark: J([{ rowId: 'c1', label: '合同变更', prior: 10, current: 90 }]), conclusion: null },
   { item_id: 'D7-note-soe-section2-rows', remark: J([{ rowId: 's1', label: '国企变动', prior: 0, current: 60 }]), conclusion: null },

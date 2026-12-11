@@ -210,80 +210,21 @@ describe('Property 11: 历史扁平账龄迁移', () => {
   })
 })
 
-// ─── Property 12: 调整分录按性质/账龄双分组派生（缺省归"其他"） ──────────────
+// ─── Property 12 / 13（已退役）：D7-3 调整分录汇总表不再是 D7-1 调整的来源 ─────────────
+// 原 `adjustmentTotals` 把 D7-3 行按「借方 > 0 记 AJE、否则 RJE」双分组喂给 D7-1 ⇒ 未审取明细审定后再加一遍、借贷当成
+// 调整类型（spec d5-d6-d7-formula-hub-linkage C5）。D7-1 调整现取 D7-2 明细（已审批调整由公式管理带入）。
 
-describe('Property 12: 调整分录双分组派生', () => {
-  /** Feature: d7-contract-liabilities-enhancement, Property 12: 调整分录按性质/账龄双分组派生 */
-  it('byNature / byAging 分组累加正确；缺省性质归 other；Σ byNature.aje === totalAje', () => {
-    const segments = PRESET_SEGMENTS.THREE_YEAR
-    fc.assert(
-      fc.property(
-        fc.array(fc.record({
-          natureType: fc.constantFrom('预收货款', '开发项目预收款', '预收工程款', '其他', ''),
-          agingBand: fc.constantFrom('within1', 'y1to2', 'y2to3', 'over3', ''),
-          debitAmount: finiteFloat(0, 1e6),
-          creditAmount: finiteFloat(0, 1e6),
-        }), { minLength: 0, maxLength: 20 }),
-        (adjRows) => {
-          const cs = useD7CrossSheet({
-            allResponses: ref(makeMap({ 'D7-3-rows': JSON.stringify(adjRows) })),
-            segments: ref(segments),
-          })
-          const totals = cs.adjustmentTotals.value
-
-          // Σ byNature.aje === totalAje（每行必归入某性质）
-          const sumNatureAje = Object.values(totals.byNature).reduce((s, v) => s + v.aje, 0)
-          const sumNatureRje = Object.values(totals.byNature).reduce((s, v) => s + v.rje, 0)
-          expect(Math.abs(sumNatureAje - totals.totalAje)).toBeLessThan(1e-3)
-          expect(Math.abs(sumNatureRje - totals.totalRje)).toBeLessThan(1e-3)
-
-          // 手工对照：debit>0 → AJE，否则 credit → RJE
-          let expectAje = 0, expectRje = 0
-          let expectOtherAje = 0
-          for (const r of adjRows) {
-            const isAje = r.debitAmount > 0
-            const amt = isAje ? r.debitAmount : r.creditAmount
-            if (amt === 0) continue
-            if (isAje) {
-              expectAje += amt
-              const nk = ['预收货款', '开发项目预收款', '预收工程款', '其他'].includes(r.natureType) ? r.natureType : ''
-              if (nk === '' || nk === '其他') expectOtherAje += amt
-            } else {
-              expectRje += amt
-            }
-          }
-          expect(Math.abs(totals.totalAje - expectAje)).toBeLessThan(1e-3)
-          expect(Math.abs(totals.totalRje - expectRje)).toBeLessThan(1e-3)
-          expect(Math.abs(totals.byNature.other.aje - expectOtherAje)).toBeLessThan(1e-3)
-        },
-      ),
-      { numRuns: 100 },
-    )
-  })
-})
-
-// ─── Property 13: computed 幂等，不随重算放大；删除后减少 ──────────────────────
-
-describe('Property 13: 调整数 computed 幂等', () => {
-  /** Feature: d7-contract-liabilities-enhancement, Property 13: computed 幂等不放大 + 删除减少 */
-  it('重复读取结果恒等；删除一行后对应分组恰减该行贡献', () => {
-    const segments = PRESET_SEGMENTS.THREE_YEAR
-    const rows = [
-      { natureType: '预收货款', agingBand: 'within1', debitAmount: 100, creditAmount: 0 },
-      { natureType: '预收货款', agingBand: 'within1', debitAmount: 50, creditAmount: 0 },
-    ]
-    const allResponses = ref(makeMap({ 'D7-3-rows': JSON.stringify(rows) }))
-    const cs = useD7CrossSheet({ allResponses, segments: ref(segments) })
-
-    const first = cs.adjustmentTotals.value.byNature.revenue.aje
-    const second = cs.adjustmentTotals.value.byNature.revenue.aje
-    expect(first).toBe(second)   // 幂等
-    expect(first).toBe(150)
-
-    // 删除第二行
-    allResponses.value = makeMap({ 'D7-3-rows': JSON.stringify([rows[0]]) })
-    expect(cs.adjustmentTotals.value.byNature.revenue.aje).toBe(100)  // 恰减 50
-    expect(cs.adjustmentTotals.value.byAging.within1.aje).toBe(100)
+describe('D7-3 不再喂 D7-1 / 附注', () => {
+  it('D7-3 有行时附注按性质审定数只看 D7-2', () => {
+    const cs = useD7CrossSheet({
+      allResponses: ref(makeMap({
+        'D7-2-rows': JSON.stringify([{ natureType: '预收货款', endUnadjusted: 300, endAje: 20, endAudited: 320 }]),
+        'D7-3-rows': JSON.stringify([{ natureType: '预收货款', debitAmount: 100, creditAmount: 0 }]),
+      })),
+      segments: ref(PRESET_SEGMENTS.THREE_YEAR),
+    })
+    expect('adjustmentTotals' in cs).toBe(false)
+    expect(cs.adjudicationForDisclosure.value.natureRows[0]).toEqual({ label: '预收货款', prior: 0, current: 320 })
   })
 })
 
@@ -537,19 +478,18 @@ describe('单元测试 — useD7Adjudication 已移除事件累加器', () => {
     expect((adjud as any).onAdjustmentCreated).toBeUndefined()
   })
 
-  it('性质行调整数派生自 adjustmentTotals.byNature；重复读取幂等（不累加放大）', () => {
+  it('性质行调整数取 D7-2 明细（D7-3 汇总表不参与）；重复读取幂等（不累加放大）', () => {
+    // spec d5-d6-d7-formula-hub-linkage C5：原先调整取 D7-3（借方当 AJE、贷方当 RJE），未审又取明细审定 ⇒ 双计
     const adjRows = [
       { rowId: 'e1', debitAmount: 200, creditAmount: 0, natureType: '预收货款', agingBand: 'within1' },
-      { rowId: 'e2', debitAmount: 0, creditAmount: 80, natureType: '预收货款', agingBand: 'within1' },
     ]
-    const { adjud } = buildAdjudication([], PRESET_SEGMENTS.THREE_YEAR, {
+    const detail = [{ rowId: 'd1', natureType: '预收货款', endUnadjusted: 1000, endAje: 200, endRje: -80, endAudited: 1120 }]
+    const { adjud } = buildAdjudication(detail, PRESET_SEGMENTS.THREE_YEAR, {
       'D7-3-rows': JSON.stringify(adjRows),
     })
     const revenue = adjud.natureRows.value.find(r => r.rowKey === 'revenue')!
-    // AJE=200, RJE=80（派生，不累加）
-    expect(revenue.currentAje).toBe(200)
-    expect(revenue.currentRje).toBe(80)
-    // 重复读取恒等
+    expect([revenue.currentUnadjusted, revenue.currentAje, revenue.currentRje, revenue.currentAudited])
+      .toEqual([1000, 200, -80, 1120])
     expect(adjud.natureRows.value.find(r => r.rowKey === 'revenue')!.currentAje).toBe(200)
   })
 })

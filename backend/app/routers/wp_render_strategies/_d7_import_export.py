@@ -639,6 +639,10 @@ async def d7_import_aux_balance(
             "relatedPartyType": "非关联方",
             "natureType": "预收货款",
             "priorUnadjusted": entry.opening,
+            # 借 / 贷发生也写（与 D2 / D3 端点一致）：导入行与四表一致 ⇒ 公式管理统一刷新时按种子跟随四表
+            # （spec d5-d6-d7-formula-hub-linkage C6；原先只写期初 ⇒ 与四表不一致、永远按手工处理）
+            "debitAmount": entry.debit,
+            "creditAmount": entry.credit,
             "agingPrior": dict(aging_skeleton["agingPrior"]),
             "agingAudited": dict(aging_skeleton["agingAudited"]),
             "source_kind": "aux_balance_import",

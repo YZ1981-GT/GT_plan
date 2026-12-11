@@ -1958,6 +1958,7 @@ declare module 'vue' {
     LineagePanel: typeof import('./components/deliverable/LineagePanel.vue')['default']
     LinkageBadge: typeof import('./components/LinkageBadge.vue')['default']
     LinkagePopover: typeof import('./components/LinkagePopover.vue')['default']
+    LinkagePushNoticeAlert: typeof import('./components/workpaper/LinkagePushNoticeAlert.vue')['default']
     LinkageStatusBar: typeof import('./components/common/LinkageStatusBar.vue')['default']
     LinkageTraceDrawer: typeof import('./components/common/LinkageTraceDrawer.vue')['default']
     LlmReasoningPanel: typeof import('./components/workpaper/LlmReasoningPanel.vue')['default']

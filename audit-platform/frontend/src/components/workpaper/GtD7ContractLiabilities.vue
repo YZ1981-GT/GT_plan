@@ -5,6 +5,7 @@
     </div>
 
     <template v-else>
+      <LinkagePushNoticeAlert :notice="pushNotice" test-id="d7-push-notice" />
       <div v-if="showModeToolbar" class="d7-mode-toolbar">
         <el-segmented v-if="d7CEntrySync.presentation.value.showModeSwitch" v-model="renderMode" :options="renderModeOptions" size="small" :disabled="isD7DetailSheet && syncBusy" />
         <el-tag v-if="!isD7DetailSheet && !dualMode.ooAvailable.value" size="small" type="warning">OO不可用</el-tag>
@@ -33,7 +34,8 @@
         @fallback="onOoFallback"
       />
 
-      <template v-else>
+      <!-- epoch：载入最新数据后各页重新从数据读一次（各页大多在挂载时把行解析成本地状态） -->
+      <div v-else :key="pushNotice.epoch.value" class="d7-tab-body">
         <D7TabIndex
           v-if="currentSheet === 'D7' || currentSheet === 'skip'"
           :wp-id="props.wpId"
@@ -158,7 +160,7 @@
           :is-readonly="isReadonly"
           :available-sheets="availableSheets"
         />
-      </template>
+      </div>
     </template>
 
     <GtWpReviewRail
@@ -174,9 +176,11 @@
 /**
  * GtD7ContractLiabilities.vue — D7 合同负债底稿主入口（比照 D5）
  */
-import { ref, computed, onMounted, provide, toRef, inject, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, provide, toRef, inject, defineAsyncComponent, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useD7FormData } from './composables/useD7FormData'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
+import LinkagePushNoticeAlert from './LinkagePushNoticeAlert.vue'
 import { useD7CrossSheet } from './composables/useD7CrossSheet'
 import { useD7EntryDualMode, type D7RenderMode } from './composables/useD7EntryDualMode'
 import { resolveD7SheetCode } from './composables/useD7SheetRouting'
@@ -227,6 +231,11 @@ const emit = defineEmits<{
 const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 
+const formData = useD7FormData({
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+  htmlData: toRef(props, 'htmlData'),
+})
 const {
   allResponses,
   isLoading,
@@ -235,11 +244,20 @@ const {
   debouncedSave,
   saveBatch,
   flushPendingSave,
-} = useD7FormData({
-  wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
-  htmlData: toRef(props, 'htmlData'),
+} = formData
+
+// 后台更新本底稿（formula.pushed：公式中枢关联 / 已审批调整带入 / D7-2 跟随四表）与保存版本冲突：提示 + 只重载被改的条目
+// （spec d5-d6-d7-formula-hub-linkage R5；与 D2 / D3 同一套 useLinkagePushNotice）
+const pushNotice = useLinkagePushNotice({
+  projectId: toRef(props, 'projectId'), wpId: toRef(props, 'wpId'), itemPrefix: 'D7-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
 })
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
+onBeforeUnmount(() => pushNotice.close())
 
 // 项目账龄配置段（subject='D7', 2-period）供跨表账龄聚合按段进行
 const { segments: d7AgingSegments } = useAgingConfig(toRef(props, 'projectId'), 'D7')
@@ -350,7 +368,7 @@ const syncBridge = useWorkpaperSyncBridge({
   sheetKey: syncSheetKey,
   capability: capabilityForEntry(D7_SYNC_ENTRY_ID),
   flushHtml: async () => {
-    flushPendingSave()
+    await flushPendingSave()
     const snap = await readStoreProjection({
       projectId: props.projectId,
       wpId: props.wpId,

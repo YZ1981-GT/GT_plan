@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **826** = 活跃 **6** + 已归档 **820**；
+> **统计**：全部 spec **827** = 活跃 **7** + 已归档 **820**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,11 +16,11 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 55 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 56 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 128 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 32 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 105 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 491 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 492 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 26 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -31,7 +31,7 @@
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（55 个）
+## 公式管理 / 公式推送 / 取数链（56 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -69,6 +69,7 @@
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 🟢活跃 | [`d3-d4-formula-hub-linkage`](d3-d4-formula-hub-linkage/requirements.md) ⧉cycle | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 🟢活跃 | [`d5-d6-d7-formula-hub-linkage`](d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 38/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
@@ -383,7 +384,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（491 个）
+## A~S 循环底稿业务（科目/程序/检查表）（492 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -562,6 +563,7 @@
 | 📦已归档 | [`d4-operating-revenue`](_archive/05-business-features/d4-operating-revenue/requirements.md) | 85/85 | Requirements Document: D4 营业收入底稿专属HTML精美组件 |
 | 📦已归档 | [`d4-price-analysis-writeback-linkage`](_archive/14-d4-bidirectional-writeback/d4-price-analysis-writeback-linkage/requirements.md) ⧉cycle | 9/10 | Requirements — D4 价格分析双向回写联动（D4-10/11）+ 行同步回写死代码修复 |
 | 📦已归档 | [`d4-revenue-matrix-bidirectional`](_archive/14-d4-bidirectional-writeback/d4-revenue-matrix-bidirectional/requirements.md) ⧉cycle | 13/14 | Requirements Document |
+| 🟢活跃 | [`d5-d6-d7-formula-hub-linkage`](d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
 | 📦已归档 | [`d5-enhancement-polish`](_archive/05-business-features/d5-enhancement-polish/requirements.md) | 15/15 | Requirements: D5 应收款项融资底稿增强打磨 |
 | 📦已归档 | [`d5-receivables-financing`](_archive/05-business-features/d5-receivables-financing/requirements.md) | 58/58 | Requirements Document: D5 应收款项融资底稿专属HTML精美组件 |
 | 📦已归档 | [`d567-sync-coverage-via-row-table-engine`](_archive/17-2026-10-03-verified-batch/d567-sync-coverage-via-row-table-engine/requirements.md) ⧉cycle | 23/23 | Requirements Document |

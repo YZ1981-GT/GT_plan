@@ -31,6 +31,27 @@
       "audited_items": []
     },
     {
+      "wp_code": "D5",
+      "_source": "前端 d5AdjudicationModel.readD5AdjudicationModel（D5-1 应收票据 / 应收账款行读时由 D5-2 D5-2-rows 按类别 SUMIF C/D/E/L/M/N 现算，OCI 行期末 = 小计审定 − D5-4 公允价值合计）；后端移植于 formula_hub/d5_adjudication.py，夹具 d5_adjudication_parity.json 对拍；关联（formula_hub/linkage_d5.py）只写 D5-2（1124 辅助余额跟随、种子记录 D5-seed-meta；已审批 1124 调整 → 明细行期末账项 / 重分类调整），审定表不写、只记来源",
+      "handler": "d5_adjudication",
+      "detail_items": ["D5-2-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D6",
+      "_source": "前端 d6AdjudicationModel.readD6AdjudicationModel（D6-1 原值区按 D6-2 D6-2-rows 合同类型、坏账区按 D6-3 D6-3-rows 计提方式汇总，净值 = 原值 − 坏账）；后端移植于 formula_hub/d6_adjudication.py，夹具 d6_adjudication_parity.json 对拍；关联（formula_hub/linkage_d6.py）只写 D6-2 / D6-3（1141 辅助余额跟随、种子记录 D6-seed-meta；已审批 1141 → D6-2、1142 / 1231-05 → D6-3），审定表不写、只记来源",
+      "handler": "d6_adjudication",
+      "detail_items": ["D6-2-rows", "D6-3-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D7",
+      "_source": "前端 d7AdjudicationModel.readD7AdjudicationModel（D7-1 按性质由 D7-2 D7-2-rows 按款项性质 SUMIF E/F/G/Q/R/S、按审定账龄求和现算）；后端移植于 formula_hub/d7_adjudication.py，夹具 d7_adjudication_parity.json 对拍；关联（formula_hub/linkage_d7.py）只写 D7-2（2205 辅助余额跟随、种子记录 D7-seed-meta；已审批 2205 调整 → 单位行期末账项 / 重分类调整）与 D7-4 试算表借贷合计，审定表不写、只记来源",
+      "handler": "d7_adjudication",
+      "detail_items": ["D7-2-rows"],
+      "audited_items": []
+    },
+    {
       "wp_code": "H1",
       "_source": "前端 useH1Adjudication（H1-1-cost/dep/impair-rows）+ useH1CrossSheet（H1-2-rows 字段）；分类归一同 h1CategoryClassify.normalizeFaCategory",
       "detail": {"item_id": "H1-2-rows", "group_field": "category", "normalizer": "fa_category"},

@@ -1,0 +1,1267 @@
+{
+  "_comment": "vitest d6AdjudicationParity.spec.ts 生成；pytest tests/formula_hub/test_d5_d6_adjudication.py 断言 Python 输出逐值相等",
+  "cases": [
+    {
+      "name": "detail_and_provision",
+      "remarks": {
+        "D6-2-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲\",\"contractType\":\"工程施工\",\"priorUnadjusted\":100,\"priorAje\":5,\"priorRje\":-1,\"priorAudited\":104,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310},{\"rowId\":\"b\",\"customerName\":\"乙\",\"contractType\":\"\",\"priorUnadjusted\":\"50\",\"endUnadjusted\":\"80.5\",\"endAudited\":80.5},{\"rowId\":\"c\",\"customerName\":\"丙\",\"contractType\":\"质量保证金\",\"endUnadjusted\":7,\"endAudited\":7},{\"rowId\":\"d\",\"customerName\":\"丁\",\"contractType\":\"工程施工\",\"endUnadjusted\":\"abc\",\"endAje\":3}]",
+        "D6-3-rows": "[{\"rowId\":\"p1\",\"itemName\":\"甲\",\"category\":\"single\",\"priorUnadjusted\":10,\"endUnadjusted\":12,\"endAje\":2},{\"rowId\":\"p2\",\"itemName\":\"组合\",\"category\":\"group\",\"endUnadjusted\":5,\"endRje\":-1},{\"rowId\":\"p3\",\"itemName\":\"其他\",\"category\":\"xx\",\"endUnadjusted\":1}]",
+        "D6-1-adj-block1-rowKeys": "[\"手工类型\",\"工程施工\"]",
+        "D6-1-adj-block1-手工类型-currentUnadjusted": "9",
+        "D6-1-adj-block1-手工类型-priorAje": "1",
+        "D6-1-adj-block1-工程施工-currentAje": "999",
+        "D6-1-adj-block1-deduction-currentUnadjusted": "4",
+        "D6-1-adj-block2-deduction-currentUnadjusted": "1",
+        "D6-1-tb-amount": "380"
+      },
+      "expected": {
+        "hasDetail": true,
+        "hasProvisionDetail": true,
+        "gross": {
+          "rows": [
+            {
+              "section": "block1",
+              "rowKey": "手工类型",
+              "label": "手工类型",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 1,
+                "rje": 0,
+                "audited": 1
+              },
+              "current": {
+                "unadjusted": 9,
+                "aje": 0,
+                "rje": 0,
+                "audited": 9
+              },
+              "derivedCurrentUnadjusted": null
+            },
+            {
+              "section": "block1",
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 100,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104
+              },
+              "current": {
+                "unadjusted": 300,
+                "aje": 23,
+                "rje": -10,
+                "audited": 313
+              },
+              "derivedCurrentUnadjusted": 300
+            },
+            {
+              "section": "block1",
+              "rowKey": "其他",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5
+            },
+            {
+              "section": "block1",
+              "rowKey": "质量保证金",
+              "label": "质量保证金",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 7,
+                "aje": 0,
+                "rje": 0,
+                "audited": 7
+              },
+              "derivedCurrentUnadjusted": 7
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 6,
+              "rje": -1,
+              "audited": 155
+            },
+            "current": {
+              "unadjusted": 396.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 409.5
+            }
+          },
+          "deduction": {
+            "section": "block1",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 4,
+              "aje": 0,
+              "rje": 0,
+              "audited": 4
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 6,
+              "rje": -1,
+              "audited": 155
+            },
+            "current": {
+              "unadjusted": 392.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 405.5
+            }
+          }
+        },
+        "provision": {
+          "rows": [
+            {
+              "section": "block2",
+              "rowKey": "single",
+              "label": "按单项评估计提",
+              "prior": {
+                "unadjusted": 10,
+                "aje": 0,
+                "rje": 0,
+                "audited": 10
+              },
+              "current": {
+                "unadjusted": 13,
+                "aje": 2,
+                "rje": 0,
+                "audited": 15
+              },
+              "derivedCurrentUnadjusted": 13
+            },
+            {
+              "section": "block2",
+              "rowKey": "group",
+              "label": "按组合评估计提",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 5,
+                "aje": 0,
+                "rje": -1,
+                "audited": 4
+              },
+              "derivedCurrentUnadjusted": 5
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 10,
+              "aje": 0,
+              "rje": 0,
+              "audited": 10
+            },
+            "current": {
+              "unadjusted": 18,
+              "aje": 2,
+              "rje": -1,
+              "audited": 19
+            }
+          },
+          "deduction": {
+            "section": "block2",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 1,
+              "aje": 0,
+              "rje": 0,
+              "audited": 1
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 10,
+              "aje": 0,
+              "rje": 0,
+              "audited": 10
+            },
+            "current": {
+              "unadjusted": 17,
+              "aje": 2,
+              "rje": -1,
+              "audited": 18
+            }
+          }
+        },
+        "net": {
+          "rows": [
+            {
+              "rowKey": "手工类型",
+              "label": "手工类型",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 1,
+                "rje": 0,
+                "audited": 1
+              },
+              "current": {
+                "unadjusted": 9,
+                "aje": 0,
+                "rje": 0,
+                "audited": 9
+              }
+            },
+            {
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 100,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104
+              },
+              "current": {
+                "unadjusted": 300,
+                "aje": 23,
+                "rje": -10,
+                "audited": 313
+              }
+            },
+            {
+              "rowKey": "其他",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              }
+            },
+            {
+              "rowKey": "质量保证金",
+              "label": "质量保证金",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 7,
+                "aje": 0,
+                "rje": 0,
+                "audited": 7
+              }
+            },
+            {
+              "rowKey": "single",
+              "label": "按单项评估计提",
+              "prior": {
+                "unadjusted": -10,
+                "aje": 0,
+                "rje": 0,
+                "audited": -10
+              },
+              "current": {
+                "unadjusted": -13,
+                "aje": -2,
+                "rje": 0,
+                "audited": -15
+              }
+            },
+            {
+              "rowKey": "group",
+              "label": "按组合评估计提",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": -5,
+                "aje": 0,
+                "rje": 1,
+                "audited": -4
+              }
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 140,
+              "aje": 6,
+              "rje": -1,
+              "audited": 145
+            },
+            "current": {
+              "unadjusted": 378.5,
+              "aje": 21,
+              "rje": -9,
+              "audited": 390.5
+            }
+          },
+          "deduction": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 3,
+              "aje": 0,
+              "rje": 0,
+              "audited": 3
+            }
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 140,
+              "aje": 6,
+              "rje": -1,
+              "audited": 145
+            },
+            "current": {
+              "unadjusted": 375.5,
+              "aje": 21,
+              "rje": -9,
+              "audited": 387.5
+            }
+          }
+        },
+        "trialBalance": {
+          "current": 380
+        },
+        "detailTotal": {
+          "endUnadjusted": 387.5,
+          "endAudited": 397.5,
+          "priorUnadjusted": 150,
+          "priorAudited": 104
+        },
+        "provisionTotal": {
+          "endUnadjusted": 18,
+          "endAudited": 0,
+          "priorUnadjusted": 10,
+          "priorAudited": 0
+        }
+      },
+      "gap": null
+    },
+    {
+      "name": "overrides",
+      "remarks": {
+        "D6-2-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲\",\"contractType\":\"工程施工\",\"priorUnadjusted\":100,\"priorAje\":5,\"priorRje\":-1,\"priorAudited\":104,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310},{\"rowId\":\"b\",\"customerName\":\"乙\",\"contractType\":\"\",\"priorUnadjusted\":\"50\",\"endUnadjusted\":\"80.5\",\"endAudited\":80.5},{\"rowId\":\"c\",\"customerName\":\"丙\",\"contractType\":\"质量保证金\",\"endUnadjusted\":7,\"endAudited\":7},{\"rowId\":\"d\",\"customerName\":\"丁\",\"contractType\":\"工程施工\",\"endUnadjusted\":\"abc\",\"endAje\":3}]",
+        "D6-1-adj-block1-工程施工-currentUnadjusted": "305",
+        "D6-1-adj-block1-工程施工-currentUnadjusted-snap": "290",
+        "D6-1-adj-block1-其他-currentUnadjusted": "80.5",
+        "D6-1-adj-block1-其他-currentUnadjusted-snap": "70",
+        "D6-1-adj-block1-质量保证金-currentUnadjusted": "11"
+      },
+      "expected": {
+        "hasDetail": true,
+        "hasProvisionDetail": false,
+        "gross": {
+          "rows": [
+            {
+              "section": "block1",
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 100,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104
+              },
+              "current": {
+                "unadjusted": 305,
+                "aje": 23,
+                "rje": -10,
+                "audited": 318
+              },
+              "derivedCurrentUnadjusted": 300,
+              "override": {
+                "state": "S4",
+                "stored": 305,
+                "snap": 290,
+                "derived": 300
+              }
+            },
+            {
+              "section": "block1",
+              "rowKey": "其他",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5,
+              "override": {
+                "state": "S4",
+                "stored": 80.5,
+                "snap": 70,
+                "derived": 80.5
+              }
+            },
+            {
+              "section": "block1",
+              "rowKey": "质量保证金",
+              "label": "质量保证金",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 11,
+                "aje": 0,
+                "rje": 0,
+                "audited": 11
+              },
+              "derivedCurrentUnadjusted": 7,
+              "override": {
+                "state": "S2",
+                "stored": 11,
+                "snap": 0,
+                "derived": 7
+              }
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154
+            },
+            "current": {
+              "unadjusted": 396.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 409.5
+            }
+          },
+          "deduction": {
+            "section": "block1",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154
+            },
+            "current": {
+              "unadjusted": 396.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 409.5
+            }
+          }
+        },
+        "provision": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "section": "block2",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "net": {
+          "rows": [
+            {
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 100,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104
+              },
+              "current": {
+                "unadjusted": 305,
+                "aje": 23,
+                "rje": -10,
+                "audited": 318
+              }
+            },
+            {
+              "rowKey": "其他",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              }
+            },
+            {
+              "rowKey": "质量保证金",
+              "label": "质量保证金",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 11,
+                "aje": 0,
+                "rje": 0,
+                "audited": 11
+              }
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154
+            },
+            "current": {
+              "unadjusted": 396.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 409.5
+            }
+          },
+          "deduction": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 150,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154
+            },
+            "current": {
+              "unadjusted": 396.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 409.5
+            }
+          }
+        },
+        "trialBalance": {
+          "current": null
+        },
+        "detailTotal": {
+          "endUnadjusted": 387.5,
+          "endAudited": 397.5,
+          "priorUnadjusted": 150,
+          "priorAudited": 104
+        },
+        "provisionTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": null
+    },
+    {
+      "name": "no_detail_manual",
+      "remarks": {
+        "D6-1-adj-block1-rowKeys": "[\"工程施工\"]",
+        "D6-1-adj-block1-工程施工-priorUnadjusted": "7",
+        "D6-1-adj-block1-工程施工-currentUnadjusted": "40",
+        "D6-1-adj-block2-rowKeys": "[\"single\", 3]",
+        "D6-1-adj-block2-single-currentUnadjusted": "2"
+      },
+      "expected": {
+        "hasDetail": false,
+        "hasProvisionDetail": false,
+        "gross": {
+          "rows": [
+            {
+              "section": "block1",
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 7,
+                "aje": 0,
+                "rje": 0,
+                "audited": 7
+              },
+              "current": {
+                "unadjusted": 40,
+                "aje": 0,
+                "rje": 0,
+                "audited": 40
+              },
+              "derivedCurrentUnadjusted": null
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 40,
+              "aje": 0,
+              "rje": 0,
+              "audited": 40
+            }
+          },
+          "deduction": {
+            "section": "block1",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 40,
+              "aje": 0,
+              "rje": 0,
+              "audited": 40
+            }
+          }
+        },
+        "provision": {
+          "rows": [
+            {
+              "section": "block2",
+              "rowKey": "single",
+              "label": "按单项评估计提",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 2,
+                "aje": 0,
+                "rje": 0,
+                "audited": 2
+              },
+              "derivedCurrentUnadjusted": null
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 2,
+              "aje": 0,
+              "rje": 0,
+              "audited": 2
+            }
+          },
+          "deduction": {
+            "section": "block2",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 2,
+              "aje": 0,
+              "rje": 0,
+              "audited": 2
+            }
+          }
+        },
+        "net": {
+          "rows": [
+            {
+              "rowKey": "工程施工",
+              "label": "工程施工",
+              "prior": {
+                "unadjusted": 7,
+                "aje": 0,
+                "rje": 0,
+                "audited": 7
+              },
+              "current": {
+                "unadjusted": 40,
+                "aje": 0,
+                "rje": 0,
+                "audited": 40
+              }
+            },
+            {
+              "rowKey": "single",
+              "label": "按单项评估计提",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": -2,
+                "aje": 0,
+                "rje": 0,
+                "audited": -2
+              }
+            }
+          ],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 38,
+              "aje": 0,
+              "rje": 0,
+              "audited": 38
+            }
+          },
+          "deduction": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 38,
+              "aje": 0,
+              "rje": 0,
+              "audited": 38
+            }
+          }
+        },
+        "trialBalance": {
+          "current": null
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "provisionTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D6-2 明细表还没有行"
+    },
+    {
+      "name": "empty",
+      "remarks": {},
+      "expected": {
+        "hasDetail": false,
+        "hasProvisionDetail": false,
+        "gross": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "section": "block1",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "provision": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "section": "block2",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "net": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "trialBalance": {
+          "current": null
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "provisionTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D6-2 明细表还没有行"
+    },
+    {
+      "name": "bad_json",
+      "remarks": {
+        "D6-2-rows": "{x",
+        "D6-3-rows": "[1]",
+        "D6-1-adj-block1-rowKeys": "{"
+      },
+      "expected": {
+        "hasDetail": false,
+        "hasProvisionDetail": false,
+        "gross": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "section": "block1",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "provision": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "section": "block2",
+            "rowKey": "deduction",
+            "label": "减：列示于其他非流动资产的合同资产",
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "derivedCurrentUnadjusted": null
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "net": {
+          "rows": [],
+          "subtotal": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "deduction": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          },
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "trialBalance": {
+          "current": null
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "provisionTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D6-2 明细表还没有行"
+    }
+  ]
+}

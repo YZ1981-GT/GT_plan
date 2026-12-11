@@ -1,0 +1,80 @@
+"""D5 应收款项融资审定表 D5-1 模型（前端 ``d5AdjudicationModel.readD5AdjudicationModel`` 的移植，只读、不落库）。
+
+口径见前端文件头与 spec d5-d6-d7-formula-hub-linkage §4；夹具 ``backend/tests/fixtures/d5_adjudication_parity.json``
+前后端逐值对拍。
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from app.services.formula_hub import class_model as cm
+from app.services.formula_hub.d3_adjudication import _sum
+from app.services.formula_push.js_compat import parse_num
+
+DETAIL_ITEM = "D5-2-rows"
+FAIR_VALUE_ITEM = "D5-4-rows"
+TB_CURRENT = "D5-1-tb-amount"
+TB_PRIOR = "D5-1-adj-trial-balance-priorUnadjusted"
+OCI_KEY = "oci-change"
+OCI_LABEL = "减：其他综合收益-公允价值变动"
+TOLERANCE = cm.TOLERANCE
+CATEGORY_ROWS: tuple[tuple[str, str], ...] = (("notes-receivable", "应收票据"), ("accounts-receivable", "应收账款"))
+SPEC = cm.ClassSpec(
+    detail_item=DETAIL_ITEM, cell_prefix="D5-1-adj", class_field="category", name_field="itemName",
+    columns={"E": "priorUnadjusted", "F": "priorAje", "G": "priorRje", "H": "priorAudited",
+             "Q": "endUnadjusted", "R": "endAje", "S": "endRje", "T": "endAudited"},
+)
+
+
+def cell_id(row_key: str, field: str) -> str:
+    return cm.cell_id(SPEC, "", row_key, field)
+
+
+def detail_rows(raw: Any) -> list[dict[str, Any]]:
+    return cm.detail_rows(SPEC, raw)
+
+
+def _num_or_none(raw: Any) -> float | None:
+    if raw is None or str(raw).strip() == "":
+        return None
+    return parse_num(raw)
+
+
+def totals(get: Callable[[str], Any]) -> dict[str, Any]:
+    """``readD5AdjudicationModel``。"""
+    rows = detail_rows(get(DETAIL_ITEM))
+    class_rows = cm.class_rows(get, SPEC, rows, "", [(k, label, label) for k, label in CATEGORY_ROWS])
+    subtotal = cm.total(class_rows)
+    fv_rows = cm.parse_rows(get(FAIR_VALUE_ITEM))
+    fair_value = _sum([parse_num(r.get("fairValue")) for r in fv_rows]) if fv_rows else None
+
+    def m(f: str) -> float:
+        return parse_num(get(cell_id(OCI_KEY, f)))
+
+    if fair_value is None:
+        oci = cm.manual_row(get, SPEC, "", OCI_KEY, OCI_LABEL)
+    else:
+        oci = cm.build_row(get, SPEC, "", OCI_KEY, OCI_LABEL, (m("priorUnadjusted"), m("priorAje"), m("priorRje")),
+                           m("currentAje"), m("currentRje"), subtotal["current"]["audited"] - fair_value)
+    return {
+        "hasDetail": bool(rows),
+        "rows": class_rows,
+        "subtotal": subtotal,
+        "oci": oci,
+        "fairValueTotal": cm.minus(subtotal, cm.total([oci])),
+        "fairValue": fair_value,
+        "trialBalance": {"current": _num_or_none(get(TB_CURRENT)), "prior": _num_or_none(get(TB_PRIOR))},
+        "unclassified": cm.unclassified(rows, {label for _k, label in CATEGORY_ROWS}),
+        "detailTotal": cm.detail_total(rows),
+    }
+
+
+def totals_from_remarks(remarks: Mapping[str, Any]) -> dict[str, Any]:
+    return totals(lambda item: remarks.get(item))
+
+
+def gap_reason(model: Mapping[str, Any]) -> str | None:
+    if not model["hasDetail"]:
+        return "D5-2 明细表还没有行"
+    return cm.loose_reason("D5-2", "D5-1", "类别不是应收票据 / 应收账款", model["unclassified"])

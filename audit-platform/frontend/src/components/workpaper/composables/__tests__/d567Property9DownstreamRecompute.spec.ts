@@ -86,10 +86,10 @@ function writeback(store: Store, key: string, value: unknown): void {
 describe('Property 9 ①：D5-4-rows 回写 ⇒ useD5CrossSheet 三层下游全部重算', () => {
   const fvRows = (...vals: number[]) =>
     vals.map((v, i) => ({ rowId: `fv-${i}`, fairValue: v }))
-  /** D5-2 明细：给 categoryAggregation 一个非零小计，让 ociChange 有意义。 */
+  /** D5-2 明细：给审定表模型一个非零小计（未审 + 调整分列 SUMIF），让 ociChange 有意义。 */
   const detailRows = [
-    { rowId: 'd1', category: '应收票据', endAudited: 1000, priorAudited: 400 },
-    { rowId: 'd2', category: '应收账款', endAudited: 500, priorAudited: 100 },
+    { rowId: 'd1', category: '应收票据', endUnadjusted: 1000, priorUnadjusted: 400 },
+    { rowId: 'd2', category: '应收账款', endUnadjusted: 450, endAje: 50, priorUnadjusted: 100 },
   ]
 
   it('两轮回写都跟上（防「首读正确、之后不再跟随」的一次性快照）', async () => {
@@ -128,8 +128,9 @@ describe('Property 9 ①：D5-4-rows 回写 ⇒ useD5CrossSheet 三层下游全�
       expect(cs.ociChange.value.current).toBe(600)
       writeback(store, 'D5-4-rows', [])
       await nextTick()
-      // 公允价值合计 0 ⇒ ociChange = 小计 1500 − 0
-      expect(cs.ociChange.value.current, '清空后仍用旧值 ⇒ 下游缓存了快照').toBe(1500)
+      expect(cs.fairValueTotal.value.current, '清空后仍用旧值 ⇒ 下游缓存了快照').toBe(0)
+      // D5-4 没有行 ⇒ OCI 变动不再派生，取审定表手工格（d5AdjudicationModel 口径；此处未填 = 0）
+      expect(cs.ociChange.value.current, '清空后仍用旧派生值 ⇒ 下游缓存了快照').toBe(0)
     } finally {
       scope.stop()
     }

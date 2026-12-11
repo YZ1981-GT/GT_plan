@@ -336,7 +336,7 @@ def _as_uuid(value: UUID | str) -> UUID:
 #
 # 只登记**确实由 Tier B 四表库预填/归集**填充的锚点（对齐各 render 策略实际接入 +
 # `README.md` 差异矩阵），未接入 Tier B 的循环留空（诚实，不臆造 / R7.4）。
-# 当前 D6 接入 render `adjudication_prefill`（`_d6_contract_assets.py`）；D2 因 D2-1 审定表
+# D6 原值区原先接入 render `adjudication_prefill`，现改由公式管理把 1141 种入 D6-2 明细；D2 因 D2-1 审定表
 # 按信用风险组合分类、TB 1122 无该维度而**不做审定表 seed**（宁缺勿造 R3.4），仅登记其
 # D2-2 明细四表库归集来源作只读溯源。D1/D3/D4/D5/D7 待各自 Wave 接入后再补条目。
 #
@@ -362,8 +362,10 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
             "sheet_name": "D6-1",
             "anchor": "D6-1-adj-block1-*-priorUnadjusted / currentUnadjusted",
             "description": (
-                "审定表 一、原值(block1) 期初/期末未审 ← tb_balance 1141 叶子子科目"
-                "（期初/期末余额，get_active_filter 数据集版本，只取叶子防双算，手工优先）"
+                "审定表 一、原值(block1) 期初/期末未审 ← D6-2 明细按合同类型 SUMIF（审定表模型 "
+                "formula_hub/d6_adjudication.py）；D6-2 由公式管理「刷新」从 tb_aux_balance 1141 "
+                "辅助维度种入（get_active_filter 数据集版本，已有行只跟随金额）。原「打开页面时把 "
+                "1141 叶子子科目写进原值区手工格」已删（spec d5-d6-d7-formula-hub-linkage §5）"
             ),
         },
         {
