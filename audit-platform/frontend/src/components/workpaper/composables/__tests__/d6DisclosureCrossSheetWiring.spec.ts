@@ -47,6 +47,19 @@ describe('D6 披露表读得到跨表数据', () => {
     expect(rows[0]).toMatchObject({ label: '甲工程单项计提', priorBalance: 50, provision: 30, endBalance: 80 })
   })
 
+  it('国企 (2)：其他增减与期初调整没有单独的列 ⇒ 并入计提，逐行仍 期初 + 计提 − 转回 − 核销 = 期末', () => {
+    const allResponses = ref(new Map<string, ChecklistResponse>([resp('D6-3-rows', [{
+      rowId: 'r1', itemName: '乙组合', category: 'group', priorUnadjusted: 40, priorAje: 5, priorRje: 0,
+      priorAudited: 45, provision: 10, otherIncrease: 3, reversal: 2, writeOff: 1, otherDecrease: 4,
+      endUnadjusted: 46, endAje: -6, endRje: 0, endAudited: 40,
+    }])]))
+    const d = useD6Disclosure({ allResponses, crossSheet: useD6CrossSheet({ allResponses }) as any, saveImmediate: async () => {},
+      debouncedSave: () => {}, wpId: ref('wp-1'), projectId: ref('proj-1') } as any)
+    const [row] = section(d.soeSections.value, 'soe-2').rows
+    expect(row.provision).toBe(10 + 3 - 4 - 6 - 5)
+    expect(row.priorBalance + row.provision - row.reversal - row.writeOff).toBe(row.endBalance)
+  })
+
   it('上市 (5) 本期计提 / 转回 / 核销', () => {
     const rows = section(build().listedSections.value, 'listed-5').rows
     expect(rows.map((r: any) => [r.label, r.provision])).toEqual([['甲工程单项计提', 30]])

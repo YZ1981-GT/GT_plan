@@ -31,7 +31,6 @@ import { useDisclosureAutoSync } from '../../composables/useDisclosureAutoSync'
 import { D4_MAIN_REVENUE_STANDARD, D4_OTHER_REVENUE_STANDARD, D4_MAIN_COST_STANDARD, D4_OTHER_COST_STANDARD } from '../../composables/d4AccountScope'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
-import { checkNoteConsistencyGeneric } from '../../composables/noteConsistencyCheck'
 import {
   buildD4ObligationColumns,
   deriveObligationTotal,
@@ -281,9 +280,6 @@ async function syncToDisclosureNotes(): Promise<void> {
       detail: { wpCode: 'D4', accountCode: D4_MAIN_REVENUE_STANDARD, projectId: props.projectId, section: VARIANT, sectionIds: [D4_NOTE_SECTION[VARIANT]] },
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D4_NOTE_SECTION[VARIANT]} 营业收入、营业成本」`)
-    // 静默校对附注合计一致性
-    const pageTotal = Number(section1Total.value?.currentRevenue || 0)
-    checkNoteConsistencyGeneric(props.projectId, auditYear.value, D4_NOTE_SECTION[VARIANT], pageTotal, true)
   } catch (err) {
     handleDisclosureSyncError(err)
   } finally {

@@ -252,13 +252,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
   const impairmentChangesForDisclosure: ComputedRef<ImpairmentChangeData> = computed(() => {
     const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-3-rows'))
 
-    // 审定口径：期初 = 期初审定、期末 = 期末审定；期末审计调整（补提 / 冲回）并入本期计提，
-    // 使「期初 + 计提 − 转回 − 核销 ± 其他 = 期末」逐行成立（附注减值准备变动表要能勾稽）
+    // 审定口径：期初 = 期初审定、期末 = 期末审定；期末审计调整（补提 / 冲回）并入本期计提。
+    // 两版附注变动表都只有 计提 / 转回 / 核销 三列 ⇒ 其他增减与期初调整也并入计提，
+    // 使「期初 + 计提 − 转回 − 核销 = 期末」逐行成立（同 D2 国企变动表）
     const mapped = rows.map((r: any) => ({
       itemName: r.itemName || '',
       priorAudited: parseNum(r.priorAudited),
       endAudited: parseNum(r.endAudited),
-      provision: parseNum(r.provision) + parseNum(r.endAje) + parseNum(r.endRje),
+      provision: parseNum(r.provision) + parseNum(r.endAje) + parseNum(r.endRje)
+        + parseNum(r.otherIncrease) - parseNum(r.otherDecrease) - parseNum(r.priorAje) - parseNum(r.priorRje),
       reversal: parseNum(r.reversal),
       writeOff: parseNum(r.writeOff),
       otherIncrease: parseNum(r.otherIncrease),

@@ -4,6 +4,7 @@
  *
  * 原实现只取 D2-3 未审变动：有坏账准备审计调整时，上市表期末少了调整、国企表行内不平（期初 + 计提 − 转回 − 核销 ≠ 期末）。
  */
+import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useD2DisclosureNote } from '../composables/useD2DisclosureNote'
 import type { ChecklistResponse } from '../composables/useD2FormData'

@@ -262,7 +262,6 @@ import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/
 import type { useD3CrossSheet } from '../composables/useD3CrossSheet'
 import type { ChecklistResponse } from '../composables/useD3FormData'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import GtWpDisclosureSyncBar from '../GtWpDisclosureSyncBar.vue'
 
 // @ts-ignore
@@ -427,9 +426,6 @@ async function syncToDisclosureNotes(): Promise<void> {
       },
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D3_NOTE_SECTION.listed} 预收款项」`)
-    // 静默校对附注合计一致性
-    const pageTotal = section1Subtotal.value?.endAmount ?? 0
-    checkNoteConsistencyGeneric(props.projectId, auditYear.value, D3_NOTE_SECTION.listed, pageTotal, true)
   } catch (err) {
     handleDisclosureSyncError(err)
   } finally {

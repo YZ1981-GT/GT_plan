@@ -630,7 +630,6 @@ import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/
 import type { ChecklistResponse } from '../composables/useD6FormData'
 import type useD6CrossSheet from '../composables/useD6CrossSheet'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import { useAgingConfig } from '@/composables/useAgingConfig'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
@@ -876,8 +875,6 @@ async function syncToDisclosureNotes(): Promise<void> {
       },
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D6_NOTE_SECTION[variant]} 合同资产」`)
-    // 静默校对附注合计一致性
-    checkNoteConsistencyGeneric(props.projectId, auditYear.value, D6_NOTE_SECTION[variant], 0, true)
   } catch (err) {
     handleDisclosureSyncError(err)
   } finally {

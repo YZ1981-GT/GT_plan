@@ -25,9 +25,8 @@ import {
 import type { ChecklistItem, ChecklistResponse } from '../composables/useD2FormData'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
-import { getDisclosureNoteDetail } from '@/services/auditPlatformApi'
+import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { useD2DisclosureImportExport } from '../composables/useD2DisclosureImportExport'
 import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
@@ -501,62 +500,15 @@ const noteCheckState = ref<{ status: 'idle' | 'loading' | 'ok' | 'diff' | 'missi
   message: '',
 })
 
-function pickNoteTotal(detail: any): number | null {
-  const td = detail?.table_data
-  const tables: any[] = Array.isArray(td?._tables) ? td._tables : []
-  const candidates = tables.length > 0
-    ? tables
-    : (Array.isArray(td?.rows) ? [{ rows: td.rows }] : [])
-  for (const t of candidates) {
-    const rows: any[] = Array.isArray(t?.rows) ? t.rows : []
-    const totalRow = rows.find((r) => r?.is_total || String(r?.label ?? '').trim() === '合计')
-    if (!totalRow) continue
-    const values: any[] = Array.isArray(totalRow.values) ? totalRow.values : []
-    for (const v of values) {
-      const n = Number(v)
-      if (Number.isFinite(n) && n !== 0) return n
-    }
-  }
-  return null
-}
-
 async function checkNoteConsistency(silent = false): Promise<void> {
   if (!props.projectId) return
-  const year = auditYear.value
-  if (year == null) {
-    noteCheckState.value = { status: 'error', message: MISSING_AUDIT_YEAR_MESSAGE }
-    if (!silent) ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE)
-    return
-  }
   noteCheckState.value = { status: 'loading', message: '正在读取附注现存数据…' }
-  try {
-    const detail = await getDisclosureNoteDetail(props.projectId, year, D2_NOTE_SECTION[props.variant])
-    const noteTotal = pickNoteTotal(detail)
-    const pageTotal = classRows.value.find((r) => r.kind === 'total')?.endAmount ?? 0
-    if (noteTotal === null) {
-      noteCheckState.value = {
-        status: 'missing',
-        message: `附注「${D2_NOTE_SECTION[props.variant]}」暂无可比对的合计行（尚未同步或附注为空）`,
-      }
-    } else if (Math.abs(noteTotal - pageTotal) <= 0.01) {
-      noteCheckState.value = {
-        status: 'ok',
-        message: `附注现存合计 ${fmt(noteTotal)} 与本页分类合计一致`,
-      }
-    } else {
-      noteCheckState.value = {
-        status: 'diff',
-        message: `附注现存合计 ${fmt(noteTotal)} 与本页分类合计 ${fmt(pageTotal)} 不一致（差异 ${fmt(noteTotal - pageTotal)}）：附注可能被手工修改，或本页改动尚未同步`,
-      }
-    }
-    if (!silent) {
-      if (noteCheckState.value.status === 'ok') ElMessage.success(noteCheckState.value.message)
-      else ElMessage.warning(noteCheckState.value.message)
-    }
-  } catch {
-    noteCheckState.value = { status: 'error', message: '读取附注数据失败（附注可能尚未生成）' }
-    if (!silent) ElMessage.warning(noteCheckState.value.message)
-  }
+  // 比对本页「按坏账准备计提方法分类」宽表期末合计与附注同名子表合计行的账面余额（底稿同步写入的就是这张表）
+  const pageTotal = classWideEndRows.value.find((r) => r.kind === 'total')?.bookAmount ?? 0
+  noteCheckState.value = await checkNoteConsistencyGeneric(
+    props.projectId, auditYear.value, D2_NOTE_SECTION[props.variant], pageTotal, silent,
+    { table: T.value.classEnd, field: 'book_amount' },
+  )
 }
 </script>
 

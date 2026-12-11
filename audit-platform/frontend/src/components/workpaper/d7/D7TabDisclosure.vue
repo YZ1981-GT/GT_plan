@@ -219,7 +219,6 @@ import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/
 import type { ChecklistResponse } from '../composables/useD7FormData'
 import type useD7CrossSheet from '../composables/useD7CrossSheet'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -401,9 +400,6 @@ async function syncToDisclosureNotes(): Promise<void> {
       },
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D7_NOTE_SECTION[variant]} 合同负债」`)
-    // 静默校对附注合计一致性
-    const pageTotal = snapshot.mainTotal?.current ?? 0
-    checkNoteConsistencyGeneric(props.projectId, auditYear.value, D7_NOTE_SECTION[variant], pageTotal, true)
   } catch (err) {
     handleDisclosureSyncError(err)
   } finally {
