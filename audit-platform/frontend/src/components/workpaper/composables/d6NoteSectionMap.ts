@@ -347,6 +347,49 @@ function isDerivedMainRow(label: string): boolean {
   return s === '小计' || s === '合计' || s.startsWith('减：') || s === '其中：'
 }
 
+type D6MainRowOut = {
+  label: string
+  end_book_balance: number; end_impairment: number; end_book_value: number
+  prior_book_balance: number; prior_impairment: number; prior_book_value: number
+  is_total?: boolean
+}
+
+/**
+ * 详细格式主表 = 明细行 + 合计行（源模板 国企 A16「合  计」= B10+B11；上市 A16「小  计」、A17「减：列示于其他
+ * 非流动资产的合同资产」、A18「合  计」= 小计 − 减）。原先只出明细行、没有合计行 ⇒ 公式推送写附注合计（试算表口径）
+ * 时找不到行而跳过，附注表也没有合计。「减：」行取明细里同名行的金额，没有就是 0（同简化格式）。
+ */
+export function buildD6DetailedMainRows(
+  classRows: readonly D6ClassRowLike[],
+  variant: D6DisclosureVariant,
+): D6MainRowOut[] {
+  const row = (r: D6ClassRowLike): D6MainRowOut => ({
+    label: str(r.label),
+    end_book_balance: num(r.endBookBalance),
+    end_impairment: num(r.endImpairment),
+    end_book_value: num(r.endBookValue),
+    prior_book_balance: num(r.priorBookBalance),
+    prior_impairment: num(r.priorImpairment),
+    prior_book_value: num(r.priorBookValue),
+  })
+  const detail = classRows.filter((r) => !isDerivedMainRow(r.label)).map(row)
+  const keys = ['end_book_balance', 'end_impairment', 'end_book_value',
+    'prior_book_balance', 'prior_impairment', 'prior_book_value'] as const
+  const combine = (label: string, a: readonly D6MainRowOut[], minus?: D6MainRowOut): D6MainRowOut => {
+    const out = { label, is_total: true } as D6MainRowOut
+    for (const k of keys) out[k] = a.reduce((s, r) => s + r[k], 0) - (minus ? minus[k] : 0)
+    return out
+  }
+  if (variant === 'soe') return [...detail, combine(D6_NOTE_TOTAL_LABEL.main, detail)]
+  const subtotal = combine(D6_NOTE_TOTAL_LABEL.mainSubtotal, detail)
+  const nonCurrentRaw = classRows.find(
+    (r) => str(r.label).replace(/\s+/g, '') === D6_SIMPLE_MAIN_LABELS.nonCurrent.replace(/\s+/g, ''),
+  )
+  const nonCurrent = { ...(nonCurrentRaw ? row(nonCurrentRaw) : combine('', [])), label: D6_SIMPLE_MAIN_LABELS.nonCurrent }
+  delete nonCurrent.is_total
+  return [...detail, subtotal, nonCurrent, combine(D6_NOTE_TOTAL_LABEL.main, [subtotal], nonCurrent)]
+}
+
 /**
  * 简化格式的行由明细行派生（纯函数，载荷与底稿 UI 共用，避免双真源）。
  *
@@ -409,21 +452,11 @@ export function buildD6SyncPayload(
     columns[name] = cols
   }
 
-  const classRow = (r: D6ClassRowLike) => ({
-    label: str(r.label),
-    end_book_balance: num(r.endBookBalance),
-    end_impairment: num(r.endImpairment),
-    end_book_value: num(r.endBookValue),
-    prior_book_balance: num(r.priorBookBalance),
-    prior_impairment: num(r.priorImpairment),
-    prior_book_value: num(r.priorBookValue),
-  })
-
   // ① 分类表 / 合同资产情况（双期两级表头；上市可切源模板 A20「或」的简化格式）
   const simpleMain = !isSoe && snapshot.mainFormat === 'simple'
   put(
     isSoe ? T.soe.main : T.listed.main,
-    simpleMain ? buildD6SimpleMainRows(snapshot.classRows) : snapshot.classRows.map(classRow),
+    simpleMain ? buildD6SimpleMainRows(snapshot.classRows) : buildD6DetailedMainRows(snapshot.classRows, variant),
     simpleMain ? MAIN_SIMPLE_COLUMNS : d6MainColumns(variant),
   )
 
