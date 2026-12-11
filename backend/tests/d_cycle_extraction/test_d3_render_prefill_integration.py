@@ -40,6 +40,8 @@ from app.services.wp_formula_eval_service import find_unsupported_formula_functi
 
 _D3_ANCHOR = "D3-adj-trial-balance-amount"
 _D3_EXPRESSION = "TB('2203','期末余额')"
+_D3_ANCHOR_PRIOR = "D3-adj-trial-balance-amount-prior"
+_D3_EXPRESSION_PRIOR = "TB('2203','年初余额')"
 
 # D3 render characterization 基线顶层键
 _BASELINE_KEYS = {
@@ -225,12 +227,13 @@ def test_d3_preset_passes_both_gates(monkeypatch):
     """D3 预设 D3-adj-trial-balance-amount / TB('2203','期末余额') 通过锚点合法性 + 受支持函数双门。"""
     _reset_presets_cache(monkeypatch)
     presets = load_presets("D3")
-    assert len(presets) == 1, "Task 5.2：D3 应有且仅有 1 条 Tier A 预设（2203 总额，宁缺勿造）"
-    entry = presets[0]
-    assert entry["anchor"] == _D3_ANCHOR
-    assert entry["expression"] == _D3_EXPRESSION
-    assert is_known_anchor("D3", entry["anchor"]) is True
-    assert find_unsupported_formula_functions(entry["expression"]) == []
+    # 2203 期末 + 期初两条（源模板 审定表D3-1 差异数 E23 / I23 两期都核对；spec d5-d6-d7 §10）
+    assert [(p["anchor"], p["expression"]) for p in presets] == [
+        (_D3_ANCHOR, _D3_EXPRESSION), (_D3_ANCHOR_PRIOR, _D3_EXPRESSION_PRIOR),
+    ]
+    for entry in presets:
+        assert is_known_anchor("D3", entry["anchor"]) is True
+        assert find_unsupported_formula_functions(entry["expression"]) == []
 
 
 def test_resolve_effective_returns_d3_preset(monkeypatch):
@@ -238,7 +241,7 @@ def test_resolve_effective_returns_d3_preset(monkeypatch):
     _reset_presets_cache(monkeypatch)
     db = _FormulaFakeSession(wp=_wp(), wp_code="D3", user_formulas=[])
     result = _run(resolve_effective(db, uuid4(), "D3", uuid4()))
-    assert len(result) == 1
+    assert [b["anchor"] for b in result] == [_D3_ANCHOR, _D3_ANCHOR_PRIOR]
     b = result[0]
     assert b["anchor"] == _D3_ANCHOR
     assert b["expression"] == _D3_EXPRESSION
@@ -254,9 +257,11 @@ def test_resolve_effective_user_override_becomes_custom(monkeypatch):
     user = _wp_formula(_D3_ANCHOR, expression="TB('2203','期初余额')", wp=wp)
     db = _FormulaFakeSession(wp=wp, wp_code="D3", user_formulas=[user])
     result = _run(resolve_effective(db, wp.id, "D3", wp.project_id))
-    assert len(result) == 1
-    assert result[0]["source"] == SOURCE_CUSTOM
-    assert result[0]["expression"] == "TB('2203','期初余额')"
+    by_anchor = {b["anchor"]: b for b in result}
+    assert set(by_anchor) == {_D3_ANCHOR, _D3_ANCHOR_PRIOR}
+    assert by_anchor[_D3_ANCHOR]["source"] == SOURCE_CUSTOM
+    assert by_anchor[_D3_ANCHOR]["expression"] == "TB('2203','期初余额')"
+    assert by_anchor[_D3_ANCHOR_PRIOR]["source"] == SOURCE_PRESET
 
 
 def test_get_endpoint_surfaces_d3_preset_in_tier_a(monkeypatch):

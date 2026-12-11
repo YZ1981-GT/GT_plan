@@ -133,8 +133,16 @@
       </div>
 
       <!-- 试算平衡表差异 -->
+      <div class="tb-diff-row" data-testid="d3-tb-prior">
+        <span>试算平衡表数（期初）：{{ trialBalanceAmountPrior === null ? '未取数（试算表更新后由公式推送写入）' : fmtAmount(trialBalanceAmountPrior) }}</span>
+        <span v-if="trialBalanceDiffPrior !== null" :class="{ 'diff-red': trialBalanceDiffPrior !== 0 }">
+          差异：{{ fmtAmount(trialBalanceDiffPrior) }}
+          <template v-if="trialBalanceDiffPrior === 0">✓</template>
+          <template v-else>✗</template>
+        </span>
+      </div>
       <div class="tb-diff-row">
-        <span>试算平衡表数：{{ fmtAmount(trialBalanceAmount) }}</span>
+        <span>试算平衡表数（期末）：{{ fmtAmount(trialBalanceAmount) }}</span>
         <span :class="{ 'diff-red': trialBalanceDiff !== 0 }">
           差异：{{ fmtAmount(trialBalanceDiff) }}
           <template v-if="trialBalanceDiff === 0">✓</template>
@@ -290,6 +298,8 @@ const {
   sections,
   trialBalanceAmount,
   trialBalanceDiff,
+  trialBalanceAmountPrior,
+  trialBalanceDiffPrior,
   crossValidationWarning,
   contractLiabilityWarning,
   auditNotes,

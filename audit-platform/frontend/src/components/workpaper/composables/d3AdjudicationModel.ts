@@ -17,6 +17,8 @@ import { resolvePerCellDerivedState, type DerivedCellState } from './shared/dyna
 
 export const D3_DETAIL_ITEM = 'D3-det-rows'
 export const D3_TB_ANCHOR = 'D3-adj-trial-balance-amount'
+/** 期初试算平衡表数（2203 年初余额），公式推送写入 */
+export const D3_TB_ANCHOR_PRIOR = 'D3-adj-trial-balance-amount-prior'
 
 /** 默认 THREE_YEAR 段 key → 旧 rowKey（保留已录手工格 `D3-adj-aging-{rowKey}-{field}`） */
 export const D3_LEGACY_AGING_ROWKEY: Readonly<Record<string, string>> = Object.freeze({

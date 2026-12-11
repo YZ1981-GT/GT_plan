@@ -22,6 +22,7 @@ import {
   calcChangeAmount,
   calcAdjudicationChangeRate,
   calcSubtotal,
+  parseNum,
 } from './useD3FormulaEngine'
 import { resolveTbAmountWithSeed } from './dCycleTbSeed'
 import { D3_NATURE_CATEGORIES } from './d3NatureCategories'
@@ -29,6 +30,7 @@ import type { ChecklistResponse } from './useD3FormData'
 import type { useD3CrossSheet } from './useD3CrossSheet'
 import { type DerivedCellState } from './shared/dynamicAdjudicationRows'
 import {
+  D3_TB_ANCHOR_PRIOR,
   d3CellItemId,
   readD3AdjudicationModel,
   type D3AdjudicationModel,
@@ -294,6 +296,23 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     ),
   )
 
+  /**
+   * 期初试算平衡表数（2203 年初余额，公式推送写入锚点 `D3-adj-trial-balance-amount-prior`）。
+   * 源模板 `审定表D3-1` 差异数 `E23 = E21 − E22` 期初也核对；没写入时为 null（不显示假差异）。
+   */
+  const trialBalanceAmountPrior: ComputedRef<number | null> = computed(() => {
+    const raw = allResponses.value.get(D3_TB_ANCHOR_PRIOR)?.remark
+    return raw === null || raw === undefined || String(raw).trim() === '' ? null : parseNum(raw)
+  })
+
+  /** 期初差异 = 账龄合计 priorAudited − 期初试算平衡表数；未取数为 null */
+  const trialBalanceDiffPrior: ComputedRef<number | null> = computed(() => {
+    const tb = trialBalanceAmountPrior.value
+    const agingSubtotal = sections.value[1]?.subtotalRow
+    if (tb === null || !agingSubtotal) return null
+    return Math.round((agingSubtotal.priorAudited - tb) * 100) / 100
+  })
+
   /** trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount */
   const trialBalanceDiff: ComputedRef<number> = computed(() => {
     const agingSubtotal = sections.value[1]?.subtotalRow
@@ -432,6 +451,8 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     // 试算平衡表数 + 差异
     trialBalanceAmount,
     trialBalanceDiff,
+    trialBalanceAmountPrior,
+    trialBalanceDiffPrior,
     // 交叉验证
     crossValidationDiff,
     crossValidationWarning,

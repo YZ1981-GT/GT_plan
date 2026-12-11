@@ -86,7 +86,7 @@ class TestGetConfigDefaults:
 
         assert resp.preset == AgingPreset.FIVE_YEAR
         assert len(resp.effective_segments) == 6
-        assert resp.subject_overrides == {}
+        assert resp.subject_overrides == svc.default_subject_overrides(AgingPreset.FIVE_YEAR)
         # 段标签有序且正确
         labels = [s.label for s in resp.effective_segments]
         assert labels == ["1年以内", "1-2年", "2-3年", "3-4年", "4-5年", "5年以上"]
@@ -104,7 +104,19 @@ class TestGetConfigDefaults:
 
         assert resp.preset == AgingPreset.FIVE_YEAR
         assert len(resp.effective_segments) == 6
-        assert resp.subject_overrides == {}
+        assert resp.subject_overrides == svc.default_subject_overrides(AgingPreset.FIVE_YEAR)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("subject", sorted({*svc.DEFAULT_SUBJECT_PRESETS, "Z9"}))
+    async def test_unconfigured_page_segments_equal_backend_segments(self, db_session: AsyncSession, subject: str):
+        """未配置项目：页面按 get_config 取段（有科目覆盖用覆盖，否则用全局），必须与后端联动用的
+        get_effective_segments 逐段相同（原先页面 D7 6 段、后端 4 段，spec d5-d6-d7 §9 G5）。"""
+        project = await _make_project(db_session, wizard_state=None)
+        cfg = await svc.get_config(project.id, db_session)
+        page = svc.PRESET_SEGMENTS[cfg.subject_overrides[subject]] if subject in cfg.subject_overrides \
+            else cfg.effective_segments
+        backend = await svc.get_effective_segments(project.id, subject, db_session)
+        assert [s.key for s in page] == [s.key for s in backend]
 
     @pytest.mark.asyncio
     async def test_get_config_project_not_found(self, db_session: AsyncSession):

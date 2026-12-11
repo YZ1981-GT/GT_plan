@@ -1203,6 +1203,30 @@
       "description": "预收账款审定表锚点「D3-adj-trial-balance-amount」= TB('2203','期末余额')；Tier A 单公式推送"
     },
     {
+      "rule_id": "D3.adj_trial_balance_amount_prior",
+      "page_key": "workpaper:D3",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D3",
+        "sheet_code": "D3-1",
+        "item_id": "D3-adj-trial-balance-amount-prior"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('2203','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "预收账款审定表期初锚点「D3-adj-trial-balance-amount-prior」= TB('2203','年初余额')；Tier A 单公式推送"
+    },
+    {
       "rule_id": "D4.1_adj_tb_6001",
       "page_key": "workpaper:D4",
       "stage": "source",

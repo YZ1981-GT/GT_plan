@@ -90,3 +90,22 @@ describe('useD3Adjudication — 单一模型', () => {
     expect(other.currentAje).toBe(3)
   })
 })
+
+describe('useD3Adjudication — 期初试算平衡表核对（审定表D3-1 E23 = E21 − E22）', () => {
+  const rows = detail([
+    { nature: '其他', priorUnadjusted: 104, priorAudited: 104, endUnadjusted: 310, endAudited: 310,
+      agingAudited: { within1: 310 }, agingPrior: { within1: 104 } },
+  ])
+
+  it('公式推送未写入期初锚点 ⇒ 期初数与差异都为 null（不显示整额假差异）', () => {
+    const { instance } = createTestInstance({ 'D3-det-rows': rows })
+    expect(instance.trialBalanceAmountPrior.value).toBeNull()
+    expect(instance.trialBalanceDiffPrior.value).toBeNull()
+  })
+
+  it('期初差异 = 账龄合计期初审定 − 期初试算平衡表数', () => {
+    const { instance } = createTestInstance({ 'D3-det-rows': rows, 'D3-adj-trial-balance-amount-prior': '100' })
+    expect(instance.trialBalanceAmountPrior.value).toBe(100)
+    expect(instance.trialBalanceDiffPrior.value).toBe(4)
+  })
+})

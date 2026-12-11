@@ -41,13 +41,19 @@ def parse_note_addr(addr: str) -> tuple[str, str, str, str] | None:
     return section, table, label, period
 
 
-def _value_keys(table_data: dict, table: str) -> list[str]:
-    """与 ``note_writer.locate_table`` 子表路径同口径：``_sub_table_columns`` 里去掉标签列的键。"""
-    cols = table_data.get("_sub_table_columns")
-    defs = [d for d in ((cols or {}).get(table) or []) if isinstance(d, dict) and d.get("key")] if isinstance(
-        cols, dict) else []
-    label_def = next((d for d in defs if d.get("is_label")), defs[0] if defs else None)
-    return [d["key"] for d in defs if d is not label_def]
+def _note_table(table_data: dict, table: str) -> note_writer.NoteTable | None:
+    """与推送写入同一张表视图（``note_writer.locate_table``）：列键 + 规则字段 → 实际列的映射（``field_keys``）。
+
+    🔴 原先只取 ``_sub_table_columns`` 的键、按规则字段名（``end_amount``）直接读写：子表列是中文键（「期末余额」）时
+    读到 None、恢复值写进编辑器不显示的 ``end_amount``，表里看得见的合计仍是底稿披露表的 0 ⇒ 下一次推送又写一遍
+    （统一刷新每次重写约 48 个附注合计格；spec d5-d6-d7-formula-hub-linkage §10）。
+    """
+    nt, _reason = note_writer.locate_table(table_data, table, exact=True)
+    return nt
+
+
+def _cell_key(nt: note_writer.NoteTable, field: str) -> str | None:
+    return note_writer.cell_key(nt, field)
 
 
 def _is_total(row: Any) -> bool:
@@ -133,7 +139,9 @@ async def reapply_pushed_cells(
         index = _locate(rows, label)
         if len(fields) != 1 or index is None:
             continue
-        if gate is not None and not gate.protects_pushed(table, fields[0]):
+        # 归属矩阵按规则表名登记（与推送写入时 ``with_ownership(table_key=规则表名)`` 同一个名字）；子表键可能是
+        # 模板表名（「无形资产」→「无形资产情况」），按子表键查恒查不到 ⇒ 八、27 等主表合计从不恢复
+        if gate is not None and not gate.protects_pushed(_addr_table, fields[0]):
             continue  # 治理域内矩阵没有声明这一格归推送：按基础条目归底稿披露同步，不恢复
         # 推送只写最终合计（``_push_note_total``）；写了「小计」的是兜底写入的科目合计 ⇒ 与数据格一样恢复
         (totals if _is_total(rows[index]) and not _is_subtotal(rows[index]) else cells).append(
@@ -148,12 +156,22 @@ async def reapply_pushed_cells(
     kept: list[dict[str, Any]] = []
     restored: set[str] = set()
 
+    views: dict[str, note_writer.NoteTable | None] = {}
+
+    def view(table: str) -> note_writer.NoteTable | None:
+        if table not in views:
+            views[table] = _note_table(table_data, table)
+        return views[table]
+
     def restore(table: str, index: int, field: str, period: str, label: str, pushed: Any, kind: str) -> None:
-        rows, keys = sub[table], _value_keys(table_data, table)
-        ok, incoming, _mode = note_writer.read_cell(rows[index], field, keys)
+        nt = view(table)
+        if nt is None:
+            return
+        row = nt.rows[index]
+        ok, incoming, _mode = note_writer.read_table_cell(nt, row, field)
         if not ok or values_equal(incoming, pushed):
             return
-        note_writer.write_cell(rows[index], field, pushed, keys)
+        note_writer.write_table_cell(nt, row, field, pushed)
         restored.add(table)
         kept.append({"table": table, "row": label, "period": period, "field": field, "kind": kind,
                      "pushed": pushed, "incoming": incoming})
@@ -165,12 +183,15 @@ async def reapply_pushed_cells(
             restore(table, index, field, period, label, pushed, kind="fallback_total")
     for table, index, field, period, label, _pushed in totals:
         if table in data_tables and table in restored:  # 推送按本表重算的合计：恢复了数据格才重算
-            rows, keys = sub[table], _value_keys(table_data, table)
-            ok, incoming, _mode = note_writer.read_cell(rows[index], field, keys)
-            total = note_writer.total_formula(rows, index, field, keys, pinned.get((table, field), ()))
+            nt = view(table)
+            if nt is None:
+                continue
+            ok, incoming, _mode = note_writer.read_table_cell(nt, nt.rows[index], field)
+            total = note_writer.total_formula(nt.rows, index, _cell_key(nt, field), nt.value_keys,
+                                              pinned.get((table, field), ()))
             # 上方各行这一列都没有数 ⇒ 不重算（与 ``_push_note_total`` 同口径，不写 0）
             if ok and total is not None and not values_equal(incoming, total):
-                note_writer.write_cell(rows[index], field, total, keys)
+                note_writer.write_table_cell(nt, nt.rows[index], field, total)
                 kept.append({"table": table, "row": label, "period": period, "field": field, "kind": "total",
                              "pushed": total, "incoming": incoming})
     if gate is not None and gate.governed:

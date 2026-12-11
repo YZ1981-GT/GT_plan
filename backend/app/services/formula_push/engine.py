@@ -826,7 +826,7 @@ async def _push_note(
     if not any_data_row_matched:
         # 多汇总行的取舍见 note_total_push.pick_fallback_total（有「减：…准备」行时科目余额写它之前的账面余额合计；
         # 分段合计表仍不兜底）。spec note-table-structure-formula-pull-closure R12 / ADR-8。
-        total_idx, fallback_ambiguity = note_total_push.pick_fallback_total(table.rows)
+        total_idx, fallback_ambiguity = note_total_push.fallback_target(table, all_note_rows, rule, binding)
         if fallback_ambiguity:
             skip_total_recalc = True
         if total_idx is not None:

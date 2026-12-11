@@ -117,7 +117,9 @@ class TestGetAgingConfig:
         assert resp.status_code == 200
         body = resp.json()
         assert body["preset"] == "FIVE_YEAR"
-        assert body["subject_overrides"] == {}
+        # 未配置时带各科目默认预设（与 get_effective_segments 同口径，spec d5-d6-d7 §9 G5）
+        assert body["subject_overrides"] == {"D3": "THREE_YEAR", "F1": "THREE_YEAR", "G2": "THREE_YEAR",
+                                             "D7": "THREE_YEAR", "F4": "THREE_YEAR"}
         # FIVE_YEAR = 6 段
         assert len(body["effective_segments"]) == 6
         first = body["effective_segments"][0]

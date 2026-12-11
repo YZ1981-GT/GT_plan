@@ -4,7 +4,7 @@
 export const FORMULA_PUSH_OWNED: Record<string, { exact: readonly string[]; patterns: readonly string[] }> = {
   D1: { exact: ['D1-adj-tb-amount', 'D1-adj-tb-amount-prior'], patterns: [] },
   D2: { exact: ['D2-adj-tb-amount', 'D2-adj-tb-amount-prior'], patterns: [] },
-  D3: { exact: ['D3-adj-trial-balance-amount'], patterns: [] },
+  D3: { exact: ['D3-adj-trial-balance-amount', 'D3-adj-trial-balance-amount-prior'], patterns: [] },
   D4: { exact: ['D4-1-adj-tb-6001', 'D4-1-adj-tb-6051'], patterns: [] },
   D5: { exact: ['D5-1-adj-trial-balance-priorUnadjusted', 'D5-1-tb-amount'], patterns: [] },
   D6: { exact: ['D6-1-tb-amount'], patterns: [] },

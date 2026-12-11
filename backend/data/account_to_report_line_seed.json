@@ -56,7 +56,7 @@
         "standard_account_code": "1132",
         "report_type": "balance_sheet",
         "report_line_code": "BS-015",
-        "report_line_name": "应收利息"
+        "report_line_name": "其他应收款"
       },
       {
         "standard_account_code": "1141",
@@ -283,14 +283,14 @@
       {
         "standard_account_code": "1531",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-032",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1532",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-032",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1541",
@@ -982,7 +982,7 @@
         "standard_account_code": "1132",
         "report_type": "balance_sheet",
         "report_line_code": "BS-015",
-        "report_line_name": "应收利息"
+        "report_line_name": "其他应收款"
       },
       {
         "standard_account_code": "1141",
@@ -1209,14 +1209,14 @@
       {
         "standard_account_code": "1531",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-032",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1532",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-032",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1541",
@@ -1907,19 +1907,19 @@
       {
         "standard_account_code": "1132",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-010",
-        "report_line_name": "应收利息"
+        "report_line_code": "BS-009",
+        "report_line_name": "其他应收款"
       },
       {
         "standard_account_code": "1141",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-021",
+        "report_line_code": "BS-014",
         "report_line_name": "合同资产"
       },
       {
         "standard_account_code": "1142",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-021",
+        "report_line_code": "BS-014",
         "report_line_name": "合同资产"
       },
       {
@@ -2135,14 +2135,14 @@
       {
         "standard_account_code": "1531",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-026",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-022",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1532",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-022",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1541",
@@ -2759,25 +2759,25 @@
       {
         "standard_account_code": "1527",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-036",
+        "report_line_code": "BS-027",
         "report_line_name": "投资性房地产"
       },
       {
         "standard_account_code": "1704",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-046",
+        "report_line_code": "BS-035",
         "report_line_name": "开发支出"
       },
       {
         "standard_account_code": "2102",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-081",
+        "report_line_code": "BS-058",
         "report_line_name": "其他流动负债"
       },
       {
         "standard_account_code": "1409",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-018",
+        "report_line_code": "BS-012",
         "report_line_name": "存货"
       }
     ],
@@ -2833,19 +2833,19 @@
       {
         "standard_account_code": "1132",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-010",
-        "report_line_name": "应收利息"
+        "report_line_code": "BS-009",
+        "report_line_name": "其他应收款"
       },
       {
         "standard_account_code": "1141",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-021",
+        "report_line_code": "BS-014",
         "report_line_name": "合同资产"
       },
       {
         "standard_account_code": "1142",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-021",
+        "report_line_code": "BS-014",
         "report_line_name": "合同资产"
       },
       {
@@ -3061,14 +3061,14 @@
       {
         "standard_account_code": "1531",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-026",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-022",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1532",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-035",
-        "report_line_name": "其他非流动金融资产"
+        "report_line_code": "BS-022",
+        "report_line_name": "长期应收款"
       },
       {
         "standard_account_code": "1541",
@@ -3685,25 +3685,25 @@
       {
         "standard_account_code": "1527",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-036",
+        "report_line_code": "BS-027",
         "report_line_name": "投资性房地产"
       },
       {
         "standard_account_code": "1704",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-046",
+        "report_line_code": "BS-035",
         "report_line_name": "开发支出"
       },
       {
         "standard_account_code": "2102",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-081",
+        "report_line_code": "BS-058",
         "report_line_name": "其他流动负债"
       },
       {
         "standard_account_code": "1409",
         "report_type": "balance_sheet",
-        "report_line_code": "BS-018",
+        "report_line_code": "BS-012",
         "report_line_name": "存货"
       }
     ]

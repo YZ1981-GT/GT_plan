@@ -101,6 +101,11 @@ DEFAULT_SUBJECT_PRESETS: dict[str, AgingPreset] = {
 # ─── 纯逻辑方法 ──────────────────────────────────────────────────────────────
 
 
+def default_subject_overrides(global_preset: AgingPreset) -> dict[str, AgingPreset]:
+    """项目未配置账龄时的科目覆盖：科目默认预设与全局不同的科目逐个列出（页面按它取段）。"""
+    return {s: p for s, p in DEFAULT_SUBJECT_PRESETS.items() if p != global_preset}
+
+
 def resolve_segments(
     preset: AgingPreset,
     custom_segments: list[AgingSegment] | None = None,
@@ -196,12 +201,14 @@ async def get_config(project_id: UUID, db: AsyncSession) -> AgingConfigResponse:
     aging_cfg = ws.get("aging_config")
 
     if aging_cfg is None:
-        # 无配置时返回默认: FIVE_YEAR preset
+        # 无配置时：全局 FIVE_YEAR + 各科目默认预设（与 get_effective_segments 同口径）。
+        # 🔴 原先只回 FIVE_YEAR、不带科目默认 ⇒ 页面 D3 / D7 / F1 / F4 / G2 显示 6 段，后端联动与调整明细维度
+        #    按科目默认 4 段（spec d5-d6-d7-formula-hub-linkage §9 G5）。各科目账龄段本就不同，不强制统一。
         preset = AgingPreset.FIVE_YEAR
         return AgingConfigResponse(
             preset=preset,
             effective_segments=resolve_segments(preset, None),
-            subject_overrides={},
+            subject_overrides=default_subject_overrides(preset),
         )
 
     # 解析已存储的配置

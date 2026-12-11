@@ -20,8 +20,8 @@ from app.services.formula_push.policy import Decision, decide_note
 from app.services.formula_push.results import BLOCKED, PushItem
 from app.services.formula_push.rules import PushRule
 
-__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "find_provision_row", "find_total_by_label",
-           "note_keep_reason",
+__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "fallback_target", "find_provision_row",
+           "find_total_by_label", "note_keep_reason",
            "pick_fallback_total", "push_contra_row", "push_note_cell", "push_note_total", "with_ownership"]
 
 PERIOD_LABELS: dict[str, str] = {"end": "期末", "prior": "期初"}
@@ -154,6 +154,27 @@ def pick_fallback_total(rows: Any) -> tuple[int | None, str | None]:
             return gross[0], None
     labels = "、".join(note_writer.row_label(rows[i]) or "（无名）" for i in candidates)
     return None, f"表里有 {len(candidates)} 个合计行（{labels}），不知道科目余额该写哪一行，不兜底"
+
+
+def fallback_target(table: note_writer.NoteTable, note_rows: list[dict], rule: PushRule,
+                    binding: Any) -> tuple[int | None, str | None]:
+    """合计行兜底写哪一行（``pick_fallback_total``），另加一条：取数为 0、表里已有别的明细行 ⇒ 不兜底。
+
+    几张底稿共用一张附注表（国企 八、9「其他应收款」：G2 应收利息 / G3 应收股利 / K1 其他应收款各写一行）时，
+    本科目取数为 0 的行按实际内容出行不在表里，原先就把 0 当科目合计写进合计行，紧接着别的规则又按本表重算合计
+    ⇒ 每次推送合计格都被写两遍（spec d5-d6-d7-formula-hub-linkage §10）。0 对合计没有贡献，不兜底也不重算。
+    """
+    single = hasattr(binding, "account_prefixes") and len(binding.account_prefixes) == 1
+    source = next((r for r in note_rows if bool(r.get("is_total")) != single and not r.get("is_memo")), None)
+    values = [read_number(source.get(key)) for f in rule.target.fields
+              for key in [note_writer.NOTE_FIELDS[f][0]] if source is not None and source.get(f"{key}_resolved")]
+    others = any(isinstance(row, dict) and not (row.get("is_total") or row.get("row_type") in ("total", "subtotal"))
+                 and any(read_number(note_writer.read_cell(row, k, table.value_keys)[1]) not in (None, 0)
+                         for k in table.value_keys)
+                 for row in table.rows)
+    if values and all(v in (None, 0) for v in values) and others:
+        return None, "本科目取数为 0，表里已有其他明细行，合计按本表其他行计算"
+    return pick_fallback_total(table.rows)
 
 
 def find_provision_row(rows: Any) -> int | None:

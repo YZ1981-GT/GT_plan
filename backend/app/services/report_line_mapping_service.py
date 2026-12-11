@@ -359,6 +359,12 @@ async def ai_suggest_mappings(
         _dir, source = resolve_account_direction(code, name)
         return "subtract" if source == "contra_account" else "add"
 
+    # seed 行编码按 report_config_seed.json 版式生成，与运行时 report_config 版式不同
+    # ⇒ 以 seed 行名为准，在项目有效报表配置里现解析编码（report_line_code_resolver）
+    from app.services.report_line_code_resolver import load_project_line_indexes
+
+    line_indexes = await load_project_line_indexes(db, project_id, applicable_standard)
+
     for std_code in mapped_std_codes:
         # seed 优先: 直接从 seed 查 (line_code, line_name, report_type)
         # 传入科目名称做编码+名称双保险（拦截 4101 盈余公积 误配存货等同编码不同义场景）
@@ -370,6 +376,14 @@ async def ai_suggest_mappings(
             continue
 
         line_code, line_name, report_type_str = seed_hit
+        line_index = line_indexes.get(report_type_str)
+        if line_index is not None:
+            resolved = line_index.resolve(line_name)
+            if resolved is None:
+                # 项目报表没有这一行（如国企版无「应收利息」）⇒ 不造映射
+                logger.info(f"ai_suggest_mappings: {std_code} 行名「{line_name}」在项目报表中无对应行，跳过")
+                continue
+            line_code, line_name = resolved
         try:
             rt = ReportType(report_type_str)
         except ValueError:

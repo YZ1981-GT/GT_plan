@@ -65,6 +65,14 @@
       "sheet_name": "D3-1",
       "formula_type": "auto_calc",
       "description": "试算表 2203 预收账款期末余额（审定数），供 D3-1 审定表 TB↔账龄合计核对行（D3-adj-trial-balance-amount，同为 D3-2 明细核对标量）。可表达为单条 TB 公式（Tier A）可编辑；求值经 get_active_filter 数据集版本读取，与 Tier B prefill 同口径。审定表双区块固定分类（按性质：固定资产/土地使用权/合同不成立对价/其他；按账龄段）的未审数由 D3-2 明细（D3-det-rows）SUMIF 聚合、非 TB 按维度拆分（宁缺勿造 R3.4），不在此。"
+    },
+    {
+      "anchor": "D3-adj-trial-balance-amount-prior",
+      "label": "试算平衡表数（期初）",
+      "expression": "TB('2203','年初余额')",
+      "sheet_name": "D3-1",
+      "formula_type": "auto_calc",
+      "description": "试算表 2203 预收账款年初余额，供 D3-1 审定表期初 TB↔账龄合计核对（源模板 审定表D3-1 差异数 E23 = E21 − E22；原先只核对期末；spec d5-d6-d7-formula-hub-linkage §10）。"
     }
   ],
   "D4": [

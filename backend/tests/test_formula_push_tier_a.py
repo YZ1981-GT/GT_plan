@@ -183,7 +183,8 @@ class TestTierARegistration:
                            and r.source.kind == "formula"]
         # 10 = 原 8 条 + D1 / D2 期初试算平衡表净额（D1-adj-tb-amount-prior 模板 D1-1 E19；D2-adj-tb-amount-prior 模板 D2-1 E52）
         # 13 = 10 + D5 期末 / 期初（1124）+ D7 期初（spec d5-d6-d7-formula-hub-linkage §9 G1 / G4）
-        assert len(tier_a_wp_rules) == 13
+        # 14 = + D3 期初（2203 年初余额，§10）
+        assert len(tier_a_wp_rules) == 14
 
 
 # ── 锚点公式求值与推送一致性 ────────────────────────────────────────────
@@ -213,7 +214,7 @@ class TestAnchorPushParity:
             )
 
     def test_anchor_count_is_9(self):
-        """全部 13 条锚点都在测试 TB 数据下成功推送（D1、D2、D5、D7 各期末 + 期初两条）。"""
+        """全部 14 条锚点都在测试 TB 数据下成功推送（D1、D2、D3、D5、D7 各期末 + 期初两条）。"""
         rules = load_rules()
         count = 0
         for code in TIER_A_CODES:
@@ -224,7 +225,7 @@ class TestAnchorPushParity:
                     continue
                 targets, _ = binding.workpaper_targets(rule, {}, sources)
                 count += len(targets)
-        assert count == 13
+        assert count == 14
 
 
 # ── D1 / D2 减项码精确性 ────────────────────────────────────────────────

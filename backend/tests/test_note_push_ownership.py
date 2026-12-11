@@ -332,3 +332,58 @@ async def test_html_entry_merges_tables_and_keeps_pushed_cells(env, monkeypatch)
     assert td["sub_table_data"]["受限制的货币资金明细"] == RESTRICTED, "未推的子表保留"
     assert _rows(td)["库存现金"]["end_amount"] == env.pushed["库存现金"]["end_amount"]
     assert any(k["row"] == "库存现金" for k in result["push_kept"])
+
+
+# ── d5-d6-d7-formula-hub-linkage §10：统一刷新每次重写约 48 个附注合计格 ─────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_fallback_total_restored_into_chinese_keyed_column(env) -> None:
+    """子表列是中文键（「期末余额」，如 I4 长期待摊费用）：恢复值写进看得见的那一列，不另写规则字段键 ``end_amount``。
+
+    原先按规则字段名直接读写 ⇒ 读到 None、推送值写进编辑器不显示的 ``end_amount``，表里合计仍是底稿披露表的 0，
+    下一次推送又写一遍（真库【测试】项目每次统一刷新 48 格）。
+    """
+    from app.models.formula_push_models import FormulaPushState
+
+    cols = [{"key": "label", "label": "项目", "is_label": True},
+            {"key": "期初余额", "label": "期初余额"}, {"key": "期末余额", "label": "期末余额"}]
+    async with env.factory() as db:
+        db.add(FormulaPushState(
+            id=uuid.uuid4(), project_id=env.pid, year=YEAR, addr_id="note://五、1/受限制的货币资金明细/合计.end",
+            rule_id=E1_NOTE_RULE, domain="note", note_section="五、1", state="auto", last_pushed_value=50.0,
+        ))
+        await db.commit()
+        td = {"_sub_table_columns": {"受限制的货币资金明细": cols}, "sub_table_data": {"受限制的货币资金明细": [
+            {"label": "合计", "is_total": True, "期初余额": 0, "期末余额": 0}]}}
+        kept = await reapply_pushed_cells(db, project_id=env.pid, year=YEAR, section="五、1", table_data=td,
+                                          touched=["受限制的货币资金明细"])
+    total = td["sub_table_data"]["受限制的货币资金明细"][0]
+    assert total["期末余额"] == 50.0 and "end_amount" not in total
+    assert [(k["kind"], k["incoming"], k["pushed"]) for k in kept] == [("fallback_total", 0, 50.0)]
+
+
+@pytest.mark.asyncio
+async def test_governed_gate_checks_ownership_by_rule_table_name(env) -> None:
+    """治理域内按矩阵判归属：矩阵按规则表名登记（国企 八、27「无形资产」），章节子表键是模板表名（「无形资产情况」）。
+
+    原先拿子表键查矩阵恒查不到 ⇒ 八、27 原价 / 累计摊销 / 账面价值合计从不恢复。
+    """
+    from app.models.formula_push_models import FormulaPushState
+    from app.services.note_write_ownership import SYNC_WRITER, WriteGate
+
+    sec, rule = "八、27", "I1.note.main"
+    async with env.factory() as db:
+        db.add(FormulaPushState(
+            id=uuid.uuid4(), project_id=env.pid, year=YEAR, addr_id=f"note://{sec}/无形资产/一、原价合计.end",
+            rule_id=rule, domain="note", note_section=sec, state="auto", last_pushed_value=4900426.62,
+        ))
+        await db.commit()
+        td = {"_source": "workpaper", "_tables": [{"name": "无形资产情况"}], "sub_table_data": {"无形资产情况": [
+            {"label": "一、原价合计", "is_total": True, "end_amount": 0, "prior_amount": 0}]}}
+        gate = WriteGate(SYNC_WRITER, "soe", sec, td)
+        assert gate.governed and not gate.protects_pushed("无形资产情况", "end_amount"), "前提：子表键查不到矩阵条目"
+        kept = await reapply_pushed_cells(db, project_id=env.pid, year=YEAR, section=sec, table_data=td,
+                                          touched=["无形资产情况"], gate=gate)
+    assert td["sub_table_data"]["无形资产情况"][0]["end_amount"] == 4900426.62
+    assert [(k["row"], k["kind"]) for k in kept] == [("一、原价合计", "fallback_total")]
