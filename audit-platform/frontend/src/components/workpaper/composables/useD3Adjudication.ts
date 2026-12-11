@@ -26,6 +26,7 @@ import {
 } from './useD3FormulaEngine'
 import { resolveTbAmountWithSeed } from './dCycleTbSeed'
 import { D3_NATURE_CATEGORIES } from './d3NatureCategories'
+import { natureAgingDiffWarning } from './natureAgingDiff'
 import type { ChecklistResponse } from './useD3FormData'
 import type { useD3CrossSheet } from './useD3CrossSheet'
 import { type DerivedCellState } from './shared/dynamicAdjudicationRows'
@@ -330,13 +331,9 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     return natureSubtotal.currentAudited - agingSubtotal.currentAudited
   })
 
-  /** crossValidationWarning: non-null when diff !== 0 */
-  const crossValidationWarning: ComputedRef<string | null> = computed(() => {
-    const diff = crossValidationDiff.value
-    if (diff === 0) return null
-    const sign = diff > 0 ? '+' : ''
-    return `性质分类合计≠账龄分类合计，差额：${sign}${diff}元`
-  })
+  /** crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差 -7.45e-9 不算不一致） */
+  const crossValidationWarning: ComputedRef<string | null> = computed(
+    () => natureAgingDiffWarning(crossValidationDiff.value))
 
   // ─── 合同负债(2205)分类适当性勾稽（CAS14） ──────────────────────────────
 

@@ -16,7 +16,7 @@ import io
 import json
 import logging
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -24,7 +24,7 @@ from openpyxl import Workbook, load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, require_wp_edit_permission
 from app.models.core import User
 
 from ._cycle_import_export_common import (
@@ -563,6 +563,16 @@ async def d3_import_aux_balance(
             f"请按实际账龄人工填列。"
         ),
     }
+
+
+@router.post("/api/workpapers/{wp_id}/d3/estimate-nature-aging")
+async def d3_estimate_nature_aging(wp_id: UUID, db: AsyncSession = Depends(get_db),
+                                   current_user: User = Depends(require_wp_edit_permission())) -> dict[str, Any]:
+    """D3-2 空白行预填款项性质、按序时账先进先出预计账龄（只填空白，标记见 D3-estimate-meta）。"""
+    from app.services.formula_hub.d3_detail_estimate import run_for_wp
+    result = await run_for_wp(db, wp_id)
+    await db.commit()
+    return result
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
