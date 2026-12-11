@@ -428,7 +428,7 @@ async function syncToDisclosureNotes(): Promise<void> {
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D3_NOTE_SECTION.listed} 预收款项」`)
     // 静默校对附注合计一致性
-    const pageTotal = section1Subtotal.value?.current ?? 0
+    const pageTotal = section1Subtotal.value?.endAmount ?? 0
     checkNoteConsistencyGeneric(props.projectId, auditYear.value, D3_NOTE_SECTION.listed, pageTotal, true)
   } catch (err) {
     handleDisclosureSyncError(err)

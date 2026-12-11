@@ -17,6 +17,7 @@ import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { parseNum, calcSubtotal } from './useD3FormulaEngine'
 import type { ChecklistResponse } from './useD3FormData'
 import type { useD3CrossSheet } from './useD3CrossSheet'
+import { buildD3LongTermDisclosureRows, D3_LONG_TERM_ITEM, parseD3LongTermSheetRows } from './d3LongTermDisclosure'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -126,16 +127,12 @@ export function useD3DisclosureSoe(options: UseD3DisclosureSoeOptions) {
     { immediate: true },
   )
 
-  const section2Rows: ComputedRef<SoeDisclosureRow[]> = computed(() => {
-    const ltRows = crossSheet.longTermRows.value.map(r => ({
-      rowId: `cs-lt-${r.customerName}`,
-      label: r.customerName,
-      endAmount: r.endAudited,
-      priorAmount: 0,
-      reason: r.agingDescription,
-    }))
-    return [...ltRows, ...section2DynamicRows.value]
-  })
+  // 源模板逐格取 D3-5；D3-5 没填才回退 D3-2 派生（d3LongTermDisclosure.ts）
+  const section2Rows: ComputedRef<SoeDisclosureRow[]> = computed(() => buildD3LongTermDisclosureRows({
+    sheetRows: parseD3LongTermSheetRows(allResponses.value.get(D3_LONG_TERM_ITEM)?.remark),
+    crossRows: crossSheet.longTermRows.value,
+    dynamicRows: section2DynamicRows.value,
+  }))
 
   const section2Subtotal: ComputedRef<SoeDisclosureRow> = computed(() => ({
     rowId: '__subtotal__',

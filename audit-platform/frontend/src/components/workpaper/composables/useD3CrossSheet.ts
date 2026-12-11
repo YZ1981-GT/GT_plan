@@ -87,6 +87,8 @@ export interface LongTermImportRow {
   endAudited: number
   agingDescription: string
   agingAudited: { within1: number; y1to2: number; y2to3: number; over3: number }
+  /** 审定账龄中超过 1 年各段之和（按项目账龄段配置） */
+  overOneYear?: number
 }
 
 /** 关联方检查导入行 */
@@ -289,6 +291,7 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
           endAudited: parseNum(row.endAudited),
           agingDescription: parts.join('、') || '1年以上',
           agingAudited: aging,
+          overOneYear: overKeys.reduce((sum, k) => sum + parseNum(audited[k]), 0),
         }
       })
   })
