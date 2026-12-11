@@ -123,7 +123,8 @@
         { "sheet_name": "坏账准备转回（收回）、核销检查表D2-11", "sheet_type": "grid_table", "source_wp_code": "D2-6" },
         { "sheet_name": "应收账款质押出售情况检查表D2-12", "sheet_type": "grid_table", "source_wp_code": "D2-6" },
         { "sheet_name": "应收账款业务模式分析D2-13", "sheet_type": "grid_table", "source_wp_code": "D2-6", "schema_ref": "D-D2-13.yaml" },
-        { "sheet_name": "附注披露信息(上市公司)", "sheet_type": "disclosure", "source_wp_code": "D2", "schema_ref": "C-D2-disclosure.yaml" }
+        { "sheet_name": "附注披露信息(上市公司)", "sheet_type": "disclosure", "source_wp_code": "D2", "schema_ref": "C-D2-disclosure.yaml" },
+        { "sheet_name": "附注披露信息(国企)", "sheet_type": "disclosure", "source_wp_code": "D2", "schema_ref": "C-D2-disclosure.yaml" }
       ],
       "external_cards": ["confirmation_summary", "adjustment_impact", "note_disclosure"],
       "downstream": ["report", "disclosure_note", "sign_off"],
