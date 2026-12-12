@@ -620,6 +620,8 @@ async function d2SaveItems(items: ChecklistResponse[]): Promise<void> {
 }
 
 provide(D2_SAVE_ITEMS_KEY, d2SaveItems)
+// 子 Tab（含附注披露页）导入 xlsx 成功后主动重载：口径同 D4 宿主 selfLoad（快照非空则 hydrate 快照，否则 loadAll）。键缺失时子页只会静默走 rehydrate 分支，导入后界面停在旧值、且严格版本校验下下一次保存必进冲突横幅。
+provide('reloadWorkpaperData', selfLoad)
 
 // 向后兼容：保留 window event 监听，过渡期内旧写法仍能工作
 function handleD2SaveItems(e: Event): void {

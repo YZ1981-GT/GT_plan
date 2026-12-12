@@ -76,6 +76,15 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("ECL 差异", "坏账准备合计审定数 − D2-9 ECL 测算总额", "logic_check",
              "差异≠0 黄色警告（eclDifference / eclWarning）", "useD2BadDebt"),
         ],
+        # D2-4 调整分录汇总表
+        "D2-4": [
+            ("借方合计", "Σ 各分录借方金额", "计算",
+             "借方合计（debitTotal）", "useD2Adjustment"),
+            ("贷方合计", "Σ 各分录贷方金额", "计算",
+             "贷方合计（creditTotal）", "useD2Adjustment"),
+            ("借贷平衡校验", "|借方合计 − 贷方合计| < 0.005 → 平衡", "logic_check",
+             "借贷平衡（balanceDiff / isBalanced，容差 BALANCE_TOLERANCE=0.005）", "useD2Adjustment"),
+        ],
         # D2-5 分析程序
         "D2-5": [
             ("应收账款周转率", "营业收入 ÷ 平均应收账款", "计算",
@@ -89,14 +98,36 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("周转天数变动警告", "|(本期周转天数 − 上期) ÷ 上期| > 30%", "logic_check",
              "变动超阈值须关注（turnoverDaysWarning）", "useD2Analysis"),
         ],
-        # D2-7 凭证抽查
+        # D2-6 关联方及交易检查表
+        "D2-6": [
+            ("从 D2-2 导入关联方", "筛选 D2-2 明细 relationType 非空且 ≠ 非关联方 的客户行", "取数",
+             "关联方客户导入（importFromDetail）", "useD2RelatedParty"),
+            ("合计行", "期初余额 / 借方 / 贷方 / 期末余额 / 坏账准备 / 账面价值逐列 Σ（期后回款不合计）", "计算",
+             "合计行（totalRow，NUMERIC_SUM_FIELDS 六列）", "useD2RelatedParty"),
+        ],
+        # D2-7 应收账款检查表（抽凭双区 + 方法学）
         "D2-7": [
-            ("跨期判定", "收入确认日期 > 资产负债表日 → 跨期", "logic_check",
-             "凭证抽查跨期自动标记（determineCutoff / autoMarkCutoff）", "useD2VoucherCheck"),
-            ("异常率", "异常笔数 ÷ 样本笔数", "计算",
-             "抽查异常率（abnormalRate）", "useD2VoucherCheck"),
-            ("抽样进度", "已抽样本数 ÷ 目标样本量", "计算",
-             "抽样覆盖进度（progress）", "useD2VoucherCheck"),
+            ("凭证分区", "凭证日期 ≤ 资产负债表日 → 本期区；> 资产负债表日 → 期后区（空值默认本期）", "logic_check",
+             "抽凭引擎按凭证日期自动分区（classifyVoucherToZone）", "useD2VoucherCheckEnhanced"),
+            ("异常率", "异常笔数（isAbnormal 非空）÷ 已检查笔数 × 100%", "计算",
+             "双区合并统计（computeAuditSummary 的 abnormalRate）", "useD2VcAuditSummary"),
+            ("检查覆盖比例", "已检查金额（借+贷合计）÷ 1122 本期借方发生额 × 100%", "计算",
+             "覆盖比例（coverageRatio；发生额取 TB 1122 period_debit 叶子汇总）", "useD2VcAuditSummary"),
+            ("MUS 推荐样本量", "可容忍错报 ÷ 可靠性系数 = 抽样间隔；样本量 = ⌈总体金额 ÷ 抽样间隔⌉", "计算",
+             "MUS 抽样间隔与样本量（computeMusSampleSize，CAS 1314）", "useD2VcMethodology"),
+            ("随机抽样推荐样本量", "按总体规模查置信度表（0.80 / 0.90 / 0.95 最近邻）", "计算",
+             "随机抽样查表（computeRandomSampleSize）", "useD2VcMethodology"),
+            ("样本量偏离指示", "用户样本量 < 推荐样本量 → below（提示偏少）；否则 ok", "logic_check",
+             "偏离指示器（computeSampleSizeDeviation）", "useD2VcMethodology"),
+        ],
+        # D2-8 坏账准备计提会计政策检查（6 段勾选 + 历史损失率 / 迁徙率两张展示表）
+        "D2-8": [
+            ("历史损失率", "各年损失率 = 该行损失额 ÷ 余额；三年平均 = 大于 0 的年份求平均", "计算",
+             "历史损失率展示行（historicalDisplayRows，calcLossRate + avgLossRate）", "useD2PolicyCheck"),
+            ("迁徙率平均与预期信用损失率", "三年平均 = Σ(第1~3年迁徙率) ÷ 3；预期信用损失率 = 三段平均连乘", "计算",
+             "迁徙率展示行（migrationDisplayRows，avgRate + calculateExpectedLossRate）", "useD2PolicyCheck"),
+            ("不合规提示", "任一段结论为 N → 存在不合规项（红色边框 + 提示）", "logic_check",
+             "不合规判定（hasNonCompliant）", "useD2PolicyCheck"),
         ],
         # D2-9 单项 ECL
         "D2-9": [
@@ -120,6 +151,17 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("迁徙率变动警告", "|(本年迁徙率 − 上年) ÷ 上年| > 50%", "logic_check",
              "迁徙率大幅变动提示（migrationChangeWarning）", "useD2Ecl"),
         ],
+        # D2-11 坏账准备转回（收回）、核销检查表
+        "D2-11": [
+            ("转回合计", "Σ 转回区各行金额", "计算",
+             "转回区合计（reversalTotal）", "useD2WriteoffCheck"),
+            ("累计已计提合计", "Σ 转回区各行「收回或转回前累计已计提」（模板 F16）", "计算",
+             "转回区累计已计提合计（reversalProvisionTotal）", "useD2WriteoffCheck"),
+            ("核销合计", "Σ 核销区各行金额", "计算",
+             "核销区合计（writeoffTotal）", "useD2WriteoffCheck"),
+            ("与 D2-3 转回勾稽", "转回检查合计 − D2-3 三分类「本期转回」合计，|差| > 0.005 告警（两皆 0 不告警）", "logic_check",
+             "一致性告警（reversalConsistencyWarning）", "useD2WriteoffCheck"),
+        ],
         # D2-12 质押保理
         "D2-12": [
             ("质押比例", "质押总额 ÷ 应收账款审定总额", "计算",
@@ -129,18 +171,19 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("CAS23 终止确认判定", "风险已转移→终止；风险未转移∧未保留控制→终止；否则→不终止", "logic_check",
              "保理终止确认自动判定（determineDerecognition）", "useD2PledgeCheck"),
         ],
-        # 附注披露（上市/国企）
-        "附注上市": [
-            ("附注披露金额", "取自 D2-1 审定表各分类（单项/账龄/客户类型）审定数", "取数",
-             "附注按分类取审定数（adjudicationForDisclosure）", "useD2CrossSheet"),
-            ("账龄段分布", "按审定账龄段从 D2-2 明细聚合", "取数",
-             "附注账龄披露取自明细（agingFromDetail）", "useD2CrossSheet"),
+        # D2-13 业务模式分析
+        "D2-13": [
+            ("业务模式判定", "SPPI不满足(Q4=N)→FVTPL；仅收取(Q1=Y∧Q2=N∧Q3=N)→摊余成本；"
+             "仅出售(Q1=N∧Q2=Y∧Q3=N)→FVTPL；兼有(Q3=Y)→FVOCI；未答完不判定", "logic_check",
+             "四问决策树推荐业务模式（recommendedModel，CAS 22）", "useD2BizModel"),
         ],
-        "附注国企": [
-            ("附注披露金额", "取自 D2-1 审定表各分类审定数", "取数",
-             "附注按分类取审定数（adjudicationForDisclosure）", "useD2CrossSheet"),
-            ("账龄段分布", "按审定账龄段从 D2-2 明细聚合", "取数",
-             "附注账龄披露取自明细（agingFromDetail）", "useD2CrossSheet"),
+        # 附注披露（上市/国企）——两版计算口径一致（同一 useD2CrossSheet 来源），
+        # 只在「附注上市」登记一份并在文件底部登记共享关系（对齐 D1 的做法）
+        "附注上市": [
+            ("附注披露金额", "取自 D2-1 审定表各分类（单项计提/账龄组合/客户类型组合）审定数（明细有行时 SUMIF 优先）", "取数",
+             "附注按分类取审定数（adjudicationForDisclosure，与审定表同一模型 readD2AdjudicationTotals）", "useD2CrossSheet"),
+            ("账龄段分布", "按生效账龄段（项目配置优先，未注入回退 5 年段）从 D2-2 明细聚合期初/期末/审定", "取数",
+             "附注账龄披露取自明细（agingFromDetail / sumAgingBySegments）", "useD2CrossSheet"),
         ],
     },
     # ═══════════════════════════════════════════════════════════════════════
@@ -584,6 +627,14 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
     },
 }
+
+# D2 无计算的表（守卫会证伪：其页面闭包不得引用 D2 共享计算模块的导出函数）
+D2_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "D2A": "审计程序表：只记录程序执行状态与结论",
+}
+
+# 与另一张表共用同一组条目的表（守卫按此认定覆盖）
+D2_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
 
 # D1 目录在独立模块维护（spec d1-formula-management-and-save-integrity-closure）
 CATALOG["D1"] = D1_CATALOG
