@@ -19,6 +19,7 @@ from app.services.formula_hub import linkage_common as lc
 async def link_d7(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d2_value_sources, d3_analysis_totals, d7_adjudication, d7_detail_seed
+    from app.services.formula_hub import checklist_value_sources
     from app.services.formula_hub import d7_adjustment_bringin as bringin
     from app.services.formula_hub import d7_value_sources
     from app.services.formula_hub.linkage_d2 import _write
@@ -57,5 +58,9 @@ async def link_d7(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D7")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d7_adjudication.DETAIL_ITEM, d7_value_sources.ADJ_ITEM, *totals_spec.items), "D7")
+    # 检查表计算过程入值来源（D7-3 借贷平衡 / D7-7 凭证检查异常率）；fail-open。
+    checklist_saved = await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D7")
     return lc.result("D7", "linked" if d7_adjudication.DETAIL_ITEM in seeded else "unchanged", seeded, saved,
-                     seed_report=seed_report, adjustments=adjustment_results, gap=d7_adjudication.gap_reason(model))
+                     seed_report=seed_report, adjustments=adjustment_results, gap=d7_adjudication.gap_reason(model),
+                     checklist_sources=checklist_saved)

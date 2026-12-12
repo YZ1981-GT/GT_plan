@@ -37,6 +37,7 @@ async def link_d4(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     from app.services.formula_hub import (
         d2_value_sources, d4_adjudication, d4_analysis_follow, d4_detail_seed, d4_value_sources,
     )
+    from app.services.formula_hub import checklist_value_sources
     from app.services.formula_hub import d4_adjustment_bringin as bringin
     from app.services.formula_hub.linkage_d2 import _write
     from app.services.formula_hub.linkage_d3 import prune_stale
@@ -80,11 +81,14 @@ async def link_d4(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D4")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d4_adjudication.MAIN_ITEM, d4_adjudication.OTHER_ITEM, "D4-adj"), "D4")
+    # 检查表计算过程入值来源（D4-19 折扣率 / D4-14 穿行覆盖率·异常率·抽样进度）；fail-open。
+    checklist_saved = await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D4")
     gaps = [g for g in (d4_adjudication.gap_reason(model, s) for s in ("main", "other")) if g and "还没有行" not in g]
     written = sorted(seeded)
     rows_written = {d4_adjudication.MAIN_ITEM, d4_adjudication.OTHER_ITEM} & set(seeded)
     return {"wp_code": "D4", "status": "linked" if rows_written else "unchanged",
-            "written": written, "sources": saved,
+            "written": written, "sources": saved, "checklist_sources": checklist_saved,
             **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
             **({"adjustments": adjustment_results} if adjustment_results else {}),
             **({"analysis": analysis_report} if analysis_report else {}),

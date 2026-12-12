@@ -50,6 +50,7 @@ async def _variant(db, project_id: uuid.UUID) -> str:
 async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d2_adjudication, d2_note_sync_sources, d2_value_sources
+    from app.services.formula_hub import checklist_value_sources
     from app.services.formula_push.engine import _read_entries
 
     from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
@@ -100,11 +101,15 @@ async def link_d2(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     records += d2_note_sync_sources.note_sync_records(wp_id, await _variant(db, project_id), remarks, segments)
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by)
     await d2_note_sync_sources.prune_stale(db, project_id, year, wp_id, {r[0] for r in records})
+    # 检查表计算过程入值来源（D2-9 ECL / D2-10 迁徙 / D2-12 质押与保理 / D2-7 抽凭统计）；
+    # 失败只记日志、不影响上面的关联写入（fail-open 同 D1/D5/D6）。
+    checklist_saved = await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D2")
     gap = d2_adjudication.gap_reason(model)
     written = sorted(seeded)
     rows_written = {d2_adjudication.DETAIL_ITEM, *provision.ITEMS.values()} & set(seeded)
     return {"wp_code": "D2", "status": "linked" if rows_written else "unchanged",
-            "written": written, "sources": saved,
+            "written": written, "sources": saved, "checklist_sources": checklist_saved,
             **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
             **({"adjustments": adjustment_results} if adjustment_results else {}),
             **({"provision_adjustments": provision_results} if provision_results else {}),
