@@ -20,9 +20,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 from app.main import app
+from tests._test_project_wp import pick_blank_test_project_wp
 
 
 @pytest.mark.asyncio
+@pytest.mark.pg_only
 async def test_checklist_responses_crud(monkeypatch):
     """CRUD + version/conflict/atomic/event contract for Requirements 4.1-4.6."""
     from app.core.security import create_access_token
@@ -40,10 +42,7 @@ async def test_checklist_responses_crud(monkeypatch):
             ))
             user_row = r.fetchone()
 
-            r2 = await conn.execute(text(
-                "SELECT id, project_id FROM working_paper LIMIT 1"
-            ))
-            wp_row = r2.fetchone()
+            wp_row = await pick_blank_test_project_wp(conn)
             if wp_row is not None:
                 await conn.execute(text("""
                     DELETE FROM checklist_responses
@@ -63,7 +62,7 @@ async def test_checklist_responses_crud(monkeypatch):
     if user_row is None:
         pytest.skip("No admin user in DB")
     if wp_row is None:
-        pytest.skip("No working_paper in DB")
+        pytest.skip("没有空白的【测试】项目底稿")
 
     token = create_access_token({"sub": str(user_row.id), "type": "access"})
     headers = {"Authorization": f"Bearer {token}"}

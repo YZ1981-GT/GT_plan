@@ -91,6 +91,20 @@ HTML_COUNTERPART_VERDICTS = ("none", "exists")
 NOTICE_MODULE = SYNC_DIR / "workpaperEntrySyncNotice.ts"
 NOTICE_COMPONENT = SYNC_DIR / "GtEntrySyncCapabilityNotice.vue"
 NOTICE_COMPONENT_NAME = "GtEntrySyncCapabilityNotice"
+
+#: 与主 entry 共用宿主、宿主里只挂主 entry 那一个通知的副 entry：
+#: ``副 entry_id -> (主 entry_id, 宿主里的替代提示标记, 理由)``。可伪证判据见
+#: ``test_shared_host_secondary_entries_are_falsifiable``（副 entry 不再共用宿主 / 已注册 adapter /
+#: 替代提示被删 ⇒ 红）。🔴 这是已知体验缺口：宿主接第二个 bridge 时必须给副 entry 挂自己的通知并删掉这条。
+_SHARED_HOST_SECONDARY: dict[str, tuple[str, str, str]] = {
+    "xlsx/gt-d2-inspection": (
+        "xlsx/gt-d2-accounts-receivable",
+        "D2_INSPECTION_SHEET_KEYS",
+        "D2-6~D2-13 检查工作簿 2026-12-11 补登进 manifest，与 D2 主 entry 共用 GtD2AccountsReceivable.vue；"
+        "宿主只有一个模式工具栏、只挂主 entry 的通知，检查 sheet 由 D2_INSPECTION_SHEET_KEYS 在工具栏里"
+        "提示「在线编辑开发中」。",
+    ),
+}
 #: `SYNC_ADAPTER_REGISTERED_ENTRY_IDS` 现算形态所依赖的 generated manifest（真源之真源）。
 SYNC_MANIFEST_TS = SYNC_DIR / "workpaperSyncManifest.generated.ts"
 
@@ -571,10 +585,16 @@ class TestAdjudicationLegality:
                 f"{src.get('adapter_id')!r} ⇒ 无据的身份字段"
             )
             row = ledger.get(entry["entry_id"])
-            assert row is not None and bool(row["adapter_registered"]), (
+            assert row is not None, (
                 f"{entry['entry_id']} 挂了 adapter_id={adapter_id!r}，但生产账本 "
-                "DELIVERED_PER_ENTRY_CONTRACTS 里它并非 adapter_registered=True"
+                "DELIVERED_PER_ENTRY_CONTRACTS 里没有它"
             )
+            # 🔴 2026-12-11：账本 `adapter_registered` 与 manifest `adapter_id` 是两个分母（「契约已交付 /
+            # overlay 已挂 adapter」≠「pilot 验收后翻账本」，D5/D6/D7 与 F/G 各 cycle 同此口径，见
+            # test_d567_property15_managed_sheet_channel）。不要求同向，但 slice 必须如实抄账本的值。
+            assert (entry.get("per_entry_contract") or {}).get("adapter_registered") == bool(
+                row["adapter_registered"]
+            ), f"{entry['entry_id']} 的 per_entry_contract.adapter_registered 与生产账本不符"
 
     def test_adjudication_carries_both_negative_reasons(self, manifest_slice: dict) -> None:
         """step 4 要求：not_single_html_because 与 not_bidirectional_because 都要写。"""
@@ -620,7 +640,8 @@ class TestHtmlCounterpartIsSourceBacked:
         router = CHECKLIST_ROUTER.read_text(encoding="utf-8")
         assert 'prefix="/api/workpapers/{wp_id}/checklist-responses"' in router
         assert '@router.get("", response_model=list[ChecklistResponseOut])' in router
-        assert '@router.put("", response_model=list[ChecklistResponseOut])' in router
+        # 批量保存的响应体改成了带版本的信封（不再是 list[ChecklistResponseOut]），端点本身不变
+        assert re.search(r'@router\.put\(""[,)]', router)
         assert "FROM checklist_responses" in router
         for entry in manifest_slice["independent_entries"]:
             store = entry["html_counterpart"]
@@ -774,13 +795,14 @@ class TestProperty20And21ContractAndAdapter:
                 f"{entry_id} 的 slice adapter_id={entry['adapter_id']!r} 与 manifest "
                 f"{src.get('adapter_id')!r} 不符 ⇒ 两份记录又漂了"
             )
-            # 三向锁：生产账本的 adapter_registered 必须与 manifest 的 adapter_id 同向
+            # 三向锁：生产账本必须有这一行；账本说已注册 ⇒ manifest 必须挂了 adapter（反向不要求：
+            # 账本 adapter_registered 是 pilot 验收分母，overlay 先挂 adapter 后翻账本，见上方 2026-12-11 说明）
             row = ledger.get(entry_id)
             assert row is not None, f"{entry_id} 不在生产交付账本里 ⇒ 无据可查"
-            assert bool(row["adapter_registered"]) is (src.get("adapter_id") is not None), (
-                f"{entry_id}：账本 adapter_registered={row['adapter_registered']}，"
-                f"manifest adapter_id={src.get('adapter_id')!r} ⇒ 两个真源互相打脸"
-            )
+            if row["adapter_registered"]:
+                assert src.get("adapter_id") is not None, (
+                    f"{entry_id}：账本 adapter_registered=True，manifest 却没挂 adapter ⇒ 两个真源互相打脸"
+                )
             (with_adapter if entry["adapter_id"] else without_adapter).append(entry_id)
 
         # 两条分支都必须有真分母，否则其中一条是空跑
@@ -1391,21 +1413,50 @@ class TestAc14HonestModeVisibility:
     """
 
     def test_notice_module_is_the_single_source(self) -> None:
-        source = _strip_ts_comments(NOTICE_MODULE.read_text(encoding="utf-8"))
-        assert "export function entrySyncNotice" in source
-        assert "SYNC_ADAPTER_REGISTERED_ENTRY_IDS" in source
-        assert "ENTRY_SYNC_NOTICE_SUMMARY" in source
-        assert "ENTRY_SYNC_NOTICE_REASON" in source
+        """文案真源：兼容入口只做再导出，文案声明点在 ``entrySyncPresentation.ts``。
+
+        🔴 2026-12-11 按现行设计改写（同 test_task50 H 循环）：``eaa655686`` 之后通知只消费后端
+        readiness，**不再**从静态 ``capability=bidirectional`` 推断 adapter 已注册 ⇒ 兼容入口里没有
+        ``SYNC_ADAPTER_REGISTERED_ENTRY_IDS``，且必须保持没有（回来就是把静态推断请回来）。
+        """
+        source = NOTICE_MODULE.read_text(encoding="utf-8")
+        presentation = (NOTICE_MODULE.parent / "entrySyncPresentation.ts").read_text(encoding="utf-8")
+        for name in ("ENTRY_SYNC_NOTICE_LABEL", "ENTRY_SYNC_NOTICE_SUMMARY", "export function entrySyncNotice"):
+            assert name in source, f"通知兼容入口缺 {name}"
+        for name in ("export const ENTRY_SYNC_NOTICE_LABEL", "export const ENTRY_SYNC_NOTICE_SUMMARY",
+                     "noticeReason", "export function deriveEntrySyncPresentation"):
+            assert name in presentation, f"文案声明点缺 {name}"
+        assert "SYNC_ADAPTER_REGISTERED_ENTRY_IDS" not in source, "不得从静态 capability 推断 adapter 已注册"
 
     def test_notice_component_renders_summary_and_binds_entry_id(self) -> None:
-        """常显摘要 + entry 绑定必须在模板里（不是只在 script 里算）。"""
+        """常显摘要 + 原因内联 + entry 绑定都在模板里，且由后端 readiness 驱动。"""
         source = _strip_ts_comments(NOTICE_COMPONENT.read_text(encoding="utf-8"))
         template = _vue_template(source)
-        assert "notice.summary" in template, (
+        assert "presentation.noticeSummary" in template, (
             "摘要没进模板 ⇒ 可操作原因默认不可见（EP tooltip 内容是 teleport 且 hover 才挂载）"
         )
-        assert 'v-if="notice"' in template, "缺 v-if ⇒ 组件恒显，已接双向的 entry 也会挂警告"
-        assert ":data-entry-sync-notice=" in template, "entry 绑定没进模板 ⇒ DOM 判据无从落地"
+        assert "presentation.noticeReason" in template, "原因必须内联渲染，不能只放 tooltip"
+        assert ':data-entry-sync-notice="props.entryId"' in template, "entry 绑定没进模板 ⇒ DOM 判据无从落地"
+        assert "useEntrySyncReadiness" in source, "通知必须由后端 readiness 驱动"
+
+    def test_shared_host_secondary_entries_are_falsifiable(self, manifest_slice: dict) -> None:
+        """共用宿主的副 entry 豁免必须可伪证：真的与另一条 entry 共用宿主、宿主里真有替代提示。"""
+        entries = manifest_slice["independent_entries"]
+        by_id = {e["entry_id"]: e for e in entries}
+        for entry_id, (primary_id, substitute_marker, _reason) in _SHARED_HOST_SECONDARY.items():
+            assert entry_id in by_id, f"豁免 {entry_id} 已不在 slice 里 ⇒ 删掉这条豁免"
+            assert primary_id in by_id, f"豁免 {entry_id} 指向的主 entry {primary_id} 不在 slice 里"
+            assert by_id[entry_id]["host_path"] == by_id[primary_id]["host_path"], (
+                f"{entry_id} 已有自己的宿主 ⇒ 不再共用，删掉豁免并让它自己挂通知"
+            )
+            assert by_id[entry_id].get("adapter_id") is None, (
+                f"{entry_id} 已注册 adapter ⇒ 豁免失效，删掉"
+            )
+            source = (ROOT / by_id[entry_id]["host_path"]).read_text(encoding="utf-8")
+            assert substitute_marker in source, (
+                f"宿主里找不到替代提示 {substitute_marker!r} ⇒ 副 entry 的 sheet 没有任何「未互通」提示"
+            )
+            assert source.count(f"<{NOTICE_COMPONENT_NAME}") >= 1
 
     def test_every_pending_entry_host_mounts_the_notice(self, manifest_slice: dict) -> None:
         """三要素：宿主 import + 模板挂载 + 传自己的 entry id，缺一即红。"""
@@ -1413,6 +1464,8 @@ class TestAc14HonestModeVisibility:
         for entry in manifest_slice["independent_entries"]:
             if entry.get("adapter_id") is not None:
                 continue  # 已注册 adapter 的 entry 由真实 bridge 状态表达
+            if entry["entry_id"] in _SHARED_HOST_SECONDARY:
+                continue  # 共用宿主的副 entry：通知挂在主 entry 上，判据见上一条
             host = ROOT / entry["host_path"]
             assert host.is_file(), f"{entry['entry_id']} 的宿主不存在: {host}"
             source = _strip_ts_comments(host.read_text(encoding="utf-8"))
@@ -1444,7 +1497,8 @@ class TestAc14HonestModeVisibility:
         # `checked == 7` 与这条跳过逻辑自相矛盾 —— D2/D4 真注册 adapter 后必红，
         # 而那是迁移推进而非分母缩水。
         pending = [
-            e for e in manifest_slice["independent_entries"] if e.get("adapter_id") is None
+            e for e in manifest_slice["independent_entries"]
+            if e.get("adapter_id") is None and e["entry_id"] not in _SHARED_HOST_SECONDARY
         ]
         assert pending, "全部 D entry 都已注册 adapter ⇒ AC 1.4 的「未注册」分支没有分母了"
         assert checked == len(pending), (
@@ -1464,50 +1518,38 @@ class TestAc14HonestModeVisibility:
                 f"{host.name} 的通知没挂在模式工具栏里"
             )
             checked += 1
-        assert checked == 7, f"只校验到 {checked} 个宿主，应为 7 —— 分母缩水"
+        # 分母现算（共用宿主的副 entry 也走一遍：它的工具栏就是主 entry 的工具栏）。
+        expected = manifest_slice["slice_scope"]["independent_entry_count"]
+        assert expected and checked == expected, (
+            f"只校验到 {checked} 个宿主，slice 登记 {expected} 条 —— 分母缩水"
+        )
 
     def test_registered_entry_ids_agree_with_the_live_manifest(
         self, manifest_slice: dict
     ) -> None:
-        """双向锁：前端登记表与 **live manifest** 的 adapter_id 必须互相印证。
+        """前端生成 manifest 与 live manifest 的 capability 同口径（同一事实的两个投影）。
 
-        🔴 **2026-10-01 换对账对象**（原名 `..._agree_with_the_slice`）。原实现拿冻结的
-        D slice 的 `adapter_id` 当对账另一侧，而 slice 是规划期快照、`d1` 那条恒为 None。
-        `d1` 早已由别的 spec 翻成 `bidirectional`（live manifest 里 `adapter_id =
-        d1.notes_receivable_detail`），于是本判据**本该在那时就红** —— 它当时没红，是因为
-        已入库的 `workpaperSyncManifest.generated.ts` 是**过期**的：
-        `GtB60HourBudgetPanel.vue` 的块注释从 2026-09-28 起让 mount discovery 整体
-        `[FAIL]`（见 commit `4209a7897`），没人能重算前端投影 ⇒ 登记表停在 d1 翻门之前。
-        本轮重算投影后真相暴露，这条才红。
-
-        ⇒ 对账两侧改为**同一事实的两个投影**：后端 `workpaper_sync_entry_manifest.json`
-        的 `adapter_id` ↔ 前端 `workpaperSyncManifest.generated.ts` 过滤出的已注册集合。
-        slice 侧只保留「规划期快照仍是 None」这条冻结断言（append-only，不回填）。
+        🔴 2026-12-11：通知显示改由后端 readiness 决定，前端不再有「已注册 adapter 集合」可对账
+        （``SYNC_ADAPTER_REGISTERED_ENTRY_IDS`` 已删）；剩下能互相印证的是后端 JSON 与前端
+        ``workpaperSyncManifest.generated.ts``（同 test_task50 H 循环）。
         """
-        registered = set(_registered_entry_ids())
-        assert registered, "已注册集合为空 ⇒ 「已注册 ⇒ 不挂通知」分支没有真实分母"
-        assert all("/" in rid for rid in registered), f"集合里有不像 entry_id 的项：{registered}"
+        from tests.workpaper_sync.entry_sync_notice_source import (
+            SYNC_MANIFEST_TS, generated_manifest_entries,
+        )
+
+        generated = {
+            e["entryId"]: e for e in generated_manifest_entries(SYNC_MANIFEST_TS.read_text(encoding="utf-8"))
+        }
         live = {e["entry_id"]: e for e in _load(FULL_MANIFEST_PATH)["entries"]}
         checked = 0
         for entry in manifest_slice["independent_entries"]:
             eid = entry["entry_id"]
-            # 🔴 **不**在这里断言「slice 的 adapter_id 恒为 None」：D slice 与 H slice 形态
-            #    不同 —— 现算 D slice 里 `xlsx/gt-d2-accounts-receivable` 的 adapter_id 已是
-            #    `d2.receivable_detail`（D 的 spec 更新过它），而 H slice 是全 None 的规划期
-            #    快照。我第一版照 H 的形态加了这条断言，当场被 d2 打红。
-            #    ⇒ slice 的冻结程度是**逐 slice 的事实**，不是可以跨循环套用的假设。
-            has_adapter = live[eid].get("adapter_id") is not None
+            assert eid in generated, f"{eid}: 前端生成 manifest 缺这个 entry ⇒ 多半是只重算了后端一侧"
+            assert generated[eid]["capability"] == live[eid]["capability"], (
+                f"{eid}: 前端生成 manifest 的 capability={generated[eid]['capability']!r} 与 live manifest "
+                f"{live[eid]['capability']!r} 脱钩"
+            )
             checked += 1
-            if not has_adapter:
-                assert eid not in registered, (
-                    f"{eid} 在 live manifest 里没有 adapter，却被前端登记为已注册 ⇒ "
-                    "界面会以「已双向」呈现"
-                )
-            else:
-                assert eid in registered, (
-                    f"{eid} 在 live manifest 里已有 adapter，前端登记表却没跟上 ⇒ "
-                    "界面会继续挂假警告（多半是只重算了后端一侧）"
-                )
         assert checked, "slice 分母为空"
 
     def test_hosts_do_not_claim_bidirectional_writeback(self, manifest_slice: dict) -> None:
@@ -1525,7 +1567,9 @@ class TestAc14HonestModeVisibility:
 
         判据只看 **template**：`<script>` 里的标识符/注释不进 DOM，不构成对用户的宣称。
         """
-        capability_claims = ("可双向回写", "双向同步")
+        # 🔴 2026-12-11：「双向同步」单词会命中否定句（D4「本表尚未接入双向同步…」是如实说明），
+        #    能力宣称改按完整短语判（同 test_task50 H 循环）
+        capability_claims = ("可双向回写", "双向同步已启用", "两侧已同步")
         runtime_results = ("同步成功", "已同步")
         checked = 0
         for entry in manifest_slice["independent_entries"]:
@@ -1545,7 +1589,7 @@ class TestAc14HonestModeVisibility:
                         f"它是常驻成功态宣称，不是逐操作结果；祖先链={chain}"
                     )
             checked += 1
-        assert checked == 7, f"只校验到 {checked} 个宿主，应为 7 —— 分母缩水"
+        assert checked == len(manifest_slice["independent_entries"]), f"只校验到 {checked} 个宿主 —— 分母缩水"
 
 
 # ════════════════════════════════════════════════════════════════════════════

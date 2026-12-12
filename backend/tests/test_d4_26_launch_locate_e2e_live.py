@@ -49,9 +49,13 @@ def _backend_up() -> bool:
         return False
 
 
+# 🔴 2026-12-11 改为显式开启：本文件对 PROJECT/WP 走 store-projection → pending-mutations →
+#    materialize，**会写**共享库与 storage；默认 PROJECT 是真实项目（重药安徽）。原先只要 9980
+#    在线就跑 ⇒ 每次全量回归都往真实项目写在线编辑产物。现在须 `D4_E2E_LIVE=1` 才跑，
+#    并应把 MS_E2E_PROJECT / MS_E2E_WP 指向【测试】项目。
 pytestmark = pytest.mark.skipif(
-    not _backend_up(),
-    reason="需真实后端(9980)在线 + 真实 D4 收入 entry（13 张受管 sheet 共用一本 workbook）",
+    os.environ.get("D4_E2E_LIVE") != "1" or not _backend_up(),
+    reason="显式开启（D4_E2E_LIVE=1）+ 真实后端(9980)在线 + 【测试】项目的 D4 收入底稿；会写共享库",
 )
 
 

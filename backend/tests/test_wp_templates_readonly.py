@@ -88,7 +88,10 @@ EXPECTED_XLSX_COUNT = 351
 #:    2026-12-08 G3 / J2 断链外部关系净化（`sanitize_template_external_links.py`，重发布预演被
 #:    OOXML 门挡下），-437,596 B。
 #:    2026-12-09 D1 应收票据再修 §2-40 / §2-41（D1-1 坏账区重分类取 D1-4、D1-7 未到期分类），+15 B。
-EXPECTED_TOTAL_BYTES = 45_357_824
+#:    2026-12-11 D3 预收账款执行 ``scripts/fix/fix_d3_template_footer_defects.py --apply``（该脚本
+#:    2026-09-30 入库但从未执行）：D3-6 合计行 C17:F17 SUM(12:14)→SUM(12:16)（原漏加两行受管行）、
+#:    D3-5 A14 补「合计」，+29 B。
+EXPECTED_TOTAL_BYTES = 45_357_853
 
 #: 允许与基线不符的**未提交工作树改动**（不是永久豁免）。
 #:

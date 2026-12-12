@@ -20,9 +20,9 @@
     "cycle": "D",
     "document_type": "xlsx",
     "selection_rule": "source_manifest 的 entries 中同时满足三条的：① document_type == 'xlsx' ② wp_match.wp_code_patterns 任一以 'D' 开头 ③ independent_entry is True。实算（对 155 条实况 manifest）：命中 wp_code 前缀 D 的共 7 条，其中 independent 7 条、parent_duplicate 0 条。",
-    "independent_entry_count": 7,
-    "parent_duplicate_count": 0,
-    "parent_duplicate_note": "🔴 2026-09-22 回填：本 slice 冻结时 D4 有 31 条 sub-tab entry（xlsx/d4/...，migration_state == 'parent_duplicate'），AC 1.6 要求它们不得被重复计为已迁移 adapter。D4 改走统一路径（useD4SyncMode）后这 31 条 sub-tab entry 已随之退役，实况 manifest 里 xlsx/d4/** 现算 0 条、D 前缀 parent_duplicate 现算 0 条。AC 1.6 的约束本身不变（父组件重复入口不得独立计数），只是 D 循环当下没有分母；全局 parent_duplicate 仍有 12 条（H4/H8/J1/N1/b60 等），由各自 slice 承载。",
+    "independent_entry_count": 8,
+    "parent_duplicate_count": 34,
+    "parent_duplicate_note": "🔴 2026-09-22 回填：本 slice 冻结时 D4 有 31 条 sub-tab entry（xlsx/d4/...，migration_state == 'parent_duplicate'），AC 1.6 要求它们不得被重复计为已迁移 adapter。D4 改走统一路径（useD4SyncMode）后这 31 条 sub-tab entry 已随之退役，实况 manifest 里 xlsx/d4/** 现算 0 条、D 前缀 parent_duplicate 现算 0 条。AC 1.6 的约束本身不变（父组件重复入口不得独立计数），只是 D 循环当下没有分母；全局 parent_duplicate 仍有 12 条（H4/H8/J1/N1/b60 等），由各自 slice 承载。 🔴 2026-12-11 回填：实况 manifest 现算 D 前缀 independent 8 条（新增 xlsx/gt-d2-inspection：D2-6~D2-13 检查工作簿）、parent_duplicate 34 条（D4 sub-tab entry 重新出现在 manifest，仍按 AC 1.6 不计为独立迁移进度）。",
     "excluded_from_slice": [
       {
         "what": "confirmation/d0-* 函证组件族（D0 收入循环函证）",
@@ -38,7 +38,7 @@
   "independent_entries": [
     {
       "entry_id": "xlsx/gt-d1-notes-receivable",
-      "wp_code_pattern": "D1N",
+      "wp_code_pattern": "D1",
       "document_type": "xlsx",
       "host": "GtD1NotesReceivable.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD1NotesReceivable.vue",
@@ -53,7 +53,7 @@
       ],
       "capability_enum_note": "D1 声明层全 21 张 sheet 封顶（d1-sync-row-table-engine-and-d1-coverage spec），per-entry override 已在 **manifest** 侧启用 bidirectional 且 adapter 已注册。但 AC 1.3 的四个枚举值在**本 slice 的冻结口径**下仍无一成立 ⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段里四个仍为 null —— 它们是 DB 运行时产物，冻结 slice 静态不可知；现算全仓 manifest 6 条 bidirectional entry 这四项全为 null）。与 d2 / d4 同口径：manifest 已注册 ≠ slice 已裁决。 🔴 **`adapter_id` 记 null 的理由**：待裁决态 entry 挂 `adapter_id` 须有生产账本（`DELIVERED_PER_ENTRY_CONTRACTS`）`adapter_registered=True` 背书，而本 entry 账本仍是 **False**（其 reason 明写前置为「发布链产出 approved bundle + current published representation 之后方可注册」，该三件供给在真库的状态需实测）。事实（契约已发布 `d1.notes_receivable_detail` / manifest 已 override 为 bidirectional / provider 已登记白名单）仍完整保留在 manifest 与生产账本里；**冻结 slice 不替账本背书**。账本转 True 后应同步把本字段填回。",
       "migration_state": "adapter_registered",
-      "adapter_id": null,
+      "adapter_id": "d1.notes_receivable_detail",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -141,13 +141,13 @@
         "delivered_by_task": "G5-1",
         "pilot_class": "phase5_notes_receivable",
         "provider_module": "app.services.workpaper_sync.phase5_d1_notes_receivable",
-        "adapter_registered": true,
+        "adapter_registered": false,
         "adapter_registered_source": "backend/app/services/workpaper_sync/adapters/registry.py#DELIVERED_PER_ENTRY_CONTRACTS[d1.notes_receivable_detail].adapter_registered"
       }
     },
     {
       "entry_id": "xlsx/gt-d2-accounts-receivable",
-      "wp_code_pattern": "D2A",
+      "wp_code_pattern": "D2",
       "document_type": "xlsx",
       "host": "GtD2AccountsReceivable.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
@@ -260,7 +260,7 @@
     },
     {
       "entry_id": "xlsx/gt-d3-prepaid-accounts",
-      "wp_code_pattern": "D3P",
+      "wp_code_pattern": "D3",
       "document_type": "xlsx",
       "host": "GtD3PrepaidAccounts.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
@@ -330,14 +330,14 @@
         "backend/wp_templates/D/D3 预收账款.xlsx!预收账款明细表D3-2!A10 = '对方单位名称'"
       ],
       "manifest_mirror": {
-        "capability": "single_onlyoffice",
+        "capability": null,
         "html_store": "unresolved",
         "legacy_reasons": [
           "template_only_open",
           "no_durable_forcesave_ack",
           "missing_adapter"
         ],
-        "divergence_from_slice": "capability / html_store 两项与本 slice 不一致：manifest 侧仍是 overlay 的组件级默认值（GtOnlyOfficeSheet ⇒ single_onlyoffice / unresolved），本 slice 按 AC 12.8 实测有 HTML 对端故记 null（未裁决）。见 BP-6"
+        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -373,7 +373,7 @@
     },
     {
       "entry_id": "xlsx/gt-d4-operating-revenue",
-      "wp_code_pattern": "D4O",
+      "wp_code_pattern": "D4",
       "document_type": "xlsx",
       "host": "GtD4OperatingRevenue.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue",
@@ -469,7 +469,7 @@
           "no_real_onlyoffice_94_probe_run_for_this_entry"
         ]
       },
-      "parent_duplicate_count": 0,
+      "parent_duplicate_count": 34,
       "per_entry_contract": {
         "path": "backend/data/workpaper_sync_contracts/d4.revenue_detail.json",
         "contract_id": "d4.revenue_detail",
@@ -483,7 +483,7 @@
     },
     {
       "entry_id": "xlsx/gt-d5-receivables-financing",
-      "wp_code_pattern": "D5R",
+      "wp_code_pattern": "D5",
       "document_type": "xlsx",
       "host": "GtD5ReceivablesFinancing.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
@@ -553,14 +553,14 @@
         "backend/wp_templates/D/D5 应收款项融资.xlsx!应收款项融资明细表D5-2!B10 = '明细项目'"
       ],
       "manifest_mirror": {
-        "capability": "single_onlyoffice",
+        "capability": null,
         "html_store": "unresolved",
         "legacy_reasons": [
           "template_only_open",
           "no_durable_forcesave_ack",
           "missing_adapter"
         ],
-        "divergence_from_slice": "capability / html_store 两项与本 slice 不一致：manifest 侧仍是 overlay 的组件级默认值（GtOnlyOfficeSheet ⇒ single_onlyoffice / unresolved），本 slice 按 AC 12.8 实测有 HTML 对端故记 null（未裁决）。见 BP-6"
+        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -596,7 +596,7 @@
     },
     {
       "entry_id": "xlsx/gt-d6-contract-assets",
-      "wp_code_pattern": "D6C",
+      "wp_code_pattern": "D6",
       "document_type": "xlsx",
       "host": "GtD6ContractAssets.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
@@ -666,14 +666,14 @@
         "backend/wp_templates/D/D6 合同资产.xlsx!明细表D6-2!B12 = '合同名称/项目名称'"
       ],
       "manifest_mirror": {
-        "capability": "single_onlyoffice",
+        "capability": null,
         "html_store": "unresolved",
         "legacy_reasons": [
           "template_only_open",
           "no_durable_forcesave_ack",
           "missing_adapter"
         ],
-        "divergence_from_slice": "capability / html_store 两项与本 slice 不一致：manifest 侧仍是 overlay 的组件级默认值（GtOnlyOfficeSheet ⇒ single_onlyoffice / unresolved），本 slice 按 AC 12.8 实测有 HTML 对端故记 null（未裁决）。见 BP-6"
+        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -709,7 +709,7 @@
     },
     {
       "entry_id": "xlsx/gt-d7-contract-liabilities",
-      "wp_code_pattern": "D7C",
+      "wp_code_pattern": "D7",
       "document_type": "xlsx",
       "host": "GtD7ContractLiabilities.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
@@ -779,14 +779,14 @@
         "backend/wp_templates/D/D7 合同负债.xlsx!明细表D7-2!A8 = '合同名称/项目名称'"
       ],
       "manifest_mirror": {
-        "capability": "single_onlyoffice",
+        "capability": null,
         "html_store": "unresolved",
         "legacy_reasons": [
           "template_only_open",
           "no_durable_forcesave_ack",
           "missing_adapter"
         ],
-        "divergence_from_slice": "capability / html_store 两项与本 slice 不一致：manifest 侧仍是 overlay 的组件级默认值（GtOnlyOfficeSheet ⇒ single_onlyoffice / unresolved），本 slice 按 AC 12.8 实测有 HTML 对端故记 null（未裁决）。见 BP-6"
+        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -818,6 +818,130 @@
         "provider_module": "app.services.workpaper_sync.phase5_d7_contract_liabilities",
         "adapter_registered": false,
         "adapter_registered_source": "backend/app/services/workpaper_sync/adapters/registry.py#DELIVERED_PER_ENTRY_CONTRACTS[d7.contract_liabilities_detail].adapter_registered"
+      }
+    },
+    {
+      "entry_id": "xlsx/gt-d2-inspection",
+      "wp_code_pattern": "D2-6",
+      "document_type": "xlsx",
+      "host": "GtD2AccountsReceivable.vue",
+      "host_path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+      "capability": null,
+      "capability_verdict_stage": "host_binding_pending",
+      "capability_target": "bidirectional",
+      "capability_target_blocked_by": [
+        "BP-1",
+        "BP-3",
+        "BP-4",
+        "BP-5"
+      ],
+      "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
+      "migration_state": "provider_ready_host_pending",
+      "adapter_id": null,
+      "authority_model": null,
+      "definition_bundle": null,
+      "instrumentation_candidate": null,
+      "published_representation": null,
+      "template_ref": "D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx",
+      "mount_count": 0,
+      "scenario_profile_id": "xlsx.editable.shared.none.room_service_wired.v1",
+      "editability": "editable",
+      "room_model": "shared",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "html_counterpart_verdict": "exists",
+      "html_counterpart": {
+        "store": "checklist_responses",
+        "store_kind": "relational_row_per_item_id",
+        "endpoint_read": "GET /api/workpapers/{wp_id}/checklist-responses",
+        "endpoint_write": "PUT /api/workpapers/{wp_id}/checklist-responses",
+        "endpoint_source": "backend/app/routers/checklist_responses.py#L84 / #L132",
+        "payload_column": "remark",
+        "shape": "json_array_of_row_objects",
+        "row_identity_key": "rowId",
+        "row_identity_generator": "generateRowId()",
+        "forbidden_row_identity_kinds": [
+          "array_index",
+          "ordinal",
+          "position",
+          "mutable_chinese_label"
+        ],
+        "table_keys": [
+          "D2-related-party-rows",
+          "D2-vc-current-rows",
+          "D2-vc-post-rows",
+          "D2-writeoff-reversal-rows",
+          "D2-writeoff-writeoff-rows",
+          "D2-pledge-rows",
+          "D2-bizmodel-groups"
+        ],
+        "table_keys_note": "D2-6~D2-13 检查工作簿 7 张行表；primary managed table = 契约 d2.inspection 当前受管的 D2-6 关联方及交易检查表（related_party_rows）。",
+        "primary_table": {
+          "item_id": "D2-related-party-rows",
+          "owner_module": "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts",
+          "owner_constant": "STORAGE_KEY",
+          "owner_declaration_kind": "module_constant",
+          "what_it_holds": "D2-6 关联方及交易检查表整行数组（关联方名称 / 关联关系 / 期初 / 期末 …）",
+          "template_relative_path": "D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx",
+          "template_sheet": "关联方及交易检查表D2-6",
+          "identity_cell": "A12",
+          "identity_text": "关联方名称"
+        },
+        "html_persistence_composable": "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts"
+      },
+      "html_counterpart_source_refs": [
+        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+        "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts",
+        "audit-platform/frontend/src/components/workpaper/composables/useD2FormData.ts",
+        "backend/app/routers/checklist_responses.py#L92",
+        "backend/app/routers/checklist_responses.py#L140",
+        "backend/wp_templates/D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx!关联方及交易检查表D2-6!A12 = '关联方名称'"
+      ],
+      "manifest_mirror": {
+        "capability": null,
+        "html_store": {
+          "item_ids": [
+            "D2-related-party-rows",
+            "D2-vc-current-rows",
+            "D2-vc-post-rows",
+            "D2-writeoff-reversal-rows",
+            "D2-writeoff-writeoff-rows",
+            "D2-pledge-rows",
+            "D2-bizmodel-groups"
+          ],
+          "table": "checklist_responses"
+        },
+        "legacy_reasons": [
+          "dedicated_host_binding_missing",
+          "missing_adapter"
+        ]
+      },
+      "adjudication": {
+        "honest_capability": null,
+        "reason": "2026-12-11 按实况 manifest 补登：D2-6~D2-13 检查工作簿与 D2 主 entry 共用宿主 GtD2AccountsReceivable.vue，但属于独立工作簿（reviewed supplemental rule 纳入 manifest）。HTML 对端存在（checklist_responses 七张行表，rowId 身份）⇒ 不得裁 single_onlyoffice；宿主还没有为它接第二个 bridge / descriptor，adapter 未注册 ⇒ 也不得裁 bidirectional。capability 终态未定，阻断见 BP-1 / BP-3 / BP-4 / BP-5。",
+        "not_single_html_because": "OO 侧有真实业务价值，不是「空白模板切换入口」（AC 12.9 的判据）：① 后端 `wp_onlyoffice_router.get_sheet_onlyoffice_config`（L624）经 `_resolve_wp_file(project_id, wp_code, template_path, visible_sheet=sheet_name)` **项目存储优先**解析文件，首开才从权威模板复制；② `post_sheet_onlyoffice_callback`（L1128）把 OO 编辑落盘进那份项目文件，编辑不是丢弃；③ 权威模板本身含真实业务 sheet（本 entry 的 primary_table.template_sheet 已逐格核验）。所以问题不是「OO 侧空白」，而是「OO 侧那份文件与 HTML 侧的 checklist_responses 互不投影」。",
+        "not_bidirectional_because": "Wave 5 前置（tasks.md「Tasks 46–57 标准 Excel entry 启用前置」）六件事一件都没落地，且这**不是**裁 single 的理由、只是「还不能标 bidirectional」的理由（AC 12.1 的正向条件未满足）：逐条见 blocking_preconditions BP-1..BP-5。真实 OnlyOffice 9.4 required scenario set 亦未对本 entry 执行 ⇒ evidence 保持 UNVERIFIABLE。",
+        "criterion_source": "backend/data/workpaper_sync_migration_paradigm.json#adjudication_criteria.verdicts"
+      },
+      "evidence": {
+        "browser_case": null,
+        "contract_test": "backend/tests/workpaper_sync/test_task46_d_cycle_migration.py",
+        "sync_test_run_id": null,
+        "required_scenario_set_digest": null,
+        "verification_state": "UNVERIFIABLE",
+        "unverifiable_reasons": [
+          "no_instrumentation_candidate_for_this_entry",
+          "no_non_null_approved_definition_bundle",
+          "no_published_result_representation",
+          "no_registered_sync_adapter",
+          "no_real_onlyoffice_94_probe_run_for_this_entry"
+        ]
+      },
+      "per_entry_contract": {
+        "path": "backend/data/workpaper_sync_contracts/d2.inspection.json",
+        "contract_id": "d2.inspection",
+        "review_status": "reviewed",
+        "adapter_registered": false,
+        "note": "契约已交付（D2-6 受管），宿主未接第二个 bridge ⇒ manifest migration_state=provider_ready_host_pending。"
       }
     }
   ],
@@ -861,13 +985,13 @@
         "name": "D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx",
         "size": 96262,
         "sha256": "d0e27f6fbff3ff6e7db05ce4a42796f94a3e253dabfaf49761b97400ad23bed2",
-        "belongs_to_entry": "xlsx/gt-d2-accounts-receivable",
+        "belongs_to_entry": "xlsx/gt-d2-inspection",
         "read_with": "openpyxl data_only"
       },
       {
         "name": "D3 预收账款.xlsx",
-        "size": 74402,
-        "sha256": "699a9be0e7da639f3e5cd3a2d3bfdf38f7e777b330f9ec6959f5cc390fb6c2d2",
+        "size": 74431,
+        "sha256": "33165493b95e0ae10f576e31ae72a37b5a07796db9714f389ccb95af4ba21ef1",
         "belongs_to_entry": "xlsx/gt-d3-prepaid-accounts",
         "read_with": "openpyxl data_only"
       },
@@ -929,8 +1053,8 @@
       },
       {
         "name": "D4 收入底稿.xlsx",
-        "size": 199204,
-        "sha256": "2765d1991215accb2e16f52baeb2fc14bd30ca42b57251479e98461491647a62",
+        "size": 225256,
+        "sha256": "8d64194aff461a76b94e0ee785232be73b70b6f94ab97aad0f67aaff969471e2",
         "belongs_to_entry": null,
         "read_with": "openpyxl data_only",
         "excluded_reason": "🔴 不在 backend/wp_templates/_index.json 里（D 循环 17 条索引全部指向按程序拆分的文件），故 wp_template_finder.find_template_file_any() 对任何 D4 码都**永不返回**它 ⇒ 运行时不可达，不是任何 entry 的权威模板。Task 46 首轮把 D4 的 template_ref 写成它，是照文件名猜的。（2026-09-30 这份无空格的重复入库副本已删除，现存同一底稿 `D4 收入底稿.xlsx`：它是 sync 契约 d4.revenue_detail 的模板，但同样不在 _index.json 里；spec oo-writeback-template-parity-closure 改名登记）"
@@ -1084,24 +1208,24 @@
     ]
   },
   "honest_adjudication_summary": {
-    "total_independent": 7,
+    "total_independent": 8,
     "pilot_contract_published": 1,
     "adjudicated_as_bidirectional": 0,
     "adjudicated_as_single_onlyoffice": 0,
     "adjudicated_as_single_html": 0,
     "adjudicated_as_unreachable": 0,
-    "capability_verdict_pending": 7,
-    "html_counterpart_exists": 7,
+    "capability_verdict_pending": 8,
+    "html_counterpart_exists": 8,
     "html_counterpart_none": 0,
     "finalized_published_representations": 0,
-    "entries_left_unverifiable": 7,
-    "reason": "7 条 entry 逐条实测都有 HTML 对端（checklist_responses + JSON 行数组 + rowId 行身份），按 AC 12.8 一条都不能标 single_onlyoffice；OO 侧有真实业务价值且入口可达，故也不是 single_html / unreachable；AC 12.1 的六件前置未交付，故不得标 bidirectional。四个枚举值当下都不成立 ⇒ capability 记 null 并如实计入 unadjudicated=7。**这个 7 是把首轮的假 0 改回真值**，不是新增欠账。",
+    "entries_left_unverifiable": 8,
+    "reason": "7 条 entry 逐条实测都有 HTML 对端（checklist_responses + JSON 行数组 + rowId 行身份），按 AC 12.8 一条都不能标 single_onlyoffice；OO 侧有真实业务价值且入口可达，故也不是 single_html / unreachable；AC 12.1 的六件前置未交付，故不得标 bidirectional。四个枚举值当下都不成立 ⇒ capability 记 null 并如实计入 unadjudicated=7。**这个 7 是把首轮的假 0 改回真值**，不是新增欠账。 🔴 2026-12-11 回填：补登 xlsx/gt-d2-inspection（D2-6~D2-13 检查工作簿，与 D2 主 entry 共用宿主）后 entry 现算 8 条，同样有 HTML 对端、capability 未定 ⇒ unadjudicated=8。计数一律按 entries 现算。",
     "slice_counters": {
-      "unadjudicated": 7,
+      "unadjudicated": 8,
       "fake_bidirectional_claimed_verified": 0,
       "bidirectional_unverified": 0,
       "stale_evidence": 0,
-      "note": "unadjudicated=7 的含义是「本 slice 有 7 条 entry 的 capability 终态尚未确定」，缺什么已逐条落在 blocking_preconditions。首轮这里是 0，那个 0 建立在 7 条违反 AC 12.8 的裁决之上 —— 归零不是进度。fake_bidirectional_claimed_verified=0 的分母是真的：7 条 evidence.verification_state 全为 UNVERIFIABLE 且各带非空 unverifiable_reasons。"
+      "note": "unadjudicated=7 的含义是「本 slice 有 7 条 entry 的 capability 终态尚未确定」，缺什么已逐条落在 blocking_preconditions。首轮这里是 0，那个 0 建立在 7 条违反 AC 12.8 的裁决之上 —— 归零不是进度。fake_bidirectional_claimed_verified=0 的分母是真的：7 条 evidence.verification_state 全为 UNVERIFIABLE 且各带非空 unverifiable_reasons。 🔴 2026-12-11 回填：补登 xlsx/gt-d2-inspection（D2-6~D2-13 检查工作簿，与 D2 主 entry 共用宿主）后 entry 现算 8 条，同样有 HTML 对端、capability 未定 ⇒ unadjudicated=8。计数一律按 entries 现算。"
     }
   },
   "properties_verified": [

@@ -52,6 +52,8 @@ _ALL_SWITCHES: tuple[str, ...] = (
     "_INCLUDE_D304_ANALYSIS",
     "_INCLUDE_D305_LONG_TERM",
     "_INCLUDE_D307_VOUCHER_CHECK",
+    # 2026-12-11：D3-1 审定表（契约与 instrumentation 同读这一个开关）。
+    "_INCLUDE_D301_ADJUDICATION",
 )
 
 #: Task 10 后的默认 store item 全集（D3-2 自身 + D3-6 + D3-4 两区 + D3-5 + D3-7 两区，逐字取前端 composable）。

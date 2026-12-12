@@ -50,8 +50,10 @@ class TestRegistryReadingService:
         """按循环过滤"""
         registry = AccountPackageRegistryService()
         d_packages = registry.get_packages_by_cycle("D")
-        # D1 应收票据 / D2 应收账款 / D4 营业收入
-        assert len(d_packages) == 3
+        # D1~D7 七个科目包（2026-06-30 `0e19b769c` 补登 D3/D5/D6/D7；原 `== 3` 是只有 D1/D2/D4 时写的）
+        assert sorted(p["primary_wp_code"] for p in d_packages) == [
+            "D1", "D2", "D3", "D4", "D5", "D6", "D7",
+        ]
         assert all(p["cycle"] == "D" for p in d_packages)
 
     def test_registry_nonexistent_package_returns_none(self):

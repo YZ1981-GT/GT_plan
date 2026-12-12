@@ -2073,3 +2073,6 @@ backend/app/services/confirmation_evidence_service.py 1031
 #     本次只在分母豁免集加 `phase5_adjudication_sheet` 一条（+3 行，审定表静态区挂载帮手）。
 #     拆分方向：按 Property 拆成 lane 形态 / 寄生静态区零回归 / 观测器静态臂三个文件。
 backend/tests/workpaper_sync/test_static_only_instrumentation_lane.py 1821
+# backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py — 2026-12-11 D 类长红测试清理时摘掉已转正的 strict xfail（引擎临界点已修复）。HEAD 已 959 行（超 800 未登记的历史大测试），本次改后 957 行、只减不增。
+#   拆分方向：区①/区②单区位移、整册七区 materialize、引擎临界边界三组拆模块。
+backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py 957

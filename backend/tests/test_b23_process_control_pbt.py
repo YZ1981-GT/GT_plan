@@ -23,6 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings as app_settings
+from tests._test_project_wp import pick_blank_test_project_wp
 from app.main import app
 
 
@@ -113,6 +114,7 @@ def _generate_round_trip_batch() -> list[dict]:
 
 
 @pytest.mark.asyncio
+@pytest.mark.pg_only
 async def test_b23_process_control_pbt():
     """Property-Based Tests for B23 process control backend.
 
@@ -136,17 +138,14 @@ async def test_b23_process_control_pbt():
             ))
             user_row = r.fetchone()
 
-            r2 = await conn.execute(text(
-                "SELECT id, project_id FROM working_paper LIMIT 1"
-            ))
-            wp_row = r2.fetchone()
+            wp_row = await pick_blank_test_project_wp(conn)
     finally:
         await engine.dispose()
 
     if user_row is None:
         pytest.skip("No admin user in DB")
     if wp_row is None:
-        pytest.skip("No working_paper in DB")
+        pytest.skip("没有空白的【测试】项目底稿")
 
     token = create_access_token({"sub": str(user_row.id), "type": "access"})
     headers = {"Authorization": f"Bearer {token}"}

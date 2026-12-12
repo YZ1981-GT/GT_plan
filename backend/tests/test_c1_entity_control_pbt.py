@@ -35,6 +35,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings as app_settings
+from tests._test_project_wp import pick_blank_test_project_wp
 from app.deps import get_current_user
 from app.routers.checklist_responses import router as checklist_router
 
@@ -140,6 +141,7 @@ def _generate_round_trip_batch() -> list[dict]:
 
 
 @pytest.mark.asyncio
+@pytest.mark.pg_only
 async def test_c1_entity_control_pbt():
     """Property 5: 数据持久化往返一致性 (round-trip) for C1 企业层面控制测试.
 
@@ -159,24 +161,25 @@ async def test_c1_entity_control_pbt():
             ))
             user_row = r.fetchone()
 
-            r2 = await conn.execute(text(
-                "SELECT id, project_id FROM working_paper LIMIT 1"
-            ))
-            wp_row = r2.fetchone()
+            wp_row = await pick_blank_test_project_wp(conn)
     finally:
         await engine.dispose()
 
     if user_row is None:
         pytest.skip("No admin user in DB")
     if wp_row is None:
-        pytest.skip("No working_paper in DB")
+        pytest.skip("没有空白的【测试】项目底稿")
 
     wp_id = str(wp_row.id)
     project_id = str(wp_row.project_id)
 
     # --- Minimal app: mount only the checklist_responses router ---
     # (avoids app.main → router_registry → _d4_contract_ocr → aiofiles chain)
-    admin_user = types.SimpleNamespace(id=user_row.id)
+    # 写端点的底稿编辑门（deps._assert_wp_edit）先读 ``current_user.role`` 判 WORKPAPER_WRITE；
+    # 只给 id 的替身在门口就 AttributeError（这条用例此前一直红在这里，从没走到业务断言）。
+    from app.models.base import UserRole
+
+    admin_user = types.SimpleNamespace(id=user_row.id, role=UserRole.admin)
 
     test_app = FastAPI()
     test_app.include_router(checklist_router)

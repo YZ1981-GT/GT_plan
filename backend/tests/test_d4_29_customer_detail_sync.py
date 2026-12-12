@@ -100,8 +100,8 @@ def test_invalid_duplicate_identity(template):
         d.materialize_transposed_workbook(template, customers(1) * 2)
 
 
-def _self_members_touched_by(func):
-    """生产函数体里出现的全部 `self.<name>`（只取直接成员，不含链式二级属性）。"""
+def _self_members_touched_by(func, name='self'):
+    """生产函数体里出现的全部 `<name>.<attr>`（只取直接成员，不含链式二级属性）。"""
     import ast
     import inspect
     import textwrap
@@ -109,7 +109,7 @@ def _self_members_touched_by(func):
     return {
         node.attr for node in ast.walk(tree)
         if isinstance(node, ast.Attribute)
-        and isinstance(node.value, ast.Name) and node.value.id == 'self'
+        and isinstance(node.value, ast.Name) and node.value.id == name
     }
 
 
@@ -132,8 +132,16 @@ def test_production_adapter_dispatch(template, contract, tmp_path, monkeypatch):
 
     monkeypatch.setattr(excel, 'materialize_projection', generic_materialize)
     empty = d.build_store_projection([], contract=contract)
-    monkeypatch.setattr(excel, 'extract_projection', lambda **kw: SimpleNamespace(projection=empty))
+    # 生产 extract 的逐 binding 回调（published_extract_cache._Recorder）还读 `formula_inventory`
+    monkeypatch.setattr(excel, 'extract_projection',
+                        lambda **kw: SimpleNamespace(projection=empty, formula_inventory={}))
     class Host:
+        # 🔴 `779d8b436`（2026-10-25）起物化开头调 `incoming_view_reuse.take_incoming_views(self, …)`，
+        #    它读 `adapter._baseline`（真身在 __init__ 里建空 dict）。下方漂移门只扫三个方法体里的
+        #    `self.X`，看不见 helper 模块里的 `adapter.X` ⇒ 这里漏补、用例一直 AttributeError。
+        def __init__(self):
+            self._baseline = {}
+
         adapter_id = 'd4.revenue_detail'
         baseline_representation = None
         substrate_kind = ArtifactKind.canonical
@@ -171,6 +179,12 @@ def test_production_adapter_dispatch(template, contract, tmp_path, monkeypatch):
                  excel.ExcelSyncAdapter._materialize_within_scope,
                  excel.ExcelSyncAdapter.extract):
         required |= _self_members_touched_by(func)
+    # 物化 / 提取把 `self` 当 `adapter` 传进 incoming_view_reuse 的两个 helper —— 它们取的成员同样要有
+    from app.services.workpaper_sync import incoming_view_reuse as _ivr
+    from app.services.workpaper_sync import published_extract_cache as _pec
+    for func in (_ivr.take_incoming_views, _ivr.record_incoming_views,
+                 _pec.begin_extract, _pec._seeds_baseline_pair):
+        required |= _self_members_touched_by(func, name='adapter')
     missing = sorted(name for name in required if not hasattr(host, name))
     assert missing == [], (
         f'Host stub 与生产 adapter 表面漂移，缺少成员：{missing} —— 生产 '

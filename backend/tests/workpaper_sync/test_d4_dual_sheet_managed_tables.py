@@ -239,15 +239,19 @@ def _instrumented_d4_entries() -> dict[str, bytes]:
 
 
 def _sheet_part_of_name(entries: dict[str, bytes], sheet_name: str) -> str:
-    import re
+    # 用生产同一个解析（不依赖属性顺序）。🔴 原正则要求 `Id` 在 `Target` 前；`bffd4d57f`
+    # （2026-10-28）openpyxl 重存 D4 模板后 rels 变成 `Type Target Id` 顺序 ⇒ `.group` 恒报 None。
+    import io
+    import zipfile
 
-    wbxml = entries["xl/workbook.xml"].decode("utf-8")
-    rels = entries["xl/_rels/workbook.xml.rels"].decode("utf-8")
-    # sheet 元素顺序里找 name==sheet_name 的 r:id
-    order = re.findall(r'<sheet[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wbxml)
-    rid = next(r for n, r in order if n == sheet_name)
-    target = re.search(rf'<Relationship[^>]*Id="{rid}"[^>]*Target="([^"]+)"', rels).group(1)
-    return "xl/" + target if not target.startswith("/") else target[1:]
+    from app.services.workpaper_sync.excel_extract import _sheet_parts
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in entries.items():
+            zf.writestr(name, data)
+    with zipfile.ZipFile(io.BytesIO(buf.getvalue())) as zf:
+        return _sheet_parts(zf)[sheet_name]
 
 
 def test_plan_row_shift_extends_sibling_footer_not_primary() -> None:

@@ -157,19 +157,14 @@ class TestGeometryFrozen:
 
         with zipfile.ZipFile(_TEMPLATE) as zf:
             entries = {n: zf.read(n) for n in zf.namelist()}
-        # 定位该 sheet 的 part
-        wb_xml = entries["xl/workbook.xml"].decode("utf-8")
-        rels = entries["xl/_rels/workbook.xml.rels"].decode("utf-8")
-        import re as _re
+        # 定位该 sheet 的 part：用生产同一个解析（不依赖属性顺序 / Target 相对或绝对）。
+        # 🔴 原手写正则要求 `name` 是 <sheet> 首个属性、`Id` 在 `Target` 前；`bffd4d57f`
+        #    （2026-10-28）openpyxl 重存 D4 模板后两条都不成立 ⇒ 恒报「定位不到」。
+        from app.services.workpaper_sync.excel_extract import _sheet_parts
 
-        m = _re.search(
-            r'<sheet name="' + _re.escape(MANAGED_SHEET_D44) + r'"[^>]*r:id="([^"]+)"', wb_xml
-        )
-        assert m, "定位不到 D4-4 的 sheet 关系 id"
-        rid = m.group(1)
-        m2 = _re.search(r'Id="' + _re.escape(rid) + r'"[^>]*Target="([^"]+)"', rels)
-        assert m2, "定位不到 sheet part 路径"
-        part = "xl/" + m2.group(1).lstrip("/")
+        with zipfile.ZipFile(_TEMPLATE) as zf:
+            part = _sheet_parts(zf).get(MANAGED_SHEET_D44)
+        assert part, "定位不到 D4-4 的 sheet part"
         xml = entries[part].decode("utf-8")
         shared = _shared_strings(entries)
 
