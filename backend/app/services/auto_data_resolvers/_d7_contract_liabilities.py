@@ -1,8 +1,13 @@
-"""D7 合同负债 Auto Data Resolvers.
+"""D7 合同负债 auto_data resolvers.
 
 2个resolver:
 - d7_tb_unadjusted: trial_balance 科目2205 期初/期末未审数
-- d7_ledger_analysis: tb_ledger 科目2205 借方/贷方发生额 + 按对方科目分拆
+- d7_ledger_analysis: tb_ledger 科目2205 借方/贷方发生额 + 按对方科目分拆（D7-4「从序时账导入」）
+
+口径（与 D3 resolver 同，spec d5-d6-d7-formula-hub-linkage §3）：
+- 取数走 ``get_active_filter``（数据集隔离；原先裸 ``is_deleted = false`` 会把 superseded 数据集一起算）；
+- 序时账按科目前缀匹配 ``2205%``（原先 ``account_code = '2205'`` 只认一级码，明细科目全漏）、按凭证日期限本年；
+- 上期没有数据返回 None（原先塌成 0，与「上期为 0」分不清）。
 
 Usage:
     result = await resolve_auto_data_source(db, project_id, year, "d7_tb_unadjusted")
@@ -17,14 +22,21 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.audit_platform_models import TbLedger, TrialBalance
 from app.services.auto_data_resolvers import auto_resolver
+from app.services.dataset_query import get_active_filter
 
 logger = logging.getLogger(__name__)
 
+_CODE = "2205"
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Resolver: d7_tb_unadjusted — 科目2205期初/期末未审数
-# ═══════════════════════════════════════════════════════════════════════════════
+
+async def _tb_unadjusted(db: AsyncSession, project_id: UUID, year: int) -> float | None:
+    active = await get_active_filter(db, TrialBalance.__table__, project_id, year)
+    row = (await db.execute(sa.select(
+        sa.func.sum(TrialBalance.unadjusted_amount).label("amt"), sa.func.count().label("n"),
+    ).where(active, TrialBalance.standard_account_code == _CODE))).one()
+    return None if not row.n else float(row.amt or 0)
 
 
 @auto_resolver("d7_tb_unadjusted")
@@ -34,59 +46,20 @@ async def _resolve_d7_tb_unadjusted(
     year: int,
     **kwargs: Any,
 ) -> dict[str, Any]:
-    """从 trial_balance 获取科目2205的本期/上期未审数。
+    """从 trial_balance 获取科目2205的本期/上期未审数（上期 = 上年试算表；没有返回 None）。"""
+    current: float | None = None
+    prior: float | None = None
+    try:
+        current = await _tb_unadjusted(db, project_id, year)
+        prior = await _tb_unadjusted(db, project_id, year - 1)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("d7_tb_unadjusted 查询失败: %s", e)
 
-    Returns:
-        {
-            "summary": str,
-            "prior_unadjusted": float,
-            "current_unadjusted": float,
-        }
-    """
-    result_data: dict[str, Any] = {
-        "prior_unadjusted": 0.0,
-        "current_unadjusted": 0.0,
-    }
+    def fmt(v: float | None) -> str:
+        return "无数据" if v is None else f"{v:,.0f}"
 
-    # 本期未审数
-    current = await db.execute(
-        sa.text("""
-            SELECT COALESCE(SUM(unadjusted_amount), 0) AS unadj
-            FROM trial_balance
-            WHERE project_id = :pid AND year = :year AND is_deleted = false
-              AND standard_account_code = '2205'
-        """),
-        {"pid": str(project_id), "year": year},
-    )
-    row = current.fetchone()
-    if row:
-        result_data["current_unadjusted"] = float(row.unadj)
-
-    # 上期未审数
-    prior_year = year - 1
-    prior = await db.execute(
-        sa.text("""
-            SELECT COALESCE(SUM(unadjusted_amount), 0) AS unadj
-            FROM trial_balance
-            WHERE project_id = :pid AND year = :year AND is_deleted = false
-              AND standard_account_code = '2205'
-        """),
-        {"pid": str(project_id), "year": prior_year},
-    )
-    row = prior.fetchone()
-    if row:
-        result_data["prior_unadjusted"] = float(row.unadj)
-
-    cur = result_data["current_unadjusted"]
-    pri = result_data["prior_unadjusted"]
-    summary = f"合同负债2205: 期末未审={cur:,.0f}，期初未审={pri:,.0f}"
-
-    return {"summary": summary, **result_data}
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Resolver: d7_ledger_analysis — 科目2205借方/贷方发生额+按对方科目分拆
-# ═══════════════════════════════════════════════════════════════════════════════
+    return {"summary": f"合同负债2205: 期末未审={fmt(current)}，期初未审={fmt(prior)}",
+            "prior_unadjusted": prior, "current_unadjusted": current}
 
 
 @auto_resolver("d7_ledger_analysis")
@@ -98,72 +71,38 @@ async def _resolve_d7_ledger_analysis(
 ) -> dict[str, Any]:
     """从 tb_ledger 获取科目2205的借方/贷方发生额，按对方科目分拆。
 
+    🔴 数据可用性警示：``tb_ledger.counterpart_account`` 真库填充率极低，绝大多数行落进「未知」—— 数据侧缺口。
+    分析表的「试算表总计」两格由公式管理刷新按余额表写（``formula_hub.d3_analysis_totals.D7``），本 resolver 只给分拆。
+
     Returns:
-        {
-            "summary": str,
-            "debit_total": float,
-            "credit_total": float,
-            "debit_by_counter": [{"counter_account": str, "amount": float}],
-            "credit_by_counter": [{"counter_account": str, "amount": float}],
-        }
+        {"summary", "debit_total", "credit_total",
+         "debit_by_counter": [{"counter_account", "amount"}], "credit_by_counter": [...]}
     """
-    result_data: dict[str, Any] = {
-        "debit_total": 0.0,
-        "credit_total": 0.0,
-        "debit_by_counter": [],
-        "credit_by_counter": [],
+    debit_by_counter: list[dict[str, Any]] = []
+    credit_by_counter: list[dict[str, Any]] = []
+    try:
+        active = await get_active_filter(db, TbLedger.__table__, project_id, year)
+        counter = sa.func.coalesce(TbLedger.counterpart_account, sa.literal("未知"))
+        for column, bucket in ((TbLedger.debit_amount, debit_by_counter), (TbLedger.credit_amount, credit_by_counter)):
+            amount = sa.func.coalesce(sa.func.sum(column), 0)
+            result = await db.execute(
+                sa.select(counter.label("counter"), amount.label("amount")).where(
+                    active,
+                    sa.extract("year", TbLedger.voucher_date) == year,
+                    TbLedger.account_code.like(f"{_CODE}%"),
+                    column > 0,
+                ).group_by(counter).order_by(amount.desc())
+            )
+            for row in result.fetchall():
+                bucket.append({"counter_account": row.counter, "amount": float(row.amount)})
+    except Exception as e:  # noqa: BLE001
+        logger.warning("d7_ledger_analysis 查询失败: %s", e)
+    debit_total = sum(r["amount"] for r in debit_by_counter)
+    credit_total = sum(r["amount"] for r in credit_by_counter)
+    return {
+        "summary": f"合同负债2205: 借方发生={debit_total:,.0f}，贷方发生={credit_total:,.0f}",
+        "debit_total": debit_total,
+        "credit_total": credit_total,
+        "debit_by_counter": debit_by_counter,
+        "credit_by_counter": credit_by_counter,
     }
-
-    # 借方发生额按对方科目分拆
-    debit_result = await db.execute(
-        sa.text("""
-            SELECT COALESCE(counterpart_account, '未知') AS counter_acct,
-                   COALESCE(SUM(debit_amount), 0) AS total
-            FROM tb_ledger
-            WHERE project_id = :pid AND year = :year AND is_deleted = false
-              AND account_code = '2205'
-              AND debit_amount > 0
-            GROUP BY counterpart_account
-            ORDER BY total DESC
-        """),
-        {"pid": str(project_id), "year": year},
-    )
-    debit_rows = debit_result.fetchall()
-    debit_total = 0.0
-    debit_by_counter = []
-    for r in debit_rows:
-        amt = float(r.total)
-        debit_total += amt
-        debit_by_counter.append({"counter_account": r.counter_acct, "amount": amt})
-
-    result_data["debit_total"] = debit_total
-    result_data["debit_by_counter"] = debit_by_counter
-
-    # 贷方发生额按对方科目分拆
-    credit_result = await db.execute(
-        sa.text("""
-            SELECT COALESCE(counterpart_account, '未知') AS counter_acct,
-                   COALESCE(SUM(credit_amount), 0) AS total
-            FROM tb_ledger
-            WHERE project_id = :pid AND year = :year AND is_deleted = false
-              AND account_code = '2205'
-              AND credit_amount > 0
-            GROUP BY counterpart_account
-            ORDER BY total DESC
-        """),
-        {"pid": str(project_id), "year": year},
-    )
-    credit_rows = credit_result.fetchall()
-    credit_total = 0.0
-    credit_by_counter = []
-    for r in credit_rows:
-        amt = float(r.total)
-        credit_total += amt
-        credit_by_counter.append({"counter_account": r.counter_acct, "amount": amt})
-
-    result_data["credit_total"] = credit_total
-    result_data["credit_by_counter"] = credit_by_counter
-
-    summary = f"合同负债2205: 借方发生={debit_total:,.0f}，贷方发生={credit_total:,.0f}"
-
-    return {"summary": summary, **result_data}

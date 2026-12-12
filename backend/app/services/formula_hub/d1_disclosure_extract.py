@@ -353,7 +353,8 @@ def _class(responses, variant, period: str):
         bal = t["gross"][slug][col] if slug else 0.0
         prov = t["provision"][slug][col] if slug else 0.0
         return {"rowId": f"class-{period}-{kind}", "rowType": "fixed" if fixed else "dynamic", "label": label,
-                "isFixed": fixed, "balance": bal, "ratio": 0, "provision": prov, "lossRate": 0, "bookValue": 0}
+                "isFixed": fixed, "balance": round(bal, 2), "ratio": 0, "provision": round(prov, 2), "lossRate": 0,
+                "bookValue": 0}  # 按分取整：逐行求和的浮点尾数（12460611.290000021）不落库
 
     # 每个实际票据种类一行「按组合计提-{种类}」（同前端 useD1Disclosure.withCategoryClassRows）：
     # 银承 / 商承恒在，财务公司承兑汇票、信用证等按审定表的种类出行（原先遇到其他种类整表不取数）
@@ -374,6 +375,16 @@ TABLES: dict[str, tuple[Callable[..., tuple[Any, str | None]], str]] = {
     "reversal-rows": (build_reversal, "D1-16 转回区：单位 / 原因 / 方式 / 金额 / 转回前累计计提"),
     "writeoff-amount": (build_writeoff_amount, "D1-4 本期核销合计（无 D1-4 时取 D1-16 核销区合计）"),
     "writeoff-rows": (build_writeoff_rows, "D1-16 核销区：单位 / 性质 / 金额 / 原因 / 程序 / 是否关联交易"),
+}
+
+
+#: 子表 → 取数来源条目（来源记录用：公式管理里看到披露子表取自哪几张底稿表）
+TABLE_SOURCES: dict[str, tuple[str, ...]] = {
+    "pledged-rows": (PLEDGE_KEY,), "endorsed-rows": (DISCOUNT_KEY, ENDORSE_KEY), "transfer-rows": (MEMO_KEY,),
+    "class-end-rows": (m.ADJ_ROWS_KEY,), "class-prior-rows": (m.ADJ_ROWS_KEY,),
+    "individual-end-rows": (ECL_INDIVIDUAL_KEY,), "movement-rows": (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY),
+    "reversal-rows": (REVERSAL_KEY,), "writeoff-amount": (BD_INDIVIDUAL_KEY, BD_PORTFOLIO_KEY, WRITEOFF_KEY),
+    "writeoff-rows": (WRITEOFF_KEY,),
 }
 
 

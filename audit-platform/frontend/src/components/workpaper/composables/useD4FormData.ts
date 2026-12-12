@@ -59,19 +59,57 @@ export function useD4FormData(options: UseD4FormDataOptions) {
   // Per-item debounce timers
   const _debounceTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const cas = createChecklistCasClient()
+  /** 保存被 CAS 拒（409 / 428）的条目；宿主提示载入最新数据后清空（spec d3-d4-formula-hub-linkage R6） */
+  const conflictItems = ref<string[]>([])
+  const isCasConflict = (err: any) => {
+    const status = err?.response?.status ?? err?.status
+    return status === 409 || status === 428
+  }
   const queue = createChecklistWriteQueue<ChecklistResponse>({
     readLatest: (itemId) => allResponses.value.get(itemId),
+    // 版本冲突：后台（公式中枢关联 / 调整带入 / 明细跟随序时账）或他人先改过 ⇒ 重发同一份旧版本只会再被拒，冻结到载入最新
+    blockOnError: isCasConflict,
     persist: async (items) => {
       if (!wpId.value) throw new Error('缺少底稿标识，无法保存')
       try {
         await cas.save({ wpId: wpId.value, projectId: projectId.value, items })
       } catch (err: any) {
         const msg = err?.message || ''
-        if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') ElMessage.error('保存失败，请稍后重试')
+        if (isCasConflict(err)) {
+          conflictItems.value = [...new Set([...conflictItems.value, ...items.map((i) => i.item_id)])]
+          ElMessage.warning('本底稿已被后台或他人更新，这次修改没保存；请点页面上方「载入最新数据」后重做')
+        } else if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
+          ElMessage.error('保存失败，请稍后重试')
+        }
         throw err
       }
     },
   })
+
+  /** 只重载点名的条目（其余格保持当前值，含未保存的编辑）；后台更新提示「载入最新数据」用 */
+  async function reloadItems(itemIds: readonly string[]): Promise<string[]> {
+    const wanted = new Set(itemIds.filter((id) => typeof id === 'string' && id))
+    if (!wpId.value || !wanted.size) return []
+    const res = await api.get(`/api/workpapers/${wpId.value}/checklist-responses`)
+    const responses: any[] = Array.isArray(res) ? res : (res?.data ?? [])
+    const picked = responses.filter((r) => wanted.has(r?.item_id))
+    cas.remember(picked)
+    const next = new Map(allResponses.value)
+    for (const r of picked) {
+      next.set(r.item_id, { item_id: r.item_id, conclusion: r.conclusion ?? null, remark: r.remark ?? null })
+    }
+    allResponses.value = next
+    queue.resetBlockedError()
+    return picked.map((r) => r.item_id)
+  }
+
+  /** 放弃某条目的本地未保存修改（不碰服务器） */
+  function cancelPendingSave(itemId: string): void {
+    const timer = _debounceTimers.get(itemId)
+    if (timer) clearTimeout(timer)
+    _debounceTimers.delete(itemId)
+    queue.discard([itemId])
+  }
 
   // ─── Load ────────────────────────────────────────────────────────────────
 
@@ -255,6 +293,9 @@ export function useD4FormData(options: UseD4FormDataOptions) {
     debouncedSave,
     /** G5-1 D4 canary：flushHtml 前先冲掉 debounce，避免投影读到旧 store */
     flushPendingSave: _flushPending,
+    reloadItems,
+    cancelPendingSave,
+    conflictItems,
   }
 }
 

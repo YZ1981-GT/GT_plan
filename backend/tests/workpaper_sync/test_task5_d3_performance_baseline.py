@@ -42,6 +42,7 @@ D3_ENTRY_ID = "xlsx/gt-d3-prepaid-accounts"
 # ═══════════════════════════════════════════════════════════════════════════
 
 
+@pytest.mark.pg_only  # 连真库：没有可用 PG 时跳过而不是红在连库上
 async def test_real_registration_path_completes_but_d3_stays_unregistered() -> None:
     """真实生产路径：`_attach_pilot_adapters` 等价调用（`register_from_manifest`）。
 
@@ -77,9 +78,12 @@ async def test_real_registration_path_completes_but_d3_stays_unregistered() -> N
 async def test_d3_isolated_attach_confirms_not_registered_reason() -> None:
     """跳开共享的全量注册 pass，单独跑 D3 自己的 attach，钉住 D3 真实的未注册原因。
 
-    实测：manifest 声明的 capability 是 `single_onlyoffice`（不是 `bidirectional`），
-    `manifest_capability_enabled()` 因此返回 False，`attach_adapters()` 在**任何 DB 查询
-    之前**就短路返回 `()`。这与 Task 0 证据文档援引的 `registry.py` 静态注释
+    实测：manifest 声明的 capability 不是 `bidirectional`（2026-11-01 `eaa655686` 起为
+    pending：``capability=null``；更早是 `single_onlyoffice`），`manifest_capability_enabled()`
+    因此返回 False，`attach_adapters()` 在**任何 DB 查询之前**就短路返回 `()`。
+    🔴 2026-12-11：pending 曾让共享编排工厂的 `capability_of` 抛 EntryProfileError（不在
+    `manifest_capability_enabled` 认的异常里）⇒ 本用例自那时起红在 pytest.fail；工厂已改用
+    `effective_capability`（与 registry 同口径），pending 同样短路返回 `()`。这与 Task 0 证据文档援引的 `registry.py` 静态注释
     （"D3-det-rows 全库 0 行、无 published representation"）**不是同一个原因**——本次
     实测确认真库其实已经有 3 条 published representation（`generation=1`，`reason` 分别为
     `content_commit` ×2 / `rematerialize` ×1，均带非空 `definition_bundle_id`），
@@ -187,6 +191,7 @@ def test_synthetic_engine_layer_baseline_build_store_projection(n_rows: int) -> 
     assert field_count > 0, "合成 payload 非空时投影不得为空"
 
 
+@pytest.mark.pg_only  # 连真库：没有可用 PG 时跳过而不是红在连库上
 async def test_real_db_payload_engine_layer_store_field_count() -> None:
     """用真库现有的 1 行真实 D3-det-rows 载荷（59 字节）现测 store_field_count。
 

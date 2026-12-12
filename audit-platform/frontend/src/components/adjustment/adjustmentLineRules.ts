@@ -14,6 +14,8 @@ export interface EditableLine {
   /** 编辑既有分录时原样带回（导入的二级科目码 / 底稿给的报表行）；改了科目就清掉 */
   detail_account_code?: string | null
   report_line_code?: string | null
+  /** 明细维度（往来单位 / 项目 / 类别 / 账龄段 / 计提方式）；改了科目就清掉 */
+  detail_dims?: Partial<Record<'counterparty' | 'item' | 'category' | 'aging' | 'classification', string>> | null
   /** 快捷模板提示的方向（只用于占位提示，不提交） */
   side?: 'debit' | 'credit'
 }
@@ -120,7 +122,19 @@ export function linesForSubmit(lines: EditableLine[]) {
     credit_amount: toCents(li.credit_amount) / 100,
     ...(li.detail_account_code ? { detail_account_code: li.detail_account_code } : {}),
     ...(li.report_line_code ? { report_line_code: li.report_line_code } : {}),
+    ...(cleanDims(li.detail_dims) ? { detail_dims: cleanDims(li.detail_dims) } : {}),
   }))
+}
+
+/** 维度去空白、丢空值；全空返回 null（与后端 normalize_dims 同口径） */
+export function cleanDims(dims: EditableLine['detail_dims']): EditableLine['detail_dims'] {
+  if (!dims) return null
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(dims)) {
+    const text = String(v ?? '').trim()
+    if (text) out[k] = text
+  }
+  return Object.keys(out).length ? out : null
 }
 
 /**

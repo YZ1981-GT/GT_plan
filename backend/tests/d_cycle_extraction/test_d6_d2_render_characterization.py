@@ -38,6 +38,7 @@ from uuid import uuid4
 
 import pytest
 
+from tests.d_cycle_extraction._tb_doubles import ZERO_TB_ROW, binds_provision_only
 from app.routers.wp_render_strategies import (
     _d2_accounts_receivable as d2,
     _d6_contract_assets as d6,
@@ -77,6 +78,8 @@ class _FakeSession:
         if "related_party_registry" in s:
             return _FakeResult(rows=self.rp_rows)
         if "trial_balance" in s:
+            if binds_provision_only(stmt, params):  # D6 备抵（净额口径另查一次）：本夹具无数据
+                return _FakeResult(one=ZERO_TB_ROW)
             return _FakeResult(one=self.tb_row)
         if "from projects" in s or "projects where" in s:
             return _FakeResult(one=self.project_row)

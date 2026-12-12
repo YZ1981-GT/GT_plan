@@ -440,9 +440,55 @@ def _fresh_lineage_schema_cache():
     clear_lineage_schema_cache()
 
 
+class _NeedsPg(Exception):
+    """pg_tx_session 在非 PG 环境下抛此异常，由 test 层面转成 pytest.skip。"""
+
+
+@pytest.fixture(autouse=True)
+def _skip_without_pg():
+    """🔴 鉴权测试需要真 PG 且库必须存在（pg_tx_session 在 TestClient portal 内 skip
+    会被 anyio 捕获变成 CancelledError，2026-12-12 修复 266 基线红）。
+
+    在 test function 层面用同步连接预检库可达性：连不上 ⇒ pytest.skip；GT_REQUIRE_PG=1 ⇒ pytest.fail。
+    """
+    from tests.formula_hub._pg_harness import database_url, is_postgres_url, pg_required, redact
+
+    url = database_url()
+    if not is_postgres_url(url):
+        if pg_required():
+            pytest.fail(f"GT_REQUIRE_PG=1 但 DATABASE_URL 不是 PostgreSQL：{redact(url)}", pytrace=False)
+        pytest.skip(f"鉴权测试需要 PostgreSQL（DATABASE_URL 未指向 PG）")
+
+    # URL 是 PG 格式但库可能不存在——同步试连一下
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+
+    sync_url = str(make_url(url).set(drivername="postgresql+psycopg2"))
+    try:
+        eng = create_engine(sync_url, pool_pre_ping=True)
+        with eng.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        eng.dispose()
+    except Exception as exc:  # noqa: BLE001
+        if pg_required():
+            pytest.fail(f"GT_REQUIRE_PG=1 但连不上 PG：{type(exc).__name__}: {exc}", pytrace=False)
+        pytest.skip(f"PG 库不可达（{type(exc).__name__}），跳过鉴权测试")
+
+
 @contextmanager
 def _endpoint(*routers: APIRouter) -> Iterator[Ctx]:
-    """按生产注册挂 ``routers`` 的应用 + TestClient + 建在其事件循环线程里的 pg_tx 会话（``get_db`` 指向它）。"""
+    """按生产注册挂 ``routers`` 的应用 + TestClient + 建在其事件循环线程里的 pg_tx 会话（``get_db`` 指向它）。
+
+    🔴 pg_tx_session 的 skip 必须在 TestClient 之前触发：portal 内部的 pytest.skip 会被
+    anyio 捕获变成 CancelledError（266 个基线红的根因，2026-12-12 诊断）。
+    """
+    from tests.formula_hub._pg_harness import database_url, is_postgres_url, pg_required
+
+    url = database_url()
+    if not is_postgres_url(url):
+        if pg_required():
+            raise _NeedsPg(f"GT_REQUIRE_PG=1 但 DATABASE_URL 不是 PostgreSQL：{url!r}")
+        raise _NeedsPg(f"鉴权测试需要 PostgreSQL：DATABASE_URL={url!r}")
     api = build_app(*routers)
     with TestClient(api) as client:
         with client.portal.wrap_async_context_manager(pg_tx_session()) as session:

@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.audit_platform_models import TrialBalance
 from app.models.phase13_models import ReportSnapshot
 from app.models.report_models import FinancialReport, FinancialReportType
+from app.services.report_layout_order import order_report_rows
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,9 @@ class ReportSnapshotService:
                 )
                 .order_by(FinancialReport.row_code)
             )
-            rows = result.scalars().all()
+            # 按版式行次排；别名行保留在最后（快照会被按编码查值）
+            rows = await order_report_rows(self.db, project_id, result.scalars().all(), report_type=report_type,
+                                           drop_aliases=False)
 
             # 序列化行数据
             data = {

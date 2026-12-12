@@ -18,6 +18,7 @@ spec: formula-push-note-rollout-batch-e · Task 2 · 需求 E2
 """
 from __future__ import annotations
 
+import importlib
 import json
 import re
 from collections.abc import Mapping
@@ -172,16 +173,23 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
     写出的主表不一致（推送拥有格会盖掉同步值）。现在两条路径同读审定表：余额 = 原值审定数、坏账准备 = 坏账审定数、
     账面价值 = 二者之差；审定表没有数时取披露表手工 / 导入的主表。全零行不出（与同步时的「按实际内容出行」一致）。
     """
-    from app.services.formula_hub.d1_disclosure_extract import summary_rows
+    from app.services.formula_hub.d1_disclosure_extract import adjudication_totals, provision_gap, summary_rows
+    from app.services.formula_inputs import emit
 
-    rows = summary_rows(_d1_responses(entries), variant if variant in ("soe", "listed") else "soe")
+    responses = _d1_responses(entries)
+    rows = summary_rows(responses, variant if variant in ("soe", "listed") else "soe")
     if not rows:
         return []
+    # 来源：附注每格 ← 审定表同票据种类的期初 / 期末审定（值键见 d1_value_sources.adj_value_key），可逐级追到四表
+    from_adjudication = adjudication_totals(responses)["hasData"]
+    # 审定表坏账准备与 D1-4 合计对不上（D1-4 有明细行判不出票据种类）：逐种类坏账 / 账面价值不写（宁缺勿造），
+    # 合计行直接写 D1-4 合计（= 试算表），附注合计才与报表一致（原先写进逐种类 0、合计按 0 重算，账面价值比报表多出整笔坏账）
+    gap = provision_gap(responses) if from_adjudication else None
     fields = ("end_balance", "end_provision", "end_book_value", "prior_balance", "prior_provision", "prior_book_value")
     source = ("endBalance", "endProvision", "endBookValue", "priorBalance", "priorProvision", "priorBookValue")
     result: list[dict] = []
     for r in rows:
-        values = {f: float(r[s]) for f, s in zip(fields, source)}
+        values = {f: round(float(r[s]), 2) for f, s in zip(fields, source)}
         if all(abs(v) < 0.005 for v in values.values()):
             continue
         item: dict[str, Any] = {
@@ -192,9 +200,48 @@ def _d1_note_rows_from_entries(entries: Mapping[str, Any], variant: str = "soe")
         }
         for f in fields:
             item[f] = values[f]
-            item[f"{f}_resolved"] = True
+            item[f"{f}_resolved"] = not (gap and ("provision" in f or "book_value" in f))
+            if not item[f"{f}_resolved"]:
+                item[f"{f}_reason"] = f"{gap}；本行坏账准备 / 账面价值不写，合计行取 D1-4 合计"
         result.append(item)
+        for period, prefix in (("end", "current"), ("prior", "prior")):
+            tag = f"#note:{item['note_label']}.{period}"
+            if not from_adjudication:
+                emit("WP_TABLE", f"披露表主表（手工 / 导入）· {item['note_label']}", values[f"{period}_balance"],
+                     f"wp_table:D1-disc-{variant}-top-summary-rows{tag}")
+                continue
+            for section, part, name in (("gross", "balance", "余额"), ("bd", "provision", "坏账准备")):
+                emit("WP_ROW", f"D1-1 审定表 · {item['note_label']} · {name}（{'期末' if period == 'end' else '期初'}审定）",
+                     values[f"{period}_{part}"], f"wp-item:D1-adj-rows:{section}-{r['slug']}:{prefix}-aud{tag}")
+    if gap and result:
+        result.append(_d1_gap_total_row(responses, result))
     return result
+
+
+def _d1_gap_total_row(responses: Mapping[str, Any], rows: list[dict]) -> dict:
+    """坏账对不上时的合计行：余额 = 各种类余额之和，坏账准备 = D1-4 合计（期初 / 期末审定），账面价值 = 二者之差。"""
+    from app.services.formula_hub import linkage_d1 as m
+    from app.services.formula_hub.d1_disclosure_extract import bad_debt_totals
+    from app.services.formula_inputs import emit
+
+    d14 = bad_debt_totals(responses) or {"priorAudited": 0.0, "currentAudited": 0.0}
+    total: dict[str, Any] = {"key": "D1-note-total", "note_label": "合计", "label": "合计",
+                             "is_total": False, "is_memo": False, "match_total": True}
+    for period, col in (("end", "currentAudited"), ("prior", "priorAudited")):
+        balance = round(sum(r[f"{period}_balance"] for r in rows), 2)
+        provision = round(float(d14[col]), 2)
+        for f, v in (("balance", balance), ("provision", provision), ("book_value", round(balance - provision, 2))):
+            total[f"{period}_{f}"], total[f"{period}_{f}_resolved"] = v, True
+        tag = f"#note:合计.{period}"
+        for r in rows:  # 来源：余额 ← 各种类审定表原值；坏账准备 ← D1-4 各明细行
+            emit("WP_ROW", f"D1-1 审定表 · {r['note_label']} · 余额", r[f"{period}_balance"],
+                 f"wp-item:D1-adj-rows:gross-{r['label']}:{'current' if period == 'end' else 'prior'}-aud{tag}")
+        for item in (m.BD_INDIVIDUAL_KEY, m.BD_PORTFOLIO_KEY):
+            for raw in m._json_array(responses, item):
+                if isinstance(raw, dict) and m._js_str(raw.get("rowId")):
+                    emit("WP_ROW", f"D1-4 {m._js_str(raw.get('label')) or '明细行'} · 坏账准备",
+                         round(m.bad_debt_row_amounts(raw)[col], 2), f"wp-item:{item}:{m._js_str(raw.get('rowId'))}:row{tag}")
+    return total
 
 
 def _d1_total_from_tb(tb_data: Mapping[str, Mapping[str, Decimal]]) -> list[dict]:
@@ -204,9 +251,14 @@ def _d1_total_from_tb(tb_data: Mapping[str, Mapping[str, Decimal]]) -> list[dict
         "is_total": False, "is_memo": False, "match_total": True,
         "only_when_note_blank": True,  # 附注明细行已有数（前端推过）⇒ 合计按明细重算，不用试算表数（applicable_note_rows）
     }
+    from app.services.formula_inputs import emit
+
     for side, column in (("end", "期末余额"), ("prior", "年初余额")):
         balance, balance_ok = _tb_value(tb_data, "1121", column)
         provision, provision_ok = _tb_value(tb_data, "1231-01", column)
+        for code, amount, ok in (("1121", balance, balance_ok), ("1231-01", provision, provision_ok)):
+            if ok:  # 来源：底稿没打开过时合计行直接取试算表
+                emit("TB", f"{code}|{column}", amount, f"trial_balance:{code}#note:合计.{side}")
         row[f"{side}_balance"], row[f"{side}_balance_resolved"] = balance, balance_ok
         row[f"{side}_provision"], row[f"{side}_provision_resolved"] = provision, provision_ok
         row[f"{side}_book_value"] = round(balance - provision, 2)
@@ -244,6 +296,16 @@ def _d1_disclosure_target(rule: PushRule, entries: Mapping[str, Any], sources: T
     value, reason = disclosure_value(table, _d1_responses(entries), variant)
     if value is None:
         return [], [TargetSkip(rule.rule_id, addr, f"{reason}，披露表保持手工填写")]
+    from app.services.formula_hub.d1_disclosure_extract import TABLE_SOURCES, TABLES
+    from app.services.formula_inputs import emit
+
+    for item in TABLE_SOURCES.get(table, ()):  # 来源：取自 D1 哪几张底稿表（口径说明见 TABLES），值 = 来源行数
+        try:
+            parsed = json.loads(entries.get(item) or "null")
+        except (TypeError, ValueError):
+            parsed = None
+        emit("WP_TABLE", f"{item} · {TABLES[table][1]}", len(parsed) if isinstance(parsed, list) else None,
+             f"wp_table:{item}")
     return [WorkpaperTarget(
         rule_id=rule.rule_id, policy=rule.policy, addr_id=addr, item_id=rule.target.item_id,
         formula_value=value, current_value=canonical_current(table, entries.get(rule.target.item_id)),
@@ -273,12 +335,14 @@ class TierAAnchorBinding:
     async def load_sources(self, db: Any, project_id: UUID, year: int, wp_id: UUID | None) -> TierASources:
         """取齐推送所需的全部源数据（只有试算表审定口径；损益类另取上年试算表作上期）。"""
         warnings: list[str] = []
-        tb = await load_tb_audited(db, project_id, year, self.account_prefixes)
+        # 附注主表另需的科目（D4「营业收入、营业成本」的成本列 6401 / 6402）一并取；锚点公式只用 account_prefixes
+        codes = tuple(dict.fromkeys(self.account_prefixes + _NOTE_EXTRA_CODES.get(self.wp_code, ())))
+        tb = await load_tb_audited(db, project_id, year, codes)
         if len(tb.company_codes) > 1:
             warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")
         # 缓存 TB 数据供 note_rows 使用（engine 的 note_rows 签名不传 sources）
         self._last_tb_data = tb.tb_data if tb.available else None
-        self._last_prior_pl = await load_prior_pl(db, project_id, year, self.account_prefixes) if tb.available else None
+        self._last_prior_pl = await load_prior_pl(db, project_id, year, codes) if tb.available else None
         # 加载附注模板类型
         template_type = await _load_template_type(db, project_id)
         return TierASources(formula=FormulaSources(tb=tb), template_type=template_type, warnings=warnings)
@@ -302,7 +366,7 @@ class TierAAnchorBinding:
             return [], [TargetSkip(rule.rule_id, addr, reason)]
 
         from app.services.formula_engine import execute
-        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map))
+        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map, rule.source.expression))
         if not result.ok or result.value is None:
             reason = "；".join(result.errors) or ("公式被拦截" if result.blocked else "公式未返回数值")
             return [], [TargetSkip(rule.rule_id, addr, "公式求值失败：" + reason)]
@@ -363,9 +427,49 @@ class TierAAnchorBinding:
         # 损益类（6 开头）期末取「本期发生额」、上期取上年试算表发生额（本年年初余额恒为 0，不能当上期）
         from app.services.formula_push.bindings.note_direct import code_note_rows
 
-        return code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
+        rows = code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb_data, self._last_prior_pl)
+        hub = _HUB_NOTE_MAIN.get(self.wp_code)
+        if hub and rule.rule_id == hub[0]:  # 审定表模型完整且与试算表一致时读审定表（§8.8 / d3-d4 §3.3）
+            return importlib.import_module(hub[1]).note_rows(entries, rows)
+        if self.wp_code == "D4" and rule.rule_id == "D4.note.main":  # 收入 / 成本四列（d3-d4 §4.3）
+            from app.services.formula_hub.d4_note_main import note_rows as d4_note_rows
+
+            return d4_note_rows(entries, tb_data, self._last_prior_pl)
+        if self.wp_code == "D6" and rule.rule_id == "D6.note.main":  # 账面余额 / 减值准备 / 账面价值六列（d5-d6-d7 §5）
+            from app.services.formula_hub.d6_note_main import note_rows as d6_note_rows
+
+            return d6_note_rows(entries, tb_data)
+        return rows
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
+        hub = _HUB_NOTE_MAIN.get(self.wp_code)
+        if hub:
+            from app.services.formula_push.bindings.note_direct import code_note_rows
+
+            tb = self._last_tb_data  # 审定表与试算表对不上也告警（附注主表改跟试算表）
+            return importlib.import_module(hub[1]).warnings(entries, None if tb is None else code_note_rows(
+                self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
+        if self.wp_code == "D4":
+            from app.services.formula_hub.d4_note_main import warnings as d4_warnings
+
+            return d4_warnings(entries, self._last_tb_data, self._last_prior_pl)
+        if self.wp_code == "D6":
+            from app.services.formula_hub.d6_note_main import warnings as d6_warnings
+
+            return d6_warnings(entries, self._last_tb_data)
+        if self.wp_code == "D5":
+            from app.services.formula_push.bindings.note_direct import code_note_rows
+            from app.services.formula_hub import d5_adjudication as d5_model
+
+            # D5 附注主表不推送（note_direct），但审定小计与试算表 1124 对不上时同样要告警
+            # （D3/D4 同型；2026-12-12 D5 实测：fill 行使小计 1,423,000 vs TB 500,000 差 923,000 无告警）
+            tb = self._last_tb_data
+            if tb is None:
+                return []
+            model = d5_model.totals_from_remarks(entries)
+            gap = d5_model.subtotal_tb_gap(
+                model, code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
+            return [f"D5：{gap}，附注主表按试算表列示"] if gap else []
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
@@ -386,6 +490,17 @@ async def _load_template_type(db: Any, project_id: UUID) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+#: 附注主表要、锚点公式不引用的科目（取试算表时一并取）
+_NOTE_EXTRA_CODES: dict[str, tuple[str, ...]] = {"D4": ("6401", "6402"), "D6": ("1142", "1231-05")}
+
+#: 附注主表读公式中枢审定表模型的科目：``{底稿: (规则 id, 取数模块)}``；模块提供 ``note_rows(entries, tb_rows)`` /
+#: ``warnings(entries, tb_rows)``（模型不完整或与试算表对不上时改取试算表并点名原因）
+_HUB_NOTE_MAIN: dict[str, tuple[str, str]] = {
+    "D2": ("D2.note.main", "app.services.formula_hub.d2_note_main"),
+    "D3": ("D3.note.main", "app.services.formula_hub.d3_note_main"),
+    "D7": ("D7.note.main", "app.services.formula_hub.d7_note_main"),
+}
+
 #: 有附注推送规则的 Tier A 科目及其派生名
 _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {
     "D1": frozenset({"d1_note_main", "d1_disclosure"}),
@@ -401,6 +516,9 @@ _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {
 
 def binding_for(wp_code: str) -> TierAAnchorBinding:
     """族 binding 工厂：按预设库为指定底稿编码创建 TierAAnchorBinding 实例。"""
-    codes = _all_account_codes(wp_code)
+    # 锚点公式里引用的备抵科目（D6 净额 = 1141 − 1142 − 1231-05）只随 _NOTE_EXTRA_CODES 一并取数，不算本底稿
+    # 主科目：主科目个数决定附注合计行兜底口径（单科目才按本科目写合计行，engine is_single）
+    extra = _NOTE_EXTRA_CODES.get(wp_code, ())
+    codes = tuple(c for c in _all_account_codes(wp_code) if c not in extra)
     derivations = _NOTE_DERIVATIONS.get(wp_code)
     return TierAAnchorBinding(wp_code=wp_code, account_prefixes=codes, derivations=derivations)

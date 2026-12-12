@@ -102,8 +102,8 @@
         "1122",
         "1231-02"
       ],
-      "rule_count": 2,
-      "owned_key_count": 1,
+      "rule_count": 3,
+      "owned_key_count": 2,
       "has_note_rules": true
     },
     {
@@ -112,8 +112,8 @@
       "account_prefixes": [
         "2203"
       ],
-      "rule_count": 2,
-      "owned_key_count": 1,
+      "rule_count": 3,
+      "owned_key_count": 2,
       "has_note_rules": true
     },
     {
@@ -130,9 +130,11 @@
     {
       "wp_code": "D5",
       "level": "L3",
-      "account_prefixes": [],
-      "rule_count": 0,
-      "owned_key_count": 0,
+      "account_prefixes": [
+        "1124"
+      ],
+      "rule_count": 2,
+      "owned_key_count": 2,
       "has_note_rules": false
     },
     {
@@ -151,8 +153,8 @@
       "account_prefixes": [
         "2205"
       ],
-      "rule_count": 2,
-      "owned_key_count": 1,
+      "rule_count": 3,
+      "owned_key_count": 2,
       "has_note_rules": true
     },
     {

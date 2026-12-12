@@ -34,8 +34,11 @@ router = APIRouter(
 
 class PackageListItem(BaseModel):
     account_package_id: str
-    cycle: str
-    account_code: str
+    # B1 业务承接 / G0 函证没有对应科目（account_code=null）；C2~C15 控制测试包未登记 cycle
+    # （补 "C" 会让循环目录隐藏 C{n}-2，待产品裁决）。原先这里都是必填 str ⇒ 列表接口对
+    # 不带 ?cycle 的请求恒 500（第一个包 B1 就校验失败）。
+    cycle: str | None = None
+    account_code: str | None = None
     account_name: str
     mapping_status: str
     primary_wp_code: str
@@ -44,8 +47,8 @@ class PackageListItem(BaseModel):
 
 class PackageDetail(BaseModel):
     account_package_id: str
-    cycle: str
-    account_code: str
+    cycle: str | None = None
+    account_code: str | None = None
     account_name: str
     mapping_status: str
     primary_wp_code: str
@@ -116,8 +119,8 @@ async def list_account_packages(
     return [
         PackageListItem(
             account_package_id=pkg["account_package_id"],
-            cycle=pkg["cycle"],
-            account_code=pkg["account_code"],
+            cycle=pkg.get("cycle"),
+            account_code=pkg.get("account_code"),
             account_name=pkg["account_name"],
             mapping_status=registry.get_effective_mapping_status(pkg),
             primary_wp_code=pkg["primary_wp_code"],
@@ -141,8 +144,8 @@ async def get_account_package(
         raise HTTPException(status_code=404, detail="Account package not found")
     return PackageDetail(
         account_package_id=pkg["account_package_id"],
-        cycle=pkg["cycle"],
-        account_code=pkg["account_code"],
+        cycle=pkg.get("cycle"),
+        account_code=pkg.get("account_code"),
         account_name=pkg["account_name"],
         mapping_status=registry.get_effective_mapping_status(pkg),
         primary_wp_code=pkg["primary_wp_code"],

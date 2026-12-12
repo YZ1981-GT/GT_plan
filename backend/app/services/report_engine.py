@@ -114,7 +114,7 @@ _EQ_COL_TO_BS_ROW_KEYWORDS: dict[str, list[str]] = {
     "retained_earnings": ["未分配利润"],
     "subtotal": ["归属于母公司所有者权益合计", "归属于母公司股东权益合计"],
     "minority_interest": ["少数股东权益"],
-    "total_equity": ["所有者权益合计", "股东权益合计"],
+    "total_equity": ["所有者权益合计", "股东权益合计", "股东（或所有者）权益合计"],
 }
 
 # 资产侧需排除的同名行（"其他权益工具投资"/资产侧"永续债"属投资类，非权益构成列）
@@ -233,13 +233,6 @@ def apply_equity_cell_edit_to_source_accounts(
     return merged
 
 
-def _bs_row_number(row_code: str) -> int:
-    try:
-        return int(row_code.split("-")[1])
-    except (IndexError, ValueError):
-        return -1
-
-
 def _row_field(row: Any, field: str) -> Any:
     if isinstance(row, dict):
         return row.get(field)
@@ -251,17 +244,17 @@ def _build_eq_col_values_from_bs_rows(
     amount_attr: str = "prior_period_amount",
 ) -> dict[str, float]:
     """从 BS 权益段行提取 EQ-001 各权益构成列值（与 exporter {{eq:}} 列键对齐）。"""
-    equity_start_num: int | None = None
-    for r in bs_rows:
+    # 权益段起点按行的先后（行已按版式行次排）：编码不连续（致同版新增行编码排在最后），不能按编码数字比
+    equity_start: int | None = None
+    for i, r in enumerate(bs_rows):
         name = _row_field(r, "row_name") or ""
-        if name.startswith("所有者权益") and ("：" in name or ":" in name):
-            equity_start_num = _bs_row_number(_row_field(r, "row_code") or "")
+        if name.startswith(("所有者权益", "股东权益")) and ("：" in name or ":" in name):
+            equity_start = i
             break
 
     bs_by_name: list[tuple[str, Decimal]] = []
-    for r in bs_rows:
-        code = _row_field(r, "row_code") or ""
-        if equity_start_num is not None and _bs_row_number(code) < equity_start_num:
+    for i, r in enumerate(bs_rows):
+        if equity_start is not None and i < equity_start:
             continue
         raw = _row_field(r, amount_attr)
         amount = raw if isinstance(raw, Decimal) else Decimal(str(raw or "0"))
@@ -1252,7 +1245,8 @@ class ReportEngine:
                 FinancialReport.is_deleted == sa.false(),
             ).order_by(FinancialReport.row_code)
         )
-        rows = result.scalars().all()
+        from app.services.report_layout_order import order_report_rows
+        rows = await order_report_rows(self.db, project_id, result.scalars().all(), report_type=rt, drop_aliases=False)
         if not rows:
             return None
 
@@ -1768,7 +1762,9 @@ class ReportEngine:
                 FinancialReport.is_deleted == sa.false(),
             )
         )
-        return [_financial_report_row_to_dict(r) for r in result.scalars().all()]
+        from app.services.report_layout_order import order_report_rows
+        rows = await order_report_rows(self.db, project_id, result.scalars().all(), report_type=report_type)
+        return [_financial_report_row_to_dict(r) for r in rows]
 
     async def _fill_equity_matrix(
         self,

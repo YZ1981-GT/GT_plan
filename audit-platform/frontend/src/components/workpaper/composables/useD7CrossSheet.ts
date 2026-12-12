@@ -15,12 +15,12 @@ import {
   aggregateAgingByKeys,
   collectAgingKeys,
   calcSubtotal,
-  parseNum,
   type DetailRow,
 } from './useD7FormulaEngine'
 import { PRESET_SEGMENTS, type AgingSegment } from '@/composables/useAgingConfig'
 import type { ChecklistResponse } from './useD7FormData'
 import { postTransferAmount } from './useD7VoucherCheck'
+import { readD7AdjudicationModel } from './d7AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -40,14 +40,6 @@ export interface NatureAggregationResult {
   development: { prior: number; current: number }   // 开发项目预收款
   engineering: { prior: number; current: number }   // 预收工程款
   other: { prior: number; current: number }         // 其他
-}
-
-/** 调整合计（双分组：按性质 + 按账龄段） */
-export interface AdjustmentTotals {
-  byNature: Record<keyof NatureAggregationResult, { aje: number; rje: number }>
-  byAging: Record<string, { aje: number; rje: number }>
-  totalAje: number
-  totalRje: number
 }
 
 /** 附注披露来源数据 */
@@ -155,78 +147,27 @@ export function useD7CrossSheet(options: UseD7CrossSheetOptions) {
     return aggregateAgingByKeys(rows, agingSegmentKeys.value)
   })
 
-  // ─── D7-3 → D7-1 调整分录按性质/账龄双分组 ──────────────────────────────
+  // 🔴 原 `adjustmentTotals`（D7-3 调整汇总表按「借方 > 0 记 AJE、否则 RJE」双分组）是 D7-1 调整的来源 ⇒ 未审取明细
+  //    审定后再加一遍、借贷当成调整类型。D7-1 调整现取 D7-2 明细（已审批调整由公式管理带入），D7-3 只是汇总表，已删。
 
-  /**
-   * adjustmentTotals: 从 D7-3 调整分录行按性质(byNature)与账龄段(byAging)双分组累加。
-   * entryType: debitAmount>0 → AJE，否则 creditAmount → RJE。
-   * 未指定性质的行计入 other；未指定账龄段的行仅计入 total 不计入 byAging 明细。
-   * 不变量：Σ byNature.aje === totalAje（每行必归入某性质）。
-   *
-   * Requirements: 10.1, 10.2
-   */
-  const adjustmentTotals: ComputedRef<AdjustmentTotals> = computed(() => {
-    const byNature: AdjustmentTotals['byNature'] = {
-      revenue: { aje: 0, rje: 0 },
-      development: { aje: 0, rje: 0 },
-      engineering: { aje: 0, rje: 0 },
-      other: { aje: 0, rje: 0 },
-    }
-    const byAging: Record<string, { aje: number; rje: number }> = {}
-    for (const key of agingSegmentKeys.value) byAging[key] = { aje: 0, rje: 0 }
+  // ─── D7-1 → 附注 审定表数据供附注引用（读审定表模型，与审定表页同一口径）────────────
 
-    let totalAje = 0
-    let totalRje = 0
-
-    const rows = safeParseJsonArray(getRemark(allResponses.value, 'D7-3-rows'))
-    for (const r of rows) {
-      const debit = parseNum(r.debitAmount)
-      const credit = parseNum(r.creditAmount)
-      const isAje = debit > 0
-      const amount = isAje ? debit : credit
-      if (amount === 0) continue
-
-      const natureKey = NATURE_TYPE_MAP[r.natureType] ?? 'other'
-      const band = typeof r.agingBand === 'string' ? r.agingBand : ''
-
-      if (isAje) {
-        byNature[natureKey].aje += amount
-        totalAje += amount
-        if (band && byAging[band]) byAging[band].aje += amount
-      } else {
-        byNature[natureKey].rje += amount
-        totalRje += amount
-        if (band && byAging[band]) byAging[band].rje += amount
-      }
-    }
-
-    return { byNature, byAging, totalAje, totalRje }
+  const model = computed(() => {
+    const map = allResponses.value
+    return readD7AdjudicationModel((id) => map.get(id)?.remark, agingSegments.value)
   })
 
-  // ─── D7-1 → 附注 审定表数据供附注引用 ──────────────────────────────────
-
   const adjudicationForDisclosure: ComputedRef<DisclosureSourceData> = computed(() => {
-    const nat = natureAggregation.value
-    const natureRows = [
-      { label: '预收货款', prior: nat.revenue.prior, current: nat.revenue.current },
-      { label: '开发项目预收款', prior: nat.development.prior, current: nat.development.current },
-      { label: '预收工程款', prior: nat.engineering.prior, current: nat.engineering.current },
-      { label: '其他', prior: nat.other.prior, current: nat.other.current },
-    ]
-    const natureTotals = {
-      prior: nat.revenue.prior + nat.development.prior + nat.engineering.prior + nat.other.prior,
-      current: nat.revenue.current + nat.development.current + nat.engineering.current + nat.other.current,
+    const m = model.value
+    const pc = (t: { prior: { audited: number }; current: { audited: number } }) =>
+      ({ prior: t.prior.audited, current: t.current.audited })
+    return {
+      natureRows: m.nature.rows.map((r) => ({ label: r.label, ...pc(r) })),
+      natureTotals: pc(m.nature.subtotal),
+      // 🔴 原读 `…-non-current-deduction-currentAudited`（没有任何写入方，恒 0）；扣减行审定 = 手工未审 + 调整
+      nonCurrentDeduction: pc(m.nature.deduction),
+      contractLiabilityTotal: pc(m.nature.total),
     }
-    const map = allResponses.value
-    const nonCurrentDeduction = {
-      prior: parseNum(map.get('D7-1-adj-nature-non-current-deduction-priorAudited')?.remark),
-      current: parseNum(map.get('D7-1-adj-nature-non-current-deduction-currentAudited')?.remark),
-    }
-    const contractLiabilityTotal = {
-      prior: natureTotals.prior - nonCurrentDeduction.prior,
-      current: natureTotals.current - nonCurrentDeduction.current,
-    }
-    return { natureRows, natureTotals, nonCurrentDeduction, contractLiabilityTotal }
   })
 
   // ─── D7-7 → D7-2 期后结转合计（区② 借方；旧行的 creditAmount 经 postTransferAmount 兼容） ───
@@ -258,8 +199,9 @@ export function useD7CrossSheet(options: UseD7CrossSheetOptions) {
     agingByKey,
     agingSegments,
     overOneYearKeys,
-    adjustmentTotals,
     adjudicationForDisclosure,
+    /** D7-1 审定表模型（审定表页与附注同读） */
+    adjudicationModel: model,
     voucherPostTransferTotal,
     crossValidation,
     crossSheetStatus,

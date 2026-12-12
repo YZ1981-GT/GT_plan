@@ -18,6 +18,7 @@
     {"code": "1121", "name": "应收票据", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
     {"code": "1122", "name": "应收账款", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
     {"code": "1123", "name": "预付账款", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
+    {"code": "1124", "name": "应收款项融资", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
     {"code": "1131", "name": "应收股利", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
     {"code": "1132", "name": "应收利息", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},
     {"code": "1141", "name": "合同资产", "direction": "debit", "level": 1, "category": "asset", "parent_code": null},

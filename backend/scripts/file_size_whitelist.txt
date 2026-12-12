@@ -1377,7 +1377,7 @@ backend/tests/workpaper_sync/test_a_cycle_foundation_canary.py  1689
 backend/tests/workpaper_sync/test_phase5_e1_sheet_specs.py  902
 backend/tests/test_event_bus.py 979
 backend/app/services/report_config_service.py 803
-backend/app/services/formula_push/engine.py 951
+backend/app/services/formula_push/engine.py 1043
 #   ConsolNoteTab.vue 鈥斺€?HEAD 宸?3439 琛岋紙瓒呭熀绾?3263 +5% = 3426锛屾槸骞跺彂浼氳瘽鐨勫闀匡級銆?026-11-04
 #     note-disclosure-pull-regression-and-headless-backend 鎵?1 鍙妸 6 澶?validateStatus < 600 鎹㈠洖 _silent
 #     锛堣 03496b1f3 瑕嗙洊涓㈠け锛涢敊璇搷搴斿師鍏堜細琚綋鎴愬姛锛夛紝鍑€ 0 琛岋紱鍩虹嚎鍙栧綋鍓嶇湡瀹炶鏁般€?
@@ -2073,3 +2073,6 @@ backend/app/services/confirmation_evidence_service.py 1031
 #     本次只在分母豁免集加 `phase5_adjudication_sheet` 一条（+3 行，审定表静态区挂载帮手）。
 #     拆分方向：按 Property 拆成 lane 形态 / 寄生静态区零回归 / 观测器静态臂三个文件。
 backend/tests/workpaper_sync/test_static_only_instrumentation_lane.py 1821
+# backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py — 2026-12-11 D 类长红测试清理时摘掉已转正的 strict xfail（引擎临界点已修复）。HEAD 已 959 行（超 800 未登记的历史大测试），本次改后 957 行、只减不增。
+#   拆分方向：区①/区②单区位移、整册七区 materialize、引擎临界边界三组拆模块。
+backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py 957

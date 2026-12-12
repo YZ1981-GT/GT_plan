@@ -1155,6 +1155,30 @@
       "description": "应收账款审定表锚点「D2-adj-tb-amount」= TB('1122','期末余额') - TB('1231-02','期末余额')；Tier A 单公式推送"
     },
     {
+      "rule_id": "D2.adj_tb_amount_prior",
+      "page_key": "workpaper:D2",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D2",
+        "sheet_code": "D2-1",
+        "item_id": "D2-adj-tb-amount-prior"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1122','年初余额') - TB('1231-02','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收账款审定表期初锚点「D2-adj-tb-amount-prior」= TB('1122','年初余额') - TB('1231-02','年初余额')（模板 D2-1 E52）；Tier A 单公式推送"
+    },
+    {
       "rule_id": "D3.adj_trial_balance_amount",
       "page_key": "workpaper:D3",
       "stage": "source",
@@ -1177,6 +1201,30 @@
         "manual"
       ],
       "description": "预收账款审定表锚点「D3-adj-trial-balance-amount」= TB('2203','期末余额')；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D3.adj_trial_balance_amount_prior",
+      "page_key": "workpaper:D3",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D3",
+        "sheet_code": "D3-1",
+        "item_id": "D3-adj-trial-balance-amount-prior"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('2203','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "预收账款审定表期初锚点「D3-adj-trial-balance-amount-prior」= TB('2203','年初余额')；Tier A 单公式推送"
     },
     {
       "rule_id": "D4.1_adj_tb_6001",
@@ -1242,13 +1290,61 @@
         "context": {
           "tb": "trial_balance_audited"
         },
-        "expression": "TB('1141','期末余额')"
+        "expression": "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
         "manual"
       ],
-      "description": "合同资产审定表锚点「D6-1-tb-amount」= TB('1141','期末余额')；Tier A 单公式推送"
+      "description": "合同资产审定表锚点「D6-1-tb-amount」= TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')（净额：D6-1 核对的是「三、合同资产净值」，与 D1 / D2 同口径）；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D5.1_tb_amount",
+      "page_key": "workpaper:D5",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D5",
+        "sheet_code": "D5-1",
+        "item_id": "D5-1-tb-amount"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1124','期末余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收款项融资审定表锚点「D5-1-tb-amount」= TB('1124','期末余额')（报表行 BS-007 同码）；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D5.1_tb_amount_prior",
+      "page_key": "workpaper:D5",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D5",
+        "sheet_code": "D5-1",
+        "item_id": "D5-1-adj-trial-balance-priorUnadjusted"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('1124','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "应收款项融资审定表期初锚点「D5-1-adj-trial-balance-priorUnadjusted」= TB('1124','年初余额')；Tier A 单公式推送"
     },
     {
       "rule_id": "D7.1_adj_aging_trial_balance_currentAudited",
@@ -1273,6 +1369,30 @@
         "manual"
       ],
       "description": "合同负债审定表锚点「D7-1-adj-aging-trial-balance-currentAudited」= TB('2205','期末余额')；Tier A 单公式推送"
+    },
+    {
+      "rule_id": "D7.1_adj_aging_trial_balance_priorAudited",
+      "page_key": "workpaper:D7",
+      "stage": "source",
+      "policy": "system",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D7",
+        "sheet_code": "D7-1",
+        "item_id": "D7-1-adj-aging-trial-balance-priorAudited"
+      },
+      "source": {
+        "kind": "formula",
+        "context": {
+          "tb": "trial_balance_audited"
+        },
+        "expression": "TB('2205','年初余额')"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "manual"
+      ],
+      "description": "合同负债审定表期初锚点「D7-1-adj-aging-trial-balance-priorAudited」= TB('2205','年初余额')；Tier A 单公式推送"
     },
     {
       "rule_id": "H10.1_tb_amount",
@@ -2887,15 +3007,17 @@
         "table": "营业收入和营业成本",
         "rows": "d4_note_main",
         "fields": [
-          "end_amount",
-          "prior_amount"
+          "end_revenue",
+          "end_cost",
+          "prior_revenue",
+          "prior_cost"
         ]
       },
       "source": {
         "kind": "derivation",
         "name": "d4_note_main",
         "params": {},
-        "formula_text": "营业收入和营业成本附注主表：期末 = TB('6001'+'6051','本期发生额')，期初 = TB('6001'+'6051','年初余额')"
+        "formula_text": "营业收入和营业成本附注主表：主营业务 收入 = TB('6001','本期发生额')、成本 = TB('6401','本期发生额')；其他业务 收入 = TB('6051','本期发生额')、成本 = TB('6402','本期发生额')；上期取上年试算表发生额；合计 = 两行之和。收入列在 D4-2 / D4-3 合计与试算表一致时来源指向 D4-1 审定表"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
@@ -2922,22 +3044,26 @@
         "table": "合同资产",
         "rows": "d6_note_main",
         "fields": [
-          "end_amount",
-          "prior_amount"
+          "end_book_balance",
+          "end_impairment",
+          "end_book_value",
+          "prior_book_balance",
+          "prior_impairment",
+          "prior_book_value"
         ]
       },
       "source": {
         "kind": "derivation",
         "name": "d6_note_main",
         "params": {},
-        "formula_text": "合同资产附注主表：期末 = TB('1141','期末余额')，期初 = TB('1141','年初余额')"
+        "formula_text": "合同资产附注主表合计行：账面余额 = TB('1141')，减值准备 = TB('1142') + TB('1231-05')，账面价值 = 账面余额 − 减值准备（期末取期末余额、期初取年初余额）；D6-1 原值 / 坏账准备合计与试算表一致时来源指向 D6-1 审定表"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
         "WORKPAPER_SAVED",
         "manual"
       ],
-      "description": "合同资产附注主表推送（上市 五、10「合同资产」 / 国企 八、11「合同资产情况」）期末 / 期初数"
+      "description": "合同资产附注主表推送（上市 五、10「合同资产」 / 国企 八、11「合同资产情况」）合计行六列：期末 / 期初 × 账面余额 · 减值准备 · 账面价值"
     },
     {
       "rule_id": "D7.note.main",

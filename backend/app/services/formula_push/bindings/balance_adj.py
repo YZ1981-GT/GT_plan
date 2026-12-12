@@ -272,7 +272,7 @@ class BalanceAdjudicationBinding:
 
         from app.services.formula_engine import execute
 
-        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map))
+        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map, rule.source.expression))
         if not result.ok or result.value is None:
             reason = "；".join(result.errors) or ("公式被拦截" if result.blocked else "公式未返回数值")
             return [], [TargetSkip(

@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/components/workpaper/d2/D2DisclosureNoteBody.vue",
+    "src/components/workpaper/d2/D2TabDisclosure.vue",
+    "src/components/workpaper/GtD2AccountsReceivable.vue",
+    "src/components/workpaper/composables/useD2FormData.ts",
+    "src/components/workpaper/composables/useD2DisclosureNote.ts",
+    "src/components/workpaper/composables/d2InjectionKeys.ts",
+    "src/components/workpaper/sync/pendingWrites.ts",
+    "src/types/**/*.d.ts",
+    "src/auto-imports.d.ts",
+    "src/components.d.ts"
+  ]
+}

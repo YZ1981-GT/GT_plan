@@ -104,8 +104,8 @@ _NO_ACCOUNT_REASONS: dict[str, str] = {
     "L7": "其他非流动负债是报表行、由多个明细科目归集，没有标准科目（l_cycle_specs 不给兜底码）；"
           "原映射表写的 2801 是 K5 预计负债",
     "M8": "一般风险准备没有标准科目（各项目科目表都没有该科目，m_cycle_specs 不给兜底码）；原映射表写的 4301 是专项储备",
-    "D5": "应收款项融资没有可取数的科目（各项目科目表与试算表都没有 1124，d_cycle_specs 不给兜底码）；"
-          "原映射表与推送规则取的 1124 推出来恒为 0",
+    # D5 应收款项融资：2026-12 标准科目表收入 1124、d_cycle_specs 兜底码 1124（spec d5-d6-d7-formula-hub-linkage §9 G4），
+    # 不再是无科目底稿
 }
 
 
@@ -303,7 +303,7 @@ class NoteDirectBinding:
             return [], [TargetSkip(rule.rule_id, addr, reason)]
 
         from app.services.formula_engine import execute
-        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map))
+        result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map, rule.source.expression))
         if not result.ok or result.value is None:
             reason = "；".join(result.errors) or ("公式被拦截" if result.blocked else "公式未返回数值")
             return [], [TargetSkip(rule.rule_id, addr, "公式求值失败：" + reason)]

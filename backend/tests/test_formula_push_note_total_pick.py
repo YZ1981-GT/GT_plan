@@ -133,3 +133,46 @@ async def test_engine_uses_pick_fallback_total_on_the_real_push_path(monkeypatch
     assert all(v[0] in (None, "") for v in rows2.values()), "不兜底 ⇒ 这张表一格都不写"
     assert any("就是不兜底" in (i.reason or "") for i in result.items), "原因如实进回执"
     assert YEAR == 2025
+
+
+
+# ── d5-d6-d7-formula-hub-linkage §10：共用附注表里取数为 0 的规则不兜底 ─────────────────────────────────────────
+
+def _shared_table(rows):
+    from app.services.formula_push import note_writer
+
+    return note_writer.NoteTable(rows=rows, value_keys=["end_amount", "prior_amount"], section_locked=False)
+
+
+def _rule(fields=("end_amount", "prior_amount")):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(target=SimpleNamespace(fields=list(fields)))
+
+
+def test_zero_source_in_shared_table_does_not_fall_back():
+    """国企 八、9「其他应收款」：G2 应收利息取数 0、表里只有 K1 的其他应收款行有数 ⇒ G2 不把 0 写进合计。"""
+    from types import SimpleNamespace
+
+    from app.services.formula_push.note_total_push import fallback_target
+
+    table = _shared_table([{"label": "其他应收款", "end_amount": 269885933.03},
+                           {"label": "合计", "is_total": True, "end_amount": 269885933.03}])
+    zero = [{"label": "应收利息", "is_total": False, "ending": 0, "ending_resolved": True,
+             "opening": 0, "opening_resolved": True}]
+    idx, reason = fallback_target(table, zero, _rule(), SimpleNamespace(account_prefixes=("1132",)))
+    assert idx is None and reason and "取数为 0" in reason
+
+
+def test_nonzero_or_lone_table_still_falls_back():
+    from types import SimpleNamespace
+
+    from app.services.formula_push.note_total_push import fallback_target
+
+    binding = SimpleNamespace(account_prefixes=("1801",))
+    lone = _shared_table([{"label": "合计", "is_total": True, "end_amount": 0}])
+    zero = [{"label": "长期待摊费用", "ending": 0, "ending_resolved": True}]
+    assert fallback_target(lone, zero, _rule(["end_amount"]), binding) == (0, None), "表里没有别的明细：照旧兜底"
+    shared = _shared_table([{"label": "装修费", "end_amount": 5}, {"label": "合计", "is_total": True, "end_amount": 5}])
+    some = [{"label": "长期待摊费用", "ending": 83889.02, "ending_resolved": True}]
+    assert fallback_target(shared, some, _rule(["end_amount"]), binding) == (1, None), "取数非 0：照旧兜底"

@@ -122,7 +122,7 @@ async def _push_facts(db: AsyncSession, project_id: UUID, year: int, section: st
     from app.services.formula_push import note_writer
     from app.services.formula_push.policy import values_equal
     from app.services.formula_settings.push_settings import effective_push_rules
-    from app.services.note_push_ownership import _locate, parse_note_addr
+    from app.services.note_push_ownership import _locate, parse_note_addr, period_fields
 
     if cell_rows is None:
         return []
@@ -146,7 +146,7 @@ async def _push_facts(db: AsyncSession, project_id: UUID, year: int, section: st
         cell_key = located.value_keys[col] if col < len(located.value_keys) else None
         rule = rule_of.get(state.rule_id)
         if rule is not None:
-            fields = [f for f in rule.target.fields if note_writer.NOTE_FIELDS.get(f, ("", ""))[1] == period]
+            fields = period_fields(rule, period, state.addr_id)
             if cell_key not in fields:
                 continue  # 这条规则写的是这一行的别的列
             ambiguous = len(fields) != 1
@@ -284,6 +284,54 @@ def _decide(*, mode: str, projected: bool, value: Any, formula: dict | None, bin
     return final, steps, conflicts
 
 
+def _row_identity(rows: list | None, index: int) -> str | None:
+    """子表行的身份：行名；同表同名的第 n 行（n ≥ 2）记 ``行名#n``（与 ``d2_note_sync_lists.row_identities`` 同规则）。"""
+    if not isinstance(rows, list) or not 0 <= index < len(rows) or not isinstance(rows[index], dict):
+        return None
+    label = rows[index].get("label")
+    if label is None:
+        return None
+    label = str(label)
+    n = sum(1 for r in rows[:index + 1] if isinstance(r, dict) and str(r.get("label")) == label)
+    return label if n == 1 else f"{label}#{n}"
+
+
+async def _sync_origin(db: AsyncSession, project_id: UUID, year: int, wp_id: str | None, table_key: str,
+                       label: str | None, value_key: str | None, value: Any) -> dict[str, Any] | None:
+    """投影格在底稿侧的来源记录（底稿表间关联按同一口径记下的 ``note-sync`` 值，见 ``d2_note_sync_sources``）。
+
+    没有记录（该底稿没接入、还没跑过关联）回 ``None``。``differs`` = 当前值与底稿推算值差一分以上
+    （比例列按百分点差 0.005 以上）。
+    """
+    from app.models.formula_value_models import FormulaValueProvenance as P
+    from app.services.formula_hub.source_service import _snapshot_label, upstream_nodes
+    from app.services.formula_hub.value_provenance import note_sync_key
+    from app.services.formula_provenance import redact_final_provenance
+
+    if not wp_id or label is None or not value_key:
+        return None
+    key = note_sync_key(wp_id, table_key, str(label), value_key)
+    try:
+        # 保存点：来源表读不到（旧库 / 测试库没建表）只当没有记录，不让 PG 事务进入 aborted
+        async with db.begin_nested():
+            row = (await db.execute(sa.select(P).where(
+                P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key == key,
+            ))).scalar_one_or_none()
+    except Exception:  # noqa: BLE001
+        row = None
+    if row is None:
+        return None
+    provenance, _redacted, _legacy = redact_final_provenance(row.provenance, allowed_project_ids={project_id})
+    attempt = (provenance or {}).get("applied_attempt") or (provenance or {}).get("last_calculation") or {}
+    snapshot = attempt.get("definition_snapshot") if isinstance(attempt.get("definition_snapshot"), dict) else {}
+    try:
+        differs = abs(float(row.value or 0) - float(value if value not in (None, "") else 0)) >= 0.005
+    except (TypeError, ValueError):
+        differs = str(row.value) != str(value)
+    return {"domain": "wp", "key": key, "label": _snapshot_label(row.provenance) or key, "value": row.value,
+            "rule": snapshot.get("rule"), "differs": differs, "upstream": upstream_nodes(provenance, company_of={})}
+
+
 async def _provenance_facts(
     db: AsyncSession, project_id: UUID, td: dict[str, Any], section: str, target: str,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, bool]:
@@ -372,6 +420,15 @@ async def diagnose_cell(db: AsyncSession, project_id: UUID, year: int, section: 
     section_locked = detect_manual_override(td)
     final, steps, conflicts = _decide(mode=mode, projected=projected, value=value, formula=formula, binding=binding,
                                       pushes=pushes, section_locked=section_locked, sync=sync)
+    sync_origin = (await _sync_origin(db, project_id, year, sync.get("wp_id"), str(table["_source_sub_table_key"]),
+                                      _row_identity(cell_rows, cell_row), key, value) if projected else None)
+    for item in steps if sync_origin else ():
+        if item["kind"] == "sync":
+            item["detail"] += f"；底稿口径：{sync_origin['rule'] or sync_origin['label']}（{_num(sync_origin['value'])}）"
+    if sync_origin and sync_origin["differs"] and mode not in ("manual", "locked") and not section_locked:
+        conflicts.append({"kind": "sync_differs", "message": (
+            f"底稿按「{sync_origin['rule'] or '同步口径'}」推算这一格为 {_num(sync_origin['value'])}，附注当前是 {_num(value)}："
+            "底稿改过后还没重新同步（运行一次统一刷新），或附注被改写")})
     target = (formula or {}).get("target") or (f"{r}:{c}" if t == 0 else f"t{t}:{r}:{c}")
     provenance, formula_run, inputs_redacted = await _provenance_facts(db, project_id, td, section, target)
     return {
@@ -381,7 +438,7 @@ async def diagnose_cell(db: AsyncSession, project_id: UUID, year: int, section: 
         "projected": projected, "storage": storage, "mode": mode,
         "binding": {k: binding.get(k) for k in ("binding_id", "semantic", "unbound", "computed_at") if k in binding}
         if binding else None,
-        "formula": formula, "pushes": pushes, "sync": sync if projected else None,
+        "formula": formula, "pushes": pushes, "sync": sync if projected else None, "sync_origin": sync_origin,
         "section_manual_override": section_locked, "final": final, "steps": steps, "conflicts": conflicts,
         "formula_provenance": provenance, "formula_run": formula_run, "inputs_redacted": inputs_redacted,
     }

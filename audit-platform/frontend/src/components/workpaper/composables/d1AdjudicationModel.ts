@@ -30,6 +30,7 @@
  * - D1-1 坏账行 ← D1-4 **按票据种类小计**（`B12='坏账准备明细表D1-4'!B23`、`F12=!K23`）
  */
 
+import { readCentralAppliedGroupIds, recordManualCentralApplied } from './adjudicationCentralLedger'
 import {
   CELL_VALUE_TOLERANCE,
   deserializeRows,
@@ -132,15 +133,7 @@ export const D1_ADJ_CENTRAL_APPLIED_KEY = `${D1_ADJ_PREFIX}central-applied`
 
 /** 台账里已带入的分录组 id。 */
 export function readD1CentralAppliedGroupIds(map: D1ResponseMap): string[] {
-  const raw = map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark
-  if (!raw) return []
-  try {
-    const data = JSON.parse(raw)
-    // `_cells` 等 `_` 开头的键是后端写入检查点，不是分录组
-    return data && typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).filter((k) => !k.startsWith('_')) : []
-  } catch {
-    return []
-  }
+  return readCentralAppliedGroupIds(map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark)
 }
 
 /** 记手工带入：返回新的台账串（已在台账的组不改；键排序与后端同形）。 */
@@ -149,17 +142,7 @@ export function recordD1ManualCentralApplied(
   groupIds: readonly string[],
   allocations: ReadonlyArray<{ rowKey: string; aje: number; rje: number }>,
 ): string {
-  let data: Record<string, unknown> = {}
-  try {
-    const parsed = JSON.parse(map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark || '{}')
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed
-  } catch { /* 坏台账按空处理 */ }
-  for (const id of groupIds) {
-    if (!(id in data)) data[id] = { by: 'manual', allocations: allocations.map((a) => ({ ...a })) }
-  }
-  const sorted: Record<string, unknown> = {}
-  for (const k of Object.keys(data).sort()) sorted[k] = data[k]
-  return JSON.stringify(sorted)
+  return recordManualCentralApplied(map.get(D1_ADJ_CENTRAL_APPLIED_KEY)?.remark, groupIds, allocations)
 }
 
 /** 审定表审计说明 / 审计结论锚点。 */

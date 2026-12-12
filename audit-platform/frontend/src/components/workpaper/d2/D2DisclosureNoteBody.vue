@@ -7,14 +7,15 @@
  *
  * 由 D2TabDisclosure.vue 以 :key="variant" 挂载（切换版本即重建，持久化前缀随之切换）。
  */
-import { computed, inject, ref, toRef, type Ref } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, toRef, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useDebounceFn } from '@vueuse/core'
 import { Delete, Plus, RefreshLeft } from '@element-plus/icons-vue'
-import http from '@/utils/http'
 import GtIndexChip from '../GtIndexChip.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
 import { useD2DisclosureNote } from '../composables/useD2DisclosureNote'
+import { D2_SAVE_ITEMS_KEY, type D2SaveItemsFn } from '../composables/d2InjectionKeys'
+import { registerPendingFlusher } from '../sync/pendingWrites'
 import { useD2AiGenerate } from '../composables/useD2AiGenerate'
 import {
   D2_NOTE_SECTION,
@@ -25,9 +26,8 @@ import {
 import type { ChecklistItem, ChecklistResponse } from '../composables/useD2FormData'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
-import { getDisclosureNoteDetail } from '@/services/auditPlatformApi'
+import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { useD2DisclosureImportExport } from '../composables/useD2DisclosureImportExport'
 import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
@@ -52,8 +52,16 @@ const isSoeVariant = computed(() => props.variant === 'soe')
 /** 审计年度（附注按 audit_year 存储，反向校对读取时需要） */
 const { year: auditYear } = useAuditContext()
 
-// ─── 持久化（debounce 2s，与 D1 一致）──────────────────────────────────────────
+// ─── 持久化（debounce 2s；写出口经宿主 D2_SAVE_ITEMS_KEY，与其余 14 个 composable 同一口径）──
+//
+// 🔴 原实现是本页私有防抖 + 裸 `http.put`（无 CAS 版本）且 catch 静默吞错：后台（已审批调整带入 /
+//    公式推送）改过条目后，本页再保存就 LWW 覆盖，用户既看不到失败也不知道值被冲掉了
+//    （与 D1 收口前的 F8/F9 同型，spec d1-formula-management-and-save-integrity-closure R3）。
+//    现在：写入走宿主的 strict CAS 队列（`useChecklistPersistence`），4xx 由宿主
+//    `conflictItems` → `pushNotice` 横幅提示「载入最新数据」，网络类由 `useD2FormData` 提示；
+//    私有防抖登记进切「在线编辑」前的屏障，卸载时落库，2 秒内切表不丢改动。
 
+const hostSave = inject<D2SaveItemsFn | undefined>(D2_SAVE_ITEMS_KEY, undefined)
 const pending = ref<ChecklistItem[]>([])
 const debouncedSave = useDebounceFn(async () => {
   if (pending.value.length === 0) return
@@ -63,17 +71,27 @@ const debouncedSave = useDebounceFn(async () => {
   for (const it of pending.value) dedup.set(it.item_id, it)
   const items = [...dedup.values()]
   pending.value = []
+  if (!hostSave) {
+    // 宿主要么没挂载（离屏 provider 走 save: () => {}），要么被移除：不静默丢，明确告知
+    ElMessage.error('底稿写入通道不可用，本次修改未保存，请刷新页面后重试')
+    return
+  }
   try {
-    await http.put(`/api/workpapers/${props.wpId}/checklist-responses`, {
-      project_id: props.projectId,
-      items,
-    })
-    // 保存成功后自动同步到附注（防抖/非阻塞/失败静默）
+    await hostSave(items)
+    // 保存成功后自动同步到附注（防抖/非阻塞；失败提示由 useDisclosureAutoSync 统一给）
     autoSync.scheduleAutoSync(syncToDisclosureNotes)
   } catch {
-    // 静默：数据已写入 allResponses，下次编辑会重试
+    // 失败提示已由宿主写入层给出（冲突进横幅 / 网络类 ElMessage），本页不重复弹
   }
-}, 2000)
+})
+
+/** 清掉防抖窗口里的待存并立即落库（切「在线编辑」前的屏障调它）。 */
+function flushPendingDisclosureSave(): void {
+  if (!pending.value.length) return
+  void debouncedSave()
+}
+registerPendingFlusher(flushPendingDisclosureSave)
+onBeforeUnmount(flushPendingDisclosureSave)
 
 function save(items: ChecklistItem[]): void {
   pending.value.push(...items)
@@ -319,14 +337,12 @@ async function onImportFileChange(e: Event): Promise<void> {
   if (!file) return
   const result = await ie.importData(file)
   if (result) {
-    // 导入直接写库，本地状态需重新 hydrate → 拉取最新 checklist-responses
+    // 导入直接写库 ⇒ 必须换数据并重挂页面（本页只在挂载时读一次 allResponses，
+    // 自己 GET + 部分 set 会让页面停在旧值，且严格版本校验下下一次保存必进冲突横幅）
+    const reloadHost = inject<(() => Promise<void> | void) | null>('reloadWorkpaperData', null)
     try {
-      const res: any = await http.get(`/api/workpapers/${props.wpId}/checklist-responses`)
-      const list: any[] = res?.data?.data ?? res?.data ?? res ?? []
-      for (const item of Array.isArray(list) ? list : []) {
-        if (item?.item_id) props.allResponses.set(item.item_id, item)
-      }
-      rehydrate()
+      if (reloadHost) await reloadHost()
+      else rehydrate()
     } catch {
       ElMessage.info('导入已写入，请刷新页面查看最新数据')
     }
@@ -501,62 +517,15 @@ const noteCheckState = ref<{ status: 'idle' | 'loading' | 'ok' | 'diff' | 'missi
   message: '',
 })
 
-function pickNoteTotal(detail: any): number | null {
-  const td = detail?.table_data
-  const tables: any[] = Array.isArray(td?._tables) ? td._tables : []
-  const candidates = tables.length > 0
-    ? tables
-    : (Array.isArray(td?.rows) ? [{ rows: td.rows }] : [])
-  for (const t of candidates) {
-    const rows: any[] = Array.isArray(t?.rows) ? t.rows : []
-    const totalRow = rows.find((r) => r?.is_total || String(r?.label ?? '').trim() === '合计')
-    if (!totalRow) continue
-    const values: any[] = Array.isArray(totalRow.values) ? totalRow.values : []
-    for (const v of values) {
-      const n = Number(v)
-      if (Number.isFinite(n) && n !== 0) return n
-    }
-  }
-  return null
-}
-
 async function checkNoteConsistency(silent = false): Promise<void> {
   if (!props.projectId) return
-  const year = auditYear.value
-  if (year == null) {
-    noteCheckState.value = { status: 'error', message: MISSING_AUDIT_YEAR_MESSAGE }
-    if (!silent) ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE)
-    return
-  }
   noteCheckState.value = { status: 'loading', message: '正在读取附注现存数据…' }
-  try {
-    const detail = await getDisclosureNoteDetail(props.projectId, year, D2_NOTE_SECTION[props.variant])
-    const noteTotal = pickNoteTotal(detail)
-    const pageTotal = classRows.value.find((r) => r.kind === 'total')?.endAmount ?? 0
-    if (noteTotal === null) {
-      noteCheckState.value = {
-        status: 'missing',
-        message: `附注「${D2_NOTE_SECTION[props.variant]}」暂无可比对的合计行（尚未同步或附注为空）`,
-      }
-    } else if (Math.abs(noteTotal - pageTotal) <= 0.01) {
-      noteCheckState.value = {
-        status: 'ok',
-        message: `附注现存合计 ${fmt(noteTotal)} 与本页分类合计一致`,
-      }
-    } else {
-      noteCheckState.value = {
-        status: 'diff',
-        message: `附注现存合计 ${fmt(noteTotal)} 与本页分类合计 ${fmt(pageTotal)} 不一致（差异 ${fmt(noteTotal - pageTotal)}）：附注可能被手工修改，或本页改动尚未同步`,
-      }
-    }
-    if (!silent) {
-      if (noteCheckState.value.status === 'ok') ElMessage.success(noteCheckState.value.message)
-      else ElMessage.warning(noteCheckState.value.message)
-    }
-  } catch {
-    noteCheckState.value = { status: 'error', message: '读取附注数据失败（附注可能尚未生成）' }
-    if (!silent) ElMessage.warning(noteCheckState.value.message)
-  }
+  // 比对本页「按坏账准备计提方法分类」宽表期末合计与附注同名子表合计行的账面余额（底稿同步写入的就是这张表）
+  const pageTotal = classWideEndRows.value.find((r) => r.kind === 'total')?.bookAmount ?? 0
+  noteCheckState.value = await checkNoteConsistencyGeneric(
+    props.projectId, auditYear.value, D2_NOTE_SECTION[props.variant], pageTotal, silent,
+    { table: T.value.classEnd, field: 'book_amount' },
+  )
 }
 </script>
 

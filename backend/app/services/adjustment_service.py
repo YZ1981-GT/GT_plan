@@ -148,14 +148,7 @@ class AdjustmentService:
             adjustment_type=data.adjustment_type,
             description=data.description,
             entry_group_id=entry_group_id,
-            lines=[AdjustmentGroupLine(
-                standard_account_code=line.standard_account_code,
-                detail_account_code=line.detail_account_code,
-                account_name=line.account_name,
-                report_line_code=line.report_line_code,
-                debit_amount=line.debit_amount,
-                credit_amount=line.credit_amount,
-            ) for line in data.line_items],
+            lines=[AdjustmentGroupLine.from_item(line) for line in data.line_items],
             content_revision=1,
             audit_phase=audit_phase,
             created_by=user_id,
@@ -284,14 +277,7 @@ class AdjustmentService:
                 adjustment_type=adj_type,
                 description=desc,
                 entry_group_id=entry_group_id,
-                lines=[AdjustmentGroupLine(
-                    standard_account_code=line.standard_account_code,
-                    detail_account_code=line.detail_account_code,
-                    account_name=line.account_name,
-                    report_line_code=line.report_line_code,
-                    debit_amount=line.debit_amount,
-                    credit_amount=line.credit_amount,
-                ) for line in data.line_items],
+                lines=[AdjustmentGroupLine.from_item(line) for line in data.line_items],
                 content_revision=new_revision,
                 audit_phase=audit_phase,
                 review_status=ReviewStatus.draft,
@@ -825,7 +811,15 @@ class AdjustmentService:
         project_id: UUID,
         codes: list[str],
     ) -> None:
-        """校验每行 standard_account_code 存在于 account_chart（source=standard）"""
+        """校验每行 standard_account_code 存在于本项目标准科目（account_chart source=standard）
+        或平台静态标准科目表（项目建账后标准表新增的科目，如 1124 应收款项融资，
+        不要求每个项目回填 account_chart 才能录调整）。"""
+        if not codes:
+            return
+        from app.services.account_chart_service import standard_chart_entries
+
+        static_codes = {str(e.get("code")) for e in standard_chart_entries() if e.get("code")}
+        codes = [c for c in codes if c not in static_codes]
         if not codes:
             return
         ac = AccountChart.__table__
@@ -967,6 +961,7 @@ class AdjustmentService:
                 report_line_code=e.report_line_code,
                 debit_amount=e.debit_amount,
                 credit_amount=e.credit_amount,
+                detail_dims=getattr(e, "detail_dims", None) or None,
             )
             for e in entry_rows
         ]

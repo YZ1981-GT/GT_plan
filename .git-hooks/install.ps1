@@ -10,8 +10,9 @@ if (-not (Test-Path $hooksDir)) {
     exit 1
 }
 
+# post-commit: codegraph 增量索引同步（后台运行，不阻塞提交）
 # push_version.py: version-tag gate called by pre-push (also the tag + push tool)
-$hooks = @("pre-push", "pre-commit", "push_version.py")
+$hooks = @("post-commit", "pre-push", "pre-commit", "push_version.py")
 foreach ($h in $hooks) {
     $src = "$sourceDir/$h"
     $dst = "$hooksDir/$h"

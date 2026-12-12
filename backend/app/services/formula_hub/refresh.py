@@ -225,10 +225,26 @@ async def run_refresh(
             async with session_factory() as db:
                 summary = await fns[step](db, project_id, year, ctx)
                 await db.commit()
-            skipped = isinstance(summary, dict) and summary.get("skipped")
+            if step == "link_workpapers" and isinstance(summary, dict):
+                from app.services.formula_hub.table_linkage import broadcast_linked
+
+                broadcast_linked(project_id, year, summary.get("results"), source="formula_hub_refresh")
+            # 只认步骤主动声明的「跳过」（``{"skipped": True}``）：公式推送的摘要里 ``skipped`` 是跳过的格数，
+            # 原先按真值判，推送跑完也被标成「已跳过」（重药安徽实测 skipped=95 / written=12），重试还会把它当未完成重跑
+            skipped = isinstance(summary, dict) and summary.get("skipped") is True
             results[step].update(status="skipped" if skipped else "completed", summary=summary,
                                  reason=summary.get("reason") if skipped else None)
+        except RefreshBusy:
+            raise
         except Exception as exc:  # noqa: BLE001 —— 单步失败只记录并跳过依赖步
+            from app.services.formula_push.engine import FormulaPushLockTimeout
+
+            if isinstance(exc, FormulaPushLockTimeout):
+                # 🔴 锁忙是「稍后可重试」而非本步失败：吞成 partially_failed 会让耐久任务
+                # 报 succeeded、用户只看到一行推送失败，无从知道该重试（2026-12-12 实测）。
+                # 冒泡成 RefreshBusy ⇒ executor 按可重试收口。
+                logger.warning("统一刷新步骤遇公式推送锁忙 step=%s project=%s：%s", step, project_id, exc)
+                raise RefreshBusy(str(exc)) from exc
             logger.exception("统一刷新步骤失败 step=%s project=%s year=%s", step, project_id, year)
             failed.add(step)
             results[step].update(status="failed", error=f"{type(exc).__name__}：{str(exc)[:500]}")

@@ -52,6 +52,13 @@ const NESTED_DETAIL = JSON.stringify([
   },
 ])
 
+/** 与 NESTED_DETAIL 同账龄（小计 1300），两行都按单项计提，期末未审各为 a / b。 */
+const classifiedDetail = (a: number, b: number) => JSON.stringify(
+  (JSON.parse(NESTED_DETAIL) as Record<string, unknown>[]).map((r, i) => ({
+    ...r, creditRiskClassification: '单项计提', currentUnadjusted: i === 0 ? a : b,
+  })),
+)
+
 const LEGACY_DETAIL = JSON.stringify([
   { rowId: 'r1', auditedAging1Year: 500, auditedAging1to2: 250, priorAging1Year: 300 },
 ])
@@ -309,8 +316,9 @@ describe('useD2DisclosureNote — 勾稽告警与同步快照', () => {
   it('披露合计与 D2-1 审定表 / D2-3 坏账表不一致时产出告警', () => {
     const { api } = setup({
       entries: [
-        resp('D2-detail-rows', NESTED_DETAIL), // 小计 1300
-        resp('D2-adj-individual-current-unadjusted', '900'), // 审定合计 900 ≠ 1300
+        // 明细有行时审定表分类取 D2-2 SUMIF（与审定表页同一模型，手工值不再盖明细）：单项 600 + 300 = 900 ≠ 账龄小计 1300
+        resp('D2-detail-rows', classifiedDetail(600, 300)),
+        resp('D2-adj-individual-current-unadjusted', '1300'), // 明细有行 ⇒ 这个旧手工值不参与
         resp('D2-bd-individual-rows', badDebtFixed({ currentAudited: 130 })),
       ],
     })
@@ -326,8 +334,7 @@ describe('useD2DisclosureNote — 勾稽告警与同步快照', () => {
   it('账龄小计与审定合计一致时不产出账龄告警', () => {
     const { api } = setup({
       entries: [
-        resp('D2-detail-rows', NESTED_DETAIL), // 1300
-        resp('D2-adj-individual-current-unadjusted', '1300'),
+        resp('D2-detail-rows', classifiedDetail(800, 500)), // 账龄 1300，单项 SUMIF 1300
       ],
     })
     expect(api.inconsistencyWarnings.value.some((w) => w.includes('按账龄披露小计'))).toBe(false)

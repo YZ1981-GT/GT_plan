@@ -7,7 +7,7 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * 打磨基准：D1TabPledgeCheck（审计目标 / 全字段可编辑 / 审定表联动核对 /
  *           行级复核+索引 / 审计说明+结论+AI / 编制提示）
  */
-import { inject, toRef, ref, type Ref } from 'vue'
+import { inject, toRef, ref, computed, type Ref } from 'vue'
 import { useD2PledgeCheck } from '../composables/useD2PledgeCheck'
 import { useD2TabImportExport } from '../composables/useD2TabImportExport'
 import { useD2AiGenerate } from '../composables/useD2AiGenerate'
@@ -34,6 +34,11 @@ const { onExportTemplate, onExportData, onImportFile } = useD2TabImportExport(
 )
 
 const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
+
+// 🔴 D2-adj-total-audited 键无写入方（2026-12-12 D2 实测缺陷①）⇒ 审定合计
+// 回退到宿主注入的 crossSheet（adjudicationForDisclosure.total.current，与 D2-5 同型）
+const crossSheet = inject<{ adjudicationForDisclosure: { value: { total: { current: number } } } } | null>('d2CrossSheet', null)
+const auditedTotalFallback = computed(() => crossSheet?.adjudicationForDisclosure.value?.total?.current ?? 0)
 
 const openReviewDialog = inject<((sectionId: string) => void) | null>('openReviewDialog', null)
 
@@ -64,6 +69,7 @@ const {
   projectId: toRef(props, 'projectId') as Ref<string>,
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, any>>,
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
+  auditedTotalFallback,
 })
 
 const STATUS_OPTIONS = ['有效', '已解除', '部分解除']

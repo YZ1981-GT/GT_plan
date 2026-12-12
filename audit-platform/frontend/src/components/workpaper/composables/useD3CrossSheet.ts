@@ -87,6 +87,8 @@ export interface LongTermImportRow {
   endAudited: number
   agingDescription: string
   agingAudited: { within1: number; y1to2: number; y2to3: number; over3: number }
+  /** 审定账龄中超过 1 年各段之和（按项目账龄段配置） */
+  overOneYear?: number
 }
 
 /** 关联方检查导入行 */
@@ -289,6 +291,7 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
           endAudited: parseNum(row.endAudited),
           agingDescription: parts.join('、') || '1年以上',
           agingAudited: aging,
+          overOneYear: overKeys.reduce((sum, k) => sum + parseNum(audited[k]), 0),
         }
       })
   })
@@ -312,35 +315,8 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
       }))
   })
 
-  // ─── D3-3 → D3-1 AJE/RJE 汇总 ───────────────────────────────────────
-
-  /** 解析 D3-3 调整分录行数据 */
-  const adjustmentRows = computed<D3AdjustmentRowRaw[]>(() => {
-    const resp = allResponses.value.get('D3-aje-rows')
-    return safeParseRows<D3AdjustmentRowRaw>(resp?.remark)
-  })
-
-  /**
-   * adjustmentTotals: 从D3-3行汇总 AJE/RJE 金额
-   * category='账项调整' → AJE
-   * category='重分类调整' → RJE
-   * 金额取 debitAmount（借方调整=增加审定数）
-   */
-  const adjustmentTotals: ComputedRef<{ ajeTotal: number; rjeTotal: number }> = computed(() => {
-    let ajeTotal = 0
-    let rjeTotal = 0
-
-    for (const row of adjustmentRows.value) {
-      const amount = parseNum(row.debitAmount)
-      if (row.category === '账项调整') {
-        ajeTotal += amount
-      } else if (row.category === '重分类调整') {
-        rjeTotal += amount
-      }
-    }
-
-    return { ajeTotal, rjeTotal }
-  })
+  // 🔴 原 `adjustmentTotals`（D3-3 借方金额按类别汇总）零消费方、且贷方科目取借方当增加 ⇒ 已删。
+  //    已审批调整由公式管理带入 D3-2 客户行（formula_hub/d3_adjustment_bringin）。
 
   // ─── D3-1 → 附注 ─────────────────────────────────────────────────────
 
@@ -394,8 +370,6 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
     longTermRows,
     // D3-2 → D3-6 筛选
     relatedPartyRows,
-    // D3-3 → D3-1 AJE/RJE
-    adjustmentTotals,
     // D3-1 → 附注
     adjudicationForDisclosure,
     // D3-7 → D3-2 期后结转

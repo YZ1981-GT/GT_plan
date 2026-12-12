@@ -23,8 +23,10 @@ const J = JSON.stringify
 const row = (item_id: string, remark: unknown) => ({ item_id, remark: typeof remark === 'string' ? remark : J(remark), conclusion: null })
 const BALANCES = { 2025: [1000, 200, 600, 50], 2024: [800, 100, 500, 40] } as Record<number, number[]>
 const BASE = [
-  row('D4-2-rows', [{ productName: '产品A', months: [100, 200], auditAdjustment: 50, priorAudited: 300 }]),
-  row('D4-3-rows', [{ name: '租金收入', currentUnadjusted: 40, currentAdjustment: 0, priorAudited: 10 }]),
+  // D4-2 / D4-3 真实字段（product / item、上期 = 未审 + 调整）；原夹具照着旧实现写成 productName / name / priorAudited
+  // ——那正是 refreshFromTb 读错字段的缺陷（spec d3-d4-formula-hub-linkage C11）
+  row('D4-2-rows', [{ product: '产品A', months: [100, 200], auditAdjustment: 50, priorUnadjusted: 280, priorAdjustment: 20 }]),
+  row('D4-3-rows', [{ item: '租金收入', currentUnadjusted: 40, currentAdjustment: 0, priorUnadjusted: 10, priorAdjustment: 0 }]),
   row('D4-disc-listed-note-1', '收入确认说明'),
   row('D4-disc-soe-note-2', '国企分解说明'),
   row('K1-unrelated', '999'),

@@ -135,6 +135,8 @@ async def _report_rows(db, project_id: UUID, year: int) -> list[tuple[str, str, 
             )
             .order_by(FinancialReport.report_type, FinancialReport.row_code)
         )).all()
+        from app.services.report_layout_order import order_report_rows
+        rows = await order_report_rows(db, project_id, rows)
     return [
         (getattr(r.report_type, "value", str(r.report_type)), r.row_code, r.row_name or "")
         for r in rows if r.row_code

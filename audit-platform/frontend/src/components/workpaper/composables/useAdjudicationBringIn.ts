@@ -22,6 +22,8 @@ import type { AdjudicationAllocation } from '@/components/adjustment/Adjudicatio
 interface AdjudicationRowLike {
   rowKey: string
   name: string
+  /** 按名称猜目标用的词（缺省 = name） */
+  match?: string
   aje: number
   rje: number
 }
@@ -57,6 +59,8 @@ export interface UseAdjudicationBringInOptions {
   excludeGroupIds?: () => readonly string[]
   /** 手工带入后回调（记台账用，可选）：本次弹窗里的全部分录组 + 分配结果 */
   onApplied?: (groupIds: string[], allocations: AdjudicationAllocation[]) => void
+  /** 带入成功提示后追加的说明（可选；D2 带入客户行时提醒审定账龄要人工分配） */
+  appliedHint?: () => string
 }
 
 export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
@@ -68,7 +72,7 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
   })
   const visible = ref(false)
   const rowOptions = computed(() =>
-    (opts.rows.value as AdjudicationRowLike[]).map((r) => ({ rowKey: r.rowKey, name: r.name })),
+    (opts.rows.value as AdjudicationRowLike[]).map((r) => ({ rowKey: r.rowKey, name: r.name, match: r.match })),
   )
 
   /** 去掉台账里已带入的分录组 */
@@ -87,7 +91,7 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
     visible.value = true
   }
 
-  function apply(payload: { allocations: AdjudicationAllocation[] }): void {
+  function apply(payload: { allocations: AdjudicationAllocation[]; groupIds?: string[] }): void {
     const rowsNow = opts.rows.value as AdjudicationRowLike[]
     for (const a of payload.allocations) {
       const row = rowsNow.find((r) => r.rowKey === a.rowKey)
@@ -104,8 +108,10 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
       auditedAmount: opts.totalAudited(),
       timestamp: Date.now(),
     })
-    opts.onApplied?.(adjPull.matches.value.map((m) => m.entry_group_id), payload.allocations)
-    ElMessage.success('已带入调整分录，审定数已更新并联动披露/附注')
+    // 只记实际选了目标行的分录组（没选的不算带入，留给下次；旧调用方没传 groupIds 时按全部）
+    opts.onApplied?.(payload.groupIds ?? adjPull.matches.value.map((m) => m.entry_group_id), payload.allocations)
+    const hint = opts.appliedHint?.() || ''
+    ElMessage.success(`已带入调整分录，审定数已更新并联动披露/附注${hint ? `；${hint}` : ''}`)
   }
 
   // #3: 待带入数量（审定表 banner 直接显示「本科目有 N 笔集中调整待带入」）

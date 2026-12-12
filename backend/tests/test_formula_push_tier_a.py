@@ -42,7 +42,7 @@ from app.services.formula_push.sources import FormulaSources, TbAuditedSnapshot
 PRESETS_PATH = Path(__file__).resolve().parents[1] / "data" / "d_cycle_extraction" / "d_cycle_extraction_presets.json"
 RULES_PATH = Path(__file__).resolve().parents[1] / "data" / "formula_push_rules.json"
 
-TIER_A_CODES = ("D1", "D2", "D3", "D4", "D6", "D7", "I6")
+TIER_A_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "I6")
 # H5~H10, I1~I5 已迁移到 BalanceAdjudicationBinding（批 C 审定表族）
 
 # 真实试算表审定数据（含子目码，覆盖 21 条锚点引用的全部科目码）
@@ -60,8 +60,12 @@ _TB_DATA: dict[str, dict[str, Decimal]] = {
     # D4: 6001, 6051（损益类，审定发生额）
     "6001": {"期末余额": Decimal("2000000"), "年初余额": Decimal("1500000"), "本期发生额": Decimal("500000")},
     "6051": {"期末余额": Decimal("300000"), "年初余额": Decimal("200000"), "本期发生额": Decimal("100000")},
-    # D6: 1141
+    # D5: 1124 应收款项融资
+    "1124": {"期末余额": Decimal("66000"), "年初余额": Decimal("55000")},
+    # D6: 1141 − 1142 − 1231-05（净额）
     "1141": {"期末余额": Decimal("80000"), "年初余额": Decimal("70000")},
+    "1142": {"期末余额": Decimal("3000"), "年初余额": Decimal("2000")},
+    "1231-05": {"期末余额": Decimal("1000"), "年初余额": Decimal("500")},
     # D7: 2205
     "2205": {"期末余额": Decimal("350000"), "年初余额": Decimal("300000")},
     # H5: 1631
@@ -177,8 +181,10 @@ class TestTierARegistration:
         # 只数试算表锚点公式规则（D1 另有披露表子表派生规则，见 test_formula_push_batch_e_note / formula_hub 用例）
         tier_a_wp_rules = [r for r in rules if r.wp_code in TIER_A_CODES and r.stage != "note"
                            and r.source.kind == "formula"]
-        # 9 = 原 8 条 + D1 期初试算平衡表净额（D1-adj-tb-amount-prior，模板 D1-1 E19）
-        assert len(tier_a_wp_rules) == 9
+        # 10 = 原 8 条 + D1 / D2 期初试算平衡表净额（D1-adj-tb-amount-prior 模板 D1-1 E19；D2-adj-tb-amount-prior 模板 D2-1 E52）
+        # 13 = 10 + D5 期末 / 期初（1124）+ D7 期初（spec d5-d6-d7-formula-hub-linkage §9 G1 / G4）
+        # 14 = + D3 期初（2203 年初余额，§10）
+        assert len(tier_a_wp_rules) == 14
 
 
 # ── 锚点公式求值与推送一致性 ────────────────────────────────────────────
@@ -208,7 +214,7 @@ class TestAnchorPushParity:
             )
 
     def test_anchor_count_is_9(self):
-        """全部 9 条锚点都在测试 TB 数据下成功推送（D1 期末 + 期初两条）。"""
+        """全部 14 条锚点都在测试 TB 数据下成功推送（D1、D2、D3、D5、D7 各期末 + 期初两条）。"""
         rules = load_rules()
         count = 0
         for code in TIER_A_CODES:
@@ -219,7 +225,7 @@ class TestAnchorPushParity:
                     continue
                 targets, _ = binding.workpaper_targets(rule, {}, sources)
                 count += len(targets)
-        assert count == 9
+        assert count == 14
 
 
 # ── D1 / D2 减项码精确性 ────────────────────────────────────────────────
@@ -250,13 +256,16 @@ class TestSubtractionPrecision:
         binding = binding_for("D2")
         sources = _make_sources("D2")
         all_rules = rules_for(load_rules(), wp_code="D2")
-        rules = [r for r in all_rules if r.stage != "note"]
-        assert len(rules) == 1
-        targets, skips = binding.workpaper_targets(rules[0], {}, sources)
+        rules = {r.target.item_id: r for r in all_rules if r.stage != "note"}
+        assert set(rules) == {"D2-adj-tb-amount", "D2-adj-tb-amount-prior"}
+        targets, skips = binding.workpaper_targets(rules["D2-adj-tb-amount"], {}, sources)
         assert len(targets) == 1
         # 1122 期末 800000 - 1231-02 期末 50000 = 750000
         assert targets[0].formula_value == pytest.approx(750000.0)
         assert targets[0].formula_value > 0
+        # 期初：1122 年初 700000 - 1231-02 年初 40000 = 660000（父码 1231 年初 888888 不吞）
+        prior, _ = binding.workpaper_targets(rules["D2-adj-tb-amount-prior"], {}, sources)
+        assert len(prior) == 1 and prior[0].formula_value == pytest.approx(660000.0)
 
     def test_d1_d2_parent_code_not_counted(self):
         """造同时含父码 1231 与子目 -01/-02 的 TB 数据：前缀 '1231-01%' 不命中 '1231'。

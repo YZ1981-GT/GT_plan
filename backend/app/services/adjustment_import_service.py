@@ -55,6 +55,7 @@ class ImportLine:
     name: str
     debit: Decimal
     credit: Decimal
+    dims: dict[str, str] | None = None  # 明细维度（往来单位 / 项目 / 类别 / 账龄段 / 计提方式列）
 
     # entry_rule_errors 读这三个属性
     @property
@@ -209,6 +210,13 @@ def _row_fields(row: dict) -> tuple[str, str, str, str, str, str, Any, Any]:
     return adj_no, adj_type, desc, sub_name, sub_code, level1_code, row.get("借方金额"), row.get("贷方金额")
 
 
+def _row_dims(row: dict) -> dict[str, str] | None:
+    """明细维度列（列名 = ``DIM_LABELS``）→ 规范化维度；不合法抛 ``DetailDimsError``。"""
+    from app.services.adjustment_detail_dims import DIM_LABELS, normalize_dims
+
+    return normalize_dims({key: row.get(label) for key, label in DIM_LABELS.items() if row.get(label) not in (None, "")})
+
+
 def build_import_groups(
     rows: Sequence[dict],
     resolver: AccountResolver,
@@ -243,9 +251,14 @@ def build_import_groups(
         if not adj_type and sheet:
             adj_type = infer_adjustment_type_from_sheet_name(sheet) or ""
         std_code, detail_code = resolver.resolve(sub_code, sub_name, level1_code)
+        try:
+            dims = _row_dims(row)
+        except ValueError as exc:
+            dims = None
+            amount_errors.append(f"{label}{exc}")
         line = ImportLine(
             row_idx=excel_row, label=label, code=std_code, detail_code=detail_code,
-            raw_code=sub_code or level1_code, name=sub_name, debit=debit, credit=credit,
+            raw_code=sub_code or level1_code, name=sub_name, debit=debit, credit=credit, dims=dims,
         )
         if adj_no:
             running = None  # 有编号的行打断无编号行的累计
@@ -353,7 +366,8 @@ async def preview_import(
             "rows": [ln.row_idx for ln in g.lines],
             "lines": [
                 {"label": ln.label, "account_code": ln.code, "account_name": ln.name,
-                 "detail_account_code": ln.detail_code, "debit": str(ln.debit), "credit": str(ln.credit)}
+                 "detail_account_code": ln.detail_code, "debit": str(ln.debit), "credit": str(ln.credit),
+                 "detail_dims": ln.dims}
                 for ln in g.lines
             ],
             "total_debit": str(sum((ln.debit for ln in g.lines), Decimal("0"))),
@@ -434,6 +448,7 @@ async def import_rows(
                             account_name=line.name or None,
                             debit_amount=line.debit,
                             credit_amount=line.credit,
+                            detail_dims=line.dims,
                         )
                         for line in g.lines
                     ],

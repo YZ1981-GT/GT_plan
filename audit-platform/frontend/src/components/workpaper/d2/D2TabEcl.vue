@@ -171,7 +171,7 @@ const GUIDANCE_TEXTS = [
       style="margin-bottom: 8px"
     >
       <template #title>
-        D2-10 ECL单项合计({{ fmtAmt(crossSheet.eclVsBadDebtDiff.value.eclTotal) }})
+        D2-9 ECL单项应计提合计({{ fmtAmt(crossSheet.eclVsBadDebtDiff.value.eclTotal) }})
         与D2-3坏账准备期末({{ fmtAmt(crossSheet.eclVsBadDebtDiff.value.badDebtCurrent) }})
         差异 {{ fmtAmt(crossSheet.eclVsBadDebtDiff.value.diff) }} 元，请核实
       </template>

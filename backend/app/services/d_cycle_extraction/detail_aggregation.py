@@ -81,6 +81,10 @@ def build_d6_detail_rows_from_aux(
                 "customerName": name,
                 "priorUnadjusted": prior_bal,
                 "source_kind": source_kind,
+                # 借 / 贷发生（`AuxEntry` 才有；旧三元组没有）：导入行与四表一致 ⇒ 统一刷新按种子跟随四表
+                # （spec d5-d6-d7-formula-hub-linkage C6；原先只写期初）
+                **({"debitAmount": float(entry.debit or 0), "creditAmount": float(entry.credit or 0)}
+                   if hasattr(entry, "debit") and hasattr(entry, "credit") else {}),
             }
         )
     return rows_data

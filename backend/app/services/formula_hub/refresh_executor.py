@@ -18,6 +18,18 @@ class FormulaHubRefreshError(RuntimeError):
     retryable = False
 
 
+class FormulaHubRefreshBusyError(RuntimeError):
+    """项目刷新锁 / 公式推送锁忙 ⇒ 可重试（不是终态失败）。
+
+    🔴 默认 ``retryable = False`` 会让「稍后再试就好」的忙被判成终态失败，
+    耐久任务把 attempt 用尽、用户看到「worker 租约过期且重试次数已耗尽」这种
+    误导性文案（2026-12-12 实测 job 2e490fac：卡满 300s 租约后被判死）。
+    类型上与 ``refresh.RefreshBusy`` 解耦，避免 executor 模块级导入 refresh 造成循环。
+    """
+
+    retryable = True
+
+
 async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: ProgressReporter) -> ExecutorOutcome:
     from app.core.database import async_session
     from app.deps import assert_project_permission
@@ -48,7 +60,7 @@ async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: Prog
                 idempotency_key=f"hub:{claim.job_id}", progress=progress,
             )
     except RefreshBusy as exc:
-        raise FormulaHubRefreshError(str(exc)) from exc
+        raise FormulaHubRefreshBusyError(str(exc)) from exc
     await report(len(steps), len(steps), "刷新完成", "finished")
     return ExecutorOutcome(result_ref=result)
 

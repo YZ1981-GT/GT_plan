@@ -54,8 +54,15 @@ class TestSheetTypeMapping:
     def test_every_registry_sheet_type_is_mappable(self):
         """注册表所有合法 sheet_type 都能映射到组件（无遗漏）。
         grid_table → univer（非白名单，dispatch 重写为 onlyoffice-sheet）。"""
+        from app.services.account_package_registry_service import NON_AGGREGATED_SHEET_TYPES
+
+        assert NON_AGGREGATED_SHEET_TYPES <= set(VALID_SHEET_TYPES)
         for sheet_type in VALID_SHEET_TYPES:
             component = _sheet_type_to_component(sheet_type)
+            if sheet_type in NON_AGGREGATED_SHEET_TYPES:
+                # index（底稿目录，聚合时由合成 b-index 代替）/ document（docx 文书）有意不映射
+                assert component is None, f"sheet_type={sheet_type} 本应跳过，却映射到 {component}"
+                continue
             assert component is not None, f"sheet_type={sheet_type} 无法映射"
             if sheet_type == "grid_table":
                 assert component == "univer"

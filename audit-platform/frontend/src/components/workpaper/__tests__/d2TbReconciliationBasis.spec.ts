@@ -257,14 +257,14 @@ describe('从余额表导入超上限：回执是警告，不是成功', () => {
     expect(auxImportPrompt(parseAuxImportResponse({ data: { imported_count: 3, message: 'ok' } })).level).toBe('success')
   })
 
-  function mountDetail() {
+  function mountDetail(detail = '[]') {
     let api!: ReturnType<typeof useD2Detail>
     const Child = defineComponent({
       setup() {
         api = useD2Detail({
           wpId: ref('wp-1'),
           projectId: ref('proj-1'),
-          allResponses: responses({ 'D2-detail-rows': '[]' }) as never,
+          allResponses: responses({ 'D2-detail-rows': detail }) as never,
           isReadonly: ref(false),
           relatedParties: ref([]),
         })
@@ -300,8 +300,127 @@ describe('从余额表导入超上限：回执是警告，不是成功', () => {
     }
   })
 
+  it('D2-2：与余额表不一致的行只问一次；确认覆盖才换三列，保留则只补空格（formula-hub §8.11）', async () => {
+    const detail = JSON.stringify([
+      { rowId: 'a', customerName: '甲', priorUnadjusted: 100, debitOccurrence: 0, creditOccurrence: 5, currentAje: 7 },
+      { rowId: 'b', customerName: '乙', priorUnadjusted: 50, debitOccurrence: 0, creditOccurrence: 0 },
+    ])
+    const fresh = [
+      { customerName: '甲', priorUnadjusted: 120, debitOccurrence: 30, creditOccurrence: 5 },
+      { customerName: '乙', priorUnadjusted: 50, debitOccurrence: 10, creditOccurrence: 0 },
+    ]
+    for (const answer of [true, false]) {
+      httpPost.mockResolvedValue({ rows: fresh })
+      const asked: string[][] = []
+      const { wrapper, api } = mountDetail(detail)
+      try {
+        await nextTick()
+        await api().importFromAuxBalance('proj-1', { confirmOverwrite: async (names) => { asked.push(names); return answer } })
+        const byName = Object.fromEntries(api().rows.value.map((r) => [r.customerName, r]))
+        expect(asked).toEqual([['甲']]) // 乙只是空格待补，不算不一致
+        expect(byName['甲'].priorUnadjusted).toBe(answer ? 120 : 100)
+        expect(byName['甲'].debitOccurrence).toBe(30) // 空格两种情况都补
+        expect(byName['甲'].currentAje).toBe(7) // 调整列不动
+        expect(byName['乙'].debitOccurrence).toBe(10)
+      } finally {
+        wrapper.unmount()
+      }
+    }
+  })
+
   it('D2-2 页面：截断时不再叠一条「导入完成」', () => {
     const tab = readFileSync(resolve(__dirname, '../d2/D2TabDetail.vue'), 'utf-8')
     expect(tab).toMatch(/if \(!result\.truncated\) ElMessage\.success\(`导入完成/)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+describe('D2-2 未填信用风险组合方式的行一次设置（spec formula-hub-data-chain-closure §8.8）', () => {
+  it('只改未填 / 非三类的行、落库一次；不认的值不改', async () => {
+    const saved: unknown[] = []
+    let api!: ReturnType<typeof useD2Detail>
+    const detail = JSON.stringify([
+      { rowId: 'a', customerName: '甲', creditRiskClassification: '', currentUnadjusted: 10 },
+      { rowId: 'b', customerName: '乙', creditRiskClassification: '账龄组合', currentUnadjusted: 20 },
+      { rowId: 'c', customerName: '丙', creditRiskClassification: '账龄组合 ', currentUnadjusted: 30 },
+    ])
+    const Child = defineComponent({
+      setup() {
+        api = useD2Detail({
+          wpId: ref('wp-1'), projectId: ref('proj-1'),
+          allResponses: responses({ 'D2-detail-rows': detail }) as never,
+          isReadonly: ref(false), relatedParties: ref([]),
+        })
+        return () => null
+      },
+    })
+    const wrapper = mount(defineComponent({
+      setup() {
+        provide(D2_SAVE_ITEMS_KEY, (async (items: unknown[]) => { saved.push(...items) }) as never)
+        return () => h(Child)
+      },
+    }))
+    try {
+      expect(api.blankClassificationCount.value).toBe(2)
+      expect(api.fillBlankClassification('不存在的类')).toBe(0)
+      expect(saved).toHaveLength(0)
+      expect(api.fillBlankClassification('单项计提')).toBe(2)
+      expect(api.rows.value.map((r) => r.creditRiskClassification)).toEqual(['单项计提', '账龄组合', '单项计提'])
+      expect(api.blankClassificationCount.value).toBe(0)
+      await nextTick()
+      const stored = (saved as Array<{ item_id: string; remark: string }>).find((i) => i.item_id === 'D2-detail-rows')
+      expect(stored && JSON.parse(stored.remark).map((r: { creditRiskClassification: string }) => r.creditRiskClassification))
+        .toEqual(['单项计提', '账龄组合', '单项计提'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+describe('D2-1 期初试算差异 + 账龄组合附表（spec formula-hub-data-chain-closure §8.9）', () => {
+  const detail = JSON.stringify([
+    { rowId: 'a', creditRiskClassification: '账龄组合', currentUnadjusted: 100, currentAudited: 100, priorAudited: 80,
+      agingAudited: { within1: 70, y1to2: 30 }, agingPrior: { within1: 80 } },
+    { rowId: 'b', creditRiskClassification: '单项计提', currentUnadjusted: 50, currentAudited: 50, priorAudited: 40,
+      agingAudited: { within1: 50 }, agingPrior: { y2to3: 40 } },
+  ])
+  const bd = JSON.stringify([{ rowId: 'fixed-aging', isFixed: true, priorAudited: 12, currentAudited: 15 }])
+  function setup(entries: Record<string, string>) {
+    const scope = effectScope()
+    const api = scope.run(() => useD2Adjudication({
+      wpId: ref('wp-1'), projectId: ref('proj-1'), allResponses: responses(entries) as never, isReadonly: ref(true),
+    }))!
+    return { api, stop: () => scope.stop() }
+  }
+
+  it('期初：净值期初审定 − 推送写入的期初试算平衡表数；没写入时不比', () => {
+    const none = setup({ 'D2-detail-rows': detail, 'D2-bd-aging-rows': bd })
+    try {
+      expect(none.api.netTotalAuditedPrior.value).toBe(108) // 80 + 40 − 12
+      expect(none.api.trialBalanceAmountPrior.value).toBeNull()
+      expect(none.api.trialBalanceDiffPrior.value).toBeNull()
+    } finally {
+      none.stop()
+    }
+    const some = setup({ 'D2-detail-rows': detail, 'D2-bd-aging-rows': bd, 'D2-adj-tb-amount-prior': '100' })
+    try {
+      expect(some.api.trialBalanceDiffPrior.value).toEqual({ amount: 8, isZero: false })
+    } finally {
+      some.stop()
+    }
+  })
+
+  it('账龄附表只取「账龄组合」行，且读得到 nested 账龄（原先映射丢了 nested，恒 0）', () => {
+    const map = responses({ 'D2-detail-rows': detail })
+    const scope = effectScope()
+    const cross = scope.run(() => useD2CrossSheet({ allResponses: map as never }))!
+    try {
+      expect(cross.agingGroupFromDetail.value).toMatchObject({ within1: 70, y1to2: 30, y2to3: 0 })
+      expect(cross.agingFromDetail.value.audited).toMatchObject({ within1: 120, y1to2: 30 })
+      expect(cross.agingFromDetail.value.prior).toMatchObject({ within1: 80, y2to3: 40 })
+    } finally {
+      scope.stop()
+    }
   })
 })

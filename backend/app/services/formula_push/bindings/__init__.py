@@ -71,11 +71,11 @@ _REGISTRY: dict[str, str | BindingFactory] = {
     "D2": "app.services.formula_push.bindings.tier_a:binding_for('D2')",
     "D3": "app.services.formula_push.bindings.tier_a:binding_for('D3')",
     "D4": "app.services.formula_push.bindings.tier_a:binding_for('D4')",
+    # D5：2026-12 标准科目表收入 1124，审定表锚点改 Tier A（原批 D 附注直推族、无科目；附注由底稿离屏同步写）
+    "D5": "app.services.formula_push.bindings.tier_a:binding_for('D5')",
     "D6": "app.services.formula_push.bindings.tier_a:binding_for('D6')",
     "D7": "app.services.formula_push.bindings.tier_a:binding_for('D7')",
     "I6": "app.services.formula_push.bindings.tier_a:binding_for('I6')",
-    # ── 批 D 附注直推族 binding · D 循环（收入） ──
-    "D5": "app.services.formula_push.bindings.note_direct:note_direct_for('D5')",
     # ── 批 D 附注直推族 binding · F 循环（采购存货） ──
     "F1": "app.services.formula_push.bindings.note_direct:note_direct_for('F1')",
     "F2": "app.services.formula_push.bindings.note_direct:note_direct_for('F2')",

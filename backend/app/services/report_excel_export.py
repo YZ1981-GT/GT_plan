@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.report_models import FinancialReport, FinancialReportType
 from app.services.export_unit_policy_resolver import resolve_export_policy
+from app.services.report_layout_order import order_report_rows
 from app.services.report_freshness import (
     definition_hash_for,
     formula_for,
@@ -103,6 +104,7 @@ async def build_report_excel_response(
             .order_by(FinancialReport.row_code)
         )
     ).scalars().all()
+    rows = await order_report_rows(db, project_id, rows, report_type=report_type)
     if not rows:
         raise HTTPException(status_code=404, detail="报表数据不存在")
 

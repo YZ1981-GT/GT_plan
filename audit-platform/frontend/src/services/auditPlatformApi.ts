@@ -199,6 +199,42 @@ export interface AdjustmentLineInput {
   report_line_code?: string | null
   debit_amount: number
   credit_amount: number
+  /** 明细维度（往来单位 / 项目 / 类别 / 账龄段 / 计提方式），公式中枢按它把调整推到底稿审定表 / 明细表的具体行 */
+  detail_dims?: AdjustmentDetailDims | null
+}
+
+/** 分录行明细维度：键固定五个（显示名按科目登记，见 GET /adjustments/detail-dims） */
+export type AdjustmentDimKey = 'counterparty' | 'item' | 'category' | 'aging' | 'classification'
+export type AdjustmentDetailDims = Partial<Record<AdjustmentDimKey, string>>
+
+export interface AdjustmentDetailDimSpec {
+  key: AdjustmentDimKey
+  label: string
+  /** 候选值（四表辅助账名称 / 账龄段 / 固定选项 / 底稿明细已有值）；只是提示，可录列表外的值 */
+  options: string[]
+}
+
+export interface AdjustmentDetailDimsResponse {
+  account_code: string
+  wp_code: string | null
+  label: string | null
+  dims: AdjustmentDetailDimSpec[]
+  warnings: string[]
+}
+
+const _dimsCache = new Map<string, Promise<AdjustmentDetailDimsResponse>>()
+
+/** 分录行科目需要的明细维度与候选值（同项目 / 年度 / 科目缓存在途与结果；失败清缓存下次重取） */
+export function getAdjustmentDetailDims(projectId: string, year: number, accountCode: string): Promise<AdjustmentDetailDimsResponse> {
+  const key = `${projectId}|${year}|${accountCode}`
+  let hit = _dimsCache.get(key)
+  if (!hit) {
+    hit = http.get(P_adj.detailDims(projectId), { params: { year, account_code: accountCode }, ...ADJ_SILENT })
+      .then((res: any) => res.data as AdjustmentDetailDimsResponse)
+    hit.catch(() => _dimsCache.delete(key))
+    _dimsCache.set(key, hit)
+  }
+  return hit
 }
 
 export async function createAdjustment(projectId: string, body: {

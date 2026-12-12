@@ -31,6 +31,9 @@ from app.services.formula_push.bindings.k1 import K1Binding, K1Sources
 from app.services.formula_push.bindings.tier_a import TierAAnchorBinding, TierASources
 from app.services.formula_push.sources import FormulaSources, TbAuditedSnapshot
 
+# 真库金丝雀（写入在事务里、断言回滚后指纹不变）：没有可用 PG 时按 pg_only 跳过，而不是红在连库上。
+pytestmark = pytest.mark.pg_only
+
 _BACKEND = Path(__file__).resolve().parents[1]
 _V169 = _BACKEND / "migrations" / "V169__formula_push_engine.sql"
 _V248 = _BACKEND / "migrations" / "V248__formula_push_provenance.sql"  # provenance 列（ORM 已声明）

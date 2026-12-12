@@ -318,3 +318,32 @@ describe('AgingConfigDialog — 确认提交流程 (Req 7.4, 7.5)', () => {
     expect(payload.custom_segments[0]).toHaveProperty('key')
   })
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+describe('AgingConfigDialog — 各科目账龄段（spec d5-d6-d7-formula-hub-linkage §9 G5）', () => {
+  it('科目覆盖行 = 前端科目默认预设的科目 = 后端 DEFAULT_SUBJECT_PRESETS（三处同一组科目）', async () => {
+    const { DEFAULT_SUBJECT_PRESETS } = await import('@/composables/useAgingConfig')
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = fs.readFileSync(path.resolve(__dirname, '../../../../../../backend/app/services/aging_config_service.py'), 'utf-8')
+    const block = src.slice(src.indexOf('DEFAULT_SUBJECT_PRESETS: dict'), src.indexOf('}', src.indexOf('DEFAULT_SUBJECT_PRESETS: dict')))
+    const backend = Object.fromEntries([...block.matchAll(/"([A-Z]\d+)":\s*AgingPreset\.(\w+)/g)].map((m) => [m[1], m[2]]))
+    expect(Object.keys(backend).length).toBeGreaterThan(5)
+    expect(DEFAULT_SUBJECT_PRESETS).toEqual(backend)
+    const wrapper = await mountDialog()
+    const rows = wrapper.findAll('.override-subject').map((e) => e.text().split(' ')[0])
+    expect(rows.sort()).toEqual(Object.keys(DEFAULT_SUBJECT_PRESETS).sort())
+  })
+
+  it('未配置项目带回的科目默认预设原样保存（D7 / F4 / G2 原先不在列表里、保存即丢）', async () => {
+    mockConfigResponse = {
+      ...fiveYearResponse(),
+      subject_overrides: { D3: 'THREE_YEAR', D7: 'THREE_YEAR', F1: 'THREE_YEAR', F4: 'THREE_YEAR', G2: 'THREE_YEAR' },
+    }
+    const wrapper = await mountDialog()
+    await findConfirmButton(wrapper).trigger('click')
+    await flushPromises()
+    const [, payload] = mockPut.mock.calls[0] as any[]
+    expect(payload.subject_overrides).toEqual(mockConfigResponse.subject_overrides)
+  })
+})

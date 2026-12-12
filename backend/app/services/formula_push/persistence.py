@@ -17,9 +17,42 @@ logger = logging.getLogger(__name__)
 SSE_EVENT = "formula.pushed"
 
 
-def rule_inputs(rule: Any, collected: Iterable[Any], value: Any) -> list[Any]:
-    """优先保留求值器实际 emit；无 emit 的四表/派生规则保存其来源结果。"""
-    items = list(collected)
+#: 取数函数 emit 的「本底稿条目」引用（``wp-item:{条目}:{行}:{字段}``），落库时换成 ``wp:{wp_id}:…``
+WP_ITEM_REF = "wp-item:"
+#: 附注取数行给输入打的目标标记（``…#note:{行标签}.{end|prior}``）：只算进同一格的来源
+NOTE_TAG = "#note:"
+
+
+def _bind_paper(atom: Any, wp_id: UUID | None) -> Any:
+    ref = atom.source_ref or ""
+    if NOTE_TAG in ref:
+        ref = ref.split(NOTE_TAG, 1)[0]
+    if ref.startswith(WP_ITEM_REF) and wp_id is not None:
+        ref = f"wp:{wp_id}:{ref[len(WP_ITEM_REF):]}"
+    return atom if ref == (atom.source_ref or "") else atom.model_copy(update={"source_ref": ref or None})
+
+
+def _for_target(items: list[Any], addr_id: str | None) -> list[Any]:
+    """带附注目标标记的输入只给对应的格；合计等没有对应标记的格取同一期间的全部标记输入。"""
+    tagged = [a for a in items if NOTE_TAG in (a.source_ref or "")]
+    if not tagged or not addr_id:
+        return items
+    plain = [a for a in items if NOTE_TAG not in (a.source_ref or "")]
+    tail = addr_id.rsplit("/", 1)[-1].split("#", 1)[0]  # 多列规则地址的「#字段」后缀不参与按格取来源
+    mine = [a for a in tagged if (a.source_ref or "").split(NOTE_TAG, 1)[1] == tail]
+    if not mine:
+        period = tail.rsplit(".", 1)[-1]
+        mine = [a for a in tagged if (a.source_ref or "").rsplit(".", 1)[-1] == period]
+    return plain + mine
+
+
+def rule_inputs(rule: Any, collected: Iterable[Any], value: Any, *,
+                addr_id: str | None = None, wp_id: UUID | None = None) -> list[Any]:
+    """优先保留求值器实际 emit；无 emit 的四表/派生规则保存其来源结果。
+
+    ``addr_id`` 给出时按附注目标标记只取本格的输入；``wp_id`` 给出时把本底稿条目引用换成可追溯的值键。
+    """
+    items = [_bind_paper(a, wp_id) for a in _for_target(list(collected), addr_id)]
     if items:
         return items
     from app.services.formula_provenance import normalize_input_atom

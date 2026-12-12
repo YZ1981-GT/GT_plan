@@ -5,6 +5,8 @@
     </div>
 
     <template v-else>
+      <LinkagePushNoticeAlert :notice="pushNotice" test-id="d5-push-notice" />
+
       <div v-if="showModeToolbar" class="d5-mode-toolbar">
         <el-segmented v-if="d5REntrySync.presentation.value.showModeSwitch" v-model="renderMode" :options="renderModeOptions" size="small" :disabled="isD5DetailSheet && syncBusy" />
         <el-tag v-if="!isD5DetailSheet && !dualMode.ooAvailable.value" size="small" type="warning">OO不可用</el-tag>
@@ -33,7 +35,8 @@
         @fallback="onOoFallback"
       />
 
-      <template v-else>
+      <!-- epoch：载入最新数据后各页重新从数据读一次（各页大多在挂载时把行解析成本地状态） -->
+      <div v-else :key="pushNotice.epoch.value" class="d5-tab-body">
         <D5TabIndex
           v-if="currentSheet === 'D5' || currentSheet === 'skip'"
           :wp-id="props.wpId"
@@ -127,7 +130,7 @@
           :is-readonly="isReadonly"
           :available-sheets="availableSheets"
         />
-      </template>
+      </div>
     </template>
 
     <GtWpReviewRail
@@ -143,9 +146,11 @@
 /**
  * GtD5ReceivablesFinancing.vue — D5 应收款项融资底稿主入口（比照 D4）
  */
-import { ref, computed, onMounted, provide, toRef, inject, defineAsyncComponent, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, provide, toRef, inject, defineAsyncComponent, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useD5FormData } from './composables/useD5FormData'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
+import LinkagePushNoticeAlert from './LinkagePushNoticeAlert.vue'
 import { useD5CrossSheet } from './composables/useD5CrossSheet'
 import { useD5EntryDualMode, type D5RenderMode } from './composables/useD5EntryDualMode'
 import { resolveD5SheetCode } from './composables/useD5SheetRouting'
@@ -193,6 +198,10 @@ const emit = defineEmits<{
 const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 
+const formData = useD5FormData({
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+})
 const {
   allResponses,
   isLoading,
@@ -201,10 +210,20 @@ const {
   debouncedSave,
   saveBatch,
   flushPendingSave,
-} = useD5FormData({
-  wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
+} = formData
+
+// 后台更新本底稿（formula.pushed：公式中枢关联 / 已审批调整带入 / D5-2 跟随四表）与保存版本冲突：提示 + 只重载被改的条目
+// （spec d5-d6-d7-formula-hub-linkage R5；与 D2 / D3 / D7 同一套 useLinkagePushNotice）
+const pushNotice = useLinkagePushNotice({
+  projectId: toRef(props, 'projectId'), wpId: toRef(props, 'wpId'), itemPrefix: 'D5-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
 })
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
+onBeforeUnmount(() => pushNotice.close())
 
 const crossSheet = useD5CrossSheet({ allResponses })
 
@@ -292,7 +311,7 @@ const syncBridge = useWorkpaperSyncBridge({
   sheetKey: syncSheetKey,
   capability: capabilityForEntry(D5_SYNC_ENTRY_ID),
   flushHtml: async () => {
-    flushPendingSave()
+    await flushPendingSave()
     const snap = await readStoreProjection({
       projectId: props.projectId,
       wpId: props.wpId,

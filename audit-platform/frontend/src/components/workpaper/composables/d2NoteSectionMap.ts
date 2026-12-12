@@ -485,6 +485,8 @@ const str = (v: unknown): string => String(v ?? '')
 /** 合计行判定：容忍模板字面的全角空格（`合 计`）与无空格形态（`合计`）。 */
 const isTotalLabel = (label: string): boolean =>
   String(label ?? '').replace(/[\s\u3000]/g, '') === '合计'
+const isSubtotalLabel = (label: string): boolean =>
+  String(label ?? '').replace(/[\s\u3000]/g, '').endsWith('小计')
 
 /**
  * 🔴 `is_total` 必须用**映射前**的原始 label 判定：披露口径把 `合计` 映射为 `合 计`
@@ -498,7 +500,28 @@ function twoPeriodRow(
   if (opts.end !== false) out.end_amount = num(r.endAmount)
   if (opts.prior !== false) out.prior_amount = num(r.priorAmount)
   if (r.isTotal || isTotalLabel(str(r.label))) out.is_total = true
+  // 「小计」「1年以内小计」带小计行型：后端合计构成（note_total_terms）据此认出「合计 = 小计 − 减：坏账准备」，
+  // 漏标时小计被当明细、同步重算把合计写成 小计 + 坏账准备（2026-12-09 安徽 八、5）。
+  if (isSubtotalLabel(str(r.label))) Object.assign(out, { is_total: true, row_type: 'subtotal' })
   return out
+}
+
+/**
+ * 金额列按分取整（与推送同口径）：1260 行明细逐行求和的浮点尾数（510369332.3699999）原样进附注 JSON，
+ * 与推送写的格差一个尾差就被判成「被改过」。只动列定义里 `format: amount` 的数字列。
+ */
+function roundAmountColumns(sub: Record<string, unknown>, columns: Record<string, ColumnDef[]>): void {
+  for (const [name, cols] of Object.entries(columns)) {
+    const rows = sub[name]
+    if (!Array.isArray(rows)) continue
+    const keys = cols.filter((c) => c.format === AMT).map((c) => c.key)
+    for (const row of rows as Record<string, unknown>[]) {
+      for (const k of keys) {
+        const v = row?.[k]
+        if (typeof v === 'number' && Number.isFinite(v)) row[k] = Math.round(v * 100) / 100
+      }
+    }
+  }
 }
 
 /**
@@ -566,14 +589,13 @@ export function buildD2SyncPayload(
           aging: str(r.aging),
           loss_rate: num(r.lossRate),
         })),
-        {
-          label: DISCLOSURE_TOTAL_LABEL,
-          end_amount: individuals.reduce((s, r) => s + num(r.endAmount), 0),
-          provision: individuals.reduce((s, r) => s + num(r.provision), 0),
-          aging: '',
-          loss_rate: 0,
-          is_total: true,
-        },
+        (() => {
+          const book = individuals.reduce((s, r) => s + num(r.endAmount), 0)
+          const prov = individuals.reduce((s, r) => s + num(r.provision), 0)
+          // 合计行计提比例按合计两格算（原先写死 0，附注合计行比例恒为 0.00）
+          return { label: DISCLOSURE_TOTAL_LABEL, end_amount: book, provision: prov, aging: '',
+            loss_rate: book !== 0 ? (prov / book) * 100 : 0, is_total: true }
+        })(),
       ],
       INDIVIDUAL_COLUMNS_SOE,
     )
@@ -966,6 +988,7 @@ export function buildD2SyncPayload(
     pushed: dataTableNames(sub),
   })
   if (removed.length > 0) sub._removed_table_keys = removed
+  roundAmountColumns(sub, columns)
 
   return {
     wp_id: wpId,

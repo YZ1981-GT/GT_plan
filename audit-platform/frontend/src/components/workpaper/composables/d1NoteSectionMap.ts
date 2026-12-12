@@ -361,6 +361,8 @@ export interface D1SyncPayload {
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+/** 主表金额按分取整写进附注（与推送 D1.note.main 同口径）：逐行求和的浮点尾数（12460611.290000021）原样进附注 JSON */
+const amt = (v: unknown): number => Math.round(num(v) * 100) / 100
 const str = (v: unknown): string => String(v ?? '')
 /**
  * 比率列内部存分数（0.01），披露表 UI 用 fmtPct 乘 100 展示；
@@ -569,12 +571,12 @@ export function buildD1SyncPayload(
   // ① 主表（票据种类分类）
   const summaryRow = (r: D1SummaryRowLike, isTotal = false) => ({
     label: str(r.category),
-    end_balance: num(r.endBalance),
-    end_provision: num(r.endProvision),
-    end_book_value: num(r.endBookValue),
-    prior_balance: num(r.priorBalance),
-    prior_provision: num(r.priorProvision),
-    prior_book_value: num(r.priorBookValue),
+    end_balance: amt(r.endBalance),
+    end_provision: amt(r.endProvision),
+    end_book_value: amt(r.endBookValue),
+    prior_balance: amt(r.priorBalance),
+    prior_provision: amt(r.priorProvision),
+    prior_book_value: amt(r.priorBookValue),
     ...(isTotal ? { is_total: true } : {}),
   })
   put(

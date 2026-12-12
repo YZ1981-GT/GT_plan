@@ -3,11 +3,12 @@
 
 export const FORMULA_PUSH_OWNED: Record<string, { exact: readonly string[]; patterns: readonly string[] }> = {
   D1: { exact: ['D1-adj-tb-amount', 'D1-adj-tb-amount-prior'], patterns: [] },
-  D2: { exact: ['D2-adj-tb-amount'], patterns: [] },
-  D3: { exact: ['D3-adj-trial-balance-amount'], patterns: [] },
+  D2: { exact: ['D2-adj-tb-amount', 'D2-adj-tb-amount-prior'], patterns: [] },
+  D3: { exact: ['D3-adj-trial-balance-amount', 'D3-adj-trial-balance-amount-prior'], patterns: [] },
   D4: { exact: ['D4-1-adj-tb-6001', 'D4-1-adj-tb-6051'], patterns: [] },
+  D5: { exact: ['D5-1-adj-trial-balance-priorUnadjusted', 'D5-1-tb-amount'], patterns: [] },
   D6: { exact: ['D6-1-tb-amount'], patterns: [] },
-  D7: { exact: ['D7-1-adj-aging-trial-balance-currentAudited'], patterns: [] },
+  D7: { exact: ['D7-1-adj-aging-trial-balance-currentAudited', 'D7-1-adj-aging-trial-balance-priorAudited'], patterns: [] },
   E1: { exact: ['E1-adj-slot-accrued', 'E1-adj-slot-accrued-opening', 'E1-adj-slot-digital', 'E1-adj-slot-digital-opening', 'E1-adj-slot-finance_co', 'E1-adj-slot-finance_co-opening', 'E1-adj-tb-amount-ending', 'E1-adj-tb-amount-opening', 'E1-adj-total-1001', 'E1-adj-total-1001-opening', 'E1-adj-total-1002', 'E1-adj-total-1002-opening', 'E1-adj-total-1012', 'E1-adj-total-1012-opening', 'E1-bank-detail-finance-opening-unaudited', 'E1-bank-detail-finance-total-unaudited', 'E1-bank-detail-institution-opening-unaudited', 'E1-bank-detail-institution-total-unaudited', 'E1-bank-detail-other-opening-unaudited', 'E1-bank-detail-other-total-unaudited', 'E1-bank-detail-principal-opening-unaudited', 'E1-bank-detail-principal-total-unaudited', 'E1-cash-detail-opening-unaudited', 'E1-cash-detail-total-unaudited', 'E1-hall-adj-bank_principal-ending', 'E1-hall-adj-cash-ending', 'E1-hall-adj-other_mf-ending'], patterns: [] },
   F1: { exact: ['F1-1-tb-amount'], patterns: [] },
   F2: { exact: ['F2-1-tb-1401', 'F2-1-tb-1402', 'F2-1-tb-1403', 'F2-1-tb-1405', 'F2-1-tb-1408', 'F2-1-tb-1461'], patterns: [] },

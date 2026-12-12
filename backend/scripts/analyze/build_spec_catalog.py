@@ -297,6 +297,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^186-platform-release", ["platform"]),
     (r"^187-platform-performance", ["platform"]),
     (r"^188-platform-heavy", ["platform"]),
+    (r"^20[0-5]-(adjustment-detail-dimensions|d1-formula-management|d3-d4-formula-hub|d5-d6-d7-formula-hub|e1-detail-backend-seed|workpaper-sync-online-edit)", ["formula", "cycle", "writeback"]),
 ]
 
 

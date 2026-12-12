@@ -190,3 +190,19 @@ def test_d7_endpoint_row_carries_empty_skeleton(monkeypatch):
     assert list(row["agingAudited"].keys()) == _FALLBACK_KEYS
     assert sum(row["agingPrior"].values()) == 0.0
     assert sum(row["agingAudited"].values()) == 0.0
+
+
+def test_d3_endpoint_row_carries_debit_and_credit(monkeypatch):
+    """D3 导入行写借 / 贷发生（与 D2 端点一致），公式管理统一刷新时按种子跟随四表（spec d3-d4-formula-hub-linkage C7）."""
+    import app.routers.wp_render_strategies._d3_import_export as d3mod
+    import app.services.d_cycle_extraction.d_aux_import as dai
+
+    async def _fake_agg(db, project_id, year, code):
+        return dai.DAuxImportResult([AuxEntry("甲公司", 100.0, 30.0, 70.0, 140.0)], "客户", "ok", ["2203"],
+                                    "BS-046", "report_config")
+
+    monkeypatch.setattr(dai, "aggregate_d_cycle_aux", _fake_agg, raising=True)
+    session = _EndpointSession([])
+    _run(d3mod.d3_import_aux_balance("wp-1", db=session, current_user=object()))
+    row = next(r for r in json.loads(session.captured_remark) if r["customerName"] == "甲公司")
+    assert (row["debit"], row["credit"]) == (30.0, 70.0)

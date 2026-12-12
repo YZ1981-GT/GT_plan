@@ -32,7 +32,7 @@ async def enqueue_refresh(
         idempotency_key=idempotency_key or f"hub:{uuid.uuid4().hex}",
         payload_ref={"year": int(year), "steps": resolved, "runtime_scopes": list(dict.fromkeys(runtime_scopes)),
                      "confirm_overwrite": bool(confirm_overwrite)},
-        progress_total=len(resolved), max_attempts=1,
+        progress_total=len(resolved), max_attempts=3,
     )
     return {"job_id": str(job.id), "status": job.status, "created": created, "steps": resolved}
 

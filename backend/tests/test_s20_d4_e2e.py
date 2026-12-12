@@ -20,6 +20,9 @@ from app.routers.wp_render_strategies._context import RenderContext
 from app.routers.wp_render_strategies._s20_revenue_deduction import render as render_s20
 from app.services.auto_data_resolvers import resolve_auto_data_source
 
+# 只读连真库（外层事务 + finally rollback）：没有可用 PG 时按 pg_only 跳过，而不是红在连库上。
+pytestmark = pytest.mark.pg_only
+
 
 _S20_CANDIDATE_SQL = text(
     """

@@ -172,7 +172,7 @@ class E1Binding:
             reason = sources.formula.unavailable_reason(rule.source.context_map)
             if reason:
                 return [], [TargetSkip(rule.rule_id, addr, reason)]
-            result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map))
+            result = execute(rule.source.expression, sources.formula.context_for(rule.source.context_map, rule.source.expression))
             if not result.ok or result.value is None:
                 reason = "；".join(result.errors) or ("公式被拦截" if result.blocked else "公式未返回数值")
                 return [], [TargetSkip(rule.rule_id, addr, "公式求值失败：" + reason)]

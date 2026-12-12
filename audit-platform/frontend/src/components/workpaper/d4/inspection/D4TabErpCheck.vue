@@ -122,7 +122,14 @@ async function genProcess() {
   if (props.isReadonly || !aiAvailable.value) return
   aiProcessLoading.value = true
   try {
-    const revenueTotal = props.allResponses.get('D4-adj-revenue-total')?.remark ?? ''
+    // 🔴 原先读 `D4-adj-revenue-total`：全平台没有写入方 ⇒ 恒空。改读公式管理写入的 D4-1 试算表锚点（6001 + 6051 审定数）
+    const tbRevenue = ['D4-1-adj-tb-6001', 'D4-1-adj-tb-6051']
+      .map((id) => props.allResponses.get(id)?.remark)
+      .filter((v) => v != null && v !== '' && Number.isFinite(Number(v)))
+      .map(Number)
+    const revenueTotal = tbRevenue.length
+      ? tbRevenue.reduce((s, v) => s + v, 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : ''
     const entityName = props.allResponses.get('D4-entity-name')?.remark ?? ''
     const res = await http.post(
       `/api/workpapers/${props.wpId}/d4/ai-generate`,

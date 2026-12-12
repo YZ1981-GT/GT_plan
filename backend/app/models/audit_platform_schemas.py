@@ -677,6 +677,15 @@ class AdjustmentLineItem(BaseModel):
     report_line_code: str | None = None
     debit_amount: AmountDecimal = Decimal("0")
     credit_amount: AmountDecimal = Decimal("0")
+    # 明细维度（V286，可选）：往来单位 / 项目 / 类别 / 账龄段 / 计提方式，用于把调整精确推到底稿审定表 / 明细表
+    detail_dims: dict[str, str] | None = None
+
+    @field_validator("detail_dims", mode="before")
+    @classmethod
+    def _check_dims(cls, value: Any) -> dict[str, str] | None:
+        from app.services.adjustment_detail_dims import normalize_dims
+
+        return normalize_dims(value)  # DetailDimsError 是 ValueError ⇒ 422 带中文原因
 
 
 class AdjustmentCreate(BaseModel):
@@ -710,6 +719,7 @@ class AdjustmentEntryResponse(BaseModel):
     report_line_code: str | None = None
     debit_amount: Decimal = Decimal("0")
     credit_amount: Decimal = Decimal("0")
+    detail_dims: dict[str, str] | None = None
 
 
 class AdjustmentGroupResponse(BaseModel):
@@ -743,6 +753,14 @@ class AdjustmentSyncLineItem(BaseModel):
     report_line_code: str | None = None
     debit_amount: AmountDecimal = Decimal("0")
     credit_amount: AmountDecimal = Decimal("0")
+    detail_dims: dict[str, str] | None = None  # 明细维度（V286），同 AdjustmentLineItem
+
+    @field_validator("detail_dims", mode="before")
+    @classmethod
+    def _check_dims(cls, value: Any) -> dict[str, str] | None:
+        from app.services.adjustment_detail_dims import normalize_dims
+
+        return normalize_dims(value)
 
 
 class AdjustmentSyncRequest(BaseModel):

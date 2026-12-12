@@ -124,6 +124,92 @@ async def test_refill_does_not_blank_unbound_cells(skip_manual):
     assert report.cells_updated == 1
 
 
+# ── 模板撤掉公式：本绑定写过的自动格刷新时清空，合计公式照算（2026-12-10 八、81「公允价值变动」） ──────────
+
+FV_BINDING = {"tables": [{
+    "header_normalize": [{"semantic": "row_label"}, {"semantic": "closing_balance"}, {"semantic": "fair_value"}],
+    "rows": {lbl: {"binding": {"closing_balance": TB, "fair_value": TODO}} for lbl in ("短期借款", "长期借款", "人工")},
+}]}
+
+
+def _fv_row(label, fv, *, mode="auto", binding_id=None, semantic="fair_value"):
+    meta = {"0": {"semantic": "closing_balance", "binding_id": f"八、81.{label}.closing_balance"},
+            "1": {"semantic": semantic, "binding_id": binding_id or f"八、81.{label}.{semantic}", "manual_value": None}}
+    return {"label": label, "values": [100.0, fv], "_cell_modes": {"0": "auto", "1": mode}, "_cell_meta": meta}
+
+
+async def _refill_fv(td, *, binding=FV_BINDING, held=None):
+    db = MagicMock()
+    db.flush, db.rollback = AsyncMock(), AsyncMock()
+    eng = DisclosureEngine(db)
+    note = MagicMock(spec=DisclosureNote)
+    note.note_section, note.content_type, note.table_data = "八、81", ContentType.table, td
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = [note]
+    db.execute = AsyncMock(return_value=result)
+    with (patch.object(eng, "_preload_data_for_notes", new_callable=AsyncMock),
+          patch("app.services.note_template_bindings_loader.get_binding_for_section", return_value=binding),
+          patch("app.services.note_source_resolvers.dispatch_resolver", new=AsyncMock(return_value=100.0)),
+          patch("app.services.note_formula_push_guard.PushOwnershipCache.cells",
+                new=AsyncMock(return_value=held or {})),
+          patch("sqlalchemy.orm.attributes.flag_modified")):
+        return await eng.refill_sections(uuid4(), 2025, ["八、81"], skip_manual=True)
+
+
+def _fv_table(*rows):
+    total = {"label": "合计", "is_total": True, "row_type": "total", "values": [200.0, 236.0], "_cell_modes": {},
+             "_cell_meta": {}}
+    return {"_tables": [{"name": "筹资活动产生的各项负债的变动情况", "headers": ["项目", "期末余额", "公允价值变动"],
+                         "rows": [*rows, total]}]}
+
+
+@pytest.mark.asyncio
+async def test_retired_binding_clears_auto_value_and_total_becomes_zero():
+    td = _fv_table(_fv_row("短期借款", 236.0), _fv_row("长期借款", 0.0))
+    report = await _refill_fv(td)
+    rows = td["_tables"][0]["rows"]
+    assert [r["values"][1] for r in rows[:2]] == [None, None], "本绑定写的自动值随公式撤掉而清空"
+    assert rows[0]["_cell_meta"]["1"]["unbound"] is True and "1" not in rows[0]["_cell_modes"]
+    assert rows[2]["values"] == [200.0, 0.0], "合计公式保留：明细全空 ⇒ 0（不是旧的 236，也不是空白）"
+    assert report.cells_updated == 2 and "八、81" in report.changed_sections
+
+
+@pytest.mark.asyncio
+async def test_retired_binding_leaves_blank_total_blank():
+    """合计原本空白（没算过）：清掉明细后不补 0 —— 否则一刷新所有空表合计都多一排 0。"""
+    td = _fv_table(_fv_row("短期借款", 236.0))
+    td["_tables"][0]["rows"][-1]["values"] = [100.0, None]
+    await _refill_fv(td)
+    assert td["_tables"][0]["rows"][0]["values"][1] is None
+    assert td["_tables"][0]["rows"][-1]["values"] == [100.0, None]
+
+
+@pytest.mark.asyncio
+async def test_retired_binding_keeps_manual_cell_and_total_sums_it():
+    td = _fv_table(_fv_row("短期借款", 236.0), _fv_row("人工", 5.0, mode="manual"))
+    await _refill_fv(td)
+    rows = td["_tables"][0]["rows"]
+    assert rows[1]["values"][1] == 5.0, "用户改过的格不动"
+    assert rows[2]["values"][1] == 5.0, "合计按剩下的明细重算"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["other_writer", "no_binding_row", "pushed", "formula", "moved_column"])
+async def test_retired_binding_does_not_clear_values_it_did_not_write(case):
+    row = _fv_row("短期借款", 236.0, binding_id="八、81.别处.fair_value" if case == "other_writer" else None)
+    td = _fv_table(row)
+    if case == "moved_column":
+        # 编辑器插列 / 移列只挪 values 与表头，按列下标存的元数据没跟着挪：这一列现在不是「公允价值变动」⇒ 不清
+        td["_tables"][0]["headers"] = ["项目", "期末余额", "其他"]
+    binding = {"tables": [{**FV_BINDING["tables"][0], "rows": {}}]} if case == "no_binding_row" else FV_BINDING
+    if case == "formula":
+        td["_formula_provenance"] = {"note:八、81!t0:0:1": {"applied_attempt": {"calculated_value": "236"}}}
+    held = {(0, 0, 1): object()} if case == "pushed" else None
+    await _refill_fv(td, binding=binding, held=held)
+    rows = td["_tables"][0]["rows"]
+    assert rows[0]["values"][1] == 236.0 and rows[1]["values"][1] == 236.0, case
+
+
 # ── 存量修复工具 ─────────────────────────────────────────────────────────────
 
 

@@ -2,20 +2,17 @@
  * useD6CrossSheet — D6 合同资产跨Sheet联动 computed 响应式链
  *
  * 所有跨sheet数据流通过 allResponses Map 的 computed 属性实现，不走API调用。
- * 核心联动链：D6-2→D6-1(原值聚合) / D6-3→D6-1(坏账聚合) / D6-8→D6-3(ECL参考)
- *            / D6-4→D6-1(AJE/RJE) / D6-1→附注 / D6-8→附注 / D6-3→附注
+ * 核心联动链：D6-2 / D6-3 → D6-1（审定表模型 `readD6AdjudicationModel`，原值 / 坏账 / 净值都从这一份派生）
+ *            / D6-8→D6-3(ECL参考) / D6-1→附注 / D6-8→附注 / D6-3→附注
  *
  * Spec: .kiro/specs/d6-contract-assets/
  * Task: 4.1
  * Requirements: 3.1, 3.2, 3.3, 3.4, 15.2, 15.3, 15.4, 16.2, 16.3, 27.1, 27.2, 27.3
  */
 import { computed, ref, type Ref, type ComputedRef } from 'vue'
-import {
-  parseNum,
-  calcSubtotal,
-  calcBlockTotal,
-  calcNetValue,
-} from './useD6FormulaEngine'
+import { parseNum, calcSubtotal } from './useD6FormulaEngine'
+import { readD6AdjudicationModel, type D6AdjudicationModel } from './d6AdjudicationModel'
+import { totalOf, type Totals } from './shared/classAdjudicationModel'
 import type { ChecklistResponse } from './useD6FormData'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -47,6 +44,9 @@ export interface DisclosureSourceData {
   block2Rows: Array<{ label: string; prior: number; current: number }>
   block3Rows: Array<{ label: string; prior: number; current: number }>
   blockTotals: BlockTotals
+  classificationRows: Array<{
+    label: string; endOriginal: number; endImpairment: number; priorOriginal: number; priorImpairment: number
+  }>
 }
 
 export interface EclDisclosureData {
@@ -56,7 +56,10 @@ export interface EclDisclosureData {
 }
 
 export interface ImpairmentChangeData {
-  rows: Array<{ item: string; provision: number; reversal: number; writeOff: number; otherIncrease: number; otherDecrease: number }>
+  rows: Array<{
+    itemName: string; priorAudited: number; provision: number; reversal: number; writeOff: number
+    otherIncrease: number; otherDecrease: number; endAudited: number
+  }>
   totals: { provision: number; reversal: number; writeOff: number; otherIncrease: number; otherDecrease: number }
 }
 
@@ -85,132 +88,53 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
 
   const crossSheetStatus = ref<'loaded' | 'loading' | 'error'>('loaded')
 
-  // ─── D6-2 → D6-1 按分类聚合原值 ────────────────────────────────────────
+  // ─── D6-1 审定表模型（单一来源）──────────────────────────────────────────
+  // 🔴 原先这里按 D6-2 / D6-3「审定」列各自聚合一遍，审定表页再在其上叠加审定表行上的调整 ⇒ 调整算两遍；
+  //    各区「减：列示于其他非流动资产」又读从来没人写的 `…-deduction-currentAudited` 键（恒 0）。现全部从审定表模型派生
+  //    （spec d5-d6-d7-formula-hub-linkage §5：未审 + 调整分列 SUMIF 明细、扣减行手工）。
 
-  const originalValueAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(() => {
-    const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-2-rows'))
-    const result: Record<string, { prior: number; current: number }> = {}
-
-    for (const row of rows) {
-      const type = row.contractType || '其他'
-      if (!result[type]) {
-        result[type] = { prior: 0, current: 0 }
-      }
-      result[type].prior += parseNum(row.priorAudited)
-      result[type].current += parseNum(row.endAudited)
-    }
-
-    return result
+  const adjudicationModel = computed<D6AdjudicationModel>(() => {
+    const map = allResponses.value
+    return readD6AdjudicationModel((id) => map.get(id)?.remark)
   })
 
-  // ─── D6-3 → D6-1 按分类聚合坏账准备 ───────────────────────────────────
+  const byKey = (rows: D6AdjudicationModel['gross']['rows']) => {
+    const out: Record<string, { prior: number; current: number }> = {}
+    for (const r of rows) out[r.rowKey] = { prior: r.prior.audited, current: r.current.audited }
+    return out
+  }
 
-  const impairmentAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(() => {
-    const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-3-rows'))
-    const result: Record<string, { prior: number; current: number }> = {}
+  /** D6-1 一、原值各行审定数（按合同类型） */
+  const originalValueAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(
+    () => byKey(adjudicationModel.value.gross.rows))
 
-    for (const row of rows) {
-      const category = row.category || 'single'
-      if (!result[category]) {
-        result[category] = { prior: 0, current: 0 }
-      }
-      result[category].prior += parseNum(row.priorAudited)
-      result[category].current += parseNum(row.endAudited)
-    }
+  /** D6-1 二、坏账准备各行审定数（按计提方式 single / group） */
+  const impairmentAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(
+    () => byKey(adjudicationModel.value.provision.rows))
 
-    return result
-  })
-
-  // ─── D6-1 三区块小计（原值/坏账/净值）───────────────────────────────────
+  // ─── D6-1 三区块小计（原值/坏账/净值，期末审定）────────────────────────────
 
   const blockTotals: ComputedRef<BlockTotals> = computed(() => {
-    const map = allResponses.value
-
-    // Block1: 原值
-    const b1Categories = Object.values(originalValueAggregation.value)
-    const b1Subtotal = calcSubtotal(b1Categories.map(c => c.current))
-    const b1Deduction = parseNum(map.get('D6-1-adj-block1-deduction-currentAudited')?.remark)
-    const b1Total = calcBlockTotal(b1Subtotal, b1Deduction)
-
-    // Block2: 坏账准备
-    const b2Categories = Object.values(impairmentAggregation.value)
-    const b2Subtotal = calcSubtotal(b2Categories.map(c => c.current))
-    const b2Deduction = parseNum(map.get('D6-1-adj-block2-deduction-currentAudited')?.remark)
-    const b2Total = calcBlockTotal(b2Subtotal, b2Deduction)
-
-    // Block3: 净值 = 原值 - 坏账
-    const b3Subtotal = calcNetValue(b1Subtotal, b2Subtotal)
-    const b3Deduction = calcNetValue(b1Deduction, b2Deduction)
-    const b3Total = calcNetValue(b1Total, b2Total)
-
+    const m = adjudicationModel.value
+    const pick = (subtotal: Totals, deduction: Totals, total: Totals) => ({
+      subtotal: subtotal.current.audited, deduction: deduction.current.audited, total: total.current.audited,
+    })
     return {
-      block1: { subtotal: b1Subtotal, deduction: b1Deduction, total: b1Total },
-      block2: { subtotal: b2Subtotal, deduction: b2Deduction, total: b2Total },
-      block3: { subtotal: b3Subtotal, deduction: b3Deduction, total: b3Total },
+      block1: pick(m.gross.subtotal, totalOf([m.gross.deduction]), m.gross.total),
+      block2: pick(m.provision.subtotal, totalOf([m.provision.deduction]), m.provision.total),
+      block3: pick(m.net.subtotal, m.net.deduction, m.net.total),
     }
   })
 
   // ─── 净值=原值-坏账（逐行+小计+非流动+合计）─────────────────────────────
 
   const netValueRows: ComputedRef<NetValueRow[]> = computed(() => {
-    const origAgg = originalValueAggregation.value
-    const impAgg = impairmentAggregation.value
-    const result: NetValueRow[] = []
-
-    // 动态行：按合同类型对齐
-    const allKeys = new Set([...Object.keys(origAgg), ...Object.keys(impAgg)])
-    for (const key of allKeys) {
-      const origPrior = origAgg[key]?.prior ?? 0
-      const origCurrent = origAgg[key]?.current ?? 0
-      const impPrior = impAgg[key]?.prior ?? 0
-      const impCurrent = impAgg[key]?.current ?? 0
-      result.push({
-        rowKey: key,
-        prior: calcNetValue(origPrior, impPrior),
-        current: calcNetValue(origCurrent, impCurrent),
-      })
-    }
-
-    // 小计行
-    const totals = blockTotals.value
-    result.push({
-      rowKey: 'subtotal',
-      prior: calcNetValue(
-        calcSubtotal(Object.values(origAgg).map(c => c.prior)),
-        calcSubtotal(Object.values(impAgg).map(c => c.prior)),
-      ),
-      current: totals.block3.subtotal,
-    })
-
-    // 非流动扣减行
-    const map = allResponses.value
-    const b1DedPrior = parseNum(map.get('D6-1-adj-block1-deduction-priorAudited')?.remark)
-    const b2DedPrior = parseNum(map.get('D6-1-adj-block2-deduction-priorAudited')?.remark)
-    const b1DedCurrent = parseNum(map.get('D6-1-adj-block1-deduction-currentAudited')?.remark)
-    const b2DedCurrent = parseNum(map.get('D6-1-adj-block2-deduction-currentAudited')?.remark)
-    result.push({
-      rowKey: 'deduction',
-      prior: calcNetValue(b1DedPrior, b2DedPrior),
-      current: calcNetValue(b1DedCurrent, b2DedCurrent),
-    })
-
-    // 合计行
-    result.push({
-      rowKey: 'total',
-      prior: calcNetValue(
-        calcBlockTotal(
-          calcSubtotal(Object.values(origAgg).map(c => c.prior)),
-          b1DedPrior,
-        ),
-        calcBlockTotal(
-          calcSubtotal(Object.values(impAgg).map(c => c.prior)),
-          b2DedPrior,
-        ),
-      ),
-      current: totals.block3.total,
-    })
-
-    return result
+    const net = adjudicationModel.value.net
+    const pc = (rowKey: string, t: Totals) => ({ rowKey, prior: t.prior.audited, current: t.current.audited })
+    return [
+      ...net.rows.map((r) => pc(r.rowKey, r)),
+      pc('subtotal', net.subtotal), pc('deduction', net.deduction), pc('total', net.total),
+    ]
   })
 
   // ─── D6-8 → D6-3 ECL应计提参考值 ──────────────────────────────────────
@@ -241,8 +165,7 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
   /** D6-8 ECL应计提 vs D6-3 账面减值余额差异告警 */
   const eclVsImpairmentDiff: ComputedRef<{ diff: number; isSignificant: boolean }> = computed(() => {
     const eclTotal = eclReferenceValues.value.total
-    const impCategories = Object.values(impairmentAggregation.value)
-    const impTotal = calcSubtotal(impCategories.map(c => c.current))
+    const impTotal = blockTotals.value.block2.subtotal
     const diff = eclTotal - impTotal
     // >1元视为重大差异
     const isSignificant = Math.abs(diff) > 1
@@ -258,16 +181,8 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
     return { prior: priorTotal, current: currentTotal }
   })
 
-  // ─── D6-4 → D6-1 AJE/RJE ─────────────────────────────────────────────
-
-  const adjustmentTotals: ComputedRef<{ ajeTotal: number; rjeTotal: number }> = computed(() => {
-    const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-4-rows'))
-
-    const ajeTotal = calcSubtotal(rows.map((r: any) => parseNum(r.debitAmount)))
-    const rjeTotal = calcSubtotal(rows.map((r: any) => parseNum(r.creditAmount)))
-
-    return { ajeTotal, rjeTotal }
-  })
+  // 🔴 原 `adjustmentTotals`（D6-4 借方合计当 AJE、贷方合计当 RJE）已删：D6-4 只是调整汇总表，D6-1 的调整取
+  //    D6-2 / D6-3 明细（已审批调整由公式管理带入），再汇总 D6-4 会重复计。
 
   // ─── 三区块交叉验证 ───────────────────────────────────────────────────
 
@@ -281,32 +196,25 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
   // ─── D6-1 → 附注 ─────────────────────────────────────────────────────
 
   const adjudicationForDisclosure: ComputedRef<DisclosureSourceData> = computed(() => {
-    const origAgg = originalValueAggregation.value
-    const impAgg = impairmentAggregation.value
-    const totals = blockTotals.value
-    const map = allResponses.value
-
-    const block1Rows = Object.entries(origAgg).map(([label, vals]) => ({
-      label,
-      prior: vals.prior,
-      current: vals.current,
-    }))
-
-    const block2Rows = Object.entries(impAgg).map(([label, vals]) => ({
-      label,
-      prior: vals.prior,
-      current: vals.current,
-    }))
-
-    // 净值行 = 原值 - 坏账
-    const allKeys = new Set([...Object.keys(origAgg), ...Object.keys(impAgg)])
-    const block3Rows = Array.from(allKeys).map(key => ({
-      label: key,
-      prior: calcNetValue(origAgg[key]?.prior ?? 0, impAgg[key]?.prior ?? 0),
-      current: calcNetValue(origAgg[key]?.current ?? 0, impAgg[key]?.current ?? 0),
-    }))
-
-    return { block1Rows, block2Rows, block3Rows, blockTotals: totals }
+    const m = adjudicationModel.value
+    const pc = (r: { label: string; prior: { audited: number }; current: { audited: number } }) =>
+      ({ label: r.label, prior: r.prior.audited, current: r.current.audited })
+    const provisionOf = (rowKey: string) => m.provision.rows.find((r) => r.rowKey === rowKey)
+    const grossOf = (rowKey: string) => m.gross.rows.find((r) => r.rowKey === rowKey)
+    return {
+      block1Rows: m.gross.rows.map(pc),
+      block2Rows: m.provision.rows.map(pc),
+      block3Rows: m.net.rows.map(pc),
+      blockTotals: blockTotals.value,
+      // 附注 (1) 合同资产情况：与 D6-1 三、净值同一行键对齐（原值行按合同类型、坏账行按计提方式，二者对不上时各自成行）
+      classificationRows: m.net.rows.map((r) => ({
+        label: r.label,
+        endOriginal: grossOf(r.rowKey)?.current.audited ?? 0,
+        endImpairment: provisionOf(r.rowKey)?.current.audited ?? 0,
+        priorOriginal: grossOf(r.rowKey)?.prior.audited ?? 0,
+        priorImpairment: provisionOf(r.rowKey)?.prior.audited ?? 0,
+      })),
+    }
   })
 
   // ─── D6-8 → 附注 ─────────────────────────────────────────────────────
@@ -344,9 +252,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
   const impairmentChangesForDisclosure: ComputedRef<ImpairmentChangeData> = computed(() => {
     const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-3-rows'))
 
+    // 审定口径：期初 = 期初审定、期末 = 期末审定；期末审计调整（补提 / 冲回）并入本期计提。
+    // 两版附注变动表都只有 计提 / 转回 / 核销 三列 ⇒ 其他增减与期初调整也并入计提，
+    // 使「期初 + 计提 − 转回 − 核销 = 期末」逐行成立（同 D2 国企变动表）
     const mapped = rows.map((r: any) => ({
-      item: r.itemName || '',
-      provision: parseNum(r.provision),
+      itemName: r.itemName || '',
+      priorAudited: parseNum(r.priorAudited),
+      endAudited: parseNum(r.endAudited),
+      provision: parseNum(r.provision) + parseNum(r.endAje) + parseNum(r.endRje)
+        + parseNum(r.otherIncrease) - parseNum(r.otherDecrease) - parseNum(r.priorAje) - parseNum(r.priorRje),
       reversal: parseNum(r.reversal),
       writeOff: parseNum(r.writeOff),
       otherIncrease: parseNum(r.otherIncrease),
@@ -374,7 +288,7 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
     eclReferenceValues,
     eclVsImpairmentDiff,
     nonCurrentTotal,
-    adjustmentTotals,
+    adjudicationModel,
     netValueValidation,
     adjudicationForDisclosure,
     eclForDisclosure,

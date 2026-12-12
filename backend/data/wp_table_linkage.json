@@ -10,9 +10,57 @@
       "audited_items": ["D1-adj-rows"]
     },
     {
+      "wp_code": "D2",
+      "_source": "前端 d2AdjudicationModel.readD2AdjudicationTotals（审定表 D2-1 读时由 D2-2 D2-detail-rows 按 creditRiskClassification SUMIF 现算、没有持久化的审定行；坏账 ← D2-3 D2-bd-*-rows 小计行）；后端移植于 formula_hub/d2_adjudication.py，夹具 d2_adjudication_parity.json 对拍；关联（formula_hub/linkage_d2.py）只写 D2-2 四表列（d2_detail_seed：按 1122 客户辅助余额逐户合并、手工优先，种子记录 D2-seed-meta），审定表不写、只记来源",
+      "handler": "d2_adjudication",
+      "detail_items": ["D2-detail-rows", "D2-bd-individual-rows", "D2-bd-aging-rows", "D2-bd-customer-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D3",
+      "_source": "前端 d3AdjudicationModel.readD3AdjudicationModel（审定表 D3-1 读时由 D3-2 D3-det-rows 按款项性质 SUMIF E/F/G/Q/R/S、按审定账龄求和现算，没有持久化的审定行）；后端移植于 formula_hub/d3_adjudication.py，夹具 d3_adjudication_parity.json 对拍；关联（formula_hub/linkage_d3.py）只写 D3-2（d3_detail_seed：按 2203 客户辅助余额逐户合并、手工优先，种子记录 D3-seed-meta；d3_adjustment_bringin：已审批 2203 调整 → 客户行期末账项 / 重分类调整），审定表不写、只记来源",
+      "handler": "d3_adjudication",
+      "detail_items": ["D3-det-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D4",
+      "_source": "前端 d4AdjudicationModel.readD4DetailAggregates（D4-1 主营 / 其他业务派生行读时由 D4-2 D4-2-rows 按产品、D4-3 D4-3-rows 按项目归并：本期未审 = 月份之和 N、审计调整 = O，上期 = Q / R）；后端移植于 formula_hub/d4_adjudication.py，夹具 d4_adjudication_parity.json 对拍；关联（formula_hub/linkage_d4.py）只写 D4-2 / D4-3（d4_detail_seed：6001 序时账贷方产品 × 月逐产品合并、手工优先，种子记录 D4-2-seed-meta；d4_adjustment_bringin：已审批 6001 → D4-2 审计调整、6051 → D4-3 账项调整），D4-1 不写、只记来源",
+      "handler": "d4_adjudication",
+      "detail_items": ["D4-2-rows", "D4-3-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D5",
+      "_source": "前端 d5AdjudicationModel.readD5AdjudicationModel（D5-1 应收票据 / 应收账款行读时由 D5-2 D5-2-rows 按类别 SUMIF C/D/E/L/M/N 现算，OCI 行期末 = 小计审定 − D5-4 公允价值合计）；后端移植于 formula_hub/d5_adjudication.py，夹具 d5_adjudication_parity.json 对拍；关联（formula_hub/linkage_d5.py）只写 D5-2（1124 辅助余额跟随、种子记录 D5-seed-meta；已审批 1124 调整 → 明细行期末账项 / 重分类调整），审定表不写、只记来源",
+      "handler": "d5_adjudication",
+      "detail_items": ["D5-2-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D6",
+      "_source": "前端 d6AdjudicationModel.readD6AdjudicationModel（D6-1 原值区按 D6-2 D6-2-rows 合同类型、坏账区按 D6-3 D6-3-rows 计提方式汇总，净值 = 原值 − 坏账）；后端移植于 formula_hub/d6_adjudication.py，夹具 d6_adjudication_parity.json 对拍；关联（formula_hub/linkage_d6.py）只写 D6-2 / D6-3（1141 辅助余额跟随、种子记录 D6-seed-meta；已审批 1141 → D6-2、1142 / 1231-05 → D6-3），审定表不写、只记来源",
+      "handler": "d6_adjudication",
+      "detail_items": ["D6-2-rows", "D6-3-rows"],
+      "audited_items": []
+    },
+    {
+      "wp_code": "D7",
+      "_source": "前端 d7AdjudicationModel.readD7AdjudicationModel（D7-1 按性质由 D7-2 D7-2-rows 按款项性质 SUMIF E/F/G/Q/R/S、按审定账龄求和现算）；后端移植于 formula_hub/d7_adjudication.py，夹具 d7_adjudication_parity.json 对拍；关联（formula_hub/linkage_d7.py）只写 D7-2（2205 辅助余额跟随、种子记录 D7-seed-meta；已审批 2205 调整 → 单位行期末账项 / 重分类调整）与 D7-4 试算表借贷合计，审定表不写、只记来源",
+      "handler": "d7_adjudication",
+      "detail_items": ["D7-2-rows"],
+      "audited_items": []
+    },
+    {
       "wp_code": "H1",
       "_source": "前端 useH1Adjudication（H1-1-cost/dep/impair-rows）+ useH1CrossSheet（H1-2-rows 字段）；分类归一同 h1CategoryClassify.normalizeFaCategory",
       "detail": {"item_id": "H1-2-rows", "group_field": "category", "normalizer": "fa_category"},
+      "adjustment_push": {"_doc": "已审批调整按分录行「类别」维度（资产类别）推到审定表行 AJE / RJE，缺行插行（formula_hub/adjustment_push.py）",
+                          "dim_label": "资产类别",
+                          "accounts": {"1601": {"item_id": "H1-1-cost-rows", "direction": "debit"},
+                                       "1602": {"item_id": "H1-1-dep-rows", "direction": "credit"},
+                                       "1603": {"item_id": "H1-1-impair-rows", "direction": "credit"}},
+                          "row_id_prefix": {"H1-1-cost-rows": "row-c-", "H1-1-dep-rows": "row-d-", "H1-1-impair-rows": "row-i-"}},
       "row_template": {"beginBalance": 0, "debit": 0, "credit": 0, "endBalance": 0, "unadjusted": 0,
                        "aje": 0, "rje": 0, "audited": 0, "isSubtotal": false, "isEditable": true},
       "empty_fields": ["beginBalance", "debit", "credit", "unadjusted", "aje", "rje"],
@@ -37,6 +85,12 @@
       "_source": "前端 useI1Adjudication（I1-adj-cost/amort/impair-rows，小计行存于行清单）+ fillFromDetail（I1-2-rows 字段与「未审带入」口径：期初 / 增加 / 减少 / 期末，未审数 = 期末）",
       "detail": {"item_id": "I1-2-rows", "group_field": "category", "group_fallback_fields": ["type"],
                  "group_default": "其他", "normalizer": "identity"},
+      "adjustment_push": {"_doc": "已审批调整按分录行「类别」维度（资产类别）推到审定表行 AJE / RJE，缺行插行（formula_hub/adjustment_push.py）",
+                          "dim_label": "资产类别",
+                          "accounts": {"1701": {"item_id": "I1-adj-cost-rows", "direction": "debit"},
+                                       "1702": {"item_id": "I1-adj-amort-rows", "direction": "credit"},
+                                       "1703": {"item_id": "I1-adj-impair-rows", "direction": "credit"}},
+                          "row_id_prefix": {"I1-adj-cost-rows": "row-c-", "I1-adj-amort-rows": "row-a-", "I1-adj-impair-rows": "row-i-"}},
       "row_template": {"beginBalance": 0, "increase": 0, "decrease": 0, "endBalance": 0, "unadjusted": 0,
                        "aje": 0, "rje": 0, "audited": 0, "isSubtotal": false, "isEditable": true},
       "empty_fields": ["beginBalance", "increase", "decrease", "unadjusted", "aje", "rje"],

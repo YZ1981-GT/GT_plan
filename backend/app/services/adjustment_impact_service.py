@@ -147,6 +147,45 @@ async def _load_report_line_mappings(
     return out
 
 
+#: 与报表行映射同范围；现金流量表补充资料 / 减值表的公式取期初期末差，不能按调整额直接加
+_MAPPED_REPORT_TYPES = ("balance_sheet", "income_statement")
+
+
+async def _formula_fallback_rows(
+    db: AsyncSession, project_id: UUID, account_codes: list[str]
+) -> dict[str, list[dict[str, Any]]]:
+    """没有已确认映射的科目：按项目有效报表公式找它进哪些行（报表实际就是这样算的）。
+
+    映射只在「生成建议」时建，之后新入试算表的科目（如 2205 / 6001）会一直显示「未映射」，
+    而审批后报表照公式变化 ⇒ 预览也按公式给出受影响行，``source='formula'`` 标明来源。
+    """
+    if not account_codes:
+        return {}
+    from app.services.report_line_code_resolver import load_project_line_indexes
+    from app.services.report_line_mapping_service import _get_project_applicable_standard
+
+    try:
+        # 保存点：读失败时回滚到这里，PG 上调用方事务不会停在 aborted
+        async with db.begin_nested():
+            standard = await _get_project_applicable_standard(project_id, db)
+            indexes = await load_project_line_indexes(db, project_id, standard)
+    except Exception as exc:  # noqa: BLE001  只读预览：取不到公式就按未映射显示
+        logger.warning("[preview_impact] load report formulas failed: %s", exc)
+        return {}
+    out: dict[str, list[dict[str, Any]]] = {}
+    for code in account_codes:
+        rows = [
+            {"report_type": rt, "row_code": row_code, "row_name": row_name,
+             "mapping_sign": "subtract" if sign < 0 else "add", "source": "formula"}
+            for rt, idx in indexes.items()
+            if rt in _MAPPED_REPORT_TYPES
+            for row_code, row_name, sign in idx.rows_for_account(code)
+        ]
+        if rows:
+            out[code] = rows
+    return out
+
+
 def _find_workpapers_for_accounts(account_codes: list[str]) -> list[str]:
     """从 wp_account_mapping.json 查找受影响底稿 wp_code 列表（去重 + 排序）。"""
     if not account_codes:
@@ -305,6 +344,8 @@ async def preview_impact(
     # ── Step 2: 并行加载方向 + 报表行映射 ──
     direction_map = await _load_account_directions(db, project_id, unique_codes, year)
     rlm_map = await _load_report_line_mappings(db, project_id, unique_codes)
+    rlm_map.update(await _formula_fallback_rows(
+        db, project_id, [c for c in unique_codes if c not in rlm_map]))
 
     # ── Step 3: 计算科目与每个 (report_type, row_code) 累计 delta ──
     row_acc: dict[tuple[str, str], dict[str, Any]] = {}

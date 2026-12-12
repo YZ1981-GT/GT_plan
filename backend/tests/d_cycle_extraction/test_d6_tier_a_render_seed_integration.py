@@ -43,6 +43,7 @@ from app.services.d_cycle_extraction.presets import (
     SOURCE_PRESET,
 )
 from tests.d_cycle_extraction._push_doubles import patch_effective_push
+from tests.d_cycle_extraction._tb_doubles import ZERO_TB_ROW, binds_provision_only
 
 _TB_ANCHOR = "D6-1-tb-amount"
 
@@ -86,6 +87,8 @@ class _FakeSession:
         if "related_party_registry" in s:
             return _FakeResult(rows=self.rp_rows)
         if "trial_balance" in s:
+            if binds_provision_only(stmt, params):  # D6 备抵（净额口径另查一次）：本夹具无数据
+                return _FakeResult(one=ZERO_TB_ROW, scalar=None, scalar_rows=[])
             return _FakeResult(one=self.tb_row)
         if "from projects" in s or "projects where" in s:
             return _FakeResult(one=self.project_row)

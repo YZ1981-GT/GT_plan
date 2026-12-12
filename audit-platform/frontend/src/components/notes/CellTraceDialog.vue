@@ -56,6 +56,14 @@
         </table>
       </template>
     </section>
+    <!-- 底稿披露表同步的格：底稿侧按同一口径记下的来源，可一路追到明细表 / 试算表（formula-hub §8.10） -->
+    <section v-if="syncOriginTarget" class="gt-cell-source" data-test="sync-origin">
+      <div class="gt-cell-source-final">
+        <span class="gt-cell-source-final__label">底稿取数</span>
+        <span class="gt-cell-source-final__detail">{{ sources?.sync_origin?.rule || sources?.sync_origin?.label }}</span>
+      </div>
+      <FormulaValueSourcePanel :project-id="projectId" :year="year" :target="syncOriginTarget" />
+    </section>
     <!-- S5 公式来源信封：显示 calculation_applied 与最终值状态 -->
     <!-- R1：失败原因、运行错误与逐项取数明细同报表侧口径展开（共用 utils/provenanceDisplay） -->
     <section v-if="sources?.formula_provenance" class="gt-cell-source gt-cell-source--provenance" data-test="formula-provenance">
@@ -251,6 +259,7 @@ import { api } from '@/services/apiProxy'
 import * as P from '@/services/apiPaths'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import OutputAttachmentLinks from '@/components/attachment/OutputAttachmentLinks.vue'
+import FormulaValueSourcePanel from '@/components/formula/panels/FormulaValueSourcePanel.vue'
 import { fetchCellSources, stepStatus, type CellSourceRef, type CellSourcesResult } from './cellSources'
 import {
   attemptErrorCode,
@@ -423,6 +432,11 @@ const provenanceRunError = computed(() => runErrorText({
   failedCount: sources.value?.formula_run?.failed_count,
 }, '格'))
 const provenanceInputs = computed(() => provenanceInputRows(provenanceAttempt.value))
+/** 投影格的底稿侧来源 → 统一来源面板的查询目标（没有记录时不显示） */
+const syncOriginTarget = computed(() => {
+  const origin = sources.value?.sync_origin
+  return origin?.key ? { domain: origin.domain || 'wp', key: origin.key, label: origin.label } : null
+})
 const provenanceHiddenInputs = computed(
   () => hiddenInputCount(provenanceAttempt.value, provenanceInputs.value.length))
 

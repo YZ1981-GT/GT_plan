@@ -254,17 +254,9 @@ def build_d4_segment_prefill(
 # ─── D4-6 指标预填（Requirement 8.1~8.3）─────────────────────────────────────
 # spec: four-table-extraction-entry-completion Phase 3 Task 16
 #
-# 从 trial_balance 取审定数 → 按公式计算每项指标的 current/prior。
-# 涉及非 TB 数据的指标（员工总数、原材料采购、折扣/折让/退货月度明细）留空不伪造。
-
-#: 指标 key → 所需标准码前缀 + 计算函数
-#: 每项返回 (current, prior) 或 None（数据不足）
-_INDICATOR_ACCOUNT_CODES = {
-    "1122": "1122",      # 应收账款
-    "6001": "6001",      # 主营业务收入
-    "4103": "4103",      # 净利润
-    "1231": "1231",      # 坏账准备
-}
+# 按公式计算每项指标的 current/prior（纯函数）；入参由 formula_hub.d4_analysis_follow.indicator_inputs 取
+# （render 预填与公式管理刷新同一套）。入参键：1122 应收账款 / 6001 主营业务收入 / 4103 净利润（利润表「净利润」行）/
+# 1231 坏账准备（应收账款的 1231-02）。涉及非 TB 数据的指标（员工总数、原材料采购、折扣/折让/退货月度明细）留空不伪造。
 
 
 def build_d4_indicator_prefill(
@@ -369,100 +361,6 @@ def build_d4_indicator_prefill(
     return result
 
 
-async def _fetch_indicator_tb_amounts(
-    db, project_id: str, year: int,
-) -> dict[str, float | None]:
-    """从 trial_balance 一次查询取 D4-6 指标所需全部科目的审定数。
-
-    改进：把 4 次逐科目 SQL 合为 1 次（按前缀 LIKE OR 组合 + GROUP BY 左前缀），
-    消除 N+1 查询（复盘修复项 1）。
-
-    Returns:
-        ``{"1122": float, "6001": float, ...}``；科目无数据则该键不出现。
-    """
-    codes = list(_INDICATOR_ACCOUNT_CODES.values())  # ["1122", "6001", "4103", "1231"]
-    if not codes:
-        return {}
-    try:
-        # 构建 OR 前缀条件
-        like_clauses = " OR ".join(
-            f"standard_account_code LIKE :p{i}" for i in range(len(codes))
-        )
-        params: dict = {
-            f"p{i}": f"{c}%" for i, c in enumerate(codes)
-        }
-        params["pid"] = str(project_id)
-        params["year"] = int(year or 0)
-
-        # CASE WHEN 按前缀分桶（取最短匹配前缀），SUM 各桶审定数
-        case_branches = " ".join(
-            f"WHEN standard_account_code LIKE :p{i} THEN :lbl{i}"
-            for i in range(len(codes))
-        )
-        for i, c in enumerate(codes):
-            params[f"lbl{i}"] = c
-
-        result = await db.execute(
-            sa.text(
-                f"SELECT CASE {case_branches} END AS prefix_key, "
-                f"COALESCE(SUM(audited_amount), 0) AS audited "
-                f"FROM trial_balance "
-                f"WHERE project_id = :pid AND year = :year AND is_deleted = false "
-                f"AND ({like_clauses}) "
-                f"GROUP BY prefix_key"
-            ),
-            params,
-        )
-        out: dict[str, float | None] = {}
-        for row in result.fetchall():
-            if row.prefix_key:
-                out[row.prefix_key] = float(row.audited)
-        return out
-    except Exception:  # noqa: BLE001 — fail-open
-        logger.warning(
-            "D4 render: indicator TB 批量取数失败 project=%s year=%s",
-            project_id, year,
-        )
-        try:
-            await db.rollback()
-        except Exception:  # noqa: BLE001
-            pass
-        return {}
-
-
-async def _fetch_total_assets(
-    db, project_id: str, year: int,
-) -> float | None:
-    """从 financial_report 取资产总计（BS-039 / 兼容 BS-021）。"""
-    try:
-        from app.models.audit_platform_models import FinancialReport, ReportType
-        row = await db.execute(
-            sa.select(FinancialReport.current_period_amount).where(
-                FinancialReport.project_id == project_id,
-                FinancialReport.year == year,
-                FinancialReport.report_type == ReportType.balance_sheet,
-                FinancialReport.row_code == "BS-039",
-                FinancialReport.is_deleted == sa.false(),
-            )
-        )
-        val = row.scalar_one_or_none()
-        if val is not None:
-            return float(val)
-        # 兼容旧 row_code
-        row = await db.execute(
-            sa.select(FinancialReport.current_period_amount).where(
-                FinancialReport.project_id == project_id,
-                FinancialReport.year == year,
-                FinancialReport.report_type == ReportType.balance_sheet,
-                FinancialReport.row_code == "BS-021",
-                FinancialReport.is_deleted == sa.false(),
-            )
-        )
-        val = row.scalar_one_or_none()
-        return float(val) if val is not None else None
-    except Exception:  # noqa: BLE001
-        logger.warning("D4 render: 资产总计查询失败 project=%s year=%s", project_id, year)
-        return None
 #: IPO / 舞弊组可见的适用性标签（project_classification.tags；前端 D4 同一组：IPO_BIZ_KEYWORDS + fraud_risk）。
 _IPO_GROUP_TAGS = ("ipo", "listed", "neeq", "restructuring", "fraud_risk")
 
@@ -722,18 +620,15 @@ async def render(ctx: RenderContext) -> dict | None:
 
             # ─── D4-6 指标预填（Phase 3 Task 16）─────────────────────────────
             try:
-                pid = str(ctx.project_id)
-                cur_year = int(ctx.year or 0)
-                prior_year = cur_year - 1 if cur_year > 0 else 0
+                # 与公式管理刷新同一套取数（formula_hub.d4_analysis_follow；spec d3-d4-formula-hub-linkage 续）：
+                # 原先 LIKE '1231%' 把全部坏账准备算进应收账款坏账比、4103 本年利润结转后恒 0、资产总计缺 BS-039 时退到
+                # BS-021（= 债权投资）
+                from app.services.formula_hub.d4_analysis_follow import compute_indicators, load_sources
 
-                tb_cur = await _fetch_indicator_tb_amounts(db, pid, cur_year)
-                tb_pri = await _fetch_indicator_tb_amounts(db, pid, prior_year) if prior_year > 0 else {}
-                assets_cur = await _fetch_total_assets(db, pid, cur_year)
-                assets_pri = await _fetch_total_assets(db, pid, prior_year) if prior_year > 0 else None
+                from uuid import UUID as _UUID
 
-                indicator_prefill = build_d4_indicator_prefill(
-                    tb_cur, tb_pri, assets_cur, assets_pri,
-                )
+                _d4_src = (await load_sources(db, _UUID(str(ctx.project_id)), int(ctx.year)) if ctx.year else None)
+                indicator_prefill = compute_indicators(_d4_src) if _d4_src is not None else {}
                 if indicator_prefill:
                     html_data["indicator_prefill"] = indicator_prefill
             except Exception as e:  # noqa: BLE001 — fail-open

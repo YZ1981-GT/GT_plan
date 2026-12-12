@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 """利润表归属行存量升级：默认只读逐行列出旧值 / 目标 / 动作，``--apply`` 经同步内核发布。
 
+🔴 2026-12-11 起共享库已由 ``unify_report_layout.py`` 按致同版归一，归属行已是目标（真库守卫
+``tests/formula_hub/test_report_attribution_rows_live_pg.py`` 按行名、排除版式别名行核对）；本工具按快照库行次定位，
+在归一过的库上行名不唯一 / 行次不符即退出 2、不写入。
+
 spec formula-hub-integrity-closure（需求 6.6，ADR-FHIC-23，决策项 X2）。四套准则利润表的归属行（国企两套 IS-074 / IS-075、
 上市两套 IS-051 / IS-052，共 8 行）在已有库里是首版 ``_generate_sum_formula`` 直写的 ``SUM_ROW`` 区间（区间含其他合计行，
 原文见 :data:`KNOWN_BAD`）。种子已按需求 6.1 写成显式公式，但种子加载不覆盖已有行 ⇒ 已有库只能经本工具发布。

@@ -478,7 +478,18 @@ describe('d2NoteSectionMap', () => {
     ])
     // 映射后仍正确标记合计行（is_total 用映射前的原始 label 判定）
     expect(rows[8]).toMatchObject({ label: '合 计', is_total: true, end_amount: 1170 })
-    expect(rows[6].is_total).toBeUndefined()
+    // 小计带小计行型（与附注模板「小 计」is_total 一致）：后端合计构成据此认出「合计 = 小计 − 减：坏账准备」，
+    // 漏标时同步重算把合计写成 小计 + 坏账准备（2026-12-09 安徽 八、5 = 650,427,062.83）
+    expect(rows[6]).toMatchObject({ label: '小 计', is_total: true, row_type: 'subtotal' })
+    expect(rows[7].is_total).toBeUndefined()
+  })
+
+  it('金额列按分取整（逐行求和的浮点尾数不进附注），比例列不动', () => {
+    const s = agingSnap()
+    s.agingRows[0] = { ...s.agingRows[0], endAmount: 510369332.3699999, priorAmount: 0.1 + 0.2 }
+    const p = buildD2SyncPayload('soe', 'wp-2', null, s)
+    const rows = p.sub_table_data[D2_TABLE_NAMES.soe.aging] as any[]
+    expect(rows[0]).toMatchObject({ end_amount: 510369332.37, prior_amount: 0.3 })
   })
 
   it('R6 上市账龄行首档不带（含1年），其余同披露口径', () => {

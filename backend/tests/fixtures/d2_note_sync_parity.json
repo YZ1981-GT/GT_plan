@@ -1,0 +1,3882 @@
+{
+  "_comment": "vitest d2NoteSyncParity.spec.ts 经 d2HeadlessProvider 真实路径生成；pytest tests/formula_hub/test_d2_note_sync_parity.py 双向比对",
+  "cases": [
+    {
+      "name": "soe_five_year_derived",
+      "variant": "soe",
+      "preset": "FIVE_YEAR",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"within1\":300.25},\"agingPrior\":{\"within1\":150,\"y1to2\":50}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"y1to2\":50},\"agingPrior\":{}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"within1\":600.05,\"y2to3\":100.05},\"agingPrior\":{\"within1\":500,\"y3to4\":50}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"within1\":120},\"agingPrior\":{\"within1\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"y4to5\":3.3,\"over5\":30},\"agingPrior\":{}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{},\"agingPrior\":{}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"over5\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"within1\":10}}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":20,\"currentAudited\":35.5,\"currentProvision\":15.5,\"currentReversal\":0,\"currentWriteOff\":0,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0},{\"rowId\":\"s1\",\"isSubRow\":true,\"label\":\"甲医院\",\"priorAudited\":20,\"currentAudited\":35.5},{\"rowId\":\"s2\",\"isSubRow\":true,\"label\":\"零户\",\"priorAudited\":0,\"currentAudited\":0}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":25,\"currentAudited\":41,\"currentProvision\":19,\"currentReversal\":0,\"currentWriteOff\":3,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0}]",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":5,\"currentAudited\":12,\"currentProvision\":8,\"currentReversal\":1,\"currentWriteOff\":0,\"currentOtherIncrease\":2,\"currentOtherDecrease\":2}]",
+        "D2-writeoff-writeoff-rows": "[{\"rowId\":\"w1\",\"debtorName\":\"乙医院\",\"receivableType\":\"货款\",\"amount\":3,\"reason\":\"注销\",\"approvalDoc\":\"董事会\",\"isRelatedParty\":\"否\"}]",
+        "D2-writeoff-reversal-rows": "[{\"rowId\":\"v1\",\"debtorName\":\"丙诊所\",\"amount\":1,\"reason\":\"回款\",\"recoveryMethod\":\"转账\",\"originalBasis\":\"组合\",\"cumulativeProvision\":4}]"
+      },
+      "segments": [
+        [
+          "within1",
+          "1年以内",
+          0
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "y2to3",
+          "2-3年",
+          731
+        ],
+        [
+          "y3to4",
+          "3-4年",
+          1096
+        ],
+        [
+          "y4to5",
+          "4-5年",
+          1461
+        ],
+        [
+          "over5",
+          "5年以上",
+          1826
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "（1）按账龄披露应收账款": [
+            {
+              "label": "1年以内（含1年）",
+              "end_amount": 1840.3,
+              "prior_amount": 750
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 50,
+              "prior_amount": 50
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 100.05,
+              "prior_amount": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 0,
+              "prior_amount": 50
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 3.3,
+              "prior_amount": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 30,
+              "prior_amount": 400
+            },
+            {
+              "label": "小 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 88.5,
+              "prior_amount": 50
+            },
+            {
+              "label": "合 计",
+              "end_amount": 1935.15,
+              "prior_amount": 1200,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "carrying_value": 314.75
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 41,
+              "loss_rate": 2.639371700785374,
+              "carrying_value": 1512.4
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 12,
+              "loss_rate": 10,
+              "carrying_value": 108
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 88.5,
+              "loss_rate": 4.3732858942999036,
+              "carrying_value": 1935.15,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 16,
+              "provision": 20,
+              "loss_rate": 10,
+              "carrying_value": 180
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 960,
+              "ratio": 76.8,
+              "provision": 25,
+              "loss_rate": 2.604166666666667,
+              "carrying_value": 935
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 7.199999999999999,
+              "provision": 5,
+              "loss_rate": 5.555555555555555,
+              "carrying_value": 85
+            },
+            {
+              "label": "合 计",
+              "book_amount": 1250,
+              "ratio": 100,
+              "provision": 50,
+              "loss_rate": 4,
+              "carrying_value": 1200,
+              "is_total": true
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "label": "甲医院",
+              "end_amount": 350.25,
+              "provision": 35.5,
+              "aging": "",
+              "loss_rate": 10.135617416131334
+            },
+            {
+              "label": "零户",
+              "end_amount": 0,
+              "provision": 0,
+              "aging": "",
+              "loss_rate": 0
+            },
+            {
+              "label": "合 计",
+              "end_amount": 350.25,
+              "provision": 35.5,
+              "aging": "",
+              "loss_rate": 10.135617416131334,
+              "is_total": true
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "label": "合 计",
+              "end_amount": 0,
+              "end_rate": 0,
+              "end_provision": 0,
+              "prior_amount": 0,
+              "prior_rate": 0,
+              "prior_provision": 0,
+              "is_total": true
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "按单项计提坏账准备",
+              "prior_amount": 20,
+              "provision_amount": 15.5,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 35.5
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "prior_amount": 25,
+              "provision_amount": 19,
+              "reversal_amount": 0,
+              "writeoff_amount": 3,
+              "end_amount": 41
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "prior_amount": 5,
+              "provision_amount": 8,
+              "reversal_amount": 1,
+              "writeoff_amount": 0,
+              "end_amount": 12
+            },
+            {
+              "label": "合 计",
+              "prior_amount": 50,
+              "provision_amount": 42.5,
+              "reversal_amount": 1,
+              "writeoff_amount": 3,
+              "end_amount": 88.5,
+              "is_total": true
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "label": "丙诊所",
+              "amount": 1,
+              "cumulative_provision": 4,
+              "reason_method": "回款；转账"
+            },
+            {
+              "label": "合 计",
+              "amount": 1,
+              "cumulative_provision": 4,
+              "reason_method": "",
+              "is_total": true
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "label": "乙医院",
+              "nature": "货款",
+              "amount": 3,
+              "reason": "注销",
+              "procedure": "董事会",
+              "related": "否"
+            },
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 3,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "label": "乙医院",
+              "ar_amount": 700.1,
+              "ratio": 34.59590344180071,
+              "provision": 0
+            },
+            {
+              "label": "己公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "戊公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "甲医院",
+              "ar_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5
+            },
+            {
+              "label": "丙诊所",
+              "ar_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 1990.35,
+              "ratio": 98.35445852790748,
+              "provision": 35.5,
+              "is_total": true
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "label": "合 计",
+              "amount": 0,
+              "gain_loss": 0,
+              "is_total": true
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "label": "资产：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "资产小计",
+              "amount": 0,
+              "is_total": true
+            },
+            {
+              "label": "负债：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "负债小计",
+              "amount": 0,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "（1）按账龄披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "aging",
+              "format": "text"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_rate",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision_amount",
+              "format": "amount"
+            },
+            {
+              "key": "reversal_amount",
+              "format": "amount"
+            },
+            {
+              "key": "writeoff_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "cumulative_provision",
+              "format": "amount"
+            },
+            {
+              "key": "reason_method",
+              "format": "text"
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "listed_three_year_overrides_and_user_top5",
+      "variant": "listed",
+      "preset": "THREE_YEAR",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"within1\":300.25},\"agingPrior\":{\"within1\":150,\"y1to2\":50}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"y1to2\":50},\"agingPrior\":{}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"within1\":600.05,\"y2to3\":100.05},\"agingPrior\":{\"within1\":500,\"y3to4\":50}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"within1\":120},\"agingPrior\":{\"within1\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"y4to5\":3.3,\"over5\":30},\"agingPrior\":{}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{},\"agingPrior\":{}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"over5\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"within1\":10}}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":20,\"currentAudited\":35.5,\"currentProvision\":15.5,\"currentReversal\":0,\"currentWriteOff\":0,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0},{\"rowId\":\"s1\",\"isSubRow\":true,\"label\":\"甲医院\",\"priorAudited\":20,\"currentAudited\":35.5},{\"rowId\":\"s2\",\"isSubRow\":true,\"label\":\"零户\",\"priorAudited\":0,\"currentAudited\":0}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":25,\"currentAudited\":41,\"currentProvision\":19,\"currentReversal\":0,\"currentWriteOff\":3,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0}]",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":5,\"currentAudited\":12,\"currentProvision\":8,\"currentReversal\":1,\"currentWriteOff\":0,\"currentOtherIncrease\":2,\"currentOtherDecrease\":2}]",
+        "D2-writeoff-writeoff-rows": "[{\"rowId\":\"w1\",\"debtorName\":\"乙医院\",\"receivableType\":\"货款\",\"amount\":3,\"reason\":\"注销\",\"approvalDoc\":\"董事会\",\"isRelatedParty\":\"否\"}]",
+        "D2-writeoff-reversal-rows": "[{\"rowId\":\"v1\",\"debtorName\":\"丙诊所\",\"amount\":1,\"reason\":\"回款\",\"recoveryMethod\":\"转账\",\"originalBasis\":\"组合\",\"cumulativeProvision\":4}]",
+        "D2-disc-listed-overrides": "{\"aging:end:within1\":1000,\"classWide:prior:aging:book\":555,\"movement:transfer\":2,\"aging:prior:__badDebt\":40.5,\"writeoff:amount\":9}",
+        "D2-disc-listed-top5-rows": "[{\"rowId\":\"t1\",\"companyName\":\"录入户\",\"arAmount\":88,\"contractAssetAmount\":2,\"provision\":1}]"
+      },
+      "segments": [
+        [
+          "within1",
+          "1年以内",
+          0
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "y2to3",
+          "2-3年",
+          731
+        ],
+        [
+          "over3",
+          "3年以上",
+          1096
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "按账龄披露": [
+            {
+              "label": "1年以内",
+              "end_amount": 1000,
+              "prior_amount": 750
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 50,
+              "prior_amount": 50
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 100.05,
+              "prior_amount": 0
+            },
+            {
+              "label": "3年以上",
+              "end_amount": 0,
+              "prior_amount": 0
+            },
+            {
+              "label": "小 计",
+              "end_amount": 1150.05,
+              "prior_amount": 800,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 88.5,
+              "prior_amount": 40.5
+            },
+            {
+              "label": "合 计",
+              "end_amount": 1061.55,
+              "prior_amount": 759.5,
+              "is_total": true
+            }
+          ],
+          "按坏账计提方法分类披露": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "carrying_value": 314.75
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 41,
+              "loss_rate": 2.639371700785374,
+              "carrying_value": 1512.4
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 12,
+              "loss_rate": 10,
+              "carrying_value": 108
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 88.5,
+              "loss_rate": 4.3732858942999036,
+              "carrying_value": 1935.15,
+              "is_total": true
+            }
+          ],
+          "按坏账计提方法分类披露（续：上年年末余额）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 23.668639053254438,
+              "provision": 20,
+              "loss_rate": 10,
+              "carrying_value": 180
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 555,
+              "ratio": 65.68047337278107,
+              "provision": 25,
+              "loss_rate": 4.504504504504505,
+              "carrying_value": 530
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 10.650887573964498,
+              "provision": 5,
+              "loss_rate": 5.555555555555555,
+              "carrying_value": 85
+            },
+            {
+              "label": "合 计",
+              "book_amount": 845,
+              "ratio": 100,
+              "provision": 50,
+              "loss_rate": 5.9171597633136095,
+              "carrying_value": 795,
+              "is_total": true
+            }
+          ],
+          "按单项计提坏账准备的应收账款": [
+            {
+              "label": "甲医院",
+              "book_amount": 350.25,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "basis": ""
+            },
+            {
+              "label": "零户",
+              "book_amount": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "basis": ""
+            },
+            {
+              "label": "合 计",
+              "book_amount": 350.25,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "basis": "/",
+              "is_total": true
+            }
+          ],
+          "按单项计提坏账准备的应收账款（续：上年年末余额）": [
+            {
+              "label": "甲医院",
+              "book_amount": 200,
+              "provision": 20,
+              "loss_rate": 10,
+              "basis": ""
+            },
+            {
+              "label": "零户",
+              "book_amount": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "basis": ""
+            },
+            {
+              "label": "合 计",
+              "book_amount": 200,
+              "provision": 20,
+              "loss_rate": 10,
+              "basis": "/",
+              "is_total": true
+            }
+          ],
+          "本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "上年年末余额",
+              "amount": 40.5
+            },
+            {
+              "label": "本期计提",
+              "amount": 42.5
+            },
+            {
+              "label": "本期收回或转回",
+              "amount": 1
+            },
+            {
+              "label": "本期核销",
+              "amount": 3
+            },
+            {
+              "label": "本期转销",
+              "amount": 2
+            },
+            {
+              "label": "其他",
+              "amount": 0
+            },
+            {
+              "label": "期末余额",
+              "amount": 77,
+              "is_total": true
+            }
+          ],
+          "转回或收回金额重要的坏账准备": [
+            {
+              "label": "丙诊所",
+              "reversal_reason": "回款",
+              "recovery_method": "转账",
+              "original_basis": "组合",
+              "amount": 1
+            },
+            {
+              "label": "合 计",
+              "reversal_reason": "",
+              "recovery_method": "",
+              "original_basis": "",
+              "amount": 1,
+              "is_total": true
+            }
+          ],
+          "本期实际核销的应收账款情况": [
+            {
+              "label": "实际核销的应收账款",
+              "amount": 9
+            }
+          ],
+          "重要的应收账款核销情况（逐项披露）": [
+            {
+              "label": "乙医院",
+              "nature": "货款",
+              "amount": 3,
+              "reason": "注销",
+              "procedure": "董事会",
+              "related": "否"
+            },
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 3,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "按欠款方归集的应收账款和合同资产期末余额前五名单位情况": [
+            {
+              "label": "录入户",
+              "ar_amount": 88,
+              "contract_asset_amount": 2,
+              "total_amount": 90,
+              "ratio": 4.4474093840338,
+              "provision": 1
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 88,
+              "contract_asset_amount": 2,
+              "total_amount": 90,
+              "ratio": 4.4474093840338,
+              "provision": 1,
+              "is_total": true
+            }
+          ],
+          "因金融资产转移而终止确认的应收账款情况": [
+            {
+              "label": "合 计",
+              "transfer_method": "",
+              "amount": 0,
+              "gain_loss": 0,
+              "is_total": true
+            }
+          ],
+          "转移应收账款且继续涉入形成的资产、负债的金额": [
+            {
+              "label": "合 计",
+              "transfer_method": "",
+              "asset_amount": 0,
+              "liability_amount": 0,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "按账龄披露": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "按坏账计提方法分类披露": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "按坏账计提方法分类披露（续：上年年末余额）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "按单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "basis",
+              "format": "text"
+            }
+          ],
+          "按单项计提坏账准备的应收账款（续：上年年末余额）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "basis",
+              "format": "text"
+            }
+          ],
+          "本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "转回或收回金额重要的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "reversal_reason",
+              "format": "text"
+            },
+            {
+              "key": "recovery_method",
+              "format": "text"
+            },
+            {
+              "key": "original_basis",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "本期实际核销的应收账款情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "重要的应收账款核销情况（逐项披露）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "按欠款方归集的应收账款和合同资产期末余额前五名单位情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "contract_asset_amount",
+              "format": "amount"
+            },
+            {
+              "key": "total_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "因金融资产转移而终止确认的应收账款情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "transfer_method",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "转移应收账款且继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "transfer_method",
+              "format": "text"
+            },
+            {
+              "key": "asset_amount",
+              "format": "amount"
+            },
+            {
+              "key": "liability_amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "soe_user_rows_and_top10",
+      "variant": "soe",
+      "preset": "FIVE_YEAR",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"within1\":300.25},\"agingPrior\":{\"within1\":150,\"y1to2\":50}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"y1to2\":50},\"agingPrior\":{}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"within1\":600.05,\"y2to3\":100.05},\"agingPrior\":{\"within1\":500,\"y3to4\":50}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"within1\":120},\"agingPrior\":{\"within1\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"y4to5\":3.3,\"over5\":30},\"agingPrior\":{}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{},\"agingPrior\":{}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"over5\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"within1\":10}}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":20,\"currentAudited\":35.5,\"currentProvision\":15.5,\"currentReversal\":0,\"currentWriteOff\":0,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0},{\"rowId\":\"s1\",\"isSubRow\":true,\"label\":\"甲医院\",\"priorAudited\":20,\"currentAudited\":35.5},{\"rowId\":\"s2\",\"isSubRow\":true,\"label\":\"零户\",\"priorAudited\":0,\"currentAudited\":0}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":25,\"currentAudited\":41,\"currentProvision\":19,\"currentReversal\":0,\"currentWriteOff\":3,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0}]",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":5,\"currentAudited\":12,\"currentProvision\":8,\"currentReversal\":1,\"currentWriteOff\":0,\"currentOtherIncrease\":2,\"currentOtherDecrease\":2}]",
+        "D2-writeoff-writeoff-rows": "[{\"rowId\":\"w1\",\"debtorName\":\"乙医院\",\"receivableType\":\"货款\",\"amount\":3,\"reason\":\"注销\",\"approvalDoc\":\"董事会\",\"isRelatedParty\":\"否\"}]",
+        "D2-writeoff-reversal-rows": "[{\"rowId\":\"v1\",\"debtorName\":\"丙诊所\",\"amount\":1,\"reason\":\"回款\",\"recoveryMethod\":\"转账\",\"originalBasis\":\"组合\",\"cumulativeProvision\":4}]",
+        "D2-analysis-top10": "[{\"customerName\":\"前十甲\",\"endBalance\":90},{\"customerName\":\"前十乙\",\"endBalance\":120}]",
+        "D2-disc-soe-individual-rows": "[{\"rowId\":\"u1\",\"name\":\"录入单项\",\"endAmount\":66,\"priorAmount\":0,\"provision\":6,\"priorProvision\":0,\"aging\":\"1年以内\",\"basis\":\"诉讼\"}]",
+        "D2-disc-soe-overrides": "{\"movementCat:writeoff:aging\":4,\"classWide:current:individual:prov\":30}"
+      },
+      "segments": [
+        [
+          "within1",
+          "1年以内",
+          0
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "y2to3",
+          "2-3年",
+          731
+        ],
+        [
+          "y3to4",
+          "3-4年",
+          1096
+        ],
+        [
+          "y4to5",
+          "4-5年",
+          1461
+        ],
+        [
+          "over5",
+          "5年以上",
+          1826
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "（1）按账龄披露应收账款": [
+            {
+              "label": "1年以内（含1年）",
+              "end_amount": 1840.3,
+              "prior_amount": 750
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 50,
+              "prior_amount": 50
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 100.05,
+              "prior_amount": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 0,
+              "prior_amount": 50
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 3.3,
+              "prior_amount": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 30,
+              "prior_amount": 400
+            },
+            {
+              "label": "小 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 88.5,
+              "prior_amount": 50
+            },
+            {
+              "label": "合 计",
+              "end_amount": 1935.15,
+              "prior_amount": 1200,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 30,
+              "loss_rate": 8.565310492505352,
+              "carrying_value": 320.25
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 66,
+              "ratio": 3.2614335482914534,
+              "provision": 6,
+              "loss_rate": 9.090909090909092,
+              "carrying_value": 60
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 41,
+              "loss_rate": 2.639371700785374,
+              "carrying_value": 1512.4
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 12,
+              "loss_rate": 10,
+              "carrying_value": 108
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 83,
+              "loss_rate": 4.101499765275616,
+              "carrying_value": 1940.65,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 16,
+              "provision": 20,
+              "loss_rate": 10,
+              "carrying_value": 180
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 0,
+              "ratio": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 960,
+              "ratio": 76.8,
+              "provision": 25,
+              "loss_rate": 2.604166666666667,
+              "carrying_value": 935
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 7.199999999999999,
+              "provision": 5,
+              "loss_rate": 5.555555555555555,
+              "carrying_value": 85
+            },
+            {
+              "label": "合 计",
+              "book_amount": 1250,
+              "ratio": 100,
+              "provision": 50,
+              "loss_rate": 4,
+              "carrying_value": 1200,
+              "is_total": true
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "label": "录入单项",
+              "end_amount": 66,
+              "provision": 6,
+              "aging": "1年以内",
+              "loss_rate": 9.090909090909092
+            },
+            {
+              "label": "合 计",
+              "end_amount": 66,
+              "provision": 6,
+              "aging": "",
+              "loss_rate": 9.090909090909092,
+              "is_total": true
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "label": "合 计",
+              "end_amount": 0,
+              "end_rate": 0,
+              "end_provision": 0,
+              "prior_amount": 0,
+              "prior_rate": 0,
+              "prior_provision": 0,
+              "is_total": true
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "按单项计提坏账准备",
+              "prior_amount": 20,
+              "provision_amount": 15.5,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 35.5
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "prior_amount": 25,
+              "provision_amount": 19,
+              "reversal_amount": 0,
+              "writeoff_amount": 4,
+              "end_amount": 41
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "prior_amount": 5,
+              "provision_amount": 8,
+              "reversal_amount": 1,
+              "writeoff_amount": 0,
+              "end_amount": 12
+            },
+            {
+              "label": "合 计",
+              "prior_amount": 50,
+              "provision_amount": 42.5,
+              "reversal_amount": 1,
+              "writeoff_amount": 4,
+              "end_amount": 88.5,
+              "is_total": true
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "label": "丙诊所",
+              "amount": 1,
+              "cumulative_provision": 4,
+              "reason_method": "回款；转账"
+            },
+            {
+              "label": "合 计",
+              "amount": 1,
+              "cumulative_provision": 4,
+              "reason_method": "",
+              "is_total": true
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "label": "乙医院",
+              "nature": "货款",
+              "amount": 3,
+              "reason": "注销",
+              "procedure": "董事会",
+              "related": "否"
+            },
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 3,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "label": "前十乙",
+              "ar_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0
+            },
+            {
+              "label": "前十甲",
+              "ar_amount": 90,
+              "ratio": 4.4474093840338,
+              "provision": 0
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 210,
+              "ratio": 10.377288562745534,
+              "provision": 0,
+              "is_total": true
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "label": "合 计",
+              "amount": 0,
+              "gain_loss": 0,
+              "is_total": true
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "label": "资产：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "资产小计",
+              "amount": 0,
+              "is_total": true
+            },
+            {
+              "label": "负债：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "负债小计",
+              "amount": 0,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "（1）按账龄披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "aging",
+              "format": "text"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_rate",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision_amount",
+              "format": "amount"
+            },
+            {
+              "key": "reversal_amount",
+              "format": "amount"
+            },
+            {
+              "key": "writeoff_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "cumulative_provision",
+              "format": "amount"
+            },
+            {
+              "key": "reason_method",
+              "format": "text"
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "soe_detail_only",
+      "variant": "soe",
+      "preset": "FIVE_YEAR",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"within1\":300.25},\"agingPrior\":{\"within1\":150,\"y1to2\":50}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"y1to2\":50},\"agingPrior\":{}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"within1\":600.05,\"y2to3\":100.05},\"agingPrior\":{\"within1\":500,\"y3to4\":50}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"within1\":120},\"agingPrior\":{\"within1\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"y4to5\":3.3,\"over5\":30},\"agingPrior\":{}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{},\"agingPrior\":{}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"over5\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"within1\":10}}]"
+      },
+      "segments": [
+        [
+          "within1",
+          "1年以内",
+          0
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "y2to3",
+          "2-3年",
+          731
+        ],
+        [
+          "y3to4",
+          "3-4年",
+          1096
+        ],
+        [
+          "y4to5",
+          "4-5年",
+          1461
+        ],
+        [
+          "over5",
+          "5年以上",
+          1826
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "（1）按账龄披露应收账款": [
+            {
+              "label": "1年以内（含1年）",
+              "end_amount": 1840.3,
+              "prior_amount": 750
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 50,
+              "prior_amount": 50
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 100.05,
+              "prior_amount": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 0,
+              "prior_amount": 50
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 3.3,
+              "prior_amount": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 30,
+              "prior_amount": 400
+            },
+            {
+              "label": "小 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 0,
+              "prior_amount": 0
+            },
+            {
+              "label": "合 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 350.25
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 1553.4
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 120
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 2023.65,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 16,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 200
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 960,
+              "ratio": 76.8,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 960
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 7.199999999999999,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 90
+            },
+            {
+              "label": "合 计",
+              "book_amount": 1250,
+              "ratio": 100,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 1250,
+              "is_total": true
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "label": "合 计",
+              "end_amount": 0,
+              "provision": 0,
+              "aging": "",
+              "loss_rate": 0,
+              "is_total": true
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "label": "合 计",
+              "end_amount": 0,
+              "end_rate": 0,
+              "end_provision": 0,
+              "prior_amount": 0,
+              "prior_rate": 0,
+              "prior_provision": 0,
+              "is_total": true
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "按单项计提坏账准备",
+              "prior_amount": 0,
+              "provision_amount": 0,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "prior_amount": 0,
+              "provision_amount": 0,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 0
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "prior_amount": 0,
+              "provision_amount": 0,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 0
+            },
+            {
+              "label": "合 计",
+              "prior_amount": 0,
+              "provision_amount": 0,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 0,
+              "is_total": true
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "label": "合 计",
+              "amount": 0,
+              "cumulative_provision": 0,
+              "reason_method": "",
+              "is_total": true
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 0,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "label": "乙医院",
+              "ar_amount": 700.1,
+              "ratio": 34.59590344180071,
+              "provision": 0
+            },
+            {
+              "label": "己公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "戊公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "甲医院",
+              "ar_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 0
+            },
+            {
+              "label": "丙诊所",
+              "ar_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 1990.35,
+              "ratio": 98.35445852790748,
+              "provision": 0,
+              "is_total": true
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "label": "合 计",
+              "amount": 0,
+              "gain_loss": 0,
+              "is_total": true
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "label": "资产：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "资产小计",
+              "amount": 0,
+              "is_total": true
+            },
+            {
+              "label": "负债：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "负债小计",
+              "amount": 0,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "（1）按账龄披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "aging",
+              "format": "text"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_rate",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision_amount",
+              "format": "amount"
+            },
+            {
+              "key": "reversal_amount",
+              "format": "amount"
+            },
+            {
+              "key": "writeoff_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "cumulative_provision",
+              "format": "amount"
+            },
+            {
+              "key": "reason_method",
+              "format": "text"
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "soe_custom_within1_split_and_manual_tables",
+      "variant": "soe",
+      "preset": "CUSTOM",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"m0to6\":300.25},\"agingPrior\":{\"m6to12\":200}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"m0to6\":25,\"m6to12\":15,\"over2\":10},\"agingPrior\":{\"m6to12\":0}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"m0to6\":700.1},\"agingPrior\":{\"m6to12\":550}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"m0to6\":60,\"m6to12\":36,\"over2\":24},\"agingPrior\":{\"m6to12\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"m0to6\":33.3},\"agingPrior\":{\"m6to12\":0}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{\"m0to6\":0,\"m6to12\":0,\"over2\":0},\"agingPrior\":{\"m6to12\":0}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"m0to6\":410},\"agingPrior\":{\"m6to12\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"m0to6\":205,\"m6to12\":123,\"over2\":82},\"agingPrior\":{\"m6to12\":10}}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":20,\"currentAudited\":35.5,\"currentProvision\":15.5,\"currentReversal\":0,\"currentWriteOff\":0,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0},{\"rowId\":\"s1\",\"isSubRow\":true,\"label\":\"甲医院\",\"priorAudited\":20,\"currentAudited\":35.5},{\"rowId\":\"s2\",\"isSubRow\":true,\"label\":\"零户\",\"priorAudited\":0,\"currentAudited\":0}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":25,\"currentAudited\":41,\"currentProvision\":19,\"currentReversal\":0,\"currentWriteOff\":3,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0}]",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":5,\"currentAudited\":12,\"currentProvision\":8,\"currentReversal\":1,\"currentWriteOff\":0,\"currentOtherIncrease\":2,\"currentOtherDecrease\":2}]",
+        "D2-writeoff-writeoff-rows": "[{\"rowId\":\"w1\",\"debtorName\":\"乙医院\",\"receivableType\":\"货款\",\"amount\":3,\"reason\":\"注销\",\"approvalDoc\":\"董事会\",\"isRelatedParty\":\"否\"}]",
+        "D2-writeoff-reversal-rows": "[{\"rowId\":\"v1\",\"debtorName\":\"丙诊所\",\"amount\":1,\"reason\":\"回款\",\"recoveryMethod\":\"转账\",\"originalBasis\":\"组合\",\"cumulativeProvision\":4}]",
+        "D2-disc-soe-other-portfolio-rows": "[{\"rowId\":\"o1\",\"name\":\"保证金组合\",\"endAmount\":50,\"priorAmount\":40,\"provision\":5,\"priorProvision\":2},{\"rowId\":\"o2\",\"name\":\"空组合\",\"endAmount\":0,\"priorAmount\":0,\"provision\":0,\"priorProvision\":0}]",
+        "D2-disc-soe-derecognized-rows": "[{\"rowId\":\"x1\",\"companyName\":\"保理户\",\"transferMethod\":\"无追索权保理\",\"amount\":30,\"gainLoss\":-1.5}]",
+        "D2-disc-soe-continued-involvement-rows": "[{\"rowId\":\"c1\",\"item\":\"证券化\",\"transferMethod\":\"ABS\",\"assetAmount\":12,\"liabilityAmount\":10},{\"rowId\":\"c2\",\"item\":\"保理\",\"transferMethod\":\"有追索\",\"assetAmount\":0,\"liabilityAmount\":4}]",
+        "D2-disc-soe-reversal-rows": "[{\"rowId\":\"r1\",\"companyName\":\"回款户\",\"reversalReason\":\"诉讼胜诉\",\"recoveryMethod\":\"银行转账\",\"originalBasis\":\"单项\",\"cumulativeProvision\":8,\"amount\":6}]",
+        "D2-disc-soe-individual-rows": "[{\"rowId\":\"u1\",\"name\":\"录入单项\",\"endAmount\":66,\"priorAmount\":30,\"provision\":6,\"priorProvision\":3,\"aging\":\"1年以内\",\"basis\":\"诉讼\"},{\"rowId\":\"u2\",\"name\":\"录入单项\",\"endAmount\":4,\"priorAmount\":0,\"provision\":4,\"priorProvision\":0,\"aging\":\"\",\"basis\":\"\"}]",
+        "D2-disc-soe-portfolios": "[{\"groupId\":\"pf-aaaaaa111111\",\"name\":\"应收中央企业客户\",\"rows\":[{\"key\":\"m0to6\",\"label\":\"6个月以内\",\"endAmount\":10,\"priorAmount\":0,\"provision\":0,\"priorProvision\":0},{\"key\":\"m6to12\",\"label\":\"6个月至1年\",\"endAmount\":20,\"priorAmount\":5,\"provision\":1,\"priorProvision\":0},{\"key\":\"y1to2\",\"label\":\"1-2年\",\"endAmount\":30,\"priorAmount\":5,\"provision\":2,\"priorProvision\":0},{\"key\":\"over2\",\"label\":\"2年以上\",\"endAmount\":40,\"priorAmount\":5,\"provision\":3,\"priorProvision\":0}]},{\"groupId\":\"pf-bbbbbb222222\",\"name\":\"应收中央企业客户\",\"rows\":[{\"key\":\"m0to6\",\"label\":\"6个月以内\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"m6to12\",\"label\":\"6个月至1年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"y1to2\",\"label\":\"1-2年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"over2\",\"label\":\"2年以上\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0}]}]"
+      },
+      "segments": [
+        [
+          "m0to6",
+          "6个月以内",
+          0
+        ],
+        [
+          "m6to12",
+          "6个月至1年",
+          181
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "over2",
+          "2年以上",
+          731
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "（1）按账龄披露应收账款": [
+            {
+              "label": "6个月以内",
+              "end_amount": 1733.65,
+              "prior_amount": 0
+            },
+            {
+              "label": "6个月至1年",
+              "end_amount": 174,
+              "prior_amount": 1250
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 0,
+              "prior_amount": 0
+            },
+            {
+              "label": "2年以上",
+              "end_amount": 116,
+              "prior_amount": 0
+            },
+            {
+              "label": "1年以内小计：",
+              "end_amount": 1907.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "小 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 88.5,
+              "prior_amount": 50
+            },
+            {
+              "label": "合 计",
+              "end_amount": 1935.15,
+              "prior_amount": 1200,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "carrying_value": 314.75
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 66,
+              "ratio": 3.2614335482914534,
+              "provision": 6,
+              "loss_rate": 9.090909090909092,
+              "carrying_value": 60
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 4,
+              "ratio": 0.19766263929039113,
+              "provision": 4,
+              "loss_rate": 100,
+              "carrying_value": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 41,
+              "loss_rate": 2.639371700785374,
+              "carrying_value": 1512.4
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 100,
+              "ratio": 4.941565982259778,
+              "provision": 6,
+              "loss_rate": 6,
+              "carrying_value": 94
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 28,
+              "ratio": 1.383638475032738,
+              "provision": 2.8,
+              "loss_rate": 10,
+              "carrying_value": 25.2
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 12,
+              "loss_rate": 10,
+              "carrying_value": 108
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 88.5,
+              "loss_rate": 4.3732858942999036,
+              "carrying_value": 1935.15,
+              "is_total": true
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 16,
+              "provision": 20,
+              "loss_rate": 10,
+              "carrying_value": 180
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 30,
+              "ratio": 2.4,
+              "provision": 3,
+              "loss_rate": 10,
+              "carrying_value": 27
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 0,
+              "ratio": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 960,
+              "ratio": 76.8,
+              "provision": 25,
+              "loss_rate": 2.604166666666667,
+              "carrying_value": 935
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 15,
+              "ratio": 1.2,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 15
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 0,
+              "ratio": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 0
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 7.199999999999999,
+              "provision": 5,
+              "loss_rate": 5.555555555555555,
+              "carrying_value": 85
+            },
+            {
+              "label": "合 计",
+              "book_amount": 1250,
+              "ratio": 100,
+              "provision": 50,
+              "loss_rate": 4,
+              "carrying_value": 1200,
+              "is_total": true
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "label": "录入单项",
+              "end_amount": 66,
+              "provision": 6,
+              "aging": "1年以内",
+              "loss_rate": 9.090909090909092
+            },
+            {
+              "label": "录入单项",
+              "end_amount": 4,
+              "provision": 4,
+              "aging": "",
+              "loss_rate": 100
+            },
+            {
+              "label": "合 计",
+              "end_amount": 70,
+              "provision": 10,
+              "aging": "",
+              "loss_rate": 14.285714285714285,
+              "is_total": true
+            }
+          ],
+          "组合计提项目：应收中央企业客户": [
+            {
+              "label": "6个月以内",
+              "end_amount": 10,
+              "end_ratio": 10,
+              "end_provision": 0
+            },
+            {
+              "label": "6个月至1年",
+              "end_amount": 20,
+              "end_ratio": 20,
+              "end_provision": 1
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 30,
+              "end_ratio": 30,
+              "end_provision": 2
+            },
+            {
+              "label": "2年以上",
+              "end_amount": 40,
+              "end_ratio": 40,
+              "end_provision": 3
+            }
+          ],
+          "组合计提项目：应收中央企业客户（续：期初数）": [
+            {
+              "label": "6个月以内",
+              "prior_amount": 0,
+              "prior_ratio": 0,
+              "prior_provision": 0
+            },
+            {
+              "label": "6个月至1年",
+              "prior_amount": 5,
+              "prior_ratio": 33.33333333333333,
+              "prior_provision": 0
+            },
+            {
+              "label": "1至2年",
+              "prior_amount": 5,
+              "prior_ratio": 33.33333333333333,
+              "prior_provision": 0
+            },
+            {
+              "label": "2年以上",
+              "prior_amount": 5,
+              "prior_ratio": 33.33333333333333,
+              "prior_provision": 0
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）": [
+            {
+              "label": "6个月以内",
+              "end_amount": 7,
+              "end_ratio": 25,
+              "end_provision": 0.7
+            },
+            {
+              "label": "6个月至1年",
+              "end_amount": 7,
+              "end_ratio": 25,
+              "end_provision": 0.7
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 7,
+              "end_ratio": 25,
+              "end_provision": 0.7
+            },
+            {
+              "label": "2年以上",
+              "end_amount": 7,
+              "end_ratio": 25,
+              "end_provision": 0.7
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）（续：期初数）": [
+            {
+              "label": "6个月以内",
+              "prior_amount": 0,
+              "prior_ratio": 0,
+              "prior_provision": 0
+            },
+            {
+              "label": "6个月至1年",
+              "prior_amount": 0,
+              "prior_ratio": 0,
+              "prior_provision": 0
+            },
+            {
+              "label": "1至2年",
+              "prior_amount": 0,
+              "prior_ratio": 0,
+              "prior_provision": 0
+            },
+            {
+              "label": "2年以上",
+              "prior_amount": 0,
+              "prior_ratio": 0,
+              "prior_provision": 0
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "label": "保证金组合",
+              "end_amount": 50,
+              "end_rate": 10,
+              "end_provision": 5,
+              "prior_amount": 40,
+              "prior_rate": 5,
+              "prior_provision": 2
+            },
+            {
+              "label": "空组合",
+              "end_amount": 0,
+              "end_rate": 0,
+              "end_provision": 0,
+              "prior_amount": 0,
+              "prior_rate": 0,
+              "prior_provision": 0
+            },
+            {
+              "label": "合 计",
+              "end_amount": 50,
+              "end_rate": 10,
+              "end_provision": 5,
+              "prior_amount": 40,
+              "prior_rate": 5,
+              "prior_provision": 2,
+              "is_total": true
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "按单项计提坏账准备",
+              "prior_amount": 20,
+              "provision_amount": 15.5,
+              "reversal_amount": 0,
+              "writeoff_amount": 0,
+              "end_amount": 35.5
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "prior_amount": 25,
+              "provision_amount": 19,
+              "reversal_amount": 0,
+              "writeoff_amount": 3,
+              "end_amount": 41
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "prior_amount": 5,
+              "provision_amount": 8,
+              "reversal_amount": 1,
+              "writeoff_amount": 0,
+              "end_amount": 12
+            },
+            {
+              "label": "合 计",
+              "prior_amount": 50,
+              "provision_amount": 42.5,
+              "reversal_amount": 1,
+              "writeoff_amount": 3,
+              "end_amount": 88.5,
+              "is_total": true
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "label": "回款户",
+              "amount": 6,
+              "cumulative_provision": 8,
+              "reason_method": "诉讼胜诉；银行转账"
+            },
+            {
+              "label": "合 计",
+              "amount": 6,
+              "cumulative_provision": 8,
+              "reason_method": "",
+              "is_total": true
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "label": "乙医院",
+              "nature": "货款",
+              "amount": 3,
+              "reason": "注销",
+              "procedure": "董事会",
+              "related": "否"
+            },
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 3,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "label": "乙医院",
+              "ar_amount": 700.1,
+              "ratio": 34.59590344180071,
+              "provision": 0
+            },
+            {
+              "label": "己公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "戊公司",
+              "ar_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "甲医院",
+              "ar_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5
+            },
+            {
+              "label": "丙诊所",
+              "ar_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 1990.35,
+              "ratio": 98.35445852790748,
+              "provision": 35.5,
+              "is_total": true
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "label": "保理户",
+              "amount": 30,
+              "gain_loss": -1.5
+            },
+            {
+              "label": "合 计",
+              "amount": 30,
+              "gain_loss": -1.5,
+              "is_total": true
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "label": "资产：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "证券化",
+              "amount": 12
+            },
+            {
+              "label": "保理",
+              "amount": 0
+            },
+            {
+              "label": "资产小计",
+              "amount": 12,
+              "is_total": true
+            },
+            {
+              "label": "负债：",
+              "amount": null,
+              "row_type": "header_label"
+            },
+            {
+              "label": "证券化",
+              "amount": 10
+            },
+            {
+              "label": "保理",
+              "amount": 4
+            },
+            {
+              "label": "负债小计",
+              "amount": 14,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "（1）按账龄披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "（2）按坏账准备计提方法分类披露应收账款（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "期末单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "aging",
+              "format": "text"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            }
+          ],
+          "组合计提项目：应收中央企业客户": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_ratio",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            }
+          ],
+          "组合计提项目：应收中央企业客户（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_ratio",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_ratio",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）（续：期初数）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_ratio",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "采用余额百分比或其他组合方法计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_rate",
+              "format": "percent"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            }
+          ],
+          "（3）本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision_amount",
+              "format": "amount"
+            },
+            {
+              "key": "reversal_amount",
+              "format": "amount"
+            },
+            {
+              "key": "writeoff_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            }
+          ],
+          "收回或转回的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "cumulative_provision",
+              "format": "amount"
+            },
+            {
+              "key": "reason_method",
+              "format": "text"
+            }
+          ],
+          "（4）本期实际核销的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "（5）按欠款方归集的期末余额前五名的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "（6）由金融资产转移而终止确认的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "（7）应收账款转移继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "listed_manual_tables",
+      "variant": "listed",
+      "preset": "FIVE_YEAR",
+      "remarks": {
+        "D2-detail-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":300.25,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":200,\"currentAudited\":300.25,\"agingAudited\":{\"within1\":300.25},\"agingPrior\":{\"within1\":150,\"y1to2\":50}},{\"rowId\":\"a2\",\"customerName\":\"甲医院\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":50,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":50,\"agingAudited\":{\"y1to2\":50},\"agingPrior\":{}},{\"rowId\":\"b\",\"customerName\":\"乙医院\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":700.1,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":550,\"currentAudited\":700.1,\"agingAudited\":{\"within1\":600.05,\"y2to3\":100.05},\"agingPrior\":{\"within1\":500,\"y3to4\":50}},{\"rowId\":\"c\",\"customerName\":\"丙诊所\",\"creditRiskClassification\":\"客户类型组合\",\"currentUnadjusted\":120,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":90,\"currentAudited\":120,\"agingAudited\":{\"within1\":120},\"agingPrior\":{\"within1\":90}},{\"rowId\":\"d\",\"customerName\":\"丁药房\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":30.3,\"currentAje\":3,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":33.3,\"agingAudited\":{\"y4to5\":3.3,\"over5\":30},\"agingPrior\":{}},{\"rowId\":\"e\",\"customerName\":\"零户\",\"creditRiskClassification\":\"单项计提\",\"currentUnadjusted\":0,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":0,\"currentAudited\":0,\"agingAudited\":{},\"agingPrior\":{}},{\"rowId\":\"f\",\"customerName\":\"戊公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":400,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"over5\":400}},{\"rowId\":\"g\",\"customerName\":\"己公司\",\"creditRiskClassification\":\"账龄组合\",\"currentUnadjusted\":410,\"currentAje\":0,\"currentRje\":0,\"priorAudited\":10,\"currentAudited\":410,\"agingAudited\":{\"within1\":410},\"agingPrior\":{\"within1\":10}}]",
+        "D2-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":20,\"currentAudited\":35.5,\"currentProvision\":15.5,\"currentReversal\":0,\"currentWriteOff\":0,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0},{\"rowId\":\"s1\",\"isSubRow\":true,\"label\":\"甲医院\",\"priorAudited\":20,\"currentAudited\":35.5},{\"rowId\":\"s2\",\"isSubRow\":true,\"label\":\"零户\",\"priorAudited\":0,\"currentAudited\":0}]",
+        "D2-bd-aging-rows": "[{\"rowId\":\"fixed-aging\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":25,\"currentAudited\":41,\"currentProvision\":19,\"currentReversal\":0,\"currentWriteOff\":3,\"currentOtherIncrease\":0,\"currentOtherDecrease\":0}]",
+        "D2-bd-customer-rows": "[{\"rowId\":\"fixed-customer\",\"isFixed\":true,\"isSubRow\":false,\"priorAudited\":5,\"currentAudited\":12,\"currentProvision\":8,\"currentReversal\":1,\"currentWriteOff\":0,\"currentOtherIncrease\":2,\"currentOtherDecrease\":2}]",
+        "D2-writeoff-writeoff-rows": "[{\"rowId\":\"w1\",\"debtorName\":\"乙医院\",\"receivableType\":\"货款\",\"amount\":3,\"reason\":\"注销\",\"approvalDoc\":\"董事会\",\"isRelatedParty\":\"否\"}]",
+        "D2-writeoff-reversal-rows": "[{\"rowId\":\"v1\",\"debtorName\":\"丙诊所\",\"amount\":1,\"reason\":\"回款\",\"recoveryMethod\":\"转账\",\"originalBasis\":\"组合\",\"cumulativeProvision\":4}]",
+        "D2-disc-listed-other-portfolio-rows": "[{\"rowId\":\"o1\",\"name\":\"保证金组合\",\"endAmount\":50,\"priorAmount\":40,\"provision\":5,\"priorProvision\":2},{\"rowId\":\"o2\",\"name\":\"空组合\",\"endAmount\":0,\"priorAmount\":0,\"provision\":0,\"priorProvision\":0}]",
+        "D2-disc-listed-derecognized-rows": "[{\"rowId\":\"x1\",\"companyName\":\"保理户\",\"transferMethod\":\"无追索权保理\",\"amount\":30,\"gainLoss\":-1.5}]",
+        "D2-disc-listed-continued-involvement-rows": "[{\"rowId\":\"c1\",\"item\":\"证券化\",\"transferMethod\":\"ABS\",\"assetAmount\":12,\"liabilityAmount\":10},{\"rowId\":\"c2\",\"item\":\"保理\",\"transferMethod\":\"有追索\",\"assetAmount\":0,\"liabilityAmount\":4}]",
+        "D2-disc-listed-reversal-rows": "[{\"rowId\":\"r1\",\"companyName\":\"回款户\",\"reversalReason\":\"诉讼胜诉\",\"recoveryMethod\":\"银行转账\",\"originalBasis\":\"单项\",\"cumulativeProvision\":8,\"amount\":6}]",
+        "D2-disc-listed-individual-rows": "[{\"rowId\":\"u1\",\"name\":\"录入单项\",\"endAmount\":66,\"priorAmount\":30,\"provision\":6,\"priorProvision\":3,\"aging\":\"1年以内\",\"basis\":\"诉讼\"},{\"rowId\":\"u2\",\"name\":\"录入单项\",\"endAmount\":4,\"priorAmount\":0,\"provision\":4,\"priorProvision\":0,\"aging\":\"\",\"basis\":\"\"}]",
+        "D2-disc-listed-portfolios": "[{\"groupId\":\"pf-aaaaaa111111\",\"name\":\"应收中央企业客户\",\"rows\":[{\"key\":\"within1\",\"label\":\"1年以内\",\"endAmount\":10,\"priorAmount\":0,\"provision\":0,\"priorProvision\":0},{\"key\":\"y1to2\",\"label\":\"1-2年\",\"endAmount\":20,\"priorAmount\":5,\"provision\":1,\"priorProvision\":0},{\"key\":\"y2to3\",\"label\":\"2-3年\",\"endAmount\":30,\"priorAmount\":5,\"provision\":2,\"priorProvision\":0},{\"key\":\"y3to4\",\"label\":\"3-4年\",\"endAmount\":40,\"priorAmount\":5,\"provision\":3,\"priorProvision\":0},{\"key\":\"y4to5\",\"label\":\"4-5年\",\"endAmount\":50,\"priorAmount\":5,\"provision\":4,\"priorProvision\":0},{\"key\":\"over5\",\"label\":\"5年以上\",\"endAmount\":60,\"priorAmount\":5,\"provision\":5,\"priorProvision\":0}]},{\"groupId\":\"pf-bbbbbb222222\",\"name\":\"应收中央企业客户\",\"rows\":[{\"key\":\"within1\",\"label\":\"1年以内\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"y1to2\",\"label\":\"1-2年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"y2to3\",\"label\":\"2-3年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"y3to4\",\"label\":\"3-4年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"y4to5\",\"label\":\"4-5年\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0},{\"key\":\"over5\",\"label\":\"5年以上\",\"endAmount\":7,\"priorAmount\":0,\"provision\":0.7,\"priorProvision\":0}]}]"
+      },
+      "segments": [
+        [
+          "within1",
+          "1年以内",
+          0
+        ],
+        [
+          "y1to2",
+          "1-2年",
+          366
+        ],
+        [
+          "y2to3",
+          "2-3年",
+          731
+        ],
+        [
+          "y3to4",
+          "3-4年",
+          1096
+        ],
+        [
+          "y4to5",
+          "4-5年",
+          1461
+        ],
+        [
+          "over5",
+          "5年以上",
+          1826
+        ]
+      ],
+      "payload": {
+        "sub_table_data": {
+          "按账龄披露": [
+            {
+              "label": "1年以内",
+              "end_amount": 1840.3,
+              "prior_amount": 750
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 50,
+              "prior_amount": 50
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 100.05,
+              "prior_amount": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 0,
+              "prior_amount": 50
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 3.3,
+              "prior_amount": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 30,
+              "prior_amount": 400
+            },
+            {
+              "label": "小 计",
+              "end_amount": 2023.65,
+              "prior_amount": 1250,
+              "is_total": true,
+              "row_type": "subtotal"
+            },
+            {
+              "label": "减：坏账准备",
+              "end_amount": 88.5,
+              "prior_amount": 50
+            },
+            {
+              "label": "合 计",
+              "end_amount": 1935.15,
+              "prior_amount": 1200,
+              "is_total": true
+            }
+          ],
+          "按坏账计提方法分类披露": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5,
+              "loss_rate": 10.135617416131334,
+              "carrying_value": 314.75
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 66,
+              "ratio": 3.2614335482914534,
+              "provision": 6,
+              "loss_rate": 9.090909090909092,
+              "carrying_value": 60
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 4,
+              "ratio": 0.19766263929039113,
+              "provision": 4,
+              "loss_rate": 100,
+              "carrying_value": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 1553.4,
+              "ratio": 76.7622859684234,
+              "provision": 41,
+              "loss_rate": 2.639371700785374,
+              "carrying_value": 1512.4
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 210,
+              "ratio": 10.377288562745534,
+              "provision": 15,
+              "loss_rate": 7.142857142857142,
+              "carrying_value": 195
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 42,
+              "ratio": 2.075457712549107,
+              "provision": 4.2,
+              "loss_rate": 10,
+              "carrying_value": 37.8
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 12,
+              "loss_rate": 10,
+              "carrying_value": 108
+            },
+            {
+              "label": "合 计",
+              "book_amount": 2023.65,
+              "ratio": 100,
+              "provision": 88.5,
+              "loss_rate": 4.3732858942999036,
+              "carrying_value": 1935.15,
+              "is_total": true
+            }
+          ],
+          "按坏账计提方法分类披露（续：上年年末余额）": [
+            {
+              "label": "按单项计提坏账准备",
+              "book_amount": 200,
+              "ratio": 16,
+              "provision": 20,
+              "loss_rate": 10,
+              "carrying_value": 180
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 30,
+              "ratio": 2.4,
+              "provision": 3,
+              "loss_rate": 10,
+              "carrying_value": 27
+            },
+            {
+              "label": "  其中：录入单项",
+              "book_amount": 0,
+              "ratio": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 0
+            },
+            {
+              "label": "按账龄组合计提坏账准备",
+              "book_amount": 960,
+              "ratio": 76.8,
+              "provision": 25,
+              "loss_rate": 2.604166666666667,
+              "carrying_value": 935
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 25,
+              "ratio": 2,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 25
+            },
+            {
+              "label": "  其中：应收中央企业客户",
+              "book_amount": 0,
+              "ratio": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "carrying_value": 0
+            },
+            {
+              "label": "按客户类型组合计提坏账准备",
+              "book_amount": 90,
+              "ratio": 7.199999999999999,
+              "provision": 5,
+              "loss_rate": 5.555555555555555,
+              "carrying_value": 85
+            },
+            {
+              "label": "合 计",
+              "book_amount": 1250,
+              "ratio": 100,
+              "provision": 50,
+              "loss_rate": 4,
+              "carrying_value": 1200,
+              "is_total": true
+            }
+          ],
+          "按单项计提坏账准备的应收账款": [
+            {
+              "label": "录入单项",
+              "book_amount": 66,
+              "provision": 6,
+              "loss_rate": 9.090909090909092,
+              "basis": "诉讼"
+            },
+            {
+              "label": "录入单项",
+              "book_amount": 4,
+              "provision": 4,
+              "loss_rate": 100,
+              "basis": ""
+            },
+            {
+              "label": "合 计",
+              "book_amount": 70,
+              "provision": 10,
+              "loss_rate": 14.285714285714285,
+              "basis": "/",
+              "is_total": true
+            }
+          ],
+          "按单项计提坏账准备的应收账款（续：上年年末余额）": [
+            {
+              "label": "录入单项",
+              "book_amount": 30,
+              "provision": 3,
+              "loss_rate": 10,
+              "basis": "诉讼"
+            },
+            {
+              "label": "录入单项",
+              "book_amount": 0,
+              "provision": 0,
+              "loss_rate": 0,
+              "basis": ""
+            },
+            {
+              "label": "合 计",
+              "book_amount": 30,
+              "provision": 3,
+              "loss_rate": 10,
+              "basis": "/",
+              "is_total": true
+            }
+          ],
+          "组合计提项目：应收中央企业客户": [
+            {
+              "label": "1年以内",
+              "end_amount": 10,
+              "end_provision": 0,
+              "end_loss_rate": 0,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 20,
+              "end_provision": 1,
+              "end_loss_rate": 5,
+              "prior_amount": 5,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 30,
+              "end_provision": 2,
+              "end_loss_rate": 6.666666666666667,
+              "prior_amount": 5,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 40,
+              "end_provision": 3,
+              "end_loss_rate": 7.5,
+              "prior_amount": 5,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 50,
+              "end_provision": 4,
+              "end_loss_rate": 8,
+              "prior_amount": 5,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 60,
+              "end_provision": 5,
+              "end_loss_rate": 8.333333333333332,
+              "prior_amount": 5,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）": [
+            {
+              "label": "1年以内",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "1至2年",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "2至3年",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "3至4年",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "4至5年",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            },
+            {
+              "label": "5年以上",
+              "end_amount": 7,
+              "end_provision": 0.7,
+              "end_loss_rate": 10,
+              "prior_amount": 0,
+              "prior_provision": 0,
+              "prior_loss_rate": 0
+            }
+          ],
+          "本期计提、收回或转回的坏账准备情况": [
+            {
+              "label": "上年年末余额",
+              "amount": 50
+            },
+            {
+              "label": "本期计提",
+              "amount": 42.5
+            },
+            {
+              "label": "本期收回或转回",
+              "amount": 1
+            },
+            {
+              "label": "本期核销",
+              "amount": 3
+            },
+            {
+              "label": "本期转销",
+              "amount": 0
+            },
+            {
+              "label": "其他",
+              "amount": 0
+            },
+            {
+              "label": "期末余额",
+              "amount": 88.5,
+              "is_total": true
+            }
+          ],
+          "转回或收回金额重要的坏账准备": [
+            {
+              "label": "回款户",
+              "reversal_reason": "诉讼胜诉",
+              "recovery_method": "银行转账",
+              "original_basis": "单项",
+              "amount": 6
+            },
+            {
+              "label": "合 计",
+              "reversal_reason": "",
+              "recovery_method": "",
+              "original_basis": "",
+              "amount": 6,
+              "is_total": true
+            }
+          ],
+          "本期实际核销的应收账款情况": [
+            {
+              "label": "实际核销的应收账款",
+              "amount": 3
+            }
+          ],
+          "重要的应收账款核销情况（逐项披露）": [
+            {
+              "label": "乙医院",
+              "nature": "货款",
+              "amount": 3,
+              "reason": "注销",
+              "procedure": "董事会",
+              "related": "否"
+            },
+            {
+              "label": "合 计",
+              "nature": "",
+              "amount": 3,
+              "reason": "",
+              "procedure": "",
+              "related": "",
+              "is_total": true
+            }
+          ],
+          "按欠款方归集的应收账款和合同资产期末余额前五名单位情况": [
+            {
+              "label": "乙医院",
+              "ar_amount": 700.1,
+              "contract_asset_amount": 0,
+              "total_amount": 700.1,
+              "ratio": 34.59590344180071,
+              "provision": 0
+            },
+            {
+              "label": "己公司",
+              "ar_amount": 410,
+              "contract_asset_amount": 0,
+              "total_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "戊公司",
+              "ar_amount": 410,
+              "contract_asset_amount": 0,
+              "total_amount": 410,
+              "ratio": 20.26042052726509,
+              "provision": 0
+            },
+            {
+              "label": "甲医院",
+              "ar_amount": 350.25,
+              "contract_asset_amount": 0,
+              "total_amount": 350.25,
+              "ratio": 17.307834852864872,
+              "provision": 35.5
+            },
+            {
+              "label": "丙诊所",
+              "ar_amount": 120,
+              "contract_asset_amount": 0,
+              "total_amount": 120,
+              "ratio": 5.929879178711733,
+              "provision": 0
+            },
+            {
+              "label": "合 计",
+              "ar_amount": 1990.35,
+              "contract_asset_amount": 0,
+              "total_amount": 1990.35,
+              "ratio": 98.35445852790748,
+              "provision": 35.5,
+              "is_total": true
+            }
+          ],
+          "因金融资产转移而终止确认的应收账款情况": [
+            {
+              "label": "保理户",
+              "transfer_method": "无追索权保理",
+              "amount": 30,
+              "gain_loss": -1.5
+            },
+            {
+              "label": "合 计",
+              "transfer_method": "",
+              "amount": 30,
+              "gain_loss": -1.5,
+              "is_total": true
+            }
+          ],
+          "转移应收账款且继续涉入形成的资产、负债的金额": [
+            {
+              "label": "证券化",
+              "transfer_method": "ABS",
+              "asset_amount": 12,
+              "liability_amount": 10
+            },
+            {
+              "label": "保理",
+              "transfer_method": "有追索",
+              "asset_amount": 0,
+              "liability_amount": 4
+            },
+            {
+              "label": "合 计",
+              "transfer_method": "",
+              "asset_amount": 12,
+              "liability_amount": 14,
+              "is_total": true
+            }
+          ],
+          "_note_texts": []
+        },
+        "columns": {
+          "按账龄披露": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            }
+          ],
+          "按坏账计提方法分类披露": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "按坏账计提方法分类披露（续：上年年末余额）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "carrying_value",
+              "format": "amount"
+            }
+          ],
+          "按单项计提坏账准备的应收账款": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "basis",
+              "format": "text"
+            }
+          ],
+          "按单项计提坏账准备的应收账款（续：上年年末余额）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "book_amount",
+              "format": "amount"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            },
+            {
+              "key": "loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "basis",
+              "format": "text"
+            }
+          ],
+          "组合计提项目：应收中央企业客户": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "end_loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_loss_rate",
+              "format": "percent"
+            }
+          ],
+          "组合计提项目：应收中央企业客户（222222）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "end_amount",
+              "format": "amount"
+            },
+            {
+              "key": "end_provision",
+              "format": "amount"
+            },
+            {
+              "key": "end_loss_rate",
+              "format": "percent"
+            },
+            {
+              "key": "prior_amount",
+              "format": "amount"
+            },
+            {
+              "key": "prior_provision",
+              "format": "amount"
+            },
+            {
+              "key": "prior_loss_rate",
+              "format": "percent"
+            }
+          ],
+          "本期计提、收回或转回的坏账准备情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "转回或收回金额重要的坏账准备": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "reversal_reason",
+              "format": "text"
+            },
+            {
+              "key": "recovery_method",
+              "format": "text"
+            },
+            {
+              "key": "original_basis",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "本期实际核销的应收账款情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            }
+          ],
+          "重要的应收账款核销情况（逐项披露）": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "nature",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "reason",
+              "format": "text"
+            },
+            {
+              "key": "procedure",
+              "format": "text"
+            },
+            {
+              "key": "related",
+              "format": "text"
+            }
+          ],
+          "按欠款方归集的应收账款和合同资产期末余额前五名单位情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "ar_amount",
+              "format": "amount"
+            },
+            {
+              "key": "contract_asset_amount",
+              "format": "amount"
+            },
+            {
+              "key": "total_amount",
+              "format": "amount"
+            },
+            {
+              "key": "ratio",
+              "format": "percent"
+            },
+            {
+              "key": "provision",
+              "format": "amount"
+            }
+          ],
+          "因金融资产转移而终止确认的应收账款情况": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "transfer_method",
+              "format": "text"
+            },
+            {
+              "key": "amount",
+              "format": "amount"
+            },
+            {
+              "key": "gain_loss",
+              "format": "amount"
+            }
+          ],
+          "转移应收账款且继续涉入形成的资产、负债的金额": [
+            {
+              "key": "label"
+            },
+            {
+              "key": "transfer_method",
+              "format": "text"
+            },
+            {
+              "key": "asset_amount",
+              "format": "amount"
+            },
+            {
+              "key": "liability_amount",
+              "format": "amount"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

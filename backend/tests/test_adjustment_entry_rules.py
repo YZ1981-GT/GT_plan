@@ -171,7 +171,13 @@ async def test_account_dropdown_lists_all_standard_accounts_with_balance(db, pid
     svc = AdjustmentService(db)
     options = await svc.get_account_dropdown(pid, year=2025)
     by_code = {o.code: o for o in options}
-    assert set(by_code) == {"1001", "1231", "6001"}, "未确认映射的标准科目也要能选"
+    assert {"1001", "1231", "6001"} <= set(by_code), "未确认映射的标准科目也要能选"
+    # 项目科目表没有、平台标准科目表有的科目（建账后新增的 1124 等）与录入校验同口径一并列出
+    # （spec d5-d6-d7-formula-hub-linkage §9 G4）
+    from app.services.account_chart_service import standard_chart_entries
+
+    assert set(by_code) == {"1001", "1231", "6001"} | {str(e["code"]) for e in standard_chart_entries()}
+    assert by_code["1124"].name == "应收款项融资" and by_code["1124"].report_line is None
     assert [o.code for o in options] == sorted(by_code), "按编码排序"
     assert by_code["1001"].report_line == "货币资金" and by_code["1231"].report_line is None
     assert by_code["1001"].balance == Decimal("120.50") and by_code["6001"].balance is None

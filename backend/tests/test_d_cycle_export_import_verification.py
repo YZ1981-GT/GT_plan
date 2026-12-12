@@ -1,219 +1,85 @@
-"""D 类底稿导入导出基础设施验证。
+"""D 类底稿的渲染登记（wp_code_overrides.json ↔ wp_account_mapping.json ↔ component_capabilities.json）。
 
-验证 tasks 39-42:
-  39. D 类 d-form-table 底稿导出为 Excel（复用通用 d-form-table 导出逻辑）
-  40. D 类 audit-sheet 底稿原生导出（复用 audit-sheet 通用导出）
-  41. 从 Excel 导入填充已有结构化 D 类底稿
-  42. 批量导出 D 类全量打包 zip（项目归档场景）
+本文件原先（2026-07）断言 D 类走通用 d-form-table / audit-sheet、D0 走 confirmation-hub ——
+之后 D1~D7 各自改成专属组件（d1-notes-receivable …）、D0 函证改为按 sheet 渲染（提交 807f1d098
+「D0 函证底稿移除 confirmation-hub override，改 HTML 多 sheet 渲染」），旧断言 54 条长期红、不再守任何东西。
+2026-12-11 按现行设计重写，守的仍是同一件事：每张 D 类底稿都有一个真实存在、两端都有的渲染类型。
 
-验证方式：
-  - 确认所有 D 类 wp_code 正确注册在 wp_account_mapping.json
-  - 确认 componentType 映射正确（d-form-table / audit-sheet / a-program-console / confirmation-hub）
-  - 确认 d-form-table 类型的 D 类底稿可被通用导出逻辑处理
-  - 确认 audit-sheet 类型的 D 类底稿注册正确
-  - 确认批量导出时 D 类底稿在 audit_cycle="D" 下可被检索
+判据：
+  ① wp_account_mapping 里 49 条 D 类底稿除 D0 外都在 wp_code_overrides 登记（D0 不登记是有意的，见上）；
+  ② 登记的类型都在 component_capabilities 里且 status=active，前端有组件；
+  ③ D1~D7 的底稿（含审定表 D{n}-1）都走本科目的专属组件，D0-x 走 confirmation-* 函证组件；
+  ④ 其他循环的函证枢纽 X0 仍是 confirmation-hub，D0 是唯一例外（防止有人照着 E0~L0 把 D0 加回去）。
 """
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
 from app.services.wp_classification_service import _WP_CODE_OVERRIDE
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# wp_account_mapping.json 加载
-# ═══════════════════════════════════════════════════════════════════════════════
-
-_MAPPING_PATH = Path(__file__).resolve().parent.parent / "data" / "wp_account_mapping.json"
-
-
-@pytest.fixture(scope="module")
-def wp_mapping() -> list[dict]:
-    """加载 wp_account_mapping.json 全量数据（mappings 数组）。"""
-    with open(_MAPPING_PATH, encoding="utf-8") as f:
-        data = json.load(f)
-    return data.get("mappings", data) if isinstance(data, dict) else data
+_BACKEND = Path(__file__).resolve().parent.parent
+_MAPPING_PATH = _BACKEND / "data" / "wp_account_mapping.json"
+_CAPS_PATH = _BACKEND / "app" / "data" / "component_capabilities.json"
+#: D 类各科目的专属组件
+_DEDICATED = {"D1": "d1-notes-receivable", "D2": "d2-accounts-receivable", "D3": "d3-prepaid-accounts",
+              "D4": "d4-operating-revenue", "D5": "d5-receivables-financing", "D6": "d6-contract-assets",
+              "D7": "d7-contract-liabilities"}
+#: 不在 wp_code_overrides 登记、按 sheet 分发的 D 类底稿
+_NOT_OVERRIDDEN = {"D0"}
 
 
 @pytest.fixture(scope="module")
-def d_class_entries(wp_mapping) -> list[dict]:
-    """筛选 cycle == 'D' 的全部条目。"""
-    return [e for e in wp_mapping if e.get("cycle") == "D"]
+def d_codes() -> list[str]:
+    data = json.loads(_MAPPING_PATH.read_bytes())
+    rows = data.get("mappings", data) if isinstance(data, dict) else data
+    return [e["wp_code"] for e in rows if e.get("cycle") == "D"]
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Task 39: D 类 d-form-table 底稿可被通用导出逻辑覆盖
-# ═══════════════════════════════════════════════════════════════════════════════
+@pytest.fixture(scope="module")
+def capabilities() -> dict:
+    return json.loads(_CAPS_PATH.read_bytes())["components"]
 
 
-class TestTask39DFormTableExport:
-    """验证 D 类 d-form-table 底稿能被通用 Excel 导出基础设施支持。"""
-
-    # D 类中走 d-form-table 的 wp_codes
-    _D_FORM_TABLE_CODES = [
-        # 函证辅助
-        "D0-1", "D0-2", "D0-3", "D0-4", "D0-5",
-        # 应收票据
-        "D1", "D1-1", "D1-4",
-        # 应收账款
-        "D2", "D2-1", "D2-3", "D2-4",
-        # 营业收入
-        "D4", "D4-1", "D4-5", "D4-12", "D4-21", "D4-33",
-        # 应收款项融资
-        "D5", "D5-1",
-        # 合同资产
-        "D6", "D6-1", "D6-4", "D6-5", "D6-6", "D6-9",
-        # 合同负债
-        "D7", "D7-1", "D7-2",
-    ]
-
-    @pytest.mark.parametrize("wp_code", _D_FORM_TABLE_CODES)
-    def test_d_form_table_component_type_registered(self, wp_code):
-        """每个 d-form-table D 类 wp_code 在 _WP_CODE_OVERRIDE 中注册且类型正确。"""
-        assert wp_code in _WP_CODE_OVERRIDE, (
-            f"D 类 wp_code '{wp_code}' 未在 _WP_CODE_OVERRIDE 中注册"
-        )
-        assert _WP_CODE_OVERRIDE[wp_code] == "d-form-table", (
-            f"D 类 wp_code '{wp_code}' 应为 d-form-table，实际为 {_WP_CODE_OVERRIDE[wp_code]}"
-        )
-
-    def test_all_d_form_table_codes_in_mapping(self, d_class_entries):
-        """所有 d-form-table D 类 wp_code 在 wp_account_mapping.json 中注册。"""
-        mapping_codes = {e["wp_code"] for e in d_class_entries}
-        for code in self._D_FORM_TABLE_CODES:
-            assert code in mapping_codes, (
-                f"wp_code '{code}' 未在 wp_account_mapping.json 中注册"
-            )
+def test_d_class_mapping_has_49_codes_all_starting_with_d(d_codes):
+    assert len(d_codes) == 49 and all(c.startswith("D") for c in d_codes)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Task 40: D 类 audit-sheet 底稿原生导出
-# ═══════════════════════════════════════════════════════════════════════════════
+def test_every_d_code_except_d0_is_registered(d_codes):
+    missing = [c for c in d_codes if c not in _WP_CODE_OVERRIDE and c not in _NOT_OVERRIDDEN]
+    assert missing == [], f"D 类底稿没有登记渲染类型：{missing}"
+    assert not (_NOT_OVERRIDDEN & set(_WP_CODE_OVERRIDE)), "D0 按 sheet 渲染，不应再登记整本类型"
 
 
-class TestTask40DAuditSheetExport:
-    """验证 D 类 audit-sheet 底稿注册正确，支持 OnlyOffice 原生导出。"""
-
-    # D 类中走 audit-sheet 的 wp_codes
-    _AUDIT_SHEET_CODES = [
-        "D1-2", "D1-3",          # 应收票据明细
-        "D2-2", "D2-5", "D2-6", # 应收账款明细+分析+检查
-        "D4-2", "D4-3", "D4-4", # 收入明细
-        "D4-6", "D4-13", "D4-22",  # 收入分析+检查+IPO
-        "D5-2",                   # 应收款项融资明细
-        "D6-2", "D6-3", "D6-8", # 合同资产明细+减值
-    ]
-
-    @pytest.mark.parametrize("wp_code", _AUDIT_SHEET_CODES)
-    def test_audit_sheet_component_type_registered(self, wp_code):
-        """每个 audit-sheet D 类 wp_code 在 _WP_CODE_OVERRIDE 中注册且类型正确。"""
-        assert wp_code in _WP_CODE_OVERRIDE, (
-            f"D 类 wp_code '{wp_code}' 未在 _WP_CODE_OVERRIDE 中注册"
-        )
-        assert _WP_CODE_OVERRIDE[wp_code] == "audit-sheet", (
-            f"D 类 wp_code '{wp_code}' 应为 audit-sheet，实际为 {_WP_CODE_OVERRIDE[wp_code]}"
-        )
-
-    def test_all_audit_sheet_codes_in_mapping(self, d_class_entries):
-        """所有 audit-sheet D 类 wp_code 在 wp_account_mapping.json 中注册。"""
-        mapping_codes = {e["wp_code"] for e in d_class_entries}
-        for code in self._AUDIT_SHEET_CODES:
-            assert code in mapping_codes, (
-                f"wp_code '{code}' 未在 wp_account_mapping.json 中注册"
-            )
+def test_registered_types_exist_and_are_active_with_frontend_component(d_codes, capabilities):
+    bad = {}
+    for code in d_codes:
+        ct = _WP_CODE_OVERRIDE.get(code)
+        if ct is None:
+            continue
+        cap = capabilities.get(ct)
+        if not cap or cap.get("status") != "active" or not cap.get("has_frontend_component"):
+            bad[code] = ct
+    assert bad == {}, f"登记的渲染类型不存在 / 未启用 / 前端没有组件：{bad}"
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Task 41: D 审定表（D{n}-1）走 d-form-table — 可导入填充
-# ═══════════════════════════════════════════════════════════════════════════════
+def test_d1_to_d7_use_their_dedicated_component_and_d0_sheets_use_confirmation(d_codes):
+    for code in d_codes:
+        if code in _NOT_OVERRIDDEN:
+            continue
+        head = re.match(r"D\d", code).group(0)
+        ct = _WP_CODE_OVERRIDE[code]
+        if head == "D0":
+            assert ct.startswith("confirmation-"), (code, ct)
+        else:
+            assert ct == _DEDICATED[head], (code, ct)
+    for n in range(1, 8):
+        assert _WP_CODE_OVERRIDE[f"D{n}-1"] == _DEDICATED[f"D{n}"], f"审定表 D{n}-1"
 
 
-class TestTask41ImportFromExcel:
-    """验证 D 类审定表使用 d-form-table，具备结构化导入基础。"""
-
-    # D{n}-1 审定表系列
-    _AUDIT_DETERMINATION_CODES = [
-        "D1-1", "D2-1", "D4-1", "D5-1", "D6-1", "D7-1",
-    ]
-
-    @pytest.mark.parametrize("wp_code", _AUDIT_DETERMINATION_CODES)
-    def test_audit_determination_tables_are_d_form(self, wp_code):
-        """D{n}-1 审定表全部映射为 d-form-table（支持结构化导入）。"""
-        assert wp_code in _WP_CODE_OVERRIDE, (
-            f"审定表 '{wp_code}' 未在 _WP_CODE_OVERRIDE 中注册"
-        )
-        assert _WP_CODE_OVERRIDE[wp_code] == "d-form-table", (
-            f"审定表 '{wp_code}' 应为 d-form-table，实际为 {_WP_CODE_OVERRIDE[wp_code]}"
-        )
-
-    def test_audit_determination_tables_in_mapping(self, d_class_entries):
-        """所有 D{n}-1 审定表在 wp_account_mapping.json 中注册。"""
-        mapping_codes = {e["wp_code"] for e in d_class_entries}
-        for code in self._AUDIT_DETERMINATION_CODES:
-            assert code in mapping_codes, (
-                f"审定表 '{code}' 未在 wp_account_mapping.json 中注册"
-            )
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Task 42: 批量导出 zip（D 类全量可检索）
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-class TestTask42BatchExportZip:
-    """验证 D 类底稿在 wp_account_mapping 中全部注册，批量导出可正确枚举。"""
-
-    def test_all_49_d_class_registered(self, d_class_entries):
-        """wp_account_mapping.json 中应有 49 个 audit_cycle='D' 的条目。"""
-        assert len(d_class_entries) == 49, (
-            f"D 类底稿应有 49 条注册，实际 {len(d_class_entries)} 条"
-        )
-
-    def test_d_class_all_have_wp_code(self, d_class_entries):
-        """所有 D 类条目都有有效 wp_code。"""
-        for entry in d_class_entries:
-            assert entry.get("wp_code"), f"D 类条目缺少 wp_code: {entry}"
-            assert entry["wp_code"].startswith("D"), (
-                f"D 类条目 wp_code 应以 D 开头: {entry['wp_code']}"
-            )
-
-    def test_d0_is_confirmation_hub(self):
-        """D0 函证底稿应映射为 confirmation-hub（对比 C1 映射为 a-program-console）。"""
-        assert "D0" in _WP_CODE_OVERRIDE
-        assert _WP_CODE_OVERRIDE["D0"] == "confirmation-hub"
-        # 同时验证 C1 作对比
-        assert "C1" in _WP_CODE_OVERRIDE
-        assert _WP_CODE_OVERRIDE["C1"] == "a-program-console"
-
-    def test_all_d_class_have_component_type(self, d_class_entries):
-        """所有 49 个 D 类 wp_code 在 _WP_CODE_OVERRIDE 中都有 componentType 映射。"""
-        for entry in d_class_entries:
-            wp_code = entry["wp_code"]
-            assert wp_code in _WP_CODE_OVERRIDE, (
-                f"D 类 wp_code '{wp_code}' 未在 _WP_CODE_OVERRIDE 中注册 componentType"
-            )
-
-    def test_d_paragraph_type_exists(self):
-        """D6-7 应映射为 d-form-paragraph（段落式政策描述）。"""
-        assert "D6-7" in _WP_CODE_OVERRIDE
-        assert _WP_CODE_OVERRIDE["D6-7"] == "d-form-paragraph"
-
-    def test_d_class_component_types_valid(self, d_class_entries):
-        """所有 D 类 componentType 必须是合法类型之一。"""
-        valid_types = {
-            "d-form-table", "audit-sheet", "a-program-console",
-            "confirmation-hub", "d-form-paragraph", "c-note-table",
-            # 专属组件
-            "d1-notes-receivable", "d2-accounts-receivable",
-            "d3-prepaid-accounts", "d4-operating-revenue",
-            "d5-receivables-financing", "d6-contract-assets",
-            "d7-contract-liabilities",
-        }
-        for entry in d_class_entries:
-            wp_code = entry["wp_code"]
-            ct = _WP_CODE_OVERRIDE.get(wp_code, "")
-            assert ct in valid_types, (
-                f"D 类 wp_code '{wp_code}' 的 componentType '{ct}' 不在合法类型集合内"
-            )
+def test_other_cycles_keep_confirmation_hub_d0_is_the_only_exception():
+    hubs = {k for k, v in _WP_CODE_OVERRIDE.items() if v == "confirmation-hub"}
+    assert {"E0", "F0", "G0", "H0", "K0", "L0"} <= hubs and "D0" not in hubs

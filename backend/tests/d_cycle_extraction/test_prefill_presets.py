@@ -351,14 +351,15 @@ def test_load_presets_real_json_d6_tier_a(monkeypatch):
     assert len(d6) == 1
     entry = d6[0]
     assert entry["anchor"] == "D6-1-tb-amount"
-    assert entry["expression"] == "TB('1141','期末余额')"
+    # 净额口径（spec d5-d6-d7-formula-hub-linkage §9 G2）
+    assert entry["expression"] == "TB('1141','期末余额') - TB('1142','期末余额') - TB('1231-05','期末余额')"
     assert entry["sheet_name"] == "D6-1"
     assert entry["formula_type"] == "auto_calc"
     assert entry["source"] == SOURCE_PRESET
     assert entry["tier"] == "A"
 
     d2 = load_presets("D2")
-    assert len(d2) == 1
+    assert [e["anchor"] for e in d2] == ["D2-adj-tb-amount", "D2-adj-tb-amount-prior"]  # formula-hub §8.9
     d2_entry = d2[0]
     assert d2_entry["anchor"] == "D2-adj-tb-amount"
     # 净额口径（原值 1122 − 坏账准备 1231-02）：源模板 D2-1 比的是「三、应收账款净值」，

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  centsText, fillDifference, isBlankLine, lineRuleErrors, lineTotals, linesForSubmit, matchAccount, parsePastedLines, toCents,
+  centsText, cleanDims, fillDifference, isBlankLine, lineRuleErrors, lineTotals, linesForSubmit, matchAccount, parsePastedLines, toCents,
   type EditableLine,
 } from '../adjustmentLineRules'
 
@@ -80,6 +80,18 @@ describe('提交与辅助', () => {
       { standard_account_code: '6702', account_name: undefined, debit_amount: 100.01, credit_amount: 0 },
       { standard_account_code: '1122', account_name: undefined, debit_amount: 0, credit_amount: 100.01, detail_account_code: '112201' },
     ])
+  })
+
+  it('linesForSubmit 带明细维度：去空白、丢空值，全空不带（spec adjustment-detail-dimensions）', () => {
+    const lines: EditableLine[] = [
+      { ...L('1122', 10), detail_dims: { counterparty: ' 甲医院 ', aging: '  ' } },
+      { ...L('6001', null, 10), detail_dims: { category: '' } },
+    ]
+    const out = linesForSubmit(lines)
+    expect(out[0]).toMatchObject({ detail_dims: { counterparty: '甲医院' } })
+    expect('detail_dims' in out[1]).toBe(false)
+    expect(cleanDims(null)).toBeNull()
+    expect(cleanDims({ aging: '1年以内' })).toEqual({ aging: '1年以内' })
   })
 
   it('lineTotals 以分为单位', () => {

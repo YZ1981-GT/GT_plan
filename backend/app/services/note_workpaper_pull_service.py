@@ -133,6 +133,8 @@ async def _prepare_workpapers(db: AsyncSession, project_id: UUID, year: int, all
     if not push_codes:
         return linkage, {"ran": False, "error": None}
     await db.commit()  # 推送失败会整体回滚：先提交种子与关联，免得被连带撤销
+    if isinstance(linkage, dict):
+        table_linkage.broadcast_linked(project_id, year, linkage.get("results"), source="note_refresh")
     result, error = await _push(db, project_id, year, push_codes, user_id, note_stage=False)
     return linkage, {"ran": result is not None, "error": error}
 

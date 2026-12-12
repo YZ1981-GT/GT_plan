@@ -33,6 +33,13 @@ function route(url: string) {
   if (url.includes('/refresh/job-1')) return { job: { job_id: 'job-1', status: 'succeeded', progress_current: 2, progress_total: 2,
     result_ref: { status: 'completed', order: ['recalc_tb', 'push_formulas'],
       steps: { recalc_tb: { status: 'completed', label: '重算试算表' }, push_formulas: { status: 'completed', label: '公式推送' } } } } }
+  if (url.endsWith('/trial-balance')) return [{ standard_account_code: '1002', account_name: '银行存款' }]
+  if (url.endsWith('/formula-hub/sources')) return { wp_id: 'wp-1', wp_code: 'D1', items: [
+    { domain: 'wp', key: 'wp:wp-1:D1-adj-rows:gross-bank:current-aud', label: 'D1-1 审定表 · 原值 · 银行承兑汇票 · 期末审定',
+      value: '150', group: '底稿表间关联' },
+    { domain: 'push', key: 'note://八、4/应收票据分类/银行承兑汇票.end', label: '附注 八、4 应收票据分类 · 银行承兑汇票（期末）',
+      value: 150, group: '推送到附注' },
+  ] }
   if (url.endsWith('/source')) return {
     domain: 'tb', key: 'tb:001:1002:audited', label: '1002 银行存款 · 审定数', value: '57700',
     provenance: { value_state: 'auto', applied_attempt: { calculation_status: 'succeeded', input_count: 2, inputs: [] } },
@@ -83,14 +90,51 @@ describe('FormulaHubPanel', () => {
     expect(w.find('[data-testid="hub-refresh-submit"]').attributes('disabled')).toBeDefined()
   })
 
-  it('按科目查来源：组装 tb 域 key', async () => {
+  it('按科目查来源：科目从试算表选（不用手输），组装 tb 域 key', async () => {
     const w = mountPanel()
     await flushPromises()
-    await w.find('input[placeholder="标准科目码，如 1122"]').setValue('1002')
+    const state = (w.vm as any).$.setupState
+    await state.loadTbAccounts()
+    expect(get.mock.calls.some(([u]) => String(u) === '/api/projects/p1/trial-balance')).toBe(true)
+    expect(state.tbAccounts).toEqual([{ code: '1002', name: '银行存款' }])
+    state.lookupCode = '1002'
+    await flushPromises()
     await w.find('[data-testid="hub-lookup"]').trigger('click')
     await flushPromises()
     const sourceCall = get.mock.calls.find(([u]) => String(u).endsWith('/source'))!
     expect(sourceCall[1].params).toMatchObject({ domain: 'tb', key: 'tb:001:1002:audited', year: 2025 })
+  })
+
+  it('从底稿打开：列出本底稿已有来源的值，点一行在下方看来源', async () => {
+    const w = mountPanel({ wpId: 'wp-1', wpCode: 'D1' })
+    await flushPromises()
+    const call = get.mock.calls.find(([u]) => String(u).endsWith('/formula-hub/sources'))!
+    expect(call[1].params).toEqual({ wp_id: 'wp-1', year: 2025 })
+    const section = w.find('[data-testid="hub-wp-sources"]')
+    expect(section.text()).toContain('D1-1 审定表 · 原值 · 银行承兑汇票 · 期末审定')
+    expect(section.text()).toContain('附注 八、4 应收票据分类 · 银行承兑汇票（期末）')
+    await section.findAll('.el-table__row')[1].trigger('click')
+    await flushPromises()
+    const sourceCall = get.mock.calls.filter(([u]) => String(u).endsWith('/source')).at(-1)!
+    expect(sourceCall[1].params).toMatchObject({ domain: 'push', key: 'note://八、4/应收票据分类/银行承兑汇票.end' })
+  })
+
+  it('来源多时按关键字筛（项目或口径），显示筛后条数', async () => {
+    const w = mountPanel({ wpId: 'wp-1', wpCode: 'D1' })
+    await flushPromises()
+    const section = w.find('[data-testid="hub-wp-sources"]')
+    expect(section.findAll('.el-table__row')).toHaveLength(2)
+    // el-input 把 data-testid 透传到内部 input 上
+    await section.find('input[data-testid="hub-wp-sources-query"]').setValue('银行承兑汇票（期末）')
+    await flushPromises()
+    expect(section.findAll('.el-table__row')).toHaveLength(1)
+    expect(section.text()).toContain('共 1 项')
+  })
+
+  it('没有底稿实例时不请求底稿来源清单', async () => {
+    mountPanel()
+    await flushPromises()
+    expect(get.mock.calls.some(([u]) => String(u).endsWith('/formula-hub/sources'))).toBe(false)
   })
 })
 
@@ -111,6 +155,22 @@ describe('FormulaValueSourcePanel', () => {
     const ledger = w.findAll('button').find((b) => b.text() === '查四表')!
     await ledger.trigger('click')
     expect(push).toHaveBeenCalledWith({ path: '/projects/p1/ledger', query: { account: 'C1002', year: 2025 } })
+  })
+
+  it('推送目标的口径显示规则的来源公式', async () => {
+    get.mockImplementation(async () => ({
+      domain: 'push', key: 'D1/D1-1/D1-adj-tb-amount', label: '试算平衡表数', value: '1',
+      provenance: { value_state: 'auto', applied_attempt: { calculation_status: 'succeeded', inputs: [],
+        definition_ref: { kind: 'push_rule' },
+        definition_snapshot: { rule_id: 'D1.adj_tb_amount', source: { expression: "TB('1121','期末余额')" } } } },
+      legacy: false, inputs_redacted: false, run: null, upstream: [],
+    }))
+    const w = mount(FormulaValueSourcePanel, {
+      props: { projectId: 'p1', year: 2025, target: { domain: 'push', key: 'D1/D1-1/D1-adj-tb-amount' } },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    expect(w.text()).toContain("TB('1121','期末余额')")
   })
 
   it('无权查看：显示中文提示', async () => {

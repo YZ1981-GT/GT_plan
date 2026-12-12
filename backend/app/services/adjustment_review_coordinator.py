@@ -14,6 +14,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import (
+    AccountCategory,
     AccountChart,
     AccountSource,
     Adjustment,
@@ -22,6 +23,7 @@ from app.models.audit_platform_models import (
 )
 from app.models.audit_platform_schemas import EventPayload, EventType, ReviewStatusChange
 from app.services import adjustment_review_task_service as review_tasks
+from app.services.account_chart_service import standard_chart_entries
 from app.services.adjustment_service import AdjustmentService
 from app.services.trial_balance_service import TrialBalanceService
 from app.services.workpaper_sync.outbox import DurableEventOutboxService, PendingPublication
@@ -72,19 +74,26 @@ class AdjustmentReviewCoordinator:
                 AccountChart.is_deleted == sa.false(),
             )
         )).scalars().all()
-        chart = {row.account_code: row for row in chart_rows}
+        chart: dict[str, tuple[str, Any]] = {
+            row.account_code: (row.account_name, row.category) for row in chart_rows
+        }
+        # 项目建账后平台标准表新增的科目（如 1124）：与录入校验同口径，按静态标准科目表建行
+        for entry in standard_chart_entries():
+            code = str(entry.get("code") or "")
+            if code in missing and code not in chart and entry.get("category"):
+                chart[code] = (str(entry.get("name") or ""), AccountCategory(entry["category"]))
         unresolved = [code for code in missing if code not in chart]
         if unresolved:
             raise ValueError(f"以下调整科目无法建立试算表行：{'、'.join(unresolved)}")
         for code in missing:
-            account = chart[code]
+            account_name, category = chart[code]
             self.db.add(TrialBalance(
                 project_id=project_id,
                 year=year,
                 company_code=company_code,
                 standard_account_code=code,
-                account_name=account.account_name,
-                account_category=account.category,
+                account_name=account_name,
+                account_category=category,
                 unadjusted_amount=Decimal("0"),
                 rje_adjustment=Decimal("0"),
                 aje_adjustment=Decimal("0"),

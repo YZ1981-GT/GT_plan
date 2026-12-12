@@ -179,12 +179,13 @@ async def render(ctx: RenderContext) -> dict | None:
     try:
         d7_result = await db.execute(
             sa.text(
+                # 🔴 原先 LIKE '2205%' 且不限年度 ⇒ 把各年度、父子码全加在一起（spec d3-d4-formula-hub-linkage 续）
                 "SELECT SUM(audited_amount) AS total "
                 "FROM trial_balance "
-                "WHERE project_id = :pid AND standard_account_code LIKE '2205%' "
+                "WHERE project_id = :pid AND year = :year AND standard_account_code = '2205' "
                 "AND is_deleted = false"
             ),
-            {"pid": str(ctx.project_id)},
+            {"pid": str(ctx.project_id), "year": ctx.year},
         )
         d7_row = d7_result.fetchone()
         d7_audited = float(d7_row.total) if d7_row and d7_row.total is not None else None

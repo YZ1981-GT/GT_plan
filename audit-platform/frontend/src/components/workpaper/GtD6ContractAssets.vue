@@ -5,6 +5,8 @@
     </div>
 
     <template v-else>
+      <LinkagePushNoticeAlert :notice="pushNotice" test-id="d6-push-notice" />
+
       <div v-if="showModeToolbar" class="d6-mode-toolbar">
         <el-segmented v-if="d6CEntrySync.presentation.value.showModeSwitch" v-model="renderMode" :options="renderModeOptions" size="small" :disabled="isD6DetailSheet && syncBusy" />
         <el-tag v-if="!isD6DetailSheet && !dualMode.ooAvailable.value" size="small" type="warning">OO不可用</el-tag>
@@ -33,7 +35,8 @@
         @fallback="onOoFallback"
       />
 
-      <template v-else>
+      <!-- epoch：载入最新数据后各页重新从数据读一次（各页大多在挂载时把行解析成本地状态） -->
+      <div v-else :key="pushNotice.epoch.value" class="d6-tab-body">
         <!-- 全局勾稽告警 -->
         <el-alert
           v-for="(alert, idx) in filteredGlobalAlerts"
@@ -72,7 +75,6 @@
           :save-immediate="saveImmediateWithSnapshot"
           :debounced-save="debouncedSave"
           :cross-sheet="crossSheet"
-          :adjudication-prefill="props.htmlData?.adjudication_prefill"
         />
 
         <D6TabDetail
@@ -190,7 +192,7 @@
           :is-readonly="isReadonly"
           :available-sheets="availableSheets"
         />
-      </template>
+      </div>
     </template>
 
     <GtWpReviewRail
@@ -209,12 +211,13 @@
 import { ref, computed, onMounted, onBeforeUnmount, provide, toRef, inject, defineAsyncComponent, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useD6FormData } from './composables/useD6FormData'
+import { useLinkagePushNotice } from './composables/useLinkagePushNotice'
+import LinkagePushNoticeAlert from './LinkagePushNoticeAlert.vue'
 import { useD6CrossSheet } from './composables/useD6CrossSheet'
 import { useD6EntryDualMode, type D6RenderMode } from './composables/useD6EntryDualMode'
 import { resolveD6SheetCode } from './composables/useD6SheetRouting'
 import { managedSheetsForEntry } from './sync/workpaperSyncManagedSheets.generated'
 import { resolveCycleReviewSection } from './composables/cycleReviewSectionMap'
-import { eventBus } from '@/utils/eventBus'
 import GtWpReviewRail from './GtWpReviewRail.vue'
 import { useWorkpaperEntryInjections } from './composables/useWorkpaperEntryInjections'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
@@ -261,6 +264,10 @@ const emit = defineEmits<{
 const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 
+const formData = useD6FormData({
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+})
 const {
   allResponses,
   isLoading,
@@ -269,11 +276,20 @@ const {
   debouncedSave,
   saveBatch,
   flushPendingSave,
-} = useD6FormData({
-  wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
-  htmlData: toRef(props, 'htmlData'),
+} = formData
+
+// 后台更新本底稿（formula.pushed：公式中枢关联 / 已审批调整带入 D6-2 / D6-3 / D6-2 跟随四表）与保存版本冲突：
+// 提示 + 只重载被改的条目（spec d5-d6-d7-formula-hub-linkage R5；与 D2 / D3 / D5 / D7 同一套 useLinkagePushNotice）
+const pushNotice = useLinkagePushNotice({
+  projectId: toRef(props, 'projectId'), wpId: toRef(props, 'wpId'), itemPrefix: 'D6-',
+  reloadItems: (ids) => formData.reloadItems(ids), discard: (id) => formData.cancelPendingSave(id),
 })
+watch(formData.conflictItems, (ids) => {
+  if (!ids.length) return
+  pushNotice.markConflict(ids)
+  formData.conflictItems.value = []
+})
+onBeforeUnmount(() => pushNotice.close())
 
 const crossSheet = useD6CrossSheet({ allResponses })
 
@@ -288,7 +304,7 @@ const globalAlerts = computed(() => {
   if (tbRef > 0 && Math.abs(tbAmount - tbRef) > 1) {
     alerts.push({
       type: 'warning',
-      message: `D6-1审定净值合计(${tbAmount.toLocaleString()}) ↔ 试算平衡表1141(${tbRef.toLocaleString()}) 差异 ${(tbAmount - tbRef).toLocaleString()}`,
+      message: `D6-1审定净值合计(${tbAmount.toLocaleString()}) ↔ 试算平衡表合同资产净额(${tbRef.toLocaleString()}) 差异 ${(tbAmount - tbRef).toLocaleString()}`,
       excludeSheets: ['D6-1'],
     })
   }
@@ -398,7 +414,7 @@ const syncBridge = useWorkpaperSyncBridge({
   sheetKey: syncSheetKey,
   capability: capabilityForEntry(D6_SYNC_ENTRY_ID),
   flushHtml: async () => {
-    flushPendingSave()
+    await flushPendingSave()
     const snap = await readStoreProjection({
       projectId: props.projectId,
       wpId: props.wpId,
@@ -514,20 +530,10 @@ async function saveImmediateBatch(
   scheduleAutoSnapshot()
 }
 
-// ─── D6-4 调整分录 → D6-1 审定表联动 ───
-function handleAdjustmentCreated(payload: any) {
-  if (!payload || payload.wpCode !== 'D6') return
-  // Trigger allResponses refresh to pick up new adjustment values
-  loadAll()
-}
-
+// 🔴 原先订阅会话事件 `adjustment:created` 整页重载；已审批调整现由公式管理带入 D6-2 / D6-3 明细，
+//    后台改动经 formula.pushed 由 pushNotice 提示、只重载被改的条目。
 onMounted(async () => {
   await loadAll()
-  eventBus.on('adjustment:created' as any, handleAdjustmentCreated)
-})
-
-onBeforeUnmount(() => {
-  eventBus.off('adjustment:created' as any, handleAdjustmentCreated)
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

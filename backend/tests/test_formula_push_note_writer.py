@@ -192,15 +192,29 @@ def test_total_formula_sums_rows_before_total_only():
 
 
 def test_total_formula_without_any_number_is_unknown():
-    """上方各行这一列一个数都没有 ⇒ None（合计不知道，不是 0）；填了 0 的格算有数；上方的汇总行不算。
+    """构成里一个数都没有 ⇒ None（合计不知道，不是 0）；填了 0 的格算有数；构成里的小计先按明细重算、明细全空才用小计格。
 
     2026-10-31 真库：三个项目 八、9 / 八、42 主表合计被推成 [0, 0]（spec disclosure-note-template-word-realignment Task 34/35）。
     """
     rows = [{"label": "甲", "end_amount": None}, {"label": "乙", "end_amount": ""},
-            {"label": "小计", "end_amount": 5, "is_total": True}, {"label": "合计", "end_amount": 7, "is_total": True}]
+            {"label": "小计", "end_amount": None, "is_total": True}, {"label": "合计", "end_amount": 7, "is_total": True}]
     assert nw.total_formula(rows, 3, "end_amount", []) is None
-    rows[1]["end_amount"] = 0
+    rows[2]["end_amount"] = 5  # 明细全空、小计格有数（推送兜底写的科目合计）⇒ 合计 = 小计格
+    assert nw.total_formula(rows, 3, "end_amount", []) == 5.0
+    rows[1]["end_amount"] = 0  # 明细有数 ⇒ 小计按明细重算，不用格里的旧数
     assert nw.total_formula(rows, 3, "end_amount", []) == 0.0
+    assert nw.total_formula(rows, 3, "end_amount", [], fixed=[2]) == 5.0, "推送写定的小计不重算"
+
+
+def test_total_formula_subtracts_contra_row_after_subtotal():
+    """账龄表「小计 / 减：坏账准备 / 合计」：合计 = 小计 − 坏账准备（原先把坏账准备当明细加：2026-12-09 安徽 八、5）。"""
+    rows = [{"label": "1年以内", "end_amount": 0}, {"label": "1至2年", "end_amount": 0},
+            {"label": "小计", "end_amount": 624025343.06, "is_total": True, "row_type": "subtotal"},
+            {"label": "减：坏账准备", "end_amount": 26401719.77}, {"label": "合 计", "end_amount": 1, "is_total": True}]
+    assert nw.total_formula(rows, 4, "end_amount", [], fixed=[2]) == pytest.approx(597623623.29)
+    assert nw.total_formula(rows, 4, "end_amount", []) == pytest.approx(-26401719.77), "未固定小计 ⇒ 按账龄段重算"
+    rows[0]["end_amount"] = 100.0
+    assert nw.total_formula(rows, 4, "end_amount", []) == pytest.approx(100.0 - 26401719.77)
     f3_rows = [{"label": "甲", "values": [None, 1]}, {"label": "合计", "values": [9, 9], "is_total": True}]
     keys = ["end_amount", "prior_amount"]
     assert nw.total_formula(f3_rows, 1, "end_amount", keys) is None

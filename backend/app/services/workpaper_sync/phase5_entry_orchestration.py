@@ -48,7 +48,7 @@ from app.services.workpaper_sync.entry_profile import (
     Capability,
     DescriptorFacts,
     RoomFacts,
-    capability_of,
+    effective_capability,
     load_entry_manifest,
     manifest_entries_by_id,
 )
@@ -587,10 +587,15 @@ def build_orchestration(cfg: Phase5EntryConfig) -> types.SimpleNamespace:
         entry = manifest_entries_by_id(
             manifest if manifest is not None else load_entry_manifest()
         )[cfg.entry_id]
-        capability = capability_of(entry)
+        # pending（capability=null，Task 1.1 schema）也是「不是 bidirectional」：与注册计划 /
+        # registry 同一口径（effective_capability）。原先直调 `capability_of` 时它抛
+        # EntryProfileError「capability 未登记」，不在 `manifest_capability_enabled` 认的异常里 ⇒
+        # 直接调 attach 会把待办状态报成清册损坏、整个 attach 抛出。
+        capability = effective_capability(entry)
         if capability is not Capability.bidirectional:
+            shown = "pending" if capability is None else capability.value
             raise EntrySelectionError(
-                f"entry {cfg.entry_id} 的 manifest capability={capability.value} —— "
+                f"entry {cfg.entry_id} 的 manifest capability={shown} —— "
                 "注册 bidirectional adapter 前必须先由 reviewed overlay 裁决为 bidirectional 并重生成 manifest"
             )
         if str(entry.get("adapter_id") or "") != cfg.adapter_id:

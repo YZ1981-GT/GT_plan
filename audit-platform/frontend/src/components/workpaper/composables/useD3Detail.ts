@@ -316,31 +316,36 @@ export function useD3Detail(options: UseD3DetailOptions) {
 
   // ─── verificationRow computed（合计 - TB数）────────────────────────────
 
+  /**
+   * 核对行：只核对期末审定（合计 − 试算表锚点 `TB('2203','期末余额')`，审定口径）。
+   * 🔴 原先把同一个期末审定数也减到期初未审 / 期初审定 / 期末余额 / 期末未审各列，期初列与期末试算数相减没有意义
+   *    （spec d3-d4-formula-hub-linkage C5）；其余列留空（显示「-」）。
+   */
   const verificationRow: ComputedRef<DetailRow> = computed(() => {
     const tbAmount = parseNum(allResponses.value.get(ITEM_ID_TB_AMOUNT)?.remark)
     const sub = subtotalRow.value
     return {
       rowId: '__verification__',
-      customerName: '核对行（合计-TB数）',
+      customerName: '核对行（期末审定合计-TB数）',
       companyCode: '',
       nature: '',
       relationType: '',
-      priorUnadjusted: sub.priorUnadjusted - tbAmount,
-      priorAdjustment: sub.priorAdjustment,
-      priorReclass: sub.priorReclass,
-      priorAudited: sub.priorAudited - tbAmount,
-      agingPrior: sub.agingPrior,
-      debit: sub.debit,
-      credit: sub.credit,
-      endBalance: sub.endBalance - tbAmount,
-      entityReclass: sub.entityReclass,
-      endUnadjusted: sub.endUnadjusted - tbAmount,
-      endAje: sub.endAje,
-      endRje: sub.endRje,
+      priorUnadjusted: 0,
+      priorAdjustment: 0,
+      priorReclass: 0,
+      priorAudited: 0,
+      agingPrior: {},
+      debit: 0,
+      credit: 0,
+      endBalance: 0,
+      entityReclass: 0,
+      endUnadjusted: 0,
+      endAje: 0,
+      endRje: 0,
       endAudited: sub.endAudited - tbAmount,
-      agingAudited: sub.agingAudited,
+      agingAudited: {},
       isConfirmed: '',
-      postPeriodSettlement: sub.postPeriodSettlement,
+      postPeriodSettlement: 0,
       remark: '',
     }
   })

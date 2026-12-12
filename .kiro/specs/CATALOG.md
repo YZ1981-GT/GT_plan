@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **824** = 活跃 **4** + 已归档 **820**；
+> **统计**：全部 spec **827** = 活跃 **1** + 已归档 **826**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,11 +16,11 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 54 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 59 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 128 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 32 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
-| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 105 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 489 | `backend/app/services/auto_data_resolvers` | — |
+| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 492 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 26 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -31,7 +31,7 @@
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（54 个）
+## 公式管理 / 公式推送 / 取数链（59 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -56,6 +56,12 @@
 | 📦已归档 | [`168-note-disclosure-formula-and-consolidation-chain-closure`](_archive/168-note-disclosure-formula-and-consolidation-chain-closure/requirements.md) ⧉consol+formula | 16/16 | 附注披露取数、公式与合并拉数闭环 — 需求 |
 | 📦已归档 | [`169-note-table-structure-formula-pull-closure`](_archive/169-note-table-structure-formula-pull-closure/requirements.md) ⧉formula+consol | 42/42 | 附注表格结构、预设公式与合并拉数收口 — 需求 |
 | 📦已归档 | [`191-formula-explainability-and-operability-closure`](_archive/191-formula-explainability-and-operability-closure/requirements.md) ⧉platform | 19/21 | 公式可解释性与可运维性收口 — 需求 |
+| 📦已归档 | [`200-adjustment-detail-dimensions`](_archive/200-adjustment-detail-dimensions/requirements.md) ⧉cycle+writeback | 17/17 | 需求：调整分录带明细维度（adjustment-detail-dimensions） |
+| 📦已归档 | [`201-d1-formula-management-and-save-integrity-closure`](_archive/201-d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle+writeback | 29/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
+| 📦已归档 | [`202-d3-d4-formula-hub-linkage`](_archive/202-d3-d4-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 📦已归档 | [`203-d5-d6-d7-formula-hub-linkage`](_archive/203-d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
+| 📦已归档 | [`204-e1-detail-backend-seed`](_archive/204-e1-detail-backend-seed/requirements.md) ⧉cycle+writeback | 7/7 | 需求：E1 货币资金明细后端自动归集 |
+| 📦已归档 | [`205-workpaper-sync-online-edit-availability-closure`](_archive/205-workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle+writeback | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -67,10 +73,9 @@
 | 📦已归档 | [`83-formula-fetch-followup-defect-closure`](_archive/83-formula-fetch-followup-defect-closure/requirements.md) | 33/34 | 取数口径后续缺陷收口 —— 需求 |
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
-| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
-| 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 29/36 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
+| 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 38/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
 | 📦已归档 | [`formula-management-library`](_archive/05-business-features/formula-management-library/requirements.md) | 92/92 | Requirements Document |
 | 📦已归档 | [`formula-management-runtime-closure`](_archive/04-infra-architecture/formula-management-runtime-closure/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`formula-manager-closure`](_archive/55-batch-2026-10-21/formula-manager-closure/requirements.md) | 30/30 | 需求文档：公式管理平台缺陷闭环（formula-manager-closure） |
@@ -269,7 +274,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-writeback"></a>
-## 底稿双向回写 / OO 在线编辑（105 个）
+## 底稿双向回写 / OO 在线编辑（110 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -286,6 +291,12 @@
 | 📦已归档 | [`19-a-class-docx-authority-workbook-lanes`](_archive/19-a-class-docx-authority-workbook-lanes/requirements.md) | 13/14 | A 类 docx 权威册车道 — 需求 |
 | 📦已归档 | [`195-onlyoffice-sheet-open-via-published-artifact`](_archive/195-onlyoffice-sheet-open-via-published-artifact/requirements.md) | 36/36 | Sheet 级 OnlyOffice 入口改走 Published Representation |
 | 📦已归档 | [`20-e1-sync-coverage-and-first-canary`](_archive/20-e1-sync-coverage-and-first-canary/requirements.md) | 22/23 | Requirements Document |
+| 📦已归档 | [`200-adjustment-detail-dimensions`](_archive/200-adjustment-detail-dimensions/requirements.md) ⧉cycle+writeback | 17/17 | 需求：调整分录带明细维度（adjustment-detail-dimensions） |
+| 📦已归档 | [`201-d1-formula-management-and-save-integrity-closure`](_archive/201-d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle+writeback | 29/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
+| 📦已归档 | [`202-d3-d4-formula-hub-linkage`](_archive/202-d3-d4-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 📦已归档 | [`203-d5-d6-d7-formula-hub-linkage`](_archive/203-d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
+| 📦已归档 | [`204-e1-detail-backend-seed`](_archive/204-e1-detail-backend-seed/requirements.md) ⧉cycle+writeback | 7/7 | 需求：E1 货币资金明细后端自动归集 |
+| 📦已归档 | [`205-workpaper-sync-online-edit-availability-closure`](_archive/205-workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle+writeback | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`22-disclosure-multitable-refresh-and-edit-writeback`](_archive/22-disclosure-multitable-refresh-and-edit-writeback/requirements.md) ⧉note | 8/8 | 附注多表刷新与编辑反写闭环 |
 | 📦已归档 | [`32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution`](_archive/32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution/requirements.md) | 72/72 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
@@ -374,7 +385,6 @@
 | 📦已归档 | [`workpaper-sync-adopt-overwrite-and-refresh-source`](_archive/25-2026-10-06-playwright-verified/workpaper-sync-adopt-overwrite-and-refresh-source/requirements.md) ⧉cycle | 58/58 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-online-edit-availability-closure`](workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -382,7 +392,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（489 个）
+## A~S 循环底稿业务（科目/程序/检查表）（492 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -403,6 +413,12 @@
 | 📦已归档 | [`184-m-cycle-form-storage-cell-projection`](_archive/184-m-cycle-form-storage-cell-projection/requirements.md) | 33/33 | Requirements — M 循环表单存储 → 单元格投影 |
 | 📦已归档 | [`189-b22a-whole-workbook-provider-lane`](_archive/189-b22a-whole-workbook-provider-lane/tasks.md) ⧉cycle | 6/6 | 任务：B22A 整册（whole-workbook）供给链交付 —— provider / 契约 / capability 终裁 |
 | 📦已归档 | [`193-i-cycle-runtime-wiring-and-disclosure-closure`](_archive/193-i-cycle-runtime-wiring-and-disclosure-closure/requirements.md) ⧉cycle | 46/46 | 需求文档：I 类运行取数、公式预设与披露附注闭环 |
+| 📦已归档 | [`200-adjustment-detail-dimensions`](_archive/200-adjustment-detail-dimensions/requirements.md) ⧉cycle+writeback | 17/17 | 需求：调整分录带明细维度（adjustment-detail-dimensions） |
+| 📦已归档 | [`201-d1-formula-management-and-save-integrity-closure`](_archive/201-d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle+writeback | 29/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
+| 📦已归档 | [`202-d3-d4-formula-hub-linkage`](_archive/202-d3-d4-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 10/10 | D3 预收账款 / D4 营业收入 接入公式管理 —— 需求 |
+| 📦已归档 | [`203-d5-d6-d7-formula-hub-linkage`](_archive/203-d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
+| 📦已归档 | [`204-e1-detail-backend-seed`](_archive/204-e1-detail-backend-seed/requirements.md) ⧉cycle+writeback | 7/7 | 需求：E1 货币资金明细后端自动归集 |
+| 📦已归档 | [`205-workpaper-sync-online-edit-availability-closure`](_archive/205-workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle+writeback | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -523,7 +539,6 @@
 | 📦已归档 | [`d1-ecl-provision`](_archive/05-business-features/d1-ecl-provision/requirements.md) | 36/36 | Requirements Document |
 | 📦已归档 | [`d1-endorsement-discount`](_archive/05-business-features/d1-endorsement-discount/requirements.md) | 51/51 | Requirements Document |
 | 📦已归档 | [`d1-extraction-chain-completion`](_archive/08-disclosure-notes/d1-extraction-chain-completion/requirements.md) | 28/28 | Requirements Document |
-| 🟢活跃 | [`d1-formula-management-and-save-integrity-closure`](d1-formula-management-and-save-integrity-closure/requirements.md) ⧉cycle | 28/29 | 需求：D1 应收票据公式管理与保存可靠性收口 |
 | 📦已归档 | [`d1-four-table-extraction-formula-wiring`](_archive/08-disclosure-notes/d1-four-table-extraction-formula-wiring/requirements.md) | 14/14 | Requirements Document |
 | 📦已归档 | [`d1-inspection-check`](_archive/05-business-features/d1-inspection-check/requirements.md) | 52/52 | Requirements Document |
 | 📦已归档 | [`d1-notes-receivable`](_archive/13-2026-06-29-batch/d1-notes-receivable/requirements.md) ⧉cycle | 76/76 | Requirements Document |
@@ -572,7 +587,6 @@
 | 📦已归档 | [`e0-confirmation-completion`](_archive/08-disclosure-notes/e0-confirmation-completion/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`e0-send-list-components`](_archive/05-business-features/e0-send-list-components/requirements.md) | 12/12 | Requirements Document |
 | 📦已归档 | [`e0-send-list-dedicated-components`](_archive/08-disclosure-notes/e0-send-list-dedicated-components/requirements.md) | 18/18 | Requirements Document |
-| 🟢活跃 | [`e1-detail-backend-seed`](e1-detail-backend-seed/requirements.md) | 7/7 | 需求：E1 货币资金明细后端自动归集 |
 | 📦已归档 | [`e1-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/e1-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 20/20 | Requirements Document |
 | 📦已归档 | [`e1-monetary-fund-refactor`](_archive/05-business-features/e1-monetary-fund-refactor/requirements.md) | 66/66 | Requirements Document: E1 货币资金专属组件 |
 | 📦已归档 | [`e1-orphan-components-wiring`](_archive/08-disclosure-notes/e1-orphan-components-wiring/requirements.md) | 14/14 | Requirements Document |
@@ -860,7 +874,6 @@
 | 📦已归档 | [`workpaper-sync-adopt-overwrite-and-refresh-source`](_archive/25-2026-10-06-playwright-verified/workpaper-sync-adopt-overwrite-and-refresh-source/requirements.md) ⧉cycle | 58/58 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-online-edit-availability-closure`](workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |

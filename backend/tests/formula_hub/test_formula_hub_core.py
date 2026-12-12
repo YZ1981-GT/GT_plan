@@ -173,6 +173,29 @@ async def test_cancelled_lease_stops_remaining_steps():
     assert result["steps"]["push_formulas"]["status"] == "cancelled"
 
 
+@pytest.mark.asyncio
+async def test_push_skip_count_is_not_a_skipped_step():
+    """公式推送摘要里的 ``skipped`` 是跳过的格数：跑完了就是「完成」；只有声明 ``skipped: True`` 的步骤才算跳过。"""
+    async def push(db, pid, year, ctx):
+        return {"written": 12, "skipped": 95}
+
+    async def runtime(db, pid, year, ctx):
+        return {"skipped": True, "reason": "未勾选公式运行时范围"}
+
+    async def report(cur, total, msg, stage):
+        return True
+
+    fns = {s: push for s in hub_refresh.STEPS}
+    fns["apply_runtime"] = runtime
+    result = await hub_refresh.run_refresh(
+        project_id=uuid.uuid4(), year=2025, actor_id=uuid.uuid4(), steps=["recalc_tb", "push_formulas", "apply_runtime"],
+        progress=report, session_factory=_Session, step_fns=fns,
+    )
+    assert result["steps"]["push_formulas"]["status"] == "completed"
+    assert result["steps"]["apply_runtime"]["status"] == "skipped"
+    assert result["steps"]["apply_runtime"]["reason"] == "未勾选公式运行时范围"
+
+
 # ── R3 上游节点 ──────────────────────────────────────────────────────────────
 
 

@@ -74,3 +74,20 @@ export function mergeProducts(
   }
   return { added, updated: 0 }
 }
+
+/**
+ * D4-9 本期客户行（`D4-9-data` 的 `current.rows`，有客户名的）→ D4-10 上游客户。
+ * spec d3-d4-formula-hub-linkage 续：原先 D4-10 取的是 D4-2 产品名（`customerStructureData`），不是客户。
+ */
+export function readD4CustomerRows(raw: string | null | undefined): UpstreamCustomer[] {
+  if (!raw) return []
+  try {
+    const data = JSON.parse(raw)
+    const rows = Array.isArray(data?.current?.rows) ? data.current.rows : []
+    return rows
+      .filter((r: any) => r && String(r.name ?? '').trim())
+      .map((r: any) => ({ name: String(r.name).trim(), amount: Number(r.amount) || 0 }))
+  } catch {
+    return []
+  }
+}

@@ -50,6 +50,20 @@ function emptySnapshot(): D1DisclosureSnapshot {
   }
 }
 
+describe('主表金额按分取整（与推送 D1.note.main 同口径）', () => {
+  it('逐行求和的浮点尾数不进附注', () => {
+    const snap = emptySnapshot()
+    const row = { category: '银行承兑汇票', endBalance: 0.1 + 0.2, endProvision: 0, endBookValue: 12460611.290000021,
+      priorBalance: 131550200.96000001, priorProvision: 0, priorBookValue: 0 }
+    snap.summaryRows = [row]
+    snap.summaryTotal = { ...row, category: '合计' }
+    const payload = buildD1SyncPayload('soe', 'wp-1', ['soe_standalone'], snap)
+    const rows = payload.sub_table_data[D1_SOE_SUBTABLE.main] as Array<Record<string, unknown>>
+    expect(rows[0]).toMatchObject({ end_balance: 0.3, end_book_value: 12460611.29, prior_balance: 131550200.96 })
+    expect(rows[1]).toMatchObject({ end_balance: 0.3, is_total: true })
+  })
+})
+
 describe('Property 8: 比率列口径统一为百分数', () => {
   it('国企组合计提表 loss_rate 必须是百分数（×100）', () => {
     const snap = emptySnapshot()

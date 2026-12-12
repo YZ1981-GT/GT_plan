@@ -14,6 +14,7 @@ import useD4WalkthroughTest, {
   type TransactionItem,
   mapD4ContractToDimension,
   mapLedgerToTransaction,
+  ledgerEntriesForImport,
   mapOcrToDimension,
   collectAiContext,
 } from '../../composables/useD4WalkthroughTest'
@@ -23,6 +24,7 @@ import D4WalkthroughCard from './D4WalkthroughCard.vue'
 import D4WalkthroughMatrix from './D4WalkthroughMatrix.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import http from '@/utils/http'
+import { ledger as P_ledger } from '@/services/apiPaths'
 // D4-14 双向回写：统一走 useD4SyncMode（dedicated sync sheet，sheetKey=d414-managed，同 entry
 // gt-d4-operating-revenue；后端 phase5_d4_14_occurrence 作为 sibling sheet 并入 phase5_d4_revenue_detail，
 // adapter d4.revenue_detail）——同 D4-7/D4-35 单动态区行 store 架构（store D4-14-transactions 是 TransactionItem[]）。
@@ -238,18 +240,38 @@ const ledgerEntries = ref<any[]>([])
 const selectedLedgerEntries = ref<any[]>([])
 const ledgerLoading = ref(false)
 
+/** 每个科目最多列出的分录数（序时账穿透接口单页上限） */
+const LEDGER_IMPORT_LIMIT = 1000
+
 async function openLedgerImport() {
   if (props.isReadonly) return
+  const year = samplingYear.value
+  if (year == null) {
+    ElMessage.warning('未设置审计年度，无法读取序时账')
+    return
+  }
   ledgerLoading.value = true
   ledgerDialogVisible.value = true
   try {
-    const res = await http.get(`/api/projects/${props.projectId}/auto-data/`, {
-      params: { source: 'tb_ledger', account_prefix: D4_MAIN_REVENUE_STANDARD },
-      _silent: true,
-    } as any)
-    ledgerEntries.value = res.data?.data ?? res.data ?? []
+    // 🔴 原先请求 `/auto-data/?source=tb_ledger`：没有这个路由、也没有这个取数源 ⇒ 恒失败、弹窗直接关掉。
+    //    改走序时账穿透接口，按本底稿映射的收入科目前缀取（与抽凭 / 挂凭同一套科目码）
+    const codes = D4_ACCOUNT_PREFIXES.value.length ? D4_ACCOUNT_PREFIXES.value : [D4_MAIN_REVENUE_STANDARD]
+    const rows: ReturnType<typeof ledgerEntriesForImport> = []
+    let truncated = false
+    for (const code of codes) {
+      const res: any = await http.get(P_ledger.entries(props.projectId, `${code}*`), {
+        params: { year, page_size: LEDGER_IMPORT_LIMIT },
+        _silent: true,
+      } as any)
+      const body = res.data?.data ?? res.data ?? {}
+      truncated = truncated || !!body.has_more
+      rows.push(...ledgerEntriesForImport(body.items))
+    }
+    ledgerEntries.value = rows
+    if (!rows.length) ElMessage.info('序时账里没有收入科目的贷方分录')
+    else if (truncated) ElMessage.info(`分录较多，每个科目只列出前 ${LEDGER_IMPORT_LIMIT} 笔；更多请用抽凭引擎`)
   } catch {
-    ElMessage.info('暂无可导入的序时账数据')
+    ElMessage.warning('读取序时账失败，请稍后重试')
     ledgerDialogVisible.value = false
   } finally {
     ledgerLoading.value = false

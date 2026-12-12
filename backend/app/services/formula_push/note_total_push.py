@@ -18,10 +18,10 @@ from app.services.formula_push import note_writer
 from app.services.formula_push.js_compat import read_number
 from app.services.formula_push.policy import Decision, decide_note
 from app.services.formula_push.results import BLOCKED, PushItem
-from app.services.formula_push.rules import PushRule
+from app.services.formula_push.rules import PushRule, note_cell_addr
 
-__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "find_provision_row", "find_total_by_label",
-           "note_keep_reason",
+__all__ = ["PERIOD_LABELS", "SPLIT_FIELD_LABELS", "applicable_note_rows", "fallback_target", "find_provision_row",
+           "find_total_by_label", "note_keep_reason",
            "pick_fallback_total", "push_contra_row", "push_note_cell", "push_note_total", "with_ownership"]
 
 PERIOD_LABELS: dict[str, str] = {"end": "期末", "prior": "期初"}
@@ -156,6 +156,27 @@ def pick_fallback_total(rows: Any) -> tuple[int | None, str | None]:
     return None, f"表里有 {len(candidates)} 个合计行（{labels}），不知道科目余额该写哪一行，不兜底"
 
 
+def fallback_target(table: note_writer.NoteTable, note_rows: list[dict], rule: PushRule,
+                    binding: Any) -> tuple[int | None, str | None]:
+    """合计行兜底写哪一行（``pick_fallback_total``），另加一条：取数为 0、表里已有别的明细行 ⇒ 不兜底。
+
+    几张底稿共用一张附注表（国企 八、9「其他应收款」：G2 应收利息 / G3 应收股利 / K1 其他应收款各写一行）时，
+    本科目取数为 0 的行按实际内容出行不在表里，原先就把 0 当科目合计写进合计行，紧接着别的规则又按本表重算合计
+    ⇒ 每次推送合计格都被写两遍（spec d5-d6-d7-formula-hub-linkage §10）。0 对合计没有贡献，不兜底也不重算。
+    """
+    single = hasattr(binding, "account_prefixes") and len(binding.account_prefixes) == 1
+    source = next((r for r in note_rows if bool(r.get("is_total")) != single and not r.get("is_memo")), None)
+    values = [read_number(source.get(key)) for f in rule.target.fields
+              for key in [note_writer.NOTE_FIELDS[f][0]] if source is not None and source.get(f"{key}_resolved")]
+    others = any(isinstance(row, dict) and not (row.get("is_total") or row.get("row_type") in ("total", "subtotal"))
+                 and any(read_number(note_writer.read_cell(row, k, table.value_keys)[1]) not in (None, 0)
+                         for k in table.value_keys)
+                 for row in table.rows)
+    if values and all(v in (None, 0) for v in values) and others:
+        return None, "本科目取数为 0，表里已有其他明细行，合计按本表其他行计算"
+    return pick_fallback_total(table.rows)
+
+
 def find_provision_row(rows: Any) -> int | None:
     """表里唯一一行「减：…准备」（非合计行）的行号；没有或多于一行 ⇒ None。"""
     hits = [
@@ -191,7 +212,7 @@ def push_contra_row(
                 continue
             value = sum(float(r[value_key]) for r in contra)
             wrote |= push_note_cell(ctx, rule=rule, section=section,
-                                    addr=note_addr_id(section, table_name, label, period), table=table, row=row,
+                                    addr=note_cell_addr(rule, section, table_name, label, field_name), table=table, row=row,
                                     field_name=field_name, value=value, paper=paper, record=record)
         else:
             # 单科目没有备抵科目（预付款项 1123、长期股权投资 1511）：准备行不推，按附注里现有的准备数（空 = 0）算账面价值
@@ -208,7 +229,7 @@ def push_contra_row(
             final = table.rows[finals[0]]
             wrote |= push_note_cell(
                 ctx, rule=rule, section=section,
-                addr=note_addr_id(section, table_name, note_writer.row_label(final) or "合计", period),
+                addr=note_cell_addr(rule, section, table_name, note_writer.row_label(final) or "合计", field_name),
                 table=table, row=final, field_name=field_name, value=round(number - value, 2), paper=paper,
                 record=record)
     return wrote
@@ -263,7 +284,7 @@ def push_note_total(
             continue
         value = note_writer.total_formula(table.rows, index, note_writer.cell_key(table, field_name),
                                           table.value_keys)
-        addr = note_addr_id(section, table_name, label, period)
+        addr = note_cell_addr(rule, section, table_name, label, field_name)
         if value is None:
             ctx.skip(rule.rule_id, "note", "note", addr,
                      f"合计行「{label}」上方各行这一列都没有数，合计不按 0 重算，附注保持原值")

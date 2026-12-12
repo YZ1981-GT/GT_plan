@@ -312,9 +312,20 @@ async def apply_push_ownership(db: AsyncSession, project_id: UUID | str, wp_code
             expression=(rule.source.expression or "").strip() if rule is not None else b.get("expression", ""),
             source=SOURCE_PUSH if active else SOURCE_DISABLED,
             readonly=True, push_rule_id=rid, push_status=rule.status if rule is not None else "missing",
+            # 推送状态表的目标地址：公式管理点这一行即可在「数据链路」页签查来源（formula-hub §8.6）
+            push_addr_id=_push_addr_id(rule),
         )
         effective[anchor] = b
     return [effective[b.get("anchor")] for b in bindings]
+
+
+def _push_addr_id(rule: Any) -> str | None:
+    target = getattr(rule, "target", None)
+    if target is None or getattr(target, "domain", None) != "workpaper":
+        return None
+    from app.services.formula_push.rules import workpaper_addr_id
+
+    return workpaper_addr_id(target.wp_code, target.sheet_code, target.item_id)
 
 
 def _as_uuid(value: UUID | str) -> UUID:
@@ -325,7 +336,7 @@ def _as_uuid(value: UUID | str) -> UUID:
 #
 # 只登记**确实由 Tier B 四表库预填/归集**填充的锚点（对齐各 render 策略实际接入 +
 # `README.md` 差异矩阵），未接入 Tier B 的循环留空（诚实，不臆造 / R7.4）。
-# 当前 D6 接入 render `adjudication_prefill`（`_d6_contract_assets.py`）；D2 因 D2-1 审定表
+# D6 原值区原先接入 render `adjudication_prefill`，现改由公式管理把 1141 种入 D6-2 明细；D2 因 D2-1 审定表
 # 按信用风险组合分类、TB 1122 无该维度而**不做审定表 seed**（宁缺勿造 R3.4），仅登记其
 # D2-2 明细四表库归集来源作只读溯源。D1/D3/D4/D5/D7 待各自 Wave 接入后再补条目。
 #
@@ -351,8 +362,10 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
             "sheet_name": "D6-1",
             "anchor": "D6-1-adj-block1-*-priorUnadjusted / currentUnadjusted",
             "description": (
-                "审定表 一、原值(block1) 期初/期末未审 ← tb_balance 1141 叶子子科目"
-                "（期初/期末余额，get_active_filter 数据集版本，只取叶子防双算，手工优先）"
+                "审定表 一、原值(block1) 期初/期末未审 ← D6-2 明细按合同类型 SUMIF（审定表模型 "
+                "formula_hub/d6_adjudication.py）；D6-2 由公式管理「刷新」从 tb_aux_balance 1141 "
+                "辅助维度种入（get_active_filter 数据集版本，已有行只跟随金额）。原「打开页面时把 "
+                "1141 叶子子科目写进原值区手工格」已删（spec d5-d6-d7-formula-hub-linkage §5）"
             ),
         },
         {
@@ -473,20 +486,22 @@ _TIER_B_PROVENANCE: dict[str, list[dict]] = {
         # ─── 各底稿间连接取数溯源（R4.3，cross-sheet，非四表库直取）──────────────
         {
             "sheet_name": "D1-1",
-            "anchor": "D1-adj-gross-(bank|commercial)-*",
+            "anchor": "D1-adj-rows（原值区 gross-{票据种类}）",
             "description": (
-                "审定表 一、原值 各行未审 ← **D1-2 原值明细表小计**（useD1Adjudication "
-                "categoryRows 按种类含「银行」/「商业」匹配 cross-sheet 派生）。D1-2 本身由 "
-                "tb_balance 1121 叶子 seed → 完整链：tb_balance 1121 → D1-2 → D1-1 原值。"
+                "审定表 一、原值 每个票据种类一行（按 D1-2 实际出现的种类出行，模板预置但无数的种类不出行），"
+                "未审 ← **D1-2 同票据种类明细**（readD1CategoryAmounts：期初未审 + 本期增加 − 本期减少），"
+                "逐格可人工覆盖；后端「底稿表间关联」同步（formula_hub.linkage_d1）。期末审计调整 / 重分类 ← "
+                "已审批调整分录（d1_adjustment_bringin 自动带入或「带入调整」手工分配）。"
+                "完整链：四表叶子科目 → D1-2 → D1-1 原值，每格来源在「🔗 数据链路」页签可逐级追溯。"
             ),
         },
         {
             "sheet_name": "D1-1",
-            "anchor": "D1-adj-bd-(bank|commercial)-*",
+            "anchor": "D1-adj-rows（坏账区 bd-{票据种类}）",
             "description": (
-                "审定表 二、坏账准备 各行未审 ← **D1-4 坏账准备明细表小计**（cross-sheet）。"
-                "D1-4 由 tb_balance 1231.01 seed → 链：tb_balance 1231.01 → D1-4 → D1-1 坏账。"
-                "净值 = 原值 − 坏账（computed 不落库）。"
+                "审定表 二、坏账准备 每个票据种类一行，未审 ← **D1-4 明细行按票据种类求和**"
+                "（deriveD1NoteTypeRows：明细行显式选择 > 行名写明 > D1-2 只有一种票据有余额；判不出种类的行不计入并点名）。"
+                "D1-4 按组合计提行由四表坏账科目叶子种子。净值 = 原值 − 坏账（computed 不落库）。"
             ),
         },
         {

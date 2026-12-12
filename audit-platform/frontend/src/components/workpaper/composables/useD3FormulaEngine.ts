@@ -107,13 +107,15 @@ export function calcPriorAudited(unadjusted: number, adjustment: number, reclass
 // ─── 贷方科目期末余额 ───────────────────────────────────────────────────────
 
 /**
- * 期末余额（贷方科目）= 期初审定 + 贷方发生 - 借方发生
+ * 期末余额（贷方科目）= 期初未审 + 贷方发生 - 借方发生
  *
- * D3-2 明细表 O列 = H + N - M。
+ * D3-2 明细表 O列 = E + N - M。
+ * 🔴 权威模板以期初**未审**（E）起算，不是期初审定 H（spec oo-formula-recompute-not-tamper R4，
+ * 同 F1 明细表 useF1Detail 的「模板 O = E + M - N」）；调整/重分类经 Q/T 列进入审定数。
  * 核心差异：贷方科目贷方增加、借方减少（vs D2借方科目相反）。
  */
-export function calcEndBalance(priorAudited: number, credit: number, debit: number): number {
-  return priorAudited + credit - debit
+export function calcEndBalance(priorUnadjusted: number, credit: number, debit: number): number {
+  return priorUnadjusted + credit - debit
 }
 
 // ─── 期末未审余额 ───────────────────────────────────────────────────────────

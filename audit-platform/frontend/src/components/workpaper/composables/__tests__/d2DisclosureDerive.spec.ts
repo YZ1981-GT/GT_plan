@@ -18,6 +18,7 @@ import {
   deriveIndividualRows,
   deriveReversalRows,
   deriveTop5Rows,
+  deriveTop10FromDetail,
   deriveWriteOffRows,
   missingByName,
 } from '../d2DisclosureDerive'
@@ -94,6 +95,55 @@ describe('d2DisclosureDerive — 纯映射', () => {
     expect(got.map((r) => [r.companyName, r.arAmount])).toEqual([
       ['戊公司', 900], ['己公司', 500], ['庚公司', 400], ['辛公司', 300], ['壬公司', 200]])
     expect(got.every((r) => r.contractAssetAmount === 0 && r.provision === 0)).toBe(true)
+  })
+
+  it('单项计提账面余额取 D2-2 同名「单项计提」明细的双期审定（同名多行相加，组合行不算）', () => {
+    const detail = [
+      { customerName: '甲公司', creditRiskClassification: '单项计提', currentAudited: 1000, priorAudited: 800 },
+      { customerName: ' 甲公司 ', creditRiskClassification: '单项计提', currentAudited: '200', priorAudited: 0 },
+      { customerName: '甲公司', creditRiskClassification: '账龄组合', currentAudited: 999, priorAudited: 999 },
+      { customerName: '乙公司', AI: '单项计提', currentAudited: 50, priorAudited: 40 },
+    ]
+    expect(deriveIndividualRows(BAD_DEBT, detail).map((r) => [r.name, r.endAmount, r.priorAmount])).toEqual([
+      ['甲公司', 1200, 800], ['乙公司', 50, 40]])
+    // D2-2 没有同名单项行 ⇒ 0（需人工填）
+    expect(deriveIndividualRows(BAD_DEBT, []).every((r) => r.endAmount === 0 && r.priorAmount === 0)).toBe(true)
+  })
+
+  it('前五名：前十名没录时按 D2-2 客户汇总期末审定取 5 名，坏账准备取 D2-3 同名单项子行', () => {
+    const detail = [
+      ...['子', '丑', '寅', '卯', '辰', '巳'].map((n, i) => ({ customerName: `${n}公司`, currentAudited: (i + 1) * 100 })),
+      { customerName: '子公司', currentAudited: 650 },
+      { customerName: '甲公司', currentAudited: 300 },
+      { customerName: '零公司', currentAudited: 0 },
+    ]
+    const got = deriveTop5Rows([], detail, BAD_DEBT)
+    expect(got.map((r) => [r.companyName, r.arAmount, r.provision])).toEqual([
+      ['子公司', 750, 0], ['巳公司', 600, 0], ['辰公司', 500, 0], ['卯公司', 400, 0], ['寅公司', 300, 0]])
+    // 同额按名称排序；单项客户带出坏账准备
+    const tie = deriveTop5Rows([], [{ customerName: '甲公司', currentAudited: 5 }, { customerName: '乙公司', currentAudited: 5 }], BAD_DEBT)
+    expect(tie.map((r) => [r.companyName, r.provision])).toEqual([['乙公司', 120], ['甲公司', 180]])
+    // 前十名有行 ⇒ 仍取前十名（D2-2 不参与）
+    expect(deriveTop5Rows(TOP10, detail, BAD_DEBT)[0].companyName).toBe('戊公司')
+  })
+
+  it('D2-5 前十名从 D2-2 带入：客户汇总双期审定、取前 10、账龄取金额最大的段；与前五名兜底同序', () => {
+    const detail = Array.from({ length: 12 }, (_, i) => ({ customerName: `客户${String(i).padStart(2, '0')}`,
+      currentAudited: (i + 1) * 10, priorAudited: i, agingAudited: { within1: i % 2 ? 1 : (i + 1) * 10, y1to2: i % 2 ? (i + 1) * 10 - 1 : 0 } }))
+    detail.push({ customerName: '客户11', currentAudited: 5, priorAudited: 1, agingAudited: { within1: 5, y1to2: 0 } })
+    const segs = [{ key: 'within1', label: '1年以内' }, { key: 'y1to2', label: '1-2年' }]
+    const got = deriveTop10FromDetail(detail, segs)
+    expect(got).toHaveLength(10)
+    expect(got[0]).toEqual({ customerName: '客户11', endBalance: 125, beginBalance: 12, aging: '1-2年' })
+    expect(got[1]).toEqual({ customerName: '客户10', endBalance: 110, beginBalance: 10, aging: '1年以内' })
+    expect(deriveTop5Rows([], detail, []).map((r) => r.companyName)).toEqual(got.slice(0, 5).map((r) => r.customerName))
+    expect(deriveTop10FromDetail(null)).toEqual([])
+    // 同名多行相加的浮点尾差按分取整（带入的是用户数据，安徽实测 44591089.68000001）
+    const floaty = deriveTop10FromDetail([
+      { customerName: '甲', currentAudited: 0.1, priorAudited: 0 },
+      { customerName: '甲', currentAudited: 0.2, priorAudited: 0 },
+    ])
+    expect(floaty[0].endBalance).toBe(0.3)
   })
 
   it('非数组 / 脏数据不抛', () => {

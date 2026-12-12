@@ -12,23 +12,31 @@
  * - auditNotes 双向绑定（agingReason/changeAnalysis/conclusion）
  * - updateCell（编辑 → 公式重算 → debouncedSave）
  * - publishAdjudicated（EventBus发布，payload含2203/auditedAmount）
- * - onAdjustmentCreated监听（AJE/RJE累加）
+ * - 金额口径：d3AdjudicationModel（单一来源；调整由公式管理带入 D3-2）
  *
  * Requirements: 1.1-1.8, 2.1-2.8, 3.1-3.7, 18.1
  */
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import {
-  parseNum,
   calcAuditedAmount,
   calcChangeAmount,
   calcAdjudicationChangeRate,
   calcSubtotal,
+  parseNum,
 } from './useD3FormulaEngine'
 import { resolveTbAmountWithSeed } from './dCycleTbSeed'
-import { D3_NATURE_CATEGORIES, D3_NATURE_LABEL_TO_KEY } from './d3NatureCategories'
+import { D3_NATURE_CATEGORIES } from './d3NatureCategories'
+import { natureAgingDiffWarning } from './natureAgingDiff'
 import type { ChecklistResponse } from './useD3FormData'
 import type { useD3CrossSheet } from './useD3CrossSheet'
-import { resolvePerCellDerivedState, type DerivedCellState } from './shared/dynamicAdjudicationRows'
+import { type DerivedCellState } from './shared/dynamicAdjudicationRows'
+import {
+  D3_TB_ANCHOR_PRIOR,
+  d3CellItemId,
+  readD3AdjudicationModel,
+  type D3AdjudicationModel,
+  type D3ModelRow,
+} from './d3AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -113,120 +121,39 @@ export const AGING_ROWS = [
   { rowKey: 'over-3-years', label: '3年以上' },
 ] as const
 
-/** 性质标签→rowKey映射（派生自单一真源，禁写第二份字面量） */
-const NATURE_LABEL_TO_KEY: Readonly<Record<string, string>> = D3_NATURE_LABEL_TO_KEY
-
-/**
- * 默认 THREE_YEAR 账龄段 key → 旧 rowKey 映射。
- *
- * 账龄区块改为按项目账龄配置段动态生成后，对默认 THREE_YEAR 段沿用旧 rowKey，
- * 以保留既有项目已保存的手工数据（reasonAnalysis / 手工 currentUnadjusted 等
- * item_id `D3-adj-aging-{rowKey}-{field}`）不被孤立；自定义段则直接用段 key。
- */
-const LEGACY_AGING_ROWKEY: Record<string, string> = {
-  within1: 'within-1-year',
-  y1to2: '1-to-2-years',
-  y2to3: '2-to-3-years',
-  over3: 'over-3-years',
-}
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function makeItemId(section: string, rowKey: string, field: string): string {
-  return `D3-adj-${section}-${rowKey}-${field}`
-}
-
-function getResponseNum(allResponses: Map<string, ChecklistResponse>, itemId: string): number {
-  return parseNum(allResponses.get(itemId)?.remark)
-}
-
-function getResponseStr(allResponses: Map<string, ChecklistResponse>, itemId: string): string {
-  return allResponses.get(itemId)?.remark || ''
-}
+const makeItemId = (section: string, rowKey: string, field: string): string =>
+  d3CellItemId(section as 'nature' | 'aging', rowKey, field)
 
 /** 派生快照键（四态状态机的 `snap`）—— 与 D1/D4/D5/D6/D7 同款 `{itemId}-snap`。 */
 function snapItemId(section: string, rowKey: string, field: string): string {
   return `${makeItemId(section, rowKey, field)}-snap`
 }
 
-/** 读一格数值；空/非数 → null（stored 与 snap 的 null 语义对称）。 */
-function readCellOrNull(allResponses: Map<string, ChecklistResponse>, itemId: string): number | null {
-  const raw = allResponses.get(itemId)?.remark
-  if (raw == null || raw === '') return null
-  const n = Number(raw)
-  return Number.isFinite(n) ? n : null
+function getResponseStr(allResponses: Map<string, ChecklistResponse>, itemId: string): string {
+  return allResponses.get(itemId)?.remark || ''
 }
 
-/**
- * 派生格四态解析（共享 `resolvePerCellDerivedState`，含 snap===null 降级）。
- * 🔴 读侧（buildRow）与写侧（syncDerivedCellsIntoStore）必须同调本函数，否则 snap 永不落地。
- * 替代原 `crossSheetCurrent !== 0 ? crossSheetCurrent : manual`：那套写法分不清人工覆盖与派生跟随，
- * 且派生值恰为 0 时把手工值当派生用、派生非 0 时无条件盖掉手工值。
- */
-function resolveD3DerivedCell(
-  allResponses: Map<string, ChecklistResponse>,
-  section: string,
-  rowKey: string,
-  field: string,
-  derived: number,
-) {
-  return resolvePerCellDerivedState(
-    readCellOrNull(allResponses, makeItemId(section, rowKey, field)),
-    readCellOrNull(allResponses, snapItemId(section, rowKey, field)),
-    derived,
-  )
-}
-
-function buildRow(
-  section: string,
-  rowKey: string,
-  label: string,
-  allResponses: Map<string, ChecklistResponse>,
-  crossSheetCurrent: number,
-  crossSheetPrior: number,
-  eventAje: number,
-  eventRje: number,
-): AdjudicationRow {
-  // Manual fields (editable)
-  const priorUnadjusted = getResponseNum(allResponses, makeItemId(section, rowKey, 'priorUnadjusted'))
-  const priorAje = getResponseNum(allResponses, makeItemId(section, rowKey, 'priorAje'))
-  const priorRje = getResponseNum(allResponses, makeItemId(section, rowKey, 'priorRje'))
-
-  // Current：派生格（D3-2 跨 sheet 聚合）四态 —— S1/S3 跟随派生，S2/S4 保留人工/OO 覆盖值
-  const cur = resolveD3DerivedCell(allResponses, section, rowKey, 'currentUnadjusted', crossSheetCurrent)
-  const currentUnadjusted = cur.display
-  const cellOverrides: AdjudicationRow['cellOverrides'] =
-    cur.state === 'S2' || cur.state === 'S4'
-      ? { currentUnadjusted: { state: cur.state, stored: cur.stored ?? 0, snap: cur.snap ?? 0, derived: cur.derived } }
-      : undefined
-  const currentAje = getResponseNum(allResponses, makeItemId(section, rowKey, 'currentAje')) + eventAje
-  const currentRje = getResponseNum(allResponses, makeItemId(section, rowKey, 'currentRje')) + eventRje
-
-  const priorAudited = calcAuditedAmount(priorUnadjusted, priorAje, priorRje)
-  const currentAudited = calcAuditedAmount(currentUnadjusted, currentAje, currentRje)
-  const changeAmount = calcChangeAmount(currentAudited, priorAudited)
-  const changeRate = calcAdjudicationChangeRate(priorAudited, currentAudited)
-  const reasonAnalysis = getResponseStr(allResponses, makeItemId(section, rowKey, 'reasonAnalysis'))
-
-  const isFromCrossSheet = crossSheetCurrent !== 0 || crossSheetPrior !== 0
-
+/** 模型行 → 页面行（变动额 / 变动率、跨表标记、覆盖态） */
+function toPageRow(r: D3ModelRow, allResponses: Map<string, ChecklistResponse>): AdjudicationRow {
   return {
-    rowKey,
-    label,
-    priorUnadjusted,
-    priorAje,
-    priorRje,
-    priorAudited,
-    currentUnadjusted,
-    currentAje,
-    currentRje,
-    currentAudited,
-    changeAmount,
-    changeRate,
-    reasonAnalysis,
-    isFromCrossSheet,
+    rowKey: r.rowKey,
+    label: r.label,
+    priorUnadjusted: r.prior.unadjusted,
+    priorAje: r.prior.aje,
+    priorRje: r.prior.rje,
+    priorAudited: r.prior.audited,
+    currentUnadjusted: r.current.unadjusted,
+    currentAje: r.current.aje,
+    currentRje: r.current.rje,
+    currentAudited: r.current.audited,
+    changeAmount: calcChangeAmount(r.current.audited, r.prior.audited),
+    changeRate: calcAdjudicationChangeRate(r.prior.audited, r.current.audited),
+    reasonAnalysis: getResponseStr(allResponses, makeItemId(r.section, r.rowKey, 'reasonAnalysis')),
+    isFromCrossSheet: r.derivedCurrentUnadjusted !== 0 || r.prior.audited !== 0,
     isEditable: true,
-    ...(cellOverrides ? { cellOverrides } : {}),
+    ...(r.override ? { cellOverrides: { currentUnadjusted: r.override } } : {}),
   }
 }
 
@@ -239,9 +166,6 @@ function buildSubtotalRow(rows: AdjudicationRow[], label: string): AdjudicationR
   const currentRje = calcSubtotal(rows.map(r => r.currentRje))
   const priorAudited = calcAuditedAmount(priorUnadjusted, priorAje, priorRje)
   const currentAudited = calcAuditedAmount(currentUnadjusted, currentAje, currentRje)
-  const changeAmount = calcChangeAmount(currentAudited, priorAudited)
-  const changeRate = calcAdjudicationChangeRate(priorAudited, currentAudited)
-
   return {
     rowKey: 'subtotal',
     label,
@@ -253,8 +177,8 @@ function buildSubtotalRow(rows: AdjudicationRow[], label: string): AdjudicationR
     currentAje,
     currentRje,
     currentAudited,
-    changeAmount,
-    changeRate,
+    changeAmount: calcChangeAmount(currentAudited, priorAudited),
+    changeRate: calcAdjudicationChangeRate(priorAudited, currentAudited),
     reasonAnalysis: '',
     isFromCrossSheet: false,
     isEditable: false,
@@ -267,51 +191,33 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
   const { allResponses, wpId, projectId, saveImmediate, debouncedSave, crossSheet, isReadonly } = options
 
   let _debounceTimer: ReturnType<typeof setTimeout> | null = null
-  const eventListeners: Array<{ event: string; handler: (e: Event) => void }> = []
 
-  // EventBus accumulated AJE/RJE (session-level, from adjustment:created events)
-  const eventAjeAccum = ref(0)
-  const eventRjeAccum = ref(0)
+  // ─── 审定表模型（单一来源 d3AdjudicationModel，后端同口径移植） ─────────
+
+  const model: ComputedRef<D3AdjudicationModel> = computed(() => {
+    const responses = allResponses.value
+    return readD3AdjudicationModel((id) => responses.get(id)?.remark, crossSheet.agingSegments.value)
+  })
 
   // ─── Sections computed ───────────────────────────────────────────────
 
   const sections: ComputedRef<AdjudicationSection[]> = computed(() => {
     const responses = allResponses.value
-    const natureAgg = crossSheet.natureAggregation.value
-    // segment-driven 账龄聚合 + 有效账龄段（支持自定义账龄配置）
-    const agingByKey = crossSheet.agingByKey.value
-    const agingSegs = crossSheet.agingSegments.value
-
-    // === 区块一：按性质分类 ===
-    const natureRows: AdjudicationRow[] = NATURE_ROWS.map(({ rowKey, label }) => {
-      const aggData = natureAgg[label] || { current: 0, prior: 0 }
-      return buildRow('nature', rowKey, label, responses, aggData.current, aggData.prior, 0, 0)
-    })
-
-    const natureSubtotal = buildSubtotalRow(natureRows, '合计')
-
-    // === 区块二：按账龄分类（按项目账龄配置段动态生成） ===
-    const agingRows: AdjudicationRow[] = agingSegs.map((seg) => {
-      const rowKey = LEGACY_AGING_ROWKEY[seg.key] ?? seg.key
-      const crossCurrent = agingByKey.current[seg.key] ?? 0
-      const crossPrior = agingByKey.prior[seg.key] ?? 0
-      return buildRow('aging', rowKey, seg.label, responses, crossCurrent, crossPrior, eventAjeAccum.value, eventRjeAccum.value)
-    })
-
-    const agingSubtotal = buildSubtotalRow(agingRows, '合计')
-
+    const m = model.value
+    const natureRows = m.nature.rows.map((r) => toPageRow(r, responses))
+    const agingRows = m.aging.rows.map((r) => toPageRow(r, responses))
     return [
       {
         sectionKey: 'by-nature' as const,
         sectionLabel: '一、按性质分类',
         rows: natureRows,
-        subtotalRow: natureSubtotal,
+        subtotalRow: buildSubtotalRow(natureRows, '合计'),
       },
       {
         sectionKey: 'by-aging' as const,
         sectionLabel: '二、按账龄分类',
         rows: agingRows,
-        subtotalRow: agingSubtotal,
+        subtotalRow: buildSubtotalRow(agingRows, '合计'),
       },
     ]
   })
@@ -322,20 +228,12 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
   //    幂等把派生值写进 stored + snap，仅对未覆盖格（S1/S3）；覆盖格（S2/S4）不写，
   //    冻结 snap 在覆盖发生时的派生值。
 
-  /** 全部派生格：性质区按 label 取 D3-2 聚合，账龄区按段 key 取聚合。 */
-  function _derivedCells(): Array<{ section: string; rowKey: string; derived: number }> {
-    const natureAgg = crossSheet.natureAggregation.value
-    const agingByKey = crossSheet.agingByKey.value
-    return [
-      ...NATURE_ROWS.map(({ rowKey, label }) => ({
-        section: 'nature', rowKey, derived: natureAgg[label]?.current ?? 0,
-      })),
-      ...crossSheet.agingSegments.value.map((seg) => ({
-        section: 'aging',
-        rowKey: LEGACY_AGING_ROWKEY[seg.key] ?? seg.key,
-        derived: agingByKey.current[seg.key] ?? 0,
-      })),
-    ]
+  /** 全部派生格（期末未审）：取模型的派生值。 */
+  function _derivedCells(): Array<{ section: string; rowKey: string; derived: number; state: DerivedCellState | null }> {
+    const m = model.value
+    return [...m.nature.rows, ...m.aging.rows].map((r) => ({
+      section: r.section, rowKey: r.rowKey, derived: r.derivedCurrentUnadjusted, state: r.override?.state ?? null,
+    }))
   }
 
   /** 幂等写一格（值未变则不写，避免无谓 save）。 */
@@ -345,14 +243,21 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     debouncedSave(itemId, { remark: next })
   }
 
+  function readCellOrNull(itemId: string): number | null {
+    const raw = allResponses.value.get(itemId)?.remark
+    if (raw == null || raw === '') return null
+    const n = Number(raw)
+    return Number.isFinite(n) ? n : null
+  }
+
   function syncDerivedCellsIntoStore(): void {
     if (isReadonly.value) return
     const field = 'currentUnadjusted'
-    for (const { section, rowKey, derived } of _derivedCells()) {
-      const r = resolveD3DerivedCell(allResponses.value, section, rowKey, field, derived)
-      if (r.state === 'S2' || r.state === 'S4') continue // 冻结 snap，不跟随上游
+    for (const { section, rowKey, derived, state } of _derivedCells()) {
+      if (state === 'S2' || state === 'S4') continue // 冻结 snap，不跟随上游
       // 从未写过且派生为 0：不落 0（打开底稿不该批量写零；snap===null 降级仍能识别后续手工值）
-      if (derived === 0 && r.stored === null && r.snap === null) continue
+      if (derived === 0 && readCellOrNull(makeItemId(section, rowKey, field)) === null
+        && readCellOrNull(snapItemId(section, rowKey, field)) === null) continue
       _writeCellIfChanged(snapItemId(section, rowKey, field), derived)
       _writeCellIfChanged(makeItemId(section, rowKey, field), derived)
     }
@@ -392,6 +297,23 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     ),
   )
 
+  /**
+   * 期初试算平衡表数（2203 年初余额，公式推送写入锚点 `D3-adj-trial-balance-amount-prior`）。
+   * 源模板 `审定表D3-1` 差异数 `E23 = E21 − E22` 期初也核对；没写入时为 null（不显示假差异）。
+   */
+  const trialBalanceAmountPrior: ComputedRef<number | null> = computed(() => {
+    const raw = allResponses.value.get(D3_TB_ANCHOR_PRIOR)?.remark
+    return raw === null || raw === undefined || String(raw).trim() === '' ? null : parseNum(raw)
+  })
+
+  /** 期初差异 = 账龄合计 priorAudited − 期初试算平衡表数；未取数为 null */
+  const trialBalanceDiffPrior: ComputedRef<number | null> = computed(() => {
+    const tb = trialBalanceAmountPrior.value
+    const agingSubtotal = sections.value[1]?.subtotalRow
+    if (tb === null || !agingSubtotal) return null
+    return Math.round((agingSubtotal.priorAudited - tb) * 100) / 100
+  })
+
   /** trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount */
   const trialBalanceDiff: ComputedRef<number> = computed(() => {
     const agingSubtotal = sections.value[1]?.subtotalRow
@@ -409,13 +331,9 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     return natureSubtotal.currentAudited - agingSubtotal.currentAudited
   })
 
-  /** crossValidationWarning: non-null when diff !== 0 */
-  const crossValidationWarning: ComputedRef<string | null> = computed(() => {
-    const diff = crossValidationDiff.value
-    if (diff === 0) return null
-    const sign = diff > 0 ? '+' : ''
-    return `性质分类合计≠账龄分类合计，差额：${sign}${diff}元`
-  })
+  /** crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差 -7.45e-9 不算不一致） */
+  const crossValidationWarning: ComputedRef<string | null> = computed(
+    () => natureAgingDiffWarning(crossValidationDiff.value))
 
   // ─── 合同负债(2205)分类适当性勾稽（CAS14） ──────────────────────────────
 
@@ -512,33 +430,13 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     } catch { /* silent */ }
   }
 
-  // ─── onAdjustmentCreated ─────────────────────────────────────────────
-
-  function onAdjustmentCreated(payload: AdjustmentPayload): void {
-    if (payload.wpCode !== 'D3') return
-    if (payload.entryType === 'AJE') {
-      eventAjeAccum.value += payload.amount
-    } else if (payload.entryType === 'RJE') {
-      eventRjeAccum.value += payload.amount
-    }
-  }
-
-  // ─── EventBus Registration ───────────────────────────────────────────
-
-  const adjustmentHandler = (e: Event) => {
-    const detail = (e as CustomEvent).detail
-    if (detail) onAdjustmentCreated(detail)
-  }
-  window.addEventListener('adjustment:created', adjustmentHandler)
-  eventListeners.push({ event: 'adjustment:created', handler: adjustmentHandler })
+  // 🔴 原先在这里监听 `adjustment:created` 把每条调整金额会话级累加到**每个**账龄行（借方当增加、刷新就丢）。
+  //    已审批调整现在由公式管理带入 D3-2 客户行（formula_hub/d3_adjustment_bringin），审定表从明细 SUMIF 现算。
 
   onBeforeUnmount(() => {
     if (_debounceTimer) {
       clearTimeout(_debounceTimer)
       _debounceTimer = null
-    }
-    for (const { event, handler } of eventListeners) {
-      window.removeEventListener(event, handler)
     }
   })
 
@@ -550,6 +448,8 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     // 试算平衡表数 + 差异
     trialBalanceAmount,
     trialBalanceDiff,
+    trialBalanceAmountPrior,
+    trialBalanceDiffPrior,
     // 交叉验证
     crossValidationDiff,
     crossValidationWarning,
@@ -562,12 +462,9 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     publishAdjudicated,
     // 派生格逐格覆盖：恢复取数（只影响被点一格）
     restoreDerivedValue,
-    // EventBus
-    onAdjustmentCreated,
     // Internal (for testing)
     _syncDerivedCellsIntoStore: syncDerivedCellsIntoStore,
-    _eventAjeAccum: eventAjeAccum,
-    _eventRjeAccum: eventRjeAccum,
+    _model: model,
   }
 }
 

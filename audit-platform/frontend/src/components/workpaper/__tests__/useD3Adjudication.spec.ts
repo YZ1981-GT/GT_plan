@@ -1,192 +1,111 @@
 /**
- * useD3Adjudication PBT 测试
+ * useD3Adjudication —— D3-1 审定表按单一模型取数（spec d3-d4-formula-hub-linkage §3.1）。
  *
- * Property-Based Tests 使用 fast-check，numRuns: 100。
- * 覆盖 D3-1 审定表 AJE/RJE EventBus 同步逻辑。
- *
- * 测试 onAdjustmentCreated 函数：adjustment:created 事件触发后，
- * 对应列值（AJE→currentAje / RJE→currentRje）正确累加。
+ * 原 Property 9（`adjustment:created` 会话累加到每个账龄行）已删：已审批调整由公式管理带入 D3-2 客户行，
+ * 审定表从明细 SUMIF 现算；这里钉住「不再累加」与「未审取期末未审 Q、调整取 R / S、期初取 E / F / G」。
  */
 import { describe, it, expect } from 'vitest'
-import * as fc from 'fast-check'
-import { ref } from 'vue'
-import { useD3Adjudication, type AdjustmentPayload } from '../composables/useD3Adjudication'
+import { nextTick, ref } from 'vue'
+import { useD3Adjudication } from '../composables/useD3Adjudication'
 import type { ChecklistResponse } from '../composables/useD3FormData'
 
-// ─── Test Helper: create minimal composable instance ─────────────────────────
+const SEGMENTS = [
+  { key: 'within1', label: '1年以内', dayFrom: 0, dayTo: 365 },
+  { key: 'y1to2', label: '1-2年', dayFrom: 366, dayTo: 730 },
+  { key: 'y2to3', label: '2-3年', dayFrom: 731, dayTo: 1095 },
+  { key: 'over3', label: '3年以上', dayFrom: 1096, dayTo: null },
+]
 
-function createTestInstance() {
-  const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
-  const wpId = ref('test-wp')
-  const projectId = ref('test-project')
-  const isReadonly = ref(false)
-
-  const savedItems: Array<{ itemId: string; data: Partial<ChecklistResponse> }> = []
-
-  const saveImmediate = async (itemId: string, data: Partial<ChecklistResponse>) => {
-    savedItems.push({ itemId, data })
-    const existing = allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
-    allResponses.value.set(itemId, { ...existing, ...data } as ChecklistResponse)
-  }
-
+function createTestInstance(entries: Record<string, string> = {}) {
+  const allResponses = ref<Map<string, ChecklistResponse>>(new Map(
+    Object.entries(entries).map(([k, v]) => [k, { item_id: k, conclusion: null, remark: v }]),
+  ))
   const debouncedSave = (itemId: string, data: Partial<ChecklistResponse>) => {
     const existing = allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
     allResponses.value.set(itemId, { ...existing, ...data } as ChecklistResponse)
   }
-
-  // Minimal crossSheet mock: empty aggregations
   const crossSheet = {
     natureAggregation: ref<Record<string, { prior: number; current: number }>>({}),
-    agingAggregation: ref({
-      within1: 0, y1to2: 0, y2to3: 0, over3: 0,
-      prior_within1: 0, prior_y1to2: 0, prior_y2to3: 0, prior_over3: 0,
-    }),
-    // segment-driven 账龄聚合 + 有效段（默认 THREE_YEAR，值全 0）
-    agingByKey: ref({
-      current: { within1: 0, y1to2: 0, y2to3: 0, over3: 0 },
-      prior: { within1: 0, y1to2: 0, y2to3: 0, over3: 0 },
-    }),
-    agingSegments: ref([
-      { key: 'within1', label: '1年以内', dayFrom: 0, dayTo: 365 },
-      { key: 'y1to2', label: '1-2年', dayFrom: 366, dayTo: 730 },
-      { key: 'y2to3', label: '2-3年', dayFrom: 731, dayTo: 1095 },
-      { key: 'over3', label: '3年以上', dayFrom: 1096, dayTo: null },
-    ]),
-    longTermRows: ref([]),
-    relatedPartyRows: ref([]),
-    adjustmentTotals: ref({ ajeTotal: 0, rjeTotal: 0 }),
-    adjudicationForDisclosure: ref({ natureAggregation: {}, agingAggregation: { within1: 0, y1to2: 0, y2to3: 0, over3: 0, prior_within1: 0, prior_y1to2: 0, prior_y2to3: 0, prior_over3: 0 }, longTermRows: [] }),
-    postPeriodSettlementSync: ref({ byCustomer: {}, total: 0 }),
-    crossSheetStatus: ref('loaded' as const),
+    agingSegments: ref(SEGMENTS),
   }
-
   const instance = useD3Adjudication({
     allResponses,
-    wpId,
-    projectId,
-    saveImmediate,
+    wpId: ref('test-wp'),
+    projectId: ref('test-project'),
+    saveImmediate: async () => undefined,
     debouncedSave,
     crossSheet: crossSheet as any,
-    isReadonly,
+    isReadonly: ref(false),
   })
-
-  return { instance, allResponses, savedItems }
+  return { instance, allResponses }
 }
 
-// ─── Property-Based Tests ───────────────────────────────────────────────────
+const detail = (rows: Array<Record<string, unknown>>) => JSON.stringify(rows)
 
-describe('useD3Adjudication - Property-Based Tests', () => {
-  /**
-   * **Feature: d3-prepaid-accounts, Property 9: 调整分录EventBus同步正确性**
-   *
-   * For any adjustment:created事件payload（含entryType='AJE'|'RJE', amount），
-   * 审定表D3-1对应列应累加该金额（AJE→currentAje，RJE→currentRje）。
-   *
-   * **Validates: Requirements 2.5, 7.4**
-   */
-  describe('Property 9: 调整分录EventBus同步正确性', () => {
-    it('事件触发后对应列值正确累加', () => {
-      fc.assert(
-        fc.property(
-          fc.array(
-            fc.record({
-              entryType: fc.constantFrom('AJE', 'RJE') as fc.Arbitrary<'AJE' | 'RJE'>,
-              amount: fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
-            }),
-            { minLength: 1, maxLength: 20 }
-          ),
-          (events) => {
-            const { instance } = createTestInstance()
+describe('useD3Adjudication — 单一模型', () => {
+  it('不再暴露会话级调整累加', () => {
+    const { instance } = createTestInstance()
+    expect('onAdjustmentCreated' in instance).toBe(false)
+    expect('_eventAjeAccum' in instance).toBe(false)
+  })
 
-            // Compute expected accumulations
-            let expectedAje = 0
-            let expectedRje = 0
+  it('adjustment:created 事件不改审定表', async () => {
+    const { instance } = createTestInstance()
+    window.dispatchEvent(new CustomEvent('adjustment:created', { detail: { wpCode: 'D3', entryType: 'AJE', amount: 500 } }))
+    await nextTick()
+    for (const section of instance.sections.value) {
+      expect(section.subtotalRow.currentAje).toBe(0)
+      expect(section.subtotalRow.currentAudited).toBe(0)
+    }
+  })
 
-            for (const event of events) {
-              if (event.entryType === 'AJE') {
-                expectedAje += event.amount
-              } else {
-                expectedRje += event.amount
-              }
-
-              // Fire event
-              const payload: AdjustmentPayload = {
-                wpCode: 'D3',
-                entryType: event.entryType,
-                amount: event.amount,
-                accountCode: '2203',
-              }
-              instance.onAdjustmentCreated(payload)
-            }
-
-            // Assert accumulated values match
-            const actualAje = instance._eventAjeAccum.value
-            const actualRje = instance._eventRjeAccum.value
-
-            // Use tolerance for floating point
-            if (Math.abs(actualAje - expectedAje) > 1e-4) return false
-            if (Math.abs(actualRje - expectedRje) > 1e-4) return false
-
-            return true
-          }
-        ),
-        { numRuns: 100 }
-      )
+  it('按性质：期末未审取 Q、调整取 R / S、期初取 E / F / G，审定 = 明细期末审定（不双计）', async () => {
+    const { instance } = createTestInstance({
+      'D3-det-rows': detail([
+        { nature: '其他', priorUnadjusted: 100, priorAdjustment: 5, priorReclass: -1, priorAudited: 104,
+          endUnadjusted: 300, endAje: 20, endRje: -10, endAudited: 310,
+          agingAudited: { within1: 310 }, agingPrior: { within1: 104 } },
+      ]),
+      // 审定表手工格在明细有行时不参与
+      'D3-adj-nature-other-currentAje': '999',
     })
+    await nextTick()
+    const other = instance.sections.value[0].rows.find((r) => r.rowKey === 'other')!
+    expect([other.priorUnadjusted, other.priorAje, other.priorRje, other.priorAudited]).toEqual([100, 5, -1, 104])
+    expect([other.currentUnadjusted, other.currentAje, other.currentRje, other.currentAudited]).toEqual([300, 20, -10, 310])
+    const aging = instance.sections.value[1].subtotalRow
+    expect(aging.currentAudited).toBe(310)
+    expect(aging.priorAudited).toBe(104)
+    expect(instance.crossValidationDiff.value).toBe(0)
+  })
 
-    it('仅D3事件触发累加，其他wpCode忽略', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom('AJE', 'RJE') as fc.Arbitrary<'AJE' | 'RJE'>,
-          fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
-          fc.constantFrom('D1', 'D2', 'D4', 'D5', 'D7'),
-          (entryType, amount, otherWpCode) => {
-            const { instance } = createTestInstance()
-
-            // Fire event with non-D3 wpCode
-            const payload: AdjustmentPayload = {
-              wpCode: otherWpCode,
-              entryType,
-              amount,
-              accountCode: '2203',
-            }
-            instance.onAdjustmentCreated(payload)
-
-            // Should NOT accumulate
-            return instance._eventAjeAccum.value === 0 && instance._eventRjeAccum.value === 0
-          }
-        ),
-        { numRuns: 100 }
-      )
+  it('明细没有行时取审定表手工格', async () => {
+    const { instance } = createTestInstance({
+      'D3-adj-nature-other-priorUnadjusted': '7',
+      'D3-adj-nature-other-currentAje': '3',
     })
+    await nextTick()
+    const other = instance.sections.value[0].rows.find((r) => r.rowKey === 'other')!
+    expect(other.priorUnadjusted).toBe(7)
+    expect(other.currentAje).toBe(3)
+  })
+})
 
-    it('AJE和RJE互相独立累加不干扰', () => {
-      fc.assert(
-        fc.property(
-          fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
-          fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
-          (ajeAmount, rjeAmount) => {
-            const { instance } = createTestInstance()
+describe('useD3Adjudication — 期初试算平衡表核对（审定表D3-1 E23 = E21 − E22）', () => {
+  const rows = detail([
+    { nature: '其他', priorUnadjusted: 104, priorAudited: 104, endUnadjusted: 310, endAudited: 310,
+      agingAudited: { within1: 310 }, agingPrior: { within1: 104 } },
+  ])
 
-            // Fire AJE event
-            instance.onAdjustmentCreated({ wpCode: 'D3', entryType: 'AJE', amount: ajeAmount })
+  it('公式推送未写入期初锚点 ⇒ 期初数与差异都为 null（不显示整额假差异）', () => {
+    const { instance } = createTestInstance({ 'D3-det-rows': rows })
+    expect(instance.trialBalanceAmountPrior.value).toBeNull()
+    expect(instance.trialBalanceDiffPrior.value).toBeNull()
+  })
 
-            // RJE should still be 0
-            if (Math.abs(instance._eventRjeAccum.value) > 1e-10) return false
-
-            // Fire RJE event
-            instance.onAdjustmentCreated({ wpCode: 'D3', entryType: 'RJE', amount: rjeAmount })
-
-            // AJE should remain unchanged at ajeAmount
-            if (Math.abs(instance._eventAjeAccum.value - ajeAmount) > 1e-4) return false
-            // RJE should equal rjeAmount
-            if (Math.abs(instance._eventRjeAccum.value - rjeAmount) > 1e-4) return false
-
-            return true
-          }
-        ),
-        { numRuns: 100 }
-      )
-    })
+  it('期初差异 = 账龄合计期初审定 − 期初试算平衡表数', () => {
+    const { instance } = createTestInstance({ 'D3-det-rows': rows, 'D3-adj-trial-balance-amount-prior': '100' })
+    expect(instance.trialBalanceAmountPrior.value).toBe(100)
+    expect(instance.trialBalanceDiffPrior.value).toBe(4)
   })
 })

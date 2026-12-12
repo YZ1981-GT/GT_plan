@@ -42,8 +42,8 @@ D_CYCLE_EXPECTED_CODES = {
     "D1": {"1121", "1231-01"},
     "D2": {"1122", "1231-02"},
     "D3": {"2203"},
-    "D5": {"1124"},  # 🔴 该码在标准科目表不存在 —— 报表配置自身的缺陷，见 test_d5
-    "D6": {"1141"},
+    "D5": {"1124"},  # 2026-12 标准科目表收入 1124（报表项目专用科目），见 test_d5
+    "D6": {"1141", "1142", "1231-05"},  # 净额：原值 − 合同资产减值准备 − 坏账准备-合同资产
     "D7": {"2205"},
 }
 
@@ -156,11 +156,15 @@ def test_d2_preset_is_net_of_allowance() -> None:
 
 
 def test_d6_preset_points_to_contract_asset() -> None:
-    """D6 = 合同资产 `1141`；`1402` 是在途物资（存货类），取数会恒错。"""
+    """D6 = 合同资产 `1141`；`1402` 是在途物资（存货类），取数会恒错。
+
+    D6-1 比的是「三、合同资产净值」⇒ TB 侧必须是净额（原值 − 1142 − 1231-05），
+    取原值会显示一个恰好等于减值准备的假差异（2026-12 【测试】项目实测 1130 vs 1050）。"""
     entry = next(e for e in PRESETS["D6"] if e["anchor"] == "D6-1-tb-amount")
     expr = str(entry["expression"])
     assert "TB('1141'" in expr, f"D6 预设未指向合同资产 1141：{expr}"
     assert "1402" not in expr, f"D6 预设仍引用在途物资 1402：{expr}"
+    assert "- TB('1142'" in expr and "- TB('1231-05'" in expr, f"D6 预设不是净额口径：{expr}"
 
 
 def test_d6_impairment_codes_are_real_allowance_accounts() -> None:
@@ -184,19 +188,16 @@ def test_d6_impairment_codes_are_real_allowance_accounts() -> None:
         assert wrong not in joined, f"D6 减值准备科目码残留误用值 {wrong}"
 
 
-def test_d5_nonexistent_code_is_not_silently_kept() -> None:
-    """D5 应收款项融资：`1124` 在标准科目表不存在（报表行 BS-007 亦引它）。
+def test_d5_code_is_a_real_standard_account() -> None:
+    """D5 应收款项融资：2026-12 重新裁决（spec d5-d6-d7-formula-hub-linkage §9 G4）。
 
-    「应收款项融资」是**报表项目**（以公允价值计量且其变动计入其他综合收益的
-    应收票据/应收账款），没有独立一级科目 → 无法从四表库干净取数。
-    故 D5 SHALL NOT 保留一条恒空的 `TB('1124')` 预设（Requirement 4）。
+    原判定（2026-08-01）：`1124` 不在标准科目表 ⇒ `TB('1124')` 预设恒空，已移除。
+    重新裁决：「应收款项融资」虽是报表项目，但报表行 BS-007 四准则都读 `TB('1124')`；
+    标准科目表不收它 ⇒ BS-007 恒为 0，审计重分类（借 应收款项融资 / 贷 应收票据）也录不进来。
+    现在标准科目表收入 1124，D5 预设与推送规则同码；本用例钉住三者一致，任何一处回退即红。
     """
-    assert "1124" not in STANDARD_CODES, (
-        "1124 竟在标准科目表中 —— 本判定需重新裁决（可能新增了该科目）"
-    )
+    assert "1124" in STANDARD_CODES, "1124 不在标准科目表 ⇒ D5 调整录不进、BS-007 恒 0"
     entries = PRESETS.get("D5") or []
-    offenders = [e for e in entries if "1124" in str(e.get("expression") or "")]
-    assert not offenders, (
-        "D5 预设仍引用不存在的科目 1124（恒空取数）：Requirement 4 要求"
-        "改用可实证科目或移除该预设并在溯源登记写明原因"
-    )
+    by_anchor = {e.get("anchor"): str(e.get("expression") or "") for e in entries}
+    assert by_anchor.get("D5-1-tb-amount") == "TB('1124','期末余额')", by_anchor
+    assert by_anchor.get("D5-1-adj-trial-balance-priorUnadjusted") == "TB('1124','年初余额')", by_anchor

@@ -138,6 +138,34 @@ class DAuxImportResult(NamedTuple):
     prefixes: list[str]
     row_code: str
     resolved_from: str
+    #: 期初余额按「期初 ± 发生 = 期末」核对后改了符号的往来单位（见 :func:`reconcile_opening_sign`）
+    opening_sign_fixed: tuple[str, ...] = ()
+
+
+#: 金额比较容差（分）
+_CENT = 0.005
+
+
+def reconcile_opening_sign(entries: Sequence[AuxEntry]) -> tuple[list[AuxEntry], tuple[str, ...]]:
+    """辅助余额表的期初方向与科目方向相反时，部分导入数据存的是**绝对值**（方向只记在 ``opening_direction``），
+    归集按原值相加 ⇒ 期初符号反了（2026-12-10 真库：安徽 2203 有 2 户借方期初存成正数，Σ 期初 24,203,806.12、
+    试算表 1,933,902.70；明细表期末按「期初 + 贷 − 借」重算后整表多 22,269,903.42）。
+
+    不猜方向：只有原值对不上「期初 + 借 − 贷 = 期末」与「期初 + 贷 − 借 = 期末」两式之一、而期初取反后能对上时才改，
+    并返回改过的单位名（报告点名）。期末本身对不上或两种都对不上的照原样。"""
+    def fits(opening: float, e: AuxEntry) -> bool:
+        return (abs(opening + e.debit - e.credit - e.closing) < _CENT
+                or abs(opening + e.credit - e.debit - e.closing) < _CENT)
+
+    out: list[AuxEntry] = []
+    fixed: list[str] = []
+    for e in entries:
+        if abs(e.opening) >= _CENT and not fits(e.opening, e) and fits(-e.opening, e):
+            out.append(e._replace(opening=-e.opening))
+            fixed.append(e.aux_name)
+        else:
+            out.append(e)
+    return out, tuple(fixed)
 
 
 async def resolve_d_cycle_gross_prefixes(
@@ -167,13 +195,15 @@ async def aggregate_d_cycle_aux(
         db, project_id, wp_code
     )
     result = await aggregate_aux_by_name_ex(db, project_id, year, prefixes)
+    entries, fixed = reconcile_opening_sign(result.entries)
     return DAuxImportResult(
-        entries=result.entries,
+        entries=entries,
         aux_type=result.aux_type,
         reason=result.reason,
         prefixes=prefixes,
         row_code=row_code,
         resolved_from=resolved_from,
+        opening_sign_fixed=fixed,
     )
 
 

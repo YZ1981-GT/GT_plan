@@ -24,10 +24,6 @@ from app.services.d_cycle_extraction.d_tb_fetch import (
 from app.services.d_cycle_extraction.detail_aggregation import (
     aggregate_d6_detail_rows,
 )
-from app.services.d_cycle_extraction.prefill import (
-    MODE_BALANCE,
-    build_d_adjudication_prefill,
-)
 from app.services.d_cycle_extraction.presets import resolve_effective
 from app.services.d_cycle_extraction.tier_a_seed import (
     seed_tier_a_reconciliation,
@@ -37,11 +33,6 @@ from app.services.wp_formula_eval_service import evaluate_wp_formula_expression
 from ._context import RenderContext
 
 logger = logging.getLogger(__name__)
-
-# D6 合同资产科目前缀（Tier B 审定表原值 block1 未审数取数来源）
-# 合同资产科目为 1141（标准科目表 direction=debit）；`report_config` 报表行 BS-011
-# 四准则一致 `TB('1141','期末余额')`。原 `1402` 是在途物资（存货类，属 F2 循环）→ 误用。
-_D6_ACCOUNT_PREFIX = "1141"
 
 # D6 wp_code base（Tier A 提取公式 / 锚点登记 key）
 _D6_WP_CODE = "D6"
@@ -101,35 +92,6 @@ async def _seed_d6_detail_prefill(
     if not rows:
         return None
     return [{**row, "source": "four-table"} for row in rows]
-
-
-def _block1_has_user_data(responses_snapshot: dict) -> bool:
-    """判定审定表 block1（原值）是否已有用户/既有一键取数录入的未审数据.
-
-    手工优先（R1.5 / Property 2）：block1 原值锚点完全为空时才自动预填；
-    只要 block1 已有行键清单或任一原值未审 per-field 值非空，即视为已填，
-    render 不再返回 adjudication_prefill（不覆盖手工/既有一键取数结果）。
-
-    锚点来源见 `d_cycle_anchor_registry.json`（D6）：
-      * `D6-1-adj-block1-rowKeys`（JSON 行键清单，结构性）
-      * `re:^D6-1-adj-block1-.+-(priorUnadjusted|currentUnadjusted|...)$`（per-field）
-    """
-    for item_id, val in (responses_snapshot or {}).items():
-        if not item_id.startswith("D6-1-adj-block1-"):
-            continue
-        remark = ""
-        if isinstance(val, dict):
-            remark = (val.get("remark") or "").strip()
-        if item_id == "D6-1-adj-block1-rowKeys":
-            # 行键清单非空数组视为已建行（用户/既有已填）
-            if remark and remark not in ("[]", "null", "{}"):
-                return True
-            continue
-        # per-field 原值未审数（期初/期末）非空即视为已填
-        if item_id.endswith("-priorUnadjusted") or item_id.endswith("-currentUnadjusted"):
-            if remark:
-                return True
-    return False
 
 
 async def _seed_tier_a_reconciliation(ctx: RenderContext, responses_snapshot: dict) -> None:
@@ -317,8 +279,10 @@ async def render(ctx: RenderContext) -> dict | None:
     d6_codes = None
     try:
         d6_codes = await resolve_d_cycle_account_codes(ctx, _D6_WP_CODE)
+        # 净额（原值 − 1142 / 1231-05）：D6-1 核对的是「三、合同资产净值」，与推送锚点 / Tier A 预设同口径
+        # （spec d5-d6-d7-formula-hub-linkage §9 G2；D2 同款）
         await seed_tb_amount_scalars(
-            ctx, d6_codes, project_context, write_zero_when_missing=True
+            ctx, d6_codes, project_context, net_of_provision=True, write_zero_when_missing=True
         )
     except Exception as e:  # noqa: BLE001 — fail-open
         logger.warning("D6 render: 科目解析/取数异常（fail-open）: %s", e)
@@ -384,37 +348,9 @@ async def render(ctx: RenderContext) -> dict | None:
     if d6_parent_check is not None:
         html_data["parent_check"] = d6_parent_check
 
-    # ─── Tier B 四表库审定表预填（ADDITIVE，灰度开关控制）─────────────────
-    # spec: d-cycle-four-table-extraction-formulas (R1.1/1.5/1.6/2.3/7.1/7.2)
-    # 开关关闭（默认）→ 不返回 adjudication_prefill，render 逐字节等价当前（Property 9）。
-    # 开关开启 → 从 tb_balance 1141 叶子子科目取期初/期末余额，仅在 block1 原值锚点
-    # 完全为空时并入（手工优先 Property 2），供前端 seed block1 原值 期初/期末未审行。
-    # 任一环异常一律 fail-open（省略 adjudication_prefill，不阻断 render）。
-    if settings.D_CYCLE_FOUR_TABLE_EXTRACTION_ENABLED:
-        try:
-            if not _block1_has_user_data(responses_snapshot):
-                seed_rows = await build_d_adjudication_prefill(
-                    ctx, account_prefix=_D6_ACCOUNT_PREFIX, mode=MODE_BALANCE
-                )
-                if seed_rows:
-                    # 镜像 K9/K1/N5：adjudication_prefill 为行列表，附来源标注供前端识别
-                    # 为自动取数。D6 仅 block1（原值）四表可填 → opening/closing 映射
-                    # 期初未审/期末未审（对齐 anchor registry D6-1-adj-block1-*）。
-                    html_data["adjudication_prefill"] = [
-                        {
-                            "code": r["code"],
-                            "name": r["name"],
-                            "opening_balance": r["opening_balance"],
-                            "closing_balance": r["closing_balance"],
-                            "block": "block1",
-                            "source": "four-table",
-                        }
-                        for r in seed_rows
-                    ]
-        except Exception as e:  # noqa: BLE001
-            logger.warning(
-                "D6 render: adjudication_prefill 构建失败（fail-open，省略）: %s", e
-            )
+    # 🔴 原「Tier B 审定表预填」（`adjudication_prefill`：打开页面时把 tb_balance 1141 叶子子科目写进 D6-1 一、原值区
+    #    手工格）已删：D6-1 原值按 D6-2 合同类型 SUMIF（审定表模型 `formula_hub/d6_adjudication.py`），D6-2 由公式管理
+    #    「刷新」从四表种入；再往手工格写一份会与明细并存、口径分叉（spec d5-d6-d7-formula-hub-linkage §5）。
 
     # ─── P0-2：D6-2 明细表维度归集 transient 自动 seed（主 ∧ 子开关门控）──────
     # spec: d-cycle-tier-a-writeback-detail-seed R4（决策4 / Property 8/9/11/13）

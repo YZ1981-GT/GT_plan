@@ -141,15 +141,25 @@ import {
   type AgingPreset,
 } from '@/composables/useAgingConfig'
 
-/** 全部含账龄列的科目（与后端 AGING_SUBJECTS 对齐） */
+/**
+ * 全部含账龄列的科目（= 后端 aging_config_service.DEFAULT_SUBJECT_PRESETS 的科目；名称取 wp_account_mapping）。
+ * 各科目账龄段本就不同：项目未配置时后端把科目默认预设作为覆盖返回，这里原样显示（spec d5-d6-d7 §9 G5）。
+ * 原列表缺 D7 / F4 / G2（保存时丢掉它们的覆盖），K1 / K3 名称写成了短期借款 / 预收款项。
+ */
 const AGING_SUBJECT_LIST = [
   { key: 'D2', label: '应收账款' },
-  { key: 'D3', label: '预收账款' },
+  { key: 'D3', label: '预收款项' },
+  { key: 'D7', label: '合同负债' },
   { key: 'F1', label: '预付款项' },
-  { key: 'K1', label: '短期借款' },
-  { key: 'K3', label: '预收款项' },
+  { key: 'F4', label: '应付账款' },
+  { key: 'G2', label: '应收利息' },
   { key: 'G5', label: '长期应收款' },
+  { key: 'K1', label: '其他应收款' },
+  { key: 'K3', label: '其他应付款' },
 ] as const
+
+const emptyOverrides = (): Record<string, AgingPreset | ''> =>
+  Object.fromEntries(AGING_SUBJECT_LIST.map((s) => [s.key, ''])) as Record<string, AgingPreset | ''>
 
 // ─── Props & Emits ────────────────────────────────────────────────────────────
 
@@ -232,7 +242,7 @@ async function onDialogOpen() {
     )
     form.preset = res.preset || 'FIVE_YEAR'
     // 设置 subject overrides
-    form.subjectOverrides = { D2: '', D3: '', F1: '', K1: '', K3: '', G5: '', ...(res.subject_overrides || {}) }
+    form.subjectOverrides = { ...emptyOverrides(), ...(res.subject_overrides || {}) }
 
     // 保存原始段标签（用于变更检测）
     if (res.effective_segments) {
@@ -251,7 +261,7 @@ async function onDialogOpen() {
     // 加载失败：使用默认值
     form.preset = 'FIVE_YEAR'
     form.customSegments = PRESET_SEGMENTS.FIVE_YEAR.map(s => s.label)
-    form.subjectOverrides = { D2: '', D3: '', F1: '', K1: '', K3: '', G5: '' }
+    form.subjectOverrides = emptyOverrides()
     originalSegmentLabels.value = PRESET_SEGMENTS.FIVE_YEAR.map(s => s.label)
   } finally {
     loading.value = false

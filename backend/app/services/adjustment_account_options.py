@@ -19,6 +19,7 @@ from app.models.audit_platform_models import (
     TrialBalance,
 )
 from app.models.audit_platform_schemas import AccountOption
+from app.services.account_chart_service import standard_chart_entries
 
 
 async def list_account_options(
@@ -97,4 +98,18 @@ async def list_account_options(
             report_line=report_lines.get(code),
             balance=balances.get(code),
         ))
+    # 项目建账后平台标准表新增的科目（如 1124 应收款项融资）：与录入校验同口径一并列出
+    for entry in standard_chart_entries():
+        code = str(entry.get("code") or "")
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        options.append(AccountOption(
+            code=code,
+            name=str(entry.get("name") or ""),
+            level=int(entry.get("level") or 1),
+            report_line=report_lines.get(code),
+            balance=balances.get(code),
+        ))
+    options.sort(key=lambda o: o.code)
     return options

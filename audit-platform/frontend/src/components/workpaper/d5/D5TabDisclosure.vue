@@ -502,7 +502,6 @@ import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/
 import type { useD5CrossSheet } from '../composables/useD5CrossSheet'
 import type { ChecklistResponse } from '../composables/useD5FormData'
 import { useAuditContext } from '@/composables/useAuditContext'
-import { checkNoteConsistencyGeneric } from '../composables/noteConsistencyCheck'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import GtWpDisclosureSyncBar from '../GtWpDisclosureSyncBar.vue'
@@ -739,9 +738,6 @@ async function syncToDisclosureNotes(): Promise<void> {
       },
     }))
     ElMessage.success(`已同步 ${rows} 行到附注模块「${D5_NOTE_SECTION[variant]} 应收款项融资」`)
-    // 静默校对附注合计一致性
-    const pageTotal = snapshot.mainTotal?.endAmount ?? 0
-    checkNoteConsistencyGeneric(props.projectId, auditYear.value, D5_NOTE_SECTION[variant], pageTotal, true)
   } catch (err) {
     handleDisclosureSyncError(err)
   } finally {

@@ -21,6 +21,21 @@ import pytest
 from app.services.wp_classification_service import ClassificationResult
 
 
+@pytest.fixture(autouse=True)
+def _bypass_wp_gate():
+    """本文件只测 sheet dispatch；底稿读授权门（``enforce_wp_gate``）由它自己的用例覆盖。
+
+    🔴 2026-12-11：路由在 ``_get_render_config_impl`` 之前加了 ``enforce_wp_gate``，它会先消费下面
+    按调用次序编排的 mock 查询、最终抛 ExternalNotFound(404) ⇒ 三条用例一直红在「Mock 数据不完整」，
+    从没走到 dispatch 断言。这里替换门本身，并在用例后断言路由**确实调用了**门（门被删掉即红）。
+    """
+    gate = AsyncMock(return_value=None)
+    with patch("app.routers._wp_gate.enforce_wp_gate", gate):
+        yield gate
+    assert gate.await_count >= 1, "render-config 不再经过底稿读授权门"
+    assert gate.await_args.kwargs.get("action") == "read_render"
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Fixtures / Helpers
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -229,6 +244,16 @@ async def test_d0_non_whitelist_sheets_get_onlyoffice_component_type():
 
         # 建立 sheet_name → sheet dict 映射
         sheet_map = {s["sheet_name"]: s for s in sheets}
+        # 🔴 下面原先每条都包在 `if 名 in sheet_map` 里 ⇒ sheet 丢了也全绿；先钉死六个都在。
+        expected_names = {c.sheet_name for c in classifications}
+        assert expected_names <= set(sheet_map), f"缺 sheet：{sorted(expected_names - set(sheet_map))}"
+
+        # ─── 无 sheet 级 override 的非白名单 sheet → onlyoffice-sheet（本用例名所指的主断言）───
+        custom = sheet_map["自定义测算表"]
+        assert custom["componentType"] == "onlyoffice-sheet", (
+            f"无 override 的非白名单 sheet 应改写为 onlyoffice-sheet，实际 {custom['componentType']!r}"
+        )
+        assert custom["html_data"] == {"onlyoffice": True, "sheet_name": "自定义测算表"}
 
         # ─── 验证白名单 sheet 保持原 componentType ───────────────────────
         if "底稿目录" in sheet_map:

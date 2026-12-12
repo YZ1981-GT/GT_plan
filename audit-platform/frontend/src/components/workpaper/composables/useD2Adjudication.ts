@@ -25,6 +25,7 @@ import {
 } from './useD2FormulaEngine'
 import type { TemplateChangeRate } from './templateChangeRate'
 import { resolveTbAmountWithSeed } from './dCycleTbSeed'
+import { readD2AdjudicationTotals } from './d2AdjudicationModel'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistItem, ChecklistResponse } from './useD2FormData'
 import { registerPendingFlusher } from '../sync/pendingWrites'
@@ -235,81 +236,35 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    * 1. SUMIF聚合值（从D2-2明细表自动计算）
    * 2. 手工录入值（D2-adj-{rowKey}-{period}-{type} 存储）
    */
+  /** 审定表模型（与披露表同一来源 d2AdjudicationModel；明细有行时取 SUMIF，含真零 —— R20 / ADR-5）。 */
+  const model = computed(() => readD2AdjudicationTotals((id) => getVal(id).remark))
+
   const adjudicationRows: ComputedRef<AdjudicationRow[]> = computed(() => {
-    const agg = sumifAggregation.value
-    const classificationRows = ADJUDICATION_ROW_CONFIG.filter(r => r.rowKey !== 'total')
-
-    const dataRows: AdjudicationRow[] = classificationRows.map(cfg => {
-      const { rowKey, label, classification, isEditable } = cfg
-
-      // 期初数据
-      const priorUnadjusted = getSumifOrManual(agg, rowKey, 'priorAudited', `D2-adj-${rowKey}-prior-unadjusted`)
-      const priorAje = parseNum(getVal(`D2-adj-${rowKey}-prior-aje`).remark)
-      const priorRje = parseNum(getVal(`D2-adj-${rowKey}-prior-rje`).remark)
-      const priorAudited = getAuditedAmount(priorUnadjusted, priorAje, priorRje)
-
-      // 期末数据 - SUMIF优先
-      const currentUnadjusted = getSumifOrManual(agg, rowKey, 'currentUnadjusted', `D2-adj-${rowKey}-current-unadjusted`)
-      const currentAje = getSumifOrManual(agg, rowKey, 'currentAje', `D2-adj-${rowKey}-current-aje`)
-      const currentRje = getSumifOrManual(agg, rowKey, 'currentRje', `D2-adj-${rowKey}-current-rje`)
-      const currentAudited = getAuditedAmount(currentUnadjusted, currentAje, currentRje)
-
-      // 变动
-      const change = currentAudited - priorAudited
-      const changeRate = getChangeRate(priorAudited, currentAudited)
-
-      // 原因分析
-      const reasonAnalysis = getVal(`D2-adj-${rowKey}-reason`).remark || ''
-
-      // 取数来源（归一自旧 isFromSumif：SUMIF 派生 → 'tb'，否则人工 → 'manual'）
-      const source: 'tb' | 'manual' =
-        agg !== null && classification !== '' ? 'tb' : 'manual'
-
+    const m = model.value
+    const dataRows: AdjudicationRow[] = m.classes.map((c) => {
+      const cfg = ADJUDICATION_ROW_CONFIG.find(r => r.rowKey === c.rowKey)!
       return {
-        rowKey,
-        label,
-        priorUnadjusted,
-        priorAje,
-        priorRje,
-        priorAudited,
-        currentUnadjusted,
-        currentAje,
-        currentRje,
-        currentAudited,
-        change,
-        changeRate,
-        reasonAnalysis,
-        source,
-        isEditable,
+        rowKey: c.rowKey,
+        label: cfg.label,
+        priorUnadjusted: c.prior.unadjusted,
+        priorAje: c.prior.aje,
+        priorRje: c.prior.rje,
+        priorAudited: c.prior.audited,
+        currentUnadjusted: c.current.unadjusted,
+        currentAje: c.current.aje,
+        currentRje: c.current.rje,
+        currentAudited: c.current.audited,
+        change: c.current.audited - c.prior.audited,
+        changeRate: getChangeRate(c.prior.audited, c.current.audited),
+        reasonAnalysis: getVal(`D2-adj-${c.rowKey}-reason`).remark || '',
+        // 取数来源（归一自旧 isFromSumif：SUMIF 派生 → 'tb'，否则人工 → 'manual'）
+        source: m.hasDetail ? 'tb' : 'manual',
+        isEditable: cfg.isEditable,
       }
     })
-
     // 合计行 = SUM三分类行
-    const totalRow = buildTotalRow(dataRows)
-    return [...dataRows, totalRow]
+    return [...dataRows, buildTotalRow(dataRows)]
   })
-
-  /**
-   * 从SUMIF聚合或手工值获取数据
-   */
-  function getSumifOrManual(
-    agg: typeof sumifAggregation.value,
-    rowKey: string,
-    sumifField: string,
-    manualItemId: string
-  ): number {
-    if (agg) {
-      const aggKey = rowKey === 'customer-type' ? 'customerType' : rowKey
-      const aggGroup = (agg as any)[aggKey]
-      // R20 / ADR-5 真零：聚合组存在且字段有值（含合法 0）⇒ 用聚合值；
-      // 原先 `sumifVal !== 0` 把真零回退到手工值，审定表显示陈旧非零数。
-      if (aggGroup && sumifField in aggGroup) {
-        const sumifVal = aggGroup[sumifField]
-        if (typeof sumifVal === 'number') return sumifVal
-      }
-    }
-    return parseNum(getVal(manualItemId).remark)
-  }
 
   /**
    * 构建合计行
@@ -369,17 +324,7 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
   )
 
   /** D2-3 坏账准备期末审定合计（三区固定合计行之和，与 D2-1「二、坏账准备」同一来源）。 */
-  const provisionTotalAudited: ComputedRef<number> = computed(() => {
-    let total = 0
-    for (const key of ['D2-bd-individual-rows', 'D2-bd-aging-rows', 'D2-bd-customer-rows']) {
-      const rows = safeParseRows<{ isFixed?: boolean; currentAudited?: number }>(
-        allResponses.value.get(key)?.remark,
-      )
-      const fixed = rows.find(r => r.isFixed)
-      if (fixed) total += parseNum(fixed.currentAudited)
-    }
-    return total
-  })
+  const provisionTotalAudited: ComputedRef<number> = computed(() => model.value.provision.total.current)
 
   /** 三、应收账款净值 期末审定合计 = 原值合计 − 坏账准备合计。 */
   const netTotalAudited: ComputedRef<number> = computed(
@@ -396,6 +341,25 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    */
   const trialBalanceDiff: ComputedRef<{ amount: number; isZero: boolean }> = computed(() => {
     const diff = netTotalAudited.value - trialBalanceAmount.value
+    return { amount: diff, isZero: Math.abs(diff) < 0.005 }
+  })
+
+  /**
+   * 期初（模板 E53 = E27 − E52）：试算平衡表数（期初）由推送规则 D2.adj_tb_amount_prior
+   * （TB('1122','年初余额') − TB('1231-02','年初余额')）写入 `D2-adj-tb-amount-prior`；没写入时为 null，不比（不显示假差异）。
+   * spec formula-hub-data-chain-closure §8.9
+   */
+  const trialBalanceAmountPrior: ComputedRef<number | null> = computed(() => {
+    const raw = getVal('D2-adj-tb-amount-prior').remark
+    return raw === null || raw === undefined || String(raw).trim() === '' ? null : parseNum(raw)
+  })
+  const netTotalAuditedPrior: ComputedRef<number> = computed(
+    () => totalRow.value.priorAudited - model.value.provision.total.prior,
+  )
+  const trialBalanceDiffPrior: ComputedRef<{ amount: number; isZero: boolean } | null> = computed(() => {
+    const tb = trialBalanceAmountPrior.value
+    if (tb === null) return null
+    const diff = Math.round((netTotalAuditedPrior.value - tb) * 100) / 100
     return { amount: diff, isZero: Math.abs(diff) < 0.005 }
   })
 
@@ -709,6 +673,9 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
     netTotalAudited,
     trialBalanceAmount,
     trialBalanceDiff,
+    netTotalAuditedPrior,
+    trialBalanceAmountPrior,
+    trialBalanceDiffPrior,
 
     // 操作
     updateCell,

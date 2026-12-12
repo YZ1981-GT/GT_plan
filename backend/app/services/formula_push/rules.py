@@ -188,11 +188,29 @@ def workpaper_addr_id(
     return addr
 
 
-def note_addr_id(section: str, table: str, row_label: str, period: str) -> str:
-    """``note://五、1/货币资金/库存现金.end``（period ∈ end / prior）。"""
+#: 附注地址里的字段分隔符：一个期间写多列的规则（D1 / D6 账面余额 / 坏账准备 / 账面价值）逐列一个地址
+NOTE_FIELD_SEP = "#"
+
+
+def note_addr_id(section: str, table: str, row_label: str, period: str, field: str | None = None) -> str:
+    """``note://五、1/货币资金/库存现金.end``（period ∈ end / prior）。
+
+    ``field``：同一期间写多列的规则必须带上（``…/合计.end#end_provision``）。🔴 原先三列共用一个地址，推送状态
+    互相覆盖（只剩最后一列的值）、同步后无法还原是哪一列 ⇒ 这三列每次刷新都被底稿披露表与推送来回改写。
+    """
     if period not in ("end", "prior"):
         raise ValueError(f"附注期间只能是 end / prior，收到 {period!r}")
-    return f"note://{section}/{table}/{row_label}.{period}"
+    addr = f"note://{section}/{table}/{row_label}.{period}"
+    return f"{addr}{NOTE_FIELD_SEP}{field}" if field else addr
+
+
+def note_cell_addr(rule: PushRule, section: str, table: str, row_label: str, field_name: str) -> str:
+    """规则写某一格的地址：该期间只有一列 ⇒ 不带字段（存量地址不变）；多列 ⇒ 带字段。"""
+    from app.services.formula_push.note_writer import NOTE_FIELDS
+
+    period = NOTE_FIELDS[field_name][1]
+    same_period = [f for f in rule.target.fields if NOTE_FIELDS.get(f, ("", ""))[1] == period]
+    return note_addr_id(section, table, row_label, period, field_name if len(same_period) > 1 else None)
 
 
 # ── 校验 ─────────────────────────────────────────────────────────────────────

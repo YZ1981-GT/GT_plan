@@ -129,6 +129,27 @@ def test_header_normalize_semantic_in_valid_set(
     assert not invalid, f"invalid semantics: {invalid[:5]}"
 
 
+def test_fair_value_columns_never_take_trial_balance_balance(
+    bindings_payload: dict[str, Any],
+) -> None:
+    """「公允价值变动」「第一层次公允价值计量」这类列不能取试算表期末余额：原来按余额取数，八、81「筹资活动产生的各项
+    负债的变动情况」的「公允价值变动」列被写成与期末余额同一个数（重药安徽等 4 个项目实测），九、5 三个层次列各写一遍。"""
+    wrong = [
+        (sec_num, tbl.get("table_name"), label, key)
+        for sec_num, sec in bindings_payload["bindings"].items()
+        for tbl in sec["tables"]
+        for label, row in (tbl.get("rows") or {}).items()
+        for key, cell in ((row or {}).get("binding") or {}).items()
+        if key.split("_col")[0] == "fair_value" and cell.get("source") == "trial_balance"
+    ]
+    assert not wrong, wrong[:5]
+    cash = next(t for t in bindings_payload["bindings"]["八、81"]["tables"]
+                if t["table_name"] == "筹资活动产生的各项负债的变动情况")
+    assert [h["semantic"] for h in cash["header_normalize"]][4] == "fair_value"
+    row = cash["rows"]["短期借款"]["binding"]
+    assert row["fair_value"]["source"] == "manual" and row["closing_balance"]["source"] == "trial_balance"
+
+
 # ---------------------------------------------------------------------------
 # 单元格 binding 必填字段
 # ---------------------------------------------------------------------------

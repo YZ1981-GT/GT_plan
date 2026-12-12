@@ -5,9 +5,9 @@
  * 数据读取模式：allResponses.get('D5-2-rows')?.remark 存 JSON 数组，try/catch 解析。
  *
  * 跨Sheet映射：
- * - D5-2 → D5-1：按类别（应收票据/应收账款）聚合 endAudited / priorAudited
- * - D5-4 → D5-1：OCI变动 = 小计 - D5-4公允价值合计
- * - D5-3 → D5-1：AJE/RJE汇总
+ * - D5-2 → D5-1：审定表模型 `readD5AdjudicationModel`（按类别 SUMIF 未审 / 调整 / 重分类），本文件的按类别聚合 /
+ *   OCI 变动 / 审定合计 / 附注来源都从这一份派生
+ * - D5-4 → D5-1：D5-4 有行时 OCI 变动期末未审 = 小计审定 - D5-4公允价值合计
  * - D5-1 → 附注：审定表数据供附注引用
  * - D5-4 合计行：票面合计/公允价值合计
  *
@@ -18,6 +18,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { parseNum } from './useD5FormulaEngine'
 import type { ChecklistResponse } from './useD5FormData'
+import { readD5AdjudicationModel } from './d5AdjudicationModel'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -115,20 +116,6 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
 
   const crossSheetStatus = ref<'loaded' | 'loading' | 'error'>('loaded')
 
-  // ─── 解析 D5-2 明细行数据 ──────────────────────────────────────────────
-
-  const detailRows = computed<D5DetailRowRaw[]>(() => {
-    const resp = allResponses.value.get('D5-2-rows')
-    return safeParseRows<D5DetailRowRaw>(resp?.remark)
-  })
-
-  // ─── 解析 D5-3 调整分录行数据 ──────────────────────────────────────────
-
-  const adjustmentRows = computed<D5AdjustmentRowRaw[]>(() => {
-    const resp = allResponses.value.get('D5-3-rows')
-    return safeParseRows<D5AdjustmentRowRaw>(resp?.remark)
-  })
-
   // ─── 解析 D5-4 公允价值测算行数据 ──────────────────────────────────────
 
   const fairValueRows = computed<D5FairValueRowRaw[]>(() => {
@@ -136,40 +123,8 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
     return safeParseRows<D5FairValueRowRaw>(resp?.remark)
   })
 
-  // ─── D5-2 → D5-1 按类别聚合（Requirement 3.1）──────────────────────────
-
-  /**
-   * categoryAggregation: 按类别分组，聚合 endAudited 和 priorAudited
-   * - 类别=应收票据 → notesReceivable
-   * - 类别=应收账款 → accountsReceivable
-   */
-  const categoryAggregation: ComputedRef<{
-    notesReceivable: { prior: number; current: number }
-    accountsReceivable: { prior: number; current: number }
-  }> = computed(() => {
-    let notesPrior = 0
-    let notesCurrent = 0
-    let accountsPrior = 0
-    let accountsCurrent = 0
-
-    for (const row of detailRows.value) {
-      const endAudited = parseNum(row.endAudited)
-      const priorAudited = parseNum(row.priorAudited)
-
-      if (row.category === '应收票据') {
-        notesCurrent += endAudited
-        notesPrior += priorAudited
-      } else if (row.category === '应收账款') {
-        accountsCurrent += endAudited
-        accountsPrior += priorAudited
-      }
-    }
-
-    return {
-      notesReceivable: { prior: notesPrior, current: notesCurrent },
-      accountsReceivable: { prior: accountsPrior, current: accountsCurrent },
-    }
-  })
+  // 🔴 按类别聚合 / OCI 变动 / 审定合计 原先各自按 D5-2「审定」列重算一遍，与审定表页（D5-2 未审 + 调整分列 SUMIF）
+  //    口径不同；现全部从审定表模型派生（spec d5-d6-d7-formula-hub-linkage R4 页面取数归一）。
 
   // ─── D5-4 公允价值合计（Requirement 3.2 前置）──────────────────────────
 
@@ -193,91 +148,44 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
     return { prior: priorTotal, current: currentTotal }
   })
 
-  // ─── D5-4 → D5-1 OCI变动（Requirement 3.2）────────────────────────────
+  // 🔴 原 `adjustmentTotals`（D5-3 汇总表按类别累加）是 D5-1 两行调整的来源：同一笔调整同时加到「应收票据」「应收账款」，
+  //    未审又取明细审定 ⇒ 调整算两遍以上。D5-1 调整现取 D5-2 明细（已审批调整由公式管理带入），D5-3 只是汇总表，已删。
 
-  /**
-   * ociChange: OCI公允价值变动 = 小计（票面） - D5-4公允价值合计
-   *
-   * 审定表特殊结构：公允价值合计 = 小计 - OCI变动
-   * 即 OCI变动 = 小计 - 公允价值合计
-   *
-   * 小计 = 应收票据审定 + 应收账款审定（categoryAggregation合计）
-   */
-  const ociChange: ComputedRef<{ prior: number; current: number }> = computed(() => {
-    const agg = categoryAggregation.value
-    const fv = fairValueTotal.value
+  // ─── D5-1 → 附注 审定表数据供附注引用（读审定表模型，与审定表页同一口径）────────────
 
-    const subtotalCurrent = agg.notesReceivable.current + agg.accountsReceivable.current
-    const subtotalPrior = agg.notesReceivable.prior + agg.accountsReceivable.prior
-
-    return {
-      prior: subtotalPrior - fv.prior,
-      current: subtotalCurrent - fv.current,
-    }
+  const adjudicationModel = computed(() => {
+    const map = allResponses.value
+    return readD5AdjudicationModel((id) => map.get(id)?.remark)
   })
 
-  // ─── D5-3 → D5-1 AJE/RJE 汇总（Requirement 3.5）──────────────────────
+  const pc = (t: { prior: { audited: number }; current: { audited: number } }) =>
+    ({ prior: t.prior.audited, current: t.current.audited })
 
-  /**
-   * adjustmentTotals: 从D5-3行汇总 AJE/RJE 金额
-   * - category='账项调整' → 借方金额累加为 ajeTotal
-   * - category='重分类调整' 或 '报表调整' → 借方金额累加为 rjeTotal
-   *
-   * 简化模型：借方金额=增加审定数（debitAmount）
-   */
-  const adjustmentTotals: ComputedRef<{ ajeTotal: number; rjeTotal: number }> = computed(() => {
-    let ajeTotal = 0
-    let rjeTotal = 0
-
-    for (const row of adjustmentRows.value) {
-      const debit = parseNum(row.debitAmount)
-      const credit = parseNum(row.creditAmount)
-      // 净额 = 借方 - 贷方（借方科目：借方增加审定数，贷方减少审定数）
-      const netAmount = debit - credit
-
-      if (row.category === '账项调整') {
-        ajeTotal += netAmount
-      } else if (row.category === '报表调整' || row.category === '重分类调整') {
-        rjeTotal += netAmount
-      }
-    }
-
-    return { ajeTotal, rjeTotal }
-  })
-
-  // ─── D5-1 → 附注 审定表数据供附注引用（Requirement 8.3）──────────────
-
-  /**
-   * adjudicationForDisclosure: 审定表数据供附注披露引用
-   * 组合 categoryAggregation + ociChange + fairValueTotal
-   */
   const adjudicationForDisclosure: ComputedRef<D5DisclosureSourceData> = computed(() => {
-    const agg = categoryAggregation.value
-    const oci = ociChange.value
-    const fv = fairValueTotal.value
-
-    const subtotalPrior = agg.notesReceivable.prior + agg.accountsReceivable.prior
-    const subtotalCurrent = agg.notesReceivable.current + agg.accountsReceivable.current
-
+    const m = adjudicationModel.value
     return {
-      notesReceivable: agg.notesReceivable,
-      accountsReceivable: agg.accountsReceivable,
-      subtotal: { prior: subtotalPrior, current: subtotalCurrent },
-      ociChange: oci,
-      fairValueTotal: fv,
+      notesReceivable: pc(m.rows[0]),
+      accountsReceivable: pc(m.rows[1]),
+      subtotal: pc(m.subtotal),
+      ociChange: pc(m.oci),
+      fairValueTotal: pc(m.fairValueTotal),
     }
   })
 
-  // ─── D5 vs D1 跨底稿勾稽提示 ────────────────────────────────────────
+  /** D5-2 → D5-1 按类别（应收票据 / 应收账款）的审定数 */
+  const categoryAggregation: ComputedRef<{
+    notesReceivable: { prior: number; current: number }
+    accountsReceivable: { prior: number; current: number }
+  }> = computed(() => ({
+    notesReceivable: pc(adjudicationModel.value.rows[0]),
+    accountsReceivable: pc(adjudicationModel.value.rows[1]),
+  }))
 
-  /**
-   * D5审定合计 + D1应收票据审定 应≈ TB(1121+1124)
-   * 本 computed 仅提供 D5 侧数据，D1 侧需主入口从外部注入
-   */
-  const d5AuditedTotal: ComputedRef<number> = computed(() => {
-    const agg = categoryAggregation.value
-    return agg.notesReceivable.current + agg.accountsReceivable.current
-  })
+  /** 减：其他综合收益-公允价值变动（审定数）：D5-4 有行时期末未审 = 小计审定 − 公允价值合计，否则审定表手工格 */
+  const ociChange: ComputedRef<{ prior: number; current: number }> = computed(() => pc(adjudicationModel.value.oci))
+
+  /** D5 审定合计（小计期末）；D1 侧由主入口外部注入，勾稽 D5 + D1 ≈ TB(1121+1124) */
+  const d5AuditedTotal: ComputedRef<number> = computed(() => adjudicationModel.value.subtotal.current.audited)
 
   // ─── Return ────────────────────────────────────────────────────────────
 
@@ -286,8 +194,8 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
     categoryAggregation,
     // D5-4 → D5-1 OCI变动
     ociChange,
-    // D5-3 → D5-1 AJE/RJE
-    adjustmentTotals,
+    // D5-1 审定表模型（审定表页与附注同读）
+    adjudicationModel,
     // D5-1 → 附注
     adjudicationForDisclosure,
     // D5-4 公允价值合计

@@ -512,7 +512,9 @@
       "wp_code": "D5",
       "cycle": "D",
       "wp_name": "应收款项融资审定表",
-      "account_codes": [],
+      "account_codes": [
+        "1124"
+      ],
       "account_name": "应收款项融资",
       "report_row": null,
       "note_section": null
@@ -1301,7 +1303,9 @@
       "wp_code": "D5-1",
       "cycle": "D",
       "wp_name": "应收款项融资审定表",
-      "account_codes": [],
+      "account_codes": [
+        "1124"
+      ],
       "account_name": "应收款项融资",
       "report_row": null,
       "note_section": null
@@ -7447,7 +7451,9 @@
       "wp_code": "D5-2",
       "cycle": "D",
       "wp_name": "应收款项融资明细",
-      "account_codes": [],
+      "account_codes": [
+        "1124"
+      ],
       "account_name": "应收款项融资明细",
       "report_row": null,
       "note_section": null

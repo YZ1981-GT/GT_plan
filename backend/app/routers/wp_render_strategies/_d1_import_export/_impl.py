@@ -31,6 +31,7 @@ Requirements: 9.1-9.6, 13.1-13.7, 14.1-14.6
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.routers.wp_render_strategies.rate_sanity_check import warn_rate_out_of_range
 import io
 import json
 import logging
@@ -907,7 +908,9 @@ def _export_d1_9_row(data: dict) -> list:
         _safe_str(data.get("maturityDate", "")),
         _safe_str(data.get("discountDate", "")),
     )
-    calculated_interest = face_value * discount_rate * discount_days / 360.0
+    # 与前端 useD1FormulaEngine.calcDiscountInterest 同口径（模板 D1-9 J 列 =I/365×H×B，
+    # spec oo-writeback-template-parity-closure R2）；导出是给用户核对的参考列，必须与页面一致。
+    calculated_interest = face_value * discount_rate * discount_days / 365.0
     difference = calculated_interest - booked_interest
     return [
         _safe_str(data.get("noteType", "")),
@@ -1236,19 +1239,23 @@ def _parse_d1_9_row(row: tuple, actual_headers: list[str]) -> dict:
 
     派生列（贴息天数/应计贴现利息/差异）导入时忽略——前端根据可编辑字段重算。
     """
+    discount_rate = _safe_float(_col_val(row, actual_headers, "贴现率"))
+    face_rate = _safe_float(_col_val(row, actual_headers, "票面利率"))
+    warn_rate_out_of_range("D1-9", "贴现率", discount_rate)
+    warn_rate_out_of_range("D1-9", "票面利率", face_rate)
     return {
         "rowId": str(uuid4()),
         "rowType": "dynamic",
         "noteType": _safe_str(_col_val(row, actual_headers, "票据类型")),
         "faceValue": _safe_float(_col_val(row, actual_headers, "票面金额")),
-        "faceRate": _safe_float(_col_val(row, actual_headers, "票面利率")),
+        "faceRate": face_rate,
         "issueDate": _safe_str(_col_val(row, actual_headers, "出票日期")),
         "maturityDate": _safe_str(_col_val(row, actual_headers, "到期日")),
         "maturityValue": _safe_float(_col_val(row, actual_headers, "到期日票据价值")),
         "discountDate": _safe_str(_col_val(row, actual_headers, "贴现日期")),
         # 贴息天数 - IGNORED (派生: 到期日-贴现日)
-        "discountRate": _safe_float(_col_val(row, actual_headers, "贴现率")),
-        # 应计贴现利息 - IGNORED (派生: P×R×D/360)
+        "discountRate": discount_rate,
+        # 应计贴现利息 - IGNORED (派生: P×R×D/365)
         "bookedInterest": _safe_float(_col_val(row, actual_headers, "账面贴现利息")),
         # 差异 - IGNORED (派生: 应计-账面)
         "remark": _safe_str(_col_val(row, actual_headers, "备注")),

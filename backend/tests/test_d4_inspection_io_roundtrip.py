@@ -218,22 +218,30 @@ def test_d4_14_seven_dimension_round_trip_and_score_reset(
     D4-14：七维嵌套 voucher/contract/delivery/shipping/receipt/invoice/other 字段往返；
     consistencyScore 导入归 0（由前端重算），不采信文件分数。
     """
-    headers = _headers("D4-14")  # 32 列语义头
+    headers = _headers("D4-14")
+    # 🔴 按**表头名**放值：`3e894ed48`（2026-09-20）把 D4-14 表头从 32 列扩到 48 列（补凭证客户名称 /
+    #    合同日期 / 出库编号 / 运输公司 …），parser 按表头名取值；原先按旧 32 列位置拼行 ⇒ 第 4 列起全错位。
+    #    未在 hypothesis 字典里的新列留空（parser 读成空串）。
     row_values_list = []
     for it in items:
-        row_values_list.append([
-            it["indexNo"], it["label"],
-            it["vMonth"], it["vDate"], it["vNumber"], it["vProduct"], it["vQty"], it["vAmount"], it["vAcctDate"],
-            it["cNumber"], it["cProduct"], it["cAmount"], it["cApprover"], it["cConfirmor"],
-            it["dDate"], it["dProduct"], it["dAmount"], it["dKeeper"],
-            it["sDate"], it["sProduct"], it["sAmount"],
-            it["rDate"], it["rProduct"], it["rAmount"],
-            it["iDate"], it["iNumber"], it["iAmount"],
-            it["oDesc"], it["oIndex"],
-            poison_score,        # 一致性分数（污染 → 归 0）
-            it["conclusion"],
-            "",                  # 备注
-        ])
+        by_header = {
+            "序号": it["indexNo"], "事项名称": it["label"],
+            "凭证月份": it["vMonth"], "凭证日期": it["vDate"], "凭证编号": it["vNumber"],
+            "凭证品名": it["vProduct"], "凭证数量": it["vQty"], "凭证金额": it["vAmount"],
+            "记账日期": it["vAcctDate"],
+            "合同编号": it["cNumber"], "合同品名": it["cProduct"], "合同金额": it["cAmount"],
+            "签发审批": it["cApprover"], "签收确认": it["cConfirmor"],
+            "出库日期": it["dDate"], "出库品名": it["dProduct"], "出库金额": it["dAmount"],
+            "仓库保管员": it["dKeeper"],
+            "运输日期": it["sDate"], "运输品名": it["sProduct"], "运输金额": it["sAmount"],
+            "签收日期": it["rDate"], "签收品名": it["rProduct"], "签收金额": it["rAmount"],
+            "发票日期": it["iDate"], "发票编号": it["iNumber"], "发票金额": it["iAmount"],
+            "其他文件描述": it["oDesc"], "其他索引号": it["oIndex"],
+            "一致性分数": poison_score,  # 污染 → 归 0
+            "检查结论": it["conclusion"],
+        }
+        assert set(by_header) <= set(headers), sorted(set(by_header) - set(headers))
+        row_values_list.append([by_header.get(h, "") for h in headers])
     parsed = _roundtrip_rows(headers, row_values_list, mod._parse_d4_14_row)
 
     assert len(parsed) == len(items)

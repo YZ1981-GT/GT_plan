@@ -169,8 +169,15 @@ function parseFactoringRows(jsonStr: string | null | undefined): FactoringRow[] 
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useD2PledgeCheck(options: UseD2BaseOptions) {
+/** D2-12 扩展选项：审定总额回退源（宿主注入 crossSheet 审定合计） */
+export interface PledgeCheckExtraOptions {
+  /** 审定表应收账款审定合计回退（D2-adj-total-audited 键无写入方时的兜底） */
+  auditedTotalFallback?: Readonly<Ref<number>>
+}
+
+export function useD2PledgeCheck(options: UseD2BaseOptions & PledgeCheckExtraOptions) {
   const { allResponses, isReadonly } = options
+  const props = options
   const injectedSave = inject<D2SaveItemsFn | undefined>(D2_SAVE_ITEMS_KEY, undefined)
 
   // ─── State ─────────────────────────────────────────────────────────────
@@ -218,23 +225,28 @@ export function useD2PledgeCheck(options: UseD2BaseOptions) {
     return pledgeRows.value.reduce((sum, r) => sum + r.endBalance, 0)
   })
 
-  /**
-   * 质押比例 = 质押总额 / 应收账款审定总额
-   * 从 allResponses 读取 D2-adj-total 审定数
-   */
+  /** 质押比例 = 质押总额 / 应收账款审定总额 */
   const pledgeRatio: ComputedRef<number> = computed(() => {
     return calculatePledgeRatio(pledgeTotal.value, auditedTotal.value)
   })
 
-  /** 审定表应收账款审定总额（跨 sheet 联动） */
+  /**
+   * 审定表应收账款审定总额（跨 sheet 联动）。
+   *
+   * 🔴 主键 `D2-adj-total-audited` 全仓**没有写入方**（审定表算完不落这个键），
+   * 曾导致质押比例恒 N/A（2026-12-12 D2 全循环实测缺陷①）。
+   * 回退链：主键 → 宿主注入的 crossSheet 审定合计（adjudicationForDisclosure.total.current，
+   * 与 D2-5 坏账率兜底同型）。
+   */
   const auditedTotal: ComputedRef<number> = computed(() => {
-    return parseNum(allResponses.value.get('D2-adj-total-audited')?.remark)
+    const stored = parseNum(allResponses.value.get('D2-adj-total-audited')?.remark)
+    if (stored > 0) return stored
+    return props?.auditedTotalFallback?.value ?? 0
   })
 
   /** 审定表数据是否已加载（用于核对区 ⚠️ 提示） */
   const adjDataLoaded: ComputedRef<boolean> = computed(() => {
-    return allResponses.value.get('D2-adj-total-audited')?.remark != null
-      && auditedTotal.value > 0
+    return auditedTotal.value > 0
   })
 
   /** 保理终止确认合计（终止确认笔数） */

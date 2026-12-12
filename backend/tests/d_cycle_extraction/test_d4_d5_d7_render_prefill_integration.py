@@ -303,32 +303,33 @@ def test_d4_get_endpoint_surfaces_both_tier_a(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_d5_has_no_tier_a_preset(monkeypatch):
-    """🔴 D5 应收款项融资**没有** Tier A 预设（2026-08-01 移除，Requirement 4）。
+#: D5 / D7 的 Tier A 预设：期末 + 期初两条 TB 标量（各科目总额，分类仍由明细 SUMIF，宁缺勿造）
+#: D5：原判定（2026-08-01，Requirement 4）标准科目表无 1124 ⇒ 预设恒 0、已移除；2026-12 标准科目表收入
+#: 1124（CAS 码、BS-007 同码），没有该科目的项目由四态 found=False 表达（不靠删预设表达），
+#: 预设恢复（spec d5-d6-d7-formula-hub-linkage §9 G4）。D7 补期初（§9 G1）。
+_SCALAR_PRESETS = [
+    ("D5", "D5-1-tb-amount", "TB('1124','期末余额')", "D5-1"),
+    ("D5", "D5-1-adj-trial-balance-priorUnadjusted", "TB('1124','年初余额')", "D5-1"),
+    ("D7", "D7-1-adj-aging-trial-balance-currentAudited", "TB('2205','期末余额')", "D7-1"),
+    ("D7", "D7-1-adj-aging-trial-balance-priorAudited", "TB('2205','年初余额')", "D7-1"),
+]
 
-    「应收款项融资」是报表项目（FVOCI 计量的应收票据/应收账款），准则无对应一级科目：
-    标准科目表无 `1124`，活体 `trial_balance` / `tb_balance` 的 `1124%` 均 0 行
-    → 原预设 `TB('1124','期末余额')` 求值恒为 0，是「看起来有取数、实际永远拿不到数」
-    的假接线，保留比没有更糟。D5-1 的「试算平衡表数」改手工录入 + D5-2 明细聚合核对。
 
-    守卫在此钉死，防日后凭「常识」把 1124 加回来。
-    """
+def test_d5_d7_presets_are_exactly_period_scalars(monkeypatch):
+    """D5 / D7 只有期末 / 期初两条 TB 标量预设（多一条 = 有人往预设里塞了分类拆分）。"""
     _reset_presets_cache(monkeypatch)
-    assert load_presets("D5") == [], "D5 不应有 Tier A 预设（1124 是不存在的科目码）"
+    for wp_code in ("D5", "D7"):
+        got = {(p["anchor"], p["expression"]) for p in load_presets(wp_code)}
+        assert got == {(a, e) for w, a, e, _s in _SCALAR_PRESETS if w == wp_code}, wp_code
 
 
-@pytest.mark.parametrize(
-    "wp_code,anchor,expression,sheet",
-    [
-        ("D7", "D7-1-adj-aging-trial-balance-currentAudited", "TB('2205','期末余额')", "D7-1"),
-    ],
-)
+@pytest.mark.parametrize("wp_code,anchor,expression,sheet", _SCALAR_PRESETS)
 def test_single_scalar_preset_passes_gates(monkeypatch, wp_code, anchor, expression, sheet):
-    """D7 预设 = 1 条 TB 标量，通过锚点合法性 + 受支持函数双门。"""
+    """每条预设 = TB 标量，通过锚点合法性 + 受支持函数双门。"""
     _reset_presets_cache(monkeypatch)
-    presets = load_presets(wp_code)
-    assert len(presets) == 1, f"{wp_code} 应有且仅有 1 条 Tier A 预设（TB 总额，宁缺勿造）"
-    entry = presets[0]
+    presets = {p["anchor"]: p for p in load_presets(wp_code)}
+    assert anchor in presets, f"{wp_code} 缺 Tier A 预设 {anchor}"
+    entry = presets[anchor]
     assert entry["anchor"] == anchor
     assert entry["expression"] == expression
     assert entry["sheet_name"] == sheet
@@ -336,31 +337,26 @@ def test_single_scalar_preset_passes_gates(monkeypatch, wp_code, anchor, express
     assert find_unsupported_formula_functions(expression) == []
 
 
-@pytest.mark.parametrize(
-    "wp_code,anchor,expression",
-    [
-        ("D7", "D7-1-adj-aging-trial-balance-currentAudited", "TB('2205','期末余额')"),
-    ],
-)
-def test_single_scalar_resolve_effective(monkeypatch, wp_code, anchor, expression):
-    """无用户覆盖 → resolve_effective 返回该预设 source=preset；用户同锚点覆盖 → custom。"""
+@pytest.mark.parametrize("wp_code,anchor,expression,_sheet", _SCALAR_PRESETS)
+def test_single_scalar_resolve_effective(monkeypatch, wp_code, anchor, expression, _sheet):
+    """无用户覆盖 → resolve_effective 返回该预设 source=preset；用户同锚点覆盖 → custom（另一条仍是预设）。"""
     _reset_presets_cache(monkeypatch)
     db = _FormulaFakeSession(wp=_wp(), wp_code=wp_code, user_formulas=[])
-    result = _run(resolve_effective(db, uuid4(), wp_code, uuid4()))
-    assert len(result) == 1
-    assert result[0]["anchor"] == anchor
-    assert result[0]["expression"] == expression
-    assert result[0]["source"] == SOURCE_PRESET
+    result = {r["anchor"]: r for r in _run(resolve_effective(db, uuid4(), wp_code, uuid4()))}
+    assert len(result) == 2
+    assert result[anchor]["expression"] == expression
+    assert result[anchor]["source"] == SOURCE_PRESET
 
     # 用户覆盖
     _reset_presets_cache(monkeypatch)
     wp = _wp()
     user = _wp_formula(anchor, expression="TB('9999','期初余额')", wp=wp)
     db2 = _FormulaFakeSession(wp=wp, wp_code=wp_code, user_formulas=[user])
-    result2 = _run(resolve_effective(db2, wp.id, wp_code, wp.project_id))
-    assert len(result2) == 1
-    assert result2[0]["source"] == SOURCE_CUSTOM
-    assert result2[0]["expression"] == "TB('9999','期初余额')"
+    result2 = {r["anchor"]: r for r in _run(resolve_effective(db2, wp.id, wp_code, wp.project_id))}
+    assert len(result2) == 2
+    assert result2[anchor]["source"] == SOURCE_CUSTOM
+    assert result2[anchor]["expression"] == "TB('9999','期初余额')"
+    assert {r["source"] for a, r in result2.items() if a != anchor} == {SOURCE_PRESET}
 
 
 # ---------------------------------------------------------------------------

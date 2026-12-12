@@ -79,7 +79,7 @@ _HD_BASELINE: dict[str, frozenset[str]] = {
     # D4 是 D 类改造前最完整的一个
     "D4": frozenset({"tb_values", "adjudication_prefill", "segment_prefill"}),
     "D5": frozenset(),
-    # 🔴 D6 的 `adjudication_prefill` / `detail_prefill` **不在无条件基线里** ——
+    # 🔴 D6 的 `detail_prefill` **不在无条件基线里**（`adjudication_prefill` 已删，spec d5-d6-d7-formula-hub-linkage §5）——
     #    它们由灰度开关（`D_CYCLE_FOUR_TABLE_EXTRACTION_ENABLED` ∧
     #    `D_CYCLE_DETAIL_SEED_ENABLED`）门控，且构建失败时 fail-open 省略该键。
     #    替身 session 拿不到真实 tb_balance 行 ⇒ seed 为空 ⇒ 键不出现，属**正确行为**。
@@ -91,7 +91,7 @@ _HD_BASELINE: dict[str, frozenset[str]] = {
 #: 受灰度开关门控的键 —— 只断言「开关关时不得出现」，不断言「开关开时必须出现」
 #: （后者需要真实四表数据，属 Task 13 真实库验收的职责）。
 _GATED_HD_KEYS: dict[str, frozenset[str]] = {
-    "D6": frozenset({"adjudication_prefill", "detail_prefill"}),
+    "D6": frozenset({"detail_prefill"}),
 }
 
 #: 本 spec **新增**的键（与基线不得有交集 —— 防「改名后登记成新增」绕过）

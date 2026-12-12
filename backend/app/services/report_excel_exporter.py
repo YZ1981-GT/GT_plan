@@ -465,7 +465,8 @@ class ReportExcelExporter:
                 )
                 .order_by(FinancialReport.row_code)
             )
-            rows = result.scalars().all()
+            from app.services.report_layout_order import order_report_rows
+            rows = await order_report_rows(self.db, project_id, result.scalars().all(), report_type=report_type_enum)
             data[rt] = [
                 {
                     "row_code": r.row_code,

@@ -32,6 +32,7 @@ import {
   calcSubtotal,
 } from './useF1FormulaEngine'
 import { calcTemplateChangeRate } from './templateChangeRate'
+import { natureAgingDiffWarning } from './natureAgingDiff'
 import type { ChecklistResponse } from './useF1FormData'
 import type { useF1CrossSheet } from './useF1CrossSheet'
 
@@ -359,13 +360,9 @@ export function useF1Adjudication(options: UseF1AdjudicationOptions) {
     return natureSubtotal.currentAudited - agingSubtotal.currentAudited
   })
 
-  /** crossValidationWarning: non-null when diff !== 0 */
-  const crossValidationWarning: ComputedRef<string | null> = computed(() => {
-    const diff = crossValidationDiff.value
-    if (diff === 0) return null
-    const sign = diff > 0 ? '+' : ''
-    return `性质分类合计≠账龄分类合计，差额：${sign}${diff}元`
-  })
+  /** crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差不算不一致） */
+  const crossValidationWarning: ComputedRef<string | null> = computed(
+    () => natureAgingDiffWarning(crossValidationDiff.value))
 
   // ─── F1-3 调整分录 ↔ F1-1 审定 AJE/RJE 勾稽 ──────────────────────────
 

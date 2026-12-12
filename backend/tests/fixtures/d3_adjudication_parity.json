@@ -1,0 +1,1475 @@
+{
+  "_comment": "vitest d3AdjudicationParity.spec.ts 生成；pytest tests/formula_hub/test_d3_adjudication.py 断言 Python 输出逐值相等",
+  "segments": [
+    [
+      "within1",
+      "1年以内（含1年）"
+    ],
+    [
+      "y1to2",
+      "1至2年"
+    ],
+    [
+      "y2to3",
+      "2至3年"
+    ],
+    [
+      "over3",
+      "3年以上"
+    ]
+  ],
+  "custom_segments": [
+    [
+      "seg_a",
+      "6个月以内"
+    ],
+    [
+      "seg_b",
+      "6个月以上"
+    ]
+  ],
+  "cases": [
+    {
+      "name": "detail_sumif_with_unclassified",
+      "remarks": {
+        "D3-det-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲\",\"nature\":\"其他\",\"priorUnadjusted\":100.25,\"priorAdjustment\":5,\"priorReclass\":-1,\"priorAudited\":104.25,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310,\"agingPrior\":{\"within1\":104.25},\"agingAudited\":{\"within1\":200,\"y1to2\":110}},{\"rowId\":\"b\",\"customerName\":\"乙\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":\"50\",\"priorAudited\":50,\"endUnadjusted\":\"80.5\",\"endAudited\":80.5,\"agingAudited\":{\"y2to3\":\"80.5\"}},{\"rowId\":\"c\",\"customerName\":\"丙\",\"nature\":\"\",\"endUnadjusted\":7,\"endAudited\":7,\"agingAudited\":{\"within1\":7}},{\"rowId\":\"d\",\"customerName\":\"丁\",\"nature\":\"其他 \",\"endUnadjusted\":1,\"endAudited\":1},{\"rowId\":\"e\",\"customerName\":\"戊\",\"nature\":\"合同不成立时已收取的对价\",\"endUnadjusted\":\"abc\",\"endAje\":3,\"endAudited\":3,\"agingAudited\":[1,2],\"agingPrior\":null}]",
+        "D3-adj-nature-other-currentAje": "999",
+        "D3-adj-nature-other-priorUnadjusted": "888",
+        "D3-adj-aging-within-1-year-currentAje": "15",
+        "D3-adj-aging-1-to-2-years-priorRje": "-2"
+      },
+      "expected": {
+        "hasDetail": true,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 3,
+                "rje": 0,
+                "audited": 3
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 100.25,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104.25
+              },
+              "current": {
+                "unadjusted": 300,
+                "aje": 20,
+                "rje": -10,
+                "audited": 310
+              },
+              "derivedCurrentUnadjusted": 300
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 150.25,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154.25
+            },
+            "current": {
+              "unadjusted": 380.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 393.5
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 104.25,
+                "aje": 0,
+                "rje": 0,
+                "audited": 104.25
+              },
+              "current": {
+                "unadjusted": 192,
+                "aje": 15,
+                "rje": 0,
+                "audited": 207
+              },
+              "derivedCurrentUnadjusted": 192
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 2,
+                "aje": 0,
+                "rje": -2,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 110,
+                "aje": 0,
+                "rje": 0,
+                "audited": 110
+              },
+              "derivedCurrentUnadjusted": 110
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 106.25,
+              "aje": 0,
+              "rje": -2,
+              "audited": 104.25
+            },
+            "current": {
+              "unadjusted": 382.5,
+              "aje": 15,
+              "rje": 0,
+              "audited": 397.5
+            }
+          }
+        },
+        "unclassified": {
+          "count": 2,
+          "endAudited": 8,
+          "endUnadjusted": 8,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 4,
+          "prior": 50
+        },
+        "detailTotal": {
+          "endUnadjusted": 388.5,
+          "endAudited": 401.5,
+          "priorUnadjusted": 150.25,
+          "priorAudited": 154.25
+        }
+      },
+      "gap": "D3-2 明细表有 2 行款项性质不在四类之内（期末审定合计 8.00），未汇总进 D3-1 审定表"
+    },
+    {
+      "name": "overrides",
+      "remarks": {
+        "D3-det-rows": "[{\"rowId\":\"a\",\"customerName\":\"甲\",\"nature\":\"其他\",\"priorUnadjusted\":100.25,\"priorAdjustment\":5,\"priorReclass\":-1,\"priorAudited\":104.25,\"endUnadjusted\":300,\"endAje\":20,\"endRje\":-10,\"endAudited\":310,\"agingPrior\":{\"within1\":104.25},\"agingAudited\":{\"within1\":200,\"y1to2\":110}},{\"rowId\":\"b\",\"customerName\":\"乙\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":\"50\",\"priorAudited\":50,\"endUnadjusted\":\"80.5\",\"endAudited\":80.5,\"agingAudited\":{\"y2to3\":\"80.5\"}},{\"rowId\":\"c\",\"customerName\":\"丙\",\"nature\":\"\",\"endUnadjusted\":7,\"endAudited\":7,\"agingAudited\":{\"within1\":7}},{\"rowId\":\"d\",\"customerName\":\"丁\",\"nature\":\"其他 \",\"endUnadjusted\":1,\"endAudited\":1},{\"rowId\":\"e\",\"customerName\":\"戊\",\"nature\":\"合同不成立时已收取的对价\",\"endUnadjusted\":\"abc\",\"endAje\":3,\"endAudited\":3,\"agingAudited\":[1,2],\"agingPrior\":null}]",
+        "D3-adj-nature-other-currentUnadjusted": "305",
+        "D3-adj-nature-other-currentUnadjusted-snap": "290",
+        "D3-adj-nature-fixed-asset-sales-currentUnadjusted": "80.5",
+        "D3-adj-nature-fixed-asset-sales-currentUnadjusted-snap": "70",
+        "D3-adj-aging-over-3-years-currentUnadjusted": "12"
+      },
+      "expected": {
+        "hasDetail": true,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 50,
+                "aje": 0,
+                "rje": 0,
+                "audited": 50
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5,
+              "override": {
+                "state": "S4",
+                "stored": 80.5,
+                "snap": 70,
+                "derived": 80.5
+              }
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 3,
+                "rje": 0,
+                "audited": 3
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 100.25,
+                "aje": 5,
+                "rje": -1,
+                "audited": 104.25
+              },
+              "current": {
+                "unadjusted": 305,
+                "aje": 20,
+                "rje": -10,
+                "audited": 315
+              },
+              "derivedCurrentUnadjusted": 300,
+              "override": {
+                "state": "S4",
+                "stored": 305,
+                "snap": 290,
+                "derived": 300
+              }
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 150.25,
+              "aje": 5,
+              "rje": -1,
+              "audited": 154.25
+            },
+            "current": {
+              "unadjusted": 385.5,
+              "aje": 23,
+              "rje": -10,
+              "audited": 398.5
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 104.25,
+                "aje": 0,
+                "rje": 0,
+                "audited": 104.25
+              },
+              "current": {
+                "unadjusted": 207,
+                "aje": 0,
+                "rje": 0,
+                "audited": 207
+              },
+              "derivedCurrentUnadjusted": 207
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 110,
+                "aje": 0,
+                "rje": 0,
+                "audited": 110
+              },
+              "derivedCurrentUnadjusted": 110
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 80.5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 80.5
+              },
+              "derivedCurrentUnadjusted": 80.5
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 12,
+                "aje": 0,
+                "rje": 0,
+                "audited": 12
+              },
+              "derivedCurrentUnadjusted": 0,
+              "override": {
+                "state": "S2",
+                "stored": 12,
+                "snap": 0,
+                "derived": 0
+              }
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 104.25,
+              "aje": 0,
+              "rje": 0,
+              "audited": 104.25
+            },
+            "current": {
+              "unadjusted": 409.5,
+              "aje": 0,
+              "rje": 0,
+              "audited": 409.5
+            }
+          }
+        },
+        "unclassified": {
+          "count": 2,
+          "endAudited": 8,
+          "endUnadjusted": 8,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 4,
+          "prior": 50
+        },
+        "detailTotal": {
+          "endUnadjusted": 388.5,
+          "endAudited": 401.5,
+          "priorUnadjusted": 150.25,
+          "priorAudited": 154.25
+        }
+      },
+      "gap": "D3-2 明细表有 2 行款项性质不在四类之内（期末审定合计 8.00），未汇总进 D3-1 审定表"
+    },
+    {
+      "name": "no_detail_manual",
+      "remarks": {
+        "D3-adj-nature-other-priorUnadjusted": "7",
+        "D3-adj-nature-other-currentAje": "3",
+        "D3-adj-nature-land-use-right-currentUnadjusted": "40",
+        "D3-adj-aging-within-1-year-priorUnadjusted": " 9 ",
+        "D3-adj-aging-within-1-year-currentRje": "1e2"
+      },
+      "expected": {
+        "hasDetail": false,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 40,
+                "aje": 0,
+                "rje": 0,
+                "audited": 40
+              },
+              "derivedCurrentUnadjusted": 0,
+              "override": {
+                "state": "S2",
+                "stored": 40,
+                "snap": 0,
+                "derived": 0
+              }
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 7,
+                "aje": 0,
+                "rje": 0,
+                "audited": 7
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 3,
+                "rje": 0,
+                "audited": 3
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 7,
+              "aje": 0,
+              "rje": 0,
+              "audited": 7
+            },
+            "current": {
+              "unadjusted": 40,
+              "aje": 3,
+              "rje": 0,
+              "audited": 43
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 9,
+                "aje": 0,
+                "rje": 0,
+                "audited": 9
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 100,
+                "audited": 100
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 9,
+              "aje": 0,
+              "rje": 0,
+              "audited": 9
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 100,
+              "audited": 100
+            }
+          }
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 0,
+          "prior": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D3-2 明细表还没有行"
+    },
+    {
+      "name": "custom_segments",
+      "custom": true,
+      "remarks": {
+        "D3-det-rows": "[{\"nature\":\"其他\",\"endUnadjusted\":5,\"endAudited\":5,\"agingAudited\":{\"seg_a\":2,\"seg_b\":3}}]"
+      },
+      "expected": {
+        "hasDetail": true,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 5,
+                "aje": 0,
+                "rje": 0,
+                "audited": 5
+              },
+              "derivedCurrentUnadjusted": 5
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 5,
+              "aje": 0,
+              "rje": 0,
+              "audited": 5
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "seg_a",
+              "label": "6个月以内",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 2,
+                "aje": 0,
+                "rje": 0,
+                "audited": 2
+              },
+              "derivedCurrentUnadjusted": 2
+            },
+            {
+              "section": "aging",
+              "rowKey": "seg_b",
+              "label": "6个月以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 3,
+                "aje": 0,
+                "rje": 0,
+                "audited": 3
+              },
+              "derivedCurrentUnadjusted": 3
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 5,
+              "aje": 0,
+              "rje": 0,
+              "audited": 5
+            }
+          }
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 0,
+          "prior": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 5,
+          "endAudited": 5,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": null
+    },
+    {
+      "name": "empty",
+      "remarks": {},
+      "expected": {
+        "hasDetail": false,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 0,
+          "prior": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D3-2 明细表还没有行"
+    },
+    {
+      "name": "bad_json",
+      "remarks": {
+        "D3-det-rows": "{x"
+      },
+      "expected": {
+        "hasDetail": false,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "unclassified": {
+          "count": 0,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 0,
+          "prior": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 0,
+          "endAudited": 0,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": "D3-2 明细表还没有行"
+    },
+    {
+      "name": "non_object_rows",
+      "remarks": {
+        "D3-det-rows": "[1, null, \"x\", {}, {\"nature\": \"其他\", \"endUnadjusted\": 2, \"endAudited\": 2}]"
+      },
+      "expected": {
+        "hasDetail": true,
+        "nature": {
+          "rows": [
+            {
+              "section": "nature",
+              "rowKey": "fixed-asset-sales",
+              "label": "预收销售固定资产款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "land-use-right",
+              "label": "预收销售土地使用权款",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "contract-invalid",
+              "label": "合同不成立时已收取的对价",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "nature",
+              "rowKey": "other",
+              "label": "其他",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 2,
+                "aje": 0,
+                "rje": 0,
+                "audited": 2
+              },
+              "derivedCurrentUnadjusted": 2
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 2,
+              "aje": 0,
+              "rje": 0,
+              "audited": 2
+            }
+          }
+        },
+        "aging": {
+          "rows": [
+            {
+              "section": "aging",
+              "rowKey": "within-1-year",
+              "label": "1年以内（含1年）",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "1-to-2-years",
+              "label": "1至2年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "2-to-3-years",
+              "label": "2至3年",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            },
+            {
+              "section": "aging",
+              "rowKey": "over-3-years",
+              "label": "3年以上",
+              "prior": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "current": {
+                "unadjusted": 0,
+                "aje": 0,
+                "rje": 0,
+                "audited": 0
+              },
+              "derivedCurrentUnadjusted": 0
+            }
+          ],
+          "total": {
+            "prior": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            },
+            "current": {
+              "unadjusted": 0,
+              "aje": 0,
+              "rje": 0,
+              "audited": 0
+            }
+          }
+        },
+        "unclassified": {
+          "count": 1,
+          "endAudited": 0,
+          "endUnadjusted": 0,
+          "priorAudited": 0
+        },
+        "agingGap": {
+          "current": 2,
+          "prior": 0
+        },
+        "detailTotal": {
+          "endUnadjusted": 2,
+          "endAudited": 2,
+          "priorUnadjusted": 0,
+          "priorAudited": 0
+        }
+      },
+      "gap": null
+    }
+  ]
+}

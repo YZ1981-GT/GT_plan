@@ -21,6 +21,7 @@ import {
   ADJUDICATION_ROWS_CONFIG,
   TAB_NAMES,
 } from '../composables/useD1NotesReceivable'
+import { calcDiscountInterest } from '../composables/useD1FormulaEngine'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 9.1 注册契约测试
@@ -364,12 +365,13 @@ describe('9.7 背书贴现测试', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('9.8 贴息测试', () => {
-  it('P=100000, R=0.05, D=90 → 1250', () => {
-    expect(calculateInterest(100000, 0.05, 90)).toBeCloseTo(1250)
+  // 除数 365（与 useD1FormulaEngine.calcDiscountInterest / 模板 D1-9 J 列同口径）
+  it('P=100000, R=0.05, D=90 → 1232.88', () => {
+    expect(calculateInterest(100000, 0.05, 90)).toBeCloseTo(100000 * 0.05 * 90 / 365, 5)
   })
 
-  it('P=500000, R=0.03, D=180 → 7500', () => {
-    expect(calculateInterest(500000, 0.03, 180)).toBeCloseTo(7500)
+  it('P=500000, R=0.03, D=180 → 7397.26', () => {
+    expect(calculateInterest(500000, 0.03, 180)).toBeCloseTo(500000 * 0.03 * 180 / 365, 5)
   })
 
   it('P=0, R=0.05, D=90 → 0 (zero principal)', () => {
@@ -384,8 +386,14 @@ describe('9.8 贴息测试', () => {
     expect(calculateInterest(100000, 0.05, 0)).toBe(0)
   })
 
-  it('P=1000000, R=0.04, D=360 → 40000 (full year)', () => {
-    expect(calculateInterest(1000000, 0.04, 360)).toBeCloseTo(40000)
+  it('P=1000000, R=0.04, D=365 → 40000 (full year)', () => {
+    expect(calculateInterest(1000000, 0.04, 365)).toBeCloseTo(40000)
+  })
+
+  it('与生产实现 useD1FormulaEngine.calcDiscountInterest 逐值一致', () => {
+    for (const [p, r, d] of [[100000, 0.05, 90], [500000, 0.03, 180], [1, 0.0001, 1], [0, 0.5, 30]] as const) {
+      expect(calculateInterest(p, r, d)).toBe(calcDiscountInterest(p, r, d))
+    }
   })
 })
 

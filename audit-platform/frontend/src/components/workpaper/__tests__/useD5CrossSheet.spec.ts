@@ -48,15 +48,14 @@ describe('useD5CrossSheet - Property-Based Tests', () => {
   /**
    * **Feature: d5-receivables-financing, Property 5: 跨sheet按类别聚合正确性**
    *
-   * For any 明细表D5-2行数据集，按"类别"列(应收票据/应收账款)分组后，每组的
-   * endAudited之和应等于审定表D5-1对应行的期末审定值。
-   * 即 SUM(rows.filter(r => r.category === cat).map(r => r.endAudited)) 等于
-   * 审定表对应行值。
+   * For any 明细表D5-2行数据集，按"类别"列(应收票据/应收账款)分组后，审定表D5-1对应行的
+   * 期末审定 = 该组 期末未审 + 期末AJE + 期末RJE 之和（期初同理）—— 模板 SUMIF 的是未审与调整分列，
+   * 不读明细的「审定」列（spec d5-d6-d7-formula-hub-linkage：原先读审定列再加调整，调整算两遍）。
    *
    * **Validates: Requirements 3.1, 4.4**
    */
   describe('Property 5: 跨sheet按类别聚合正确性', () => {
-    it('categoryAggregation matches manual filter+reduce for endAudited and priorAudited', () => {
+    it('categoryAggregation 等于按类别 SUMIF 未审 + 调整 + 重分类（不读审定列）', () => {
       fc.assert(
         fc.property(
           detailRowsArb,
@@ -76,10 +75,15 @@ describe('useD5CrossSheet - Property-Based Tests', () => {
             const notesRows = rows.filter(r => r.category === '应收票据')
             const accountsRows = rows.filter(r => r.category === '应收账款')
 
-            const expectedNotesCurrent = notesRows.reduce((sum, r) => sum + parseNum(r.endAudited), 0)
-            const expectedNotesPrior = notesRows.reduce((sum, r) => sum + parseNum(r.priorAudited), 0)
-            const expectedAccountsCurrent = accountsRows.reduce((sum, r) => sum + parseNum(r.endAudited), 0)
-            const expectedAccountsPrior = accountsRows.reduce((sum, r) => sum + parseNum(r.priorAudited), 0)
+            // 与模板同序：先逐列 SUMIF，再 未审 + 调整 + 重分类
+            const col = (rs: typeof rows, f: keyof (typeof rows)[number]) =>
+              rs.reduce((sum, r) => sum + parseNum(r[f]), 0)
+            const end = (rs: typeof rows) => col(rs, 'endUnadjusted') + col(rs, 'endAje') + col(rs, 'endRje')
+            const begin = (rs: typeof rows) => col(rs, 'priorUnadjusted') + col(rs, 'priorAje') + col(rs, 'priorRje')
+            const expectedNotesCurrent = end(notesRows)
+            const expectedNotesPrior = begin(notesRows)
+            const expectedAccountsCurrent = end(accountsRows)
+            const expectedAccountsPrior = begin(accountsRows)
 
             // Assert
             const agg = categoryAggregation.value

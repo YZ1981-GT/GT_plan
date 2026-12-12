@@ -19,6 +19,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.report_models import FinancialReportType, ReportConfig, ReportConfigBaseline
+from app.services.report_layout_conversion import LAYOUT_ALIAS_SOURCE
 from app.services.formula_settings.legacy_report import (
     approve_baseline_candidate,
     master_base,
@@ -112,15 +113,28 @@ class ReportConfigService:
     # ------------------------------------------------------------------
     async def load_seed_data(self) -> int:
         """将种子 JSON 加载到 report_config 表，返回插入行数。
-        跳过已存在的行（按 report_type + row_code + applicable_standard 判重）。
+
+        只给**还没有行**的（准则, 报表）建表：已有行的表一律跳过。旧版按编码判重、逐行补缺，种子换过版式后再跑一次
+        就把两套版式的行混进同一张表（2026-06-16 真库即此：国企 129 行里一半是旧精简版行名）；版式调整走
+        ``scripts/fix/unify_report_layout.py``（规则 data/report_layout_conversion.json），不走种子加载。
         """
         with open(SEED_DATA_PATH, encoding="utf-8-sig") as f:
             seed = json.load(f)
 
+        populated = {
+            (rt.value if hasattr(rt, "value") else str(rt), std)
+            for rt, std in (await self.db.execute(
+                sa.select(ReportConfig.report_type, ReportConfig.applicable_standard)
+                .where(ReportConfig.is_deleted == sa.false()).distinct()
+            )).all()
+        }
         count = 0
         for report_block in seed:
             report_type = report_block["report_type"]
             standard = report_block["applicable_standard"]
+            if (report_type, standard) in populated:
+                logger.info("load_seed_data: %s %s 已有行，跳过（版式调整走 unify_report_layout）", standard, report_type)
+                continue
             for row in report_block["rows"]:
                 # 检查是否已存在
                 existing = await self.db.execute(
@@ -164,8 +178,9 @@ class ReportConfigService:
         self,
         report_type: FinancialReportType | None = None,
         applicable_standard: str = "enterprise",
+        include_aliases: bool = True,
     ) -> list[ReportConfig]:
-        """查询报表配置行列表"""
+        """查询报表配置行列表（``include_aliases=False``：去掉版式别名行，给展示 / 公式管理用）"""
         q = (
             sa.select(ReportConfig)
             .where(
@@ -176,6 +191,8 @@ class ReportConfigService:
         )
         if report_type is not None:
             q = q.where(ReportConfig.report_type == report_type)
+        if not include_aliases:
+            q = q.where(sa.func.coalesce(ReportConfig.formula_source, "") != LAYOUT_ALIAS_SOURCE)
 
         result = await self.db.execute(q)
         return list(result.scalars().all())

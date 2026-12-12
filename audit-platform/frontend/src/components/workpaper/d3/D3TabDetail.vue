@@ -30,6 +30,7 @@
       </el-button-group>
       <el-button size="small" type="primary" :disabled="isReadonly" @click="addRow">+ 添加客户</el-button>
       <el-button size="small" :disabled="isReadonly" @click="onImportFromAuxBalance">从余额表导入</el-button>
+      <el-button size="small" :disabled="isReadonly" @click="onEstimateNatureAging">预填性质 / 预计账龄</el-button>
       <!-- ⚙ 列设置（宽表列自定义） -->
       <el-popover placement="bottom-end" :width="360" trigger="click">
         <template #reference>
@@ -583,7 +584,8 @@ async function genDetailContract() {
   if (text) auditNote2.value = text
 }
 
-const { onExportTemplate, onExportData, onImportFile, onImportFromAuxBalance } = useD3TabImportExport(wpIdRef, 'D3-2')
+const { onExportTemplate, onExportData, onImportFile, onImportFromAuxBalance, onEstimateNatureAging } =
+  useD3TabImportExport(wpIdRef, 'D3-2')
 
 // ─── 行名对齐（formula-row-name-alignment-confirmation 复盘 #4：真实入口接线）───
 // 返回本表按客户名取数的行（row_key 用稳定 rowId，row_label 用客户名）。

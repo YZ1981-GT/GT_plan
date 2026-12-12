@@ -32,7 +32,8 @@ _TARGET_CODES = [
     "N1", "N2", "N4", "N5",
 ]
 #: 没有标准科目的批 D 科目（R1）：binding 照常注册（底稿 / 附注页面仍能识别），但不取数、不推送
-_NO_ACCOUNT_CODES = ["D5", "L7", "M8"]
+#: D5：2026-12 标准科目表收入 1124，改 Tier A 锚点 binding、移出本组（spec d5-d6-d7-formula-hub-linkage §9 G4）
+_NO_ACCOUNT_CODES = ["L7", "M8"]
 
 # 规则清单（默认 binding_specs 自动获取）
 _RULES = {r.rule_id: r for r in load_rules()}

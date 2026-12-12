@@ -753,11 +753,10 @@ class TestKnownEngineBoundaryFooterHeaderCollision:
     审计人可退一步重试或等引擎修复；正常接入路径（+5/+5 等）不受影响。
     """
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="上游引擎累积归一化在『区①插2行使footer27→撞区②组标题行29』临界点 misalign；"
-        "非D3-7声明缺陷，登记不修（同D3-4 §7引擎边界处置），修复须动 _sheet_cumulative_shift 跨lane",
-    )
+    # 🔴 2026-12-11 摘除 strict xfail：本用例在干净 HEAD（611ad0888）上已 XPASS(strict) 打红 ——
+    #    上游引擎的累积归一化已能处理「区①插 2 行使 footer 27 撞区②组标题 29」的临界点，
+    #    判据按原设计「修复后转正」改为正向断言（等价必须成立，退回 misalign 即红）。
+    #    下一条「区① sibling 插任意行」的 xfail 仍如实失败，保留。
     def test_region1_insert_exactly_two_rows_hits_footer_header_collision_boundary(
         self,
         instrumented: EI.InstrumentedWorkbook,
@@ -822,9 +821,8 @@ class TestKnownEngineBoundaryFooterHeaderCollision:
             propagation=getattr(result, "workbook_row_change", None),
             per_table_shift=getattr(result, "per_table_shift", None),
         )
-        # xfail：引擎修复该边界后此断言会成立 → strict xfail 转红提醒摘除标记。
         assert report.equivalent is True, (
-            "区①插 2 行（footer 27→撞区②组标题 29）的累积归一化边界已修复——请摘除 xfail 标记"
+            "区①插 2 行（footer 27→撞区②组标题 29）的累积归一化边界又 misalign 了（引擎回退）"
         )
 
     @pytest.mark.xfail(

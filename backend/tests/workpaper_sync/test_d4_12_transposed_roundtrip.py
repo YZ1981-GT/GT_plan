@@ -239,15 +239,13 @@ def test_empty_transposed_roundtrip_is_NOT_byte_idempotent(template):
     S = "xl/worksheets/"
 
     def _managed_sheet_part(data: bytes) -> str:
-        # D4-12 受管 sheet 的 part 路径（按 workbook.xml → rels 解析）
-        import re
+        # D4-12 受管 sheet 的 part 路径：用生产同一个解析（不依赖属性顺序 / Target 相对或绝对）。
+        # 🔴 原先手写正则要求 `name` 在 `r:id` 前、`Id` 在 `Target` 前，且只认相对 Target；
+        #    `bffd4d57f`（2026-10-28）用 openpyxl 重存 D4 模板后三条都不成立 ⇒ KeyError 恒红。
+        from app.services.workpaper_sync.excel_extract import _sheet_parts
+
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            wb = z.read("xl/workbook.xml").decode("utf-8", "replace")
-            rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8", "replace")
-        rid = next(m.group(2) for m in re.finditer(r'<sheet[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wb)
-                   if m.group(1) == d12.MANAGED_SHEET)
-        tgt = dict(re.findall(r'Id="([^"]+)"[^>]*Target="([^"]+)"', rels))[rid]
-        return "xl/" + tgt.lstrip("/")
+            return _sheet_parts(z)[d12.MANAGED_SHEET]
 
     def _part_sha(data: bytes, part: str) -> str:
         with zipfile.ZipFile(io.BytesIO(data)) as z:

@@ -57,6 +57,11 @@ def wp_value_key(wp_id: Any, item_id: str, row_id: str | None = None, field: str
     return f"{base}:{row_id}:{field}" if row_id and field else base
 
 
+def note_sync_key(wp_id: Any, table: str, label: str, field: str) -> str:
+    """底稿披露表离屏同步到附注的一格（附注子表名 / 行名 / 列）的来源键；附注格溯源按同一函数查。"""
+    return wp_value_key(wp_id, "note-sync", f"{table}|{str(label)[:120]}", field)
+
+
 def domain_of_key(value_key: str) -> str:
     return value_key.split(":", 1)[0]
 
@@ -75,7 +80,19 @@ def _identity(component: str):
 
 
 def _dec(value: Any) -> Decimal:
-    return Decimal(str(value)) if value is not None else Decimal("0")
+    # + 0 去掉负零：贷方科目没有调整时归一后是 -0，来源面板会显示「-0.00」
+    return Decimal(str(value)) + 0 if value is not None else Decimal("0")
+
+
+def _directed_inputs(inputs: list[dict[str, Any]], total: Any) -> list[dict[str, Any]]:
+    """分录组净额（Σ借 − Σ贷）换成与试算表调整列同一方向：贷方科目（负债 / 权益 / 收入 / 备抵）列里存的是贷方为正，
+    原样列出时来源面板是「-8,000 + -6,000 = 14,000」。各分录组之和与列值互为相反数才翻（方向由列值本身证明，
+    不另查科目方向）；对不上时原样列出，不猜。"""
+    raw = sum((_dec(i.get("value")) for i in inputs), Decimal("0"))
+    col = _dec(total)
+    if not inputs or raw == 0 or abs(raw + col) >= Decimal("0.005") or abs(raw - col) < Decimal("0.005"):
+        return inputs
+    return [{**i, "value": -_dec(i.get("value")) + 0} for i in inputs]
 
 
 async def _create_run(
@@ -138,6 +155,28 @@ async def upsert_values(
         )
         await db.execute(stmt)
     return len(records)
+
+
+async def prune_wp_values(
+    db: AsyncSession, project_id: uuid.UUID, year: int, prefixes: Iterable[str], keep: set[str],
+) -> int:
+    """删掉记录器本次不再产生的底稿值来源（``prefixes`` = 本记录器拥有的 ``wp:{底稿}:{条目}:`` 前缀）。
+
+    记录器只 upsert 本次有数的格（调整为 0、明细删行不记）：调整分录撤回后，旧的「期末审计调整 15,000」会一直留在
+    公式管理的底稿来源清单里，与表上的 0 对不上（重药安徽调整分录测试撤回后实测）。只在前缀内删，别的记录器的键不动。
+    """
+    from app.models.formula_value_models import FormulaValueProvenance as P
+
+    stale: list[str] = []
+    for prefix in {p for p in prefixes if p}:
+        escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stale += [k for k in (await db.execute(sa.select(P.value_key).where(
+            P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.like(f"{escaped}%", escape="\\"),
+        ))).scalars().all() if k not in keep]
+    for start in range(0, len(stale), 500):
+        await db.execute(sa.delete(P).where(
+            P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.in_(stale[start:start + 500])))
+    return len(stale)
 
 
 def build_record(
@@ -318,10 +357,12 @@ async def _record(
         for component in components:
             key = tb_value_key(company_code, code, component)
             value = getattr(row, _COMPONENT_COLUMN[component])
+            if isinstance(value, Decimal):
+                value = value + 0  # 负零 → 0
             if component == "unadjusted":
                 inputs = unadj_inputs.get(code, [])
             elif component in ADJ_COMPONENTS:
-                inputs = adj_inputs.get((code, component), [])
+                inputs = _directed_inputs(adj_inputs.get((code, component), []), value)
             elif component == "wp_adjustment":
                 source = publish_sources.get(code)
                 inputs = ([{"kind": "WP_PUBLISH", "key": source, "value": _dec(value), "source_ref": source}]

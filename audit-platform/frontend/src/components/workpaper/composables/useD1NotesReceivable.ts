@@ -61,9 +61,14 @@ export function calculateDifference(actualProvision: number, shouldProvision: nu
   return shouldProvision - actualProvision
 }
 
-/** 贴息 = P × R × D / 360 */
+/**
+ * 贴息 = P × R × D / 365
+ *
+ * @deprecated 用 useD1FormulaEngine.calcDiscountInterest（生产实现，D1-9 页面走它）。
+ * 除数与生产实现及模板 D1-9 J 列保持 365（原此处仍写 360，与页面算出的值不一致）。
+ */
 export function calculateInterest(p: number, r: number, d: number): number {
-  return p * r * d / 360
+  return p * r * d / 365
 }
 
 /** 监盘倒推：资产负债表日余额 = 盘点日余额 + 期间增加 - 期间减少 */

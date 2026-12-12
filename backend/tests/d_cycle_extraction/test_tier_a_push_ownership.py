@@ -37,12 +37,15 @@ def test_every_d_cycle_tier_a_preset_is_push_owned():
             assert push_owned_rule_id(code, b["anchor"]), f"{code} {b['anchor']} 没有推送规则"
             assert b["label"], f"{code} {b['anchor']} 缺显示名称 label"
             seen += 1
-    assert seen == 8
+    # 9 = D2 加期初试算平衡表数（formula-hub §8.9）；12 = + D5 期末 / 期初 + D7 期初（d5-d6-d7 §9 G1 / G4）
+    # 13 = + D3 期初（d5-d6-d7 §10）
+    assert seen == 13
 
 
 def test_d1_anchors_map_to_their_rules():
     assert push_owned_rule_id("D1", "D1-adj-tb-amount") == "D1.adj_tb_amount"
     assert push_owned_rule_id("D1", "D1-adj-tb-amount-prior") == "D1.adj_tb_amount_prior"
+    assert push_owned_rule_id("D2", "D2-adj-tb-amount-prior") == "D2.adj_tb_amount_prior"
     assert push_owned_rule_id("D1", "D1-adj-note") is None
     assert push_owned_rule_id("D2", "D1-adj-tb-amount") is None, "只认本循环的规则"
     assert push_owned_rule_id(None, "D1-adj-tb-amount") == "D1.adj_tb_amount"
@@ -79,6 +82,8 @@ def test_effective_rules_read_failure_falls_back_to_rule_file(monkeypatch):
     (out,) = _run(apply_push_ownership(None, PID, "D1", [b]))
     assert out["readonly"] is True and out["source"] == SOURCE_PUSH
     assert out["expression"] == "TB('1121','期末余额') - TB('1231-01','期末余额')", "回退规则清单的系统预设"
+    # 推送状态表的目标地址：公式管理点这一行查来源用（formula-hub §8.6）
+    assert out["push_addr_id"] == "D1/D1-1/D1-adj-tb-amount"
 
 
 def test_no_owned_anchor_returns_copy_without_db(monkeypatch):

@@ -296,7 +296,8 @@ class FinancialReportAdapter:
                 FinancialReport.is_deleted == sa.false(),
             ).order_by(FinancialReport.row_code)
         )
-        rows = result.scalars().all()
+        from app.services.report_layout_order import order_report_rows
+        rows = await order_report_rows(db, project_id, result.scalars().all(), report_type=report_type)
 
         cells = {}
         # 表头

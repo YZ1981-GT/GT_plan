@@ -76,7 +76,13 @@ NORMALIZERS = {"fa_category": normalize_fa_category, "identity": lambda v: str(v
 
 #: 结构与通用「分组求和」不同的科目走专用处理器（登记 ``"handler"``；模块按需导入）。
 #: 处理器签名 ``(db, project_id, year, wp_id, *, triggered_by) -> 结果 dict``。
-HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1"}
+HANDLERS: dict[str, str] = {"d1_adjudication": "app.services.formula_hub.linkage_d1:link_d1",
+                            "d2_adjudication": "app.services.formula_hub.linkage_d2:link_d2",
+                            "d3_adjudication": "app.services.formula_hub.linkage_d3:link_d3",
+                            "d4_adjudication": "app.services.formula_hub.linkage_d4:link_d4",
+                            "d5_adjudication": "app.services.formula_hub.linkage_d5:link_d5",
+                            "d6_adjudication": "app.services.formula_hub.linkage_d6:link_d6",
+                            "d7_adjudication": "app.services.formula_hub.linkage_d7:link_d7"}
 
 
 def detail_items(entry: Mapping[str, Any]) -> list[str]:
@@ -113,6 +119,12 @@ def load_registry() -> dict[str, dict[str, Any]]:
             continue
         if entry["detail"].get("normalizer", "identity") not in NORMALIZERS:
             raise ValueError(f"{code}: 未知归一化器 {entry['detail'].get('normalizer')}")
+        block_items = {b["item_id"] for b in entry["blocks"]}
+        for prefix, cfg in ((entry.get("adjustment_push") or {}).get("accounts") or {}).items():
+            if cfg.get("item_id") not in block_items or cfg.get("direction") not in ("debit", "credit"):
+                raise ValueError(f"{code}: 调整推送 {prefix} 指向的审定表块 / 方向不合法")
+            if cfg["item_id"] not in entry["adjustment_push"].get("row_id_prefix", {}):
+                raise ValueError(f"{code}: 调整推送缺 {cfg['item_id']} 的插行编号前缀")
         entries[code] = entry
     return entries
 
@@ -251,28 +263,44 @@ async def link_workpaper(
     if wp_id is None:
         return {"wp_code": wp_code, "status": "skipped", "reason": "项目没有该底稿"}
     if "handler" in entry:
-        return await _handler(entry["handler"])(db, project_id, year, wp_id, triggered_by=triggered_by)
+        return _with_wp(await _handler(entry["handler"])(db, project_id, year, wp_id, triggered_by=triggered_by),
+                        wp_id)
     snapshot = await _read_entries(db, wp_id, wp_code)
     detail = _parse_rows(snapshot.get(entry["detail"]["item_id"], (None, None))[0])
     if not detail:
         return {"wp_code": wp_code, "status": "skipped", "reason": "明细表还没有行"}
     mutations, records, added = [], [], 0
+    from app.services.formula_hub import adjustment_push
+
+    befores = {b["item_id"]: _parse_rows(snapshot.get(b["item_id"], (None, None))[0]) for b in entry["blocks"]}
+    first = {b["item_id"]: link_block(entry, b, befores[b["item_id"]], detail)[0] for b in entry["blocks"]}
+    # 关联后再把已审批调整按类别维度推到审定表行（缺行插行），推过的块再关联一次补齐明细合计 / 差异 / 审定数
+    adjustment_results, ledger_after, adjusted = await _push_adjustments(
+        db, project_id, year, wp_code, entry, snapshot, first)
+    linked: dict[str, tuple[list[dict[str, Any]] | None, list[dict[str, Any]], Any]] = {}
     for block in entry["blocks"]:
         item = block["item_id"]
+        new_rows, members = link_block(entry, block, adjusted.get(item, first[item]), detail)
+        linked[item] = (befores[item], new_rows, members)
+
+    def mutation(item: str, after: str) -> FormulaMutation:
         before_raw, version = snapshot.get(item, (None, _version_from_timestamp(None)))
-        before = _parse_rows(before_raw)
-        new_rows, members = link_block(entry, block, before, detail)
-        added += len(new_rows) - len(before or [])
-        records.extend(_provenance_records(wp_id, item, entry, block, new_rows, members))
-        after = json.dumps(new_rows, ensure_ascii=False)
-        if before is not None and _canonical(before) == _canonical(new_rows):
-            continue
         target = CanonicalFormulaTarget(
             domain="workpaper", project_id=project_id, year=year, addr_id=f"{wp_code}/*/{item}",
             locator={"wp_id": str(wp_id), "item": item, "cell": RAW_CELL, "storage_field": "remark"}, wp_id=wp_id,
         )
-        mutations.append(FormulaMutation(target=target, before_value=before_raw, after_value=after,
-                                         expected_version=version))
+        return FormulaMutation(target=target, before_value=before_raw, after_value=after, expected_version=version)
+
+    for block in entry["blocks"]:
+        item = block["item_id"]
+        before, new_rows, members = linked[item]
+        added += len(new_rows) - len(before or [])
+        records.extend(_provenance_records(wp_id, item, entry, block, new_rows, members))
+        if before is not None and _canonical(before) == _canonical(new_rows):
+            continue
+        mutations.append(mutation(item, json.dumps(new_rows, ensure_ascii=False)))
+    if ledger_after is not None:
+        mutations.append(mutation(adjustment_push.ledger_item(wp_code), ledger_after))
     if mutations:
         savepoint = await db.begin_nested()
         try:
@@ -285,9 +313,69 @@ async def link_workpaper(
             await savepoint.rollback()
             raise
         await savepoint.commit()
-    await _save_provenance(db, project_id, year, wp_code, records, triggered_by)
-    return {"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
-            "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0)}
+    await _save_provenance(db, project_id, year, wp_code, records, triggered_by,
+                           prefixes=[f"wp:{wp_id}:{item}:" for item in linked])
+    return _with_wp({"wp_code": wp_code, "status": "linked" if mutations else "unchanged",
+                     "written": [m.target.locator["item"] for m in mutations], "added_rows": max(added, 0),
+                     **({"adjustments": adjustment_results} if adjustment_results else {})}, wp_id)
+
+
+def _with_wp(result: dict[str, Any], wp_id: uuid.UUID) -> dict[str, Any]:
+    """写了底稿条目的结果带上底稿 id（提交后据此通知开着该底稿的页面）。"""
+    if result.get("written"):
+        result["wp_id"] = str(wp_id)
+    return result
+
+
+def broadcast_linked(project_id: Any, year: int, results: list[dict[str, Any]] | None, *, source: str) -> dict | None:
+    """关联 / 调整带入**提交后**发 ``formula.pushed``（与公式推送同一事件）：开着这些底稿的页面提示「后台已更新」，
+    用户点了才载入（不静默替换正在编辑的内容；页面拿旧版本保存会被 CAS 拒）。没写任何页面条目不发 —— 四表种子记录
+    ``*-seed-meta`` 只给后端判断「明细有没有人改过」、页面不显示：只写了它不提示（2026-12-10 浏览器实测：打开 D4 页
+    自动保存触发关联、只补写 ``D4-2-seed-meta``，页面却提示「后台已更新 1 项」）。"""
+    def visible(result: dict[str, Any]) -> list[str]:
+        return [str(i) for i in result.get("written") or [] if not str(i).endswith("-seed-meta")]
+
+    shown = [r for r in results or [] if r and r.get("wp_id") and visible(r)]
+    wp_ids = sorted({str(r["wp_id"]) for r in shown})
+    if not wp_ids:
+        return None
+    items = sorted({i for r in shown for i in visible(r)})
+    payload = {"project_id": str(project_id), "year": int(year), "run_id": None, "dry_run": False,
+               "wp_ids": wp_ids, "changed_items": items, "stages": ["linkage"], "note_sections": [],
+               "written_count": len(items), "source": source}
+    try:
+        from app.services.event_bus import event_bus
+
+        event_bus.broadcast_raw("formula.pushed", payload)
+    except Exception:  # noqa: BLE001 —— 通知失败不影响已提交的写入
+        logger.warning("底稿关联：SSE 通知失败 project=%s", project_id, exc_info=True)
+    return payload
+
+
+async def _push_adjustments(db, project_id, year, wp_code, entry, snapshot, befores) -> tuple[list[dict], str | None, dict]:
+    """登记了 ``adjustment_push`` 的底稿：已审批调整按类别维度推到审定表行（缺行插行）。
+
+    返回 ``(逐组结果, 新台账或 None, {审定表块: 推送后的行}（只含改了的块）)``。
+    """
+    push = entry.get("adjustment_push")
+    if not push:
+        return [], None, {}
+    from app.services.formula_hub import adjustment_push
+    from app.services.formula_hub import d1_adjustment_bringin as loader
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for prefix in push.get("accounts") or {}:
+        try:
+            async with db.begin_nested():  # 读失败不让 PG 事务 aborted；读不到就整步不做（按空算会冲回已带入的）
+                groups[prefix] = await loader.load_approved_groups(db, project_id, year, prefix)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("%s 读取已审批调整（%s）失败，本次不带入: %s", wp_code, prefix, exc)
+            return [{"status": "skipped", "reason": "读取已审批调整分录失败（已记日志），本次不带入"}], None, {}
+    normalize = NORMALIZERS[entry["detail"].get("normalizer", "identity")]
+    changed, ledger_after, results = adjustment_push.plan(
+        entry, {item: rows or [] for item, rows in befores.items()},
+        snapshot.get(adjustment_push.ledger_item(wp_code), (None, None))[0], groups, normalize)
+    return results, ledger_after, changed
 
 
 def _provenance_records(wp_id, item, entry, block, rows, members):
@@ -308,10 +396,18 @@ def _provenance_records(wp_id, item, entry, block, rows, members):
     return out
 
 
-async def _save_provenance(db, project_id, year, wp_code, records, triggered_by) -> None:
-    from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
+async def _save_provenance(db, project_id, year, wp_code, records, triggered_by, *, prefixes=()) -> None:
+    """``prefixes``：本次关联过的审定表块（``wp:{wp}:{条目}:``），其中本次不再产生的旧行（调整撤回后删掉的插行等）一并删。"""
+    from app.services.formula_hub.value_provenance import (
+        _create_run, _existing, build_record, prune_wp_values, upsert_values,
+    )
     from app.services.formula_provenance import definition_identity
 
+    try:
+        async with db.begin_nested():
+            await prune_wp_values(db, project_id, year, prefixes, {r[0] for r in records})
+    except Exception as exc:  # noqa: BLE001 —— 来源清理失败不影响关联写入
+        logger.warning("底稿关联旧来源清理失败 %s: %s", wp_code, exc)
     if not records:
         return
     try:
@@ -366,6 +462,7 @@ async def on_workpaper_saved(payload: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.exception("底稿保存后关联失败 project=%s wp=%s", project_id, wp_id)
         return
+    broadcast_linked(project_id, int(year), [result], source="workpaper_saved")
     await _refresh_notes_if_linked(payload, [result], "WORKPAPER_SAVED")
 
 
@@ -380,7 +477,19 @@ async def _refresh_notes_if_linked(payload: Any, results: list[dict[str, Any]], 
 
 
 #: 会把已审批调整带入审定表的科目 → 原值科目标准码前缀（调整审批 / 撤回时只重关联这些码）
-ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",)}
+ADJUSTMENT_LINKED: dict[str, tuple[str, ...]] = {"D1": ("1121",), "D2": ("1122", "1231-02"), "D3": ("2203",),
+                                                 "D4": ("6001", "6051"), "D5": ("1124",),
+                                                 "D6": ("1141", "1142", "1231-05"), "D7": ("2205",)}
+
+
+def adjustment_linked() -> dict[str, tuple[str, ...]]:
+    """调整审批 / 撤回要重关联的底稿 → 科目前缀：处理器底稿（D1 / D2）+ 登记了 ``adjustment_push`` 的通用关联底稿。"""
+    out = dict(ADJUSTMENT_LINKED)
+    for code, entry in load_registry().items():
+        push = entry.get("adjustment_push")
+        if push:
+            out[code] = tuple(push.get("accounts") or ())
+    return out
 
 
 async def on_adjustment_changed(payload: Any) -> None:
@@ -390,7 +499,7 @@ async def on_adjustment_changed(payload: Any) -> None:
         return
     extra = getattr(payload, "extra", None) or {}
     touched = [str(c) for c in (getattr(payload, "account_codes", None) or extra.get("account_codes") or [])]
-    codes = [code for code, prefixes in ADJUSTMENT_LINKED.items()
+    codes = [code for code, prefixes in adjustment_linked().items()
              if code in load_registry() and (not touched or any(t.startswith(p) for t in touched for p in prefixes))]
     if not codes:
         return
@@ -404,6 +513,7 @@ async def on_adjustment_changed(payload: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.exception("调整变化后关联失败 project=%s codes=%s", project_id, codes)
         return
+    broadcast_linked(project_id, int(year), outcome.get("results"), source="adjustment_changed")
     await _refresh_notes_if_linked(payload, outcome.get("results") or [], "ADJUSTMENT_CHANGED")
 
 

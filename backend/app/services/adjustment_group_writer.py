@@ -29,6 +29,16 @@ class AdjustmentGroupLine:
     report_line_code: str | None = None
     debit_amount: Decimal = Decimal("0")
     credit_amount: Decimal = Decimal("0")
+    #: 明细维度（V286，已规范化的 ``{维度键: 值}`` 或 None）
+    detail_dims: dict[str, str] | None = None
+
+    @classmethod
+    def from_item(cls, line) -> "AdjustmentGroupLine":
+        """接口行（``AdjustmentLineItem``：科目 / 二级科目 / 报表行 / 借贷 / 明细维度）→ 写入行。"""
+        return cls(standard_account_code=line.standard_account_code, detail_account_code=line.detail_account_code,
+                   account_name=line.account_name, report_line_code=line.report_line_code,
+                   debit_amount=line.debit_amount, credit_amount=line.credit_amount,
+                   detail_dims=getattr(line, "detail_dims", None))
 
 
 @dataclass(frozen=True)
@@ -107,6 +117,7 @@ class AdjustmentGroupWriter:
                 report_line_code=line.report_line_code,
                 debit_amount=line.debit_amount,
                 credit_amount=line.credit_amount,
+                detail_dims=line.detail_dims or None,
             )
             self.db.add(entry)
             adjustments.append(adjustment)

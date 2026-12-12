@@ -23,6 +23,7 @@
  */
 import { useD1Persistence } from '../composables/useD1FormData'
 import { ref, inject, toRef, computed, type Ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useD1NoteTypeOptions } from '../composables/useD1NoteTypeOptions'
 import {
   useD1InterestCheck,
@@ -134,6 +135,10 @@ function fmtAmount(val: number): string {
 // ─── Change Handlers ───────────────────────────────────────────────────────────
 
 function onNumberChange(rowId: string, field: keyof InterestCheckRow, v: number | undefined) {
+  // 贴现率 / 票面利率越界软提示（以小数录入，>1 = 100% 以上，通常意味着误填百分比）
+  if ((field === 'discountRate' || field === 'faceRate') && v !== undefined && v > 1) {
+    ElMessage.warning(`${field === 'discountRate' ? '贴现率' : '票面利率'}填写为 ${v}（即 ${(v * 100).toFixed(1)}%），通常应以小数录入（如 5% 填 0.05）。请确认是否正确。`)
+  }
   updateCell(rowId, field as string, v ?? 0)
 }
 
@@ -161,9 +166,9 @@ function onCellContextMenu(row: InterestCheckRow, _column: any, _cell: any, even
 // ─── 编制提示 ────────────────────────────────────────────────────────────────────
 
 const GUIDANCE_TEXTS = [
-  '贴现利息计算公式：应计贴现利息 = 票面金额（P）× 贴现率（R）× 贴息天数（D）/ 360。其中贴息天数为贴现日至到期日的实际天数（系统按到期日期与贴现日期自动计算），贴现率按银行贴现协议约定的年化利率填写（以小数录入，如 5% 填 0.05）。系统按此公式自动计算"应计贴现利息"并与"账面贴现利息"比较得出差异。',
+  '贴现利息计算公式：应计贴现利息 = 票面金额（P）× 贴现率（R）× 贴息天数（D）/ 365。其中贴息天数为贴现日至到期日的实际天数（系统按到期日期与贴现日期自动计算），贴现率按银行贴现协议约定的年化利率填写（以小数录入，如 5% 填 0.05）。系统按此公式自动计算"应计贴现利息"并与"账面贴现利息"比较得出差异。',
   '差异追查：差异 = 应计贴现利息 − 账面贴现利息。差异≠0 的行以红色高亮，应逐笔查明原因——可能为贴现率、天数、金额录入错误，或企业账面贴现息计提口径与协议不符、跨期分摊差异等。差异合计、差异笔数、最大单笔差异汇总于"差异统计摘要"，用于评估贴息处理的整体准确性并支持审计结论。',
-  '天数计算口径：贴息天数默认按到期日期与贴现日期之间的实际天数计算，分母采用 360 天惯例（与银行贴现业务通行口径一致）。若企业采用 365 天口径或"算头不算尾/算尾不算头"等差异，应在审计说明中记录并评估其影响。',
+  '天数计算口径：贴息天数默认按到期日期与贴现日期之间的实际天数计算，分母采用 365 天（与致同 2025 修订版模板 D1-9 J 列 =I/365×H×B 一致）。若企业账面采用 360 天惯例或"算头不算尾/算尾不算头"等差异口径，应在审计说明中记录并评估其影响。',
   '数据来源与核对：贴现金额、贴现率、贴现日期等应与银行贴现协议、贴现凭证、银行回单核对一致；票面金额、票面利率、出票/到期日期应与票据原件或备查簿核对；对差异较大的项目应索取企业计算底稿复核。',
 ]
 </script>
@@ -187,7 +192,7 @@ const GUIDANCE_TEXTS = [
       <!-- 审计过程 -->
       <div class="audit-process">
         <span class="process-label">审计过程：</span>
-        按贴现利息公式 P×R×D/360 逐笔重新计算应计贴现利息，与企业账面贴现利息比较，对差异逐笔追查并汇总评估。
+        按贴现利息公式 P×R×D/365 逐笔重新计算应计贴现利息，与企业账面贴现利息比较，对差异逐笔追查并汇总评估。
       </div>
 
       <!-- Toolbar -->

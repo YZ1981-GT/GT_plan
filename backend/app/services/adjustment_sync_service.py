@@ -43,6 +43,13 @@ from app.models.audit_platform_schemas import (
 )
 from app.services.adjustment_service import AdjustmentService
 from app.services.adjustment_group_writer import AdjustmentGroupLine, AdjustmentGroupWriter
+from app.services.adjustment_detail_dims import dims_signature as _dims_sig
+
+
+def dims_signature(dims) -> str:
+    """签名里的维度段：没带维度返回空串、整段不加（历史分录签名不变，不会因升级被判「内容变化」而退回草稿）。"""
+    sig = _dims_sig(dims)
+    return "" if sig == "{}" else sig
 
 
 class AdjustmentSyncError(ValueError):
@@ -104,6 +111,8 @@ class AdjustmentSyncService:
                 (li.report_line_code or "").strip(),
                 str(Decimal(str(d)).quantize(_q)),
                 str(Decimal(str(c)).quantize(_q)),
+                # 明细维度（V286）：只改了维度也算内容变化，否则按 unchanged 不写库；没带维度不加这一段
+                *filter(None, [dims_signature(getattr(li, "detail_dims", None))]),
             ]))
         raw = "\n".join(parts)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
@@ -132,6 +141,7 @@ class AdjustmentSyncService:
                 (e.report_line_code or "").strip(),
                 str(Decimal(str(d)).quantize(_q)),
                 str(Decimal(str(c)).quantize(_q)),
+                *filter(None, [dims_signature(getattr(e, "detail_dims", None))]),
             ]))
         raw = "\n".join(parts)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
@@ -299,6 +309,7 @@ class AdjustmentSyncService:
                 report_line_code=line.report_line_code,
                 debit_amount=line.debit_amount,
                 credit_amount=line.credit_amount,
+                detail_dims=line.detail_dims,
             ) for line, code in zip(data.line_items, resolved)],
             content_revision=content_revision,
             audit_phase=audit_phase,

@@ -18,6 +18,7 @@ import {
 import type { ChecklistResponse } from './useD2FormData'
 import type { DetailRow } from './useD2Detail'
 import { PRESET_SEGMENTS, type AgingSegment } from '@/composables/useAgingConfig'
+import { readD2AdjudicationTotals } from './d2AdjudicationModel'
 
 /** D2-1 按「信用风险组合方式」汇总的三类（D2-2 的 SUMIF 判据，严格相等）。 */
 export const D2_CREDIT_RISK_CLASSES: readonly string[] = ['单项计提', '账龄组合', '客户类型组合']
@@ -145,6 +146,11 @@ export function sumAgingBySegments(
   return result
 }
 
+function nestedAging(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([k, v]) => [k, parseNum(v)]))
+}
+
 function mapDetailRow(raw: Record<string, unknown>): DetailRow {
   return {
     rowId: String(raw.rowId ?? ''),
@@ -182,6 +188,11 @@ function mapDetailRow(raw: Record<string, unknown>): DetailRow {
     auditedAging3to4: parseNum(raw.auditedAging3to4),
     auditedAging4to5: parseNum(raw.auditedAging4to5),
     auditedAgingOver5: parseNum(raw.auditedAgingOver5),
+    // nested keyed 账龄原样带上（agingCellValue 优先读它）：原先映射只留扁平旧字段，现行存储（只有 nested）
+    // 在 D2-1 账龄附表 / D2-5 账龄分布恒为 0。spec formula-hub-data-chain-closure §8.9
+    agingPrior: nestedAging(raw.agingPrior),
+    agingCurrent: nestedAging(raw.agingCurrent),
+    agingAudited: nestedAging(raw.agingAudited),
     creditRiskClassification: String(raw.creditRiskClassification ?? raw.AI ?? ''),
     groupName: String(raw.groupName ?? ''),
     isConfirmation: Boolean(raw.isConfirmation),
@@ -208,7 +219,9 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
   const bdIndividualJson = computed(() => getVal('D2-bd-individual-rows').remark)
   const bdAgingJson = computed(() => getVal('D2-bd-aging-rows').remark)
   const bdCustomerJson = computed(() => getVal('D2-bd-customer-rows').remark)
-  const ecl9RowsJson = computed(() => getVal('D2-ecl9-rows').remark)
+  // 🔴 键名对齐 useD2Ecl 的权威 store（原读 'D2-ecl9-rows' 是旧 spec 设计稿命名，
+  // 全仓无写入方 ⇒ eclSingleTotal 恒 0，D2-9/10 勾稽 alert 显示假差异，2026-12-12 实测缺陷③）
+  const ecl9RowsJson = computed(() => getVal('D2-ecl-single-rows').remark)
 
   // ─── D2-2 明细行 ───────────────────────────────────────────────────────
 
@@ -310,33 +323,17 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
 
   // ─── D2-1 → 附注审定数据 ───────────────────────────────────────────────
 
+  // 与审定表页同一模型（d2AdjudicationModel：明细有行时 SUMIF 优先）；原先这里「手工优先、明细兜底」，
+  // 审定表上看不到的旧手工值会进附注（spec formula-hub-data-chain-closure §8.8）
   const adjudicationForDisclosure: ComputedRef<D2DisclosureSourceData> = computed(() => {
-    const agg = sumifAggregation.value
-
-    function readAudited(
-      rowKey: string,
-      aggKey: 'individual' | 'aging' | 'customerType',
-    ): { prior: number; current: number } {
-      const priorUnadjusted = parseNum(getVal(`D2-adj-${rowKey}-prior-unadjusted`).remark)
-        || (agg ? agg[aggKey].priorAudited : 0)
-      const priorAje = parseNum(getVal(`D2-adj-${rowKey}-prior-aje`).remark)
-      const priorRje = parseNum(getVal(`D2-adj-${rowKey}-prior-rje`).remark)
-      const prior = getAuditedAmount(priorUnadjusted, priorAje, priorRje)
-
-      const currentUnadjusted = parseNum(getVal(`D2-adj-${rowKey}-current-unadjusted`).remark)
-        || (agg ? agg[aggKey].currentUnadjusted : 0)
-      const currentAje = parseNum(getVal(`D2-adj-${rowKey}-current-aje`).remark)
-        || (agg ? agg[aggKey].currentAje : 0)
-      const currentRje = parseNum(getVal(`D2-adj-${rowKey}-current-rje`).remark)
-        || (agg ? agg[aggKey].currentRje : 0)
-      const current = getAuditedAmount(currentUnadjusted, currentAje, currentRje)
-
-      return { prior, current }
+    const model = readD2AdjudicationTotals((id) => getVal(id).remark)
+    const pair = (rowKey: string) => {
+      const c = model.classes.find((x) => x.rowKey === rowKey)!
+      return { prior: c.prior.audited, current: c.current.audited }
     }
-
-    const individual = readAudited('individual', 'individual')
-    const aging = readAudited('aging', 'aging')
-    const customerType = readAudited('customer-type', 'customerType')
+    const individual = pair('individual')
+    const aging = pair('aging')
+    const customerType = pair('customer-type')
 
     return {
       individual,
@@ -372,6 +369,16 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
       audited: sumAgingBySegments(rows, 'audited', segments),
       segments,
     }
+  })
+
+  /**
+   * 「（一）账龄组合原值」= 信用风险组合方式为「账龄组合」的明细行按账龄求和（模板 D2-1 R29~R35，R35 小计应等于 R10 账龄组合）。
+   * 原先附表取全部明细行的账龄（含单项计提 / 客户类型组合 / 未分类），小计与 R10 对不上。spec formula-hub-data-chain-closure §8.9
+   */
+  const agingGroupFromDetail: ComputedRef<D2AgingBands> = computed(() => {
+    const rows = (detailRows.value as unknown as Record<string, unknown>[])
+      .filter((r) => r.creditRiskClassification === '账龄组合')
+    return sumAgingBySegments(rows, 'audited', effectiveAgingSegments.value)
   })
 
   // ─── D2-1↔D2-2 勾稽校验 ───────────────────────────────────────────────
@@ -461,6 +468,7 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
     adjudicationForDisclosure,
     agingSegments: effectiveAgingSegments,
     agingFromDetail,
+    agingGroupFromDetail,
     reconciliationDiff,
     unclassifiedDetail,
     eclVsBadDebtDiff,

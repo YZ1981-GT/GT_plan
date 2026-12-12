@@ -32,12 +32,15 @@ import type { ChecklistResponse } from '../useD5FormData'
 
 const J = JSON.stringify
 const RESPONSES = [
+  // 审定表按 D5-2 的未审 + 调整 / 重分类分列 SUMIF（d5AdjudicationModel），审定列本身不读
   { item_id: 'D5-2-rows', remark: J([
-    { rowId: 'r1', category: '应收票据', priorAudited: 300, endAudited: 500 },
-    { rowId: 'r2', category: '应收账款', priorAudited: 100, endAudited: 200 },
+    { rowId: 'r1', category: '应收票据', priorUnadjusted: 300, endUnadjusted: 450, endAje: 50, priorAudited: 300, endAudited: 500 },
+    { rowId: 'r2', category: '应收账款', priorUnadjusted: 100, endUnadjusted: 200, priorAudited: 100, endAudited: 200 },
   ]), conclusion: null },
   { item_id: 'D5-4-rows', remark: J([{ rowId: 'f1', fairValue: 680 }]), conclusion: null },
   { item_id: 'D5-4-prior-fv-total', remark: '390', conclusion: null },
+  // 期初 OCI 变动是审定表手工格（只有期末在 D5-4 有行时派生）
+  { item_id: 'D5-1-adj-oci-change-priorUnadjusted', remark: '10', conclusion: null },
   { item_id: 'D5-note-listed-impairment-rows', remark: J([
     { rowId: 'i1', itemName: '应收票据', priorEnd: 10, provision: 5, reversal: 2, writeOff: 1, endBalance: 12 },
   ]), conclusion: null },

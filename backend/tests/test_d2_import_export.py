@@ -60,8 +60,12 @@ def test_parse_d2_10_migration_matrix():
 
 
 def test_validate_columns_rejects_unknown():
+    from app.routers.wp_render_strategies._d2_import_export import _select_data_ws
+
     wb = _create_template_workbook('D2-2')
-    ws = wb.active
+    # 🔴 模板首页是「编制说明」（`51665e45e` 起插在 index 0），`wb.active` 指向它；生产导入走
+    #    `_select_data_ws`（`d768924ab`）。原先用 wb.active 改的是说明页，表头行恒空 ⇒ 只报列数不足。
+    ws = _select_data_ws(wb, 'D2-2')
     ws.delete_rows(1)
     ws.append(['错误列名', '客户名称'])
     invalid = _validate_columns(ws, 'D2-2')

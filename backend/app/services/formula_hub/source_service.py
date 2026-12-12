@@ -50,8 +50,20 @@ def _attempt(provenance: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     return None
 
 
-def _tb_column_component(column: str) -> str:
-    return "unadjusted" if "未审" in column else "audited"
+def _is_zero(value: Any) -> bool:
+    try:
+        return abs(float(value)) < 0.005
+    except (TypeError, ValueError):
+        return False
+
+
+def _tb_column_component(column: str) -> str | None:
+    """试算表列 → 有来源记录的分量；年初 / 期初余额、发生额没有分量记录（返回 ``None``，节点不可再追溯）。"""
+    if "未审" in column:
+        return "unadjusted"
+    if column in ("", "期末余额", "审定数"):
+        return "audited"
+    return None
 
 
 def upstream_nodes(provenance: Mapping[str, Any] | None, *, company_of: Mapping[str, str]) -> list[dict[str, Any]]:
@@ -66,18 +78,30 @@ def upstream_nodes(provenance: Mapping[str, Any] | None, *, company_of: Mapping[
         node: dict[str, Any] = {"kind": kind, "label": atom.get("key"), "value": atom.get("value"),
                                 "source_ref": ref or None, "domain": None, "key": None, "drillable": False}
         if ref.startswith(("tb:", "adjustment:", "wp:")):
-            node.update(domain=ref.split(":", 1)[0], key=ref, drillable=True)
+            # 试算表分量为 0（没有已审批调整 / 底稿未发布）没有可追的来源，不给「继续追溯」
+            zero_component = kind == "TB_COMPONENT" and _is_zero(atom.get("value"))
+            node.update(domain=ref.split(":", 1)[0], key=ref, drillable=not zero_component)
         elif ref.startswith("trial_balance:"):
             code = ref.split(":", 1)[1]
-            column = str(atom.get("key") or "").partition("|")[2]
-            company = company_of.get(code, "001")
-            node.update(domain="tb", key=f"tb:{company}:{code}:{_tb_column_component(column)}", drillable=True)
+            component = _tb_column_component(str(atom.get("key") or "").partition("|")[2])
+            if component is not None:
+                company = company_of.get(code, "001")
+                node.update(domain="tb", key=f"tb:{company}:{code}:{component}", drillable=True)
         elif ref.startswith("tb_balance:"):
             node.update(domain="four_table", key=ref.split(":", 1)[1])
         elif ref.startswith("adjustment_group:"):
             node.update(domain="adjustment_group", key=ref.split(":", 1)[1])
+        elif ref.startswith("wp_table:"):
+            node.update(domain="wp_table", key=ref.split(":", 1)[1])
         nodes.append(node)
     return nodes
+
+
+def _snapshot_label(provenance: Mapping[str, Any] | None) -> str | None:
+    """记录者写进定义快照的展示名（底稿值：「D1-1 审定表 · 原值 · 银行承兑汇票 · 期末审定」）。"""
+    snapshot = (_attempt(provenance) or {}).get("definition_snapshot")
+    label = snapshot.get("label") if isinstance(snapshot, Mapping) else None
+    return str(label) if label else None
 
 
 async def _company_map(db: AsyncSession, project_id: uuid.UUID, year: int,
@@ -119,6 +143,7 @@ async def _value_domain(db: AsyncSession, project_id: uuid.UUID, year: int, doma
             label = f"{parts[2]} {name or ''} · {component_label(parts[3])}".replace("  ", " ")
     if row is None:
         raise SourceNotFound("该值还没有来源记录（重算试算表或运行一次刷新后生成）")
+    label = _snapshot_label(row.provenance) or label
     run = await db.get(FormulaValueRun, row.run_id) if row.run_id else None
     run_view = None if run is None else {
         "id": str(run.id), "trigger": run.trigger, "status": run.status,
@@ -166,7 +191,7 @@ async def _push_domain(db: AsyncSession, project_id: uuid.UUID, year: int, key: 
         "id": str(run.id), "trigger": run.trigger_source, "status": run.status,
         "started_at": _iso(run.started_at), "finished_at": _iso(run.finished_at),
     }
-    return key, row.current_value, row.provenance, run_view
+    return _push_label(key, row.rule_id, _rule_descriptions()), row.current_value, row.provenance, run_view
 
 
 async def _note_domain(db: AsyncSession, project_id: uuid.UUID, year: int, key: str):
@@ -228,3 +253,79 @@ async def get_value_source(
         "provenance": provenance, "legacy": legacy or provenance is None, "inputs_redacted": redacted,
         "run": run, "upstream": upstream_nodes(provenance, company_of=company_of),
     }
+
+
+def _rule_descriptions() -> dict[str, str]:
+    try:
+        from app.services.formula_push.rules import load_rules
+
+        return {r.rule_id: str(getattr(r, "description", "") or "") for r in load_rules()}
+    except Exception:  # noqa: BLE001 —— 规则清单读不到只影响展示名
+        return {}
+
+
+#: 多列附注规则的字段名（地址 ``#字段`` 后缀）→ 列名
+_NOTE_FIELD_LABELS: dict[str, str] = {
+    "end_balance": "期末账面余额", "end_provision": "期末坏账准备", "end_book_value": "期末账面价值",
+    "prior_balance": "期初账面余额", "prior_provision": "期初坏账准备", "prior_book_value": "期初账面价值",
+    "end_book_balance": "期末账面余额", "end_impairment": "期末减值准备", "prior_book_balance": "期初账面余额",
+    "prior_impairment": "期初减值准备", "end_gross": "期末账面余额", "end_net": "期末账面价值",
+    "prior_gross": "期初账面余额", "prior_net": "期初账面价值",
+    "end_revenue": "本期收入", "end_cost": "本期成本", "prior_revenue": "上期收入", "prior_cost": "上期成本",
+}
+
+
+def _push_label(addr_id: str, rule_id: str, descriptions: Mapping[str, str]) -> str:
+    """推送目标的展示名：附注格「附注 八、4 应收票据分类 · 合计（期末）」；底稿格取规则说明。"""
+    if addr_id.startswith("note://"):
+        section, _, rest = addr_id[len("note://"):].partition("/")
+        table, _, cell = rest.rpartition("/")
+        cell, _, field = cell.partition("#")  # 多列规则地址带字段（…/合计.end#end_provision）
+        row, _, period = cell.rpartition(".")
+        column = f" · {_NOTE_FIELD_LABELS.get(field, field)}" if field else ""
+        return f"附注 {section} {table} · {row}（{'期初' if period == 'prior' else '期末'}）{column}"
+    text = descriptions.get(rule_id) or ""
+    # 规则说明的「名称」部分：到第一个书名号结束（「期末已质押的应收票据」），否则到第一个「=」「；」为止
+    text = text[:text.index("」") + 1] if "」" in text else text.split("=", 1)[0].split("；", 1)[0]
+    return f"{text.strip() or addr_id.rsplit('/', 1)[-1]}（推送规则 {rule_id}）"
+
+
+async def list_workpaper_sources(
+    db: AsyncSession, *, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
+) -> dict[str, Any]:
+    """本底稿已有来源记录的值清单（公式管理「数据链路」页签按底稿列出，点任一项看来源）。
+
+    两类：①底稿表间关联记下的值（``wp:{wp_id}:…``，如 D1 明细行、审定表各格）；②推送规则写进本底稿或由本底稿
+    推到附注的目标（``formula_push_state``：``wp_id`` = 本底稿，或规则编号以本底稿编码开头）。
+    """
+    from app.models.formula_push_models import FormulaPushState
+    from app.models.formula_value_models import FormulaValueProvenance as P
+
+    # 与推送引擎定位底稿同一写法（裸 SQL + 字符串 id）
+    wp_code = (await db.execute(sa.text(
+        "SELECT wi.wp_code FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id "
+        "WHERE wp.id = :w AND wp.project_id = :p AND wp.is_deleted = false"
+    ), {"w": str(wp_id), "p": str(project_id)})).scalar_one_or_none()
+    if wp_code is None:
+        raise SourceNotFound("底稿不存在或不属于本项目")
+    items: list[dict[str, Any]] = []
+    for row in (await db.execute(sa.select(P).where(
+        P.project_id == project_id, P.year == year, P.domain == "wp", P.value_key.like(f"wp:{wp_id}:%"),
+    ).order_by(P.value_key))).scalars().all():
+        # 离屏同步到附注各格的来源（d2_note_sync_sources）单列一组，与底稿内部的表间关联分开
+        group = "同步到附注" if ":note-sync:" in row.value_key else "底稿表间关联"
+        snapshot = (_attempt(row.provenance) or {}).get("definition_snapshot")
+        items.append({"domain": "wp", "key": row.value_key, "label": _snapshot_label(row.provenance) or row.value_key,
+                      "value": row.value, "group": group, "updated_at": _iso(row.updated_at),
+                      # 口径（「D2-2 各行期末审定账龄「1年以内」之和」「披露表手工覆盖」）：清单里直接看到每格怎么来的
+                      "rule": snapshot.get("rule") if isinstance(snapshot, Mapping) else None})
+    descriptions = _rule_descriptions()
+    states = (await db.execute(sa.select(FormulaPushState).where(
+        FormulaPushState.project_id == project_id, FormulaPushState.year == year,
+        sa.or_(FormulaPushState.wp_id == wp_id, FormulaPushState.rule_id.like(f"{wp_code}.%")),
+    ).order_by(FormulaPushState.domain.desc(), FormulaPushState.addr_id))).scalars().all()
+    for st in states:
+        items.append({"domain": "push", "key": st.addr_id, "label": _push_label(st.addr_id, st.rule_id, descriptions),
+                      "value": st.current_value, "group": "推送到附注" if st.domain == "note" else "推送到底稿",
+                      "updated_at": _iso(st.updated_at), "rule": f"推送规则 {st.rule_id}"})
+    return {"wp_id": str(wp_id), "wp_code": wp_code, "items": items}

@@ -75,7 +75,10 @@ GOLDEN_BASELINE: dict[str, str] = {
     #    `735d194b…` → 现值）。
     #    同 spec 第三批：d2 的 D2-2 期初审定 H 补模板公式（`prior_audited` 改判 formula、进
     #    formula_mask）、d6 只是 D6-8 模板改公式（`1d9ff003…` / `eeb454b0…` → 现值）。
-    "d1.notes_receivable_detail.json": "ac919be5ebceffef",
+    # 🔴 2026-12-11 `ac919be5…` → `72e216c2…`：本表最后一次更新（2026-10-28）之后 D1 契约又按模板修订
+    #    重生成三次（75b538b59 D1-1 审定表进 instrumentation / 1c6555a91 票据种类按实际内容出行 /
+    #    d5f722cc6 D1-1 坏账区重分类取 D1-4），都是真实契约变更、本表没跟上 ⇒ 自那时起恒红。
+    "d1.notes_receivable_detail.json": "72e216c250623bff",
     # 🔴 2026-10-10 更新 d2（`1714d5719d558446` → 本值），两次契约变化一并同步：
     #    ① 299c216a9（10-07）把 `d21-managed` 的 locator 从 TABLE_SHEET_ANCHOR 改为
     #       defined_name_ref，当时未同步本基线（HEAD 上本条已红：`cd80314142ae5bdf`）；
@@ -97,8 +100,14 @@ GOLDEN_BASELINE: dict[str, str] = {
     #    businessDescription / reason / settlementAmount（字段名守卫报出）。
     #    同 spec 批 B2a（→ 本值）：D3-7 检查表两区 json 键改前端 date / counterDetailAccount / indexRef，
     #    核对内容 J..N 改接 checkItems/0..4（boolean，未勾留空）。
-    "d3.prepaid_receipts_detail.json": "eab2db8e3388ddee",
-    "d4.revenue_detail.json": "7b1d6362eeba4a7d",
+    # 🔴 2026-12-11 `eab2db8e…` → `ab091460…`：执行 fix_d3_template_footer_defects.py（D3-6 合计行
+    #    SUM(12:14)→SUM(12:16)、D3-5 A14 补「合计」）后模板换代，契约只有四个模板身份字段跟着变
+    #    （template_sha256 / normalized_structure_hash / template_definition_sha256 /
+    #    instrumentation_definition_sha256），sheets[] 不变。
+    "d3.prepaid_receipts_detail.json": "ab091460c7f51794",
+    # 🔴 2026-12-11 `7b1d6362…` → `7ee46749…`：bffd4d57f（2026-10-28 openpyxl 重存 D4 模板，换模板身份）
+    #    与 65709f0b2（2026-11-05 D4-32 建模修正）两次真实契约变更后本表未同步 ⇒ 自那时起恒红。
+    "d4.revenue_detail.json": "7ee467496cf131bf",
     "d5.receivables_financing_detail.json": "b76e345cc29797b5",
     # 🔴 2026-10-27 同批更新 d6 / d7（spec oo-writeback-template-parity-closure R3 任务 9 批 A2）：
     #    D6-3 由单区改双区（单项 R13-16 / 组合 R18-21，共用 D6-3-rows、按 category 分区），B/C/D 三列

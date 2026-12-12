@@ -53,8 +53,19 @@ __all__ = [
     "managed_row_table_specs",
     "instrumentation_specs",
     "all_store_item_ids",
+    "all_managed_sheet_names",
+    "adjudication_spec",
     "assert_specs_align_with_contract_sheets",
 ]
+
+
+#: D3-1 审定表（`d31-managed`，fixed_rows 两段：款项性质 / 账龄）。
+#: 🔴 2026-12-11 补开关：`1a8f666fe`（2026-10-12）把 D3-1 **无条件**加进了契约 `sheets[]`，
+#: instrumentation 侧却一张也没挂 ⇒ 契约 6 张、instrumentation 5 张，对齐守卫恒红
+#: （「契约有而 spec 缺: ['d31-managed']」），与 D1-1 审定表当年整册首版发布 500 同病。
+#: 契约（`phase5_d3_prepaid_receipts._adjudication_sheet_payload_d31`）与 instrumentation
+#: （本模块 :func:`instrumentation_specs`）都读这一个开关，两侧同开同关。
+_INCLUDE_D301_ADJUDICATION: Final[bool] = True
 
 
 #: 阶段 1：D3-6 关联关系及交易检查表（单区最简样本）。UUID 动态行，无静态区寄生需要。
@@ -168,7 +179,41 @@ def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
        instrumentation 清单（合并动作留给循环层 `phase5_d3_prepaid_receipts` 的契约装配处，
        本模块只负责扩容面自己的部分，不重复声明 D3-2）。
     """
-    return tuple(_instrumentation_of(s) for s in managed_row_table_specs())
+    from app.services.workpaper_sync.phase5_adjudication_sheet import (
+        mount_adjudication_static_sheet,
+    )
+
+    # D3-1 审定表的 instrumentation 形态静态区寄生在首个扩容 spec 上（D1-1 / G 循环同一挂法）。
+    # 扩容面为空时无处可挂 —— 完整 entry 清单见 assert_specs_align_with_contract_sheets 的合并。
+    return mount_adjudication_static_sheet(
+        tuple(_instrumentation_of(s) for s in managed_row_table_specs()), adjudication_spec()
+    )
+
+
+def adjudication_spec() -> Any | None:
+    """D3-1 审定表 spec（开关关闭时 ``None``）。契约与 instrumentation 两侧都从这里取。"""
+    if not _INCLUDE_D301_ADJUDICATION:
+        return None
+    from app.services.workpaper_sync.phase5_d3_01_adjudication import SPEC_D301
+
+    return SPEC_D301
+
+
+def all_managed_sheet_names() -> tuple[str, ...]:
+    """本 entry 全部受管 sheet 的 Excel 名（D3-2 自身 + 扩容面 + 审定表，去重保序）。
+
+    前端 `sync/d3ManagedSheets.ts` 的 `D3_MANAGED_SHEETS` 由契约测试逐字比对这份清单。
+    """
+    from app.services.workpaper_sync.phase5_d3_prepaid_receipts import MANAGED_SHEET
+
+    names: list[str] = [MANAGED_SHEET]
+    for spec in managed_row_table_specs():
+        if spec.managed_sheet not in names:
+            names.append(spec.managed_sheet)
+    adj = adjudication_spec()
+    if adj is not None and adj.managed_sheet not in names:
+        names.append(adj.managed_sheet)
+    return tuple(names)
 
 
 def all_store_item_ids() -> tuple[str, ...]:
@@ -205,8 +250,16 @@ def assert_specs_align_with_contract_sheets(contract: SyncContract) -> None:
         assert_provider_specs_align_with_contract,
     )
 
+    from app.services.workpaper_sync.phase5_adjudication_sheet import (
+        mount_adjudication_static_sheet,
+    )
+
     # 适配层：合并 D3-2 自身单数 spec（首项）+ 扩容面复数 specs，供通用守卫统一读取。
-    _combined = (_d32_spec(), *instrumentation_specs())
+    # 审定表挂在合并后的首项上（扩容面全关时也有处可挂；已挂在扩容面时不重复挂）。
+    _expansion = instrumentation_specs()
+    _combined = (_d32_spec(), *_expansion)
+    if not _expansion:
+        _combined = mount_adjudication_static_sheet(_combined, adjudication_spec())
 
     class _D3CombinedProvider:
         @staticmethod

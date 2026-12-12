@@ -383,7 +383,7 @@ const BRING_IN_ALLOWLIST: Array<{ wp: string; code: string; reason: string; regi
   { wp: 'G1', code: '1501', reason: '映射为 1101；G 循环 1501 拆分待决', registered: true },
   { wp: 'G4', code: '1501', reason: '映射为 1504；1501 / 1504 新旧准则科目待决', registered: true },
   { wp: 'G8', code: '1503', reason: '映射为 1507（2026-10-24 第三批）；G 循环旧准则码 1503 待决，与 G1 / G4 的 1501 同批定', registered: true },
-  { wp: 'D5', code: '1124', reason: '应收款项融资无标准独立码、映射表为空；D 循环另有会话在改', registered: true },
+  // D5 1124：2026-12 标准科目表收入 1124、映射表 D5 族改 [1124]（spec d5-d6-d7-formula-hub-linkage §9 G4），登记删除
 ]
 
 describe('「带入调整」字面量科目码 ⊆ 该底稿的映射科目', () => {

@@ -16,6 +16,8 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.adjustment_detail_dims import DIM_LABELS
+
 from app.models.audit_platform_models import (
     Adjustment,
     AdjustmentEntry,
@@ -221,12 +223,15 @@ def export_excel(projection: dict[str, Any], year: int) -> BytesIO:
     ws_detail = wb.create_sheet("明细")
     _header(ws_detail, [
         "编号", "类型", "摘要", "科目编码", "科目名称", "借方金额", "贷方金额",
-        "来源", "所属循环", "编制人",
+        "来源", "所属循环", "编制人", *DIM_LABELS.values(),
     ])
     row_idx = 2
     for item in projection["aje"] + projection["rje"]:
         adj_type = "AJE" if str(item.get("adjustment_type", "")).lower() == "aje" else "RJE"
         for li in item.get("line_items", []):
+            dims = li.get("detail_dims") or {}
+            for offset, key in enumerate(DIM_LABELS, start=11):  # 明细维度列（导入按同名列读回）
+                ws_detail.cell(row=row_idx, column=offset, value=dims.get(key) or None)
             ws_detail.cell(row=row_idx, column=1, value=item.get("adjustment_no", ""))
             ws_detail.cell(row=row_idx, column=2, value=adj_type)
             ws_detail.cell(row=row_idx, column=3, value=item.get("description", ""))

@@ -43,8 +43,8 @@ const monthRow = (product: string, monthVal: number) => ({
   priorAdjustment: 0,
 })
 
-/** D4-4 调整分录行（accountName 含 6001 归主营；借-贷=amount）。 */
-const d44Row = (accountName: string, category: 'AJE' | 'RJE', debit: number, credit = 0) => ({
+/** D4-4 调整分录行（accountName 含 6001 归主营；收入是贷方科目：调增 = 贷 − 借）。 */
+const d44Row = (accountName: string, category: 'AJE' | 'RJE', credit: number, debit = 0) => ({
   accountName,
   category,
   debitAmount: debit,
@@ -65,7 +65,7 @@ describe('P17：D4-1 小计 vs D4-4 调整分录一致性告警', () => {
   it('D4-4 有主营调整但 D4-1 逐行未填 → 告警（差异可见，不静默盖掉）', () => {
     const responses = buildResponses([
       ['D4-2-rows', [monthRow('产品A', 100)]],
-      // D4-4 有一笔主营 AJE 5000（借），但 D4-1 派生行/手工行都没填 AJE ⇒ 逐行汇总=0 ≠ 5000
+      // D4-4 有一笔主营 AJE 调增 5000（贷），但 D4-1 派生行/手工行都没填 AJE ⇒ 逐行汇总=0 ≠ 5000
       ['D4-4-rows', [d44Row('营业收入6001', 'AJE', 5000)]],
     ])
     const { api, dispose } = run(responses)

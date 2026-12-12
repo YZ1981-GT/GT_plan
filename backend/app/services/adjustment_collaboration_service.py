@@ -217,6 +217,7 @@ class AdjustmentCollaborationService:
             report_line_code=line.report_line_code,
             debit_amount=line.debit_amount or Decimal("0"),
             credit_amount=line.credit_amount or Decimal("0"),
+            detail_dims=line.detail_dims,
         ) for line, code in zip(line_items, resolved)]
         await AdjustmentGroupWriter(self.db).write_group(
             project_id=project_id,

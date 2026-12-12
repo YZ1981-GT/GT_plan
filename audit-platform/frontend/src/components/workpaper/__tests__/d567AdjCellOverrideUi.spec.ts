@@ -38,15 +38,15 @@ const TABS = [
   {
     label: 'D6-1',
     file: 'd6/D6TabAdjudication.vue',
-    // block1/block2 的 prior + current（block3 纯公式区不产生 cellOverrides）
-    expectedBadges: 2,
+    // block1/block2 只有期末未审是派生格（期初直接取明细，spec d5-d6-d7-formula-hub-linkage §5；block3 纯公式区）
+    expectedBadges: 1,
     restoreArity: 3, // restoreDerivedValue(blockKey, rowKey, field)
   },
   {
     label: 'D7-1',
     file: 'd7/D7TabAdjudication.vue',
-    // nature 两列 + aging 两列
-    expectedBadges: 4,
+    // nature / aging 各只有期末未审是派生格（期初直接取 D7-2 明细，spec d5-d6-d7-formula-hub-linkage §3）
+    expectedBadges: 2,
     restoreArity: 3, // restoreDerivedValue(block, rowKey, field)
   },
 ] as const
@@ -111,6 +111,19 @@ describe('D5/D6/D7 审定表覆盖徽标 UI 接线', () => {
     const code = src('d6/D6TabAdjudication.vue')
     // 徽标不应被 blockKey 条件包裹（靠 composable 不产生 cellOverrides 天然关闭）
     expect(code).not.toMatch(/<DerivedCellOverrideBadge[^>]*v-if="[^"]*block3/)
+  })
+
+  it('D6-1 明细驱动的行：期初三列与期末调整两列不给录入框、不能删（金额取 D6-2 / D6-3，录了也不生效）', () => {
+    const code = src('d6/D6TabAdjudication.vue')
+    for (const field of ['priorUnadjusted', 'priorAje', 'priorRje', 'currentAje', 'currentRje']) {
+      const re = new RegExp(
+        `v-if="row\\.isEditable && !isReadonly && row\\.rowType === 'dynamic' && !row\\.detailDriven"\\s*:model-value="row\\.${field}"`,
+      )
+      expect(code, `${field} 录入框没有排除明细驱动的行`).toMatch(re)
+    }
+    expect(code).toMatch(/v-if="row\.rowType === 'dynamic' && !row\.detailDriven"\s*type="danger"/)
+    // 期末未审是派生格（四态覆盖）⇒ 明细驱动的行也可录入
+    expect(code).toMatch(/v-if="row\.isEditable && !isReadonly && row\.rowType === 'dynamic'"\s*:model-value="row\.currentUnadjusted"/)
   })
 
   it('🔴 变异自检：把某个 Tab 的徽标数期望改错时本守卫会红（证明计数判据有牙齿）', () => {

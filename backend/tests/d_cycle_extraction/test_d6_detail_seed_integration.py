@@ -40,7 +40,8 @@ _BASELINE_KEYS = {
     "responses_snapshot",
 }
 _SEED_ROW_KEYS = {
-    "rowId", "seqNo", "contractName", "customerName", "priorUnadjusted", "source_kind", "source",
+    "rowId", "seqNo", "contractName", "customerName", "priorUnadjusted", "debitAmount", "creditAmount",
+    "source_kind", "source",
 }
 
 

@@ -26,8 +26,13 @@ def test_parse_d4_10_maps_chinese_headers_to_english_keys():
 
 def test_parse_d4_9_and_d4_11_field_mapping():
     h9 = m._SHEET_HEADERS["D4-9"]
-    p9 = m._parse_d4_9_row(("客户乙", 200, 5, "3"), h9)
-    assert p9 == {"name": "客户乙", "amount": 200.0, "quantity": 5.0, "priorRank": "3"}
+    # 🔴 D4-9 表头 `cb4cec925`（2026-09-20，spec d4-9-customer-structure-bidirectional-writeback Req 6）
+    #    改为「期间, 序号, 客户名称, 销售金额, 销售金额占比, 销售数量, 销售数量占比, 上期排名」，parser
+    #    另回 rowId / _period；原 4 元组按旧四列写，字段全错位。占比列不解析（公式列，不可回导）。
+    p9 = m._parse_d4_9_row(("本期", 1, "客户乙", 200, 0.99, 5, 0.88, "3"), h9)
+    assert isinstance(p9.pop("rowId"), str)
+    assert p9 == {"name": "客户乙", "amount": 200.0, "quantity": 5.0, "priorRank": "3", "_period": "本期"}
+    assert m._parse_d4_9_row(("上期", 1, "客户乙", 200, None, 5, None, ""), h9)["_period"] == "上期"
 
     h11 = m._SHEET_HEADERS["D4-11"]
     p11 = m._parse_d4_11_row(

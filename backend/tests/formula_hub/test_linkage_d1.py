@@ -142,6 +142,8 @@ async def test_link_writes_adj_rows_once_then_unchanged(patched):
     patched["applied"].clear()
     again = await d1.link_d1(_Db(), pid, 2025, wp)
     assert again["status"] == "unchanged" and patched["applied"] == []
+    # 每次关联都写值来源（formula-hub §8.6），参数是本底稿与关联后的内容
+    assert patched["prov"][3] == wp and "D1-adj-rows" in patched["prov"][4]
 
 
 @pytest.mark.asyncio
@@ -176,19 +178,6 @@ async def test_link_does_not_write_notetype_without_detail_amounts(patched):
     assert all(m.target.locator["item"] != "D1-bd-notetype-rows" for m in patched["applied"])
 
 
-def test_provenance_skips_overridden_rows():
-    case = next(c for c in CASES if c["name"] == "four_states_and_foreign_rows")
-    responses = {**case["responses"], "D1-adj-rows": {"remark": json.dumps(case["expected"]["synced"]), "conclusion": None}}
-    recs = d1.provenance_records(uuid.uuid4(), responses)
-    assert [r[1] for r in recs] == [150]  # 期末未审跟随明细 100 + 80 − 30
-    assert recs[0][2][0]["value"] == 150
-    responses_overridden = json.loads(json.dumps(responses))
-    rows = json.loads(responses_overridden["D1-adj-rows"]["remark"])
-    rows[0]["current-unadj"] = 1
-    responses_overridden["D1-adj-rows"]["remark"] = json.dumps(rows)
-    assert d1.provenance_records(uuid.uuid4(), responses_overridden) == []
-
-
 # ── 已审批调整 → 审定表（d1_adjustment_bringin） ─────────────────────────────
 
 from app.services.formula_hub import d1_adjustment_bringin as bringin  # noqa: E402
@@ -205,7 +194,9 @@ def test_bringin_single_category_applies_and_ledgers():
     responses["D1-adj-rows"] = {"remark": synced, "conclusion": None}
     deltas, ledger, results = bringin.plan(responses, [{"group_id": "g1", "type": "aje", "net": 30.0, "names": []}])
     assert deltas == {"gross-bank": {"current-aje": 30.0}}
-    assert ledger["g1"] == {"by": "backend", "rowKey": "gross-bank", "field": "current-aje", "type": "aje", "amount": 30.0}
+    assert {k: ledger["g1"][k] for k in ("by", "rowKey", "field", "type", "amount")} == {
+        "by": "backend", "rowKey": "gross-bank", "field": "current-aje", "type": "aje", "amount": 30.0}
+    assert ledger["g1"]["parts"] == [{"rowKey": "gross-bank", "field": "current-aje", "amount": 30.0}]
     raw = bringin.apply_deltas(responses, deltas)
     row = next(r for r in json.loads(raw) if r["rowId"] == "gross-bank")
     assert row["current-aje"] == 30
@@ -396,6 +387,53 @@ async def test_linkage_handlers_enqueue_note_refresh_only_when_linked(monkeypatc
     await tl.on_adjustment_changed(SimpleNamespace(project_id=pid, year=2025, actor_id=None,
                                                    account_codes=["1121.01"], extra={}))
     assert queued == (["WORKPAPER_SAVED", "ADJUSTMENT_CHANGED"] if expect else [])
+
+
+@pytest.mark.asyncio
+async def test_linkage_handlers_notify_open_pages_after_commit(monkeypatch):
+    """底稿保存 / 调整审批撤回触发的关联写了条目 ⇒ **提交之后**发 formula.pushed（开着的页面提示载入）。"""
+    from types import SimpleNamespace
+
+    import app.core.database as database
+    from app.services import event_bus as eb
+    from app.services.formula_push import triggers
+
+    log: list = []
+
+    class _Sess:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def commit(self):
+            log.append("commit")
+
+    wp = str(uuid.uuid4())
+
+    async def fake_link(db, pid, year, code, *, wp_id=None, triggered_by=None):
+        return {"wp_code": code, "status": "linked", "written": ["D1-adj-rows"], "wp_id": wp}
+
+    async def fake_run(db, pid, year, *, codes=None, triggered_by=None):
+        return {"results": [{"wp_code": "D2", "status": "unchanged", "written": ["D2-adj-central-applied"], "wp_id": wp}]}
+
+    async def fake_enqueue(*_a, **_k):
+        return True
+
+    monkeypatch.setattr(database, "async_session", lambda: _Sess())
+    monkeypatch.setattr(tl, "link_workpaper", fake_link)
+    monkeypatch.setattr(tl, "run_linkage", fake_run)
+    monkeypatch.setattr(triggers, "enqueue_note_refresh", fake_enqueue)
+    monkeypatch.setattr(eb.event_bus, "broadcast_raw", lambda name, payload: log.append((name, payload["source"],
+                                                                                        payload["changed_items"])))
+    pid = uuid.uuid4()
+    await tl.on_workpaper_saved(SimpleNamespace(project_id=pid, year=2025, actor_id=None,
+                                                extra={"wp_code": "D1-2", "wp_id": wp}))
+    await tl.on_adjustment_changed(SimpleNamespace(project_id=pid, year=2025, actor_id=None,
+                                                   account_codes=["1122"], extra={}))
+    assert log == ["commit", ("formula.pushed", "workpaper_saved", ["D1-adj-rows"]),
+                   "commit", ("formula.pushed", "adjustment_changed", ["D2-adj-central-applied"])]
 
 
 @pytest.mark.asyncio

@@ -241,7 +241,9 @@ def test_d2_preset_passes_both_gates(monkeypatch):
     """D2 预设 D2-adj-tb-amount / TB('1122','期末余额') 通过锚点合法性 + 受支持函数双门。"""
     _reset_presets_cache(monkeypatch)
     presets = load_presets("D2")
-    assert len(presets) == 1
+    # 期末 + 期初（formula-hub §8.9）两条，都是净额口径
+    assert [p["anchor"] for p in presets] == [_D2_ANCHOR, "D2-adj-tb-amount-prior"]
+    assert presets[1]["expression"] == "TB('1122','年初余额') - TB('1231-02','年初余额')"
     entry = presets[0]
     assert entry["anchor"] == _D2_ANCHOR
     assert entry["expression"] == _D2_EXPRESSION
@@ -254,7 +256,7 @@ def test_resolve_effective_returns_d2_preset(monkeypatch):
     _reset_presets_cache(monkeypatch)
     db = _FormulaFakeSession(wp=_wp(), wp_code="D2", user_formulas=[])
     result = _run(resolve_effective(db, uuid4(), "D2", uuid4()))
-    assert len(result) == 1
+    assert len(result) == 2
     b = result[0]
     assert b["anchor"] == _D2_ANCHOR
     assert b["expression"] == _D2_EXPRESSION
@@ -270,8 +272,8 @@ def test_resolve_effective_user_override_becomes_custom(monkeypatch):
     user = _wp_formula(_D2_ANCHOR, expression="TB('1122','期初余额')", wp=wp)
     db = _FormulaFakeSession(wp=wp, wp_code="D2", user_formulas=[user])
     result = _run(resolve_effective(db, wp.id, "D2", wp.project_id))
-    assert len(result) == 1
-    assert result[0]["source"] == SOURCE_CUSTOM
+    assert len(result) == 2
+    assert result[0]["source"] == SOURCE_CUSTOM and result[1]["source"] == SOURCE_PRESET
     assert result[0]["expression"] == "TB('1122','期初余额')"
 
 

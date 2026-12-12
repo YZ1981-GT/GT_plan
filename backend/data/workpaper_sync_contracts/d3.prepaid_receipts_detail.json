@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "15370ee891da981073d5d87b6cafbb8c9858ce366ed4753906cb4b419ae8b3e6",
+  "instrumentation_definition_sha256": "10327d9ff0c5f83c149fe5c0d7a4eaf99890d85eef502f0f7861e5ec0e8fa81e",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d3-prepaid-accounts",
@@ -2047,9 +2047,9 @@
     }
   ],
   "template": {
-    "normalized_structure_hash": "d1532efd756786cb388f8fb172c30b42dbe673284808abe4a6ecce9d665c067f",
+    "normalized_structure_hash": "020a0be3f45a53a2debb17aacb0a9f6d71733099fd615350ea939884443bb500",
     "relative_path": "D/D3 预收账款.xlsx",
-    "template_sha256": "699a9be0e7da639f3e5cd3a2d3bfdf38f7e777b330f9ec6959f5cc390fb6c2d2"
+    "template_sha256": "33165493b95e0ae10f576e31ae72a37b5a07796db9714f389ccb95af4ba21ef1"
   },
-  "template_definition_sha256": "8e3177b8669e7b73a1c1684b724a7882a03b9b5d9952e6144faf12c05ed5a1c4"
+  "template_definition_sha256": "bf08720a762a58923ec8c081551146e5aea83d2223f7d49ee18b231e3126166e"
 }

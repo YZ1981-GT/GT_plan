@@ -295,6 +295,7 @@ import { useD7ImportExport } from '../composables/useD7ImportExport'
 import { useD7AiGenerate } from '../composables/useD7AiGenerate'
 import { isChangeRateExceeding } from '../composables/useD7FormulaEngine'
 import type { ChecklistResponse } from '../composables/useD7FormData'
+import { useAuditContext } from '@/composables/useAuditContext'
 
 // @ts-ignore
 import GtIndexChip from '../GtIndexChip.vue'
@@ -310,6 +311,8 @@ const props = defineProps<{
 }>()
 
 const allResponsesRef = toRef(props, 'allResponses') as unknown as Ref<Map<string, ChecklistResponse>>
+// 项目审计年度（「从序时账导入」用；原先取页面上没有写入方的 D7-4-audit-year ⇒ 恒提示未设年度）
+const { year: auditYear } = useAuditContext()
 
 const {
   debitRows, debitTotal, debitDiff,
@@ -326,6 +329,7 @@ const {
   projectId: computed(() => props.projectId) as unknown as Ref<string>,
   saveImmediate: props.saveImmediate,
   debouncedSave: props.debouncedSave,
+  auditYear,
 })
 
 // D7↔D4 收入确认勾稽

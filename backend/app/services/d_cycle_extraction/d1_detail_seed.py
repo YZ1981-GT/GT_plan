@@ -82,11 +82,12 @@ D1_FIXED_CATEGORY_ROWS: tuple[tuple[str, str, str], ...] = (
 )
 
 
-def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
+def build_d1_category_rows_from_tb(leaves: list[dict], origin: dict | None = None) -> list[dict]:
     """把 1121 叶子子科目映射为 D1-2 原值明细行（D1-cat-rows JSON）.
 
     Args:
         leaves: `[{"code","name","opening","debit","credit","closing"}, ...]`（叶子级）。
+        origin: 传入时按 ``{rowId: 叶子}`` 记下每行取自哪个叶子科目（来源记录用，不进行数据）。
 
     Returns:
         D1-cat-rows 行 dict 列表。roll-forward 映射：
@@ -125,6 +126,8 @@ def build_d1_category_rows_from_tb(leaves: list[dict]) -> list[dict]:
                 _category_from_name(name),
                 False,
             )
+        if origin is not None:
+            origin[row_id] = lf
         rows.append(
             {
                 "rowId": row_id,
@@ -305,6 +308,49 @@ def _seed(responses_snapshot: dict, anchor: str, remark: str) -> None:
     responses_snapshot[anchor] = merged
 
 
+async def _resolve_prefixes(ctx, codes=None) -> tuple[list[str], list[str], str | None]:
+    """科目定位：报表规则映射（BS-005）→ 标准码 → account_mapping → 原始码；解析失败回退兜底前缀。"""
+    if codes is None:
+        try:
+            from app.services.d_cycle_extraction.d1_account_resolver import (
+                resolve_d1_account_codes,
+            )
+
+            codes = await resolve_d1_account_codes(ctx)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("D1 detail seed: 科目解析失败（用兜底前缀）: %s", e)
+            codes = None
+    gross_prefixes = list(getattr(codes, "gross", None) or [_GROSS_PREFIX])
+    provision_prefixes = list(getattr(codes, "provision", None) or [_BAD_DEBT_PREFIX])
+    provision_name_filter = (
+        _BAD_DEBT_NAME_HINT
+        if (codes is None or getattr(codes, "use_provision_name_filter", True))
+        else None
+    )
+    return gross_prefixes, provision_prefixes, provision_name_filter
+
+
+async def seed_sources(ctx) -> dict[str, dict[str, dict]]:
+    """四表种子的逐行来源：``{锚点: {rowId: {"row": 种子行, "leaves": [叶子科目]}}}``。
+
+    与 :func:`seed_d1_detail_rows` 同一取数口径（同一科目定位、同一叶子过滤、同一行构造），只为来源记录：
+    明细行与种子行内容相同 ⇒ 该行取自这些叶子科目。失败返回空（来源记录 fail-open）。
+    """
+    out: dict[str, dict[str, dict]] = {}
+    try:
+        gross_prefixes, provision_prefixes, name_filter = await _resolve_prefixes(ctx)
+        origin: dict[str, dict] = {}
+        cat_rows = build_d1_category_rows_from_tb(await _fetch_leaves(ctx, gross_prefixes), origin)
+        out[CAT_ROWS_ANCHOR] = {r["rowId"]: {"row": r, "leaves": [origin[r["rowId"]]]}
+                                for r in cat_rows if r["rowId"] in origin}
+        bd_leaves = await _fetch_leaves(ctx, provision_prefixes, name_contains=name_filter)
+        _individual, portfolio = build_d1_bad_debt_rows_from_tb(bd_leaves)
+        out[BD_PORTFOLIO_ANCHOR] = {r["rowId"]: {"row": r, "leaves": list(bd_leaves)} for r in portfolio}
+    except Exception as e:  # noqa: BLE001 —— 来源记录失败不影响任何写入
+        logger.warning("D1 detail seed: 种子来源取数失败（fail-open）: %s", e)
+    return out
+
+
 async def seed_d1_detail_rows(ctx, responses_snapshot: dict, codes=None) -> None:
     """从四表库 seed D1-2 原值明细 / D1-4 坏账准备明细进 responses_snapshot（原地）.
 
@@ -319,24 +365,7 @@ async def seed_d1_detail_rows(ctx, responses_snapshot: dict, codes=None) -> None
             logger.debug("D1 detail seed: 缺 year，跳过（fail-open）")
             return
 
-        # ─── 科目定位：报表规则映射（BS-005）→ 标准码 → account_mapping → 原始码 ────
-        if codes is None:
-            try:
-                from app.services.d_cycle_extraction.d1_account_resolver import (
-                    resolve_d1_account_codes,
-                )
-
-                codes = await resolve_d1_account_codes(ctx)
-            except Exception as e:  # noqa: BLE001
-                logger.debug("D1 detail seed: 科目解析失败（用兜底前缀）: %s", e)
-                codes = None
-        gross_prefixes = list(getattr(codes, "gross", None) or [_GROSS_PREFIX])
-        provision_prefixes = list(getattr(codes, "provision", None) or [_BAD_DEBT_PREFIX])
-        provision_name_filter = (
-            _BAD_DEBT_NAME_HINT
-            if (codes is None or getattr(codes, "use_provision_name_filter", True))
-            else None
-        )
+        gross_prefixes, provision_prefixes, provision_name_filter = await _resolve_prefixes(ctx, codes)
 
         # ─── D1-2 原值明细（原值科目叶子）─────────────────────────────────
         if is_known_anchor(_WP_CODE, CAT_ROWS_ANCHOR) and not _has_persisted(

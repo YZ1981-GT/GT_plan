@@ -81,6 +81,7 @@ const globalStubs = {
 // vue-tsc 历史 type 债：vitest spec 文件 import .vue 无类型声明，
 // 实际 vitest 能解析（已通过 4/4 测试），不影响运行时
 import CellTraceDialog from '../CellTraceDialog.vue'
+import FormulaValueSourcePanel from '@/components/formula/panels/FormulaValueSourcePanel.vue'
 
 const baseTraceResp = {
   binding: {
@@ -285,6 +286,49 @@ describe('CellTraceDialog — 最终来源', () => {
     const html = wrapper.html()
     expect(html).toContain('预设公式')
     expect(html).toContain('无 binding 配置')
+  })
+
+  it('底稿同步的格带 sync_origin：显示底稿口径并交统一来源面板逐级追溯（formula-hub §8.10）', async () => {
+    const origin = { domain: 'wp', key: 'wp:w1:note-sync:账龄|1年以内:end_amount', label: '附注 八、5 · 账龄 · 1年以内',
+      value: 1000, rule: 'D2-2 各行期末审定账龄「1年以内」之和', differs: false }
+    routeGet({
+      '/cell-sources': { ...sourcesResp, sync_origin: origin },
+      '/formula-hub/source': { domain: 'wp', key: origin.key, label: origin.label, value: 1000, provenance: null,
+        legacy: false, inputs_redacted: false, run: null,
+        upstream: [{ kind: 'WP_ROW', label: 'D2-2 明细表 · 账龄 1年以内 · 期末审定', value: 1000, source_ref: 'wp:w1:x',
+          domain: 'wp', key: 'wp:w1:D2-detail-rows:aging-within1:agingAudited', drillable: true }] },
+    })
+    const wrapper = mount(CellTraceDialog, {
+      props: {
+        modelValue: true, noteId: 'n1', rowIdx: 0, colIdx: 0, projectId: 'p1', year: 2025, noteSection: '八、5',
+        sourceRef: { tableIndex: 0, row: 0, col: 0, subTableKey: '账龄', valueKey: 'end_amount' },
+      },
+      // 来源面板的表格列是作用域插槽，这里不渲染列，只核对面板拿到的目标与请求
+      global: { stubs: { ...globalStubs.stubs, 'el-table-column': { template: '<span />' } } },
+    })
+    await flushPromises()
+    const section = wrapper.find('[data-test="sync-origin"]')
+    expect(section.exists()).toBe(true)
+    expect(section.text()).toContain('D2-2 各行期末审定账龄「1年以内」之和')
+    expect(wrapper.findComponent(FormulaValueSourcePanel).props('target')).toEqual(
+      { domain: 'wp', key: origin.key, label: origin.label })
+    expect(mockGet).toHaveBeenCalledWith('/api/projects/p1/formula-hub/source',
+      expect.objectContaining({ params: { domain: 'wp', key: origin.key, year: 2025 } }))
+    expect(section.text()).toContain('附注 八、5 · 账龄 · 1年以内')
+  })
+
+  it('没有 sync_origin 的格不显示底稿取数', async () => {
+    routeGet({ '/cell-sources': sourcesResp })
+    const wrapper = mount(CellTraceDialog, {
+      props: {
+        modelValue: true, noteId: 'n1', rowIdx: 3, colIdx: 0, projectId: 'p1', year: 2025, noteSection: '五、1',
+        sourceRef: { tableIndex: 0, row: 3, col: 0, subTableKey: '货币资金', valueKey: 'end_amount' },
+      },
+      global: globalStubs,
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-test="sync-origin"]').exists()).toBe(false)
+    expect(mockGet.mock.calls.some(([u]) => String(u).includes('/formula-hub/source'))).toBe(false)
   })
 
   it('最终来源请求被拒：就地提示，不影响模板取数溯源', async () => {

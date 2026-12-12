@@ -1,0 +1,75 @@
+# -*- coding: utf-8 -*-
+"""SessionStart 简报：输出 git 状态 + 活跃 spec 摘要，供模型开场即带项目上下文。
+
+由 .kiro/hooks/session-start-briefing.json 调用。任何一步失败都静默跳过（exit 0），
+不阻塞会话启动。输出控制在 ~60 行内，避免撑爆上下文。
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]  # .kiro/hooks/scripts -> 仓库根
+
+
+def run(cmd, timeout=15):
+    try:
+        out = subprocess.run(
+            cmd, cwd=ROOT, capture_output=True, timeout=timeout, shell=True
+        )
+        return out.stdout.decode("utf-8", errors="replace").strip()
+    except Exception:
+        return ""
+
+
+def main():
+    lines = ["[session-briefing] 项目状态自动简报："]
+
+    # 1. git 分支与近期提交
+    branch = run("git rev-parse --abbrev-ref HEAD")
+    head = run('git log -1 --format="%h %ad %s" --date=short')
+    ahead = run("git rev-list --count @{u}..HEAD 2>nul")
+    dirty = run("git status --porcelain 2>nul")
+    n_dirty = len(dirty.splitlines()) if dirty else 0
+    lines.append(f"git: 分支={branch or '?'} | 未推送={ahead or '?'} 提交 | 工作树脏文件={n_dirty}")
+    if head:
+        lines.append(f"最近提交: {head[:120]}")
+
+    # 2. 最近修改的 spec tasks.md（推断当前活跃工作）
+    specs_dir = ROOT / ".kiro" / "specs"
+    if specs_dir.is_dir():
+        candidates = []
+        for d in specs_dir.iterdir():
+            if not d.is_dir() or d.name.startswith("_"):
+                continue
+            tasks = d / "tasks.md"
+            if tasks.exists():
+                candidates.append((tasks.stat().st_mtime, d.name, tasks))
+        candidates.sort(reverse=True)
+        if candidates:
+            import datetime
+            recent = candidates[:3]
+            lines.append("最近改动的 spec（mtime 倒序前 3）:")
+            for mtime, name, tasks in recent:
+                dt = datetime.datetime.fromtimestamp(mtime).strftime("%m-%d")
+                text = tasks.read_text(encoding="utf-8", errors="replace")
+                done = text.count("- [x]")
+                total = done + text.count("- [ ]")
+                lines.append(f"  - {name}（tasks {done}/{total}，最后改动 {dt}）")
+
+    # 3. 提示（固定文案，帮助模型遵循工作流）
+    lines.append(
+        "提示：详细规范见 #memory/#conventions/#dev-history；"
+        "改动前按 memory.md 铁律判断是否需要 spec；临时产物放仓库根 tmp_<任务名>/。"
+    )
+
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    try:
+        sys.exit(main())
+    except Exception:
+        sys.exit(0)

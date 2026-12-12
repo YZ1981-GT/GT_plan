@@ -1009,6 +1009,9 @@ class AdjustmentEntry(Base):
     credit_amount: Mapped[Decimal] = mapped_column(
         sa.Numeric(20, 2), server_default=text("0"), nullable=False
     )
+    # 明细维度（V286）：往来单位 / 账龄段 / 计提方式 / 类别 / 项目（键见 services/adjustment_detail_dims.DIM_KEYS），可空。
+    # 只用于把调整精确推到底稿审定表 / 明细表的具体行与账龄段；不参与试算表重算。
+    detail_dims: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_deleted: Mapped[bool] = mapped_column(
         server_default=text("false"), nullable=False
     )

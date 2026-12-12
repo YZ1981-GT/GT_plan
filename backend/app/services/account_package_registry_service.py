@@ -49,7 +49,17 @@ VALID_SHEET_TYPES = [
     "conclusion",
     "confirmation_summary",
     "grid_table",
+    # 2026-12-11 补登（注册表 2026-07 起就在用，校验表没跟上）：按模板如实声明，聚合解析器
+    # （wp_account_package_resolver._SHEET_TYPE_TO_CLASS）有意不映射、跳过 ——
+    # index = 底稿目录（K0/L0；聚合时置顶的合成 b-index 已代替它），
+    # document = docx 文书（B1-7 质量控制委员会会议记录，走 word-template 单独打开）。
+    "index",
+    "document",
 ]
+
+#: 合法但**不进聚合渲染**的 sheet_type（见上方注释）。聚合解析器对它们返回 None 并跳过；
+#: 其余合法类型都必须能映射到可渲染组件（test_account_package_resolver 两向钉住）。
+NON_AGGREGATED_SHEET_TYPES = frozenset({"index", "document"})
 
 # 必填字段（包级别）
 REQUIRED_PACKAGE_FIELDS = [

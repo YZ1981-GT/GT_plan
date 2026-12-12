@@ -39,17 +39,18 @@
       "useD1Adjudication.ts → getVal('D1-adj-tb-amount').remark",
       "useD1Adjudication.ts → getVal('D1-adj-tb-amount-prior').remark（期初，D1_ADJ_TB_AMOUNT_PRIOR_KEY）",
       "useD3Adjudication.ts → allResponses.get('D3-adj-trial-balance-amount')?.remark",
+      "useD3Adjudication.ts → allResponses.get(D3_TB_ANCHOR_PRIOR)?.remark（期初，D3-adj-trial-balance-amount-prior）",
       "useD4Adjudication.ts → allResponses.get('D4-1-adj-tb-6001'/'D4-1-adj-tb-6051')?.remark",
       "useD5Adjudication.ts → allResponses.get('D5-1-tb-amount')?.remark",
       "useD7Adjudication.ts:resolveTbCurrentAudited → allResponses.get('D7-1-adj-aging-trial-balance-currentAudited')?.remark"
     ],
     "map": {
       "D6": { "D6-1-tb-amount": "remark" },
-      "D2": { "D2-adj-tb-amount": "remark" },
+      "D2": { "D2-adj-tb-amount": "remark", "D2-adj-tb-amount-prior": "remark" },
       "D1": { "D1-adj-tb-amount": "remark", "D1-adj-tb-amount-prior": "remark" },
-      "D3": { "D3-adj-trial-balance-amount": "remark" },
+      "D3": { "D3-adj-trial-balance-amount": "remark", "D3-adj-trial-balance-amount-prior": "remark" },
       "D4": { "D4-1-adj-tb-6001": "remark", "D4-1-adj-tb-6051": "remark" },
-      "D5": { "D5-1-tb-amount": "remark" },
+      "D5": { "D5-1-tb-amount": "remark", "D5-1-adj-trial-balance-priorUnadjusted": "remark" },
       "D7": { "D7-1-adj-aging-trial-balance-currentAudited": "remark", "D7-1-adj-aging-trial-balance-priorAudited": "remark" },
       "H5": { "H5-1-tb-amount": "remark", "H5-1-tb-depletion": "remark" },
       "H6": { "H6-1-tb-amount": "remark" },
@@ -89,6 +90,7 @@
   ],
   "D2": [
     "D2-adj-tb-amount",
+    "D2-adj-tb-amount-prior",
     "D2-adj-total-aje",
     "D2-adj-total-rje",
     "D2-adj-confirm-summary",
@@ -109,6 +111,7 @@
   ],
   "D3": [
     "D3-adj-trial-balance-amount",
+    "D3-adj-trial-balance-amount-prior",
     "D3-adj-note-aging-reason",
     "D3-adj-note-change-analysis",
     "D3-adj-note-conclusion",
@@ -126,6 +129,7 @@
   ],
   "D5": [
     "D5-1-tb-amount",
+    "D5-1-adj-trial-balance-priorUnadjusted",
     "D5-1-note-explanation",
     "D5-1-note-conclusion",
     "re:^D5-1-adj-(notes-receivable|accounts-receivable)-(priorUnadjusted|priorAje|priorRje|currentUnadjusted|currentAje|currentRje)$",

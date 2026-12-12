@@ -96,7 +96,7 @@ WP_CODES: Final[frozenset[str]] = frozenset({"D3P"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "D/D3 预收账款.xlsx"
 TEMPLATE_SHA256: Final[str] = (
-    "699a9be0e7da639f3e5cd3a2d3bfdf38f7e777b330f9ec6959f5cc390fb6c2d2"
+    "33165493b95e0ae10f576e31ae72a37b5a07796db9714f389ccb95af4ba21ef1"
 )
 MANAGED_SHEET: Final[str] = "预收账款明细表D3-2"
 TEMPLATE_ID: Final[str] = "D32"
@@ -383,14 +383,19 @@ def _expansion_sheets_payload() -> list[dict[str, Any]]:
     return build_expansion_sheets(_exp.managed_row_table_specs())
 
 
-def _adjudication_sheet_payload_d31() -> dict[str, Any]:
-    """D3-1 审定表：AdjudicationSheetSpec → 契约 sheets[] 条目（per-cell 固定行）。"""
+def _adjudication_sheet_payload_d31() -> list[dict[str, Any]]:
+    """D3-1 审定表：AdjudicationSheetSpec → 契约 sheets[] 条目（per-cell 固定行）。
+
+    开关关闭时返回空 list（调用方 splice）。🔴 开关与 instrumentation 侧同一个
+    （``phase5_d3_expansion.adjudication_spec()``）—— 两侧各管各的就是 d31 漂移的成因。
+    """
+    from app.services.workpaper_sync import phase5_d3_expansion as _exp
     from app.services.workpaper_sync.phase5_adjudication_sheet import (
         static_sheet_payload_for_adjudication,
     )
-    from app.services.workpaper_sync.phase5_d3_01_adjudication import SPEC_D301
 
-    return static_sheet_payload_for_adjudication(SPEC_D301)
+    spec = _exp.adjudication_spec()
+    return [] if spec is None else [static_sheet_payload_for_adjudication(spec)]
 
 
 def build_contract_payload() -> dict[str, Any]:
@@ -428,7 +433,7 @@ def build_contract_payload() -> dict[str, Any]:
             *_expansion_sheets_payload(),
             # D3-1 审定表（spec workpaper-sync-switch-performance：D3 全 sheet 扩展）。
             # AdjudicationSheetSpec 声明在 phase5_d3_01_adjudication，框架层翻译成契约 JSON。
-            _adjudication_sheet_payload_d31(),
+            *_adjudication_sheet_payload_d31(),
         ],
         "review": {
             "entry_id": ENTRY_ID,

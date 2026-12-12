@@ -94,9 +94,10 @@ describe('d3HeadlessProvider', () => {
     expect(sub['预收款项'].map((r: any) => [r.label, r.end_amount, r.prior_amount])).toEqual([
       ['货款', 500, 300], ['工程款', 80, 0], ['合 计', 580, 300],
     ])
-    // 3 年段：乙公司的 3-4 年账龄不在配置段里，不进「超 1 年」
+    // 3 年段：乙公司的 3-4 年账龄不在配置段里，不进「超 1 年」；D3-5 没填 ⇒ 回退 D3-2 派生行，
+    // 「未结转原因」留空（账龄段名不是原因）
     expect(sub['账龄超过1年的重要预收款项'].map((r: any) => [r.label, r.end_amount, r.reason])).toEqual([
-      ['甲公司', 500, '1-2年'], ['丙公司', 50, '未结算'], ['合 计', 550, ''],
+      ['甲公司', 500, ''], ['丙公司', 50, '未结算'], ['合 计', 550, ''],
     ])
     expect(sub['本期预收账款账面价值的重大变动'][0]).toMatchObject({ label: '合同变更', change_amount: 80 })
     expect(sub._note_texts).toEqual([{ section: 'note-nature', title: '按性质分类说明', text: '性质说明' }])

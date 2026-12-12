@@ -1635,10 +1635,14 @@ def test_d3_note_rows_tb_path():
 
 
 def test_d4_note_rows_pl_dual_code():
-    """D4 营业收入+营业成本：损益类双科目 6001+6051，ending 取本期发生额，含合计行。"""
+    """D4 营业收入、营业成本：主营 6001 / 6401、其他业务 6051 / 6402 四列（本期 / 上期 × 收入 / 成本），含合计行。
+
+    spec d3-d4-formula-hub-linkage §4.3：原规则只声明 end_amount / prior_amount，附注「收入 / 成本」分组表认不出列 ⇒ 从未写过。
+    """
     rules = load_rules()
     d4_rule = next(r for r in rules if r.rule_id == "D4.note.main")
     assert d4_rule.target.sections == {"listed": "五、62", "soe": "八、64"}
+    assert list(d4_rule.target.fields) == ["end_revenue", "end_cost", "prior_revenue", "prior_cost"]
 
     from app.services.formula_push.sources import PriorPlSnapshot
 
@@ -1646,46 +1650,51 @@ def test_d4_note_rows_pl_dual_code():
     binding._last_tb_data = {  # 本年年初余额（损益类真库恒 0）不是上期，这里故意给非 0 值证明没被读
         "6001": {"本期发生额": Decimal("900000"), "年初余额": Decimal("1")},
         "6051": {"本期发生额": Decimal("600000"), "年初余额": Decimal("1")},
+        "6401": {"本期发生额": Decimal("800000"), "年初余额": Decimal("1")},
+        "6402": {"本期发生额": Decimal("400000"), "年初余额": Decimal("1")},
     }
     binding._last_prior_pl = PriorPlSnapshot({
         "6001": {"本期发生额": Decimal("700000")}, "6051": {"本期发生额": Decimal("500000")},
+        "6401": {"本期发生额": Decimal("650000")}, "6402": {"本期发生额": Decimal("300000")},
     })
     rows = binding.note_rows({}, "listed", d4_rule)
 
-    # 双科目 → 2 行数据 + 1 行合计 = 3 行
-    assert len(rows) == 3
-    # 损益类：ending 取「本期发生额」，上期取上年试算表发生额
-    assert rows[0]["ending"] == 900000.0
-    assert rows[0]["opening"] == 700000.0
-    assert rows[1]["ending"] == 600000.0
-    assert rows[1]["opening"] == 500000.0
-    # 合计行
-    assert rows[2]["is_total"] is True
-    assert rows[2]["ending"] == 1500000.0
-    assert rows[2]["opening"] == 1200000.0 and rows[2]["opening_resolved"] is True
+    assert [r["label"] for r in rows] == ["主营业务", "其他业务", "合计"]
+    main, other, total = rows
+    assert (main["end_revenue"], main["end_cost"], main["prior_revenue"], main["prior_cost"]) == (900000, 800000, 700000, 650000)
+    assert (other["end_revenue"], other["end_cost"], other["prior_revenue"], other["prior_cost"]) == (600000, 400000, 500000, 300000)
+    assert total["is_total"] is True and total["end_revenue"] == 1500000 and total["prior_cost"] == 950000
+    assert all(r["prior_revenue_resolved"] for r in rows)
     # 上年数据取不到 ⇒ 各行与合计行的上期都不出值（不推 0）
     binding._last_prior_pl = PriorPlSnapshot(None, "损益类上期发生额取上年试算表：没有上年项目")
     rows = binding.note_rows({}, "listed", d4_rule)
-    assert [r["opening_resolved"] for r in rows] == [False, False, False]
-    assert all("没有上年项目" in r["opening_reason"] for r in rows)
+    assert [r["prior_revenue_resolved"] for r in rows] == [False, False, False]
+    assert all("没有上年项目" in r["prior_revenue_reason"] for r in rows[:2])
 
 
-def test_d5_has_no_account_and_no_rules():
-    """D5 应收款项融资：各项目科目表与试算表都没有 1124 ⇒ 无科目声明，不取试算表、不推附注（原规则恒推 0）。
+def test_d5_tier_a_anchors_and_no_note_rule():
+    """D5 应收款项融资：原判定（spec formula-fetch-followup-defect-closure R6.2）各项目都没有 1124 ⇒ 无科目、无规则。
 
-    spec formula-fetch-followup-defect-closure R6.2。
+    2026-12 重新裁决（spec d5-d6-d7-formula-hub-linkage §9 G4）：标准科目表收入 1124，D5 改 Tier A 锚点
+    （审定表期末 / 期初试算平衡表数）；附注仍由底稿离屏同步写，不设附注主表推送规则。
     """
-    from app.services.formula_push.bindings.note_direct import note_direct_for
+    from app.services.formula_push.bindings import get_binding
 
-    binding = note_direct_for("D5")
-    assert binding.account_prefixes == ()
-    assert "1124" in binding.no_account_reason
+    binding = get_binding("D5")
+    assert binding.account_prefixes == ("1124",)
     assert binding.derivations == frozenset()
-    assert [r.rule_id for r in load_rules() if r.wp_code == "D5"] == []
+    rules = [r for r in load_rules() if r.wp_code == "D5"]
+    assert {r.target.item_id: r.source.expression for r in rules} == {
+        "D5-1-tb-amount": "TB('1124','期末余额')",
+        "D5-1-adj-trial-balance-priorUnadjusted": "TB('1124','年初余额')",
+    }
+    assert not [r for r in rules if r.stage == "note"]
 
 
 def test_d6_note_rows_tb_path():
-    """D6 合同资产：单科目 1141，双字段；有 table_by_template（上市「合同资产」/ 国企「合同资产情况」）。"""
+    """D6 合同资产：六列表（期末 / 期初 × 账面余额 / 减值准备 / 账面价值，spec d5-d6-d7-formula-hub-linkage §5）；
+    有 table_by_template（上市「合同资产」/ 国企「合同资产情况」）。D6-2 没有行 ⇒ 合计行取试算表（原值 1141、减值
+    1142 + 1231-05）。原规则只有 end_amount / prior_amount，附注表从未写对。"""
     rules = load_rules()
     d6_rule = next(r for r in rules if r.rule_id == "D6.note.main")
     assert d6_rule.target.sections == {"listed": "五、10", "soe": "八、11"}
@@ -1696,12 +1705,15 @@ def test_d6_note_rows_tb_path():
     binding = TierAAnchorBinding(wp_code="D6", account_prefixes=("1141",))
     binding._last_tb_data = {
         "1141": {"期末余额": Decimal("350000"), "年初余额": Decimal("200000")},
+        "1231-05": {"期末余额": Decimal("15000"), "年初余额": Decimal("8000")},
     }
     rows = binding.note_rows({}, "soe", d6_rule)
 
     assert len(rows) == 1
-    assert rows[0]["ending"] == 350000.0
-    assert rows[0]["opening"] == 200000.0
+    row = rows[0]
+    assert row["label"] == "合计"
+    assert (row["end_book_balance"], row["end_impairment"], row["end_book_value"]) == (350000.0, 15000.0, 335000.0)
+    assert (row["prior_book_balance"], row["prior_impairment"], row["prior_book_value"]) == (200000.0, 8000.0, 192000.0)
 
 
 def test_d7_note_rows_tb_path():
@@ -1723,13 +1735,16 @@ def test_d7_note_rows_tb_path():
 
 
 def test_d3_to_d7_rules_have_correct_fields():
-    """D2~D7 全部使用 end_amount / prior_amount 双字段（D1 是六字段）。"""
+    """D2 / D3 / D7 使用 end_amount / prior_amount 双字段；D6 是六列（D1 六字段、D4 收入 / 成本四字段，见上）。"""
     rules = load_rules()
     expected_fields = {"end_amount", "prior_amount"}
-    for code in ["D2", "D3", "D4", "D6", "D7"]:  # D5 无科目、没有附注主表规则
+    for code in ["D2", "D3", "D7"]:  # D5 无科目、没有附注主表规则
         rule = next(r for r in rules if r.rule_id == f"{code}.note.main")
         actual = set(rule.target.fields)
         assert actual == expected_fields, f"{code} fields mismatch: {actual}"
+    d6 = next(r for r in rules if r.rule_id == "D6.note.main")
+    assert set(d6.target.fields) == {f"{side}_{field}" for side in ("end", "prior")
+                                     for field in ("book_balance", "impairment", "book_value")}
 
 
 def test_d4_soe_section_differs_from_listed():

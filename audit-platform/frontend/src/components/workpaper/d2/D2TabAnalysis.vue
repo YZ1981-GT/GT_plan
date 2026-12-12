@@ -12,6 +12,8 @@ import { useD2AiGenerate } from '../composables/useD2AiGenerate'
 import { useD2SaveInject } from '../composables/useD2SaveInject'
 import { useD2TabImportExport } from '../composables/useD2TabImportExport'
 import { useAgingConfig, PRESET_SEGMENTS } from '@/composables/useAgingConfig'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { deriveTop10FromDetail } from '../composables/d2DisclosureDerive'
 import type { useD2CrossSheet } from '../composables/useD2CrossSheet'
 import GtIndexChip from '../GtIndexChip.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
@@ -203,6 +205,37 @@ function addTop10Row(): void {
   if (props.isReadonly) return
   top10Rows.value.push(createEmptyTop10())
   onTop10Change()
+}
+
+/** 从 D2-2 明细带入前十名（期末 / 期初审定、主要账龄段；信用期与逾期金额人工填）。已录了客户时先确认覆盖。 */
+async function importTop10FromDetail(): Promise<void> {
+  if (props.isReadonly) return
+  const derived = deriveTop10FromDetail(
+    (() => { try { return JSON.parse(props.allResponses.get('D2-detail-rows')?.remark || '[]') } catch { return [] } })(),
+    agingSegments.value.map((s) => ({ key: s.key, label: s.label })),
+  )
+  if (!derived.length) {
+    ElMessage.info('D2-2 明细还没有期末余额')
+    return
+  }
+  if (top10Rows.value.some((r) => r.customerName.trim())) {
+    try {
+      await ElMessageBox.confirm('将按 D2-2 明细重排前十名，已录的信用期 / 逾期金额按客户名称保留，其余覆盖。继续？', '从 D2-2 带入',
+        { type: 'warning' })
+    } catch {
+      return
+    }
+  }
+  const kept = new Map(top10Rows.value.map((r) => [r.customerName.trim(), r]))
+  top10Rows.value = derived.map((d) => {
+    const row = { ...createEmptyTop10(), ...d }
+    const old = kept.get(d.customerName)
+    if (old) Object.assign(row, { creditPeriod: old.creditPeriod, overdueAmount: old.overdueAmount })
+    calcTop10Row(row)
+    return row
+  })
+  onTop10Change()
+  ElMessage.success(`已从 D2-2 带入前 ${derived.length} 名`)
 }
 
 function removeTop10Row(idx: number): void {
@@ -725,6 +758,8 @@ onBeforeUnmount(() => {
     <div class="section-title subsection">
       <span>(四) 期末应收账款前十名分析</span>
       <el-button v-if="!isReadonly" size="small" type="primary" plain @click="addTop10Row">+ 添加客户</el-button>
+      <el-button v-if="!isReadonly" size="small" type="success" plain data-testid="d2-top10-from-detail"
+        @click="importTop10FromDetail">从 D2-2 带入</el-button>
       <el-button size="small" plain @click="exportTop10">导出</el-button>
       <el-upload :show-file-list="false" accept=".xlsx" :before-upload="importTop10" style="display:inline-block">
         <el-button size="small" plain>导入</el-button>
