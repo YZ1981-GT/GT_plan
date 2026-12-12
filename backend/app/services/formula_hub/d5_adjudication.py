@@ -91,7 +91,7 @@ def subtotal_tb_gap(model: Mapping[str, Any], tb_rows: list[dict[str, Any]] | No
     row = next((r for r in tb_rows if not r.get("is_total")), None)
     if row is None:
         return None
-    for side, prefix, name, col in (("end", "current", "期末", "ending"), ("prior", "prior", "期初", "opening")):
+    for side, prefix, name, col in (("current", "current", "期末", "ending"), ("prior", "prior", "期初", "opening")):
         if not row.get(f"{col}_resolved"):
             continue
         mine = float(model["subtotal"][side]["audited"])

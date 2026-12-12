@@ -103,3 +103,79 @@ def test_exemption_documented_reason_present():
     source = (REPO / "backend" / "app" / "routers" / "wp_surfaced_d.py").read_text(encoding="utf-8")
     for needle in ("confirmation-v1", "checklist_responses", "架构分工"):
         assert needle in source, f"wp_surfaced_d.py 豁免注释缺少理由关键词：{needle}"
+
+
+# ── P2b 可见化（2026-12-12）：豁免 ≠ 恒空——公式管理中心须能看到函证域的自有计算 ──
+
+
+def test_d0_surfaced_rows_cover_every_exempted_code():
+    """豁免声明里的每个编码都必须产出 surfaced 条目（新增 D0-9 时守卫逼着补条目或显式归类）。"""
+    from app.routers.wp_formula import _d0_confirmation_surfaced_rows
+
+    for code in sorted(D0_CONFIRMATION_EXEMPTION):
+        rows = _d0_confirmation_surfaced_rows(code)
+        assert rows, f"{code} 无 surfaced 条目 —— 公式管理中心将恒空（P2b 回归）"
+        for r in rows:
+            assert r["readonly"] is True
+            assert r["sheet_codes"] == [code], f"{code} 条目 sheet_codes 必须只挂本编码：{r['sheet_codes']}"
+            assert r["id"].startswith("D0-surfaced-"), f"伪 id 前缀不符：{r['id']}"
+            assert r["formula"] and r["formula_source"], f"{code} 条目缺公式或来源：{r['row_name']}"
+
+
+def test_d0_surfaced_rows_computation_codes_have_real_calc_entries():
+    """有真实计算的编码（D0-1 汇总 / D0-4 差异调节 / D0-5·D0-6 替代程序）不得只挂「无计算」说明。"""
+    from app.routers.wp_formula import _d0_confirmation_surfaced_rows
+
+    for code in ("D0-1", "D0-4", "D0-5", "D0-6"):
+        rows = _d0_confirmation_surfaced_rows(code)
+        assert any(r["formula_category"] in ("计算", "逻辑审核") for r in rows), (
+            f"{code} 应登记真实计算条目（回函率/差异调节/替代勾稽），实际只有说明条目")
+    # 录入/判定类编码必须是「无计算」说明条目（防给它们编造公式）
+    for code in ("D0-2", "D0-3", "D0-4b", "D0-7", "D0-8"):
+        rows = _d0_confirmation_surfaced_rows(code)
+        assert all(r["formula_category"] == "无计算" for r in rows), (
+            f"{code} 是录入/判定类底稿，不得出现计算/逻辑审核条目：{rows}")
+
+
+    src = (REPO / "backend" / "app" / "routers" / "wp_formula.py").read_text(encoding="utf-8")
+    assert "if wp_code in D0_CONFIRMATION_EXEMPTION:" in src, (
+        "_build_surfaced_formulas 缺 D0 分支接线 —— 豁免编码在公式管理中心恒空（P2b 回归，"
+        "纯函数级测试测不到这条接线）")
+    assert "D0-surfaced-" in (REPO / "backend" / "app" / "routers" / "wp_surfaced_d0.py").read_text(encoding="utf-8"), "D0 surfaced 伪 id 前缀丢失（保存防线按前缀拒写，前缀变了要同步）"
+
+
+def test_d0_surfaced_pins_reference_real_confirmation_functions():
+    """条目说明里钉住的函数名必须真实存在于函证前端源码（防文案漂移成幽灵条目）。"""
+    from app.routers.wp_formula import _d0_confirmation_surfaced_rows
+
+    fe = REPO / "audit-platform" / "frontend" / "src" / "components" / "workpaper" / "confirmation"
+    all_text = "\n".join(p.read_text(encoding="utf-8") for p in fe.rglob("*.ts"))
+    pinned = {
+        "D0-1": ["computeConfirmedAmount", "reply_coverage"],
+        "D0-4": ["computeDifference"],
+        "D0-5": ["checkAltConsistency", "detectAltOverlapRows"],
+    }
+    for code, needles in pinned.items():
+        joined = " ".join(r["formula"] + r["formula_description"] + r["formula_source"]
+                          for r in _d0_confirmation_surfaced_rows(code))
+        for needle in needles:
+            assert needle in joined, f"{code} 条目缺钉住符号 {needle}"
+            assert needle in all_text, f"钉住符号 {needle} 在函证前端源码中不存在（幽灵引用）"
+    # 条目文案里出现的驼峰符号必须真实存在于函证前端源码（防目录文案漂移成幽灵函数名）。
+    # 已知例外：``_`` 开头是平台内部命名约定、``confirmation-v1`` 是数据格式名非函数。
+    import re as _re
+    imported_names = set()
+    for _p in fe.rglob("*.ts"):
+        _t = _p.read_text(encoding="utf-8")
+        imported_names |= set(_re.findall(r"import\s*\{([^}]+)\}", _t))
+    imported_symbols = {s.strip().split(" as ")[0].strip()
+                        for chunk in imported_names for s in chunk.split(",")}
+    all_text += "\n" + "\n".join(
+        m for m in imported_symbols)  # re-export 的符号也算真实存在
+    known_symbols = set(_re.findall(r"[A-Za-z_][A-Za-z0-9_]*", all_text))
+    for code in sorted(D0_CONFIRMATION_EXEMPTION):
+        joined = " ".join(r["formula"] + r["formula_description"] + r["formula_source"]
+                          for r in _d0_confirmation_surfaced_rows(code))
+        for sym in set(_re.findall(r"\b[a-z]+[A-Z][A-Za-z0-9]*\b", joined)):
+            assert sym in known_symbols, (
+                f"{code} 条目引用了函证前端不存在的符号 {sym}（幽灵条目，文案漂移）")

@@ -47,6 +47,8 @@ from app.services.wp_formula_eval_service import (
     unsupported_formula_function_issues,
 )
 from app.routers.wp_surfaced_formulas import CYCLE_SHEET_FORMULAS as _CYCLE_SHEET_FORMULAS
+from app.routers.wp_surfaced_d import D0_CONFIRMATION_EXEMPTION
+from app.routers.wp_surfaced_d0 import d0_confirmation_surfaced_rows as _d0_confirmation_surfaced_rows
 from app.services.wp_formula_service import (
     FormulaVersionConflict,
     FormulaVersionRequired,
@@ -615,6 +617,10 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
     out: list[dict] = []
     if base in surfaced_presets.I_CYCLE_BASES:  # I 类当前页预设（只读）；静态公式目录照常在下面给出
         out.extend(surfaced_presets.i_cycle_preset_rows(base, _unsupported_function_detail))
+    if wp_code in D0_CONFIRMATION_EXEMPTION:
+        # D0 函证域：数据存 html_data，不进 checklist 链路（见 D0_CONFIRMATION_EXEMPTION）；
+        # 自有计算在函证组件内，surface 只读条目让公式管理中心可见
+        return out + _d0_confirmation_surfaced_rows(wp_code)
     if base == "E1":
         # 1) TB 核对合计（科目集来自报表规则映射 BS-002，项目级可覆盖）→ 归属审定表 E1-1
         try:

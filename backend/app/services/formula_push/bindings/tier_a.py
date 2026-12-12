@@ -469,7 +469,7 @@ class TierAAnchorBinding:
             model = d5_model.totals_from_remarks(entries)
             gap = d5_model.subtotal_tb_gap(
                 model, code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
-            return [f"D5：{gap}，附注主表按试算表列示"] if gap else []
+            return [f"D5：{gap}，请在 D5-2 明细行核对与试算表 1124 的差异"] if gap else []
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap
