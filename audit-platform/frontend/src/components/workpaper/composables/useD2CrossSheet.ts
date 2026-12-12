@@ -219,7 +219,9 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
   const bdIndividualJson = computed(() => getVal('D2-bd-individual-rows').remark)
   const bdAgingJson = computed(() => getVal('D2-bd-aging-rows').remark)
   const bdCustomerJson = computed(() => getVal('D2-bd-customer-rows').remark)
-  const ecl9RowsJson = computed(() => getVal('D2-ecl9-rows').remark)
+  // 🔴 键名对齐 useD2Ecl 的权威 store（原读 'D2-ecl9-rows' 是旧 spec 设计稿命名，
+  // 全仓无写入方 ⇒ eclSingleTotal 恒 0，D2-9/10 勾稽 alert 显示假差异，2026-12-12 实测缺陷③）
+  const ecl9RowsJson = computed(() => getVal('D2-ecl-single-rows').remark)
 
   // ─── D2-2 明细行 ───────────────────────────────────────────────────────
 

@@ -309,13 +309,26 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
     }),
   )
 
-  const migrationDisplayRows: ComputedRef<PolicyMigrationDisplayRow[]> = computed(() =>
-    migrationRows.value.map(row => {
+  /**
+   * 迁徙率展示行。
+   *
+   * 🔴 口径必须与 D2-10 `useD2Ecl.recalcAllMigration` 一致（2026-12-12 实测缺陷②）：
+   * - 三年平均 = 三年率的算术平均（不再 filter>0，与 D2-10 同）
+   * - 预期损失率 = 本行平均率 × 后续各行平均率连乘（原先误用三年原始率直接连乘，
+   *   同一份数据 D2-8 显示 0.60% 而 D2-10 显示 10.00%）
+   */
+  const migrationDisplayRows: ComputedRef<PolicyMigrationDisplayRow[]> = computed(() => {
+    const rows = migrationRows.value
+    const avgs = rows.map(row => {
       const rates = [row.year1Rate, row.year2Rate, row.year3Rate]
-      const avgRate = rates.reduce((a, b) => a + b, 0) / 3
-      return { ...row, avgRate, expectedLossRate: calculateExpectedLossRate(rates) }
-    }),
-  )
+      return rates.reduce((a, b) => a + b, 0) / 3
+    })
+    return rows.map((row, i) => {
+      const subsequent = avgs.slice(i + 1).filter(r => r > 0)
+      const chain = avgs[i] > 0 ? [avgs[i], ...subsequent] : []
+      return { ...row, avgRate: avgs[i], expectedLossRate: calculateExpectedLossRate(chain) }
+    })
+  })
 
   // ─── Update Paragraph ──────────────────────────────────────────────────
 
@@ -471,7 +484,9 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
 
   /** 迁徙率是否与 D2-10 存在差异（供 UI 展示联动警告） */
   const migrationD10Deviation = computed<string | null>(() => {
-    const d10Rows = allResponses.value.get('D2-ecl10-migration-rows')?.remark
+    // 🔴 键名对齐 useD2Ecl 的权威 store（原 'D2-ecl10-migration-rows' 全仓无写入方，
+    // 警告恒不触发，2026-12-12 同批缺陷④顺手修）
+    const d10Rows = allResponses.value.get('D2-ecl-migration-matrix')?.remark
     if (!d10Rows) return null
     try {
       const parsed = JSON.parse(d10Rows)
