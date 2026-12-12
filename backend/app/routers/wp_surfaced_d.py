@@ -497,8 +497,9 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "原值区块取数（originalValueAggregation）", "useD6CrossSheet"),
             ("坏账准备从 D6-3 聚合", "按分类 SUM(D6-3 期末审定/期初审定)", "取数",
              "坏账区块取数（impairmentAggregation）", "useD6CrossSheet"),
-            ("D6-4 调整分录回写", "AJE = Σ 借方 / RJE = Σ 贷方", "取数",
-             "从 D6-4 汇总 AJE/RJE（adjustmentTotals）", "useD6CrossSheet"),
+            ("已审批调整带入明细", "1141 调整按客户带入 D6-2 / 1142·1231-05 按项目带入 D6-3 的 AJE/RJE 列", "取数",
+             "统一刷新时由后端带入明细行（d6_linkage_parts），审定表随明细聚合；原「从 D6-4 汇总 adjustmentTotals」已删——D6-4 只是汇总，再计会重复",
+             "formula_hub/d6_linkage_parts"),
             ("净值交叉验证", "净值合计 − (原值合计 − 坏账合计)", "logic_check",
              "三区块勾稽（netValueValidation，容差 0.01）", "useD6CrossSheet"),
         ],
@@ -530,6 +531,18 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("账面价值", "期末余额 − 坏账准备", "计算",
              "关联方账面价值（calcBookValue）", "useD6FormulaEngine"),
         ],
+        # D6-6 检查表（凭证级细节测试：抽样参数 + 双区块 + 检查比例）
+        "D6-6": [
+            ("检查比例（本期借方）", "区块(1) 借方检查金额 ÷ D6-2 借方发生合计", "计算",
+             "checkRatioSummary 本期借方行（分母 = Σ D6-2 debitAmount，按方向取发生额）",
+             "useD6Inspection"),
+            ("检查比例（本期贷方）", "区块(1) 贷方检查金额 ÷ D6-2 贷方发生合计", "计算",
+             "checkRatioSummary 本期贷方行（分母 = Σ D6-2 creditAmount）", "useD6Inspection"),
+            ("检查比例（期后结转）", "区块(2) 期后贷方检查金额 ÷ D6-2 期末审定合计", "计算",
+             "checkRatioSummary 期后结转行（期后无发生额口径，分母保留期末审定）", "useD6Inspection"),
+            ("抽样进度", "已抽取样本数 ÷ 目标样本量（进度条封顶 100%）", "计算",
+             "抽样参数区进度（sampleCount / targetSampleSize）", "D6-6 检查表"),
+        ],
         # D6-8 减值测算（ECL 双组合）
         "D6-8": [
             ("ECL 应计提", "审定余额 × 预期信用损失率", "计算",
@@ -540,6 +553,17 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "ECL 应计提汇总（eclReferenceValues）", "useD6CrossSheet"),
             ("D6-8 应计提 ↔ D6-3 账面减值差异", "D6-8 ECL 应计提合计 − D6-3 账面减值合计", "logic_check",
              "差异>1元视为重大（eclVsImpairmentDiff）", "useD6CrossSheet"),
+        ],
+        # D6-9 减值准备转回核销检查（双区块 + 与 D6-3 勾稽）
+        "D6-9": [
+            ("转回合计", "Σ D6-9-reversal-rows 转回金额", "计算",
+             "区块(一) 合计行（reversalTotal）", "useD6WriteoffCheck"),
+            ("核销合计", "Σ D6-9-writeoff-rows 核销金额", "计算",
+             "区块(二) 合计行（writeoffTotal）", "useD6WriteoffCheck"),
+            ("转回勾稽 D6-3", "|D6-9 转回合计 − Σ D6-3 转回列| < 0.01 → 通过", "logic_check",
+             "writeoffCrossCheck 转回差异（D6-3 无数据时提示不可核对）", "D6TabWriteoffCheck"),
+            ("核销勾稽 D6-3", "|D6-9 核销合计 − Σ D6-3 核销列| < 0.01 → 通过", "logic_check",
+             "writeoffCrossCheck 核销差异", "D6TabWriteoffCheck"),
         ],
         # 附注披露
         "附注上市": [

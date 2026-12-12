@@ -338,8 +338,10 @@ export function useD6Inspection(options: UseD6InspectionOptions) {
   // ─── Check Ratio Summary ─────────────────────────────────────────────
 
   /**
-   * 检查比例 = 检查金额 / 账面金额
-   * 从D6-2总行取账面金额合计
+   * 检查比例 = 检查金额 / 账面金额（分母按方向取 D6-2 口径）：
+   * - 本期借方 / 本期贷方：分母 = D6-2 借方 / 贷方发生额合计（检查的是发生额，
+   *   用期末审定合计当分母会出现「检查金额 > 账面」的比例怪象，2026-12-12 D6 实测 126.6%）
+   * - 期后结转：期后无发生额口径，分母保留 D6-2 期末审定合计
    */
   const checkRatioSummary: ComputedRef<Array<{
     direction: string
@@ -347,14 +349,18 @@ export function useD6Inspection(options: UseD6InspectionOptions) {
     checkAmount: number
     ratio: number
   }>> = computed(() => {
-    // 从D6-2取期末审定合计作为账面金额
-    let bookAmount = 0
+    // D6-2 三套分母：借方发生合计 / 贷方发生合计 / 期末审定合计
+    let debitTotal = 0
+    let creditTotal = 0
+    let endAuditedTotal = 0
     try {
       const d6DetailJson = allResponses.value.get('D6-2-rows')?.remark
       if (d6DetailJson) {
         const detailRows = JSON.parse(d6DetailJson)
         if (Array.isArray(detailRows)) {
-          bookAmount = calcSubtotal(detailRows.map((r: any) => parseNum(r.endAudited)))
+          debitTotal = calcSubtotal(detailRows.map((r: any) => parseNum(r.debitAmount)))
+          creditTotal = calcSubtotal(detailRows.map((r: any) => parseNum(r.creditAmount)))
+          endAuditedTotal = calcSubtotal(detailRows.map((r: any) => parseNum(r.endAudited)))
         }
       }
     } catch { /* ignore */ }
@@ -366,21 +372,21 @@ export function useD6Inspection(options: UseD6InspectionOptions) {
     const results = [
       {
         direction: '本期借方',
-        bookAmount,
+        bookAmount: debitTotal,
         checkAmount: block1Debit,
-        ratio: bookAmount > 0 ? block1Debit / bookAmount : 0,
+        ratio: debitTotal > 0 ? block1Debit / debitTotal : 0,
       },
       {
         direction: '本期贷方',
-        bookAmount,
+        bookAmount: creditTotal,
         checkAmount: block1Credit,
-        ratio: bookAmount > 0 ? block1Credit / bookAmount : 0,
+        ratio: creditTotal > 0 ? block1Credit / creditTotal : 0,
       },
       {
         direction: '期后结转',
-        bookAmount,
+        bookAmount: endAuditedTotal,
         checkAmount: block2Credit,
-        ratio: bookAmount > 0 ? block2Credit / bookAmount : 0,
+        ratio: endAuditedTotal > 0 ? block2Credit / endAuditedTotal : 0,
       },
     ]
 
