@@ -3066,6 +3066,33 @@
       "description": "合同资产附注主表推送（上市 五、10「合同资产」 / 国企 八、11「合同资产情况」）合计行六列：期末 / 期初 × 账面余额 · 减值准备 · 账面价值"
     },
     {
+      "rule_id": "D6.disc.listed.groups",
+      "page_key": "workpaper:D6",
+      "stage": "source",
+      "policy": "editable",
+      "target": {
+        "domain": "workpaper",
+        "wp_code": "D6",
+        "sheet_code": "D6-note",
+        "item_id": "D6-note-listed-section4-groups"
+      },
+      "source": {
+        "kind": "derivation",
+        "name": "d6_disclosure",
+        "params": {
+          "variant": "listed",
+          "table": "section4-groups"
+        },
+        "formula_text": "上市 五、10 按组合明细（期末段）← D6-8 账龄组合：每组合每账龄段的审定余额 / 应计提 / 损失率；上年段保持手录"
+      },
+      "triggers": [
+        "TRIAL_BALANCE_UPDATED",
+        "WORKPAPER_SAVED",
+        "manual"
+      ],
+      "description": "D6 披露表（上市 五、10）按组合明细期末段从 D6-8 取数；来源无数据时不写，用户改过期末段的不覆盖（可编辑三态），上年段不碰"
+    },
+    {
       "rule_id": "D7.note.main",
       "page_key": "workpaper:D7",
       "stage": "note",

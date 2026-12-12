@@ -358,6 +358,10 @@ class TierAAnchorBinding:
         addr = workpaper_addr_id(self.wp_code, target.sheet_code, target.item_id)
         if kind == "derivation" and self.wp_code == "D1" and rule.source.name == "d1_disclosure":
             return _d1_disclosure_target(rule, entries, sources, addr)
+        if kind == "derivation" and self.wp_code == "D6" and rule.source.name == "d6_disclosure":
+            from app.services.formula_hub.d6_disclosure_extract import groups_target
+
+            return groups_target(rule, entries, sources.template_type, addr)
         if kind != "formula":
             raise ValueError(f"{rule.rule_id}: Tier A 只支持 formula 来源，收到 {kind!r}")
 
@@ -379,6 +383,15 @@ class TierAAnchorBinding:
     def apply(self, entries: dict[str, Any], target: WorkpaperTarget, value: Any) -> bool:
         """单值键写入；返回存储值是否改变。"""
         old = entries.get(target.item_id)
+        if isinstance(value, str) and self.wp_code == "D6" and target.item_id.startswith("D6-note-"):
+            # 期末段与手录上年段同键：按 (组合名, 账龄段) 合并，保留上年列 / rowId，语义没变不写
+            from app.services.formula_hub import d6_disclosure_extract as d6x
+
+            merged = d6x.merge_into(old, json.loads(value))
+            if d6x.same_after_merge(old, merged):
+                return False
+            entries[target.item_id] = merged
+            return True
         if isinstance(value, str) and target.item_id.startswith("D1-disc-"):
             # 披露表子表（规范 JSON 串 / 数值串）：语义相同不写，避免前端改键序或数值写法被当成改动
             from app.services.formula_hub.d1_disclosure_extract import canonical_current
@@ -507,7 +520,7 @@ _NOTE_DERIVATIONS: dict[str, frozenset[str]] = {
     "D2": frozenset({"d2_note_main"}),
     "D3": frozenset({"d3_note_main"}),
     "D4": frozenset({"d4_note_main"}),
-    "D6": frozenset({"d6_note_main"}),
+    "D6": frozenset({"d6_note_main", "d6_disclosure"}),
     "D7": frozenset({"d7_note_main"}),
     "I3": frozenset({"i3_note_main"}),
     "I6": frozenset({"i6_note_main"}),
