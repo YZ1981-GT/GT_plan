@@ -471,3 +471,188 @@ def _d4_cutoff_date(responses: Mapping[str, Mapping[str, Any]], item: str) -> st
     """
     text = _scalar_of(responses.get(item.replace("-rows", "-cutoff-date")))
     return text.strip() if isinstance(text, str) and text.strip() else None
+# ── D1 检查表扩展聚合（2026-12-12：D1-5 / D1-7 / D1-12，spec 公式管理 E1/D1 缺口收口） ──
+
+
+def _aggregate_d1_entry_balance(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D1-5 调整分录汇总：借方合计 / 贷方合计 / 差额 / 是否平衡 / AJE·RJE 归集。
+
+    权威实现 ``useD1Adjustment``：``debitTotal`` = Σ``debitAmount``、``creditTotal`` = Σ``creditAmount``、
+    ``balanceDiff`` = 借 − 贷、``isBalanced`` = |差额| < 0.005（🔴 BALANCE_TOLERANCE，严格小于，
+    与 D7-3 的 ≤0.01 不同）；``ajeTotal`` / ``rjeTotal`` 按 ``mapCategory`` 归一后分别
+    Σ max(借, 贷)（AJE/账项调整 → 账项调整；RJE/报表调整 → 报表调整；其余原样）。
+    """
+    item = "D1-entry-rows"
+    rows = _d1_entry_rows(_rows_of(responses, item))
+    if not rows:
+        return []
+    out: list[Record] = []
+    for row in rows:  # 逐行借 / 贷：只记行 id 稳定的新格式行（旧行迁移时前端每次重新生成 id）
+        if row.get("_stable") and row["rowId"]:
+            debit, credit = row["debitAmount"], row["creditAmount"]
+            out.extend(_emit(wp_id, item, "D1-5 调整分录", _row_label(row, "accountName", row["rowId"]),
+                             row["rowId"], [
+                                 ("debitAmount", round(debit, ROUND_AMOUNT),
+                                  [_amount_atom("WP_ROW", "借方金额 debitAmount", debit)]),
+                                 ("creditAmount", round(credit, ROUND_AMOUNT),
+                                  [_amount_atom("WP_ROW", "贷方金额 creditAmount", credit)]),
+                             ]))
+    map_category = _d1_map_category
+
+    debit_total = sum(parse_num(r.get("debitAmount")) for r in rows)
+    credit_total = sum(parse_num(r.get("creditAmount")) for r in rows)
+    diff = debit_total - credit_total
+    balanced = 1.0 if abs(diff) < 0.005 else 0.0
+    aje_total = sum(max(parse_num(r.get("debitAmount")), parse_num(r.get("creditAmount")))
+                    for r in rows if map_category(r.get("category")) == "账项调整")
+    rje_total = sum(max(parse_num(r.get("debitAmount")), parse_num(r.get("creditAmount")))
+                    for r in rows if map_category(r.get("category")) == "报表调整")
+    return out + [
+        (wp_value_key(wp_id, item, "_aggregate", "debitTotal"), round(debit_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "借方合计 ΣdebitAmount", debit_total)],
+         "D1-5 调整分录 · 借方合计", "Σ debitAmount"),
+        (wp_value_key(wp_id, item, "_aggregate", "creditTotal"), round(credit_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "贷方合计 ΣcreditAmount", credit_total)],
+         "D1-5 调整分录 · 贷方合计", "Σ creditAmount"),
+        (wp_value_key(wp_id, item, "_aggregate", "balanceDiff"), round(diff, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "借方合计 debitTotal", debit_total),
+          _amount_atom("WP_ROW", "贷方合计 creditTotal", credit_total)],
+         "D1-5 调整分录 · 借贷差额", "借方合计 − 贷方合计"),
+        (wp_value_key(wp_id, item, "_aggregate", "isBalanced"), balanced,
+         [_amount_atom("WP_ROW", "借贷差额 balanceDiff", diff)],
+         "D1-5 调整分录 · 借贷是否平衡(1=平衡)", "|差额| < 0.005"),
+        (wp_value_key(wp_id, item, "_aggregate", "ajeTotal"), round(aje_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "账项调整行 Σmax(借,贷)", aje_total)],
+         "D1-5 调整分录 · 账项调整合计", "账项调整类 Σ max(借方, 贷方)"),
+        (wp_value_key(wp_id, item, "_aggregate", "rjeTotal"), round(rje_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "报表调整行 Σmax(借,贷)", rje_total)],
+         "D1-5 调整分录 · 报表调整合计", "报表调整类 Σ max(借方, 贷方)"),
+    ]
+
+
+def _d1_map_category(raw: Any) -> str:
+    """``useD1Adjustment.mapCategory``：AJE / 账项调整 → 账项调整；RJE / 报表调整 → 报表调整；空 → 账项调整。"""
+    s = raw if isinstance(raw, str) else ("" if raw is None else str(raw))
+    if s in ("AJE", "账项调整"):
+        return "账项调整"
+    if s in ("RJE", "报表调整"):
+        return "报表调整"
+    return s or "账项调整"
+
+
+def _d1_entry_rows(raw_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``useD1Adjustment.safeParseRows`` → ``migrateLegacyRow`` 逐行移植（旧格式拆成借 / 贷行）。
+
+    新格式（有 debitAmount / creditAmount / accountName 任一）原样一行，``_stable`` = 行 id 可作来源键；
+    旧格式（只有 amount + debitAccount / creditAccount）按前端规则拆行，前端给拆出的行随机 id ⇒ 不稳定。
+    """
+    out: list[dict[str, Any]] = []
+    for raw in raw_rows:
+        if raw.get("debitAmount") is not None or raw.get("creditAmount") is not None or raw.get("accountName"):
+            out.append({"rowId": str(raw.get("rowId") or ""), "_stable": bool(raw.get("rowId")),
+                        "category": _d1_map_category(raw.get("category") or raw.get("type") or "账项调整"),
+                        "accountName": str(raw.get("accountName") or ""),
+                        "debitAmount": parse_num(raw.get("debitAmount")),
+                        "creditAmount": parse_num(raw.get("creditAmount"))})
+            continue
+        amount = parse_num(raw.get("amount"))
+        category = _d1_map_category(raw.get("type") or raw.get("entryType") or "AJE")
+        debit = raw.get("debitAccount") or raw.get("debit") or ""
+        credit = raw.get("creditAccount") or raw.get("credit") or ""
+        split: list[dict[str, Any]] = []
+        if debit and amount:
+            split.append({"accountName": str(debit), "debitAmount": amount, "creditAmount": 0.0})
+        if credit and amount:
+            split.append({"accountName": str(credit), "debitAmount": 0.0, "creditAmount": amount})
+        if not split:
+            split.append({"accountName": str(debit or credit), "debitAmount": amount if debit else 0.0,
+                          "creditAmount": amount if (credit and not debit) else 0.0})
+        out.extend({"rowId": "", "_stable": False, "category": category, **r} for r in split)
+    return out
+
+
+def _memo_rows_of(responses: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """D1-7 备查簿两桶合并行（``D1-memo-rows`` = ``{bankRows: [...], commercialRows: [...]}``）。"""
+    payload = _scalar_mapping(responses, "D1-memo-rows")
+    out: list[dict[str, Any]] = []
+    for key in ("bankRows", "commercialRows"):
+        raw = payload.get(key)
+        if isinstance(raw, list):
+            out.extend(r for r in raw if isinstance(r, Mapping))
+    return out
+
+
+def _aggregate_d1_memo(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D1-7 备查簿核对：逐行 Q~W 派生列（行 compute 见主模块 :func:`_compute_d1_memo_row`）。
+
+    截止日期读 ``D1-memo-cutoff-date``（前端持久化键，可为空串——空串时前端按 YEAR(空白)=1900 /
+    memoDateKey(空白)=0 计算，本层同口径，不属「猜默认值」）。
+    """
+    rows = _memo_rows_of(responses)
+    if not rows:
+        return []
+    cutoff_raw = _scalar_of(responses.get("D1-memo-cutoff-date"))
+    cutoff = cutoff_raw if isinstance(cutoff_raw, str) else ""
+    from app.services.formula_hub.checklist_value_sources import _compute_d1_memo_row
+
+    out: list[Record] = []
+    for row in rows:
+        row_id = _row_id(row)
+        if not row_id or _is_summary_row(row):
+            continue
+        out.extend(_emit(wp_id, "D1-memo-rows", "D1-7 备查簿核对",
+                         _row_label(row, "noteNumber", row_id), row_id,
+                         _compute_d1_memo_row(row, cutoff=cutoff)))
+    return out
+
+
+def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D1-12 质押检查聚合：票据金额合计 / 质押金额合计 / 质押比例（分母 = D1-1 净值期末审定合计）。
+
+    权威实现 ``useD1PledgeCheck``：``sumNoteAmount`` / ``sumPledgeAmount`` 为行 Σ；
+    ``pledgeRatio`` = ``d1InspectionFormulas.computePledgeRatio(质押合计, adjBookValue)``——
+    分母现算 ``readD1AdjudicationTotals().netTotal.currentAudited``（净值 = 原值审定 − 坏账审定，
+    后端逐函数移植于 ``d1_disclosure_extract.adjudication_totals``），``hasData`` 为假或分母为 0
+    ⇒ 前端显示 N/A ⇒ 比例不记（宁缺勿造）；预警口径 > 0.5 同记一条布尔。
+    """
+    rows = _rows_of(responses, "D1-pledge-rows")
+    if not rows:
+        return []
+    item = "D1-pledge-rows"
+    note_total = sum(parse_num(r.get("noteAmount")) for r in rows)
+    pledge_total = sum(parse_num(r.get("pledgeAmount")) for r in rows)
+    out: list[Record] = [
+        (wp_value_key(wp_id, item, "_aggregate", "noteAmountTotal"), round(note_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "票据金额合计 ΣnoteAmount", note_total)],
+         "D1-12 质押检查 · 票据金额合计", "Σ noteAmount"),
+        (wp_value_key(wp_id, item, "_aggregate", "pledgeAmountTotal"), round(pledge_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "质押金额合计 ΣpledgeAmount", pledge_total)],
+         "D1-12 质押检查 · 质押金额合计", "Σ pledgeAmount"),
+    ]
+    from app.services.formula_hub import d1_disclosure_extract as disc
+
+    totals = disc.adjudication_totals(responses)
+    net_audited = (totals["grossTotal"]["currentAudited"] - totals["provisionTotal"]["currentAudited"]
+                   if totals["hasData"] else None)
+    if net_audited is None or net_audited == 0:
+        return out  # 前端 adjBookValue = null / 0 → N/A ⇒ 比例与预警不记
+    ratio = pledge_total / net_audited
+    from app.services.formula_hub.d1_value_sources import adj_value_key
+
+    # 分母逐个票据种类展开：原值审定（+）与坏账审定（−）都指向 d1_value_sources 记录的审定格 ⇒ 可下钻到 D1-1
+    inputs = [_amount_atom("WP_ROW", "质押金额合计 pledgeAmountTotal", pledge_total)]
+    for c in totals["categories"]:
+        slug, label = c["slug"], c.get("label") or c["slug"]
+        inputs.append(_amount_atom("CROSS_SHEET", f"D1-1 原值·{label} 期末审定（+）",
+                                   totals["gross"][slug]["currentAudited"],
+                                   adj_value_key(wp_id, "gross", slug, "current", "aud")))
+        inputs.append(_amount_atom("CROSS_SHEET", f"D1-1 坏账准备·{label} 期末审定（−）",
+                                   totals["provision"][slug]["currentAudited"],
+                                   adj_value_key(wp_id, "bd", slug, "current", "aud")))
+    out.append((wp_value_key(wp_id, item, "_aggregate", "pledgeRatio"), round(ratio, ROUND_RATE), inputs,
+                "D1-12 质押检查 · 质押比例", "质押金额合计 ÷ D1-1 净值期末审定合计（原值审定 − 坏账审定）"))
+    warning = 1.0 if ratio > 0.5 else 0.0
+    out.append((wp_value_key(wp_id, item, "_aggregate", "isPledgeWarning"), warning,
+                [_amount_atom("WP_ROW", "质押比例 pledgeRatio", ratio)],
+                "D1-12 质押检查 · 质押比例预警(1=超50%)", "质押比例 > 0.5"))
+    return out

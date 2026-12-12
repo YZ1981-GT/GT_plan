@@ -202,6 +202,218 @@ def _compute_d1_writeoff(row: Mapping[str, Any]) -> list[tuple[str, float, list[
     ]
 
 
+# ── D1 检查表扩展 compute（2026-12-12：D1-5 / D1-7 / D1-12，spec 公式管理 E1/D1 缺口收口） ──
+
+
+_LEGACY_MEMO_STATUS = {"已背书": "背书", "已贴现": "贴现", "到期": "到期承兑", "持有": "未到期"}
+
+
+def _memo_status(raw: Any) -> str:
+    """``useD1FormulaEngine.normalizeMemoStatus``：旧值换成模板值，其余原样（去首尾空白）。"""
+    s = raw.strip() if isinstance(raw, str) else ""
+    return _LEGACY_MEMO_STATUS.get(s, s)
+
+
+def _memo_year(raw: Any) -> float:
+    """``useD1FormulaEngine.memoYear``：日期 → 年份；空白 = 1900（Excel YEAR(0)）；认不出 = NaN。
+
+    与前端 ``memoDateKey`` 同口径：先按 ``YYYY-M-D`` 数字解析（不经时区），失败再退日期解析。
+    """
+    s = raw.strip() if isinstance(raw, str) else ""
+    if not s:
+        return 1900.0
+    import re as _re
+
+    m = _re.match(r"^(\d{4})\D(\d{1,2})\D(\d{1,2})", s)
+    if m:
+        return float(m.group(1))
+    ms = _parse_date_ms(s)
+    if ms is None:
+        return float("nan")
+    from datetime import datetime as _dt
+
+    return float(_dt.fromtimestamp(ms / 1000.0).year)
+
+
+def _memo_date_key(raw: Any) -> float:
+    """``useD1FormulaEngine.memoDateKey``：日期 → yyyymmdd 整数；空白 = 0；认不出 = NaN。"""
+    s = raw.strip() if isinstance(raw, str) else ""
+    if not s:
+        return 0.0
+    import re as _re
+
+    m = _re.match(r"^(\d{4})\D(\d{1,2})\D(\d{1,2})", s)
+    if m:
+        return float(m.group(1)) * 10000 + float(m.group(2)) * 100 + float(m.group(3))
+    ms = _parse_date_ms(s)
+    if ms is None:
+        return float("nan")
+    from datetime import datetime as _dt
+
+    d = _dt.fromtimestamp(ms / 1000.0)
+    return float(d.year * 10000 + d.month * 100 + d.day)
+
+
+def _compute_d1_memo_row(row: Mapping[str, Any], *, cutoff: str) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-7 备查簿核对行（Q~W 列，``D1-memo-rows`` bankRows + commercialRows 合并）。
+
+    权威实现 ``useD1MemoReconciliation.deriveMemoRow`` → ``useD1FormulaEngine``：
+    Q 年初余额（收到年 < 截止年 ⇒ 票面额）、R 本期收到 = 票面 − Q、S/T/U 按状态取票面额、
+    V 年末余额 = Q+R−S−T−U、W 期末未到期背书贴现 = IF(到期<截止,0,IF(流转<到期,背书+贴现,0))。
+    截止日期 ``D1-memo-cutoff-date`` 为空时 Q/W 与前端同口径按「空白」算（YEAR(空白)=1900、
+    memoDateKey(空白)=0）——前端 cutoffDate 缺省就是空串，行为一致，不属「猜默认值」。
+    """
+    amount = parse_num(row.get("amount"))
+    received = row.get("receivedDate")
+    status = _memo_status(row.get("status"))
+    opening = 0.0
+    if isinstance(received, str) and received.strip():
+        opening = amount if _memo_year(received) < _memo_year(cutoff) else 0.0
+    current_received = amount - opening
+    endorsed = amount if status == "背书" else 0.0
+    matured = amount if status == "到期承兑" else 0.0
+    discounted = amount if status == "贴现" else 0.0
+    ending = opening + current_received - endorsed - matured - discounted
+    maturity_key = _memo_date_key(row.get("maturityDate"))
+    cutoff_key = _memo_date_key(cutoff)
+    transfer_key = _memo_date_key(row.get("transferDate"))
+    unexpired = 0.0
+    if not (math.isnan(maturity_key) or math.isnan(cutoff_key) or math.isnan(transfer_key)):
+        if maturity_key >= cutoff_key:
+            unexpired = (endorsed + discounted) if transfer_key < maturity_key else 0.0
+    return [
+        ("beginningBalance", round(opening, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 amount", amount),
+            _atom("WP_ROW", "收到票据日期 receivedDate", received),
+            _atom("WP_ROW", "截止日期 cutoffDate", cutoff),
+        ]),
+        ("currentReceived", round(current_received, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 amount", amount),
+            _amount_atom("WP_ROW", "年初余额 beginningBalance", opening),
+        ]),
+        ("currentEndorsed", round(endorsed, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 amount", amount),
+            _atom("WP_ROW", "票据状态 status", status),
+        ]),
+        ("currentMatured", round(matured, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 amount", amount),
+            _atom("WP_ROW", "票据状态 status", status),
+        ]),
+        ("currentDiscounted", round(discounted, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 amount", amount),
+            _atom("WP_ROW", "票据状态 status", status),
+        ]),
+        ("endingBalance", round(ending, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "年初余额 beginningBalance", opening),
+            _amount_atom("WP_ROW", "本期收到 currentReceived", current_received),
+            _amount_atom("WP_ROW", "本期背书 currentEndorsed", endorsed),
+            _amount_atom("WP_ROW", "本期到期承兑 currentMatured", matured),
+            _amount_atom("WP_ROW", "本期贴现 currentDiscounted", discounted),
+        ]),
+        ("unexpiredEndorsedDiscounted", round(unexpired, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "本期背书 currentEndorsed", endorsed),
+            _amount_atom("WP_ROW", "本期贴现 currentDiscounted", discounted),
+            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
+            _atom("WP_ROW", "流转日期 transferDate", row.get("transferDate")),
+            _atom("WP_ROW", "截止日期 cutoffDate", cutoff),
+        ]),
+    ]
+
+
+def _compute_d1_pledge(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-12 质押检查：行级票据金额 / 质押金额（``D1-pledge-rows``）。
+
+    质押比例是聚合值且分母 = D1-1 净值期末审定合计（跨表，见 :func:`_aggregate_d1_pledge`）。
+    """
+    note_amount = parse_num(row.get("noteAmount"))
+    pledge_amount = parse_num(row.get("pledgeAmount"))
+    return [
+        ("noteAmount", round(note_amount, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票据金额 noteAmount", note_amount)]),
+        ("pledgeAmount", round(pledge_amount, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "质押金额 pledgeAmount", pledge_amount)]),
+    ]
+
+
+# ── E1 货币资金 compute（2026-12-12 扩展，spec 公式管理 E1/D1 缺口收口） ──
+
+
+def _compute_e1_cash_detail(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """E1-2 现金明细：``endingFc`` / ``endingRmb`` / ``auditedRmb``。
+
+    权威实现 ``useE1CashDetail.recalcRow`` = ``useE1FormulaEngine.calcCashBalance``（期末原币 =
+    期初 + 增加 − 减少）→ ``calcFxConvert``（× 汇率）→ 审定 = 折算 + 调整×汇率。
+    计算字段不入库（前端 serializeRows 只存录入列），本层重算后入库供下钻。
+    """
+    opening = parse_num(row.get("opening"))
+    increase = parse_num(row.get("increase"))
+    decrease = parse_num(row.get("decrease"))
+    fx_rate = parse_num(row.get("fxRate"))
+    adjustment = parse_num(row.get("adjustment"))
+    ending_fc = opening + increase - decrease
+    ending_rmb = ending_fc * fx_rate
+    audited_rmb = ending_rmb + adjustment * fx_rate
+    return [
+        ("endingFc", round(ending_fc, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "期初余额 opening", opening),
+            _amount_atom("WP_ROW", "本期增加 increase", increase),
+            _amount_atom("WP_ROW", "本期减少 decrease", decrease),
+        ]),
+        ("endingRmb", round(ending_rmb, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "期末余额（原币） endingFc", ending_fc),
+            _amount_atom("WP_ROW", "期末汇率 fxRate", fx_rate),
+        ]),
+        ("auditedRmb", round(audited_rmb, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "期末折算人民币 endingRmb", ending_rmb),
+            _amount_atom("WP_ROW", "审计调整（原币） adjustment", adjustment),
+            _amount_atom("WP_ROW", "期末汇率 fxRate", fx_rate),
+        ]),
+    ]
+
+
+def _compute_e1_reconciliation(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """E1-6 银行存款余额调节：两侧调节后余额与差额。
+
+    权威实现 ``useE1Reconciliation.recalcRow``：未变现项合计优先取行内四类数组 Σamount
+    （``sumItems``），数组缺失时回落旧版汇总字段 ``bankReceived`` 等（``legacyPlaceholder``
+    同型：数组不是 Array 才用旧字段）；调节后企业余额 = 账面 + 银收企未收 − 银付企未付、
+    调节后银行余额 = 对账单 + 企收银未收 − 企付银未付、diff = 企业侧 − 银行侧。
+    """
+    def items_sum(key: str, legacy: str) -> float:
+        raw = row.get(key)
+        if isinstance(raw, list):
+            return sum(parse_num(i.get("amount")) for i in raw if isinstance(i, Mapping))
+        # 旧版汇总字段：前端 legacyPlaceholder 在 |金额| ≤ 0.005 时不迁出明细 ⇒ 记 0
+        value = parse_num(row.get(legacy))
+        return value if abs(value) > 0.005 else 0.0
+
+    book_balance = parse_num(row.get("bookBalance"))
+    statement_balance = parse_num(row.get("statementBalance"))
+    company_received = items_sum("bankReceivedCompanyUnreceivedItems", "companyReceived")
+    company_paid = items_sum("bankPaidCompanyUnpaidItems", "companyPaid")
+    bank_received = items_sum("companyReceivedBankUnreceivedItems", "bankReceived")
+    bank_paid = items_sum("companyPaidBankUnpaidItems", "bankPaid")
+    reconciled_book = book_balance + company_received - company_paid
+    reconciled_statement = statement_balance + bank_received - bank_paid
+    diff = reconciled_book - reconciled_statement
+    return [
+        ("reconciledBook", round(reconciled_book, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "账面余额 bookBalance", book_balance),
+            _amount_atom("WP_ROW", "银行已收企业未收 Σamount", company_received),
+            _amount_atom("WP_ROW", "银行已付企业未付 Σamount", company_paid),
+        ]),
+        ("reconciledStatement", round(reconciled_statement, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "对账单余额 statementBalance", statement_balance),
+            _amount_atom("WP_ROW", "企业已收银行未收 Σamount", bank_received),
+            _amount_atom("WP_ROW", "企业已付银行未付 Σamount", bank_paid),
+        ]),
+        ("diff", round(diff, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "调节后企业余额 reconciledBook", reconciled_book),
+            _amount_atom("WP_ROW", "调节后银行余额 reconciledStatement", reconciled_statement),
+        ]),
+    ]
+
+
 def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
     """D5-4 公允价值测算：``remainingDays``（🔴 ceil）/ ``discountInterest`` / ``fairValue``。
 
@@ -335,6 +547,10 @@ SPECS: dict[str, list[ChecklistSpec]] = {
         ChecklistSpec("D1", "D1-ecl-portfolio-rows", "D1-15 ECL 组合", "debtor", _compute_d1_ecl),
         ChecklistSpec("D1", "D1-writeoff-reversal-rows", "D1-16 转回核销 · 转回", "unitName", _compute_d1_reversal),
         ChecklistSpec("D1", "D1-writeoff-writeoff-rows", "D1-16 转回核销 · 核销", "unitName", _compute_d1_writeoff),
+        ChecklistSpec("D1", "D1-pledge-rows", "D1-12 质押检查", "drawer", _compute_d1_pledge),
+        # D1-memo-rows 是 {bankRows, commercialRows} 对象形状（非裸数组）、D1-entry-rows 要先按前端
+        # migrateLegacyRow 迁移旧行 ⇒ 都不走通用逐行 spec，见 checklist_aggregates._aggregate_d1_memo /
+        # _aggregate_d1_entry_balance（records() 按循环分派）。
     ],
     "D2": [
         ChecklistSpec("D2", "D2-ecl-single-rows", "D2-9 ECL 单项计提", "debtorName", _compute_d2_ecl_single),
@@ -352,6 +568,12 @@ SPECS: dict[str, list[ChecklistSpec]] = {
     ],
     "D6": [],  # D6-6 检查比例是聚合值，见 _aggregate_d6_ratio
     "D7": [],  # D7-3 借贷平衡 / D7-7 异常率是聚合值，见 _aggregate_d7_*
+    # E1 货币资金：检查表逐行派生值入值来源（2026-12-13）。只记页面真实算出并显示的值：E1-6 页面只有
+    # 逐行分类合计、没有表级合计 / 全表平衡判定 ⇒ 不记表级聚合（宁缺勿造）。挂钩见 linkage_e1。
+    "E1": [
+        ChecklistSpec("E1", "E1-cash-detail-rows", "E1-2 现金明细", "currency", _compute_e1_cash_detail),
+        ChecklistSpec("E1", "E1-reconciliation-rows", "E1-6 银行存款余额调节", "accountNo", _compute_e1_reconciliation),
+    ],
 }
 
 
@@ -415,6 +637,9 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
 
 
 from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 —— 伴生模块（行数门禁拆分）
+    _aggregate_d1_entry_balance,
+    _aggregate_d1_memo,
+    _aggregate_d1_pledge,
     _aggregate_d2_factoring,
     _aggregate_d2_migration,
     _aggregate_d2_pledge,
@@ -452,6 +677,9 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
             out.extend(_row_records(wp_id, spec, row, row_id, _row_label(row, spec.row_label_field, row_id)))
     if wp_code == "D1":
         out.extend(_aggregate_d1_sampling(wp_id, responses))
+        out.extend(_aggregate_d1_entry_balance(wp_id, responses))
+        out.extend(_aggregate_d1_memo(wp_id, responses))
+        out.extend(_aggregate_d1_pledge(wp_id, responses))
     elif wp_code == "D2":
         out.extend(_aggregate_d2_migration(wp_id, responses))
         out.extend(_aggregate_d2_pledge(wp_id, responses))
@@ -479,7 +707,7 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
     """``wp:{底稿}:{检查表条目}:`` 前缀（含聚合型条目）；linkage 用它清掉本次不再产生的旧键。"""
     items = [spec.item for spec in SPECS.get(wp_code, ())]
     if wp_code == "D1":
-        items.append("D1-sampling-vouching-rows")
+        items.extend(["D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows"])
     elif wp_code == "D2":
         items.extend(["D2-ecl-migration-matrix", "D2-pledge-rows", "D2-factoring-rows",
                       "D2-vc-current-rows", "D2-vc-post-rows"])

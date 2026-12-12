@@ -96,6 +96,20 @@ _IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
 _CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
 
 
+_IMPORT_STMT_RE = re.compile(r"""\bimport\s+(?:type\s+)?(?:\{[^}]*\}|[\w$]+|\*\s+as\s+\w+)(?:\s*,\s*\{[^}]*\})?"""
+                             r"""\s*from\s*['"][^'"]+['"]""", re.S)
+
+
+def _uses_only(text: str) -> str:
+    """找「用处」时剔注释与 import 语句：只 import 不调用、或只在注释里提到，都不算在用
+    （2026-12-13 E1 守卫变异实测：页面改成内联算式后 import 行还留着函数名，不剔就假绿；
+    剔掉后 D5 / D6 / D7 抓出 5 条引用已删 adjustmentTotals / 错用 calcChangeRate 的条目）。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"(?<![:'\"])//[^\n]*", "", text)
+    return _IMPORT_STMT_RE.sub("", text)
+
+
 def _norm(text: str) -> str:
     text = re.sub(r"\s+", "", text)
     for a, b in (("÷", "/"), ("−", "-"), ("＝", "="), ("（", "（")):
@@ -138,7 +152,7 @@ def _sheet_files(sheet: str) -> frozenset[Path]:
 
 def _used_in(sheet: str, symbol: str) -> bool:
     pat = re.compile(rf"\b{re.escape(symbol)}\b")
-    return any(pat.search(_read(f)) for f in _sheet_files(sheet) if f not in {s.resolve() for s in SHARED})
+    return any(pat.search(_uses_only(_read(f))) for f in _sheet_files(sheet) if f not in {s.resolve() for s in SHARED})
 
 
 def _definition_block(symbol: str) -> str:
