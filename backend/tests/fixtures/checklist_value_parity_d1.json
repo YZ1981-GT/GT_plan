@@ -1,0 +1,51 @@
+{
+  "generated_by": "vitest generateChecklistParityFixture",
+  "generated_at": "2026-12-12T10:38:14.819Z",
+  "D1-interest-rows": {
+    "parity-i1": {
+      "discountDays": 91,
+      "calculatedInterest": 8975.342465753425,
+      "difference": 975.3424657534251
+    },
+    "parity-i2": {
+      "discountDays": 92,
+      "calculatedInterest": 5041.095890410959,
+      "difference": -0.004109589041036088
+    },
+    "parity-i3-zero-days": {
+      "discountDays": 0,
+      "calculatedInterest": 0,
+      "difference": 0
+    },
+    "parity-i4-zero-rate": {
+      "discountDays": 305,
+      "calculatedInterest": 0,
+      "difference": 0
+    },
+    "parity-i5-missing-date": {
+      "discountDays": 0,
+      "calculatedInterest": 0,
+      "difference": -1000
+    }
+  },
+  "D1-ecl-individual-rows": {
+    "parity-eci1": {
+      "shouldProvision": 250000,
+      "difference": 50000
+    }
+  },
+  "D1-ecl-portfolio-rows": {
+    "parity-ecp1": {
+      "shouldProvision": 100000,
+      "difference": 20000
+    },
+    "parity-ecp2": {
+      "shouldProvision": 100000,
+      "difference": 0
+    },
+    "parity-ec-zero": {
+      "shouldProvision": 0,
+      "difference": 0
+    }
+  }
+}

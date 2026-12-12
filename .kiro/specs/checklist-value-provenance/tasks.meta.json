@@ -1,0 +1,254 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 现读 `useD1InterestCheck` / `useD1EclCheck`（或实际名）/ `useD1WriteoffCheck` / `useD1SamplingCheck` / D5-4 `useD5FairValue` / D6-6 `checkRatioSummary` 宿主，逐表核键名 / 字段名 / 公式 / 容差，修订 design §1 表": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741036
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070742581
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070796926
+      }
+    ],
+    "1.2 查共享库这些键在【测试】安徽的实际行结构（只读），确定样例行": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741093
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070797615
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070879435
+      }
+    ],
+    "2.1 `ChecklistSpec` + `SPECS` 注册表（D1 四表 / D5-4 / D6-6）+ `records()` 组记录（inputs 原子 / round 2 / 宁缺勿造）": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741136
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070882083
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071115381
+      }
+    ],
+    "2.2 `save()` 复用 `d2_value_sources.save`（identity `wp_checklist:{wp_code}`）": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741172
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071115421
+      }
+    ],
+    "3.1 `linkage_d1._save_provenance` 追加检查表 records + prune 前缀": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741220
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071119165
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071829196
+      }
+    ],
+    "3.2 `linkage_d5` / `linkage_d6` 同样追加": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741248
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071119137
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071829234
+      }
+    ],
+    "4.1 前端 vitest 用真函数生成 `checklist_value_parity_d1.json`（含 ÷365 边界）": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741285
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071836066
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071909026
+      }
+    ],
+    "4.2 后端 pytest：夹具逐值断言 + 组记录 / 落库 / prune / 幂等单测（SQLite）": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741316
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797071916924
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797072090560
+      }
+    ],
+    "4.3 磁盘变异 ≥5 组全红（÷360 / 删 CROSS_SHEET / 删 prune / 不 round / 假值）+ 阴性对照绿": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741345
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797072093629
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797072187823
+      }
+    ],
+    "4.4 回归：`tests/formula_hub/` 候选 vs HEAD 基线失败集合差集 = ∅；前端区域 vue-tsc 无新错": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741377
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797072190512
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797073898714
+      }
+    ],
+    "5.1 真库回滚事务：【测试】安徽跑 `link_d1`，检查键出现 + 与页面对账，回滚": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741411
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797073906991
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797073937448
+      }
+    ],
+    "5.2 用户放行后统一刷新 + 浏览器「数据链路 → 值来源」看到检查表键并下钻，0 console error": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741445
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797073945843
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074572046
+      }
+    ],
+    "6.1 INDEX.md / CATALOG.md 登记 + 两个一致性守卫": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741477
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074576134
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074696026
+      }
+    ],
+    "6.2 分离头 worktree + `push_version.py` 打版本推送": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070741518
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074703997
+      }
+    ],
+    "1. 现读前端权威实现，锁定移植清单": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797070879480
+      }
+    ],
+    "4. 对拍夹具与测试": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797073898783
+      }
+    ],
+    "5. 实测": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074572084
+      }
+    ]
+  }
+}

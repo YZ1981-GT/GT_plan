@@ -16,6 +16,7 @@ async def link_d6(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d2_value_sources, d6_adjudication
     from app.services.formula_hub import d6_linkage_parts as parts
+    from app.services.formula_hub import checklist_value_sources
     from app.services.formula_hub import detail_bringin
     from app.services.formula_hub.linkage_d2 import _write
     from app.services.formula_hub.linkage_d3 import prune_stale
@@ -59,6 +60,8 @@ async def link_d6(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D6")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d6_adjudication.DETAIL_ITEM, d6_adjudication.PROVISION_ITEM, parts.ADJ_ITEM), "D6")
+    await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D6")
     written_rows = {d6_adjudication.DETAIL_ITEM, d6_adjudication.PROVISION_ITEM} & set(seeded)
     return lc.result("D6", "linked" if written_rows else "unchanged", seeded, saved, seed_report=seed_report,
                      adjustments=adjustment_results, gap=d6_adjudication.gap_reason(model),

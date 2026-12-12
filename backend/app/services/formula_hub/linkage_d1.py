@@ -684,7 +684,10 @@ def _added_rows(before: Responses, after: Responses) -> int:
 
 
 async def _save_provenance(db, project_id, year, wp_id, responses, triggered_by) -> None:
-    """来源记录（四表 → 明细 → 审定表 ← 调整），见 :mod:`formula_hub.d1_value_sources`；失败不影响关联写入。"""
-    from app.services.formula_hub import d1_value_sources
+    """来源记录（四表 → 明细 → 审定表 ← 调整）+ 检查表计算过程，见 :mod:`formula_hub.d1_value_sources` /
+    :mod:`formula_hub.checklist_value_sources`；失败不影响关联写入。"""
+    from app.services.formula_hub import checklist_value_sources, d1_value_sources
 
     await d1_value_sources.save(db, project_id, year, wp_id, responses, triggered_by)
+    await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, responses, triggered_by, "D1")

@@ -1,0 +1,492 @@
+"""检查表计算过程入值来源库 — 共享模块（循环参数化，spec checklist-value-provenance）。
+
+检查表的派生值在前端全部是读时现算（recalcRow 不信任持久化值、派生字段不序列化），后端此前没有任何
+来源记录 ⇒ 公式管理「数据链路 / 值来源」回答不了「检查表里 8,975.34 是怎么算出来的」。本模块按与前端
+**同口径**（逐函数移植，见 design §1 现读结论）在关联刷新时重算派生值并组来源记录，键格式
+``wp:{wp_id}:{检查表条目}:{rowId}:{field}``；落库复用 :func:`d2_value_sources.save`（identity
+``wp_checklist:{wp_code}``），失败只记日志不影响关联写入（fail-open 同 D2）。
+
+口径铁律（改这里前先看前端权威实现与对拍夹具）：
+
+* D1-9 贴息：``discountDays = (到期日 − 贴现日) / 86400000``（**不取整**，可负；任一侧空/非法 → 0）、
+  ``calculatedInterest = 票面 × 贴现率 × 天数 / 365``（🔴 ÷365，非 360）、
+  ``difference = calculatedInterest − bookedInterest``；
+* D1-15 ECL：``shouldProvision = balance × lossRate``（可负）、``difference = should − actual``（F=D−E）；
+* D1-16 转回 / 核销：行级只记原始金额（差异是跨表比对，见 design §1.1）；
+* D1-13 抽凭：例外率 = 例外金额 / 核查金额合计（合计 0 → 不记，宁缺勿造）；容差读
+  ``D1-sampling-tolerable-rate``（默认 0.05）作 CROSS_SHEET 原子；
+* D5-4：``remainingDays = ceil((到期日 − 计量日) / 86400000)``（🔴 **ceil**，与 D1-9 不同）、
+  ``discountInterest = 票面 × 利率 × 天数 / 365``、``fairValue = 票面 − 贴现利息``；
+* D6-6：三分母口径（本期借方 / 本期贷方 / 期后结转分别用 D6-2 借方发生合计 / 贷方发生合计 / 期末审定合计），
+  分母 ≤ 0 ⇒ 该方向不记。
+
+派生值 round 2 位、比率 round 4 位；行缺字段 / 除零 ⇒ 该 field 不记（宁缺勿造）。合计行
+（``rowType == 'summary'`` 或 ``rowId == 'summary-total'``）跳过。
+"""
+from __future__ import annotations
+
+import json
+import logging
+import math
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from app.services.formula_hub.d2_value_sources import save as _d2_save
+from app.services.formula_push.js_compat import parse_num
+from app.services.formula_hub.value_provenance import wp_value_key
+
+logger = logging.getLogger(__name__)
+
+#: 与 d2_value_sources 同形：(value_key, value, inputs, label, rule)
+Record = tuple[str, float, list[dict[str, Any]], str, str]
+
+#: 派生金额 round 位数（与前端显示口径一致）
+ROUND_AMOUNT = 2
+#: 比率 round 位数
+ROUND_RATE = 4
+
+#: 检查表行 JSON 的合计行 rowId（D1-9 等 buildTotalRow）
+_SUMMARY_ROW_ID = "summary-total"
+
+
+# ── 行内日期差（与前端 ``new Date(s).getTime()`` 对齐） ─────────────────────────
+
+
+def _parse_date_ms(value: Any) -> float | None:
+    """``new Date(s).getTime()``：ISO 日期（YYYY-MM-DD 或带时间的 ISO 串）→ epoch ms；空 / 非法 → None。"""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        normalized = text.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(normalized)
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        # JS `new Date('YYYY-MM-DD')` 按 UTC 解析日期形式；带时间的 ISO 串按本地时区。
+        # 这里统一按 UTC，日期形式（审计底稿的实际输入）与 JS 完全一致。
+        dt = dt.replace(tzinfo=datetime.now().astimezone().tzinfo)
+    try:
+        return dt.timestamp() * 1000
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _date_diff_days(date_a: Any, date_b: Any) -> float | None:
+    """``(date_a − date_b) / 86400000``；任一侧空 / 非法 → None（调用方据此不记该派生值）。可为负。"""
+    a = _parse_date_ms(date_a)
+    b = _parse_date_ms(date_b)
+    if a is None or b is None:
+        return None
+    return (a - b) / 86400000.0
+
+
+def _atom(kind: str, key: str, value: Any, ref: str | None = None) -> dict[str, Any]:
+    return {"kind": kind, "key": str(key)[:500], "value": value, "source_ref": ref}
+
+
+def _amount_atom(kind: str, key: str, value: float, ref: str | None = None) -> dict[str, Any]:
+    return _atom(kind, key, round(float(value), ROUND_AMOUNT), ref)
+
+
+# ── 规格与注册表 ─────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class ChecklistSpec:
+    """一张检查表的行级重算规格。
+
+    * ``wp_code``：循环代号（"D1"），用于 prune 前缀与日志归因；
+    * ``item``：``checklist_responses.item_id``（行 JSON 所在条目）；
+    * ``label``：来源面板显示的表名；
+    * ``row_label_field``：行显示名取自哪个字段（缺失时退回 rowId）；
+    * ``compute``：``(row) -> [(field, value, inputs), …]``，口径见模块 docstring。
+    """
+
+    wp_code: str
+    item: str
+    label: str
+    row_label_field: str
+    compute: Callable[[Mapping[str, Any]], list[tuple[str, float, list[dict[str, Any]]]]]
+
+
+def _row_inputs(ref: Callable[[str], str | None], field: str, key: str, value: Any) -> dict[str, Any]:
+    """本表行内输入原子（kind=WP_ROW，source_ref 指向同表同格来源键 ⇒ 可逐级下钻）。"""
+    return _amount_atom("WP_ROW", key, parse_num(value), ref(field))
+
+
+def _compute_d1_interest(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-9 贴息测算：``discountDays`` / ``calculatedInterest`` / ``difference``。
+
+    权威实现 ``useD1FormulaEngine.calcDiscountDays`` / ``calcDiscountInterest`` / ``calcInterestDifference``
+    （页面走 useD1InterestCheck.recalcRow）。天数不取整（可负）；票面或利率为 0 时利息与差异都是 0，仍记
+    （那是「算了、结果是 0」而非算不出来）。
+    """
+    face_value = parse_num(row.get("faceValue"))
+    discount_rate = parse_num(row.get("discountRate"))
+    booked = parse_num(row.get("bookedInterest"))
+    days = _date_diff_days(row.get("maturityDate"), row.get("discountDate"))
+    if days is None:
+        days = 0.0  # 任一侧空/非法 → 0（前端 calcDiscountDays 同口径：整条链仍记，值为 0）
+    calculated = face_value * discount_rate * days / 365.0  # 🔴 ÷365（oo-writeback-template-parity R2）
+    difference = calculated - booked
+    return [
+        ("discountDays", round(days, ROUND_AMOUNT), [
+            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
+            _atom("WP_ROW", "贴现日 discountDate", row.get("discountDate")),
+        ]),
+        ("calculatedInterest", round(calculated, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
+            _amount_atom("WP_ROW", "贴现率 discountRate", discount_rate),
+            _amount_atom("WP_ROW", "贴息天数 discountDays", days),
+        ]),
+        ("difference", round(difference, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "应计贴现利息 calculatedInterest", calculated),
+            _amount_atom("WP_ROW", "账面贴现利息 bookedInterest", booked),
+        ]),
+    ]
+
+
+def _compute_d1_ecl(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-15 ECL（单项 / 组合两键共用）：``shouldProvision`` / ``difference``。
+
+    权威实现 ``useD1EclCalc.calculateShouldProvision`` / ``calculateDifference``（F=D−E，
+    oo-writeback-template-parity R2 后方向已按模板改）。结果可负（balance 为负时）。
+    """
+    balance = parse_num(row.get("balance"))
+    loss_rate = parse_num(row.get("lossRate"))
+    actual = parse_num(row.get("actualProvision"))
+    should = balance * loss_rate
+    difference = should - actual
+    return [
+        ("shouldProvision", round(should, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "账面余额 balance", balance),
+            _amount_atom("WP_ROW", "预期损失率 lossRate", loss_rate),
+        ]),
+        ("difference", round(difference, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "应计提 shouldProvision", should),
+            _amount_atom("WP_ROW", "期末坏账准备账面余额 actualProvision", actual),
+        ]),
+    ]
+
+
+def _compute_d1_reversal(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-16 转回区：行级两个原始金额（E / F）。
+
+    超原计提判定 ``isReversalExceedsProvision`` 与跨表差异都依赖对方表数据（D1-4 / ECL 合计），
+    本层只记本表行内可得的值；跨表勾稽由 linkage 层的来源链展开。
+    """
+    amount = parse_num(row.get("reversalAmount"))
+    prior = parse_num(row.get("priorProvisionAmount"))
+    return [
+        ("reversalAmount", round(amount, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "收回或转回金额 reversalAmount", amount)]),
+        ("priorProvisionAmount", round(prior, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "转回前累计已计提 priorProvisionAmount", prior)]),
+    ]
+
+
+def _compute_d1_writeoff(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-16 核销区：行级核销金额（C 列）。"""
+    amount = parse_num(row.get("writeoffAmount"))
+    return [
+        ("writeoffAmount", round(amount, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "核销金额 writeoffAmount", amount)]),
+    ]
+
+
+def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D5-4 公允价值测算：``remainingDays``（🔴 ceil）/ ``discountInterest`` / ``fairValue``。
+
+    权威实现 ``useD5FormulaEngine.calcRemainingDays``（ceil）/ ``calcDiscountInterest``（÷365）/
+    ``calcFairValue``（票面 − 贴现利息，K=J）。
+    """
+    face_value = parse_num(row.get("faceValue"))
+    discount_rate = parse_num(row.get("discountRate"))
+    raw_days = _date_diff_days(row.get("maturityDate"), row.get("measurementDate"))
+    if raw_days is None:
+        return []
+    days = math.ceil(raw_days)  # 🔴 D5-4 ceil，D1-9 不 ceil
+    interest = face_value * discount_rate * days / 365.0
+    fair_value = face_value - interest
+    return [
+        ("remainingDays", round(float(days), ROUND_AMOUNT), [
+            _atom("WP_ROW", "计量日 measurementDate", row.get("measurementDate")),
+            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
+        ]),
+        ("discountInterest", round(interest, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
+            _amount_atom("WP_ROW", "贴现率 discountRate", discount_rate),
+            _amount_atom("WP_ROW", "剩余天数 remainingDays", days),
+        ]),
+        ("fairValue", round(fair_value, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
+            _amount_atom("WP_ROW", "贴现利息 discountInterest", interest),
+        ]),
+    ]
+
+
+#: 逐行重算的规格表（按循环分组）。聚合型（D1-13 例外率、D6-6 检查比例）在 :func:`records` 里单独处理。
+SPECS: dict[str, list[ChecklistSpec]] = {
+    "D1": [
+        ChecklistSpec("D1", "D1-interest-rows", "D1-9 贴息测算", "noteType", _compute_d1_interest),
+        ChecklistSpec("D1", "D1-ecl-individual-rows", "D1-15 ECL 单项", "debtor", _compute_d1_ecl),
+        ChecklistSpec("D1", "D1-ecl-portfolio-rows", "D1-15 ECL 组合", "debtor", _compute_d1_ecl),
+        ChecklistSpec("D1", "D1-writeoff-reversal-rows", "D1-16 转回核销 · 转回", "unitName", _compute_d1_reversal),
+        ChecklistSpec("D1", "D1-writeoff-writeoff-rows", "D1-16 转回核销 · 核销", "unitName", _compute_d1_writeoff),
+    ],
+    "D5": [
+        ChecklistSpec("D5", "D5-4-rows", "D5-4 公允价值测算", "itemName", _compute_d5_fair_value),
+    ],
+    "D6": [],  # D6-6 检查比例是聚合值，见 _aggregate_d6_ratio
+}
+
+
+# ── 行数据读取 ───────────────────────────────────────────────────────────────
+
+
+def _rows_of(responses: Mapping[str, Mapping[str, Any] | str], item: str) -> list[dict[str, Any]]:
+    """读 ``checklist_responses`` 里条目的行 JSON。
+
+    兼容两种上游格式：
+    * D1 ``_read_responses``：``{item_id: {"remark": json_str, "conclusion": ..., "version": ...}}``
+    * D5/D6 ``_read_entries`` + comprehension：``{item_id: raw_json_str}``
+    """
+    raw = responses.get(item)
+    if isinstance(raw, Mapping):
+        remark = raw.get("remark")
+    elif isinstance(raw, str):
+        remark = raw
+    else:
+        return []
+    if not isinstance(remark, str) or not remark.strip():
+        return []
+    try:
+        parsed = json.loads(remark)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(parsed, list):
+        return []
+    return [r for r in parsed if isinstance(r, Mapping)]
+
+
+def _is_summary_row(row: Mapping[str, Any]) -> bool:
+    """合计行跳过（派生值由各行来源展开，合计是另一层聚合、不属本记录器）。"""
+    return row.get("rowType") == "summary" or row.get("rowId") == _SUMMARY_ROW_ID
+
+
+def _row_id(row: Mapping[str, Any]) -> str:
+    """行主键：各表命名不一（D1-9/D5-4 用 ``rowId``，D1-15/D1-16 用 ``id``），两个都试。"""
+    for field in ("rowId", "id"):
+        value = row.get(field)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _row_label(row: Mapping[str, Any], field: str, row_id: str) -> str:
+    value = row.get(field)
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return row_id
+
+
+# ── 组记录 ───────────────────────────────────────────────────────────────────
+
+
+def _row_records(wp_id: Any, spec: ChecklistSpec, row: Mapping[str, Any],
+                 row_id: str, label: str) -> list[Record]:
+    """按 spec 重算一行并组来源记录（compute 抛错 ⇒ 跳过该行，不让单行问题影响整表）。"""
+    try:
+        computed = spec.compute(row)
+    except Exception as exc:  # noqa: BLE001 —— 行结构演进 / 脏数据：跳过该行
+        logger.debug("检查表行重算失败 %s/%s: %s", spec.item, row_id, exc)
+        return []
+    out: list[Record] = []
+    for field, value, inputs in computed:
+        if not math.isfinite(value):  # 宁缺勿造：NaN / ±∞ 不记
+            continue
+        ref = [dict(inp) for inp in inputs]
+        for i, inp in enumerate(ref):
+            if inp.get("source_ref") is None:
+                # 行内输入原子指向同表同格来源键（该 field 若也入库则可下钻；不入库时只是标识）
+                ref[i]["source_ref"] = wp_value_key(wp_id, spec.item, row_id, field)
+        key = wp_value_key(wp_id, spec.item, row_id, field)
+        out.append((key, float(value), ref, f"{spec.label} · {label} · {field}",
+                    f"checklist_compute:{spec.item}"))
+    return out
+
+
+def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D1-13 抽凭例外率（三类各一条聚合记录）。
+
+    权威实现 ``useD1SamplingVouching`` 的 ``checkedAmountTotal`` / ``exceptionSummary`` +
+    ``d1InspectionFormulas.computeExceptionRate``：核查金额合计 = 三项 check 至少一项非空且非「不适用」
+    的行 Σ``amount``；例外率 = 例外金额 / 合计（合计 0 → 前端返 0，本层宁缺勿造 ⇒ 不记）。
+    容差读 ``D1-sampling-tolerable-rate``（默认 0.05）作 CROSS_SHEET 原子（超标判定口径）。
+    """
+    item = "D1-sampling-vouching-rows"
+    rows = _rows_of(responses, item)
+    if not rows:
+        return []
+    check_fields = ("existenceCheck", "accuracyCheck", "appropriatenessCheck")
+    checked_total = 0.0
+    exceptions = {"existence": 0.0, "accuracy": 0.0, "appropriateness": 0.0}
+    for row in rows:
+        checks = [row.get(f) for f in check_fields]
+        if not any(isinstance(c, str) and c.strip() and c.strip() != "不适用" for c in checks):
+            continue
+        amount = parse_num(row.get("amount"))
+        checked_total += amount
+        if row.get("existenceCheck") == "未核实":
+            exceptions["existence"] += amount
+        if row.get("accuracyCheck") == "金额不一致":
+            exceptions["accuracy"] += amount
+        if row.get("appropriatenessCheck") == "不恰当":
+            exceptions["appropriateness"] += amount
+    if checked_total == 0:
+        return []
+
+    tolerable_raw = responses.get("D1-sampling-tolerable-rate")
+    tolerable = 0.05
+    if isinstance(tolerable_raw, Mapping):
+        remark = tolerable_raw.get("remark")
+        if isinstance(remark, str) and remark.strip():
+            parsed = parse_num(remark)
+            if math.isfinite(parsed) and parsed != 0:
+                tolerable = parsed
+
+    labels = {"existence": "存在性例外", "accuracy": "准确性例外", "appropriateness": "记录恰当性例外"}
+    fields = {"existence": "existenceExceptionRate", "accuracy": "accuracyExceptionRate",
+              "appropriateness": "appropriatenessExceptionRate"}
+    out: list[Record] = []
+    for kind, exc_amount in exceptions.items():
+        rate = exc_amount / checked_total  # computeExceptionRate 同口径（分母已判非 0）
+        key = wp_value_key(wp_id, item, "_aggregate", fields[kind])
+        inputs = [
+            _amount_atom("WP_ROW", f"{labels[kind]}金额（Σamount）", exc_amount),
+            _amount_atom("WP_ROW", "核查金额合计 checkedAmountTotal", checked_total),
+            _atom("CROSS_SHEET", "可容忍误差率 tolerableErrorRate", tolerable,
+                  wp_value_key(wp_id, "D1-sampling-tolerable-rate")),
+        ]
+        out.append((key, round(rate, ROUND_RATE), inputs,
+                    f"D1-13 抽凭例外 · {labels[kind]} · {fields[kind]}",
+                    f"例外金额 ÷ 核查金额合计（容差 {tolerable}）"))
+    return out
+
+
+def _aggregate_d6_ratio(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D6-6 检查比例（三方向，分母按方向拆分）。
+
+    权威实现 ``useD6Inspection.checkRatioSummary``：本期借方分母 = D6-2 Σ``debitAmount``、本期贷方分母
+    = Σ``creditAmount``、期后结转分母 = Σ``endAudited``；检查金额取 D6-6 block1 借 / block1 贷 / block2 贷。
+    分母 ≤ 0 ⇒ 该方向不记（前端 ratio 记 0，本层宁缺勿造）。
+    """
+    d62 = _rows_of(responses, "D6-2-rows")
+    if not d62:
+        return []
+    denominators = {
+        "本期借方": sum(parse_num(r.get("debitAmount")) for r in d62),
+        "本期贷方": sum(parse_num(r.get("creditAmount")) for r in d62),
+        "期后结转": sum(parse_num(r.get("endAudited")) for r in d62),
+    }
+    block1 = _rows_of(responses, "D6-6-block1-rows")
+    block2 = _rows_of(responses, "D6-6-block2-rows")
+    checks = {
+        "本期借方": (sum(parse_num(r.get("debitAmount")) for r in block1), "D6-6-block1-rows", "debitAmount"),
+        "本期贷方": (sum(parse_num(r.get("creditAmount")) for r in block1), "D6-6-block1-rows", "creditAmount"),
+        "期后结转": (sum(parse_num(r.get("creditAmount")) for r in block2), "D6-6-block2-rows", "creditAmount"),
+    }
+    out: list[Record] = []
+    for direction, book_amount in denominators.items():
+        check_amount, item, field = checks[direction]
+        if book_amount <= 0:
+            continue  # 分母不可用 ⇒ 该方向不记
+        ratio = check_amount / book_amount
+        key = wp_value_key(wp_id, item, "_aggregate", f"ratio_{direction}")
+        inputs = [
+            _amount_atom("WP_ROW", f"检查金额 Σ{field}", check_amount),
+            _amount_atom("CROSS_SHEET", f"D6-2 账面金额（{direction}）", book_amount,
+                         wp_value_key(wp_id, "D6-2-rows", "_aggregate", field)),
+        ]
+        out.append((key, round(ratio, ROUND_RATE), inputs,
+                    f"D6-6 检查比例 · {direction}",
+                    f"检查金额 ÷ D6-2 {direction}账面金额"))
+    return out
+
+
+def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str) -> list[Record]:
+    """组一张底稿检查表的来源记录（逐行 + 聚合）；没有对应规格或没有数据 ⇒ []。
+
+    ``responses`` = ``{item_id: ChecklistResponse}``（linkage 手里已有的那份，不新增查询）。
+    """
+    out: list[Record] = []
+    for spec in SPECS.get(wp_code, ()):
+        row_id_cache: dict[str, str] = {}
+        for row in _rows_of(responses, spec.item):
+            if _is_summary_row(row):
+                continue
+            row_id = _row_id(row)
+            if not row_id:
+                continue  # 无主键 ⇒ 键不唯一，不记
+            out.extend(_row_records(wp_id, spec, row, row_id, _row_label(row, spec.row_label_field, row_id)))
+    if wp_code == "D1":
+        out.extend(_aggregate_d1_sampling(wp_id, responses))
+    elif wp_code == "D6":
+        out.extend(_aggregate_d6_ratio(wp_id, responses))
+    return out
+
+
+#: 本记录器拥有的键前缀（挂进各 linkage 的 prune 前缀表，见 design §2.2）
+def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
+    """``wp:{底稿}:{检查表条目}:`` 前缀（含聚合型条目）；linkage 用它清掉本次不再产生的旧键。"""
+    items = [spec.item for spec in SPECS.get(wp_code, ())]
+    if wp_code == "D1":
+        items.append("D1-sampling-vouching-rows")
+    elif wp_code == "D6":
+        items.extend(["D6-6-block1-rows", "D6-6-block2-rows"])
+    return [f"wp:{wp_id}:{item}:" for item in dict.fromkeys(items)]
+
+
+async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: list[Record],
+               triggered_by: uuid.UUID | None, wp_code: str) -> int:
+    """落库：复用 :func:`d2_value_sources.save`，定义身份改 ``wp_checklist:{wp_code}``。
+
+    失败只记日志（fail-open，来源记录不影响关联写入）。
+    """
+    return await _d2_save(
+        db, project_id, year, wp_id, records, triggered_by,
+        wp_code=wp_code, source_id=f"wp_checklist:{wp_code}",
+    )
+
+
+async def save_and_prune(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
+                         responses: Mapping[str, Mapping[str, Any]], triggered_by: uuid.UUID | None,
+                         wp_code: str) -> int:
+    """组记录 → 落库 → 清掉本底稿检查表条目下本次不再产生的旧键（供各 linkage 一行接入）。
+
+    落库与清理各自 fail-open；返回本次写入条数（0 表示无记录或写入失败）。
+    """
+    recs = records(wp_id, responses, wp_code)
+    if recs:
+        await save(db, project_id, year, wp_id, recs, triggered_by, wp_code)
+    await prune_stale(db, project_id, year, wp_id, {r[0] for r in recs}, wp_code)
+    return len(recs)
+
+
+async def prune_stale(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, keep: set[str],
+                      wp_code: str) -> int:
+    """删掉检查表条目（:func:`prune_prefixes`）下本次不再产生的来源键；失败只记日志。"""
+    from app.services.formula_hub.value_provenance import prune_wp_values
+
+    try:
+        async with db.begin_nested():
+            return await prune_wp_values(db, project_id, year, prune_prefixes(wp_id, wp_code), keep)
+    except Exception as exc:  # noqa: BLE001 —— 来源清理失败不影响关联写入
+        logger.warning("%s 检查表来源清理失败: %s", wp_code, exc)
+        return 0

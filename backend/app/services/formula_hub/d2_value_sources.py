@@ -188,13 +188,19 @@ def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_1122: Mapping[str, fl
 
 
 async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: list[Record],
-               triggered_by: uuid.UUID | None, *, wp_code: str = "D2") -> int:
-    """批量写入；失败只记日志（来源记录不影响关联）。"""
+               triggered_by: uuid.UUID | None, *, wp_code: str = "D2",
+               source_id: str | None = None) -> int:
+    """批量写入；失败只记日志（来源记录不影响关联）。
+
+    ``source_id``（spec checklist-value-provenance 2.2）：定义身份来源标识，缺省保持
+    ``wp_table_linkage:{wp_code}``；检查表记录器传 ``wp_checklist:{wp_code}`` 复用本函数。
+    """
     from app.services.formula_hub.value_provenance import _create_run, _existing, build_record, upsert_values
     from app.services.formula_provenance import definition_identity
 
     if not records:
         return 0
+    sid = source_id if source_id is not None else f"wp_table_linkage:{wp_code}"
     try:
         async with db.begin_nested():
             prior = await _existing(db, project_id, year, [r[0] for r in records])
@@ -203,7 +209,7 @@ async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, records: 
             built = [build_record(
                 key, key.rsplit(":", 1)[-1], value, inputs, prior.get(key), run_id=run_id, computed_by=triggered_by,
                 domain="wp", identity=definition_identity(
-                    version=1, layer="system", kind="wp_linkage", source_id=f"wp_table_linkage:{wp_code}",
+                    version=1, layer="system", kind="wp_linkage", source_id=sid,
                     snapshot={"wp_code": wp_code, "label": label, "rule": rule},
                 ),
             ) for key, value, inputs, label, rule in records]

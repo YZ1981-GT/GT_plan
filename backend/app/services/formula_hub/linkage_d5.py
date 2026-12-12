@@ -15,6 +15,7 @@ async def link_d5(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d2_value_sources, d5_adjudication
     from app.services.formula_hub import d5_linkage_parts as parts
+    from app.services.formula_hub import checklist_value_sources
     from app.services.formula_hub.linkage_d2 import _write
     from app.services.formula_hub.linkage_d3 import prune_stale
     from app.services.formula_push.engine import _read_entries
@@ -44,5 +45,7 @@ async def link_d5(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D5")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d5_adjudication.DETAIL_ITEM, parts.ADJ_ITEM), "D5")
+    await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D5")
     return lc.result("D5", "linked" if d5_adjudication.DETAIL_ITEM in seeded else "unchanged", seeded, saved,
                      seed_report=seed_report, adjustments=adjustment_results, gap=d5_adjudication.gap_reason(model))
