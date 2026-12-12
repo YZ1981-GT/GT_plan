@@ -227,6 +227,11 @@
         "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
         "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
         "timestamp": 1797074703997
+      },
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074853641
       }
     ],
     "1. 现读前端权威实现，锁定移植清单": [
@@ -248,6 +253,27 @@
         "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
         "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
         "timestamp": 1797074572084
+      }
+    ],
+    "6. 收尾": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074853680
+      }
+    ],
+    "3. 挂钩三个 linkage（D1 / D5 / D6）": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074857084
+      }
+    ],
+    "2. 后端共享模块 `formula_hub/checklist_value_sources.py`": [
+      {
+        "executionId": "48832e8e-b919-49eb-9772-0ac01c850d8e",
+        "chatSessionId": "sess_80176bcf-0082-4e48-8e8b-ab22675c0f1c",
+        "timestamp": 1797074857145
       }
     ]
   }
