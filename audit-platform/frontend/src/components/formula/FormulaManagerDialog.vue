@@ -2541,8 +2541,12 @@ async function onOpenContextChange([v]: readonly unknown[]) {
         // 「调用页带了具体 sheet 却定位不到」与「本就是工作簿级视图」是两种状态：
         // 前者必须显式告警，否则用户会把全册公式当成本页公式（D0-2 缺陷的观感来源）。
         if (props.sheetName) {
-          wpSheetLocateMiss.value = `未能在坐标目录中定位当前页「${props.sheetName}」，`
-            + `已退回 ${props.wpCode || '本底稿'} 全册视图 —— 下表不是本页公式，请核对页名或坐标目录。`
+          // 底稿目录页 / 程序表页本身没有公式坐标，退回全册是预期行为，不告警。
+          const indexPagePattern = /^[A-Z]\d+[A-Z]?$|目录|程序表/
+          if (!indexPagePattern.test(props.sheetName)) {
+            wpSheetLocateMiss.value = `未能在坐标目录中定位当前页「${props.sheetName}」，`
+              + `已退回 ${props.wpCode || '本底稿'} 全册视图 —— 下表不是本页公式，请核对页名或坐标目录。`
+          }
         }
         await nextTick()
         expandedKeys.value = [...new Set([...expandedKeys.value, 'workpaper'])]

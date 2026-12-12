@@ -397,3 +397,24 @@ def _event_stream_stays_out_of_shared_redis(monkeypatch):
 
     monkeypatch.setattr(EventBus, "_get_redis", _guarded_get)
     monkeypatch.setattr(EventBus, "_persist_raw_to_stream", _guarded_raw)
+
+
+# ─── EventBus debounce 缓冲的测试隔离（跑批卡死根因）──────────────────────────────────
+# event_bus 单例的 publish() 用「发起测试的 loop」排 debounce 定时器；pytest-asyncio 每测试
+# 一个 loop，测试结束后 loop 关闭而 _pending 里的 TimerHandle 还指着它 ⇒ 定时器触发时在死
+# loop 上 ensure_future(_dispatch)，处理器里 asyncpg 建新连接的 OverlappedFuture 永不完成，
+# 多文件按序跑批在事件发布处整段挂死（2026-12-05 cr_await 深栈实证）。每测试前后清缓冲。
+@pytest.fixture(autouse=True)
+def _event_bus_pending_isolated_between_tests():
+    from app.services.event_bus import event_bus
+
+    def _drain():
+        for entry in list(event_bus._pending.values()):
+            handle = entry.get("handle")
+            if handle is not None:
+                handle.cancel()
+        event_bus._pending.clear()
+
+    _drain()
+    yield
+    _drain()

@@ -234,7 +234,17 @@ async def run_refresh(
             skipped = isinstance(summary, dict) and summary.get("skipped") is True
             results[step].update(status="skipped" if skipped else "completed", summary=summary,
                                  reason=summary.get("reason") if skipped else None)
+        except RefreshBusy:
+            raise
         except Exception as exc:  # noqa: BLE001 —— 单步失败只记录并跳过依赖步
+            from app.services.formula_push.engine import FormulaPushLockTimeout
+
+            if isinstance(exc, FormulaPushLockTimeout):
+                # 🔴 锁忙是「稍后可重试」而非本步失败：吞成 partially_failed 会让耐久任务
+                # 报 succeeded、用户只看到一行推送失败，无从知道该重试（2026-12-12 实测）。
+                # 冒泡成 RefreshBusy ⇒ executor 按可重试收口。
+                logger.warning("统一刷新步骤遇公式推送锁忙 step=%s project=%s：%s", step, project_id, exc)
+                raise RefreshBusy(str(exc)) from exc
             logger.exception("统一刷新步骤失败 step=%s project=%s year=%s", step, project_id, year)
             failed.add(step)
             results[step].update(status="failed", error=f"{type(exc).__name__}：{str(exc)[:500]}")

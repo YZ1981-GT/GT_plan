@@ -14,7 +14,7 @@ from app.services.platform_job_registry import get_executor
 logger = logging.getLogger("platform_job_worker")
 WORKER_ID = f"{socket.gethostname()}:{os.getpid()}:{uuid4().hex[:8]}"
 POLL_SECONDS = 1.0
-LEASE_SECONDS = 300
+LEASE_SECONDS = 600
 
 
 async def _persist_progress(
@@ -50,19 +50,32 @@ async def _persist_progress(
 
 async def _heartbeat(claim: jobs.PlatformJobClaim, lost: asyncio.Event) -> None:
     interval = max(1.0, claim.lease_seconds / 3)
+    consecutive_failures = 0
     try:
         while not lost.is_set():
             await asyncio.sleep(interval)
-            async with async_session() as db:
-                renewed = await jobs.renew_lease(db, claim)
-                await db.commit()
-            if not renewed:
-                lost.set()
-                return
+            try:
+                async with async_session() as db:
+                    renewed = await jobs.renew_lease(db, claim)
+                    await db.commit()
+                if not renewed:
+                    lost.set()
+                    return
+                consecutive_failures = 0
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                consecutive_failures += 1
+                if consecutive_failures >= 3:
+                    logger.exception("platform job heartbeat failed 3 times, giving up job=%s", claim.job_id)
+                    lost.set()
+                    return
+                logger.warning("platform job heartbeat transient failure (%d/3) job=%s",
+                               consecutive_failures, claim.job_id)
     except asyncio.CancelledError:
         raise
     except Exception:
-        logger.exception("platform job heartbeat failed job=%s", claim.job_id)
+        logger.exception("platform job heartbeat fatal error job=%s", claim.job_id)
         lost.set()
 
 

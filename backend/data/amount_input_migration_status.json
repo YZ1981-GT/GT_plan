@@ -1,15 +1,15 @@
 {
-  "scanned_files": 1895,
+  "scanned_files": 1898,
   "totals": {
     "el_input_number": 3006,
     "el_input_number_with_formatter": 18,
-    "wp_amount_input": 1927
+    "wp_amount_input": 1921
   },
-  "column_classified_total": 3720,
+  "column_classified_total": 3714,
   "confirmed_violation": [
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 414,
+      "line": 450,
       "label": "期初未审",
       "full_label": "期初未审",
       "control": "el-input-number",
@@ -22,7 +22,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 420,
+      "line": 456,
       "label": "期初AJE",
       "full_label": "期初AJE",
       "control": "el-input-number",
@@ -35,7 +35,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 426,
+      "line": 462,
       "label": "期初RJE",
       "full_label": "期初RJE",
       "control": "el-input-number",
@@ -48,7 +48,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 432,
+      "line": 468,
       "label": "期初审定",
       "full_label": "期初审定",
       "control": "el-input-number",
@@ -61,7 +61,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 450,
+      "line": 486,
       "label": "借方发生",
       "full_label": "借方发生",
       "control": "el-input-number",
@@ -74,7 +74,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 456,
+      "line": 492,
       "label": "贷方发生",
       "full_label": "贷方发生",
       "control": "el-input-number",
@@ -87,7 +87,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 462,
+      "line": 498,
       "label": "期末余额",
       "full_label": "期末余额",
       "control": "el-input-number",
@@ -100,7 +100,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 476,
+      "line": 512,
       "label": "期末未审",
       "full_label": "期末未审",
       "control": "el-input-number",
@@ -113,7 +113,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 493,
+      "line": 529,
       "label": "期末AJE",
       "full_label": "期末AJE",
       "control": "el-input-number",
@@ -126,7 +126,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 499,
+      "line": 535,
       "label": "期末RJE",
       "full_label": "期末RJE",
       "control": "el-input-number",
@@ -139,7 +139,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 505,
+      "line": 541,
       "label": "期末审定",
       "full_label": "期末审定",
       "control": "el-input-number",
@@ -243,7 +243,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 94,
+      "line": 87,
       "label": "期初未审",
       "full_label": "期初未审",
       "control": "el-input-number",
@@ -256,7 +256,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 119,
+      "line": 102,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -269,7 +269,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 134,
+      "line": 117,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -282,7 +282,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 156,
+      "line": 139,
       "label": "期末未审",
       "full_label": "期末未审",
       "control": "el-input-number",
@@ -295,7 +295,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 177,
+      "line": 160,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -308,7 +308,7 @@
     },
     {
       "file": "d6/D6TabAdjudication.vue",
-      "line": 192,
+      "line": 175,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -334,7 +334,7 @@
     },
     {
       "file": "d7/D7TabAdjudication.vue",
-      "line": 104,
+      "line": 97,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -347,7 +347,7 @@
     },
     {
       "file": "d7/D7TabAdjudication.vue",
-      "line": 110,
+      "line": 103,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -360,7 +360,7 @@
     },
     {
       "file": "d7/D7TabAdjudication.vue",
-      "line": 123,
+      "line": 116,
       "label": "期末未审",
       "full_label": "期末未审",
       "control": "el-input-number",
@@ -373,7 +373,7 @@
     },
     {
       "file": "d7/D7TabAdjudication.vue",
-      "line": 135,
+      "line": 128,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -386,7 +386,7 @@
     },
     {
       "file": "d7/D7TabAdjudication.vue",
-      "line": 141,
+      "line": 134,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -10841,7 +10841,7 @@
     },
     {
       "file": "d1/D1TabDetailCustomer.vue",
-      "line": 596,
+      "line": 605,
       "label": "",
       "full_label": "",
       "control": "el-input-number",
@@ -10893,7 +10893,7 @@
     },
     {
       "file": "d1/D1TabEndorsementDetail.vue",
-      "line": 396,
+      "line": 412,
       "label": "col.label",
       "full_label": "col.label",
       "control": "el-input-number",
@@ -10919,7 +10919,7 @@
     },
     {
       "file": "d1/D1TabMemoReconciliation.vue",
-      "line": 695,
+      "line": 696,
       "label": "col.label",
       "full_label": "基本信息 / col.label",
       "control": "el-input-number",
@@ -10932,7 +10932,7 @@
     },
     {
       "file": "d1/D1TabMemoReconciliation.vue",
-      "line": 761,
+      "line": 762,
       "label": "col.label",
       "full_label": "流转 / col.label",
       "control": "el-input-number",
@@ -10945,7 +10945,7 @@
     },
     {
       "file": "d1/D1TabMemoReconciliation.vue",
-      "line": 824,
+      "line": 825,
       "label": "col.label",
       "full_label": "金额 / col.label",
       "control": "el-input-number",
@@ -10958,7 +10958,7 @@
     },
     {
       "file": "d1/D1TabMemoReconciliation.vue",
-      "line": 877,
+      "line": 878,
       "label": "col.label",
       "full_label": "审定 / col.label",
       "control": "el-input-number",
@@ -11062,7 +11062,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 441,
+      "line": 477,
       "label": "band.label",
       "full_label": "期初审定账龄 / band.label",
       "control": "el-input-number",
@@ -11075,7 +11075,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 485,
+      "line": 521,
       "label": "band.label",
       "full_label": "期末未审账龄 / band.label",
       "control": "el-input-number",
@@ -11088,7 +11088,7 @@
     },
     {
       "file": "d2/D2TabDetail.vue",
-      "line": 514,
+      "line": 550,
       "label": "band.label",
       "full_label": "期末审定账龄 / band.label",
       "control": "el-input-number",
@@ -13284,5 +13284,5 @@
       "batch": 3
     }
   ],
-  "ok_count": 2699
+  "ok_count": 2693
 }

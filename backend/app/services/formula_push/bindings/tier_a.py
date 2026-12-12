@@ -457,6 +457,19 @@ class TierAAnchorBinding:
             from app.services.formula_hub.d6_note_main import warnings as d6_warnings
 
             return d6_warnings(entries, self._last_tb_data)
+        if self.wp_code == "D5":
+            from app.services.formula_push.bindings.note_direct import code_note_rows
+            from app.services.formula_hub import d5_adjudication as d5_model
+
+            # D5 附注主表不推送（note_direct），但审定小计与试算表 1124 对不上时同样要告警
+            # （D3/D4 同型；2026-12-12 D5 实测：fill 行使小计 1,423,000 vs TB 500,000 差 923,000 无告警）
+            tb = self._last_tb_data
+            if tb is None:
+                return []
+            model = d5_model.totals_from_remarks(entries)
+            gap = d5_model.subtotal_tb_gap(
+                model, code_note_rows(self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl))
+            return [f"D5：{gap}，附注主表按试算表列示"] if gap else []
         if self.wp_code != "D1":
             return []
         from app.services.formula_hub.d1_disclosure_extract import disclosure_warnings, provision_gap

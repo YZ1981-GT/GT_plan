@@ -328,17 +328,17 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D4-7 月度毛利
         "D4-7": [
             ("毛利率", "(收入 − 成本) ÷ 收入", "计算",
-             "月度毛利率（calcGrossMarginRate）", "useD4FormulaEngine"),
+             "月度毛利率（行内 marginMonths = revenue === 0 ? 0 : (revenue - cost) / revenue）", "D4TabMarginMonthly"),
         ],
         # D4-8 产品毛利
         "D4-8": [
             ("毛利率", "(收入 − 成本) ÷ 收入", "计算",
-             "产品毛利率（calcGrossMarginRate），产品收入取自 D4-2", "useD4FormulaEngine"),
+             "产品毛利率（行内 cur_margin = cur_revenue === 0 ? 0 : cur_profit / cur_revenue）", "D4TabProductMargin"),
         ],
         # D4-9 客户结构
         "D4-9": [
             ("客户占比", "本客户审定金额 ÷ 客户审定总额 × 100%", "计算",
-             "按审定金额降序 Top 排名占比（calcProportion / customerStructureData）",
+             "按审定金额降序 Top 排名占比（行内 proportion = amount / total）",
              "useD4CrossSheet"),
         ],
         # D4-10 重要客户销售价格分析
@@ -361,31 +361,27 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D4-12 合同检查
         "D4-12": [
             ("覆盖率", "已检查金额 ÷ 收入合计 × 100%", "计算",
-             "合同检查覆盖率（calcCoverageRate）", "useD4FormulaEngine"),
+             "合同检查覆盖率（行内 checked_amt / revenue_total）", "D4TabContract"),
         ],
         # D4-14 收入发生检查
         "D4-14": [
             ("异常率", "异常笔数 ÷ 已检查笔数 × 100%", "计算",
-             "发生检查异常率（calcAnomalyRate）", "useD4FormulaEngine"),
+             "发生检查异常率（行内 anomaly_cnt / total_checked）", "D4TabVoucherCheck"),
         ],
-        # D4-15 收入发生检查
+        # D4-15 收入完整性检查
         "D4-15": [
             ("异常率", "异常笔数 ÷ 已检查笔数 × 100%", "计算",
-             "发生检查异常率（calcAnomalyRate）", "useD4FormulaEngine"),
+             "完整性检查异常率（行内 anomaly_cnt / total_checked）", "D4TabCompleteness"),
         ],
-        # D4-17 截止测试
+        # D4-17 截止测试（前向）
         "D4-17": [
             ("跨期判定", "凭证日期与参考日期分居资产负债表日两侧 → 跨期", "logic_check",
-             "收入截止测试跨期判定（isCrossPeriod）", "useD4FormulaEngine"),
-            ("跨期天数", "|凭证日期 − 参考日期|", "计算",
-             "截止测试跨期天数（calcCrossPeriodDays）", "useD4FormulaEngine"),
+             "收入截止测试跨期判定（isCrossPeriodForward）", "useD4FormulaEngine"),
         ],
-        # D4-18 截止测试
+        # D4-18 截止测试（后向）
         "D4-18": [
             ("跨期判定", "凭证日期与参考日期分居资产负债表日两侧 → 跨期", "logic_check",
-             "收入截止测试跨期判定（isCrossPeriod）", "useD4FormulaEngine"),
-            ("跨期天数", "|凭证日期 − 参考日期|", "计算",
-             "截止测试跨期天数（calcCrossPeriodDays）", "useD4FormulaEngine"),
+             "收入截止测试跨期判定（isCrossPeriodBackward）", "useD4FormulaEngine"),
         ],
         # D4-21 关联方价格分析
         "D4-21": [
@@ -398,9 +394,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("关联方客户数", "COUNT(是否为关联方 = '是')", "计算",
              "关联方客户计数（relatedCount，逐客户 fields.isRelated 聚合）", "useD4CustomerDetail"),
             ("字段完成度", "已填字段数 ÷ (客户数 × 检查字段数) × 100%", "计算",
-             "信息完整度（completionRate，占比语义 calcProportion）", "useD4CustomerDetail / useD4FormulaEngine"),
-            ("IPO/舞弊组可见性", "business_category 含 ipo/listed/neeq/restructuring/fraud_risk", "logic_check",
-             "IPO/舞弊组一级 Tab 可见性（isIpoGroupVisible）", "useD4FormulaEngine"),
+             "信息完整度（completionRate，行内占比计算）", "useD4CustomerDetail"),
         ],
         # D4-30 客户访谈记录汇总表（转置矩阵：行=访谈维度，列=客户，含自定义维度）
         "D4-30": [
@@ -414,11 +408,46 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         ],
         "D4-32": [
             ("资金回流可疑判定", "同一对手入/出金额差异<10% ∧ 间隔<30天 → 可疑", "logic_check",
-             "资金回流识别（isSuspiciousFundFlow），空/零金额→不可疑保持未知", "useD4FormulaEngine"),
+             "资金回流识别（行内 diff_ratio < threshold && days_diff < 30）", "D4TabFundFlow"),
             ("异常交易笔数", "COUNT(是否发现异常交易 = '是')", "计算",
-             "异常流水计数（anomalyCount，逐行 hasAnomaly 聚合；'否'/空非异常）", "useD4FormulaEngine"),
+             "异常流水计数（anomaly_count，逐行 has_anomaly 聚合）", "D4TabFundFlow"),
+        ],
+        # D4-5 会计政策检查（审定金额展示 + 收入确认要点评价）
+        "D4-5": [
+            ("审定数", "未审 + AJE + RJE", "计算",
+             "从审定表取数展示（calcAuditedAmount）", "useD4FormulaEngine"),
+        ],
+        # D4-16 出口收入核对（金额变动分析）
+        "D4-16": [
+            ("变动额", "本期 − 上期", "计算",
+             "出口收入变动（calcChangeAmount）", "useD4FormulaEngine"),
+        ],
+        # D4-19 折扣折让检查
+        "D4-19": [
+            ("折扣率", "折扣金额 ÷ 收入金额", "计算",
+             "折扣折让检查（calcDiscountRate）", "useD4FormulaEngine"),
+        ],
+        # D4-23 发票比较分析
+        "D4-23": [
+            ("收入金额解析", "数值解析（parseNum）", "计算",
+             "发票与收入金额比较（parseNum 展示用）", "useD4FormulaEngine"),
+        ],
+        # D4-34 其他业务收入合同测算
+        "D4-34": [
+            ("变动额", "本期 − 上期", "计算",
+             "其他收入合同变动（calcChangeAmount）", "useD4FormulaEngine"),
+        ],
+        # D4-35 其他业务收入检查
+        "D4-35": [
             ("异常率", "异常笔数 ÷ 已检查笔数 × 100%", "计算",
-             "资金流水异常率（calcAnomalyRate，已检查=0→0）", "useD4FormulaEngine"),
+             "其他收入检查异常率（calcAnomalyRate）", "useD4FormulaEngine"),
+            ("覆盖率", "已检查金额 ÷ 收入合计 × 100%", "计算",
+             "其他收入检查覆盖率（calcCoverageRate）", "useD4FormulaEngine"),
+        ],
+        # D4-36 其他业务收入截止测试
+        "D4-36": [
+            ("跨期判定", "凭证日期与参考日期分居资产负债表日两侧 → 跨期", "logic_check",
+             "其他收入截止测试（isCrossPeriodForward / isCrossPeriodBackward）", "useD4FormulaEngine"),
         ],
         # D4-33 其他业务毛利
         "D4-33": [
@@ -444,17 +473,17 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D5-1 审定表
         "D5-1": [
             ("审定数", "未审 + 账项调整(AJE) + 重分类调整(RJE)", "计算",
-             "各行审定金额（calcAuditedAmount）", "useD5FormulaEngine"),
+             "各行审定金额（读时现算，审定表 composable 内联）", "useD5Adjudication"),
             ("按类别从 D5-2 聚合", "按类别(应收票据/应收账款) SUM(D5-2 期末审定/期初审定)", "取数",
              "审定表分类取数（categoryAggregation）", "useD5CrossSheet"),
             ("OCI 公允价值变动", "小计(票面) − D5-4 公允价值合计", "取数",
              "从 D5-4 公允价值测算取数（ociChange）", "useD5CrossSheet"),
             ("公允价值合计", "小计 − 减:OCI 公允价值变动", "计算",
-             "D5 特殊审定表结构（calcFvTotal）", "useD5FormulaEngine"),
+             "D5 特殊审定表结构（审定表 composable 内联）", "useD5Adjudication"),
             ("变动额", "期末审定 − 期初审定", "计算",
              "本期变动额（calcChangeAmount）", "useD5FormulaEngine"),
             ("变动率", "(期末审定 − 期初审定) ÷ 期初审定", "计算",
-             "期初=0 特殊处理（calcChangeRate）；|变动率|>30% 高亮（isChangeRateExceeding）",
+             "期初=0 特殊处理；|变动率|>30% 高亮（isChangeRateExceeding）",
              "useD5FormulaEngine"),
         ],
         # D5-2 明细表
@@ -468,7 +497,8 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("期末审定余额(O)", "期末未审(L) + 账项调整(M) + 重分类调整(N)", "计算",
              "D5-2 明细 O 列（calcEndAudited）", "useD5FormulaEngine"),
             ("ECL 阶段参考规则", "违约或逾期>90天→阶段三；逾期>30天→阶段二；否则阶段一（人工判定参考，不自动改数）", "logic_check",
-             "信用风险显著增加判定规则（suggestEclStage，编制参考；D5-2 无逾期天数字段，eclStage 由编制人按规则手选）",
+             "信用风险显著增加判定参考规则（suggest_ecl_stage 纯函数存在，D5-2 无逾期天数字段，ecl_stage 由编制人手选；"
+             "G2/K1 循环通过 suggest_ecl_stage_from_aging 按账龄自动建议）",
              "useD5FormulaEngine"),
         ],
         # D5-3 调整分录
@@ -512,13 +542,15 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D6-1 审定表（三区块：原值/坏账准备/净值）
         "D6-1": [
             ("期末未审(借方科目)", "期初审定 + 借方发生 − 贷方发生", "计算",
-             "借方科目期末未审（calcEndUnadjustedDebit）", "useD6FormulaEngine"),
+             "借方科目期末未审（审定表 composable 读时现算）", "useD6Adjudication"),
             ("审定数", "未审 + 账项调整(AJE) + 重分类调整(RJE)", "计算",
-             "各审定列（calcAuditedAmount / calcEndAudited）", "useD6FormulaEngine"),
+             "各审定列（审定表 composable 读时现算）", "useD6Adjudication"),
             ("净值", "合同资产原值 − 坏账准备", "计算",
-             "三区块逐行净值联动（calcNetValue / netValueRows）", "useD6FormulaEngine / useD6CrossSheet"),
+             "三区块逐行净值联动（netValueRows）", "useD6CrossSheet"),
             ("区块合计", "小计 − 减:列示于其他非流动资产的合同资产", "计算",
-             "各区块合计行（calcBlockTotal）", "useD6FormulaEngine"),
+             "各区块合计行（calcSubtotal 在 D6-1 闭包内 + 行内扣减）", "D6TabAdjudication"),
+            ("变动额", "期末审定 − 期初审定", "计算",
+             "本期变动额（calcChangeAmount）", "useD6FormulaEngine"),
             ("原值从 D6-2 聚合", "按合同类型 SUM(D6-2 期末审定/期初审定)", "取数",
              "原值区块取数（originalValueAggregation）", "useD6CrossSheet"),
             ("坏账准备从 D6-3 聚合", "按分类 SUM(D6-3 期末审定/期初审定)", "取数",
@@ -616,11 +648,11 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D7-1 审定表（按性质 + 按账龄 双区块）
         "D7-1": [
             ("审定数", "未审 + 账项调整(AJE) + 重分类调整(RJE)", "计算",
-             "各行审定金额（calcAuditedAmount）", "useD7FormulaEngine"),
+             "各行审定金额（审定表 composable 读时现算）", "useD7Adjudication"),
             ("小计", "Σ 明细行", "计算",
              "各区块小计（calcSubtotal）", "useD7FormulaEngine"),
             ("合同负债合计", "小计 − 计入其他非流动负债的合同负债", "计算",
-             "按性质区块合计（calcContractLiabilityTotal）", "useD7FormulaEngine"),
+             "按性质区块合计（审定表 composable 内联扣减）", "useD7Adjudication"),
             ("变动额", "期末审定 − 期初审定", "计算",
              "本期变动额（calcChangeAmount）", "useD7FormulaEngine"),
             ("变动率", "(期末审定 − 期初审定) ÷ 期初审定", "计算",
@@ -631,7 +663,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("按账龄从 D7-2 聚合", "按项目账龄段 SUM(D7-2 审定账龄)", "取数",
              "按账龄分类区块取数（aggregateAgingByKeys，segment-driven）", "useD7CrossSheet"),
             ("调整按性质/账龄双分组", "D7-3 调整分录按性质与账龄段双分组累加 AJE/RJE", "取数",
-             "调整数派生（adjustmentTotals.byNature / byAging）", "useD7CrossSheet"),
+             "调整数派生（adjustmentTotals 对象的 nature/aging 属性）", "useD7CrossSheet"),
             ("试算平衡表数核对", "按账龄合计 − 试算平衡表数(2205)", "logic_check",
              "审定合计与 TB 合同负债(2205)核对（trialBalanceDiff）", "useD7Adjudication"),
             ("性质合计 ↔ 账龄合计交叉验证", "按性质合计 − 按账龄合计", "logic_check",
@@ -708,3 +740,39 @@ D3_NO_COMPUTATION_SHEETS: dict[str, str] = {
 
 #: 与另一张表共用同一组条目的表（守卫按此认定覆盖）
 D3_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
+
+# ── D4 ───────────────────────────────────────────────────────────────────────
+D4_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "D4A": "审计程序表：只记录程序执行状态与结论",
+    "D4-6": "重要指标分析：后端 d4_analysis_follow 自动写种子，页面只展示",
+    "D4-13": "ERP 系统核对：逐行核对记录，无聚合公式",
+    "D4-20": "销售退货检查：检查记录，无聚合公式",
+    "D4-22A": "IPO 审计程序表：只记录程序执行状态与结论",
+    "D4-22": "IPO 重要指标分析：展示表，无独立公式",
+    "D4-24": "第三方回款检查：检查记录，无聚合公式",
+    "D4-25": "经销商检查：检查记录，无聚合公式",
+    "D4-26": "境外销售收入检查：检查记录，无聚合公式",
+    "D4-27": "未披露关联方识别：识别记录，无聚合公式",
+    "D4-28": "客户信息核查清单：清单类，无聚合公式",
+    "D4-31T": "访谈记录模板：示例模板，无数据",
+}
+D4_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
+
+# ── D5 ───────────────────────────────────────────────────────────────────────
+D5_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "D5A": "审计程序表：只记录程序执行状态与结论",
+}
+D5_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
+
+# ── D6 ───────────────────────────────────────────────────────────────────────
+D6_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "D6A": "实质性程序表：只记录程序执行状态与结论",
+    "D6-7": "减值准备会计政策检查：问卷式段落评价，无数值公式",
+}
+D6_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
+
+# ── D7 ───────────────────────────────────────────────────────────────────────
+D7_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "D7A": "审计程序表：只记录程序执行状态与结论",
+}
+D7_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}

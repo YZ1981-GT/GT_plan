@@ -48,6 +48,36 @@ from tests.formula_hub.test_formula_hub_endpoint_authz import (
     stub,
 )
 
+
+@pytest.fixture(autouse=True)
+def _skip_without_pg():
+    """PG 可达性预检（autouse fixture 不跨文件继承，r2 需独立声明）。
+
+    逻辑与 authz 文件的 `_skip_without_pg` 相同：在 test function 层面同步试连，
+    连不上 ⇒ skip（避免 pg_tx_session 在 TestClient portal 内 skip 变 CancelledError）。
+    """
+    from tests.formula_hub._pg_harness import database_url, is_postgres_url, pg_required, redact
+
+    url = database_url()
+    if not is_postgres_url(url):
+        if pg_required():
+            pytest.fail(f"GT_REQUIRE_PG=1 但 DATABASE_URL 不是 PostgreSQL：{redact(url)}", pytrace=False)
+        pytest.skip("鉴权测试需要 PostgreSQL（DATABASE_URL 未指向 PG）")
+
+    from sqlalchemy import create_engine, text as sa_text
+    from sqlalchemy.engine import make_url
+
+    sync_url = str(make_url(url).set(drivername="postgresql+psycopg2"))
+    try:
+        eng = create_engine(sync_url, pool_pre_ping=True)
+        with eng.connect() as conn:
+            conn.execute(sa_text("SELECT 1"))
+        eng.dispose()
+    except Exception as exc:  # noqa: BLE001
+        if pg_required():
+            pytest.fail(f"GT_REQUIRE_PG=1 但连不上 PG：{type(exc).__name__}: {exc}", pytrace=False)
+        pytest.skip(f"PG 库不可达（{type(exc).__name__}），跳过鉴权测试")
+
 YEAR = 2025
 _PERM = "app.deps.assert_project_permission"
 _ACCESS = "app.deps.require_project_access.<locals>.dependency"

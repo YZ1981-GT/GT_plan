@@ -202,11 +202,36 @@ export function useD5Disclosure(options: UseD5DisclosureOptions) {
 
   const impairmentRows = ref<ImpairmentRow[]>([])
 
+  function _recalcImpairmentEndBalances(rows: ImpairmentRow[]): boolean {
+    let changed = false
+    for (const row of rows) {
+      const calculated = calcImpairmentEnd(
+        parseNum(row.priorEnd),
+        parseNum(row.provision),
+        parseNum(row.reversal),
+        parseNum(row.writeOff),
+      )
+      if (row.endBalance !== calculated) {
+        row.endBalance = calculated
+        changed = true
+      }
+    }
+    return changed
+  }
+
   // 从 allResponses 加载减值行 JSON
   watch(
     () => allResponses.value.get(ITEM_IMPAIRMENT_ROWS)?.remark,
     (jsonStr) => {
       impairmentRows.value = safeParseImpairmentRows(jsonStr)
+      // 🔴 加载即补算：外部写入（API/统一刷新/他人保存）的行可能 endBalance 为 0/陈旧，
+      //    而下面的 deep watch 只在「值发生变更」时触发——加载后首次赋值虽会进入 watch，
+      //    但若写入方已把 endBalance 算对则不触发保存，页面显示与落库口径可能长期不一致
+      //    （2026-12-12 D5 实测：fill 行 endBalance=0，附注页「期末」列显示 '-'，
+      //    须用户碰任一单元格才补算）。加载时主动补算并落库，保证打开即所见即所存。
+      if (!isReadonly.value && _recalcImpairmentEndBalances(impairmentRows.value)) {
+        _persistImpairmentRows()
+      }
     },
     { immediate: true },
   )
@@ -215,20 +240,7 @@ export function useD5Disclosure(options: UseD5DisclosureOptions) {
   watch(
     impairmentRows,
     (rows) => {
-      let changed = false
-      for (const row of rows) {
-        const calculated = calcImpairmentEnd(
-          parseNum(row.priorEnd),
-          parseNum(row.provision),
-          parseNum(row.reversal),
-          parseNum(row.writeOff),
-        )
-        if (row.endBalance !== calculated) {
-          row.endBalance = calculated
-          changed = true
-        }
-      }
-      if (changed) {
+      if (_recalcImpairmentEndBalances(rows)) {
         // 触发保存
         _persistImpairmentRows()
       }

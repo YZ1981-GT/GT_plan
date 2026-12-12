@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import logging
+import os
 import uuid
 import weakref
 from collections.abc import Iterable, Mapping
@@ -32,6 +33,7 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
+import sqlalchemy.exc as sqlalchemy_exc
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.formula_push_models import FormulaPushRun, FormulaPushState
@@ -104,6 +106,20 @@ class PushActionError(ValueError):
     """用户操作不合法（采用 / 锁定的目标不存在、策略不允许等；路由转 400）。"""
 
 
+class FormulaPushLockTimeout(RuntimeError):
+    """拿不到本项目公式推送咨询锁（等待超过 ``ADVISORY_LOCK_TIMEOUT_MS``）。
+
+    🔴 与「任务跑太久」区分开：这是**可重试**的忙，不是失败。耐久任务侧应把它当
+    ``retryable`` 处理，而不是让 worker 白等满一整个租约周期（300s）后被
+    ``_settle_exhausted`` 判成「租约过期且重试次数已耗尽」（2026-12-12 实测缺陷）。
+    """
+
+
+#: 咨询锁等待上限（毫秒）。取 120s：远小于 platform_jobs 的 LEASE_SECONDS=300，
+#: 保证「锁忙」在租约到期前就抛出可识别错误；又足够容纳一次正常的长推送。
+ADVISORY_LOCK_TIMEOUT_MS = int(os.getenv("GT_FORMULA_PUSH_LOCK_TIMEOUT_MS", "120000"))
+
+
 # ── 规则 / 并发 / 年度 ────────────────────────────────────────────────────────
 
 def _binding_specs() -> dict[str, BindingSpec]:
@@ -150,13 +166,42 @@ def _dialect(db) -> str:
 
 
 async def _advisory_lock(db, project_id: UUID, year: int) -> None:
-    """跨进程串行：PG 咨询锁；SQLite 跳过。"""
+    """跨进程串行：PG 咨询锁；SQLite 跳过。
+
+    🔴 ``pg_advisory_xact_lock`` 是**阻塞式**的，无上限等待会让调用方白跑满一整个
+    platform_jobs 租约周期（LEASE_SECONDS=300）才被 ``_settle_exhausted`` 判死——
+    2026-12-12 实测：统一刷新 job 2e490fac 卡在 push_formulas 整 300.17s 后
+    以「worker 租约过期且重试次数已耗尽」失败，原样重试 8s 就成功（前一次 push
+    的事务尚未释放锁）。故这里必须自带等待上限：
+      - ``lock_timeout``：PG 侧等待上限（``ADVISORY_LOCK_TIMEOUT_MS``，默认 120s），
+        超时报 55P03 ⇒ 抛 ``FormulaPushLockTimeout``，调用方可按「稍后重试」处理，
+        而不是把任务拖到租约超时。
+    """
     if _dialect(db) != "postgresql":
         return
     await db.execute(
-        sa.text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-        {"k": f"formula_push:{project_id}:{year}"},
+        sa.text("SELECT set_config('lock_timeout', :timeout_ms, true)"),
+        {"timeout_ms": str(int(ADVISORY_LOCK_TIMEOUT_MS))},
     )
+    try:
+        await db.execute(
+            sa.text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": f"formula_push:{project_id}:{year}"},
+        )
+    except sqlalchemy_exc.DBAPIError as exc:
+        orig = getattr(exc, "orig", None)
+        if getattr(orig, "sqlstate", None) == "55P03" or "lock timeout" in str(exc).lower():
+            raise FormulaPushLockTimeout(
+                f"公式推送锁忙（等待超过 {ADVISORY_LOCK_TIMEOUT_MS}ms）："
+                "另有推送/刷新正在写本项目，请稍后重试"
+            ) from exc
+        raise
+    finally:
+        # 还原为会话默认（true = 只作用当前事务，事务结束即失效；此处显式复位以便复用连接）
+        try:
+            await db.execute(sa.text("SELECT set_config('lock_timeout', '0', true)"))
+        except Exception:  # noqa: BLE001 - 复位失败不影响主流程
+            pass
 
 
 async def _project_audit_year(db, project_id: UUID) -> tuple[bool, int | None]:

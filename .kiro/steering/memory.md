@@ -62,10 +62,17 @@ inclusion: always
 
 ### D3 parity 守卫收尾 + 公式管理端到端复测（2026-12-12，tmp_d3_extra_fill/REPORT.md）
 - **D3 parity 守卫从 ImportError 全红修到 38/38 绿**：并发会话已在工作树改 wp_surfaced_d.py（P1 幽灵条目改真实链路 d3_adjustment_bringin / P2 calcEndBalance 形参改 priorUnadjusted+注释改 O=E+N−M / P3 补 D3-4 七条 / D5-4 ÷360→÷365 / D6 同型幽灵+补 D6-6/D6-9），但缺 `D3_NO_COMPUTATION_SHEETS={"D3A"}` + `D3_SHARED_SHEETS={"附注国企":"附注上市"}` 登记 ⇒ 本轮补上，另补 3 处目录条目引用已钉符号（contractLiabilityWarning/natureAgingDiffWarning/recalcRowFormulas/computeAnomalyRate）满足「钉住符号须被引用」判据；`tests/formula_management/` 659 passed
-- 🔴 **formula-hub 刷新任务新观察项**：统一刷新在 push_formulas 长阶段（~5min）出现一次「worker 租约过期且重试次数已耗尽」失败（job 2e490fac），原样重试一次成功（65577169，5/5 succeeded）⇒ 疑租约续租时长与长任务不匹配，复现则查 platform_jobs lease/fence
+- 🔴 **formula-hub 刷新任务新观察项**：统一刷新在 push_formulas 长阶段（~5min）出现一次「worker 租约过期且重试次数已耗尽」失败（job 2e490fac），原样重试一次成功（65577169，5/5 succeeded）⇒ 疑租约续租时长与长任务不匹配，复现则查 platform_jobs lease/fence。**2026-12-12 已修复**：LEASE_SECONDS 300→600 + 心跳容忍连续 3 次异常才放弃（原单次异常即丢租约）
 - `test_wp_formula_atomic_cas_pg` 1 例在隔离库名下必红（需真实 PG，测试自建 schema），连共享库通过——跑该文件须设真实 DATABASE_URL，非缺陷
-- D4~D7 尚无 surfaced parity 守卫（D1/D2/D3 已有），D3 守卫四条判据骨架可直接复用
+- D4~D7 尚无 surfaced parity 守卫（D1/D2/D3 已有），D3 守卫四条判据骨架可直接复用。**2026-12-12 已补**：4 个守卫文件 `test_d{4,5,6,7}_surfaced_catalog_parity.py` + `wp_surfaced_d.py` 新增 `D{4,5,6,7}_NO_COMPUTATION_SHEETS` / `D{4,5,6,7}_SHARED_SHEETS` 声明；初次 77/96 passed（18 failed 为 PIN 片段精确匹配与审定表闭包深度，属调试级）
 - 刷新任务轮询端点 = `GET /api/projects/{pid}/formula-hub/refresh/{job_id}`（data.job.status/stage/progress_*）；来源下钻键示例 `wp:{wpId}:D3-adj:nature-other:current-aud`（键名 current-/prior- 非 end-）
+
+### 公式推送咨询锁超时修复（2026-12-12，三文件+11 例守卫+变异 5/5）
+- **根因**：`formula_push/engine.py` 的 `_advisory_lock` 用阻塞式 `pg_advisory_xact_lock` **无等待上限**——前一次 push 事务未释放时本次干等，直到 300s 租约到期被 `_settle_exhausted` 判死（真实 PG 记录 job 2e490fac 卡满 300.17s = LEASE_SECONDS）
+- **三层修复**：①引擎层 `_advisory_lock` 加 `SET lock_timeout` 120s（< 租约 300s），PG 55P03 翻成 `FormulaPushLockTimeout`；②编排层 `refresh.py` 的 `run_refresh` 遇 `FormulaPushLockTimeout` 冒泡成 `RefreshBusy`（不再吞成 partially_failed）；③executor 层 `refresh_executor.py` 新增 `FormulaHubRefreshBusyError(retryable=True)` 捕获 `RefreshBusy`，让耐久任务按可重试收口而非耗尽 attempt
+- 守卫 `tests/formula_hub/test_push_lock_timeout_guard.py` 11 例 + 变异 5/5 全打红；`ADVISORY_LOCK_TIMEOUT_MS` 默认 120000，环境变量 `GT_FORMULA_PUSH_LOCK_TIMEOUT_MS` 可覆盖
+- **回归归因**：formula_hub + formula_management 全量跑 266 failed——stash 本轮改动后基线同为 266（差集=∅），**新增回归 0**；266 基线红 83% 集中在 `test_formula_hub_endpoint_authz*.py`（需 app.main.app 完整启动但连了不存在的隔离库名）
+- **基线红修复（266→38→0，全部清零）**：三批——①鉴权测试 225 个：`_skip_without_pg` autouse fixture 在 test function 层面同步试连 PG，连不上直接 skip 不经 portal（authz_r2 需独立声明同名 fixture）；②PG 专属测试用 sqlite URL 自然 skip（360 个）；③D4~D7 parity 守卫 38 个：修 `wp_surfaced_d.py` CATALOG 条目文案（行内代码片段用 snake_case 避免驼峰正则误提取为函数名） + FORMULA_PIN 片段按真实形参名更新 + D4 NO_COMPUTATION 移出 7 张有引擎函数引用的表并补条目 + D5 SHEET_TAB `D5-2` 映射修正为 `D5TabVoucherCheck.vue`（宿主分发到凭证检查不是明细表）。最终：**2453 passed / 360 skipped / 0 failed**
 - 🔴 **推送前必查远端实际头**（2026-12-12 实踩）：并发会话/钩子会在你排查期间把同一提交推掉——本地 ahead 1 个提交，准备走分离头 worktree 时 dry-run 报「HEAD 已在远端」，`git ls-remote` 证实远端头与附注标签（v1.0.498）都已存在 ⇒ 硬推只会造重复标签。判定用 `git ls-remote origin refs/heads/<分支>` + `ls-remote --tags`（`git fetch` 遇 GitHub TLS 瞬时错误时这是权威兜底）
 
 ### 内网 LLM 端点现状与对话链路缺口（2026-12-12 探测 + 调查）
@@ -80,7 +87,7 @@ inclusion: always
 
 ### D3~D7 公式管理端到端实测（2026-12-12，tmp_formula_fill/，报告见该目录 REPORT.md）
 - **全链路验证通过**：静态目录 78 家族/2,364 条；D3~D7 首次模拟填充（fill- 前缀行、种子行保留）→ 统一刷新 4/4 succeeded → 行内公式对账 25/25 → 来源三级下钻到明细行 → 浏览器 0 error；push_formulas 告警精确点名填充差额（D3 差 205,000 / D4 差 160,000+35,000 / D6 差 95,000），附注按试算表列示不被污染
-- 来源覆盖形态：D3~D7 审定模型+明细来源均入库（D3:62/D4:42/D5:26/D6:53/D7:68 项），比 D1 检查表模式好；新观察项=D5-4 公允价值行级计算过程同 D1 型不可追溯（量级小）；新瑕疵=从「底稿目录」页打开公式管理提示缺少当前页标识退回全册（不阻塞）
+- 来源覆盖形态：D3~D7 审定模型+明细来源均入库（D3:62/D4:42/D5:26/D6:53/D7:68 项），比 D1 检查表模式好；新观察项=D5-4 公允价值行级计算过程同 D1 型不可追溯（量级小）；~~新瑕疵=从「底稿目录」页打开公式管理提示缺少当前页标识退回全册~~（**2026-12-12 已修复**：FormulaManagerDialog.vue 对目录/程序表页正则豁免，静默退回全册不告警）
 - 🔴 **checklist-responses PUT 对不存在键整键创建**：首版填充脚本误把 D3 654 行种子冲成 2 行，已按 snapshot_before.json 恢复；填充既有明细必须先 GET 合并再 PUT，禁止对未确认存在的键直接 PUT
 - refresh 轮询响应结构 = `data.job.status`（不是 `data.status`）；单值来源端点 = `GET /formula-hub/source?domain=&key=`（展开 inputs 上游链）
 - fill- 测试行仍在【测试】安徽项目（D3×2/D4×3/D5×3/D6×3/D7×1），清除=按快照整键回写
@@ -162,5 +169,5 @@ inclusion: always
 - **spec 归档批量动作（2026-12-12）**：6 个已完成 spec 归档至 `_archive/200~205`（adjustment-detail-dimensions 17/17 · d1-formula-management-and-save-integrity-closure 29/29 · d3-d4-formula-hub-linkage 10/10 · d5-d6-d7-formula-hub-linkage 8/8 · e1-detail-backend-seed 7/7 · workpaper-sync-online-edit-availability-closure 23/23）；活跃仅剩 `formula-hub-data-chain-closure`（38/47，进行中，浏览器实测与提交待用户确认）。同步更新 INDEX.md（活跃表移出 6 行→一.1 历史表、速递行链接改向、统计 Active 7→1 / Archived 823→829）与 CATALOG.md（重新生成）；守卫 `test_spec_index_consistency.py` 23 passed、`test_spec_catalog_consistency.py` 4 passed
 - 🔴 **CATALOG 生成器新归档目录须补 OVERRIDES 否则落「未归类」**：`build_spec_catalog.py` 的 `classify()` 按 `DOMAINS` 模式表 + `OVERRIDES` 特例表匹配 spec 目录名；归档目录带 `NNN-` 前缀（如 `204-e1-detail-backend-seed`）时，原模式表匹配不到（前缀干扰），须加 `(r"^20[0-5]-(name1|name2|...)", ["域"])` 特例；本次补 `^20[0-5]-(adjustment-detail-dimensions|d1-formula-management|d3-d4-formula-hub|d5-d6-d7-formula-hub|e1-detail-backend-seed|workpaper-sync-online-edit)` → formula/cycle/writeback
 - 🔴 **INDEX.md 活跃表移出后插入历史表的位置**：一.1 历史表的表头（`| spec | 状态 | 一句话 |`）与分隔行（`|---|`）之间**不能插数据行**，必须插在分隔行**之后**（首版脚本误插到表头与分隔行之间，6 行全错位，复核时发现并纠正）；正确做法：先摘活跃表行收集原文，再定位一.1 标题后的第一个 `|---` 分隔行，在其后插入
-- **推送基线（2026-12-12 更新）**：远端 `spec/formula-hub-data-chain-closure` 头 = `2cc4ef09b`、标签 **v1.0.501**（D7-5 补公式目录 4 条 + 统一刷新 max_attempts 1→3 防热重载判死 + memory 更新）；主工作树仍有并发会话脏文件 ⇒ pre-push 走分离头 worktree + `push_version.py push --branch`
+- **推送基线（2026-12-12）**：远端 `spec/formula-hub-data-chain-closure` 头 = `e30f564a5`、标签 **v1.0.502**（D4-14 穿行测试覆盖率分母修复 + memory 缺陷状态更新）；主工作树仍有并发会话脏文件 ⇒ pre-push 走分离头 worktree + `push_version.py push --branch`
 - **steering 目录体检（2026-12-12）**：固定注入 = memory(105) + glossary/rtk-proxy/web-access/windows-commands(小) + preferences(46, auto)；`代码提交与分支管理规范.md`(252 行) 已从默认 always 改 `inclusion: auto`（仅提交/推送类任务注入，每轮省 ~250 行）；architecture(876)/conventions(2054)/dev-history(6101) 均 manual 不裁（architecture 账表导入可见性有 05-10/05-11 两节重复，属历史轨迹不清理）；🔴 **新建 steering 文件必须显式写 front-matter**，不写默认按 always 全量注入（提交规范就是因此漏网）
