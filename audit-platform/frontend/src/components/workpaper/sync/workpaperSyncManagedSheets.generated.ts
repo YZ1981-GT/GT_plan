@@ -31,7 +31,7 @@ export interface WorkpaperSyncManagedSheetsEntry {
   readonly managedSheets: readonly WorkpaperSyncManagedSheet[]
 }
 
-export const WORKPAPER_SYNC_MANAGED_SHEETS_DIGEST = "9ac0480e9fb0671b96e84acf4e3aca8ed84b5f69e076b9f5a4190d25755b0b7a"
+export const WORKPAPER_SYNC_MANAGED_SHEETS_DIGEST = "2d4fe2df5872c605d4bfc06a24f0e08d991f87519a3d57164b0b2786873db477"
 
 export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsEntry[] =
 [
@@ -642,10 +642,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G1-2",
         "sheetKey": "g102-managed"
-      },
-      {
-        "excelName": "审定表G1-1",
-        "sheetKey": "g11-managed"
       }
     ]
   },
@@ -657,10 +653,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G10-2",
         "sheetKey": "g1002-managed"
-      },
-      {
-        "excelName": "审定表G10-1",
-        "sheetKey": "g101-managed"
       }
     ]
   },
@@ -732,10 +724,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G2-2",
         "sheetKey": "g202-managed"
-      },
-      {
-        "excelName": "审定表G2-1",
-        "sheetKey": "g21-managed"
       }
     ]
   },
@@ -747,10 +735,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G3-2",
         "sheetKey": "g302-managed"
-      },
-      {
-        "excelName": "审定表G3-1",
-        "sheetKey": "g31-managed"
       }
     ]
   },
@@ -806,10 +790,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "公允价值测试表G6-5",
         "sheetKey": "g605-managed"
-      },
-      {
-        "excelName": "审定表G6-1",
-        "sheetKey": "g61-managed"
       }
     ]
   },
@@ -832,10 +812,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G8-2",
         "sheetKey": "g802-managed"
-      },
-      {
-        "excelName": "审定表G8-1",
-        "sheetKey": "g81-managed"
       }
     ]
   },
@@ -847,10 +823,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
       {
         "excelName": "明细表G9-2",
         "sheetKey": "g902-managed"
-      },
-      {
-        "excelName": "审定表G9-1",
-        "sheetKey": "g91-managed"
       }
     ]
   },
