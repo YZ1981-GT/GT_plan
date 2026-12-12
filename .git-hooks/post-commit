@@ -1,0 +1,15 @@
+#!/bin/sh
+# post-commit: 提交后后台增量同步 codegraph 索引（不阻塞提交、失败静默）
+# 索引未初始化时跳过；由 .git-hooks/install.ps1 复制到 .git/hooks/
+
+CODEGRAPH_DIR="$(git rev-parse --show-toplevel)/.codegraph"
+if [ ! -d "$CODEGRAPH_DIR" ]; then
+    exit 0
+fi
+
+# 后台运行，避免拖慢提交；输出丢弃，索引异常由 codegraph status / MCP 拉起时兜底
+(
+    npx -y @colbymchenry/codegraph sync --quiet >/dev/null 2>&1 &
+) >/dev/null 2>&1
+
+exit 0

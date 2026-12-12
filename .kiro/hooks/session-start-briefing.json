@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "会话开场简报",
+      "trigger": "SessionStart",
+      "description": "新会话开始时自动输出：git 分支/未推送提交数/最近提交 + 最近修改的 spec 三件套，让模型开场即带项目状态",
+      "action": {
+        "type": "command",
+        "command": "python .kiro/hooks/scripts/session_briefing.py",
+        "timeout": 30
+      }
+    }
+  ]
+}
