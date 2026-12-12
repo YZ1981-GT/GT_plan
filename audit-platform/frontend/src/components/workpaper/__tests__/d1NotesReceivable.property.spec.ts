@@ -177,9 +177,10 @@ describe('Feature: d1-notes-receivable, Property 4: 贴息计算正确性', () =
   /**
    * **Validates: Requirements 7.6**
    *
-   * interest === P × R × D / 360
+   * interest === P × R × D / 365（与生产实现 useD1FormulaEngine.calcDiscountInterest
+   * 及模板 D1-9 J 列同口径；原此处钉 360，与页面算出的值不一致）
    */
-  it('discount interest equals P * R * D / 360', () => {
+  it('discount interest equals P * R * D / 365', () => {
     fc.assert(
       fc.property(
         fc.record({
@@ -189,7 +190,7 @@ describe('Feature: d1-notes-receivable, Property 4: 贴息计算正确性', () =
         }),
         ({ p, r, d }) => {
           const interest = calculateInterest(p, r, d)
-          const expected = p * r * d / 360
+          const expected = p * r * d / 365
 
           expect(interest).toBeCloseTo(expected, 5)
         },

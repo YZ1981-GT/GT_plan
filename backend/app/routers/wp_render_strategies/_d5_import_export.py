@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.routers.wp_render_strategies.rate_sanity_check import warn_rate_out_of_range
 import io
 import json
 import logging
@@ -543,10 +544,11 @@ def _parse_d5_4_row(row: tuple, actual_headers: list[str]) -> dict:
     face_value = _safe_float(_col_val(row, actual_headers, "票面金额"))
     remaining_days = _safe_float(_col_val(row, actual_headers, "剩余天数"))
     discount_rate = _safe_float(_col_val(row, actual_headers, "贴现利率"))
+    warn_rate_out_of_range("D5-4", "贴现利率", discount_rate)
     discount_interest = _safe_float(_col_val(row, actual_headers, "贴现利息"))
-    # Compute discount_interest if not explicitly provided
+    # 除数 365 与前端 useD5FormulaEngine.calcDiscountInterest 同口径（模板 D5-4 I 列）
     if discount_interest == 0.0 and face_value > 0 and discount_rate > 0 and remaining_days > 0:
-        discount_interest = face_value * discount_rate * remaining_days / 360
+        discount_interest = face_value * discount_rate * remaining_days / 365
     fair_value = _safe_float(_col_val(row, actual_headers, "公允价值"))
     if fair_value == 0.0 and face_value > 0:
         fair_value = face_value - discount_interest
@@ -747,7 +749,7 @@ _D5_SHEET_GUIDANCE: dict[str, list[str]] = {
         "",
         "二、核心公式",
         "剩余天数 = 到期日 - 计量日（天数）",
-        "贴现利息 = 票面金额 × 市场贴现利率 × 剩余天数 ÷ 360",
+        "贴现利息 = 票面金额 × 市场贴现利率 × 剩余天数 ÷ 365",
         "公允价值 = 票面金额 - 贴现利息",
         "",
         "三、填写要求",
@@ -762,7 +764,7 @@ _D5_SHEET_GUIDANCE: dict[str, list[str]] = {
         "",
         "四、自动计算列（灰色背景，无需填写）",
         "G = F - E（剩余天数）",
-        "I = D × H × G ÷ 360（贴现利息）",
+        "I = D × H × G ÷ 365（贴现利息）",
         "J = D - I（贴现金额/公允价值）",
         "K = J（期末公允价值）",
         "",

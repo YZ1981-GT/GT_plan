@@ -108,7 +108,7 @@ async def render(ctx: RenderContext) -> dict | None:
         {"key": "maturityDate", "label": "到期日", "width": 110, "editable": True, "type": "date"},
         {"key": "remainingDays", "label": "剩余天数", "width": 90, "editable": False, "formula": "F-E"},
         {"key": "discountRate", "label": "贴现利率", "width": 90, "editable": True, "type": "number"},
-        {"key": "discountInterest", "label": "贴现利息", "width": 100, "editable": False, "formula": "D×H×G÷360"},
+        {"key": "discountInterest", "label": "贴现利息", "width": 100, "editable": False, "formula": "D×H×G÷365"},
         {"key": "discountAmount", "label": "贴现金额", "width": 100, "editable": False, "formula": "D-I"},
         {"key": "fairValue", "label": "公允价值", "width": 100, "editable": False, "formula": "J"},
         {"key": "fvHierarchy", "label": "层次", "width": 90, "editable": True, "type": "select", "options": ["第二层次", "第三层次"]},

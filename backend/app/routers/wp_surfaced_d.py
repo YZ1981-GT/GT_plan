@@ -458,7 +458,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         "D5-4": [
             ("剩余天数(G)", "到期日 − 计量日", "计算",
              "距到期天数（calcRemainingDays）", "useD5FormulaEngine"),
-            ("贴现利息(I)", "票面金额 × 市场贴现利率 × 剩余天数 ÷ 360", "计算",
+            ("贴现利息(I)", "票面金额 × 市场贴现利率 × 剩余天数 ÷ 365", "计算",
              "FVOCI 贴现法（calcDiscountInterest）", "useD5FormulaEngine"),
             ("公允价值(K)", "票面金额 − 贴现利息", "计算",
              "期末公允价值（calcFairValue）", "useD5FormulaEngine"),
