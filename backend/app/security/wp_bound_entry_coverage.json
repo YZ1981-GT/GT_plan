@@ -2,7 +2,7 @@
   "spec": "procedure-delegation-visibility-isolation",
   "artifact": "wp_bound_entry_coverage.json",
   "generated_by": "app.security.coverage_guard.reconcile_ledger",
-  "generated_at": "2026-12-08T02:38:27.976043+00:00",
+  "generated_at": "2026-12-12T06:32:58.464657+00:00",
   "app_import": "app.main:app",
   "migration_head": "V112",
   "baseline_note": "Inventory-only baseline. No unified Wp_Bound_Gate/Action_Matrix exists yet, so every wp-bound entry is 'unmigrated'. Do not treat 'unmigrated' as implemented. Regenerate via `python -m app.security.entry_coverage_scanner`.",
@@ -43,10 +43,10 @@
     "detail": []
   },
   "summary": {
-    "entry_total": 2723,
-    "http_total": 2700,
-    "http_wp_bound": 904,
-    "http_non_wp_bound": 1796,
+    "entry_total": 2726,
+    "http_total": 2703,
+    "http_wp_bound": 905,
+    "http_non_wp_bound": 1798,
     "worker_total": 23,
     "by_family": {
       "ai": 107,
@@ -64,13 +64,13 @@
       "html": 1,
       "import": 129,
       "infra": 5,
-      "non_wp_bound": 1791,
+      "non_wp_bound": 1793,
       "onlyoffice_wopi": 15,
       "preview": 3,
       "procedure_task": 16,
       "render_config": 1,
       "review": 17,
-      "save": 150,
+      "save": 151,
       "snapshot": 1,
       "status": 1,
       "version": 7
@@ -79,10 +79,10 @@
       "deferred_editor": 6,
       "editor_security.validate_editor_token(editor_read)": 1,
       "editor_security.verify_callback_preconditions + resolve_wp_binding_and_access(editor.file_write)": 1,
-      "gated": 816,
+      "gated": 817,
       "migrated": 6,
       "native_authz": 63,
-      "not_applicable": 1827,
+      "not_applicable": 1829,
       "resolve_wp_binding_and_access(editor.config)": 1,
       "resolve_wp_binding_and_access(editor.file_write)": 1,
       "resolve_wp_binding_and_access(editor.file_write) -> UserCanWrite": 1
@@ -13253,6 +13253,20 @@
     },
     {
       "kind": "http",
+      "entrypoint": "app.routers.adjustments:get_detail_dims",
+      "callable": "get_detail_dims",
+      "route": "/api/projects/{project_id}/adjustments/detail-dims",
+      "method": "GET",
+      "family": "non_wp_bound",
+      "action": "read",
+      "wp_bound": false,
+      "binding": "n/a",
+      "gate": "not_applicable",
+      "matrix": "not_applicable",
+      "test_ids": []
+    },
+    {
+      "kind": "http",
       "entrypoint": "app.routers.adjustments:export_adjustment_summary",
       "callable": "export_adjustment_summary",
       "route": "/api/projects/{project_id}/adjustments/export-summary",
@@ -17435,6 +17449,20 @@
       "entrypoint": "app.routers.formula_hub:get_source",
       "callable": "get_source",
       "route": "/api/projects/{project_id}/formula-hub/source",
+      "method": "GET",
+      "family": "non_wp_bound",
+      "action": "read",
+      "wp_bound": false,
+      "binding": "n/a",
+      "gate": "not_applicable",
+      "matrix": "not_applicable",
+      "test_ids": []
+    },
+    {
+      "kind": "http",
+      "entrypoint": "app.routers.formula_hub:list_sources",
+      "callable": "list_sources",
+      "route": "/api/projects/{project_id}/formula-hub/sources",
       "method": "GET",
       "family": "non_wp_bound",
       "action": "read",
@@ -32551,6 +32579,23 @@
         "tests/procedure_delegation_visibility/test_task9_dedicated_route_gate.py::test_k1_ai_generate_deny_not_delegated",
         "tests/procedure_delegation_visibility/test_task9_dedicated_route_gate.py::test_k1_ai_generate_allow_lead"
       ]
+    },
+    {
+      "kind": "http",
+      "entrypoint": "app.routers.wp_render_strategies._d3_import_export:d3_estimate_nature_aging",
+      "callable": "d3_estimate_nature_aging",
+      "route": "/api/workpapers/{wp_id}/d3/estimate-nature-aging",
+      "method": "POST",
+      "family": "save",
+      "action": "create",
+      "wp_bound": true,
+      "binding": "wp_id",
+      "gate": "gated",
+      "matrix": "workpaper.dedicated_subroute/dedicated_write",
+      "test_ids": [
+        "tests/procedure_delegation_visibility/test_task9_dedicated_route_gate.py::test_all_dedicated_routes_have_gate_dependency"
+      ],
+      "classification_reason": "wp gate wired: route_dep:dedicated_wp_gate"
     },
     {
       "kind": "http",

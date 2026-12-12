@@ -309,12 +309,13 @@ _STATEMENTS: dict[str, dict[str, Stmt]] = {
         "L3 运行时条目": CB(
             _A + "runtime.py", ("get_runtime_entries",), _T + "test_runtime.py",
             calls(_RESOLVER_REL, "full_resolve", "get_runtime_entries")),
-        "唯一精确身份判定（纯函数；目录写法解析、`full_resolve` 首步、发布门禁、生成器名称规则、单元格取值接线、跨 sheet 追溯编排器、V2 依赖图节点规范身份与 CCR 端点规范身份调用它）": CB(
+        "唯一精确身份判定（纯函数；目录写法解析、`full_resolve` 首步、发布门禁、生成器名称规则、单元格取值接线、跨 sheet 追溯编排器、V2 依赖图节点规范身份、CCR 端点规范身份与公式预设 sheet 归属判定调用它）": CB(
             _A + "exact_identity.py", ("sheet_of", "cell_of", "name_owner"), _T + "test_exact_identity.py",
             claim("exact_identity 只导入标准库与本包 reasons / catalog_contract / catalog、不做文件或数据库读写（AST）",
                   _exact_identity_is_pure),
             claim("生产代码里导入 exact_identity 的恰为 catalog、catalog_names、catalog_release、ccr_sources、"
-                  "v2_canonical、wp_cell_target 与跨 sheet 追溯编排器（AST）", _exact_identity_only_release_imports),
+                  "v2_canonical、wp_cell_target、跨 sheet 追溯编排器与公式预设 sheet 归属（AST）",
+            _exact_identity_only_release_imports),
             calls(_ORCH_REL, "_identity", "cell_of"),
             calls(_V2C_REL, "canonical_node", "sheet_of", "cell_of"),
             claim("full_resolve 第 1 步经 step1_identity → catalog 结构化判定 → sheet_of，catalog 无子串启发式（AST）",

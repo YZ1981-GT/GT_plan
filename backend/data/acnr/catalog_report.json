@@ -2995,7 +2995,7 @@
       }
     ]
   },
-  "generated_at": "2026-11-25T14:00:48.324056+00:00",
+  "generated_at": "2026-12-12T06:31:53.215476+00:00",
   "info": {
     "count": 116,
     "items": [
@@ -3815,9 +3815,9 @@
       "附注国企"
     ]
   },
-  "registry_version": "20261125140047",
+  "registry_version": "20261212063152",
   "release": {
-    "catalog_sha256": "c46887e856651d5d773b9096fbe7ff79e135739eb67d2ecde3d487f2d376b9ce",
+    "catalog_sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334",
     "classification": {
       "path": "backend/data/acnr/sources/classification_cache.json",
       "record_count": 4640,
@@ -3896,8 +3896,8 @@
         "sha256": "165f455a9e6fad3b588519a84e20fc29a259271bdc0d31c6be7b7b1e4a91d742"
       },
       {
-        "path": "backend/data/acnr/catalog_snapshots/20261030155451.json",
-        "sha256": "44018727f4bcc009aaf73907650d04a75c9018b6ce3d86a1b210fa87c8bc416a"
+        "path": "backend/data/acnr/catalog_snapshots/20261125140047.json",
+        "sha256": "c46887e856651d5d773b9096fbe7ff79e135739eb67d2ecde3d487f2d376b9ce"
       },
       {
         "path": "backend/data/acnr/global_catalog.overrides.json",
@@ -4025,13 +4025,13 @@
       },
       {
         "path": "backend/data/wp_account_mapping.json",
-        "sha256": "74c881dccc7799f8b27e4bf8e7591e01704e3ff9810c72a0c65585307261e620"
+        "sha256": "cbf961c452215a1ed78bc0406755d9347b5e14dc7944269a253e4ea91ddd69ed"
       }
     ],
-    "inputs_fingerprint": "ea0ebde26ad94bcec0526b26e1de1fd259f10ba557d11be3904566f6fa9e93a9",
-    "previous_catalog_sha256": "44018727f4bcc009aaf73907650d04a75c9018b6ce3d86a1b210fa87c8bc416a",
-    "previous_version": "20261030155451",
-    "registry_version": "20261125140047",
+    "inputs_fingerprint": "b785ee1a6392933380861ff1f3ba16dd3afa3040b6e4476ab10b1c6399e69199",
+    "previous_catalog_sha256": "c46887e856651d5d773b9096fbe7ff79e135739eb67d2ecde3d487f2d376b9ce",
+    "previous_version": "20261125140047",
+    "registry_version": "20261212063152",
     "schema_sha256": "6f3ee9a5c1be46e1c2d290997320317ac3d1080ab25d7afbf3244a196580c896"
   },
   "summary": {
