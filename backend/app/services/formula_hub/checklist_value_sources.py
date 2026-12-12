@@ -17,6 +17,8 @@
   ``D1-sampling-tolerable-rate``（默认 0.05）作 CROSS_SHEET 原子；
 * D5-4：``remainingDays = ceil((到期日 − 计量日) / 86400000)``（🔴 **ceil**，与 D1-9 不同）、
   ``discountInterest = 票面 × 利率 × 天数 / 365``、``fairValue = 票面 − 贴现利息``；
+  任一侧日期空/非法 → 天数按 0 处理，整条链仍记（前端 ``calcRemainingDays`` 空日期返 0、
+  ``recalcFairValueRow`` 不跳过行，同 D1-9 缺日期口径）；
 * D6-6：三分母口径（本期借方 / 本期贷方 / 期后结转分别用 D6-2 借方发生合计 / 贷方发生合计 / 期末审定合计），
   分母 ≤ 0 ⇒ 该方向不记。
 
@@ -210,8 +212,8 @@ def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, lis
     discount_rate = parse_num(row.get("discountRate"))
     raw_days = _date_diff_days(row.get("maturityDate"), row.get("measurementDate"))
     if raw_days is None:
-        return []
-    days = math.ceil(raw_days)  # 🔴 D5-4 ceil，D1-9 不 ceil
+        raw_days = 0.0  # 任一侧空/非法 → 0（前端 calcRemainingDays 同口径：整条链仍记，值为 0）
+    days = math.ceil(raw_days)  # 🔴 D5-4 ceil，D1-9 不 ceil（ceil(0)=0）
     interest = face_value * discount_rate * days / 365.0
     fair_value = face_value - interest
     return [

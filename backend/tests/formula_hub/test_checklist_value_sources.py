@@ -79,6 +79,10 @@ class TestChecklistParity:
              "faceValue": 300000, "faceRate": 0.06, "issueDate": "",
              "maturityDate": "", "maturityValue": 300000,
              "discountDate": "", "discountRate": 0.06, "bookedInterest": 1000},
+            {"rowId": "parity-i6-round3", "rowType": "dynamic", "noteType": "测试-第三位小数",
+             "faceValue": 333333, "faceRate": 0.0445, "issueDate": "2025-01-01",
+             "maturityDate": "2025-09-19", "maturityValue": 348149,
+             "discountDate": "2025-04-20", "discountRate": 0.0445, "bookedInterest": 1234.56},
         ]
         responses = {"D1-interest-rows": {"remark": json.dumps(rows), "conclusion": None}}
         recs = cvs.records(WP, responses, "D1")
@@ -90,10 +94,11 @@ class TestChecklistParity:
                 key = f"wp:{WP}:D1-interest-rows:{row_id}:{field}"
                 assert key in rec_map, f"Missing key: {key}"
                 actual = rec_map[key]
-                # Backend rounds to 2, fixture has full precision
-                assert abs(actual - round(exp_value, 2)) < 0.01 or \
-                       abs(actual - exp_value) < 0.01, \
-                       f"{key}: expected ~{exp_value}, got {actual}"
+                # 契约：后端 round 到 2 位；夹具是全精度值 ⇒ 精确相等（不放容差——
+                # parity-i6 6177.162772... 的 round 结果与全精度值必须可区分，容差断言曾放过
+                # 「后端删掉 round()」的变异，即 mutation 4 存活）
+                assert actual == round(exp_value, 2), \
+                       f"{key}: expected exact round({exp_value}, 2)={round(exp_value, 2)}, got {actual}"
 
     def test_d1_ecl_parity(self, parity_fixture):
         """D1-15 ECL: shouldProvision / difference match frontend calculateShouldProvision."""
@@ -123,9 +128,9 @@ class TestChecklistParity:
                     key = f"wp:{WP}:{item_key}:{row_id}:{field}"
                     assert key in rec_map, f"Missing key: {key}"
                     actual = rec_map[key]
-                    assert abs(actual - round(exp_value, 2)) < 0.01 or \
-                           abs(actual - exp_value) < 0.01, \
-                           f"{key}: expected ~{exp_value}, got {actual}"
+                    # 契约：后端 round 到 2 位 ⇒ 精确相等（同 test_d1_interest_parity 的说明）
+                    assert actual == round(exp_value, 2), \
+                           f"{key}: expected exact round({exp_value}, 2)={round(exp_value, 2)}, got {actual}"
 
 
 # ── 2. 组记录单测 ──────────────────────────────────────────────────────────────
@@ -289,6 +294,25 @@ class TestChecklistRecords:
         days_key = wp_value_key(WP, "D5-4-rows", "fv1", "remainingDays")
         assert days_key in rec_map
         assert rec_map[days_key][1] == 2  # ceil(2) = 2
+
+    def test_d5_4_empty_date_records_zero_chain(self):
+        """D5-4 空/非法日期 → 天数 0、整条链仍记（前端 calcRemainingDays 空日期返 0 且
+        recalcFairValueRow 不跳过行；与 D1-9 parity-i5 同口径，不再整行跳过）。"""
+        rows = [
+            {"rowId": "fv-empty", "itemName": "票据-空日期", "faceValue": 100000,
+             "discountRate": 0.05, "measurementDate": "", "maturityDate": ""},
+        ]
+        responses = _resp(**{"D5-4-rows": rows})
+        recs = cvs.records(WP, responses, "D5")
+        rec_map = _by_key(recs)
+        days_key = wp_value_key(WP, "D5-4-rows", "fv-empty", "remainingDays")
+        interest_key = wp_value_key(WP, "D5-4-rows", "fv-empty", "discountInterest")
+        fv_key = wp_value_key(WP, "D5-4-rows", "fv-empty", "fairValue")
+        assert days_key in rec_map and rec_map[days_key][1] == 0.0  # ceil(0)=0
+        # 贴现利息 = 100000 × 0.05 × 0 / 365 = 0（算了、结果是 0，仍记）
+        assert interest_key in rec_map and rec_map[interest_key][1] == 0.0
+        # 公允价值 = 票面 − 0 = 100000
+        assert fv_key in rec_map and rec_map[fv_key][1] == 100000.0
 
     def test_d5_4_partial_day_ceil(self):
         """D5-4 ceil: 1.5 days → 2 (验证 ceil 语义)."""

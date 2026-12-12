@@ -1,6 +1,6 @@
 {
   "generated_by": "vitest generateChecklistParityFixture",
-  "generated_at": "2026-12-12T10:38:14.819Z",
+  "generated_at": "2026-12-12T11:29:13.448Z",
   "D1-interest-rows": {
     "parity-i1": {
       "discountDays": 91,
@@ -26,6 +26,11 @@
       "discountDays": 0,
       "calculatedInterest": 0,
       "difference": -1000
+    },
+    "parity-i6-round3": {
+      "discountDays": 152,
+      "calculatedInterest": 6177.16277260274,
+      "difference": 4942.6027726027405
     }
   },
   "D1-ecl-individual-rows": {

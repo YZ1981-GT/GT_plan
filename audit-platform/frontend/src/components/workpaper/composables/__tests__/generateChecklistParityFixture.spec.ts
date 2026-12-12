@@ -72,6 +72,12 @@ const interestRows: InterestRow[] = [
     issueDate: '', maturityDate: '', maturityValue: 300000,
     discountDate: '', discountRate: 0.06, bookedInterest: 1000,
   },
+  // 第三位小数 ≥5（6177.162772... → round2=6177.16）：让后端 round(,2) 可被精确相等断言与变异检出
+  {
+    rowId: 'parity-i6-round3', noteType: '测试-第三位小数', faceValue: 333333, faceRate: 0.0445,
+    issueDate: '2025-01-01', maturityDate: '2025-09-19', maturityValue: 348149,
+    discountDate: '2025-04-20', discountRate: 0.0445, bookedInterest: 1234.56,
+  },
 ]
 
 interface EclRow {
@@ -166,6 +172,11 @@ describe('generateChecklistParityFixture', () => {
     // Boundary: missing dates → days=0 → interest=0
     expect(d1InterestOutput['parity-i5-missing-date']!.discountDays).toBe(0)
     expect(d1InterestOutput['parity-i5-missing-date']!.calculatedInterest).toBe(0)
+
+    // 第三位小数可观测：6177.162772... 的第三位是 2？不——6177.1627 第三位小数是 2。
+    // 实际断言：round2 与全精度值必须有可检出差异（|v − round(v,2)| > 1e-6），且 round2 本身不整。
+    const i6 = d1InterestOutput['parity-i6-round3']!.calculatedInterest
+    expect(Math.abs(i6 - Math.round(i6 * 100) / 100)).toBeGreaterThan(1e-6)
 
     // ECL zero balance → shouldProvision=0
     expect(d1EclPortfolioOutput['parity-ec-zero']!.shouldProvision).toBe(0)
