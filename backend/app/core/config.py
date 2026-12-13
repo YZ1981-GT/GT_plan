@@ -431,6 +431,12 @@ class Settings(BaseSettings):
     # 前端行为与改动前逐字节等价。
     F2_FOUR_TABLE_EXTRACTION_ENABLED: bool = False
 
+    # --- d1-formula-center-instance-driven（R1.3 / R7）---
+    # D1 公式中心改读「实例公式清单」（formula_hub/d1_formula_instance：元数据 × 底稿实例的表 /
+    # 票据种类 / 账龄段 / 值来源）。任务 8 与原手写目录逐条对账、用户审批后默认开（任务 9）。
+    # 置 False 即一键回退：D1 出元数据原样（82 条，不读实例、不展开、不带当前值；手写目录已退役），不影响其他循环。
+    D1_INSTANCE_CATALOG_ENABLED: bool = True
+
     # --- d-cycle-tier-a-writeback-detail-seed（前置 spec 的增量，P0-2 子开关）---
     # 门控「明细表维度归集 render 自动 seed」（P0-2 / Requirement 4）——打开 D-cycle 明细表
     # 且明细行完全空时，调既有后端归集（tb_aux_balance 客户/合同维度、序时账期后归集）

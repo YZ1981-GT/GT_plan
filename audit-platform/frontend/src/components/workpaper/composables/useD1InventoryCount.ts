@@ -308,6 +308,16 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
 
   // ─── Computed: 合计行 H21 ────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 金额
+   * @name 监盘金额合计
+   * @category 计算
+   * @sheet D1-10
+   * @id d1-10.count-total
+   * @order 10
+   * @template H21
+   * @source 模板 H21（sumAmount）
+   */
   const sumAmount: ComputedRef<number> = computed(() => {
     return sumColumn(rows.value, 'amount')
   })
@@ -316,6 +326,15 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
 
   const adjTotals = computed(() => readD1AdjudicationTotals(allResponses.value))
 
+  /**
+   * @formula D1-1 原值期末审定合计
+   * @name 账面余额
+   * @category 取数
+   * @sheet D1-10
+   * @id d1-10.book-balance
+   * @order 20
+   * @source （bookBalance）
+   */
   const bookBalance: ComputedRef<number> = computed(
     () => adjTotals.value.grossTotal.currentAudited,
   )
@@ -324,6 +343,15 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
 
   // ─── Computed: 差异 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 监盘金额合计 − 账面余额；≠ 0 提示
+   * @name 监盘差异
+   * @category logic_check
+   * @sheet D1-10
+   * @id d1-10.count-difference
+   * @order 30
+   * @source （differenceAmount，hasDifference）
+   */
   const differenceAmount: ComputedRef<number> = computed(() => {
     return sumAmount.value - bookBalance.value
   })

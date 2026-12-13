@@ -178,6 +178,16 @@ const REF_WRITEOFF = 'D1-16'
  * 跑一遍 D1 披露表内部勾稽。纯函数：同输入同输出、无 IO。
  *
  * 上市 / 国企的差异只在「哪些表存在」，规则口径完全一致（预设两份内容相同）。
+ *
+ * @formula F4-3 明细和 = 合计；F4-3a / F4-11 余额 − 坏账 = 账面价值；F4-8~10 ①合计 = ②合计；F4-12
+ *   损失率；F4-25 合计比例 100%；F4-4 / F4-5 ②单项 / 组合行 = ③ / ④ 小计；F4-6 ①期末坏账 = ⑤期末合计；F4-7
+ *   ⑤逐行平衡；F4-20~23 明细和 = 合计；F4-24 ⑨核销总额 = ⑤本期核销
+ * @name 附注（上市 / 国企）· 披露表内部勾稽
+ * @category logic_check
+ * @sheet 附注上市,附注国企
+ * @id note.internal-checks
+ * @order 50
+ * @source 两侧按 2 位四舍五入比较（runD1DisclosureChecks）
  */
 export function runD1DisclosureChecks(input: D1ConsistencyInput): D1ConsistencySummary {
   const checks: D1ConsistencyCheck[] = []

@@ -84,7 +84,17 @@ export function readD1CategoryGrandTotal(map: D1ResponseMap): {
   }
 }
 
-/** D1-3（按客户）合计 ↔ D1-2（按类别）合计。 */
+/**
+ * D1-3（按客户）合计 ↔ D1-2（按类别）合计。
+ *
+ * @formula 期初审定、期末审定：D1-3 全部行合计 − D1-2 合计，按分取整，差额 ≤ 0.005 为一致
+ * @name D1-3 合计 ↔ D1-2 合计
+ * @category logic_check
+ * @sheet D1-3
+ * @id d1-3.vs-d1-2
+ * @order 60
+ * @source 按客户与按类别两张明细表核对（d1CustomerVsCategoryChecks）
+ */
 export function d1CustomerVsCategoryChecks(
   map: D1ResponseMap,
   customer: { priorAudited: number; currentAudited: number },
@@ -110,7 +120,17 @@ export function readD1MemoPledgedAmount(map: D1ResponseMap): number {
   return sum
 }
 
-/** D1-12 质押票据金额合计 H18 ↔ D1-7 已质押票据金额。 */
+/**
+ * D1-12 质押票据金额合计 H18 ↔ D1-7 已质押票据金额。
+ *
+ * @formula 本表票据金额合计 − D1-7「是否质押 = 是」的票据金额合计，按分取整，差额 ≤ 0.005 为一致
+ * @name 质押票据 ↔ D1-7 备查簿
+ * @category logic_check
+ * @sheet D1-12
+ * @id d1-12.vs-memo
+ * @order 40
+ * @source （d1PledgeVsMemoCheck）
+ */
 export function d1PledgeVsMemoCheck(map: D1ResponseMap, pledgeNoteAmount: number): D1CheckRow {
   return checkRow('pledge', '质押票据金额', num(pledgeNoteAmount), readD1MemoPledgedAmount(map))
 }
@@ -120,7 +140,19 @@ function ratio(checked: number, book: number): number | null {
   return Math.round((checked / book) * 10000) / 10000
 }
 
-/** D1-13 审计说明「本期发生额、期末余额检查比例」（模板 R48~R50）。 */
+/**
+ * D1-13 审计说明「本期发生额、期末余额检查比例」（模板 R48~R50）。
+ *
+ * @formula 检查金额 ÷ D1-2 账面金额（借方 = 本期增加、贷方 = 本期减少、期末 = 期末审定），保留 4 位；账面 = 0
+ *   → 空
+ * @name 检查比例
+ * @category 计算
+ * @sheet D1-13
+ * @id d1-13.inspection-ratios
+ * @order 40
+ * @template R48~R50
+ * @source 模板 R48~R50（d1InspectionRatios）
+ */
 export function d1InspectionRatios(
   map: D1ResponseMap,
   checked: { debit: number; credit: number; ending: number },

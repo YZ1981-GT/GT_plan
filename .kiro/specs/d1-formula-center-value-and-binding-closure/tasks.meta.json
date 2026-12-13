@@ -1,0 +1,656 @@
+{
+  "pbtResults": {
+    "4.3 性质测试：值绑定两视图互逆": {
+      "status": "passed",
+      "lastRunTimestamp": 1797144061933
+    },
+    "3.2 性质测试：PIN 候选覆盖判定": {
+      "status": "passed",
+      "lastRunTimestamp": 1797144858055
+    },
+    "6.3 性质测试：写入集合只增": {
+      "status": "passed",
+      "lastRunTimestamp": 1797146621133
+    },
+    "7.2 性质测试：值组装只用已有记录": {
+      "status": "passed",
+      "lastRunTimestamp": 1797146675380
+    },
+    "6.2 性质测试：展开种类都有值来源记录": {
+      "status": "passed",
+      "lastRunTimestamp": 1797146698613
+    },
+    "8.4 性质测试：勾稽状态映射": {
+      "status": "passed",
+      "lastRunTimestamp": 1797148101204
+    },
+    "8.3 性质测试：告警文字由结构化结果派生且不变": {
+      "status": "passed",
+      "lastRunTimestamp": 1797148128315
+    },
+    "9.2 性质测试：前端行视图判定": {
+      "status": "passed",
+      "lastRunTimestamp": 1797149143807
+    },
+    "12.3 性质测试：同名种类消歧": {
+      "status": "passed",
+      "lastRunTimestamp": 1797153754929
+    }
+  },
+  "executionHistory": {
+    "1.1 判定基准并准备验证 worktree": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191558
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142200569
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143083412
+      }
+    ],
+    "1.2 生成物固定 LF（F15）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191626
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142201349
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143084290
+      }
+    ],
+    "2.1 迁移 33 条标签并按 file 定位实现": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191675
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143090300
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143637189
+      }
+    ],
+    "2.2 声明文件登记表守卫": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191710
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143649404
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143900217
+      }
+    ],
+    "3.1 候选现算、豁免表与覆盖率断言": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191746
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143904939
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144754588
+      }
+    ],
+    "3.2 性质测试：PIN 候选覆盖判定": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191776
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144761743
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144951031
+      }
+    ],
+    "3.3 变异：改算式不改标签": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191806
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144761789
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144951335
+      }
+    ],
+    "4.1 新建 `d1_value_bindings.py` 并改两个消费方": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191831
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143090267
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143637913
+      }
+    ],
+    "4.2 绑定守卫": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191859
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143649820
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143900534
+      }
+    ],
+    "4.3 性质测试：值绑定两视图互逆": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191888
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143905846
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144083886
+      }
+    ],
+    "5. 检查点：批 2 回归与提交推送": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191916
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144964974
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797145942758
+      }
+    ],
+    "6.1 改审定表段跳过判定": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191945
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797145943091
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146473087
+      }
+    ],
+    "6.2 性质测试：展开种类都有值来源记录": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142191984
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146478994
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147175450
+      }
+    ],
+    "6.3 性质测试：写入集合只增": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192014
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146479862
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147177244
+      }
+    ],
+    "7.1 值组装模块与前缀读取": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192045
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797145943730
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146473963
+      }
+    ],
+    "7.2 性质测试：值组装只用已有记录": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192074
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146482676
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147177656
+      }
+    ],
+    "7.3 故障注入与开关用例": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192121
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147187477
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147910943
+      }
+    ],
+    "8.1 产出与写入运行记录": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192172
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797146483382
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147178484
+      }
+    ],
+    "8.2 实例服务读取最近结果": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192200
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147187535
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147911254
+      }
+    ],
+    "8.3 性质测试：告警文字由结构化结果派生且不变": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192229
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147915223
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797148994755
+      }
+    ],
+    "8.4 性质测试：勾稽状态映射": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192258
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147916306
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797148996167
+      }
+    ],
+    "9.1 行视图模块与绑定": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192289
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147916801
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797148996487
+      }
+    ],
+    "9.2 性质测试：前端行视图判定": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192315
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149008901
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149752822
+      }
+    ],
+    "9.3 挂载用例：下钻与提示": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192346
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149009465
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149754154
+      }
+    ],
+    "10.1 真库对账": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192374
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149760127
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797150150659
+      }
+    ],
+    "10.2 浏览器实测": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192399
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797150151381
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797151775300
+      }
+    ],
+    "11. 检查点：批 3 回归与提交推送": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192434
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797151783178
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153327834
+      }
+    ],
+    "12.1 页面编制提示常数守卫": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192465
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153328675
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153663304
+      }
+    ],
+    "12.2 实例键稳定性边界": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192509
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153328981
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153663331
+      }
+    ],
+    "12.3 性质测试：同名种类消歧": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192540
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153671942
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797154103811
+      }
+    ],
+    "12.4 页签清册读取进 savepoint": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192567
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797153672482
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797154104380
+      }
+    ],
+    "13. 最终检查点：回归、提交推送与登记": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797142192598
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797154104681
+      },
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797155664327
+      }
+    ],
+    "1. 分支基准判定、生成物行尾与回归基线": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143084327
+      }
+    ],
+    "2. 标签搬回代码旁 + 声明文件登记（F3 第一部分）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797143900262
+      }
+    ],
+    "4. 值绑定合一（F4）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144083914
+      }
+    ],
+    "3. FORMULA_PIN 扩覆盖（F3 第二部分）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797144951375
+      }
+    ],
+    "6. 值来源写入方：展开种类全写（F6）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147177295
+      }
+    ],
+    "7. 多段 / 逐行当前值与单次读取（F5 后端）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797147911010
+      }
+    ],
+    "8. 结构化勾稽结果（F7 后端）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797148996206
+      }
+    ],
+    "9. 前端行视图模块与对话框绑定（F5 / F7 / F8 前端）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797149754187
+      }
+    ],
+    "10. 批 3 真库对账与浏览器实测": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797151775340
+      }
+    ],
+    "12. 批 4 小项（F9、F10、F12）": [
+      {
+        "executionId": "d557dff3-efc1-4f57-a4a1-1d6861c98347",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797154104415
+      }
+    ]
+  }
+}

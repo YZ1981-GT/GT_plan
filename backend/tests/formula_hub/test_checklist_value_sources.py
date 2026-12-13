@@ -365,7 +365,11 @@ class TestChecklistRecords:
         assert "D1" in cvs.SPECS
         assert "D5" in cvs.SPECS
         assert "D6" in cvs.SPECS  # D6 has empty list (aggregate only)
-        assert len(cvs.SPECS["D1"]) == 5  # 5 checklist specs
+        # 钉条目集合而不是条数（2026-12-13 D1-12 质押检查加入逐行规格；D1-5 / D1-7 走聚合器）
+        assert [s.item for s in cvs.SPECS["D1"]] == [
+            "D1-interest-rows", "D1-ecl-individual-rows", "D1-ecl-portfolio-rows",
+            "D1-writeoff-reversal-rows", "D1-writeoff-writeoff-rows", "D1-pledge-rows",
+        ]
         assert len(cvs.SPECS["D5"]) == 1  # D5-4 only
 
 
@@ -436,7 +440,8 @@ class TestChecklistSave:
         pid = uuid.uuid4()
         # Manually insert a stale key（走生产 d2_value_sources.save 通道，identity 与检查表记录器同源）
         stale_key = wp_value_key(WP, "D1-interest-rows", "old-row", "discountDays")
-        foreign_key = f"wp:{WP}:D1-pledge-rows:x:amount"  # Not owned by checklist
+        # 检查表记录器不拥有的条目（D1-8 背书贴现区；D1-pledge-rows 自 2026-12-13 起已归检查表记录器）
+        foreign_key = f"wp:{WP}:D1-endorse-discount-rows:x:amount"
         stale_rec = (stale_key, 999.0, [], "旧检查表行 · 贴息天数", "checklist_compute:D1-interest-rows")
         foreign_rec = (foreign_key, 1.0, [], "底稿表间关联 · 质押", "table_linkage")
         await cvs.save(db_session, pid, 2025, WP, [stale_rec], None, "D1")

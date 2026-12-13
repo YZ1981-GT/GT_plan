@@ -293,7 +293,18 @@ export function useD1PledgeCheck(options: UseD1PledgeCheckOptions) {
 
   // ─── Computed: 合计行 Row18 ──────────────────────────────────────────────
 
-  /** H18 = SUM(票据金额列) */
+  /**
+   * H18 = SUM(票据金额列)
+   *
+   * @formula Σ 票据金额；Σ 质押金额
+   * @name 票据金额合计 / 质押金额合计
+   * @category 计算
+   * @sheet D1-12
+   * @id d1-12.totals
+   * @order 10
+   * @template H18 / J18
+   * @source 模板 H18 / J18（sumNoteAmount，sumPledgeAmount）
+   */
   const sumNoteAmount: ComputedRef<number> = computed(() => {
     return sumColumn(rows.value, 'noteAmount')
   })
@@ -328,7 +339,17 @@ export function useD1PledgeCheck(options: UseD1PledgeCheckOptions) {
     return `${(pledgeRatio.value * 100).toFixed(2)}%`
   })
 
-  /** 质押比例超过50%预警 */
+  /**
+   * 质押比例超过50%预警
+   *
+   * @formula 质押比例 > 0.5（50%）
+   * @name 质押比例预警
+   * @category logic_check
+   * @sheet D1-12
+   * @id d1-12.pledge-warning
+   * @order 30
+   * @source （isPledgeWarning）
+   */
   const isPledgeWarning: ComputedRef<boolean> = computed(() => {
     return pledgeRatio.value !== null && pledgeRatio.value > 0.5
   })
