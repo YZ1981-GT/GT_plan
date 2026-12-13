@@ -6098,3 +6098,9 @@ instrumentation / 基线里**已有**的 sheet 粒度 digest（新增 sheet 是 
 ### 全局 7 横切模块（2026-05/06，7 spec 全部 ✅ 完成 —— 历史已压缩）
 - 7 模块=地址库/公式管理/高级查询/枚举字典/底稿模板库/报告模板库/知识库；A~G 七个 spec 全完成（121 任务）。完整盘点+多源治理裁定（含三大内核统一、单源/联动断裂三处、向量存储选型 pgvector）见 `docs/proposals/global-modules-status-and-improvement-2026-05-31.md`（六轮复盘）；逐 spec 产出见 `.kiro/specs/INDEX.md`。**被压掉的 24 行原文**：`git show 51f6987be:.kiro/steering/memory.md`。
 - 🔴 保留的教训（压缩时刻意不丢）：①**删旧代码铁律**=删前 grep 0 调用方 + 删前后测试全绿 + 独立 commit/tag + deprecated 超 1 sprint 必删 ②**单 spec 复盘抓不到跨 spec 问题**，必查「工具真实产出物」+「schema 复用边界」（曾误把 `wp_document_recognizer` 当全文提取、把审计 event_type 串用）③`services/apiProxy.ts` 缺 `apiProxy` named export 会全站白屏（5 组件 import 它）
+
+### 2026-12-13 D1 公式中心读底稿实例收口（spec `d1-formula-center-instance-driven` 9/9）
+- 任务 9：开关 `D1_INSTANCE_CATALOG_ENABLED` 默认改 True；手写 `D1_CATALOG` 删除（`wp_surfaced_d1.py` 只留 `D1_NO_COMPUTATION_SHEETS` / `D1_SHARED_SHEETS`，`wp_surfaced_d.py` 不再 `CATALOG["D1"] = …`），D1 只读生成物 `backend/data/formula_meta/d1.json`。
+- 回退语义改为：关 = `static_entries`（元数据原样 82 条，不读实例、不带 `degraded`）；开但实例读取 / 组装失败 = `degraded_entries`；元数据读不出 = 空 + warning。`wp_formula._build_surfaced_formulas` 的 D1 分支改为无条件进入、把开关传给 `surfaced_for_wp(..., instance=)`。
+- 守卫：删过渡期对账 `test_catalog_is_what_formula_manager_serves` / `test_transition_hand_catalog_equals_meta` / `TRANSITION_EXEMPT` + `test_transition_exemption_still_needed`；表内顺序判据改钉元数据 `(表, @order)`（并喂倒序 / 按 id 排的元数据证明不依赖文件先后）；开关用例按新回退语义改写（默认 True、关 = 82 条元数据原样、元数据读不出 = 空）；新增「`wp_surfaced_d1.py` 不得再出现元数据公式文字」与「D1 不在 `CYCLE_SHEET_FORMULAS`、无 `D1_CATALOG`」。进程内变异 6/6 变红。
+- 教训：把「原手写目录模块不得出现元数据文字」扩到 `wp_surfaced_d.py` 会误报 D2~D7 自己的同字条目（如「期初未审 + 期初 AJE + 期初 RJE」）⇒ 只扫 `wp_surfaced_d1.py`，D1 不再并入总目录另由开关用例守。

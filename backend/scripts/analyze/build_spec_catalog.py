@@ -298,6 +298,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^187-platform-performance", ["platform"]),
     (r"^188-platform-heavy", ["platform"]),
     (r"^20[0-5]-(adjustment-detail-dimensions|d1-formula-management|d3-d4-formula-hub|d5-d6-d7-formula-hub|e1-detail-backend-seed|workpaper-sync-online-edit)", ["formula", "cycle", "writeback"]),
+    (r"^(\d+-)?d1-formula-center-instance-driven$", ["formula", "cycle"]),  # 公式中心读底稿实例（归档前后都命中）
 ]
 
 
