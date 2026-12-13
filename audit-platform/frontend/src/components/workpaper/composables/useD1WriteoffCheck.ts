@@ -16,7 +16,8 @@
  * 跨 Spec 数据契约：
  *   读入 D1-adj-bad-debt-reversal（D1-4转回变动合计）
  *   读入 D1-adj-bad-debt-writeoff（D1-4核销变动合计）
- *   读入 D1-ecl-total-current（ECL本期计提总额）
+ *   读入 D1-ecl-total-current（ECL本期计提总额）—— 🔴 该键无写入方，恒取不到；
+ *     核销超计提判定因此显示「未判定」及原因，对比口径（D1-4 本期计提 / D1-15 应计提）待用户确认
  *   写出 D1-writeoff-reversal-total（本表转回合计）
  *   写出 D1-writeoff-writeoff-total（本表核销合计）
  *
@@ -150,6 +151,37 @@ export function isReversalExceedsProvision(reversalAmount: number, priorProvisio
 export function isWriteoffExceedsProvision(writeoffTotal: number, eclTotal: number | null): boolean {
   if (eclTotal == null || eclTotal <= 0) return false
   return writeoffTotal > eclTotal
+}
+
+/** 核销 vs 本期计提的判定结果；「未判定」必须带中文原因，页面照原因显示，不静默当成「未超」。 */
+export type WriteoffProvisionJudgement =
+  | { status: 'exceeds' }
+  | { status: 'ok' }
+  | { status: 'undetermined'; reason: string }
+
+/**
+ * 核销超计提的三态判定：缺对比基准时返回「未判定 + 原因」，而不是像布尔判定那样静默 false。
+ *
+ * 致同 2025 修订版 D1-16 模板本身没有这项比较（只有 E15/F15/C21 三个本表合计），
+ * 对比基准取哪个数（D1-4 本期计提 / D1-15 应计提）待用户确认，见 D1 修复方案 F2。
+ */
+export function judgeWriteoffAgainstProvision(
+  writeoffTotal: number,
+  eclTotal: number | null,
+): WriteoffProvisionJudgement {
+  if (eclTotal == null) {
+    return {
+      status: 'undetermined',
+      reason: '核销是否超过本期计提：未判定（未取到 ECL 本期计提总额，对比口径待确认）',
+    }
+  }
+  if (eclTotal <= 0) {
+    return {
+      status: 'undetermined',
+      reason: '核销是否超过本期计提：未判定（ECL 本期计提总额为 0，缺少对比基准）',
+    }
+  }
+  return { status: isWriteoffExceedsProvision(writeoffTotal, eclTotal) ? 'exceeds' : 'ok' }
 }
 
 /**
@@ -604,7 +636,12 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
     d14ChangeTotals.value.present ? d14ChangeTotals.value.writeOff : null,
   )
 
-  /** ECL本期计提总额（null=未加载） */
+  /**
+   * ECL本期计提总额（null=未取到）。
+   *
+   * 🔴 `D1-ecl-total-current` 全仓无写入方（前端、后端都不写）⇒ 现在恒为 null，
+   * 判定走「未判定」并在页面显示原因。改读哪个权威来源待用户确认口径（D1 修复方案 F2）。
+   */
   const eclCurrentTotal: ComputedRef<number | null> = computed(() => {
     const raw = allResponses.value.get('D1-ecl-total-current')?.remark
     return raw == null ? null : parseNum(raw)
@@ -629,6 +666,11 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
   const writeoffExceedsProvision: ComputedRef<boolean> = computed(() => {
     return isWriteoffExceedsProvision(writeoffTotalC.value, eclCurrentTotal.value)
   })
+
+  /** 核销超计提三态判定（页面据此显示「超计提」预警或「未判定」原因） */
+  const writeoffProvisionJudgement: ComputedRef<WriteoffProvisionJudgement> = computed(() =>
+    judgeWriteoffAgainstProvision(writeoffTotalC.value, eclCurrentTotal.value),
+  )
 
   /** 缺失必填字段检查（转回行）: method */
   function missingReversalFields(row: ReversalRow): string[] {
@@ -827,6 +869,7 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
     // 预警判断
     reversalExceedsProvision,
     writeoffExceedsProvision,
+    writeoffProvisionJudgement,
     missingReversalFields,
     missingWriteoffFields,
 

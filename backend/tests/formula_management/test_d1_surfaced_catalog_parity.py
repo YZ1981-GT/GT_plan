@@ -107,6 +107,11 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | None]]] = {
     "d1-4.ecl-difference": [("ECL应计提合计-本表小计期末审定数", "eclTestTotal.value-subtotalRow.value.currentAudited", None)],
     "d1-5.balance-check": [("<0.005", "Math.abs(balanceDiff.value)<BALANCE_TOLERANCE", None)],
     "d1-15.provision-vs-d1-4": [("④期末坏账准备账面余额合计-D1-4期末审定合计", "diff:d1_15-d1_4", None)],
+    # 对比基准取哪个数待用户确认（模板 D1-16 无此比较，D1 修复方案 F2）；先钉住现行比较式与「无基准不报」兜底
+    "d1-16.writeoff-exceeds-provision": [
+        ("ECL 本期计提 > 0", "if(eclTotal==null||eclTotal<=0)returnfalse", None),
+        ("核销合计 > ECL 本期计提", "returnwriteoffTotal>eclTotal", None),
+    ],
 }
 
 _IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
