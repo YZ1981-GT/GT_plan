@@ -207,6 +207,8 @@ class _Session:
             if self.run_error is not None:
                 raise self.run_error
             return _Result(self.runs)
+        if "projects.wizard_state" in text:  # 账龄配置读整行项目：未配置 ⇒ D1 默认段
+            return _Result(scalar=types.SimpleNamespace(wizard_state=None))
         if "FROM projects" in text:
             return _Result(scalar=2025)
         return _Result()

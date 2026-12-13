@@ -13,6 +13,7 @@ import json
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -25,6 +26,10 @@ META = fi.load_meta()
 WP = "11111111-2222-3333-4444-555555555555"
 ALL_SHEETS = frozenset({"directory", "D1", "D1A", *(f"D1-{i}" for i in range(1, 17)), "附注上市", "附注国企"})
 NOTE_TYPE_META = sorted(e["id"] for e in META if e.get("expand") == "noteType")
+AGING_SEG_META = sorted(e["id"] for e in META if e.get("expand") == "agingSegment")
+#: 项目没配账龄时 D1 的生效段（get_effective_segments 的默认段）
+D1_DEFAULT_SEGS = tuple((s.key, s.label) for s in acs.PRESET_SEGMENTS[
+    acs.DEFAULT_SUBJECT_PRESETS.get("D1", acs.AgingPreset.FIVE_YEAR)])
 
 
 def _codes(target: str) -> list[str]:
@@ -60,10 +65,12 @@ def test_note_type_facts_match_frontend(case):
 
 
 def test_full_instance_expands_every_meta_entry():
-    out = _build()
-    assert len(META) == 82
-    # 3 条按票据种类：固定两类 + 未识别 = 3 条，各多出 2 条
-    assert len(out) == len(META) + 2 * len(NOTE_TYPE_META) >= len(META)
+    out = _build(segments=D1_DEFAULT_SEGS)
+    assert len(META) == 84
+    assert AGING_SEG_META == ["note.soe-portfolio-aging"]
+    # 3 条按票据种类：固定两类 + 未识别 = 3 条，各多出 2 条；按账龄段的每段一条
+    assert len(out) == (len(META) + 2 * len(NOTE_TYPE_META)
+                        + (len(D1_DEFAULT_SEGS) - 1) * len(AGING_SEG_META)) >= len(META)
     ids = [e["id"] for e in out]
     assert len(ids) == len(set(ids))
     assert {i.split(":")[2] for i in ids} == {e["id"] for e in META}
@@ -76,13 +83,13 @@ def test_unexpanded_entries_isomorphic_to_static_fallback():
     assert len(static) == len(META)
     keys = {"id", "readonly", "sheet_codes", "row_code", "row_name", "formula", "formula_category",
             "formula_description", "formula_source"}
-    unexpanded = [e for e in _build() if "instance_key" not in e]
-    assert len(unexpanded) == len(META) - len(NOTE_TYPE_META)
+    unexpanded = [e for e in _build(segments=D1_DEFAULT_SEGS) if "instance_key" not in e]
+    assert len(unexpanded) == len(META) - len(NOTE_TYPE_META) - len(AGING_SEG_META)
     for e in unexpanded:
         assert keys <= set(e) and e["readonly"] is True and e["sheet_codes"] == [e["row_code"]]
         assert e["row_code"] == (e["id"].split(":")[1] if fi._CODED_SHEET.match(e["id"].split(":")[1]) else "D1-1")
         assert static[e["id"]] == e, e["id"]
-    for meta_id in NOTE_TYPE_META:  # 展开的条目在回退清单里原样一条（不带实例后缀）
+    for meta_id in NOTE_TYPE_META + AGING_SEG_META:  # 展开的条目在回退清单里原样一条（不带实例后缀）
         hit = [e for e in static.values() if e["id"].split(":")[2] == meta_id]
         assert len(hit) == 1 and "instance_key" not in hit[0] and " · " not in hit[0]["row_name"]
 
@@ -104,10 +111,12 @@ def test_hidden_sheet_entries_dropped():
     out = _build(sheets=ALL_SHEETS - {"D1-9", "附注上市"})
     assert not [e for e in out if ":D1-9:" in e["id"]]
     notes = [e for e in out if e["id"].startswith("D1:附注上市:")]
-    assert len(notes) == 5  # 只剩国企版也出一份
+    assert len(notes) == 7  # 只剩国企版也出一份（两版共用 5 条 + 国企独有 2 条，账龄段无段时回退为 1 条）
+    listed_only = _build(sheets=ALL_SHEETS - {"附注国企"})
+    assert len([e for e in listed_only if e["id"].startswith("D1:附注上市:")]) == 5, "上市项目不出国企独有条目"
     out = _build(sheets=ALL_SHEETS - {"附注上市", "附注国企", "D1-15"})
     assert not [e for e in out if e["id"].startswith(("D1:附注", "D1:D1-15:"))]
-    assert len(out) == len(_build()) - 5 - sum(1 for m in META if m["sheets"] == ["D1-15"])
+    assert len(out) == len(_build()) - 7 - sum(1 for m in META if m["sheets"] == ["D1-15"])
 
 
 # ── 票据种类展开 ────────────────────────────────────────────────────────────────
@@ -225,6 +234,8 @@ class _FakeDb:
             return _Result([(k, v) for k, v in self.values.items()])
         if "formula_push_run" in text:  # 勾稽状态读最近运行记录（任务 8.2）；这里没有运行
             return _Result([])
+        if "projects.wizard_state" in text:  # 账龄配置读整行项目：未配置 ⇒ D1 默认段
+            return _Result(scalar=SimpleNamespace(wizard_state=None))
         if "projects" in text:
             return _Result(scalar=self.year)
         self.writes += 1
@@ -243,6 +254,10 @@ def test_build_for_wp_reads_instance():
     assert not any(":D1-9:" in i for i in by_id) and "D1:D1-1:d1-1.gross-from-d1-2:c-sc" in by_id
     assert by_id["D1:D1-1:d1-1.bad-debt-from-d1-4:bank"]["current_value"] == 3.0
     assert not any(e.get("degraded") for e in out) and db.writes == 0
+    aging = [e for e in out if e["id"].startswith("D1:附注上市:note.soe-portfolio-aging:")]
+    assert [e["instance_key"] for e in aging] == [k for k, _ in D1_DEFAULT_SEGS]
+    assert aging[0]["row_name"] == f"附注（国企）· ④组合计提明细账龄行 · {D1_DEFAULT_SEGS[0][1]}"
+    assert not any("current_value" in e for e in aging), "账龄行没有值绑定，不造值"
 
 
 def test_read_failure_degrades_to_meta_as_is():

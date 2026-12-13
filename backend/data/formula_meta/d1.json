@@ -1224,9 +1224,9 @@
       ],
       "order": 50,
       "name": "核销超本期计提",
-      "formula": "ECL 本期计提 > 0 ∧ 核销合计 > ECL 本期计提",
+      "formula": "本表核销合计 > D1-4 本期计提合计（单项 + 组合）；D1-4 未填或本期计提合计 ≤ 0 时未判定",
       "category": "logic_check",
-      "source": "（isWriteoffExceedsProvision）",
+      "source": "（isWriteoffExceedsProvision，d14ProvisionTotal，readD1BadDebtChangeTotals）",
       "template_ref": null,
       "expand": null,
       "symbol": "isWriteoffExceedsProvision",
@@ -1317,6 +1317,38 @@
       "symbol": "runD1DisclosureChecks",
       "owner": "d1DisclosureConsistency",
       "file": "audit-platform/frontend/src/components/workpaper/composables/d1DisclosureConsistency.ts"
+    },
+    {
+      "id": "note.soe-portfolio-subtotals",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 25,
+      "name": "附注（国企）· ④组合计提明细小计与合计",
+      "formula": "商业 / 银行承兑汇票小计 = 该种类账龄明细行 Σ（无明细时取分类表对应组合行）；其他种类小计 = 分类表组合行；合计 = 各小计 Σ；小计与合计的预期信用损失率 = 坏账准备 ÷ 应收票据余额",
+      "category": "计算",
+      "source": "模板 A36~A42（buildD1SoeAgingRows，ratioOf）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildD1SoeAgingRows",
+      "owner": "d1DisclosureSnapshot",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DisclosureSnapshot.ts"
+    },
+    {
+      "id": "note.soe-portfolio-aging",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 26,
+      "name": "附注（国企）· ④组合计提明细账龄行",
+      "formula": "预期信用损失率 = 坏账准备 ÷ 应收票据余额（银行承兑、商业承兑汇票的该账龄段明细行各自计算）",
+      "category": "计算",
+      "source": "按项目账龄配置的 D1 生效段逐段列示（与页面「按账龄段生成」按钮同一组段名）；明细行名称与段名不同的（手填出票人类型、改过名的行）同样按本式计算，但不单列（buildD1SoeAgingRows，ratioOf）",
+      "template_ref": null,
+      "expand": "agingSegment",
+      "symbol": "buildD1SoeAgingRows",
+      "owner": "d1DisclosureSnapshot",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DisclosureSnapshot.ts"
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 - 开关默认开：D1 条目全部来自 ``d1_formula_instance``（表过滤 / 稳定 id / 当前值），契约字段齐全；
 - 实例读不到 / 组装出错 ⇒ 元数据原样、每条 ``degraded``；
-- 开关关（一键回退）：元数据原样（82 条、不过滤、不展开、不带当前值、不带 ``degraded``），实例一次都不读；
+- 开关关（一键回退）：元数据原样（84 条、不过滤、不展开、不带当前值、不带 ``degraded``），实例一次都不读；
 - 元数据读不出 ⇒ 开、关都返回空，不抛错；
 - 其他循环：开关开与关输出逐条相同；D1 已不在 ``CYCLE_SHEET_FORMULAS``。
 """
@@ -129,7 +129,7 @@ async def test_switch_off_serves_meta_as_is_and_never_reads_instance(monkeypatch
     rows = await _surfaced(monkeypatch, wp_code)
     meta = fi.load_meta()
     assert rows == fi.static_entries(meta)
-    assert len(rows) == len(meta) == 82, "回退后公式中心须仍有元数据全部条目（两版附注共用一份）"
+    assert len(rows) == len(meta) == 84, "回退后公式中心须仍有元数据全部条目（两版附注共用一份）"
     assert {r["id"].split(":")[2] for r in rows} == {e["id"] for e in meta}
     for r in rows:
         assert CONTRACT <= r.keys() and r["readonly"] is True and r["id"].startswith("D1:")
@@ -187,7 +187,7 @@ async def test_switch_off_never_reads_value_sources_and_bytes_unchanged(monkeypa
     rows = await wp_formula_router._build_surfaced_formulas(db, wp)
 
     assert called == [] and db.statements == [], "开关关时不得读值来源（也不得读运行记录）"
-    assert rows and len(rows) == 82
+    assert rows and len(rows) == 84
     union = {k for r in rows for k in r}
     assert union == BASE_OFF_KEYS, sorted(union ^ BASE_OFF_KEYS)
     assert not any(NEW_FIELDS & r.keys() for r in rows)

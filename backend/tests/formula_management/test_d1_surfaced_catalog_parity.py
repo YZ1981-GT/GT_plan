@@ -113,10 +113,15 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "d1-4.ecl-difference": [("ECL应计提合计-本表小计期末审定数", "eclTestTotal.value-subtotalRow.value.currentAudited", None)],
     "d1-5.balance-check": [("<0.005", "Math.abs(balanceDiff.value)<BALANCE_TOLERANCE", None)],
     "d1-15.provision-vs-d1-4": [("④期末坏账准备账面余额合计-D1-4期末审定合计", "diff:d1_15-d1_4", None)],
-    # 对比基准取哪个数待用户确认（模板 D1-16 无此比较，D1 修复方案 F2）；先钉住现行比较式与「无基准不报」兜底
+    # 对比基准 = D1-4 本期计提合计（用户 2026-12-13 拍板，D1 修复方案 F2 选项 a；模板 D1-4 F22=F12+F17）
     "d1-16.writeoff-exceeds-provision": [
-        ("ECL 本期计提 > 0", "if(eclTotal==null||eclTotal<=0)returnfalse", None),
-        ("核销合计 > ECL 本期计提", "returnwriteoffTotal>eclTotal", None),
+        ("本表核销合计>D1-4本期计提合计", "returnwriteoffTotal>provisionTotal", None),
+        ("D1-4未填或本期计提合计≤0时未判定", "if(provisionTotal==null||provisionTotal<=0)returnfalse", None),
+        ("D1-4本期计提合计", "d14ChangeTotals.value.present?d14ChangeTotals.value.provision:null",
+         "d14ProvisionTotal"),
+        ("（单项+组合）", "provision+=n(raw?.currentProvision)",
+         ("readD1BadDebtChangeTotals",
+          "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts")),
     ],
     # ── 覆盖率扩展（spec d1-formula-center-value-and-binding-closure R2，任务 3.1）────────────────
     # D1-1 审定表
@@ -323,6 +328,12 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("账面价值=账面余额−坏账准备", "bookValue:calcNetValue(row.balance,row.provision)", "deriveClassRow"),
     ],
     "note.subtotals": [("各列Σ", "returnrows.reduce((sum,v)=>sum+v,0)", None)],
+    "note.soe-portfolio-subtotals": [
+        ("无明细时取分类表对应组合行", "hasDetail?detail.reduce((s,r)=>s+(r.balance||0),0):classRowBalance(kind,'balance')",
+         None),
+        ("小计与合计的预期信用损失率=坏账准备÷应收票据余额", "lossRate:ratioOf(c.provision,c.balance)", None),
+    ],
+    "note.soe-portfolio-aging": [("坏账准备÷应收票据余额", "lossRate:ratioOf(r.provision||0,r.balance||0)", None)],
     "note.internal-checks": [("F4-3明细和=合计", "sum(input.summaryRows,r=>num(r[field]asnumber))", None)],
 }
 
