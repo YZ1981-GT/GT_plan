@@ -1131,13 +1131,18 @@ export function readD1CategoryTotal(map: D1ResponseMap): D1PeriodAmounts {
  * `D1-adj-bad-debt-reversal` —— 而那个键**正是它自己**「同步到 D1-4」时写的，
  * D1-4（`useD1BadDebt`）从不读也从不写它 → 变成**自比自**（点过同步后差异恒 0），
  * 且「同步到 D1-4」按钮对 D1-4 毫无影响。现改为直接读 D1-4 真实行数据。
+ *
+ * `provision` = 本期计提合计（模板 D1-4 F22 = F12 + F17，单项 + 组合；与页面小计行同口径，
+ * 不含本期 AJE / RJE），供 D1-16 核销超计提判定。
  */
 export function readD1BadDebtChangeTotals(map: D1ResponseMap): {
+  provision: number
   reversal: number
   writeOff: number
   /** D1-4 是否已有行数据（否则返回 null 语义由调用方决定） */
   present: boolean
 } {
+  let provision = 0
   let reversal = 0
   let writeOff = 0
   let present = false
@@ -1145,12 +1150,13 @@ export function readD1BadDebtChangeTotals(map: D1ResponseMap): {
     const rows = readJsonArray(map, key)
     if (rows.length) present = true
     for (const raw of rows) {
+      provision += n(raw?.currentProvision)
       // 「转回」口径含「收回」（源模板 D1-4 H 列「转回」；前端另有 currentRecovery 列）
       reversal += n(raw?.currentReversal) + n(raw?.currentRecovery)
       writeOff += n(raw?.currentWriteOff)
     }
   }
-  return { reversal, writeOff, present }
+  return { provision, reversal, writeOff, present }
 }
 
 /**

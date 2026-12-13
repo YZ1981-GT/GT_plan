@@ -10,7 +10,7 @@ import WpAmountInput from '../shared/WpAmountInput.vue'
  * 渲染（HTML 模式）：
  * - el-segmented 双模式切换（结构化视图 | 在线编辑）
  * - Section 1: 转回检查表（8列 el-table + 动态行 + SUM合计 + 核对区 + E>F预警）
- * - Section 2: 核销检查表（5列 el-table + 动态行 + SUM合计 + 核对区 + ECL预警）
+ * - Section 2: 核销检查表（5列 el-table + 动态行 + SUM合计 + 核对区 + 核销超 D1-4 本期计提预警）
  * - Section 3: 审计说明（textarea + 🤖AI + 💬复核）
  * - Section 4: 审计结论（textarea + 🤖AI + 💬复核 + 编制提示折叠）
  * - GtOnlyOfficeSheet v-if isOOMode
@@ -88,7 +88,6 @@ const {
   writeoffTotalC,
   d14ReversalTotal,
   d14WriteoffTotal,
-  eclCurrentTotal,
   reversalDiff,
   writeoffDiff,
   reversalExceedsProvision,
@@ -865,9 +864,9 @@ const GUIDANCE_TEXTS = [
           </tbody>
         </table>
 
-        <!-- ECL 预警 -->
-        <div v-if="writeoffExceedsProvision" class="ecl-warning">
-          ⚠️ 核销金额超过本期计提总额，请关注坏账准备充足性
+        <!-- 核销超 D1-4 本期计提预警 -->
+        <div v-if="writeoffExceedsProvision" class="ecl-warning" data-testid="d1-16-writeoff-exceeds">
+          ⚠️ 本表核销合计超过 D1-4 本期计提合计，请关注坏账准备充足性
         </div>
         <div
           v-else-if="writeoffTotalC > 0 && writeoffProvisionJudgement.status === 'undetermined'"
