@@ -136,6 +136,66 @@ async def test_switch_off_serves_meta_as_is_and_never_reads_instance(monkeypatch
         assert not ({"degraded", "instance_key", "current_value", "value_key"} & r.keys()), r["id"]
 
 
+#: 开关关时每条的键集合 = 基准分支 ca30e7141（本 spec 改动前）开关关输出的键集合。新增字段（多段值 / 逐行摘要 /
+#: 勾稽结果）一律不得出现在开关关的输出里（R12.2）。
+BASE_OFF_KEYS = frozenset({"formula", "formula_category", "formula_description", "formula_source", "id",
+                           "readonly", "row_code", "row_name", "sheet_codes", "template_ref"})
+NEW_FIELDS = {"current_values", "value_summary", "check_status"}
+
+
+class _RecordingSession:
+    """只记录不应答的会话：开关关时任何一次 execute（含值来源 / 运行记录查询）都算读库。"""
+
+    def __init__(self):
+        self.statements: list[str] = []
+
+    def begin_nested(self):
+        raise AssertionError("开关关时不得开保存点读库")
+
+    async def execute(self, stmt, params=None):
+        self.statements.append(str(stmt))
+        raise AssertionError(f"开关关时不得读库: {str(stmt)[:80]}")
+
+
+@pytest.mark.parametrize("wp_code", ["D1", "D1-12"])
+async def test_switch_off_never_reads_value_sources_and_bytes_unchanged(monkeypatch, switch_off, wp_code):
+    """R12.2：开关关 ⇒ 不读值来源（``_read_wp_values`` 未调用、会话 ``execute`` 一次未调用）、不带新增字段，
+    输出与改动前现状字节一致。
+
+    字节对照基准：元数据原样 ``static_entries``（开关关的既定输出）按 ``json.dumps(sort_keys=True)`` 比，键集合钉成
+    基准分支 ca30e7141 的开关关键集合 ``BASE_OFF_KEYS``。任务 7.3 执行时另用一次性脚本把基准分支的
+    ``static_entries`` + 基准分支的 ``d1.json`` 与本分支开关关输出逐字节比过：82 条完全相同（元数据只改了
+    ``file`` 字段，不进输出）。
+    """
+    import json
+
+    called: list[tuple] = []
+    original = fi._read_wp_values
+
+    async def spy(*args, **kwargs):
+        called.append(args)
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(fi, "_read_wp_values", spy)
+
+    async def fake_code(_db, _wp):
+        return wp_code
+
+    monkeypatch.setattr(wp_formula_router, "_resolve_wp_code", fake_code)
+    db = _RecordingSession()
+    wp = types.SimpleNamespace(id=WP_ID, project_id=PROJECT_ID)
+    rows = await wp_formula_router._build_surfaced_formulas(db, wp)
+
+    assert called == [] and db.statements == [], "开关关时不得读值来源（也不得读运行记录）"
+    assert rows and len(rows) == 82
+    union = {k for r in rows for k in r}
+    assert union == BASE_OFF_KEYS, sorted(union ^ BASE_OFF_KEYS)
+    assert not any(NEW_FIELDS & r.keys() for r in rows)
+    expected = fi.static_entries(fi.load_meta())
+    assert json.dumps(rows, sort_keys=True, ensure_ascii=False) == json.dumps(expected, sort_keys=True,
+                                                                              ensure_ascii=False)
+
+
 @pytest.mark.parametrize("instance", [True, False])
 async def test_meta_unreadable_returns_empty_not_error(monkeypatch, fake_instance, instance):
     monkeypatch.setattr(settings, "D1_INSTANCE_CATALOG_ENABLED", instance)

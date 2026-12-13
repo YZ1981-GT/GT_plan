@@ -9,7 +9,10 @@
   D1-4 按「按票据种类小计」实际出的行（``linkage_d1.derive_note_type_rows``，``deriveD1NoteTypeRows`` 的移植），
   每个种类一条，另出一条「未识别种类」；
 * **账龄段展开**（``expand=agingSegment``）：按项目账龄配置的 D1 生效段（``linkage_common.segments``）；
-* **当前值**：值来源 ``wp:{wp_id}:…`` 有记录才附 ``current_value`` / ``value_key``，没有就留空，不造值；
+* **当前值**：值来源 ``wp:{wp_id}:…`` 前缀一次读出，按值绑定形状由 :mod:`d1_formula_values` 附 ``current_value`` /
+  ``current_values`` / ``value_summary``，没有记录就留空，不造值；
+* **勾稽状态**：读最近一次含 D1 的推送运行记录 ``detail.checks``，勾稽绑定登记的条目附 ``check_status``
+  （:func:`_latest_d1_checks`，只读已有记录，不触发刷新）；
 * **稳定 id**：``D1:{sheet}:{meta.id}[:{实例键}]``（实例键 = 种类 slug / 段 key），不依赖数组下标。
 
 全部只读。条目契约与 ``wp_formula._build_surfaced_formulas`` 的静态目录分支相同（原手写目录 ``D1_CATALOG``
@@ -31,12 +34,17 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.services.formula_hub import linkage_d1 as m
+from app.services.formula_hub.d1_formula_values import (
+    UNCLASSIFIED_KEY,
+    attach_check,
+    attach_values,
+    single_value_key,
+)
 
 logger = logging.getLogger(__name__)
 
 WP_CODE = "D1"
 META_PATH = Path(__file__).resolve().parents[3] / "data" / "formula_meta" / "d1.json"
-UNCLASSIFIED_KEY = "unclassified"
 UNCLASSIFIED_LABEL = "未识别种类"
 EXPAND_NOTE_TYPE = "noteType"
 EXPAND_AGING = "agingSegment"
@@ -132,6 +140,10 @@ class InstanceSnapshot:
     unclassified: Mapping[str, tuple[int, tuple[str, ...]]] = field(default_factory=dict)
     aging_segments: tuple[tuple[str, str], ...] = ()
     values: Mapping[str, Any] = field(default_factory=dict)
+    #: 最近一次含 D1 的推送运行的勾稽结果 ``{check_id: CheckResult}``；None = 没读或读取失败（条目不带 ``check_status``）
+    checks: Mapping[str, Any] | None = None
+    #: 该运行的完成时间（ISO 字符串）；没有含 D1 的运行为 None
+    checks_at: str | None = None
 
 
 def _kinds_of(categories: Iterable[Mapping[str, Any]]) -> tuple[NoteKind, ...]:
@@ -223,22 +235,8 @@ def _entry(meta: Mapping[str, Any], sheet: str, sheet_codes_of: Callable[[str], 
 
 
 def _value_key(snap: InstanceSnapshot, meta_id: str, instance_key: str | None) -> str | None:
-    """当前值的值来源键：值绑定登记在 :mod:`d1_value_bindings`；这里只取「一条公式 = 一个值」（single 形状），
-    多段 / 逐行条目不挑一个值冒充当前值（宁缺勿造）。``{k}`` = 实例键。"""
-    from app.services.formula_hub.d1_value_bindings import bindings_for, value_shape
-    from app.services.formula_hub.value_provenance import wp_value_key
-
-    if value_shape(meta_id) != "single":
-        return None
-    binding = bindings_for(meta_id)[0]
-    item, row, fld = binding.item, binding.row, binding.field
-    if "{k}" in row:
-        if not instance_key or instance_key == UNCLASSIFIED_KEY:
-            return None
-        row = row.format(k=instance_key)
-    elif instance_key:
-        return None
-    return wp_value_key(snap.wp_id, item, row, fld)
+    """single 形状的候选值来源键（多段 / 逐行另由 :func:`d1_formula_values.attach_values` 组装）。"""
+    return single_value_key(meta_id, snap.wp_id, instance_key)
 
 
 def _note_type_upstream(meta_id: str) -> str:
@@ -271,13 +269,13 @@ def _expand_one(meta: Mapping[str, Any], sheet: str, snap: InstanceSnapshot,
 
 
 def _plan(meta_entries: Iterable[Mapping[str, Any]], snap: InstanceSnapshot,
-          sheet_codes_of: Callable[[str], list[str]]) -> list[tuple[str, dict[str, Any], str | None]]:
-    """``[(排序用表编码, 条目, 候选值键)]``：表按 D1-1…D1-16 / 附注，表内按元数据 ``order``（未写的殿后）。
+          sheet_codes_of: Callable[[str], list[str]]) -> list[tuple[str, dict[str, Any], str | None, Mapping]]:
+    """``[(排序用表编码, 条目, 候选值键, 元数据)]``：表按 D1-1…D1-16 / 附注，表内按元数据 ``order``（未写的殿后）。
 
     sort 稳定 ⇒ 同一 ``order`` 保持元数据顺序；一条元数据展开出的多条（种类按实例出现顺序、未识别种类殿后）
     共用同一排序键，整组落在该元数据的位置上。
     """
-    planned: list[tuple[tuple, str, dict[str, Any], str | None]] = []
+    planned: list[tuple[tuple, str, dict[str, Any], str | None, Mapping]] = []
     for meta in meta_entries:
         for sheet in _canonical_sheets(meta.get("sheets") or (), snap.sheets):
             try:
@@ -286,9 +284,9 @@ def _plan(meta_entries: Iterable[Mapping[str, Any]], snap: InstanceSnapshot,
                 logger.warning("D1 公式实例展开失败 wp=%s meta=%s: %s", snap.wp_id, meta.get("id"), exc)
                 pairs = [({**_entry(meta, sheet, sheet_codes_of), "degraded": True}, None)]
             rank = _display_rank(sheet, meta)
-            planned.extend((rank, sheet, entry, key) for entry, key in pairs)
+            planned.extend((rank, sheet, entry, key, meta) for entry, key in pairs)
     planned.sort(key=lambda p: p[0])
-    return [(sheet, entry, key) for _r, sheet, entry, key in planned]
+    return [(sheet, entry, key, meta) for _r, sheet, entry, key, meta in planned]
 
 
 def _display_rank(sheet: str, meta: Mapping[str, Any]) -> tuple:
@@ -298,17 +296,18 @@ def _display_rank(sheet: str, meta: Mapping[str, Any]) -> tuple:
 
 
 def candidate_value_keys(meta_entries: Iterable[Mapping[str, Any]], snap: InstanceSnapshot) -> set[str]:
-    return {key for _s, _e, key in _plan(meta_entries, snap, lambda t: [t]) if key}
+    """single 形状条目的候选值来源键（多段 / 逐行不在其中）。"""
+    return {key for _s, _e, key, _m in _plan(meta_entries, snap, lambda t: [t]) if key}
 
 
 def build_entries(meta_entries: Iterable[Mapping[str, Any]], snap: InstanceSnapshot, *,
                   sheet_codes_of: Callable[[str], list[str]] | None = None) -> list[dict[str, Any]]:
-    """元数据 × 实例快照 → 实例公式清单（纯函数）。"""
+    """元数据 × 实例快照 → 实例公式清单（纯函数）；当前值由 :func:`attach_values` 按值绑定形状组装，回退条目不带值。"""
     out: list[dict[str, Any]] = []
-    for _sheet, entry, key in _plan(meta_entries, snap, sheet_codes_of or _default_sheet_codes):
-        if key and key in snap.values:
-            entry["value_key"] = key
-            entry["current_value"] = snap.values[key]
+    for _sheet, entry, _key, meta in _plan(meta_entries, snap, sheet_codes_of or _default_sheet_codes):
+        if not entry.get("degraded"):
+            attach_values(entry, meta["id"], snap.wp_id, entry.get("instance_key"), snap.values, name=meta["name"])
+            attach_check(entry, meta["id"], snap.checks, snap.checks_at)
         out.append(entry)
     return out
 
@@ -350,22 +349,79 @@ async def manifest_sheet_codes(db, wp_id: Any) -> frozenset[str]:
     return codes
 
 
-async def _read_values(db, project_id: Any, year: int | None, keys: set[str]) -> dict[str, Any]:
-    if not keys or year is None:
+async def _read_wp_values(db, project_id: Any, year: int | None, wp_id: Any) -> dict[str, Any]:
+    """这张底稿的全部值来源（``wp:{wp_id}:`` 前缀一次读，保存点内）；读取失败 ⇒ ``{}`` + warning（R12.3）。"""
+    if year is None:
         return {}
     import sqlalchemy as sa
 
     from app.models.formula_value_models import FormulaValueProvenance as P
 
-    out: dict[str, Any] = {}
-    ordered = sorted(keys)
-    async with db.begin_nested():
-        for start in range(0, len(ordered), 500):
+    try:
+        async with db.begin_nested():
             rows = (await db.execute(sa.select(P.value_key, P.value).where(
-                P.project_id == project_id, P.year == year, P.value_key.in_(ordered[start:start + 500]),
+                P.project_id == project_id, P.year == year, P.domain == "wp",
+                P.value_key.startswith(f"wp:{wp_id}:", autoescape=True),
             ))).all()
-            out.update({r[0]: r[1] for r in rows})
-    return out
+    except Exception as exc:  # noqa: BLE001 — 只读展示：值来源读不到就不带值字段
+        logger.warning("D1 公式中心值来源读取失败，条目不带当前值 wp=%s: %s", wp_id, exc)
+        return {}
+    return {r[0]: r[1] for r in rows}
+
+
+#: 算「已完成」的运行状态（``RUN_STATUSES`` 去掉 running / failed；与 ``formula_push.owned_keys`` 同一口径）
+_DONE_RUN_STATUSES = ("succeeded", "partial")
+_CHECK_SCAN = 20
+
+
+def _check_of(raw: Any) -> dict[str, Any]:
+    """运行记录里的一项勾稽 → ``CheckResult``；结构不对抛 ValueError（按读取失败处理）。"""
+    ok, diff = raw["ok"], raw.get("diff")
+    if not isinstance(ok, bool) or not (diff is None or isinstance(diff, (int, float)) and not isinstance(diff, bool)):
+        raise ValueError(f"勾稽结果结构异常: {raw!r}")
+    return {"check_id": str(raw["check_id"]), "ok": ok, "diff": diff, "message": str(raw.get("message") or "")}
+
+
+async def _latest_d1_checks(db, project_id: Any, year: int | None,
+                            ) -> tuple[dict[str, Any], str | None] | None:
+    """最近一次含 D1 的已完成推送运行里的勾稽结果（R6.3~R6.5）：``({check_id: CheckResult}, 完成时间 ISO)``。
+
+    只读已有运行记录，不触发刷新、不重算。最近 :data:`_CHECK_SCAN` 条已完成运行按完成时间倒序，取第一条
+    ``detail.wp`` 含 D1 的；该条没有 ``checks`` 键（本 spec 之前的旧记录）⇒ ``({}, 完成时间)``；没有这样的运行 ⇒
+    ``({}, None)``。读取失败或 ``detail`` 结构异常 ⇒ None 并记 warning（调用方据此不带 ``check_status``，R12.3）。
+    """
+    if year is None:
+        return {}, None
+    import sqlalchemy as sa
+
+    from app.models.formula_push_models import FormulaPushRun as R
+
+    try:
+        async with db.begin_nested():
+            runs = (await db.execute(
+                sa.select(R.detail, R.finished_at)
+                .where(R.project_id == project_id, R.year == year, R.status.in_(_DONE_RUN_STATUSES),
+                       R.finished_at.isnot(None))
+                .order_by(R.finished_at.desc(), R.started_at.desc())
+                .limit(_CHECK_SCAN)
+            )).all()
+        for detail, finished_at in runs:
+            wps = detail.get("wp") or []
+            if not isinstance(wps, list):
+                raise ValueError(f"detail.wp 不是列表: {type(wps).__name__}")
+            if not any(isinstance(w, Mapping) and w.get("wp_code") == WP_CODE for w in wps):
+                continue
+            at = finished_at.isoformat() if hasattr(finished_at, "isoformat") else str(finished_at)
+            out: dict[str, Any] = {}
+            for raw in detail.get("checks", ()):
+                if raw.get("wp_code", WP_CODE) == WP_CODE:
+                    check = _check_of(raw)
+                    out.setdefault(check["check_id"], check)
+            return out, at
+    except Exception as exc:  # noqa: BLE001 — 只读展示：运行记录读不到 / 结构异常就不带勾稽状态
+        logger.warning("D1 公式中心运行记录读取失败，条目不带勾稽状态 project=%s: %s", project_id, exc)
+        return None
+    return {}, None
 
 
 async def _project_year(db, project_id: Any) -> int | None:
@@ -389,12 +445,12 @@ async def load_snapshot(db, wp_id: Any, project_id: Any, meta_entries: list[dict
         from app.services.formula_hub.linkage_common import segments as aging_segments
 
         segments = tuple((s[0], s[1]) for s in await aging_segments(db, project_id, WP_CODE))
-    snap = InstanceSnapshot(wp_id=str(wp_id), sheets=frozenset(sheets), aging_segments=segments, **facts)
-    keys = candidate_value_keys(meta_entries, snap)
-    values = await _read_values(db, project_id, await _project_year(db, project_id), keys)
-    return InstanceSnapshot(wp_id=snap.wp_id, sheets=snap.sheets, note_kinds=snap.note_kinds,
-                            d14_note_kinds=snap.d14_note_kinds, unclassified=snap.unclassified,
-                            aging_segments=snap.aging_segments, values=values)
+    year = await _project_year(db, project_id)
+    values = await _read_wp_values(db, project_id, year, wp_id)
+    latest = await _latest_d1_checks(db, project_id, year)
+    checks, checks_at = latest if latest is not None else (None, None)
+    return InstanceSnapshot(wp_id=str(wp_id), sheets=frozenset(sheets), aging_segments=segments,
+                            values=values, checks=checks, checks_at=checks_at, **facts)
 
 
 async def build_for_wp(db, wp_id: Any, project_id: Any, *, meta_entries: list[dict[str, Any]] | None = None,

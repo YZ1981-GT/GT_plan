@@ -4,11 +4,14 @@ spec: chain-closure-phase2-formula-push-engine · 任务 10（由 engine.py 拆�
 """
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
+
+logger = logging.getLogger(__name__)
 
 #: 判定动作之外的两种结果
 SKIPPED = "skipped"
@@ -16,6 +19,18 @@ CONFLICT = "conflict"
 FALLBACK_TO_TOTAL = "fallback_to_total"  # spec: formula-push-note-row-matching · 需求 1.1
 #: 写入归属矩阵拒写（spec formula-writer-ownership-and-stale design §13）：该格不归公式推送，未写
 BLOCKED = "blocked"
+
+
+def record_entry_checks(result: "RunResult", binding: Any, overlay: Any, wp_code: str) -> None:
+    """取绑定的结构化勾稽结果记入运行结果（绑定没有 ``entry_checks`` 视为无勾稽）。
+
+    与 ``entry_warnings`` 同级调用；勾稽只是留痕，异常只记日志、不影响本底稿写入。
+    """
+    try:
+        for check in getattr(binding, "entry_checks", lambda _o: [])(overlay):
+            result.add_check(wp_code, check)
+    except Exception:  # noqa: BLE001 — 勾稽留痕失败不阻断推送
+        logger.warning("公式推送：%s 勾稽结果产出失败，本次运行记录不含该底稿勾稽", wp_code, exc_info=True)
 
 
 def _enum_value(value: Any) -> Any:
@@ -71,6 +86,8 @@ class RunResult:
     forced: list[str] = field(default_factory=list)
     #: 写入归属矩阵拒写的附注格 ``[{section, table, field, writer_id, owner_id, reason_code, reason, row, ...}]``
     blocked_writes: list[dict[str, Any]] = field(default_factory=list)
+    #: 结构化勾稽结果 ``[{wp_code, check_id, ok, diff, message}]``（只进运行记录 detail，不进 SSE / 接口摘要）
+    checks: list[dict[str, Any]] = field(default_factory=list)
 
     def count(self, *actions: str) -> int:
         return sum(1 for i in self.items if i.action in actions)
@@ -108,6 +125,13 @@ class RunResult:
         if text and text not in self.warnings:
             self.warnings.append(text)
 
+    def add_check(self, wp_code: str, check: dict[str, Any]) -> None:
+        """记一项勾稽结果；同底稿同标识只记第一次（同 :meth:`add_warning` 去重；只追加，底稿失败时按条数撤下）。"""
+        entry = {"wp_code": wp_code, "check_id": str(check["check_id"]), "ok": bool(check["ok"]),
+                 "diff": _jsonable(check.get("diff")), "message": str(check.get("message") or "")}
+        if all((c["wp_code"], c["check_id"]) != (wp_code, entry["check_id"]) for c in self.checks):
+            self.checks.append(entry)
+
     def summary(self) -> dict[str, Any]:
         """接口 / SSE 用的摘要（不含逐项明细）。"""
         return {
@@ -141,4 +165,5 @@ class RunResult:
             "stages": self.stages,
             "forced": list(self.forced),
             "blocked_writes": self.blocked_payload(),
+            "checks": [dict(c) for c in self.checks],
         }

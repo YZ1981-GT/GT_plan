@@ -48,7 +48,9 @@ from app.services.formula_push.persistence import (
     save_states as _save_states,
 )
 from app.services.formula_push.policy import Decision, decide, values_equal
-from app.services.formula_push.results import CONFLICT, FALLBACK_TO_TOTAL, SKIPPED, PushItem, RunResult, _enum_value
+from app.services.formula_push.results import (
+    CONFLICT, FALLBACK_TO_TOTAL, SKIPPED, PushItem, RunResult, _enum_value, record_entry_checks,
+)
 from app.services.formula_push.rules import (
     TRIGGERS,
     BindingSpec,
@@ -516,6 +518,7 @@ class _WorkpaperCheckpoint:
     wp_id_count: int
     state_write_count: int
     blocked_write_count: int = 0
+    check_count: int = 0
 
 
 def _workpaper_checkpoint(ctx: _Ctx) -> _WorkpaperCheckpoint:
@@ -529,6 +532,7 @@ def _workpaper_checkpoint(ctx: _Ctx) -> _WorkpaperCheckpoint:
         wp_id_count=len(result.wp_ids),
         state_write_count=len(ctx.state_writes),
         blocked_write_count=len(result.blocked_writes),
+        check_count=len(result.checks),
     )
 
 
@@ -542,6 +546,7 @@ def _restore_workpaper_checkpoint(ctx: _Ctx, checkpoint: _WorkpaperCheckpoint) -
     del result.wp_ids[checkpoint.wp_id_count:]
     del ctx.state_writes[checkpoint.state_write_count:]
     del result.blocked_writes[checkpoint.blocked_write_count:]
+    del result.checks[checkpoint.check_count:]
 
 
 def _workpaper_failure_reason(wp_code: str, error: BaseException) -> str:
@@ -617,6 +622,7 @@ async def _push_workpaper(
                 )))
     for text in binding.entry_warnings(overlay):
         result.add_warning(text)
+    record_entry_checks(result, binding, overlay, wp_code)  # 结构化勾稽进 detail.checks（只 D1 产出）
 
     changed = sorted(effective_items)
     conflict = await _write_entries(

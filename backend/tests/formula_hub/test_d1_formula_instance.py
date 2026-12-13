@@ -223,6 +223,8 @@ class _FakeDb:
             return _Result([(k, v.get("remark"), v.get("conclusion"), None) for k, v in self.responses.items()])
         if "formula_value_provenance" in text:
             return _Result([(k, v) for k, v in self.values.items()])
+        if "formula_push_run" in text:  # 勾稽状态读最近运行记录（任务 8.2）；这里没有运行
+            return _Result([])
         if "projects" in text:
             return _Result(scalar=self.year)
         self.writes += 1

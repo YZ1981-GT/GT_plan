@@ -83,8 +83,14 @@ BINDINGS: tuple[Binding, ...] = (
     *_rows("d1-15.difference", _ECL_ITEMS, "difference"),
 )
 
-#: 元数据 id → 勾稽标识（R6 / F7 接上前为空）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（R6 / C6）；值是 ``d1_disclosure_extract.CHECK_*`` 常量的字面量（本模块只依赖标准库，
+#: 守卫断言两边相等）。``d1.provision_gap`` 对 ``d1-1.bad-debt-vs-d1-4``：两侧都是「审定表坏账准备合计 vs D1-4
+#: 全部行合计」、同一减法方向；``d1-4.note-type-check`` 是 D1-4 表内「按票据种类小计 vs 本表小计」，不含审定表的
+#: 人工覆盖，口径不同。``d1.prior_adjustment_not_rolled`` 没有对应元数据条目，不登记。
+CHECK_BINDINGS: dict[str, str] = {
+    "d1-1.bad-debt-vs-d1-4": "d1.provision_gap",
+    "d1-16.writeoff-diff": "d1.writeoff_d14_vs_d16",
+}
 
 LabelIndex = dict[tuple[str, str], tuple[str, int | None]]
 MetaIndex = dict[str, tuple[Binding, ...]]
