@@ -7,8 +7,8 @@ spec: d1-formula-center-instance-driven R4.1 / R4.2（任务 6）。公式文字
    （应改 ``formula_ref``）；D1 规则留着手写 ``formula_text`` 的必须在 :data:`PUSH_TEXT_KEPT` 登记理由；
    ``formula_ref`` 必须解析得到、加载后 ``formula_text`` 即元数据文字。
 2. 检查表来源（``checklist_value_sources`` / ``checklist_aggregates``）：源码字符串不得与元数据 ``formula``
-   完全相同；D1 来源标签里的项目名，登记了元数据 id 的必须等于元数据 ``name``，没登记的在
-   :data:`LABEL_FIELDS_KEPT` 写理由。
+   完全相同；D1 来源标签里的项目名，在值绑定登记（``d1_value_bindings``）里有元数据 id 的必须等于元数据
+   ``name``，没登记的在 :data:`LABEL_FIELDS_KEPT` 写理由。
 3. ``test_d1_surfaced_catalog_parity.FORMULA_PIN`` 的目录片段不得是整句元数据 ``formula``（片段只钉常数 / 分支）。
 
 4. 原手写目录所在模块 ``wp_surfaced_d1.py``：手写目录已退役（任务 9），源码字符串不得再与元数据 ``formula``
@@ -28,7 +28,8 @@ from pathlib import Path
 import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs  # 先主模块再伴生模块（循环导入顺序）
-from app.services.formula_hub import checklist_aggregates as agg  # noqa: I001
+from app.services.formula_hub import checklist_aggregates as agg  # noqa: F401,I001
+from app.services.formula_hub import d1_value_bindings as vb
 from app.services.formula_hub.formula_meta import meta_index, meta_name
 from app.services.formula_push.engine import _binding_specs, load_push_rules
 from app.services.formula_push.rules import PushRuleError, parse_rules
@@ -38,6 +39,7 @@ RULES_PATH = BACKEND / "data" / "formula_push_rules.json"
 CHECKLIST_SOURCES = [
     BACKEND / "app/services/formula_hub/checklist_value_sources.py",
     BACKEND / "app/services/formula_hub/checklist_aggregates.py",
+    BACKEND / "app/services/formula_hub/d1_value_bindings.py",
 ]
 PARITY_TEST = Path(__file__).resolve().parent / "test_d1_surfaced_catalog_parity.py"
 
@@ -237,7 +239,8 @@ def _d1_records():
 
 def test_label_meta_ids_exist():
     """标签登记的元数据 id 都在、段号都取得到（标签改 id ⇒ 这里红，运行时只会回退字段名）。"""
-    missing = [f"{k} → {ref}" for k, ref in agg.D1_LABEL_META.items() if meta_name("D1", *ref) is None]
+    missing = [f"{b.item}.{b.field} → {b.meta_id}[{b.part}]" for b in vb.BINDINGS
+               if meta_name("D1", b.meta_id, b.part) is None]
     assert missing == []
 
 
@@ -249,13 +252,13 @@ def test_d1_labels_take_meta_name_or_are_registered():
     problems = []
     for key, _value, _inputs, label, rule in recs:
         item, field = key.split(":")[2], key.split(":")[-1]
-        ref = agg.D1_LABEL_META.get((item, field))
+        ref = vb.label_ref(item, field)
         if ref is not None:
             name = meta_name("D1", *ref)
             if not name or name not in label:
                 problems.append(f"{key}: 标签「{label}」不含元数据 {ref[0]} 的 name「{name}」")
         elif (item, field) not in LABEL_FIELDS_KEPT:
-            problems.append(f"{key}: 标签项目名既没登记元数据 id（D1_LABEL_META）也没在 LABEL_FIELDS_KEPT 写理由")
+            problems.append(f"{key}: 标签项目名既没登记元数据 id（d1_value_bindings）也没在 LABEL_FIELDS_KEPT 写理由")
         if _norm(rule) in _meta_formulas():
             problems.append(f"{key}: 口径说明「{rule}」与元数据 formula 逐字相同")
     assert problems == []
@@ -263,7 +266,7 @@ def test_d1_labels_take_meta_name_or_are_registered():
 
 def test_label_whitelist_has_no_stale_entries():
     produced = {(r[0].split(":")[2], r[0].split(":")[-1]) for r in _d1_records()}
-    assert [k for k in LABEL_FIELDS_KEPT if k not in produced or k in agg.D1_LABEL_META] == []
+    assert [k for k in LABEL_FIELDS_KEPT if k not in produced or vb.label_ref(*k) is not None] == []
 
 
 def test_mutation_meta_name_change_flows_into_label(monkeypatch):

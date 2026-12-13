@@ -95,7 +95,7 @@
       "expand": null,
       "symbol": "buildRow",
       "owner": "useD1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjudication.ts"
     },
     {
       "id": "d1-1.change-rate",
@@ -127,7 +127,7 @@
       "expand": null,
       "symbol": "crossCheckRows",
       "owner": "useD1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjudication.ts"
     },
     {
       "id": "d1-1.bad-debt-vs-d1-4",
@@ -143,7 +143,7 @@
       "expand": null,
       "symbol": "crossCheckRows",
       "owner": "useD1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjudication.ts"
     },
     {
       "id": "d1-1.tb-check-current",
@@ -159,7 +159,7 @@
       "expand": null,
       "symbol": "trialBalanceDiff",
       "owner": "useD1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjudication.ts"
     },
     {
       "id": "d1-1.tb-check-prior",
@@ -175,7 +175,7 @@
       "expand": null,
       "symbol": "trialBalanceDiffPrior",
       "owner": "useD1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjudication.ts"
     },
     {
       "id": "d1-2.prior-audited",
@@ -431,7 +431,7 @@
       "expand": null,
       "symbol": "noteTypeCheck",
       "owner": "useD1BadDebt",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1BadDebt.ts"
     },
     {
       "id": "d1-4.ecl-difference",
@@ -447,7 +447,7 @@
       "expand": null,
       "symbol": "eclDifference",
       "owner": "useD1BadDebt",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1BadDebt.ts"
     },
     {
       "id": "d1-4.net-provision",
@@ -479,7 +479,7 @@
       "expand": null,
       "symbol": "debitTotal",
       "owner": "useD1Adjustment",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjustment.ts"
     },
     {
       "id": "d1-5.balance-check",
@@ -495,7 +495,7 @@
       "expand": null,
       "symbol": "isBalanced",
       "owner": "useD1Adjustment",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjustment.ts"
     },
     {
       "id": "d1-5.aje-rje-total",
@@ -511,7 +511,7 @@
       "expand": null,
       "symbol": "ajeTotal",
       "owner": "useD1Adjustment",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Adjustment.ts"
     },
     {
       "id": "d1-6.business-mode",
@@ -639,7 +639,7 @@
       "expand": null,
       "symbol": "reconciliationRows",
       "owner": "useD1MemoReconciliation",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1MemoReconciliation.ts"
     },
     {
       "id": "d1-7.unexpired-vs-derecognized",
@@ -655,7 +655,7 @@
       "expand": null,
       "symbol": "unexpiredCheckDiff",
       "owner": "useD1MemoReconciliation",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1MemoReconciliation.ts"
     },
     {
       "id": "d1-7.derecognition-suggestion",
@@ -703,7 +703,7 @@
       "expand": null,
       "symbol": "discountTotal",
       "owner": "useD1EndorsementDetail",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EndorsementDetail.ts"
     },
     {
       "id": "d1-8.discount-not-derecognized",
@@ -719,7 +719,7 @@
       "expand": null,
       "symbol": "discountNotDerecognizedTotal",
       "owner": "useD1CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1CrossSheet.ts"
     },
     {
       "id": "d1-8.endorsed-transfer-total",
@@ -735,7 +735,7 @@
       "expand": null,
       "symbol": "endorsedTransferTotal",
       "owner": "useD1CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1CrossSheet.ts"
     },
     {
       "id": "d1-9.discount-days",
@@ -799,7 +799,7 @@
       "expand": null,
       "symbol": "totalDifference",
       "owner": "useD1InterestCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1InterestCheck.ts"
     },
     {
       "id": "d1-10.count-total",
@@ -815,7 +815,7 @@
       "expand": null,
       "symbol": "sumAmount",
       "owner": "useD1InventoryCount",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1InventoryCount.ts"
     },
     {
       "id": "d1-10.book-balance",
@@ -831,7 +831,7 @@
       "expand": null,
       "symbol": "bookBalance",
       "owner": "useD1InventoryCount",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1InventoryCount.ts"
     },
     {
       "id": "d1-10.count-difference",
@@ -847,7 +847,7 @@
       "expand": null,
       "symbol": "differenceAmount",
       "owner": "useD1InventoryCount",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1InventoryCount.ts"
     },
     {
       "id": "d1-11.closing-balance",
@@ -895,7 +895,7 @@
       "expand": null,
       "symbol": "summaryRow",
       "owner": "useD1RelatedPartyCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1RelatedPartyCheck.ts"
     },
     {
       "id": "d1-11.vs-adjudication",
@@ -911,7 +911,7 @@
       "expand": null,
       "symbol": "reconDifference",
       "owner": "useD1RelatedPartyCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1RelatedPartyCheck.ts"
     },
     {
       "id": "d1-12.totals",
@@ -927,7 +927,7 @@
       "expand": null,
       "symbol": "sumNoteAmount",
       "owner": "useD1PledgeCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1PledgeCheck.ts"
     },
     {
       "id": "d1-12.pledge-ratio",
@@ -959,7 +959,7 @@
       "expand": null,
       "symbol": "isPledgeWarning",
       "owner": "useD1PledgeCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1PledgeCheck.ts"
     },
     {
       "id": "d1-12.vs-memo",
@@ -991,7 +991,7 @@
       "expand": null,
       "symbol": "checkedCount",
       "owner": "useD1SamplingVouching",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1SamplingVouching.ts"
     },
     {
       "id": "d1-13.exception-rate",
@@ -1023,7 +1023,7 @@
       "expand": null,
       "symbol": "hasExceedingException",
       "owner": "useD1SamplingVouching",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1SamplingVouching.ts"
     },
     {
       "id": "d1-13.inspection-ratios",
@@ -1119,7 +1119,7 @@
       "expand": null,
       "symbol": "eclVsBadDebtDiff",
       "owner": "useD1CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1CrossSheet.ts"
     },
     {
       "id": "d1-15.pull-from-d1-4",
@@ -1135,7 +1135,7 @@
       "expand": null,
       "symbol": "pullFromD1_4",
       "owner": "useD1EclCalc",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
     },
     {
       "id": "d1-15.provision-vs-d1-4",
@@ -1151,7 +1151,7 @@
       "expand": null,
       "symbol": "d1_4ProvisionCheck",
       "owner": "useD1EclCalc",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
     },
     {
       "id": "d1-16.totals",
@@ -1167,7 +1167,7 @@
       "expand": null,
       "symbol": "reversalTotalE",
       "owner": "useD1WriteoffCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1WriteoffCheck.ts"
     },
     {
       "id": "d1-16.reversal-diff",
@@ -1183,7 +1183,7 @@
       "expand": null,
       "symbol": "reversalDiff",
       "owner": "useD1WriteoffCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1WriteoffCheck.ts"
     },
     {
       "id": "d1-16.writeoff-diff",
@@ -1199,7 +1199,7 @@
       "expand": null,
       "symbol": "writeoffDiff",
       "owner": "useD1WriteoffCheck",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1WriteoffCheck.ts"
     },
     {
       "id": "d1-16.reversal-exceeds-provision",
@@ -1248,7 +1248,7 @@
       "expand": null,
       "symbol": "categorySummaryRows",
       "owner": "useD1Disclosure",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1Disclosure.ts"
     },
     {
       "id": "note.class-derived-columns",

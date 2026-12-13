@@ -42,16 +42,6 @@ EXPAND_NOTE_TYPE = "noteType"
 EXPAND_AGING = "agingSegment"
 _CODED_SHEET = re.compile(r"^[A-Za-z]+\d+(-\d+)?$")  # 与 wp_formula 静态目录分支同一判定
 
-#: 元数据 id → 值来源键 ``(条目, 行, 字段)``；``{k}`` = 实例键。只登记「一条公式 = 一个值」的条目，
-#: 逐行计算（每行一个值）的条目不挑一个行冒充当前值（宁缺勿造）。
-VALUE_KEY_TEMPLATES: dict[str, tuple[str, str, str]] = {
-    "d1-1.gross-from-d1-2": (m.ADJ_ROWS_KEY, "gross-{k}", "current-unadj"),
-    "d1-1.bad-debt-from-d1-4": (m.ADJ_ROWS_KEY, "bd-{k}", "current-unadj"),
-    "d1-5.balance-check": ("D1-entry-rows", "_aggregate", "isBalanced"),
-    "d1-12.pledge-ratio": ("D1-pledge-rows", "_aggregate", "pledgeRatio"),
-    "d1-12.pledge-warning": ("D1-pledge-rows", "_aggregate", "isPledgeWarning"),
-}
-
 
 def _shared_sheets() -> Mapping[str, str]:
     from app.routers.wp_surfaced_d1 import D1_SHARED_SHEETS
@@ -233,12 +223,15 @@ def _entry(meta: Mapping[str, Any], sheet: str, sheet_codes_of: Callable[[str], 
 
 
 def _value_key(snap: InstanceSnapshot, meta_id: str, instance_key: str | None) -> str | None:
+    """当前值的值来源键：值绑定登记在 :mod:`d1_value_bindings`；这里只取「一条公式 = 一个值」（single 形状），
+    多段 / 逐行条目不挑一个值冒充当前值（宁缺勿造）。``{k}`` = 实例键。"""
+    from app.services.formula_hub.d1_value_bindings import bindings_for, value_shape
     from app.services.formula_hub.value_provenance import wp_value_key
 
-    tpl = VALUE_KEY_TEMPLATES.get(meta_id)
-    if tpl is None:
+    if value_shape(meta_id) != "single":
         return None
-    item, row, fld = tpl
+    binding = bindings_for(meta_id)[0]
+    item, row, fld = binding.item, binding.row, binding.field
     if "{k}" in row:
         if not instance_key or instance_key == UNCLASSIFIED_KEY:
             return None

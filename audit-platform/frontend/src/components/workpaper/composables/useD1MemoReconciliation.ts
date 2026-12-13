@@ -601,7 +601,19 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
 
   // ─── Reconciliation Area (computed) ──────────────────────────────────────
 
-  /** 模板 R29：期初 = Q25，本期增加 = R25，本期减少 = S25 + T25 + U25，期末 = 期初 + 增加 - 减少 */
+  /**
+   * 模板 R29：期初 = Q25，本期增加 = R25，本期减少 = S25 + T25 + U25，期末 = 期初 + 增加 - 减少
+   *
+   * @formula 备查簿：期初 = Σ 年初余额，本期增加 = Σ 本期收到，本期减少 = Σ（背书 + 到期承兑 + 贴现）；明细账取
+   *   D1-2 期初未审 / 本期增加 / 本期减少；差异 = 备查簿 − 明细账，按分判断
+   * @name 备查簿与明细账核对
+   * @category logic_check
+   * @sheet D1-7
+   * @id d1-7.memo-vs-ledger
+   * @order 60
+   * @template A28:E31
+   * @source 模板 A28:E31（reconciliationRows，detailLedgerRow，hasDifference）
+   */
   const reconciliationRows: ComputedRef<ReconciliationRow[]> = computed(() => {
     const gt = grandTotal.value
     const memoDecrease = gt.currentEndorsed + gt.currentMatured + gt.currentDiscounted
@@ -691,7 +703,18 @@ export function useD1MemoReconciliation(options: UseD1MemoReconciliationOptions)
     notDerecognized: calcSubtotal(unexpiredSummaryRows.value.map((r) => r.notDerecognized)),
   }))
 
-  /** 模板 H34 勾稽 = W25 - H33 - I33（非 0 说明有期末未到期背书/贴现的票据没判断是否终止确认） */
+  /**
+   * 模板 H34 勾稽 = W25 - H33 - I33（非 0 说明有期末未到期背书/贴现的票据没判断是否终止确认）
+   *
+   * @formula Σ 期末未到期背书或贴现金额 − 终止确认合计 − 未终止确认合计（非 0 说明有票据未判断）
+   * @name 未到期背书贴现 ↔ 是否终止确认
+   * @category logic_check
+   * @sheet D1-7
+   * @id d1-7.unexpired-vs-derecognized
+   * @order 70
+   * @template H34
+   * @source 模板 H34（unexpiredCheckDiff）
+   */
   const unexpiredCheckDiff: ComputedRef<number> = computed(() =>
     grandTotal.value.unexpiredEndorsedDiscounted
       - unexpiredSummaryTotal.value.derecognized

@@ -602,7 +602,17 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
 
   // ─── Computed: SUM 合计 ────────────────────────────────────────────────
 
-  /** E列合计: SUM(reversalAmount) */
+  /**
+   * E列合计: SUM(reversalAmount)
+   *
+   * @formula Σ 转回金额；Σ 原计提金额；Σ 核销金额
+   * @name 转回合计 / 原计提合计 / 核销合计
+   * @category 计算
+   * @sheet D1-16
+   * @id d1-16.totals
+   * @order 10
+   * @source （reversalTotalE，reversalTotalF，writeoffTotalC）
+   */
   const reversalTotalE: ComputedRef<number> = computed(() => {
     return sumArray(reversalRows.value.map((r) => r.reversalAmount))
   })
@@ -647,12 +657,32 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
     return raw == null ? null : parseNum(raw)
   })
 
-  /** 本表转回合计 - D1-4转回变动合计（null=D1-4未加载） */
+  /**
+   * 本表转回合计 - D1-4转回变动合计（null=D1-4未加载）
+   *
+   * @formula 本表转回合计 − D1-4 本期转回与收回合计
+   * @name 转回差异
+   * @category logic_check
+   * @sheet D1-16
+   * @id d1-16.reversal-diff
+   * @order 20
+   * @source （reversalDiff，readD1BadDebtChangeTotals）
+   */
   const reversalDiff: ComputedRef<number | null> = computed(() => {
     return d14ReversalTotal.value === null ? null : reversalTotalE.value - d14ReversalTotal.value
   })
 
-  /** 本表核销合计 - D1-4核销变动合计（null=D1-4未加载） */
+  /**
+   * 本表核销合计 - D1-4核销变动合计（null=D1-4未加载）
+   *
+   * @formula 本表核销合计 − D1-4 本期核销合计
+   * @name 核销差异
+   * @category logic_check
+   * @sheet D1-16
+   * @id d1-16.writeoff-diff
+   * @order 30
+   * @source （writeoffDiff）
+   */
   const writeoffDiff: ComputedRef<number | null> = computed(() => {
     return d14WriteoffTotal.value === null ? null : writeoffTotalC.value - d14WriteoffTotal.value
   })

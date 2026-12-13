@@ -567,6 +567,14 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
    *
    * ④ 只在点「从D1-4取数」时预填、之后可手改；D1-4 再改时本表不会跟着变 ⇒ 两表各录一遍、不一致无人知晓。
    * 这里常显核对结果（D1-4 未填时为 null，不提示）。
+   *
+   * @formula ④期末坏账准备账面余额合计 − D1-4 期末审定合计；|差异| > 0.005 时在取数按钮旁提示
+   * @name ④ 合计 ↔ D1-4 期末审定
+   * @category logic_check
+   * @sheet D1-15
+   * @id d1-15.provision-vs-d1-4
+   * @order 70
+   * @source ④ 只在取数时预填，D1-4 再改不会跟着变（d1_4ProvisionCheck，readD1BadDebtTotal）
    */
   const d1_4ProvisionCheck = computed<{ d1_4: number; d1_15: number; diff: number } | null>(() => {
     if (!d1_4DataAvailable.value) return null
@@ -584,6 +592,15 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
    * - 匹配成功时填入D1-4行的currentAudited作为E列值
    * - 填入后标记autoPulled=true
    * - 无匹配则不修改该行
+   *
+   * @formula 按名称匹配 D1-4 行，取期末审定（期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 −
+   *   其他减少（含收回） + 账项调整 + 重分类）填入 ④
+   * @name 从 D1-4 取数
+   * @category 取数
+   * @sheet D1-15
+   * @id d1-15.pull-from-d1-4
+   * @order 60
+   * @source D1-4 只存录入列，期末审定按同口径现算（pullFromD1_4，calcBadDebtEndBalance，calcAuditedAmount）
    */
   function pullFromD1_4(): void {
     if (isReadonly.value) return

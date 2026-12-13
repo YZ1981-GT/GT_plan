@@ -276,7 +276,17 @@ export function useD1InterestCheck(options: UseD1InterestCheckOptions) {
 
   const totalRow: ComputedRef<InterestCheckRow> = computed(() => buildTotalRow(rows.value))
 
-  /** 差异合计（= totalRow.difference） */
+  /**
+   * 差异合计（= totalRow.difference）
+   *
+   * @formula Σ 票面金额、应计利息、账面利息、差异；差异 ≠ 0 的笔数；最大单笔 |差异|
+   * @name 合计与差异统计
+   * @category 计算
+   * @sheet D1-9
+   * @id d1-9.totals
+   * @order 40
+   * @source （totalDifference，differenceCount，maxDifference）
+   */
   const totalDifference: ComputedRef<number> = computed(() =>
     calcSubtotal(rows.value.map((r) => r.difference)),
   )
