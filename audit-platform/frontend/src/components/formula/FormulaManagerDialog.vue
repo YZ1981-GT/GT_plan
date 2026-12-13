@@ -377,7 +377,7 @@
           </el-table-column>
           <el-table-column label="说明" min-width="140" show-overflow-tooltip>
             <template #default="{ row }">
-              <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary)" :title="surfacedTemplateTip(row) ?? undefined">{{ row.formula_description || '' }}</span>
+              <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary)" :title="surfacedDescriptionTitle(row)">{{ surfacedDescriptionText(row) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="计算值" width="120" align="right">
@@ -425,7 +425,7 @@
           <el-table-column label="来源" width="88" align="center">
             <template #default="{ row }">
               <!-- Task 1.4：只读投影不得包装成「自定义」正式公式；标「只读」去伪装。 -->
-              <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">只读</span>
+              <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="surfacedSourceTitle(row)">{{ surfacedSourceTitle(row) ? surfacedSourceText(row) : '只读' }}</span>
               <!-- formula-global-settings-sync R1.4：有效定义行标层级（全局 / 本项目 / 模板 / 暂缓采用）与待确认 -->
               <span v-else-if="row._layer_label"><el-tag size="small" effect="plain" :type="layerTagType(row._layer)">{{ row._layer_label }}</el-tag><el-tag v-if="row._pending" size="small" type="danger" effect="plain">待确认</el-tag></span>
               <span v-else-if="isPresetFormula(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); background: var(--gt-bg-info); padding: 1px 6px; border-radius: 3px;">预设</span>
@@ -628,8 +628,9 @@ import FormulaPushPanel from './FormulaPushPanel.vue'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
 import {
-  SURFACED_REALTIME_HINT_TITLE, surfacedCheckBadge, surfacedDegradedTag, surfacedDrillTarget, surfacedIndent,
-  surfacedRealtimeHint, surfacedTemplateTip, surfacedValueText, surfacedValueTitle, type SurfacedRow,
+  SURFACED_REALTIME_HINT_TITLE, surfacedCheckBadge, surfacedDegradedTag, surfacedDescriptionText, surfacedDescriptionTitle,
+  surfacedDrillTarget, surfacedIndent, surfacedRealtimeHint, surfacedSourceText, surfacedSourceTitle,
+  surfacedValueText, surfacedValueTitle, type SurfacedRow,
 } from './formulaSurfacedRowView'
 import ConsolFormulaManagementPanel from './ConsolFormulaManagementPanel.vue'
 import {
