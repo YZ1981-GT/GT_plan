@@ -50,7 +50,7 @@
 | 目录正确性 | 8 | 82 条与原目录逐字一致、顺序一致；但 33 条文字与代码没有绑定（问题 2） |
 | 值可追溯性 | 4 | 10/93 条有当前值，库里 100 条记录大部分没接上；勾稽无结果；零值与无记录混淆 |
 | 用户可感知 | 5 | 降级无提示、勾稽无结果、D1-10 保存 422 |
-| 交付状态 | 3 | 评估时未提交、现网依赖未跟踪文件（分数按评估时）；现已全部提交推送：F0 在 PR #31，spec 三批推到 `spec/d1-formula-center-value-and-binding-closure`，该分支 PR 待建 |
+| 交付状态 | 3 | 评估时未提交、现网依赖未跟踪文件（分数按评估时）；现已全部提交推送：F0 在 PR #31，spec 三批推到 `spec/d1-formula-center-value-and-binding-closure`，已经 PR #32 合入 dev1.0（474f036ec） |
 
 不满意的核心有三点：
 - 「单一来源」只做到一半：文字只写一次，但 40% 的文字和代码之间没有守卫；
@@ -135,7 +135,7 @@
 
 ### F2 D1-16 ECL 本期计提总额断链（批 1）
 
-> 状态：🟡 部分完成（2026-12-13）。提交 ca30e7141，标签 v1.0.510。模板 D1-16 只有 E15/F15/C21 三个本表合计，全工作簿没有「核销超计提」比较，口径无法从模板确定，所以没改取数，只新增三态判定：取不到计提总额或计提总额为 0 时显示「核销是否超过本期计提：未判定（…）」。FORMULA_PIN 已钉现行比较式。只读无写入方的 D1 键扫描 44 个，只有 D1-ecl-total-current 一个。**待用户拍板口径**：(a) D1-4 本期计提合计（发生额，模板 D1-4 F22=F12+F17）；(b) D1-15 期末应计提合计 D18+D25（余额口径，判定会明显偏松）。
+> 状态：✅ 已完成（2026-12-13）。见 PR「fix(d1): D1 修复方案 F2/F11/F13 收口」。用户选口径 (a) D1-4 本期计提合计（单项 + 组合，模板 F22=F12+F17）；`readD1BadDebtChangeTotals` 加 `provision`，`useD1WriteoffCheck` 改用 `d14ProvisionTotal`，`D1-ecl-total-current` 读取已删；三态判定保留（D1-4 未填 / 本期计提 ≤0 ⇒ 未判定并显示原因）；FORMULA_PIN 钉比较式与兜底；vitest 覆盖 null / 0 / 超 / 不超与验收场景（计提 3 万、核销 5 万 ⇒ 超）；浏览器实测：真实数据（核销 3 万 vs 计提 22.5 万）判未超、拦截注入超计提场景出提示。此前的部分完成：提交 ca30e7141，标签 v1.0.510，三态判定与 FORMULA_PIN 现行比较式。
 
 **目标**：「核销超计提」判定真正生效。
 
@@ -369,6 +369,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F11 agingSegment 去留（批 4，需用户决定）
 
+> 状态：✅ 已完成（2026-12-13，方案 A）。证据：`d1DisclosureSnapshot.buildD1SoeAgingRows` 对账龄明细行算损失率、按种类小计与合计。新增元数据 `note.soe-portfolio-subtotals`（附注国企 @order 25）与 `note.soe-portfolio-aging`（@expand agingSegment，@order 26），d1.json 82 → 84；账龄配置读取改在保存点内（读失败只让账龄条目降级）；真库【测试】安徽展开 6 段（1年以内…5年以上）。残余：项目实际行名（如「1年以内（含1年）」）与配置段名不同，暂无逐段当前值。
+
 - 方案 A：补一条真实条目。附注国企「④组合计提明细」按账龄段列示，若页面对账龄行有计算（小计、损失率），补标签 `@expand agingSegment`，并用真实项目验证账龄配置读取。
 - 方案 B：删除展开逻辑与单测（YAGNI），等真有需要再加。
 - 建议先查页面是否有账龄行计算：有就 A，没有就 B。
@@ -387,6 +389,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F13 测试数据清理（批 4）
 
+> 状态：✅ 已完成（2026-12-13，按用户选 A 调整）。restore 31 键（2 写回、29 删除，对账 0 不符）。计划所用备份 `backend/backups/d1_fill_backup_20261212_134142.json` 损坏（行内存的是列名），改用后端 `d1_detail_seed.seed_d1_detail_rows` 生成种子恢复 `D1-cat-rows`（3 行：银行承兑 / 商业承兑 / 信用证 dynamic-tb-1，与 `D1-seed-meta` 一致）；`class-*-portfolio-c-tb-1` 经核实与种子信用证一致（期初 55,021,577.23），不是孤儿，保留；统一刷新 succeeded（4/4，离屏执行器产物过期一次，重建后通过）；FILL_REPORT.md / RECONCILE.md 已存入 `.kiro/specs/d1-formula-center-instance-driven/`，tmp_d1_fill 已删。残余（12-12 填充遗留，未清）：`D1-adj-rows` 的 gross-c-finance / gross-c-fill-cat-lc / bd-c-fill-cat-lc 三行在 D1-2 无对应；D1-16 核销区 30,000 vs D1-4 本期核销 0 告警；D1-3 测试客户与种子 D1-2 对不上。
+
 **步骤**：
 1. 批 3 浏览器验收全部做完后再清理（清早了没数据可看）。
 2. `.venv\Scripts\python.exe tmp_d1_fill\fill_d1_complete.py restore`，读回确认 31 个目标键回到备份状态。
@@ -398,6 +402,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 ---
 
 ### F14 INDEX 一致性（批 4）
+
+> 状态：✅ 已解决。PR #33（2c17ce742）已把 d6-disclosure-groups-push 登记进 INDEX。
 
 `d6-disclosure-groups-push` 未登记 INDEX 导致 4 例红。不属于 D1，但建议通知对应会话补登记；D1 侧不改他人 spec。
 
@@ -468,13 +474,13 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 | 项 | 状态 | 产出 |
 |---|---|---|
-| F0 提交落地 | ✅ | PR #31，v1.0.509；分支叠在 E1 分支上（见 F0 状态） |
+| F0 提交落地 | ✅ | PR #31，v1.0.509；分支叠在 E1 分支上（见 F0 状态）；验收的 CI 绿未达成：CI 与 governance-checks 近两天全分支红 |
 | F1 D1-10 结论白名单 | ✅ | 1cec952a6，v1.0.510，新守卫 + 浏览器实测 |
-| F2 D1-16 计提总额 | 🟡 | ca30e7141，未判定提示已上；口径待用户选 (a)/(b) |
-| F3~F8、F9、F10、F12、F15 | ✅ | spec `.kiro/specs/d1-formula-center-value-and-binding-closure/` 13/13；批 2 8b13ac341 / v1.0.511，批 3 59dff9e5b / v1.0.513，批 4 06a101cb1 / v1.0.514，分支 `spec/d1-formula-center-value-and-binding-closure`；PR 未建，建议目标 `spec/d1-formula-center-instance-driven`（叠在 PR #31 上） |
-| F11 agingSegment 去留 | ⏸ 待用户决定 | — |
-| F13 测试数据清理 | ⏸ 全部验收后做 | 回滚命令 `.venv\Scripts\python.exe tmp_d1_fill\fill_d1_complete.py restore` |
-| F14 他人 spec INDEX | ⏸ 不在 D1 范围 | 通知 d6 会话 |
+| F2 D1-16 计提总额 | ✅ | 口径 (a) D1-4 本期计提合计；ca30e7141 / v1.0.510 + PR「fix(d1): D1 修复方案 F2/F11/F13 收口」 |
+| F3~F8、F9、F10、F12、F15 | ✅ | spec `.kiro/specs/d1-formula-center-value-and-binding-closure/` 13/13；批 2 8b13ac341 / v1.0.511，批 3 59dff9e5b / v1.0.513，批 4 06a101cb1 / v1.0.514，分支 `spec/d1-formula-center-value-and-binding-closure`；已经 PR #32 合入 dev1.0（474f036ec） |
+| F11 agingSegment 去留 | ✅（方案 A） | 新增 `note.soe-portfolio-subtotals` / `note.soe-portfolio-aging`，d1.json 82 → 84 |
+| F13 测试数据清理 | ✅ | restore 31 键 + 按种子恢复 `D1-cat-rows`；残余：12-12 填充遗留三处（`D1-adj-rows` 三行无对应、D1-16 核销告警、D1-3 测试客户）未清 |
+| F14 他人 spec INDEX | ✅ | PR #33（2c17ce742）已登记 |
 
 **批 1 留下的事实**：
 - D1-10 实测后，库里该底稿多了一行 `D1-inventory-recon-conclusion`，conclusion 与 remark 都为空（清空按钮写回 null，接口没有删除功能），属正常空记录。
