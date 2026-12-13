@@ -16,7 +16,8 @@
  * 跨 Spec 数据契约：
  *   读入 D1-adj-bad-debt-reversal（D1-4转回变动合计）
  *   读入 D1-adj-bad-debt-writeoff（D1-4核销变动合计）
- *   读入 D1-ecl-total-current（ECL本期计提总额）
+ *   读入 D1-ecl-total-current（ECL本期计提总额）—— 🔴 该键无写入方，恒取不到；
+ *     核销超计提判定因此显示「未判定」及原因，对比口径（D1-4 本期计提 / D1-15 应计提）待用户确认
  *   写出 D1-writeoff-reversal-total（本表转回合计）
  *   写出 D1-writeoff-writeoff-total（本表核销合计）
  *
@@ -118,6 +119,14 @@ export function sumArray(values: number[]): number {
  * E=0 或 E<=F 时不预警（无转回或在合理范围）。
  *
  * Requirements: 3.1
+ *
+ * @formula 转回金额 > 0 ∧ 转回金额 > 原计提金额（逐行）
+ * @name 转回超原计提
+ * @category logic_check
+ * @sheet D1-16
+ * @id d1-16.reversal-exceeds-provision
+ * @order 40
+ * @source （isReversalExceedsProvision）
  */
 export function isReversalExceedsProvision(reversalAmount: number, priorProvision: number): boolean {
   return reversalAmount > 0 && reversalAmount > priorProvision
@@ -130,10 +139,49 @@ export function isReversalExceedsProvision(reversalAmount: number, priorProvisio
  * eclTotal 为 null（未加载）或 ≤0 时不预警（缺乏对比基准）。
  *
  * Requirements: 6.1, 6.2
+ *
+ * @formula ECL 本期计提 > 0 ∧ 核销合计 > ECL 本期计提
+ * @name 核销超本期计提
+ * @category logic_check
+ * @sheet D1-16
+ * @id d1-16.writeoff-exceeds-provision
+ * @order 50
+ * @source （isWriteoffExceedsProvision）
  */
 export function isWriteoffExceedsProvision(writeoffTotal: number, eclTotal: number | null): boolean {
   if (eclTotal == null || eclTotal <= 0) return false
   return writeoffTotal > eclTotal
+}
+
+/** 核销 vs 本期计提的判定结果；「未判定」必须带中文原因，页面照原因显示，不静默当成「未超」。 */
+export type WriteoffProvisionJudgement =
+  | { status: 'exceeds' }
+  | { status: 'ok' }
+  | { status: 'undetermined'; reason: string }
+
+/**
+ * 核销超计提的三态判定：缺对比基准时返回「未判定 + 原因」，而不是像布尔判定那样静默 false。
+ *
+ * 致同 2025 修订版 D1-16 模板本身没有这项比较（只有 E15/F15/C21 三个本表合计），
+ * 对比基准取哪个数（D1-4 本期计提 / D1-15 应计提）待用户确认，见 D1 修复方案 F2。
+ */
+export function judgeWriteoffAgainstProvision(
+  writeoffTotal: number,
+  eclTotal: number | null,
+): WriteoffProvisionJudgement {
+  if (eclTotal == null) {
+    return {
+      status: 'undetermined',
+      reason: '核销是否超过本期计提：未判定（未取到 ECL 本期计提总额，对比口径待确认）',
+    }
+  }
+  if (eclTotal <= 0) {
+    return {
+      status: 'undetermined',
+      reason: '核销是否超过本期计提：未判定（ECL 本期计提总额为 0，缺少对比基准）',
+    }
+  }
+  return { status: isWriteoffExceedsProvision(writeoffTotal, eclTotal) ? 'exceeds' : 'ok' }
 }
 
 /**
@@ -554,7 +602,17 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
 
   // ─── Computed: SUM 合计 ────────────────────────────────────────────────
 
-  /** E列合计: SUM(reversalAmount) */
+  /**
+   * E列合计: SUM(reversalAmount)
+   *
+   * @formula Σ 转回金额；Σ 原计提金额；Σ 核销金额
+   * @name 转回合计 / 原计提合计 / 核销合计
+   * @category 计算
+   * @sheet D1-16
+   * @id d1-16.totals
+   * @order 10
+   * @source （reversalTotalE，reversalTotalF，writeoffTotalC）
+   */
   const reversalTotalE: ComputedRef<number> = computed(() => {
     return sumArray(reversalRows.value.map((r) => r.reversalAmount))
   })
@@ -588,18 +646,43 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
     d14ChangeTotals.value.present ? d14ChangeTotals.value.writeOff : null,
   )
 
-  /** ECL本期计提总额（null=未加载） */
+  /**
+   * ECL本期计提总额（null=未取到）。
+   *
+   * 🔴 `D1-ecl-total-current` 全仓无写入方（前端、后端都不写）⇒ 现在恒为 null，
+   * 判定走「未判定」并在页面显示原因。改读哪个权威来源待用户确认口径（D1 修复方案 F2）。
+   */
   const eclCurrentTotal: ComputedRef<number | null> = computed(() => {
     const raw = allResponses.value.get('D1-ecl-total-current')?.remark
     return raw == null ? null : parseNum(raw)
   })
 
-  /** 本表转回合计 - D1-4转回变动合计（null=D1-4未加载） */
+  /**
+   * 本表转回合计 - D1-4转回变动合计（null=D1-4未加载）
+   *
+   * @formula 本表转回合计 − D1-4 本期转回与收回合计
+   * @name 转回差异
+   * @category logic_check
+   * @sheet D1-16
+   * @id d1-16.reversal-diff
+   * @order 20
+   * @source （reversalDiff，readD1BadDebtChangeTotals）
+   */
   const reversalDiff: ComputedRef<number | null> = computed(() => {
     return d14ReversalTotal.value === null ? null : reversalTotalE.value - d14ReversalTotal.value
   })
 
-  /** 本表核销合计 - D1-4核销变动合计（null=D1-4未加载） */
+  /**
+   * 本表核销合计 - D1-4核销变动合计（null=D1-4未加载）
+   *
+   * @formula 本表核销合计 − D1-4 本期核销合计
+   * @name 核销差异
+   * @category logic_check
+   * @sheet D1-16
+   * @id d1-16.writeoff-diff
+   * @order 30
+   * @source （writeoffDiff）
+   */
   const writeoffDiff: ComputedRef<number | null> = computed(() => {
     return d14WriteoffTotal.value === null ? null : writeoffTotalC.value - d14WriteoffTotal.value
   })
@@ -613,6 +696,11 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
   const writeoffExceedsProvision: ComputedRef<boolean> = computed(() => {
     return isWriteoffExceedsProvision(writeoffTotalC.value, eclCurrentTotal.value)
   })
+
+  /** 核销超计提三态判定（页面据此显示「超计提」预警或「未判定」原因） */
+  const writeoffProvisionJudgement: ComputedRef<WriteoffProvisionJudgement> = computed(() =>
+    judgeWriteoffAgainstProvision(writeoffTotalC.value, eclCurrentTotal.value),
+  )
 
   /** 缺失必填字段检查（转回行）: method */
   function missingReversalFields(row: ReversalRow): string[] {
@@ -811,6 +899,7 @@ export function useD1WriteoffCheck(options: UseD1WriteoffCheckOptions) {
     // 预警判断
     reversalExceedsProvision,
     writeoffExceedsProvision,
+    writeoffProvisionJudgement,
     missingReversalFields,
     missingWriteoffFields,
 

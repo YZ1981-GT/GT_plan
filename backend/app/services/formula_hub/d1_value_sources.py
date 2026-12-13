@@ -127,6 +127,8 @@ def adjudication_records(wp_id: Any, responses: m.Responses, groups: list[Mappin
     ledger = bringin.read_ledger(responses)
     by_group = {str(g.get("group_id")): g for g in groups}
     existing = {r["rowId"] for r in m.read_adj_rows(responses)}
+    # 公式中心按这些种类展开条目（实例服务 note_kinds 同源）：展开了就写，全 0 也写（R5.1，区分「是 0」与「没算」）
+    expanded = {c["slug"] for c in m.read_categories(responses) if c["slug"]}
     gap = provision_gap(responses)
     out: list[Record] = []
     for section, amounts_by_slug in (("gross", totals["gross"]), ("bd", totals["provision"])):
@@ -136,8 +138,10 @@ def adjudication_records(wp_id: Any, responses: m.Responses, groups: list[Mappin
             head = f"{ITEM_LABELS[m.ADJ_ROWS_KEY]} · {SECTION_LABELS[section]} · {cat['label']}"
             for period in ("prior", "current"):
                 values = {p: round(m._n(amounts[f"{period}{c}"]), 2) for p, c in _CAMEL.items()}
-                # 全零且审定表没有这一行才不记；有行的全零格也记（附注 / 合计引用它，点开要能看到「为什么是 0」）
-                if all(abs(v) < m.TOLERANCE for v in values.values()) and row_key not in existing:
+                # 全零、审定表没有这一行、也不是展开种类才不记；有行或已展开的全零格也记
+                # （附注 / 合计 / 公式中心引用它，点开要能看到「为什么是 0」）
+                if (all(abs(v) < m.TOLERANCE for v in values.values()) and row_key not in existing
+                        and slug not in expanded):
                     continue
                 parts: dict[str, list[dict[str, Any]]] = {}
                 rows = members[section].get(slug, [])

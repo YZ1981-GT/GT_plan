@@ -206,7 +206,7 @@ D1-16）；分类表 ← 审定表（只在全部按组合计提、且审定表�
 | 2 | 审定表保存不带版本校验：页面拿旧数据整批保存（`flushAdjItems`）会冲掉后端刚带入的 AJE / RJE，台账仍记已带入 ⇒ 调整丢失 | 台账加写入检查点 `_cells = {"rowKey\|field": [写前值, 写后值]}`；现值 = 写前值 ⇒ 补回差额（结果 `restored`）；现值既非写前也非写后 ⇒ 接受为人工修改并停止跟踪。前端 `readD1CentralAppliedGroupIds` 跳过 `_` 开头的键，手工带入原样保留检查点 | `test_stale_page_overwrite_is_restored`、`test_user_edit_after_bringin_is_accepted`、`d1CentralAppliedLedger.spec.ts` |
 | 3 | 附注推送读的是推送前的底稿：同一次推送写的 `D1-disc-*`、关联写的审定表要晚一轮才进附注；底稿保存触发的推送不排附注刷新 | ①附注刷新准备阶段（`pull_sections` phase=prepare / all）先跑已登记的底稿关联，再只推底稿规则（`engine.run(..., note_stage=False)`），推送前先提交关联写入；②`triggers.on_workpaper_saved` 推送写了 `*-disc-*` ⇒ `enqueue_note_refresh`；③关联处理器（底稿保存 / 调整审批撤回）写了审定表 ⇒ 同样排刷新。都 fail-open；引擎写入不发 `WORKPAPER_SAVED`，不回环 | `test_prepare_*`、`test_workpaper_saved_disclosure_write_enqueues_note_refresh`、`test_linkage_handlers_enqueue_*`、`test_note_stage_false_pushes_workpaper_only` |
 | 4 | 变动表把 D1-4 期初调整轧进「其他」、D1-4 与 D1-16 核销合计不一致时无人知晓 | `d1_disclosure_extract.disclosure_warnings` → 推送告警（不阻断） | `test_disclosure_warnings_*` |
-| 5 | 已知限制（未修）：`useD1Disclosure` 只在挂载时读一次行；披露页开着时后端写了子表，用户在旧数上编辑后会变成人工值 | 待前端订阅 `formula.pushed` 后重读（另立任务） | — |
+| 5 | 已知限制：`useD1Disclosure` 只在挂载时读一次行；披露页开着时后端写了子表，用户在旧数上编辑后会变成人工值 | **已按设计关闭（2026-12-12 收口）**：宿主订阅 `formula.pushed`（commit 0437ff2f7，2026-12-09 落地）→ 提示条「后台已按公式推送更新 N 项数据」→ 用户点「载入最新数据」走 `reload()` + `dataEpoch` 整体重挂 ⇒ 子表重读；切 sheet 兜底 `reload({onlyIfChanged})`；`rawEventRecovery` 正式登记 `manual_dirty_safe_reload`（不静默覆盖用户正在编辑的内容，设计选择非缺陷） | `d1-push-notice` data-testid + `useD1FormData.reload/dataEpoch` |
 
 **限制**：问题 2 的检查点只覆盖「台账键在页面打开时还不存在」的情况；页面打开时台账已存在，旧页面会连台账一起存回旧版，
 下次关联把该组当成未带入、在旧值上重新带入，结果同样正确。根治仍是审定表保存改 CAS。

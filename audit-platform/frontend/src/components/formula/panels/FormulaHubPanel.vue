@@ -73,6 +73,8 @@
         <el-input v-model="wpSourceQuery" size="small" clearable placeholder="按项目 / 口径搜索" style="width: 220px"
           data-testid="hub-wp-sources-query" />
         <span class="gt-fhub-hint">共 {{ filteredWpSources.length }} 项</span>
+        <span v-if="activeSourcePrefixes" class="gt-fhub-hint" data-testid="hub-wp-sources-prefix-filter">已按所选公式的值来源筛选
+          <el-button size="small" link type="primary" @click="showAllWpSources = true">显示全部</el-button></span>
       </div>
       <el-table v-if="!wpSourcesError" :data="filteredWpSources" size="small" border max-height="260" highlight-current-row
         empty-text="还没有来源记录：运行一次统一刷新（底稿表间关联、公式推送）后生成" @row-click="pickWpSource">
@@ -129,6 +131,8 @@ const props = defineProps<{
   /** 从底稿打开公式管理时的底稿实例：列出本底稿已有来源记录的值 */
   wpId?: string | null
   wpCode?: string | null
+  /** 公式中心点击多段 / 逐行计算值时传入：「本底稿值来源」只显示 key 以任一前缀开头的条目；不传则不筛 */
+  sourcePrefixes?: string[] | null
 }>()
 const emit = defineEmits<{ (e: 'refreshed'): void }>()
 
@@ -164,10 +168,15 @@ const wpSourceGroups = computed(() => {
   for (const s of wpSources.value) counts.set(s.group, (counts.get(s.group) ?? 0) + 1)
   return [...counts].map(([name, count]) => ({ name, count }))
 })
+// 按公式中心传入的值来源键前缀筛选；「显示全部」只在本次前缀内有效，前缀变化后恢复筛选
+const showAllWpSources = ref(false)
+const activeSourcePrefixes = computed(() => (!showAllWpSources.value && props.sourcePrefixes?.length ? props.sourcePrefixes : null))
 const filteredWpSources = computed(() => {
   const q = wpSourceQuery.value.trim()
+  const prefixes = activeSourcePrefixes.value
   return wpSources.value.filter((s) => (!wpSourceGroup.value || s.group === wpSourceGroup.value)
-    && (!q || s.label.includes(q) || String(s.rule ?? '').includes(q)))
+    && (!q || s.label.includes(q) || String(s.rule ?? '').includes(q))
+    && (!prefixes || prefixes.some((p) => String(s.key ?? '').startsWith(p))))
 })
 const wpSourceCode = ref('')
 const wpSourcesLoading = ref(false)
@@ -312,6 +321,7 @@ function onLookup(): void {
 }
 
 watch(() => props.target, () => { manualTarget.value = null })
+watch(() => props.sourcePrefixes, () => { showAllWpSources.value = false })
 watch(() => [props.wpId, props.year], () => { void loadWpSources() })
 watch(() => hub.job.value?.status, (s, old) => {
   if (s === 'succeeded' && old && old !== 'succeeded') {

@@ -304,6 +304,15 @@ export function useD1EndorsementDetail(options: UseD1EndorsementDetailOptions) {
 
   // ─── Totals (computed) ───────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各数值列
+   * @name 贴现区合计 / 背书区合计
+   * @category 计算
+   * @sheet D1-8
+   * @id d1-8.section-totals
+   * @order 10
+   * @source （discountTotal，endorseTotal）
+   */
   const discountTotal: ComputedRef<EndorsementRow> = computed(() =>
     buildTotalRow(discountRows.value),
   )

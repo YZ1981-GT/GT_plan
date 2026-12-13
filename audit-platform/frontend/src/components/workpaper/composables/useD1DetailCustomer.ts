@@ -86,6 +86,22 @@ const CONCLUSION_KEY = 'D1-cust-conclusion'
  * 重算行内公式字段（对齐 Excel「原值明细表（按客户）D1-3」：期末余额 J = D + H - I，期末未审 = 期末余额 + 重分类）。
  * 🔴 期末余额以**期初未审**起算（spec oo-formula-recompute-not-tamper R4）：原先用期初审定，
  * 有期初调整的行在表单与 OnlyOffice 之间会来回变值。同 F1-2 裁决 F1-H3。
+ *
+ * @formula 期初未审 + 本期增加 − 本期减少
+ * @name 期末余额
+ * @category 计算
+ * @sheet D1-3
+ * @id d1-3.closing-balance
+ * @order 20
+ * @source 各客户期末余额（recalcRow）
+ *
+ * @formula 期末余额 + 重分类
+ * @name 期末未审数
+ * @category 计算
+ * @sheet D1-3
+ * @id d1-3.current-unadjusted
+ * @order 30
+ * @source 各客户期末未审（recalcRow）
  */
 export function recalcRow(row: CustomerRow): CustomerRow {
   const priorAudited = calcAuditedAmount(row.priorUnadjusted, row.priorAje, row.priorRje)

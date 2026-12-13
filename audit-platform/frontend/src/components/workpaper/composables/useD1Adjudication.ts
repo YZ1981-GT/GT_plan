@@ -193,7 +193,17 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
 
   // ─── Row Builder ─────────────────────────────────────────────────────────
 
-  /** 由共享模型算出的金额组装成表格行（派生列现算，不落库）。 */
+  /**
+   * 由共享模型算出的金额组装成表格行（派生列现算，不落库）。
+   *
+   * @formula 期末审定数 − 期初审定数
+   * @name 变动额
+   * @category 计算
+   * @sheet D1-1
+   * @id d1-1.change-amount
+   * @order 60
+   * @source 本期较期初变动额
+   */
   function buildRow(
     section: D1AdjSection,
     slug: string,
@@ -322,6 +332,23 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
   // ① D1-2 有类别未在审定表建行（改造后已由动态行消除）② D1-4 按票据种类小计未填齐
   // （四表库 1231 只有总额、无票据种类拆分，故该块只能手工，宁缺勿造）。
 
+  /**
+   * @formula 审定表原值小计期末未审 − D1-2 合计期末未审
+   * @name 原值小计 ↔ D1-2 合计
+   * @category logic_check
+   * @sheet D1-1
+   * @id d1-1.gross-vs-d1-2
+   * @order 80
+   * @source 上游勾稽提示（crossCheckRows，readD1CategoryTotal）
+   *
+   * @formula 审定表坏账小计期末未审 − D1-4 合计期末未审
+   * @name 坏账小计 ↔ D1-4 合计
+   * @category logic_check
+   * @sheet D1-1
+   * @id d1-1.bad-debt-vs-d1-4
+   * @order 90
+   * @source 上游勾稽提示（crossCheckRows，readD1BadDebtTotal）
+   */
   const crossCheckRows = computed<CrossCheckRow[]>(() => {
     const t = totals.value
     const cat = readD1CategoryTotal(allResponses.value)
@@ -364,12 +391,37 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     () => adjudicationSections.value.find(s => s.sectionKey === 'net-value')?.subtotalRow,
   )
 
-  /** 期末：源模板 D1-1 I20 = I18 − I19。 */
+  /**
+   * 期末：源模板 D1-1 I20 = I18 − I19。
+   *
+   * @formula 净值小计期末审定数 − 试算平衡表数（期末）；试算平衡表数 = TB('1121','期末余额') −
+   *   TB('1231-01','期末余额')（净额）
+   * @name 试算平衡表数核对（期末）
+   * @category logic_check
+   * @sheet D1-1
+   * @id d1-1.tb-check-current
+   * @order 100
+   * @template I20 = I18 − I19
+   * @source 模板 I20 = I18 − I19（trialBalanceDiff）；试算平衡表数由公式推送规则 D1.adj_tb_amount 写入
+   */
   const trialBalanceDiff: ComputedRef<TrialBalanceDiffRow> = computed(() =>
     buildTbDiff(D1_ADJ_TB_AMOUNT_KEY, tbSeedAmount?.value ?? 0, netSubtotal.value?.currentAudited ?? 0),
   )
 
-  /** 期初：源模板 D1-1 E20 = E18 − E19（期初 TB 取 trial_balance.opening_balance 净额）。 */
+  /**
+   * 期初：源模板 D1-1 E20 = E18 − E19（期初 TB 取 trial_balance.opening_balance 净额）。
+   *
+   * @formula 净值小计期初审定数 − 试算平衡表数（期初）；试算平衡表数 = TB('1121','年初余额') −
+   *   TB('1231-01','年初余额')（净额）
+   * @name 试算平衡表数核对（期初）
+   * @category logic_check
+   * @sheet D1-1
+   * @id d1-1.tb-check-prior
+   * @order 110
+   * @template E20 = E18 − E19
+   * @source 模板 E20 = E18 − E19（trialBalanceDiffPrior）；试算平衡表数由公式推送规则 D1.adj_tb_amount_prior
+   *   写入
+   */
   const trialBalanceDiffPrior: ComputedRef<TrialBalanceDiffRow> = computed(() =>
     buildTbDiff(
       D1_ADJ_TB_AMOUNT_PRIOR_KEY,
