@@ -137,7 +137,7 @@ describe('预警高亮显示条件', () => {
     expect(isReversalExceedsProvision(-10, -20)).toBe(false)
   })
 
-  it('writeoffExceedsProvision: writeoffTotalC > eclCurrentTotal 时返回 true', () => {
+  it('writeoffExceedsProvision: writeoffTotalC > d14ProvisionTotal 时返回 true', () => {
     expect(isWriteoffExceedsProvision(5000, 3000)).toBe(true)
     expect(isWriteoffExceedsProvision(1000, 3000)).toBe(false)
     expect(isWriteoffExceedsProvision(5000, null)).toBe(false)
@@ -257,16 +257,16 @@ describe('跨Spec差异计算', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('judgeWriteoffAgainstProvision 三态判定', () => {
-  it('本期计提 null ⇒ 未判定，原因说明未取到计提总额', () => {
+  it('本期计提 null ⇒ 未判定，原因说明 D1-4 未填', () => {
     const j = judgeWriteoffAgainstProvision(50000, null)
     expect(j.status).toBe('undetermined')
-    expect(j.status === 'undetermined' && j.reason).toContain('未取到 ECL 本期计提总额')
+    expect(j.status === 'undetermined' && j.reason).toContain('D1-4 坏账准备明细表未填')
   })
 
-  it('本期计提 0 ⇒ 未判定，原因说明缺少对比基准', () => {
+  it('本期计提 0 ⇒ 未判定，原因说明本期计提合计为 0', () => {
     const j = judgeWriteoffAgainstProvision(50000, 0)
     expect(j.status).toBe('undetermined')
-    expect(j.status === 'undetermined' && j.reason).toContain('缺少对比基准')
+    expect(j.status === 'undetermined' && j.reason).toContain('D1-4 本期计提合计为 0')
   })
 
   it('核销 ≤ 本期计提 ⇒ 未超', () => {
@@ -279,27 +279,68 @@ describe('judgeWriteoffAgainstProvision 三态判定', () => {
     expect(isWriteoffExceedsProvision(50000, 30000)).toBe(true)
   })
 
-  it('composable：D1-ecl-total-current 无数据时判定为未判定（不是静默「未超」）', () => {
-    const c = createComposable({
-      'D1-writeoff-writeoff-rows': {
-        item_id: 'D1-writeoff-writeoff-rows', conclusion: null,
-        remark: JSON.stringify([{ id: 'w1', unitName: '甲', writeoffAmount: 50000 }]),
+  // 对比基准 = D1-4 本期计提合计（单项 + 组合；用户 2026-12-13 拍板，修复方案 F2 选项 a）
+  const writeoff = (amount: number) => ({
+    'D1-writeoff-writeoff-rows': {
+      item_id: 'D1-writeoff-writeoff-rows', conclusion: null,
+      remark: JSON.stringify([{ id: 'w1', unitName: '甲', writeoffAmount: amount }]),
+    },
+  })
+  const d14Provision = (individual: number[], portfolio: number[]) => {
+    const rows = (key: string, category: string, amounts: number[]) => ({
+      [key]: {
+        item_id: key, conclusion: null,
+        remark: JSON.stringify(amounts.map((v, i) => ({
+          rowId: `${category}-${i}`, category, label: `${category}-${i}`, isSubRow: i > 0,
+          priorUnadjusted: 100000, currentProvision: v, currentWriteOff: 0,
+        }))),
       },
     })
+    return {
+      ...(individual.length ? rows('D1-bd-individual-rows', 'individual', individual) : {}),
+      ...(portfolio.length ? rows('D1-bd-portfolio-rows', 'portfolio', portfolio) : {}),
+    }
+  }
+
+  it('composable：D1-4 无明细行 ⇒ 未判定（不是静默「未超」）', () => {
+    const c = createComposable(writeoff(50000))
     expect(c.writeoffTotalC.value).toBe(50000)
+    expect(c.d14ProvisionTotal.value).toBeNull()
     expect(c.writeoffExceedsProvision.value).toBe(false)
-    expect(c.writeoffProvisionJudgement.value.status).toBe('undetermined')
+    expect(c.writeoffProvisionJudgement.value).toEqual({
+      status: 'undetermined', reason: '核销是否超过本期计提：未判定（D1-4 坏账准备明细表未填）',
+    })
   })
 
-  it('composable：有本期计提时按核销合计比较', () => {
-    const c = createComposable({
-      'D1-writeoff-writeoff-rows': {
-        item_id: 'D1-writeoff-writeoff-rows', conclusion: null,
-        remark: JSON.stringify([{ id: 'w1', unitName: '甲', writeoffAmount: 50000 }]),
-      },
-      'D1-ecl-total-current': { item_id: 'D1-ecl-total-current', conclusion: null, remark: '30000' },
+  it('composable：D1-4 有行但本期计提合计为 0 ⇒ 未判定', () => {
+    const c = createComposable({ ...writeoff(50000), ...d14Provision([0], [0]) })
+    expect(c.d14ProvisionTotal.value).toBe(0)
+    expect(c.writeoffExceedsProvision.value).toBe(false)
+    expect(c.writeoffProvisionJudgement.value).toEqual({
+      status: 'undetermined', reason: '核销是否超过本期计提：未判定（D1-4 本期计提合计为 0）',
     })
+  })
+
+  it('验收：D1-4 计提 3 万、D1-16 核销 5 万 ⇒ 超计提', () => {
+    const c = createComposable({ ...writeoff(50000), ...d14Provision([], [30000]) })
+    expect(c.d14ProvisionTotal.value).toBe(30000)
     expect(c.writeoffProvisionJudgement.value).toEqual({ status: 'exceeds' })
     expect(c.writeoffExceedsProvision.value).toBe(true)
+  })
+
+  it('composable：本期计提合计 = 单项 + 组合各行之和；核销不超 ⇒ 未超', () => {
+    // 单项 20,000 + 组合 25,000 + 组合子行 5,000 = 50,000；核销 50,000 不超（严格大于才报）
+    const c = createComposable({ ...writeoff(50000), ...d14Provision([20000], [25000, 5000]) })
+    expect(c.d14ProvisionTotal.value).toBe(50000)
+    expect(c.writeoffProvisionJudgement.value).toEqual({ status: 'ok' })
+    expect(c.writeoffExceedsProvision.value).toBe(false)
+  })
+
+  it('composable：单项 + 组合合计后仍不足 ⇒ 超计提（两部分都计入）', () => {
+    // 只看组合（30,000）会判超，只看单项（30,000）也会判超，合计 60,000 才判未超 ⇒ 用 55,000 验两部分都算进去
+    const ok = createComposable({ ...writeoff(55000), ...d14Provision([30000], [30000]) })
+    expect(ok.writeoffProvisionJudgement.value).toEqual({ status: 'ok' })
+    const exceeds = createComposable({ ...writeoff(65000), ...d14Provision([30000], [30000]) })
+    expect(exceeds.writeoffProvisionJudgement.value).toEqual({ status: 'exceeds' })
   })
 })

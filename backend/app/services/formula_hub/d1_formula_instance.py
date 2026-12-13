@@ -8,7 +8,9 @@
 * **票据种类展开**（``expand=noteType``）：D1-1 等表按 D1-2 的种类（``linkage_d1.read_categories``），
   D1-4 按「按票据种类小计」实际出的行（``linkage_d1.derive_note_type_rows``，``deriveD1NoteTypeRows`` 的移植），
   每个种类一条，另出一条「未识别种类」；
-* **账龄段展开**（``expand=agingSegment``）：按项目账龄配置的 D1 生效段（``linkage_common.segments``）；
+* **账龄段展开**（``expand=agingSegment``）：按项目账龄配置的 D1 生效段（``aging_config_service.get_effective_segments``，
+  与前端 ``useAgingConfig`` 同源；项目未配置时用 D1 默认段）。目前只有附注国企「④组合计提明细账龄行」用它；
+  读取在保存点内，读不到不造默认段，该条回退 ``degraded``；
 * **当前值**：值来源 ``wp:{wp_id}:…`` 前缀一次读出，按值绑定形状由 :mod:`d1_formula_values` 附 ``current_value`` /
   ``current_values`` / ``value_summary``，没有记录就留空，不造值；
 * **勾稽状态**：读最近一次含 D1 的推送运行记录 ``detail.checks``，勾稽绑定登记的条目附 ``check_status``
@@ -474,9 +476,15 @@ async def load_snapshot(db, wp_id: Any, project_id: Any, meta_entries: list[dict
     facts = note_type_facts(responses)
     segments: tuple[tuple[str, str], ...] = ()
     if any(e.get("expand") == EXPAND_AGING for e in meta_entries):
-        from app.services.formula_hub.linkage_common import segments as aging_segments
+        from app.services import aging_config_service as acs
 
-        segments = tuple((s[0], s[1]) for s in await aging_segments(db, project_id, WP_CODE))
+        # 同清册读取进保存点：读失败只回滚保存点，不造默认段 ⇒ 按账龄段展开的条目各自回退 degraded
+        try:
+            async with db.begin_nested():
+                segs = await acs.get_effective_segments(project_id, WP_CODE, db)
+            segments = tuple((s.key, s.label) for s in segs)
+        except Exception as exc:  # noqa: BLE001 — 只读展示：账龄配置读不到就让账龄条目回退
+            logger.warning("D1 账龄配置读取失败，按账龄段展开的条目回退 wp=%s: %s", wp_id, exc)
     year = await _project_year(db, project_id)
     values = await _read_wp_values(db, project_id, year, wp_id)
     latest = await _latest_d1_checks(db, project_id, year)

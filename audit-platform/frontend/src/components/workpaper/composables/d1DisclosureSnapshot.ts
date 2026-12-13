@@ -200,6 +200,25 @@ const SOE_PORTFOLIO_SUBTOTAL = {
  *
  * 小计取值口径：有账龄明细时用明细汇总，无明细时回落到分类表对应组合行（可直接录入）。
  * 所有损失率一律 `ratioOf(provision, balance)` 现算 —— 合计行原先硬编码 0。
+ *
+ * @formula 商业 / 银行承兑汇票小计 = 该种类账龄明细行 Σ（无明细时取分类表对应组合行）；其他种类小计 =
+ *   分类表组合行；合计 = 各小计 Σ；小计与合计的预期信用损失率 = 坏账准备 ÷ 应收票据余额
+ * @name 附注（国企）· ④组合计提明细小计与合计
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.soe-portfolio-subtotals
+ * @order 25
+ * @source 模板 A36~A42（buildD1SoeAgingRows，ratioOf）
+ *
+ * @formula 预期信用损失率 = 坏账准备 ÷ 应收票据余额（银行承兑、商业承兑汇票的该账龄段明细行各自计算）
+ * @name 附注（国企）· ④组合计提明细账龄行
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.soe-portfolio-aging
+ * @order 26
+ * @expand agingSegment
+ * @source 按项目账龄配置的 D1 生效段逐段列示（与页面「按账龄段生成」按钮同一组段名）；明细行名称与段名不同的
+ *   （手填出票人类型、改过名的行）同样按本式计算，但不单列（buildD1SoeAgingRows，ratioOf）
  */
 export function buildD1SoeAgingRows(d: D1DisclosureApi) {
   const classRowBalance = (kind: 'bank' | 'commercial', field: 'balance' | 'provision') =>

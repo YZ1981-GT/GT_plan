@@ -127,3 +127,34 @@ async def test_render_config_recovery_rollback_inside_savepoint(factory):
     assert snap.sheets == ALL_SHEETS and snap.values == {}
     # session.rollback() 回滚整个外层事务（含调用方的写入）——改动前同样如此，保存点不改变该行为
     assert marks == []
+
+
+async def test_aging_config_db_error_degrades_only_aging_entry(factory, monkeypatch):
+    """账龄配置读取进保存点（F11 方案 A）：``projects`` 表缺列 ⇒ 读整行项目必错。只回滚保存点，
+    按账龄段展开的条目回退 degraded，其余条目照常展开；调用方写入保留、同一会话可继续查询。"""
+    from app.services import aging_config_service as acs
+
+    real = acs.get_effective_segments
+    seen: dict = {}
+
+    async def spy(project_id, subject, db):
+        seen["in_nested"] = db.in_nested_transaction()
+        await db.execute(sa.text("INSERT INTO marks VALUES ('aging')"))
+        return await real(project_id, subject, db)  # projects 只有 id / audit_year 两列 ⇒ 必错
+
+    async def all_sheets(_db, _wp_id):
+        return ALL_SHEETS
+
+    monkeypatch.setattr(acs, "get_effective_segments", spy)
+    meta = fi.load_meta()
+    async with factory() as db:
+        await db.execute(sa.text("INSERT INTO marks VALUES ('caller')"))
+        out = await fi.build_for_wp(db, WP_ID, PROJECT_ID, meta_entries=meta, sheet_loader=all_sheets)
+        assert (await db.execute(sa.text("SELECT 1"))).scalar_one() == 1
+        marks = await _marks(db)
+
+    assert seen == {"in_nested": True}, "账龄配置须在保存点内读取"
+    assert marks == ["caller"], "回滚只到保存点：账龄读取里的写入撤销，调用方写入保留"
+    degraded = [e["id"] for e in out if e.get("degraded")]
+    assert degraded == ["D1:附注上市:note.soe-portfolio-aging"], degraded
+    assert any("instance_key" in e for e in out), "其余按票据种类展开的条目照常展开"

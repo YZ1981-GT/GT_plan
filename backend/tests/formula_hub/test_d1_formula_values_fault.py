@@ -94,6 +94,8 @@ class _Session:
             return _Result(self.rows)
         if "checklist_responses" in text:
             return _Result()
+        if "projects.wizard_state" in text:  # 账龄配置读整行项目：未配置 ⇒ D1 默认段
+            return _Result(scalar=types.SimpleNamespace(wizard_state=None))
         if "FROM projects" in text:
             return _Result(scalar=2025)
         return _Result()
