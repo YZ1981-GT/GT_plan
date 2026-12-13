@@ -23,6 +23,22 @@
     "4.3 性质测试：展开插件契约": {
       "status": "passed",
       "lastRunTimestamp": 1797177515529
+    },
+    "11.2 性质测试：说明与来源拆分": {
+      "status": "passed",
+      "lastRunTimestamp": 1797180662655
+    },
+    "8.5 性质测试：绑定完备性判定": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182361226
+    },
+    "8.4 性质测试：写入集合只增": {
+      "status": "passed",
+      "lastRunTimestamp": 1797182836180
+    },
+    "10.2 性质测试：值来源标签全中文": {
+      "status": "passed",
+      "lastRunTimestamp": 1797183747632
     }
   },
   "executionHistory": {
@@ -263,6 +279,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062443
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797178811814
       }
     ],
     "8.2 绑定登记、Realtime_Registry 与完备性守卫": [
@@ -270,6 +291,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062471
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797180463756
       }
     ],
     "8.3 对拍夹具": [
@@ -277,6 +303,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062498
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797181134113
       }
     ],
     "8.4 性质测试：写入集合只增": [
@@ -284,6 +315,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062525
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797182272283
       }
     ],
     "8.5 性质测试：绑定完备性判定": [
@@ -291,6 +327,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062568
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797182273375
       }
     ],
     "9.1 新增 8 个勾稽与绑定": [
@@ -298,6 +339,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062596
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797178812207
       }
     ],
     "9.2 性质测试：勾稽方向与状态映射": [
@@ -305,6 +351,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062622
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797180464539
       }
     ],
     "10.1 字段中文名登记与写入方修正": [
@@ -312,6 +363,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062648
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797182273641
       }
     ],
     "10.2 性质测试：值来源标签全中文": [
@@ -319,6 +375,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062674
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797183344728
       }
     ],
     "11.1 行视图函数与对话框绑定": [
@@ -326,6 +387,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062708
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797178812662
       }
     ],
     "11.2 性质测试：说明与来源拆分": [
@@ -333,6 +399,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062735
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797180465723
       }
     ],
     "11.3 挂载用例": [
@@ -340,6 +411,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062761
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797180465947
       }
     ],
     "12.1 真库对账": [
@@ -347,6 +423,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062784
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797183345359
       }
     ],
     "12.2 浏览器实测": [
@@ -354,6 +435,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062811
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797183974334
       }
     ],
     "13. 检查点：批 2 回归与提交推送": [
@@ -361,6 +447,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062836
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797188446624
       }
     ],
     "14.1 页签标签表与生成器 D2 配置": [
