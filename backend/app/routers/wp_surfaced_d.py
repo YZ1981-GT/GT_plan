@@ -281,6 +281,9 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "附注 ECL 取数（eclForDisclosure）", "useD6CrossSheet"),
             ("减值变动披露", "取自 D6-3 计提/转回/核销", "取数",
              "附注减值变动取数（impairmentChangesForDisclosure）", "useD6CrossSheet"),
+            ("按组合明细（期末段）", "D6-8 账龄组合各段审定余额 / 应计提 / 损失率 → 披露键 D6-note-listed-section4-groups",
+             "取数", "公式推送规则 D6.disc.listed.groups 写入期末段；上年段手录不碰；用户改过期末段的不覆盖；国企模板不写",
+             "公式推送（d6_disclosure）"),
         ],
         "附注国企": [
             ("附注披露金额", "取自 D6-1 三区块（原值/坏账/净值）审定数", "取数",

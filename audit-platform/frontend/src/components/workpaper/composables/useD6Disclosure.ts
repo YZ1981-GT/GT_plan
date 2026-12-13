@@ -234,9 +234,18 @@ export function useD6Disclosure(options: UseD6DisclosureOptions) {
     { immediate: true },
   )
 
+  /**
+   * 落库口径：期末损失率存**分数**（与 D6-8 `lossRate` 同口径，载入时 ×100 显示为百分数），
+   * 所以保存必须 ÷100；原先直接写显示值，每次重载放大 100 倍（录入 2.5 → 重载三次 2.5 亿）。
+   * 上年损失率页面按百分数录入、载入不折算，原样存。
+   */
   function persistGroupedDetails(): void {
+    const stored = groupedDetails.value.map(g => ({
+      ...g,
+      rows: g.rows.map(r => ({ ...r, lossRate: Number((parseNum(r.lossRate) / 100).toFixed(10)) })),
+    }))
     debouncedSave('D6-note-listed-section4-groups', {
-      remark: JSON.stringify(groupedDetails.value),
+      remark: JSON.stringify(stored),
     })
   }
 
