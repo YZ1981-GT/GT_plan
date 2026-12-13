@@ -345,6 +345,20 @@ DECLARATION_REGISTRY: dict[str, str] = {
                           " SCAN_GLOBS 内；不把共用文件加进扫描范围，以免扫到其他循环的标签（决策 D1）",
 }
 
+#: 页面编制提示 / 提示文字里的口径常数（spec d1-formula-center-value-and-binding-closure R8，任务 12.1）：
+#: 元数据 id → [(相对 components/workpaper 的页面文件, 常数)]。只登记常数或阈值，不登记整句；常数须在剔除注释后的
+#: 页面里出现（R8.2），且规范化后出现在同 id 元数据 formula 里（R8.3）—— 改了口径只改一边 ⇒ 红。
+#: 初始登记 = grep ``d1/D1Tab*.vue`` 的 365 / 0.5 / 50% / 0.005 / 5% / 1 元等常数后，取同时出现在该 id formula 里的。
+#: 全部写字面量（可被 ``ast.literal_eval`` 读）。
+GUIDANCE_PIN: dict[str, list[tuple[str, str]]] = {
+    # 编制提示「…/ 365」「分母采用 365 天」与审计过程「P×R×D/365」
+    "d1-9.discount-interest": [("d1/D1TabInterestCheck.vue", "365")],
+    # 编制提示「质押比例超过50%时…」与预警标签「质押比例超过50%」
+    "d1-12.pledge-warning": [("d1/D1TabPledgeCheck.vue", "50%")],
+    # 取数按钮旁提示的显示阈值只写在页面模板里（|diff| > 0.005 才出「差异 … 可点从D1-4取数」），FORMULA_PIN 钉不到
+    "d1-15.provision-vs-d1-4": [("d1/D1TabEclCalc.vue", "0.005")],
+}
+
 _IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
 _CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
 
@@ -636,6 +650,60 @@ def test_pin_coverage_names_gaps_and_stale_exemptions():
         {"id": "s", "category": "计算", "formula": "取自 D1-2 合计"},
         {"id": "t", "category": "计算", "formula": "按票据种类汇总"},
     ]) == {"p", "q", "s"}
+
+
+# ── 判据 2c：页面编制提示常数（R8）────────────────────────────────────────────
+
+
+def guidance_constant_in(text: str, const: str) -> bool:
+    """``const`` 以数字边界出现在 ``text`` 里：前面不是数字或「数字.」，后面不是数字或「.数字」——
+    「365」不被「1365」「365.25」命中，「0.5」不被「0.05」「0.55」「10.5」命中；句末的「365。」照常命中。"""
+    return re.search(rf"(?<!\d)(?<!\d\.){re.escape(const)}(?!\.?\d)", text) is not None
+
+
+def guidance_page_problems(pin: dict[str, list[tuple[str, str]]], texts: dict[str, str]) -> list[str]:
+    """R8.2（纯函数）：``texts`` = {相对 components/workpaper 的文件: 文件文本}。常数在剔除注释（``//``、
+    ``/* */``、``<!-- -->``）后的页面文本里查找；问题逐条点名 id、文件与常数。"""
+    problems = []
+    for meta_id, pins in pin.items():
+        for file, const in pins:
+            text = texts.get(file)
+            if text is None:
+                problems.append(f"[{meta_id}] GUIDANCE_PIN 登记的页面 {file} 不存在")
+            elif not guidance_constant_in(_uses_only(text), _norm(const)):
+                problems.append(f"[{meta_id}] 页面 {file} 剔除注释后找不到常数「{const}」（页面口径改了，元数据与登记要跟着改）")
+    return problems
+
+
+def guidance_meta_problems(pin: dict[str, list[tuple[str, str]]], meta_by_id: dict[str, dict]) -> list[str]:
+    """R8.3（纯函数）：登记常数（规范化后）必须出现在同 id 元数据 formula（规范化后）里；问题点名 id、文件与常数。"""
+    problems = []
+    for meta_id, pins in pin.items():
+        e = meta_by_id.get(meta_id)
+        if e is None:
+            problems.append(f"GUIDANCE_PIN 的 {meta_id} 在元数据里不存在（标签删了或 id 改了，失效登记）")
+            continue
+        for file, const in pins:
+            if not guidance_constant_in(_norm(e.get("formula") or ""), _norm(const)):
+                problems.append(f"[{meta_id}] 元数据 formula「{e.get('formula')}」不含页面 {file} 的常数「{const}」"
+                                "（页面与公式文字口径不一致）")
+    return problems
+
+
+def _guidance_texts() -> dict[str, str]:
+    files = {f for pins in GUIDANCE_PIN.values() for f, _ in pins}
+    return {f: _read(WP / f) for f in files if (WP / f).is_file()}
+
+
+def test_guidance_constants_present_in_page():
+    assert GUIDANCE_PIN, "GUIDANCE_PIN 为空"
+    problems = guidance_page_problems(GUIDANCE_PIN, _guidance_texts())
+    assert not problems, "\n".join(problems)
+
+
+def test_guidance_constants_in_meta_formula():
+    problems = guidance_meta_problems(GUIDANCE_PIN, _meta_by_id())
+    assert not problems, "\n".join(problems)
 
 
 # ── 判据 3：表全覆盖 ─────────────────────────────────────────────────────────

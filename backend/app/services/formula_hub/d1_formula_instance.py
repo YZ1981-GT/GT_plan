@@ -14,6 +14,10 @@
 * **勾稽状态**：读最近一次含 D1 的推送运行记录 ``detail.checks``，勾稽绑定登记的条目附 ``check_status``
   （:func:`_latest_d1_checks`，只读已有记录，不触发刷新）；
 * **稳定 id**：``D1:{sheet}:{meta.id}[:{实例键}]``（实例键 = 种类 slug / 段 key），不依赖数组下标。
+  稳定范围（spec d1-formula-center-value-and-binding-closure R9）：银行承兑（``bank``）与商业承兑（``commercial``）
+  两类实例键固定；动态种类的实例键由 D1-2 行 rowId 派生（``c-{rowId 去前缀后的 ASCII 部分}``），删行重建与整键导入
+  会换 rowId，实例键随之改变。rowId 派生不出实例键（如全中文）的有数行不展开，计入「未识别种类」条目并点名行名；
+  D1-2 多行同名的种类全部在名称后加「（第 N 行）」区分，实例键不变（值来源按实例键分开记，决策 D6）。
 
 全部只读。条目契约与 ``wp_formula._build_surfaced_formulas`` 的静态目录分支相同（原手写目录 ``D1_CATALOG``
 已退役，任务 9），落位规则相同：非编码表（附注两版）归到审定表 ``D1-1`` 节点；两版附注共用一组条目，只出一份
@@ -26,6 +30,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -123,7 +128,11 @@ def load_meta(path: Path = META_PATH) -> list[dict[str, Any]]:
 @dataclass(frozen=True)
 class NoteKind:
     slug: str
+    #: 展开名称（同名种类已追加「（第 N 行）」）
     label: str
+    #: 同名种类的行数 M（名称唯一 = 1）与原名称；由 :func:`_disambiguate` 填
+    dup_total: int = 1
+    dup_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,6 +163,22 @@ def _kinds_of(categories: Iterable[Mapping[str, Any]]) -> tuple[NoteKind, ...]:
     return tuple(out)
 
 
+def _disambiguate(kinds: Iterable[NoteKind]) -> tuple[NoteKind, ...]:
+    """同名种类消歧（R9.2 / 决策 D6）：名称出现 M ≥ 2 次的，每一个（含第 1 个）名称追加「（第 N 行）」，
+    N 为同名中的出现序号（从 1 起），并带 ``dup_total=M``、``dup_name=原名称``；名称唯一的原样返回。不合并、不改 slug。"""
+    kinds = tuple(kinds)
+    totals = Counter(k.label for k in kinds)
+    seen: Counter[str] = Counter()
+    out: list[NoteKind] = []
+    for k in kinds:
+        if totals[k.label] < 2:
+            out.append(k)
+            continue
+        seen[k.label] += 1
+        out.append(NoteKind(k.slug, f"{k.label}（第 {seen[k.label]} 行）", totals[k.label], k.label))
+    return tuple(out)
+
+
 def note_type_facts(responses: m.Responses) -> dict[str, Any]:
     """票据种类事实：``{note_kinds, d14_note_kinds, unclassified}``（与前端同一推导，夹具对拍）。"""
     categories = m.read_categories(responses)
@@ -168,9 +193,12 @@ def note_type_facts(responses: m.Responses) -> dict[str, Any]:
         if m._has_category_amount(raw):  # 有数却落不到 D1-1 任何一行
             d12_labels.append(m._js_str(m._get(raw, "category")).strip() or "未命名行")
     unknown = derived["unclassified"]
+    note_kinds = _disambiguate(_kinds_of(categories))
+    # D1-4 小计行是 D1-2 种类的子集：按 slug 取 D1-2 的消歧结果，同一种类两张表编号一致，M 按 D1-2 计
+    by_slug = {k.slug: k for k in note_kinds}
     return {
-        "note_kinds": _kinds_of(categories),
-        "d14_note_kinds": _kinds_of(d14),
+        "note_kinds": note_kinds,
+        "d14_note_kinds": tuple(by_slug.get(k.slug, k) for k in _kinds_of(d14)),
         "unclassified": {"D1-2": (len(d12_labels), tuple(d12_labels)),
                          "D1-4": (int(unknown["count"]), tuple(unknown["labels"]))},
     }
@@ -251,7 +279,9 @@ def _expand_one(meta: Mapping[str, Any], sheet: str, snap: InstanceSnapshot,
         return [(_entry(meta, sheet, sheet_codes_of), _value_key(snap, meta["id"], None))]
     if expand == EXPAND_NOTE_TYPE:
         kinds = snap.d14_note_kinds if sheet == "D1-4" else snap.note_kinds
-        out = [(_entry(meta, sheet, sheet_codes_of, instance_key=k.slug, suffix=k.label),
+        out = [(_entry(meta, sheet, sheet_codes_of, instance_key=k.slug, suffix=k.label,
+                       description=(f"{meta['source']}；D1-2 有 {k.dup_total} 行同为 {k.dup_name}"
+                                    if k.dup_total > 1 else None)),
                 _value_key(snap, meta["id"], k.slug)) for k in kinds]
         upstream = _note_type_upstream(meta["id"])
         count, labels = snap.unclassified.get(upstream, (0, ()))
@@ -436,7 +466,9 @@ async def _project_year(db, project_id: Any) -> int | None:
 
 async def load_snapshot(db, wp_id: Any, project_id: Any, meta_entries: list[dict[str, Any]], *,
                         sheet_loader: SheetLoader | None = None) -> InstanceSnapshot:
-    sheets = await (sheet_loader or manifest_sheet_codes)(db, wp_id)
+    # 清册读取进保存点（R10）：读取抛错时只回滚保存点、异常照旧上抛（build_for_wp 回退 degraded），同一会话可继续查询
+    async with db.begin_nested():
+        sheets = await (sheet_loader or manifest_sheet_codes)(db, wp_id)
     async with db.begin_nested():
         responses = await m._read_responses(db, wp_id)
     facts = note_type_facts(responses)

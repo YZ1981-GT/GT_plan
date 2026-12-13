@@ -249,7 +249,7 @@ def test_read_failure_degrades_to_meta_as_is():
     async def broken(_db, _wp):
         raise RuntimeError("清册读取失败")
 
-    out = asyncio.run(fi.build_for_wp(None, WP, uuid.uuid4(), sheet_loader=broken))
+    out = asyncio.run(fi.build_for_wp(_FakeDb({}, {}), WP, uuid.uuid4(), sheet_loader=broken))
     assert len(out) == len(META) and all(e["degraded"] is True for e in out)
     assert not any("instance_key" in e or "current_value" in e for e in out)
     assert len({e["id"] for e in out}) == len(out)
