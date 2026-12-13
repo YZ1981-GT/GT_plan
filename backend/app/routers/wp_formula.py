@@ -614,6 +614,9 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
     out: list[dict] = []
     if base in surfaced_presets.I_CYCLE_BASES:  # I 类当前页预设（只读）；静态公式目录照常在下面给出
         out.extend(surfaced_presets.i_cycle_preset_rows(base, _unsupported_function_detail))
+    if base == "D1":  # D1 读元数据生成物（手写目录已退役）：开关开 = 底稿实例清单，关 = 元数据原样
+        from app.services.formula_hub.d1_formula_instance import surfaced_for_wp
+        return out + await surfaced_for_wp(db, wp, instance=settings.D1_INSTANCE_CATALOG_ENABLED)
     if base == "E1":
         # 1) TB 核对合计（科目集来自报表规则映射 BS-002，项目级可覆盖）→ 归属审定表 E1-1
         try:
@@ -716,16 +719,12 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
             logger.warning("E1 surfaced 叶子提取失败 wp=%s: %s", wp.id, e)
     else:
         # 其他循环（D/F/G/H…）：静态公式目录，与各循环 FormulaEngine/Adjudication/CrossSheet 同源（不臆造）。
-        # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），
-        # 替换 CYCLE_SHEET_FORMULAS 中 F2-1 的静态条目（其余 F2 sheet 仍用静态）。
+        # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），替换静态目录 F2-1 条目（其余 sheet 仍静态）。
         if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
             from app.services.f2_extraction.surface import build_f2_surfaced_formulas
-            f2_dynamic = await build_f2_surfaced_formulas(db, wp)
-            out.extend(f2_dynamic)
+            out.extend(await build_f2_surfaced_formulas(db, wp))
             # 静态目录中排除 F2-1（已由动态条目替代），其余 sheet 保持原静态
-            catalog = _CYCLE_SHEET_FORMULAS.get(base)
-            if catalog:
-                catalog = {sc: entries for sc, entries in catalog.items() if sc != "F2-1"}
+            catalog = {sc: entries for sc, entries in (_CYCLE_SHEET_FORMULAS.get(base) or {}).items() if sc != "F2-1"}
         else:
             catalog = _CYCLE_SHEET_FORMULAS.get(base)
         if catalog:

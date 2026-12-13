@@ -29,6 +29,47 @@ logger = logging.getLogger(__name__)
 
 Record = tuple[str, float, list[dict[str, Any]], str, str]
 
+#: D1 来源标签 → 公式元数据 id（标签里的项目名取元数据 ``name``，不再手写；spec d1-formula-center-instance-driven
+#: R4.1）。``(条目, 字段) → (元数据 id, 段号)``，段号 = ``name`` 按「 / 」拆开后的第几段（一条元数据并列登记
+#: 两个值时用）。不在表里的 D1 字段（录入原值 / 无对应元数据）见守卫 ``test_d1_formula_text_single_source``
+#: 的白名单与理由。值来源键（value_key）与取值逻辑不受影响。
+D1_LABEL_META: dict[tuple[str, str], tuple[str, int | None]] = {
+    ("D1-interest-rows", "discountDays"): ("d1-9.discount-days", None),
+    ("D1-interest-rows", "calculatedInterest"): ("d1-9.discount-interest", None),
+    ("D1-interest-rows", "difference"): ("d1-9.interest-difference", None),
+    **{(item, field): (meta_id, None)
+       for item in ("D1-ecl-individual-rows", "D1-ecl-portfolio-rows")
+       for field, meta_id in (("shouldProvision", "d1-15.should-provision"), ("difference", "d1-15.difference"))},
+    ("D1-memo-rows", "beginningBalance"): ("d1-7.opening-balance", None),
+    ("D1-memo-rows", "currentReceived"): ("d1-7.current-received", None),
+    ("D1-memo-rows", "endingBalance"): ("d1-7.ending-balance", None),
+    ("D1-memo-rows", "unexpiredEndorsedDiscounted"): ("d1-7.unexpired-endorsed-discounted", None),
+    ("D1-entry-rows", "debitTotal"): ("d1-5.debit-credit-total", 0),
+    ("D1-entry-rows", "creditTotal"): ("d1-5.debit-credit-total", 1),
+    ("D1-entry-rows", "isBalanced"): ("d1-5.balance-check", None),
+    ("D1-entry-rows", "ajeTotal"): ("d1-5.aje-rje-total", 0),
+    ("D1-entry-rows", "rjeTotal"): ("d1-5.aje-rje-total", 1),
+    ("D1-pledge-rows", "noteAmountTotal"): ("d1-12.totals", 0),
+    ("D1-pledge-rows", "pledgeAmountTotal"): ("d1-12.totals", 1),
+    ("D1-pledge-rows", "pledgeRatio"): ("d1-12.pledge-ratio", None),
+    ("D1-pledge-rows", "isPledgeWarning"): ("d1-12.pledge-warning", None),
+    **{("D1-sampling-vouching-rows", f"{kind}ExceptionRate"): ("d1-13.exception-rate", None)
+       for kind in ("existence", "accuracy", "appropriateness")},
+}
+
+
+def _field_label(item: str, field: str) -> str:
+    """来源标签里的项目名：登记了元数据的取元数据 ``name``，否则原样用字段名。
+
+    元数据里 id 不见了（标签改名）⇒ 回退字段名、不抛错（来源记录 fail-open）；守卫负责把漂移打红。
+    """
+    ref = D1_LABEL_META.get((item, field))
+    if ref is None:
+        return field
+    from app.services.formula_hub.formula_meta import meta_name
+
+    return meta_name("D1", ref[0], ref[1]) or field
+
 
 # ── 行数据读取 ───────────────────────────────────────────────────────────────
 
@@ -130,7 +171,7 @@ def _records_from(wp_id: Any, item: str, label: str, row_label: str, row_id: str
             if inp.get("source_ref") is None:
                 ref[i]["source_ref"] = wp_value_key(wp_id, item, row_id, field)
         out.append((wp_value_key(wp_id, item, row_id, field), float(value), ref,
-                    f"{label} · {row_label} · {field}", f"checklist_compute:{item}"))
+                    f"{label} · {row_label} · {_field_label(item, field)}", f"checklist_compute:{item}"))
     return out
 
 # ── 组记录 ───────────────────────────────────────────────────────────────────
@@ -154,7 +195,7 @@ def _row_records(wp_id: Any, spec: ChecklistSpec, row: Mapping[str, Any],
                 # 行内输入原子指向同表同格来源键（该 field 若也入库则可下钻；不入库时只是标识）
                 ref[i]["source_ref"] = wp_value_key(wp_id, spec.item, row_id, field)
         key = wp_value_key(wp_id, spec.item, row_id, field)
-        out.append((key, float(value), ref, f"{spec.label} · {label} · {field}",
+        out.append((key, float(value), ref, f"{spec.label} · {label} · {_field_label(spec.item, field)}",
                     f"checklist_compute:{spec.item}"))
     return out
 
@@ -510,23 +551,23 @@ def _aggregate_d1_entry_balance(wp_id: Any, responses: Mapping[str, Mapping[str,
     return out + [
         (wp_value_key(wp_id, item, "_aggregate", "debitTotal"), round(debit_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "借方合计 ΣdebitAmount", debit_total)],
-         "D1-5 调整分录 · 借方合计", "Σ debitAmount"),
+         f"D1-5 调整分录 · {_field_label(item, 'debitTotal')}", "Σ debitAmount"),
         (wp_value_key(wp_id, item, "_aggregate", "creditTotal"), round(credit_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "贷方合计 ΣcreditAmount", credit_total)],
-         "D1-5 调整分录 · 贷方合计", "Σ creditAmount"),
+         f"D1-5 调整分录 · {_field_label(item, 'creditTotal')}", "Σ creditAmount"),
         (wp_value_key(wp_id, item, "_aggregate", "balanceDiff"), round(diff, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "借方合计 debitTotal", debit_total),
           _amount_atom("WP_ROW", "贷方合计 creditTotal", credit_total)],
          "D1-5 调整分录 · 借贷差额", "借方合计 − 贷方合计"),
         (wp_value_key(wp_id, item, "_aggregate", "isBalanced"), balanced,
          [_amount_atom("WP_ROW", "借贷差额 balanceDiff", diff)],
-         "D1-5 调整分录 · 借贷是否平衡(1=平衡)", "|差额| < 0.005"),
+         f"D1-5 调整分录 · {_field_label(item, 'isBalanced')}(1=平衡)", "|差额| < 0.005"),
         (wp_value_key(wp_id, item, "_aggregate", "ajeTotal"), round(aje_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "账项调整行 Σmax(借,贷)", aje_total)],
-         "D1-5 调整分录 · 账项调整合计", "账项调整类 Σ max(借方, 贷方)"),
+         f"D1-5 调整分录 · {_field_label(item, 'ajeTotal')}", "账项调整类 Σ max(借方, 贷方)"),
         (wp_value_key(wp_id, item, "_aggregate", "rjeTotal"), round(rje_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "报表调整行 Σmax(借,贷)", rje_total)],
-         "D1-5 调整分录 · 报表调整合计", "报表调整类 Σ max(借方, 贷方)"),
+         f"D1-5 调整分录 · {_field_label(item, 'rjeTotal')}", "报表调整类 Σ max(借方, 贷方)"),
     ]
 
 
@@ -624,10 +665,10 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "noteAmountTotal"), round(note_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "票据金额合计 ΣnoteAmount", note_total)],
-         "D1-12 质押检查 · 票据金额合计", "Σ noteAmount"),
+         f"D1-12 质押检查 · {_field_label(item, 'noteAmountTotal')}", "Σ noteAmount"),
         (wp_value_key(wp_id, item, "_aggregate", "pledgeAmountTotal"), round(pledge_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "质押金额合计 ΣpledgeAmount", pledge_total)],
-         "D1-12 质押检查 · 质押金额合计", "Σ pledgeAmount"),
+         f"D1-12 质押检查 · {_field_label(item, 'pledgeAmountTotal')}", "Σ pledgeAmount"),
     ]
     from app.services.formula_hub import d1_disclosure_extract as disc
 
@@ -650,9 +691,10 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
                                    totals["provision"][slug]["currentAudited"],
                                    adj_value_key(wp_id, "bd", slug, "current", "aud")))
     out.append((wp_value_key(wp_id, item, "_aggregate", "pledgeRatio"), round(ratio, ROUND_RATE), inputs,
-                "D1-12 质押检查 · 质押比例", "质押金额合计 ÷ D1-1 净值期末审定合计（原值审定 − 坏账审定）"))
+                f"D1-12 质押检查 · {_field_label(item, 'pledgeRatio')}",
+                "质押金额合计 ÷ D1-1 净值期末审定合计（原值审定 − 坏账审定）"))
     warning = 1.0 if ratio > 0.5 else 0.0
     out.append((wp_value_key(wp_id, item, "_aggregate", "isPledgeWarning"), warning,
                 [_amount_atom("WP_ROW", "质押比例 pledgeRatio", ratio)],
-                "D1-12 质押检查 · 质押比例预警(1=超50%)", "质押比例 > 0.5"))
+                f"D1-12 质押检查 · {_field_label(item, 'isPledgeWarning')}(1=超50%)", "质押比例 > 0.5"))
     return out

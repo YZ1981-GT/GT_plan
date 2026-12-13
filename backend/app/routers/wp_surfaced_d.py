@@ -18,8 +18,6 @@ surface 到公式管理中心，让每张 sheet 都能体现其取数逻辑。
 """
 from __future__ import annotations
 
-from app.routers.wp_surfaced_d1 import D1_CATALOG
-
 SheetFormula = tuple[str, str, str, str, str]  # (项目名, 公式, 分类, 说明, 来源)
 
 CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
@@ -388,8 +386,7 @@ D2_NO_COMPUTATION_SHEETS: dict[str, str] = {
 # 与另一张表共用同一组条目的表（守卫按此认定覆盖）
 D2_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
 
-# D1 目录在独立模块维护（spec d1-formula-management-and-save-integrity-closure）
-CATALOG["D1"] = D1_CATALOG
+# D1 不在本目录：公式中心读元数据生成物 formula_meta/d1.json（spec d1-formula-center-instance-driven 任务 9）
 
 #: D3 里没有数值计算的表 → 理由（守卫 test_d3_surfaced_catalog_parity 会证伪：
 #: 其页面闭包不得引用 D3 共享计算模块的导出函数）

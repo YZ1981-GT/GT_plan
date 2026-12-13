@@ -20,7 +20,10 @@ spec: chain-closure-phase2-formula-push-engine · design §三 · 需求 1.1~1.3
   ``tb=trial_balance_audited`` 里 ``期末余额`` 即试算表审定数，见 ADR-PUSH-002 修订）；
   ``TB()`` 必须显式写列名；``context`` 取值在登记表内。
 * 派生 / 四表来源：``formula_text`` 必填（面板显示算式）；传入 ``known_derivations`` 时
-  派生名必须已实现。
+  派生名必须已实现。也可改写 ``formula_ref: "<公式元数据 id>"``（spec d1-formula-center-instance-driven
+  R4.1：文字只在前端 JSDoc 标签写一次）——加载时从 ``data/formula_meta/{循环}.json`` 解析出 ``formula``
+  填进 ``PushSource.formula_text``，下游读 ``formula_text`` 的地方行为不变；id 不存在 / 与 ``formula_text``
+  同时出现（两个真源）都拒收。
 * 所有说明文字必须含中文（UI 全中文）。
 """
 from __future__ import annotations
@@ -137,6 +140,8 @@ class PushSource:
     name: str | None = None
     params: tuple[tuple[str, Any], ...] = ()
     formula_text: str | None = None
+    #: 公式元数据 id（有它时 ``formula_text`` 是加载期从元数据解析出的文字，不是规则文件里手写的）
+    formula_ref: str | None = None
 
     @property
     def context_map(self) -> dict[str, str]:
@@ -331,9 +336,28 @@ def _check_target(rid: str, wp_code: str | None, raw: Any, errors: list[str]) ->
                       table_by_template=tuple(sorted(table_by_tmpl.items())))
 
 
+def _resolve_formula_ref(rid: str, wp_code: str | None, raw: Mapping[str, Any], errors: list[str]) -> Any:
+    """``formula_ref`` → 元数据 ``formula``；没有 ``formula_ref`` 时原样返回手写 ``formula_text``（向后兼容）。"""
+    ref = raw.get("formula_ref")
+    if ref is None:
+        return raw.get("formula_text")
+    if "formula_text" in raw:
+        errors.append(f"{rid}: formula_ref 与 formula_text 不能同时出现（文字只在公式元数据里写一次）")
+    if not isinstance(ref, str) or not ref.strip():
+        errors.append(f"{rid}: formula_ref 须为非空的公式元数据 id")
+        return None
+    from app.services.formula_hub.formula_meta import meta_formula, meta_path
+
+    text = meta_formula(wp_code, ref) if wp_code else None
+    if text is None:
+        where = meta_path(wp_code).name if wp_code else "（底稿编码未知）"
+        errors.append(f"{rid}: formula_ref={ref!r} 在公式元数据 {where} 里不存在（标签改了 id 或删了）")
+    return text
+
+
 def _check_source(
     rid: str, raw: Any, errors: list[str], known_derivations: Collection[str] | None,
-    binding_spec: BindingSpec | None = None,
+    binding_spec: BindingSpec | None = None, wp_code: str | None = None,
 ) -> PushSource | None:
     if not isinstance(raw, Mapping):
         errors.append(f"{rid}: source 缺失或不是对象")
@@ -369,8 +393,9 @@ def _check_source(
                 errors.append(f"{rid}: 公式用了 ADJ() 但 context 未声明 adj 口径")
         return PushSource(kind=kind, expression=expression, context=tuple(sorted(context.items())))
 
-    formula_text = raw.get("formula_text")
-    if not _has_cjk(formula_text):
+    formula_ref = raw.get("formula_ref") if isinstance(raw.get("formula_ref"), str) else None
+    formula_text = _resolve_formula_ref(rid, wp_code, raw, errors)
+    if not _has_cjk(formula_text) and not (formula_ref and formula_text is None):
         errors.append(f"{rid}: {kind} 来源须有中文 formula_text（面板显示算式）")
     if kind == "four_table_leaves":
         slots = raw.get("slots") or []
@@ -383,7 +408,7 @@ def _check_source(
         bad = sorted(set(slots) - set(allowed_slots))
         if bad:
             errors.append(f"{rid}: 四表槽 {bad} 不在当前 binding 可用集合 {sorted(allowed_slots)}")
-        return PushSource(kind=kind, slots=tuple(slots), formula_text=formula_text)
+        return PushSource(kind=kind, slots=tuple(slots), formula_text=formula_text, formula_ref=formula_ref)
 
     name = raw.get("name")
     params = raw.get("params") or {}
@@ -398,7 +423,8 @@ def _check_source(
     if not isinstance(params, Mapping):
         errors.append(f"{rid}: derivation.params 必须是对象")
         params = {}
-    return PushSource(kind=kind, name=name, params=tuple(sorted(params.items())), formula_text=formula_text)
+    return PushSource(kind=kind, name=name, params=tuple(sorted(params.items())), formula_text=formula_text,
+                      formula_ref=formula_ref)
 
 
 def parse_rules(
@@ -484,7 +510,7 @@ def parse_rules(
             errors.append(f"{rid}: description 须为中文说明")
 
         target = _check_target(rid, wp_code, raw.get("target"), errors)
-        source = _check_source(rid, raw.get("source"), errors, known_derivations, binding_spec)
+        source = _check_source(rid, raw.get("source"), errors, known_derivations, binding_spec, wp_code)
         if target is not None:
             if stage == "note" and target.domain != "note":
                 errors.append(f"{rid}: stage=note 的目标必须是附注域")
@@ -525,7 +551,9 @@ def _load_cached(
     binding_specs_key: tuple[tuple[str, BindingSpec], ...] | None,
     derivations: tuple[str, ...] | None,
     registered_codes: tuple[str, ...],
+    meta_stamp: tuple[tuple[str, int], ...] = (),
 ) -> tuple[PushRule, ...]:
+    # meta_stamp 只作缓存键：formula_ref 从公式元数据解析，生成物重写后要重新解析
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     return parse_rules(
         document,
@@ -580,7 +608,11 @@ def load_rules(
             binding_specs = _binding_specs_from_registry(registered_codes)
         specs_key = _normalize_binding_specs(binding_specs)
     derivations = tuple(sorted(known_derivations)) if known_derivations is not None else None
-    return _load_cached(str(p.resolve()), p.stat().st_mtime_ns, specs_key, derivations, registered_codes)
+    from app.services.formula_hub.formula_meta import META_DIR
+
+    meta_stamp = tuple(sorted((m.name, m.stat().st_mtime_ns) for m in META_DIR.glob("*.json")))
+    return _load_cached(str(p.resolve()), p.stat().st_mtime_ns, specs_key, derivations, registered_codes,
+                        meta_stamp)
 
 
 def rules_for(

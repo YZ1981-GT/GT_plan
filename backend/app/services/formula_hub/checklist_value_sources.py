@@ -631,7 +631,7 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
                   wp_value_key(wp_id, "D1-sampling-tolerable-rate")),
         ]
         out.append((key, round(rate, ROUND_RATE), inputs,
-                    f"D1-13 抽凭例外 · {labels[kind]} · {fields[kind]}",
+                    f"D1-13 抽凭例外 · {labels[kind]} · {_field_label(item, fields[kind])}",
                     f"例外金额 ÷ 核查金额合计（容差 {tolerable}）"))
     return out
 
@@ -650,6 +650,7 @@ from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 ——
     _aggregate_d7_voucher_summary,
     _d4_cutoff_date,
     _emit,
+    _field_label,
     _is_summary_row,
     _row_id,
     _row_label,
