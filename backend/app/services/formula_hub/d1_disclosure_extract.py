@@ -17,12 +17,13 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Callable, Mapping
 from typing import Any, NotRequired, TypedDict
 
 from app.services.formula_hub import linkage_d1 as m
-from app.services.formula_push.js_compat import js_json_number, js_number_to_string
+from app.services.formula_push.js_compat import js_json_number, js_number_to_string, parse_num
 
 PLEDGE_KEY = "D1-pledge-rows"
 DISCOUNT_KEY = "D1-endorse-discount-rows"
@@ -308,7 +309,8 @@ class CheckResult(TypedDict):
 
     check_id: str
     ok: bool
-    diff: float  # 两侧之差，按分取整（JSONB 不落浮点尾数）；是否一致按未取整的差额判
+    #: 两侧之差，按分取整（JSONB 不落浮点尾数）；是否一致按未取整的差额判。判定型勾稽（没有数值差额）为 None
+    diff: float | None
     message: str
     #: 对不上时是否产生运行告警；缺省 = True（spec formula-center-generalization-and-coverage C5：新增勾稽一律 False）
     warn: NotRequired[bool]
@@ -383,9 +385,179 @@ def disclosure_warnings(responses: m.Responses) -> list[str]:
 def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> list[CheckResult]:
     """D1 的 Check_Producer（``formula_subjects.SUBJECTS["D1"].check_producer``）：推送叠加层 ``{条目: remark}`` → 勾稽结果。
 
-    ``tb_rows`` 是推送已取的试算表附注行（``note_direct.code_note_rows``），供试算表类勾稽用；现有勾稽不读它。
+    = :func:`disclosure_checks` + C 类勾稽（spec formula-center-generalization-and-coverage C9，一律 ``warn=False``：
+    只进运行记录与公式中心，不新增告警）。``tb_rows`` 是推送已取的试算表附注行（``note_direct.code_note_rows``，
+    D1 = 1121 与 1231-01 各一行 + 合计行），只有两条试算表勾稽读它；为 None 或缺 1121 行时这两条不产出。
     """
-    return disclosure_checks({k: {"remark": v, "conclusion": None} for k, v in entries.items()})
+    responses = {k: {"remark": v, "conclusion": None} for k, v in entries.items()}
+    extra = [_gross_vs_d1_2_check(responses), *_tb_checks(responses, tb_rows), _note_type_check(responses),
+             _ecl_check(responses), _sampling_check(responses), _reversal_check(responses),
+             _writeoff_provision_check(responses)]
+    return disclosure_checks(responses) + [c for c in extra if c is not None]
+
+
+# ── C 类勾稽（两侧都在后端已有同口径值；diff = 元数据公式左侧 − 右侧） ─────────────────────────
+
+CHECK_GROSS_VS_D1_2 = "d1.gross_vs_d1_2"
+CHECK_TB_CURRENT = "d1.tb_check_current"
+CHECK_TB_PRIOR = "d1.tb_check_prior"
+CHECK_NOTE_TYPE = "d1.note_type_vs_subtotal"
+CHECK_ECL = "d1.ecl_vs_d1_4"
+CHECK_SAMPLING = "d1.sampling_exceeds_tolerance"
+CHECK_REVERSAL = "d1.reversal_vs_d1_4"
+CHECK_WRITEOFF_PROVISION = "d1.writeoff_vs_provision"
+ECL_PORTFOLIO_KEY = "D1-ecl-portfolio-rows"
+SAMPLING_KEY = "D1-sampling-vouching-rows"
+TOLERABLE_RATE_KEY = "D1-sampling-tolerable-rate"
+_TB_GROSS_CODE, _TB_CONTRA_CODE = "1121", "1231-01"
+_NOTE_TYPE_TOL = 0.01  # 元数据 d1-4.note-type-check「差额 ≤ 0.01 为一致」
+_ECL_TOL = 1.0  # 元数据 d1-15.ecl-vs-d1-4「|差异| > 1 时提示」
+
+
+def _quiet(check_id: str, ok: bool, diff: float | None, message: str) -> CheckResult:
+    return {"check_id": check_id, "ok": ok, "diff": None if diff is None else round(diff, 2), "message": message,
+            "warn": False}
+
+
+def _verdict(ok: bool) -> str:
+    return "一致" if ok else "不一致"
+
+
+def _gross_vs_d1_2_check(responses: m.Responses) -> CheckResult | None:
+    """审定表原值小计期末未审 − D1-2 合计期末未审（``crossCheckRows`` 的 gross-vs-d1-2）；D1-2 没有行不产出。"""
+    cat = m.read_category_amounts(responses)
+    if not cat:
+        return None
+    detail = m._sum_list(list(cat.values()))["currentUnadjusted"]
+    adj = adjudication_totals(responses)["grossTotal"]["currentUnadjusted"]
+    ok = abs(adj - detail) <= _TOL
+    return _quiet(CHECK_GROSS_VS_D1_2, ok, adj - detail,
+                  f"审定表原值小计期末未审 {adj:,.2f} 与 D1-2 合计期末未审 {detail:,.2f} {_verdict(ok)}")
+
+
+def _tb_checks(responses: m.Responses, tb_rows: list[dict] | None) -> list[CheckResult]:
+    """净值小计审定数 − 试算平衡表数（1121 − 1231-01，与 ``_d1_total_from_tb`` 同取法），期末 / 期初各一条。
+
+    试算表没取到、没有 1121 行或该期 1121 未取到数 ⇒ 该条不产出；审定表还没有数（``hasData`` 假）⇒ 都不产出。
+    """
+    if not tb_rows:
+        return []
+    by_code = {str(r.get("key") or "").rsplit("-note-", 1)[-1]: r for r in tb_rows if not r.get("is_total")}
+    gross = by_code.get(_TB_GROSS_CODE)
+    t = adjudication_totals(responses)
+    if gross is None or not t["hasData"]:
+        return []
+    contra = by_code.get(_TB_CONTRA_CODE)
+    out = []
+    for check_id, col, side, label in ((CHECK_TB_CURRENT, "currentAudited", "ending", "期末"),
+                                       (CHECK_TB_PRIOR, "priorAudited", "opening", "期初")):
+        if not gross.get(f"{side}_resolved"):
+            continue
+        tb = float(gross[side]) - (float(contra[side]) if contra is not None else 0.0)
+        net = t["grossTotal"][col] - t["provisionTotal"][col]
+        ok = abs(net - tb) <= _TOL
+        out.append(_quiet(check_id, ok, net - tb,
+                          f"净值小计{label}审定数 {net:,.2f} 与试算平衡表数 {tb:,.2f}（1121 − 1231-01）{_verdict(ok)}"))
+    return out
+
+
+def _note_type_check(responses: m.Responses) -> CheckResult | None:
+    """D1-4 按票据种类合计 − 本表小计（期初 / 期末未审，先比期末再比期初，容差 0.01）；D1-4 没有明细金额不产出。"""
+    derived = m.derive_note_type_rows(responses)
+    if not derived["has_detail"]:
+        return None
+    individual, portfolio = _bad_debt_rows(responses)
+    amounts = [m.bad_debt_row_amounts(r) for r in individual + portfolio]
+    diffs = []
+    for col, label in (("currentUnadjusted", "期末"), ("priorUnadjusted", "期初")):
+        note_type = sum(r[col] for r in derived["rows"])
+        subtotal = sum(a[col] for a in amounts)
+        diffs.append((note_type - subtotal, label))
+    bad = next(((d, label) for d, label in diffs if abs(d) > _NOTE_TYPE_TOL), None)
+    if bad is None:
+        return _quiet(CHECK_NOTE_TYPE, True, diffs[0][0], "D1-4 按票据种类合计与本表小计期末、期初未审一致")
+    count = derived["unclassified"]["count"]
+    return _quiet(CHECK_NOTE_TYPE, False, bad[0],
+                  f"D1-4 按票据种类合计与本表小计{bad[1]}未审差 {bad[0]:,.2f}（{count} 行明细没有票据种类）")
+
+
+def _ecl_check(responses: m.Responses) -> CheckResult | None:
+    """D1-15 ECL 应计提合计（单项 + 组合，余额 × 损失率）− D1-4 小计期末审定，容差 1；ECL 或 D1-4 没有行不产出。"""
+    ecl = _rows(responses, ECL_INDIVIDUAL_KEY) + _rows(responses, ECL_PORTFOLIO_KEY)
+    d14 = bad_debt_totals(responses)
+    if not ecl or d14 is None:
+        return None
+    should = sum(m._n(r.get("balance")) * m._n(r.get("lossRate")) for r in ecl)
+    diff = should - d14["currentAudited"]
+    ok = abs(diff) <= _ECL_TOL
+    return _quiet(CHECK_ECL, ok, diff, f"D1-15 ECL 应计提合计 {should:,.2f} 与 D1-4 小计期末审定 "
+                                       f"{d14['currentAudited']:,.2f} {'一致（差额不超过 1 元）' if ok else '不一致'}")
+
+
+def _sampling_check(responses: m.Responses) -> CheckResult | None:
+    """D1-13：任一例外占比 > 可容忍误差率 ⇒ 不一致（判定型，``diff=None``）；没有已核查金额不产出。
+
+    口径同 ``checklist_value_sources._aggregate_d1_sampling``（核查金额 = 三项检查至少一项非空且非「不适用」的行），
+    占比不取整（前端 ``hasExceedingException`` 比的是未取整占比）。
+    """
+    checks = ("existenceCheck", "accuracyCheck", "appropriatenessCheck")
+    exceptions = {"存在性": ("existenceCheck", "未核实"), "准确性": ("accuracyCheck", "金额不一致"),
+                  "记录恰当性": ("appropriatenessCheck", "不恰当")}
+    checked = 0.0
+    amounts = dict.fromkeys(exceptions, 0.0)
+    for r in _rows(responses, SAMPLING_KEY):
+        if not any(isinstance(r.get(f), str) and r[f].strip() and r[f].strip() != "不适用" for f in checks):
+            continue
+        amount = parse_num(r.get("amount"))
+        checked += amount
+        for kind, (field, flag) in exceptions.items():
+            if r.get(field) == flag:
+                amounts[kind] += amount
+    if checked == 0:
+        return None
+    raw = (responses.get(TOLERABLE_RATE_KEY) or {}).get("remark")
+    parsed = parse_num(raw) if isinstance(raw, str) and raw.strip() else 0.0
+    tolerable = parsed if math.isfinite(parsed) and parsed != 0 else 0.05
+    over = [f"{kind} {amounts[kind] / checked:.2%}" for kind in exceptions if amounts[kind] / checked > tolerable]
+    if not over:
+        return _quiet(CHECK_SAMPLING, True, None, f"D1-13 各类例外占比均未超过可容忍误差率 {tolerable:.2%}")
+    return _quiet(CHECK_SAMPLING, False, None, f"D1-13 例外占比超过可容忍误差率 {tolerable:.2%}：{'、'.join(over)}")
+
+
+def bad_debt_change_totals(responses: m.Responses) -> dict[str, float] | None:
+    """``readD1BadDebtChangeTotals``：D1-4 本期计提（不含本期 AJE / RJE）/ 转回（含收回）/ 核销合计；没有行返回 None。"""
+    individual, portfolio = _bad_debt_rows(responses)
+    rows = individual + portfolio
+    if not rows:
+        return None
+    s = lambda *ks: sum(m._n(r.get(k)) for r in rows for k in ks)  # noqa: E731
+    return {"provision": s("currentProvision"), "reversal": s("currentReversal", "currentRecovery"),
+            "writeOff": s("currentWriteOff")}
+
+
+def _reversal_check(responses: m.Responses) -> CheckResult | None:
+    """D1-16 转回合计 − D1-4 本期转回与收回合计（容差 0.005）；D1-4 或 D1-16 转回区没有行不产出。"""
+    d14, d16 = bad_debt_change_totals(responses), _rows(responses, REVERSAL_KEY)
+    if d14 is None or not d16:
+        return None
+    total = sum(m._n(r.get("reversalAmount")) for r in d16)
+    ok = abs(total - d14["reversal"]) <= _TOL
+    return _quiet(CHECK_REVERSAL, ok, total - d14["reversal"],
+                  f"D1-16 转回合计 {total:,.2f} 与 D1-4 本期转回与收回合计 {d14['reversal']:,.2f} {_verdict(ok)}")
+
+
+def _writeoff_provision_check(responses: m.Responses) -> CheckResult | None:
+    """D1-16 核销合计 > D1-4 本期计提合计 ⇒ 不一致（``isWriteoffExceedsProvision``，diff = 核销 − 计提）。
+
+    D1-4 没有行、本期计提合计 ≤ 0（前端「未判定」）或 D1-16 核销区没有行 ⇒ 不产出。
+    """
+    d14, d16 = bad_debt_change_totals(responses), _rows(responses, WRITEOFF_KEY)
+    if d14 is None or d14["provision"] <= 0 or not d16:
+        return None
+    total = sum(m._n(r.get("writeoffAmount")) for r in d16)
+    ok = not total > d14["provision"]
+    return _quiet(CHECK_WRITEOFF_PROVISION, ok, total - d14["provision"],
+                  f"D1-16 核销合计 {total:,.2f} {'未超过' if ok else '超过'} D1-4 本期计提合计 {d14['provision']:,.2f}")
 
 
 def _class(responses, variant, period: str):

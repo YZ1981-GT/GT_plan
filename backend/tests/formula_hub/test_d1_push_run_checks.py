@@ -128,8 +128,10 @@ def test_entry_checks_dispatch_by_subject_registry(monkeypatch):
 
     assert fs.resolve(fs.SUBJECTS["D1"].check_producer) is dx.subject_checks
     entries = {k: v["remark"] for k, v in SOURCES.items()}
-    assert binding_for("D1").entry_checks(entries) == [
-        {**c, "wp_code": "D1"} for c in dx.disclosure_checks(SOURCES)]
+    got = binding_for("D1").entry_checks(entries)  # 未取试算表 ⇒ tb_rows=None
+    assert got == [{**c, "wp_code": "D1"} for c in dx.subject_checks(entries, None)]
+    old = dx.disclosure_checks(SOURCES)
+    assert got[:len(old)] == [{**c, "wp_code": "D1"} for c in old]  # 原有勾稽在前、原样（9.1 只追加 C 类）
 
     monkeypatch.setitem(fs.SUBJECTS, "D2", replace(
         fs.SUBJECTS["D1"], code="D2", check_producer=f"{__name__}:_fake_producer"))
