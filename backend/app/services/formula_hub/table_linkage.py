@@ -450,6 +450,20 @@ async def on_workpaper_saved(payload: Any) -> None:
     project_id, year = getattr(payload, "project_id", None), getattr(payload, "year", None)
     code = str(extra.get("wp_code") or "").split("-")[0].strip().upper()
     wp_id = extra.get("wp_id")
+    if code == "E1" and project_id and year and wp_id:
+        # E1 不在关联注册表里（无审定表行同步），保存后只记检查表派生值的来源
+        from app.services.formula_hub.linkage_e1 import on_e1_saved
+
+        await on_e1_saved(project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
+    from app.services.formula_hub.f_cycle_registry import f_codes
+
+    if code in f_codes() and project_id and year and wp_id:
+        # F 循环同 E1：不在关联注册表里，保存后只记检查表派生值来源
+        from app.services.formula_hub.linkage_fcycle import on_f_saved
+
+        await on_f_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
     if not project_id or not year or code not in load_registry() or not wp_id:
         return
     from app.core.database import async_session

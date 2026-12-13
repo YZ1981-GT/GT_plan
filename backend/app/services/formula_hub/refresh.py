@@ -112,9 +112,19 @@ async def _chain_step(name: str, db: Any, project_id: uuid.UUID, year: int, _ctx
 
 
 async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.services.formula_hub.linkage_e1 import run_e1_checklist_sources
     from app.services.formula_hub.table_linkage import run_linkage
 
-    return await run_linkage(db, project_id, year, triggered_by=ctx["actor_id"])
+    summary = await run_linkage(db, project_id, year, triggered_by=ctx["actor_id"])
+    # E1 不做审定表行同步（不在关联注册表里），只把检查表派生值写进值来源库
+    summary["e1_checklist_sources"] = await run_e1_checklist_sources(db, project_id, year,
+                                                                     triggered_by=ctx["actor_id"])
+    # F 循环（F2 / F3 …）同 E1：无审定表行同步，只记检查表派生值来源（循环清单见 f_cycle_registry）
+    from app.services.formula_hub.linkage_fcycle import run_f_checklist_sources
+
+    summary["f_checklist_sources"] = await run_f_checklist_sources(db, project_id, year,
+                                                                   triggered_by=ctx["actor_id"])
+    return summary
 
 
 async def _runtime_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
