@@ -151,12 +151,49 @@ describe('左栏当前页 anchors 接线（底稿实例页）', () => {
     w.unmount()
   })
 
-  it('缺当前页 sheet 身份 → fail-closed：treeData 空集 + 告警，不退全局树（变异反证锚）', async () => {
-    // 坐标目录里没有该页 → selectedWpSheetCode 解析为空 → fail-closed。
-    const w = await open({ sheetName: '尚未登记的新页E1-99', hostSheetCodes: ['E1-99'] })
+  it('全册上下文（底稿目录页）：左栏列本底稿各页地址、无告警，不含别的底稿与全局域', async () => {
+    acnrListSheets.mockResolvedValue([
+      ...ACNR_E_CYCLE,
+      { addr_id: 'D2/D2-1', domain: 'wp', cycle: 'D', parent_wp_code: 'D2', sheet_code: 'D2-1', sheet_name: '应收账款审定表D2-1' },
+    ])
+    acnrListCells.mockImplementation(async (_wp: string, sheet: string) => (sheet === 'E1-1' ? E1_1_CELLS : []))
+    const w = await open({ sheetName: '底稿目录' })
+
+    expect(state(w).selectedWpSheetCode).toBe('')
+    expect(state(w).leftPanelMode).toBe('whole-workbook')
+    expect(state(w).leftPanelWarning).toBe('')
+    expect(state(w).leftPanelTitle).toBe('本底稿全部页（E1）')
+    const tree = state(w).treeData as any[]
+    expect(tree.map((n) => n._addrId)).toEqual(['E1/E1-1', 'E1/E1-2'])
+    expect(tree[0].children.map((c: any) => c._addrId)).toEqual(['E1/E1-1/E6', 'E1/E1-1/E7'])
+    expect(tree[0].children[0]._identity).toEqual({ projectId: 'project-1', wpId: 'wp-e1-instance', sheetUid: 'E1-1' })
+    expect(tree.some((n) => String(n._addrId).startsWith('D2/'))).toBe(false)
+    for (const key of GLOBAL_DOMAIN_KEYS) {
+      expect(tree.some((n) => n.key === key)).toBe(false)
+    }
+    // 点页名切到该页公式（与全局底稿树一致）；带地址子节点的页也要能点
+    state(w).onTreeNodeClick(tree[0])
+    await flushPromises()
+    expect(state(w).selectedWpSheetCode).toBe('E1-1')
+    w.unmount()
+  })
+
+  it('子表上下文只显该子表：不取本底稿其它页', async () => {
+    const w = await open()
+    expect(state(w).leftPanelMode).toBe('current-sheet')
+    expect(acnrListCells).toHaveBeenCalledTimes(1)
+    expect(acnrListCells).toHaveBeenCalledWith('E1', 'E1-1')
+    expect((state(w).treeData as any[]).every((n) => String(n._addrId).startsWith('E1/E1-1/'))).toBe(true)
+    w.unmount()
+  })
+
+  it('缺底稿编码（无法确定本底稿）→ fail-closed：treeData 空集 + 告警，不退全局树（变异反证锚）', async () => {
+    // 没有 wp_code ⇒ 既定位不到当前页，也确定不了本底稿 ⇒ fail-closed。
+    const w = await open({ wpCode: '', sheetName: '尚未登记的新页E1-99', hostSheetCodes: ['E1-99'] })
 
     expect(state(w).isCurrentPageContext).toBe(true)
     expect(state(w).selectedWpSheetCode).toBe('')
+    expect(state(w).leftPanelMode).toBe('fail-closed')
 
     const tree = state(w).treeData as any[]
     // 🔴 fail-closed：空集 + 告警，绝不回退全局树（把它改成全局树则下列断言打红）。

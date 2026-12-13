@@ -101,7 +101,9 @@ export function payloadFromLocation(
   location: CanonicalWorkpaperLocation,
   ctx: FormulaManagerOutletContext,
 ): OpenFormulaManagerPayload {
-  const sheetName = location.display.sheetName ?? ''
+  // 工作簿级视图（「完整Excel」等）的显示名是合成页签标识（如 `__whole_excel__`），
+  // 不是真实页名：按约定传空串，否则弹窗会拿它去目录里定位并误报「未能定位当前页」。
+  const sheetName = location.anchor.kind === 'whole_workbook' ? '' : (location.display.sheetName ?? '')
   return {
     ...(ctx.extras ?? {}),
     wpId: location.wpId,
