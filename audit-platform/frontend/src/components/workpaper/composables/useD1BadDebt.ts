@@ -432,6 +432,14 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
    *
    * 与 D1-15 表头 ⑤=③−④、宿主 `eclVsBadDebtDiff` 同向。D1-15 未测算（null）⇒ 不比较：
    * 原先页面恒传 0，只要本表有余额就提示「与ECL测试差异」（2026-12-09 修）。
+   *
+   * @formula D1-15 ECL 应计提合计 − 本表小计期末审定数；D1-15 未测算时不提示
+   * @name 与 D1-15 ECL 测算差异
+   * @category logic_check
+   * @sheet D1-4
+   * @id d1-4.ecl-difference
+   * @order 70
+   * @source 差异为正表示少提（eclDifference，eclWarning）
    */
   const eclDifference: ComputedRef<number | null> = computed(() => {
     if (eclTestTotal.value === null) return null
@@ -598,6 +606,15 @@ export function useD1BadDebt(options: UseD1BadDebtOptions) {
    * 勾稽：按票据种类合计 应等于 D1-4 主体合计（源模板 R22 = R23 + R24）。
    *
    * 小计由明细行求和，差额只可能来自「找不到票据种类」的明细行 —— 报出这些行，请在明细行选择票据种类。
+   *
+   * @formula 按票据种类合计期初 / 期末未审 − 本表小计期初 / 期末未审，差额 ≤ 0.01 为一致
+   * @name 按票据种类合计 ↔ 本表合计
+   * @category logic_check
+   * @sheet D1-4
+   * @id d1-4.note-type-check
+   * @order 60
+   * @template R22 = R23 + R24
+   * @source 模板 R22 = R23 + R24（noteTypeCheck）
    */
   const noteTypeCheck = computed(() => {
     const nt = noteTypeSubtotal.value

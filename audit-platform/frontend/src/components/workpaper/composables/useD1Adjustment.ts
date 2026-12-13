@@ -164,6 +164,15 @@ export function useD1Adjustment(options: UseD1AdjustmentOptions) {
     { immediate: true },
   )
 
+  /**
+   * @formula Σ 借方金额；Σ 贷方金额
+   * @name 借方合计 / 贷方合计
+   * @category 计算
+   * @sheet D1-5
+   * @id d1-5.debit-credit-total
+   * @order 10
+   * @source 调整分录合计（debitTotal，creditTotal）
+   */
   const debitTotal: ComputedRef<number> = computed(() =>
     rows.value.reduce((s, r) => s + parseNum(r.debitAmount), 0),
   )
@@ -173,8 +182,26 @@ export function useD1Adjustment(options: UseD1AdjustmentOptions) {
   )
 
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula |借方合计 − 贷方合计| < 0.005
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet D1-5
+   * @id d1-5.balance-check
+   * @order 20
+   * @source 借贷平衡（isBalanced）
+   */
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
+  /**
+   * @formula 按类别分别 Σ max(借方金额, 贷方金额)
+   * @name 账项调整合计 / 报表调整合计
+   * @category 计算
+   * @sheet D1-5
+   * @id d1-5.aje-rje-total
+   * @order 30
+   * @source （ajeTotal，rjeTotal）
+   */
   const ajeTotal = computed(() =>
     rows.value
       .filter(r => mapCategory(r.category) === '账项调整')

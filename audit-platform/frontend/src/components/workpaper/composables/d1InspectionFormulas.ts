@@ -188,6 +188,16 @@ export const DIFFERENCE_OPTIONS = ['是', '否'] as const
  *
  * 关联方余额变动：期末余额 = 期初余额 + 借方发生 - 贷方发生。
  * 适用于 D1-11 每一行的 F 列自动计算。
+ *
+ * @formula 期初余额 + 借方发生额 − 贷方发生额
+ * @name 期末余额
+ * @category 计算
+ * @sheet D1-11
+ * @id d1-11.closing-balance
+ * @order 10
+ * @template F = C + D − E
+ * @source 模板 F = C + D − E（computeClosingBalance）
+ * @owner useD1RelatedPartyCheck
  */
 export function computeClosingBalance(
   openingBalance: number,
@@ -202,6 +212,16 @@ export function computeClosingBalance(
  *
  * 关联方账面价值 = 期末余额 - 坏账准备。
  * 链式依赖 computeClosingBalance 的 F 值。
+ *
+ * @formula 期末余额 − 坏账准备
+ * @name 账面价值
+ * @category 计算
+ * @sheet D1-11
+ * @id d1-11.book-value
+ * @order 20
+ * @template H = F − G
+ * @source 模板 H = F − G（computeBookValue）
+ * @owner useD1RelatedPartyCheck
  */
 export function computeBookValue(
   closingBalance: number,
@@ -224,6 +244,15 @@ export function sumColumn<T>(rows: T[], field: keyof T): number {
  * D1-12 质押比例: J18 / adjBookValue，零值守卫
  *
  * 当审定表净值为 null 或 0 时返回 null（无法计算），否则返回质押金额合计除以审定表净值。
+ *
+ * @formula 质押金额合计 ÷ D1-1 净值期末审定合计；净值为 0 或无数据 → N/A
+ * @name 质押比例
+ * @category 计算
+ * @sheet D1-12
+ * @id d1-12.pledge-ratio
+ * @order 20
+ * @source （computePledgeRatio）
+ * @owner useD1PledgeCheck
  */
 export function computePledgeRatio(
   pledgeTotal: number,
@@ -238,6 +267,16 @@ export function computePledgeRatio(
  *
  * 当核查金额合计为 0 时返回 0（避免除零），否则返回例外金额占比。
  * 覆盖存在性/准确性/记录恰当性三类例外占比计算。
+ *
+ * @formula 例外金额 ÷ 已核对金额（已核对金额 = 0 → 0）；存在性例外 = 未核实，准确性例外 = 金额不一致，
+ *   记录恰当性例外 = 不恰当
+ * @name 例外占比
+ * @category 计算
+ * @sheet D1-13
+ * @id d1-13.exception-rate
+ * @order 20
+ * @source （exceptionSummary，computeExceptionRate）
+ * @owner useD1SamplingVouching
  */
 export function computeExceptionRate(
   exceptionAmount: number,

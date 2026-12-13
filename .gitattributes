@@ -71,3 +71,9 @@ backend/app/services/excel_structure_fingerprint.py text eol=lf
 # 照 workpaper_sync_contracts/*.json 先例，index 里以 LF 存储，checkout 保持 LF）。
 backend/data/guidance/contracts/*.json text eol=lf
 backend/data/guidance/contracts/**/*.json text eol=lf
+
+# 公式元数据生成物强制 LF（2026-12-13，spec d1-formula-center-value-and-binding-closure R11 / 决策 D4）。
+# `backend/scripts/gen/gen_d1_formula_meta.py` 恒写 LF，`--check` 用 read_bytes() 比原始字节；
+# core.autocrlf=true 的全新检出把 LF blob 转成 CRLF ⇒ `--check` 在 Windows 本机恒报漂移（exit 2）、
+# CI 的 Linux 上却是绿的 —— 与上面几条是同一个坑。index 里本就是 LF，不产生行尾 churn。
+backend/data/formula_meta/*.json text eol=lf

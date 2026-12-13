@@ -559,6 +559,15 @@ export function useD1Disclosure(options: UseD1DisclosureOptions) {
    * （浏览器实测全为 `-`），且导入模板里的 topSummary 对上市**导了也不生效**。
    * 两个变体的主表语义完全相同（票据种类 × 双期 × 账面余额/坏账准备/账面价值），
    * 没有理由只让国企有兜底。
+   *
+   * @formula 期末余额 = D1-1 原值期末审定；坏账准备 = D1-1 坏账期末审定；账面价值 = 余额 − 坏账（期初同理）
+   *   ；D1-1 无数据时用导入行
+   * @name 附注（上市 / 国企）· ①分类总表
+   * @category 取数
+   * @sheet 附注上市,附注国企
+   * @id note.category-summary
+   * @order 10
+   * @source （categorySummaryRows，readD1AdjudicationTotals）
    */
   const categorySummaryRows = computed<CategorySummaryRow[]>(() => {
     const t = adjTotals.value

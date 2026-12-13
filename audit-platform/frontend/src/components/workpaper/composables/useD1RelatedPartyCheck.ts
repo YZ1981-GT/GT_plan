@@ -296,6 +296,15 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
 
   // ─── Computed: 合计行 Row14（SUM 7列） ───────────────────────────────────
 
+  /**
+   * @formula Σ 期初余额 / 借方 / 贷方 / 期末余额 / 坏账准备 / 账面价值 / 期后已兑现
+   * @name 合计
+   * @category 计算
+   * @sheet D1-11
+   * @id d1-11.total
+   * @order 30
+   * @source （summaryRow）
+   */
   const summaryRow: ComputedRef<{
     openingBalance: number
     debitOccurrence: number
@@ -326,6 +335,15 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
 
   // ─── Computed: 核对差异 ──────────────────────────────────────────────────
 
+  /**
+   * @formula 合计期末余额 − D1-1 原值期末审定合计
+   * @name 与审定表核对
+   * @category logic_check
+   * @sheet D1-11
+   * @id d1-11.vs-adjudication
+   * @order 40
+   * @source （reconDifference）
+   */
   const reconDifference: ComputedRef<number> = computed(() => {
     return summaryRow.value.closingBalance - adjClosingBalance.value
   })

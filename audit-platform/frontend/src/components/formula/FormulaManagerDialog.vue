@@ -304,7 +304,7 @@
           <el-tab-pane v-if="projectId" name="data_chain">
             <template #label>🔗 数据链路</template>
             <FormulaHubPanel v-if="activeCategory === 'data_chain'" :project-id="projectId" :year="year ?? null"
-              :can-edit="!formulaReadOnly" :target="hubSourceTarget" :wp-id="wpId || null" :wp-code="wpCode || null"
+              :can-edit="!formulaReadOnly" :target="hubSourceTarget" :source-prefixes="hubSourcePrefixes" :wp-id="wpId || null" :wp-code="wpCode || null"
               @refreshed="emit('applied')" />
           </el-tab-pane>
         </el-tabs>
@@ -337,7 +337,12 @@
               <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); white-space: nowrap;">{{ row.row_code }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="row_name" label="项目" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="row_name" label="项目" min-width="210" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span :class="{ 'gt-fm-row-indent': surfacedIndent(row) }">{{ row.row_name }}</span>
+              <div v-if="surfacedDegradedTag(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" data-testid="surfaced-degraded-tag">{{ surfacedDegradedTag(row) }}</el-tag></div>
+            </template>
+          </el-table-column>
           <el-table-column label="公式" min-width="260">
             <template #default="{ row }">
               <!-- 只读投影行禁双击/点击进入编辑；其余公式统一打开 FormulaEditDialog。 -->
@@ -371,10 +376,10 @@
           </el-table-column>
           <el-table-column label="说明" min-width="140" show-overflow-tooltip>
             <template #default="{ row }">
-              <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary)">{{ row.formula_description || '' }}</span>
+              <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary)" :title="surfacedTemplateTip(row) ?? undefined">{{ row.formula_description || '' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="计算值" width="110" align="right">
+          <el-table-column label="计算值" width="120" align="right">
             <template #default="{ row }">
               <el-tooltip v-if="formulaResults[row.row_code || row.id]?.trace?.length || formulaFailureReason(formulaResults[row.row_code || row.id])" placement="left" :show-after="300">
                 <template #content>
@@ -387,10 +392,16 @@
                   </div>
                 </template>
                 <span style="font-size: var(--gt-font-size-xs);color: var(--gt-color-primary);font-weight:600;cursor:help">
-                  {{ typeof formulaResults[row.row_code || row.id]?.value === 'number' ? fmtAmount(formulaResults[row.row_code || row.id]!.value!) : '—' }}
+                  {{ surfacedValueText(row, formulaResults) ?? '—' }}
                 </span>
               </el-tooltip>
+              <span v-else-if="surfacedValueText(row, formulaResults) !== null" class="gt-fm-surfaced-line" data-testid="surfaced-current-value" :title="surfacedValueTitle(row)" :style="{ fontSize: 'var(--gt-font-size-xs)', color: 'var(--gt-color-text-regular)', cursor: surfacedDrillTarget(row) ? 'pointer' : 'help' }" @click.stop="onSurfacedValueClick(row)">{{ surfacedValueText(row, formulaResults) }}</span>
               <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
+              <div v-if="surfacedCheckBadge(row)" class="gt-fm-surfaced-line" data-testid="surfaced-check-badge">
+                <el-tag :type="surfacedCheckBadge(row)!.type" size="small">{{ surfacedCheckBadge(row)!.text }}</el-tag>
+                <div v-if="surfacedCheckBadge(row)!.at" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-tertiary)">截至 {{ surfacedCheckBadge(row)!.at }}</div>
+              </div>
+              <div v-else-if="isReadonlyProjectionRow(row) && surfacedRealtimeHint(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" :title="SURFACED_REALTIME_HINT_TITLE" data-testid="surfaced-realtime-hint">{{ surfacedRealtimeHint(row) }}</el-tag></div>
             </template>
           </el-table-column>
           <el-table-column v-if="Object.keys(crossCheckByRow).length > 0" label="校验" width="68" align="center">
@@ -615,6 +626,10 @@ import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
+import {
+  SURFACED_REALTIME_HINT_TITLE, surfacedCheckBadge, surfacedDegradedTag, surfacedDrillTarget, surfacedIndent,
+  surfacedRealtimeHint, surfacedTemplateTip, surfacedValueText, surfacedValueTitle, type SurfacedRow,
+} from './formulaSurfacedRowView'
 import ConsolFormulaManagementPanel from './ConsolFormulaManagementPanel.vue'
 import {
   CONSOL_REPORT_TREE_ITEMS,
@@ -1174,6 +1189,8 @@ function reportTypeOfNode(nodeKey: string): string {
 const activeReportType = computed(() => reportTypeOfNode(selectedNodeKey.value))
 /** 「数据链路」页签的来源查询目标（选中报表行时设置） */
 const hubSourceTarget = ref<ValueSourceTarget | null>(null)
+/** 「数据链路」页签「本底稿值来源」的键前缀筛选（点击多段 / 逐行计算值时设置） */
+const hubSourcePrefixes = ref<string[] | null>(null)
 
 /** 归一化调用页模板类型：仅 soe / listed 两版预设，custom 等按国企版兜底。 */
 function normalizeTemplateType(t?: string): 'soe' | 'listed' {
@@ -1888,6 +1905,15 @@ function formulaFailureReason(result: Partial<FormulaExecutionResult> | null | u
 
 // 公式执行结果缓存（独立于行数据，确保响应式）
 const formulaResults = ref<Record<string, FormulaExecutionResult>>({})
+
+/** 点击只读投影行的计算值：切到「数据链路」，单值定位该值来源，多段 / 逐行按键前缀筛「本底稿值来源」（spec d1-formula-center-value-and-binding-closure C4） */
+function onSurfacedValueClick(row: SurfacedRow & { row_name?: string }) {
+  const t = surfacedDrillTarget(row)
+  if (!t || !props.projectId) return
+  hubSourcePrefixes.value = t.prefixes ?? null
+  if (t.key) hubSourceTarget.value = { domain: 'wp', key: t.key, label: row.row_name || t.key }
+  activeCategory.value = 'data_chain'
+}
 
 const notePresetFormulas = ref<any[]>([])
 
@@ -4245,6 +4271,10 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 :deep(.gt-fm-row-logic) { background: var(--gt-color-wheat-light) !important; }
 :deep(.gt-fm-row-reason) { background: var(--gt-bg-info) !important; }
 :deep(.gt-fm-row-empty) { opacity: 0.7; }
+/* 实例展开行（带 instance_key）缩进 */
+.gt-fm-row-indent { padding-left: 16px; }
+/* 只读投影行的计算值 / 勾稽徽标 / 提示 / 降级标签：单元格默认不换行、超宽截断，这些内容独占一行并允许换行，否则被截掉看不到 */
+.gt-fm-surfaced-line { display: block; white-space: normal; }
 :deep(.el-table__row:hover .gt-fm-row-auto),
 :deep(.el-table__row:hover .gt-fm-row-logic),
 :deep(.el-table__row:hover .gt-fm-row-reason) {

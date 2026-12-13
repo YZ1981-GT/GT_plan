@@ -657,6 +657,9 @@ async def _do_batch_save(
                     "listed", "soe", "general",
                     "Y", "N", "是", "否",
                     "合理", "基本合理但需关注", "不合理",
+                    # D1-10 监盘核对区结论（D1TabInventoryCount.vue CONCLUSION_OPTIONS，全角逗号原样）
+                    "无差异，监盘结果与账面一致", "存在差异，已获合理解释",
+                    "存在差异，需进一步追查", "存在重大差异",
                 )
                 if item.conclusion and item.conclusion not in allowed:
                     raise HTTPException(

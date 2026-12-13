@@ -830,6 +830,15 @@ function hasD1CategoryAmount(raw: any): boolean {
  * 即「D1-2 填了数、审定表期末仍是 0」。
  *
  * 口径取源模板 D1-2 `H11=B11+F11-G11`：期末未审 = 期初**未审** + 本期增加 − 本期减少。
+ *
+ * @formula 各票据种类：期末未审 = D1-2 期初未审 + 本期增加 − 本期减少；按种类逐行带入（逐格可人工覆盖）
+ * @name 从 D1-2 带入原值
+ * @category 取数
+ * @sheet D1-1
+ * @id d1-1.gross-from-d1-2
+ * @order 10
+ * @expand noteType
+ * @source 原值区块取自 D1-2 按类别明细（readD1CategoryAmounts，经 readD1AdjudicationTotals 合并）
  */
 export function readD1CategoryAmounts(map: D1ResponseMap): Record<string, D1PeriodAmounts> {
   const out: Record<string, D1PeriodAmounts> = {}
@@ -978,7 +987,20 @@ export function readD1CategoriesWithBalance(map: D1ResponseMap): D1Category[] {
   })
 }
 
-/** 「按票据种类小计」= D1-4 明细行按票据种类逐列求和；固定两行恒在，其余种类有数才出行。 */
+/**
+ * 「按票据种类小计」= D1-4 明细行按票据种类逐列求和；固定两行恒在，其余种类有数才出行。
+ *
+ * @formula 明细行按票据种类逐列求和；
+ *   票据种类取：明细行选择 > 行名写明 > D1-2 只有一种有余额的票据
+ * @name 按票据种类小计
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.note-type-subtotal
+ * @order 50
+ * @expand noteType
+ * @template R23 / R24
+ * @source 模板 R23 / R24 改为推导（deriveD1NoteTypeRows）；认不出种类的行单独报出
+ */
 export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
   const categories = readD1Categories(map)
   const withBalance = readD1CategoriesWithBalance(map)
@@ -1028,6 +1050,15 @@ export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
  *
  * 源模板 `D1-1!B12='坏账准备明细表D1-4'!B23`（银行承兑汇票小计）/ `!B24`（商业承兑汇票小计），
  * 期末列 `F12=!K23`。D1-4 没有非零明细行时返回空（无上游，审定表保留手工值）。
+ *
+ * @formula 各票据种类：取 D1-4「按票据种类小计」（明细行按票据种类求和）；D1-4 无明细时保留手工值
+ * @name 从 D1-4 带入坏账准备
+ * @category 取数
+ * @sheet D1-1
+ * @id d1-1.bad-debt-from-d1-4
+ * @order 20
+ * @expand noteType
+ * @source 坏账区块取自 D1-4（readD1BadDebtByNoteType）
  */
 export function readD1BadDebtByNoteType(map: D1ResponseMap): Record<string, D1PeriodAmounts> {
   const derived = deriveD1NoteTypeRows(map)
@@ -1202,6 +1233,22 @@ export interface D1AdjudicationTotals {
  *    缺陷，修它需要逐格四态状态机（Task 33），而四态的第三个量 `snap`
  *    （`derivedSnapshot`）**只能由行对象承载**，per-cell 纯文本 remark 装不下 ⇒
  *    必须等写侧切换到行数组之后。本函数此处不擅自改覆盖语义（改一半会让两种口径并存）。
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)（期初、期末分别计算）
+ * @name 审定数
+ * @category 计算
+ * @sheet D1-1
+ * @id d1-1.audited
+ * @order 30
+ * @source 各行审定金额（readD1AdjudicationTotals）
+ *
+ * @formula 原值 − 坏账准备（逐列，不可手工）
+ * @name 应收票据净值
+ * @category 计算
+ * @sheet D1-1
+ * @id d1-1.net-value
+ * @order 40
+ * @source 第三区块逐行净值（readD1AdjudicationTotals）
  */
 export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTotals {
   const categories = readD1Categories(map)

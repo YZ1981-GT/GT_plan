@@ -11,8 +11,10 @@ function source(name: string): string {
 describe('公式失败结果展示（ADR-FGR-03）', () => {
   it('公式管理中心保留零值，并把 null 显示为短横线和失败原因', () => {
     const text = source('FormulaManagerDialog.vue')
-    expect(text).toContain("typeof formulaResults[row.row_code || row.id]?.value === 'number'")
-    expect(text).toContain(": '—'")
+    // spec d1-formula-center-value-and-binding-closure 9.1：「计算值」列文本判定迁入 formulaSurfacedRowView.ts，
+    // 执行结果仍按 typeof number 判定（0 保留），没有值时对话框显示「—」
+    expect(text).toContain("surfacedValueText(row, formulaResults) ?? '—'")
+    expect(source('formulaSurfacedRowView.ts')).toContain("return typeof v === 'number' ? v : null")
     expect(text).toContain('formulaFailureReason')
     expect(text).toContain('formula-result-error')
     expect(text).toContain('errors')
