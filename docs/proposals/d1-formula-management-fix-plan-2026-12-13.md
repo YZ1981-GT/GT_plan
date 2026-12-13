@@ -1,6 +1,6 @@
 # D1 公式管理复盘与修复方案（2026-12-13）
 
-对象：spec `d1-formula-center-instance-driven`（9/9 完成，**未提交**）落地后的 D1 应收票据公式管理。
+对象：spec `d1-formula-center-instance-driven`（9/9 完成，已提交：分支 `spec/d1-formula-center-instance-driven`，PR #31）落地后的 D1 应收票据公式管理。
 本文先复盘，再给满意度评估，最后逐项给修复方案。所有数字均为 2026-12-13 现查，出处写在对应条目里。
 
 ---
@@ -21,13 +21,13 @@
 
 ### 1.2 复盘发现的问题（按严重度）
 
-1. **代码未提交，但现网已在用。** 开关默认值改成了 True，开发服务器热重载已生效；`d1_formula_instance.py`、`formula_meta/`、`d1FormulaDeclarations.ts` 都是未跟踪文件，`wp_surfaced_d1.py` 的手写目录已在工作区删除。并发会话一旦 stash / checkout / 清理未跟踪文件，`wp_formula.py` 的 D1 分支 `from app.services.formula_hub.d1_formula_instance import surfaced_for_wp` 会 ImportError，D1 公式列表直接 500。这是当前最大风险。
+1. **代码未提交，但现网已在用。** 开关默认值改成了 True，开发服务器热重载已生效；`d1_formula_instance.py`、`formula_meta/`、`d1FormulaDeclarations.ts` 都是未跟踪文件，`wp_surfaced_d1.py` 的手写目录已在工作区删除。并发会话一旦 stash / checkout / 清理未跟踪文件，`wp_formula.py` 的 D1 分支 `from app.services.formula_hub.d1_formula_instance import surfaced_for_wp` 会 ImportError，D1 公式列表直接 500。这是当前最大风险。**已处理（F0，2026-12-13）**：见第七节。
 2. **40% 的条目「文字 = 代码」没有守卫。** 82 条里 33 条放在声明文件 `d1FormulaDeclarations.ts`，离真实 computed 很远。parity 守卫对这 33 条只验证「`@symbol` 在 `@owner` 模块里出现」，不验证算式；`FORMULA_PIN` 只钉了 17 个 id。改了 computed 的算式而不改声明文件，没有任何测试会红。也就是说「单一来源」对这 33 条只是「文字只有一份」，不是「文字与代码绑定」。
    - 复盘时发现任务 2 的前提有误：声明文件的理由是「composable 内部 computed 没有模块级导出，注释挂不上」。但扫描器的 `_DECL_RE` 以 `\s*` 开头，匹配的是注释块后紧跟的 `const xxx` / `function xxx`，不要求顶层导出。缩进在 composable 函数体里的 `const debitTotal = computed(...)` 同样能挂。所以声明文件大部分条目其实可以搬回代码旁。
 3. **当前值覆盖很低：93 条里只有 10 条带当前值，而该底稿值来源库里有 100 条记录。** 分布（`formula_value_provenance` 按 `wp:449c1fc8…` 前缀统计）：D1-adj-rows 28、D1-memo-rows 28、D1-entry-rows 12、D1-pledge-rows 6、D1-interest-rows 6、D1-cat-rows 4、D1-ecl-portfolio-rows 4、D1-sampling-vouching-rows 3、D1-bd-individual/portfolio 各 2、D1-ecl-individual-rows 2、D1-writeoff-reversal 2、D1-writeoff-writeoff 1。原因是实例服务的 `VALUE_KEY_TEMPLATES` 只登记了 5 条「一条公式 = 一个值」的映射。
 4. **同一关系写了两份映射。** `checklist_aggregates.D1_LABEL_META` 是「值来源键 → 元数据 id」，`d1_formula_instance.VALUE_KEY_TEMPLATES` 是「元数据 id → 值来源键」。两边各自维护，已经不一致（例如 `d1-5.debit-credit-total`、`d1-12.totals`、`d1-13.exception-rate` 在前者有、后者没有）。这正是本 spec 要消灭的「写两份」，在值来源这一层又出现了。
-5. **D1-10 结论保存必 422，且整批拒收。** 页面下拉 4 个选项（`D1TabInventoryCount.vue` 的 `CONCLUSION_OPTIONS`：无差异，监盘结果与账面一致 / 存在差异，已获合理解释 / 存在差异，需进一步追查 / 存在重大差异）都不在 `backend/app/routers/checklist_responses.py` D1- 分支的 conclusion 白名单里。PUT 是整批原子校验，同一次保存里的其他编辑会一起被拒。这是用户可直接撞到的真实缺陷。
-6. **D1-16「核销超计提」判定恒为 false。** `useD1WriteoffCheck` 读 `D1-ecl-total-current`，全仓没有写入方；`isWriteoffExceedsProvision(x, null)` 在 `eclTotal == null` 时直接返回 false。判定从未生效，属于静默失效。
+5. **D1-10 结论保存必 422，且整批拒收。** 页面下拉 4 个选项（`D1TabInventoryCount.vue` 的 `CONCLUSION_OPTIONS`：无差异，监盘结果与账面一致 / 存在差异，已获合理解释 / 存在差异，需进一步追查 / 存在重大差异）都不在 `backend/app/routers/checklist_responses.py` D1- 分支的 conclusion 白名单里。PUT 是整批原子校验，同一次保存里的其他编辑会一起被拒。这是用户可直接撞到的真实缺陷。**已修复（F1）**
+6. **D1-16「核销超计提」判定恒为 false。** `useD1WriteoffCheck` 读 `D1-ecl-total-current`，全仓没有写入方；`isWriteoffExceedsProvision(x, null)` 在 `eclTotal == null` 时直接返回 false。判定从未生效，属于静默失效。**部分处理（F2）**：已改为显式「未判定」提示，对比口径待定，见第七节。
 7. **勾稽结果在公式中心不可见。** 逻辑审核条目只有算式说明，没有「通过 / 差异多少」。审计师最想看的就是勾稽是否通过。
 8. **`degraded` / `template_ref` / `instance_key` 前端完全不读。** 实例读取失败时，用户看到的是「元数据原样」，没有任何提示，以为这就是本底稿的公式。
 9. **页面编制提示里还有第三份公式文字。** 例如 `D1TabInterestCheck.vue` 的 `GUIDANCE_TEXTS` 写着「P×R×D/365」。重复文案守卫只扫后端（推送规则、检查表来源、FORMULA_PIN），不扫前端文案。将来改口径时这里会漏。
@@ -50,7 +50,7 @@
 | 目录正确性 | 8 | 82 条与原目录逐字一致、顺序一致；但 33 条文字与代码没有绑定（问题 2） |
 | 值可追溯性 | 4 | 10/93 条有当前值，库里 100 条记录大部分没接上；勾稽无结果；零值与无记录混淆 |
 | 用户可感知 | 5 | 降级无提示、勾稽无结果、D1-10 保存 422 |
-| 交付状态 | 3 | 未提交，现网依赖未跟踪文件 |
+| 交付状态 | 3 | 评估时未提交、现网依赖未跟踪文件（分数按评估时）；现已全部提交推送：F0 在 PR #31，spec 三批推到 `spec/d1-formula-center-value-and-binding-closure`，该分支 PR 待建 |
 
 不满意的核心有三点：
 - 「单一来源」只做到一半：文字只写一次，但 40% 的文字和代码之间没有守卫；
@@ -73,9 +73,13 @@
 
 批 1 与批 2 互不依赖，可并行；批 3 依赖 F4。跨前后端且 3+ 组件，按用户偏好**批 2~3 须先写 spec 三件套**（建议 spec 名 `d1-formula-center-value-and-binding-closure`），批 0、批 1 是缺陷修复可直接做。
 
+> 进度：批 0、批 1 已完成；批 2~3 及批 4 中 F9、F10、F12 与新增 F15 已由 spec `d1-formula-center-value-and-binding-closure` 实施完成（13/13，分三批推送）。详见第七节。
+
 ---
 
 ### F0 提交落地（批 0）
+
+> 状态：✅ 已完成（2026-12-13）。分支 spec/d1-formula-center-instance-driven，提交 c27a9302a / 20fb6cf89 / e81a07e45，标签 v1.0.509，PR https://github.com/YZ1981-GT/GT_plan/pull/31。与原计划的差异：分支叠在 E1 工作分支 da4d81af2（v1.0.508，未合入 dev1.0）之上，因为 checklist_aggregates 的 D1-5/D1-7/D1-12 聚合器来自该分支；合并时 E1 分支需先合或与 PR #31 一起合。
 
 **目标**：本 spec 的改动进入版本库，现网不再依赖未跟踪文件。
 
@@ -107,6 +111,8 @@
 
 ### F1 D1-10 结论白名单（批 1）
 
+> 状态：✅ 已完成（2026-12-13）。提交 1cec952a6，标签 v1.0.510。白名单加入 4 个选项；新守卫 backend/tests/test_checklist_conclusion_options_whitelisted.py（显式登记表 REGISTRY + 扫描未登记写入点；变异 7/7 打红）；D1/D2 其余写 conclusion 的取值均在白名单内。422 时前端会冻结写队列并显示「保存被拒绝」横幅，不是静默吞掉。浏览器四个选项各保存成功并读库确认。
+
 **目标**：D1-10 核对区选任一结论都能保存；同类问题在 D 循环全部查一遍。
 
 **逻辑**：前端下拉选项必须是后端白名单的子集。后端白名单在 `checklist_responses.py` 的 D1- 分支 `allowed` 元组。
@@ -128,6 +134,8 @@
 ---
 
 ### F2 D1-16 ECL 本期计提总额断链（批 1）
+
+> 状态：🟡 部分完成（2026-12-13）。提交 ca30e7141，标签 v1.0.510。模板 D1-16 只有 E15/F15/C21 三个本表合计，全工作簿没有「核销超计提」比较，口径无法从模板确定，所以没改取数，只新增三态判定：取不到计提总额或计提总额为 0 时显示「核销是否超过本期计提：未判定（…）」。FORMULA_PIN 已钉现行比较式。只读无写入方的 D1 键扫描 44 个，只有 D1-ecl-total-current 一个。**待用户拍板口径**：(a) D1-4 本期计提合计（发生额，模板 D1-4 F22=F12+F17）；(b) D1-15 期末应计提合计 D18+D25（余额口径，判定会明显偏松）。
 
 **目标**：「核销超计提」判定真正生效。
 
@@ -153,6 +161,8 @@
 ---
 
 ### F3 标签搬回代码旁 + PIN 扩覆盖（批 2）
+
+> 状态：✅ 已完成（2026-12-13）。提交 8b13ac341，标签 v1.0.511。声明文件 33 条标签搬回代码旁 32 条，剩 `d1-4.net-provision` 1 条登记在 `DECLARATION_REGISTRY` 并写理由；FORMULA_PIN 候选 75 条全部钉住，覆盖率 1.00。
 
 **目标**：每条元数据的标签紧贴执行它的代码；「文字 = 代码」守卫覆盖所有含算术的条目。
 
@@ -180,6 +190,8 @@
 ---
 
 ### F4 值映射合一（批 2，批 3 的前置）
+
+> 状态：✅ 已完成（2026-12-13）。提交 8b13ac341，标签 v1.0.511。新模块 `d1_value_bindings.py` 一张登记表，来源标签与当前值都从它派生；`D1_LABEL_META`、`VALUE_KEY_TEMPLATES` 已删。
 
 **目标**：「元数据 id ↔ 值来源键」只有一份登记，标签和当前值都从它派生。
 
@@ -222,6 +234,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F5 多值条目的当前值（批 3）
 
+> 状态：✅ 已完成（2026-12-13）。提交 59dff9e5b，标签 v1.0.513。新模块 `d1_formula_values.py` 组装多段 `current_values` 与逐行 `value_summary`，值来源按底稿前缀一次读取；真库底稿 449c1fc8 有记录的条目 24 条在公式中心全部有值或行数，`GET /formulas` 中位 108~149 ms。
+
 **目标**：值来源库里已有的值，公式中心都能看到；当前覆盖 10/93，目标覆盖所有在库里有记录的条目。
 
 **逻辑**：条目与值的关系有三种：
@@ -250,6 +264,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F6 零值与「无记录」（批 3）
 
+> 状态：✅ 已完成（2026-12-13）。提交 59dff9e5b，标签 v1.0.513。按方案 (a)：展开出的种类全零也写值来源；财务公司承兑坏账四个字段落库为 0，公式中心显示 0.00。
+
 **目标**：页面上是 0 的值，公式中心也显示 0，不显示「—」。
 
 **逻辑**：`d1_value_sources.py` 140 行「全零且审定表持久行里没有该行才不记」。实例按 D1-2 种类展开坏账条目，展开出了审定表持久行里没有的种类（财务公司承兑），值来源就没有记录。
@@ -276,6 +292,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F7 勾稽结果可见（批 3）
 
+> 状态：✅ 已完成（2026-12-13）。提交 59dff9e5b，标签 v1.0.513。勾稽结果写进运行记录 `detail.checks`，公式中心逻辑审核条目显示「一致 / 差异 X」与「截至」时间；核销差额方向改为 D1-16 − D1-4，与元数据同向。
+
 **目标**：逻辑审核条目显示「一致 / 差异 X」。
 
 **逻辑**：D1 勾稽分两类：
@@ -300,6 +318,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F8 降级与模板引用的前端展示（批 3）
 
+> 状态：✅ 已完成（2026-12-13）。提交 59dff9e5b，标签 v1.0.513。降级行显示「未读到本底稿，显示通用公式」，说明列悬浮显示模板单元格；判定逻辑在前端 `formulaSurfacedRowView.ts`。浏览器实测发现标签被单元格截断，已修。
+
 **目标**：用户能看出「这一行是本底稿实例的」还是「通用公式（实例未读到）」。
 
 **步骤**：
@@ -317,6 +337,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F9 页面编制提示里的公式常数（批 4）
 
+> 状态：✅ 已完成（2026-12-13）。提交 06a101cb1，标签 v1.0.514。`GUIDANCE_PIN` 登记 3 个页面提示常数（D1-9 的 365、D1-12 的 50%、D1-15 的 0.005），页面或元数据任一侧改了都会红。
+
 **目标**：口径改动时，页面文案里的常数不会漏改。
 
 **思路**：编制提示是自然语言，不适合「完全相同即红」。只钉关键常数：在 `FORMULA_PIN` 旁加 `GUIDANCE_PIN: meta_id → [(文件, 必含片段)]`，例如 `d1-9.discount-interest → (D1TabInterestCheck.vue, "/ 365")`，并断言该常数在元数据 `formula` 里也有。
@@ -330,6 +352,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 ---
 
 ### F10 实例键稳定性边界（批 4）
+
+> 状态：✅ 已完成（2026-12-13）。提交 06a101cb1，标签 v1.0.514。同名票据种类全部加「（第 N 行）」，说明写「D1-2 有 M 行同为 …」；实例键稳定范围写进 `d1_formula_instance.py` 文档串。
 
 **目标**：写清并守住「稳定 id」的稳定范围，处理同种类多行。
 
@@ -353,6 +377,8 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ### F12 清册读取放进 savepoint（批 4）
 
+> 状态：✅ 已完成（2026-12-13）。提交 06a101cb1，标签 v1.0.514。`load_snapshot` 的清册读取包进 `begin_nested`；用例证明清册 SQL 出错后同一会话仍可查询。
+
 **步骤**：`load_snapshot` 里 `manifest_sheet_codes` 调用外包 `async with db.begin_nested():`。
 
 **坑点**：`_get_render_config_impl` 内部若自己开了事务或 commit，嵌套会报错；先读该函数确认只有查询。改完用一个故意报错的替身测试「失败后同一 session 还能继续查询」。
@@ -374,6 +400,20 @@ BINDINGS: tuple[Binding, ...] = (...)
 ### F14 INDEX 一致性（批 4）
 
 `d6-disclosure-groups-push` 未登记 INDEX 导致 4 例红。不属于 D1，但建议通知对应会话补登记；D1 侧不改他人 spec。
+
+---
+
+### F15 生成物行尾（新增，批 4）
+
+> 状态：✅ 已完成（2026-12-13）。提交 8b13ac341，标签 v1.0.511。`.gitattributes` 加 `backend/data/formula_meta/*.json text eol=lf`；`core.autocrlf=true` 的全新检出上 `--check` 返回 0。
+
+**来源**：批 1 推送时发现。本机 `core.autocrlf=true`，全新检出的 `d1.json` 变成 CRLF，`gen_d1_formula_meta.py --check` 按字节比较报漂移并 exit 2；Linux CI 不受影响。
+
+**方案**：`.gitattributes` 加 `backend/data/formula_meta/*.json text eol=lf`（同文件已有 8 条同类规则）。比生成器比较前归一换行更好：一行改动，覆盖所有按字节读该文件的地方。实施前用 `git ls-files --eol` 确认索引为 LF。
+
+**验收**：`core.autocrlf=true` 的全新 worktree 上 `--check` 返回 0；去掉规则后返回 2。
+
+（已纳入 spec `d1-formula-center-value-and-binding-closure` 任务 1.2。）
 
 ---
 
@@ -420,3 +460,40 @@ BINDINGS: tuple[Binding, ...] = (...)
 | F11 | 用户决定后执行 |
 | F12 | 清册读失败后 session 仍可用 |
 | F13 | 测试数据恢复，孤儿行清除 |
+| F15 | autocrlf=true 全新检出 --check 返回 0 |
+
+---
+
+## 七、执行进度（2026-12-13 更新）
+
+| 项 | 状态 | 产出 |
+|---|---|---|
+| F0 提交落地 | ✅ | PR #31，v1.0.509；分支叠在 E1 分支上（见 F0 状态） |
+| F1 D1-10 结论白名单 | ✅ | 1cec952a6，v1.0.510，新守卫 + 浏览器实测 |
+| F2 D1-16 计提总额 | 🟡 | ca30e7141，未判定提示已上；口径待用户选 (a)/(b) |
+| F3~F8、F9、F10、F12、F15 | ✅ | spec `.kiro/specs/d1-formula-center-value-and-binding-closure/` 13/13；批 2 8b13ac341 / v1.0.511，批 3 59dff9e5b / v1.0.513，批 4 06a101cb1 / v1.0.514，分支 `spec/d1-formula-center-value-and-binding-closure`；PR 未建，建议目标 `spec/d1-formula-center-instance-driven`（叠在 PR #31 上） |
+| F11 agingSegment 去留 | ⏸ 待用户决定 | — |
+| F13 测试数据清理 | ⏸ 全部验收后做 | 回滚命令 `.venv\Scripts\python.exe tmp_d1_fill\fill_d1_complete.py restore` |
+| F14 他人 spec INDEX | ⏸ 不在 D1 范围 | 通知 d6 会话 |
+
+**批 1 留下的事实**：
+- D1-10 实测后，库里该底稿多了一行 `D1-inventory-recon-conclusion`，conclusion 与 remark 都为空（清空按钮写回 null，接口没有删除功能），属正常空记录。
+- 本地分支引用 `spec/d1-formula-center-instance-driven` 停在 e81a07e45（F0 的 worktree 留下），落后远端 2 个提交，可删。
+
+**新 spec 问题（已定）**：
+1. 提交节奏：按批 2、批 3、收尾各推一次（已执行，v1.0.511 / v1.0.513 / v1.0.514）。
+2. 同名票据种类：所有同名行都加「（第 N 行）」（现设计，已实施）。
+3. `d1.provision_gap` 对应 `d1-1.bad-debt-vs-d1-4`：两侧口径相同，已定稿。
+4. 没有后端结果的逻辑审核条目：不做跳转，只显示「页面实时计算」提示（未改）。
+
+**spec 实施前置（结论）**：PR #31 未合入 dev1.0，spec 分支基于 `origin/spec/d1-formula-center-instance-driven`（ca30e7141）。
+
+**spec 验收**：真库对账（底稿 449c1fc8）与浏览器实测（127.0.0.1 与内网地址）通过。
+
+**spec 残余观察项（未修）**：
+- 比率类当前值按金额格式两位小数显示（质押比例 0.0801 显示 0.08），精确值只在悬浮提示里。
+- 「本底稿值来源」面板把 0 显示为「-」，与对话框的 0.00 不一致。
+- D1-7 值来源直接显示英文字段名（`currentDiscounted` 等）。
+- 票据种类原名本身含「（第 N 行）」时，可能与消歧后的名称撞名。
+- 固定类与动态行同名时，「D1-2 有 M 行」的 M 多算 1。
+- `d1.prior_adjustment_not_rolled` 一致时说明仍是告警口吻（只出现在运行记录里）。
