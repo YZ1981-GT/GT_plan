@@ -84,7 +84,7 @@ def detail_records(wp_id: Any, rows: list[dict[str, Any]], tb_1122: Mapping[str,
             if len(members) > len(inputs):
                 inputs.append(_atom("HINT", f"信用风险组合方式 = {cls} 共 {len(members)} 行，列出金额最大的 {len(inputs)} 行", None))
             out.append((_key(wp_id, m.DETAIL_ITEM, f"class-{row_key}", field), value, inputs,
-                        f"D2-2 明细表 · {cls} · {_DETAIL_LABELS[field]}", f"SUMIF(信用风险组合方式 = {cls})"))
+                        f"D2-2 明细表 · {cls} · {_DETAIL_LABELS[field]}", f"按信用风险组合方式 = {cls} 条件求和"))
     return out
 
 
@@ -113,7 +113,7 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any]) -> list[Record]:
                     inputs = [_atom("MANUAL", "审定表手工录入", value)] if abs(value) >= m.TOLERANCE else []
                 out.append((_key(wp_id, "D2-adj", c["rowKey"], f"{period}-{part}"), value, inputs,
                             f"{head} · {PERIOD_LABELS[period]}{PART_LABELS[part]}",
-                            "SUMIF(D2-2 信用风险组合方式)" if model["hasDetail"] and field else "手工录入"))
+                            "按 D2-2 信用风险组合方式条件求和" if model["hasDetail"] and field else "手工录入"))
             parts = [_atom("WP_ROW", f"{PERIOD_LABELS[period]}{PART_LABELS[p]}", values[p],
                            _key(wp_id, "D2-adj", c["rowKey"], f"{period}-{p}"))
                      for p in ("unadj", "aje", "rje") if p == "unadj" or abs(values[p]) >= m.TOLERANCE]

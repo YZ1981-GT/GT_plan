@@ -65,23 +65,23 @@ def compute_f1_detail(row: Mapping[str, Any]) -> Computed:
     x = q + v + w          # 🔴 含被审计单位重分类 P（经 Q）
     return [
         ("priorAudited", _r(h), [
-            _amount_atom("WP_ROW", "期初未审数 priorUnadjusted", e),
-            _amount_atom("WP_ROW", "期初账项调整 priorAdjustment", f),
-            _amount_atom("WP_ROW", "期初重分类调整 priorReclass", g),
+            _amount_atom("WP_ROW", "期初未审数", e),
+            _amount_atom("WP_ROW", "期初账项调整", f),
+            _amount_atom("WP_ROW", "期初重分类调整", g),
         ]),
         ("endBalance", _r(o), [
-            _amount_atom("WP_ROW", "期初未审数 priorUnadjusted", e),
-            _amount_atom("WP_ROW", "借方发生 debit", m),
-            _amount_atom("WP_ROW", "贷方发生 credit", n),
+            _amount_atom("WP_ROW", "期初未审数", e),
+            _amount_atom("WP_ROW", "借方发生", m),
+            _amount_atom("WP_ROW", "贷方发生", n),
         ]),
         ("endUnadjusted", _r(q), [
-            _amount_atom("WP_ROW", "期末余额 endBalance", o),
-            _amount_atom("WP_ROW", "被审计单位重分类 entityReclass", p),
+            _amount_atom("WP_ROW", "期末余额", o),
+            _amount_atom("WP_ROW", "被审计单位重分类", p),
         ]),
         ("endAudited", _r(x), [
-            _amount_atom("WP_ROW", "期末未审数 endUnadjusted", q),
-            _amount_atom("WP_ROW", "账项调整 endAje", v),
-            _amount_atom("WP_ROW", "重分类调整 endRje", w),
+            _amount_atom("WP_ROW", "期末未审数", q),
+            _amount_atom("WP_ROW", "账项调整", v),
+            _amount_atom("WP_ROW", "重分类调整", w),
         ]),
     ]
 
@@ -101,13 +101,13 @@ def compute_f1_related(row: Mapping[str, Any]) -> Computed:
     end = prior + debit - credit
     return [
         ("endBalance", _r(end), [
-            _amount_atom("WP_ROW", "期初余额 priorBalance", prior),
-            _amount_atom("WP_ROW", "借方发生额 debit", debit),
-            _amount_atom("WP_ROW", "贷方发生额 credit", credit),
+            _amount_atom("WP_ROW", "期初余额", prior),
+            _amount_atom("WP_ROW", "借方发生额", debit),
+            _amount_atom("WP_ROW", "贷方发生额", credit),
         ]),
         ("bookValue", _r(end - bad), [
-            _amount_atom("WP_ROW", "期末余额 endBalance", end),
-            _amount_atom("WP_ROW", "坏账准备 badDebt", bad),
+            _amount_atom("WP_ROW", "期末余额", end),
+            _amount_atom("WP_ROW", "坏账准备", bad),
         ]),
     ]
 
@@ -124,8 +124,8 @@ def _is_blank_related(row: Mapping[str, Any]) -> bool:
 def compute_f1_longterm(row: Mapping[str, Any]) -> Computed:
     end, bad = _num(row, "endBalance"), _num(row, "badDebtProvision")
     return [("auditedBalance", _r(end - bad), [
-        _amount_atom("WP_ROW", "期末余额 endBalance", end),
-        _amount_atom("WP_ROW", "坏账准备 badDebtProvision", bad),
+        _amount_atom("WP_ROW", "期末余额", end),
+        _amount_atom("WP_ROW", "坏账准备", bad),
     ])]
 
 

@@ -84,20 +84,20 @@ def compute_f3_detail(row: Mapping[str, Any]) -> Computed:
     term = stored_term if stored_term > 0 else _term_days(row.get("issueDate"), row.get("dueDate"))
     out: Computed = [
         ("closingUnadjusted", _round2(closing_unadj), [
-            _amount_atom("WP_ROW", "期初余额 openingBalance", opening),
-            _amount_atom("WP_ROW", "本期开票 currentIssued", issued),
-            _amount_atom("WP_ROW", "本期承兑 currentAccepted", accepted),
+            _amount_atom("WP_ROW", "期初余额", opening),
+            _amount_atom("WP_ROW", "本期开票", issued),
+            _amount_atom("WP_ROW", "本期承兑", accepted),
         ]),
         ("closingAdjusted", _round2(closing_adj), [
-            _amount_atom("WP_ROW", "期末未审数 closingUnadjusted", closing_unadj),
-            _amount_atom("WP_ROW", "账项调整 aje", aje),
-            _amount_atom("WP_ROW", "重分类调整 rje", rje),
+            _amount_atom("WP_ROW", "期末未审数", closing_unadj),
+            _amount_atom("WP_ROW", "账项调整", aje),
+            _amount_atom("WP_ROW", "重分类调整", rje),
         ]),
     ]
     if term > 0:  # 没有期限信息的行不记（0 天与「没填」无法区分，宁缺勿造）
         out.append(("termDays", term, [
-            _atom("WP_ROW", "出票日 issueDate", row.get("issueDate")),
-            _atom("WP_ROW", "到期日 dueDate", row.get("dueDate")),
+            _atom("WP_ROW", "出票日", row.get("issueDate")),
+            _atom("WP_ROW", "到期日", row.get("dueDate")),
         ]))
     return out
 
@@ -115,17 +115,17 @@ def compute_f3_interest(row: Mapping[str, Any]) -> Computed:
     variance = _round2(payable - book)
     return [
         ("termDays", term, [
-            _atom("WP_ROW", "出票日 issueDate", row.get("issueDate")),
-            _atom("WP_ROW", "到期日 dueDate", row.get("dueDate")),
+            _atom("WP_ROW", "出票日", row.get("issueDate")),
+            _atom("WP_ROW", "到期日", row.get("dueDate")),
         ]),
         ("payableInterest", payable, [
-            _amount_atom("WP_ROW", "票面金额 faceValue", face),
-            _amount_atom("WP_ROW", "票面利率(%) interestRate", rate),
-            _amount_atom("WP_ROW", "期限天数 termDays", term),
+            _amount_atom("WP_ROW", "票面金额", face),
+            _amount_atom("WP_ROW", "票面利率(%)", rate),
+            _amount_atom("WP_ROW", "期限天数", term),
         ]),
         ("variance", variance, [
-            _amount_atom("WP_ROW", "应计利息 payableInterest", payable),
-            _amount_atom("WP_ROW", "账面已计利息 bookInterest", book),
+            _amount_atom("WP_ROW", "应计利息", payable),
+            _amount_atom("WP_ROW", "账面已计利息", book),
         ]),
     ]
 
@@ -137,14 +137,14 @@ def compute_f3_overdue(row: Mapping[str, Any]) -> Computed:
     face = _num(row, "faceValue")
     paid = _num(row, "postPaymentAmount")
     out: Computed = [("unpaidAmount", _round2(max(0.0, face - paid)), [
-        _amount_atom("WP_ROW", "票面金额 faceValue", face),
-        _amount_atom("WP_ROW", "期后已付 postPaymentAmount", paid),
+        _amount_atom("WP_ROW", "票面金额", face),
+        _amount_atom("WP_ROW", "期后已付", paid),
     ])]
     term = _term_days(row.get("issueDate"), row.get("dueDate"))
     if term > 0:
         out.append(("termDays", term, [
-            _atom("WP_ROW", "出票日 issueDate", row.get("issueDate")),
-            _atom("WP_ROW", "到期日 dueDate", row.get("dueDate")),
+            _atom("WP_ROW", "出票日", row.get("issueDate")),
+            _atom("WP_ROW", "到期日", row.get("dueDate")),
         ]))
     return out
 

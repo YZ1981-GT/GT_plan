@@ -31,6 +31,7 @@ from app.services.formula_hub import checklist_value_sources as cvs  # 先主模
 from app.services.formula_hub import checklist_aggregates as agg  # noqa: F401,I001
 from app.services.formula_hub import d1_value_bindings as vb
 from app.services.formula_hub.formula_meta import meta_index, meta_name
+from app.services.formula_hub.value_source_field_names import FIELD_NAMES
 from app.services.formula_push.engine import _binding_specs, load_push_rules
 from app.services.formula_push.rules import PushRuleError, parse_rules
 
@@ -40,6 +41,8 @@ CHECKLIST_SOURCES = [
     BACKEND / "app/services/formula_hub/checklist_value_sources.py",
     BACKEND / "app/services/formula_hub/checklist_aggregates.py",
     BACKEND / "app/services/formula_hub/d1_value_bindings.py",
+    BACKEND / "app/services/formula_hub/checklist_d1_totals.py",
+    BACKEND / "app/services/formula_hub/value_source_field_names.py",
 ]
 PARITY_TEST = Path(__file__).resolve().parent / "test_d1_surfaced_catalog_parity.py"
 
@@ -62,8 +65,8 @@ PUSH_TEXT_KEPT: dict[str, str] = {
         "元数据无对应条目") for std in ("soe", "listed")},
 }
 
-#: D1 来源标签里不取元数据 name 的 (条目, 字段) 与理由；这些字段的项目名取 ``checklist_aggregates._D1_FIELD_NAMES``
-#: 的中文名（不露英文字段名，见 ``test_d1_value_source_labels_chinese``），两边键集合相等由下面的用例守
+#: D1 来源标签里不取元数据 name 的 (条目, 字段) 与理由；这些字段的项目名取 ``value_source_field_names.FIELD_NAMES``
+#: D1 那一节的中文名（不露英文字段名，见 ``tests/formula_hub/test_value_source_labels_chinese``），两边键集合相等由下面的用例守
 _RAW_INPUT = "行内录入原值（不是计算结果），元数据只登记合计 / 计算，没有逐行录入值的条目"
 LABEL_FIELDS_KEPT: dict[tuple[str, str], str] = {
     ("D1-writeoff-reversal-rows", "reversalAmount"): _RAW_INPUT,
@@ -78,6 +81,13 @@ LABEL_FIELDS_KEPT: dict[tuple[str, str], str] = {
     **{("D1-memo-rows", f): (
         "元数据 d1-7.status-movements 一条合写三列「本期背书 / 到期承兑 / 贴现（S / T / U 列）」，"
         "按「 / 」拆段会拆坏列注，拼不出准确的单列名") for f in ("currentEndorsed", "currentMatured", "currentDiscounted")},
+    # spec formula-center-generalization-and-coverage 任务 8.2：D1-9 / D1-15 合计已登记值绑定（labels_source=False），
+    # 但元数据 name 不分段，标签取中文名表（与绑定段名 label 同字）
+    **{("D1-interest-rows", f): (
+        "元数据 d1-9.totals 一条合写六个合计「合计与差异统计」，name 不按「 / 」分段，拼不出单值名")
+       for f in ("noteAmountTotal", "interestTotal", "bookInterestTotal", "differenceTotal", "diffCount", "maxAbsDiff")},
+    **{("D1-ecl-total", f): "元数据 d1-15.total 一条合写三个合计，name「合计」不分段，拼不出单值名"
+       for f in ("shouldProvision", "actualProvision", "difference")},
 }
 
 #: 原手写目录所在模块（任务 9 退役后不得再出现元数据公式文字）。不扫 ``wp_surfaced_d.py``：D2~D7 与 D1 口径相同的
@@ -231,6 +241,8 @@ _D1_RESPONSES = _resp(**{
     "D1-entry-rows": [{"rowId": "a1", "category": "AJE", "accountName": "应收票据", "debitAmount": 100,
                        "creditAmount": 0}],
     "D1-sampling-vouching-rows": [{"rowId": "s1", "amount": 100, "existenceCheck": "未核实"}],
+    "D1-endorse-discount-rows": [{"rowId": "d1", "billAmount": 300, "isDerecognized": "否"}],
+    "D1-endorse-transfer-rows": [{"rowId": "t1", "billAmount": 200}],
 })
 
 
@@ -248,7 +260,8 @@ def test_label_meta_ids_exist():
 def test_d1_labels_take_meta_name_or_are_registered():
     recs = _d1_records()
     items = {spec.item for spec in cvs.SPECS["D1"]} | {
-        "D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows", "D1-pledge-rows"}
+        "D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows", "D1-pledge-rows",
+        "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total"}
     assert {r[0].split(":")[2] for r in recs} == items, "夹具没覆盖到全部 D1 检查表条目"
     problems = []
     for key, _value, _inputs, label, rule in recs:
@@ -267,7 +280,8 @@ def test_d1_labels_take_meta_name_or_are_registered():
 
 def test_label_whitelist_fields_have_chinese_names():
     """白名单字段都登记了中文名（否则标签回退成英文字段名），中文名表也没有白名单外的多余项。"""
-    assert set(agg._D1_FIELD_NAMES) == set(LABEL_FIELDS_KEPT)
+    d1_names = {(item, f) for item, fields in FIELD_NAMES.items() if item.startswith("D1-") for f in fields}
+    assert d1_names == set(LABEL_FIELDS_KEPT)
 
 
 def test_label_whitelist_has_no_stale_entries():
