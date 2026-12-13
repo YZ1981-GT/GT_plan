@@ -700,6 +700,11 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
     elif wp_code == "D7":
         out.extend(_aggregate_d7_adjustment_balance(wp_id, responses))
         out.extend(_aggregate_d7_voucher_summary(wp_id, responses))
+    elif wp_code.startswith("F"):
+        # F 循环（F2 / F3 …）按注册表分派；未登记的循环返回 []。懒加载：伴生模块反向依赖本模块
+        from app.services.formula_hub.f_cycle_registry import records_for
+
+        out.extend(records_for(wp_code, wp_id, responses))
     return out
 
 
@@ -718,6 +723,10 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
         items.extend(["D6-6-block1-rows", "D6-6-block2-rows"])
     elif wp_code == "D7":
         items.extend(["D7-3-rows", "D7-7-period-rows", "D7-7-post-rows"])
+    elif wp_code.startswith("F"):
+        from app.services.formula_hub.f_cycle_registry import prune_items_for
+
+        items.extend(prune_items_for(wp_code))
     return [f"wp:{wp_id}:{item}:" for item in dict.fromkeys(items)]
 
 

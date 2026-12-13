@@ -7613,13 +7613,13 @@
       "source": {
         "kind": "derivation",
         "name": "f1_note_main",
-        "formula_text": "数据来源：披露表 → 附注。从底稿 F1 的子表「预付款项按账龄列示」读取行数据，按 end_amount/prior_amount 字段写入附注"
+        "formula_text": "预付款项按账龄列示子表推送：与主表同口径，期末 = TB 1123 审定数，期初 = TB 1123 年初余额（经 f1_note_main 试算表直推，不按账龄段拆行）"
       },
       "triggers": [
         "WORKPAPER_SAVED",
         "manual"
       ],
-      "description": "预付款项按账龄列示子表推送（八、7）end_amount/prior_amount；数据来源：披露表"
+      "description": "预付款项按账龄列示子表推送（八、7）end_amount/prior_amount；取数口径为试算表 1123 科目余额，未按账龄段拆分"
     },
     {
       "rule_id": "G7.note.subtable_0",

@@ -76,7 +76,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # F2-14 存货调整分录汇总表
         "F2-14": [
             ("借贷平衡校验", "Σ 借方金额 = Σ 贷方金额", "logic_check",
-             "调整分录借贷平衡校验（isDebitCreditBalanced，容差 0.01）", "F2-14 调整分录"),
+             "调整分录借贷平衡校验（isDebitCreditBalanced，容差 0.005；发布分录时按 0.01 过滤不平衡的分录组）", "F2-14 调整分录"),
             ("按科目归集账项调整", "AJE 按科目（1412 进销差价 / 1471 跌价 / 各存货科目）汇总", "取数",
              "调整分录按科目归集，回填 F2-1 原值/跌价块账项调整", "F2-14 调整分录 / useF2CrossSheet"),
         ],
@@ -157,8 +157,8 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "各分类行审定数（calcAuditedAmount）", "F1-1 审定表 / useF1Adjudication"),
             ("变动额", "期末审定数 − 期初审定数", "计算",
              "本期较期初变动额（calcChangeAmount）", "F1-1 审定表"),
-            ("变动率", "(期末审定 − 期初审定) ÷ 期初审定", "计算",
-             "变动率（calcChangeRate）；期初=0 显示 N/A；|变动率|>30% 高亮", "F1-1 审定表"),
+            ("变动率", "期初=0 且期末=0 → 0；期初=0 且期末>0 → 1；期初=0 且期末<0 → N/A；其他 → (期末审定 − 期初审定) ÷ 期初审定", "计算",
+             "模板 F1-1 K 列 IF(AND(E=0,J=0),0,IF(AND(E=0,J>0),1,J/E))（calcTemplateChangeRate）；|变动率|>30% 高亮（isChangeRateExceeding）", "F1-1 审定表"),
             ("合计", "Σ 各分类行审定数（性质小计 / 账龄小计）", "计算",
              "性质/账龄区块合计（calcSubtotal）", "F1-1 审定表"),
             ("按性质分类（取数）", "取自 F1-2 明细按款项性质聚合 endAudited/priorAudited", "取数",
@@ -178,8 +178,8 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         "F1-2": [
             ("期初审定余额", "期初未审 + 账项调整 + 重分类调整", "计算",
              "F1-2 H列 = E + F + G（calcPriorAudited）", "F1-2 明细 / useF1FormulaEngine"),
-            ("期末余额", "期初审定 + 借方发生 − 贷方发生", "计算",
-             "借方科目期末余额 O列 = H + M − N（calcEndUnadjustedDebit）", "F1-2 明细"),
+            ("期末余额", "期初未审 + 借方发生 − 贷方发生", "计算",
+             "借方科目期末余额 O列 = E + M − N，起算基数是期初未审（模板 E 列），不是期初审定 H（calcEndBalance，裁决 F1-H3）", "F1-2 明细"),
             ("期末未审余额", "期末余额 + 被审计单位重分类调整", "计算",
              "F1-2 Q列 = O + P（calcEndUnadjusted）", "F1-2 明细"),
             ("期末审定数", "期末未审 + 期末账项调整 + 期末重分类调整", "计算",
@@ -381,3 +381,16 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
     },
 }
 
+
+
+#: F1 没有数值计算的表 → 理由（守卫 test_f1_surfaced_catalog_parity：其页面代码不得引用 F1 共享计算模块的导出函数）
+F1_NO_COMPUTATION_SHEETS: dict[str, str] = {
+    "F1A": "审计程序表：只记录程序执行状态与结论",
+}
+
+#: F1 附注两版（上市 / 国企）页面有派生计算（账龄行 / 性质行），但目录尚未登记条目。
+#: 这是已知缺口而非「无计算」：守卫断言它们确实还不在目录里，补条目时从这里删掉。
+F1_UNCATALOGUED_SHEETS: dict[str, str] = {
+    "F1-note-listed": "上市附注披露（useF1DisclosureListed：buildAgingDisclosureRows）待补目录",
+    "F1-note-soe": "国企附注披露（useF1DisclosureSoe：buildSoeOver1Rows）待补目录",
+}
