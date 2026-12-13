@@ -387,9 +387,10 @@
                   </div>
                 </template>
                 <span style="font-size: var(--gt-font-size-xs);color: var(--gt-color-primary);font-weight:600;cursor:help">
-                  {{ typeof formulaResults[row.row_code || row.id]?.value === 'number' ? fmtAmount(formulaResults[row.row_code || row.id]!.value!) : '—' }}
+                  {{ typeof formulaResults[row.row_code || row.id]?.value === 'number' ? fmtAmount(formulaResults[row.row_code || row.id]!.value!) : (surfacedCurrentValue(row) ?? '—') }}
                 </span>
               </el-tooltip>
+              <span v-else-if="surfacedCurrentValue(row) !== null" data-testid="surfaced-current-value" :title="surfacedCurrentValueTitle(row)" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-regular);cursor:help">{{ surfacedCurrentValue(row) }}</span>
               <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
             </template>
           </el-table-column>
@@ -1888,6 +1889,24 @@ function formulaFailureReason(result: Partial<FormulaExecutionResult> | null | u
 
 // 公式执行结果缓存（独立于行数据，确保响应式）
 const formulaResults = ref<Record<string, FormulaExecutionResult>>({})
+
+/**
+ * 「计算值」列的回退：只读投影行（如 D1 实例公式清单）自带后端从值来源库读出的 `current_value`，
+ * 本次没有执行结果（formulaResults 无数值）时显示它；执行结果有数值时仍以执行结果为准。
+ * 金额格式同本列（fmtAmount 两位小数），0 显示 0.00（这是已记录的值，不等于「没有值」）。
+ */
+function surfacedCurrentValue(row: { row_code?: string; id?: string; current_value?: unknown } | null | undefined): string | null {
+  if (!row) return null
+  if (typeof formulaResults.value[row.row_code || row.id || '']?.value === 'number') return null
+  const v = row.current_value
+  if (v == null || v === '') return null
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? fmtAmount(n, 2, true) : String(v)
+}
+
+function surfacedCurrentValueTitle(row: { current_value?: unknown; value_key?: string | null }): string {
+  return [`当前值 ${String(row.current_value)}`, row.value_key ? `值来源：${row.value_key}` : ''].filter(Boolean).join('；')
+}
 
 const notePresetFormulas = ref<any[]>([])
 

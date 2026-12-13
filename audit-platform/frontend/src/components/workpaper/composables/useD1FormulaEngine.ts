@@ -35,6 +35,60 @@ export function parseNum(val: unknown): number {
  *
  * 源模板公式 E8=B8+C8+D8，AJE/RJE 为净额不分借贷。
  * 适用于 D1-1 审定表、D1-2 按类别明细、D1-3 按客户明细的审定金额计算。
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定数
+ * @category 计算
+ * @sheet D1-2
+ * @id d1-2.prior-audited
+ * @order 10
+ * @source 各类别期初审定（calcAuditedAmount）
+ * @owner useD1DetailCategory
+ *
+ * @formula 期末未审 + AJE + RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet D1-2
+ * @id d1-2.current-audited
+ * @order 30
+ * @source 各类别期末审定（calcAuditedAmount）
+ * @owner useD1DetailCategory
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定数
+ * @category 计算
+ * @sheet D1-3
+ * @id d1-3.prior-audited
+ * @order 10
+ * @source 各客户期初审定（calcAuditedAmount）
+ * @owner useD1DetailCustomer
+ *
+ * @formula 期末未审 + AJE + RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet D1-3
+ * @id d1-3.current-audited
+ * @order 40
+ * @source 各客户期末审定（calcAuditedAmount）
+ * @owner useD1DetailCustomer
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定数
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.prior-audited
+ * @order 10
+ * @source 各行期初审定（calcAuditedAmount）
+ * @owner useD1BadDebt
+ *
+ * @formula 期末未审 + AJE + RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.current-audited
+ * @order 30
+ * @source 各行期末审定（calcAuditedAmount）
+ * @owner useD1BadDebt
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -46,6 +100,15 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * - 期初=0 且 审定>0 → 1（100%新增）
  * - 期初=0 且 审定<0 → 'N/A'（模板除零 #DIV/0!；原先也记 100%）
  * - 其他 → (审定-期初)/期初
+ *
+ * @formula 期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定数
+ * @name 变动率
+ * @category 计算
+ * @sheet D1-1
+ * @id d1-1.change-rate
+ * @order 70
+ * @template K 列
+ * @source 模板 D1-1 K 列同式（calcChangeRate）；|变动率| > 30% 红色高亮（isChangeRateExceeding）
  */
 export function calcChangeRate(prior: number, audited: number): TemplateChangeRate {
   return calcTemplateChangeRate(prior, audited)
@@ -57,6 +120,51 @@ export function calcChangeRate(prior: number, audited: number): TemplateChangeRa
  * 小计 = SUM(明细行对应列)
  *
  * 审定表中每个区块的小计行公式，不可手动编辑。
+ *
+ * @formula Σ 区块内各票据种类行（各列分别求和）
+ * @name 区块小计
+ * @category 计算
+ * @sheet D1-1
+ * @id d1-1.section-subtotal
+ * @order 50
+ * @source 原值 / 坏账 / 净值各区块小计（calcSubtotal）
+ * @owner useD1Adjudication
+ *
+ * @formula Σ 各类别行（各列分别求和）
+ * @name 合计
+ * @category 计算
+ * @sheet D1-2
+ * @id d1-2.total
+ * @order 40
+ * @source 合计行（calcSubtotal）
+ * @owner useD1DetailCategory
+ *
+ * @formula Σ 各客户行（筛选时只合计筛出的行）
+ * @name 小计
+ * @category 计算
+ * @sheet D1-3
+ * @id d1-3.subtotal
+ * @order 50
+ * @source 小计行（calcSubtotal）
+ * @owner useD1DetailCustomer
+ *
+ * @formula Σ 按单项计提行 + 按组合计提行（各列分别求和）
+ * @name 小计
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.subtotal
+ * @order 40
+ * @source 主表合计（calcSubtotal）
+ * @owner useD1BadDebt
+ *
+ * @formula 质押、背书或贴现（终止 / 未终止确认）、转应收账款各列 Σ
+ * @name 附注（上市 / 国企）· ⑥⑦⑧ 合计
+ * @category 计算
+ * @sheet 附注上市,附注国企
+ * @id note.subtotals
+ * @order 40
+ * @source （calcSubtotal）
+ * @owner useD1Disclosure
  */
 export function calcSubtotal(rows: number[]): number {
   return rows.reduce((sum, v) => sum + v, 0)
@@ -140,6 +248,16 @@ export function safeDivide(numerator: number, divisor: number): number {
  * 🔴 起点是**期初未审**（模板 B 列），不是期初审定：期初调整只进期初审定 E，不滚进期末未审；
  * 原先从期初审定起算，有期初调整时表单与 OnlyOffice 两侧算出的期末未审不同
  * （spec oo-writeback-template-parity-closure R2，与 D1-2 / D2-3 等同族）。参数顺序不变。
+ *
+ * @formula 期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 − 其他减少（含收回）
+ * @name 期末未审数
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.current-unadjusted
+ * @order 20
+ * @template K = B + SUM(F:G) − SUM(H:J)
+ * @source 模板 K = B + SUM(F:G) − SUM(H:J)，起点是期初未审（calcBadDebtEndBalance）
+ * @owner useD1BadDebt
  */
 export function calcBadDebtEndBalance(
   priorUnadjusted: number,
@@ -172,6 +290,16 @@ export function calcBadDebtEndBalance(
  * @param writeOff 本期核销
  * @param transfer 本期转销（源模板上市 `[本期转销]` 可选行）
  * @param other 其他 / 其他变动
+ *
+ * @formula 期初 + 计提 − 收回或转回 − 核销 − 转销 − 其他变动（「其他」为减项，与 D1-4 相反）
+ * @name 附注（上市 / 国企）· ⑤坏账准备变动表期末
+ * @category 计算
+ * @sheet 附注上市,附注国企
+ * @id note.movement-ending
+ * @order 30
+ * @template 上市 B100 / 国企 G48
+ * @source 源模板上市 B100 / 国企 G48（calcDisclosureBadDebtEnd）
+ * @owner useD1Disclosure
  */
 export function calcDisclosureBadDebtEnd(
   prior: number,
@@ -189,6 +317,16 @@ export function calcDisclosureBadDebtEnd(
  *
  * D1-2（按类别）/ D1-3（按客户）原值明细表的期末未审数计算，与权威模板 D1-2 `H = B + F - G`
  * 同口径：起点是期初未审（B 列），期初调整只进期初审定、不滚进期末未审。
+ *
+ * @formula 期初未审 + 本期增加 − 本期减少
+ * @name 期末未审数
+ * @category 计算
+ * @sheet D1-2
+ * @id d1-2.current-unadjusted
+ * @order 20
+ * @template H = B + F − G
+ * @source 模板 H = B + F − G（calcCurrentUnadjusted）
+ * @owner useD1DetailCategory
  */
 export function calcCurrentUnadjusted(
   priorUnadjusted: number,
@@ -207,6 +345,16 @@ export function calcCurrentUnadjusted(
  * 任一日期为空或非法 → 返回 0（日期没填完不算）。
  * 贴现日晚于到期日 → 负数，与模板同（原先记 0，表单与 OnlyOffice 两侧显示不同；
  * spec oo-writeback-template-parity-closure R2.4 对拍守卫）。
+ *
+ * @formula 到期日 − 贴现日（自然天数）；任一日期为空 → 0；贴现日晚于到期日 → 负数
+ * @name 贴息天数
+ * @category 计算
+ * @sheet D1-9
+ * @id d1-9.discount-days
+ * @order 10
+ * @template H = F − G
+ * @source 模板 H = F − G（calcDiscountDays）
+ * @owner useD1InterestCheck
  */
 export function calcDiscountDays(maturityDate: string, discountDate: string): number {
   if (!maturityDate || !discountDate) return 0
@@ -221,6 +369,16 @@ export function calcDiscountDays(maturityDate: string, discountDate: string): nu
  *
  * D1-9 贴息检查表核心公式，与权威模板 J 列 =I/365*H*B 同口径（原为 /360，表单与 OnlyOffice
  * 两侧算出的值不同；spec oo-writeback-template-parity-closure R2 按模板改）。
+ *
+ * @formula 票面金额 × 贴现率 × 贴息天数 ÷ 365
+ * @name 应计贴现利息
+ * @category 计算
+ * @sheet D1-9
+ * @id d1-9.discount-interest
+ * @order 20
+ * @template J = I / 365 × H × B
+ * @source 模板 J = I / 365 × H × B（calcDiscountInterest）
+ * @owner useD1InterestCheck
  */
 export function calcDiscountInterest(faceValue: number, discountRate: number, days: number): number {
   return (faceValue * discountRate * days) / 365
@@ -231,6 +389,15 @@ export function calcDiscountInterest(faceValue: number, discountRate: number, da
  *
  * D1-9 贴息检查表：正值表示应计大于账面（少计），负值表示应计小于账面（多计）。
  * 差异 ≠ 0 时高亮提示。
+ *
+ * @formula 应计贴现利息 − 账面贴现利息
+ * @name 贴息差异
+ * @category logic_check
+ * @sheet D1-9
+ * @id d1-9.interest-difference
+ * @order 30
+ * @source 差异 ≠ 0 高亮（calcInterestDifference）
+ * @owner useD1InterestCheck
  */
 export function calcInterestDifference(calculated: number, booked: number): number {
   return calculated - booked
@@ -291,18 +458,52 @@ function memoYear(raw: string): number {
  * 🔴 原模板是 `YEAR(收到日期) = YEAR(截止日期) - 1`：只认上一年收到的票，两年前收到、跨年仍在手的
  *    票据年初余额算成 0、整笔记进「本期收到」（R = H − Q）。改为「截止年之前收到的都是年初持有」，
  *    模板同步修订（`fix_template_formula_defects.py` D1-7 Q 列）。收到日期空白 ⇒ 0。
+ *
+ * @formula 收到票据日期不为空 ∧ YEAR(收到票据日期) < YEAR(截止日期) → 票据金额，否则 0
+ * @name 年初余额（Q 列）
+ * @category 计算
+ * @sheet D1-7
+ * @id d1-7.opening-balance
+ * @order 10
+ * @template Q 列
+ * @source 截止年之前收到的都算年初持有（calcMemoOpeningBalance）
+ * @owner useD1MemoReconciliation
  */
 export function calcMemoOpeningBalance(amount: number, receivedDate: string, cutoffDate: string): number {
   if (!String(receivedDate ?? '').trim()) return 0
   return memoYear(receivedDate) < memoYear(cutoffDate) ? amount : 0
 }
 
-/** 模板 R 列：本期收到 = 票据金额 - 年初余额 */
+/**
+ * 模板 R 列：本期收到 = 票据金额 - 年初余额
+ *
+ * @formula 票据金额 − 年初余额
+ * @name 本期收到（R 列）
+ * @category 计算
+ * @sheet D1-7
+ * @id d1-7.current-received
+ * @order 20
+ * @template R 列
+ * @source （calcMemoCurrentReceived）
+ * @owner useD1MemoReconciliation
+ */
 export function calcMemoCurrentReceived(amount: number, opening: number): number {
   return amount - opening
 }
 
-/** 模板 S / T / U 列：按票据状态取票据金额（状态须与模板下拉值完全一致） */
+/**
+ * 模板 S / T / U 列：按票据状态取票据金额（状态须与模板下拉值完全一致）
+ *
+ * @formula 票据状态 = 背书 / 到期承兑 / 贴现 → 票据金额，否则 0
+ * @name 本期背书 / 到期承兑 / 贴现（S / T / U 列）
+ * @category 计算
+ * @sheet D1-7
+ * @id d1-7.status-movements
+ * @order 30
+ * @template S / T / U 列
+ * @source 状态取模板下拉值，旧值先归一（calcMemoStatusMovements，normalizeMemoStatus）
+ * @owner useD1MemoReconciliation
+ */
 export function calcMemoStatusMovements(
   amount: number,
   status: string,
@@ -323,6 +524,16 @@ export const HIGH_CREDIT_BANK_KEYWORDS = [
 
 /**
  * 模板 V 列：年末持有票据余额 = 年初 + 本期收到 - 本期背书 - 本期到期承兑 - 本期贴现
+ *
+ * @formula 年初余额 + 本期收到 − 本期背书 − 本期到期承兑 − 本期贴现
+ * @name 年末持有票据余额（V 列）
+ * @category 计算
+ * @sheet D1-7
+ * @id d1-7.ending-balance
+ * @order 40
+ * @template V 列
+ * @source （calcMemoEndingBalance）
+ * @owner useD1MemoReconciliation
  */
 export function calcMemoEndingBalance(
   beginning: number,
@@ -357,6 +568,16 @@ export function isDateBefore(a: string, b: string): boolean {
  * 空白日期按 0 比较（与 Excel 一致：未填截止日期时只看流转日期是否早于到期日）；
  * 认不出的日期不出数。原实现按「状态 + 到期日晚于截止日期取票面金额」，不看流转日期、
  * 到期日等于截止日期时取 0，与模板不同（spec oo-writeback-template-parity-closure R2）。
+ *
+ * @formula IF(到期日 < 截止日期, 0, IF(流转日期 < 到期日, 本期背书 + 本期贴现, 0))
+ * @name 期末未到期背书或贴现金额（W 列）
+ * @category 计算
+ * @sheet D1-7
+ * @id d1-7.unexpired-endorsed-discounted
+ * @order 50
+ * @template W 列
+ * @source 空白日期按 0 比较（calcUnexpiredEndorsedDiscounted）
+ * @owner useD1MemoReconciliation
  */
 export function calcUnexpiredEndorsedDiscounted(
   endorsed: number,
@@ -375,6 +596,15 @@ export function calcUnexpiredEndorsedDiscounted(
 
 /**
  * 终止确认建议：高信用银行承兑贴现/背书倾向终止确认；商业承兑及低信用倾向不终止确认
+ *
+ * @formula 状态为贴现 / 背书：商业承兑 → 否；承兑人属 6 家大型银行 + 9 家上市股份制银行 → 是；其余 → 否
+ * @name 终止确认建议
+ * @category logic_check
+ * @sheet D1-7
+ * @id d1-7.derecognition-suggestion
+ * @order 80
+ * @source 默认建议，可改（suggestDerecognized）
+ * @owner useD1MemoReconciliation
  */
 export function suggestDerecognized(
   status: string,
@@ -387,7 +617,18 @@ export function suggestDerecognized(
   return '否'
 }
 
-/** 信用评级建议：商业承兑 → 其他；高信用银行承兑 → AA；其余 → A */
+/**
+ * 信用评级建议：商业承兑 → 其他；高信用银行承兑 → AA；其余 → A
+ *
+ * @formula 商业承兑 → 其他；高信用银行承兑 → AA；其余 → A
+ * @name 信用评级建议
+ * @category logic_check
+ * @sheet D1-7
+ * @id d1-7.credit-rating-suggestion
+ * @order 90
+ * @source 默认建议，可改（suggestCreditRating）
+ * @owner useD1MemoReconciliation
+ */
 export function suggestCreditRating(acceptor: string, noteType: string): string {
   if (noteType.includes('商业')) return '其他'
   if (isHighCreditBank(acceptor)) return 'AA'
@@ -414,6 +655,18 @@ export const D1_MODE_COLLECT = '属于以收取合同现金流量为目标的业
 export const D1_MODE_COLLECT_AND_SELL = '属于以收取合同现金流量和出售金融资产为目标的业务模式'
 export const D1_MODE_OTHER = '属于其他业务模式'
 
+/**
+ * @formula 四问都未答 → 未判断；Q1=是 ∧ Q2=否 → 收取合同现金流量和出售；Q1=是 ∧ Q2=是 → 其他业务模式；Q3=是 ∧
+ *   Q4≠是 → 收取合同现金流量和出售；Q4=是 → 其他业务模式；其余 → 以收取合同现金流量为目标
+ * @name 业务模式判定
+ * @category logic_check
+ * @sheet D1-6
+ * @id d1-6.business-mode
+ * @order 10
+ * @template B21
+ * @source 模板 B21 嵌套 IF（determineBusinessMode）；Q1 / Q2 为现在、Q3 / Q4 为未来预期
+ * @owner useD1BusinessMode
+ */
 export function determineBusinessMode(
   q1: 'Y' | 'N' | '', q2: 'Y' | 'N' | '', q3: 'Y' | 'N' | '', q4: 'Y' | 'N' | ''
 ): string {
@@ -435,6 +688,16 @@ export function determineBusinessMode(
  * - 收取合同现金流量为目标 → 应收票据
  * - 其他业务模式 → 以公允价值计量且其变动计入当期损益的金融资产
  * - 其余 → ''
+ *
+ * @formula 收取合同现金流量和出售金融资产 → 应收款项融资；收取合同现金流量为目标 → 应收票据；其他业务模式 →
+ *   以公允价值计量且其变动计入当期损益的金融资产
+ * @name 列报项目判定
+ * @category logic_check
+ * @sheet D1-6
+ * @id d1-6.report-item
+ * @order 20
+ * @source 业务模式 → 列报科目（determineReportItem）
+ * @owner useD1BusinessMode
  */
 export function determineReportItem(businessMode: string): string {
   if (businessMode.includes('收取合同现金流量和出售金融资产')) {
@@ -483,7 +746,19 @@ export function deriveClassRow<T extends ClassRowDerivable>(row: T, totalBalance
   }
 }
 
-/** 批量重算派生列（分母统一取传入的合计账面余额）。 */
+/**
+ * 批量重算派生列（分母统一取传入的合计账面余额）。
+ *
+ * @formula 比例 = 行余额 ÷ 合计余额；预期信用损失率 = 坏账准备 ÷ 账面余额；账面价值 = 账面余额 −
+ *   坏账准备（读时推导）
+ * @name 附注（上市 / 国企）· ②按计提方法分类派生列
+ * @category 计算
+ * @sheet 附注上市,附注国企
+ * @id note.class-derived-columns
+ * @order 20
+ * @source F4-25 / F4-12 / F4-11（deriveClassRows）；聚合行按聚合后金额重算（ratioOf）
+ * @owner useD1Disclosure
+ */
 export function deriveClassRows<T extends ClassRowDerivable>(
   rows: readonly T[],
   totalBalance: number,

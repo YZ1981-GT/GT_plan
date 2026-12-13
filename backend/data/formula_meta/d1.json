@@ -1,0 +1,1322 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d1-1.gross-from-d1-2",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 10,
+      "name": "从 D1-2 带入原值",
+      "formula": "各票据种类：期末未审 = D1-2 期初未审 + 本期增加 − 本期减少；按种类逐行带入（逐格可人工覆盖）",
+      "category": "取数",
+      "source": "原值区块取自 D1-2 按类别明细（readD1CategoryAmounts，经 readD1AdjudicationTotals 合并）",
+      "template_ref": null,
+      "expand": "noteType",
+      "symbol": "readD1CategoryAmounts",
+      "owner": "d1AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts"
+    },
+    {
+      "id": "d1-1.bad-debt-from-d1-4",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 20,
+      "name": "从 D1-4 带入坏账准备",
+      "formula": "各票据种类：取 D1-4「按票据种类小计」（明细行按票据种类求和）；D1-4 无明细时保留手工值",
+      "category": "取数",
+      "source": "坏账区块取自 D1-4（readD1BadDebtByNoteType）",
+      "template_ref": null,
+      "expand": "noteType",
+      "symbol": "readD1BadDebtByNoteType",
+      "owner": "d1AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts"
+    },
+    {
+      "id": "d1-1.audited",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)（期初、期末分别计算）",
+      "category": "计算",
+      "source": "各行审定金额（readD1AdjudicationTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD1AdjudicationTotals",
+      "owner": "d1AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts"
+    },
+    {
+      "id": "d1-1.net-value",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 40,
+      "name": "应收票据净值",
+      "formula": "原值 − 坏账准备（逐列，不可手工）",
+      "category": "计算",
+      "source": "第三区块逐行净值（readD1AdjudicationTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD1AdjudicationTotals",
+      "owner": "d1AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts"
+    },
+    {
+      "id": "d1-1.section-subtotal",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 50,
+      "name": "区块小计",
+      "formula": "Σ 区块内各票据种类行（各列分别求和）",
+      "category": "计算",
+      "source": "原值 / 坏账 / 净值各区块小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-1.change-amount",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 60,
+      "name": "变动额",
+      "formula": "期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "本期较期初变动额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-1.change-rate",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 70,
+      "name": "变动率",
+      "formula": "期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定数",
+      "category": "计算",
+      "source": "模板 D1-1 K 列同式（calcChangeRate）；|变动率| > 30% 红色高亮（isChangeRateExceeding）",
+      "template_ref": "K 列",
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useD1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-1.gross-vs-d1-2",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 80,
+      "name": "原值小计 ↔ D1-2 合计",
+      "formula": "审定表原值小计期末未审 − D1-2 合计期末未审",
+      "category": "logic_check",
+      "source": "上游勾稽提示（crossCheckRows，readD1CategoryTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheckRows",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-1.bad-debt-vs-d1-4",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 90,
+      "name": "坏账小计 ↔ D1-4 合计",
+      "formula": "审定表坏账小计期末未审 − D1-4 合计期末未审",
+      "category": "logic_check",
+      "source": "上游勾稽提示（crossCheckRows，readD1BadDebtTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheckRows",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-1.tb-check-current",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 100,
+      "name": "试算平衡表数核对（期末）",
+      "formula": "净值小计期末审定数 − 试算平衡表数（期末）；试算平衡表数 = TB('1121','期末余额') − TB('1231-01','期末余额')（净额）",
+      "category": "logic_check",
+      "source": "模板 I20 = I18 − I19（trialBalanceDiff）；试算平衡表数由公式推送规则 D1.adj_tb_amount 写入",
+      "template_ref": "I20 = I18 − I19",
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-1.tb-check-prior",
+      "sheets": [
+        "D1-1"
+      ],
+      "order": 110,
+      "name": "试算平衡表数核对（期初）",
+      "formula": "净值小计期初审定数 − 试算平衡表数（期初）；试算平衡表数 = TB('1121','年初余额') − TB('1231-01','年初余额')（净额）",
+      "category": "logic_check",
+      "source": "模板 E20 = E18 − E19（trialBalanceDiffPrior）；试算平衡表数由公式推送规则 D1.adj_tb_amount_prior 写入",
+      "template_ref": "E20 = E18 − E19",
+      "expand": null,
+      "symbol": "trialBalanceDiffPrior",
+      "owner": "useD1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-2.prior-audited",
+      "sheets": [
+        "D1-2"
+      ],
+      "order": 10,
+      "name": "期初审定数",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "各类别期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1DetailCategory",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-2.current-unadjusted",
+      "sheets": [
+        "D1-2"
+      ],
+      "order": 20,
+      "name": "期末未审数",
+      "formula": "期初未审 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "模板 H = B + F − G（calcCurrentUnadjusted）",
+      "template_ref": "H = B + F − G",
+      "expand": null,
+      "symbol": "calcCurrentUnadjusted",
+      "owner": "useD1DetailCategory",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-2.current-audited",
+      "sheets": [
+        "D1-2"
+      ],
+      "order": 30,
+      "name": "期末审定数",
+      "formula": "期末未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各类别期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1DetailCategory",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-2.total",
+      "sheets": [
+        "D1-2"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各类别行（各列分别求和）",
+      "category": "计算",
+      "source": "合计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD1DetailCategory",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-3.prior-audited",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 10,
+      "name": "期初审定数",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "各客户期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1DetailCustomer",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-3.closing-balance",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初未审 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "各客户期末余额（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD1DetailCustomer",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1DetailCustomer.ts"
+    },
+    {
+      "id": "d1-3.current-unadjusted",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 30,
+      "name": "期末未审数",
+      "formula": "期末余额 + 重分类",
+      "category": "计算",
+      "source": "各客户期末未审（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD1DetailCustomer",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1DetailCustomer.ts"
+    },
+    {
+      "id": "d1-3.current-audited",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 40,
+      "name": "期末审定数",
+      "formula": "期末未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各客户期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1DetailCustomer",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-3.subtotal",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 50,
+      "name": "小计",
+      "formula": "Σ 各客户行（筛选时只合计筛出的行）",
+      "category": "计算",
+      "source": "小计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD1DetailCustomer",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-3.vs-d1-2",
+      "sheets": [
+        "D1-3"
+      ],
+      "order": 60,
+      "name": "D1-3 合计 ↔ D1-2 合计",
+      "formula": "期初审定、期末审定：D1-3 全部行合计 − D1-2 合计，按分取整，差额 ≤ 0.005 为一致",
+      "category": "logic_check",
+      "source": "按客户与按类别两张明细表核对（d1CustomerVsCategoryChecks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "d1CustomerVsCategoryChecks",
+      "owner": "d1DetailCrossChecks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DetailCrossChecks.ts"
+    },
+    {
+      "id": "d1-4.prior-audited",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 10,
+      "name": "期初审定数",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "各行期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-4.current-unadjusted",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 20,
+      "name": "期末未审数",
+      "formula": "期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 − 其他减少（含收回）",
+      "category": "计算",
+      "source": "模板 K = B + SUM(F:G) − SUM(H:J)，起点是期初未审（calcBadDebtEndBalance）",
+      "template_ref": "K = B + SUM(F:G) − SUM(H:J)",
+      "expand": null,
+      "symbol": "calcBadDebtEndBalance",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-4.current-audited",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 30,
+      "name": "期末审定数",
+      "formula": "期末未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各行期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-4.subtotal",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 40,
+      "name": "小计",
+      "formula": "Σ 按单项计提行 + 按组合计提行（各列分别求和）",
+      "category": "计算",
+      "source": "主表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-4.note-type-subtotal",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 50,
+      "name": "按票据种类小计",
+      "formula": "明细行按票据种类逐列求和；票据种类取：明细行选择 > 行名写明 > D1-2 只有一种有余额的票据",
+      "category": "计算",
+      "source": "模板 R23 / R24 改为推导（deriveD1NoteTypeRows）；认不出种类的行单独报出",
+      "template_ref": "R23 / R24",
+      "expand": "noteType",
+      "symbol": "deriveD1NoteTypeRows",
+      "owner": "d1AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1AdjudicationModel.ts"
+    },
+    {
+      "id": "d1-4.note-type-check",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 60,
+      "name": "按票据种类合计 ↔ 本表合计",
+      "formula": "按票据种类合计期初 / 期末未审 − 本表小计期初 / 期末未审，差额 ≤ 0.01 为一致",
+      "category": "logic_check",
+      "source": "模板 R22 = R23 + R24（noteTypeCheck）",
+      "template_ref": "R22 = R23 + R24",
+      "expand": null,
+      "symbol": "noteTypeCheck",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-4.ecl-difference",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 70,
+      "name": "与 D1-15 ECL 测算差异",
+      "formula": "D1-15 ECL 应计提合计 − 本表小计期末审定数；D1-15 未测算时不提示",
+      "category": "logic_check",
+      "source": "差异为正表示少提（eclDifference，eclWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclDifference",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-4.net-provision",
+      "sheets": [
+        "D1-4"
+      ],
+      "order": 80,
+      "name": "本期净计提（推送 G14）",
+      "formula": "本表小计本期计提 − |本期转回|",
+      "category": "计算",
+      "source": "计入信用减值损失（calcSourceEclProfitLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSourceEclProfitLoss",
+      "owner": "useD1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-5.debit-credit-total",
+      "sheets": [
+        "D1-5"
+      ],
+      "order": 10,
+      "name": "借方合计 / 贷方合计",
+      "formula": "Σ 借方金额；Σ 贷方金额",
+      "category": "计算",
+      "source": "调整分录合计（debitTotal，creditTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitTotal",
+      "owner": "useD1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-5.balance-check",
+      "sheets": [
+        "D1-5"
+      ],
+      "order": 20,
+      "name": "借贷平衡校验",
+      "formula": "|借方合计 − 贷方合计| < 0.005",
+      "category": "logic_check",
+      "source": "借贷平衡（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useD1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-5.aje-rje-total",
+      "sheets": [
+        "D1-5"
+      ],
+      "order": 30,
+      "name": "账项调整合计 / 报表调整合计",
+      "formula": "按类别分别 Σ max(借方金额, 贷方金额)",
+      "category": "计算",
+      "source": "（ajeTotal，rjeTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ajeTotal",
+      "owner": "useD1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-6.business-mode",
+      "sheets": [
+        "D1-6"
+      ],
+      "order": 10,
+      "name": "业务模式判定",
+      "formula": "四问都未答 → 未判断；Q1=是 ∧ Q2=否 → 收取合同现金流量和出售；Q1=是 ∧ Q2=是 → 其他业务模式；Q3=是 ∧ Q4≠是 → 收取合同现金流量和出售；Q4=是 → 其他业务模式；其余 → 以收取合同现金流量为目标",
+      "category": "logic_check",
+      "source": "模板 B21 嵌套 IF（determineBusinessMode）；Q1 / Q2 为现在、Q3 / Q4 为未来预期",
+      "template_ref": "B21",
+      "expand": null,
+      "symbol": "determineBusinessMode",
+      "owner": "useD1BusinessMode",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-6.report-item",
+      "sheets": [
+        "D1-6"
+      ],
+      "order": 20,
+      "name": "列报项目判定",
+      "formula": "收取合同现金流量和出售金融资产 → 应收款项融资；收取合同现金流量为目标 → 应收票据；其他业务模式 → 以公允价值计量且其变动计入当期损益的金融资产",
+      "category": "logic_check",
+      "source": "业务模式 → 列报科目（determineReportItem）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "determineReportItem",
+      "owner": "useD1BusinessMode",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.opening-balance",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 10,
+      "name": "年初余额（Q 列）",
+      "formula": "收到票据日期不为空 ∧ YEAR(收到票据日期) < YEAR(截止日期) → 票据金额，否则 0",
+      "category": "计算",
+      "source": "截止年之前收到的都算年初持有（calcMemoOpeningBalance）",
+      "template_ref": "Q 列",
+      "expand": null,
+      "symbol": "calcMemoOpeningBalance",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.current-received",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 20,
+      "name": "本期收到（R 列）",
+      "formula": "票据金额 − 年初余额",
+      "category": "计算",
+      "source": "（calcMemoCurrentReceived）",
+      "template_ref": "R 列",
+      "expand": null,
+      "symbol": "calcMemoCurrentReceived",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.status-movements",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 30,
+      "name": "本期背书 / 到期承兑 / 贴现（S / T / U 列）",
+      "formula": "票据状态 = 背书 / 到期承兑 / 贴现 → 票据金额，否则 0",
+      "category": "计算",
+      "source": "状态取模板下拉值，旧值先归一（calcMemoStatusMovements，normalizeMemoStatus）",
+      "template_ref": "S / T / U 列",
+      "expand": null,
+      "symbol": "calcMemoStatusMovements",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.ending-balance",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 40,
+      "name": "年末持有票据余额（V 列）",
+      "formula": "年初余额 + 本期收到 − 本期背书 − 本期到期承兑 − 本期贴现",
+      "category": "计算",
+      "source": "（calcMemoEndingBalance）",
+      "template_ref": "V 列",
+      "expand": null,
+      "symbol": "calcMemoEndingBalance",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.unexpired-endorsed-discounted",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 50,
+      "name": "期末未到期背书或贴现金额（W 列）",
+      "formula": "IF(到期日 < 截止日期, 0, IF(流转日期 < 到期日, 本期背书 + 本期贴现, 0))",
+      "category": "计算",
+      "source": "空白日期按 0 比较（calcUnexpiredEndorsedDiscounted）",
+      "template_ref": "W 列",
+      "expand": null,
+      "symbol": "calcUnexpiredEndorsedDiscounted",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.memo-vs-ledger",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 60,
+      "name": "备查簿与明细账核对",
+      "formula": "备查簿：期初 = Σ 年初余额，本期增加 = Σ 本期收到，本期减少 = Σ（背书 + 到期承兑 + 贴现）；明细账取 D1-2 期初未审 / 本期增加 / 本期减少；差异 = 备查簿 − 明细账，按分判断",
+      "category": "logic_check",
+      "source": "模板 A28:E31（reconciliationRows，detailLedgerRow，hasDifference）",
+      "template_ref": "A28:E31",
+      "expand": null,
+      "symbol": "reconciliationRows",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-7.unexpired-vs-derecognized",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 70,
+      "name": "未到期背书贴现 ↔ 是否终止确认",
+      "formula": "Σ 期末未到期背书或贴现金额 − 终止确认合计 − 未终止确认合计（非 0 说明有票据未判断）",
+      "category": "logic_check",
+      "source": "模板 H34（unexpiredCheckDiff）",
+      "template_ref": "H34",
+      "expand": null,
+      "symbol": "unexpiredCheckDiff",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-7.derecognition-suggestion",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 80,
+      "name": "终止确认建议",
+      "formula": "状态为贴现 / 背书：商业承兑 → 否；承兑人属 6 家大型银行 + 9 家上市股份制银行 → 是；其余 → 否",
+      "category": "logic_check",
+      "source": "默认建议，可改（suggestDerecognized）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "suggestDerecognized",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-7.credit-rating-suggestion",
+      "sheets": [
+        "D1-7"
+      ],
+      "order": 90,
+      "name": "信用评级建议",
+      "formula": "商业承兑 → 其他；高信用银行承兑 → AA；其余 → A",
+      "category": "logic_check",
+      "source": "默认建议，可改（suggestCreditRating）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "suggestCreditRating",
+      "owner": "useD1MemoReconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-8.section-totals",
+      "sheets": [
+        "D1-8"
+      ],
+      "order": 10,
+      "name": "贴现区合计 / 背书区合计",
+      "formula": "Σ 各数值列",
+      "category": "计算",
+      "source": "（discountTotal，endorseTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "discountTotal",
+      "owner": "useD1EndorsementDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-8.discount-not-derecognized",
+      "sheets": [
+        "D1-8"
+      ],
+      "order": 20,
+      "name": "已贴现未终止确认合计",
+      "formula": "Σ 贴现区中「是否终止确认」≠ 是 的汇票金额",
+      "category": "计算",
+      "source": "仍列示应收票据，与 D5 应收款项融资勾稽（discountNotDerecognizedTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "discountNotDerecognizedTotal",
+      "owner": "useD1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-8.endorsed-transfer-total",
+      "sheets": [
+        "D1-8"
+      ],
+      "order": 30,
+      "name": "已背书转让未到期合计",
+      "formula": "Σ 背书区汇票金额",
+      "category": "计算",
+      "source": "表外披露口径（endorsedTransferTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "endorsedTransferTotal",
+      "owner": "useD1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-9.discount-days",
+      "sheets": [
+        "D1-9"
+      ],
+      "order": 10,
+      "name": "贴息天数",
+      "formula": "到期日 − 贴现日（自然天数）；任一日期为空 → 0；贴现日晚于到期日 → 负数",
+      "category": "计算",
+      "source": "模板 H = F − G（calcDiscountDays）",
+      "template_ref": "H = F − G",
+      "expand": null,
+      "symbol": "calcDiscountDays",
+      "owner": "useD1InterestCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-9.discount-interest",
+      "sheets": [
+        "D1-9"
+      ],
+      "order": 20,
+      "name": "应计贴现利息",
+      "formula": "票面金额 × 贴现率 × 贴息天数 ÷ 365",
+      "category": "计算",
+      "source": "模板 J = I / 365 × H × B（calcDiscountInterest）",
+      "template_ref": "J = I / 365 × H × B",
+      "expand": null,
+      "symbol": "calcDiscountInterest",
+      "owner": "useD1InterestCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-9.interest-difference",
+      "sheets": [
+        "D1-9"
+      ],
+      "order": 30,
+      "name": "贴息差异",
+      "formula": "应计贴现利息 − 账面贴现利息",
+      "category": "logic_check",
+      "source": "差异 ≠ 0 高亮（calcInterestDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestDifference",
+      "owner": "useD1InterestCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "d1-9.totals",
+      "sheets": [
+        "D1-9"
+      ],
+      "order": 40,
+      "name": "合计与差异统计",
+      "formula": "Σ 票面金额、应计利息、账面利息、差异；差异 ≠ 0 的笔数；最大单笔 |差异|",
+      "category": "计算",
+      "source": "（totalDifference，differenceCount，maxDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDifference",
+      "owner": "useD1InterestCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-10.count-total",
+      "sheets": [
+        "D1-10"
+      ],
+      "order": 10,
+      "name": "监盘金额合计",
+      "formula": "Σ 金额",
+      "category": "计算",
+      "source": "模板 H21（sumAmount）",
+      "template_ref": "H21",
+      "expand": null,
+      "symbol": "sumAmount",
+      "owner": "useD1InventoryCount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-10.book-balance",
+      "sheets": [
+        "D1-10"
+      ],
+      "order": 20,
+      "name": "账面余额",
+      "formula": "D1-1 原值期末审定合计",
+      "category": "取数",
+      "source": "（bookBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "bookBalance",
+      "owner": "useD1InventoryCount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-10.count-difference",
+      "sheets": [
+        "D1-10"
+      ],
+      "order": 30,
+      "name": "监盘差异",
+      "formula": "监盘金额合计 − 账面余额；≠ 0 提示",
+      "category": "logic_check",
+      "source": "（differenceAmount，hasDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceAmount",
+      "owner": "useD1InventoryCount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-11.closing-balance",
+      "sheets": [
+        "D1-11"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 + 借方发生额 − 贷方发生额",
+      "category": "计算",
+      "source": "模板 F = C + D − E（computeClosingBalance）",
+      "template_ref": "F = C + D − E",
+      "expand": null,
+      "symbol": "computeClosingBalance",
+      "owner": "useD1RelatedPartyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1InspectionFormulas.ts"
+    },
+    {
+      "id": "d1-11.book-value",
+      "sheets": [
+        "D1-11"
+      ],
+      "order": 20,
+      "name": "账面价值",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "模板 H = F − G（computeBookValue）",
+      "template_ref": "H = F − G",
+      "expand": null,
+      "symbol": "computeBookValue",
+      "owner": "useD1RelatedPartyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1InspectionFormulas.ts"
+    },
+    {
+      "id": "d1-11.total",
+      "sheets": [
+        "D1-11"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 期初余额 / 借方 / 贷方 / 期末余额 / 坏账准备 / 账面价值 / 期后已兑现",
+      "category": "计算",
+      "source": "（summaryRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summaryRow",
+      "owner": "useD1RelatedPartyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-11.vs-adjudication",
+      "sheets": [
+        "D1-11"
+      ],
+      "order": 40,
+      "name": "与审定表核对",
+      "formula": "合计期末余额 − D1-1 原值期末审定合计",
+      "category": "logic_check",
+      "source": "（reconDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconDifference",
+      "owner": "useD1RelatedPartyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-12.totals",
+      "sheets": [
+        "D1-12"
+      ],
+      "order": 10,
+      "name": "票据金额合计 / 质押金额合计",
+      "formula": "Σ 票据金额；Σ 质押金额",
+      "category": "计算",
+      "source": "模板 H18 / J18（sumNoteAmount，sumPledgeAmount）",
+      "template_ref": "H18 / J18",
+      "expand": null,
+      "symbol": "sumNoteAmount",
+      "owner": "useD1PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-12.pledge-ratio",
+      "sheets": [
+        "D1-12"
+      ],
+      "order": 20,
+      "name": "质押比例",
+      "formula": "质押金额合计 ÷ D1-1 净值期末审定合计；净值为 0 或无数据 → N/A",
+      "category": "计算",
+      "source": "（computePledgeRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computePledgeRatio",
+      "owner": "useD1PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1InspectionFormulas.ts"
+    },
+    {
+      "id": "d1-12.pledge-warning",
+      "sheets": [
+        "D1-12"
+      ],
+      "order": 30,
+      "name": "质押比例预警",
+      "formula": "质押比例 > 0.5（50%）",
+      "category": "logic_check",
+      "source": "（isPledgeWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isPledgeWarning",
+      "owner": "useD1PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-12.vs-memo",
+      "sheets": [
+        "D1-12"
+      ],
+      "order": 40,
+      "name": "质押票据 ↔ D1-7 备查簿",
+      "formula": "本表票据金额合计 − D1-7「是否质押 = 是」的票据金额合计，按分取整，差额 ≤ 0.005 为一致",
+      "category": "logic_check",
+      "source": "（d1PledgeVsMemoCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "d1PledgeVsMemoCheck",
+      "owner": "d1DetailCrossChecks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DetailCrossChecks.ts"
+    },
+    {
+      "id": "d1-13.checked",
+      "sheets": [
+        "D1-13"
+      ],
+      "order": 10,
+      "name": "已核对笔数 / 金额",
+      "formula": "存在性、准确性、记录恰当性任一已填且 ≠ 不适用 的行数 / Σ 金额",
+      "category": "计算",
+      "source": "（checkedCount，checkedAmountTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkedCount",
+      "owner": "useD1SamplingVouching",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-13.exception-rate",
+      "sheets": [
+        "D1-13"
+      ],
+      "order": 20,
+      "name": "例外占比",
+      "formula": "例外金额 ÷ 已核对金额（已核对金额 = 0 → 0）；存在性例外 = 未核实，准确性例外 = 金额不一致，记录恰当性例外 = 不恰当",
+      "category": "计算",
+      "source": "（exceptionSummary，computeExceptionRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeExceptionRate",
+      "owner": "useD1SamplingVouching",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1InspectionFormulas.ts"
+    },
+    {
+      "id": "d1-13.exceeds-tolerance",
+      "sheets": [
+        "D1-13"
+      ],
+      "order": 30,
+      "name": "超可容忍误差",
+      "formula": "任一例外占比 > 可容忍误差率",
+      "category": "logic_check",
+      "source": "（hasExceedingException）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasExceedingException",
+      "owner": "useD1SamplingVouching",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-13.inspection-ratios",
+      "sheets": [
+        "D1-13"
+      ],
+      "order": 40,
+      "name": "检查比例",
+      "formula": "检查金额 ÷ D1-2 账面金额（借方 = 本期增加、贷方 = 本期减少、期末 = 期末审定），保留 4 位；账面 = 0 → 空",
+      "category": "计算",
+      "source": "模板 R48~R50（d1InspectionRatios）",
+      "template_ref": "R48~R50",
+      "expand": null,
+      "symbol": "d1InspectionRatios",
+      "owner": "d1DetailCrossChecks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DetailCrossChecks.ts"
+    },
+    {
+      "id": "d1-15.should-provision",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 10,
+      "name": "应计提",
+      "formula": "余额 × 损失率",
+      "category": "计算",
+      "source": "模板 D = B × C（calculateShouldProvision）",
+      "template_ref": "D = B × C",
+      "expand": null,
+      "symbol": "calculateShouldProvision",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
+    },
+    {
+      "id": "d1-15.difference",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 20,
+      "name": "差异",
+      "formula": "应计提 − 期末坏账准备账面余额",
+      "category": "logic_check",
+      "source": "模板 ⑤ = ③ − ④，正值表示少提（calculateDifference）",
+      "template_ref": "⑤ = ③ − ④",
+      "expand": null,
+      "symbol": "calculateDifference",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
+    },
+    {
+      "id": "d1-15.total",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "组合合计 + 单项合计（逐列）",
+      "category": "计算",
+      "source": "（calculateSumRow，calculateGrandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateSumRow",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
+    },
+    {
+      "id": "d1-15.exceeds-materiality",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 40,
+      "name": "超重要性",
+      "formula": "重要性 > 0 ∧ |差异合计| > 重要性",
+      "category": "logic_check",
+      "source": "（checkExceedsMateriality）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkExceedsMateriality",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1EclCalc.ts"
+    },
+    {
+      "id": "d1-15.ecl-vs-d1-4",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 50,
+      "name": "ECL 应计提 ↔ D1-4 坏账准备",
+      "formula": "ECL 应计提合计 − D1-4 小计期末审定；ECL 已测算且 |差异| > 1 时在其他表顶部提示",
+      "category": "logic_check",
+      "source": "（eclVsBadDebtDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclVsBadDebtDiff",
+      "owner": "useD1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-15.pull-from-d1-4",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 60,
+      "name": "从 D1-4 取数",
+      "formula": "按名称匹配 D1-4 行，取期末审定（期初未审 + 本期计提 + 其他增加 − 本期转回 − 本期核销 − 其他减少（含收回） + 账项调整 + 重分类）填入 ④",
+      "category": "取数",
+      "source": "D1-4 只存录入列，期末审定按同口径现算（pullFromD1_4，calcBadDebtEndBalance，calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromD1_4",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-15.provision-vs-d1-4",
+      "sheets": [
+        "D1-15"
+      ],
+      "order": 70,
+      "name": "④ 合计 ↔ D1-4 期末审定",
+      "formula": "④期末坏账准备账面余额合计 − D1-4 期末审定合计；|差异| > 0.005 时在取数按钮旁提示",
+      "category": "logic_check",
+      "source": "④ 只在取数时预填，D1-4 再改不会跟着变（d1_4ProvisionCheck，readD1BadDebtTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "d1_4ProvisionCheck",
+      "owner": "useD1EclCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-16.totals",
+      "sheets": [
+        "D1-16"
+      ],
+      "order": 10,
+      "name": "转回合计 / 原计提合计 / 核销合计",
+      "formula": "Σ 转回金额；Σ 原计提金额；Σ 核销金额",
+      "category": "计算",
+      "source": "（reversalTotalE，reversalTotalF，writeoffTotalC）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalTotalE",
+      "owner": "useD1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-16.reversal-diff",
+      "sheets": [
+        "D1-16"
+      ],
+      "order": 20,
+      "name": "转回差异",
+      "formula": "本表转回合计 − D1-4 本期转回与收回合计",
+      "category": "logic_check",
+      "source": "（reversalDiff，readD1BadDebtChangeTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalDiff",
+      "owner": "useD1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-16.writeoff-diff",
+      "sheets": [
+        "D1-16"
+      ],
+      "order": 30,
+      "name": "核销差异",
+      "formula": "本表核销合计 − D1-4 本期核销合计",
+      "category": "logic_check",
+      "source": "（writeoffDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffDiff",
+      "owner": "useD1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "d1-16.reversal-exceeds-provision",
+      "sheets": [
+        "D1-16"
+      ],
+      "order": 40,
+      "name": "转回超原计提",
+      "formula": "转回金额 > 0 ∧ 转回金额 > 原计提金额（逐行）",
+      "category": "logic_check",
+      "source": "（isReversalExceedsProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isReversalExceedsProvision",
+      "owner": "useD1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1WriteoffCheck.ts"
+    },
+    {
+      "id": "d1-16.writeoff-exceeds-provision",
+      "sheets": [
+        "D1-16"
+      ],
+      "order": 50,
+      "name": "核销超本期计提",
+      "formula": "ECL 本期计提 > 0 ∧ 核销合计 > ECL 本期计提",
+      "category": "logic_check",
+      "source": "（isWriteoffExceedsProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isWriteoffExceedsProvision",
+      "owner": "useD1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1WriteoffCheck.ts"
+    },
+    {
+      "id": "note.category-summary",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注（上市 / 国企）· ①分类总表",
+      "formula": "期末余额 = D1-1 原值期末审定；坏账准备 = D1-1 坏账期末审定；账面价值 = 余额 − 坏账（期初同理）；D1-1 无数据时用导入行",
+      "category": "取数",
+      "source": "（categorySummaryRows，readD1AdjudicationTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categorySummaryRows",
+      "owner": "useD1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1FormulaDeclarations.ts"
+    },
+    {
+      "id": "note.class-derived-columns",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "附注（上市 / 国企）· ②按计提方法分类派生列",
+      "formula": "比例 = 行余额 ÷ 合计余额；预期信用损失率 = 坏账准备 ÷ 账面余额；账面价值 = 账面余额 − 坏账准备（读时推导）",
+      "category": "计算",
+      "source": "F4-25 / F4-12 / F4-11（deriveClassRows）；聚合行按聚合后金额重算（ratioOf）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveClassRows",
+      "owner": "useD1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "note.movement-ending",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "附注（上市 / 国企）· ⑤坏账准备变动表期末",
+      "formula": "期初 + 计提 − 收回或转回 − 核销 − 转销 − 其他变动（「其他」为减项，与 D1-4 相反）",
+      "category": "计算",
+      "source": "源模板上市 B100 / 国企 G48（calcDisclosureBadDebtEnd）",
+      "template_ref": "上市 B100 / 国企 G48",
+      "expand": null,
+      "symbol": "calcDisclosureBadDebtEnd",
+      "owner": "useD1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "note.subtotals",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "附注（上市 / 国企）· ⑥⑦⑧ 合计",
+      "formula": "质押、背书或贴现（终止 / 未终止确认）、转应收账款各列 Σ",
+      "category": "计算",
+      "source": "（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD1FormulaEngine.ts"
+    },
+    {
+      "id": "note.internal-checks",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 50,
+      "name": "附注（上市 / 国企）· 披露表内部勾稽",
+      "formula": "F4-3 明细和 = 合计；F4-3a / F4-11 余额 − 坏账 = 账面价值；F4-8~10 ①合计 = ②合计；F4-12 损失率；F4-25 合计比例 100%；F4-4 / F4-5 ②单项 / 组合行 = ③ / ④ 小计；F4-6 ①期末坏账 = ⑤期末合计；F4-7 ⑤逐行平衡；F4-20~23 明细和 = 合计；F4-24 ⑨核销总额 = ⑤本期核销",
+      "category": "logic_check",
+      "source": "两侧按 2 位四舍五入比较（runD1DisclosureChecks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "runD1DisclosureChecks",
+      "owner": "d1DisclosureConsistency",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d1DisclosureConsistency.ts"
+    }
+  ]
+}

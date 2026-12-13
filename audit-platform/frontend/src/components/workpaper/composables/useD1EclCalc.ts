@@ -50,6 +50,15 @@ export function generateEclRowId(): string {
  * 应计提 = 余额 × 损失率 (D=B×C)
  *
  * 对所有行统一适用（组合section和单项section），结果可为负（当balance为负时）。
+ *
+ * @formula 余额 × 损失率
+ * @name 应计提
+ * @category 计算
+ * @sheet D1-15
+ * @id d1-15.should-provision
+ * @order 10
+ * @template D = B × C
+ * @source 模板 D = B × C（calculateShouldProvision）
  */
 export function calculateShouldProvision(balance: number, lossRate: number): number {
   return balance * lossRate
@@ -60,6 +69,15 @@ export function calculateShouldProvision(balance: number, lossRate: number): num
  *
  * 正值表示少提（应补提），负值表示多提。原为 E-D（方向与模板相反，spec
  * oo-writeback-template-parity-closure R2 按模板改）。参数顺序不变。
+ *
+ * @formula 应计提 − 期末坏账准备账面余额
+ * @name 差异
+ * @category logic_check
+ * @sheet D1-15
+ * @id d1-15.difference
+ * @order 20
+ * @template ⑤ = ③ − ④
+ * @source 模板 ⑤ = ③ − ④，正值表示少提（calculateDifference）
  */
 export function calculateDifference(actualProvision: number, shouldProvision: number): number {
   return shouldProvision - actualProvision
@@ -69,6 +87,14 @@ export function calculateDifference(actualProvision: number, shouldProvision: nu
  * SUM合计行：对rows数组的数值字段求和
  *
  * 各字段独立 reduce 求和，空数组返回全零 SumRow。
+ *
+ * @formula 组合合计 + 单项合计（逐列）
+ * @name 合计
+ * @category 计算
+ * @sheet D1-15
+ * @id d1-15.total
+ * @order 30
+ * @source （calculateSumRow，calculateGrandTotal）
  */
 export function calculateSumRow(rows: EclRow[]): SumRow {
   return {
@@ -95,6 +121,14 @@ export function calculateGrandTotal(portfolioSum: SumRow, individualSum: SumRow)
  * 重要性判断: |totalDifference| > materiality AND materiality > 0
  *
  * 当 materiality ≤ 0 时（未设置/无效），结果始终为 false。
+ *
+ * @formula 重要性 > 0 ∧ |差异合计| > 重要性
+ * @name 超重要性
+ * @category logic_check
+ * @sheet D1-15
+ * @id d1-15.exceeds-materiality
+ * @order 40
+ * @source （checkExceedsMateriality）
  */
 export function checkExceedsMateriality(totalDifference: number, materiality: number): boolean {
   return materiality > 0 && Math.abs(totalDifference) > materiality

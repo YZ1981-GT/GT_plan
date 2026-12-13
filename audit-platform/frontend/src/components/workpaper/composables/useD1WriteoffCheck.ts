@@ -118,6 +118,14 @@ export function sumArray(values: number[]): number {
  * E=0 或 E<=F 时不预警（无转回或在合理范围）。
  *
  * Requirements: 3.1
+ *
+ * @formula 转回金额 > 0 ∧ 转回金额 > 原计提金额（逐行）
+ * @name 转回超原计提
+ * @category logic_check
+ * @sheet D1-16
+ * @id d1-16.reversal-exceeds-provision
+ * @order 40
+ * @source （isReversalExceedsProvision）
  */
 export function isReversalExceedsProvision(reversalAmount: number, priorProvision: number): boolean {
   return reversalAmount > 0 && reversalAmount > priorProvision
@@ -130,6 +138,14 @@ export function isReversalExceedsProvision(reversalAmount: number, priorProvisio
  * eclTotal 为 null（未加载）或 ≤0 时不预警（缺乏对比基准）。
  *
  * Requirements: 6.1, 6.2
+ *
+ * @formula ECL 本期计提 > 0 ∧ 核销合计 > ECL 本期计提
+ * @name 核销超本期计提
+ * @category logic_check
+ * @sheet D1-16
+ * @id d1-16.writeoff-exceeds-provision
+ * @order 50
+ * @source （isWriteoffExceedsProvision）
  */
 export function isWriteoffExceedsProvision(writeoffTotal: number, eclTotal: number | null): boolean {
   if (eclTotal == null || eclTotal <= 0) return false
