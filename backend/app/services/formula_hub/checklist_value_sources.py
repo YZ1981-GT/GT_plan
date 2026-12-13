@@ -122,13 +122,8 @@ def _row_inputs(ref: Callable[[str], str | None], field: str, key: str, value: A
     return _amount_atom("WP_ROW", key, parse_num(value), ref(field))
 
 
-def _compute_d1_interest(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
-    """D1-9 贴息测算：``discountDays`` / ``calculatedInterest`` / ``difference``。
-
-    权威实现 ``useD1FormulaEngine.calcDiscountDays`` / ``calcDiscountInterest`` / ``calcInterestDifference``
-    （页面走 useD1InterestCheck.recalcRow）。天数不取整（可负）；票面或利率为 0 时利息与差异都是 0，仍记
-    （那是「算了、结果是 0」而非算不出来）。
-    """
+def d1_interest_values(row: Mapping[str, Any]) -> tuple[float, float, float, float, float, float]:
+    """D1-9 一行未取整的（票面, 贴现率, 账面利息, 天数, 应计利息, 差异）；行级记录与合计共用。"""
     face_value = parse_num(row.get("faceValue"))
     discount_rate = parse_num(row.get("discountRate"))
     booked = parse_num(row.get("bookedInterest"))
@@ -136,7 +131,17 @@ def _compute_d1_interest(row: Mapping[str, Any]) -> list[tuple[str, float, list[
     if days is None:
         days = 0.0  # 任一侧空/非法 → 0（前端 calcDiscountDays 同口径：整条链仍记，值为 0）
     calculated = face_value * discount_rate * days / 365.0  # 🔴 ÷365（oo-writeback-template-parity R2）
-    difference = calculated - booked
+    return face_value, discount_rate, booked, days, calculated, calculated - booked
+
+
+def _compute_d1_interest(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
+    """D1-9 贴息测算：``discountDays`` / ``calculatedInterest`` / ``difference``。
+
+    权威实现 ``useD1FormulaEngine.calcDiscountDays`` / ``calcDiscountInterest`` / ``calcInterestDifference``
+    （页面走 useD1InterestCheck.recalcRow）。天数不取整（可负）；票面或利率为 0 时利息与差异都是 0，仍记
+    （那是「算了、结果是 0」而非算不出来）。
+    """
+    face_value, discount_rate, booked, days, calculated, difference = d1_interest_values(row)
     return [
         ("discountDays", round(days, ROUND_AMOUNT), [
             _atom("WP_ROW", "到期日", row.get("maturityDate")),
@@ -355,18 +360,18 @@ def _compute_e1_cash_detail(row: Mapping[str, Any]) -> list[tuple[str, float, li
     audited_rmb = ending_rmb + adjustment * fx_rate
     return [
         ("endingFc", round(ending_fc, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期初余额 opening", opening),
-            _amount_atom("WP_ROW", "本期增加 increase", increase),
-            _amount_atom("WP_ROW", "本期减少 decrease", decrease),
+            _amount_atom("WP_ROW", "期初余额", opening),
+            _amount_atom("WP_ROW", "本期增加", increase),
+            _amount_atom("WP_ROW", "本期减少", decrease),
         ]),
         ("endingRmb", round(ending_rmb, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期末余额（原币） endingFc", ending_fc),
-            _amount_atom("WP_ROW", "期末汇率 fxRate", fx_rate),
+            _amount_atom("WP_ROW", "期末余额（原币）", ending_fc),
+            _amount_atom("WP_ROW", "期末汇率", fx_rate),
         ]),
         ("auditedRmb", round(audited_rmb, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期末折算人民币 endingRmb", ending_rmb),
-            _amount_atom("WP_ROW", "审计调整（原币） adjustment", adjustment),
-            _amount_atom("WP_ROW", "期末汇率 fxRate", fx_rate),
+            _amount_atom("WP_ROW", "期末折算人民币", ending_rmb),
+            _amount_atom("WP_ROW", "审计调整（原币）", adjustment),
+            _amount_atom("WP_ROW", "期末汇率", fx_rate),
         ]),
     ]
 
@@ -398,18 +403,18 @@ def _compute_e1_reconciliation(row: Mapping[str, Any]) -> list[tuple[str, float,
     diff = reconciled_book - reconciled_statement
     return [
         ("reconciledBook", round(reconciled_book, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "账面余额 bookBalance", book_balance),
-            _amount_atom("WP_ROW", "银行已收企业未收 Σamount", company_received),
-            _amount_atom("WP_ROW", "银行已付企业未付 Σamount", company_paid),
+            _amount_atom("WP_ROW", "账面余额", book_balance),
+            _amount_atom("WP_ROW", "银行已收企业未收 Σ金额", company_received),
+            _amount_atom("WP_ROW", "银行已付企业未付 Σ金额", company_paid),
         ]),
         ("reconciledStatement", round(reconciled_statement, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "对账单余额 statementBalance", statement_balance),
-            _amount_atom("WP_ROW", "企业已收银行未收 Σamount", bank_received),
-            _amount_atom("WP_ROW", "企业已付银行未付 Σamount", bank_paid),
+            _amount_atom("WP_ROW", "对账单余额", statement_balance),
+            _amount_atom("WP_ROW", "企业已收银行未收 Σ金额", bank_received),
+            _amount_atom("WP_ROW", "企业已付银行未付 Σ金额", bank_paid),
         ]),
         ("diff", round(diff, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "调节后企业余额 reconciledBook", reconciled_book),
-            _amount_atom("WP_ROW", "调节后银行余额 reconciledStatement", reconciled_statement),
+            _amount_atom("WP_ROW", "调节后企业余额", reconciled_book),
+            _amount_atom("WP_ROW", "调节后银行余额", reconciled_statement),
         ]),
     ]
 
@@ -430,17 +435,17 @@ def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, lis
     fair_value = face_value - interest
     return [
         ("remainingDays", round(float(days), ROUND_AMOUNT), [
-            _atom("WP_ROW", "计量日 measurementDate", row.get("measurementDate")),
-            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
+            _atom("WP_ROW", "计量日", row.get("measurementDate")),
+            _atom("WP_ROW", "到期日", row.get("maturityDate")),
         ]),
         ("discountInterest", round(interest, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
-            _amount_atom("WP_ROW", "贴现率 discountRate", discount_rate),
-            _amount_atom("WP_ROW", "剩余天数 remainingDays", days),
+            _amount_atom("WP_ROW", "票面金额", face_value),
+            _amount_atom("WP_ROW", "贴现率", discount_rate),
+            _amount_atom("WP_ROW", "剩余天数", days),
         ]),
         ("fairValue", round(fair_value, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
-            _amount_atom("WP_ROW", "贴现利息 discountInterest", interest),
+            _amount_atom("WP_ROW", "票面金额", face_value),
+            _amount_atom("WP_ROW", "贴现利息", interest),
         ]),
     ]
 
@@ -462,12 +467,12 @@ def _compute_d2_ecl_single(row: Mapping[str, Any]) -> list[tuple[str, float, lis
     difference = should - actual
     return [
         ("shouldProvision", round(should, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "审定余额 auditedBalance", balance),
-            _amount_atom("WP_ROW", "预期信用损失率 expectedLossRate", loss_rate),
+            _amount_atom("WP_ROW", "审定余额", balance),
+            _amount_atom("WP_ROW", "预期信用损失率", loss_rate),
         ]),
         ("difference", round(difference, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "应计提 shouldProvision", should),
-            _amount_atom("WP_ROW", "实际账面余额 actualBalance", actual),
+            _amount_atom("WP_ROW", "应计提", should),
+            _amount_atom("WP_ROW", "实际账面余额", actual),
         ]),
     ]
 
@@ -486,12 +491,12 @@ def _compute_d2_migration(row: Mapping[str, Any], *, subsequent: list[float]) ->
         elr *= r
     return [
         ("avgRate", round(avg_rate, ROUND_RATE), [
-            _amount_atom("WP_ROW", "第1年迁徙率 year1Rate", parse_num(row.get("year1Rate"))),
-            _amount_atom("WP_ROW", "第2年迁徙率 year2Rate", parse_num(row.get("year2Rate"))),
-            _amount_atom("WP_ROW", "第3年迁徙率 year3Rate", parse_num(row.get("year3Rate"))),
+            _amount_atom("WP_ROW", "第1年迁徙率", parse_num(row.get("year1Rate"))),
+            _amount_atom("WP_ROW", "第2年迁徙率", parse_num(row.get("year2Rate"))),
+            _amount_atom("WP_ROW", "第3年迁徙率", parse_num(row.get("year3Rate"))),
         ]),
         ("expectedLossRate", round(elr, ROUND_RATE), [
-            _amount_atom("WP_ROW", "本行平均迁徙率 avgRate", avg_rate),
+            _amount_atom("WP_ROW", "本行平均迁徙率", avg_rate),
             _atom("HINT", "后续行平均迁徙率连乘", len(subsequent), None),
         ]),
     ]
@@ -508,8 +513,8 @@ def _compute_d4_discount_rate(row: Mapping[str, Any]) -> list[tuple[str, float, 
     rate = discount / revenue if (revenue > 0 and discount > 0) else 0.0
     return [
         ("discountRate", round(rate, ROUND_RATE), [
-            _amount_atom("WP_ROW", "折扣额 discountAmount", discount),
-            _amount_atom("WP_ROW", "收入额 revenueAmount", revenue),
+            _amount_atom("WP_ROW", "折扣额", discount),
+            _amount_atom("WP_ROW", "收入额", revenue),
         ]),
     ]
 
@@ -533,8 +538,8 @@ def _compute_d4_cutoff_days(row: Mapping[str, Any], *, cutoff_date: str | None) 
     days = round(abs(a - b) / 86400000.0)
     return [
         ("crossPeriodDays", float(days), [
-            _atom("WP_ROW", "凭证日期 voucherDate", voucher_date),
-            _atom("WP_ROW", "发货/参考日期 deliveryDate", delivery_date),
+            _atom("WP_ROW", "凭证日期", voucher_date),
+            _atom("WP_ROW", "发货/参考日期", delivery_date),
         ]),
     ]
 
@@ -592,6 +597,7 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
         return []
     check_fields = ("existenceCheck", "accuracyCheck", "appropriatenessCheck")
     checked_total = 0.0
+    checked_count = 0
     exceptions = {"existence": 0.0, "accuracy": 0.0, "appropriateness": 0.0}
     for row in rows:
         checks = [row.get(f) for f in check_fields]
@@ -599,14 +605,24 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
             continue
         amount = parse_num(row.get("amount"))
         checked_total += amount
+        checked_count += 1
         if row.get("existenceCheck") == "未核实":
             exceptions["existence"] += amount
         if row.get("accuracyCheck") == "金额不一致":
             exceptions["accuracy"] += amount
         if row.get("appropriatenessCheck") == "不恰当":
             exceptions["appropriateness"] += amount
+    # 已核对笔数 / 金额（checkedCount / checkedAmountTotal，同一筛选）：有行就记，0 也记
+    checked: list[Record] = [
+        (wp_value_key(wp_id, item, "_aggregate", "checkedCount"), float(checked_count),
+         [_atom("WP_ROW", "三项核对任一已填且不是「不适用」的行数", checked_count)],
+         f"D1-13 抽凭核对 · {_field_label(item, 'checkedCount')}", "按行计数"),
+        (wp_value_key(wp_id, item, "_aggregate", "checkedAmountTotal"), round(checked_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "已核对行金额合计", checked_total)],
+         f"D1-13 抽凭核对 · {_field_label(item, 'checkedAmountTotal')}", "已核对行 Σ 金额"),
+    ]
     if checked_total == 0:
-        return []
+        return checked
 
     tolerable_raw = responses.get("D1-sampling-tolerable-rate")
     tolerable = 0.05
@@ -633,7 +649,7 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
         out.append((key, round(rate, ROUND_RATE), inputs,
                     f"D1-13 抽凭例外 · {labels[kind]} · {_field_label(item, fields[kind])}",
                     f"例外金额 ÷ 核查金额合计（容差 {tolerable}）"))
-    return out
+    return out + checked
 
 
 from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 —— 伴生模块（行数门禁拆分）
@@ -681,6 +697,9 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         out.extend(_aggregate_d1_entry_balance(wp_id, responses))
         out.extend(_aggregate_d1_memo(wp_id, responses))
         out.extend(_aggregate_d1_pledge(wp_id, responses))
+        from app.services.formula_hub.checklist_d1_totals import d1_total_records  # 伴生模块，反向依赖本模块
+
+        out.extend(d1_total_records(wp_id, responses))
     elif wp_code == "D2":
         out.extend(_aggregate_d2_migration(wp_id, responses))
         out.extend(_aggregate_d2_pledge(wp_id, responses))
@@ -693,7 +712,8 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
                 row_id = _row_id(row)
                 if not row_id or _is_summary_row(row):
                     continue
-                out.extend(_emit(wp_id, item, f"{item} 截止测试", _row_label(row, "voucherNo", row_id), row_id,
+                out.extend(_emit(wp_id, item, f"{item.removesuffix('-rows')} 截止测试",
+                                 _row_label(row, "voucherNo", row_id), row_id,
                                  _compute_d4_cutoff_days(row, cutoff_date=_d4_cutoff_date(responses, item))))
     elif wp_code == "D6":
         out.extend(_aggregate_d6_ratio(wp_id, responses))
@@ -713,7 +733,8 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
     """``wp:{底稿}:{检查表条目}:`` 前缀（含聚合型条目）；linkage 用它清掉本次不再产生的旧键。"""
     items = [spec.item for spec in SPECS.get(wp_code, ())]
     if wp_code == "D1":
-        items.extend(["D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows"])
+        items.extend(["D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows",
+                      "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total"])
     elif wp_code == "D2":
         items.extend(["D2-ecl-migration-matrix", "D2-pledge-rows", "D2-factoring-rows",
                       "D2-vc-current-rows", "D2-vc-post-rows"])

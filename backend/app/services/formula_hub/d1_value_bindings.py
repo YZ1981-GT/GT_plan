@@ -6,9 +6,11 @@
   标签里的项目名取元数据 ``name``；
 * 公式中心实例清单（``d1_formula_instance._value_key``）用 :func:`bindings_for` / :func:`value_shape` 取当前值的键。
 
-值来源键 = ``wp:{wp_id}:{item}:{row}:{field}``。``row`` 三种：``"_aggregate"``（聚合器单值）、含 ``"{k}"`` 的模板
-（``{k}`` = 实例键，即票据种类 slug）、``"*"``（逐行，每行一个值）。登记以共享库已有键为准（任务 4.1 对
-``wp:449c1fc8…`` 下全部 ``item:row:field`` 逐条核对，见 ``tmp_d1_value_binding/keys.txt``）。
+值来源键 = ``wp:{wp_id}:{item}:{row}:{field}``。``row`` 四种：``"_aggregate"``（聚合器单值）、含 ``"{k}"`` 的模板
+（``{k}`` = 实例键，即票据种类 slug）、``"*"``（逐行，每行一个值）、``"{前缀}*"``（只匹配该前缀的逐行，如 ``"net-*"``）。
+登记以写入方实际产出为准（任务 4.1 对 ``wp:449c1fc8…`` 下全部 ``item:row:field`` 逐条核对，见
+``tmp_d1_value_binding/keys.txt``；spec formula-center-generalization-and-coverage 任务 8.2 补 C9 A / B 类，键取任务 8.1
+写入方）。只在页面算、后端不出值的元数据 id 登记在 :data:`REALTIME`。
 
 行内录入原值（不是计算结果）不进这里，保留字段名的理由登记在守卫 ``test_d1_formula_text_single_source.LABEL_FIELDS_KEPT``。
 本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫用 ast 断言）。
@@ -36,7 +38,8 @@ from app.services.formula_hub.formula_value_bindings import (
 
 __all__ = [
     "ADJ_ROWS_KEY", "AGGREGATE_ROW", "BINDINGS", "Binding", "CHECK_BINDINGS", "EACH_ROW", "LabelIndex", "MetaIndex",
-    "SUBJECT", "SUBJECT_BINDINGS", "UNITS", "ValueShape", "bindings_for", "build_indexes", "label_ref", "value_shape",
+    "REALTIME", "SUBJECT", "SUBJECT_BINDINGS", "UNITS", "ValueShape", "bindings_for", "build_indexes", "label_ref",
+    "value_shape",
 ]
 
 SUBJECT = "D1"
@@ -45,11 +48,26 @@ SUBJECT = "D1"
 ADJ_ROWS_KEY = "D1-adj-rows"
 
 
-def _rows(meta_id: str, items: tuple[str, ...], field: str) -> tuple[Binding, ...]:
-    return tuple(Binding(meta_id, item, EACH_ROW, field) for item in items)
+def _rows(meta_id: str, items: tuple[str, ...], field: str, *, labels_source: bool = True) -> tuple[Binding, ...]:
+    return tuple(Binding(meta_id, item, EACH_ROW, field, labels_source=labels_source) for item in items)
 
 
 _ECL_ITEMS = ("D1-ecl-individual-rows", "D1-ecl-portfolio-rows")
+#: 任务 8.1 写入方的条目（字面量同 ``d1_value_sources`` / ``linkage_d1``；本模块只依赖标准库，不 import）
+CAT_ROWS_KEY = "D1-cat-rows"
+_BD_ITEMS = ("D1-bd-individual-rows", "D1-bd-portfolio-rows")
+SUMMARY_KEY = "D1-adj-summary"
+BD_TOTAL_KEY = "D1-bd-total"
+BD_NOTETYPE_KEY = "D1-bd-notetype"
+ENDORSE_TOTAL_KEY = "D1-endorse-total"
+#: 一行的 期初 / 期末 × 未审 / 审计调整 / 重分类调整 / 审定 八个字段（``d1_value_sources._amount_records``）
+_AMOUNT_FIELDS = tuple(f"{p}-{part}" for p in ("prior", "current") for part in ("unadj", "aje", "rje", "aud"))
+#: 合计 / 小计在公式中心显示的三段（C9：期初未审 / 期末未审 / 期末审定）
+_TOTAL_PARTS = (("prior-unadj", "期初未审"), ("current-unadj", "期末未审"), ("current-aud", "期末审定"))
+
+
+def _total_parts(meta_id: str, item: str, row: str) -> tuple[Binding, ...]:
+    return tuple(Binding(meta_id, item, row, f, label=label, labels_source=False) for f, label in _TOTAL_PARTS)
 
 BINDINGS: tuple[Binding, ...] = (
     # D1-1 审定表：按票据种类从 D1-2 / D1-4 带入的期末未审数（来源标签由 d1_value_sources 自拼）
@@ -82,7 +100,96 @@ BINDINGS: tuple[Binding, ...] = (
     # D1-15 ECL（单项 / 组合两张表逐行）
     *_rows("d1-15.should-provision", _ECL_ITEMS, "shouldProvision"),
     *_rows("d1-15.difference", _ECL_ITEMS, "difference"),
+    # ── spec formula-center-generalization-and-coverage C9 A / B 类（任务 8.2；键为任务 8.1 写入方的实际产出）──
+    # 写入方 d1_value_sources / d1_note_value_sources 自拼来源标签 ⇒ labels_source=False；检查表合计（checklist_*）
+    # 的标签取元数据 name，只有 name 按「 / 」能拆出单值名的才 labels_source=True，其余见守卫 LABEL_FIELDS_KEPT。
+    # D1-1 审定表（A：逐行审定；B：净值 / 区块小计 / 变动额）
+    *(Binding("d1-1.audited", ADJ_ROWS_KEY, row, f, labels_source=False)
+      for row in ("gross-*", "bd-*") for f in ("prior-aud", "current-aud")),
+    *(Binding("d1-1.net-value", SUMMARY_KEY, "net-*", f, labels_source=False) for f in ("prior-aud", "current-aud")),
+    *(Binding("d1-1.section-subtotal", SUMMARY_KEY, "total-*", f, labels_source=False) for f in _AMOUNT_FIELDS),
+    *(Binding("d1-1.change-amount", item, EACH_ROW, "change", labels_source=False) for item in (SUMMARY_KEY, ADJ_ROWS_KEY)),
+    # D1-2 原值明细（逐行 row = 期末未审，与 d1_value_sources.detail_records 同一记录）
+    *_rows("d1-2.prior-audited", (CAT_ROWS_KEY,), "prior-aud", labels_source=False),
+    *_rows("d1-2.current-unadjusted", (CAT_ROWS_KEY,), "row", labels_source=False),
+    *_rows("d1-2.current-audited", (CAT_ROWS_KEY,), "current-aud", labels_source=False),
+    *_total_parts("d1-2.total", CAT_ROWS_KEY, AGGREGATE_ROW),
+    # D1-4 坏账准备明细
+    *_rows("d1-4.prior-audited", _BD_ITEMS, "prior-aud", labels_source=False),
+    *_rows("d1-4.current-unadjusted", _BD_ITEMS, "row", labels_source=False),
+    *_rows("d1-4.current-audited", _BD_ITEMS, "current-aud", labels_source=False),
+    *_total_parts("d1-4.subtotal", BD_TOTAL_KEY, AGGREGATE_ROW),
+    *_total_parts("d1-4.note-type-subtotal", BD_NOTETYPE_KEY, "{k}"),
+    Binding("d1-4.net-provision", BD_TOTAL_KEY, AGGREGATE_ROW, "net-provision", labels_source=False),
+    # D1-7 备查簿 S / T / U 列（A；一条元数据合写三列，标签仍取字段中文名表）
+    *_rows("d1-7.status-movements", ("D1-memo-rows",), "currentEndorsed", labels_source=False),
+    *_rows("d1-7.status-movements", ("D1-memo-rows",), "currentMatured", labels_source=False),
+    *_rows("d1-7.status-movements", ("D1-memo-rows",), "currentDiscounted", labels_source=False),
+    # D1-8 贴现背书（背书区合计与「已背书转让未到期合计」同一个值，标签来源登记在后者）
+    Binding("d1-8.section-totals", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "discountTotal", part=0),
+    Binding("d1-8.section-totals", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "endorseTransferTotal", part=1,
+            labels_source=False),
+    Binding("d1-8.discount-not-derecognized", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "discountNotDerecognized"),
+    Binding("d1-8.endorsed-transfer-total", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "endorseTransferTotal"),
+    # D1-9 合计与差异统计（name 不分段，段名用 label；笔数无计数单位，按金额显示）
+    *(Binding("d1-9.totals", "D1-interest-rows", AGGREGATE_ROW, f, label=label, labels_source=False)
+      for f, label in (("noteAmountTotal", "票面金额合计"), ("interestTotal", "应计利息合计"),
+                       ("bookInterestTotal", "账面利息合计"), ("differenceTotal", "差异合计"),
+                       ("diffCount", "有差异笔数"), ("maxAbsDiff", "最大单笔差异（绝对值）"))),
+    # D1-10 账面余额 = D1-1 原值期末审定合计
+    Binding("d1-10.book-balance", SUMMARY_KEY, "total-gross", "current-aud", labels_source=False),
+    # D1-13 已核对笔数 / 金额
+    Binding("d1-13.checked", "D1-sampling-vouching-rows", AGGREGATE_ROW, "checkedCount", part=0),
+    Binding("d1-13.checked", "D1-sampling-vouching-rows", AGGREGATE_ROW, "checkedAmountTotal", part=1),
+    # D1-15 合计（name「合计」不分段）
+    *(Binding("d1-15.total", "D1-ecl-total", AGGREGATE_ROW, f, label=label, labels_source=False)
+      for f, label in (("shouldProvision", "应计提合计"), ("actualProvision", "期末坏账准备账面余额合计"),
+                       ("difference", "差异合计"))),
+    # D1-16 转回合计 / 原计提合计 / 核销合计
+    *(Binding("d1-16.totals", "D1-writeoff-total", AGGREGATE_ROW, f, part=i)
+      for i, f in enumerate(("reversalTotal", "priorProvisionTotal", "writeoffTotal"))),
+    # 附注（只写本项目模板那一版，d1_note_value_sources）
+    *(Binding("note.category-summary", "D1-note-category-summary", EACH_ROW, f, labels_source=False)
+      for f in ("endBalance", "endProvision", "endBookValue", "priorBalance", "priorProvision", "priorBookValue")),
+    *(Binding("note.class-derived-columns", item, EACH_ROW, f, unit=unit, labels_source=False)
+      for item in ("D1-note-class-end-rows", "D1-note-class-prior-rows")
+      for f, unit in (("ratio", "ratio"), ("lossRate", "ratio"), ("bookValue", None))),
+    *_rows("note.movement-ending", ("D1-note-movement-rows",), "endBalance", labels_source=False),
+    *(Binding("note.subtotals", item, AGGREGATE_ROW, f, label=label, labels_source=False)
+      for item, f, label in (("D1-note-pledged-rows", "pledgedAmount", "期末已质押金额"),
+                             ("D1-note-endorsed-rows", "derecognizedAmount", "期末终止确认金额"),
+                             ("D1-note-endorsed-rows", "notDerecognizedAmount", "期末未终止确认金额"),
+                             ("D1-note-transfer-rows", "transferAmount", "期末转应收账款金额"))),
 )
+
+#: Realtime_Registry（R8.4 / R6.4）：只在页面实时计算、后端不出值的元数据 id → 理由（宁缺勿造，后端不另写一份）。
+#: 守卫 ``binding_completeness_problems`` 断言 D1 每条元数据要么有值 / 勾稽绑定，要么登记在这里。
+_NO_D1_3 = "后端没有 D1-3 客户明细的读取与逐行计算，只在页面算"
+_NO_D1_11 = "后端没有 D1-11 的读取，只在页面算"
+_TEXT = "结论是文字判定，只在页面"
+REALTIME: dict[str, str] = {
+    "d1-1.change-rate": "模板变动率规则（期初 0 时取 1 / N/A）只在前端 calcTemplateChangeRate，后端无同口径实现",
+    **{f"d1-3.{k}": _NO_D1_3 for k in ("prior-audited", "closing-balance", "current-unadjusted", "current-audited",
+                                         "subtotal", "vs-d1-2")},
+    "d1-6.business-mode": f"四问业务模式判定，{_TEXT}",
+    "d1-6.report-item": f"列报项目判定，{_TEXT}",
+    "d1-7.memo-vs-ledger": "明细账发生额由页面另取序时账，后端链路未接",
+    "d1-7.unexpired-vs-derecognized": "终止 / 未终止确认合计取页面汇总区，后端未移植",
+    "d1-7.derecognition-suggestion": f"终止确认建议，{_TEXT}",
+    "d1-7.credit-rating-suggestion": f"信用评级建议，{_TEXT}；银行名单在前端常量",
+    "d1-10.count-total": "D1-10 监盘行后端不读，只在页面算",
+    "d1-10.count-difference": "D1-10 监盘行后端不读，只在页面算",
+    **{f"d1-11.{k}": _NO_D1_11 for k in ("closing-balance", "book-value", "total", "vs-adjudication")},
+    "d1-12.vs-memo": "D1-7「是否质押」汇总后端未移植",
+    "d1-13.inspection-ratios": "借 / 贷 / 期末三向分母与 4 位小数只在页面",
+    "d1-15.exceeds-materiality": "重要性由页面从重要性模块读，后端链路未接",
+    "d1-15.pull-from-d1-4": "按名称匹配 D1-4 行只在页面",
+    "d1-15.provision-vs-d1-4": "按名称匹配 D1-4 行只在页面",
+    "d1-16.reversal-exceeds-provision": "逐行判定依赖对方表口径（_compute_d1_reversal 注明），后端未移植",
+    "note.internal-checks": "多条表内勾稽在 d1DisclosureConsistency.ts，后端未移植",
+    "note.soe-portfolio-subtotals": "后端没有国企④组合计提明细的构建函数（buildD1SoeAgingRows 只在页面）",
+    "note.soe-portfolio-aging": "后端没有国企④组合计提明细的构建函数（buildD1SoeAgingRows 只在页面）",
+}
 
 #: 元数据 id → 勾稽标识（R6 / C6）；值是 ``d1_disclosure_extract.CHECK_*`` 常量的字面量（本模块只依赖标准库，
 #: 守卫断言两边相等）。``d1.provision_gap`` 对 ``d1-1.bad-debt-vs-d1-4``：两侧都是「审定表坏账准备合计 vs D1-4
@@ -91,6 +198,16 @@ BINDINGS: tuple[Binding, ...] = (
 CHECK_BINDINGS: dict[str, str] = {
     "d1-1.bad-debt-vs-d1-4": "d1.provision_gap",
     "d1-16.writeoff-diff": "d1.writeoff_d14_vs_d16",
+    # spec formula-center-generalization-and-coverage C9 的 C 类（warn=False；diff 与元数据公式同向，左 − 右）
+    "d1-1.gross-vs-d1-2": "d1.gross_vs_d1_2",
+    "d1-1.tb-check-current": "d1.tb_check_current",
+    "d1-1.tb-check-prior": "d1.tb_check_prior",
+    "d1-4.note-type-check": "d1.note_type_vs_subtotal",
+    "d1-4.ecl-difference": "d1.ecl_vs_d1_4",  # D1-4 页与 D1-15 页同一减法（ECL 应计提 − D1-4 期末审定）
+    "d1-15.ecl-vs-d1-4": "d1.ecl_vs_d1_4",
+    "d1-13.exceeds-tolerance": "d1.sampling_exceeds_tolerance",
+    "d1-16.reversal-diff": "d1.reversal_vs_d1_4",
+    "d1-16.writeoff-exceeds-provision": "d1.writeoff_vs_provision",
 }
 
 #: D1 登记（``formula_subjects.SUBJECTS["D1"].bindings`` 指向这里）

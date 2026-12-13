@@ -17,6 +17,7 @@ JSDoc 标签里，``backend/data/formula_meta/d1.json`` 由 ``scripts/gen/gen_d1
    ``file`` 指向的文件里找（或 PIN 显式写的文件），不在别的文件取第一个命中。
 3. 表全覆盖：``D1_SHEET_LABEL_MAP`` 每张表都有元数据条目或登记「无计算」。
 4. 「无计算」可证伪：其页面闭包不得引用 D1 共享计算模块的导出函数。
+5. 绑定完备性（R6.4）：每条元数据有值 / 勾稽绑定，或登记在 ``d1_value_bindings.REALTIME``（理由非空、不与绑定重叠）。
 
 判据实现在通用骨架 ``meta_parity_skeleton.py``（spec formula-center-generalization-and-coverage C7，任务 6.1），
 本文件只留 D1 的数据表（``FORMULA_PIN`` / ``PIN_EXEMPT`` / ``DECLARATION_REGISTRY`` / ``GUIDANCE_PIN``）、阈值与用例外壳。
@@ -541,3 +542,14 @@ def test_every_sheet_has_entries_or_is_declared_without_computation():
 def test_no_computation_claim_is_falsifiable(sheet):
     hits = sk.no_computation_hits(CFG, sheet, read=_read)
     assert not hits, f"{sheet} 登记为无计算，但页面引用了共享计算函数 {hits}"
+
+
+# ── 判据 5：绑定完备性（R6.4 / R8.4）─────────────────────────────────────────
+
+
+def test_every_meta_entry_bound_or_registered_realtime():
+    """每条元数据要么有值 / 勾稽绑定，要么在 ``d1_value_bindings.REALTIME`` 写明只在前端算的理由。"""
+    from app.services.formula_hub.d1_value_bindings import REALTIME
+
+    problems = sk.binding_completeness_problems("D1", _meta(), REALTIME)
+    assert problems == [], "\n".join(problems)
