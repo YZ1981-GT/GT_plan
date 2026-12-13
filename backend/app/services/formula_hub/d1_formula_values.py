@@ -14,105 +14,31 @@
 single 另带 ``value_unit``、parts 每段另带 ``unit``，前端据此显示百分比 / 是否；没登记的不带。
 
 勾稽状态由 :func:`attach_check` 按 :data:`d1_value_bindings.CHECK_BINDINGS` 附 ``check_status``（R6.3 / R6.4 / C6）。
+
+spec formula-center-generalization-and-coverage C4：组装逻辑移到通用模块 :mod:`formula_values`，本模块是
+``subject="D1"`` 的包装，旧签名不变。
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from app.services.formula_hub.d1_value_bindings import (
-    AGGREGATE_ROW,
-    CHECK_BINDINGS,
-    EACH_ROW,
-    Binding,
-    bindings_for,
-    value_shape,
-)
-from app.services.formula_hub.value_provenance import wp_value_key
+from app.services.formula_hub import formula_values as _fv
+from app.services.formula_hub.d1_value_bindings import SUBJECT
+from app.services.formula_hub.formula_values import PART_SEPARATOR, UNCLASSIFIED_KEY
 
-#: 「未识别种类」实例键（实例服务同名常量从这里取）
-UNCLASSIFIED_KEY = "unclassified"
-PART_SEPARATOR = " / "
-
-
-def _key_of(binding: Binding, wp_id: str, instance_key: str | None) -> str | None:
-    """非逐行绑定的值来源键；``{k}`` 模板要有效实例键，非模板绑定不落在展开条目上。"""
-    row = binding.row
-    if "{k}" in row:
-        if not instance_key or instance_key == UNCLASSIFIED_KEY:
-            return None
-        row = row.format(k=instance_key)
-    elif instance_key:
-        return None
-    return wp_value_key(wp_id, binding.item, row, binding.field)
+__all__ = ["PART_SEPARATOR", "UNCLASSIFIED_KEY", "attach_check", "attach_values", "single_value_key"]
 
 
 def single_value_key(meta_id: str, wp_id: str, instance_key: str | None) -> str | None:
     """single 形状的候选值来源键；其他形状返回 None。"""
-    if value_shape(meta_id) != "single":
-        return None
-    return _key_of(bindings_for(meta_id)[0], wp_id, instance_key)
-
-
-def _part_label(binding: Binding, index: int, name: str) -> str:
-    if binding.label:
-        return binding.label
-    segments = name.split(PART_SEPARATOR)
-    part = binding.part if binding.part is not None else index
-    return segments[part].strip() if 0 <= part < len(segments) else name
-
-
-def _row_summary(bindings: tuple[Binding, ...], wp_id: str, values: Mapping[str, Any]) -> dict[str, Any] | None:
-    prefixes: list[str] = []
-    fields: dict[str, set[str]] = {}
-    for b in bindings:
-        prefix = f"{wp_value_key(wp_id, b.item)}:"
-        if prefix not in prefixes:
-            prefixes.append(prefix)
-        fields.setdefault(prefix, set()).add(b.field)
-    rows: set[tuple[str, str]] = set()
-    for key in values:
-        for prefix in prefixes:
-            if not key.startswith(prefix):
-                continue
-            row, sep, fld = key[len(prefix):].rpartition(":")
-            if sep and row and row != AGGREGATE_ROW and fld in fields[prefix]:
-                rows.add((prefix, row))
-    if not rows:
-        return None
-    return {"count": len(rows), "value_key_prefixes": prefixes}
+    return _fv.single_value_key(SUBJECT, meta_id, wp_id, instance_key)
 
 
 def attach_values(entry: dict[str, Any], meta_id: str, wp_id: str, instance_key: str | None,
                   values: Mapping[str, Any], *, name: str | None = None) -> dict[str, Any]:
     """按值绑定给条目附当前值字段（原地修改并返回 ``entry``）；``name`` 缺省取条目 ``row_name``（多段段名用）。"""
-    shape = value_shape(meta_id)
-    bindings = bindings_for(meta_id)
-    if shape == "single":
-        key = _key_of(bindings[0], wp_id, instance_key)
-        if key and key in values:
-            entry["value_key"] = key
-            entry["current_value"] = values[key]
-            if bindings[0].unit:
-                entry["value_unit"] = bindings[0].unit
-    elif shape == "parts":
-        label_source = name if name is not None else str(entry.get("row_name") or "")
-        parts: list[dict[str, Any]] = []
-        for i, b in enumerate(bindings):
-            key = _key_of(b, wp_id, instance_key)
-            if key is None:
-                continue
-            part = {"label": _part_label(b, i, label_source), "value": values.get(key), "value_key": key}
-            if b.unit:
-                part["unit"] = b.unit
-            parts.append(part)
-        if any(p["value_key"] in values for p in parts):
-            entry["current_values"] = parts
-    elif shape == "rows" and not instance_key:
-        summary = _row_summary(tuple(b for b in bindings if b.row == EACH_ROW), wp_id, values)
-        if summary:
-            entry["value_summary"] = summary
-    return entry
+    return _fv.attach_values(entry, SUBJECT, meta_id, wp_id, instance_key, values, name=name)
 
 
 def attach_check(entry: dict[str, Any], meta_id: str, checks: Mapping[str, Mapping[str, Any]] | None,
@@ -121,11 +47,6 @@ def attach_check(entry: dict[str, Any], meta_id: str, checks: Mapping[str, Mappi
 
     ``meta_id`` 不在勾稽绑定里或 ``checks`` 为 None（运行记录读取失败）⇒ 不加字段；映射里缺该勾稽标识
     （无运行 / 旧记录无 ``checks`` / 本次未产出）⇒ ``ok`` / ``diff`` 为 None，前端显示「未刷新」。
-    ``check_bindings`` 缺省用 :data:`CHECK_BINDINGS`（性质测试可传入）。
+    ``check_bindings`` 缺省用 :data:`d1_value_bindings.CHECK_BINDINGS`（性质测试可传入）。
     """
-    check_id = (CHECK_BINDINGS if check_bindings is None else check_bindings).get(meta_id)
-    if check_id is None or checks is None:
-        return entry
-    hit = checks.get(check_id)
-    entry["check_status"] = {"ok": hit["ok"] if hit else None, "diff": hit["diff"] if hit else None, "at": at}
-    return entry
+    return _fv.attach_check(entry, SUBJECT, meta_id, checks, at, check_bindings=check_bindings)

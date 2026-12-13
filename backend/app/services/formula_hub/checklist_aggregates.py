@@ -22,7 +22,8 @@ from app.services.formula_hub.checklist_value_sources import (
     _atom,
     _compute_d2_migration,
 )
-from app.services.formula_hub.d1_value_bindings import label_ref
+from app.services.formula_hub.formula_subjects import subject_for_item
+from app.services.formula_hub.formula_value_bindings import label_ref
 from app.services.formula_hub.value_provenance import wp_value_key
 from app.services.formula_push.js_compat import parse_num
 
@@ -32,19 +33,21 @@ Record = tuple[str, float, list[dict[str, Any]], str, str]
 
 
 def _field_label(item: str, field: str) -> str:
-    """来源标签里的项目名：登记了元数据的取元数据 ``name``，否则原样用字段名。
+    """来源标签里的项目名：登记了元数据的取元数据 ``name``，否则查中文名表，再否则原样用字段名。
 
-    登记在 :mod:`d1_value_bindings`（「元数据 id ↔ 值来源键」唯一登记，spec d1-formula-center-value-and-binding-closure
-    R3）；不在登记里的 D1 字段（录入原值 / 无对应元数据）见守卫 ``test_d1_formula_text_single_source`` 的白名单与理由。
+    按条目前缀在 ``formula_subjects.SUBJECTS[*].item_prefixes`` 找科目，再查该科目的值绑定登记（D1 在
+    :mod:`d1_value_bindings`，spec formula-center-generalization-and-coverage C4）；不在登记里的 D1 字段（录入原值 /
+    无对应元数据）见守卫 ``test_d1_formula_text_single_source`` 的白名单与理由。
 
     元数据里 id 不见了（标签改名）⇒ 回退字段名、不抛错（来源记录 fail-open）；守卫负责把漂移打红。
     """
-    ref = label_ref(item, field)
+    subject = subject_for_item(item)
+    ref = label_ref(subject, item, field) if subject else None
     if ref is None:
         return _D1_FIELD_NAMES.get((item, field), field)
     from app.services.formula_hub.formula_meta import meta_name
 
-    return meta_name("D1", ref[0], ref[1]) or _D1_FIELD_NAMES.get((item, field), field)
+    return meta_name(subject, ref[0], ref[1]) or _D1_FIELD_NAMES.get((item, field), field)
 
 
 #: D1 检查表里没登记元数据 id 的字段的中文名（录入原值 / 元数据合写一条拆不出单列名；理由见守卫

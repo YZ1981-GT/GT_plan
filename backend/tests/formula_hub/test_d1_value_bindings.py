@@ -38,6 +38,19 @@ MODULE_PATH = BACKEND / "app" / "services" / "formula_hub" / "d1_value_bindings.
 #: 值绑定模块允许 import 的顶层模块（全部是标准库）
 STDLIB_WHITELIST = frozenset({"__future__", "dataclasses", "typing"})
 
+#: 允许 import 的同包纯标准库模块（按完整模块名逐个登记，不放宽到任意 app.* import）：
+#: spec formula-center-generalization-and-coverage C4 把 ``Binding`` 与两个视图移到通用模块，本模块从那里重导出
+#: （同一个类）；该模块自身只依赖标准库与 ``formula_subjects`` / ``formula_meta``，由
+#: ``test_formula_subjects_registry.test_pure_modules_import_stdlib_only`` 用 ast 断言，传递依赖仍是纯标准库。
+SAME_PACKAGE_PURE_MODULES = frozenset({"app.services.formula_hub.formula_value_bindings"})
+
+
+def _allowed_from(module: str, names: list[str]) -> bool:
+    if module in SAME_PACKAGE_PURE_MODULES:
+        return True
+    # ``from app.services.formula_hub import formula_value_bindings as _fvb``：父包 + 登记过的子模块名
+    return bool(names) and all(f"{module}.{n}" in SAME_PACKAGE_PURE_MODULES for n in names)
+
 Triple = tuple[str, str, str]
 
 
@@ -143,6 +156,8 @@ def non_stdlib_imports(source: str) -> list[str]:
             bad += [a.name for a in node.names if a.name.split(".")[0] not in STDLIB_WHITELIST]
         elif isinstance(node, ast.ImportFrom):
             if node.level or (node.module or "").split(".")[0] not in STDLIB_WHITELIST:
+                if not node.level and _allowed_from(node.module or "", [a.name for a in node.names]):
+                    continue
                 bad.append("." * node.level + (node.module or ""))
     return bad
 

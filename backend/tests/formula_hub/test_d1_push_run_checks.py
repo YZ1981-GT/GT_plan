@@ -100,3 +100,88 @@ def test_entry_checks_only_d1_and_failure_does_not_raise(monkeypatch):
     assert result.checks == [] and result.detail()["checks"] == []
     record_entry_checks(result, object(), entries, "E1")  # 没有 entry_checks 的绑定
     assert result.checks == []
+
+
+# ── 按科目登记的勾稽产出（spec formula-center-generalization-and-coverage 任务 5.1，R4.1 / R4.2）────────
+
+_SEEN_TB_ROWS: list = []
+
+
+def _fake_producer(entries, tb_rows):
+    """测试用勾稽产出：记下收到的 ``tb_rows``，产出一项 ``warn=False`` 的不一致勾稽。"""
+    _SEEN_TB_ROWS.append(tb_rows)
+    return [{"check_id": "t.silent", "ok": False, "diff": 1.0, "message": "静默勾稽", "warn": False}]
+
+
+def _d1_plus_silent(entries, tb_rows):
+    """D1 现有勾稽 + 一项 ``warn=False`` 的不一致勾稽。"""
+    return [*dx.subject_checks(entries, tb_rows), *_fake_producer(entries, tb_rows)]
+
+
+def test_entry_checks_dispatch_by_subject_registry(monkeypatch):
+    """``entry_checks`` 按 ``SUBJECTS[wp_code].check_producer`` 调用：D1 登记的就是 ``subject_checks``；
+    登记到别的科目也生效并收到与 ``entry_warnings`` 同一取法的 ``tb_rows``；去掉登记 ⇒ 不产出。"""
+    from dataclasses import replace
+
+    from app.services.formula_hub import formula_subjects as fs
+    from app.services.formula_push.bindings.note_direct import code_note_rows
+
+    assert fs.resolve(fs.SUBJECTS["D1"].check_producer) is dx.subject_checks
+    entries = {k: v["remark"] for k, v in SOURCES.items()}
+    assert binding_for("D1").entry_checks(entries) == [
+        {**c, "wp_code": "D1"} for c in dx.disclosure_checks(SOURCES)]
+
+    monkeypatch.setitem(fs.SUBJECTS, "D2", replace(
+        fs.SUBJECTS["D1"], code="D2", check_producer=f"{__name__}:_fake_producer"))
+    d2 = binding_for("D2")
+    tb = {"1122": {"期末余额": 5, "年初余额": 3}}
+    d2._last_tb_data = tb
+    _SEEN_TB_ROWS.clear()
+    (check,) = d2.entry_checks(entries)
+    assert check["wp_code"] == "D2" and check["warn"] is False
+    assert _SEEN_TB_ROWS == [code_note_rows("D2", d2._account_name, d2.account_prefixes, tb, None)]
+    d2._last_tb_data = None
+    d2.entry_checks(entries)
+    assert _SEEN_TB_ROWS[-1] is None  # 试算表不可用 ⇒ None
+
+    monkeypatch.setitem(fs.SUBJECTS, "D1", replace(fs.SUBJECTS["D1"], check_producer=None))
+    assert binding_for("D1").entry_checks(entries) == []
+
+
+def test_warn_field_recorded_only_when_given_and_filters_warnings():
+    """``warn`` 缺省视为 True：运行记录只在产出方给出时带该键；告警文字只取对不上且 ``warn`` 为真的项。"""
+    result = RunResult(project_id=uuid.uuid4(), year=2025, trigger="manual")
+    result.add_check("D1", {"check_id": "a", "ok": False, "diff": 1, "message": "甲"})
+    result.add_check("D1", {"check_id": "b", "ok": False, "diff": 2, "message": "乙", "warn": False})
+    assert "warn" not in result.checks[0] and result.checks[1]["warn"] is False
+    checks = [{"check_id": "a", "ok": False, "diff": 1, "message": "甲"},
+              {"check_id": "b", "ok": False, "diff": 2, "message": "乙", "warn": False},
+              {"check_id": "c", "ok": True, "diff": 0, "message": "丙", "warn": True},
+              {"check_id": "d", "ok": False, "diff": 3, "message": "丁", "warn": True}]
+    assert dx.warnings_of(checks) == ["甲", "丁"]
+
+
+@pytest.mark.asyncio
+async def test_d1_push_silent_check_recorded_without_warning(env_soe, monkeypatch):  # noqa: F811
+    """真跑推送：登记产出的 ``warn=False`` 勾稽进 ``detail.checks``（带 ``warn: false``），不进 ``detail.warnings``；
+    既有 D1 勾稽与告警照旧。"""
+    from dataclasses import replace
+
+    from app.services.formula_hub import formula_subjects as fs
+
+    monkeypatch.setitem(fs.SUBJECTS, "D1", replace(
+        fs.SUBJECTS["D1"], check_producer=f"{__name__}:_d1_plus_silent"))
+    await env_soe.seed_entries(base_entries())
+    await _seed(env_soe, _writeoff_mismatch())
+    _SEEN_TB_ROWS.clear()
+
+    await env_soe.push(codes=["D1"])
+
+    detail = (await env_soe.runs())[-1].detail
+    checks = {c["check_id"]: c for c in detail["checks"]}
+    assert checks["t.silent"] == {"wp_code": "D1", "check_id": "t.silent", "ok": False, "diff": 1.0,
+                                  "message": "静默勾稽", "warn": False}
+    assert "warn" not in checks[dx.CHECK_WRITEOFF]
+    assert not any("静默勾稽" in w for w in detail["warnings"])
+    assert f"D1：{checks[dx.CHECK_WRITEOFF]['message']}" in detail["warnings"]
+    assert _SEEN_TB_ROWS and _SEEN_TB_ROWS[-1]  # 推送取到了试算表，产出收到非空 tb_rows

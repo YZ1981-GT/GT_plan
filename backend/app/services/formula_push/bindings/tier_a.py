@@ -495,12 +495,21 @@ class TierAAnchorBinding:
         return out + [f"D1：{w}" for w in disclosure_warnings(responses) if w != gap]
 
     def entry_checks(self, entries: Mapping[str, Any]) -> list[dict[str, Any]]:
-        """结构化勾稽结果（进运行记录 ``detail.checks``；只 D1 产出，与 :meth:`entry_warnings` 同源）。"""
-        if self.wp_code != "D1":
-            return []
-        from app.services.formula_hub.d1_disclosure_extract import disclosure_checks
+        """结构化勾稽结果（进运行记录 ``detail.checks``）：按 ``SUBJECTS[wp_code].check_producer`` 产出，每项补 ``wp_code``。
 
-        return [dict(c) for c in disclosure_checks(_d1_responses(entries))]
+        未登记勾稽产出的科目返回空；``tb_rows`` 与 :meth:`entry_warnings` 同一取法（试算表不可用时为 None）。
+        """
+        from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+
+        spec = SUBJECTS.get(self.wp_code)
+        if spec is None or not spec.check_producer:
+            return []
+        from app.services.formula_push.bindings.note_direct import code_note_rows
+
+        tb = self._last_tb_data
+        tb_rows = None if tb is None else code_note_rows(
+            self.wp_code, self._account_name, self.account_prefixes, tb, self._last_prior_pl)
+        return [{**c, "wp_code": self.wp_code} for c in resolve(spec.check_producer)(entries, tb_rows)]
 
 
 async def _load_template_type(db: Any, project_id: UUID) -> str | None:

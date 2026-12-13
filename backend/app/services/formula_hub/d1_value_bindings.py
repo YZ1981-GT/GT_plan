@@ -11,43 +11,38 @@
 ``wp:449c1fc8…`` 下全部 ``item:row:field`` 逐条核对，见 ``tmp_d1_value_binding/keys.txt``）。
 
 行内录入原值（不是计算结果）不进这里，保留字段名的理由登记在守卫 ``test_d1_formula_text_single_source.LABEL_FIELDS_KEPT``。
-本模块只依赖标准库（守卫用 ast 断言）。
+本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫用 ast 断言）。
+
+spec formula-center-generalization-and-coverage C4：``Binding`` 类型与两个视图移到通用模块
+:mod:`formula_value_bindings`，本模块留 D1 登记数据（:data:`SUBJECT_BINDINGS`，经 ``formula_subjects`` 懒加载），
+旧函数是 ``subject="D1"`` 的包装、签名不变。
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Iterable, Literal
+from typing import Iterable
+
+from app.services.formula_hub import formula_value_bindings as _fvb
+from app.services.formula_hub.formula_value_bindings import (
+    AGGREGATE_ROW,
+    EACH_ROW,
+    UNITS,
+    Binding,
+    LabelIndex,
+    MetaIndex,
+    SubjectBindings,
+    ValueShape,
+    build_indexes,
+)
+
+__all__ = [
+    "ADJ_ROWS_KEY", "AGGREGATE_ROW", "BINDINGS", "Binding", "CHECK_BINDINGS", "EACH_ROW", "LabelIndex", "MetaIndex",
+    "SUBJECT", "SUBJECT_BINDINGS", "UNITS", "ValueShape", "bindings_for", "build_indexes", "label_ref", "value_shape",
+]
+
+SUBJECT = "D1"
 
 #: 审定表持久行条目（守卫断言 == ``linkage_d1.ADJ_ROWS_KEY``；这里不 import 以保持只依赖标准库）
 ADJ_ROWS_KEY = "D1-adj-rows"
-
-AGGREGATE_ROW = "_aggregate"
-EACH_ROW = "*"
-
-ValueShape = Literal["single", "parts", "rows", "none"]
-
-
-@dataclass(frozen=True)
-class Binding:
-    meta_id: str
-    #: checklist 条目
-    item: str
-    #: ``"_aggregate"`` | 含 ``"{k}"`` 的模板 | ``"*"``（逐行）
-    row: str
-    #: 原样保存，不做大小写归一（D1-adj-rows 用 ``current-unadj``）
-    field: str
-    #: 元数据 ``name`` 按「 / 」拆分的段号（一条元数据并列登记两个值时用）
-    part: int | None = None
-    #: 多段显示名覆盖（如 d1-13 三个例外率共用一个 name）
-    label: str | None = None
-    #: False：来源标签由 ``d1_value_sources`` 自拼（D1-adj-rows），不参与 :func:`label_ref`
-    labels_source: bool = True
-    #: 值的显示单位：None = 金额（默认）；``"ratio"`` = 比率（前端显示百分比）；``"bool"`` = 1/0 判定（前端显示是 / 否）
-    unit: str | None = None
-
-
-#: :attr:`Binding.unit` 的合法取值（守卫断言登记只用这些）
-UNITS = frozenset({"ratio", "bool"})
 
 
 def _rows(meta_id: str, items: tuple[str, ...], field: str) -> tuple[Binding, ...]:
@@ -98,45 +93,28 @@ CHECK_BINDINGS: dict[str, str] = {
     "d1-16.writeoff-diff": "d1.writeoff_d14_vs_d16",
 }
 
-LabelIndex = dict[tuple[str, str], tuple[str, int | None]]
-MetaIndex = dict[str, tuple[Binding, ...]]
-
-
-def build_indexes(bindings: Iterable[Binding]) -> tuple[LabelIndex, MetaIndex]:
-    """由绑定表构建两个视图：``(条目, 字段)`` → ``(元数据 id, 段号)``（只收 ``labels_source``）与 元数据 id → 绑定。"""
-    label_index: LabelIndex = {}
-    by_meta: MetaIndex = {}
-    for b in bindings:
-        if b.labels_source:
-            label_index[(b.item, b.field)] = (b.meta_id, b.part)
-        by_meta[b.meta_id] = (*by_meta.get(b.meta_id, ()), b)
-    return label_index, by_meta
-
-
-_LABEL_INDEX, _BY_META = build_indexes(BINDINGS)
+#: D1 登记（``formula_subjects.SUBJECTS["D1"].bindings`` 指向这里）
+SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS)
 
 
 def label_ref(item: str, field: str, *, bindings: Iterable[Binding] | None = None,
               ) -> tuple[str, int | None] | None:
     """来源标签反查：``(条目, 字段)`` → ``(元数据 id, 段号)``；只看 ``labels_source`` 条目，没登记返回 None。
 
-    ``bindings`` 缺省用模块级 :data:`BINDINGS`；传入时对给定表现建索引（性质测试用）。
+    ``bindings`` 缺省用 D1 登记（``subject="D1"``）；传入时对给定表现建索引（性质测试用）。
     """
-    index = _LABEL_INDEX if bindings is None else build_indexes(bindings)[0]
-    return index.get((item, field))
+    if bindings is None:
+        return _fvb.label_ref(SUBJECT, item, field)
+    return build_indexes(bindings)[0].get((item, field))
 
 
 def bindings_for(meta_id: str, *, bindings: Iterable[Binding] | None = None) -> tuple[Binding, ...]:
     """一条元数据登记的全部值绑定（按登记顺序）；没登记返回空元组。``bindings`` 同 :func:`label_ref`。"""
-    index = _BY_META if bindings is None else build_indexes(bindings)[1]
-    return index.get(meta_id, ())
+    if bindings is None:
+        return _fvb.bindings_for(SUBJECT, meta_id)
+    return build_indexes(bindings)[1].get(meta_id, ())
 
 
 def value_shape(meta_id: str) -> ValueShape:
     """含逐行绑定 → rows；恰好一条非逐行 → single；≥2 条非逐行 → parts；没登记 → none。"""
-    bindings = bindings_for(meta_id)
-    if not bindings:
-        return "none"
-    if any(b.row == EACH_ROW for b in bindings):
-        return "rows"
-    return "single" if len(bindings) == 1 else "parts"
+    return _fvb.value_shape(SUBJECT, meta_id)

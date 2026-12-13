@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from app.services.formula_hub import linkage_d1 as m
 from app.services.formula_push.js_compat import js_json_number, js_number_to_string
@@ -310,6 +310,8 @@ class CheckResult(TypedDict):
     ok: bool
     diff: float  # 两侧之差，按分取整（JSONB 不落浮点尾数）；是否一致按未取整的差额判
     message: str
+    #: 对不上时是否产生运行告警；缺省 = True（spec formula-center-generalization-and-coverage C5：新增勾稽一律 False）
+    warn: NotRequired[bool]
 
 
 #: 勾稽标识（公式中心 ``CHECK_BINDINGS`` 按它对应元数据条目）
@@ -368,9 +370,22 @@ def disclosure_checks(responses: m.Responses) -> list[CheckResult]:
     return out
 
 
+def warnings_of(checks: list[CheckResult]) -> list[str]:
+    """勾稽结果 → 运行告警文字：对不上且 ``warn`` 为真（缺省为真）的项的说明。"""
+    return [c["message"] for c in checks if not c["ok"] and c.get("warn", True)]
+
+
 def disclosure_warnings(responses: m.Responses) -> list[str]:
     """披露子表取数时口径上需要人核对的地方（不阻断推送）：:func:`disclosure_checks` 中对不上的说明。"""
-    return [c["message"] for c in disclosure_checks(responses) if not c["ok"]]
+    return warnings_of(disclosure_checks(responses))
+
+
+def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> list[CheckResult]:
+    """D1 的 Check_Producer（``formula_subjects.SUBJECTS["D1"].check_producer``）：推送叠加层 ``{条目: remark}`` → 勾稽结果。
+
+    ``tb_rows`` 是推送已取的试算表附注行（``note_direct.code_note_rows``），供试算表类勾稽用；现有勾稽不读它。
+    """
+    return disclosure_checks({k: {"remark": v, "conclusion": None} for k, v in entries.items()})
 
 
 def _class(responses, variant, period: str):

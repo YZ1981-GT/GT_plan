@@ -436,6 +436,9 @@ class Settings(BaseSettings):
     # 票据种类 / 账龄段 / 值来源）。任务 8 与原手写目录逐条对账、用户审批后默认开（任务 9）。
     # 置 False 即一键回退：D1 出元数据原样（82 条，不读实例、不展开、不带当前值；手写目录已退役），不影响其他循环。
     D1_INSTANCE_CATALOG_ENABLED: bool = True
+    # spec formula-center-generalization-and-coverage C6：读元数据生成物的科目里哪些走实例清单（逗号分隔，大小写
+    # 不敏感）；不在列表里的科目出元数据原样。D1 另受上面的 D1_INSTANCE_CATALOG_ENABLED 约束（任一关即关）。
+    FORMULA_INSTANCE_SUBJECTS: str = "D1"
 
     # --- d-cycle-tier-a-writeback-detail-seed（前置 spec 的增量，P0-2 子开关）---
     # 门控「明细表维度归集 render 自动 seed」（P0-2 / Requirement 4）——打开 D-cycle 明细表

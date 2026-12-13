@@ -620,9 +620,9 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
         # D0 函证域：数据存 html_data，不进 checklist 链路（见 D0_CONFIRMATION_EXEMPTION）；
         # 自有计算在函证组件内，surface 只读条目让公式管理中心可见
         return out + _d0_confirmation_surfaced_rows(wp_code)
-    if base == "D1":  # D1 读元数据生成物（手写目录已退役）：开关开 = 底稿实例清单，关 = 元数据原样
-        from app.services.formula_hub.d1_formula_instance import surfaced_for_wp
-        return out + await surfaced_for_wp(db, wp, instance=settings.D1_INSTANCE_CATALOG_ENABLED)
+    from app.services.formula_hub.formula_instance import META_SUBJECTS, surfaced_for_wp
+    if base in META_SUBJECTS:  # 读元数据生成物的科目：开关开 = 底稿实例清单，关 = 元数据原样
+        return out + await surfaced_for_wp(db, wp, base)
     if base == "E1":
         # 1) TB 核对合计（科目集来自报表规则映射 BS-002，项目级可覆盖）→ 归属审定表 E1-1
         try:
