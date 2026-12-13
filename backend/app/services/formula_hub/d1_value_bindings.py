@@ -42,6 +42,12 @@ class Binding:
     label: str | None = None
     #: False：来源标签由 ``d1_value_sources`` 自拼（D1-adj-rows），不参与 :func:`label_ref`
     labels_source: bool = True
+    #: 值的显示单位：None = 金额（默认）；``"ratio"`` = 比率（前端显示百分比）；``"bool"`` = 1/0 判定（前端显示是 / 否）
+    unit: str | None = None
+
+
+#: :attr:`Binding.unit` 的合法取值（守卫断言登记只用这些）
+UNITS = frozenset({"ratio", "bool"})
 
 
 def _rows(meta_id: str, items: tuple[str, ...], field: str) -> tuple[Binding, ...]:
@@ -57,7 +63,7 @@ BINDINGS: tuple[Binding, ...] = (
     # D1-5 调整分录
     Binding("d1-5.debit-credit-total", "D1-entry-rows", AGGREGATE_ROW, "debitTotal", part=0),
     Binding("d1-5.debit-credit-total", "D1-entry-rows", AGGREGATE_ROW, "creditTotal", part=1),
-    Binding("d1-5.balance-check", "D1-entry-rows", AGGREGATE_ROW, "isBalanced"),
+    Binding("d1-5.balance-check", "D1-entry-rows", AGGREGATE_ROW, "isBalanced", unit="bool"),
     Binding("d1-5.aje-rje-total", "D1-entry-rows", AGGREGATE_ROW, "ajeTotal", part=0),
     Binding("d1-5.aje-rje-total", "D1-entry-rows", AGGREGATE_ROW, "rjeTotal", part=1),
     # D1-7 备查簿（逐行）
@@ -72,11 +78,11 @@ BINDINGS: tuple[Binding, ...] = (
     # D1-12 质押
     Binding("d1-12.totals", "D1-pledge-rows", AGGREGATE_ROW, "noteAmountTotal", part=0),
     Binding("d1-12.totals", "D1-pledge-rows", AGGREGATE_ROW, "pledgeAmountTotal", part=1),
-    Binding("d1-12.pledge-ratio", "D1-pledge-rows", AGGREGATE_ROW, "pledgeRatio"),
-    Binding("d1-12.pledge-warning", "D1-pledge-rows", AGGREGATE_ROW, "isPledgeWarning"),
+    Binding("d1-12.pledge-ratio", "D1-pledge-rows", AGGREGATE_ROW, "pledgeRatio", unit="ratio"),
+    Binding("d1-12.pledge-warning", "D1-pledge-rows", AGGREGATE_ROW, "isPledgeWarning", unit="bool"),
     # D1-13 抽凭例外占比（三类共用一个 name，段名用 label 覆盖）
     *(Binding("d1-13.exception-rate", "D1-sampling-vouching-rows", AGGREGATE_ROW, f"{kind}ExceptionRate",
-              label=label)
+              label=label, unit="ratio")
       for kind, label in (("existence", "存在性"), ("accuracy", "准确性"), ("appropriateness", "记录恰当性"))),
     # D1-15 ECL（单项 / 组合两张表逐行）
     *_rows("d1-15.should-provision", _ECL_ITEMS, "shouldProvision"),

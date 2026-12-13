@@ -148,6 +148,15 @@ describe('openFormulaManagerFromLocation — Task 2.1 (ADR-FMC-03)', () => {
     expect(notePayload.scope).toBe('workpaper')
   })
 
+  it('payloadFromLocation：工作簿级 anchor 的合成页签名（__whole_excel__）不作页名下发', () => {
+    const loc = buildLocationFromContext(fullCtx({ sheetName: '' }))!
+    const wholeExcel = { ...loc, display: { sheetName: '__whole_excel__', sectionLabel: null } }
+    expect(payloadFromLocation(wholeExcel, fullCtx()).sheetName).toBe('')
+    // 真实页（sheet anchor）的显示名照常下发
+    const sheetLoc = buildLocationFromContext(fullCtx())!
+    expect(payloadFromLocation(sheetLoc, fullCtx()).sheetName).toBe(sheetLoc.display.sheetName)
+  })
+
   it('legacyNodeKey 作为迁移元数据可随 payload 透传（非位置身份）', () => {
     openFormulaManagerFromLocation(fullCtx({ legacyNodeKey: 'wp_e1_1' }), capability())
     expect(emitted).toHaveLength(1)

@@ -28,7 +28,7 @@ UNBOUND_IDS = ("d1-2.current-unadjusted", "d1-99.not-registered", "d1-4.note-typ
 
 #: 新增字段按形状的允许集合（R12.1：只加这些，不改既有字段）
 NEW_FIELDS = {
-    "single": {"value_key", "current_value"},
+    "single": {"value_key", "current_value", "value_unit"},
     "parts": {"current_values"},
     "rows": {"value_summary"},
     "none": set(),
@@ -104,10 +104,13 @@ def _reference_new_fields(meta_id: str, instance_key: str | None, values: dict[s
     bs = _bindings(meta_id)
     if shape == "single":
         key = _expected_key(bs[0], instance_key)
-        return {"value_key": key, "current_value": values[key]} if key and key in values else {}
+        if not (key and key in values):
+            return {}
+        unit = {"value_unit": bs[0].unit} if bs[0].unit in ("ratio", "bool") else {}
+        return {"value_key": key, "current_value": values[key], **unit}
     if shape == "parts":
-        parts = [(k, values.get(k)) for k in (_expected_key(b, instance_key) for b in bs) if k is not None]
-        return {"current_values": parts} if any(k in values for k, _ in parts) else {}
+        parts = [(k, values.get(k), b.unit) for b in bs if (k := _expected_key(b, instance_key)) is not None]
+        return {"current_values": parts} if any(k in values for k, _, _ in parts) else {}
     if shape == "rows":
         if instance_key:
             return {}
@@ -147,6 +150,9 @@ def _reference_new_fields(meta_id: str, instance_key: str | None, values: dict[s
 @example(case=("d1-1.gross-from-d1-2", UNCLASSIFIED, {
     _key(WP, "D1-adj-rows", "gross-unclassified", "current-unadj"): 3,
 }, ""))
+@example(case=("d1-5.balance-check", None, {
+    _key(WP, "D1-entry-rows", "_aggregate", "isBalanced"): 1.0,
+}, ""))
 @example(case=("d1-12.pledge-ratio", "bank", {
     _key(WP, "D1-pledge-rows", "_aggregate", "pledgeRatio"): 0.6,
 }, ""))
@@ -168,7 +174,8 @@ def test_attach_values_only_uses_existing_records(case):
     expected = _reference_new_fields(meta_id, instance_key, values)
     if shape == "parts" and "current_values" in added:
         parts = added["current_values"]
-        assert [(p["value_key"], p["value"]) for p in parts] == expected.get("current_values")
+        assert [(p["value_key"], p["value"], p.get("unit")) for p in parts] == expected.get("current_values")
+        assert all(p["unit"] in ("ratio", "bool") for p in parts if "unit" in p)  # 没登记单位的段不带 unit 键
         assert all(isinstance(p["label"], str) for p in parts)
         # 每段 value 为映射值或 null，不造值
         for p in parts:

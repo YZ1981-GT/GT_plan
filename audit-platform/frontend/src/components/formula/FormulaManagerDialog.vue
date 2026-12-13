@@ -15,7 +15,7 @@
              fail-closed（空集 + 告警，不退全局树）。 -->
         <div class="gt-fm-sidebar-title">
           <span v-if="!isCurrentPageContext">数据源</span>
-          <span v-else>{{ leftPanelGlobalBrowse ? '数据源（全局浏览）' : '当前页地址' }}</span>
+          <span v-else data-testid="formula-left-title">{{ leftPanelTitle }}</span>
           <!-- 「全局浏览」仅在当前页上下文作为独立显式按钮（ADR-FMC-05 AC4）；
                域级 scope（报表/附注/合并等）本就在浏览整域，不出此切换。 -->
           <el-button
@@ -53,6 +53,7 @@
           ref="fmTreeRef"
           :data="treeData"
           :props="{ label: 'label', children: 'children' }"
+          :empty-text="leftPanelEmptyText"
           node-key="key"
           highlight-current
           :default-expanded-keys="expandedKeys"
@@ -690,7 +691,10 @@ import { mapWpItemToRowFields } from './wpFormulaFields'
 // Task 3.2 / ADR-FMC-05：左栏当前页 anchors + fail-closed 告警 + location identity 单一真源。
 import {
   loadCurrentSheetLeftPanel,
-  type LeftPanelAnchorNode,
+  selectWorkbookSheets,
+  type LeftPanelMode,
+  type LeftPanelNode,
+  type WorkbookSheetSource,
   type LocationIdentity,
 } from './leftPanelAnchors'
 // formula-settings-wiring-closure T11：提取面板组件
@@ -1601,19 +1605,38 @@ const isCurrentPageContext = computed(() => !!props.wpId || props.scope === 'wor
 // 默认模式 = 当前页 anchors（只显精确当前 sheet 的 addr_id）；leftPanelGlobalBrowse=true
 // 时才切换到全局五域树（显式「全局浏览」按钮触发，非缺上下文默认回退）。
 const leftPanelGlobalBrowse = ref(false)
-// 当前页 anchors 节点（current-sheet 模式的左栏数据）；每行带同一 location identity。
-const currentSheetAnchors = shallowRef<LeftPanelAnchorNode[]>([])
-// fail-closed 告警文案（缺当前页身份时非空；current-sheet / global-browse 为空串）。
+// 左栏节点：current-sheet = 当前页 anchors；whole-workbook = 本底稿各页分组（每行带该页 identity）。
+const currentSheetAnchors = shallowRef<LeftPanelNode[]>([])
+// 左栏默认模式（current-sheet / whole-workbook / fail-closed）；标题与空态文案据此切换。
+const leftPanelMode = ref<LeftPanelMode>('current-sheet')
+// fail-closed 告警文案（缺底稿身份时非空；current-sheet / whole-workbook / global-browse 为空串）。
 const leftPanelWarning = ref('')
 // 命中的当前页 location identity（左右栏对齐用；current-sheet 有值）。
 const currentPageIdentity = shallowRef<LocationIdentity | null>(null)
 
-/** 当前页 location identity（project_id + wp_id + sheet_uid=解析后结构化 sheet_code）。 */
-function currentLocationIdentity(): Partial<LocationIdentity> {
+const leftPanelTitle = computed(() => {
+  if (leftPanelGlobalBrowse.value) return '数据源（全局浏览）'
+  if (leftPanelMode.value === 'whole-workbook') {
+    const code = props.wpCode || selectedWpCode.value || ''
+    return code ? `本底稿全部页（${code}）` : '本底稿全部页'
+  }
+  return '当前页地址'
+})
+
+const leftPanelEmptyText = computed(() => {
+  if (!isCurrentPageContext.value || leftPanelGlobalBrowse.value) return '暂无数据'
+  if (leftPanelMode.value === 'whole-workbook') return '本底稿在坐标目录中暂无登记页'
+  if (leftPanelMode.value === 'current-sheet') return '本页在坐标目录中暂无登记地址'
+  return '暂无数据'
+})
+
+/** 当前页 location identity（project_id + wp_id + sheet_uid=解析后结构化 sheet_code）+ 宿主 wp_code。 */
+function currentLocationIdentity(): Partial<LocationIdentity> & { wpCode: string } {
   return {
     projectId: props.projectId || '',
     wpId: props.wpId || '',
     sheetUid: selectedWpSheetCode.value || '',
+    wpCode: props.wpCode || selectedWpCode.value || '',
   }
 }
 
@@ -1631,17 +1654,31 @@ async function loadCurrentSheetAnchors() {
   // 记录发起时的项目键；若 await 期间切了项目（含 http 去重取消→重发的 abort 后重发场景），
   // 丢弃旧响应、不写入新项目的左栏状态，避免跨项目陈旧上下文污染。
   const reqKey = currentProjectCacheKey.value
+  const acnr = useAcnr(props.projectId)
   const result = await loadCurrentSheetLeftPanel(identity, async () => {
     if (!wpCode || !sheet) return []
     try {
-      return await useAcnr(props.projectId).listCells(wpCode, sheet)
+      return await acnr.listCells(wpCode, sheet)
     } catch (e) {
       console.warn('[FormulaManager] 当前页 anchors 加载失败', e)
       return []
     }
+  }, async (): Promise<WorkbookSheetSource[]> => {
+    // 全册上下文（目录 / 完整 Excel / 附注等无单一 sheet 编码的页）：只列本底稿的页，
+    // 页集以宿主 render-config 为准；共享页按它在目录里的真实父底稿取 anchors。
+    const sheets = selectWorkbookSheets(acnrSheets.value, wpCode, props.hostSheetCodes)
+    return Promise.all(sheets.map(async (s) => {
+      try {
+        return { sheet: s, cells: await acnr.listCells(s.parent_wp_code || wpCode, s.sheet_code) }
+      } catch (e) {
+        console.warn('[FormulaManager] 本底稿页 anchors 加载失败', s.sheet_code, e)
+        return { sheet: s, cells: [] }
+      }
+    }))
   })
   if (!shouldApplyResponse(reqKey, currentProjectCacheKey.value)) return
   currentSheetAnchors.value = result.nodes
+  leftPanelMode.value = result.mode
   leftPanelWarning.value = result.warning
   currentPageIdentity.value = result.identity
 }
@@ -2516,6 +2553,7 @@ async function onOpenContextChange([v]: readonly unknown[]) {
     // Task 3.2 / ADR-FMC-05：每次打开回到默认「当前页地址」模式（非全局浏览）。
     leftPanelGlobalBrowse.value = false
     currentSheetAnchors.value = []
+    leftPanelMode.value = 'current-sheet'
     leftPanelWarning.value = ''
     currentPageIdentity.value = null
     // Task 6.2（需求 7.3）：每次打开重置表间审核加载态，以便重新拉取执行结果与
@@ -2702,7 +2740,9 @@ function onTreeNodeClick(data: any) {
   // 底稿工作簿节点（「E1 货币资金」，有子页、带 _wpCode 无 _sheetCode）：选中整本 —— 公式表列全册公式、
   // 公式推送页按本底稿。原先只认叶子：点工作簿只高亮不切换，推送页还提示「本底稿尚未接入自动推送」（R5 走查）
   const isWorkbookNode = data.key.startsWith('wp_') && !!data._wpCode && !data._sheetCode
-  if (!data.children || data.children.length === 0 || isCrossCheckGroup || isWorkbookNode) {
+  // 左栏全册视图的页分组（子节点是该页地址）：点页名即切到该页公式
+  const isWorkbookSheetGroup = data._wbSheetGroup === true
+  if (!data.children || data.children.length === 0 || isCrossCheckGroup || isWorkbookNode || isWorkbookSheetGroup) {
     selectedNodeKey.value = data.key
     // 构建路径
     if (data.key.startsWith('tb_')) {

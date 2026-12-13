@@ -4,18 +4,22 @@
  *
  * 纯函数，无 Vue 依赖；`FormulaManagerDialog.vue` 只做模板绑定与调用。
  * 后端 `GET /api/workpapers/{wp}/formulas` 的 surfaced 条目可选字段：
- *   - single：`current_value` / `value_key`
- *   - parts ：`current_values: [{label, value, value_key}]`（无记录的段 value 为 null）
+ *   - single：`current_value` / `value_key` / `value_unit`（ratio / bool，缺省金额）
+ *   - parts ：`current_values: [{label, value, value_key, unit}]`（无记录的段 value 为 null）
  *   - rows  ：`value_summary: {count, value_key_prefixes}`
  *   - 勾稽  ：`check_status: {ok, diff, at}`（ok 为 null 表示最近一次刷新没有勾稽结果）
  *   - `degraded` / `template_ref` / `instance_key`
  */
 import { fmtAmount, parseServerTime } from '@/utils/formatters'
 
+/** 值的显示单位：缺省 = 金额；ratio = 比率（显示百分比）；bool = 1/0 判定（显示是 / 否） */
+export type SurfacedValueUnit = 'ratio' | 'bool'
+
 export interface SurfacedValuePart {
   label?: string | null
-  value?: number | string | null
+  value?: number | string | boolean | null
   value_key?: string | null
+  unit?: SurfacedValueUnit | string | null
 }
 
 export interface SurfacedCheckStatus {
@@ -30,6 +34,7 @@ export interface SurfacedRow {
   formula_category?: string | null
   current_value?: unknown
   value_key?: string | null
+  value_unit?: SurfacedValueUnit | string | null
   current_values?: SurfacedValuePart[] | null
   value_summary?: { count?: number | null; value_key_prefixes?: string[] | null } | null
   check_status?: SurfacedCheckStatus | null
@@ -58,10 +63,26 @@ function isBlank(v: unknown): boolean {
   return v == null || v === ''
 }
 
-/** 金额格式同「计算值」列（两位小数千分位）；0 显示 0.00（已记录的 0 不等于「没有值」）；非数值原样 */
-function fmtRecorded(v: unknown): string {
+/**
+ * 已记录值的显示：
+ * - 金额（缺省）：两位小数千分位，同「计算值」列；0 显示 0.00（已记录的 0 不等于「没有值」）
+ * - ratio：百分比两位小数（0.0801 → 8.01%）
+ * - bool：1 / true → 是，0 / false → 否；其他值按金额显示
+ * 非数值原样。悬浮说明另取原值（surfacedValueTitle），不经本函数。
+ */
+function fmtRecorded(v: unknown, unit?: string | null): string {
+  if (unit === 'bool') {
+    if (v === true) return '是'
+    if (v === false) return '否'
+  }
   const n = typeof v === 'number' ? v : Number(v)
-  return Number.isFinite(n) ? fmtAmount(n, 2, true) : String(v)
+  if (!Number.isFinite(n)) return String(v)
+  if (unit === 'bool' && (n === 1 || n === 0)) return n === 1 ? '是' : '否'
+  if (unit === 'ratio') {
+    const pct = (n * 100).toFixed(2)
+    return `${pct === '-0.00' ? '0.00' : pct}%`
+  }
+  return fmtAmount(n, 2, true)
 }
 
 function recordedParts(row: SurfacedRow): SurfacedValuePart[] {
@@ -81,7 +102,7 @@ export function surfacedCurrentValue(row: SurfacedRow | null | undefined, result
   if (!row) return null
   if (resultValue(row, results) !== null) return null
   if (isBlank(row.current_value)) return null
-  return fmtRecorded(row.current_value)
+  return fmtRecorded(row.current_value, row.value_unit)
 }
 
 export function surfacedCurrentValueTitle(row: SurfacedRow): string {
@@ -99,7 +120,7 @@ export function surfacedValueText(row: SurfacedRow | null | undefined, results?:
   const single = surfacedCurrentValue(row, results)
   if (single !== null) return single
   const parts = recordedParts(row)
-  if (parts.length) return parts.map(p => (isBlank(p.value) ? '—' : fmtRecorded(p.value))).join(' / ')
+  if (parts.length) return parts.map(p => (isBlank(p.value) ? '—' : fmtRecorded(p.value, p.unit))).join(' / ')
   const count = rowCount(row)
   return count ? `${count} 行` : null
 }

@@ -131,6 +131,17 @@ describe('FormulaHubPanel', () => {
     expect(section.text()).toContain('共 1 项')
   })
 
+  it('本底稿来源「当前值」：有记录的 0 显示 0.00，空值显示「—」', async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith('/formula-hub/sources') ? { wp_id: 'wp-1', wp_code: 'D1', items: [
+      { domain: 'wp', key: 'wp:wp-1:D1-pledge-rows:_aggregate:isPledgeWarning', label: 'D1-12 质押检查 · 预警', value: 0, group: '检查表' },
+      { domain: 'wp', key: 'wp:wp-1:D1-x:r:y', label: '无值', value: null, group: '检查表' },
+    ] } : route(url)))
+    const w = mountPanel({ wpId: 'wp-1', wpCode: 'D1' })
+    await flushPromises()
+    const rows = w.find('[data-testid="hub-wp-sources"]').findAll('.el-table__row')
+    expect(rows.map((r) => r.findAll('td').at(-1)!.text())).toEqual(['0.00', '—'])
+  })
+
   it('没有底稿实例时不请求底稿来源清单', async () => {
     mountPanel()
     await flushPromises()
@@ -171,6 +182,26 @@ describe('FormulaValueSourcePanel', () => {
     })
     await flushPromises()
     expect(w.text()).toContain("TB('1121','期末余额')")
+  })
+
+  it('当前值与取数明细：有记录的 0 显示 0.00，空值显示「—」', async () => {
+    get.mockImplementation(async () => ({
+      domain: 'wp', key: 'wp:wp-1:D1-adj-rows:bd-bank:current-aje', label: 'D1-1 审定表 · 坏账准备 · 期末审计调整', value: 0,
+      provenance: { value_state: 'auto', applied_attempt: { calculation_status: 'succeeded', inputs: [] } },
+      legacy: false, inputs_redacted: false, run: null,
+      upstream: [
+        { kind: 'MANUAL', label: '手工录入', value: 0, domain: null, key: null, drillable: false, source_ref: null },
+        { kind: 'HINT', label: '说明', value: null, domain: null, key: null, drillable: false, source_ref: null },
+      ],
+    }))
+    const w = mount(FormulaValueSourcePanel, {
+      props: { projectId: 'p1', year: 2025, target: { domain: 'wp', key: 'wp:wp-1:D1-adj-rows:bd-bank:current-aje' } },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    expect(w.find('.gt-fvs-num').text()).toBe('0.00')
+    const cells = w.findAll('.el-table__row').map((r) => r.findAll('td')[1].text())
+    expect(cells).toEqual(['0.00', '—'])
   })
 
   it('无权查看：显示中文提示', async () => {

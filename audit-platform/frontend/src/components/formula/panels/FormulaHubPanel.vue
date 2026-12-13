@@ -116,8 +116,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/services/apiProxy'
 import { draftRefresh, formulaHub } from '@/services/apiPaths/formula'
 import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
-import { fmtAmount } from '@/utils/formatters'
 import FormulaValueSourcePanel from './FormulaValueSourcePanel.vue'
+import { fmtSourceNumber } from './sourceValueFormat'
 import {
   HUB_STEP_STATUS, useFormulaHubRefresh, type HubStepResult, type ValueSourceTarget,
 } from '../composables/useFormulaHubRefresh'
@@ -267,9 +267,8 @@ async function onSubmit(): Promise<void> {
 }
 
 function fmtCell(value: unknown): string {
-  if (value == null || value === '') return '—'
-  const n = Number(value)
-  if (typeof value !== 'object' && Number.isFinite(n)) return fmtAmount(n)
+  const num = fmtSourceNumber(value)
+  if (num !== null) return num
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   return text.length > 24 ? `${text.slice(0, 24)}…` : text
 }

@@ -133,14 +133,14 @@ async def test_switch_off_serves_meta_as_is_and_never_reads_instance(monkeypatch
     assert {r["id"].split(":")[2] for r in rows} == {e["id"] for e in meta}
     for r in rows:
         assert CONTRACT <= r.keys() and r["readonly"] is True and r["id"].startswith("D1:")
-        assert not ({"degraded", "instance_key", "current_value", "value_key"} & r.keys()), r["id"]
+        assert not ({"degraded", "instance_key", "current_value", "value_key", "value_unit"} & r.keys()), r["id"]
 
 
 #: 开关关时每条的键集合 = 基准分支 ca30e7141（本 spec 改动前）开关关输出的键集合。新增字段（多段值 / 逐行摘要 /
 #: 勾稽结果）一律不得出现在开关关的输出里（R12.2）。
 BASE_OFF_KEYS = frozenset({"formula", "formula_category", "formula_description", "formula_source", "id",
                            "readonly", "row_code", "row_name", "sheet_codes", "template_ref"})
-NEW_FIELDS = {"current_values", "value_summary", "check_status"}
+NEW_FIELDS = {"current_values", "value_summary", "check_status", "value_unit"}
 
 
 class _RecordingSession:
