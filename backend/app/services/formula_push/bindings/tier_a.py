@@ -481,6 +481,14 @@ class TierAAnchorBinding:
         out = [f"D1：{gap}，附注主表坏账准备按此列示，请在 D1-4 明细行选择票据种类"] if gap else []
         return out + [f"D1：{w}" for w in disclosure_warnings(responses) if w != gap]
 
+    def entry_checks(self, entries: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """结构化勾稽结果（进运行记录 ``detail.checks``；只 D1 产出，与 :meth:`entry_warnings` 同源）。"""
+        if self.wp_code != "D1":
+            return []
+        from app.services.formula_hub.d1_disclosure_extract import disclosure_checks
+
+        return [dict(c) for c in disclosure_checks(_d1_responses(entries))]
+
 
 async def _load_template_type(db: Any, project_id: UUID) -> str | None:
     """附注模块渲染用的同一权威（与 E1 binding 同源，ADR-PUSH-003）。"""

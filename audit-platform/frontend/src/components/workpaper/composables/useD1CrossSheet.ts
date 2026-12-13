@@ -78,6 +78,14 @@ export function useD1CrossSheet(options: UseD1CrossSheetOptions) {
    * ECL 模型应计提 vs D1-4 坏账准备明细审定合计 的差异。
    * 二者理论上应一致（坏账准备即按 ECL 模型计提）；差异>阈值提示复核。
    * 仅当 ECL 已计算（eclShouldProvision>0）时才有意义。
+   *
+   * @formula ECL 应计提合计 − D1-4 小计期末审定；ECL 已测算且 |差异| > 1 时在其他表顶部提示
+   * @name ECL 应计提 ↔ D1-4 坏账准备
+   * @category logic_check
+   * @sheet D1-15
+   * @id d1-15.ecl-vs-d1-4
+   * @order 50
+   * @source （eclVsBadDebtDiff）
    */
   const eclVsBadDebtDiff: ComputedRef<number> = computed(() =>
     eclShouldProvision.value - badDebtTotalAudited.value,
@@ -86,6 +94,14 @@ export function useD1CrossSheet(options: UseD1CrossSheetOptions) {
   /**
    * D1-8 已贴现尚未到期票据中「未终止确认」部分汇票金额合计。
    * 未终止确认 → 仍列示为应收票据且需表外披露（或与 D5 应收款项融资勾稽）。
+   *
+   * @formula Σ 贴现区中「是否终止确认」≠ 是 的汇票金额
+   * @name 已贴现未终止确认合计
+   * @category 计算
+   * @sheet D1-8
+   * @id d1-8.discount-not-derecognized
+   * @order 20
+   * @source 仍列示应收票据，与 D5 应收款项融资勾稽（discountNotDerecognizedTotal）
    */
   const discountNotDerecognizedTotal: ComputedRef<number> = computed(() => {
     const rows = parseRows<{ billAmount?: number; isDerecognized?: string; rowType?: string }>('D1-endorse-discount-rows')
@@ -94,7 +110,17 @@ export function useD1CrossSheet(options: UseD1CrossSheetOptions) {
       .reduce((s, r) => s + parseNum(r.billAmount), 0)
   })
 
-  /** D1-8 已背书转让尚未到期票据汇票金额合计（表外披露口径） */
+  /**
+   * D1-8 已背书转让尚未到期票据汇票金额合计（表外披露口径）
+   *
+   * @formula Σ 背书区汇票金额
+   * @name 已背书转让未到期合计
+   * @category 计算
+   * @sheet D1-8
+   * @id d1-8.endorsed-transfer-total
+   * @order 30
+   * @source 表外披露口径（endorsedTransferTotal）
+   */
   const endorsedTransferTotal: ComputedRef<number> = computed(() => {
     const rows = parseRows<{ billAmount?: number; rowType?: string }>('D1-endorse-transfer-rows')
     return rows

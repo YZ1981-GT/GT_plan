@@ -1,0 +1,158 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. 标签规范 + 扫描器 + 生成物 + 一致性守卫": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632503
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124636069
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797125091167
+      }
+    ],
+    "2. 给 D1 前端函数补标签 + 声明文件": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632583
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797125093858
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797125748384
+      }
+    ],
+    "3. 实例展开服务 `d1_formula_instance.py`": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632623
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797125755460
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797126383516
+      }
+    ],
+    "4. 接入 `list_formulas` + 开关": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632669
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797126390409
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797126919106
+      }
+    ],
+    "5. 守卫改数据源 + 新增实例守卫 + 变异": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632721
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797126922431
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797127542164
+      }
+    ],
+    "6. 收口归一：文案引用元数据 id": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632756
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797127545805
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797128741938
+      }
+    ],
+    "7. D1 全表测试数据填充": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632792
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797128745598
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797129454538
+      }
+    ],
+    "8. 对账与浏览器实测": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632835
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797129458224
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797133929105
+      }
+    ],
+    "9. 退役手写目录 + 收尾": [
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797124632870
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797133929616
+      },
+      {
+        "executionId": "a44401db-46fa-436a-95f7-c140581f15f4",
+        "chatSessionId": "sess_2f107519-8db0-43c2-abec-ca78a91f0b55",
+        "timestamp": 1797135287314
+      }
+    ]
+  }
+}

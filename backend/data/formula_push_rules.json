@@ -2914,7 +2914,7 @@
         "kind": "derivation",
         "name": "d1_note_main",
         "params": {},
-        "formula_text": "应收票据附注主表：按票据种类分类，期末余额/坏账准备/账面价值 + 期初余额/坏账准备/账面价值（六字段），与前端 buildD1SyncPayload 主表同口径"
+        "formula_ref": "note.category-summary"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",

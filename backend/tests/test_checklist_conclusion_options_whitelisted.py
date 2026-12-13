@@ -1,0 +1,205 @@
+"""守卫：D1 / D2 前端写进 checklist_responses.conclusion 的取值必须 ⊆ 后端白名单。
+
+背景（D1 修复方案 F1，2026-12-13）：D1-10 监盘核对区结论下拉的 4 个选项不在后端
+`_do_batch_save` 的 D1- 白名单里 ⇒ 选任何一项保存都被整批 422 拒收。
+
+判别口径：只管写进 **conclusion 字段** 的值。多数下拉写的是 remark（JSON 打包的行数据、
+自由文本），不受白名单约束，不在这里登记。
+
+登记方式（静态精确追踪做不到，所以用显式登记表 ``REGISTRY``）：
+1. 新增一个把非 null 值写进 conclusion 的 D1 / D2 前端写入点时，在 ``REGISTRY`` 加一行：
+   来源文件、取值来源（数组常量 / 类型联合 / 字面量）、写入的 item_id。
+2. ``test_registry_covers_all_conclusion_writers`` 会扫描 D1 / D2 前端源码里「非 null 写 conclusion」
+   的位置；出现了但所在文件没登记 ⇒ 红，逼着补登记。纯透传（把服务端行原样放回 Map）
+   或零调用的通用 setter 登记在 ``SCAN_EXEMPT``，写明理由。
+3. 后端白名单用 AST 从 ``checklist_responses.py`` 现读，不复制一份。
+"""
+from __future__ import annotations
+
+import ast
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+BACKEND = Path(__file__).resolve().parents[1]
+REPO = BACKEND.parent
+ROUTER = BACKEND / "app" / "routers" / "checklist_responses.py"
+WP_SRC = REPO / "audit-platform" / "frontend" / "src" / "components" / "workpaper"
+
+
+@dataclass(frozen=True)
+class Entry:
+    prefix: str  # 后端白名单分支前缀（"D1-" / "D2-"）
+    file: str  # 相对 WP_SRC
+    kind: str  # const_array | type_union | literal
+    name: str  # 常量名 / 类型名；literal 时为必须出现在文件里的代码片段
+    item_id: str  # 写入的 item_id（说明用）
+    values: tuple[str, ...] = ()  # literal 时的取值
+    writer: str = ""  # 真正组装保存参数的文件（与取值来源不同文件时填）
+
+    @property
+    def writer_file(self) -> str:
+        return self.writer or self.file
+
+
+REGISTRY: tuple[Entry, ...] = (
+    Entry("D1-", "d1/D1TabInventoryCount.vue", "const_array", "CONCLUSION_OPTIONS",
+          "D1-inventory-recon-conclusion", writer="composables/useD1InventoryCount.ts"),
+    Entry("D1-", "composables/useD1PolicyCheck.ts", "type_union", "PolicyChangeFlag",
+          "D1-policy-change-flag"),
+    Entry("D1-", "composables/useD1PolicyCheck.ts", "type_union", "PolicyConclusion",
+          "D1-policy-conclusion"),
+    Entry("D1-", "composables/useD1Procedure.ts", "type_union", "ProcedureStatus",
+          "D1-proc-{n}-status"),
+    Entry("D1-", "composables/useD1Review.ts", "literal", "setLocal('D1-review-sign', 'Y'",
+          "D1-review-sign", ("Y",)),
+    Entry("D2-", "composables/useD2Review.ts", "literal", "setLocal('D2-review-sign', 'Y'",
+          "D2-review-sign", ("Y",)),
+)
+
+# 扫描命中但不是「把新值写进 conclusion」的文件
+SCAN_EXEMPT: dict[str, str] = {
+    "composables/useD1FormData.ts": "toItem 把服务端行原样放回 Map；setFieldImmediate 全仓零调用",
+    "composables/useD2FormData.ts": "setFieldImmediate 只透传调用方给的值，D2 页面零调用",
+}
+
+
+# ─── 后端白名单（AST 现读） ──────────────────────────────────────────────────
+
+
+def _is_startswith(test: ast.expr, prefix: str) -> bool:
+    return (
+        isinstance(test, ast.Call)
+        and isinstance(test.func, ast.Attribute)
+        and test.func.attr == "startswith"
+        and len(test.args) == 1
+        and isinstance(test.args[0], ast.Constant)
+        and test.args[0].value == prefix
+    )
+
+
+def backend_allowed(source: str, prefix: str) -> set[str]:
+    """返回 ``item.item_id.startswith(prefix)`` 分支里 ``allowed = (...)`` 的取值集合。"""
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If) and _is_startswith(node.test, prefix):
+            for stmt in node.body:
+                if (
+                    isinstance(stmt, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == "allowed" for t in stmt.targets)
+                    and isinstance(stmt.value, ast.Tuple)
+                ):
+                    return {e.value for e in stmt.value.elts if isinstance(e, ast.Constant)}
+    raise AssertionError(f"checklist_responses.py 里找不到 {prefix} 分支的 allowed 白名单")
+
+
+# ─── 前端取值提取 ────────────────────────────────────────────────────────────
+
+_STR = re.compile(r"'([^'\\]*)'")
+
+
+def _strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"(?m)^\s*//.*$", "", text)
+
+
+def frontend_values(entry: Entry) -> set[str]:
+    text = _strip_comments((WP_SRC / entry.file).read_text(encoding="utf-8"))
+    if entry.kind == "const_array":
+        m = re.search(rf"\bconst {entry.name}\b[^=]*=\s*\[(.*?)\]", text, flags=re.S)
+        assert m, f"{entry.file} 找不到数组常量 {entry.name}"
+        vals = set(_STR.findall(m.group(1)))
+    elif entry.kind == "type_union":
+        m = re.search(rf"\btype {entry.name}\s*=\s*([^\n]+)", text)
+        assert m, f"{entry.file} 找不到类型 {entry.name}"
+        vals = set(_STR.findall(m.group(1)))
+    elif entry.kind == "literal":
+        assert entry.name in text, f"{entry.file} 找不到写入片段 {entry.name!r}"
+        vals = set(entry.values)
+    else:  # pragma: no cover
+        raise AssertionError(entry.kind)
+    vals.discard("")  # 空串 = 清空；后端 `if item.conclusion and ...` 放行
+    assert vals, f"{entry.file}:{entry.name} 取不到任何选项"
+    return vals
+
+
+def violations(router_source: str) -> list[str]:
+    out: list[str] = []
+    cache: dict[str, set[str]] = {}
+    for e in REGISTRY:
+        allowed = cache.setdefault(e.prefix, backend_allowed(router_source, e.prefix))
+        missing = sorted(frontend_values(e) - allowed)
+        if missing:
+            out.append(f"{e.file}:{e.name}（{e.item_id}）不在 {e.prefix} 白名单: {missing}")
+    return out
+
+
+# ─── 用例 ────────────────────────────────────────────────────────────────────
+
+
+def test_conclusion_options_subset_of_backend_whitelist() -> None:
+    assert violations(ROUTER.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize("entry", REGISTRY, ids=lambda e: f"{e.item_id}")
+def test_mutation_drop_one_whitelist_value_turns_red(entry: Entry) -> None:
+    """进程内删掉白名单里该登记项的一个取值 ⇒ 守卫必须报出来（不碰磁盘）。"""
+    source = ROUTER.read_text(encoding="utf-8")
+    value = sorted(frontend_values(entry))[0]
+    allowed = backend_allowed(source, entry.prefix)
+    assert value in allowed
+    # 只删 prefix 分支里的那一处：定位分支起点后替换第一次出现
+    start = source.index(f'item.item_id.startswith("{entry.prefix}")')
+    head, tail = source[:start], source[start:]
+    mutated = head + tail.replace(f'"{value}",', "", 1)
+    assert value not in backend_allowed(mutated, entry.prefix)
+    assert any(entry.name in v for v in violations(mutated))
+
+
+def _scan_files() -> list[Path]:
+    files: list[Path] = []
+    for p in WP_SRC.rglob("*"):
+        if p.suffix not in (".ts", ".vue") or "__tests__" in p.parts:
+            continue
+        rel = p.relative_to(WP_SRC).as_posix()
+        if (
+            rel.startswith(("d1/", "d2/"))
+            or re.match(r"composables/(use)?[dD][12][A-Z]", rel)
+            or re.match(r"GtD[12][A-Z]", rel)
+        ):
+            files.append(p)
+    return files
+
+
+# 「item_id … conclusion: <非 null>」同一对象字面量（不跨花括号）
+_OBJ_WRITE = re.compile(r"item_id\s*:[^{}]{0,160}?\bconclusion\s*:\s*(?!null\b)[A-Za-z_'\"`]", re.S)
+# setLocal(id, <非 null>, …)——跳过函数定义本身
+_SETLOCAL_WRITE = re.compile(r"(?<!function )\bsetLocal\(\s*[^,()]+,\s*(?!null\b)[^,()\s]")
+
+
+def test_registry_covers_all_conclusion_writers() -> None:
+    registered = {e.writer_file for e in REGISTRY}
+    unregistered: list[str] = []
+    for p in _scan_files():
+        text = _strip_comments(p.read_text(encoding="utf-8"))
+        if not (_OBJ_WRITE.search(text) or _SETLOCAL_WRITE.search(text)):
+            continue
+        rel = p.relative_to(WP_SRC).as_posix()
+        if rel not in registered and rel not in SCAN_EXEMPT:
+            unregistered.append(rel)
+    assert unregistered == [], (
+        "这些文件把非 null 值写进 conclusion，但没在 REGISTRY 登记（或登记到 SCAN_EXEMPT 写明理由）: "
+        f"{unregistered}"
+    )
+
+
+def test_scan_detects_registered_writers() -> None:
+    """扫描器自检：登记表里的文件（除透传/字面量 setLocal 外）必须能被扫描命中，防扫描恒空假绿。"""
+    hits = set()
+    for p in _scan_files():
+        text = _strip_comments(p.read_text(encoding="utf-8"))
+        if _OBJ_WRITE.search(text) or _SETLOCAL_WRITE.search(text):
+            hits.add(p.relative_to(WP_SRC).as_posix())
+    assert {e.writer_file for e in REGISTRY} <= hits

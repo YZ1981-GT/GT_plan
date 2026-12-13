@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypedDict
 
 from app.services.formula_hub import linkage_d1 as m
 from app.services.formula_push.js_compat import js_json_number, js_number_to_string
@@ -303,36 +303,74 @@ def bad_debt_totals(responses: m.Responses) -> dict[str, float] | None:
     return {"priorAudited": mv["priorBalance"], "currentAudited": mv["endBalance"]}
 
 
-def provision_gap(responses: m.Responses) -> str | None:
-    """审定表坏账区（D1-4 明细行按票据种类求和）与 D1-4 合计对不上时的说明；对得上或没有 D1-4 返回 None。"""
+class CheckResult(TypedDict):
+    """一项勾稽的结构化结果（spec d1-formula-center-value-and-binding-closure R6.1）：进运行记录 ``detail.checks``。"""
+
+    check_id: str
+    ok: bool
+    diff: float  # 两侧之差，按分取整（JSONB 不落浮点尾数）；是否一致按未取整的差额判
+    message: str
+
+
+#: 勾稽标识（公式中心 ``CHECK_BINDINGS`` 按它对应元数据条目）
+CHECK_PROVISION_GAP = "d1.provision_gap"
+CHECK_PRIOR_ADJUSTMENT = "d1.prior_adjustment_not_rolled"
+CHECK_WRITEOFF = "d1.writeoff_d14_vs_d16"
+_TOL = 0.005
+
+
+def _check(check_id: str, diff: float, message: str) -> CheckResult:
+    return {"check_id": check_id, "ok": abs(diff) <= _TOL, "diff": round(diff, 2), "message": message}
+
+
+def _provision_gap_check(responses: m.Responses) -> CheckResult | None:
+    """审定表坏账区（D1-4 明细行按票据种类求和）vs D1-4 坏账准备合计；没有 D1-4 返回 None（无从比较）。
+
+    差额 = 审定表坏账准备合计 − D1-4 坏账准备合计（``provisionTotal`` vs :func:`bad_debt_totals`），先比期末审定、
+    期末一致再比期初审定，取第一个对不上的一侧；两侧都一致时取期末一侧的差额。
+    """
     d14 = bad_debt_totals(responses)
     if d14 is None:
         return None
     adj = adjudication_totals(responses)["provisionTotal"]
     for col, label in (("currentAudited", "期末"), ("priorAudited", "期初")):
-        if abs(adj[col] - d14[col]) > 0.005:
+        if abs(adj[col] - d14[col]) > _TOL:
             unknown = m.derive_note_type_rows(responses)["unclassified"]
             why = (f"D1-4 有 {unknown['count']} 行明细没有票据种类（{'、'.join(unknown['labels'])}），未计入按票据种类小计"
                    if unknown["count"] else "审定表坏账准备被人工改过")
-            return f"审定表坏账准备{label} {adj[col]:,.2f} 与 D1-4 坏账准备合计 {d14[col]:,.2f} 不一致（{why}）"
-    return None
+            return _check(CHECK_PROVISION_GAP, adj[col] - d14[col],
+                          f"审定表坏账准备{label} {adj[col]:,.2f} 与 D1-4 坏账准备合计 {d14[col]:,.2f} 不一致（{why}）")
+    return _check(CHECK_PROVISION_GAP, adj["currentAudited"] - d14["currentAudited"],
+                  "审定表坏账准备期末、期初与 D1-4 坏账准备合计一致")
 
 
-def disclosure_warnings(responses: m.Responses) -> list[str]:
-    """披露子表取数时口径上需要人核对的地方（不阻断推送）。"""
-    out = [gap] if (gap := provision_gap(responses)) else []
+def provision_gap(responses: m.Responses) -> str | None:
+    """审定表坏账区（D1-4 明细行按票据种类求和）与 D1-4 合计对不上时的说明；对得上或没有 D1-4 返回 None。"""
+    c = _provision_gap_check(responses)
+    return c["message"] if c is not None and not c["ok"] else None
+
+
+def disclosure_checks(responses: m.Responses) -> list[CheckResult]:
+    """披露子表取数时的勾稽（结构化）；两侧缺一无从比较的项不产出。:func:`disclosure_warnings` 由它派生。"""
+    out = [c] if (c := _provision_gap_check(responses)) is not None else []
     individual, portfolio = _bad_debt_rows(responses)
     rows = individual + portfolio
-    prior_adj = sum(m._n(r.get("priorAje")) + m._n(r.get("priorRje")) for r in rows)
-    if abs(prior_adj) > 0.005:
-        out.append(f"D1-4 期初调整合计 {prior_adj:,.2f} 不滚入期末，坏账准备变动表把它并入「其他」，请核对")
+    if rows:
+        prior_adj = sum(m._n(r.get("priorAje")) + m._n(r.get("priorRje")) for r in rows)
+        out.append(_check(CHECK_PRIOR_ADJUSTMENT, prior_adj,
+                          f"D1-4 期初调整合计 {prior_adj:,.2f} 不滚入期末，坏账准备变动表把它并入「其他」，请核对"))
     d16 = _rows(responses, WRITEOFF_KEY)
     if rows and d16:
         d14_wo, d16_wo = (sum(m._n(r.get("currentWriteOff")) for r in rows),
                           sum(m._n(r.get("writeoffAmount")) for r in d16))
-        if abs(d14_wo - d16_wo) > 0.005:
-            out.append(f"D1-4 本期核销 {d14_wo:,.2f} 与 D1-16 核销区合计 {d16_wo:,.2f} 不一致（披露核销金额取 D1-4）")
+        out.append(_check(CHECK_WRITEOFF, d16_wo - d14_wo,  # 与元数据 d1-16.writeoff-diff「本表 − D1-4」同向
+                          f"D1-4 本期核销 {d14_wo:,.2f} 与 D1-16 核销区合计 {d16_wo:,.2f} 不一致（披露核销金额取 D1-4）"))
     return out
+
+
+def disclosure_warnings(responses: m.Responses) -> list[str]:
+    """披露子表取数时口径上需要人核对的地方（不阻断推送）：:func:`disclosure_checks` 中对不上的说明。"""
+    return [c["message"] for c in disclosure_checks(responses) if not c["ok"]]
 
 
 def _class(responses, variant, period: str):

@@ -93,6 +93,7 @@ const {
   writeoffDiff,
   reversalExceedsProvision,
   writeoffExceedsProvision,
+  writeoffProvisionJudgement,
   missingReversalFields,
   missingWriteoffFields,
   auditNote,
@@ -196,7 +197,8 @@ function buildWriteoffContext(): string {
   lines.push(`核销金额合计: ${writeoffTotalC.value}`)
   lines.push(`与D1-4转回差异: ${reversalDiff.value !== null ? reversalDiff.value : '未加载'}`)
   lines.push(`与D1-4核销差异: ${writeoffDiff.value !== null ? writeoffDiff.value : '未加载'}`)
-  lines.push(`核销是否超计提: ${writeoffExceedsProvision.value ? '是' : '否'}`)
+  const judgement = writeoffProvisionJudgement.value
+  lines.push(`核销是否超计提: ${judgement.status === 'exceeds' ? '是' : judgement.status === 'ok' ? '否' : '未判定'}`)
 
   // 检查是否有E>F异常行
   const exceedsRows = reversalRows.value.filter(r => r.reversalAmount > 0 && r.reversalAmount > r.priorProvisionAmount)
@@ -867,6 +869,13 @@ const GUIDANCE_TEXTS = [
         <div v-if="writeoffExceedsProvision" class="ecl-warning">
           ⚠️ 核销金额超过本期计提总额，请关注坏账准备充足性
         </div>
+        <div
+          v-else-if="writeoffTotalC > 0 && writeoffProvisionJudgement.status === 'undetermined'"
+          class="ecl-undetermined"
+          data-testid="d1-16-writeoff-undetermined"
+        >
+          ℹ️ {{ writeoffProvisionJudgement.reason }}
+        </div>
       </section>
 
       <el-divider />
@@ -1181,6 +1190,16 @@ const GUIDANCE_TEXTS = [
 .ecl-warning {
   color: #e6a23c;
   background: #fdf6ec;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 8px;
+  font-size: var(--wp-font-size, 13px);
+}
+
+/* 核销超计提未判定（缺对比基准） */
+.ecl-undetermined {
+  color: #606266;
+  background: #f4f4f5;
   padding: 8px 12px;
   border-radius: 4px;
   margin-top: 8px;

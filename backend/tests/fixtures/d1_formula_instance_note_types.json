@@ -1,0 +1,288 @@
+{
+  "_comment": "临时 vitest 调 d1AdjudicationModel 真函数（readD1Categories / deriveD1NoteTypeRows / d1CategorySlug）生成；pytest tests/formula_hub/test_d1_formula_instance.py 断言实例展开的种类事实与之逐值相等",
+  "cases": [
+    {
+      "name": "no_detail",
+      "responses": {},
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          }
+        ],
+        "unclassified": {
+          "count": 0,
+          "labels": []
+        },
+        "hasDetail": false
+      }
+    },
+    {
+      "name": "new_type_from_d1_2",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"priorUnadjusted\":100,\"currentIncrease\":50},{\"rowId\":\"fixed-commercial\",\"category\":\"商业承兑汇票\",\"priorUnadjusted\":0},{\"rowId\":\"fixed-finance\",\"category\":\"财务公司承兑汇票\",\"priorUnadjusted\":0},{\"rowId\":\"dynamic-lc1\",\"category\":\"信用证\",\"priorUnadjusted\":30},{\"rowId\":\"dynamic-sc\",\"category\":\"供应链票据\",\"currentIncrease\":8}]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"p1\",\"label\":\"银行承兑汇票组合\",\"priorUnadjusted\":1,\"currentProvision\":2},{\"rowId\":\"p2\",\"label\":\"应收甲公司\",\"noteType\":\"信用证\",\"currentProvision\":3},{\"rowId\":\"p3\",\"label\":\"应收乙公司\",\"currentProvision\":4}]",
+          "conclusion": null
+        },
+        "D1-bd-individual-rows": {
+          "remark": "[{\"rowId\":\"i1\",\"label\":\"按单项计提\",\"priorUnadjusted\":0}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          },
+          {
+            "slug": "c-lc1",
+            "label": "信用证"
+          },
+          {
+            "slug": "c-sc",
+            "label": "供应链票据"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          },
+          {
+            "slug": "c-lc1",
+            "rowId": "dynamic-lc1",
+            "noteType": "信用证"
+          }
+        ],
+        "unclassified": {
+          "count": 1,
+          "labels": [
+            "应收乙公司"
+          ]
+        },
+        "hasDetail": true
+      }
+    },
+    {
+      "name": "finance_preset_with_amount",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"priorUnadjusted\":10},{\"rowId\":\"fixed-finance\",\"category\":\"财务公司承兑汇票\",\"priorUnadjusted\":20}]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"p1\",\"label\":\"财务公司承兑汇票组合\",\"currentProvision\":1}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          },
+          {
+            "slug": "c-finance",
+            "label": "财务公司承兑汇票"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          },
+          {
+            "slug": "c-finance",
+            "rowId": "fixed-finance",
+            "noteType": "财务公司承兑汇票"
+          }
+        ],
+        "unclassified": {
+          "count": 0,
+          "labels": []
+        },
+        "hasDetail": true
+      }
+    },
+    {
+      "name": "single_category_infers_type",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"priorUnadjusted\":100}]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"p1\",\"label\":\"按组合计提\",\"priorUnadjusted\":4,\"currentProvision\":2}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          }
+        ],
+        "unclassified": {
+          "count": 0,
+          "labels": []
+        },
+        "hasDetail": true
+      }
+    },
+    {
+      "name": "explicit_unknown_type_unclassified",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"priorUnadjusted\":100},{\"rowId\":\"fixed-commercial\",\"category\":\"商业承兑汇票\",\"priorUnadjusted\":5}]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"p9\",\"label\":\"银行承兑汇票组合\",\"noteType\":\"供应链票据\",\"priorUnadjusted\":6},{\"rowId\":\"p8\",\"label\":\"\",\"currentProvision\":1}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          }
+        ],
+        "unclassified": {
+          "count": 2,
+          "labels": [
+            "银行承兑汇票组合",
+            "未命名行"
+          ]
+        },
+        "hasDetail": true
+      }
+    },
+    {
+      "name": "dirty_rows",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"x\",\"priorUnadjusted\":\"1,000.50\"},{\"rowId\":\"\",\"category\":\"商业承兑\",\"priorUnadjusted\":\"3\"},{\"rowId\":\"dynamic-中文\",\"category\":\"中文\",\"priorUnadjusted\":9},{\"rowId\":\"dynamic-a b\",\"category\":\"空格\",\"priorUnadjusted\":1},null,7]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"x\",\"label\":\"空格\",\"noteType\":\" 空格 \",\"currentProvision\":\"2\"}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票"
+          },
+          {
+            "slug": "c-ab",
+            "label": "空格"
+          }
+        ],
+        "d14Rows": [
+          {
+            "slug": "bank",
+            "rowId": "fixed-bank",
+            "noteType": "银行承兑汇票小计"
+          },
+          {
+            "slug": "commercial",
+            "rowId": "fixed-commercial",
+            "noteType": "商业承兑汇票小计"
+          },
+          {
+            "slug": "c-ab",
+            "rowId": "dynamic-a b",
+            "noteType": "空格"
+          }
+        ],
+        "unclassified": {
+          "count": 0,
+          "labels": []
+        },
+        "hasDetail": true
+      }
+    }
+  ]
+}

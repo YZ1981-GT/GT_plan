@@ -18,8 +18,6 @@ surface 到公式管理中心，让每张 sheet 都能体现其取数逻辑。
 """
 from __future__ import annotations
 
-from app.routers.wp_surfaced_d1 import D1_CATALOG
-
 SheetFormula = tuple[str, str, str, str, str]  # (项目名, 公式, 分类, 说明, 来源)
 
 CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
@@ -157,7 +155,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "调整分录借贷平衡（checkBalance，|借−贷|<0.01 → 平衡；不平衡只提示不阻断）", "useD5Adjustment"),
             ("已审批调整带入明细", "已审批 1124 调整按往来单位带入 D5-2 明细的期末账项/重分类调整，审定表随明细聚合", "取数",
              "后端统一刷新时带入（d5_linkage_parts，aje→endAje / rje→endRje，台账 D5-adj-central-applied）；"
-             "原「从 D5-3 汇总 adjustmentTotals 回写 D5-1」已删——D5-3 只是人工汇总记录，再计会与明细带入双计",
+             "原「从 D5-3 调整汇总回写 D5-1」的前端逻辑已删——D5-3 只是人工汇总记录，再计会与明细带入双计",
              "formula_hub/d5_linkage_parts"),
         ],
         # D5-4 公允价值测算
@@ -206,7 +204,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("坏账准备从 D6-3 聚合", "按分类 SUM(D6-3 期末审定/期初审定)", "取数",
              "坏账区块取数（impairmentAggregation）", "useD6CrossSheet"),
             ("已审批调整带入明细", "1141 调整按客户带入 D6-2 / 1142·1231-05 按项目带入 D6-3 的 AJE/RJE 列", "取数",
-             "统一刷新时由后端带入明细行（d6_linkage_parts），审定表随明细聚合；原「从 D6-4 汇总 adjustmentTotals」已删——D6-4 只是汇总，再计会重复",
+             "统一刷新时由后端带入明细行（d6_linkage_parts），审定表随明细聚合；原「从 D6-4 调整汇总回写」的前端逻辑已删——D6-4 只是汇总，再计会重复",
              "formula_hub/d6_linkage_parts"),
             ("净值交叉验证", "净值合计 − (原值合计 − 坏账合计)", "logic_check",
              "三区块勾稽（netValueValidation，容差 0.01）", "useD6CrossSheet"),
@@ -305,15 +303,17 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "按性质区块合计（审定表 composable 内联扣减）", "useD7Adjudication"),
             ("变动额", "期末审定 − 期初审定", "计算",
              "本期变动额（calcChangeAmount）", "useD7FormulaEngine"),
-            ("变动率", "(期末审定 − 期初审定) ÷ 期初审定", "计算",
-             "期初=0 特殊处理（calcChangeRate）；|变动率|>30% 高亮（isChangeRateExceeding）",
-             "useD7FormulaEngine"),
+            ("变动率", "期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定", "计算",
+             "模板 D7-1 K 列口径（calcTemplateChangeRate）；|变动率|>30% 高亮（isChangeRateExceeding）",
+             "templateChangeRate"),
             ("按性质从 D7-2 聚合", "按款项性质 SUM(D7-2 期末审定/期初审定)", "取数",
              "按性质分类区块取数（aggregateByNature / natureAggregation）", "useD7CrossSheet"),
             ("按账龄从 D7-2 聚合", "按项目账龄段 SUM(D7-2 审定账龄)", "取数",
              "按账龄分类区块取数（aggregateAgingByKeys，segment-driven）", "useD7CrossSheet"),
-            ("调整按性质/账龄双分组", "D7-3 调整分录按性质与账龄段双分组累加 AJE/RJE", "取数",
-             "调整数派生（adjustmentTotals 对象的 nature/aging 属性）", "useD7CrossSheet"),
+            ("调整取自 D7-2 明细", "各性质 / 账龄区块的 AJE / RJE = 同组 D7-2 明细行 AJE / RJE 之和", "取数",
+             "已审批 2205 调整由后端统一刷新带入 D7-2 明细（linkage_d7），审定表随明细聚合；"
+             "原「D7-3 调整汇总按借贷方向双分组回写」已删——把借贷方向当成调整类型，且与明细带入双计",
+             "formula_hub/linkage_d7"),
             ("试算平衡表数核对", "按账龄合计 − 试算平衡表数(2205)", "logic_check",
              "审定合计与 TB 合同负债(2205)核对（trialBalanceDiff）", "useD7Adjudication"),
             ("性质合计 ↔ 账龄合计交叉验证", "按性质合计 − 按账龄合计", "logic_check",
@@ -329,14 +329,14 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
         # D7-3 调整分录
         "D7-3": [
             ("借贷平衡校验", "Σ 借方金额 = Σ 贷方金额", "logic_check",
-             "调整分录借贷平衡", "D7-3 调整分录"),
-            ("按性质/账龄双分组回写", "借方>0→AJE / 否则贷方→RJE，按性质与账龄段双分组", "取数",
-             "回写 D7-1 审定表（adjustmentTotals）", "useD7CrossSheet"),
+             "调整分录借贷平衡（只汇总，不再回写 D7-1）", "D7-3 调整分录"),
         ],
         # D7-4 分析
         "D7-4": [
             ("Top10 债务人排序", "按期末审定金额降序取前 10", "计算",
              "Top N 排序（topNByField）", "useD7FormulaEngine"),
+            ("变动率", "期初=0 且 期末=0 → 空；期初=0 → 'N/A'；其他 → (期末 − 期初) ÷ 期初", "计算",
+             "分析表逐行变动率（calcChangeRate）", "useD7Analysis"),
         ],
         # D7-5 账龄1年以上检查
         "D7-5": [
@@ -386,8 +386,7 @@ D2_NO_COMPUTATION_SHEETS: dict[str, str] = {
 # 与另一张表共用同一组条目的表（守卫按此认定覆盖）
 D2_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}
 
-# D1 目录在独立模块维护（spec d1-formula-management-and-save-integrity-closure）
-CATALOG["D1"] = D1_CATALOG
+# D1 不在本目录：公式中心读元数据生成物 formula_meta/d1.json（spec d1-formula-center-instance-driven 任务 9）
 
 #: D3 里没有数值计算的表 → 理由（守卫 test_d3_surfaced_catalog_parity 会证伪：
 #: 其页面闭包不得引用 D3 共享计算模块的导出函数）

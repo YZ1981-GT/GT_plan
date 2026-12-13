@@ -585,6 +585,14 @@ export function useD1SamplingVouching(options: UseD1SamplingVouchingOptions) {
   /**
    * G32: 核查笔数 — COUNT rows where ANY of existenceCheck/accuracyCheck/appropriatenessCheck
    * is non-empty and not '不适用'
+   *
+   * @formula 存在性、准确性、记录恰当性任一已填且 ≠ 不适用 的行数 / Σ 金额
+   * @name 已核对笔数 / 金额
+   * @category 计算
+   * @sheet D1-13
+   * @id d1-13.checked
+   * @order 10
+   * @source （checkedCount，checkedAmountTotal）
    */
   const checkedCount: ComputedRef<number> = computed(() => {
     return vouchingRows.value.filter((row) => {
@@ -650,7 +658,17 @@ export function useD1SamplingVouching(options: UseD1SamplingVouchingOptions) {
     ]
   })
 
-  /** 任一例外占比 > tolerableErrorRate */
+  /**
+   * 任一例外占比 > tolerableErrorRate
+   *
+   * @formula 任一例外占比 > 可容忍误差率
+   * @name 超可容忍误差
+   * @category logic_check
+   * @sheet D1-13
+   * @id d1-13.exceeds-tolerance
+   * @order 30
+   * @source （hasExceedingException）
+   */
   const hasExceedingException: ComputedRef<boolean> = computed(() => {
     return exceptionSummary.value.some((row) => row.rate > tolerableErrorRate.value)
   })

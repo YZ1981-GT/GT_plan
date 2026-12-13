@@ -113,9 +113,9 @@ _E1_SHEET_FORMULAS: dict[str, list[tuple[str, str, str, str, str]]] = {
     # E1-6 银行存款余额调节表
     "E1-6": [
         ("调节后企业余额", "账面余额 + 银行已收企业未收 − 银行已付企业未付", "计算",
-         "企业账面侧调节（calcReconciled）", "E1-6 余额调节表"),
+         "企业账面侧调节；未达项按明细逐笔求和（useE1Reconciliation.recalcRow）", "E1-6 余额调节表"),
         ("调节后银行余额", "对账单余额 + 企业已收银行未收 − 企业已付银行未付", "计算",
-         "银行对账单侧调节（calcReconciled）", "E1-6 余额调节表"),
+         "银行对账单侧调节；未达项按明细逐笔求和（useE1Reconciliation.recalcRow）", "E1-6 余额调节表"),
         ("调节差异", "调节后企业余额 − 调节后银行余额", "logic_check",
          "两侧调节后余额应相等，差异≠0（容差 0.005）须查明", "E1-6 余额调节表"),
         ("对账单余额核对", "E1-6 对账单余额 ↔ E1-3 同账号对账单余额", "logic_check",
@@ -123,12 +123,13 @@ _E1_SHEET_FORMULAS: dict[str, list[tuple[str, str, str, str, str]]] = {
     ],
     # E1-7 库存现金（人民币）盘点表
     "E1-7": [
-        ("盘点差异", "实盘数 − 账面余额", "计算",
-         "库存现金盘点差异（calcCountDiff），差异≠0 盘盈/盘亏须说明原因", "E1-7 库存现金盘点表"),
+        ("盘点差异", "实盘数 − 应存数；应存数 = 报表日账面余额 + 累计收入 − 累计支出 + 收款凭证未入账 − 付款凭证未入账"
+         " + 未填凭证收入 − 未填凭证支出", "计算",
+         "倒轧到盘点日的应存数与实盘数比较（calcCountDiff）；差异≠0 盘盈/盘亏须说明原因", "E1-7 库存现金盘点表"),
     ],
     # E1-8 库存现金（外币）盘点表
     "E1-8": [
-        ("盘点差异（原币）", "实盘数（原币） − 账面余额（原币）", "计算",
+        ("盘点差异（原币）", "实盘数 − 应存数（倒轧口径同 E1-7）", "计算",
          "外币现金盘点差异（calcCountDiff）", "E1-8 外币现金盘点表"),
         ("折人民币", "盘点金额（原币） × 汇率", "计算",
          "外币盘点金额折算人民币（calcFxConvert）", "E1-8 外币现金盘点表"),
@@ -199,13 +200,11 @@ _E1_SHEET_FORMULAS: dict[str, list[tuple[str, str, str, str, str]]] = {
          "其他货币资金收支截止测试跨期判定（determineCutoff），跨期行高亮", "E1-22 其他货币资金截止测试"),
     ],
     # E1-23 收支检查情况表
+    # 🔴 2026-12-13 守卫抓出：原三条（借 / 贷方检查比例、账证核对 suggestAbnormal）描述的是 useE1LargeCheck，
+    #   但 E1-23 页面实际用通用表 useE1IpoSpecial（凭证级逐笔录入，「是否异常」手工勾选），页面上没有这些计算。
     "E1-23": [
-        ("借方检查比例", "借方检查金额合计 ÷ 账面借方发生额", "计算",
-         "收入方向抽查覆盖率", "E1-23 收支检查表"),
-        ("贷方检查比例", "贷方检查金额合计 ÷ 账面贷方发生额", "计算",
-         "支出方向抽查覆盖率", "E1-23 收支检查表"),
-        ("账证金额核对", "账面金额 ↔ 收/付款单据金额", "logic_check",
-         "账面金额与外部单据金额不符时标记异常（suggestAbnormal）", "E1-23 收支检查表"),
+        ("本页无独立数值计算", "凭证级收支明细逐笔录入（方向 / 所属科目 / 金额 / 单据核对 / 是否异常手工勾选）", "无计算",
+         "样本由凭证抽样引擎抽取并回填；检查比例、异常判定都不在本页计算", "E1-23 收支检查表"),
     ],
 }
 
@@ -615,6 +614,9 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
     out: list[dict] = []
     if base in surfaced_presets.I_CYCLE_BASES:  # I 类当前页预设（只读）；静态公式目录照常在下面给出
         out.extend(surfaced_presets.i_cycle_preset_rows(base, _unsupported_function_detail))
+    if base == "D1":  # D1 读元数据生成物（手写目录已退役）：开关开 = 底稿实例清单，关 = 元数据原样
+        from app.services.formula_hub.d1_formula_instance import surfaced_for_wp
+        return out + await surfaced_for_wp(db, wp, instance=settings.D1_INSTANCE_CATALOG_ENABLED)
     if base == "E1":
         # 1) TB 核对合计（科目集来自报表规则映射 BS-002，项目级可覆盖）→ 归属审定表 E1-1
         try:
@@ -717,16 +719,12 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
             logger.warning("E1 surfaced 叶子提取失败 wp=%s: %s", wp.id, e)
     else:
         # 其他循环（D/F/G/H…）：静态公式目录，与各循环 FormulaEngine/Adjudication/CrossSheet 同源（不臆造）。
-        # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），
-        # 替换 CYCLE_SHEET_FORMULAS 中 F2-1 的静态条目（其余 F2 sheet 仍用静态）。
+        # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），替换静态目录 F2-1 条目（其余 sheet 仍静态）。
         if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
             from app.services.f2_extraction.surface import build_f2_surfaced_formulas
-            f2_dynamic = await build_f2_surfaced_formulas(db, wp)
-            out.extend(f2_dynamic)
+            out.extend(await build_f2_surfaced_formulas(db, wp))
             # 静态目录中排除 F2-1（已由动态条目替代），其余 sheet 保持原静态
-            catalog = _CYCLE_SHEET_FORMULAS.get(base)
-            if catalog:
-                catalog = {sc: entries for sc, entries in catalog.items() if sc != "F2-1"}
+            catalog = {sc: entries for sc, entries in (_CYCLE_SHEET_FORMULAS.get(base) or {}).items() if sc != "F2-1"}
         else:
             catalog = _CYCLE_SHEET_FORMULAS.get(base)
         if catalog:

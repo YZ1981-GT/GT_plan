@@ -1,0 +1,164 @@
+"""D1 公式中心多段 / 逐行当前值（spec d1-formula-center-value-and-binding-closure 任务 7.1，R4.1~R4.4、R12.1）。
+
+- ``attach_values`` 三种形状：single 同现状、parts 段名与 null 段、rows 行数与键前缀；只用已有记录；
+- ``build_entries`` 接上后 parts / rows 字段按 design Data Models 出现，single 不变；
+- ``_read_wp_values``：一条前缀查询（domain='wp'、参数化 LIKE），读取失败 ⇒ 空映射 + warning。
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import uuid
+from contextlib import asynccontextmanager
+
+from app.services.formula_hub import d1_formula_instance as fi
+from app.services.formula_hub import d1_formula_values as fv
+
+WP = "11111111-2222-3333-4444-555555555555"
+META = fi.load_meta()
+ALL_SHEETS = frozenset({"directory", "D1", "D1A", *(f"D1-{i}" for i in range(1, 17)), "附注上市", "附注国企"})
+
+
+def _k(item: str, row: str, field: str) -> str:
+    return f"wp:{WP}:{item}:{row}:{field}"
+
+
+def _attach(meta_id: str, values: dict, instance_key: str | None = None, name: str = "") -> dict:
+    return fv.attach_values({"row_name": name}, meta_id, WP, instance_key, values)
+
+
+# ── single ──────────────────────────────────────────────────────────────────────
+
+
+def test_single_attaches_value_and_key():
+    key = _k("D1-pledge-rows", "_aggregate", "pledgeRatio")
+    assert _attach("d1-12.pledge-ratio", {key: 0.6}) == {"row_name": "", "value_key": key, "current_value": 0.6}
+    assert _attach("d1-12.pledge-ratio", {}) == {"row_name": ""}
+
+
+def test_single_template_needs_real_instance_key():
+    key = _k("D1-adj-rows", "gross-bank", "current-unadj")
+    assert _attach("d1-1.gross-from-d1-2", {key: 5}, "bank")["current_value"] == 5
+    assert "current_value" not in _attach("d1-1.gross-from-d1-2", {key: 5}, fv.UNCLASSIFIED_KEY)
+    assert "current_value" not in _attach("d1-1.gross-from-d1-2", {key: 5}, None)
+
+
+# ── parts ───────────────────────────────────────────────────────────────────────
+
+
+def test_parts_label_from_name_and_null_segment():
+    debit = _k("D1-entry-rows", "_aggregate", "debitTotal")
+    credit = _k("D1-entry-rows", "_aggregate", "creditTotal")
+    out = _attach("d1-5.debit-credit-total", {debit: 150000.0}, name="借方合计 / 贷方合计")
+    assert out["current_values"] == [
+        {"label": "借方合计", "value": 150000.0, "value_key": debit},
+        {"label": "贷方合计", "value": None, "value_key": credit},
+    ]
+    assert "current_value" not in out and "value_key" not in out
+
+
+def test_parts_label_override_and_none_recorded():
+    rates = {f: _k("D1-sampling-vouching-rows", "_aggregate", f"{f}ExceptionRate")
+             for f in ("existence", "accuracy", "appropriateness")}
+    out = _attach("d1-13.exception-rate", {rates["accuracy"]: 0.1667}, name="例外占比")
+    assert [(p["label"], p["value"]) for p in out["current_values"]] == [
+        ("存在性", None), ("准确性", 0.1667), ("记录恰当性", None)]
+    assert "current_values" not in _attach("d1-13.exception-rate", {}, name="例外占比")
+
+
+# ── rows ────────────────────────────────────────────────────────────────────────
+
+
+def test_rows_count_distinct_rows_of_bound_fields():
+    values = {
+        _k("D1-ecl-individual-rows", "r1", "shouldProvision"): 1,
+        _k("D1-ecl-individual-rows", "r1", "difference"): 2,       # 同行另一字段：不重复计数
+        _k("D1-ecl-portfolio-rows", "p1", "shouldProvision"): 3,
+        _k("D1-ecl-portfolio-rows", "p2", "otherField"): 4,         # 未绑定字段：不计
+        _k("D1-ecl-portfolio-rows", "_aggregate", "shouldProvision"): 5,  # 聚合行：不计
+        f"wp:{uuid.uuid4()}:D1-ecl-portfolio-rows:p9:shouldProvision": 6,  # 别的底稿：不计
+    }
+    out = _attach("d1-15.should-provision", values)
+    assert out["value_summary"] == {
+        "count": 2,
+        "value_key_prefixes": [f"wp:{WP}:D1-ecl-individual-rows:", f"wp:{WP}:D1-ecl-portfolio-rows:"],
+    }
+    assert "current_value" not in out and "value_key" not in out
+
+
+def test_rows_zero_count_omits_summary():
+    assert "value_summary" not in _attach("d1-9.discount-days", {_k("D1-interest-rows", "i1", "difference"): 1})
+    assert _attach("d1-9.discount-days", {}) == {"row_name": ""}
+
+
+def test_unbound_meta_untouched():
+    assert _attach("d1-2.current-unadjusted", {_k("D1-cat-rows", "x", "row"): 1}) == {"row_name": ""}
+
+
+# ── build_entries 接线 ─────────────────────────────────────────────────────────
+
+
+def test_build_entries_attaches_parts_and_rows():
+    values = {
+        _k("D1-pledge-rows", "_aggregate", "noteAmountTotal"): 2000000.0,
+        _k("D1-memo-rows", "m1", "beginningBalance"): 10.0,
+        _k("D1-memo-rows", "m2", "beginningBalance"): 0,
+        _k("D1-pledge-rows", "_aggregate", "pledgeRatio"): 0.6,
+    }
+    snap = fi.InstanceSnapshot(wp_id=WP, sheets=ALL_SHEETS, values=values, **fi.note_type_facts({}))
+    out = {e["id"]: e for e in fi.build_entries(META, snap, sheet_codes_of=lambda t: [t])}
+    totals = out["D1:D1-12:d1-12.totals"]
+    assert [p["label"] for p in totals["current_values"]] == ["票据金额合计", "质押金额合计"]
+    assert [p["value"] for p in totals["current_values"]] == [2000000.0, None]
+    assert out["D1:D1-7:d1-7.opening-balance"]["value_summary"]["count"] == 2
+    assert out["D1:D1-12:d1-12.pledge-ratio"]["current_value"] == 0.6
+    with_new = {i for i, e in out.items() if "current_values" in e or "value_summary" in e}
+    assert with_new == {"D1:D1-12:d1-12.totals", "D1:D1-7:d1-7.opening-balance"}
+
+
+# ── 读库 ────────────────────────────────────────────────────────────────────────
+
+
+class _Rows:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def all(self):
+        return self._rows
+
+
+class _Db:
+    def __init__(self, rows=(), fail=False):
+        self.rows, self.fail, self.statements = list(rows), fail, []
+
+    @asynccontextmanager
+    async def begin_nested(self):
+        yield
+
+    async def execute(self, stmt):
+        self.statements.append(stmt)
+        if self.fail:
+            raise RuntimeError("连接中断")
+        return _Rows(self.rows)
+
+
+def test_read_wp_values_single_prefix_query():
+    from sqlalchemy.dialects import postgresql
+
+    db = _Db([(_k("D1-memo-rows", "m1", "beginningBalance"), 10)])
+    pid = uuid.uuid4()
+    out = asyncio.run(fi._read_wp_values(db, pid, 2025, WP))
+    assert out == {_k("D1-memo-rows", "m1", "beginningBalance"): 10}
+    assert len(db.statements) == 1
+    compiled = db.statements[0].compile(dialect=postgresql.dialect())
+    sql = str(compiled)
+    assert "formula_value_provenance.value_key LIKE" in sql and "domain" in sql
+    assert f"wp:{WP}:" in compiled.params.values() and "wp" in compiled.params.values()
+    assert f"wp:{WP}:" not in sql  # 参数化，不拼进 SQL 文本
+
+
+def test_read_wp_values_failure_returns_empty_with_warning(caplog):
+    with caplog.at_level(logging.WARNING, logger=fi.__name__):
+        assert asyncio.run(fi._read_wp_values(_Db(fail=True), uuid.uuid4(), 2025, WP)) == {}
+    assert "值来源读取失败" in caplog.text
+    assert asyncio.run(fi._read_wp_values(_Db(), uuid.uuid4(), None, WP)) == {}
