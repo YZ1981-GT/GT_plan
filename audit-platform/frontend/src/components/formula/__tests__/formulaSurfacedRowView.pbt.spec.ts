@@ -15,6 +15,7 @@ import fc from 'fast-check'
 import { fmtAmount } from '@/utils/formatters'
 import {
   surfacedValueText,
+  surfacedValueTitle,
   surfacedCheckBadge,
   surfacedRealtimeHint,
   surfacedDegradedTag,
@@ -31,14 +32,17 @@ type ValueTextFn = (row: SurfacedRow, results?: FormulaResults | null) => string
 // ── 生成器：各可选字段存在 / 缺失 / 空值 ─────────────────────────────
 const recordedValue = fc.oneof(
   fc.integer({ min: -1_000_000, max: 1_000_000 }),
-  fc.constantFrom(0, 12.345, '88.5', '非数值文本'),
+  fc.constantFrom(0, 1, 0.0801, 12.345, '88.5', '非数值文本', true, false),
 )
+
+const unitArb = fc.constantFrom('ratio', 'bool', null)
 
 const partArb = fc.record(
   {
     label: fc.constantFrom('期末', '期初', null),
     value: fc.oneof(recordedValue, fc.constantFrom(null, '')),
     value_key: fc.constantFrom('wp:x:D1-adj:a', 'wp:x:D1-adj:b', null),
+    unit: unitArb,
   },
   { requiredKeys: [] },
 )
@@ -50,6 +54,7 @@ const rowArb: fc.Arbitrary<SurfacedRow> = fc.record(
     formula_category: fc.constantFrom('logic_check', 'calculation', 'validation', null),
     current_value: fc.oneof(recordedValue, fc.constantFrom(null, '')),
     value_key: fc.constantFrom('wp:x:D1-adj:total', null),
+    value_unit: unitArb,
     current_values: fc.oneof(
       fc.constant(null),
       fc.array(fc.oneof(partArb, fc.constant(null as never)), { maxLength: 3 }),
@@ -95,9 +100,12 @@ const resultsArb = fc.oneof(
 // ── 参考判定（独立实现） ─────────────────────────────────────────────
 const blank = (v: unknown) => v === undefined || v === null || v === ''
 
-function refRecorded(v: unknown): string {
+function refRecorded(v: unknown, unit?: string | null): string {
   const n = Number(v)
-  return Number.isFinite(n) ? fmtAmount(n, 2, true) : String(v)
+  if (unit === 'bool' && (v === true || v === false || n === 1 || n === 0)) return v === true || n === 1 ? '是' : '否'
+  if (!Number.isFinite(n)) return String(v)
+  if (unit === 'ratio') return `${Math.abs(n * 100) < 0.005 ? '0.00' : (n * 100).toFixed(2)}%`
+  return fmtAmount(n, 2, true)
 }
 
 function refValueText(row: SurfacedRow, results: FormulaResults | null): string | null {
@@ -105,9 +113,9 @@ function refValueText(row: SurfacedRow, results: FormulaResults | null): string 
   const entry = results ? results[key] : undefined
   const rv = entry ? entry.value : undefined
   if (typeof rv === 'number') return fmtAmount(rv)
-  if (!blank(row.current_value)) return refRecorded(row.current_value)
+  if (!blank(row.current_value)) return refRecorded(row.current_value, row.value_unit)
   const parts = (Array.isArray(row.current_values) ? row.current_values : []).filter(p => p !== null && typeof p === 'object')
-  if (parts.length > 0) return parts.map(p => (blank(p.value) ? '—' : refRecorded(p.value))).join(' / ')
+  if (parts.length > 0) return parts.map(p => (blank(p.value) ? '—' : refRecorded(p.value, p.unit))).join(' / ')
   const count = row.value_summary ? row.value_summary.count : undefined
   if (typeof count === 'number' && count >= 1) return `${count} 行`
   return null
@@ -184,6 +192,16 @@ describe('formulaSurfacedRowView 性质测试', () => {
   it('变异：执行结果优先级放到 current_value 之后 ⇒ 判定打红', () => {
     expect(() => checkValueText(mutantValueText, [CONFLICT_EXAMPLE])).toThrow()
   })
+
+  it('变异：忽略显示单位（比率 / 判定按金额显示）⇒ 判定打红', () => {
+    const ignoreUnit: ValueTextFn = (row, results) => surfacedValueText({
+      ...row, value_unit: null,
+      current_values: Array.isArray(row.current_values) ? row.current_values.map(p => (p ? { ...p, unit: null } : p)) : row.current_values,
+    }, results)
+    const unitExample: [SurfacedRow, FormulaResults | null] = [{ current_value: 0.0801, value_unit: 'ratio' }, null]
+    expect(() => checkValueText(surfacedValueText, [unitExample])).not.toThrow()
+    expect(() => checkValueText(ignoreUnit, [unitExample])).toThrow()
+  })
 })
 
 describe('formulaSurfacedRowView 固定例', () => {
@@ -205,6 +223,25 @@ describe('formulaSurfacedRowView 固定例', () => {
   it('parts 含 null 段显示「—」', () => {
     const row: SurfacedRow = { current_values: [{ label: '期末', value: 1234.5 }, { label: '期初', value: null }] }
     expect(surfacedValueText(row, null)).toBe(`${fmtAmount(1234.5, 2, true)} / —`)
+  })
+
+  it('ratio 显示百分比两位小数，悬浮仍为原值', () => {
+    const row: SurfacedRow = { current_value: 0.0801, value_unit: 'ratio', value_key: 'wp:x:D1-pledge-rows:_aggregate:pledgeRatio' }
+    expect(surfacedValueText(row, null)).toBe('8.01%')
+    expect(surfacedValueTitle(row)).toContain('当前值 0.0801')
+    expect(surfacedValueText({ current_value: 0, value_unit: 'ratio' }, null)).toBe('0.00%')
+    const parts: SurfacedRow = { current_values: [{ label: '存在性', value: 0.5, unit: 'ratio' }, { label: '准确性', value: null, unit: 'ratio' }] }
+    expect(surfacedValueText(parts, null)).toBe('50.00% / —')
+    expect(surfacedValueTitle(parts)).toContain('存在性：0.5')
+  })
+
+  it('bool 显示是 / 否（1/true→是，0/false→否），悬浮仍为原值', () => {
+    expect(surfacedValueText({ current_value: 1, value_unit: 'bool' }, null)).toBe('是')
+    expect(surfacedValueText({ current_value: true, value_unit: 'bool' }, null)).toBe('是')
+    expect(surfacedValueText({ current_value: 0, value_unit: 'bool' }, null)).toBe('否')
+    expect(surfacedValueText({ current_value: false, value_unit: 'bool' }, null)).toBe('否')
+    expect(surfacedValueTitle({ current_value: 0, value_unit: 'bool' })).toContain('当前值 0')
+    expect(surfacedValueText({ current_value: 0, value_unit: null }, null)).toBe('0.00')
   })
 
   it('rows：count=0 返回 null，count≥1 显示「N 行」', () => {

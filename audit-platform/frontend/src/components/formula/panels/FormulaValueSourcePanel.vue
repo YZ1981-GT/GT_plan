@@ -56,7 +56,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/services/apiProxy'
 import { formulaHub } from '@/services/apiPaths/formula'
-import { fmtAmount } from '@/utils/formatters'
+import { fmtSourceNumber } from './sourceValueFormat'
 import { attemptErrorCode, inputSummaryText, valueStateLabel, type FinalValueProvenance } from '@/utils/provenanceDisplay'
 import type { ValueSourceTarget } from '../composables/useFormulaHubRefresh'
 
@@ -123,12 +123,10 @@ function kindLabel(kind: string): string {
 }
 
 function fmtValue(value: unknown): string {
-  if (value == null || value === '') return '—'
-  if (typeof value === 'object') {
+  if (value != null && typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>).map(([k, v]) => `${k} ${fmtValue(v)}`).join('；')
   }
-  const n = Number(value)
-  return Number.isFinite(n) ? fmtAmount(n) : String(value)
+  return fmtSourceNumber(value) ?? String(value)
 }
 
 function fmtTime(iso: string): string {
