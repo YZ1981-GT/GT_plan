@@ -10,7 +10,8 @@
 * **rows**（逐行值）：``value_summary = {count, value_key_prefixes}``，``count`` = 有任一绑定字段记录的不同行数
   （行 = ``(条目, row)``，聚合行 ``_aggregate`` 不算）；不带 ``current_value``（不挑一行冒充当前值）；count 为 0 不带字段。
 
-只用 ``values`` 里已有的记录组装，不造值（R4.4）；新增字段都是可选的（R12.1）。
+只用 ``values`` 里已有的记录组装，不造值（R4.4）；新增字段都是可选的（R12.1）。绑定登记了 ``unit``（比率 / 判定）时
+single 另带 ``value_unit``、parts 每段另带 ``unit``，前端据此显示百分比 / 是否；没登记的不带。
 
 勾稽状态由 :func:`attach_check` 按 :data:`d1_value_bindings.CHECK_BINDINGS` 附 ``check_status``（R6.3 / R6.4 / C6）。
 """
@@ -92,6 +93,8 @@ def attach_values(entry: dict[str, Any], meta_id: str, wp_id: str, instance_key:
         if key and key in values:
             entry["value_key"] = key
             entry["current_value"] = values[key]
+            if bindings[0].unit:
+                entry["value_unit"] = bindings[0].unit
     elif shape == "parts":
         label_source = name if name is not None else str(entry.get("row_name") or "")
         parts: list[dict[str, Any]] = []
@@ -99,7 +102,10 @@ def attach_values(entry: dict[str, Any], meta_id: str, wp_id: str, instance_key:
             key = _key_of(b, wp_id, instance_key)
             if key is None:
                 continue
-            parts.append({"label": _part_label(b, i, label_source), "value": values.get(key), "value_key": key})
+            part = {"label": _part_label(b, i, label_source), "value": values.get(key), "value_key": key}
+            if b.unit:
+                part["unit"] = b.unit
+            parts.append(part)
         if any(p["value_key"] in values for p in parts):
             entry["current_values"] = parts
     elif shape == "rows" and not instance_key:

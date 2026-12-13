@@ -41,10 +41,27 @@ def _field_label(item: str, field: str) -> str:
     """
     ref = label_ref(item, field)
     if ref is None:
-        return field
+        return _D1_FIELD_NAMES.get((item, field), field)
     from app.services.formula_hub.formula_meta import meta_name
 
-    return meta_name("D1", ref[0], ref[1]) or field
+    return meta_name("D1", ref[0], ref[1]) or _D1_FIELD_NAMES.get((item, field), field)
+
+
+#: D1 检查表里没登记元数据 id 的字段的中文名（录入原值 / 元数据合写一条拆不出单列名；理由见守卫
+#: ``test_d1_formula_text_single_source.LABEL_FIELDS_KEPT``）。来源标签面向审计员，不露英文字段名。
+_D1_FIELD_NAMES: dict[tuple[str, str], str] = {
+    ("D1-writeoff-reversal-rows", "reversalAmount"): "收回或转回金额",
+    ("D1-writeoff-reversal-rows", "priorProvisionAmount"): "转回前累计已计提",
+    ("D1-writeoff-writeoff-rows", "writeoffAmount"): "核销金额",
+    ("D1-pledge-rows", "noteAmount"): "票据金额",
+    ("D1-pledge-rows", "pledgeAmount"): "质押金额",
+    ("D1-entry-rows", "debitAmount"): "借方金额",
+    ("D1-entry-rows", "creditAmount"): "贷方金额",
+    ("D1-entry-rows", "balanceDiff"): "借贷差额",
+    ("D1-memo-rows", "currentEndorsed"): "本期背书",
+    ("D1-memo-rows", "currentMatured"): "本期到期承兑",
+    ("D1-memo-rows", "currentDiscounted"): "本期贴现",
+}
 
 
 # ── 行数据读取 ───────────────────────────────────────────────────────────────
@@ -510,9 +527,9 @@ def _aggregate_d1_entry_balance(wp_id: Any, responses: Mapping[str, Mapping[str,
             out.extend(_emit(wp_id, item, "D1-5 调整分录", _row_label(row, "accountName", row["rowId"]),
                              row["rowId"], [
                                  ("debitAmount", round(debit, ROUND_AMOUNT),
-                                  [_amount_atom("WP_ROW", "借方金额 debitAmount", debit)]),
+                                  [_amount_atom("WP_ROW", "借方金额", debit)]),
                                  ("creditAmount", round(credit, ROUND_AMOUNT),
-                                  [_amount_atom("WP_ROW", "贷方金额 creditAmount", credit)]),
+                                  [_amount_atom("WP_ROW", "贷方金额", credit)]),
                              ]))
     map_category = _d1_map_category
 
@@ -526,17 +543,17 @@ def _aggregate_d1_entry_balance(wp_id: Any, responses: Mapping[str, Mapping[str,
                     for r in rows if map_category(r.get("category")) == "报表调整")
     return out + [
         (wp_value_key(wp_id, item, "_aggregate", "debitTotal"), round(debit_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "借方合计 ΣdebitAmount", debit_total)],
-         f"D1-5 调整分录 · {_field_label(item, 'debitTotal')}", "Σ debitAmount"),
+         [_amount_atom("WP_ROW", "借方金额合计", debit_total)],
+         f"D1-5 调整分录 · {_field_label(item, 'debitTotal')}", "Σ 借方金额"),
         (wp_value_key(wp_id, item, "_aggregate", "creditTotal"), round(credit_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "贷方合计 ΣcreditAmount", credit_total)],
-         f"D1-5 调整分录 · {_field_label(item, 'creditTotal')}", "Σ creditAmount"),
+         [_amount_atom("WP_ROW", "贷方金额合计", credit_total)],
+         f"D1-5 调整分录 · {_field_label(item, 'creditTotal')}", "Σ 贷方金额"),
         (wp_value_key(wp_id, item, "_aggregate", "balanceDiff"), round(diff, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "借方合计 debitTotal", debit_total),
-          _amount_atom("WP_ROW", "贷方合计 creditTotal", credit_total)],
-         "D1-5 调整分录 · 借贷差额", "借方合计 − 贷方合计"),
+         [_amount_atom("WP_ROW", "借方合计", debit_total),
+          _amount_atom("WP_ROW", "贷方合计", credit_total)],
+         f"D1-5 调整分录 · {_field_label(item, 'balanceDiff')}", "借方合计 − 贷方合计"),
         (wp_value_key(wp_id, item, "_aggregate", "isBalanced"), balanced,
-         [_amount_atom("WP_ROW", "借贷差额 balanceDiff", diff)],
+         [_amount_atom("WP_ROW", "借贷差额", diff)],
          f"D1-5 调整分录 · {_field_label(item, 'isBalanced')}(1=平衡)", "|差额| < 0.005"),
         (wp_value_key(wp_id, item, "_aggregate", "ajeTotal"), round(aje_total, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "账项调整行 Σmax(借,贷)", aje_total)],
@@ -640,11 +657,11 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
     pledge_total = sum(parse_num(r.get("pledgeAmount")) for r in rows)
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "noteAmountTotal"), round(note_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "票据金额合计 ΣnoteAmount", note_total)],
-         f"D1-12 质押检查 · {_field_label(item, 'noteAmountTotal')}", "Σ noteAmount"),
+         [_amount_atom("WP_ROW", "票据金额合计", note_total)],
+         f"D1-12 质押检查 · {_field_label(item, 'noteAmountTotal')}", "Σ 票据金额"),
         (wp_value_key(wp_id, item, "_aggregate", "pledgeAmountTotal"), round(pledge_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "质押金额合计 ΣpledgeAmount", pledge_total)],
-         f"D1-12 质押检查 · {_field_label(item, 'pledgeAmountTotal')}", "Σ pledgeAmount"),
+         [_amount_atom("WP_ROW", "质押金额合计", pledge_total)],
+         f"D1-12 质押检查 · {_field_label(item, 'pledgeAmountTotal')}", "Σ 质押金额"),
     ]
     from app.services.formula_hub import d1_disclosure_extract as disc
 
@@ -657,7 +674,7 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
     from app.services.formula_hub.d1_value_sources import adj_value_key
 
     # 分母逐个票据种类展开：原值审定（+）与坏账审定（−）都指向 d1_value_sources 记录的审定格 ⇒ 可下钻到 D1-1
-    inputs = [_amount_atom("WP_ROW", "质押金额合计 pledgeAmountTotal", pledge_total)]
+    inputs = [_amount_atom("WP_ROW", "质押金额合计", pledge_total)]
     for c in totals["categories"]:
         slug, label = c["slug"], c.get("label") or c["slug"]
         inputs.append(_amount_atom("CROSS_SHEET", f"D1-1 原值·{label} 期末审定（+）",
@@ -671,6 +688,6 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
                 "质押金额合计 ÷ D1-1 净值期末审定合计（原值审定 − 坏账审定）"))
     warning = 1.0 if ratio > 0.5 else 0.0
     out.append((wp_value_key(wp_id, item, "_aggregate", "isPledgeWarning"), warning,
-                [_amount_atom("WP_ROW", "质押比例 pledgeRatio", ratio)],
+                [_amount_atom("WP_ROW", "质押比例", ratio)],
                 f"D1-12 质押检查 · {_field_label(item, 'isPledgeWarning')}(1=超50%)", "质押比例 > 0.5"))
     return out

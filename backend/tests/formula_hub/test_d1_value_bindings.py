@@ -128,6 +128,14 @@ def duplicate_label_sources(bindings) -> list[tuple[str, str]]:
     return sorted(k for k, n in counts.items() if n > 1)
 
 
+#: 显示单位合法取值（独立写一份，下面断言与模块常量一致）
+UNITS = frozenset({"ratio", "bool"})
+
+
+def invalid_units(bindings) -> list[str]:
+    return [f"{b.meta_id}.{b.field}: unit={b.unit!r}" for b in bindings if b.unit is not None and b.unit not in UNITS]
+
+
 def non_stdlib_imports(source: str) -> list[str]:
     bad = []
     for node in ast.walk(ast.parse(source)):
@@ -164,6 +172,22 @@ def test_label_source_item_field_unique():
     assert duplicate_label_sources(vb.BINDINGS) == []
 
 
+def test_units_are_valid():
+    assert vb.UNITS == UNITS
+    assert invalid_units(vb.BINDINGS) == []
+
+
+def test_ratio_and_bool_bindings_registered():
+    """比率 / 判定值登记了单位（前端据此显示百分比 / 是否，不按金额两位小数）。"""
+    units = {(b.meta_id, b.field): b.unit for b in vb.BINDINGS if b.unit}
+    assert units == {
+        ("d1-12.pledge-ratio", "pledgeRatio"): "ratio",
+        **{("d1-13.exception-rate", f"{k}ExceptionRate"): "ratio" for k in ("existence", "accuracy", "appropriateness")},
+        ("d1-5.balance-check", "isBalanced"): "bool",
+        ("d1-12.pledge-warning", "isPledgeWarning"): "bool",
+    }
+
+
 def test_module_imports_stdlib_only():
     assert non_stdlib_imports(MODULE_PATH.read_text(encoding="utf-8")) == []
 
@@ -198,6 +222,7 @@ MUTATIONS = {
     "条目改成不产出的条目": (lambda: _replace("d1-7.ending-balance", item="D1-memo-row"), "produced"),
     "标签来源重复": (lambda: [*vb.BINDINGS, dataclasses.replace(vb.BINDINGS[2], meta_id="d1-5.balance-check")],
                    "labels"),
+    "单位写成未定义的取值": (lambda: _replace("d1-12.pledge-ratio", unit="percent"), "unit"),
 }
 
 
@@ -211,6 +236,7 @@ def test_mutation_is_detected(name):
         "part": part_out_of_range(bindings, meta),
         "produced": unproduced(bindings, produced_triples()),
         "labels": duplicate_label_sources(bindings),
+        "unit": invalid_units(bindings),
     }[check]
     assert found, f"变异「{name}」未被检出"
 

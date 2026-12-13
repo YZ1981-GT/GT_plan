@@ -62,7 +62,8 @@ PUSH_TEXT_KEPT: dict[str, str] = {
         "元数据无对应条目") for std in ("soe", "listed")},
 }
 
-#: D1 来源标签里保留字段名（不取元数据 name）的 (条目, 字段) 与理由
+#: D1 来源标签里不取元数据 name 的 (条目, 字段) 与理由；这些字段的项目名取 ``checklist_aggregates._D1_FIELD_NAMES``
+#: 的中文名（不露英文字段名，见 ``test_d1_value_source_labels_chinese``），两边键集合相等由下面的用例守
 _RAW_INPUT = "行内录入原值（不是计算结果），元数据只登记合计 / 计算，没有逐行录入值的条目"
 LABEL_FIELDS_KEPT: dict[tuple[str, str], str] = {
     ("D1-writeoff-reversal-rows", "reversalAmount"): _RAW_INPUT,
@@ -262,6 +263,11 @@ def test_d1_labels_take_meta_name_or_are_registered():
         if _norm(rule) in _meta_formulas():
             problems.append(f"{key}: 口径说明「{rule}」与元数据 formula 逐字相同")
     assert problems == []
+
+
+def test_label_whitelist_fields_have_chinese_names():
+    """白名单字段都登记了中文名（否则标签回退成英文字段名），中文名表也没有白名单外的多余项。"""
+    assert set(agg._D1_FIELD_NAMES) == set(LABEL_FIELDS_KEPT)
 
 
 def test_label_whitelist_has_no_stale_entries():

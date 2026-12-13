@@ -139,17 +139,17 @@ def _compute_d1_interest(row: Mapping[str, Any]) -> list[tuple[str, float, list[
     difference = calculated - booked
     return [
         ("discountDays", round(days, ROUND_AMOUNT), [
-            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
-            _atom("WP_ROW", "贴现日 discountDate", row.get("discountDate")),
+            _atom("WP_ROW", "到期日", row.get("maturityDate")),
+            _atom("WP_ROW", "贴现日", row.get("discountDate")),
         ]),
         ("calculatedInterest", round(calculated, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票面金额 faceValue", face_value),
-            _amount_atom("WP_ROW", "贴现率 discountRate", discount_rate),
-            _amount_atom("WP_ROW", "贴息天数 discountDays", days),
+            _amount_atom("WP_ROW", "票面金额", face_value),
+            _amount_atom("WP_ROW", "贴现率", discount_rate),
+            _amount_atom("WP_ROW", "贴息天数", days),
         ]),
         ("difference", round(difference, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "应计贴现利息 calculatedInterest", calculated),
-            _amount_atom("WP_ROW", "账面贴现利息 bookedInterest", booked),
+            _amount_atom("WP_ROW", "应计贴现利息", calculated),
+            _amount_atom("WP_ROW", "账面贴现利息", booked),
         ]),
     ]
 
@@ -167,12 +167,12 @@ def _compute_d1_ecl(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[
     difference = should - actual
     return [
         ("shouldProvision", round(should, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "账面余额 balance", balance),
-            _amount_atom("WP_ROW", "预期损失率 lossRate", loss_rate),
+            _amount_atom("WP_ROW", "账面余额", balance),
+            _amount_atom("WP_ROW", "预期损失率", loss_rate),
         ]),
         ("difference", round(difference, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "应计提 shouldProvision", should),
-            _amount_atom("WP_ROW", "期末坏账准备账面余额 actualProvision", actual),
+            _amount_atom("WP_ROW", "应计提", should),
+            _amount_atom("WP_ROW", "期末坏账准备账面余额", actual),
         ]),
     ]
 
@@ -187,9 +187,9 @@ def _compute_d1_reversal(row: Mapping[str, Any]) -> list[tuple[str, float, list[
     prior = parse_num(row.get("priorProvisionAmount"))
     return [
         ("reversalAmount", round(amount, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "收回或转回金额 reversalAmount", amount)]),
+            _amount_atom("WP_ROW", "收回或转回金额", amount)]),
         ("priorProvisionAmount", round(prior, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "转回前累计已计提 priorProvisionAmount", prior)]),
+            _amount_atom("WP_ROW", "转回前累计已计提", prior)]),
     ]
 
 
@@ -198,7 +198,7 @@ def _compute_d1_writeoff(row: Mapping[str, Any]) -> list[tuple[str, float, list[
     amount = parse_num(row.get("writeoffAmount"))
     return [
         ("writeoffAmount", round(amount, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "核销金额 writeoffAmount", amount)]),
+            _amount_atom("WP_ROW", "核销金额", amount)]),
     ]
 
 
@@ -283,39 +283,39 @@ def _compute_d1_memo_row(row: Mapping[str, Any], *, cutoff: str) -> list[tuple[s
             unexpired = (endorsed + discounted) if transfer_key < maturity_key else 0.0
     return [
         ("beginningBalance", round(opening, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 amount", amount),
-            _atom("WP_ROW", "收到票据日期 receivedDate", received),
-            _atom("WP_ROW", "截止日期 cutoffDate", cutoff),
+            _amount_atom("WP_ROW", "票据金额", amount),
+            _atom("WP_ROW", "收到票据日期", received),
+            _atom("WP_ROW", "截止日期", cutoff),
         ]),
         ("currentReceived", round(current_received, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 amount", amount),
-            _amount_atom("WP_ROW", "年初余额 beginningBalance", opening),
+            _amount_atom("WP_ROW", "票据金额", amount),
+            _amount_atom("WP_ROW", "年初余额", opening),
         ]),
         ("currentEndorsed", round(endorsed, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 amount", amount),
-            _atom("WP_ROW", "票据状态 status", status),
+            _amount_atom("WP_ROW", "票据金额", amount),
+            _atom("WP_ROW", "票据状态", status),
         ]),
         ("currentMatured", round(matured, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 amount", amount),
-            _atom("WP_ROW", "票据状态 status", status),
+            _amount_atom("WP_ROW", "票据金额", amount),
+            _atom("WP_ROW", "票据状态", status),
         ]),
         ("currentDiscounted", round(discounted, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 amount", amount),
-            _atom("WP_ROW", "票据状态 status", status),
+            _amount_atom("WP_ROW", "票据金额", amount),
+            _atom("WP_ROW", "票据状态", status),
         ]),
         ("endingBalance", round(ending, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "年初余额 beginningBalance", opening),
-            _amount_atom("WP_ROW", "本期收到 currentReceived", current_received),
-            _amount_atom("WP_ROW", "本期背书 currentEndorsed", endorsed),
-            _amount_atom("WP_ROW", "本期到期承兑 currentMatured", matured),
-            _amount_atom("WP_ROW", "本期贴现 currentDiscounted", discounted),
+            _amount_atom("WP_ROW", "年初余额", opening),
+            _amount_atom("WP_ROW", "本期收到", current_received),
+            _amount_atom("WP_ROW", "本期背书", endorsed),
+            _amount_atom("WP_ROW", "本期到期承兑", matured),
+            _amount_atom("WP_ROW", "本期贴现", discounted),
         ]),
         ("unexpiredEndorsedDiscounted", round(unexpired, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "本期背书 currentEndorsed", endorsed),
-            _amount_atom("WP_ROW", "本期贴现 currentDiscounted", discounted),
-            _atom("WP_ROW", "到期日 maturityDate", row.get("maturityDate")),
-            _atom("WP_ROW", "流转日期 transferDate", row.get("transferDate")),
-            _atom("WP_ROW", "截止日期 cutoffDate", cutoff),
+            _amount_atom("WP_ROW", "本期背书", endorsed),
+            _amount_atom("WP_ROW", "本期贴现", discounted),
+            _atom("WP_ROW", "到期日", row.get("maturityDate")),
+            _atom("WP_ROW", "流转日期", row.get("transferDate")),
+            _atom("WP_ROW", "截止日期", cutoff),
         ]),
     ]
 
@@ -329,9 +329,9 @@ def _compute_d1_pledge(row: Mapping[str, Any]) -> list[tuple[str, float, list[di
     pledge_amount = parse_num(row.get("pledgeAmount"))
     return [
         ("noteAmount", round(note_amount, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "票据金额 noteAmount", note_amount)]),
+            _amount_atom("WP_ROW", "票据金额", note_amount)]),
         ("pledgeAmount", round(pledge_amount, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "质押金额 pledgeAmount", pledge_amount)]),
+            _amount_atom("WP_ROW", "质押金额", pledge_amount)]),
     ]
 
 
@@ -625,9 +625,9 @@ def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]
         rate = exc_amount / checked_total  # computeExceptionRate 同口径（分母已判非 0）
         key = wp_value_key(wp_id, item, "_aggregate", fields[kind])
         inputs = [
-            _amount_atom("WP_ROW", f"{labels[kind]}金额（Σamount）", exc_amount),
-            _amount_atom("WP_ROW", "核查金额合计 checkedAmountTotal", checked_total),
-            _atom("CROSS_SHEET", "可容忍误差率 tolerableErrorRate", tolerable,
+            _amount_atom("WP_ROW", f"{labels[kind]}金额合计", exc_amount),
+            _amount_atom("WP_ROW", "核查金额合计", checked_total),
+            _atom("CROSS_SHEET", "可容忍误差率", tolerable,
                   wp_value_key(wp_id, "D1-sampling-tolerable-rate")),
         ]
         out.append((key, round(rate, ROUND_RATE), inputs,

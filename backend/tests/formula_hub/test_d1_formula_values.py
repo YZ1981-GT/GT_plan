@@ -32,8 +32,19 @@ def _attach(meta_id: str, values: dict, instance_key: str | None = None, name: s
 
 def test_single_attaches_value_and_key():
     key = _k("D1-pledge-rows", "_aggregate", "pledgeRatio")
-    assert _attach("d1-12.pledge-ratio", {key: 0.6}) == {"row_name": "", "value_key": key, "current_value": 0.6}
+    assert _attach("d1-12.pledge-ratio", {key: 0.6}) == {
+        "row_name": "", "value_key": key, "current_value": 0.6, "value_unit": "ratio"}
     assert _attach("d1-12.pledge-ratio", {}) == {"row_name": ""}
+
+
+def test_single_unit_passthrough_only_when_bound():
+    """绑定登记了 unit 才带 value_unit；金额（未登记）不带。"""
+    flag = _k("D1-entry-rows", "_aggregate", "isBalanced")
+    warn = _k("D1-pledge-rows", "_aggregate", "isPledgeWarning")
+    assert _attach("d1-5.balance-check", {flag: 1.0})["value_unit"] == "bool"
+    assert _attach("d1-12.pledge-warning", {warn: 0.0})["value_unit"] == "bool"
+    gross = _k("D1-adj-rows", "gross-bank", "current-unadj")
+    assert "value_unit" not in _attach("d1-1.gross-from-d1-2", {gross: 5}, "bank")
 
 
 def test_single_template_needs_real_instance_key():
@@ -61,8 +72,8 @@ def test_parts_label_override_and_none_recorded():
     rates = {f: _k("D1-sampling-vouching-rows", "_aggregate", f"{f}ExceptionRate")
              for f in ("existence", "accuracy", "appropriateness")}
     out = _attach("d1-13.exception-rate", {rates["accuracy"]: 0.1667}, name="例外占比")
-    assert [(p["label"], p["value"]) for p in out["current_values"]] == [
-        ("存在性", None), ("准确性", 0.1667), ("记录恰当性", None)]
+    assert [(p["label"], p["value"], p["unit"]) for p in out["current_values"]] == [
+        ("存在性", None, "ratio"), ("准确性", 0.1667, "ratio"), ("记录恰当性", None, "ratio")]
     assert "current_values" not in _attach("d1-13.exception-rate", {}, name="例外占比")
 
 
@@ -112,6 +123,8 @@ def test_build_entries_attaches_parts_and_rows():
     assert [p["value"] for p in totals["current_values"]] == [2000000.0, None]
     assert out["D1:D1-7:d1-7.opening-balance"]["value_summary"]["count"] == 2
     assert out["D1:D1-12:d1-12.pledge-ratio"]["current_value"] == 0.6
+    assert out["D1:D1-12:d1-12.pledge-ratio"]["value_unit"] == "ratio"
+    assert all("unit" not in p for p in totals["current_values"])  # 金额段不带 unit
     with_new = {i for i, e in out.items() if "current_values" in e or "value_summary" in e}
     assert with_new == {"D1:D1-12:d1-12.totals", "D1:D1-7:d1-7.opening-balance"}
 
