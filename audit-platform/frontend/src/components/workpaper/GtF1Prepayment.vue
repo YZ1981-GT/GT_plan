@@ -75,6 +75,7 @@
           :save-immediate="saveImmediate"
           :debounced-save="debouncedSave"
           :aging-scope="agingScope"
+          :tb-amount-seed="f1TbAmountSeed"
         />
 
         <F1TabAdjustment

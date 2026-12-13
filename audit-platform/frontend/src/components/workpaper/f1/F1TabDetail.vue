@@ -467,6 +467,8 @@ const props = defineProps<{
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   /** F1 账龄口径单一真源（主入口注入；未传则内部自建，兼容单独挂载） */
   agingScope?: F1AgingScope
+  /** 后端 render 提供的 1123 试算数（核对行只读回退 seed，与 F1-1 同口径） */
+  tbAmountSeed?: number
 }>()
 
 const allResponsesRef = toRef(props, 'allResponses') as unknown as Ref<Map<string, ChecklistResponse>>
@@ -544,6 +546,7 @@ const {
   isReadonly: computed(() => props.isReadonly) as unknown as Ref<boolean>,
   relatedParties,
   agingScope: props.agingScope,
+  tbAmountSeed: computed(() => props.tbAmountSeed ?? 0) as unknown as Ref<number>,
 })
 
 const showCustomDialog = ref(false)

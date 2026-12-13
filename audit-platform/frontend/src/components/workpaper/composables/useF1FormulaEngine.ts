@@ -99,12 +99,12 @@ export function calcPriorAudited(unadjusted: number, adjustment: number, reclass
  * 通用函数接收起算余额并加减借贷发生额；F1-2 权威模板的调用方传入期初未审 E，
  * 因此 O 列口径为 E + M - N。
  */
-export function calcEndUnadjustedDebit(priorAudited: number, debit: number, credit: number): number {
-  return priorAudited + debit - credit
+export function calcEndUnadjustedDebit(priorUnadjusted: number, debit: number, credit: number): number {
+  return priorUnadjusted + debit - credit
 }
 
-export function calcEndBalance(priorAudited: number, debit: number, credit: number): number {
-  return calcEndUnadjustedDebit(priorAudited, debit, credit)
+export function calcEndBalance(priorUnadjusted: number, debit: number, credit: number): number {
+  return calcEndUnadjustedDebit(priorUnadjusted, debit, credit)
 }
 
 // ─── 期末未审余额 ───────────────────────────────────────────────────────────

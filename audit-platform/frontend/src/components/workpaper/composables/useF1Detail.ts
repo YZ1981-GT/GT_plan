@@ -72,6 +72,11 @@ export interface UseF1DetailOptions {
    * 未注入时内部自建（向后兼容单独挂载明细表的场景）。
    */
   agingScope?: F1AgingScope
+  /**
+   * 后端 render 提供的 1123 试算数：无持久化时作「核对行（合计-TB数）」的只读回退 seed，
+   * 与 F1-1 审定表（useF1Adjudication.tbAmountSeed）同口径。未传则回退 0（兼容单独挂载）。
+   */
+  tbAmountSeed?: Ref<number>
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -334,7 +339,12 @@ export function useF1Detail(options: UseF1DetailOptions) {
   })
 
   const verificationRow: ComputedRef<DetailRow> = computed(() => {
-    const tbAmount = parseNum(allResponses.value.get(ITEM_ID_TB_AMOUNT)?.remark)
+    // 持久值优先；没有持久值（page 从未手填、推送也没写到本键）时回退后端 render 的 1123 试算数，
+    // 否则核对行把 TB 数当 0，「合计-TB数」恒等于合计（2026-12-12 浏览器实测）
+    const persistedTb = allResponses.value.get(ITEM_ID_TB_AMOUNT)?.remark
+    const tbAmount = (persistedTb !== undefined && persistedTb !== null && persistedTb !== '')
+      ? parseNum(persistedTb)
+      : parseNum(options.tbAmountSeed?.value ?? 0)
     const sub = subtotalRow.value
     const segs = segments.value
     return buildMetaRow('__verification__', '核对行（合计-TB数）', segs, {

@@ -2914,7 +2914,7 @@
         "kind": "derivation",
         "name": "d1_note_main",
         "params": {},
-        "formula_text": "应收票据附注主表：按票据种类分类，期末余额/坏账准备/账面价值 + 期初余额/坏账准备/账面价值（六字段），与前端 buildD1SyncPayload 主表同口径"
+        "formula_ref": "note.category-summary"
       },
       "triggers": [
         "TRIAL_BALANCE_UPDATED",
@@ -7613,13 +7613,13 @@
       "source": {
         "kind": "derivation",
         "name": "f1_note_main",
-        "formula_text": "数据来源：披露表 → 附注。从底稿 F1 的子表「预付款项按账龄列示」读取行数据，按 end_amount/prior_amount 字段写入附注"
+        "formula_text": "预付款项按账龄列示子表推送：与主表同口径，期末 = TB 1123 审定数，期初 = TB 1123 年初余额（经 f1_note_main 试算表直推，不按账龄段拆行）"
       },
       "triggers": [
         "WORKPAPER_SAVED",
         "manual"
       ],
-      "description": "预付款项按账龄列示子表推送（八、7）end_amount/prior_amount；数据来源：披露表"
+      "description": "预付款项按账龄列示子表推送（八、7）end_amount/prior_amount；取数口径为试算表 1123 科目余额，未按账龄段拆分"
     },
     {
       "rule_id": "G7.note.subtable_0",
