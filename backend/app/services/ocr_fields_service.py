@@ -15,6 +15,7 @@ import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -130,7 +131,6 @@ class OcrFieldsService:
                 # 执行 OCR：先按附件所属项目解析存储位置，越界/跨项目/软链接逃逸均不触碰内容。
                 from app.services.asset_blob_service import AssetBlobReadRejected, AssetBlobService
                 from app.services.attachment_asset_projection import asset_blob_read_authoritative
-                from app.services.attachment_service import AttachmentService
                 from app.services.attachment_storage_resolver import plan_project_attachment
 
                 try:
@@ -145,16 +145,42 @@ class OcrFieldsService:
                 plan = plan_project_attachment(
                     attachment.project_id, attachment.storage_type, attachment.file_path,
                 )
+                # 三条取件路径统一走提取管线（复盘 C-4/A-3/R-2）：docx/xlsx/text 直读、
+                # 图像/扫描件 OCR、混合 PDF 页级合并——不再硬编码 method="ocr"。
+                from app.services.attachment_ocr_source import (
+                    extract_original,
+                    fetch_original_bytes,
+                )
+
                 if blob is not None:
-                    ocr_text = await self._perform_ocr(str(blob.canonical_path))
+                    content = Path(blob.canonical_path).read_bytes()
                 elif plan.kind == "local" and plan.canonical_path is not None:
-                    ocr_text = await self._perform_ocr(str(plan.canonical_path))
+                    content = Path(plan.canonical_path).read_bytes()
                 elif plan.kind == "remote" and attachment.paperless_document_id is not None:
-                    ocr_text = await AttachmentService(db).get_paperless_ocr(attachment.paperless_document_id)
-                    if ocr_text is None:
-                        raise RuntimeError("Paperless 未返回识别文本")
+                    # 收口（spec ocr-unified-source-closure 任务 6）：不再取 Paperless 的识别结果，
+                    # 改为下载原件字节走提取管线（与 attachment_ocr_worker 同一入口）
+                    content = await fetch_original_bytes(
+                        storage_type=attachment.storage_type,
+                        file_path=attachment.file_path,
+                        paperless_document_id=attachment.paperless_document_id,
+                    )
                 else:
                     raise FileNotFoundError("附件原件不存在或不在项目存储范围内")
+
+                extracted = await extract_original(attachment.file_name or "attachment", content)
+                if not extracted.ok or not (extracted.text or "").strip():
+                    raise RuntimeError(extracted.error or "原件经提取管线未识别出文本")
+                ocr_text = extracted.text
+                extract_meta = {"method": extracted.method, "engine": extracted.engine}
+
+                # 人工确认保护（复盘 C-4）：已人工确认的附件，正文与字段一律以用户
+                # 核对过的文本为准，「提取字段」不得静默覆盖。注意判据是 is_confirmed
+                # 本身——若只在「新旧文本相同」时跳过，覆盖就是同值写入（等于没保护），
+                # 真正的丢数据场景恰恰是「重提取出不同文本」。
+                from app.services.attachment_ocr_text import is_confirmed
+
+                if is_confirmed(attachment) and (attachment.ocr_text or "").strip():
+                    ocr_text = attachment.ocr_text
 
                 # 提取字段
                 fields = await self._extract_fields_from_text(
@@ -164,7 +190,10 @@ class OcrFieldsService:
                 # 更新附件记录
                 attachment.ocr_status = "completed"
                 attachment.ocr_text = ocr_text
-                attachment.ocr_fields_cache = fields
+                attachment.ocr_fields_cache = {
+                    **fields,
+                    "_extract_meta": {**extract_meta, "extracted_at": _now_iso()},
+                }
                 attachment.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
                 await db.commit()
 

@@ -56,6 +56,9 @@ class ExtractionResult:
     engine: str  # 实际提取器 / OCR 引擎名
     error: str | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    #: 失败是否值得重试（复盘 C-7）：False = 文件本身就没有可提取内容
+    #: （空白图 / 纯 logo / 无文字层且无图的 PDF），重试只会白烧 OCR 额度
+    retryable: bool = True
 
     @property
     def ok(self) -> bool:
@@ -114,11 +117,8 @@ def classify(path: str, file_name: str) -> str:
     if ext in _IMAGE_EXTS:
         return "image"
     if ext == ".pdf":
-        # 内容探测：扩展名叫 .pdf 不代表有文字层
-        try:
-            return "pdf"
-        except Exception:  # pragma: no cover — fitz import 失败属部署问题
-            return "unsupported"
+        # 内容探测：扩展名叫 .pdf 不代表有文字层，留给 worker 用 pymupdf 实测分流
+        return "pdf"
     return "unsupported"
 
 
@@ -257,7 +257,15 @@ async def _ocr_pdf_image_pages(
                 except OSError:
                     pass
 
-    await asyncio.gather(*(_one(i) for i in image_pages))
+    # 逐页容错（复盘 R-6）：单页失败不牵连同批其他页；全败才让异常上抛按失败处理
+    outcomes = await asyncio.gather(
+        *(_one(i) for i in image_pages), return_exceptions=True
+    )
+    errors = [o for o in outcomes if isinstance(o, BaseException)]
+    if errors and len(errors) == len(image_pages):
+        raise errors[0]
+    for exc in errors:
+        logger.warning("PDF 图像页 OCR 失败（保留其他页结果）：%s", exc)
     return [results[i] for i in sorted(results) if results.get(i)]
 
 
@@ -328,7 +336,7 @@ async def extract(
             if not text:
                 return ExtractionResult(
                     text="", method="failed", engine=outcome.get("engine", ""),
-                    error="OCR 未识别出任何文字内容",
+                    error="OCR 未识别出任何文字内容", retryable=False,
                 )
             return ExtractionResult(
                 text=text, method="ocr", engine=outcome.get("engine", "unified-ocr"),
@@ -352,7 +360,8 @@ async def extract(
             text = "\n".join(pages_text).strip()
             if not text:
                 return ExtractionResult(
-                    text="", method="failed", engine="", error="扫描件 OCR 未识别出任何文字内容",
+                    text="", method="failed", engine="",
+                    error="扫描件 OCR 未识别出任何文字内容", retryable=False,
                 )
             return ExtractionResult(
                 text=text, method="ocr", engine="pymupdf+unified-ocr",
@@ -368,8 +377,10 @@ async def extract(
             ocr_parts = await _ocr_pdf_image_pages(path, profile, name, call)
             text = "\n".join([*text_parts, *ocr_parts]).strip()
             if not text:
+                # 文字层空 + 所有图像页 OCR 都空 ⇒ 真的没内容，重试无意义（复盘 C-7）
                 return ExtractionResult(
-                    text="", method="failed", engine="", error="混合 PDF 文字层与 OCR 均未产出内容",
+                    text="", method="failed", engine="",
+                    error="混合 PDF 文字层与 OCR 均未产出内容", retryable=False,
                 )
             return ExtractionResult(
                 text=text, method="hybrid", engine="pymupdf+unified-ocr",
@@ -381,7 +392,8 @@ async def extract(
             )
         # empty：无可提取内容
         return ExtractionResult(
-            text="", method="failed", engine="", error="PDF 无可提取的文字层且无嵌入图像",
+            text="", method="failed", engine="",
+            error="PDF 无可提取的文字层且无嵌入图像", retryable=False,
         )
     except RuntimeError as exc:
         # 依赖缺失类（LibreOffice 等）如实失败，中文原因直达用户
