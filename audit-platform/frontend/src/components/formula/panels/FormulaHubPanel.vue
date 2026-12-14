@@ -48,7 +48,7 @@
               <el-tag size="small" :type="statusMeta(row.status).type">{{ statusMeta(row.status).text }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="说明" min-width="240" show-overflow-tooltip>
+          <el-table-column label="说明" min-width="240">
             <template #default="{ row }">{{ row.error || row.reason || summaryText(row.summary) }}</template>
           </el-table-column>
           <el-table-column label="耗时" width="80" align="right">
@@ -342,7 +342,8 @@ onMounted(async () => {
 .gt-fhub-section { margin-bottom: 14px; }
 .gt-fhub-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600;
   font-size: var(--gt-font-size-sm); margin-bottom: 8px; }
-.gt-fhub-chain { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+/* 窄屏时七张卡片自动换行，不挤成看不清的窄条 */
+.gt-fhub-chain { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .gt-fhub-stage { border: 1px solid var(--gt-color-border-light); border-radius: 6px; padding: 6px 8px; min-height: 64px; }
 .gt-fhub-stage.is-warn { border-color: var(--gt-color-wheat); }
 .gt-fhub-stage.is-bad { border-color: var(--gt-color-danger); }
@@ -356,4 +357,6 @@ onMounted(async () => {
 .gt-fhub-hint { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); }
 .gt-fhub-job { margin-top: 8px; }
 .gt-fhub-step-table { margin-top: 6px; }
+/* 表格单元格按内容换行，行高随内容自动撑开（长报错 / 长口径不再被截成一行省略号） */
+.gt-fhub-step-table :deep(.cell) { white-space: normal; word-break: break-all; line-height: 1.5; }
 </style>

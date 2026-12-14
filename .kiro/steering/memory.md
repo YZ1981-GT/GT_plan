@@ -183,6 +183,8 @@ inclusion: always
 - **建议优先级**：P1 补 F4 parity 守卫（纯测试，「有计算必须有目录条目或豁免登记」这条判据会把上面 9 处逼出来）+ 补 6 张表目录条目（纯声明）> P2 `f4_adjudication` + `f4_value_sources` + `linkage_f4` 三件套 + 注册表登记 + checklist SPECS["F4"]（**需另立 spec**，跨前后端）+ F4 小计↔TB 差异告警（D3/D4 有同型、F4 无）。移植时须保留 `f4_nature_buckets` 的「先按桶求和再取 abs」口径与 `2202.11 工程设备款` 的 `ambiguous` 标记
 - 公式管理入口在 `views/WorkpaperEditor.vue` 宿主层（全底稿通用，非 F4 专属缺失）；`FormulaManagerDialog` 另挂 TB/报表/附注三视图
 
+- 🟡 **公式管理中心弹窗窄屏布局修复（2026-12-14，未提交）**：`FormulaManagerDialog.vue` 全屏弹窗改头/体/底 flex 列（体内 `.gt-fm-main` 滚动、子块 `flex-shrink:0` 否则表格被压成只剩表头）、顶栏与健康度栏 `flex-wrap`；`FormulaHubPanel.vue` 链路卡片 `auto-fill minmax(120px)`、只有刷新结果表（`.gt-fhub-step-table`）换行自适应行高（值来源表已回退为单行省略）；1024×490 / 1366 / 1920 实测无右溢出、关闭按钮可见；刷新结果表因未跑刷新任务未实测；底栏 padding 被全局样式压住（12px 24px），本地覆盖无效；🔴 Playwright 改过视口后测试浏览器会只渲染该尺寸、其余留白，别误当页面缺陷
+
 ### 跨 spec 常引结论（细节查 dev-history / 归档 spec）
 - **合并核心会计模型**：合并数 = 个别数汇总 + 差额表（虚拟列、一般负数填列）；`consol_amount = individual_sum + adjustment + elimination`；真实集团数据 UAT 仍 0 项目（PG 0 个 consolidated 项目 = 统一卡点）
 - **公式推送**：规则 `backend/data/formula_push_rules.json`；写入方取数一律 strict；附注跳过棘轮见 `note-pull-residual-governance-closure`（50/50 ✅，治理域 78 码 + WriteGate 判定链，D1 拍板落地 `note_write_ownership.py`）
