@@ -1,4 +1,5 @@
 # D1 公式管理复盘与修复方案（2026-12-13）
+> 后续科目接入公式元数据机制按 [公式中心新科目接入指南](formula-center-subject-onboarding-guide.md) 做（2026-12-14）。
 
 对象：spec `d1-formula-center-instance-driven`（9/9 完成，已提交：分支 `spec/d1-formula-center-instance-driven`，PR #31）落地后的 D1 应收票据公式管理。
 本文先复盘，再给满意度评估，最后逐项给修复方案。所有数字均为 2026-12-13 现查，出处写在对应条目里。
