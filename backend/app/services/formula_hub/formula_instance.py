@@ -140,19 +140,28 @@ def load_meta(path: Path) -> list[dict[str, Any]]:
 # ── 纯函数：元数据 × 快照 → 清单 ───────────────────────────────────────────────────
 
 
-def _sheet_order(code: str, sheet: str) -> tuple[int, int, str]:
+def _sheet_order(spec: SubjectSpec, sheet: str) -> tuple[int, int, str]:
+    """全册表顺序：``{code}-N`` 按 N → 其余编码表 → ``own_node_sheets``（按登记顺序）→ 其余非编码表（附注）按表名。"""
+    code = spec.code
     hit = re.match(rf"^{re.escape(code)}-(\d+)$", sheet)
     if hit:
         return (0, int(hit.group(1)), sheet)
-    return (1 if _CODED_SHEET.match(sheet) else 2, 0, sheet)
+    if _CODED_SHEET.match(sheet):
+        return (1, 0, sheet)
+    if sheet in spec.own_node_sheets:
+        return (2, spec.own_node_sheets.index(sheet), sheet)
+    return (3, 0, sheet)
 
 
 def _canonical_sheets(spec: SubjectSpec, sheets: Iterable[str], present: frozenset[str] | None) -> list[str]:
-    """元数据 sheets ∩ 实例可见表，再按共用登记归并；``present=None`` = 不过滤。"""
+    """元数据 sheets ∩ 实例可见表，再按共用登记归并；``present=None`` = 不过滤。
+
+    ``own_node_sheets`` 内的表是页面自带页签、不在底稿页签清册里 ⇒ 视为始终可见（D2「截止测试」）。
+    """
     shared: Mapping[str, str] = resolve(spec.shared_sheets) if spec.shared_sheets else {}
     out: list[str] = []
     for s in sheets:
-        if present is not None and s not in present:
+        if present is not None and s not in present and s not in spec.own_node_sheets:
             continue
         canon = shared.get(s, s)
         if canon not in out:
@@ -160,9 +169,9 @@ def _canonical_sheets(spec: SubjectSpec, sheets: Iterable[str], present: frozens
     return out
 
 
-def _placement(code: str, sheet: str) -> str:
-    """非编码表（附注两版）归到审定表 ``{code}-1`` 节点。"""
-    return sheet if _CODED_SHEET.match(sheet) else f"{code}-1"
+def _placement(spec: SubjectSpec, sheet: str) -> str:
+    """所属节点：编码表与 ``own_node_sheets`` 内的表是自身；其余非编码表（附注两版）归到审定表 ``{code}-1``。"""
+    return sheet if _CODED_SHEET.match(sheet) or sheet in spec.own_node_sheets else f"{spec.code}-1"
 
 
 def _default_sheet_codes(code: str) -> Callable[[str], list[str]]:
@@ -179,12 +188,12 @@ def stable_id(code: str, sheet: str, meta_id: str, instance_key: str | None = No
     return f"{base}:{instance_key}" if instance_key else base
 
 
-def _entry(code: str, meta: Mapping[str, Any], sheet: str, sheet_codes_of: Callable[[str], list[str]], *,
+def _entry(spec: SubjectSpec, meta: Mapping[str, Any], sheet: str, sheet_codes_of: Callable[[str], list[str]], *,
            instance_key: str | None = None, suffix: str | None = None,
            description: str | None = None) -> dict[str, Any]:
-    target = _placement(code, sheet)
+    target = _placement(spec, sheet)
     out: dict[str, Any] = {
-        "id": stable_id(code, sheet, meta["id"], instance_key), "readonly": True,
+        "id": stable_id(spec.code, sheet, meta["id"], instance_key), "readonly": True,
         "sheet_codes": list(sheet_codes_of(target)),
         "row_code": target,
         "row_name": f"{meta['name']} · {suffix}" if suffix else meta["name"],
@@ -211,19 +220,19 @@ def _expand_one(spec: SubjectSpec, plugins: Mapping[str, ExpandPlugin], meta: Ma
     code = spec.code
     expand = meta.get("expand")
     if not expand:
-        return [(_entry(code, meta, sheet, sheet_codes_of), single_value_key(code, meta["id"], snap.wp_id, None))]
+        return [(_entry(spec, meta, sheet, sheet_codes_of), single_value_key(code, meta["id"], snap.wp_id, None))]
     plugin = plugins.get(expand)
     if plugin is None:
         raise ValueError(f"未知的展开方式 expand={expand!r}")
-    return [(_entry(code, meta, sheet, sheet_codes_of, instance_key=i.key, suffix=i.suffix, description=i.description),
+    return [(_entry(spec, meta, sheet, sheet_codes_of, instance_key=i.key, suffix=i.suffix, description=i.description),
              single_value_key(code, meta["id"], snap.wp_id, i.key) if i.has_value else None)
             for i in plugin.instances(meta, sheet, snap)]
 
 
-def _display_rank(code: str, sheet: str, meta: Mapping[str, Any]) -> tuple:
+def _display_rank(spec: SubjectSpec, sheet: str, meta: Mapping[str, Any]) -> tuple:
     """表内显示顺序键：表 → 元数据 ``order``（未写 ⇒ 殿后，之间保持元数据顺序）。"""
     order = meta.get("order")
-    return (_sheet_order(code, sheet), order is None, order or 0)
+    return (_sheet_order(spec, sheet), order is None, order or 0)
 
 
 def _plan(spec: SubjectSpec, meta_entries: Iterable[Mapping[str, Any]], snap: Snapshot,
@@ -242,8 +251,8 @@ def _plan(spec: SubjectSpec, meta_entries: Iterable[Mapping[str, Any]], snap: Sn
                 pairs = _expand_one(spec, plugins, meta, sheet, snap, sheet_codes_of)
             except Exception as exc:  # noqa: BLE001 — 单条展开失败：该条回退为元数据原样
                 logger.warning("%s 公式实例展开失败 wp=%s meta=%s: %s", spec.code, snap.wp_id, meta.get("id"), exc)
-                pairs = [({**_entry(spec.code, meta, sheet, sheet_codes_of), "degraded": True}, None)]
-            rank = _display_rank(spec.code, sheet, meta)
+                pairs = [({**_entry(spec, meta, sheet, sheet_codes_of), "degraded": True}, None)]
+            rank = _display_rank(spec, sheet, meta)
             planned.extend((rank, sheet, entry, key, meta) for entry, key in pairs)
     planned.sort(key=lambda p: p[0])
     return [(sheet, entry, key, meta) for _r, sheet, entry, key, meta in planned]
@@ -279,7 +288,7 @@ def static_entries(spec: SubjectSpec, meta_entries: Iterable[Mapping[str, Any]],
     planned: list[tuple[tuple, dict[str, Any]]] = []
     for meta in meta_entries:
         for sheet in ops.canonical_sheets(meta.get("sheets") or (), None):
-            planned.append((_display_rank(spec.code, sheet, meta), _entry(spec.code, meta, sheet, codes_of)))
+            planned.append((_display_rank(spec, sheet, meta), _entry(spec, meta, sheet, codes_of)))
     planned.sort(key=lambda p: p[0])
     return [e for _r, e in planned]
 

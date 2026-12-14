@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 
 from app.services.acnr import exact_identity
 
@@ -101,6 +101,37 @@ def i_cycle_preset_rows(base: str, unsupported_detail: UnsupportedDetail, *, ind
     return rows
 
 
+def own_nodes_block(wp_code: str | None, sheet_name: object, surfaced: Iterable[Mapping] | None) -> dict:
+    """``GET /formulas`` 的独立节点声明（``SubjectSpec.own_node_sheets``，如 D2「截止测试」）。
+
+    这些表不在 ACNR 目录里，左树本来没有它们的节点；前端只按这里的声明在宿主底稿下加节点。
+    只声明本次 surfaced 里确有条目的表，顺序按登记顺序。``sheet_name`` 是调用页页签名，经科目
+    页签解析（``sheet_resolver``）落到某个独立节点时回 ``own_node_current``，供打开时定位。
+    科目未登记独立节点 / 没有对应条目 ⇒ ``{}``（响应不加键，其余科目原样）。
+    """
+    from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+
+    spec = SUBJECTS.get(re.sub(r"-\d+[A-Z]?$", "", wp_code or ""))
+    if spec is None or not spec.own_node_sheets:
+        return {}
+    present = {c for e in surfaced or () for c in (e.get("sheet_codes") or ())}
+    nodes = [{"sheet_code": s, "label": s} for s in spec.own_node_sheets if s in present]
+    if not nodes:
+        return {}
+    out: dict = {"own_nodes": nodes}
+    # 路由函数被直接调用（测试）时默认值是 Query 对象，不是 str
+    name = sheet_name.strip() if isinstance(sheet_name, str) else ""
+    if name:
+        try:
+            code = resolve(spec.sheet_resolver)(name)
+        except Exception as exc:  # noqa: BLE001 — 解析失败只是不定位，不阻断公式列表
+            logger.warning("%s 页签解析失败，不定位独立节点 sheet=%r: %s", spec.code, name, exc)
+            code = None
+        if any(n["sheet_code"] == code for n in nodes):
+            out["own_node_current"] = code
+    return out
+
+
 def is_i_cycle_wp(wp_code: str | None) -> bool:
     """I1～I6 底稿（含 sheet 级编码）；页面读 ``checklist_responses``，公式保存只存定义。"""
     return bool(wp_code and _I_CYCLE_WP_RE.match(wp_code))
@@ -121,6 +152,7 @@ __all__ = [
     "i_cycle_preset_rows",
     "i_cycle_save_receipt",
     "is_i_cycle_wp",
+    "own_nodes_block",
     "resolve_acnr_sheet_code",
     "with_acnr_sheet_code",
 ]

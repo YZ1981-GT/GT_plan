@@ -375,16 +375,14 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
 }
 
 from app.routers.wp_surfaced_d_catalog_d2d4 import (  # noqa: E402 —— 伴生模块（行数门禁拆分）
-    D2_SECTION,
     D4_SECTION,
 )
 
-CATALOG.update({"D2": D2_SECTION, "D4": D4_SECTION})
+CATALOG.update({"D4": D4_SECTION})
 
-# D2 无计算的表（守卫会证伪：其页面闭包不得引用 D2 共享计算模块的导出函数）
-D2_NO_COMPUTATION_SHEETS: dict[str, str] = {
-    "D2A": "审计程序表：只记录程序执行状态与结论",
-}
+# D2 不在本目录：公式中心读元数据生成物 formula_meta/d2.json（spec formula-center-generalization-and-coverage
+# 任务 15.1）。只保留 D2_SHARED_SHEETS 供实例服务读（formula_subjects.SUBJECTS["D2"]）；「无计算」登记
+# D2_NO_COMPUTATION 只给守卫用，已迁入 tests/formula_management/test_d2_surfaced_catalog_parity.py（任务 15.2）
 
 # 与另一张表共用同一组条目的表（守卫按此认定覆盖）
 D2_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}

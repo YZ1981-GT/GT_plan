@@ -36,6 +36,14 @@ class SubjectSpec:
     check_producer: str | None = None
     #: 本科目值来源条目前缀（来源标签按前缀找科目；守卫用来查跨科目撞键）
     item_prefixes: tuple[str, ...] = ()
+    #: 在公式中心单独成节点的非编码表（不归审定表 ``{code}-1``）；全册顺序排在编码表之后、其余非编码表之前，
+    #: 之间按本元组顺序。这些是页面自带页签、不在底稿页签清册里 ⇒ 实例清单视为始终可见（不按清册过滤）
+    own_node_sheets: tuple[str, ...] = ()
+
+
+#: D2「截止测试」页签单独成节点（用户 2026-12-14 决定）；它是宿主自带的 HTML 页签、不在底稿页签清册里，
+#: 实例清单不按清册过滤这类表（``formula_instance._canonical_sheets``）
+D2_OWN_NODE_SHEETS: tuple[str, ...] = ("截止测试",)
 
 
 SUBJECTS: dict[str, SubjectSpec] = {
@@ -48,6 +56,16 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.d1_value_bindings:SUBJECT_BINDINGS",
         check_producer=f"{_HUB}.d1_disclosure_extract:subject_checks",
         item_prefixes=("D1-",),
+    ),
+    # spec formula-center-generalization-and-coverage 任务 15.1：D2 无展开维度、不读 checklist
+    "D2": SubjectSpec(
+        code="D2",
+        sheet_resolver=f"{_HUB}.d2_formula_instance:resolve_d2_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D2_SHARED_SHEETS",
+        bindings=f"{_HUB}.d2_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.d2_note_main:subject_checks",
+        item_prefixes=("D2-",),
+        own_node_sheets=D2_OWN_NODE_SHEETS,
     ),
 }
 

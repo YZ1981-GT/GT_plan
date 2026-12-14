@@ -772,6 +772,7 @@ async def list_formulas(
             "（Task 3.1 / ADR-FMC-01，门禁断言⑤a）；省略 = 整册视图（向后兼容）。"
         ),
     ),
+    sheet_name: str | None = Query(None, description="调用页页签名（可选）：解析到独立节点时回 own_node_current"),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -842,6 +843,7 @@ async def list_formulas(
     surfaced = await _build_surfaced_formulas(db, wp)
     if surfaced:
         resp["surfaced"] = surfaced
+    resp.update(surfaced_presets.own_nodes_block(wp_code, sheet_name, surfaced))  # 左树独立节点声明
     return resp
 
 

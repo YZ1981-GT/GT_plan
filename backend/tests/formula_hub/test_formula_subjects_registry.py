@@ -32,7 +32,7 @@ def _registered_paths(spec: fs.SubjectSpec) -> list[tuple[str, str]]:
     out = []
     for f in dataclasses.fields(spec):
         value = getattr(spec, f.name)
-        if f.name in ("code", "item_prefixes") or value is None or value == "":
+        if f.name in ("code", "item_prefixes", "own_node_sheets") or value is None or value == "":
             continue
         for path in value if isinstance(value, tuple) else (value,):
             out.append((f.name, path))

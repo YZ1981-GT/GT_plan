@@ -380,12 +380,12 @@ def _mutant(module: types.ModuleType, old: str, new: str, name: str) -> types.Mo
     return mod
 
 
-_DEGRADED = '[({**_entry(spec.code, meta, sheet, sheet_codes_of), "degraded": True}, None)]'
+_DEGRADED = '[({**_entry(spec, meta, sheet, sheet_codes_of), "degraded": True}, None)]'
 GENERIC_MUTANTS = {
-    "回退条目不带 degraded": (_DEGRADED, "[(_entry(spec.code, meta, sheet, sheet_codes_of), None)]"),
+    "回退条目不带 degraded": (_DEGRADED, "[(_entry(spec, meta, sheet, sheet_codes_of), None)]"),
     "稳定 id 丢实例键": ('return f"{base}:{instance_key}" if instance_key else base', "return base"),
     "未登记 expand 当作不展开": ('raise ValueError(f"未知的展开方式 expand={expand!r}")',
-                          "return [(_entry(code, meta, sheet, sheet_codes_of), None)]"),
+                          "return [(_entry(spec, meta, sheet, sheet_codes_of), None)]"),
     "回退不记 warning": ('logger.warning("%s 公式实例展开失败', '(lambda *a: None)("%s 公式实例展开失败'),
     "回退波及其他条目": ('logger.warning("%s 公式实例展开失败', 'planned.clear(); logger.warning("%s 公式实例展开失败'),
 }
