@@ -413,6 +413,14 @@ function openInNewWindow() {
   z-index: 10;
 }
 
+/* 抽屉 / 全屏打开时外壳自身要高过顶栏（z 100）与底稿侧边竖条（z 120）：
+   内部 fixed 容器的 z-index 只在本层叠上下文内比较，外壳停在 10 会被它们盖住。
+   低于 Element Plus 弹层起始值 2000，面板内的下拉 / 对话框照常浮在上面。 */
+.dsh-panel--open.dsh-panel--drawer,
+.dsh-panel--open.dsh-panel--fullscreen {
+  z-index: 1500;
+}
+
 /* ── 折叠态触发按钮 ── */
 .dsh-panel-trigger {
   position: absolute;
