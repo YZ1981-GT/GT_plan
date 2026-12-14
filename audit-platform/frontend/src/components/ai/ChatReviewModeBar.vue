@@ -391,7 +391,12 @@ function riskLevelType(level: string): '' | 'danger' | 'warning' | 'info' {
   border-bottom: 1px solid var(--el-border-color-lighter, #e4e7ed);
   background: var(--el-bg-color, #fff);
   font-size: 12px;
-  flex-shrink: 0;
+  /* 在聊天面板的列布局里可收缩、有上限：分组展开后在条内滚动，不把输入框挤出面板 */
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
   transition: background-color 0.2s;
 }
 
@@ -415,6 +420,7 @@ function riskLevelType(level: string): '' | 'danger' | 'warning' | 'info' {
   align-items: center;
   gap: 8px;
   min-height: 24px;
+  flex-shrink: 0;
 }
 
 .chat-review-mode-bar__reason {
@@ -433,6 +439,9 @@ function riskLevelType(level: string): '' | 'danger' | 'warning' | 'info' {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px dashed var(--el-border-color-extra-light, #f2f6fc);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .chat-review-mode-bar__meta {
