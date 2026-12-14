@@ -49,9 +49,14 @@ const PATHS_FILE = path.join(FE_SRC, 'services', 'apiPaths', 'formula.ts')
 // 工具
 // ---------------------------------------------------------------------------
 
-/** 剥块注释与行注释（保留字符串内容不做转义处理，够用且不会漏判）。 */
+/**
+ * 剥块注释、行注释与 Vue 模板的 HTML 注释（保留字符串内容不做转义处理，够用且不会漏判）。
+ * HTML 注释：FormulaHealthPanel.vue 顶部说明里写了 `/api/projects/{pid}/formula-settings/health`，
+ * 不剥会把说明文字数成未登记的生产 URL（2026-12-14 CI 红的原因）。
+ */
 function stripComments(src: string): string {
   return src
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
 }
@@ -248,6 +253,17 @@ describe('Property 19: 公式端点收敛进 apiPaths（未登记数只许减少
     expect(isFormulaEndpoint(fake)).toBe(true)
     const registeredNorm = new Set(registered.map(normalizeUrl))
     expect(registeredNorm.has(normalizeUrl(fake))).toBe(false)
+  })
+
+  it('注释剥离：HTML / 块 / 行注释里的 URL 不算，代码里的照算', () => {
+    const src = [
+      '<!-- 说明 `/api/a/formulas` -->',
+      '/* `/api/b/formulas` */',
+      '// `/api/c/formulas`',
+      "const u = '/api/d/formulas'",
+    ].join('\n')
+    expect([...stripComments(src).matchAll(/['"`](\/api\/[^'"`\s]*)['"`]/g)].map((m) => m[1]))
+      .toEqual(['/api/d/formulas'])
   })
 
   it('反向自检：非公式域 URL 不被纳入统计（避免侵入其他 spec）', () => {

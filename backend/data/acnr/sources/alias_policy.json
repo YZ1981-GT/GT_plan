@@ -82,6 +82,12 @@
       "reason": "D4 册程序表 tab，目录未收录（design §7.3 / §16 Q4）"
     },
     {
+      "alias": "D2A",
+      "disposition": "non_address_label",
+      "owner": "formula-center-generalization-and-coverage",
+      "reason": "D2 册程序表 tab，目录未收录（与 D4A 同口径）；d2SheetLabels.ts 为公式元数据生成器新增、把程序表 tab 一并列出（c3c38a7ec）"
+    },
+    {
       "alias": "D5-目录",
       "disposition": "non_address_label",
       "owner": "acnr-foundation-defect-closure",
