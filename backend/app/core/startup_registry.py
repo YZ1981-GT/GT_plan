@@ -814,6 +814,8 @@ _WORKER_BINDINGS: tuple[tuple[str, str], ...] = (
     ("invalidation_dispatcher_worker", "app.workers.invalidation_dispatcher_worker"),
     # 知识库扫描件后台 OCR（dsh-kb-ocr-local-first-routing；受 KNOWLEDGE_OCR_WORKER_ENABLED 控制）。
     ("knowledge_ocr_worker", "app.workers.knowledge_ocr_worker"),
+    # 附件双队列后台提取（ocr-unified-source-closure 任务 2；受 ATTACHMENT_OCR_WORKER_ENABLED 控制）。
+    ("attachment_ocr_worker", "app.workers.attachment_ocr_worker"),
     # 耐久 AI 批任务（附注预填 / 底稿复核）：DB 租约围栏、重启自动接管。
     ("ai_task_worker", "app.workers.ai_task_worker"),
     # 平台通用重任务：DB claim/lease/attempt fence，首个迁移对象为 bulk-tab import。
@@ -843,6 +845,7 @@ WORKER_TASK_NAMES: tuple[str, ...] = (
     "procedure_dispatcher_worker",
     "invalidation_dispatcher_worker",
     "knowledge_ocr_worker",
+    "attachment_ocr_worker",
     "ai_task_worker",
     "platform_job_worker",
     "oo_apply_redrive_worker",

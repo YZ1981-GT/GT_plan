@@ -43,6 +43,11 @@ MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = (60, 300, 900)
 IDENTITY_KEY = "attachment_ocr_worker"
 
+#: 治理队列租约（复盘 R-5）：单页 OCR 上限 PDF_MAX_PAGES=50 页 × 页级并发 2 ⇒ 最坏 25 批，
+#: 每批按 60s 计（内网 paddleocr 冷启动 + 大图），再留一倍余量给取原件与落库。
+#: 认领时页数未知，故按最坏情况一次给足——租约只影响「他人能否接管」，给长不给短。
+GOVERNANCE_LEASE_MINUTES = 50
+
 _wake_event: asyncio.Event | None = None
 
 
@@ -60,6 +65,19 @@ def _default_session_factory():
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _governance_lease_duration() -> timedelta:
+    """治理队列租约时长：按单文档页数上限的最坏提取耗时给足（复盘 R-5）。
+
+    默认 10 分钟对 50 页扫描件（页级并发 2）偏紧——租约显示过期虽然不会导致双认领
+    （``_claim_queued_job`` 只认 queued），但会让运维在 job 上看到假过期。
+    """
+    from app.services.attachment_content_extractor import PDF_MAX_PAGES, PDF_OCR_CONCURRENCY
+
+    pages = PDF_MAX_PAGES
+    batches = max(1, -(-pages // PDF_OCR_CONCURRENCY))  # ceil
+    return timedelta(minutes=max(GOVERNANCE_LEASE_MINUTES, batches))
 
 
 def _lease_matches(att, token: str) -> bool:
@@ -210,7 +228,12 @@ async def process_governance_job(
         actor = await _service_actor(db)
         orch = OCRGovernanceOrchestrator(db)
         try:
-            job = await orch.acquire_lease(job_id=job_id, lease_owner=IDENTITY_KEY, actor=actor)
+            job = await orch.acquire_lease(
+                job_id=job_id,
+                lease_owner=IDENTITY_KEY,
+                actor=actor,
+                lease_duration=_governance_lease_duration(),
+            )
             att = await db.get(Attachment, job.attachment_id)
             if att is None or att.is_deleted:
                 raise RuntimeError("附件不存在或已删除")

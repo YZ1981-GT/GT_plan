@@ -6726,3 +6726,18 @@ jobs:
         run: python -m pip install -r backend/requirements.txt
       - name: Check note template sync
         run: python backend/scripts/seed/sync_note_templates_from_word.py --check
+  ocr-single-source:
+    # OCR 单一真源守卫（spec: ocr-unified-source-closure 任务 5）
+    # 禁 paddleocr/pytesseract 直连（白名单仅 unified_ocr_service.py）+
+    # 禁 get_paperless_ocr 新增调用点（棘轮基线，任务 4/6 收口后删基线行）。
+    # 零依赖纯 stdlib，无需装 backend requirements。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: OCR single source guard (strict)
+        run: python backend/scripts/check/check_ocr_single_source.py --strict
+      - name: OCR single source guard selftest
+        run: python backend/scripts/check/check_ocr_single_source.py --selftest

@@ -79,6 +79,7 @@ CANDIDATE_MODE_POLICY: dict[str, tuple[Action, str]] = {
     "procedure_dispatcher_worker": ("skip", "replays_shared_queue"),
     "invalidation_dispatcher_worker": ("skip", "replays_shared_queue"),
     "knowledge_ocr_worker": _SKIP_WORKER,
+    "attachment_ocr_worker": _SKIP_WORKER,
     "ai_task_worker": _SKIP_WORKER,
     "platform_job_worker": _SKIP_WORKER,
     "oo_apply_redrive_worker": _SKIP_WORKER,

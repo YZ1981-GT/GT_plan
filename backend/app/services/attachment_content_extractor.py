@@ -92,6 +92,9 @@ def _detect_pdf_profile(path: str) -> dict[str, Any]:
     elif total_chars >= PDF_TOTAL_MIN_CHARS and len(image_pages) / max(page_count, 1) <= 0.5:
         kind = "text"
     elif not image_pages:
+        # REVIEW C-6：无嵌入图的 PDF 一律按文本处理，**有意**不逐页判阈值
+        # （design §2.2 写的是「其余 → 按页分流合并」）。理由：没有嵌入图就没有可 OCR 的内容，
+        # 逐页分流只会把「全文 50 字符 + 无图」这类短文本判成 scan 去白烧一次 OCR 调用。
         kind = "text"
     elif total_chars < PDF_PAGE_MIN_CHARS:
         kind = "scan"

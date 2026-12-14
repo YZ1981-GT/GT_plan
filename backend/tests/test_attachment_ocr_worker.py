@@ -436,3 +436,16 @@ async def test_startup_binding_registered():
 
     assert ("attachment_ocr_worker", "app.workers.attachment_ocr_worker") in _WORKER_BINDINGS
     assert "attachment_ocr_worker" in WORKER_TASK_NAMES
+def test_governance_lease_covers_worst_case_pdf():
+    """复盘 R-5：治理租约须覆盖单文档页数上限的最坏提取耗时。
+
+    50 页 × 页级并发 2 = 25 批；租约不得低于常量下限，且不得短于批次数（每分钟 1 批的粗估）。
+    这条钉住「按页数放大」的判据，防止有人把租约改回固定 10 分钟（对 50 页扫描件偏紧）。
+    """
+    from app.services.attachment_content_extractor import PDF_MAX_PAGES, PDF_OCR_CONCURRENCY
+
+    lease = worker._governance_lease_duration()
+    minutes = lease.total_seconds() / 60
+    batches = -(-PDF_MAX_PAGES // PDF_OCR_CONCURRENCY)  # ceil
+    assert minutes >= worker.GOVERNANCE_LEASE_MINUTES
+    assert minutes >= batches, f"租约 {minutes} 分钟不足以覆盖 {batches} 批最坏提取"

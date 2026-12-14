@@ -88,7 +88,9 @@ class Settings(BaseSettings):
     WOPI_BASE_URL: str = "http://backend:8000/wopi"
     # 文件存储
     STORAGE_ROOT: str = "./storage"
-    ATTACHMENT_PRIMARY_STORAGE: str = "paperless"
+    # 附件主存储默认 local（spec ocr-unified-source-closure 任务 6：Paperless 降级为归档/检索，
+    # 不再是提取内容来源；Paperless 存储的历史附件由提取管线的下载路径兜底）
+    ATTACHMENT_PRIMARY_STORAGE: str = "local"
     ATTACHMENT_FALLBACK_TO_LOCAL: bool = True
     ATTACHMENT_LOCAL_STORAGE_ROOT: str = "./storage/attachments"
     # 查询证据存储（AQF §6.1）：缺省 {STORAGE_ROOT}/query_artifacts，首次导出时自动创建
@@ -116,6 +118,13 @@ class Settings(BaseSettings):
     # 知识库扫描件后台 OCR worker（spec dsh-kb-ocr-local-first-routing ADR-DKR-005）：
     # 上传时正文为空的 PDF / 图片排队，经统一 OCR 路由（本机优先、服务器兜底）识别后写回正文。
     KNOWLEDGE_OCR_WORKER_ENABLED: bool = True
+
+    # 附件双队列后台提取 worker（spec ocr-unified-source-closure 任务 2）：
+    # ocr_jobs 治理队列 + attachments pending 队列，经统一提取管线（文本直读 / OCR 分流）
+    # 写回 ocr_text 与 _extract_meta。关闭时附件照样排队，开启后补识别。
+    # 运维语义（REVIEW R-1）：关闭 ⇒ run() 提前 return ⇒ 不写 heartbeat ⇒
+    # EventCascadeHealthService 会判该 worker miss，等于免费的「worker 没在跑」告警。
+    ATTACHMENT_OCR_WORKER_ENABLED: bool = True
     # MinerU 配置
     MINERU_ENABLED: bool = False
     MINERU_API_URL: str = "http://localhost:8000"
