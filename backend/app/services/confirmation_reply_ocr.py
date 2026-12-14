@@ -48,7 +48,7 @@ async def _local_original(db: AsyncSession, att: Attachment) -> Path | None:
 
 
 async def _recognize_original(db: AsyncSession, att: Attachment) -> str:
-    from app.services.attachment_service import AttachmentService
+    from app.services.attachment_ocr_source import extract_original, fetch_original_bytes
     from app.services.unified_ocr_service import OCRServiceUnavailableError, UnifiedOCRService
 
     path = await _local_original(db, att)
@@ -56,10 +56,25 @@ async def _recognize_original(db: AsyncSession, att: Attachment) -> str:
         if att.storage_type == "paperless":
             if att.paperless_document_id is None:
                 raise ReplyOcrFailed("原件不在本地存储，也没有 Paperless 文档编号，无法识别")
-            text = await AttachmentService(db).get_paperless_ocr(att.paperless_document_id)
-            if text is None:
-                raise ReplyOcrFailed("Paperless 未返回识别文本（服务未配置或不可达）", status_code=503)
-            return text
+            # 收口（spec ocr-unified-source-closure 任务 6）：不再取 Paperless 的识别结果，
+            # 改为下载原件字节走提取管线（与 attachment_ocr_worker 同一入口）
+            try:
+                content = await fetch_original_bytes(
+                    storage_type=att.storage_type,
+                    file_path=att.file_path,
+                    paperless_document_id=att.paperless_document_id,
+                )
+                extracted = await extract_original(att.file_name or "attachment", content)
+            except RuntimeError as exc:
+                # 下载失败（未配置/HTTP 错）= 503 服务不可达；提取失败（无文字等）= 422
+                code = 503 if ("下载" in str(exc) or "缺少文档编号" in str(exc) or "Paperless 未配置" in str(exc)) else 422
+                raise ReplyOcrFailed(str(exc), status_code=code) from exc
+            if not extracted.ok:
+                # 引擎全候选不可达 = 503 服务不可用；其余（无文字/超限等）= 422
+                err = extracted.error or "识别失败"
+                code = 503 if "不可用" in err or "不可达" in err else 422
+                raise ReplyOcrFailed(err, status_code=code)
+            return extracted.text
         raise ReplyOcrFailed("原件文件不存在，无法识别")
     try:
         result = await UnifiedOCRService().recognize(str(path))

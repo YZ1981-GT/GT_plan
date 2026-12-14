@@ -1,8 +1,9 @@
 """回函识别先识别再比对（spec attachment-confirmation-evidence-loop 需求 2.1、2.2，ADR-ACE-02）。
 
 改造前：抽屉「OCR 识别」只读附件已有全文，回函件挂上后从不识别 ⇒ 恒「低置信度 · 请先完成 OCR 识别」。
-经 HTTP 真发请求（生产门禁 + 真实挂载行）；识别引擎在识别前置函数的下一层打桩（``UnifiedOCRService.recognize`` /
-``AttachmentService.get_paperless_ocr``），``ensure_reply_text`` 与比对走生产代码。
+经 HTTP 真发请求（生产门禁 + 真实挂载行）；识别引擎在识别前置函数的下一层打桩
+（本地路径 ``UnifiedOCRService.recognize``；Paperless 路径 ``fetch_original_bytes``/``extract_attachment``
+——spec ocr-unified-source-closure 任务 6 收口后 Paperless 原件也走提取管线），``ensure_reply_text`` 与比对走生产代码。
 """
 from __future__ import annotations
 
@@ -16,7 +17,6 @@ import sqlalchemy as sa
 from app.models.attachment_models import Attachment
 from app.models.confirmation_models import Confirmation, ConfirmationAttachmentLink
 from app.routers import confirmations as confirmations_router_module
-from app.services.attachment_service import AttachmentService
 from app.services.unified_ocr_service import OCRServiceUnavailableError, UnifiedOCRService
 from tests.attachment_security_baseline._world import add_attachment, add_confirmation, sqlite_attachment_world
 
@@ -121,16 +121,33 @@ async def test_failure_reports_and_gives_no_verdict(world, tmp_path, case, statu
         recognize.assert_not_awaited()
 
 
-@pytest.mark.parametrize(("paperless_text", "status"), [(REPLY_TEXT, 200), (None, 503)])
-async def test_paperless_original_uses_paperless_text(world, tmp_path, paperless_text, status):
+@pytest.mark.parametrize(
+    ("extract_ok", "status", "meta_method"),
+    [(True, 200, "ocr"), (False, 503, None)],
+)
+async def test_paperless_original_goes_through_extractor(world, tmp_path, extract_ok, status, meta_method):
+    """收口（spec ocr-unified-source-closure 任务 6）：Paperless 原件不再取识别结果，
+    改为下载字节走提取管线；取不到原件 / 提取失败如实报错不出比对结论。"""
+    from app.services import attachment_ocr_source as src
+    from app.services.attachment_content_extractor import ExtractionResult
+
     _, inbound = await _reply(world, tmp_path, storage_type="paperless", paperless_document_id=42,
                               file_path="paperless://documents/42")
-    fetch = AsyncMock(return_value=paperless_text)
-    recognize = AsyncMock(return_value={"text": "不该被用到"})
-    with patch.object(AttachmentService, "get_paperless_ocr", fetch), patch.object(UnifiedOCRService, "recognize", recognize):
+    fetch = AsyncMock(return_value=b"%PDF-1.4 downloaded")
+    extract = AsyncMock(return_value=(
+        ExtractionResult(text=REPLY_TEXT, method="ocr", engine="pymupdf+unified-ocr")
+        if extract_ok
+        else ExtractionResult(text="", method="failed", engine="", error="识别服务不可用：全部候选不可达")
+    ))
+    with patch.object(src, "fetch_original_bytes", fetch), patch.object(src, "extract_original", extract):
         resp = await _post(world, inbound.id)
     assert resp.status_code == status, resp.text
-    fetch.assert_awaited_once_with(42)
-    recognize.assert_not_awaited()
+    fetch.assert_awaited_once()
+    assert fetch.await_args.kwargs["paperless_document_id"] == 42
+    extract.assert_awaited_once()
+    if status == 503:
+        assert "match_verdict" not in resp.text  # 不出比对结论
     att = await _reload(world, inbound.id)
     assert att.ocr_status == ("completed" if status == 200 else "failed")
+    if status == 200:
+        assert att.ocr_text == REPLY_TEXT

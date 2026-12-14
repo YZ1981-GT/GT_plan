@@ -1,6 +1,7 @@
 """OCR 识别服务 v2 — 单据识别 + AI分类 + 字段提取 + 批量处理 + 账目匹配
 
-基于 PaddleOCR 的通用文档 OCR 识别，支持：
+OCR 像素识别一律经统一路由（``attachment_content_extractor`` 分流 / ``UnifiedOCRService``，
+spec ocr-unified-source-closure 任务 4 收口），本模块只做规则层与 LLM 后处理：
 - 单张OCR识别（≤5秒）
 - 单据分类（规则层 19 类，大模型兜底在其中 12 类里选）
 - 按类型提取结构化字段（字段清单见 ocr_document_fields）
@@ -11,30 +12,21 @@
 from __future__ import annotations
 
 import asyncio
-import base64
-import io
 import json
 import logging
 import os
+import tempfile
 import time
-import traceback
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import UploadFile
-from sqlalchemy import select, update, func, and_, or_
+from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.ai_service import AIService, AIServiceUnavailableError
+from app.services.ai_service import AIService
 from app.services.ocr_document_fields import DOCUMENT_FIELD_RULES, DOCUMENT_TYPE_LABELS
-
-try:
-    from paddleocr import PaddleOCR
-except Exception:
-    PaddleOCR = None  # type: ignore
 
 from app.models import (
     AIModelType,
@@ -50,81 +42,56 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# 全局 PaddleOCR 实例（延迟初始化）
-_paddle_ocr: "PaddleOCR | None" = None
-# 线程池用于同步OCR调用
-_ocr_executor = ThreadPoolExecutor(max_workers=4)
-
 # 异步任务状态存储（内存，生产环境建议用Redis）
 _task_status: dict[str, dict[str, Any]] = {}
 
 
-def _get_ocr_engine() -> "PaddleOCR":
-    """获取或创建 PaddleOCR 引擎实例"""
-    global _paddle_ocr
-    if _paddle_ocr is None:
-        _paddle_ocr = PaddleOCR(
-            lang="ch",
-            use_angle_cls=True,
-            use_gpu=False,
-            show_log=False,
-        )
-    return _paddle_ocr
-
-
-def _try_extract_pdf_text(file_path: str) -> str | None:
-    """尝试从 PDF 文件提取文本层（数电票等原生 PDF 自带文本）
-
-    如果文件非 PDF 或文本层为空/太短（<50字符，可能是扫描件）→ 返回 None，走 OCR。
-    使用 pypdf 零额外依赖。
-    """
-    if not file_path.lower().endswith(".pdf"):
-        return None
-    try:
-        from pypdf import PdfReader
-        reader = PdfReader(file_path)
-        texts = []
-        for page in reader.pages[:5]:  # 最多取前 5 页
-            page_text = page.extract_text() or ""
-            texts.append(page_text)
-        full = "\n".join(texts).strip()
-        # 文本层太短说明是扫描件，不可用
-        if len(full) < 50:
-            return None
-        logger.info(f"PDF 文本层提取成功: {len(full)} 字符, 跳过 OCR")
-        return full
-    except Exception as e:
-        logger.debug(f"PDF 文本层提取失败（将走 OCR）: {e}")
-        return None
-
-
 def _extract_text_from_result(result: Any) -> list[dict[str, Any]]:
-    """从 PaddleOCR 结果中提取文本和置信度"""
-    items = []
+    """从统一 OCR 路由结果提取文本条目（收口后无 bbox 行级信息，逐行给条目）。
+
+    历史形态：PaddleOCR 原生结果 [[line,...],...]，每行 {text, confidence}。
+    现形态：UnifiedOCRService.recognize 返回 {"text": 全文, "engine": ...}，
+    按换行拆行、置信度按文本层/OCR 经验值（与旧 PaddleOCR 结果字段兼容，
+    下游只用 text / confidence 均值）。
+    """
+    items: list[dict[str, Any]] = []
     if not result:
         return items
-
-    for page_result in result:
-        if not page_result:
+    text = result.get("text") if isinstance(result, dict) else str(result)
+    if not text:
+        return items
+    for line in str(text).splitlines():
+        line = line.strip()
+        if not line:
             continue
-        for line in page_result:
-            if not line or len(line) < 2:
-                continue
-            coords = line[0] if line[0] else []
-            text_info = line[1]
-            if isinstance(text_info, tuple) and len(text_info) >= 2:
-                text = text_info[0]
-                confidence = text_info[1]
-            else:
-                text = str(text_info)
-                confidence = 0.0
-
-            items.append({
-                "text": text,
-                "bbox": coords,
-                "confidence": float(confidence),
-            })
+        items.append({"text": line, "confidence": 0.9})
     return items
+
+
+def _ocr_confidence(result: dict[str, Any]) -> float:
+    """统一路由结果的平均置信度：regions 里有逐区置信度就用真值，否则按经验值 0.9。"""
+    regions = result.get("regions") if isinstance(result, dict) else None
+    confs = [
+        float(r["confidence"]) for r in (regions or [])
+        if isinstance(r, dict) and r.get("confidence") is not None
+    ]
+    return round(sum(confs) / len(confs), 4) if confs else 0.9
+
+
+def _write_tmp_bytes(data: bytes, suffix: str) -> str:
+    """字节落临时文件（统一路由按路径取件），用完须 _cleanup_tmp_file 清理。"""
+    fd, path = tempfile.mkstemp(suffix=suffix)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    return path
+
+
+def _cleanup_tmp_file(path: str) -> None:
+    if path:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 # ======================================================================
@@ -147,43 +114,29 @@ class OCRService:
     # ------------------------------------------------------------------
 
     async def recognize_single(self, file_path: str) -> dict[str, Any]:
-        """单张单据OCR识别 — PDF 文本层优先，PaddleOCR 兜底 + 规则引擎"""
+        """单张单据OCR识别 — 统一提取管线分流（PDF 文本层脚本直读，像素走统一 OCR 路由）"""
         start = time.time()
         try:
-            # ─── PDF 文本层优先提取（毫秒级，跳过 OCR 引擎） ───
-            pdf_text = _try_extract_pdf_text(file_path)
-            if pdf_text:
-                elapsed = time.time() - start
-                from app.services.ocr_rule_engine import run_rule_pipeline
-                rule_result = run_rule_pipeline(pdf_text)
+            from app.services.attachment_content_extractor import extract as _extract_content
+            from app.services.unified_ocr_service import UnifiedOCRService
+
+            _unified = UnifiedOCRService()
+
+            async def _ocr_call(ocr_path: str, ocr_name: str) -> dict[str, Any]:
+                return await _unified.recognize(ocr_path)
+
+            result = await _extract_content(file_path, os.path.basename(file_path), ocr_call=_ocr_call)
+            if not result.ok:
+                # 失败如实失败（中文原因），不假成功
                 return {
-                    "success": True,
-                    "items": [],  # 无 bbox 信息
-                    "full_text": rule_result["corrected_text"],
-                    "raw_text": pdf_text,
-                    "method": "pdf_text_layer",
-                    "rule_classification": rule_result["classification"],
-                    "rule_fields": rule_result["fields"],
-                    "needs_llm": rule_result["needs_llm"],
-                    "stats": {
-                        "total_lines": pdf_text.count("\n") + 1,
-                        "avg_confidence": 0.99,  # 文本层提取置信度极高
-                        "processing_time": round(elapsed, 2),
-                    },
+                    "success": False,
+                    "error": result.error or "提取失败",
+                    "items": [],
+                    "full_text": "",
                 }
 
-            # ─── PaddleOCR 图像识别（文本层为空或非 PDF） ───
-            ocr = _get_ocr_engine()
-            loop = asyncio.get_event_loop()
-
-            # PaddleOCR是同步的，放线程池避免阻塞
-            result = await loop.run_in_executor(
-                _ocr_executor,
-                lambda: ocr.ocr(file_path, cls=True)
-            )
-
-            items = _extract_text_from_result(result)
-            full_text = "\n".join(item["text"] for item in items)
+            raw_text = result.text
+            items = _extract_text_from_result({"text": raw_text})
             elapsed = time.time() - start
 
             if elapsed > 5.0:
@@ -191,21 +144,24 @@ class OCRService:
 
             # ─── 规则引擎前置处理（本地，毫秒级） ───
             from app.services.ocr_rule_engine import run_rule_pipeline
-            rule_result = run_rule_pipeline(full_text)
+            rule_result = run_rule_pipeline(raw_text)
 
+            # 文本层直读（script）置信度极高（经验值 0.99）；OCR/混合路径按 regions 逐区真值，
+            # 拿不到 regions 时按经验值 0.9
+            avg_conf = 0.99 if result.method == "script" else _ocr_confidence({})
             return {
                 "success": True,
                 "items": items,
                 "full_text": rule_result["corrected_text"],  # 纠错后文本
-                "raw_text": full_text,  # 保留原始文本供对照
+                "raw_text": raw_text,  # 保留原始文本供对照
+                "method": result.method,
+                "engine": result.engine,
                 "rule_classification": rule_result["classification"],
                 "rule_fields": rule_result["fields"],
                 "needs_llm": rule_result["needs_llm"],
                 "stats": {
                     "total_lines": len(items),
-                    "avg_confidence": round(
-                        sum(i["confidence"] for i in items) / len(items), 4
-                    ) if items else 0.0,
+                    "avg_confidence": avg_conf,
                     "processing_time": round(elapsed, 2),
                 },
             }
@@ -462,10 +418,11 @@ def _batch_recognize_sync(task_id: str, project_id: str, file_paths: list[str], 
 
             for i, file_path in enumerate(file_paths):
                 try:
-                    # OCR识别
-                    ocr = _get_ocr_engine()
-                    result = ocr.ocr(file_path, cls=True)
-                    items = _extract_text_from_result(result)
+                    # OCR识别 — 统一路由（收口，不再直连引擎）
+                    from app.services.unified_ocr_service import UnifiedOCRService
+
+                    ocr_result = await UnifiedOCRService().recognize(file_path)
+                    items = _extract_text_from_result(ocr_result)
                     full_text = "\n".join(item["text"] for item in items)
 
                     # AI分类
@@ -730,18 +687,15 @@ async def process_image_bytes(
     image_data: bytes,
     ocr_type: str = "通用",
 ) -> dict[str, Any]:
-    """处理图片字节，返回OCR结果"""
+    """处理图片字节，返回OCR结果（统一路由，收口）"""
     start = time.time()
+    tmp_path = ""
     try:
-        ocr = _get_ocr_engine()
-        loop = asyncio.get_event_loop()
+        from app.services.unified_ocr_service import UnifiedOCRService
 
-        # base64编码后传给PaddleOCR
-        b64_data = base64.b64encode(image_data).decode("utf-8")
-        result = await loop.run_in_executor(
-            _ocr_executor,
-            lambda: ocr.ocr(b64_data, use_card_cls=False)
-        )
+        # 统一路由按文件路径取件，字节先落临时文件
+        tmp_path = _write_tmp_bytes(image_data, ".png")
+        result = await UnifiedOCRService().recognize(tmp_path)
 
         items = _extract_text_from_result(result)
         full_text = "\n".join(item["text"] for item in items)
@@ -755,9 +709,7 @@ async def process_image_bytes(
             "stats": {
                 "page_count": 1,
                 "total_lines": len(items),
-                "avg_confidence": round(
-                    sum(i["confidence"] for i in items) / len(items), 4
-                ) if items else 0.0,
+                "avg_confidence": _ocr_confidence(result) if items else 0.0,
                 "processing_time": round(elapsed, 2),
                 "ocr_type": ocr_type,
             },
@@ -765,73 +717,52 @@ async def process_image_bytes(
     except Exception as e:
         logger.exception("Image OCR processing failed")
         return {"success": False, "error": str(e), "items": [], "full_text": ""}
+    finally:
+        _cleanup_tmp_file(tmp_path)
 
 
 async def process_pdf_bytes(
     pdf_data: bytes,
     ocr_type: str = "通用",
 ) -> dict[str, Any]:
-    """处理PDF字节（每页转图片后OCR）"""
-    try:
-        from pdf2image import convert_from_bytes
-    except ImportError:
-        return {"success": False, "error": "pdf2image not installed", "pages": []}
-
+    """处理PDF字节（统一提取管线：文本层脚本直读 / 扫描与混合页级 OCR，收口）"""
     start = time.time()
+    tmp_path = ""
     try:
-        images = convert_from_bytes(pdf_data, dpi=150)
-        pages = []
-        all_items = []
-        all_texts = []
-        total_lines = 0
-        total_conf = 0.0
+        from app.services.attachment_content_extractor import extract as _extract_content
+        from app.services.unified_ocr_service import UnifiedOCRService
 
-        ocr = _get_ocr_engine()
-        loop = asyncio.get_event_loop()
+        tmp_path = _write_tmp_bytes(pdf_data, ".pdf")
+        _unified = UnifiedOCRService()
 
-        for page_idx, img in enumerate(images):
-            page_start = time.time()
-            img_bytes = io.BytesIO()
-            img.save(img_bytes, format="PNG")
-            img_bytes.seek(0)
+        async def _ocr_call(ocr_path: str, ocr_name: str) -> dict[str, Any]:
+            return await _unified.recognize(ocr_path)
 
-            b64_data = base64.b64encode(img_bytes.read()).decode("utf-8")
-            result = await loop.run_in_executor(
-                _ocr_executor,
-                lambda: ocr.ocr(b64_data, use_card_cls=False)
-            )
+        result = await _extract_content(tmp_path, "document.pdf", ocr_call=_ocr_call)
+        if not result.ok:
+            return {"success": False, "error": result.error or "提取失败", "pages": []}
 
-            items = _extract_text_from_result(result)
-            full_text = "\n".join(item["text"] for item in items)
-            page_time = time.time() - page_start
-
-            pages.append({
-                "page": page_idx + 1,
-                "items": items,
-                "full_text": full_text,
-                "stats": {
-                    "total_lines": len(items),
-                    "avg_confidence": round(
-                        sum(i["confidence"] for i in items) / len(items), 4
-                    ) if items else 0.0,
-                    "processing_time": round(page_time, 2),
-                },
-            })
-            all_items.extend(items)
-            all_texts.append(full_text)
-            total_lines += len(items)
-            if items:
-                total_conf += sum(i["confidence"] for i in items)
+        pages = [{
+            "page": 1,
+            "items": _extract_text_from_result({"text": result.text}),
+            "full_text": result.text,
+            "stats": {
+                "total_lines": len(_extract_text_from_result({"text": result.text})),
+                "avg_confidence": 0.99 if result.method == "script" else _ocr_confidence({}),
+                "processing_time": round(time.time() - start, 2),
+            },
+        }]
+        total_lines = len(pages[0]["items"])
 
         return {
             "success": True,
             "pages": pages,
-            "full_text": "\n\n--- Page Break ---\n\n".join(all_texts),
-            "items": all_items,
+            "full_text": result.text,
+            "items": pages[0]["items"],
             "stats": {
-                "page_count": len(pages),
+                "page_count": 1,
                 "total_lines": total_lines,
-                "avg_confidence": round(total_conf / total_lines, 4) if total_lines else 0.0,
+                "avg_confidence": 0.99 if result.method == "script" else _ocr_confidence({}),
                 "processing_time": round(time.time() - start, 2),
                 "ocr_type": ocr_type,
             },
@@ -839,3 +770,5 @@ async def process_pdf_bytes(
     except Exception as e:
         logger.exception("PDF OCR processing failed")
         return {"success": False, "error": str(e), "pages": []}
+    finally:
+        _cleanup_tmp_file(tmp_path)

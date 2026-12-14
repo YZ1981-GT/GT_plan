@@ -1775,7 +1775,10 @@ backend/app/services/ledger_import/identifier.py  1164
 #   attachment_ocr_text 涓や釜鏂版ā鍧楋級锛屽熀绾垮彇 HEAD 鍊笺€傛媶鍒嗘柟鍚戯細鐗堟湰閾撅紙_lock_version_chain 璧疯嚦鏂囦欢灏撅級銆?
 #   Paperless 闆嗘垚銆佹悳绱笌鍒嗙被涓夊潡鍚勬垚妯″潡锛堥檮浠?Spec G锛夈€?
 # attachment-evidence-intake锛?026-10-27锛夛細搴曠缁熶竴瑙嗗浘缁勮鎸埌 attachment_wp_view.py锛?391 鈫?1309锛屽熀绾块殢涔嬩笅璋冦€?
-backend/app/services/attachment_service.py  1309
+# ocr-unified-source-closure（2026-12-14）：任务 3 上传排队挂点——两个上传入口成功路径接
+#   _queue_background_extraction（+57 行）；函证回函启发式抽取已抽到 attachment_upload_queue.py
+#   伴生模块（-97 行）净后仍 +61。基线随 HEAD 上调至 1383（当前真实行数，不留余量）。
+backend/app/services/attachment_service.py  1383
 #   test_workbook_propagation_ref_collision.py 鈥斺€?鍘嗗彶澶ф枃浠讹紙HEAD 宸?901 琛屼笖鏈櫥璁帮紝浠讳綍鏀瑰姩閮戒細琚棬绂佹嫆锛夈€?
 #     2026-10-27 oo-writeback-template-parity-closure 浠诲姟 9.4c锛欴3-4 鍖衡憽璐锋柟鍙楃鍒?E 鍒楋紙definedName 涓庤鍒掓湡澹版槑鍊奸殢鏀癸級銆?
 #     D3-4 涓ゅ尯琛岃韩浠介敭鏀?rowKey锛?1锛夈€?

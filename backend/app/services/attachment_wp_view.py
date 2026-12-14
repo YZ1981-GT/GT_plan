@@ -79,6 +79,39 @@ async def linked_wp_counts(db, attachment_ids: Iterable[str | UUID]) -> dict[str
     return {aid: len(wps) for aid, wps in (await linked_wp_id_sets(db, attachment_ids)).items()}
 
 
+async def linked_wp_codes(db, attachment_ids: Iterable[str | UUID]) -> dict[str, dict[str, Any] | None]:
+    """每个附件的主关联底稿 ``{wp_id, wp_code}``（附件管理页「关联底稿」跳转 chip 用）。
+
+    口径同 :func:`linked_wp_id_sets`（整稿关联 ∪ 行级证据链接 ∪ reference），只取与附件
+    同项目、未删除的底稿；一个附件挂多张底稿时按 wp_code 排序取第一张（chip 只跳一处）。
+    无关联底稿 → ``None``。
+    """
+    from app.models.workpaper_models import WorkingPaper, WpIndex
+
+    ids = [UUID(str(aid)) for aid in attachment_ids]
+    out: dict[str, dict[str, Any] | None] = {str(aid): None for aid in ids}
+    if not ids:
+        return out
+    wp_sets = await linked_wp_id_sets(db, ids)
+    all_wids = sorted({wid for wps in wp_sets.values() for wid in wps})
+    if not all_wids:
+        return out
+    rows = (await db.execute(
+        sa.select(WorkingPaper.id, WpIndex.wp_code)
+        .join(WpIndex, WpIndex.id == WorkingPaper.wp_index_id)
+        .where(
+            WorkingPaper.id.in_(all_wids),
+            WorkingPaper.is_deleted == sa.false(),
+        )
+    )).all()
+    code_by_wid = {str(wid): code for wid, code in rows}
+    for aid, wids in wp_sets.items():
+        visible = sorted((str(wid) for wid in wids if str(wid) in code_by_wid), key=lambda w: code_by_wid[w])
+        if visible:
+            out[aid] = {"wp_id": visible[0], "wp_code": code_by_wid[visible[0]]}
+    return out
+
+
 async def linked_workpapers(db, attachment_id: UUID) -> list[dict]:
     """附件出现的底稿清单（编码 / 名称），只取与附件同项目、未删除的底稿，按编码排序。"""
     from app.models.workpaper_models import WorkingPaper, WpIndex
@@ -104,8 +137,13 @@ async def linked_workpapers(db, attachment_id: UUID) -> list[dict]:
 
 async def annotate_linked_wp_count(db, items: list[dict]) -> list[dict]:
     counts = await linked_wp_counts(db, [item["id"] for item in items if item.get("id")])
+    codes = await linked_wp_codes(db, [item["id"] for item in items if item.get("id")])
     for item in items:
-        item["linked_wp_count"] = counts.get(str(item.get("id")), 0)
+        aid = str(item.get("id"))
+        item["linked_wp_count"] = counts.get(aid, 0)
+        primary = codes.get(aid)
+        item["wp_code"] = primary["wp_code"] if primary else None
+        item["wp_id"] = primary["wp_id"] if primary else None
     return items
 
 

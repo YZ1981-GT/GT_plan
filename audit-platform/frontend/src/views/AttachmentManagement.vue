@@ -615,6 +615,7 @@ async function submitAssociate() {
 }
 
 function jumpToWorkpaper(row: any) {
+  // 后端 annotate_linked_wp_count 已给主关联底稿的 wp_id + wp_code（AttachmentManagement 列表 chip）
   if (row.wp_id) {
     router.push(`/projects/${projectId.value}/workpapers/${row.wp_id}`)
   }

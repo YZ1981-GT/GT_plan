@@ -206,7 +206,7 @@ class AttachmentService:
                         version_chain=version_chain,
                     )
                     update_task(task_id, TaskStatus.success, result={"paperless_id": paperless_document_id})
-                    return result
+                    return self._queue_background_extraction(result, file_name)
                 if not self.fallback_to_local:
                     raise RuntimeError("Paperless-ngx 上传失败，且未启用本地回退存储")
 
@@ -235,7 +235,7 @@ class AttachmentService:
                 version_chain=version_chain,
             )
             update_task(task_id, TaskStatus.success, result={"storage": "local", "path": local_path})
-            return result
+            return self._queue_background_extraction(result, file_name)
         except Exception as exc:
             update_task(task_id, TaskStatus.failed, error=str(exc))
             raise
@@ -812,106 +812,17 @@ class AttachmentService:
         }
 
     # ------------------------------------------------------------------
-    # 函证回函 OCR 识别
-    # ------------------------------------------------------------------
-
-    _AMOUNT_PATTERNS: list[str] = [
-        r"(?:余额|金额|合计|总计|balance|amount)[：:\s]*([¥￥]?\s*[\d,]+\.?\d*)",
-        r"([¥￥]\s*[\d,]+\.?\d*)",
-        r"(\d{1,3}(?:,\d{3})*\.?\d{0,2})\s*(?:元|万元)",
-    ]
-
-    _DATE_PATTERNS: list[str] = [
-        r"(\d{4}[-/年]\d{1,2}[-/月]\d{1,2}[日]?)",
-        r"(\d{4}年\d{1,2}月\d{1,2}日)",
-    ]
-
-    _ENTITY_PATTERNS: list[str] = [
-        r"(?:单位|公司|银行|entity|company)[：:\s]*(.{2,30}?)(?:\n|$|，|,)",
-        r"(?:致|to)[：:\s]*(.{2,30}?)(?:\n|$)",
-    ]
-
-    #: 未治理启发式抽取的响应标记（P2-⑤）：正则抽取的金额/日期/主体是 **辅助线索**，
-    #: 未经 AI-gate / citation 治理，**必须经人工确认后** 才能进入任何正式底稿/结论。
-    _HEURISTIC_GOVERNANCE_MARKER: dict = {
-        "governed": False,
-        "requires_human_confirmation": True,
-        "note": (
-            "启发式正则抽取，仅供参考线索；未经 AI-gate/citation 治理。"
-            "在进入任何正式底稿或函证结论前必须由具备权限的人工核对确认。"
-        ),
-    }
-
-    async def extract_confirmation_reply(self, attachment_id: UUID) -> dict:
-        """从函证回函中提取关键信息（启发式辅助，非治理结论）。
-
-        返回值恒含 ``governed=False`` / ``requires_human_confirmation=True`` 标记：本方法用正则
-        从 OCR 文本抽取金额/日期/主体，是 **辅助线索** 而非正式结论；其输出未经 AI-gate 治理，
-        若要进入正式底稿/函证结论必须先由人工核对确认（P2-⑤）。抽取算法本身不变。
-        """
-        import re
-
-        result = await self.db.execute(
-            sa.select(Attachment).where(Attachment.id == attachment_id)
-        )
-        att = result.scalar_one_or_none()
-        if not att:
-            raise ValueError("附件不存在")
-
-        ocr_text = att.ocr_text or ""
-        if not ocr_text.strip():
-            return {
-                "attachment_id": str(att.id),
-                "reply_amount": None,
-                "reply_date": None,
-                "reply_entity": None,
-                "confidence": "low",
-                "message": "OCR 文本为空，请先完成 OCR 识别",
-                **self._HEURISTIC_GOVERNANCE_MARKER,
-            }
-
-        reply_amount = None
-        for pattern in self._AMOUNT_PATTERNS:
-            match = re.search(pattern, ocr_text)
-            if match:
-                raw = match.group(1).replace(",", "").replace("¥", "").replace("￥", "").strip()
-                try:
-                    reply_amount = float(raw)
-                except ValueError:
-                    pass
-                if reply_amount is not None:
-                    break
-
-        reply_date = None
-        for pattern in self._DATE_PATTERNS:
-            match = re.search(pattern, ocr_text)
-            if match:
-                reply_date = match.group(1)
-                break
-
-        reply_entity = None
-        for pattern in self._ENTITY_PATTERNS:
-            match = re.search(pattern, ocr_text)
-            if match:
-                reply_entity = match.group(1).strip()
-                break
-
-        found_count = sum(1 for value in [reply_amount, reply_date, reply_entity] if value is not None)
-        confidence = "high" if found_count == 3 else "medium" if found_count >= 1 else "low"
-
-        return {
-            "attachment_id": str(att.id),
-            "reply_amount": reply_amount,
-            "reply_date": reply_date,
-            "reply_entity": reply_entity,
-            "confidence": confidence,
-            "message": f"提取到 {found_count}/3 个字段",
-            **self._HEURISTIC_GOVERNANCE_MARKER,
-        }
-
-    # ------------------------------------------------------------------
     # 辅助
     # ------------------------------------------------------------------
+
+    # ------------------------------------------------------------------
+    # 函证回函 OCR 识别（逻辑抽到 attachment_upload_queue 伴生模块，行数门禁）
+    # ------------------------------------------------------------------
+
+    async def extract_confirmation_reply(self, attachment_id: UUID) -> dict:
+        from app.services.attachment_upload_queue import extract_confirmation_reply as _extract
+
+        return await _extract(self.db, attachment_id)
 
     async def _lookup_audit_year(self, project_id: UUID) -> int | None:
         """项目审计年度；取不到返回 None（列可空）。查询放在保存点里，失败不污染调用方事务。"""
@@ -941,6 +852,12 @@ class AttachmentService:
         if storage_type == "paperless" and paperless_document_id is not None:
             return "processing"
         return "pending"
+
+    def _queue_background_extraction(self, result: dict, file_name: str) -> dict:
+        # 逻辑抽到 attachment_upload_queue（行数门禁）；此处保留薄委托以维持调用方形态
+        from app.services.attachment_upload_queue import queue_background_extraction
+
+        return queue_background_extraction(result, file_name)
 
     def _write_temp_file(self, file_name: str, content: bytes) -> Path:
         suffix = Path(file_name).suffix or ".bin"

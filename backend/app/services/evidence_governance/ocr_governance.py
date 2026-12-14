@@ -134,6 +134,16 @@ class OCRGovernanceOrchestrator:
             attachment_version_id, content_hash, parse_config
         )
 
+        # 预检版本存在：普通上传附件在资产投影关闭（M1 相位）时没有 attachment_versions 行，
+        # 直接 INSERT 会撞 ocr_jobs_attachment_version_id_fkey 变成 500。治理链只接受已有
+        # 不可变版本快照的附件——缺失时给 422 中文可行动提示，而不是 FK violation。
+        if not await self._version_exists(attachment_version_id):
+            raise EvidenceGovernanceError(
+                EvidenceErrorCode.METADATA_INCOMPLETE,
+                "该附件没有可用的不可变版本快照（attachment_versions），无法提交 OCR 任务；"
+                "请通过证据治理上传入口重新上传附件后再提交",
+            )
+
         # Check for existing active/completed job (R5.4)
         existing = await self._find_reusable_job(
             project_id=project_id,
@@ -388,6 +398,14 @@ class OCRGovernanceOrchestrator:
         )
         result = await self._db.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def _version_exists(self, attachment_version_id: uuid.UUID) -> bool:
+        """attachment_versions 是否有该行（提交前预检，避免 FK violation 变 500）。"""
+        from app.models.evidence_governance_models import AttachmentVersion
+
+        return await self._db.scalar(
+            sa.select(AttachmentVersion.id).where(AttachmentVersion.id == attachment_version_id)
+        ) is not None
 
     async def _get_job_for_update(self, job_id: uuid.UUID) -> OcrJob:
         """Load Job with FOR UPDATE lock (prevents concurrent state changes)."""
