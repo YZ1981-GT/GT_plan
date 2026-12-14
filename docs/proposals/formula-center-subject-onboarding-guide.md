@@ -2,7 +2,7 @@
 
 面向接手 D3~D7 / E1 / F 循环的开发者。按本文把一个科目从「手写静态目录 `CYCLE_SHEET_FORMULAS`」迁到「前端标签 → 元数据生成物 → 底稿实例清单 → 当前值与勾稽」。D1 应收票据是第一个接入方，D2 应收账款是第二个，下文示例都取自这两个科目的真实代码。
 
-- 出处：spec [`formula-center-generalization-and-coverage`](../../.kiro/specs/formula-center-generalization-and-coverage/design.md)（R12；设计 C1~C12；每一步的真实做法与踩坑在 [tasks.md](../../.kiro/specs/formula-center-generalization-and-coverage/tasks.md) 各任务备注里）。
+- 出处：spec [`formula-center-generalization-and-coverage`](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/design.md)（R12；设计 C1~C12；每一步的真实做法与踩坑在 [tasks.md](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/tasks.md) 各任务备注里）。
 - D1 机制的来历与历次修复：[D1 公式管理复盘与修复方案](d1-formula-management-fix-plan-2026-12-13.md)。
 - 文中数字注明了取数日期。条数、行数都会变，动手前以现扫为准。
 
@@ -55,7 +55,7 @@
 | `@sheet` | 是 | 页签标签表里的键；可写多个（逗号、顿号分隔或重复 `@sheet`） |
 | `@id` | 是 | 小写字母数字，以 `.` 或 `-` 连接，本科目内唯一；约定 `{code}-{表号}.{英文短名}`，附注用 `note.*` |
 | `@order` | 否 | 表内序号，按 10 递增留空位；同表重复即报错，跨表可重复 |
-| `@source` | 否 | 给审计师看的说明；结尾「（函数名）」会被公式中心说明列拆进悬浮提示 |
+| `@source` | 否 | 给审计师看的说明；结尾「（函数名）」会被公式中心说明列拆进悬浮提示。说明正文不得含标识符，函数名只放结尾全角括号组（守卫 `source_identifier_problems`；白名单术语如 TB / AJE / SUM 与模板单元格地址如 I20 放行） |
 | `@owner` | 否 | 页面上执行这条公式的模块；缺省 = 标签所在文件名。只写一个模块名（写「A / B」守卫的 owner 判据找不到模块） |
 | `@symbol` | 否 | 缺省 = 块后紧跟的声明名；声明文件里必须显式写 |
 | `@template` | 否 | 模板单元格公式（单独成 `template_ref` 字段） |
@@ -196,7 +196,7 @@ class _AgingPlugin:
 | `"*"`（`EACH_ROW`） | 逐行，任意 row | 「N 行」，下钻看明细 | D2-9 `shouldProvision` |
 | `"{前缀}*"` | 逐行，只认该前缀的 row | 同上 | `Binding("d1-1.net-value", "D1-adj-summary", "net-*", "current-aud", labels_source=False)` |
 
-其余字段：`part`（对应 `@name` 按「 / 」分的段号）、`label`（多段显示名覆盖）、`unit`（`None` 金额 / `"ratio"` 百分比 / `"bool"` 是否）、`labels_source`。
+其余字段：`part`（对应 `@name` 按「 / 」分的段号）、`label`（多段显示名覆盖）、`unit`（`None` 金额 / `"ratio"` 百分比 / `"bool"` 是否 / `"count"` 笔数，按整数显示）、`labels_source`。
 
 **`labels_source`**：为 True 时来源标签取该元数据 `name`（按段）；写入方自己拼标签的条目（如 `D1-adj-rows`、D2 全部）写 False。同一 `(条目, 字段)` 只能有一条 `labels_source=True`。
 
@@ -336,6 +336,7 @@ hypothesis `max_examples=5`、fast-check `numRuns: 5`（用户要求降速）。
 | 声明文件登记 | `declaration_problems` | 声明文件条目与 `DECLARATION_REGISTRY` 不一致、缺显式 `@owner` / `@symbol` |
 | 表全覆盖 | `sheet_coverage_problems` | 页签标签表里的表既没条目也没登记「无计算」 |
 | 「无计算」可证伪 | `no_computation_hits` | 登记为无计算的表，页面闭包里引用了本科目引擎函数 |
+| 说明不露标识符 | `source_identifier_problems` | `@source` 去掉结尾全角括号组后，说明正文仍含英文标识符（函数名只能放在结尾括号组；白名单术语与单元格地址放行） |
 | 绑定完备性 | `binding_completeness_problems` | 元数据 id 既无值绑定、也无勾稽绑定、也不在 `REALTIME`；`REALTIME` 里放了已绑定 id、失效 id 或空理由 |
 
 骨架之外的守卫：
