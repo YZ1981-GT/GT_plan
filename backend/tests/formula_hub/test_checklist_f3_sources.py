@@ -10,6 +10,7 @@ import json
 import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs
+from app.services.formula_hub.checklist_aggregates import ROW_RULE  # noqa: I001 —— 先主模块后伴生
 from app.services.formula_hub import f_cycle_registry as reg
 from app.services.formula_hub.checklist_f3_sources import (
     compute_f3_detail,
@@ -131,7 +132,7 @@ def test_records_cover_three_tables_skip_blank_summary_subtotal():
     assert any(k.endswith("F3-5-rows:o1:unpaidAmount") for k in keys)
     assert not any(":subtotal:" in k or "-blank:" in k for k in keys)
     rec = next(r for r in records(WP, responses) if r[0].endswith("F3-4-rows:i1:payableInterest"))
-    assert rec[1] == 21870.83 and rec[4] == "checklist_compute:F3-4-rows" and rec[2]
+    assert rec[1] == 21870.83 and rec[4] == ROW_RULE and rec[2]
 
 
 def test_records_empty_on_bad_input():

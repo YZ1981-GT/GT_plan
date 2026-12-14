@@ -11,6 +11,7 @@
  *   - `degraded` / `template_ref` / `instance_key`
  */
 import { fmtAmount, parseServerTime } from '@/utils/formatters'
+import { isReadonlyProjectionRow } from './formulaRowKind'
 
 /** 值的显示单位：缺省 = 金额；ratio = 比率（显示百分比）；bool = 1/0 判定（显示是 / 否） */
 export type SurfacedValueUnit = 'ratio' | 'bool'
@@ -41,6 +42,9 @@ export interface SurfacedRow {
   degraded?: boolean | null
   template_ref?: string | null
   instance_key?: string | null
+  readonly?: boolean | null
+  formula_description?: string | null
+  formula_source?: string | null
 }
 
 /** 公式执行结果（键 = row_code ‖ id），只用到 value */
@@ -166,13 +170,16 @@ function fmtRunTime(at: string): string | null {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-/** 勾稽徽标：一致 / 差异 X（带符号原值，两位小数千分位）/ 未刷新；at 为格式化后的运行完成时间 */
+/**
+ * 勾稽徽标：一致 / 差异 X（带符号原值，两位小数千分位）/ 未刷新；at 为格式化后的运行完成时间。
+ * 判定型勾稽（diff 为 null，只有是否一致）不一致时显示「不一致」，不显示差额。
+ */
 export function surfacedCheckBadge(row: SurfacedRow | null | undefined): SurfacedCheckBadge | null {
   const cs = row?.check_status
   if (!cs || typeof cs !== 'object') return null
   let badge: SurfacedCheckBadge
   if (cs.ok === true) badge = { type: 'success', text: '一致' }
-  else if (cs.ok === false) badge = { type: 'danger', text: typeof cs.diff === 'number' ? `差异 ${fmtAmount(cs.diff, 2, true)}` : '差异' }
+  else if (cs.ok === false) badge = { type: 'danger', text: typeof cs.diff === 'number' ? `差异 ${fmtAmount(cs.diff, 2, true)}` : '不一致' }
   else badge = { type: 'info', text: '未刷新' }
   const at = cs.at ? fmtRunTime(cs.at) : null
   return at ? { ...badge, at } : badge
@@ -190,6 +197,67 @@ export function surfacedDegradedTag(row: SurfacedRow | null | undefined): string
 
 export function surfacedTemplateTip(row: SurfacedRow | null | undefined): string | null {
   return row?.template_ref ? `模板单元格：${row.template_ref}` : null
+}
+
+// ── 说明列 / 来源列（spec formula-center-generalization-and-coverage C11，R11.1~R11.3） ──
+// 元数据与静态目录的文字不改；只在显示时把结尾的代码标识符挪进悬浮提示。
+
+const ASCII_IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/
+/** 结尾的全角括号段（括号内不再含括号） */
+const TRAILING_PAREN_RE = /（([^（）]*)）$/
+/** 括号内标识符之间的分隔：顿号 / 全角或半角逗号 / 斜杠（元数据里三种都有） */
+const SYMBOL_SEP_RE = /[、，,/]/
+
+/** 按分隔拆段；每段都是 ASCII 标识符才返回标识符列表，否则 null */
+function identifierList(inner: string, sep: RegExp): string[] | null {
+  const parts = inner.split(sep).map(s => s.trim())
+  return parts.length && parts.every(p => ASCII_IDENT_RE.test(p)) ? parts : null
+}
+
+/**
+ * 拆出说明结尾的「（A）」「（A、B）」「（A，B）」「（A / B）」：括号内每段都是 ASCII 标识符才拆，
+ * 否则原样返回、symbols 为空（如「（经 readX 合并）」含中文，不拆）。
+ */
+export function splitDescription(text: string): { text: string; symbols: string[] } {
+  const src = typeof text === 'string' ? text : ''
+  const m = TRAILING_PAREN_RE.exec(src)
+  const symbols = m ? identifierList(m[1], SYMBOL_SEP_RE) : null
+  return m && symbols ? { text: src.slice(0, m.index), symbols } : { text: src, symbols: [] }
+}
+
+function descriptionOf(row: SurfacedRow | null | undefined): { text: string; symbols: string[] } {
+  const raw = row?.formula_description || ''
+  return isReadonlyProjectionRow(row) ? splitDescription(raw) : { text: raw, symbols: [] }
+}
+
+/** 「说明」列显示文字：只读投影行去掉结尾的代码标识符，其余行原样 */
+export function surfacedDescriptionText(row: SurfacedRow | null | undefined): string {
+  return descriptionOf(row).text
+}
+
+/** 「说明」列悬浮：「实现：A、B」与模板单元格提示，换行拼接；都没有返回 undefined */
+export function surfacedDescriptionTitle(row: SurfacedRow | null | undefined): string | undefined {
+  const { symbols } = descriptionOf(row)
+  const lines = [symbols.length ? `实现：${symbols.join('、')}` : '', surfacedTemplateTip(row) || ''].filter(Boolean)
+  return lines.length ? lines.join('\n') : undefined
+}
+
+/** 只读投影行的来源按「/」拆分后每段都是 ASCII 标识符（前端模块名）时返回模块列表，否则 null */
+function sourceModules(row: SurfacedRow | null | undefined): string[] | null {
+  const src = (row?.formula_source || '').trim()
+  return src && isReadonlyProjectionRow(row) ? identifierList(src, /\//) : null
+}
+
+/** 「来源」列显示文字：来源全是模块名 ⇒「{所属表} 页面计算」，否则原样 */
+export function surfacedSourceText(row: SurfacedRow | null | undefined): string {
+  if (sourceModules(row)) return [row?.row_code || '', '页面计算'].filter(Boolean).join(' ')
+  return row?.formula_source || ''
+}
+
+/** 「来源」列悬浮：「模块：useD2Adjudication / useD2CrossSheet」；来源不是模块名返回 undefined */
+export function surfacedSourceTitle(row: SurfacedRow | null | undefined): string | undefined {
+  const modules = sourceModules(row)
+  return modules ? `模块：${modules.join(' / ')}` : undefined
 }
 
 /** 实例展开行（带 instance_key）缩进显示；instance_key 本身不显示 */

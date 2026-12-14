@@ -139,6 +139,22 @@ function createFixedRow(category: BadDebtRow['category']): BadDebtRow {
  *   期末未审从期初未审滚动，期初调整只进期初审定；从期初审定滚动会把上年审计调整算进「未审」，
  *   且在线编辑时 OO 按模板重算，表单与 OO 来回改值（spec oo-formula-recompute-not-tamper R4）
  * - currentAudited = currentUnadjusted + currentAje + currentRje
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定
+ * @category 计算
+ * @sheet D2-3
+ * @id d2-3.prior-audited
+ * @order 10
+ * @source 坏账准备行期初审定（recalcRow）
+ *
+ * @formula 期初未审 + 计提 + 其他增加 − 转回 − 核销 − 其他减少
+ * @name 期末未审数
+ * @category 计算
+ * @sheet D2-3
+ * @id d2-3.current-unadjusted
+ * @order 20
+ * @source 坏账准备变动（recalcRow）
  */
 export function recalcRow(row: BadDebtRow): BadDebtRow {
   row.priorAudited = getAuditedAmount(
@@ -310,6 +326,14 @@ export function useD2BadDebt(options: UseD2BaseOptions & { eclTestTotal: Ref<num
 
   /**
    * 重新计算分类固定行 = SUM该分类所有子行
+   *
+   * @formula Σ 该分类子行
+   * @name 分类小计
+   * @category 计算
+   * @sheet D2-3
+   * @id d2-3.section-subtotal
+   * @order 40
+   * @source 单项/账龄组合/客户类型组合固定小计行（recalcFixedRow）
    */
   function recalcFixedRow(rows: BadDebtRow[]): void {
     const fixedRow = rows.find(r => r.isFixed)
@@ -333,6 +357,14 @@ export function useD2BadDebt(options: UseD2BaseOptions & { eclTestTotal: Ref<num
 
   /**
    * ECL差异 = 坏账准备合计审定数 - ECL测试总额（D2-9）
+   *
+   * @formula 坏账准备合计审定数 − D2-9 ECL 测算总额
+   * @name ECL 差异
+   * @category logic_check
+   * @sheet D2-3
+   * @id d2-3.ecl-difference
+   * @order 50
+   * @source 差异≠0 黄色警告（eclDifference / eclWarning）
    */
   const eclDifference: ComputedRef<number> = computed(() => {
     return totalRow.value.currentAudited - eclTestTotal.value

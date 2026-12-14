@@ -27,6 +27,7 @@
 
 import type { AcnrCellEntry, AcnrSheetEntry } from '@/services/acnr/useAcnr'
 import { isListedCell } from '@/services/acnr/cellListing'
+import type { OwnSheetNode } from './ownSheetNodes'
 
 /**
  * 左栏模式。current-sheet 为默认；whole-workbook 为底稿页的全册视图（本底稿全部页）；
@@ -237,9 +238,9 @@ export function selectWorkbookSheets(
 export function buildWholeWorkbookNodes(
   sources: WorkbookSheetSource[] | null | undefined,
   base: { projectId: string; wpId: string; wpCode: string },
+  ownNodes: OwnSheetNode[] = [],
 ): LeftPanelSheetGroupNode[] {
-  if (!Array.isArray(sources) || !sources.length) return []
-  return sources.map(({ sheet, cells }) => {
+  const groups = (Array.isArray(sources) ? sources : []).map(({ sheet, cells }) => {
     const sheetCode = sheet.sheet_code
     const identity: LocationIdentity = { projectId: base.projectId, wpId: base.wpId, sheetUid: sheetCode }
     const children = buildCurrentSheetAnchorNodes(cells, identity)
@@ -256,6 +257,24 @@ export function buildWholeWorkbookNodes(
       children,
     }
   })
+  // 后端声明的独立节点（坐标目录里没有的表，见 ownSheetNodes.ts）：追加在本册各页之后，没有地址子节点
+  const seen = new Set(groups.map((g) => g._sheetCode))
+  for (const n of ownNodes) {
+    if (seen.has(n.sheetCode)) continue
+    seen.add(n.sheetCode)
+    groups.push({
+      key: `wp_wbsheet_${normalizeCode(n.sheetCode).replace(/-/g, '_')}`,
+      label: n.label,
+      icon: '',
+      _addrId: '',
+      _identity: { projectId: base.projectId, wpId: base.wpId, sheetUid: n.sheetCode },
+      _wpCode: base.wpCode,
+      _sheetCode: n.sheetCode,
+      _wbSheetGroup: true as const,
+      children: [],
+    })
+  }
+  return groups
 }
 
 /**
@@ -269,11 +288,13 @@ export function buildWholeWorkbookNodes(
  * @param identity 当前页 location identity（project_id/wp_id/sheet_uid）+ 宿主 wp_code
  * @param cellsLoader 异步取当前 sheet anchors 的函数（注入 useAcnr().listCells 以便单测）
  * @param workbookLoader 异步取本底稿全部页及其 anchors 的函数（全册上下文用）
+ * @param ownNodes 后端声明的独立节点（全册视图追加在本册各页之后）
  */
 export async function loadCurrentSheetLeftPanel(
   identity: LeftPanelIdentityInput | null | undefined,
   cellsLoader: () => Promise<AcnrCellEntry[]>,
   workbookLoader?: () => Promise<WorkbookSheetSource[]>,
+  ownNodes: OwnSheetNode[] = [],
 ): Promise<LeftPanelLoadResult> {
   const mode = decideLeftPanelMode(identity)
   if (mode === 'whole-workbook') {
@@ -284,7 +305,7 @@ export async function loadCurrentSheetLeftPanel(
         projectId: (identity!.projectId || '').trim(),
         wpId: (identity!.wpId || '').trim(),
         wpCode: (identity!.wpCode || '').trim(),
-      }),
+      }, ownNodes),
       warning: '',
       identity: null,
     }

@@ -152,7 +152,9 @@ class TestChecklistRecords:
         responses = _resp(**{"D1-interest-rows": rows})
         recs = cvs.records(WP, responses, "D1")
         # Each row → 3 fields (discountDays, calculatedInterest, difference)
-        assert len(recs) == 6
+        assert len([r for r in recs if ":_aggregate:" not in r[0]]) == 6
+        # 另有 D1-9 合计 6 个值（spec formula-center-generalization-and-coverage C9）
+        assert len([r for r in recs if ":D1-interest-rows:_aggregate:" in r[0]]) == 6
 
     def test_summary_rows_skipped(self):
         """Rows with rowType='summary' or rowId='summary-total' are skipped."""
@@ -166,8 +168,8 @@ class TestChecklistRecords:
         ]
         responses = _resp(**{"D1-interest-rows": rows})
         recs = cvs.records(WP, responses, "D1")
-        # Only 1 row (non-summary) × 3 fields = 3
-        assert len(recs) == 3
+        # Only 1 row (non-summary) × 3 fields = 3（合计 _aggregate 另记，按页面口径全部行参与）
+        assert len([r for r in recs if ":_aggregate:" not in r[0]]) == 3
         assert all("summary-total" not in r[0] for r in recs)
 
     def test_missing_date_records_zero_days(self):
@@ -193,7 +195,8 @@ class TestChecklistRecords:
                  "discountDate": "2025-03-01", "bookedInterest": 0}]
         responses = _resp(**{"D1-interest-rows": rows})
         recs = cvs.records(WP, responses, "D1")
-        assert recs == []
+        # 逐行值不记；合计（页面无主键的行同样参与合计）只有 _aggregate 键
+        assert [r[0] for r in recs if ":_aggregate:" not in r[0]] == []
 
     def test_unknown_wp_code_returns_empty(self):
         """Unknown wp_code → []."""
@@ -236,8 +239,9 @@ class TestChecklistRecords:
         responses = _resp(**{"D1-sampling-vouching-rows": rows})
         recs = cvs.records(WP, responses, "D1")
         item = "D1-sampling-vouching-rows"
-        agg_keys = [r[0] for r in recs if "_aggregate" in r[0] and item in r[0]]
-        assert agg_keys == []
+        agg = {r[0].rsplit(":", 1)[-1]: r[1] for r in recs if "_aggregate" in r[0] and item in r[0]}
+        # 例外率不记；已核对笔数 / 金额是算出来的 0，照记
+        assert agg == {"checkedCount": 0.0, "checkedAmountTotal": 0.0}
 
     def test_d6_6_aggregate_three_denominators(self):
         """D6-6 uses three different denominators (debit/credit/endAudited)."""

@@ -6112,3 +6112,12 @@ instrumentation / 基线里**已有**的 sheet 粒度 digest（新增 sheet 是 
 - 坑：①`check_file_size.py --staged` 不传清单会逐个 `git show` 全仓文件，5 分钟超时 ⇒ 用 `git diff --cached --name-only --diff-filter=ACM | … --staged --files-from -` ②`git worktree remove --force` 删目录失败会**停在 y/n 提问**（命令挂死），原因是 Kiro 为 `cwd=verify_wt` 开的终端进程（powershell，父进程 Kiro.exe）仍以该目录为进程工作目录；PowerShell 的 `Set-Location` 不改进程工作目录 ⇒ 用 psutil `Process.cwd()` 找到占用进程停掉再删；后台 `control_pwsh_process` 进程若 cwd 在 worktree 内也要先 stop ③PowerShell 里 `python -c` 内联带 `\d`、引号的代码会被拆坏，一律写脚本文件。
 - 残余观察项（未修，记录在案）：比率按金额两位小数四舍五入；值来源面板里值为 0 显示「-」（与计算值列「0.00」口径不同）；D1-7 值来源显示英文字段名；同名种类名本身含「（第」时与消歧后缀可能撞名；固定类（银行 / 商业承兑）与动态行同名时 M 多算 1。
 - 未入提交：`docs/proposals/d1-formula-management-fix-plan-2026-12-13.md` 主工作区有第七节进度等改动（D1 相关，但「批 2~3 未实施」等说法已过时），留给用户更新后另行提交。
+
+### 2026-12-14 公式中心机制按科目通用化与 D1 覆盖面、D2 接入（spec `formula-center-generalization-and-coverage`）
+
+- 分支 `spec/formula-center-generalization-and-coverage`，基于 PR #37 合入后的 dev1.0（3dabfe846）；三批推送：批 1 v1.0.522（2ea7d374e，生成器 / 实例服务 / 值绑定 / 勾稽产出 / 守卫骨架按科目通用化，D1 四项对账逐字节不变）、批 2 v1.0.523（9df2f04bb，D1 值绑定 18 → 45 个元数据 id + REALTIME 28 条、8 个 `warn=False` C 类勾稽、对拍夹具 23 个 B 类值全等、全循环值来源标签中文化、说明 / 来源列不显示函数名）、批 3 v1.0.525（D2 标签迁移 → `d2.json` 61 条、旧静态目录 56 条对账 0 差异后退役、截止测试 5 条单独成左树节点、值绑定 13 个 id + `d2.tb_gap`、D2 守卫改读元数据、科目接入指南）；PR #39 合入 dev1.0。
+- 机制要点：科目登记 `formula_hub/formula_subjects.py`（`SubjectSpec`：页签解析 / 共用页签 / 展开插件 / facts_loader / 值绑定 / 勾稽产出 / 条目前缀 / `own_node_sheets`）；新科目接入 = 写 JSDoc 标签 + `gen_formula_meta.CONFIGS` 加一项 + 登记 + 绑定 + 守卫配置，步骤与坑见 `docs/proposals/formula-center-subject-onboarding-guide.md`；开关 `FORMULA_INSTANCE_SUBJECTS` 默认 `"D1,D2"`。
+- 回归口径：后端 `tests/formula_management` + `tests/formula_hub` + `test_formula_push*.py` + `test_note_direct_binding.py`（隔离库名）对任务 1 基线失败集合（56 项环境类）做差集，三批新增均 0；前端 verify_wt 选集（批 3 为 200 文件 2546 passed）与 `vue-tsc --noEmit` 按（文件, 错误码）新增 0。
+- 共享库：12.1 为 D1-16 写的两个测试键按备份还原（另改回两个推送派生键），统一刷新 succeeded，449c1fc8 checklist 53 键与备份一致后删除备份。
+- 提交坑：`FormulaManagerDialog.vue` 的 `<style>` 段是他会话布局修复（PR #38），只取脚本段（主工作区 `<style` 之前 + 批 2 的 style 段）；`FormulaHubPanel.vue` 与 memory 中布局修复那行不属本 spec 未提交；`checklist_value_parity_d1.json` 只有时间戳变化不提交。
+- 残余观察项：说明在句中 / 夹中文括号里的函数名按 R11.1 原样显示（D1 14 行、D2 17 行）；计数值按金额两位小数显示；ACNR 目录与页签清册都没有「截止测试」，从该页签打开定位只有挂载用例覆盖；D3~D7 审定表写入方的口径文字未中文化；归档待用户确认。

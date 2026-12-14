@@ -143,15 +143,43 @@ export function useD2WriteoffCheck(options: UseD2BaseOptions) {
 
   // ─── Totals ────────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 转回区各行金额
+   * @name 转回合计
+   * @category 计算
+   * @sheet D2-11
+   * @id d2-11.reversal-total
+   * @order 10
+   * @source 转回区合计（reversalTotal）
+   */
   const reversalTotal: ComputedRef<number> = computed(() => {
     return reversalRows.value.reduce((sum, r) => sum + r.amount, 0)
   })
 
+  /**
+   * @formula Σ 核销区各行金额
+   * @name 核销合计
+   * @category 计算
+   * @sheet D2-11
+   * @id d2-11.writeoff-total
+   * @order 30
+   * @source 核销区合计（writeoffTotal）
+   */
   const writeoffTotal: ComputedRef<number> = computed(() => {
     return writeoffRows.value.reduce((sum, r) => sum + r.amount, 0)
   })
 
-  /** 转回区「收回或转回前累计已计提」合计（模板 F16 = SUM(F13:F15)） */
+  /**
+   * 转回区「收回或转回前累计已计提」合计（模板 F16 = SUM(F13:F15)）
+   *
+   * @formula Σ 转回区各行「收回或转回前累计已计提」（模板 F16）
+   * @name 累计已计提合计
+   * @category 计算
+   * @sheet D2-11
+   * @id d2-11.reversal-provision-total
+   * @order 20
+   * @source 转回区累计已计提合计（reversalProvisionTotal）
+   */
   const reversalProvisionTotal: ComputedRef<number> = computed(() => {
     return reversalRows.value.reduce((sum, r) => sum + r.cumulativeProvision, 0)
   })
@@ -161,6 +189,14 @@ export function useD2WriteoffCheck(options: UseD2BaseOptions) {
   /**
    * 转回一致性警告：与D2-3坏账准备表的转回列对比
    * 若差异不为0，发出警告
+   *
+   * @formula 转回检查合计 − D2-3 三分类「本期转回」合计，|差| > 0.005 告警（两皆 0 不告警）
+   * @name 与 D2-3 转回勾稽
+   * @category logic_check
+   * @sheet D2-11
+   * @id d2-11.reversal-vs-d2-3
+   * @order 40
+   * @source 一致性告警（reversalConsistencyWarning）
    */
   const reversalConsistencyWarning: ComputedRef<string | null> = computed(() => {
     // Read D2-3 bad debt reversal total from allResponses

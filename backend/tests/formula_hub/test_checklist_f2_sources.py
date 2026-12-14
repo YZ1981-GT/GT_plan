@@ -10,6 +10,7 @@ import json
 import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs
+from app.services.formula_hub.checklist_aggregates import ROW_RULE  # noqa: I001 —— 先主模块后伴生
 from app.services.formula_hub.checklist_f2_sources import (
     DETAIL_SHEETS,
     compute_f2_detail,
@@ -123,7 +124,7 @@ def test_records_cover_three_tables_and_skip_blank_and_summary_rows():
     assert not any(":blank:" in k or ":o-blank:" in k or ":d-blank:" in k or ":d-sum:" in k for k in keys)
     by_key = {r[0]: r for r in recs}
     p1 = next(r for k, r in by_key.items() if k.endswith("F2-47-rows:p1:requiredProvision"))
-    assert p1[1] == 3060.0 and p1[4] == "checklist_compute:F2-47-rows" and p1[2]  # 值 / 规则标识 / 带输入原子
+    assert p1[1] == 3060.0 and p1[4] == ROW_RULE and p1[2]  # 值 / 规则标识 / 带输入原子
 
 
 def test_records_empty_when_no_data_or_wrong_shape():

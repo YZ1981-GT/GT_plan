@@ -28,6 +28,42 @@ export function parseNum(val: unknown): number {
  * 审定数 = 未审数 + AJE净额 + RJE净额
  *
  * 适用于所有审定表行的审定金额计算（D2-1、D2-2、D2-3 等）。
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D2-1
+ * @id d2-1.audited
+ * @order 10
+ * @source 各分类行审定金额（getAuditedAmount）
+ * @owner useD2Adjudication
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定
+ * @category 计算
+ * @sheet D2-2
+ * @id d2-2.prior-audited
+ * @order 10
+ * @source 明细行期初审定（getAuditedAmount / recalcRow）
+ * @owner useD2Detail
+ *
+ * @formula 期末未审 + 账项调整(Z) + 重分类调整(AA)
+ * @name 期末审定
+ * @category 计算
+ * @sheet D2-2
+ * @id d2-2.current-audited
+ * @order 40
+ * @source 明细行期末审定（getAuditedAmount / recalcRow）
+ * @owner useD2Detail
+ *
+ * @formula 期末未审 + 期末 AJE + 期末 RJE
+ * @name 期末审定
+ * @category 计算
+ * @sheet D2-3
+ * @id d2-3.current-audited
+ * @order 30
+ * @source 坏账准备行期末审定（getAuditedAmount）
+ * @owner useD2BadDebt
  */
 export function getAuditedAmount(
   unadjusted: number,
@@ -43,6 +79,15 @@ export function getAuditedAmount(
  * - 期初=0 且 审定>0 → 1（100%新增）
  * - 期初=0 且 审定<0 → 'N/A'（模板除零 #DIV/0!；原先也记 100%）
  * - 其他 → (审定-期初)/期初
+ *
+ * @formula (期末审定 − 期初审定) ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D2-1
+ * @id d2-1.change-rate
+ * @order 30
+ * @source 期初=0 特殊处理（getChangeRate）；|变动率|>30% 高亮（isChangeRateWarning）
+ * @owner useD2Adjudication
  */
 export function getChangeRate(prior: number, audited: number): TemplateChangeRate {
   return calcTemplateChangeRate(prior, audited)
@@ -54,6 +99,15 @@ export function getChangeRate(prior: number, audited: number): TemplateChangeRat
  * 应计提坏账准备 = 余额 × 损失率
  *
  * D2-9 ECL单项计提核心公式。
+ *
+ * @formula 审定余额 × 预期信用损失率
+ * @name 应计提
+ * @category 计算
+ * @sheet D2-9
+ * @id d2-9.provision
+ * @order 10
+ * @source 单项 ECL 应计提（calculateProvision）
+ * @owner useD2Ecl
  */
 export function calculateProvision(balance: number, lossRate: number): number {
   return balance * lossRate
@@ -65,6 +119,15 @@ export function calculateProvision(balance: number, lossRate: number): number {
  * 用于 D2-9 差异列计算。正值表示少提（应补提），负值表示多提。原为 实际 - 应计（方向与模板
  * 相反；模板单项段数据行也写错成 B-E，spec oo-writeback-template-parity-closure R1 已改成 D-E）。
  * 参数顺序不变。
+ *
+ * @formula 应计提 − 期末坏账准备账面余额
+ * @name 差异
+ * @category 计算
+ * @sheet D2-9
+ * @id d2-9.difference
+ * @order 20
+ * @source 单项 ECL 差异，正值少提（calculateDifference，模板 ⑤=③-④）
+ * @owner useD2Ecl
  */
 export function calculateDifference(actual: number, should: number): number {
   return should - actual
@@ -76,6 +139,15 @@ export function calculateDifference(actual: number, should: number): number {
  * 质押比例 = 质押总额 / 应收账款审定总额
  *
  * 除以零安全处理：总额=0 时返回 0。D2-12 质押情况检查使用。
+ *
+ * @formula 质押总额 ÷ 应收账款审定总额
+ * @name 质押比例
+ * @category 计算
+ * @sheet D2-12
+ * @id d2-12.pledge-ratio
+ * @order 10
+ * @source 质押占比（calculatePledgeRatio），跨 sheet 取 D2-1 审定合计
+ * @owner useD2PledgeCheck
  */
 export function calculatePledgeRatio(pledged: number, total: number): number {
   if (total === 0) return 0
@@ -151,6 +223,14 @@ export function sumifLegacy(
  *
  * D2-10 组合迁徙率矩阵核心公式。空数组返回 0（无数据无意义）。
  * rates.reduce((a, b) => a * b, 1)
+ *
+ * @formula 本段平均迁徙率 × 后续各段平均迁徙率连乘
+ * @name 预期信用损失率
+ * @category 计算
+ * @sheet D2-10
+ * @id d2-10.expected-loss-rate
+ * @order 20
+ * @source 迁徙率矩阵连乘（calculateExpectedLossRate）
  */
 export function calculateExpectedLossRate(migrationRates: number[]): number {
   if (migrationRates.length === 0) return 0
@@ -163,6 +243,15 @@ export function calculateExpectedLossRate(migrationRates: number[]): number {
  * 周转率 = 营业收入 / 平均应收账款
  *
  * 除以零安全处理：平均应收=0 时返回 0。D2-5 分析程序使用。
+ *
+ * @formula 营业收入 ÷ 平均应收账款
+ * @name 应收账款周转率
+ * @category 计算
+ * @sheet D2-5
+ * @id d2-5.turnover-rate
+ * @order 10
+ * @source 周转率（calculateTurnoverRate）
+ * @owner useD2Analysis
  */
 export function calculateTurnoverRate(revenue: number, avgReceivable: number): number {
   if (avgReceivable === 0) return 0
@@ -173,6 +262,15 @@ export function calculateTurnoverRate(revenue: number, avgReceivable: number): n
  * 周转天数 = 365 / 周转率
  *
  * 周转率=0 时返回 0（避免除以零）。D2-5 分析程序使用。
+ *
+ * @formula 365 ÷ 周转率
+ * @name 应收账款周转天数
+ * @category 计算
+ * @sheet D2-5
+ * @id d2-5.turnover-days
+ * @order 20
+ * @source 周转天数（calculateTurnoverDays）
+ * @owner useD2Analysis
  */
 export function calculateTurnoverDays(turnoverRate: number): number {
   if (turnoverRate === 0) return 0

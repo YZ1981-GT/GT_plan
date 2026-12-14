@@ -67,11 +67,17 @@ def fake_instance(monkeypatch):
     return calls
 
 
-def test_switch_declared_default_on_and_wired():
+def test_switch_declared_default_on_and_wired(monkeypatch):
     assert type(settings).model_fields["D1_INSTANCE_CATALOG_ENABLED"].default is True
     src = (Path(wp_formula_router.__file__)).read_text(encoding="utf-8")
-    assert "surfaced_for_wp(db, wp, instance=settings.D1_INSTANCE_CATALOG_ENABLED)" in src, (
-        "_build_surfaced_formulas 缺 D1 分支接线（开关须传给实例服务）")
+    # spec formula-center-generalization-and-coverage C6：接线改为按登记科目分派，开关经 instance_on 传给实例服务
+    assert "if base in META_SUBJECTS:" in src and "surfaced_for_wp(db, wp, base)" in src, (
+        "_build_surfaced_formulas 缺读元数据科目的分派接线")
+    from app.services.formula_hub.formula_instance import instance_on
+
+    for flag in (True, False):
+        monkeypatch.setattr(settings, "D1_INSTANCE_CATALOG_ENABLED", flag)
+        assert instance_on("D1") is flag, "D1 开关须传给实例服务"
 
 
 def test_handwritten_catalog_retired():

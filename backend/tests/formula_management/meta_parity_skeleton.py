@@ -1,0 +1,433 @@
+"""公式元数据 ↔ 前端页面计算的通用守卫骨架（spec formula-center-generalization-and-coverage C7，R6）。
+
+非测试模块（文件名不以 ``test_`` 开头，pytest 不收集），供各科目守卫 import。从 D1 守卫
+``test_d1_surfaced_catalog_parity.py`` 抽出的纯函数，按 :class:`SubjectGuardConfig` 参数化；元数据读
+``backend/data/formula_meta/{code}.json``（与公式中心同一读取入口 ``formula_instance.load_meta``）。
+
+判据（R6.1）：按 ``file`` 定位实现、算式钉死覆盖率、声明文件登记、页面常数登记、表全覆盖与「无计算」可证伪；
+另有绑定完备性（R6.4）。各科目守卫只留数据表（PIN / 豁免 / 登记 / 阈值）与用例外壳。
+
+读文件的函数都收 ``read`` 关键字参数：守卫把模块里的 ``_read`` 传进来，变异检验替换守卫的 ``_read``
+即可让骨架读到内存里的变异文本（不写磁盘）。import 闭包只看 import 语句，按磁盘文本缓存。
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[3]
+SRC = REPO / "audit-platform/frontend/src"
+WORKPAPER_DIR = SRC / "components/workpaper"
+
+Reader = Callable[[Path], str]
+
+
+@dataclass(frozen=True)
+class SubjectGuardConfig:
+    subject: str
+    #: 前端 components/workpaper
+    workpaper_dir: Path
+    #: 页签 → 页面组件（相对 workpaper_dir）
+    sheet_tab: Mapping[str, str]
+    #: 宿主组件（相对 workpaper_dir）；它的一层闭包挂在每张表上
+    host: str
+    #: 共享计算模块：只在这里「定义」的函数不算页面在用
+    shared_modules: frozenset[Path]
+    #: 跨表容器（相对 workpaper_dir）：每张表都共用，「无计算」证伪时排除，「函数在用」仍算
+    cross_table_containers: frozenset[str]
+    #: 登记「无计算」的表 → 理由
+    no_computation: Mapping[str, str]
+    #: 共用一份条目的表 → 被共用的表
+    shared_sheets: Mapping[str, str]
+    #: 声明文件（仓库根相对路径）；None = 本科目没有声明文件
+    declaration_file: str | None
+    repo: Path = REPO
+
+
+def read_text(path: Path) -> str:
+    return Path(path).read_bytes().decode("utf-8")
+
+
+def load_meta(subject: str) -> list[dict[str, Any]]:
+    """科目元数据生成物条目（``formula_instance.load_meta`` 按 mtime 缓存，生成物重写后自动重读）。"""
+    from app.services.formula_hub.formula_instance import load_meta as _load
+    from app.services.formula_hub.formula_subjects import meta_path
+
+    return _load(meta_path(subject))
+
+
+# ── 文本规范化 ────────────────────────────────────────────────────────────────
+
+_IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
+CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
+_IMPORT_STMT_RE = re.compile(r"""\bimport\s+(?:type\s+)?(?:\{[^}]*\}|[\w$]+|\*\s+as\s+\w+)(?:\s*,\s*\{[^}]*\})?"""
+                             r"""\s*from\s*['"][^'"]+['"]""", re.S)
+
+
+def uses_only(text: str) -> str:
+    """找「用处」时剔注释与 import 语句：只 import 不调用、或只在注释里提到，都不算在用
+    （2026-12-13 E1 守卫变异实测：页面改成内联算式后 import 行还留着函数名，不剔就假绿；
+    剔掉后 D5 / D6 / D7 抓出 5 条引用已删 adjustmentTotals / 错用 calcChangeRate 的条目）。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"(?<![:'\"])//[^\n]*", "", text)
+    return _IMPORT_STMT_RE.sub("", text)
+
+
+def norm(text: str) -> str:
+    text = re.sub(r"\s+", "", text)
+    for a, b in (("÷", "/"), ("−", "-"), ("＝", "="), ("（", "（")):
+        text = text.replace(a, b)
+    return text
+
+
+def code_only(block: str) -> str:
+    """去掉注释（`/** */`、`//`），只留实现 —— 片段必须出现在代码里，写在注释里不算。"""
+    block = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
+    return re.sub(r"//[^\n]*", "", block)
+
+
+# ── import 闭包与「函数在用」──────────────────────────────────────────────────
+
+
+def resolve_import(base: Path, spec: str) -> Path | None:
+    target = (base.parent / spec).resolve()
+    for cand in (target, target.with_suffix(".ts"), target.with_suffix(".vue"), target / "index.ts"):
+        if cand.is_file():
+            return cand
+    return None
+
+
+@lru_cache(maxsize=None)
+def closure(workpaper_dir: Path, entry: str, depth: int = 2) -> frozenset[Path]:
+    start = (workpaper_dir / entry).resolve()
+    seen = {start}
+    frontier = [start]
+    for _ in range(depth):
+        nxt = []
+        for f in frontier:
+            for spec in _IMPORT_RE.findall(read_text(f)):
+                hit = resolve_import(f, spec)
+                if hit and hit not in seen and hit.suffix in (".ts", ".vue"):
+                    seen.add(hit)
+                    nxt.append(hit)
+        frontier = nxt
+    return frozenset(seen)
+
+
+def sheet_files(cfg: SubjectGuardConfig, sheet: str) -> frozenset[Path]:
+    return closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]) | closure(cfg.workpaper_dir, cfg.host, 1)
+
+
+def used_in(cfg: SubjectGuardConfig, sheet: str, symbol: str, *, read: Reader = read_text) -> bool:
+    pat = re.compile(rf"\b{re.escape(symbol)}\b")
+    shared = {s.resolve() for s in cfg.shared_modules}
+    return any(pat.search(uses_only(read(f))) for f in sheet_files(cfg, sheet) if f not in shared)
+
+
+def cited_symbol_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text) -> list[str]:
+    """判据 1：说明里的驼峰标识符与条目 ``symbol`` 必须在它登记的每张表的页面闭包里被引用。"""
+    symbols = list(dict.fromkeys([*CAMEL_RE.findall(entry["source"] or ""), entry["symbol"]]))
+    return [f"{sheet} 页面代码里没有 {s}" for sheet in entry["sheets"] for s in symbols
+            if not used_in(cfg, sheet, s, read=read)]
+
+
+@lru_cache(maxsize=None)
+def modules_named(src: Path, stem: str) -> tuple[Path, ...]:
+    """前端里文件名（不含扩展名）= ``stem`` 的模块（``@owner`` 指向的执行模块）。"""
+    return tuple(sorted(p for ext in ("ts", "vue") for p in src.rglob(f"{stem}.{ext}")
+                        if "__tests__" not in p.parts and ".spec." not in p.name))
+
+
+def owner_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text) -> list[str]:
+    """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import）；``@owner`` 不能指回声明文件。"""
+    src = cfg.workpaper_dir.parent.parent
+    meta_id, owner, symbol = entry["id"], entry["owner"], entry["symbol"]
+    modules = modules_named(src, owner)
+    if not modules:
+        return [f"{meta_id}：@owner {owner} 在前端找不到对应模块"]
+    if cfg.declaration_file and (cfg.repo / cfg.declaration_file).resolve() in {p.resolve() for p in modules}:
+        return [f"{meta_id}：@owner 不能指回声明文件本身"]
+    pat = re.compile(rf"\b{re.escape(symbol)}\b")
+    if any(pat.search(uses_only(read(p))) for p in modules):
+        return []
+    return [f"{meta_id}：@symbol {symbol} 不在 @owner {owner} 的代码里（"
+            f"{', '.join(p.relative_to(src).as_posix() for p in modules)}）"]
+
+
+def lazy_owner_ids(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]]) -> list[str]:
+    """声明文件里的条目，owner 缺省值会是声明文件名 —— 出现即说明忘了写 @owner。"""
+    if not cfg.declaration_file:
+        return []
+    stem = Path(cfg.declaration_file).stem
+    return [e["id"] for e in meta if e["file"] == cfg.declaration_file and e["owner"] == stem]
+
+
+# ── 判据 2：文字 = 代码（按 file 定位实现）───────────────────────────────────
+
+
+def definition_block_in(texts: Mapping[str, str], symbol: str, file: str) -> str:
+    """函数 / computed 的定义块：前置 JSDoc + 定义起 80 行。``texts`` = {仓库根相对路径: 文件文本}，
+    只取 ``texts[file]``，其余文件里有同名声明也不看 —— 通用名（``summaryRow``、``sumAmount``）因此不会取错文件
+    （spec d1-formula-center-value-and-binding-closure R1.5）。"""
+    pat = re.compile(rf"(?:function\s*\*?\s*{re.escape(symbol)}\b|(?:const|let)\s+{re.escape(symbol)}\b)")
+    text = texts[file]
+    m = pat.search(text)
+    assert m, f"{file} 里找不到 {symbol} 的定义"
+    head = text.rfind("/**", 0, m.start())
+    # 只认紧贴声明的 JSDoc（结束符与声明之间只有空白 / export）：否则会把上方别的声明的注释当头，
+    # 80 行窗口落在无关代码上、够不到本声明的实现（.vue 宿主 globalAlerts 实测）
+    attached = head != -1 and re.fullmatch(r"\s*(?:export\s+)?", text[text.find("*/", head) + 2:m.start()]) is not None
+    start = head if attached and m.start() - head < 3000 else m.start()
+    lines = text[start:].split("\n")
+    return "\n".join(lines[:80])
+
+
+def definition_block(cfg: SubjectGuardConfig, symbol: str, file: str, *, read: Reader = read_text) -> str:
+    """只在 ``file``（仓库根相对路径，与元数据 ``file`` 同格式）里找声明；找不到即失败，不回退到别的文件。"""
+    path = cfg.repo / file
+    assert path.is_file(), f"{symbol} 的定义文件不存在：{file}"
+    return definition_block_in({file: read(path)}, symbol, file)
+
+
+PinTarget = str | tuple[str, str] | None
+
+
+def pin_target(code_symbol: PinTarget, entry: Mapping[str, Any]) -> tuple[str, str]:
+    """PIN 第三项 → (符号, 文件)：缺省 = 条目的 symbol / file；写符号名 = 条目 file 里的另一个符号；
+    写 (符号, 文件) = 算式在别的文件里（如共享计算模块）。"""
+    if code_symbol is None:
+        return entry["symbol"], entry["file"]
+    if isinstance(code_symbol, tuple):
+        return code_symbol
+    return code_symbol, entry["file"]
+
+
+def pin_fragment_problems(cfg: SubjectGuardConfig, meta_by_id: Mapping[str, Mapping[str, Any]],
+                          pin: Mapping[str, list[tuple[str, str, PinTarget]]], *,
+                          read: Reader = read_text) -> list[str]:
+    """PIN 每条：同 id 元数据 ``formula`` 含目录片段，定义块实现（剔注释）含代码片段；规范化后比较。"""
+    problems = []
+    for meta_id, pins in pin.items():
+        e = meta_by_id.get(meta_id)
+        if e is None:
+            problems.append(f"FORMULA_PIN 的 {meta_id} 在元数据里不存在（标签删了或 id 改了，失效登记）")
+            continue
+        for formula_frag, code_frag, code_symbol in pins:
+            owner, file = pin_target(code_symbol, e)
+            if norm(code_frag) not in norm(code_only(definition_block(cfg, owner, file, read=read))):
+                problems.append(f"[{meta_id}] 代码 {owner}（{file}）的实现不含「{code_frag}」（算式变了，标签要跟着改）")
+            if norm(formula_frag) not in norm(e["formula"]):
+                problems.append(f"[{meta_id}] 元数据 formula「{e['formula']}」不含「{formula_frag}」")
+    return problems
+
+
+# ── 判据 2b：PIN 覆盖率 ───────────────────────────────────────────────────────
+
+#: PIN 候选：分类为「计算」或「logic_check」、且 formula 含运算符
+OPERATOR = re.compile(r"[+\-−×÷*/<>≤≥≠Σ]|\bIF\(|\bMAX\(|\bMIN\(")
+
+
+def pin_candidates(meta: Iterable[Mapping[str, Any]]) -> set[str]:
+    """元数据里该钉算式的条目 id：分类为「计算」/「logic_check」且 formula 含运算符。"""
+    return {e["id"] for e in meta
+            if e.get("category") in ("计算", "logic_check") and OPERATOR.search(e.get("formula") or "")}
+
+
+def pin_coverage(candidates: set[str], pinned: set[str], exempt: Mapping[str, str]) -> tuple[float, list[str]]:
+    """覆盖判定（纯函数）：返回（覆盖率, 问题清单），问题逐条点名 id。
+
+    - 覆盖率 = 候选中已钉的数量 ÷ 候选总数（豁免不算覆盖；无候选记 1.0）；
+    - 缺口 = 候选 − 已钉 − 豁免；
+    - 过期豁免 = 豁免里已被钉住的、或已不是候选的；豁免理由为空也算问题。"""
+    coverage = len(candidates & pinned) / len(candidates) if candidates else 1.0
+    problems = [f"{i}：含运算的公式既没在 FORMULA_PIN 钉片段，也没在 PIN_EXEMPT 写理由"
+                for i in sorted(candidates - pinned - set(exempt))]
+    problems += [f"PIN_EXEMPT 的 {i} 已在 FORMULA_PIN 钉住（过期豁免，删掉豁免）" for i in sorted(set(exempt) & pinned)]
+    problems += [f"PIN_EXEMPT 的 {i} 已不是 PIN 候选（分类或 formula 变了 / id 已删，过期豁免）"
+                 for i in sorted(set(exempt) - candidates)]
+    problems += [f"PIN_EXEMPT 的 {i} 没写理由" for i, reason in sorted(exempt.items()) if not reason.strip()]
+    return coverage, problems
+
+
+def pin_coverage_problems(meta: Iterable[Mapping[str, Any]], pin: Mapping[str, Any], exempt: Mapping[str, str], *,
+                          minimum: float | None = None) -> list[str]:
+    """:func:`pin_coverage` 的问题清单；给了 ``minimum`` 时覆盖率不达标另记一条（点名未钉 id）。"""
+    candidates = pin_candidates(meta)
+    coverage, problems = pin_coverage(candidates, set(pin), exempt)
+    if minimum is not None and coverage < minimum:
+        problems.insert(0, f"FORMULA_PIN 覆盖率 {coverage:.3f} < {minimum}（候选 {len(candidates)}，"
+                           f"未钉：{sorted(candidates - set(pin))}）")
+    return problems
+
+
+# ── 判据 2c：页面编制提示常数 ─────────────────────────────────────────────────
+
+
+def guidance_constant_in(text: str, const: str) -> bool:
+    """``const`` 以数字边界出现在 ``text`` 里：前面不是数字或「数字.」，后面不是数字或「.数字」——
+    「365」不被「1365」「365.25」命中，「0.5」不被「0.05」「0.55」「10.5」命中；句末的「365。」照常命中。"""
+    return re.search(rf"(?<!\d)(?<!\d\.){re.escape(const)}(?!\.?\d)", text) is not None
+
+
+def guidance_page_problems(pin: Mapping[str, list[tuple[str, str]]], texts: Mapping[str, str]) -> list[str]:
+    """``texts`` = {相对 components/workpaper 的文件: 文件文本}。常数在剔除注释（``//``、``/* */``、``<!-- -->``）
+    后的页面文本里查找；问题逐条点名 id、文件与常数。"""
+    problems = []
+    for meta_id, pins in pin.items():
+        for file, const in pins:
+            text = texts.get(file)
+            if text is None:
+                problems.append(f"[{meta_id}] GUIDANCE_PIN 登记的页面 {file} 不存在")
+            elif not guidance_constant_in(uses_only(text), norm(const)):
+                problems.append(f"[{meta_id}] 页面 {file} 剔除注释后找不到常数「{const}」（页面口径改了，元数据与登记要跟着改）")
+    return problems
+
+
+def guidance_meta_problems(pin: Mapping[str, list[tuple[str, str]]],
+                           meta_by_id: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """登记常数（规范化后）必须出现在同 id 元数据 formula（规范化后）里；问题点名 id、文件与常数。"""
+    problems = []
+    for meta_id, pins in pin.items():
+        e = meta_by_id.get(meta_id)
+        if e is None:
+            problems.append(f"GUIDANCE_PIN 的 {meta_id} 在元数据里不存在（标签删了或 id 改了，失效登记）")
+            continue
+        for file, const in pins:
+            if not guidance_constant_in(norm(e.get("formula") or ""), norm(const)):
+                problems.append(f"[{meta_id}] 元数据 formula「{e.get('formula')}」不含页面 {file} 的常数「{const}」"
+                                "（页面与公式文字口径不一致）")
+    return problems
+
+
+def guidance_texts(cfg: SubjectGuardConfig, pin: Mapping[str, list[tuple[str, str]]], *,
+                   read: Reader = read_text) -> dict[str, str]:
+    files = {f for pins in pin.values() for f, _ in pins}
+    return {f: read(cfg.workpaper_dir / f) for f in files if (cfg.workpaper_dir / f).is_file()}
+
+
+def guidance_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]],
+                      pin: Mapping[str, list[tuple[str, str]]], *, read: Reader = read_text) -> list[str]:
+    """页面侧 + 元数据侧两路问题合并。"""
+    meta_by_id = {e["id"]: e for e in meta}
+    return guidance_page_problems(pin, guidance_texts(cfg, pin, read=read)) + guidance_meta_problems(pin, meta_by_id)
+
+
+# ── 声明文件登记 ──────────────────────────────────────────────────────────────
+
+_JSDOC_RE = re.compile(r"/\*\*(?!\*)(.*?)\*/", re.S)  # 与生成器 _BLOCK_RE 同口径
+_ID_TAG_RE = re.compile(r"^\s*\*?\s*@id\s+(\S+)", re.M)
+
+
+def declaration_ids_in_text(text: str) -> set[str]:
+    """声明文件文本里 JSDoc 块中 ``@id`` 标签的值（文件头说明里提到 id 但不写 ``@id`` 的不算）。"""
+    return {m.group(1) for block in _JSDOC_RE.findall(text) for m in _ID_TAG_RE.finditer(block)}
+
+
+def declaration_ids_in_meta(meta: Iterable[Mapping[str, Any]], declaration_file: str) -> set[str]:
+    """元数据里 ``file`` 指向声明文件的条目 id。"""
+    return {e["id"] for e in meta if e["file"] == declaration_file}
+
+
+def declaration_registry_problems(text_ids: set[str], meta_ids: set[str], registry: Mapping[str, str], *,
+                                  rerun_hint: str = "gen_formula_meta.py --write") -> list[str]:
+    """两路 id 集合（解析声明文件文本 / 元数据 ``file`` 字段）各自与登记表键比较，并互相比较；
+    返回问题清单（空 = 一致），每条点名 id。理由为空也算问题。"""
+    problems = []
+    keys = set(registry)
+    for label, ids in (("声明文件文本", text_ids), ("元数据 file 指向声明文件的条目", meta_ids)):
+        for i in sorted(ids - keys):
+            problems.append(f"{label}里有 {i}，但未登记在 DECLARATION_REGISTRY（能挂到执行代码上就迁过去，不能迁就登记理由）")
+        for i in sorted(keys - ids):
+            problems.append(f"DECLARATION_REGISTRY 登记了 {i}，但{label}里没有（已迁走就删掉登记）")
+    for i in sorted(text_ids ^ meta_ids):
+        problems.append(f"{i}：声明文件文本与元数据不一致（生成物过期，重跑 {rerun_hint}）")
+    for i, reason in registry.items():
+        if not reason.strip():
+            problems.append(f"DECLARATION_REGISTRY 的 {i} 没写理由")
+    return problems
+
+
+def declaration_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]], registry: Mapping[str, str], *,
+                         read: Reader = read_text) -> list[str]:
+    """声明文件 ↔ 登记表 ↔ 元数据三方一致；没有声明文件的科目，登记表必须为空、元数据不得指向声明文件。"""
+    hint = f"gen_formula_meta.py --subject {cfg.subject} --write"
+    if not cfg.declaration_file:
+        return [f"{cfg.subject} 没有声明文件，DECLARATION_REGISTRY 却登记了 {i}" for i in sorted(registry)]
+    text = read(cfg.repo / cfg.declaration_file)
+    return declaration_registry_problems(declaration_ids_in_text(text),
+                                         declaration_ids_in_meta(meta, cfg.declaration_file), registry,
+                                         rerun_hint=hint)
+
+
+# ── 判据 3 / 4：表全覆盖与「无计算」可证伪 ─────────────────────────────────────
+
+
+def sheet_coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]],
+                            sheets: Iterable[str] | None = None) -> list[str]:
+    """``sheets``（缺省 = ``sheet_tab`` 的键）每张表都有元数据条目、或登记「无计算」、或共用别的表的条目。"""
+    sheets = set(cfg.sheet_tab if sheets is None else sheets)
+    covered = {s for e in meta for s in e["sheets"]}
+    problems = [f"共用表 {src} 指向的 {target} 没有元数据条目" for src, target in sorted(cfg.shared_sheets.items())
+                if target not in covered]
+    uncovered = sheets - covered - set(cfg.no_computation) - set(cfg.shared_sheets)
+    if uncovered:
+        problems.append(f"这些表在公式管理里既无条目也未登记「无计算」：{sorted(uncovered)}")
+    if covered & set(cfg.no_computation):
+        problems.append(f"登记「无计算」的表却有元数据条目：{sorted(covered & set(cfg.no_computation))}")
+    return problems
+
+
+def no_computation_hits(cfg: SubjectGuardConfig, sheet: str, *, read: Reader = read_text) -> list[str]:
+    """登记「无计算」的表：页面闭包（不含宿主、共享模块与跨表容器）引用到的共享计算模块导出函数。"""
+    exported: set[str] = set()
+    for f in cfg.shared_modules:
+        exported |= set(re.findall(r"export\s+(?:function|const)\s+(\w+)", read(f)))
+    excluded = {s.resolve() for s in cfg.shared_modules}
+    excluded |= {(cfg.workpaper_dir / c).resolve() for c in cfg.cross_table_containers}
+    return sorted({
+        sym for f in closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]) if f not in excluded
+        for sym in exported if re.search(rf"\b{sym}\b", read(f))
+    })
+
+
+def coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]], *,
+                      read: Reader = read_text) -> list[str]:
+    """表全覆盖 + 每张「无计算」表可证伪。"""
+    problems = sheet_coverage_problems(cfg, list(meta))
+    for sheet in sorted(cfg.no_computation):
+        hits = no_computation_hits(cfg, sheet, read=read)
+        if hits:
+            problems.append(f"{sheet} 登记为无计算，但页面引用了共享计算函数 {hits}")
+    return problems
+
+
+# ── 绑定完备性（R6.4）─────────────────────────────────────────────────────────
+
+
+def binding_completeness_problems(subject: str, meta: Iterable[Mapping[str, Any]], realtime: Mapping[str, str], *,
+                                  bindings: Any = None) -> list[str]:
+    """每条元数据要么有 Value_Binding、要么有 Check_Binding、要么登记在 Realtime_Registry（id → 理由）。
+
+    ``bindings`` 缺省 = ``formula_value_bindings.subject_bindings(subject)``（``SubjectBindings``）。另查三类过期 /
+    无效登记：Realtime 里的 id 已有绑定、Realtime 里的 id 不在元数据、Realtime 理由为空；问题逐条点名 id。"""
+    if bindings is None:
+        from app.services.formula_hub.formula_value_bindings import subject_bindings
+
+        bindings = subject_bindings(subject)
+    value_ids = {b.meta_id for b in bindings.bindings}
+    check_ids = set(bindings.check_bindings)
+    bound = value_ids | check_ids
+    ids = [e["id"] for e in meta]
+    problems = [f"{subject} 的 {i}：既无值绑定、也无勾稽绑定、也不在 Realtime_Registry（登记绑定或写明只在前端算的理由）"
+                for i in sorted(set(ids) - bound - set(realtime))]
+    problems += [f"Realtime_Registry 的 {i} 已有{'值' if i in value_ids else '勾稽'}绑定（过期登记，删掉）"
+                 for i in sorted(set(realtime) & bound)]
+    problems += [f"Realtime_Registry 的 {i} 不在 {subject} 元数据里（标签删了或 id 改了，失效登记）"
+                 for i in sorted(set(realtime) - set(ids))]
+    problems += [f"Realtime_Registry 的 {i} 没写理由" for i, reason in sorted(realtime.items()) if not reason.strip()]
+    return problems

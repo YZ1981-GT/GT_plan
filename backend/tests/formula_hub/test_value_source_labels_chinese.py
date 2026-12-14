@@ -1,0 +1,225 @@
+"""值来源标签全中文守卫（spec formula-center-generalization-and-coverage C10 / R10.1、R10.2；取代 D1 专用的
+``test_d1_value_source_labels_chinese``，其用例并入本文件）。
+
+来源面板「项目 / 口径 / 取数明细」面向审计员，不露英文字段名。产出覆盖：
+
+* ``checklist_value_sources.records`` 全部科目（D1~D7、E1 逐行 spec 与聚合器、D1 合计 :mod:`checklist_d1_totals`）与
+  F 循环（``checklist_f1/f2/f3_sources``，经注册表分派）；
+* D1 审定表 / 明细 / 合计写入方 ``d1_value_sources.all_records``、附注写入方 ``d1_note_value_sources.records``（两版）；
+* D2 审定表写入方 ``d2_value_sources.all_records``。
+
+判据：标签、口径说明、每个输入原子的 ``key`` 用 ``[A-Za-z_][A-Za-z0-9_]{2,}`` 找 ASCII 标识符，去掉技术术语白名单
+（TB、AJE、RJE、ECL、CAS、MUS、SQL、PDF、LLM、API、UUID）后不得命中；检查表记录的项目名要么取元数据 name，要么在
+:mod:`value_source_field_names` 登记（完备），中文名表也没有产出之外的多余项。
+
+标签每次关联刷新都重写（``d2_value_sources.save`` → ``build_record`` 整列覆盖 provenance），真库旧的英文标签下次刷新即更新。
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+import uuid
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from app.services.formula_hub import checklist_value_sources as cvs  # 先主模块再伴生模块（循环导入顺序）
+from app.services.formula_hub import checklist_aggregates as agg  # noqa: I001
+from app.services.formula_hub import d1_note_value_sources as nvs
+from app.services.formula_hub import d1_value_sources as dvs
+from app.services.formula_hub import d2_value_sources as d2vs
+from app.services.formula_hub import value_source_field_names as vfn
+from app.services.formula_hub.formula_meta import meta_name
+from app.services.formula_hub.formula_subjects import subject_for_item
+from app.services.formula_hub.formula_value_bindings import label_ref
+from tests.formula_hub.test_d1_value_bindings import _D1_RESPONSES, _NOTE_RESPONSES
+
+Record = tuple[str, Any, list[dict[str, Any]], str, str]
+
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID"})
+MODULE_PATH = Path(vfn.__file__)
+
+
+def ascii_identifiers(records: Iterable[Record]) -> list[str]:
+    """记录里带 ASCII 标识符（白名单外）的标签 / 口径 / 输入原子名，返回「值键 · 位置：原文」列表（空 = 通过）。"""
+    out: list[str] = []
+    for key, _value, inputs, label, rule in records:
+        texts = [("标签", label), ("口径", rule)]
+        texts += [(f"输入[{i}]", str(atom.get("key") or "")) for i, atom in enumerate(inputs or [])]
+        for where, text in texts:
+            bad = [w for w in IDENT.findall(text or "") if w not in TERMS]
+            if bad:
+                out.append(f"{key} · {where}：{text}（{'、'.join(bad)}）")
+    return out
+
+
+def _resp(**items) -> dict:
+    return {k: {"remark": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False), "conclusion": None}
+            for k, v in items.items()}
+
+
+#: D2~D7、E1、F1~F3 每个检查表条目至少一行（字段取各写入方实际读的列）
+_OTHER_RESPONSES = _resp(**{
+    "D2-ecl-single-rows": [{"rowId": "a1", "debtorName": "甲", "auditedBalance": 100, "expectedLossRate": 0.1,
+                            "actualBalance": 5}],
+    "D2-ecl-migration-matrix": [{"rowId": "m1", "agingBand": "1年以内", "year1Rate": 0.1, "year2Rate": 0.2},
+                                {"rowId": "m2", "agingBand": "1-2年", "year1Rate": 0.3, "year3Rate": 0.1}],
+    "D2-pledge-rows": [{"rowId": "p1", "pledgeAmount": 100, "endBalance": 300}],
+    "D2-adj-total-audited": "1000",
+    "D2-factoring-rows": [{"rowId": "f1", "debtorName": "乙", "riskTransferred": True, "controlRetained": False}],
+    "D2-vc-current-rows": [{"rowId": "v1", "debitAmount": 100, "creditAmount": 0, "isAbnormal": "是"}],
+    "D2-vc-post-rows": [{"rowId": "v2", "debitAmount": 50, "creditAmount": 0}],
+    "D4-2-rows": [{"rowId": "r", "months": [100, 200], "auditAdjustment": 0}],
+    "D4-14-transactions": [{"rowId": "t1", "voucher": {"amount": 100}, "isAnomalous": True}],
+    "D4-14-sampling": {"targetSampleSize": 5},
+    "D4-17-rows": [{"rowId": "x1", "voucherNo": "记001", "voucherDate": "2025-12-30", "deliveryDate": "2026-01-02"}],
+    "D4-17-cutoff-date": "2025-12-31",
+    "D4-18-rows": [{"rowId": "x2", "voucherNo": "记002", "voucherDate": "2026-01-03", "deliveryDate": "2025-12-29"}],
+    "D4-18-cutoff-date": "2025-12-31",
+    "D4-19-rows": [{"rowId": "c1", "customerName": "丙", "revenueAmount": 100, "discountAmount": 5}],
+    "D5-4-rows": [{"rowId": "g1", "itemName": "票据", "faceValue": 100, "discountRate": 0.03,
+                   "measurementDate": "2025-12-31", "maturityDate": "2026-03-01"}],
+    "D6-2-rows": [{"rowId": "d", "debitAmount": 100, "creditAmount": 50, "endAudited": 80}],
+    "D6-6-block1-rows": [{"rowId": "b1", "debitAmount": 60, "creditAmount": 20}],
+    "D6-6-block2-rows": [{"rowId": "b2", "creditAmount": 30}],
+    "D7-3-rows": [{"rowId": "j1", "debitAmount": 10, "creditAmount": 10}],
+    "D7-7-period-rows": [{"rowId": "k1", "isAbnormal": True}],
+    "D7-7-post-rows": [{"rowId": "k2", "isAbnormal": False}],
+    "E1-cash-detail-rows": [{"rowId": "c1", "currency": "人民币", "opening": 1, "increase": 2, "decrease": 1,
+                             "fxRate": 1, "adjustment": 0}],
+    "E1-reconciliation-rows": [{"rowId": "r1", "accountNo": "账户1", "bookBalance": 100, "statementBalance": 90,
+                                "bankReceivedCompanyUnreceivedItems": [{"amount": 10}]}],
+    "F1-det-rows": [{"rowId": "f1", "customerName": "甲", "priorUnadjusted": 1, "debit": 2}],
+    "F1-rp-rows": [{"rowId": "f2", "partyName": "乙", "priorBalance": 1}],
+    "F1-lt-rows": [{"rowId": "f3", "customerName": "丙", "endBalance": 1}],
+    "F2-47-rows": {"products": [{"rowId": "p1", "itemName": "产品", "qty": 1, "bookCost": 10, "pricePreContract": 5}]},
+    "F2-48-rows": [{"rowId": "o1", "itemName": "呆滞", "qty": 1, "unitPrice": 2}],
+    **{f"F2-{n}-rows": [{"rowId": f"s{n}", "itemName": "原材料", "openingAmt": 1, "openingQty": 1}] for n in range(3, 9)},
+    "F3-2-rows": [{"rowId": "n1", "ticketNo": "票1", "openingBalance": 1, "issueDate": "2025-01-01",
+                   "dueDate": "2025-06-01"}],
+    "F3-4-rows": [{"rowId": "n2", "ticketNo": "票2", "faceValue": 100, "interestRate": 3, "issueDate": "2025-01-01",
+                   "dueDate": "2025-06-01"}],
+    "F3-5-rows": [{"rowId": "n3", "ticketNo": "票3", "faceValue": 100, "issueDate": "2025-01-01",
+                   "dueDate": "2025-06-01"}],
+})
+CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3")
+
+#: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
+_D2_REMARKS = {
+    "D2-detail-rows": json.dumps([
+        {"rowId": "a", "customerName": "甲", "creditRiskClassification": "单项计提", "currentUnadjusted": 300,
+         "currentAje": 10, "priorAudited": 250, "currentAudited": 310},
+        {"rowId": "b", "customerName": "乙", "creditRiskClassification": "账龄组合", "currentUnadjusted": 700,
+         "priorAudited": 550, "currentAudited": 700}], ensure_ascii=False),
+    "D2-bd-individual-rows": json.dumps([{"rowId": "fixed-individual", "isFixed": True, "priorAudited": 15,
+                                          "currentAudited": 25}]),
+    "D2-bd-aging-rows": json.dumps([{"rowId": "fixed-aging", "isFixed": True, "priorAudited": 25, "currentAudited": 36}]),
+}
+WP = uuid.UUID(int=1)
+
+
+def checklist_records() -> list[Record]:
+    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES}
+    return [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
+
+
+def writer_records() -> list[Record]:
+    """检查表之外的写入方（D1 审定表 / 明细 / 合计、D1 附注两版、D2 审定表）。"""
+    return (list(dvs.all_records(WP, _D1_RESPONSES, {}, []))
+            + list(nvs.records(WP, _NOTE_RESPONSES, "soe")) + list(nvs.records(WP, _NOTE_RESPONSES, "listed"))
+            + list(d2vs.all_records(WP, _D2_REMARKS, {"unadjusted": 1000, "opening": 800}, [("y1", "1年以内")])))
+
+
+def _item_field(key: str) -> tuple[str, str]:
+    parts = key.split(":")
+    return parts[2], parts[-1]
+
+
+def _meta_named(item: str, field: str) -> bool:
+    subject = subject_for_item(item)
+    ref = label_ref(subject, item, field) if subject else None
+    return ref is not None and bool(meta_name(subject, *ref))
+
+
+# ── 覆盖 ──────────────────────────────────────────────────────────────────────
+
+
+def test_fixture_covers_every_checklist_code_and_writer():
+    items = {_item_field(r[0])[0] for r in checklist_records()}
+    prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code != "D3"}
+    assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
+    assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
+    writers = {_item_field(r[0])[0] for r in writer_records()}
+    assert {"D1-adj-rows", "D1-note-category-summary", "D2-adj", "D2-detail-rows"} <= writers
+
+
+# ── 判据 ──────────────────────────────────────────────────────────────────────
+
+
+def test_checklist_labels_have_no_ascii_identifiers():
+    assert ascii_identifiers(checklist_records()) == []
+
+
+def test_other_writer_labels_have_no_ascii_identifiers():
+    assert ascii_identifiers(writer_records()) == []
+
+
+def test_every_checklist_field_has_chinese_name():
+    """检查表记录的项目名取元数据 name 或字段中文名表（否则 ``_field_label`` 回落英文字段名）。"""
+    missing = sorted({_item_field(r[0]) for r in checklist_records()
+                      if not _meta_named(*_item_field(r[0])) and vfn.field_name(*_item_field(r[0])) is None})
+    assert missing == []
+
+
+def test_field_name_table_has_no_stale_entries():
+    """中文名表每一项都被某个检查表记录用到（不是元数据 name 已覆盖的字段）。"""
+    used = {_item_field(r[0]) for r in checklist_records()}
+    stale = [(i, f) for i, fields in vfn.FIELD_NAMES.items() for f in fields
+             if (i, f) not in used or _meta_named(i, f)]
+    assert stale == []
+
+
+def test_field_name_table_values_are_chinese():
+    bad = [(i, f, n) for i, fields in vfn.FIELD_NAMES.items() for f, n in fields.items()
+           if not n.strip() or [w for w in IDENT.findall(n) if w not in TERMS]]
+    assert bad == []
+
+
+def test_field_names_module_imports_only_stdlib():
+    tree = ast.parse(MODULE_PATH.read_text(encoding="utf-8"))
+    names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+    names += [n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
+    assert [m for m in names if m.split(".")[0] not in sys.stdlib_module_names] == []
+
+
+def test_row_rule_is_chinese():
+    assert ascii_identifiers([("wp:x:i:r:f", 0, [], "标签", agg.ROW_RULE)]) == []
+
+
+# ── 变异 ──────────────────────────────────────────────────────────────────────
+
+
+def test_mutation_english_text_turns_guard_red():
+    """变异：原子名 / 标签 / 口径带回英文字段名（驼峰、小写词、下划线）⇒ 判据打红；白名单术语不红。"""
+    key, value, inputs, label, rule = checklist_records()[0]
+    atom = {"kind": "WP_ROW", "key": "年初余额 beginningBalance", "value": 0, "source_ref": None}
+    assert ascii_identifiers([(key, value, [atom, *inputs], label, rule)])
+    assert ascii_identifiers([(key, value, inputs, f"{label} · priorProvisionAmount", rule)])
+    assert ascii_identifiers([(key, value, inputs, label, "Σ debitAmount")])
+    assert ascii_identifiers([(key, value, inputs, label, "借方发生 debit")])
+    assert ascii_identifiers([(key, value, inputs, label, "checklist_compute:D1-interest-rows")])
+    assert ascii_identifiers([(key, value, inputs, "D2-9 ECL 单项 · TB 差额 · AJE / RJE（CAS 23）", rule)]) == []
+
+
+def test_mutation_drop_field_name_turns_guard_red(monkeypatch):
+    """变异：中文名表删一项 ⇒ 该字段标签回落英文字段名 ⇒ 判据与完备性都红。"""
+    fields = dict(vfn.FIELD_NAMES["F3-4-rows"])
+    fields.pop("payableInterest")
+    monkeypatch.setitem(vfn.FIELD_NAMES, "F3-4-rows", fields)
+    assert any("payableInterest" in h for h in ascii_identifiers(checklist_records()))
+    missing = {_item_field(r[0]) for r in checklist_records()
+               if not _meta_named(*_item_field(r[0])) and vfn.field_name(*_item_field(r[0])) is None}
+    assert ("F3-4-rows", "payableInterest") in missing

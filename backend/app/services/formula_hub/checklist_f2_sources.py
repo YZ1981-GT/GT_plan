@@ -124,30 +124,30 @@ def compute_f2_impairment(row: Mapping[str, Any]) -> Computed:
     reversal = max(0.0, booked - required)
     return [
         ("effectiveUnitPrice", _r(unit_price), [
-            _amount_atom("WP_ROW", "合同价 priceContract", contract),
-            _amount_atom("WP_ROW", "市场价 pricePreContract", market),
+            _amount_atom("WP_ROW", "合同价", contract),
+            _amount_atom("WP_ROW", "市场价", market),
         ]),
         ("nrv", _r(nrv), [
             _amount_atom("WP_ROW", "毛收入 = 有效售价 × 数量", gross),
-            _amount_atom("WP_ROW", "至完工成本 completionCost", completion),
+            _amount_atom("WP_ROW", "至完工成本", completion),
             _amount_atom("WP_ROW", "销售费用", selling),
             _amount_atom("WP_ROW", "相关税费", tax),
         ]),
         ("requiredProvision", _r(required), [
-            _amount_atom("WP_ROW", "账面成本 bookCost", book_cost),
-            _amount_atom("WP_ROW", "可变现净值 nrv", nrv),
+            _amount_atom("WP_ROW", "账面成本", book_cost),
+            _amount_atom("WP_ROW", "可变现净值", nrv),
         ]),
         ("auditedAmount", _r(audited), [
-            _amount_atom("WP_ROW", "账面成本 bookCost", book_cost),
-            _amount_atom("WP_ROW", "应计提跌价 requiredProvision", required),
+            _amount_atom("WP_ROW", "账面成本", book_cost),
+            _amount_atom("WP_ROW", "应计提跌价", required),
         ]),
         ("additionalProvision", _r(additional), [
-            _amount_atom("WP_ROW", "应计提跌价 requiredProvision", required),
-            _amount_atom("WP_ROW", "账面已计提 bookedProvision", booked),
+            _amount_atom("WP_ROW", "应计提跌价", required),
+            _amount_atom("WP_ROW", "账面已计提", booked),
         ]),
         ("reversal", _r(reversal), [
-            _amount_atom("WP_ROW", "账面已计提 bookedProvision", booked),
-            _amount_atom("WP_ROW", "应计提跌价 requiredProvision", required),
+            _amount_atom("WP_ROW", "账面已计提", booked),
+            _amount_atom("WP_ROW", "应计提跌价", required),
         ]),
     ]
 
@@ -158,8 +158,8 @@ def compute_f2_impairment(row: Mapping[str, Any]) -> Computed:
 def compute_f2_obsolete(row: Mapping[str, Any]) -> Computed:
     qty, price = _num(row, "qty"), _num(row, "unitPrice")
     return [("endingAmount", _r(qty * price), [
-        _amount_atom("WP_ROW", "结存数量 qty", qty),
-        _amount_atom("WP_ROW", "结存单价 unitPrice", price),
+        _amount_atom("WP_ROW", "结存数量", qty),
+        _amount_atom("WP_ROW", "结存单价", price),
     ])]
 
 
@@ -175,22 +175,22 @@ def compute_f2_detail(row: Mapping[str, Any]) -> Computed:
     opening, increase, decrease = _num(row, "openingAmt"), _num(row, "increaseAmt"), _num(row, "decreaseAmt")
     closing_amt = opening + increase - decrease
     out: Computed = [("closingAmt", _r(closing_amt), [
-        _amount_atom("WP_ROW", "期初金额 openingAmt", opening),
-        _amount_atom("WP_ROW", "本期增加 increaseAmt", increase),
-        _amount_atom("WP_ROW", "本期减少 decreaseAmt", decrease),
+        _amount_atom("WP_ROW", "期初金额", opening),
+        _amount_atom("WP_ROW", "本期增加", increase),
+        _amount_atom("WP_ROW", "本期减少", decrease),
     ])]
     o_q, i_q, d_q = _num(row, "openingQty"), _num(row, "increaseQty"), _num(row, "decreaseQty")
     if o_q or i_q or d_q:  # 三项数量全 0 ⇒ 无数量列的表，数量与单价都不适用
         closing_qty = o_q + i_q - d_q
         out.append(("closingQty", _r(closing_qty), [
-            _amount_atom("WP_ROW", "期初数量 openingQty", o_q),
-            _amount_atom("WP_ROW", "本期增加数量 increaseQty", i_q),
-            _amount_atom("WP_ROW", "本期减少数量 decreaseQty", d_q),
+            _amount_atom("WP_ROW", "期初数量", o_q),
+            _amount_atom("WP_ROW", "本期增加数量", i_q),
+            _amount_atom("WP_ROW", "本期减少数量", d_q),
         ]))
         unit_price = 0.0 if closing_qty == 0 else closing_amt / closing_qty  # 模板 IF(数量=0,0,金额/数量)
         out.append(("unitPrice", _r(unit_price), [
-            _amount_atom("WP_ROW", "期末金额 closingAmt", closing_amt),
-            _amount_atom("WP_ROW", "期末数量 closingQty", closing_qty),
+            _amount_atom("WP_ROW", "期末金额", closing_amt),
+            _amount_atom("WP_ROW", "期末数量", closing_qty),
         ]))
     return out
 

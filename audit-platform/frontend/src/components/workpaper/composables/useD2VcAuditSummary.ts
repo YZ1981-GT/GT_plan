@@ -57,6 +57,22 @@ const AUDIT_SUMMARY_KEY = 'D2-vc-audit-summary'
  * - abnormalAmount = 异常行的 sum(debitAmount + creditAmount)
  * - abnormalRate = abnormalCount / checkedCount * 100 (无行时为 0)
  * - coverageRatio = checkedAmount / occurrenceAmount * 100 (occurrenceAmount 为 0 时为 0)
+ *
+ * @formula 异常笔数（isAbnormal 非空）÷ 已检查笔数 × 100%
+ * @name 异常率
+ * @category 计算
+ * @sheet D2-7
+ * @id d2-7.abnormal-rate
+ * @order 20
+ * @source 双区合并统计（computeAuditSummary 的 abnormalRate）
+ *
+ * @formula 已检查金额（借+贷合计）÷ 1122 本期借方发生额 × 100%
+ * @name 检查覆盖比例
+ * @category 计算
+ * @sheet D2-7
+ * @id d2-7.coverage-ratio
+ * @order 30
+ * @source 覆盖比例（coverageRatio；发生额取 TB 1122 period_debit 叶子汇总）
  */
 export function computeAuditSummary(
   currentRows: VoucherCheckRow[],

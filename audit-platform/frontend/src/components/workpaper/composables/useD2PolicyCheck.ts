@@ -293,11 +293,28 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
 
   /**
    * 是否存在不合规项（conclusion='N'）
+   *
+   * @formula 任一段结论为 N → 存在不合规项（红色边框 + 提示）
+   * @name 不合规提示
+   * @category logic_check
+   * @sheet D2-8
+   * @id d2-8.non-compliant
+   * @order 30
+   * @source 不合规判定（hasNonCompliant）
    */
   const hasNonCompliant: ComputedRef<boolean> = computed(() => {
     return paragraphs.value.some(p => p.conclusion === 'N')
   })
 
+  /**
+   * @formula 各年损失率 = 该行损失额 ÷ 余额；三年平均 = 大于 0 的年份求平均
+   * @name 历史损失率
+   * @category 计算
+   * @sheet D2-8
+   * @id d2-8.historical-loss-rate
+   * @order 10
+   * @source 历史损失率展示行（historicalDisplayRows，calcLossRate + avgLossRate）
+   */
   const historicalDisplayRows: ComputedRef<PolicyHistoricalDisplayRow[]> = computed(() =>
     historicalRows.value.map(row => {
       const lossRateY1 = calcLossRate(row.lossY1, row.balanceY1)
@@ -316,6 +333,14 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
    * - 三年平均 = 三年率的算术平均（不再 filter>0，与 D2-10 同）
    * - 预期损失率 = 本行平均率 × 后续各行平均率连乘（原先误用三年原始率直接连乘，
    *   同一份数据 D2-8 显示 0.60% 而 D2-10 显示 10.00%）
+   *
+   * @formula 三年平均 = Σ(第1~3年迁徙率) ÷ 3；预期信用损失率 = 三段平均连乘
+   * @name 迁徙率平均与预期信用损失率
+   * @category 计算
+   * @sheet D2-8
+   * @id d2-8.migration-expected-loss
+   * @order 20
+   * @source 迁徙率展示行（migrationDisplayRows，avgRate + calculateExpectedLossRate）
    */
   const migrationDisplayRows: ComputedRef<PolicyMigrationDisplayRow[]> = computed(() => {
     const rows = migrationRows.value

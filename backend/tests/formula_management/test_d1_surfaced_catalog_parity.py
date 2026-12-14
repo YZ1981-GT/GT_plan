@@ -4,7 +4,7 @@ spec: d1-formula-management-and-save-integrity-closure R1.4；
 数据源改为生成物（spec d1-formula-center-instance-driven R5.1，任务 5）：公式文字只写在前端函数旁的
 JSDoc 标签里，``backend/data/formula_meta/d1.json`` 由 ``scripts/gen/gen_d1_formula_meta.py`` 扫描生成
 （生成物 ↔ 标签逐字节一致由 ``test_d1_formula_meta_gen.py`` 守），本文件经
-``d1_formula_instance.load_meta`` 读生成物 —— 与公式中心实际读的是同一份。
+``meta_parity_skeleton.load_meta("D1")``（即 ``formula_instance.load_meta``）读生成物 —— 与公式中心实际读的是同一份。
 
 目录是给审计师看的「这张表怎么算」，写错比不写更糟（2026-12-09 实测 6 条与代码不符，
 其中业务模式判定显示的正是已修掉的反向逻辑）。四条判据：
@@ -17,19 +17,22 @@ JSDoc 标签里，``backend/data/formula_meta/d1.json`` 由 ``scripts/gen/gen_d1
    ``file`` 指向的文件里找（或 PIN 显式写的文件），不在别的文件取第一个命中。
 3. 表全覆盖：``D1_SHEET_LABEL_MAP`` 每张表都有元数据条目或登记「无计算」。
 4. 「无计算」可证伪：其页面闭包不得引用 D1 共享计算模块的导出函数。
+5. 绑定完备性（R6.4）：每条元数据有值 / 勾稽绑定，或登记在 ``d1_value_bindings.REALTIME``（理由非空、不与绑定重叠）。
+
+判据实现在通用骨架 ``meta_parity_skeleton.py``（spec formula-center-generalization-and-coverage C7，任务 6.1），
+本文件只留 D1 的数据表（``FORMULA_PIN`` / ``PIN_EXEMPT`` / ``DECLARATION_REGISTRY`` / ``GUIDANCE_PIN``）、阈值与用例外壳。
 
 手写目录 ``D1_CATALOG`` 已退役（任务 9），过渡期「手写目录 ≡ 元数据」对账一并删除；公式中心对 D1 只读生成物。
 """
 from __future__ import annotations
 
 import re
-from functools import lru_cache
 from pathlib import Path
 
 import pytest
 
 from app.routers.wp_surfaced_d1 import D1_NO_COMPUTATION_SHEETS, D1_SHARED_SHEETS
-from app.services.formula_hub import d1_formula_instance as fi
+from tests.formula_management import meta_parity_skeleton as sk
 
 REPO = Path(__file__).resolve().parents[3]
 SRC = REPO / "audit-platform/frontend/src"
@@ -338,7 +341,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
 }
 
 #: PIN 候选（R2.1）：分类为「计算」或「logic_check」、且 formula 含运算符的元数据条目 —— 由元数据现算，不写死条数。
-_OPERATOR = re.compile(r"[+\-−×÷*/<>≤≥≠Σ]|\bIF\(|\bMAX\(|\bMIN\(")
+_OPERATOR = sk.OPERATOR
 
 #: 覆盖率下限（R2.2）：候选中被 FORMULA_PIN 钉住的比例
 PIN_COVERAGE_MIN = 0.9
@@ -370,133 +373,43 @@ GUIDANCE_PIN: dict[str, list[tuple[str, str]]] = {
     "d1-15.provision-vs-d1-4": [("d1/D1TabEclCalc.vue", "0.005")],
 }
 
-_IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
-_CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
+#: 本科目守卫配置（判据实现在 :mod:`meta_parity_skeleton`，本文件只留数据表与用例外壳）
+CFG = sk.SubjectGuardConfig(
+    subject="D1",
+    workpaper_dir=WP,
+    sheet_tab=SHEET_TAB,
+    host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=frozenset(),
+    no_computation=D1_NO_COMPUTATION_SHEETS,
+    shared_sheets=D1_SHARED_SHEETS,
+    declaration_file=DECLARATIONS.relative_to(REPO).as_posix(),
+)
 
-
-_IMPORT_STMT_RE = re.compile(r"""\bimport\s+(?:type\s+)?(?:\{[^}]*\}|[\w$]+|\*\s+as\s+\w+)(?:\s*,\s*\{[^}]*\})?"""
-                             r"""\s*from\s*['"][^'"]+['"]""", re.S)
-
-
-def _uses_only(text: str) -> str:
-    """找「用处」时剔注释与 import 语句：只 import 不调用、或只在注释里提到，都不算在用
-    （2026-12-13 E1 守卫变异实测：页面改成内联算式后 import 行还留着函数名，不剔就假绿；
-    剔掉后 D5 / D6 / D7 抓出 5 条引用已删 adjustmentTotals / 错用 calcChangeRate 的条目）。"""
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-    text = re.sub(r"(?<![:'\"])//[^\n]*", "", text)
-    return _IMPORT_STMT_RE.sub("", text)
-
-
-def _norm(text: str) -> str:
-    text = re.sub(r"\s+", "", text)
-    for a, b in (("÷", "/"), ("−", "-"), ("＝", "="), ("（", "（")):
-        text = text.replace(a, b)
-    return text
+# 纯函数沿用原名导出：test_d1_pin_coverage_properties / test_d1_guidance_pin / test_d1_surfaced_parity_mutations
+# 经本模块属性取用
+pin_candidates = sk.pin_candidates
+pin_coverage = sk.pin_coverage
+guidance_constant_in = sk.guidance_constant_in
+guidance_page_problems = sk.guidance_page_problems
+guidance_meta_problems = sk.guidance_meta_problems
+declaration_ids_in_text = sk.declaration_ids_in_text
+declaration_ids_in_meta = sk.declaration_ids_in_meta
+declaration_registry_problems = sk.declaration_registry_problems
 
 
 def _read(path: Path) -> str:
-    return path.read_bytes().decode("utf-8")
-
-
-def _resolve(base: Path, spec: str) -> Path | None:
-    target = (base.parent / spec).resolve()
-    for cand in (target, target.with_suffix(".ts"), target.with_suffix(".vue"), target / "index.ts"):
-        if cand.is_file():
-            return cand
-    return None
-
-
-@lru_cache(maxsize=None)
-def _closure(entry: str, depth: int = 2) -> frozenset[Path]:
-    start = (WP / entry).resolve()
-    seen = {start}
-    frontier = [start]
-    for _ in range(depth):
-        nxt = []
-        for f in frontier:
-            for spec in _IMPORT_RE.findall(_read(f)):
-                hit = _resolve(f, spec)
-                if hit and hit not in seen and hit.suffix in (".ts", ".vue"):
-                    seen.add(hit)
-                    nxt.append(hit)
-        frontier = nxt
-    return frozenset(seen)
-
-
-def _sheet_files(sheet: str) -> frozenset[Path]:
-    return _closure(SHEET_TAB[sheet]) | _closure(HOST, 1)
-
-
-def _used_in(sheet: str, symbol: str) -> bool:
-    pat = re.compile(rf"\b{re.escape(symbol)}\b")
-    return any(pat.search(_uses_only(_read(f))) for f in _sheet_files(sheet) if f not in {s.resolve() for s in SHARED})
-
-
-@lru_cache(maxsize=None)
-def _modules_named(stem: str) -> tuple[Path, ...]:
-    """前端里文件名（不含扩展名）= ``stem`` 的模块（``@owner`` 指向的执行模块）。"""
-    return tuple(sorted(p for ext in ("ts", "vue") for p in SRC.rglob(f"{stem}.{ext}")
-                        if "__tests__" not in p.parts and ".spec." not in p.name))
-
-
-def _definition_block(symbol: str, file: str) -> str:
-    """函数 / computed 的定义块：前置 JSDoc + 定义起 80 行。
-
-    只在 ``file``（仓库根相对路径，与元数据 ``file`` 字段同格式）里找声明；找不到即失败，不回退到别的文件
-    的第一个命中 —— 通用名（``summaryRow``、``sumAmount``）因此不会取错文件（spec
-    d1-formula-center-value-and-binding-closure R1.5）。"""
-    path = REPO / file
-    assert path.is_file(), f"{symbol} 的定义文件不存在：{file}"
-    return _definition_block_in({file: _read(path)}, symbol, file)
-
-
-def _definition_block_in(texts: dict[str, str], symbol: str, file: str) -> str:
-    """:func:`_definition_block` 的纯函数部分：``texts`` = {仓库根相对路径: 文件文本}，只取 ``texts[file]``，
-    其余文件里有同名声明也不看（变异检验与用例传内存文本，不读磁盘）。"""
-    pat = re.compile(rf"(?:function\s*\*?\s*{re.escape(symbol)}\b|(?:const|let)\s+{re.escape(symbol)}\b)")
-    text = texts[file]
-    m = pat.search(text)
-    assert m, f"{file} 里找不到 {symbol} 的定义"
-    head = text.rfind("/**", 0, m.start())
-    # 只认紧贴声明的 JSDoc（结束符与声明之间只有空白 / export）：否则会把上方别的声明的注释当头，
-    # 80 行窗口落在无关代码上、够不到本声明的实现（.vue 宿主 globalAlerts 实测）
-    attached = head != -1 and re.fullmatch(r"\s*(?:export\s+)?", text[text.find("*/", head) + 2:m.start()]) is not None
-    start = head if attached and m.start() - head < 3000 else m.start()
-    lines = text[start:].split("\n")
-    return "\n".join(lines[:80])
-
-
-def _pin_target(code_symbol: str | tuple[str, str] | None, entry: dict) -> tuple[str, str]:
-    """FORMULA_PIN 第三项 → (符号, 文件)：缺省 = 条目的 symbol / file；写符号名 = 条目 file 里的另一个符号；
-    写 (符号, 文件) = 算式在别的文件里（如共享计算模块）。"""
-    if code_symbol is None:
-        return entry["symbol"], entry["file"]
-    if isinstance(code_symbol, tuple):
-        return code_symbol
-    return code_symbol, entry["file"]
-
-
-def _code_only(block: str) -> str:
-    """去掉注释（`/** */`、`//`），只留实现 —— 片段必须出现在代码里，写在注释里不算。"""
-    block = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
-    return re.sub(r"//[^\n]*", "", block)
+    """守卫读前端文件的唯一入口：变异检验替换本函数，骨架经 ``read=_read`` 读到变异文本。"""
+    return sk.read_text(path)
 
 
 def _meta() -> list[dict]:
     """生成物条目（与公式中心同一读取入口；每次现读，变异检验替换文件内容即生效）。"""
-    return fi.load_meta()
+    return sk.load_meta("D1")
 
 
 def _meta_by_id() -> dict[str, dict]:
     return {e["id"]: e for e in _meta()}
-
-
-def _sheet_entries():
-    """（表, 元数据条目）—— 每条在它登记的每张表上各出一次（附注两版各自判一次）。"""
-    for e in _meta():
-        for sheet in e["sheets"]:
-            yield sheet, e
 
 
 def _meta_ids() -> list[str]:
@@ -509,70 +422,28 @@ def _meta_ids() -> list[str]:
 @pytest.mark.parametrize("meta_id", _meta_ids())
 def test_cited_symbols_are_used_by_that_sheet(meta_id):
     e = _meta_by_id()[meta_id]
-    symbols = list(dict.fromkeys([*_CAMEL_RE.findall(e["source"] or ""), e["symbol"]]))
-    problems = [f"{sheet} 页面代码里没有 {s}" for sheet in e["sheets"] for s in symbols if not _used_in(sheet, s)]
+    problems = sk.cited_symbol_problems(CFG, e, read=_read)
     assert not problems, f"「{e['name']}」({meta_id})：" + "；".join(problems)
 
 
 @pytest.mark.parametrize("meta_id", _meta_ids())
 def test_symbol_lives_in_owner_module(meta_id):
     """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import）。声明文件条目据此证明不是空壳。"""
-    e = _meta_by_id()[meta_id]
-    modules = _modules_named(e["owner"])
-    assert modules, f"{meta_id}：@owner {e['owner']} 在前端找不到对应模块"
-    assert DECLARATIONS not in modules, f"{meta_id}：@owner 不能指回声明文件本身"
-    pat = re.compile(rf"\b{re.escape(e['symbol'])}\b")
-    assert any(pat.search(_uses_only(_read(p))) for p in modules), (
-        f"{meta_id}：@symbol {e['symbol']} 不在 @owner {e['owner']} 的代码里（"
-        f"{', '.join(p.relative_to(SRC).as_posix() for p in modules)}）")
+    problems = sk.owner_problems(CFG, _meta_by_id()[meta_id], read=_read)
+    assert not problems, "\n".join(problems)
 
 
 def test_declaration_entries_carry_explicit_owner():
     """声明文件里的条目，owner 缺省值会是 ``d1FormulaDeclarations`` —— 出现即说明忘了写 @owner。"""
-    lazy = [e["id"] for e in _meta() if e["file"].endswith("d1FormulaDeclarations.ts")
-            and e["owner"] == DECLARATIONS.stem]
+    lazy = sk.lazy_owner_ids(CFG, _meta())
     assert not lazy, lazy
 
 
 # ── 声明文件登记表（R1.1 / R1.3）─────────────────────────────────────────────
 
-_JSDOC_RE = re.compile(r"/\*\*(?!\*)(.*?)\*/", re.S)  # 与生成器 _BLOCK_RE 同口径
-_ID_TAG_RE = re.compile(r"^\s*\*?\s*@id\s+(\S+)", re.M)
-
-
-def declaration_ids_in_text(text: str) -> set[str]:
-    """声明文件文本里 JSDoc 块中 ``@id`` 标签的值（文件头说明里提到 id 但不写 ``@id`` 的不算）。"""
-    return {m.group(1) for block in _JSDOC_RE.findall(text) for m in _ID_TAG_RE.finditer(block)}
-
-
-def declaration_ids_in_meta(meta: list[dict], declaration_file: str) -> set[str]:
-    """元数据里 ``file`` 指向声明文件的条目 id。"""
-    return {e["id"] for e in meta if e["file"] == declaration_file}
-
-
-def declaration_registry_problems(text_ids: set[str], meta_ids: set[str], registry: dict[str, str]) -> list[str]:
-    """两路 id 集合（解析声明文件文本 / 元数据 ``file`` 字段）各自与登记表键比较，并互相比较；
-    返回问题清单（空 = 一致），每条点名 id。理由为空也算问题。"""
-    problems = []
-    keys = set(registry)
-    for label, ids in (("声明文件文本", text_ids), ("元数据 file 指向声明文件的条目", meta_ids)):
-        for i in sorted(ids - keys):
-            problems.append(f"{label}里有 {i}，但未登记在 DECLARATION_REGISTRY（能挂到执行代码上就迁过去，不能迁就登记理由）")
-        for i in sorted(keys - ids):
-            problems.append(f"DECLARATION_REGISTRY 登记了 {i}，但{label}里没有（已迁走就删掉登记）")
-    for i in sorted(text_ids ^ meta_ids):
-        problems.append(f"{i}：声明文件文本与元数据不一致（生成物过期，重跑 gen_d1_formula_meta.py --write）")
-    for i, reason in registry.items():
-        if not reason.strip():
-            problems.append(f"DECLARATION_REGISTRY 的 {i} 没写理由")
-    return problems
-
 
 def test_declaration_file_matches_registry():
-    declaration_file = DECLARATIONS.relative_to(REPO).as_posix()
-    problems = declaration_registry_problems(
-        declaration_ids_in_text(_read(DECLARATIONS)), declaration_ids_in_meta(_meta(), declaration_file),
-        DECLARATION_REGISTRY)
+    problems = sk.declaration_problems(CFG, _meta(), DECLARATION_REGISTRY, read=_read)
     assert not problems, "\n".join(problems)
 
 
@@ -582,57 +453,23 @@ def test_definition_block_reads_only_the_meta_file():
         "a/first.ts": "/** 甲 */\nconst summaryRow = computed(() => sumA(rows))\n",
         "b/second.ts": "/** 乙 */\nconst summaryRow = computed(() => sumB(rows))\n",
     }
-    assert "sumB" in _definition_block_in(texts, "summaryRow", "b/second.ts")
-    assert "sumA" not in _definition_block_in(texts, "summaryRow", "b/second.ts")
-    assert "sumA" in _definition_block_in(texts, "summaryRow", "a/first.ts")
+    assert "sumB" in sk.definition_block_in(texts, "summaryRow", "b/second.ts")
+    assert "sumA" not in sk.definition_block_in(texts, "summaryRow", "b/second.ts")
+    assert "sumA" in sk.definition_block_in(texts, "summaryRow", "a/first.ts")
     with pytest.raises(AssertionError):
-        _definition_block_in({"a/first.ts": texts["a/first.ts"], "c/none.ts": "const other = 1\n"},
-                             "summaryRow", "c/none.ts")
+        sk.definition_block_in({"a/first.ts": texts["a/first.ts"], "c/none.ts": "const other = 1\n"},
+                               "summaryRow", "c/none.ts")
 
 
 # ── 判据 2：文字 = 代码 ───────────────────────────────────────────────────────
 
 
 def test_pinned_fragments_match_code_and_meta():
-    meta = _meta_by_id()
-    problems = []
-    for meta_id, pins in FORMULA_PIN.items():
-        e = meta.get(meta_id)
-        if e is None:
-            problems.append(f"FORMULA_PIN 的 {meta_id} 在元数据里不存在（标签删了或 id 改了，失效登记）")
-            continue
-        for formula_frag, code_frag, code_symbol in pins:
-            owner, file = _pin_target(code_symbol, e)
-            if _norm(code_frag) not in _norm(_code_only(_definition_block(owner, file))):
-                problems.append(f"[{meta_id}] 代码 {owner}（{file}）的实现不含「{code_frag}」（算式变了，标签要跟着改）")
-            if _norm(formula_frag) not in _norm(e["formula"]):
-                problems.append(f"[{meta_id}] 元数据 formula「{e['formula']}」不含「{formula_frag}」")
+    problems = sk.pin_fragment_problems(CFG, _meta_by_id(), FORMULA_PIN, read=_read)
     assert not problems, "\n".join(problems)
 
 
 # ── 判据 2b：PIN 覆盖率（R2）──────────────────────────────────────────────────
-
-
-def pin_candidates(meta: list[dict]) -> set[str]:
-    """元数据里该钉算式的条目 id：分类为「计算」/「logic_check」且 formula 含运算符（R2.1）。"""
-    return {e["id"] for e in meta
-            if e.get("category") in ("计算", "logic_check") and _OPERATOR.search(e.get("formula") or "")}
-
-
-def pin_coverage(candidates: set[str], pinned: set[str], exempt: dict[str, str]) -> tuple[float, list[str]]:
-    """覆盖判定（纯函数）：返回（覆盖率, 问题清单），问题逐条点名 id。
-
-    - 覆盖率 = 候选中已钉的数量 ÷ 候选总数（豁免不算覆盖；无候选记 1.0）；
-    - 缺口 = 候选 − 已钉 − 豁免（R2.3）；
-    - 过期豁免 = 豁免里已被钉住的、或已不是候选的（R2.4）；豁免理由为空也算问题。"""
-    coverage = len(candidates & pinned) / len(candidates) if candidates else 1.0
-    problems = [f"{i}：含运算的公式既没在 FORMULA_PIN 钉片段，也没在 PIN_EXEMPT 写理由"
-                for i in sorted(candidates - pinned - set(exempt))]
-    problems += [f"PIN_EXEMPT 的 {i} 已在 FORMULA_PIN 钉住（过期豁免，删掉豁免）" for i in sorted(set(exempt) & pinned)]
-    problems += [f"PIN_EXEMPT 的 {i} 已不是 PIN 候选（分类或 formula 变了 / id 已删，过期豁免）"
-                 for i in sorted(set(exempt) - candidates)]
-    problems += [f"PIN_EXEMPT 的 {i} 没写理由" for i, reason in sorted(exempt.items()) if not reason.strip()]
-    return coverage, problems
 
 
 def test_formula_pin_covers_candidates():
@@ -666,44 +503,8 @@ def test_pin_coverage_names_gaps_and_stale_exemptions():
 # ── 判据 2c：页面编制提示常数（R8）────────────────────────────────────────────
 
 
-def guidance_constant_in(text: str, const: str) -> bool:
-    """``const`` 以数字边界出现在 ``text`` 里：前面不是数字或「数字.」，后面不是数字或「.数字」——
-    「365」不被「1365」「365.25」命中，「0.5」不被「0.05」「0.55」「10.5」命中；句末的「365。」照常命中。"""
-    return re.search(rf"(?<!\d)(?<!\d\.){re.escape(const)}(?!\.?\d)", text) is not None
-
-
-def guidance_page_problems(pin: dict[str, list[tuple[str, str]]], texts: dict[str, str]) -> list[str]:
-    """R8.2（纯函数）：``texts`` = {相对 components/workpaper 的文件: 文件文本}。常数在剔除注释（``//``、
-    ``/* */``、``<!-- -->``）后的页面文本里查找；问题逐条点名 id、文件与常数。"""
-    problems = []
-    for meta_id, pins in pin.items():
-        for file, const in pins:
-            text = texts.get(file)
-            if text is None:
-                problems.append(f"[{meta_id}] GUIDANCE_PIN 登记的页面 {file} 不存在")
-            elif not guidance_constant_in(_uses_only(text), _norm(const)):
-                problems.append(f"[{meta_id}] 页面 {file} 剔除注释后找不到常数「{const}」（页面口径改了，元数据与登记要跟着改）")
-    return problems
-
-
-def guidance_meta_problems(pin: dict[str, list[tuple[str, str]]], meta_by_id: dict[str, dict]) -> list[str]:
-    """R8.3（纯函数）：登记常数（规范化后）必须出现在同 id 元数据 formula（规范化后）里；问题点名 id、文件与常数。"""
-    problems = []
-    for meta_id, pins in pin.items():
-        e = meta_by_id.get(meta_id)
-        if e is None:
-            problems.append(f"GUIDANCE_PIN 的 {meta_id} 在元数据里不存在（标签删了或 id 改了，失效登记）")
-            continue
-        for file, const in pins:
-            if not guidance_constant_in(_norm(e.get("formula") or ""), _norm(const)):
-                problems.append(f"[{meta_id}] 元数据 formula「{e.get('formula')}」不含页面 {file} 的常数「{const}」"
-                                "（页面与公式文字口径不一致）")
-    return problems
-
-
 def _guidance_texts() -> dict[str, str]:
-    files = {f for pins in GUIDANCE_PIN.values() for f, _ in pins}
-    return {f: _read(WP / f) for f in files if (WP / f).is_file()}
+    return sk.guidance_texts(CFG, GUIDANCE_PIN, read=_read)
 
 
 def test_guidance_constants_present_in_page():
@@ -729,11 +530,8 @@ def _label_map_sheets() -> set[str]:
 def test_every_sheet_has_entries_or_is_declared_without_computation():
     sheets = _label_map_sheets()
     assert len(sheets) == 19, sheets
-    covered = {s for e in _meta() for s in e["sheets"]}
-    assert all(target in covered for target in D1_SHARED_SHEETS.values())
-    uncovered = sheets - covered - set(D1_NO_COMPUTATION_SHEETS) - set(D1_SHARED_SHEETS)
-    assert not uncovered, f"这些表在公式管理里既无条目也未登记「无计算」：{sorted(uncovered)}"
-    assert not covered & set(D1_NO_COMPUTATION_SHEETS), "登记「无计算」的表却有元数据条目"
+    problems = sk.sheet_coverage_problems(CFG, _meta(), sheets)
+    assert not problems, "\n".join(problems)
     assert set(SHEET_TAB) == sheets
 
 
@@ -742,12 +540,16 @@ def test_every_sheet_has_entries_or_is_declared_without_computation():
 
 @pytest.mark.parametrize("sheet", sorted(D1_NO_COMPUTATION_SHEETS))
 def test_no_computation_claim_is_falsifiable(sheet):
-    exported = set()
-    for f in SHARED:
-        exported |= set(re.findall(r"export\s+(?:function|const)\s+(\w+)", _read(f)))
-    shared = {s.resolve() for s in SHARED}
-    hits = sorted({
-        sym for f in _closure(SHEET_TAB[sheet]) if f not in shared
-        for sym in exported if re.search(rf"\b{sym}\b", _read(f))
-    })
+    hits = sk.no_computation_hits(CFG, sheet, read=_read)
     assert not hits, f"{sheet} 登记为无计算，但页面引用了共享计算函数 {hits}"
+
+
+# ── 判据 5：绑定完备性（R6.4 / R8.4）─────────────────────────────────────────
+
+
+def test_every_meta_entry_bound_or_registered_realtime():
+    """每条元数据要么有值 / 勾稽绑定，要么在 ``d1_value_bindings.REALTIME`` 写明只在前端算的理由。"""
+    from app.services.formula_hub.d1_value_bindings import REALTIME
+
+    problems = sk.binding_completeness_problems("D1", _meta(), REALTIME)
+    assert problems == [], "\n".join(problems)

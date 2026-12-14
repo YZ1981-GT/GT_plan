@@ -87,6 +87,15 @@ export function useD2Analysis(options: UseD2BaseOptions) {
     return items.map(i => ({ ...i, ratio: total ? i.amount / total : 0 }))
   }
 
+  /**
+   * @formula 前五大客户审定金额合计 ÷ 客户审定总额
+   * @name 前五大客户集中度
+   * @category 计算
+   * @sheet D2-5
+   * @id d2-5.top5-concentration
+   * @order 40
+   * @source 从 D2-2 明细 Top5 聚合（buildTop5FromDetail）
+   */
   function buildTop5FromDetail(): number {
     const rows = d2CrossSheet?.detailRows.value ?? []
     if (!rows.length) return 0
@@ -161,6 +170,15 @@ export function useD2Analysis(options: UseD2BaseOptions) {
       || (d2CrossSheet?.badDebtTotal.value.current ?? 0)
     const totalReceivable = parseNum(getVal(`${PREFIX}-auto-totalReceivable`) ?? getVal(`${PREFIX}-manual-totalReceivable`))
       || (d2CrossSheet?.adjudicationForDisclosure.value.total.current ?? 0)
+    /**
+     * @formula 坏账准备余额 ÷ 应收账款合计
+     * @name 坏账准备计提比率
+     * @category 计算
+     * @sheet D2-5
+     * @id d2-5.bad-debt-rate
+     * @order 30
+     * @source 坏账率（取 D2-3 坏账合计 / D2-1 审定合计）
+     */
     const badDebtRate = totalReceivable === 0 ? 0 : badDebtBalance / totalReceivable
 
     // 前五大集中度
@@ -188,6 +206,14 @@ export function useD2Analysis(options: UseD2BaseOptions) {
 
   /**
    * 周转天数变动>30% 时发出警告
+   *
+   * @formula |(本期周转天数 − 上期) ÷ 上期| > 30%
+   * @name 周转天数变动警告
+   * @category logic_check
+   * @sheet D2-5
+   * @id d2-5.turnover-days-warning
+   * @order 50
+   * @source 变动超阈值须关注（turnoverDaysWarning）
    */
   const turnoverDaysWarning: ComputedRef<string | null> = computed(() => {
     const change = indicators.value.turnoverDaysChange

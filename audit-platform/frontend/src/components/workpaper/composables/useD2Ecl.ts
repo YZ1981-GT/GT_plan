@@ -141,7 +141,17 @@ export function recalcSingleRow(row: EclSingleRow): EclSingleRow {
   return row
 }
 
-/** 重算折现行ECL公式 */
+/**
+ * 重算折现行ECL公式
+ *
+ * @formula 1 − Σ(情景现值 × 概率) ÷ 余额
+ * @name 折现法预期损失率
+ * @category 计算
+ * @sheet D2-10
+ * @id d2-10.discounted-loss-rate
+ * @order 30
+ * @source 概率加权折现法（recalcDiscountRow）
+ */
 function recalcDiscountRow(row: EclDiscountRow): EclDiscountRow {
   // 加权现值
   for (const s of row.scenarios) {
@@ -304,6 +314,15 @@ export function useD2Ecl(options: UseD2BaseOptions & { agingBands?: ComputedRef<
   })
 
   // Fix 2: 从 D2-3 坏账准备合计取得 actualBalance（自动填入）
+  /**
+   * @formula 取 D2-3 坏账准备各分类固定行审定数合计
+   * @name 从 D2-3 取实际账面余额
+   * @category 取数
+   * @sheet D2-9
+   * @id d2-9.actual-from-d2-3
+   * @order 30
+   * @source actualBalance 自动填入（d3BadDebtTotal）
+   */
   const d3BadDebtTotal = computed(() => {
     let total = 0
     for (const key of ['D2-bd-individual-rows', 'D2-bd-aging-rows', 'D2-bd-customer-rows']) {
@@ -352,6 +371,14 @@ export function useD2Ecl(options: UseD2BaseOptions & { agingBands?: ComputedRef<
 
   /**
    * 迁徙率变动警告：本年 vs 上年迁徙率差异超过阈值
+   *
+   * @formula |(本年迁徙率 − 上年) ÷ 上年| > 50%
+   * @name 迁徙率变动警告
+   * @category logic_check
+   * @sheet D2-10
+   * @id d2-10.migration-change-warning
+   * @order 40
+   * @source 迁徙率大幅变动提示（migrationChangeWarning）
    */
   const migrationChangeWarning: ComputedRef<string | null> = computed(() => {
     const warnings: string[] = []
@@ -371,6 +398,14 @@ export function useD2Ecl(options: UseD2BaseOptions & { agingBands?: ComputedRef<
   /**
    * 重算迁徙率矩阵全部行的 expectedLossRate（连乘逻辑）
    * 每行的 expectedLossRate = 本行avgRate × 下一行avgRate × ... × 最后行avgRate
+   *
+   * @formula AVG(第1年, 第2年, 第3年 迁徙率)
+   * @name 平均迁徙率
+   * @category 计算
+   * @sheet D2-10
+   * @id d2-10.avg-migration
+   * @order 10
+   * @source 各账龄段三年平均迁徙率（recalcAllMigration）
    */
   function recalcAllMigration(): void {
     const rows = migrationMatrix.value
@@ -390,6 +425,14 @@ export function useD2Ecl(options: UseD2BaseOptions & { agingBands?: ComputedRef<
 
   /**
    * 从D2-2明细表筛选"单项计提"客户导入到 D2-9
+   *
+   * @formula 筛选 D2-2 明细信用风险组合方式=单项计提的客户
+   * @name 从 D2-2 筛单项计提导入
+   * @category 取数
+   * @sheet D2-9
+   * @id d2-9.import-single-items
+   * @order 40
+   * @source 导入债务人名称与审定余额（importFromDetail）
    */
   function importFromDetail(): void {
     if (isReadonly.value) return

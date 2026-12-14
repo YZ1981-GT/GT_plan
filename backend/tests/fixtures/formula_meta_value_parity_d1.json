@@ -1,0 +1,2507 @@
+{
+  "_comment": "vitest generateFormulaMetaParityFixture.spec.ts 用页面真 composable 生成（UPDATE_FORMULA_META_PARITY=1 写盘）；pytest tests/formula_hub/test_d1_meta_value_parity.py 用同一输入跑写入方，按 key 断言 round(value, digits) 相等。meta 为 null 的是写入方也记、但公式中心没有绑定的字段",
+  "cases": [
+    {
+      "name": "main",
+      "variant": null,
+      "responses": {
+        "D1-cat-rows": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":1000.004,\"priorAje\":1.5,\"priorRje\":0,\"currentIncrease\":805.555,\"currentDecrease\":300.1,\"currentAje\":5.25,\"currentRje\":-2},{\"rowId\":\"fixed-finance\",\"category\":\"财务公司承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":0,\"currentIncrease\":0,\"currentDecrease\":0},{\"rowId\":\"fixed-commercial\",\"category\":\"商业承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":200.333,\"priorRje\":10,\"currentIncrease\":0,\"currentDecrease\":50.004},{\"rowId\":\"dynamic-tb-1\",\"category\":\"信用证\",\"isFixed\":false,\"priorUnadjusted\":55021577.23,\"currentIncrease\":0.1,\"currentDecrease\":0.2}]",
+        "D1-bd-individual-rows": "[{\"rowId\":\"fixed-individual\",\"label\":\"按单项计提\",\"isSubRow\":false,\"priorUnadjusted\":5,\"currentWriteOff\":1,\"currentOther\":0.25}]",
+        "D1-bd-portfolio-rows": "[{\"rowId\":\"fixed-portfolio\",\"label\":\"按组合计提\",\"isSubRow\":false,\"priorUnadjusted\":0},{\"rowId\":\"sub-1\",\"label\":\"银行承兑汇票组合\",\"isSubRow\":true,\"priorUnadjusted\":10.111,\"currentProvision\":4.5,\"currentReversal\":1.2,\"currentRecovery\":0.3,\"currentAje\":0.3},{\"rowId\":\"sub-2\",\"label\":\"应收A公司\",\"noteType\":\"信用证\",\"isSubRow\":true,\"priorUnadjusted\":2,\"priorAje\":0.4,\"currentProvision\":1,\"currentRecovery\":0.5,\"currentReversal\":-2.7,\"currentRje\":-0.1}]",
+        "D1-adj-rows": "[{\"rowId\":\"gross-bank\",\"label\":\"银行承兑汇票\",\"source\":\"tb\",\"current-aje\":7,\"derivedSnapshot\":{\"current-aje\":5.25}},{\"rowId\":\"bd-commercial\",\"label\":\"商业承兑汇票\",\"source\":\"manual\",\"current-rje\":-0.55}]",
+        "D1-interest-rows": "[{\"rowId\":\"i1\",\"faceValue\":1000,\"discountRate\":0.0365,\"discountDate\":\"2025-01-01\",\"maturityDate\":\"2025-03-02\",\"bookedInterest\":6},{\"rowId\":\"i2\",\"faceValue\":2333.33,\"discountRate\":0.041,\"discountDate\":\"2025-02-10\",\"maturityDate\":\"2025-05-20\",\"bookedInterest\":25.123},{\"rowId\":\"i3\",\"faceValue\":500,\"discountRate\":0,\"bookedInterest\":0},{\"rowId\":\"i4\",\"faceValue\":365,\"discountRate\":0.01,\"discountDate\":\"2025-01-01\",\"maturityDate\":\"2025-01-02\",\"bookedInterest\":0.006}]",
+        "D1-ecl-portfolio-rows": "[{\"id\":\"e1\",\"debtor\":\"组合一\",\"balance\":1000.55,\"lossRate\":0.05,\"actualProvision\":40.123},{\"id\":\"e2\",\"debtor\":\"组合二\",\"balance\":333.33,\"lossRate\":0.123,\"actualProvision\":41}]",
+        "D1-ecl-individual-rows": "[{\"id\":\"e3\",\"debtor\":\"甲公司\",\"balance\":200,\"lossRate\":0.5,\"actualProvision\":100.004}]",
+        "D1-writeoff-reversal-rows": "[{\"id\":\"r1\",\"reversalAmount\":10.555,\"priorProvisionAmount\":20},{\"id\":\"r2\",\"reversalAmount\":5}]",
+        "D1-writeoff-writeoff-rows": "[{\"id\":\"w1\",\"writeoffAmount\":7.777}]",
+        "D1-endorse-discount-rows": "[{\"rowId\":\"d1\",\"billAmount\":300.333,\"isDerecognized\":\"否\"},{\"rowId\":\"d2\",\"billAmount\":100,\"isDerecognized\":\"是\"},{\"rowId\":\"d3\",\"billAmount\":55.5,\"isDerecognized\":\"\"}]",
+        "D1-endorse-transfer-rows": "[{\"rowId\":\"t1\",\"billAmount\":200.004},{\"rowId\":\"t2\",\"billAmount\":0.996}]",
+        "D1-sampling-vouching-rows": "[{\"id\":\"s1\",\"amount\":100.105,\"existenceCheck\":\"未核实\"},{\"id\":\"s2\",\"amount\":50,\"existenceCheck\":\"不适用\"},{\"id\":\"s3\",\"amount\":30.333,\"accuracyCheck\":\"一致\"},{\"id\":\"s4\",\"amount\":12,\"appropriatenessCheck\":\"不恰当\"}]"
+      },
+      "expected": [
+        {
+          "key": "D1-adj-rows:bd-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 3.3000000000000007,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:bd-c-tb-1:change",
+          "meta": "d1-1.change-amount",
+          "value": 2.7000000000000006,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:bd-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": -0.55,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 508.9549999999998,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-c-tb-1:change",
+          "meta": "d1-1.change-amount",
+          "value": -0.10000000149011612,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": -60.00399999999999,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 505.65499999999975,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aje",
+          "meta": null,
+          "value": 6.7,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 1497.0479999999998,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-rje",
+          "meta": null,
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-unadj",
+          "meta": null,
+          "value": 1492.3479999999997,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aje",
+          "meta": null,
+          "value": 1.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 991.393,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-unadj",
+          "meta": null,
+          "value": 989.893,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:change",
+          "meta": "d1-1.change-amount",
+          "value": -2.8000000044703484,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 55021572.029999994,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:current-rje",
+          "meta": null,
+          "value": 0.1,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:current-unadj",
+          "meta": null,
+          "value": 55021571.92999999,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:prior-aje",
+          "meta": null,
+          "value": -0.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 55021574.83,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-c-tb-1:prior-unadj",
+          "meta": null,
+          "value": 55021575.23,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": -59.45399999999998,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 150.87900000000002,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-rje",
+          "meta": null,
+          "value": 0.55,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-unadj",
+          "meta": null,
+          "value": 150.329,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 210.333,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-rje",
+          "meta": null,
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-unadj",
+          "meta": null,
+          "value": 200.333,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:change",
+          "meta": "d1-1.change-amount",
+          "value": 5.450000000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0.3,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 17.961000000000002,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": -0.65,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 18.311,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 12.511000000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 12.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change",
+          "meta": "d1-1.change-amount",
+          "value": 448.8510000035167,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 7,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 55023237.918,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-10.book-balance",
+          "value": 55023237.918,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 55023232.918,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 1.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 55022789.066999994,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 55022777.566999994,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change",
+          "meta": "d1-1.change-amount",
+          "value": 443.40099999308586,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 6.7,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 55023219.956999995,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": -1.3499999999999999,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 55023214.60699999,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 1.1,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 55022776.556,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 55022765.456,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 4.25,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 5,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aje",
+          "meta": null,
+          "value": 0.3,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 13.411000000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 13.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aud",
+          "meta": null,
+          "value": 10.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 10.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 5.1000000000000005,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:current-rje",
+          "meta": null,
+          "value": -0.1,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 5.2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:prior-aje",
+          "meta": null,
+          "value": 0.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:prior-aud",
+          "meta": null,
+          "value": 2.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:c-tb-1:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aud",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:sub-1:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 13.411000000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:sub-1:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 10.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:sub-2:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 5.1000000000000005,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:sub-2:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 2.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aje",
+          "meta": null,
+          "value": 0.3,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aud",
+          "meta": "d1-4.subtotal",
+          "value": 22.761000000000003,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-rje",
+          "meta": null,
+          "value": -0.1,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 22.561,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:net-provision",
+          "meta": "d1-4.net-provision",
+          "value": 4,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aje",
+          "meta": null,
+          "value": 0.4,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aud",
+          "meta": null,
+          "value": 17.511,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 17.111,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aje",
+          "meta": null,
+          "value": 5.25,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aud",
+          "meta": "d1-2.total",
+          "value": 55023236.168,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-rje",
+          "meta": null,
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-unadj",
+          "meta": "d1-2.total",
+          "value": 55023232.918,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aje",
+          "meta": null,
+          "value": 1.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aud",
+          "meta": null,
+          "value": 55022789.066999994,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-rje",
+          "meta": null,
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-unadj",
+          "meta": "d1-2.total",
+          "value": 55022777.566999994,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:dynamic-tb-1:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 55021577.129999995,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:dynamic-tb-1:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 55021577.23,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 1508.7089999999998,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 1001.504,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 150.329,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 210.333,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-finance:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-finance:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-ecl-total:_aggregate:actualProvision",
+          "meta": "d1-15.total",
+          "value": 181.127,
+          "digits": 2
+        },
+        {
+          "key": "D1-ecl-total:_aggregate:difference",
+          "meta": "d1-15.total",
+          "value": 9.900089999999999,
+          "digits": 2
+        },
+        {
+          "key": "D1-ecl-total:_aggregate:shouldProvision",
+          "meta": "d1-15.total",
+          "value": 191.02709,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountNotDerecognized",
+          "meta": "d1-8.discount-not-derecognized",
+          "value": 355.833,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountTotal",
+          "meta": "d1-8.section-totals",
+          "value": 455.833,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.endorsed-transfer-total",
+          "value": 201,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.section-totals",
+          "value": 201,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:bookInterestTotal",
+          "meta": "d1-9.totals",
+          "value": 31.129,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:diffCount",
+          "meta": "d1-9.totals",
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:differenceTotal",
+          "meta": "d1-9.totals",
+          "value": 0.8289081369862985,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:interestTotal",
+          "meta": "d1-9.totals",
+          "value": 31.9579081369863,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:maxAbsDiff",
+          "meta": "d1-9.totals",
+          "value": 0.8249081369862985,
+          "digits": 2
+        },
+        {
+          "key": "D1-interest-rows:_aggregate:noteAmountTotal",
+          "meta": "d1-9.totals",
+          "value": 4198.33,
+          "digits": 2
+        },
+        {
+          "key": "D1-sampling-vouching-rows:_aggregate:checkedAmountTotal",
+          "meta": "d1-13.checked",
+          "value": 142.438,
+          "digits": 2
+        },
+        {
+          "key": "D1-sampling-vouching-rows:_aggregate:checkedCount",
+          "meta": "d1-13.checked",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:priorProvisionTotal",
+          "meta": "d1-16.totals",
+          "value": 20,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:reversalTotal",
+          "meta": "d1-16.totals",
+          "value": 15.555,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:writeoffTotal",
+          "meta": "d1-16.totals",
+          "value": 7.777,
+          "digits": 2
+        }
+      ]
+    },
+    {
+      "name": "note_soe",
+      "variant": "soe",
+      "responses": {
+        "D1-cat-rows": "[{\"rowId\": \"fixed-bank\", \"category\": \"银行承兑汇票\", \"priorUnadjusted\": 800, \"currentIncrease\": 500, \"currentDecrease\": 300, \"currentAje\": 0, \"currentRje\": 0}, {\"rowId\": \"fixed-commercial\", \"category\": \"商业承兑汇票\", \"priorUnadjusted\": 200, \"currentIncrease\": 100, \"currentDecrease\": 0}]",
+        "D1-pledge-rows": "[{\"id\": \"p1\", \"noteType\": \"银行承兑汇票\", \"noteAmount\": 300, \"pledgeAmount\": 300}, {\"id\": \"p2\", \"noteType\": \"银行承兑汇票\", \"noteAmount\": 100, \"pledgeAmount\": 50}, {\"id\": \"p3\", \"noteType\": \"商业承兑汇票\", \"noteAmount\": 40, \"pledgeAmount\": 40}, {\"id\": \"p4\", \"noteType\": \"财务公司承兑汇票\", \"pledgeAmount\": 7}]",
+        "D1-endorse-discount-rows": "[{\"rowId\": \"d1\", \"noteType\": \"银行承兑汇票\", \"billAmount\": 120, \"discountAmount\": 118, \"isDerecognized\": \"是\"}]",
+        "D1-endorse-transfer-rows": "[{\"rowId\": \"t1\", \"noteType\": \"银行承兑汇票\", \"billAmount\": 60, \"isDerecognized\": \"否\"}, {\"rowId\": \"t2\", \"noteType\": \"商业承兑汇票\", \"billAmount\": 25, \"isDerecognized\": \"\"}]",
+        "D1-memo-rows": "{\"bankRows\": [{\"rowId\": \"m1\", \"noteType\": \"银行承兑汇票\", \"isOverdue\": \"否\", \"overdueTransferAmount\": 4}], \"commercialRows\": [{\"rowId\": \"m2\", \"noteType\": \"商业承兑汇票\", \"isOverdue\": \"是\", \"overdueTransferAmount\": 9}]}",
+        "D1-bd-individual-rows": "[{\"rowId\": \"fixed-individual\", \"category\": \"individual\", \"label\": \"按单项计提\", \"isSubRow\": false}]",
+        "D1-bd-portfolio-rows": "[{\"rowId\": \"fixed-portfolio\", \"category\": \"portfolio\", \"label\": \"按组合计提\", \"noteType\": \"商业承兑汇票\", \"isSubRow\": false, \"priorUnadjusted\": 10, \"priorAje\": 2, \"currentProvision\": 8, \"currentRecovery\": 1, \"currentReversal\": 0.5, \"currentWriteOff\": 1.5, \"currentOther\": 0, \"currentAje\": 0, \"currentRje\": 0}]",
+        "D1-writeoff-reversal-rows": "[{\"id\": \"rv1\", \"unitName\": \"甲公司\", \"reason\": \"收回欠款\", \"recoveryMethod\": \"银行转账\", \"originalBasis\": \"单项评估\", \"reversalAmount\": 1.5, \"priorProvisionAmount\": 3}]",
+        "D1-writeoff-writeoff-rows": "[{\"id\": \"wo1\", \"unitName\": \"乙公司\", \"noteNature\": \"商业承兑汇票\", \"writeoffAmount\": 1.5, \"writeoffReason\": \"破产清算\", \"writeoffProcedure\": \"董事会审批\", \"isRelatedPartyGenerated\": \"否\"}]"
+      },
+      "extracted": {
+        "D1-disc-soe-pledged-rows": "[{\"category\":\"银行承兑票据\",\"isFixed\":true,\"pledgedAmount\":350,\"rowId\":\"pledged-fixed-bank\",\"rowType\":\"fixed\"},{\"category\":\"商业承兑票据\",\"isFixed\":true,\"pledgedAmount\":40,\"rowId\":\"pledged-fixed-commercial\",\"rowType\":\"fixed\"},{\"category\":\"财务公司承兑汇票\",\"isFixed\":false,\"pledgedAmount\":7,\"rowId\":\"pledged-auto-2\",\"rowType\":\"dynamic\"}]",
+        "D1-disc-soe-endorsed-rows": "[{\"category\":\"银行承兑票据\",\"derecognizedAmount\":120,\"isFixed\":true,\"notDerecognizedAmount\":60,\"rowId\":\"endorsed-fixed-bank\",\"rowType\":\"fixed\"},{\"category\":\"商业承兑票据\",\"derecognizedAmount\":0,\"isFixed\":true,\"notDerecognizedAmount\":25,\"rowId\":\"endorsed-fixed-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-soe-transfer-rows": "[{\"category\":\"商业承兑票据\",\"isFixed\":true,\"rowId\":\"transfer-fixed-commercial\",\"rowType\":\"fixed\",\"transferAmount\":9}]",
+        "D1-disc-soe-class-end-rows": "[{\"balance\":0,\"bookValue\":0,\"isFixed\":true,\"label\":\"按单项计提\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-end-individual\",\"rowType\":\"fixed\"},{\"balance\":1000,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-银行承兑汇票\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-end-portfolio-bank\",\"rowType\":\"fixed\"},{\"balance\":300,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-商业承兑汇票\",\"lossRate\":0,\"provision\":15,\"ratio\":0,\"rowId\":\"class-end-portfolio-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-soe-class-prior-rows": "[{\"balance\":0,\"bookValue\":0,\"isFixed\":true,\"label\":\"按单项计提\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-prior-individual\",\"rowType\":\"fixed\"},{\"balance\":800,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-银行承兑汇票\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-prior-portfolio-bank\",\"rowType\":\"fixed\"},{\"balance\":200,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-商业承兑汇票\",\"lossRate\":0,\"provision\":12,\"ratio\":0,\"rowId\":\"class-prior-portfolio-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-soe-individual-end-rows": null,
+        "D1-disc-soe-movement-rows": "[{\"endBalance\":0,\"isFixed\":true,\"label\":\"按单项计提\",\"other\":0,\"priorBalance\":0,\"provision\":0,\"reversal\":0,\"rowId\":\"mv-individual\",\"rowType\":\"fixed\",\"transfer\":0,\"writeOff\":0},{\"endBalance\":15,\"isFixed\":true,\"label\":\"按组合计提\",\"other\":2,\"priorBalance\":12,\"provision\":8,\"reversal\":1.5,\"rowId\":\"mv-portfolio\",\"rowType\":\"fixed\",\"transfer\":0,\"writeOff\":1.5},{\"endBalance\":15,\"isFixed\":true,\"label\":\"合计\",\"other\":2,\"priorBalance\":12,\"provision\":8,\"reversal\":1.5,\"rowId\":\"mv-total\",\"rowType\":\"fixed\",\"transfer\":0,\"writeOff\":1.5}]",
+        "D1-disc-soe-reversal-rows": "[{\"amount\":1.5,\"companyName\":\"甲公司\",\"cumulativeProvision\":3,\"isFixed\":false,\"originalMethod\":\"银行转账\",\"reversalBasis\":\"单项评估\",\"reversalReason\":\"收回欠款、银行转账\",\"rowId\":\"rv-auto-rv1\",\"rowType\":\"dynamic\"}]",
+        "D1-disc-soe-writeoff-amount": "1.5",
+        "D1-disc-soe-writeoff-rows": "[{\"amount\":1.5,\"companyName\":\"乙公司\",\"isFixed\":false,\"noteType\":\"商业承兑汇票\",\"procedure\":\"董事会审批\",\"reason\":\"破产清算\",\"relatedPartyFlag\":\"否\",\"rowId\":\"wo-auto-wo1\",\"rowType\":\"dynamic\"}]"
+      },
+      "expected": [
+        {
+          "key": "D1-adj-rows:bd-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:bd-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 100,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-unadj",
+          "meta": null,
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-unadj",
+          "meta": null,
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 97,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-unadj",
+          "meta": null,
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aje",
+          "meta": null,
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-unadj",
+          "meta": null,
+          "value": 190,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:change",
+          "meta": "d1-1.change-amount",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change",
+          "meta": "d1-1.change-amount",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-10.book-balance",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change",
+          "meta": "d1-1.change-amount",
+          "value": 297,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 988,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 990,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aud",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aje",
+          "meta": null,
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aud",
+          "meta": null,
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aud",
+          "meta": "d1-4.subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:net-provision",
+          "meta": "d1-4.net-provision",
+          "value": 7.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aje",
+          "meta": null,
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aud",
+          "meta": null,
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aud",
+          "meta": "d1-2.total",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-unadj",
+          "meta": "d1-2.total",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aud",
+          "meta": null,
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-unadj",
+          "meta": "d1-2.total",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountNotDerecognized",
+          "meta": "d1-8.discount-not-derecognized",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountTotal",
+          "meta": "d1-8.section-totals",
+          "value": 120,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.endorsed-transfer-total",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.section-totals",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endBalance",
+          "meta": "note.category-summary",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endBookValue",
+          "meta": "note.category-summary",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endProvision",
+          "meta": "note.category-summary",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorBalance",
+          "meta": "note.category-summary",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorBookValue",
+          "meta": "note.category-summary",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorProvision",
+          "meta": "note.category-summary",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endBalance",
+          "meta": "note.category-summary",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endBookValue",
+          "meta": "note.category-summary",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endProvision",
+          "meta": "note.category-summary",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorBalance",
+          "meta": "note.category-summary",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorBookValue",
+          "meta": "note.category-summary",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorProvision",
+          "meta": "note.category-summary",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.7692307692307693,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0.05,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.23076923076923078,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.8,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0.06,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.2,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-endorsed-rows:_aggregate:derecognizedAmount",
+          "meta": "note.subtotals",
+          "value": 120,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-endorsed-rows:_aggregate:notDerecognizedAmount",
+          "meta": "note.subtotals",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-movement-rows:mv-individual:endBalance",
+          "meta": "note.movement-ending",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-movement-rows:mv-portfolio:endBalance",
+          "meta": "note.movement-ending",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-movement-rows:mv-total:endBalance",
+          "meta": "note.movement-ending",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-pledged-rows:_aggregate:pledgedAmount",
+          "meta": "note.subtotals",
+          "value": 397,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-transfer-rows:_aggregate:transferAmount",
+          "meta": "note.subtotals",
+          "value": 9,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:priorProvisionTotal",
+          "meta": "d1-16.totals",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:reversalTotal",
+          "meta": "d1-16.totals",
+          "value": 1.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:writeoffTotal",
+          "meta": "d1-16.totals",
+          "value": 1.5,
+          "digits": 2
+        }
+      ]
+    },
+    {
+      "name": "note_listed",
+      "variant": "listed",
+      "responses": {
+        "D1-cat-rows": "[{\"rowId\": \"fixed-bank\", \"category\": \"银行承兑汇票\", \"priorUnadjusted\": 800, \"currentIncrease\": 500, \"currentDecrease\": 300, \"currentAje\": 0, \"currentRje\": 0}, {\"rowId\": \"fixed-commercial\", \"category\": \"商业承兑汇票\", \"priorUnadjusted\": 200, \"currentIncrease\": 100, \"currentDecrease\": 0}]",
+        "D1-pledge-rows": "[{\"id\": \"p1\", \"noteType\": \"银行承兑汇票\", \"noteAmount\": 300, \"pledgeAmount\": 300}, {\"id\": \"p2\", \"noteType\": \"银行承兑汇票\", \"noteAmount\": 100, \"pledgeAmount\": 50}, {\"id\": \"p3\", \"noteType\": \"商业承兑汇票\", \"noteAmount\": 40, \"pledgeAmount\": 40}, {\"id\": \"p4\", \"noteType\": \"财务公司承兑汇票\", \"pledgeAmount\": 7}]",
+        "D1-endorse-discount-rows": "[{\"rowId\": \"d1\", \"noteType\": \"银行承兑汇票\", \"billAmount\": 120, \"discountAmount\": 118, \"isDerecognized\": \"是\"}]",
+        "D1-endorse-transfer-rows": "[{\"rowId\": \"t1\", \"noteType\": \"银行承兑汇票\", \"billAmount\": 60, \"isDerecognized\": \"否\"}, {\"rowId\": \"t2\", \"noteType\": \"商业承兑汇票\", \"billAmount\": 25, \"isDerecognized\": \"\"}]",
+        "D1-memo-rows": "{\"bankRows\": [{\"rowId\": \"m1\", \"noteType\": \"银行承兑汇票\", \"isOverdue\": \"否\", \"overdueTransferAmount\": 4}], \"commercialRows\": [{\"rowId\": \"m2\", \"noteType\": \"商业承兑汇票\", \"isOverdue\": \"是\", \"overdueTransferAmount\": 9}]}",
+        "D1-bd-individual-rows": "[{\"rowId\": \"fixed-individual\", \"category\": \"individual\", \"label\": \"按单项计提\", \"isSubRow\": false}]",
+        "D1-bd-portfolio-rows": "[{\"rowId\": \"fixed-portfolio\", \"category\": \"portfolio\", \"label\": \"按组合计提\", \"noteType\": \"商业承兑汇票\", \"isSubRow\": false, \"priorUnadjusted\": 10, \"priorAje\": 2, \"currentProvision\": 8, \"currentRecovery\": 1, \"currentReversal\": 0.5, \"currentWriteOff\": 1.5, \"currentOther\": 0, \"currentAje\": 0, \"currentRje\": 0}]",
+        "D1-writeoff-reversal-rows": "[{\"id\": \"rv1\", \"unitName\": \"甲公司\", \"reason\": \"收回欠款\", \"recoveryMethod\": \"银行转账\", \"originalBasis\": \"单项评估\", \"reversalAmount\": 1.5, \"priorProvisionAmount\": 3}]",
+        "D1-writeoff-writeoff-rows": "[{\"id\": \"wo1\", \"unitName\": \"乙公司\", \"noteNature\": \"商业承兑汇票\", \"writeoffAmount\": 1.5, \"writeoffReason\": \"破产清算\", \"writeoffProcedure\": \"董事会审批\", \"isRelatedPartyGenerated\": \"否\"}]"
+      },
+      "extracted": {
+        "D1-disc-listed-pledged-rows": "[{\"category\":\"银行承兑票据\",\"isFixed\":true,\"pledgedAmount\":350,\"rowId\":\"pledged-fixed-bank\",\"rowType\":\"fixed\"},{\"category\":\"商业承兑票据\",\"isFixed\":true,\"pledgedAmount\":40,\"rowId\":\"pledged-fixed-commercial\",\"rowType\":\"fixed\"},{\"category\":\"财务公司承兑汇票\",\"isFixed\":false,\"pledgedAmount\":7,\"rowId\":\"pledged-auto-2\",\"rowType\":\"dynamic\"}]",
+        "D1-disc-listed-endorsed-rows": "[{\"category\":\"银行承兑票据\",\"derecognizedAmount\":120,\"isFixed\":true,\"notDerecognizedAmount\":60,\"rowId\":\"endorsed-fixed-bank\",\"rowType\":\"fixed\"},{\"category\":\"商业承兑票据\",\"derecognizedAmount\":0,\"isFixed\":true,\"notDerecognizedAmount\":25,\"rowId\":\"endorsed-fixed-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-listed-transfer-rows": "[{\"category\":\"商业承兑票据\",\"isFixed\":true,\"rowId\":\"transfer-fixed-commercial\",\"rowType\":\"fixed\",\"transferAmount\":9}]",
+        "D1-disc-listed-class-end-rows": "[{\"balance\":0,\"bookValue\":0,\"isFixed\":true,\"label\":\"按单项计提\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-end-individual\",\"rowType\":\"fixed\"},{\"balance\":1000,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-银行承兑汇票\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-end-portfolio-bank\",\"rowType\":\"fixed\"},{\"balance\":300,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-商业承兑汇票\",\"lossRate\":0,\"provision\":15,\"ratio\":0,\"rowId\":\"class-end-portfolio-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-listed-class-prior-rows": "[{\"balance\":0,\"bookValue\":0,\"isFixed\":true,\"label\":\"按单项计提\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-prior-individual\",\"rowType\":\"fixed\"},{\"balance\":800,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-银行承兑汇票\",\"lossRate\":0,\"provision\":0,\"ratio\":0,\"rowId\":\"class-prior-portfolio-bank\",\"rowType\":\"fixed\"},{\"balance\":200,\"bookValue\":0,\"isFixed\":true,\"label\":\"按组合计提-商业承兑汇票\",\"lossRate\":0,\"provision\":12,\"ratio\":0,\"rowId\":\"class-prior-portfolio-commercial\",\"rowType\":\"fixed\"}]",
+        "D1-disc-listed-individual-end-rows": null,
+        "D1-disc-listed-movement-rows": "[{\"endBalance\":15,\"isFixed\":true,\"label\":\"合计\",\"other\":2,\"priorBalance\":12,\"provision\":8,\"reversal\":1.5,\"rowId\":\"mv-total\",\"rowType\":\"fixed\",\"transfer\":0,\"writeOff\":1.5}]",
+        "D1-disc-listed-reversal-rows": "[{\"amount\":1.5,\"companyName\":\"甲公司\",\"cumulativeProvision\":3,\"isFixed\":false,\"originalMethod\":\"银行转账\",\"reversalBasis\":\"单项评估\",\"reversalReason\":\"收回欠款\",\"rowId\":\"rv-auto-rv1\",\"rowType\":\"dynamic\"}]",
+        "D1-disc-listed-writeoff-amount": "1.5",
+        "D1-disc-listed-writeoff-rows": "[{\"amount\":1.5,\"companyName\":\"乙公司\",\"isFixed\":false,\"noteType\":\"商业承兑汇票\",\"procedure\":\"董事会审批\",\"reason\":\"破产清算\",\"relatedPartyFlag\":\"否\",\"rowId\":\"wo-auto-wo1\",\"rowType\":\"dynamic\"}]"
+      },
+      "expected": [
+        {
+          "key": "D1-adj-rows:bd-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:bd-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 100,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change",
+          "meta": "d1-1.change-amount",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:current-unadj",
+          "meta": null,
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:prior-unadj",
+          "meta": null,
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:change",
+          "meta": "d1-1.change-amount",
+          "value": 97,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-aud",
+          "meta": "d1-1.net-value",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:current-unadj",
+          "meta": null,
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aje",
+          "meta": null,
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-aud",
+          "meta": "d1-1.net-value",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:prior-unadj",
+          "meta": null,
+          "value": 190,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:change",
+          "meta": "d1-1.change-amount",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-bd:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change",
+          "meta": "d1-1.change-amount",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-aud",
+          "meta": "d1-10.book-balance",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change",
+          "meta": "d1-1.change-amount",
+          "value": 297,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 1285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:current-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 1285,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aje",
+          "meta": "d1-1.section-subtotal",
+          "value": -2,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-aud",
+          "meta": "d1-1.section-subtotal",
+          "value": 988,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-rje",
+          "meta": "d1-1.section-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:prior-unadj",
+          "meta": "d1-1.section-subtotal",
+          "value": 990,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-individual-rows:fixed-individual:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-aud",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:bank:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-aud",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:current-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aje",
+          "meta": null,
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-aud",
+          "meta": null,
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-notetype:commercial:prior-unadj",
+          "meta": "d1-4.note-type-subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:current-aud",
+          "meta": "d1-4.current-audited",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-portfolio-rows:fixed-portfolio:prior-aud",
+          "meta": "d1-4.prior-audited",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-aud",
+          "meta": "d1-4.subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:current-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:net-provision",
+          "meta": "d1-4.net-provision",
+          "value": 7.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aje",
+          "meta": null,
+          "value": 2,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-aud",
+          "meta": null,
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-bd-total:_aggregate:prior-unadj",
+          "meta": "d1-4.subtotal",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-aud",
+          "meta": "d1-2.total",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:current-unadj",
+          "meta": "d1-2.total",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-aud",
+          "meta": null,
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-rje",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:_aggregate:prior-unadj",
+          "meta": "d1-2.total",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-bank:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:current-aud",
+          "meta": "d1-2.current-audited",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-cat-rows:fixed-commercial:prior-aud",
+          "meta": "d1-2.prior-audited",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountNotDerecognized",
+          "meta": "d1-8.discount-not-derecognized",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:discountTotal",
+          "meta": "d1-8.section-totals",
+          "value": 120,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.endorsed-transfer-total",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-endorse-total:_aggregate:endorseTransferTotal",
+          "meta": "d1-8.section-totals",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endBalance",
+          "meta": "note.category-summary",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endBookValue",
+          "meta": "note.category-summary",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:endProvision",
+          "meta": "note.category-summary",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorBalance",
+          "meta": "note.category-summary",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorBookValue",
+          "meta": "note.category-summary",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-bank:priorProvision",
+          "meta": "note.category-summary",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endBalance",
+          "meta": "note.category-summary",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endBookValue",
+          "meta": "note.category-summary",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:endProvision",
+          "meta": "note.category-summary",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorBalance",
+          "meta": "note.category-summary",
+          "value": 200,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorBookValue",
+          "meta": "note.category-summary",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-category-summary:cat-commercial:priorProvision",
+          "meta": "note.category-summary",
+          "value": 12,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-individual:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-bank:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.7692307692307693,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 285,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0.05,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-end-rows:class-end-portfolio-commercial:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.23076923076923078,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-individual:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 800,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-bank:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.8,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:bookValue",
+          "meta": "note.class-derived-columns",
+          "value": 188,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:lossRate",
+          "meta": "note.class-derived-columns",
+          "value": 0.06,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-class-prior-rows:class-prior-portfolio-commercial:ratio",
+          "meta": "note.class-derived-columns",
+          "value": 0.2,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-endorsed-rows:_aggregate:derecognizedAmount",
+          "meta": "note.subtotals",
+          "value": 120,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-endorsed-rows:_aggregate:notDerecognizedAmount",
+          "meta": "note.subtotals",
+          "value": 85,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-movement-rows:mv-total:endBalance",
+          "meta": "note.movement-ending",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-pledged-rows:_aggregate:pledgedAmount",
+          "meta": "note.subtotals",
+          "value": 397,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-transfer-rows:_aggregate:transferAmount",
+          "meta": "note.subtotals",
+          "value": 9,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:priorProvisionTotal",
+          "meta": "d1-16.totals",
+          "value": 3,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:reversalTotal",
+          "meta": "d1-16.totals",
+          "value": 1.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-writeoff-total:_aggregate:writeoffTotal",
+          "meta": "d1-16.totals",
+          "value": 1.5,
+          "digits": 2
+        }
+      ]
+    }
+  ]
+}

@@ -149,6 +149,14 @@ const RANDOM_SAMPLE_TABLE: { confidence: number; thresholds: { maxPop: number; s
  * @param reliabilityFactor_ CAS 1314 可靠性系数（E/T=0时：高→3.00, 中→2.31, 低→1.61）
  * @param populationAmount 总体金额
  * @returns 推荐样本量（非负整数）
+ *
+ * @formula 可容忍错报 ÷ 可靠性系数 = 抽样间隔；样本量 = ⌈总体金额 ÷ 抽样间隔⌉
+ * @name MUS 推荐样本量
+ * @category 计算
+ * @sheet D2-7
+ * @id d2-7.mus-sample-size
+ * @order 40
+ * @source MUS 抽样间隔与样本量（computeMusSampleSize，CAS 1314）
  */
 export function computeMusSampleSize(
   tolerableMisstatement: number,
@@ -172,6 +180,14 @@ export function computeMusSampleSize(
  * @param confidenceLevel 置信度（0.80 / 0.90 / 0.95）
  * @param _expectedErrorRate 预期错报率（保留参数，当前查表法不直接使用）
  * @returns 推荐样本量
+ *
+ * @formula 按总体规模查置信度表（0.80 / 0.90 / 0.95 最近邻）
+ * @name 随机抽样推荐样本量
+ * @category 计算
+ * @sheet D2-7
+ * @id d2-7.random-sample-size
+ * @order 50
+ * @source 随机抽样查表（computeRandomSampleSize）
  */
 export function computeRandomSampleSize(
   populationSize: number,
@@ -311,6 +327,14 @@ export function computeSamplingPopulation(
  * @param userSize 用户设定样本量
  * @param recommendedSize AI 推荐样本量
  * @returns 'below' | 'ok' | null
+ *
+ * @formula 用户样本量 < 推荐样本量 → below（提示偏少）；否则 ok
+ * @name 样本量偏离指示
+ * @category logic_check
+ * @sheet D2-7
+ * @id d2-7.sample-size-deviation
+ * @order 60
+ * @source 偏离指示器（computeSampleSizeDeviation）
  */
 export function computeSampleSizeDeviation(
   userSize: number,

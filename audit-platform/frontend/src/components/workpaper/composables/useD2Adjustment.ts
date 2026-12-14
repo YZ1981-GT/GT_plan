@@ -125,12 +125,32 @@ export function useD2Adjustment(options: UseD2BaseOptions) {
 
   // ─── Computed: Totals ──────────────────────────────────────────────────
 
-  /** 借方合计 = SUM all entries debitAmount */
+  /**
+   * 借方合计 = SUM all entries debitAmount
+   *
+   * @formula Σ 各分录借方金额
+   * @name 借方合计
+   * @category 计算
+   * @sheet D2-4
+   * @id d2-4.debit-total
+   * @order 10
+   * @source 借方合计（debitTotal）
+   */
   const debitTotal: ComputedRef<number> = computed(() => {
     return entries.value.reduce((sum, e) => sum + parseNum(e.debitAmount), 0)
   })
 
-  /** 贷方合计 = SUM all entries creditAmount */
+  /**
+   * 贷方合计 = SUM all entries creditAmount
+   *
+   * @formula Σ 各分录贷方金额
+   * @name 贷方合计
+   * @category 计算
+   * @sheet D2-4
+   * @id d2-4.credit-total
+   * @order 20
+   * @source 贷方合计（creditTotal）
+   */
   const creditTotal: ComputedRef<number> = computed(() => {
     return entries.value.reduce((sum, e) => sum + parseNum(e.creditAmount), 0)
   })
@@ -140,7 +160,17 @@ export function useD2Adjustment(options: UseD2BaseOptions) {
     return debitTotal.value - creditTotal.value
   })
 
-  /** 是否平衡（容差0.005以内视为平衡） */
+  /**
+   * 是否平衡（容差0.005以内视为平衡）
+   *
+   * @formula |借方合计 − 贷方合计| < 0.005 → 平衡
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet D2-4
+   * @id d2-4.balance-check
+   * @order 30
+   * @source 借贷平衡（balanceDiff / isBalanced，容差 BALANCE_TOLERANCE=0.005）
+   */
   const isBalanced: ComputedRef<boolean> = computed(() => {
     return Math.abs(balanceDiff.value) < BALANCE_TOLERANCE
   })

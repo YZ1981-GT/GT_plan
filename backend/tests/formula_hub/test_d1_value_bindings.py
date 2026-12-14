@@ -5,7 +5,8 @@
 1. 每条 ``meta_id`` 在 ``backend/data/formula_meta/d1.json`` 里存在（R3.4）；
 2. ``part`` 不为 None 时小于该条 ``name`` 按「 / 」拆分的段数（R3.4）；
 3. 每条 ``(item, row, field)`` 在 D1 值来源产出里出现（R3.5）。产出 = ``checklist_value_sources.records``
-   （检查表逐行 spec + 聚合器）+ ``d1_value_sources.adjudication_records``（审定表段写入方）对同一夹具的记录。
+   （检查表逐行 spec + 聚合器 + 合计）+ ``d1_value_sources.all_records``（审定表 / 明细 / 合计写入方）+
+   ``d1_note_value_sources.records``（附注国企版）对同一夹具的记录；``"{前缀}*"`` 只匹配该前缀的逐行 row。
    ``row`` 匹配：``_aggregate`` 与字面值精确相等；含 ``{k}`` 的模板按前后缀匹配且实例键非空；``*`` 匹配任意
    **逐行** row（不含 ``_aggregate``：聚合值登记成逐行属于形状写错）；
 4. ``labels_source=True`` 的 ``(item, field)`` 唯一（``label_ref`` 反查不歧义）；
@@ -27,6 +28,7 @@ import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs  # 先主模块再伴生模块（循环导入顺序）
 from app.services.formula_hub import checklist_aggregates  # noqa: F401,I001
+from app.services.formula_hub import d1_note_value_sources as nvs
 from app.services.formula_hub import d1_value_bindings as vb
 from app.services.formula_hub import d1_value_sources as dvs
 from app.services.formula_hub import linkage_d1
@@ -37,6 +39,19 @@ MODULE_PATH = BACKEND / "app" / "services" / "formula_hub" / "d1_value_bindings.
 
 #: 值绑定模块允许 import 的顶层模块（全部是标准库）
 STDLIB_WHITELIST = frozenset({"__future__", "dataclasses", "typing"})
+
+#: 允许 import 的同包纯标准库模块（按完整模块名逐个登记，不放宽到任意 app.* import）：
+#: spec formula-center-generalization-and-coverage C4 把 ``Binding`` 与两个视图移到通用模块，本模块从那里重导出
+#: （同一个类）；该模块自身只依赖标准库与 ``formula_subjects`` / ``formula_meta``，由
+#: ``test_formula_subjects_registry.test_pure_modules_import_stdlib_only`` 用 ast 断言，传递依赖仍是纯标准库。
+SAME_PACKAGE_PURE_MODULES = frozenset({"app.services.formula_hub.formula_value_bindings"})
+
+
+def _allowed_from(module: str, names: list[str]) -> bool:
+    if module in SAME_PACKAGE_PURE_MODULES:
+        return True
+    # ``from app.services.formula_hub import formula_value_bindings as _fvb``：父包 + 登记过的子模块名
+    return bool(names) and all(f"{module}.{n}" in SAME_PACKAGE_PURE_MODULES for n in names)
 
 Triple = tuple[str, str, str]
 
@@ -65,7 +80,18 @@ _D1_RESPONSES = _resp(**{
     "D1-entry-rows": [{"rowId": "a1", "category": "AJE", "accountName": "应收票据", "debitAmount": 100,
                        "creditAmount": 0}],
     "D1-sampling-vouching-rows": [{"rowId": "s1", "amount": 100, "existenceCheck": "未核实"}],
+    "D1-endorse-discount-rows": [{"rowId": "d1", "billAmount": 300, "isDerecognized": "否"}],
+    "D1-endorse-transfer-rows": [{"rowId": "t1", "billAmount": 200}],
+    # spec formula-center-generalization-and-coverage 任务 8.2：D1-2 / D1-4 明细（逐行审定、合计、按票据种类小计）
+    "D1-cat-rows": [{"rowId": "fixed-bank", "category": "银行承兑汇票", "isFixed": True, "priorUnadjusted": 100,
+                     "currentIncrease": 80, "currentDecrease": 30, "currentAje": 5}],
+    "D1-bd-portfolio-rows": [{"rowId": "fixed-portfolio", "label": "按组合计提", "noteType": "银行承兑汇票",
+                              "priorUnadjusted": 10, "currentProvision": 4, "currentReversal": 1}],
+    "D1-bd-individual-rows": [{"rowId": "ind-1", "label": "甲公司", "noteType": "银行承兑汇票", "priorUnadjusted": 2}],
 })
+#: 附注分类表只在全部按组合计提、审定表坏账与 D1-4 对得上时取数 ⇒ 附注记录另用去掉单项行与审定表覆盖的一份
+_NOTE_RESPONSES = {k: v for k, v in _D1_RESPONSES.items() if k != "D1-adj-rows"} | _resp(
+    **{"D1-ecl-individual-rows": [], "D1-bd-individual-rows": []})
 
 
 # ── 输入 ──────────────────────────────────────────────────────────────────────
@@ -86,8 +112,10 @@ def _triples(records) -> set[Triple]:
 
 
 def produced_triples(responses: dict = _D1_RESPONSES) -> set[Triple]:
+    """三个写入方的产出：检查表（逐行 + 聚合 + 合计）、审定表 / 明细 / 合计（``all_records``）、附注（国企版）。"""
     wp_id = uuid.UUID(int=1)
-    return _triples(cvs.records(wp_id, responses, "D1")) | _triples(dvs.adjudication_records(wp_id, responses, []))
+    return (_triples(cvs.records(wp_id, responses, "D1")) | _triples(dvs.all_records(wp_id, responses, {}, []))
+            | _triples(nvs.records(wp_id, _NOTE_RESPONSES, "soe")))
 
 
 # ── 纯函数判据 ────────────────────────────────────────────────────────────────
@@ -96,6 +124,8 @@ def produced_triples(responses: dict = _D1_RESPONSES) -> set[Triple]:
 def row_matches(pattern: str, row: str) -> bool:
     if pattern == vb.EACH_ROW:
         return row != vb.AGGREGATE_ROW
+    if pattern.endswith(vb.EACH_ROW) and "{k}" not in pattern:  # 前缀通配 "{前缀}*"：只匹配该前缀的逐行
+        return row != vb.AGGREGATE_ROW and row.startswith(pattern[:-1]) and len(row) > len(pattern) - 1
     if "{k}" in pattern:
         pre, post = pattern.split("{k}", 1)
         return row.startswith(pre) and row.endswith(post) and len(row) > len(pre) + len(post)
@@ -143,6 +173,8 @@ def non_stdlib_imports(source: str) -> list[str]:
             bad += [a.name for a in node.names if a.name.split(".")[0] not in STDLIB_WHITELIST]
         elif isinstance(node, ast.ImportFrom):
             if node.level or (node.module or "").split(".")[0] not in STDLIB_WHITELIST:
+                if not node.level and _allowed_from(node.module or "", [a.name for a in node.names]):
+                    continue
                 bad.append("." * node.level + (node.module or ""))
     return bad
 
@@ -185,6 +217,9 @@ def test_ratio_and_bool_bindings_registered():
         **{("d1-13.exception-rate", f"{k}ExceptionRate"): "ratio" for k in ("existence", "accuracy", "appropriateness")},
         ("d1-5.balance-check", "isBalanced"): "bool",
         ("d1-12.pledge-warning", "isPledgeWarning"): "bool",
+        # 任务 8.2：附注按计提方法分类的比例 / 预期信用损失率
+        ("note.class-derived-columns", "ratio"): "ratio",
+        ("note.class-derived-columns", "lossRate"): "ratio",
     }
 
 
@@ -220,6 +255,7 @@ MUTATIONS = {
     "聚合值登记成逐行": (lambda: _replace("d1-12.pledge-ratio", row=vb.EACH_ROW), "produced"),
     "逐行值登记成聚合": (lambda: _replace("d1-15.difference", row=vb.AGGREGATE_ROW), "produced"),
     "条目改成不产出的条目": (lambda: _replace("d1-7.ending-balance", item="D1-memo-row"), "produced"),
+    "逐行前缀写错": (lambda: _replace("d1-1.net-value", row="nett-*"), "produced"),
     "标签来源重复": (lambda: [*vb.BINDINGS, dataclasses.replace(vb.BINDINGS[2], meta_id="d1-5.balance-check")],
                    "labels"),
     "单位写成未定义的取值": (lambda: _replace("d1-12.pledge-ratio", unit="percent"), "unit"),

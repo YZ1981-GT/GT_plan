@@ -106,6 +106,14 @@ const POST_ROWS_KEY = 'D2-vc-post-rows'
  * voucherDate <= bsDate → 'current'（区1本期增减变动）
  * voucherDate > bsDate → 'post'（区2期后收款调整）
  * 空值默认 'current'
+ *
+ * @formula 凭证日期 ≤ 资产负债表日 → 本期区；> 资产负债表日 → 期后区（空值默认本期）
+ * @name 凭证分区
+ * @category logic_check
+ * @sheet D2-7
+ * @id d2-7.voucher-zone
+ * @order 10
+ * @source 抽凭引擎按凭证日期自动分区（classifyVoucherToZone）
  */
 export function classifyVoucherToZone(voucherDate: string, bsDate: string): 'current' | 'post' {
   if (!voucherDate || !bsDate) return 'current'

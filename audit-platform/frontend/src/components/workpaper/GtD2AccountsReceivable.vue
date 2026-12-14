@@ -335,6 +335,7 @@ import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useD2ReviewThreads } from './composables/useD2ReviewThreads'
 import { D2_SAVE_ITEMS_KEY } from './composables/d2InjectionKeys'
 import { normalizeD2SheetName } from './composables/d2Constants'
+import { D2_SHEET_LABEL_MAP } from './composables/d2SheetLabels'
 import D2TabIndex from './d2/D2TabIndex.vue'
 import GtOnlyOfficeSheet from './GtOnlyOfficeSheet.vue'
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
@@ -566,12 +567,7 @@ async function switchRenderMode(target: D2RenderMode): Promise<void> {
   }
 }
 
-const KNOWN_HTML_SHEETS = new Set([
-  'D2', '目录', 'D2A',
-  'D2-1', 'D2-2', 'D2-3', 'D2-4', 'D2-5', 'D2-6', 'D2-7', 'D2-8',
-  'D2-9', 'D2-10', 'D2-11', 'D2-12', 'D2-13',
-  '附注上市', '附注国企', '截止测试',
-])
+const KNOWN_HTML_SHEETS = new Set(['D2', '目录', ...Object.keys(D2_SHEET_LABEL_MAP)])
 
 const showModeToolbar = computed(() =>
   currentSheet.value !== 'skip' && currentSheet.value !== 'D2' && currentSheet.value !== '目录' && KNOWN_HTML_SHEETS.has(currentSheet.value),

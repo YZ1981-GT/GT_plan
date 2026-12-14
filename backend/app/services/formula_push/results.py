@@ -86,7 +86,7 @@ class RunResult:
     forced: list[str] = field(default_factory=list)
     #: 写入归属矩阵拒写的附注格 ``[{section, table, field, writer_id, owner_id, reason_code, reason, row, ...}]``
     blocked_writes: list[dict[str, Any]] = field(default_factory=list)
-    #: 结构化勾稽结果 ``[{wp_code, check_id, ok, diff, message}]``（只进运行记录 detail，不进 SSE / 接口摘要）
+    #: 结构化勾稽结果 ``[{wp_code, check_id, ok, diff, message[, warn]}]``（只进运行记录 detail，不进 SSE / 接口摘要）
     checks: list[dict[str, Any]] = field(default_factory=list)
 
     def count(self, *actions: str) -> int:
@@ -129,6 +129,8 @@ class RunResult:
         """记一项勾稽结果；同底稿同标识只记第一次（同 :meth:`add_warning` 去重；只追加，底稿失败时按条数撤下）。"""
         entry = {"wp_code": wp_code, "check_id": str(check["check_id"]), "ok": bool(check["ok"]),
                  "diff": _jsonable(check.get("diff")), "message": str(check.get("message") or "")}
+        if "warn" in check:  # 可选字段，缺省视为 True；只在产出方给出时记（既有勾稽的记录形状不变）
+            entry["warn"] = bool(check["warn"])
         if all((c["wp_code"], c["check_id"]) != (wp_code, entry["check_id"]) for c in self.checks):
             self.checks.append(entry)
 

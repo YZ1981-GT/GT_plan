@@ -22,8 +22,10 @@ from app.services.formula_hub.checklist_value_sources import (
     _atom,
     _compute_d2_migration,
 )
-from app.services.formula_hub.d1_value_bindings import label_ref
+from app.services.formula_hub.formula_subjects import subject_for_item
+from app.services.formula_hub.formula_value_bindings import label_ref
 from app.services.formula_hub.value_provenance import wp_value_key
+from app.services.formula_hub.value_source_field_names import field_name
 from app.services.formula_push.js_compat import parse_num
 
 logger = logging.getLogger(__name__)
@@ -31,37 +33,29 @@ logger = logging.getLogger(__name__)
 Record = tuple[str, float, list[dict[str, Any]], str, str]
 
 
+#: 逐行重算记录的口径说明（来源面板「口径」列；原为英文标识 ``checklist_compute:{条目}``）
+ROW_RULE = "检查表逐行重算（与页面同口径）"
+
+
 def _field_label(item: str, field: str) -> str:
-    """来源标签里的项目名：登记了元数据的取元数据 ``name``，否则原样用字段名。
+    """来源标签里的项目名：登记了元数据的取元数据 ``name``，否则查字段中文名表，再否则原样用字段名。
 
-    登记在 :mod:`d1_value_bindings`（「元数据 id ↔ 值来源键」唯一登记，spec d1-formula-center-value-and-binding-closure
-    R3）；不在登记里的 D1 字段（录入原值 / 无对应元数据）见守卫 ``test_d1_formula_text_single_source`` 的白名单与理由。
+    按条目前缀在 ``formula_subjects.SUBJECTS[*].item_prefixes`` 找科目，再查该科目的值绑定登记（D1 在
+    :mod:`d1_value_bindings`，spec formula-center-generalization-and-coverage C4）；没有元数据名称的字段查
+    :mod:`value_source_field_names`（C10，全循环登记；D1 那一节的理由见守卫 ``test_d1_formula_text_single_source``）。
 
-    元数据里 id 不见了（标签改名）⇒ 回退字段名、不抛错（来源记录 fail-open）；守卫负责把漂移打红。
+    元数据里 id 不见了（标签改名）/ 中文名表漏登记 ⇒ 回退字段名、不抛错（来源记录 fail-open）；守卫
+    ``test_value_source_labels_chinese`` 负责把漏项打红。
     """
-    ref = label_ref(item, field)
-    if ref is None:
-        return _D1_FIELD_NAMES.get((item, field), field)
-    from app.services.formula_hub.formula_meta import meta_name
+    subject = subject_for_item(item)
+    ref = label_ref(subject, item, field) if subject else None
+    if ref is not None:
+        from app.services.formula_hub.formula_meta import meta_name
 
-    return meta_name("D1", ref[0], ref[1]) or _D1_FIELD_NAMES.get((item, field), field)
-
-
-#: D1 检查表里没登记元数据 id 的字段的中文名（录入原值 / 元数据合写一条拆不出单列名；理由见守卫
-#: ``test_d1_formula_text_single_source.LABEL_FIELDS_KEPT``）。来源标签面向审计员，不露英文字段名。
-_D1_FIELD_NAMES: dict[tuple[str, str], str] = {
-    ("D1-writeoff-reversal-rows", "reversalAmount"): "收回或转回金额",
-    ("D1-writeoff-reversal-rows", "priorProvisionAmount"): "转回前累计已计提",
-    ("D1-writeoff-writeoff-rows", "writeoffAmount"): "核销金额",
-    ("D1-pledge-rows", "noteAmount"): "票据金额",
-    ("D1-pledge-rows", "pledgeAmount"): "质押金额",
-    ("D1-entry-rows", "debitAmount"): "借方金额",
-    ("D1-entry-rows", "creditAmount"): "贷方金额",
-    ("D1-entry-rows", "balanceDiff"): "借贷差额",
-    ("D1-memo-rows", "currentEndorsed"): "本期背书",
-    ("D1-memo-rows", "currentMatured"): "本期到期承兑",
-    ("D1-memo-rows", "currentDiscounted"): "本期贴现",
-}
+        name = meta_name(subject, ref[0], ref[1])
+        if name:
+            return name
+    return field_name(item, field) or field
 
 
 # ── 行数据读取 ───────────────────────────────────────────────────────────────
@@ -164,7 +158,7 @@ def _records_from(wp_id: Any, item: str, label: str, row_label: str, row_id: str
             if inp.get("source_ref") is None:
                 ref[i]["source_ref"] = wp_value_key(wp_id, item, row_id, field)
         out.append((wp_value_key(wp_id, item, row_id, field), float(value), ref,
-                    f"{label} · {row_label} · {_field_label(item, field)}", f"checklist_compute:{item}"))
+                    f"{label} · {row_label} · {_field_label(item, field)}", ROW_RULE))
     return out
 
 # ── 组记录 ───────────────────────────────────────────────────────────────────
@@ -189,8 +183,12 @@ def _row_records(wp_id: Any, spec: ChecklistSpec, row: Mapping[str, Any],
                 ref[i]["source_ref"] = wp_value_key(wp_id, spec.item, row_id, field)
         key = wp_value_key(wp_id, spec.item, row_id, field)
         out.append((key, float(value), ref, f"{spec.label} · {label} · {_field_label(spec.item, field)}",
-                    f"checklist_compute:{spec.item}"))
+                    ROW_RULE))
     return out
+
+#: D6-6 检查金额列 → 中文（原子名里不露英文字段名）
+_D6_AMOUNT_NAMES = {"debitAmount": "借方金额", "creditAmount": "贷方金额"}
+
 
 def _aggregate_d6_ratio(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
     """D6-6 检查比例（三方向，分母按方向拆分）。
@@ -222,12 +220,12 @@ def _aggregate_d6_ratio(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) 
         ratio = check_amount / book_amount
         key = wp_value_key(wp_id, item, "_aggregate", f"ratio_{direction}")
         inputs = [
-            _amount_atom("WP_ROW", f"检查金额 Σ{field}", check_amount),
+            _amount_atom("WP_ROW", f"检查金额 Σ{_D6_AMOUNT_NAMES[field]}", check_amount),
             _amount_atom("CROSS_SHEET", f"D6-2 账面金额（{direction}）", book_amount,
                          wp_value_key(wp_id, "D6-2-rows", "_aggregate", field)),
         ]
         out.append((key, round(ratio, ROUND_RATE), inputs,
-                    f"D6-6 检查比例 · {direction}",
+                    f"D6-6 检查比例 · {_field_label(item, f'ratio_{direction}')}",
                     f"检查金额 ÷ D6-2 {direction}账面金额"))
     return out
 
@@ -275,19 +273,19 @@ def _aggregate_d2_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
     item = "D2-pledge-rows"
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "pledgeTotal"), round(pledge_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "质押金额合计 ΣpledgeAmount", pledge_total)],
-         "D2-12 质押情况 · 质押金额合计", "Σ pledgeAmount"),
+         [_amount_atom("WP_ROW", "质押金额合计", pledge_total)],
+         f"D2-12 质押情况 · {_field_label(item, 'pledgeTotal')}", "Σ 质押金额"),
         (wp_value_key(wp_id, item, "_aggregate", "pledgeEndBalanceTotal"), round(end_balance_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "质押客户期末余额合计 ΣendBalance", end_balance_total)],
-         "D2-12 质押情况 · 质押客户期末余额合计", "Σ endBalance（模板 B19）"),
+         [_amount_atom("WP_ROW", "质押客户期末余额合计", end_balance_total)],
+         f"D2-12 质押情况 · {_field_label(item, 'pledgeEndBalanceTotal')}", "Σ 质押客户期末余额"),
     ]
     if audited_total > 0:  # 分母不可得 ⇒ 比例不记（前端此时显示 N/A）
         ratio = pledge_total / audited_total  # calculatePledgeRatio
         out.append((wp_value_key(wp_id, item, "_aggregate", "pledgeRatio"), round(ratio, ROUND_RATE),
-                    [_amount_atom("WP_ROW", "质押金额合计 pledgeTotal", pledge_total),
+                    [_amount_atom("WP_ROW", "质押金额合计", pledge_total),
                      _amount_atom("CROSS_SHEET", "审定表应收账款审定总额", audited_total,
                                   wp_value_key(wp_id, "D2-adj-total-audited"))],
-                    "D2-12 质押情况 · 质押比例", "质押金额合计 ÷ 审定总额"))
+                    f"D2-12 质押情况 · {_field_label(item, 'pledgeRatio')}", "质押金额合计 ÷ 审定总额"))
     return out
 
 
@@ -313,13 +311,14 @@ def _aggregate_d2_factoring(wp_id: Any, responses: Mapping[str, Mapping[str, Any
         if conclusion == "终止确认":
             derecognized += 1
         out.append((wp_value_key(wp_id, item, row_id, "derecognition_str"), 1.0 if conclusion == "终止确认" else 0.0,
-                    [_atom("WP_ROW", "风险已转移 riskTransferred", risk),
-                     _atom("WP_ROW", "保留控制 controlRetained", control)],
-                    f"D2-12 保理业务 · {_row_label(row, 'debtorName', row_id)} · 终止确认判定（1=终止确认）",
+                    [_atom("WP_ROW", "风险已转移", risk),
+                     _atom("WP_ROW", "保留控制", control)],
+                    f"D2-12 保理业务 · {_row_label(row, 'debtorName', row_id)} · "
+                    f"{_field_label(item, 'derecognition_str')}（1=终止确认）",
                     "CAS 23：风险已转移 或 风险未转移且未保留控制 → 终止确认"))
     out.append((wp_value_key(wp_id, item, "_aggregate", "derecognizedCount"), float(derecognized),
                 [_amount_atom("WP_ROW", "终止确认笔数", derecognized)],
-                "D2-12 保理业务 · 终止确认笔数", "计数 derecognition == 终止确认"))
+                f"D2-12 保理业务 · {_field_label(item, 'derecognizedCount')}", "终止确认判定为「终止确认」的行数"))
     return out
 
 
@@ -347,26 +346,27 @@ def _aggregate_d2_voucher_summary(wp_id: Any, responses: Mapping[str, Mapping[st
             abnormal_count += 1
             abnormal_amount += amount
     checked_count = len(rows)
+    head = "D2-7 抽凭检查"
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "checkedAmount"), round(checked_amount, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "已检查金额合计 Σ(借+贷)", checked_amount)],
-         "D2-7 抽凭检查 · 已检查金额合计", "两区 Σ(debitAmount + creditAmount)"),
+         f"{head} · {_field_label(item, 'checkedAmount')}", "两区 Σ(借方金额 + 贷方金额)"),
         (wp_value_key(wp_id, item, "_aggregate", "checkedCount"), float(checked_count),
          [_amount_atom("WP_ROW", "已检查笔数", checked_count)],
-         "D2-7 抽凭检查 · 已检查笔数", "两区行数"),
+         f"{head} · {_field_label(item, 'checkedCount')}", "两区行数"),
         (wp_value_key(wp_id, item, "_aggregate", "abnormalCount"), float(abnormal_count),
          [_amount_atom("WP_ROW", "异常笔数", abnormal_count)],
-         "D2-7 抽凭检查 · 异常笔数", "计数 isAbnormal 非空"),
+         f"{head} · {_field_label(item, 'abnormalCount')}", "「是否异常」已填的行数"),
         (wp_value_key(wp_id, item, "_aggregate", "abnormalAmount"), round(abnormal_amount, ROUND_AMOUNT),
          [_amount_atom("WP_ROW", "异常金额合计", abnormal_amount)],
-         "D2-7 抽凭检查 · 异常金额合计", "异常行 Σ(debitAmount + creditAmount)"),
+         f"{head} · {_field_label(item, 'abnormalAmount')}", "异常行 Σ(借方金额 + 贷方金额)"),
     ]
     if checked_count > 0:
         rate = (abnormal_count / checked_count) * 100.0  # 百分比值（前端同 ×100）
         out.append((wp_value_key(wp_id, item, "_aggregate", "abnormalRate"), round(rate, ROUND_RATE),
-                    [_amount_atom("WP_ROW", "异常笔数 abnormalCount", abnormal_count),
-                     _amount_atom("WP_ROW", "已检查笔数 checkedCount", checked_count)],
-                    "D2-7 抽凭检查 · 异常率(%)", "异常笔数 ÷ 已检查笔数 × 100"))
+                    [_amount_atom("WP_ROW", "异常笔数", abnormal_count),
+                     _amount_atom("WP_ROW", "已检查笔数", checked_count)],
+                    f"{head} · {_field_label(item, 'abnormalRate')}", "异常笔数 ÷ 已检查笔数 × 100"))
     return out
 
 
@@ -392,32 +392,33 @@ def _aggregate_d4_walkthrough(wp_id: Any, responses: Mapping[str, Mapping[str, A
             anomaly_count += 1
     revenue_total = _d4_revenue_audited(responses)
     checked_count = len(rows)
+    head = "D4-14 穿行测试"
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "totalVoucherAmount"), round(voucher_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "检查凭证金额合计 Σvoucher.amount", voucher_total)],
-         "D4-14 穿行测试 · 检查凭证金额合计", "Σ voucher.amount"),
+         [_amount_atom("WP_ROW", "检查凭证金额合计", voucher_total)],
+         f"{head} · {_field_label(item, 'totalVoucherAmount')}", "Σ 各事项凭证金额"),
     ]
     if revenue_total > 0:
         coverage = min((voucher_total / revenue_total) * 100.0, 100.0)
         out.append((wp_value_key(wp_id, item, "_aggregate", "coverageRate"), round(coverage, ROUND_RATE),
-                    [_amount_atom("WP_ROW", "检查凭证金额合计 totalVoucherAmount", voucher_total),
-                     _amount_atom("CROSS_SHEET", "营业收入审定合计 totalRevenueAudited", revenue_total,
+                    [_amount_atom("WP_ROW", "检查凭证金额合计", voucher_total),
+                     _amount_atom("CROSS_SHEET", "营业收入审定合计", revenue_total,
                                   wp_value_key(wp_id, "D4-2-rows", "_aggregate", "periodUnadjusted"))],
-                    "D4-14 穿行测试 · 覆盖率(%)", "min(检查金额 ÷ 收入审定合计 × 100, 100)"))
+                    f"{head} · {_field_label(item, 'coverageRate')}", "检查金额 ÷ 收入审定合计 × 100（最高 100）"))
     if checked_count > 0:
         anomaly_rate = (anomaly_count / checked_count) * 100.0
         out.append((wp_value_key(wp_id, item, "_aggregate", "anomalyRate"), round(anomaly_rate, ROUND_RATE),
                     [_amount_atom("WP_ROW", "异常笔数", anomaly_count),
                      _amount_atom("WP_ROW", "事项总笔数", checked_count)],
-                    "D4-14 穿行测试 · 异常率(%)", "异常笔数 ÷ 总笔数 × 100"))
+                    f"{head} · {_field_label(item, 'anomalyRate')}", "异常笔数 ÷ 总笔数 × 100"))
     target = parse_num(_scalar_mapping(responses, "D4-14-sampling").get("targetSampleSize"))
     if target > 0:
         progress = min((checked_count / target) * 100.0, 100.0)
         out.append((wp_value_key(wp_id, item, "_aggregate", "samplingProgress"), round(progress, ROUND_RATE),
                     [_amount_atom("WP_ROW", "已抽事项笔数", checked_count),
-                     _atom("CROSS_SHEET", "目标样本量 targetSampleSize", target,
+                     _atom("CROSS_SHEET", "目标样本量", target,
                            wp_value_key(wp_id, "D4-14-sampling"))],
-                    "D4-14 穿行测试 · 抽样进度(%)", "min(笔数 ÷ 目标样本量 × 100, 100)"))
+                    f"{head} · {_field_label(item, 'samplingProgress')}", "笔数 ÷ 目标样本量 × 100（最高 100）"))
     return out
 
 
@@ -449,20 +450,21 @@ def _aggregate_d7_adjustment_balance(wp_id: Any, responses: Mapping[str, Mapping
     credit_total = sum(parse_num(r.get("creditAmount")) for r in rows)
     diff = debit_total - credit_total
     balanced = 1.0 if abs(diff) <= 0.01 else 0.0
+    head = "D7-3 审计调整"
     return [
         (wp_value_key(wp_id, item, "_aggregate", "debitTotal"), round(debit_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "借方合计 ΣdebitAmount", debit_total)],
-         "D7-3 审计调整 · 借方合计", "Σ debitAmount"),
+         [_amount_atom("WP_ROW", "借方合计", debit_total)],
+         f"{head} · {_field_label(item, 'debitTotal')}", "Σ 借方金额"),
         (wp_value_key(wp_id, item, "_aggregate", "creditTotal"), round(credit_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "贷方合计 ΣcreditAmount", credit_total)],
-         "D7-3 审计调整 · 贷方合计", "Σ creditAmount"),
+         [_amount_atom("WP_ROW", "贷方合计", credit_total)],
+         f"{head} · {_field_label(item, 'creditTotal')}", "Σ 贷方金额"),
         (wp_value_key(wp_id, item, "_aggregate", "balanceDiff"), round(diff, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "借方合计 debitTotal", debit_total),
-          _amount_atom("WP_ROW", "贷方合计 creditTotal", credit_total)],
-         "D7-3 审计调整 · 借贷差额", "借方合计 − 贷方合计"),
+         [_amount_atom("WP_ROW", "借方合计", debit_total),
+          _amount_atom("WP_ROW", "贷方合计", credit_total)],
+         f"{head} · {_field_label(item, 'balanceDiff')}", "借方合计 − 贷方合计"),
         (wp_value_key(wp_id, item, "_aggregate", "isBalanced"), balanced,
-         [_amount_atom("WP_ROW", "借贷差额 balanceDiff", diff)],
-         "D7-3 审计调整 · 借贷是否平衡(1=平衡)", "|差额| ≤ 0.01"),
+         [_amount_atom("WP_ROW", "借贷差额", diff)],
+         f"{head} · {_field_label(item, 'isBalanced')}(1=平衡)", "|差额| ≤ 0.01"),
     ]
 
 
@@ -479,20 +481,21 @@ def _aggregate_d7_voucher_summary(wp_id: Any, responses: Mapping[str, Mapping[st
     item = "D7-7-period-rows"
     abnormal_count = sum(1 for r in rows if _as_bool(r.get("isAbnormal")))
     checked_count = len(rows)
+    head = "D7-7 凭证检查"
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "checkedCount"), float(checked_count),
          [_amount_atom("WP_ROW", "已检查笔数", checked_count)],
-         "D7-7 凭证检查 · 已检查笔数", "两区行数"),
+         f"{head} · {_field_label(item, 'checkedCount')}", "两区行数"),
         (wp_value_key(wp_id, item, "_aggregate", "abnormalCount"), float(abnormal_count),
          [_amount_atom("WP_ROW", "异常笔数", abnormal_count)],
-         "D7-7 凭证检查 · 异常笔数", "计数 isAbnormal == true"),
+         f"{head} · {_field_label(item, 'abnormalCount')}", "「是否异常」为是的行数"),
     ]
     if checked_count > 0:
         rate = (abnormal_count / checked_count) * 100.0
         out.append((wp_value_key(wp_id, item, "_aggregate", "abnormalRate"), round(rate, ROUND_RATE),
-                    [_amount_atom("WP_ROW", "异常笔数 abnormalCount", abnormal_count),
-                     _amount_atom("WP_ROW", "已检查笔数 checkedCount", checked_count)],
-                    "D7-7 凭证检查 · 异常率(%)", "异常笔数 ÷ 已检查笔数 × 100"))
+                    [_amount_atom("WP_ROW", "异常笔数", abnormal_count),
+                     _amount_atom("WP_ROW", "已检查笔数", checked_count)],
+                    f"{head} · {_field_label(item, 'abnormalRate')}", "异常笔数 ÷ 已检查笔数 × 100"))
     return out
 
 def _d4_cutoff_date(responses: Mapping[str, Mapping[str, Any]], item: str) -> str | None:
@@ -556,11 +559,11 @@ def _aggregate_d1_entry_balance(wp_id: Any, responses: Mapping[str, Mapping[str,
          [_amount_atom("WP_ROW", "借贷差额", diff)],
          f"D1-5 调整分录 · {_field_label(item, 'isBalanced')}(1=平衡)", "|差额| < 0.005"),
         (wp_value_key(wp_id, item, "_aggregate", "ajeTotal"), round(aje_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "账项调整行 Σmax(借,贷)", aje_total)],
-         f"D1-5 调整分录 · {_field_label(item, 'ajeTotal')}", "账项调整类 Σ max(借方, 贷方)"),
+         [_amount_atom("WP_ROW", "账项调整行 Σ借贷较大者", aje_total)],
+         f"D1-5 调整分录 · {_field_label(item, 'ajeTotal')}", "账项调整类 Σ 借方与贷方中较大者"),
         (wp_value_key(wp_id, item, "_aggregate", "rjeTotal"), round(rje_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "报表调整行 Σmax(借,贷)", rje_total)],
-         f"D1-5 调整分录 · {_field_label(item, 'rjeTotal')}", "报表调整类 Σ max(借方, 贷方)"),
+         [_amount_atom("WP_ROW", "报表调整行 Σ借贷较大者", rje_total)],
+         f"D1-5 调整分录 · {_field_label(item, 'rjeTotal')}", "报表调整类 Σ 借方与贷方中较大者"),
     ]
 
 

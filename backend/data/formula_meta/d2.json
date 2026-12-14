@@ -1,0 +1,983 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d2-1.audited",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各分类行审定金额（getAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedAmount",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-1.total",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ（单项计提 + 账龄组合 + 客户类型组合）",
+      "category": "计算",
+      "source": "三分类合计（buildTotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildTotalRow",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
+    },
+    {
+      "id": "d2-1.change-rate",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "(期末审定 − 期初审定) ÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0 特殊处理（getChangeRate）；|变动率|>30% 高亮（isChangeRateWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getChangeRate",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-1.sumif-from-d2-2",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 40,
+      "name": "按信用风险组合从 D2-2 聚合",
+      "formula": "SUMIF(D2-2 明细, 信用风险组合方式=分类, 期末未审/AJE/RJE)",
+      "category": "取数",
+      "source": "按单项计提/账龄组合/客户类型组合聚合明细各值列（sumif / sumifAggregation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumifAggregation",
+      "owner": "useD2Adjudication / useD2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
+    },
+    {
+      "id": "d2-1.tb-check",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 50,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(1122)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 应收账款(1122)核对（trialBalanceDiff，容差 0.005）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
+    },
+    {
+      "id": "d2-1.vs-d2-2",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 60,
+      "name": "D2-1 原值合计 ↔ D2-2 明细合计",
+      "formula": "D2-1 三分类审定合计 − D2-2 明细审定合计",
+      "category": "logic_check",
+      "source": "审定表↔明细表勾稽（detailCrossValidation，容差 0.01）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
+    },
+    {
+      "id": "d2-1.bad-debt-vs-d2-9",
+      "sheets": [
+        "D2-1"
+      ],
+      "order": 70,
+      "name": "D2-3 坏账准备 ↔ D2-9 ECL 应计提",
+      "formula": "D2-3 坏账准备合计 − D2-9 应计提合计",
+      "category": "logic_check",
+      "source": "坏账准备与 ECL 测算勾稽（eclCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclCrossValidation",
+      "owner": "useD2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
+    },
+    {
+      "id": "d2-2.prior-audited",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 10,
+      "name": "期初审定",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "明细行期初审定（getAuditedAmount / recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedAmount",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-2.closing-balance",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初未审 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目期末余额（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Detail.ts"
+    },
+    {
+      "id": "d2-2.current-unadjusted",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 30,
+      "name": "期末未审",
+      "formula": "期末余额 + 被审计单位重分类",
+      "category": "计算",
+      "source": "明细行期末未审（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Detail.ts"
+    },
+    {
+      "id": "d2-2.current-audited",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 40,
+      "name": "期末审定",
+      "formula": "期末未审 + 账项调整(Z) + 重分类调整(AA)",
+      "category": "计算",
+      "source": "明细行期末审定（getAuditedAmount / recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedAmount",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-2.related-party-match",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 50,
+      "name": "关联方自动匹配",
+      "formula": "客户名称 ⊇ 关联方清单关键词 → 其他关联方，否则非关联方",
+      "category": "logic_check",
+      "source": "编辑客户名称触发关联方匹配（matchRelatedParty）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "matchRelatedParty",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Detail.ts"
+    },
+    {
+      "id": "d2-2.import-aux-balance",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 60,
+      "name": "从辅助余额表导入",
+      "formula": "取 1122 客户维度辅助余额（期初/借方/贷方/期末），按客户名去重合并",
+      "category": "取数",
+      "source": "importFromAuxBalance（不覆盖 AJE/RJE/账龄）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromAuxBalance",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Detail.ts"
+    },
+    {
+      "id": "d2-2.post-payment-from-ledger",
+      "sheets": [
+        "D2-2"
+      ],
+      "order": 70,
+      "name": "期后回款取数",
+      "formula": "取基准日后 1122 贷方发生额，按客户名归集填入期后回款列",
+      "category": "取数",
+      "source": "序时账 1122 贷方=收款（importPostPaymentFromLedger）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importPostPaymentFromLedger",
+      "owner": "useD2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Detail.ts"
+    },
+    {
+      "id": "d2-3.prior-audited",
+      "sheets": [
+        "D2-3"
+      ],
+      "order": 10,
+      "name": "期初审定",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "坏账准备行期初审定（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD2BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2BadDebt.ts"
+    },
+    {
+      "id": "d2-3.current-unadjusted",
+      "sheets": [
+        "D2-3"
+      ],
+      "order": 20,
+      "name": "期末未审数",
+      "formula": "期初未审 + 计提 + 其他增加 − 转回 − 核销 − 其他减少",
+      "category": "计算",
+      "source": "坏账准备变动（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD2BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2BadDebt.ts"
+    },
+    {
+      "id": "d2-3.current-audited",
+      "sheets": [
+        "D2-3"
+      ],
+      "order": 30,
+      "name": "期末审定",
+      "formula": "期末未审 + 期末 AJE + 期末 RJE",
+      "category": "计算",
+      "source": "坏账准备行期末审定（getAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedAmount",
+      "owner": "useD2BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-3.section-subtotal",
+      "sheets": [
+        "D2-3"
+      ],
+      "order": 40,
+      "name": "分类小计",
+      "formula": "Σ 该分类子行",
+      "category": "计算",
+      "source": "单项/账龄组合/客户类型组合固定小计行（recalcFixedRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcFixedRow",
+      "owner": "useD2BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2BadDebt.ts"
+    },
+    {
+      "id": "d2-3.ecl-difference",
+      "sheets": [
+        "D2-3"
+      ],
+      "order": 50,
+      "name": "ECL 差异",
+      "formula": "坏账准备合计审定数 − D2-9 ECL 测算总额",
+      "category": "logic_check",
+      "source": "差异≠0 黄色警告（eclDifference / eclWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclDifference",
+      "owner": "useD2BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2BadDebt.ts"
+    },
+    {
+      "id": "d2-4.debit-total",
+      "sheets": [
+        "D2-4"
+      ],
+      "order": 10,
+      "name": "借方合计",
+      "formula": "Σ 各分录借方金额",
+      "category": "计算",
+      "source": "借方合计（debitTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitTotal",
+      "owner": "useD2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjustment.ts"
+    },
+    {
+      "id": "d2-4.credit-total",
+      "sheets": [
+        "D2-4"
+      ],
+      "order": 20,
+      "name": "贷方合计",
+      "formula": "Σ 各分录贷方金额",
+      "category": "计算",
+      "source": "贷方合计（creditTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditTotal",
+      "owner": "useD2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjustment.ts"
+    },
+    {
+      "id": "d2-4.balance-check",
+      "sheets": [
+        "D2-4"
+      ],
+      "order": 30,
+      "name": "借贷平衡校验",
+      "formula": "|借方合计 − 贷方合计| < 0.005 → 平衡",
+      "category": "logic_check",
+      "source": "借贷平衡（balanceDiff / isBalanced，容差 BALANCE_TOLERANCE=0.005）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useD2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjustment.ts"
+    },
+    {
+      "id": "d2-5.turnover-rate",
+      "sheets": [
+        "D2-5"
+      ],
+      "order": 10,
+      "name": "应收账款周转率",
+      "formula": "营业收入 ÷ 平均应收账款",
+      "category": "计算",
+      "source": "周转率（calculateTurnoverRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateTurnoverRate",
+      "owner": "useD2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-5.turnover-days",
+      "sheets": [
+        "D2-5"
+      ],
+      "order": 20,
+      "name": "应收账款周转天数",
+      "formula": "365 ÷ 周转率",
+      "category": "计算",
+      "source": "周转天数（calculateTurnoverDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateTurnoverDays",
+      "owner": "useD2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-5.bad-debt-rate",
+      "sheets": [
+        "D2-5"
+      ],
+      "order": 30,
+      "name": "坏账准备计提比率",
+      "formula": "坏账准备余额 ÷ 应收账款合计",
+      "category": "计算",
+      "source": "坏账率（取 D2-3 坏账合计 / D2-1 审定合计）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "badDebtRate",
+      "owner": "useD2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Analysis.ts"
+    },
+    {
+      "id": "d2-5.top5-concentration",
+      "sheets": [
+        "D2-5"
+      ],
+      "order": 40,
+      "name": "前五大客户集中度",
+      "formula": "前五大客户审定金额合计 ÷ 客户审定总额",
+      "category": "计算",
+      "source": "从 D2-2 明细 Top5 聚合（buildTop5FromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildTop5FromDetail",
+      "owner": "useD2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Analysis.ts"
+    },
+    {
+      "id": "d2-5.turnover-days-warning",
+      "sheets": [
+        "D2-5"
+      ],
+      "order": 50,
+      "name": "周转天数变动警告",
+      "formula": "|(本期周转天数 − 上期) ÷ 上期| > 30%",
+      "category": "logic_check",
+      "source": "变动超阈值须关注（turnoverDaysWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "turnoverDaysWarning",
+      "owner": "useD2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Analysis.ts"
+    },
+    {
+      "id": "d2-6.import-related-parties",
+      "sheets": [
+        "D2-6"
+      ],
+      "order": 10,
+      "name": "从 D2-2 导入关联方",
+      "formula": "筛选 D2-2 明细 relationType 非空且 ≠ 非关联方 的客户行",
+      "category": "取数",
+      "source": "关联方客户导入（importFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromDetail",
+      "owner": "useD2RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts"
+    },
+    {
+      "id": "d2-6.total",
+      "sheets": [
+        "D2-6"
+      ],
+      "order": 20,
+      "name": "合计行",
+      "formula": "期初余额 / 借方 / 贷方 / 期末余额 / 坏账准备 / 账面价值逐列 Σ（期后回款不合计）",
+      "category": "计算",
+      "source": "合计行（totalRow，NUMERIC_SUM_FIELDS 六列）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useD2RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts"
+    },
+    {
+      "id": "d2-7.voucher-zone",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 10,
+      "name": "凭证分区",
+      "formula": "凭证日期 ≤ 资产负债表日 → 本期区；> 资产负债表日 → 期后区（空值默认本期）",
+      "category": "logic_check",
+      "source": "抽凭引擎按凭证日期自动分区（classifyVoucherToZone）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifyVoucherToZone",
+      "owner": "useD2VoucherCheckEnhanced",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VoucherCheckEnhanced.ts"
+    },
+    {
+      "id": "d2-7.abnormal-rate",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 20,
+      "name": "异常率",
+      "formula": "异常笔数（isAbnormal 非空）÷ 已检查笔数 × 100%",
+      "category": "计算",
+      "source": "双区合并统计（computeAuditSummary 的 abnormalRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeAuditSummary",
+      "owner": "useD2VcAuditSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VcAuditSummary.ts"
+    },
+    {
+      "id": "d2-7.coverage-ratio",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 30,
+      "name": "检查覆盖比例",
+      "formula": "已检查金额（借+贷合计）÷ 1122 本期借方发生额 × 100%",
+      "category": "计算",
+      "source": "覆盖比例（coverageRatio；发生额取 TB 1122 period_debit 叶子汇总）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeAuditSummary",
+      "owner": "useD2VcAuditSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VcAuditSummary.ts"
+    },
+    {
+      "id": "d2-7.mus-sample-size",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 40,
+      "name": "MUS 推荐样本量",
+      "formula": "可容忍错报 ÷ 可靠性系数 = 抽样间隔；样本量 = ⌈总体金额 ÷ 抽样间隔⌉",
+      "category": "计算",
+      "source": "MUS 抽样间隔与样本量（computeMusSampleSize，CAS 1314）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeMusSampleSize",
+      "owner": "useD2VcMethodology",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VcMethodology.ts"
+    },
+    {
+      "id": "d2-7.random-sample-size",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 50,
+      "name": "随机抽样推荐样本量",
+      "formula": "按总体规模查置信度表（0.80 / 0.90 / 0.95 最近邻）",
+      "category": "计算",
+      "source": "随机抽样查表（computeRandomSampleSize）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRandomSampleSize",
+      "owner": "useD2VcMethodology",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VcMethodology.ts"
+    },
+    {
+      "id": "d2-7.sample-size-deviation",
+      "sheets": [
+        "D2-7"
+      ],
+      "order": 60,
+      "name": "样本量偏离指示",
+      "formula": "用户样本量 < 推荐样本量 → below（提示偏少）；否则 ok",
+      "category": "logic_check",
+      "source": "偏离指示器（computeSampleSizeDeviation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeSampleSizeDeviation",
+      "owner": "useD2VcMethodology",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2VcMethodology.ts"
+    },
+    {
+      "id": "d2-8.historical-loss-rate",
+      "sheets": [
+        "D2-8"
+      ],
+      "order": 10,
+      "name": "历史损失率",
+      "formula": "各年损失率 = 该行损失额 ÷ 余额；三年平均 = 大于 0 的年份求平均",
+      "category": "计算",
+      "source": "历史损失率展示行（historicalDisplayRows，calcLossRate + avgLossRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "historicalDisplayRows",
+      "owner": "useD2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2PolicyCheck.ts"
+    },
+    {
+      "id": "d2-8.migration-expected-loss",
+      "sheets": [
+        "D2-8"
+      ],
+      "order": 20,
+      "name": "迁徙率平均与预期信用损失率",
+      "formula": "三年平均 = Σ(第1~3年迁徙率) ÷ 3；预期信用损失率 = 三段平均连乘",
+      "category": "计算",
+      "source": "迁徙率展示行（migrationDisplayRows，avgRate + calculateExpectedLossRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "migrationDisplayRows",
+      "owner": "useD2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2PolicyCheck.ts"
+    },
+    {
+      "id": "d2-8.non-compliant",
+      "sheets": [
+        "D2-8"
+      ],
+      "order": 30,
+      "name": "不合规提示",
+      "formula": "任一段结论为 N → 存在不合规项（红色边框 + 提示）",
+      "category": "logic_check",
+      "source": "不合规判定（hasNonCompliant）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasNonCompliant",
+      "owner": "useD2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2PolicyCheck.ts"
+    },
+    {
+      "id": "d2-9.provision",
+      "sheets": [
+        "D2-9"
+      ],
+      "order": 10,
+      "name": "应计提",
+      "formula": "审定余额 × 预期信用损失率",
+      "category": "计算",
+      "source": "单项 ECL 应计提（calculateProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateProvision",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-9.difference",
+      "sheets": [
+        "D2-9"
+      ],
+      "order": 20,
+      "name": "差异",
+      "formula": "应计提 − 期末坏账准备账面余额",
+      "category": "计算",
+      "source": "单项 ECL 差异，正值少提（calculateDifference，模板 ⑤=③-④）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateDifference",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-9.actual-from-d2-3",
+      "sheets": [
+        "D2-9"
+      ],
+      "order": 30,
+      "name": "从 D2-3 取实际账面余额",
+      "formula": "取 D2-3 坏账准备各分类固定行审定数合计",
+      "category": "取数",
+      "source": "actualBalance 自动填入（d3BadDebtTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "d3BadDebtTotal",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Ecl.ts"
+    },
+    {
+      "id": "d2-9.import-single-items",
+      "sheets": [
+        "D2-9"
+      ],
+      "order": 40,
+      "name": "从 D2-2 筛单项计提导入",
+      "formula": "筛选 D2-2 明细信用风险组合方式=单项计提的客户",
+      "category": "取数",
+      "source": "导入债务人名称与审定余额（importFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromDetail",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Ecl.ts"
+    },
+    {
+      "id": "d2-10.avg-migration",
+      "sheets": [
+        "D2-10"
+      ],
+      "order": 10,
+      "name": "平均迁徙率",
+      "formula": "AVG(第1年, 第2年, 第3年 迁徙率)",
+      "category": "计算",
+      "source": "各账龄段三年平均迁徙率（recalcAllMigration）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcAllMigration",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Ecl.ts"
+    },
+    {
+      "id": "d2-10.expected-loss-rate",
+      "sheets": [
+        "D2-10"
+      ],
+      "order": 20,
+      "name": "预期信用损失率",
+      "formula": "本段平均迁徙率 × 后续各段平均迁徙率连乘",
+      "category": "计算",
+      "source": "迁徙率矩阵连乘（calculateExpectedLossRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculateExpectedLossRate",
+      "owner": "useD2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-10.discounted-loss-rate",
+      "sheets": [
+        "D2-10"
+      ],
+      "order": 30,
+      "name": "折现法预期损失率",
+      "formula": "1 − Σ(情景现值 × 概率) ÷ 余额",
+      "category": "计算",
+      "source": "概率加权折现法（recalcDiscountRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcDiscountRow",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Ecl.ts"
+    },
+    {
+      "id": "d2-10.migration-change-warning",
+      "sheets": [
+        "D2-10"
+      ],
+      "order": 40,
+      "name": "迁徙率变动警告",
+      "formula": "|(本年迁徙率 − 上年) ÷ 上年| > 50%",
+      "category": "logic_check",
+      "source": "迁徙率大幅变动提示（migrationChangeWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "migrationChangeWarning",
+      "owner": "useD2Ecl",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Ecl.ts"
+    },
+    {
+      "id": "d2-11.reversal-total",
+      "sheets": [
+        "D2-11"
+      ],
+      "order": 10,
+      "name": "转回合计",
+      "formula": "Σ 转回区各行金额",
+      "category": "计算",
+      "source": "转回区合计（reversalTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalTotal",
+      "owner": "useD2WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2WriteoffCheck.ts"
+    },
+    {
+      "id": "d2-11.reversal-provision-total",
+      "sheets": [
+        "D2-11"
+      ],
+      "order": 20,
+      "name": "累计已计提合计",
+      "formula": "Σ 转回区各行「收回或转回前累计已计提」（模板 F16）",
+      "category": "计算",
+      "source": "转回区累计已计提合计（reversalProvisionTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalProvisionTotal",
+      "owner": "useD2WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2WriteoffCheck.ts"
+    },
+    {
+      "id": "d2-11.writeoff-total",
+      "sheets": [
+        "D2-11"
+      ],
+      "order": 30,
+      "name": "核销合计",
+      "formula": "Σ 核销区各行金额",
+      "category": "计算",
+      "source": "核销区合计（writeoffTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffTotal",
+      "owner": "useD2WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2WriteoffCheck.ts"
+    },
+    {
+      "id": "d2-11.reversal-vs-d2-3",
+      "sheets": [
+        "D2-11"
+      ],
+      "order": 40,
+      "name": "与 D2-3 转回勾稽",
+      "formula": "转回检查合计 − D2-3 三分类「本期转回」合计，|差| > 0.005 告警（两皆 0 不告警）",
+      "category": "logic_check",
+      "source": "一致性告警（reversalConsistencyWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalConsistencyWarning",
+      "owner": "useD2WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2WriteoffCheck.ts"
+    },
+    {
+      "id": "d2-12.pledge-ratio",
+      "sheets": [
+        "D2-12"
+      ],
+      "order": 10,
+      "name": "质押比例",
+      "formula": "质押总额 ÷ 应收账款审定总额",
+      "category": "计算",
+      "source": "质押占比（calculatePledgeRatio），跨 sheet 取 D2-1 审定合计",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calculatePledgeRatio",
+      "owner": "useD2PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
+    },
+    {
+      "id": "d2-12.pledge-ratio-warning",
+      "sheets": [
+        "D2-12"
+      ],
+      "order": 20,
+      "name": "质押比例警告",
+      "formula": "质押比例 > 50%",
+      "category": "logic_check",
+      "source": "关注应收账款可用性（pledgeRatioWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pledgeRatioWarning",
+      "owner": "useD2PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2PledgeCheck.ts"
+    },
+    {
+      "id": "d2-12.derecognition",
+      "sheets": [
+        "D2-12"
+      ],
+      "order": 30,
+      "name": "CAS23 终止确认判定",
+      "formula": "风险已转移→终止；风险未转移∧未保留控制→终止；否则→不终止",
+      "category": "logic_check",
+      "source": "保理终止确认自动判定（determineDerecognition）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "determineDerecognition",
+      "owner": "useD2PledgeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2PledgeCheck.ts"
+    },
+    {
+      "id": "d2-13.business-model",
+      "sheets": [
+        "D2-13"
+      ],
+      "order": 10,
+      "name": "业务模式判定",
+      "formula": "SPPI不满足(Q4=N)→FVTPL；仅收取(Q1=Y∧Q2=N∧Q3=N)→摊余成本；仅出售(Q1=N∧Q2=Y∧Q3=N)→FVTPL；兼有(Q3=Y)→FVOCI；未答完不判定",
+      "category": "logic_check",
+      "source": "四问决策树推荐业务模式（recommendedModel，CAS 22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recommendedModel",
+      "owner": "useD2BizModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2BizModel.ts"
+    },
+    {
+      "id": "note.disclosure-amounts",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 D2-1 审定表各分类（单项计提/账龄组合/客户类型组合）审定数（明细有行时 SUMIF 优先）",
+      "category": "取数",
+      "source": "附注按分类取审定数（adjudicationForDisclosure，与审定表同一模型 readD2AdjudicationTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationForDisclosure",
+      "owner": "useD2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2CrossSheet.ts"
+    },
+    {
+      "id": "note.aging-distribution",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "账龄段分布",
+      "formula": "按生效账龄段（项目配置优先，未注入回退 5 年段）从 D2-2 明细聚合期初/期末/审定",
+      "category": "取数",
+      "source": "附注账龄披露取自明细（agingFromDetail / sumAgingBySegments）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingFromDetail",
+      "owner": "useD2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2CrossSheet.ts"
+    },
+    {
+      "id": "d2-cutoff.judgment",
+      "sheets": [
+        "截止测试"
+      ],
+      "order": 10,
+      "name": "跨期判定",
+      "formula": "收入日期 > 资产负债表日 → 跨期；收入日期 ≤ 资产负债表日 → 正常；收入日期或资产负债表日为空、日期无效 → 正常",
+      "category": "logic_check",
+      "source": "修改收入日期时自动判定，入账日期不参与；资产负债表日变动不会重判已有样本",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "autoJudgeCutoff",
+      "owner": "useD2Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Cutoff.ts"
+    },
+    {
+      "id": "d2-cutoff.auto-extract",
+      "sheets": [
+        "截止测试"
+      ],
+      "order": 20,
+      "name": "自动提取样本带入",
+      "formula": "跨期 = 提取面板结论为「可能跨期」；金额 = 借方金额 > 0 取借方，否则取 −贷方；收入日期、入账日期都取凭证日期",
+      "category": "取数",
+      "source": "「自动提取凭证」面板选中的凭证填入样本表；跨期结论沿用面板判定、本页不重算，面板结论同时写入「结论」列",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mapVoucherToSample",
+      "owner": "D2TabCutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/d2/D2TabCutoff.vue"
+    },
+    {
+      "id": "d2-cutoff.count",
+      "sheets": [
+        "截止测试"
+      ],
+      "order": 30,
+      "name": "跨期笔数",
+      "formula": "跨期判定为「跨期」的样本笔数",
+      "category": "计算",
+      "source": "底部汇总「跨期笔数」与顶部提示的笔数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cutoffCount",
+      "owner": "useD2Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Cutoff.ts"
+    },
+    {
+      "id": "d2-cutoff.total-amount",
+      "sheets": [
+        "截止测试"
+      ],
+      "order": 40,
+      "name": "跨期金额",
+      "formula": "Σ 跨期判定为「跨期」的样本金额",
+      "category": "计算",
+      "source": "按样本金额原值求和、不取绝对值（自动提取的贷方凭证为负数）；底部汇总「跨期金额」与顶部提示的合计金额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cutoffTotalAmount",
+      "owner": "useD2Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Cutoff.ts"
+    },
+    {
+      "id": "d2-cutoff.issue-alert",
+      "sheets": [
+        "截止测试"
+      ],
+      "order": 50,
+      "name": "跨期提示",
+      "formula": "跨期笔数 > 0 → 页面顶部红色提示「发现 N 笔跨期，合计金额 …」",
+      "category": "logic_check",
+      "source": "存在跨期样本时提示，需评估对当期收入及应收账款的影响",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasCutoffIssue",
+      "owner": "useD2Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Cutoff.ts"
+    }
+  ]
+}

@@ -152,6 +152,15 @@ export function useD2RelatedParty(options: UseD2BaseOptions) {
 
   // ─── Total Row ─────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初余额 / 借方 / 贷方 / 期末余额 / 坏账准备 / 账面价值逐列 Σ（期后回款不合计）
+   * @name 合计行
+   * @category 计算
+   * @sheet D2-6
+   * @id d2-6.total
+   * @order 20
+   * @source 合计行（totalRow，NUMERIC_SUM_FIELDS 六列）
+   */
   const totalRow: ComputedRef<Pick<RelatedPartyRow, 'priorBalance' | 'debitAmount' | 'creditAmount' | 'endBalance' | 'badDebtProvision' | 'bookValue'>> = computed(() => {
     const result: any = {}
     for (const field of NUMERIC_SUM_FIELDS) {
@@ -165,6 +174,14 @@ export function useD2RelatedParty(options: UseD2BaseOptions) {
   /**
    * 从D2-2明细表筛选关联方客户（relationType≠'非关联方'）导入
    * 如果 D2-2 无数据，提示用户先填写明细表
+   *
+   * @formula 筛选 D2-2 明细 relationType 非空且 ≠ 非关联方 的客户行
+   * @name 从 D2-2 导入关联方
+   * @category 取数
+   * @sheet D2-6
+   * @id d2-6.import-related-parties
+   * @order 10
+   * @source 关联方客户导入（importFromDetail）
    */
   function importFromDetail(): void {
     if (isReadonly.value) return

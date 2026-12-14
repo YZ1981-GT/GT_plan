@@ -110,3 +110,36 @@ def warnings(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> l
     model = model_mod.totals_from_remarks(entries)
     gap = model_mod.gap_reason(model) or (tb_gap(tb_rows, model) if tb_rows else None)
     return [f"D2：{gap}，附注主表按试算表列示"] if gap and "还没有行" not in gap else []
+
+
+#: 勾稽标识（``d2_value_bindings.CHECK_BINDINGS`` 绑到元数据 ``d2-1.tb-check``）
+CHECK_TB_GAP = "d2.tb_gap"
+
+
+def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> list[dict[str, Any]]:
+    """D2 的 Check_Producer（``formula_subjects.SUBJECTS["D2"].check_producer``）：``d2.tb_gap`` 一项。
+
+    diff = D2-1 原值审定合计 − 试算表 1122（元数据 ``d2-1.tb-check``「审定合计 − 试算平衡表数(1122)」同向），
+    先期末后期初：哪期对不上报哪期，都对上报期末。取数与判定同 :func:`tb_gap` 的原值那一支（两位小数差 ≥ 0.01 为
+    不一致），坏账准备 ↔ 1231-02 不在本项（只在告警里）。``warn=False``：告警仍由 :func:`warnings` 出，文字不变。
+    ``tb_rows`` 为空、没有 1122 行或两期都没取到数、D2-2 明细表还没有行（与告警同样不报）⇒ 不产出。
+    """
+    if not tb_rows:
+        return []
+    model = model_mod.totals_from_remarks(entries)
+    gross = next((r for r in tb_rows if not r.get("is_total") and not r.get("contra")), None)
+    if gross is None or not model["hasDetail"]:
+        return []
+    found = []
+    for side, prefix, name in PERIODS:
+        col = "ending" if side == "end" else "opening"
+        if gross.get(f"{col}_resolved"):
+            mine, tb = model["total"][prefix]["audited"], float(gross.get(col) or 0)
+            found.append((round(mine - tb, 2), mine, tb, name))
+    if not found:
+        return []
+    diff, mine, tb, name = next((f for f in found if abs(f[0]) >= 0.01), found[0])
+    ok = abs(diff) < 0.01
+    verdict = "一致" if ok else f"差 {diff:,.2f}"
+    return [{"check_id": CHECK_TB_GAP, "ok": ok, "diff": diff, "warn": False,
+             "message": f"D2-1 原值审定合计（{name}）{mine:,.2f} 与试算表 1122 {tb:,.2f} {verdict}"}]

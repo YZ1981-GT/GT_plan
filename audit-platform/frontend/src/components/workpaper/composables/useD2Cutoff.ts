@@ -109,17 +109,47 @@ export function useD2Cutoff(options: UseD2BaseOptions) {
 
   // ─── Computed ──────────────────────────────────────────────────────────
 
-  /** 跨期样本数量 */
+  /**
+   * 跨期样本数量
+   *
+   * @formula 跨期判定为「跨期」的样本笔数
+   * @name 跨期笔数
+   * @category 计算
+   * @sheet 截止测试
+   * @id d2-cutoff.count
+   * @order 30
+   * @source 底部汇总「跨期笔数」与顶部提示的笔数
+   */
   const cutoffCount: ComputedRef<number> = computed(() => {
     return samples.value.filter(s => s.isCutoff).length
   })
 
-  /** 跨期样本金额合计 */
+  /**
+   * 跨期样本金额合计
+   *
+   * @formula Σ 跨期判定为「跨期」的样本金额
+   * @name 跨期金额
+   * @category 计算
+   * @sheet 截止测试
+   * @id d2-cutoff.total-amount
+   * @order 40
+   * @source 按样本金额原值求和、不取绝对值（自动提取的贷方凭证为负数）；底部汇总「跨期金额」与顶部提示的合计金额
+   */
   const cutoffTotalAmount: ComputedRef<number> = computed(() => {
     return samples.value.filter(s => s.isCutoff).reduce((sum, s) => sum + s.amount, 0)
   })
 
-  /** 是否存在跨期问题 */
+  /**
+   * 是否存在跨期问题
+   *
+   * @formula 跨期笔数 > 0 → 页面顶部红色提示「发现 N 笔跨期，合计金额 …」
+   * @name 跨期提示
+   * @category logic_check
+   * @sheet 截止测试
+   * @id d2-cutoff.issue-alert
+   * @order 50
+   * @source 存在跨期样本时提示，需评估对当期收入及应收账款的影响
+   */
   const hasCutoffIssue: ComputedRef<boolean> = computed(() => {
     return cutoffCount.value > 0
   })
@@ -128,6 +158,14 @@ export function useD2Cutoff(options: UseD2BaseOptions) {
 
   /**
    * 自动判定截止：revenueDate > bsDate → isCutoff = true
+   *
+   * @formula 收入日期 > 资产负债表日 → 跨期；收入日期 ≤ 资产负债表日 → 正常；收入日期或资产负债表日为空、日期无效 → 正常
+   * @name 跨期判定
+   * @category logic_check
+   * @sheet 截止测试
+   * @id d2-cutoff.judgment
+   * @order 10
+   * @source 修改收入日期时自动判定，入账日期不参与；资产负债表日变动不会重判已有样本
    */
   function autoJudgeCutoff(row: CutoffSample): void {
     const bsDateStr = bsDate?.value || ''

@@ -325,6 +325,15 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
 
   // 与审定表页同一模型（d2AdjudicationModel：明细有行时 SUMIF 优先）；原先这里「手工优先、明细兜底」，
   // 审定表上看不到的旧手工值会进附注（spec formula-hub-data-chain-closure §8.8）
+  /**
+   * @formula 取自 D2-1 审定表各分类（单项计提/账龄组合/客户类型组合）审定数（明细有行时 SUMIF 优先）
+   * @name 附注披露金额
+   * @category 取数
+   * @sheet 附注上市, 附注国企
+   * @id note.disclosure-amounts
+   * @order 10
+   * @source 附注按分类取审定数（adjudicationForDisclosure，与审定表同一模型 readD2AdjudicationTotals）
+   */
   const adjudicationForDisclosure: ComputedRef<D2DisclosureSourceData> = computed(() => {
     const model = readD2AdjudicationTotals((id) => getVal(id).remark)
     const pair = (rowKey: string) => {
@@ -355,6 +364,15 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
     return PRESET_SEGMENTS.FIVE_YEAR
   })
 
+  /**
+   * @formula 按生效账龄段（项目配置优先，未注入回退 5 年段）从 D2-2 明细聚合期初/期末/审定
+   * @name 账龄段分布
+   * @category 取数
+   * @sheet 附注上市, 附注国企
+   * @id note.aging-distribution
+   * @order 20
+   * @source 附注账龄披露取自明细（agingFromDetail / sumAgingBySegments）
+   */
   const agingFromDetail: ComputedRef<{
     prior: D2AgingBands
     current: D2AgingBands
