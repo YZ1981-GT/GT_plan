@@ -62,6 +62,9 @@
             <el-tooltip content="明细映射：匹配子企业附注科目到合并模板行" placement="bottom">
               <el-button size="small" :disabled="Boolean(props.readonlyReason) || !selectedNoteSection?.section_id" @click="showMappingDialog = true" data-testid="consol-note-open-mapping">📋 明细映射</el-button>
             </el-tooltip>
+            <el-tooltip content="明细对应工作台：按当前章节所属科目，左右两栏拖拽 / 键盘对应各家企业的表与明细行，可存为模板供项目组引用" placement="bottom">
+              <el-button size="small" :disabled="!selectedNoteSection?.section_id" @click="showWorkbench = true" data-testid="consol-note-open-workbench">明细对应工作台</el-button>
+            </el-tooltip>
             <el-tooltip content="自动映射：未绑定模板的章节按子企业附注建模板，行名能确定对上的企业直接确认映射（其余在「📋 明细映射」确认）" placement="bottom">
               <el-button size="small" :disabled="Boolean(props.readonlyReason)" @click="handleAutoMap" :loading="autoMapping" data-testid="consol-note-auto-map">⚡ 自动映射</el-button>
             </el-tooltip>
@@ -738,6 +741,18 @@
     @applied="onDetailRefreshApplied"
   />
 
+  <!-- 明细对应工作台（科目级左右两栏，spec consol-note-mapping-workbench） -->
+  <ConsolNoteMappingWorkbench
+    v-if="showWorkbench"
+    v-model:visible="showWorkbench"
+    :project-id="props.projectId"
+    :year="props.year"
+    :section-id="String(selectedNoteSection?.section_id || '')"
+    :node-key="currentNodeKey() || null"
+    :readonly="Boolean(props.readonlyReason)"
+    @confirmed="onDetailRefreshApplied"
+  />
+
   <!-- 模板管理弹窗 -->
   <ConsolNoteTemplateManagerDialog
     v-model:visible="showTemplateManager"
@@ -799,6 +814,7 @@ import {
 import { recalcConsolTotalRows } from '@/views/composables/noteTotalTerms'
 import { buildConsolNoteTabColumns } from '@/components/consolidation/composables/consolNoteTabColumns'
 import ConsolNoteMappingDialog from '@/components/consolidation/ConsolNoteMappingDialog.vue'
+import ConsolNoteMappingWorkbench from '@/components/consolidation/workbench/ConsolNoteMappingWorkbench.vue'
 import ConsolNoteTemplateManagerDialog from '@/components/consolidation/ConsolNoteTemplateManagerDialog.vue'
 import ConsolNoteAutoRefreshSwitch from '@/components/consolidation/ConsolNoteAutoRefreshSwitch.vue'
 import ConsolNoteTopnNotice from '@/components/consolidation/ConsolNoteTopnNotice.vue'
@@ -1016,6 +1032,7 @@ const { isFullscreen: noteFullscreen, toggleFullscreen: toggleNoteFullscreen } =
 const formulaFilling = ref(false)
 const reaggregating = ref(false)
 const showMappingDialog = ref(false)
+const showWorkbench = ref(false)
 const showTemplateManager = ref(false)
 const mappingChangedBanner = ref(false)
 const pushingTemplate = ref(false)

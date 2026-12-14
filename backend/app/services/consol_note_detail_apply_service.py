@@ -160,7 +160,7 @@ async def apply_detail_refresh(
     source_pids = [b.entity_project_id for b in confirmed]
     source_pids += [leaf.project_id for leaf in (scope_leaves or []) if leaf.project_id is not None]
     sources = prefetched_sources if prefetched_sources is not None else await load_source_tables(
-        db, source_pids, section_id, year, template_type=template_type,
+        db, source_pids, section_id, year, template_type=template_type, consol_project_id=project_id,
     )
 
     stale_sources = [

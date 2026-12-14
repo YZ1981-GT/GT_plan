@@ -31,4 +31,5 @@ async def prefetch_section_sources(run: Any, section_id: str) -> None:
         section_id,
         run.year,
         template_type=run.template_type,
+        consol_project_id=run.project_id,
     )

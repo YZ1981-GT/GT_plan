@@ -273,8 +273,12 @@ async def load_source_tables(
     year: int,
     *,
     template_type: str,
+    consol_project_id: UUID | None = None,
 ) -> dict[UUID, SourceTable]:
     """批量读取各企业单体附注里与合并章节 ``section_id`` 对应的表（一次查询）。
+
+    给了 ``consol_project_id`` 时先查该合并项目在明细对应工作台确认的表对应（``consol_note_table_mapping``），
+    有就只读那一张表（spec consol-note-mapping-workbench R7），否则照旧自动认表。
 
     合并章节号先经章节映射换成单体章节号与子表名（如 五-1-1 → 八、1「货币资金」）——
     单体附注里根本没有「五-1-1」这个章节号。读的是单体附注页面实际显示的表
@@ -322,6 +326,7 @@ async def load_source_tables(
         by_project[row.project_id] = prefer_standalone_note(by_project.get(row.project_id), row, standalone_section)
 
     consol_table = find_table(template_type, section_id)
+    forced = await confirmed_table_choices(db, consol_project_id, year, section_id) if consol_project_id else {}
     out: dict[UUID, SourceTable] = {}
     for pid in ids:
         note = by_project.get(pid)
@@ -362,8 +367,33 @@ async def load_source_tables(
                 consol_section_id=section_id,
                 standalone_section=note.note_section,
                 source_provenance=note.last_sync_source,
+                forced_table=forced.get(pid),
             )
     return out
+
+
+async def confirmed_table_choices(
+    db: AsyncSession, consol_project_id: UUID, year: int, section_id: str,
+) -> dict[UUID, tuple[str, int, str]]:
+    """合并项目某合并表在工作台确认的表对应：``{来源企业项目 id: (表名比较键, 同名第几张, 表名)}``。"""
+    from app.models.consol_note_workbench_models import ConsolNoteTableMapping
+
+    query = sa.select(ConsolNoteTableMapping).where(
+        ConsolNoteTableMapping.project_id == consol_project_id,
+        ConsolNoteTableMapping.year == year,
+        ConsolNoteTableMapping.consol_section_id == section_id,
+        ConsolNoteTableMapping.is_active == sa.true(),
+        ConsolNoteTableMapping.confirmed_at.is_not(None),
+    )
+    try:
+        # 保存点隔离：V287 未落库（开发服务器热重载不跑迁移）时退回自动认表，不能让整条拉数事务失效
+        async with db.begin_nested():
+            rows = (await db.execute(query)).scalars().all()
+    except sa.exc.SQLAlchemyError as exc:
+        logger.warning("读取工作台表对应失败，按自动认表处理 project=%s section=%s：%s", consol_project_id, section_id, exc)
+        return {}
+    return {r.entity_project_id: (r.source_table_key, int(r.source_table_ordinal), r.source_table_name or "")
+            for r in rows}
 
 
 async def scan_all_entities(
@@ -393,6 +423,7 @@ async def scan_all_entities(
     leaves = [leaf for leaf in data_leaves(tree) if leaf.project_id is not None]
     sources = await load_source_tables(
         db, [leaf.project_id for leaf in leaves], section_id, year, template_type=template_type,
+        consol_project_id=consol_project_id,
     )
     entities: list[dict[str, Any]] = []
     for leaf in leaves:

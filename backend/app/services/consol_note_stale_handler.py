@@ -333,31 +333,35 @@ async def _find_consol_parents(
     project_id: UUID,
     db: Any,
 ) -> list[UUID]:
-    """查找消费该子公司的所有 parent 合并项目.
+    """查找消费该子公司的所有 parent 合并项目（由近及远，含多级）.
 
-    通过 parent_project_id 反向查找。
+    通过派生链接 parent_project_id 逐级向上；已见过的项目不再走（防环）。
     """
+    parents: list[UUID] = []
     try:
-        from sqlalchemy import text
+        import sqlalchemy as sa
 
-        # 查找直接 parent
-        result = await db.execute(
-            text(
-                "SELECT parent_project_id FROM projects "
-                "WHERE id = :pid AND is_deleted = false "
-                "AND parent_project_id IS NOT NULL"
-            ),
-            {"pid": str(project_id)},
-        )
-        row = result.first()
-        if row and row[0]:
-            parent_id = UUID(str(row[0])) if isinstance(row[0], str) else row[0]
-            # 递归向上查找所有合并层级
-            parents = [parent_id]
-            grandparents = await _find_consol_parents(parent_id, db)
-            parents.extend(grandparents)
-            return parents
+        from app.models.core import Project
+
+        seen = {project_id}
+        current = project_id
+        while True:
+            # ORM 表达式而非裸 SQL 字符串：UUID 列在 SQLite 存 32 位十六进制，带连字符的字符串比较对不上
+            parent_id = (await db.execute(
+                sa.select(Project.parent_project_id).where(
+                    Project.id == current,
+                    Project.is_deleted == sa.false(),
+                    Project.parent_project_id.is_not(None),
+                )
+            )).scalar_one_or_none()
+            if parent_id is None or parent_id in seen:
+                return parents
+            parent_id = UUID(str(parent_id)) if isinstance(parent_id, str) else parent_id
+            parents.append(parent_id)
+            seen.add(parent_id)
+            current = parent_id
     except Exception as err:
         logger.debug("_find_consol_parents error: %s", err)
 
-    return []
+    # 中途出错 ⇒ 已找到的上级照样返回（与原递归实现一致）
+    return parents

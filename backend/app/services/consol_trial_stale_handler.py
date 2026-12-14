@@ -47,35 +47,50 @@ async def handle_child_tb_updated(event: Any) -> None:
         return
 
     try:
-        from app.core.database import async_session as async_session_factory
-        # 复用附注 stale handler 的 parent 反向查找（递归向上）
-        from app.services.consol_note_stale_handler import _find_consol_parents
-
-        async with async_session_factory() as db:
-            parents = await _find_consol_parents(project_id, db)
-            if not parents:
-                return
-
-            total = 0
-            for parent_id in parents:
-                total += await mark_consol_trial_stale(parent_id, year, db)
-            await db.commit()
-
-            # spec consol-elimination-single-source-push 需求 8.3：只标过期、不自动推送；
-            # 合并页收到 consol.push_stale 后提示「子企业数据已变化，建议重新推送」
-            from app.services.consol_push_service import broadcast_stale
-
-            broadcast_stale(parents, year, project_id)
-            if total > 0:
-                logger.info(
-                    "子公司 TB 变更(项目 %s)→ 标记 %d 个合并项目 trial stale",
-                    project_id, len(parents),
-                )
-
+        await notify_consol_parents_tb_changed(project_id, year)
     except Exception as err:
         logger.warning(
             "handle_child_tb_updated failed for project %s: %s", project_id, err
         )
+
+
+async def notify_consol_parents_tb_changed(
+    project_id: UUID,
+    year: int,
+    *,
+    session_factory: Any = None,
+) -> list[UUID]:
+    """子企业试算表已变（且已提交）⇒ 全部上级合并项目的合并试算标待更新 + 推 ``consol.push_stale``。
+
+    事件 handler 与公式管理中心统一刷新共用（spec consol-standalone-linkage-gaps R1：统一刷新不发
+    ``TRIAL_BALANCE_UPDATED``，否则公式推送订阅者会在后台再推一遍、与刷新任务的推送步骤争锁）。
+    开自己的会话并提交；返回被通知的上级合并项目 id（含多级）。异常向上抛，由调用方决定怎么记。
+    """
+    if session_factory is None:
+        from app.core.database import async_session as session_factory  # type: ignore[no-redef]
+    # 复用附注 stale handler 的 parent 反向查找（递归向上）
+    from app.services.consol_note_stale_handler import _find_consol_parents
+
+    async with session_factory() as db:
+        parents = await _find_consol_parents(project_id, db)
+        if not parents:
+            return []
+        total = 0
+        for parent_id in parents:
+            total += await mark_consol_trial_stale(parent_id, year, db)
+        await db.commit()
+
+    # spec consol-elimination-single-source-push 需求 8.3：只标过期、不自动推送；
+    # 合并页收到 consol.push_stale 后提示「子企业数据已变化，建议重新推送」
+    from app.services.consol_push_service import broadcast_stale
+
+    broadcast_stale(parents, year, project_id)
+    if total > 0:
+        logger.info(
+            "子公司 TB 变更(项目 %s)→ 标记 %d 个合并项目 trial stale",
+            project_id, len(parents),
+        )
+    return parents
 
 
 async def mark_consol_trial_stale(
@@ -94,15 +109,21 @@ async def mark_consol_trial_stale(
         标记为 stale 的行数（0 表示该母项目当年无 trial 行）
     """
     try:
-        from sqlalchemy import text
+        import sqlalchemy as sa
 
+        from app.models.consolidation_models import ConsolTrial
+
+        # ORM 表达式而非裸 SQL 字符串：UUID 列在 SQLite 存 32 位十六进制，拿带连字符的字符串比较永远对不上
         result = await db.execute(
-            text(
-                "UPDATE consol_trial SET is_stale = true "
-                "WHERE project_id = :pid AND year = :year "
-                "AND is_deleted = false AND is_stale = false"
-            ),
-            {"pid": str(parent_project_id), "year": year},
+            sa.update(ConsolTrial)
+            .where(
+                ConsolTrial.project_id == parent_project_id,
+                ConsolTrial.year == year,
+                ConsolTrial.is_deleted == sa.false(),
+                ConsolTrial.is_stale == sa.false(),
+            )
+            .values(is_stale=True)
+            .execution_options(synchronize_session=False)
         )
         count = result.rowcount or 0
         if count > 0:

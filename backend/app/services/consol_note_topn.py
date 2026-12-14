@@ -392,7 +392,7 @@ async def apply_topn_refresh(db: AsyncSession, *, project_id: UUID, section_id: 
     if not leaves:
         raise ApplyError(400, "NO_BINDINGS", "本节点范围内没有可拉数的子企业")
     sources = await load_source_tables(db, [leaf.project_id for leaf in leaves], section_id, year,
-                                       template_type=template_type)
+                                       template_type=template_type, consol_project_id=project_id)
     entries: list[TopNEntry] = []
     applied: list[str] = []
     skipped: list[dict[str, Any]] = []

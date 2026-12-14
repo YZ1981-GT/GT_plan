@@ -257,8 +257,12 @@ def read_source_table(
     consol_section_id: str | None = None,
     standalone_section: str | None = None,
     source_provenance: str | None = None,
+    forced_table: tuple[str, int, str] | None = None,
 ) -> SourceTable:
     """读一家企业单体附注章节里与合并章节对应的表（转置口径见 ``_read_transposed``）。
+
+    ``forced_table`` =（表名比较键, 同名第几张, 表名）：工作台确认过表对应时只读这一张表；
+    表已不存在 ⇒ ``status="stale"``，不回退自动认表（R7.2）。续表合并不适用于强制选表。
 
     正常按列语义键认列（``_read_aligned``）；一个金额列都没对上、或连表都没选中时，
     再判一次单体表是否与合并表行列互换（R14），命中才按转置视图重读。
@@ -268,16 +272,41 @@ def read_source_table(
         "std": std, "consol_section_id": consol_section_id, "standalone_section": standalone_section,
         "source_provenance": source_provenance,
     }
+    if forced_table is not None:
+        # 工作台已确认的表对应（spec consol-note-mapping-workbench R7）：只读这一张表，不再自动认表
+        try:
+            tables = _tables_of(table_data, section_number=standalone_section, source_template=std,
+                                source_provenance=source_provenance)
+        except _SourceProjectionError as exc:
+            return SourceTable(reason=str(exc), status="unreadable")
+        index = forced_table_index(tables, forced_table, section_title=section_title)
+        if index is None:
+            return SourceTable(reason=f"单体附注里已没有工作台确认对应的表「{forced_table[2] or forced_table[0]}」，"
+                                      "请在明细对应工作台重新确认", status="stale")
+        table_data = {"_tables": [tables[index]]}
+        kwargs.update(table_name=None, source_provenance=None)
     try:
         direct = _read_aligned(table_data, consol_table=consol_table, **kwargs)
     except _SourceProjectionError as exc:
         return SourceTable(reason=str(exc), status="unreadable")
+    if forced_table is not None and direct.table_choice:
+        direct.table_choice = "workbench"
     # 这道前置门是「成功路径零额外开销」，不是正确性判据（`looks_transposed` 已足够严，
     # 摘掉它结果也不变）⇒ 只能白盒断言（见 tests/test_note_table_transpose.py::TestRetryGates）
     if not _may_be_transposed(direct) or not isinstance(consol_table, dict):
         return direct
     alt = _read_transposed(table_data, consol_table=consol_table, **kwargs)
     return alt if alt is not None else direct
+
+
+def forced_table_index(tables: list[Any], forced: tuple[str, int, str], *, section_title: str | None = None) -> int | None:
+    """按（表名比较键, 同名第几张）在章节表格里找工作台确认的那张表；键的算法与工作台来源读取同源。"""
+    from app.services.consol_note_workbench_source import table_identity_keys
+
+    for index, (key, ordinal) in enumerate(table_identity_keys(tables, section_title=section_title)):
+        if key is not None and (key, ordinal) == (forced[0], int(forced[1])):
+            return index
+    return None
 
 
 def _may_be_transposed(result: SourceTable) -> bool:
