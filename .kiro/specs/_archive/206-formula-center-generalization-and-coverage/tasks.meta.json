@@ -39,6 +39,10 @@
     "10.2 性质测试：值来源标签全中文": {
       "status": "passed",
       "lastRunTimestamp": 1797183747632
+    },
+    "4.2 性质测试：D1 实例清单等价": {
+      "status": "passed",
+      "lastRunTimestamp": 1797211575163
     }
   },
   "executionHistory": {
@@ -557,6 +561,83 @@
         "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797175988454
+      }
+    ],
+    "4. 通用实例服务、展开插件、开关与接线（C3、C6）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210545219
+      }
+    ],
+    "5. 通用勾稽产出（C5）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210546215
+      }
+    ],
+    "6. 通用守卫骨架与 D1 守卫改造（C7）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210547220
+      }
+    ],
+    "8. D1 值覆盖：A / B 类（C9）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210548215
+      }
+    ],
+    "9. D1 勾稽覆盖：C 类（C9）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210549215
+      }
+    ],
+    "10. 全循环值来源标签中文化（C10）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210550213
+      }
+    ],
+    "11. 前端：说明 / 来源列与判定型徽标（C11）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210551216
+      }
+    ],
+    "12. 批 2 真库对账与浏览器实测": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210551716
+      }
+    ],
+    "14. D2 标签迁移与对账（C8 第 1~3 步）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210553222
+      }
+    ],
+    "15. D2 后端接入与守卫（C8 第 4~7 步）": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210553712
+      }
+    ],
+    "16. 新科目接入指南": [
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797210554217
       }
     ]
   }

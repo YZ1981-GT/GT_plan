@@ -69,7 +69,7 @@
     - 变异：前缀通配退化为 `*` ⇒ 红
     - **Validates: Requirements 3.5**
 
-- [ ] 4. 通用实例服务、展开插件、开关与接线（C3、C6）
+- [x] 4. 通用实例服务、展开插件、开关与接线（C3、C6）
   - [x] 4.1 `formula_instance.py` 与 D1 门面
     - 新建 `formula_hub/formula_instance.py`（含按 Subject 筛选的 `_latest_checks`）；`d1_formula_instance.py` 改为 D1 Subject 定义 + 门面（两插件、`facts_loader`、旧名重导出、`InstanceSnapshot` 兼容工厂）；逐个核对 12 处 `monkeypatch.setattr(fi, …)` 的目标在门面上仍生效
     - `config.py` 加 `FORMULA_INSTANCE_SUBJECTS`（本批默认 `"D1"`）；`wp_formula.py` D1 分支换成按 `META_SUBJECTS` 分派（净增 0 行，`check_file_size.py` 通过）
@@ -115,7 +115,7 @@
       - 进程内变异 12/12 打红（`tmp_formula_center_generalization/mut_t44.py`，子进程内改内存源码 exec 后替换模块属性，不写磁盘）：值来源 / 运行记录 / 年度 / checklist 读取各去保存点、值来源读取失败不吞、`instance_on` 忽略旧开关、忽略科目列表、开关关仍读实例、元数据读不出上抛、组装失败上抛、接线恒开、GET 里触发 `run_refresh`。
       - 回归：cwd=backend、隔离库名，`tests/formula_hub -k "d1 or subjects or instance"` 324 passed / 0 failed；ruff 通过。未跑全量回归（按本任务范围）。SQLite 出错不会让事务进入 aborted 状态，「同一会话仍可查询」在 SQLite 上主要靠 fault 标记被回滚来证明保存点生效；PG 上的 aborted 语义本任务未实测。
 
-- [ ] 5. 通用勾稽产出（C5）
+- [x] 5. 通用勾稽产出（C5）
   - [x] 5.1 Check_Producer 登记与 `warn` 字段
     - `tier_a.entry_checks` 改为按 `SUBJECTS[wp_code].check_producer` 调用并传 `tb_rows`；`d1_disclosure_extract` 加 `subject_checks(entries, tb_rows)`，`disclosure_warnings` 只派生 `warn` 为真的项（实例服务的 `_latest_checks(…, code)` 已在 4.1 通用化）
     - 验收：SQLite 引擎级用例跑 D1 推送，`detail.checks` 与 `d1_before` 同一 checklist 下相同；8 个告警场景文字改前改后逐字一致（沿用上游 spec 的场景快照）
@@ -134,7 +134,7 @@
       - 用例 `tests/formula_hub/test_formula_center_warnings_properties.py` 4 例：①responses 性质（生成器复用 `test_d1_disclosure_checks_properties._checklist`：D1-4 单项 / 组合、D1-16 缺 / 任意 / 与 D1-4 一致、D1-2、审定表人工覆盖）断言 `disclosure_checks` 与参考副本相等、`disclosure_warnings` 与参考副本逐字相同且 = `warnings_of(disclosure_checks)`、`warnings_of(subject_checks(entries, None))` 同一告警、混入任意 `warn=False` 勾稽后告警不变，3 个固定例；②任意勾稽列表（`warn` 缺省 / True / False × `ok` 任意）`warnings_of` = 对不上且 `warn` 不为 False 的说明、次序不变；③参考副本是独立实现、现行路径是生产函数；④变异。hypothesis max_examples=5，4 passed；连同 `test_d1_disclosure_checks_properties` 8 passed，`tests/formula_hub -k "d1_push or disclosure"` 75 passed，ruff 通过。
       - 变异（进程内把 `inspect.getsource(dx)` 的 ` and c.get("warn", True)]` 换掉后重编译，不写磁盘）：先确认未变异两条性质通过，变异后两条各自打红（2/2）。
 
-- [ ] 6. 通用守卫骨架与 D1 守卫改造（C7）
+- [x] 6. 通用守卫骨架与 D1 守卫改造（C7）
   - [x] 6.1 `meta_parity_skeleton.py` 与 D1 守卫改用骨架
     - 新建 `backend/tests/formula_management/meta_parity_skeleton.py`（design C7 全部函数）；`test_d1_surfaced_catalog_parity.py` 本地实现换成调用骨架，数据表与阈值不动
     - 验收：改前改后 `tests/formula_management -k d1` 的用例名集合与结果相同；上游 spec 的 D1 变异（`debitTotal` 求和字段、`isPledgeWarning` 阈值、页面 365 → 360）在新实现下仍打红
@@ -154,7 +154,7 @@
     - 门禁（verify_wt）：`gen_formula_meta.py --check`、`gen_d1_formula_meta.py --check`（84 条）、`gen_formula_push_owned_keys.py --check`（178 键）、`check_staged_tree_self_consistency.py`、`check_file_size.py --staged`（43 个改动文件）均 exit 0；pre-commit（gitleaks / 行数 / UTF-8）通过。
     - 提交：主工作区 git status 里除 `tmp_*` 外 43 个文件（14 改 + 27 新增 + INDEX / CATALOG）全部属本 spec，未发现他会话文件交叉；复制到 verify_wt（分离头，基于 3dabfe846）分 3 个提交 57355ac9a（生成器配置化）/ 00ed318d6（实例清单、值绑定、勾稽产出通用化）/ 2ea7d374e（spec 三件套与索引），提交内容与主工作区 `git hash-object` 逐个一致。推送前 `git fetch --prune`、`ls-remote` 确认 dev1.0 仍为 3dabfe846、目标分支不存在；`vitest.wt.config.ts` 推前移出、推后移回。`push_version.py push --branch spec/formula-center-generalization-and-coverage`（先 `--dry-run`）推出版本 v1.0.522，远端分支头 2ea7d374e。未推 dev1.0，未用 --force / --no-verify。主工作区仍在 dev1.0，改动保留未提交；提交里的 tasks.md 中任务 7 仍是 `[-]`，本备注只在主工作区，随批 2 提交。
 
-- [ ] 8. D1 值覆盖：A / B 类（C9）
+- [x] 8. D1 值覆盖：A / B 类（C9）
   - [x] 8.1 写入方新增同口径记录
     - `d1_value_sources`：`summary_records`（`D1-adj-summary`）、D1-2 / D1-4 逐行 `prior-aud` / `current-aud`、`D1-bd-total`、`D1-bd-notetype`；`checklist_value_sources` / `checklist_aggregates`：`D1-interest-rows` / `D1-ecl-total` / `D1-writeoff-total` / `D1-endorse-total` 聚合与 D1-13 `checkedCount` / `checkedAmountTotal`；新模块 `d1_note_value_sources.py`（只写本项目模板那一版）；新前缀登记进各自 `prune_prefixes`
     - 验收：既有值来源测试与基线差集为空；新键在 SQLite 落库用例中 `save` + `prune` 正确；`note.soe-portfolio-*` 若后端无构建函数则按 C9 降为 R 并写备注
@@ -208,7 +208,7 @@
       - 结果：2 passed；`tests/formula_management -k "skeleton or d1_surfaced"` 194 passed；ruff 通过。
       - 变异（`tmp_formula_center_generalization/mut_85.py`，进程内改 `binding_completeness_problems` 内存源码重新编译，前后 sha256 证骨架文件未改）5/5 打红：已绑定只看值绑定、未登记判定不扣 Realtime、不查失效登记、空理由不 strip、过期登记一律说值绑定。
 
-- [ ] 9. D1 勾稽覆盖：C 类（C9）
+- [x] 9. D1 勾稽覆盖：C 类（C9）
   - [x] 9.1 新增 8 个勾稽与绑定
     - `d1_disclosure_extract.subject_checks` 加 `d1.gross_vs_d1_2`、`d1.tb_check_current`、`d1.tb_check_prior`、`d1.note_type_vs_subtotal`、`d1.ecl_vs_d1_4`、`d1.sampling_exceeds_tolerance`、`d1.reversal_vs_d1_4`、`d1.writeoff_vs_provision`（`warn=False`，容差与方向按 C9）；`CHECK_BINDINGS` 补 9 个元数据 id（`d1.ecl_vs_d1_4` 绑两条）
     - 实施时核对 `entry_checks` 拿到的 `tb_rows` 含 1121 与 1231 备抵；拿不到则 TB 两条不产出并在备注写明
@@ -232,7 +232,7 @@
       - 变异 7/7 打红（读被测文件源码、内存中替换后 exec 成新模块，不写磁盘；先断言靶点恰好出现一次，另有用例证明不改源码 exec 出的模块与生产模块输出相同）：gross_vs_d1_2 / 两条试算表（同一函数 `net - tb`）/ 票据种类 / ECL / 转回 / 核销 vs 计提各取反一次，再加 `_quiet` 统一取反；每个都由方向判定在「全不一致」例上报出符号相反的差额。判定型抽凭没有差额，不做取反变异。
       - 回归：cwd=backend、隔离库名，`tests/formula_hub -k "d1 and (check or disclosure)"` 121 passed / 0 failed；ruff 对新文件通过。
 
-- [ ] 10. 全循环值来源标签中文化（C10）
+- [x] 10. 全循环值来源标签中文化（C10）
   - [x] 10.1 字段中文名登记与写入方修正
     - 新建 `formula_hub/value_source_field_names.py`（收 `_D1_FIELD_NAMES` 与 D2~D7、E1、F1~F3 全部产出字段）；`_field_label` 回落改读它；删 `checklist_f1/f2/f3_sources.py`、D2-12、D7-3 原子名里的英文后缀；D6-6 方向映射中文
     - 守卫 `tests/formula_hub/test_value_source_labels_chinese.py` 取代 D1 专用文件（用例并入后删旧文件），判据按 C10
@@ -257,7 +257,7 @@
       - 回归：cwd=backend、隔离库名，本文件 106 passed；`tests/formula_hub -k "label or value_source"` 251 passed / 0 failed；ruff 通过。
       - 未覆盖：D3~D7 审定表写入方不在 C10 清单内（同 10.1）；随机化只覆盖模板里出现过的列，模板没有的列不会生成。
 
-- [ ] 11. 前端：说明 / 来源列与判定型徽标（C11）
+- [x] 11. 前端：说明 / 来源列与判定型徽标（C11）
   - [x] 11.1 行视图函数与对话框绑定
     - `formulaSurfacedRowView.ts` 加 `splitDescription` / `surfacedDescriptionText` / `surfacedDescriptionTitle` / `surfacedSourceText` / `surfacedSourceTitle`，`surfacedCheckBadge` 处理 `diff=null`；`FormulaManagerDialog.vue` 只改两列插值与 `:title`
     - 验收：`components/formula` 全部 spec 过；`vue-tsc --noEmit` 按（文件, 错误码）新增 0；对话框净增行只含绑定与调用
@@ -273,7 +273,7 @@
     - _Requirements: R11.1, R11.2_
     - 备注（2026-12-14，主工作区未提交，只新增测试、未改生产代码）：新增 `components/formula/__tests__/FormulaManagerDialog.descSourceBadge.spec.ts`（3 例），挂载与 mock 照搬 `FormulaManagerDialog.surfacedCurrentValue.spec.ts`（shallowMount + 表格 / 列 / 提示框 / 对话框桩），另加 `ElTag` 桩渲染默认插槽（`renderStubDefaultSlot:false` 下原生 el-tag 桩不出文字）。行数据：D1-12 质押比例 `formula_source=useD1PledgeCheck`（取自 d1.json `d1-12.pledge-ratio` 的 owner）、说明「质押金额合计 ÷ 净值（computePledgeRatio）」；判定型勾稽行 `check_status={ok:false, diff:null}`；对照行来源「报表规则映射(report_config BS-002)」。断言：①说明列文字为「质押金额合计 ÷ 净值」、不含「（computePledgeRatio）」，`title` 含「实现：computePledgeRatio」②来源列显示「D1-12 页面计算」、`title`=「模块：useD1PledgeCheck」，对照行仍显示「只读」且无 `title` ③「计算值」列徽标文字「不一致」、type=danger、不含「差异」。验证：单文件 3 passed；`npx vitest run src/components/formula` 85 文件 1133 passed / 3 skipped / 0 失败（stderr 的 `fmt` 属性告警是 FormulaDashboardDialog 在 shallowMount 下的既有告警，同类挂载用例都有）。三条断言都与 11.1 之前的行为不同（旧来源列一律「只读」、旧徽标「差异」、旧说明原样），未另做变异。
 
-- [ ] 12. 批 2 真库对账与浏览器实测
+- [x] 12. 批 2 真库对账与浏览器实测
   - [x] 12.1 真库对账
     - 【测试】安徽 D1 底稿 449c1fc8：写前备份涉及 checklist 键，重建离屏执行器产物后统一刷新；脚本 `reconcile_d1.py` 比较「`BINDINGS` 中有记录的 id」与「公式中心带值的 id」两集合相等；逐个 C 类勾稽给出 `check_status`；`GET /formulas` 5 次中位 < 300 ms
     - _Requirements: R8.5, R9.1, R5.5_
@@ -303,7 +303,7 @@
     - D1 只读对账（`d1_capture.py after`，`/api/health` healthy；批 1 的 after 文件先另存为 `d1_after_t7_*`；差异概括脚本 `t13_d1_diff_summary.py`）：`d1.json` 逐字节相同（49551 字节）；`GET /formulas` 开关关逐字节相同（48449 字节）；开关开 62520 → 72559 字节，surfaced 仍 98 条、id 与顺序不变、surfaced 之外字段相同，差异全部是值与勾稽字段新增（`value_summary` 13 条、`current_values` 11 条、`current_value` + `value_key` 4 条、`check_status` 9 条），既有字段无改动；原有勾稽条目只变运行时间，`d1-16.writeoff-diff` 由无结果变为不一致 30,000（12.1 写入的 D1-16 测试行触发）。值来源 92 → 254 条：消失 0、新增 162（批 2 写入方的合计 / 按票据种类 / 附注键，另有 12.1 测试行带来的 D1-16 两个条目），同键 50 条只变口径说明中文化（`checklist_compute:…` → 中文 `ROW_RULE`、D1-5「Σ max(借方, 贷方)」改中文）与随之变化的定义哈希，D1-5 四条输入原子名改中文，值全部不变。勾稽运行 585a1396 → f89fd328（12.1 的统一刷新）：原有两项 ok / diff 不变，新增 8 个 C 类勾稽均 `warn=false`，另有原有勾稽 `d1.writeoff_d14_vs_d16` 因 D1-16 有行而产出。`GET /formulas` 5 次中位 164.3 ms。
     - 提交：verify_wt `git fetch --prune` 后 `ls-remote` 确认远端分支头仍为 2ea7d374e；主工作区 git status 中除 `tmp_*` 外与批 1 提交不同的 46 个文件全部属本 spec，未发现他会话文件交叉（`t13_copy.py`，按 `git hash-object` 与 2ea7d374e 的 blob 比；导入后逐个 hash-object 一致，清单 `t13_manifest.json`）。排除 2 个：`checklist_value_parity_d1.json` 只有 `generated_at` 时间戳变化（旧对拍生成器在测试时重写），不提交、主工作区保留；`CATALOG.md` 主工作区那份已过时，在 verify_wt 按提交内的 tasks.md 重新生成。共 45 个文件（含删除 `test_d1_value_source_labels_chinese.py`）分 5 个提交：774b39696（D1 值覆盖与绑定，任务 8）/ 0b9999108（C 类勾稽，任务 9）/ 05b72d8a5（标签中文化，任务 10）/ b136f8d1a（前端说明 / 来源列，任务 11）/ 9df2f04bb（tasks.md 任务 7~12 备注与 CATALOG）；同一文件含两个主题的（`checklist_value_sources.py`、`checklist_aggregates.py`、`d1_value_bindings.py`）按主要主题整文件提交，中间提交未单独回归，批末状态即上述回归对象。门禁（verify_wt）：`gen_formula_meta.py --check`、`gen_d1_formula_meta.py --check`（84 条）、`gen_formula_push_owned_keys.py --check`（178 键）、`check_staged_tree_self_consistency.py`、`check_file_size.py --staged --files-from -`（44 个暂存文件）均 exit 0，pre-commit 五次通过；spec 索引 / 目录守卫 27 passed。`vitest.wt.config.ts` 推前移出、推后移回；`push_version.py push --branch spec/formula-center-generalization-and-coverage`（先 `--dry-run`）推出 v1.0.523，远端分支头 9df2f04bb，dev1.0 仍为 3dabfe846，未用 --force / --no-verify。主工作区仍在 dev1.0，改动保留未提交；提交里的 tasks.md 中任务 13 仍标为进行中，本备注随批 3 提交。
 
-- [ ] 14. D2 标签迁移与对账（C8 第 1~3 步）
+- [x] 14. D2 标签迁移与对账（C8 第 1~3 步）
   - [x] 14.1 页签标签表与生成器 D2 配置
     - 新建 `composables/d2SheetLabels.ts`，宿主 `KNOWN_HTML_SHEETS` 改为由它派生；`gen_formula_meta.CONFIGS` 加 D2；后端 `d2_formula_instance.resolve_d2_sheet_code` 移植 `normalizeD2SheetName`，用例照搬 `d2SheetRouting.spec.ts` 输入输出表
     - _Requirements: R7.1_
@@ -332,7 +332,7 @@
         - 前端未改。依据：公式中心左树节点来自 ACNR sheet 目录（`buildWpDomainTree` / `selectWorkbookSheets`），不按 surfaced 的 `row_code` 建节点；右栏按 `sheet_codes` 与选中页编码精确相等过滤。现状效果：全册视图里 5 条的「行次」列显示「截止测试」，选中 D2-1 时不再出现这 5 条。待用户决定（未处理）：①ACNR 目录里 D2 只有 D2-1~D2-13（附注也没有），左树没有可点的「截止测试」节点；②只读查 【测试】安徽 D2 实例 992e4d27 的 render-config 页签清册（24 页，`t142_d2_manifest.py`）没有截止测试页签 ⇒ 从页签打开定位无从谈起，且 15.1 开实例清单后 `_canonical_sheets` 按页签过滤会把这 5 条滤掉（只在开关关 / degraded 时可见）。要成可点节点需在 ACNR 目录与页签清册里都有该页，属任务 15 前的范围决定。
         - 回归：cwd=backend、隔离库名，`tests/formula_hub tests/formula_management -k "d1 or d2 or instance or subjects or meta"` 1219 passed / 1 skipped；`diff_failures.py` 后端段新增 0（「修复 56」是子集未选中的基线环境类失败）。`npx vitest run src/components/formula` 1136 例 1133 passed / 3 skipped / 0 失败。ruff 通过，`check_file_size.py` exit 0，`wp_formula.py` 1532 行未动。
 
-- [ ] 15. D2 后端接入与守卫（C8 第 4~7 步）
+- [x] 15. D2 后端接入与守卫（C8 第 4~7 步）
   - [x] 15.1 登记、绑定、勾稽与旧目录退役
     - `formula_subjects.SUBJECTS` 加 D2；`d2_value_bindings.py`（按 `d2_keys.txt` 登记已有记录绑定）；`d2_note_main.subject_checks` 产出 `d2.tb_gap` 并绑定；删除 D2 静态目录段，`FORMULA_INSTANCE_SUBJECTS` 默认改 `"D1,D2"`（与旧目录删除同批）
     - 验收：`CYCLE_SHEET_FORMULAS` 无 D2；SQLite 引擎级用例 D2 推送 `detail.checks` 含 `d2.tb_gap`；D2 告警文字不变
@@ -378,7 +378,7 @@
       - 测试：`ownSheetNodes.spec.ts` 7 例（解析、全局树节点、全册追加顺序、不传时与改前相同）、`ownSheetNodeWiring.spec.ts` 5 例（真挂载：从截止测试页签打开定位且只显 5 条、目录页全册视图节点排在 D2-13 之后且可点、D2-1 页打开请求不带参数且全局树节点在编码表之后、换节点名照样建节点、后端不声明时退回全册且 D1 子树不变）。`npx vitest run src/components/formula src/shell/formula` + `FormulaManagerPageWiring.spec.ts` 105 个文件 1243 passed / 3 skipped / 0 失败。vue-tsc 全量（`--max-old-space-size=40960`，`t153_vuetsc.txt`）：`leftPanelAnchors.ts` / `ownSheetNodes.ts` 0 条；`FormulaManagerDialog.vue` 2 条（474 行 TS2322、873 行 TS2339，均不在本次改动行），未在 verify_wt 对基线复核。后端回归：`tests/formula_management tests/formula_hub -k "wp_formula or surfaced or own_node or presets or d2 or subjects or endpoint_authz"` 937 passed / 2 failed（`test_wp_formula_atomic_cas_pg` 需真 PG、`test_draft_refresh_truthful` TestClient portal 收尾，均为隔离库名下的已知环境类失败）；直调 `list_formulas` 的 `test_wp_formula_sheet_uid_server_filter` 与 `tests/d_cycle_extraction` 全过。
       - 未核实：992e4d27 的页签清册没有截止测试页签，真实页面上「从截止测试页签打开」无法在该底稿复现，浏览器里只能验全册视图与全局浏览两处节点；`FormulaManagerDialog.vue` 同期有别的会话在改样式（`<style>` 段），本任务只动脚本段。
 
-- [ ] 16. 新科目接入指南
+- [x] 16. 新科目接入指南
   - [x] 16.1 `docs/proposals/formula-center-subject-onboarding-guide.md`
     - 以 D1、D2 为例写接入步骤（标签 → 生成器配置 → Subject 登记 → 页签解析 / 插件 → 值绑定 → 勾稽 → 守卫 → 对账 → 开关）、验收清单、守卫清单、C12 接入清单；常见坑：生成物行尾 LF、标签搬回代码旁、声明文件登记、值绑定单一登记、零值也写、勾稽方向与元数据同向、离屏执行器产物需重建、共享库写前备份、热重载不跑迁移、变异只改内存；原修复方案文档开头加一行指向本指南
     - _Requirements: R12.1, R12.2_
@@ -388,8 +388,18 @@
       - 原修复方案 `docs/proposals/d1-formula-management-fix-plan-2026-12-13.md` 只在标题下加 1 行引用（`git diff --stat` 1 insertion），文件仍为 LF。
       - 路径核验：一次性脚本 `tmp_formula_center_generalization/g161_check_paths.py` 抽出文档里全部反引号路径与 Markdown 链接逐个按仓库位置解析，70 处存在；唯一不存在的是「F3 无 `f3/` 目录」里的 `f3/`（文档本意即不存在）。另 grep 核对文中引用的符号（`summary_records`、`detail_total_records`、`PRUNE_EXTRA_ITEMS`、`own_nodes_block`、`code_note_rows`、`_HUB_NOTE_MAIN`、`FIELD_NAMES`、`F_CYCLE_MODULES`、`UPDATE_FORMULA_META_PARITY`、`HeadlessRefreshUnavailable` 等）均在对应模块；统一刷新端点 `POST /api/projects/{project_id}/formula-hub/refresh` 与轮询路径按 `routers/formula_hub.py` 核对。
 
-- [-] 17. 最终检查点：回归、PR 合入与登记
+- [x] 17. 最终检查点：回归、PR 合入与登记
   - 回归差集新增红为 0；推送 `-c "D2 应收账款接入公式元数据机制"` `-c "新增公式中心科目接入指南"`；开 PR 合入 dev1.0；更新 `.kiro/specs/INDEX.md`、重跑 `build_spec_catalog.py`、memory.md 留一行锚点（细节下沉 dev-history）；清理 verify_wt 与 `tmp_formula_center_generalization/` 一次性文件（共享库测试数据按备份还原后再删备份）；有疑问问用户
+  - 备注（2026-12-14，本备注在 PR #39 合入后写，只在主工作区、未提交）：
+    - 后端回归：主工作区跑「回归口径」全选集（`run_backend.ps1`，隔离库名）4977 passed / 304 skipped / 51 failed / 5 error；`diff_failures.py` 后端段基线 56 / 候选 56 / 新增 0 / 修复 0。
+    - 前端回归：verify_wt 导入批 3 后跑基线 193 文件 + 批 2 新增 4 个 + 批 3 新增 `ownSheetNodes.spec.ts` / `ownSheetNodeWiring.spec.ts` / `FormulaManagerPageWiring.spec.ts`（`d2SheetRouting.spec.ts` 已在基线清单内、含新增用例）共 200 文件，2546 passed / 3 skipped / 0 失败；前端段差集新增 0。`vue-tsc --noEmit`（`--max-old-space-size=40960`）1096 条，与 `vuetsc_baseline_11_1.txt` 按（文件, 错误码）比新增 0；`FormulaManagerDialog.vue` 的 474 行 TS2322 与 873 行 TS2339 基线已有（基线为 474 / 868 行，后者因新增 import 后移 5 行）。
+    - 共享库还原：无变异脚本在跑；先只读预览，`r121_fill.py restore` 删掉 12.1 写入的 `D1-writeoff-reversal-rows` / `D1-writeoff-writeoff-rows`，改回推送派生的 `D1-disc-soe-reversal-rows` / `D1-disc-soe-writeoff-rows`；统一刷新 job 4fcb6b32-9d45-4b6f-aba1-3a243696c8b4（四步，year 2025）succeeded，用时 30 秒；刷新后 449c1fc8 的 checklist 53 个键与 `r121_backup.json` 键集合一致、值逐键相同，随后删除备份。15.3 未写 checklist，无需还原。
+    - 提交：批 3 共 56 个文件（51 个由主工作区逐个导入并 `hash-object` 核对，另 INDEX / CATALOG / memory / dev-history / `.gitleaks.toml`）。`FormulaManagerDialog.vue` 取主工作区 `<style` 之前部分 + 批 2 的 style 段（核对：他会话布局提交 1c8c1a925 只改 style 段，主工作区 style 段与之相同），提交 diff 不含 style；`FormulaHubPanel.vue` 与 memory 里布局修复那行属 PR #38，未带入；`checklist_value_parity_d1.json` 只有时间戳变化，未提交。CATALOG 在 verify_wt 按提交内容重生成（`--check` 通过）。gitleaks 把 `d2_value_bindings.py` 的 `DETAIL_KEY = "D2-detail-rows"` 报成 generic-api-key，按已有 D1 条目在 `.gitleaks.toml` 加 `^D2-[a-z][a-z0-9-]+$` 豁免。分 5 个提交：c3c38a7ec（D2 标签与 d2.json）/ c7b7017c2（D2 登记、绑定、勾稽、旧目录退役）/ e95d032c4（截止测试左树节点）/ e4c5da3ee（接入指南）/ f5b3bc096（tasks 备注、INDEX、CATALOG、steering）。门禁：两个元数据 `--check`（D1 84 / D2 61）、`gen_formula_push_owned_keys --check`（178 键）、`check_staged_tree_self_consistency.py`、每个提交 `check_file_size.py --staged --files-from -` 均 exit 0，spec 索引 / 目录守卫 27 passed。推前 `ls-remote` 确认远端分支头 9df2f04bb、dev1.0 仍 3dabfe846；`push_version.py`（先 `--dry-run`）推出 v1.0.525，远端分支头 f5b3bc096。
+    - PR：#39（`gh pr create --base dev1.0`），mergeable、checks 状态 UNSTABLE（近两天全分支 CI 红，同 PR #37 处理），`gh pr merge --merge --delete-branch` 合入，合并提交 50d6346f1，远端 spec 分支已删。未用 --force / --no-verify。
+    - 主工作区同步：`git fetch --prune` 后 origin/dev1.0 = 50d6346f1；3dabfe846..50d6346f1 的 122 个路径中 118 个主工作区内容已与合并提交一致、1 个已删，CATALOG.md 是过时生成物、写入合并版本，`memory.md` / `FormulaManagerDialog.vue` 保留工作区内容（差异只剩他会话的布局修复）；`update-ref` 前移 dev1.0 + `reset -q -- <路径>`，未用 reset --hard。之后 `git status` 只剩 PR #38 的三个文件（memory 2 行、对话框 style 34 行、`FormulaHubPanel.vue`）、`checklist_value_parity_d1.json` 时间戳与 `tmp_*`。
+    - 清理：node_modules 联接 `cmd /c rmdir` 后 `worktree unlock` + `remove --force`，删除时 `verify_wt/backend` 空目录被其他进程占用（推测是此前 cwd 在该目录的 shell），git 弹出重试提示卡住，已结束该 git 进程、`worktree prune` 后登记已清除，仓库根下只剩空目录 `tmp_formula_center_generalization/verify_wt/backend`，占用进程退出后可手工删除。`tmp_formula_center_generalization/` 一次性脚本与输出已删，保留 `d2_reconcile.md`、`reconcile_d1_report.md`、`reconcile_d2_report.md` 与 `shots/`（关键结论已写进任务 12、14.2、15.3 备注，确认不需要后可整目录删除）。
+    - 未做：spec 归档（`_archive/` 移动与 INDEX / CATALOG 同步）待用户确认；本备注若要入库，需另走工作分支 + PR。
+    - 收尾（2026-12-14，用户同意「按建议来」）：本备注与复盘小修一起经工作分支 `work/2026-12-14-formula-center-followups` 入库；spec 归档为 `_archive/206-formula-center-generalization-and-coverage`，INDEX 活跃表移到历史表、统计行同步，CATALOG 重新生成；`tmp_formula_center_generalization/`（报告 md 与 shots，结论已写进任务 12 / 14.2 / 15.3 备注）随之删除。
 
 ## Notes
 
