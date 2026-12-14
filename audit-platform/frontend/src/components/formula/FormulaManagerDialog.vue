@@ -698,6 +698,10 @@ import {
   type WorkbookSheetSource,
   type LocationIdentity,
 } from './leftPanelAnchors'
+// 后端声明的独立节点（坐标目录里没有的表，如 D2 截止测试）：左树节点与打开定位
+import {
+  isOwnSheet, ownNodeCurrent, ownNodeTreeChildren, ownNodeTreeKey, parseOwnSheetNodes, type OwnSheetNode,
+} from './ownSheetNodes'
 // formula-settings-wiring-closure T11：提取面板组件
 import CrossCheckHistoryPanel from './panels/CrossCheckHistoryPanel.vue'
 import FormulaDependencyPanel from './panels/FormulaDependencyPanel.vue'
@@ -1614,6 +1618,9 @@ const leftPanelMode = ref<LeftPanelMode>('current-sheet')
 const leftPanelWarning = ref('')
 // 命中的当前页 location identity（左右栏对齐用；current-sheet 有值）。
 const currentPageIdentity = shallowRef<LocationIdentity | null>(null)
+// 宿主底稿的独立节点（GET /formulas 的 own_nodes）；只挂在宿主底稿 props.wpCode 下。
+const wpOwnNodes = shallowRef<OwnSheetNode[]>([])
+const hostOwnNodes = () => ({ wpCode: props.wpCode || '', nodes: wpOwnNodes.value })
 
 const leftPanelTitle = computed(() => {
   if (leftPanelGlobalBrowse.value) return '数据源（全局浏览）'
@@ -1658,6 +1665,7 @@ async function loadCurrentSheetAnchors() {
   const acnr = useAcnr(props.projectId)
   const result = await loadCurrentSheetLeftPanel(identity, async () => {
     if (!wpCode || !sheet) return []
+    if (isOwnSheet(wpOwnNodes.value, sheet)) return []  // 独立节点不在坐标目录里，没有登记地址
     try {
       return await acnr.listCells(wpCode, sheet)
     } catch (e) {
@@ -1676,7 +1684,7 @@ async function loadCurrentSheetAnchors() {
         return { sheet: s, cells: [] }
       }
     }))
-  })
+  }, wpOwnNodes.value)
   if (!shouldApplyResponse(reqKey, currentProjectCacheKey.value)) return
   currentSheetAnchors.value = result.nodes
   leftPanelMode.value = result.mode
@@ -1710,7 +1718,8 @@ async function loadAcnrTree() {
 
 /** 从 ACNR sheet 列表按域构建 wp 子树（cycle → parent → sheet）；
  *  显示名读目录 display_label（后端 display.py 单一来源），这里只排序（sortSheetsForGroup，T30） */
-function buildWpDomainTree(sheets: AcnrSheetEntry[]) {
+function buildWpDomainTree(sheets: AcnrSheetEntry[], own?: { wpCode: string; nodes: OwnSheetNode[] }) {
+  const ownParent = normalizeWpCode(own?.wpCode || '')
   // 过滤掉 sheet_code === parent_wp_code 的幻影条目（catalog 中"底稿自身作为子 sheet"的占位，
   // 如 D1 parent 下有 sheet_code='D1' 与 sheet_code='D1-1' 重复，前者是冗余占位应排除）
   const wpSheets = sheets.filter(s => s.domain === 'wp' && s.sheet_code !== s.parent_wp_code)
@@ -1741,6 +1750,11 @@ function buildWpDomainTree(sheets: AcnrSheetEntry[]) {
           _wpCode: parentCode,               // 所属底稿(工作簿)编码，供 wp-id-by-code 解析 wp_id
           _sheetCode: entry.sheet_code || '', // 具体 sheet 编码（如 E1-1），用于筛选该页公式
         }))
+        // 宿主底稿下追加后端声明的独立节点（编码表之后，见 ownSheetNodes.ts）
+        const ownChildren = ownParent && normalizeWpCode(parentCode) === ownParent
+          ? ownNodeTreeChildren(parentCode, own!.nodes, children.map((c) => c._sheetCode))
+          : []
+        children.push(...(ownChildren as any[]))
         return {
           key: `wp_${parentCode.toLowerCase()}`,
           // 父节点也带科目简称：如「D2 应收账款」，避免裸编码难辨识
@@ -1811,7 +1825,7 @@ const treeData = computed(() => {
   if (acnrSheets.value.length) {
     acnrDrivenTree.push({
       key: 'workpaper', label: DOMAIN_TREE_META.wp.label, icon: DOMAIN_TREE_META.wp.icon,
-      children: buildWpDomainTree(acnrSheets.value),
+      children: buildWpDomainTree(acnrSheets.value, hostOwnNodes()),
     })
   } else {
     // 降级：ACNR 未加载时展示静态骨架
@@ -2227,7 +2241,7 @@ function resolveWpSheetNode(wpCode: string, sheetName: string): any | null {
 
   // Task 3.2：sheet 解析源独立于左栏显示模式 —— 直接从 ACNR catalog 构建 wp 域树，
   // 不读 treeData（默认模式下 treeData 已是当前页 anchors，不含全局 wp 树）。
-  const roots: any[] = acnrSheets.value.length ? buildWpDomainTree(acnrSheets.value) : []
+  const roots: any[] = acnrSheets.value.length ? buildWpDomainTree(acnrSheets.value, hostOwnNodes()) : []
   if (!roots.length) return null
   if (!wpCode) return null
 
@@ -2265,7 +2279,23 @@ function resolveWpSheetNode(wpCode: string, sheetName: string): any | null {
   return parent
 }
 
-async function loadWpFormulas(wpCode: string, sheetCode: string) {
+/**
+ * 打开时先取一次底稿公式（坐标目录定位不到当前页时调用）：带上页签名，后端在有独立节点时回
+ * `own_nodes` / `own_node_current`（页签名经科目页签解析）。失败返回 null，loadWpFormulas 照原路再取并报错。
+ */
+async function prefetchWpFormulas(sheetName: string): Promise<any | null> {
+  if (!props.wpId || !props.projectId) return null
+  const name = (sheetName || '').trim()
+  try {
+    return name
+      ? await api.get(wpFormula.list(props.wpId), { params: { sheet_name: name } })
+      : await api.get(wpFormula.list(props.wpId))
+  } catch {
+    return null
+  }
+}
+
+async function loadWpFormulas(wpCode: string, sheetCode: string, preloaded?: any) {
   const request = ++wpRequest
   const session = dialogSession
   const subject = formulaSubject()
@@ -2284,7 +2314,8 @@ async function loadWpFormulas(wpCode: string, sheetCode: string) {
   }
   wpFormulaLoading.value = true
   try {
-    const data: any = await api.get(wpFormula.list(props.wpId))
+    const data: any = preloaded ?? await api.get(wpFormula.list(props.wpId))
+    if (isCurrent()) wpOwnNodes.value = parseOwnSheetNodes(data)
     const rows: any[] = []
     for (const it of (data?.items || [])) {
       // 用户 wp_formula 行按 sheet 过滤：选中具体 sheet 时只留该 sheet 的公式
@@ -2557,6 +2588,7 @@ async function onOpenContextChange([v]: readonly unknown[]) {
     leftPanelMode.value = 'current-sheet'
     leftPanelWarning.value = ''
     currentPageIdentity.value = null
+    wpOwnNodes.value = []
     // Task 6.2（需求 7.3）：每次打开重置表间审核加载态，以便重新拉取执行结果与
     // 用户落库规则（关闭再打开仍可见已保存的规则）。
     crossCheckLoaded.value = false
@@ -2577,10 +2609,30 @@ async function onOpenContextChange([v]: readonly unknown[]) {
       const targetNode = props.sheetName
         ? resolveWpSheetNode(props.wpCode || '', props.sheetName)
         : null
+      // 坐标目录定位不到具体页时先取底稿公式（带页签名）：后端声明的独立节点（坐标目录里没有的表）
+      // 据此建左树节点；页签名经后端科目页签解析落到独立节点 ⇒ 定位到它，不退回全册。
+      const acnrHit = !!(targetNode && targetNode._sheetCode)
+      const openSession = dialogSession
+      const preloaded = acnrHit ? undefined : await prefetchWpFormulas(props.sheetName || '')
+      if (openSession !== dialogSession || !visible.value) return
+      if (!acnrHit) wpOwnNodes.value = parseOwnSheetNodes(preloaded)
+      const ownCurrent = acnrHit ? '' : ownNodeCurrent(preloaded, wpOwnNodes.value)
       // 🔴 只有拿到具体页（_sheetCode 非空）才算定位成功。父节点（_sheetCode 为空）
       // 曾被当成命中，面包屑却回落到 props.sheetName 显示成本页 —— 于是「面包屑对、
       // 左树停在父节点、右侧是全册公式」，把定位失败伪装成成功。
-      if (targetNode && targetNode._sheetCode) {
+      if (ownCurrent) {
+        const ownKey = ownNodeTreeKey(props.wpCode || '', ownCurrent)
+        const label = wpOwnNodes.value.find((n) => n.sheetCode === ownCurrent)?.label || ownCurrent
+        selectedNodeKey.value = ownKey
+        selectedWpCode.value = props.wpCode || ''
+        selectedWpSheetCode.value = ownCurrent
+        selectedPath.value = `底稿 > ${props.wpCode || '未知底稿'} > ${label}`
+        await nextTick()
+        const path = findNodePath(treeData.value, ownKey)
+        expandedKeys.value = [...new Set([...expandedKeys.value, ...path.slice(0, -1).map((n) => n.key)])]
+        await nextTick()
+        try { fmTreeRef.value?.setCurrentKey(ownKey) } catch { /* ignore */ }
+      } else if (targetNode && targetNode._sheetCode) {
         const ownerWpCode = String(targetNode._wpCode || props.wpCode || '')
         const sharedFromOtherWorkbook =
           normalizeWpCode(ownerWpCode) !== normalizeWpCode(props.wpCode || '')
@@ -2621,7 +2673,7 @@ async function onOpenContextChange([v]: readonly unknown[]) {
       // Task 3.2 / ADR-FMC-05：左栏默认加载当前页 anchors（selectedWpSheetCode 已解析为
       // 当前页结构化 sheet_code；缺 identity 时 loadCurrentSheetAnchors 内部 fail-closed）。
       await loadCurrentSheetAnchors()
-      await loadWpFormulas(selectedWpCode.value, selectedWpSheetCode.value)
+      await loadWpFormulas(selectedWpCode.value, selectedWpSheetCode.value, preloaded ?? undefined)
       return
     }
     // 非 wp 入口（报表/附注/tb/合并）为域级浏览上下文：左栏走全局域树（见 treeData），
