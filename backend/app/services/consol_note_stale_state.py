@@ -19,6 +19,7 @@ class ConsolNoteStaleSource(StrEnum):
     FORMULA_SETTINGS = "formula_settings"
     NODE_CREATED = "node_created"
     MAPPING_INCOMPLETE = "mapping_incomplete"
+    GROUP_TREE_CHANGED = "group_tree_changed"
     LEGACY = "legacy"
 
 
@@ -29,6 +30,7 @@ LABELS: dict[ConsolNoteStaleSource, str] = {
     ConsolNoteStaleSource.FORMULA_SETTINGS: "公式设置已变化",
     ConsolNoteStaleSource.NODE_CREATED: "新建节点，尚未计算",
     ConsolNoteStaleSource.MAPPING_INCOMPLETE: "存在未确认映射的企业，合并数待补齐",
+    ConsolNoteStaleSource.GROUP_TREE_CHANGED: "集团架构已变化，合并数待重新汇总",
     ConsolNoteStaleSource.LEGACY: "历史标记，未记录原因",
 }
 _UNKNOWN_LABEL = "历史标记"

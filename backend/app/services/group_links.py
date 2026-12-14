@@ -354,24 +354,36 @@ async def propagate_to_counterpart(db: AsyncSession, project: Project) -> list[s
 # ─────────────────────────────── 派生链接（spec 任务 6） ───────────────────────────────
 
 _PENDING_BROADCAST = "group_links.pending_broadcast"
+_PENDING_NOTE_COUNTS = "group_links.pending_note_counts"
 _LISTENERS_ON = "group_links.listeners"
 
 
 def _flush_pending_broadcast(session: Any) -> None:
     pending = session.info.pop(_PENDING_BROADCAST, None)
+    note_counts = session.info.pop(_PENDING_NOTE_COUNTS, None) or {}
     if not pending:
         return
+    from app.services.consol_note_stale_handler import _emit_consol_note_stale
+    from app.services.consol_push_service import broadcast_stale
     from app.services.consol_scope_service import _emit_scope_changed
 
     for project_id, year in sorted(pending, key=lambda item: (str(item[0]), item[1] or 0)):
         _emit_scope_changed(project_id, year)
+        # 合并试算 / 附注已标待更新 ⇒ 合并页同时出「建议重新推送」「建议重新汇总」提示（R2.3）；
+        # 树变动没有单一来源企业，source_project_id 填该合并项目本身（前端不读该字段）
+        broadcast_stale([project_id], year, project_id)
+        _emit_consol_note_stale(project_id, year, None, note_counts.get((project_id, year), 0),
+                                reason="group_tree_changed")
 
 
 def _drop_pending_broadcast(session: Any) -> None:
     session.info.pop(_PENDING_BROADCAST, None)
+    session.info.pop(_PENDING_NOTE_COUNTS, None)
 
 
-def _broadcast_after_commit(db: AsyncSession, project_ids: set[UUID], year: int) -> None:
+def _broadcast_after_commit(
+    db: AsyncSession, project_ids: set[UUID], year: int, note_counts: dict[UUID, int] | None = None,
+) -> None:
     """合并范围变更广播挂到提交之后（前端收到广播会立刻重取企业树，提交前推送会读到旧数据）；回滚则丢弃。"""
     if not project_ids:
         return
@@ -379,6 +391,9 @@ def _broadcast_after_commit(db: AsyncSession, project_ids: set[UUID], year: int)
 
     session = db.sync_session
     session.info.setdefault(_PENDING_BROADCAST, set()).update((pid, year) for pid in project_ids)
+    counts = session.info.setdefault(_PENDING_NOTE_COUNTS, {})
+    for pid, n in (note_counts or {}).items():
+        counts[(pid, year)] = counts.get((pid, year), 0) + n
     if not session.info.get(_LISTENERS_ON):
         event.listen(session, "after_commit", _flush_pending_broadcast)
         event.listen(session, "after_rollback", _drop_pending_broadcast)
@@ -412,10 +427,12 @@ async def sync_group_links(db: AsyncSession, year: int | None) -> set[UUID]:
         )
         affected.update(pid for pid in (rec.parent_project_id, new) if pid is not None)
     if affected:
+        # 新旧直接上级之上的各级合并项目也汇总这棵子树 ⇒ 一并标待更新（spec consol-standalone-linkage-gaps R2）
+        chain = await _with_ancestors(db, affected)
         await db.execute(
             sa.update(ConsolTrial)
             .where(
-                ConsolTrial.project_id.in_(affected),
+                ConsolTrial.project_id.in_(chain),
                 ConsolTrial.year == year,
                 ConsolTrial.is_deleted == sa.false(),
                 ConsolTrial.is_stale == sa.false(),
@@ -423,9 +440,47 @@ async def sync_group_links(db: AsyncSession, year: int | None) -> set[UUID]:
             .values(is_stale=True)
             .execution_options(synchronize_session=False)
         )
-        _broadcast_after_commit(db, affected, year)
+        note_counts = await _mark_consol_notes_stale(db, chain, year)
+        _broadcast_after_commit(db, chain, year, note_counts)
     await db.flush()
     return affected
+
+
+async def _with_ancestors(db: AsyncSession, project_ids: set[UUID]) -> set[UUID]:
+    """项目集合加上它们沿派生链接 ``parent_project_id`` 的全部上级（读本事务刚写的链接；已见过的不再走，防环）。"""
+    seen = set(project_ids)
+    frontier = set(project_ids)
+    while frontier:
+        parents = (await db.execute(
+            sa.select(Project.parent_project_id).where(
+                Project.id.in_(frontier), Project.parent_project_id.is_not(None),
+            )
+        )).scalars().all()
+        frontier = {pid for pid in parents if pid not in seen}
+        seen |= frontier
+    return seen
+
+
+async def _mark_consol_notes_stale(db: AsyncSession, project_ids: set[UUID], year: int) -> dict[UUID, int]:
+    """合并附注标待更新（原因：集团架构已变化）；已待更新的行保留原有原因。返回 ``{项目: 本次标记行数}``。"""
+    from app.models.consol_note_data_models import ConsolNoteData
+    from app.services.consol_note_stale_state import ConsolNoteStaleSource, stale_values
+
+    where = (
+        ConsolNoteData.project_id.in_(project_ids),
+        ConsolNoteData.year == year,
+        ConsolNoteData.is_stale == sa.false(),
+    )
+    rows = (await db.execute(
+        sa.select(ConsolNoteData.project_id, sa.func.count()).where(*where).group_by(ConsolNoteData.project_id)
+    )).all()
+    if rows:
+        await db.execute(
+            sa.update(ConsolNoteData).where(*where)
+            .values(**stale_values(ConsolNoteStaleSource.GROUP_TREE_CHANGED))
+            .execution_options(synchronize_session=False)
+        )
+    return {pid: int(n) for pid, n in rows}
 
 
 async def sync_group_links_for(db: AsyncSession, *projects: Any) -> set[UUID]:

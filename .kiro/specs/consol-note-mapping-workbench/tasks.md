@@ -1,0 +1,26 @@
+# 合并附注明细映射工作台 — 任务
+
+- [ ] 1. 迁移与模型：`consol_note_table_mapping` / `consol_note_workbench_draft` / `consol_note_mapping_template`（V+R 配对，取号按实施时现扫）；ORM `Mapped[]` 三层一致
+  - _需求：R2.5、R5、R7_
+- [ ] 2. 工作台来源读取 `consol_note_workbench_source.py`：科目下全部单体表（含分组、本期金额）+ 合并表与模板行；读不到来源的企业带原因
+  - _需求：R1.2、R1.3、R1.5_
+- [ ] 3. 表对应预设 `consol_note_table_presets.py` + 行对应预设接入（按表对应逐对喂 `suggest_template_rows`）；单测覆盖各匹配方式与内容辅助
+  - _需求：R3_
+- [ ] 4. 读取层强制选表：`read_source_table(forced_table=…)`、`scan_all_entities` 查已确认表对应、表已不存在 ⇒ stale；回归既有拉数 / 重新汇总测试
+  - _需求：R7_
+- [ ] 5. 工作台服务与路由：载荷组装、草稿 CAS、确认（表对应写库 + 逐合并表 `confirm_mappings`，失败整体回滚）、可选汇总；`router_registry` 登记；端点鉴权表驱动测试
+  - _需求：R1.4、R2.5、R7.1_
+- [ ] 6. 规则模板服务与路由：保存（personal / team）、可见性、修改删除权限、套用生成差异；可见性表驱动测试（含成员在另一合并项目引用）
+  - _需求：R5_
+- [ ] 7. Excel 导出（空 / 半成品，带下拉与说明页）与导入（解析、校验、差异预览）；往返测试
+  - _需求：R6_
+- [ ] 8. 前端外壳与两栏树：`ConsolNoteMappingWorkbench.vue`、`WorkbenchPane.vue`、`consolNoteWorkbenchApi.ts`；合并附注页科目入口；组件挂载测试
+  - _需求：R1_
+- [ ] 9. 前端对应操作：`useWorkbenchDraft.ts`（拖拽、多选合并映射、跨表拦截、撤销、草稿保存与 CAS 冲突）、`useWorkbenchKeyboard.ts`；单测
+  - _需求：R2_
+- [ ] 10. 连线与双向定位：`WorkbenchLinks.vue`、`useWorkbenchFocus.ts`；可视裁剪、专用高亮色；单测
+  - _需求：R4_
+- [ ] 11. 前端模板与导入导出：`WorkbenchTemplateDialog.vue`、`WorkbenchImportPreview.vue`、导出下载；单测
+  - _需求：R5、R6_
+- [ ] 12. 浏览器实测（127.0.0.1 与内网地址）：【测试】公式同步集团有限公司_2025 选一个科目走完拖拽 / 键盘 / 连线 / 双向定位 / 导出导入 / 模板保存与跨项目引用，控制台 0 error；vue-tsc 与相关 vitest、pytest 全过
+  - _需求：R1~R7_

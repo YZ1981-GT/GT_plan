@@ -175,6 +175,26 @@ async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, 
 StepFn = Callable[[Any, uuid.UUID, int, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
+async def _notify_consol_parents(
+    project_id: uuid.UUID, year: int, summary: Any, session_factory: Callable[[], Any],
+) -> Any:
+    """试算表已重算并提交 ⇒ 上级合并项目标待更新（spec consol-standalone-linkage-gaps R1）。
+
+    不发 ``TRIAL_BALANCE_UPDATED``：其公式推送订阅者会在后台再推一遍，与本任务的推送步骤争锁。
+    通知失败只写进摘要，不让重算步骤失败。
+    """
+    from app.services.consol_trial_stale_handler import notify_consol_parents_tb_changed
+
+    out = dict(summary) if isinstance(summary, dict) else {}
+    try:
+        parents = await notify_consol_parents_tb_changed(project_id, year, session_factory=session_factory)
+        out["consol_parents_notified"] = len(parents)
+    except Exception as exc:  # noqa: BLE001 —— 试算表已提交，通知失败不回退
+        logger.warning("统一刷新通知上级合并项目失败 project=%s year=%s：%s", project_id, year, exc)
+        out["consol_notify_error"] = f"{type(exc).__name__}：{str(exc)[:200]}"
+    return out
+
+
 def _step_fns() -> dict[str, StepFn]:
     def chain(name: str) -> StepFn:
         async def run(db, pid, year, ctx):
@@ -242,6 +262,8 @@ async def run_refresh(
             # 只认步骤主动声明的「跳过」（``{"skipped": True}``）：公式推送的摘要里 ``skipped`` 是跳过的格数，
             # 原先按真值判，推送跑完也被标成「已跳过」（重药安徽实测 skipped=95 / written=12），重试还会把它当未完成重跑
             skipped = isinstance(summary, dict) and summary.get("skipped") is True
+            if step == "recalc_tb" and not skipped:
+                summary = await _notify_consol_parents(project_id, year, summary, session_factory)
             results[step].update(status="skipped" if skipped else "completed", summary=summary,
                                  reason=summary.get("reason") if skipped else None)
         except RefreshBusy:
