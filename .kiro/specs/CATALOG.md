@@ -75,7 +75,7 @@
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 🟢活跃 | [`d1-formula-center-instance-driven`](d1-formula-center-instance-driven/requirements.md) ⧉cycle | 9/9 | D1 公式中心读底稿实例 · 需求 |
 | 🟢活跃 | [`d1-formula-center-value-and-binding-closure`](d1-formula-center-value-and-binding-closure/requirements.md) ⧉cycle | 42/42 | Requirements Document |
-| 🟢活跃 | [`formula-center-generalization-and-coverage`](formula-center-generalization-and-coverage/requirements.md) | 33/51 | Requirements Document |
+| 🟢活跃 | [`formula-center-generalization-and-coverage`](formula-center-generalization-and-coverage/requirements.md) | 40/51 | Requirements Document |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 47/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |

@@ -459,6 +459,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062862
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797190313540
       }
     ],
     "14.2 标签迁移、`d2.json` 与对账报告": [
@@ -466,6 +471,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062888
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797190730722
       }
     ],
     "15.1 登记、绑定、勾稽与旧目录退役": [
@@ -473,6 +483,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062914
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797205359053
       }
     ],
     "15.2 D2 守卫改写": [
@@ -480,6 +495,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062941
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797206868190
       }
     ],
     "15.3 D2 真库与浏览器实测": [
@@ -487,6 +507,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062966
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797208415363
       }
     ],
     "16.1 `docs/proposals/formula-center-subject-onboarding-guide.md`": [
@@ -494,6 +519,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170062992
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797208416356
       }
     ],
     "17. 最终检查点：回归、PR 合入与登记": [
@@ -501,6 +531,11 @@
         "executionId": "3b1bf7e5-a9c7-4f94-af81-50497ae4984a",
         "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
         "timestamp": 1797170063017
+      },
+      {
+        "executionId": "ec6082fb-e16a-47a3-9af4-19e8c859b38e",
+        "chatSessionId": "sess_52d06a61-fad5-4c47-b833-9f5672042759",
+        "timestamp": 1797209124717
       }
     ],
     "1. 基线：未提交 D1 修复合入 dev1.0 与回归基线": [
