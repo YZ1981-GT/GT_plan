@@ -67,7 +67,8 @@ _FLAG_GATED_PLACEHOLDERS: frozenset[tuple[str, str, str]] = frozenset({
 # 六条已不再是缺陷（守卫 test_baseline_has_no_zombie_entries 点名），已从基线删除。
 _KNOWN_UNRESOLVED_BASELINE: frozenset[tuple[str, str, str]] = frozenset({
     ("app/routers/wp_formula.py", "app.routers.wp_render_strategies._e1_monetary_fund", "_build_four_table_prefill"),
-    ("app/routers/wp_render_strategies/_d4_operating_revenue.py", "app.models.audit_platform_models", "FinancialReport"),
+    # _d4_operating_revenue.py 的 FinancialReport：339d7f8d7（v1.0.479，D4 分析表接入公式管理刷新）删掉了这条
+    # import，守卫 test_baseline_has_no_zombie_entries 点名，2026-12-14 从基线删除。
     ("app/services/ai_chat/startup_health.py", "app.services.ai_chat.audit", "audit_event"),
     # adjustments.py 的 ChecklistResponse（协作确认回写，从未执行）：2026-10-31 随回写一并删除
     # （spec adjustment-hall-entry-review-closure 需求 6.3），已从基线删除。
