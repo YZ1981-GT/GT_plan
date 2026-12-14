@@ -1,10 +1,10 @@
 {
   "description": "V2 静态数据双读对账（T22，需求 9.4）：每个节点 / 边端点的旧字段经 v2_canonical 换成规范身份，按来源文件 × 分类计数，每类附中文原因与前 20 个样本；由 backend/scripts/acnr/reconcile_v2_canonical.py --write 生成，不含时间戳。",
-  "registry_version": "20261212063152",
+  "registry_version": "20261214023245",
   "inputs": [
     {
       "path": "backend/data/acnr/global_catalog.json",
-      "sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334"
+      "sha256": "08b320d21463eaed415d3c0208ffd46143ceb7ea77454ff505e5a9a4faef49b1"
     },
     {
       "path": "backend/data/address_registry_l2_semantic.json",

@@ -5,7 +5,7 @@ spec: note-template-columns-and-legacy-snapshot-closure（Task 12）
 判据真源
 --------
 ``backend/data/note_table_headers_source_facts.json`` 的 ``guidance_candidates``
-（由 Task 7 抽取器从 ``docs/模版/`` 两份源 docx 逐表抽出：括注型指引 / 条款引用 /
+（由 Task 7 抽取器从 ``docs/report-templates/`` 两份源 docx 逐表抽出：括注型指引 / 条款引用 /
 提示型三类，见 ``extract_note_table_headers._pick_guidance``）。
 
 🔴 R3.2 只许三种来源，故本脚本**只搬运**不生成
@@ -87,7 +87,7 @@ def build(scanned: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "_source": (
             "生成自 backend/scripts/diagnose/build_note_guidance_rules.py；"
-            "真源 = docs/模版 两份附注模板 docx 的逐表指引段"
+            "真源 = docs/report-templates 两份附注模板 docx 的逐表指引段"
             "（note_table_headers_source_facts.json 的 guidance_candidates）"
         ),
         "_key": "rules 以 section_id 为键（section_number 不唯一）",

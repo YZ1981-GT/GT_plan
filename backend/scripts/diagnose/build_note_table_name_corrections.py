@@ -166,7 +166,7 @@ def build(scanned: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "_source": (
             "生成自 backend/scripts/diagnose/build_note_table_name_corrections.py；"
-            "判据 = 模板 JSON 现状 + docs/模版 源 docx（note_table_headers_source_facts.json）"
+            "判据 = 模板 JSON 现状 + docs/report-templates 源 docx（note_table_headers_source_facts.json）"
         ),
         "_key": (
             "corrections 以 section_id 为键 —— 🔴 section_number **不唯一**"

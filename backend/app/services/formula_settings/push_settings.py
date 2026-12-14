@@ -104,7 +104,9 @@ def push_context_errors(wp_code: str, expression: str) -> list[str]:
     if unsupported:
         errors.append(f"推送只能取试算表审定数（TB）与大厅调整（ADJ），不支持 {'、'.join(unsupported)}"
                       "（推送里取不到这些数，会恒为 0）")
-    loaded = tuple(get_binding(wp_code).account_prefixes)
+    binding = get_binding(wp_code)
+    # 实际取数科目（Tier A 另取附注 / 净额需要的备抵科目）；没有该属性的 binding 只取 account_prefixes
+    loaded = tuple(getattr(binding, "tb_load_codes", None) or binding.account_prefixes)
     stray: set[str] = set()
     for m in _CODE_CALL_RE.finditer(expression):
         arg = _CODE_ARG_RE.match(expression, m.end())

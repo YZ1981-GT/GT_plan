@@ -1,6 +1,6 @@
 """H 类会计政策章表结构守卫（spec h-cycle-extraction-formula-and-disclosure-completion Task 13）
 
-**裁决者 = `docs/模版/` 两份附注源 docx**，不是模板 JSON 自己（自证无效）。
+**裁决者 = `docs/report-templates/` 两份附注源 docx**，不是模板 JSON 自己（自证无效）。
 
 🔴 定位章节必须按 `paragraph.style.name == 'Heading N'` —— docx 章号是 Word
 **自动编号**，段落文本里**不含**「三、」「四、」，用 `^N、标题` 正则会 0 命中。
@@ -25,7 +25,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "backend" / "data"
-DOCS_DIR = REPO_ROOT / "docs" / "模版"
+DOCS_DIR = REPO_ROOT / "docs" / "report-templates"
 
 LISTED_JSON = DATA_DIR / "note_template_listed.json"
 SOE_JSON = DATA_DIR / "note_template_soe.json"
@@ -39,7 +39,6 @@ LISTED_DOCX = (
 SOE_DOCX = (
     DOCS_DIR
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx"
 )
 

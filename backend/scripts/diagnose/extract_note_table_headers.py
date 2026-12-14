@@ -4,7 +4,7 @@ spec: note-template-columns-and-legacy-snapshot-closure（Task 7）
 
 判据真源
 --------
-``docs/模版/`` 两份附注模板 docx —— 这是 ``backend/data/note_template_{listed,soe}.json``
+``docs/report-templates/`` 两份附注模板 docx —— 这是 ``backend/data/note_template_{listed,soe}.json``
 的重建源头（那两份 JSON 是 md 重建产物，会压扁两级表头、把表头首格当表名）。
 
 🔴 三条踩坑（本脚本已规避）
@@ -41,15 +41,14 @@ REPO_ROOT = _HERE.parents[3]
 DOCX_PATHS = {
     "listed": REPO_ROOT
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1.上市公司年审报表及附注-2026.01"
     / "1.上市公司年审报表及附注-2026.01"
     / "3.2025年度上市公司财务报表附注模板-2026.01.15.docx",
     "soe": REPO_ROOT
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx",
 }
 

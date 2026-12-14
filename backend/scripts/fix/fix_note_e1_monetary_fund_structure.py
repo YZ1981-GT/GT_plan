@@ -16,7 +16,7 @@
 
 **Task 12（E-cycle spec，2026-08-09）新增的四处 additive 修正 —— 真源由「底稿 xlsx」改判为「附注 docx」**
 
-前一轮以底稿源 xlsx 为附注行集真源，本轮 python-docx 直读 `docs/模版/` 两份附注模板 docx 后
+前一轮以底稿源 xlsx 为附注行集真源，本轮 python-docx 直读 `docs/report-templates/` 两份附注模板 docx 后
 推翻三处（E-cycle spec R5.8 / R6.1 已裁决：**附注行集真源是 docx**）：
 
 4. 国企主表首行 `现金` → **`库存现金`**（docx 字面）；底稿 UI 仍显 xlsx 字面 `现金`，
@@ -129,7 +129,7 @@ MAIN_ROWS_LISTED = [
 
 # 🔴🔴 **附注行集真源是源 docx 不是底稿 xlsx**（E-cycle spec R5.8 裁决）。
 #
-# 国企源 docx「货币资金」节主表 **6 行**（python-docx 直读 `docs/模版/1、2025年度财务决算审计
+# 国企源 docx「货币资金」节主表 **6 行**（python-docx 直读 `docs/report-templates/1、2025年度财务决算审计
 # 报告-国企/1.1-2025国企财务报表附注20260119.docx`，Heading 3「货币资金」下第 1 张表）：
 #   库存现金 / 银行存款 / 其他货币资金 / 数字货币 / 合  计 / 其中：存放在境外的款项总额
 #

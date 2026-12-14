@@ -332,11 +332,18 @@ class TierAAnchorBinding:
         # 科目名（从 wp_account_mapping 加载，用作附注行 label）
         self._account_name: str = _load_wp_mapping().get(wp_code, wp_code)
 
+    @property
+    def tb_load_codes(self) -> tuple[str, ...]:
+        """推送实际取试算表的科目：主科目 + 附注另需科目（D4 成本列 6401 / 6402、D6 净额的备抵 1142 / 1231-05）。
+
+        公式规则能引用的科目以此为准（``push_context_errors`` 同读），不是只有 ``account_prefixes``。
+        """
+        return tuple(dict.fromkeys(self.account_prefixes + _NOTE_EXTRA_CODES.get(self.wp_code, ())))
+
     async def load_sources(self, db: Any, project_id: UUID, year: int, wp_id: UUID | None) -> TierASources:
         """取齐推送所需的全部源数据（只有试算表审定口径；损益类另取上年试算表作上期）。"""
         warnings: list[str] = []
-        # 附注主表另需的科目（D4「营业收入、营业成本」的成本列 6401 / 6402）一并取；锚点公式只用 account_prefixes
-        codes = tuple(dict.fromkeys(self.account_prefixes + _NOTE_EXTRA_CODES.get(self.wp_code, ())))
+        codes = self.tb_load_codes
         tb = await load_tb_audited(db, project_id, year, codes)
         if len(tb.company_codes) > 1:
             warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")

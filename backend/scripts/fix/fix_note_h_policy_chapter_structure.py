@@ -3,7 +3,7 @@
 Spec: .kiro/specs/h-cycle-extraction-formula-and-disclosure-completion/ Task 13
       (R7.1 ~ R7.7)
 
-裁决真源 = `docs/模版/` 两份附注源 docx，按 `paragraph.style.name == 'Heading N'`
+裁决真源 = `docs/report-templates/` 两份附注源 docx，按 `paragraph.style.name == 'Heading N'`
 定位章节（**不能用 `^N、` 正则** —— docx 章号是 Word 自动编号，段落文本不含「三、」）。
 
 ## 四类处置（逐条带源 docx 依据）

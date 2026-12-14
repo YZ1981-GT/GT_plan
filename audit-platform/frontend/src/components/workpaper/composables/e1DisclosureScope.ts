@@ -16,7 +16,7 @@
  *
  * ## 🔴 两个真源、两套字面（`label` vs `noteLabel`）
  *
- * **附注行集的真源是 `docs/模版/` 的源 docx，不是底稿 xlsx** —— 底稿 xlsx 是「审计师
+ * **附注行集的真源是 `docs/report-templates/` 的源 docx，不是底稿 xlsx** —— 底稿 xlsx 是「审计师
  * 录入用的表」，附注 docx 才是「交付件的行集」，两者在 soe 侧就是不一致的（实测）：
  *
  * | 项            | 底稿 xlsx（本文件 `label`） | 附注 docx（本文件 `noteLabel`）|

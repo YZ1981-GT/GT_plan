@@ -542,7 +542,7 @@
     ".kiro/specs/_archive/17-2026-10-03-verified-batch/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/g0-4-host-consumes-unified-path/index.json": "61db3d288a1b69eac3e61d31b6c0432500a75b97143556d9efe6f1d2226a5a7b",
     ".kiro/specs/_archive/180-workpaper-html-onlyoffice-bidirectional-writeback-closure/tasks.md": "a8e6e108ca1d84d11c2fe58fb2330a93b2d5387a2800e4cc0f45dd6be826b90c",
     "audit-platform/frontend/scripts/discover-workpaper-sync-mounts.mjs": "511567d6aa9877ee3cb79b614124c2b2243fe988579e9ee757d4aea2134a7994",
-    "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf",
+    "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5",
     "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "30d734a233969f6f2f85569eee36ded5045a790218b30f88e0889ba0aefeece5",
     "audit-platform/frontend/src/components/workpaper/sync/useD2SyncBridge.ts": "77c1690a4352236b99f668834c047c216c8f3014891d942dc7edbab269f8b727",
     "backend/app/models/workpaper_sync_models.py": "a5f75402858c6ad8318f9c97ad046c957f63d769529c111b083842b8c0519171",
@@ -560,7 +560,7 @@
     "backend/app/services/workpaper_sync/materialize_coordinator.py": "7edf771a4683286982e3dc1dd48f45074b2279370c2ec5398f22d2784bb0283a",
     "backend/app/services/workpaper_sync/models.py": "d8def1dddae7f96c931081d4f0a78f53dc0dd9ab9e1271ff1548a66c2edb1c96",
     "backend/app/services/workpaper_sync/oo_to_html.py": "ce2a8aa17de8e21145e30989676f59e80470782bb5217edb3ea11fde95873538",
-    "backend/app/services/workpaper_sync/published_identity_observer.py": "30d4170c00440938260f5b64aeb6d0f80a265db9dcfdf780a3b5606fd4c17aa4",
+    "backend/app/services/workpaper_sync/published_identity_observer.py": "995bec149d89c3e77fee0abcbf4e581636628aa3847ba525e24a7c0cb67d9c33",
     "backend/app/services/workpaper_sync/request_application.py": "5155652aa5da4cbf5761d8249a3d602661afb428b3bfe210b055b1ca31bf87a0",
     "backend/app/services/workpaper_sync/resolution.py": "74e94c68315b5c999e86cdfec21e7ec5fb5ad728bf00fbc1680d156db5af9c86",
     "backend/app/services/workpaper_sync/retention.py": "8e38e39089cb57afffeff05b06bf3285d5b7a9dd3d59a209a58e50af64543368",
@@ -580,22 +580,22 @@
     "backend/data/guidance/contracts/gc0/schema.json": "6d447d3242365619481b2d1c12305859eafdc7023094f0f033d216795eb51d72",
     "backend/data/guidance/contracts/ghandoff/evidence/ghandoff_consumer_evidence.json": "5a8d6b4cfd27cf0235ca408a19fcef1295805386d93bbb45ceaa70f7c2a870d6",
     "backend/data/guidance/contracts/gid/evidence/gid_evidence.json": "58ac9e0923854e1b04d599d12e68008622e89c4402cf237bf7606a91f15c7b85",
-    "backend/data/workpaper_sync_entry_manifest.json": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569",
-    "backend/data/workpaper_sync_entry_overlay.json": "07c692bd9db6a1fa9526c08288d52fcd621eaf3b0a9e71d16d98d50398b12829",
+    "backend/data/workpaper_sync_entry_manifest.json": "0b5d5da9cfe2a2d20029db28607ad98ef9a8ee4bfe04f30b4f8b0673fcd2559a",
+    "backend/data/workpaper_sync_entry_overlay.json": "892db61842d1d5e3f598c54c8eabbf7a9d1a85c68bc87c2f30ac1a9827bac062",
     "backend/data/workpaper_sync_program_milestone_definitions.json": "21988137c70a59b316902aaa37129c0c6f7644ebe9916f654c7bbaddd3a33e89",
     "backend/data/workpaper_writer_inventory.json": "2ca9a4e2761cd6351b0f29198d610dd742fb86881233dab6a9f5af530a61f142",
     "backend/scripts/check/check_workpaper_writer_revision_gate.py": "ec06b9a62e75164fd9d17216917ccf2b17eae801501ae4354986e0ac5a83c734",
     "backend/scripts/gen/generate_workpaper_sync_manifest.py": "c2dec7f7a028e7f83c403daa9fd9fd57ca0c4d911f48121d2994136ba765ccd5",
     "docs/operations/workpaper-html-onlyoffice-bidirectional-writeback-master-control.md": "b67ab929ceb16cf315a87a7da39706e21c4c5c71258d84e609e7471170588154"
   },
-  "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
+  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
   "manifest_facts": {
     "capability_counts": {
       "bidirectional": 112
     },
     "entry_count": 197,
     "independent_entry_count": 145,
-    "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
+    "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
     "profile_consistent": true,
     "reviewed_entries": {
       "xlsx/b60/gt-b60-bundle": {
@@ -1271,7 +1271,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1349,7 +1349,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1427,7 +1427,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1505,7 +1505,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1583,7 +1583,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1661,7 +1661,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1739,7 +1739,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -1817,7 +1817,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3306,7 +3306,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3394,7 +3394,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3482,7 +3482,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3570,7 +3570,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3658,7 +3658,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3746,7 +3746,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3834,7 +3834,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -3922,7 +3922,7 @@
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
               },
               {
                 "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4037,7 +4037,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4251,7 +4251,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4333,7 +4333,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4547,7 +4547,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4629,7 +4629,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4843,7 +4843,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -4925,7 +4925,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5139,7 +5139,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5221,7 +5221,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5435,7 +5435,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5517,7 +5517,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5731,7 +5731,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -5813,7 +5813,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6027,7 +6027,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6109,7 +6109,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6323,7 +6323,7 @@
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-              "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+              "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
             },
             {
               "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6455,7 +6455,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6533,7 +6533,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6611,7 +6611,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6689,7 +6689,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6767,7 +6767,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6845,7 +6845,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -6923,7 +6923,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -7001,7 +7001,7 @@
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                        "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                        "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                       },
                       {
                         "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8490,7 +8490,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8578,7 +8578,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8666,7 +8666,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8754,7 +8754,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8842,7 +8842,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -8930,7 +8930,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -9018,7 +9018,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -9106,7 +9106,7 @@
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
-                    "sha256": "75ead0c9f0455cc554c85cc647ca471b8c4fdf391bf59487b692083fb8fa4faf"
+                    "sha256": "e546f3efdd6bc1cd9be9e5fee9d1e971fa4e60cb43a5614dda0b4c0c2897b5a5"
                   },
                   {
                     "path": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
@@ -9214,7 +9214,7 @@
             },
             "entry_count": 197,
             "independent_entry_count": 145,
-            "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
+            "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
             "profile_consistent": true,
             "reviewed_entries": {
               "xlsx/b60/gt-b60-bundle": {
@@ -9276,7 +9276,7 @@
           "source_refs": [
             {
               "path": "backend/data/workpaper_sync_entry_manifest.json",
-              "sha256": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569"
+              "sha256": "0b5d5da9cfe2a2d20029db28607ad98ef9a8ee4bfe04f30b4f8b0673fcd2559a"
             }
           ]
         },
@@ -9290,7 +9290,7 @@
           "source_refs": [
             {
               "path": "backend/app/services/workpaper_sync/published_identity_observer.py",
-              "sha256": "30d4170c00440938260f5b64aeb6d0f80a265db9dcfdf780a3b5606fd4c17aa4"
+              "sha256": "995bec149d89c3e77fee0abcbf4e581636628aa3847ba525e24a7c0cb67d9c33"
             },
             {
               "path": "backend/app/services/workpaper_sync/adapters/registry.py",
@@ -9556,7 +9556,7 @@
             },
             "entry_count": 197,
             "independent_entry_count": 145,
-            "manifest_digest": "e10739008ba503cccacc1fab0f58a55b7a6d00b24ba5cfdaf735f843b082d6a6",
+            "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
             "profile_consistent": true,
             "reviewed_entries": {
               "xlsx/b60/gt-b60-bundle": {
@@ -9618,7 +9618,7 @@
           "source_refs": [
             {
               "path": "backend/data/workpaper_sync_entry_manifest.json",
-              "sha256": "53fecc0bb0b1c1c2601c40e08c9b9400b2f83571ed9c9595410de6d2d150f569"
+              "sha256": "0b5d5da9cfe2a2d20029db28607ad98ef9a8ee4bfe04f30b4f8b0673fcd2559a"
             }
           ]
         },
@@ -9667,8 +9667,8 @@
         },
         {
           "predicate_id": "multi-resolver.writer-gate-zero",
-          "reason_code": "writer_gate_multi_resolver_nonzero",
-          "result": "blocked"
+          "reason_code": "writer_inventory_source_check_failed:WriterGateError",
+          "result": "stale"
         }
       ],
       "consumers": [
@@ -9718,8 +9718,8 @@
             ]
           },
           "id": "multi-resolver.writer-gate-zero",
-          "reason_code": "writer_gate_multi_resolver_nonzero",
-          "result": "blocked",
+          "reason_code": "writer_inventory_source_check_failed:WriterGateError",
+          "result": "stale",
           "source_refs": [
             {
               "path": "backend/data/workpaper_writer_inventory.json",
@@ -9752,7 +9752,7 @@
         }
       ],
       "scope": "global",
-      "state": "BLOCKED"
+      "state": "STALE"
     },
     {
       "blockers": [
@@ -10158,12 +10158,12 @@
       "state": "BLOCKED"
     }
   ],
-  "program_digest": "5bb307b8e49a195cba6c7842109100d4399b5aa97f1582213bd613bcb843c6ae",
+  "program_digest": "70e78d01c0bab9dcf492dfad7e5014d854ebaf9bf3c9374876e6fefcd5ef2f39",
   "program_id": "workpaper-html-onlyoffice-bidirectional-writeback",
   "program_state": "STALE",
   "schema_version": "workpaper-sync-program-milestones/v1",
   "source_commit": null,
-  "source_digest": "fdc535a407312dc195e1a0bb60405b5d66f8cf4ecc2e570d9614cbef0f4d0e51",
+  "source_digest": "7c68a128c76f611c34a5819b03538c848075f6b22759eaaebdf16a3565eed69e",
   "source_state": "digest_bound_without_common_commit",
   "specs": {
     "custom-workpaper-template-ingestion-and-sync-closure": {
@@ -11033,12 +11033,12 @@
     "diagnostic_count": 5,
     "milestone_count": 16,
     "milestone_state_counts": {
-      "BLOCKED": 6,
+      "BLOCKED": 5,
       "CLOSED": 0,
       "IMPLEMENTED": 3,
       "ONLYOFFICE_VERIFIED": 0,
       "REQUEST_PATH_VERIFIED": 0,
-      "STALE": 7
+      "STALE": 8
     },
     "spec_count": 8,
     "task_count": 236,
@@ -11147,8 +11147,8 @@
         "app.services.working_paper_service::WorkingPaperService.upload_offline_edit"
       ]
     },
-    "source_current": true,
+    "source_current": false,
     "source_digest": "aac0341d6e7276ed99702f9127d0a45828b5378ebcf038cd02405949fd3901ef",
-    "source_reason": null
+    "source_reason": "writer_inventory_source_check_failed:WriterGateError"
   }
 }

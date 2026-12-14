@@ -18,7 +18,7 @@ Property 30（row_type 取值域 ⊆ 六值；**本 spec 自己**的两张表不
 Property 37（listed docx「货币资金」节只有 1 张表 ⇒ listed 受限表是平台补充表）
 Property 41（soe docx 主表不含「存放财务公司款项」「存款应计利息」，两版不得对齐）
 
-🔴 **附注行集真源是 `docs/模版/` 两份 docx，不是底稿 xlsx**。
+🔴 **附注行集真源是 `docs/report-templates/` 两份 docx，不是底稿 xlsx**。
    源 xlsx 只决定底稿 UI 字面；两者冲突时以 docx 为准（详见 spec R5.8）。
 """
 from __future__ import annotations
@@ -52,14 +52,14 @@ FRONTEND = (
 NOTE_MAP_TS = FRONTEND / "e1NoteSectionMap.ts"
 DISCLOSURE_SCOPE_TS = FRONTEND / "e1DisclosureScope.ts"
 
-#: 🔴 附注结构真源 = `docs/模版/` 两份源 docx（不是底稿 xlsx）。
+#: 🔴 附注结构真源 = `docs/report-templates/` 两份源 docx（不是底稿 xlsx）。
 #: 底稿 xlsx 是「审计师录入用的表」，附注 docx 才是「交付件的行集」，
 #: 两者在 soe 侧就不一致（xlsx R13 是括注、docx r6 是正式数据行）。
 _REPO = _BACKEND.parent
 LISTED_DOCX = (
     _REPO
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1.上市公司年审报表及附注-2026.01"
     / "1.上市公司年审报表及附注-2026.01"
     / "3.2025年度上市公司财务报表附注模板-2026.01.15.docx"
@@ -67,9 +67,8 @@ LISTED_DOCX = (
 SOE_DOCX = (
     _REPO
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx"
 )
 #: 🔴 两版 Heading 层级不同（listed 章=H1/节=H2；soe 章=H1/节=H3/子节=H4）。
@@ -93,7 +92,7 @@ SOURCE_SHEETS = {
 # 🔴 章号是 Word 自动编号，段落文本**不含**「五、」/「八、」⇒ 只能按
 #    `paragraph.style.name == 'Heading N'` 定位；且两版层级不同：
 #    listed 节 = Heading 2，soe 节 = Heading 3（实测，勿统一）。
-_DOCS = _BACKEND.parent / "docs" / "模版"
+_DOCS = _BACKEND.parent / "docs" / "report-templates"
 DOCX_PATHS = {
     "listed": _DOCS
     / "1.上市公司年审报表及附注-2026.01"
@@ -101,7 +100,6 @@ DOCX_PATHS = {
     / "3.2025年度上市公司财务报表附注模板-2026.01.15.docx",
     "soe": _DOCS
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx",
 }
 DOCX_HEADING_LEVEL = {"listed": "Heading 2", "soe": "Heading 3"}
@@ -227,7 +225,7 @@ class TestProperty5RowsMatchSourceXlsx:
     #
     # 改写前它们把「附注行集真源 = 底稿源 xlsx」锁死，结论与新增的 docx 三向断言
     # （`TestProperty16SoeMainRowsMatchDocx`）**完全相反**。R5.8 已裁决：
-    # **附注行集真源是 `docs/模版/` 的两份附注模板 docx，不是底稿 xlsx**
+    # **附注行集真源是 `docs/report-templates/` 的两份附注模板 docx，不是底稿 xlsx**
     # （底稿 xlsx 决定的是底稿 UI 字面，两者由 `E1MainRowDef.noteLabel` 投影桥接）。
     #
     # 故不是「放宽」而是**改判真源**：xlsx 事实全部保留为**对照断言**，用来证明
@@ -629,7 +627,7 @@ class TestStaleCrossRefFixed:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 以下为本 spec（e-cycle-extraction-formula-and-disclosure-completion）Task 3 新增
 #
-# 🔴 判据真源换成 `docs/模版/` 两份 **docx**（不是底稿 xlsx）。
+# 🔴 判据真源换成 `docs/report-templates/` 两份 **docx**（不是底稿 xlsx）。
 #    前一轮据源 xlsx 删掉了「金融企业法定存款准备金或备付金」，而 docx 确有该行
 #    —— 附注行集真源是 docx。上面那批「源 xlsx 三向一致」的断言因此有几条
 #    会被 Wave 4/5 诚实改写（R5.8 / R6.9 已登记），改写不是回归。

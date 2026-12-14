@@ -12,7 +12,7 @@ import json
 import logging
 import math
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.services.formula_hub.checklist_value_sources import (
     ROUND_AMOUNT,
@@ -27,6 +27,9 @@ from app.services.formula_hub.formula_value_bindings import label_ref
 from app.services.formula_hub.value_provenance import wp_value_key
 from app.services.formula_hub.value_source_field_names import field_name
 from app.services.formula_push.js_compat import parse_num
+
+if TYPE_CHECKING:  # 只给注解用；运行时主模块与本模块互相导入，不在模块级取
+    from app.services.formula_hub.checklist_value_sources import ChecklistSpec
 
 logger = logging.getLogger(__name__)
 

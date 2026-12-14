@@ -2,6 +2,9 @@
 # （git show 3dabfe846:backend/app/services/formula_hub/checklist_aggregates.py，改动前实现）。只用于 test_d1_value_sources_superset_properties.py 的
 # Property 9 对照，不得被生产代码引用、不得随实现同步修改；除本段注释与下文 5 处内部 import 改指参考副本外与该提交逐字节一致。
 # 原文 sha256 = adca50fc92fc9fc2372fdb6770f4f6d42bfbda5c1c9735fa8f38fda194450b82
+# 原文第 178 行注解里的 ChecklistSpec 未导入（有 `from __future__ import annotations`，运行时不求值）；
+# 原文不能改，生产模块已用 TYPE_CHECKING 导入补上，这里只对该冻结副本豁免 F821。
+# ruff: noqa: F821
 # ---- 以下为原文 ----
 """检查表聚合器 —— checklist_value_sources 的伴生模块（行数门禁拆分，2026-12-12）。
 

@@ -47,7 +47,7 @@
   工作面只有 **3 张表**：``listed/投资收益`` 1 张 + ``soe/{投资收益,现金流量表补充资料}``
   各 1 张（守卫 ``CURRENT_MISSING_COLUMNS_COUNT`` 曾登记的 1/2 即此）。
 
-判据真源 = ``docs/模版/`` 两份源 docx（由 Task 1 提取器 / Task 2 守卫锁死），
+判据真源 = ``docs/report-templates/`` 两份源 docx（由 Task 1 提取器 / Task 2 守卫锁死），
 本脚本只负责把已裁决的目标态幂等地写进 ``note_template_{listed,soe}.json``。
 
 CLI: ``--dry-run``（**默认**）/ ``--apply`` / ``--check`` / ``--only {listed,soe}``。

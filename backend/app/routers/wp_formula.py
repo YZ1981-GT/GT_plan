@@ -24,12 +24,11 @@ from app.models.workpaper_models import WorkingPaper, WpFormula, WpIndex
 from app.services.d_cycle_extraction.anchor_registry import is_known_anchor
 from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
-    apply_push_ownership,
-    push_owned_rule_id,
     resolve_effective as resolve_effective_extraction,
     tier_a_semantic,
     tier_b_provenance,
 )
+from app.services.formula_push.tier_a_ownership import apply_push_ownership, push_owned_rule_id
 from app.services.formula_settings import wp_changes
 from app.services.formula_management import wp_surfaced_presets as surfaced_presets
 from app.services.formula_management.sheet_identity_filter import (

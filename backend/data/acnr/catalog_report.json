@@ -2995,9 +2995,9 @@
       }
     ]
   },
-  "generated_at": "2026-12-12T06:31:53.215476+00:00",
+  "generated_at": "2026-12-14T02:32:46.060516+00:00",
   "info": {
-    "count": 116,
+    "count": 117,
     "items": [
       {
         "addr_id": "A18/A18",
@@ -3288,6 +3288,11 @@
       {
         "addr_id": "S33/S33-3",
         "kind": "display_name_is_code"
+      },
+      {
+        "alias": "D2A",
+        "kind": "non_address_label",
+        "reason": "D2 册程序表 tab，目录未收录（与 D4A 同口径）；d2SheetLabels.ts 为公式元数据生成器新增、把程序表 tab 一并列出（c3c38a7ec）"
       },
       {
         "alias": "D4-22A",
@@ -3785,6 +3790,7 @@
       "CW-88"
     ],
     "unregistered_alias_keys": [
+      "D2A",
       "D4-22A",
       "D4-31T",
       "D4-目录",
@@ -3815,9 +3821,9 @@
       "附注国企"
     ]
   },
-  "registry_version": "20261212063152",
+  "registry_version": "20261214023245",
   "release": {
-    "catalog_sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334",
+    "catalog_sha256": "08b320d21463eaed415d3c0208ffd46143ceb7ea77454ff505e5a9a4faef49b1",
     "classification": {
       "path": "backend/data/acnr/sources/classification_cache.json",
       "record_count": 4640,
@@ -3830,6 +3836,10 @@
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/d1SheetLabels.ts",
         "sha256": "b8e29e352efa975f0803985194289a2fd566c8e4622f012aae05f952462de00c"
+      },
+      {
+        "path": "audit-platform/frontend/src/components/workpaper/composables/d2SheetLabels.ts",
+        "sha256": "c3085df384a18ad66e973aad09584de8b1eb30e7f3dd4c508c6ac644ab73bcaa"
       },
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/d3SheetLabels.ts",
@@ -3896,8 +3906,8 @@
         "sha256": "165f455a9e6fad3b588519a84e20fc29a259271bdc0d31c6be7b7b1e4a91d742"
       },
       {
-        "path": "backend/data/acnr/catalog_snapshots/20261125140047.json",
-        "sha256": "c46887e856651d5d773b9096fbe7ff79e135739eb67d2ecde3d487f2d376b9ce"
+        "path": "backend/data/acnr/catalog_snapshots/20261212063152.json",
+        "sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334"
       },
       {
         "path": "backend/data/acnr/global_catalog.overrides.json",
@@ -3917,7 +3927,7 @@
       },
       {
         "path": "backend/data/acnr/sources/alias_policy.json",
-        "sha256": "39733ece0b1a472876729688739f8fe222a421b7ac2a5eef2484d1e30d0d91f7"
+        "sha256": "425e0d3e0a5475a8a97e8c2256c54cf739f45f705e6ecac5836d8563b38cd7f5"
       },
       {
         "path": "backend/data/acnr/sources/classification_cache.json",
@@ -4028,17 +4038,17 @@
         "sha256": "cbf961c452215a1ed78bc0406755d9347b5e14dc7944269a253e4ea91ddd69ed"
       }
     ],
-    "inputs_fingerprint": "b785ee1a6392933380861ff1f3ba16dd3afa3040b6e4476ab10b1c6399e69199",
-    "previous_catalog_sha256": "c46887e856651d5d773b9096fbe7ff79e135739eb67d2ecde3d487f2d376b9ce",
-    "previous_version": "20261125140047",
-    "registry_version": "20261212063152",
+    "inputs_fingerprint": "0e7eafee8f5cb5d32bdee23cd1fb15bb74a09410d3d4375d60720097b4c54ae8",
+    "previous_catalog_sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334",
+    "previous_version": "20261212063152",
+    "registry_version": "20261214023245",
     "schema_sha256": "6f3ee9a5c1be46e1c2d290997320317ac3d1080ab25d7afbf3244a196580c896"
   },
   "summary": {
     "acknowledged": 53,
     "blocking": 0,
     "deprecated": 479,
-    "info": 116,
+    "info": 117,
     "total_cells": 542,
     "total_sheets": 1225
   }
