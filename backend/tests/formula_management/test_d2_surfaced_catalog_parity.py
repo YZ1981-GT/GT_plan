@@ -30,6 +30,8 @@ import pytest
 
 from app.routers.wp_surfaced_d import D2_SHARED_SHEETS
 from tests.formula_management import meta_parity_skeleton as sk
+# 「无计算」登记在共享非测试模块里（D0 函证豁免守卫也读），本守卫只引用
+from tests.formula_management.subject_guard_registry import D2_NO_COMPUTATION
 
 REPO = Path(__file__).resolve().parents[3]
 SRC = REPO / "audit-platform/frontend/src"
@@ -70,12 +72,6 @@ HOST = "GtD2AccountsReceivable.vue"
 #: （D2-8 政策检查只用 useD2PolicyCheck，却因宿主 → useD2CrossSheet 被判「引用了共享计算」）。
 #: 「函数在用」判据仍含它们（页面确实经宿主拿 crossSheet 的数据），只有「无计算」证伪用它排除。
 CROSS_TABLE_CONTAINERS = frozenset({HOST, "composables/useD2CrossSheet.ts"})
-
-#: D2 无计算的表 → 理由（由 ``wp_surfaced_d.D2_NO_COMPUTATION_SHEETS`` 迁入，design C8 第 6 步；
-#: 判据 4 证伪：其页面闭包不得引用 D2 共享计算模块的导出函数）。D0 函证豁免守卫也读本表。
-D2_NO_COMPUTATION: dict[str, str] = {
-    "D2A": "审计程序表：只记录程序执行状态与结论",
-}
 
 _ENGINE = "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
 _ADJ = "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
@@ -282,6 +278,22 @@ def test_source_text_shows_no_identifier_outside_trailing_group():
     """公式中心「说明」列只把结尾的「（A、B）」挪进悬浮；句中的函数名审计员会直接看到。"""
     problems = sk.source_identifier_problems(_meta())
     assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("meta_id", _meta_ids())
+def test_symbol_lives_in_owner_module(meta_id):
+    """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import；同 D1 守卫）。``@owner`` 只能写一个模块名。"""
+    problems = sk.owner_problems(CFG, _meta_by_id()[meta_id], read=_read)
+    assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("owner", ["useD2Adjudication", "useD2Adjudication / useD2CrossSheet", "useD2PledgeCheck"])
+def test_owner_check_rejects_wrong_owner(owner):
+    """变异：d2-1.audited 的 owner 改成只 import 不调用的模块、两个模块并写、不调用该函数的别的表模块 ⇒ 判据报错。
+    （判据只查「symbol 在 owner 代码里」：useD2Detail 也调用 getAuditedAmount，所以写成它查不出，属判据边界。）"""
+    entry = _meta_by_id()["d2-1.audited"]
+    assert not sk.owner_problems(CFG, entry, read=_read)
+    assert sk.owner_problems(CFG, {**entry, "owner": owner}, read=_read), owner
 
 
 def test_ghost_functions_are_not_cited_anywhere_in_d2_meta():

@@ -204,6 +204,23 @@ describe('FormulaValueSourcePanel', () => {
     expect(cells).toEqual(['0.00', '—'])
   })
 
+  it('当前值按后端反查的单位显示：笔数 3 不显示成 3.00，取数明细仍按金额', async () => {
+    const key = 'wp:wp-1:D1-sampling-vouching-rows:_aggregate:checkedCount'
+    get.mockImplementation(async () => ({
+      domain: 'wp', key, label: 'D1-13 已核对笔数', value: 3, unit: 'count',
+      provenance: { value_state: 'auto', applied_attempt: { calculation_status: 'succeeded', inputs: [] } },
+      legacy: false, inputs_redacted: false, run: null,
+      upstream: [{ kind: 'WP_ROW', label: '抽凭行', value: 1200, domain: null, key: null, drillable: false, source_ref: null }],
+    }))
+    const w = mount(FormulaValueSourcePanel, {
+      props: { projectId: 'p1', year: 2025, target: { domain: 'wp', key } },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    expect(w.find('[data-testid="fvs-current-value"]').text()).toBe('3')
+    expect(w.findAll('.el-table__row').map((r) => r.findAll('td')[1].text())).toEqual(['1,200.00'])
+  })
+
   it('无权查看：显示中文提示', async () => {
     get.mockImplementation(async () => { throw { response: { status: 403 } } })
     const w = mount(FormulaValueSourcePanel, {

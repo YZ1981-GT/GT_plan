@@ -137,6 +137,15 @@ function normalizeRow(raw: any, segments: AgingSegment[]): DetailRow {
  * Q = O + P
  * T = Q + R + S
  */
+/**
+ * @formula H/O/Q/T 四列随录入即时重算
+ * @name 行内四列重算
+ * @category 计算
+ * @sheet D3-2
+ * @id d3-2.recalc-row
+ * @order 50
+ * @source 明细行公式重算（recalcRowFormulas）
+ */
 export function recalcRowFormulas(row: DetailRow): DetailRow {
   const H = calcPriorAudited(row.priorUnadjusted, row.priorAdjustment, row.priorReclass)
   const O = calcEndBalance(row.priorUnadjusted, row.credit, row.debit)

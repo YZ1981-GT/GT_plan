@@ -222,6 +222,7 @@ async def confirm_mapping(
     current_entity_hashes: dict[str, str] | None = None,
     source_rows_by_entity: dict[str, list[dict[str, Any]]] | None = None,
     legacy_hashes: list[str] | None = None,
+    agg_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """确认映射——校验 + 写规则 + 批量绑定。
 
@@ -293,6 +294,8 @@ async def confirm_mapping(
             source_structure_hash=source_structure_hash,
             version_number=existing.version_number + 1,
             mappings=mappings,
+            # 三档汇总选项：显式给了就写，没给沿用旧规则的（升版不清空已存的汇总设置）
+            agg_options=agg_options if agg_options is not None else existing.agg_options,
             confirmed_by=confirmed_by,
             confirmed_at=now,
             is_active=True,
@@ -318,6 +321,7 @@ async def confirm_mapping(
             source_structure_hash=source_structure_hash,
             version_number=1,
             mappings=mappings,
+            agg_options=agg_options,
             confirmed_by=confirmed_by,
             confirmed_at=now,
             is_active=True,
@@ -627,6 +631,7 @@ def _rule_to_dict(r: ConsolNoteMappingRule) -> dict[str, Any]:
         "source_structure_hash": r.source_structure_hash,
         "version_number": r.version_number,
         "mappings": r.mappings if isinstance(r.mappings, list) else [],
+        "agg_options": r.agg_options if isinstance(r.agg_options, dict) else None,
         "confirmed_by": str(r.confirmed_by) if r.confirmed_by else None,
         "confirmed_at": r.confirmed_at.isoformat() if r.confirmed_at else None,
         "is_active": r.is_active,

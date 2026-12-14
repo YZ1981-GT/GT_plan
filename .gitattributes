@@ -77,3 +77,9 @@ backend/data/guidance/contracts/**/*.json text eol=lf
 # core.autocrlf=true 的全新检出把 LF blob 转成 CRLF ⇒ `--check` 在 Windows 本机恒报漂移（exit 2）、
 # CI 的 Linux 上却是绿的 —— 与上面几条是同一个坑。index 里本就是 LF，不产生行尾 churn。
 backend/data/formula_meta/*.json text eol=lf
+# D3 页签解析对拍夹具恒 LF（spec d3-formula-center-onboarding-pilot 任务 2.3）：
+# 前端 vitest 生成器 writeFileSync 写 LF，后端重放按字节读；core.autocrlf=true 的全新检出把 LF 转 CRLF
+# 会让「夹具与生成结果逐条一致」的字节比较在 Windows 本机假红。同 formula_meta/*.json 先例。
+backend/tests/fixtures/d3_sheet_code_parity.json text eol=lf
+# D3 公式元数据值对拍夹具恒 LF（spec d3-formula-center-onboarding-pilot 任务 5.3）：同上先例。
+backend/tests/fixtures/formula_meta_value_parity_d3.json text eol=lf

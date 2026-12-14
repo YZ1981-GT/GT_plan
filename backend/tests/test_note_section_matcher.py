@@ -275,7 +275,7 @@ class TestEvidenceQuality:
     def test_evidence_cites_source_docx(self, pair: AliasPair) -> None:
         assert "docx" in pair.evidence, (
             f"别名 {pair.soe_title} 的 evidence 未引用源 docx —— "
-            "判据真源必须是 docs/模版/ 两份 docx"
+            "判据真源必须是 docs/report-templates/ 两份 docx"
         )
 
     @pytest.mark.parametrize("pair", SECTION_TITLE_ALIASES, ids=lambda p: p.soe_title)

@@ -7,13 +7,6 @@
     "verify": { "type": "noWorkpaperHost" }
   },
   {
-    "file": "components/workpaper/composables/useD1PledgeCheck.ts",
-    "kind": "no-ui",
-    "owner": "D1 质押检查（界面接线另行安排）",
-    "reason": "识别函数未接到界面（D1-12 表格没有 📎 列），接线时同步加小眼睛；识别地址与位置本 spec 已修",
-    "verify": { "type": "absent", "file": "components/workpaper/d1/D1TabPledgeCheck.vue", "text": "handleOcrUpload" }
-  },
-  {
     "file": "components/workpaper/GtCControlTest.vue",
     "kind": "by-design",
     "owner": "C 类控制测试",

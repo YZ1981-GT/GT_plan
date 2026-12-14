@@ -6,7 +6,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   confirmWorkbench, loadWorkbench, saveWorkbenchDraft, suggestRowMappings,
-  type WbDraftPayload, type WbScope, type WbTableMapping, type WorkbenchData,
+  type WbAggOption, type WbDraftPayload, type WbScope, type WbTableMapping, type WorkbenchData,
 } from '@/services/consolNoteWorkbenchApi'
 import {
   assignRows, buildLinks, clearRows, CrossTableError, ignoreRows, pendingRowCount, removeTableMapping,
@@ -33,6 +33,8 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
   const loading = ref(false)
   const saving = ref(false)
   const templateId = ref<string | null>(null)
+  /** 表粒度汇总选项（三档规则 spec 任务 3/4）：草稿载入回带、保存/确认原样带回；不撤销（改动即存） */
+  const aggOptions = ref<Record<string, WbAggOption>>({})
   const links = computed(() => buildLinks(state.value))
   const pending = computed(() => (data.value ? pendingRowCount(data.value, state.value) : 0))
 
@@ -50,6 +52,7 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
       state.value = fromDraft
         ? { tables: realTables(res.draft!.payload.table_mappings || []), rows: res.draft!.payload.row_mappings || [] }
         : { tables: realTables(res.table_mappings), rows: res.row_mappings }
+      aggOptions.value = { ...(res.draft?.payload.agg_options || {}) }
       undoStack.value = []
       dirty.value = false
     } catch (err) {
@@ -115,7 +118,17 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
   const clear = (refs: SourceRowRef[], sid: string) => guarded(() => clearRows(state.value, refs, sid))
 
   function payload(): WbDraftPayload {
-    return { table_mappings: state.value.tables, row_mappings: state.value.rows }
+    const base: WbDraftPayload = { table_mappings: state.value.tables, row_mappings: state.value.rows }
+    return Object.keys(aggOptions.value).length ? { ...base, agg_options: aggOptions.value } : base
+  }
+
+  /** 改某张合并表的汇总选项（任务 4 的设置弹层调用）；置 undefined 删除该表条目。 */
+  function setAggOption(consolSectionId: string, option: WbAggOption | undefined) {
+    const next = { ...aggOptions.value }
+    if (option) next[consolSectionId] = option
+    else delete next[consolSectionId]
+    aggOptions.value = next
+    dirty.value = true
   }
 
   /** 草稿 CAS：版本对不上（他人改过）给中文提示，不覆盖。 */
@@ -159,7 +172,7 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
   }
 
   return {
-    data, state, links, pending, dirty, loading, saving, templateId, scope,
+    data, state, links, pending, dirty, loading, saving, templateId, scope, aggOptions, setAggOption,
     canUndo: computed(() => undoStack.value.length > 0),
     load, undo, linkTable, unlinkTable, linkRows, ignore, clear, saveDraft, confirm, adoptImport, payload,
   }

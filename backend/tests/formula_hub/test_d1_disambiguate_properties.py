@@ -16,8 +16,8 @@ from app.services.formula_hub.d1_formula_instance import NoteKind, _disambiguate
 
 Impl = Callable[[Iterable[NoteKind]], tuple[NoteKind, ...]]
 
-# 前提：名称字母表不含「（第」。若原名本身形如「信用证（第 1 行）」，与另一组同名「信用证」消歧后的
-# 第 1 行撞名，性质②（两两不同）不成立；R9.2 未规定这种情况，属需求边界，本测试不覆盖。
+# 前提：名称字母表不含「（第」，序号恰为 1..M。原名本身形如「信用证（第 1 行）」时序号会跳号以保证两两不同，
+# 该边界见 test_d1_disambiguate_edge_cases.py。
 NAMES = ["信用证", "财务公司承兑汇票", "银行承兑汇票", "商业承兑汇票", "国内信用证", "A", "B票"]
 
 

@@ -478,6 +478,10 @@ export function useD1PledgeCheck(options: UseD1PledgeCheckOptions) {
         pledgePeriod: '',
         pledgeAgreement: '',
         indexRef: '',
+        // OCR 附件字段留空（备查簿导入无附件）
+        attachmentId: '',
+        attachmentName: '',
+        ocrStatus: 'none',
       }))
 
       return { rows: mappedRows, count: mappedRows.length }

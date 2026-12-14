@@ -132,6 +132,53 @@ def check_bindings(subject: str) -> Mapping[str, str]:
     return subject_bindings(subject).check_bindings
 
 
+def row_pattern_matches(pattern: str, row: str) -> bool:
+    """绑定的 row 形状是否匹配值来源键里的 row：``"_aggregate"`` 精确相等；``{k}`` 模板要求 ``{k}`` 处非空；
+    ``"*"`` / ``"{前缀}*"`` 同 :func:`row_matches`。"""
+    head, sep, tail = pattern.partition("{k}")
+    if sep:
+        return len(row) > len(head) + len(tail) and row.startswith(head) and row.endswith(tail)
+    if is_each_row(pattern):
+        return row_matches(pattern, row)
+    return pattern == row
+
+
+def split_wp_value_key(key: str) -> tuple[str, str, str] | None:
+    """``wp:{wp_id}:{item}:{row}:{field}`` → ``(item, row, field)``；不是这个形状（如只到条目）返回 None。"""
+    parts = key.split(":")
+    if len(parts) < 5 or parts[0] != "wp":
+        return None
+    return parts[2], ":".join(parts[3:-1]), parts[-1]
+
+
+#: 科目代号 → (登记对象, ``(条目, 字段)`` → 绑定)；登记对象换了（测试替换）就重建
+_UNIT_CACHE: dict[str, tuple[SubjectBindings, dict[tuple[str, str], tuple[Binding, ...]]]] = {}
+
+
+def unit_for_value_key(key: str) -> str | None:
+    """值来源键 → 显示单位（:attr:`Binding.unit`）：条目按 ``item_prefixes`` 找科目，再按 ``(条目, 字段)`` 与 row
+    形状找绑定（按登记顺序取第一条匹配）；没绑定 / 金额 / 键形状不对都返回 None。"""
+    parsed = split_wp_value_key(key)
+    if parsed is None:
+        return None
+    item, row, fld = parsed
+    subject = formula_subjects.subject_for_item(item)
+    if subject is None:
+        return None
+    sb = subject_bindings(subject)
+    hit = _UNIT_CACHE.get(subject)
+    if hit is None or hit[0] is not sb:
+        by_pair: dict[tuple[str, str], tuple[Binding, ...]] = {}
+        for b in sb.bindings:
+            by_pair[(b.item, b.field)] = (*by_pair.get((b.item, b.field), ()), b)
+        hit = (sb, by_pair)
+        _UNIT_CACHE[subject] = hit
+    for b in hit[1].get((item, fld), ()):
+        if row_pattern_matches(b.row, row):
+            return b.unit
+    return None
+
+
 def cross_subject_collisions(subjects_bindings: Mapping[str, Iterable[Binding]],
                              ) -> list[tuple[str, str, tuple[str, ...]]]:
     """不同科目登记了相同 ``(条目, 字段)`` 的全部交集项：``[(条目, 字段, (科目…))]``（按条目、字段排序）。"""

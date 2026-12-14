@@ -3,6 +3,7 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { nextTick } from 'vue'
 import FormulaManagerDialog from '@/components/formula/FormulaManagerDialog.vue'
+import { surfacedDescriptionTitle } from '@/components/formula/formulaSurfacedRowView'
 
 const { get, scopeLoad, scopeGetRows, acnrListSheets, addressState } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -251,7 +252,11 @@ describe('real FormulaManagerDialog page context', () => {
     expect(row.readonly).toBe(true)
     expect(row.row_name).toBe('试算平衡表数（期末）')
     expect(row.formula_source).toBe('公式推送')
-    expect(row.formula_description).toContain('由公式推送规则 E1.x 写入，在「公式推送」页改写')
+    // 2026-12-14：说明只写中文，规则编号移到说明列悬浮（原断言钉「由公式推送规则 E1.x 写入」）
+    expect(row.formula_description).toContain('由公式推送写入，在「公式推送」页改写')
+    expect(row.formula_description).not.toContain('E1.x')
+    expect(row.push_rule_id).toBe('E1.x')
+    expect(surfacedDescriptionTitle(row)).toContain('规则：E1.x')
     expect(row.formula_description).toContain('当前值 19,046,910.15')
     w.unmount()
   })

@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 
 from app.routers import consol_note_mapping_workbench, consol_note_workbench_templates
+from app.services import consol_note_workbench_generate as gen_svc
 from app.services import consol_note_workbench_template_service as tpl_svc
 from app.services import consol_note_workbench_service as wb_svc
 from app.services import consol_note_workbench_source as wb_src
@@ -26,6 +27,9 @@ PROJECT_ENDPOINTS = [
      "readonly", (wb_svc, "load_workbench", {"targets": []})),
     ("重算行建议", "post", f"/api/projects/{PID}/consol-note-workbench/row-presets",
      {"year": 2025, "consol_parent": "应收账款"}, "readonly", (wb_svc, "suggest_rows", [])),
+    ("按来源生成", "post", f"/api/projects/{PID}/consol-note-workbench/generate-target",
+     {"year": 2025, "consol_section_id": "五-1-1"}, "edit",
+     (gen_svc, "preview_generate", {"status": "ok"})),
     ("保存草稿", "put", f"/api/projects/{PID}/consol-note-workbench/draft",
      {"year": 2025, "consol_parent": "应收账款", "payload": {}}, "edit", (wb_svc, "save_draft", {"version": 1})),
     ("确认映射", "post", f"/api/projects/{PID}/consol-note-workbench/confirm",

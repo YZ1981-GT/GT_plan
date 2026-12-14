@@ -19,6 +19,7 @@ spec: .kiro/specs/d-cycle-four-table-extraction-formulas/
 from __future__ import annotations
 
 import asyncio
+import re
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -230,18 +231,21 @@ def test_get_surfaces_semantic_labels_p1_4(monkeypatch):
     resp = _run(router_mod.list_formulas(wp.id, project_id=None, sheet_uid=None, db=db, user=_user()))
     ext = resp["extraction"]
 
-    # Tier A：语义标注 trial_balance 审定核对标量（与 tb_balance 未审 seed 消歧）
+    # Tier A：语义标注试算表审定核对数（与四表库未审数消歧）。
+    # 文字直接显示在公式管理「说明」列，2026-12-14 起只写中文、不露表名（原断言钉 trial_balance / tb_balance 表名）
     tb = next(b for b in ext["tierA"] if b["anchor"] == "D6-1-tb-amount")
     assert "semantic" in tb and tb["semantic"]
-    assert "trial_balance" in tb["semantic"]
-    assert "审定" in tb["semantic"]
-    assert "tb_balance" in tb["semantic"]  # 明确对比未审 seed 口径
+    assert "试算表" in tb["semantic"] and "审定" in tb["semantic"]
+    assert "四表库未审" in tb["semantic"]  # 明确对比未审口径
+    assert not re.search(r"[A-Za-z_]", tb["semantic"])
 
-    # Tier B：语义标注四表库未审/明细来源（非审定数）
+    # Tier B：语义标注四表库未审/明细来源（非审定数），同样不露表名
     assert ext["tierB"], "D6 应有 Tier B 溯源"
     for b in ext["tierB"]:
         assert b.get("semantic")
         assert "非审定数" in b["semantic"]
+        assert not re.search(r"[A-Za-z_]", b["semantic"])
+    assert not re.search(r"tb_balance|tb_aux_balance|adjudication_prefill", ext["note"])
 
 
 # ---------------------------------------------------------------------------

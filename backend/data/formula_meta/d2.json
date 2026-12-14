@@ -14,7 +14,7 @@
       "template_ref": null,
       "expand": null,
       "symbol": "getAuditedAmount",
-      "owner": "useD2Adjudication",
+      "owner": "d2AdjudicationModel",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useD2FormulaEngine.ts"
     },
     {
@@ -62,7 +62,7 @@
       "template_ref": null,
       "expand": null,
       "symbol": "sumifAggregation",
-      "owner": "useD2Adjudication / useD2CrossSheet",
+      "owner": "useD2Adjudication",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useD2Adjudication.ts"
     },
     {

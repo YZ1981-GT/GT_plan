@@ -2,7 +2,10 @@
   自定义查询弹窗 — 全局多维度数据查询（统一入口）
 
   Tab 1 业务视图：树形指标 + 预设数据源 + 简单过滤 + 转置/复制/导出（全员可用）
-  Tab 2 高级构建器：表选择 + 字段勾选 + 多条件 + SQL 预览 + 导出（仅 admin/manager/partner）
+  Tab 2 高级构建器：表选择 + 字段勾选 + 多条件 + SQL 预览 + 导出
+    （准入判据只在后端 GET /api/query/access，见 useQueryBuilderAccess / builder_access.py；
+     前端不持有角色清单——历史文案「仅 admin/manager/partner」已过时，系统角色与
+     项目级项目经理都可放行，勿在注释或 UI 里重新写死角色）
 -->
 <template>
   <el-dialog

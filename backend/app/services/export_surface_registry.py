@@ -168,6 +168,13 @@ EXPORT_SURFACE_REGISTRY: dict[str, ExportSurfaceEntry] = {
         classification="template",
         description="导入模板下载",
     ),
+    "consol_note_workbench_export": ExportSurfaceEntry(
+        # spec consol-note-mapping-workbench R6：映射规则空模板 / 半成品（只有表名、行名与目标，不含金额）
+        path="/api/projects/{project_id}/consol-note-workbench/export",
+        method="GET",
+        classification="template",
+        description="合并附注明细对应规则模板导出（空模板 / 半成品）",
+    ),
     # ── non_amount: 无金额内容 ──
     "knowledge_doc_download": ExportSurfaceEntry(
         # 真实路由（现算）：参数名是 `doc_id` 不是 `document_id`

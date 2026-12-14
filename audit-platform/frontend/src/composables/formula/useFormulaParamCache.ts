@@ -88,8 +88,9 @@ export async function loadNoteSections(projectId: string, year?: number): Promis
 
   const promise = (async () => {
     try {
-      // year 未传时尝试用当前年份兜底（附注目录需要年度参数）
-      const y = year || new Date().getFullYear()
+      // year 未传时不取数（附注目录 API 必须要年度，猜今年可能取到错误数据）
+      if (!year) return []
+      const y = year
       const res = await api.get(`/api/disclosure-notes/${projectId}/${y}`)
       const notes = Array.isArray(res) ? res : (res?.items || res?.notes || [])
       const items: CandidateItem[] = notes

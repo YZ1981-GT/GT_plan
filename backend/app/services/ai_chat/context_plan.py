@@ -126,8 +126,17 @@ async def build_context_plan(
         requested_ids=requested_project_attachment_ids,
     )
 
+    # 注入内容总预算 = min(DOC_AI_TOKEN_BUDGET, AI_CHAT_MAX_CONTEXT_TOKENS)。
+    # 后者此前是只在 /config 端点回显的死配置（2026-12-14 接上执行）：用户调低它
+    # 即真实压缩宿主/mention/OCR/RAG 的注入量，消除「配置存在但不生效」的假象。
+    from app.core.config import settings as _chat_settings
+
+    _injection_budget = min(
+        int(getattr(builder, "token_budget", 8000) or 8000),
+        int(_chat_settings.AI_CHAT_MAX_CONTEXT_TOKENS),
+    )
     policy = ContextBudgetPolicy(
-        total_budget=int(getattr(builder, "token_budget", 8000) or 8000),
+        total_budget=_injection_budget,
         review_mode=review is not None,
     )
     allocation = policy.allocate()

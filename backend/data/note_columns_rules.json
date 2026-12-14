@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-08-07T11:47:07.009083+00:00",
-  "_source": "生成自 backend/scripts/diagnose/build_note_columns_rules.py；列真源 = docs/模版 两份附注模板 docx（note_table_headers_source_facts.json）",
+  "_source": "生成自 backend/scripts/diagnose/build_note_columns_rules.py；列真源 = docs/report-templates 两份附注模板 docx（note_table_headers_source_facts.json）",
   "_key": "rules 以 section_id 为键（section_number 不唯一）",
   "rules": {
     "listed": {

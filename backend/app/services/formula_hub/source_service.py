@@ -248,11 +248,20 @@ async def get_value_source(
     provenance, redacted, legacy = redact_final_provenance(raw, allowed_project_ids={project_id})
     company_of = await _company_map(db, project_id, year, provenance)
     return {
-        "domain": domain, "key": key, "label": label,
+        "domain": domain, "key": key, "label": label, "unit": _unit(domain, key),
         "value": None if value is None else (str(value) if not isinstance(value, (int, float, str)) else value),
         "provenance": provenance, "legacy": legacy or provenance is None, "inputs_redacted": redacted,
         "run": run, "upstream": upstream_nodes(provenance, company_of=company_of),
     }
+
+
+def _unit(domain: str, key: str) -> str | None:
+    """值的显示单位（None = 金额；ratio / bool / count）：只有底稿值按科目值绑定反查，其他域一律金额。"""
+    if domain != "wp":
+        return None
+    from app.services.formula_hub.formula_value_bindings import unit_for_value_key
+
+    return unit_for_value_key(key)
 
 
 def _rule_descriptions() -> dict[str, str]:
@@ -316,7 +325,8 @@ async def list_workpaper_sources(
         group = "同步到附注" if ":note-sync:" in row.value_key else "底稿表间关联"
         snapshot = (_attempt(row.provenance) or {}).get("definition_snapshot")
         items.append({"domain": "wp", "key": row.value_key, "label": _snapshot_label(row.provenance) or row.value_key,
-                      "value": row.value, "group": group, "updated_at": _iso(row.updated_at),
+                      "value": row.value, "unit": _unit("wp", row.value_key), "group": group,
+                      "updated_at": _iso(row.updated_at),
                       # 口径（「D2-2 各行期末审定账龄「1年以内」之和」「披露表手工覆盖」）：清单里直接看到每格怎么来的
                       "rule": snapshot.get("rule") if isinstance(snapshot, Mapping) else None})
     descriptions = _rule_descriptions()
@@ -326,6 +336,7 @@ async def list_workpaper_sources(
     ).order_by(FormulaPushState.domain.desc(), FormulaPushState.addr_id))).scalars().all()
     for st in states:
         items.append({"domain": "push", "key": st.addr_id, "label": _push_label(st.addr_id, st.rule_id, descriptions),
-                      "value": st.current_value, "group": "推送到附注" if st.domain == "note" else "推送到底稿",
+                      "value": st.current_value, "unit": None,
+                      "group": "推送到附注" if st.domain == "note" else "推送到底稿",
                       "updated_at": _iso(st.updated_at), "rule": f"推送规则 {st.rule_id}"})
     return {"wp_id": str(wp_id), "wp_code": wp_code, "items": items}

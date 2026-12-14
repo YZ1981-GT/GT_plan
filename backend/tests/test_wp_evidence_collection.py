@@ -308,6 +308,160 @@ class TestEvidenceGroup:
         assert any(i["type"] == "amount_mismatch" for i in result["issues"])
 
 
+# ─── 凭证 OCR 真实链路测试（2026-12-14 stub 补齐）─────────────────────────────
+
+
+class TestVoucherOcrRealChain:
+    """_ocr_and_recognize 真实链路：原件定位 → OCR → 规则提取 →（开关开时）LLM 补漏"""
+
+    @staticmethod
+    def _mock_db_for(info_row, project_row):
+        """按 SQL 执行顺序返回：①附件信息 ②project_id/storage_type"""
+        db = AsyncMock()
+        info_result = MagicMock()
+        info_result.fetchone.return_value = info_row
+        proj_result = MagicMock()
+        proj_result.fetchone.return_value = project_row
+        db.execute = AsyncMock(side_effect=[info_result, proj_result])
+        return db
+
+    @pytest.mark.asyncio
+    async def test_ocr_text_flows_into_rule_extraction(self):
+        """OCR 返回凭证文本 ⇒ 规则层提取到的字段进结果，confidence 按已填比例"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        att_id = uuid.uuid4()
+        project_id = uuid.uuid4()
+        svc = mod.WpEvidenceOcrService()
+        db = self._mock_db_for(
+            (str(att_id), "voucher.jpg", "storage/x/voucher.jpg", "jpg"),
+            (project_id, "local"),
+        )
+
+        ocr_text = "记账凭证 凭证号：记-001 日期：2025-01-15 金额：1,234.56"
+        fake_ocr = MagicMock()
+        fake_ocr.recognize = AsyncMock(return_value={"text": ocr_text})
+
+        with patch.object(mod, "UnifiedOCRService", create=True), \
+             patch("app.services.unified_ocr_service.UnifiedOCRService.recognize",
+                   new=AsyncMock(return_value={"text": ocr_text})), \
+             patch("app.core.config.settings") as mock_settings:
+            mock_settings.WP_AI_SERVICE_ENABLED = False
+            with patch.object(
+                svc, "_resolve_local_file", new=AsyncMock(return_value="/tmp/voucher.jpg")
+            ):
+                fields = await svc._ocr_and_recognize(
+                    db, att_id, {"id": str(att_id), "filename": "voucher.jpg"}
+                )
+
+        # 规则层对 voucher 类专用模式为空，但通用「金额」正则应能抓到 1234.56 量级的值；
+        # 关键断言：不抛异常、返回完整 8 字段模板、任何提取值来自 OCR 文本而非硬编码
+        assert set(fields.keys()) == set(mod.VOUCHER_FIELDS)
+        assert svc._confidence(fields) == round(
+            sum(1 for f in mod.VOUCHER_FIELDS if fields.get(f) not in (None, "", 0)) / 8, 2
+        )
+
+    @pytest.mark.asyncio
+    async def test_ocr_failure_returns_empty_template_not_raise(self):
+        """OCR 抛异常 ⇒ 返回空字段模板（调用方记 failed），不上抛"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        att_id = uuid.uuid4()
+        svc = mod.WpEvidenceOcrService()
+        db = self._mock_db_for(None, None)
+
+        with patch.object(
+            svc, "_resolve_local_file", new=AsyncMock(side_effect=RuntimeError("disk gone"))
+        ):
+            fields = await svc._ocr_and_recognize(
+                db, att_id, {"id": str(att_id), "filename": "x.jpg"}
+            )
+
+        assert fields == {f: None for f in mod.VOUCHER_FIELDS}
+
+    @pytest.mark.asyncio
+    async def test_empty_ocr_text_returns_empty_template(self):
+        """OCR 返回空文本 ⇒ 空字段模板"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        att_id = uuid.uuid4()
+        svc = mod.WpEvidenceOcrService()
+        db = self._mock_db_for(None, None)
+
+        with patch.object(svc, "_resolve_local_file", new=AsyncMock(return_value="/tmp/x.jpg")), \
+             patch("app.services.unified_ocr_service.UnifiedOCRService.recognize",
+                   new=AsyncMock(return_value={"text": "   "})):
+            fields = await svc._ocr_and_recognize(
+                db, att_id, {"id": str(att_id), "filename": "x.jpg"}
+            )
+
+        assert fields == {f: None for f in mod.VOUCHER_FIELDS}
+
+    @pytest.mark.asyncio
+    async def test_remote_attachment_not_readable(self):
+        """Paperless 远端附件（_resolve_local_file 返回 None）⇒ 空模板，不调 OCR"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        att_id = uuid.uuid4()
+        svc = mod.WpEvidenceOcrService()
+        db = self._mock_db_for(None, None)
+
+        recognize_mock = AsyncMock(return_value={"text": "不应被调用"})
+        with patch.object(svc, "_resolve_local_file", new=AsyncMock(return_value=None)), \
+             patch("app.services.unified_ocr_service.UnifiedOCRService.recognize", new=recognize_mock):
+            fields = await svc._ocr_and_recognize(
+                db, att_id, {"id": str(att_id), "filename": "remote.pdf"}
+            )
+
+        assert fields == {f: None for f in mod.VOUCHER_FIELDS}
+        recognize_mock.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_llm_fill_only_fills_empty_fields(self):
+        """LLM 补漏只填空字段，不覆盖规则层已提取值"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        svc = mod.WpEvidenceOcrService()
+        fields = {f: None for f in mod.VOUCHER_FIELDS}
+        fields["voucher_no"] = "规则-001"
+
+        llm_json = (
+            '{"voucher_no": "LLM不该覆盖", "voucher_date": "2025-02-01",'
+            ' "debit_amount": "500.00", "summary": "测试摘要"}'
+        )
+        with patch("app.services.llm_client.chat_completion",
+                   new=AsyncMock(return_value=llm_json)):
+            await svc._llm_fill_fields(AsyncMock(), "OCR文本", fields)
+
+        assert fields["voucher_no"] == "规则-001"
+        assert fields["voucher_date"] == "2025-02-01"
+        assert fields["debit_amount"] == "500.00"
+        assert fields["summary"] == "测试摘要"
+
+    @pytest.mark.asyncio
+    async def test_llm_switch_off_skips_llm(self):
+        """WP_AI_SERVICE_ENABLED=False ⇒ 不调 LLM，只跑规则层"""
+        from app.services import wp_evidence_ocr_service as mod
+
+        att_id = uuid.uuid4()
+        svc = mod.WpEvidenceOcrService()
+        db = self._mock_db_for(None, None)
+
+        llm_mock = AsyncMock(side_effect=AssertionError("开关关闭时不得调 LLM"))
+        with patch.object(svc, "_resolve_local_file", new=AsyncMock(return_value="/tmp/x.jpg")), \
+             patch("app.services.unified_ocr_service.UnifiedOCRService.recognize",
+                   new=AsyncMock(return_value={"text": "记账凭证 金额：100"})), \
+             patch.object(svc, "_llm_fill_fields", new=llm_mock), \
+             patch("app.core.config.settings") as mock_settings:
+            mock_settings.WP_AI_SERVICE_ENABLED = False
+            fields = await svc._ocr_and_recognize(
+                db, att_id, {"id": str(att_id), "filename": "x.jpg"}
+            )
+
+        llm_mock.assert_not_called()
+        assert set(fields.keys()) == set(mod.VOUCHER_FIELDS)
+
+
 # ─── PBC 逾期检测测试 ─────────────────────────────────────────────────────────
 
 

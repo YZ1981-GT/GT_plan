@@ -23,6 +23,7 @@ from app.models.attachment_models import Attachment, AttachmentWorkingPaper
 from app.models.base import Base
 from app.models.confirmation_models import Confirmation, ConfirmationAttachmentLink
 from app.models.core import Project, ProjectStatus, ProjectType, User
+from app.models.workpaper_models import WorkingPaper, WpIndex
 from app.models.wp_optimization_models import EvidenceLink
 from app.services.attachment_ocr_writeback import writeback_ocr_to_linked_attachment
 from app.services.attachment_service import AttachmentService
@@ -44,6 +45,8 @@ _CORE_TABLES = [
     Attachment.__table__,
     AttachmentWorkingPaper.__table__,
     EvidenceLink.__table__,
+    WorkingPaper.__table__,
+    WpIndex.__table__,
     Confirmation.__table__,
     ConfirmationAttachmentLink.__table__,
 ]

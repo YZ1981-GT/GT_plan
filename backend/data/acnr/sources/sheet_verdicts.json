@@ -73,10 +73,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "extra": "种子名出现在 J2-1/J2-3 渲染 schema 的 cross_refs.target_wp（数据流声明，不带本 sheet 的有效 cell）",
         "template_tabs": {
@@ -104,8 +104,8 @@
           "精算重新计算"
         ],
         "wp_index": {
-          "projects": 3,
-          "as_of": "2026-11-25"
+          "projects": 4,
+          "as_of": "2026-12-14"
         }
       }
     },
@@ -230,10 +230,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "extra": "渲染组件 M6-1.yaml 的 cross_refs.target_wp 含 损益联动验证（数据流声明，不带本 sheet 的有效 cell）",
         "template_tabs": {
@@ -260,8 +260,8 @@
           "损益联动验证"
         ],
         "wp_index": {
-          "projects": 3,
-          "as_of": "2026-11-25"
+          "projects": 4,
+          "as_of": "2026-12-14"
         }
       }
     },
@@ -614,10 +614,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -636,10 +636,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -658,10 +658,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -680,10 +680,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -702,10 +702,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -944,10 +944,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -966,10 +966,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -988,10 +988,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -1010,10 +1010,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,
@@ -1032,10 +1032,10 @@
           "has_tab": false
         },
         "project_files": {
-          "sheet_level_workpapers": 3,
-          "with_file": 3,
+          "sheet_level_workpapers": 4,
+          "with_file": 4,
           "parsed_data_null": true,
-          "as_of": "2026-11-25"
+          "as_of": "2026-12-14"
         },
         "static_refs": 0,
         "pg_formula_refs": 0,

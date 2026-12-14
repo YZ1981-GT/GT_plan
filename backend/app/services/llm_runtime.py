@@ -423,8 +423,23 @@ def _raise_for_status(
     message = f"模型提供商返回 HTTP {response.status_code}"
     if response.status_code >= 500:
         raise LLMRuntimeError("provider_error", message, kind="unavailable")
-    if response.status_code in {400, 422} and config is not None and config.reasoning_effort:
-        message += "（请求参数被拒绝；若该模型不支持思考强度，请改为「未指定」）"
+    if response.status_code in {400, 422}:
+        # 上游 400 的常见根因之一是超上下文窗口：转译成可行动的中文提示（kind=request
+        # 不转移 —— 换候选模型窗口未必更大，转移只会把同一错误再撞一遍）。
+        body_text = ""
+        try:
+            body_text = response.text[:2000]
+        except Exception:  # noqa: BLE001 — 读 body 失败不影响转译主逻辑
+            pass
+        low = body_text.lower()
+        if "maximum context length" in low or "context length exceeded" in low or "context_length_exceeded" in low:
+            raise LLMRuntimeError(
+                "context_length_exceeded",
+                "对话内容超出模型上下文窗口上限，请新开会话或减少附带的文档/知识后重试",
+                kind="request",
+            )
+        if config is not None and config.reasoning_effort:
+            message += "（请求参数被拒绝；若该模型不支持思考强度，请改为「未指定」）"
     raise LLMRuntimeError("provider_error", message)
 
 
@@ -543,257 +558,26 @@ async def chat_stream(
         raise await _transport_error(config, exc) from exc
 
 
-def embedding_signature(model_name: str, dimensions: int) -> str:
-    """向量模型签名「模型名@维度」：不同签名的向量不在同一空间，不能比较相似度。"""
-    return f"{model_name}@{int(dimensions)}"
-
-
-#: 指令感知向量模型（Qwen3-Embedding 系列及致同同源部署）。query 侧需带
-#: ``Instruct: {任务}\nQuery: {文本}`` 前缀，document 侧保持原文；其他模型不加前缀——
-#: 加了会偏离其训练分布，召回反而变差。
-INSTRUCTION_AWARE_EMBEDDING_MODELS = ("qwen3-embedding", "wemm-embedding")
-#: 指令感知重排模型（Qwen3-Reranker 系列）：``/rerank`` 接受 ``instruction`` 字段。
-INSTRUCTION_AWARE_RERANK_MODELS = ("qwen3-reranker",)
-
-
-def _matches_model_family(model_name: str, families: tuple[str, ...]) -> bool:
-    name = (model_name or "").strip().lower()
-    return any(name.startswith(family) for family in families)
-
-
-def supports_embedding_instruction(model_name: str) -> bool:
-    """该向量模型是否吃 ``Instruct: ...\nQuery: ...`` 前缀（Qwen3-Embedding 口径）。"""
-    return _matches_model_family(model_name, INSTRUCTION_AWARE_EMBEDDING_MODELS)
-
-
-def supports_rerank_instruction(model_name: str) -> bool:
-    """该重排模型是否吃 ``instruction`` 字段（Qwen3-Reranker 口径）。"""
-    return _matches_model_family(model_name, INSTRUCTION_AWARE_RERANK_MODELS)
-
-
-def embedding_input_text(model_name: str, text: str, instruction: str | None) -> str:
-    """query 侧输入文本：指令感知模型加 ``Instruct: ...\\nQuery: ...``，其余原样返回。
-
-    document 侧（建索引）**不得**加前缀——Qwen3-Embedding 只在 query 侧吃指令。
-    """
-    if not instruction or not supports_embedding_instruction(model_name):
-        return text
-    return f"Instruct: {instruction}\nQuery: {text}"
-
-
-#: 单次 ``/embeddings`` 请求的最大条数：网关与 4B 模型对 batch 有上限，过大直接 400。
-#: 逐条调用是 O(N) 次往返（实测 ~900ms/次），全量重建索引要小时级；批量后降到 N/32。
-EMBEDDING_BATCH_SIZE = 32
-
-
-def _parse_embedding_rows(
-    body: object, expected: int, dimensions: int | None
-) -> list[list[float]]:
-    """解析 ``/embeddings`` 响应，按 ``index`` 重排成输入顺序。
-
-    OpenAI 兼容实现不保证响应顺序与输入一致；缺条按输出错误报出（少一条就会让分块与
-    向量错位）。维度不符按配置错误报出，不静默截断——写库会进错空间或被 ``vector(1024)`` 拒收。
-    """
-    rows = body.get("data", []) if isinstance(body, dict) else []
-    ordered: list[list[float] | None] = [None] * expected
-    for position, row in enumerate(rows if isinstance(rows, list) else []):
-        if not isinstance(row, dict):
-            continue
-        index = row.get("index", position)
-        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < expected:
-            continue
-        vector = row.get("embedding")
-        if not isinstance(vector, list) or not vector:
-            continue
-        if dimensions and len(vector) != int(dimensions):
-            raise LLMRuntimeError(
-                "embedding_dimension_mismatch",
-                f"向量维度 {len(vector)} 与配置的 {dimensions} 不一致（网关可能不支持 dimensions 参数）",
-                kind="config",
-            )
-        ordered[index] = vector
-    missing = sum(1 for item in ordered if item is None)
-    if missing:
-        raise LLMRuntimeError("empty_response", f"Embedding 未返回全部向量（缺 {missing} 条）", kind="output")
-    return [item for item in ordered if item is not None]
-
-
-async def _post_embeddings(
-    config: ResolvedLLMConfig, payload: dict[str, object], timeout: float
-) -> object:
-    """POST ``/embeddings`` 并返回响应体；传输错误统一转成 ``LLMRuntimeError``。"""
-    try:
-        async with await build_runtime_client(config, timeout=timeout, connect_timeout=5.0) as client:
-            response = await client.post("embeddings", json=payload)
-            _raise_for_status(response, config)
-            return _json_body(response)
-    except LLMRuntimeError:
-        raise
-    except (httpx.HTTPError, LLMEndpointPolicyError) as exc:
-        raise await _transport_error(config, exc, subject="Embedding ") from exc
-
-
-async def embedding(
-    config: ResolvedLLMConfig,
-    text: str,
-    *,
-    instruction: str | None = None,
-    timeout: float = 30.0,
-) -> list[float]:
-    """``instruction`` 只对指令感知模型生效（见 :func:`embedding_input_text`）。"""
-    payload: dict[str, object] = {
-        "model": config.model_name,
-        "input": embedding_input_text(config.model_name, text, instruction),
-    }
-    if config.embedding_dimensions:
-        payload["dimensions"] = int(config.embedding_dimensions)
-    body = await _post_embeddings(config, payload, timeout)
-    return _parse_embedding_rows(body, 1, config.embedding_dimensions)[0]
-
-
-async def embedding_batch(
-    config: ResolvedLLMConfig,
-    texts: list[str],
-    *,
-    instruction: str | None = None,
-    timeout: float = 120.0,
-) -> list[list[float]]:
-    """批量向量化：按 ``EMBEDDING_BATCH_SIZE`` 分批发 ``/embeddings``，按输入顺序返回。"""
-    if not texts:
-        return []
-    vectors: list[list[float]] = []
-    for start in range(0, len(texts), EMBEDDING_BATCH_SIZE):
-        batch = texts[start:start + EMBEDDING_BATCH_SIZE]
-        payload: dict[str, object] = {
-            "model": config.model_name,
-            "input": [embedding_input_text(config.model_name, text, instruction) for text in batch],
-        }
-        if config.embedding_dimensions:
-            payload["dimensions"] = int(config.embedding_dimensions)
-        body = await _post_embeddings(config, payload, timeout)
-        vectors.extend(_parse_embedding_rows(body, len(batch), config.embedding_dimensions))
-    return vectors
-
-
-@dataclass(frozen=True)
-class RerankScore:
-    """重排结果：``index`` 指向请求里的第几篇文档，``score`` 为相关度（越大越相关）。"""
-
-    index: int
-    score: float
-
-
-def _parse_rerank_results(body: object, document_count: int) -> list[RerankScore]:
-    """解析 Cohere / Jina 形态 ``{"results": [{"index", "relevance_score"}]}``（兼容 ``score`` 键）。"""
-    results = body.get("results") if isinstance(body, dict) else None
-    if not isinstance(results, list):
-        raise LLMRuntimeError(
-            "invalid_response", "重排接口返回缺少 results，不是兼容的 rerank 格式", kind="config"
-        )
-    scores: list[RerankScore] = []
-    seen: set[int] = set()
-    for item in results:
-        if not isinstance(item, dict):
-            continue
-        index = item.get("index")
-        raw = item.get("relevance_score", item.get("score"))
-        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < document_count:
-            continue
-        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or raw != raw:
-            continue
-        if index in seen:
-            continue
-        seen.add(index)
-        scores.append(RerankScore(index, float(raw)))
-    if document_count and not scores:
-        raise LLMRuntimeError("empty_response", "重排接口未返回有效分数", kind="output")
-    return sorted(scores, key=lambda s: s.score, reverse=True)
-
-
-async def rerank(
-    config: ResolvedLLMConfig,
-    query: str,
-    documents: list[str],
-    *,
-    top_n: int | None = None,
-    instruction: str | None = None,
-    timeout: float = 30.0,
-) -> list[RerankScore]:
-    """POST ``{base}/rerank``（vLLM / LiteLLM 网关的 Cohere 兼容接口）；按分数从高到低返回。
-
-    ``instruction`` 只对指令感知重排模型下发（Qwen3-Reranker 的 retrieval 指令）；
-    其余模型不下发——Cohere 兼容网关对未知字段可能直接 400。
-    """
-    if not documents:
-        return []
-    payload: dict[str, object] = {"model": config.model_name, "query": query, "documents": documents}
-    if top_n:
-        payload["top_n"] = int(top_n)
-    if instruction and supports_rerank_instruction(config.model_name):
-        payload["instruction"] = instruction
-    try:
-        async with await build_runtime_client(config, timeout=timeout, connect_timeout=5.0) as client:
-            response = await client.post("rerank", json=payload)
-            _raise_for_status(response, config)
-            body = _json_body(response)
-    except LLMRuntimeError:
-        raise
-    except (httpx.HTTPError, LLMEndpointPolicyError) as exc:
-        raise await _transport_error(config, exc, subject="重排 ") from exc
-    return _parse_rerank_results(body, len(documents))
-
-
-# 连接测试的输出预算：只为证明协议可用，不追求完整答复。
-_PROBE_MAX_TOKENS = 16
-
-
-async def _probe_chat_completion(config: ResolvedLLMConfig) -> None:
-    """连接测试：与生产同一 transport / 鉴权 / payload（含思考强度），只验证协议可用。
-
-    推理模型在小 max_tokens 下会把预算全部用于思考，返回 content=null +
-    finish_reason=length（本机 vLLM Qwen3.5 实测 max_tokens=1 与 16 均如此）。这已证明
-    端点、凭证、模型名与参数都被接受；按生产 `chat_sync` 的「必须有正文」判据测试，
-    推理模型会永远激活失败。
-    """
-    payload = build_chat_payload(
-        config, [{"role": "user", "content": "hi"}],
-        temperature=0.0, max_tokens=_PROBE_MAX_TOKENS, stream=False,
-    )
-    try:
-        async with await build_runtime_client(config, timeout=15.0) as client:
-            response = await client.post("chat/completions", json=payload)
-            _raise_for_status(response, config)
-            data = _json_body(response)
-    except LLMRuntimeError:
-        raise
-    except (httpx.HTTPError, LLMEndpointPolicyError) as exc:
-        raise await _transport_error(config, exc) from exc
-    choices = data.get("choices") if isinstance(data, dict) else None
-    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-        raise LLMRuntimeError(
-            "invalid_response", "模型响应缺少 choices，不是 OpenAI 兼容格式", kind="config"
-        )
-
-
-async def test_runtime_config(config: ResolvedLLMConfig) -> None:
-    """用生产同路径验证配置，不改变启用状态。"""
-    if config.model_type == AIModelType.chat:
-        await _probe_chat_completion(config)
-    elif config.model_type == AIModelType.embedding:
-        await embedding(config, "test", timeout=15.0)
-    elif config.model_type == AIModelType.rerank:
-        await rerank(config, "test", ["test"], timeout=15.0)
-    else:
-        raise LLMRuntimeError(
-            "unsupported_model_type", "该模型类型不走 LLM HTTP 测试", kind="config"
-        )
-
-
-async def probe_runtime_config(config: ResolvedLLMConfig) -> bool:
-    """低成本健康探针；不返回上游正文。"""
-    try:
-        async with await build_runtime_client(config, timeout=5.0, connect_timeout=3.0) as client:
-            response = await client.get("models")
-            return response.status_code == 200
-    except Exception:
-        return False
+# ---------------------------------------------------------------------------
+# 向量 / 重排 / 连接测试（实现抽至 llm_runtime_embedding，此处 re-import 保持调用方兼容）
+# ---------------------------------------------------------------------------
+from app.services.llm_runtime_embedding import (  # noqa: E402,F401 — 兼容 re-export
+    EMBEDDING_BATCH_SIZE,
+    INSTRUCTION_AWARE_EMBEDDING_MODELS,
+    INSTRUCTION_AWARE_RERANK_MODELS,
+    RerankScore,
+    embedding,
+    embedding_batch,
+    embedding_input_text,
+    embedding_signature,
+    probe_runtime_config,
+    rerank,
+    supports_embedding_instruction,
+    supports_rerank_instruction,
+    test_runtime_config,
+    _matches_model_family,
+    _parse_embedding_rows,
+    _parse_rerank_results,
+    _post_embeddings,
+    _probe_chat_completion,
+)

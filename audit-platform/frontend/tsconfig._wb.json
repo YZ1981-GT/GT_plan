@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/env.d.ts",
+    "src/**/*.d.ts",
+    "src/components/consolidation/workbench/**/*.ts",
+    "src/components/consolidation/workbench/**/*.vue",
+    "src/services/consolNoteWorkbenchApi.ts",
+    "src/components/consolidation/ConsolNoteTab.vue"
+  ]
+}

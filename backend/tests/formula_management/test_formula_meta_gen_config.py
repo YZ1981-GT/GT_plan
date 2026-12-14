@@ -116,3 +116,22 @@ def test_d2_config_scans_its_label_map_and_checks_clean(capsys):
     assert not any(k.endswith(D1.sheet_labels_file) for k in sources), "D2 不应扫到 D1 标签表"
     assert core.main(["--subject", "D2", "--check"]) == 0
     assert "D2 公式元数据与前端标签一致" in capsys.readouterr().out
+
+
+def test_d3_config_scans_its_label_map_and_checks_clean(capsys):
+    """任务 2.2：D3 配置五条 scan_globs（design C2），扫描范围含 d3SheetLabels.ts 且不含 D1 / D2 标签表；--check 通过。"""
+    d3 = core.CONFIGS["D3"]
+    assert (d3.sheet_map_name, d3.expands, d3.output.name) == ("D3_SHEET_LABEL_MAP", (), "d3.json")
+    assert len(d3.scan_globs) == 5
+    sources = core.collect_sources(d3)
+    labels_rel = "audit-platform/frontend/src/" + d3.sheet_labels_file
+    assert labels_rel in sources, "D3 scan_globs 未覆盖页签标签表"
+    sheets = core.parse_known_sheets(sources[labels_rel], d3.sheet_map_name)
+    # 任务 2.1 删主入口键后：10 键，无 "D3"
+    assert "D3" not in sheets and sheets[0] == "D3A" and sheets[-2:] == ["附注上市", "附注国企"] and len(sheets) == 10
+    assert not any(k.endswith(D1.sheet_labels_file) or k.endswith("d2SheetLabels.ts") for k in sources), "D3 不应扫到 D1 / D2 标签表"
+    # 宿主与 d3/ 目录下的 vue 在范围内
+    assert "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue" in sources
+    assert any(k.endswith("d3/D3TabDetail.vue") for k in sources)
+    assert core.main(["--subject", "D3", "--check"]) == 0
+    assert "D3 公式元数据与前端标签一致" in capsys.readouterr().out

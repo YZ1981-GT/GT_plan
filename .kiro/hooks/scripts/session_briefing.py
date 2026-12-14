@@ -68,7 +68,13 @@ def main():
 
 
 if __name__ == "__main__":
-    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    # stdout 以 UTF-8 重绑：Kiro 捕获管道按 UTF-8 解码，Windows 管道下
+    # Python 默认用本地代码页(GBK/cp936)写中文 ⇒ 乱码。环境变量须在解释器
+    # 启动前设置才生效，事后 setdefault 是死代码，故改用 reconfigure。
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     try:
         sys.exit(main())
     except Exception:

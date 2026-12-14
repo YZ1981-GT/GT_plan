@@ -117,6 +117,15 @@ export const D3_VOUCHER_CHECK_ITEMS = [
  *
  * anomalyRate = 非空 isAbnormal 行数 / 总行数 × 100
  */
+/**
+ * @formula 异常笔数 ÷ 已检查笔数 × 100%
+ * @name 异常率
+ * @category 计算
+ * @sheet D3-7
+ * @id d3-7.anomaly-rate
+ * @order 10
+ * @source 凭证检查异常率（computeAnomalyRate、calcAnomalyRate）
+ */
 export function computeAnomalyRate(rows: { isAbnormal: string }[]): number {
   if (rows.length === 0) return 0
   const anomalyCount = rows.filter(r => r.isAbnormal !== '' && r.isAbnormal !== null && r.isAbnormal !== undefined).length
@@ -127,6 +136,15 @@ export function computeAnomalyRate(rows: { isAbnormal: string }[]): number {
  * 判断是否应标记跨期疑点（纯函数，方便 PBT 测试）
  *
  * 当凭证日期早于收入确认日期时，返回 true。
+ */
+/**
+ * @formula 凭证日期早于收入确认日 → 自动标「跨期疑点」
+ * @name 跨期疑点判定
+ * @category logic_check
+ * @sheet D3-7
+ * @id d3-7.cross-period
+ * @order 20
+ * @source 凭证检查跨期判定（shouldMarkCrossPeriod）
  */
 export function shouldMarkCrossPeriod(voucherDate: Date, revenueDate: Date): boolean {
   return voucherDate < revenueDate
@@ -142,6 +160,15 @@ export const CROSS_PERIOD_ANOMALY = '跨期疑点'
  * 空 isAbnormal（''/null/undefined）不计入异常。
  *
  * Requirements: 11.1, 11.2, 11.3, 11.4
+ */
+/**
+ * @formula 异常总笔数 / 跨期疑点笔数 / 按类型分组计数
+ * @name 异常汇总计数
+ * @category 计算
+ * @sheet D3-7
+ * @id d3-7.anomaly-summary
+ * @order 40
+ * @source 两区块合并的异常汇总（summarizeAnomalies）
  */
 export function summarizeAnomalies(rows: { isAbnormal: string }[]): {
   total: number
@@ -187,6 +214,15 @@ export interface VoucherCoverageFeedback {
  *
  * @param rows 已检查行（两区块合并）
  * @param targetSampleSize 抽样参数中的目标样本量
+ */
+/**
+ * @formula 已检查笔数 ÷ 目标样本量 → 覆盖率与代表性反馈
+ * @name 检查覆盖率反馈
+ * @category 计算
+ * @sheet D3-7
+ * @id d3-7.coverage-feedback
+ * @order 50
+ * @source 覆盖率/代表性反馈（computeCoverageFeedback）
  */
 export function computeCoverageFeedback(
   rows: VoucherCheckRow[],

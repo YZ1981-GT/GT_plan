@@ -49,7 +49,7 @@
     "backend/app/services/note_conversion_service.py": 738,
     "backend/app/services/ledger_import/pipeline.py": 737,
     "backend/app/services/linkage_service.py": 733,
-    "backend/app/services/ocr_service_v2.py": 728,
+    "backend/app/services/ocr_service_v2.py": 774,
     "backend/app/services/cfs_worksheet_engine.py": 724,
     "backend/app/services/ledger_import_application_service.py": 712,
     "backend/app/services/wp_audit_sheet_extract.py": 709,

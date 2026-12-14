@@ -4,7 +4,7 @@
 
 设计要点（改动前先读）:
 
-- **判据真源是 ``docs/模版/`` 两份源 docx，不是模板 JSON**（后者是 md 重建产物）。docx 解析一律
+- **判据真源是 ``docs/report-templates/`` 两份源 docx，不是模板 JSON**（后者是 md 重建产物）。docx 解析一律
   复用 Task 1 的只读提取器 ``backend/scripts/diagnose/extract_parent_company_chapter_facts.py``，
   **不在本文件重抄 python-docx 逻辑**（两份解析会漂移）。
 - **源 docx 缺失必须打红，不得 skip**（Requirements 1.2）。fixture 捕获 ``SourceDocxMissingError``

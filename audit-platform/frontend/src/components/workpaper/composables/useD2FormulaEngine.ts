@@ -36,7 +36,7 @@ export function parseNum(val: unknown): number {
  * @id d2-1.audited
  * @order 10
  * @source 各分类行审定金额（getAuditedAmount）
- * @owner useD2Adjudication
+ * @owner d2AdjudicationModel
  *
  * @formula 期初未审 + 期初 AJE + 期初 RJE
  * @name 期初审定

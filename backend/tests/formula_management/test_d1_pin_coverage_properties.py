@@ -34,7 +34,7 @@ guard = _load_guard()
 # 小字母表，让 pinned / 豁免键与候选频繁撞上
 _IDS = st.sampled_from(["a", "b", "c", "d", "e"])
 _CATEGORIES = st.sampled_from(["计算", "logic_check", "取数"])
-_WITH_OP = ["A+B", "A−B", "A÷B", "Σ明细", "IF(A>0,A,0)", "MAX(A,B)", "A×0.05", "差异≠0"]
+_WITH_OP = ["A+B", "A−B", "A÷B", "Σ明细", "IF(A>0,A,0)", "MAX(A,B)", "A×0.05", "差异≠0", "甲→乙", "甲 ⇒ 乙"]
 _WITHOUT_OP = ["取自 D1-2", "TB 期末余额", "", "附注主表"]
 _FORMULAS = st.sampled_from(_WITH_OP + _WITHOUT_OP)
 

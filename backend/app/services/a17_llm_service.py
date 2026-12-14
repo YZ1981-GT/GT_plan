@@ -282,10 +282,14 @@ class A17LlmService:
         if cross_chapter_ctx:
             user_prompt += f"\n\n## 其他章节上下文（供参考，确保一致性）\n{cross_chapter_ctx}"
 
-        # mode=polish: 追加当前内容 + 润色指令
+        # mode=polish: 追加当前内容 + 润色指令（与跨章上下文同量级的 4000 字符截断，
+        # 防超长章节把 prompt 撑爆——2026-12-14 上下文预算盘点发现的未截断注入点）
         if mode == "polish" and current_content:
+            polished_content = current_content.strip()
+            if len(polished_content) > 4000:
+                polished_content = polished_content[:4000] + "\n…（内容过长已截断）"
             user_prompt += (
-                f"\n\n## 当前章节已有内容（请在此基础上润色改进）\n{current_content.strip()}"
+                f"\n\n## 当前章节已有内容（请在此基础上润色改进）\n{polished_content}"
                 "\n\n## 润色要求\n"
                 "请保留原有结构和核心判断，优化文字表述、改善逻辑连贯性、"
                 "确保与其他章节结论一致、补充遗漏要点。不要从头重写。"

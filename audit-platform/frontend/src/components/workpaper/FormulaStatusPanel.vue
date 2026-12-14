@@ -506,7 +506,7 @@ defineExpose({ loadFormulas })
             </div>
             <div class="formula-detail">{{ b.expression || '（已禁用，不自动填充）' }}</div>
             <div v-if="b.semantic" class="formula-semantic">🔖 {{ b.semantic }}</div>
-            <div v-if="b.readonly" class="formula-desc" data-testid="tier-a-push-owned">由公式推送规则 {{ b.push_rule_id }} 写入，在「公式推送」页改写</div>
+            <div v-if="b.readonly" class="formula-desc" data-testid="tier-a-push-owned" :title="b.push_rule_id ? `规则：${b.push_rule_id}` : undefined">由公式推送写入，在「公式推送」页改写</div>
             <div v-else-if="b.description" class="formula-desc">{{ b.description }}</div>
             <div class="formula-value">当前值：{{ displayValue(b.value) }}</div>
             <div v-if="canEdit && !b.readonly" class="formula-actions">

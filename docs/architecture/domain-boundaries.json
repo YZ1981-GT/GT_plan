@@ -143,6 +143,7 @@
         "backend/app/routers/wp_render_*",
         "backend/app/routers/wp_classification*",
         "backend/app/services/wp_render*",
+        "backend/app/services/d_cycle_extraction/tier_a_seed.py",
         "backend/app/services/component_capability*",
         "backend/app/schemas/render_config*",
         "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue",

@@ -200,7 +200,7 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    * @id d2-1.sumif-from-d2-2
    * @order 40
    * @source 按单项计提/账龄组合/客户类型组合聚合明细各值列（sumif / sumifAggregation）
-   * @owner useD2Adjudication / useD2CrossSheet
+   * @owner useD2Adjudication
    */
   const sumifAggregation = computed(() => {
     const rows = detailRows.value

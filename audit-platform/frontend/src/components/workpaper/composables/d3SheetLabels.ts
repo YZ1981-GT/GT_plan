@@ -22,7 +22,6 @@ export interface D3IndexRowDef {
 
 export const D3_SHEET_LABEL_MAP: Record<string, string> = {
 
-  D3: 'D3',
 
   D3A: '预收账款实质性程序表D3A',
 

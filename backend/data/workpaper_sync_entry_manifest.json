@@ -1,5 +1,5 @@
 {
-  "adjudication_source_digest": "29df3df1db419ce7504174e170700fda72ac983840066ff65f034dc742c66896",
+  "adjudication_source_digest": "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a",
   "entries": [
     {
       "adapter_id": null,
@@ -1485,9 +1485,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 560,
+            "endLine": 562,
             "startColumn": 9,
-            "startLine": 560
+            "startLine": 562
           },
           "templateNodeOrdinal": 109,
           "wpExpression": null
@@ -1740,9 +1740,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 496,
+            "endLine": 473,
             "startColumn": 9,
-            "startLine": 496
+            "startLine": 473
           },
           "templateNodeOrdinal": 69,
           "wpExpression": null
@@ -3153,9 +3153,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 310,
+            "endLine": 317,
             "startColumn": 9,
-            "startLine": 310
+            "startLine": 317
           },
           "templateNodeOrdinal": 32,
           "wpExpression": null
@@ -3539,9 +3539,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 112,
-            "endLine": 784,
+            "endLine": 806,
             "startColumn": 9,
-            "startLine": 784
+            "startLine": 806
           },
           "templateNodeOrdinal": 171,
           "wpExpression": null
@@ -10901,17 +10901,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_8e844582d8ff9a0c62a2",
+          "mountId": "mount_693a7b313a2d8fa66db1",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"props.sheetName || ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 436,
+            "endLine": 450,
             "startColumn": 9,
-            "startLine": 428
+            "startLine": 442
           },
-          "templateNodeOrdinal": 35,
+          "templateNodeOrdinal": 40,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -11110,17 +11110,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_7f777dc552f3ffe0033f",
+          "mountId": "mount_0f5b15fcfc9e006adad6",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"props.sheetName || ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 224,
+            "endLine": 238,
             "startColumn": 7,
-            "startLine": 216
+            "startLine": 230
           },
-          "templateNodeOrdinal": 36,
+          "templateNodeOrdinal": 40,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -11181,7 +11181,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue#L216",
+          "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue#L230",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -11410,17 +11410,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_99817df4dbd2a3a62480",
+          "mountId": "mount_b9753b29305e89a97b97",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"ooSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 34,
+            "endLine": 43,
             "startColumn": 7,
-            "startLine": 26
+            "startLine": 35
           },
-          "templateNodeOrdinal": 11,
+          "templateNodeOrdinal": 13,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -11457,18 +11457,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_4902de11e05cf270056d",
+          "mountId": "mount_25bf33830ebf0240d730",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 22,
+            "endLine": 31,
             "startColumn": 9,
-            "startLine": 18
+            "startLine": 27
           },
-          "templateNodeOrdinal": 10,
+          "templateNodeOrdinal": 12,
           "wpExpression": null
         }
       ],
@@ -11481,7 +11481,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue#L26",
+          "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue#L35",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -11611,17 +11611,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_1b6e40be46761a04cb99",
+          "mountId": "mount_a37a0e6286ed16207c7e",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"ooSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 43,
+            "endLine": 52,
             "startColumn": 7,
-            "startLine": 35
+            "startLine": 44
           },
-          "templateNodeOrdinal": 12,
+          "templateNodeOrdinal": 14,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -11658,18 +11658,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_2ea80ccc8fa902377069",
+          "mountId": "mount_607fc973a947aa0ad856",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 29,
+            "endLine": 38,
             "startColumn": 9,
-            "startLine": 25
+            "startLine": 34
           },
-          "templateNodeOrdinal": 11,
+          "templateNodeOrdinal": 13,
           "wpExpression": null
         }
       ],
@@ -11682,7 +11682,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue#L35",
+          "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue#L44",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -11824,17 +11824,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_12777fd1d4d5ee40b2ec",
+          "mountId": "mount_51ccaf23600222c69b41",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"ooSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 34,
+            "endLine": 36,
             "startColumn": 7,
-            "startLine": 26
+            "startLine": 28
           },
-          "templateNodeOrdinal": 11,
+          "templateNodeOrdinal": 12,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -11871,18 +11871,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_c1f370707cfa282bc24e",
+          "mountId": "mount_9a8ceace84d050b7548e",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 22,
+            "endLine": 24,
             "startColumn": 9,
-            "startLine": 18
+            "startLine": 20
           },
-          "templateNodeOrdinal": 10,
+          "templateNodeOrdinal": 11,
           "wpExpression": null
         }
       ],
@@ -11895,7 +11895,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue#L26",
+          "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue#L28",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -12037,17 +12037,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_dcbeeac1d2edfc8de579",
+          "mountId": "mount_c022fdfa56bec2a57c24",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"ooSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 34,
+            "endLine": 36,
             "startColumn": 7,
-            "startLine": 26
+            "startLine": 28
           },
-          "templateNodeOrdinal": 11,
+          "templateNodeOrdinal": 12,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -12084,18 +12084,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_7ab1417413bbd640c9fc",
+          "mountId": "mount_b737ae6b7a5b9edeac66",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 22,
+            "endLine": 24,
             "startColumn": 9,
-            "startLine": 18
+            "startLine": 20
           },
-          "templateNodeOrdinal": 10,
+          "templateNodeOrdinal": 11,
           "wpExpression": null
         }
       ],
@@ -12108,7 +12108,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue#L26",
+          "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue#L28",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -12250,17 +12250,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_54f978e9ab132cec872f",
+          "mountId": "mount_649f99f53bc6337116b4",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"ooSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 34,
+            "endLine": 35,
             "startColumn": 7,
-            "startLine": 26
+            "startLine": 27
           },
-          "templateNodeOrdinal": 11,
+          "templateNodeOrdinal": 12,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -12297,18 +12297,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_47cbbc50533322325bab",
+          "mountId": "mount_8da29f4c112d39b7c68e",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 22,
+            "endLine": 23,
             "startColumn": 9,
-            "startLine": 18
+            "startLine": 19
           },
-          "templateNodeOrdinal": 10,
+          "templateNodeOrdinal": 11,
           "wpExpression": null
         }
       ],
@@ -12321,7 +12321,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue#L26",
+          "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue#L27",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
         ]
@@ -12736,9 +12736,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 188,
+            "endLine": 189,
             "startColumn": 9,
-            "startLine": 181
+            "startLine": 182
           },
           "templateNodeOrdinal": 27,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -12801,7 +12801,7 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L181",
+          "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L182",
           "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "backend/app/routers/wp_onlyoffice_router.py#L807"
@@ -36765,11 +36765,11 @@
       }
     }
   ],
-  "manifest_digest": "cdcd59c86b15757bd5dac73f69d00a357ef689dc2603bf00ac1ef41ed4c82370",
-  "overlay_digest": "0c661d45eedf9bcb140503a26471cad32a5407c661d33e169052227ac7d5358f",
-  "profile_source_digest": "151049a931b599ff48f42ee58231a1aa3e117e21c7a50258669487e456d48e57",
+  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
+  "overlay_digest": "fb6e9afd46a0e8e73ec13cd94dc9f882ee4364df1fc3c2458fc6407d5ca330fd",
+  "profile_source_digest": "271456b6844f78426d222b17eda919ff73fb27ae7fdf518f3e6beb7c4b195e2e",
   "schema_version": 1,
-  "source_digest": "bfb96e43a7aa73780dcfc189147c2e2a5e079e0a1b803f27d8140f06602ff23f",
+  "source_digest": "b13c406ec850b7ce30e9ea57ec9121a88c2f99e413c30c1240d38f8bc6bd8872",
   "stats": {
     "by_component": {
       "GtOnlyOfficeSheet": 224,

@@ -196,7 +196,7 @@ import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useD3ReviewThreads } from './composables/useD3ReviewThreads'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useD3EventBus } from './composables/useD3EventBus'
-import { resolveD3SheetLabel } from './composables/d3SheetLabels'
+import { resolveD3SheetLabel, D3_SHEET_LABEL_MAP } from './composables/d3SheetLabels'
 import { normalizeApplicableStandards } from './composables/useF2FormData'
 import { useAgingConfig } from '@/composables/useAgingConfig'
 import D3TabIndex from './d3/D3TabIndex.vue'
@@ -311,9 +311,9 @@ const availableSheets = computed(() =>
 )
 
 const KNOWN_HTML_SHEETS = new Set([
-  'directory', 'D3', 'D3A',
-  'D3-1', 'D3-2', 'D3-3', 'D3-4', 'D3-5', 'D3-6', 'D3-7',
-  '附注上市', '附注国企',
+  'directory', 'D3',
+  // 可挂公式页签由标签表派生（spec d3-formula-center-onboarding-pilot 任务 2.1；表内不含 directory / D3 主入口）
+  ...Object.keys(D3_SHEET_LABEL_MAP),
 ])
 
 const showModeToolbar = computed(() =>

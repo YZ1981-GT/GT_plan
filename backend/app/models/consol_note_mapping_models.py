@@ -171,6 +171,10 @@ class ConsolNoteMappingRule(Base):
     ``[{source_label, source_row_key, target_row_id, mapping_action, ignore_reason?}]``
 
     mapping_action ∈ {map, map_merge, create, ignore}
+
+    ``agg_options``（spec consol-note-agg-rules-three-tiers，可空）：该表粒度的三档汇总选项
+    ``{scope, floating_mode, merge_column, merge_column_auto}``（design §2）；``NULL`` = 现状
+    行为（固定行累加 + 全范围，R6.2 零迁移）。mappings 是 list 列放不下同级键 ⇒ 独立可空列。
     """
 
     __tablename__ = "consol_note_mapping_rule"
@@ -196,6 +200,9 @@ class ConsolNoteMappingRule(Base):
     mappings: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'")
     )
+    # 三档汇总选项（spec consol-note-agg-rules-three-tiers / V288）：本表粒度的
+    # {scope, floating_mode, merge_column, merge_column_auto}；NULL = 现状行为（R6.2）
+    agg_options: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

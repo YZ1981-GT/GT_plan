@@ -1,9 +1,10 @@
 """T10（pg_only、只读回滚）：停用条目导航仍可达（design §3.3 / §3.4）。
 
-- 4 个未删项目里 K14~K18 底稿（和平药房缺 K17）经 `resolve_instance` 可达，`full_resolve` 带项目上下文时
+- 未删项目里的 K14~K18 底稿经 `resolve_instance` 可达，`full_resolve` 带项目上下文时
   仍标停用、带 replaced_by，并附上项目实例 wp_id；
 - 孤儿 cell 的父 sheet（I6-7 等 5 张补登 sheet）在有 wp_index 实例的项目里经 `resolve_instance` 可达。
-项目与实例由真库现查（不写死 id），查不到任何实例即红（防空转）。
+项目与实例由真库现查（不写死 id，也**不写死数量**——项目增删属环境事实不是缺陷），
+K14~K18 五个编码都还须有实例（缺任一即红），整库无业务数据即显式 skip（防空转）。
 """
 from __future__ import annotations
 
@@ -66,17 +67,28 @@ async def test_k14_k18_reachable_and_marked_deprecated():
     async def run(s):
         await _require_business_data(s)
         inst = await _instances(s, _K)
-        projects = {p for p, _, _ in inst}
-        assert len(projects) == 4 and len(inst) == 19, (len(projects), len(inst))  # 和平药房缺 K17
+        # 🔴 判据不钉死项目数/实例数（2026-12-14 修）：原断言 `== 4 项目 / == 19 实例` 是
+        # 2026-11-25 提交时点的共享库快照，此后【测试】安徽链路复刻与首汽租车两项目被删
+        # ⇒ 现库 2 项目 / 10 实例，钉死数字的项目增删必红，而那不是 ACNR 缺陷。
+        # 改为校验与项目存亡无关的**结构性不变量**，项目/实例数由真库现算并如实回传：
+        #   ① 每个 K 码至少有一个未删项目实例（五个停用编码都仍在用，否则目录停用登记失去对象）
+        #   ② 逐实例可达 + 标停用 + 带 replaced_by + wp_id 与 resolve_instance 一致（原核心判据不变）
+        # 空实例集已由 _require_business_data 的整库判据兜住；此处再卡 K 码专属下限防空转。
+        by_code: dict[str, set[str]] = {}
+        for pid, code, _ in inst:
+            by_code.setdefault(code, set()).add(pid)
+        missing = [c for c in _K if c not in by_code]
+        assert not missing, f"K14~K18 中这些编码在未删项目里已无底稿实例：{missing}"
         for pid, code, _ in inst:
             ri = await resolve_instance(db=s, project_id=uuid.UUID(pid), parent_wp_code=code, sheet_code=code)
             assert ri.found and ri.wp_id, (pid, code, ri.error)
             r = await full_resolve(addr_id=f"{code}/{code}", project_id=pid, db=s)
             assert r.found and r.deprecated is True and r.replaced_by, (pid, code)
             assert r.wp_id == str(ri.wp_id), (pid, code, r.wp_id, ri.wp_id)
-        return len(inst)
+        return len(inst), len(by_code)
 
-    assert await _with_session(run) == 19
+    n_inst, n_projects = await _with_session(run)
+    assert n_inst >= len(_K) and n_projects >= 1, (n_inst, n_projects)
 
 
 @pytest.mark.asyncio

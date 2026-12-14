@@ -44,4 +44,17 @@ describe('fmtSourceNumber', () => {
     expect(fmtSourceNumber('银行承兑汇票')).toBeNull()
     expect(fmtSourceNumber({ 期初余额: 0 })).toBeNull()
   })
+
+  it('带单位（后端按值绑定反查）：笔数整数千分位、比率百分比、判定是 / 否', () => {
+    expect(fmtSourceNumber(3, 'count')).toBe('3')
+    expect(fmtSourceNumber('3', 'count')).toBe('3')
+    expect(fmtSourceNumber(0, 'count')).toBe('0')
+    expect(fmtSourceNumber(12345, 'count')).toBe('12,345')
+    expect(fmtSourceNumber(0.0801, 'ratio')).toBe('8.01%')
+    expect(fmtSourceNumber(1, 'bool')).toBe('是')
+    expect(fmtSourceNumber(false, 'bool')).toBe('否')
+    expect(fmtSourceNumber(3, null)).toBe('3.00')  // 无单位仍按金额
+    expect(fmtSourceNumber(null, 'count')).toBe(SOURCE_EMPTY)
+    expect(fmtSourceNumber('银行承兑汇票', 'count')).toBeNull()
+  })
 })

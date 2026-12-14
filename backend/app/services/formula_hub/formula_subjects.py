@@ -67,6 +67,16 @@ SUBJECTS: dict[str, SubjectSpec] = {
         item_prefixes=("D2-",),
         own_node_sheets=D2_OWN_NODE_SHEETS,
     ),
+    # spec d3-formula-center-onboarding-pilot C4（R4.1）：D3 无展开维度、不读 checklist、无勾稽产出
+    # （页面「试算平衡表差异」按账龄合计比、后端 tb_gap 按性质合计比，口径不同 ⇒ 不登记勾稽，见 design「第二档取舍」）
+    "D3": SubjectSpec(
+        code="D3",
+        sheet_resolver=f"{_HUB}.d3_formula_instance:resolve_d3_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D3_SHARED_SHEETS",
+        bindings=f"{_HUB}.d3_value_bindings:SUBJECT_BINDINGS",
+        check_producer=None,
+        item_prefixes=("D3-",),
+    ),
 }
 
 #: 读元数据生成物的科目

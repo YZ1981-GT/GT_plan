@@ -685,6 +685,26 @@ def _build_messages(
     for msg in history[-10:]:
         messages.append({"role": msg["role"], "content": msg["content"]})
 
+    # 发送前预算闸（与 native 引擎同口径）：10 轮之后再过一道 token 预算，
+    # 历史从最旧轮开始丢直到塞进「窗口 − 输出预留 − 安全余量」。
+    # 旧流式端点无路由候选可查，按 FALLBACK_CONTEXT_WINDOW 保守窗口计算。
+    from app.core.config import settings as _settings
+    from app.services.ai_chat.context_budget import (
+        FALLBACK_CONTEXT_WINDOW,
+        ContextWindowGate,
+        fit_messages_to_budget,
+    )
+
+    _gate = ContextWindowGate(
+        context_window=FALLBACK_CONTEXT_WINDOW,
+        max_output_tokens=int(_settings.LLM_MAX_TOKENS),
+    )
+    messages, _dropped, _dropped_tokens = fit_messages_to_budget(messages, _gate)
+    if _dropped:
+        logger.info(
+            "旧流式对话预算闸丢弃历史 %d 条（约 %d token）", _dropped, _dropped_tokens
+        )
+
     # 当前用户消息
     messages.append({"role": "user", "content": query})
 

@@ -3,7 +3,7 @@
 spec: note-template-columns-and-legacy-snapshot-closure（Task 9~11）
 
 判据真源 = ``backend/data/note_columns_rules.json``
-（由 ``backend/scripts/diagnose/build_note_columns_rules.py`` 从 ``docs/模版/`` 两份
+（由 ``backend/scripts/diagnose/build_note_columns_rules.py`` 从 ``docs/report-templates/`` 两份
 源 docx 生成，可评审；每条带 ``source_ref`` 指向 docx 的 heading 路径与表序）
 
 唯一动作

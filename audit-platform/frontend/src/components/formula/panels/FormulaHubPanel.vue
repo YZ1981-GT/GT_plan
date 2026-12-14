@@ -48,7 +48,7 @@
               <el-tag size="small" :type="statusMeta(row.status).type">{{ statusMeta(row.status).text }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="说明" min-width="240" show-overflow-tooltip>
+          <el-table-column label="说明" min-width="240">
             <template #default="{ row }">{{ row.error || row.reason || summaryText(row.summary) }}</template>
           </el-table-column>
           <el-table-column label="耗时" width="80" align="right">
@@ -82,7 +82,7 @@
         <el-table-column prop="label" label="项目" min-width="280" show-overflow-tooltip />
         <el-table-column prop="rule" label="口径" min-width="200" show-overflow-tooltip />
         <el-table-column label="当前值" width="150" align="right">
-          <template #default="{ row }">{{ fmtCell(row.value) }}</template>
+          <template #default="{ row }">{{ fmtCell(row.value, row.unit) }}</template>
         </el-table-column>
       </el-table>
     </div>
@@ -158,7 +158,11 @@ const COMPONENTS = [
   { value: 'aje', label: '审计调整' }, { value: 'rje', label: '重分类调整' }, { value: 'wp_adjustment', label: '底稿调整' },
 ]
 
-interface WpSourceItem { domain: string; key: string; label: string; value: unknown; group: string; rule?: string | null }
+interface WpSourceItem {
+  domain: string; key: string; label: string; value: unknown; group: string; rule?: string | null
+  /** 显示单位（后端按值绑定反查）：缺省金额；count / ratio / bool */
+  unit?: string | null
+}
 const wpSources = ref<WpSourceItem[]>([])
 // D2 一张底稿有几百个来源（附注每格一条）：按类别 / 关键字筛
 const wpSourceGroup = ref('')
@@ -266,8 +270,8 @@ async function onSubmit(): Promise<void> {
   if (job) void loadStatus()
 }
 
-function fmtCell(value: unknown): string {
-  const num = fmtSourceNumber(value)
+function fmtCell(value: unknown, unit?: string | null): string {
+  const num = fmtSourceNumber(value, unit)
   if (num !== null) return num
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   return text.length > 24 ? `${text.slice(0, 24)}…` : text
@@ -342,7 +346,8 @@ onMounted(async () => {
 .gt-fhub-section { margin-bottom: 14px; }
 .gt-fhub-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600;
   font-size: var(--gt-font-size-sm); margin-bottom: 8px; }
-.gt-fhub-chain { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+/* 窄屏时七张卡片自动换行，不挤成看不清的窄条 */
+.gt-fhub-chain { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .gt-fhub-stage { border: 1px solid var(--gt-color-border-light); border-radius: 6px; padding: 6px 8px; min-height: 64px; }
 .gt-fhub-stage.is-warn { border-color: var(--gt-color-wheat); }
 .gt-fhub-stage.is-bad { border-color: var(--gt-color-danger); }
@@ -356,4 +361,6 @@ onMounted(async () => {
 .gt-fhub-hint { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); }
 .gt-fhub-job { margin-top: 8px; }
 .gt-fhub-step-table { margin-top: 6px; }
+/* 表格单元格按内容换行，行高随内容自动撑开（长报错 / 长口径不再被截成一行省略号） */
+.gt-fhub-step-table :deep(.cell) { white-space: normal; word-break: break-all; line-height: 1.5; }
 </style>

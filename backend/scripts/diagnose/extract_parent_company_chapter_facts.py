@@ -1,6 +1,6 @@
 """母公司附注章事实基线提取器（只读）。
 
-判据真源 = ``docs/模版/`` 下两份源 docx，**不是** ``note_template_*.json``（后者是 md 重建产物）。
+判据真源 = ``docs/report-templates/`` 下两份源 docx，**不是** ``note_template_*.json``（后者是 md 重建产物）。
 
 用法::
 
@@ -47,7 +47,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 LISTED_DOCX = (
     REPO_ROOT
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1.上市公司年审报表及附注-2026.01"
     / "1.上市公司年审报表及附注-2026.01"
     / "3.2025年度上市公司财务报表附注模板-2026.01.15.docx"
@@ -55,9 +55,8 @@ LISTED_DOCX = (
 SOE_DOCX = (
     REPO_ROOT
     / "docs"
-    / "模版"
+    / "report-templates"
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx"
 )
 
@@ -415,7 +414,7 @@ def _load_doc(path: Path, *, variant: str) -> Any:
     if not path.exists():
         raise SourceDocxMissingError(
             f"{variant} 源 docx 不存在。期望路径: {path}"
-            " —— 判据真源必须是 docs/模版/ 下的源 docx，不得回退到 note_template_*.json。"
+            " —— 判据真源必须是 docs/report-templates/ 下的源 docx，不得回退到 note_template_*.json。"
         )
     try:
         from docx import Document

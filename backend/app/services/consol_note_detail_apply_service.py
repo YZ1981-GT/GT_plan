@@ -65,6 +65,7 @@ async def apply_detail_refresh(
     scope_leaves: list[Any] | None = None,
     template_type: str | None = None,
     prefetched_sources: dict[UUID, Any] | None = None,
+    agg_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """按已确认映射规则，将来源行转换后写入 consol_note_data。
 
@@ -101,6 +102,45 @@ async def apply_detail_refresh(
     if topn:
         return await apply_topn_refresh(db, project_id=project_id, section_id=section_id, year=year, limit=topn,
                                         template_type=template_type, node_key=node_key, scope_leaves=scope_leaves)
+
+    # ── 0. 三档汇总选项（spec consol-note-agg-rules-three-tiers；缺省 = 现状行为） ──
+    from app.services.consol_note_agg_rules import resolve_scope, unknown_picked_nodes
+
+    agg_option = (agg_options or {}).get(section_id) or None
+    # 缺省语义 = 现状（R6.2）：无条目 ⇒ agg_floating_rows 保持 None，浮动行收集 / 浮动行区
+    # 全链路不激活；有条目 ⇒ 平汇（默认）或按列归并。
+    agg_enabled = agg_option is not None
+    agg_floating_mode: str = str((agg_option or {}).get("floating_mode") or "flatten")
+    agg_merge_column = (agg_option or {}).get("merge_column") if agg_floating_mode == "by_column" else None
+    if agg_enabled and agg_floating_mode == "by_column" and not agg_merge_column:
+        raise ApplyError(422, "MERGE_COLUMN_REQUIRED", "按列归并必须指定归并列，请先选择归并方式")
+    agg_tree = None
+    agg_scope_keys: set[str] | None = None
+    agg_scope_leaves: list[Any] | None = None
+    if agg_option is not None:
+        scope_opt = agg_option.get("scope")
+        if scope_opt and str(scope_opt.get("kind") or "all") != "all":
+            from app.services.consol_calc_basis import data_leaves
+            from app.services.consol_tree_service import build_tree
+
+            agg_tree = await build_tree(db, project_id)
+            if agg_tree is None:
+                raise ApplyError(400, "NO_TREE", "无法构建企业树，不能按范围汇总")
+            unknown = unknown_picked_nodes(agg_tree, scope_opt)
+            if unknown:
+                raise ApplyError(400, "NODE_NOT_IN_TREE", f"勾选的企业节点不在当前企业树中：{'、'.join(unknown[:10])}")
+            keys = resolve_scope(agg_tree, scope_opt)
+            agg_scope_keys = set(keys)
+            agg_scope_leaves = []
+            seen_leaves: set[str] = set()
+            for node in (n for n in _iter_agg_nodes(agg_tree) if n.node_key in agg_scope_keys):
+                for leaf in data_leaves(node, include_root=True):
+                    if leaf.node_key not in seen_leaves:
+                        seen_leaves.add(leaf.node_key)
+                        agg_scope_leaves.append(leaf)
+    # 浮动行区构造器（有浮动行时构建，否则 None）；判定与构造都在
+    # consol_note_agg_apply（纯函数），本处只接「范围内的企业 → 来源行」。
+    agg_builder: Any = None
 
     # ── 1. 模板绑定 ──
     binding = (await db.execute(
@@ -140,7 +180,16 @@ async def apply_detail_refresh(
     )).scalars().all())
 
     if scope_leaves is None:
-        scope_leaves = await _scope_data_leaves(db, project_id, node_key)
+        # 三档汇总的范围选项（R4）：范围外的绑定本次不取数、不标 stale（与 out_of_scope 语义合并）
+        if agg_scope_keys is not None:
+            scope_leaves = agg_scope_leaves
+            out_of_scope = [
+                b.entity_node_key for b in entity_bindings
+                if b.entity_node_key not in agg_scope_keys and b.status in ("confirmed", "stale")
+            ]
+            entity_bindings = [b for b in entity_bindings if b.entity_node_key in agg_scope_keys]
+        else:
+            scope_leaves = await _scope_data_leaves(db, project_id, node_key)
     out_of_scope: list[str] = []
     if scope_leaves is not None:
         scope_keys = {leaf.node_key for leaf in scope_leaves}
@@ -270,7 +319,8 @@ async def apply_detail_refresh(
         for m in (rule.mappings if isinstance(rule.mappings, list) else []):
             if m.get("mapping_action", "") in ("map", "map_merge"):
                 trid = str(m.get("target_row_id", ""))
-                if trid not in target_row_index:
+                # 三档汇总：目标行不在骨架里的映射是浮动行映射（R1.1），不算未处理映射
+                if trid not in target_row_index and not agg_enabled:
                     unmapped_labels.append(f"映射目标行 {trid} 不在当前模板中")
 
     # R4.3.1：存在未处理行时阻断
@@ -295,6 +345,9 @@ async def apply_detail_refresh(
     skipped_entities: list[dict[str, Any]] = [
         {"node_key": b.entity_node_key, "reason": "来源结构已变化，需重新确认映射"} for b in stale
     ]
+    # 三档汇总：范围内各企业的浮动行（来源有、模板骨架没有的行），(node_key, [来源行]) 先序；
+    # agg_enabled=False 时保持 None = 浮动行链路不激活（缺省语义 = 现状）
+    agg_floating_rows: list[tuple[str, list[Any]]] | None = [] if agg_enabled else None
 
     for b in confirmed:
         rule = rule_cache.get(b.rule_id)
@@ -323,14 +376,19 @@ async def apply_detail_refresh(
 
         entity_contrib: list[dict[str, Any]] = []
         inactive_optional: list[str] = []
+        entity_floating: list[Any] = []
         consumed: set[int] = set()  # 同一来源行只累加一次（R11：同名行被两条映射同时认领时不重复加）
+        # 三档汇总：本规则显式 ignore 的来源行名 ⇒ 不算浮动行（R3 前置：已按行处理掉）
+        ignored_labels = {
+            str(m.get("source_label", "")).strip()
+            for m in (rule.mappings if isinstance(rule.mappings, list) else [])
+            if m.get("mapping_action", "") == "ignore"
+        }
         for m in (rule.mappings if isinstance(rule.mappings, list) else []):
             if m.get("mapping_action", "") == "ignore":
                 continue
             target_row_id = str(m.get("target_row_id", ""))
             target_idx = target_row_index.get(target_row_id)
-            if target_idx is None:
-                continue
             source_label = str(m.get("source_label", "")).strip()
             # 按 label 找来源行（映射声明了同名序号 source_occurrence ⇒ 只取第几次出现的那一行，R11）；
             # 找不到时 fallback 按 _pushed_row_id（V204）
@@ -352,6 +410,14 @@ async def apply_detail_refresh(
                 if _optional_inactive(sr):  # 子企业标了「本企业不适用」的下推可选行：不取数（R12）
                     inactive_optional.append(_first_cell(sr).strip())
                     continue
+                if agg_floating_rows is not None and target_idx is None:
+                    # 三档汇总（R1.1 / D4）：映射目标行不在模板骨架里的来源行 = 浮动行，
+                    # 不进固定行求和，留给浮动行区（平汇 / 归并）处理（design §4）。
+                    # 本行已是匹配到的那一行，直接收集。
+                    entity_floating.append(sr)
+                    continue
+                if target_idx is None:
+                    continue
                 amounts = _extract_amounts(sr, width)
                 bucket = target_amounts.setdefault(target_idx, {})
                 for col, val in amounts.items():
@@ -362,6 +428,26 @@ async def apply_detail_refresh(
                     "target_name": template_rows[target_idx].get("canonical_name", ""),
                     "amounts": {str(k): str(v) for k, v in amounts.items()},
                 })
+
+        if agg_floating_rows is not None:
+            # 三档汇总：来源里没被任何映射认领的行——模板骨架没有的行名（classify_table_kind
+            # 判浮动，R1.1）进浮动行区；被 ignore 的按 R3 排除；来源合计 / 小计行不平汇
+            # （合并表合计按本表重算，R3.2 不采信来源合计）
+            from app.services.consol_note_agg_rules import classify_table_kind
+
+            floating_labels = set(classify_table_kind(template_rows, source_rows)["floating"])
+            for sr in source_rows:
+                if id(sr) in consumed:
+                    continue
+                label = _first_cell(sr).strip()
+                if label in ignored_labels:
+                    continue
+                if isinstance(sr, dict) and sr.get("row_type") in ("total", "subtotal"):
+                    continue  # 来源合计行不进浮动行区
+                if label in floating_labels:
+                    entity_floating.append(sr)
+            if entity_floating:
+                agg_floating_rows.append((b.entity_node_key, entity_floating))
 
         applied_entities.append(b.entity_node_key)
         provenance.append({
@@ -449,11 +535,55 @@ async def apply_detail_refresh(
     new_rows, filled, kept_manual = built.rows, built.filled, built.kept
     lost_protected = remap_protected(data, note_record, manual, locked, built.old_to_new)
 
+    # ── 7.5 三档汇总：浮动行区（平汇 / 归并）插到最后一个合计 / 小计行之前（design §4） ──
+    agg_region: list[dict[str, Any]] = []
+    agg_summary: dict[str, Any] | None = None
+    if agg_floating_rows is not None:
+        from app.services.consol_note_agg_apply import (
+            agg_insert_index,
+            flatten_floating_rows,
+            merge_floating_rows,
+        )
+        amount_cols = None  # 占位（下方 flatten_cols 决定）
+        # 平汇列集合：表头判定金额列（比例 / 说明列走文本照抄，归并键从文本取）；无表头全列当金额
+        if consol_table.get("headers"):
+            from app.services.note_formula_tables import amount_columns
+            amount_cols = {c + 1 for c in amount_columns(consol_table)}
+        flatten_cols = amount_cols
+        flattened = flatten_floating_rows(agg_floating_rows, width=width, amount_cols=flatten_cols)
+        if agg_floating_mode == "by_column" and agg_merge_column:
+            merge_idx = int(agg_merge_column.get("index") or 0)
+            if not 0 <= merge_idx < width:
+                raise ApplyError(422, "MERGE_COLUMN_NOT_FOUND",
+                                 f"归并列「{agg_merge_column.get('header') or merge_idx}」不在当前表列中")
+            agg_region = merge_floating_rows(flattened, merge_column_index=merge_idx,
+                                             width=width, amount_cols=flatten_cols)
+            agg_summary = {"mode": "by_column", "flatten_rows": len(flattened),
+                           "merged_groups": len(agg_region)}
+        else:
+            agg_region = flattened
+            agg_summary = {"mode": "flatten", "flatten_rows": len(flattened), "merged_groups": 0}
+        if agg_region:
+            insert_at = agg_insert_index(new_rows)
+            for item in agg_region:
+                new_rows.insert(insert_at, list(item["cells"]))
+                insert_at += 1
+        else:
+            agg_summary = {"mode": agg_floating_mode, "flatten_rows": 0, "merged_groups": 0,
+                           "skipped_reason": "范围内没有企业的浮动行来源，本次未写浮动行区"}
+
     headers = data.get("headers") or template_headers or ["项目"] + [f"列{c}" for c in range(1, width)]
 
     data["rows"] = new_rows
     data["headers"] = headers
     data["_detail_provenance"] = provenance
+    if agg_summary is not None:
+        # 浮动行区溯源（design §4）：独立键 _agg_provenance，不写进 _detail_provenance
+        data["_agg_provenance"] = agg_region
+        data["_agg_summary"] = agg_summary
+    else:
+        data.pop("_agg_provenance", None)
+        data.pop("_agg_summary", None)
     data["_last_write_source"] = WRITE_SOURCE
     data["_detail_entity_count"] = len(applied_entities)
     data["_detail_applied_at"] = datetime.now(timezone.utc).isoformat()
@@ -503,6 +633,7 @@ async def apply_detail_refresh(
         "kept_manual": kept_manual[:50],
         "template_row_count": len(template_rows),
         "output_row_count": len(new_rows),
+        "agg_summary": agg_summary,
         "dropped_placeholders": built.dropped_placeholders,
         "lost_protected": lost_protected[:50],
         "inactive_optional_count": sum(len(p.get("inactive_optional_rows") or []) for p in provenance),
@@ -510,6 +641,15 @@ async def apply_detail_refresh(
 
 
 # ─── 内部辅助 ────────────────────────────────────────────────────────────────
+
+
+def _iter_agg_nodes(root: Any):
+    """先序遍历（含根）——与 ``consol_tree_service.iter_nodes`` 同口径的本地复刻。"""
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(reversed(node.children))
 
 
 async def _scope_data_leaves(db: AsyncSession, project_id: UUID, node_key: str | None) -> list[Any] | None:

@@ -22,18 +22,30 @@ _PART_FIELDS = {"unadj": "unadjusted", "aje": "aje", "rje": "rje", "aud": "audit
 #: 按性质行各分量取自 D3-2 哪一列
 _NATURE_FIELDS = {("prior", "unadj"): "E", ("prior", "aje"): "F", ("prior", "rje"): "G",
                   ("current", "unadj"): "Q", ("current", "aje"): "R", ("current", "rje"): "S"}
-_FIELD_LABELS = {"E": "期初未审", "F": "期初账项调整", "G": "期初重分类调整", "H": "期初审定", "Q": "期末未审",
-                 "R": "期末账项调整", "S": "期末重分类调整", "T": "期末审定"}
+_FIELD_LABELS = {"E": "期初未审", "F": "期初账项调整", "G": "期初重分类调整", "H": "期初审定", "O": "期末余额",
+                 "Q": "期末未审", "R": "期末账项调整", "S": "期末重分类调整", "T": "期末审定"}
 
 
 def detail_records(wp_id: Any, rows: list[dict[str, Any]], tb_2203: Mapping[str, float] | None,
-                   seed_report: Mapping[str, Any] | None) -> list[Record]:
-    """D3-2 明细合计（期末未审 / 期初未审）← 试算表 2203（一致时）或明细录入 / 导入；各性质汇总 ← 明细行。"""
-    from app.services.formula_hub.d3_detail_seed import report_text
+                   seed_report: Mapping[str, Any] | None, *, raw_rows: Sequence[dict[str, Any]] | None = None,
+                   ) -> list[Record]:
+    """D3-2 明细合计（期末未审 / 期初未审）← 试算表 2203（一致时）或明细录入 / 导入；各性质汇总 ← 明细行。
+
+    合计 Q 列与页面合计行同口径（``recalcRowFormulas`` 重算后求和——外部写入未重算的行，值来源也不显示
+    与页面脱节的存储合计）；E 是录入列（重算不改它）取存储值。各性质汇总键（``nature-*``）服务 D3-1
+    审定表模型（``readD3AdjudicationModel`` 消费明细存储列）⇒ 保持存储口径，勿「顺手统一」。
+    ``raw_rows`` = 原始 JSON 行（推 O/Q 需 credit / debit / entityReclass，归一化行没有）。"""
+    from app.services.formula_hub.d3_detail_seed import recalc_row, report_text
 
     out: list[Record] = []
+    totals: dict[str, float] = {}
+    for field, attr in (("Q", "endUnadjusted"), ("E", "priorUnadjusted")):
+        if field == "E" or raw_rows is None:
+            totals[field] = round(sum(r[field] for r in rows), 2)
+        else:  # Q：与页面 subtotalRow 同口径（逐行重算后求和）
+            totals[field] = round(sum(round(recalc_row(dict(r)).get(attr) or 0, 2) for r in raw_rows), 2)
     for field, tb_col, tb_label in (("Q", "unadjusted", "期末未审数"), ("E", "opening", "年初余额")):
-        total = round(sum(r[field] for r in rows), 2)
+        total = totals[field]
         if seed_report and seed_report.get("entries"):
             hint = _atom("FOUR_TABLE", f"D3-2 明细 {len(rows)} 行跟随四表：{report_text(seed_report, seed_report['entries'])}",
                          seed_report.get("closing" if field == "Q" else "opening"), "tb_balance:2203")
@@ -131,9 +143,60 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any], segments: Sequenc
     return out
 
 
+def _raw_rows(raw: Any) -> list[dict[str, Any]]:
+    """D3-2 原始 JSON 行（保留 credit / debit / entityReclass 等推算列；``detail_rows`` 的归一化行没有）。"""
+    out = []
+    for r in m._array(raw):
+        if isinstance(r, dict):
+            out.append(r)
+    return out
+
+
+def _recalc_totals_records(wp_id: Any, raw_rows: list[dict[str, Any]]) -> list[Record]:
+    """B1（spec d3-formula-center-onboarding-pilot C6）：D3-2 合计行 H / O / T 列来源（0 也写）。
+    页面合计行取**重算值**（``useD3Detail.rows = parsed.map(recalcRowFormulas)`` 后 ``subtotalRow`` 求和），
+    这里用 ``d3_detail_seed.recalc_row``（同口径：H=E+F+G / O=E+N−M / Q=O+P / T=Q+R+S）逐行重算后求和，
+    原子也记重算后的行值（不引逐行幽灵键；行值口径与页面一致）。既有 ``total:Q`` / ``total:E`` 记录不改。"""
+    from app.services.formula_hub.d3_detail_seed import recalc_row
+
+    calc = {"H": "E+F+G", "O": "E+N−M", "T": "Q+R+S"}
+    out: list[Record] = []
+    for field, attr in (("H", "priorAudited"), ("O", "endBalance"), ("T", "endAudited")):
+        recalced = [recalc_row(dict(r)) for r in raw_rows]  # recalc_row 原地写 ⇒ 传拷贝
+        total = round(sum(round(r.get(attr) or 0, 2) for r in recalced), 2)
+        parts = [_atom("WP_ROW", f"D3-2 · {r.get('customerName') or r.get('rowId') or '明细行'}",
+                       round(r.get(attr) or 0, 2))
+                 for r in sorted(recalced, key=lambda r: -abs(r.get(attr) or 0))
+                 if abs(r.get(attr) or 0) >= m.TOLERANCE][:TOP_ROWS]
+        inputs = parts + ([_atom("HINT", f"D3-2 明细 {len(raw_rows)} 行按「{calc[field]}」重算后求和，"
+                                     f"列出 {attr} 金额最大的 {len(parts)} 行", None)]
+                          if len(raw_rows) > len(parts) else [])
+        out.append((_key(wp_id, m.DETAIL_ITEM, "total", field), total, inputs,
+                    f"D3-2 明细表 · 合计 · {_FIELD_LABELS[field]}",
+                    f"Σ 逐行重算（{calc[field]}）"))
+    return out
+
+
+def _cross_check_record(wp_id: Any, model: Mapping[str, Any]) -> Record | None:
+    """B2：性质≠账龄差额 = 按性质合计期末审定 − 按账龄合计期末审定（同一 model；0 也写）。
+    原子为两侧合计的值键；页面判定（>0.005 提示）在 ``useD3CrossSheet.natureAgingDiffWarning``。"""
+    diff = round(model["nature"]["total"]["current"]["audited"] - model["aging"]["total"]["current"]["audited"], 2)
+    parts = [_atom("WP_ROW", f"D3-1 按性质合计 · 期末审定", round(model["nature"]["total"]["current"]["audited"], 2),
+                   _key(wp_id, "D3-adj", "nature-total", "current-aud")),
+             _atom("WP_ROW", f"D3-1 按账龄合计 · 期末审定", round(model["aging"]["total"]["current"]["audited"], 2),
+                   _key(wp_id, "D3-adj", "aging-total", "current-aud"))]
+    return (_key(wp_id, "D3-adj", "cross-check", "current-diff"), diff, parts,
+            "D3-1 审定表 · 按性质合计 − 按账龄合计 · 期末审定",
+            "差额 = 按性质合计期末审定 − 按账龄合计期末审定（同一审定模型）")
+
+
 def all_records(wp_id: Any, remarks: Mapping[str, Any], tb_2203: Mapping[str, float] | None,
                 segments: Sequence[Sequence[Any]], *, seed_report: Mapping[str, Any] | None = None) -> list[Record]:
     model = m.totals_from_remarks(remarks, segments)
     rows = m.detail_rows(remarks.get(m.DETAIL_ITEM))
-    detail = (detail_records(wp_id, rows, tb_2203, seed_report) + aging_records(wp_id, rows, segments)) if rows else []
-    return detail + adjudication_records(wp_id, model, segments)
+    raw_rows = _raw_rows(remarks.get(m.DETAIL_ITEM))
+    detail = (detail_records(wp_id, rows, tb_2203, seed_report, raw_rows=raw_rows)
+              + aging_records(wp_id, rows, segments)) if rows else []
+    b1 = _recalc_totals_records(wp_id, raw_rows) if raw_rows else []
+    b2 = _cross_check_record(wp_id, model)
+    return detail + b1 + ([b2] if b2 else []) + adjudication_records(wp_id, model, segments)

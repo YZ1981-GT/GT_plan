@@ -6,7 +6,11 @@
   3. LLM 结构化提取（凭证号/日期/金额/摘要）
   4. 填入 evidence_group 关联到抽凭条目
 
-LLM 链路待接入 — 当前使用 stub 模式
+识别链路（2026-12-14 stub 补齐）：
+  - 附件原件经 attachment_storage_resolver / AssetBlobService 定位（本地 / Paperless 远端）
+  - OCR 用 UnifiedOCRService（PaddleOCR/Tesseract/MinerU，含内网路由）
+  - 字段提取优先规则引擎（ocr_rule_engine），LLM 兜底受 WP_AI_SERVICE_ENABLED 开关
+    （与 wp_document_recognizer 同一开关语义：False 时只跑规则层，不假装 LLM 成功）
 """
 from __future__ import annotations
 
@@ -75,14 +79,14 @@ class WpEvidenceOcrService:
                 })
                 continue
 
-            # LLM 链路待接入 — OCR + LLM 识别
+            # OCR + LLM 识别（规则提取优先，LLM 兜底受 WP_AI_SERVICE_ENABLED 开关）
             fields = await self._ocr_and_recognize(db, att_id, att_info)
             vouchers.append({
                 "attachment_id": str(att_id),
                 "filename": att_info.get("filename", ""),
                 "status": "recognized" if fields else "failed",
                 "fields": fields,
-                "confidence": 0.80 if fields else 0.0,
+                "confidence": self._confidence(fields),
             })
 
         return {
@@ -193,7 +197,7 @@ class WpEvidenceOcrService:
     ) -> dict[str, Any] | None:
         """获取附件基本信息"""
         result = await db.execute(text(
-            "SELECT id, filename, file_path, mime_type "
+            "SELECT id, file_name, file_path, file_type "
             "FROM attachments WHERE id = :att_id"
         ), {"att_id": str(attachment_id)})
         row = result.fetchone()
@@ -203,8 +207,30 @@ class WpEvidenceOcrService:
             "id": str(row[0]),
             "filename": row[1],
             "file_path": row[2],
-            "mime_type": row[3],
+            "file_type": row[3],
         }
+
+    def _confidence(self, fields: dict[str, Any]) -> float:
+        """置信度 = 已填字段占 VOUCHER_FIELDS 的比例（与 D4/N2 OCR 端点同口径）。"""
+        filled = sum(1 for f in VOUCHER_FIELDS if fields.get(f) not in (None, "", 0))
+        return round(filled / len(VOUCHER_FIELDS), 2)
+
+    async def _resolve_local_file(self, db: AsyncSession, att_info: dict[str, Any]) -> str | None:
+        """把附件原件定位成本地可读路径（本地存储直读；Paperless 远端不可得 ⇒ None）。"""
+        from app.services.attachment_storage_resolver import plan_project_attachment
+
+        att_id = UUID(att_info["id"])
+        result = await db.execute(text(
+            "SELECT project_id, storage_type FROM attachments WHERE id = :att_id"
+        ), {"att_id": str(att_id)})
+        row = result.fetchone()
+        if not row:
+            return None
+        project_id, storage_type = row[0], row[1]
+        plan = plan_project_attachment(project_id, storage_type, att_info.get("file_path") or "")
+        if plan.kind == "local" and plan.canonical_path is not None:
+            return str(plan.canonical_path)
+        return None
 
     async def _ocr_and_recognize(
         self,
@@ -212,20 +238,76 @@ class WpEvidenceOcrService:
         attachment_id: UUID,
         att_info: dict[str, Any],
     ) -> dict[str, Any]:
-        """OCR + LLM 识别凭证
+        """OCR + 字段提取（规则优先，LLM 兜底）。
 
-        LLM 链路待接入 — 当前返回 stub 数据
-        实际实现应：
-          1. 读取图片/PDF 附件
-          2. 调用 OCR（MinerU / PaddleOCR）提取文本
-          3. 构造 prompt 调用 LLM 结构化提取
-          4. 解析 JSON 输出
+        链路：附件原件 → UnifiedOCRService.recognize → ocr_rule_engine 规则提取
+        → WP_AI_SERVICE_ENABLED 时 LLM 补漏。失败不抛：返回空字段模板（调用方记 failed）。
         """
-        # TODO: LLM 链路待接入
-        logger.info(
-            f"[凭证OCR] LLM 链路待接入，attachment_id={attachment_id}, "
-            f"filename={att_info.get('filename')}"
-        )
+        from app.core.config import settings as app_settings
 
-        # Stub: 返回空字段模板
-        return {field: None for field in VOUCHER_FIELDS}
+        empty = {field: None for field in VOUCHER_FIELDS}
+        try:
+            local_path = await self._resolve_local_file(db, att_info)
+            if local_path is None:
+                logger.warning("[凭证OCR] 附件原件不可本地读取: %s", att_info.get("filename"))
+                return empty
+
+            from app.services.unified_ocr_service import UnifiedOCRService
+
+            ocr_result = await UnifiedOCRService().recognize(local_path)
+            ocr_text = (ocr_result.get("text") or "").strip()
+            if not ocr_text:
+                logger.warning("[凭证OCR] 未识别到文本: %s", att_info.get("filename"))
+                return empty
+
+            # Layer 1：规则提取（毫秒级，凭证版式正则）
+            from app.services.ocr_rule_engine import classify_by_rules, extract_fields_by_rules
+
+            classification = classify_by_rules(ocr_text)
+            doc_type = classification["type"] if classification else "voucher"
+            for item in extract_fields_by_rules(ocr_text, doc_type):
+                name = item.get("field_name")
+                if name in empty and item.get("field_value"):
+                    empty[name] = item["field_value"]
+
+            # Layer 2：LLM 补漏（与 wp_document_recognizer 同一开关；关闭时只跑规则层）
+            if app_settings.WP_AI_SERVICE_ENABLED:
+                try:
+                    await self._llm_fill_fields(db, ocr_text, empty)
+                except Exception as e:  # noqa: BLE001
+                    logger.warning("[凭证OCR] LLM 提取失败，保留规则层结果: %s", e)
+
+            return empty
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[凭证OCR] 识别失败 attachment_id=%s: %s", attachment_id, e)
+            return empty
+
+    async def _llm_fill_fields(
+        self, db: AsyncSession, ocr_text: str, fields: dict[str, Any]
+    ) -> None:
+        """LLM 结构化提取补漏：只填空字段，不覆盖规则层已提取值。"""
+        import json
+
+        from app.services.llm_client import chat_completion
+
+        prompt = (
+            "请从以下记账凭证OCR文本中提取结构化信息，以 JSON 格式返回：\n"
+            "字段：voucher_no(凭证号), voucher_date(日期), debit_amount(借方金额), "
+            "credit_amount(贷方金额), summary(摘要), account_name(科目), "
+            "preparer(制单人), reviewer(审核人)\n"
+            f"文本内容：\n{ocr_text[:6000]}"
+        )
+        content = await chat_completion(
+            [{"role": "user", "content": prompt}],
+            max_tokens=1000,
+            temperature=0.1,
+        )
+        if not content or "{" not in content:
+            return
+        json_str = content[content.index("{"):content.rindex("}") + 1]
+        parsed = json.loads(json_str)
+        if not isinstance(parsed, dict):
+            return
+        for key in VOUCHER_FIELDS:
+            if fields.get(key) in (None, "") and parsed.get(key) is not None:
+                fields[key] = parsed[key]

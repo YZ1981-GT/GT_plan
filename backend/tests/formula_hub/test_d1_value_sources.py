@@ -239,7 +239,7 @@ async def test_note_cell_traces_back_to_detail_row(env_soe, monkeypatch):  # noq
         assert note["label"] == "附注 八、4 应收票据分类 · 银行承兑汇票（期末） · 期末账面余额"
         aud_node = next(n for n in note["upstream"] if n["drillable"] and n["key"].endswith("gross-bank:current-aud"))
         aud = await get_value_source(db, project_id=env_soe.pid, year=2025, domain="wp", key=aud_node["key"])
-        assert "期末审定" in aud["label"] and float(aud["value"]) == 150
+        assert "期末审定" in aud["label"] and float(aud["value"]) == 150 and aud["unit"] is None
         unadj = await get_value_source(db, project_id=env_soe.pid, year=2025, domain="wp",
                                        key=next(n["key"] for n in aud["upstream"] if n["drillable"]))
         detail = await get_value_source(db, project_id=env_soe.pid, year=2025, domain="wp",

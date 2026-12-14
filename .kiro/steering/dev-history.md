@@ -6121,3 +6121,29 @@ instrumentation / 基线里**已有**的 sheet 粒度 digest（新增 sheet 是 
 - 共享库：12.1 为 D1-16 写的两个测试键按备份还原（另改回两个推送派生键），统一刷新 succeeded，449c1fc8 checklist 53 键与备份一致后删除备份。
 - 提交坑：`FormulaManagerDialog.vue` 的 `<style>` 段是他会话布局修复（PR #38），只取脚本段（主工作区 `<style` 之前 + 批 2 的 style 段）；`FormulaHubPanel.vue` 与 memory 中布局修复那行不属本 spec 未提交；`checklist_value_parity_d1.json` 只有时间戳变化不提交。
 - 残余观察项：说明在句中 / 夹中文括号里的函数名按 R11.1 原样显示（D1 14 行、D2 17 行）；计数值按金额两位小数显示；ACNR 目录与页签清册都没有「截止测试」，从该页签打开定位只有挂载用例覆盖；D3~D7 审定表写入方的口径文字未中文化；归档待用户确认。
+### AI 基础设施现状核实（2026-12-14，纯只读核查 + 一次生产链路真调）
+- **触发**：proposals 汇总里「AI 能力半成品化（6 stub 引擎 / OCR 选型 / 全链路编排）」是 5~7 月旧结论，用户要求按实况更新。逐条实查后更新 3 份提案文档（追加状态更新块，不改原文）+ memory「真正待办」节。
+- **stub 已解除**：`.env` `WP_AI_SERVICE_ENABLED=true`（`config.py` 代码默认仍 False）；I 商誉 / G 公允价值·分类 / J 股份支付 / K 减值汇总·费用分析 / L 债券摊销 / M 权益变动 / N 所得税 / A17 报告 / B14 等引擎的 `is_llm_stub` 随开关翻 False。
+- **逐引擎真实调用质量已坐实**（此前只验证开关存在，未验证真出内容）：所有业务引擎 LLM 走同一执行器 `ai_task_executor.invoke_ai_task` → `llm_client.chat_completion_result`（与 AI 对话 native engine 同源）。2026-12-14 直调生产执行器 `invoke_ai_task("workpaper.subject_conclusion_advice", role="manager")`：`succeeded=True`、model=qwen3.8、`fallback_used=True`（本机 Kbenkhaled/Qwen3.5-27B-NVFP4 认证失败 → 兜底内网）、prompt 108 / completion 1200 tokens、正文为合规的中文变动分析且遵守 verifier「不构成审计意见」约束 ⇒ **链路真实可用、输出合规**。
+- **残余真待办**（不再是「接入」）：①对话链路无 token 预算管理（超长上下文 400，见 memory 专条）②本机网关 Key 未录 ⇒ 每轮先本机 401 再 fallback 内网（`ai_chat_runs.usage.fallback_used=true` 恒真，真调亦复现）③逐引擎业务语义质量未逐个实测（本次只证了一条 task_code 真出内容，其余引擎共用同执行器但未逐个跑）。
+- **OCR 已走内网 PaddleOCR 路线**（非提案候选的 Unlimited-OCR）：`ai_model_config` 3 条启用 OCR 行（paddleocrv6 / paddleocrvl-1.6 / paddleocr，PaddleX JSON 协议），`unified_ocr_service` / `remote_ocr_runtime` 按启用行路由，本机引擎链（PaddleOCR/Tesseract/MinerU）降为兜底；Unlimited-OCR 试点未启动。embedding/rerank 用内网 wemm-embedding-4b + qwen3-reranker-4b（非候选的 bge-m3/zvec，Zvec 未引入）。
+- **「全链路编排」修正**：平台已有文档级 AI 对话（`doc-level-ai-chat`）+ durable 队列（`ai_chat_runs` 245 条、done 214、native engine 唯一），缺的不是对话式编排而是 WorkBuddy 式「一句话→SQL→连 ERP→出报告」的跨系统无人值守链。
+- **库侧证据缺口（如实记）**：`ai_content_log` 仅 16 行、task_code 基本为空 ⇒ 业务侧引擎 LLM 产出在共享库无落库痕迹，故「质量」不能靠查库证明，只能真调（本次已做一条）；`ai_chat_runs` 只有 native engine，无业务引擎记录。
+- 🔴 **dev-history append-only 铁律**：第 6071 行「LLM 真实接入（6 stub 引擎一键切换）」属历史审计轨迹，**不回改**，以本条为准（同 memory「真正待办」节已划除并注记）。
+### LLM 引擎逐引擎真调（2026-12-14，只读探针，不写库；脚本 `tmp_llm_engine_probe/`）
+- **背景**：上一条「AI 基础设施现状核实」只坐实了 1 条 task_code；用户要求逐引擎真调。先把「真调 LLM」与「只翻标志」分清，再对真调类逐个跑生产链路。
+- **引擎三分类**（枚举自 `WP_AI_SERVICE_ENABLED` 全部消费点）：
+  - **真调 LLM · 登记执行器**（`invoke_ai_task` → `chat_completion_result` → llm_runtime 路由）：12 个 task_code —— chat.general / note.policy_draft / note.change_analysis / note.rewrite / note.continue / note.completeness_review / review.workpaper / project.weekly_report / project.status_summary / workpaper.subject_conclusion_advice / workpaper.analytical_review / workpaper.field_draft
+  - **真调 LLM · 独立链**（`LLMService().generate()` → llm_route）：K 费用分析 `wp_k_expense_analysis._call_llm_for_explanation`
+  - **直连**（`chat_completion`）：guidance chat / TSJ 分段复核 / 周报润色 / 台账分析 / 工时 NLP 等
+  - **flag-only（不真调 LLM）**：I 商誉 / G 公允价值·分类 / H 减值 / J 股份支付 / L 债券摊销 / M 权益变动 / N 所得税 —— 这些只按开关翻 `is_llm_stub` 标志、加/去提示文字，核心是确定性公式（DCF/决策树/Bloom 模型），**不适用真调**。「6 stub 引擎」的旧说法实际混含这两类。
+- **真调结果 14/14 全部成功出合规中文正文**（本机 Qwen3.5-27B-NVFP4 认证失败 → 兜底内网 qwen3.8，`fallback_used=True` 恒真）：
+  - 首轮 10 条直接过；4 条「失败」**全是探针调用约定错误、非引擎缺陷**，按生产约定公平重调后 4/4 全过——
+    - chat.general：误用 action=draft（该任务只允许 ask）→ 改 ask 过
+    - note.completeness_review：漏传 context_documents 触发 `citation_required` fail-closed → 带参照文档过
+    - review.workpaper：漏传生产那套严格 JSON 格式说明（batch_review_service 的 system_addendum）致 `review_output_unparseable` → 带格式说明过，输出合法 findings JSON
+    - workpaper.field_draft：prompt 诱导模型编输入外的数字触发 `preserve_note_facts` → 约束只用输入数字后过
+  - K 费用分析（LLMService 独立链）：is_stub=False、303 字中文、正确识别「管理费用同比+60% 高于行业 50 个百分点属重大异常」
+  - chat_completion 直连：75 字中文，正确答出周转天数上升的含义
+- **结论**：三条真调链路（登记执行器 / LLMService / 直连）全部真实可用；`ai_task_verifier` 五类判据（empty/fact/citation/review-parse/no-final-opinion）均正确履行 fail-closed——被拒的 4 条都是「调用方没给足上下文/格式」而非模型坏，这正是 verifier 的设计目的。残余待办不变：对话链路 token 预算管理、本机网关 Key 未录（致每轮 fallback）。
+- 🔴 教训：**真调探针必须按生产调用约定喂参**（action 白名单 / context_documents / 输出格式说明 / 输入事实边界），否则会把 verifier 的正确拒绝误读成引擎故障；判「引擎坏没坏」前要先把「调用方没尽的义务」排除掉。

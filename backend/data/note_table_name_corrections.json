@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-08-07T08:58:18.432104+00:00",
-  "_source": "生成自 backend/scripts/diagnose/build_note_table_name_corrections.py；判据 = 模板 JSON 现状 + docs/模版 源 docx（note_table_headers_source_facts.json）",
+  "_source": "生成自 backend/scripts/diagnose/build_note_table_name_corrections.py；判据 = 模板 JSON 现状 + docs/report-templates 源 docx（note_table_headers_source_facts.json）",
   "_key": "corrections 以 section_id 为键 —— 🔴 section_number **不唯一**（listed 有两个 `三、研发支出`，section_id 以 `-2` 后缀区分），按 section_number 索引会让 _note_structure_kit.find_section 只命中第一个",
   "corrections": {
     "listed": {

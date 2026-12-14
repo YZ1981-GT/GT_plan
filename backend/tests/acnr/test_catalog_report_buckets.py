@@ -1,7 +1,7 @@
 """目录报告四组分组、别名逐条处置与豁免清单（acnr-foundation-defect-closure T09，design §7 / 需求 6）。
 
-真实产物：四组 count == len(items)、blocking 0；open_problems 的 28 个未登记键与 4 条冲突逐条有处置，分类与
-design §7.3 一致（1 + 12 + 10 + 2 + 2 + 1）；问题清单与生成器现算相等（不是抄来的常量）。
+真实产物：四组 count == len(items)、blocking 0；open_problems 的 29 个未登记键与 4 条冲突逐条有处置，分类与
+design §7.3 一致（1 + 12 + 10 + 3 + 2 + 1；程序表 tab 2026-12-14 起多 D2A）；问题清单与生成器现算相等（不是抄来的常量）。
 门禁：在真实目录 + 真实输入上逐类改坏（豁免到期、所指问题消失、删禁止别名、非地址标签改成真实编码、删一条处置、
 豁免漏一格），发布门禁都必须红并点名。
 """
@@ -72,7 +72,7 @@ def test_open_problems_equal_generator_recompute(real):
     op = real["report"]["open_problems"]
     assert op["unregistered_alias_keys"] == sorted({u["sheet_code"] for u in base["unregistered_aliases"]})
     assert op["alias_conflict_members"] == {c["alias"]: sorted(c["sheet_codes"]) for c in base["alias_conflicts"]}
-    assert len(op["unregistered_alias_keys"]) == 28 and len(op["alias_conflicts"]) == 4
+    assert len(op["unregistered_alias_keys"]) == 29 and len(op["alias_conflicts"]) == 4
 
 
 def test_every_key_and_conflict_disposed_per_design(real):
@@ -83,7 +83,8 @@ def test_every_key_and_conflict_disposed_per_design(real):
     assert sorted(disp.values()).count("merge_into") == 1 and by_alias["D5-1"]["target"] == "D5/D5"
     nal = [k for k, d in disp.items() if d == "non_address_label"]
     assert (sum(k.endswith("-目录") for k in nal), sum(k.endswith(("附注上市", "附注国企")) for k in nal)) == (12, 10)
-    assert {"D4-31T", "D4-访谈模板", "D4A", "D4-22A", "参考中证协"} <= set(nal) and len(nal) == 27
+    # D2A：2026-12-14 d2SheetLabels.ts（公式元数据生成器的页签表）把 D2 程序表 tab 带进标签源，与 D4A 同口径处置
+    assert {"D4-31T", "D4-访谈模板", "D4A", "D4-22A", "D2A", "参考中证协"} <= set(nal) and len(nal) == 28
     for alias, members in op["alias_conflict_members"].items():
         in_cat = [m for m in members if m in codes]
         if in_cat:

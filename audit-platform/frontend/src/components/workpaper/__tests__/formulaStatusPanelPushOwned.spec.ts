@@ -65,7 +65,11 @@ describe('FormulaStatusPanel 推送独占锚点', () => {
     const items = wrapper.findAll('.formula-item').filter((n) => n.text().includes('Tier A') === false)
     const owned = items.find((n) => n.text().includes('试算平衡表数（期末）'))!
     const other = items.find((n) => n.text().includes('D1-adj-note'))!
-    expect(owned.text()).toContain('由公式推送规则 D1.adj_tb_amount 写入，在「公式推送」页改写')
+    // 2026-12-14：说明只写中文，推送规则编号（英文标识）移到悬浮提示 title，原断言钉「由公式推送规则 D1.adj_tb_amount 写入」
+    const desc = owned.find('[data-testid="tier-a-push-owned"]')
+    expect(desc.text()).toBe('由公式推送写入，在「公式推送」页改写')
+    expect(desc.text()).not.toContain('D1.adj_tb_amount')
+    expect(desc.attributes('title')).toBe('规则：D1.adj_tb_amount')
     expect(owned.text()).toContain('公式推送')
     expect(owned.findAll('button').map((b) => b.text())).toEqual([])
     expect(other.findAll('button').map((b) => b.text())).toContain('编辑')

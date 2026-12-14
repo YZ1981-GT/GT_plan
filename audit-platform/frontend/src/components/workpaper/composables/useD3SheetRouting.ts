@@ -12,7 +12,7 @@ export function resolveD3SheetCode(name: string): string {
   const m = name.match(/(D3(?:A|-\d+))\s*$/)
   if (m) return m[1]
 
-  if (name.includes('附注') && name.includes('国企')) return '附注国企'
+  if (name.includes('附注') && (name.includes('国企') || name.includes('国有'))) return '附注国企'
   if (name.includes('附注') && (name.includes('上市') || name.includes('上市公司'))) {
     return '附注上市'
   }

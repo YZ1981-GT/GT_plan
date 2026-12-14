@@ -192,6 +192,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
    * natureAggregation: 按款项性质分组，聚合 endAudited 和 priorAudited
    * 用于 D3-1 审定表"按性质分类"区块
    */
+  /**
+   * @formula 按 nature 分组 SUM(D3-2 明细 期末审定/期初审定)
+   * @name 按款项性质从 D3-2 聚合
+   * @category 取数
+   * @sheet D3-1
+   * @id d3-1.nature-from-d3-2
+   * @order 50
+   * @source 按性质分类区块取数（aggregateByNature / natureAggregation）
+   */
   const natureAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(() => {
     const rows = detailRowsForFormula.value
     const currentByNature = aggregateByNature(rows, 'endAudited')
@@ -250,6 +259,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
    * 以段 key 为索引，供 D3-1 审定表「按账龄分类」与附注国企「按账龄」取数。
    * 支持 THREE_YEAR/FIVE_YEAR/CUSTOM 任意段数，不再局限固定 within1/y1to2/y2to3/over3。
    */
+  /**
+   * @formula 按项目账龄段 SUM(D3-2 明细审定账龄)
+   * @name 按审定账龄从 D3-2 聚合
+   * @category 取数
+   * @sheet D3-1
+   * @id d3-1.aging-from-d3-2
+   * @order 60
+   * @source 按账龄分类区块取数，段随项目账龄配置（aggregateAgingByKeys）
+   */
   const agingByKey: ComputedRef<{ current: Record<string, number>; prior: Record<string, number> }> = computed(() => {
     const rows = detailRows.value.map(r => ({
       agingPrior: (r.agingPrior ?? null) as Record<string, number> | null,
@@ -263,6 +281,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
   /**
    * longTermRows: 筛选审定账龄中「>1年段(dayFrom≥366)合计 > 0」的行。
    * 用于 D3-5 长期检查表"从D3-2导入"功能。账龄描述由实际配置段标签拼接。
+   */
+  /**
+   * @formula 筛选 D3-2 审定账龄>1年段(dayFrom≥366)合计>0 的行
+   * @name 从 D3-2 导入长期行
+   * @category 取数
+   * @sheet D3-5
+   * @id d3-5.long-term-import
+   * @order 10
+   * @source 长期检查导入，段随项目账龄配置（longTermRows）
    */
   const longTermRows: ComputedRef<LongTermImportRow[]> = computed(() => {
     const overKeys = overOneYearKeys.value
@@ -302,6 +329,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
    * relatedPartyRows: 筛选 relationType !== '非关联方' 且 relationType !== '' 的行
    * 用于 D3-6 关联方检查表"从D3-2导入"功能
    */
+  /**
+   * @formula 筛选 D3-2 relationType≠非关联方 的行
+   * @name 从 D3-2 导入关联方行
+   * @category 取数
+   * @sheet D3-6
+   * @id d3-6.related-party-import
+   * @order 10
+   * @source 关联方检查导入（relatedPartyRows）
+   */
   const relatedPartyRows: ComputedRef<RelatedPartyImportRow[]> = computed(() => {
     return detailRows.value
       .filter(row => row.relationType !== '非关联方' && row.relationType !== '')
@@ -324,6 +360,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
    * adjudicationForDisclosure: 审定表数据供附注披露引用
    * 组合 natureAggregation + agingAggregation + longTermRows
    */
+  /**
+   * @formula 取自 D3-1 审定表（按性质聚合 + 按账龄聚合 + 长期行）
+   * @name 附注披露金额
+   * @category 取数
+   * @sheet 附注上市, 附注国企
+   * @id note.disclosure-amounts
+   * @order 10
+   * @source 附注取审定数（adjudicationForDisclosure）
+   */
   const adjudicationForDisclosure: ComputedRef<DisclosureSourceData> = computed(() => {
     return {
       natureAggregation: natureAggregation.value,
@@ -337,6 +382,15 @@ export function useD3CrossSheet(options: UseD3CrossSheetOptions) {
   /**
    * postPeriodSettlementSync: 从D3-7 (2)期后结转区块按客户聚合贷方金额
    * 供 D3-2 Z列（期后结转）交叉验证使用
+   */
+  /**
+   * @formula 按客户 SUM(D3-7 期后结转贷方金额)
+   * @name 期后结转按客户聚合
+   * @category 取数
+   * @sheet D3-7
+   * @id d3-7.post-period-by-customer
+   * @order 30
+   * @source 供 D3-2 期后结转交叉验证（postPeriodSettlementSync）
    */
   const postPeriodSettlementSync: ComputedRef<{ byCustomer: Record<string, number>; total: number }> = computed(() => {
     const resp = allResponses.value.get('D3-vc-post-rows')

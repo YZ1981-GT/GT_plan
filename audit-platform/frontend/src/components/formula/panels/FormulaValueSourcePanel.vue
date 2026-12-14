@@ -14,7 +14,7 @@
       <el-alert v-if="errorText" :title="errorText" type="warning" :closable="false" show-icon />
       <template v-else-if="data">
         <div class="gt-fvs-row"><span class="gt-fvs-k">项目</span><span>{{ data.label }}</span></div>
-        <div class="gt-fvs-row"><span class="gt-fvs-k">当前值</span><span class="gt-fvs-num">{{ fmtValue(data.value) }}</span></div>
+        <div class="gt-fvs-row"><span class="gt-fvs-k">当前值</span><span class="gt-fvs-num" data-testid="fvs-current-value">{{ fmtValue(data.value, data.unit) }}</span></div>
         <div class="gt-fvs-row"><span class="gt-fvs-k">状态</span><span>{{ valueStateLabel(data.provenance) }}</span></div>
         <div v-if="attempt" class="gt-fvs-row">
           <span class="gt-fvs-k">口径</span>
@@ -75,6 +75,8 @@ interface SourcePayload {
   key: string
   label: string
   value: unknown
+  /** 显示单位（后端按值绑定反查）：缺省金额；count 笔数 / ratio 比率 / bool 是否 */
+  unit?: string | null
   provenance: FinalValueProvenance | null
   legacy: boolean
   inputs_redacted: boolean
@@ -123,11 +125,11 @@ function kindLabel(kind: string): string {
   return KIND_LABELS[kind] || kind
 }
 
-function fmtValue(value: unknown): string {
+function fmtValue(value: unknown, unit?: string | null): string {
   if (value != null && typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>).map(([k, v]) => `${k} ${fmtValue(v)}`).join('；')
   }
-  return fmtSourceNumber(value) ?? String(value)
+  return fmtSourceNumber(value, unit) ?? String(value)
 }
 
 function fmtTime(iso: string): string {

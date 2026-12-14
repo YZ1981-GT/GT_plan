@@ -55,7 +55,8 @@ def f2_tier_a_semantic(expression: str | None) -> str:
     """
     if not expression:
         return ""
-    return "四表库未审取数（tb_balance，≠ 通用 TB() 的 trial_balance 审定核对）"
+    # 面板直接显示这段文字：只写中文，不露数据库表名
+    return "四表库未审取数（不是试算表审定核对数）"
 
 
 # ─── mtime 缓存 ────────────────────────────────────────────────────────────────

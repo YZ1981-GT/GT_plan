@@ -107,8 +107,8 @@ describe('workbenchTree', () => {
       ],
     } as unknown as WorkbenchData
     const nodes = sourceNodes(withItems)
-    // 标题节点按科目内出现顺序先全部列出，表节点随后按列结构分桶挂到各自标题下
-    expect(nodes.map((n) => n.kind)).toEqual(['subject', 'heading', 'heading', 'table', 'header', 'row', 'table', 'row'])
+    // 标题行与表按来源流交错输出（用户 2026-12-14 反馈：标题→表→下一标题→表，不是标题全在前）
+    expect(nodes.map((n) => n.kind)).toEqual(['subject', 'heading', 'table', 'header', 'row', 'heading', 'table', 'row'])
     const headings = nodes.filter((n) => n.kind === 'heading')
     expect(headings.map((h) => h.label)).toEqual(['（1）按账龄披露应收账款', '（4）本期实际核销的应收账款'])
     expect(headings[0].selectable).toBe(false)
@@ -128,7 +128,8 @@ describe('workbenchTree', () => {
   it('右栏：章节标题 → 合并表 → 表头行 → 模板行；未绑定模板的表带提示', () => {
     const t = targetNodes({ ...data, targets: [{ ...data.targets[0], template_version_id: null }] } as WorkbenchData)
     expect(t[0]).toMatchObject({ kind: 'subject', label: '货币资金', sub: '八、1', selectable: false })
-    expect(t[1]).toMatchObject({ key: targetTableId('五-1-1'), kind: 'table', reason: '未绑定明细模板，行对应需先绑定模板' })
+    expect(t[1]).toMatchObject({ key: targetTableId('五-1-1'), kind: 'table', templateBound: false,
+      reason: '未绑定明细模板，点我按来源生成行' })
     expect(t[2]).toMatchObject({ kind: 'row', targetRow: 't1', sid: '五-1-1' })
     const withHeaders = targetNodes({ ...data, targets: [{ ...data.targets[0], headers: ['项目', '期末余额'] }] } as WorkbenchData)
     expect(withHeaders.map((n) => n.kind)).toEqual(['subject', 'table', 'header', 'row'])

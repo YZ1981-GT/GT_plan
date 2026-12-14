@@ -1,0 +1,101 @@
+{
+  "reviewed_at": "2026-12-14",
+  "trigger": "governance projection-lane R4 / workpaper-sync-program-milestones 自 12-08 起红：D1~D7 / F1 宿主与 D4 子 Tab 模板加了公式管理入口、页签表等元素，GtOnlyOfficeSheet 挂点行号与模板节点序号后移，discovery.sourceDigest 变更",
+  "approved_old": "bfb96e43a7aa73780dcfc189147c2e2a5e079e0a1b803f27d8140f06602ff23f",
+  "approved_new": "b13c406ec850b7ce30e9ea57ec9121a88c2f99e413c30c1240d38f8bc6bd8872",
+  "method": "内存里把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍（tmp 脚本 review_digest.py / review_digest2.py）",
+  "result": {
+    "entries": "197 -> 197",
+    "added": [],
+    "removed": [],
+    "stats_equal": true,
+    "capability_facts_changed": 0,
+    "changed_fields_only": "mounts[].sourceSpan / mounts[].templateNodeOrdinal / mounts[].mountId（由序号派生）/ profile_source.source_refs 行号",
+    "changed_entries": [
+      {
+        "entry_id": "xlsx/d4/analysis/d4-tab-customer-price",
+        "fields": [
+          "mounts"
+        ]
+      },
+      {
+        "entry_id": "xlsx/d4/analysis/d4-tab-indicator",
+        "fields": [
+          "mounts"
+        ]
+      },
+      {
+        "entry_id": "xlsx/d4/inspection/d4-tab-erp-check",
+        "fields": [
+          "mounts"
+        ]
+      },
+      {
+        "entry_id": "xlsx/d4/inspection/d4-tab-voucher-check",
+        "fields": [
+          "mounts"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d1-notes-receivable",
+        "fields": [
+          "mounts"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d2-accounts-receivable",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d3-prepaid-accounts",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d4-operating-revenue",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d5-receivables-financing",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d6-contract-assets",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-d7-contract-liabilities",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      },
+      {
+        "entry_id": "xlsx/gt-f1-prepayment",
+        "fields": [
+          "mounts",
+          "profile_source"
+        ]
+      }
+    ],
+    "old_mount_ids_referenced_by": [
+      "backend/data/workpaper_sync_entry_manifest.json（本次重生成）",
+      "backend/data/workpaper_sync_task67_structural_pre_reconcile.json（2026-09 冻结报告，不重写）"
+    ]
+  },
+  "verdict": "零能力损失，可批准"
+}

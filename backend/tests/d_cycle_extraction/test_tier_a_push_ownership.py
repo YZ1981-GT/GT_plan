@@ -15,9 +15,11 @@ from app.services.d_cycle_extraction import presets as presets_mod
 from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
     SOURCE_PRESET,
+    load_presets,
+)
+from app.services.formula_push.tier_a_ownership import (
     SOURCE_PUSH,
     apply_push_ownership,
-    load_presets,
     push_owned_rule_id,
 )
 from tests.d_cycle_extraction._push_doubles import patch_effective_push

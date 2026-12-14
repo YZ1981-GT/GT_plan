@@ -45,6 +45,8 @@ export interface SurfacedRow {
   readonly?: boolean | null
   formula_description?: string | null
   formula_source?: string | null
+  /** 推送独占行的推送规则编号：说明列不显示，只放悬浮 */
+  push_rule_id?: string | null
 }
 
 /** 公式执行结果（键 = row_code ‖ id），只用到 value */
@@ -75,7 +77,7 @@ function isBlank(v: unknown): boolean {
  * - count：整数千分位、不带小数（3 → 3，1234 → 1,234）；非整数不截断，按金额显示
  * 非数值原样。悬浮说明另取原值（surfacedValueTitle），不经本函数。
  */
-function fmtRecorded(v: unknown, unit?: string | null): string {
+export function fmtRecorded(v: unknown, unit?: string | null): string {
   if (unit === 'bool') {
     if (v === true) return '是'
     if (v === false) return '否'
@@ -237,10 +239,11 @@ export function surfacedDescriptionText(row: SurfacedRow | null | undefined): st
   return descriptionOf(row).text
 }
 
-/** 「说明」列悬浮：「实现：A、B」与模板单元格提示，换行拼接；都没有返回 undefined */
+/** 「说明」列悬浮：「实现：A、B」、推送规则编号与模板单元格提示，换行拼接；都没有返回 undefined */
 export function surfacedDescriptionTitle(row: SurfacedRow | null | undefined): string | undefined {
   const { symbols } = descriptionOf(row)
-  const lines = [symbols.length ? `实现：${symbols.join('、')}` : '', surfacedTemplateTip(row) || ''].filter(Boolean)
+  const lines = [symbols.length ? `实现：${symbols.join('、')}` : '', row?.push_rule_id ? `规则：${row.push_rule_id}` : '',
+    surfacedTemplateTip(row) || ''].filter(Boolean)
   return lines.length ? lines.join('\n') : undefined
 }
 

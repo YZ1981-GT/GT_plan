@@ -24,12 +24,11 @@ from app.models.workpaper_models import WorkingPaper, WpFormula, WpIndex
 from app.services.d_cycle_extraction.anchor_registry import is_known_anchor
 from app.services.d_cycle_extraction.presets import (
     SOURCE_DISABLED,
-    apply_push_ownership,
-    push_owned_rule_id,
     resolve_effective as resolve_effective_extraction,
     tier_a_semantic,
     tier_b_provenance,
 )
+from app.services.formula_push.tier_a_ownership import apply_push_ownership, push_owned_rule_id
 from app.services.formula_settings import wp_changes
 from app.services.formula_management import wp_surfaced_presets as surfaced_presets
 from app.services.formula_management.sheet_identity_filter import (
@@ -589,8 +588,8 @@ async def _build_extraction_block(
         "enabled": True,
         "note": (
             "Tier A 试算平衡表数核对公式（由公式推送规则写入，只读，在「公式推送」页改写；"
-            "已逐条求值填当前值）+ Tier B 四表库未审/明细预填只读溯源"
-            "（tb_balance/tb_aux_balance/序时账，value 由 render adjudication_prefill 提供）。"
+            "已逐条求值填当前值）+ Tier B 四表库未审 / 明细预填只读溯源"
+            "（四表库未审数 / 辅助余额 / 序时账明细，当前值在底稿页面打开时预填）。"
         ),
         "tierA": tier_a,
         "tierB": tier_b,

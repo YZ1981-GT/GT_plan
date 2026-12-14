@@ -243,6 +243,8 @@ V3 spec Req 2 建立的"金额 Decimal 化铁律"配套卡点 `scripts/_check_no
 
 **建议**：先修 `vllm-httpx-bugfix`（1 天，已有 spec 候选），再用 `settings.WP_AI_SERVICE_ENABLED` 一键切换关闭 stub。不属于本"结构优化"范围，列为关联功能待办。
 
+> **📌 状态更新（2026-12-14 实查）**：本节「6 stub 引擎待接入」的前提已大幅变化——`WP_AI_SERVICE_ENABLED` 已在 `.env` 置 **true**（`config.py` 代码默认仍 False），各 stub 引擎（I 商誉 / G 公允价值·分类 / J 股份支付 / K 减值汇总·费用分析 / L 债券摊销 / M 权益变动 / N 所得税 / A17 报告 / B14 等）的 `is_llm_stub` 已随开关翻为 False、走真实 LLM 链路；AI 对话主链（`ai_chat` native engine）已真实接入内网 qwen3.8（`ai_chat_runs` 累计 245 条、done 214，最近成功 2026-12-14）。残余问题转为：①对话链路无 token 预算管理（超长上下文 400，见 memory「平台对话链路不做上下文窗口管理」）②本机网关 Key 未录入致每轮先 401 再 fallback ③部分端点（如 wp_k_expense_analysis 的 LLM 解释生成）真实调用质量未逐引擎实测。**残余真待办 = 上下文预算管理与逐引擎质量验证，不再是「接入」**。
+
 ### P2-2：前端错误处理 component 层残留
 
 底稿组件错误处理整体一致（多数用 `handleApiError(e, context)`），但有残留：

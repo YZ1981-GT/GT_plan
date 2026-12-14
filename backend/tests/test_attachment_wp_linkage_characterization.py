@@ -39,6 +39,7 @@ from app.core.migration_runner import MigrationRunner
 from app.models.attachment_models import Attachment, AttachmentWorkingPaper
 from app.models.base import Base
 from app.models.core import Project, ProjectStatus, ProjectType, User
+from app.models.workpaper_models import WorkingPaper, WpIndex
 from app.models.wp_optimization_models import EvidenceLink
 from app.services.attachment_service import AttachmentService
 from app.services.process_record_service import AttachmentLinkService
@@ -57,6 +58,8 @@ _CORE_TABLES = [
     Attachment.__table__,
     AttachmentWorkingPaper.__table__,
     EvidenceLink.__table__,
+    WorkingPaper.__table__,
+    WpIndex.__table__,
 ]
 
 

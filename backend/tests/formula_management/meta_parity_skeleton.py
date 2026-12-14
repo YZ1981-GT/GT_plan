@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import importlib
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -129,8 +130,16 @@ def used_in(cfg: SubjectGuardConfig, sheet: str, symbol: str, *, read: Reader = 
     return any(pat.search(uses_only(read(f))) for f in sheet_files(cfg, sheet) if f not in shared)
 
 
-def cited_symbol_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text) -> list[str]:
-    """判据 1：说明里的驼峰标识符与条目 ``symbol`` 必须在它登记的每张表的页面闭包里被引用。"""
+def cited_symbol_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text,
+                          backend_owned: Mapping[str, Any] | None = None) -> list[str]:
+    """判据 1：说明里的驼峰标识符与条目 ``symbol`` 必须在它登记的每张表的页面闭包里被引用。
+
+    ``backend_owned``（id → 登记）里已登记的条目跳过——后端实现条目前端没有挂点（spec
+    d3-formula-center-onboarding-pilot C7 / R8.3）；None = 读模块级 :data:`BACKEND_OWNED`。"""
+    if backend_owned is None:
+        backend_owned = BACKEND_OWNED
+    if entry["id"] in backend_owned:
+        return []
     symbols = list(dict.fromkeys([*CAMEL_RE.findall(entry["source"] or ""), entry["symbol"]]))
     return [f"{sheet} 页面代码里没有 {s}" for sheet in entry["sheets"] for s in symbols
             if not used_in(cfg, sheet, s, read=read)]
@@ -143,8 +152,15 @@ def modules_named(src: Path, stem: str) -> tuple[Path, ...]:
                         if "__tests__" not in p.parts and ".spec." not in p.name))
 
 
-def owner_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text) -> list[str]:
-    """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import）；``@owner`` 不能指回声明文件。"""
+def owner_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text,
+                   backend_owned: Mapping[str, Any] | None = None) -> list[str]:
+    """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import）；``@owner`` 不能指回声明文件。
+
+    ``backend_owned`` 已登记的条目跳过（后端实现条目 owner 是 ``backend:`` 前缀，前端没有对应模块）。"""
+    if backend_owned is None:
+        backend_owned = BACKEND_OWNED
+    if entry["id"] in backend_owned:
+        return []
     src = cfg.workpaper_dir.parent.parent
     meta_id, owner, symbol = entry["id"], entry["owner"], entry["symbol"]
     modules = modules_named(src, owner)
@@ -228,8 +244,8 @@ def pin_fragment_problems(cfg: SubjectGuardConfig, meta_by_id: Mapping[str, Mapp
 
 # ── 判据 2b：PIN 覆盖率 ───────────────────────────────────────────────────────
 
-#: PIN 候选：分类为「计算」或「logic_check」、且 formula 含运算符
-OPERATOR = re.compile(r"[+\-−×÷*/<>≤≥≠Σ]|\bIF\(|\bMAX\(|\bMIN\(")
+#: PIN 候选：分类为「计算」或「logic_check」、且 formula 含运算符（含映射箭头 → ⇒：纯映射分支的改动同样要钉住返回值）
+OPERATOR = re.compile(r"[+\-−×÷*/<>≤≥≠Σ→⇒]|\bIF\(|\bMAX\(|\bMIN\(")
 
 
 def pin_candidates(meta: Iterable[Mapping[str, Any]]) -> set[str]:
@@ -334,13 +350,17 @@ def declaration_ids_in_meta(meta: Iterable[Mapping[str, Any]], declaration_file:
 
 
 def declaration_registry_problems(text_ids: set[str], meta_ids: set[str], registry: Mapping[str, str], *,
-                                  rerun_hint: str = "gen_formula_meta.py --write") -> list[str]:
+                                  rerun_hint: str = "gen_formula_meta.py --write",
+                                  skip_ids: frozenset[str] = frozenset()) -> list[str]:
     """两路 id 集合（解析声明文件文本 / 元数据 ``file`` 字段）各自与登记表键比较，并互相比较；
-    返回问题清单（空 = 一致），每条点名 id。理由为空也算问题。"""
+    返回问题清单（空 = 一致），每条点名 id。理由为空也算问题。
+
+    ``skip_ids``（后端实现条目，:func:`backend_owned_problems` 的登记 id）不参与「未登记在 DECLARATION_REGISTRY」
+    的比对——它们登记在 BACKEND_OWNED，不进本表；文本 ↔ 元数据一致性与空理由仍照查。"""
     problems = []
     keys = set(registry)
     for label, ids in (("声明文件文本", text_ids), ("元数据 file 指向声明文件的条目", meta_ids)):
-        for i in sorted(ids - keys):
+        for i in sorted(ids - keys - skip_ids):
             problems.append(f"{label}里有 {i}，但未登记在 DECLARATION_REGISTRY（能挂到执行代码上就迁过去，不能迁就登记理由）")
         for i in sorted(keys - ids):
             problems.append(f"DECLARATION_REGISTRY 登记了 {i}，但{label}里没有（已迁走就删掉登记）")
@@ -353,15 +373,21 @@ def declaration_registry_problems(text_ids: set[str], meta_ids: set[str], regist
 
 
 def declaration_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]], registry: Mapping[str, str], *,
-                         read: Reader = read_text) -> list[str]:
-    """声明文件 ↔ 登记表 ↔ 元数据三方一致；没有声明文件的科目，登记表必须为空、元数据不得指向声明文件。"""
+                         read: Reader = read_text,
+                         backend_owned: Mapping[str, Any] | None = None) -> list[str]:
+    """声明文件 ↔ 登记表 ↔ 元数据三方一致；没有声明文件的科目，登记表必须为空、元数据不得指向声明文件。
+
+    ``backend_owned`` 已登记的条目 id 跳过「未登记在 DECLARATION_REGISTRY」比对（见
+    :func:`declaration_registry_problems` 的 ``skip_ids``）。"""
+    if backend_owned is None:
+        backend_owned = BACKEND_OWNED
     hint = f"gen_formula_meta.py --subject {cfg.subject} --write"
     if not cfg.declaration_file:
         return [f"{cfg.subject} 没有声明文件，DECLARATION_REGISTRY 却登记了 {i}" for i in sorted(registry)]
     text = read(cfg.repo / cfg.declaration_file)
     return declaration_registry_problems(declaration_ids_in_text(text),
                                          declaration_ids_in_meta(meta, cfg.declaration_file), registry,
-                                         rerun_hint=hint)
+                                         rerun_hint=hint, skip_ids=frozenset(backend_owned))
 
 
 # ── 判据 3 / 4：表全覆盖与「无计算」可证伪 ─────────────────────────────────────
@@ -464,4 +490,45 @@ def binding_completeness_problems(subject: str, meta: Iterable[Mapping[str, Any]
     problems += [f"Realtime_Registry 的 {i} 不在 {subject} 元数据里（标签删了或 id 改了，失效登记）"
                  for i in sorted(set(realtime) - set(ids))]
     problems += [f"Realtime_Registry 的 {i} 没写理由" for i, reason in sorted(realtime.items()) if not reason.strip()]
+    return problems
+# ── 后端实现条目（spec d3-formula-center-onboarding-pilot C7 / R8.3）──────────
+
+#: 后端实现条目登记表：元数据 id → (``"模块:属性"``, 理由)。骨架本身不含科目数据——
+#: 各科目守卫侧登记后传参注入（或改本表）；空 dict 时零产出。
+#: 值示例：``("app.services.formula_hub.d3_adjustment_bringin:plan", "统一刷新时按客户名带入调整")``
+BACKEND_OWNED: dict[str, tuple[str, str]] = {}
+
+
+def backend_owned_problems(meta: Iterable[Mapping[str, Any]],
+                           backend_owned: Mapping[str, tuple[str, str]] | None = None) -> list[str]:
+    """登记的后端实现条目逐条校验；问题点名 id。
+
+    - 登记的 id 必须在元数据里（标签删了或 id 改了 ⇒ 失效登记）；
+    - ``"模块:属性"`` 必须 importlib 可解析（模块存在且有该属性）；
+    - 理由非空；
+    - 元数据条目 ``owner`` 以 ``backend:`` 开头（否则该条目其实该走前端判据）。"""
+    if backend_owned is None:
+        backend_owned = BACKEND_OWNED
+    by_id = {e["id"]: e for e in meta}
+    problems = []
+    for meta_id, (target, reason) in sorted(backend_owned.items()):
+        entry = by_id.get(meta_id)
+        if entry is None:
+            problems.append(f"BACKEND_OWNED 登记的 {meta_id} 不在元数据里（标签删了或 id 改了，失效登记）")
+            continue
+        mod_name, _, attr = target.partition(":")
+        if not mod_name or not attr:
+            problems.append(f"{meta_id}：BACKEND_OWNED 登记「{target}」不是「模块:属性」形式")
+        else:
+            try:
+                module = importlib.import_module(mod_name)
+            except ImportError as exc:
+                problems.append(f"{meta_id}：后端模块 {mod_name} 无法导入（{exc}）")
+            else:
+                if not hasattr(module, attr):
+                    problems.append(f"{meta_id}：后端模块 {mod_name} 没有属性 {attr}（改名了要同步改 BACKEND_OWNED）")
+        if not reason.strip():
+            problems.append(f"BACKEND_OWNED 的 {meta_id} 没写理由")
+        if not str(entry.get("owner") or "").startswith("backend:"):
+            problems.append(f"{meta_id}：owner「{entry.get('owner')}」不以 backend: 开头（后端实现条目须写 backend:模块）")
     return problems

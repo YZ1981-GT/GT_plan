@@ -1,0 +1,289 @@
+{
+  "_comment": "vitest generateD3SheetCodeParity.spec.ts 用前端真函数 resolveD3SheetCode 生成（UPDATE_D3_SHEET_CODE_PARITY=1 写盘）；pytest tests/formula_hub/test_d3_sheet_code_parity.py 重放后端 resolve_d3_sheet_code 断言相等。",
+  "cases": [
+    {
+      "input": "",
+      "expected": "D3"
+    },
+    {
+      "input": " ",
+      "expected": " "
+    },
+    {
+      "input": " \n ",
+      "expected": " \n "
+    },
+    {
+      "input": "  ",
+      "expected": "  "
+    },
+    {
+      "input": " D3-3\n",
+      "expected": "D3-3"
+    },
+    {
+      "input": " D3-8  ",
+      "expected": "D3-8"
+    },
+    {
+      "input": " gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": " 信D3-01  ",
+      "expected": "D3-01"
+    },
+    {
+      "input": " 公公披司公披D3-1 \n ",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 关D3-6\n",
+      "expected": "D3-6"
+    },
+    {
+      "input": " 关查D3-4",
+      "expected": "D3-4"
+    },
+    {
+      "input": " 关联关系底稿目录\n",
+      "expected": "directory"
+    },
+    {
+      "input": " 关联关系调整分录\n",
+      "expected": "D3-3"
+    },
+    {
+      "input": " 分析表  \n",
+      "expected": "D3-4"
+    },
+    {
+      "input": " 分析表   ",
+      "expected": "D3-4"
+    },
+    {
+      "input": " 审定表 \n ",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 审定表  ",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 审定表凭证 ",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 底稿目录 \n ",
+      "expected": "directory"
+    },
+    {
+      "input": " 整账往表明证D3A  ",
+      "expected": "D3A"
+    },
+    {
+      "input": " 明细表 \n ",
+      "expected": "D3-2"
+    },
+    {
+      "input": " 明细表   \n ",
+      "expected": "D3-2"
+    },
+    {
+      "input": " 易交性分分联D3-1\n",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 析D3-5\n",
+      "expected": "D3-5"
+    },
+    {
+      "input": " 汇D3-1\n",
+      "expected": "D3-1"
+    },
+    {
+      "input": " 目录 \n  ",
+      "expected": "directory"
+    },
+    {
+      "input": " 目录  ",
+      "expected": "directory"
+    },
+    {
+      "input": " 目录附注\n",
+      "expected": "directory"
+    },
+    {
+      "input": " 表露司分D3-2\n",
+      "expected": "D3-2"
+    },
+    {
+      "input": " 调整分录\n",
+      "expected": "D3-3"
+    },
+    {
+      "input": " 账年公D3-6 \n ",
+      "expected": "D3-6"
+    },
+    {
+      "input": " 账长D3-8  ",
+      "expected": "D3-8"
+    },
+    {
+      "input": " 长期 ",
+      "expected": "D3-5"
+    },
+    {
+      "input": " 附注\n  ",
+      "expected": " 附注\n  "
+    },
+    {
+      "input": " 预D3-1",
+      "expected": "D3-1"
+    },
+    {
+      "input": "D3",
+      "expected": "D3"
+    },
+    {
+      "input": "D3-2\n备注",
+      "expected": "D3-2"
+    },
+    {
+      "input": "D3A",
+      "expected": "D3A"
+    },
+    {
+      "input": "GT_CUSTOM",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom ",
+      "expected": "skip"
+    },
+    {
+      "input": "gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": "交项检长调预D3A\n",
+      "expected": "D3A"
+    },
+    {
+      "input": "关联方  \n ",
+      "expected": "D3-6"
+    },
+    {
+      "input": "关联方明细表 ",
+      "expected": "D3-2"
+    },
+    {
+      "input": "关联方账龄 ",
+      "expected": "D3-5"
+    },
+    {
+      "input": "分析表账龄 \n ",
+      "expected": "D3-4"
+    },
+    {
+      "input": "审定表   \n ",
+      "expected": "D3-1"
+    },
+    {
+      "input": "审定表D3-1\n审定",
+      "expected": "D3-1"
+    },
+    {
+      "input": "底稿目录",
+      "expected": "directory"
+    },
+    {
+      "input": "披信D3A ",
+      "expected": "D3A"
+    },
+    {
+      "input": "明细表 \n",
+      "expected": "D3-2"
+    },
+    {
+      "input": "明细表 \n  ",
+      "expected": "D3-2"
+    },
+    {
+      "input": "明细表  ",
+      "expected": "D3-2"
+    },
+    {
+      "input": "检查D3-7\nx",
+      "expected": "D3-7"
+    },
+    {
+      "input": "目录 \n \n",
+      "expected": "directory"
+    },
+    {
+      "input": "调整分录关联关系  ",
+      "expected": "D3-3"
+    },
+    {
+      "input": "账龄1年以上的预收账款检查表D3-5",
+      "expected": "D3-5"
+    },
+    {
+      "input": "长期\n  ",
+      "expected": "D3-5"
+    },
+    {
+      "input": "长期  ",
+      "expected": "D3-5"
+    },
+    {
+      "input": "长期    ",
+      "expected": "D3-5"
+    },
+    {
+      "input": "附注 \n \n",
+      "expected": "附注 \n \n"
+    },
+    {
+      "input": "附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国企）审定表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有企业）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有）明细表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注目录 ",
+      "expected": "directory"
+    },
+    {
+      "input": "附注附注 \n ",
+      "expected": "附注附注 \n "
+    },
+    {
+      "input": "龄业来息析业D3-4",
+      "expected": "D3-4"
+    }
+  ]
+}

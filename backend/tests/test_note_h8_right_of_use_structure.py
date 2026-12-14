@@ -245,7 +245,7 @@ def test_soe_has_no_text_sections():
 # ─────────── 源 docx 交叉判据（spec h-cycle-… Task 14 / R7.1 / R8.2） ───────────
 #
 # 🔴 上面那条的判据是**底稿源 xlsx**，而 `text_sections` 属**附注模板**，
-# 其真源是 `docs/模版/` 两份附注源 docx —— 两者不是同一份文件：
+# 其真源是 `docs/report-templates/` 两份附注源 docx —— 两者不是同一份文件：
 # listed 侧就是「xlsx 有表 + 附注 docx 另有 3 段说明」，故「xlsx 无说明段」
 # 并不蕴含「附注不该有说明段」。此处补交叉判据把两侧都钉住。
 #
@@ -254,7 +254,7 @@ def test_soe_has_no_text_sections():
 # 且「使用权资产」这个 heading 在两份 docx 里都出现**两次**（会计政策章 + 项目注释章），
 # 必须取**第 2 次**（项目注释章）。
 
-_DOCS = _ROOT.parent / "docs" / "模版"
+_DOCS = _ROOT.parent / "docs" / "report-templates"
 _DOCX_LISTED = (
     _DOCS
     / "1.上市公司年审报表及附注-2026.01"
@@ -264,7 +264,6 @@ _DOCX_LISTED = (
 _DOCX_SOE = (
     _DOCS
     / "1、2025年度财务决算审计报告-2026.01.06"
-    / "1、2025年度财务决算审计报告-国企"
     / "1.1-2025国企财务报表附注20260119.docx"
 )
 

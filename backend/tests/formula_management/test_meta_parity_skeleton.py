@@ -115,3 +115,69 @@ def test_source_identifier_problems_mutation_identifier_back_in_sentence():
         "x9.m：说明正文里有英文标识符 ['trialBalanceDiff']（挪到说明末尾的「（A、B）」组里）"]
     terms = {**clean, "source": "MUS 抽样，UUID / API / PDF / SQL / LLM，模板 A28:E31（trialBalanceDiff）"}
     assert sk.source_identifier_problems([terms]) == []
+# ── 后端实现条目判据（spec d3-formula-center-onboarding-pilot C7，R8.3）────────
+
+_META_BE = [
+    {"id": "x9.ok", "sheets": ["X9-1"], "symbol": "plan", "owner": "backend:app.services.formula_hub.d3_adjustment_bringin"},
+    {"id": "x9.nope", "sheets": ["X9-1"], "symbol": "plan", "owner": "backend:app.services.formula_hub.d3_adjustment_bringin"},
+    {"id": "x9.attr", "sheets": ["X9-1"], "symbol": "plan", "owner": "backend:app.services.formula_hub.d3_adjustment_bringin"},
+    {"id": "x9.reason", "sheets": ["X9-1"], "symbol": "plan", "owner": "backend:app.services.formula_hub.d3_adjustment_bringin"},
+    {"id": "x9.owner", "sheets": ["X9-1"], "symbol": "plan", "owner": "useX9Detail"},
+    {"id": "x9.cited", "sheets": ["X9-1"], "symbol": "plan", "owner": "backend:app.services.formula_hub.d3_adjustment_bringin"},
+]
+_BE_REGISTRY = {
+    "x9.ok": ("app.services.formula_hub.d3_adjustment_bringin:plan", "统一刷新时带入调整"),
+    "x9.nope": ("app.services.formula_hub.no_such_module_xyz:plan", "理由"),
+    "x9.attr": ("app.services.formula_hub.d3_adjustment_bringin:no_such_attr_xyz", "理由"),
+    "x9.reason": ("app.services.formula_hub.d3_adjustment_bringin:plan", "  "),
+    "x9.owner": ("app.services.formula_hub.d3_adjustment_bringin:plan", "理由"),
+    "x9.gone": ("app.services.formula_hub.d3_adjustment_bringin:plan", "理由"),
+}
+
+
+def test_backend_owned_valid_entry_passes_and_empty_registry_is_silent():
+    assert sk.backend_owned_problems(_META_BE, {"x9.ok": _BE_REGISTRY["x9.ok"]}) == []
+    assert sk.backend_owned_problems(_META_BE, {}) == []
+    saved = dict(sk.BACKEND_OWNED)
+    sk.BACKEND_OWNED.clear()
+    try:
+        assert sk.backend_owned_problems(_META_BE) == []
+    finally:
+        sk.BACKEND_OWNED.update(saved)
+
+
+def test_backend_owned_names_each_violation_by_id():
+    problems = sk.backend_owned_problems(_META_BE, _BE_REGISTRY)
+    text = "\n".join(problems)
+    assert "BACKEND_OWNED 登记的 x9.gone 不在元数据里" in text
+    assert "x9.nope：后端模块 app.services.formula_hub.no_such_module_xyz 无法导入" in text
+    assert "x9.attr：后端模块 app.services.formula_hub.d3_adjustment_bringin 没有属性 no_such_attr_xyz" in text
+    assert "BACKEND_OWNED 的 x9.reason 没写理由" in text
+    assert "x9.owner：owner「useX9Detail」不以 backend: 开头" in text
+    assert len(problems) == 5
+
+
+def test_backend_owned_skips_frontend_judgments_for_registered_ids():
+    """已登记 id：cited_symbol_problems / owner_problems 跳过；未登记条目照查。"""
+    owned = {"x9.cited": _BE_REGISTRY["x9.ok"]}
+    assert sk.cited_symbol_problems(_cfg(), _META_BE[5], read=lambda p: "", backend_owned=owned) == []
+    assert sk.owner_problems(_cfg(), _META_BE[5], read=lambda p: "", backend_owned=owned) == []
+    # 未登记的条目：owner 指向 backend: 前缀，前端找不到模块，判据照旧报错（不是假绿）
+    assert sk.owner_problems(_cfg(), _META_BE[5], read=lambda p: "")
+    assert sk.cited_symbol_problems(
+        _cfg(sheet_tab={"X9-1": "composables/d3FormulaDeclarations.ts"}, host="composables/d3FormulaDeclarations.ts"),
+        {"id": "x9.c", "sheets": ["X9-1"], "symbol": "calcX", "source": None},
+        read=lambda p: "", backend_owned=owned)
+
+
+def test_declaration_problems_skips_backend_owned_ids():
+    """声明文件里 @owner backend:… 条目：BACKEND_OWNED 登记的 id 不要求进 DECLARATION_REGISTRY。"""
+    cfg = _cfg(declaration_file="audit-platform/frontend/src/components/workpaper/composables/x9Declarations.ts")
+    meta = [{"id": "x9.ok", "sheets": ["X9-1"], "file": cfg.declaration_file}]
+    text = "/**\n * @id x9.ok\n */\n"
+    assert sk.declaration_problems(cfg, meta, {}, read=lambda p: text) == [
+        "声明文件文本里有 x9.ok，但未登记在 DECLARATION_REGISTRY（能挂到执行代码上就迁过去，不能迁就登记理由）",
+        "元数据 file 指向声明文件的条目里有 x9.ok，但未登记在 DECLARATION_REGISTRY（能挂到执行代码上就迁过去，不能迁就登记理由）",
+    ]
+    assert sk.declaration_problems(cfg, meta, {}, read=lambda p: text,
+                                   backend_owned={"x9.ok": ("m:plan", "r")}) == []

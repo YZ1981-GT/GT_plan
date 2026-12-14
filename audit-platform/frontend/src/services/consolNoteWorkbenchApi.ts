@@ -29,6 +29,8 @@ export interface WbTarget {
   headers: string[]
   template_version_id: string | null
   template_rows: WbTemplateRow[]
+  /** 三档档位（固定/浮动/混合，spec consol-note-agg-rules-three-tiers R1.2）；判定失败缺省 fixed */
+  agg_kind?: 'fixed' | 'floating' | 'mixed'
 }
 
 export interface WbSourceRow {
@@ -115,9 +117,22 @@ export interface WbStats {
   row_needs_review: number
 }
 
+/** 三档汇总选项（表粒度，spec consol-note-agg-rules-three-tiers design §2）。缺省 = 现状行为。 */
+export interface WbAggOption {
+  scope?: { kind: 'direct' | 'all' | 'picked'; node_keys?: string[] }
+  /** 浮动行归并方式：平汇（默认，金额照抄逐行铺开）或按列归并（求和态） */
+  floating_mode?: 'flatten' | 'by_column'
+  /** floating_mode=by_column 时的归并列（header 列文本 + index 列序号） */
+  merge_column?: { header: string; index: number } | null
+  /** true = 启发式自动识别选中，用户改选后 false */
+  merge_column_auto?: boolean
+}
+
 export interface WbDraftPayload {
   table_mappings: WbTableMapping[]
   row_mappings: WbRowMapping[]
+  /** 表粒度汇总选项（consol_section_id → 选项）；草稿与 confirm 都带，缺省不带 = 现状 */
+  agg_options?: Record<string, WbAggOption>
 }
 
 export interface WorkbenchData {
@@ -144,6 +159,43 @@ export interface WbImportResult {
   invalid: Array<{ sheet: string; row: number; reason: string }>
   warnings: Array<{ entity_node_key: string; consol_section_id: string; reason: string }>
   diff: Record<'tables' | 'rows', { added: number; changed: number; removed: number }>
+}
+
+/** 按来源生成目标行 —— 结构组（任务 13 / R1.6）。 */
+export interface WbGenGroup {
+  hash: string
+  entity_count: number
+  is_default: boolean
+  companies: string[]
+  rows: Array<{ label: string; row_type: string }>
+}
+
+export interface WbGenPreview {
+  status: 'ok' | 'skipped' | 'already_bound'
+  reason?: string
+  consol_section_id?: string
+  /** skeleton = 合并模板有骨架（档①）；by_source = 按来源生成（档②） */
+  mode?: string
+  group_count?: number
+  groups?: WbGenGroup[]
+  default_group_hash?: string
+  suggested_rows?: Array<{ canonical_name: string; aliases: string[]; row_type: string; category: string;
+    frequency: number; entity_total: number }>
+  entity_count?: number
+  entity_sources?: Array<{ node_key: string; company_name: string; status: string; reason?: string }>
+  template_version_id?: string
+}
+
+export interface WbGenApplied {
+  status: 'generated'
+  consol_section_id: string
+  mode: string
+  template_action: 'created' | 'versioned'
+  template_version_id: string
+  row_count: number
+  structure_hash: string
+  entity_count: number
+  group_count: number
 }
 
 export interface WbMappingTemplate {
@@ -185,6 +237,15 @@ export function loadWorkbench(projectId: string, scope: WbScope, templateId?: st
 export function suggestRowMappings(projectId: string, scope: WbScope, tableMappings: WbTableMapping[],
   templateId?: string | null): Promise<{ row_mappings: WbRowMapping[] }> {
   return api.post(`${base(projectId)}/row-presets`, { ...scope, table_mappings: tableMappings, template_id: templateId || null })
+}
+
+/** 未绑定明细模板的合并表：按来源生成目标行 —— 预览（不落库）或采用（建模板并绑定）。 */
+export function generateTargetRows(projectId: string, params: { year: number; consol_section_id: string;
+  structure_hash?: string | null; apply?: boolean }): Promise<WbGenPreview & Partial<WbGenApplied>> {
+  return api.post(`${base(projectId)}/generate-target`, {
+    year: params.year, consol_section_id: params.consol_section_id,
+    structure_hash: params.structure_hash || null, apply: Boolean(params.apply),
+  })
 }
 
 export function saveWorkbenchDraft(projectId: string, scope: WbScope, payload: WbDraftPayload,

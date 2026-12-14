@@ -2366,7 +2366,9 @@ async function loadWpFormulas(wpCode: string, sheetCode: string, preloaded?: any
       rows.push({
         id: b.id || `tierA-${b.anchor || b.target_cell || rows.length}`, row_code: b.target_cell || b.anchor || '', row_name: b.label || '',
         formula: b.expression || '', formula_category: '取数', readonly: b.readonly === true, push_addr_id: b.push_addr_id || null,
-        formula_description: [b.readonly ? `由公式推送规则 ${b.push_rule_id} 写入，在「公式推送」页改写；选中后在「🔗 数据链路」页签看来源` : (b.semantic || b.note || ''),
+        // 说明只写中文，规则编号放「说明」列悬浮（surfacedDescriptionTitle）
+        push_rule_id: b.readonly ? (b.push_rule_id || null) : null,
+        formula_description: [b.readonly ? '由公式推送写入，在「公式推送」页改写；选中后在「🔗 数据链路」页签看来源' : (b.semantic || b.note || ''),
           typeof b.value === 'number' ? `当前值 ${fmtAmount(b.value)}` : ''].filter(Boolean).join('；'),
         formula_source: b.readonly ? '公式推送' : '四表提取(Tier A)',
       })
@@ -4266,11 +4268,13 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 </script>
 
 <style scoped>
+/* 高度由弹窗 flex 列布局给定（见下方非 scoped 的 .gt-fm-dialog 规则）：
+   原 calc(100vh - 110px) + min-height 500px 在矮窗口下把底部按钮挤出屏幕 */
 .gt-fm-container {
   display: flex;
   gap: 12px;
-  height: calc(100vh - 110px);
-  min-height: 500px;
+  height: 100%;
+  min-height: 0;
 }
 .gt-fm-sidebar {
   width: 220px;
@@ -4336,14 +4340,31 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 .gt-fm-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
+/* 主区滚动时子块保持自身高度，不被 flex 压扁（否则表格只剩表头） */
+.gt-fm-main > * {
+  flex-shrink: 0;
+}
+/* 顶栏按钮多（15 个左右），窄屏时换行而不是溢出右边界 */
 .gt-fm-breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   margin-bottom: 6px;
+}
+.gt-fm-breadcrumb > div {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gt-fm-breadcrumb > div:last-child {
+  justify-content: flex-end;
 }
 .gt-fm-footer {
   margin-top: 8px;
@@ -4443,6 +4464,8 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 }
 .gt-fm-health-bar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
@@ -4502,8 +4525,17 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 .gt-fm-dialog .el-dialog__headerbtn:hover .el-dialog__close {
   color: var(--gt-color-text-inverse);
 }
+/* 全屏弹窗按 头 / 体 / 底 三段纵向排布：体占剩余高度，内容在体内滚动，底部「关闭」始终可见 */
+.gt-fm-dialog.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .gt-fm-dialog .el-dialog__body {
   border-top: 3px solid var(--gt-color-teal);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .gt-fm-dialog .el-dialog__footer {
   background: var(--gt-color-primary-bg);

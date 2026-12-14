@@ -104,6 +104,21 @@ CONFIGS: dict[str, GenConfig] = {
         expands=(),
         output=META_DIR / "d2.json",
     ),
+    "D3": GenConfig(
+        subject="D3",
+        # d3FormulaDeclarations.ts 由 d3*.ts 覆盖（spec d3-formula-center-onboarding-pilot C2）
+        scan_globs=(
+            "components/workpaper/composables/useD3*.ts",
+            "components/workpaper/composables/d3*.ts",
+            "components/workpaper/d3/**/*.ts",
+            "components/workpaper/d3/**/*.vue",
+            "components/workpaper/GtD3PrepaidAccounts.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d3SheetLabels.ts",
+        sheet_map_name="D3_SHEET_LABEL_MAP",
+        expands=(),
+        output=META_DIR / "d3.json",
+    ),
 }
 _D1 = CONFIGS["D1"]
 

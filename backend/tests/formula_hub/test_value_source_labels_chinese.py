@@ -30,6 +30,7 @@ from app.services.formula_hub import checklist_aggregates as agg  # noqa: I001
 from app.services.formula_hub import d1_note_value_sources as nvs
 from app.services.formula_hub import d1_value_sources as dvs
 from app.services.formula_hub import d2_value_sources as d2vs
+from app.services.formula_hub import d3_value_sources as d3vs
 from app.services.formula_hub import value_source_field_names as vfn
 from app.services.formula_hub.formula_meta import meta_name
 from app.services.formula_hub.formula_subjects import subject_for_item
@@ -39,7 +40,7 @@ from tests.formula_hub.test_d1_value_bindings import _D1_RESPONSES, _NOTE_RESPON
 Record = tuple[str, Any, list[dict[str, Any]], str, str]
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
-TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID"})
+TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF"})
 MODULE_PATH = Path(vfn.__file__)
 
 
@@ -121,16 +122,29 @@ _D2_REMARKS = {
 WP = uuid.UUID(int=1)
 
 
+#: D3 审定表写入方的明细（四类性质各一行；B1 合计 / B2 差额一起产出）
+_D3_DETAIL = [_detail for _detail in ()] or [
+    {"rowId": f"r-{label}", "customerName": f"客户-{label}", "nature": label,
+     "priorUnadjusted": 100.0, "priorAdjustment": 5.0, "priorReclass": 0, "priorAudited": 105.0,
+     "credit": 30.0, "debit": 10.0, "entityReclass": 2.0, "endUnadjusted": 122.0, "endAje": 1.0,
+     "endRje": 0, "endAudited": 123.0,
+     "agingPrior": {"within1": 5.0, "y1to2": 3.0}, "agingAudited": {"within1": 8.0, "y1to2": 3.0}}
+    for label in ("预收销售固定资产款", "预收销售土地使用权款", "合同不成立时已收取的对价", "其他")]
+_D3_REMARKS = {"D3-det-rows": json.dumps(_D3_DETAIL, ensure_ascii=False)}
+
+
 def checklist_records() -> list[Record]:
     responses = {**_D1_RESPONSES, **_OTHER_RESPONSES}
     return [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
 
 
 def writer_records() -> list[Record]:
-    """检查表之外的写入方（D1 审定表 / 明细 / 合计、D1 附注两版、D2 审定表）。"""
+    """检查表之外的写入方（D1 审定表 / 明细 / 合计、D1 附注两版、D2 / D3 审定表与明细）。"""
     return (list(dvs.all_records(WP, _D1_RESPONSES, {}, []))
             + list(nvs.records(WP, _NOTE_RESPONSES, "soe")) + list(nvs.records(WP, _NOTE_RESPONSES, "listed"))
-            + list(d2vs.all_records(WP, _D2_REMARKS, {"unadjusted": 1000, "opening": 800}, [("y1", "1年以内")])))
+            + list(d2vs.all_records(WP, _D2_REMARKS, {"unadjusted": 1000, "opening": 800}, [("y1", "1年以内")]))
+            + list(d3vs.all_records(WP, _D3_REMARKS, {"unadjusted": 1000, "opening": 800},
+                                    (("within1", "1年以内"), ("y1to2", "1-2年")))))
 
 
 def _item_field(key: str) -> tuple[str, str]:
@@ -153,7 +167,7 @@ def test_fixture_covers_every_checklist_code_and_writer():
     assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
     assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
     writers = {_item_field(r[0])[0] for r in writer_records()}
-    assert {"D1-adj-rows", "D1-note-category-summary", "D2-adj", "D2-detail-rows"} <= writers
+    assert {"D1-adj-rows", "D1-note-category-summary", "D2-adj", "D2-detail-rows", "D3-adj", "D3-det-rows"} <= writers
 
 
 # ── 判据 ──────────────────────────────────────────────────────────────────────

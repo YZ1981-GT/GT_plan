@@ -62,6 +62,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_models import ChatEngineName, ChatMessageStatus, ChatRole
+from app.services.ai_chat.context_budget import apply_context_window_gate
 from app.services.ai_chat.native_model_client import AIServiceModelClient, ModelClient
 from app.services.ai_chat.engine import (
     AuthorizedChatRunRequest,
@@ -392,6 +393,25 @@ class NativeEngine:
                 system_message=plan.system_message,
             )
 
+            # ②b 发送前预算闸：10 轮 ∩ token 预算双闸。历史是唯一的无界来源
+            #（注入内容已有 8000 槽位预算），从最旧轮开始丢直到塞进
+            # 「候选窗口 − 输出预留 − 安全余量」。丢轮如实记进 manifest。
+            messages, dropped, dropped_tokens = await self._apply_context_gate(
+                request, messages
+            )
+            if dropped:
+                manifest = dict(outcome.context_manifest or {})
+                manifest["history_gate"] = {
+                    "dropped_messages": dropped,
+                    "dropped_token_estimate": dropped_tokens,
+                    "note": "历史从最旧轮开始裁剪以适配模型上下文窗口",
+                }
+                outcome.context_manifest = manifest
+                logger.info(
+                    "run %s 预算闸丢弃历史 %d 条（约 %d token）以适配上下文窗口",
+                    request.run_id, dropped, dropped_tokens,
+                )
+
             # ③ 模型流
             async for event in self._stream_model(request, cancel, outcome, messages):
                 yield event
@@ -555,6 +575,18 @@ class NativeEngine:
                 ChatErrorCode.context_build_failed, "当前用户记录缺失，无法解析知识范围"
             )
         return user
+
+    async def _apply_context_gate(
+        self, request: AuthorizedChatRunRequest, messages: list[dict[str, str]]
+    ) -> tuple[list[dict[str, str]], int, int]:
+        """发送前预算闸：窗口解析与压缩在 context_budget.apply_context_window_gate。"""
+        from app.core.config import settings
+
+        return await apply_context_window_gate(
+            self._db,
+            messages,
+            max_output_tokens=int(settings.LLM_MAX_TOKENS),
+        )
 
     async def _load_history(self, request: AuthorizedChatRunRequest) -> list[Any]:
         """最近若干条 **completed** 历史，排除本 run 自己的消息。

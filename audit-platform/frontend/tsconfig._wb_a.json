@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/env.d.ts",
+    "src/**/*.d.ts",
+    "src/components/consolidation/workbench/workbenchModel.ts",
+    "src/components/consolidation/workbench/workbenchTree.ts",
+    "src/components/consolidation/workbench/workbenchLabels.ts",
+    "src/components/consolidation/workbench/useWorkbenchDraft.ts",
+    "src/components/consolidation/workbench/useWorkbenchKeyboard.ts",
+    "src/components/consolidation/workbench/useWorkbenchFocus.ts",
+    "src/services/consolNoteWorkbenchApi.ts"
+  ]
+}

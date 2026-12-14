@@ -501,11 +501,17 @@ BINDINGS: tuple[Binding, ...] = (...)
 - 比率类当前值按金额格式两位小数显示（质押比例 0.0801 显示 0.08）：已修（PR #37，`Binding.unit` 为 ratio 时显示百分比）。
 - 「本底稿值来源」面板把 0 显示为「-」，与对话框的 0.00 不一致：已修（PR #37，`panels/sourceValueFormat.ts`）。
 - D1-7 值来源直接显示英文字段名（`currentDiscounted` 等）：已修（PR #37，值来源标签中文化）。
-- 票据种类原名本身含「（第 N 行）」时，可能与消歧后的名称撞名：未修。
-- 固定类与动态行同名时，「D1-2 有 M 行」的 M 多算 1：未修。
+- 票据种类原名本身含「（第 N 行）」时，可能与消歧后的名称撞名：**已修未提交**（2026-12-14 现扫：`d1_formula_instance.py` 工作区 `_disambiguate` 跳过已用序号递增 + 守卫 `test_d1_disambiguate_edge_cases.py` 6 例绿；并发会话产物，混在未提交文件里，待随批提交）。
+- 固定类与动态行同名时，「D1-2 有 M 行」的 M 多算 1：**已修未提交**（同上，`_disambiguate` 加 `row_counts` 参数按 D1-2 实际明细行数计，固定类无 D1-2 行计 0）。
 - `d1.prior_adjustment_not_rolled` 一致时说明仍是告警口吻（只出现在运行记录里）：已修（2026-12-14 小修批，一致时写「没有需要并入「其他」的期初调整」；不一致时进运行告警的文字逐字不变）。
 
 **2026-12-14 复盘**：
 - F0~F15 全部完成。F0 验收里的「CI 绿」未达成：CI 与 governance-checks 近几天全分支红，PR 合并时未等 CI。
 - 本批小修（工作分支 `work/2026-12-14-formula-center-followups`）：①公式中心说明列不再出现函数名——D1 / D2 元数据 `@source` 改写，函数名只放在说明结尾的全角括号组里，骨架新判据 `source_identifier_problems` 卡住（白名单含 `SUM`，放行单元格地址）；②值绑定单位新增 `count`，笔数按整数显示；③数据链路与数据来源面板的运行状态显示中文（succeeded → 成功等）；④期初调整勾稽一致时改用平实口吻；⑤对拍夹具 `checklist_value_parity_d1.json` 不再写生成时间戳；⑥修复性质测试 `test_attach_values_only_uses_existing_records` 偶发红（测试参考模型只认 `"*"`，没认前缀通配 `"gross-*"`，生产 `is_each_row` 两者都认；改测试、不改生产）。
 - 待办：D3 试点 spec `d3-formula-center-onboarding-pilot`（验证接入指南）；修 CI；`wp_formula.py` 已到行数上限 1534，新逻辑须抽伴生模块。
+
+**2026-12-14 第二轮（公式管理满意度复评 + PIN 覆盖扩展，未提交）**：
+- D1 PIN 守卫现扫修正：候选 77/77 覆盖 100%（旧记录「17/33」为 12-13 复盘时点数字，F3/R2 完成后已过时）；「过期 PIN」定性纠正——`d1-15.pull-from-d1-4` / `d1-7.credit-rating-suggestion` 是超额保护（`pin_fragment_problems` 不要求 id 是候选），不清。
+- 映射类条目补 PIN 已实施（三处联动）：骨架 `meta_parity_skeleton.py` OPERATOR 加 `→⇒`；D1 守卫补 `d1-6.report-item` 3 片段、`d1-7.credit-rating-suggestion` 扩至 3 片段；PBT 夹具 `_WITH_OP` 加映射用例。验证 326 passed + 5 变异全绿。
+- 四小项核实结论：比率显示已修（不成立）；撞名与 M 多算已修未提交（见上）；D1-10 清空留空记录 = EP `clearable` 正常行为不修；`wp_formula.py` 顶格 = 有意约束不修。
+- 离屏执行器产物已重建（2026-12-14）：594 源文件新鲜度核对 ok；机制与重建命令见接入指南第六节坑表。

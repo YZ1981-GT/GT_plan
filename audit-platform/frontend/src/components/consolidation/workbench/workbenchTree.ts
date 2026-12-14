@@ -29,6 +29,10 @@ export interface WbNode {
   tableName?: string
   rowRef?: SourceRowRef
   targetRow?: string
+  /** 右栏合并表：是否已绑定明细模板（未绑定时点表节点给「按来源生成行」入口，任务 13） */
+  templateBound?: boolean
+  /** 右栏合并表：三档档位（固定/浮动/混合，spec consol-note-agg-rules-three-tiers R7.1 徽标用） */
+  aggKind?: 'fixed' | 'floating' | 'mixed'
   disabled?: boolean
   reason?: string | null
   /** 科目表格里的企业标识（跨企业合表时行上显示来自哪家企业） */
@@ -86,8 +90,10 @@ export function sourceNodes(data: WorkbenchData | null): WbNode[] {
   // 科目与表之间按 items 的标题行条目插标题节点（同一科目下标题按出现顺序去重归并）。
   const buckets = new Map<string, {
     noteSection: string; sectionTitle: string
-    byTable: Map<string, { headers: string[]; parts: Array<{ entityKey: string; entityName: string; table: SrcTable; heading: string }> }>
-    headings: string[]
+    byTable: Map<string, { headers: string[]; firstSeen: number; parts: Array<{ entityKey: string; entityName: string; table: SrcTable; heading: string }> }>
+    /** 标题首次出现序：与表桶共用一个插入序轴——Map 插入序即 items 流首次出现序，交错输出直接按插入序走 */
+    headingOrder: Map<string, number>
+    order: number
   }>()
   for (const e of data?.entities || []) {
     if (e.status !== 'found') continue
@@ -95,21 +101,21 @@ export function sourceNodes(data: WorkbenchData | null): WbNode[] {
       const key = subjectKey(s.note_section, s.section_title)
       let bucket = buckets.get(key)
       if (!bucket) {
-        bucket = { noteSection: s.note_section, sectionTitle: s.section_title, byTable: new Map(), headings: [] }
+        bucket = { noteSection: s.note_section, sectionTitle: s.section_title, byTable: new Map(), headingOrder: new Map(), order: 0 }
         buckets.set(key, bucket)
       }
       let lastHeading = ''
       for (const item of sectionItems(s)) {
         if (item.kind === 'heading') {
           lastHeading = item.title
-          if (!bucket.headings.includes(item.title)) bucket.headings.push(item.title)
+          if (!bucket.headingOrder.has(item.title)) bucket.headingOrder.set(item.title, bucket.order++)
           continue
         }
         const t = item.table
         // 表身份 =（表名归一化键, 列结构签名）：「货币资金」与「受限」列结构相同也是两张表
         const sig = `${tableNameKey(t.name)}${SEP}${headerSig(t.headers)}`
         let group = bucket.byTable.get(sig)
-        if (!group) { group = { headers: t.headers || [], parts: [] }; bucket.byTable.set(sig, group) }
+        if (!group) { group = { headers: t.headers || [], parts: [], firstSeen: bucket.order++ }; bucket.byTable.set(sig, group) }
         group.parts.push({ entityKey: e.node_key, entityName: e.company_name || e.node_key, table: t, heading: lastHeading })
       }
     }
@@ -121,14 +127,21 @@ export function sourceNodes(data: WorkbenchData | null): WbNode[] {
     for (const g of bucket.byTable.values()) for (const p of g.parts) entities.add(p.entityKey)
     out.push({ key: sk, kind: 'subject', level: 0, label: bucket.sectionTitle || bucket.noteSection,
       sub: `${bucket.noteSection} · ${entities.size} 家企业`, ancestors: [], selectable: false })
-    // 标题行节点：按科目内出现顺序，表节点挂在其下（标题折叠 ⇒ 该标题下的表不可见）
+    // 标题行与表按来源流首次出现顺序**交错**输出（标题→其下的表→下一标题→…，用户 2026-12-14 反馈）：
+    // 每个标题 / 表桶记 items 流里的首次出现序号，统一排序后输出；同序号时标题在前
     const headingKeys = new Map<string, string>()
-    for (const title of bucket.headings) {
-      const hk = `${sk}${SEP}h${SEP}${title}`
-      headingKeys.set(title, hk)
-      out.push({ key: hk, kind: 'heading', level: 1, label: title, ancestors: [sk], selectable: false })
-    }
-    for (const g of bucket.byTable.values()) {
+    const entries: Array<{ at: number; kind: 'heading'; title: string } | { at: number; kind: 'table'; sig: string }> = []
+    for (const [title, at] of bucket.headingOrder) entries.push({ at, kind: 'heading', title })
+    for (const [sig, g] of bucket.byTable) entries.push({ at: g.firstSeen, kind: 'table', sig })
+    entries.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === 'heading' ? -1 : 1))
+    for (const entry of entries) {
+      if (entry.kind === 'heading') {
+        const hk = `${sk}${SEP}h${SEP}${entry.title}`
+        headingKeys.set(entry.title, hk)
+        out.push({ key: hk, kind: 'heading', level: 1, label: entry.title, ancestors: [sk], selectable: false })
+        continue
+      }
+      const g = bucket.byTable.get(entry.sig)!
       const multi = g.parts.length > 1
       for (const p of g.parts) {
         const tk = sourceTableId(p.entityKey, p.table.table_key, p.table.ordinal)
@@ -182,8 +195,9 @@ export function targetNodes(data: WorkbenchData | null): WbNode[] {
     for (const t of sec.targets) {
       const tk = targetTableId(t.consol_section_id)
       out.push({ key: tk, kind: 'table', level: 1, label: t.title, sub: t.consol_section_id, ancestors: [sk],
-        selectable: true, sid: t.consol_section_id,
-        reason: t.template_version_id ? null : '未绑定明细模板，行对应需先绑定模板' })
+        selectable: true, sid: t.consol_section_id, templateBound: Boolean(t.template_version_id),
+        aggKind: t.agg_kind,
+        reason: t.template_version_id ? null : '未绑定明细模板，点我按来源生成行' })
       if ((t.headers || []).length) out.push(headerNode(`${tk}${SEP}hdr`, 2, [sk, tk], t.headers))
       const base = (t.headers || []).length ? 3 : 2
       let lastGroup = ''

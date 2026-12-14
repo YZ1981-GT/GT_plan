@@ -301,6 +301,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^(\d+-)?d1-formula-center-instance-driven$", ["formula", "cycle"]),  # 公式中心读底稿实例（归档前后都命中）
     (r"^(\d+-)?d1-formula-center-value-and-binding-closure$", ["formula", "cycle"]),  # D1 公式中心值可追溯与文字绑定收口（归档前后都命中）
     (r"^(\d+-)?formula-center-generalization-and-coverage$", ["formula"]),  # 公式中心按科目通用化（归档前后都命中）
+    (r"^(\d+-)?d3-formula-center-onboarding-pilot$", ["formula", "cycle"]),  # D3 公式中心接入试点（归档前后都命中）
 ]
 
 

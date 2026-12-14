@@ -89,6 +89,32 @@ async def _history_by_section(db: AsyncSession, project_id: UUID, section_ids: l
     return out
 
 
+async def _agg_kinds(source: dict[str, Any]) -> None:
+    """给每个 target 标 ``agg_kind``（固定 / 浮动 / 混合，R1.2 / design §3）。
+
+    模板行 = 已绑定模板版本；来源行 = 全部可用企业按章节分组的行名并集（合并章节映射的
+    ``standalone_note_section`` 就是单体附注章节号，与来源 sections 的 ``note_section`` 同键）。
+    判定失败 / 来源缺失时缺省 ``fixed``（= 现状语义），不抛错（工作台只读路径不因档位判定失败而 500）。
+    """
+    from app.services.consol_note_agg_rules import classify_table_kind
+
+    union_by_section: dict[str, set[str]] = {}
+    for entity in source.get("entities") or []:
+        if entity.get("status") != "found":
+            continue
+        for section in entity.get("sections") or []:
+            for table in section.get("tables") or []:
+                bucket = union_by_section.setdefault(str(section.get("note_section") or ""), set())
+                bucket.update(str(r.get("label") or "") for r in table.get("rows") or [])
+    for target in source.get("targets") or []:
+        try:
+            rows = union_by_section.get(str(target.get("standalone_note_section") or ""), set())
+            kind = classify_table_kind(target.get("template_rows") or [], sorted(rows) if rows else [])["kind"]
+        except Exception:  # noqa: BLE001 — 判定失败缺省固定，不打挂整个工作台载荷
+            kind = "fixed"
+        target["agg_kind"] = kind
+
+
 async def load_workbench(
     db: AsyncSession, *, project_id: UUID, year: int, consol_parent: str, node_key: str | None = None,
     template_payload: dict[str, Any] | None = None,
@@ -99,6 +125,7 @@ async def load_workbench(
 
     source = await load_workbench_source(db, project_id=project_id, year=year, consol_parent=consol_parent,
                                          node_key=node_key)
+    await _agg_kinds(source)
     section_ids = [t["consol_section_id"] for t in source["targets"]]
     confirmed = [{"entity_node_key": r.entity_node_key, "consol_section_id": r.consol_section_id,
                   "source_table_key": r.source_table_key, "source_table_ordinal": r.source_table_ordinal}
@@ -259,7 +286,8 @@ def _mapping_signature(mappings: list[dict[str, Any]]) -> list[tuple]:
 
 async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, target: dict[str, Any],
                            mapped_entities: dict[str, dict[str, Any]], row_items: list[dict[str, Any]],
-                           user_id: UUID | None, tree: Any) -> tuple[int, list[dict[str, Any]]]:
+                           user_id: UUID | None, tree: Any,
+                           agg_options: dict[str, Any] | None = None) -> tuple[int, list[dict[str, Any]]]:
     """一张合并表：按结构组确认规则。返回（绑定企业数, 问题列表）。"""
     from app.services.consol_note_detail_source_service import extract_source_rows, scan_all_entities
     from app.services.consol_note_mapping_rule_service import MappingRuleError, confirm_mapping
@@ -285,7 +313,7 @@ async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, tar
                              "reason": f"还有 {len(undecided)} 行未处理：{'、'.join(undecided[:5])}"})
             continue
         group = groups.setdefault(current["hash"], {"mappings": mappings, "entities": [], "rows": {},
-                                                    "legacy": set()})
+                                                    "legacy": set(), "agg_options": agg_options})
         if _mapping_signature(group["mappings"]) != _mapping_signature(mappings):
             problems.append({"consol_section_id": sid, "entity_node_key": node_key,
                              "reason": "与同结构的其他企业行对应不一致（同一种表结构只能有一套行对应）"})
@@ -306,6 +334,7 @@ async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, tar
                 mappings=group["mappings"], entity_node_keys=group["entities"], confirmed_by=user_id,
                 current_entity_hashes={e["node_key"]: e["hash"] for e in group["entities"]},
                 source_rows_by_entity=group["rows"], legacy_hashes=sorted(group["legacy"]),
+                agg_options=group.get("agg_options"),
             )
         except MappingRuleError as exc:
             problems.append({"consol_section_id": sid, "code": exc.code, "reason": exc.message, "detail": exc.detail})
@@ -317,8 +346,13 @@ async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, tar
 async def confirm_workbench(
     db: AsyncSession, *, project_id: UUID, year: int, consol_parent: str, node_key: str | None,
     table_mappings: list[dict[str, Any]], row_mappings: list[dict[str, Any]], user_id: UUID | None,
+    agg_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """确认：表对应整体替换 → 逐合并表确认行对应。任一合并表有问题 ⇒ 抛错（路由回滚，不留半确认）。"""
+    """确认：表对应整体替换 → 逐合并表确认行对应。任一合并表有问题 ⇒ 抛错（路由回滚，不留半确认）。
+
+    ``agg_options``（design §2，表粒度 ``{consol_section_id: {...}}``）随确认落到该表新建 / 升版
+    规则的 ``agg_options`` JSONB 列（D8）；没给的表沿用规则上已存的设置。
+    """
     from app.services.consol_note_table_presets import normalize_merge
     from app.services.consol_note_workbench_source import load_workbench_source
     from app.services.consol_tree_service import build_tree
@@ -343,7 +377,8 @@ async def confirm_workbench(
         sections.append(sid)
         count, issues = await _confirm_section(
             db, project_id=project_id, year=year, target=target, mapped_entities=mapped,
-            row_items=[r for r in rows if r.get("consol_section_id") == sid], user_id=user_id, tree=tree)
+            row_items=[r for r in rows if r.get("consol_section_id") == sid], user_id=user_id, tree=tree,
+            agg_options=(agg_options or {}).get(sid) or None)
         bound += count
         problems.extend(issues)
     if problems:

@@ -164,6 +164,23 @@ export function useD3Analysis(options: UseD3AnalysisOptions) {
 
   // ─── Top5 Debtors computed ───────────────────────────────────────────
 
+  /**
+   * @formula 按期末审定降序取前 5 名
+   * @name Top5 预收客户
+   * @category 取数
+   * @sheet D3-4
+   * @id d3-4.top5
+   * @order 40
+   * @source 从 D3-2 明细取数（computeTop5）
+   *
+   * @formula 期末审定 − 期初审定
+   * @name Top5 变动额
+   * @category 计算
+   * @sheet D3-4
+   * @id d3-4.top5-change-amount
+   * @order 50
+   * @source 各客户变动金额（calcChangeAmount）
+   */
   const top5Debtors: ComputedRef<Top5DebtorRow[]> = computed(() => {
     // Get D3-2 rows from crossSheet detailRows
     const resp = allResponses.value.get('D3-det-rows')
@@ -185,6 +202,15 @@ export function useD3Analysis(options: UseD3AnalysisOptions) {
     return computeTop5(rows).top5
   })
 
+  /**
+   * @formula 前五大合计 ÷ 期末审定合计 > 50% → 提示集中风险
+   * @name 集中度警告
+   * @category logic_check
+   * @sheet D3-4
+   * @id d3-4.concentration-warning
+   * @order 70
+   * @source 客户集中风险提示（computeTop5）
+   */
   const top5ConcentrationWarning: ComputedRef<string | null> = computed(() => {
     const resp = allResponses.value.get('D3-det-rows')
     if (!resp?.remark) return null
@@ -207,6 +233,15 @@ export function useD3Analysis(options: UseD3AnalysisOptions) {
 
   // ─── Sections computed ───────────────────────────────────────────────
 
+  /**
+   * @formula 试算表发生额总计 − 分拆合计
+   * @name 借贷差异
+   * @category 计算
+   * @sheet D3-4
+   * @id d3-4.split-diff
+   * @order 30
+   * @source 借/贷差异行，TB 总计取后端种子（d3_analysis_totals）
+   */
   const sections: ComputedRef<AnalysisSection[]> = computed(() => {
     // Debit analysis section
     const debitTotal: AnalysisRow = {

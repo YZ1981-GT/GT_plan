@@ -104,12 +104,25 @@ def _table_map() -> dict[str, sa.Table]:
 
 
 def _scope_parts(table: sa.Table, scope: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """作用域谓词 → 常量串片段 + 绑定参数（片段只由本函数常量构成，值全走 bindparam）。
+
+    🔴 列比较一律写 ``CAST(:p AS <列类型>)``：``_count_pg``/``_aggregate_pg`` 的 where 片段
+    走 ``sa.text()``（PG 方言），裸 ``:project_id`` 会被推导成 VARCHAR，对 uuid 列直接
+    ``operator does not exist: uuid = character varying``（2026-12-14 实测）。
+    """
     clauses: list[str] = []
     params: dict[str, Any] = {}
     columns = table.c
     project_ids = scope.get("project_ids")
     project_id = scope.get("project_id")
+
+    def _pg_cast(column_name: str) -> str:
+        # 列类型的 PG DDL 渲染做 CAST 目标（uuid → UUID 等）
+        from sqlalchemy.dialects import postgresql as _pg
+        return columns[column_name].type.compile(dialect=_pg.dialect())
+
     if "project_id" in columns:
+        pid_cast = _pg_cast("project_id")
         if project_ids is not None:
             ids = list(dict.fromkeys(str(item) for item in project_ids))
             if not ids:
@@ -117,26 +130,28 @@ def _scope_parts(table: sa.Table, scope: dict[str, Any]) -> tuple[str, dict[str,
             names = []
             for index, value in enumerate(ids):
                 name = f"pid_{index}"
-                names.append(f":{name}")
+                names.append(f"CAST(:{name} AS {pid_cast})")
                 params[name] = value
             clauses.append(f"t.project_id IN ({','.join(names)})")
         elif project_id is not None:
-            clauses.append("t.project_id = :project_id")
+            clauses.append(f"t.project_id = CAST(:project_id AS {pid_cast})")
             params["project_id"] = str(project_id)
     if "year" in columns and scope.get("year") is not None:
-        clauses.append("t.year = :year")
+        clauses.append("t.year = CAST(:year AS INTEGER)")
         params["year"] = int(scope["year"])
     if "work_date" in columns and scope.get("year") is not None:
-        clauses.append("EXTRACT(YEAR FROM t.work_date) = :year")
+        clauses.append("EXTRACT(YEAR FROM t.work_date) = CAST(:year AS INTEGER)")
         params["year"] = int(scope["year"])
     if "is_deleted" in columns:
         clauses.append("t.is_deleted = FALSE")
     if "applicable_standard" in columns and scope.get("standard"):
-        clauses.append("(t.applicable_standard = :standard OR t.applicable_standard = :project_standard)")
+        std_cast = _pg_cast("applicable_standard")
+        clauses.append(f"(t.applicable_standard = CAST(:standard AS {std_cast}) OR t.applicable_standard = CAST(:project_standard AS {std_cast}))")
         params["standard"] = str(scope["standard"])
         params["project_standard"] = f"project:{scope.get('project_id')}"
     if scope.get("company_code") and "company_code" in columns:
-        clauses.append("t.company_code = :company_code")
+        cc_cast = _pg_cast("company_code")
+        clauses.append(f"t.company_code = CAST(:company_code AS {cc_cast})")
         params["company_code"] = str(scope["company_code"])
     return (" AND ".join(clauses) or "TRUE"), params
 
@@ -192,19 +207,38 @@ async def _dataset_component(db: AsyncSession, declaration: VersionDeclaration, 
 
 
 async def _count_pg(db: AsyncSession, table: sa.Table, where: str, params: dict[str, Any]) -> int:
-    result = await db.execute(sa.text(f"SELECT count(*) FROM {table.name} AS t WHERE {where}"), params)
+    # 表名来自 SQLAlchemy 元数据（非用户输入），用 Table 别名进 core select，不再 f-string 插表名。
+    alias = table.alias("t")
+    where_clause = sa.text(where)
+    if params:
+        where_clause = where_clause.bindparams(**params)
+    result = await db.execute(sa.select(sa.func.count()).select_from(alias).where(where_clause))
     return int(result.scalar_one())
 
 
 async def _aggregate_pg(db: AsyncSession, table: sa.Table, basis: str, where: str, params: dict[str, Any]) -> tuple[int, str | None, str | None]:
-    latest = "max(t.updated_at)" if "updated_at" in table.c else "NULL"
+    alias = table.alias("t")
     if basis == "content":
-        expression = "md5(coalesce(string_agg(md5((to_jsonb(t) - 'created_at' - 'updated_at')::text), '' ORDER BY t.id), ''))"
+        agg_expr = "md5(coalesce(string_agg(md5((to_jsonb(t) - 'created_at' - 'updated_at')::text), '' ORDER BY t.id), ''))"
     elif basis == "row_version":
-        expression = "md5(coalesce(string_agg(t.id::text || ':' || t.xmin::text, ',' ORDER BY t.id), ''))"
+        agg_expr = "md5(coalesce(string_agg(t.id::text || ':' || t.xmin::text, ',' ORDER BY t.id), ''))"
     else:
-        expression = "NULL"
-    result = await db.execute(sa.text(f"SELECT count(*), {expression}, {latest} FROM {table.name} AS t WHERE {where}"), params)
+        agg_expr = "NULL"
+    latest_expr = "max(t.updated_at)" if "updated_at" in table.c else "NULL"
+    # count/聚合表达式是 PG 专有常量串（非用户输入）；where 片段由 _scope_parts 常量构成、值走 bindparam。
+    where_clause = sa.text(where)
+    if params:
+        where_clause = where_clause.bindparams(**params)
+    stmt = (
+        sa.select(
+            sa.func.count().label("cnt"),
+            sa.literal_column(agg_expr).label("digest"),
+            sa.literal_column(latest_expr).label("latest"),
+        )
+        .select_from(alias)
+        .where(where_clause)
+    )
+    result = await db.execute(stmt)
     rows, digest, updated = result.one()
     return int(rows), str(digest) if digest is not None else None, _stringify_timestamp(updated)
 

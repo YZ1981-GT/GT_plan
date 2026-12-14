@@ -367,6 +367,55 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(node2?.textContent || '').not.toContain('未匹配')
   })
 
+  it('未绑定模板的合并表：点表节点打开「按来源生成行」预览，采用生成后重载工作台', async () => {
+    // 目标合并表未绑定明细模板（template_version_id=null）⇒ 树节点带 templateBound=false
+    const targets = [{ ...data().targets[0], template_version_id: null, template_rows: [] }]
+    const genCalls: Array<Record<string, unknown>> = []
+    api.post.mockImplementation((url: string, body?: any) => {
+      if (String(url).includes('generate-target')) {
+        genCalls.push(body || {})
+        if (body?.apply) {
+          return Promise.resolve({ status: 'generated', consol_section_id: '五-1-1', mode: 'skeleton',
+            template_action: 'created', template_version_id: 'v-new', row_count: 1,
+            structure_hash: 'h1', entity_count: 1, group_count: 1 })
+        }
+        return Promise.resolve({ status: 'ok', consol_section_id: '五-1-1', mode: 'skeleton', group_count: 1,
+          default_group_hash: 'h1', entity_count: 1,
+          groups: [{ hash: 'h1', entity_count: 1, is_default: true, companies: ['甲公司'],
+            rows: [{ label: '现金', row_type: 'data' }] }],
+          suggested_rows: [{ canonical_name: '库存现金', aliases: [], row_type: 'data', category: 'required',
+            frequency: 1, entity_total: 1 }] })
+      }
+      return Promise.resolve({})
+    })
+    await open({ targets: targets as any })
+    clickNode('target', '五-1-1')
+    // 打开即拉预览（非阻断）：弹窗标题 + 建议行清单
+    await waitFor(() => bodyText().includes('按来源生成目标行'))
+    await waitFor(() => genCalls.length > 0 && !genCalls[0].apply)
+    expect(bodyText()).toContain('将生成的模板行')
+    expect(bodyText()).toContain('库存现金')
+    expect(bodyText()).toContain('各企业来源结构一致（同构）')
+    // 采用生成：apply=true 落库 ⇒ 成功提示、弹窗关闭、工作台重载（再次 GET）
+    await clickBodyButton('采用生成')
+    await waitFor(() => genCalls.some((b) => b.apply === true))
+    expect(genCalls.find((b) => b.apply === true)).toMatchObject({
+      year: 2025, consol_section_id: '五-1-1', structure_hash: 'h1', apply: true,
+    })
+    await waitFor(() => message.success.mock.calls.some(([m]) => String(m).includes('已按来源生成')))
+    await waitFor(() => !bodyText().includes('按来源生成目标行'))
+    // 重载后不再弹预览（generateFor 清空）；无草稿改动时不走二次确认
+    expect(box.confirm).not.toHaveBeenCalled()
+  })
+
+  it('已绑定明细模板的合并表：点表节点不打开生成弹窗', async () => {
+    await open() // 默认 template_version_id='v1' ⇒ templateBound=true
+    clickNode('target', '五-1-1')
+    await flushPromises()
+    expect(bodyText()).not.toContain('按来源生成目标行')
+    expect(api.post).not.toHaveBeenCalledWith(expect.stringContaining('generate-target'), expect.anything())
+  })
+
   it('关闭：无改动直接关；有改动二次确认（取消则不关）', async () => {
     const w = await open()
     await clickBodyButton('关闭')

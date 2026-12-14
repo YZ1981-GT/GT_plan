@@ -24,7 +24,6 @@ import pytest
 from app.routers.wp_surfaced_d import (
     CATALOG,
     D0_CONFIRMATION_EXEMPTION,
-    D3_NO_COMPUTATION_SHEETS,
     D4_NO_COMPUTATION_SHEETS,
     D5_NO_COMPUTATION_SHEETS,
     D6_NO_COMPUTATION_SHEETS,
@@ -32,8 +31,11 @@ from app.routers.wp_surfaced_d import (
 )
 from app.routers.wp_surfaced_d1 import D1_NO_COMPUTATION_SHEETS
 from app.routers.wp_surfaced_formulas import CYCLE_SHEET_FORMULAS
-# D2 改读元数据后「无计算」登记只给守卫用，随 D2 守卫配置迁入（spec formula-center-generalization-and-coverage 任务 15.2）
-from tests.formula_management.test_d2_surfaced_catalog_parity import D2_NO_COMPUTATION as D2_NO_COMPUTATION_SHEETS
+# D2 / D3 改读元数据后「无计算」登记只给守卫用，放在共享非测试模块（spec formula-center-generalization-and-coverage 任务 15.2；D3 为 d3-formula-center-onboarding-pilot 任务 6.3）
+from tests.formula_management.subject_guard_registry import (
+    D2_NO_COMPUTATION as D2_NO_COMPUTATION_SHEETS,
+    D3_NO_COMPUTATION as D3_NO_COMPUTATION_SHEETS,
+)
 
 REPO = Path(__file__).resolve().parents[3]
 OVERRIDES_PATH = REPO / "backend" / "app" / "data" / "wp_code_overrides.json"

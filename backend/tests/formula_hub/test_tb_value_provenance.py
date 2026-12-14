@@ -149,6 +149,7 @@ async def test_source_service_returns_drillable_upstream(db_session, seeded_db):
     audited = await get_value_source(db_session, project_id=pid, year=2025, domain="tb",
                                      key=vp.tb_value_key("001", "1002", "audited"))
     assert "银行存款" in audited["label"] and "审定数" in audited["label"]
+    assert audited["unit"] is None  # 试算表值一律金额（单位只按底稿值绑定反查）
     assert {n["key"] for n in audited["upstream"]} == {
         vp.tb_value_key("001", "1002", c) for c in ("unadjusted", "rje", "aje", "wp_adjustment")}
     # 为 0 的分量（没有已审批调整 / 底稿未发布）没有可追的来源：列出但不给「继续追溯」（原先点开是 404）

@@ -3,6 +3,12 @@
 > 评估日期：2026-07-04 | 状态：技术调研阶段
 > 涵盖：OCR / 向量数据库 / Embedding / 文档解析 / LLM 推理演进
 
+> **📌 状态更新（2026-12-14 实查）**：本文的候选评估已被实际落地部分取代——
+> - **OCR 已走「统一路由 + 内网 PaddleOCR 服务」路线**（非本文候选的 Unlimited-OCR）：`unified_ocr_service` / `remote_ocr_runtime` 按模型管理表的启用行路由，`ai_model_config` 现有 3 条启用 OCR 行（paddleocrv6 / paddleocrvl-1.6 / paddleocr，PaddleX JSON 协议），2026-12-14 内网实测中文表格测试图 7/7 命中；本机进程内引擎链（PaddleOCR/Tesseract/MinerU）降级为兜底。**Unlimited-OCR 试点（本文 P0 路线）未启动，是否还需要待重新评估**——内网 PaddleOCRv6 + 版面解析已覆盖当时设想的主要场景。
+> - **Embedding / rerank 已落地内网模型**：wemm-embedding-4b（1024 维）+ qwen3-reranker-4b 启用（非本文候选的 bge-m3/zvec 路线）；Zvec 未引入。
+> - **LLM 推理**：本机 vLLM/llama-swap（8100，256K+int8）+ 内网 qwen3.8 双端点；对话链路真实运行（ai_chat native engine，245 runs）。
+> - 本文其余章节（zvec / NVFP4 共存 / 分阶段路线图）保留作历史评估依据，引用前须按本节现状核对。
+
 本文档统一评估审计平台 AI 基础设施的技术选型，覆盖 5 个核心组件的候选方案。
 
 | # | 组件 | 候选方案 | 章节 |

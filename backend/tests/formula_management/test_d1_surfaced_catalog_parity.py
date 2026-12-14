@@ -88,7 +88,17 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("Q1=是∧Q2=是→其他业务模式", "if(q1==='Y'&&q2==='Y')returnD1_MODE_OTHER", None),
         ("Q3=是∧Q4≠是→收取合同现金流量和出售", "if(q3==='Y'&&q4!=='Y')returnD1_MODE_COLLECT_AND_SELL", None),
     ],
-    "d1-7.credit-rating-suggestion": [("其余→A", "return'A'", None)],
+    "d1-6.report-item": [
+        ("→ 应收款项融资", "includes('收取合同现金流量和出售金融资产')){return'应收款项融资'}", None),
+        ("→ 应收票据", "includes('收取合同现金流量为目标')){return'应收票据'}", None),
+        ("→ 以公允价值计量且其变动计入当期损益的金融资产",
+         "includes('其他业务模式')){return'以公允价值计量且其变动计入当期损益的金融资产'}", None),
+    ],
+    "d1-7.credit-rating-suggestion": [
+        ("其余→A", "return'A'", None),
+        ("商业承兑→其他", "noteType.includes('商业'))return'其他'", None),
+        ("高信用银行承兑→AA", "isHighCreditBank(acceptor))return'AA'", None),
+    ],
     "d1-4.current-unadjusted": [("期初未审+本期计提+其他增加-本期转回-本期核销-其他减少（含收回）",
                                  "priorUnadjusted+provision-recovery-reversal-writeOff+other", None)],
     "d1-15.pull-from-d1-4": [

@@ -7,15 +7,17 @@ GET  /api/query/schema       返回白名单表/字段元信息（前端用于�
 GET  /api/query/access       当前用户能否使用构建器、作用域内项目数与置灰原因（前端入口与后端判定同源）
 
 设计要点：
-- 仅允许查询白名单的只读 audit/财务表（trial_balance / working_paper / wp_index /
-  adjustments / unadjusted_misstatements / report_line_mapping / report_config /
-  account_chart / tb_balance / tb_ledger / materiality）
+- 仅允许查询白名单的只读 audit/财务表（单一真源 ``services/custom_query/table_whitelist.TABLE_WHITELIST``，
+  当前 18 张：trial_balance / tb_balance / tb_ledger / tb_aux_balance / tb_aux_ledger / adjustments /
+  unadjusted_misstatements / report_line_mapping / report_config / financial_report / account_chart /
+  materiality / working_paper / wp_index / disclosure_notes / projects / staff_members / work_hours；
+  白名单增删改**只改 table_whitelist.py**，本注释不得作为第二份清单维护）
 - 完全使用 SQLAlchemy core `select()` 按列引用构造，**不做字符串拼接**，
   绑定参数走 SQLAlchemy bindparam，杜绝 SQL 注入
 - 字段名/表名/操作符/排序方向通过白名单核对后才写入 query
 - 准入：系统角色 admin / partner / manager，或任一未删除项目的项目经理 / 合伙人（edit 级）
   （``services/custom_query/builder_access``，ADR-AQL-08）；能查哪些项目由构建器作用域决定
-- 不暴露 user / role / token / auth 表
+- 不暴露 user / role / token / auth 表（导入期不变式 ``_assert_no_sensitive_in_whitelist`` 卡死）
 
 注册到 router_registry.system 域 §117。
 
@@ -280,6 +282,11 @@ async def _audit_query_success(
     except Exception:
         return
     if dialect not in {"postgres", "postgresql"}:
+        # 成功留痕依赖 PG 方言的 record_query_execution 通道；非 PG（测试/离线部署）下
+        # 静默跳过会让「构建器执行完全无成功记录」无从发现 —— 记一次显式降级说明。
+        logger.warning(
+            "query_builder 成功审计跳过：当前方言 %s 不支持留痕通道（仅 PG 生效）", dialect
+        )
         return
 
     from app.core.redis import get_redis

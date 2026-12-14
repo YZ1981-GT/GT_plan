@@ -41,7 +41,7 @@
           @dragstart="onDragStart" @scroll="redraw" @activate="active = 'source'" />
         <div class="gt-wb__gutter" />
         <WorkbenchPane ref="targetPane" side="target" title="合并附注目标结构" :active="active === 'target'"
-          hint="点表或行可在左侧定位对应来源" empty-text="本科目没有可对应的合并表"
+          hint="点表或行可在左侧定位对应来源；未绑定模板的表点「按来源生成行」" empty-text="本科目没有可对应的合并表"
           :nodes="shown.target" :expanded="expanded.target" :selected="targetSelected" :paired="focus.paired.value"
           :cursor="cursor.target" :decisions="targetBadges"
           @toggle="(k: string) => toggle('target', k)" @select="onTargetSelect"
@@ -66,6 +66,13 @@
     :scope="wb.scope()" :payload="wb.payload()" @close="templateMode = null" @pick="onPickTemplate" />
   <WorkbenchImportPreview v-if="importResult" :result="importResult" :data="wb.data.value"
     @close="importResult = null" @adopt="onAdoptImport" />
+  <WorkbenchGenerateDialog v-if="generateFor" :project-id="projectId" :year="year"
+    :consol-section-id="generateFor.consol_section_id" :target-title="generateFor.title" :readonly="readonly"
+    @close="generateFor = null" @generated="onGenerated" />
+  <WorkbenchAggSettings v-if="aggSettingsFor" :consol-section-id="aggSettingsFor.consol_section_id"
+    :title="aggSettingsFor.title" :headers="aggSettingsFor.headers" :agg-kind="aggSettingsFor.aggKind"
+    :initial="wb.aggOptions.value[aggSettingsFor.consol_section_id]" :entities="entityTreeNodes"
+    @close="aggSettingsFor = null" @apply="onApplyAgg" />
 </template>
 
 <script setup lang="ts">
@@ -76,12 +83,15 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  exportWorkbench, importWorkbench, type WbImportResult, type WbStats,
+  exportWorkbench, importWorkbench, type WbAggOption, type WbImportResult, type WbStats,
 } from '@/services/consolNoteWorkbenchApi'
+import { getWorksheetTree, type ConsolTreeNode } from '@/services/consolidationApi'
 import WorkbenchPane, { type NodeBadge } from './WorkbenchPane.vue'
 import WorkbenchLinks from './WorkbenchLinks.vue'
 import WorkbenchTemplateDialog from './WorkbenchTemplateDialog.vue'
 import WorkbenchImportPreview from './WorkbenchImportPreview.vue'
+import WorkbenchGenerateDialog from './WorkbenchGenerateDialog.vue'
+import WorkbenchAggSettings from './WorkbenchAggSettings.vue'
 import { errorMessage, useWorkbenchDraft } from './useWorkbenchDraft'
 import { handleWorkbenchKey, type Pane } from './useWorkbenchKeyboard'
 import { useWorkbenchFocus } from './useWorkbenchFocus'
@@ -113,6 +123,14 @@ const targetSelected = ref<Set<string>>(new Set())
 const dragKey = ref<string | null>(null)
 const templateMode = ref<'pick' | 'save' | null>(null)
 const importResult = ref<WbImportResult | null>(null)
+/** 未绑定模板的合并表「按来源生成行」预览弹窗目标（任务 13 / R1.6） */
+const generateFor = ref<{ consol_section_id: string; title: string } | null>(null)
+/** 「汇总设置」弹层目标表（spec consol-note-agg-rules-three-tiers 任务 4 / R7.2） */
+const aggSettingsFor = ref<{ consol_section_id: string; title: string; headers: string[];
+  aggKind?: 'fixed' | 'floating' | 'mixed' } | null>(null)
+/** 企业树节点（汇总设置「选择节点」的勾选树数据；合并项目树接口，取数失败降级为空清单） */
+const consolTree = ref<any[] | null>(null)
+const entityTreeNodes = computed(() => consolTree.value || [])
 const fileInput = ref<HTMLInputElement | null>(null)
 const panesEl = ref<HTMLElement | null>(null)
 const sourcePane = ref<InstanceType<typeof WorkbenchPane> | null>(null)
@@ -152,6 +170,7 @@ function redraw() {
 
 async function open() {
   await wb.load()
+  loadConsolTree()
   // 默认展开到表一级（科目、各级标题、合并表），行按需展开
   // 展开到科目、标题行与表三级，行 / 分组 / 表头行随表一起展开（用户拍板：标题行建树形 + 科目表格必须有表头行在）
   expanded.value = {
@@ -166,6 +185,46 @@ async function open() {
 
 watch(() => props.visible, (v) => { if (v) void open() }, { immediate: true })
 watch([() => wb.links.value, expanded, shown], () => nextTick(redraw))
+
+/**
+ * 企业树（汇总设置「选择节点」的勾选数据）：非阻断加载，失败静默降级为空清单
+ * （弹层内显示「暂无可勾选的企业节点」提示，不影响工作台其余功能）。
+ */
+async function loadConsolTree() {
+  try {
+    const res = await getWorksheetTree(props.projectId)
+    const tree = (res as any)?.tree
+    consolTree.value = tree ? [toAggTreeNode(tree)] : []
+  } catch {
+    consolTree.value = []
+  }
+}
+
+interface AggTreeNode { node_key: string; label: string; children?: AggTreeNode[] }
+function toAggTreeNode(n: ConsolTreeNode): AggTreeNode {
+  return {
+    node_key: n.node_key,
+    label: n.display_name || n.company_name || n.node_key,
+    children: (n.children || []).map(toAggTreeNode),
+  }
+}
+
+/** 打开某张合并表的「汇总设置」（固定表也可打开：范围选择对固定行求和生效，归并部分禁用）。 */
+function openAggSettings(sid: string) {
+  const target = (wb.data.value?.targets || []).find((t) => t.consol_section_id === sid)
+  if (!target) return
+  aggSettingsFor.value = {
+    consol_section_id: sid, title: target.title, headers: target.headers || [],
+    aggKind: target.agg_kind,
+  }
+}
+
+/** 汇总设置「应用」：写回草稿 agg_options（每表独立），后续「保存草稿 / 确认映射」原样带回。 */
+function onApplyAgg(option: WbAggOption) {
+  if (!aggSettingsFor.value) return
+  wb.setAggOption(aggSettingsFor.value.consol_section_id, option)
+  aggSettingsFor.value = null
+}
 
 function toggle(side: Pane, key: string, open?: boolean) {
   const next = new Set(expanded.value[side])
@@ -198,6 +257,28 @@ function onTargetSelect(key: string) {
   cursor.value = { ...cursor.value, target: key }
   targetSelected.value = new Set([key])
   active.value = 'target'
+  // 未绑定明细模板的合并表：点表节点打开「按来源生成行」预览（任务 13 / R1.6）
+  const node = nodeByKey.value.get(key)
+  if (node?.kind === 'table' && node.sid && !node.templateBound && !props.readonly) {
+    generateFor.value = { consol_section_id: node.sid, title: node.label }
+  }
+  // 已绑定模板的合并表：点表节点打开「汇总设置」（spec consol-note-agg-rules-three-tiers 任务 4）；
+  // 未绑定模板的表先走生成弹窗，不叠开汇总设置
+  if (node?.kind === 'table' && node.sid && node.templateBound) {
+    openAggSettings(node.sid)
+  }
+}
+
+/** 生成成功后重新载入工作台（右栏模板行来自新绑定版本）；未保存的草稿改动先提醒。 */
+async function onGenerated() {
+  generateFor.value = null
+  if (wb.dirty.value) {
+    const ok = await ElMessageBox.confirm('生成会重新载入工作台，当前未保存的草稿改动会丢失。继续吗？', '按来源生成',
+      { type: 'warning', confirmButtonText: '继续', cancelButtonText: '取消' }).then(() => true, () => false)
+    if (!ok) return
+  }
+  await wb.load()
+  await open()
 }
 
 function onDragStart(key: string) {
@@ -332,6 +413,18 @@ const targetBadges = computed(() => {
     if ((r.mapping_action !== 'map' && r.mapping_action !== 'map_merge') || !r.target_row_id) continue
     const key = targetRowId(r.consol_section_id, r.target_row_id)
     out.set(key, { text: `${count(key)} 行`, tone: 'ok' })
+  }
+  // 档位徽标（固定/浮动/混合）+ 当前汇总范围摘要（spec consol-note-agg-rules-three-tiers R7.1）
+  const KIND_LABEL: Record<string, string> = { fixed: '固定', floating: '浮动', mixed: '混合' }
+  for (const t of wb.data.value?.targets || []) {
+    if (!t.agg_kind) continue
+    const key = targetTableId(t.consol_section_id)
+    const parts = [KIND_LABEL[t.agg_kind] || t.agg_kind]
+    const opt = wb.aggOptions.value[t.consol_section_id]
+    if (opt?.scope?.kind === 'direct') parts.push('直接下属')
+    else if (opt?.scope?.kind === 'picked') parts.push(`已选 ${opt.scope.node_keys?.length || 0} 家`)
+    // 缺省 / all = 全级次：与后端缺省语义一致，仅在用户显式选过时才显示摘要（不刷屏）
+    out.set(key, { text: parts.join(' · '), tone: 'pending' })
   }
   return out
 })

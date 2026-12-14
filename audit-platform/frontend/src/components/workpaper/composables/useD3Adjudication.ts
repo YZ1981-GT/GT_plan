@@ -307,6 +307,15 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
   })
 
   /** 期初差异 = 账龄合计 priorAudited − 期初试算平衡表数；未取数为 null */
+  /**
+   * @formula 账龄合计期初审定 − 期初试算平衡表数(2203)
+   * @name 试算平衡表差异（期初）
+   * @category 计算
+   * @sheet D3-1
+   * @id d3-1.tb-diff-prior
+   * @order 100
+   * @source 期初差异；试算表锚点未写入时为空值，不显示假差异（trialBalanceDiffPrior）
+   */
   const trialBalanceDiffPrior: ComputedRef<number | null> = computed(() => {
     const tb = trialBalanceAmountPrior.value
     const agingSubtotal = sections.value[1]?.subtotalRow
@@ -315,6 +324,15 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
   })
 
   /** trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount */
+  /**
+   * @formula 账龄合计期末审定 − 试算平衡表数(2203)
+   * @name 试算平衡表差异（期末）
+   * @category 计算
+   * @sheet D3-1
+   * @id d3-1.tb-diff
+   * @order 90
+   * @source 页面「试算平衡表差异」行；后端推送核对按「按性质合计」口径，与本行口径不同（trialBalanceDiff）
+   */
   const trialBalanceDiff: ComputedRef<number> = computed(() => {
     const agingSubtotal = sections.value[1]?.subtotalRow
     if (!agingSubtotal) return 0
@@ -332,6 +350,17 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
   })
 
   /** crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差 -7.45e-9 不算不一致） */
+  /**
+   * @formula |按性质合计 − 按账龄合计| ≥ 0.01 → 提示核对
+   * @name 性质≠账龄差额勾稽
+   * @category logic_check
+   * @sheet D3-1
+   * @id d3-1.nature-aging-diff
+   * @order 80
+   * @source 两区块差额提示：差额四舍五入到分不为 0 即提示（natureAgingDiffWarning）
+   * @symbol natureAgingDiffWarning
+   * @owner natureAgingDiff
+   */
   const crossValidationWarning: ComputedRef<string | null> = computed(
     () => natureAgingDiffWarning(crossValidationDiff.value))
 
@@ -342,6 +371,15 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
    * （预收销售固定资产款/土地使用权款/合同不成立时已收取的对价）。
    * 「其他」类金额 > 0 时提示评估是否属于合同负债范围，应重分类至 2205。
    * 基于按性质分类聚合的「其他」类当期审定额判断，不臆造披露内容。
+   */
+  /**
+   * @formula 其他类款项性质金额>0 → 提示区分合同负债
+   * @name CAS14 合同负债提示
+   * @category logic_check
+   * @sheet D3-1
+   * @id d3-1.contract-liability-hint
+   * @order 70
+   * @source 款项性质分类勾稽提示（contractLiabilityWarning）
    */
   const contractLiabilityWarning: ComputedRef<string | null> = computed(() => {
     const other = crossSheet.natureAggregation.value['其他']

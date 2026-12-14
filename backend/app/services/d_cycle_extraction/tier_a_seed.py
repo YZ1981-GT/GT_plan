@@ -36,7 +36,7 @@ from __future__ import annotations
 import logging
 
 from app.services.d_cycle_extraction.anchor_registry import seed_field
-from app.services.d_cycle_extraction.presets import SOURCE_DISABLED, apply_push_ownership
+from app.services.d_cycle_extraction.presets import SOURCE_DISABLED
 from app.services.wp_parsed_data_service import format_cell_display_value
 
 logger = logging.getLogger(__name__)
@@ -66,6 +66,9 @@ async def seed_tier_a_reconciliation(
         bindings = await resolve_effective(ctx.db, ctx.wp_id, wp_code, ctx.project_id)
         # 推送独占锚点按本项目有效推送公式求值（与公式管理显示、推送写入同口径；
         # spec d1-formula-management-and-save-integrity-closure R2.3）
+        # 函数内导入：tier_a_ownership 顶层导入 d_cycle_extraction.presets，包 __init__ 又导入本模块，顶层导入会成环
+        from app.services.formula_push.tier_a_ownership import apply_push_ownership
+
         bindings = await apply_push_ownership(ctx.db, ctx.project_id, wp_code, bindings)
     except Exception as e:  # noqa: BLE001 — 收敛读取失败一律 fail-open
         logger.warning(

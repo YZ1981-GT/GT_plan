@@ -52,6 +52,21 @@
 
 鉴权级别以实施时既有合并附注明细路由（`consol_note_detail_templates.py`）为准对齐；鉴权测试除 401 外必须测「项目 edit 成员能保存」「非成员看不到 team 模板」「成员在自己另一个合并项目能引用」。
 
+### 3.1 按来源生成目标行（任务 13，2026-12-14 追加）
+
+新伴生服务 `consol_note_workbench_generate.py`（≤800 行），路由 `POST …/consol-note-workbench/generate-target`（edit，`check_consol_lock`）：
+
+请求 `{year, consol_section_id, structure_hash?}`；响应两段：
+- `preview=true`（或不带 hash 的探测）：返回 `mode`（`skeleton` 档① / `by_source` 档②）、`groups[]`（结构组：hash、家数、代表行清单 `[{label,row_type}]`、默认组标记）、`suggested_rows[]`（默认组口径下将生成的模板行 `[{canonical_name,aliases,row_type,frequency,entity_total}]`）、`entity_sources[]`、`topn` 跳过原因；
+- `apply=true` + 选定 `structure_hash`：按该组来源行建模板版本并绑定（`create_template/add_version + bind_template_version(confirm=True)`；命名 `{section_id}（自动映射）`、created_by=操作人；已有同 section 模板则追加版本），返回生成后的 `template_version_id / template_rows`。
+
+判定与复用（ponytail 第 2 级）：
+- 结构组 = `scan_all_entities` + `group_entities_by_structure`（三年段/五年段天然按 v2 hash 分组），**同构 = 仅一个组**（用户拍板）；默认组 = 家数最多（并列取企业树先序第一组）；
+- 建议行 = `suggest_detail_rows(find_table(template_type, section_id) or {}, 选定组各企业来源行)`——档①有骨架走骨架分支、档②无骨架走「按来源出现顺序、合计行放最后」分支，同一函数覆盖两档；
+- 列结构以合并模板现有列为准（档②合并模板没有该表时以来源列为准），不参与同构判定；
+- `section_topn_limit` 命中 ⇒ 跳过（前 N 名表按单位重排，不需行模板）；一家来源企业都没读到 ⇒ 跳过并回报原因；
+- 生成后右栏行 = `_targets` 读绑定版本（现有路径），行预设由前端重新 `load` / `row-presets` 得到——确认链路（`_confirm_section`、`confirm_mapping`、apply 求和）零改动。
+
 ## 4. 前端
 
 组件（`components/consolidation/workbench/`，单文件 ≤ 800 行）：

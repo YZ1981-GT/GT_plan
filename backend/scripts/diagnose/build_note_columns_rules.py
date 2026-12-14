@@ -5,7 +5,7 @@ spec: note-template-columns-and-legacy-snapshot-closure（Task 8）
 判据真源
 --------
 ``backend/data/note_table_headers_source_facts.json``（由 Task 7 的
-``extract_note_table_headers.py`` 从 ``docs/模版/`` 两份源 docx 抽出）。
+``extract_note_table_headers.py`` 从 ``docs/report-templates/`` 两份源 docx 抽出）。
 
 🔴 只为「源真源确实给出表头且与 JSON 列数一致」的表生成规则
 ------------------------------------------------------------
@@ -209,7 +209,7 @@ def build(scanned: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "_source": (
             "生成自 backend/scripts/diagnose/build_note_columns_rules.py；"
-            "列真源 = docs/模版 两份附注模板 docx（note_table_headers_source_facts.json）"
+            "列真源 = docs/report-templates 两份附注模板 docx（note_table_headers_source_facts.json）"
         ),
         "_key": "rules 以 section_id 为键（section_number 不唯一）",
         "rules": {v: {} for v in VARIANTS},

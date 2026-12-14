@@ -41,6 +41,11 @@ import GtReviewTrigger from '../GtReviewTrigger.vue'
 import D1CrossCheckBar from './D1CrossCheckBar.vue'
 import { d1PledgeVsMemoCheck } from '../composables/d1DetailCrossChecks'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
+import RowEvidenceEye from '@/components/attachment/RowEvidenceEye.vue'
+import { rowEvidenceCell } from '@/components/attachment/rowEvidence'
+
+/** 识别附件挂到本行（行级证据），📎 旁的小眼睛按同一位置读取（只读也能看） */
+const EVIDENCE_SHEET = 'D1-12'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -90,6 +95,7 @@ const {
   importData,
   importFromMemo,
   appendFromMemo,
+  handleOcrUpload,
 } = useD1PledgeCheck({
   allResponses: toRef(props, 'allResponses') as Ref<Map<string, ChecklistResponse>>,
   wpId: toRef(props, 'wpId') as Ref<string>,
@@ -507,6 +513,24 @@ const GUIDANCE_TEXTS = [
               </div>
             </template>
           </el-table-column>
+        </el-table-column>
+
+        <!-- 附件与识别（行级证据：📎 上传 OCR → 确认回写；小眼睛查看已挂附件，只读可见） -->
+        <el-table-column label="📎" width="84" align="center" fixed="right">
+          <template #default="{ row }: { row: PledgeRow }">
+            <el-upload
+              :show-file-list="false"
+              :auto-upload="false"
+              :disabled="isReadonly || row.ocrStatus === 'processing'"
+              accept=".pdf,.png,.jpg,.jpeg"
+              style="display:inline-block"
+              @change="(f: any) => handleOcrUpload(row.id, f.raw || f)"
+            >
+              <el-button link size="small" :loading="row.ocrStatus === 'processing'" title="上传凭证/质押协议并OCR识别">📎</el-button>
+            </el-upload>
+            <el-tag v-if="row.ocrStatus === 'done'" size="small" type="success">✓</el-tag>
+            <RowEvidenceEye :project-id="projectId" :wp-id="wpId" :sheet-key="EVIDENCE_SHEET" :cell-ref="rowEvidenceCell(row.id)" />
+          </template>
         </el-table-column>
 
         <!-- 操作列：删除 -->

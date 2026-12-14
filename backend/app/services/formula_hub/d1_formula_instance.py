@@ -120,7 +120,7 @@ class NoteKind:
     slug: str
     #: 展开名称（同名种类已追加「（第 N 行）」）
     label: str
-    #: 同名种类的行数 M（名称唯一 = 1）与原名称；由 :func:`_disambiguate` 填
+    #: 同名种类在 D1-2 的实际明细行数 M（名称唯一 = 1）与原名称；由 :func:`_disambiguate` 填
     dup_total: int = 1
     dup_name: str = ""
 
@@ -145,20 +145,45 @@ def _kinds_of(categories: Iterable[Mapping[str, Any]]) -> tuple[NoteKind, ...]:
     return tuple(out)
 
 
-def _disambiguate(kinds: Iterable[NoteKind]) -> tuple[NoteKind, ...]:
-    """同名种类消歧（R9.2 / 决策 D6）：名称出现 M ≥ 2 次的，每一个（含第 1 个）名称追加「（第 N 行）」，
-    N 为同名中的出现序号（从 1 起），并带 ``dup_total=M``、``dup_name=原名称``；名称唯一的原样返回。不合并、不改 slug。"""
+def _disambiguate(kinds: Iterable[NoteKind], row_counts: Mapping[str, int] | None = None) -> tuple[NoteKind, ...]:
+    """同名种类消歧（R9.2 / 决策 D6）：名称出现 ≥ 2 次的，每一个（含第 1 个）名称追加「（第 N 行）」，
+    N 为同名中的出现序号（从 1 起），并带 ``dup_total=M``、``dup_name=原名称``；名称唯一的原样返回。不合并、不改 slug。
+
+    展开名称两两不同：原名本身就是「信用证（第 1 行）」时，同名「信用证」跳过这个序号继续递增。
+    ``row_counts``：名称 → D1-2 实际同名明细行数（固定类没有 D1-2 行时不计）；不给则按同名条目数。"""
     kinds = tuple(kinds)
     totals = Counter(k.label for k in kinds)
+    used = {k.label for k in kinds if totals[k.label] < 2}
     seen: Counter[str] = Counter()
     out: list[NoteKind] = []
     for k in kinds:
         if totals[k.label] < 2:
             out.append(k)
             continue
-        seen[k.label] += 1
-        out.append(NoteKind(k.slug, f"{k.label}（第 {seen[k.label]} 行）", totals[k.label], k.label))
+        while True:
+            seen[k.label] += 1
+            label = f"{k.label}（第 {seen[k.label]} 行）"
+            if label not in used:
+                break
+        used.add(label)
+        dup_total = totals[k.label] if row_counts is None else row_counts.get(k.label, 0)
+        out.append(NoteKind(k.slug, label, dup_total, k.label))
     return tuple(out)
+
+
+def _d12_row_counts(responses: m.Responses, categories: Iterable[Mapping[str, Any]]) -> Counter[str]:
+    """每个展开名称在 D1-2 的实际明细行数：与 ``read_categories`` 同一过滤，按行落到的种类名称计；
+    固定两类恒在种类清单里，但 D1-2 没有这一行时计 0（「D1-2 有 M 行同为 …」的 M 不多算）。"""
+    label_of = {c["slug"]: m._js_str(c["label"]).strip() or c["slug"] for c in categories}
+    counts: Counter[str] = Counter()
+    for raw in m._json_array(responses, m.CAT_ROWS_KEY):
+        row_id = m._js_str(m._get(raw, "rowId")).strip()
+        slug = m.category_slug(row_id, m._js_str(m._get(raw, "category")).strip())
+        if not slug or (m._is_template_preset_row(row_id) and not m._has_category_amount(raw)):
+            continue
+        if slug in label_of:
+            counts[label_of[slug]] += 1
+    return counts
 
 
 def note_type_facts(responses: m.Responses) -> dict[str, Any]:
@@ -175,7 +200,7 @@ def note_type_facts(responses: m.Responses) -> dict[str, Any]:
         if m._has_category_amount(raw):  # 有数却落不到 D1-1 任何一行
             d12_labels.append(m._js_str(m._get(raw, "category")).strip() or "未命名行")
     unknown = derived["unclassified"]
-    note_kinds = _disambiguate(_kinds_of(categories))
+    note_kinds = _disambiguate(_kinds_of(categories), _d12_row_counts(responses, categories))
     # D1-4 小计行是 D1-2 种类的子集：按 slug 取 D1-2 的消歧结果，同一种类两张表编号一致，M 按 D1-2 计
     by_slug = {k.slug: k for k in note_kinds}
     return {
@@ -204,7 +229,7 @@ class _NoteTypePlugin:
         kinds = facts.get("d14_note_kinds", ()) if sheet == "D1-4" else facts.get("note_kinds", ())
         out = [Instance(k.slug, k.label,
                         (_fi.append_note(meta["source"], f"D1-2 有 {k.dup_total} 行同为 {k.dup_name}")
-                         if k.dup_total > 1 else None)) for k in kinds]
+                         if k.dup_name else None)) for k in kinds]
         upstream = _note_type_upstream(meta["id"])
         count, labels = (facts.get("unclassified") or {}).get(upstream, (0, ()))
         note = (f"{upstream} 有 {count} 行明细认不出票据种类（{'、'.join(labels[:5])}），未计入按种类取数"

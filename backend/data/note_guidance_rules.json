@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-08-07T12:38:26.270521+00:00",
-  "_source": "生成自 backend/scripts/diagnose/build_note_guidance_rules.py；真源 = docs/模版 两份附注模板 docx 的逐表指引段（note_table_headers_source_facts.json 的 guidance_candidates）",
+  "_source": "生成自 backend/scripts/diagnose/build_note_guidance_rules.py；真源 = docs/report-templates 两份附注模板 docx 的逐表指引段（note_table_headers_source_facts.json 的 guidance_candidates）",
   "_key": "rules 以 section_id 为键（section_number 不唯一）",
   "_policy": "只搬运源 docx 指引段，不生成内容；无候选的表进 deficits，由 fix 脚本按 R3.3 写「本表编制口径待补充，参见…」最小提示",
   "rules": {

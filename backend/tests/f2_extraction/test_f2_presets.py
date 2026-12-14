@@ -149,10 +149,10 @@ async def test_resolve_effective_restore_default():
 
 
 def test_f2_tier_a_semantic():
-    """返回含 'tb_balance' 的字符串."""
+    """标注四表库未审口径；文字直接显示在公式管理「说明」列，只写中文不露表名（原断言钉 'tb_balance'）."""
     result = f2_tier_a_semantic("TB('1401','期初余额')")
-    assert "tb_balance" in result
-    assert len(result) > 0
+    assert "四表库未审" in result
+    assert not any(c.isascii() and c.isalpha() for c in result)
 
 
 def test_f2_tier_a_semantic_empty():

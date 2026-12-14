@@ -43,6 +43,15 @@ export function parseNum(val: unknown): number {
  *
  * 适用于 D3-1 审定表所有行的审定金额计算。
  */
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D3-1
+ * @id d3-1.audited
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
 }
@@ -51,6 +60,15 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
 
 /**
  * 变动额 = 期末审定 - 期初审定
+ */
+/**
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet D3-1
+ * @id d3-1.change-amount
+ * @order 30
+ * @source 本期变动额（calcChangeAmount）
  */
 export function calcChangeAmount(current: number, prior: number): number {
   return current - prior
@@ -61,6 +79,15 @@ export function calcChangeAmount(current: number, prior: number): number {
  * - 期初=0 且 期末=0 → ''（无意义，不显示）
  * - 期初=0（且期末≠0）→ 'N/A'（无法计算百分比变动）
  * - 其他 → (期末 - 期初) / 期初
+ */
+/**
+ * @formula (期末 − 期初) ÷ 期初
+ * @name Top5 变动比例
+ * @category 计算
+ * @sheet D3-4
+ * @id d3-4.top5-change-rate
+ * @order 60
+ * @source 期初=0 时 N/A；|比例|>30% 高亮（calcChangeRate、isChangeRateExceeding）
  */
 export function calcChangeRate(prior: number, current: number): number | '' | 'N/A' {
   if (prior === 0 && current === 0) return ''
@@ -78,6 +105,15 @@ export function calcChangeRate(prior: number, current: number): number | '' | 'N
  * 分析表 D3-4 的变动比例是 `=D/C` 直接相除，仍用 calcChangeRate。审定表原先也用它，
  * 期初为 0、期末为正时显示 N/A，模板是 100%（spec oo-writeback-template-parity-closure R2）。
  */
+/**
+ * @formula (期末审定 − 期初审定) ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D3-1
+ * @id d3-1.change-rate
+ * @order 40
+ * @source 期初=0：期末=0 → 空，期末>0 → 100%，期末<0 → N/A（同模板 K 列）；|变动率|>30% 高亮（calcAdjudicationChangeRate、isChangeRateExceeding）
+ */
 export function calcAdjudicationChangeRate(prior: number, current: number): TemplateChangeRate {
   return calcTemplateChangeRate(prior, current)
 }
@@ -89,6 +125,31 @@ export function calcAdjudicationChangeRate(prior: number, current: number): Temp
  *
  * 通用求和，适用于 D3-1/D3-2/D3-5/D3-6/D3-7 所有合计行。
  */
+/**
+ * @formula Σ 各行
+ * @name 合计
+ * @category 计算
+ * @sheet D3-1
+ * @id d3-1.total
+ * @order 20
+ * @source 审定表合计（calcSubtotal）
+ *
+ * @formula Σ 借方发生额分拆行金额
+ * @name 借方分拆合计
+ * @category 计算
+ * @sheet D3-4
+ * @id d3-4.debit-split-total
+ * @order 10
+ * @source 借方区块合计（calcSubtotal）
+ *
+ * @formula Σ 贷方发生额分拆行金额
+ * @name 贷方分拆合计
+ * @category 计算
+ * @sheet D3-4
+ * @id d3-4.credit-split-total
+ * @order 20
+ * @source 贷方区块合计（calcSubtotal）
+ */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0)
 }
@@ -99,6 +160,15 @@ export function calcSubtotal(values: number[]): number {
  * 期初审定余额 = 期初未审 + 账项调整 + 重分类调整
  *
  * D3-2 明细表 H列 = E + F + G。
+ */
+/**
+ * @formula 期初未审(E) + 期初账项调整(F) + 期初重分类调整(G)
+ * @name 期初审定余额(H)
+ * @category 计算
+ * @sheet D3-2
+ * @id d3-2.prior-audited
+ * @order 10
+ * @source D3-2 明细 H 列（calcPriorAudited）
  */
 export function calcPriorAudited(unadjusted: number, adjustment: number, reclass: number): number {
   return unadjusted + adjustment + reclass
@@ -114,6 +184,15 @@ export function calcPriorAudited(unadjusted: number, adjustment: number, reclass
  * 同 F1 明细表 useF1Detail 的「模板 O = E + M - N」）；调整/重分类经 Q/T 列进入审定数。
  * 核心差异：贷方科目贷方增加、借方减少（vs D2借方科目相反）。
  */
+/**
+ * @formula 期初未审(E) + 贷方发生(N) − 借方发生(M)
+ * @name 期末余额(O)
+ * @category 计算
+ * @sheet D3-2
+ * @id d3-2.end-balance
+ * @order 20
+ * @source 贷方科目期末余额（calcEndBalance）
+ */
 export function calcEndBalance(priorUnadjusted: number, credit: number, debit: number): number {
   return priorUnadjusted + credit - debit
 }
@@ -124,6 +203,15 @@ export function calcEndBalance(priorUnadjusted: number, credit: number, debit: n
  * 期末未审余额 = 期末余额 + 被审计单位重分类调整
  *
  * D3-2 明细表 Q列 = O + P。
+ */
+/**
+ * @formula 期末余额(O) + 被审计单位重分类(P)
+ * @name 期末未审余额(Q)
+ * @category 计算
+ * @sheet D3-2
+ * @id d3-2.end-unadjusted
+ * @order 30
+ * @source D3-2 明细 Q 列（calcEndUnadjusted）
  */
 export function calcEndUnadjusted(endBalance: number, entityReclass: number): number {
   return endBalance + entityReclass
@@ -136,6 +224,15 @@ export function calcEndUnadjusted(endBalance: number, entityReclass: number): nu
  *
  * D3-2 明细表 T列 = Q + R + S。
  */
+/**
+ * @formula 期末未审(Q) + 期末账项调整(R) + 期末重分类调整(S)
+ * @name 期末审定数(T)
+ * @category 计算
+ * @sheet D3-2
+ * @id d3-2.end-audited
+ * @order 40
+ * @source D3-2 明细 T 列（calcEndAudited）
+ */
 export function calcEndAudited(endUnadjusted: number, endAje: number, endRje: number): number {
   return endUnadjusted + endAje + endRje
 }
@@ -146,6 +243,15 @@ export function calcEndAudited(endUnadjusted: number, endAje: number, endRje: nu
  * 关联方期末余额（贷方科目）= 期初 + 贷方 - 借方
  *
  * D3-6 关联方检查表行内公式。与 calcEndBalance 逻辑一致，语义区分。
+ */
+/**
+ * @formula 期初 + 贷方发生 − 借方发生
+ * @name 关联方期末余额
+ * @category 计算
+ * @sheet D3-6
+ * @id d3-6.related-party-end-balance
+ * @order 20
+ * @source 贷方科目关联方期末余额（calcRelatedPartyEndBalance）
  */
 export function calcRelatedPartyEndBalance(prior: number, credit: number, debit: number): number {
   return prior + credit - debit
