@@ -35,7 +35,7 @@ const recordedValue = fc.oneof(
   fc.constantFrom(0, 1, 0.0801, 12.345, '88.5', '非数值文本', true, false),
 )
 
-const unitArb = fc.constantFrom('ratio', 'bool', null)
+const unitArb = fc.constantFrom('ratio', 'bool', 'count', null)
 
 const partArb = fc.record(
   {
@@ -105,6 +105,7 @@ function refRecorded(v: unknown, unit?: string | null): string {
   if (unit === 'bool' && (v === true || v === false || n === 1 || n === 0)) return v === true || n === 1 ? '是' : '否'
   if (!Number.isFinite(n)) return String(v)
   if (unit === 'ratio') return `${Math.abs(n * 100) < 0.005 ? '0.00' : (n * 100).toFixed(2)}%`
+  if (unit === 'count' && Number.isInteger(n)) return n === 0 ? '0' : n.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
   return fmtAmount(n, 2, true)
 }
 
@@ -242,6 +243,18 @@ describe('formulaSurfacedRowView 固定例', () => {
     expect(surfacedValueText({ current_value: false, value_unit: 'bool' }, null)).toBe('否')
     expect(surfacedValueTitle({ current_value: 0, value_unit: 'bool' })).toContain('当前值 0')
     expect(surfacedValueText({ current_value: 0, value_unit: null }, null)).toBe('0.00')
+  })
+
+  it('count 显示整数千分位、不带小数；非整数不截断按金额显示；悬浮仍为原值', () => {
+    expect(surfacedValueText({ current_value: 1, value_unit: 'count' }, null)).toBe('1')
+    expect(surfacedValueText({ current_value: 0, value_unit: 'count' }, null)).toBe('0')
+    expect(surfacedValueText({ current_value: -0, value_unit: 'count' }, null)).toBe('0')
+    expect(surfacedValueText({ current_value: 12345, value_unit: 'count' }, null)).toBe('12,345')
+    expect(surfacedValueText({ current_value: '3', value_unit: 'count' }, null)).toBe('3')
+    expect(surfacedValueText({ current_value: 2.5, value_unit: 'count' }, null)).toBe('2.50')
+    expect(surfacedValueTitle({ current_value: 3, value_unit: 'count' })).toContain('当前值 3')
+    const parts: SurfacedRow = { current_values: [{ label: '已核对笔数', value: 3, unit: 'count' }, { label: '已核对金额', value: 1200.5 }] }
+    expect(surfacedValueText(parts, null)).toBe(`3 / ${fmtAmount(1200.5, 2, true)}`)
   })
 
   it('rows：count=0 返回 null，count≥1 显示「N 行」', () => {

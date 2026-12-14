@@ -33,9 +33,9 @@ from app.services.formula_hub.formula_subjects import META_SUBJECTS, SUBJECTS, S
 from app.services.formula_hub.formula_values import attach_check, attach_values, single_value_key
 
 __all__ = [
-    "META_SUBJECTS", "ExpandPlugin", "Instance", "Ops", "Snapshot", "build_entries", "build_for_wp",
+    "META_SUBJECTS", "ExpandPlugin", "Instance", "Ops", "Snapshot", "append_note", "build_entries", "build_for_wp",
     "default_ops", "degraded_entries", "instance_on", "load_meta", "load_snapshot", "manifest_sheet_codes",
-    "stable_id", "static_entries", "surfaced", "surfaced_for_wp",
+    "split_trailing_symbols", "stable_id", "static_entries", "surfaced", "surfaced_for_wp",
 ]
 
 logger = logging.getLogger(__name__)
@@ -53,6 +53,29 @@ class Instance:
     description: str | None = None
     #: False ⇒ 不挂值（未识别种类）
     has_value: bool = True
+
+
+#: 说明结尾的标识符括号组，与前端 ``formulaSurfacedRowView.splitDescription`` 同规则：最后一组全角括号（内不再含括号），
+#: 按「、」「，」「,」「/」分段且每段都是 ASCII 标识符 —— 前端把这组挪进「实现：…」悬浮
+_TRAILING_PAREN_RE = re.compile(r"（([^（）]*)）\Z")
+_SYMBOL_SEP_RE = re.compile(r"[、，,/]")
+_ASCII_IDENT_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+
+
+def split_trailing_symbols(text: str) -> tuple[str, list[str]]:
+    """（说明文字, 结尾标识符列表）；结尾不是标识符括号组 ⇒ 原样、空列表。"""
+    m = _TRAILING_PAREN_RE.search(text)
+    if m:
+        parts = [p.strip() for p in _SYMBOL_SEP_RE.split(m.group(1))]
+        if all(_ASCII_IDENT_RE.fullmatch(p) for p in parts):
+            return text[:m.start()], parts
+    return text, []
+
+
+def append_note(source: str, note: str) -> str:
+    """说明后追加「；{note}」：结尾是标识符括号组时插到这组前面，前端仍能把函数名拆进悬浮。"""
+    text, _ = split_trailing_symbols(source)
+    return f"{text}；{note}{source[len(text):]}"
 
 
 class ExpandPlugin(Protocol):

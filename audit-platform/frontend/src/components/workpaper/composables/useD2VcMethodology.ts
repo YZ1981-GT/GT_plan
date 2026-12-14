@@ -156,7 +156,7 @@ const RANDOM_SAMPLE_TABLE: { confidence: number; thresholds: { maxPop: number; s
  * @sheet D2-7
  * @id d2-7.mus-sample-size
  * @order 40
- * @source MUS 抽样间隔与样本量（computeMusSampleSize，CAS 1314）
+ * @source MUS 抽样间隔与样本量，CAS 1314（computeMusSampleSize）
  */
 export function computeMusSampleSize(
   tolerableMisstatement: number,

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 from app.services.formula_hub import d1_formula_instance as fi
+from app.services.formula_hub import formula_instance as gfi
 from app.services.formula_hub import linkage_d1 as m
 
 META = fi.load_meta()
@@ -59,8 +60,11 @@ def test_same_name_rows_expand_with_row_numbers():
         assert len(first) == len(second) == 1
         assert first[0]["row_name"] == f"{meta['name']} · 信用证（第 1 行）"
         assert second[0]["row_name"] == f"{meta['name']} · 信用证（第 2 行）"
+        # 后缀插在结尾标识符括号组前（formula_instance.append_note），前端仍能把函数名拆进悬浮
+        text, symbols = gfi.split_trailing_symbols(meta["source"])
         for e in (first[0], second[0]):
-            assert e["formula_description"] == f"{meta['source']}；D1-2 有 2 行同为 信用证"
+            assert e["formula_description"] == f"{text}；D1-2 有 2 行同为 信用证{meta['source'][len(text):]}"
+            assert gfi.split_trailing_symbols(e["formula_description"])[1] == symbols
     hit = [e for e in out if e.get("instance_key") in {"c-a1", "c-a2"}]
     assert hit, "同名种类应展开出条目"
     # 名称唯一的种类原样：无编号、说明 = 元数据原文

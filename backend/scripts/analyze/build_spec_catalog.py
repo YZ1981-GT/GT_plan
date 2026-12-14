@@ -300,6 +300,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^20[0-5]-(adjustment-detail-dimensions|d1-formula-management|d3-d4-formula-hub|d5-d6-d7-formula-hub|e1-detail-backend-seed|workpaper-sync-online-edit)", ["formula", "cycle", "writeback"]),
     (r"^(\d+-)?d1-formula-center-instance-driven$", ["formula", "cycle"]),  # 公式中心读底稿实例（归档前后都命中）
     (r"^(\d+-)?d1-formula-center-value-and-binding-closure$", ["formula", "cycle"]),  # D1 公式中心值可追溯与文字绑定收口（归档前后都命中）
+    (r"^(\d+-)?formula-center-generalization-and-coverage$", ["formula"]),  # 公式中心按科目通用化（归档前后都命中）
 ]
 
 

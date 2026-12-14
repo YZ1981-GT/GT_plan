@@ -426,6 +426,12 @@ def test_cited_symbols_are_used_by_that_sheet(meta_id):
     assert not problems, f"「{e['name']}」({meta_id})：" + "；".join(problems)
 
 
+def test_source_text_shows_no_identifier_outside_trailing_group():
+    """公式中心「说明」列只把结尾的「（A、B）」挪进悬浮；句中的函数名审计员会直接看到。"""
+    problems = sk.source_identifier_problems(_meta())
+    assert not problems, "\n".join(problems)
+
+
 @pytest.mark.parametrize("meta_id", _meta_ids())
 def test_symbol_lives_in_owner_module(meta_id):
     """``@symbol`` 必须出现在 ``@owner`` 模块的代码里（剔注释与 import）。声明文件条目据此证明不是空壳。"""

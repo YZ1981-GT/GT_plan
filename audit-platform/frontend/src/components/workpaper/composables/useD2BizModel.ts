@@ -202,7 +202,7 @@ export function useD2BizModel(options: UseD2BaseOptions) {
    * @sheet D2-13
    * @id d2-13.business-model
    * @order 10
-   * @source 四问决策树推荐业务模式（recommendedModel，CAS 22）
+   * @source 四问决策树推荐业务模式，CAS 22（recommendedModel）
    */
   const recommendedModel: ComputedRef<string> = computed(() => {
     if (!allAnswered.value) return ''

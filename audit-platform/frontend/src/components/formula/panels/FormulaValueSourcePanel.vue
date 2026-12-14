@@ -56,7 +56,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/services/apiProxy'
 import { formulaHub } from '@/services/apiPaths/formula'
-import { fmtSourceNumber } from './sourceValueFormat'
+import { fmtSourceNumber, runStatusText } from './sourceValueFormat'
 import { attemptErrorCode, inputSummaryText, valueStateLabel, type FinalValueProvenance } from '@/utils/provenanceDisplay'
 import type { ValueSourceTarget } from '../composables/useFormulaHubRefresh'
 
@@ -105,7 +105,8 @@ const definitionText = computed(() => {
 const runText = computed(() => {
   const r = data.value?.run
   if (!r) return '—'
-  return [TRIGGER_LABELS[r.trigger || ''] || r.trigger, r.status, r.started_at ? fmtTime(r.started_at) : ''].filter(Boolean).join(' · ')
+  return [TRIGGER_LABELS[r.trigger || ''] || r.trigger, r.status ? runStatusText(r.status) : '',
+    r.started_at ? fmtTime(r.started_at) : ''].filter(Boolean).join(' · ')
 })
 
 const TRIGGER_LABELS: Record<string, string> = {

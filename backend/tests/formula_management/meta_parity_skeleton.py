@@ -406,6 +406,40 @@ def coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]]
     return problems
 
 
+# ── 说明文字不露标识符（公式中心「说明」列）──────────────────────────────────
+
+#: 句中允许出现的英文词（至少 3 个字符才会被找出来）：技术术语与业务缩写，审计员认得；
+#: SUM 是模板单元格公式里的 Excel 函数（「模板 K = B + SUM(F:G) − SUM(H:J)」照抄模板，审计员在模板里见过）
+SOURCE_TERM_WHITELIST = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUM"})
+_SOURCE_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+#: 模板单元格地址（I20、A28、B100）：照抄模板坐标，不是代码标识符
+_CELL_REF_RE = re.compile(r"[A-Z]{1,3}\d{1,5}")
+
+
+def split_trailing_symbols(text: str) -> tuple[str, list[str]]:
+    """（说明文字, 结尾标识符列表）：与前端 ``formulaSurfacedRowView.splitDescription`` 同规则（结尾一组全角括号，
+    按「、」「，」「,」「/」分段且每段都是 ASCII 标识符才拆），实现与实例服务追加后缀用的是同一个函数。"""
+    from app.services.formula_hub.formula_instance import split_trailing_symbols as _split
+
+    return _split(text)
+
+
+def source_identifier_problems(meta: Iterable[Mapping[str, Any]], *,
+                               whitelist: frozenset[str] = SOURCE_TERM_WHITELIST) -> list[str]:
+    """``source`` 去掉结尾标识符括号组后，剩余文字不得再有英文词（白名单术语除外）；问题点名 id。
+
+    公式中心「说明」列只把结尾那组挪进悬浮提示，句中或夹在中文括号里的函数名审计员会直接看到 ——
+    函数名一律挪到说明末尾的「（A、B）」里（不要删：判据 1 靠它查页面在用）。"""
+    problems = []
+    for e in meta:
+        text, _ = split_trailing_symbols(e.get("source") or "")
+        words = [w for w in dict.fromkeys(_SOURCE_WORD_RE.findall(text))
+                 if w not in whitelist and not _CELL_REF_RE.fullmatch(w)]
+        if words:
+            problems.append(f"{e['id']}：说明正文里有英文标识符 {words}（挪到说明末尾的「（A、B）」组里）")
+    return problems
+
+
 # ── 绑定完备性（R6.4）─────────────────────────────────────────────────────────
 
 

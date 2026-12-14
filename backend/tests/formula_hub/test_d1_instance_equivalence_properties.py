@@ -71,8 +71,26 @@ def _snap_kwargs(mod, case: dict[str, Any], sheets) -> dict[str, Any]:
             "values": dict(case["values"]), "checks": case["checks"], "checks_at": case["checks_at"]}
 
 
-def _want(case: dict[str, Any], **kw) -> list[dict[str, Any]]:
+def _raw_want(case: dict[str, Any], **kw) -> list[dict[str, Any]]:
     return ref.build_entries(list(case["meta"]), ref.InstanceSnapshot(**_snap_kwargs(ref, case, case["sheets"])), **kw)
+
+
+def _note_after_source_to_append_note(entries: list[dict[str, Any]], meta) -> list[dict[str, Any]]:
+    """有意的行为变化（2026-12-14）：参考副本把「；后缀」接在说明末尾，会把结尾「（函数名）」组挤到中间、前端拆不出；
+    现行实现经 ``formula_instance.append_note`` 插到该组前。参考输出按同一规则归一后再比，其余字段仍逐字比。"""
+    source = {e["id"]: e["source"] for e in meta}
+    out = []
+    for e in entries:
+        s = source[e["id"].split(":")[2]]
+        d = e["formula_description"]
+        if d != s and d.startswith(f"{s}；"):
+            e = {**e, "formula_description": gfi.append_note(s, d[len(s) + 1:])}
+        out.append(e)
+    return out
+
+
+def _want(case: dict[str, Any], **kw) -> list[dict[str, Any]]:
+    return _note_after_source_to_append_note(_raw_want(case, **kw), case["meta"])
 
 
 def _assert_d1_equivalent(case: dict[str, Any], *, spec=None) -> None:
@@ -257,6 +275,19 @@ def test_full_case_exercises_expansion_and_values():
     assert rows.index("D1-2") < rows.index("D1-10"), "表序须按编号数值而非字符串"
 
 
+def test_full_case_note_suffix_keeps_trailing_symbols():
+    """后缀位置归一确实生效：参考副本有说明被挤掉结尾标识符组的条目，现行输出这些条目结尾组仍在、正文含后缀。"""
+    raw, want = _raw_want(FULL_CASE), _want(FULL_CASE)
+    changed = [(r, w) for r, w in zip(raw, want) if r != w]
+    assert changed, "全量用例里应有被追加后缀、且说明以标识符组结尾的条目"
+    for r, w in changed:
+        meta_src = next(e["source"] for e in META if e["id"] == r["id"].split(":")[2])
+        assert gfi.split_trailing_symbols(r["formula_description"])[1] == []
+        text, symbols = gfi.split_trailing_symbols(w["formula_description"])
+        assert symbols == gfi.split_trailing_symbols(meta_src)[1] and symbols
+        assert "；" in text and {**r, "formula_description": None} == {**w, "formula_description": None}
+
+
 # ── 防空转：参考副本不是生产函数 ──────────────────────────────────────────────
 
 
@@ -311,8 +342,8 @@ def test_mutation_sheet_order_hardcoded_d1_detected(monkeypatch):
 
 
 def test_mutation_note_type_drops_unclassified_detected(monkeypatch):
-    line = ('        out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, f"{meta[\'source\']}；{note}", '
-            'has_value=False))\n')
+    line = ('        out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, _fi.append_note(meta["source"], note),\n'
+            '                            has_value=False))\n')
     _mutant(fi, line, "", "p3_mut_note_type", monkeypatch)
     spec = dataclasses.replace(SUBJECTS["D1"], expand_plugins=("p3_mut_note_type:NOTE_TYPE_PLUGIN",
                                                                SUBJECTS["D1"].expand_plugins[1]))

@@ -202,13 +202,15 @@ class _NoteTypePlugin:
     def instances(self, meta: Mapping[str, Any], sheet: str, snap: Snapshot) -> list[Instance]:
         facts = snap.facts
         kinds = facts.get("d14_note_kinds", ()) if sheet == "D1-4" else facts.get("note_kinds", ())
-        out = [Instance(k.slug, k.label, (f"{meta['source']}；D1-2 有 {k.dup_total} 行同为 {k.dup_name}"
-                                          if k.dup_total > 1 else None)) for k in kinds]
+        out = [Instance(k.slug, k.label,
+                        (_fi.append_note(meta["source"], f"D1-2 有 {k.dup_total} 行同为 {k.dup_name}")
+                         if k.dup_total > 1 else None)) for k in kinds]
         upstream = _note_type_upstream(meta["id"])
         count, labels = (facts.get("unclassified") or {}).get(upstream, (0, ()))
         note = (f"{upstream} 有 {count} 行明细认不出票据种类（{'、'.join(labels[:5])}），未计入按种类取数"
                 if count else f"{upstream} 当前没有认不出票据种类的明细行")
-        out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, f"{meta['source']}；{note}", has_value=False))
+        out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, _fi.append_note(meta["source"], note),
+                            has_value=False))
         return out
 
 

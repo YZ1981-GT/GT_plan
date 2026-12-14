@@ -471,7 +471,7 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 ---
 
-## 七、执行进度（2026-12-13 更新）
+## 七、执行进度（2026-12-14 更新）
 
 | 项 | 状态 | 产出 |
 |---|---|---|
@@ -480,7 +480,7 @@ BINDINGS: tuple[Binding, ...] = (...)
 | F2 D1-16 计提总额 | ✅ | 口径 (a) D1-4 本期计提合计；ca30e7141 / v1.0.510 + PR「fix(d1): D1 修复方案 F2/F11/F13 收口」 |
 | F3~F8、F9、F10、F12、F15 | ✅ | spec `.kiro/specs/d1-formula-center-value-and-binding-closure/` 13/13；批 2 8b13ac341 / v1.0.511，批 3 59dff9e5b / v1.0.513，批 4 06a101cb1 / v1.0.514，分支 `spec/d1-formula-center-value-and-binding-closure`；已经 PR #32 合入 dev1.0（474f036ec） |
 | F11 agingSegment 去留 | ✅（方案 A） | 新增 `note.soe-portfolio-subtotals` / `note.soe-portfolio-aging`，d1.json 82 → 84 |
-| F13 测试数据清理 | ✅ | restore 31 键 + 按种子恢复 `D1-cat-rows`；残余：12-12 填充遗留三处（`D1-adj-rows` 三行无对应、D1-16 核销告警、D1-3 测试客户）未清 |
+| F13 测试数据清理 | ✅ | restore 31 键 + 按种子恢复 `D1-cat-rows`；12-12 填充遗留三处已清：`D1-adj-rows` 删 3 行无对应行并同步删派生孤儿、D1-16 两个填充键整键删除、D1-3 按 `aggregate_d1_customer_rows_from_aux` 恢复 31 行客户种子（2026-12-14 只读核对共享库底稿 449c1fc8：`D1-adj-rows` 只剩 gross / bd 各 3 行，`D1-cust-rows` 31 行全部来自辅助余额，无 `D1-writeoff-*` 填充键，最近两次推送运行无 D1 告警） |
 | F14 他人 spec INDEX | ✅ | PR #33（2c17ce742）已登记 |
 
 **批 1 留下的事实**：
@@ -497,10 +497,15 @@ BINDINGS: tuple[Binding, ...] = (...)
 
 **spec 验收**：真库对账（底稿 449c1fc8）与浏览器实测（127.0.0.1 与内网地址）通过。
 
-**spec 残余观察项（未修）**：
-- 比率类当前值按金额格式两位小数显示（质押比例 0.0801 显示 0.08），精确值只在悬浮提示里。
-- 「本底稿值来源」面板把 0 显示为「-」，与对话框的 0.00 不一致。
-- D1-7 值来源直接显示英文字段名（`currentDiscounted` 等）。
-- 票据种类原名本身含「（第 N 行）」时，可能与消歧后的名称撞名。
-- 固定类与动态行同名时，「D1-2 有 M 行」的 M 多算 1。
-- `d1.prior_adjustment_not_rolled` 一致时说明仍是告警口吻（只出现在运行记录里）。
+**spec 残余观察项（2026-12-14 状态）**：
+- 比率类当前值按金额格式两位小数显示（质押比例 0.0801 显示 0.08）：已修（PR #37，`Binding.unit` 为 ratio 时显示百分比）。
+- 「本底稿值来源」面板把 0 显示为「-」，与对话框的 0.00 不一致：已修（PR #37，`panels/sourceValueFormat.ts`）。
+- D1-7 值来源直接显示英文字段名（`currentDiscounted` 等）：已修（PR #37，值来源标签中文化）。
+- 票据种类原名本身含「（第 N 行）」时，可能与消歧后的名称撞名：未修。
+- 固定类与动态行同名时，「D1-2 有 M 行」的 M 多算 1：未修。
+- `d1.prior_adjustment_not_rolled` 一致时说明仍是告警口吻（只出现在运行记录里）：已修（2026-12-14 小修批，一致时写「没有需要并入「其他」的期初调整」；不一致时进运行告警的文字逐字不变）。
+
+**2026-12-14 复盘**：
+- F0~F15 全部完成。F0 验收里的「CI 绿」未达成：CI 与 governance-checks 近几天全分支红，PR 合并时未等 CI。
+- 本批小修（工作分支 `work/2026-12-14-formula-center-followups`）：①公式中心说明列不再出现函数名——D1 / D2 元数据 `@source` 改写，函数名只放在说明结尾的全角括号组里，骨架新判据 `source_identifier_problems` 卡住（白名单含 `SUM`，放行单元格地址）；②值绑定单位新增 `count`，笔数按整数显示；③数据链路与数据来源面板的运行状态显示中文（succeeded → 成功等）；④期初调整勾稽一致时改用平实口吻；⑤对拍夹具 `checklist_value_parity_d1.json` 不再写生成时间戳；⑥修复性质测试 `test_attach_values_only_uses_existing_records` 偶发红（测试参考模型只认 `"*"`，没认前缀通配 `"gross-*"`，生产 `is_each_row` 两者都认；改测试、不改生产）。
+- 待办：D3 试点 spec `d3-formula-center-onboarding-pilot`（验证接入指南）；修 CI；`wp_formula.py` 已到行数上限 1534，新逻辑须抽伴生模块。

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **832** = 活跃 **6** + 已归档 **826**；
+> **统计**：全部 spec **832** = 活跃 **5** + 已归档 **827**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -62,6 +62,7 @@
 | 📦已归档 | [`203-d5-d6-d7-formula-hub-linkage`](_archive/203-d5-d6-d7-formula-hub-linkage/requirements.md) ⧉cycle+writeback | 8/8 | D5 应收款项融资 / D6 合同资产 / D7 合同负债 接入公式管理 —— 需求 |
 | 📦已归档 | [`204-e1-detail-backend-seed`](_archive/204-e1-detail-backend-seed/requirements.md) ⧉cycle+writeback | 7/7 | 需求：E1 货币资金明细后端自动归集 |
 | 📦已归档 | [`205-workpaper-sync-online-edit-availability-closure`](_archive/205-workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle+writeback | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
+| 📦已归档 | [`206-formula-center-generalization-and-coverage`](_archive/206-formula-center-generalization-and-coverage/requirements.md) | 52/52 | Requirements Document |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -75,7 +76,6 @@
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 🟢活跃 | [`d1-formula-center-instance-driven`](d1-formula-center-instance-driven/requirements.md) ⧉cycle | 9/9 | D1 公式中心读底稿实例 · 需求 |
 | 🟢活跃 | [`d1-formula-center-value-and-binding-closure`](d1-formula-center-value-and-binding-closure/requirements.md) ⧉cycle | 42/42 | Requirements Document |
-| 🟢活跃 | [`formula-center-generalization-and-coverage`](formula-center-generalization-and-coverage/requirements.md) | 40/51 | Requirements Document |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 🟢活跃 | [`formula-hub-data-chain-closure`](formula-hub-data-chain-closure/requirements.md) | 47/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |

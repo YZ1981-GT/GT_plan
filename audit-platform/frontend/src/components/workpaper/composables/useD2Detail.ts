@@ -577,7 +577,7 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
    * @sheet D2-2
    * @id d2-2.import-aux-balance
    * @order 60
-   * @source importFromAuxBalance（不覆盖 AJE/RJE/账龄）
+   * @source 从辅助余额表导入，不覆盖 AJE/RJE/账龄（importFromAuxBalance）
    */
   async function importFromAuxBalance(
     _projectId?: string,

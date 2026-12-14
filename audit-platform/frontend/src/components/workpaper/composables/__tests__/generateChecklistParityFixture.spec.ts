@@ -4,11 +4,14 @@
  * spec: checklist-value-provenance task 4.1
  * 输出: backend/tests/fixtures/checklist_value_parity_d1.json
  *
- * 这不是传统断言测试——它是一个"生成器"：读取真实函数、计算期望值、写 JSON 文件。
- * 后端 pytest 读此文件做跨语言对拍。
+ * 用真实前端公式函数计算期望值；默认只与已落盘的夹具逐值比对（不写盘，跑测试不改仓库文件），
+ * 后端 pytest 读此文件做跨语言对拍。夹具不带时间戳，内容不变时重新生成也不产生 diff。
+ *
+ * 重新生成夹具（仅在有意改动上述函数或输入后）：
+ *   $env:UPDATE_CHECKLIST_PARITY_D1='1'; npx vitest run src/components/workpaper/composables/__tests__/generateChecklistParityFixture.spec.ts
  */
 import { describe, it, expect } from 'vitest'
-import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { calcDiscountDays, calcDiscountInterest, calcInterestDifference } from '../useD1FormulaEngine'
 import { calculateShouldProvision, calculateDifference } from '../useD1EclCalc'
@@ -27,6 +30,8 @@ function findRepoRoot(): string {
   }
   throw new Error('Cannot locate repo root (dual sentinel not found)')
 }
+
+const UPDATE = process.env.UPDATE_CHECKLIST_PARITY_D1 === '1'
 
 // ─── Sample rows (matching task 1.2 DB investigation) ───────────────────────────
 
@@ -144,18 +149,20 @@ describe('generateChecklistParityFixture', () => {
     // ─── Assemble fixture ──────────────────────────────────────────────────────
     const fixture = {
       generated_by: 'vitest generateChecklistParityFixture',
-      generated_at: new Date().toISOString(),
       'D1-interest-rows': d1InterestOutput,
       'D1-ecl-individual-rows': d1EclIndividualOutput,
       'D1-ecl-portfolio-rows': d1EclPortfolioOutput,
     }
 
-    // ─── Write to backend/tests/fixtures/ ──────────────────────────────────────
+    // ─── 与 backend/tests/fixtures/ 下的夹具比对；UPDATE 时先写盘 ────────────────
     const root = findRepoRoot()
     const outDir = resolve(root, 'backend/tests/fixtures')
-    mkdirSync(outDir, { recursive: true })
     const outPath = resolve(outDir, 'checklist_value_parity_d1.json')
-    writeFileSync(outPath, JSON.stringify(fixture, null, 2), 'utf-8')
+    if (UPDATE) {
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(outPath, JSON.stringify(fixture, null, 2), 'utf-8')
+    }
+    expect(JSON.parse(readFileSync(outPath, 'utf-8'))).toEqual(JSON.parse(JSON.stringify(fixture)))
 
     // ─── Sanity assertions (minimal) ───────────────────────────────────────────
     expect(Object.keys(d1InterestOutput)).toHaveLength(interestRows.length)
@@ -184,8 +191,5 @@ describe('generateChecklistParityFixture', () => {
     // Normal case: parity-i1 days should be positive
     expect(d1InterestOutput['parity-i1']!.discountDays).toBeGreaterThan(0)
     expect(d1InterestOutput['parity-i1']!.calculatedInterest).toBeGreaterThan(0)
-
-    // File was written and readable
-    expect(existsSync(outPath)).toBe(true)
   })
 })

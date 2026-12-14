@@ -159,7 +159,7 @@ export function useD2RelatedParty(options: UseD2BaseOptions) {
    * @sheet D2-6
    * @id d2-6.total
    * @order 20
-   * @source 合计行（totalRow，NUMERIC_SUM_FIELDS 六列）
+   * @source 合计行，汇总六列金额（totalRow、NUMERIC_SUM_FIELDS）
    */
   const totalRow: ComputedRef<Pick<RelatedPartyRow, 'priorBalance' | 'debitAmount' | 'creditAmount' | 'endBalance' | 'badDebtProvision' | 'bookValue'>> = computed(() => {
     const result: any = {}

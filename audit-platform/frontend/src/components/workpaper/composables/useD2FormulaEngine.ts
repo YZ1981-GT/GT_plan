@@ -86,7 +86,7 @@ export function getAuditedAmount(
  * @sheet D2-1
  * @id d2-1.change-rate
  * @order 30
- * @source 期初=0 特殊处理（getChangeRate）；|变动率|>30% 高亮（isChangeRateWarning）
+ * @source 期初=0 特殊处理；|变动率|>30% 高亮（getChangeRate、isChangeRateWarning）
  * @owner useD2Adjudication
  */
 export function getChangeRate(prior: number, audited: number): TemplateChangeRate {
@@ -126,7 +126,7 @@ export function calculateProvision(balance: number, lossRate: number): number {
  * @sheet D2-9
  * @id d2-9.difference
  * @order 20
- * @source 单项 ECL 差异，正值少提（calculateDifference，模板 ⑤=③-④）
+ * @source 单项 ECL 差异，正值少提，模板 ⑤=③-④（calculateDifference）
  * @owner useD2Ecl
  */
 export function calculateDifference(actual: number, should: number): number {
@@ -146,7 +146,7 @@ export function calculateDifference(actual: number, should: number): number {
  * @sheet D2-12
  * @id d2-12.pledge-ratio
  * @order 10
- * @source 质押占比（calculatePledgeRatio），跨 sheet 取 D2-1 审定合计
+ * @source 质押占比，跨表取 D2-1 审定合计（calculatePledgeRatio）
  * @owner useD2PledgeCheck
  */
 export function calculatePledgeRatio(pledged: number, total: number): number {

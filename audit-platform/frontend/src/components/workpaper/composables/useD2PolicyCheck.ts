@@ -313,7 +313,7 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
    * @sheet D2-8
    * @id d2-8.historical-loss-rate
    * @order 10
-   * @source 历史损失率展示行（historicalDisplayRows，calcLossRate + avgLossRate）
+   * @source 历史损失率展示行：逐年损失率与平均损失率（historicalDisplayRows、calcLossRate、avgLossRate）
    */
   const historicalDisplayRows: ComputedRef<PolicyHistoricalDisplayRow[]> = computed(() =>
     historicalRows.value.map(row => {
@@ -340,7 +340,7 @@ export function useD2PolicyCheck(options: UseD2BaseOptions & { agingBands?: Comp
    * @sheet D2-8
    * @id d2-8.migration-expected-loss
    * @order 20
-   * @source 迁徙率展示行（migrationDisplayRows，avgRate + calculateExpectedLossRate）
+   * @source 迁徙率展示行：平均迁徙率与预期损失率（migrationDisplayRows、avgRate、calculateExpectedLossRate）
    */
   const migrationDisplayRows: ComputedRef<PolicyMigrationDisplayRow[]> = computed(() => {
     const rows = migrationRows.value

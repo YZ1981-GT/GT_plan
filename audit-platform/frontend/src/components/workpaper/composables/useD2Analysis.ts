@@ -94,7 +94,7 @@ export function useD2Analysis(options: UseD2BaseOptions) {
    * @sheet D2-5
    * @id d2-5.top5-concentration
    * @order 40
-   * @source 从 D2-2 明细 Top5 聚合（buildTop5FromDetail）
+   * @source 从 D2-2 明细取前五大客户聚合（buildTop5FromDetail）
    */
   function buildTop5FromDetail(): number {
     const rows = d2CrossSheet?.detailRows.value ?? []

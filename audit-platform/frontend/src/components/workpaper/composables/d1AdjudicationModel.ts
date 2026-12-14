@@ -838,7 +838,7 @@ function hasD1CategoryAmount(raw: any): boolean {
  * @id d1-1.gross-from-d1-2
  * @order 10
  * @expand noteType
- * @source 原值区块取自 D1-2 按类别明细（readD1CategoryAmounts，经 readD1AdjudicationTotals 合并）
+ * @source 原值区块取自 D1-2 按类别明细，经审定表模型合并（readD1CategoryAmounts、readD1AdjudicationTotals）
  */
 export function readD1CategoryAmounts(map: D1ResponseMap): Record<string, D1PeriodAmounts> {
   const out: Record<string, D1PeriodAmounts> = {}
@@ -999,7 +999,7 @@ export function readD1CategoriesWithBalance(map: D1ResponseMap): D1Category[] {
  * @order 50
  * @expand noteType
  * @template R23 / R24
- * @source 模板 R23 / R24 改为推导（deriveD1NoteTypeRows）；认不出种类的行单独报出
+ * @source 模板 R23 / R24 改为推导；认不出种类的行单独报出（deriveD1NoteTypeRows）
  */
 export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
   const categories = readD1Categories(map)

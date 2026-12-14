@@ -332,7 +332,7 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
    * @sheet 附注上市, 附注国企
    * @id note.disclosure-amounts
    * @order 10
-   * @source 附注按分类取审定数（adjudicationForDisclosure，与审定表同一模型 readD2AdjudicationTotals）
+   * @source 附注按分类取审定数，与审定表同一模型（adjudicationForDisclosure、readD2AdjudicationTotals）
    */
   const adjudicationForDisclosure: ComputedRef<D2DisclosureSourceData> = computed(() => {
     const model = readD2AdjudicationTotals((id) => getVal(id).remark)
