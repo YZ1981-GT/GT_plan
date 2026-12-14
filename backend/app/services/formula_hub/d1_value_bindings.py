@@ -131,15 +131,16 @@ BINDINGS: tuple[Binding, ...] = (
             labels_source=False),
     Binding("d1-8.discount-not-derecognized", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "discountNotDerecognized"),
     Binding("d1-8.endorsed-transfer-total", ENDORSE_TOTAL_KEY, AGGREGATE_ROW, "endorseTransferTotal"),
-    # D1-9 合计与差异统计（name 不分段，段名用 label；笔数无计数单位，按金额显示）
-    *(Binding("d1-9.totals", "D1-interest-rows", AGGREGATE_ROW, f, label=label, labels_source=False)
+    # D1-9 合计与差异统计（name 不分段，段名用 label；有差异笔数按笔数显示）
+    *(Binding("d1-9.totals", "D1-interest-rows", AGGREGATE_ROW, f, label=label, labels_source=False,
+              unit="count" if f == "diffCount" else None)
       for f, label in (("noteAmountTotal", "票面金额合计"), ("interestTotal", "应计利息合计"),
                        ("bookInterestTotal", "账面利息合计"), ("differenceTotal", "差异合计"),
                        ("diffCount", "有差异笔数"), ("maxAbsDiff", "最大单笔差异（绝对值）"))),
     # D1-10 账面余额 = D1-1 原值期末审定合计
     Binding("d1-10.book-balance", SUMMARY_KEY, "total-gross", "current-aud", labels_source=False),
     # D1-13 已核对笔数 / 金额
-    Binding("d1-13.checked", "D1-sampling-vouching-rows", AGGREGATE_ROW, "checkedCount", part=0),
+    Binding("d1-13.checked", "D1-sampling-vouching-rows", AGGREGATE_ROW, "checkedCount", part=0, unit="count"),
     Binding("d1-13.checked", "D1-sampling-vouching-rows", AGGREGATE_ROW, "checkedAmountTotal", part=1),
     # D1-15 合计（name「合计」不分段）
     *(Binding("d1-15.total", "D1-ecl-total", AGGREGATE_ROW, f, label=label, labels_source=False)

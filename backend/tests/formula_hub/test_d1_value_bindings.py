@@ -159,7 +159,7 @@ def duplicate_label_sources(bindings) -> list[tuple[str, str]]:
 
 
 #: 显示单位合法取值（独立写一份，下面断言与模块常量一致）
-UNITS = frozenset({"ratio", "bool"})
+UNITS = frozenset({"ratio", "bool", "count"})
 
 
 def invalid_units(bindings) -> list[str]:
@@ -217,6 +217,9 @@ def test_ratio_and_bool_bindings_registered():
         **{("d1-13.exception-rate", f"{k}ExceptionRate"): "ratio" for k in ("existence", "accuracy", "appropriateness")},
         ("d1-5.balance-check", "isBalanced"): "bool",
         ("d1-12.pledge-warning", "isPledgeWarning"): "bool",
+        # 笔数按整数显示，不按金额两位小数（1 不显示成 1.00）
+        ("d1-9.totals", "diffCount"): "count",
+        ("d1-13.checked", "checkedCount"): "count",
         # 任务 8.2：附注按计提方法分类的比例 / 预期信用损失率
         ("note.class-derived-columns", "ratio"): "ratio",
         ("note.class-derived-columns", "lossRate"): "ratio",

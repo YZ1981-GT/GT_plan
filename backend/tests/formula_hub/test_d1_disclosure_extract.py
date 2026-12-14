@@ -207,6 +207,21 @@ def test_disclosure_warnings_writeoff_mismatch_and_clean():
     assert "D1-4 本期核销 1.50" in warning and "D1-16 核销区合计 4.00" in warning
 
 
+def test_prior_adjustment_check_message_by_outcome():
+    """期初调整勾稽：一致时说明是平实口吻（只进运行记录）；不一致时说明逐字是告警文字（对外契约）。"""
+    portfolio = json.loads(SOURCES["D1-bd-portfolio-rows"]["remark"])
+    clean = {**SOURCES, "D1-bd-portfolio-rows": _r([{**portfolio[0], "priorAje": 0}])}
+
+    def prior_check(responses):
+        return next(c for c in dx.disclosure_checks(responses) if c["check_id"] == dx.CHECK_PRIOR_ADJUSTMENT)
+
+    ok = prior_check(clean)
+    assert ok["ok"] is True and ok["message"] == "D1-4 期初调整合计 0.00，没有需要并入「其他」的期初调整"
+    bad = prior_check(SOURCES)  # SOURCES 的 D1-4 期初有 AJE 2
+    assert bad["ok"] is False
+    assert bad["message"] == "D1-4 期初调整合计 2.00 不滚入期末，坏账准备变动表把它并入「其他」，请核对"
+
+
 def test_binding_apply_skips_semantically_equal_value():
     """「采用公式值」等强制写入时，库里值与推送值语义相同（键序 / 数值写法不同）不重写。"""
     from app.services.formula_push.bindings import WorkpaperTarget

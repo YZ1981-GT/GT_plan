@@ -52,7 +52,11 @@ SILENT_GAP = {"check_id": "d1.c_new", "ok": False, "diff": 12.5, "message": "新
 def _assert_responses(responses: dict, silent: list[dict]) -> None:
     expected = ref.disclosure_warnings(responses)  # 基准实现
     checks = dx.disclosure_checks(responses)
-    assert checks == ref.disclosure_checks(responses)  # 勾稽本身未变（新增的 warn 键缺省不写）
+    # 勾稽本身未变（新增的 warn 键缺省不写）。一致项的说明不进告警，期初调整一致时已改成平实口吻（参考副本仍是
+    # 旧的告警口吻）⇒ 一致项只比说明以外的字段；不一致项连说明逐字比对
+    ref_checks = ref.disclosure_checks(responses)
+    assert [{**c, "message": None} if c["ok"] else c for c in checks] == \
+        [{**c, "message": None} if c["ok"] else c for c in ref_checks]
     assert dx.disclosure_warnings(responses) == expected  # ① 逐字不变
     assert dx.warnings_of(checks) == expected  # ① 由勾稽派生
     entries = {k: v["remark"] for k, v in responses.items()}

@@ -13,8 +13,8 @@
 import { fmtAmount, parseServerTime } from '@/utils/formatters'
 import { isReadonlyProjectionRow } from './formulaRowKind'
 
-/** 值的显示单位：缺省 = 金额；ratio = 比率（显示百分比）；bool = 1/0 判定（显示是 / 否） */
-export type SurfacedValueUnit = 'ratio' | 'bool'
+/** 值的显示单位：缺省 = 金额；ratio = 比率（显示百分比）；bool = 1/0 判定（显示是 / 否）；count = 笔数（整数千分位） */
+export type SurfacedValueUnit = 'ratio' | 'bool' | 'count'
 
 export interface SurfacedValuePart {
   label?: string | null
@@ -72,6 +72,7 @@ function isBlank(v: unknown): boolean {
  * - 金额（缺省）：两位小数千分位，同「计算值」列；0 显示 0.00（已记录的 0 不等于「没有值」）
  * - ratio：百分比两位小数（0.0801 → 8.01%）
  * - bool：1 / true → 是，0 / false → 否；其他值按金额显示
+ * - count：整数千分位、不带小数（3 → 3，1234 → 1,234）；非整数不截断，按金额显示
  * 非数值原样。悬浮说明另取原值（surfacedValueTitle），不经本函数。
  */
 function fmtRecorded(v: unknown, unit?: string | null): string {
@@ -82,6 +83,7 @@ function fmtRecorded(v: unknown, unit?: string | null): string {
   const n = typeof v === 'number' ? v : Number(v)
   if (!Number.isFinite(n)) return String(v)
   if (unit === 'bool' && (n === 1 || n === 0)) return n === 1 ? '是' : '否'
+  if (unit === 'count' && Number.isInteger(n)) return fmtAmount(n === 0 ? 0 : n, 0, true)
   if (unit === 'ratio') {
     const pct = (n * 100).toFixed(2)
     return `${pct === '-0.00' ? '0.00' : pct}%`

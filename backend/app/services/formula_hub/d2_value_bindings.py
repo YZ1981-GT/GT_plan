@@ -53,9 +53,10 @@ BINDINGS: tuple[Binding, ...] = (
     # D2-3 坏账准备三区固定小计行（期初 / 期末审定与本期计提 / 转回 / 核销）
     *_rows("d2-3.section-subtotal", BD_KEY,
            ("prior-aud", "current-aud", "current-provision", "current-reversal", "current-writeoff")),
-    # D2-7 抽凭双区统计：异常笔数 / 已检查笔数 / 异常率（写入方记百分比值，按金额两位小数显示）
-    *(Binding("d2-7.abnormal-rate", "D2-vc-current-rows", AGGREGATE_ROW, f, label=label, labels_source=False)
-      for f, label in (("abnormalCount", "异常笔数"), ("checkedCount", "已检查笔数"), ("abnormalRate", "异常率（%）"))),
+    # D2-7 抽凭双区统计：异常笔数 / 已检查笔数（按笔数显示）/ 异常率（写入方记百分比值，按金额两位小数显示）
+    *(Binding("d2-7.abnormal-rate", "D2-vc-current-rows", AGGREGATE_ROW, f, label=label, labels_source=False, unit=unit)
+      for f, label, unit in (("abnormalCount", "异常笔数", "count"), ("checkedCount", "已检查笔数", "count"),
+                             ("abnormalRate", "异常率（%）", None))),
     # D2-9 ECL 单项（逐行）
     *_rows("d2-9.provision", "D2-ecl-single-rows", ("shouldProvision",)),
     *_rows("d2-9.difference", "D2-ecl-single-rows", ("difference",)),

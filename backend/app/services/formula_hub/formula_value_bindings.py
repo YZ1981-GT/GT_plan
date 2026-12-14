@@ -38,12 +38,13 @@ class Binding:
     label: str | None = None
     #: False：来源标签由写入方自拼（如 D1-adj-rows），不参与 :func:`label_ref`
     labels_source: bool = True
-    #: 值的显示单位：None = 金额（默认）；``"ratio"`` = 比率（前端显示百分比）；``"bool"`` = 1/0 判定（前端显示是 / 否）
+    #: 值的显示单位：None = 金额（默认）；``"ratio"`` = 比率（前端显示百分比）；``"bool"`` = 1/0 判定（前端显示是 / 否）；
+    #: ``"count"`` = 笔数（前端按整数千分位显示，不带小数）
     unit: str | None = None
 
 
 #: :attr:`Binding.unit` 的合法取值（守卫断言登记只用这些）
-UNITS = frozenset({"ratio", "bool"})
+UNITS = frozenset({"ratio", "bool", "count"})
 
 
 @dataclass(frozen=True)

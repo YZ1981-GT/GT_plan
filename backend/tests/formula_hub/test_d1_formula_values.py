@@ -77,6 +77,22 @@ def test_parts_label_override_and_none_recorded():
     assert "current_values" not in _attach("d1-13.exception-rate", {}, name="例外占比")
 
 
+def test_parts_count_unit_on_count_segments_only():
+    """笔数段带 unit=count（前端按整数显示），同条目的金额段不带 unit；D2-7 两个笔数同样登记 count。"""
+    from app.services.formula_hub import formula_value_bindings as fvb
+
+    checked = _k("D1-sampling-vouching-rows", "_aggregate", "checkedCount")
+    amount = _k("D1-sampling-vouching-rows", "_aggregate", "checkedAmountTotal")
+    out = _attach("d1-13.checked", {checked: 3.0, amount: 1200.5}, name="已核对笔数 / 已核对金额")
+    assert [(p["value"], p.get("unit")) for p in out["current_values"]] == [(3.0, "count"), (1200.5, None)]
+    diff_count = _k("D1-interest-rows", "_aggregate", "diffCount")
+    parts = _attach("d1-9.totals", {diff_count: 2.0}, name="合计")["current_values"]
+    assert {p["label"]: p.get("unit") for p in parts if p["value_key"] == diff_count} == {"有差异笔数": "count"}
+    assert all("unit" not in p for p in parts if p["value_key"] != diff_count)
+    d2 = {b.field: b.unit for b in fvb.bindings_for("D2", "d2-7.abnormal-rate")}
+    assert d2 == {"abnormalCount": "count", "checkedCount": "count", "abnormalRate": None}
+
+
 # ── rows ────────────────────────────────────────────────────────────────────────
 
 

@@ -361,7 +361,10 @@ def disclosure_checks(responses: m.Responses) -> list[CheckResult]:
     rows = individual + portfolio
     if rows:
         prior_adj = sum(m._n(r.get("priorAje")) + m._n(r.get("priorRje")) for r in rows)
+        # 不一致时的文字进运行告警，是对外契约，逐字不改；一致时只进运行记录，用平实口吻
+        rolled = abs(prior_adj) <= _TOL
         out.append(_check(CHECK_PRIOR_ADJUSTMENT, prior_adj,
+                          f"D1-4 期初调整合计 {prior_adj:,.2f}，没有需要并入「其他」的期初调整" if rolled else
                           f"D1-4 期初调整合计 {prior_adj:,.2f} 不滚入期末，坏账准备变动表把它并入「其他」，请核对"))
     d16 = _rows(responses, WRITEOFF_KEY)
     if rows and d16:

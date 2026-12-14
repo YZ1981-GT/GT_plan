@@ -12,7 +12,7 @@
           :data-testid="`hub-stage-${s.stage}`">
           <div class="gt-fhub-stage-name">{{ s.label }}</div>
           <div class="gt-fhub-stage-sum">{{ s.summary }}</div>
-          <div v-if="s.last_run" class="gt-fhub-stage-run">最近：{{ fmtTime(s.last_run.at) }} · {{ s.last_run.status }}</div>
+          <div v-if="s.last_run" class="gt-fhub-stage-run">最近：{{ fmtTime(s.last_run.at) }} · {{ runStatusText(s.last_run.status) }}</div>
         </div>
       </div>
     </div>
@@ -117,7 +117,7 @@ import { api } from '@/services/apiProxy'
 import { draftRefresh, formulaHub } from '@/services/apiPaths/formula'
 import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
 import FormulaValueSourcePanel from './FormulaValueSourcePanel.vue'
-import { fmtSourceNumber } from './sourceValueFormat'
+import { fmtSourceNumber, runStatusText } from './sourceValueFormat'
 import {
   HUB_STEP_STATUS, useFormulaHubRefresh, type HubStepResult, type ValueSourceTarget,
 } from '../composables/useFormulaHubRefresh'
