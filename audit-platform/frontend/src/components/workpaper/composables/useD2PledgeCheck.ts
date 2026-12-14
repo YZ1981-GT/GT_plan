@@ -110,6 +110,14 @@ function createEmptyFactoringRow(): FactoringRow {
  * - 风险已转移 → 终止确认
  * - 风险未转移 且 未保留控制 → 终止确认
  * - 其他 → 不终止确认
+ *
+ * @formula 风险已转移→终止；风险未转移∧未保留控制→终止；否则→不终止
+ * @name CAS23 终止确认判定
+ * @category logic_check
+ * @sheet D2-12
+ * @id d2-12.derecognition
+ * @order 30
+ * @source 保理终止确认自动判定（determineDerecognition）
  */
 function determineDerecognition(riskTransferred: boolean, controlRetained: boolean): string {
   if (riskTransferred) return '终止确认'
@@ -256,6 +264,14 @@ export function useD2PledgeCheck(options: UseD2BaseOptions & PledgeCheckExtraOpt
 
   /**
    * 质押比例>50%警告
+   *
+   * @formula 质押比例 > 50%
+   * @name 质押比例警告
+   * @category logic_check
+   * @sheet D2-12
+   * @id d2-12.pledge-ratio-warning
+   * @order 20
+   * @source 关注应收账款可用性（pledgeRatioWarning）
    */
   const pledgeRatioWarning: ComputedRef<string | null> = computed(() => {
     if (pledgeRatio.value > PLEDGE_RATIO_WARNING) {

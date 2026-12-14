@@ -89,6 +89,21 @@ CONFIGS: dict[str, GenConfig] = {
         expands=("noteType", "agingSegment"),
         output=META_DIR / "d1.json",
     ),
+    "D2": GenConfig(
+        subject="D2",
+        # d2SheetLabels.ts / d2FormulaDeclarations.ts 由 d2*.ts 覆盖（标签表必须在扫描范围内，否则报「读不到」）
+        scan_globs=(
+            "components/workpaper/composables/useD2*.ts",
+            "components/workpaper/composables/d2*.ts",
+            "components/workpaper/d2/**/*.ts",
+            "components/workpaper/d2/**/*.vue",
+            "components/workpaper/GtD2AccountsReceivable.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d2SheetLabels.ts",
+        sheet_map_name="D2_SHEET_LABEL_MAP",
+        expands=(),
+        output=META_DIR / "d2.json",
+    ),
 }
 _D1 = CONFIGS["D1"]
 

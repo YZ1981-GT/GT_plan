@@ -195,6 +195,14 @@ export function useD2BizModel(options: UseD2BaseOptions) {
    * 3. 仅出售(q1=N, q2=Y, q3=N) → FVTPL
    * 4. 兼有(q3=Y) → FVOCI
    * 5. 其他/未完成 → ''
+   *
+   * @formula SPPI不满足(Q4=N)→FVTPL；仅收取(Q1=Y∧Q2=N∧Q3=N)→摊余成本；仅出售(Q1=N∧Q2=Y∧Q3=N)→FVTPL；兼有(Q3=Y)→FVOCI；未答完不判定
+   * @name 业务模式判定
+   * @category logic_check
+   * @sheet D2-13
+   * @id d2-13.business-model
+   * @order 10
+   * @source 四问决策树推荐业务模式（recommendedModel，CAS 22）
    */
   const recommendedModel: ComputedRef<string> = computed(() => {
     if (!allAnswered.value) return ''

@@ -192,6 +192,15 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
 
   /**
    * SUMIF聚合：按信用风险组合方式分类聚合D2-2明细表各值列
+   *
+   * @formula SUMIF(D2-2 明细, 信用风险组合方式=分类, 期末未审/AJE/RJE)
+   * @name 按信用风险组合从 D2-2 聚合
+   * @category 取数
+   * @sheet D2-1
+   * @id d2-1.sumif-from-d2-2
+   * @order 40
+   * @source 按单项计提/账龄组合/客户类型组合聚合明细各值列（sumif / sumifAggregation）
+   * @owner useD2Adjudication / useD2CrossSheet
    */
   const sumifAggregation = computed(() => {
     const rows = detailRows.value
@@ -268,6 +277,14 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
 
   /**
    * 构建合计行
+   *
+   * @formula Σ（单项计提 + 账龄组合 + 客户类型组合）
+   * @name 合计
+   * @category 计算
+   * @sheet D2-1
+   * @id d2-1.total
+   * @order 20
+   * @source 三分类合计（buildTotalRow）
    */
   function buildTotalRow(dataRows: AdjudicationRow[]): AdjudicationRow {
     const priorUnadjusted = dataRows.reduce((s, r) => s + r.priorUnadjusted, 0)
@@ -338,6 +355,14 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    * （TB('1122') − TB('1231-02')，源模板 D2-1 被比较项是「三、应收账款净值」合计 A27），
    * 原先这里拿原值合计去比 ⇒ 差异恰好等于坏账准备（与 D1 修过的同款缺陷，spec
    * writeback-followup-issue-closure R11.2）。
+   *
+   * @formula 审定合计 − 试算平衡表数(1122)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet D2-1
+   * @id d2-1.tb-check
+   * @order 50
+   * @source 审定合计与 TB 应收账款(1122)核对（trialBalanceDiff，容差 0.005）
    */
   const trialBalanceDiff: ComputedRef<{ amount: number; isZero: boolean }> = computed(() => {
     const diff = netTotalAudited.value - trialBalanceAmount.value
@@ -586,7 +611,17 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
     return Math.abs(changeRate) > 0.3
   }
 
-  /** D2-2 明细合计 vs D2-1 原值三分类审定合计 */
+  /**
+   * D2-2 明细合计 vs D2-1 原值三分类审定合计
+   *
+   * @formula D2-1 三分类审定合计 − D2-2 明细审定合计
+   * @name D2-1 原值合计 ↔ D2-2 明细合计
+   * @category logic_check
+   * @sheet D2-1
+   * @id d2-1.vs-d2-2
+   * @order 60
+   * @source 审定表↔明细表勾稽（detailCrossValidation，容差 0.01）
+   */
   const detailCrossValidation = computed((): string | null => {
     const rows = detailRows.value
     if (!rows.length) return null
@@ -601,7 +636,17 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
     return null
   })
 
-  /** D2-3 坏账准备 vs D2-9 ECL 应计提合计 */
+  /**
+   * D2-3 坏账准备 vs D2-9 ECL 应计提合计
+   *
+   * @formula D2-3 坏账准备合计 − D2-9 应计提合计
+   * @name D2-3 坏账准备 ↔ D2-9 ECL 应计提
+   * @category logic_check
+   * @sheet D2-1
+   * @id d2-1.bad-debt-vs-d2-9
+   * @order 70
+   * @source 坏账准备与 ECL 测算勾稽（eclCrossValidation）
+   */
   const eclCrossValidation = computed((): string | null => {
     const bdTotal = provisionTotalAudited.value
     if (bdTotal === 0) return null

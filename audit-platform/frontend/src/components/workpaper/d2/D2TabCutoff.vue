@@ -119,6 +119,14 @@ function generateRowId(): string {
 /**
  * 将 ExtractedVoucher 映射为 CutoffSample
  * 标记 source: "自动提取"
+ *
+ * @formula 跨期 = 提取面板结论为「可能跨期」；金额 = 借方金额 > 0 取借方，否则取 −贷方；收入日期、入账日期都取凭证日期
+ * @name 自动提取样本带入
+ * @category 取数
+ * @sheet 截止测试
+ * @id d2-cutoff.auto-extract
+ * @order 20
+ * @source 「自动提取凭证」面板选中的凭证填入样本表；跨期结论沿用面板判定、本页不重算，面板结论同时写入「结论」列
  */
 function mapVoucherToSample(voucher: ExtractedVoucher, seq: number): CutoffSample {
   const debit = voucher.debitAmount ? parseFloat(voucher.debitAmount) : 0

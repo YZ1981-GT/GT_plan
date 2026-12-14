@@ -138,6 +138,22 @@ export function createEmptyRow(seq: number, segments: AgingSegment[]): DetailRow
  *
  * 🔴 期末余额以**期初未审**起算（spec oo-formula-recompute-not-tamper R4）：原先用期初审定，
  * 有期初调整的行在表单与 OnlyOffice 之间会来回变值（OO 按模板公式重算）。同 F1-2 裁决 F1-H3。
+ *
+ * @formula 期初未审 + 借方发生 − 贷方发生
+ * @name 期末余额
+ * @category 计算
+ * @sheet D2-2
+ * @id d2-2.closing-balance
+ * @order 20
+ * @source 借方科目期末余额（recalcRow）
+ *
+ * @formula 期末余额 + 被审计单位重分类
+ * @name 期末未审
+ * @category 计算
+ * @sheet D2-2
+ * @id d2-2.current-unadjusted
+ * @order 30
+ * @source 明细行期末未审（recalcRow）
  */
 export function recalcRow(row: DetailRow): DetailRow {
   row.priorAudited = getAuditedAmount(
@@ -347,6 +363,14 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
    * 使用 includes/contains 逻辑（不要求精确匹配）
    *
    * 返回关联方类型：匹配到 → '其他关联方'；未匹配 → '非关联方'
+   *
+   * @formula 客户名称 ⊇ 关联方清单关键词 → 其他关联方，否则非关联方
+   * @name 关联方自动匹配
+   * @category logic_check
+   * @sheet D2-2
+   * @id d2-2.related-party-match
+   * @order 50
+   * @source 编辑客户名称触发关联方匹配（matchRelatedParty）
    */
   function matchRelatedParty(name: string): string {
     if (!name || !relatedParties.value || relatedParties.value.length === 0) {
@@ -546,6 +570,14 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
    *
    * merge模式：按客户名去重，只填后端返回的录入列，不覆盖已有 AJE/RJE/账龄。
    * @returns { imported, updated, added } 摘要
+   *
+   * @formula 取 1122 客户维度辅助余额（期初/借方/贷方/期末），按客户名去重合并
+   * @name 从辅助余额表导入
+   * @category 取数
+   * @sheet D2-2
+   * @id d2-2.import-aux-balance
+   * @order 60
+   * @source importFromAuxBalance（不覆盖 AJE/RJE/账龄）
    */
   async function importFromAuxBalance(
     _projectId?: string,
@@ -639,6 +671,14 @@ export function useD2Detail(options: UseD2BaseOptions & { relatedParties: Ref<st
    *
    * 期后回款是函证的核心替代程序，也是 ECL 可回收性信号；无法精确归集的由审计师手工分配。
    * @param monthsAfter 取数窗口月数（默认 6，覆盖典型审计报告日）
+   *
+   * @formula 取基准日后 1122 贷方发生额，按客户名归集填入期后回款列
+   * @name 期后回款取数
+   * @category 取数
+   * @sheet D2-2
+   * @id d2-2.post-payment-from-ledger
+   * @order 70
+   * @source 序时账 1122 贷方=收款（importPostPaymentFromLedger）
    */
   async function importPostPaymentFromLedger(monthsAfter = 6): Promise<{ matched: number; filledAmount: number; unmatchedCount: number; unmatchedAmount: number }> {
     const empty = { matched: 0, filledAmount: 0, unmatchedCount: 0, unmatchedAmount: 0 }

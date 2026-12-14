@@ -102,3 +102,17 @@ def test_d1_wrapper_binds_d1_config_and_honours_patches(monkeypatch):
     monkeypatch.setattr(d1gen, "SCAN_GLOBS", (D1.sheet_labels_file,))
     assert set(d1gen.collect_sources()) == {LABELS_REL}
     assert d1gen.main(["--check"]) == 2  # 只扫标签表 ⇒ 0 条 ⇒ 漂移
+
+
+def test_d2_config_scans_its_label_map_and_checks_clean(capsys):
+    """任务 14.1：D2 配置的扫描范围含页签标签表，合法 @sheet = D2_SHEET_LABEL_MAP 的键；标签迁移前 0 条、--check 通过。"""
+    d2 = core.CONFIGS["D2"]
+    assert (d2.sheet_map_name, d2.expands, d2.output.name) == ("D2_SHEET_LABEL_MAP", (), "d2.json")
+    sources = core.collect_sources(d2)
+    labels_rel = "audit-platform/frontend/src/" + d2.sheet_labels_file
+    assert labels_rel in sources, "D2 scan_globs 未覆盖页签标签表"
+    sheets = core.parse_known_sheets(sources[labels_rel], d2.sheet_map_name)
+    assert sheets[:2] == ["D2A", "D2-1"] and sheets[-3:] == ["附注上市", "附注国企", "截止测试"] and len(sheets) == 17
+    assert not any(k.endswith(D1.sheet_labels_file) for k in sources), "D2 不应扫到 D1 标签表"
+    assert core.main(["--subject", "D2", "--check"]) == 0
+    assert "D2 公式元数据与前端标签一致" in capsys.readouterr().out
