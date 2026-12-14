@@ -43,11 +43,16 @@ def _bindings(meta_id: str) -> list:
     return [b for b in BINDINGS if b.meta_id == meta_id]
 
 
+def _each(row: str) -> bool:
+    """逐行绑定：``"*"`` 或以 ``*`` 结尾的前缀通配（如 ``"gross-*"``），模板 ``{k}`` 不算。"""
+    return row.endswith("*") and "{k}" not in row
+
+
 def _shape(meta_id: str) -> str:
     bs = _bindings(meta_id)
     if not bs:
         return "none"
-    if any(b.row == "*" for b in bs):
+    if any(_each(b.row) for b in bs):
         return "rows"
     return "single" if len(bs) == 1 else "parts"
 
@@ -69,8 +74,9 @@ def _candidates(meta_id: str) -> list[str]:
     for b in _bindings(meta_id):
         if "{k}" in b.row:
             rows = [b.row.replace("{k}", k) for k in TEMPLATE_KINDS]
-        elif b.row == "*":
-            rows = list(ROW_IDS)
+        elif _each(b.row):
+            prefix = b.row[:-1]
+            rows = list(ROW_IDS) if not prefix else ["_aggregate", *(prefix + r for r in ROW_IDS if r != "_aggregate")]
         else:
             rows = [b.row]
         for row in rows:
@@ -106,7 +112,7 @@ def _reference_new_fields(meta_id: str, instance_key: str | None, values: dict[s
         key = _expected_key(bs[0], instance_key)
         if not (key and key in values):
             return {}
-        unit = {"value_unit": bs[0].unit} if bs[0].unit in ("ratio", "bool") else {}
+        unit = {"value_unit": bs[0].unit} if bs[0].unit in ("ratio", "bool", "count") else {}
         return {"value_key": key, "current_value": values[key], **unit}
     if shape == "parts":
         parts = [(k, values.get(k), b.unit) for b in bs if (k := _expected_key(b, instance_key)) is not None]
@@ -114,19 +120,19 @@ def _reference_new_fields(meta_id: str, instance_key: str | None, values: dict[s
     if shape == "rows":
         if instance_key:
             return {}
-        each = [b for b in bs if b.row == "*"]
-        bound = {(b.item, b.field) for b in each}
+        each = [b for b in bs if _each(b.row)]
         counted: set[tuple[str, str]] = set()
-        for b in each:
-            for row in ROW_IDS:
-                if row == "_aggregate":
-                    continue
-                for item, field in bound:
-                    if item == b.item and _key(WP, item, row, field) in values:
-                        counted.add((item, row))
+        # 行 = 本底稿键里某条逐行绑定的条目、字段相同且 row 以其前缀开头（聚合行不算）
+        for key in values:
+            parts = key.split(":")
+            if len(parts) != 5 or parts[1] != WP or parts[3] in ("", "_aggregate"):
+                continue
+            _, _, item, row, field = parts
+            if any(b.item == item and b.field == field and row.startswith(b.row[:-1]) for b in each):
+                counted.add((item, row))
         if not counted:
             return {}
-        prefixes = list(dict.fromkeys(f"wp:{WP}:{b.item}:" for b in each))
+        prefixes = list(dict.fromkeys(f"wp:{WP}:{b.item}:{b.row[:-1]}" for b in each))
         return {"value_summary": {"count": len(counted), "value_key_prefixes": prefixes}}
     return {}
 
@@ -156,6 +162,10 @@ def _reference_new_fields(meta_id: str, instance_key: str | None, values: dict[s
 @example(case=("d1-12.pledge-ratio", "bank", {
     _key(WP, "D1-pledge-rows", "_aggregate", "pledgeRatio"): 0.6,
 }, ""))
+# 前缀通配逐行（"gross-*"）：旧参考模型只认 "*"，把它当单值，与生产 is_each_row 不同口径
+@example(case=("d1-1.audited", None, {
+    _key(WP, "D1-adj-rows", "gross-*", "prior-aud"): 0,
+}, "借方合计 / 贷方合计"))
 def test_attach_values_only_uses_existing_records(case):
     meta_id, instance_key, values, name = case
     assert fv.UNCLASSIFIED_KEY == UNCLASSIFIED
@@ -175,7 +185,7 @@ def test_attach_values_only_uses_existing_records(case):
     if shape == "parts" and "current_values" in added:
         parts = added["current_values"]
         assert [(p["value_key"], p["value"], p.get("unit")) for p in parts] == expected.get("current_values")
-        assert all(p["unit"] in ("ratio", "bool") for p in parts if "unit" in p)  # 没登记单位的段不带 unit 键
+        assert all(p["unit"] in ("ratio", "bool", "count") for p in parts if "unit" in p)  # 没登记单位的段不带 unit 键
         assert all(isinstance(p["label"], str) for p in parts)
         # 每段 value 为映射值或 null，不造值
         for p in parts:
