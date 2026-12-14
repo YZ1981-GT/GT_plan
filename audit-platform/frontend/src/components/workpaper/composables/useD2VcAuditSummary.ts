@@ -64,7 +64,7 @@ const AUDIT_SUMMARY_KEY = 'D2-vc-audit-summary'
  * @sheet D2-7
  * @id d2-7.abnormal-rate
  * @order 20
- * @source 双区合并统计（computeAuditSummary 的 abnormalRate）
+ * @source 双区合并统计异常率（computeAuditSummary、abnormalRate）
  *
  * @formula 已检查金额（借+贷合计）÷ 1122 本期借方发生额 × 100%
  * @name 检查覆盖比例
@@ -72,7 +72,7 @@ const AUDIT_SUMMARY_KEY = 'D2-vc-audit-summary'
  * @sheet D2-7
  * @id d2-7.coverage-ratio
  * @order 30
- * @source 覆盖比例（coverageRatio；发生额取 TB 1122 period_debit 叶子汇总）
+ * @source 覆盖比例；发生额取 TB 1122 本期借方发生额叶子汇总（coverageRatio）
  */
 export function computeAuditSummary(
   currentRows: VoucherCheckRow[],

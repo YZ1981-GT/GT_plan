@@ -169,7 +169,7 @@ export function useD2Adjustment(options: UseD2BaseOptions) {
    * @sheet D2-4
    * @id d2-4.balance-check
    * @order 30
-   * @source 借贷平衡（balanceDiff / isBalanced，容差 BALANCE_TOLERANCE=0.005）
+   * @source 借贷平衡，容差 0.005（balanceDiff、isBalanced、BALANCE_TOLERANCE）
    */
   const isBalanced: ComputedRef<boolean> = computed(() => {
     return Math.abs(balanceDiff.value) < BALANCE_TOLERANCE

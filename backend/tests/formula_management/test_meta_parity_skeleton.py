@@ -82,3 +82,36 @@ def test_no_computation_excludes_cross_table_containers(tmp_path: Path):
                                                                                  else "")) == ["sumAll"]
     assert sk.no_computation_hits(_cfg(workpaper_dir=wp, sheet_tab={"X9A": "x9/Proc.vue"},
                                        shared_modules=frozenset({shared})), "X9A") == ["sumAll"]
+
+
+def test_split_trailing_symbols_matches_frontend_rule():
+    """与前端 ``splitDescription`` 同规则：结尾一组、每段都是 ASCII 标识符才拆。"""
+    assert sk.split_trailing_symbols("按种类小计（calcA、calcB）") == ("按种类小计", ["calcA", "calcB"])
+    assert sk.split_trailing_symbols("借贷平衡（a，b / c,d）") == ("借贷平衡", ["a", "b", "c", "d"])
+    for s in ("取自明细（readX，经 readY 合并）", "合计（calcA）；后缀", "合计（A、）", "无括号 calcA"):
+        assert sk.split_trailing_symbols(s) == (s, [])
+
+
+def test_source_identifier_problems_names_ids_and_allows_terms():
+    meta = [
+        {"id": "x9.ok", "source": "模板 I20 = I18 − I19；TB 与 AJE/RJE 核对，CAS 22，ECL（calcA、calcB）"},
+        {"id": "x9.sum", "source": "模板 K = B + SUM(F:G) − SUM(H:J)（calcEnd）"},
+        {"id": "x9.mid", "source": "取自明细（readX，经 readY 合并）"},
+        {"id": "x9.tail", "source": "同式（calcRate）；变动率高亮"},
+        {"id": "x9.top", "source": "明细 Top5 聚合（buildTop）"},
+        {"id": "x9.none", "source": None},
+    ]
+    problems = sk.source_identifier_problems(meta)
+    assert [p.split("：", 1)[0] for p in problems] == ["x9.mid", "x9.tail", "x9.top"]
+    assert "['readX', 'readY']" in problems[0] and "['calcRate']" in problems[1] and "['Top5']" in problems[2]
+
+
+def test_source_identifier_problems_mutation_identifier_back_in_sentence():
+    """变异：往一条干净的 source 句中塞回函数名 ⇒ 红；只加白名单术语 / 单元格地址 ⇒ 不红。"""
+    clean = {"id": "x9.m", "source": "审定合计与 TB 核对，容差 0.005（trialBalanceDiff）"}
+    assert sk.source_identifier_problems([clean]) == []
+    mutated = {**clean, "source": "审定合计与 TB 核对（trialBalanceDiff，容差 0.005）"}
+    assert sk.source_identifier_problems([mutated]) == [
+        "x9.m：说明正文里有英文标识符 ['trialBalanceDiff']（挪到说明末尾的「（A、B）」组里）"]
+    terms = {**clean, "source": "MUS 抽样，UUID / API / PDF / SQL / LLM，模板 A28:E31（trialBalanceDiff）"}
+    assert sk.source_identifier_problems([terms]) == []

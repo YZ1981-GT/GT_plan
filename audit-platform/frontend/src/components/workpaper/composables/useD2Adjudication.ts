@@ -362,7 +362,7 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    * @sheet D2-1
    * @id d2-1.tb-check
    * @order 50
-   * @source 审定合计与 TB 应收账款(1122)核对（trialBalanceDiff，容差 0.005）
+   * @source 审定合计与 TB 应收账款(1122)核对，容差 0.005（trialBalanceDiff）
    */
   const trialBalanceDiff: ComputedRef<{ amount: number; isZero: boolean }> = computed(() => {
     const diff = netTotalAudited.value - trialBalanceAmount.value
@@ -620,7 +620,7 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
    * @sheet D2-1
    * @id d2-1.vs-d2-2
    * @order 60
-   * @source 审定表↔明细表勾稽（detailCrossValidation，容差 0.01）
+   * @source 审定表↔明细表勾稽，容差 0.01（detailCrossValidation）
    */
   const detailCrossValidation = computed((): string | null => {
     const rows = detailRows.value

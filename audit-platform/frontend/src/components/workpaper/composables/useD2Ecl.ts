@@ -321,7 +321,7 @@ export function useD2Ecl(options: UseD2BaseOptions & { agingBands?: ComputedRef<
    * @sheet D2-9
    * @id d2-9.actual-from-d2-3
    * @order 30
-   * @source actualBalance 自动填入（d3BadDebtTotal）
+   * @source 实际账面余额自动取 D2-3 坏账准备合计（actualBalance、d3BadDebtTotal）
    */
   const d3BadDebtTotal = computed(() => {
     let total = 0

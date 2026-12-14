@@ -108,7 +108,7 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @id d1-1.change-rate
  * @order 70
  * @template K 列
- * @source 模板 D1-1 K 列同式（calcChangeRate）；|变动率| > 30% 红色高亮（isChangeRateExceeding）
+ * @source 模板 D1-1 K 列同式；|变动率| > 30% 红色高亮（calcChangeRate、isChangeRateExceeding）
  */
 export function calcChangeRate(prior: number, audited: number): TemplateChangeRate {
   return calcTemplateChangeRate(prior, audited)
@@ -664,7 +664,7 @@ export const D1_MODE_OTHER = '属于其他业务模式'
  * @id d1-6.business-mode
  * @order 10
  * @template B21
- * @source 模板 B21 嵌套 IF（determineBusinessMode）；Q1 / Q2 为现在、Q3 / Q4 为未来预期
+ * @source 模板 B21 嵌套 IF；Q1 / Q2 为现在、Q3 / Q4 为未来预期（determineBusinessMode）
  * @owner useD1BusinessMode
  */
 export function determineBusinessMode(
@@ -756,7 +756,7 @@ export function deriveClassRow<T extends ClassRowDerivable>(row: T, totalBalance
  * @sheet 附注上市,附注国企
  * @id note.class-derived-columns
  * @order 20
- * @source F4-25 / F4-12 / F4-11（deriveClassRows）；聚合行按聚合后金额重算（ratioOf）
+ * @source F4-25 / F4-12 / F4-11；聚合行按聚合后金额重算（deriveClassRows、ratioOf）
  * @owner useD1Disclosure
  */
 export function deriveClassRows<T extends ClassRowDerivable>(

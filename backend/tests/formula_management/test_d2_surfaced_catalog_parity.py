@@ -278,6 +278,12 @@ def test_cited_symbols_are_used_by_that_sheet(meta_id):
     assert not problems, f"「{e['name']}」({meta_id})：" + "；".join(problems)
 
 
+def test_source_text_shows_no_identifier_outside_trailing_group():
+    """公式中心「说明」列只把结尾的「（A、B）」挪进悬浮；句中的函数名审计员会直接看到。"""
+    problems = sk.source_identifier_problems(_meta())
+    assert not problems, "\n".join(problems)
+
+
 def test_ghost_functions_are_not_cited_anywhere_in_d2_meta():
     for e in _meta():
         for g in GHOST_FUNCTIONS:

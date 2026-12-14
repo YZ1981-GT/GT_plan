@@ -402,7 +402,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
    * @id d1-1.tb-check-current
    * @order 100
    * @template I20 = I18 − I19
-   * @source 模板 I20 = I18 − I19（trialBalanceDiff）；试算平衡表数由公式推送规则 D1.adj_tb_amount 写入
+   * @source 模板 I20 = I18 − I19；试算平衡表数由公式推送写入（trialBalanceDiff）
    */
   const trialBalanceDiff: ComputedRef<TrialBalanceDiffRow> = computed(() =>
     buildTbDiff(D1_ADJ_TB_AMOUNT_KEY, tbSeedAmount?.value ?? 0, netSubtotal.value?.currentAudited ?? 0),
@@ -419,8 +419,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
    * @id d1-1.tb-check-prior
    * @order 110
    * @template E20 = E18 − E19
-   * @source 模板 E20 = E18 − E19（trialBalanceDiffPrior）；试算平衡表数由公式推送规则 D1.adj_tb_amount_prior
-   *   写入
+   * @source 模板 E20 = E18 − E19；试算平衡表数由公式推送写入（trialBalanceDiffPrior）
    */
   const trialBalanceDiffPrior: ComputedRef<TrialBalanceDiffRow> = computed(() =>
     buildTbDiff(
