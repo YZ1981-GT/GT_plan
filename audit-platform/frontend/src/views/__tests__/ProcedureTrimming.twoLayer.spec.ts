@@ -257,3 +257,80 @@ describe('ProcedureTrimming — 循环加载只接纳最新响应', () => {
     wrapper.unmount()
   })
 })
+
+describe('ProcedureTrimming — C 类一键裁剪入口（spec c-class-one-click-trim R2.1）', () => {
+  const CctStub = defineComponent({
+    name: 'CClassTrimDialog',
+    props: { modelValue: Boolean, projectId: String },
+    emits: ['update:modelValue', 'applied'],
+    template: '<div class="cct-stub" :data-open="String(modelValue)" :data-project="projectId" />',
+  })
+
+  async function mountWithDialogStub() {
+    mocks.getProcedures.mockResolvedValue([PROC])
+    mocks.initProcedures.mockResolvedValue([PROC])
+    mocks.apiPost.mockResolvedValue({ count: 1, procedures: [PROC] })
+    mocks.apiGet.mockResolvedValue({ cycles: [] })
+    mocks.listAssignments.mockResolvedValue(TEAM)
+    mocks.listProjects.mockResolvedValue([{ id: 'project-1', project_name: '示例项目' }])
+    const wrapper = mount(ProcedureTrimming, { global: { stubs: { ...stubs, CClassTrimDialog: CctStub } } })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('点入口才挂载弹窗；执行成功后重载本循环', async () => {
+    const wrapper = await mountWithDialogStub()
+    expect(wrapper.find('.cct-stub').exists()).toBe(false)
+    await wrapper.get('[data-testid="open-c-class-trim"]').trigger('click')
+    const dialog = wrapper.get('.cct-stub')
+    expect(dialog.attributes('data-open')).toBe('true')
+    expect(dialog.attributes('data-project')).toBe('project-1')
+    const loadsBefore = mocks.apiPost.mock.calls.length + mocks.getProcedures.mock.calls.length
+    wrapper.findComponent(CctStub).vm.$emit('applied', { active_count: 1 })
+    await flushPromises()
+    expect(mocks.apiPost.mock.calls.length + mocks.getProcedures.mock.calls.length).toBeGreaterThan(loadsBefore)
+  })
+
+  it('当前循环有未保存修改时先拦下', async () => {
+    const wrapper = await mountWithDialogStub()
+    const vm = wrapper.vm as any
+    vm.procedures[0]._applicable = false
+    await wrapper.get('[data-testid="open-c-class-trim"]').trigger('click')
+    expect(mocks.messageWarning).toHaveBeenCalledWith('当前循环有未保存的粗裁修改，请先保存粗裁再执行 C 类一键裁剪')
+    expect(wrapper.find('.cct-stub').exists()).toBe(false)
+  })
+})
+
+describe('ProcedureTrimming — 已保存为裁剪的行只在有生效的 C 类裁剪时默认隐藏（R4.5）', () => {
+  const TRIMMED = { ...PROC, id: 'proc-2', procedure_code: 'D-02', wp_code: 'D2-5', status: 'not_applicable' }
+
+  async function mountWithStatus(active: boolean | 'error') {
+    mocks.getProcedures.mockResolvedValue([PROC, TRIMMED])
+    mocks.initProcedures.mockResolvedValue([PROC, TRIMMED])
+    mocks.apiPost.mockResolvedValue({ count: 2, procedures: [PROC, TRIMMED] })
+    mocks.apiGet.mockImplementation((url: string) => {
+      if (!String(url).endsWith('/c-class-trim/status')) return Promise.resolve({ cycles: [] })
+      return active === 'error' ? Promise.reject(new Error('503')) : Promise.resolve({ active })
+    })
+    mocks.listAssignments.mockResolvedValue(TEAM)
+    mocks.listProjects.mockResolvedValue([{ id: 'project-1', project_name: '示例项目' }])
+    const wrapper = mount(ProcedureTrimming, { global: { stubs } })
+    await flushPromises()
+    return wrapper.vm as any
+  }
+  const shown = (vm: any) => vm.displayedProcedures.map((p: any) => p.id)
+
+  it('有生效的 C 类裁剪：默认隐藏，打开开关显示', async () => {
+    const vm = await mountWithStatus(true)
+    expect(mocks.apiGet).toHaveBeenCalledWith('/api/projects/project-1/c-class-trim/status', expect.anything())
+    expect(shown(vm)).toEqual(['proc-1'])
+    vm.showSavedTrimmed = true
+    await flushPromises()
+    expect(shown(vm)).toEqual(['proc-1', 'proc-2'])
+  })
+
+  it('没有生效的 C 类裁剪、或状态读不到：照常显示', async () => {
+    expect(shown(await mountWithStatus(false))).toEqual(['proc-1', 'proc-2'])
+    expect(shown(await mountWithStatus('error'))).toEqual(['proc-1', 'proc-2'])
+  })
+})

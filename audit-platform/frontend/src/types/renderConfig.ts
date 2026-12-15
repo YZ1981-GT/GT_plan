@@ -24,6 +24,9 @@ export interface SheetRenderConfigWire {
   field_sources?: Record<string, FieldSourceContract> | null
   /** 只在 `share_html_data=1` 时出现：html_data 的其余键在 RenderConfigWire.shared_html_data[ref]。 */
   html_data_ref?: string | null
+  /** 只在 `trim_state=1` 且该页签已裁时出现：C 类一键裁剪或所属程序行已裁（spec c-class-one-click-trim）。 */
+  trimmed?: boolean | null
+  trim_reason?: string | null
 }
 
 export interface RenderPermissionsWire {
@@ -80,6 +83,9 @@ export interface RenderConfigWire {
 
   /** 只在 `share_html_data=1` 时出现；由 expandSharedHtmlData 展开回各页签后删除。 */
   shared_html_data?: Record<string, Record<string, any>> | null
+
+  /** 只在 `trim_state=1` 时出现：项目有生效的 C 类一键裁剪 ⇒ 已裁页签 / 程序行默认隐藏（spec c-class-one-click-trim）。 */
+  c_class_trim_active?: boolean | null
 }
 
 /**
@@ -108,6 +114,7 @@ export const RENDER_CONFIG_FIELD_STATUS = {
   permissions: 'reserved',
   decision_trace: 'active',
   shared_html_data: 'active',
+  c_class_trim_active: 'active',
 } as const satisfies Record<keyof RenderConfigWire, 'active' | 'reserved'>
 
 // 迁移期兼容导出；类型真源仅为上述 Wire 定义。

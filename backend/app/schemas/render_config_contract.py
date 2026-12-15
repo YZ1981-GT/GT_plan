@@ -39,6 +39,9 @@ class SheetRenderConfig(_StrictWireModel):
     field_sources: dict[str, Any] | None = None
     # 只在 ``share_html_data=1`` 时出现：html_data 的其余键在顶层 shared_html_data[ref]。
     html_data_ref: str | None = None
+    # 只在 ``trim_state=1`` 且该页签已裁时出现（spec c-class-one-click-trim R4）。
+    trimmed: bool | None = None
+    trim_reason: str | None = None
 
 
 class RenderPermissions(_StrictWireModel):
@@ -91,3 +94,6 @@ class RenderConfigResponse(_StrictWireModel):
 
     # 只在 ``share_html_data=1`` 时出现：同组页签共享的 html_data（键为 html_data_ref）。
     shared_html_data: dict[str, dict[str, Any]] | None = None
+
+    # 只在 ``trim_state=1`` 时出现：项目有生效的 C 类一键裁剪 ⇒ 已裁内容默认隐藏（spec c-class-one-click-trim R4）。
+    c_class_trim_active: bool | None = None
