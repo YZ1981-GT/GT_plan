@@ -84,6 +84,30 @@ describe('FormulaHubPanel', () => {
     expect(w.emitted('refreshed')).toBeTruthy()
   })
 
+  it('底稿关联冲突：结果表列出冲突底稿与原因，说明下游已暂停及重试办法', async () => {
+    get.mockImplementation(async (url: string) => (url.includes('/refresh/job-1') ? { job: {
+      job_id: 'job-1', status: 'succeeded', progress_current: 2, progress_total: 2,
+      result_ref: { status: 'partially_failed', order: ['link_workpapers', 'push_formulas'], steps: {
+        link_workpapers: { status: 'completed', label: '底稿关联', summary: {
+          linkage_status: 'partially_failed', blocking_wp_codes: ['D1'],
+          results: [{ wp_code: 'D1', status: 'conflict', reason: '条目 D1-adj-rows 刚被其他人修改，下次刷新再关联' },
+            { wp_code: 'D2', status: 'linked' }] } },
+        push_formulas: { status: 'skipped', label: '公式推送', reason: '依赖的底稿关联未完全成功' },
+      } } } } : route(url)))
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="hub-refresh-submit"]').trigger('click')
+    await flushPromises()
+    const text = w.find('[data-testid="hub-job"]').text()
+    expect(text).toContain('部分步骤失败')
+    expect(text).toContain('1 张底稿未关联')
+    expect(text).toContain('D1：条目 D1-adj-rows 刚被其他人修改')
+    expect(text).toContain('未使用旧值')
+    expect(text).toContain('重新执行统一刷新')
+    expect(text).not.toContain('D2：')            // 成功关联的不列为冲突
+    expect(text).not.toContain('linkage_status')  // 不露英文内部键
+  })
+
   it('没有编辑权限：刷新按钮禁用', async () => {
     const w = mountPanel({ canEdit: false })
     await flushPromises()

@@ -26,6 +26,11 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
         "differenceTotal": "差异合计", "diffCount": "有差异笔数", "maxAbsDiff": "最大单笔差异（绝对值）",
     },
     "D1-ecl-total": {"shouldProvision": "应计提合计", "actualProvision": "期末坏账准备账面余额合计", "difference": "差异合计"},
+    # D1-11 合计行（期末余额 / 账面价值取元数据 name）与 D1-13 检查比例：元数据 name「合计」「检查比例」不分段
+    "D1-rp-rows": {"openingBalance": "期初余额", "debitOccurrence": "借方发生额", "creditOccurrence": "贷方发生额",
+                   "badDebtProvision": "坏账准备", "postHonored": "期后已兑现"},
+    "D1-sampling-vouching-rows": {"debitInspectionRatio": "本期借方检查比例", "creditInspectionRatio": "本期贷方检查比例",
+                                  "endingInspectionRatio": "期末余额检查比例"},
     # ── D2 应收账款 ──
     "D2-ecl-single-rows": {"shouldProvision": "应计提", "difference": "差异"},
     "D2-ecl-migration-matrix": {"avgRate": "平均迁徙率", "expectedLossRate": "预期损失率"},

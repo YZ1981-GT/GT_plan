@@ -11,6 +11,9 @@
   前缀 = ``wp:{wp}:{item}:{row 前缀}``；不带 ``current_value``；count 为 0 不带字段。
 
 只用 ``values`` 里已有的记录组装，不造值；绑定登记了 ``unit`` 时 single 另带 ``value_unit``、parts 每段另带 ``unit``。
+
+条目最后既没有值字段、也没有勾稽状态时，:func:`attach_hint` 补 ``value_hint = {text, title}`` 说明为什么没有值
+（后端不出值的理由 / 有绑定但本底稿还没有记录），前端在「计算值」列显示，不再只是一个「—」。
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ from app.services.formula_hub.formula_value_bindings import (
     bindings_for,
     check_bindings as subject_check_bindings,
     is_each_row,
+    realtime_reason,
     row_matches,
     row_prefix,
     shape_of,
@@ -133,4 +137,40 @@ def attach_check(entry: dict[str, Any], subject: str, meta_id: str,
         return entry
     hit = checks.get(check_id)
     entry["check_status"] = {"ok": hit["ok"] if hit else None, "diff": hit["diff"] if hit else None, "at": at}
+    return entry
+
+
+#: 已带值或勾稽状态的字段：有其一就不补说明
+_VALUE_FIELDS = ("current_value", "current_values", "value_summary", "check_status")
+REALTIME_HINT_TEXT = "页面计算"
+NO_RECORD_HINT = {
+    "text": "无记录",
+    "title": "这张底稿还没有这条值的记录：对应表还没有填数，或填数后还没有在公式管理里统一刷新",
+}
+
+
+def _has_candidate(bindings: tuple[Binding, ...], wp_id: str, instance_key: str | None) -> bool:
+    """这条条目按绑定能落到某个值来源键上（逐行形状不落在展开条目上；模板遇未识别种类不落）。"""
+    if shape_of(bindings) == "rows":
+        return not instance_key
+    return any(_key_of(b, wp_id, instance_key) for b in bindings)
+
+
+def attach_hint(entry: dict[str, Any], subject: str, meta_id: str, wp_id: str,
+                instance_key: str | None) -> dict[str, Any]:
+    """没有值也没有勾稽状态的条目补 ``value_hint``（原地修改并返回 ``entry``）；已有 ``value_hint``（如未识别种类）不覆盖。
+
+    * 科目 ``REALTIME`` 登记了理由 ⇒ ``{text: 页面计算, title: 理由}``；
+    * 有值绑定且能落到值来源键、但本底稿没有记录 ⇒ :data:`NO_RECORD_HINT`；
+    * 其余（绑定落不到这个展开条目）不补，前端照旧显示「—」。
+    """
+    if "value_hint" in entry or any(k in entry for k in _VALUE_FIELDS):
+        return entry
+    reason = realtime_reason(subject, meta_id)
+    if reason:
+        entry["value_hint"] = {"text": REALTIME_HINT_TEXT, "title": f"后端不记录这条值：{reason}"}
+        return entry
+    bindings = bindings_for(subject, meta_id)
+    if bindings and _has_candidate(bindings, wp_id, instance_key):
+        entry["value_hint"] = dict(NO_RECORD_HINT)
     return entry

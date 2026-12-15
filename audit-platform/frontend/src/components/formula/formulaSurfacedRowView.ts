@@ -47,7 +47,11 @@ export interface SurfacedRow {
   formula_source?: string | null
   /** 推送独占行的推送规则编号：说明列不显示，只放悬浮 */
   push_rule_id?: string | null
+  /** 后端对「没有值」条目的说明（为什么没有值 / 去哪改）；有值时后端不带 */
+  value_hint?: SurfacedValueHint | null
 }
+
+export interface SurfacedValueHint { text?: string | null; title?: string | null; warn?: boolean | null }
 
 /** 公式执行结果（键 = row_code ‖ id），只用到 value */
 export type FormulaResults = Record<string, { value?: number | null } | null | undefined>
@@ -193,6 +197,22 @@ export function surfacedCheckBadge(row: SurfacedRow | null | undefined): Surface
 export function surfacedRealtimeHint(row: SurfacedRow | null | undefined): string | null {
   if (!row || row.formula_category !== 'logic_check') return null
   return row.check_status ? null : SURFACED_REALTIME_HINT
+}
+
+/** 「页面实时计算」标签悬浮：后端给了不出值的具体理由就用理由，否则用通用说明 */
+export function surfacedRealtimeHintTitle(row: SurfacedRow | null | undefined): string {
+  return row?.value_hint?.title || SURFACED_REALTIME_HINT_TITLE
+}
+
+/**
+ * 「计算值」列没有任何值时的说明（后端 `value_hint`）：如「无记录」「页面计算」「2 行未识别」。
+ * 有值（执行结果 / 已记录值）时返回 null；逻辑审核行不在值列显示（由「页面实时计算」标签与勾稽徽标表达）。
+ */
+export function surfacedValueHint(row: SurfacedRow | null | undefined, results?: FormulaResults | null): SurfacedValueHint | null {
+  if (!row || row.formula_category === 'logic_check') return null
+  const hint = row.value_hint
+  if (!hint || typeof hint !== 'object' || !hint.text) return null
+  return surfacedValueText(row, results) === null ? hint : null
 }
 
 export function surfacedDegradedTag(row: SurfacedRow | null | undefined): string | null {

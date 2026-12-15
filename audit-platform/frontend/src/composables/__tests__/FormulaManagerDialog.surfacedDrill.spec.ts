@@ -292,6 +292,35 @@ describe('只读投影行：降级 / 缩进 / 勾稽提示', () => {
     w.unmount()
   })
 
+  // 2026-12-15：没有值的条目不再只显示「—」，显示后端 value_hint（为什么没有值 / 未识别种类去哪改）
+  it('没有值的条目在计算值列显示后端说明：普通说明灰字，有未识别行时用警告标签；有值或逻辑审核行不显示说明', async () => {
+    const w = await mountWith([
+      surfaced('D1-3', { value_hint: { text: '页面计算', title: '后端不记录这条值：理由甲' } }),
+      surfaced('D1-4', { value_hint: { text: '2 行未识别', title: '请在 D1-4 选择票据种类', warn: true } }),
+      surfaced('D1-6', { formula_category: 'logic_check', value_hint: { text: '页面计算', title: '后端不记录这条值：文字判定' } }),
+      surfaced('D1-2', { current_value: 5, value_hint: { text: '无记录' } }),
+    ])
+    const plain = cell(w, '计算值', 'D1-3').find('[data-testid="surfaced-value-hint"]')
+    expect(plain.text()).toBe('页面计算')
+    expect(plain.attributes('title')).toBe('后端不记录这条值：理由甲')
+    expect(plain.classes()).not.toContain('stub-tag')
+    expect(plain.element.closest('.gt-fm-surfaced-line')).not.toBeNull()
+
+    const warn = cell(w, '计算值', 'D1-4').find('[data-testid="surfaced-value-hint"]')
+    expect(warn.classes()).toContain('stub-tag')
+    expect(warn.attributes('data-type')).toBe('warning')
+    expect(warn.text()).toBe('2 行未识别')
+    expect(warn.attributes('title')).toContain('请在 D1-4')
+
+    // 逻辑审核行：说明不进值列，改作「页面实时计算」标签的悬浮
+    expect(cell(w, '计算值', 'D1-6').find('[data-testid="surfaced-value-hint"]').exists()).toBe(false)
+    expect(cell(w, '计算值', 'D1-6').find('[data-testid="surfaced-realtime-hint"]').attributes('title')).toBe('后端不记录这条值：文字判定')
+    // 有值：照旧显示值，不显示说明
+    expect(cell(w, '计算值', 'D1-2').find('[data-testid="surfaced-value-hint"]').exists()).toBe(false)
+    expect(cell(w, '计算值', 'D1-2').find('[data-testid="surfaced-current-value"]').text()).toBe('5.00')
+    w.unmount()
+  })
+
   // 浏览器实测（任务 10.2）：单元格默认 nowrap + 超宽截断，与「—」/行名同行的提示与标签被整段截掉看不到 ⇒ 须各自独占一行
   it('计算值、勾稽徽标、实时计算提示、降级标签都包在独占一行的 gt-fm-surfaced-line 里', async () => {
     const w = await mountWith([

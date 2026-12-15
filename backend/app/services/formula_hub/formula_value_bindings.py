@@ -52,6 +52,8 @@ class SubjectBindings:
     bindings: tuple[Binding, ...]
     #: 元数据 id → 勾稽标识
     check_bindings: Mapping[str, str] = field(default_factory=dict)
+    #: 元数据 id → 后端不出值的理由（各科目 ``REALTIME``）；公式中心对没有值的条目据此说明原因
+    realtime: Mapping[str, str] = field(default_factory=dict)
 
 
 LabelIndex = dict[tuple[str, str], tuple[str, int | None]]
@@ -130,6 +132,11 @@ def value_shape(subject: str, meta_id: str) -> ValueShape:
 
 def check_bindings(subject: str) -> Mapping[str, str]:
     return subject_bindings(subject).check_bindings
+
+
+def realtime_reason(subject: str, meta_id: str) -> str | None:
+    """后端不出值的理由（科目 ``REALTIME`` 登记）；没登记返回 None。"""
+    return subject_bindings(subject).realtime.get(meta_id)
 
 
 def row_pattern_matches(pattern: str, row: str) -> bool:

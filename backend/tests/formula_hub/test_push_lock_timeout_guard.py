@@ -191,6 +191,7 @@ async def test_run_refresh_bubbles_lock_timeout_as_busy(monkeypatch):
     # push_formulas 依赖 recalc_tb —— 依赖步给成功 fake，聚焦锁忙分支
     step_fns = {
         "recalc_tb": await make_step("recalc_tb"),
+        "link_workpapers": await make_step("link_workpapers"),
         "push_formulas": await make_step(
             "push_formulas", push_engine.FormulaPushLockTimeout("公式推送锁忙（等待超过 120000ms）")
         ),

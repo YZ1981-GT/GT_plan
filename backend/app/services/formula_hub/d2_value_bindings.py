@@ -145,4 +145,4 @@ REALTIME: dict[str, str] = {
 }
 
 #: D2 登记（``formula_subjects.SUBJECTS["D2"].bindings`` 指向这里）
-SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS)
+SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS, REALTIME)

@@ -397,12 +397,14 @@
                 </span>
               </el-tooltip>
               <span v-else-if="surfacedValueText(row, formulaResults) !== null" class="gt-fm-surfaced-line" data-testid="surfaced-current-value" :title="surfacedValueTitle(row)" :style="{ fontSize: 'var(--gt-font-size-xs)', color: 'var(--gt-color-text-regular)', cursor: surfacedDrillTarget(row) ? 'pointer' : 'help' }" @click.stop="onSurfacedValueClick(row)">{{ surfacedValueText(row, formulaResults) }}</span>
+              <el-tag v-else-if="surfacedValueHint(row, formulaResults)?.warn" type="warning" size="small" class="gt-fm-surfaced-line" data-testid="surfaced-value-hint" :title="surfacedValueHint(row, formulaResults)?.title || undefined" style="cursor:help">{{ surfacedValueHint(row, formulaResults)?.text }}</el-tag>
+              <span v-else-if="surfacedValueHint(row, formulaResults)" class="gt-fm-surfaced-line" data-testid="surfaced-value-hint" :title="surfacedValueHint(row, formulaResults)?.title || undefined" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder);cursor:help">{{ surfacedValueHint(row, formulaResults)?.text }}</span>
               <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
               <div v-if="surfacedCheckBadge(row)" class="gt-fm-surfaced-line" data-testid="surfaced-check-badge">
                 <el-tag :type="surfacedCheckBadge(row)!.type" size="small">{{ surfacedCheckBadge(row)!.text }}</el-tag>
                 <div v-if="surfacedCheckBadge(row)!.at" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-tertiary)">截至 {{ surfacedCheckBadge(row)!.at }}</div>
               </div>
-              <div v-else-if="isReadonlyProjectionRow(row) && surfacedRealtimeHint(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" :title="SURFACED_REALTIME_HINT_TITLE" data-testid="surfaced-realtime-hint">{{ surfacedRealtimeHint(row) }}</el-tag></div>
+              <div v-else-if="isReadonlyProjectionRow(row) && surfacedRealtimeHint(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" :title="surfacedRealtimeHintTitle(row)" data-testid="surfaced-realtime-hint">{{ surfacedRealtimeHint(row) }}</el-tag></div>
             </template>
           </el-table-column>
           <el-table-column v-if="Object.keys(crossCheckByRow).length > 0" label="校验" width="68" align="center">
@@ -628,9 +630,9 @@ import FormulaPushPanel from './FormulaPushPanel.vue'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
 import {
-  SURFACED_REALTIME_HINT_TITLE, surfacedCheckBadge, surfacedDegradedTag, surfacedDescriptionText, surfacedDescriptionTitle,
-  surfacedDrillTarget, surfacedIndent, surfacedRealtimeHint, surfacedSourceText, surfacedSourceTitle,
-  surfacedValueText, surfacedValueTitle, type SurfacedRow,
+  surfacedCheckBadge, surfacedDegradedTag, surfacedDescriptionText, surfacedDescriptionTitle,
+  surfacedDrillTarget, surfacedIndent, surfacedRealtimeHint, surfacedRealtimeHintTitle, surfacedSourceText, surfacedSourceTitle,
+  surfacedValueHint, surfacedValueText, surfacedValueTitle, type SurfacedRow,
 } from './formulaSurfacedRowView'
 import ConsolFormulaManagementPanel from './ConsolFormulaManagementPanel.vue'
 import {

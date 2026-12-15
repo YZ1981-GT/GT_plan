@@ -734,7 +734,7 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
     items = [spec.item for spec in SPECS.get(wp_code, ())]
     if wp_code == "D1":
         items.extend(["D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows",
-                      "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total"])
+                      "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total", "D1-inventory-rows", "D1-rp-rows"])
     elif wp_code == "D2":
         items.extend(["D2-ecl-migration-matrix", "D2-pledge-rows", "D2-factoring-rows",
                       "D2-vc-current-rows", "D2-vc-post-rows"])
