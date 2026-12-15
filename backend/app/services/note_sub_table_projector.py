@@ -159,6 +159,57 @@ def normalize_sub_table_data(sub: Any, cols_map: Any = None) -> dict[str, Any]:
     return out
 
 
+SUB_TABLE_ORDER_KEY = "_sub_table_order"
+
+
+def sub_table_order(table_data: Any) -> list[str]:
+    """子表的展示顺序。
+
+    ``table_data`` 存在 PG jsonb 里，对象键会被重排成「先短后长、再按字节」，
+    ``sub_table_data`` 的键序因此不是写入顺序。顺序依次取：写入方记下的
+    ``_sub_table_order`` → 同记录 ``_tables`` 数组的表名（模板物化快照，数组保序）。
+    """
+    if not isinstance(table_data, dict):
+        return []
+    order: list[str] = []
+    explicit = table_data.get(SUB_TABLE_ORDER_KEY)
+    if isinstance(explicit, list):
+        order.extend(k for k in explicit if isinstance(k, str))
+    legacy = table_data.get("_tables")
+    if isinstance(legacy, list):
+        order.extend(str(t.get("name")) for t in legacy if isinstance(t, dict) and t.get("name"))
+    return list(dict.fromkeys(order))
+
+
+def merge_sub_table_order(previous: Any, incoming_keys: Any, final_keys: Any) -> list[str]:
+    """写入方维护 ``_sub_table_order``：旧序保留，本次新增的表按推送载荷顺序插在前一张已知表之后。"""
+    final = [k for k in final_keys if isinstance(k, str) and not _is_meta_key(k)]
+    keep = set(final)
+    order = [k for k in (previous if isinstance(previous, list) else []) if k in keep]
+    incoming = {k for k in incoming_keys or [] if isinstance(k, str)}
+    # 名单里没有、本次也没推的既有表（旧记录无名单）：先按读到的次序排进来，新推的表再往里插
+    order.extend(k for k in final if k not in incoming and k not in order)
+    seen = set(order)
+    first_known = next((k for k in incoming_keys or [] if k in seen), None)
+    anchor = order.index(first_known) - 1 if first_known is not None else len(order) - 1
+    for key in incoming_keys or []:
+        if key in seen:
+            anchor = order.index(key)
+        elif key in keep:
+            anchor += 1
+            order.insert(anchor, key)
+            seen.add(key)
+    order.extend(k for k in final if k not in seen)
+    return order
+
+
+def _ordered_items(sub: dict[str, Any], table_data: dict[str, Any]) -> list[tuple[str, Any]]:
+    order = {key: i for i, key in enumerate(sub_table_order(table_data))}
+    items = list(sub.items())
+    # 名单外的表排在名单内的表之后，彼此保持读到的次序（sorted 稳定）
+    return sorted(items, key=lambda kv: order.get(kv[0], len(order)))
+
+
 def project_sub_tables(table_data: Any) -> list[dict] | None:
     """把 ``sub_table_data`` + ``_sub_table_columns`` 投影为可渲染 ``_tables[]``。
 
@@ -194,7 +245,7 @@ def project_sub_tables(table_data: Any) -> list[dict] | None:
     } if isinstance(disabled_sub_tables, list) else set()
 
     tables: list[dict] = []
-    for key, rows in sub.items():  # 保持 sub_table_data 键插入序（Property 6）
+    for key, rows in _ordered_items(sub, table_data):  # 表序见 sub_table_order（Property 6）
         if _is_meta_key(key):
             continue
         if not isinstance(rows, list):  # 归一后恒为 list，纯防御

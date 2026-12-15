@@ -3,6 +3,20 @@
     <div class="gt-wb-pane__head">
       <span class="gt-wb-pane__title">{{ title }}</span>
       <span class="gt-wb-pane__hint">{{ hint }}</span>
+      <span class="gt-wb-pane__tools">
+        <el-button size="small" link :disabled="!nodes.length" @click.stop="$emit('expand-mode', 'all')">全部展开</el-button>
+        <el-button size="small" link :disabled="!nodes.length" title="只列出各级标题和表，收起表内的行"
+          @click.stop="$emit('expand-mode', 'tables')">收起到表</el-button>
+        <el-button size="small" link :disabled="!nodes.length" @click.stop="$emit('expand-mode', 'none')">全部折叠</el-button>
+      </span>
+    </div>
+    <div class="gt-wb-pane__filter" @click.stop>
+      <el-input :model-value="search" size="small" clearable placeholder="搜索表名 / 行名 / 企业"
+        class="gt-wb-pane__search" @update:model-value="(v: string) => $emit('update:search', v)" />
+      <el-checkbox :model-value="onlyPending" size="small"
+        @update:model-value="(v: string | number | boolean) => $emit('update:onlyPending', Boolean(v))">只看未对应</el-checkbox>
+      <el-button size="small" link type="primary" :disabled="!pendingCount" @click="$emit('next-pending')">
+        下一个未对应（{{ pendingCount }}）</el-button>
     </div>
     <div ref="bodyEl" class="gt-wb-pane__body" :data-wb-side="side" @scroll.passive="$emit('scroll')">
       <div v-for="n in nodes" :key="n.key" :data-wb-key="n.key"
@@ -20,9 +34,15 @@
         <span v-if="n.sub" class="gt-wb-node__sub">{{ n.sub }}</span>
         <span v-if="n.entityLabel" class="gt-wb-node__entity">{{ n.entityLabel }}</span>
         <span v-if="n.kind === 'row' && n.amount != null" class="gt-wb-node__amount">{{ formatAmount(n.amount) }}</span>
-        <span v-if="decisions.get(n.key)" class="gt-wb-node__badge" :class="`gt-wb-node__badge--${decisions.get(n.key)!.tone}`">
+        <span v-if="decisions.get(n.key)" class="gt-wb-node__badge" :class="`gt-wb-node__badge--${decisions.get(n.key)!.tone}`"
+          :title="decisions.get(n.key)?.reason">
           {{ decisions.get(n.key)!.text }}</span>
-        <span v-if="n.reason && n.kind !== 'row'" class="gt-wb-node__warn">{{ n.reason }}</span>
+        <span v-if="(n.reason || decisions.get(n.key)?.reason) && n.kind !== 'row'" class="gt-wb-node__warn"
+          :title="n.reason || decisions.get(n.key)?.reason">{{ n.reason || decisions.get(n.key)?.reason }}</span>
+        <el-button v-if="side === 'target' && n.kind === 'table' && !readonly" size="small" link type="primary"
+          class="gt-wb-node__action" @click.stop="$emit('table-action', n.key)">
+          {{ n.templateBound ? '汇总设置' : '按来源生成行' }}
+        </el-button>
       </div>
       <el-empty v-if="!nodes.length" :description="emptyText" :image-size="60" />
     </div>
@@ -33,7 +53,7 @@
 import { ref } from 'vue'
 import type { WbNode } from './workbenchTree'
 
-export interface NodeBadge { text: string; tone: 'ok' | 'review' | 'ignored' | 'pending' }
+export interface NodeBadge { text: string; tone: 'ok' | 'review' | 'ignored' | 'pending'; reason?: string }
 
 const props = defineProps<{
   side: 'source' | 'target'
@@ -46,13 +66,22 @@ const props = defineProps<{
   paired: Set<string>
   cursor: string | null
   active: boolean
+  readonly?: boolean
   decisions: Map<string, NodeBadge>
+  search?: string
+  onlyPending?: boolean
+  pendingCount?: number
 }>()
 
 const emit = defineEmits<{
   (e: 'toggle', key: string): void
+  (e: 'expand-mode', mode: 'all' | 'tables' | 'none'): void
+  (e: 'update:search', value: string): void
+  (e: 'update:onlyPending', value: boolean): void
+  (e: 'next-pending'): void
   (e: 'select', key: string, additive: boolean, range: boolean): void
   (e: 'locate', key: string): void
+  (e: 'table-action', key: string): void
   (e: 'dragstart', key: string): void
   (e: 'drop', key: string): void
   (e: 'scroll'): void
@@ -75,7 +104,10 @@ function nodeClass(n: WbNode) {
 
 function onClick(n: WbNode, ev: MouseEvent) {
   if (!n.selectable) {
-    if (n.kind === 'subject' || n.kind === 'heading') emit('toggle', n.key)
+    if (n.kind === 'subject' || n.kind === 'heading') {
+      emit('activate')
+      emit('locate', n.key)
+    }
     return
   }
   emit('select', n.key, ev.ctrlKey || ev.metaKey, ev.shiftKey)
@@ -99,7 +131,11 @@ function formatAmount(v: number): string {
 .gt-wb-pane--active { border-color: var(--el-color-primary); }
 .gt-wb-pane__head { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--gt-color-border-light, #ebeef5); flex-shrink: 0; }
 .gt-wb-pane__title { font-weight: 600; font-size: 13px; }
-.gt-wb-pane__hint { font-size: 12px; color: var(--gt-color-text-tertiary, #909399); }
+.gt-wb-pane__hint { font-size: 12px; color: var(--gt-color-text-tertiary, #909399); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gt-wb-pane__tools { margin-left: auto; flex-shrink: 0; display: flex; gap: 2px; }
+.gt-wb-pane__tools .el-button + .el-button { margin-left: 4px; }
+.gt-wb-pane__filter { display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-bottom: 1px solid var(--gt-color-border-light, #ebeef5); flex-shrink: 0; }
+.gt-wb-pane__search { width: 220px; flex-shrink: 1; min-width: 120px; }
 .gt-wb-pane__body { flex: 1; min-height: 0; overflow: auto; position: relative; }
 .gt-wb-node { display: flex; align-items: center; gap: 6px; min-height: 26px; padding-right: 8px; font-size: 12px; cursor: pointer; border-left: 3px solid transparent; white-space: nowrap; }
 .gt-wb-node:hover { background: var(--gt-color-bg-hover, #f5f7fa); }
@@ -125,5 +161,6 @@ function formatAmount(v: number): string {
 .gt-wb-node__badge--review { background: var(--el-color-warning-light-9); color: var(--el-color-warning); }
 .gt-wb-node__badge--ignored { background: var(--gt-color-bg-light, #f4f4f5); color: var(--gt-color-text-tertiary, #909399); }
 .gt-wb-node__badge--pending { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
+.gt-wb-node__action { flex-shrink: 0; }
 .gt-wb-node__warn { color: var(--el-color-warning); font-weight: normal; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
 </style>

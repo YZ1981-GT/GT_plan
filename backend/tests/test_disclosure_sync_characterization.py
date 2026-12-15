@@ -174,6 +174,8 @@ class TestCharacterizationTableLevelMerge:
                 "_last_sync_sheet": "附注披露信息(国企)",
                 "_last_sync_wp_id": str(WP_ID),
                 "_source": "workpaper",
+                # 2026-12-15：jsonb 不保存键序，同步写入方另记子表顺序名单（既有表在前，新推的表按锚点插入）
+                "_sub_table_order": ["在建工程", "工程物资"],
                 "sub_table_data": {
                     "在建工程": [{"label": "厂房", "end_book": 100}],
                     "工程物资": [{"label": "专用设备", "end_book": 2}],

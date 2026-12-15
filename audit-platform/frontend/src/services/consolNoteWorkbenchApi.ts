@@ -5,7 +5,7 @@
 import { api } from '@/services/apiProxy'
 import http, { downloadFile } from '@/utils/http'
 
-export type MappingAction = 'map' | 'map_merge' | 'ignore'
+export type MappingAction = 'map' | 'map_merge' | 'ignore' | 'float'
 
 export interface WbTemplateRow {
   target_row_id: string
@@ -21,6 +21,9 @@ export interface WbTarget {
   consol_section_id: string
   title: string
   seq: number
+  consol_parent?: string
+  consol_parent_key?: string
+  heading_path?: string[]
   /** 章节映射文件的匹配类型（continuation 等），工作台预设用 */
   match_type?: string
   standalone_note_section: string
@@ -31,6 +34,11 @@ export interface WbTarget {
   template_rows: WbTemplateRow[]
   /** 三档档位（固定/浮动/混合，spec consol-note-agg-rules-three-tiers R1.2）；判定失败缺省 fixed */
   agg_kind?: 'fixed' | 'floating' | 'mixed'
+  /** 档位降级标记（复盘④）：来源侧有行但本章节匹配 0 行 / 判定异常 ⇒ 档位可能不准 */
+  agg_kind_degraded?: boolean
+  /** 归并列两档建议（后端 suggest_merge_columns 现算，复盘①单一来源）；缺省按无候选处理 */
+  suggested_merge_columns?: { unit: { header: string; index: number } | null
+    type: { header: string; index: number } | null } | null
 }
 
 export interface WbSourceRow {
@@ -50,6 +58,10 @@ export interface WbSourceTable {
   name: string
   index: number
   headers: string[]
+  column_paths?: string[][]
+  heading_path?: string[]
+  /** 树形显示用的标题层级（无编号附表挂在前一个编号标题下）；缺省回退 heading_path */
+  display_path?: string[]
   rows: WbSourceRow[]
 }
 
@@ -79,6 +91,8 @@ export interface WbTableMapping {
   source_table_ordinal: number
   source_table_name?: string
   source_note_section?: string
+  reason?: string
+  candidate_target_ids?: string[]
   match_type: string
   confidence: number
   auto: boolean
@@ -143,6 +157,9 @@ export interface WorkbenchData {
   entities: WbEntity[]
   table_mappings: WbTableMapping[]
   row_mappings: WbRowMapping[]
+  confirmed_agg_options?: Record<string, WbAggOption>
+  agg_option_conflicts?: Record<string, string[]>
+  scope_valid?: boolean
   draft: { payload: WbDraftPayload; version: number; updated_at: string | null } | null
   stats: WbStats
 }
@@ -159,6 +176,8 @@ export interface WbImportResult {
   invalid: Array<{ sheet: string; row: number; reason: string }>
   warnings: Array<{ entity_node_key: string; consol_section_id: string; reason: string }>
   diff: Record<'tables' | 'rows', { added: number; changed: number; removed: number }>
+  draft_version: number | null
+  preview_revision: string
 }
 
 /** 按来源生成目标行 —— 结构组（任务 13 / R1.6）。 */
@@ -253,23 +272,38 @@ export function saveWorkbenchDraft(projectId: string, scope: WbScope, payload: W
   return api.put(`${base(projectId)}/draft`, { ...scope, payload, expected_version: expectedVersion })
 }
 
+/** 三档汇总（spec consol-note-agg-rules-three-tiers 任务 5）：confirm 逐表回报的中文口径摘要条目。 */
+export interface WbApplyEntry {
+  section_id: string
+  title?: string
+  status: string
+  /** 汇总成功时该表的中文口径摘要（R7.3）：「货币资金：范围 3 家企业，浮动行平汇 12 行」 */
+  agg_report?: string
+  applied_entity_count?: number
+  code?: string
+  message?: string
+}
+
 export function confirmWorkbench(projectId: string, scope: WbScope, payload: WbDraftPayload, apply: boolean):
   Promise<{ table_mapping_count: number; sections: string[]; bound_count: number;
-    applied?: Array<{ section_id: string; status: string; code?: string; message?: string }> }> {
+    applied?: WbApplyEntry[] }> {
   return api.post(`${base(projectId)}/confirm`, { ...scope, ...payload, apply })
 }
 
-export function exportWorkbench(projectId: string, scope: WbScope, kind: 'blank' | 'prefilled') {
+export function exportWorkbench(projectId: string, scope: WbScope, kind: 'blank' | 'prefilled', templateId?: string | null) {
   return downloadFile(`${base(projectId)}/export`, {
-    params: { ...scopeParams(scope), kind },
+    params: { ...scopeParams(scope), kind, ...(templateId ? { template_id: templateId } : {}) },
     fileName: `合并附注明细对应_${scope.consol_parent}_${kind === 'blank' ? '空模板' : '半成品'}.xlsx`,
   })
 }
 
-export async function importWorkbench(projectId: string, scope: WbScope, file: File): Promise<WbImportResult> {
+export async function importWorkbench(projectId: string, scope: WbScope, file: File,
+  templateId?: string | null): Promise<WbImportResult> {
   const formData = new FormData()
   formData.append('file', file)
-  const { data } = await http.post(`${base(projectId)}/import`, formData, { params: scopeParams(scope) })
+  const { data } = await http.post(`${base(projectId)}/import`, formData, {
+    params: { ...scopeParams(scope), ...(templateId ? { template_id: templateId } : {}) },
+  })
   return data
 }
 
