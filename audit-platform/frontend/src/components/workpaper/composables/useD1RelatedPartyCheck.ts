@@ -331,12 +331,13 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
     () => adjTotals.value.grossTotal.currentAudited,
   )
 
-  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.hasData)
+  // 已勾选「本期确认无业务」也算已加载（按 0 显示，不再提示「审定表数据未加载」）
+  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.loaded)
 
   // ─── Computed: 核对差异 ──────────────────────────────────────────────────
 
   /**
-   * @formula 合计期末余额 − D1-1 原值期末审定合计
+   * @formula 合计期末余额 − D1-1 原值期末审定合计；差额 > 0.005 才提示（关联方合计应 ≤ 原值合计）
    * @name 与审定表核对
    * @category logic_check
    * @sheet D1-11
@@ -347,6 +348,9 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
   const reconDifference: ComputedRef<number> = computed(() => {
     return summaryRow.value.closingBalance - adjClosingBalance.value
   })
+
+  /** 关联方票据只是全部票据的一部分：合计超过原值才算异常（与后端 d1_extra_checks._related_party_check 同口径）。 */
+  const reconExceeds: ComputedRef<boolean> = computed(() => reconDifference.value > 0.005)
 
   // ─── 审计说明/结论 ───────────────────────────────────────────────────────
 
@@ -457,6 +461,7 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
     adjClosingBalance,
     adjDataLoaded,
     reconDifference,
+    reconExceeds,
 
     // 审计说明/结论
     auditNote,

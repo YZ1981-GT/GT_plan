@@ -149,8 +149,9 @@ export function useD1Disclosure(options: UseD1DisclosureOptions) {
     }
   })
 
+  // 已勾选「本期确认无业务」也算已取到数：主表按审定表 0 只读，不提示「未加载」（后端 summary_rows 同判据）
   const crossSheetStatus = computed<'loaded' | 'empty'>(() =>
-    adjTotals.value.hasData ? 'loaded' : 'empty',
+    adjTotals.value.loaded ? 'loaded' : 'empty',
   )
 
   // ─── Data Loading Helper ─────────────────────────────────────────────────
@@ -571,7 +572,7 @@ export function useD1Disclosure(options: UseD1DisclosureOptions) {
    */
   const categorySummaryRows = computed<CategorySummaryRow[]>(() => {
     const t = adjTotals.value
-    if (!t.hasData && importedTopSummaryRows.value.length > 0) {
+    if (!t.loaded && importedTopSummaryRows.value.length > 0) {
       return importedTopSummaryRows.value.map((r, idx) => ({
         rowId: r.rowId || `cat-import-${idx}`,
         rowType: (r.rowType || 'fixed') as RowType,

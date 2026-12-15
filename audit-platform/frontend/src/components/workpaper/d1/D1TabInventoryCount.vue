@@ -650,7 +650,7 @@ const GUIDANCE_TEXTS = [
             <!-- 差异金额 -->
             <td
               class="recon-num"
-              :class="{ 'diff-nonzero': differenceAmount !== 0 }"
+              :class="{ 'diff-nonzero': hasDifference }"
               v-html="fmtAmount(differenceAmount)"
             />
 

@@ -10,8 +10,9 @@
  * 审计说明/结论区域 + AI生成 + 复核对话入口。
  */
 import { useD1Persistence } from '../composables/useD1FormData'
-import { ref, computed, inject, toRef, onMounted, type Ref } from 'vue'
+import { ref, computed, inject, toRef, onMounted, watch, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { notifyD1ReplacedManual } from './d1ReplacedManualNotice'
 import { Download } from '@element-plus/icons-vue'
 import {
   useD1Adjudication,
@@ -19,6 +20,7 @@ import {
   type AdjudicationSection,
 } from '../composables/useD1Adjudication'
 import D1CellOverrideBadge from './D1CellOverrideBadge.vue'
+import D1CellFollowBadge from './D1CellFollowBadge.vue'
 import { isChangeRateExceeding } from '../composables/useD1FormulaEngine'
 import { formatTemplateChangeRate, type TemplateChangeRate } from '../composables/templateChangeRate'
 import type { ChecklistResponse } from '../composables/useD1FormData'
@@ -35,6 +37,7 @@ import {
   D1_ADJ_REVIEW_SECTION,
   d1AdjReviewSectionId,
 } from '../composables/d1AdjudicationModel'
+import { d1SkeletonConflictText } from '../composables/d1SkeletonConflicts'
 import WpFourTableSourcePanel from '@/components/workpaper/shared/WpFourTableSourcePanel.vue'
 import {
   pickDTbSourceCodes,
@@ -93,6 +96,8 @@ const {
   aiGenerateConclusion,
   // Task 33：逐格四态的「恢复取数」入口（D1CellOverrideBadge 的 @restore 调它）。
   restoreDerivedValue,
+  replacedManualNotice,
+  skeletonManualConflicts,
   centralAppliedGroupIds,
   recordCentralApplied,
 } = useD1Adjudication({
@@ -106,6 +111,18 @@ const {
   tbSeedAmount: computed(() => props.tbSeedAmount ?? 0) as Ref<number>,
   tbSeedOpeningAmount: computed(() => props.tbSeedOpeningAmount ?? 0) as Ref<number>,
 })
+
+// ─── D-3：打开页面时同步器把人工未审数改为跟随明细 ⇒ 弹一次提示（同一批不重复弹） ─────────
+const shownReplacements = new Set<string>()
+
+function adjRowLabel(rowId: string): string {
+  const key = rowId.startsWith('bd-') ? 'bad-debt' : 'gross'
+  return adjudicationSections.value.find((s) => s.sectionKey === key)?.rows.find((r) => r.rowKey === rowId)?.label ?? ''
+}
+
+watch(replacedManualNotice, (changes) => {
+  notifyD1ReplacedManual(changes, shownReplacements, adjRowLabel, (v) => displayPrefs.fmtAmount(v))
+}, { immediate: true })
 
 // ─── 从集中登记带入调整（1121 应收票据，资产借方；带入期末 AJE/RJE） ─────────────
 const bringInRows = computed(() => {
@@ -188,8 +205,17 @@ function getCellClass(row: AdjudicationDetailRow, field: string): string {
   return classes.join(' ')
 }
 
+/** D-3：该格跟随明细（有明细种类的未审数）⇒ 只读，提示见 D1CellFollowBadge。 */
+function followsDetail(row: AdjudicationDetailRow, field: string): boolean {
+  return Boolean(row.followFields?.includes(field))
+}
+
 function getCrossSheetTooltip(row: AdjudicationDetailRow): string {
   if (!row.isFromCrossSheet) return ''
+  if (row.followFields?.length) {
+    const sheet = row.rowKey.startsWith('bd-') ? 'D1-4' : 'D1-2'
+    return `跟随 ${sheet} ${row.label}明细（未审数不能手工修改）`
+  }
   if (row.rowKey.startsWith('gross-')) return `取自D1-2 ${row.label}行`
   if (row.rowKey.startsWith('bd-')) return `取自D1-4 坏账准备${row.label}行`
   if (row.rowKey.startsWith('net-')) return '自动计算: 原值 - 坏账准备'
@@ -273,6 +299,16 @@ const dSourceHints = [
         </el-upload>
       </div>
     </div>
+    <!-- D1-2 只有全 0 行、审定表未审数非零：不跟随明细（人工值保留），但与明细对不上 ⇒ 提示（勾稽 d1.gross_vs_d1_2 同判） -->
+    <el-alert
+      v-if="skeletonManualConflicts.length"
+      class="d1-skeleton-conflict"
+      type="warning"
+      :closable="false"
+      show-icon
+      title="审定表原值与 D1-2 明细对不上"
+      :description="d1SkeletonConflictText(skeletonManualConflicts)"
+    />
     <!-- Loading skeleton -->
     <el-skeleton v-if="loading" :rows="12" animated />
 
@@ -304,7 +340,7 @@ const dSourceHints = [
           <el-table-column label="期初未审" width="130" align="right">
             <template #default="{ row }">
               <WpAmountInput
-                v-if="row.isEditable && !isReadonly"
+                v-if="row.isEditable && !isReadonly && !followsDetail(row, 'prior-unadj')"
                 :model-value="row.priorUnadjusted"
                 @update:model-value="(v: number) => updateCell(row.rowKey, 'prior-unadj', v || 0)"
               />
@@ -312,6 +348,7 @@ const dSourceHints = [
                 <span :class="getCellClass(row, 'priorUnadjusted')" v-html="fmtAmount(row.priorUnadjusted)" />
               </el-tooltip>
               <span v-else v-html="fmtAmount(row.priorUnadjusted)" />
+              <D1CellFollowBadge :row="row" field="prior-unadj" />
               <D1CellOverrideBadge
                 :row="row"
                 field="prior-unadj"
@@ -362,7 +399,7 @@ const dSourceHints = [
           <el-table-column label="期末未审" width="130" align="right">
             <template #default="{ row }">
               <WpAmountInput
-                v-if="row.isEditable && !isReadonly"
+                v-if="row.isEditable && !isReadonly && !followsDetail(row, 'current-unadj')"
                 :model-value="row.currentUnadjusted"
                 @update:model-value="(v: number) => updateCell(row.rowKey, 'current-unadj', v || 0)"
               />
@@ -370,6 +407,7 @@ const dSourceHints = [
                 <span :class="getCellClass(row, 'currentUnadjusted')" v-html="fmtAmount(row.currentUnadjusted)" />
               </el-tooltip>
               <span v-else v-html="fmtAmount(row.currentUnadjusted)" />
+              <D1CellFollowBadge :row="row" field="current-unadj" />
               <D1CellOverrideBadge
                 :row="row"
                 field="current-unadj"
