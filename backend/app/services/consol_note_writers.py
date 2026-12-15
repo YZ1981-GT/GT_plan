@@ -183,6 +183,15 @@ CONSOL_NOTE_WRITERS: tuple[ConsolNoteWriterSpec, ...] = (
         permission=("background",),
         evidence="mark_stale(record, ConsolNoteStaleSource.STANDALONE_NOTE_SAVED)；不改 record.data",
     ),
+    _w(
+        "consol-note-stale-group-tree",
+        "app.services.group_links:_mark_consol_notes_stale",
+        "三码变动 / 建树同步（sync_group_links：建项向导、批量建项、挂接子企业、改上级、改集团关系）后，"
+        "把变动链及全部上级的合并附注标为待更新（原因 group_tree_changed）",
+        "stale",
+        permission=("edit",),
+        evidence="sa.update(ConsolNoteData).values(**stale_values(GROUP_TREE_CHANGED))，不写 data",
+    ),
 )
 
 # AST 守卫的双向对账入口。原因必须说明命中为何不属于合并附注内容写入，不能用
