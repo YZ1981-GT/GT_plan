@@ -27,6 +27,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.models.base import Base
 from app.models.consol_note_data_models import ConsolNoteData
+from app.models.consol_push_models import ConsolNoteFormula
 from app.models.consol_note_mapping_models import (
     ConsolNoteDetailTemplate,
     ConsolNoteDetailTemplateVersion,
@@ -35,7 +36,8 @@ from app.models.consol_note_mapping_models import (
     ConsolNoteTemplateBinding,
 )
 from app.models.core import Project, User
-from app.models.report_models import DisclosureNote
+from app.models.consol_note_workbench_models import ConsolNoteTableMapping
+from app.models.report_models import DisclosureNote, ReportConfig
 from app.services.consol_note_detail_apply_service import ApplyError, apply_detail_refresh
 from app.services.consol_note_detail_source_service import compute_source_structure_hash
 from app.services.consol_note_detail_template_service import bind_template_version, create_template
@@ -51,7 +53,8 @@ _TABLES = [
     ConsolNoteDetailTemplate.__table__, ConsolNoteDetailTemplateVersion.__table__,
     ConsolNoteTemplateBinding.__table__,
     ConsolNoteMappingRule.__table__, ConsolNoteMappingBinding.__table__,
-    ConsolNoteData.__table__, DisclosureNote.__table__,
+    ConsolNoteData.__table__, DisclosureNote.__table__, ConsolNoteFormula.__table__,
+    ReportConfig.__table__, ConsolNoteTableMapping.__table__,
 ]
 _SECTION = "五-66-1"
 _YEAR = 2025
@@ -125,8 +128,7 @@ async def _setup_world(db: AsyncSession, *, with_floating_mapping: bool) -> dict
         {"source_label": "管理费用", "target_row_id": tr[0]["target_row_id"], "mapping_action": "map"},
     ]
     if with_floating_mapping:
-        # 浮动行映射：目标行 id 用骨架外的伪 id（模板骨架没有该行 ⇒ 三档汇总判浮动）
-        mappings.append({"source_label": "专项奖金", "target_row_id": "floating-1", "mapping_action": "map"})
+        mappings.append({"source_label": "专项奖金", "mapping_action": "float"})
     else:
         # 基线世界：浮动行按现状语义显式 ignore（R3 前置）
         mappings.append({"source_label": "专项奖金", "mapping_action": "ignore", "ignore_reason": "基线"})
@@ -157,9 +159,7 @@ async def _record(db: AsyncSession, world: dict) -> ConsolNoteData:
 
 # ── 单位归并夹具：改用「十一-关联方应收应付款-2」章节（合并模板列 = 项目名称/关联方/期末/期初）。
 # 来源行形状：[项目名称, 关联方, 期末, 期初]；A 两行都是「甲集团」，B 是「乙集团」+「甲集团」。
-# 注意：来源读取层按合并模板表头「认列语义」——「关联方」列不被词表认成金额/标准列 ⇒ 文本不进
-# values（值会落空组）。真实单位列须是词表认得的列名（如「单位名称」，被认成金额列按原文保留），
-# 故夹具用词表认列验证；「任意列作归并键」的通用能力由 agg_apply 纯函数单测覆盖。
+# 单位列需保留原文；同主体的正向证据来自原表独立的统一社会信用代码列。
 UNIT_SECTION = "十一-关联方应收应付款-2"
 UNIT_STANDALONE_SECTION = "十一、关联方应收应付款项"
 UNIT_TABLE = "应付关联方款项"
@@ -168,7 +168,13 @@ UNIT_SOURCE_A = [["费用报销款", "甲集团", "100", "80"], ["往来暂付�
 UNIT_SOURCE_B = [["费用报销款", "乙集团", "200", "160"], ["往来暂付款", "甲集团", "50", "40"]]
 
 
-async def _setup_unit_world(db: AsyncSession) -> dict:
+def _test_uscc(prefix: str) -> str:
+    from app.services.uscc_validator import USCC_CHARSET, validate_uscc
+
+    return next(prefix + digit for digit in USCC_CHARSET if validate_uscc(prefix + digit)[0])
+
+
+async def _setup_unit_world(db: AsyncSession, *, names=("甲集团", "甲集团"), codes=(None, None), missing=False) -> dict:
     """单位归并世界：模板骨架 = 费用报销款 + 合计；「往来暂付款」不在骨架 ⇒ 浮动行（带单位列）。"""
     user = User(id=uuid4(), username="unit", email="unit@test.com", hashed_password="x", role="partner")
     g = Project(id=uuid4(), name="GU_2025", client_name="G", company_code="G",
@@ -182,14 +188,16 @@ async def _setup_unit_world(db: AsyncSession) -> dict:
                    report_scope="standalone", audit_year=_YEAR, audit_period_end=date(_YEAR, 12, 31))
     db.add_all([user, g, a, b])
     await db.flush()
-    for pid, rows in ((a.id, UNIT_SOURCE_A), (b.id, UNIT_SOURCE_B)):
+    for pid, rows, name, code in zip((a.id, b.id), (UNIT_SOURCE_A, UNIT_SOURCE_B), names, codes):
+        headers = [UNIT_HEADERS[0], *(UNIT_HEADERS[1:2] if not missing else []), *UNIT_HEADERS[2:], "统一社会信用代码"]
         db.add(DisclosureNote(
             project_id=pid, year=_YEAR, note_section=UNIT_STANDALONE_SECTION,
             section_title="关联方应收应付款项", status="draft",
             table_data={"_tables": [{
-                "name": UNIT_TABLE, "headers": UNIT_HEADERS,
-                "rows": [{"label": r[0], "values": [r[1], float(r[2]), float(r[3])],
-                          "is_total": False, "row_type": "data"} for r in rows],
+                "name": UNIT_TABLE, "headers": headers,
+                "rows": [{"label": r[0], "values": ([name if i else r[1]] if not missing else [])
+                          + [float(r[2]), float(r[3]), code if i else None],
+                          "is_total": False, "row_type": "data"} for i, r in enumerate(rows)],
             }]},
         ))
     await db.flush()
@@ -208,7 +216,7 @@ async def _setup_unit_world(db: AsyncSession) -> dict:
         template_version_id=vid, source_structure_hash=h,
         mappings=[
             {"source_label": "费用报销款", "target_row_id": tr[0]["target_row_id"], "mapping_action": "map"},
-            {"source_label": "往来暂付款", "target_row_id": "floating-1", "mapping_action": "map"},
+            {"source_label": "往来暂付款", "mapping_action": "float"},
         ],
         entity_node_keys=[
             {"node_key": "A:subsidiary", "project_id": str(a.id), "hash": h},
@@ -236,35 +244,48 @@ def _unit_agg_opts(**extra):
 
 
 @pytest.mark.asyncio
-async def test_by_column_via_source_values_unit_column(db):
-    """按列归并集成验证（真实读取链路下能拿到的最强场景）：浮动行经平汇进入归并，
-    归并键列文本为空时归入「（未填单位/类型）」组、金额组内求和、组序稳定、幂等。
+@pytest.mark.parametrize('case, expected, labels', [
+    ('same', ['80.00'], ['甲集团']),
+    ('different', ['30.00', '50.00'], ['甲集团', '甲集团']),
+    ('unknown', ['30.00', '50.00'], ['甲集团', '甲集团']),
+    ('blank', ['30.00', '50.00'], ['（未填单位/类型）', '（未填单位/类型）']),
+    ('two_names', ['30.00', '50.00'], ['甲集团', '乙集团']),
+])
+async def test_by_column_via_source_values_unit_column(db, case, expected, labels):
+    from app.services.consol_note_subtree_reaggregate import reaggregate_subtree
 
-    ⚠️ 已知架构限制（如实记录，不在本任务修，见设计复盘）：来源读取层按合并模板
-    **列语义键认列**（``_read_aligned``），「关联方 / 单位名称 / 类型」等文本列被判成
-    非金额列 ⇒ 认列阶段就丢文本（values 该列恒 None），浮动行区拿不到单位文本。
-    「任意列作归并键」的通用分组语义由 ``test_consol_note_agg_apply.py`` 纯函数单测钉死；
-    真实模板要走通「按单位归并出多组」须读取层保留非金额列文本（另立工作项）。
-    """
-    world = await _setup_unit_world(db)
-    result = await apply_detail_refresh(
-        db, project_id=world["g"].id, section_id=UNIT_SECTION, year=_YEAR,
-        agg_options=_unit_agg_opts(),
-    )
-    assert result["status"] == "applied"
-    assert result["agg_summary"]["mode"] == "by_column"
-    record = await _unit_record(db, world)
-    rows = record.data["rows"]
-    labels = [r[0] for r in rows]
-    assert labels[0] == "费用报销款" and labels[-1] == "合计"
-    floating = rows[1:-1]
-    by_label = {r[0]: r for r in floating}
-    # 读取层丢单位文本 ⇒ 浮动行（往来暂付款 A=30、B=50）全落空组，一组一行、金额求和
-    assert set(by_label) == {"（未填单位/类型）"}, f"归并行 = {labels}"
-    assert Decimal(by_label["（未填单位/类型）"][2]) == Decimal("80")
-    # merged_from 保留组内全部来源行（R3.5 幂等重算的溯源依据）
-    prov = record.data["_agg_provenance"][0]["_agg_provenance"]
-    assert len(prov["merged_from"]) == 2
+    code_a = _test_uscc('91310000000000001')
+    code_b = _test_uscc('91310000000000002')
+    codes = {'same': (code_a, code_a), 'different': (code_a, code_b), 'two_names': (code_a, code_b)}.get(case, (None, None))
+    names = {'blank': (None, ''), 'two_names': ('甲集团', '乙集团')}.get(case, ('甲集团', '甲集团'))
+    world = await _setup_unit_world(db, names=names, codes=codes)
+    rule = (await db.scalars(sa.select(ConsolNoteMappingRule))).one()
+    rule.agg_options = _unit_agg_opts()[UNIT_SECTION]
+    pid = world['g'].id
+    await db.commit()
+    async with _SESSION() as fresh:
+        for step in ('single', 'single', 'subtree', 'subtree'):
+            if step == 'single':
+                result = await apply_detail_refresh(fresh, project_id=pid, section_id=UNIT_SECTION,
+                                                    year=_YEAR, node_key='G:consol')
+                assert result['status'] == 'applied', result
+                if case in ('unknown', 'blank'):
+                    assert result['agg_summary']['unverified_subject_rows'] == 2
+            else:
+                result = await reaggregate_subtree(fresh, pid, _YEAR, node_key='G:consol', section_ids=[UNIT_SECTION])
+                assert result['status'] == 'persisted', result
+            root = (await fresh.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == 'G:consol'))).one()
+            rows = root.data['rows']
+            assert rows[0][2:] == ['300.00', '240.00']
+            assert rows[-1] == ['合计', '', '380.00', '300.00']
+            actual = [(r[0], r[1], r[2]) for r in rows[1:-1]]
+            assert sorted(actual) == sorted(zip(labels, ['', ''] if case == 'blank' else labels, expected))
+            if step == 'single':
+                ordered = actual
+            else:
+                assert actual == ordered
+            entries = root.data['_agg_provenance']
+            assert sum(len(p['_agg_provenance']['merged_from']) for p in entries) == 2
 
 
 # ── 1. 固定表回归不变（R2 / R6.2） ────────────────────────────────────────────
@@ -301,7 +322,16 @@ async def test_flatten_inserts_floating_zone_before_total(db, world):
     result = await apply_detail_refresh(db, project_id=world["g"].id, section_id=_SECTION, year=_YEAR,
                                         agg_options={_SECTION: {"floating_mode": "flatten"}})
     assert result["status"] == "applied"
-    assert result["agg_summary"] == {"mode": "flatten", "flatten_rows": 2, "merged_groups": 0}
+    # agg_summary 带范围企业数与表标题（任务 5 确认回报用）；口径键与任务 2 一致
+    # （任务 8 起另带 entity_row_counts 溯源明细，主干键断言不变）
+    summary = {k: v for k, v in result["agg_summary"].items() if k != "entity_row_counts"}
+    assert summary == {"mode": "flatten", "flatten_rows": 2, "merged_groups": 0,
+                       "scope_entity_count": 2, "table_title": "管理费用"}
+    # 任务 8：每企业行数明细带树解析出的中文企业名
+    assert sorted(result["agg_summary"]["entity_row_counts"], key=lambda entry: entry['entity']) == [
+        {"entity": "A:subsidiary", "name": "甲公司", "rows": 1},
+        {"entity": "B:subsidiary", "name": "乙公司", "rows": 1},
+    ]
     record = await _record(db, world)
     rows = record.data["rows"]
     labels = [r[0] for r in rows]
@@ -310,13 +340,12 @@ async def test_flatten_inserts_floating_zone_before_total(db, world):
     # 固定行求和不变：300
     assert Decimal(rows[0][1]) == Decimal("300")
     # 平汇金额照抄不求和：A=30、B=50（不是 80）
-    assert Decimal(rows[1][1]) == Decimal("30")
-    assert Decimal(rows[2][1]) == Decimal("50")
-    # 合计重算只加固定行区明细（浮动行区不参与 build_note_rows 的合计构成）
-    assert Decimal(rows[3][1]) == Decimal("300")
+    assert sorted(Decimal(r[1]) for r in rows[1:3]) == [Decimal('30'), Decimal('50')]
+    # 混合合计在最终行序上重算，固定与浮动明细各计一次。
+    assert Decimal(rows[3][1]) == Decimal("380")
     # 溯源：_agg_provenance 每行带 entity + source_label + merged_from
     prov = record.data["_agg_provenance"]
-    assert [p["_agg_provenance"]["entity"] for p in prov] == ["A:subsidiary", "B:subsidiary"]
+    assert sorted(p["_agg_provenance"]["entity"] for p in prov) == ["A:subsidiary", "B:subsidiary"]
     assert all(p["_agg_provenance"]["source_label"] == "专项奖金" for p in prov)
     assert all(p["_agg_provenance"]["merged_from"] == [] for p in prov)
     # 浮动行不写进 _detail_provenance（design §4：避免污染现有 provenance 消费方）
@@ -328,21 +357,12 @@ async def test_flatten_inserts_floating_zone_before_total(db, world):
 
 
 @pytest.mark.asyncio
-async def test_empty_merge_column_group_goes_to_unlabeled(db):
-    """design §7：归并列为空文本的行归入「（未填单位/类型）」组，不丢弃。
-    （读取层丢文本列的场景下浮动行单位恒空 ⇒ 天然全部落空组，验证不丢弃、成行。）"""
-    world = await _setup_unit_world(db)
-    result = await apply_detail_refresh(
-        db, project_id=world["g"].id, section_id=UNIT_SECTION, year=_YEAR,
-        agg_options=_unit_agg_opts(),
-    )
-    assert result["status"] == "applied"
-    record = await _unit_record(db, world)
-    labels = [r[0] for r in record.data["rows"]]
-    assert "（未填单位/类型）" in labels
-    # 空组行保留金额（往来暂付款 30 + 50 = 80），不被丢弃
-    unlabeled = next(r for r in record.data["rows"] if r[0] == "（未填单位/类型）")
-    assert Decimal(unlabeled[2]) == Decimal("80")
+async def test_missing_source_merge_column_is_not_mistaken_for_empty_cell(db):
+    world = await _setup_unit_world(db, missing=True)
+    with pytest.raises(ApplyError) as error:
+        await apply_detail_refresh(db, project_id=world['g'].id, section_id=UNIT_SECTION, year=_YEAR,
+                                   agg_options=_unit_agg_opts())
+    assert error.value.code == 'MERGE_SOURCE_COLUMN_UNRESOLVED'
 
 
 # ── 6. 范围过滤（R4） ─────────────────────────────────────────────────────────
@@ -433,3 +453,198 @@ async def test_rerun_by_column_is_idempotent(db):
     await apply_detail_refresh(db, project_id=world["g"].id, section_id=UNIT_SECTION, year=_YEAR, agg_options=opts)
     second = (await _unit_record(db, world)).data["rows"]
     assert first == second
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('mode', ['flatten', 'by_column'])
+async def test_confirmed_scope_single_and_subtree_twice(db, world, mode):
+    from app.services.consol_note_subtree_reaggregate import reaggregate_subtree
+
+    pid = world['g'].id
+    kw = dict(project_id=pid, year=_YEAR)
+    second = await apply_detail_refresh(db, **kw, section_id=_SECTION, node_key='B:subsidiary')
+    assert second['applied_entity_count'] == 1  # 乙的旧记录仍可被子树读取
+    rule = (await db.scalars(sa.select(ConsolNoteMappingRule))).one()
+    rule.agg_options = {'scope': {'kind': 'picked', 'node_keys': ['A:subsidiary']}, 'floating_mode': mode}
+    if mode == 'by_column':
+        rule.agg_options = {**rule.agg_options, 'merge_column': {'header': '项  目', 'index': 2}}
+    await db.commit()
+    async with _SESSION() as fresh:
+        expected = [['管理费用', '100.00', '80.00'], ['专项奖金', '30.00', '20.00'], ['合计', '130.00', '100.00']]
+        for _ in range(2):
+            result = await apply_detail_refresh(fresh, **kw, section_id=_SECTION, node_key='G:consol')
+            assert result['applied_entity_count'] == result['out_of_scope_count'] == 1
+            root = (await fresh.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == 'G:consol'))).one()
+            assert root.data['rows'] == expected
+        for _ in range(2):
+            result = await reaggregate_subtree(fresh, pid, _YEAR, node_key='G:consol', section_ids=[_SECTION])
+            assert result['status'] == 'persisted', result
+            assert root.data['rows'] == expected
+            children = {c['node_key']: c for c in root.data['_subtree_provenance']['children']}
+            assert children['B:subsidiary']['reason'] == '不在该表汇总范围内'
+            assert not children['B:subsidiary']['included']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(('keys', 'node_key', 'code'), [
+    ([], 'G:consol', 'EMPTY_AGG_SCOPE'),
+    (['A:subsidiary', 'removed:subsidiary'], 'G:consol', 'NODE_NOT_IN_TREE'),
+    (['A:subsidiary'], 'B:subsidiary', 'EMPTY_AGG_SCOPE'),
+])
+async def test_invalid_confirmed_scope_preserves_rows(db, world, keys, node_key, code):
+    from app.services.consol_note_subtree_reaggregate import reaggregate_subtree
+
+    pid = world['g'].id
+    await apply_detail_refresh(db, project_id=pid, year=_YEAR, section_id=_SECTION)
+    before = (await _record(db, world)).data
+    rule = (await db.scalars(sa.select(ConsolNoteMappingRule))).one()
+    rule.agg_options = {'scope': {'kind': 'picked', 'node_keys': keys}}
+    await db.flush()
+    with pytest.raises(ApplyError) as exc:
+        await apply_detail_refresh(db, project_id=pid, year=_YEAR, section_id=_SECTION, node_key=node_key)
+    assert exc.value.code == code
+    result = await reaggregate_subtree(db, pid, _YEAR, node_key=node_key, section_ids=[_SECTION])
+    assert result['status'] == 'failed', result
+    assert (await _record(db, world)).data == before
+
+
+@pytest.mark.asyncio
+async def test_mixed_protection_follows_source_then_ambiguity_rolls_back_chapter(db, world):
+    from copy import deepcopy
+
+    from app.services.consol_note_subtree_reaggregate import reaggregate_subtree
+
+    pid = world['g'].id
+    kwargs = dict(project_id=pid, year=_YEAR, section_id=_SECTION)
+    root_key = 'G:consol'
+    key_a = 'A:subsidiary'
+    rule = (await db.scalars(sa.select(ConsolNoteMappingRule))).one()
+    rule.agg_options = {'scope': {'kind': 'all'}, 'floating_mode': 'flatten'}
+    await apply_detail_refresh(db, **kwargs, node_key=root_key)
+    root = (await db.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == root_key))).one()
+    start = root.data['_agg_floating_start']
+    index_a = next(i for i, item in enumerate(root.data['_agg_provenance'], start)
+                   if item['_agg_provenance']['entity'] == key_a)
+    old = deepcopy(root.data)
+    old['rows'][index_a][1] = '35.00'
+    old['manual_cells'] = [{'row': 0, 'col': 2}]
+    root.data = old
+    root.locked_cells = [{'row_index': index_a, 'col_index': 1}]
+    # 让原锁定行在已保存表中移动，但保留其实际来源身份。
+    swapped = deepcopy(old)
+    swapped['rows'][start:start+2] = list(reversed(swapped['rows'][start:start+2]))
+    swapped['_agg_provenance'].reverse()
+    moved = start + 1 - (index_a - start)
+    swapped['manual_cells'] = [{'row': 0, 'col': 2}]
+    root.data = swapped
+    root.locked_cells = [{'row_index': moved, 'col_index': 1}]
+    for step in ('single', 'subtree'):
+        if step == 'single':
+            result = await apply_detail_refresh(db, **kwargs, node_key=root_key)
+            assert result['status'] == 'applied'
+        else:
+            result = await reaggregate_subtree(db, pid, _YEAR, node_key=root_key, section_ids=[_SECTION])
+            assert result['status'] == 'persisted', result
+        assert root.data['rows'][index_a][1] == '35.00'
+        assert root.data['rows'][-1][1] == '385.00'
+        assert root.locked_cells == [{'row_index': index_a, 'col_index': 1}]
+        assert root.data['manual_cells'] == [{'row': 0, 'col': 2}]
+
+    # 同名旧行即使仍有旁注，若所有可区分的列都被保护，也不能靠下标猜。
+    ambiguous = deepcopy(root.data)
+    ambiguous['manual_cells'].append({'row': index_a, 'col': 2})
+    root.data = ambiguous
+    await db.flush()
+    with pytest.raises(ApplyError) as err:
+        await apply_detail_refresh(db, **kwargs, node_key=root_key)
+    assert err.value.code == 'PROTECTED_ROW_UNRESOLVED'
+    leaves_filter = sa.select(ConsolNoteData).where(ConsolNoteData.node_key == key_a)
+    leaf = (await db.scalars(leaves_filter)).one()
+    before_leaf = deepcopy(leaf.data)
+    result = await reaggregate_subtree(db, pid, _YEAR, node_key=root_key, section_ids=[_SECTION])
+    assert result['status'] == 'failed' and '无法唯一定位' in str(result), result
+    await db.refresh(root)
+    await db.refresh(leaf)
+    assert root.data == ambiguous
+    assert root.locked_cells == [{'row_index': index_a, 'col_index': 1}]
+    assert leaf.data == before_leaf
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('ambiguous_total', [False, True])
+async def test_mixed_subtotal_ratio_negative_and_empty_in_both_services(db, world, monkeypatch, ambiguous_total):
+    from app.services import consol_note_formula_service, consol_note_subtree_reaggregate
+    from app.services.consol_note_detail_template_service import add_version
+
+    # 仅替换该章节的样本模板配置；认表、读单体、映射、写库均走真实服务。
+    table = {'title': '管理费用', 'headers': ['项目', '本期发生额', '比例', '备注', '上期发生额'],
+             'header_rows': [[{'text': '项目', 'rowspan': 2}, {'text': '本期金额', 'colspan': 2},
+                              {'text': '备注', 'rowspan': 2}, {'text': '上期发生额', 'rowspan': 2}],
+                             [{'text': '本期发生额'}, {'text': '比例'}]]}
+    original = consol_note_formula_service.find_table
+    def find(standard, sid):
+        return table if sid == _SECTION else original(standard, sid)
+    monkeypatch.setattr(consol_note_formula_service, 'find_table', find)
+    monkeypatch.setattr(consol_note_subtree_reaggregate, 'find_table', find)
+    pid = world['g'].id
+    rules = (await db.scalars(sa.select(ConsolNoteMappingRule))).one()
+    old_version = await db.get(ConsolNoteDetailTemplateVersion, world['vid'])
+    fixed = old_version.rows[0]
+    skeleton = [{'canonical_name': '固定部分：', 'row_type': 'header'}, fixed,
+                {'canonical_name': '固定小计', 'row_type': 'subtotal'}, old_version.rows[1]]
+    if ambiguous_total:
+        skeleton.insert(3, {'canonical_name': '分区合计', 'row_type': 'total'})
+    version = await add_version(db, old_version.template_id, created_by=world['user'].id, rows=skeleton)
+    vid = UUID(version['id'])
+    await bind_template_version(db, project_id=pid, section_id=_SECTION, template_version_id=vid,
+                                bound_by=world['user'].id, confirm=True)
+    rules.template_version_id = vid
+    rules.mappings = [{**m, 'target_row_id': version['rows'][1]['target_row_id']}
+                      if m['mapping_action'] == 'map' else m for m in rules.mappings]
+    rules.agg_options = {'scope': {'kind': 'all'}, 'floating_mode': 'flatten'}
+    for note in (await db.scalars(sa.select(DisclosureNote))).all():
+        source = note.table_data['_tables'][0]
+        fixed_amount, float_amount = (100, 30) if note.project_id == world['a'].id else (200, -50)
+        source = {**source, 'headers': table['headers'], 'rows': [
+            _row('管理费用', [fixed_amount, 999, None, None]),
+            _row('专项奖金', [float_amount, 999, '007' if float_amount > 0 else '修正', 0 if float_amount > 0 else None]),
+        ]}
+        note.table_data = {'_tables': [source]}
+    await db.flush()
+    if ambiguous_total:
+        old = {'rows': [['已审核旧结果', '999.00']]}
+        db.add(ConsolNoteData(project_id=pid, year=_YEAR, section_id=_SECTION, node_key='G:consol', data=old))
+        await db.flush()
+        with pytest.raises(ApplyError) as error:
+            await apply_detail_refresh(db, project_id=pid, year=_YEAR, section_id=_SECTION, node_key='G:consol')
+        assert error.value.code == 'FLOATING_TOTAL_UNRESOLVED'
+        result = await consol_note_subtree_reaggregate.reaggregate_subtree(db, pid, _YEAR, node_key='G:consol',
+                                                                            section_ids=[_SECTION])
+        assert result['status'] == 'failed' and '所属合计' in str(result)
+        root = (await db.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == 'G:consol'))).one()
+        assert root.data == old
+        return
+    for step in ('single', 'subtree'):
+        if step == 'single':
+            result = await apply_detail_refresh(db, project_id=pid, year=_YEAR, section_id=_SECTION, node_key='G:consol')
+            assert result['status'] == 'applied', result
+        else:
+            result = await consol_note_subtree_reaggregate.reaggregate_subtree(db, pid, _YEAR, node_key='G:consol',
+                                                                                section_ids=[_SECTION])
+            assert result['status'] == 'persisted', result
+        root = (await db.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == 'G:consol'))).one()
+        rows = root.data['rows']
+        assert rows[:3] == [['固定部分：', '', '', '', ''], ['管理费用', '300.00', '107.14', '', ''],
+                           ['固定小计', '300.00', '107.14', '', '']]
+        assert sorted(rows[3:5]) == [['专项奖金', '-50.00', '-17.86', '修正', ''],
+                                    ['专项奖金', '30.00', '10.71', '007', '0.00']]
+        assert rows[-1] == ['合计', '280.00', '100.00', '', '0.00']
+    initial = (await db.scalars(sa.select(ConsolNoteData).where(ConsolNoteData.node_key == 'G:consol'))).one()
+    rows = [row[:] for row in initial.data['rows']]
+    rows[-1][2:4] = ['锁定比例', '手工总计备注']
+    initial.data = {**initial.data, 'rows': rows, 'manual_cells': [{'row': len(rows)-1, 'col': 3}]}
+    initial.locked_cells = [{'row_index': len(rows)-1, 'col_index': 2}]
+    result = await consol_note_subtree_reaggregate.reaggregate_subtree(db, pid, _YEAR, node_key='G:consol',
+                                                                        section_ids=[_SECTION])
+    assert result['status'] == 'persisted'
+    assert initial.data['rows'][-1] == ['合计', '280.00', '锁定比例', '手工总计备注', '0.00']

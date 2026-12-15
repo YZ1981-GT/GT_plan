@@ -4,7 +4,7 @@
 模板骨架 =「库存现金 / 银行存款 / 合计」；来源多出「专项奖金」⇒ 混合表。
 
 覆盖（tasks.md 任务 3 / R1.2 / R6）：
-1. load_workbench targets 带 agg_kind（混合 / 固定判定）；
+1. load_workbench targets 带 agg_kind（混合 / 固定判定）与 suggested_merge_columns（复盘①，值=rules 单一实现按 headers 现算；无候选两档 None）；
 2. 草稿保存/加载回环原样带回 agg_options（含部分表条目，不校验过严）；
 3. confirm 把 agg_options 落到该表新建规则的 agg_options JSONB 列；
 4. confirm 不带 agg_options 时规则落库与现状一致（agg_options 为 NULL）；
@@ -118,17 +118,131 @@ async def test_load_workbench_targets_carry_agg_kind(db, world):
     kinds = {t["consol_section_id"]: t.get("agg_kind") for t in data["targets"]}
     assert kinds[SECTION] == "mixed", "A 来源多出「专项奖金」⇒ 混合表"
     assert all(k in ("fixed", "floating", "mixed") for k in kinds.values())
+    assert next(t for t in data["targets"] if t["consol_section_id"] == SECTION)["agg_kind_degraded"] is False
 
 
 @pytest.mark.asyncio
 async def test_agg_kind_defaults_fixed_when_no_source(db, world):
-    """没有任何可用来源企业时判定缺省 fixed（不抛错、不缺字段）。"""
+    """没有任何可用来源企业时判定缺省 fixed（不抛错、不缺字段）；全局无来源不算降级（复盘④判据）。"""
     from app.services.consol_note_agg_rules import classify_table_kind
 
     rows = [{"canonical_name": "库存现金"}, {"canonical_name": "合计", "row_type": "total"}]
     assert classify_table_kind(rows, [])["kind"] == "fixed"
     data = await _load(db, world)
     assert all(t.get("agg_kind") for t in data["targets"])
+
+
+@pytest.mark.asyncio
+async def test_agg_kind_degraded_when_section_key_mismatch(db, world, monkeypatch):
+    """复盘④：来源侧有行、但该 target 的章节键匹配 0 行 ⇒ agg_kind_degraded=True，
+    档位仍给保守缺省 fixed（不打挂页面），聚合设置照常可用。"""
+    from app.services import consol_note_workbench_source as wsrc
+
+    _orig = wsrc.load_workbench_source
+
+    async def _mismatched_key(*args, **kwargs):
+        data = await _orig(*args, **kwargs)
+        for t in data["targets"]:
+            t["standalone_note_section"] = "九、9（对不上的章节键）"
+        return data
+
+    monkeypatch.setattr(wsrc, "load_workbench_source", _mismatched_key)
+    data = await _load(db, world)
+    assert data["targets"], "该世界应有至少一张合并表"
+    for t in data["targets"]:
+        assert t["agg_kind"] == "fixed", "匹配不到来源行 ⇒ 保守缺省固定"
+        assert t["agg_kind_degraded"] is True, "来源侧有行但章节键对不上 ⇒ 必须标降级"
+
+
+@pytest.mark.asyncio
+async def test_agg_kind_degraded_when_classification_raises(db, world, monkeypatch):
+    """复盘④：判定抛异常 ⇒ 缺省 fixed 且标降级（异常路径同样可见，不静默）。"""
+    from app.services import consol_note_agg_rules as rules
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("模拟判定异常")
+
+    monkeypatch.setattr(rules, "classify_table_kind", _boom)
+    data = await _load(db, world)
+    for t in data["targets"]:
+        assert t["agg_kind"] == "fixed"
+        assert t["agg_kind_degraded"] is True
+
+
+@pytest.mark.asyncio
+async def test_agg_kind_not_degraded_when_global_source_empty(db, world, monkeypatch):
+    """全局来源并集为空（该表本来就没有单体附注来源数据）⇒ 不标降级（现状语义，无可判定）。"""
+    from app.services import consol_note_workbench_source as wsrc
+
+    _orig = wsrc.load_workbench_source
+
+    async def _no_source_rows(*args, **kwargs):
+        data = await _orig(*args, **kwargs)
+        for e in data.get("entities") or []:
+            for section in e.get("sections") or []:
+                for table in section.get("tables") or []:
+                    table["rows"] = []
+        return data
+
+    monkeypatch.setattr(wsrc, "load_workbench_source", _no_source_rows)
+    data = await _load(db, world)
+    assert data["targets"]
+    for t in data["targets"]:
+        assert t["agg_kind"] == "fixed"
+        assert t.get("agg_kind_degraded") is False, "全局没来源 ≠ 降级（判据见 _agg_kinds docstring）"
+
+
+# ── 1b. load_workbench：targets 带 suggested_merge_columns（复盘①，R3.4） ──────
+
+
+@pytest.mark.asyncio
+async def test_load_workbench_targets_carry_suggested_merge_columns(db, world):
+    """每表 target 带两档归并列建议，值与 headers（模板表头）对应；无候选两档 None。"""
+    from app.services.consol_note_agg_rules import suggest_merge_columns
+
+    data = await _load(db, world)
+    assert data["targets"], "该世界应有至少一张合并表"
+    for t in data["targets"]:
+        suggested = t["suggested_merge_columns"]
+        assert suggested == suggest_merge_columns(t.get("headers") or []), \
+            "建议值必须由 rules 单一实现按该表 headers 现算"
+
+
+@pytest.mark.asyncio
+async def test_suggested_merge_columns_hit_for_unit_header(db, world, monkeypatch):
+    """headers 含「单位名称」列 ⇒ unit 档命中且值对应；无类型关键词 ⇒ type 档 None。"""
+    from app.services import consol_note_workbench_source as wsrc
+
+    _orig = wsrc.load_workbench_source
+
+    async def _with_unit_header(*args, **kwargs):
+        data = await _orig(*args, **kwargs)
+        for t in data["targets"]:
+            t["headers"] = ["项目", "单位名称", "期末余额"]
+        return data
+
+    monkeypatch.setattr(wsrc, "load_workbench_source", _with_unit_header)
+    data = await _load(db, world)
+    for t in data["targets"]:
+        assert t["suggested_merge_columns"] == {
+            "unit": {"header": "单位名称", "index": 1}, "type": None}
+
+
+@pytest.mark.asyncio
+async def test_suggested_merge_columns_none_when_headers_have_no_candidates(db, world, monkeypatch):
+    """headers 无「单位/类型/性质/种类」候选 ⇒ 两档都 None（前端按「只能平汇」降级），不 500。"""
+    from app.services import consol_note_workbench_source as wsrc
+
+    async def _empty_headers(*args, **kwargs):
+        data = await _orig(*args, **kwargs)
+        for t in data["targets"]:
+            t["headers"] = ["项目", "期末余额"]
+        return data
+
+    _orig = wsrc.load_workbench_source
+    monkeypatch.setattr(wsrc, "load_workbench_source", _empty_headers)
+    data = await _load(db, world)
+    assert all(t["suggested_merge_columns"] == {"unit": None, "type": None} for t in data["targets"])
 
 
 # ── 2. 草稿保存/加载回环带回 agg_options（R6.1 / D8） ─────────────────────────
@@ -169,8 +283,8 @@ async def test_confirm_stores_agg_options_on_rule(db, world):
     rows = await wb.suggest_rows(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
                                  table_mappings=tables)
     for r in rows:
-        if not r.get("mapping_action"):  # 专项奖金 ⇒ 浮动行映射（骨架外的伪 target id）
-            r["mapping_action"], r["target_row_id"] = "map", "floating-agg-1"
+        if not r.get("mapping_action"):  # 专项奖金显式保留为浮动行
+            r["mapping_action"], r["target_row_id"] = "float", None
     agg = {SECTION: {"scope": {"kind": "all"}, "floating_mode": "flatten"}}
     result = await _confirm_tables(db, world, tables, rows, agg_options=agg)
     assert result["sections"] == [SECTION]
@@ -192,7 +306,7 @@ async def test_confirm_without_agg_options_leaves_null(db, world):
                                  table_mappings=tables)
     for r in rows:
         if not r.get("mapping_action"):
-            r["mapping_action"], r["target_row_id"] = "map", "floating-agg-2"
+            r["mapping_action"], r["target_row_id"] = "float", None
     await _confirm_tables(db, world, tables, rows)
     rules = (await db.execute(sa.select(ConsolNoteMappingRule).where(
         ConsolNoteMappingRule.section_id == SECTION, ConsolNoteMappingRule.is_active))).scalars().all()
@@ -208,9 +322,13 @@ async def test_reconfirm_without_agg_options_preserves_existing(db, world):
                                  table_mappings=tables)
     for r in rows:
         if not r.get("mapping_action"):
-            r["mapping_action"], r["target_row_id"] = "map", "floating-agg-3"
+            r["mapping_action"], r["target_row_id"] = "float", None
     agg = {SECTION: {"scope": {"kind": "picked", "node_keys": ["A:subsidiary"]}, "floating_mode": "flatten"}}
     await _confirm_tables(db, world, tables, rows, agg_options=agg)
+    reopened = await _load(db, world)
+    assert reopened["draft"] is None
+    assert reopened["confirmed_agg_options"] == agg
+    assert reopened["agg_option_conflicts"] == {}
     # 草稿确认后会删草稿，直接再确认一次（同输入 = 升版路径）
     await _confirm_tables(db, world, tables, rows)
     rules = (await db.execute(sa.select(ConsolNoteMappingRule).where(
@@ -219,3 +337,56 @@ async def test_reconfirm_without_agg_options_preserves_existing(db, world):
     # A、B 两个结构组各升一版；都没给新选项 ⇒ 新版规则沿用已存 agg_options（表粒度条目）
     assert len(upgraded) == 2, "A/B 两个结构组各升一版"
     assert all(r.agg_options == agg[SECTION] for r in upgraded), "升版规则沿用旧 agg_options"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('apply', [False, True])
+@pytest.mark.parametrize(('option', 'code'), [
+    ({'scope': {'kind': 'picked', 'node_keys': []}}, 'EMPTY_AGG_SCOPE'),
+    ({'scope': {'kind': 'picked', 'node_keys': ['A:subsidiary', 'gone:subsidiary']}}, 'NODE_NOT_IN_TREE'),
+    ({'floating_mode': 'by_column', 'merge_column': {'header': '已移除列', 'index': 1}}, 'MERGE_COLUMN_NOT_FOUND'),
+])
+async def test_confirm_validates_before_writes_in_both_modes(db, world, apply, option, code):
+    from fastapi import HTTPException
+
+    from app.routers.consol_note_mapping_workbench import ConfirmRequest, api_confirm_workbench
+
+    pid = world['g'].id
+    await wb.save_draft(db, project_id=pid, year=Y, consol_parent=SUBJECT, node_key=None,
+                        payload={'agg_options': {SECTION: option}}, expected_version=None, user_id=world['user'].id)
+    await db.commit()
+    data = await _load(db, world)
+    body = ConfirmRequest(year=Y, consol_parent=SUBJECT, agg_options={SECTION: option}, apply=apply,
+                          table_mappings=[m for m in data['table_mappings'] if m['consol_section_id'] == SECTION])
+    with pytest.raises(HTTPException) as error:
+        await api_confirm_workbench(pid, body, db=db, user=world['user'])
+    assert error.value.detail['error_code'] == code
+    for model in (ConsolNoteMappingRule, ConsolNoteTableMapping):
+        assert await db.scalar(sa.select(sa.func.count()).select_from(model)) == 0
+    assert await db.scalar(sa.select(sa.func.count()).select_from(ConsolNoteWorkbenchDraft)) == 1
+
+
+@pytest.mark.asyncio
+async def test_confirmed_scope_survives_legacy_rule_upgrade(db, world):
+    from app.services.consol_note_mapping_rule_service import upgrade_version
+
+    data = await _load(db, world)
+    tables = [m for m in data['table_mappings'] if m['consol_section_id'] == SECTION]
+    rows = await wb.suggest_rows(db, project_id=world['g'].id, year=Y, consol_parent=SUBJECT,
+                                 node_key=None, table_mappings=tables)
+    for row in rows:
+        if not row.get('mapping_action'):
+            row['mapping_action'], row['target_row_id'] = 'float', None
+    option = {'scope': {'kind': 'picked', 'node_keys': ['A:subsidiary']}}
+    await _confirm_tables(db, world, tables, rows, agg_options={SECTION: option})
+    rules = (await db.scalars(sa.select(ConsolNoteMappingRule).where(ConsolNoteMappingRule.is_active))).all()
+    assert len(rules) == 2
+    await upgrade_version(db, rules[0].id, mappings=rules[0].mappings, confirmed_by=world['user'].id)
+    reopened = await _load(db, world)
+    assert reopened['confirmed_agg_options'] == {SECTION: option}
+    assert reopened['agg_option_conflicts'] == {}
+    rules[1].agg_options = {'scope': {'kind': 'all'}}
+    await db.flush()
+    reopened = await _load(db, world)
+    assert reopened['confirmed_agg_options'] == {}
+    assert reopened['agg_option_conflicts'] == {SECTION: ['A:subsidiary', 'B:subsidiary']}

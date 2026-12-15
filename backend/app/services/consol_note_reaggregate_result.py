@@ -44,6 +44,7 @@ class _Outcome:
             "action": self.action,
             "status": self.status,
             "reason": self.reason,
+            "incomplete": self.incomplete,
         }
         out.update(self.detail)
         return out
@@ -91,3 +92,22 @@ def _action(node: Any) -> str:
     if node.kind == KIND_AGGREGATE or node.children:
         return ACTION_AGGREGATE
     return ACTION_PULL
+
+
+def classify_protected_outcome(outcome: _Outcome) -> _Outcome:
+    """区分实际写入与保护格保留，并回报本次手工差异。"""
+    kept = outcome.detail.get('kept_manual') or []
+    count = int(outcome.detail.get('kept_manual_count') or len(kept))
+    if outcome.status != _PERSISTED or count <= 0:
+        return outcome
+    differs = sum(
+        _amount_key(item.get('kept_value', item.get('current'))) !=
+        _amount_key(item.get('computed_value', item.get('formula_value')))
+        for item in kept if isinstance(item, dict)
+    )
+    differs = int(outcome.detail.get('manual_differs_count', differs))
+    outcome.detail.update(kept_manual_count=count, manual_differs_count=differs)
+    if int(outcome.detail.get('filled_count') or 0) == 0:
+        outcome.status = _KEPT_MANUAL
+        outcome.reason = f'全部为手工格，汇总值未写入（其中 {differs} 格与汇总值不同）'
+    return outcome

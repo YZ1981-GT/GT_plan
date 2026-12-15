@@ -182,21 +182,31 @@ def _header_text(header: Any) -> str:
     return str(header or "").strip()
 
 
-def suggest_merge_column(headers: list[Any] | None) -> dict[str, Any] | None:
-    """按列名启发式给出归并键候选：含「单位」→ 单位列；含「类型/性质/种类」→ 类型列；
-    全无 → ``None``（上层明示「该表无可归并列，只能平汇」）。
+def suggest_merge_columns(headers: list[Any] | None) -> dict[str, Any]:
+    """按列名启发式给出**两档**归并键候选（R3.4，供工作台载荷 ``suggested_merge_columns``）：
 
-    单位列优先于类型列（与列先后顺序无关）；同类多列时取最靠左一列。
-    返回 ``{"header": 列文本, "index": 列序号}`` 或 ``None``。
+    ``{"unit": {"header", "index"} | None, "type": {"header", "index"} | None}``。
+
+    单位档 = 含「单位」的最靠左一列；类型档 = 含「类型/性质/种类」的最靠左一列；
+    两档相互独立（用户可分别选按单位/按类型归并），某档无命中给 ``None``。
     """
     texts = [_header_text(h) for h in headers or []]
-    for i, text in enumerate(texts):
-        if text and any(k in text for k in _UNIT_KEYWORDS):
-            return {"header": text, "index": i}
-    for i, text in enumerate(texts):
-        if text and any(k in text for k in _TYPE_KEYWORDS):
-            return {"header": text, "index": i}
-    return None
+    out: dict[str, Any] = {"unit": None, "type": None}
+    for slot, keywords in (("unit", _UNIT_KEYWORDS), ("type", _TYPE_KEYWORDS)):
+        for i, text in enumerate(texts):
+            if text and any(k in text for k in keywords):
+                out[slot] = {"header": text, "index": i}
+                break
+    return out
+
+
+def suggest_merge_column(headers: list[Any] | None) -> dict[str, Any] | None:
+    """单档候选（向后兼容的薄封装，复用 :func:`suggest_merge_columns` 单一实现）：
+    单位档优先于类型档（与列先后顺序无关）；全无 → ``None``
+    （上层明示「该表无可归并列，只能平汇」）。返回 ``{"header", "index"}`` 或 ``None``。
+    """
+    cols = suggest_merge_columns(headers)
+    return cols["unit"] or cols["type"]
 
 
 def merge_group_key(value: Any) -> str:

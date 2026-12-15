@@ -20,7 +20,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Iterable
 
-from app.services.consol_note_agg_rules import EMPTY_GROUP_LABEL, merge_group_key
+from app.services.consol_note_agg_rules import EMPTY_GROUP_LABEL, _header_text, merge_group_key
 from app.services.consol_note_table_totals import fmt_amount, to_decimal
 
 
@@ -102,10 +102,16 @@ def flatten_floating_rows(
                     # 非金额列（归并键候选的单位 / 类型 / 说明列）：读取层 values 里可能没有文本，
                     # 从来源行原始文本取（_cell_text 兼容 dict / list 形状）
                     cells[col] = _cell_text(sr, col)
-            out.append({
-                "cells": cells,
-                "_agg_provenance": {"entity": entity, "source_label": label, "merged_from": []},
-            })
+            provenance = {"entity": entity, "source_label": label, "merged_from": [],
+                          "amounts": {str(c): str(v) for c in range(1, len(cells))
+                                      if (amt_cols is None or c in amt_cols)
+                                      and (v := to_decimal(cells[c])) is not None}}
+            if isinstance(sr, dict):
+                provenance.update({k: sr[k] for k in ("_source_table_key", "_source_row_id", "_subject_code", "_group")
+                                   if sr.get(k)})
+                if sr.get("_source_row_ambiguous"):
+                    provenance["_source_row_ambiguous"] = True
+            out.append({"cells": cells, "_agg_provenance": provenance})
     return out
 
 
@@ -115,58 +121,102 @@ def merge_floating_rows(
     merge_column_index: int,
     width: int,
     amount_cols: Iterable[int] | None = None,
+    require_subject_code: bool = False,
 ) -> list[dict[str, Any]]:
-    """归并：平汇行按 ``merge_column_index`` 列值分组，每组一行（金额求和、其余列留空）。
+    """归并：按列值分组；主体列另须有同一已校验的主体代码。
 
     - 组序 = 组值在平汇序列中首次出现的顺序（稳定）；
     - 归并列在第 0 列时组值放行名位；否则组值写在该列位置、行名也放组值（合并语义下
       「组值就是这行的身份」，与平汇行的溯源靠 ``merged_from`` 保留）；
-    - 空组值（``merge_group_key`` 归一化后为空）归入 :data:`EMPTY_GROUP_LABEL` 组，
-      行名与归并列都写「（未填单位/类型）」，不丢弃（R8.1 / design §7）；
+    - 未证明身份的行保留原文；已证明的归并行只保留分组列和可相加金额。
+    - 明确的分类列仍按值分组，空分类使用占位标签。
     - 金额列 = 组内 Decimal 求和（全空组 ⇒ 空串，不写 0）；
     - ``_agg_provenance.merged_from`` = 组内全部 ``{entity, source_label}``。
     """
     amt_cols: set[int] | None = None if amount_cols is None else {int(c) for c in amount_cols}
-    groups: dict[str, dict[str, Any]] = {}
-    order: list[str] = []
-    for item in flattened:
+    groups: dict[tuple, dict[str, Any]] = {}
+    for i, item in enumerate(flattened):
         cells: list[str] = list(item.get("cells") or [])
         raw_key = cells[merge_column_index] if merge_column_index < len(cells) else ""
-        key = merge_group_key(raw_key)
+        prov = item.get("_agg_provenance") or {}
+        raw_key = prov.get("_merge_label", raw_key)
+        label_key = merge_group_key(raw_key)
+        code = prov.get("_subject_code") if require_subject_code and label_key else None
+        group = prov.get("_group") or ""
+        # 同名或空名都不是主体身份。未核实的主体保留各自金额和来源，不互相抵销。
+        key = (group, ('subject', code, label_key) if code else ('unverified', i) if require_subject_code else ('label', label_key))
         if key not in groups:
-            groups[key] = {"label": str(raw_key).strip() if key else EMPTY_GROUP_LABEL,
-                           "sums": {}, "merged_from": [], "cols": set()}
-            order.append(key)
+            groups[key] = {"label": str(raw_key).strip() if label_key else EMPTY_GROUP_LABEL,
+                           "sums": {}, "merged_from": [], "code": code, "group": group,
+                           "raw_key": raw_key, "cells": cells}
         g = groups[key]
-        g["merged_from"].extend(
-            (item.get("_agg_provenance") or {}).get("merged_from")
-            or [{"entity": (item.get("_agg_provenance") or {}).get("entity"),
-                 "source_label": (item.get("_agg_provenance") or {}).get("source_label", "")}]
-        )
+        g["merged_from"].extend(prov.get("merged_from") or [
+            {k: v for k, v in prov.items() if k != "merged_from"}
+        ])
         for col in range(1, len(cells)):
             if amt_cols is not None and col not in amt_cols:
                 continue
-            g["cols"].add(col)
             value = to_decimal(cells[col])
             if value is not None:
                 g["sums"][col] = g["sums"].get(col, Decimal("0")) + value
 
     out: list[dict[str, Any]] = []
-    for key in order:
-        g = groups[key]
-        cells = [""] * max(width, 1)
+    for g in groups.values():
+        unverified = require_subject_code and not g["code"]
+        cells = (g["cells"] + [""] * width)[:width] if unverified else [""] * max(width, 1)
         cells[0] = g["label"]
-        if merge_column_index < len(cells):
+        if not unverified and merge_column_index < len(cells):
             cells[merge_column_index] = g["label"]
         for col, total in g["sums"].items():
             if col < len(cells):
                 cells[col] = fmt_amount(total)
-        out.append({
-            "cells": cells,
-            "_agg_provenance": {"entity": None, "source_label": g["label"],
-                                "merged_from": list(g["merged_from"])},
-        })
+        provenance = {"entity": None, "source_label": g["label"], "merged_from": list(g["merged_from"])}
+        if require_subject_code:
+            provenance["_merge_label"] = g["raw_key"]
+        if g["code"]:
+            provenance["_subject_code"] = g["code"]
+        elif require_subject_code:
+            provenance["_subject_unverified"] = True
+        if g["group"]:
+            provenance["_group"] = g["group"]
+        out.append({"cells": cells, "_agg_provenance": provenance})
     return out
+
+
+def requires_subject_code(header: Any) -> bool:
+    """仅明确的分类/性质列可以按值归类；任意自定义文本不作为主体身份证据。"""
+    import re
+
+    return not re.search(r"类型|性质|种类|类别|分类", _header_text(header))
+
+
+def resolve_merge_column(headers: list[Any], merge_column: dict[str, Any]) -> int | None:
+    """解析归并列的实际列下标；找不到返回 ``None``（design §7 防御判据，纯函数）。
+
+    口径（spec consol-note-agg-rules-three-tiers 任务 9，header 文本为主权威、index 仅辅助）：
+
+    - 无表头或同名列无法唯一定位 ⇒ 返回 ``None``；有表头名称时按名称定位，索引漂移不影响；
+    - ``merge_column.header`` 缺失 / 空 ⇒ 回退 index 判定：``0 <= index < len(headers)``
+      即认（向后兼容），越界返回 ``None``。
+    """
+    texts = [_header_text(h) for h in headers or []]
+    if not texts:
+        return None
+    raw_index = merge_column.get("index")
+    try:
+        idx = int(raw_index) if not isinstance(raw_index, bool) else -1
+    except (TypeError, ValueError):
+        idx = -1
+    want = _header_text(merge_column.get("header"))
+    if want:
+        matches = [i for i, text in enumerate(texts) if text == want]
+        return matches[0] if len(matches) == 1 else None
+    return idx if 0 <= idx < len(texts) else None
+
+
+def merge_column_found(headers: list[Any], merge_column: dict[str, Any]) -> bool:
+    """``merge_column`` 指向的列在模板 headers 里是否存在（= :func:`resolve_merge_column` 非 None）。"""
+    return resolve_merge_column(headers, merge_column) is not None
 
 
 def agg_insert_index(rows: list[Any]) -> int:
