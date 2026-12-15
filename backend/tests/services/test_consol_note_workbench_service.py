@@ -186,6 +186,28 @@ async def test_confirm_rejects_undecided_rows_and_bad_tables(db, world):
 
 
 @pytest.mark.asyncio
+async def test_confirm_does_not_remove_unresolved_existing_table_mapping(db, world):
+    from datetime import datetime, timezone
+
+    db.add(ConsolNoteTableMapping(
+        project_id=world["g"].id, year=Y, consol_section_id=SECTION, entity_node_key="B:subsidiary",
+        entity_project_id=world["b"].id, standalone_note_section="八、1", source_table_key="已经改名的表",
+        source_table_name="已经改名的表", source_table_ordinal=0, is_active=True,
+        match_type="manual", confirmed_at=datetime.now(timezone.utc),
+    ))
+    await db.flush()
+    data = await _load(db, world)
+    assert any(SECTION in m.get("candidate_target_ids", []) and "已有对应失效" in m["reason"]
+               for m in data["table_mappings"])
+    with pytest.raises(wb.WorkbenchError) as err:
+        await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                                   table_mappings=[], row_mappings=[], user_id=world["user"].id)
+    assert err.value.code == "UNRESOLVED_TABLE_MAPPING"
+    stored = (await db.execute(sa.select(ConsolNoteTableMapping).where(ConsolNoteTableMapping.is_active))).scalars().all()
+    assert [r.source_table_key for r in stored] == ["已经改名的表"]
+
+
+@pytest.mark.asyncio
 async def test_draft_cas(db, world):
     kw = dict(project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None, user_id=world["user"].id)
     assert (await wb.save_draft(db, payload={"a": 1}, expected_version=None, **kw))["version"] == 1
@@ -194,3 +216,123 @@ async def test_draft_cas(db, world):
         await wb.save_draft(db, payload={"a": 3}, expected_version=1, **kw)
     assert err.value.status == 409 and err.value.detail == {"current_version": 2}
     assert (await _load(db, world))["draft"]["payload"] == {"a": 2}
+
+
+@pytest.mark.asyncio
+async def test_explicit_float_and_ignore_reopen_and_apply(db, world):
+    data = await _load(db, world)
+    tables = _override_b(data["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    for r in rows:
+        if r["source_label"] == "银行存款":
+            r.update(mapping_action="float" if r["entity_node_key"] == "B:subsidiary" else "ignore",
+                     target_row_id=None)
+    await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                               table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    reloaded = await _load(db, world)
+    kinds = {t["consol_section_id"]: t["agg_kind"] for t in reloaded["targets"]}
+    assert kinds == {SECTION: "mixed", "五-1-2": "fixed"}
+    assert {r["entity_node_key"]: r["mapping_action"] for r in reloaded["row_mappings"]
+            if r["source_label"] == "银行存款"} == {"A:subsidiary": "ignore", "B:subsidiary": "float"}
+    from app.services.consol_note_detail_source_service import preview_detail_refresh
+
+    preview = await preview_detail_refresh(db, project_id=world["g"].id, year=Y, section_id=SECTION)
+    floating = [s for s in preview["suggestions"] if s.get("mapping_action") == "float"]
+    assert len(floating) == 1 and floating[0]["source_label"] == "银行存款"
+    assert floating[0]["suggested_target"] is None and floating[0]["auto_confirmable"]
+    result = await apply_detail_refresh(db, project_id=world["g"].id, section_id=SECTION, year=Y)
+    assert result["agg_summary"]["flatten_rows"] == 1
+    record = (await db.execute(sa.select(ConsolNoteData))).scalar_one()
+    assert [(r[0], Decimal(str(r[1]))) for r in record.data["rows"] if r[1] not in ("", None) and r[0] != "合计"] == [
+        ("库存现金", Decimal("15")), ("银行存款", Decimal("7")),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("case", "code"), [
+    ("cross_table", "CROSS_TABLE_ROW_MAPPING"), ("wrong_target", "INVALID_TARGET_ROW"),
+    ("float_with_target", "FLOAT_HAS_TARGET"), ("duplicate", "SOURCE_ROWS_NOT_CLOSED"),
+    ("total_float", "INVALID_FLOAT_ROW"),
+])
+async def test_invalid_row_decisions_rejected(db, world, case, code):
+    tables = _override_b((await _load(db, world))["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    row = next(r for r in rows if r["source_label"] == ("合计" if case == "total_float" else "库存现金"))
+    if case == "cross_table":
+        row["source_table_key"] = "另一张表"
+    elif case == "wrong_target":
+        row["target_row_id"] = "另一张表的行"
+    elif case == "float_with_target":
+        row["mapping_action"] = "float"
+    elif case == "duplicate":
+        rows.append({**row, "mapping_action": "float", "target_row_id": None})
+    else:
+        row.update(mapping_action="float", target_row_id=None)
+    with pytest.raises(wb.WorkbenchError) as err:
+        await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                                   table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    assert err.value.code == code or any(p.get("code") == code for p in err.value.detail["problems"])
+
+
+@pytest.mark.asyncio
+async def test_apply_refuses_legacy_fake_target_with_agg_options(db, world):
+    from app.services.consol_note_detail_apply_service import ApplyError
+
+    tables = _override_b((await _load(db, world))["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                               table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    rule = (await db.execute(sa.select(ConsolNoteMappingRule))).scalars().first()
+    rule.mappings = [{**m, "target_row_id": "伪目标"} if m["mapping_action"] == "map" else m for m in rule.mappings]
+    await db.flush()
+    with pytest.raises(ApplyError) as err:
+        await apply_detail_refresh(db, project_id=world["g"].id, year=Y, section_id=SECTION,
+                                   agg_options={SECTION: {"floating_mode": "flatten"}})
+    assert err.value.code == "UNMAPPED_ROWS"
+    assert not (await db.execute(sa.select(ConsolNoteData))).scalars().all()
+
+
+@pytest.mark.asyncio
+async def test_float_requires_bound_target(db, world):
+    tables = _override_b((await _load(db, world))["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    rows[0].update(mapping_action="float", target_row_id=None)
+    await db.execute(sa.delete(ConsolNoteTemplateBinding).where(ConsolNoteTemplateBinding.section_id == SECTION))
+    with pytest.raises(wb.WorkbenchError) as err:
+        await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                                   table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    assert "未绑定明细模板" in err.value.detail["problems"][0]["reason"]
+
+
+@pytest.mark.asyncio
+async def test_excel_save_reselected_source_roundtrip_without_formal_writes(db, world):
+    from app.services.consol_note_workbench_excel import build_workbook, parse_workbook
+
+    args = dict(project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None)
+    original = await wb.load_workbench(db, **args, include_excel_context=True)
+    tables = _override_b(original["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    edited = {**original, "draft": {"payload": {"table_mappings": tables, "row_mappings": rows}}}
+    # 构造改选后的半成品内容，保留原导出文件的基线元数据。
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    book = load_workbook(BytesIO(build_workbook(edited, kind="prefilled")))
+    baseline = load_workbook(BytesIO(build_workbook(original, kind="prefilled")))
+    book["说明"]["E1"] = baseline["说明"]["E1"].value
+    output = BytesIO()
+    book.save(output)
+    parsed = parse_workbook(original, output.getvalue())
+    assert parsed["invalid"] == [] and parsed["diff"]["tables"]["changed"] == 1
+    b_pick = next(m for m in parsed["table_mappings"] if m["entity_node_key"] == "B:subsidiary")
+    assert b_pick["source_table_name"] == "货币资金（本部口径）"
+    payload = {k: parsed[k] for k in ("table_mappings", "row_mappings")}
+    assert await db.scalar(sa.select(sa.func.count()).select_from(ConsolNoteWorkbenchDraft)) == 0
+    await wb.save_draft(db, **args, payload=payload, expected_version=None, user_id=world["user"].id)
+    saved = await wb.load_workbench(db, **args, include_excel_context=True)
+    roundtrip = parse_workbook(saved, build_workbook(saved, kind="prefilled"))
+    assert not roundtrip["invalid"] and roundtrip["draft_version"] == 1
+    assert all(not any(counts.values()) for counts in roundtrip["diff"].values())
+    for model in (ConsolNoteTableMapping, ConsolNoteMappingRule, ConsolNoteData):
+        assert await db.scalar(sa.select(sa.func.count()).select_from(model)) == 0

@@ -118,11 +118,26 @@
       <template v-if="summary.orphans.length">
         <div class="es-section-title">未归属分录（不计入本表与合并数）</div>
         <el-table :data="summary.orphans" border size="small" data-testid="es-orphans">
-          <el-table-column prop="entry_no" label="分录编号" width="150" />
-          <el-table-column label="状态" width="100">
+          <el-table-column prop="entry_no" label="分录编号" width="130" />
+          <el-table-column label="所在合并项目" min-width="150">
+            <template #default="{ row }">{{ row.project_name || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="分录类型" width="110">
+            <template #default="{ row }">{{ row.entry_type_label || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="90">
             <template #default="{ row }">{{ row.review_status_label || row.review_status || '—' }}</template>
           </el-table-column>
-          <el-table-column prop="reason" label="原因" min-width="280" />
+          <el-table-column label="科目及借贷（录入额，不计入合计）" min-width="300">
+            <template #default="{ row }">
+              <div v-for="(ln, i) in row.lines || []" :key="i" class="es-orphan-line" data-testid="es-orphan-line">
+                {{ ln.account_code }} {{ ln.account_name || '' }}：借 {{ amountText(ln.debit) }}，贷 {{ amountText(ln.credit) }}
+              </div>
+              <span v-if="row.lines && !row.lines.length">明细行无法识别</span>
+              <span v-else-if="!row.lines">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reason" label="未归属原因" min-width="260" />
         </el-table>
       </template>
     </template>
@@ -239,5 +254,6 @@ defineExpose({ load })
 .es-section-title { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; font-weight: 600; color: var(--gt-color-text-primary); }
 .es-node-filter { width: 240px; }
 .es-hosted { margin-left: 6px; }
+.es-orphan-line { line-height: 1.6; }
 .es-draft-diff { display: inline-block; padding: 0 4px; border-radius: 4px; background: var(--el-color-warning-light-9); color: var(--el-color-warning-dark-2); }
 </style>

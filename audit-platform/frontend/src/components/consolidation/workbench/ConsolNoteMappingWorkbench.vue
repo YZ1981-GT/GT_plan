@@ -4,13 +4,16 @@
     <div class="gt-wb" tabindex="0" @keydown="onKeydown" data-testid="consol-note-workbench">
       <div class="gt-wb__toolbar">
         <el-tag size="small" type="info">{{ stats.usable_entity_count }}/{{ stats.entity_count }} 家企业可用</el-tag>
-        <el-tag size="small" :type="stats.table_needs_review ? 'warning' : 'success'">
-          表对应 {{ stateTables.length }}（需复核 {{ stats.table_needs_review }}）</el-tag>
-        <el-tag v-if="stats.table_unmatched" size="small" type="info">未匹配 {{ stats.table_unmatched }}</el-tag>
+        <el-tag size="small" :type="reviewCount ? 'warning' : 'success'">
+          表对应 {{ stateTables.length }}（需复核 {{ reviewCount }}）</el-tag>
+        <el-tag v-if="unmatchedCount" size="small" type="info">未匹配 {{ unmatchedCount }}</el-tag>
+        <el-button v-if="focus.filter.value" size="small" @click="focus.clear()">显示全部表</el-button>
         <el-tag size="small" :type="wb.pending.value ? 'danger' : 'success'">未处理行 {{ wb.pending.value }}</el-tag>
         <el-tag v-if="wb.templateId.value" size="small" type="primary" closable @close="wb.load({ template: null })">
           已引用模板</el-tag>
         <span class="gt-wb__spacer" />
+        <el-button size="small" :disabled="readonly" @click="floatSelection">浮动保留</el-button>
+        <el-button size="small" :disabled="readonly" @click="ignoreSelection">忽略</el-button>
         <el-button size="small" :disabled="!wb.canUndo.value" @click="wb.undo()">撤销</el-button>
         <el-button size="small" @click="templateMode = 'pick'">引用模板</el-button>
         <el-button size="small" :disabled="readonly" @click="templateMode = 'save'">保存为模板</el-button>
@@ -28,7 +31,7 @@
         <el-button size="small" :loading="wb.loading.value" @click="wb.load()">刷新</el-button>
       </div>
       <el-alert v-if="unusable.length" type="warning" :closable="false" show-icon class="gt-wb__alert"
-        :title="`${unusable.length} 家企业的单体附注不可用，不参与对应`">
+        title="部分单体附注不可用，缺失章节不参与对应">
         <span v-for="e in unusable.slice(0, 6)" :key="e.node_key" class="gt-wb__alert-item">
           {{ e.company_name || e.node_key }}：{{ e.reason || '读不到来源' }}</span>
       </el-alert>
@@ -37,17 +40,22 @@
           hint="拖表到右侧表 = 表对应；拖行到右侧行 = 行对应（Ctrl / Shift 多选）" empty-text="没有可用的下属企业附注"
           :nodes="shown.source" :expanded="expanded.source" :selected="selected" :paired="focus.paired.value"
           :cursor="cursor.source" :decisions="sourceBadges"
-          @toggle="(k: string) => toggle('source', k)" @select="onSelect" @locate="(k: string) => focus.locate('source', k)"
+          v-model:search="paneSearch.source" v-model:only-pending="paneOnlyPending.source"
+          :pending-count="pendingKeys.source.size" @next-pending="nextPending('source')"
+          @toggle="(k: string) => toggle('source', k)" @expand-mode="(m: ExpandMode) => setExpandMode('source', m)" @select="onSelect" @locate="(k: string) => focus.locate('source', k)"
           @dragstart="onDragStart" @scroll="redraw" @activate="active = 'source'" />
         <div class="gt-wb__gutter" />
         <WorkbenchPane ref="targetPane" side="target" title="合并附注目标结构" :active="active === 'target'"
-          hint="点表或行可在左侧定位对应来源；未绑定模板的表点「按来源生成行」" empty-text="本科目没有可对应的合并表"
+          hint="点科目/标题筛选对应表；点表/行定位全部来源" empty-text="本科目没有可对应的合并表"
           :nodes="shown.target" :expanded="expanded.target" :selected="targetSelected" :paired="focus.paired.value"
-          :cursor="cursor.target" :decisions="targetBadges"
-          @toggle="(k: string) => toggle('target', k)" @select="onTargetSelect"
+          :cursor="cursor.target" :decisions="targetBadges" :readonly="readonly" @table-action="onTableAction"
+          v-model:search="paneSearch.target" v-model:only-pending="paneOnlyPending.target"
+          :pending-count="pendingKeys.target.size" @next-pending="nextPending('target')"
+          @toggle="(k: string) => toggle('target', k)" @expand-mode="(m: ExpandMode) => setExpandMode('target', m)" @select="onTargetSelect"
           @locate="(k: string) => focus.locate('target', k)" @drop="onDrop" @scroll="redraw" @activate="active = 'target'" />
         <WorkbenchLinks ref="linksRef" :links="wb.links.value" :paired="focus.paired.value" :container="panesEl"
-          :source-body="sourcePane?.bodyEl ?? null" :target-body="targetPane?.bodyEl ?? null" :match-label="matchLabel" />
+          :source-body="sourcePane?.bodyEl ?? null" :target-body="targetPane?.bodyEl ?? null" :match-label="matchLabel"
+          :ancestors="ancestorsByKey" :filtered="focus.filter.value" />
       </div>
     </div>
     <template #footer>
@@ -65,13 +73,17 @@
     :template-type="wb.data.value?.template_type || ''" :consol-parent="wb.data.value?.consol_parent || ''"
     :scope="wb.scope()" :payload="wb.payload()" @close="templateMode = null" @pick="onPickTemplate" />
   <WorkbenchImportPreview v-if="importResult" :result="importResult" :data="wb.data.value"
-    @close="importResult = null" @adopt="onAdoptImport" />
+    :blocked-reason="importBlockedReason" :busy="checkingImport"
+    @close="importPreview = null" @adopt="onAdoptImport" />
   <WorkbenchGenerateDialog v-if="generateFor" :project-id="projectId" :year="year"
     :consol-section-id="generateFor.consol_section_id" :target-title="generateFor.title" :readonly="readonly"
     @close="generateFor = null" @generated="onGenerated" />
   <WorkbenchAggSettings v-if="aggSettingsFor" :consol-section-id="aggSettingsFor.consol_section_id"
     :title="aggSettingsFor.title" :headers="aggSettingsFor.headers" :agg-kind="aggSettingsFor.aggKind"
+    :agg-kind-degraded="aggSettingsFor.aggKindDegraded"
+    :suggested-columns="aggSettingsFor.suggestedColumns"
     :initial="wb.aggOptions.value[aggSettingsFor.consol_section_id]" :entities="entityTreeNodes"
+    :tree-ready="consolTree !== null"
     @close="aggSettingsFor = null" @apply="onApplyAgg" />
 </template>
 
@@ -80,8 +92,8 @@
  * 合并附注明细对应工作台（spec consol-note-mapping-workbench）：左 = 下属企业单体附注，右 = 合并目标结构。
  * 拖拽 / 键盘建立表对应与行对应，连线显示对应关系，点任一侧的表或行在对侧定位并专用高亮。
  */
-import { computed, nextTick, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import {
   exportWorkbench, importWorkbench, type WbAggOption, type WbImportResult, type WbStats,
 } from '@/services/consolNoteWorkbenchApi'
@@ -97,7 +109,7 @@ import { handleWorkbenchKey, type Pane } from './useWorkbenchKeyboard'
 import { useWorkbenchFocus } from './useWorkbenchFocus'
 import { MATCH_LABELS } from './workbenchLabels'
 import { rowMappingRef, sourceRowId, sourceTableId, targetRowId, targetTableId, type SourceRowRef } from './workbenchModel'
-import { sourceNodes, targetNodes, visibleNodes, type WbNode } from './workbenchTree'
+import { filterNodes, nextKeyIn, sourceNodes, targetNodes, visibleNodes, type WbNode } from './workbenchTree'
 
 const props = defineProps<{
   visible: boolean
@@ -122,14 +134,22 @@ const selected = ref<Set<string>>(new Set())
 const targetSelected = ref<Set<string>>(new Set())
 const dragKey = ref<string | null>(null)
 const templateMode = ref<'pick' | 'save' | null>(null)
-const importResult = ref<WbImportResult | null>(null)
+const importPreview = shallowRef<{ result: WbImportResult; file: File; context: string; loaded: typeof wb.data.value } | null>(null)
+const importResult = computed(() => importPreview.value?.result)
+const checkingImport = ref(false)
+const importFailure = ref('')
+let importRequest = 0
 /** 未绑定模板的合并表「按来源生成行」预览弹窗目标（任务 13 / R1.6） */
 const generateFor = ref<{ consol_section_id: string; title: string } | null>(null)
 /** 「汇总设置」弹层目标表（spec consol-note-agg-rules-three-tiers 任务 4 / R7.2） */
 const aggSettingsFor = ref<{ consol_section_id: string; title: string; headers: string[];
-  aggKind?: 'fixed' | 'floating' | 'mixed' } | null>(null)
+  aggKind?: 'fixed' | 'floating' | 'mixed'
+  aggKindDegraded?: boolean
+  suggestedColumns?: { unit: { header: string; index: number } | null
+    type: { header: string; index: number } | null } | null } | null>(null)
 /** 企业树节点（汇总设置「选择节点」的勾选树数据；合并项目树接口，取数失败降级为空清单） */
-const consolTree = ref<any[] | null>(null)
+const consolTree = ref<AggTreeNode[] | null>(null)
+let treeRequest = 0
 const entityTreeNodes = computed(() => consolTree.value || [])
 const fileInput = ref<HTMLInputElement | null>(null)
 const panesEl = ref<HTMLElement | null>(null)
@@ -138,12 +158,9 @@ const targetPane = ref<InstanceType<typeof WorkbenchPane> | null>(null)
 const linksRef = ref<InstanceType<typeof WorkbenchLinks> | null>(null)
 
 const nodes = { source: computed(() => sourceNodes(wb.data.value)), target: computed(() => targetNodes(wb.data.value)) }
-const shown = computed(() => ({
-  source: visibleNodes(nodes.source.value, expanded.value.source),
-  target: visibleNodes(nodes.target.value, expanded.value.target),
-}))
 const nodeByKey = computed(() => new Map([...nodes.source.value, ...nodes.target.value].map((n) => [n.key, n])))
-const unusable = computed(() => (wb.data.value?.entities || []).filter((e) => e.status !== 'found'))
+const ancestorsByKey = computed(() => new Map([...nodeByKey.value].map(([key, n]) => [key, n.ancestors])))
+const unusable = computed(() => (wb.data.value?.entities || []).filter((e) => e.status !== 'found' || e.reason))
 const stats = computed<WbStats>(() => wb.data.value?.stats || {
   entity_count: 0, usable_entity_count: 0, target_count: 0, table_pairs: 0, table_mapped: 0, table_confirmed: 0,
   table_needs_review: wb.state.value.tables.filter((t) => !t.auto).length, table_unmatched: 0, row_total: 0,
@@ -152,6 +169,30 @@ const stats = computed<WbStats>(() => wb.data.value?.stats || {
 /** 草稿里的真实表对应（unmatched 预设不是对应关系，不计入「表对应 N」与连线）。 */
 const stateTables = computed(() => wb.state.value.tables.filter((t) => t.match_type !== 'unmatched'))
 const matchLabel = (type: string) => MATCH_LABELS[type] || type
+
+const draftKinds = computed(() => {
+  const kinds = new Map<string, 'fixed' | 'floating' | 'mixed'>()
+  if (!wb.dirty.value) return kinds
+  const pairs = new Map(stateTables.value.map((m) => [JSON.stringify([m.entity_node_key, m.consol_section_id]), m]))
+  const fixed = new Set<string>()
+  const floating = new Set<string>()
+  const decided = new Set<string>()
+  for (const r of wb.state.value.rows) {
+    const table = pairs.get(JSON.stringify([r.entity_node_key, r.consol_section_id]))
+    if (!table || table.source_table_key !== r.source_table_key || table.source_table_ordinal !== r.source_table_ordinal
+      || !r.mapping_action || ['header', 'total', 'subtotal'].includes(r.row_type)) continue
+    const sid = r.consol_section_id
+    decided.add(sid)
+    if (r.mapping_action === 'float' && !r.target_row_id) floating.add(sid)
+    if ((r.mapping_action === 'map' || r.mapping_action === 'map_merge') && r.target_row_id
+      && targetRowNames.value.has(targetRowId(sid, r.target_row_id))) fixed.add(sid)
+  }
+  for (const sid of decided) {
+    if (floating.has(sid)) kinds.set(sid, fixed.has(sid) ? 'mixed' : 'floating')
+    else if (!wb.pending.value) kinds.set(sid, 'fixed')
+  }
+  return kinds
+})
 
 const focus = useWorkbenchFocus({
   links: wb.links,
@@ -164,26 +205,49 @@ const focus = useWorkbenchFocus({
   onMoved: () => redraw(),
 })
 
+/** 每栏的搜索词与「只看未对应」；有筛选时按筛选结果整树展示（不受折叠影响，免得命中节点被收起看不见）。 */
+const paneSearch = ref<Record<Pane, string>>({ source: '', target: '' })
+const paneOnlyPending = ref<Record<Pane, boolean>>({ source: false, target: false })
+
+function visibleSide(side: Pane) {
+  const query = paneSearch.value[side].trim()
+  if (query || paneOnlyPending.value[side]) {
+    return filterNodes(nodes[side].value, query, paneOnlyPending.value[side] ? pendingKeys.value[side] : null)
+  }
+  const all = nodes[side].value
+  const filter = focus.filter.value
+  if (filter?.side !== side) return visibleNodes(all, expanded.value[side])
+  const parents = new Set(all.filter((n) => filter.tables.has(n.key)).flatMap((n) => n.ancestors))
+  return visibleNodes(all.filter((n) => parents.has(n.key) || filter.tables.has(n.key)
+    || n.ancestors.some((a) => filter.tables.has(a))), expanded.value[side])
+}
+const shown = computed(() => ({ source: visibleSide('source'), target: visibleSide('target') }))
+
 function redraw() {
   linksRef.value?.redraw()
 }
 
-async function open() {
-  await wb.load()
-  loadConsolTree()
+async function open(resetTemplate = false) {
+  void loadConsolTree()
+  await wb.load(resetTemplate ? { template: null } : undefined)
   // 默认展开到表一级（科目、各级标题、合并表），行按需展开
   // 展开到科目、标题行与表三级，行 / 分组 / 表头行随表一起展开（用户拍板：标题行建树形 + 科目表格必须有表头行在）
-  expanded.value = {
-    source: new Set(nodes.source.value.filter((n) => n.kind === 'subject' || n.kind === 'heading' || n.kind === 'table').map((n) => n.key)),
-    target: new Set(nodes.target.value.filter((n) => n.kind === 'subject' || n.kind === 'heading' || n.kind === 'table').map((n) => n.key)),
-  }
+  expanded.value = { source: expandedFor('source', 'all'), target: expandedFor('target', 'all') }
   selected.value = new Set()
   focus.clear()
   await nextTick()
   redraw()
 }
 
-watch(() => props.visible, (v) => { if (v) void open() }, { immediate: true })
+watch(() => [props.visible, props.projectId, props.year, props.sectionId, props.consolParent, props.nodeKey] as const,
+  (current, previous) => {
+    if (!current[0]) {
+      importRequest += 1
+      importPreview.value = null
+      return
+    }
+    void open(previous && current.slice(1).some((value, i) => value !== previous[i + 1]))
+  }, { immediate: true })
 watch([() => wb.links.value, expanded, shown], () => nextTick(redraw))
 
 /**
@@ -191,12 +255,13 @@ watch([() => wb.links.value, expanded, shown], () => nextTick(redraw))
  * （弹层内显示「暂无可勾选的企业节点」提示，不影响工作台其余功能）。
  */
 async function loadConsolTree() {
+  const request = ++treeRequest
+  consolTree.value = null
   try {
-    const res = await getWorksheetTree(props.projectId)
-    const tree = (res as any)?.tree
-    consolTree.value = tree ? [toAggTreeNode(tree)] : []
+    const { tree } = await getWorksheetTree(props.projectId)
+    if (request === treeRequest) consolTree.value = tree ? [toAggTreeNode(tree)] : []
   } catch {
-    consolTree.value = []
+    if (request === treeRequest) consolTree.value = null
   }
 }
 
@@ -215,7 +280,10 @@ function openAggSettings(sid: string) {
   if (!target) return
   aggSettingsFor.value = {
     consol_section_id: sid, title: target.title, headers: target.headers || [],
-    aggKind: target.agg_kind,
+    aggKind: draftKinds.value.get(sid) || target.agg_kind,
+    aggKindDegraded: !wb.dirty.value && target.agg_kind_degraded,
+    // 归并列两档建议由后端载荷给出（复盘①单一来源）；缺失 = 无候选，弹层按「只能平汇」降级
+    suggestedColumns: target.suggested_merge_columns || null,
   }
 }
 
@@ -224,6 +292,18 @@ function onApplyAgg(option: WbAggOption) {
   if (!aggSettingsFor.value) return
   wb.setAggOption(aggSettingsFor.value.consol_section_id, option)
   aggSettingsFor.value = null
+}
+
+/** 可折叠节点按档位展开：all = 科目 / 标题 / 表全展开（打开时的默认，表下显示表头与行）；
+ *  tables = 只展开科目与标题，表列出但收起（看结构）；none = 全部折叠到科目。 */
+type ExpandMode = 'all' | 'tables' | 'none'
+function expandedFor(side: Pane, mode: ExpandMode): Set<string> {
+  if (mode === 'none') return new Set()
+  const kinds = mode === 'all' ? ['subject', 'heading', 'table'] : ['subject', 'heading']
+  return new Set(nodes[side].value.filter((n) => kinds.includes(n.kind)).map((n) => n.key))
+}
+function setExpandMode(side: Pane, mode: ExpandMode) {
+  expanded.value = { ...expanded.value, [side]: expandedFor(side, mode) }
 }
 
 function toggle(side: Pane, key: string, open?: boolean) {
@@ -257,16 +337,13 @@ function onTargetSelect(key: string) {
   cursor.value = { ...cursor.value, target: key }
   targetSelected.value = new Set([key])
   active.value = 'target'
-  // 未绑定明细模板的合并表：点表节点打开「按来源生成行」预览（任务 13 / R1.6）
+}
+
+function onTableAction(key: string) {
   const node = nodeByKey.value.get(key)
-  if (node?.kind === 'table' && node.sid && !node.templateBound && !props.readonly) {
-    generateFor.value = { consol_section_id: node.sid, title: node.label }
-  }
-  // 已绑定模板的合并表：点表节点打开「汇总设置」（spec consol-note-agg-rules-three-tiers 任务 4）；
-  // 未绑定模板的表先走生成弹窗，不叠开汇总设置
-  if (node?.kind === 'table' && node.sid && node.templateBound) {
-    openAggSettings(node.sid)
-  }
+  if (node?.kind !== 'table' || !node.sid || props.readonly) return
+  if (node.templateBound) openAggSettings(node.sid)
+  else generateFor.value = { consol_section_id: node.sid, title: node.label }
 }
 
 /** 生成成功后重新载入工作台（右栏模板行来自新绑定版本）；未保存的草稿改动先提醒。 */
@@ -298,6 +375,13 @@ async function applyTo(targetKey: string) {
   if (target.kind === 'table') {
     const tables = sources.filter((n) => n.kind === 'table')
     if (!tables.length) { ElMessage.warning('行请拖到右侧合并表的具体行上；表才拖到合并表上'); return }
+    const counts = new Map<string, WbNode[]>()
+    for (const t of tables) counts.set(t.entity!, [...(counts.get(t.entity!) || []), t])
+    const conflicts = [...counts.values()].filter((group) => group.length > 1).flat()
+    if (conflicts.length) {
+      ElMessage.warning(`无法对应到「${target.label}」：同一企业只能对应一张单体表（${conflicts.map((t) => `${t.label}${t.sub ? ` · ${t.sub}` : ''}`).join('、')}）。原对应未变。`)
+      return
+    }
     for (const t of tables) await wb.linkTable(t.entity!, target.sid, t.tableKey!, t.ordinal!, t.tableName || '')
   } else if (target.kind === 'row') {
     const rows = sources.filter((n) => n.kind === 'row' && n.rowRef)
@@ -323,6 +407,20 @@ function clearSelection() {
       for (const sid of sidsOf({ entity: n.entity!, tableKey: n.tableKey!, ordinal: n.ordinal! })) wb.unlinkTable(n.entity!, sid)
     }
   }
+}
+
+function floatSelection() {
+  const rows = selectedSourceNodes().flatMap((n) => n.rowRef ? [n.rowRef] : [])
+  if (!rows.length) { ElMessage.info('请先在左栏选中要浮动保留的明细行'); return }
+  const candidates = rows.map(sidsOf)
+  const focused = cursor.value.target ? nodeByKey.value.get(cursor.value.target)?.sid : undefined
+  const shared = candidates[0].filter((sid) => candidates.every((list) => list.includes(sid)))
+  const sid = focused && shared.includes(focused) ? focused : shared.length === 1 ? shared[0] : undefined
+  if (!sid) { ElMessage.warning('请先建立表对应，并在右栏选择这些行对应的合并表'); return }
+  if (!wb.data.value?.targets.find((t) => t.consol_section_id === sid)?.template_version_id) {
+    ElMessage.warning('请先绑定这张合并表的明细模板'); return
+  }
+  wb.float(rows, sid)
 }
 
 function ignoreSelection() {
@@ -368,35 +466,36 @@ const sourceBadges = computed(() => {
   for (const r of wb.state.value.rows) {
     if (!r.mapping_action) continue
     const key = sourceRowId(rowMappingRef(r))
-    const text = r.mapping_action === 'ignore' ? '忽略'
-      : `→ ${targetRowNames.value.get(targetRowId(r.consol_section_id, r.target_row_id || '')) || '?'}${r.mapping_action === 'map_merge' ? '（合并）' : ''}`
-    out.set(key, { text, tone: r.mapping_action === 'ignore' ? 'ignored' : r.auto ? 'ok' : 'review' })
+    const text = r.mapping_action === 'ignore' ? '忽略' : r.mapping_action === 'float' ? '浮动保留'
+      : `→ ${targetRowNames.value.get(targetRowId(r.consol_section_id, r.target_row_id || '')) || '目标行已失效'}${r.mapping_action === 'map_merge' ? '（合并）' : ''}`
+    const prev = out.get(key)
+    const split = sidsOf(rowMappingRef(r)).length > 1
+    const label = split ? `${r.consol_section_id}：${text}` : text
+    out.set(key, { text: split && prev && prev.text !== '未处理' ? `${prev.text} · ${label}` : label,
+      tone: r.mapping_action === 'ignore' ? 'ignored' : r.auto ? 'ok' : 'review' })
   }
-  // 未匹配标签（逐表匹配不遗漏）：后端 table_presets 里 match_type=unmatched 的条目，
-  // 若该表在前端草稿里没有对应，则标为「未匹配」提醒用户处理。
-  // 表节点 key 可能是跨企业归并后的代表节点 ⇒ 用 sourceTableId 精确匹配，归并桶里的其他企业也一并标。
-  const tableNodeKeys = new Map<string, string[]>()
+  const presets = new Map((wb.data.value?.table_mappings || []).filter((m) => m.match_type === 'unmatched').map((m) => [
+    JSON.stringify([sourceTableId(m.entity_node_key, m.source_table_key, m.source_table_ordinal), m.source_note_section || '']), m,
+  ]))
   for (const n of nodes.source.value) {
-    if (n.kind !== 'table' || !n.entity || n.tableKey == null) continue
-    const list = tableNodeKeys.get(sourceTableId(n.entity, n.tableKey, n.ordinal!)) || []
-    list.push(n.key)
-    tableNodeKeys.set(sourceTableId(n.entity, n.tableKey, n.ordinal!), list)
-  }
-  const presetTables = new Map<string, boolean>()
-  for (const m of wb.data.value?.table_mappings || []) {
-    if (m.match_type !== 'unmatched') continue
-    // data 里的旧预设条目若已被当前草稿的真实对应取代，不再标未匹配
-    if (mappedTables.has(sourceTableId(m.entity_node_key, m.source_table_key, m.source_table_ordinal))) continue
-    presetTables.set(sourceTableId(m.entity_node_key, m.source_table_key, m.source_table_ordinal), true)
-  }
-  for (const [key] of presetTables) {
-    if (mappedTables.has(key)) continue  // 草稿里已对应，不标未匹配
-    for (const nodeKey of tableNodeKeys.get(key) || []) {
-      out.set(nodeKey, { text: '未匹配', tone: 'pending' })
+    if (n.kind !== 'table') continue
+    const ref = sourceTableId(n.entity!, n.tableKey!, n.ordinal!)
+    const preset = presets.get(JSON.stringify([ref, n.noteSection || ''])) || presets.get(JSON.stringify([ref, '']))
+    const existing = out.get(n.key)
+    const conflict = n.reason || (preset?.candidate_target_ids || []).some((sid) =>
+      !stateTables.value.some((m) => m.entity_node_key === n.entity && m.consol_section_id === sid))
+    if (conflict) {
+      out.set(n.key, { text: `${existing ? `${existing.text} · ` : ''}待复核`, tone: 'review', reason: n.reason || preset?.reason })
+    } else if (!existing) {
+      out.set(n.key, { text: '未匹配', tone: 'pending' })
     }
   }
   return out
 })
+
+const unmatchedCount = computed(() => [...sourceBadges.value.values()].filter((b) => b.text === '未匹配').length)
+const reviewCount = computed(() => stateTables.value.filter((t) => !t.auto).length
+  + nodes.source.value.filter((n) => n.kind === 'table' && sourceBadges.value.get(n.key)?.text.endsWith('待复核')).length)
 
 const targetBadges = computed(() => {
   const out = new Map<string, NodeBadge>()
@@ -417,9 +516,11 @@ const targetBadges = computed(() => {
   // 档位徽标（固定/浮动/混合）+ 当前汇总范围摘要（spec consol-note-agg-rules-three-tiers R7.1）
   const KIND_LABEL: Record<string, string> = { fixed: '固定', floating: '浮动', mixed: '混合' }
   for (const t of wb.data.value?.targets || []) {
-    if (!t.agg_kind) continue
+    const kind = draftKinds.value.get(t.consol_section_id) || t.agg_kind
+    if (!kind) continue
     const key = targetTableId(t.consol_section_id)
-    const parts = [KIND_LABEL[t.agg_kind] || t.agg_kind]
+    const degraded = t.agg_kind_degraded && !draftKinds.value.has(t.consol_section_id)
+    const parts = [degraded ? `${KIND_LABEL[kind]}（来源未对上）` : KIND_LABEL[kind]]
     const opt = wb.aggOptions.value[t.consol_section_id]
     if (opt?.scope?.kind === 'direct') parts.push('直接下属')
     else if (opt?.scope?.kind === 'picked') parts.push(`已选 ${opt.scope.node_keys?.length || 0} 家`)
@@ -429,34 +530,110 @@ const targetBadges = computed(() => {
   return out
 })
 
+/** 「未对应」节点：左栏 = 未匹配的表 / 已对表但行未处理；右栏 = 没收到来源表的合并表 / 没收到来源行的模板行。 */
+const pendingKeys = computed<Record<Pane, Set<string>>>(() => {
+  const source = new Set([...sourceBadges.value].filter(([, b]) => b.tone === 'pending').map(([k]) => k))
+  const mappedTables = new Set(wb.state.value.tables.map((t) => targetTableId(t.consol_section_id)))
+  const mappedRows = new Set(wb.state.value.rows
+    .filter((r) => (r.mapping_action === 'map' || r.mapping_action === 'map_merge') && r.target_row_id)
+    .map((r) => targetRowId(r.consol_section_id, r.target_row_id!)))
+  const target = new Set(nodes.target.value.filter((n) => (n.kind === 'table' && !mappedTables.has(n.key))
+    || (n.kind === 'row' && !mappedRows.has(n.key))).map((n) => n.key))
+  return { source, target }
+})
+
+function nextPending(side: Pane) {
+  const pool = nodes[side].value
+  const key = nextKeyIn(pool, pendingKeys.value[side], cursor.value[side])
+  if (!key) return
+  const node = pool.find((n) => n.key === key)!
+  // 展开祖先，确保跳到的节点可见
+  expanded.value = { ...expanded.value, [side]: new Set([...expanded.value[side], ...node.ancestors]) }
+  active.value = side
+  cursor.value = { ...cursor.value, [side]: key }
+  void nextTick(() => document.querySelector(`[data-wb-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center' }))
+}
+
 async function onExport(kind: 'blank' | 'prefilled') {
+  if (!wb.data.value || wb.loading.value) return
   if (kind === 'prefilled' && wb.dirty.value) {
-    ElMessage.info('半成品按已保存的对应导出；当前未保存的改动请先「保存草稿」或「确认映射」')
+    ElMessage.info('请先保存草稿，再导出当前编制的半成品')
+    return
   }
   try {
-    await exportWorkbench(props.projectId, wb.scope(), kind)
+    await exportWorkbench(props.projectId, wb.scope(), kind, wb.templateId.value)
   } catch (err) {
     ElMessage.error(errorMessage(err, '导出失败'))
   }
 }
 
+const importContext = () => JSON.stringify([
+  props.projectId, props.year, props.sectionId, props.consolParent, props.nodeKey, wb.templateId.value,
+])
+const importBlockedReason = computed(() => {
+  const preview = importPreview.value
+  if (!preview) return ''
+  if (props.readonly) return '当前没有编辑权限'
+  if (!props.visible || preview.context !== importContext() || preview.loaded !== wb.data.value) {
+    return '工作台范围或模板已变化，请重新导入预览'
+  }
+  if (preview.result.draft_version !== wb.draftVersion.value) return '已保存草稿发生变化，请刷新工作台后重新导入'
+  if (wb.loading.value || wb.saving.value) return '请等待工作台操作完成'
+  return importFailure.value
+})
+
 async function onImportFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (!file || props.readonly || !wb.data.value || wb.loading.value || !props.visible) return
+  const request = ++importRequest
+  const context = importContext()
+  const loaded = wb.data.value
+  importPreview.value = null
+  importFailure.value = ''
   try {
-    importResult.value = await importWorkbench(props.projectId, wb.scope(), file)
+    const result = await importWorkbench(props.projectId, wb.scope(), file, wb.templateId.value)
+    if (request === importRequest && props.visible && context === importContext() && loaded === wb.data.value) {
+      importPreview.value = { result, file, context, loaded }
+    }
   } catch (err) {
-    ElMessage.error(errorMessage(err, '导入失败'))
+    if (request === importRequest && props.visible && context === importContext()) {
+      ElMessage.error(errorMessage(err, '导入失败'))
+    }
   }
 }
 
-function onAdoptImport() {
-  if (!importResult.value) return
-  wb.adoptImport({ table_mappings: importResult.value.table_mappings, row_mappings: importResult.value.row_mappings })
-  importResult.value = null
-  ElMessage.success('导入的对应已放进草稿，确认无误后点「确认映射」生效')
+async function onAdoptImport() {
+  const preview = importPreview.value
+  if (!preview || preview.result.invalid.length || importBlockedReason.value || checkingImport.value) return
+  checkingImport.value = true
+  try {
+    const empty = !preview.result.table_mappings.length
+    if (empty || wb.dirty.value) {
+      const text = empty ? '文件没有表对应，采用后会清空工作台草稿。' : '采用文件会替换当前未保存的对应。'
+      const ok = await ElMessageBox.confirm(text, '采用导入结果',
+        { type: 'warning', confirmButtonText: '采用', cancelButtonText: '取消' }).then(() => true, () => false)
+      if (!ok || importPreview.value !== preview || importBlockedReason.value) return
+    }
+    const current = await importWorkbench(props.projectId, wb.scope(), preview.file, wb.templateId.value)
+    if (importPreview.value !== preview || importBlockedReason.value) return
+    if (current.draft_version !== preview.result.draft_version) {
+      importFailure.value = '已保存草稿发生变化，请刷新工作台后重新导入'
+      return
+    }
+    if (current.invalid.length || current.preview_revision !== preview.result.preview_revision) {
+      importFailure.value = '来源、目标模板或已有对应已变化，请重新导入预览'
+      return
+    }
+    wb.adoptImport({ table_mappings: current.table_mappings, row_mappings: current.row_mappings })
+    importPreview.value = null
+    ElMessage.success('导入的对应已放进草稿，可保存草稿后继续编制')
+  } catch (err) {
+    if (importPreview.value === preview) importFailure.value = errorMessage(err, '复核失败，请重新导入预览')
+  } finally {
+    checkingImport.value = false
+  }
 }
 
 async function onPickTemplate(id: string) {
@@ -470,18 +647,60 @@ async function onPickTemplate(id: string) {
   ElMessage.success('已按模板生成预设，请核对后确认')
 }
 
+function checkAggOptions(): string | undefined {
+  const data = wb.data.value
+  if (!data) return '工作台尚未加载'
+  if (data.scope_valid === false) return '当前节点已不在企业树中，请重新选择'
+  const sections = new Set(wb.state.value.tables.map((t) => t.consol_section_id))
+  const treeKeys = new Map<string, string[]>()
+  function index(node: AggTreeNode): string[] {
+    const leaves = node.children?.length ? node.children.flatMap(index) : [node.node_key]
+    treeKeys.set(node.node_key, leaves)
+    return leaves
+  }
+  entityTreeNodes.value.forEach(index)
+  for (const sid of sections) {
+    const title = data.targets.find((t) => t.consol_section_id === sid)?.title || sid
+    const option = wb.aggOptions.value[sid]
+    const conflicts = data.agg_option_conflicts?.[sid]
+    if (!option && conflicts?.length) return `表「${title}」的已确认汇总设置不一致：${conflicts.join('、')}，请重新设置`
+    if (option?.scope?.kind === 'picked') {
+      const keys = option.scope.node_keys || []
+      if (!keys.length) return `表「${title}」请至少勾选一个企业节点`
+      if (consolTree.value === null) return `表「${title}」暂无法核对企业树，请重新打开工作台`
+      const unknown = keys.filter((key) => !treeKeys.has(key))
+      if (unknown.length) return `表「${title}」勾选的企业节点已失效：${unknown.join('、')}`
+      const picked = new Set(keys.flatMap((key) => treeKeys.get(key) || []))
+      if (!data.entities.some((e) => picked.has(e.node_key))) return `表「${title}」的汇总范围与当前节点没有交集`
+    }
+  }
+}
+
 async function onConfirm(apply: boolean) {
   if (wb.pending.value > 0) {
-    ElMessage.warning(`还有 ${wb.pending.value} 行未处理（映射或忽略），处理完再确认`)
+    ElMessage.warning(`还有 ${wb.pending.value} 行未处理，请选择固定映射、浮动保留或忽略`)
     return
   }
   if (!wb.state.value.tables.length) { ElMessage.warning('还没有任何表对应'); return }
+  const rangeError = checkAggOptions()
+  if (rangeError) { ElMessage.warning(rangeError); return }
   const res = await wb.confirm(apply)
   if (!res) return
-  const failed = (res.applied || []).filter((a) => Boolean(a.code))   // 汇总失败的表带错误码
+  const entries = res.applied || []
+  const failed = entries.filter((a) => Boolean(a.code))   // 汇总失败的表带错误码
   ElMessage[failed.length ? 'warning' : 'success'](
     `已确认 ${res.table_mapping_count} 条表对应、${res.bound_count} 家企业的行对应`
-    + (apply ? `；汇总 ${(res.applied || []).length - failed.length} 张表成功${failed.length ? `，${failed.length} 张失败：${failed[0].message}` : ''}` : ''))
+    + (apply ? `；汇总 ${entries.length - failed.length} 张表成功${failed.length ? `，${failed.length} 张失败：${failed[0].message}` : ''}` : ''))
+  // 三档汇总回报（R7.3）：逐表中文口径摘要（范围 N 家 / 平汇 X 行 / 归并 Y 组），多行通知展示
+  const lines = entries.map((a) => a.agg_report || a.message).filter(Boolean)
+  if (lines.length) {
+    ElNotification({
+      title: failed.length ? '汇总结果（部分失败）' : '汇总结果',
+      message: lines.map((t) => `<div>${t}</div>`).join(''),
+      type: failed.length ? 'warning' : 'success',
+      duration: 0,
+    })
+  }
   emit('confirmed')
   await open()
 }

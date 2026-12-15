@@ -132,3 +132,40 @@ def test_build_payload_strips_entities_dedupes_and_uses_server_names():
     first = payload["row_mappings"][0]
     assert first["mapping_action"] == "map" and first["target_canonical_name"] == "1年以内"
     assert payload["row_mappings"][1]["ignore_reason"] == "模板规则：忽略"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", ["import", "export"])
+async def test_excel_endpoint_template_reference_uses_real_visibility(db, people, monkeypatch, endpoint):
+    from io import BytesIO
+    from uuid import UUID
+
+    from fastapi import HTTPException, UploadFile
+    from app.routers.consol_note_mapping_workbench import api_export_workbench, api_import_workbench
+    from app.services import consol_note_workbench_service
+    from app.services.consol_note_workbench_excel import build_workbook
+
+    tid = UUID((await _create(db, people, "team"))["id"])
+    seen = []
+
+    async def load(*args, **kwargs):
+        seen.append((kwargs["project_id"], kwargs["template_payload"]))
+        return {"template_type": "soe", "consol_parent": "应收账款", "targets": [], "entities": []}
+
+    monkeypatch.setattr(consol_note_workbench_service, "load_workbench", load)
+    project = people["p_next"].id
+    data = {"project_id": str(project), "year": 2026, "consol_parent": "应收账款", "template_type": "soe"}
+
+    async def call(who):
+        kwargs = dict(project_id=project, year=2026, consol_parent="应收账款", node_key=None,
+                      template_id=tid, db=db, user=people[who])
+        if endpoint == "export":
+            return await api_export_workbench(kind="blank", **kwargs)
+        file = UploadFile(file=BytesIO(build_workbook(data, kind="blank")), filename="test.xlsx")
+        return await api_import_workbench(file=file, **kwargs)
+
+    with pytest.raises(HTTPException) as err:
+        await call("outsider")
+    assert err.value.status_code == 404 and not seen
+    await call("member")
+    assert seen == [(project, PAYLOAD)]

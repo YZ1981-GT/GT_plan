@@ -544,9 +544,6 @@ async def preview_detail_refresh(
     # 5.5 标记可自动确认的建议（下推行 / 精确 / 别名 / 通用别名 / 历史，且有目标行）；其余都要人工看一眼
     for s in suggestions:
         s["auto_confirmable"] = is_auto_confirmable(s)
-    auto_confirmable_count = sum(1 for s in suggestions if s["auto_confirmable"])
-    needs_review_count = len(suggestions) - auto_confirmable_count
-
     # 6. 为每组标注映射状态
     for group in groups:
         group_hash = group["hash"]
@@ -564,6 +561,22 @@ async def preview_detail_refresh(
                 ),
                 None,
             )
+        if existing_rule is not None and str(existing_rule.template_version_id) == str(template_version_id):
+            # 旧单表弹窗也必须回显已确认的浮动决定，否则重新确认会把浮动改回固定。
+            from app.services.consol_note_mapping_rule_service import _matching_source_indexes
+            group_rows = group["source_rows"]
+            by_index = {i for m in existing_rule.mappings if m.get("mapping_action") == "float"
+                        for i in _matching_source_indexes(m, group_rows)}
+            for suggestion in suggestions:
+                if suggestion.get("source_structure_hash") != group_hash:
+                    continue
+                indexes = _matching_source_indexes(suggestion, group_rows)
+                if indexes and all(i in by_index for i in indexes):
+                    suggestion.update(mapping_action="float", suggested_target=None, confidence=1.0,
+                                      match_type="history", auto_confirmable=True)
+                elif by_index.intersection(indexes):
+                    # 混有同名固定行时让旧弹窗停在复核，避免覆盖部分浮动决定。
+                    suggestion.update(suggested_target=None, auto_confirmable=False)
         group["has_rule"] = existing_rule is not None
         group["rule_id"] = str(existing_rule.id) if existing_rule else None
         # 所有企业都绑定到该规则且非 stale，才算整组已确认。
@@ -578,6 +591,9 @@ async def preview_detail_refresh(
                 for entity in group["entities"]
             )
         )
+
+    auto_confirmable_count = sum(1 for s in suggestions if s["auto_confirmable"])
+    needs_review_count = len(suggestions) - auto_confirmable_count
 
     # 7. 生成 preview_token
     token_data = {

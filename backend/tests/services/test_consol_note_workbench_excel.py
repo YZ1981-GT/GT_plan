@@ -56,13 +56,17 @@ def test_blank_export_structure_and_dropdowns():
     assert wb.sheetnames == ["说明", SHEET_LISTS, SHEET_TABLES, SHEET_ROWS]
     assert wb[SHEET_LISTS].sheet_state == "hidden"
     ws = wb[SHEET_TABLES]
-    assert [c.value for c in ws[1]] == TABLE_HEADERS
+    assert [c.value for c in ws[1]][:-1] == TABLE_HEADERS
+    assert ws[1][-1].value == "来源表结构标识" and ws.column_dimensions["I"].hidden
     assert ws.max_row == 3, "两张来源表各一行；读不到来源的企业不出现"
     assert all(row[6] in (None, "") for row in ws.iter_rows(min_row=2, values_only=True)), "空模板不带目标"
     assert ws.column_dimensions["A"].hidden and ws.column_dimensions["F"].hidden
     rows = wb[SHEET_ROWS]
-    assert [c.value for c in rows[1]] == ROW_HEADERS and rows.max_row == 5
-    assert len(rows.data_validations.dataValidation) == 3
+    assert [c.value for c in rows[1]][:-1] == ROW_HEADERS and rows.max_row == 5
+    validators = {str(v.sqref).split("2:")[0]: v.formula1 for v in rows.data_validations.dataValidation}
+    assert validators == {"J": "WbTargets", "K": "WbActions",
+                          "L": 'INDIRECT(IFERROR(INDEX(WbTargetRanges,MATCH($J2,WbTargets,0)),"WbEmpty"))'}
+    assert wb.defined_names["WbTargetRows_1"].attr_text == "'选项清单'!$B$1:$B$3"
     assert "期末" not in str([c.value for c in rows[1]]), "不含金额列"
 
 
@@ -131,3 +135,110 @@ def test_import_format_errors():
     wb.save(buf)
     with pytest.raises(ImportFormatError, match="行对应"):
         parse_workbook(_data(), buf.getvalue())
+
+
+def test_float_action_roundtrip_and_legacy_fixed_action():
+    data = _data()
+    rows = [{**r, "mapping_action": "float", "target_row_id": None} if r["source_label"] == "现金" else r
+            for r in data["row_mappings"]]
+    data["draft"] = {"payload": {"row_mappings": rows}}
+    content = build_workbook(data, kind="prefilled")
+    assert _wb(content)[SHEET_ROWS]["K2"].value == "浮动保留"
+    content = _edit(content, SHEET_ROWS, 3, "处理方式", "映射")
+    parsed = parse_workbook(data, content)
+    assert not parsed["invalid"]
+    assert parsed["diff"]["rows"] == {"added": 0, "changed": 0, "removed": 0}
+    assert parsed["row_mappings"][0]["mapping_action"] == "float"
+    assert parsed["row_mappings"][0]["target_row_id"] is None
+    invalid = parse_workbook(data, _edit(content, SHEET_ROWS, 2, "目标行", "五-1-1｜1. 库存现金"))["invalid"]
+    assert [(i["row"], i["reason"]) for i in invalid] == [(2, "浮动保留只适用于明细行，且不能填写目标行")]
+
+
+def test_blank_compile_from_scratch_without_replacing_presets():
+    data = _data()
+    content = build_workbook(data, kind="blank")
+    content = _edit(content, SHEET_TABLES, 2, "合并表", "五-1-1｜货币资金")
+    content = _edit(content, SHEET_ROWS, 2, "合并表", "五-1-1｜货币资金")
+    content = _edit(content, SHEET_ROWS, 2, "处理方式", "固定映射")
+    content = _edit(content, SHEET_ROWS, 2, "目标行", "五-1-1｜1. 库存现金")
+    result = parse_workbook(data, content)
+    assert not result["invalid"]
+    assert [r["target_row_id"] for r in result["row_mappings"]] == ["t1"]
+    assert "2 行未处理" in result["warnings"][0]["reason"]
+    assert len(data["row_mappings"]) == 3
+
+
+def test_saved_empty_arrays_override_presets_and_half_finished_detects_saved_changes():
+    data = _data()
+    content = build_workbook(data, kind="prefilled")
+    empty = parse_workbook(data, build_workbook(data, kind="blank"))
+    assert empty["table_mappings"] == empty["row_mappings"] == empty["invalid"] == []
+    assert empty["diff"]["tables"]["removed"] == 1 and empty["diff"]["rows"]["removed"] == 3
+    data["draft"] = {"payload": {"table_mappings": [], "row_mappings": []}, "version": 2}
+    with pytest.raises(ImportFormatError, match="已保存的对应发生变化"):
+        parse_workbook(data, content)
+    result = parse_workbook(data, build_workbook(data, kind="prefilled"))
+    assert result["table_mappings"] == result["row_mappings"] == result["invalid"] == []
+    assert result["diff"] == {key: {"added": 0, "changed": 0, "removed": 0} for key in ("tables", "rows")}
+
+
+@pytest.mark.parametrize("key,value", [("project_id", "Q"), ("year", 2026), ("node_key", "B"),
+                                       ("consol_parent", "应收票据")])
+def test_current_workbook_cannot_cross_scope(key, value):
+    data = {**_data(), "project_id": "P", "year": 2025, "node_key": "A"}
+    content = build_workbook(data, kind="blank")
+    with pytest.raises(ImportFormatError, match="企业范围或科目"):
+        parse_workbook({**data, key: value}, content)
+
+
+def test_same_visible_target_changed_version_is_rejected():
+    data = _data()
+    content = build_workbook(data, kind="prefilled")
+    data["targets"][0]["template_version_id"] = "new-version"
+    with pytest.raises(ImportFormatError, match="模板版本已变化"):
+        parse_workbook(data, content)
+
+
+def _legacy(content):
+    book = _wb(content)
+    book["说明"].delete_cols(2, 4)
+    for sheet in (SHEET_TABLES, SHEET_ROWS):
+        book[sheet].delete_cols(book[sheet].max_column)
+    result = BytesIO()
+    book.save(result)
+    return result.getvalue()
+
+
+def test_legacy_works_but_refuses_ambiguous_source_at_original_excel_row():
+    data = _data()
+    content = _legacy(build_workbook(data, kind="prefilled"))
+    assert not parse_workbook(data, content)["invalid"]
+    with pytest.raises(ImportFormatError, match="企业节点已失效"):
+        parse_workbook({**data, "scope_valid": False}, content)
+    section = data["entities"][0]["sections"][0]
+    data["entities"][0]["sections"].append({**section, "note_section": "八、2"})
+    result = parse_workbook(data, content)
+    assert result["table_mappings"] == result["row_mappings"] == []
+    assert [(i["sheet"], i["row"]) for i in result["invalid"]] == [(SHEET_TABLES, 2), *[(SHEET_ROWS, i) for i in (2, 3, 4)]]
+    assert all("同名同序号" in i["reason"] for i in result["invalid"])
+
+
+def test_replaced_source_with_same_table_key_is_not_silently_used():
+    data = _data()
+    content = build_workbook(data, kind="prefilled")
+    table = data["entities"][0]["sections"][0]["tables"][0]
+    table["headers"] = ["项目", "本期", "上期"]
+    result = parse_workbook(data, content)
+    assert result["table_mappings"] == []
+    assert "结构已变化" in result["invalid"][0]["reason"]
+
+
+def test_preview_revision_tracks_confirmed_changes_even_with_saved_draft():
+    data = _data()
+    data["draft"] = {"payload": {"table_mappings": [], "row_mappings": []}, "version": 7}
+    content = build_workbook(data, kind="blank")
+    original = parse_workbook(data, content)
+    data["confirmed_table_mappings"] = [next(m for m in data["table_mappings"] if m["consol_section_id"])]
+    current = parse_workbook(data, content)
+    assert original["draft_version"] == current["draft_version"] == 7
+    assert original["preview_revision"] != current["preview_revision"]

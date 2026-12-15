@@ -16,7 +16,7 @@ export interface MappingSuggestionLike {
 
 /** 弹窗行状态：可自动确认的为「就绪」（有目标行，或后端建议忽略的模板没有的合计 / 小计行），其余「待确认」。 */
 export function suggestionStatus(s: MappingSuggestionLike): 'ready' | 'pending' {
-  return s.auto_confirmable === true && (!!s.suggested_target?.target_row_id || s.mapping_action === 'ignore')
+  return s.auto_confirmable === true && (!!s.suggested_target?.target_row_id || s.mapping_action === 'ignore' || s.mapping_action === 'float')
     ? 'ready' : 'pending'
 }
 

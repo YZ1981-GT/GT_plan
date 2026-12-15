@@ -129,6 +129,13 @@ export function ignoreRows(state: DraftState, refs: SourceRowRef[], sid: string,
   return upsertRows(state, refs, sid, { mapping_action: 'ignore', target_row_id: null, ignore_reason: reason })
 }
 
+export function floatRows(state: DraftState, refs: SourceRowRef[], sid: string): DraftState {
+  if (refs.some((r) => ['header', 'total', 'subtotal'].includes(r.row_type))) {
+    throw new CrossTableError('标题、合计和小计不能作为浮动明细')
+  }
+  return upsertRows(state, refs, sid, { mapping_action: 'float', target_row_id: null })
+}
+
 export function clearRows(state: DraftState, refs: SourceRowRef[], sid: string): DraftState {
   return upsertRows(state, refs, sid, { mapping_action: null, target_row_id: null })
 }
@@ -153,7 +160,8 @@ export function pendingRowCount(data: WorkbenchData, state: DraftState): number 
     for (const row of table.rows) {
       const ref = { entity: tm.entity_node_key, tableKey: tm.source_table_key, ordinal: tm.source_table_ordinal, ...row }
       const m = state.rows.find((r) => sameRow(r, ref, tm.consol_section_id))
-      if (!m?.mapping_action) pending += 1
+      if (!m?.mapping_action || ((m.mapping_action === 'map' || m.mapping_action === 'map_merge')
+        && !target.template_rows.some((r) => r.target_row_id === m.target_row_id))) pending += 1
     }
   }
   return pending
@@ -189,7 +197,8 @@ export function buildLinks(state: DraftState): WbLink[] {
     const fromTable = sourceTableId(r.entity_node_key, r.source_table_key, r.source_table_ordinal)
     const from = sourceRowId(rowMappingRef(r))
     const toTable = targetTableId(r.consol_section_id)
-    const to = r.mapping_action === 'ignore' || !r.target_row_id ? null : targetRowId(r.consol_section_id, r.target_row_id)
+    const to = r.mapping_action === 'float' ? toTable
+      : r.mapping_action === 'ignore' || !r.target_row_id ? null : targetRowId(r.consol_section_id, r.target_row_id)
     links.push({ id: `r${SEP}${from}${SEP}${r.consol_section_id}`, kind: 'row', from, to, fromTable, toTable,
       status: r.mapping_action === 'ignore' ? 'ignored' : r.auto ? 'confirmed' : 'review', matchType: r.match_type })
   }

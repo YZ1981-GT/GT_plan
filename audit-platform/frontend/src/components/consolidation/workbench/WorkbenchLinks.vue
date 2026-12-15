@@ -23,6 +23,8 @@ const props = defineProps<{
   sourceBody: HTMLElement | null
   targetBody: HTMLElement | null
   matchLabel: (type: string) => string
+  ancestors: Map<string, string[]>
+  filtered: { side: 'source' | 'target'; tables: Set<string> } | null
 }>()
 
 interface DrawnPath { id: string; d: string; status: string; kind: string; paired: boolean; title: string }
@@ -32,8 +34,9 @@ let frame = 0
 
 function anchor(body: HTMLElement | null, key: string | null, fallback: string, base: DOMRect): { y: number; x: number; visible: boolean } | null {
   if (!body) return null
-  const el = (key ? body.querySelector<HTMLElement>(`[data-wb-key="${CSS.escape(key)}"]`) : null)
-    || body.querySelector<HTMLElement>(`[data-wb-key="${CSS.escape(fallback)}"]`)
+  const keys = [key, fallback, ...(props.ancestors.get(fallback) || []).slice().reverse()]
+  const el = keys.filter(Boolean).map((id) => body.querySelector<HTMLElement>(`[data-wb-key="${CSS.escape(id!)}"]`))
+    .find(Boolean)
   if (!el) return null
   const r = el.getBoundingClientRect()
   const box = body.getBoundingClientRect()
@@ -51,6 +54,8 @@ function draw() {
   size.value = { w: base.width, h: base.height }
   const out: DrawnPath[] = []
   for (const l of props.links) {
+    const filter = props.filtered
+    if (filter && !filter.tables.has(filter.side === 'source' ? l.fromTable : l.toTable)) continue
     const a = anchor(props.sourceBody, l.from, l.fromTable, base)
     const b = l.to ? anchor(props.targetBody, l.to, l.toTable, base) : null
     if (!a || (!a.visible && (!b || !b.visible))) continue

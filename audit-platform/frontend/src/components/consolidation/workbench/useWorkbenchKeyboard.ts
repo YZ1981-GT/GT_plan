@@ -42,6 +42,7 @@ function move(ctx: KeyboardContext, delta: number) {
 export function handleWorkbenchKey(ev: KeyboardEvent, ctx: KeyboardContext): boolean {
   if (isTyping(ev.target)) return false
   const key = ev.key
+  if ((key === ' ' || key === 'Enter') && (ev.target as HTMLElement | null)?.closest?.('button')) return false
   const cursor = ctx.cursor[ctx.active]
   const node = ctx.visible[ctx.active].find((n) => n.key === cursor)
   if ((ev.ctrlKey || ev.metaKey) && key.toLowerCase() === 'z') { ctx.undo(); return true }
@@ -62,8 +63,8 @@ export function handleWorkbenchKey(ev: KeyboardEvent, ctx: KeyboardContext): boo
       ctx.setActive(ctx.active === 'source' ? 'target' : 'source')
       return true
     case ' ':
-      if (node?.selectable) {
-        if (ctx.active === 'source') ctx.select(node.key)
+      if (node?.selectable || node?.kind === 'heading' || node?.kind === 'subject') {
+        if (ctx.active === 'source' && node.selectable) ctx.select(node.key)
         ctx.locate(ctx.active, node.key)
       }
       return true

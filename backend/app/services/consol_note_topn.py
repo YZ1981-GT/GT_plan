@@ -312,6 +312,7 @@ def write_topn(record: Any, *, headers: Sequence[Any], result: TopNResult, limit
         "denominator_source": denominator_note, "reasons": result.reasons,
     }
     data.update(data_updates or {})
+    data.pop('_source_trace', None)
     record.data = data
     from app.services.consol_note_stale_state import clear_stale
 

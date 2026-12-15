@@ -6,7 +6,9 @@
 """
 from __future__ import annotations
 
+from hashlib import sha256
 from io import BytesIO
+from json import dumps
 from typing import Any
 
 __all__ = ["MATCH_LABELS", "build_workbook", "parse_workbook", "ImportFormatError"]
@@ -15,8 +17,11 @@ SHEET_INFO, SHEET_TABLES, SHEET_ROWS, SHEET_LISTS = "说明", "表对应", "行�
 TABLE_HEADERS = ["企业节点", "企业名称", "单体章节", "单体表名", "同名第几张", "表名键", "合并表", "匹配方式"]
 ROW_HEADERS = ["企业节点", "企业名称", "单体表名", "表名键", "同名第几张", "分组键", "所在分组", "组内序号", "行名",
                "合并表", "处理方式", "目标行", "忽略原因", "匹配方式", "置信度"]
-_HIDDEN = {"企业节点", "表名键", "分组键"}
-ACTION_LABELS = {"map": "映射", "map_merge": "映射", "ignore": "忽略"}
+_SOURCE_MARK = "来源表结构标识"
+_HIDDEN = {"企业节点", "表名键", "分组键", _SOURCE_MARK}
+_CONTEXT_MARK = "工作台校验信息 v1"
+ACTION_LABELS = {"map": "固定映射", "map_merge": "固定映射", "float": "浮动保留", "ignore": "忽略"}
+_ACTIONS = {"映射": "map", "固定映射": "map", "浮动保留": "float", "忽略": "ignore"}
 MATCH_LABELS = {
     "confirmed": "已确认", "template": "规则模板", "static_map": "章节映射", "name_exact": "表名相同",
     "title_path": "标题相近", "title_similar": "标题相似", "manual": "手工",
@@ -29,8 +34,8 @@ _INFO_LINES = [
     "合并附注明细对应规则模板",
     "1.「表对应」：每行是一家企业单体附注里的一张表，在「合并表」列下拉选它对应的合并附注表；留空 = 不对应。",
     "   一张单体表要对应多张合并表时，复制该行再选另一张合并表。同一企业的一张合并表只能对应一张单体表。",
-    "2.「行对应」：每行是单体表里的一行，「合并表」须与该表在「表对应」里选的一致；「处理方式」选映射或忽略，",
-    "   映射时在「目标行」下拉选合并表的行（选项以合并表编号开头，请选同一张表的行），忽略时可写忽略原因。",
+    "2.「行对应」：每行是单体表里的一行，「合并表」须与该表在「表对应」里选的一致；「处理方式」选固定映射、浮动保留或忽略。",
+    "   固定映射须选本合并表的目标行；浮动保留不填目标行；忽略时可写忽略原因。",
     "   多行映射到同一目标行时自动按合并映射累加。",
     "3. 灰色隐藏列（企业节点 / 表名键 / 分组键）用于定位，请勿修改或删除。",
     "4. 导入后先显示差异预览，确认后才放进工作台草稿；在工作台点「确认映射」才真正生效。",
@@ -48,10 +53,6 @@ def target_option(target: dict[str, Any]) -> str:
 def row_option(target: dict[str, Any], index: int, row: dict[str, Any]) -> str:
     group = f"（{row['group_label']}）" if row.get("group_label") else ""
     return f"{target['consol_section_id']}{_SEP}{index + 1}. {row.get('canonical_name', '')}{group}"
-
-
-def _sid_of(option: Any) -> str:
-    return str(option or "").split(_SEP, 1)[0].strip()
 
 
 def _source_tables(data: dict[str, Any]):
@@ -89,11 +90,97 @@ def _validation(ws: Any, column: str, formula: str, last_row: int) -> None:
     dv.add(f"{column}2:{column}{max(last_row, 2)}")
 
 
+def _mapping_baseline(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    draft = (data.get("draft") or {}).get("payload") or {}
+    value = draft.get(key)
+    return value if isinstance(value, list) else (data.get(key) or [])
+
+
+def _digest(value: Any) -> str:
+    return sha256(dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _table_ref(entity, table):
+    return entity["node_key"], table["table_key"], int(table["ordinal"])
+
+
+def _source_mark(entity, section, table):
+    return _digest([entity.get("project_id"), section.get("note_section"), table.get("name"),
+                    table.get("heading_path"), table.get("headers"), table.get("column_paths")])
+
+
+def _scope(data):
+    return [data.get(k) for k in ("project_id", "year", "node_key", "consol_parent")]
+
+
+def _template_mark(data):
+    targets = [[t["consol_section_id"], t.get("template_version_id"), t.get("headers"), t.get("template_rows")]
+               for t in data.get("targets") or []]
+    return _digest([data.get("template_type"), sorted(targets, key=lambda t: t[0])])
+
+
+def _table_key(mapping):
+    return mapping["entity_node_key"], mapping["consol_section_id"]
+
+
+def _table_value(mapping):
+    return mapping["source_table_key"], int(mapping["source_table_ordinal"])
+
+
+def _row_key(row):
+    return (*_table_key(row), *_table_value(row), row["source_label"], row["source_group"],
+            int(row["source_group_occurrence"]))
+
+
+def _row_value(row):
+    action = row["mapping_action"]
+    return (_ACTIONS.get(ACTION_LABELS.get(action)) or action, row.get("target_row_id") or None,
+            (row.get("ignore_reason") or "导入：忽略") if action == "ignore" else None)
+
+
+def _baseline(data):
+    return ([m for m in _mapping_baseline(data, "table_mappings") if m.get("match_type") != "unmatched"],
+            [r for r in _mapping_baseline(data, "row_mappings") if r.get("mapping_action")])
+
+
+def _baseline_mark(data):
+    tables, rows = _baseline(data)
+    confirmed = sorted([_table_key(m), _table_value(m), m.get("source_note_section") or ""]
+                       for m in data.get("confirmed_table_mappings", []))
+    return _digest([
+        confirmed,
+        sorted(dumps(r, ensure_ascii=False) for r in data.get("confirmed_row_mappings", [])),
+        sorted([_table_key(m), _table_value(m), m.get("source_note_section") or ""] for m in tables),
+        sorted(([_row_key(r), _row_value(r)] for r in rows), key=lambda r: dumps(r, ensure_ascii=False)),
+    ])
+
+
+def _check_scope(data):
+    if data.get("scope_valid") is False:
+        raise ImportFormatError("所选企业节点已失效，请重新选择工作台范围")
+
+
+def _check_workbook_context(data, wb):
+    if SHEET_INFO not in wb.sheetnames:
+        return
+    info = wb[SHEET_INFO]
+    if info["B1"].value != _CONTEXT_MARK:
+        return  # 旧模板没有版本字段，仍逐行按当前身份校验
+    if info["C1"].value != dumps(_scope(data), ensure_ascii=False):
+        raise ImportFormatError("工作簿所属项目、年度、企业范围或科目已变化，请重新导出模板")
+    if info["D1"].value != _template_mark(data):
+        raise ImportFormatError("合并表或目标行模板版本已变化，请重新导出模板")
+    if info["E1"].value and info["E1"].value != _baseline_mark(data):
+        raise ImportFormatError("导出后已保存的对应发生变化，请重新导出半成品并核对")
+
+
 def build_workbook(data: dict[str, Any], *, kind: str) -> bytes:
     """``kind="blank"`` 只有来源与选项；``"prefilled"`` 另带当前表对应 / 行对应（含预设）与匹配方式、置信度。"""
     from openpyxl import Workbook
     from openpyxl.utils import get_column_letter
+    from openpyxl.workbook.defined_name import DefinedName
 
+    _check_scope(data)
     prefilled = kind == "prefilled"
     targets = {t["consol_section_id"]: t for t in data.get("targets") or []}
     wb = Workbook()
@@ -103,38 +190,66 @@ def build_workbook(data: dict[str, Any], *, kind: str) -> bytes:
                  f"类型：{'半成品（含当前对应与预设）' if prefilled else '空模板'}"]:
         info.append([line])
     info.column_dimensions["A"].width = 110
+    if data.get("project_id") is not None:
+        info.append([f"项目：{data['project_id']} · 年度：{data['year']} · 范围：{data.get('node_key') or '整棵企业树'}"])
+    for col, value in enumerate((_CONTEXT_MARK, dumps(_scope(data), ensure_ascii=False), _template_mark(data),
+                                 _baseline_mark(data) if prefilled else None), start=2):
+        info.cell(1, col, value)
+        info.column_dimensions[get_column_letter(col)].hidden = True
 
     lists = wb.create_sheet(SHEET_LISTS)
     target_opts = [target_option(t) for t in targets.values()]
-    row_opts = [row_option(t, i, r) for t in targets.values() for i, r in enumerate(t.get("template_rows") or [])]
-    for i, value in enumerate(target_opts, start=1):
-        lists.cell(row=i, column=1, value=value)
-    for i, value in enumerate(row_opts, start=1):
-        lists.cell(row=i, column=2, value=value)
-    lists.cell(row=1, column=3, value="映射")
-    lists.cell(row=2, column=3, value="忽略")
+
+    def named_range(name, column, first, last):
+        wb.defined_names.add(DefinedName(name, attr_text=f"'{SHEET_LISTS}'!${column}${first}:${column}${last}"))
+
+    named_range("WbEmpty", "E", 1, 1)
+    row_start = 1
+    for i, target in enumerate(targets.values(), start=1):
+        lists.cell(row=i, column=1, value=target_option(target))
+        template_rows = target.get("template_rows") or []
+        name = f"WbTargetRows_{i}" if template_rows else "WbEmpty"
+        lists.cell(row=i, column=4, value=name)
+        if template_rows:
+            for index, row in enumerate(template_rows):
+                lists.cell(row=row_start + index, column=2, value=row_option(target, index, row))
+            named_range(name, "B", row_start, row_start + len(template_rows) - 1)
+            row_start += len(template_rows)
+    named_range("WbTargets", "A", 1, max(len(target_opts), 1))
+    named_range("WbTargetRanges", "D", 1, max(len(target_opts), 1))
+    named_range("WbActions", "C", 1, 3)
+    for i, label in enumerate(("固定映射", "浮动保留", "忽略"), start=1):
+        lists.cell(row=i, column=3, value=label)
     lists.sheet_state = "hidden"
 
-    mapped = {}
-    for m in (data.get("table_mappings") or []) if prefilled else []:
-        if m.get("match_type") == "unmatched":
-            continue  # 未匹配条目没有目标，不导出（逐表匹配不遗漏由前端标签承载）
-        mapped.setdefault((m["entity_node_key"], m["source_table_key"], int(m["source_table_ordinal"])), []).append(m)
-    decisions = {}
-    for r in (data.get("row_mappings") or []) if prefilled else []:
-        decisions[(r["entity_node_key"], r["consol_section_id"], r["source_table_key"], int(r["source_table_ordinal"]),
-                   r["source_label"], r["source_group"], int(r["source_group_occurrence"]))] = r
+    sources, duplicates = _source_index(data)
+    mapped: dict[tuple, list[dict[str, Any]]] = {}
+    decisions: dict[tuple, dict[str, Any]] = {}
+    if prefilled:
+        saved_tables, saved_rows = _baseline(data)
+        for m in saved_tables:
+            ref = (m["entity_node_key"], *_table_value(m))
+            hit = sources.get(ref)
+            if hit is None or ref in duplicates or m["consol_section_id"] not in targets or (
+                m.get("source_note_section") and m["source_note_section"] != hit[1].get("note_section")
+            ):
+                info.append([f"需复核：{m['entity_node_key']} · {m['consol_section_id']} 的已保存表对应来源或目标已失效。"])
+            mapped.setdefault(ref, []).append(m)
+        decisions = {_row_key(r): r for r in saved_rows}
 
-    ws_t = _sheet(wb, SHEET_TABLES, TABLE_HEADERS)
-    ws_r = _sheet(wb, SHEET_ROWS, ROW_HEADERS)
+    ws_t = _sheet(wb, SHEET_TABLES, [*TABLE_HEADERS, _SOURCE_MARK])
+    ws_r = _sheet(wb, SHEET_ROWS, [*ROW_HEADERS, _SOURCE_MARK])
     for entity, section, table in _source_tables(data):
-        ref = (entity["node_key"], table["table_key"], int(table["ordinal"]))
-        base = [entity["node_key"], entity.get("company_name", ""), section.get("note_section", ""),
+        ref = _table_ref(entity, table)
+        mark = _source_mark(entity, section, table)
+        chapter = section.get("note_section", "")
+        base = [entity["node_key"], entity.get("company_name", ""), chapter,
                 table.get("name", ""), int(table["ordinal"]) + 1, table["table_key"]]
-        for m in mapped.get(ref) or [None]:
+        matching = [m for m in mapped.get(ref, []) if not m.get("source_note_section") or m["source_note_section"] == chapter]
+        for m in matching or [None]:
             target = targets.get(m["consol_section_id"]) if m else None
             ws_t.append([*base, target_option(target) if target else "",
-                         MATCH_LABELS.get(m["match_type"], m["match_type"]) if m else ""])
+                         MATCH_LABELS.get(m["match_type"], m["match_type"]) if m else "", mark])
             for row in table.get("rows") or []:
                 d = decisions.get((ref[0], m["consol_section_id"], ref[1], ref[2], row["label"], row["group"],
                                    int(row["group_occurrence"]))) if m else None
@@ -149,13 +264,16 @@ def build_workbook(data: dict[str, Any], *, kind: str) -> bytes:
                     (d or {}).get("ignore_reason", "") if d and d.get("mapping_action") == "ignore" else "",
                     MATCH_LABELS.get(d["match_type"], d["match_type"]) if d else "",
                     round(float(d.get("confidence") or 0), 3) if d else "",
+                    mark,
                 ])
     col = {name: get_column_letter(i) for i, name in enumerate(ROW_HEADERS, start=1)}
     tcol = get_column_letter(TABLE_HEADERS.index("合并表") + 1)
-    _validation(ws_t, tcol, f"='{SHEET_LISTS}'!$A$1:$A${max(len(target_opts), 1)}", ws_t.max_row + 200)
-    _validation(ws_r, col["合并表"], f"='{SHEET_LISTS}'!$A$1:$A${max(len(target_opts), 1)}", ws_r.max_row + 200)
-    _validation(ws_r, col["目标行"], f"='{SHEET_LISTS}'!$B$1:$B${max(len(row_opts), 1)}", ws_r.max_row + 200)
-    _validation(ws_r, col["处理方式"], f"='{SHEET_LISTS}'!$C$1:$C$2", ws_r.max_row + 200)
+    _validation(ws_t, tcol, "WbTargets", ws_t.max_row + 200)
+    _validation(ws_r, col["合并表"], "WbTargets", ws_r.max_row + 200)
+    _validation(ws_r, col["目标行"],
+                f'INDIRECT(IFERROR(INDEX(WbTargetRanges,MATCH(${col["合并表"]}2,WbTargets,0)),"WbEmpty"))',
+                ws_r.max_row + 200)
+    _validation(ws_r, col["处理方式"], "WbActions", ws_r.max_row + 200)
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -171,7 +289,7 @@ def _read_sheet(wb: Any, title: str, headers: list[str]) -> list[tuple[int, dict
     missing = [h for h in headers if h not in head]
     if missing:
         raise ImportFormatError(f"工作表「{title}」缺少列：{'、'.join(missing)}")
-    index = {h: head.index(h) for h in headers}
+    index = {h: head.index(h) for h in [*headers, _SOURCE_MARK] if h in head}
     out = []
     for number, values in enumerate(rows[1:], start=2):
         record = {h: (values[i] if i < len(values) else None) for h, i in index.items()}
@@ -180,10 +298,12 @@ def _read_sheet(wb: Any, title: str, headers: list[str]) -> list[tuple[int, dict
     return out
 
 
-def _int(value: Any, default: int = 0) -> int:
+def _integer(value: Any, default: int) -> int:
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        return default
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
@@ -191,18 +311,46 @@ def _text(value: Any) -> str:
     return "" if value is None else str(value).strip()
 
 
-def _parse_tables(records, data, targets, invalid):
-    tables = {(e["node_key"], t["table_key"], int(t["ordinal"])): (e, s, t) for e, s, t in _source_tables(data)}
+def _source_index(data):
+    tables = {}
+    duplicates = set()
+    for entity, section, table in _source_tables(data):
+        ref = _table_ref(entity, table)
+        if ref in tables:
+            duplicates.add(ref)
+        tables[ref] = (entity, section, table)
+    return tables, duplicates
+
+
+def _source_error(ref, rec, tables, duplicates):
+    if ref in duplicates:
+        return "同名同序号的来源跨章节重复，现有映射无法区分"
+    if ref not in tables:
+        return "找不到这张单体表（企业或表已变化，请重新导出模板）"
+    entity, section, table = tables[ref]
+    if ((_text(rec.get("单体章节")) and _text(rec["单体章节"]) != section.get("note_section"))
+            or (_text(rec.get(_SOURCE_MARK)) and _text(rec[_SOURCE_MARK]) != _source_mark(entity, section, table))
+            or (_text(rec.get("单体表名")) and _text(rec["单体表名"]) != table.get("name"))):
+        return "单体表章节、名称或结构已变化，请重新导出模板"
+    return None
+
+
+def _table_ordinal(rec):
+    return _integer(rec["同名第几张"], 0) - 1
+
+
+def _parse_tables(records, targets, invalid, tables, duplicates):
     option_to_sid = {target_option(t): sid for sid, t in targets.items()}
     out: dict[tuple[str, str], dict[str, Any]] = {}
     for number, rec in records:
         option = _text(rec["合并表"])
         if not option:
             continue
-        ref = (_text(rec["企业节点"]), _text(rec["表名键"]), _int(rec["同名第几张"], 1) - 1)
-        sid = option_to_sid.get(option) or (_sid_of(option) if _sid_of(option) in targets else None)
-        if ref not in tables:
-            invalid.append({"sheet": SHEET_TABLES, "row": number, "reason": "找不到这张单体表（企业或表已变化，请重新导出模板）"})
+        ref = (_text(rec["企业节点"]), _text(rec["表名键"]), _table_ordinal(rec))
+        sid = option_to_sid.get(option) or (option if option in targets else None)
+        source_error = _source_error(ref, rec, tables, duplicates)
+        if source_error:
+            invalid.append({"sheet": SHEET_TABLES, "row": number, "reason": source_error})
         elif sid is None:
             invalid.append({"sheet": SHEET_TABLES, "row": number, "reason": f"「{option}」不是本科目的合并表"})
         elif (ref[0], sid) in out and (out[(ref[0], sid)]["source_table_key"], out[(ref[0], sid)]["source_table_ordinal"]) != ref[1:]:
@@ -216,8 +364,7 @@ def _parse_tables(records, data, targets, invalid):
     return list(out.values())
 
 
-def _parse_rows(records, data, targets, table_mappings, invalid):
-    by_table = {(e["node_key"], t["table_key"], int(t["ordinal"])): t for e, _s, t in _source_tables(data)}
+def _parse_rows(records, targets, table_mappings, invalid, tables, duplicates):
     mapped = {(m["entity_node_key"], m["consol_section_id"], m["source_table_key"], m["source_table_ordinal"])
               for m in table_mappings}
     option_to_sid = {target_option(t): sid for sid, t in targets.items()}
@@ -229,31 +376,48 @@ def _parse_rows(records, data, targets, table_mappings, invalid):
         action_label = _text(rec["处理方式"])
         if not action_label:
             continue
-        node, table_key, ordinal = _text(rec["企业节点"]), _text(rec["表名键"]), _int(rec["同名第几张"], 1) - 1
-        label, group, group_occ = _text(rec["行名"]), _text(rec["分组键"]), _int(rec["组内序号"])
-        sid = option_to_sid.get(_text(rec["合并表"])) or _sid_of(rec["合并表"])
+        node, table_key, ordinal = _text(rec["企业节点"]), _text(rec["表名键"]), _table_ordinal(rec)
+        label, group = _text(rec["行名"]), _text(rec["分组键"])
+        group_occ = _integer(rec["组内序号"], -1)
+        option = _text(rec["合并表"])
+        sid = option_to_sid.get(option) or option
 
         def bad(reason, _n=number):
             invalid.append({"sheet": SHEET_ROWS, "row": _n, "reason": reason})
 
-        table = by_table.get((node, table_key, ordinal))
-        row = next((r for r in (table or {}).get("rows") or [] if r["label"] == label and r["group"] == group
-                    and int(r["group_occurrence"]) == group_occ), None)
-        if row is None:
-            bad("找不到这一行（单体附注已变化，请重新导出模板）")
+        ref = (node, table_key, ordinal)
+        source_error = _source_error(ref, rec, tables, duplicates)
+        if source_error:
+            bad(source_error)
             continue
+        table = tables[ref][2]
+        hits = [r for r in table.get("rows") or [] if r["label"] == label and r["group"] == group
+                and int(r["group_occurrence"]) == group_occ]
+        if len(hits) != 1:
+            bad("这一行的位置不唯一或已失效（单体附注已变化，请重新导出模板）")
+            continue
+        row = hits[0]
         if (node, sid, table_key, ordinal) not in mapped:
             bad("该行所在单体表在「表对应」里没有对应到这张合并表")
             continue
-        if action_label not in ("映射", "忽略"):
-            bad(f"处理方式「{action_label}」无效，只能填映射或忽略")
+        action = _ACTIONS.get(action_label)
+        if not action:
+            bad(f"处理方式「{action_label}」无效，只能填固定映射、浮动保留或忽略")
+            continue
+        if action == "float" and (_text(rec["目标行"]) or row["row_type"] in ("header", "total", "subtotal")):
+            bad("浮动保留只适用于明细行，且不能填写目标行")
+            continue
+        if not targets[sid].get("template_version_id") and not targets[sid].get("template_rows"):
+            bad("合并表尚未绑定明细模板")
             continue
         item = {"entity_node_key": node, "consol_section_id": sid, "source_table_key": table_key,
                 "source_table_ordinal": ordinal, "source_label": label, "source_group": group,
                 "source_group_occurrence": group_occ, "source_occurrence": int(row["occurrence"]),
                 "row_type": row["row_type"], "match_type": "manual", "confidence": 1.0, "auto": False}
-        if action_label == "忽略":
+        if action == "ignore":
             item.update(mapping_action="ignore", target_row_id=None, ignore_reason=_text(rec["忽略原因"]) or "导入：忽略")
+        elif action == "float":
+            item.update(mapping_action="float", target_row_id=None)
         else:
             hit = row_targets.get(_text(rec["目标行"]))
             if hit is None or hit[0] != sid:
@@ -283,49 +447,52 @@ def parse_workbook(data: dict[str, Any], content: bytes) -> dict[str, Any]:
 
     from app.services.consol_note_table_presets import normalize_merge
 
+    _check_scope(data)
     try:
         wb = load_workbook(BytesIO(content), data_only=True, read_only=True)
     except Exception as exc:  # noqa: BLE001 —— 不是 xlsx / 文件损坏
         raise ImportFormatError("文件不是有效的 Excel 工作簿（.xlsx）") from exc
     targets = {t["consol_section_id"]: t for t in data.get("targets") or []}
     invalid: list[dict[str, Any]] = []
-    tables = _parse_tables(_read_sheet(wb, SHEET_TABLES, TABLE_HEADERS), data, targets, invalid)
-    rows = normalize_merge(_parse_rows(_read_sheet(wb, SHEET_ROWS, ROW_HEADERS), data, targets, tables, invalid))
-    wb.close()
+    source, duplicates = _source_index(data)
+    try:
+        _check_workbook_context(data, wb)
+        tables = _parse_tables(_read_sheet(wb, SHEET_TABLES, TABLE_HEADERS), targets, invalid, source, duplicates)
+        rows = normalize_merge(_parse_rows(_read_sheet(wb, SHEET_ROWS, ROW_HEADERS), targets, tables,
+                                           invalid, source, duplicates))
+    finally:
+        wb.close()
 
-    decided = {(r["entity_node_key"], r["consol_section_id"], r["source_table_key"], r["source_table_ordinal"])
-               : 0 for r in rows}
+    decided: dict[tuple, int] = {}
     for r in rows:
-        decided[(r["entity_node_key"], r["consol_section_id"], r["source_table_key"], r["source_table_ordinal"])] += 1
-    by_table = {(e["node_key"], t["table_key"], int(t["ordinal"])): t for e, _s, t in _source_tables(data)}
+        ref = (*_table_key(r), *_table_value(r))
+        decided[ref] = decided.get(ref, 0) + 1
     warnings = []
     for m in tables:
-        total = len(by_table[(m["entity_node_key"], m["source_table_key"], m["source_table_ordinal"])]["rows"])
-        done = decided.get((m["entity_node_key"], m["consol_section_id"], m["source_table_key"],
-                            m["source_table_ordinal"]), 0)
-        if done < total:
+        count = len(source[(m["entity_node_key"], *_table_value(m))][2]["rows"])
+        done = decided.get((*_table_key(m), *_table_value(m)), 0)
+        if done < count:
             warnings.append({"entity_node_key": m["entity_node_key"], "consol_section_id": m["consol_section_id"],
-                             "reason": f"「{m['source_table_name']}」还有 {total - done} 行未处理，确认映射前需补齐"})
+                             "reason": f"「{m['source_table_name']}」还有 {count - done} 行未处理，确认映射前需补齐"})
 
-    def tkey(m):
-        return (m["entity_node_key"], m["consol_section_id"])
-
-    def rkey(r):
-        return (r["entity_node_key"], r["consol_section_id"], r["source_table_key"], r["source_table_ordinal"],
-                r["source_label"], r["source_group"], r["source_group_occurrence"])
-
-    # unmatched 预设条目不导出也不参与差异比较（逐表不遗漏由前端标签承载，不是对应关系）
-    real = [m for m in (data.get("table_mappings") or []) if m.get("match_type") != "unmatched"]
-
+    saved_tables, saved_rows = _baseline(data)
+    # 无金额。采用时用同一文件复核当前身份、存量对应和草稿版本。
+    draft = data.get("draft") or {}
     return {
         "table_mappings": tables,
         "row_mappings": rows,
         "invalid": invalid,
         "warnings": warnings,
+        "draft_version": draft.get("version"),
+        "preview_revision": _digest([
+            _scope(data), _template_mark(data), _baseline_mark(data), draft.get("version"), draft.get("updated_at"),
+            sorted([ref, _source_mark(*item),
+                    [[r["label"], r["group"], r["group_occurrence"], r["row_type"]] for r in item[2].get("rows", [])]]
+                   for ref, item in source.items()),
+            sorted(duplicates), tables, rows, invalid, warnings,
+        ]),
         "diff": {
-            "tables": _diff(real, tables, tkey,
-                            lambda m: (m["source_table_key"], int(m["source_table_ordinal"]))),
-            "rows": _diff([r for r in data.get("row_mappings") or [] if r.get("mapping_action")], rows, rkey,
-                          lambda r: (r["mapping_action"] == "ignore", r.get("target_row_id"))),
+            "tables": _diff(saved_tables, tables, _table_key, _table_value),
+            "rows": _diff(saved_rows, rows, _row_key, _row_value),
         },
     }

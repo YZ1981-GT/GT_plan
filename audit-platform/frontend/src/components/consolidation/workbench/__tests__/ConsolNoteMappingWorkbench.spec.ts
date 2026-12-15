@@ -31,6 +31,8 @@ const api = vi.hoisted(() => ({
   get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn(), patch: vi.fn(),
 }))
 vi.mock('@/services/apiProxy', () => ({ api }))
+const consolApi = vi.hoisted(() => ({ getWorksheetTree: vi.fn() }))
+vi.mock('@/services/consolidationApi', () => ({ getWorksheetTree: (...a: unknown[]) => consolApi.getWorksheetTree(...a) }))
 const httpDefault = vi.hoisted(() => ({ post: vi.fn() }))
 vi.mock('@/utils/http', async () => {
   const actual = await vi.importActual<any>('@/utils/http')
@@ -38,9 +40,10 @@ vi.mock('@/utils/http', async () => {
 })
 const message = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() }))
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
+const notification = vi.hoisted(() => vi.fn())
 vi.mock('element-plus', async () => {
   const actual = await vi.importActual<any>('element-plus')
-  return { ...actual, ElMessage: message, ElMessageBox: box }
+  return { ...actual, ElMessage: message, ElMessageBox: box, ElNotification: notification }
 })
 
 import ConsolNoteMappingWorkbench from '../ConsolNoteMappingWorkbench.vue'
@@ -109,7 +112,20 @@ beforeEach(() => {
   ;(downloadFile as ReturnType<typeof vi.fn>).mockReset()
   httpDefault.post.mockReset()
   box.confirm.mockReset()
+  notification.mockReset()
   box.confirm.mockResolvedValue('confirm')
+  consolApi.getWorksheetTree.mockReset()
+  consolApi.getWorksheetTree.mockResolvedValue({
+    tree: { node_key: 'G:consol', company_code: 'G', company_name: '某集团', display_name: '某集团',
+      project_id: null, parent_company_code: null, ultimate_company_code: null, consol_level: 0,
+      role: 'consol', kind: 'consol', relation: null, host_project_id: null, flags: [], via: [], mode: null,
+      children: [
+        { node_key: 'A:subsidiary', company_code: 'A', company_name: '甲公司', display_name: '甲公司',
+          project_id: 'p', parent_company_code: 'G', ultimate_company_code: 'G', consol_level: 1,
+          role: 'subsidiary', kind: 'data', relation: 'subsidiary', host_project_id: null, flags: [], via: [],
+          mode: null, children: [] },
+      ] },
+  })
 })
 afterEach(() => {
   while (wrappers.length) wrappers.pop()!.unmount()
@@ -296,6 +312,52 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(w.emitted('confirmed')).toBeTruthy()
   })
 
+  it('确认并汇总：逐表回报中文汇总口径摘要（agg_report，R7.3）', async () => {
+    const rowMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      source_label: '现金', source_group: '', source_group_occurrence: 0, source_occurrence: 0, row_type: 'data',
+      target_row_id: 't1', mapping_action: 'map', match_type: 'exact', confidence: 1, auto: true }
+    const tableMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      match_type: 'static_map', confidence: 0.95, auto: true }
+    api.post.mockImplementation((url: string) => {
+      if (url.includes('/confirm')) {
+        return Promise.resolve({ table_mapping_count: 1, sections: ['五-1-1'], bound_count: 1, applied: [
+          { section_id: '五-1-1', title: '货币资金', status: 'applied', applied_entity_count: 3,
+            agg_report: '货币资金：范围 3 家企业，浮动行平汇 12 行' },
+        ] })
+      }
+      return Promise.resolve({ row_mappings: [] })
+    })
+    await open({ table_mappings: [tableMap] as any, row_mappings: [rowMap] as any })
+    await clickBodyButton('确认并汇总')
+    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/confirm'), expect.objectContaining({ apply: true }))
+    // 汇总口径摘要走 ElNotification 逐表展示（ElMessage 只报条数）
+    expect(notification).toHaveBeenCalled()
+    const notice = (notification as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0]
+    expect(String(notice?.message)).toContain('货币资金：范围 3 家企业，浮动行平汇 12 行')
+  })
+
+  it('确认失败：展示后端中文错误码消息（如归并列不存在 / 勾选节点超树）', async () => {
+    const rowMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      source_label: '现金', source_group: '', source_group_occurrence: 0, source_occurrence: 0, row_type: 'data',
+      target_row_id: 't1', mapping_action: 'map', match_type: 'exact', confidence: 1, auto: true }
+    const tableMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      match_type: 'static_map', confidence: 0.95, auto: true }
+    const w = await open({ table_mappings: [tableMap] as any, row_mappings: [rowMap] as any })
+    api.post.mockImplementation((url: string) => {
+      if (url.includes('/confirm')) {
+        return Promise.reject({ response: { data: { detail: { error_code: 'NODE_NOT_IN_TREE',
+          message: '表「五-1-1」勾选的企业节点不在当前企业树中：X:subsidiary，请重新选择' } } } })
+      }
+      return Promise.resolve({ row_mappings: [] })
+    })
+    await clickBodyButton('确认映射')
+    await waitFor(() => message.error.mock.calls.length > 0)
+    expect(message.error).toHaveBeenCalledWith(expect.objectContaining({
+      message: expect.stringContaining('勾选的企业节点不在当前企业树中'),
+    }))
+    expect(w.emitted('confirmed')).toBeUndefined()
+  })
+
   it('保存草稿 CAS 冲突：显示后端中文原因、不提示成功', async () => {
     await open()
     dragTo('source', 'st', 'target', 'tt')
@@ -324,6 +386,7 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
       row_mappings: [],
       invalid: [{ sheet: '行对应', row: 3, reason: '目标行不存在' }],
       warnings: [{ entity_node_key: 'A:s', consol_section_id: '五-1-1', reason: '还有 2 行未处理' }],
+      draft_version: null, preview_revision: 'xlsx-1',
       diff: { tables: { added: 1, changed: 0, removed: 0 }, rows: { added: 1, changed: 0, removed: 0 } },
     }
     httpDefault.post.mockResolvedValue({ data: result })
@@ -334,10 +397,14 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(bodyQuery('[data-testid="workbench-import-summary"]')).toBeTruthy()
     expect(bodyText()).toContain('目标行不存在')
     expect(bodyText()).toContain('行：新增 1')
-    const adopt = bodyButton('放进草稿')
-    adopt?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    await flushPromises()
-    await waitFor(() => message.success.mock.calls.length > 0)
+    expect(bodyButton('放进草稿').hasAttribute('disabled')).toBe(true)
+    expect(message.success).not.toHaveBeenCalled()
+    httpDefault.post.mockResolvedValue({ data: { ...result, invalid: [] } })
+    await clickBodyButton('取消')
+    Object.defineProperty(input, 'files', { value: [new File(['x'], '修正.xlsx')], configurable: true })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await waitFor(() => !!bodyQuery('[data-testid="workbench-import-summary"]'))
+    await clickBodyButton('放进草稿')
     expect(message.success).toHaveBeenCalledWith(expect.stringContaining('放进草稿'))
   })
 
@@ -367,7 +434,61 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(node2?.textContent || '').not.toContain('未匹配')
   })
 
-  it('未绑定模板的合并表：点表节点打开「按来源生成行」预览，采用生成后重载工作台', async () => {
+  it('标题反向定位全部对应企业且滤去无关表；清除定位后恢复，空格可再次定位', async () => {
+    const fixture = data()
+    const base = fixture.entities[0].sections[0]
+    const table = { ...base.tables[0], heading_path: ['共同标题', '子标题'] }
+    const other = { ...base.tables[0], table_key: 'other', name: '未匹配表', index: 1 }
+    const a = { ...fixture.entities[0], sections: [{ ...base, tables: [table, other] }] }
+    const b = { ...a, node_key: 'B:s', company_name: '乙公司', sections: [{ ...base, tables: [table] }] }
+    const target = { ...fixture.targets[0], heading_path: ['目标标题'] }
+    const mappings = [a, b].map((e) => ({ entity_node_key: e.node_key, consol_section_id: target.consol_section_id,
+      source_table_key: table.table_key, source_table_ordinal: 0, match_type: 'confirmed', confidence: 1, auto: true }))
+    await open({ targets: [target], entities: [a, b], table_mappings: mappings })
+    const parent = paneNodes('source').find((n) => n.classList.contains('gt-wb-node--heading') && n.textContent?.includes('共同标题'))!
+    parent.querySelector<HTMLElement>('.gt-wb-node__caret')!.click()
+    await flushPromises()
+    expect(nodeEl('source', 'k1')).toBeNull()
+    clickNode('target', '目标标题')
+    await waitFor(() => paneNodes('source').filter((n) => n.classList.contains('gt-wb-node--paired')).length === 2)
+    expect(paneNodes('source').filter((n) => n.classList.contains('gt-wb-node--paired'))
+      .map((n) => n.getAttribute('data-wb-key'))).toEqual(expect.arrayContaining([
+      expect.stringContaining('A:s'), expect.stringContaining('B:s'),
+    ]))
+    expect(nodeEl('source', '未匹配表')).toBeNull()
+    expect(api.put).not.toHaveBeenCalled()
+    await clickBodyButton('显示全部表')
+    expect(nodeEl('source', '未匹配表')).not.toBeNull()
+    const shell = bodyQuery('[data-testid="consol-note-workbench"]')!
+    for (const key of ['ArrowDown', 'ArrowDown', ' ']) shell.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    await flushPromises()
+    expect(node('target', '五-1-1').classList.contains('gt-wb-node--paired')).toBe(true)
+  })
+
+  it('同企业同章多表选择冲突时拖拽不替换映射，歧义徽标可读', async () => {
+    const fixture = data()
+    const e = fixture.entities[0]
+    const s = e.sections[0]
+    const second = { ...s.tables[0], table_key: 'k2', name: '第二张表', index: 1 }
+    const selected = { entity_node_key: e.node_key, consol_section_id: '五-1-1', source_table_key: 'k1',
+      source_table_ordinal: 0, match_type: 'confirmed', confidence: 1, auto: true }
+    await open({ entities: [{ ...e, reason: '单体附注未生成章节 八、2', sections: [{ ...s, tables: [...s.tables, second] }] }],
+      table_mappings: [selected, { ...selected, source_table_key: 'k2', consol_section_id: '', match_type: 'unmatched',
+        candidate_target_ids: ['五-1-2'], reason: '五-1-2：有多个候选', auto: false }] })
+    expect(bodyText()).toContain('单体附注未生成章节 八、2')
+    expect(node('source', 'k2').querySelector('.gt-wb-node__badge')?.getAttribute('title')).toBe('五-1-2：有多个候选')
+    clickNode('source', 'k1')
+    node('source', 'k2').dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))
+    dragTo('source', 'k1', 'target', '五-1-1')
+    await flushPromises()
+    expect(message.warning).toHaveBeenCalledWith(expect.stringContaining('原对应未变'))
+    expect(message.warning).toHaveBeenCalledWith(expect.stringContaining('第二张表'))
+    expect(api.post).not.toHaveBeenCalled()
+    expect(node('source', 'k1').textContent).toContain('→ 五-1-1')
+    expect(bodyButton('保存草稿').disabled).toBe(true)
+  })
+
+  it('未绑定模板的合并表：显式打开「按来源生成行」预览，采用生成后重载工作台', async () => {
     // 目标合并表未绑定明细模板（template_version_id=null）⇒ 树节点带 templateBound=false
     const targets = [{ ...data().targets[0], template_version_id: null, template_rows: [] }]
     const genCalls: Array<Record<string, unknown>> = []
@@ -390,6 +511,9 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     })
     await open({ targets: targets as any })
     clickNode('target', '五-1-1')
+    await flushPromises()
+    expect(bodyText()).not.toContain('按来源生成目标行')
+    await clickBodyButton('按来源生成行')
     // 打开即拉预览（非阻断）：弹窗标题 + 建议行清单
     await waitFor(() => bodyText().includes('按来源生成目标行'))
     await waitFor(() => genCalls.length > 0 && !genCalls[0].apply)
@@ -416,6 +540,55 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(api.post).not.toHaveBeenCalledWith(expect.stringContaining('generate-target'), expect.anything())
   })
 
+  it('目标表节点档位徽标（固定/浮动/混合）与范围摘要', async () => {
+    const targets = [
+      { ...data().targets[0], consol_section_id: '五-1-1', title: '固定表', agg_kind: 'fixed' },
+      { ...data().targets[0], consol_section_id: '五-1-2', title: '浮动表', agg_kind: 'floating' },
+      { ...data().targets[0], consol_section_id: '五-1-3', title: '混合表', agg_kind: 'mixed' },
+    ]
+    await open({ targets: targets as any })
+    const badges = [...document.body.querySelectorAll('.gt-wb-node__badge')].map((b) => b.textContent || '')
+    expect(badges.some((t) => t.includes('固定'))).toBe(true)
+    expect(badges.some((t) => t.includes('浮动'))).toBe(true)
+    expect(badges.some((t) => t.includes('混合'))).toBe(true)
+  })
+
+  it('档位降级徽标（复盘④）：agg_kind_degraded ⇒ 「固定（来源未对上）」', async () => {
+    const targets = [
+      { ...data().targets[0], consol_section_id: '五-1-1', title: '降级表', agg_kind: 'fixed',
+        agg_kind_degraded: true },
+    ]
+    await open({ targets: targets as any })
+    const badges = [...document.body.querySelectorAll('.gt-wb-node__badge')].map((b) => b.textContent || '')
+    expect(badges.some((t) => t.includes('固定（来源未对上）'))).toBe(true)
+  })
+
+  it('已绑定模板的合并表：显式打开「汇总设置」，应用后草稿带上 agg_options', async () => {
+    await open()
+    clickNode('target', '五-1-1')
+    await flushPromises()
+    expect(bodyText()).not.toContain('汇总设置 · 货币资金')
+    await clickBodyButton('汇总设置')
+    await waitFor(() => bodyText().includes('汇总设置 · 货币资金'))
+    expect(bodyText()).toContain('① 汇总范围')
+    expect(bodyText()).toContain('② 浮动行归并方式')
+    // 切范围「直接下属」并应用 ⇒ 弹层关闭、工作台草稿标脏（「保存草稿」按钮可用）
+    const scopeRadio = [...document.body.querySelectorAll('[data-testid="agg-scope-kind"] label')]
+      .find((l) => (l.textContent || '').includes('直接下属')) as HTMLLabelElement
+    scopeRadio.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await flushPromises()
+    const applyBtn = [...document.body.querySelectorAll('button')].find((b) => (b.textContent || '').includes('应用'))!
+    applyBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await waitFor(() => !bodyText().includes('① 汇总范围'))
+    expect(bodyButton('保存草稿').disabled).toBe(false)
+    // 保存草稿：PUT 载荷带 agg_options[五-1-1]（scope.kind=direct）
+    api.put.mockResolvedValue({ version: 2, updated_at: 't' })
+    await clickBodyButton('保存草稿')
+    await waitFor(() => api.put.mock.calls.length > 0)
+    const body = api.put.mock.calls[0][1]
+    expect(body.payload.agg_options).toEqual({ '五-1-1': { scope: { kind: 'direct' }, floating_mode: 'flatten' } })
+  })
+
   it('关闭：无改动直接关；有改动二次确认（取消则不关）', async () => {
     const w = await open()
     await clickBodyButton('关闭')
@@ -430,4 +603,84 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(box.confirm).toHaveBeenCalled()
     expect(w2.emitted('update:visible')).toBeUndefined()
   })
+})
+
+
+it('工作台直接确认浮动明细，无需伪目标行', async () => {
+  await open({ table_mappings: [{
+    entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+    source_table_name: '货币资金', match_type: 'manual', auto: true, confidence: 1,
+  }] })
+  clickNode('source', '现金')
+  await clickBodyButton('浮动保留')
+  expect(node('source', '现金').textContent).toContain('浮动保留')
+  expect(bodyText()).toContain('未处理行 0')
+  api.post.mockResolvedValue({ table_mapping_count: 1, sections: ['五-1-1'], bound_count: 1 })
+  await clickBodyButton('确认并汇总')
+  expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/confirm'), expect.objectContaining({
+    apply: true, row_mappings: [expect.objectContaining({ source_label: '现金', mapping_action: 'float', target_row_id: null })],
+  }))
+})
+
+function uploadWorkbook(result: object) {
+  httpDefault.post.mockResolvedValue({ data: result })
+  const input = document.body.querySelector<HTMLInputElement>('input[type="file"]')!
+  Object.defineProperty(input, 'files', { value: [new File(['xlsx'], '模板.xlsx')], configurable: true })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+  return waitFor(() => Boolean(bodyQuery('[data-testid="workbench-import-summary"]')))
+}
+
+const emptyPreview = {
+  table_mappings: [], row_mappings: [], invalid: [], warnings: [], draft_version: 3, preview_revision: 'before',
+  diff: { tables: { added: 0, changed: 0, removed: 1 }, rows: { added: 0, changed: 0, removed: 0 } },
+}
+const savedTable = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1',
+  source_table_ordinal: 0, match_type: 'manual', confidence: 1, auto: false }
+const envelope = { draft: { version: 3, updated_at: null, payload: { table_mappings: [savedTable], row_mappings: [] } } }
+
+it('清空须二次确认，保存空草稿使用原版本，预览与采用均不调用确认', async () => {
+  await open(envelope)
+  await uploadWorkbook(emptyPreview)
+  expect(bodyButton('放进草稿').hasAttribute('disabled')).toBe(false)
+  box.confirm.mockRejectedValueOnce('cancel')
+  await clickBodyButton('放进草稿')
+  expect(box.confirm).toHaveBeenCalledWith(expect.stringContaining('清空'), expect.anything(), expect.anything())
+  expect(httpDefault.post).toHaveBeenCalledTimes(1)
+  expect(api.put).not.toHaveBeenCalled()
+  await clickBodyButton('放进草稿')
+  expect(httpDefault.post).toHaveBeenCalledTimes(2)
+  expect(api.put).not.toHaveBeenCalled()
+  api.put.mockResolvedValue({ version: 4, updated_at: 't' })
+  await clickBodyButton('保存草稿')
+  expect(api.put).toHaveBeenCalledWith(expect.stringContaining('/draft'), expect.objectContaining({
+    expected_version: 3, payload: { table_mappings: [], row_mappings: [] },
+  }))
+  expect(api.post).not.toHaveBeenCalled()
+})
+
+it.each([
+  { ...emptyPreview, draft_version: 4 },
+  { ...emptyPreview, preview_revision: 'changed' },
+])('采用时复核到最新草稿或来源变化，保留旧预览并禁用采用', async (current) => {
+  await open(envelope)
+  await uploadWorkbook(emptyPreview)
+  httpDefault.post.mockResolvedValue({ data: current })
+  await clickBodyButton('放进草稿')
+  expect(bodyText()).toContain('变化')
+  expect(bodyButton('放进草稿').hasAttribute('disabled')).toBe(true)
+  expect(bodyButton('保存草稿').hasAttribute('disabled')).toBe(true)
+  expect(api.put).not.toHaveBeenCalled()
+  expect(message.success).not.toHaveBeenCalled()
+})
+
+it('改年度或切节点后，旧预览的按钮与外壳均拦截采用', async () => {
+  const w = await open(envelope)
+  await uploadWorkbook(emptyPreview)
+  await w.setProps({ year: 2026, nodeKey: 'B:s' })
+  await flushPromises()
+  expect(bodyText()).toContain('工作台范围或模板已变化')
+  expect(bodyButton('放进草稿').hasAttribute('disabled')).toBe(true)
+  await clickBodyButton('放进草稿')
+  expect(httpDefault.post).toHaveBeenCalledTimes(1)
+  expect(api.put).not.toHaveBeenCalled()
 })

@@ -125,11 +125,41 @@ describe('workbenchTree', () => {
     expect(tables[0].key).toBe(sourceTableId('A:s', 'k1', 0))
   })
 
+  it('同名子标题留在各自父路径；无标题表使用科目；右树按合并科目分组', () => {
+    const entity = data.entities[0]
+    const first = { ...entity.sections[0].tables[0], table_key: '同名', name: '同名', _kind: 'table' as const }
+    const second = { ...first, ordinal: 1, index: 1 }
+    const unnamed = { ...first, table_key: '#2', name: '', index: 2, heading_path: [] }
+    const heading = (title: string, level: number) => ({ _kind: 'heading' as const, title, level })
+    const section = { ...entity.sections[0], tables: [first, second, unnamed], items: [
+      heading('主表', 1), heading('分类', 2), first, heading('续表', 1), heading('分类', 2), second, unnamed,
+    ] }
+    const left = sourceNodes({ ...data, entities: [{ ...entity, sections: [section] }] })
+    const branches = left.filter((n) => n.label === '分类')
+    expect(new Set(branches.map((n) => n.key)).size).toBe(2)
+    const tables = left.filter((n) => n.kind === 'table')
+    expect(tables.map((n) => n.ancestors.at(-1))).toEqual([branches[0].key, branches[1].key, left[0].key])
+    const right = targetNodes({ ...data, targets: [{ ...data.targets[0], consol_parent: '集团科目',
+      consol_parent_key: '五-1', heading_path: ['附表', '分类'] }] })
+    expect(right[0].label).toBe('集团科目')
+    expect(right[3].ancestors).toEqual(right.slice(0, 3).map((n) => n.key))
+  })
+
+  it('跨章节相同引用的表保留两个唯一节点但不允许拖拽', () => {
+    const entity = data.entities[0]
+    const chapter = entity.sections[0]
+    const result = sourceNodes({ ...data, entities: [{ ...entity, sections: [chapter, { ...chapter, note_section: '八、2' }] }] })
+    const tables = result.filter((n) => n.kind === 'table')
+    expect(tables).toHaveLength(2)
+    expect(new Set(result.map((n) => n.key)).size).toBe(result.length)
+    expect(tables.every((n) => !n.selectable && n.reason?.includes('跨章节'))).toBe(true)
+  })
+
   it('右栏：章节标题 → 合并表 → 表头行 → 模板行；未绑定模板的表带提示', () => {
     const t = targetNodes({ ...data, targets: [{ ...data.targets[0], template_version_id: null }] } as WorkbenchData)
     expect(t[0]).toMatchObject({ kind: 'subject', label: '货币资金', sub: '八、1', selectable: false })
     expect(t[1]).toMatchObject({ key: targetTableId('五-1-1'), kind: 'table', templateBound: false,
-      reason: '未绑定明细模板，点我按来源生成行' })
+      reason: '未绑定明细模板' })
     expect(t[2]).toMatchObject({ kind: 'row', targetRow: 't1', sid: '五-1-1' })
     const withHeaders = targetNodes({ ...data, targets: [{ ...data.targets[0], headers: ['项目', '期末余额'] }] } as WorkbenchData)
     expect(withHeaders.map((n) => n.kind)).toEqual(['subject', 'table', 'header', 'row'])
@@ -180,6 +210,16 @@ describe('handleWorkbenchKey', () => {
     handleWorkbenchKey(key('i'), c)
     expect(c.clearSelection).toHaveBeenCalledOnce()
     expect(c.ignoreSelection).toHaveBeenCalledOnce()
+  })
+
+  it('空格在标题上只定位；已聚焦的按钮保留原生 Enter', () => {
+    const c = ctx({ cursor: { source: sourceNodes(data)[0].key, target: null } })
+    expect(handleWorkbenchKey(key(' '), c)).toBe(true)
+    expect(c.locate).toHaveBeenCalledWith('source', c.cursor.source)
+    expect(c.select).not.toHaveBeenCalled()
+    const ev = key('Enter')
+    Object.defineProperty(ev, 'target', { value: document.createElement('button') })
+    expect(handleWorkbenchKey(ev, c)).toBe(false)
   })
 
   it('输入框里不拦截', () => {

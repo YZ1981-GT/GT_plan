@@ -22,6 +22,15 @@ __all__ = ["normalize_table_key", "load_workbench_source", "subject_entries", "t
 
 # 表名前的编号：「（1）」「(2)」「1.」「1、」「一、」「（一）」「1)」
 _NUMBERING_RE = re.compile(r"^\s*(?:[（(]\s*[0-9一二三四五六七八九十]+\s*[）)]|[0-9一二三四五六七八九十]+\s*[、.．)）])\s*")
+# 带编号的表名是一级标题；没有编号的附表在树里挂到前一个编号标题下
+_NUMBERED_TITLE = _NUMBERING_RE
+
+
+def _number_of(title: str) -> str:
+    import unicodedata
+
+    m = _NUMBERED_TITLE.match(title)
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", m.group(0))) if m else ""
 
 
 def normalize_table_key(name: Any) -> str:
@@ -119,6 +128,7 @@ def _source_tables(note: Any) -> list[dict[str, Any]]:
     消费方定位；表名归一键为空（非表格项）的表不进标题也不进表清单。
     """
     from app.services.consol_note_standalone_reader import _tables_of
+    from app.services.note_table_header_library import column_paths
 
     tables = _tables_of(note.table_data, section_number=note.note_section,
                         source_provenance=getattr(note, "last_sync_source", None))
@@ -126,20 +136,40 @@ def _source_tables(note: Any) -> list[dict[str, Any]]:
     keys = table_identity_keys(tables, section_title=section_title)
     out: list[dict[str, Any]] = []
     multi = sum(1 for key, _ in keys if key is not None) > 1
+    numbered_parent: str | None = None
     for index, (table, (key, ordinal)) in enumerate(zip(tables, keys)):
         if key is None:
             continue
         name = str(table.get("name") or "").strip() or section_title
-        if multi and name != section_title:
-            out.append({"_kind": "heading", "title": name, "level": 1})
+        # heading_path 是表身份（预设按路径消歧、导出摘要），保持单层；树形层级另用 display_path
+        heading_path = [name] if multi and name != section_title else []
+        display_path = list(heading_path)
+        if heading_path:
+            number = _NUMBERED_TITLE.match(name)
+            if number and numbered_parent and _number_of(numbered_parent) == _number_of(name):
+                # 同号续表（「（2）…（续：期初数）」）挂在本号标题下，后续附表仍挂本号
+                display_path = [numbered_parent, name]
+                out.append({"_kind": "heading", "title": name, "level": 2})
+            elif number:
+                numbered_parent = name
+                out.append({"_kind": "heading", "title": name, "level": 1})
+            elif numbered_parent:
+                # 无「（n）」编号的附表（「收回或转回的坏账准备」「组合计提项目：…」）挂在前一个编号标题下
+                display_path = [numbered_parent, name]
+                out.append({"_kind": "heading", "title": name, "level": 2})
+            else:
+                out.append({"_kind": "heading", "title": name, "level": 1})
         out.append({
             "_kind": "table",
+            "heading_path": heading_path,
+            "display_path": display_path,
             "table_key": key,
             "ordinal": ordinal,
             "name": name,
             "index": index,
             "_index": index,
             "headers": [str(h) for h in (table.get("headers") or [])],
+            "column_paths": column_paths(table),
             "rows": table_rows(table),
         })
     return out
@@ -151,6 +181,7 @@ async def _targets(db: AsyncSession, project_id: UUID, template_type: str,
     from app.models.consol_note_mapping_models import ConsolNoteDetailTemplateVersion, ConsolNoteTemplateBinding
     from app.services.consol_note_formula_service import find_table
     from app.services.consol_note_row_groups import group_label, row_groups
+    from app.services.note_table_header_library import column_paths
 
     section_ids = [str(e["consol_section_id"]) for e in entries]
     bindings = {b.section_id: b for b in (await db.execute(sa.select(ConsolNoteTemplateBinding).where(
@@ -171,6 +202,8 @@ async def _targets(db: AsyncSession, project_id: UUID, template_type: str,
                 if isinstance(r, dict)]
         groups = row_groups([r.get("canonical_name", "") for r in rows], [r.get("row_type") for r in rows])
         consol_table = find_table(template_type, section_id) or {}
+        parent = str(consol_table.get("parent_section") or entry.get("consol_parent") or "")
+        title = str(consol_table.get("title") or "").strip()
         out.append({
             "consol_section_id": section_id,
             "title": str(entry.get("consol_title") or ""),
@@ -180,7 +213,12 @@ async def _targets(db: AsyncSession, project_id: UUID, template_type: str,
             "standalone_section_title": str(entry.get("standalone_section_title") or ""),
             "standalone_table_name": str(entry.get("standalone_table_name") or ""),
             "standalone_table_name_by_std": dict(entry.get("standalone_table_name_by_std") or {}),
+            "standalone_source_by_std": dict(entry.get("standalone_source_by_std") or {}),
+            "consol_parent": parent,
+            "consol_parent_key": section_id.rsplit("-", 1)[0],
+            "heading_path": [title] if title and title != parent else [],
             "headers": [str(h) for h in (consol_table.get("headers") or [])],
+            "column_paths": column_paths(consol_table),
             "template_version_id": str(binding.template_version_id) if binding is not None else None,
             "template_rows": [{
                 "target_row_id": str(r.get("target_row_id") or ""),
@@ -238,8 +276,13 @@ def _entity_sections(notes: list[Any], wanted: list[tuple[str, str]]) -> tuple[l
         # 表前标题行条目（_kind=heading）不进「表清单」：确认 / 校验 / 预设 / 导出只认表条目；
         # 前端树形按 items 还原「标题行 → 表」层级（R1.2）
         table_items = [t for t in tables if t.get("_kind") != "heading"]
+        actual = next((s for s in sections if s["note_section"] == held.note_section), None)
+        if actual is not None:
+            if section not in actual["requested_sections"]:
+                actual["requested_sections"].append(section)
+            continue
         sections.append({"note_section": held.note_section, "section_title": held.section_title or "",
-                         "tables": table_items, "items": tables})
+                         "requested_sections": [section], "tables": table_items, "items": tables})
     if sections:
         return sections, "found", "；".join(reason for _, reason in problems)
     status, reason = problems[0] if problems else ("missing", "章节映射未覆盖本科目")
@@ -279,6 +322,8 @@ async def load_workbench_source(
         tree = await build_tree(db, project_id)
     root = find_node_by_key(tree, node_key) if (tree is not None and node_key) else tree
     if root is None:
+        if node_key:
+            result["scope_valid"] = False
         return result
     leaves = [leaf for leaf in data_leaves(root) if leaf.project_id is not None]
     ids = list(dict.fromkeys(leaf.project_id for leaf in leaves))
