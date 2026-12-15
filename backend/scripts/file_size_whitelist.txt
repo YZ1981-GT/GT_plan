@@ -1007,7 +1007,7 @@ backend/tests/workpaper_sync/test_task25_materialize_coordinator_pg.py  2682
 #     鏁戞彺鏍囩 rescue/2026-10-21-1756-temp-for-push-reconcile锛夋敹璧般€佷粠鏈繕鍘熺殑
 #     formula-manager-runtime-integrity-closure 鏀瑰姩锛堝璞″瀷绔偣椤圭洰閴存潈銆丆AS 428/409銆佸嚱鏁版敮鎸?
 #     preflight锛夈€傚師鏍锋仮澶嶅凡娴嬭繃鐨勫疄鐜帮紝涓嶅湪浜嬫晠鎭㈠閲岄噸鍐欙紱鎷嗗垎鏂瑰悜鍚屼笂锛圕RUD / preset / graph锛夈€?
-backend/app/routers/wp_formula.py  1461
+backend/app/routers/wp_formula.py  1287
 #   draft_refresh_service.py 鈥斺€?鍘嗗彶澶ф枃浠讹紙HEAD 1926 > 800 浠庢湭鐧昏锛夈€?026-10-21 鎶㈡晳鐧昏 2383锛?
 #     +457 鍚屽睘涓婅堪琚?stash 鏀惰蛋鐨?runtime-integrity 鏀瑰姩锛堝埛鏂颁簨鍔?owner锛氫笟鍔″啓 / snapshot /
 #     鍏紡鐘舵€?/ DraftMarker / 瀹¤ / outbox 鍚?run_id锛屽啿绐佹暣浣撳洖婊?409锛夈€傛媶鍒嗘柟鍚戯細鎶?
@@ -1497,7 +1497,7 @@ backend/app/routers/wp_surfaced_g.py  994
 backend/tests/integration/test_render_pipeline_e2e.py 927
 
 # consol_calc_basis.py 鈥?鍚堝苟璁＄畻鍙ｅ緞锛堝樊棰濊〃涓庤瘯绠椾袱鏉¤矾寰勫敮涓€鍏辩敤锛夛紝鏈疆鍔犵‘璁ら棬璋冪敤锛?7琛岋級
-backend/app/services/consol_calc_basis.py 1005
+backend/app/services/consol_calc_basis.py 1069
 # note_word_exporter.py 鈥?Word 闄勬敞瀵煎嚭锛涘熀绾垮師涓?1706锛屼絾 HEAD 宸叉湁鍘嗗彶澧為噺鑷?1827锛?
 # 鏈疆 platform-global-display-settings-closure 6C 鍐嶅鍒楄涔夋帴绾胯嚦 2005锛堟棤棰濆浣欓噺锛夈€?
 # 浠呮妸 baseline 鏍″噯鍒板綋鍓嶇湡瀹炶鏁颁互閫氳繃銆屼笉寰楃户缁啫鑳€銆嶉棬绂侊紱鍚庣画搴旀寜鑱岃矗鎷嗗垎
@@ -2084,3 +2084,6 @@ backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py 957
 #   本批只把模板目录路径 docs/模板 → docs/report-templates 改名（行数净减）。
 #   拆分方向：listed 结构 / soe 结构 / xlsx 对照断言三组拆模块。
 backend/tests/four_table/test_note_e1_structure.py 1109
+
+# test_trial_balance.py — 试算表回归测试（D1 拆分后增加用例）
+backend/tests/test_trial_balance.py 1013

@@ -105,20 +105,26 @@ def _number_is_blank(v: Any) -> bool:
         return True
 
 
-def _total_values_blank(values: list[Any], vdefs: list[dict[str, Any]]) -> bool:
+def _total_values_blank(values: list[Any], vdefs: list[dict[str, Any]], *, untyped_counts: bool = False) -> bool:
     for j, v in enumerate(values):
         col = vdefs[j] if j < len(vdefs) else None
-        if col is not None and not _is_amount_col(col):
+        if col is not None and not _is_amount_col(col) and not (untyped_counts and not col.get("format")):
             continue  # 合计行的文本 / 说明列不看
         if not _number_is_blank(v):
             return False
     return True
 
 
-def total_row_has_amount(row: Any, columns: Any = None) -> bool:
-    """合计 / 小计行在金额列（没有列定义时任意列）有非零数。"""
+def total_row_has_amount(row: Any, columns: Any = None, *, untyped_counts: bool = False) -> bool:
+    """合计 / 小计行在金额列（没有列定义时任意列）有非零数。
+
+    ``untyped_counts=True``：列定义没写 ``format`` 的列也看数（只有显式 ``format: text`` 等非数值格式的列不看）。
+    交付口径（模板模式导出）用它与程序化导出同口径 —— 程序化导出的章节判空不看列定义、任一非零数即有内容；
+    推送侧列定义漏写 ``format`` 时合计行的金额照样是业务数（D-5，2026-12-15）。模块页口径（默认 False）不变。
+    """
     values = row.get("values") if isinstance(row, dict) else None
-    return is_total_row(row) and isinstance(values, list) and not _total_values_blank(values, _value_defs(columns))
+    return is_total_row(row) and isinstance(values, list) and not _total_values_blank(
+        values, _value_defs(columns), untyped_counts=untyped_counts)
 
 
 def _amount_is_blank(v: Any) -> bool:

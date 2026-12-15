@@ -122,6 +122,8 @@
             批量裁剪 ({{ selectedIds.length }})
           </el-button>
           <el-button size="small" @click="exportProgramTable">📥 导出 Excel</el-button>
+          <el-switch v-if="trimmedCount > 0" v-model="showTrimmedRows" size="small" data-testid="apc-show-trimmed"
+                     :active-text="`显示已裁剪（${trimmedCount}）`" />
         </div>
       </div>
     </div>
@@ -432,7 +434,7 @@
             {{ rowApplicabilityHint(row) }}
           </span>
           <el-button
-            v-if="!readonly && canTrim && row.status === PROC_STATUS.NOT_APPLICABLE"
+            v-if="!readonly && canTrim && row.status === PROC_STATUS.NOT_APPLICABLE && !isDerivedTrim(row)"
             size="small" link type="primary" class="gt-a-program-console__row-restore"
             @click="restoreProgramRow(row)"
           >恢复执行</el-button>
@@ -672,6 +674,8 @@ import { useAProgramData } from '@/composables/useAProgramData'
 import { useAProgramPopups } from '@/composables/useAProgramPopups'
 import { useProgramOverrideTarget } from '@/composables/useProgramOverrideTarget'
 import { normalizeAProgramRows } from '@/components/workpaper/composables/parseProgramSubSteps'
+import { displayedProgramRows, isDerivedTrim } from '@/components/workpaper/composables/trimRowVisibility'
+import { injectTrimHiddenByDefault, showTrimmedToggle } from '@/composables/trimmedSheets'
 import { INLINE_POPUP_WP_CODES } from '@/components/workpaper/wpPopupDocxConfigs'
 import { isReviewRoleRef } from '@/components/workpaper/reviewWpResolve'
 import type { CycleCode } from '@/components/workpaper/composables/cycleCrossRef'
@@ -1016,9 +1020,12 @@ const availableCategories = computed(() => {
   return Array.from(cats)
 })
 
+// 有生效的 C 类一键裁剪 ⇒ 默认隐藏不适用的程序行，否则照常显示（spec c-class-one-click-trim R4.4）
+const showTrimmedRows = showTrimmedToggle(injectTrimHiddenByDefault())
 const filteredPrograms = computed(() => {
-  if (!activeCategory.value) return programs.value
-  return programs.value.filter(p => p.program_category === activeCategory.value)
+  const rows = displayedProgramRows(programs.value, showTrimmedRows.value)
+  if (!activeCategory.value) return rows
+  return rows.filter(p => p.program_category === activeCategory.value)
 })
 
 const completedCount = computed(() =>

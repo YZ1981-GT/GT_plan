@@ -1,0 +1,11054 @@
+{
+ "version": "2026-12-15",
+ "description": "C 类一键裁剪按科目清单（spec c-class-one-click-trim）；由 backend/scripts/gen/gen_c_class_trim_profile.py 生成，可手工调整分类 / 说明 / 处理，重新生成时保留",
+ "default_reason": "C 类业务（一般审计业务）风险较低，按简化方案只保留审定表、披露表、调整表、明细表、抽凭表、截止测试表及与披露表关联的底稿表",
+ "categories": {
+  "index": {
+   "label": "底稿目录",
+   "locked": true
+  },
+  "program": {
+   "label": "程序表",
+   "locked": true
+  },
+  "subprogram": {
+   "label": "子程序表",
+   "locked": true
+  },
+  "audited": {
+   "label": "审定表",
+   "locked": true
+  },
+  "disclosure": {
+   "label": "披露表",
+   "locked": true
+  },
+  "detail": {
+   "label": "明细表",
+   "locked": false
+  },
+  "adjustment": {
+   "label": "调整表",
+   "locked": false
+  },
+  "voucher": {
+   "label": "抽凭表",
+   "locked": false
+  },
+  "cutoff": {
+   "label": "截止测试",
+   "locked": false
+  },
+  "disc_link": {
+   "label": "披露关联",
+   "locked": false
+  },
+  "confirm": {
+   "label": "函证",
+   "locked": false
+  },
+  "count": {
+   "label": "监盘盘点",
+   "locked": false
+  },
+  "pending_keep": {
+   "label": "待确认（建议保留）",
+   "locked": false
+  },
+  "pending_trim": {
+   "label": "待确认（建议裁剪）",
+   "locked": false
+  },
+  "trim": {
+   "label": "裁剪",
+   "locked": false
+  },
+  "program_row": {
+   "label": "IPO 等专项程序行",
+   "locked": false
+  }
+ },
+ "accounts": [
+  {
+   "code": "D0",
+   "name": "收入循环函证",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D0A",
+     "names": [
+      "函证程序表D0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D0-1",
+     "names": [
+      "函证结果汇总表D0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-2",
+     "names": [
+      "核实被函证单位信息D0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-3",
+     "names": [
+      "跟函函证过程控制D0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-4",
+     "names": [
+      "函证差异调节表D0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-5",
+     "names": [
+      "合同负债及销售替代程序D0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-6",
+     "names": [
+      "应收及销售替代程序D0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-7",
+     "names": [
+      "邮件传真回函可靠性验证D0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "D0-8",
+     "names": [
+      "函证程序舞弊风险评价表D0-8"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D1",
+   "name": "应收票据",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1A",
+     "names": [
+      "应收票据审计程序表D1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-1",
+     "names": [
+      "审定表D1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-2",
+     "names": [
+      "原值明细表（按类别）D1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-3",
+     "names": [
+      "原值明细表（按客户）D1-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-4",
+     "names": [
+      "坏账准备明细表D1-4"
+     ],
+     "category": "detail",
+     "note": "兼供数「本期计提、收回或转回的坏账准备」",
+     "trim": false
+    },
+    {
+     "key": "D1-5",
+     "names": [
+      "调整分录汇总表D1-5"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-6",
+     "names": [
+      "应收票据业务模式分析D1-6"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断（业务模式）",
+     "trim": true
+    },
+    {
+     "key": "D1-7",
+     "names": [
+      "应收票据备查簿核对D1-7"
+     ],
+     "category": "disc_link",
+     "note": "期末因出票人未履约而转应收账款的票据",
+     "trim": false
+    },
+    {
+     "key": "D1-8",
+     "names": [
+      "应收票据贴现、票据已背书未到期明细表D1-8"
+     ],
+     "category": "disc_link",
+     "note": "期末已背书或贴现但尚未到期的应收票据",
+     "trim": false
+    },
+    {
+     "key": "D1-9",
+     "names": [
+      "应收票据贴息检查表D1-9"
+     ],
+     "category": "trim",
+     "note": "测算复核（贴息）",
+     "trim": true
+    },
+    {
+     "key": "D1-10",
+     "names": [
+      "应收票据监盘D1-10"
+     ],
+     "category": "count",
+     "note": "票据监盘：存在认定的主要证据",
+     "trim": false
+    },
+    {
+     "key": "D1-11",
+     "names": [
+      "关联方关系及交易检查表D1-11"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D1-12",
+     "names": [
+      "应收票据质押检查表D1-12"
+     ],
+     "category": "disc_link",
+     "note": "期末已质押的应收票据",
+     "trim": false
+    },
+    {
+     "key": "D1-13",
+     "names": [
+      "应收票据检查表D1-13"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D1-14",
+     "names": [
+      "应收票据坏账准备会计政策检查D1-14"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "D1-15",
+     "names": [
+      "应收票据坏账准备测试表D1-15"
+     ],
+     "category": "disc_link",
+     "note": "按单项计提坏账准备的应收票据",
+     "trim": false
+    },
+    {
+     "key": "D1-16",
+     "names": [
+      "坏账准备转回、核销检查表D1-16"
+     ],
+     "category": "disc_link",
+     "note": "本期转回或收回金额重要的坏账准备、本期实际核销",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D2",
+   "name": "应收账款",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2A",
+     "names": [
+      "应收账款实质性程序表D2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司）D2-1",
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）D2-1",
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2-1",
+     "names": [
+      "审定表D2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2-2",
+     "names": [
+      "明细表D2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2-3",
+     "names": [
+      "坏账准备明细表D2-3"
+     ],
+     "category": "detail",
+     "note": "兼供数「本期计提、收回或转回的坏账准备」",
+     "trim": false
+    },
+    {
+     "key": "D2-4",
+     "names": [
+      "调整分录汇总表D2-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2-5",
+     "names": [
+      "应收账款分析表D2-5"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D2-6",
+     "names": [
+      "关联方及交易检查表D2-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D2-7",
+     "names": [
+      "应收账款检查表D2-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D2-8",
+     "names": [
+      "坏账准备计提会计政策检查D2-8"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "D2-9",
+     "names": [
+      "应收坏账准备测算D2-9"
+     ],
+     "category": "disc_link",
+     "note": "按坏账计提方法分类披露、单项计提、组合计提项目",
+     "trim": false
+    },
+    {
+     "key": "D2-10",
+     "names": [
+      "预期信用损失的计量测试D2-10"
+     ],
+     "category": "pending_trim",
+     "note": "预期信用损失率的测算依据（迁徙矩阵）；C 类可直接用既定组合比例，组合比例本期有调整时建议保留",
+     "trim": true
+    },
+    {
+     "key": "D2-11",
+     "names": [
+      "坏账准备转回（收回）、核销检查表D2-11"
+     ],
+     "category": "disc_link",
+     "note": "转回或收回金额重要的坏账准备、本期实际核销",
+     "trim": false
+    },
+    {
+     "key": "D2-12",
+     "names": [
+      "应收账款质押出售情况检查表D2-12"
+     ],
+     "category": "disc_link",
+     "note": "因金融资产转移而终止确认、转移且继续涉入形成的资产负债",
+     "trim": false
+    },
+    {
+     "key": "D2-13",
+     "names": [
+      "应收账款业务模式分析D2-13"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断（业务模式）",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "D3",
+   "name": "预收款项",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D3A",
+     "names": [
+      "预收账款实质性程序表D3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D3-1",
+     "names": [
+      "审定表D3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D3-2",
+     "names": [
+      "预收账款明细表D3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D3-3",
+     "names": [
+      "调整分录汇总表D3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D3-4",
+     "names": [
+      "预收账款分析表D3-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D3-5",
+     "names": [
+      "账龄1年以上的预收账款检查表D3-5"
+     ],
+     "category": "disc_link",
+     "note": "账龄超过 1 年的重要预收款项",
+     "trim": false
+    },
+    {
+     "key": "D3-6",
+     "names": [
+      "关联关系及交易检查表D3-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D3-7",
+     "names": [
+      "预收账款检查表D3-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D4",
+   "name": "营业收入",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4A",
+     "names": [
+      "营业收入审计程序表D4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-22A",
+     "names": [
+      "程序表D4-22A"
+     ],
+     "category": "subprogram",
+     "note": "随 D4-22 所在组",
+     "trim": true,
+     "group": [
+      "D4-22",
+      "D4-23",
+      "D4-24",
+      "D4-25",
+      "D4-26",
+      "D4-27",
+      "D4-28",
+      "D4-29",
+      "D4-30",
+      "D4-31",
+      "D4-32"
+     ]
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-1",
+     "names": [
+      "营业收入审定表D4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-2",
+     "names": [
+      "主营业务收入明细表D4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-3",
+     "names": [
+      "其他业务收入明细表D4-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-4",
+     "names": [
+      "营业收入调整分录汇总D4-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-5",
+     "names": [
+      "营业收入会计政策检查D4-5"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "D4-6",
+     "names": [
+      "重要指标分析D4-6"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-7",
+     "names": [
+      "毛利率分析表D4-7"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-8",
+     "names": [
+      "重要产品毛利分析D4-8"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-9",
+     "names": [
+      "重要客户结构分析D4-9"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-10",
+     "names": [
+      "重要客户销售价格分析D4-10"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-11",
+     "names": [
+      "产品销售价格分析D4-11"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-12",
+     "names": [
+      "合同检查表D4-12"
+     ],
+     "category": "pending_keep",
+     "note": "收入确认依赖合同条款判断；收入舞弊风险推定不因 C 类免除",
+     "trim": false
+    },
+    {
+     "key": "D4-13",
+     "names": [
+      "营业收入账面金额与ERP系统核对记录D4-13"
+     ],
+     "category": "trim",
+     "note": "账面与 ERP 系统核对（信息系统专项）",
+     "trim": true
+    },
+    {
+     "key": "D4-14",
+     "names": [
+      "营业收入发生检查表D4-14"
+     ],
+     "category": "voucher",
+     "note": "发生认定",
+     "trim": false
+    },
+    {
+     "key": "D4-15",
+     "names": [
+      "营业收入完整性检查表D4-15"
+     ],
+     "category": "voucher",
+     "note": "完整性认定（逆查）",
+     "trim": false
+    },
+    {
+     "key": "D4-16",
+     "names": [
+      "出口收入电子口岸系统核对D4-16"
+     ],
+     "category": "trim",
+     "note": "出口收入电子口岸核对（有出口收入时再恢复）",
+     "trim": true
+    },
+    {
+     "key": "D4-17",
+     "names": [
+      "营业收入截止测试（账到单据）D4-17"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-18",
+     "names": [
+      "营业收入截止测试（单据到账）D4-18"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D4-19",
+     "names": [
+      "销售折扣与折让检查D4-19"
+     ],
+     "category": "trim",
+     "note": "销售折扣与折让专项",
+     "trim": true
+    },
+    {
+     "key": "D4-20",
+     "names": [
+      "销售退货检查表 D4-20"
+     ],
+     "category": "trim",
+     "note": "销售退货专项",
+     "trim": true
+    },
+    {
+     "key": "D4-21",
+     "names": [
+      "关联方销售情况及价格分析D4-21"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D4-22",
+     "names": [
+      "重要指标分析表D4-22"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-23",
+     "names": [
+      "收入与开具发票金额比较分析D4-23"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-24",
+     "names": [
+      "第三方回款检查D4-24"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-25",
+     "names": [
+      "经销商检查D4-25"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-26",
+     "names": [
+      "境外销售收入检查D4-26"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-27",
+     "names": [
+      "识别未披露的关联方D4-27"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-28",
+     "names": [
+      "客户信息核查清单D4-28"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-29",
+     "names": [
+      "客户信息检查表D4-29"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-30",
+     "names": [
+      "客户访谈记录汇总表D4-30"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-31",
+     "names": [
+      "客户访谈记录 D4-31"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-32",
+     "names": [
+      "客户、供应商等资金流水检查D4-32"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "D4-33",
+     "names": [
+      "其他业务毛利率分析表D4-33"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D4-34",
+     "names": [
+      "其他业务收入合同测算表D4-34"
+     ],
+     "category": "trim",
+     "note": "测算复核（其他业务合同）",
+     "trim": true
+    },
+    {
+     "key": "D4-35",
+     "names": [
+      "其他业务收入检查表D4-35"
+     ],
+     "category": "voucher",
+     "note": "其他业务收入",
+     "trim": false
+    },
+    {
+     "key": "D4-36",
+     "names": [
+      "其他业务收入截止性测试D4-36"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D5",
+   "name": "应收款项融资",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D5A",
+     "names": [
+      "应收款项融资审计程序表D5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D5",
+     "names": [
+      "审定表D5"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D5-2",
+     "names": [
+      "应收款项融资明细表D5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D5-3",
+     "names": [
+      "调整分录汇总表D5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D5-4",
+     "names": [
+      "应收款项融资公允价值测算表D5-4"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测算结果直接决定账面价值",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D6",
+   "name": "合同资产",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6A",
+     "names": [
+      "合同资产实质性程序表 D6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6-1",
+     "names": [
+      "审定表D6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6-2",
+     "names": [
+      "明细表D6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6-3",
+     "names": [
+      "合同资产减值准备明细表D6-3"
+     ],
+     "category": "detail",
+     "note": "兼供数「本期计提、收回或转回的合同资产减值准备」",
+     "trim": false
+    },
+    {
+     "key": "D6-4",
+     "names": [
+      "调整分录汇总表D6-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6-5",
+     "names": [
+      "关联关系及交易检查D6-5"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D6-6",
+     "names": [
+      "合同资产检查表D6-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D6-7",
+     "names": [
+      "合同资产减值准备会计政策检查D6-7"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "D6-8",
+     "names": [
+      "减值准备测算D6-8"
+     ],
+     "category": "disc_link",
+     "note": "减值准备计提情况、单项计提、组合计提项目",
+     "trim": false
+    },
+    {
+     "key": "D6-9",
+     "names": [
+      "减值准备转回、核销检查表D6-9"
+     ],
+     "category": "disc_link",
+     "note": "本期计提、收回或转回的合同资产减值准备情况",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "D7",
+   "name": "合同负债",
+   "cycle": "D",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D7A",
+     "names": [
+      "合同负债实质性程序表 D7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D7-1",
+     "names": [
+      "审定表D7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D7-2",
+     "names": [
+      "明细表D7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D7-3",
+     "names": [
+      "调整分录汇总表D7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "D7-4",
+     "names": [
+      "合同负债分析表D7-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "D7-5",
+     "names": [
+      "账龄1年以上合同负债检查表D7-5"
+     ],
+     "category": "disc_link",
+     "note": "账龄超过 1 年的重要合同负债",
+     "trim": false
+    },
+    {
+     "key": "D7-6",
+     "names": [
+      "关联方关系及交易检查表D7-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "D7-7",
+     "names": [
+      "合同负债检查表D7-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "E0",
+   "name": "银行函证",
+   "cycle": "E",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E0A",
+     "names": [
+      "函证程序表E0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E0-1",
+     "names": [
+      "函证结果汇总表E0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-2",
+     "names": [
+      "核实被函证单位信息E0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-3",
+     "names": [
+      "货币资金发函记录表E0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-4",
+     "names": [
+      "借款发函记录表E0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-5",
+     "names": [
+      "应付银行承兑汇票发函记录表E0-5",
+      "银行函证其他信息核对表E0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-6",
+     "names": [
+      "理财产品发函记录表E0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-7",
+     "names": [
+      "跟函函证过程控制E0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "E0-8",
+     "names": [
+      "函证程序舞弊风险评价表E0-8"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "E1",
+   "name": "货币资金",
+   "cycle": "E",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1A",
+     "names": [
+      "货币资金实质性程序表E1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E26A",
+     "names": [
+      "货币资金实质性程序表E26A"
+     ],
+     "category": "subprogram",
+     "note": "随 E1-26 所在组",
+     "trim": true,
+     "group": [
+      "E1-26",
+      "E1-27",
+      "E1-28",
+      "E1-29",
+      "E1-30",
+      "E1-31",
+      "E1-32"
+     ]
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-1",
+     "names": [
+      "货币资金审定表E1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-2",
+     "names": [
+      "现金明细表E1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-3",
+     "names": [
+      "银行存款及其他货币资金明细表(仅人民币)E1-3",
+      "银行存款及其他货币资金明细表(人民币及外币)E1-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-4",
+     "names": [
+      "数字货币明细表E1-4"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-5",
+     "names": [
+      "调整分录汇总E1-5"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-6",
+     "names": [
+      "银行存款余额调节表E1-6"
+     ],
+     "category": "pending_keep",
+     "note": "银行存款存在认定的核心程序，C 类也应执行",
+     "trim": false
+    },
+    {
+     "key": "E1-7",
+     "names": [
+      "库存现金（人民币）盘点表E1-7"
+     ],
+     "category": "count",
+     "note": "库存现金监盘",
+     "trim": false
+    },
+    {
+     "key": "E1-8",
+     "names": [
+      "库存现金（外币）盘点表E1-8"
+     ],
+     "category": "count",
+     "note": "库存现金监盘（外币）",
+     "trim": false
+    },
+    {
+     "key": "E1-9",
+     "names": [
+      "银行存单盘点表E1-9"
+     ],
+     "category": "count",
+     "note": "银行存单盘点",
+     "trim": false
+    },
+    {
+     "key": "E1-10",
+     "names": [
+      "已开立银行账户清单核对表E1-10"
+     ],
+     "category": "pending_keep",
+     "note": "银行账户完整性（账外账户）",
+     "trim": false
+    },
+    {
+     "key": "E1-11",
+     "names": [
+      "银行账户情况承诺E1-11"
+     ],
+     "category": "trim",
+     "note": "管理层声明类附表",
+     "trim": true
+    },
+    {
+     "key": "E1-14",
+     "names": [
+      "货币资金分析表E1-14"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "E1-15",
+     "names": [
+      "利息收入月度分析E1-15"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "E1-18",
+     "names": [
+      "企业信用报告信息查询记录E1-18"
+     ],
+     "category": "trim",
+     "note": "企业信用报告查询（借款、担保完整性；有借款时建议恢复）",
+     "trim": true
+    },
+    {
+     "key": "E1-19",
+     "names": [
+      "企业信用报告信息与账面核对记录E1-19"
+     ],
+     "category": "trim",
+     "note": "企业信用报告与账面核对",
+     "trim": true
+    },
+    {
+     "key": "E1-20",
+     "names": [
+      "银行存款及其他货币资金应计利息测算E1-20"
+     ],
+     "category": "trim",
+     "note": "测算复核（应计利息）",
+     "trim": true
+    },
+    {
+     "key": "E1-21",
+     "names": [
+      "银行存款截止测试表E1-21"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-22",
+     "names": [
+      "其他货币资金截止测试表E1-22"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "E1-23",
+     "names": [
+      "货币资金收支检查情况表E1-23"
+     ],
+     "category": "voucher",
+     "note": "收支检查",
+     "trim": false
+    },
+    {
+     "key": "E1-26",
+     "names": [
+      "现金交易分析E1-26"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-27",
+     "names": [
+      "现金截止测试E1-27"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-28",
+     "names": [
+      "现金收支检查表E1-28"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-29",
+     "names": [
+      "银行账户分析E1-29"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-30",
+     "names": [
+      "存款规模与利息收入匹配性分析E1-30"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-31",
+     "names": [
+      "银行流水双向核对表E1-31"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "E1-32",
+     "names": [
+      "董监高及关键岗位流水核查E1-32"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "F0",
+   "name": "存货循环函证",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F0A",
+     "names": [
+      "函证程序表F0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F0-1",
+     "names": [
+      "函证结果汇总表F0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-2",
+     "names": [
+      "核实被函证单位信息F0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-3",
+     "names": [
+      "跟函函证过程控制F0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-4",
+     "names": [
+      "函证差异调节表F0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-5",
+     "names": [
+      "预付及采购替代程序F0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-6",
+     "names": [
+      "应付及采购替代程序F0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-7",
+     "names": [
+      "邮件传真回函可靠性验证F0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "F0-8",
+     "names": [
+      "函证程序舞弊风险评价表F0-8"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "F1",
+   "name": "预付款项",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F1A",
+     "names": [
+      "预付账款实质性程序表F1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F1-1",
+     "names": [
+      "审定表F1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F1-2",
+     "names": [
+      "明细表F1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F1-3",
+     "names": [
+      "调整分录汇总F1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F1-4",
+     "names": [
+      "实质性分析F1-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F1-5",
+     "names": [
+      "长期挂款检查表F1-5"
+     ],
+     "category": "disc_link",
+     "note": "账龄超过 1 年的重要预付款项",
+     "trim": false
+    },
+    {
+     "key": "F1-6",
+     "names": [
+      "关联方及交易检查表F1-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "F1-7",
+     "names": [
+      "预付账款检查表F1-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "F2",
+   "name": "存货",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2A",
+     "names": [
+      "存货实质性程序表F2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-21A",
+     "names": [
+      "存货监盘程序表F2-21A"
+     ],
+     "category": "subprogram",
+     "note": "随 F2-21 所在组",
+     "trim": false,
+     "group": [
+      "F2-21",
+      "F2-22",
+      "F2-23",
+      "F2-24",
+      "F2-25",
+      "F2-26"
+     ]
+    },
+    {
+     "key": "F2-55A",
+     "names": [
+      "合同履约成本实质性程序表F2-55A"
+     ],
+     "category": "subprogram",
+     "note": "随 F2-55 所在组",
+     "trim": false,
+     "group": [
+      "F2-55",
+      "F2-56",
+      "F2-57",
+      "F2-58"
+     ]
+    },
+    {
+     "key": "F2-61A",
+     "names": [
+      "程序表F2-61A"
+     ],
+     "category": "subprogram",
+     "note": "随 F2-61 所在组",
+     "trim": true,
+     "group": [
+      "F2-61",
+      "F2-62",
+      "F2-63",
+      "F2-64",
+      "F2-65",
+      "F2-66",
+      "F2-67",
+      "F2-68",
+      "F2-69",
+      "F2-70",
+      "F2-71",
+      "F2-72"
+     ]
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-1",
+     "names": [
+      "存货审定表F2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-2",
+     "names": [
+      "明细汇总表F2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-3",
+     "names": [
+      "一、原材料明细表F2-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-4",
+     "names": [
+      "二、材料采购、在途物资明细表F2-4"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-5",
+     "names": [
+      "三、周转材料、低值易耗品，包装物明细表F2-5"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-6",
+     "names": [
+      "四、自制半成品明细表F2-6"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-7",
+     "names": [
+      "五、委托加工物资明细表F2-7"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-8",
+     "names": [
+      "六、库存商品明细表F2-8"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-9",
+     "names": [
+      "七、发出商品F2-9"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-10",
+     "names": [
+      "八、开发产品F2-10"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-11",
+     "names": [
+      "九、开发成本F2-11"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-12",
+     "names": [
+      "十、合同履约成本F2-12"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-13",
+     "names": [
+      "十一、消耗性生物资产F2-13"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-14",
+     "names": [
+      "调整分录汇总F2-14"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-16",
+     "names": [
+      "会计政策、核算流程F2-16"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "F2-18",
+     "names": [
+      "存货总体分析表F2-18"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F2-19",
+     "names": [
+      "存货产销量变动分析表F2-19"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F2-20",
+     "names": [
+      "产品年度成本比较分析F2-20"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F2-21",
+     "names": [
+      "盘点计划问卷F2-21"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-22",
+     "names": [
+      "监盘计划F2-22"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-23",
+     "names": [
+      "监盘小结F2-23"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-24",
+     "names": [
+      "存货账面余额与仓储台账（ERP业务数据)核对记录F2-24"
+     ],
+     "category": "count",
+     "note": "账面与仓储台账核对（监盘组）",
+     "trim": false
+    },
+    {
+     "key": "F2-25",
+     "names": [
+      "抽盘结果汇总表F2-25"
+     ],
+     "category": "count",
+     "note": "抽盘结果汇总（监盘组）",
+     "trim": false
+    },
+    {
+     "key": "F2-26",
+     "names": [
+      "盘点倒轧表F2-26"
+     ],
+     "category": "count",
+     "note": "盘点倒轧（监盘组）",
+     "trim": false
+    },
+    {
+     "key": "F2-29",
+     "names": [
+      "截止测试-入库（记账凭证至原始凭证）F2-29"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-30",
+     "names": [
+      "截止测试-入库（原始凭证至记账凭证）F2-30"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-31",
+     "names": [
+      "截止测试-出库（记账凭证至原始凭证）F2-31"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-32",
+     "names": [
+      "截止测试-出库（原始凭证至记账凭证）F2-32"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F2-33",
+     "names": [
+      "存货采购入库检查表F2-33-新增"
+     ],
+     "category": "voucher",
+     "note": "采购入库",
+     "trim": false
+    },
+    {
+     "key": "F2-34",
+     "names": [
+      "材料领用检查表F2-34-新增"
+     ],
+     "category": "voucher",
+     "note": "材料领用",
+     "trim": false
+    },
+    {
+     "key": "F2-35",
+     "names": [
+      "委托加工物资核查表F2-35"
+     ],
+     "category": "trim",
+     "note": "委托加工物资专项",
+     "trim": true
+    },
+    {
+     "key": "F2-38",
+     "names": [
+      "计价方法测试表-平均F2-38"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试：存货计价的主要证据，存货重要时建议保留",
+     "trim": true
+    },
+    {
+     "key": "F2-39",
+     "names": [
+      "计价方法测试表-先进先出F2-39"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试（先进先出）",
+     "trim": true
+    },
+    {
+     "key": "F2-40",
+     "names": [
+      "计价方法测试表-标准成本差异F2-40"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试（标准成本差异）",
+     "trim": true
+    },
+    {
+     "key": "F2-41",
+     "names": [
+      "生产成本明细表F2-41"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试附表（生产成本）",
+     "trim": true
+    },
+    {
+     "key": "F2-42",
+     "names": [
+      "直接人工分析表F2-42"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试附表（直接人工）",
+     "trim": true
+    },
+    {
+     "key": "F2-43",
+     "names": [
+      "制造费用明细表F2-43"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试附表（制造费用）",
+     "trim": true
+    },
+    {
+     "key": "F2-44",
+     "names": [
+      "生产成本分配F2-44"
+     ],
+     "category": "pending_trim",
+     "note": "计价测试附表（成本分配）",
+     "trim": true
+    },
+    {
+     "key": "F2-47",
+     "names": [
+      "跌价准备测试表F2-47"
+     ],
+     "category": "disc_link",
+     "note": "存货跌价准备及合同履约成本减值准备、按组合计提存货跌价准备",
+     "trim": false
+    },
+    {
+     "key": "F2-48",
+     "names": [
+      "长库龄 呆滞 超过保质期存货明细表F2-48"
+     ],
+     "category": "disc_link",
+     "note": "按库龄组合计提存货跌价准备",
+     "trim": false
+    },
+    {
+     "key": "F2-49",
+     "names": [
+      "跌价转回F2-49"
+     ],
+     "category": "disc_link",
+     "note": "存货跌价准备本期转回或转销",
+     "trim": false
+    },
+    {
+     "key": "F2-52",
+     "names": [
+      "关联采购分析表F2-52"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F2-55",
+     "names": [
+      "合同履约成本构成明细表F2-55"
+     ],
+     "category": "detail",
+     "note": "合同履约成本构成（无该类余额时整组可裁）",
+     "trim": false
+    },
+    {
+     "key": "F2-56",
+     "names": [
+      "合同履约成本检查表F2-56"
+     ],
+     "category": "voucher",
+     "note": "合同履约成本",
+     "trim": false
+    },
+    {
+     "key": "F2-57",
+     "names": [
+      "合同履约成本减值准备测算表F2-57"
+     ],
+     "category": "disc_link",
+     "note": "合同履约成本减值准备",
+     "trim": false
+    },
+    {
+     "key": "F2-58",
+     "names": [
+      "亏损合同预计损失测算表F2-58"
+     ],
+     "category": "trim",
+     "note": "亏损合同测算",
+     "trim": true
+    },
+    {
+     "key": "F2-61",
+     "names": [
+      "原材料采购价格分析表F2-61"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-62",
+     "names": [
+      "原材料单价分析F2-62"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-63",
+     "names": [
+      "存货产量与产能、能耗分析表F2-63"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-64",
+     "names": [
+      "主要产品生产成本及单耗分析表F2-64"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-65",
+     "names": [
+      "关联方采购定价公允性核查（询价函）F2-65"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-66",
+     "names": [
+      "关联方采购定价公允性核查（市场价）F2-66"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-67",
+     "names": [
+      "识别未披露的关联方F2-67"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-68",
+     "names": [
+      "重要供应商结构分析F2-68"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-69",
+     "names": [
+      "供应商核查清单F2-69"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-70",
+     "names": [
+      "供应商信息核查表F2-70"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-71",
+     "names": [
+      "供应商访谈记录汇总表F2-71"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    },
+    {
+     "key": "F2-72",
+     "names": [
+      "供应商访谈记录F2-72"
+     ],
+     "category": "trim",
+     "note": "舞弊应对 / IPO 专项",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "F3",
+   "name": "应付票据",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F3A",
+     "names": [
+      "应付票据实质性程序表F3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F3-1",
+     "names": [
+      "审定表F3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F3-2",
+     "names": [
+      "明细表F3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F3-3",
+     "names": [
+      "调整分录汇总F3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F3-4",
+     "names": [
+      "应付票据（带息）利息测算表F3-4"
+     ],
+     "category": "trim",
+     "note": "测算复核（票据利息）",
+     "trim": true
+    },
+    {
+     "key": "F3-5",
+     "names": [
+      "逾期票据检查F3-5"
+     ],
+     "category": "trim",
+     "note": "逾期票据专项（附注无对应表）",
+     "trim": true
+    },
+    {
+     "key": "F3-6",
+     "names": [
+      "关联方及交易检查表F3-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "F3-7",
+     "names": [
+      "应付票据检查表F3-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "F4",
+   "name": "应付账款",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4A",
+     "names": [
+      "应付账款实质性程序表F4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4-1",
+     "names": [
+      "审定表F4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4-2",
+     "names": [
+      "明细表F4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4-3",
+     "names": [
+      "调整分录汇总F4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4-4",
+     "names": [
+      "实质性分析F4-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F4-5",
+     "names": [
+      "长期挂账检查表F4-5"
+     ],
+     "category": "disc_link",
+     "note": "账龄超过 1 年的重要应付账款",
+     "trim": false
+    },
+    {
+     "key": "F4-6",
+     "names": [
+      "关联方及交易检查表F4-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "F4-7",
+     "names": [
+      "未入账检查表F4-7"
+     ],
+     "category": "cutoff",
+     "note": "查找未入账负债（完整性 / 截止）",
+     "trim": false
+    },
+    {
+     "key": "F4-8",
+     "names": [
+      "应付账款检查表F4-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F4-9",
+     "names": [
+      "供应商融资检查表F4-9"
+     ],
+     "category": "pending_trim",
+     "note": "供应商融资安排（有该业务时需披露，建议按实际恢复）",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "F5",
+   "name": "营业成本",
+   "cycle": "F",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5A",
+     "names": [
+      "营业成本实质性程序表F5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5-1",
+     "names": [
+      "营业务成本审定表F5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5-2",
+     "names": [
+      "主营业务成本月度明细表F5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5-3",
+     "names": [
+      "其他业务成本明细表F5-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5-4",
+     "names": [
+      "调整分录汇总F5-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "F5-5",
+     "names": [
+      "与上年度比较分析表F5-5"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "F5-6",
+     "names": [
+      "销售数量与结转成本数量核对明细表F5-6"
+     ],
+     "category": "pending_keep",
+     "note": "营业成本没有单独的抽凭表，数量核对是成本结转的主要测试",
+     "trim": false
+    },
+    {
+     "key": "F5-7",
+     "names": [
+      "成本倒轧表F5-7"
+     ],
+     "category": "trim",
+     "note": "成本倒轧（分析）",
+     "trim": true
+    },
+    {
+     "key": "F5-8",
+     "names": [
+      "重大调整核查表F5-8"
+     ],
+     "category": "trim",
+     "note": "重大调整专项",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "G0",
+   "name": "投资循环函证",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G0A",
+     "names": [
+      "函证程序表G0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G0-1",
+     "names": [
+      "函证结果汇总表G0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "G0-2",
+     "names": [
+      "核实被函证单位信息G0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "G0-3",
+     "names": [
+      "跟函函证过程控制G0-3",
+      "函证差异核对表G0-3（证券投资）"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "G0-4",
+     "names": [
+      "函证差异核对表G0-4(非证券投资)"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "G0-6",
+     "names": [
+      "替代程序检查表G0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "G0-7",
+     "names": [
+      "邮件传真回函可靠性验证G0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G1",
+   "name": "交易性金融资产",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1A",
+     "names": [
+      "交易性金融资产实质性程序表G1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1-1",
+     "names": [
+      "审定表G1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1-2",
+     "names": [
+      "明细表G1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1-3",
+     "names": [
+      "调整分录汇总G1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1-4",
+     "names": [
+      "结存表G1-4"
+     ],
+     "category": "detail",
+     "note": "结存表（持仓增减变动）",
+     "trim": false
+    },
+    {
+     "key": "G1-5",
+     "names": [
+      "收益测算表G1-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（收益）",
+     "trim": true
+    },
+    {
+     "key": "G1-6",
+     "names": [
+      "公允价值测试表G1-6"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测试结果直接决定账面价值",
+     "trim": false
+    },
+    {
+     "key": "G1-7",
+     "names": [
+      "第三层次公允价值计量的调节表G1-7"
+     ],
+     "category": "trim",
+     "note": "第三层次调节（仅有第三层次时需要）",
+     "trim": true
+    },
+    {
+     "key": "G1-8",
+     "names": [
+      "业务模式分析G1-8"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G1-9",
+     "names": [
+      "分类的适当性检查表G1-9"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G1-10",
+     "names": [
+      "合同现金流量特征分析G1-10"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G1-11",
+     "names": [
+      "有价证券监盘表G1-11"
+     ],
+     "category": "count",
+     "note": "有价证券监盘",
+     "trim": false
+    },
+    {
+     "key": "G1-12",
+     "names": [
+      "有价证券盘点倒轧表G1-12"
+     ],
+     "category": "count",
+     "note": "盘点倒轧",
+     "trim": false
+    },
+    {
+     "key": "G1-13",
+     "names": [
+      "检查表G1-13"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G1-14",
+     "names": [
+      "衍生金融工具核查表G1-14"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "G2",
+   "name": "应收利息",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G2A",
+     "names": [
+      "应收利息实质性程序表G2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G2-1",
+     "names": [
+      "审定表G2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G2-2",
+     "names": [
+      "明细表G2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G2-3",
+     "names": [
+      "坏账准备明细表G2-3"
+     ],
+     "category": "detail",
+     "note": "兼供数坏账准备",
+     "trim": false
+    },
+    {
+     "key": "G2-4",
+     "names": [
+      "调整分录汇总G2-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G2-5",
+     "names": [
+      "利息测算表G2-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息）",
+     "trim": true
+    },
+    {
+     "key": "G2-6",
+     "names": [
+      "长期未收回款项检查表G2-6"
+     ],
+     "category": "disc_link",
+     "note": "重要逾期利息",
+     "trim": false
+    },
+    {
+     "key": "G2-7",
+     "names": [
+      "应收利息坏账准备测算G2-7"
+     ],
+     "category": "disc_link",
+     "note": "应收利息坏账准备",
+     "trim": false
+    },
+    {
+     "key": "G2-8",
+     "names": [
+      "凭证检查表G2-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G3",
+   "name": "应收股利",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G3A",
+     "names": [
+      "应收股利实质性程序表G3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G3-1",
+     "names": [
+      "审定表G3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G3-2",
+     "names": [
+      "明细表G3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G3-3",
+     "names": [
+      "调整分录汇总G3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G3-4",
+     "names": [
+      "测算及检查表G3-4"
+     ],
+     "category": "voucher",
+     "note": "测算及检查",
+     "trim": false
+    },
+    {
+     "key": "G3-5",
+     "names": [
+      "长期未收回款项检查表G3-5"
+     ],
+     "category": "disc_link",
+     "note": "重要的账龄超过 1 年的应收股利",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G4",
+   "name": "债权投资",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G4A",
+     "names": [
+      "债权投资实质性程序表G4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G4-1",
+     "names": [
+      "审定表G4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G4-2",
+     "names": [
+      "明细表G4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G4-3",
+     "names": [
+      "调整分录汇总G4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G4-4",
+     "names": [
+      "利息测算表G4-4"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息）",
+     "trim": true
+    },
+    {
+     "key": "G4-5",
+     "names": [
+      "业务模式分析G4-5"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G4-6",
+     "names": [
+      "合同现金流量特征分析G4-6"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G4-7",
+     "names": [
+      "有价证券盘点表G4-7"
+     ],
+     "category": "count",
+     "note": "有价证券盘点",
+     "trim": false
+    },
+    {
+     "key": "G4-8",
+     "names": [
+      "盘点倒轧表G4-8"
+     ],
+     "category": "count",
+     "note": "盘点倒轧",
+     "trim": false
+    },
+    {
+     "key": "G4-9",
+     "names": [
+      "债权投资三阶段划分G4-9"
+     ],
+     "category": "disc_link",
+     "note": "期末 / 上年年末处于第一、二、三阶段的减值准备",
+     "trim": false
+    },
+    {
+     "key": "G4-10",
+     "names": [
+      "债权投资减值准备测算表G4-10"
+     ],
+     "category": "disc_link",
+     "note": "债权投资减值准备本期变动情况",
+     "trim": false
+    },
+    {
+     "key": "G4-11",
+     "names": [
+      "预期信用损失的计量测试G4-11"
+     ],
+     "category": "trim",
+     "note": "预期信用损失计量测试",
+     "trim": true
+    },
+    {
+     "key": "G4-12",
+     "names": [
+      "减值准备转回（收回）、核销检查表G4-12"
+     ],
+     "category": "disc_link",
+     "note": "本期实际核销的债权投资、重要核销",
+     "trim": false
+    },
+    {
+     "key": "G4-13",
+     "names": [
+      "凭证检查表G4-13"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G5",
+   "name": "长期应收款",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5A",
+     "names": [
+      "长期应收款实质性程序表G5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5-1",
+     "names": [
+      "审定表G5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5-2",
+     "names": [
+      "余额明细表G5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5-3",
+     "names": [
+      "坏账准备明细表G5-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5-4",
+     "names": [
+      "调整分录汇总G5-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G5-5",
+     "names": [
+      "未实现融资收益测算表（租赁）G5-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（未实现融资收益-租赁）",
+     "trim": true
+    },
+    {
+     "key": "G5-6",
+     "names": [
+      "未实现融资收益测算表（销售）G5-6"
+     ],
+     "category": "trim",
+     "note": "测算复核（未实现融资收益-销售）",
+     "trim": true
+    },
+    {
+     "key": "G5-7",
+     "names": [
+      "长期应收款保理核查表G5-7"
+     ],
+     "category": "trim",
+     "note": "保理专项",
+     "trim": true
+    },
+    {
+     "key": "G5-8",
+     "names": [
+      "信用减值损失会计政策检查G5-8"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "G5-9",
+     "names": [
+      "长期应收款三阶段划分G5-9"
+     ],
+     "category": "trim",
+     "note": "三阶段划分（长期应收款附注无阶段表）",
+     "trim": true
+    },
+    {
+     "key": "G5-10",
+     "names": [
+      "长期应收款坏账准备测算G5-10"
+     ],
+     "category": "disc_link",
+     "note": "坏账准备计提情况、单项计提、组合计提",
+     "trim": false
+    },
+    {
+     "key": "G5-11",
+     "names": [
+      "减值准备转回（收回）、核销检查表G5-11"
+     ],
+     "category": "disc_link",
+     "note": "本期实际核销的长期应收款",
+     "trim": false
+    },
+    {
+     "key": "G5-12",
+     "names": [
+      "凭证检查表G5-12"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G6",
+   "name": "其他债权投资",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G6A",
+     "names": [
+      "其他债权投资实质性程序表G6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G6-1",
+     "names": [
+      "审定表G6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G6-2",
+     "names": [
+      "明细表G6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G6-3",
+     "names": [
+      "坏账准备明细表G6-3"
+     ],
+     "category": "detail",
+     "note": "兼供数减值准备",
+     "trim": false
+    },
+    {
+     "key": "G6-4",
+     "names": [
+      "调整分录汇总G6-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G6-5",
+     "names": [
+      "公允价值测试表G6-5"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测试结果直接决定账面价值",
+     "trim": false
+    },
+    {
+     "key": "G6-6",
+     "names": [
+      "利息测算表G6-6"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息）",
+     "trim": true
+    },
+    {
+     "key": "G6-7",
+     "names": [
+      "业务模式分析G6-7"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G6-8",
+     "names": [
+      "合同现金流量特征分析G6-8"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G6-9",
+     "names": [
+      "有价证券盘点表G6-9"
+     ],
+     "category": "count",
+     "note": "有价证券盘点",
+     "trim": false
+    },
+    {
+     "key": "G6-10",
+     "names": [
+      "盘点倒轧表G6-10"
+     ],
+     "category": "count",
+     "note": "盘点倒轧",
+     "trim": false
+    },
+    {
+     "key": "G6-11",
+     "names": [
+      "其他债权投资三阶段划分G6-11"
+     ],
+     "category": "disc_link",
+     "note": "期末 / 上年年末处于第一、二、三阶段的减值准备",
+     "trim": false
+    },
+    {
+     "key": "G6-12",
+     "names": [
+      "其他债权投资减值准备测算表G6-12"
+     ],
+     "category": "disc_link",
+     "note": "其他债权投资减值准备本期变动情况",
+     "trim": false
+    },
+    {
+     "key": "G6-13",
+     "names": [
+      "预期信用损失的计量测试G6-13"
+     ],
+     "category": "trim",
+     "note": "预期信用损失计量测试",
+     "trim": true
+    },
+    {
+     "key": "G6-14",
+     "names": [
+      "减值准备转回（收回）、核销检查表G6-14"
+     ],
+     "category": "disc_link",
+     "note": "本期实际核销的其他债权投资、重要核销",
+     "trim": false
+    },
+    {
+     "key": "G6-15",
+     "names": [
+      "凭证检查表G6-15"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G7",
+   "name": "长期股权投资",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G7A",
+     "names": [
+      "长期股权投资实质性程序表G7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G7-1",
+     "names": [
+      "长期股权投资审定表G7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G7-2",
+     "names": [
+      "明细表G7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G7-3",
+     "names": [
+      "调整分录汇总G7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G7-4",
+     "names": [
+      "被投资单位基本信息G7-4"
+     ],
+     "category": "trim",
+     "note": "被投资单位基本信息（「在其他主体中的权益」章节另行编制）",
+     "trim": true
+    },
+    {
+     "key": "G7-5",
+     "names": [
+      "被投资单位财务信息（合营、联营）G7-5"
+     ],
+     "category": "pending_keep",
+     "note": "权益法核算的数据来源，也供「重要合营 / 联营企业主要财务信息」披露",
+     "trim": false
+    },
+    {
+     "key": "G7-6",
+     "names": [
+      "被投资公司会计政策G7-6"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "G7-7",
+     "names": [
+      "长期股权投资初始判断G7-7"
+     ],
+     "category": "trim",
+     "note": "初始判断",
+     "trim": true
+    },
+    {
+     "key": "G7-8",
+     "names": [
+      "子公司初始计量测试（同控）G7-8"
+     ],
+     "category": "trim",
+     "note": "子公司初始计量（同控）",
+     "trim": true
+    },
+    {
+     "key": "G7-9",
+     "names": [
+      "子公司初始计量测试（非同控）G7-9"
+     ],
+     "category": "trim",
+     "note": "子公司初始计量（非同控）",
+     "trim": true
+    },
+    {
+     "key": "G7-10",
+     "names": [
+      "子公司后续计量测试表G7-10"
+     ],
+     "category": "trim",
+     "note": "子公司后续计量",
+     "trim": true
+    },
+    {
+     "key": "G7-11",
+     "names": [
+      "处置子公司测试表（不包含一揽子交易）G7-11"
+     ],
+     "category": "trim",
+     "note": "处置子公司",
+     "trim": true
+    },
+    {
+     "key": "G7-12",
+     "names": [
+      "处置子公司测试表（一揽子交易）G7-12"
+     ],
+     "category": "trim",
+     "note": "处置子公司（一揽子）",
+     "trim": true
+    },
+    {
+     "key": "G7-13",
+     "names": [
+      "合营、联营企业投资成本测试表G7-13"
+     ],
+     "category": "trim",
+     "note": "合营联营投资成本测试",
+     "trim": true
+    },
+    {
+     "key": "G7-14",
+     "names": [
+      "权益法测算表G7-14"
+     ],
+     "category": "disc_link",
+     "note": "长期股权投资变动表（权益法下确认的投资损益、其他综合收益、其他权益变动）",
+     "trim": false
+    },
+    {
+     "key": "G7-15",
+     "names": [
+      "权益法未实现内部交易抵销测算表G7-15"
+     ],
+     "category": "trim",
+     "note": "未实现内部交易抵销",
+     "trim": true
+    },
+    {
+     "key": "G7-16",
+     "names": [
+      "未确认投资损失测试表G7-16"
+     ],
+     "category": "trim",
+     "note": "未确认投资损失",
+     "trim": true
+    },
+    {
+     "key": "G7-17",
+     "names": [
+      "减值测试表G7-17"
+     ],
+     "category": "pending_trim",
+     "note": "减值测试（变动表「计提减值准备」列；有减值迹象时保留）",
+     "trim": true
+    },
+    {
+     "key": "G7-18",
+     "names": [
+      "凭证检查表G7-18"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G8",
+   "name": "其他权益工具投资",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G8A",
+     "names": [
+      "其他权益工具投资实质性程序表G8A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G8-1",
+     "names": [
+      "审定表G8-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G8-2",
+     "names": [
+      "明细表G8-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G8-3",
+     "names": [
+      "调整分录汇总G8-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G8-4",
+     "names": [
+      "公允价值测试表G8-4"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测试结果直接决定账面价值",
+     "trim": false
+    },
+    {
+     "key": "G8-5",
+     "names": [
+      "指定的适当性检查表G8-5"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G8-6",
+     "names": [
+      "凭证检查表G8-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G9",
+   "name": "其他非流动金融资产",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G9A",
+     "names": [
+      "其他非流动金融资产实质性程序表G9A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G9-1",
+     "names": [
+      "审定表G9-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G9-2",
+     "names": [
+      "明细表G9-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G9-3",
+     "names": [
+      "调整分录汇总G9-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G9-4",
+     "names": [
+      "公允价值测试表G9-4"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测试结果直接决定账面价值",
+     "trim": false
+    },
+    {
+     "key": "G9-5",
+     "names": [
+      "第三层次公允价值计量的调节表G9-5"
+     ],
+     "category": "trim",
+     "note": "第三层次调节",
+     "trim": true
+    },
+    {
+     "key": "G9-6",
+     "names": [
+      "凭证检查表G9-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G10",
+   "name": "交易性金融负债",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10A",
+     "names": [
+      "交易性金融负债实质性程序表G10A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10-1",
+     "names": [
+      "审定表G10-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10-2",
+     "names": [
+      "明细表G10-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10-3",
+     "names": [
+      "调整分录汇总G10-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10-4",
+     "names": [
+      "分类的适当性检查表G10-4"
+     ],
+     "category": "trim",
+     "note": "金融工具分类判断",
+     "trim": true
+    },
+    {
+     "key": "G10-5",
+     "names": [
+      "公允价值测试表G10-5"
+     ],
+     "category": "pending_keep",
+     "note": "以公允价值计量，测试结果直接决定账面价值",
+     "trim": false
+    },
+    {
+     "key": "G10-6",
+     "names": [
+      "第三层次公允价值计量的调节表G10-6"
+     ],
+     "category": "trim",
+     "note": "第三层次调节",
+     "trim": true
+    },
+    {
+     "key": "G10-7",
+     "names": [
+      "凭证检查表G10-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G10-8",
+     "names": [
+      "衍生金融工具核查表G10-8"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "G11",
+   "name": "投资收益",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G11A",
+     "names": [
+      "投资收益实质性程序表G11A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G11-1",
+     "names": [
+      "审定表G11-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G11-2",
+     "names": [
+      "明细分析表G11-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G11-3",
+     "names": [
+      "调整分录汇总G11-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G11-4",
+     "names": [
+      "收益率分析表G11-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "G11-5",
+     "names": [
+      "凭证检查表G11-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G12",
+   "name": "净敞口套期收益",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G12A",
+     "names": [
+      "净敞口套期收益审计程序表G12A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G12-1",
+     "names": [
+      "审定表G12-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G12-2",
+     "names": [
+      "明细表G12-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G12-3",
+     "names": [
+      "调整分录汇总G12-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G12-4",
+     "names": [
+      "公允价值测试表G12-4"
+     ],
+     "category": "trim",
+     "note": "测算复核（公允价值）",
+     "trim": true
+    },
+    {
+     "key": "G12-5",
+     "names": [
+      "风险净敞口检查表G12-5"
+     ],
+     "category": "trim",
+     "note": "风险净敞口专项",
+     "trim": true
+    },
+    {
+     "key": "G12-6",
+     "names": [
+      "凭证检查表G12-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G13",
+   "name": "公允价值变动收益",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G13A",
+     "names": [
+      "公允价值变动收益审计程序表G13A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G13-1",
+     "names": [
+      "审定表G13-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G13-2",
+     "names": [
+      "明细表G13-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G13-3",
+     "names": [
+      "调整分录汇总G13-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "G14",
+   "name": "信用减值损失",
+   "cycle": "G",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G14A",
+     "names": [
+      "信用减值损失审计程序表G14A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G14-1",
+     "names": [
+      "审定表G14-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G14-2",
+     "names": [
+      "明细表G14-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "G14-3",
+     "names": [
+      "调整分录汇总G14-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "H0",
+   "name": "固定资产循环函证",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H0A",
+     "names": [
+      "函证程序表H0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H0-1",
+     "names": [
+      "函证结果汇总表H0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-2",
+     "names": [
+      "核实被函证单位信息H0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-3",
+     "names": [
+      "跟函函证过程控制H0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-4",
+     "names": [
+      "差异核对表H0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-5",
+     "names": [
+      "替代程序H0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-6",
+     "names": [
+      "邮件传真回函可靠性验证H0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "H0-7",
+     "names": [
+      "函证程序舞弊风险评价表H0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "H1",
+   "name": "固定资产",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1A",
+     "names": [
+      "固定资产审计程序表H1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-1",
+     "names": [
+      "审定表H1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-2",
+     "names": [
+      "明细表H1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-3",
+     "names": [
+      "调整分录汇总H1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-4",
+     "names": [
+      "闲置检查表H1-4"
+     ],
+     "category": "disc_link",
+     "note": "暂时闲置的固定资产情况",
+     "trim": false
+    },
+    {
+     "key": "H1-5",
+     "names": [
+      "会计政策估计检查表H1-5"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "H1-6",
+     "names": [
+      "分析表H1-6"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H1-7",
+     "names": [
+      "增加检查表H1-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-8",
+     "names": [
+      "减少检查表H1-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H1-9",
+     "names": [
+      "监盘计划H1-9"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H1-10",
+     "names": [
+      "盘点检查表H1-10"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H1-11",
+     "names": [
+      "监盘小结H1-11"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H1-12",
+     "names": [
+      "折旧测算表（不含减值）-直线法H1-12",
+      "折旧测算表（含减值）H1-12",
+      "折旧测算表（多次减值）H1-12"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H1-13",
+     "names": [
+      "折旧分配分析表H1-13"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H1-14",
+     "names": [
+      "减值测算表H1-14"
+     ],
+     "category": "trim",
+     "note": "减值测算（有减值迹象时恢复）",
+     "trim": true
+    },
+    {
+     "key": "H1-15",
+     "names": [
+      "可收回金额测试表H1-15"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H1-16",
+     "names": [
+      "房屋建筑物权属检查表H1-16"
+     ],
+     "category": "disc_link",
+     "note": "未办妥产权证书的固定资产情况",
+     "trim": false
+    },
+    {
+     "key": "H1-17",
+     "names": [
+      "运输设备权属检查表H1-17"
+     ],
+     "category": "disc_link",
+     "note": "未办妥产权证书的固定资产情况",
+     "trim": false
+    },
+    {
+     "key": "H1-18",
+     "names": [
+      "关联交易检查表H1-18"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "H1-19",
+     "names": [
+      "经营租出固定资产检查表H1-19"
+     ],
+     "category": "disc_link",
+     "note": "通过经营租赁租出的固定资产",
+     "trim": false
+    },
+    {
+     "key": "H1-20",
+     "names": [
+      "融资租出固定资产检查表H1-20"
+     ],
+     "category": "trim",
+     "note": "融资租出专项",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H2",
+   "name": "在建工程",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2A",
+     "names": [
+      "在建工程实质性程序表H2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-1",
+     "names": [
+      "审定表H2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-2",
+     "names": [
+      "明细表H2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-3",
+     "names": [
+      "调整分录汇总H2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-4",
+     "names": [
+      "分析表H2-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H2-5",
+     "names": [
+      "转固时点检查表H2-5"
+     ],
+     "category": "trim",
+     "note": "转固时点专项",
+     "trim": true
+    },
+    {
+     "key": "H2-6",
+     "names": [
+      "在建工程审核记录H2-6"
+     ],
+     "category": "trim",
+     "note": "工程审核记录",
+     "trim": true
+    },
+    {
+     "key": "H2-7",
+     "names": [
+      "工程造价比较表H2-7"
+     ],
+     "category": "trim",
+     "note": "工程造价比较（分析）",
+     "trim": true
+    },
+    {
+     "key": "H2-8",
+     "names": [
+      "增加检查表H2-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-9",
+     "names": [
+      "减少检查表H2-9"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H2-10",
+     "names": [
+      "利息资本化测算表（无专门借款）H2-10"
+     ],
+     "category": "disc_link",
+     "note": "重要在建工程项目变动情况（利息资本化列）",
+     "trim": false
+    },
+    {
+     "key": "H2-11",
+     "names": [
+      "利息资本化测算表（有专门借款）H2-11"
+     ],
+     "category": "disc_link",
+     "note": "重要在建工程项目变动情况（利息资本化列）",
+     "trim": false
+    },
+    {
+     "key": "H2-12",
+     "names": [
+      "监盘计划H2-12"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H2-13",
+     "names": [
+      "盘点检查表H2-13"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H2-14",
+     "names": [
+      "监盘小结H2-14"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H2-15",
+     "names": [
+      "减值测算表H2-15"
+     ],
+     "category": "disc_link",
+     "note": "在建工程减值准备情况",
+     "trim": false
+    },
+    {
+     "key": "H2-16",
+     "names": [
+      "可收回金额测试表H2-16"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H2-17",
+     "names": [
+      "关联交易检查表H2-17"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H3",
+   "name": "投资性房地产",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3A",
+     "names": [
+      "投资性房地产实质性程序表H3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3-1",
+     "names": [
+      "审定表（成本模式）H3-1",
+      "审定表（公允价值模式）H3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3-2",
+     "names": [
+      "明细表（成本模式）H3-2",
+      "明细表（公允价值模式）H3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3-3",
+     "names": [
+      "调整分录汇总H3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3-4",
+     "names": [
+      "会计政策会计估计检查表H3-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "H3-5",
+     "names": [
+      "增减检查表（成本模式）H3-5",
+      "增减检查表（公允价值模式）H3-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H3-6",
+     "names": [
+      "互转审核表H3-6"
+     ],
+     "category": "trim",
+     "note": "互转审核",
+     "trim": true
+    },
+    {
+     "key": "H3-7",
+     "names": [
+      "折旧测算表（成本模式不含减值）H3-7",
+      "折旧测算表（成本模式含减值）H3-7"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H3-8",
+     "names": [
+      "公允价值复核表H3-8"
+     ],
+     "category": "pending_keep",
+     "note": "公允价值模式下复核结果直接决定账面价值（成本模式可裁）",
+     "trim": false
+    },
+    {
+     "key": "H3-9",
+     "names": [
+      "盘点检查表H3-9"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H3-10",
+     "names": [
+      "减值测算表H3-10"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H3-11",
+     "names": [
+      "可收回金额测试表H3-11"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H3-12",
+     "names": [
+      "产权核对表H3-12"
+     ],
+     "category": "disc_link",
+     "note": "未办妥产权证书的投资性房地产",
+     "trim": false
+    },
+    {
+     "key": "H3-13",
+     "names": [
+      "关联交易检查表H3-13"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "H3-14",
+     "names": [
+      "租金收入测算表H3-14"
+     ],
+     "category": "trim",
+     "note": "测算复核（租金收入）",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H4",
+   "name": "工程物资",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4A",
+     "names": [
+      "工程物资实质性程序表H4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-1",
+     "names": [
+      "审定表H4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-2",
+     "names": [
+      "明细表H4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-3",
+     "names": [
+      "调整分录汇总H4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-4",
+     "names": [
+      "增加检查表H4-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-5",
+     "names": [
+      "减少检查表H4-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H4-6",
+     "names": [
+      "盘点检查表H4-6"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H4-7",
+     "names": [
+      "减值测算表H4-7"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H4-8",
+     "names": [
+      "可收回金额测试表H4-8"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H4-9",
+     "names": [
+      "关联交易检查表H4-9"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H5",
+   "name": "油气资产",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5A",
+     "names": [
+      "油气资产实质性程序表H5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-1",
+     "names": [
+      "审定表H5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-2",
+     "names": [
+      "明细表H5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-3",
+     "names": [
+      "调整分录汇总H5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-4",
+     "names": [
+      "闲置检查表H5-4"
+     ],
+     "category": "trim",
+     "note": "闲置检查（油气附注无对应表）",
+     "trim": true
+    },
+    {
+     "key": "H5-5",
+     "names": [
+      "会计政策会计估计检查表H5-5"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "H5-6",
+     "names": [
+      "分析表H5-6"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H5-7",
+     "names": [
+      "增加检查表H5-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-8",
+     "names": [
+      "减少检查表H5-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H5-9",
+     "names": [
+      "监盘计划H5-9"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H5-10",
+     "names": [
+      "盘点检查表H5-10"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H5-11",
+     "names": [
+      "监盘小结H5-11"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H5-12",
+     "names": [
+      "折耗测算表（不含减值）H5-12",
+      "折耗测算表（含减值）H5-12"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H5-13",
+     "names": [
+      "折耗分配分析表H5-13"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H5-14",
+     "names": [
+      "减值测算表H5-14"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H5-15",
+     "names": [
+      "可收回金额测试表H5-15"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H5-16",
+     "names": [
+      "权属检查表H5-16"
+     ],
+     "category": "trim",
+     "note": "权属专项（油气附注无对应表）",
+     "trim": true
+    },
+    {
+     "key": "H5-17",
+     "names": [
+      "关联交易检查表H5-17"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "H5-18",
+     "names": [
+      "经营租出油气资产检查表H5-18"
+     ],
+     "category": "trim",
+     "note": "经营租出专项",
+     "trim": true
+    },
+    {
+     "key": "H5-19",
+     "names": [
+      "融资租出油气资产检查表H5-19"
+     ],
+     "category": "trim",
+     "note": "融资租出专项",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H6",
+   "name": "固定资产清理",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H6A",
+     "names": [
+      "固定资产清理实质性程序表H6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H6-1",
+     "names": [
+      "审定表H6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H6-2",
+     "names": [
+      "明细表H6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H6-3",
+     "names": [
+      "调整分录汇总H6-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H6-4",
+     "names": [
+      "检查表H6-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "H7",
+   "name": "生产性生物资产",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7A",
+     "names": [
+      "生物资产实质性程序表H7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-1",
+     "names": [
+      "审定表（成本模式）H7-1",
+      "审定表（公允价值模式）H7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-2",
+     "names": [
+      "明细表（成本模式）H7-2",
+      "明细表（公允价值模式）H7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-3",
+     "names": [
+      "调整分录汇总H7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-4",
+     "names": [
+      "会计政策估计检查表H7-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "H7-5",
+     "names": [
+      "分析表H7-5"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H7-6",
+     "names": [
+      "增加检查表（成本模式）H7-6",
+      "增加检查表（公允价值模式）H7-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-7",
+     "names": [
+      "减少检查表（成本模式）H7-7",
+      "减少检查表（公允价值模式）H7-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H7-8",
+     "names": [
+      "监盘计划H7-8"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H7-9",
+     "names": [
+      "盘点检查表H7-9"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H7-10",
+     "names": [
+      "监盘小结H7-10"
+     ],
+     "category": "count",
+     "note": "",
+     "trim": true
+    },
+    {
+     "key": "H7-11",
+     "names": [
+      "折旧测算表（不含减值）-直线法H7-11",
+      "折旧测算表（含减值）H7-11"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H7-12",
+     "names": [
+      "折旧分配分析表H7-12"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H7-13",
+     "names": [
+      "公允价值复核表H7-13"
+     ],
+     "category": "pending_keep",
+     "note": "公允价值模式下复核结果直接决定账面价值（成本模式可裁）",
+     "trim": false
+    },
+    {
+     "key": "H7-14",
+     "names": [
+      "互转审核表H7-14"
+     ],
+     "category": "trim",
+     "note": "互转审核",
+     "trim": true
+    },
+    {
+     "key": "H7-15",
+     "names": [
+      "减值测算表H7-15"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H7-16",
+     "names": [
+      "可收回金额测试表H7-16"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H7-17",
+     "names": [
+      "关联交易检查表H7-17"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H8",
+   "name": "使用权资产",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8A",
+     "names": [
+      "使用权资产实质性程序表H8A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8-1",
+     "names": [
+      "审定表H8-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8-2",
+     "names": [
+      "明细表H8-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8-3",
+     "names": [
+      "调整分录汇总H8-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8-4",
+     "names": [
+      "租赁的识别H8-4"
+     ],
+     "category": "trim",
+     "note": "租赁识别",
+     "trim": true
+    },
+    {
+     "key": "H8-5",
+     "names": [
+      "租赁期的确定H8-5"
+     ],
+     "category": "trim",
+     "note": "租赁期确定",
+     "trim": true
+    },
+    {
+     "key": "H8-6",
+     "names": [
+      "使用权资产 租赁负债初始及后续计量（按年）H8-6",
+      "使用权资产 租赁负债初始及后续计量（按月）H8-6"
+     ],
+     "category": "pending_keep",
+     "note": "使用权资产 / 租赁负债金额的计算依据",
+     "trim": false
+    },
+    {
+     "key": "H8-7",
+     "names": [
+      "租赁变更H8-7"
+     ],
+     "category": "trim",
+     "note": "租赁变更专项",
+     "trim": true
+    },
+    {
+     "key": "H8-8",
+     "names": [
+      "折旧测算表（不含减值）H8-8",
+      "折旧测算表（含减值）H8-8"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H8-9",
+     "names": [
+      "折旧分配分析表H8-9"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "H8-10",
+     "names": [
+      "减值测算表H8-10"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H8-11",
+     "names": [
+      "可收回金额测试表H8-11"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "H8-12",
+     "names": [
+      "减少检查表H8-12"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H8-13",
+     "names": [
+      "简化处理的租赁检查表H8-13"
+     ],
+     "category": "trim",
+     "note": "简化处理租赁（「租赁」章节另行编制）",
+     "trim": true
+    },
+    {
+     "key": "H8-14",
+     "names": [
+      "关联交易检查表H8-14"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "H9",
+   "name": "租赁负债",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H9A",
+     "names": [
+      "租赁负债实质性程序表H9A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H9-1",
+     "names": [
+      "审定表H9-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H9-2",
+     "names": [
+      "租赁负债明细表H9-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H9-3",
+     "names": [
+      "未确认融资费用明细表H9-3"
+     ],
+     "category": "detail",
+     "note": "未确认融资费用",
+     "trim": false
+    },
+    {
+     "key": "H9-4",
+     "names": [
+      "调整分录汇总H9-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "H10",
+   "name": "资产处置损益",
+   "cycle": "H",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H10A",
+     "names": [
+      "资产处置损益实质性程序表H10A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H10-1",
+     "names": [
+      "审定表H10-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H10-2",
+     "names": [
+      "明细表H10-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H10-3",
+     "names": [
+      "调整分录汇总H10-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "H10-4",
+     "names": [
+      "检查表H10-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "I1",
+   "name": "无形资产",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1A",
+     "names": [
+      "无形资产实质性程序 I1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1",
+     "names": [
+      "审定表I1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1-2",
+     "names": [
+      "明细表I1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1-3",
+     "names": [
+      "调整分录汇总I1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1-4",
+     "names": [
+      "无形资产摊销减值政策检查表I1-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "I1-5",
+     "names": [
+      "无形资产增加检查表I1-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I1-6",
+     "names": [
+      "无形资产减少明细表I1-6"
+     ],
+     "category": "voucher",
+     "note": "减少明细",
+     "trim": false
+    },
+    {
+     "key": "I1-7",
+     "names": [
+      "使用寿命检查表I1-7"
+     ],
+     "category": "trim",
+     "note": "使用寿命复核",
+     "trim": true
+    },
+    {
+     "key": "I1-8",
+     "names": [
+      "无形资产权属检查表I1-8"
+     ],
+     "category": "disc_link",
+     "note": "未办妥产权证书的土地使用权情况",
+     "trim": false
+    },
+    {
+     "key": "I1-9",
+     "names": [
+      "摊销分配分析表I1-9"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "I1-10",
+     "names": [
+      "摊销测算表（不含减值）I1-10（剩余年限法）"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "I1-11",
+     "names": [
+      "摊销测算表（含减值）I1-11"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "I1-12",
+     "names": [
+      "减值准备测试表I1-12"
+     ],
+     "category": "trim",
+     "note": "减值测试（有减值迹象时恢复）",
+     "trim": true
+    },
+    {
+     "key": "I1-13",
+     "names": [
+      "可收回金额测试I1-13"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "I2",
+   "name": "开发支出",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2A",
+     "names": [
+      "开发支出实质性程序I2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-1",
+     "names": [
+      "审定表I2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-2",
+     "names": [
+      "明细表I2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-3",
+     "names": [
+      "调整分录汇总I2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-4",
+     "names": [
+      "会计政策检查I2-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "I2-5",
+     "names": [
+      "实质性分析I2-5"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "I2-6",
+     "names": [
+      "研发项目资本化时点判断I2-6"
+     ],
+     "category": "disc_link",
+     "note": "重要的资本化研发项目（资本化开始时点、依据）",
+     "trim": false
+    },
+    {
+     "key": "I2-7",
+     "names": [
+      "研发项目构成明细表I2-7"
+     ],
+     "category": "detail",
+     "note": "研发项目构成",
+     "trim": false
+    },
+    {
+     "key": "I2-8",
+     "names": [
+      "研发材料投入检查表I2-8"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "I2-9",
+     "names": [
+      "研发人员认定检查表I2-9"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "I2-10",
+     "names": [
+      "研发人员工时检查表I2-10"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "I2-11",
+     "names": [
+      "委外研发检查表I2-11"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "I2-12",
+     "names": [
+      "针对性检查表I2-12"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-13",
+     "names": [
+      "截止性测试（账到单据）I2-13"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-14",
+     "names": [
+      "截止性测试（单据到账）I2-14"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I2-15",
+     "names": [
+      "减值准备测试表I2-15"
+     ],
+     "category": "disc_link",
+     "note": "开发支出减值准备",
+     "trim": false
+    },
+    {
+     "key": "I2-16",
+     "names": [
+      "可收回金额测试I2-16"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "I3",
+   "name": "商誉",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3A",
+     "names": [
+      "商誉实质性程序 I3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3-1",
+     "names": [
+      "审定表I3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3-2",
+     "names": [
+      "明细表I3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3-3",
+     "names": [
+      "调整分录汇总I3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3-4",
+     "names": [
+      "入账价值测算表I3-4"
+     ],
+     "category": "trim",
+     "note": "入账价值测算（本期新增商誉时恢复）",
+     "trim": true
+    },
+    {
+     "key": "I3-5",
+     "names": [
+      "针对性检查表I3-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I3-6",
+     "names": [
+      "商誉减值测试I3-6"
+     ],
+     "category": "disc_link",
+     "note": "商誉减值准备、商誉减值测试关键假设",
+     "trim": false
+    },
+    {
+     "key": "I3-7",
+     "names": [
+      "可收回金额测试I3-7"
+     ],
+     "category": "pending_keep",
+     "note": "商誉每年须做减值测试（企业会计准则第 8 号），可收回金额是结论依据",
+     "trim": false
+    },
+    {
+     "key": "I3-8",
+     "names": [
+      "复核公司减值测试过程及结论I3-8"
+     ],
+     "category": "pending_trim",
+     "note": "复核公司减值测试过程（与 I3-7 二选一即可）",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "I4",
+   "name": "长期待摊费用",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4A",
+     "names": [
+      "长期待摊费用实质性程序 I4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4-1",
+     "names": [
+      "审定表I4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4-2",
+     "names": [
+      "明细表I4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4-3",
+     "names": [
+      "调整分录汇总I4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4-4",
+     "names": [
+      "摊销政策检查表I4-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "I4-5",
+     "names": [
+      "针对性检查表I4-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I4-6",
+     "names": [
+      "摊销测算I4-6"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "I4-7",
+     "names": [
+      "摊销测算表I4-7（工作量法）"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "I5",
+   "name": "其他非流动资产",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I5A",
+     "names": [
+      "其他非流动资产实质性程序 I5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I5-1",
+     "names": [
+      "审定表I5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I5-2",
+     "names": [
+      "明细表I5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I5-3",
+     "names": [
+      "调整分录汇总I5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I5-4",
+     "names": [
+      "针对性检查表I5-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "I6",
+   "name": "研发费用",
+   "cycle": "I",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6A",
+     "names": [
+      "研发费用实质性程序 I6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-1",
+     "names": [
+      "审定表I6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-2",
+     "names": [
+      "明细表I6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-3",
+     "names": [
+      "调整分录汇总I6-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-4",
+     "names": [
+      "其他针对性检查表I6-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-5",
+     "names": [
+      "截止性测试（账到单据）I6-5"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "I6-6",
+     "names": [
+      "截止性测试（单据到账）I6-6"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "J1",
+   "name": "应付职工薪酬",
+   "cycle": "J",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1A",
+     "names": [
+      "应付职工薪酬实质性程序表 J1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1-1",
+     "names": [
+      "审定表J1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1-2",
+     "names": [
+      "明细表J1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1-3",
+     "names": [
+      "调整分录汇总表J1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1-4",
+     "names": [
+      "月度分析表J1-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "J1-5",
+     "names": [
+      "与同行业对比分析表J1-5"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "J1-6",
+     "names": [
+      "计提情况检查表J1-6"
+     ],
+     "category": "pending_trim",
+     "note": "薪酬计提检查（短期薪酬变动表本期增加的依据）",
+     "trim": true
+    },
+    {
+     "key": "J1-7",
+     "names": [
+      "分配情况检查表J1-7"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "J1-8",
+     "names": [
+      "检查表J1-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J1-9",
+     "names": [
+      "非货币性福利检查表J1-9"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "J1-10",
+     "names": [
+      "辞退福利检查表J1-10"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "J2",
+   "name": "长期应付职工薪酬",
+   "cycle": "J",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J2A",
+     "names": [
+      "长期应付职工薪酬实质性程序表 J2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J2-1",
+     "names": [
+      "审定表J2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J2-2",
+     "names": [
+      "明细表J2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J2-3",
+     "names": [
+      "调整分录汇总表J2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J2-4",
+     "names": [
+      "计提情况检查表J2-4"
+     ],
+     "category": "pending_trim",
+     "note": "设定受益计划计提检查",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "J3",
+   "name": "股份支付",
+   "cycle": "J",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J3A",
+     "names": [
+      "股份支付实质性程序表 J3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "J3-1",
+     "names": [
+      "股份支付情况表J3-1"
+     ],
+     "category": "audited",
+     "note": "股份支付情况表（本科目无审定表）",
+     "trim": false
+    },
+    {
+     "key": "J3-2",
+     "names": [
+      "股份支付检查表J3-2"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "K0",
+   "name": "管理循环函证",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K0A",
+     "names": [
+      "函证程序表K0A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K0-1",
+     "names": [
+      "函证结果汇总表K0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-2",
+     "names": [
+      "核实被函证单位信息K0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-3",
+     "names": [
+      "跟函函证过程控制K0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-4",
+     "names": [
+      "函证差异调节表K0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-5",
+     "names": [
+      "其他应收款替代程序K0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-6",
+     "names": [
+      "其他应付款替代程序K0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-7",
+     "names": [
+      "邮件传真回函可靠性验证K0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "K0-8",
+     "names": [
+      "函证程序舞弊风险评价表K0-8"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "K1",
+   "name": "其他应收款",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K1A",
+     "names": [
+      "实质性程序表 K1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K1-1",
+     "names": [
+      "审定表K1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K1-2",
+     "names": [
+      "明细表K1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K1-3",
+     "names": [
+      "坏账准备明细表K1-3"
+     ],
+     "category": "detail",
+     "note": "兼供数坏账准备",
+     "trim": false
+    },
+    {
+     "key": "K1-4",
+     "names": [
+      "调整分录汇总K1-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K1-5",
+     "names": [
+      "大额其他应收款情况分析表K1-5"
+     ],
+     "category": "trim",
+     "note": "大额款项分析（前五名取自明细表）",
+     "trim": true
+    },
+    {
+     "key": "K1-6",
+     "names": [
+      "信用减值损失会计政策检查K1-6"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "K1-7",
+     "names": [
+      "三阶段划分检查表K1-7"
+     ],
+     "category": "disc_link",
+     "note": "期末 / 上年年末处于第一、二、三阶段的坏账准备",
+     "trim": false
+    },
+    {
+     "key": "K1-8",
+     "names": [
+      "坏账准备测算K1-8"
+     ],
+     "category": "disc_link",
+     "note": "本期计提、收回或转回的坏账准备情况",
+     "trim": false
+    },
+    {
+     "key": "K1-9",
+     "names": [
+      "坏账准备转回（收回）、核销检查表K1-9"
+     ],
+     "category": "disc_link",
+     "note": "本期实际核销的其他应收款、重要核销",
+     "trim": false
+    },
+    {
+     "key": "K1-10",
+     "names": [
+      "长期未收回款项检查表K1-10"
+     ],
+     "category": "trim",
+     "note": "长期未收回专项",
+     "trim": true
+    },
+    {
+     "key": "K1-11",
+     "names": [
+      "关联方及交易检查表K1-11"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "K1-12",
+     "names": [
+      "其他应收款检查表K1-12"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K1A#12",
+     "table": "K1A",
+     "seq": 12,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K2",
+   "name": "其他流动资产",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K2A",
+     "names": [
+      "实质性程序表 K2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K2-1",
+     "names": [
+      "审定表K2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K2-2",
+     "names": [
+      "明细表K2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K2-3",
+     "names": [
+      "调整分录汇总K2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K2-4",
+     "names": [
+      "合同取得成本明细表K2-4"
+     ],
+     "category": "disc_link",
+     "note": "合同取得成本",
+     "trim": false
+    },
+    {
+     "key": "K2-5",
+     "names": [
+      "摊销测算表K2-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（摊销）",
+     "trim": true
+    },
+    {
+     "key": "K2-6",
+     "names": [
+      "其他流动资产检查表表K2-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K2A#9",
+     "table": "K2A",
+     "seq": 9,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K3",
+   "name": "其他应付款",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K3A",
+     "names": [
+      "实质性程序表K3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息(上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K3-1",
+     "names": [
+      "审定表K3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K3-2",
+     "names": [
+      "明细表K3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K3-3",
+     "names": [
+      "调整分录汇总K3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K3-4",
+     "names": [
+      "大额其他应付款情况分析表K3-4"
+     ],
+     "category": "trim",
+     "note": "大额款项分析",
+     "trim": true
+    },
+    {
+     "key": "K3-5",
+     "names": [
+      "长期挂账检查表K3-5"
+     ],
+     "category": "disc_link",
+     "note": "账龄超过 1 年的重要其他应付款",
+     "trim": false
+    },
+    {
+     "key": "K3-6",
+     "names": [
+      "关联方及交易检查表K3-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "K3-7",
+     "names": [
+      "其他应付款检查表K3-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K3A#10",
+     "table": "K3A",
+     "seq": 10,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K4",
+   "name": "其他流动负债",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K4A",
+     "names": [
+      "实质性程序表 K4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K4-1",
+     "names": [
+      "审定表 K4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K4-2",
+     "names": [
+      "明细表 K4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K4-3",
+     "names": [
+      "调整分录汇总 K4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K4-4",
+     "names": [
+      "其他流动负债检查表 K4-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K4A#7",
+     "table": "K4A",
+     "seq": 7,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K5",
+   "name": "预计负债",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K5A",
+     "names": [
+      "实质性程序表 K5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K5-1",
+     "names": [
+      "审定表 K5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K5-2",
+     "names": [
+      "明细表 K5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K5-3",
+     "names": [
+      "调整分录汇总 K5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K5-4",
+     "names": [
+      "产品质量保修检查表 K5-4"
+     ],
+     "category": "pending_trim",
+     "note": "产品质量保证（有该类预计负债时保留）",
+     "trim": true
+    },
+    {
+     "key": "K5-5",
+     "names": [
+      "弃置费用检查表 K5-5"
+     ],
+     "category": "pending_trim",
+     "note": "弃置费用（有该类预计负债时保留）",
+     "trim": true
+    },
+    {
+     "key": "K5-6",
+     "names": [
+      "未决诉讼检查表 K5-6"
+     ],
+     "category": "pending_keep",
+     "note": "未决诉讼：审计准则要求了解诉讼与索赔，有诉讼时必须保留",
+     "trim": false
+    },
+    {
+     "key": "K5-7",
+     "names": [
+      "预计负债检查表 K5-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K5A#13",
+     "table": "K5A",
+     "seq": 13,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K6",
+   "name": "持有待售资产和负债",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K6A",
+     "names": [
+      "实质性程序表 K6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K6-1",
+     "names": [
+      "审定表 K6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K6-2",
+     "names": [
+      "明细表K6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K6-3",
+     "names": [
+      "调整分录汇总 K6-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K6-4",
+     "names": [
+      "初始确认检查表K6-4"
+     ],
+     "category": "trim",
+     "note": "初始确认检查",
+     "trim": true
+    },
+    {
+     "key": "K6-5",
+     "names": [
+      "减值准备测试表（后续计量） K6-5"
+     ],
+     "category": "disc_link",
+     "note": "持有待售资产减值准备",
+     "trim": false
+    },
+    {
+     "key": "K6-6",
+     "names": [
+      "处置组减值测试表（后续计量） K6-6"
+     ],
+     "category": "disc_link",
+     "note": "持有待售处置组减值",
+     "trim": false
+    },
+    {
+     "key": "K6-7",
+     "names": [
+      "检查表（不再满足持有待售）K6-7"
+     ],
+     "category": "trim",
+     "note": "不再满足持有待售专项",
+     "trim": true
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K6A#7",
+     "table": "K6A",
+     "seq": 7,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K7",
+   "name": "递延收益",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K7A",
+     "names": [
+      "实质性程序表K7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K7-1",
+     "names": [
+      "审定表K7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K7-2",
+     "names": [
+      "明细表K7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K7-3",
+     "names": [
+      "调整分录汇总K7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K7-4",
+     "names": [
+      "测算表K7-4"
+     ],
+     "category": "disc_link",
+     "note": "计入递延收益的政府补助（本期计入损益金额）",
+     "trim": false
+    },
+    {
+     "key": "K7-5",
+     "names": [
+      "递延收益检查表K7-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K7A#9",
+     "table": "K7A",
+     "seq": 9,
+     "content": "根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K8",
+   "name": "销售费用",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8A",
+     "names": [
+      "实质性程序表K8A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-1",
+     "names": [
+      "审定表K8-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-2",
+     "names": [
+      "明细表K8-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-3",
+     "names": [
+      "调整分录汇总K8-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-4",
+     "names": [
+      "实质性分析K8-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "K8-5",
+     "names": [
+      "合同检查表K8-5"
+     ],
+     "category": "trim",
+     "note": "合同检查（抽凭以 K8-8 为准）",
+     "trim": true
+    },
+    {
+     "key": "K8-6",
+     "names": [
+      "截止性测试(从记账凭证至原始凭证）K8-6"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-7",
+     "names": [
+      "截止性测试（从原始凭证至记账凭证）K8-7"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K8-8",
+     "names": [
+      "销售费用检查表K8-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K8A#6",
+     "table": "K8A",
+     "seq": 6,
+     "content": "对具体费用项目与相关财务数据及非财务数据的匹配性进行分析测试（如收入与销售佣金、运输费用是否同步增长），对于重大异常情况…",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    },
+    {
+     "key": "K8A#10",
+     "table": "K8A",
+     "seq": 10,
+     "content": "检查是否存在关联方或其他利益相关方代被审计单位支付成本费用或以不公允价格提供经济资源。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    },
+    {
+     "key": "K8A#13",
+     "table": "K8A",
+     "seq": 13,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K9",
+   "name": "管理费用",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9A",
+     "names": [
+      "实质性程序表K9A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-1",
+     "names": [
+      "审定表K9-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-2",
+     "names": [
+      "明细表K9-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-3",
+     "names": [
+      "调整分录汇总K9-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-4",
+     "names": [
+      "实质性分析K9-4"
+     ],
+     "category": "trim",
+     "note": "分析程序",
+     "trim": true
+    },
+    {
+     "key": "K9-5",
+     "names": [
+      "合同检查表K9-5"
+     ],
+     "category": "trim",
+     "note": "合同检查（抽凭以 K9-8 为准）",
+     "trim": true
+    },
+    {
+     "key": "K9-6",
+     "names": [
+      "截止性测试(从记账凭证至原始凭证）K9-6"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-7",
+     "names": [
+      "截止性测试（从原始凭证至记账凭证）K9-7"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K9-8",
+     "names": [
+      "管理费用检查表K9-8"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K9A#10",
+     "table": "K9A",
+     "seq": 10,
+     "content": "检查是否存在关联方或其他利益相关方代被审计单位支付成本费用或以不公允价格提供经济资源。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    },
+    {
+     "key": "K9A#13",
+     "table": "K9A",
+     "seq": 13,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K10",
+   "name": "其他收益",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K10A",
+     "names": [
+      "实质性程序表K10A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K10-1",
+     "names": [
+      "审定表K10-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K10-2",
+     "names": [
+      "明细表K10-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K10-3",
+     "names": [
+      "调整分录汇总K10-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K10-4",
+     "names": [
+      "政府补助核对表K10-4"
+     ],
+     "category": "disc_link",
+     "note": "采用总额法计入当期损益的政府补助情况",
+     "trim": false
+    },
+    {
+     "key": "K10-5",
+     "names": [
+      "应收政府补助检查表K10-5"
+     ],
+     "category": "disc_link",
+     "note": "应收政府补助情况",
+     "trim": false
+    },
+    {
+     "key": "K10-6",
+     "names": [
+      "其他收益检查表K10-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K10A#9",
+     "table": "K10A",
+     "seq": 9,
+     "content": "根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K11",
+   "name": "资产减值损失",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K11A",
+     "names": [
+      "实质性程序表 K11A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K11-1",
+     "names": [
+      "审定表K11-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K11-2",
+     "names": [
+      "明细表K11-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K11-3",
+     "names": [
+      "调整分录汇总K11-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K11A#5",
+     "table": "K11A",
+     "seq": 5,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K12",
+   "name": "营业外收入",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K12A",
+     "names": [
+      "实质性程序表K12A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K12-1",
+     "names": [
+      "审定表K12-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K12-2",
+     "names": [
+      "明细表K12-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K12-3",
+     "names": [
+      "调整分录汇总K12-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K12-4",
+     "names": [
+      "营业外收入检查表K12-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K12A#7",
+     "table": "K12A",
+     "seq": 7,
+     "content": "根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "K13",
+   "name": "营业外支出",
+   "cycle": "K",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K13A",
+     "names": [
+      "实质性程序表K13A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K13-1",
+     "names": [
+      "审定表K13-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K13-2",
+     "names": [
+      "明细表K13-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K13-3",
+     "names": [
+      "调整分录汇总K13-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "K13-4",
+     "names": [
+      "营业外支出检查表K13-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ],
+   "program_rows": [
+    {
+     "key": "K13A#7",
+     "table": "K13A",
+     "seq": 7,
+     "content": "考虑是否存在超出正常经营活动的重大异常交易等，根据评估的舞弊风险等因素增加的审计程序。",
+     "category": "program_row",
+     "note": "IPO/上市/新三板/重组/舞弊应对",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "L0",
+   "name": "债务循环函证",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L0-1",
+     "names": [
+      "函证结果汇总表L0-1"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-2",
+     "names": [
+      "核实被函证单位信息L0-2"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-3",
+     "names": [
+      "跟函函证过程控制L0-3"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-4",
+     "names": [
+      "函证差异调节表L0-4"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-5",
+     "names": [
+      "长期应付款替代程序L0-5"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-6",
+     "names": [
+      "邮件传真回函可靠性验证L0-6"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    },
+    {
+     "key": "L0-7",
+     "names": [
+      "函证程序舞弊风险评价表L0-7"
+     ],
+     "category": "confirm",
+     "note": "函证底稿（准则要求）",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L1",
+   "name": "短期借款",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L1A",
+     "names": [
+      "短期借款实质性程序表L1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息核对（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息核对（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L1-1",
+     "names": [
+      "审定表L1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L1-2",
+     "names": [
+      "明细表L1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L1-3",
+     "names": [
+      "调整分录汇总L1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L1-4",
+     "names": [
+      "征信报告核对表L1-4"
+     ],
+     "category": "pending_keep",
+     "note": "征信报告核对：借款、担保完整性",
+     "trim": false
+    },
+    {
+     "key": "L1-5",
+     "names": [
+      "利息测算表L1-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息）",
+     "trim": true
+    },
+    {
+     "key": "L1-6",
+     "names": [
+      "贷款合同检查L1-6"
+     ],
+     "category": "trim",
+     "note": "贷款合同专项（抽凭以 L1-9 为准）",
+     "trim": true
+    },
+    {
+     "key": "L1-7",
+     "names": [
+      "逾期贷款检查表L1-7"
+     ],
+     "category": "disc_link",
+     "note": "已逾期未偿还的短期借款情况",
+     "trim": false
+    },
+    {
+     "key": "L1-8",
+     "names": [
+      "抵质押资产检查表L1-8"
+     ],
+     "category": "disc_link",
+     "note": "借款分类（质押 / 抵押 / 保证 / 信用）、所有权受限资产",
+     "trim": false
+    },
+    {
+     "key": "L1-9",
+     "names": [
+      "短期借款检查表L1-9"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L2",
+   "name": "应付利息",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L2A",
+     "names": [
+      "应付利息实质性程序表L2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）信息"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国企）信息"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L2-1",
+     "names": [
+      "审定表L2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L2-2",
+     "names": [
+      "明细表L2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L2-3",
+     "names": [
+      "应付利息调整分录汇总L2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L2-4",
+     "names": [
+      "应付利息检查表L2-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L3",
+   "name": "长期借款",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L3A",
+     "names": [
+      "长期借款实质性程序表L3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息核对（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国企）信息核对"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L3-1",
+     "names": [
+      "审定表L3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L3-2",
+     "names": [
+      "明细表L3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L3-3",
+     "names": [
+      "调整分录汇总L3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L3-4",
+     "names": [
+      "征信报告核对表L3-4"
+     ],
+     "category": "pending_keep",
+     "note": "征信报告核对：借款、担保完整性",
+     "trim": false
+    },
+    {
+     "key": "L3-5",
+     "names": [
+      "利息测算表L3-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息）",
+     "trim": true
+    },
+    {
+     "key": "L3-6",
+     "names": [
+      "贷款合同检查L3-6"
+     ],
+     "category": "trim",
+     "note": "贷款合同专项（抽凭以 L3-9 为准）",
+     "trim": true
+    },
+    {
+     "key": "L3-7",
+     "names": [
+      "逾期贷款检查表L3-7"
+     ],
+     "category": "trim",
+     "note": "逾期专项（长期借款附注无逾期表）",
+     "trim": true
+    },
+    {
+     "key": "L3-8",
+     "names": [
+      "抵质押资产检查表L3-8"
+     ],
+     "category": "disc_link",
+     "note": "借款分类（质押 / 抵押 / 保证 / 信用）、所有权受限资产",
+     "trim": false
+    },
+    {
+     "key": "L3-9",
+     "names": [
+      "长期借款检查表L3-9"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L4",
+   "name": "应付债券",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4A",
+     "names": [
+      "应付债券实质性程序表L4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息核对（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息核对（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4-1",
+     "names": [
+      "审定表L4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4-2",
+     "names": [
+      "应付债券明细表L4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4-3",
+     "names": [
+      "划分为金融负债的其他金融工具明细表L4-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4-4",
+     "names": [
+      "调整分录汇总L4-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L4-5",
+     "names": [
+      "权益与负债划分检查表L4-5"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "L4-6",
+     "names": [
+      "应付债券初始计量L4-6"
+     ],
+     "category": "trim",
+     "note": "初始计量",
+     "trim": true
+    },
+    {
+     "key": "L4-7",
+     "names": [
+      "应付债券后续计量(到期一次还本付息)L4-7",
+      "应付债券后续计量(分期付息到期一次还本)L4-7"
+     ],
+     "category": "disc_link",
+     "note": "应付债券的增减变动（按面值计提利息、溢折价摊销）",
+     "trim": false
+    },
+    {
+     "key": "L4-8",
+     "names": [
+      "应付债券账面核对(到期一次还本付息)L4-8",
+      "应付债券账面核对(分期付息到期一次还本) L4-8"
+     ],
+     "category": "trim",
+     "note": "账面核对",
+     "trim": true
+    },
+    {
+     "key": "L4-9",
+     "names": [
+      "应付债券检查表L4-9"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L5",
+   "name": "长期应付款",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5A",
+     "names": [
+      "长期应付款实质性程序表L5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5-1",
+     "names": [
+      "审定表L5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5-2",
+     "names": [
+      "明细表L5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5-3",
+     "names": [
+      "未确认融资费用明细表L5-3"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5-4",
+     "names": [
+      "调整分录汇总L5-4"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L5-5",
+     "names": [
+      "未确认融资费用测算表L5-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（未确认融资费用）",
+     "trim": true
+    },
+    {
+     "key": "L5-6",
+     "names": [
+      "关联方及交易检查表L5-6"
+     ],
+     "category": "trim",
+     "note": "关联方检查",
+     "trim": true
+    },
+    {
+     "key": "L5-7",
+     "names": [
+      "长期应付款检查表L5-7"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L6",
+   "name": "专项应付款",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L6A",
+     "names": [
+      "专项应付款实质性程序表L6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露（上市公司）信息"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露（国企）信息"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L6-1",
+     "names": [
+      "审定表L6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L6-2",
+     "names": [
+      "明细表L6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L6-3",
+     "names": [
+      "调整分录汇总L6-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L6-4",
+     "names": [
+      "检查表L6-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L7",
+   "name": "其他非流动负债",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L7A",
+     "names": [
+      "其他非流动负债实质性程序表L7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息(国企)"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L7-1",
+     "names": [
+      "审定表L7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L7-2",
+     "names": [
+      "明细表L7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L7-3",
+     "names": [
+      "调整分录汇总L7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L7-4",
+     "names": [
+      "其他非流动负债检查表L7-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "L8",
+   "name": "财务费用",
+   "cycle": "L",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8A",
+     "names": [
+      "实质性程序表L8A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8-1",
+     "names": [
+      "审定表L8-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8-2",
+     "names": [
+      "明细表L8-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8-3",
+     "names": [
+      "调整分录汇总L8-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8-4",
+     "names": [
+      "非金融机构利息支出测算表L8-4"
+     ],
+     "category": "trim",
+     "note": "测算复核（利息支出）",
+     "trim": true
+    },
+    {
+     "key": "L8-5",
+     "names": [
+      "截止性测试L8-5"
+     ],
+     "category": "cutoff",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "L8-6",
+     "names": [
+      "财务费用检查表L8-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M1",
+   "name": "应付股利",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M1",
+     "names": [
+      "应付股利实质性程序表M1"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M1-1",
+     "names": [
+      "审定表M1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M1-2",
+     "names": [
+      "明细表M1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M1-3",
+     "names": [
+      "调整分录汇总M1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M1-4",
+     "names": [
+      "外币汇率测算表M1-4"
+     ],
+     "category": "trim",
+     "note": "外币汇率测算",
+     "trim": true
+    },
+    {
+     "key": "M1-5",
+     "names": [
+      "应付股利（利润）测算表M1-5"
+     ],
+     "category": "trim",
+     "note": "测算复核（股利）",
+     "trim": true
+    },
+    {
+     "key": "M1-6",
+     "names": [
+      "应付股利（利润）检查表M1-6"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M2",
+   "name": "实收资本",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M2A",
+     "names": [
+      "实收资本实质性程序表 M2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M2-1",
+     "names": [
+      "审定表M2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M2-2",
+     "names": [
+      "明细表（上市公司）M2-2",
+      "明细表（非上市公司）M2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M2-3",
+     "names": [
+      "调整分录汇总M2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M2-4",
+     "names": [
+      "外币投资汇率测算表M2-4"
+     ],
+     "category": "trim",
+     "note": "外币汇率测算",
+     "trim": true
+    },
+    {
+     "key": "M2-5",
+     "names": [
+      "实收资本（股本）检查表M2-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M3",
+   "name": "库存股",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M3A",
+     "names": [
+      "库存股实质性程序表 M3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M3-1",
+     "names": [
+      "审定表M3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M3-2",
+     "names": [
+      "明细表M3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M3-3",
+     "names": [
+      "调整分录汇总M3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M3-4",
+     "names": [
+      "外币投资汇率测算表M3-4"
+     ],
+     "category": "trim",
+     "note": "外币汇率测算",
+     "trim": true
+    },
+    {
+     "key": "M3-5",
+     "names": [
+      "库存股检查表M3-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M4",
+   "name": "资本公积",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M4A",
+     "names": [
+      "资本公积实质性程序表 M4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M4-1",
+     "names": [
+      "审定表M4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M4-2",
+     "names": [
+      "明细表M4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M4-3",
+     "names": [
+      "调整分录汇总M4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M4-4",
+     "names": [
+      "资本公积检查表M4-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M5",
+   "name": "盈余公积",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M5A",
+     "names": [
+      "盈余公积实质性程序表 M5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M5-1",
+     "names": [
+      "审定表M5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M5-2",
+     "names": [
+      "明细表M5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M5-3",
+     "names": [
+      "调整分录汇总M5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M5-4",
+     "names": [
+      "盈余公积计提检查表M5-4"
+     ],
+     "category": "trim",
+     "note": "计提重算",
+     "trim": true
+    },
+    {
+     "key": "M5-5",
+     "names": [
+      "盈余公积检查表M5-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M6",
+   "name": "未分配利润",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M6A",
+     "names": [
+      "未分配利润实质性程序表 M6A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M6-1",
+     "names": [
+      "审定表M6-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M6-2",
+     "names": [
+      "明细表M6-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M6-3",
+     "names": [
+      "调整分录汇总M6-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M6-4",
+     "names": [
+      "未分配利润检查表M6-4"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M7",
+   "name": "专项储备",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M7A",
+     "names": [
+      "专项储备实质性程序表 M7A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M7-1",
+     "names": [
+      "审定表M7-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M7-2",
+     "names": [
+      "明细表M7-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M7-3",
+     "names": [
+      "调整分录汇总M7-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M7-4",
+     "names": [
+      "专项储备计提测试表M7-4"
+     ],
+     "category": "trim",
+     "note": "计提测试",
+     "trim": true
+    },
+    {
+     "key": "M7-5",
+     "names": [
+      "专项储备支出检查表M7-5"
+     ],
+     "category": "voucher",
+     "note": "支出检查",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "M8",
+   "name": "一般风险准备",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M8A",
+     "names": [
+      "一般风险准备实质性程序表 M8A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M8-1",
+     "names": [
+      "审定表M8-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M8-2",
+     "names": [
+      "明细表M8-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M8-3",
+     "names": [
+      "调整分录汇总M8-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M8-4",
+     "names": [
+      "一般风险准备测试表M8-4"
+     ],
+     "category": "trim",
+     "note": "计提测试",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "M9",
+   "name": "其他综合收益",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M9A",
+     "names": [
+      "其他综合收益实质性程序表 M9A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国有企业）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M9-1",
+     "names": [
+      "审定表M9-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M9-2",
+     "names": [
+      "明细表M9-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M9-3",
+     "names": [
+      "调整分录汇总M9-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M9-4",
+     "names": [
+      "其他综合收益核对表M9-4"
+     ],
+     "category": "trim",
+     "note": "核对表（附注按明细表）",
+     "trim": true
+    }
+   ]
+  },
+  {
+   "code": "M10",
+   "name": "其他权益工具",
+   "cycle": "M",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M10A",
+     "names": [
+      "其他权益工具实质性程序表 M10A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息核对（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息核对（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M10-1",
+     "names": [
+      "审定表M10-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M10-2",
+     "names": [
+      "明细表M10-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M10-3",
+     "names": [
+      "调整分录汇总M10-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "M10-4",
+     "names": [
+      "负债与权益区分检查表M10-4"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "M10-5",
+     "names": [
+      "其他权益工具检查表M10-5"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "N1",
+   "name": "递延所得税资产",
+   "cycle": "N",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N1A",
+     "names": [
+      "递延所得税资产审计程序表的N1A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N1-1",
+     "names": [
+      "递延所得税资产审定表N1-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N1-2",
+     "names": [
+      "递延所得税资产明细表N1-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N1-3",
+     "names": [
+      "调整分录汇总N1-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N1-4",
+     "names": [
+      "递延所得税资产（负债）测算表N1-4"
+     ],
+     "category": "disc_link",
+     "note": "未经抵销的递延所得税资产和递延所得税负债",
+     "trim": false
+    },
+    {
+     "key": "N1-5",
+     "names": [
+      "可用以后年度税前利润弥补的亏损检查表的N1-5"
+     ],
+     "category": "disc_link",
+     "note": "未确认递延所得税资产的可抵扣亏损到期情况",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "N2",
+   "name": "应交税费",
+   "cycle": "N",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N2A",
+     "names": [
+      "应交税费审计程序表N2A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N2-1",
+     "names": [
+      "应交税费审定表N2-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N2-2",
+     "names": [
+      "应交税费明细表N2-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N2-3",
+     "names": [
+      "调整分录汇总表N2-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N2-4",
+     "names": [
+      "税收政策检查N2-4"
+     ],
+     "category": "trim",
+     "note": "会计政策检查",
+     "trim": true
+    },
+    {
+     "key": "N2-5",
+     "names": [
+      "应交税金认定表N2-5"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "N2-6",
+     "names": [
+      "增值税测算表N2-6"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "N2-7",
+     "names": [
+      "出口退税核对表N2-7"
+     ],
+     "category": "trim",
+     "note": "专项检查",
+     "trim": true
+    },
+    {
+     "key": "N2-8",
+     "names": [
+      "应交其他税费测算表N2-8"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "N2-9",
+     "names": [
+      "房产税测算表N2-9"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "N2-10",
+     "names": [
+      "土地增值税测算表N2-10"
+     ],
+     "category": "trim",
+     "note": "测算复核",
+     "trim": true
+    },
+    {
+     "key": "N2-11",
+     "names": [
+      "应交税费检查表N2-11"
+     ],
+     "category": "voucher",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "N3",
+   "name": "递延所得税负债",
+   "cycle": "N",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N3A",
+     "names": [
+      "递延所得税负债审计程序表的N3A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N3-1",
+     "names": [
+      "递延所得税负债审定表N3-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N3-2",
+     "names": [
+      "递延所得税负债明细表N3-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N3-3",
+     "names": [
+      "调整分录汇总表N3-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "N4",
+   "name": "税金及附加",
+   "cycle": "N",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N4A",
+     "names": [
+      "税金及附加审计程序表N4A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N4-1",
+     "names": [
+      "税金及附加审定表N4-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N4-2",
+     "names": [
+      "税金及附加明细表N4-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N4-3",
+     "names": [
+      "调整分录汇总表N4-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    }
+   ]
+  },
+  {
+   "code": "N5",
+   "name": "所得税费用",
+   "cycle": "N",
+   "sheets": [
+    {
+     "key": "底稿目录",
+     "names": [
+      "底稿目录"
+     ],
+     "category": "index",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N5A",
+     "names": [
+      "所得税审计程序表N5A"
+     ],
+     "category": "program",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注上市",
+     "names": [
+      "附注披露信息（上市公司）"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "附注国企",
+     "names": [
+      "附注披露信息（国企"
+     ],
+     "category": "disclosure",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N5-1",
+     "names": [
+      "所得税费用审定表N5-1"
+     ],
+     "category": "audited",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N5-2",
+     "names": [
+      "所得税费用明细表N5-2"
+     ],
+     "category": "detail",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N5-3",
+     "names": [
+      "调整分录汇总表N5-3"
+     ],
+     "category": "adjustment",
+     "note": "",
+     "trim": false
+    },
+    {
+     "key": "N5-4",
+     "names": [
+      "当期所得税费用计算表N5-4"
+     ],
+     "category": "disc_link",
+     "note": "所得税费用明细（当期所得税费用）",
+     "trim": false
+    },
+    {
+     "key": "N5-5",
+     "names": [
+      "纳税调整明细表N5-5"
+     ],
+     "category": "disc_link",
+     "note": "会计利润与所得税费用调整过程",
+     "trim": false
+    },
+    {
+     "key": "N5-6",
+     "names": [
+      "税收优惠明细表N5-6"
+     ],
+     "category": "trim",
+     "note": "税收优惠专项",
+     "trim": true
+    },
+    {
+     "key": "N5-6-1",
+     "names": [
+      "加计扣除研发费用情况明细表N5-6-1"
+     ],
+     "category": "trim",
+     "note": "加计扣除专项",
+     "trim": true
+    },
+    {
+     "key": "N5-6-2",
+     "names": [
+      "高新技术企业认定条件检查表N5-6-2"
+     ],
+     "category": "trim",
+     "note": "高新技术企业认定专项",
+     "trim": true
+    },
+    {
+     "key": "N5-7",
+     "names": [
+      "财产损失明细表N5-7"
+     ],
+     "category": "trim",
+     "note": "财产损失专项",
+     "trim": true
+    },
+    {
+     "key": "N5-8",
+     "names": [
+      "递延所得税费用核对表N5-8"
+     ],
+     "category": "disc_link",
+     "note": "所得税费用明细（递延所得税费用）",
+     "trim": false
+    }
+   ]
+  }
+ ]
+}

@@ -55,6 +55,7 @@ import { computed, onMounted, ref, defineAsyncComponent, type Component } from '
 import http from '@/utils/http'
 import GtReviewTrigger from './GtReviewTrigger.vue'
 import { getCycleHandbookLoader } from '@/services/cycleHandbookRegistry'
+import { injectTrimmedSheetCodes } from '@/composables/trimmedSheets'
 
 const props = defineProps<{
   wpId?: string
@@ -103,6 +104,9 @@ const subSheetRe = computed(() => {
   return new RegExp(`^${esc}-\\d+$`)
 })
 
+// 已裁剪的表（C 类一键裁剪或所属程序行已裁）不计进度、不列结论标签
+const trimmedCodes = injectTrimmedSheetCodes()
+
 const derivedSheets = computed(() => {
   const rows = props.availableSheets ?? []
   const out: Array<{ code: string; sheetLabel: string }> = []
@@ -111,6 +115,7 @@ const derivedSheets = computed(() => {
     const code = String(r.index_ref || '').trim()
     const label = String(r.sheet_name || r.content || '').trim()
     if (!code || !subSheetRe.value.test(code)) continue
+    if (trimmedCodes.value.has(code)) continue
     if (r.component_type === 'a-program-console') continue
     if (/调整分录|附注|底稿目录/.test(label) || /调整分录|附注|底稿目录/.test(code)) continue
     if (seen.has(code)) continue

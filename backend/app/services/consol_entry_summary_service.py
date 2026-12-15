@@ -11,7 +11,7 @@ GET /api/consolidation/worksheet/entry-summary
 
 - ``reconcile``：逐科目 Σ 调整 / Σ 抵销 与 ``trial_amounts``（合并试算同一函数）对账；
   ``persisted_stale`` = 已落库的合并试算与读时结果不一致（或标了待更新）⇒ 提示重新推送；
-- ``orphans``：找不到归属差额节点的分录单列原因，不计入；
+- ``orphans``：找不到归属差额节点的分录逐笔单列（所在项目、明细行借贷、原因，``orphan_rows``），不计入；
 - ``warnings``：内部往来 / 内部交易抵销分录让相关科目余额同时增加（所有明细行归一净额 > 0）⇒ 方向可能录反。
 只读，不写库。
 """
@@ -197,10 +197,44 @@ def direction_warnings(records: Iterable[Any], basis: Any, statuses: dict[UUID, 
     return out
 
 
+def orphan_rows(orphans: Iterable[Any], records: Iterable[Any], basis: Any, statuses: dict[UUID, str]) -> list[dict]:
+    """未归属分录逐笔清单（R3.2「未归属单列」）：分录号、所在合并项目、类型、状态、明细行借贷、原因。
+
+    借贷只是这笔分录自身的录入额，不进任何合计、净额或合并数；明细行无法识别的分录没有行，只列原因。
+    """
+    from app.services.consol_calc_basis import index_tree
+    from app.services.consol_elimination_sheet_service import ENTRY_TYPE_LABELS, STATUS_LABELS
+
+    by_id = {r.id: r for r in records}
+    hosts = index_tree(basis.tree).consol_by_project
+    out: list[dict] = []
+    for o in orphans:
+        rec = by_id.get(o.entry_id)
+        host = hosts.get(o.project_id)
+        status = statuses.get(o.entry_id)
+        lines = list(rec.lines) if rec is not None else []
+        out.append({
+            "entry_id": str(o.entry_id),
+            "entry_no": o.entry_no,
+            "project_id": str(o.project_id),
+            "project_name": host.company_name if host is not None else None,
+            "entry_type": rec.entry_type if rec is not None else None,
+            "entry_type_label": ENTRY_TYPE_LABELS.get(rec.entry_type, rec.entry_type) if rec is not None else None,
+            "branch_entity_code": o.branch_entity_code,
+            "review_status": status,
+            "review_status_label": STATUS_LABELS.get(status or "", status),
+            "lines": [{"account_code": ln.account_code, "account_name": ln.account_name or basis.names.get(ln.account_code),
+                       "debit": _s(ln.debit), "credit": _s(ln.credit)} for ln in lines],
+            "debit": _s(sum((ln.debit for ln in lines), ZERO)),
+            "credit": _s(sum((ln.credit for ln in lines), ZERO)),
+            "reason": o.reason,
+        })
+    return out
+
+
 async def entry_summary(db: AsyncSession, project_id: UUID, year: int | None) -> dict:
     """分录汇总表（只读）：见模块说明。"""
     from app.services.consol_calc_basis import PREVIEW_STATUSES, load_tree_entries, records_from_entries
-    from app.services.consol_elimination_sheet_service import STATUS_LABELS
     from app.services.consol_report_view_service import load_view_context
     from app.services.consol_trial_service import get_trial_balance
 
@@ -220,11 +254,7 @@ async def entry_summary(db: AsyncSession, project_id: UUID, year: int | None) ->
     mismatches = reconcile_with_trial(rows, basis)
     stale = persisted_stale_accounts(await get_trial_balance(db, project_id, ctx.year), basis)
     orphan_source = draft if draft is not None else basis
-    orphans = [
-        {"entry_no": o.entry_no, "reason": o.reason, "review_status": statuses.get(o.entry_id),
-         "review_status_label": STATUS_LABELS.get(statuses.get(o.entry_id, ""), statuses.get(o.entry_id))}
-        for o in orphan_source.orphans
-    ]
+    orphans = orphan_rows(orphan_source.orphans, records_from_entries(entries)[0], orphan_source, statuses)
     warnings: list[str] = []
     if abs(debit - credit) > _TOLERANCE:
         warnings.append(f"已审批分录借贷不平：借方 {_s(debit)}，贷方 {_s(credit)}")
@@ -249,4 +279,4 @@ async def entry_summary(db: AsyncSession, project_id: UUID, year: int | None) ->
     }
 
 
-__all__ = ["DIRECTION_CHECKED_TYPES", "TYPE_ORDER", "entry_summary"]
+__all__ = ["DIRECTION_CHECKED_TYPES", "TYPE_ORDER", "entry_summary", "orphan_rows"]

@@ -207,13 +207,29 @@ def _occurrence_index(rows: list[Any]) -> dict[tuple[str, int], Any]:
     return index
 
 
-def _cell(row: Any, col: int) -> float | int | None:
+def _text_columns(target, members) -> dict[int, tuple[int, int]]:
+    """文本只认唯一的完整表头路径；主表已确定的文本不被列续表抢占。"""
+    aligned = {}
+    for key in target[1:]:
+        if key.kind != "text" or not key.path or sum(k.path == key.path for k in target) != 1:
+            continue
+        hits = [(pos, src.index) for pos, keys in enumerate(members) for src in keys[1:]
+                if src.kind == "text" and src.path == key.path]
+        main = [hit for hit in hits if hit[0] == 0]
+        if len(main or hits) == 1:
+            aligned[key.index] = (main or hits)[0]
+    return aligned
+
+
+def _raw_cell(row: Any, col: int) -> Any:
     vals = row_values(row)
-    return to_number(vals[col - 1]) if 0 <= col - 1 < len(vals) else None
+    value = vals[col - 1] if 1 <= col <= len(vals) else None
+    return value.get("value", value.get("manual_value")) if isinstance(value, dict) else value
 
 
 def _rows_from(
     primary: dict, joined: list[dict[tuple[str, int], Any]], col_map: dict[int, tuple[int, int]], width: int,
+    *, texts: dict[int, tuple[int, int]], source_codes: list[int], table_key: str,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     seen: dict[str, int] = {}
@@ -227,12 +243,25 @@ def _rows_from(
             continue
         occurrence = (key, seen.get(key, 0))
         seen[key] = occurrence[1] + 1
-        values: list[float | int | None] = [None] * width
-        for c, (pos, s) in col_map.items():
+        values: list[Any] = [None] * width
+        for c, (pos, s) in {**col_map, **texts}.items():
             src = r if pos == 0 else joined[pos - 1].get(occurrence)
             if src is not None and 1 <= c <= width:
-                values[c - 1] = _cell(src, s)
-        item: dict[str, Any] = {"label": label, "row_type": rt, "values": values}
+                raw = _raw_cell(src, s)
+                values[c - 1] = raw if c in texts else to_number(raw)
+        item: dict[str, Any] = {"label": label, "row_type": rt, "values": values, "_source_table_key": table_key,
+                                "_matched_text_columns": list(texts)}
+        if isinstance(r, dict):
+            row_id = next((r.get(k) for k in ("row_id", "item_id", "id", "uuid", "_pushed_row_id") if r.get(k)), None)
+            if row_id is not None:
+                item["_source_row_id"] = str(row_id)
+        if len(source_codes) == 1:
+            from app.services.uscc_validator import normalize_uscc_input, validate_uscc
+
+            raw_code = _raw_cell(r, source_codes[0])
+            code = normalize_uscc_input(raw_code) if isinstance(raw_code, str) else None
+            if code and validate_uscc(code)[0]:
+                item["_subject_code"] = code
         pushed = r.get("_pushed_row_id") if isinstance(r, dict) else None
         if pushed:  # 集团下推的行（consol_note_template_push_service）：按行身份对应合并模板行
             item["_pushed_row_id"] = str(pushed)
@@ -291,6 +320,8 @@ def read_source_table(
         return SourceTable(reason=str(exc), status="unreadable")
     if forced_table is not None and direct.table_choice:
         direct.table_choice = "workbench"
+        for row in direct.rows:
+            row["_source_table_key"] = f"{forced_table[0]}#{forced_table[1]}"
     # 这道前置门是「成功路径零额外开销」，不是正确性判据（`looks_transposed` 已足够严，
     # 摘掉它结果也不变）⇒ 只能白盒断言（见 tests/test_note_table_transpose.py::TestRetryGates）
     if not _may_be_transposed(direct) or not isinstance(consol_table, dict):
@@ -407,12 +438,20 @@ def _read_aligned(
     match = choice.match or match_columns(target_keys, member_keys, vocab)
     width = max(len(target_keys) - 1, 0)
     joined = [_occurrence_index(tables[i].get("rows") or []) for i in choice.members[1:]]
-    rows = _rows_from(primary, joined, match.col_map, width)
+
+    def read_member(i, row_join, mapping, keys):
+        label = norm(tables[i].get("name"))
+        ordinal = sum(norm(t.get("name")) == label for t in tables[:i] if isinstance(t, dict))
+        return _rows_from(tables[i], row_join, mapping, width, texts=_text_columns(target_keys, keys),
+                          source_codes=[k.index for k in keys[0][1:] if k.path and k.path[-1] == "统一社会信用代码"],
+                          table_key=f"{label}#{ordinal}")
+
+    rows = read_member(choice.primary, joined, match.col_map, member_keys)
     for extra in choice.row_members:  # 行续表：同样的列补行，按它自己的列对应追加
         extra_keys = unit_member_keys(tables, [extra], target_keys=target_keys, identities=identities, vocab=vocab)
         extra_match = match_columns(target_keys, extra_keys, vocab)
         if extra_match.col_map:
-            rows += _rows_from(tables[extra], [], extra_match.col_map, width)
+            rows += read_member(extra, [], extra_match.col_map, extra_keys)
     folded: list[str] = []
     if has_target:  # 单体「小计 / 减：坏账准备 / 合计」→ 合并「合计」行的余额 + 坏账准备列（R6.6）
         from app.services.consol_note_provision_fold import fold_provision_rows

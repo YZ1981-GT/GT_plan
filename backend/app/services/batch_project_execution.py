@@ -633,6 +633,7 @@ async def apply_validation_plan(
 
     from app.deps import assert_project_permission
     from app.services.group_links import find_counterpart, update_group_relationship
+    role_change_baseline: dict[UUID, str | None] = {}
     for row in update_rows:
         assert row.project_id is not None
         target = (await db.execute(sa.select(Project).where(
@@ -669,6 +670,7 @@ async def apply_validation_plan(
             relation_to_parent=row.relation_to_parent,
             sync_links=False,
             validate_cycle=False,
+            role_change_baseline=role_change_baseline,
         )
         target.updated_by = actor.id
         synced_ids = [item["id"] for item in result["synced"]]
@@ -702,8 +704,9 @@ async def apply_validation_plan(
                 raise HTTPException(status_code=409, detail="执行后的单户与合并项目集团关系不一致，已全部回滚")
 
     from app.services.group_links import sync_group_links
+    notices: list[str] = []
     for year in sorted(write_years):
-        await sync_group_links(db, year)
+        await sync_group_links(db, year, role_change_baseline=role_change_baseline, notices=notices)
 
     explicit_roots = [
         project for project in created if (project.report_scope or "standalone") == "consolidated"
@@ -720,6 +723,7 @@ async def apply_validation_plan(
         auto_root_count=len(roots), project_ids=project_ids,
         root_project_ids=root_ids,
         confirmed_self_reference_codes=confirmed_codes,
+        notices=notices,
     )
     await _write_batch_confirmation_audit(
         db,

@@ -1,8 +1,8 @@
 # 公式中心新科目接入指南
 
-面向接手 D3~D7 / E1 / F 循环的开发者。按本文把一个科目从「手写静态目录 `CYCLE_SHEET_FORMULAS`」迁到「前端标签 → 元数据生成物 → 底稿实例清单 → 当前值与勾稽」。D1 应收票据是第一个接入方，D2 应收账款是第二个，下文示例都取自这两个科目的真实代码。
+面向接手 D3~D7 / E1 / F 循环的开发者。按本文把一个科目从「手写静态目录 `CYCLE_SHEET_FORMULAS`」迁到「前端标签 → 元数据生成物 → 底稿实例清单 → 当前值与勾稽」。D1 应收票据是第一个接入方，D2 应收账款是第二个，D3 预收账款是第三个（2026-12-15 接入，见第六节「接入分两档」），下文示例都取自这三个科目的真实代码。
 
-- 出处：spec [`formula-center-generalization-and-coverage`](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/design.md)（R12；设计 C1~C12；每一步的真实做法与踩坑在 [tasks.md](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/tasks.md) 各任务备注里）。
+- 出处：spec [`formula-center-generalization-and-coverage`](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/design.md)（R12；设计 C1~C12；每一步的真实做法与踩坑在 [tasks.md](../../.kiro/specs/_archive/206-formula-center-generalization-and-coverage/tasks.md) 各任务备注里）；D3 试点对本文的修订见 spec [`d3-formula-center-onboarding-pilot`](../../.kiro/specs/d3-formula-center-onboarding-pilot/design.md)（G1~G17 勘误已在本文落地）。
 - D1 机制的来历与历次修复：[D1 公式管理复盘与修复方案](d1-formula-management-fix-plan-2026-12-13.md)。
 - 文中数字注明了取数日期。条数、行数都会变，动手前以现扫为准。
 
@@ -30,13 +30,14 @@
 
 | 查什么 | 怎么查 | 用来决定什么 |
 |---|---|---|
-| 静态目录条数、页签 | `CYCLE_SHEET_FORMULAS["D3"]`（`backend/app/routers/wp_surfaced_formulas.py` 汇总） | 迁标签的工作量，对账基准 |
-| 「无计算」与共用页签声明 | `wp_surfaced_d.py` 的 `D3_NO_COMPUTATION_SHEETS` / `D3_SHARED_SHEETS` | 守卫配置与 `SubjectSpec.shared_sheets` |
+| 静态目录条数、页签 | `CYCLE_SHEET_FORMULAS["D3"]`（`backend/app/routers/wp_surfaced_formulas.py` 汇总）；🔴 目录可能在伴生模块或主文件（D2 在 `wp_surfaced_d_catalog_d2d4.py`、D3 曾在 `wp_surfaced_d.py` 本文件），先 grep 再读（G17） | 迁标签的工作量，对账基准 |
+| 「无计算」与共用页签声明 | `wp_surfaced_d.py` 的 `D3_NO_COMPUTATION_SHEETS` / `D3_SHARED_SHEETS`（D3 已退役：登记迁入 `tests/formula_management/subject_guard_registry.py`） | 守卫配置与 `SubjectSpec.shared_sheets` |
 | 前端模块 | `components/workpaper/composables/use{code}*.ts`、`{code}*.ts`、`components/workpaper/{code}/`、宿主 `Gt{code}*.vue` | 生成器 `scan_globs` |
-| 前端页签名归一 | 宿主或 `{code}Constants.ts` 里的 `normalize…SheetName`、宿主 `KNOWN_HTML_SHEETS` | 后端 `resolve_{code}_sheet_code` 的移植对象；有没有页面自带页签 |
+| 前端页签名归一 | 🔴 先从宿主 `currentSheet` 的计算处找归一函数（可能在独立 composable 如 `useD3SheetRouting.resolveD3SheetCode`，不一定在 `{code}Constants.ts`）；记下它的全部非编码返回值（skip / directory / 主入口 / 原名透传）与依赖；宿主 `KNOWN_HTML_SHEETS` | 后端 `resolve_{code}_sheet_code` 的移植对象——归一函数与其非编码返回值要一并移植；有没有页面自带页签（G1） |
+| 页签清册 | render-config 顶层 `sheets[].sheet_name`（🔴 无 `data` 信封）；核对清单里的每张表都有条目或豁免，防止像 D2 那样到 14.2 才发现清册缺「截止测试」（G15） | `own_node_sheets` 判定与守卫覆盖面 |
 | 值来源库已有键 | 只读 SQL：`formula_value_provenance` 中 `wp:{working_paper.id}:` 前缀，按 `item:row:field` 去重 | 值绑定只登记已有记录的同口径键 |
 | 后端同口径函数 | `formula_hub/{code}_adjudication.py`、`{code}_value_sources.py`、`checklist_value_sources.SPECS`、`checklist_aggregates` | 哪些条目能「后端新增记录」而不是登记页面实时 |
-| 既有勾稽 / 告警 | `formula_push` 的 `_HUB_NOTE_MAIN` 登记、`{code}_note_main.warnings` / `tb_gap` | Check_Producer 能复用哪些取数 |
+| 既有勾稽 / 告警 | `formula_push` 的 `_HUB_NOTE_MAIN` 登记、`{code}_note_main.warnings` / `tb_gap`；🔴 **先比两侧口径**——页面与后端同名核对可能口径不同（D3：页面试算表差异按账龄合计、后端推送告警按性质合计），口径不同就不能复用（G12） | Check_Producer 能复用哪些取数 |
 | 既有 parity 守卫 | `backend/tests/formula_management/test_{code}_surfaced_catalog_parity.py` | 判据迁入骨架，`FORMULA_PIN` 数据可直接搬 |
 
 宿主底稿 id 用 `working_paper.id`，不是 `wp_index.id`（`checklist-responses` 端点与值来源键都用前者）。
@@ -83,7 +84,11 @@ D1 按票据种类展开的示例在 `composables/d1AdjudicationModel.ts` 的 `r
 
 **声明文件**：只在挂不到声明上时用，例如 `d1-4.net-provision` 的执行函数 `calcSourceEclProfitLoss` 在 G 循环共用的 `gCycleSourceEcl.ts`，不在 D1 扫描范围内（不把共用文件加进扫描范围，免得扫到别的循环的标签）。声明文件条目必须写 `@symbol` 与 `@owner`，并在守卫的 `DECLARATION_REGISTRY` 里逐条写理由。文件名用 `{code}FormulaDeclarations.ts`，放在 `composables/` 下让 `{code}*.ts` 扫描覆盖。D2 迁移时 61 条全部找到了挂点，没有声明文件。
 
-**从静态目录迁**：D2 用一次性脚本读 `CATALOG["D2"]` 列出说明里的函数名与声明位置，再按「表、序号 → 文件、声明、id」逐条贴（`@formula` / `@name` / `@category` / `@source` 逐字取旧目录，`@order` 按旧目录表内顺序）。贴标签只加注释，不改代码，保留文件原行尾。
+🔴 **优先挂本科目调用点，声明文件降为最后选择**（G5）：共用模块（如 D3 的 `natureAgingDiff`、`templateChangeRate`）里的函数不要被引导去声明文件——把标签贴在本科目调用它的位置，`@symbol` / `@owner` 指共用函数与模块。声明文件只留给「扫不到也挂不到」的条目。
+
+**后端实现条目**（G6）：来源是 `formula_hub` 后端模块的条目（如 D3-3「已审批调整带入明细」）没有前端挂点，owner 判据无法按前端方式通过。做法：在本科目声明文件里写条目，`@owner backend:app.services.formula_hub.d3_adjustment_bringin`（`backend:` 前缀）、`@symbol` 写后端属性名；守卫侧在 `BACKEND_OWNED` 登记该 id（骨架按它跳过前端闭包判据，改验后端模块路径可解析、属性存在）。骨架的 `backend_owned_problems` 判据见第五节。
+
+**从静态目录迁**：D2 用一次性脚本读 `CATALOG["D2"]` 列出说明里的函数名与声明位置，再按「表、序号 → 文件、声明、id」逐条贴（`@formula` / `@name` / `@category` / `@source` 逐字取旧目录，`@order` 按旧目录表内顺序）。贴标签只加注释，不改代码，保留文件原行尾。🔴 **先扫漏**（G8）：「表全覆盖」对账只查表有条目，查不出表内漏登（D3-1 的试算表差异两条、D3-7 的异常汇总/覆盖率两条都是扫漏才出来的）——写一次性脚本列「D3 composable 导出 ∩ 被 D3 页面使用 ∩ 未被旧目录说明引用」的 computed / 函数，逐个判定是否公式；判定为公式的候选新增条目先贴标签（用户确认前可回退），对账时单列。🔴 **说明正文先逐字迁、对账确认后再整理**（G14）：旧目录说明句中可能含函数名（骨架的「说明正文不露标识符」判据会打红），迁移时先逐字保留让对账可比，对账通过后单列一批把句中标识符挪到结尾「（函数名）」括号组。两版附注各写一条相同条目的（G7），合并为一条挂两个 `@sheet`（或 `附注上市、附注国企` 逗号分隔），对账时预期「仅旧有 1 条 = 附注国企合并」。
 
 验收：
 
@@ -95,7 +100,7 @@ D1 按票据种类展开的示例在 `composables/d1AdjudicationModel.ts` 的 `r
 
 ### 第 2 步 页签标签表与生成器配置
 
-1. 新建 `composables/{code}SheetLabels.ts`，导出 `{CODE}_SHEET_LABEL_MAP`（页签键 → 默认 sheet 名）。键就是合法 `@sheet`，键的先后就是生成物的表顺序。目录、科目主入口不挂公式，不进表。宿主的 `KNOWN_HTML_SHEETS` 改为由它派生（D2 一行：`new Set(['D2', '目录', ...Object.keys(D2_SHEET_LABEL_MAP)])`）。
+1. 新建 `composables/{code}SheetLabels.ts`，导出 `{CODE}_SHEET_LABEL_MAP`（页签键 → 默认 sheet 名）。键就是合法 `@sheet`，键的先后就是生成物的表顺序。目录、科目主入口不挂公式，不进表。宿主的 `KNOWN_HTML_SHEETS` 改为由它派生——🔴 按宿主现有集合派生并断言前后相等（G3），目录键可能叫 `directory` 不是 `目录`，主入口键要从表里删掉（G2：标签表已存在时复用；主入口 / 目录键删掉并逐个核消费方回退等值；其他导出不动）。
 2. 在 `backend/scripts/gen/gen_formula_meta.py` 的 `CONFIGS` 加一项：
 
 ```python
@@ -155,7 +160,7 @@ $env:DATABASE_URL='postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/nonexis
 
 ### 第 4 步 页签解析与展开插件
 
-**页签解析**：`resolve_{code}_sheet_code` 逐行移植前端的页签名归一函数（D2 移植 `d2Constants.normalizeD2SheetName`），判定顺序必须与前端相同。用例照搬前端契约（D2：`__tests__/d2SheetRouting.spec.ts` 的输入输出表 → `tests/formula_hub/test_d2_sheet_code.py`）。JS 正则与 Python 的差异要对齐：无 `m` 标志的 `$` 只认串尾 ⇒ Python 用 `\Z`；JS `\d` 只认 ASCII ⇒ 加 `re.ASCII`。
+**页签解析**：`resolve_{code}_sheet_code` 逐行移植前端的页签名归一函数（D2 移植 `d2Constants.normalizeD2SheetName`；D3 移植 `useD3SheetRouting.resolveD3SheetCode` 连 skip 判定一起），判定顺序必须与前端相同。用例照搬前端契约（D2：`__tests__/d2SheetRouting.spec.ts` 的输入输出表 → `tests/formula_hub/test_d2_sheet_code.py`）。JS 正则与 Python 的差异要对齐：无 `m` 标志的 `$` 只认串尾 ⇒ Python 用 `\Z`；JS `\d` 只认 ASCII ⇒ 加 `re.ASCII`。🔴 必做用例「每个默认名经前端归一回到自己的键」（G4）——标签表默认名（如「（国有企业）」）可能不被路由认出，先修路由（D3 加了「国有」关键字）再生成。页签解析前后端一致性用性质测试钉住：前端 fast-check 生成页签名算期望写夹具 JSON，后端逐条重放断言相等（D3：`generateD3SheetCodeParity.spec.ts` + `test_d3_sheet_code_parity.py`）。
 
 ```python
 _CODE_RE = re.compile(r"D2(?:-\d+)?[A-Z]?\Z|D2A\Z", re.ASCII)
@@ -202,6 +207,8 @@ class _AgingPlugin:
 
 **登记原则（宁缺勿造）**：
 
+🔴 **绑定前先读写入方的跳过条件**（G10）：写入方对某些列为 0 不写记录（如 D3 明细 AJE / RJE 非 0 才记、账龄缺段按 0 不写），固定段绑定会「时有时无」——只绑总会写的字段，或接受段可缺席并在绑定注明。写入方跳过条件看 `{code}_value_sources` 的记录函数与 `ZERO_OMITTED` 类登记。
+
 | 条目情况 | 处理 |
 |---|---|
 | 值来源库已有同口径记录 | 登记绑定 |
@@ -230,6 +237,8 @@ $env:UPDATE_FORMULA_META_PARITY='1'; npx vitest run src/components/workpaper/com
 
 在本科目已有的取数模块里加 `subject_checks(entries, tb_rows) -> list[CheckResult]`，登记到 `SubjectSpec.check_producer`。`tier_a.entry_checks` 按登记调用，传入推送已取的试算表附注行（`note_direct.code_note_rows`，与告警同一取法），每项补 `wp_code` 写进运行记录 `detail.checks`。公式中心 `GET` 只读最近一次含本科目底稿的已完成运行，不触发刷新。
 
+🔴 **签名限制与两种替代**（G9）：勾稽签名 `(entries, tb_rows)` 不带项目事实（账龄段、项目配置），推送路径的附注取数也不传账龄段（D3 `warnings(entries, tb_rows, segments=())`）——需要项目事实的「按账龄」勾稽改走两条路：①值记录（写入方在刷新时算好，值绑定挂显示）；②REALTIME（页面实时算，公式中心只显示徽标语义）。两侧都有的核对再做成勾稽。
+
 `CheckResult = {check_id, ok, diff, message, warn}`：
 
 - `diff` = 元数据公式文字的**左侧 − 右侧**（D2 `d2-1.tb-check`「审定合计 − 试算平衡表数(1122)」⇒ `diff = 原值审定合计 − 试算表 1122`）。判定型勾稽（没有差额）`diff=None`，前端徽标显示「不一致」。
@@ -247,7 +256,7 @@ return [{"check_id": CHECK_TB_GAP, "ok": ok, "diff": diff, "warn": False,
 
 ### 第 7 步 守卫
 
-把本科目 `test_{code}_surfaced_catalog_parity.py` 改成读生成物、判据全部调骨架 `meta_parity_skeleton.py`，本文件只留数据表与用例外壳：
+把本科目 `test_{code}_surfaced_catalog_parity.py` 改成读生成物、判据全部调骨架 `meta_parity_skeleton.py`。🔴 科目专有判据保留，改读元数据（G16）——骨架之外的科目专有判据（如 D3 的 `REMOVED_SYMBOLS` 幽灵符号、O 列起算口径）不删，改为从生成物四字段取数据；本文件其余部分只留数据表与用例外壳：
 
 ```python
 CFG = sk.SubjectGuardConfig(
@@ -281,8 +290,8 @@ def test_every_meta_entry_bound_or_registered_realtime():
 | 对账 | 做法 | 通过标准 |
 |---|---|---|
 | 新旧目录 | 旧目录输出（照抄 `wp_formula` 静态目录分支）vs 生成物经 `static_entries` 的输出，比 `(row_code, sheet_codes, row_name, formula, formula_category, formula_description, formula_source)` 与全册顺序 | 差异逐条列进对账报告并写原因，**经用户确认**后才删旧目录。D2：56 / 56 条 0 差异，另补截止测试 5 条单列 |
-| 先改的科目不变 | 改动前采集 D1 生成物、`GET /formulas`（开关开 / 关）、值来源标签、最近运行 `detail.checks`，改动后再采集逐字节比 | 只有运行 id / 时间这类预期差异 |
-| 真库统一刷新 | 写共享库前备份（第六节），统一刷新后统计「绑定中有记录的 id」与「公式中心带值的 id」 | 两集合相等；每个勾稽绑定都有 `check_status` 且与 `detail.checks` 的 ok / diff 一致；`detail.warnings` 不出现新勾稽 |
+| 先改的科目不变 | 改动前采集 D1 / D2 生成物字节副本、`GET /formulas`（开关开 / 关）、值来源标签、最近运行 `detail.checks`、`{code}_note_main.warnings` 五场景内存快照，改动后再采集逐字节比 / 逐字重放 | 只有运行 id / 时间这类预期差异。告警快照重放的坑：快照 inputs 是扁平化 kwargs（`entries_D3-det-rows` = 原始 JSON 字符串，写入方内部自行解析），重放时保留字符串原样，提前 parse 成 list 会走空数据假绿（D3 实踩） |
+| 真库统一刷新 | 写共享库前备份（第六节），统一刷新后统计「绑定中有记录的 id」与「公式中心带值的 id」；轮询注意 refresh_notes 长阶段可能 >10 分钟，轮询脚本按 ≥15 分钟给足（D3 实测 attempt 2 耐久接管后成功） | 两集合相等；每个勾稽绑定都有 `check_status` 且与 `detail.checks` 的 ok / diff 一致；`detail.warnings` 不出现新勾稽 |
 | 性能 | 预热 1 次后 `GET /api/workpapers/{wp}/formulas` 5 次 | 中位 < 300 ms（D1 / D2 实测 100~170 ms） |
 | 浏览器 | Playwright 打开 `http://127.0.0.1:3030` 的公式中心，逐表核对单值 / 多段 / 行数、勾稽徽标、说明列悬浮「实现：…」、来源列「{表}页面计算」、下钻；再在内网 `http://192.168.20.60:3030` 复测一次 | 页面与 API 逐行一致，控制台 0 error |
 
@@ -290,7 +299,7 @@ def test_every_meta_entry_bound_or_registered_realtime():
 
 ### 第 9 步 开关与旧目录退役
 
-- 开关：`backend/app/core/config.py` 的 `FORMULA_INSTANCE_SUBJECTS`（逗号分隔，大小写不敏感，2026-12-14 默认 `"D1,D2"`）。D1 另受 `D1_INSTANCE_CATALOG_ENABLED` 约束，任一关即关。
+- 开关：`backend/app/core/config.py` 的 `FORMULA_INSTANCE_SUBJECTS`（逗号分隔，大小写不敏感，2026-12-15 默认 `"D1,D2,D3"`）。D1 另受 `D1_INSTANCE_CATALOG_ENABLED` 约束，任一关即关。
 - 三级回退（`formula_instance.surfaced`）：
 
 | 情况 | 输出 |
@@ -300,7 +309,7 @@ def test_every_meta_entry_bound_or_registered_realtime():
 | 元数据读不出 / 内容损坏 | `[]` + warning |
 | 单条 `@expand` 未登记或插件抛错 | 只这一条 `degraded` |
 
-- 退役同一批提交：删静态目录段（D2 删了 `wp_surfaced_d_catalog_d2d4.py` 的 `D2_SECTION` 与 `wp_surfaced_d.py` 的导入）、开关默认值加入本科目、生成物、守卫改写。`D{n}_SHARED_SHEETS` 保留，实例服务要读。
+- 退役同一批提交：删静态目录段（D2 删了 `wp_surfaced_d_catalog_d2d4.py` 的 `D2_SECTION` 与 `wp_surfaced_d.py` 的导入；D3 直接删 `wp_surfaced_d.py` 本文件的 `CATALOG["D3"]` 段——🔴 目录可能在伴生模块或主文件，先 grep 实际位置（G17））、开关默认值加入本科目、生成物、守卫改写。「无计算」登记同步迁入 `tests/formula_management/subject_guard_registry.py`，其余守卫改从它取别名。`D{n}_SHARED_SHEETS` 保留，实例服务要读。
 - 退役后 grep `CATALOG["{code}"]`、`CYCLE_SHEET_FORMULAS["{code}"]`、`{CODE}_SECTION` 应只剩文档。
 
 ## 四、验收清单
@@ -350,7 +359,26 @@ hypothesis `max_examples=5`、fast-check `numRuns: 5`（用户要求降速）。
 | `test_formula_instance_switch_fallback.py` | 开关组合、三级回退、GET 不触发刷新、故障后同一会话仍可查询 |
 | `test_formula_instance_own_node.py` / `test_own_nodes_block.py` | 独立节点的归属、排序、清册豁免、响应声明 |
 
-## 六、常见坑
+## 六、接入分两档
+
+一个科目不必一次全量接入。按投入产出分两档，D1 全档、D2 第一档+一条勾稽、D3 第一档+B1/B2 两条写入方：
+
+| 档 | 内容 | 必做项 | 验收口径 |
+|---|---|---|---|
+| 第一档（机制接入） | 让公式中心显示本科目的条目、当前值与勾稽徽标 | 页签标签表 + 归一（C1）；生成器配置与页签解析；标签迁移与对账；科目登记；值绑定（已有记录的 id）；守卫改写；旧目录退役与开关；真库与浏览器实测 | 验收清单 1~12；带值 id 集合 = 绑定中有记录 id 集合；中位 < 300ms |
+| 第二档（覆盖面加深） | 后端新增写入方与值、展开插件、独立节点 | B 类写入方（新键 + 清理前缀 + 对拍夹具逐值断言）；`@expand` 插件；`own_node_sheets` | Property 性质测试全过 + 变异打红；对拍夹具逐值相等 |
+
+D1 / D2 / D3 档位与数字（2026-12-15 现状）：
+
+| 科目 | 档位 | 元数据条数 | 值绑定 | 勾稽绑定 | REALTIME | 展开插件 | 声明文件条目 |
+|---|---|---|---|---|---|---|---|
+| D1 | 全档（第一档 + 第二档） | 84 | 45 | 11 | 28 | `noteType` / `agingSegment` 2 个 | 少量（大部分已搬回挂点） |
+| D2 | 第一档 + 一条勾稽 | 61 | 13 | 1 | 47 | 无 | 0 |
+| D3 | 第一档 + B1/B2 写入方 | 33 | 11（第一档 6 + 第二档 5） | 0（勾稽改走值记录 / REALTIME） | 22 | 无（账龄段随项目配置） | 1（D3-3 后端实现条目） |
+
+新科目起步建议：第一档全做（验收清单可全绿），第二档按值来源现扫的缺口逐项评估 ROI 后再加——每项写明改动文件数 / 收益 / 风险再动手。
+
+## 七、常见坑
 
 | 坑 | 后果 | 做法 |
 |---|---|---|
@@ -372,13 +400,13 @@ hypothesis `max_examples=5`、fast-check `numRuns: 5`（用户要求降速）。
 | 守卫只 import 不调用也算在用 | 判据假绿 | 骨架已剔注释与 import 行再判；自写判据同样处理 |
 | 用 `wp_index.id` 调 checklist 接口 | 404 | 一律用 `working_paper.id` |
 
-## 七、其他科目接入清单
+## 八、其他科目接入清单
 
 静态目录与前端模块数为 2026-12-14 现扫（`CYCLE_SHEET_FORMULAS` 汇总在 `backend/app/routers/wp_surfaced_formulas.py`）；值来源条数是 2026-12-12 在【测试】安徽各宿主底稿实测，接入前以现扫为准。
 
 | 科目 | 静态目录（页签 / 条） | 值来源现状 | 前端模块 | 已有 parity 守卫 | 顺序与注意 |
 |---|---|---|---|---|---|
-| D3 | 9 / 30 | `d3_value_sources`（审定表模型 + 明细，62 项）；检查表层不接（明细派生已覆盖） | `useD3*.ts` 23 个、`d3/`、`GtD3PrepaidAccounts.vue` | 有 | 第 1 批：值来源最全、目录小 |
+| ~~D3~~ **✅ 已接入（2026-12-15）** | ~~9 / 30~~ 已退役；元数据 33 条（实例前缀 `D3:`） | `d3_value_sources`（62 项）+ B1 合计重算 H/O/T + B2 性质−账龄差额 | `useD3*.ts` 23 个、`d3/`、`GtD3PrepaidAccounts.vue` | 有（已改读元数据） | 已完成，spec `d3-formula-center-onboarding-pilot`；本指南 G1~G17 勘误来源 |
 | D7 | 9 / 23 | `d7_value_sources`（68 项）+ `checklist_aggregates` D7-3 / D7-7 | `useD7*.ts` 20 个、`d7/`、`GtD7ContractLiabilities.vue` | 有 | 第 1 批 |
 | E1 | 15 / 46（内嵌在 `wp_formula.py` 的 `_E1_SHEET_FORMULAS`，另有 E1-1 动态叶子取数条目） | `checklist_value_sources.SPECS["E1"]`（E1-2 / E1-6）+ `linkage_e1` | `useE1*.ts` 20 个、`e1/`、`GtE1MonetaryFund.vue` | 有 | 第 2 批：迁出内嵌目录腾出 `wp_formula.py` 行数；动态叶子条目保留为非元数据条目 |
 | D4 | 29 / 47 | `d4_value_sources`（42 项）+ D4-19 / 14 / 17 / 18 检查表值 | `useD4*.ts` 27 个、`d4/`、`GtD4OperatingRevenue.vue` | 有 | 第 2 批：页签多，`@sheet` 与页签解析工作量大 |
@@ -390,7 +418,7 @@ hypothesis `max_examples=5`、fast-check `numRuns: 5`（用户要求降速）。
 
 F 循环值来源写入方已在 `formula_hub/f_cycle_registry.py` 注册（F1 / F2 / F3）；F4、F5 有静态目录（3 / 15、4 / 19）但无值来源写入方，不在本清单。每个科目接入另立 spec，design 先做第二节现状核对。
 
-## 八、提交与推送
+## 九、提交与推送
 
 - 走工作分支 + PR 合入 dev1.0，不直推 dev1.0。主工作区有并发会话时，在 `tmp_<任务名>/verify_wt`（分离头、`git worktree lock`）按文件导入本批改动再提交。
 - 同批约束：改了 JSDoc 标签的提交必须带重新生成的生成物；绑定数据、写入方、守卫同批；旧目录删除、生成物、守卫改写、开关默认值同批。

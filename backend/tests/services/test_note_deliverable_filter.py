@@ -253,6 +253,32 @@ def test_structured_table_with_only_zero_values_is_blank_for_delivery():
     assert table_blank_for_delivery([{"label": "单位", "values": ["银行承兑汇票"]}]) is False
 
 
+def test_total_only_table_with_untyped_columns_follows_programmatic_export():
+    """D-5：列定义没写 ``format`` 时，「只有合计行且合计有数」⇒ 交付口径非空（与程序化导出同口径）；
+    合计全零 / 全空 / 只有横线仍判空；显式 ``format: text`` 列里的数照旧不看；模块页口径（is_empty_table）不变。"""
+    from app.services.note_deliverable_filter import table_blank_for_delivery
+    from app.services.note_empty_table_detector import is_empty_table
+    from app.services.note_word_dynamic_styles import is_empty_table as programmatic_empty
+
+    untyped = [{"key": "label", "label": "类别", "is_label": True},
+               {"key": "balance", "label": "账面余额", "kind": "amount"}, {"key": "book_value", "label": "账面价值"}]
+    total = lambda *values: [{"label": "合计", "values": list(values), "is_total": True}]  # noqa: E731
+    for values, blank in (((20209198.18, "19046910.15"), False), (("0.01", None), False), ((0, "0.00"), True),
+                          ((None, ""), True), (("—", "-"), True), ((0.004, -0.004), True)):
+        rows = total(*values)
+        assert table_blank_for_delivery(rows, untyped) is blank, values
+        # 合计有数：程序化导出（章节判空不看列定义）同样出具。反向不要求一致：程序化把「0.00」「—」、
+        # 不到半分的数当内容，交付口径不出具（不放宽）
+        if not blank:
+            assert programmatic_empty({"rows": rows}) is False, values
+    assert is_empty_table(total(20209198.18, 1), untyped) is True  # 模块页口径不变
+    text = [{"key": "label", "label": "项目", "is_label": True}, {"key": "memo", "label": "说明", "format": "text"}]
+    assert table_blank_for_delivery(total(7), text) is True  # 显式文本列里的数不看
+    amount = [{"key": "label", "label": "项目", "is_label": True}, {"key": "amt", "label": "金额", "format": "amount"}]
+    assert table_blank_for_delivery(total(7), amount) is False
+    assert table_blank_for_delivery(total(0), amount) is True
+
+
 # ── 【…】编制指引 / 补充清单（2026-10-16 Phase D 复验：四项目交付件 PDF 仍见 26 处「【」）────────────
 
 

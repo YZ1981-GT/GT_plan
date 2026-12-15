@@ -871,15 +871,16 @@ async def load_tree_entries(
     consol_ids = sorted(index_tree(tree).consol_by_project, key=str)
     if not consol_ids:
         return []
-    stmt = sa.select(EliminationEntry).where(
-        EliminationEntry.project_id.in_(consol_ids),
-        EliminationEntry.year == year,
-        EliminationEntry.is_deleted == sa.false(),
-    )
-    if approved_only:
-        stmt = stmt.where(EliminationEntry.review_status == ReviewStatusEnum.approved)
+    stmt = sa.select(EliminationEntry).where(*entry_scope(consol_ids, year, approved_only=approved_only))
     result = await db.execute(stmt.order_by(EliminationEntry.entry_no, EliminationEntry.id))
     return list(result.scalars().all())
+
+
+def entry_scope(project_ids: Iterable[UUID], year: int, *, approved_only: bool = True) -> tuple:
+    """合并计算取分录的条件（未删、该年度；默认只取已审批，需求 6.3）。"""
+    scope = (EliminationEntry.project_id.in_(list(project_ids)), EliminationEntry.year == year,
+             EliminationEntry.is_deleted == sa.false())
+    return scope + ((EliminationEntry.review_status == ReviewStatusEnum.approved,) if approved_only else ())
 
 
 async def load_orphan_diagnostics(db: AsyncSession, tree: TreeNode, year: int) -> list[Diagnostic]:

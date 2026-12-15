@@ -42,7 +42,12 @@ from app.services.note_shared_table_segments import (
 )
 from app.services.note_dynamic_rows import prune_note_table_data as _prune_synced
 from app.services.note_dynamic_segments import dynamic_baseline, insert_index, is_dynamic_segment_table
-from app.services.note_sub_table_projector import normalize_sub_table_data
+from app.services.note_sub_table_projector import (
+    SUB_TABLE_ORDER_KEY,
+    merge_sub_table_order,
+    normalize_sub_table_data,
+    sub_table_order,
+)
 from app.services.note_write_ownership import WriteGate, takeover_skip_result
 from app.services.wp_disclosure_derived_tables import (
     rebuild_other_payables_summary,
@@ -1057,6 +1062,11 @@ async def sync_from_workpaper(
         section_id=section_id,
     )
 
+    # jsonb 不保存对象键序 ⇒ 子表顺序另存名单，投影按名单出表
+    new_table_data[SUB_TABLE_ORDER_KEY] = merge_sub_table_order(
+        sub_table_order(new_table_data), list(clean_sub_table_data or {}),
+        list((new_table_data.get("sub_table_data") or {}).keys()),
+    )
     new_table_data["_source"] = "workpaper"
     new_table_data["_current_standard"] = current_standard
     new_table_data["_last_sync_wp_id"] = str(wp_id)
@@ -1524,6 +1534,10 @@ class WpDisclosureSyncService:
             existing_table_data["sub_table_data"] = sub_after
             if cols_after or "_sub_table_columns" in existing_table_data:
                 existing_table_data["_sub_table_columns"] = cols_after
+        existing_table_data[SUB_TABLE_ORDER_KEY] = merge_sub_table_order(
+            sub_table_order(existing_table_data), list(incoming_sub or {}),
+            list((existing_table_data.get("sub_table_data") or {}).keys()),
+        )
         existing_table_data["_source"] = "workpaper_html"
         existing_table_data["_last_sync_wp_id"] = str(wp_id)
         existing_table_data["_last_sync_sheet"] = sheet_name

@@ -9,7 +9,8 @@
    ``REALTIME``，三者两两不相交（绑定完备性，公式中心每条 id 要么有值要么有明确理由）（R5.1 / R5.3）；
 3. 每条绑定 ``(item, row, field)`` 在真实值来源键里有记录（R5.2「钉死真实键」）：键清单 :data:`EXISTING_KEYS`
    取自任务 1 只读采集 ``tmp_d3_formula_onboarding/d3_keys.txt``（Host_WP wp 域去重）；另用
-   :func:`d3_value_sources.all_records` 对同一夹具产出做双重验证（产出 ⊇ 真实键的三元组）；
+   :func:`d3_value_sources.all_records` 对同一夹具产出做双重验证（产出 ⊇ 真实键的三元组）；键清单现存
+   ``tests/fixtures/d3_value_source_keys.txt``（守卫不读 tmp 目录）；
 4. 段名与页面权威文案一致（``_NATURE_LABELS`` = ``d3_adjudication.NATURE_ROWS`` 的 label）；
 5. 全部 ``labels_source=False``（来源标签由写入方自拼，登记不改标签）（R5.2）；
 6. 组装形状（design C5 表）：8 段 / 4 段 / 单值 / 逐行，组装出的 current_values 段名与 label 一致、
@@ -42,8 +43,9 @@ from tests.formula_hub.test_d1_value_bindings import missing_meta_ids, part_out_
 BACKEND = Path(__file__).resolve().parents[2]
 META_PATH = BACKEND / "data" / "formula_meta" / "d3.json"
 MODULE_PATH = BACKEND / "app" / "services" / "formula_hub" / "d3_value_bindings.py"
-#: tmp 目录键清单（任务 1 只读采集）；守卫不跨出 tests 读 tmp ⇒ 内联同一份（生成命令在文件头注释）
-KEYS_TXT = BACKEND.parent / "tmp_d3_formula_onboarding" / "d3_keys.txt"
+#: 真实值来源键快照（入库夹具）。原先读 ``tmp_d3_formula_onboarding/d3_keys.txt``，tmp 目录不入库、用完即删 ⇒
+#: 收集阶段 FileNotFoundError、CI 恒红；2026-12-15 按同一口径（Host_WP wp 域 item:row:field 去重）重采入夹具
+KEYS_TXT = BACKEND / "tests" / "fixtures" / "d3_value_source_keys.txt"
 #: 允许 import 的同包纯标准库模块（本模块只 import ``formula_value_bindings``）
 SAME_PACKAGE_PURE_MODULES = frozenset({"app.services.formula_hub.formula_value_bindings"})
 STDLIB_WHITELIST = frozenset({"__future__", "dataclasses", "typing"})

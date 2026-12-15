@@ -334,9 +334,9 @@ class DeliverableExportRequest(BaseModel):
     mode: str | None = None
     # 财务报表取数口径：audited（审定，默认）| unadjusted（未审）
     data_mode: str = "audited"
-    # 附注导出前一致性闸门（spec deliverable-writeback-and-online-edit-integrity US-4）：
-    # False（默认）时若附注与底稿不一致则不落交付件、返回待确认清单；用户确认后带 True 重发。
+    # 附注导出前一致性闸门：只认服务端签发、绑定数据版本的令牌；布尔字段保留兼容旧客户端，后端不据此放行。
     confirm_inconsistent: bool = False
+    consistency_token: str | None = None
 
 
 class NoteConsistencyItem(BaseModel):
@@ -347,11 +347,29 @@ class NoteConsistencyItem(BaseModel):
     wp_sheet: str | None = None
 
 
+class D1NoteConsistencyFinding(BaseModel):
+    note_section: str | None = None
+    period: str
+    main_table: str
+    category_table: str
+    metric: str
+    main_amount: str | None = None
+    category_amount: str | None = None
+    difference: str | None = None
+    status: str
+    reason: str | None = None
+    #: 同期对照组：tb_vs_category（试算表 vs 分类表）/ d1_1_vs_main（D1-1 审定表 vs 主表）；主表 vs 分类表为空
+    comparison: str | None = None
+
+
 class NoteConsistency(BaseModel):
     """附注导出前与底稿的一致性结论（US-4）。"""
     confirmed: bool = False
     never_synced: list[NoteConsistencyItem] = []
     stale: list[NoteConsistencyItem] = []
+    d1_findings: list[D1NoteConsistencyFinding] = []
+    confirmation_token: str | None = None
+    snapshot_digest: str | None = None
 
 
 class DeliverableExportResponse(BaseModel):
@@ -367,6 +385,7 @@ class DeliverableExportResponse(BaseModel):
     # US-4 一致性闸门：requires_confirmation=true 时未落交付件，前端据 consistency 弹确认框。
     requires_confirmation: bool = False
     consistency: NoteConsistency | None = None
+    consistency_token: str | None = None
 
 
 class CompletenessResponse(BaseModel):

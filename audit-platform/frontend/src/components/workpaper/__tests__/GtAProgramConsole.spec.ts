@@ -15,9 +15,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ElMessage } from 'element-plus'
-import { nextTick } from 'vue'
+import { computed, nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import GtAProgramConsole from '../GtAProgramConsole.vue'
+import { TRIM_HIDDEN_BY_DEFAULT } from '@/composables/trimmedSheets'
 
 // 组件经 useAProgramData → useProjectStore 依赖 Pinia，挂载前安装测试 Pinia
 beforeEach(() => {
@@ -268,6 +269,29 @@ describe('GtAProgramConsole — 类别筛选', () => {
 
     const vm = wrapper.vm as any
     expect(vm.filteredPrograms.length).toBe(4)
+  })
+
+  it('项目有生效的 C 类一键裁剪时默认隐藏不适用行，开关可显示（spec c-class-one-click-trim R4.4）', async () => {
+    const wrapper = mount(GtAProgramConsole, {
+      props: {
+        wpId: 'wp-001',
+        sheetName: '应收账款实质性程序表D2A',
+        schema: {},
+        htmlData: createMockHtmlData(),
+      },
+      global: { stubs: globalStubs, provide: { [TRIM_HIDDEN_BY_DEFAULT as symbol]: computed(() => true) } },
+    })
+
+    const vm = wrapper.vm as any
+    expect(vm.filteredPrograms.map((p: any) => p.id)).toEqual(['p1', 'p2', 'p4'])
+    expect(vm.trimmedCount).toBe(1)
+    vm.showTrimmedRows = true
+    await nextTick()
+    expect(vm.filteredPrograms.length).toBe(4)
+    vm.activeCategory = 'IPO 加项'
+    vm.showTrimmedRows = false
+    await nextTick()
+    expect(vm.filteredPrograms.length).toBe(0) // 这一类只有一条不适用的行
   })
 
   it('筛选特定类别后只显示该类别', async () => {

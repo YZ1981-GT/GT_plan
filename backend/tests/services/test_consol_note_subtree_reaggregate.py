@@ -502,14 +502,14 @@ class TestSectionIsolation:
         db.add(ConsolNoteData(project_id=group["G"].id, year=_YEAR, section_id=_UNBOUND, node_key="B:subsidiary",
                               data={"rows": [["银行承兑汇票保证金", "88.00", ""]]}))
         await db.flush()
-        real = reaggregate_module.build_note_rows
+        real = reaggregate_module.build_scoped_rows
 
         def broken(skeleton, *args, **kwargs):
             if skeleton and skeleton[0][0] == "库存现金":     # 只让「货币资金」章节的汇总出错
                 raise RuntimeError("汇总写入失败")
             return real(skeleton, *args, **kwargs)
 
-        monkeypatch.setattr(reaggregate_module, "build_note_rows", broken)
+        monkeypatch.setattr(reaggregate_module, "build_scoped_rows", broken)
         result = await reaggregate_subtree(db, group["G"].id, _YEAR, node_key="G:consol",
                                            section_ids=[_SECTION, _UNBOUND])
 

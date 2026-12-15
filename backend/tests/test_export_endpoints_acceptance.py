@@ -57,6 +57,8 @@ def _fake_project(pid=None):
     p.name = "测试公司_2025"
     p.client_name = "测试公司"
     p.report_scope = "standalone"
+    p.template_type = "soe"
+    p.amount_unit = "yuan"
     p.audit_period_end = None
     p.is_deleted = False
     p.wizard_state = {"company_short_name": "测试"}
@@ -67,6 +69,15 @@ def _mock_scalar_one_or_none(return_val):
     """构造一个 mock result，其 .scalar_one_or_none() 返回指定值。"""
     result = MagicMock()
     result.scalar_one_or_none.return_value = return_val
+    if return_val is None:
+        result.all.return_value = []
+    else:
+        from types import SimpleNamespace
+        project = return_val if hasattr(return_val, 'template_type') else _fake_project(FAKE_PROJECT_ID)
+        result.all.return_value = [(project, SimpleNamespace(
+            note_section='五、4' if project.template_type == 'listed' else '八、4',
+            is_empty=True, status='not_applicable', table_data=None, text_content=None,
+        ))]
     return result
 
 
@@ -134,6 +145,7 @@ class TestNoteExportWord:
         ) as MockExporter:
             # mock DB execute 返回 project
             project = _fake_project(FAKE_PROJECT_ID)
+            project.template_type = "listed"
             _override_auth.execute = AsyncMock(
                 return_value=_mock_scalar_one_or_none(project)
             )
@@ -153,7 +165,9 @@ class TestNoteExportWord:
 
             assert resp.status_code == 200, f"期望 200，实际 {resp.status_code}: {resp.text}"
             assert DOCX_MIME in resp.headers.get("content-type", "")
+            assert resp.content == b"PK\x03\x04fake-docx-content"
             assert "attachment" in resp.headers.get("content-disposition", "")
+            assert mock_instance.export.await_args.kwargs["template_type"] == "listed"
 
     @pytest.mark.asyncio
     async def test_invalid_template_type_returns_400(

@@ -88,6 +88,9 @@ class TrimReasonCode(str, Enum):
     BELOW_MATERIALITY = "below_materiality"
     COVERED_ELSEWHERE = "covered_elsewhere"
 
+    # ── spec c-class-one-click-trim：C 类一键裁剪按清单整行裁掉的程序行（审计师在弹窗里确认，非决策内核产出）──
+    C_CLASS_SIMPLIFIED = "c_class_simplified"
+
 
 #: 由 ``procedureTrimDecision.decideTrim`` 自动产出的理由码。
 #:

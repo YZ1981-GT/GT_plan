@@ -35,10 +35,10 @@ UUID_RE = re.compile(
     r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b",
     re.IGNORECASE,
 )
-#: 只在 ``share_html_data=1`` 时出现的字段（golden 抓的是不带参数的生产路径，不会出现）。
-#: spec platform-perf-hotspots R1
-PARAM_GATED_ROOT_FIELDS = frozenset({"shared_html_data"})
-PARAM_GATED_SHEET_FIELDS = frozenset({"html_data_ref"})
+#: 只在带参数时出现的字段（golden 抓的是不带参数的生产路径，不会出现）。
+#: spec platform-perf-hotspots R1（share_html_data=1）/ c-class-one-click-trim R4（trim_state=1）
+PARAM_GATED_ROOT_FIELDS = frozenset({"shared_html_data", "c_class_trim_active"})
+PARAM_GATED_SHEET_FIELDS = frozenset({"html_data_ref", "trimmed", "trim_reason"})
 
 
 def _dump(payload: dict) -> dict:

@@ -33,6 +33,7 @@ const EXPECTED_ACTIVE = [
   'target_path',
   'decision_trace',
   'shared_html_data',
+  'c_class_trim_active',
 ] as const
 
 describe('RenderConfigWire field lifecycle', () => {

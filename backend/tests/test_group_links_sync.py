@@ -108,6 +108,33 @@ async def _seed_raw(db: AsyncSession) -> dict[str, Project]:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("relation", ["branch", "subsidiary"])
+async def test_same_parent_role_change_marks_trial_and_broadcasts(db, broadcasts, relation):
+    """向导切换角色时，上级项目链接不变，合并试算仍须重新推送。"""
+    root_id = (await svc.create_project(_info(G, "某集团", "consolidated"), db)).id
+    initial = "subsidiary" if relation == "branch" else "branch"
+    child = await svc.create_project(_info(A, "甲公司", parent_company_code=G, relation_to_parent=initial), db)
+    child_id = child.id
+    payload = dict(child.wizard_state["steps"]["basic_info"]["data"], relation_to_parent=relation)
+    db.add(ConsolTrial(project_id=root_id, year=Y, standard_account_code="1001",
+                       account_name="库存现金", account_category="asset"))
+    await db.commit()
+    broadcasts.clear()
+    assert child.parent_project_id == root_id
+    assert (await db.execute(select(ConsolTrial))).scalar_one().is_stale is False
+
+    await svc.update_step(child_id, WizardStep.basic_info, payload, db)
+
+    saved = await _fresh(db, child_id)
+    assert (saved.parent_project_id, saved.relation_to_parent) == (root_id, relation)
+    assert (await db.execute(select(ConsolTrial))).scalar_one().is_stale is True
+    assert broadcasts == [(root_id, Y)]
+    broadcasts.clear()
+    await svc.update_step(child_id, WizardStep.basic_info, payload, db)
+    assert broadcasts == []
+
+
+@pytest.mark.asyncio
 async def test_sync_writes_changes_marks_stale_and_is_idempotent(db, broadcasts):
     rows = await _seed_raw(db)
     db.add(ConsolTrial(project_id=rows["g_c"].id, year=Y, standard_account_code="1001",
@@ -128,6 +155,22 @@ async def test_sync_writes_changes_marks_stale_and_is_idempotent(db, broadcasts)
     assert await group_links.sync_group_links(db, Y) == set(), "幂等：第二次没有变化"
     await db.commit()
     assert broadcasts == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("release", [True, False])
+async def test_broadcast_waits_for_outer_transaction(db, broadcasts, release):
+    rows = await _seed_raw(db)
+    root_id = rows["g_c"].id
+    assert await group_links.sync_group_links(db, Y) == {root_id}
+    savepoint = await db.begin_nested()
+    if release:
+        await savepoint.commit()
+    else:
+        await savepoint.rollback()
+    assert broadcasts == []
+    await db.commit()
+    assert broadcasts == [(root_id, Y)]
 
 
 @pytest.mark.asyncio

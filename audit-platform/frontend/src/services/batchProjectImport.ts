@@ -99,6 +99,8 @@ export interface BatchImportResult {
   root_project_ids: string[]
   confirmed_self_reference_codes: string[]
   idempotent: boolean
+  /** 执行后的说明（如合并项目退出原上级时已审批分录随之移出）；旧回执没有该字段 */
+  notices?: string[]
 }
 
 export interface BatchPlanStatus {

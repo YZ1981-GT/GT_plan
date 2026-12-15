@@ -19,7 +19,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,7 @@ from app.services.note_edit_gate import (
     require_note_edit_access,
 )
 from app.models.audit_platform_schemas import EventPayload, EventType
+from app.models.note_export_schemas import NoteWordExportRequest
 from app.models.core import User
 from app.routers.deliverable import _guard_action
 from app.services.deliverable_permissions import DeliverableAction
@@ -1231,6 +1232,7 @@ async def confirm_finding(
 async def export_word(
     project_id: UUID,
     year: int,
+    body: NoteWordExportRequest = Body(default_factory=NoteWordExportRequest),
     db: AsyncSession = Depends(get_db, scope="function"),
     current_user: User = Depends(get_current_user),
 ):
@@ -1240,31 +1242,29 @@ async def export_word(
     review 门禁放行 review 级的质控与 EQCR 的读与非写动作；合伙人 / 经理为 edit 级同样满足。
     """
     await _guard_action(db, current_user, project_id, DeliverableAction.export)
-    from fastapi.responses import StreamingResponse
-    from app.models.core import Project
-    from app.services.note_section_catalog import normalize_report_scope
-    from app.services.note_word_exporter import NoteWordExporter
+    from app.services.note_export_confirmation_api import prepare_confirmed_note_export
 
-    proj_row = (
-        await db.execute(
-            sa.select(Project.template_type, Project.report_scope).where(
-                Project.id == project_id,
-                Project.is_deleted == sa.false(),
-            )
-        )
-    ).one_or_none()
-    project_template = proj_row[0] if proj_row else None
-    project_scope = proj_row[1] if proj_row else None
+    confirmation = await prepare_confirmed_note_export(
+        db, project_id=project_id, user_id=current_user.id, year=year,
+        entrypoint="disclosure-notes-export", confirmation_token=body.confirmation_token,
+        selected_sections=body.sections, skip_empty=body.skip_empty,
+    )
+    snapshot = confirmation.snapshot
+
+    from fastapi.responses import StreamingResponse
+    from app.services.note_section_catalog import normalize_report_scope, normalize_template_type
+    from app.services.note_word_exporter import NoteWordExporter
 
     exporter = NoteWordExporter(db)
     try:
         output = await exporter.export(
-            project_id,
-            year,
-            template_type=project_template or "soe",
-            report_scope=normalize_report_scope(
-                project_scope if isinstance(project_scope, str) else None
-            ),
+            project_id, year,
+            template_type=normalize_template_type(snapshot.project.template_type),
+            report_scope=normalize_report_scope(snapshot.project.report_scope),
+            sections=body.sections,
+            skip_empty=body.skip_empty,
+            preloaded_notes=snapshot.notes if normalize_report_scope(snapshot.project.report_scope) == "standalone" else None,
+            unit_policy=snapshot.unit_policy,
         )
         return StreamingResponse(
             output,

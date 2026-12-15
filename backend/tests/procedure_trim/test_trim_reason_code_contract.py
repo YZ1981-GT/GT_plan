@@ -90,6 +90,9 @@ _NEW_CODES = {
     "covered_elsewhere": "COVERED_ELSEWHERE",
 }
 
+# spec c-class-one-click-trim 新增：C 类一键裁剪按清单整行裁掉的程序行（弹窗确认，人工判据）。
+_C_CLASS_CODES = {"c_class_simplified": "C_CLASS_SIMPLIFIED"}
+
 # 改造前既有的四个取值 —— 必须逐个保留（R8.9：additive 扩展，不得删既有取值，
 # 否则细裁存量数据的理由码会变成非法值）。
 _LEGACY_CODES = {
@@ -398,9 +401,11 @@ class TestBackendEnumAdditive:
             assert members[value] == name
 
     def test_no_unexpected_values(self):
-        """取值域必须恰为「既有 4 + 新增 4」，防悄悄塞第九个取值绕过标签要求。"""
+        """取值域必须恰为「既有 4 + 新增 4 + C 类 1」，防悄悄塞取值绕过标签要求。"""
         members = _backend_enum_members()
-        expected = set(_LEGACY_CODES) | set(_NEW_CODES)
+        for value, name in _C_CLASS_CODES.items():
+            assert members.get(value) == name, f"取值 `{value}` 的成员名应为 `{name}`"
+        expected = set(_LEGACY_CODES) | set(_NEW_CODES) | set(_C_CLASS_CODES)
         assert set(members) == expected, (
             f"TrimReasonCode 取值域与预期不符。"
             f"多出 {sorted(set(members) - expected)}，缺少 {sorted(expected - set(members))}。"

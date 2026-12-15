@@ -28,6 +28,7 @@
  * | `low_risk_assessment` | 人工选择 | 经风险评估该程序不适用 |
  * | `control_test_effective` | 人工选择 | 控制测试有效，可缩小实质性程序范围 |
  * | `other` | 人工选择 | 其他（须在理由文本中说明） |
+ * | `c_class_simplified` | C 类一键裁剪（弹窗确认） | 按 C 类简化清单整行裁掉的程序行 |
  *
  * 前三个是本 spec 新增的**机器判据**（`MACHINE_REASON_CODES`），只由 `decideTrim`
  * 产出；其余是审计师在下拉里选的**人工判据**。区分这两类的用处：复核视图统计
@@ -64,6 +65,7 @@ export const TRIM_REASON_CODES = [
   'below_trivial',
   'below_materiality',
   'covered_elsewhere',
+  'c_class_simplified',
 ] as const
 
 export type TrimReasonCodeValue = (typeof TRIM_REASON_CODES)[number]
@@ -95,6 +97,7 @@ export const TRIM_REASON_LABELS: Readonly<Record<TrimReasonCodeValue, string>> =
   below_trivial: '金额低于明显微小错报临界值',
   below_materiality: '金额低于实际执行重要性',
   covered_elsewhere: '相关认定已在其他底稿覆盖',
+  c_class_simplified: 'C 类业务按简化方案裁剪',
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

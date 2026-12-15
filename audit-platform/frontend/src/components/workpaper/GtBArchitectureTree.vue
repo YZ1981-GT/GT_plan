@@ -60,7 +60,7 @@
             v-for="node in stage.nodes"
             :key="node.id"
             class="gt-b-arch__card"
-            :class="{ 'is-active': node.sheetName === activeSheet }"
+            :class="{ 'is-active': node.sheetName === activeSheet, 'is-trimmed': isNodeTrimmed(node) }"
             @click="onNodeClick(node)"
           >
             <div class="gt-b-arch__card-top">
@@ -74,13 +74,13 @@
             </div>
             <span class="gt-b-arch__name" :title="node.name">{{ node.name }}</span>
             <el-tag
-              v-if="node.status"
-              :type="statusType(node.status)"
+              v-if="displayStatus(node)"
+              :type="statusType(displayStatus(node))"
               size="small"
               effect="plain"
               class="gt-b-arch__status"
             >
-              {{ statusLabel(node.status) }}
+              {{ statusLabel(displayStatus(node)) }}
             </el-tag>
           </div>
         </div>
@@ -107,6 +107,7 @@
 import { computed } from 'vue'
 import { Bottom } from '@element-plus/icons-vue'
 import GtIndexChip from './GtIndexChip.vue'
+import { injectTrimmedSheetCodes, sheetCodeOf } from '@/composables/trimmedSheets'
 
 // ─── Props / Emits ───
 const props = defineProps<{
@@ -267,6 +268,18 @@ function onNodeClick(node: ArchNode) {
   }
 }
 
+// ─── 已裁剪的表（底稿渲染器 provide，spec c-class-one-click-trim R4.2）：卡片置灰并标「已裁剪」 ───
+const trimmedCodes = injectTrimmedSheetCodes()
+
+function isNodeTrimmed(node: ArchNode): boolean {
+  const code = sheetCodeOf(node.sheetName) || sheetCodeOf(node.indexRef)
+  return !!code && trimmedCodes.value.has(code)
+}
+
+function displayStatus(node: ArchNode): string {
+  return isNodeTrimmed(node) ? 'not_applicable' : (node.status || '')
+}
+
 // ─── B1 承接决策看板 ───
 const decisionDashboard = computed(() => props.htmlData?.decision_dashboard || null)
 const dashRiskType = computed(() => {
@@ -399,6 +412,13 @@ const dashOpinionType = computed(() => {
   background: var(--gt-color-primary-bg, #f4f0fa);
   box-shadow: 0 0 0 1px var(--gt-color-primary, #4b2d77);
 }
+
+/* 已裁剪的表：置灰（仍可点开，底稿页签会自动显示已裁剪页签） */
+.gt-b-arch__card.is-trimmed {
+  opacity: 0.55;
+  background: var(--el-fill-color-lighter);
+}
+.gt-b-arch__card.is-trimmed .gt-b-arch__name { text-decoration: line-through; }
 
 .gt-b-arch__card-top {
   display: flex;

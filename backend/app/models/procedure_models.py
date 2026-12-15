@@ -298,3 +298,35 @@ class ProcedureTrimCycleConfirmation(Base, TimestampMixin):
         ),
         sa.CheckConstraint("revision_no >= 1", name="ck_procedure_trim_cycle_confirmation_revision"),
     )
+
+
+class WorkpaperSheetTrim(Base, SoftDeleteMixin, TimestampMixin):
+    """底稿表级裁剪（C 类一键裁剪，V289）：本项目裁掉的一张底稿表或一个程序表程序行。
+
+    ``trim_key`` 为表编码（``D1-6``，同一编码在单独底稿与合并册里一致）或程序行键（``K8A#6``）。不放进
+    ``procedure_instances``：wp_index ``D2-6`` 是整册、表 ``D2-6`` 只是其中一张，放进程序行会被粗裁判成整册裁掉。
+    恢复 = 软删（记 ``deleted_by``），再裁 = 新插一行；活跃行按 (project_id, trim_key) 唯一。
+    """
+
+    __tablename__ = "workpaper_sheet_trims"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    trim_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="sheet", server_default=text("'sheet'"))
+    account_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    reason_code: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="c_class_simplified", server_default=text("'c_class_simplified'"))
+    source: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="c_class_profile", server_default=text("'c_class_profile'"))
+    profile_version: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    __table_args__ = (
+        sa.CheckConstraint("kind IN ('sheet', 'program_row')", name="ck_wst_kind"),
+        sa.CheckConstraint("trim(trim_key) <> ''", name="ck_wst_key_not_blank"),
+        Index("ux_wst_active", "project_id", "trim_key", unique=True, postgresql_where=text("is_deleted = false"),
+              sqlite_where=text("is_deleted = 0")),
+    )

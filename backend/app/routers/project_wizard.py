@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -370,6 +370,7 @@ async def list_available_subsidiaries(
 async def attach_subsidiaries(
     project_id: UUID,
     body: AttachSubsidiariesRequest,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ProjectCreateResponse]:
@@ -386,12 +387,13 @@ async def attach_subsidiaries(
         attach_subsidiaries as attach_existing_subsidiaries,
     )
 
+    notices: list[str] = []
     attached, year = await attach_existing_subsidiaries(
-        db,
-        parent_project_id=project_id,
-        child_project_ids=body.child_project_ids,
-        actor=current_user,
+        db, parent_project_id=project_id, child_project_ids=body.child_project_ids,
+        actor=current_user, notices=notices,
     )
+    if notices:  # 关系变更说明（合并项目退出原上级等）放响应头、ASCII 转义 JSON 数组；响应体仍是裸列表（兼容旧调用方）
+        response.headers["X-Group-Notices"] = json.dumps(notices)
     await db.commit()
     for child in attached:
         await db.refresh(child)
