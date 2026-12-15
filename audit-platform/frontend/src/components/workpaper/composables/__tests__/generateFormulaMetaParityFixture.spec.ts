@@ -23,17 +23,21 @@ import { effectScope, ref } from 'vue'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { d1CategorySlug } from '../d1AdjudicationModel'
+import { d1InspectionRatios } from '../d1DetailCrossChecks'
+import { buildD1SoeAgingRows } from '../d1DisclosureSnapshot'
 import { calcSourceEclProfitLoss } from '../gCycleSourceEcl'
 import { useD1Adjudication } from '../useD1Adjudication'
 import { useD1BadDebt } from '../useD1BadDebt'
 import { useD1CrossSheet } from '../useD1CrossSheet'
 import { useD1DetailCategory } from '../useD1DetailCategory'
+import { useD1DetailCustomer } from '../useD1DetailCustomer'
 import { useD1Disclosure } from '../useD1Disclosure'
 import { useD1EclCalc } from '../useD1EclCalc'
 import { useD1EndorsementDetail } from '../useD1EndorsementDetail'
 import { calcDisclosureBadDebtEnd } from '../useD1FormulaEngine'
 import { useD1InterestCheck } from '../useD1InterestCheck'
 import { useD1InventoryCount } from '../useD1InventoryCount'
+import { useD1RelatedPartyCheck } from '../useD1RelatedPartyCheck'
 import { useD1SamplingVouching } from '../useD1SamplingVouching'
 import { useD1WriteoffCheck } from '../useD1WriteoffCheck'
 
@@ -95,6 +99,8 @@ const MAIN: Remarks = {
   'D1-ecl-portfolio-rows': j([
     { id: 'e1', debtor: '组合一', balance: 1000.55, lossRate: 0.05, actualProvision: 40.123 },
     { id: 'e2', debtor: '组合二', balance: 333.33, lossRate: 0.123, actualProvision: 41 },
+    // 2026-12-15：「从 D1-4 取数」按债务人名（去首尾空白）匹配 D1-4 同区行 —— e5 匹配组合区 sub-1
+    { id: 'e5', debtor: ' 银行承兑汇票组合 ', balance: 10, lossRate: 0.1, actualProvision: 1 },
   ]),
   'D1-ecl-individual-rows': j([{ id: 'e3', debtor: '甲公司', balance: 200, lossRate: 0.5, actualProvision: 100.004 }]),
   'D1-writeoff-reversal-rows': j([
@@ -111,8 +117,19 @@ const MAIN: Remarks = {
   'D1-sampling-vouching-rows': j([
     { id: 's1', amount: 100.105, existenceCheck: '未核实' },
     { id: 's2', amount: 50, existenceCheck: '不适用' },
-    { id: 's3', amount: 30.333, accuracyCheck: '一致' },
+    { id: 's3', amount: 30.333, creditAmount: 7.5, accuracyCheck: '一致' },
     { id: 's4', amount: 12, appropriatenessCheck: '不恰当' },
+  ]),
+  // ── 2026-12-15：原「只在页面算」、后端补值的 D1-3 / D1-10 / D1-11 / D1-13 检查比例 ──
+  'D1-sampling-specific-samples': j([{ id: 'sp1', description: '大额票据', amount: 500.505, reason: '超重要性' }]),
+  'D1-cust-rows': j([
+    { rowId: 'c1', customerName: '甲医院', priorUnadjusted: 100.005, priorAje: 1.5, priorRje: 0, currentIncrease: 80.333, currentDecrease: 30.1, reclassification: -2.25, currentAje: 5, currentRje: 0.004 },
+    { rowId: 'c2', customerName: '乙药房', priorUnadjusted: 0, currentIncrease: 10, currentDecrease: 0 },
+  ]),
+  'D1-inventory-rows': j([{ id: 'v1', noteType: '银行承兑汇票', amount: 1000.555 }, { id: 'v2', amount: 200 }]),
+  'D1-rp-rows': j([
+    { id: 'rp1', partyName: '关联甲', openingBalance: 100.004, debitOccurrence: 50.5, creditOccurrence: 20.333, badDebtProvision: 5.555, postHonored: 10 },
+    { id: 'rp2', partyName: '关联乙', openingBalance: 0, debitOccurrence: 0, creditOccurrence: 0, badDebtProvision: 0 },
   ]),
 }
 
@@ -173,19 +190,53 @@ function compute(c: Case): Entry[] {
     const sectionSlug: Record<string, string> = { gross: 'gross', 'bad-debt': 'bd', 'net-value': 'net' }
     for (const section of adj.adjudicationSections.value) {
       const sec = sectionSlug[section.sectionKey]
+      // 变动率：页面 '' / 'N/A'（期初为 0 等）不显示数值 ⇒ 后端不记，这里也只取数值
+      const rate = (key: string, value: unknown) => {
+        if (typeof value === 'number') add(key, 'd1-1.change-rate', value, 4)
+      }
       for (const row of section.rows) {
         if (sec === 'net') {
           amounts(`D1-adj-summary:${row.rowKey}`, row, (f) => (f.endsWith('-aud') ? 'd1-1.net-value' : null))
           add(`D1-adj-summary:${row.rowKey}:change`, 'd1-1.change-amount', row.change)
+          rate(`D1-adj-summary:${row.rowKey}:change-rate`, row.changeRate)
         } else {
           add(`D1-adj-rows:${row.rowKey}:change`, 'd1-1.change-amount', row.change)
+          rate(`D1-adj-rows:${row.rowKey}:change-rate`, row.changeRate)
         }
       }
       amounts(`D1-adj-summary:total-${sec}`, section.subtotalRow, () => 'd1-1.section-subtotal')
       add(`D1-adj-summary:total-${sec}:change`, 'd1-1.change-amount', section.subtotalRow.change)
+      rate(`D1-adj-summary:total-${sec}:change-rate`, section.subtotalRow.changeRate)
     }
     const inventory = useD1InventoryCount({ ...base, saveImmediate: save, saveDebouncedText: () => {} })
     add('D1-adj-summary:total-gross:current-aud', 'd1-10.book-balance', inventory.bookBalance.value)
+    if (hasRows(map, 'D1-inventory-rows')) {
+      add('D1-inventory-rows:_aggregate:sumAmount', 'd1-10.count-total', inventory.sumAmount.value)
+    }
+    // D1-3（未搜索：小计 = 全部行）
+    if (hasRows(map, 'D1-cust-rows')) {
+      const cust = useD1DetailCustomer({ ...base, saveImmediate: save, relatedParties: ref([]) })
+      const ids = storedRowIds(map, 'D1-cust-rows')
+      const fields = [['prior-aud', 'priorAudited', 'd1-3.prior-audited'], ['current-balance', 'currentBalance', 'd1-3.closing-balance'],
+        ['current-unadj', 'currentUnadjusted', 'd1-3.current-unadjusted'], ['current-aud', 'currentAudited', 'd1-3.current-audited']] as const
+      for (const row of cust.rows.value) {
+        if (!ids.has(row.rowId)) continue
+        for (const [field, camel, meta] of fields) add(`D1-cust-rows:${row.rowId}:${field}`, meta, row[camel])
+      }
+      for (const [field, camel] of fields) add(`D1-cust-rows:_aggregate:${field}`, 'd1-3.subtotal', cust.subtotalRow.value[camel])
+    }
+    // D1-11
+    if (hasRows(map, 'D1-rp-rows')) {
+      const rp = useD1RelatedPartyCheck({ ...base, saveImmediate: save, saveDebouncedText: () => {} })
+      for (const row of rp.rows.value) {
+        add(`D1-rp-rows:${row.id}:closingBalance`, 'd1-11.closing-balance', row.closingBalance)
+        add(`D1-rp-rows:${row.id}:bookValue`, 'd1-11.book-value', row.bookValue)
+      }
+      const s = rp.summaryRow.value
+      for (const f of ['openingBalance', 'debitOccurrence', 'creditOccurrence', 'closingBalance', 'badDebtProvision', 'bookValue', 'postHonored'] as const) {
+        add(`D1-rp-rows:_aggregate:${f}`, 'd1-11.total', s[f])
+      }
+    }
 
     // D1-2
     if (hasRows(map, 'D1-cat-rows')) {
@@ -249,6 +300,18 @@ function compute(c: Case): Entry[] {
       add('D1-sampling-vouching-rows:_aggregate:checkedCount', 'd1-13.checked', sv.checkedCount.value)
       add('D1-sampling-vouching-rows:_aggregate:checkedAmountTotal', 'd1-13.checked', sv.checkedAmountTotal.value)
     }
+    // D1-13 检查比例（同 D1TabVoucherCheck.inspectionRatios：借 / 贷 = 凭证检查行合计，期末 = 特定样本合计）
+    if (hasRows(map, 'D1-sampling-vouching-rows') || hasRows(map, 'D1-sampling-specific-samples')) {
+      const sv = useD1SamplingVouching({ ...base, saveImmediate: save, saveDebouncedText: () => {} })
+      const ratios = d1InspectionRatios(allResponses.value, {
+        debit: sv.vouchingRows.value.reduce((s, r) => s + (Number(r.amount) || 0), 0),
+        credit: sv.vouchingRows.value.reduce((s, r) => s + (Number(r.creditAmount) || 0), 0),
+        ending: sv.specificSamples.value.reduce((s, r) => s + (Number(r.amount) || 0), 0),
+      })
+      for (const r of ratios) {
+        if (r.ratio !== null) add(`D1-sampling-vouching-rows:_aggregate:${r.key}InspectionRatio`, 'd1-13.inspection-ratios', r.ratio, 4)
+      }
+    }
 
     // D1-15（页面 onMounted 调 hydrate）
     if (hasRows(map, 'D1-ecl-portfolio-rows') || hasRows(map, 'D1-ecl-individual-rows')) {
@@ -257,6 +320,14 @@ function compute(c: Case): Entry[] {
       const g = ecl.grandTotalRow.value
       for (const f of ['shouldProvision', 'actualProvision', 'difference'] as const) {
         add(`D1-ecl-total:_aggregate:${f}`, 'd1-15.total', g[f])
+      }
+      // 「从 D1-4 取数」：另起一份数据点按钮（会改 ④ 与落库），按钮填进 ④ 的数 = 后端记的取数值
+      const pullMap = ref(new Map(map))
+      const pull = useD1EclCalc({ ...base, allResponses: pullMap, saveImmediate: save, debouncedSave: save, isReadonly: ref(false) })
+      pull.hydrate()
+      pull.pullFromD1_4()
+      for (const [item, rows] of [['D1-ecl-portfolio-rows', pull.portfolioRows.value], ['D1-ecl-individual-rows', pull.individualRows.value]] as const) {
+        for (const row of rows) if (row.autoPulled) add(`${item}:${row.id}:pulledFromD14`, 'd1-15.pull-from-d1-4', row.actualProvision)
       }
     }
 
@@ -299,6 +370,17 @@ function compute(c: Case): Entry[] {
         add('D1-note-endorsed-rows:_aggregate:notDerecognizedAmount', 'note.subtotals', d.endorsedTotal.value.notDerecognizedAmount)
       }
       if (present('transfer-rows')) add('D1-note-transfer-rows:_aggregate:transferAmount', 'note.subtotals', d.transferTotal.value.transferAmount)
+      // 国企④组合计提明细小计与合计（分类表或账龄明细有存表时才有数，后端同口径）
+      if (v === 'soe' && (present('class-end-rows') || hasRows(map, 'D1-disc-soe-bank-portfolio-end-rows')
+        || hasRows(map, 'D1-disc-soe-commercial-portfolio-end-rows'))) {
+        for (const r of buildD1SoeAgingRows(d)) {
+          if (r.rowKind === 'detail') continue
+          const item = `D1-note-soe-portfolio-rows:${r.rowId}`
+          add(`${item}:balance`, 'note.soe-portfolio-subtotals', r.balance)
+          add(`${item}:provision`, 'note.soe-portfolio-subtotals', r.provision)
+          add(`${item}:lossRate`, 'note.soe-portfolio-subtotals', r.lossRate, 4)
+        }
+      }
     }
   })
   scope.stop()
@@ -327,15 +409,19 @@ describe('D1 公式元数据 B 类值对拍夹具', () => {
     expect(stored).toEqual(fresh)
   })
 
-  it('夹具覆盖 23 个 B 类元数据 id，数值有限', () => {
+  it('夹具覆盖 36 个 B 类元数据 id（23 个原有 + 2026-12-15 补后端值的 13 个），数值有限', () => {
     const entries = buildFixture().cases.flatMap((c) => c.expected)
     const metas = new Set(entries.map((e) => e.meta).filter(Boolean))
     expect([...metas].sort()).toEqual([
-      'd1-1.change-amount', 'd1-1.net-value', 'd1-1.section-subtotal', 'd1-10.book-balance', 'd1-13.checked',
-      'd1-15.total', 'd1-16.totals', 'd1-2.current-audited', 'd1-2.prior-audited', 'd1-2.total',
+      'd1-1.change-amount', 'd1-1.change-rate', 'd1-1.net-value', 'd1-1.section-subtotal', 'd1-10.book-balance',
+      'd1-10.count-total', 'd1-11.book-value', 'd1-11.closing-balance', 'd1-11.total', 'd1-13.checked',
+      'd1-13.inspection-ratios', 'd1-15.pull-from-d1-4', 'd1-15.total', 'd1-16.totals', 'd1-2.current-audited',
+      'd1-2.prior-audited', 'd1-2.total', 'd1-3.closing-balance', 'd1-3.current-audited', 'd1-3.current-unadjusted',
+      'd1-3.prior-audited', 'd1-3.subtotal',
       'd1-4.current-audited', 'd1-4.net-provision', 'd1-4.note-type-subtotal', 'd1-4.prior-audited', 'd1-4.subtotal',
       'd1-8.discount-not-derecognized', 'd1-8.endorsed-transfer-total', 'd1-8.section-totals', 'd1-9.totals',
-      'note.category-summary', 'note.class-derived-columns', 'note.movement-ending', 'note.subtotals',
+      'note.category-summary', 'note.class-derived-columns', 'note.movement-ending', 'note.soe-portfolio-subtotals',
+      'note.subtotals',
     ])
     expect(entries.every((e) => Number.isFinite(e.value))).toBe(true)
   })

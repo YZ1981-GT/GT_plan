@@ -88,7 +88,8 @@ def test_unexpanded_entries_isomorphic_to_static_fallback():
     for e in unexpanded:
         assert keys <= set(e) and e["readonly"] is True and e["sheet_codes"] == [e["row_code"]]
         assert e["row_code"] == (e["id"].split(":")[1] if fi._CODED_SHEET.match(e["id"].split(":")[1]) else "D1-1")
-        assert static[e["id"]] == e, e["id"]
+        # value_hint（2026-12-15）只在读了实例之后才有：开关关时不读实例、不说明为什么没有值
+        assert static[e["id"]] == {k: v for k, v in e.items() if k != "value_hint"}, e["id"]
     for meta_id in NOTE_TYPE_META + AGING_SEG_META:  # 展开的条目在回退清单里原样一条（不带实例后缀）
         hit = [e for e in static.values() if e["id"].split(":")[2] == meta_id]
         assert len(hit) == 1 and "instance_key" not in hit[0] and " · " not in hit[0]["row_name"]

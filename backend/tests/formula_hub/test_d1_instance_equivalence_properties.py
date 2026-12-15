@@ -93,14 +93,20 @@ def _want(case: dict[str, Any], **kw) -> list[dict[str, Any]]:
     return _note_after_source_to_append_note(_raw_want(case, **kw), case["meta"])
 
 
+def _without_hint(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """有意的行为变化（2026-12-15）：没有值的条目新增 ``value_hint``（为什么没有值 / 未识别种类去哪改），参考副本没有这个
+    字段 ⇒ 去掉后再逐字比；``value_hint`` 自身的语义由 ``test_formula_values_hint.py`` 钉住。"""
+    return [{k: v for k, v in e.items() if k != "value_hint"} for e in entries]
+
+
 def _assert_d1_equivalent(case: dict[str, Any], *, spec=None) -> None:
     want = _want(case)
     snap = fi.InstanceSnapshot(**_snap_kwargs(fi, case, case["sheets"]))
     with _pinned_bindings():
         via_facade = fi.build_entries(list(case["meta"]), snap)
         direct = gfi.build_entries(spec or SUBJECTS["D1"], list(case["meta"]), snap)
-    assert via_facade == want
-    assert direct == want
+    assert _without_hint(via_facade) == want
+    assert _without_hint(direct) == want
 
 
 # ── 科目改名：D1-n → X1-n ───────────────────────────────────────────────────────
@@ -150,7 +156,7 @@ def _assert_alt_equivalent(case: dict[str, Any], *, build=None) -> None:
     snap = dataclasses.replace(fi.InstanceSnapshot(**kw), subject=ALT)
     with _pinned_bindings():
         got = (build or gfi.build_entries)(_alt_spec(), meta, snap, sheet_codes_of=identity)
-    assert got == want
+    assert _without_hint(got) == want
 
 
 # ── 生成器 ──────────────────────────────────────────────────────────────────────
@@ -343,7 +349,7 @@ def test_mutation_sheet_order_hardcoded_d1_detected(monkeypatch):
 
 def test_mutation_note_type_drops_unclassified_detected(monkeypatch):
     line = ('        out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, _fi.append_note(meta["source"], note),\n'
-            '                            has_value=False))\n')
+            '                            has_value=False, hint=unclassified_hint(upstream, count, labels)))\n')
     _mutant(fi, line, "", "p3_mut_note_type", monkeypatch)
     spec = dataclasses.replace(SUBJECTS["D1"], expand_plugins=("p3_mut_note_type:NOTE_TYPE_PLUGIN",
                                                                SUBJECTS["D1"].expand_plugins[1]))

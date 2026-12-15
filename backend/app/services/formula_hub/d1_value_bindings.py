@@ -60,6 +60,7 @@ SUMMARY_KEY = "D1-adj-summary"
 BD_TOTAL_KEY = "D1-bd-total"
 BD_NOTETYPE_KEY = "D1-bd-notetype"
 ENDORSE_TOTAL_KEY = "D1-endorse-total"
+CUST_ROWS_KEY = "D1-cust-rows"
 #: 一行的 期初 / 期末 × 未审 / 审计调整 / 重分类调整 / 审定 八个字段（``d1_value_sources._amount_records``）
 _AMOUNT_FIELDS = tuple(f"{p}-{part}" for p in ("prior", "current") for part in ("unadj", "aje", "rje", "aud"))
 #: 合计 / 小计在公式中心显示的三段（C9：期初未审 / 期末未审 / 期末审定）
@@ -161,35 +162,56 @@ BINDINGS: tuple[Binding, ...] = (
                              ("D1-note-endorsed-rows", "derecognizedAmount", "期末终止确认金额"),
                              ("D1-note-endorsed-rows", "notDerecognizedAmount", "期末未终止确认金额"),
                              ("D1-note-transfer-rows", "transferAmount", "期末转应收账款金额"))),
+    # ── 2026-12-15：原登记「只在页面算」的条目补后端值（写入方 d1_value_sources.customer_records / checklist_d1_details /
+    #    d1_note_value_sources.soe_portfolio_records，计算与勾稽共用 d1_extra_checks）──
+    # D1-1 变动率（逐行；期初为 0 等算不出的行不记）
+    *(Binding("d1-1.change-rate", item, EACH_ROW, "change-rate", unit="ratio", labels_source=False)
+      for item in (SUMMARY_KEY, ADJ_ROWS_KEY)),
+    # D1-3 按客户明细（逐行四列 + 小计四段；来源标签由写入方自拼）
+    *_rows("d1-3.prior-audited", (CUST_ROWS_KEY,), "prior-aud", labels_source=False),
+    *_rows("d1-3.closing-balance", (CUST_ROWS_KEY,), "current-balance", labels_source=False),
+    *_rows("d1-3.current-unadjusted", (CUST_ROWS_KEY,), "current-unadj", labels_source=False),
+    *_rows("d1-3.current-audited", (CUST_ROWS_KEY,), "current-aud", labels_source=False),
+    *(Binding("d1-3.subtotal", CUST_ROWS_KEY, AGGREGATE_ROW, f, label=label, labels_source=False)
+      for f, label in (("prior-aud", "期初审定数"), ("current-balance", "期末余额"), ("current-unadj", "期末未审数"),
+                       ("current-aud", "期末审定数"))),
+    # D1-10 监盘金额合计
+    Binding("d1-10.count-total", "D1-inventory-rows", AGGREGATE_ROW, "sumAmount"),
+    # D1-11 关联方：逐行期末余额 / 账面价值 + 合计七段
+    *_rows("d1-11.closing-balance", ("D1-rp-rows",), "closingBalance"),
+    *_rows("d1-11.book-value", ("D1-rp-rows",), "bookValue"),
+    *(Binding("d1-11.total", "D1-rp-rows", AGGREGATE_ROW, f, label=label, labels_source=False)
+      for f, label in (("openingBalance", "期初余额"), ("debitOccurrence", "借方"), ("creditOccurrence", "贷方"),
+                       ("closingBalance", "期末余额"), ("badDebtProvision", "坏账准备"), ("bookValue", "账面价值"),
+                       ("postHonored", "期后已兑现"))),
+    # D1-13 检查比例（借 / 贷 / 期末三向；账面为 0 的方向不记）
+    *(Binding("d1-13.inspection-ratios", "D1-sampling-vouching-rows", AGGREGATE_ROW, f, label=label,
+              labels_source=False, unit="ratio")
+      for f, label in (("debitInspectionRatio", "本期借方"), ("creditInspectionRatio", "本期贷方"),
+                       ("endingInspectionRatio", "期末余额"))),
+    # D1-15 从 D1-4 取数：按债务人名匹配到的 D1-4 行期末审定（两张表逐行）
+    *_rows("d1-15.pull-from-d1-4", _ECL_ITEMS, "pulledFromD14"),
+    # 附注（国企）④组合计提明细小计与合计（逐行）
+    *(Binding("note.soe-portfolio-subtotals", "D1-note-soe-portfolio-rows", EACH_ROW, f, unit=unit,
+              labels_source=False)
+      for f, unit in (("balance", None), ("provision", None), ("lossRate", "ratio"))),
 )
 
 #: Realtime_Registry（R8.4 / R6.4）：只在页面实时计算、后端不出值的元数据 id → 理由（宁缺勿造，后端不另写一份）。
 #: 守卫 ``binding_completeness_problems`` 断言 D1 每条元数据要么有值 / 勾稽绑定，要么登记在这里。
-_NO_D1_3 = "后端没有 D1-3 客户明细的读取与逐行计算，只在页面算"
-_NO_D1_11 = "后端没有 D1-11 的读取，只在页面算"
 _TEXT = "结论是文字判定，只在页面"
+#: 2026-12-15 起 D1-1 变动率、D1-3、D1-10、D1-11、D1-13 检查比例、D1-15 取数与 ④ 核对、D1-12 ↔ D1-7、D1-16 超原计提、
+#: 国企④小计已补后端值或勾稽（见上方绑定与 CHECK_BINDINGS），这里只剩确实不在后端算的
 REALTIME: dict[str, str] = {
-    "d1-1.change-rate": "模板变动率规则（期初 0 时取 1 / N/A）只在前端 calcTemplateChangeRate，后端无同口径实现",
-    **{f"d1-3.{k}": _NO_D1_3 for k in ("prior-audited", "closing-balance", "current-unadjusted", "current-audited",
-                                         "subtotal", "vs-d1-2")},
     "d1-6.business-mode": f"四问业务模式判定，{_TEXT}",
     "d1-6.report-item": f"列报项目判定，{_TEXT}",
     "d1-7.memo-vs-ledger": "明细账发生额由页面另取序时账，后端链路未接",
     "d1-7.unexpired-vs-derecognized": "终止 / 未终止确认合计取页面汇总区，后端未移植",
     "d1-7.derecognition-suggestion": f"终止确认建议，{_TEXT}",
     "d1-7.credit-rating-suggestion": f"信用评级建议，{_TEXT}；银行名单在前端常量",
-    "d1-10.count-total": "D1-10 监盘行后端不读，只在页面算",
-    "d1-10.count-difference": "D1-10 监盘行后端不读，只在页面算",
-    **{f"d1-11.{k}": _NO_D1_11 for k in ("closing-balance", "book-value", "total", "vs-adjudication")},
-    "d1-12.vs-memo": "D1-7「是否质押」汇总后端未移植",
-    "d1-13.inspection-ratios": "借 / 贷 / 期末三向分母与 4 位小数只在页面",
-    "d1-15.exceeds-materiality": "重要性由页面从重要性模块读，后端链路未接",
-    "d1-15.pull-from-d1-4": "按名称匹配 D1-4 行只在页面",
-    "d1-15.provision-vs-d1-4": "按名称匹配 D1-4 行只在页面",
-    "d1-16.reversal-exceeds-provision": "逐行判定依赖对方表口径（_compute_d1_reversal 注明），后端未移植",
+    "d1-15.exceeds-materiality": "重要性水平由页面现读（本底稿检查表里名称含 materiality 的数值项），后端未移植",
     "note.internal-checks": "多条表内勾稽在 d1DisclosureConsistency.ts，后端未移植",
-    "note.soe-portfolio-subtotals": "后端没有国企④组合计提明细的构建函数（buildD1SoeAgingRows 只在页面）",
-    "note.soe-portfolio-aging": "后端没有国企④组合计提明细的构建函数（buildD1SoeAgingRows 只在页面）",
+    "note.soe-portfolio-aging": "账龄段明细行按段名对应只在页面（buildD1SoeAgingRows）；小计与合计已由后端记录",
 }
 
 #: 元数据 id → 勾稽标识（R6 / C6）；值是 ``d1_disclosure_extract.CHECK_*`` 常量的字面量（本模块只依赖标准库，
@@ -209,10 +231,17 @@ CHECK_BINDINGS: dict[str, str] = {
     "d1-13.exceeds-tolerance": "d1.sampling_exceeds_tolerance",
     "d1-16.reversal-diff": "d1.reversal_vs_d1_4",
     "d1-16.writeoff-exceeds-provision": "d1.writeoff_vs_provision",
+    # 2026-12-15：明细 / 检查表勾稽（字面量 = ``d1_extra_checks.CHECK_*``，守卫断言两边相等）
+    "d1-3.vs-d1-2": "d1.customer_vs_category",
+    "d1-10.count-difference": "d1.inventory_vs_book",
+    "d1-11.vs-adjudication": "d1.related_party_vs_adjudication",
+    "d1-12.vs-memo": "d1.pledge_vs_memo",
+    "d1-15.provision-vs-d1-4": "d1.ecl_actual_vs_d1_4",
+    "d1-16.reversal-exceeds-provision": "d1.reversal_exceeds_provision",
 }
 
 #: D1 登记（``formula_subjects.SUBJECTS["D1"].bindings`` 指向这里）
-SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS)
+SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS, REALTIME)
 
 
 def label_ref(item: str, field: str, *, bindings: Iterable[Binding] | None = None,

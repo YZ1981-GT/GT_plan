@@ -87,10 +87,16 @@ def test_unadjusted_follows_detail_and_audited_sums_parts():
     assert prior[1] == 100 and prior[2][0]["value"] == 100  # 期初取明细行的期初未审
 
 
-def test_overridden_unadjusted_is_manual():
-    responses = _resp(**{"D1-cat-rows": [_BANK_ROW], "D1-adj-rows": [_adj_row(**{"current-unadj": 999})]})
-    unadj = _by_key(vs.adjudication_records(WP, responses, []))[vs.adj_value_key(WP, "gross", "bank", "current", "unadj")]
-    assert unadj[1] == 999 and [a["kind"] for a in unadj[2]] == ["MANUAL"]
+def test_overridden_unadjusted_follows_detail_and_no_detail_kind_stays_manual():
+    """D-3：有明细的种类，存储的人工未审数 999 不再生效（取明细 150、来源指明细行）；没有明细的种类（坏账银承，
+    D1-4 没有行）人工未审数照用、来源记人工录入。"""
+    bd = {"rowId": "bd-bank", "label": "银行承兑汇票", "source": "manual", "current-unadj": 7}
+    responses = _resp(**{"D1-cat-rows": [_BANK_ROW], "D1-adj-rows": [_adj_row(**{"current-unadj": 999}), bd]})
+    recs = _by_key(vs.adjudication_records(WP, responses, []))
+    unadj = recs[vs.adj_value_key(WP, "gross", "bank", "current", "unadj")]
+    assert unadj[1] == 150 and [a["kind"] for a in unadj[2]] == ["WP_ROW"]
+    manual = recs[vs.adj_value_key(WP, "bd", "bank", "current", "unadj")]
+    assert manual[1] == 7 and [a["kind"] for a in manual[2]] == ["MANUAL"]
 
 
 def test_adjustment_cell_points_to_approved_group_and_manual_rest():

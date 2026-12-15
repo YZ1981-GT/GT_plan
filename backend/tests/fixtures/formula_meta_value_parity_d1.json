@@ -10,13 +10,17 @@
         "D1-bd-portfolio-rows": "[{\"rowId\":\"fixed-portfolio\",\"label\":\"按组合计提\",\"isSubRow\":false,\"priorUnadjusted\":0},{\"rowId\":\"sub-1\",\"label\":\"银行承兑汇票组合\",\"isSubRow\":true,\"priorUnadjusted\":10.111,\"currentProvision\":4.5,\"currentReversal\":1.2,\"currentRecovery\":0.3,\"currentAje\":0.3},{\"rowId\":\"sub-2\",\"label\":\"应收A公司\",\"noteType\":\"信用证\",\"isSubRow\":true,\"priorUnadjusted\":2,\"priorAje\":0.4,\"currentProvision\":1,\"currentRecovery\":0.5,\"currentReversal\":-2.7,\"currentRje\":-0.1}]",
         "D1-adj-rows": "[{\"rowId\":\"gross-bank\",\"label\":\"银行承兑汇票\",\"source\":\"tb\",\"current-aje\":7,\"derivedSnapshot\":{\"current-aje\":5.25}},{\"rowId\":\"bd-commercial\",\"label\":\"商业承兑汇票\",\"source\":\"manual\",\"current-rje\":-0.55}]",
         "D1-interest-rows": "[{\"rowId\":\"i1\",\"faceValue\":1000,\"discountRate\":0.0365,\"discountDate\":\"2025-01-01\",\"maturityDate\":\"2025-03-02\",\"bookedInterest\":6},{\"rowId\":\"i2\",\"faceValue\":2333.33,\"discountRate\":0.041,\"discountDate\":\"2025-02-10\",\"maturityDate\":\"2025-05-20\",\"bookedInterest\":25.123},{\"rowId\":\"i3\",\"faceValue\":500,\"discountRate\":0,\"bookedInterest\":0},{\"rowId\":\"i4\",\"faceValue\":365,\"discountRate\":0.01,\"discountDate\":\"2025-01-01\",\"maturityDate\":\"2025-01-02\",\"bookedInterest\":0.006}]",
-        "D1-ecl-portfolio-rows": "[{\"id\":\"e1\",\"debtor\":\"组合一\",\"balance\":1000.55,\"lossRate\":0.05,\"actualProvision\":40.123},{\"id\":\"e2\",\"debtor\":\"组合二\",\"balance\":333.33,\"lossRate\":0.123,\"actualProvision\":41}]",
+        "D1-ecl-portfolio-rows": "[{\"id\":\"e1\",\"debtor\":\"组合一\",\"balance\":1000.55,\"lossRate\":0.05,\"actualProvision\":40.123},{\"id\":\"e2\",\"debtor\":\"组合二\",\"balance\":333.33,\"lossRate\":0.123,\"actualProvision\":41},{\"id\":\"e5\",\"debtor\":\" 银行承兑汇票组合 \",\"balance\":10,\"lossRate\":0.1,\"actualProvision\":1}]",
         "D1-ecl-individual-rows": "[{\"id\":\"e3\",\"debtor\":\"甲公司\",\"balance\":200,\"lossRate\":0.5,\"actualProvision\":100.004}]",
         "D1-writeoff-reversal-rows": "[{\"id\":\"r1\",\"reversalAmount\":10.555,\"priorProvisionAmount\":20},{\"id\":\"r2\",\"reversalAmount\":5}]",
         "D1-writeoff-writeoff-rows": "[{\"id\":\"w1\",\"writeoffAmount\":7.777}]",
         "D1-endorse-discount-rows": "[{\"rowId\":\"d1\",\"billAmount\":300.333,\"isDerecognized\":\"否\"},{\"rowId\":\"d2\",\"billAmount\":100,\"isDerecognized\":\"是\"},{\"rowId\":\"d3\",\"billAmount\":55.5,\"isDerecognized\":\"\"}]",
         "D1-endorse-transfer-rows": "[{\"rowId\":\"t1\",\"billAmount\":200.004},{\"rowId\":\"t2\",\"billAmount\":0.996}]",
-        "D1-sampling-vouching-rows": "[{\"id\":\"s1\",\"amount\":100.105,\"existenceCheck\":\"未核实\"},{\"id\":\"s2\",\"amount\":50,\"existenceCheck\":\"不适用\"},{\"id\":\"s3\",\"amount\":30.333,\"accuracyCheck\":\"一致\"},{\"id\":\"s4\",\"amount\":12,\"appropriatenessCheck\":\"不恰当\"}]"
+        "D1-sampling-vouching-rows": "[{\"id\":\"s1\",\"amount\":100.105,\"existenceCheck\":\"未核实\"},{\"id\":\"s2\",\"amount\":50,\"existenceCheck\":\"不适用\"},{\"id\":\"s3\",\"amount\":30.333,\"creditAmount\":7.5,\"accuracyCheck\":\"一致\"},{\"id\":\"s4\",\"amount\":12,\"appropriatenessCheck\":\"不恰当\"}]",
+        "D1-sampling-specific-samples": "[{\"id\":\"sp1\",\"description\":\"大额票据\",\"amount\":500.505,\"reason\":\"超重要性\"}]",
+        "D1-cust-rows": "[{\"rowId\":\"c1\",\"customerName\":\"甲医院\",\"priorUnadjusted\":100.005,\"priorAje\":1.5,\"priorRje\":0,\"currentIncrease\":80.333,\"currentDecrease\":30.1,\"reclassification\":-2.25,\"currentAje\":5,\"currentRje\":0.004},{\"rowId\":\"c2\",\"customerName\":\"乙药房\",\"priorUnadjusted\":0,\"currentIncrease\":10,\"currentDecrease\":0}]",
+        "D1-inventory-rows": "[{\"id\":\"v1\",\"noteType\":\"银行承兑汇票\",\"amount\":1000.555},{\"id\":\"v2\",\"amount\":200}]",
+        "D1-rp-rows": "[{\"id\":\"rp1\",\"partyName\":\"关联甲\",\"openingBalance\":100.004,\"debitOccurrence\":50.5,\"creditOccurrence\":20.333,\"badDebtProvision\":5.555,\"postHonored\":10},{\"id\":\"rp2\",\"partyName\":\"关联乙\",\"openingBalance\":0,\"debitOccurrence\":0,\"creditOccurrence\":0,\"badDebtProvision\":0}]"
       },
       "expected": [
         {
@@ -26,10 +30,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:bd-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.3263772129364059,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-rows:bd-c-tb-1:change",
           "meta": "d1-1.change-amount",
           "value": 2.7000000000000006,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:bd-c-tb-1:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 1.1250000000000002,
+          "digits": 4
         },
         {
           "key": "D1-adj-rows:bd-commercial:change",
@@ -44,10 +60,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:gross-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5081906812154517,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-rows:gross-c-tb-1:change",
           "meta": "d1-1.change-amount",
           "value": -0.10000000149011612,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-c-tb-1:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": -1.8174688281307948e-9,
+          "digits": 4
         },
         {
           "key": "D1-adj-rows:gross-commercial:change",
@@ -56,10 +84,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:gross-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": -0.28528095924082286,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-bank:change",
           "meta": "d1-1.change-amount",
           "value": 505.65499999999975,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5100449569444203,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:net-bank:current-aje",
@@ -116,6 +156,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:net-c-tb-1:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": -5.088912873034806e-8,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-c-tb-1:current-aje",
           "meta": null,
           "value": 0,
@@ -168,6 +214,12 @@
           "meta": "d1-1.change-amount",
           "value": -59.45399999999998,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": -0.28266605810785744,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:net-commercial:current-aje",
@@ -224,6 +276,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:total-bd:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.4356166573415395,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:total-bd:current-aje",
           "meta": "d1-1.section-subtotal",
           "value": 0.3,
@@ -276,6 +334,12 @@
           "meta": "d1-1.change-amount",
           "value": 448.8510000035167,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.00000815754722024289,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-gross:current-aje",
@@ -336,6 +400,12 @@
           "meta": "d1-1.change-amount",
           "value": 443.40099999308586,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.00000805849918427526,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-net:current-aje",
@@ -728,9 +798,87 @@
           "digits": 2
         },
         {
+          "key": "D1-cust-rows:_aggregate:current-aud",
+          "meta": "d1-3.subtotal",
+          "value": 162.992,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:_aggregate:current-balance",
+          "meta": "d1-3.subtotal",
+          "value": 160.238,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:_aggregate:current-unadj",
+          "meta": "d1-3.subtotal",
+          "value": 157.988,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:_aggregate:prior-aud",
+          "meta": "d1-3.subtotal",
+          "value": 101.505,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c1:current-aud",
+          "meta": "d1-3.current-audited",
+          "value": 152.992,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c1:current-balance",
+          "meta": "d1-3.closing-balance",
+          "value": 150.238,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c1:current-unadj",
+          "meta": "d1-3.current-unadjusted",
+          "value": 147.988,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c1:prior-aud",
+          "meta": "d1-3.prior-audited",
+          "value": 101.505,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c2:current-aud",
+          "meta": "d1-3.current-audited",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c2:current-balance",
+          "meta": "d1-3.closing-balance",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c2:current-unadj",
+          "meta": "d1-3.current-unadjusted",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-cust-rows:c2:prior-aud",
+          "meta": "d1-3.prior-audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-ecl-portfolio-rows:e5:pulledFromD14",
+          "meta": "d1-15.pull-from-d1-4",
+          "value": 13.411000000000001,
+          "digits": 2
+        },
+        {
           "key": "D1-ecl-total:_aggregate:actualProvision",
           "meta": "d1-15.total",
-          "value": 181.127,
+          "value": 182.127,
           "digits": 2
         },
         {
@@ -742,7 +890,7 @@
         {
           "key": "D1-ecl-total:_aggregate:shouldProvision",
           "meta": "d1-15.total",
-          "value": 191.02709,
+          "value": 192.02709,
           "digits": 2
         },
         {
@@ -806,6 +954,78 @@
           "digits": 2
         },
         {
+          "key": "D1-inventory-rows:_aggregate:sumAmount",
+          "meta": "d1-10.count-total",
+          "value": 1200.5549999999998,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:badDebtProvision",
+          "meta": "d1-11.total",
+          "value": 5.555,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:bookValue",
+          "meta": "d1-11.total",
+          "value": 124.61600000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:closingBalance",
+          "meta": "d1-11.total",
+          "value": 130.17100000000002,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:creditOccurrence",
+          "meta": "d1-11.total",
+          "value": 20.333,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:debitOccurrence",
+          "meta": "d1-11.total",
+          "value": 50.5,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:openingBalance",
+          "meta": "d1-11.total",
+          "value": 100.004,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:_aggregate:postHonored",
+          "meta": "d1-11.total",
+          "value": 10,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:rp1:bookValue",
+          "meta": "d1-11.book-value",
+          "value": 124.61600000000001,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:rp1:closingBalance",
+          "meta": "d1-11.closing-balance",
+          "value": 130.17100000000002,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:rp2:bookValue",
+          "meta": "d1-11.book-value",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-rp-rows:rp2:closingBalance",
+          "meta": "d1-11.closing-balance",
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D1-sampling-vouching-rows:_aggregate:checkedAmountTotal",
           "meta": "d1-13.checked",
           "value": 142.438,
@@ -816,6 +1036,24 @@
           "meta": "d1-13.checked",
           "value": 3,
           "digits": 2
+        },
+        {
+          "key": "D1-sampling-vouching-rows:_aggregate:creditInspectionRatio",
+          "meta": "d1-13.inspection-ratios",
+          "value": 0.0214,
+          "digits": 4
+        },
+        {
+          "key": "D1-sampling-vouching-rows:_aggregate:debitInspectionRatio",
+          "meta": "d1-13.inspection-ratios",
+          "value": 0.2389,
+          "digits": 4
+        },
+        {
+          "key": "D1-sampling-vouching-rows:_aggregate:endingInspectionRatio",
+          "meta": "d1-13.inspection-ratios",
+          "value": 0,
+          "digits": 4
         },
         {
           "key": "D1-writeoff-total:_aggregate:priorProvisionTotal",
@@ -877,10 +1115,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:bd-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-rows:gross-bank:change",
           "meta": "d1-1.change-amount",
           "value": 200,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
         },
         {
           "key": "D1-adj-rows:gross-commercial:change",
@@ -889,10 +1139,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:gross-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-bank:change",
           "meta": "d1-1.change-amount",
           "value": 200,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:net-bank:current-aje",
@@ -949,6 +1211,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:net-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5159574468085106,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-commercial:current-aje",
           "meta": null,
           "value": 0,
@@ -1003,6 +1271,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:total-bd:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:total-bd:current-aje",
           "meta": "d1-1.section-subtotal",
           "value": 0,
@@ -1055,6 +1329,12 @@
           "meta": "d1-1.change-amount",
           "value": 300,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.3,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-gross:current-aje",
@@ -1115,6 +1395,12 @@
           "meta": "d1-1.change-amount",
           "value": 297,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.3006072874493927,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-net:current-aje",
@@ -1651,6 +1937,60 @@
           "digits": 2
         },
         {
+          "key": "D1-note-soe-portfolio-rows:soe-aging-total:balance",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 1300,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-aging-total:lossRate",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 0.011538461538461539,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-aging-total:provision",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 15,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-bank-subtotal:balance",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 1000,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-bank-subtotal:lossRate",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 0,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-bank-subtotal:provision",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-commercial-subtotal:balance",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 300,
+          "digits": 2
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-commercial-subtotal:lossRate",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 0.05,
+          "digits": 4
+        },
+        {
+          "key": "D1-note-soe-portfolio-rows:soe-commercial-subtotal:provision",
+          "meta": "note.soe-portfolio-subtotals",
+          "value": 15,
+          "digits": 2
+        },
+        {
           "key": "D1-note-transfer-rows:_aggregate:transferAmount",
           "meta": "note.subtotals",
           "value": 9,
@@ -1716,10 +2056,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:bd-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-rows:gross-bank:change",
           "meta": "d1-1.change-amount",
           "value": 200,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-rows:gross-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
         },
         {
           "key": "D1-adj-rows:gross-commercial:change",
@@ -1728,10 +2080,22 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-rows:gross-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-bank:change",
           "meta": "d1-1.change-amount",
           "value": 200,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:net-bank:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:net-bank:current-aje",
@@ -1788,6 +2152,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:net-commercial:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.5159574468085106,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:net-commercial:current-aje",
           "meta": null,
           "value": 0,
@@ -1842,6 +2212,12 @@
           "digits": 2
         },
         {
+          "key": "D1-adj-summary:total-bd:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.25,
+          "digits": 4
+        },
+        {
           "key": "D1-adj-summary:total-bd:current-aje",
           "meta": "d1-1.section-subtotal",
           "value": 0,
@@ -1894,6 +2270,12 @@
           "meta": "d1-1.change-amount",
           "value": 300,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-gross:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.3,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-gross:current-aje",
@@ -1954,6 +2336,12 @@
           "meta": "d1-1.change-amount",
           "value": 297,
           "digits": 2
+        },
+        {
+          "key": "D1-adj-summary:total-net:change-rate",
+          "meta": "d1-1.change-rate",
+          "value": 0.3006072874493927,
+          "digits": 4
         },
         {
           "key": "D1-adj-summary:total-net:current-aje",
