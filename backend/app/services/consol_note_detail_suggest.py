@@ -408,6 +408,8 @@ def is_auto_confirmable(suggestion: dict[str, Any]) -> bool:
     建议忽略（预览与「⚡ 自动映射」共用）。"""
     if suggestion.get("match_type") == TOTAL_IGNORED:
         return True
+    if suggestion.get("mapping_action") == "float":
+        return suggestion.get("match_type") == "history" and not suggestion.get("suggested_target")
     target = suggestion.get("suggested_target")
     return bool(isinstance(target, dict) and target.get("target_row_id")) \
         and suggestion.get("match_type") in AUTO_CONFIRM_MATCH_TYPES

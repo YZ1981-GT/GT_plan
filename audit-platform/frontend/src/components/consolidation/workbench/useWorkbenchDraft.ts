@@ -9,7 +9,7 @@ import {
   type WbAggOption, type WbDraftPayload, type WbScope, type WbTableMapping, type WorkbenchData,
 } from '@/services/consolNoteWorkbenchApi'
 import {
-  assignRows, buildLinks, clearRows, CrossTableError, ignoreRows, pendingRowCount, removeTableMapping,
+  assignRows, buildLinks, clearRows, CrossTableError, floatRows, ignoreRows, pendingRowCount, removeTableMapping,
   replaceRowsForPairs, setTableMapping, type DraftState, type SourceRowRef,
 } from './workbenchModel'
 
@@ -40,19 +40,20 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
 
   async function load(opts: { useDraft?: boolean; template?: string | null } = {}) {
     loading.value = true
+    const loadScope = baseScope()
     try {
       if (opts.template !== undefined) templateId.value = opts.template
-      const res = await loadWorkbench(projectId(), scope(), templateId.value, sectionId())
+      const res = await loadWorkbench(projectId(), loadScope, templateId.value, sectionId())
       data.value = res
       draftVersion.value = res.draft?.version ?? null
-      const fromDraft = opts.useDraft !== false && res.draft && !templateId.value
+      const fromDraft = opts.useDraft !== false && res.draft
       // unmatched 预设条目（后端逐表匹配不遗漏的展示性条目）不是草稿对应 ⇒ 不进草稿状态；
       // 未匹配徽标由外壳从 data.table_mappings 读取，不依赖这里。
       const realTables = (list: WbTableMapping[]) => list.filter((t) => t.match_type !== 'unmatched')
       state.value = fromDraft
-        ? { tables: realTables(res.draft!.payload.table_mappings || []), rows: res.draft!.payload.row_mappings || [] }
+        ? { tables: realTables(res.draft!.payload.table_mappings ?? res.table_mappings), rows: res.draft!.payload.row_mappings ?? res.row_mappings }
         : { tables: realTables(res.table_mappings), rows: res.row_mappings }
-      aggOptions.value = { ...(res.draft?.payload.agg_options || {}) }
+      aggOptions.value = { ...res.confirmed_agg_options, ...(fromDraft ? fromDraft.payload.agg_options : {}) }
       undoStack.value = []
       dirty.value = false
     } catch (err) {
@@ -114,6 +115,7 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
   }
 
   const linkRows = (refs: SourceRowRef[], sid: string, target: string) => guarded(() => assignRows(state.value, refs, sid, target))
+  const float = (refs: SourceRowRef[], sid: string) => guarded(() => floatRows(state.value, refs, sid))
   const ignore = (refs: SourceRowRef[], sid: string) => guarded(() => ignoreRows(state.value, refs, sid))
   const clear = (refs: SourceRowRef[], sid: string) => guarded(() => clearRows(state.value, refs, sid))
 
@@ -150,8 +152,11 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
 
   async function confirm(apply: boolean) {
     saving.value = true
+    const current = payload()
+    const mapped = new Set(current.table_mappings.map((table) => table.consol_section_id))
+    const agg_options = Object.fromEntries(Object.entries(current.agg_options || {}).filter(([sid]) => mapped.has(sid)))
     try {
-      const res = await confirmWorkbench(projectId(), scope(), payload(), apply)
+      const res = await confirmWorkbench(projectId(), scope(), { ...current, agg_options }, apply)
       dirty.value = false
       draftVersion.value = null
       return res
@@ -172,8 +177,8 @@ export function useWorkbenchDraft(projectId: () => string, baseScope: () => WbSc
   }
 
   return {
-    data, state, links, pending, dirty, loading, saving, templateId, scope, aggOptions, setAggOption,
+    data, state, links, pending, dirty, loading, saving, templateId, draftVersion, scope, aggOptions, setAggOption,
     canUndo: computed(() => undoStack.value.length > 0),
-    load, undo, linkTable, unlinkTable, linkRows, ignore, clear, saveDraft, confirm, adoptImport, payload,
+    load, undo, linkTable, unlinkTable, linkRows, float, ignore, clear, saveDraft, confirm, adoptImport, payload,
   }
 }

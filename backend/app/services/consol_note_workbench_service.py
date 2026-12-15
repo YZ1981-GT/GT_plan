@@ -79,68 +79,130 @@ def workbench_stats(source: dict[str, Any], table_mappings: list[dict[str, Any]]
 
 
 async def _history_by_section(db: AsyncSession, project_id: UUID, section_ids: list[str]) -> dict[str, list]:
+    from app.models.consol_note_mapping_models import ConsolNoteMappingBinding, ConsolNoteMappingRule
     from app.services.consol_note_mapping_rule_service import get_active_rules
 
+    bindings = (await db.execute(sa.select(ConsolNoteMappingBinding.rule_id, ConsolNoteMappingBinding.entity_node_key)
+        .join(ConsolNoteMappingRule, ConsolNoteMappingRule.id == ConsolNoteMappingBinding.rule_id)
+        .where(ConsolNoteMappingBinding.project_id == project_id,
+               ConsolNoteMappingBinding.section_id.in_(section_ids), ConsolNoteMappingBinding.status == "confirmed",
+               ConsolNoteMappingRule.is_active.is_(True)))).all()
+    nodes_by_rule: dict[str, set[str]] = {}
+    for rule_id, node_key in bindings:
+        nodes_by_rule.setdefault(str(rule_id), set()).add(node_key)
     out: dict[str, list[dict[str, Any]]] = {}
     for rule in await get_active_rules(db, project_id=project_id):
         if rule["section_id"] in section_ids:
             out.setdefault(rule["section_id"], []).extend(
-                {**m, "source_structure_hash": rule["source_structure_hash"]} for m in rule["mappings"])
+                {**m, "source_structure_hash": rule["source_structure_hash"],
+                 "confirmed_nodes": nodes_by_rule.get(rule["id"], set()),
+                 "template_version_id": rule["template_version_id"]} for m in rule["mappings"])
     return out
 
 
-async def _agg_kinds(source: dict[str, Any]) -> None:
-    """给每个 target 标 ``agg_kind``（固定 / 浮动 / 混合，R1.2 / design §3）。
+async def _agg_kinds(source: dict[str, Any], tables: list[dict[str, Any]],
+                     decisions: list[dict[str, Any]]) -> None:
+    """只用实际对应的单体表预判档位，显式行决定优先。"""
+    from app.services.consol_note_agg_rules import classify_table_kind, suggest_merge_columns
+    from app.services.consol_note_table_presets import _entity_tables, _ref
 
-    模板行 = 已绑定模板版本；来源行 = 全部可用企业按章节分组的行名并集（合并章节映射的
-    ``standalone_note_section`` 就是单体附注章节号，与来源 sections 的 ``note_section`` 同键）。
-    判定失败 / 来源缺失时缺省 ``fixed``（= 现状语义），不抛错（工作台只读路径不因档位判定失败而 500）。
-    """
-    from app.services.consol_note_agg_rules import classify_table_kind
+    def key(row: dict[str, Any]) -> tuple:
+        return (row.get("entity_node_key"), row.get("consol_section_id"), row.get("source_table_key"),
+                row.get("source_table_ordinal"))
 
-    union_by_section: dict[str, set[str]] = {}
+    sources: dict[tuple, list[dict[str, Any]]] = {}
     for entity in source.get("entities") or []:
         if entity.get("status") != "found":
             continue
-        for section in entity.get("sections") or []:
-            for table in section.get("tables") or []:
-                bucket = union_by_section.setdefault(str(section.get("note_section") or ""), set())
-                bucket.update(str(r.get("label") or "") for r in table.get("rows") or [])
+        for table in _entity_tables(entity):
+            sources.setdefault((entity["node_key"], *_ref(table)), []).append(table)
+    decided = {(*key(r), r.get("source_label"), r.get("source_group"), r.get("source_group_occurrence")): r
+               for r in decisions}
+    has_source_rows = any(t.get("rows") for hits in sources.values() for t in hits)
     for target in source.get("targets") or []:
-        try:
-            rows = union_by_section.get(str(target.get("standalone_note_section") or ""), set())
-            kind = classify_table_kind(target.get("template_rows") or [], sorted(rows) if rows else [])["kind"]
-        except Exception:  # noqa: BLE001 — 判定失败缺省固定，不打挂整个工作台载荷
-            kind = "fixed"
-        target["agg_kind"] = kind
+        sid = target["consol_section_id"]
+        template = target.get("template_rows") or []
+        detail_ids = {str(r.get("target_row_id") or "") for r in template
+                      if r.get("row_type") not in ("header", "total", "subtotal")}
+        fixed = floating = matched = failed = False
+        for m in tables:
+            if m.get("consol_section_id") != sid or m.get("match_type") == "unmatched":
+                continue
+            node, _, table_key, ordinal = key(m)
+            hits = sources.get((node, table_key, ordinal), [])
+            if len(hits) != 1 or (m.get("source_note_section") and m["source_note_section"] != hits[0]["note_section"]):
+                continue
+            matched = True
+            for row in hits[0]["rows"]:
+                if row.get("row_type") in ("header", "total", "subtotal"):
+                    continue
+                decision = decided.get((*key(m), row["label"], row["group"], row["group_occurrence"]), {})
+                action = decision.get("mapping_action")
+                target_id = str(decision.get("target_row_id") or "")
+                if action == "float" and not target_id:
+                    floating = True
+                elif action in ("map", "map_merge") and target_id in detail_ids:
+                    fixed = True
+                elif not action:
+                    # 未决定的行只用于预览结构，不自动生成浮动规则。
+                    try:
+                        extra = bool(classify_table_kind(template, [row])["floating"])
+                    except Exception:  # noqa: BLE001 — 预览判档失败不阻断工作台
+                        failed = True
+                        break
+                    floating |= extra
+                    fixed |= not extra
+        target["agg_kind"] = ("mixed" if fixed else "floating") if floating and not failed else "fixed"
+        target["agg_kind_degraded"] = failed or (not matched and has_source_rows)
+        target["suggested_merge_columns"] = suggest_merge_columns(target.get("headers") or [])
 
 
 async def load_workbench(
     db: AsyncSession, *, project_id: UUID, year: int, consol_parent: str, node_key: str | None = None,
-    template_payload: dict[str, Any] | None = None,
+    template_payload: dict[str, Any] | None = None, include_excel_context: bool = False,
 ) -> dict[str, Any]:
     """工作台载荷。``template_payload`` 为引用的规则模板（作为最高一级预设套用，不落库）。"""
+    from app.services.consol_note_confirmed_agg import bound_rule_options, collect_options
     from app.services.consol_note_table_presets import row_presets, table_presets
     from app.services.consol_note_workbench_source import load_workbench_source
 
     source = await load_workbench_source(db, project_id=project_id, year=year, consol_parent=consol_parent,
                                          node_key=node_key)
-    await _agg_kinds(source)
     section_ids = [t["consol_section_id"] for t in source["targets"]]
+    confirmed_options, option_conflicts = collect_options(await bound_rule_options(db, project_id, section_ids))
     confirmed = [{"entity_node_key": r.entity_node_key, "consol_section_id": r.consol_section_id,
-                  "source_table_key": r.source_table_key, "source_table_ordinal": r.source_table_ordinal}
+                  "source_table_key": r.source_table_key, "source_table_ordinal": r.source_table_ordinal,
+                  "source_note_section": r.standalone_note_section}
                  for r in await _confirmed_table_rows(db, project_id, year, section_ids)]
+    scope_nodes = {e["node_key"] for e in source["entities"]}
     tpl = template_payload or {}
     tables = table_presets(source, confirmed=confirmed, template_tables=tpl.get("table_mappings") or [])
-    rows = row_presets(source, tables, history_by_section=await _history_by_section(db, project_id, section_ids),
+    history = await _history_by_section(db, project_id, section_ids)
+    rows = row_presets(source, tables, history_by_section=history,
                        template_rows_mappings=tpl.get("row_mappings") or [])
     draft = await _draft(db, project_id, year, node_key or "", consol_parent)
+    payload = draft.payload if draft else {}
+    await _agg_kinds(source,
+                     payload["table_mappings"] if isinstance(payload.get("table_mappings"), list) else tables,
+                     payload["row_mappings"] if isinstance(payload.get("row_mappings"), list) else rows)
     return {
         **source,
         "table_mappings": tables,
         "row_mappings": rows,
+        "confirmed_agg_options": confirmed_options,
+        "agg_option_conflicts": option_conflicts,
         "draft": {"payload": draft.payload, "version": draft.version,
                   "updated_at": draft.updated_at.isoformat() if draft.updated_at else None} if draft else None,
+        **({
+            "confirmed_table_mappings": [m for m in confirmed if m["entity_node_key"] in scope_nodes],
+            "confirmed_row_mappings": [
+                (sid, sorted(row["confirmed_nodes"] & scope_nodes), row["template_version_id"],
+                 row["source_structure_hash"], row.get("source_label"), row.get("source_group"),
+                 row.get("source_group_occurrence"), row.get("mapping_action"), row.get("target_row_id"),
+                 row.get("ignore_reason"))
+                for sid, decisions in history.items() for row in decisions if row["confirmed_nodes"] & scope_nodes
+            ],
+        } if include_excel_context else {}),
         "stats": workbench_stats(source, tables, rows),
     }
 
@@ -195,6 +257,13 @@ def _validate_table_mappings(source: dict[str, Any], table_mappings: list[dict[s
                         for t in s.get("tables") or []}
         for e in source.get("entities") or [] if e.get("status") == "found"
     }
+    from collections import Counter
+
+    duplicates = {
+        (e["node_key"], ref) for e in source.get("entities") or [] if e.get("status") == "found"
+        for ref, count in Counter((t["table_key"], int(t["ordinal"])) for s in e.get("sections") or []
+                                  for t in s.get("tables") or []).items() if count > 1
+    }
     problems: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     out: list[dict[str, Any]] = []
@@ -206,6 +275,9 @@ def _validate_table_mappings(source: dict[str, Any], table_mappings: list[dict[s
         hit = tables.get(node, {}).get(ref)
         if sid not in targets:
             problems.append({"entity_node_key": node, "consol_section_id": sid, "reason": "合并表不属于本科目"})
+        elif (node, ref) in duplicates:
+            problems.append({"entity_node_key": node, "consol_section_id": sid,
+                             "reason": "同名同序号的来源跨章节重复，现有映射无法区分"})
         elif hit is None:
             problems.append({"entity_node_key": node, "consol_section_id": sid,
                              "reason": "该企业单体附注里没有这张表（来源已变化或企业不可用），请刷新工作台"})
@@ -264,6 +336,8 @@ def _rule_mappings(items: list[dict[str, Any]], reader_rows: list[dict[str, Any]
         row = by_group.get((item["source_label"], item.get("source_group", ""), int(item.get("source_group_occurrence") or 0))) \
             or by_occ.get((item["source_label"], int(item.get("source_occurrence") or 0)))
         if row is None:
+            if item.get("mapping_action") == "float":
+                undecided.append(f"{item['source_label']}（不在可汇总的明细中）")
             continue
         action = item.get("mapping_action")
         if not action:
@@ -273,7 +347,7 @@ def _rule_mappings(items: list[dict[str, Any]], reader_rows: list[dict[str, Any]
                    "source_group_occurrence": int(row["group_occurrence"]), "mapping_action": action}
         if action == "ignore":
             mapping["ignore_reason"] = str(item.get("ignore_reason") or "工作台标记忽略")
-        else:
+        elif action != "float" or item.get("target_row_id"):
             mapping["target_row_id"] = str(item.get("target_row_id") or "")
         out.append(mapping)
     return out, undecided
@@ -353,7 +427,12 @@ async def confirm_workbench(
     ``agg_options``（design §2，表粒度 ``{consol_section_id: {...}}``）随确认落到该表新建 / 升版
     规则的 ``agg_options`` JSONB 列（D8）；没给的表沿用规则上已存的设置。
     """
-    from app.services.consol_note_table_presets import normalize_merge
+    from collections import defaultdict
+
+    from app.services.consol_note_confirmed_agg import (
+        AggOptionError, bound_rule_options, collect_options, conflict_error, scoped_leaves, validate_merge,
+    )
+    from app.services.consol_note_table_presets import _entity_tables, _ref, normalize_merge
     from app.services.consol_note_workbench_source import load_workbench_source
     from app.services.consol_tree_service import build_tree
 
@@ -363,9 +442,56 @@ async def confirm_workbench(
     if not source["targets"]:
         raise WorkbenchError(404, "SUBJECT_NOT_FOUND", f"附注科目「{consol_parent}」没有可对应的合并表")
     valid = _validate_table_mappings(source, table_mappings)
+    target_by_sid = {t["consol_section_id"]: t for t in source["targets"]}
+    mapped_sections = {m["consol_section_id"] for m in valid}
+    supplied = agg_options or {}
+    if source.get("scope_valid") is False:
+        raise WorkbenchError(404, "NODE_NOT_FOUND", "当前节点已不在企业树中，请重新选择")
+    unknown = sorted(supplied.keys() - target_by_sid.keys())
+    if unknown:
+        raise WorkbenchError(422, "INVALID_AGG_SECTION", f"汇总设置不属于当前科目：{'、'.join(unknown[:10])}")
+    bound_options = await bound_rule_options(db, project_id, list(mapped_sections))
+    current_options, conflicts = collect_options(bound_options)
+    effective = {**current_options, **supplied}
+    for sid in sorted(mapped_sections | supplied.keys()):
+        if sid not in effective and sid not in conflicts:
+            continue
+        try:
+            if sid in conflicts and sid not in supplied:
+                raise conflict_error(conflicts[sid])
+            scoped_leaves(tree, effective[sid], node_key)
+            validate_merge(effective[sid], target_by_sid[sid]["headers"])
+        except AggOptionError as exc:
+            raise WorkbenchError(exc.status, exc.code, f"表「{sid}」：{exc.message}") from exc
+    existing = await _confirmed_table_rows(db, project_id, year, list(target_by_sid))
+    live = {e["node_key"]: _entity_tables(e) for e in source["entities"] if e.get("status") == "found"}
+    previous: dict[tuple[str, str], set[tuple[str, int, str]]] = defaultdict(set)
+    for r in existing:
+        previous[(r.entity_node_key, r.consol_section_id)].add(
+            (r.source_table_key, r.source_table_ordinal, r.standalone_note_section or ""))
+    pairs = {(m["entity_node_key"], m["consol_section_id"]) for m in valid}
+
+    def stale(node: str, ref: tuple[str, int, str]) -> bool:
+        hits = [t for t in live[node] if _ref(t) == ref[:2]]
+        return len(hits) != 1 or bool(ref[2] and ref[2] != hits[0]["note_section"])
+
+    unresolved = [{"entity_node_key": node, "consol_section_id": sid, "reason": "已有对应失效或存在多张来源"}
+                  for (node, sid), refs in previous.items() if node in live and (node, sid) not in pairs
+                  and (len(refs) != 1 or any(stale(node, ref) for ref in refs))]
+    if unresolved:
+        raise WorkbenchError(422, "UNRESOLVED_TABLE_MAPPING", "已有表对应存在冲突，请先重新选择来源表",
+                             {"problems": unresolved})
+    rows = normalize_merge([dict(r) for r in row_mappings])
+    table_refs = {(m["entity_node_key"], m["consol_section_id"], m["source_table_key"], m["source_table_ordinal"])
+                  for m in valid}
+    wrong_tables = [r for r in rows if r.get("mapping_action") and (
+        r.get("entity_node_key"), r.get("consol_section_id"), r.get("source_table_key"), r.get("source_table_ordinal"),
+    ) not in table_refs]
+    if wrong_tables:
+        raise WorkbenchError(422, "CROSS_TABLE_ROW_MAPPING", "存在行对应不属于所选来源表，请重新对应",
+                             {"problems": wrong_tables[:20]})
     await _replace_table_mappings(db, project_id=project_id, year=year, source=source, mappings=valid,
                                   user_id=user_id)
-    rows = normalize_merge([dict(r) for r in row_mappings])
     problems: list[dict[str, Any]] = []
     bound = 0
     sections: list[str] = []
@@ -378,12 +504,16 @@ async def confirm_workbench(
         count, issues = await _confirm_section(
             db, project_id=project_id, year=year, target=target, mapped_entities=mapped,
             row_items=[r for r in rows if r.get("consol_section_id") == sid], user_id=user_id, tree=tree,
-            agg_options=(agg_options or {}).get(sid) or None)
+            agg_options=effective.get(sid))
         bound += count
         problems.extend(issues)
     if problems:
         raise WorkbenchError(400, "WORKBENCH_CONFIRM_FAILED",
                              f"有 {len(problems)} 处对应未通过校验，未保存任何确认", {"problems": problems})
+    # 在子树确认时，未升版的其他结构组也必须采用同一张表的设置。
+    for rule, _ in bound_options:
+        if rule.is_active and rule.section_id in supplied:
+            rule.agg_options = effective[rule.section_id]
     draft = await _draft(db, project_id, year, node_key or "", consol_parent)
     if draft is not None:
         await db.delete(draft)

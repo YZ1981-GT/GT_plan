@@ -445,13 +445,30 @@ export interface ConsolEntrySummaryMismatch {
   trial_elimination: string
 }
 
+/** 未归属分录（R3.2）：借贷只是这笔分录的录入额，不计入任何合计与合并数 */
+export interface ConsolEntrySummaryOrphan {
+  entry_id?: string
+  entry_no: string
+  project_id?: string
+  project_name?: string | null
+  entry_type?: string | null
+  entry_type_label?: string | null
+  branch_entity_code?: string | null
+  review_status: string | null
+  review_status_label: string | null
+  lines?: Array<{ account_code: string; account_name: string | null; debit: string; credit: string }>
+  debit?: string
+  credit?: string
+  reason: string
+}
+
 export interface ConsolEntrySummary {
   year: number | null
   rows: ConsolEntrySummaryRow[]
   by_type: ConsolEntrySummaryByType[]
   totals: { debit: string; credit: string; difference: string; balanced: boolean; entry_count: number }
   reconcile: { matched: boolean; mismatches: ConsolEntrySummaryMismatch[]; persisted_stale: boolean; stale_accounts: string[] }
-  orphans: Array<{ entry_no: string; reason: string; review_status: string | null; review_status_label: string | null }>
+  orphans: ConsolEntrySummaryOrphan[]
   warnings: string[]
 }
 
@@ -1612,12 +1629,12 @@ export interface DetailTemplateRow { target_row_id: string; canonical_name: stri
 export interface DetailTemplateVersion { id: string; template_id: string; version_number: number; rows: DetailTemplateRow[]; change_note: string | null; created_by: string | null; created_at: string | null }
 export interface DetailTemplate { id: string; template_type: 'soe' | 'listed'; section_id: string; name: string; visibility: 'draft' | 'project' | 'firm'; created_by: string | null; created_at: string | null; latest_version?: DetailTemplateVersion }
 export interface DetailTemplateBinding { id: string; project_id: string; section_id: string; template_version_id: string; version_number: number | null; bound_by: string | null; bound_at: string | null }
-export interface MappingRuleItem { source_label: string; source_row_key?: string; target_row_id: string; mapping_action: 'map' | 'map_merge' | 'create' | 'ignore'; ignore_reason?: string; /** 同名行第几次出现（从 0 起；不写 = 全部同名行） */ source_occurrence?: number; /** 同名行按分组取行（R3；与 source_occurrence 二选一） */ source_group?: string; source_group_occurrence?: number }
+export interface MappingRuleItem { source_label: string; source_row_key?: string; target_row_id: string; mapping_action: 'map' | 'map_merge' | 'create' | 'ignore' | 'float'; ignore_reason?: string; /** 同名行第几次出现（从 0 起；不写 = 全部同名行） */ source_occurrence?: number; /** 同名行按分组取行（R3；与 source_occurrence 二选一） */ source_group?: string; source_group_occurrence?: number }
 export interface MappingRule { id: string; project_id: string; section_id: string; template_version_id: string; source_structure_hash: string; version_number: number; mappings: MappingRuleItem[]; confirmed_by: string | null; confirmed_at: string | null; is_active: boolean }
 export interface SourceGroup { hash: string; legacy_hashes?: string[]; section_id: string; source_rows: Array<{ label: string; row_type: string; key: string; occurrence?: number; group?: string; group_occurrence?: number }>; entities: Array<{ node_key: string; project_id: string; company_name: string }>; has_rule: boolean; rule_id: string | null; all_confirmed: boolean }
 export interface StaleEntity { node_key: string; company_name: string; old_hash: string; new_hash: string; status: 'stale' }
 /** 明细映射建议：`auto_confirmable` = 下推行 / 精确 / 别名 / 通用别名 / 历史且有目标行（「⚡ 自动映射」只确认这类） */
-export interface MappingSuggestion { source_structure_hash?: string; source_label: string; /** 同名行逐个建议时的出现序号（R11） */ source_occurrence?: number; /** 同名行所在分组、可读写法与组内序号（R3） */ source_group?: string; source_group_label?: string; source_group_occurrence?: number; suggested_target: { target_row_id: string; canonical_name: string } | null; confidence: number; match_type: 'exact_id' | 'exact' | 'alias' | 'global_alias' | 'aging_bucket' | 'total_row' | 'total_ignored' | 'previous_year' | 'history' | 'fuzzy' | 'position' | 'manual'; candidates: any[]; auto_confirmable?: boolean; /** 建议忽略的行（模板没有的合计 / 小计行，total_ignored）带 ignore + 原因 */ mapping_action?: 'map' | 'ignore'; ignore_reason?: string }
+export interface MappingSuggestion { source_structure_hash?: string; source_label: string; /** 同名行逐个建议时的出现序号（R11） */ source_occurrence?: number; /** 同名行所在分组、可读写法与组内序号（R3） */ source_group?: string; source_group_label?: string; source_group_occurrence?: number; suggested_target: { target_row_id: string; canonical_name: string } | null; confidence: number; match_type: 'exact_id' | 'exact' | 'alias' | 'global_alias' | 'aging_bucket' | 'total_row' | 'total_ignored' | 'previous_year' | 'history' | 'fuzzy' | 'position' | 'manual'; candidates: any[]; auto_confirmable?: boolean; /** 建议忽略的行（模板没有的合计 / 小计行，total_ignored）带 ignore + 原因 */ mapping_action?: 'map' | 'ignore' | 'float'; ignore_reason?: string }
 /** 一家企业单体附注的来源读取状态（found 已读到 / stale 单体附注待刷新 / missing 未生成 / not_applicable 本期无此情形 / no_source 合并特有章节 / unreadable 读不出表） */
 export interface EntitySourceStatus { node_key: string; project_id: string; company_name: string; status: 'found' | 'stale' | 'missing' | 'not_applicable' | 'no_source' | 'unreadable'; reason: string | null; table_name?: string | null; row_count?: number; unmatched_columns?: string[]; ratio_columns?: string[]; /** 并进「合计」行的单体行（「小计」「减：坏账准备」） */ folded_rows?: string[] }
 /** `auto_confirmable_count` / `needs_review_count`：后端按 `is_auto_confirmable` 分的建议行数（R11 弹窗顶部显示比例；与前端 `suggestionStatus` 同口径，不等即口径漂移） */

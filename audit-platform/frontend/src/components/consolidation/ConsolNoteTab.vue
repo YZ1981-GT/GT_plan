@@ -764,7 +764,8 @@
     @bound="onDetailRefreshApplied"
   />
 
-  <ConsolNoteSourceDetail v-model="showSourceDetail" :data="selectedNoteSection?.savedData || null" :source-label="noteAggregateSource" />
+  <ConsolNoteSourceDetail v-model="showSourceDetail" :project-id="props.projectId" :year="props.year"
+    :section-id="String(selectedNoteSection?.section_id || '')" :node-key="currentNodeKey() || ''" />
 </template>
 
 <script setup lang="ts">

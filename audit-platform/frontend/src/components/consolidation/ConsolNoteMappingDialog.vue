@@ -80,6 +80,7 @@
           <el-select v-model="row.mapping_action" size="small" style="width:110px">
             <el-option label="映射" value="map" />
             <el-option label="合并映射" value="map_merge" />
+            <el-option label="浮动保留" value="float" :disabled="row.mapping_action !== 'float'" />
             <el-option label="忽略" value="ignore" />
           </el-select>
         </template>
@@ -168,7 +169,7 @@ interface MappingRow {
   source_group_label?: string
   source_group_occurrence?: number
   target_row_id: string
-  mapping_action: 'map' | 'map_merge' | 'ignore'
+  mapping_action: 'map' | 'map_merge' | 'ignore' | 'float'
   /** 后端建议忽略时带的原因（模板没有的合计 / 小计行）；用户手动改成忽略的用下方共用原因 */
   _ignore_reason?: string
   _entities: Array<{ node_key: string; company_name: string }>
@@ -241,7 +242,7 @@ const readyCount = computed(() => mappingRows.value.filter(r => r._status === 'r
 const pendingCount = computed(() => mappingRows.value.filter(r => r._status === 'pending').length)
 const ignoredCount = computed(() => mappingRows.value.filter(r => r.mapping_action === 'ignore').length)
 const allMapped = computed(() => mappingRows.value.every(r =>
-  r.mapping_action === 'ignore' || (r.target_row_id && r.mapping_action),
+  r.mapping_action === 'ignore' || r.mapping_action === 'float' || (r.target_row_id && r.mapping_action),
 ))
 
 /** 统计某个目标行被多少条非忽略的来源行映射（>1 表示多条来源合并到同一目标） */
@@ -303,7 +304,7 @@ async function loadPreview() {
         source_group_label: suggestion.source_group_label ?? undefined,
         source_group_occurrence: suggestion.source_group_occurrence ?? undefined,
         target_row_id: suggestion.suggested_target?.target_row_id || '',
-        mapping_action: suggestion.mapping_action === 'ignore' ? 'ignore' : 'map',
+        mapping_action: suggestion.mapping_action === 'ignore' || suggestion.mapping_action === 'float' ? suggestion.mapping_action : 'map',
         _ignore_reason: suggestion.mapping_action === 'ignore' ? suggestion.ignore_reason : undefined,
         _entities: entities,
         _entity_count: entities.length,
@@ -330,6 +331,7 @@ function rowClassName({ row }: { row: MappingRow }) {
 
 /** 用户改选目标行 = 已人工确认这一行（清空则回到待确认） */
 function onTargetChange(row: MappingRow) {
+  if (row.mapping_action === 'float' && row.target_row_id) row.mapping_action = 'map'
   row._status = row.target_row_id ? 'ready' : 'pending'
   normalizeMergeActions()
 }
@@ -338,14 +340,15 @@ function onTargetChange(row: MappingRow) {
 function normalizeMergeActions() {
   const counts = new Map<string, number>()
   const keyOf = (row: MappingRow) => `${row.source_structure_hash || ''}\u0000${row.target_row_id}`
+  // 仅固定映射依目标行计数。
   for (const row of mappingRows.value) {
-    if (row.mapping_action !== 'ignore' && row.target_row_id) {
+    if ((row.mapping_action === 'map' || row.mapping_action === 'map_merge') && row.target_row_id) {
       const key = keyOf(row)
       counts.set(key, (counts.get(key) || 0) + 1)
     }
   }
   for (const row of mappingRows.value) {
-    if (row.mapping_action === 'ignore' || !row.target_row_id) continue
+    if (row.mapping_action === 'ignore' || row.mapping_action === 'float' || !row.target_row_id) continue
     row.mapping_action = (counts.get(keyOf(row)) || 0) > 1 ? 'map_merge' : 'map'
   }
 }
@@ -379,9 +382,9 @@ function buildMappings(group: DetailRefreshPreview['groups'][number]): MappingRu
     ...(r.source_group != null
       ? { source_group: r.source_group, source_group_occurrence: r.source_group_occurrence ?? 0 }
       : (r.source_occurrence != null ? { source_occurrence: r.source_occurrence } : {})),
-    target_row_id: r.target_row_id,
-    mapping_action: r.mapping_action === 'ignore'
-      ? 'ignore'
+    target_row_id: r.mapping_action === 'float' ? '' : r.target_row_id,
+    mapping_action: r.mapping_action === 'ignore' || r.mapping_action === 'float'
+      ? r.mapping_action
       : (targets.get(r.target_row_id) || 0) > 1 ? 'map_merge' : 'map',
     ignore_reason: r.mapping_action === 'ignore' ? (r._ignore_reason || ignoreReason.value || '不适用') : undefined,
   }))

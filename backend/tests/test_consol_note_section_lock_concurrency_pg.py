@@ -302,6 +302,9 @@ async def test_concurrent_fill_by_formula_does_not_lose_cells():
             await db.commit()
 
         async def _fill(col: int, value: str) -> None:
+            # 预计算格 = 本章节全部公式格（与生产调用方一致）：另一列本次取不到数（None ⇒ 不写、保留原值）。
+            # 只传一格会被当成另一格的公式已撤销、清掉其旧公式值（consol_note_retired_cells）。
+            other = 2 if col == 1 else 1
             async with factory() as db:
                 await fill_by_formula(
                     db, PROJECT, YEAR, SECTION_A,
@@ -309,6 +312,7 @@ async def test_concurrent_fill_by_formula_does_not_lose_cells():
                     template_type="soe",
                     _precomputed_cells=[
                         {"row_index": 0, "col_index": col, "consolidated": value},
+                        {"row_index": 0, "col_index": other, "consolidated": None},
                     ],
                 )
                 await db.commit()

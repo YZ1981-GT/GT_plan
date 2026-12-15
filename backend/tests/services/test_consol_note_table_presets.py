@@ -177,6 +177,71 @@ def test_continuation_preferred_over_main_table_for_suffixed_source():
     assert not any(p["match_type"] == "unmatched" for p in got), "主表与续表都配上了，没有遗漏条目"
 
 
+
+def test_d1_chapter_continuation_does_not_override_confirmed_or_template():
+    cont = {**_target("五-4-3", "按坏账准备计提方法分类披露应收票据（续）",
+                     static="按坏账准备计提方法分类披露应收票据（续：期初数）"), "match_type": "chapter"}
+    main = _table("按坏账准备计提方法分类披露应收票据", [], ["类别", "期末余额"])
+    prior = _table("按坏账准备计提方法分类披露应收票据（续：期初数）", [], ["类别", "期初余额"])
+    custom = _table("人工另选期初表", [], ["类别", "期初余额"])
+    src = {"targets": [cont], "entities": [_entity("A:s", [main, prior, custom])]}
+    result = _by(table_presets(src))[("A:s", "五-4-3")]
+    assert (result["source_table_key"], result["match_type"], result["auto"]) == (prior["table_key"], "continuation", False)
+    template = [{"consol_section_id": "五-4-3", "source_table_key": custom["table_key"]}]
+    assert _by(table_presets(src, template_tables=template))[("A:s", "五-4-3")]["match_type"] == "template"
+    confirmed = [{**template[0], "entity_node_key": "A:s"}]
+    assert _by(table_presets(src, confirmed=confirmed))[("A:s", "五-4-3")]["match_type"] == "confirmed"
+    src["entities"] = [_entity("A:s", [main])]
+    assert all(p["match_type"] == "unmatched" for p in table_presets(src))
+
+
+def test_same_name_uses_unique_period_and_structure_or_exposes_all_candidates():
+    target = _target("五-4-2", "分类表", static="分类表", headers=["类别", "期末余额", "坏账准备"])
+    wrong = _table("分类表", [], ["类别", "期初余额", "坏账准备"], ordinal=0)
+    right = _table("分类表", [], target["headers"], ordinal=1)
+    src = {"targets": [target], "entities": [_entity("A:s", [wrong, right])]}
+    selected = _by(table_presets(src))[("A:s", "五-4-2")]
+    assert selected["source_table_ordinal"] == 1 and selected["auto"]
+    wrong["headers"] = right["headers"]
+    results = table_presets(src)
+    assert {p["source_table_ordinal"] for p in results} == {0, 1}
+    assert all(p["match_type"] == "unmatched" and not p["auto"] and "五-4-2" in p["reason"] for p in results)
+
+
+def test_one_enterprise_multiple_confirmed_tables_reports_conflict_without_overwriting():
+    tables = [_table("分类表", [], ordinal=i) for i in range(2)]
+    src = {"targets": [_target("五-4-2", "分类表")], "entities": [_entity("A:s", tables)]}
+    confirmed = [{"entity_node_key": "A:s", "consol_section_id": "五-4-2", "source_table_key": t["table_key"],
+                  "source_table_ordinal": t["ordinal"]} for t in tables]
+    results = table_presets(src, confirmed=confirmed)
+    assert len(results) == 2
+    assert all(p["match_type"] == "unmatched" and "只能对应一张单体表" in p["reason"] for p in results)
+
+
+def test_confirmed_reference_cannot_silently_move_to_other_chapter():
+    found = _table("分类表", [])
+    src = {"targets": [_target("五-4-2", "分类表")], "entities": [_entity("A:s", [found])]}
+    confirmed = [{"entity_node_key": "A:s", "consol_section_id": "五-4-2", "source_table_key": found["table_key"],
+                  "source_table_ordinal": 0, "source_note_section": "八、4"}]
+    result = table_presets(src, confirmed=confirmed)
+    assert len(result) == 1 and result[0]["match_type"] == "unmatched" and "已有对应失效" in result[0]["reason"]
+
+
+def test_cross_chapter_reference_collision_is_never_an_effective_mapping():
+    from app.services.consol_note_workbench_service import WorkbenchError, _validate_table_mappings
+    import pytest
+
+    entity = _entity("A:s", [_table("表", [])])
+    entity["sections"].append({**entity["sections"][0], "note_section": "八、6", "section_title": "另一节"})
+    src = {"targets": [_target("五-4-2", "表")], "entities": [entity]}
+    results = table_presets(src)
+    assert {p["source_note_section"] for p in results} == {"八、5", "八、6"}
+    assert all(p["match_type"] == "unmatched" and "跨章节" in p["reason"] for p in results)
+    with pytest.raises(WorkbenchError) as error:
+        _validate_table_mappings(src, [{**results[0], "consol_section_id": "五-4-2", "match_type": "manual"}])
+    assert "跨章节" in error.value.detail["problems"][0]["reason"]
+
+
 def test_unusable_entities_and_no_tables_produce_nothing():
     src = {"targets": [AGING], "entities": [
         _entity("M:s", [], status="missing"),

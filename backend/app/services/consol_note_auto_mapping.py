@@ -114,6 +114,8 @@ def _mapping_selector(key: tuple) -> dict[str, Any]:
 
 def _auto_mapping(key: tuple, suggestion: dict[str, Any]) -> dict[str, Any]:
     """可自动确认的建议 → 映射条目：建议忽略的（模板没有的合计 / 小计行）按忽略，其余映射到建议目标行。"""
+    if suggestion.get("mapping_action") == "float":
+        return {"source_label": key[0], "mapping_action": "float", **_mapping_selector(key)}
     if suggestion.get("mapping_action") == "ignore":
         return {"source_label": key[0], "target_row_id": "", "mapping_action": "ignore",
                 "ignore_reason": suggestion.get("ignore_reason") or "自动映射：建议忽略", **_mapping_selector(key)}
@@ -187,11 +189,11 @@ async def _map_section(
         auto_mappings = [_auto_mapping(k, s) for k, s in picked.items()]
         target_counts: dict[str, int] = {}
         for mapping in auto_mappings:
-            if mapping["mapping_action"] != "ignore":
+            if mapping["mapping_action"] in ("map", "map_merge"):
                 target = str(mapping.get("target_row_id") or "")
                 target_counts[target] = target_counts.get(target, 0) + 1
         for mapping in auto_mappings:
-            if mapping["mapping_action"] != "ignore" and target_counts.get(str(mapping.get("target_row_id") or ""), 0) > 1:
+            if mapping["mapping_action"] in ("map", "map_merge") and target_counts.get(str(mapping.get("target_row_id") or ""), 0) > 1:
                 mapping["mapping_action"] = "map_merge"
         await confirm_mapping(
             db, project_id=project_id, section_id=section_id, year=year,

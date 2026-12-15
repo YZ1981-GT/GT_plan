@@ -129,6 +129,33 @@ describe('EntrySummarySheet 分录汇总表', () => {
     expect(orphans.text()).toContain('已审批')
   })
 
+  it('未归属分录逐笔列出所在项目、类型、科目借贷与原因；录入额不混入类型合计与明细（R3.2）', async () => {
+    getConsolEntrySummary.mockResolvedValueOnce(summary({
+      orphans: [
+        { entry_id: 'e-g03', entry_no: 'G03', project_id: 'p-g', project_name: '集团', entry_type: 'internal_ar_ap',
+          entry_type_label: '内部往来抵销', branch_entity_code: '无此节点', review_status: 'approved', review_status_label: '已审批',
+          lines: [{ account_code: '1001', account_name: '货币资金', debit: '99.00', credit: '0.00' }],
+          debit: '99.00', credit: '0.00', reason: '企业 无此节点 在本企业树中没有母分差额节点（该企业没有分公司，或不在本树中）' },
+        { entry_id: 'e-bad', entry_no: 'BAD-1', project_id: 'p-g', project_name: '集团', entry_type: null, entry_type_label: null,
+          branch_entity_code: null, review_status: 'draft', review_status_label: '草稿', lines: [], debit: '0.00', credit: '0.00',
+          reason: '明细行无法识别：借方不是数字' },
+      ],
+    }))
+    const wrapper = mountSheet()
+    await flushPromises()
+    const orphans = wrapper.find('[data-testid="es-orphans"]')
+    expect(orphans.find('[data-label="所在合并项目"]').text()).toContain('集团')
+    expect(orphans.find('[data-label="分录类型"]').text()).toContain('内部往来抵销')
+    const lines = orphans.findAll('[data-testid="es-orphan-line"]')
+    expect(lines).toHaveLength(1)
+    expect(lines[0].text()).toBe('1001 货币资金：借 99.00，贷 0.00')
+    expect(orphans.find('[data-label="科目及借贷（录入额，不计入合计）"]').text()).toContain('明细行无法识别')
+    expect(orphans.find('[data-label="未归属原因"]').text()).toContain('没有母分差额节点')
+    expect(orphans.text()).toContain('草稿')
+    expect(wrapper.find('[data-testid="es-by-type"]').text()).not.toContain('99')
+    expect(wrapper.find('[data-testid="es-rows"]').text()).not.toContain('99')
+  })
+
   it('没有过期时不出「重新推送」；加载失败给中文原因；暴露的 load 重新读取', async () => {
     getConsolEntrySummary.mockResolvedValueOnce(summary({ warnings: ['1 笔分录找不到归属的差额节点，未计入（见未归属分录）'] }))
     const wrapper = mountSheet()

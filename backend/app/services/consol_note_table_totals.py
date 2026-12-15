@@ -143,6 +143,7 @@ class BuiltRows:
     dropped_placeholders: list[str] = field(default_factory=list)
     #: 所有本次真正写入的自动单元格（含合计 / 比例），用于 kept_manual 判定。
     automatic_written: list[dict[str, Any]] = field(default_factory=list)
+    total_plans: dict[int, list[tuple[int, int]]] = field(default_factory=dict)
 
 
 def remap_cells(cells: Iterable[tuple[int, int]], old_to_new: dict[int, int]) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
@@ -166,6 +167,7 @@ def build_note_rows(
     existing_rows: Sequence[Any],
     placeholders: Iterable[int] = (),
     table: dict | None = None,
+    correspondence: dict[int, int] | None = None,
 ) -> BuiltRows:
     """骨架 + 金额 → 写入用的行。
 
@@ -182,7 +184,7 @@ def build_note_rows(
     from app.services.note_total_terms import sum_terms, total_order, total_terms
 
     names = [name for name, _rt in skeleton]
-    corr = row_correspondence(names, existing_rows)
+    corr = row_correspondence(names, existing_rows) if correspondence is None else correspondence
     protected_rows = {r for r, _c in protected}
 
     def has_manual_value(i: int) -> bool:
@@ -234,6 +236,9 @@ def build_note_rows(
                     automatic_written.append(written)
         new_rows.append(row)
     total_cols = _amount_cols(table, width)
+    for i, col in guard:
+        if i in plans and 0 < col < width and col not in total_cols:
+            new_rows[i][col] = saved(i, col)
     for i in total_order(shaped, plans):
         row = new_rows[i]
         for col in total_cols:
@@ -258,7 +263,7 @@ def build_note_rows(
     if table is not None:
         _derive_ratios(table, shaped, new_rows, guard, automatic_written)
     return BuiltRows(new_rows, filled, kept, old_to_new, {i: n for n, i in enumerate(keep)},
-                     [skeleton[i][0] for i in sorted(drop)], automatic_written)
+                     [skeleton[i][0] for i in sorted(drop)], automatic_written, plans)
 
 
 def _amount_cols(table: dict | None, width: int) -> list[int]:

@@ -84,18 +84,18 @@ def build_payload(table_mappings: list[dict[str, Any]], row_mappings: list[dict[
     rows: dict[tuple, dict[str, Any]] = {}
     for r in row_mappings:
         action = r.get("mapping_action")
-        if action not in ("map", "map_merge", "ignore"):
+        if action not in ("map", "map_merge", "ignore", "float"):
             continue
         sid, table_key = _text(r.get("consol_section_id")), normalize_table_key(r.get("source_table_key"))
         group = r.get("source_group") if isinstance(r.get("source_group"), str) else ""
         key = (sid, table_key, _text(r.get("source_label")), group[:_TEXT_LIMIT], int(r.get("source_group_occurrence") or 0))
         if not (sid and table_key and key[2]) or key in rows:
             continue
-        target = _text(r.get("target_row_id")) if action != "ignore" else ""
+        target = _text(r.get("target_row_id")) if action in ("map", "map_merge") else ""
         rows[key] = {
             "consol_section_id": sid, "source_table_key": table_key, "source_label": key[2],
             "source_group": key[3], "source_group_occurrence": key[4],
-            "mapping_action": "ignore" if action == "ignore" else "map",
+            "mapping_action": "map" if action == "map_merge" else action,
             "target_row_id": target or None,
             "target_canonical_name": names.get((sid, target)) or _text(r.get("target_canonical_name")) or None,
             **({"ignore_reason": _text(r.get("ignore_reason")) or "模板规则：忽略"} if action == "ignore" else {}),

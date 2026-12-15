@@ -16,10 +16,13 @@
       <div v-for="(w, i) in result.warnings.slice(0, 8)" :key="i" class="gt-wbi__line">
         {{ entityName(w.entity_node_key) }} · {{ w.consol_section_id }}：{{ w.reason }}</div>
     </el-alert>
+    <el-alert v-if="blockedReason" type="warning" :closable="false" show-icon class="gt-wbi__block"
+      :title="blockedReason" />
     <p class="gt-wbi__note">「放进草稿」会用文件里的对应替换工作台当前草稿（可撤销）；在工作台点「确认映射」才真正生效。</p>
     <template #footer>
       <el-button @click="$emit('close')">取消</el-button>
-      <el-button type="primary" :disabled="!result.table_mappings.length" @click="$emit('adopt')">放进草稿</el-button>
+      <el-button type="primary" :disabled="result.invalid.length > 0 || Boolean(blockedReason) || busy"
+        :loading="busy" @click="$emit('adopt')">放进草稿</el-button>
     </template>
   </el-dialog>
 </template>
@@ -28,7 +31,7 @@
 import { computed } from 'vue'
 import type { WbImportResult, WorkbenchData } from '@/services/consolNoteWorkbenchApi'
 
-const props = defineProps<{ result: WbImportResult; data: WorkbenchData | null }>()
+const props = defineProps<{ result: WbImportResult; data: WorkbenchData | null; blockedReason: string; busy: boolean }>()
 defineEmits<{ (e: 'close'): void; (e: 'adopt'): void }>()
 
 const summary = computed(() => {

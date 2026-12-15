@@ -97,6 +97,7 @@ async def upgrade_version(
         source_structure_hash=old.source_structure_hash,
         version_number=old.version_number + 1,
         mappings=mappings,
+        agg_options=old.agg_options,
         confirmed_by=confirmed_by,
         confirmed_at=now if confirmed_by else None,
         is_active=True,
@@ -241,7 +242,13 @@ async def confirm_mapping(
     excluded = set(excluded_node_keys or [])
     if source_rows_by_entity is not None:
         _validate_source_coverage(mappings, source_rows_by_entity, excluded)
-    await _verify_template_version(db, template_version_id)
+    version = await _verify_template_version(db, template_version_id)
+    row_ids = {str(r.get("target_row_id") or "") for r in (version.rows or [])}
+    invalid = [str(m["target_row_id"]) for m in mappings
+               if m["mapping_action"] in ("map", "map_merge") and str(m["target_row_id"]) not in row_ids]
+    if invalid:
+        raise MappingRuleError(400, "INVALID_TARGET_ROW", "固定映射目标行不属于当前模板，请重新选择",
+                               {"target_row_ids": invalid[:20]})
 
     # 校验模板版本与项目绑定一致
     binding = (await db.execute(
@@ -477,7 +484,7 @@ def _validate_hash(h: str) -> None:
 def _validate_mappings(mappings: list[dict[str, Any]]) -> None:
     if not isinstance(mappings, list):
         raise MappingRuleError(400, "INVALID_MAPPINGS", "mappings 必须是数组")
-    valid_actions = {"map", "map_merge", "create", "ignore"}
+    valid_actions = {"map", "map_merge", "create", "ignore", "float"}
     for i, m in enumerate(mappings):
         if not isinstance(m, dict):
             raise MappingRuleError(400, "INVALID_MAPPING", f"第 {i+1} 条映射不是对象")
@@ -488,6 +495,8 @@ def _validate_mappings(mappings: list[dict[str, Any]]) -> None:
             raise MappingRuleError(400, "MISSING_IGNORE_REASON", f"第 {i+1} 条映射 action=ignore 必须提供 ignore_reason")
         if action in ("map", "map_merge") and not m.get("target_row_id"):
             raise MappingRuleError(400, "MISSING_TARGET", f"第 {i+1} 条映射 action={action} 必须提供 target_row_id")
+        if action == "float" and m.get("target_row_id"):
+            raise MappingRuleError(400, "FLOAT_HAS_TARGET", f"第 {i+1} 条映射为浮动保留，不能填写目标行")
         occurrence = m.get("source_occurrence")
         if occurrence is not None and (not isinstance(occurrence, int) or isinstance(occurrence, bool) or occurrence < 0):
             raise MappingRuleError(400, "INVALID_OCCURRENCE",
@@ -574,6 +583,9 @@ def _validate_source_coverage(
                     {"node_key": node_key, "mapping_index": mapping_index, "mapping": mapping},
                 )
             for source_index in matched:
+                if action == "float" and rows[source_index].get("row_type") in ("header", "total", "subtotal"):
+                    raise MappingRuleError(400, "INVALID_FLOAT_ROW", "标题、合计和小计不能作为浮动明细",
+                                           {"node_key": node_key, "row": _row_ref(rows[source_index])})
                 claims[source_index].append(mapping_index)
             if action in {"map", "map_merge"}:
                 target = str(mapping.get("target_row_id") or "")
@@ -603,7 +615,7 @@ def _validate_source_coverage(
             )
 
 
-async def _verify_template_version(db: AsyncSession, vid: UUID) -> None:
+async def _verify_template_version(db: AsyncSession, vid: UUID) -> ConsolNoteDetailTemplateVersion:
     v = (await db.execute(
         sa.select(ConsolNoteDetailTemplateVersion).where(
             ConsolNoteDetailTemplateVersion.id == vid,
@@ -611,6 +623,7 @@ async def _verify_template_version(db: AsyncSession, vid: UUID) -> None:
     )).scalar_one_or_none()
     if v is None:
         raise MappingRuleError(404, "VERSION_NOT_FOUND", "模板版本不存在")
+    return v
 
 
 async def _load_active_rule(db: AsyncSession, rule_id: UUID) -> ConsolNoteMappingRule | None:

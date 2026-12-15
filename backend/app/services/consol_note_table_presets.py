@@ -13,11 +13,14 @@
 """
 from __future__ import annotations
 
-import re
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from typing import Any
 
 from app.services.consol_note_workbench_source import normalize_table_key
+from app.services.note_table_header_library import (
+    base_key, column_keys, is_continuation_name, name_period, path_keys, period_side,
+)
 
 __all__ = ["AUTO_TABLE_MATCH_TYPES", "content_score", "table_presets", "row_presets", "expand_row_mappings",
            "normalize_merge"]
@@ -25,14 +28,6 @@ __all__ = ["AUTO_TABLE_MATCH_TYPES", "content_score", "table_presets", "row_pres
 AUTO_TABLE_MATCH_TYPES = frozenset({"confirmed", "template", "static_map", "name_exact"})
 _TITLE_PATH = 0.85
 _TITLE_SIMILAR = 0.6
-
-# 续表标题的后缀：「（续：期初数）」「（续表）」「续表」「（续）」「(续:…)」等，匹配前剥掉（R3 逐表匹配）
-_CONTINUATION_RE = re.compile(r"[（(]\s*续\s*[：:，,]?[^）)]*[）)]|续表|\b续\b")
-
-
-def strip_continuation(key: str) -> str:
-    """剥掉表名比较键里的续表标记；剥空返回空串（纯「续表」标题不拿去比相似度）。"""
-    return _CONTINUATION_RE.sub("", key or "").strip()
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -53,7 +48,8 @@ def content_score(target: dict[str, Any], table: dict[str, Any]) -> float:
 
 
 def _entity_tables(entity: dict[str, Any]) -> list[dict[str, Any]]:
-    return [{**table, "note_section": s.get("note_section", ""), "section_title": s.get("section_title", "")}
+    return [{**table, "note_section": s.get("note_section", ""),
+             "requested_sections": s.get("requested_sections") or []}
             for s in entity.get("sections") or [] for table in s.get("tables") or []]
 
 
@@ -73,30 +69,41 @@ def _preset(entity: dict[str, Any], target: dict[str, Any], table: dict[str, Any
     }
 
 
-def _explicit(entity: dict[str, Any], target: dict[str, Any], tables: list[dict[str, Any]],
-              confirmed: dict[tuple[str, str], list[tuple[str, int]]],
-              template: dict[str, set[str]]) -> list[dict[str, Any]]:
-    """前四级（可自动确认）。已确认的可以是多张（一张合并表收同一企业的几张单体表），其余取第一张。"""
-    by_ref = {(t["table_key"], int(t.get("ordinal") or 0)): t for t in tables}
-    sid = target["consol_section_id"]
-    picked = [by_ref[ref] for ref in confirmed.get((entity["node_key"], sid), []) if ref in by_ref]
-    if picked:
-        return [_preset(entity, target, t, "confirmed", 1.0) for t in picked]
-    keys = template.get(sid, set())
-    hit = next((t for t in tables if t["table_key"] in keys), None)
-    if hit is not None:
-        return [_preset(entity, target, hit, "template", 0.97)]
-    variant = entity.get("template_variant")
-    static_name = (target.get("standalone_table_name_by_std") or {}).get(variant) or target.get("standalone_table_name")
-    static_key = normalize_table_key(static_name)
-    hit = next((t for t in tables if static_key and t["table_key"] == static_key), None)
-    if hit is not None:
-        return [_preset(entity, target, hit, "static_map", 0.95)]
-    title_key = normalize_table_key(target.get("title"))
-    hit = next((t for t in tables if title_key and t["table_key"] == title_key), None)
-    if hit is not None:
-        return [_preset(entity, target, hit, "name_exact", 0.93)]
-    return []
+def _ref(table: dict[str, Any]) -> tuple[str, int]:
+    return table["table_key"], int(table.get("ordinal") or 0)
+
+
+def _columns(table: dict[str, Any]) -> tuple[tuple, ...]:
+    name = table.get("name") or table.get("title")
+    paths = table.get("column_paths")
+    keys = path_keys(paths, name=name) if paths else column_keys({**table, "name": name})
+    return tuple((k.kind, k.period, k.measure) for k in keys[1:])
+
+
+def _periods(table: dict[str, Any]) -> set[str]:
+    return {side for _, period, _ in _columns(table) if (side := period_side(period))}
+
+
+def _compatible_period(target_sides: set[str], table: dict[str, Any]) -> bool:
+    source_sides = _periods(table)
+    return not target_sides or not source_sides or bool(target_sides & source_sides)
+
+
+def _choose_named(target: dict[str, Any], candidates: list[dict[str, Any]], expected: set[str]) -> list[dict[str, Any]]:
+    """先核期间，多个同名候选才按完整列语义缩小；不靠先后次序排除歧义。"""
+    usable = [t for t in candidates if _compatible_period(expected, t)]
+    if len(usable) > 1:
+        explicit_path = target.get("heading_path") or []
+        expected_path = tuple(normalize_table_key(p) for p in explicit_path)
+        by_path = [t for t in usable if expected_path and tuple(normalize_table_key(p) for p in
+                   (t.get("heading_path") or [])) == expected_path]
+        if by_path:
+            usable = by_path
+        columns = _columns(target)
+        exact = [t for t in usable if columns and _columns(t) == columns]
+        if exact:
+            return exact
+    return usable
 
 
 def table_presets(
@@ -105,118 +112,140 @@ def table_presets(
     confirmed: list[dict[str, Any]] | None = None,
     template_tables: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """每家可用来源企业 × 每张合并表的表对应预设。
-
-    ``confirmed``：本项目已确认的表对应 ``[{entity_node_key, consol_section_id, source_table_key, source_table_ordinal}]``；
-    ``template_tables``：引用模板的表对应 ``[{consol_section_id, source_table_key}]``（不绑企业）。
-    相似度类建议里一张单体表只建议给它最像的那张合并表，避免一张泛名表被建议到整个科目。
-    """
-    confirmed_idx: dict[tuple[str, str], list[tuple[str, int]]] = {}
+    """逐来源表产出有效对应或说明；无法定位的候选不进入行预设、草稿或 Excel 对应。"""
+    confirmed_idx: dict[tuple[str, str], set[tuple[str, int, str]]] = defaultdict(set)
     for c in confirmed or []:
-        confirmed_idx.setdefault((str(c["entity_node_key"]), str(c["consol_section_id"])), []).append(
-            (str(c["source_table_key"]), int(c.get("source_table_ordinal") or 0)))
-    template_idx: dict[str, set[str]] = {}
+        confirmed_idx[(str(c["entity_node_key"]), str(c["consol_section_id"]))].add(
+            (str(c["source_table_key"]), int(c.get("source_table_ordinal") or 0), str(c.get("source_note_section") or "")))
+    template_idx: dict[str, set[str]] = defaultdict(set)
     for t in template_tables or []:
-        template_idx.setdefault(str(t["consol_section_id"]), set()).add(normalize_table_key(t["source_table_key"]))
+        template_idx[str(t["consol_section_id"])].add(normalize_table_key(t["source_table_key"]))
 
     out: list[dict[str, Any]] = []
     for entity in source.get("entities") or []:
         tables = _entity_tables(entity)
-        if entity.get("status") != "found" or not tables:
+        if entity.get("status") != "found":
             continue
-        targets = source.get("targets") or []
-        used_targets: set[str] = set()
+        counts = Counter(_ref(t) for t in tables)
+        accounted: set[str] = set()
+        selected: list[dict[str, Any]] = []
+        issues: dict[tuple[str, int], dict[str, str]] = defaultdict(dict)
         fuzzy: list[tuple[float, float, dict[str, Any], dict[str, Any]]] = []
-        # 续表条目先配（映射文件 continuation 的 standalone_table_name 与来源表名几乎全等，
-        # 若放到 static_map / name_exact 之后会被主表逻辑抢走）
-        for target in targets:
-            cont = _continuation_match(entity, target, tables,
-                                       {(p["source_table_key"], int(p["source_table_ordinal"]))
-                                        for p in out if p["entity_node_key"] == entity["node_key"]})
-            if cont:
-                out.extend(cont)
-                used_targets.add(target["consol_section_id"])
-        for target in targets:
-            if target["consol_section_id"] in used_targets:
+
+        def choose(target: dict[str, Any], candidates: list[dict[str, Any]], kind: str, confidence: float,
+                   *, rejected: list[dict[str, Any]] | None = None) -> None:
+            sid = target["consol_section_id"]
+            accounted.add(sid)
+            if len(candidates) == 1 and counts[_ref(candidates[0])] == 1 and not rejected:
+                selected.append(_preset(entity, target, candidates[0], kind, confidence))
+                return
+            if kind == "confirmed":
+                reason = "已有对应失效或存在多张来源；同一企业的合并表只能对应一张单体表"
+            elif rejected:
+                reason = "候选表期间与目标不一致或无法确认，请手工复核"
+            else:
+                reason = "有多个候选（或来源标识冲突），不能唯一确定，请核对标题路径、期间和列含义"
+            for table in rejected or candidates:
+                issues[_ref(table)][sid] = reason
+
+        checks = []
+        for target in source.get("targets") or []:
+            sid = target["consol_section_id"]
+            variant = entity.get("template_variant")
+            cross = (target.get("standalone_source_by_std") or {}).get(variant) or {}
+            chapter = cross.get("note_section") or target.get("standalone_note_section")
+            scope = [t for t in tables if not chapter or chapter in (t["note_section"], *t["requested_sections"])]
+            static_name = (target.get("standalone_table_name_by_std") or {}).get(variant) or target.get("standalone_table_name")
+            title = target.get("title")
+            original_name = target.get("standalone_table_name")
+            continuation = target.get("match_type") == "continuation" or any(
+                is_continuation_name(n) for n in (title, static_name, original_name) if n)
+            named_side = period_side(name_period(static_name) or name_period(title) or name_period(original_name))
+            expected = _periods(target) if not named_side else {named_side}
+            checks.append((target, scope, static_name, continuation, expected))
+
+            refs = confirmed_idx[(entity["node_key"], sid)]
+            if refs:
+                by_ref = {ref: [t for t in tables if _ref(t) == ref[:2]
+                                and (not ref[2] or ref[2] == t["note_section"])] for ref in refs}
+                hits = [t for t in tables if any(t in candidates for candidates in by_ref.values())]
+                stale = any(not candidates for candidates in by_ref.values())
+                choose(target, hits, "confirmed", 1.0, rejected=(hits or scope or tables) if stale else None)
+            elif keys := template_idx[sid]:
+                hits = [t for t in scope if t["table_key"] in keys]
+                if hits:
+                    usable = _choose_named(target, hits, expected)
+                    choose(target, usable, "template", 0.97, rejected=None if usable else hits)
+
+        # 续表须先保留人工确认/模板；自动建议只凭名称和期间，不让期末主表兜成期初续表。
+        for target, scope, static_name, continuation, expected in checks:
+            sid = target["consol_section_id"]
+            if sid in accounted or not continuation:
                 continue
-            explicit = _explicit(entity, target, tables, confirmed_idx, template_idx)
-            if explicit:
-                out.extend(explicit)
-                used_targets.add(target["consol_section_id"])
+            raw = normalize_table_key(static_name or target.get("title"))
+            original = target.get("standalone_table_name") or target.get("title")
+            bases = {base_key(n) for n in (raw, original, target.get("title")) if n} - {""}
+            hits = [t for t in scope if base_key(t["table_key"]) in bases]
+            exact = [t for t in hits if t["table_key"] == raw and (is_continuation_name(raw) or _periods(t) == expected)]
+            usable = [t for t in hits if (_periods(t) == expected and bool(expected)) or
+                      (is_continuation_name(t["table_key"]) and _compatible_period(expected, t))]
+            exact = [t for t in exact if t in usable]
+            if hits:
+                choose(target, _choose_named(target, exact or usable, expected), "continuation", 0.9,
+                       rejected=None if usable else hits)
+            accounted.add(sid)
+
+        for target, scope, static_name, _, expected in checks:
+            sid = target["consol_section_id"]
+            if sid in accounted:
                 continue
-            title_key = strip_continuation(normalize_table_key(target.get("title")))
-            for table in tables:
-                ratio = SequenceMatcher(None, title_key, strip_continuation(table["table_key"])).ratio() \
-                    if title_key else 0.0
+            for name, kind, score in ((static_name, "static_map", 0.95), (target.get("title"), "name_exact", 0.93)):
+                key = normalize_table_key(name)
+                hits = [t for t in scope if key and t["table_key"] == key]
+                if hits:
+                    usable = _choose_named(target, hits, expected)
+                    choose(target, usable, kind, score, rejected=None if usable else hits)
+                    break
+            if sid in accounted:
+                continue
+            title_key = base_key(target.get("title"))
+            for table in scope:
+                if counts[_ref(table)] != 1 or is_continuation_name(table["table_key"]) or not _compatible_period(expected, table):
+                    continue
+                ratio = SequenceMatcher(None, title_key, base_key(table["table_key"])).ratio() if title_key else 0.0
                 if ratio >= _TITLE_SIMILAR:
                     fuzzy.append((ratio, content_score(target, table), target, table))
-        # 相似度类：全局按（标题相似度, 内容分）从高到低贪心，一张单体表、一张合并表各只用一次。
-        # 顺序换成「逐来源表」会让先处理的泛名表抢走合并表、挤掉内容更贴合的表（实测复现），
-        # 全局排序保证内容分高的优先成交。仍只是建议，不自动确认。
-        used_tables: set[tuple[str, int]] = {
-            (p["source_table_key"], int(p["source_table_ordinal"])) for p in out
-            if p["entity_node_key"] == entity["node_key"]}
-        occupied = {p["consol_section_id"] for p in out if p["entity_node_key"] == entity["node_key"]}
+
+        # 相似度建议全局择优；标题与内容同分不能靠表序猜测。
+        taken = {(p["source_table_key"], p["source_table_ordinal"]) for p in selected}
         for ratio, content, target, table in sorted(fuzzy, key=lambda x: (-x[0], -x[1], x[2]["consol_section_id"])):
-            ref = (table["table_key"], int(table.get("ordinal") or 0))
-            if ref in used_tables or target["consol_section_id"] in occupied:
+            sid = target["consol_section_id"]
+            if _ref(table) in taken or sid in accounted:
                 continue
-            used_tables.add(ref)
-            occupied.add(target["consol_section_id"])
-            if ratio >= _TITLE_PATH:
-                out.append(_preset(entity, target, table, "title_path", min(0.92, 0.9 * ratio + 0.1 * content),
-                                   title_ratio=round(ratio, 3), content_score=content))
-            else:
-                out.append(_preset(entity, target, table, "title_similar", 0.8 * ratio + 0.2 * content,
-                                   title_ratio=round(ratio, 3), content_score=content))
-        # 逐表匹配不遗漏（R3）：没得到任何对应的单体表也产出条目，供前端标「未匹配」，不静默缺席
-        matched = {(p["source_table_key"], int(p["source_table_ordinal"])) for p in out
-                   if p["entity_node_key"] == entity["node_key"]}
+            ties = [t for r, c, target2, t in fuzzy if (r, c, target2["consol_section_id"]) == (ratio, content, sid)
+                    and _ref(t) not in taken]
+            if len(ties) > 1:
+                choose(target, ties, "title_similar", 0.0)
+                continue
+            taken.add(_ref(table))
+            accounted.add(sid)
+            kind = "title_path" if ratio >= _TITLE_PATH else "title_similar"
+            score = min(0.92, 0.9 * ratio + 0.1 * content) if kind == "title_path" else 0.8 * ratio + 0.2 * content
+            selected.append(_preset(entity, target, table, kind, score, title_ratio=round(ratio, 3), content_score=content))
+        out.extend(selected)
         for table in tables:
-            ref = (table["table_key"], int(table.get("ordinal") or 0))
-            if ref in matched:
+            ref = _ref(table)
+            reasons = issues.get(ref, {})
+            if ref in taken and not reasons:
                 continue
-            out.append({
-                "entity_node_key": entity["node_key"],
-                "consol_section_id": "",
-                "source_note_section": table.get("note_section", ""),
-                "source_table_key": table["table_key"],
-                "source_table_ordinal": int(table.get("ordinal") or 0),
-                "source_table_name": table.get("name", ""),
-                "match_type": "unmatched",
-                "confidence": 0.0,
-                "auto": False,
-                "reason": "没有匹配到本科目的合并表，请手工对应或忽略",
-            })
+            reason = "；".join(f"{sid}：{message}" for sid, message in reasons.items())
+            if counts[ref] > 1:
+                reason = "同名同序号的来源跨章节重复，现有映射无法区分" + (f"；{reason}" if reason else "")
+            out.append(_preset(entity, {"consol_section_id": ""}, table, "unmatched", 0.0,
+                               reason=reason or "没有匹配到本科目的合并表，请手工对应或忽略",
+                               candidate_target_ids=list(reasons)))
     return out
 
-
-def _continuation_match(entity: dict[str, Any], target: dict[str, Any], tables: list[dict[str, Any]],
-                        taken: set[tuple[str, int]]) -> list[dict[str, Any]]:
-    """续表合并条目（映射文件 match_type=continuation）：来源表剥续表标记后与任一未取来源表同名即建议。
-
-    只是建议（confidence 0.9 以下、auto=False），确认走人工。
-    """
-    if str(target.get("match_type") or "") != "continuation":
-        return []
-    variant = entity.get("template_variant")
-    static_name = (target.get("standalone_table_name_by_std") or {}).get(variant) or target.get("standalone_table_name")
-    # 续表条目的 standalone_table_name 在映射文件里本身就带「（续：…）」后缀（如 五-5-3），
-    # 剥后缀与不剥都试：先找带后缀的原文，找不到再按剥后缀同名找
-    raw_key = normalize_table_key(static_name or target.get("title"))
-    cont_key = strip_continuation(raw_key)
-    if not cont_key:
-        return []
-    hit = next((t for t in tables
-                if (t["table_key"], int(t.get("ordinal") or 0)) not in taken
-                and t["table_key"] == raw_key), None)
-    if hit is None:
-        hit = next((t for t in tables
-                    if (t["table_key"], int(t.get("ordinal") or 0)) not in taken
-                    and strip_continuation(t["table_key"]) == cont_key), None)
-    if hit is None:
-        return []
-    return [_preset(entity, target, hit, "continuation", 0.9)]
 
 
 def _resolve_target(template_rows: list[dict[str, Any]], target_row_id: Any, canonical_name: Any) -> str | None:
@@ -268,8 +297,13 @@ def expand_row_mappings(
         }
         hit = template_hits.get((row["label"], row["group"], int(row["group_occurrence"]))) \
             or template_hits.get((row["label"], "", -1))
+        hit_action = (hit or {}).get("mapping_action")
+        if hit_action == "float" and row["row_type"] not in ("header", "total", "subtotal"):
+            out.append({**base, "target_row_id": None, "mapping_action": "float", "match_type": "template",
+                        "confidence": 0.97, "auto": True})
+            continue
         resolved = _resolve_target(template_rows, hit.get("target_row_id"), hit.get("target_canonical_name")) \
-            if hit and hit.get("mapping_action") != "ignore" else None
+            if hit and hit_action in ("map", "map_merge") else None
         if hit and hit.get("mapping_action") == "ignore":
             out.append({**base, "target_row_id": None, "mapping_action": "ignore", "match_type": "template",
                         "confidence": 0.97, "auto": True, "ignore_reason": hit.get("ignore_reason") or "模板规则：忽略"})
@@ -331,27 +365,50 @@ def row_presets(
             if isinstance(group, str) else (str(m["source_label"]), "", -1)
         bucket[key] = m
 
+    from app.services.consol_note_mapping_rule_service import _matching_source_indexes
+
+    history = history_by_section or {}
     out: list[dict[str, Any]] = []
     for mapping in table_mappings:
         target = targets.get(mapping["consol_section_id"])
         entity = entities.get(mapping["entity_node_key"])
         if target is None or entity is None or not target.get("template_rows"):
             continue
-        table = next((t for t in _entity_tables(entity) if t["table_key"] == mapping["source_table_key"]
-                      and int(t.get("ordinal") or 0) == int(mapping.get("source_table_ordinal") or 0)), None)
-        if table is None:
+        hits = [t for t in _entity_tables(entity) if _ref(t) == (mapping["source_table_key"],
+                                                               int(mapping.get("source_table_ordinal") or 0))]
+        if len(hits) != 1:
             continue
+        table = hits[0]
         group = {"hash": "", "source_rows": [{
             "label": r["label"], "row_type": r["row_type"], "group": r["group"],
             "group_occurrence": r["group_occurrence"], "occurrence": r["occurrence"],
             **({"_pushed_row_id": r["pushed_row_id"]} if r.get("pushed_row_id") else {}),
         } for r in table["rows"]]}
+        section_history = history.get(target["consol_section_id"], [])
         suggestions = suggest_template_rows(
-            [group], existing_template_rows=target["template_rows"],
-            history_mappings=(history_by_section or {}).get(target["consol_section_id"], []),
+            [group], existing_template_rows=target["template_rows"], history_mappings=section_history,
         )
-        out.extend(expand_row_mappings(
-            entity["node_key"], mapping, table["rows"], suggestions, target["template_rows"],
-            tpl_index.get((target["consol_section_id"], mapping["source_table_key"]), {}),
-        ))
+        template_hits = tpl_index.get((target["consol_section_id"], mapping["source_table_key"]), {})
+        items = expand_row_mappings(entity["node_key"], mapping, table["rows"], suggestions,
+                                    target["template_rows"], template_hits)
+        if mapping.get("match_type") == "confirmed":
+            target_ids = {r["target_row_id"] for r in target["template_rows"]}
+            for rule_item in section_history:
+                if entity["node_key"] not in rule_item.get("confirmed_nodes", ()) \
+                        or rule_item.get("template_version_id") != target.get("template_version_id"):
+                    continue
+                action = rule_item.get("mapping_action")
+                if action not in ("float", "ignore", "map", "map_merge"):
+                    continue
+                target_id = rule_item.get("target_row_id") if action in ("map", "map_merge") else None
+                valid_target = action not in ("map", "map_merge") or target_id in target_ids
+                for i in _matching_source_indexes(rule_item, group["source_rows"]):
+                    if items[i]["match_type"] == "template":
+                        continue
+                    items[i].pop("ignore_reason", None)
+                    items[i].update(mapping_action=action, target_row_id=target_id,
+                                    match_type="history", confidence=1.0 if valid_target else 0.0, auto=valid_target)
+                    if action == "ignore":
+                        items[i]["ignore_reason"] = rule_item.get("ignore_reason") or "历史规则：忽略"
+        out.extend(items)
     return normalize_merge(out)

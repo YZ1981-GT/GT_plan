@@ -15,6 +15,8 @@ export function useWorkbenchFocus(opts: {
   onMoved?: () => void
 }) {
   const paired = ref<Set<string>>(new Set())
+  const filter = ref<{ side: Pane; tables: Set<string> } | null>(null)
+  let revision = 0
 
   function reveal(side: Pane, keys: string[]) {
     const byKey = new Map(opts.nodes[side].value.map((n) => [n.key, n]))
@@ -25,20 +27,33 @@ export function useWorkbenchFocus(opts: {
 
   async function locate(side: Pane, key: string) {
     const other: Pane = side === 'source' ? 'target' : 'source'
-    const ends = counterparts(opts.links.value, key)
-    paired.value = new Set([key, ...ends])
+    const node = opts.nodes[side].value.find((n) => n.key === key)
+    const group = node?.kind === 'heading' || node?.kind === 'subject'
+    const local = group ? opts.nodes[side].value.filter((n) => n.kind === 'table' && n.ancestors.includes(key)).map((n) => n.key) : [key]
+    const otherKeys = new Set(opts.nodes[other].value.map((n) => n.key))
+    const ends = [...new Set(local.flatMap((id) => counterparts(opts.links.value, id)))].filter((id) => otherKeys.has(id))
+    const current = ++revision
+    filter.value = group && ends.length ? { side: other, tables: new Set(ends) } : null
+    paired.value = new Set([key, ...(group ? local.filter((id) => counterparts(opts.links.value, id).some((end) => otherKeys.has(end))) : []), ...ends])
     if (!ends.length) return
+    if (group) {
+      reveal(side, local)
+      opts.expanded[side].value = new Set([...opts.expanded[side].value, key])
+    }
     reveal(other, ends)
     await nextTick()
+    if (current !== revision) return
     const body = opts.bodies[other]()
     const first = body?.querySelector<HTMLElement>(`[data-wb-key="${CSS.escape(ends[0])}"]`)
-    first?.scrollIntoView({ block: 'nearest' })
+    first?.scrollIntoView?.({ block: 'nearest' })
     opts.onMoved?.()
   }
 
   function clear() {
+    revision++
+    filter.value = null
     paired.value = new Set()
   }
 
-  return { paired, locate, clear, reveal }
+  return { paired, filter, locate, clear }
 }
