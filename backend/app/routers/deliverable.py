@@ -717,49 +717,35 @@ async def render_disclosure_notes(
     await _guard_action(db, current_user, project_id, DeliverableAction.export)
     dsvc = DeliverableService(db)
 
-    # 🔴 导出前一致性闸门（US-4）：附注是底稿单项推送的只读下游，导出前比对附注与底稿、列出不一致章节。
-    # 不一致且用户未确认 ⇒ 不落交付件、返回待确认清单（HTTP 200，前端据此弹确认框）。在任何 task 变更之前做。
     from app.models.phase13_schemas import NoteConsistency, NoteConsistencyItem
-    from app.services.deliverable_note_consistency import check_note_consistency
+    from app.services.note_export_confirmation_api import prepare_confirmed_note_export
 
-    consistency = await check_note_consistency(
-        db, project_id, body.year, selected_sections=body.selected_sections,
+    export_snapshot = await prepare_confirmed_note_export(
+        db, project_id=project_id, user_id=current_user.id, year=body.year,
+        entrypoint="deliverable-center-notes", confirmation_token=body.consistency_token,
+        selected_sections=body.selected_sections, include_readiness=True,
+        require_confirmation=False,
     )
-    if not consistency["consistent"] and not body.confirm_inconsistent:
+    consistency = export_snapshot.consistency
+    snapshot = export_snapshot.snapshot
+    if export_snapshot.requires_confirmation:
         return DeliverableExportResponse(
             requires_confirmation=True,
             consistency=NoteConsistency(
                 confirmed=False,
                 never_synced=[NoteConsistencyItem(**i) for i in consistency["never_synced"]],
                 stale=[NoteConsistencyItem(**i) for i in consistency["stale"]],
+                d1_findings=consistency.get("d1_findings", []),
+                confirmation_token=consistency.get("confirmation_token"),
+                snapshot_digest=snapshot.digest,
             ),
         )
 
-    from app.models.core import Project
-    from app.services.note_section_catalog import (
-        normalize_report_scope,
-        normalize_template_type,
-    )
 
-    # 🔴 附注变体必须与 DB 附注生成时的口径一致：DB notes 的 section_code 前缀
-    # （国企版=四、/ 上市版=三、）由 Project.template_type 决定；导出模板 variant 若
-    # 不匹配，则 {{section:code}}/{{table:code:N}} 占位符全部匹配失败 → 原始标记泄漏
-    # 进交付文档（用户所见"乱"）。故以 Project.template_type 为权威源（与附注编辑器
-    # / 附注生成 / 章节编号端点一致），而非 body.template_type（交付件中心默认 "soe"）。
-    # 注：增量刷新已采纳 refresh_rebuild 架构（trio spec），本导出端点保留 NoteWordExporter 路径。
-    proj_row = (
-        await db.execute(
-            sa.select(Project.template_type, Project.report_scope).where(
-                Project.id == project_id,
-                Project.is_deleted == sa.false(),
-            )
-        )
-    ).one_or_none()
-    proj_template_type = proj_row[0] if proj_row else None
-    proj_report_scope = proj_row[1] if proj_row else None
-    effective_template_type = normalize_template_type(
-        proj_template_type or body.template_type
-    )
+    from app.services.note_section_catalog import normalize_report_scope, normalize_template_type
+    proj_template_type = snapshot.project.template_type
+    proj_report_scope = snapshot.project.report_scope
+    effective_template_type = normalize_template_type(proj_template_type or body.template_type)
 
     task, _ = await dsvc.export_or_new_deliverable(
         project_id,
@@ -795,8 +781,9 @@ async def render_disclosure_notes(
         ),
         sections=body.selected_sections,
         mode=export_mode,
-        # 交付导出（Req 18.1/18.3）：公式解析为静态值兜底守卫
         flatten_formulas=True,
+        preloaded_notes=snapshot.notes if normalize_report_scope(proj_report_scope) == "standalone" else None,
+        unit_policy=snapshot.unit_policy,
     )
     file_name = f"disclosure_notes_{body.year}.docx"
     snapshot_refs = await dsvc.capture_snapshot_refs(
@@ -837,9 +824,11 @@ async def render_disclosure_notes(
         ),
         # 一致性闸门结论：本就一致 ⇒ 空清单；用户确认后仍带不一致清单 + confirmed=True（留痕用户知情导出）
         consistency=NoteConsistency(
-            confirmed=body.confirm_inconsistent and not consistency["consistent"],
+            confirmed=bool(body.consistency_token and not consistency["consistent"]),
             never_synced=[NoteConsistencyItem(**i) for i in consistency["never_synced"]],
             stale=[NoteConsistencyItem(**i) for i in consistency["stale"]],
+            d1_findings=consistency.get("d1_findings", []),
+            snapshot_digest=snapshot.digest,
         ),
     )
 

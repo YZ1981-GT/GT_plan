@@ -63,6 +63,7 @@ from app.services.consol_report_values import (
 from app.services.consol_tree_service import iter_nodes
 from app.services.note_table_header_library import ColumnKey, column_keys, load_vocabulary, movement_kind
 from app.services.consol_note_preload import resolve_record
+from app.services.consol_note_retired_cells import clear_retired, retired_cells
 from app.services.consol_note_protection import (
     ProtectionMetadataError,
     protected_cells,
@@ -1248,11 +1249,11 @@ def _apply_to_dict_row(orig: dict, flat: list[str], width: int) -> dict:
 
 def fill_rows(
     headers: Sequence[Any], rows: Sequence[Any], cells: Sequence[dict], manual: set[tuple[int, int]],
-    template_rows: Sequence[Any],
+    template_rows: Sequence[Any], *, retired: Mapping[tuple[int, int], Any] | None = None,
 ) -> tuple[list, dict]:
     """把合并数写进行数据（纯函数，P10）：手工单元格不动；留空的公式不写（保留原值）并列出原因；
     行按项目名定位（``_target_row``），找不到不写。手工标记按已保存数据的实际行号。
-    保持对象/二维数组原形状：若输入行是 dict，填入后还原为 dict。"""
+    保持对象/二维数组原形状：若输入行是 dict，填入后还原为 dict。``retired``：已撤销公式的旧值（见 consol_note_retired_cells）。"""
     width = len(headers)
     is_dict_row = [isinstance(r, dict) for r in rows]
     out = [_row_to_list(r, width) for r in rows]
@@ -1276,6 +1277,7 @@ def fill_rows(
             continue
         out[target][c] = value
         filled.append({**where, "value": value})
+    cleared = clear_retired(out, template_rows, retired, manual, _target_row) if retired else []
     # 还原对象行原始形状
     result_rows: list = []
     for i, flat in enumerate(out):
@@ -1288,6 +1290,7 @@ def fill_rows(
         "kept_manual": kept,
         "kept_manual_count": len(kept),
         "blank": blank,
+        "cleared": cleared,
     }
 
 
@@ -1399,7 +1402,9 @@ async def fill_by_formula(
         protected_set = protected_cells(record, data)
     except ProtectionMetadataError as exc:
         raise NoteFormulaError(str(exc), status=exc.status) from exc
-    new_rows, summary = fill_rows(headers, rows, breakdown["cells"], protected_set, table.get("rows") or [])
+    retired = retired_cells(getattr(record, "last_formula_value", None), breakdown["cells"])
+    new_rows, summary = fill_rows(headers, rows, breakdown["cells"], protected_set, table.get("rows") or [],
+                                  retired=retired)
     data.update({"headers": headers, "rows": new_rows})
     # 写入来源标记：ConsolNoteTab 据此区分「🧮 公式计算」与「📋 明细映射」（后写覆盖先写）
     data["_last_write_source"] = "formula"
