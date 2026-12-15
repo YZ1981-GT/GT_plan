@@ -36,7 +36,7 @@ async def test_swallowed_failure_inside_readiness_does_not_abort_caller_transact
     async with async_session() as db:
         try:
             result = await check_note_consistency(db, PROJECT, 2025)
-            assert set(result) == {"consistent", "never_synced", "stale"}
+            assert set(result) == {"consistent", "never_synced", "stale", "d1_findings"}
             # 🔴 关键：调用方的事务仍可用（不回滚到保存点，这里报 InFailedSqlTransaction）
             assert (await db.execute(sa.text("SELECT 1"))).scalar() == 1
         finally:

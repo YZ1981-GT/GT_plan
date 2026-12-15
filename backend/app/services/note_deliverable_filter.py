@@ -571,14 +571,16 @@ def table_blank_for_delivery(rows: Any, columns: Any = None) -> bool:
         SKIP_ROW_TYPES, is_empty_table, is_total_row, total_row_has_amount,
     )
 
+    candidates = [r for r in (rows if isinstance(rows, list) else [])
+                  if isinstance(r, dict) and str(r.get("row_type") or "") not in SKIP_ROW_TYPES]
+    # 合计行有数（公式推送的合计行兜底）：有业务。先于 is_empty_table 判：列定义没写 format 的列，模块页口径
+    # 当文本列不看合计行的数，交付口径按程序化导出同口径照看（D-5：否则「只有合计行」的表模板模式不出具）
+    if any(is_total_row(r) and total_row_has_amount(r, columns, untyped_counts=True) for r in candidates):
+        return False
     if is_empty_table(rows, columns):
         return True
-    for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict) or str(row.get("row_type") or "") in SKIP_ROW_TYPES:
-            continue
+    for row in candidates:
         if is_total_row(row):
-            if total_row_has_amount(row, columns):
-                return False  # 合计行有数（公式推送的合计行兜底）：有业务
             continue
         values = row.get("values")
         if isinstance(values, list) and not all(_zero_like(v) for v in values):

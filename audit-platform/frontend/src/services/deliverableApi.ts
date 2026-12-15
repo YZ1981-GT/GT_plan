@@ -226,8 +226,10 @@ export async function renderDisclosureNotes(
     year: number
     template_type?: string
     selected_sections?: string[]
-    /** 导出前一致性闸门：不一致时需用户显式确认后置 true 再导出 */
+    /** 导出前一致性闸门：不一致时可知情确认导出 */
     confirm_inconsistent?: boolean
+    /** 确认令牌绑定本次展示的勾稽/附注数据版本与所选章节 */
+    consistency_token?: string | null
   },
 ) {
   return api.post<DeliverableExportResponse>(deliverables.renderDisclosureNotes(projectId), body)
@@ -264,6 +266,25 @@ export interface NoteConsistency {
   never_synced: NoteConsistencyItem[]
   /** 底稿已更新、附注陈旧未重新同步的章节 */
   stale: NoteConsistencyItem[]
+  d1_findings?: D1NoteConsistencyFinding[]
+  confirmation_token?: string | null
+  snapshot_digest?: string | null
+}
+
+/** D1 应收票据主表与计提方法分类表差额/缺数项 */
+export interface D1NoteConsistencyFinding {
+  note_section: string | null
+  period: string
+  main_table: string
+  category_table: string
+  metric: string
+  main_amount: string | null
+  category_amount: string | null
+  difference: string | null
+  status: 'difference' | 'unknown' | string
+  reason?: string | null
+  /** 同期对照组；主表 vs 分类表为空 */
+  comparison?: 'tb_vs_category' | 'd1_1_vs_main' | null
 }
 
 export interface DeliverableExportResponse {
