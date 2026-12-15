@@ -62,6 +62,11 @@
         "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
         "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
         "timestamp": 1797258950341
+      },
+      {
+        "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
+        "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
+        "timestamp": 1797259810308
       }
     ],
     "5. 确认回报：confirm 返回 `agg_report`（每表范围 N 家/平汇 X 行/归并 Y 组，中文），外壳展示；错误码中文提示（MERGE_COLUMN_NOT_FOUND / NODE_NOT_IN_TREE / 0 来源跳过）": [
@@ -69,6 +74,16 @@
         "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
         "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
         "timestamp": 1797255779083
+      },
+      {
+        "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
+        "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
+        "timestamp": 1797259814541
+      },
+      {
+        "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
+        "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
+        "timestamp": 1797260383552
       }
     ],
     "6. 回归与实测：后端 consol_note 全家族 pytest + 前端 workbench vitest + vue-tsc scoped；浏览器实测（127.0.0.1，【测试】公式同步集团 或真库合并项目选一个科目）：混合表平汇→按单位归并→范围改直接下属→确认并汇总回报，控制台 0 error": [
@@ -76,6 +91,16 @@
         "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
         "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
         "timestamp": 1797255779115
+      },
+      {
+        "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
+        "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
+        "timestamp": 1797260386832
+      },
+      {
+        "executionId": "c72b4b60-8598-40eb-9266-35f7489cb744",
+        "chatSessionId": "sess_bf32f888-7f07-420e-8251-9c876a3cc4cb",
+        "timestamp": 1797261964046
       }
     ]
   }

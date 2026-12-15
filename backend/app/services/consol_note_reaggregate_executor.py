@@ -98,6 +98,7 @@ async def execute_consol_note_reaggregate(
                 template_type=template_type,
                 tree=scope.tree,
                 progress=progress,
+                actor=user,
             )
             await db.commit()
     except ReaggregateCancelled as exc:

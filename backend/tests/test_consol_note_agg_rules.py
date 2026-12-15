@@ -3,6 +3,7 @@
 覆盖：classify_table_kind 全固定/全浮动/混合/空来源/别名命中；
 resolve_scope all/direct/picked 并集去重/差额节点不进/picked 超树检测/空树；
 suggest_merge_column 单位列/类型列三变体/空 headers/无命中；
+suggest_merge_columns 两档独立/单档/全无/最靠左/与单档薄封装口径一致（复盘①）；
 merge_group_key 全半角、空格差异归一、空值。
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from app.services.consol_note_agg_rules import (
     merge_group_key,
     resolve_scope,
     suggest_merge_column,
+    suggest_merge_columns,
     unknown_picked_nodes,
 )
 
@@ -196,6 +198,42 @@ def test_suggest_none_cases():
 
 def test_suggest_dict_headers():
     assert suggest_merge_column([{"name": "项目"}, {"name": "单位"}]) == {"header": "单位", "index": 1}
+
+
+# ── suggest_merge_columns（两档，复盘①单一来源） ──
+
+
+def test_suggest_columns_two_slots_independent():
+    """两档相互独立：单位列与类型列同时命中时各自给出（前端分别可选）。"""
+    assert suggest_merge_columns(["项目", "单位名称", "款项性质", "期末余额"]) == {
+        "unit": {"header": "单位名称", "index": 1},
+        "type": {"header": "款项性质", "index": 2},
+    }
+
+
+def test_suggest_columns_single_slot_and_none():
+    """只命中一档时另一档为 None；全无候选 / 空 headers 两档都 None。"""
+    assert suggest_merge_columns(["项目", "单位名称"]) == {
+        "unit": {"header": "单位名称", "index": 1}, "type": None}
+    assert suggest_merge_columns(["项目", "款项性质"]) == {
+        "unit": None, "type": {"header": "款项性质", "index": 1}}
+    assert suggest_merge_columns(["项目", "期末余额"]) == {"unit": None, "type": None}
+    assert suggest_merge_columns([]) == {"unit": None, "type": None}
+    assert suggest_merge_columns(None) == {"unit": None, "type": None}
+
+
+def test_suggest_columns_take_leftmost():
+    """同类多列取最靠左一列（与单档口径一致）。"""
+    assert suggest_merge_columns(["单位甲", "单位乙", "类型"]) == {
+        "unit": {"header": "单位甲", "index": 0}, "type": {"header": "类型", "index": 2}}
+
+
+def test_suggest_column_wrapper_consistent_with_columns():
+    """单档薄封装与两档实现口径一致：单位优先于类型，全无 → None。"""
+    for headers in (["项目", "单位名称", "款项性质"], ["项目", "款项性质"], ["项目", "类型"],
+                    ["项目", "期末余额"], [], None):
+        cols = suggest_merge_columns(headers)
+        assert suggest_merge_column(headers) == (cols["unit"] or cols["type"])
 
 
 # ── merge_group_key ──

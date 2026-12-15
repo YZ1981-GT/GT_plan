@@ -4,6 +4,8 @@
     <div class="gt-wb-agg__body">
       <el-alert type="info" :closable="false" show-icon class="gt-wb-agg__kind"
         :title="`该表档位：${kindLabel}${aggKind === 'fixed' ? '（范围选择对固定行求和生效）' : '（固定行求和 + 浮动行平汇 / 归并）'}`" />
+      <el-alert v-if="aggKindDegraded" type="warning" :closable="false" show-icon data-testid="agg-degraded-alert"
+        title="该表来源行未与章节对上，档位判定可能不准，汇总设置仍可用" />
 
       <!-- ① 汇总范围三选（R4.1 / R7.2） -->
       <div class="gt-wb-agg__section">
@@ -18,6 +20,8 @@
             :props="{ label: 'label', children: 'children' }" :default-checked-keys="initialCheckedKeys"
             default-expand-all data-testid="agg-entity-tree" />
           <p v-else class="gt-wb-agg__note">暂无可勾选的企业节点（工作台载荷里没有企业清单）。</p>
+          <el-alert v-if="invalidPickedKeys.length" type="warning" :closable="false"
+            :title="`已失效的企业节点：${invalidPickedKeys.join('、')}。重新选择后可替换原范围。`" />
           <div class="gt-wb-agg__picked-count" data-testid="agg-picked-count">
             已选 {{ pickedCount }} 个节点{{ pickedNamesText }}
           </div>
@@ -29,8 +33,8 @@
         <div class="gt-wb-agg__section-title">② 浮动行归并方式</div>
         <el-radio-group v-if="aggKind !== 'fixed'" v-model="floatingMode" data-testid="agg-floating-mode">
           <el-radio value="flatten">不平汇（逐行铺开，金额照抄）</el-radio>
-          <el-radio value="by_unit" :disabled="suggestedUnit == null">按单位</el-radio>
-          <el-radio value="by_type" :disabled="suggestedType == null">按类型</el-radio>
+          <el-radio value="by_unit" :disabled="suggestedUnitIndex < 0">按单位</el-radio>
+          <el-radio value="by_type" :disabled="suggestedTypeIndex < 0">按类型</el-radio>
           <el-radio value="by_column" :disabled="noMergeColumn">自定义列</el-radio>
         </el-radio-group>
         <el-radio-group v-else :model-value="'flatten'" disabled data-testid="agg-floating-mode">
@@ -68,29 +72,41 @@
 /**
  * 每张合并表的「汇总设置」弹层（spec consol-note-agg-rules-three-tiers 任务 4 / R7.2）：
  * ① 范围三选（直接下属 / 全级次 / 选择节点 + 企业勾选树，多节点取并集由后端处理）；
- * ② 浮动行归并方式：不平汇（默认）/ 按单位 / 按类型 / 自定义列——「按单位」「按类型」是把
- * merge_column 预选为启发式建议列（与后端 suggest_merge_column 同规则：含「单位」→ 单位列，
- * 含「类型/性质/种类」→ 类型列），自动选中时标「自动识别」（merge_column_auto=true）；
- * 表无可归并列（headers 无候选且用户没选列）⇒ 明示「该表无可归并列，只能平汇」。
+ * ② 浮动行归并方式：不平汇（默认）/ 按单位 / 按类型 / 自定义列。归并列启发式（含「单位」→ 单位列，
+ * 含「类型/性质/种类」→ 类型列）的**单一来源是后端 suggest_merge_columns**——载荷 target 的
+ * ``suggested_merge_columns`` 经 prop 传入（复盘①，组件不再自带 TS 重实现），自动选中时标
+ * 「自动识别」（merge_column_auto=true）；表无可归并列（两档无候选且用户没选列）⇒ 明示
+ * 「该表无可归并列，只能平汇」。
  * 点「应用」emit('apply', WbAggOption)，外壳写回 agg_options[consol_section_id]。
  */
 import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import type { ElTree } from 'element-plus'
 import type { WbAggOption } from '@/services/consolNoteWorkbenchApi'
 
 interface AggEntityNode { node_key: string; label: string; children?: AggEntityNode[] }
+/** 归并列两档建议（后端 consol_note_agg_rules.suggest_merge_columns 载荷值，组件不做启发式） */
+interface SuggestedColumns {
+  unit?: { header: string; index: number } | null
+  type?: { header: string; index: number } | null
+}
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   consolSectionId: string
   title: string
   headers: string[]
   /** 三档档位；缺省 fixed（与后端判定缺省一致） */
   aggKind?: 'fixed' | 'floating' | 'mixed'
+  /** 档位降级（复盘④）：来源行与章节未对上 ⇒ 弹层顶部补中文告警，设置仍可用 */
+  aggKindDegraded?: boolean
+  /** 归并列两档建议（载荷 target.suggested_merge_columns；缺省 = 无候选只能平汇） */
+  suggestedColumns?: SuggestedColumns | null
   /** 已存选项（打开时的初值） */
   initial?: WbAggOption
   /** 企业树数据（外壳从工作台载荷 entities 归并；picked 勾选树用） */
   entities?: AggEntityNode[]
-}>()
+  treeReady?: boolean
+}>(), { treeReady: true })
 const emit = defineEmits<{ (e: 'close'): void; (e: 'apply', option: WbAggOption): void }>()
 
 type ScopeKind = 'direct' | 'all' | 'picked'
@@ -106,10 +122,13 @@ const initialCheckedKeys = ref<string[]>((props.initial?.scope?.node_keys || [])
 const treeRef = ref<InstanceType<typeof ElTree> | null>(null)
 
 const entityNodes = computed(() => props.entities || [])
-const entityName = (key: string) => {
-  const found = entityNodes.value.find((n) => n.node_key === key)
-  return found?.label || key
+function entityLabels(nodes: AggEntityNode[]): Array<[string, string]> {
+  return nodes.flatMap((n) => [[n.node_key, n.label] as [string, string], ...entityLabels(n.children || [])])
 }
+const labels = computed(() => new Map(entityLabels(entityNodes.value)))
+const invalidPickedKeys = computed(() => props.treeReady === false ? []
+  : initialCheckedKeys.value.filter((key) => !labels.value.has(key)))
+const entityName = (key: string) => labels.value.get(key) || key
 const pickedCount = computed(() =>
   scopeKind.value === 'picked' && treeRef.value
     ? (treeRef.value.getCheckedKeys(false) as string[]).length
@@ -121,55 +140,70 @@ const pickedNamesText = computed(() => {
 })
 
 // ── 归并方式 ──────────────────────────────────────────────────────────
-const suggestedUnit = computed(() =>
-  headers.value.findIndex((h) => String(h || '').includes('单位')))
-const suggestedType = computed(() =>
-  headers.value.findIndex((h) => /类型|性质|种类/.test(String(h || ''))))
+// 启发式单一来源 = 后端 suggest_merge_columns（复盘①）：组件只消费载荷值，不再自带 TS 正则。
+const suggestedUnitIndex = computed(() => props.suggestedColumns?.unit?.index ?? -1)
+const suggestedTypeIndex = computed(() => props.suggestedColumns?.type?.index ?? -1)
 const suggestedUnitHeader = computed(() =>
-  suggestedUnit.value >= 0 ? `「${headers.value[suggestedUnit.value]}」` : '')
+  suggestedUnitIndex.value >= 0 ? `「${props.suggestedColumns?.unit?.header || ''}」` : '')
 const suggestedTypeHeader = computed(() =>
-  suggestedType.value >= 0 ? `「${headers.value[suggestedType.value]}」` : '')
+  suggestedTypeIndex.value >= 0 ? `「${props.suggestedColumns?.type?.header || ''}」` : '')
 
-/** 初始档位判定：已存选项的 merge_column 落在单位 / 类型启发式列上时分别回到「按单位」「按类型」。 */
+const storedColumn = props.initial?.merge_column
+const matchingColumns = headers.value.flatMap((header, i) => header.trim() === storedColumn?.header?.trim() ? [i] : [])
+const storedIndex = storedColumn?.header?.trim() ? (matchingColumns.length === 1 ? matchingColumns[0] : null)
+  : storedColumn?.index != null && storedColumn.index >= 0 && storedColumn.index < headers.value.length ? storedColumn.index : null
+
 function initialMode(): FloatingMode {
-  if (props.initial?.floating_mode !== 'by_column' || props.initial?.merge_column == null) return 'flatten'
-  const idx = Number(props.initial.merge_column.index)
-  if (idx === suggestedUnit.value && suggestedUnit.value >= 0) return 'by_unit'
-  if (idx === suggestedType.value && suggestedType.value >= 0) return 'by_type'
+  if (props.initial?.floating_mode !== 'by_column') return 'flatten'
+  if (props.initial.merge_column_auto && storedIndex !== null) {
+    if (storedIndex === suggestedUnitIndex.value) return 'by_unit'
+    if (storedIndex === suggestedTypeIndex.value) return 'by_type'
+  }
   return 'by_column'
 }
 const floatingMode = ref<FloatingMode>(initialMode())
-const mergeIndex = ref<number | null>(
-  floatingMode.value === 'by_column' && props.initial?.merge_column != null
-    ? Number(props.initial.merge_column.index)
-    : null)
+const mergeIndex = ref<number | null>(storedIndex)
 
-/** 表无可归并列（无启发式候选且用户没选过列）⇒ 只能平汇（R3.4 明示）。 */
+/** 表无可归并列（无建议候选且用户没选过列）⇒ 只能平汇（R3.4 明示）。 */
 const noMergeColumn = computed(() =>
-  suggestedUnit.value < 0 && suggestedType.value < 0 && mergeIndex.value == null)
+  suggestedUnitIndex.value < 0 && suggestedTypeIndex.value < 0 && mergeIndex.value == null)
 
 /** 当前自定义列是否仍是启发式自动候选（用户改选非候选列后不再标「自动识别」）。 */
 function isAutoColumn(index: number | null): boolean {
-  return index != null && (index === suggestedUnit.value || index === suggestedType.value)
+  return index != null && (index === suggestedUnitIndex.value || index === suggestedTypeIndex.value)
 }
 
 function onOk() {
+  if (scopeKind.value === 'picked' && props.treeReady === false) {
+    ElMessage.warning('暂无法核对企业树，请重新打开工作台')
+    return
+  }
   const option: WbAggOption = {
     scope: scopeKind.value === 'picked'
       ? { kind: 'picked', node_keys: pickedKeys() }
       : { kind: scopeKind.value },
   }
-  const mode = aggKind.value === 'fixed' ? 'flatten' : floatingMode.value
-  if (mode === 'by_unit' && suggestedUnit.value >= 0) {
+  const mode = aggKind === 'fixed' ? 'flatten' : floatingMode.value
+  if (mode === 'by_unit' && suggestedUnitIndex.value >= 0) {
     option.floating_mode = 'by_column'
-    option.merge_column = { header: String(headers.value[suggestedUnit.value] ?? ''), index: suggestedUnit.value }
+    option.merge_column = {
+      header: props.suggestedColumns?.unit?.header ?? String(headers.value[suggestedUnitIndex.value] ?? ''),
+      index: suggestedUnitIndex.value,
+    }
     option.merge_column_auto = true
-  } else if (mode === 'by_type' && suggestedType.value >= 0) {
+  } else if (mode === 'by_type' && suggestedTypeIndex.value >= 0) {
     option.floating_mode = 'by_column'
-    option.merge_column = { header: String(headers.value[suggestedType.value] ?? ''), index: suggestedType.value }
+    option.merge_column = {
+      header: props.suggestedColumns?.type?.header ?? String(headers.value[suggestedTypeIndex.value] ?? ''),
+      index: suggestedTypeIndex.value,
+    }
     option.merge_column_auto = true
   } else if (mode === 'by_column') {
-    const idx = mergeIndex.value ?? 0
+    const idx = mergeIndex.value
+    if (idx == null || idx < 0 || idx >= headers.value.length) {
+      ElMessage.warning('请重新选择归并列')
+      return
+    }
     option.floating_mode = 'by_column'
     option.merge_column = { header: String(headers.value[idx] ?? ''), index: idx }
     option.merge_column_auto = isAutoColumn(idx)
@@ -180,8 +214,9 @@ function onOk() {
 }
 
 function pickedKeys(): string[] {
-  const fromTree = treeRef.value ? (treeRef.value.getCheckedKeys(false) as string[]) : []
-  return [...new Set([...fromTree, ...initialCheckedKeys.value])]
+  // 以当前树勾选为准（含 initial 回显）；不能再并 initialCheckedKeys，否则用户取消勾选的节点会复活
+  if (treeRef.value) return treeRef.value.getCheckedKeys(false) as string[]
+  return [...initialCheckedKeys.value]
 }
 </script>
 

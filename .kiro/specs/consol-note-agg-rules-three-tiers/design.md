@@ -26,7 +26,8 @@ build_note_rows                 # 不改：仍以模板行为骨架；浮动行�
 ## 2. 数据形状：`agg_options`（表粒度）
 
 ```jsonc
-// 挂在 WbDraftPayload.agg_options（草稿）→ 确认后落 ConsolNoteMappingRule.agg_options（新 JSONB 键，非新列）
+// 挂在 WbDraftPayload.agg_options（草稿）→ 确认后落 ConsolNoteMappingRule.agg_options
+// （实施中修正：mappings 是 list 列放不下同级键 ⇒ 独立可空 JSONB 列 + 迁移 V288，见 D8）
 {
   "五-1-1": {                          // consol_section_id
     "scope": {"kind": "direct|all|picked", "node_keys": ["..."]},   // picked 时非空
@@ -92,7 +93,9 @@ build_note_rows                 # 不改：仍以模板行为骨架；浮动行�
 - 每表「汇总设置」弹层（新组件 `WorkbenchAggSettings.vue`）：
   - 范围单选：直接下属 / 全级次 / 选择节点（选择节点展开企业勾选树，数据 = 现有企业树接口）；
   - 浮动行归并：不平汇（默认）/ 按单位 / 按类型 / 自定义列（下拉 = 该表 headers，候选由后端启发式预选并标注「自动识别」）；
-- 「确认并汇总」回报每条口径中文摘要（现有 confirm 返回加 `agg_report`）；
+- 「确认并汇总」回报每张表一条中文口径摘要（实施中落点修正：`agg_report` 落在 confirm 返回的
+  `applied[]` 逐表条目上——每表一条 `{section_id, title, status, agg_report, applied_entity_count}`，
+  失败条目带中文 `code` + `message`；不再是 confirm 返回顶层单一 `agg_report`）；
 - `WbDraftPayload` 加 `agg_options`，草稿保存/CAS/导入导出口径不变（导入导出暂不带 agg_options——模板模板化的载体是任务 6 的规则模板，本期只在草稿与规则里存，导出列不扩，避免动 Excel 契约）。
 
 ## 7. 错误与防御
@@ -114,5 +117,12 @@ build_note_rows                 # 不改：仍以模板行为骨架；浮动行�
 | D5 | 另立 spec，不改 generate-target | 用户 12-15 |
 | D6 | 合计行重算不采信来源合计 | 设计默认（可改） |
 | D7 | 归并结果行除组值与金额列外其余列留空 | 设计默认（可改） |
-| D8 | agg_options 存草稿 payload + 规则 JSONB 键，不加列不加表 | 设计默认 |
+| D8 | ~~agg_options 存草稿 payload + 规则 JSONB 键，不加列不加表~~ **实施中修正：mappings 是 list 列放不下同级键 ⇒ `ConsolNoteMappingRule` 独立可空 JSONB 列 `agg_options` + 迁移 V288（草稿侧仍是 payload 键，不变）** | 设计默认 → 实施修正 |
 | D9 | 导出/导入不带 agg_options（不动 Excel 契约） | 设计默认（可改） |
+
+## 9. 复盘补齐实施增量（2026-12-15，任务 7~10 已实施，本节为设计增量、非改历史）
+
+- **归并列建议单一来源（复盘①）**：`load_workbench` 每表 target 带 `suggested_merge_columns = {unit, type}`（`suggest_merge_columns` 两档独立启发式，同类取最靠左）；前端 `WorkbenchAggSettings.vue` 删除 TS 重实现、只消费载荷值（含「后端改规则前端自动跟随」接线断言），无值降级为「只能平汇」。
+- **溯源消费（复盘②）**：`agg_summary` 增 `groups`（by_column 每组 `{label, rows, entity_count, entities[]}`）/ `entity_row_counts`（flatten 每企业行数），`agg_report_line` 明细段按 8 条截断「…等 N 条」；`_agg_provenance` 不再只写不读。**已知局限：行级下钻 UI（点组看由哪几行的哪些列加出）未做**，明细只到确认回报文本。
+- **merge_column 校验口径反转（复盘③）**：`resolve_merge_column` 成唯一判据——header 文本为主权威（归一化比对、重名取首个、匹中返回**文本所在列下标**），index 仅辅助（header 缺失/空文本时回退 `0<=index<len(headers)`；空 headers 无法核对按 index 兜底）。文本对不上 ⇒ 422 `MERGE_COLUMN_NOT_FOUND`，不再「列宽够就行」。
+- **档位降级告警（复盘④）**：`_agg_kinds` 判据——全局来源行并集非空但本章节键匹配 0 行、或判定抛异常 ⇒ target 带 `agg_kind_degraded: true`（档位仍保守缺省 fixed，页面照常用）；全局并集为空 = 本来就没来源数据，不算降级。外壳徽标显示「固定（来源未对上）」。

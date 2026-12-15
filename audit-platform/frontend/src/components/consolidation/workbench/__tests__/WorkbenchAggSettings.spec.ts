@@ -1,10 +1,14 @@
 /**
  * 「汇总设置」弹层与档位徽标测试（spec consol-note-agg-rules-three-tiers 任务 4 / R7.1、R7.2）。
  * 覆盖：范围三选 + 勾选企业 → apply 的 agg_option 形状（picked 且 node_keys 含勾选项）；
- * 按单位 / 按类型 = 归并列预选启发式候选列 + merge_column_auto 标注；自定义列下拉；
+ * 按单位 / 按类型 = 归并列预选建议列 + merge_column_auto 标注；自定义列下拉；
  * 无可归并列时「只能平汇」明示；固定表归并禁用；目标表节点 aggKind 透传（徽标数据源）。
+ * 复盘①（任务 7）：启发式单一来源 = 后端 suggest_merge_columns 载荷值 ⇒ 组件不再自带 TS 正则，
+ * 「接线断言」组证明禁用态 / 自动识别完全由 suggestedColumns prop 驱动（后端改规则前端自动跟随）。
  * el-dialog teleport 到 body ⇒ 断言与元素查询一律走 document.body（同外壳 spec 口径）。
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -17,9 +21,14 @@ const ENTITIES = [
   { node_key: 'B:subsidiary', label: '乙公司' },
 ]
 
+type Suggested = { unit?: { header: string; index: number } | null
+  type?: { header: string; index: number } | null } | null
+
 function mountAgg(props: {
   headers?: string[]
   aggKind?: 'fixed' | 'floating' | 'mixed'
+  aggKindDegraded?: boolean
+  suggestedColumns?: Suggested
   initial?: WbAggOption
   entities?: typeof ENTITIES
 } = {}) {
@@ -28,6 +37,8 @@ function mountAgg(props: {
       consolSectionId: '五-1-1', title: '货币资金',
       headers: props.headers ?? ['项目名称', '单位名称', '期末余额'],
       aggKind: props.aggKind ?? 'mixed',
+      aggKindDegraded: props.aggKindDegraded,
+      suggestedColumns: props.suggestedColumns,
       initial: props.initial,
       entities: props.entities ?? ENTITIES,
     },
@@ -116,19 +127,36 @@ describe('WorkbenchAggSettings 挂载渲染', () => {
     expect(bodyText(w)).toContain('该表档位：混合')
   })
 
-  it('表无可归并列：明示「只能平汇」，按单位/按类型/自定义列禁用', async () => {
-    const w = await m({ headers: ['项目名称', '金额'] })
+  it('档位降级（复盘④）：aggKindDegraded=true 时补中文告警，设置仍可操作', async () => {
+    const w = await m({ aggKind: 'fixed', aggKindDegraded: true })
+    expect(query(w, 'agg-degraded-alert').textContent || '')
+      .toContain('该表来源行未与章节对上，档位判定可能不准，汇总设置仍可用')
+    // 告警不阻断设置：范围单选可用、应用照常 emit
+    const opt = await applyOf(w)
+    expect(opt.scope).toEqual({ kind: 'all' })
+  })
+
+  it('档位未降级：不出现降级告警', async () => {
+    const w = await m({ aggKind: 'mixed', aggKindDegraded: false })
+    expect(bodyOf(w).querySelector('[data-testid="agg-degraded-alert"]')).toBeFalsy()
+  })
+
+  it('表无可归并列：明示「只能平汇」，自定义列禁用（按单位/按类型项不存在）', async () => {
+    const w = await m({
+      headers: ['项目名称', '金额'],
+      suggestedColumns: { unit: null, type: null },
+    })
     expect(query(w, 'agg-no-merge-column').textContent || '').toContain('该表无可归并列，只能平汇')
     const items = [...query(w, 'agg-floating-mode').querySelectorAll('.el-radio')].map((l) => ({
       text: (l.textContent || '').trim(), cls: l.className || '',
     }))
-    for (const label of ['按单位', '按类型', '自定义列']) {
-      // 「按类型」含「按单位」文本？不含——但按「按」前缀匹配会串；用 startsWith 精确前缀
-      const it = items.find((i) => i.text.startsWith(label))
-      expect(it, `未找到选项「${label}」；现有=${items.map((i) => i.text).join('|')}`).toBeTruthy()
-      expect(it!.cls.includes('is-disabled'), `「${label}」未禁用`).toBe(true)
-    }
-    expect(items.find((i) => i.text.startsWith('不平汇'))!.cls).not.toContain('is-disabled')
+    // 无启发式候选时「按单位」「按类型」radio 直接隐藏（disabled 分支不渲染选项本身），
+    // 「自定义列」保留但禁用（仍可回显已存自定义列设置）
+    const custom = items.find((i) => i.text.startsWith('自定义列'))
+    expect(custom, `未找到「自定义列」；现有=${items.map((i) => i.text).join('|')}`).toBeTruthy()
+    expect(custom!.cls.includes('is-disabled')).toBe(true)
+    const flatten = items.find((i) => i.text.startsWith('不平汇'))
+    expect(flatten!.cls).not.toContain('is-disabled')
   })
 })
 
@@ -156,7 +184,7 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
   })
 
   it('按单位：归并列预选启发式「单位名称」列，merge_column_auto=true', async () => {
-    const w = await m()
+    const w = await m({ suggestedColumns: { unit: { header: '单位名称', index: 1 }, type: null } })
     await pickIn(w, 'agg-floating-mode', '按单位')
     expect(query(w, 'agg-merge-auto-note').textContent || '').toContain('自动识别')
     const opt = await applyOf(w)
@@ -166,7 +194,10 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
   })
 
   it('按类型：headers 含「性质」列时预选该列', async () => {
-    const w = await m({ headers: ['项目名称', '款项性质', '金额'] })
+    const w = await m({
+      headers: ['项目名称', '款项性质', '金额'],
+      suggestedColumns: { unit: null, type: { header: '款项性质', index: 1 } },
+    })
     await pickIn(w, 'agg-floating-mode', '按类型')
     const opt = await applyOf(w)
     expect(opt.floating_mode).toBe('by_column')
@@ -175,7 +206,7 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
   })
 
   it('自定义列：下拉选非候选列 ⇒ merge_column 带该列、auto=false、无「自动识别」标注', async () => {
-    const w = await m()
+    const w = await m({ suggestedColumns: { unit: { header: '单位名称', index: 1 }, type: null } })
     await pickIn(w, 'agg-floating-mode', '自定义列')
     await nextTick()
     const select = w.findComponent({ name: 'ElSelect' })
@@ -189,7 +220,7 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
   })
 
   it('自定义列：选中启发式候选列 ⇒ 标「自动识别」且 auto=true', async () => {
-    const w = await m()
+    const w = await m({ suggestedColumns: { unit: { header: '单位名称', index: 1 }, type: null } })
     await pickIn(w, 'agg-floating-mode', '自定义列')
     await nextTick()
     const select = w.findComponent({ name: 'ElSelect' })
@@ -203,6 +234,7 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
 
   it('initial 回显：picked 范围 + 按单位归并 ⇒ 勾选树展开、初值已勾、apply 原样带回', async () => {
     const w = await m({
+      suggestedColumns: { unit: { header: '单位名称', index: 1 }, type: null },
       initial: {
         scope: { kind: 'picked', node_keys: ['A:subsidiary'] },
         floating_mode: 'by_column',
@@ -219,6 +251,22 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
     expect(opt.merge_column_auto).toBe(true)
   })
 
+  it('取消 initial 已勾节点后应用 ⇒ 该节点不复活（勾选树是唯一真源）', async () => {
+    const w = await m({
+      initial: {
+        scope: { kind: 'picked', node_keys: ['A:subsidiary', 'B:subsidiary'] },
+        floating_mode: 'flatten',
+      },
+    })
+    await pickIn(w, 'agg-scope-kind', '选择节点')
+    const treeComp = w.findComponent({ name: 'ElTree' })
+    // 用户取消甲公司，只留乙公司
+    ;(treeComp.vm as any).setCheckedKeys(['B:subsidiary'])
+    await nextTick()
+    const opt = await applyOf(w)
+    expect(opt.scope).toEqual({ kind: 'picked', node_keys: ['B:subsidiary'] })
+  })
+
   it('固定表应用时归并强制 flatten（范围仍可设）', async () => {
     const w = await m({ aggKind: 'fixed' })
     await pickIn(w, 'agg-scope-kind', '直接下属')
@@ -226,6 +274,51 @@ describe('WorkbenchAggSettings 交互与 emit 形状', () => {
     expect(opt.scope).toEqual({ kind: 'direct' })
     expect(opt.floating_mode).toBe('flatten')
     expect(opt.merge_column).toBeUndefined()
+  })
+})
+
+describe('接线断言：归并列启发式单一来源 = 后端载荷（复盘①）', () => {
+  const COMPONENT_PATH = resolve(__dirname, '..', 'WorkbenchAggSettings.vue')
+
+  it('组件源码不含 TS 启发式实现（findIndex 单位/类型关键词），只有载荷 prop 消费', () => {
+    const src = readFileSync(COMPONENT_PATH, 'utf-8').replace(/\/\/.*$/gm, '')
+    expect(src).not.toContain('/类型|性质|种类/')
+    expect(src).not.toMatch(/includes\('单位'\)/)
+    expect(src).not.toMatch(/findIndex\(/)
+    expect(src).toContain('suggestedColumns')
+  })
+
+  it('禁用态与「只能平汇」完全由 suggestedColumns 载荷驱动：headers 含关键词但载荷无候选 ⇒ 按单位/按类型禁用', async () => {
+    // headers 里明明有「单位名称」「款项性质」，但后端载荷两档 None ⇒ 组件不再自作主张
+    const w = await m({
+      headers: ['项目名称', '单位名称', '款项性质', '期末余额'],
+      suggestedColumns: { unit: null, type: null },
+    })
+    expect(query(w, 'agg-no-merge-column')).toBeTruthy()
+    const radios = [...query(w, 'agg-floating-mode').querySelectorAll('.el-radio')]
+    const byUnit = radios.find((r) => (r.textContent || '').includes('按单位'))
+    const byType = radios.find((r) => (r.textContent || '').includes('按类型'))
+    expect(byUnit && byUnit.className.includes('is-disabled')).toBe(true)
+    expect(byType && byType.className.includes('is-disabled')).toBe(true)
+  })
+
+  it('headers 无关键词但载荷给出候选 ⇒ 按单位/按类型可用（后端改规则前端自动跟随）', async () => {
+    const w = await m({
+      headers: ['项目', '备注A', '备注B'],
+      suggestedColumns: { unit: { header: '备注A', index: 1 }, type: null },
+    })
+    expect(bodyOf(w).querySelector('[data-testid="agg-no-merge-column"]')).toBeFalsy()
+    await pickIn(w, 'agg-floating-mode', '按单位')
+    const opt = await applyOf(w)
+    expect(opt.merge_column).toEqual({ header: '备注A', index: 1 })
+    expect(opt.merge_column_auto).toBe(true)
+  })
+
+  it('缺省 suggestedColumns（老载荷无该键）⇒ 按无候选降级，不炸', async () => {
+    const w = await m({ suggestedColumns: undefined })
+    expect(query(w, 'agg-no-merge-column')).toBeTruthy()
+    const opt = await applyOf(w)
+    expect(opt.floating_mode).toBe('flatten')
   })
 })
 
