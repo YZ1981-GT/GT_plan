@@ -30,7 +30,7 @@ from types import SimpleNamespace
 from typing import Any, Protocol
 
 from app.services.formula_hub.formula_subjects import META_SUBJECTS, SUBJECTS, SubjectSpec, meta_path, resolve
-from app.services.formula_hub.formula_values import attach_check, attach_values, single_value_key
+from app.services.formula_hub.formula_values import attach_check, attach_hint, attach_values, single_value_key
 
 __all__ = [
     "META_SUBJECTS", "ExpandPlugin", "Instance", "Ops", "Snapshot", "append_note", "build_entries", "build_for_wp",
@@ -53,6 +53,8 @@ class Instance:
     description: str | None = None
     #: False ⇒ 不挂值（未识别种类）
     has_value: bool = True
+    #: 「计算值」列的说明 ``{text, title, warn}``（不挂值的实例说明为什么、去哪改）；None = 不带
+    hint: Mapping[str, Any] | None = None
 
 
 #: 说明结尾的标识符括号组，与前端 ``formulaSurfacedRowView.splitDescription`` 同规则：最后一组全角括号（内不再含括号），
@@ -213,7 +215,7 @@ def stable_id(code: str, sheet: str, meta_id: str, instance_key: str | None = No
 
 def _entry(spec: SubjectSpec, meta: Mapping[str, Any], sheet: str, sheet_codes_of: Callable[[str], list[str]], *,
            instance_key: str | None = None, suffix: str | None = None,
-           description: str | None = None) -> dict[str, Any]:
+           description: str | None = None, hint: Mapping[str, Any] | None = None) -> dict[str, Any]:
     target = _placement(spec, sheet)
     out: dict[str, Any] = {
         "id": stable_id(spec.code, sheet, meta["id"], instance_key), "readonly": True,
@@ -228,6 +230,8 @@ def _entry(spec: SubjectSpec, meta: Mapping[str, Any], sheet: str, sheet_codes_o
         out["instance_key"] = instance_key
     if meta.get("template_ref"):
         out["template_ref"] = meta["template_ref"]
+    if hint:
+        out["value_hint"] = dict(hint)
     return out
 
 
@@ -247,7 +251,8 @@ def _expand_one(spec: SubjectSpec, plugins: Mapping[str, ExpandPlugin], meta: Ma
     plugin = plugins.get(expand)
     if plugin is None:
         raise ValueError(f"未知的展开方式 expand={expand!r}")
-    return [(_entry(spec, meta, sheet, sheet_codes_of, instance_key=i.key, suffix=i.suffix, description=i.description),
+    return [(_entry(spec, meta, sheet, sheet_codes_of, instance_key=i.key, suffix=i.suffix, description=i.description,
+                    hint=i.hint),
              single_value_key(code, meta["id"], snap.wp_id, i.key) if i.has_value else None)
             for i in plugin.instances(meta, sheet, snap)]
 
@@ -298,6 +303,7 @@ def build_entries(spec: SubjectSpec, meta_entries: Iterable[Mapping[str, Any]], 
             attach_values(entry, spec.code, meta["id"], snap.wp_id, entry.get("instance_key"), snap.values,
                           name=meta["name"])
             attach_check(entry, spec.code, meta["id"], snap.checks, snap.checks_at)
+            attach_hint(entry, spec.code, meta["id"], snap.wp_id, entry.get("instance_key"))
         out.append(entry)
     return out
 

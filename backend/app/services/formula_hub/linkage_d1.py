@@ -7,6 +7,8 @@
   是录入格，平台改为推导，结果仍落 ``D1-bd-notetype-rows`` 供 OO 静态区读取）；
 * 关联值物化进审定表行数组 ``D1-adj-rows``（``stored`` + ``derivedSnapshot``），按逐格四态
   判断是否被人工覆盖：未覆盖的格（S1 / S3）跟随明细，覆盖的格（S2 / S4）只推快照、不改值。
+  例外（D-3，2026-12-15 用户拍板）：有明细的种类（:func:`detail_slugs`）未审数两格一律跟随明细，原人工值记进
+  行上的 ``replacedManual`` 保留可查，关联结果 ``notices`` 提示一次；人工只能改审计调整 / 重分类调整两列。
 
 但这段同步（``syncD1DerivedIntoRows``）只在浏览器打开 D1-1 时运行；不打开页面，库里的审定表
 不跟明细表走。本模块逐函数移植这段同步，由中枢「底稿表间关联」步骤与 D1 保存事件在后端执行。
@@ -47,8 +49,12 @@ FIXED_CATEGORIES: tuple[dict[str, Any], ...] = (
     {"slug": "commercial", "label": "商业承兑汇票", "isFixed": True, "rowId": "fixed-commercial"},
 )
 TOLERANCE = 0.005
+#: 未审数两格（D-3）：有明细的票据种类一律跟随明细（原值 ← D1-2、坏账 ← D1-4），不接受人工覆盖；人工只能改调整两列
+UNADJ_FIELDS: frozenset[str] = frozenset({"prior-unadj", "current-unadj"})
+#: 行对象里被「跟随明细」替换掉的人工未审数 ``{字段: 旧值}``（调整前旧值，保留可查；前端同名键）
+REPLACED_KEY = "replacedManual"
 _MISSING = object()
-_STRUCT_KEYS = frozenset({"rowId", "label", "source", "accountCode", "derivedSnapshot"})
+_STRUCT_KEYS = frozenset({"rowId", "label", "source", "accountCode", "derivedSnapshot", REPLACED_KEY})
 _WS = re.compile(r"[\s\u3000]+")
 
 Responses = Mapping[str, Mapping[str, Any]]
@@ -168,8 +174,19 @@ def deserialize_rows(raw: Any) -> list[dict[str, Any]]:
         snap = rec.get("derivedSnapshot")
         if isinstance(snap, dict):
             row["derivedSnapshot"] = {k: _num_or_none(v) for k, v in snap.items()}
+        replaced = _replaced_of(rec)
+        if replaced:
+            row[REPLACED_KEY] = replaced
         out.append(row)
     return out
+
+
+def _replaced_of(rec: Mapping[str, Any]) -> dict[str, float]:
+    """``replacedManual``：只取有限数字（坏值丢弃，与 derivedSnapshot 同口径）。"""
+    raw = rec.get(REPLACED_KEY)
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): n for k, v in raw.items() if (n := _num_or_none(v)) is not None}
 
 
 def read_adj_rows(responses: Responses) -> list[dict[str, Any]]:
@@ -339,9 +356,8 @@ def _sum_list(items: list[dict[str, float]]) -> dict[str, float]:
     return out
 
 
-def derive_note_type_rows(responses: Responses) -> dict[str, Any]:
-    """``deriveD1NoteTypeRows``：``{"rows", "unclassified": {count, amounts, labels}, "has_detail"}``。"""
-    categories = read_categories(responses)
+def _classify_bad_debt_rows(responses: Responses, categories: list[dict[str, Any]]):
+    """``classifyD1BadDebtRows``：D1-4 非零明细行按票据种类归组 ⇒ ``(by_slug, unclassified, labels, has_detail)``。"""
     with_balance = categories_with_balance(responses)
     by_slug: dict[str, list[dict[str, float]]] = {}
     unclassified: list[dict[str, float]] = []
@@ -359,6 +375,13 @@ def derive_note_type_rows(responses: Responses) -> dict[str, Any]:
                 labels.append(_js_str(_get(raw, "label")).strip() or "未命名行")
                 continue
             by_slug.setdefault(cat["slug"], []).append(amounts)
+    return by_slug, unclassified, labels, has_detail
+
+
+def derive_note_type_rows(responses: Responses) -> dict[str, Any]:
+    """``deriveD1NoteTypeRows``：``{"rows", "unclassified": {count, amounts, labels}, "has_detail"}``。"""
+    categories = read_categories(responses)
+    by_slug, unclassified, labels, has_detail = _classify_bad_debt_rows(responses, categories)
     rows = []
     for c in categories:
         if not (c["isFixed"] or c["slug"] in by_slug):
@@ -388,6 +411,30 @@ def read_bad_debt_by_note_type(responses: Responses) -> dict[str, dict[str, floa
         if slug:
             out[slug] = _with_audited({f: row[f] for f in _NOTETYPE_FIELDS})
     return out
+
+
+def detail_slugs(responses: Responses) -> dict[str, set[str]]:
+    """``readD1DetailSlugs``：有明细的票据种类（D-3，审定表未审数跟随明细、不可人工覆盖）。
+
+    * 原值：:func:`gross_detail_slugs`（D1-2 该种类有任一行录入了非零金额；只有全 0 骨架行不算）；
+    * 坏账：D1-4 有归入该种类的非零明细行。D1-4 有别的种类明细时固定两类也会出全 0 小计，但该种类本身
+      没有明细行 ⇒ 不算（审定表该种类坏账仍可人工录入）。
+    """
+    by_slug, *_rest = _classify_bad_debt_rows(responses, read_categories(responses))
+    return {"gross": gross_detail_slugs(responses), "bd": set(by_slug)}
+
+
+def gross_detail_slugs(responses: Responses) -> set[str]:
+    """D1-2 有非零录入金额的票据种类（任一行非零即算）。全 0 行不算：页面一改 D1-2 就把三个固定行（含全 0 骨架）
+    整表落库、新增行也先落一条全 0 行，按「有行」算会把只填审定表的人工未审数改成 0。"""
+    slugs = ((category_slug(_js_str(_get(raw, "rowId")), _js_str(_get(raw, "category"))), raw)
+             for raw in _json_array(responses, CAT_ROWS_KEY))
+    return {slug for slug, raw in slugs if slug and _has_category_amount(raw)}
+
+
+def follows_detail(section: str, slug: str, field: str, slugs: Mapping[str, set[str]]) -> bool:
+    """``d1AdjCellFollowsDetail``：该格是否跟随明细（未审数两格 ∧ 该种类有明细）。"""
+    return field in UNADJ_FIELDS and slug in slugs.get(section, ())
 
 
 def read_field_with_fallback(row: Mapping[str, Any] | None, responses: Responses, field: str, *,
@@ -458,6 +505,9 @@ def serialize_rows(rows: list[dict[str, Any]], responses: Responses) -> str:
             item["derivedSnapshot"] = {
                 k: (None if _num_or_none(v) is None else js_json_number(_num_or_none(v))) for k, v in snap.items()
             }
+        replaced = _replaced_of(r)
+        if replaced:  # 任何来源的行都带（旧人工值不能因行来源不同而丢）
+            item[REPLACED_KEY] = {k: js_json_number(v) for k, v in replaced.items()}
         out.append(item)
     return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 
@@ -466,9 +516,13 @@ def sync_derived_into_rows(responses: Responses) -> str | None:
     """``syncD1DerivedIntoRows``（categories / derivedBySection 与 ``useD1Adjudication`` 同源）。
 
     返回新的 ``D1-adj-rows`` 串；无变化返回 ``None``。
+
+    D-3：有明细的种类，未审数两格不论四态一律写成明细值；原先是人工覆盖（S2 / S4）且与明细不同的，旧值记进
+    ``replacedManual``（同字段再被替换时记最近一次的旧值）。调整两列与没有明细的种类仍按四态。
     """
     categories = read_categories(responses)
     derived_by_section = {"gross": read_category_amounts(responses), "bd": read_bad_debt_by_note_type(responses)}
+    slugs = detail_slugs(responses)
     existing = read_adj_rows(responses)
     by_id: dict[str, dict[str, Any]] = {r["rowId"]: dict(r) for r in existing}
     dirty = False
@@ -484,10 +538,16 @@ def sync_derived_into_rows(responses: Responses) -> str | None:
             for field, camel in VALUE_FIELD_MAP:
                 d = _n(derived[camel])
                 state = resolve_cell(responses, row_id, field, d, existing)
+                follow = follows_detail(section, cat["slug"], field, slugs)
                 if snapshot.get(field, _MISSING) != d:
                     snapshot[field] = d
                     dirty = True
-                if state in ("S1", "S3") and row.get(field, _MISSING) != d:
+                if follow and state in ("S2", "S4"):
+                    stored = read_field_with_fallback(row, responses, field)
+                    if not _eq(stored, d):
+                        row[REPLACED_KEY] = {**_replaced_of(row), field: stored}
+                        dirty = True
+                if (follow or state in ("S1", "S3")) and row.get(field, _MISSING) != d:
                     row[field] = d
                     dirty = True
             row["derivedSnapshot"] = snapshot
@@ -642,7 +702,9 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
         mutations.append(mutation(BD_NOTETYPE_KEY, notetype_raw))
     if seed_meta is not None and seed_meta != read_seed_meta(responses):
         mutations.append(mutation(SEED_META_KEY, json.dumps(seed_meta, ensure_ascii=False, sort_keys=True)))
-    if new_raw is not None:
+    # 同步结果与库里相同就不写：非 tb 来源行的派生快照不落库（serialize_rows 同前端），sync 每次都判「有变化」，
+    # 原先每次刷新都重写一遍同样的审定表、版本号白涨（任务 4 隔离样本实测连续关联三次都是 linked）
+    if new_raw is not None and not _same_json(new_raw, (responses.get(ADJ_ROWS_KEY) or {}).get("remark")):
         mutations.append(mutation(ADJ_ROWS_KEY, new_raw))
     if ledger_raw is not None:
         mutations.append(mutation(bringin.LEDGER_KEY, ledger_raw))
@@ -660,9 +722,51 @@ async def link_d1(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
         await savepoint.commit()
     final = {**merged, ADJ_ROWS_KEY: {"remark": new_raw, "conclusion": None}} if new_raw is not None else merged
     await _save_provenance(db, project_id, year, wp_id, final, triggered_by)
+    notices = replaced_notices(responses, final)
     return {"wp_code": "D1", "status": "linked" if mutations else "unchanged",
             "written": [m.target.locator["item"] for m in mutations], "seeded": list(seeded),
-            "added_rows": _added_rows(responses, final), "adjustments": adjustment_results}
+            "added_rows": _added_rows(responses, final), "adjustments": adjustment_results,
+            **({"notices": notices} if notices else {})}
+
+
+_SECTION_NAMES = {"gross": "原值", "bd": "坏账准备"}
+_UNADJ_NAMES = {"prior-unadj": "期初未审", "current-unadj": "期末未审"}
+_DETAIL_SHEETS = {"gross": "D1-2", "bd": "D1-4"}
+
+
+def replaced_notices(before: Responses, after: Responses) -> list[str]:
+    """本次关联把人工未审数改为跟随明细的格（D-3）：每格一句中文提示。
+
+    判据 = 该格存储值本次有变化，且变化前的值就是行上记下的 ``replacedManual`` 旧值 ⇒ 只在替换发生的那一次提示，
+    再关联时存储值已等于明细、不再提示。
+    """
+    old_rows = {r["rowId"]: r for r in read_adj_rows(before)}
+    labels = {c["slug"]: c["label"] for c in read_categories(after)}
+    out: list[str] = []
+    for row in read_adj_rows(after):
+        section, _, slug = row["rowId"].partition("-")
+        if section not in _SECTION_NAMES:
+            continue
+        prev = old_rows.get(row["rowId"]) or {"rowId": row["rowId"], "label": "", "source": "legacy"}
+        for field, old in _replaced_of(row).items():
+            if field not in _UNADJ_NAMES:
+                continue
+            was = read_field_with_fallback(prev, before, field)
+            now = read_field_with_fallback(row, after, field)
+            if _eq(was, now) or not _eq(was, old):
+                continue
+            out.append(f"D1-1 审定表{_SECTION_NAMES[section]}·{labels.get(slug) or row.get('label') or slug}·"
+                       f"{_UNADJ_NAMES[field]}：原人工值 {old:,.2f} 已改为跟随 {_DETAIL_SHEETS[section]} 明细 {now:,.2f}"
+                       f"（原值保留在审定表行上，可在 D1-1 查看）")
+    return out
+
+
+def _same_json(new_raw: str, current: Any) -> bool:
+    """两份 JSON 串解析后相等（格式 / 数字写法不同不算变化）；当前值解析不了 ⇒ 不相等。"""
+    try:
+        return isinstance(current, str) and json.loads(new_raw) == json.loads(current)
+    except (TypeError, ValueError):
+        return False
 
 
 def _note_type_change(responses: Responses) -> str | None:

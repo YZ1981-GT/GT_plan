@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""E1 货币资金只读公式目录（``wp_formula._E1_SHEET_FORMULAS``）↔ 前端 E1 页面实际计算的一致性守卫。
+"""E1 货币资金只读公式目录（``wp_surfaced_e1.E1_SHEET_FORMULAS``（2026-12-15 前在 ``wp_formula._E1_SHEET_FORMULAS``））↔ 前端 E1 页面实际计算的一致性守卫。
 
 E1 目录此前没有任何守卫（D1~D7 都有），D2-7「三条全错」、D3-3-1「幽灵条目」已两次实证：
 无守卫的目录必然漂移。判据与 D1 守卫同构（2026-12-13）：
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from app.routers.wp_formula import _E1_SHEET_FORMULAS
+from app.routers.wp_surfaced_e1 import E1_SHEET_FORMULAS as _E1_SHEET_FORMULAS
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"

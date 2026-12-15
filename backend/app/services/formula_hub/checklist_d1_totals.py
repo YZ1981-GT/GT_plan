@@ -131,5 +131,8 @@ def endorse_records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> l
 
 
 def d1_total_records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    from app.services.formula_hub.checklist_d1_details import d1_detail_records  # 伴生模块（D1-10/11/13/15 明细计算）
+
     return (interest_records(wp_id, responses) + ecl_records(wp_id, responses)
-            + writeoff_records(wp_id, responses) + endorse_records(wp_id, responses))
+            + writeoff_records(wp_id, responses) + endorse_records(wp_id, responses)
+            + d1_detail_records(wp_id, responses))

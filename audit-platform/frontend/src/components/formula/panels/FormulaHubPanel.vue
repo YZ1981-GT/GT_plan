@@ -226,13 +226,32 @@ function statusMeta(status: string) {
 }
 function summaryText(summary: Record<string, unknown> | undefined): string {
   if (!summary) return ''
+  const blocking = linkageBlockingText(summary)
+  if (blocking) return blocking
   const parts: string[] = []
   for (const [k, v] of Object.entries(summary)) {
-    if (v == null || typeof v === 'object') continue
+    if (v == null || typeof v === 'object' || k === 'linkage_status') continue
     parts.push(`${k}: ${v}`)
     if (parts.length >= 4) break
   }
-  return parts.join('，')
+  const notices = linkageNoticeText(summary)
+  return notices ? [notices, parts.join('，')].filter(Boolean).join('。') : parts.join('，')
+}
+/** 底稿关联的一次性提示（如 D1-1 人工未审数已改为跟随明细，后端 linkage_d1.replaced_notices）。 */
+function linkageNoticeText(summary: Record<string, unknown>): string {
+  const results = Array.isArray(summary.results) ? summary.results as Array<Record<string, unknown>> : []
+  return results.flatMap((r) => (Array.isArray(r.notices) ? r.notices.map(String) : [])).join('；')
+}
+/** 底稿关联有冲突 / 失败：列出底稿编码与原因，并说明下游步骤已暂停、如何重试（R1.3）。 */
+function linkageBlockingText(summary: Record<string, unknown>): string {
+  const codes = Array.isArray(summary.blocking_wp_codes) ? summary.blocking_wp_codes.map(String) : []
+  if (!codes.length) return ''
+  const results = Array.isArray(summary.results) ? summary.results as Array<Record<string, unknown>> : []
+  const reasons = results
+    .filter((r) => r.status === 'conflict' || r.status === 'failed')
+    .map((r) => `${r.wp_code ?? '?'}：${r.reason || (r.status === 'conflict' ? '版本冲突' : '关联失败')}`)
+  const detail = reasons.length ? reasons.join('；') : codes.join('、')
+  return `${codes.length} 张底稿未关联（${detail}）。依赖它的公式推送、运行时与附注刷新已暂停，未使用旧值；处理后重新执行统一刷新即可。`
 }
 function fmtTime(iso?: string | null): string {
   if (!iso) return '—'

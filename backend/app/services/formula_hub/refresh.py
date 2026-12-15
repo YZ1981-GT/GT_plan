@@ -41,7 +41,8 @@ DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "generate_notes": ("generate_reports",),
     "link_workpapers": ("recalc_tb",),
     "push_formulas": ("recalc_tb",),
-    "refresh_notes": ("recalc_tb",),
+    "apply_runtime": ("recalc_tb", "push_formulas"),
+    "refresh_notes": ("recalc_tb", "push_formulas"),
 }
 DEFAULT_STEPS: tuple[str, ...] = ("recalc_tb", "generate_reports", "link_workpapers", "push_formulas", "refresh_notes")
 
@@ -112,10 +113,13 @@ async def _chain_step(name: str, db: Any, project_id: uuid.UUID, year: int, _ctx
 
 
 async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
-    from app.services.formula_hub.linkage_e1 import run_e1_checklist_sources
     from app.services.formula_hub.table_linkage import run_linkage
 
     summary = await run_linkage(db, project_id, year, triggered_by=ctx["actor_id"])
+    # 冲突/单科目失败会导致旧审定表仍在位；禁止同批推送把旧值传播到附注。
+    summary = _mark_linkage_partial(summary)
+    from app.services.formula_hub.linkage_e1 import run_e1_checklist_sources
+
     # E1 不做审定表行同步（不在关联注册表里），只把检查表派生值写进值来源库
     summary["e1_checklist_sources"] = await run_e1_checklist_sources(db, project_id, year,
                                                                      triggered_by=ctx["actor_id"])
@@ -124,6 +128,18 @@ async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, A
 
     summary["f_checklist_sources"] = await run_f_checklist_sources(db, project_id, year,
                                                                    triggered_by=ctx["actor_id"])
+    return _mark_linkage_partial(summary)
+
+
+def _mark_linkage_partial(summary: dict[str, Any]) -> dict[str, Any]:
+    """冲突/单科目失败会留下旧审定值，标记其下游同步为不安全。"""
+    blocking = [
+        result for result in summary.get("results", [])
+        if result.get("status") in {"conflict", "failed"}
+    ]
+    if blocking:
+        summary["blocking_wp_codes"] = sorted({str(item.get("wp_code") or "?") for item in blocking})
+        summary["linkage_status"] = "partially_failed"
     return summary
 
 
@@ -249,11 +265,19 @@ async def run_refresh(
             results[step].update(status="skipped", reason="依赖的步骤失败")
             failed.add(step)
             continue
+        if step in {"push_formulas", "apply_runtime", "refresh_notes"}:
+            linkage = results.get("link_workpapers", {})
+            if linkage.get("status") in {"failed", "partially_failed"}:
+                results[step].update(status="skipped", reason="底稿关联有冲突或失败，禁止传播旧值")
+                failed.add(step)
+                continue
         step_started = time.monotonic()
         results[step].update(status="running", started_at=datetime.now(timezone.utc).isoformat())
         try:
             async with session_factory() as db:
                 summary = await fns[step](db, project_id, year, ctx)
+                if step == "link_workpapers" and isinstance(summary, dict):
+                    summary = _mark_linkage_partial(summary)
                 await db.commit()
             if step == "link_workpapers" and isinstance(summary, dict):
                 from app.services.formula_hub.table_linkage import broadcast_linked
@@ -262,10 +286,14 @@ async def run_refresh(
             # 只认步骤主动声明的「跳过」（``{"skipped": True}``）：公式推送的摘要里 ``skipped`` 是跳过的格数，
             # 原先按真值判，推送跑完也被标成「已跳过」（重药安徽实测 skipped=95 / written=12），重试还会把它当未完成重跑
             skipped = isinstance(summary, dict) and summary.get("skipped") is True
+            business_partial = (step == "link_workpapers" and isinstance(summary, dict)
+                                and summary.get("linkage_status") == "partially_failed")
             if step == "recalc_tb" and not skipped:
                 summary = await _notify_consol_parents(project_id, year, summary, session_factory)
-            results[step].update(status="skipped" if skipped else "completed", summary=summary,
-                                 reason=summary.get("reason") if skipped else None)
+            results[step].update(status="partially_failed" if business_partial else "skipped" if skipped else "completed",
+                                 summary=summary, reason=summary.get("reason") if skipped else None)
+            if business_partial:
+                failed.add(step)
         except RefreshBusy:
             raise
         except Exception as exc:  # noqa: BLE001 —— 单步失败只记录并跳过依赖步
