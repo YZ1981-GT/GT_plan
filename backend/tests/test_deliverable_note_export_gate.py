@@ -80,6 +80,17 @@ class _GateHarness:
         _proj_result.one_or_none.return_value = ("soe", "standalone")
         db.execute = AsyncMock(return_value=_proj_result)
         user = SimpleNamespace(id=USER_ID)
+        from app.schemas.export_unit_policy import build_policy
+        from app.services.d1_note_export_confirmation import D1NoteExportSnapshot, make_confirmation_token, note_export_gate_digest
+        snapshot = D1NoteExportSnapshot(
+            SimpleNamespace(id=PROJECT_ID, template_type="soe", report_scope="standalone"),
+            [], build_policy(PROJECT_ID, "yuan"), "version-1", True, [],
+        )
+        if body.confirm_inconsistent:
+            body.consistency_token = make_confirmation_token(
+                snapshot, user_id=USER_ID, year=YEAR, entrypoint="deliverable-center-notes",
+                selected_sections=body.selected_sections, gate_digest=note_export_gate_digest(self.consistency),
+            )
 
         note_meta = SimpleNamespace(delivery_warnings=[])
         exporter = SimpleNamespace(
@@ -94,7 +105,11 @@ class _GateHarness:
                 mod, "_note_delivery_warnings", new=AsyncMock(return_value=[])
             ),
             patch(
-                "app.services.deliverable_note_consistency.check_note_consistency",
+                "app.services.note_export_confirmation_api.capture_d1_note_export_snapshot",
+                new=AsyncMock(return_value=snapshot),
+            ),
+            patch(
+                "app.services.note_export_confirmation_api.check_note_consistency",
                 new=AsyncMock(return_value=self.consistency),
             ),
             patch(

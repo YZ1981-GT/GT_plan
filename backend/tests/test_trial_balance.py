@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+import sqlalchemy as sa
 from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -412,6 +413,117 @@ async def test_recalc_adjustments(db_session: AsyncSession, seeded_db):
     # v2 约定：6001 收入类（贷方正常），一笔贷记 500 应使审定数增加，
     # 归一到自然方向后 aje 应为正数 +500（而非旧约定借正贷负的 -500）。
     assert tb_map["6001"].aje_adjustment == Decimal("500")
+
+
+@pytest.mark.asyncio
+async def test_full_recalc_clears_retired_adjustments_and_preserves_published_component(
+    db_session: AsyncSession, seeded_db
+):
+    """撤销最后一笔有效调整后全量重算清旧 AJE/RJE，但保留已发布的底稿分量。"""
+    from app.models.audit_platform_models import Adjustment
+
+    pid = seeded_db
+    svc = TrialBalanceService(db_session)
+    await svc.recalc_unadjusted(pid, 2025)
+    await _add_adj(
+        db_session, pid=pid, adj_type=AdjustmentType.aje,
+        account_code="1001", account_name="库存现金",
+        debit=Decimal("500"), credit=Decimal("0"), adjustment_no="AJE-RETIRED",
+    )
+    await svc.recalc_adjustments(pid, 2025)
+    row = next(r for r in await svc.get_trial_balance(pid, 2025) if r.standard_account_code == "1001")
+    row.wp_adjustment = Decimal("75")
+    await svc.recalc_audited(pid, 2025)
+    await db_session.flush()
+
+    adjustment = (await db_session.execute(sa.select(Adjustment).where(
+        Adjustment.project_id == pid, Adjustment.adjustment_no == "AJE-RETIRED"
+    ))).scalar_one()
+    adjustment.is_deleted = True
+
+    await svc.full_recalc(pid, 2025)
+
+    refreshed = next(r for r in await svc.get_trial_balance(pid, 2025) if r.standard_account_code == "1001")
+    assert refreshed.aje_adjustment == Decimal("0.00")
+    assert refreshed.rje_adjustment == Decimal("0.00")
+    assert refreshed.wp_adjustment == Decimal("75")
+    assert refreshed.audited_amount == refreshed.unadjusted_amount + Decimal("75")
+
+
+@pytest.mark.asyncio
+async def test_recalc_adjustments_is_company_scoped(db_session: AsyncSession, seeded_db):
+    """同项目年度不同主体的调整不得串入指定主体试算表。"""
+
+    pid = seeded_db
+    svc = TrialBalanceService(db_session)
+    await svc.recalc_unadjusted(pid, 2025, company_code="001")
+    source = next(r for r in await svc.get_trial_balance(pid, 2025, company_code="001")
+                  if r.standard_account_code == "1001")
+    db_session.add(TrialBalance(
+        project_id=pid, year=2025, company_code="002", standard_account_code="1001",
+        account_name="库存现金", account_category=AccountCategory.asset,
+        unadjusted_amount=Decimal("900"), aje_adjustment=Decimal("0"), rje_adjustment=Decimal("0"),
+        wp_adjustment=Decimal("0"), audited_amount=Decimal("900"), opening_balance=Decimal("0"),
+    ))
+    await _add_adj(
+        db_session, pid=pid, adj_type=AdjustmentType.aje, account_code="1001", account_name="库存现金",
+        debit=Decimal("40"), credit=Decimal("0"), adjustment_no="AJE-002", company_code="002",
+    )
+    await svc.recalc_adjustments(pid, 2025, company_code="001")
+    await svc.recalc_audited(pid, 2025, company_code="001")
+
+    rows = {r.company_code: r for r in (await db_session.execute(sa.select(TrialBalance).where(
+        TrialBalance.project_id == pid, TrialBalance.year == 2025,
+        TrialBalance.standard_account_code == "1001", TrialBalance.is_deleted == sa.false(),
+    ))).scalars().all()}
+    assert rows["001"].aje_adjustment == Decimal("0")
+    assert rows["001"].audited_amount == source.unadjusted_amount
+    assert rows["002"].aje_adjustment == Decimal("0")  # 尚未重算该主体，不应被触碰
+    await svc.recalc_adjustments(pid, 2025, company_code="002")
+    await svc.recalc_audited(pid, 2025, company_code="002")
+    await db_session.flush()
+    assert rows["002"].aje_adjustment == Decimal("40")
+    assert rows["002"].audited_amount == Decimal("940")
+
+
+@pytest.mark.asyncio
+async def test_empty_account_list_is_noop_for_adjustment_recalc(db_session: AsyncSession, seeded_db):
+    """空列表表示无科目，不得被当成未指定而重算整个主体。"""
+    pid = seeded_db
+    svc = TrialBalanceService(db_session)
+    await svc.recalc_unadjusted(pid, 2025)
+    row = next(r for r in await svc.get_trial_balance(pid, 2025) if r.standard_account_code == "1001")
+    row.aje_adjustment = Decimal("12")
+    row.audited_amount = row.unadjusted_amount + Decimal("12")
+    await db_session.flush()
+
+    await svc.recalc_adjustments(pid, 2025, account_codes=[])
+    await svc.recalc_audited(pid, 2025, account_codes=[])
+    assert row.aje_adjustment == Decimal("12")
+    assert row.audited_amount == row.unadjusted_amount + Decimal("12")
+
+
+@pytest.mark.asyncio
+async def test_empty_account_list_is_noop_for_all_trial_balance_recalculations(db_session: AsyncSession, seeded_db):
+    """空科目列表代表无更新目标，未审、调整、审定三步均不退化成全量重算。"""
+    pid = seeded_db
+    svc = TrialBalanceService(db_session)
+    await svc.recalc_unadjusted(pid, 2025)
+    row = next(r for r in await svc.get_trial_balance(pid, 2025) if r.standard_account_code == "1001")
+    row.unadjusted_amount = Decimal("77")
+    row.aje_adjustment = Decimal("12")
+    row.rje_adjustment = Decimal("3")
+    row.audited_amount = Decimal("92")
+    await db_session.flush()
+
+    await svc.recalc_unadjusted(pid, 2025, account_codes=[])
+    await svc.recalc_adjustments(pid, 2025, account_codes=[])
+    await svc.recalc_audited(pid, 2025, account_codes=[])
+
+    assert row.unadjusted_amount == Decimal("77")
+    assert row.aje_adjustment == Decimal("12")
+    assert row.rje_adjustment == Decimal("3")
+    assert row.audited_amount == Decimal("92")
 
 
 @pytest.mark.asyncio

@@ -50,7 +50,7 @@ from app.services.note_section_catalog import (
 )
 from app.services.note_section_numbering import compute_section_numbers
 from app.services.note_html_sanitizer import note_text_to_html
-from app.schemas.export_unit_policy import ExportUnitRegion
+from app.schemas.export_unit_policy import ExportUnitPolicy, ExportUnitRegion
 from app.services.note_period_layout import apply_period_layout, export_header_defs
 from app.services.note_text_word_render import (
     append_note_text,
@@ -844,7 +844,9 @@ class NoteWordExporter:
         self._column_kinds: list[str] | None = None
         self._column_ratio_scales: list[str | None] | None = None
 
-    async def _prepare_unit_policy(self, project_id: UUID) -> None:
+    async def _prepare_unit_policy(
+        self, project_id: UUID, unit_policy: ExportUnitPolicy | None = None
+    ) -> None:
         """读取项目正式单位并准备附注表格的基础 `ExportUnitRegion`（6C）。
 
         个人 displayPrefs 不参与正式导出；唯一读取入口是
@@ -853,7 +855,10 @@ class NoteWordExporter:
         """
         from app.services.export_unit_policy_resolver import resolve_export_policy
 
-        policy = await resolve_export_policy(self.db, project_id)
+        if unit_policy is None:
+            policy = await resolve_export_policy(self.db, project_id)
+        else:
+            policy = unit_policy
         self._base_unit_region = ExportUnitRegion(
             stable_id="note-document",
             measure_kind="amount",
@@ -927,6 +932,8 @@ class NoteWordExporter:
         annotate_manual: bool = False,
         flatten_formulas: bool = False,
         mode: Literal["template", "programmatic"] = "programmatic",
+        preloaded_notes: list[Any] | None = None,
+        unit_policy: ExportUnitPolicy | None = None,
     ) -> BytesIO:
         """导出附注为 Word 文档（致同标准格式）
 
@@ -957,6 +964,8 @@ class NoteWordExporter:
                 annotate_formulas=annotate_formulas,
                 annotate_manual=annotate_manual,
                 flatten_formulas=flatten_formulas,
+                preloaded_notes=preloaded_notes,
+                unit_policy=unit_policy,
             )
             return buf
 
@@ -966,7 +975,7 @@ class NoteWordExporter:
         report_scope = normalize_report_scope(report_scope)
 
         # Load notes data. 合并项目必须读企业树根节点 ConsolNoteData；单体路径保持原查询。
-        notes = await self._load_export_notes(
+        notes = preloaded_notes if preloaded_notes is not None else await self._load_export_notes(
             project_id,
             year,
             template_type=template_type,
@@ -976,6 +985,7 @@ class NoteWordExporter:
         notes = [
             n for n in notes
             if note_applies_to_report_scope(n.note_section, template_type, report_scope)
+            and (not sections or n.note_section in sections)
         ]
 
         # Filter empty sections if requested
@@ -987,9 +997,7 @@ class NoteWordExporter:
 
         # Build document（Sprint 2 Task 2.2: 优先加载 GTNote* 模板 docx）
         doc = self._new_document()
-        # 6C：正式附注导出使用项目单位（不读个人 displayPrefs），表级 column_kinds /
-        # column_ratio_scales 在每次 `_render_table` / clone 调用时注入。
-        await self._prepare_unit_policy(project_id)
+        await self._prepare_unit_policy(project_id, unit_policy)
         # 渲染选项透传给 _render_table
         self._annotate_formulas = annotate_formulas
         self._annotate_manual = annotate_manual
@@ -1050,6 +1058,8 @@ class NoteWordExporter:
         annotate_manual: bool = False,
         flatten_formulas: bool = False,
         mode: Literal["template", "programmatic"] = "programmatic",
+        preloaded_notes: list[Any] | None = None,
+        unit_policy: ExportUnitPolicy | None = None,
     ) -> tuple[BytesIO, NoteExportMeta]:
         """与 :meth:`export` 等价，另返回章节级 :class:`NoteExportMeta`。
 
@@ -1069,6 +1079,8 @@ class NoteWordExporter:
                 annotate_formulas=annotate_formulas,
                 annotate_manual=annotate_manual,
                 flatten_formulas=flatten_formulas,
+                preloaded_notes=preloaded_notes,
+                unit_policy=unit_policy,
             )
 
         buf = await self.export(
@@ -1082,6 +1094,8 @@ class NoteWordExporter:
             annotate_manual=annotate_manual,
             flatten_formulas=flatten_formulas,
             mode="programmatic",
+            preloaded_notes=preloaded_notes,
+            unit_policy=unit_policy,
         )
         return buf, NoteExportMeta()
 
@@ -1096,6 +1110,8 @@ class NoteWordExporter:
         annotate_formulas: bool = False,
         annotate_manual: bool = False,
         flatten_formulas: bool = False,
+        preloaded_notes: list[Any] | None = None,
+        unit_policy: ExportUnitPolicy | None = None,
     ) -> BytesIO:
         """向后兼容薄壳：委托 :meth:`_export_template_mode_with_meta` 只取文档。"""
         buf, _meta = await self._export_template_mode_with_meta(
@@ -1107,6 +1123,8 @@ class NoteWordExporter:
             annotate_formulas=annotate_formulas,
             annotate_manual=annotate_manual,
             flatten_formulas=flatten_formulas,
+            preloaded_notes=preloaded_notes,
+            unit_policy=unit_policy,
         )
         return buf
 
@@ -1121,6 +1139,8 @@ class NoteWordExporter:
         annotate_formulas: bool = False,
         annotate_manual: bool = False,
         flatten_formulas: bool = False,
+        preloaded_notes: list[Any] | None = None,
+        unit_policy: ExportUnitPolicy | None = None,
     ) -> tuple[BytesIO, NoteExportMeta]:
         """基于附注 docx 模板填充导出（design §7 附注模板填充流程）.
 
@@ -1147,10 +1167,9 @@ class NoteWordExporter:
             raise FileNotFoundError(
                 f"附注模板缺失: {entry.abs_path}（variant={variant_key}）"
             )
-        doc = Document(str(entry.abs_path))
-
         # 6C：模板/clone 路径也使用同一项目单位。
-        await self._prepare_unit_policy(project_id)
+        doc = Document(str(entry.abs_path))
+        await self._prepare_unit_policy(project_id, unit_policy)
         # 渲染选项透传给 _render_table
         self._annotate_formulas = annotate_formulas
         self._annotate_manual = annotate_manual
@@ -1160,7 +1179,7 @@ class NoteWordExporter:
         index_sections = _load_section_code_index(variant_key)
 
         # 2~5. 模板预处理 → 块与附注对应 → 删除 / 按模板结构重建（spec deliverable-trio-generation-accuracy §2）
-        notes = await self._load_export_notes(
+        notes = preloaded_notes if preloaded_notes is not None else await self._load_export_notes(
             project_id,
             year,
             template_type=template_type,
@@ -1172,6 +1191,7 @@ class NoteWordExporter:
             n
             for n in notes
             if note_applies_to_report_scope(n.note_section, template_type, report_scope)
+            and (not sections or n.note_section in sections)
         ]
         kept_codes, report = await self._fill_template_blocks(
             doc,
@@ -1618,6 +1638,7 @@ class NoteWordExporter:
         q = sa.select(DisclosureNote).where(
             DisclosureNote.project_id == project_id,
             DisclosureNote.year == year,
+            DisclosureNote.is_deleted == sa.false(),
         ).order_by(
             DisclosureNote.sort_order.asc().nulls_last(),
             DisclosureNote.note_section,

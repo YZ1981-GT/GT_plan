@@ -567,6 +567,19 @@ async def analyze_batch(
         except Exception:
             logger.exception("批量建项最终树预览失败")
             row_errors[0].append("企业树预览失败，已阻止导入，请稍后重试")
+    if tree_preview:
+        # 合并项目将退出原上级时预先说明已审批分录随之移出（D-1）；只作提示，失败不阻断导入
+        from app.services.group_link_exit_notices import preview_exit_notices
+        try:
+            async with db.begin_nested():
+                exit_notices = await preview_exit_notices(
+                    db, [_clone_project(project) for project in visible_projects], overlay,
+                )
+        except Exception:
+            logger.exception("批量建项退出原上级说明预览失败")
+            exit_notices = []
+        if exit_notices:
+            warnings.append(RowWarning(row_number=0, messages=exit_notices))
 
     errors = [
         RowError(row_number=number, errors=messages)

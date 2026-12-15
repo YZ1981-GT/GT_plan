@@ -673,7 +673,7 @@ def _aggregate_d1_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
 
     totals = disc.adjudication_totals(responses)
     net_audited = (totals["grossTotal"]["currentAudited"] - totals["provisionTotal"]["currentAudited"]
-                   if totals["hasData"] else None)
+                   if totals["loaded"] else None)  # 已确认无业务同 adjBookValue 按实算（D-2）
     if net_audited is None or net_audited == 0:
         return out  # 前端 adjBookValue = null / 0 → N/A ⇒ 比例与预警不记
     ratio = pledge_total / net_audited

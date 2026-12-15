@@ -151,10 +151,43 @@ async def test_failed_step_skips_only_its_dependents():
     steps = result["steps"]
     assert steps["generate_reports"]["status"] == "failed" and "报表生成故障" in steps["generate_reports"]["error"]
     assert steps["generate_notes"]["status"] == "skipped"  # 依赖报表
-    assert steps["push_formulas"]["status"] == "completed"  # 不依赖报表，照常执行
+    assert steps["push_formulas"]["status"] == "completed"  # 报表失败与底稿关联无关
     assert calls == ["recalc_tb", "generate_reports", "push_formulas"]
     assert result["status"] == "partially_failed"
     assert [p[1] for p in progress] == ["recalc_tb", "generate_reports", "generate_notes", "push_formulas"]
+
+
+@pytest.mark.asyncio
+async def test_linkage_conflict_skips_push_and_disclosure_refresh():
+    calls: list[str] = []
+
+    def ok(name):
+        async def run(db, pid, year, ctx):
+            calls.append(name)
+            return {"done": name}
+        return run
+
+    async def conflict(db, pid, year, ctx):
+        calls.append("link_workpapers")
+        return {"linked_codes": 2, "counts": {"conflict": 1, "linked": 1}, "results": [
+            {"wp_code": "D1", "status": "conflict", "reason": "CAS 冲突"},
+            {"wp_code": "D2", "status": "linked"},
+        ]}
+
+    fns = {step: ok(step) for step in hub_refresh.STEPS}
+    fns["link_workpapers"] = conflict
+    result = await hub_refresh.run_refresh(
+        project_id=uuid.uuid4(), year=2025, actor_id=uuid.uuid4(),
+        steps=["link_workpapers", "push_formulas", "refresh_notes"], step_fns=fns,
+    )
+
+    steps = result["steps"]
+    assert steps["link_workpapers"]["status"] == "partially_failed"
+    assert steps["link_workpapers"]["summary"]["blocking_wp_codes"] == ["D1"]
+    assert steps["push_formulas"]["status"] == "skipped"
+    assert steps["refresh_notes"]["status"] == "skipped"
+    assert calls == ["recalc_tb", "link_workpapers"]
+    assert result["status"] == "partially_failed"
 
 
 @pytest.mark.asyncio
@@ -166,11 +199,15 @@ async def test_cancelled_lease_stops_remaining_steps():
         return cur == 0
 
     result = await hub_refresh.run_refresh(
-        project_id=uuid.uuid4(), year=2025, actor_id=uuid.uuid4(), steps=["recalc_tb", "push_formulas"],
+        project_id=uuid.uuid4(), year=2025, actor_id=uuid.uuid4(),
+        steps=["link_workpapers", "push_formulas", "refresh_notes"],
         progress=report, session_factory=_Session, step_fns={s: noop for s in hub_refresh.STEPS},
     )
-    assert result["steps"]["recalc_tb"]["status"] == "completed"
-    assert result["steps"]["push_formulas"]["status"] == "cancelled"
+    steps = result["steps"]
+    assert steps["recalc_tb"]["status"] == "completed"
+    assert steps["link_workpapers"]["status"] == "cancelled"
+    assert steps["push_formulas"]["status"] == "pending"
+    assert steps["refresh_notes"]["status"] == "pending"
 
 
 @pytest.mark.asyncio

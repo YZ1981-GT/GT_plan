@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
@@ -333,7 +334,9 @@ def apply_group_values(project: Project, values: dict[str, str | None]) -> bool:
     return changed
 
 
-async def propagate_to_counterpart(db: AsyncSession, project: Project) -> list[str]:
+async def propagate_to_counterpart(
+    db: AsyncSession, project: Project, *, role_change_baseline: dict[UUID, str | None] | None = None,
+) -> list[str]:
     """保存后：把本项目的集团关系写到另一口径项目（ORM 列 + 向导回填数据，需求 1.8）。"""
     counterpart = await find_counterpart(
         db,
@@ -347,6 +350,8 @@ async def propagate_to_counterpart(db: AsyncSession, project: Project) -> list[s
     values = _group_values(project)
     if _group_values(counterpart) == values:
         return []
+    if role_change_baseline is not None:
+        role_change_baseline.setdefault(counterpart.id, counterpart.relation_to_parent)
     apply_group_values(counterpart, values)
     return [f"已同步集团关系到同企业的{_counterpart_label(counterpart)}"]
 
@@ -354,14 +359,21 @@ async def propagate_to_counterpart(db: AsyncSession, project: Project) -> list[s
 # ─────────────────────────────── 派生链接（spec 任务 6） ───────────────────────────────
 
 _PENDING_BROADCAST = "group_links.pending_broadcast"
-_PENDING_NOTE_COUNTS = "group_links.pending_note_counts"
 _LISTENERS_ON = "group_links.listeners"
 
 
 def _flush_pending_broadcast(session: Any) -> None:
-    pending = session.info.pop(_PENDING_BROADCAST, None)
-    note_counts = session.info.pop(_PENDING_NOTE_COUNTS, None) or {}
+    nested = session.get_nested_transaction()
+    transaction = nested or session.get_transaction()
+    queues = session.info.get(_PENDING_BROADCAST, {})
+    pending = queues.pop(transaction, {})
     if not pending:
+        return
+    if nested is not None:
+        # 保存点成功只合并队列，必须等外层事务提交才让前端重读。
+        parent = queues.setdefault(nested.parent, {})
+        for key, count in pending.items():
+            parent[key] = parent.get(key, 0) + count
         return
     from app.services.consol_note_stale_handler import _emit_consol_note_stale
     from app.services.consol_push_service import broadcast_stale
@@ -372,13 +384,13 @@ def _flush_pending_broadcast(session: Any) -> None:
         # 合并试算 / 附注已标待更新 ⇒ 合并页同时出「建议重新推送」「建议重新汇总」提示（R2.3）；
         # 树变动没有单一来源企业，source_project_id 填该合并项目本身（前端不读该字段）
         broadcast_stale([project_id], year, project_id)
-        _emit_consol_note_stale(project_id, year, None, note_counts.get((project_id, year), 0),
+        _emit_consol_note_stale(project_id, year, None, pending[(project_id, year)],
                                 reason="group_tree_changed")
 
 
-def _drop_pending_broadcast(session: Any) -> None:
-    session.info.pop(_PENDING_BROADCAST, None)
-    session.info.pop(_PENDING_NOTE_COUNTS, None)
+def _drop_pending_broadcast(session: Any, transaction: Any) -> None:
+    queues = session.info.get(_PENDING_BROADCAST, {})
+    queues.pop(transaction, None)
 
 
 def _broadcast_after_commit(
@@ -390,21 +402,30 @@ def _broadcast_after_commit(
     from sqlalchemy import event
 
     session = db.sync_session
-    session.info.setdefault(_PENDING_BROADCAST, set()).update((pid, year) for pid in project_ids)
-    counts = session.info.setdefault(_PENDING_NOTE_COUNTS, {})
-    for pid, n in (note_counts or {}).items():
-        counts[(pid, year)] = counts.get((pid, year), 0) + n
+    transaction = session.get_nested_transaction() or session.get_transaction()
+    pending = session.info.setdefault(_PENDING_BROADCAST, {}).setdefault(transaction, {})
+    for pid in project_ids:
+        key = (pid, year)
+        pending[key] = pending.get(key, 0) + (note_counts or {}).get(pid, 0)
     if not session.info.get(_LISTENERS_ON):
         event.listen(session, "after_commit", _flush_pending_broadcast)
-        event.listen(session, "after_rollback", _drop_pending_broadcast)
+        event.listen(session, "after_transaction_end", _drop_pending_broadcast)
         session.info[_LISTENERS_ON] = True
 
 
-async def sync_group_links(db: AsyncSession, year: int | None) -> set[UUID]:
+async def sync_group_links(
+    db: AsyncSession,
+    year: int | None,
+    *,
+    role_change_baseline: dict[UUID, str | None] | None = None,
+    notices: list[str] | None = None,
+) -> set[UUID]:
     """按三码重算该审计年度全部项目的派生链接 ``parent_project_id``（ADR-CTREE-001，需求 7.1~7.3）。
 
     - 一次推导整年（与建项顺序无关，P5），只写值有变化的行；
     - 受影响的合并项目（变化行的新旧上级）⇒ 合并试算标陈旧 + 提交后广播合并范围变更；
+    - 可选 ``role_change_baseline`` 用于在已写入新值时传入写入前角色；父链接不变的子/分公司转换也会失效其旧新上级；
+    - 可选 ``notices``：合并项目退出原上级树时追加中文说明（已审批分录随之移出，见 ``group_link_exit_notices``）；
     - 只 flush 不 commit（调用方统一提交）。返回受影响的合并项目 id。
     """
     if year is None:
@@ -413,22 +434,48 @@ async def sync_group_links(db: AsyncSession, year: int | None) -> set[UUID]:
 
     await lock_topology_years(db, [year])
     from app.models.consolidation_models import ConsolTrial
-    from app.services.consol_group_tree import derive_parent_links, load_year_records
+    from app.services.consol_group_tree import _derive_links, build_entity_graph, load_year_records
+    from app.services.group_relation import RELATION_BRANCH
 
     records = await load_year_records(db, year)
-    links = derive_parent_links(records, year)
+    graph = build_entity_graph(records, year)
+    links = _derive_links(graph)
     affected: set[UUID] = set()
+    if role_change_baseline and any(
+        rec.id in role_change_baseline and role_change_baseline[rec.id] != rec.relation_to_parent
+        for rec in records
+    ):
+        previous = build_entity_graph([
+            replace(rec, relation_to_parent=role_change_baseline[rec.id])
+            if rec.id in role_change_baseline else rec
+            for rec in records
+        ], year)
+        for code, entity in graph.entities.items():
+            # 空角色等效于子公司；只有实际展开方式改变才需要过期。
+            if (entity.relation == RELATION_BRANCH) == (previous.entities[code].relation == RELATION_BRANCH):
+                continue
+            source = entity.consol or entity.standalone
+            if source is not None:
+                affected.update(pid for pid in (source.parent_project_id, links.get(source.id)) if pid)
+    updates: list[tuple[UUID, UUID | None]] = []
     for rec in records:
         new = links.get(rec.id)
         if new == rec.parent_project_id:
             continue
-        await db.execute(
-            sa.update(Project).where(Project.id == rec.id).values(parent_project_id=new)
-        )
+        updates.append((rec.id, new))
         affected.update(pid for pid in (rec.parent_project_id, new) if pid is not None)
+    if notices is not None and updates:
+        from app.services.group_link_exit_notices import consol_exit_notices
+
+        notices.extend(await consol_exit_notices(db, year, records, links, updates))
+    chain = await _with_ancestors(db, affected)
+    for project_id, new in updates:
+        await db.execute(
+            sa.update(Project).where(Project.id == project_id).values(parent_project_id=new)
+        )
     if affected:
-        # 新旧直接上级之上的各级合并项目也汇总这棵子树 ⇒ 一并标待更新（spec consol-standalone-linkage-gaps R2）
-        chain = await _with_ancestors(db, affected)
+        # 批量改挂可能同时移动中间节点，新旧祖先都消费过先后两份树。
+        chain |= await _with_ancestors(db, affected)
         await db.execute(
             sa.update(ConsolTrial)
             .where(
@@ -440,6 +487,7 @@ async def sync_group_links(db: AsyncSession, year: int | None) -> set[UUID]:
             .values(is_stale=True)
             .execution_options(synchronize_session=False)
         )
+        await _mark_consol_reports_stale(db, chain, year)
         note_counts = await _mark_consol_notes_stale(db, chain, year)
         _broadcast_after_commit(db, chain, year, note_counts)
     await db.flush()
@@ -459,6 +507,29 @@ async def _with_ancestors(db: AsyncSession, project_ids: set[UUID]) -> set[UUID]
         frontier = {pid for pid in parents if pid not in seen}
         seen |= frontier
     return seen
+
+
+async def _mark_consol_reports_stale(db: AsyncSession, project_ids: set[UUID], year: int) -> None:
+    from app.models.report_generation_models import ReportGenerationRun
+    from app.models.report_models import FinancialReport
+
+    scope = (
+        ReportGenerationRun.project_id.in_(project_ids),
+        ReportGenerationRun.year == year,
+        ReportGenerationRun.operation_id.is_not(None),
+    )
+    run_ids = sa.select(ReportGenerationRun.id).where(*scope)
+    await db.execute(
+        sa.update(FinancialReport).where(
+            FinancialReport.project_id.in_(project_ids), FinancialReport.year == year,
+            FinancialReport.is_deleted == sa.false(), FinancialReport.run_id.in_(run_ids),
+        ).values(is_stale=True).execution_options(synchronize_session=False)
+    )
+    # 正式读取看运行状态，不只看当前报表槽位；保留历史行快照、摘要和文件。
+    await db.execute(
+        sa.update(ReportGenerationRun).where(*scope, ReportGenerationRun.status == "succeeded")
+        .values(status="stale").execution_options(synchronize_session=False)
+    )
 
 
 async def _mark_consol_notes_stale(db: AsyncSession, project_ids: set[UUID], year: int) -> dict[UUID, int]:
@@ -586,6 +657,7 @@ async def reparent_project(
             ultimate = {"ultimate_company_code": probe.ultimate_company_code,
                         "ultimate_company_name": probe.ultimate_company_name}
     synced: list[dict[str, Any]] = []
+    previous_roles = {target.id: target.relation_to_parent for target in targets}
     for target in targets:
         before = _group_values(target)
         values: dict[str, str | None] = {
@@ -606,7 +678,7 @@ async def reparent_project(
         })
     if new_value is not None and parent_name is None:
         notices.append(f"上级企业 {new_value} 本年度尚未建项，上级企业名称暂未填写")
-    await sync_group_links(db, year)
+    await sync_group_links(db, year, role_change_baseline=previous_roles, notices=notices)
     return {"synced": synced, "parent_company_name": parent_name, "notices": notices}
 
 
@@ -619,6 +691,7 @@ async def update_group_relationship(
     relation_to_parent: str | None,
     sync_links: bool = True,
     validate_cycle: bool = True,
+    role_change_baseline: dict[UUID, str | None] | None = None,
 ) -> dict[str, Any]:
     """显式更新三码关系，供导出回导使用；同企业两口径同写，只 flush 不 commit。
 
@@ -671,6 +744,9 @@ async def update_group_relationship(
         audit_year=year, report_scope=project.report_scope,
     )
     targets = [target for target in (project, counterpart) if target is not None]
+    previous_roles = role_change_baseline if role_change_baseline is not None else {}
+    for target in targets:
+        previous_roles.setdefault(target.id, target.relation_to_parent)
     values = {
         "parent_company_name": parent_name,
         "parent_company_code": parent_code,
@@ -691,13 +767,14 @@ async def update_group_relationship(
             "report_scope": normalize_report_scope(target.report_scope),
             "fields": [FIELD_LABELS[field] for field in GROUP_FIELDS if before[field] != after[field]],
         })
+    notices: list[str] = []
     if sync_links:
-        await sync_group_links(db, year)
+        await sync_group_links(db, year, role_change_baseline=previous_roles, notices=notices)
     return {
         "synced": synced,
         "parent_company_name": parent_name,
         "ultimate_company_name": ultimate_name,
-        "notices": [],
+        "notices": notices,
     }
 
 

@@ -56,7 +56,7 @@ def summary_records(wp_id: Any, responses: m.Responses, variant: str) -> list[Re
     rows = disc.summary_rows(responses, variant)
     if not rows:
         return []
-    computed = disc.adjudication_totals(responses)["hasData"]
+    computed = disc.adjudication_totals(responses)["loaded"]  # 与 summary_rows 同判据（已确认无业务也取审定表）
     head = f"{VARIANT_LABELS[variant]} · 分类总表"
     out: list[Record] = []
     for r in rows:

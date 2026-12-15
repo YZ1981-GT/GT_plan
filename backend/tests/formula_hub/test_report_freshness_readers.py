@@ -60,6 +60,8 @@ FRESHNESS_READERS: dict[str, str] = {
     # 判据仍是 count_summary（stale_clause），只是限定名变了
     "app/services/consol_report_run_service.py::_definition_hash":
         "合并报表正式运行的定义指纹：生效公式先经 normalize_formula（与判过期同一规范化口径）再取哈希",
+    "app/services/d1_note_export_confirmation.py::_read_bs_net":
+        "D1 附注导出前同期对照：资产负债表应收票据行过期（is_flag_stale）不拿来比、按 unknown 报（不比生成时公式）",
     "app/services/formula_management/refresh_idempotency_store.py::report_basis":
         "Draft Refresh 幂等计划指纹的报表四项：本项目年度 stale_clause() 过期行数（另取生效报表定义与 CALC_VERSION）",
 }

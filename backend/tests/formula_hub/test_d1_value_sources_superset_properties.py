@@ -349,7 +349,14 @@ _SHARED_SHA256 = {
     "app/services/formula_hub/value_provenance.py": "b3eda2071fe11656bbde90be46a635d25ca1103f10470d306e2a3dddf990d587",
     "app/services/formula_push/js_compat.py": "4f7ea9b65bf08b044f1491ac5d0525558ab0a36e4a7542c2f74e4cfb69f8a893",
 }
-_LINKAGE_D1_SHA256_WITHOUT_SAVE_PROVENANCE = "d50698ee00a014f9ab77ca0ff95e9992e81c123e9247616b0e9284a87a941e71"
+#: 2026-12-15 spec consol-note-d1-refresh-integrity 任务 4：``link_d1`` 加「同步结果与库里相同就不写」+ ``_same_json``
+#: （写入路径，参考副本不调用这两个函数；原值 d50698ee…941e71 = 基准提交内容）
+#: 2026-12-15 同 spec 待决策 D-3：有明细的种类未审数跟随明细（``detail_slugs`` / ``follows_detail`` / 同步记
+#: ``replacedManual`` / ``replaced_notices``）。这是用户拍板的口径变更，参考副本与新写入方都经同一 ``m`` 读取，
+#: 超集比较两侧同口径（上一值 84008b62…a2b8fe7d）
+#: 2026-12-15 D-3 收尾：原值「有明细」改为 D1-2 该种类有非零录入金额（新增 ``gross_detail_slugs``，全 0 骨架行不算），
+#: 同为口径变更、两侧同经 ``m``（上一值 35059a36…b1689b53）
+_LINKAGE_D1_SHA256_WITHOUT_SAVE_PROVENANCE = "7eb16e794c824e0236108e3e61e7df56bfbc5628058467846bd62a4450eac6ef"
 
 
 def _without_function(text: str, name: str) -> str:

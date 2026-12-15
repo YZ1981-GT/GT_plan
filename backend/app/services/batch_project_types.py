@@ -40,6 +40,8 @@ class BatchImportResult(BaseModel):
     root_project_ids: list[str] = Field(default_factory=list)
     confirmed_self_reference_codes: list[str] = Field(default_factory=list)
     idempotent: bool = False
+    #: 执行后的说明（如合并项目退出原上级时已审批分录随之移出，group_link_exit_notices）
+    notices: list[str] = Field(default_factory=list)
 
 
 class RowError(BaseModel):

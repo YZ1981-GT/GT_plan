@@ -35,6 +35,7 @@ from app.routers.wp_render_strategies.rate_sanity_check import warn_rate_out_of_
 import io
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
 from uuid import uuid4
@@ -48,6 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.formula_hub.d1_zero_confirmation import D1_ZERO_CONFIRMED_ITEM, d1_zero_confirmation
 from app.routers.wp_render_strategies._d1_import_export._d1_8t_endorse import (
     D1_8T_HEADERS,
     D1_8T_OPTIONAL_HEADERS,
@@ -88,6 +90,10 @@ _D1_1_FIELDS: list[tuple[str, str, bool]] = [
 ]
 #: 「试算平衡表数」行：期初 E19 / 期末 I19 的落点（前端 D1_ADJ_TB_AMOUNT[_PRIOR]_KEY）。
 _D1_1_TB_KEYS = {"prior-unadj": "D1-adj-tb-amount-prior", "current-unadj": "D1-adj-tb-amount"}
+#: 「本期确认无业务」标记行（D-2）：放在数据行之后，值写在「原因分析」列（是 / 否）。旧文件没有这一行 ⇒ 不动已有标记；
+#: 导入只认「是」（写确认），「否」/ 空不清除已有标记（取消勾选在页面做）
+_D1_1_ZERO_ROW = ("zero-confirmed", "本期确认无业务（金额为 0），在「原因分析」列填 是 / 否")
+_D1_1_ZERO_COLUMN = "原因分析"
 
 _D1_14_ROWS: list[tuple[str, str]] = [
     ("D1-policy-overview-left", "政策概述-公司政策描述"),
@@ -713,7 +719,7 @@ def _create_template_wb(sheet_code: str, *, include_guidance: bool = True) -> Wo
     _write_flat_headers(ws, headers, row=1)
 
     if sheet_code == "D1-1":
-        for row_key, label in _D1_1_ROWS:
+        for row_key, label in [*_D1_1_ROWS, _D1_1_ZERO_ROW]:
             ws.append([row_key, label, *[None] * (len(headers) - 2)])
 
     if sheet_code == "D1-14":
@@ -1893,6 +1899,9 @@ async def _export_d1_1_data(wp_id: str, db: AsyncSession) -> StreamingResponse:
             else:
                 values.append(_safe_float(raw) if raw else 0.0)
         ws.append(values)
+    zero = d1_zero_confirmation({D1_ZERO_CONFIRMED_ITEM: {"remark": await _load_scalar_remark(
+        wp_id, D1_ZERO_CONFIRMED_ITEM, db)}})
+    ws.append([*_D1_1_ZERO_ROW, *[None] * (len(_D1_1_FIELDS) - 1), "是" if zero["confirmed"] else "否"])
 
     buffer = io.BytesIO()
     wb.save(buffer)
@@ -1987,23 +1996,59 @@ async def _import_d1_5_data(
     return result
 
 
+async def _confirm_d1_zero(db: AsyncSession, wp_id: str, confirmed_by: str) -> bool:
+    """导入文件里「本期确认无业务」填了「是」⇒ 写确认标记（已确认则不动，保留原确认人与时间）。返回是否写入。
+
+    project_id 取自底稿（checklist_responses.project_id 非空）；版本列 +1 让页面 CAS 认出外部改动。
+    """
+    import sqlalchemy as sa
+
+    current = await _load_scalar_remark(wp_id, D1_ZERO_CONFIRMED_ITEM, db)
+    if d1_zero_confirmation({D1_ZERO_CONFIRMED_ITEM: {"remark": current}})["confirmed"]:
+        return False
+    now = datetime.now(timezone.utc)
+    remark = json.dumps({"confirmed": True, "confirmedBy": confirmed_by,
+                         "confirmedAt": now.isoformat().replace("+00:00", "Z")}, ensure_ascii=False)
+    project_id = (await db.execute(sa.text("SELECT project_id FROM working_paper WHERE id = :wp_id"),
+                                   {"wp_id": wp_id})).scalar()
+    if project_id is None:
+        return False
+    await db.execute(
+        sa.text("""
+            INSERT INTO checklist_responses (id, project_id, wp_id, item_id, remark, updated_at)
+            VALUES (:id, :project_id, :wp_id, :item_id, :remark, CURRENT_TIMESTAMP)
+            ON CONFLICT (wp_id, item_id)
+            DO UPDATE SET remark = :remark, updated_at = CURRENT_TIMESTAMP,
+                          content_version = checklist_responses.content_version + 1
+        """),
+        {"id": str(uuid4()), "project_id": project_id, "wp_id": wp_id, "item_id": D1_ZERO_CONFIRMED_ITEM,
+         "remark": remark},
+    )
+    return True
+
+
 async def _import_d1_1_data(
     wp_id: str,
     ws: Any,
     actual_headers: list[str],
     db: AsyncSession,
     data_start: int = 2,
+    confirmed_by: str = "",
 ) -> dict[str, Any]:
     rows_data: list[dict[str, Any]] = []
     row_count = 0
     truncated = False
     valid_row_keys = {rk for rk, _ in _D1_1_ROWS}
+    zero_confirmed_in_file = False
 
     for row in ws.iter_rows(min_row=data_start, values_only=True):
         if all(v is None for v in row):
             continue
         parsed_row_key = _safe_str(_col_val(row, actual_headers, "行键"))
         parsed_label = _safe_str(_col_val(row, actual_headers, "项目"))
+        if parsed_row_key == _D1_1_ZERO_ROW[0] or (not parsed_row_key and parsed_label.startswith("本期确认无业务")):
+            zero_confirmed_in_file = _safe_str(_col_val(row, actual_headers, _D1_1_ZERO_COLUMN)) == "是"
+            continue
         if not parsed_row_key:
             for rk, label in _D1_1_ROWS:
                 if label == parsed_label:
@@ -2040,6 +2085,10 @@ async def _import_d1_1_data(
             await _upsert_d1_cell(db, wp_id, item_id, remark)
             field_count += 1
 
+    zero_written = False
+    if zero_confirmed_in_file:
+        zero_written = await _confirm_d1_zero(db, wp_id, confirmed_by)
+
     await db.commit()
     result: dict[str, Any] = {
         "ok": True,
@@ -2047,6 +2096,8 @@ async def _import_d1_1_data(
         "row_count": len(rows_data),
         "field_count": field_count,
     }
+    if zero_written:
+        result["zero_confirmed"] = True
     if truncated:
         result["warning"] = f"数据行数超过{_ROW_LIMIT}行限制，已截断"
         result["truncated"] = True
@@ -2739,7 +2790,9 @@ async def d1_import_data(
         return result
 
     if sheet == "D1-1":
-        result = await _import_d1_1_data(wp_id, ws, actual_headers, db, data_start=data_start)
+        confirmed_by = (getattr(current_user, "full_name", None) or getattr(current_user, "username", None) or "")
+        result = await _import_d1_1_data(wp_id, ws, actual_headers, db, data_start=data_start,
+                                         confirmed_by=str(confirmed_by))
         wb.close()
         return result
 

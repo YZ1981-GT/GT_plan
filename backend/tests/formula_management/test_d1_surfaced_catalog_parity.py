@@ -250,7 +250,8 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "d1-10.count-difference": [
         ("监盘金额合计−账面余额", "returnsumAmount.value-bookBalance.value", None),
-        ("≠0提示", "returndifferenceAmount.value!==0", None),
+        # 任务 4（consol-note-d1-refresh-integrity）：按分判断，|差额| ≤ 0.005 不提示（浮点差 1e-9 不算差异）
+        ("≠0提示", "returnMath.abs(differenceAmount.value)>0.005", None),
     ],
     # D1-11 关联方
     "d1-11.closing-balance": [("+借方发生额−贷方发生额", "returnopeningBalance+debit-credit", None)],
@@ -272,7 +273,8 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "d1-12.pledge-ratio": [
         ("质押金额合计÷D1-1净值期末审定合计", "returnpledgeTotal/adjBookValue", None),
         ("净值为0或无数据→N/A", "if(adjBookValue==null||adjBookValue===0)returnnull", None),
-        ("D1-1净值期末审定合计", "adjTotals.value.hasData?adjTotals.value.netTotal.currentAudited:null",
+        # D-2：已勾选「本期确认无业务」也算已加载（loaded），按 0 参与
+        ("D1-1净值期末审定合计", "adjTotals.value.loaded?adjTotals.value.netTotal.currentAudited:null",
          ("adjBookValue", "audit-platform/frontend/src/components/workpaper/composables/useD1PledgeCheck.ts")),
     ],
     "d1-12.vs-memo": [

@@ -30,10 +30,14 @@ from app.services.consol_calc_basis import (
     MEASURE_ELIM_TRADE,
     MEASURE_INDIVIDUAL,
     MEASURES,
+    TbRow,
     build_calc_basis,
     node_measures,
     node_values,
+    trial_amounts,
+    worksheet_rows,
 )
+from app.services.consol_group_tree import derive_group_tree
 from app.models.audit_platform_models import AccountCategory
 from app.services.consol_report_values import (
     BasisResolver,
@@ -65,6 +69,36 @@ def rows_of(*specs) -> list[ReportRow]:
 
 def amounts(values: dict) -> dict:
     return {k: v.amount for k, v in values.items()}
+
+
+def test_nested_group_reconciles_75_and_170_without_counting_eliminations_twice():
+    g = rec("G", "集团", "consolidated")
+    p = rec("P", "子集团", "consolidated", parent="G", relation="subsidiary")
+    leaves = [rec("G", "集团"), rec("P", "子集团", parent="G", relation="subsidiary"),
+              rec("A", "子公司", parent="P", relation="subsidiary")]
+    records = [g, p, *leaves]
+    tb = [TbRow(leaf.id, "1001", "货币资金", None, D(amount))
+          for leaf, amount in zip(leaves, [100, 50, 30], strict=True)]
+    approved = [
+        entry(p.id, "P01", [("1001", "0", "5")]),
+        entry(g.id, "G01", [("1001", "2", "0")], entry_type="other"),
+        entry(g.id, "G02", [("1001", "0", "7")]),
+        entry(g.id, "G03", [("1001", "99", "0")], branch="无此节点"),
+    ]
+    for project, expected, difference in [(p, D(75), D(-5)), (g, D(170), D(-5))]:
+        tree = derive_group_tree(records, project, Y).root
+        basis = build_calc_basis(tree, Y, tb, [e for e in approved if project == g or e.project_id == p.id])
+        ws = {(key, code): value for key, code, value in worksheet_rows(basis)}
+        assert ws[(f"{project.company_code}:consol_elim", "1001")].net_difference == difference
+        assert ws[(tree.node_key, "1001")].consolidated_amount == expected
+        assert trial_amounts(basis)["1001"].consol_amount == expected
+        report = run(node_report(
+            rows_of(("balance_sheet", "BS-001", 1, "TB('1001','期末余额')")),
+            node_measures(basis)[tree.node_key], categories=basis.categories,
+        ))
+        assert report[MEASURE_CONSOLIDATED]["BS-001"].amount == expected
+        if project == g:
+            assert [o.entry_no for o in basis.orphans] == ["G03"]
 
 
 # ─────────────────────────────── 公式形态 ───────────────────────────────
