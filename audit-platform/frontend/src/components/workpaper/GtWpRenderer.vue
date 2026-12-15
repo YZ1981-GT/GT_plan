@@ -77,7 +77,7 @@
       />
 
       <!-- Sheet 选择器（多 sheet 时显示） -->
-      <div v-if="visibleSheets.length > 1" class="gt-wp-renderer__sheet-tabs">
+      <div v-if="visibleSheets.length > 1 || trimmedCount > 0" class="gt-wp-renderer__sheet-tabs">
         <!-- 切换底稿：弹出本科目底稿树形结构（4 阶段），点节点跳转对应 sheet -->
         <el-popover
           v-model:visible="switchPopoverVisible"
@@ -120,13 +120,15 @@
                 <span class="gt-wp-renderer__tab-icon">📊</span>
                 <span class="gt-wp-renderer__tab-name">完整Excel</span>
               </span>
-              <span v-else class="gt-wp-renderer__tab-label" :title="sheet.sheet_name">
+              <span v-else class="gt-wp-renderer__tab-label" :class="{ 'is-trimmed': isTrimmedTab(sheet) }"
+                    :title="trimmedTabTitle(sheet)">
                 <span class="gt-wp-renderer__tab-icon">{{ getSheetIcon(sheet.componentType) }}</span>
                 <span class="gt-wp-renderer__tab-name">{{ sheet.sheet_name }}</span>
               </span>
             </template>
           </el-tab-pane>
         </el-tabs>
+        <GtWpTrimmedToggle v-if="trimmedCount > 0" v-model="showTrimmed" :count="trimmedCount" />
       </div>
 
       <!-- 统一功能工具栏（所有底稿类型共享，a1-dashboard 自管工具栏跳过）。
@@ -410,6 +412,8 @@ import GtRowNameAlignmentDialog from '@/components/formula/GtRowNameAlignmentDia
 import BatchRefreshDialog from '@/components/workpaper/shared/BatchRefreshDialog.vue'
 import RefreshSourceDialog from '@/components/workpaper/shared/RefreshSourceDialog.vue'
 import GtBArchitectureTree from '@/components/workpaper/GtBArchitectureTree.vue'
+import GtWpTrimmedToggle from './GtWpTrimmedToggle.vue'
+import { isTrimmedTab, trimmedTabTitle, useTrimmedSheetFilter } from '@/composables/trimmedSheets'
 import { useProjectStore } from '@/stores/project'
 import { subscribeInvalidation } from '@/services/acnr'
 import { resolveEffectiveAuditYear } from '@/utils/resolveAuditYear'
@@ -579,13 +583,9 @@ const augmentedSheets = computed(() => {
   return sheets
 })
 
-/** 可见 sheet 列表（过滤掉 skip 类，但 skip 仍可在唯一 sheet 时显示） */
-const visibleSheets = computed(() => {
-  const sheets = augmentedSheets.value
-  // 全部 skip 时仍展示一个；否则过滤 skip
-  const nonSkip = sheets.filter(s => s.componentType !== 'skip')
-  return nonSkip.length > 0 ? nonSkip : sheets
-})
+/** 可见 sheet：过滤 skip 类；有生效的 C 类裁剪时默认隐藏已裁页签（开关可显示，跳到已裁页签自动显示；spec c-class-one-click-trim） */
+const { visibleSheets, trimmedCount, showTrimmed, sheetsFor } = useTrimmedSheetFilter(augmentedSheets,
+  () => props.initialSheet, () => renderConfig.value?.c_class_trim_active === true)
 
 function resetSheetTransientState(): void {
   onlyOfficeFallback.value = false
@@ -602,7 +602,7 @@ function selectSheet(locator: string | null | undefined): string | null {
     resetSheetTransientState()
     return WHOLE_EXCEL_TAB
   }
-  const resolved = resolveRenderSheet(visibleSheets.value, locator)
+  const resolved = resolveRenderSheet(sheetsFor(locator), locator)
   if (!resolved) return null
   internalActiveSheetName.value = resolved.sheet_name
   resetSheetTransientState()
@@ -954,7 +954,7 @@ function getSheetIcon(ct: string): string {
 const rendererLocate = useRendererCellLocate({
   wpId: () => props.wpId,
   ready: () => !!renderConfig.value,
-  resolveSheet: (locator) => resolveRenderSheet(visibleSheets.value, locator),
+  resolveSheet: (locator) => resolveRenderSheet(sheetsFor(locator), locator),
   activeSheet: () => activeSheet.value,
   selectSheet: (name) => { selectSheet(name) },
   root: () => containerRef.value,
@@ -1425,6 +1425,7 @@ async function onRowNameAlignmentRefresh() {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.gt-wp-renderer__tab-label.is-trimmed { opacity: 0.6; text-decoration: line-through; }
 
 .gt-wp-renderer__content {
   flex: 1 1 auto;

@@ -709,6 +709,8 @@ describe('[类 A] TrimReasonCode 现有取值域快照', () => {
    * 前三个由 `decideTrim` 自动产出，`covered_elsewhere` 只由人工选择。
    */
   const ADDED = ['no_data', 'below_trivial', 'below_materiality', 'covered_elsewhere']
+  /** spec c-class-one-click-trim 新增：C 类一键裁剪整行裁掉的程序行（弹窗确认，非决策内核产出）。 */
+  const ADDED_C_CLASS = ['c_class_simplified']
 
   it('落地后取值域 ⊇ 既有 4 值，且 Task 12 新增 4 值已登记', () => {
     // ⊇ 方向（既有值不得丢）已由上一条断言；本条钉死新增四值确实在册，
@@ -719,7 +721,7 @@ describe('[类 A] TrimReasonCode 现有取值域快照', () => {
     expect(
       values.slice().sort(),
       'TrimReasonCode 取值域已变 —— 若为新一轮 additive 扩展，请在 ADDED 里登记新值并同步前端镜像 trimReasonCodes.ts',
-    ).toEqual([...BASELINE, ...ADDED].slice().sort())
+    ).toEqual([...BASELINE, ...ADDED, ...ADDED_C_CLASS].slice().sort())
   })
 
   it('前后端交叉锁死：前端镜像 trimReasonCodes.ts 与后端枚举逐值相等', () => {

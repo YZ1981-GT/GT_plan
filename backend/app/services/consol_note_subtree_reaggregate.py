@@ -43,7 +43,10 @@ from app.services.consol_note_detail_apply_service import (
     placeholder_rows,
     remap_protected,
 )
-from app.services.consol_note_detail_source_service import _row_type
+from app.services.consol_note_confirmed_agg import (
+    AggOptionError, bound_rule_options, collect_options, split_floating_region,
+)
+from app.services.consol_note_mixed_rows import build_scoped_rows
 from app.services.consol_note_protection import (
     parse_locked_cells,
     parse_manual_cells,
@@ -52,9 +55,6 @@ from app.services.consol_note_protection import (
 )
 from app.services.consol_note_formula_service import (
     NoteFormulaError,
-    _first_cell,
-    _is_embedded_header_row,
-    _row_to_list,
     consol_note_tables,
     ensure_seeded,
     fill_by_formula,
@@ -65,9 +65,8 @@ from app.services.consol_note_formula_service import (
     resolve_note_template_type,
     section_formulas_many,
 )
-from app.services.consol_note_detail_suggest import is_placeholder_label
+from app.services.consol_note_reaggregate_rows import accumulate_child_rows, merge_child_region
 from app.services.consol_note_row_identity import note_row_key
-from app.services.consol_note_table_totals import TOTAL_ROW_TYPES, build_note_rows, to_decimal
 from app.services.consol_note_topn import (
     group_unit_names,
     rerank,
@@ -78,6 +77,10 @@ from app.services.consol_note_topn import (
     write_topn,
 )
 from app.services.consol_tree_service import TreeNode, build_tree, find_node_by_key, iter_nodes
+from app.services.consol_note_reaggregate_result import (
+    ACTION_AGGREGATE, ACTION_ELIM, ACTION_PULL, _FAILED, _KEPT_MANUAL, _PERSISTED, _SKIPPED,
+    _NodeTally, _Outcome, _action, _label, classify_protected_outcome,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -95,21 +98,6 @@ _PENDING_APPLY_CODES = frozenset({
     "NO_BINDINGS", "UNMAPPED_ROWS", "SOURCE_CHANGED", "SOURCE_NOTE_STALE", "VERSION_MISSING", "TEMPLATE_BINDING_MISMATCH",
 })
 
-from app.services.consol_note_reaggregate_result import (
-    ACTION_AGGREGATE,
-    ACTION_ELIM,
-    ACTION_PULL,
-    _FAILED,
-    _KEPT_MANUAL,
-    _PERSISTED,
-    _SKIPPED,
-    _NodeTally,
-    _Outcome,
-    _action,
-    _amount_key,
-    _label,
-)
-
 
 async def reaggregate_subtree(
     db: AsyncSession,
@@ -121,6 +109,7 @@ async def reaggregate_subtree(
     template_type: str | None = None,
     tree: TreeNode | None = None,
     progress: Callable[[int, int, str], Awaitable[bool]] | None = None,
+    actor: Any = None,
 ) -> dict[str, Any]:
     """所选节点子树逐节点更新并自下而上汇总；返回逐节点 / 逐章节结果。
 
@@ -135,6 +124,8 @@ async def reaggregate_subtree(
             db, project_id, year, node_key=node_key, section_ids=section_ids, template_type=template_type,
             tree=tree,
         )
+        from app.services.consol_note_trace_access import SourceAccess
+        run.access = SourceAccess(db, actor, project_id) if actor is not None else None
         total = len(run.section_ids)
         for index, section_id in enumerate(run.section_ids, start=1):
             if progress is not None and not await progress(index - 1, total, f"正在重新汇总 {section_id}"):
@@ -143,24 +134,6 @@ async def reaggregate_subtree(
             if progress is not None and not await progress(index, total, f"已重新汇总 {section_id}"):
                 raise ReaggregateCancelled("重新汇总任务已取消或租约已失效")
         return run.result()
-
-
-# ─────────────────────────────── 编排 ───────────────────────────────
-
-
-def _row_cells(row: Any) -> list[str]:
-    """已保存行 → [行名, 第 1 列, …]（与「按公式填入」同一行形态解析 ``_row_to_list``）。"""
-    if isinstance(row, (list, tuple)):
-        width = len(row)
-    elif isinstance(row, dict):
-        vals = row.get("values") or row.get("cells") or {}
-        if isinstance(vals, dict):
-            width = max((int(k) for k in vals if str(k).isdigit()), default=0) + 1
-        else:
-            width = len(vals) if isinstance(vals, (list, tuple)) else 0
-    else:
-        return []
-    return _row_to_list(row, width)
 
 
 # ─────────────────────────────── 编排 ───────────────────────────────
@@ -181,6 +154,8 @@ class _Run:
         self.placeholders: dict[str, list[int]] = {}   # 骨架里的「……」占位行（R15：没有数不写）
         self.bound_sections: set[str] = set()
         self.mapping: dict[tuple[str, str], str] = {}
+        self.scope_keys: set[str] | None = None
+        self.scope_branches: set[str] | None = None
         self.formulas: dict[str, list[Any]] = {}
         self.source_tables: dict[str, dict[UUID, Any]] = {}
         self.records: dict[tuple[str, str | None], ConsolNoteData] = {}
@@ -225,6 +200,7 @@ class _Run:
         if not run.section_ids:
             return run
         await run._load_bindings()
+        run.agg_options, run.option_conflicts = collect_options(await bound_rule_options(db, project_id, selected_sections))
         await ensure_seeded(db, tt)
         run.formulas = await section_formulas_many(
             db,
@@ -306,7 +282,8 @@ class _Run:
         current: TreeNode | None = None
         self.incomplete: dict[str, TreeNode] = {}
         try:
-            from app.services.consol_note_reaggregate_prefetch import prefetch_section_sources
+            from app.services.consol_note_reaggregate_prefetch import prefetch_section_sources, prepare_section_scope
+            self.scope_keys, self.scope_branches = prepare_section_scope(self, section_id)
             await prefetch_section_sources(self, section_id)
             async with self.db.begin_nested():
                 for n in self.order:
@@ -314,9 +291,15 @@ class _Run:
                     outcome = await self._process_node(section_id, n)
                     if outcome.status == _FAILED or outcome.incomplete:
                         self.incomplete[n.node_key] = n
+                        from app.services.consol_note_reaggregate_integrity import mark_incomplete
+                        await mark_incomplete(self, section_id, n, outcome.reason or "下级来源未完成")
                     outcomes.append(outcome)
                 # 聚合节点只改内存 ORM；每章节统一 flush，保持章节 SAVEPOINT 原子性。
                 await self.db.flush()
+        except AggOptionError as exc:
+            outcomes = [_Outcome(section_id, n, _action(n), _FAILED if n is self.node else _SKIPPED,
+                                 exc.message if n is self.node or current is None else "本章节未写入",
+                                 detail={"code": exc.code}) for n in self.order]
         except Exception as exc:  # noqa: BLE001 —— 意外异常整章节回滚，继续下一章节（ADR-RA-003）
             logger.exception("重新汇总章节失败 project=%s section=%s node=%s", self.project_id, section_id,
                              current.node_key if current else None)
@@ -329,6 +312,9 @@ class _Run:
                 for n in self.order
             ]
         for outcome in outcomes:
+            if outcome.status == _FAILED:
+                from app.services.consol_note_reaggregate_integrity import mark_incomplete
+                await mark_incomplete(self, section_id, outcome.node, '本章节重汇总失败，旧结果待复核', annotate=False)
             self._record(outcome)
 
     def _record(self, outcome: _Outcome) -> None:
@@ -351,40 +337,21 @@ class _Run:
 
     async def _process_node(self, section_id: str, node: TreeNode) -> _Outcome:
         action = _action(node)
+        branches = self.scope_branches
+        if branches is not None and node.node_key not in branches:
+            return _Outcome(section_id, node, action, _SKIPPED, "不在该表汇总范围内")
+        if getattr(self, 'access', None) is not None and not await self.access.node_allowed(node):
+            return _Outcome(section_id, node, action, _SKIPPED, "来源项目无只读权限", incomplete=True)
         if action == ACTION_ELIM:
             outcome = await self._elim(section_id, node)
         elif action == ACTION_AGGREGATE:
             outcome = await self._aggregate(section_id, node)
         else:
             outcome = await self._pull(section_id, node)
-        return self._classify_protected_outcome(outcome)
+        from app.services.consol_note_reaggregate_result import classify_protected_outcome
+        return classify_protected_outcome(outcome)
 
-    @staticmethod
-    def _classify_protected_outcome(outcome: _Outcome) -> _Outcome:
-        """区分真正写入与全手工/锁定格保留，避免把 kept_manual 说成 persisted。"""
-        kept = outcome.detail.get("kept_manual") or []
-        kept_count = int(outcome.detail.get("kept_manual_count") or len(kept))
-        if outcome.status != _PERSISTED or kept_count <= 0:
-            return outcome
-
-        def differs(item: dict[str, Any]) -> bool:
-            current = item.get("kept_value", item.get("current"))
-            computed = item.get("computed_value", item.get("formula_value"))
-            return _amount_key(current) != _amount_key(computed)
-
-        differs_count = (
-            int(outcome.detail["manual_differs_count"])
-            if "manual_differs_count" in outcome.detail
-            else sum(1 for item in kept if isinstance(item, dict) and differs(item))
-        )
-        outcome.detail["kept_manual_count"] = kept_count
-        outcome.detail["manual_differs_count"] = differs_count
-        if int(outcome.detail.get("filled_count") or 0) == 0:
-            outcome.status = _KEPT_MANUAL
-            outcome.reason = (
-                f"全部为手工格，汇总值未写入（其中 {differs_count} 格与汇总值不同）"
-            )
-        return outcome
+    _classify_protected_outcome = staticmethod(classify_protected_outcome)
 
     # ── 数据叶子：按已确认映射从单体附注拉数 ──
 
@@ -398,6 +365,9 @@ class _Run:
             return skip("本章节未绑定明细模板（在「📋 明细映射」绑定模板并确认映射后才能从单体附注拉数）")
         if node.project_id is None:
             return skip("没有单体项目，无单体附注可拉")
+        source = self.source_tables.get(sid, {}).get(node.project_id)
+        if source is not None and source.status_code == 'not_applicable':
+            return skip("本期不适用，不计入")
         status = self.mapping.get((sid, node.node_key))
         if status is None and not topn:
             return skip("未确认映射（或单体附注没有该表）", pending=True)
@@ -405,27 +375,34 @@ class _Run:
             return skip("单体附注结构已变化，需重新确认映射", pending=True)
         if status == "excluded":
             return skip("映射中已排除该企业，不计入")
+        if source is not None and not source.usable:
+            return skip(source.reason or '单体附注缺表或来源不可读', pending=True)
         try:
             res = await apply_detail_refresh(
                 self.db, project_id=self.project_id, section_id=sid, year=self.year, node_key=node.node_key,
                 scope_leaves=[node], template_type=self.template_type,
-                prefetched_sources=self.source_tables.get(sid),
+                prefetched_sources=self.source_tables.get(sid), agg_options=self.agg_options, scoped_tree=self.tree,
             )
         except ApplyError as exc:  # 全部在写库前抛出
             if exc.code == "PROTECTED_CELLS_INVALID":
                 # 保护元数据损坏必须走章节 SAVEPOINT 的失败通道，不能降级成跳过，
                 # 否则同章节此前已写入的节点会在错误数据旁边提交。
                 raise
-            return skip(exc.message, pending=exc.code in _PENDING_APPLY_CODES)
+            if exc.code in ("PROTECTED_ROW_UNRESOLVED", "FLOATING_TOTAL_UNRESOLVED", "MERGE_SOURCE_COLUMN_UNRESOLVED",
+                            "INVALID_FLOAT_ROW"):
+                raise AggOptionError(exc.status, exc.code, exc.message) from exc
+            return skip(exc.message, pending=True)
         if res.get("status") == "skipped_locked":
-            return skip("整节锁定，未覆盖")
+            return _Outcome(sid, node, ACTION_PULL, _SKIPPED, "整节锁定，未覆盖",
+                            incomplete=self.scope_keys is not None)
         record = self._exact_record(sid, node.node_key)
         if record is None:
             record = await self._refresh_exact_record(sid, node.node_key)
         await self._snapshot(sid, node, record)
         missing = [e.get("reason") for e in res.get("skipped_entities") or [] if e.get("node_key") == node.node_key]
         return _Outcome(sid, node, ACTION_PULL, _PERSISTED,
-                        f"单体附注没有读到该表：{missing[0]}" if missing else None, detail={
+                        f"单体附注没有读到该表：{missing[0]}" if missing else None,
+                        incomplete=bool(res.get("incomplete_entities")), detail={
                             "filled_count": res.get("filled_count", 0),
                             "kept_manual_count": res.get("kept_manual_count", 0),
                             "manual_differs_count": res.get("manual_differs_count", 0),
@@ -466,6 +443,10 @@ class _Run:
             return _Outcome(sid, node, ACTION_ELIM, _SKIPPED, "整节锁定，未覆盖")
         if self._exact_record(sid, node.node_key) is None:
             await self._refresh_exact_record(sid, node.node_key)
+        record = self._exact_record(sid, node.node_key)
+        from app.services.consol_note_reaggregate_integrity import elimination_snapshot
+        if record is not None:
+            await elimination_snapshot(self, sid, node, record, res.get('kept_manual') or [])
         return _Outcome(sid, node, ACTION_ELIM, _PERSISTED, detail={
             "filled_count": len(res.get("filled") or []),
             "kept_manual_count": res.get("kept_manual_count", 0),
@@ -477,20 +458,8 @@ class _Run:
     def _skeleton(self, sid: str) -> tuple[list[tuple[str, str | None]], dict[int, list[str]], list[int]]:
         """骨架行（行名, 行类型）+ 原样保留的行 + 「……」占位行号：有明细模板绑定用绑定版本的行；没有用合并附注模板行
         （行类型与「从来源建议模板」同一判定 ``_row_type``；表内嵌的子表头行原样保留，不参与求和）。"""
-        if sid in self.skeletons:
-            return self.skeletons[sid], {}, self.placeholders.get(sid, [])
-        table = find_table(self.template_type, sid) or {}
-        headers = table.get("headers") or []
-        skeleton: list[tuple[str, str | None]] = []
-        verbatim: dict[int, list[str]] = {}
-        for i, row in enumerate(table.get("rows") or []):
-            embedded = i <= 2 and i == len(verbatim) and _is_embedded_header_row(row, headers)
-            # 表内子表头不参与合计构成（标 header，合计构成按结构行跳过）
-            skeleton.append((_first_cell(row).strip(), "header" if embedded else _row_type(row)))
-            if embedded:
-                verbatim[i] = [str(v) if v is not None else "" for v in row]
-        placeholders = [i for i, (name, _rt) in enumerate(skeleton) if i not in verbatim and is_placeholder_label(name)]
-        return skeleton, verbatim, placeholders
+        from app.services.consol_note_reaggregate_rows import section_skeleton
+        return section_skeleton(self, sid, find_table(self.template_type, sid) or {})
 
     async def _aggregate(self, sid: str, node: TreeNode) -> _Outcome:
         def skip(reason: str) -> _Outcome:
@@ -504,7 +473,8 @@ class _Run:
         is_root = node is self.tree
         source = self._source_record(sid, node, allow_legacy=is_root)
         if source is not None and section_locked(source):
-            return skip("整节锁定，未覆盖")
+            return _Outcome(sid, node, ACTION_AGGREGATE, _SKIPPED, "整节锁定，未覆盖",
+                            incomplete=self.scope_keys is not None)
         topn = section_topn_limit(self.template_type, sid)
         if topn:
             return await self._aggregate_topn(sid, node, topn, source)
@@ -520,19 +490,29 @@ class _Run:
 
         children = self._records(sid, [c.node_key for c in node.children if c.node_key])
         amounts: dict[int, dict[int, Decimal]] = {}
+        floating: list[dict[str, Any]] = []
         provenance: list[dict[str, Any]] = []
         unplaced: list[dict[str, Any]] = []
         consol_table = find_table(self.template_type, sid) or {}
         headers = list(consol_table.get("headers") or [])
         width = max(len(headers), 2)
+        from app.services.consol_note_table_totals import _amount_cols
+
+        amount_cols = set(_amount_cols(consol_table, width)) if headers else None
         entity_data = False
         for child in node.children:
             entry: dict[str, Any] = {"node_key": child.node_key, "kind": child.kind, "label": _label(child),
                                      "included": False}
             record = children.get(child.node_key)
             is_leaf = _action(child) == ACTION_PULL
-            if is_leaf and self.mapping.get((sid, child.node_key)) == "excluded":
+            if self.scope_branches is not None and child.kind != KIND_ELIM and child.node_key not in self.scope_branches:
+                entry["reason"] = "不在该表汇总范围内"
+            elif is_leaf and self.mapping.get((sid, child.node_key)) == "excluded":
                 entry["reason"] = "映射中已排除"
+            elif is_leaf and (src := self.source_tables.get(sid, {}).get(child.project_id)) is not None and src.status_code == 'not_applicable':
+                entry['reason'] = '本期不适用，不计入'
+            elif record is not None and record.is_stale:
+                return _Outcome(sid, node, ACTION_AGGREGATE, _SKIPPED, '下级已存来源过期，需复核', incomplete=True)
             elif record is None or not isinstance(record.data, dict) or not record.data.get("rows"):
                 entry["reason"] = "没有数据"
             else:
@@ -540,13 +520,23 @@ class _Run:
                 if child.kind != KIND_ELIM and entry["source"] == "formula":
                     entry["reason"] = "来源是试算表公式（按公式填入），个别数只从单体附注取，未计入"
                 else:
-                    added, row_width = self._accumulate(record.data["rows"], index, skeleton, amounts,
-                                                        unplaced, child)
+                    child_rows = record.data["rows"]
+                    region = []
+                    if child.kind != KIND_ELIM:
+                        child_rows, region = split_floating_region(record.data)
+                        if record.data.get("_agg_provenance") and not region:
+                            raise AggOptionError(409, "FLOATING_REGION_UNRESOLVED", "下级浮动区无法定位，已保留旧表，请复核")
+                        from app.services.consol_note_trace_snapshot import direct_region
+                        floating.extend(direct_region(region, record, child))
+                    added, row_width = accumulate_child_rows(child_rows, index, skeleton, amounts, unplaced, child, amount_cols)
                     width = max(width, row_width)
+                    added = added or bool(region)
                     entry.update(included=True, has_values=added)
                     entity_data = entity_data or (added and child.kind != KIND_ELIM)
             provenance.append(entry)
         if not entity_data:
+            if unplaced:
+                return _Outcome(sid, node, ACTION_AGGREGATE, _SKIPPED, '来源明细未能落入当前模板', incomplete=True)
             excluded = [e for e in provenance if e.get("source") == "formula" and not e["included"]]
             return skip("下级企业都没有可汇总的单体附注数据" + (
                 f"（{len(excluded)} 个下级是试算表公式数，未计入）" if excluded else ""))
@@ -561,9 +551,12 @@ class _Run:
         for i in verbatim:
             amounts.pop(i, None)
         # 「……」占位行没有下级数、也没有手填值就不写；手工 / 锁定格按行名对到新行号（R15）
-        built = build_note_rows(skeleton, amounts, width=width, protected=protected,
-                                existing_rows=existing_rows, placeholders=placeholders,
-                                table=consol_table if headers else None)
+        option = self.agg_options.get(sid) or {}
+        floating = merge_child_region(floating, option, consol_table, width)
+        built, floating_start = build_scoped_rows(
+            skeleton, amounts, floating, width=width, protected=protected, data=data,
+            placeholders=placeholders, table=consol_table if headers else None,
+        )
         new_rows, kept = built.rows, built.kept
         lost_protected = remap_protected(data, record, manual, locked, built.old_to_new)
         for i, cells in verbatim.items():
@@ -571,6 +564,15 @@ class _Run:
         now = datetime.now(timezone.utc)
         for stale_key in ("_detail_provenance", "_detail_entity_count", "_detail_applied_at"):
             data.pop(stale_key, None)
+        data.pop("_agg_provenance", None)
+        data.pop("_agg_floating_start", None)
+        data.pop("_agg_summary", None)
+        if floating:
+            data.update(_agg_provenance=floating, _agg_floating_start=floating_start)
+            unverified = sum(bool(item["_agg_provenance"].get("_subject_unverified")) for item in floating)
+            if unverified:
+                data["_agg_summary"] = {"unverified_subject_rows": unverified,
+                                        "subject_warning": f"{unverified} 条浮动明细未能证明主体身份，已分开保留"}
         data.update({
             "rows": new_rows,
             "headers": data.get("headers") or headers or ["项目"] + [f"列{c}" for c in range(1, width)],
@@ -580,6 +582,14 @@ class _Run:
                                         if e["included"] and e.get("has_values") and e["kind"] != KIND_ELIM),
             "_subtree_provenance": {"children": provenance, "unplaced": unplaced[:50], "aggregated_at": now.isoformat()},
         })
+        from app.services.consol_note_trace_snapshot import child_links, snapshot
+        included = [(child, children[child.node_key]) for child in node.children
+                    if any(e['node_key'] == child.node_key and e['included'] for e in provenance)]
+        issues = [{'code': 'unplaced', 'reason': '来源明细未能落入当前模板'}] if unplaced else []
+        data['_source_trace'] = snapshot(
+            new_rows, kept=kept, contributions=child_links(included, new_rows, floating, floating_start),
+            issues=issues, plans=built.total_plans,
+        )
         record.data = data
         from app.services.consol_note_stale_state import clear_stale
 
@@ -596,7 +606,8 @@ class _Run:
         )
         update_source_projection(record, _mode, digest=_sd(data))
         await self._snapshot(sid, node, record)
-        return _Outcome(sid, node, ACTION_AGGREGATE, _PERSISTED, detail={
+        return _Outcome(sid, node, ACTION_AGGREGATE, _PERSISTED,
+                        "存在未放置行，需复核" if unplaced else None, incomplete=bool(unplaced), detail={
             "filled_count": len(built.automatic_written),
             "kept_manual_count": len(kept),
             "kept_manual": kept,
@@ -620,6 +631,8 @@ class _Run:
             record = children.get(child.node_key)
             if child.kind == KIND_ELIM:
                 entry["reason"] = "差额户不参与前 N 名重排"
+            elif self.scope_branches is not None and child.node_key not in self.scope_branches:
+                entry["reason"] = "不在该表汇总范围内"
             elif _action(child) == ACTION_PULL and self.mapping.get((sid, child.node_key)) == "excluded":
                 entry["reason"] = "映射中已排除"
             elif record is None or not isinstance(record.data, dict) or not record.data.get("rows"):
@@ -656,34 +669,6 @@ class _Run:
             "lost_protected": summary["lost_protected"][:50],
             "topn": summary, "children": [{k: e.get(k) for k in ("node_key", "included", "reason")} for e in provenance],
         })
-
-    def _accumulate(self, rows: list[Any], index: dict[tuple[str, int], int],
-                    skeleton: list[tuple[str, str | None]], amounts: dict[int, dict[int, Decimal]],
-                    unplaced: list[dict[str, Any]], child: TreeNode) -> tuple[bool, int]:
-        """下级已保存行按（规范化行名, 同名序号）对到骨架行逐列相加。合计 / 小计行也加（判得准的由本表按合计构成重算、
-        不用它；判不准的用各下级之和），但只有合计行有数不算「有可汇总的数据」。"""
-        added, width = False, 0
-        seen: Counter = Counter()
-        for row in rows:
-            cells = _row_cells(row)
-            if not cells:
-                continue
-            width = max(width, len(cells))
-            name = str(cells[0] or "").strip()
-            key = note_row_key(name)
-            idx = index.get((key, seen[key]))
-            seen[key] += 1
-            values = {c: v for c in range(1, len(cells)) if (v := to_decimal(cells[c])) is not None}
-            if idx is None:
-                if values and _row_type([name]) not in TOTAL_ROW_TYPES:
-                    unplaced.append({"node_key": child.node_key, "label": name or "（空行名）"})
-                continue
-            is_total = skeleton[idx][1] in TOTAL_ROW_TYPES
-            bucket = amounts.setdefault(idx, {})
-            for col, value in values.items():
-                bucket[col] = bucket.get(col, Decimal("0")) + value
-                added = added or not is_total
-        return added, width
 
     # ── 记录读写 ──
 
@@ -774,6 +759,8 @@ class _Run:
         kept_manual_any = any(o.status == _KEPT_MANUAL for o in self.selected)
         if self.failures:
             status = "partial" if written_any else _FAILED
+        elif any(o.incomplete for o in self.selected):
+            status = "partial" if written_any else _SKIPPED
         else:
             status = _PERSISTED if written_any else _SKIPPED
         # 全手工/锁定格只表示本次已处理但没有自动写入，run 级保持 skipped，

@@ -260,6 +260,7 @@ async def render(ctx: RenderContext) -> dict | None:
             # 投影没改动也返回副本：前端要靠其中的 override_scope 决定字段覆盖写到哪
             projected = copy.deepcopy(ctx.sheet_html_data)
             await project_row_applicability(ctx, projected, _sheet_code)
+            await project_sheet_trims(ctx, projected, _sheet_code)
             projected["override_scope"] = program_override_scope(_sheet_code)
             return projected
         # 全空描述且无编辑 → 继续重新生成（grid_fallback 接管）
@@ -283,9 +284,22 @@ async def render(ctx: RenderContext) -> dict | None:
     # PROCEDURE_ROW_TASKS_ENABLED=True 才注入；只读、失败降级、不阻塞渲染。
     await _apply_task_overlay(ctx, sheet_html_data)
     await project_row_applicability(ctx, sheet_html_data, _sheet_code)
+    await project_sheet_trims(ctx, sheet_html_data, _sheet_code)
     sheet_html_data["override_scope"] = program_override_scope(_sheet_code)
 
     return sheet_html_data
+
+
+async def project_sheet_trims(ctx: RenderContext, sheet_html_data: dict, template_code: str) -> bool:
+    """表级裁剪投影（spec c-class-one-click-trim R5）：引用的底稿表全部已裁、或程序行本身在 C 类清单里被裁的
+    待执行行显示为不适用（理由带前缀）；条件不再成立时复原。只读、失败不阻塞渲染；返回是否改动。"""
+    from app.services.sheet_trim_state import project_program_trims, try_load_sheet_trim_state
+
+    programs = sheet_html_data.get("programs") if isinstance(sheet_html_data, dict) else None
+    if not programs:
+        return False
+    state = await try_load_sheet_trim_state(ctx.db, ctx.project_id)
+    return project_program_trims(state, programs, template_code) if state is not None else False
 
 
 async def project_row_applicability(ctx: RenderContext, sheet_html_data: dict, template_code: str) -> bool:

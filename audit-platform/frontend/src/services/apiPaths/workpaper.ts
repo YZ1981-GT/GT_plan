@@ -234,6 +234,11 @@ export const procedureRowTasks = {
   trimPreview: (pid: string) => `/api/projects/${pid}/procedure-trim/preview`,
   trimApply: (pid: string) => `/api/projects/${pid}/procedure-trim/apply`,
   trimSaveScheme: (pid: string) => `/api/projects/${pid}/procedure-trim/schemes`,
+  // C 类一键裁剪：弹窗计划 / 预览 / 执行（spec c-class-one-click-trim）
+  cClassTrimPlan: (pid: string) => `/api/projects/${pid}/c-class-trim/plan`,
+  cClassTrimPreview: (pid: string) => `/api/projects/${pid}/c-class-trim/preview`,
+  cClassTrimApply: (pid: string) => `/api/projects/${pid}/c-class-trim/apply`,
+  cClassTrimStatus: (pid: string) => `/api/projects/${pid}/c-class-trim/status`,
   trimRowNotApplicable: (pid: string, taskId: string) => `/api/projects/${pid}/procedure-trim/rows/${taskId}/not-applicable`,
   trimRowRestore: (pid: string, taskId: string) => `/api/projects/${pid}/procedure-trim/rows/${taskId}/restore`,
   // 程序表控制台按行裁剪 / 恢复：按底稿 + 程序表页 + 程序号定位任务（spec procedure-trim-generation-delegation-chain 需求 6）

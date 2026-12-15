@@ -309,10 +309,11 @@ async def create_project(
     db.add(project)
     if not defer_flush:
         await db.flush()  # 获取 project.id；批量 apply 已预分配 UUID 并统一 flush
+    counterpart_roles: dict[UUID, str | None] = {}
     if propagate_group:
         from app.services.group_links import propagate_to_counterpart
 
-        notices += await propagate_to_counterpart(db, project)
+        notices += await propagate_to_counterpart(db, project, role_change_baseline=counterpart_roles)
     # 非持久化属性：随响应返回给前端提示，不入库
     project._group_notices = notices  # type: ignore[attr-defined]
 
@@ -338,7 +339,7 @@ async def create_project(
     if sync_links:
         from app.services.group_links import sync_group_links
 
-        await sync_group_links(db, audit_year)
+        await sync_group_links(db, audit_year, role_change_baseline=counterpart_roles, notices=notices)
 
     if auto_commit:
         await db.commit()
@@ -586,14 +587,20 @@ async def update_step(
         step_data = basic_info.model_dump(mode="json")
         if custom_template_snapshot is not None:
             step_data["custom_template_snapshot"] = custom_template_snapshot
+        role_change_baseline = {project.id: project.relation_to_parent}
         _sync_basic_info_to_project(project, basic_info)
         _store_classification_view(step_data, project)
-        notices += await propagate_to_counterpart(db, project)
+        if previous_year != project.audit_year:
+            role_change_baseline.clear()
+        notices += await propagate_to_counterpart(db, project, role_change_baseline=role_change_baseline)
         # 需求 7.2：保存基本信息后重算派生链接；改了审计年度时新旧两个年度都要算
         from app.services.group_links import sync_group_links
 
         for year in sorted({y for y in (previous_year, project.audit_year) if y}):
-            await sync_group_links(db, year)
+            await sync_group_links(
+                db, year, role_change_baseline=role_change_baseline if year == project.audit_year else None,
+                notices=notices,
+            )
 
     state.steps[step.value] = WizardStepData(
         step=step,

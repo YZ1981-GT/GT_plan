@@ -99,7 +99,7 @@ describe('useWpRenderer 接入共享载荷', () => {
     apiGet.mockReset()
   })
 
-  it('请求带 share_html_data=1（写在 URL 里，不加 config）并把展开结果交给下游', async () => {
+  it('请求带 share_html_data=1 与 trim_state=1（写在 URL 里，不加 config）并把展开结果交给下游', async () => {
     apiGet.mockResolvedValueOnce(sharedWire())
     let exposed: ReturnType<typeof useWpRenderer> | null = null
     mount(defineComponent({
@@ -110,7 +110,7 @@ describe('useWpRenderer 接入共享载荷', () => {
     }))
     await nextTick()
     await Promise.resolve()
-    expect(apiGet).toHaveBeenCalledWith('/api/workpapers/wp-1/render-config?share_html_data=1')
+    expect(apiGet).toHaveBeenCalledWith('/api/workpapers/wp-1/render-config?share_html_data=1&trim_state=1')
     expect(apiGet.mock.calls[0]).toHaveLength(1) // 不加 config：保留 apiProxy 在途共享
     expect(exposed!.loading.value).toBe(false)
     expect(exposed!.renderConfig.value).toEqual(baseConfig())

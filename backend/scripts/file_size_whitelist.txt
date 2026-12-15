@@ -2084,3 +2084,6 @@ backend/tests/workpaper_sync/test_d3_07_dual_zone_shift_and_verify.py 957
 #   本批只把模板目录路径 docs/模板 → docs/report-templates 改名（行数净减）。
 #   拆分方向：listed 结构 / soe 结构 / xlsx 对照断言三组拆模块。
 backend/tests/four_table/test_note_e1_structure.py 1109
+
+# test_trial_balance.py — 试算表回归测试（D1 拆分后增加用例）
+backend/tests/test_trial_balance.py 1013

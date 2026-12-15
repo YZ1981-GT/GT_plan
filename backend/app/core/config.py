@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/audit_platform"
     DB_POOL_SIZE: int = 50       # 连接池常驻连接数（6000 并发优化）
     DB_MAX_OVERFLOW: int = 100   # 连接池最大溢出连接数（6000 并发优化）
+    # 本后端监听端口：无请求上下文的后台任务（统一刷新的附注离屏刷新）按它回连本实例。
+    # 原先读不存在的 settings.PORT 恒落到 9980，在 9981 起的第二实例会回连到别的后端。
+    PORT: int = 9980
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
     REDIS_MODE: str = "single"  # "single"（默认） | "sentinel"（HA）

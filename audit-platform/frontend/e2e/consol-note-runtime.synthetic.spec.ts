@@ -127,3 +127,77 @@ test('route firewall rejects real writes and side-effecting reads', async ({ pag
   expect(results).toEqual([true, true, true, true])
   expect(synthetic.blocked).toHaveLength(4)
 })
+
+
+test('工作台拦空选和失效节点，正式确认后重开仍只选甲', async ({ page, synthetic }) => {
+  const sid = '五-5-2'
+  const a = 'A:subsidiary', b = 'B:subsidiary'
+  const option = (keys: string[]) => ({ scope: { kind: 'picked', node_keys: keys }, floating_mode: 'by_column',
+    merge_column: { header: '项目', index: 0 } })
+  function load(keys: string[]) {
+    synthetic.setWorkbench({
+      consol_parent: '合成科目', template_type: 'soe', node_key: 'G:consol',
+      targets: [{ consol_section_id: sid, title: '合成目标表', seq: 1, headers: ['项目', '本期金额'],
+        template_version_id: 'v1', template_rows: [], agg_kind: 'mixed' }],
+      entities: [a, b].map((key, i) => ({ node_key: key, project_id: key, company_name: i ? '乙公司' : '甲公司',
+        status: 'found', sections: [] })),
+      table_mappings: [a, b].map((key) => ({ entity_node_key: key, consol_section_id: sid, source_table_key: key,
+        source_table_ordinal: 0, match_type: 'confirmed' })),
+      row_mappings: [], draft: null, confirmed_agg_options: { [sid]: option(keys) },
+      stats: { entity_count: 2, usable_entity_count: 2, target_count: 1, row_pending: 0 },
+    })
+  }
+  await openFixture(page)
+  const open = () => page.getByTestId('consol-note-open-workbench').click()
+  const wb = page.locator('.gt-wb-dialog')
+  const close = () => wb.getByRole('button', { name: '关闭', exact: true }).last().click()
+  for (const [keys, error] of [[[], '请至少勾选一个企业节点'], [[a, 'gone:subsidiary'], '勾选的企业节点已失效']] as const) {
+    load([...keys]); await open()
+    for (const button of ['确认映射', '确认并汇总']) {
+      await wb.getByRole('button', { name: button, exact: true }).click()
+      await expect(page.locator('.el-message').filter({ hasText: error }).first()).toBeVisible()
+    }
+    await close()
+  }
+  expect(writes(synthetic)).toEqual([])
+  load([a]); await open()
+  for (const [button, apply] of [['确认映射', false], ['确认并汇总', true]] as const) {
+    await wb.getByRole('button', { name: button, exact: true }).click()
+    await expect.poll(() => writes(synthetic).at(-1)?.body?.apply).toBe(apply)
+    expect(writes(synthetic).at(-1)?.body.agg_options[sid]).toEqual(option([a]))
+    await expect(wb.getByRole('button', { name: button, exact: true })).toBeEnabled()
+  }
+  await close(); await open()
+  await wb.getByRole('button', { name: /汇总设置/ }).click()
+  await expect(page.getByTestId('agg-picked-count')).toContainText('甲公司')
+  await expect(page.getByTestId('agg-picked-count')).not.toContainText('乙公司')
+  await expect(page.getByTestId('agg-merge-select')).toContainText('项目')
+  expect(synthetic.blocked).toEqual([])
+})
+
+
+test('来源面板展示直接下级、单体行、差额和手工差异，受限原因可见', async ({ page, synthetic }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  synthetic.setSavedData({ _last_write_source: 'subtree_aggregate' })
+  synthetic.setSourceTrace({ incomplete: true, issues: [{ reason: '部分来源待复核' }], cells: [
+    { row: 0, col: 1, label: '集团', value: '999', computed_value: '1000', manual_difference: '-1', children: [
+      { row: 0, col: 1, label: '甲合并', value: '1000', children: [
+        { label: '甲单体', value: '1100', sources: [{ source_label: '银行存款', source_table_key: '货币资金', value: '1100' }] },
+        { label: '甲差额', value: '-100', entries: [{ entry_no: 'IA-1', account_code: '1002', debit: '0', credit: '100', contribution: '-100' }] },
+      ] },
+    ] }, { row: 1, col: 1, label: '受限来源', restricted: true, reason: '来源项目无只读权限' },
+  ] })
+  await openFixture(page)
+  await page.getByRole('button', { name: /查看来源/ }).first().click()
+  const dialog = page.getByRole('dialog', { name: '合并附注数据来源' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('甲合并')
+  await expect(dialog).toContainText('银行存款')
+  await expect(dialog).toContainText('IA-1 1002')
+  await expect(dialog).toContainText('金额与单体详情已隐藏')
+  await expect(dialog).toContainText('-1')
+  expect(writes(synthetic)).toEqual([])
+  expect(synthetic.blocked).toEqual([])
+  expect(errors).toEqual([])
+})

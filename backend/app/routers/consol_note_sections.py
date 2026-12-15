@@ -187,6 +187,8 @@ async def fill_note_by_formula(
         await db.rollback()
         raise _note_error(e) from e
     result["data_digest"] = digest_of(result.get("data"))
+    from app.services.consol_note_trace_access import public_content
+    result['data'] = public_content(result.get('data') or {})
     await db.commit()
     return result
 
@@ -317,7 +319,7 @@ async def _save_note_record(
     expected_digest: str | None | object = _NOTE_DIGEST_UNCHECKED,
 ) -> ConsolNoteData:
     try:
-        kwargs = {"now": now}
+        kwargs = {"now": now, "preserve_source_sidecars": True}
         if expected_digest is not _NOTE_DIGEST_UNCHECKED:
             kwargs["expected_digest"] = expected_digest
         return await save_scoped_note_record(db, scope, data, **kwargs)
@@ -396,6 +398,18 @@ async def _load_tb_map(
     return tb_map
 
 
+@router.get('/source-trace/{project_id}/{year}/{section_id}')
+async def get_source_trace(
+    project_id: UUID, year: int, section_id: str,
+    node_key: str = Query(...), db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_project_access('readonly')),
+):
+    from app.services.consol_note_source_trace import source_trace
+
+    scope = await _resolve_note_scope(db, project_id, year, _requested_node_key(node_key), section_id)
+    return await source_trace(db, user, scope)
+
+
 @router.get("/data/{project_id}/{year}/{section_id}")
 async def get_note_data(
     project_id: UUID, year: int, section_id: str,
@@ -412,9 +426,14 @@ async def get_note_data(
     if record is None:
         return {"content": {}, "updated_at": None, "node_key": node_key, "data_digest": None, "is_stale": False, "stale_reason": None, "stale_reason_label": None, "stale_at": None}
     from app.services.consol_note_stale_state import label_of
-    is_stale = bool(record.is_stale); stale_reason = str(record.stale_reason) if is_stale and record.stale_reason else None
+    is_stale = bool(record.is_stale)
+    stale_reason = str(record.stale_reason) if is_stale and record.stale_reason else None
+    from app.services.consol_note_trace_access import SourceAccess, public_content
+    if scope.node is not None and not await SourceAccess(db, user, project_id).node_allowed(scope.node):
+        raise HTTPException(status_code=403, detail='来源项目无只读权限')
+    content = public_content(record.data if isinstance(record.data, dict) else {})
     return {
-        "content": record.data if isinstance(record.data, dict) else {}, "updated_at": str(record.updated_at) if record.updated_at else None,
+        "content": content, "updated_at": str(record.updated_at) if record.updated_at else None,
         "node_key": record.node_key if record.node_key is not None else node_key, "data_digest": digest_of(record),
         "is_stale": is_stale, "stale_reason": stale_reason, "stale_reason_label": label_of(stale_reason) if is_stale else None,
         "stale_at": str(record.stale_at) if is_stale and record.stale_at else None,
@@ -547,6 +566,8 @@ async def refresh_note_by_formula(
         await db.rollback()
         raise
 
+    from app.services.consol_note_trace_access import public_content
+    result['data'] = public_content(result.get('data') or {})
     return {
         **result,
         "rows": result["data"].get("rows", []),

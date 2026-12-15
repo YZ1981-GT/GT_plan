@@ -75,6 +75,8 @@ def register_collaboration_routers(app: FastAPI) -> None:
     from app.routers.procedure_reconcile import router as procedure_reconcile_router
     # procedure-delegation-notification / Task 6：两层裁剪与方案 preview/apply API
     from app.routers.procedure_trim import router as procedure_trim_router
+    # spec c-class-one-click-trim：C 类一键裁剪（弹窗计划 / 预览 / 执行）
+    from app.routers.c_class_trim import router as c_class_trim_router
     # procedure-delegation-notification / Task 8：三粒度委派 preview/apply API
     from app.routers.procedure_delegations import router as procedure_delegations_router
     # procedure-mainline-convergence：底稿主编语义 API（替代旧 /procedures/assign）
@@ -92,7 +94,7 @@ def register_collaboration_routers(app: FastAPI) -> None:
     for r in [staff_router, assign_router, wh_router, wh_list_router, dash_router,
               pmd_router, qcd_router, pd_router, rc2_router, proc_router,
               se_router, forum_router, independence_router, procedure_row_tasks_router,
-              procedure_reconcile_router, procedure_trim_router, procedure_delegations_router,
+              procedure_reconcile_router, procedure_trim_router, c_class_trim_router, procedure_delegations_router,
               workpaper_leads_router,
               procedure_task_query_router, procedure_my_tasks_router,
               procedure_delivery_router, procedure_review_router]:
