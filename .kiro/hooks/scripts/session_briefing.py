@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""SessionStart 简报：输出 git 状态 + 活跃 spec 摘要，供模型开场即带项目上下文。
+"""SessionStart 简报：输出 git 状态 + 活跃 spec 摘要 + 上一条指令完成情况，供模型开场即带项目上下文。
 
 由 .kiro/hooks/session-start-briefing.json 调用。任何一步失败都静默跳过（exit 0），
 不阻塞会话启动。输出控制在 ~60 行内，避免撑爆上下文。
+「上一条指令完成情况」的判定见同目录 last_instruction.py。
 """
 import os
 import subprocess
@@ -57,7 +58,17 @@ def main():
                 total = done + text.count("- [ ]")
                 lines.append(f"  - {name}（tasks {done}/{total}，最后改动 {dt}）")
 
-    # 3. 提示（固定文案，帮助模型遵循工作流）
+    # 3. 上一条指令完成情况：从会话记录找上一会话的用户指令，没做完就要求本次会话接着做
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from last_instruction import briefing_lines, read_stdin_json
+
+        hook = read_stdin_json()  # SessionStart 载荷：session_id / cwd
+        lines.extend(briefing_lines(hook, cwd=str(hook.get("cwd") or ROOT)))
+    except Exception:
+        pass
+
+    # 4. 提示（固定文案，帮助模型遵循工作流）
     lines.append(
         "提示：详细规范见 #memory/#conventions/#dev-history；"
         "改动前按 memory.md 铁律判断是否需要 spec；临时产物放仓库根 tmp_<任务名>/。"
