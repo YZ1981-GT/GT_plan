@@ -74,6 +74,7 @@ const {
   adjClosingBalance,
   adjDataLoaded,
   reconDifference,
+  reconExceeds,
   auditNote,
   auditConclusion,
   saveAuditNote,
@@ -495,7 +496,8 @@ async function generateAuditConclusionWithAI() {
             <!-- 差异 -->
             <td
               class="recon-num"
-              :class="{ 'diff-nonzero': reconDifference !== 0 }"
+              :class="{ 'diff-nonzero': reconExceeds }"
+              :title="reconExceeds ? '关联方期末余额合计超过审定表原值期末审定合计' : '关联方期末余额合计未超过审定表原值期末审定合计'"
               v-html="fmtAmount(reconDifference)"
             />
           </tr>

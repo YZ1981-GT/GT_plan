@@ -8,7 +8,7 @@
         <el-button size="small" @click="openHandbook('usage')">使用手册</el-button>
       </div>
       <div class="progress-wrap">
-        <span>编制进度 {{ completedCount }}/{{ E1_SHEETS.length }}</span>
+        <span>编制进度 {{ completedCount }}/{{ activeSheets.length }}</span>
         <el-progress :percentage="progressPct" :stroke-width="10" />
       </div>
     </div>
@@ -20,7 +20,7 @@
       <div class="board-head">
         <strong>跨表结论口径</strong>
         <el-tag size="small" :type="worstTagType">{{ worstLabel }}</el-tag>
-        <span class="board-meta">已填 {{ filledCount }}/{{ E1_SHEETS.length }}</span>
+        <span class="board-meta">已填 {{ filledCount }}/{{ activeSheets.length }}</span>
       </div>
       <div class="board-tags">
         <el-tag
@@ -64,6 +64,7 @@
 import { computed, onMounted, ref, defineAsyncComponent } from 'vue'
 import http from '@/utils/http'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
+import { injectTrimmedSheetCodes } from '@/composables/trimmedSheets'
 
 const E1PreparationHandbookDialog = defineAsyncComponent(() => import('./E1PreparationHandbookDialog.vue'))
 
@@ -143,12 +144,16 @@ function isFilled(key: string): boolean {
   return typeof text === 'string' && text.trim().length > 0
 }
 
+// 已裁剪的表（C 类一键裁剪或所属程序行已裁）不计进度、不列结论标签
+const trimmedCodes = injectTrimmedSheetCodes()
+const activeSheets = computed(() => E1_SHEETS.filter(s => !trimmedCodes.value.has(s.code)))
+
 /** 编制进度：审计说明或审计结论任一填写即视为该表已编制 */
 const completedCount = computed(() =>
-  E1_SHEETS.filter(s => isFilled(s.noteKey) || isFilled(s.conclusionKey)).length,
+  activeSheets.value.filter(s => isFilled(s.noteKey) || isFilled(s.conclusionKey)).length,
 )
 const progressPct = computed(() => {
-  const total = E1_SHEETS.length
+  const total = activeSheets.value.length
   return total > 0 ? Math.round((completedCount.value / total) * 100) : 0
 })
 
@@ -159,7 +164,7 @@ interface ConclusionSheet {
 }
 
 const conclusionSheets = computed<ConclusionSheet[]>(() =>
-  E1_SHEETS.map(s => ({ code: s.code, filled: isFilled(s.conclusionKey) })),
+  activeSheets.value.map(s => ({ code: s.code, filled: isFilled(s.conclusionKey) })),
 )
 
 const filledCount = computed(() => conclusionSheets.value.filter(c => c.filled).length)
@@ -167,7 +172,7 @@ const hasUnfilled = computed(() => conclusionSheets.value.some(c => !c.filled))
 
 const worstLabel = computed(() => {
   if (filledCount.value === 0) return '结论未填'
-  if (hasUnfilled.value) return `结论未齐 ${E1_SHEETS.length - filledCount.value} 项`
+  if (hasUnfilled.value) return `结论未齐 ${activeSheets.value.length - filledCount.value} 项`
   return '总体已齐'
 })
 

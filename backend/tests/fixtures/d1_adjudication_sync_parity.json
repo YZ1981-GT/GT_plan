@@ -959,7 +959,7 @@
             "prior-unadj": 100,
             "prior-aje": 0,
             "prior-rje": 0,
-            "current-unadj": 999,
+            "current-unadj": 120,
             "current-aje": 7,
             "current-rje": 0,
             "derivedSnapshot": {
@@ -969,13 +969,16 @@
               "current-unadj": 120,
               "current-aje": 0,
               "current-rje": 0
+            },
+            "replacedManual": {
+              "current-unadj": 999
             }
           },
           {
             "rowId": "gross-commercial",
             "label": "商业承兑汇票",
             "source": "tb",
-            "prior-unadj": 5,
+            "prior-unadj": 0,
             "prior-aje": 1.1,
             "prior-rje": 0,
             "current-unadj": 200.25,
@@ -988,6 +991,9 @@
               "current-unadj": 200.25,
               "current-aje": 10,
               "current-rje": -2.2
+            },
+            "replacedManual": {
+              "prior-unadj": 5
             }
           },
           {
@@ -1073,20 +1079,20 @@
               "priorUnadjusted": 100,
               "priorAje": 0,
               "priorRje": 0,
-              "currentUnadjusted": 999,
+              "currentUnadjusted": 120,
               "currentAje": 7,
               "currentRje": 0,
               "priorAudited": 100,
-              "currentAudited": 1006
+              "currentAudited": 127
             },
             "commercial": {
-              "priorUnadjusted": 5,
+              "priorUnadjusted": 0,
               "priorAje": 1.1,
               "priorRje": 0,
               "currentUnadjusted": 200.25,
               "currentAje": 10,
               "currentRje": -2.2,
-              "priorAudited": 6.1,
+              "priorAudited": 1.1,
               "currentAudited": 208.05
             },
             "c-tb-1": {
@@ -1133,14 +1139,14 @@
             }
           },
           "grossTotal": {
-            "priorUnadjusted": 55021682.23,
+            "priorUnadjusted": 55021677.23,
             "priorAje": 1.1,
             "priorRje": 0,
-            "priorAudited": 55021683.33,
-            "currentUnadjusted": 55022776.379999995,
+            "priorAudited": 55021678.33,
+            "currentUnadjusted": 55021897.379999995,
             "currentAje": 17,
             "currentRje": -2.2,
-            "currentAudited": 55022791.17999999
+            "currentAudited": 55021912.17999999
           },
           "provisionTotal": {
             "priorUnadjusted": 3,
@@ -1160,20 +1166,20 @@
               "priorUnadjusted": 100,
               "priorAje": 0,
               "priorRje": 0,
-              "currentUnadjusted": 999,
+              "currentUnadjusted": 120,
               "currentAje": 7,
               "currentRje": 0,
               "priorAudited": 100,
-              "currentAudited": 1006
+              "currentAudited": 127
             },
             "commercial": {
-              "priorUnadjusted": 5,
+              "priorUnadjusted": 0,
               "priorAje": 1.1,
               "priorRje": 0,
               "currentUnadjusted": 200.25,
               "currentAje": 10,
               "currentRje": -2.2,
-              "priorAudited": 6.1,
+              "priorAudited": 1.1,
               "currentAudited": 208.05
             },
             "c-tb-1": {
@@ -1220,14 +1226,14 @@
             }
           },
           "grossTotal": {
-            "priorUnadjusted": 55021682.23,
+            "priorUnadjusted": 55021677.23,
             "priorAje": 1.1,
             "priorRje": 0,
-            "priorAudited": 55021683.33,
-            "currentUnadjusted": 55022776.379999995,
+            "priorAudited": 55021678.33,
+            "currentUnadjusted": 55021897.379999995,
             "currentAje": 17,
             "currentRje": -2.2,
-            "currentAudited": 55022791.17999999
+            "currentAudited": 55021912.17999999
           },
           "provisionTotal": {
             "priorUnadjusted": 3,
@@ -1329,7 +1335,7 @@
             "rowId": "gross-bank",
             "label": "银行承兑汇票",
             "source": "tb",
-            "prior-unadj": 80,
+            "prior-unadj": 100,
             "prior-aje": 0,
             "prior-rje": 0,
             "current-unadj": 150,
@@ -1342,6 +1348,9 @@
               "current-unadj": 150,
               "current-aje": 3,
               "current-rje": 0
+            },
+            "replacedManual": {
+              "prior-unadj": 80
             }
           },
           {
@@ -1370,13 +1379,13 @@
         "totals": {
           "gross": {
             "bank": {
-              "priorUnadjusted": 80,
+              "priorUnadjusted": 100,
               "priorAje": 0,
               "priorRje": 0,
               "currentUnadjusted": 150,
               "currentAje": 5,
               "currentRje": 0,
-              "priorAudited": 80,
+              "priorAudited": 100,
               "currentAudited": 155
             },
             "commercial": {
@@ -1413,10 +1422,10 @@
             }
           },
           "grossTotal": {
-            "priorUnadjusted": 80,
+            "priorUnadjusted": 100,
             "priorAje": 0,
             "priorRje": 0,
-            "priorAudited": 80,
+            "priorAudited": 100,
             "currentUnadjusted": 150,
             "currentAje": 5,
             "currentRje": 0,
@@ -1437,13 +1446,13 @@
         "totalsAfterSync": {
           "gross": {
             "bank": {
-              "priorUnadjusted": 80,
+              "priorUnadjusted": 100,
               "priorAje": 0,
               "priorRje": 0,
               "currentUnadjusted": 150,
               "currentAje": 5,
               "currentRje": 0,
-              "priorAudited": 80,
+              "priorAudited": 100,
               "currentAudited": 155
             },
             "commercial": {
@@ -1480,10 +1489,10 @@
             }
           },
           "grossTotal": {
-            "priorUnadjusted": 80,
+            "priorUnadjusted": 100,
             "priorAje": 0,
             "priorRje": 0,
-            "priorAudited": 80,
+            "priorAudited": 100,
             "currentUnadjusted": 150,
             "currentAje": 5,
             "currentRje": 0,
@@ -2705,6 +2714,878 @@
             "currentAudited": 0
           },
           "hasData": false
+        }
+      }
+    },
+    {
+      "name": "manual_unadj_follows_detail",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":100,\"priorAje\":0,\"priorRje\":0,\"currentIncrease\":50,\"currentDecrease\":30,\"currentAje\":0,\"currentRje\":0},{\"rowId\":\"fixed-commercial\",\"category\":\"商业承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":0,\"priorAje\":1.1,\"priorRje\":0,\"currentIncrease\":200.5,\"currentDecrease\":0.25,\"currentAje\":10,\"currentRje\":-2.2}]",
+          "conclusion": null
+        },
+        "D1-bd-portfolio-rows": {
+          "remark": "[{\"rowId\":\"sub-c\",\"label\":\"商业承兑汇票组合\",\"priorUnadjusted\":2,\"currentProvision\":3}]",
+          "conclusion": null
+        },
+        "D1-adj-rows": {
+          "remark": "[{\"rowId\":\"gross-bank\",\"label\":\"银行承兑汇票\",\"source\":\"manual\",\"prior-unadj\":100,\"current-unadj\":999,\"current-aje\":7},{\"rowId\":\"gross-commercial\",\"label\":\"商业承兑汇票\",\"source\":\"tb\",\"current-unadj\":300,\"derivedSnapshot\":{\"current-unadj\":200.25}},{\"rowId\":\"bd-bank\",\"label\":\"银行承兑汇票\",\"source\":\"manual\",\"prior-unadj\":40,\"current-unadj\":45},{\"rowId\":\"bd-commercial\",\"label\":\"商业承兑汇票\",\"source\":\"legacy\",\"current-unadj\":9}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-bank"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-commercial"
+          }
+        ],
+        "gross": {
+          "bank": {
+            "priorUnadjusted": 100,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 120,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 100,
+            "currentAudited": 120
+          },
+          "commercial": {
+            "priorUnadjusted": 0,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "currentUnadjusted": 200.25,
+            "currentAje": 10,
+            "currentRje": -2.2,
+            "priorAudited": 1.1,
+            "currentAudited": 208.05
+          }
+        },
+        "bd": {
+          "bank": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 0,
+            "currentAudited": 0
+          },
+          "commercial": {
+            "priorUnadjusted": 2,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 5,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 2,
+            "currentAudited": 5
+          }
+        },
+        "noteType": {
+          "rows": [
+            {
+              "rowId": "fixed-bank",
+              "noteType": "银行承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0
+            },
+            {
+              "rowId": "fixed-commercial",
+              "noteType": "商业承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 2,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 5,
+              "currentAje": 0,
+              "currentRje": 0
+            }
+          ],
+          "unclassified": {
+            "count": 0,
+            "amounts": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "priorAudited": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "currentAudited": 0
+            },
+            "labels": []
+          },
+          "hasDetail": true
+        },
+        "synced": [
+          {
+            "rowId": "gross-bank",
+            "label": "银行承兑汇票",
+            "source": "manual",
+            "prior-unadj": 100,
+            "prior-aje": 0,
+            "prior-rje": 0,
+            "current-unadj": 120,
+            "current-aje": 7,
+            "current-rje": 0,
+            "replacedManual": {
+              "current-unadj": 999
+            }
+          },
+          {
+            "rowId": "gross-commercial",
+            "label": "商业承兑汇票",
+            "source": "tb",
+            "prior-unadj": 0,
+            "prior-aje": 1.1,
+            "prior-rje": 0,
+            "current-unadj": 200.25,
+            "current-aje": 10,
+            "current-rje": -2.2,
+            "derivedSnapshot": {
+              "current-unadj": 200.25,
+              "prior-unadj": 0,
+              "prior-aje": 1.1,
+              "prior-rje": 0,
+              "current-aje": 10,
+              "current-rje": -2.2
+            },
+            "replacedManual": {
+              "current-unadj": 300
+            }
+          },
+          {
+            "rowId": "bd-bank",
+            "label": "银行承兑汇票",
+            "source": "manual",
+            "prior-unadj": 40,
+            "prior-aje": 0,
+            "prior-rje": 0,
+            "current-unadj": 45,
+            "current-aje": 0,
+            "current-rje": 0
+          },
+          {
+            "rowId": "bd-commercial",
+            "label": "商业承兑汇票",
+            "source": "legacy",
+            "prior-unadj": 2,
+            "prior-aje": 0,
+            "prior-rje": 0,
+            "current-unadj": 5,
+            "current-aje": 0,
+            "current-rje": 0,
+            "replacedManual": {
+              "current-unadj": 9
+            }
+          }
+        ],
+        "totals": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 100,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 120,
+              "currentAje": 7,
+              "currentRje": 0,
+              "priorAudited": 100,
+              "currentAudited": 127
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 1.1,
+              "priorRje": 0,
+              "currentUnadjusted": 200.25,
+              "currentAje": 10,
+              "currentRje": -2.2,
+              "priorAudited": 1.1,
+              "currentAudited": 208.05
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 40,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 45,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 40,
+              "currentAudited": 45
+            },
+            "commercial": {
+              "priorUnadjusted": 2,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 5,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 2,
+              "currentAudited": 5
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 100,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "priorAudited": 101.1,
+            "currentUnadjusted": 320.25,
+            "currentAje": 17,
+            "currentRje": -2.2,
+            "currentAudited": 335.05
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 42,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 42,
+            "currentUnadjusted": 50,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 50
+          },
+          "hasData": true
+        },
+        "totalsAfterSync": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 100,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 120,
+              "currentAje": 7,
+              "currentRje": 0,
+              "priorAudited": 100,
+              "currentAudited": 127
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 1.1,
+              "priorRje": 0,
+              "currentUnadjusted": 200.25,
+              "currentAje": 10,
+              "currentRje": -2.2,
+              "priorAudited": 1.1,
+              "currentAudited": 208.05
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 40,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 45,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 40,
+              "currentAudited": 45
+            },
+            "commercial": {
+              "priorUnadjusted": 2,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 5,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 2,
+              "currentAudited": 5
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 100,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "priorAudited": 101.1,
+            "currentUnadjusted": 320.25,
+            "currentAje": 17,
+            "currentRje": -2.2,
+            "currentAudited": 335.05
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 42,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 42,
+            "currentUnadjusted": 50,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 50
+          },
+          "hasData": true
+        }
+      }
+    },
+    {
+      "name": "zero_skeleton_row_keeps_manual",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":0,\"priorAje\":0,\"priorRje\":0,\"currentIncrease\":0,\"currentDecrease\":0,\"currentAje\":0,\"currentRje\":0},{\"rowId\":\"fixed-finance\",\"category\":\"财务公司承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":0,\"currentIncrease\":0,\"currentDecrease\":0},{\"rowId\":\"fixed-commercial\",\"category\":\"商业承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":0,\"priorAje\":1.1,\"priorRje\":0,\"currentIncrease\":200.5,\"currentDecrease\":0.25,\"currentAje\":10,\"currentRje\":-2.2},{\"rowId\":\"dynamic-new\",\"category\":\"\",\"isFixed\":false,\"priorUnadjusted\":0}]",
+          "conclusion": null
+        },
+        "D1-adj-rows": {
+          "remark": "[{\"rowId\":\"gross-bank\",\"label\":\"银行承兑汇票\",\"source\":\"manual\",\"prior-unadj\":12345,\"current-unadj\":12345},{\"rowId\":\"gross-commercial\",\"label\":\"商业承兑汇票\",\"source\":\"manual\",\"current-unadj\":1}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-bank"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-commercial"
+          },
+          {
+            "slug": "c-new",
+            "label": "dynamic-new",
+            "isFixed": false,
+            "rowId": "dynamic-new"
+          }
+        ],
+        "gross": {
+          "bank": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 0,
+            "currentAudited": 0
+          },
+          "c-finance": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 0,
+            "currentAudited": 0
+          },
+          "commercial": {
+            "priorUnadjusted": 0,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "currentUnadjusted": 200.25,
+            "currentAje": 10,
+            "currentRje": -2.2,
+            "priorAudited": 1.1,
+            "currentAudited": 208.05
+          },
+          "c-new": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 0,
+            "currentAudited": 0
+          }
+        },
+        "bd": {},
+        "noteType": {
+          "rows": [
+            {
+              "rowId": "fixed-bank",
+              "noteType": "银行承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0
+            },
+            {
+              "rowId": "fixed-commercial",
+              "noteType": "商业承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0
+            }
+          ],
+          "unclassified": {
+            "count": 0,
+            "amounts": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "priorAudited": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "currentAudited": 0
+            },
+            "labels": []
+          },
+          "hasDetail": false
+        },
+        "synced": [
+          {
+            "rowId": "gross-bank",
+            "label": "银行承兑汇票",
+            "source": "manual",
+            "prior-unadj": 12345,
+            "prior-aje": 0,
+            "prior-rje": 0,
+            "current-unadj": 12345,
+            "current-aje": 0,
+            "current-rje": 0
+          },
+          {
+            "rowId": "gross-commercial",
+            "label": "商业承兑汇票",
+            "source": "manual",
+            "prior-unadj": 0,
+            "prior-aje": 1.1,
+            "prior-rje": 0,
+            "current-unadj": 200.25,
+            "current-aje": 10,
+            "current-rje": -2.2,
+            "replacedManual": {
+              "current-unadj": 1
+            }
+          },
+          {
+            "rowId": "gross-c-new",
+            "label": "dynamic-new",
+            "source": "tb",
+            "prior-unadj": 0,
+            "prior-aje": 0,
+            "prior-rje": 0,
+            "current-unadj": 0,
+            "current-aje": 0,
+            "current-rje": 0,
+            "derivedSnapshot": {
+              "prior-unadj": 0,
+              "prior-aje": 0,
+              "prior-rje": 0,
+              "current-unadj": 0,
+              "current-aje": 0,
+              "current-rje": 0
+            }
+          }
+        ],
+        "totals": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 12345,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 12345,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 12345,
+              "currentAudited": 12345
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 1.1,
+              "priorRje": 0,
+              "currentUnadjusted": 200.25,
+              "currentAje": 10,
+              "currentRje": -2.2,
+              "priorAudited": 1.1,
+              "currentAudited": 208.05
+            },
+            "c-new": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "c-new": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 12345,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "priorAudited": 12346.1,
+            "currentUnadjusted": 12545.25,
+            "currentAje": 10,
+            "currentRje": -2.2,
+            "currentAudited": 12553.05
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 0
+          },
+          "hasData": true
+        },
+        "totalsAfterSync": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 12345,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 12345,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 12345,
+              "currentAudited": 12345
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 1.1,
+              "priorRje": 0,
+              "currentUnadjusted": 200.25,
+              "currentAje": 10,
+              "currentRje": -2.2,
+              "priorAudited": 1.1,
+              "currentAudited": 208.05
+            },
+            "c-new": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "c-new": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 12345,
+            "priorAje": 1.1,
+            "priorRje": 0,
+            "priorAudited": 12346.1,
+            "currentUnadjusted": 12545.25,
+            "currentAje": 10,
+            "currentRje": -2.2,
+            "currentAudited": 12553.05
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 0
+          },
+          "hasData": true
+        }
+      }
+    },
+    {
+      "name": "replaced_manual_kept_after_follow",
+      "responses": {
+        "D1-cat-rows": {
+          "remark": "[{\"rowId\":\"fixed-bank\",\"category\":\"银行承兑汇票\",\"isFixed\":true,\"priorUnadjusted\":100,\"priorAje\":0,\"priorRje\":0,\"currentIncrease\":50,\"currentDecrease\":30,\"currentAje\":0,\"currentRje\":0}]",
+          "conclusion": null
+        },
+        "D1-adj-rows": {
+          "remark": "[{\"rowId\":\"gross-bank\",\"label\":\"银行承兑汇票\",\"source\":\"tb\",\"prior-unadj\":100,\"prior-aje\":0,\"prior-rje\":0,\"current-unadj\":120,\"current-aje\":0,\"current-rje\":0,\"derivedSnapshot\":{\"prior-unadj\":100,\"prior-aje\":0,\"prior-rje\":0,\"current-unadj\":120,\"current-aje\":0,\"current-rje\":0},\"replacedManual\":{\"current-unadj\":999,\"bad\":\"x\"}}]",
+          "conclusion": null
+        }
+      },
+      "expected": {
+        "categories": [
+          {
+            "slug": "bank",
+            "label": "银行承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-bank"
+          },
+          {
+            "slug": "commercial",
+            "label": "商业承兑汇票",
+            "isFixed": true,
+            "rowId": "fixed-commercial"
+          }
+        ],
+        "gross": {
+          "bank": {
+            "priorUnadjusted": 100,
+            "priorAje": 0,
+            "priorRje": 0,
+            "currentUnadjusted": 120,
+            "currentAje": 0,
+            "currentRje": 0,
+            "priorAudited": 100,
+            "currentAudited": 120
+          }
+        },
+        "bd": {},
+        "noteType": {
+          "rows": [
+            {
+              "rowId": "fixed-bank",
+              "noteType": "银行承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0
+            },
+            {
+              "rowId": "fixed-commercial",
+              "noteType": "商业承兑汇票小计",
+              "isFixed": true,
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0
+            }
+          ],
+          "unclassified": {
+            "count": 0,
+            "amounts": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "priorAudited": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "currentAudited": 0
+            },
+            "labels": []
+          },
+          "hasDetail": false
+        },
+        "synced": null,
+        "totals": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 100,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 120,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 100,
+              "currentAudited": 120
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 100,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 100,
+            "currentUnadjusted": 120,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 120
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 0
+          },
+          "hasData": true
+        },
+        "totalsAfterSync": {
+          "gross": {
+            "bank": {
+              "priorUnadjusted": 100,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 120,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 100,
+              "currentAudited": 120
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "provision": {
+            "bank": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            },
+            "commercial": {
+              "priorUnadjusted": 0,
+              "priorAje": 0,
+              "priorRje": 0,
+              "currentUnadjusted": 0,
+              "currentAje": 0,
+              "currentRje": 0,
+              "priorAudited": 0,
+              "currentAudited": 0
+            }
+          },
+          "grossTotal": {
+            "priorUnadjusted": 100,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 100,
+            "currentUnadjusted": 120,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 120
+          },
+          "provisionTotal": {
+            "priorUnadjusted": 0,
+            "priorAje": 0,
+            "priorRje": 0,
+            "priorAudited": 0,
+            "currentUnadjusted": 0,
+            "currentAje": 0,
+            "currentRje": 0,
+            "currentAudited": 0
+          },
+          "hasData": true
         }
       }
     },

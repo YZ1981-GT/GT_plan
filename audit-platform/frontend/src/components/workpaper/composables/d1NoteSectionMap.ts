@@ -295,7 +295,7 @@ export interface D1SummaryRowLike { category: string; endBalance: number; endPro
 export interface D1PledgedRowLike { category: string; pledgedAmount: number }
 export interface D1EndorsedRowLike { category: string; derecognizedAmount: number; notDerecognizedAmount: number }
 export interface D1TransferRowLike { category: string; transferAmount: number }
-export interface D1ClassRowLike { label: string; balance: number; ratio: number; provision: number; lossRate: number; bookValue: number }
+export interface D1ClassRowLike { label: string; balance: number; ratio: number; provision: number; lossRate: number; bookValue: number; rowKind?: string }
 export interface D1IndividualRowLike { name: string; balance: number; provision: number; lossRate: number; basis?: string }
 export interface D1PortfolioRowLike { drawerTypeOrAging: string; balance: number; provision: number; lossRate: number }
 export interface D1SoePortfolioRowLike { name: string; balance: number; provision: number; lossRate: number; isTotal?: boolean }
@@ -593,7 +593,7 @@ export function buildD1SyncPayload(
     provision: num(r.provision),
     loss_rate: pct(r.lossRate),
     book_value: num(r.bookValue),
-    ...(r.label === '合计' ? { is_total: true } : {}),
+    ...((r.rowKind ? r.rowKind === 'summary' : r.label === '合计') ? { is_total: true } : {}),
   })
   const classEnd = isSoe
     ? (snapshot.soeClassEndRows ?? snapshot.classEndRows)

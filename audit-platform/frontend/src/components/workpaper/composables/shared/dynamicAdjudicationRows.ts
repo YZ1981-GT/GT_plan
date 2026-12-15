@@ -44,6 +44,11 @@ export interface DynamicAdjRow {
    */
   derivedSnapshot?: Record<string, number | null>
   /**
+   * 被「跟随明细」替换掉的人工值 `{字段: 旧值}`（D1-1 D-3：有明细的种类未审数不再接受人工覆盖，
+   * 原人工值保留在行上可查）。只有写过它的消费方才会出现；任何来源的行都随行落库。
+   */
+  replacedManual?: Record<string, number>
+  /**
    * 随行落库的金额值（Task 8 起，仅 `serializeRows(rows, {reader})` 形态写入）——
    * **平铺在行对象顶层**（如 `currentUnadjusted: 153431246.16`），与后端契约一致：
    * `build_store_projection_d41` 读的正是 `row.get(store_key)` 顶层键。既有四键形态下不出现。
@@ -226,6 +231,8 @@ export function serializeRows(
           }
         }
       }
+      const replaced = cleanReplacedManual(r.replacedManual)
+      if (replaced) out.replacedManual = replaced
       return out
     }),
   )
@@ -249,7 +256,7 @@ export function deserializeRows(raw: unknown): DynamicAdjRow[] {
   const out: DynamicAdjRow[] = []
   const seen = new Set<string>()
   /** 行对象的**结构性**键（非金额值键）——透传金额时跳过它们。 */
-  const STRUCT_KEYS = new Set(['rowId', 'label', 'source', 'accountCode', 'derivedSnapshot'])
+  const STRUCT_KEYS = new Set(['rowId', 'label', 'source', 'accountCode', 'derivedSnapshot', 'replacedManual'])
   for (const item of parsed) {
     if (!item || typeof item !== 'object') continue
     const rec = item as Record<string, unknown>
@@ -284,9 +291,21 @@ export function deserializeRows(raw: unknown): DynamicAdjRow[] {
       }
       row.derivedSnapshot = clean
     }
+    const replaced = cleanReplacedManual(rec.replacedManual)
+    if (replaced) row.replacedManual = replaced
     out.push(row)
   }
   return out
+}
+
+/** `replacedManual` 归一：只留有限数字；空 / 非对象返回 `undefined`（不落键）。后端 `linkage_d1._replaced_of` 同口径。 */
+function cleanReplacedManual(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const clean: Record<string, number> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v != null && Number.isFinite(Number(v))) clean[k] = Number(v)
+  }
+  return Object.keys(clean).length ? clean : undefined
 }
 
 // ─── 读值助手（`checklist_responses` 形态兼容） ───────────────────────────────

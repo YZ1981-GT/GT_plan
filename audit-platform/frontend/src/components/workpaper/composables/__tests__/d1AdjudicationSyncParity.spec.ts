@@ -152,6 +152,51 @@ function buildCases(): Array<{ name: string; responses: Responses }> {
     },
     { name: 'no_detail', responses: { [D1_ADJ_ROWS_KEY]: r([{ rowId: 'gross-bank', label: 'x', source: 'tb' }]) } },
     {
+      // D-3：有明细的种类未审数跟随明细、旧人工值进 replacedManual；调整列人工值保留；
+      //      坏账银行承兑在 D1-4 没有明细行（只有商业承兑行）⇒ 仍可人工
+      name: 'manual_unadj_follows_detail',
+      responses: {
+        'D1-cat-rows': r([CAT_ROWS[0], CAT_ROWS[1]]),
+        'D1-bd-portfolio-rows': r([{ rowId: 'sub-c', label: '商业承兑汇票组合', priorUnadjusted: 2, currentProvision: 3 }]),
+        [D1_ADJ_ROWS_KEY]: r([
+          { rowId: 'gross-bank', label: '银行承兑汇票', source: 'manual', 'prior-unadj': 100, 'current-unadj': 999, 'current-aje': 7 },
+          { rowId: 'gross-commercial', label: '商业承兑汇票', source: 'tb', 'current-unadj': 300, derivedSnapshot: { 'current-unadj': 200.25 } },
+          { rowId: 'bd-bank', label: '银行承兑汇票', source: 'manual', 'prior-unadj': 40, 'current-unadj': 45 },
+          { rowId: 'bd-commercial', label: '商业承兑汇票', source: 'legacy', 'current-unadj': 9 },
+        ]),
+      },
+    },
+    {
+      // D-3 收尾：D1-2 银行承兑只有金额全 0 的骨架行（页面保存整表时落库）⇒ 不算有明细，审定表人工未审数保留、
+      //           不记 replacedManual；商业承兑有非零行 ⇒ 照常跟随
+      name: 'zero_skeleton_row_keeps_manual',
+      responses: {
+        'D1-cat-rows': r([
+          { rowId: 'fixed-bank', category: '银行承兑汇票', isFixed: true, priorUnadjusted: 0, priorAje: 0, priorRje: 0, currentIncrease: 0, currentDecrease: 0, currentAje: 0, currentRje: 0 },
+          { rowId: 'fixed-finance', category: '财务公司承兑汇票', isFixed: true, priorUnadjusted: 0, currentIncrease: 0, currentDecrease: 0 },
+          CAT_ROWS[1],
+          { rowId: 'dynamic-new', category: '', isFixed: false, priorUnadjusted: 0 },
+        ]),
+        [D1_ADJ_ROWS_KEY]: r([
+          { rowId: 'gross-bank', label: '银行承兑汇票', source: 'manual', 'prior-unadj': 12345, 'current-unadj': 12345 },
+          { rowId: 'gross-commercial', label: '商业承兑汇票', source: 'manual', 'current-unadj': 1 },
+        ]),
+      },
+    },
+    {
+      // 已经记过旧值、存储值已等于明细 ⇒ 不再改写 replacedManual（再关联不重复提示）
+      name: 'replaced_manual_kept_after_follow',
+      responses: {
+        'D1-cat-rows': r([CAT_ROWS[0]]),
+        [D1_ADJ_ROWS_KEY]: r([
+          { rowId: 'gross-bank', label: '银行承兑汇票', source: 'tb',
+            'prior-unadj': 100, 'prior-aje': 0, 'prior-rje': 0, 'current-unadj': 120, 'current-aje': 0, 'current-rje': 0,
+            derivedSnapshot: { 'prior-unadj': 100, 'prior-aje': 0, 'prior-rje': 0, 'current-unadj': 120, 'current-aje': 0, 'current-rje': 0 },
+            replacedManual: { 'current-unadj': 999, bad: 'x' } },
+        ]),
+      },
+    },
+    {
       // D1-2 只有银行承兑有余额 ⇒ 没写种类的「按组合计提」行归银行承兑
       name: 'single_category_infers_type',
       responses: {
@@ -222,11 +267,35 @@ describe('D1 审定表关联双侧夹具', () => {
     expect(cases.single_category_infers_type.bd.bank.currentUnadjusted).toBe(6)
     expect(cases.explicit_unknown_type_unclassified.noteType.unclassified.count).toBe(1)
     expect(cases.idempotent_after_sync.synced).toBeNull()
+    // D-3：有明细的种类，旧 per-cell 人工未审数改为跟随明细（旧值留在 replacedManual）；人工 AJE 仍保留
     const legacy = cases.legacy_per_cell_values_kept.synced as Array<Record<string, unknown>>
-    expect(legacy.find(x => x.rowId === 'gross-bank')?.['current-unadj']).toBe(999)
+    const legacyBank = legacy.find(x => x.rowId === 'gross-bank')!
+    expect([legacyBank['current-unadj'], legacyBank['current-aje']]).toEqual([120, 7])
+    expect(legacyBank.replacedManual).toEqual({ 'current-unadj': 999 })
     const four = cases.four_states_and_foreign_rows.synced as Array<Record<string, unknown>>
     const bank = four.find(x => x.rowId === 'gross-bank')!
-    expect([bank['prior-unadj'], bank['current-unadj'], bank['current-aje']]).toEqual([80, 150, 5])
+    expect([bank['prior-unadj'], bank['current-unadj'], bank['current-aje']]).toEqual([100, 150, 5])
+    expect(bank.replacedManual).toEqual({ 'prior-unadj': 80 })
+    // 没有明细的种类（gross-zzz 手工行、坏账区无 D1-4）不跟随
+    expect(four.find(x => x.rowId === 'gross-zzz')?.['current-unadj']).toBe(42)
+    const follow = Object.fromEntries((cases.manual_unadj_follows_detail.synced as Array<Record<string, unknown>>).map(x => [x.rowId, x]))
+    expect([follow['gross-bank']['prior-unadj'], follow['gross-bank']['current-unadj'], follow['gross-bank']['current-aje']]).toEqual([100, 120, 7])
+    expect(follow['gross-bank'].replacedManual).toEqual({ 'current-unadj': 999 })
+    expect(follow['gross-commercial'].replacedManual).toEqual({ 'current-unadj': 300 })
+    expect([follow['bd-bank']['prior-unadj'], follow['bd-bank']['current-unadj']]).toEqual([40, 45])
+    expect(follow['bd-bank'].replacedManual).toBeUndefined()
+    expect([follow['bd-commercial']['current-unadj'], follow['bd-commercial'].replacedManual]).toEqual([5, { 'current-unadj': 9 }])
+    expect(cases.manual_unadj_follows_detail.totalsAfterSync.provision.bank.currentUnadjusted).toBe(45)
+    expect(cases.manual_unadj_follows_detail.totals.gross.bank.currentUnadjusted).toBe(120)
+    // D-3 收尾：D1-2 只有全 0 行的种类不跟随（人工值不清零、不记旧值）；有非零行的种类照常跟随
+    const skel = Object.fromEntries((cases.zero_skeleton_row_keeps_manual.synced as Array<Record<string, unknown>>).map(x => [x.rowId, x]))
+    expect([skel['gross-bank']['prior-unadj'], skel['gross-bank']['current-unadj']]).toEqual([12345, 12345])
+    expect(skel['gross-bank'].replacedManual).toBeUndefined()
+    expect([skel['gross-commercial']['current-unadj'], skel['gross-commercial'].replacedManual]).toEqual([200.25, { 'current-unadj': 1 }])
+    expect(cases.zero_skeleton_row_keeps_manual.totalsAfterSync.gross.bank.currentUnadjusted).toBe(12345)
+    const kept = cases.replaced_manual_kept_after_follow
+    expect(kept.synced).toBeNull()
+    expect(kept.totals.gross.bank.currentUnadjusted).toBe(120)
     expect(cases.no_detail.synced).toBeNull()
     const noise = cases.float_noise_within_tolerance.synced as Array<Record<string, unknown>>
     expect(noise[0]['current-unadj']).toBe(150)
