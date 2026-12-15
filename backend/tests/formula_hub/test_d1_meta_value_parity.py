@@ -6,7 +6,7 @@ composable 生成：每个 B 类值来源键 → 页面显示的数。本文件�
 
 1. 写入方产出的键集合 == 夹具键集合（不多记、不漏记）；
 2. 每个值 == ``round(页面值, digits)``（金额 2 位、比率 4 位，精确相等）；同一个键由页面两个函数给出时两条都要相等；
-3. 夹具里带元数据 id 的条目，键都落在该 id 的值绑定上，比率单位与 ``Binding.unit`` 一致；23 个 B 类 id 全覆盖；
+3. 夹具里带元数据 id 的条目，键都落在该 id 的值绑定上，比率单位与 ``Binding.unit`` 一致；36 个 B 类 id 全覆盖；
 4. 附注用例的 ``D1-disc-*`` 输入仍等于公式推送构建函数的产出（页面读的就是推送写的行）。
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "formula_meta_value
 CASES = json.loads(FIXTURE.read_text("utf-8"))["cases"]
 WP = uuid.UUID("00000000-0000-0000-0000-0000000083d1")
 
-#: C9 的 B 类元数据 id（任务 8.2 登记进 BINDINGS 的 23 个）
+#: C9 的 B 类元数据 id（任务 8.2 登记进 BINDINGS 的 23 个 + 2026-12-15 补的 13 个）
 B_META_IDS = frozenset({
     "d1-1.net-value", "d1-1.section-subtotal", "d1-1.change-amount",
     "d1-2.prior-audited", "d1-2.current-audited", "d1-2.total",
@@ -39,6 +39,11 @@ B_META_IDS = frozenset({
     "d1-8.section-totals", "d1-8.discount-not-derecognized", "d1-8.endorsed-transfer-total",
     "d1-9.totals", "d1-10.book-balance", "d1-13.checked", "d1-15.total", "d1-16.totals",
     "note.category-summary", "note.class-derived-columns", "note.movement-ending", "note.subtotals",
+    # 2026-12-15：原登记「只在页面算」、补了后端写入方的 13 个（写入方 customer_records / checklist_d1_details /
+    # soe_portfolio_records 与 change-rate，页面值由同一夹具生成器挂真 composable 取得）
+    "d1-1.change-rate", "d1-3.prior-audited", "d1-3.closing-balance", "d1-3.current-unadjusted", "d1-3.current-audited",
+    "d1-3.subtotal", "d1-10.count-total", "d1-11.closing-balance", "d1-11.book-value", "d1-11.total",
+    "d1-13.inspection-ratios", "d1-15.pull-from-d1-4", "note.soe-portfolio-subtotals",
 })
 _D1_13_CHECKED = ("checkedCount", "checkedAmountTotal")
 
@@ -60,7 +65,7 @@ def _final(case: dict) -> dict:
 def backend_values(case: dict) -> dict[str, float]:
     """B 类写入方的全部产出（``wp:{wp}:`` 之后的部分 → 值）；同一批里键不重复。"""
     final = _final(case)
-    records = (vs.summary_records(WP, final) + vs.detail_total_records(WP, final)
+    records = (vs.summary_records(WP, final) + vs.detail_total_records(WP, final) + vs.customer_records(WP, final)
                + checklist_d1_totals.d1_total_records(WP, final)
                + [r for r in cvs.records(WP, final, "D1") if r[0].rsplit(":", 1)[-1] in _D1_13_CHECKED]
                + (nvs.records(WP, final, case["variant"]) if case["variant"] else []))

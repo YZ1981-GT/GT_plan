@@ -3,7 +3,8 @@
 记录的链路（每一级都能在公式管理「数据链路」页签逐级追溯）：
 
 * D1-2 原值明细 / D1-4 坏账明细的每一行 ← 四表叶子科目（行内容与本次四表种子相同）或手工录入 / 导入；
-* D1-1 审定表每个票据种类的 期初 / 期末 未审 ← D1-2 / D1-4 明细行（跟随明细）或审定表人工覆盖；
+* D1-1 审定表每个票据种类的 期初 / 期末 未审 ← D1-2 / D1-4 明细行（有明细的种类一律跟随，D-3）或审定表人工录入
+  （只有没有明细的种类）；
 * 期末审计调整 / 重分类调整 ← 已审批调整分录组（台账 ``D1-adj-central-applied`` 记录的带入）+ 手工录入的差额；
 * 期初 / 期末审定 = 未审 + 审计调整 + 重分类调整（三个分量可再追溯）。
 
@@ -27,7 +28,7 @@ BD_PORTFOLIO_KEY = m.BD_PORTFOLIO_KEY
 DETAIL_FIELD = "row"
 ITEM_LABELS = {
     m.CAT_ROWS_KEY: "D1-2 原值明细", BD_INDIVIDUAL_KEY: "D1-4 单项计提", BD_PORTFOLIO_KEY: "D1-4 按组合计提",
-    m.ADJ_ROWS_KEY: "D1-1 审定表",
+    m.ADJ_ROWS_KEY: "D1-1 审定表", "D1-cust-rows": "D1-3 原值明细（按客户）",
 }
 SECTION_LABELS = {"gross": "原值", "bd": "坏账准备"}
 PERIOD_LABELS = {"prior": "期初", "current": "期末"}
@@ -194,8 +195,11 @@ SUMMARY_KEY = "D1-adj-summary"
 BD_TOTAL_KEY = "D1-bd-total"
 BD_NOTETYPE_VALUES_KEY = "D1-bd-notetype"
 AGGREGATE_ROW = "_aggregate"
+CUST_ROWS_KEY = "D1-cust-rows"
 #: 本记录器在原有四个条目之外新拥有的条目（:func:`save` 的清理前缀）
-PRUNE_EXTRA_ITEMS = (SUMMARY_KEY, BD_TOTAL_KEY, BD_NOTETYPE_VALUES_KEY)
+PRUNE_EXTRA_ITEMS = (SUMMARY_KEY, BD_TOTAL_KEY, BD_NOTETYPE_VALUES_KEY, CUST_ROWS_KEY)
+#: 比率保留位数（同检查表 ``ROUND_RATE``）
+_ROUND_RATE = 4
 SECTION_LABELS_ALL = {**SECTION_LABELS, "net": "净值"}
 _AMOUNTS = tuple(f"{period}{camel}" for period in PERIOD_LABELS for camel in _CAMEL.values())
 
@@ -232,6 +236,27 @@ def _change_record(wp_id: Any, item: str, row: str, amounts: Mapping[str, float]
     ], f"{head} · 变动额", "变动额 = 期末审定 − 期初审定")
 
 
+def template_change_rate(prior: float, current: float) -> float | None:
+    """``calcTemplateChangeRate``（D 循环口径，模板 ``IF(AND(E=0,I=0),"",IF(AND(E=0,I>0),1,J/E))``）：期初、期末都为 0
+    ⇒ 不显示；期初为 0、期末为正 ⇒ 1；期初为 0、期末为负 ⇒ N/A；都返回 None 的情况不记值。"""
+    if prior == 0:
+        return 1.0 if current > 0 else None
+    return (current - prior) / prior
+
+
+def _change_records(wp_id: Any, item: str, row: str, amounts: Mapping[str, float], head: str) -> list[Record]:
+    """变动额 + 变动率（``changeRate = calcChangeRate(期初审定, 期末审定)``，算不出的不记）。"""
+    out = [_change_record(wp_id, item, row, amounts, head)]
+    prior, current = m._n(amounts["priorAudited"]), m._n(amounts["currentAudited"])
+    rate = template_change_rate(prior, current)
+    if rate is not None:
+        out.append((_wp_ref(wp_id, item, row, "change-rate"), round(rate, _ROUND_RATE), [
+            {"kind": "WP_ROW", "key": "变动额", "value": round(current - prior, 2), "source_ref": _wp_ref(wp_id, item, row, "change")},
+            {"kind": "WP_ROW", "key": "期初审定", "value": round(prior, 2), "source_ref": _wp_ref(wp_id, item, row, "prior-aud")},
+        ], f"{head} · 变动率", "变动率 = 变动额 ÷ 期初审定；期初为 0、期末为正时取 100%，期初、期末都为 0 或期末为负时不计算"))
+    return out
+
+
 def _cell_refs(wp_id: Any, members: list[tuple[str, str, str, Mapping[str, float]]]) -> dict[str, list[dict[str, Any]]]:
     """合计行每格的输入 = 各成员行同一格：``members = [(条目, 行, 显示名, 金额)]``。"""
     out: dict[str, list[dict[str, Any]]] = {}
@@ -264,10 +289,10 @@ def summary_records(wp_id: Any, responses: m.Responses) -> list[Record]:
              "source_ref": adj_value_key(wp_id, "bd", slug, period, part)},
         ] for period in PERIOD_LABELS for part, camel in _CAMEL.items()}
         out += _amount_records(wp_id, SUMMARY_KEY, f"net-{slug}", net, head, refs)
-        out.append(_change_record(wp_id, SUMMARY_KEY, f"net-{slug}", net, head))
+        out += _change_records(wp_id, SUMMARY_KEY, f"net-{slug}", net, head)
         for section, amounts in (("gross", g), ("bd", p)):
-            out.append(_change_record(wp_id, m.ADJ_ROWS_KEY, f"{section}-{slug}", amounts,
-                                      f"{ITEM_LABELS[m.ADJ_ROWS_KEY]} · {SECTION_LABELS[section]} · {label}"))
+            out += _change_records(wp_id, m.ADJ_ROWS_KEY, f"{section}-{slug}", amounts,
+                                   f"{ITEM_LABELS[m.ADJ_ROWS_KEY]} · {SECTION_LABELS[section]} · {label}")
     for section, item, by_slug, row_of in (
             ("gross", m.ADJ_ROWS_KEY, totals["gross"], lambda s: f"gross-{s}"),
             ("bd", m.ADJ_ROWS_KEY, totals["provision"], lambda s: f"bd-{s}"),
@@ -276,7 +301,7 @@ def summary_records(wp_id: Any, responses: m.Responses) -> list[Record]:
         subtotal = _sum_amounts([a for *_x, a in members])  # buildSubtotalRow：区块内各行逐列求和
         head = f"{ITEM_LABELS[m.ADJ_ROWS_KEY]} · {SECTION_LABELS_ALL[section]} · 小计"
         out += _amount_records(wp_id, SUMMARY_KEY, f"total-{section}", subtotal, head, _cell_refs(wp_id, members))
-        out.append(_change_record(wp_id, SUMMARY_KEY, f"total-{section}", subtotal, head))
+        out += _change_records(wp_id, SUMMARY_KEY, f"total-{section}", subtotal, head)
     return out
 
 
@@ -349,10 +374,59 @@ def _note_type_records(wp_id: Any, responses: m.Responses) -> list[Record]:
     return out
 
 
+#: D1-3 按客户明细：(值字段, 页面字段, 显示名, 口径, 输入 [(页面字段, 显示名, 符号, 引用字段)])
+_CUST_FIELDS = (
+    ("prior-aud", "priorAudited", "期初审定数", "期初审定 = 期初未审 + 期初 AJE + 期初 RJE",
+     (("priorUnadjusted", "期初未审", "+", None), ("priorAje", "期初 AJE", "+", None), ("priorRje", "期初 RJE", "+", None))),
+    ("current-balance", "currentBalance", "期末余额", "期末余额 = 期初未审 + 本期增加 − 本期减少",
+     (("priorUnadjusted", "期初未审", "+", None), ("currentIncrease", "本期增加", "+", None),
+      ("currentDecrease", "本期减少", "−", None))),
+    ("current-unadj", "currentUnadjusted", "期末未审数", "期末未审 = 期末余额 + 重分类",
+     (("currentBalance", "期末余额", "+", "current-balance"), ("reclassification", "重分类", "+", None))),
+    ("current-aud", "currentAudited", "期末审定数", "期末审定 = 期末未审 + AJE + RJE",
+     (("currentUnadjusted", "期末未审", "+", "current-unadj"), ("currentAje", "AJE", "+", None),
+      ("currentRje", "RJE", "+", None))),
+)
+
+
+def customer_records(wp_id: Any, responses: m.Responses) -> list[Record]:
+    """D1-3 按客户明细逐行四列 + 小计（``useD1DetailCustomer.recalcRow`` / ``buildSubtotal``，全部行、不受页面搜索影响）。"""
+    from app.services.formula_hub.d1_extra_checks import customer_row
+
+    raws = [r for r in m._json_array(responses, CUST_ROWS_KEY) if isinstance(r, dict)]
+    if not raws:
+        return []
+    head = ITEM_LABELS[CUST_ROWS_KEY]
+    out: list[Record] = []
+    seen: set[str] = set()
+    rows = [customer_row(r) for r in raws]
+    for raw, row in zip(raws, rows):
+        row_id = m._js_str(raw.get("rowId")).strip()
+        if not row_id or row_id in seen:
+            continue  # 无主键或重复 ⇒ 键不唯一，不记（小计照常含这一行）
+        seen.add(row_id)
+        name = m._js_str(raw.get("customerName")).strip() or "未命名客户"
+        for field, page_field, label, rule, parts in _CUST_FIELDS:
+            inputs = [{"kind": "WP_ROW", "key": f"{part_label}（{sign}）", "value": round(row[pf], 2),
+                       "source_ref": _wp_ref(wp_id, CUST_ROWS_KEY, row_id, ref) if ref else None}
+                      for pf, part_label, sign, ref in parts]
+            out.append((_wp_ref(wp_id, CUST_ROWS_KEY, row_id, field), round(row[page_field], 2), inputs,
+                        f"{head} · {name} · {label}", rule))
+    for field, page_field, label, _rule, _parts in _CUST_FIELDS:
+        total = 0.0
+        for row in rows:
+            total = total + row[page_field]
+        out.append((_wp_ref(wp_id, CUST_ROWS_KEY, AGGREGATE_ROW, field), round(total, 2),
+                    [{"kind": "WP_ROW", "key": f"{len(rows)} 行{label}合计", "value": round(total, 2), "source_ref": None}],
+                    f"{head} · 小计 · {label}", f"Σ 各客户行{label}"))
+    return out
+
+
 def all_records(wp_id: Any, responses: m.Responses, seeds: Mapping[str, Mapping[str, Any]],
                 groups: list[Mapping[str, Any]]) -> list[Record]:
     return (detail_records(wp_id, responses, seeds) + adjudication_records(wp_id, responses, groups)
-            + summary_records(wp_id, responses) + detail_total_records(wp_id, responses))
+            + summary_records(wp_id, responses) + detail_total_records(wp_id, responses)
+            + customer_records(wp_id, responses))
 
 
 async def save(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, responses: m.Responses,

@@ -263,6 +263,8 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "d1-11.vs-adjudication": [
         ("合计期末余额−D1-1", "returnsummaryRow.value.closingBalance-adjClosingBalance.value", None),
         ("D1-1原值期末审定合计", "adjTotals.value.grossTotal.currentAudited", "adjClosingBalance"),
+        # D-4：关联方合计只超出才提示（不比相等）
+        ("差额>0.005才提示", "reconDifference.value>0.005", None),
     ],
     # D1-12 质押
     "d1-12.totals": [

@@ -235,8 +235,25 @@ class _NoteTypePlugin:
         note = (f"{upstream} 有 {count} 行明细认不出票据种类（{'、'.join(labels[:5])}），未计入按种类取数"
                 if count else f"{upstream} 当前没有认不出票据种类的明细行")
         out.append(Instance(UNCLASSIFIED_KEY, UNCLASSIFIED_LABEL, _fi.append_note(meta["source"], note),
-                            has_value=False))
+                            has_value=False, hint=unclassified_hint(upstream, count, labels)))
         return out
+
+
+#: 认不出种类的行去哪改（D1-4 与前端 useD1BadDebt.noteTypeCheck 同口径；D1-2 是行号派生不出种类键，改名称没用）
+_UNCLASSIFIED_FIX = {
+    "D1-4": "请在 D1-4 坏账准备明细对应行的「票据种类」列选择种类（只能选 D1-2 已有的种类）",
+    "D1-2": "这些行缺少可识别的行号（多来自导入或旧数据），请在 D1-2 按类别明细删除后重新新增",
+}
+
+
+def unclassified_hint(upstream: str, count: int, labels: tuple[str, ...] | list[str]) -> dict[str, Any]:
+    """「未识别种类」实例的「计算值」列说明：有认不出的行 ⇒ 行数 + 行名 + 去哪改（warn）；没有 ⇒ 说明只是占位。"""
+    if not count:
+        return {"text": "无未识别行", "title": f"{upstream} 没有认不出票据种类的明细行，这一行只是占位，不需要处理"}
+    shown = "、".join(labels[:5]) + ("等" if len(labels) > 5 else "")
+    return {"text": f"{count} 行未识别", "warn": True,
+            "title": f"{upstream} 有 {count} 行明细认不出票据种类（{shown}），这些行的金额没有计入按种类取数。"
+                     f"{_UNCLASSIFIED_FIX[upstream]}"}
 
 
 @dataclass(frozen=True)

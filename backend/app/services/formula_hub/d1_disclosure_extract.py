@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, NotRequired, TypedDict
 
 from app.services.formula_hub import linkage_d1 as m
+from app.services.formula_hub.d1_zero_confirmation import d1_zero_confirmed
 from app.services.formula_push.js_compat import js_json_number, js_number_to_string, parse_num
 
 PLEDGE_KEY = "D1-pledge-rows"
@@ -46,8 +47,14 @@ def disc_key(variant: str, name: str) -> str:
 # ── 审定表三区块（readD1AdjudicationTotals） ─────────────────────────────────
 
 
-def _display(responses: m.Responses, row_id: str, field: str, derived: float, rows: list[dict[str, Any]]) -> float:
-    """``resolveD1AdjCell(...).display``：S2 / S4 显示存储值（人工覆盖），否则显示派生值。"""
+def _display(responses: m.Responses, row_id: str, field: str, derived: float, rows: list[dict[str, Any]],
+             follow: bool = False) -> float:
+    """``resolveD1AdjCell(...).display``：S2 / S4 显示存储值（人工覆盖），否则显示派生值。
+
+    ``follow``（D-3：该种类有明细、该格是未审数）⇒ 恒显示派生值，人工值不再覆盖。
+    """
+    if follow:
+        return m._n(derived)
     row = next((r for r in rows if r["rowId"] == row_id), None) or {"rowId": row_id, "label": "", "source": "legacy"}
     stored = m.read_field_with_fallback(row, responses, field)
     snap = m._num_or_none((row.get("derivedSnapshot") or {}).get(field))
@@ -61,9 +68,12 @@ def _with_audited(a: dict[str, float]) -> dict[str, float]:
     return m._with_audited(a)
 
 
-def _merged(responses, section: str, slug: str, derived: Mapping[str, float], rows) -> dict[str, float]:
+def _merged(responses, section: str, slug: str, derived: Mapping[str, float], rows, slugs=None) -> dict[str, float]:
     row_id = f"{section}-{slug}"
-    picked = {camel: _display(responses, row_id, field, m._n(derived[camel]), rows) for field, camel in m.VALUE_FIELD_MAP}
+    slugs = m.detail_slugs(responses) if slugs is None else slugs
+    picked = {camel: _display(responses, row_id, field, m._n(derived[camel]), rows,
+                              m.follows_detail(section, slug, field, slugs))
+              for field, camel in m.VALUE_FIELD_MAP}
     return _with_audited(picked)
 
 
@@ -88,27 +98,33 @@ def adjudication_totals(responses: m.Responses) -> dict[str, Any]:
     cat_amounts = m.read_category_amounts(responses)
     bd_amounts = m.read_bad_debt_by_note_type(responses)
     rows = m.read_adj_rows(responses)
+    slugs = m.detail_slugs(responses)
     gross: dict[str, dict[str, float]] = {}
     provision: dict[str, dict[str, float]] = {}
     for c in categories:
         slug = c["slug"]
-        gross[slug] = (_merged(responses, "gross", slug, cat_amounts[slug], rows) if slug in cat_amounts
+        gross[slug] = (_merged(responses, "gross", slug, cat_amounts[slug], rows, slugs) if slug in cat_amounts
                        else _row_amounts(responses, "gross", slug, rows))
-        provision[slug] = (_merged(responses, "bd", slug, bd_amounts[slug], rows) if slug in bd_amounts
+        provision[slug] = (_merged(responses, "bd", slug, bd_amounts[slug], rows, slugs) if slug in bd_amounts
                            else _row_amounts(responses, "bd", slug, rows))
     gross_total = _sum([gross[c["slug"]] for c in categories])
     provision_total = _sum([provision[c["slug"]] for c in categories])
     has_data = any(abs(v) > 0.005 for v in (
         gross_total["priorUnadjusted"], gross_total["currentUnadjusted"], provision_total["priorUnadjusted"],
         provision_total["currentUnadjusted"], gross_total["priorAudited"], gross_total["currentAudited"]))
+    # D-2：已勾选「本期确认无业务」⇒ 全零是已确认值，页面不再显示「审定表数据未加载」、按 0 参与核对（``loaded``）；
+    # ``hasData`` 仍只看金额（矛盾判定「勾了却有金额」要用它）
+    zero_confirmed = d1_zero_confirmed(responses)
     return {"categories": categories, "gross": gross, "provision": provision, "grossTotal": gross_total,
-            "provisionTotal": provision_total, "hasData": has_data}
+            "provisionTotal": provision_total, "hasData": has_data, "zeroConfirmed": zero_confirmed,
+            "loaded": has_data or zero_confirmed}
 
 
 def summary_rows(responses: m.Responses, variant: str) -> list[dict[str, Any]] | None:
-    """披露表主表行（``categorySummaryRows``）：审定表有数取审定表；否则取手工 / 导入的主表；都没有返回 None。"""
+    """披露表主表行（``categorySummaryRows``）：审定表有数（或已确认无业务，按 0）取审定表；否则取手工 / 导入的主表；
+    都没有返回 None。"""
     t = adjudication_totals(responses)
-    if not t["hasData"]:
+    if not t["loaded"]:
         imported = m._json_array(responses, disc_key(variant, "top-summary-rows"))
         if not imported:
             return None
@@ -370,7 +386,10 @@ def disclosure_checks(responses: m.Responses) -> list[CheckResult]:
     if rows and d16:
         d14_wo, d16_wo = (sum(m._n(r.get("currentWriteOff")) for r in rows),
                           sum(m._n(r.get("writeoffAmount")) for r in d16))
+        # 对不上的文字同上是告警契约，逐字不改；对得上时原先也写「不一致」（任务 4 隔离样本实测），改平实口吻
+        consistent = abs(d16_wo - d14_wo) <= _TOL
         out.append(_check(CHECK_WRITEOFF, d16_wo - d14_wo,  # 与元数据 d1-16.writeoff-diff「本表 − D1-4」同向
+                          f"D1-4 本期核销 {d14_wo:,.2f} 与 D1-16 核销区合计 {d16_wo:,.2f} 一致" if consistent else
                           f"D1-4 本期核销 {d14_wo:,.2f} 与 D1-16 核销区合计 {d16_wo:,.2f} 不一致（披露核销金额取 D1-4）"))
     return out
 
@@ -392,11 +411,13 @@ def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> li
     只进运行记录与公式中心，不新增告警）。``tb_rows`` 是推送已取的试算表附注行（``note_direct.code_note_rows``，
     D1 = 1121 与 1231-01 各一行 + 合计行），只有两条试算表勾稽读它；为 None 或缺 1121 行时这两条不产出。
     """
+    from app.services.formula_hub.d1_extra_checks import extra_checks  # 明细 / 检查表勾稽（伴生模块）
+
     responses = {k: {"remark": v, "conclusion": None} for k, v in entries.items()}
     extra = [_gross_vs_d1_2_check(responses), *_tb_checks(responses, tb_rows), _note_type_check(responses),
              _ecl_check(responses), _sampling_check(responses), _reversal_check(responses),
              _writeoff_provision_check(responses)]
-    return disclosure_checks(responses) + [c for c in extra if c is not None]
+    return disclosure_checks(responses) + [c for c in extra if c is not None] + extra_checks(responses)
 
 
 # ── C 类勾稽（两侧都在后端已有同口径值；diff = 元数据公式左侧 − 右侧） ─────────────────────────
@@ -426,38 +447,101 @@ def _verdict(ok: bool) -> str:
     return "一致" if ok else "不一致"
 
 
+def skeleton_manual_conflicts(responses: m.Responses, totals: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """``readD1SkeletonManualConflicts``：D1-2 该种类只有金额全 0 的行（不算有明细、审定表不跟随），审定表该种类
+    原值未审数却非零 ⇒ ``[{slug, label, prior, current}]``。审定表与明细对不上，交勾稽提示，不静默清零人工值。"""
+    cat = m.read_category_amounts(responses)
+    with_amount = m.gross_detail_slugs(responses)
+    t = totals if totals is not None else adjudication_totals(responses)
+    out = []
+    for c in t["categories"]:
+        slug = c["slug"]
+        if slug not in cat or slug in with_amount:
+            continue
+        g = t["gross"][slug]
+        prior, current = m._n(g["priorUnadjusted"]), m._n(g["currentUnadjusted"])
+        if abs(prior) > _TOL or abs(current) > _TOL:
+            out.append({"slug": slug, "label": c["label"], "prior": prior, "current": current})
+    return out
+
+
+def skeleton_conflict_text(conflicts: list[dict[str, Any]]) -> str:
+    """不一致提示里的逐种类说明（前端 ``d1SkeletonConflictText`` 同文）。"""
+    return "；".join(f"{c['label']}在 D1-2 只有金额全为 0 的行，审定表未审数期初 {c['prior']:,.2f}、期末 {c['current']:,.2f}"
+                    f"未跟随明细，请在 D1-2 补录该种类金额或核对审定表" for c in conflicts)
+
+
 def _gross_vs_d1_2_check(responses: m.Responses) -> CheckResult | None:
-    """审定表原值小计期末未审 − D1-2 合计期末未审（``crossCheckRows`` 的 gross-vs-d1-2）；D1-2 没有行不产出。"""
+    """审定表原值小计期末未审 − D1-2 合计期末未审（``crossCheckRows`` 的 gross-vs-d1-2）；D1-2 没有行不产出。
+
+    D1-2 某种类只有全 0 行而审定表该种类未审数非零（:func:`skeleton_manual_conflicts`）⇒ 即使合计碰巧相等也判不一致，
+    说明里逐种类写明（审定表不能和明细对不上，也不能因模板骨架把人工值清零）。
+    """
     cat = m.read_category_amounts(responses)
     if not cat:
         return None
     detail = m._sum_list(list(cat.values()))["currentUnadjusted"]
-    adj = adjudication_totals(responses)["grossTotal"]["currentUnadjusted"]
-    ok = abs(adj - detail) <= _TOL
-    return _quiet(CHECK_GROSS_VS_D1_2, ok, adj - detail,
-                  f"审定表原值小计期末未审 {adj:,.2f} 与 D1-2 合计期末未审 {detail:,.2f} {_verdict(ok)}")
+    totals = adjudication_totals(responses)
+    adj = totals["grossTotal"]["currentUnadjusted"]
+    conflicts = skeleton_manual_conflicts(responses, totals)
+    ok = abs(adj - detail) <= _TOL and not conflicts
+    message = f"审定表原值小计期末未审 {adj:,.2f} 与 D1-2 合计期末未审 {detail:,.2f} {_verdict(ok)}"
+    if conflicts:
+        message += f"（{skeleton_conflict_text(conflicts)}）"
+    return _quiet(CHECK_GROSS_VS_D1_2, ok, adj - detail, message)
+
+
+#: 试算表取数科目（余额、坏账准备），:func:`tb_net_amounts` 的输入行按此取（附注导出核对也用）
+TB_CODES = (_TB_GROSS_CODE, _TB_CONTRA_CODE)
+
+
+def tb_net_amounts(tb_rows: list[dict]) -> dict[str, float | None]:
+    """试算表 1121 − 1231-01 的期末（``ending``）/ 期初（``opening``）；没有 1121 行或该期 1121 未取到数为 None。
+
+    ``tb_rows`` = ``note_direct.code_note_rows`` 产出（合计行不算）；1231-01 没有行按 0。
+    """
+    by_code = {str(r.get("key") or "").rsplit("-note-", 1)[-1]: r for r in tb_rows if not r.get("is_total")}
+    gross, contra = by_code.get(_TB_GROSS_CODE), by_code.get(_TB_CONTRA_CODE)
+    return {side: None if gross is None or not gross.get(f"{side}_resolved")
+            else float(gross[side]) - (float(contra[side]) if contra is not None else 0.0)
+            for side in ("ending", "opening")}
+
+
+def adjudication_net_amounts(responses: m.Responses) -> dict[str, float] | None:
+    """审定表 D1-1 净值小计（原值审定 − 坏账审定）的 ``currentAudited`` / ``priorAudited``；审定表还没有数为 None。"""
+    t = adjudication_totals(responses)
+    if not t["hasData"]:
+        return None
+    return {col: t["grossTotal"][col] - t["provisionTotal"][col] for col in ("currentAudited", "priorAudited")}
+
+
+def confirmed_net_amounts(responses: m.Responses) -> dict[str, float] | None:
+    """同 :func:`adjudication_net_amounts`，但已确认无业务（``loaded``）时不返回 None、按审定表实算净额。"""
+    t = adjudication_totals(responses)
+    if not t["loaded"]:
+        return None
+    return {col: t["grossTotal"][col] - t["provisionTotal"][col] for col in ("currentAudited", "priorAudited")}
 
 
 def _tb_checks(responses: m.Responses, tb_rows: list[dict] | None) -> list[CheckResult]:
     """净值小计审定数 − 试算平衡表数（1121 − 1231-01，与 ``_d1_total_from_tb`` 同取法），期末 / 期初各一条。
 
-    试算表没取到、没有 1121 行或该期 1121 未取到数 ⇒ 该条不产出；审定表还没有数（``hasData`` 假）⇒ 都不产出。
+    试算表没取到、没有 1121 行或该期 1121 未取到数 ⇒ 该条不产出；审定表还没有数（``hasData`` 假）⇒ 都不产出，
+    但编制人已勾选「本期确认无业务」时 0 是已确认值，按审定表实算净额（坏账只有调整时可能非零）与试算表核对。
     """
     if not tb_rows:
         return []
-    by_code = {str(r.get("key") or "").rsplit("-note-", 1)[-1]: r for r in tb_rows if not r.get("is_total")}
-    gross = by_code.get(_TB_GROSS_CODE)
-    t = adjudication_totals(responses)
-    if gross is None or not t["hasData"]:
+    nets = confirmed_net_amounts(responses)
+    if nets is None:
         return []
-    contra = by_code.get(_TB_CONTRA_CODE)
+    tb_nets = tb_net_amounts(tb_rows)
     out = []
     for check_id, col, side, label in ((CHECK_TB_CURRENT, "currentAudited", "ending", "期末"),
                                        (CHECK_TB_PRIOR, "priorAudited", "opening", "期初")):
-        if not gross.get(f"{side}_resolved"):
+        tb = tb_nets[side]
+        if tb is None:
             continue
-        tb = float(gross[side]) - (float(contra[side]) if contra is not None else 0.0)
-        net = t["grossTotal"][col] - t["provisionTotal"][col]
+        net = nets[col]
         ok = abs(net - tb) <= _TOL
         out.append(_quiet(check_id, ok, net - tb,
                           f"净值小计{label}审定数 {net:,.2f} 与试算平衡表数 {tb:,.2f}（1121 − 1231-01）{_verdict(ok)}"))
