@@ -284,6 +284,7 @@ import {
   checkTrioReadiness,
   type DeliverableItem,
   type DeliverableVersion,
+  type NoteConsistency,
   type OptionalSection,
   type TrioJob,
 } from '@/services/deliverableApi'
@@ -720,7 +721,7 @@ async function onNotesSelectionConfirm({ selectedSections }: { selectedSections:
 
   generating.value = true
   try {
-    await doRenderNotes(selectedSections, false)
+    await doRenderNotes(selectedSections)
   } finally {
     generating.value = false
   }
@@ -729,24 +730,36 @@ async function onNotesSelectionConfirm({ selectedSections }: { selectedSections:
 /**
  * 实际发起附注渲染。导出前一致性闸门：
  * 后端返回 requires_confirmation=true 时，列出 never_synced / stale 章节，
- * 让用户选「返回同步」（放弃本次导出，回底稿改）或「仍要导出」（带 confirm_inconsistent=true 重发）。
+ * 令牌只在本次操作中使用，且只有用户确认后才发送。取消后，下次导出必须重新预检。
  */
-async function doRenderNotes(selectedSections: string[], confirmInconsistent: boolean) {
+async function doRenderNotes(selectedSections: string[], consistencyToken?: string) {
   if (year.value == null) {
     ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE)
     return
   }
-  const res = await renderDisclosureNotes(projectId.value, {
-    year: year.value,
+  const requestedProject = projectId.value
+  const requestedYear = year.value
+  const res = await renderDisclosureNotes(requestedProject, {
+    year: requestedYear,
     selected_sections: selectedSections,
-    confirm_inconsistent: confirmInconsistent,
+    consistency_token: consistencyToken,
   })
+  if (projectId.value !== requestedProject || year.value !== requestedYear) {
+    ElMessage.warning('项目或年度已变化，已取消本次下载。')
+    return
+  }
 
   // 导出前一致性闸门命中：不建版本，弹确认框
   if (res.requires_confirmation) {
+    const nextToken = res.consistency?.confirmation_token
+    if (!nextToken) {
+      ElMessage.error('未收到附注确认凭证，请重新发起导出。')
+      return
+    }
     try {
       // 章节标题 / 底稿编码来自库里的数据：正文统一由 buildNoteConsistencyMessage 转义后再拼 HTML
-      await ElMessageBox.confirm(buildNoteConsistencyMessage(res.consistency), '附注与底稿不一致', {
+      const title = consistencyToken ? '附注数据已变化，请重新确认' : '附注导出前核对'
+      await ElMessageBox.confirm(buildNoteConsistencyMessage(res.consistency), title, {
         confirmButtonText: '仍要导出',
         cancelButtonText: '返回同步',
         type: 'warning',
@@ -756,8 +769,11 @@ async function doRenderNotes(selectedSections: string[], confirmInconsistent: bo
       // 用户选「返回同步」：放弃本次导出
       return
     }
-    // 用户确认带不一致导出：重发 confirm_inconsistent=true
-    await doRenderNotes(selectedSections, true)
+    if (projectId.value !== requestedProject || year.value !== requestedYear) {
+      ElMessage.warning('项目或年度已变化，已取消导出，请重新确认。')
+      return
+    }
+    await doRenderNotes(selectedSections, nextToken)
     return
   }
 

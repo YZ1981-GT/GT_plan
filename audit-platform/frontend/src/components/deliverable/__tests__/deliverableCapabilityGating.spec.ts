@@ -194,8 +194,8 @@ describe('US-4: 附注导出前一致性确认闸门（前端接线）', () => {
     expect(src).toMatch(/res\.requires_confirmation/)
     // 短路分支里弹 ElMessageBox（列不一致章节）
     expect(src).toContain('async function doRenderNotes')
-    // 「仍要导出」会带 confirm_inconsistent=true 重发
-    expect(src).toMatch(/doRenderNotes\([^)]*,\s*true\)/)
+    // 仅确认成功后带本轮服务端凭证重发。
+    expect(src).toMatch(/await doRenderNotes\(selectedSections,\s*nextToken\)/)
     // 「返回同步」= catch 后 return，不下载
     expect(src).toMatch(/ElMessageBox\.confirm/)
   })
@@ -206,11 +206,12 @@ describe('US-4: 附注导出前一致性确认闸门（前端接线）', () => {
     expect(src).toMatch(/res\.task_id && res\.version_no != null/)
   })
 
-  it('反向自检：确认框确认后必须以 confirm_inconsistent=true 重发（否则死循环/永远导不出）', () => {
+  it('取消后不缓存令牌；每次新发起都先预检', () => {
     const src = stripComments(CENTER)
-    // 递归调用自身且第二参为 true —— 这是「用户确认后带不一致导出」的唯一出口
-    const recur = /await doRenderNotes\(selectedSections,\s*true\)/.test(src)
-    expect(recur, '确认后未带 confirm_inconsistent=true 重发 = 闸门无出口').toBe(true)
+    expect(src).not.toContain('pendingConsistencyToken')
+    expect(src).toContain('await doRenderNotes(selectedSections)')
+    expect(src).toContain('consistency_token: consistencyToken')
+    expect(src).toMatch(/catch\s*\{\s*return\s*\}[\s\S]*?await doRenderNotes\(selectedSections, nextToken\)/)
   })
 })
 

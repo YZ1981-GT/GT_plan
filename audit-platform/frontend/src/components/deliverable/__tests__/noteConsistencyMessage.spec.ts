@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { buildNoteConsistencyMessage, escapeHtml, notesInconsistencyFromError } from '../noteConsistencyMessage'
+import { buildNoteConsistencyMessage, escapeHtml, groupAmount, notesInconsistencyFromError } from '../noteConsistencyMessage'
 
 function repoRoot(): string {
   let dir = resolve(__dirname)
@@ -62,6 +62,57 @@ describe('buildNoteConsistencyMessage', () => {
     expect(html).not.toContain('从未从底稿同步')
     expect(html).not.toContain('附注陈旧')
     expect(html).toContain('仍要导出')
+  })
+
+  it('显示 D1 期初/期末差额与未知依据，并转义服务端字段', () => {
+    const html = buildNoteConsistencyMessage({
+      confirmed: false,
+      never_synced: [],
+      stale: [],
+      d1_findings: [
+        { note_section: '八、4', period: '期末', main_table: '主表', category_table: '分类表', metric: '账面价值', main_amount: '1', category_amount: '3', difference: '-2', status: 'difference' },
+        { note_section: '八、4', period: '期初', main_table: '主表', category_table: '分类表', metric: '<img>', main_amount: null, category_amount: null, difference: null, status: 'unknown', reason: '<script>缺列</script>' },
+      ],
+    })
+    expect(html).toContain('主表减分类表 -2 元')
+    expect(html).toContain('期初 · &lt;img&gt;：&lt;script&gt;缺列&lt;/script&gt;')
+    expect(html).not.toContain('<script>')
+  })
+
+  it('D1 金额按字符串加千分位，不经浮点、零值照常显示', () => {
+    expect(groupAmount('-2847711.97', '缺失')).toBe('-2,847,711.97')
+    expect(groupAmount('-762867.75', '缺失')).toBe('-762,867.75')
+    expect(groupAmount('0.00', '缺失')).toBe('0.00')
+    expect(groupAmount('123', '缺失')).toBe('123')
+    // 超过 2^53 的金额不能因转 Number 丢分
+    expect(groupAmount('98765432109876543.21', '缺失')).toBe('98,765,432,109,876,543.21')
+    expect(groupAmount(null, '缺失')).toBe('缺失')
+    expect(groupAmount('不是数字', '缺失')).toBe('不是数字')
+    const html = buildNoteConsistencyMessage({
+      confirmed: false, never_synced: [], stale: [],
+      d1_findings: [{ note_section: '八、4', period: '期末', main_table: '主表', category_table: '分类表', metric: '账面价值',
+        main_amount: '16199198.18', category_amount: '19046910.15', difference: '-2847711.97', status: 'difference' }],
+    })
+    expect(html).toContain('主表 16,199,198.18 元，分类表 19,046,910.15 元，主表减分类表 -2,847,711.97 元')
+  })
+
+  it('D1 同期对照显示来源名，差额行附归因说明（转义）；缺来源名回退主表 / 分类表', () => {
+    const html = buildNoteConsistencyMessage({
+      confirmed: false, never_synced: [], stale: [],
+      d1_findings: [
+        { note_section: '八、4', period: '期末', comparison: 'tb_vs_category', main_table: '试算表 1121−1231-01',
+          category_table: '按坏账准备计提方法分类披露应收票据（期末数）', metric: '账面价值',
+          main_amount: '19046910.16', category_amount: '19046910.15', difference: '0.01', status: 'difference' },
+        { note_section: '八、4', period: '期初', main_table: '', category_table: '', metric: '账面价值',
+          main_amount: '127750200.96', category_amount: '128513068.71', difference: '-762867.75', status: 'difference',
+          reason: '主表与 D1-1 审定表一致<b>' },
+      ],
+    })
+    expect(html).toContain('D1 应收票据附注勾稽（2 项）')
+    expect(html).toContain('试算表 1121−1231-01 19,046,910.16 元，按坏账准备计提方法分类披露应收票据（期末数） 19,046,910.15 元，'
+      + '试算表 1121−1231-01减按坏账准备计提方法分类披露应收票据（期末数） 0.01 元</p>')
+    expect(html).toContain('主表 127,750,200.96 元，分类表 128,513,068.71 元，主表减分类表 -762,867.75 元；主表与 D1-1 审定表一致&lt;b&gt;</p>')
+    expect(html).not.toContain('<b>')
   })
 })
 
