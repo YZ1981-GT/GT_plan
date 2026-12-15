@@ -187,22 +187,40 @@ describe('Task 33 —— 四态在 composable 层的接线', () => {
     expect(row.derivedSnapshot).toBeTruthy()
   })
 
-  it('🔴 手工覆盖后再跑同步器：覆盖值不被冲掉，且行上带 S2 标记', () => {
+  it('🔴 手工覆盖调整列后再跑同步器：覆盖值不被冲掉，且行上带 S2 标记', () => {
     const { api, allResponses } = setup({ 'D1-cat-rows': d1CatRows() })
     const rowId = d1AdjRowKey('gross', 'bank')
-    api.updateCell(rowId, 'prior-unadj', 5555)
+    api.updateCell(rowId, 'current-aje', 5555)
     // 再跑一次同步器（模拟上游 watch 又触发）
     api.syncDerivedIntoStore()
 
     const gross = api.adjudicationSections.value.find((s) => s.sectionKey === 'gross')!
     const bank = gross.rows.find((r) => r.rowKey === rowId)!
-    expect(bank.priorUnadjusted, '覆盖值被派生值冲掉了').toBe(5555)
-    expect(['S2', 'S4']).toContain(bank.cellStates['prior-unadj'])
+    expect(bank.currentAje, '覆盖值被派生值冲掉了').toBe(5555)
+    expect(['S2', 'S4']).toContain(bank.cellStates['current-aje'])
     // store 里也确实是覆盖值
     const rows = JSON.parse(allResponses.value.get(D1_ADJ_ROWS_KEY)!.remark!) as Array<
       Record<string, unknown>
     >
-    expect(rows.find((r) => r.rowId === rowId)!['prior-unadj']).toBe(5555)
+    expect(rows.find((r) => r.rowId === rowId)!['current-aje']).toBe(5555)
+  })
+
+  it('🔴 D-3：有明细的种类，未审数的人工值被同步器改为明细值，旧值留在 replacedManual', () => {
+    const { api, allResponses } = setup({ 'D1-cat-rows': d1CatRows() })
+    const rowId = d1AdjRowKey('gross', 'bank')
+    api.updateCell(rowId, 'prior-unadj', 5555)
+    api.syncDerivedIntoStore()
+
+    const gross = api.adjudicationSections.value.find((s) => s.sectionKey === 'gross')!
+    const bank = gross.rows.find((r) => r.rowKey === rowId)!
+    expect(bank.priorUnadjusted).toBe(1000)
+    expect(bank.followFields).toEqual(['prior-unadj', 'current-unadj'])
+    expect(bank.replacedManual).toEqual({ 'prior-unadj': 5555 })
+    const rows = JSON.parse(allResponses.value.get(D1_ADJ_ROWS_KEY)!.remark!) as Array<
+      Record<string, unknown>
+    >
+    const stored = rows.find((r) => r.rowId === rowId)!
+    expect([stored['prior-unadj'], stored.replacedManual]).toEqual([1000, { 'prior-unadj': 5555 }])
   })
 
   it('恢复取数把该格退回跟随上游（S1）', () => {

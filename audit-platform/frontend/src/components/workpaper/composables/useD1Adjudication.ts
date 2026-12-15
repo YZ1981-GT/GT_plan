@@ -27,8 +27,12 @@ import {
   D1_ADJ_ROWS_KEY,
   D1_ADJ_TB_AMOUNT_KEY,
   D1_ADJ_TB_AMOUNT_PRIOR_KEY,
+  D1_ADJ_UNADJ_FIELDS,
   D1_ADJ_VALUE_FIELD_MAP,
   d1AdjAnchorByRowKey,
+  diffD1ReplacedManual,
+  readD1AdjReplacedManual,
+  type D1ReplacedManualChange,
   readD1BadDebtByNoteType,
   readD1CategoryAmounts,
   restoreD1AdjDerivedValue,
@@ -46,6 +50,7 @@ import {
   type D1AdjSection,
   type D1PeriodAmounts,
 } from './d1AdjudicationModel'
+import { readD1SkeletonManualConflicts, type D1SkeletonManualConflict } from './d1SkeletonConflicts'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -75,6 +80,13 @@ export interface AdjudicationDetailRow {
    * 无上游派生值的行是 `{}` —— 纯手工，无「覆盖」概念。
    */
   cellStates: D1AdjRowCellStates
+  /**
+   * D-3：跟随明细、只读的格（per-cell 字段后缀，`prior-unadj` / `current-unadj`）—— 该种类有明细时
+   * 未审数取 D1-2 / D1-4，不接受人工覆盖；调整两列仍可编辑。没有明细的种类为空数组。
+   */
+  followFields?: string[]
+  /** 被跟随明细替换掉的人工未审数 `{字段: 旧值}`（页面悬浮提示用）。 */
+  replacedManual?: Record<string, number>
 }
 
 export interface AdjudicationSection {
@@ -211,6 +223,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     amounts: D1PeriodAmounts,
     isFromCrossSheet: boolean,
     cellStates?: D1AdjRowCellStates,
+    followsDetail = false,
   ): AdjudicationDetailRow {
     const rowKey = d1AdjRowKey(section, slug)
     const change = amounts.currentAudited - amounts.priorAudited
@@ -242,6 +255,8 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
       isEditable: SECTION_META[section].editable,
       /** 逐格四态（无上游派生值的行为空对象 —— 纯手工无"覆盖"概念）。 */
       cellStates: cellStates ?? {},
+      followFields: followsDetail ? [...D1_ADJ_UNADJ_FIELDS] : [],
+      replacedManual: section === 'net' ? {} : readD1AdjReplacedManual(allResponses.value, rowKey),
     }
   }
 
@@ -287,6 +302,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
         t.gross[c.slug],
         t.grossFromCrossSheet[c.slug],
         t.grossCellStates[c.slug],
+        t.grossFollowsDetail[c.slug],
       ),
     )
     const bdDetailRows = t.categories.map((c) =>
@@ -297,6 +313,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
         t.provision[c.slug],
         t.provisionFromCrossSheet[c.slug],
         t.provisionCellStates[c.slug],
+        t.provisionFollowsDetail[c.slug],
       ),
     )
     // 净值恒 = 原值 − 坏账（源模板 B16=B8-B12），不可手工
@@ -331,6 +348,11 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
   // 源模板 D1-1 的原值/坏账小计本应逐分对上 D1-2 / D1-4 的合计；出现差异通常意味着
   // ① D1-2 有类别未在审定表建行（改造后已由动态行消除）② D1-4 按票据种类小计未填齐
   // （四表库 1231 只有总额、无票据种类拆分，故该块只能手工，宁缺勿造）。
+
+  /** D1-2 只有金额全 0 的行、审定表该种类未审数非零（不跟随明细、人工值保留）⇒ 页面提示不一致（勾稽 d1.gross_vs_d1_2 同判） */
+  const skeletonManualConflicts = computed<D1SkeletonManualConflict[]>(() =>
+    readD1SkeletonManualConflicts(allResponses.value, totals.value),
+  )
 
   /**
    * @formula 审定表原值小计期末未审 − D1-2 合计期末未审
@@ -601,8 +623,14 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
       derivedBySection.value,
     )
     if (raw === null) return // 幂等：无变化不写库
+    const replaced = diffD1ReplacedManual(allResponses.value, raw)
     setLocal(D1_ADJ_ROWS_KEY, null, raw)
+    // D-3：页面打开时由这里完成的替换（后端关联看到的已是明细值，公式中心不会再提示）⇒ 交页面弹一次提示
+    if (replaced.length) replacedManualNotice.value = replaced
   }
+
+  /** 最近一次同步改为跟随明细的人工未审数（页面据此弹一次中文提示；同一批不重复弹由页面按内容去重）。 */
+  const replacedManualNotice = ref<D1ReplacedManualChange[]>([])
 
   watch(derivedBySection, () => { syncDerivedIntoStore() }, { immediate: true, deep: true })
 
@@ -751,6 +779,9 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     // Task 33：四态同步器与恢复取数（UI 的「恢复取数」入口调后者）。
     syncDerivedIntoStore,
     restoreDerivedValue,
+    // D-3 收尾：本次同步替换掉的人工未审数（页面弹一次提示）、D1-2 只有全 0 行而审定表有人工未审数的种类
+    replacedManualNotice,
+    skeletonManualConflicts,
     centralAppliedGroupIds,
     recordCentralApplied,
     saveAuditNote,

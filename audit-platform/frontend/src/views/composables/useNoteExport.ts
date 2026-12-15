@@ -7,6 +7,7 @@ import { ref, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as P from '@/services/apiPaths'
 import { handleApiError } from '@/utils/errorHandler'
+import { requestNoteWord } from '@/services/noteWordExport'
 
 export interface UseNoteExportOptions {
   projectId: ComputedRef<string> | Ref<string>
@@ -25,13 +26,15 @@ export function useNoteExport(options: UseNoteExportOptions): UseNoteExportRetur
 
   async function onExportWord() {
     exportLoading.value = true
+    const requestedProject = projectId.value
+    const requestedYear = year.value
     try {
-      const { default: http } = await import('@/utils/http')
-      const resp = await http.post(
-        P.disclosureNotes.exportWord(projectId.value, year.value),
+      const resp = await requestNoteWord(
+        P.disclosureNotes.exportWord(requestedProject, requestedYear),
         {},
-        { responseType: 'blob' }
+        () => projectId.value === requestedProject && year.value === requestedYear,
       )
+      if (!resp) return
       // 下载 blob
       const blob = new Blob([resp.data], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
       const url = URL.createObjectURL(blob)

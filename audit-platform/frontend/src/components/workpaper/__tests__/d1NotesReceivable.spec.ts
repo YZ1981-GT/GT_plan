@@ -395,6 +395,12 @@ describe('9.8 贴息测试', () => {
       expect(calculateInterest(p, r, d)).toBe(calcDiscountInterest(p, r, d))
     }
   })
+
+  it('规格验收样例：100000 × 3.65% × 90 ÷ 365 = 900（÷360 会得 912.50）', () => {
+    // spec consol-note-d1-refresh-integrity 任务 4 / 建议书第二节
+    expect(calcDiscountInterest(100000, 0.0365, 90)).toBeCloseTo(900, 9)
+    expect(calcDiscountInterest(100000, 0.0365, 90)).not.toBeCloseTo(912.5, 2)
+  })
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════

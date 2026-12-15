@@ -31,6 +31,7 @@
  */
 
 import { readCentralAppliedGroupIds, recordManualCentralApplied } from './adjudicationCentralLedger'
+import { readD1ZeroConfirmation } from './d1ZeroConfirmation'
 import {
   CELL_VALUE_TOLERANCE,
   deserializeRows,
@@ -468,15 +469,117 @@ export function readD1AdjSnap(
   return Number.isFinite(n) ? n : null
 }
 
-/** 逐格解析四态（单格）。 */
+// ─── D-3：有明细的种类，未审数跟随明细（2026-12-15 用户拍板）──────────────────
+//
+// 审定表未审数若允许人工覆盖，就会与 D1-2 / D1-4 明细对不上（manual / legacy 行不存快照，存储值非零即被当成
+// 人工覆盖、此后不再跟随）。现规则：有明细的种类，未审数两格一律取明细，人工只能改审计调整 / 重分类调整两列，
+// 以及没有明细的种类。原人工值记进行上的 `replacedManual`（调整前旧值，保留可查），页面悬浮提示、后端关联结果
+// 提示一次。后端 `linkage_d1.detail_slugs` / `follows_detail` 同口径（对拍夹具 d1_adjudication_sync_parity.json）。
+
+/** 未审数两格（per-cell 字段后缀）。 */
+export const D1_ADJ_UNADJ_FIELDS: readonly string[] = ['prior-unadj', 'current-unadj']
+
+/**
+ * 有明细的票据种类：原值 = D1-2 该种类有任一行录入了非零金额；坏账 = D1-4 有归入该种类的非零明细行。
+ * 只有全 0 行不算：D1-2 页面一改就把三个固定行（含全 0 骨架）整表落库、新增行也先落一条全 0 行，
+ * 按「有行」算会把只填审定表的人工未审数改成 0（这种情况改由 `readD1SkeletonManualConflicts` 提示不一致）。
+ */
+export interface D1DetailSlugs {
+  gross: ReadonlySet<string>
+  bd: ReadonlySet<string>
+}
+
+/** D1-2 有非零录入金额的票据种类（同一种类多行时任一行非零即算；后端 `linkage_d1.gross_detail_slugs`）。 */
+export function readD1GrossDetailSlugs(map: D1ResponseMap): Set<string> {
+  const out = new Set<string>()
+  for (const raw of readJsonArray(map, D1_CAT_ROWS_KEY)) {
+    const slug = d1CategorySlug(String(raw?.rowId ?? ''), String(raw?.category ?? ''))
+    if (slug && hasD1CategoryAmount(raw)) out.add(slug)
+  }
+  return out
+}
+
+export function readD1DetailSlugs(map: D1ResponseMap): D1DetailSlugs {
+  return {
+    gross: readD1GrossDetailSlugs(map),
+    bd: new Set(classifyD1BadDebtRows(map, readD1Categories(map)).bySlug.keys()),
+  }
+}
+
+/** 该格是否跟随明细（未审数 ∧ 该种类有明细）—— 跟随的格只读、不接受人工覆盖。 */
+export function d1AdjCellFollowsDetail(
+  section: D1AdjSection,
+  slug: string,
+  field: string,
+  slugs: D1DetailSlugs,
+): boolean {
+  if (section !== 'gross' && section !== 'bd') return false
+  return D1_ADJ_UNADJ_FIELDS.includes(field) && slugs[section].has(slug)
+}
+
+/** 某行被跟随明细替换掉的人工值 `{字段: 旧值}`（没有返回空对象）。 */
+export function readD1AdjReplacedManual(
+  map: D1ResponseMap,
+  rowId: string,
+  rows?: readonly DynamicAdjRow[],
+): Record<string, number> {
+  const list = rows ?? readD1AdjRows(map)
+  return { ...(list.find((r) => r.rowId === rowId)?.replacedManual ?? {}) }
+}
+
+/** 本次同步把人工未审数改为跟随明细的一格。 */
+export interface D1ReplacedManualChange {
+  rowId: string
+  field: string
+  old: number
+  now: number
+}
+
+/**
+ * 同步前后对比，找出本次被改为跟随明细的人工未审数（后端 `linkage_d1.replaced_notices` 同判据）：
+ * 该格存储值本次变了，且变之前的值就是行上记下的 `replacedManual` 旧值 ⇒ 只在替换发生的那一次列出。
+ */
+export function diffD1ReplacedManual(before: D1ResponseMap, afterRaw: string): D1ReplacedManualChange[] {
+  const oldRows = new Map(readD1AdjRows(before).map((r) => [r.rowId, r]))
+  const out: D1ReplacedManualChange[] = []
+  for (const row of deserializeRows(afterRaw)) {
+    const section = row.rowId.split('-')[0]
+    if (section !== 'gross' && section !== 'bd') continue
+    const prev = oldRows.get(row.rowId) ?? ({ rowId: row.rowId, label: '', source: 'legacy' } as DynamicAdjRow)
+    for (const [field, old] of Object.entries(row.replacedManual ?? {})) {
+      if (!D1_ADJ_UNADJ_FIELDS.includes(field)) continue
+      const was = readRowFieldWithFallback(prev, before as Map<string, unknown>, D1_ADJ_ROWS_SPEC, field)
+      const now = n((row as Record<string, unknown>)[field])
+      if (Math.abs(was - now) <= CELL_VALUE_TOLERANCE || Math.abs(was - old) > CELL_VALUE_TOLERANCE) continue
+      out.push({ rowId: row.rowId, field, old, now })
+    }
+  }
+  return out
+}
+
+/**
+ * 逐格解析四态（单格）。
+ *
+ * `follow`（D-3：该种类有明细、该格是未审数）⇒ 恒显示派生值；态按「存储值是否已等于派生值」给 S1 / S3
+ * （S3 = 待同步器写成明细值），不再出现 S2 / S4，覆盖标记与「恢复取数」入口随之不显示。
+ */
 export function resolveD1AdjCell(
   map: D1ResponseMap,
   rowId: string,
   field: string,
   derived: number,
   rows?: readonly DynamicAdjRow[],
+  follow = false,
 ): D1AdjCellResolution {
   const list = rows ?? readD1AdjRows(map)
+  if (follow) {
+    const row =
+      list.find((r) => r.rowId === rowId)
+      ?? ({ rowId, label: '', source: 'legacy' } as DynamicAdjRow)
+    const stored = readRowFieldWithFallback(row, map as Map<string, unknown>, D1_ADJ_ROWS_SPEC, field)
+    const synced = Math.abs(stored - derived) <= CELL_VALUE_TOLERANCE
+    return { state: synced ? 'S1' : 'S3', display: n(derived), stored, snap: readD1AdjSnap(map, rowId, field, list), derived }
+  }
   const row =
     list.find((r) => r.rowId === rowId)
     ?? ({ rowId, label: '', source: 'legacy' } as DynamicAdjRow)
@@ -536,13 +639,16 @@ export function mergeD1AdjRowByCellState(
   slug: string,
   derived: D1PeriodAmounts,
   rows?: readonly DynamicAdjRow[],
+  slugs?: D1DetailSlugs,
 ): { amounts: D1PeriodAmounts; states: D1AdjRowCellStates } {
   const rowId = d1AdjRowKey(section, slug)
   const list = rows ?? readD1AdjRows(map)
+  const detail = slugs ?? readD1DetailSlugs(map)
   const states: D1AdjRowCellStates = {}
   const picked: Record<string, number> = {}
   for (const [field, camel] of Object.entries(D1_ADJ_VALUE_FIELD_MAP)) {
-    const r = resolveD1AdjCell(map, rowId, field, n(derived[camel]), list)
+    const follow = d1AdjCellFollowsDetail(section, slug, field, detail)
+    const r = resolveD1AdjCell(map, rowId, field, n(derived[camel]), list, follow)
     states[field] = r.state
     picked[camel] = r.display
   }
@@ -580,6 +686,7 @@ export function syncD1DerivedIntoRows(
 ): string | null {
   const existing = readD1AdjRows(map)
   const byId = new Map(existing.map((r) => [r.rowId, { ...r }]))
+  const slugs = readD1DetailSlugs(map)
   let dirty = false
 
   for (const section of D1_ADJ_EDITABLE_SECTIONS) {
@@ -596,14 +703,23 @@ export function syncD1DerivedIntoRows(
       for (const [field, camel] of Object.entries(D1_ADJ_VALUE_FIELD_MAP)) {
         const d = n(derived[camel])
         const r = resolveD1AdjCell(map, rowId, field, d, existing)
+        const follow = d1AdjCellFollowsDetail(section, c.slug, field, slugs)
         // snap 恒推到当前 derived（S2/S4 也推 —— 这才能让"上游已变"被认出来）。
         // 🔴 写的是 derived，不是 r.display。
         if (snapshot[field] !== d) {
           snapshot[field] = d
           dirty = true
         }
-        // stored 只在未被覆盖时跟随（S1/S3）。
-        if (r.state === 'S1' || r.state === 'S3') {
+        // D-3：跟随明细的格原先是人工覆盖且与明细不同 ⇒ 旧值记进 replacedManual（不静默丢值）
+        if (follow && (r.state === 'S2' || r.state === 'S4')) {
+          const stored = readRowFieldWithFallback(row, map as Map<string, unknown>, D1_ADJ_ROWS_SPEC, field)
+          if (Math.abs(stored - d) > CELL_VALUE_TOLERANCE) {
+            row.replacedManual = { ...(row.replacedManual ?? {}), [field]: stored }
+            dirty = true
+          }
+        }
+        // stored 只在未被覆盖时跟随（S1/S3）；跟随明细的格不论四态一律跟随。
+        if (follow || r.state === 'S1' || r.state === 'S3') {
           if ((row as Record<string, unknown>)[field] !== d) {
             ;(row as Record<string, unknown>)[field] = d
             dirty = true
@@ -740,6 +856,7 @@ export function serializeD1AdjRows(
         label: prev?.label || c.label || c.slug,
         source: prev?.source ?? 'legacy',
         ...(prev?.derivedSnapshot ? { derivedSnapshot: prev.derivedSnapshot } : {}),
+        ...(prev?.replacedManual ? { replacedManual: prev.replacedManual } : {}),
       })
     }
   }
@@ -760,6 +877,7 @@ export function serializeD1AdjRows(
       label: prev?.label ?? '',
       source: prev?.source ?? 'legacy',
       ...(prev?.derivedSnapshot ? { derivedSnapshot: prev.derivedSnapshot } : {}),
+      ...(prev?.replacedManual ? { replacedManual: prev.replacedManual } : {}),
     })
   }
 
@@ -831,7 +949,7 @@ function hasD1CategoryAmount(raw: any): boolean {
  *
  * 口径取源模板 D1-2 `H11=B11+F11-G11`：期末未审 = 期初**未审** + 本期增加 − 本期减少。
  *
- * @formula 各票据种类：期末未审 = D1-2 期初未审 + 本期增加 − 本期减少；按种类逐行带入（逐格可人工覆盖）
+ * @formula 各票据种类：期末未审 = D1-2 期初未审 + 本期增加 − 本期减少；按种类逐行带入（未审数不可手工修改，审计调整、重分类调整可改）
  * @name 从 D1-2 带入原值
  * @category 取数
  * @sheet D1-1
@@ -987,22 +1105,8 @@ export function readD1CategoriesWithBalance(map: D1ResponseMap): D1Category[] {
   })
 }
 
-/**
- * 「按票据种类小计」= D1-4 明细行按票据种类逐列求和；固定两行恒在，其余种类有数才出行。
- *
- * @formula 明细行按票据种类逐列求和；
- *   票据种类取：明细行选择 > 行名写明 > D1-2 只有一种有余额的票据
- * @name 按票据种类小计
- * @category 计算
- * @sheet D1-4
- * @id d1-4.note-type-subtotal
- * @order 50
- * @expand noteType
- * @template R23 / R24
- * @source 模板 R23 / R24 改为推导；认不出种类的行单独报出（deriveD1NoteTypeRows）
- */
-export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
-  const categories = readD1Categories(map)
+/** D1-4 非零明细行按票据种类归组（`deriveD1NoteTypeRows` 与 `readD1DetailSlugs` 共用；后端 `_classify_bad_debt_rows`）。 */
+function classifyD1BadDebtRows(map: D1ResponseMap, categories: readonly D1Category[]) {
   const withBalance = readD1CategoriesWithBalance(map)
   const bySlug = new Map<string, D1PeriodAmounts[]>()
   const unclassified: D1PeriodAmounts[] = []
@@ -1022,6 +1126,26 @@ export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
       bySlug.set(cat.slug, [...(bySlug.get(cat.slug) ?? []), amounts])
     }
   }
+  return { bySlug, unclassified, labels, hasDetail }
+}
+
+/**
+ * 「按票据种类小计」= D1-4 明细行按票据种类逐列求和；固定两行恒在，其余种类有数才出行。
+ *
+ * @formula 明细行按票据种类逐列求和；
+ *   票据种类取：明细行选择 > 行名写明 > D1-2 只有一种有余额的票据
+ * @name 按票据种类小计
+ * @category 计算
+ * @sheet D1-4
+ * @id d1-4.note-type-subtotal
+ * @order 50
+ * @expand noteType
+ * @template R23 / R24
+ * @source 模板 R23 / R24 改为推导；认不出种类的行单独报出（deriveD1NoteTypeRows）
+ */
+export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
+  const categories = readD1Categories(map)
+  const { bySlug, unclassified, labels, hasDetail } = classifyD1BadDebtRows(map, categories)
   const rows = categories
     .filter((c) => c.isFixed || bySlug.has(c.slug))
     .map((c) => {
@@ -1051,7 +1175,7 @@ export function deriveD1NoteTypeRows(map: D1ResponseMap): D1NoteTypeDerivation {
  * 源模板 `D1-1!B12='坏账准备明细表D1-4'!B23`（银行承兑汇票小计）/ `!B24`（商业承兑汇票小计），
  * 期末列 `F12=!K23`。D1-4 没有非零明细行时返回空（无上游，审定表保留手工值）。
  *
- * @formula 各票据种类：取 D1-4「按票据种类小计」（明细行按票据种类求和）；D1-4 无明细时保留手工值
+ * @formula 各票据种类：取 D1-4「按票据种类小计」（明细行按票据种类求和），未审数不可手工修改；该种类在 D1-4 没有明细时可手工录入
  * @name 从 D1-4 带入坏账准备
  * @category 取数
  * @sheet D1-1
@@ -1218,8 +1342,15 @@ export interface D1AdjudicationTotals {
    */
   grossCellStates: Record<string, D1AdjRowCellStates>
   provisionCellStates: Record<string, D1AdjRowCellStates>
-  /** 是否存在任何非零金额（披露表据此决定主表是否只读）。 */
+  /** D-3：该种类有明细 ⇒ 未审数两格跟随明细、只读（逐 slug；原值看 D1-2、坏账看 D1-4）。 */
+  grossFollowsDetail: Record<string, boolean>
+  provisionFollowsDetail: Record<string, boolean>
+  /** 是否存在任何非零金额（「勾了无业务却有金额」的矛盾判定用它）。 */
   hasData: boolean
+  /** D-2：编制人已勾选「本期确认无业务（金额为 0）」。 */
+  zeroConfirmed: boolean
+  /** 审定表算「已取到数」：有金额，或已确认无业务（全零按 0 显示）。披露表主表只读、D1-10/11/12「未加载」据此判断。 */
+  loaded: boolean
 }
 
 /**
@@ -1262,6 +1393,9 @@ export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTota
   const bdAmounts = readD1BadDebtByNoteType(map)
   // 行数组只读一次，逐分类复用（避免 N 次 JSON.parse）。
   const adjRows = readD1AdjRows(map)
+  const slugs = readD1DetailSlugs(map)
+  const grossFollowsDetail: Record<string, boolean> = {}
+  const provisionFollowsDetail: Record<string, boolean> = {}
 
   const gross: Record<string, D1PeriodAmounts> = {}
   const provision: Record<string, D1PeriodAmounts> = {}
@@ -1278,7 +1412,7 @@ export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTota
     const fromCat = catAmounts[c.slug]
     let g: D1PeriodAmounts
     if (fromCat) {
-      const merged = mergeD1AdjRowByCellState(map, 'gross', c.slug, fromCat, adjRows)
+      const merged = mergeD1AdjRowByCellState(map, 'gross', c.slug, fromCat, adjRows, slugs)
       g = merged.amounts
       grossCellStates[c.slug] = merged.states
     } else {
@@ -1289,13 +1423,15 @@ export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTota
     const fromBd = bdAmounts[c.slug]
     let p: D1PeriodAmounts
     if (fromBd) {
-      const merged = mergeD1AdjRowByCellState(map, 'bd', c.slug, fromBd, adjRows)
+      const merged = mergeD1AdjRowByCellState(map, 'bd', c.slug, fromBd, adjRows, slugs)
       p = merged.amounts
       provisionCellStates[c.slug] = merged.states
     } else {
       p = readD1AdjRowAmounts(map, 'bd', c.slug, adjRows)
     }
     provisionFromCrossSheet[c.slug] = Boolean(fromBd)
+    grossFollowsDetail[c.slug] = Boolean(fromCat) && slugs.gross.has(c.slug)
+    provisionFollowsDetail[c.slug] = Boolean(fromBd) && slugs.bd.has(c.slug)
 
     gross[c.slug] = g
     provision[c.slug] = p
@@ -1305,6 +1441,7 @@ export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTota
   const grossTotal = d1SumAmounts(categories.map((c) => gross[c.slug]))
   const provisionTotal = d1SumAmounts(categories.map((c) => provision[c.slug]))
   const netTotal = d1NetAmounts(grossTotal, provisionTotal)
+  const zeroConfirmed = readD1ZeroConfirmation(map).confirmed
   const hasData =
     Math.abs(grossTotal.priorUnadjusted) > 0.005 ||
     Math.abs(grossTotal.currentUnadjusted) > 0.005 ||
@@ -1325,6 +1462,10 @@ export function readD1AdjudicationTotals(map: D1ResponseMap): D1AdjudicationTota
     provisionFromCrossSheet,
     grossCellStates,
     provisionCellStates,
+    grossFollowsDetail,
+    provisionFollowsDetail,
     hasData,
+    zeroConfirmed,
+    loaded: hasData || zeroConfirmed,
   }
 }

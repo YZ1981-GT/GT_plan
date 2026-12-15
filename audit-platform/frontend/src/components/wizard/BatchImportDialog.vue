@@ -180,6 +180,15 @@
           show-icon
         />
         <p v-if="importResult.idempotent" class="idempotent-hint">已返回首次执行结果，没有重复创建项目。</p>
+        <el-alert
+          v-for="(notice, index) in importResult.notices || []"
+          :key="`notice-${index}`"
+          :title="notice"
+          type="warning"
+          :closable="false"
+          show-icon
+          data-testid="batch-result-notice"
+        />
         <el-button
           v-if="importResult.root_project_ids.length"
           type="primary"

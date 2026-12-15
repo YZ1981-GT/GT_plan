@@ -131,9 +131,11 @@
 
 
 
-      <D1TabAdjudication
+      <template v-else-if="currentSheet === 'D1-1'">
+      <!-- D-2：审定表全零与「未填」不可区分 ⇒ 编制人显式确认无业务（审定表 Tab 外层，不改 Tab 本身） -->
+      <D1ZeroConfirmBar :all-responses="allResponses" :is-readonly="props.readonly ?? false" />
 
-        v-else-if="currentSheet === 'D1-1'"
+      <D1TabAdjudication
 
         :all-responses="allResponses"
 
@@ -152,6 +154,7 @@
         :tb-seed-provenance="tbNotesReceivableProvenance"
 
       />
+      </template>
 
       <D1TabDetailCategory
 
@@ -531,6 +534,7 @@ import D1TabIndex from './d1/D1TabIndex.vue'
 import D1TabDisclosure from './d1/D1TabDisclosure.vue'
 
 import D1TabAdjudication from './d1/D1TabAdjudication.vue'
+import D1ZeroConfirmBar from './d1/D1ZeroConfirmBar.vue'
 
 import D1TabDetailCategory from './d1/D1TabDetailCategory.vue'
 

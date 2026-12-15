@@ -145,6 +145,44 @@ describe('BatchImportDialog', () => {
     expect(wrapper.emitted('open-root')).toEqual([['r1']])
   })
 
+  it('执行结果带回的说明（合并项目退出原上级、分录随之移出）逐条显示为警告', async () => {
+    const notice = '乙控股（合并）有 2 笔已审批分录，上级变更后已随该项目移出原上级 某集团，不再计入 某集团 的合并数（平台不保留企业树成员历史）'
+    api.apply.mockResolvedValueOnce({ ...receipt, notices: [notice] })
+    const wrapper = mountDialog()
+    await selectFile(wrapper)
+    await wrapper.findAll('button').find((item) => item.text().includes('预校验并生成计划'))!.trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find((item) => item.text().includes('确认执行'))!.trigger('click')
+    await flushPromises()
+    const shown = wrapper.findAll('[data-testid="batch-result-notice"]')
+    expect(shown).toHaveLength(1)
+    expect(shown[0].attributes('title')).toBe(notice)
+    expect(shown[0].attributes('type')).toBe('warning')
+  })
+
+  it('预校验的批次级提示显示预计退出原上级的说明（行号显示「批次」）', async () => {
+    const notice = '甲控股（合并）有 1 笔已审批分录，导入后将随该项目移出原上级 旧集团，不再计入 旧集团 的合并数（预计，以执行结果为准；平台不保留企业树成员历史）'
+    api.validate.mockResolvedValueOnce({ ...validation, warnings: [{ row_number: 0, messages: [notice] }] })
+    // 表格桩按行渲染列插槽（共用桩只渲染默认插槽，看不到单元格）
+    const RowScope = { props: ['row'], provide(this: any) { return { stubRow: this.row } }, template: '<div><slot /></div>' }
+    const wrapper = mount(BatchImportDialog, {
+      props: { modelValue: true },
+      global: {
+        stubs: {
+          ...stubs,
+          'el-table': { props: ['data'], components: { RowScope }, template: '<div><RowScope v-for="(r, i) in data" :key="i" :row="r"><slot /></RowScope></div>' },
+          'el-table-column': { inject: ['stubRow'], template: '<span class="cell"><slot :row="stubRow" /></span>' },
+        },
+      },
+    })
+    await selectFile(wrapper)
+    await wrapper.findAll('button').find((item) => item.text().includes('预校验并生成计划'))!.trigger('click')
+    await flushPromises()
+    const block = wrapper.findAll('.preview-block').find((item) => item.text().startsWith('提示'))!
+    expect(block.text()).toContain('批次')
+    expect(block.text()).toContain(notice)
+  })
+
   it('三码自引用企业必须逐项确认，确认事实随 apply 和计划恢复保存', async () => {
     const selfCode = '91110000300000000G'
     api.validate.mockResolvedValueOnce({

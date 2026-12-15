@@ -331,7 +331,8 @@ export function useD1RelatedPartyCheck(options: UseD1RelatedPartyCheckOptions) {
     () => adjTotals.value.grossTotal.currentAudited,
   )
 
-  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.hasData)
+  // 已勾选「本期确认无业务」也算已加载（按 0 显示，不再提示「审定表数据未加载」）
+  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.loaded)
 
   // ─── Computed: 核对差异 ──────────────────────────────────────────────────
 

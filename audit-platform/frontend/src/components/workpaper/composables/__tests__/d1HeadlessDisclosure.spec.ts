@@ -105,6 +105,18 @@ describe('d1HeadlessProvider', () => {
     expect(sent.current_standard).toBe('listed_consolidated')
   })
 
+  it('上市：债务人也叫「合计」时，两期只标记结构化汇总行', async () => {
+    h.get.mockResolvedValue(RESPONSES.map(r => r.item_id === 'D1-disc-listed-individual-end-rows'
+      ? { ...r, remark: r.remark.replace('甲公司', '合计') } : r))
+    await d1HeadlessProvider(CTX)
+    const sub = h.post.mock.calls[0][1].sub_table_data
+    const end = sub['按坏账计提方法分类（期末余额）']
+    expect(end.filter((r: any) => r.label === '合计')).toHaveLength(2)
+    for (const rows of [end, sub['按坏账计提方法分类（续：上年年末余额）']]) {
+      expect(rows.filter((r: any) => r.is_total)).toEqual([rows.at(-1)])
+    }
+  })
+
   it('国企：写 八、4，组合账龄行 / 变动「其中：」明细与 Tab 路径逐字节相同', async () => {
     const standards = ['soe_standalone', 'soe', 'standalone']
     const out = await d1HeadlessProvider({ ...CTX, variant: 'soe', applicableStandards: standards })

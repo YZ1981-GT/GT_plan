@@ -180,7 +180,7 @@ export function buildD1SoeClassRows(d: D1DisclosureApi, period: 'end' | 'prior')
       bookValue: comboBalance - comboProvision,
     },
     {
-      rowId: `soe-${period}-total`, label: '合计',
+      rowId: `soe-${period}-total`, label: '合计', rowKind: 'summary' as const,
       balance: total.balance, ratio: total.ratio,
       provision: total.provision, lossRate: total.lossRate, bookValue: total.bookValue,
     },

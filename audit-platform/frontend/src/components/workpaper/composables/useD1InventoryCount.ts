@@ -339,7 +339,8 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
     () => adjTotals.value.grossTotal.currentAudited,
   )
 
-  const bookBalanceLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.hasData)
+  // 已勾选「本期确认无业务」也算已加载（按 0 显示，不再提示「审定表数据未加载」）
+  const bookBalanceLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.loaded)
 
   // ─── Computed: 差异 ──────────────────────────────────────────────────────
 
@@ -356,8 +357,9 @@ export function useD1InventoryCount(options: UseD1InventoryCountOptions) {
     return sumAmount.value - bookBalance.value
   })
 
+  // 按分判断：审定表期末未审由「期初 + 增加 − 减少」浮点算出，金额到分相同时差额仍可能是 1e-9 量级（后端同口径）
   const hasDifference: ComputedRef<boolean> = computed(() => {
-    return differenceAmount.value !== 0
+    return Math.abs(differenceAmount.value) > 0.005
   })
 
   // ─── Computed: 核对区聚合 ────────────────────────────────────────────────

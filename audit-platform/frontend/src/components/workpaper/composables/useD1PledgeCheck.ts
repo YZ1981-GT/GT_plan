@@ -318,13 +318,13 @@ export function useD1PledgeCheck(options: UseD1PledgeCheckOptions) {
 
   const adjTotals = computed(() => readD1AdjudicationTotals(allResponses.value))
 
-  /** 审定表「三、应收票据净值」期末审定合计（跨表取数）— null 表示审定表尚无数据 */
+  /** 审定表「三、应收票据净值」期末审定合计（跨表取数）— null 表示审定表尚无数据（已确认无业务按 0） */
   const adjBookValue: ComputedRef<number | null> = computed(() =>
-    adjTotals.value.hasData ? adjTotals.value.netTotal.currentAudited : null,
+    adjTotals.value.loaded ? adjTotals.value.netTotal.currentAudited : null,
   )
 
-  /** 审定表数据是否已加载 */
-  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.hasData)
+  /** 审定表数据是否已加载（已勾选「本期确认无业务」也算，按 0 显示） */
+  const adjDataLoaded: ComputedRef<boolean> = computed(() => adjTotals.value.loaded)
 
   // ─── Computed: 质押比例 ──────────────────────────────────────────────────
 

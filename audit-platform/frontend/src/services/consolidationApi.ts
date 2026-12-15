@@ -445,13 +445,30 @@ export interface ConsolEntrySummaryMismatch {
   trial_elimination: string
 }
 
+/** 未归属分录（R3.2）：借贷只是这笔分录的录入额，不计入任何合计与合并数 */
+export interface ConsolEntrySummaryOrphan {
+  entry_id?: string
+  entry_no: string
+  project_id?: string
+  project_name?: string | null
+  entry_type?: string | null
+  entry_type_label?: string | null
+  branch_entity_code?: string | null
+  review_status: string | null
+  review_status_label: string | null
+  lines?: Array<{ account_code: string; account_name: string | null; debit: string; credit: string }>
+  debit?: string
+  credit?: string
+  reason: string
+}
+
 export interface ConsolEntrySummary {
   year: number | null
   rows: ConsolEntrySummaryRow[]
   by_type: ConsolEntrySummaryByType[]
   totals: { debit: string; credit: string; difference: string; balanced: boolean; entry_count: number }
   reconcile: { matched: boolean; mismatches: ConsolEntrySummaryMismatch[]; persisted_stale: boolean; stale_accounts: string[] }
-  orphans: Array<{ entry_no: string; reason: string; review_status: string | null; review_status_label: string | null }>
+  orphans: ConsolEntrySummaryOrphan[]
   warnings: string[]
 }
 
