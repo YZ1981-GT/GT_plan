@@ -257,8 +257,9 @@ export function useWpRenderer(wpId: Ref<string>) {
     loading.value = true
     error.value = null
     try {
-      // share_html_data 写在 URL 里而不是 params：带 config 的 GET 不走 apiProxy 在途共享（spec platform-perf-hotspots R1）
-      const res = await api.get<RenderConfig>(`/api/workpapers/${id}/render-config?share_html_data=1`)
+      // 参数写在 URL 里而不是 params：带 config 的 GET 不走 apiProxy 在途共享（spec platform-perf-hotspots R1）；
+      // trim_state=1 让已裁页签带 trimmed / trim_reason（spec c-class-one-click-trim）
+      const res = await api.get<RenderConfig>(`/api/workpapers/${id}/render-config?share_html_data=1&trim_state=1`)
       renderConfig.value = expandSharedHtmlData(res)
     } catch (e) {
       error.value = e as Error

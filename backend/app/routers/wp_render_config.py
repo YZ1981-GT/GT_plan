@@ -600,6 +600,7 @@ async def get_render_config(
     sheet_name: str | None = Query(None, description="可选，仅返回单 sheet 数据"),
     component_type: str | None = Query(None, alias="force_component_type", description="强制使用指定 componentType 渲染策略"),
     share_html_data: bool = Query(False, description="内容相同的页签 html_data 只下发一份（顶层 shared_html_data + 页签 html_data_ref）"),
+    trim_state: bool = Query(False, description="已裁页签带 trimmed / trim_reason（C 类一键裁剪或所属程序行已裁）"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -624,6 +625,9 @@ async def get_render_config(
     _cold = len(_TEMPLATE_SHEET_ORDER_CACHE) == 0
     try:
         result = await _get_render_config_impl(wp_id, sheet_name, db, current_user, force_component_type=component_type)
+        if trim_state is True:  # 同上：不带参数响应不变（spec c-class-one-click-trim R4）
+            from app.services.sheet_trim_state import annotate_render_result
+            await annotate_render_result(db, result)
         if share_html_data is True:  # 不带参数（或直接调用拿到 Query 默认对象）不调用 ⇒ 响应不变（R1）
             result = share_duplicated_html_data(result)
         # 从结果中提取主 componentType（第一个 sheet 的 componentType）

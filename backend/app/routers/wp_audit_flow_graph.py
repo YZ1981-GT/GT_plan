@@ -30,6 +30,25 @@ router = APIRouter(
 )
 
 
+async def project_flow_graph_trims(db, project_id, programs: list, sheet_name: str, wp_code: str) -> list:
+    """与程序表控制台同口径：引用的底稿表全部已裁 / C 类清单裁掉的程序行显示为不适用（spec c-class-one-click-trim）。
+    返回副本，不改已存数据；读不到裁剪状态时原样返回。"""
+    import copy
+
+    from app.routers.wp_render_strategies._a_program import resolve_program_template_code
+    from app.services.sheet_trim_state import project_program_trims, try_load_sheet_trim_state
+
+    if not programs:
+        return programs
+    state = await try_load_sheet_trim_state(db, project_id)
+    if state is None:
+        return programs
+    projected = copy.deepcopy(programs)
+    project_program_trims(state, [p for p in projected if isinstance(p, dict)],
+                          resolve_program_template_code(sheet_name or "", wp_code or ""))
+    return projected
+
+
 # ─── Response Models ─────────────────────────────────────────────────────────
 
 
@@ -143,9 +162,11 @@ async def get_audit_flow_graph(
     # ─── 从 html_data 提取图数据 ─────────────────────────────────────────
     # 尝试从第一个 sheet 的 html_data 中提取
     sheet_data = {}
+    program_sheet_name = ""
     for sheet_name, data in html_data.items():
         if isinstance(data, dict) and data.get("programs"):
             sheet_data = data
+            program_sheet_name = sheet_name
             break
 
     # 如果没有 programs 数据，尝试从 schema 中获取
@@ -160,7 +181,8 @@ async def get_audit_flow_graph(
         )
 
     # ─── 提取程序数据 ────────────────────────────────────────────────────
-    programs_raw = sheet_data.get("programs", [])
+    programs_raw = await project_flow_graph_trims(
+        db, project_id, sheet_data.get("programs", []), program_sheet_name, wp_index.wp_code if wp_index else "")
     risk_assessment_raw = sheet_data.get("risk_assessment", [])
     assertions_raw = sheet_data.get("assertions", [])
 

@@ -145,7 +145,7 @@ class TrialBalanceService:
             .group_by(agg_sub.c.std)
         )
 
-        if account_codes:
+        if account_codes is not None:
             agg_q = agg_q.where(agg_sub.c.std.in_(account_codes))
 
         result = await self.db.execute(agg_q)
@@ -193,7 +193,7 @@ class TrialBalanceService:
                 ac.c.is_deleted == sa.false(),
             )
         )
-        if account_codes:
+        if account_codes is not None:
             std_q = std_q.where(ac.c.account_code.in_(account_codes))
 
         std_result = await self.db.execute(std_q)
@@ -212,7 +212,7 @@ class TrialBalanceService:
             TrialBalance.company_code == company_code,
             TrialBalance.is_deleted == sa.false(),
         )
-        if account_codes:
+        if account_codes is not None:
             tb_q = tb_q.where(TrialBalance.standard_account_code.in_(account_codes))
 
         tb_result = await self.db.execute(tb_q)
@@ -220,7 +220,7 @@ class TrialBalanceService:
 
         # 4. 合并所有需要处理的科目（含已有但不在汇总中的——已清零）
         all_codes = set(agg_rows.keys()) | set(std_map.keys()) | set(existing_rows.keys())
-        if account_codes:
+        if account_codes is not None:
             all_codes = all_codes & set(account_codes)
 
         new_rows = []
@@ -350,7 +350,8 @@ class TrialBalanceService:
         adj = Adjustment.__table__
         ae = AdjustmentEntry.__table__
 
-        # ADR-ADJ-001: 统一走 adjustment_entries.standard_account_code + JOIN
+        # ADR-ADJ-001: 统一走 adjustment_entries.standard_account_code + JOIN。
+        # 同一项目年度可有多个主体，调整分录只归属其 company_code 对应的 TB 行。
         agg_q = (
             sa.select(
                 ae.c.standard_account_code.label("account_code"),
@@ -362,6 +363,7 @@ class TrialBalanceService:
             .where(
                 adj.c.project_id == project_id,
                 adj.c.year == year,
+                adj.c.company_code == company_code,
                 adj.c.is_deleted == sa.false(),
                 # ADR-ADJ-003: 只纳入已审批的分录（与 adj_net DEFAULT_INCLUDE_STATUSES 同口径）
                 adj.c.review_status == "approved",
@@ -379,7 +381,7 @@ class TrialBalanceService:
         agg_q = agg_q.where(await effective_groups_clause(
             self.db, adj, project_id=project_id, year=year,
         ))
-        if account_codes:
+        if account_codes is not None:
             agg_q = agg_q.where(ae.c.standard_account_code.in_(account_codes))
 
         result = await self.db.execute(agg_q)
@@ -392,10 +394,20 @@ class TrialBalanceService:
                 adj_map[code] = {"rje": Decimal("0"), "aje": Decimal("0")}
             adj_map[code][r.adjustment_type] = Decimal(str(r.net))
 
-        # 批量加载需要更新的试算表行
-        codes_to_update = set(adj_map.keys())
-        if account_codes:
-            codes_to_update = codes_to_update | set(account_codes)
+        if account_codes is not None:
+            codes_to_update = set(adj_map) | set(account_codes)
+        else:
+            # 全量重算须覆盖已清空分录对应的旧 AJE/RJE；只纳入当前公司已有行。
+            prior_rows = await self.db.execute(
+                sa.select(TrialBalance.standard_account_code).where(
+                    TrialBalance.project_id == project_id,
+                    TrialBalance.year == year,
+                    TrialBalance.company_code == company_code,
+                    TrialBalance.is_deleted == sa.false(),
+                    sa.or_(TrialBalance.aje_adjustment != 0, TrialBalance.rje_adjustment != 0),
+                )
+            )
+            codes_to_update = set(adj_map) | set(prior_rows.scalars().all())
 
         if not codes_to_update:
             return
@@ -453,7 +465,7 @@ class TrialBalanceService:
             TrialBalance.company_code == company_code,
             TrialBalance.is_deleted == sa.false(),
         )
-        if account_codes:
+        if account_codes is not None:
             q = q.where(TrialBalance.standard_account_code.in_(account_codes))
 
         result = await self.db.execute(q)

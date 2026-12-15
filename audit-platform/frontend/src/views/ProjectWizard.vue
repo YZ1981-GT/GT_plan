@@ -145,11 +145,13 @@ async function showCompanyCodeConflict(detail: {
 function showGroupNotices() {
   const notices = wizardStore.lastNotices
   if (!notices.length) return
+  // 合并项目退出原上级时分录随之移出（后端 group_link_exit_notices）：要用户看到，不自动消失
+  const entriesMoved = notices.some((n) => n.includes('已审批分录'))
   ElNotification({
     title: '集团关系',
     message: notices.join('；'),
-    type: 'info',
-    duration: 8000,
+    type: entriesMoved ? 'warning' : 'info',
+    duration: entriesMoved ? 0 : 8000,
   })
 }
 

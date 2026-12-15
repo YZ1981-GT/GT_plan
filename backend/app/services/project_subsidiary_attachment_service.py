@@ -28,8 +28,12 @@ async def attach_subsidiaries(
     parent_project_id: UUID,
     child_project_ids: Iterable[UUID],
     actor: Any,
+    notices: list[str] | None = None,
 ) -> tuple[list[Project], int | None]:
-    """锁定并改写三码，校验最终图；只 flush，由路由统一 commit。"""
+    """锁定并改写三码，校验最终图；只 flush，由路由统一 commit。
+
+    ``notices``：传了就追加关系变更说明（如同企业合并项目随三码改写退出原上级，``group_link_exit_notices``）。
+    """
     parent = await db.get(Project, parent_project_id)
     if parent is None or parent.is_deleted:
         raise HTTPException(status_code=404, detail="项目不存在")
@@ -103,6 +107,7 @@ async def attach_subsidiaries(
     from app.services.group_relation import resolve_relation
 
     attached: list[Project] = []
+    role_change_baseline: dict[UUID, str | None] = {}
     for child_id in requested_ids:
         if child_id == parent_project_id or child_id not in writable_ids:
             continue
@@ -113,6 +118,7 @@ async def attach_subsidiaries(
             continue
         if resolve_project_audit_year(child) != year:
             continue
+        role_change_baseline.setdefault(child.id, child.relation_to_parent)
         apply_group_values(child, {
             "parent_company_name": parent.client_name,
             "parent_company_code": parent_code,
@@ -122,7 +128,7 @@ async def attach_subsidiaries(
             "ultimate_company_name": ultimate_name,
             "ultimate_company_code": ultimate_code,
         })
-        await propagate_to_counterpart(db, child)
+        await propagate_to_counterpart(db, child, role_change_baseline=role_change_baseline)
         child.consol_level = (parent.consol_level or 1) + 1
         attached.append(child)
 
@@ -130,7 +136,7 @@ async def attach_subsidiaries(
         await _assert_final_graph_has_no_cycle(db, year)
         from app.services.group_links import sync_group_links
 
-        await sync_group_links(db, year)
+        await sync_group_links(db, year, role_change_baseline=role_change_baseline, notices=notices)
     return attached, year
 
 

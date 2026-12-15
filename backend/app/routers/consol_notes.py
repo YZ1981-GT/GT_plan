@@ -194,6 +194,7 @@ async def reaggregate_consol_notes(
             section_ids=request.section_ids,
             template_type=request.template_type or request.standard,
             tree=scope.tree,
+            actor=user,
         )
         await db.commit()
     except HTTPException:

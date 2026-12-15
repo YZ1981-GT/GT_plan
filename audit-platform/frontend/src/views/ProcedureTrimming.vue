@@ -14,6 +14,7 @@
                    @click="openGenerateDialog">⬇️ 生成底稿</el-button>
         <template v-if="canManage">
           <el-button size="small" type="warning" @click="onSmartTrim">🤖 一键智能裁剪</el-button>
+          <el-button size="small" data-testid="open-c-class-trim" @click="openCClassTrim">✂️ C 类一键裁剪</el-button>
           <el-button size="small" @click="openDelegateWizard">🎯 程序委派向导</el-button>
           <el-button size="small" type="primary" @click="saveTrim(true)" :loading="saving"
                      :disabled="loading || !!procedureLoadError">💾 保存粗裁</el-button>
@@ -294,6 +295,7 @@
           clearable
           style="width: 200px"
         />
+        <el-switch v-model="showSavedTrimmed" size="small" active-text="显示已裁剪" data-testid="pt-show-trimmed" />
         <template v-if="canManage">
           <el-divider direction="vertical" />
           <el-button size="small" type="primary" text @click="batchSetAll('execute')">✓ 全部执行</el-button>
@@ -310,7 +312,7 @@
     <!-- 程序列表 -->
     <div class="gt-proc-table-wrap">
       <el-table
-        :data="filteredProcedures"
+        :data="displayedProcedures"
         v-loading="loading"
         border
         stripe
@@ -490,6 +492,8 @@
                           :initial-cycle="activeCycle" :can-submit="canGenerateWp"
                           disabled-reason="项目已归档或你已失去本项目编辑权限，不能生成底稿"
                           @generated="onGenerated" @navigate-cycle="jumpToCycleFromOverview" />
+    <!-- C 类一键裁剪（spec c-class-one-click-trim；首次打开才挂载，执行后重载本循环） -->
+    <CClassTrimDialog v-if="cClassTrimMounted" v-model="showCClassTrim" :project-id="projectId" @applied="loadProcedures()" />
 
     <!-- 新增自定义程序弹窗 -->
     <el-dialog append-to-body v-model="showAddCustomDialog" title="新增自定义程序" width="520px">
@@ -1228,6 +1232,10 @@ import {
 import { listWorkpapersAll } from '@/services/workpaperApi'
 import { programConsoleRoute } from '@/utils/programConsoleRoute'
 import GenerationPlanDialog from '@/components/workpaper/generation/GenerationPlanDialog.vue'
+import CClassTrimDialog from '@/components/workpaper/trim/CClassTrimDialog.vue'
+import { fetchCClassTrimActive } from '@/services/cClassTrimApi'
+import { showTrimmedToggle } from '@/composables/trimmedSheets'
+import { displayedProcedureRows, isSavedTrimmed } from '@/components/workpaper/composables/trimRowVisibility'
 import { useTrimGenerationLink } from '@/components/workpaper/composables/useTrimGenerationLink'
 import { listAssignments } from '@/services/staffApi'
 import { ROLE_TERMS, newRequestId } from '@/components/workpaper/composables/procedureConsoleOverlay'
@@ -1297,6 +1305,8 @@ const confirmationLoadFailed = trimLink.confirmationLoadFailed
 const adoptCategoryHint = trimLink.adoptCategoryHint
 const showGenerateDialog = ref(false)
 const generateDialogMounted = ref(false)
+const showCClassTrim = ref(false)
+const cClassTrimMounted = ref(false)
 const procedures = ref<any[]>([])
 const loading = ref(false)
 const procedureLoadError = ref('')
@@ -1337,6 +1347,11 @@ const filteredProcedures = computed(() => {
   }
   return list
 })
+// 表格显示：有生效的 C 类一键裁剪时，已保存为裁剪的行默认隐藏，点统计卡片 / 搜索 / 打开开关时列出（R4.5）
+const cClassTrimActive = ref(false)
+const showSavedTrimmed = showTrimmedToggle(cClassTrimActive)
+const displayedProcedures = computed(() => displayedProcedureRows(filteredProcedures.value, {
+  statsFilter: statsFilter.value, showTrimmed: showSavedTrimmed.value, searching: !!searchText.value.trim() }))
 
 // P1-4 底稿主编候选：按角色优先级排序（审计员/项目经理优先）
 const sortedTeamMembers = computed(() =>
@@ -2114,13 +2129,15 @@ async function loadProcedures() {
   originalSnapshot = []
   try {
     // 委派人先走初始化（没打开过的循环建行；已打开的补齐模板里没有程序行管的底稿，幂等），只读成员只读取
-    const procs = await loadCycleRows(cycle, canManage.value)
+    const [procs] = await Promise.all([loadCycleRows(cycle, canManage.value),
+      fetchCClassTrimActive(projectId.value).then((on) => { cClassTrimActive.value = on })])
     if (mine !== procedureLoadSeq || cycle !== activeCycle.value) return
     void loadConfirmations()
     // 转换 status → _applicable 布尔值
     procedures.value = (procs || []).map((p: any) => ({
       ...p,
       _applicable: p.status !== 'not_applicable' && p.status !== 'skip',
+      _savedTrimmed: isSavedTrimmed(p),
       is_custom: p.is_custom || p.source === 'custom',
       assigned_to: p.assigned_to || null,
       wp_id: p.wp_id || null,
@@ -2227,7 +2244,8 @@ async function saveTrim(promptDelegate = false) {
     const result = await canonicalTrimApply(projectId.value, entries, previewId, requestId,
       { confirmSubstantiveRecycle: recycleDecision === 'confirmed' })
 
-    // 保存成功 → 刷新初始快照，isDirty 归位
+    // 保存成功 → 刷新「已保存为裁剪」与初始快照，isDirty 归位
+    for (const p of procedures.value) p._savedTrimmed = !p._applicable
     originalSnapshot = JSON.parse(JSON.stringify(procedures.value))
     const applied = result.applied ?? result.changed ?? 0
     const unchanged = result.unchanged ?? 0
@@ -2269,6 +2287,16 @@ function openGenerateDialog() {
   }
   generateDialogMounted.value = true
   showGenerateDialog.value = true
+}
+
+/** C 类一键裁剪：执行后会重载本循环，有未保存修改先拦下（同生成底稿） */
+function openCClassTrim() {
+  if (isDirty.value) {
+    ElMessage.warning('当前循环有未保存的粗裁修改，请先保存粗裁再执行 C 类一键裁剪')
+    return
+  }
+  cClassTrimMounted.value = true
+  showCClassTrim.value = true
 }
 
 async function onGenerated() {

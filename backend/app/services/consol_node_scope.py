@@ -325,6 +325,7 @@ async def save_scoped_note_record(
     *,
     now: datetime | None = None,
     expected_digest: str | None | object = _UNCHECKED,
+    preserve_source_sidecars: bool = False,
 ) -> ConsolNoteData:
     """按作用域保存附注行，并可按内容摘要执行 CAS。
 
@@ -367,8 +368,10 @@ async def save_scoped_note_record(
         if base is not None and base.node_key == scope.node_key
         else None
     )
+    from app.services.consol_note_trace_access import preserve_sidecars
+
     if record is not None:
-        record.data = copy.deepcopy(data)
+        record.data = copy.deepcopy(preserve_sidecars(data, record) if preserve_source_sidecars else data)
         record.updated_at = now
         update_source_projection(record, "manual", digest=digest_of(record))
         return record
@@ -393,7 +396,7 @@ async def save_scoped_note_record(
         year=scope.year,
         section_id=scope.section_id,
         node_key=scope.node_key,
-        data=copy.deepcopy(data),
+        data=copy.deepcopy(preserve_sidecars(data, base) if preserve_source_sidecars else data),
         **stale_metadata,
         updated_at=now,
     )
@@ -428,7 +431,7 @@ async def save_scoped_note_record(
                     _last_write_source(winner),
                 )
 
-        winner.data = copy.deepcopy(data)
+        winner.data = copy.deepcopy(preserve_sidecars(data, winner) if preserve_source_sidecars else data)
         winner.updated_at = now
         # 唯一键赢家不是本次 session 创建的对象，必须显式补齐手工来源投影。
         update_source_projection(winner, "manual", digest=digest_of(winner))

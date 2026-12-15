@@ -92,6 +92,7 @@ import { chainWorkflow } from '@/services/apiPaths'
 import { ElMessage } from 'element-plus'
 import { handleApiError } from '@/utils/errorHandler'
 import http from '@/utils/http'
+import { requestNoteWord } from '@/services/noteWordExport'
 import { useAuthStore } from '@/stores/auth'
 import { checkReasonOf, checkStatusLabel, checkStatusOf, type GateCheckStatus } from '@/utils/consistencyCheckStatus'
 
@@ -178,6 +179,9 @@ async function runChecks() {
 // Export
 async function onExport() {
   if (!props.projectId || !props.year) return
+  const requestedProject = props.projectId
+  const requestedYear = props.year
+  const requestedMode = exportMode.value
   exporting.value = true
   exportProgress.value = 10
   exportProgressText.value = '准备导出...'
@@ -205,7 +209,10 @@ async function onExport() {
     exportProgress.value = 30
     exportProgressText.value = '正在生成文件...'
 
-    const response = await http.post(url, body, { responseType: 'blob' })
+    const response = requestedMode === 'word'
+      ? await requestNoteWord(url, body, () => visible.value && props.projectId === requestedProject && props.year === requestedYear && exportMode.value === requestedMode)
+      : await http.post(url, body, { responseType: 'blob' })
+    if (!response) return
 
     exportProgress.value = 80
     exportProgressText.value = '下载中...'

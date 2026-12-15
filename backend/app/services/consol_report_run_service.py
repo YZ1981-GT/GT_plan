@@ -644,6 +644,7 @@ async def resolve_published_operation_run(
             ReportGenerationRun.project_id == project_id,
             ReportGenerationRun.year == year,
         )
+        .execution_options(populate_existing=True)
         .order_by(
             ReportGenerationRun.finished_at.desc().nullslast(),
             ReportGenerationRun.id.desc(),

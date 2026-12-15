@@ -66,7 +66,8 @@ _FLAG_GATED_PLACEHOLDERS: frozenset[tuple[str, str, str]] = frozenset({
 # 2026-11-10：unified_graph_builder / issue_ticket_service / role_workbench_facade / wp_scripts.registry / m8 / s_estimate
 # 六条已不再是缺陷（守卫 test_baseline_has_no_zombie_entries 点名），已从基线删除。
 _KNOWN_UNRESOLVED_BASELINE: frozenset[tuple[str, str, str]] = frozenset({
-    ("app/routers/wp_formula.py", "app.routers.wp_render_strategies._e1_monetary_fund", "_build_four_table_prefill"),
+    # wp_formula.py 的 _build_four_table_prefill（E1 叶子取数）：2026-12-15 随 E1 条目搬到 wp_surfaced_e1.py 时
+    # 改调现名 _build_four_table_extraction，已可解析，从基线删除。
     # _d4_operating_revenue.py 的 FinancialReport：339d7f8d7（v1.0.479，D4 分析表接入公式管理刷新）删掉了这条
     # import，守卫 test_baseline_has_no_zombie_entries 点名，2026-12-14 从基线删除。
     ("app/services/ai_chat/startup_health.py", "app.services.ai_chat.audit", "audit_event"),

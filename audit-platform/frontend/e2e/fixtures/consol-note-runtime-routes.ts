@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { noteHeaderRows } from '../../src/components/consolidation/composables/consolNoteHeaders'
 
 export const syntheticProjectId = 'cp04-offline-project'
-const origin = 'http://localhost:3030'
+const origin = 'http://127.0.0.1:3030'
 const templateData = Object.fromEntries(['soe', 'listed'].map((standard) => [standard,
   JSON.parse(readFileSync(resolve(process.cwd(), `../../backend/data/consol_note_sections_${standard}.json`), 'utf8')),
 ])) as Record<string, any[]>
@@ -15,6 +15,11 @@ export async function installSyntheticNoteRoutes(context: BrowserContext) {
   let activeStandard = 'soe'
   const holds: Array<{ fragment: string; method: string; reached: boolean; promise: Promise<void>; release: () => void }> = []
   const stored = new Map<string, any>()
+  let workbench: any = null
+  let sourceTrace: any = null
+  const setSourceTrace = (value: any) => { sourceTrace = value }
+  const setSavedData = (value: any) => { stored.set('soe:五-5-2', value) }
+  const setWorkbench = (value: any) => { workbench = value }
   const delayNext = (fragment: string, method = 'GET') => {
     let release!: () => void
     const hold = { fragment, method, reached: false, promise: new Promise<void>((r) => { release = r }), release: () => release() }
@@ -52,13 +57,36 @@ export async function installSyntheticNoteRoutes(context: BrowserContext) {
       blocked.push(`${method} ${url.href}`); await route.abort('blockedbyclient'); return
     }
     if (!path.startsWith('/api/')) {
-      const staticPath = /^\/(e2e\/fixtures\/|src\/|node_modules\/|@vite\/|@id\/|@fs\/|@vite-env(?:$|\/)|favicon\.ico$)/.test(path)
+      const staticPath = /^\/(e2e\/fixtures\/|src\/|node_modules\/|\.vite\/deps\/|@vite\/|@id\/|@fs\/|@vite-env(?:$|\/)|favicon\.ico$)/.test(path)
       if (staticPath && ['GET', 'HEAD'].includes(method)) { await route.continue(); return }
       blocked.push(`${method} ${path}`); await route.abort('blockedbyclient'); return
     }
     let body: any = null
     if (method !== 'GET' && request.postData()) body = request.postDataJSON()
     requests.push({ method, path, body })
+    const wbPath = `/api/projects/${syntheticProjectId}/consol-note-workbench`
+    if (method === 'GET' && sourceTrace && path === `/api/consol-note-sections/source-trace/${syntheticProjectId}/2025/五-5-2`
+      && url.searchParams.get('node_key') === 'G:consol') {
+      await fulfill(route, sourceTrace); return
+    }
+    if (workbench && method === 'GET' && path === wbPath) {
+      await fulfill(route, workbench); return
+    }
+    if (workbench && method === 'GET' && path === '/api/consolidation/worksheet/tree') {
+      await fulfill(route, { tree: { node_key: 'G:consol', company_name: '集团', children: [
+        { node_key: 'A:subsidiary', company_name: '甲公司' }, { node_key: 'B:subsidiary', company_name: '乙公司' },
+      ] } }); return
+    }
+    if (workbench && method === 'POST' && path === `${wbPath}/confirm`) {
+      workbench = { ...workbench, draft: null, confirmed_agg_options: body.agg_options }
+      await fulfill(route, { sections: ['五-5-2'], table_mapping_count: 2, bound_count: 2, applied: [] }); return
+    }
+    if (method === 'GET' && /^\/api\/consol-note-sections\/check-rules\/cp04-offline-project\/2025\/五-5-[23]$/.test(path)) {
+      await fulfill(route, { results: [] }); return
+    }
+    if (method === 'GET' && path === `/api/consolidation/notes/${syntheticProjectId}/config/consol-note-gray`) {
+      await fulfill(route, { effective_enabled: false, global_enabled: false, project_enabled: false }); return
+    }
     const detail = path.match(/^\/api\/consol-note-sections\/(soe|listed)\/(五-5-[23])$/)
     if (method === 'GET' && detail) {
       activeStandard = detail[1]
@@ -92,5 +120,5 @@ export async function installSyntheticNoteRoutes(context: BrowserContext) {
     blocked.push(`${method} ${path}`)
     await route.abort('blockedbyclient')
   })
-  return { requests, blocked, delayNext, releaseAll: () => holds.forEach((hold) => hold.release()) }
+  return { requests, blocked, delayNext, setWorkbench, setSourceTrace, setSavedData, releaseAll: () => holds.forEach((hold) => hold.release()) }
 }

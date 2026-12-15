@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -84,9 +86,274 @@ class _FakeSession:
 
 def _run(monkeypatch, sections, **kwargs):
     _patch_readiness(monkeypatch, sections)
-    return asyncio.run(
-        check_note_consistency(_FakeSession(), PROJECT_ID, YEAR, **kwargs)
+    db = _FakeSession()
+    db.execute = AsyncMock(return_value=SimpleNamespace(one_or_none=lambda: None))
+    result = asyncio.run(check_note_consistency(db, PROJECT_ID, YEAR, **kwargs))
+    return result
+
+
+def test_d1_note_check_reports_signed_opening_and_ending_differences():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": 100, "end_provision": 10, "end_book_value": 90,
+         "prior_balance": 200, "prior_provision": 20, "prior_book_value": 180},
+        {"balance": 100, "provision": 10, "book_value": 90},
+        {"balance": 250, "provision": 20, "book_value": 230},
     )
+    findings = check_d1_note_table_consistency(td, "soe", "八、4")
+    assert [(f["period"], f["metric"], f["difference"], f["status"]) for f in findings] == [
+        ("期初", "账面余额", "-50.00", "difference"),
+        ("期初", "账面价值", "-50.00", "difference"),
+    ]
+
+
+def test_d1_note_check_preserves_explicit_zero_and_reports_missing_values():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": 0, "end_provision": 0, "end_book_value": 0,
+         "prior_balance": 0, "prior_provision": 0, "prior_book_value": 0},
+        {"balance": 0, "provision": 0, "book_value": 0},
+        {"balance": 0, "provision": 0, "book_value": None},
+    )
+    findings = check_d1_note_table_consistency(td, "soe", "八、4")
+    assert len(findings) == 1
+    assert findings[0]["period"] == "期初"
+    assert findings[0]["status"] == "unknown"
+    assert findings[0]["main_amount"] == "0.00"
+    assert findings[0]["category_amount"] is None
+    assert findings[0]["difference"] is None
+
+
+def test_d1_note_check_compares_amounts_to_cents_and_uses_unique_totals():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": 0.3, "end_provision": -0.3, "end_book_value": 0,
+         "prior_balance": 0, "prior_provision": 0, "prior_book_value": 0},
+        {"balance": 0.30000000000000004, "provision": -0.30, "book_value": 0},
+        {"balance": 0, "provision": 0, "book_value": 0},
+    )
+    assert check_d1_note_table_consistency(td, "soe", "八、4") == []
+
+    td["sub_table_data"]["应收票据分类"].insert(0, {"label": "合计", "end_balance": 999})
+    assert check_d1_note_table_consistency(td, "soe", "八、4") == []
+    td["sub_table_data"]["应收票据分类"][0]["is_total"] = True
+    findings = check_d1_note_table_consistency(td, "soe", "八、4")
+    assert len(findings) == 6
+    assert all(f["status"] == "unknown" and "多行合计" in f["reason"] for f in findings)
+
+
+def test_d1_note_check_keeps_one_cent_difference_and_signed_half_cent():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": "0.30", "end_provision": "-0.305", "end_book_value": 0,
+         "prior_balance": 0, "prior_provision": 0, "prior_book_value": 0},
+        {"balance": "0.31", "provision": "-0.30", "book_value": 0},
+        {"balance": 0, "provision": 0, "book_value": 0},
+    )
+    findings = check_d1_note_table_consistency(td, "soe", "八、4")
+    assert [(f["metric"], f["main_amount"], f["difference"]) for f in findings] == [
+        ("账面余额", "0.30", "-0.01"), ("坏账准备", "-0.31", "-0.01"),
+    ]
+
+
+@pytest.mark.parametrize("shape", ["_tables", "tables"])
+@pytest.mark.parametrize("count", [2, 3])
+def test_d1_note_check_keeps_duplicate_tables_ambiguous(shape, count):
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": 10, "end_provision": 1, "end_book_value": 9,
+         "prior_balance": 10, "prior_provision": 1, "prior_book_value": 9},
+        {"balance": 10, "provision": 1, "book_value": 9},
+        {"balance": 10, "provision": 1, "book_value": 9},
+    )
+    tables = td["sub_table_data"]
+    category_name = "按坏账准备计提方法分类披露应收票据（期末数）"
+    legacy = {shape: [{"name": name, "rows": rows} for name, rows in tables.items()]
+              + [{"name": category_name, "rows": tables[category_name]}] * (count - 1)}
+    findings = check_d1_note_table_consistency(legacy, "soe", "八、4")
+    assert len(findings) == 3
+    assert all(f["period"] == "期末" and "多张同名表" in f["reason"] for f in findings)
+
+
+def _two_period_sample():
+    return _d1_note_data(
+        {"end_balance": "20209198.18", "end_provision": "4010000.00", "end_book_value": "16199198.18",
+         "prior_balance": "131550200.96", "prior_provision": "3800000.00", "prior_book_value": "127750200.96"},
+        {"balance": "20209198.18", "provision": "1162288.03", "book_value": "19046910.15"},
+        {"balance": "131550200.96", "provision": "3037132.25", "book_value": "128513068.71"},
+    )
+
+
+def test_d1_note_check_reports_real_two_period_differences_in_exact_cents():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    findings = check_d1_note_table_consistency(_two_period_sample(), "soe", "八、4")
+    assert {(f["period"], f["metric"]): f["difference"] for f in findings} == {
+        ("期末", "账面价值"): "-2847711.97", ("期初", "账面价值"): "-762867.75",
+        ("期末", "坏账准备"): "2847711.97", ("期初", "坏账准备"): "762867.75",
+    }
+    assert all(f["status"] == "difference" and "reason" not in f for f in findings)
+
+
+@pytest.mark.parametrize(("unit", "divisor", "net_values"), [
+    ("yuan", 1, ("16,199,198.18", "127,750,200.96", "19,046,910.15", "128,513,068.71")),
+    ("wan", 10000, ("1,619.92", "12,775.02", "1,904.69", "12,851.31")),
+])
+def test_d1_word_readback_uses_saved_two_period_values(monkeypatch, unit, divisor, net_values):
+    import copy
+
+    from docx import Document
+    from docx.oxml.ns import qn
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    from app.services.note_word_exporter import NoteWordExporter
+
+    td = _two_period_sample()
+    before = copy.deepcopy(td)
+    note = SimpleNamespace(note_section="八、4", section_title="应收票据", table_data=td,
+                           text_content=None, source_template="soe", is_empty=False)
+    db = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalars=lambda: SimpleNamespace(all=lambda: [note]),
+    )))
+    monkeypatch.setattr("app.services.export_unit_policy_resolver.resolve_export_policy",
+                        AsyncMock(return_value=SimpleNamespace(unit=unit, divisor=divisor)))
+    output = asyncio.run(NoteWordExporter(db).export(PROJECT_ID, YEAR, report_scope="standalone", sections=["八、4"]))
+    doc = Document(output)
+    titles = set(td["sub_table_data"])
+    seen = {}
+    title = None
+    for child in doc.element.body:
+        if child.tag == qn("w:p"):
+            text = Paragraph(child, doc).text.strip()
+            if text in titles:
+                title = text
+        if child.tag == qn("w:tbl") and title:
+            assert title not in seen
+            table = Table(child, doc)
+            total, = [r for r in table.rows if r.cells[0].text.strip() == "合计"]
+            seen[title] = [c.text for c in total.cells]
+            title = None
+    assert set(seen) == titles
+    main, end, opening = (seen[name] for name in td["sub_table_data"])
+    assert (main[3], main[6], end[3], opening[3]) == net_values
+    assert td == before
+
+
+def _sample_sources(**overrides):
+    """真实样本：试算表净额 = 分类表账面价值，D1-1 净值小计审定 = 主表账面价值。"""
+    sources = {"tb": {"期末": 19046910.15, "期初": 128513068.71}, "tb_reason": None,
+               "d1_1": {"期末": 16199198.18, "期初": 127750200.96}, "d1_1_reason": None}
+    sources.update(overrides)
+    return sources
+
+
+def _cross(td, sources):
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency, with_cross_source_checks
+
+    return with_cross_source_checks(check_d1_note_table_consistency(td, "soe", "八、4"), td, "soe", "八、4", sources)
+
+
+def test_d1_cross_check_attributes_main_category_gap_when_both_sources_agree():
+    from app.services.d1_note_table_consistency import ATTRIBUTION_REASON
+
+    findings = _cross(_two_period_sample(), _sample_sources())
+    assert not [f for f in findings if f.get("comparison")]
+    book = {f["period"]: f for f in findings if f["metric"] == "账面价值"}
+    assert {p: f["difference"] for p, f in book.items()} == {"期末": "-2847711.97", "期初": "-762867.75"}
+    assert all(f["reason"] == ATTRIBUTION_REASON for f in book.values())
+    # 归因只给账面价值那条；坏账准备差额照旧没有说明
+    assert all("reason" not in f for f in findings if f["metric"] == "坏账准备")
+
+
+def test_d1_cross_check_reports_tb_gap_and_drops_attribution_for_that_period():
+    findings = _cross(_two_period_sample(), _sample_sources(tb={"期末": "19046910.00", "期初": 128513068.71}))
+    tb, = [f for f in findings if f.get("comparison") == "tb_vs_category"]
+    assert (tb["period"], tb["main_table"], tb["category_table"], tb["difference"], tb["status"]) == (
+        "期末", "试算表 1121−1231-01", "按坏账准备计提方法分类披露应收票据（期末数）", "-0.15", "difference")
+    book = {f["period"]: f for f in findings if f["metric"] == "账面价值" and not f.get("comparison")}
+    assert "reason" not in book["期末"]
+    assert "reason" in book["期初"]
+
+
+def test_d1_cross_check_reports_d1_1_gap_against_main_table():
+    findings = _cross(_two_period_sample(), _sample_sources(d1_1={"期末": 16199198.18, "期初": 127750200.00}))
+    d1, = [f for f in findings if f.get("comparison") == "d1_1_vs_main"]
+    assert (d1["period"], d1["main_table"], d1["category_table"], d1["difference"]) == (
+        "期初", "D1-1 审定表", "应收票据分类", "-0.96")
+    book = {f["period"]: f for f in findings if f["metric"] == "账面价值" and not f.get("comparison")}
+    assert "reason" not in book["期初"] and "reason" in book["期末"]
+
+
+def test_d1_cross_check_missing_sources_are_unknown_not_zero():
+    findings = _cross(_two_period_sample(), {"tb": None, "tb_reason": "本年度试算表没有数据",
+                                             "d1_1": None, "d1_1_reason": "项目没有 D1 底稿"})
+    new = [f for f in findings if f.get("comparison")]
+    assert sorted((f["comparison"], f["period"]) for f in new) == [
+        ("d1_1_vs_main", "期初"), ("d1_1_vs_main", "期末"), ("tb_vs_category", "期初"), ("tb_vs_category", "期末")]
+    assert all(f["status"] == "unknown" and f["main_amount"] is None and f["difference"] is None for f in new)
+    assert {f["reason"] for f in new if f["comparison"] == "tb_vs_category"} == {"试算表 1121−1231-01：本年度试算表没有数据"}
+    assert {f["reason"] for f in new if f["comparison"] == "d1_1_vs_main"} == {"D1-1 审定表：项目没有 D1 底稿"}
+    assert all("reason" not in f for f in findings if not f.get("comparison"))
+
+
+def test_d1_cross_check_skips_excluded_category_table_and_keeps_inputs():
+    from app.services.d1_note_table_consistency import with_cross_source_checks
+
+    td = _two_period_sample()
+    td["_export_disabled_sub_tables"] = ["按坏账准备计提方法分类披露应收票据（期末数）"]
+    base = [{"period": "期末", "metric": "账面价值", "status": "difference", "difference": "1.00"}]
+    findings = with_cross_source_checks(base, td, "soe", "八、4", _sample_sources(tb={"期末": 1, "期初": 128513068.71}))
+    assert not [f for f in findings if f.get("comparison") == "tb_vs_category"]
+    assert "reason" not in base[0]  # 不改入参；期末分类表不导出 ⇒ 证据不全，不归因
+    assert "reason" not in findings[0]
+
+
+def test_d1_note_check_ignores_excluded_tables():
+    from app.services.d1_note_table_consistency import check_d1_note_table_consistency
+
+    td = _d1_note_data(
+        {"end_balance": 10, "end_provision": 1, "end_book_value": 9,
+         "prior_balance": 10, "prior_provision": 1, "prior_book_value": 9},
+        {"balance": 10, "provision": 1, "book_value": 9},
+        {"balance": 10, "provision": 1, "book_value": 9},
+    )
+    name = "按坏账准备计提方法分类披露应收票据（期末数）"
+    td["sub_table_data"][name][0]["balance"] = 99
+    td["_export_disabled_sub_tables"] = [name]
+    assert check_d1_note_table_consistency(td, "soe", "八、4") == []
+    del td["sub_table_data"][name]
+    assert check_d1_note_table_consistency(td, "soe", "八、4") == []
+    td.pop("_export_disabled_sub_tables")
+    findings = check_d1_note_table_consistency(td, "soe", "八、4")
+    assert len(findings) == 3
+    assert all(f["period"] == "期末" and f["status"] == "unknown" and "缺表" in f["reason"] for f in findings)
+
+
+def _d1_note_data(main_values, end_values, opening_values):
+    metrics = [("balance", "账面余额"), ("provision", "坏账准备"), ("book_value", "账面价值")]
+    columns = [{"key": "label", "label": "类别", "is_label": True},
+               *[{"key": m, "label": label, "kind": "amount"} for m, label in metrics]]
+    return {
+        "_source": "workpaper",
+        "_sub_table_columns": {
+            "应收票据分类": [{"key": "label", "label": "票据种类", "is_label": True},
+                *[{"key": f"{p}_{m}", "label": label, "kind": "amount", "group": period}
+                  for p, period in (("end", "期末数"), ("prior", "期初数")) for m, label in metrics]],
+            "按坏账准备计提方法分类披露应收票据（期末数）": columns,
+            "按坏账准备计提方法分类披露应收票据（续：期初数）": columns,
+        },
+        "sub_table_data": {
+            "应收票据分类": [{"label": "合计", "is_total": True, **main_values}],
+            "按坏账准备计提方法分类披露应收票据（期末数）": [{"label": "合计", "is_total": True, **end_values}],
+            "按坏账准备计提方法分类披露应收票据（续：期初数）": [{"label": "合计", "is_total": True, **opening_values}],
+        },
+    }
 
 
 # ─── never_synced ────────────────────────────────────────────────────────────
@@ -200,12 +467,69 @@ def test_fail_open_on_readiness_error(monkeypatch):
         "app.services.note_readiness_service.build_readiness", _boom
     )
     db = _FakeSession()
+    db.execute = AsyncMock(side_effect=[
+        SimpleNamespace(one_or_none=lambda: ("soe", "standalone")),
+        SimpleNamespace(one_or_none=lambda: (_d1_note_data(
+            {"end_balance": 100, "end_provision": 10, "end_book_value": 90,
+             "prior_balance": 100, "prior_provision": 10, "prior_book_value": 90},
+            {"balance": 90, "provision": 10, "book_value": 80},
+            {"balance": 100, "provision": 10, "book_value": 90},
+        ), False, "draft")),
+    ])
+    calls = []
+
+    async def _sources(db, project_id, year):  # noqa: ANN001 — 旧路径与导出快照同读同期对照来源
+        calls.append((project_id, year))
+        return {"tb": {"期末": 80, "期初": 90}, "tb_reason": None, "d1_1": {"期末": 90, "期初": 90},
+                "d1_1_reason": None, "bs": {"期末": 80, "期初": 90}, "bs_reason": None}
+
+    monkeypatch.setattr("app.services.d1_note_export_confirmation.load_d1_cross_sources", _sources)
     result = asyncio.run(check_note_consistency(db, PROJECT_ID, YEAR))
-    assert result["consistent"] is True
-    assert result["never_synced"] == []
-    assert result["stale"] == []
-    # 抛错时同样回滚到保存点（PG 上不回滚，调用方的事务就停在 aborted）
-    assert db.log == ["begin_nested", "rollback"]
+    assert result["consistent"] is False
+    assert result["d1_findings"][0]["difference"] == "10.00"
+    assert calls == [(PROJECT_ID, YEAR)]
+    # 三组同期对照都一致 ⇒ 不产出；期末主表−分类表差额两组都一致 ⇒ 带归因
+    assert not [f for f in result["d1_findings"] if f.get("comparison")]
+    from app.services.d1_note_table_consistency import ATTRIBUTION_REASON
+
+    assert [f.get("reason") for f in result["d1_findings"] if f["metric"] == "账面价值"] == [ATTRIBUTION_REASON]
+    assert db.execute.await_count == 2
+    # readiness 抛错仍不能跳过 D1 的项目与附注读取。
+    assert db.log == ["begin_nested", "rollback", "begin_nested", "rollback"]
+
+
+def test_d1_standalone_scope_and_absent_note(monkeypatch):
+    _patch_readiness(monkeypatch, [])
+    for scope, selected, note, expected_reads, expected in [
+        ("standalone", ["九", "八、4"], None, 2, "缺少应收票据附注章节"),
+        ("standalone", ["九", "八、4"], (None, True, "draft"), 2, None),
+        ("standalone", ["九"], None, 1, None),
+        ("consolidated", ["八、4"], None, 1, None),
+    ]:
+        db = _FakeSession()
+        db.execute = AsyncMock(side_effect=[
+            SimpleNamespace(one_or_none=lambda: ("soe", scope)),
+            SimpleNamespace(one_or_none=lambda: note),
+        ])
+        result = asyncio.run(check_note_consistency(db, PROJECT_ID, YEAR, selected_sections=selected))
+        assert db.execute.await_count == expected_reads
+        assert result["consistent"] is (expected is None)
+        if expected:
+            finding, = result["d1_findings"]
+            assert finding["note_section"] == "八、4"
+            assert expected in finding["reason"]
+
+
+def test_d1_query_failure_reports_actual_section_not_first_selection(monkeypatch):
+    _patch_readiness(monkeypatch, [])
+    db = _FakeSession()
+    db.execute = AsyncMock(side_effect=[
+        SimpleNamespace(one_or_none=lambda: ("listed", "standalone")), RuntimeError("D1 查询失败"),
+    ])
+    result = asyncio.run(check_note_consistency(db, PROJECT_ID, YEAR, selected_sections=["五、1", "五、4"]))
+    finding, = result["d1_findings"]
+    assert not result["consistent"] and finding["note_section"] == "五、4" and finding["status"] == "unknown"
+    assert db.log == ["begin_nested", "readiness", "rollback", "begin_nested", "rollback"]
 
 
 # ─── 反向自检：判定确实消费 needs_sync / is_stale ─────────────────────────────
@@ -240,4 +564,4 @@ def test_readiness_runs_in_savepoint_that_is_always_rolled_back(monkeypatch):
     db = _FakeSession()
     result = asyncio.run(check_note_consistency(db, PROJECT_ID, YEAR))
     assert result["consistent"] is False
-    assert db.log == ["begin_nested", "readiness", "rollback"]
+    assert db.log == ["begin_nested", "readiness", "rollback", "begin_nested", "rollback"]

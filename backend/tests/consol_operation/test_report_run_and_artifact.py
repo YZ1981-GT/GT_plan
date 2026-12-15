@@ -298,6 +298,31 @@ async def _published_fixture(db: AsyncSession) -> tuple[Project, ConsolOperation
 
 
 @pytest.mark.asyncio
+async def test_same_parent_role_change_invalidates_published_report(db: AsyncSession):
+    from app.services.group_links import sync_group_links
+
+    p, _op, run = await _published_fixture(db)
+    child = Project(
+        name="下属", client_name="下属", company_code="CHILD", report_scope="standalone", audit_year=YEAR,
+        parent_company_code=p.company_code, parent_project_id=p.id, relation_to_parent="subsidiary",
+        status=ProjectStatus.execution,
+    )
+    db.add(child)
+    await db.commit()
+    assert (await resolve_published_run(db, p.id, YEAR)).id == run.id
+    snapshot = run.rows_json
+    child.relation_to_parent = "branch"
+    await sync_group_links(db, YEAR, role_change_baseline={child.id: "subsidiary"})
+    await db.commit()
+
+    assert child.parent_project_id == p.id
+    assert await resolve_published_run(db, p.id, YEAR) is None
+    await db.refresh(run)
+    assert run.status == "stale"
+    assert run.rows_json == snapshot
+
+
+@pytest.mark.asyncio
 async def test_report_artifact_is_generated_once_and_download_never_rebuilds(db: AsyncSession, tmp_path: Path):
     p, _op, run = await _published_fixture(db)
     artifact, should_generate = await reserve_artifact(
