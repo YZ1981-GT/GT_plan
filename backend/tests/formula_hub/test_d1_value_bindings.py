@@ -66,8 +66,8 @@ def _resp(**items) -> dict:
 _D1_RESPONSES = _resp(**{
     "D1-interest-rows": [{"rowId": "i1", "noteType": "银行承兑汇票", "faceValue": 1000, "discountRate": 0.03,
                           "discountDate": "2025-01-01", "maturityDate": "2025-03-01", "bookedInterest": 4}],
-    "D1-ecl-individual-rows": [{"id": "e1", "debtor": "甲", "balance": 100, "lossRate": 0.1, "actualProvision": 5}],
-    "D1-ecl-portfolio-rows": [{"id": "e2", "debtor": "组合", "balance": 100, "lossRate": 0.1, "actualProvision": 5}],
+    "D1-ecl-individual-rows": [{"id": "e1", "debtor": "甲公司", "balance": 100, "lossRate": 0.1, "actualProvision": 5}],
+    "D1-ecl-portfolio-rows": [{"id": "e2", "debtor": "按组合计提", "balance": 100, "lossRate": 0.1, "actualProvision": 5}],
     "D1-writeoff-reversal-rows": [{"id": "r1", "unitName": "乙", "reversalAmount": 10, "priorProvisionAmount": 20}],
     "D1-writeoff-writeoff-rows": [{"id": "w1", "unitName": "丙", "writeoffAmount": 7}],
     "D1-pledge-rows": [{"rowId": "p1", "drawer": "甲公司", "noteAmount": 1000, "pledgeAmount": 700}],
@@ -82,6 +82,13 @@ _D1_RESPONSES = _resp(**{
     "D1-sampling-vouching-rows": [{"rowId": "s1", "amount": 100, "existenceCheck": "未核实"}],
     "D1-endorse-discount-rows": [{"rowId": "d1", "billAmount": 300, "isDerecognized": "否"}],
     "D1-endorse-transfer-rows": [{"rowId": "t1", "billAmount": 200}],
+    # 2026-12-15：D1-3 客户明细 / D1-10 监盘 / D1-11 关联方（新绑定覆盖）
+    "D1-cust-rows": [{"rowId": "cu1", "customerName": "甲客户", "priorUnadjusted": 100,
+                      "currentIncrease": 50, "currentDecrease": 20,
+                      "priorAje": 0, "priorRje": 0, "reclassification": 0, "currentAje": 0, "currentRje": 0}],
+    "D1-inventory-rows": [{"rowId": "inv1", "amount": 500}],
+    "D1-rp-rows": [{"rowId": "rp1", "partyName": "甲关联方", "openingBalance": 100, "debitOccurrence": 50,
+                    "creditOccurrence": 20, "badDebtProvision": 5, "postHonored": 10}],
     # spec formula-center-generalization-and-coverage 任务 8.2：D1-2 / D1-4 明细（逐行审定、合计、按票据种类小计）
     "D1-cat-rows": [{"rowId": "fixed-bank", "category": "银行承兑汇票", "isFixed": True, "priorUnadjusted": 100,
                      "currentIncrease": 80, "currentDecrease": 30, "currentAje": 5}],
@@ -91,7 +98,12 @@ _D1_RESPONSES = _resp(**{
 })
 #: 附注分类表只在全部按组合计提、审定表坏账与 D1-4 对得上时取数 ⇒ 附注记录另用去掉单项行与审定表覆盖的一份
 _NOTE_RESPONSES = {k: v for k, v in _D1_RESPONSES.items() if k != "D1-adj-rows"} | _resp(
-    **{"D1-ecl-individual-rows": [], "D1-bd-individual-rows": []})
+    **{"D1-ecl-individual-rows": [], "D1-bd-individual-rows": [],
+       # 2026-12-16：国企④组合计提明细需要分类表里有组合行
+       "D1-disc-soe-class-end-rows": [
+           {"rowId": "class-end-portfolio-bank", "label": "按组合计提-银行承兑汇票", "balance": 100, "provision": 5},
+           {"rowId": "class-end-portfolio-commercial", "label": "按组合计提-商业承兑汇票", "balance": 50, "provision": 2},
+       ]})
 
 
 # ── 输入 ──────────────────────────────────────────────────────────────────────
@@ -223,6 +235,11 @@ def test_ratio_and_bool_bindings_registered():
         # 任务 8.2：附注按计提方法分类的比例 / 预期信用损失率
         ("note.class-derived-columns", "ratio"): "ratio",
         ("note.class-derived-columns", "lossRate"): "ratio",
+        # 2026-12-15：D1-1 变动率 / D1-13 检查比例 / 国企④小计损失率
+        **{("d1-1.change-rate", "change-rate"): "ratio"},
+        **{("d1-13.inspection-ratios", f): "ratio"
+           for f in ("debitInspectionRatio", "creditInspectionRatio", "endingInspectionRatio")},
+        ("note.soe-portfolio-subtotals", "lossRate"): "ratio",
     }
 
 

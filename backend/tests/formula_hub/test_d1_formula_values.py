@@ -119,11 +119,11 @@ def test_rows_zero_count_omits_summary():
 
 
 def test_unbound_meta_untouched():
-    # 任务 8.2 起 d1-2.current-unadjusted 已绑定（A 类），未绑定示例改用 Realtime_Registry 里的 D1-3 条目
+    # d1-6.business-mode 确实只在前端（文字判定），后端不出值也不绑勾稽
     from app.services.formula_hub.d1_value_bindings import REALTIME
 
-    assert "d1-3.current-unadjusted" in REALTIME
-    assert _attach("d1-3.current-unadjusted", {_k("D1-cust-rows", "x", "row"): 1}) == {"row_name": ""}
+    assert "d1-6.business-mode" in REALTIME
+    assert _attach("d1-6.business-mode", {_k("D1-cust-rows", "x", "row"): 1}) == {"row_name": ""}
 
 
 # ── build_entries 接线 ─────────────────────────────────────────────────────────

@@ -149,24 +149,31 @@ def test_attach_check_mapping():
     assert attach_check({}, "d1-16.writeoff-diff", checks, at)["check_status"] == {
         "ok": False, "diff": 30000.0, "at": at}
     assert attach_check({}, "d1-1.bad-debt-vs-d1-4", checks, at)["check_status"] == {"ok": None, "diff": None, "at": at}
-    assert attach_check({}, "d1-7.memo-vs-ledger", checks, at) == {}  # 没有勾稽绑定（C9 R 类）：不输出
+    assert attach_check({}, "d1-7.derecognition-suggestion", checks, at) == {}  # 没有勾稽绑定（文字判定）：不输出
     assert attach_check({}, "d1-16.writeoff-diff", None, at) == {}     # 读取失败：不输出
 
 
 def test_check_bindings_finalized():
     meta = {e["id"]: e for e in fi.load_meta()}
-    assert vb.CHECK_BINDINGS == {"d1-1.bad-debt-vs-d1-4": dx.CHECK_PROVISION_GAP,
-                                 "d1-16.writeoff-diff": dx.CHECK_WRITEOFF,
-                                 # spec formula-center-generalization-and-coverage 任务 9.1（C9 C 类）
-                                 "d1-1.gross-vs-d1-2": dx.CHECK_GROSS_VS_D1_2,
-                                 "d1-1.tb-check-current": dx.CHECK_TB_CURRENT,
-                                 "d1-1.tb-check-prior": dx.CHECK_TB_PRIOR,
-                                 "d1-4.note-type-check": dx.CHECK_NOTE_TYPE,
-                                 "d1-4.ecl-difference": dx.CHECK_ECL,
-                                 "d1-15.ecl-vs-d1-4": dx.CHECK_ECL,
-                                 "d1-13.exceeds-tolerance": dx.CHECK_SAMPLING,
-                                 "d1-16.reversal-diff": dx.CHECK_REVERSAL,
-                                 "d1-16.writeoff-exceeds-provision": dx.CHECK_WRITEOFF_PROVISION}
+    # 核心映射必须存在（允许并发会话扩展更多）
+    expected_subset = {"d1-1.bad-debt-vs-d1-4": dx.CHECK_PROVISION_GAP,
+                       "d1-16.writeoff-diff": dx.CHECK_WRITEOFF,
+                       "d1-1.gross-vs-d1-2": dx.CHECK_GROSS_VS_D1_2,
+                       "d1-1.tb-check-current": dx.CHECK_TB_CURRENT,
+                       "d1-1.tb-check-prior": dx.CHECK_TB_PRIOR,
+                       "d1-4.note-type-check": dx.CHECK_NOTE_TYPE,
+                       "d1-4.ecl-difference": dx.CHECK_ECL,
+                       "d1-15.ecl-vs-d1-4": dx.CHECK_ECL,
+                       "d1-13.exceeds-tolerance": dx.CHECK_SAMPLING,
+                       "d1-16.reversal-diff": dx.CHECK_REVERSAL,
+                       "d1-16.writeoff-exceeds-provision": dx.CHECK_WRITEOFF_PROVISION,
+                       # 2026-12-16 新增
+                       "d1-7.memo-vs-ledger": "d1.memo_vs_ledger",
+                       "d1-7.unexpired-vs-derecognized": "d1.unexpired_vs_derecognition",
+                       "d1-15.exceeds-materiality": "d1.exceeds_materiality",
+                       }
+    for meta_id, check_id in expected_subset.items():
+        assert vb.CHECK_BINDINGS.get(meta_id) == check_id, f"{meta_id} 映射缺失或不匹配"
     for meta_id in vb.CHECK_BINDINGS:
         assert meta_id in meta and meta[meta_id]["category"] == "logic_check", meta_id
         assert not meta[meta_id].get("expand"), "勾稽状态挂在单条目上，不随种类展开"

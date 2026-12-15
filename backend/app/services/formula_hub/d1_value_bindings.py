@@ -205,11 +205,8 @@ _TEXT = "结论是文字判定，只在页面"
 REALTIME: dict[str, str] = {
     "d1-6.business-mode": f"四问业务模式判定，{_TEXT}",
     "d1-6.report-item": f"列报项目判定，{_TEXT}",
-    "d1-7.memo-vs-ledger": "明细账发生额由页面另取序时账，后端链路未接",
-    "d1-7.unexpired-vs-derecognized": "终止 / 未终止确认合计取页面汇总区，后端未移植",
     "d1-7.derecognition-suggestion": f"终止确认建议，{_TEXT}",
     "d1-7.credit-rating-suggestion": f"信用评级建议，{_TEXT}；银行名单在前端常量",
-    "d1-15.exceeds-materiality": "重要性水平由页面现读（本底稿检查表里名称含 materiality 的数值项），后端未移植",
     "note.internal-checks": "多条表内勾稽在 d1DisclosureConsistency.ts，后端未移植",
     "note.soe-portfolio-aging": "账龄段明细行按段名对应只在页面（buildD1SoeAgingRows）；小计与合计已由后端记录",
 }
@@ -238,6 +235,10 @@ CHECK_BINDINGS: dict[str, str] = {
     "d1-12.vs-memo": "d1.pledge_vs_memo",
     "d1-15.provision-vs-d1-4": "d1.ecl_actual_vs_d1_4",
     "d1-16.reversal-exceeds-provision": "d1.reversal_exceeds_provision",
+    # 2026-12-16：备查簿核对 / 未到期背书贴现终止确认 / ECL 超重要性
+    "d1-7.memo-vs-ledger": "d1.memo_vs_ledger",
+    "d1-7.unexpired-vs-derecognized": "d1.unexpired_vs_derecognition",
+    "d1-15.exceeds-materiality": "d1.exceeds_materiality",
 }
 
 #: D1 登记（``formula_subjects.SUBJECTS["D1"].bindings`` 指向这里）

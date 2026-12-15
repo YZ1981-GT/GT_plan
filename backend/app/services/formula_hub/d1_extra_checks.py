@@ -29,8 +29,6 @@ CHECK_RELATED_PARTY = "d1.related_party_vs_adjudication"
 CHECK_PLEDGE_MEMO = "d1.pledge_vs_memo"
 CHECK_ECL_ACTUAL = "d1.ecl_actual_vs_d1_4"
 CHECK_REVERSAL_EXCEEDS = "d1.reversal_exceeds_provision"
-EXTRA_CHECK_IDS = (CHECK_CUSTOMER_VS_CATEGORY, CHECK_INVENTORY, CHECK_RELATED_PARTY, CHECK_PLEDGE_MEMO,
-                   CHECK_ECL_ACTUAL, CHECK_REVERSAL_EXCEEDS)
 
 #: ``d1DetailCrossChecks.D1_ADJ_AMOUNT_TOLERANCE`` / ``d1_4ProvisionCheck`` 的 |差异| > 0.005
 _TOL = 0.005
@@ -290,8 +288,229 @@ def _reversal_check(responses: m.Responses) -> dict[str, Any] | None:
                   f"D1-16 有 {len(over)} 行转回金额超过原计提（{shown}）" if over else "D1-16 转回金额都未超过原计提")
 
 
+CHECK_MEMO_VS_LEDGER = "d1.memo_vs_ledger"
+CHECK_UNEXPIRED_DERECOGNITION = "d1.unexpired_vs_derecognition"
+CHECK_EXCEEDS_MATERIALITY = "d1.exceeds_materiality"
+
+
+# ── D1-7 备查簿 × 明细账核对（useD1MemoReconciliation.reconciliationRows） ──────
+
+
+def _memo_rows(responses: m.Responses) -> list[dict[str, Any]]:
+    """备查簿两桶合并行（``D1-memo-rows`` = ``{bankRows: [...], commercialRows: [...]}``）。"""
+    import json
+
+    raw = (responses.get(MEMO_ITEM) or {}).get("remark")
+    try:
+        parsed = json.loads(raw) if isinstance(raw, str) and raw else None
+    except (TypeError, ValueError):
+        parsed = None
+    if not isinstance(parsed, dict):
+        return []
+    out: list[dict[str, Any]] = []
+    for key in ("bankRows", "commercialRows"):
+        bucket = parsed.get(key)
+        if isinstance(bucket, list):
+            out.extend(r for r in bucket if isinstance(r, dict))
+    return out
+
+
+def _memo_cutoff(responses: m.Responses) -> str:
+    """截止日期（``D1-memo-cutoff-date``，空串 ⇒ 前端同口径按 0 处理）。"""
+    raw = responses.get("D1-memo-cutoff-date")
+    if isinstance(raw, dict):
+        raw = raw.get("remark")
+    return str(raw).strip() if isinstance(raw, str) else ""
+
+
+def _memo_date_key(raw: str | None) -> int | None:
+    """``memoDateKey``：日期 → yyyymmdd 整数；空白 = 0；认不出 = None。"""
+    import re
+    from datetime import datetime
+
+    s = str(raw or "").strip()
+    if not s:
+        return 0
+    hit = re.match(r"^(\d{4})\D(\d{1,2})\D(\d{1,2})", s)
+    if hit:
+        return int(hit.group(1)) * 10000 + int(hit.group(2)) * 100 + int(hit.group(3))
+    try:
+        t = datetime.fromisoformat(s)
+        return t.year * 10000 + t.month * 100 + t.day
+    except (ValueError, TypeError):
+        return None
+
+
+def _memo_year(raw: str | None) -> float:
+    """``memoYear``：空白 = 1900；认不出 = NaN。"""
+    import math
+
+    key = _memo_date_key(raw)
+    if key is None:
+        return math.nan
+    return 1900.0 if key == 0 else key // 10000
+
+
+def memo_opening_balance(amount: float, received_date: str, cutoff_date: str) -> float:
+    """``calcMemoOpeningBalance``：YEAR(收到日期) < YEAR(截止日期) → 票据金额，否则 0。"""
+    import math
+
+    if not str(received_date or "").strip():
+        return 0.0
+    yr, cy = _memo_year(received_date), _memo_year(cutoff_date)
+    return amount if (not math.isnan(yr) and not math.isnan(cy) and yr < cy) else 0.0
+
+
+def memo_ending_balance(beginning: float, received: float, endorsed: float, matured: float, discounted: float) -> float:
+    """``calcMemoEndingBalance``：年初 + 收到 − 背书 − 到期承兑 − 贴现。"""
+    return beginning + received - endorsed - matured - discounted
+
+
+def memo_unexpired(endorsed: float, discounted: float, maturity: str, transfer: str, cutoff: str) -> float:
+    """``calcUnexpiredEndorsedDiscounted``：期末未到期背书或贴现金额。"""
+    mk, ck, tk = _memo_date_key(maturity), _memo_date_key(cutoff), _memo_date_key(transfer)
+    if mk is None or ck is None or tk is None:
+        return 0.0
+    if mk < ck:
+        return 0.0
+    return (endorsed + discounted) if tk < mk else 0.0
+
+
+def memo_reconciliation(responses: m.Responses) -> dict[str, Any] | None:
+    """备查簿 × 明细账对账区（三行：备查簿合计、明细账(D1-2)、差异）。
+
+    返回 ``{memo: {...}, ledger: {...}, diff: {...}, hasDifference: bool}``；
+    没有备查簿行 ⇒ None。
+    """
+    rows = _memo_rows(responses)
+    if not rows:
+        return None
+    cutoff = _memo_cutoff(responses)
+    # 备查簿侧
+    beginning = _sum(memo_opening_balance(cross_num(r.get("amount")),
+                                          m._js_str(r.get("receivedDate")), cutoff) for r in rows)
+    received = _sum(cross_num(r.get("amount")) - memo_opening_balance(cross_num(r.get("amount")),
+                                                                       m._js_str(r.get("receivedDate")), cutoff)
+                    for r in rows)
+    decrease = _sum(cross_num(r.get("currentEndorsed", 0)) + cross_num(r.get("currentMatured", 0))
+                    + cross_num(r.get("currentDiscounted", 0)) for r in rows)
+    memo = {"beginningBalance": beginning, "currentIncrease": received, "currentDecrease": decrease,
+            "endingBalance": beginning + received - decrease}
+    # 明细账侧（D1-2 = D1-cat-rows checklist 条目）
+    cat_rows = rows_of(responses, m.CAT_ROWS_KEY)
+    if not cat_rows:
+        ledger = {"beginningBalance": 0.0, "currentIncrease": 0.0, "currentDecrease": 0.0, "endingBalance": 0.0}
+    else:
+        lb = _sum(cross_num(r.get("priorUnadjusted")) for r in cat_rows)
+        li = _sum(cross_num(r.get("currentIncrease")) for r in cat_rows)
+        ld = _sum(cross_num(r.get("currentDecrease")) for r in cat_rows)
+        ledger = {"beginningBalance": lb, "currentIncrease": li, "currentDecrease": ld,
+                  "endingBalance": lb + li - ld}
+    diff = {k: memo[k] - ledger[k] for k in ("beginningBalance", "currentIncrease", "currentDecrease", "endingBalance")}
+    has_diff = any(abs(v) >= _TOL for v in diff.values())
+    return {"memo": memo, "ledger": ledger, "diff": diff, "hasDifference": has_diff}
+
+
+def _memo_vs_ledger_check(responses: m.Responses) -> dict[str, Any] | None:
+    """D1-7 备查簿合计 vs 明细账(D1-2)：四列差异，按分判断（``hasDifference``）。"""
+    result = memo_reconciliation(responses)
+    if result is None:
+        return None
+    has_diff = result["hasDifference"]
+    diff = result["diff"]
+    # 取第一个对不上的列差额作 diff（都对得上取期末差额）
+    pick_diff = next((v for v in (diff["endingBalance"], diff["beginningBalance"],
+                                   diff["currentIncrease"], diff["currentDecrease"]) if abs(v) >= _TOL),
+                     diff["endingBalance"])
+    return _quiet(CHECK_MEMO_VS_LEDGER, not has_diff, _cents(pick_diff),
+                  f"备查簿{'与' if not has_diff else '和'}明细账(D1-2){_verdict(not has_diff)}"
+                  f"（期末差异 {diff['endingBalance']:,.2f}）")
+
+
+# ── D1-7 未到期背书贴现 ↔ 是否终止确认 ───────────────────────────────────────
+
+
+def _unexpired_derecognition_check(responses: m.Responses) -> dict[str, Any] | None:
+    """D1-7 Σ 期末未到期背书或贴现金额 − 终止确认合计 − 未终止确认合计（非 0 说明有票据未标注）。"""
+    rows = _memo_rows(responses)
+    if not rows:
+        return None
+    cutoff = _memo_cutoff(responses)
+    # 逐行重算 unexpiredEndorsedDiscounted
+    total_unexpired = _sum(memo_unexpired(
+        cross_num(r.get("currentEndorsed", 0)), cross_num(r.get("currentDiscounted", 0)),
+        m._js_str(r.get("maturityDate")), m._js_str(r.get("transferDate")), cutoff) for r in rows)
+    # 按 isDerecognized 分桶汇总
+    derecognized, not_derecognized = 0.0, 0.0
+    for r in rows:
+        amt = memo_unexpired(cross_num(r.get("currentEndorsed", 0)), cross_num(r.get("currentDiscounted", 0)),
+                             m._js_str(r.get("maturityDate")), m._js_str(r.get("transferDate")), cutoff)
+        if amt == 0:
+            continue
+        flag = m._js_str(r.get("isDerecognized")).strip()
+        if flag == "是":
+            derecognized += amt
+        elif flag == "否":
+            not_derecognized += amt
+    diff = total_unexpired - derecognized - not_derecognized
+    ok = abs(diff) <= _TOL
+    return _quiet(CHECK_UNEXPIRED_DERECOGNITION, ok, _cents(diff),
+                  f"D1-7 未到期合计 {total_unexpired:,.2f} − 终止确认 {derecognized:,.2f}"
+                  f" − 未终止确认 {not_derecognized:,.2f}"
+                  f"{' = 0 一致' if ok else f' 差异 {diff:,.2f}（有票据未标注是否终止确认）'}")
+
+
+# ── D1-15 超重要性水平（checkExceedsMateriality） ─────────────────────────────
+
+
+def _ecl_total_difference(responses: m.Responses) -> float | None:
+    """ECL 合计差异 = Σ(应计提 − 实际计提)（单项 + 组合，``grandTotalRow.difference``）；两张表无行 ⇒ None。"""
+    present = False
+    total = 0.0
+    for item in ECL_ITEMS:
+        rows = rows_of(responses, item)
+        present = present or bool(rows)
+        for r in rows:
+            total += parse_num(r.get("shouldProvision")) - parse_num(r.get("actualProvision"))
+    return total if present else None
+
+
+def _materiality_threshold(responses: m.Responses) -> float:
+    """前端 ``materialityThreshold``：遍历全部条目，key 含 'materiality' 的第一个有效正数值；没有 ⇒ 0。"""
+    for key, resp in responses.items():
+        if "materiality" not in str(key).lower():
+            continue
+        raw = resp.get("remark") if isinstance(resp, dict) else resp
+        try:
+            val = float(raw)
+            if val > 0:
+                return val
+        except (TypeError, ValueError):
+            continue
+    return 0.0
+
+
+def _exceeds_materiality_check(responses: m.Responses) -> dict[str, Any] | None:
+    """D1-15 |ECL 差异合计| > 重要性水平（重要性 ≤ 0 或无 ECL 数据不产出）。"""
+    total_diff = _ecl_total_difference(responses)
+    materiality = _materiality_threshold(responses)
+    if total_diff is None or materiality <= 0:
+        return None
+    exceeds = abs(total_diff) > materiality
+    return _quiet(CHECK_EXCEEDS_MATERIALITY, not exceeds, round(abs(total_diff) - materiality, 2),
+                  f"D1-15 |ECL 差异合计| {abs(total_diff):,.2f} {'超过' if exceeds else '未超过'}"
+                  f" 重要性水平 {materiality:,.2f}")
+
+
+EXTRA_CHECK_IDS = (CHECK_CUSTOMER_VS_CATEGORY, CHECK_INVENTORY, CHECK_RELATED_PARTY, CHECK_PLEDGE_MEMO,
+                   CHECK_ECL_ACTUAL, CHECK_REVERSAL_EXCEEDS,
+                   CHECK_MEMO_VS_LEDGER, CHECK_UNEXPIRED_DERECOGNITION, CHECK_EXCEEDS_MATERIALITY)
+
+
 def extra_checks(responses: m.Responses) -> list[dict[str, Any]]:
     """本模块全部勾稽（缺数据的项不产出）。"""
     out = [_customer_check(responses), _inventory_check(responses), _related_party_check(responses),
-           _pledge_memo_check(responses), _ecl_actual_check(responses), _reversal_check(responses)]
+           _pledge_memo_check(responses), _ecl_actual_check(responses), _reversal_check(responses),
+           _memo_vs_ledger_check(responses), _unexpired_derecognition_check(responses),
+           _exceeds_materiality_check(responses)]
     return [c for c in out if c is not None]

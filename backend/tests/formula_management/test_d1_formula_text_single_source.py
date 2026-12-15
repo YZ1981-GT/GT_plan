@@ -88,6 +88,11 @@ LABEL_FIELDS_KEPT: dict[tuple[str, str], str] = {
        for f in ("noteAmountTotal", "interestTotal", "bookInterestTotal", "differenceTotal", "diffCount", "maxAbsDiff")},
     **{("D1-ecl-total", f): "元数据 d1-15.total 一条合写三个合计，name「合计」不分段，拼不出单值名"
        for f in ("shouldProvision", "actualProvision", "difference")},
+    # 2026-12-15：D1-11 关联方合计行七列（元数据 name「合计」不分段）与 D1-13 检查比例（元数据 name「检查比例」不分段）
+    **{("D1-rp-rows", f): "元数据 d1-11.total 一条合写七个合计，name「合计」不分段"
+       for f in ("openingBalance", "debitOccurrence", "creditOccurrence", "badDebtProvision", "postHonored")},
+    **{("D1-sampling-vouching-rows", f): "元数据 d1-13.inspection-ratios 一条合写三个比例，name「检查比例」不分段"
+       for f in ("debitInspectionRatio", "creditInspectionRatio", "endingInspectionRatio")},
 }
 
 #: 原手写目录所在模块（任务 9 退役后不得再出现元数据公式文字）。不扫 ``wp_surfaced_d.py``：D2~D7 与 D1 口径相同的
@@ -240,9 +245,24 @@ _D1_RESPONSES = _resp(**{
     "D1-memo-cutoff-date": "2025-12-31",
     "D1-entry-rows": [{"rowId": "a1", "category": "AJE", "accountName": "应收票据", "debitAmount": 100,
                        "creditAmount": 0}],
-    "D1-sampling-vouching-rows": [{"rowId": "s1", "amount": 100, "existenceCheck": "未核实"}],
+    "D1-sampling-vouching-rows": [{"rowId": "s1", "amount": 100, "creditAmount": 50, "existenceCheck": "未核实"}],
     "D1-endorse-discount-rows": [{"rowId": "d1", "billAmount": 300, "isDerecognized": "否"}],
     "D1-endorse-transfer-rows": [{"rowId": "t1", "billAmount": 200}],
+    # 2026-12-16：D1-3 客户 / D1-10 监盘 / D1-11 关联方（新绑定覆盖）
+    "D1-cust-rows": [{"rowId": "cu1", "customerName": "甲客户", "priorUnadjusted": 100,
+                      "currentIncrease": 50, "currentDecrease": 20,
+                      "priorAje": 0, "priorRje": 0, "reclassification": 0, "currentAje": 0, "currentRje": 0}],
+    "D1-inventory-rows": [{"rowId": "inv1", "amount": 500}],
+    "D1-rp-rows": [{"rowId": "rp1", "partyName": "甲关联方", "openingBalance": 100, "debitOccurrence": 50,
+                    "creditOccurrence": 20, "badDebtProvision": 5, "postHonored": 10}],
+    # D1-2 种类明细（检查比例分母需要非零金额）
+    "D1-cat-rows": [{"rowId": "fixed-bank", "category": "银行承兑汇票", "isFixed": True, "priorUnadjusted": 100,
+                     "currentIncrease": 80, "currentDecrease": 30, "currentAje": 5}],
+    "D1-bd-portfolio-rows": [{"rowId": "fixed-portfolio", "label": "按组合计提", "noteType": "银行承兑汇票",
+                              "priorUnadjusted": 10, "currentProvision": 4, "currentReversal": 1}],
+    "D1-bd-individual-rows": [{"rowId": "ind-1", "label": "甲公司", "noteType": "银行承兑汇票", "priorUnadjusted": 2}],
+    # D1-13 specific-samples（期末余额检查比例分母）
+    "D1-sampling-specific-samples": [{"rowId": "sp1", "amount": 200}],
 })
 
 
@@ -261,7 +281,8 @@ def test_d1_labels_take_meta_name_or_are_registered():
     recs = _d1_records()
     items = {spec.item for spec in cvs.SPECS["D1"]} | {
         "D1-sampling-vouching-rows", "D1-entry-rows", "D1-memo-rows", "D1-pledge-rows",
-        "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total"}
+        "D1-ecl-total", "D1-writeoff-total", "D1-endorse-total",
+        "D1-inventory-rows", "D1-rp-rows"}
     assert {r[0].split(":")[2] for r in recs} == items, "夹具没覆盖到全部 D1 检查表条目"
     problems = []
     for key, _value, _inputs, label, rule in recs:
