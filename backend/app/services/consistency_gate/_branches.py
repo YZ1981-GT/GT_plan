@@ -29,15 +29,10 @@ BRANCHES: dict[str, BranchSpec] = {
     # spec d1-checks-consistency-gate：D1 应收票据勾稽（无底稿 / 未编制 / 勾稽空产出 / 方法级异常）
     "d1_receivable_reconciliation.nodata": BranchSpec(check="d1_receivable_reconciliation", kind="missing"),
     "d1_receivable_reconciliation.exception": BranchSpec(check="d1_receivable_reconciliation", kind="exception"),
-    "d4_revenue_reconciliation.1.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),
-    "d4_revenue_reconciliation.2.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
-    "d4_revenue_reconciliation.3.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),
-    "d4_revenue_reconciliation.4.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
-    "d4_revenue_reconciliation.5.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),
-    "d4_revenue_reconciliation.6.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
-    "d4_revenue_reconciliation.7.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),
-    "d4_revenue_reconciliation.8.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
-    "d4_revenue_reconciliation.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
+    # spec d4-value-coverage-and-gate-closure 任务 3：D4 营业收入勾稽（无底稿 / 未编制 / 勾稽空产出 / 方法级异常，
+    # 旧 d4_revenue_reconciliation 9 分支随 check_d4_revenue_reconciliation 退役）
+    "d4_revenue_hub_checks.nodata": BranchSpec(check="d4_revenue_hub_checks", kind="missing"),
+    "d4_revenue_hub_checks.exception": BranchSpec(check="d4_revenue_hub_checks", kind="exception"),
     "data_freshness.1.exception": BranchSpec(check="data_freshness", kind="exception"),
     "data_freshness.exception": BranchSpec(check="data_freshness", kind="exception"),
     "e1_cfs_reconciliation.1.missing": BranchSpec(check="e1_cfs_reconciliation", kind="missing"),

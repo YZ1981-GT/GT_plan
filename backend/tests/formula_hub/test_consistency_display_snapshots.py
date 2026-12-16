@@ -39,7 +39,8 @@ FIVE = (
     _models._error("G 三角勾稽", branch_id="g.exception", reason="检查异常：RuntimeError：boom"),
 )
 #: 热力图按循环逐个方法取数：五态各落在一个循环里
-HEATMAP = {"check_d4_revenue_reconciliation": [FIVE[1]], "check_e1_cfs_reconciliation": [FIVE[2]],
+#: （spec d4-value-coverage-and-gate-closure 任务 3：check_d4_revenue_reconciliation 退役，换 check_d4_revenue_hub_checks）
+HEATMAP = {"check_d4_revenue_hub_checks": [FIVE[1]], "check_e1_cfs_reconciliation": [FIVE[2]],
            "check_f5_f2_triangle_reconciliation": [FIVE[3]], "check_g_cycle_triangle_reconciliation": [FIVE[4]],
            "check_h_cycle_triangle_reconciliation": [FIVE[0]]}
 #: 「0 失败」的四种组合（第 2 轮评审第 1 条）：通过 + 一项未执行（阻断级）/ 检查异常 / 不适用，以及每项都通过。

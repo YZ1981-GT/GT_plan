@@ -59,8 +59,8 @@ class ConsistencyGate:
         # E1 spec Sprint 1 Task 1.13: 3 条 E1↔CFS 勾稽规则(动态容差)
         checks.extend(await self.check_e1_cfs_reconciliation(project_id, year))
 
-        # D spec F7: 4 条 D4 营业收入勾稽规则
-        checks.extend(await self.check_d4_revenue_reconciliation(project_id, year))
+        # spec d4-value-coverage-and-gate-closure 任务 3: D4 营业收入勾稽（只读消费公式中心勾稽产出，金额型白名单不通过 ⇒ blocking）
+        checks.extend(await self.check_d4_revenue_hub_checks(project_id, year))
 
         # F spec F-F6: 4 条 F5/F2 三角勾稽规则 (VR-F5-01/02 + VR-F2-01/02)
         checks.extend(await self.check_f5_f2_triangle_reconciliation(project_id, year))
@@ -670,122 +670,39 @@ class ConsistencyGate:
 
         return checks
 
-    @_guarded("d4_revenue_reconciliation")
-    async def check_d4_revenue_reconciliation(
+    # spec d4-value-coverage-and-gate-closure 任务 3：旧 parsed_data 硬编码勾稽（VR-D4-01~04，
+    # check_d4_revenue_reconciliation）已退役——公式中心 ``d4_extra_checks.subject_checks`` 是唯一 D4 勾稽产出方，
+    # 两套并行 ⇒ 下面只读消费同一 check_producer（体系 B 零改动，见 :mod:`app.services.consistency_gate._d4_checks`）。
+    @_guarded("d4_revenue_hub_checks")
+    async def check_d4_revenue_hub_checks(
         self, project_id: UUID, year: int
     ) -> list[CheckItem]:
-        """4 条 D4 营业收入勾稽规则 (VR-D4-01~04)
+        """D4 营业收入勾稽（spec d4-value-coverage-and-gate-closure 任务 3）
 
-        VR-D4-01: 营业收入合计 = 主营业务收入 + 其他业务收入 (blocking, tolerance=1.0)
-        VR-D4-02: 应收账款增长率 vs 营业收入增长率合理性 (warning, tolerance=0.5)
-        VR-D4-03: 毛利率波动 < 5% (warning, tolerance=0.05)
-        VR-D4-04: 合同负债期末 vs D7-1 审定数一致 (blocking, tolerance=1.0)
+        只读消费公式中心勾稽产出（``d4_extra_checks.subject_checks``，与推送同一 check_producer）：
+        金额型白名单（``D4_BLOCKING_CHECK_IDS`` 4 条：明细/审定合计 − 试算表 6001/6051 与两段交叉核对）
+        不通过 ⇒ blocking；其余（比例类 / 异常类 / 附注校对，全部 warn=False 留痕级）不通过 ⇒ warning；
+        通过 ⇒ passed。无 D4 底稿 / 已裁剪 ⇒ not_applicable。实现细节与 blocking 判据见
+        :mod:`app.services.consistency_gate._d4_checks`。分支 ID 字面量留在这里（AST 双射守卫只扫 _impl.py），
+        取数组装在伴生模块。
         """
-        checks: list[CheckItem] = []
+        # 「没有 D4 底稿 / 已裁剪」= 结构性不可用 ⇒ not_applicable；
+        # 「未编制 / 勾稽空产出」= 数据缺失 ⇒ not_executed（同用 .nodata 分支，同 D1 先例）
+        from app.services.consistency_gate._d4_checks import build_d4_check, load_d4_gate_inputs
 
-        # 获取 D4 底稿 parsed_data
-        d4_data = await self._get_wp_parsed_data(project_id, "D4")
-        d2_data = await self._get_wp_parsed_data(project_id, "D2")
-        d7_data = await self._get_wp_parsed_data(project_id, "D7")
-
-        # VR-D4-01: 营业收入合计 = 主营业务收入 + 其他业务收入
-        try:
-            revenue_total = self._extract_decimal(d4_data, "revenue_total")
-            main_revenue = self._extract_decimal(d4_data, "main_revenue")
-            other_revenue = self._extract_decimal(d4_data, "other_revenue")
-
-            if revenue_total is None or main_revenue is None or other_revenue is None:
-                checks.append(_not_executed('D4勾稽:营业收入合计=主营+其他', branch_id='d4_revenue_reconciliation.1.missing', reason='数据不完整，跳过检查', severity='blocking'))
-            else:
-                diff = abs(revenue_total - (main_revenue + other_revenue))
-                passed = diff < Decimal("1.0")
-                if passed:
-                    checks.append(_ok('D4勾稽:营业收入合计=主营+其他', details=f"营业收入合计={revenue_total:,.2f}, "
-                        f"主营={main_revenue:,.2f} + 其他={other_revenue:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-                else:
-                    checks.append(_fail('D4勾稽:营业收入合计=主营+其他', reason=f"营业收入合计={revenue_total:,.2f}, "
-                        f"主营={main_revenue:,.2f} + 其他={other_revenue:,.2f}, "
-                        f"差额={diff:,.2f}", details=f"营业收入合计={revenue_total:,.2f}, "
-                        f"主营={main_revenue:,.2f} + 其他={other_revenue:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-        except Exception as e:
-            logger.warning("VR-D4-01 check failed: %s", e)
-            checks.append(_not_executed('D4勾稽:营业收入合计=主营+其他', branch_id='d4_revenue_reconciliation.2.exception', reason=f"检查异常: {e}", severity='blocking'))
-
-        # VR-D4-02: 应收账款增长率 vs 营业收入增长率合理性
-        try:
-            ar_growth = self._extract_decimal(d2_data, "growth_rate")
-            rev_growth = self._extract_decimal(d4_data, "growth_rate")
-
-            if ar_growth is None or rev_growth is None:
-                checks.append(_not_executed('D4勾稽:应收增长率vs收入增长率', branch_id='d4_revenue_reconciliation.3.missing', reason='增长率数据不完整，跳过检查', severity='warning'))
-            else:
-                diff = abs(ar_growth - rev_growth)
-                passed = diff < Decimal("0.5")
-                if passed:
-                    checks.append(_ok('D4勾稽:应收增长率vs收入增长率', details=f"应收账款增长率={ar_growth:.4f}, "
-                        f"营业收入增长率={rev_growth:.4f}, "
-                        f"差异={diff:.4f}", severity="warning"))
-                else:
-                    checks.append(_fail('D4勾稽:应收增长率vs收入增长率', reason=f"应收账款增长率={ar_growth:.4f}, "
-                        f"营业收入增长率={rev_growth:.4f}, "
-                        f"差异={diff:.4f}", details=f"应收账款增长率={ar_growth:.4f}, "
-                        f"营业收入增长率={rev_growth:.4f}, "
-                        f"差异={diff:.4f}", severity="warning"))
-        except Exception as e:
-            logger.warning("VR-D4-02 check failed: %s", e)
-            checks.append(_not_executed('D4勾稽:应收增长率vs收入增长率', branch_id='d4_revenue_reconciliation.4.exception', reason=f"检查异常: {e}", severity='warning'))
-
-        # VR-D4-03: 毛利率波动 < 5%
-        try:
-            current_gm = self._extract_decimal(d4_data, "current_gross_margin")
-            prior_gm = self._extract_decimal(d4_data, "prior_gross_margin")
-
-            if current_gm is None or prior_gm is None:
-                checks.append(_not_executed('D4勾稽:毛利率波动<5%', branch_id='d4_revenue_reconciliation.5.missing', reason='毛利率数据不完整，跳过检查', severity='warning'))
-            else:
-                diff = abs(current_gm - prior_gm)
-                passed = diff < Decimal("0.05")
-                if passed:
-                    checks.append(_ok('D4勾稽:毛利率波动<5%', details=f"本期毛利率={current_gm:.4f}, "
-                        f"上期毛利率={prior_gm:.4f}, "
-                        f"波动={diff:.4f}", severity="warning"))
-                else:
-                    checks.append(_fail('D4勾稽:毛利率波动<5%', reason=f"本期毛利率={current_gm:.4f}, "
-                        f"上期毛利率={prior_gm:.4f}, "
-                        f"波动={diff:.4f}", details=f"本期毛利率={current_gm:.4f}, "
-                        f"上期毛利率={prior_gm:.4f}, "
-                        f"波动={diff:.4f}", severity="warning"))
-        except Exception as e:
-            logger.warning("VR-D4-03 check failed: %s", e)
-            checks.append(_not_executed('D4勾稽:毛利率波动<5%', branch_id='d4_revenue_reconciliation.6.exception', reason=f"检查异常: {e}", severity='warning'))
-
-        # VR-D4-04: 合同负债期末 vs D7-1 审定数一致
-        try:
-            d4_liability = self._extract_decimal(d4_data, "contract_liability_ending")
-            d7_audited = self._extract_decimal(d7_data, "audited_total")
-
-            if d4_liability is None or d7_audited is None:
-                checks.append(_not_executed('D4勾稽:合同负债vs D7-1审定数', branch_id='d4_revenue_reconciliation.7.missing', reason='合同负债数据不完整，跳过检查', severity='blocking'))
-            else:
-                diff = abs(d4_liability - d7_audited)
-                passed = diff < Decimal("1.0")
-                if passed:
-                    checks.append(_ok('D4勾稽:合同负债vs D7-1审定数', details=f"D4合同负债期末={d4_liability:,.2f}, "
-                        f"D7-1审定数={d7_audited:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-                else:
-                    checks.append(_fail('D4勾稽:合同负债vs D7-1审定数', reason=f"D4合同负债期末={d4_liability:,.2f}, "
-                        f"D7-1审定数={d7_audited:,.2f}, "
-                        f"差额={diff:,.2f}", details=f"D4合同负债期末={d4_liability:,.2f}, "
-                        f"D7-1审定数={d7_audited:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-        except Exception as e:
-            logger.warning("VR-D4-04 check failed: %s", e)
-            checks.append(_not_executed('D4勾稽:合同负债vs D7-1审定数', branch_id='d4_revenue_reconciliation.8.exception', reason=f"检查异常: {e}", severity='blocking'))
-
-        return checks
+        entries, reason = await load_d4_gate_inputs(self.db, project_id, year)
+        if entries is None:
+            if reason == "本项目没有 D4 底稿" or reason == "D4 底稿已裁剪或删除":
+                return [_not_applicable('D4 营业收入勾稽',
+                                        branch_id='d4_revenue_hub_checks.nodata', reason=reason)]
+            return [_not_executed('D4 营业收入勾稽',
+                                  branch_id='d4_revenue_hub_checks.nodata', reason=reason)]
+        results = await build_d4_check(self.db, project_id, year, entries)
+        if not results:
+            return [_not_executed('D4 营业收入勾稽',
+                                  branch_id='d4_revenue_hub_checks.nodata',
+                                  reason="D4 勾稽两侧数据均不足，无可比项（宁缺勿造）")]
+        return results
 
     @_guarded("f5_f2_triangle_reconciliation")
     async def check_f5_f2_triangle_reconciliation(

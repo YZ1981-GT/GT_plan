@@ -1,18 +1,20 @@
-"""Tests for D4 营业收入勾稽 4 条 VR (VR-D4-01~04)
+"""D4 营业收入勾稽门禁检查（spec d4-value-coverage-and-gate-closure 任务 3.4）
 
-Validates: Requirements F7
-- VR-D4-01: 营业收入合计 = 主营业务收入 + 其他业务收入 (blocking)
-- VR-D4-02: 应收账款增长率 vs 营业收入增长率合理性 (warning)
-- VR-D4-03: 毛利率波动 < 5% (warning)
-- VR-D4-04: 合同负债期末 vs D7-1 审定数一致 (blocking)
+Validates: Requirements 批 D
+- 旧 VR-D4-01~04（parsed_data 硬编码 revenue_total/main_revenue 等）已随
+  ``check_d4_revenue_reconciliation`` 退役——公式中心 ``d4_extra_checks.subject_checks`` 是唯一 D4
+  勾稽产出方（体系 B），门禁经 ``check_d4_revenue_hub_checks`` 只读消费同一 check_producer；
+- 门禁产出侧（五态分支 + 金额型白名单 blocking 判据）在本文件；勾稽计算侧（一致性/容差/缺数据）
+  的细粒度对拍在 ``tests/formula_hub/test_d4_extra_checks.py``。
+
+不实际跑 DB（用 SQLite + 替身 db / monkeypatch，仅断言分支与白名单逻辑）。
 """
 from __future__ import annotations
 
 import json
-import uuid
-from decimal import Decimal
+from contextlib import asynccontextmanager
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
@@ -20,12 +22,27 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.models.base import Base
-from app.services.consistency_gate import CheckItem, ConsistencyGate, ConsistencyResult
+from app.services.consistency_gate import ConsistencyGate
+
+RULES_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "d_cycle_validation_rules.json"
 
 
 # ---------------------------------------------------------------------------
-# Fixtures
+# 替身 db（照 test_d1_consistency_gate / test_d4_consistency_gate 模式）
 # ---------------------------------------------------------------------------
+
+
+class _FakeResult:
+    def __init__(self, scalar=None, rows=None):
+        self._scalar = scalar
+        self._rows = rows if rows is not None else []
+
+    def scalar_one_or_none(self):
+        return self._scalar
+
+    def all(self):
+        return self._rows
+
 
 @pytest_asyncio.fixture
 async def db_session():
@@ -39,287 +56,113 @@ async def db_session():
     await engine.dispose()
 
 
-@pytest.fixture
-def project_id():
-    return uuid.uuid4()
+# ---------------------------------------------------------------------------
+# 旧 VR-D4-01~04 JSON 退役确认（结构测试保留：退役的是门禁方法，不是数据文件的其他消费方）
+# ---------------------------------------------------------------------------
+
+
+class TestD4ValidationRulesJSONRetired:
+    """VR-D4-01~04 规则条目仍留在数据文件（读它的还有 vr_coverage / 快照等），但门禁不再逐条实现。
+
+    「4 条 VR-D4 规则存在」的原判据改为钉住退役事实：门禁的 D4 检查方法名已换成
+    ``check_d4_revenue_hub_checks``（公式中心 check_producer 唯一产出）。
+    """
+
+    def test_method_renamed_to_hub_checks(self):
+        assert not hasattr(ConsistencyGate, "check_d4_revenue_reconciliation")
+        assert callable(getattr(ConsistencyGate, "check_d4_revenue_hub_checks", None))
+
+    def test_rules_file_still_loadable(self):
+        """数据文件本身仍可加载（别的消费方还在读，体系 B 之外不动它）"""
+        data = json.loads(RULES_DATA_PATH.read_text(encoding="utf-8"))
+        vr_d4 = [r for r in data["rules"] if r["rule_id"].startswith("VR-D4-")]
+        assert len(vr_d4) == 4
+        assert {r["severity"] for r in vr_d4} == {"blocking", "warning"}
 
 
 # ---------------------------------------------------------------------------
-# Test JSON structure (VR-D4-01~04 entries exist and are correct)
+# 五态分支（not_applicable / not_executed / 空产出 / blocking）——走生产方法 + 替身 db
 # ---------------------------------------------------------------------------
 
-class TestD4ValidationRulesJSON:
-    """Test VR-D4-01~04 JSON entries in d_cycle_validation_rules.json."""
-
-    @pytest.fixture
-    def rules_data(self):
-        rules_path = Path(__file__).parent.parent / "data" / "d_cycle_validation_rules.json"
-        with open(rules_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-
-    @pytest.fixture
-    def vr_d4_rules(self, rules_data):
-        return [r for r in rules_data["rules"] if r["rule_id"].startswith("VR-D4-")]
-
-    def test_four_vr_d4_rules_exist(self, vr_d4_rules):
-        """4 条 VR-D4 规则存在"""
-        assert len(vr_d4_rules) == 4
-
-    def test_rule_ids_correct(self, vr_d4_rules):
-        """规则 ID 为 VR-D4-01~04"""
-        ids = sorted(r["rule_id"] for r in vr_d4_rules)
-        assert ids == ["VR-D4-01", "VR-D4-02", "VR-D4-03", "VR-D4-04"]
-
-    def test_all_rules_have_wp_code_d4(self, vr_d4_rules):
-        """所有 VR-D4 规则 wp_code = D4"""
-        for rule in vr_d4_rules:
-            assert rule["wp_code"] == "D4"
-
-    def test_blocking_rules_severity(self, vr_d4_rules):
-        """VR-D4-01 和 VR-D4-04 为 blocking"""
-        rule_map = {r["rule_id"]: r for r in vr_d4_rules}
-        assert rule_map["VR-D4-01"]["severity"] == "blocking"
-        assert rule_map["VR-D4-04"]["severity"] == "blocking"
-
-    def test_warning_rules_severity(self, vr_d4_rules):
-        """VR-D4-02 和 VR-D4-03 为 warning"""
-        rule_map = {r["rule_id"]: r for r in vr_d4_rules}
-        assert rule_map["VR-D4-02"]["severity"] == "warning"
-        assert rule_map["VR-D4-03"]["severity"] == "warning"
-
-    def test_rules_have_required_fields(self, vr_d4_rules):
-        """每条规则包含必要字段"""
-        required_fields = {"rule_id", "rule_type", "wp_code", "description",
-                           "formula", "tolerance", "severity", "sources", "message_template"}
-        for rule in vr_d4_rules:
-            assert required_fields.issubset(set(rule.keys())), (
-                f"Rule {rule['rule_id']} missing fields: {required_fields - set(rule.keys())}"
-            )
-
-    def test_rule_type_is_cross_reconciliation(self, vr_d4_rules):
-        """所有 VR-D4 规则 rule_type = cross_reconciliation"""
-        for rule in vr_d4_rules:
-            assert rule["rule_type"] == "cross_reconciliation"
-
-    def test_vr_d4_01_sources(self, vr_d4_rules):
-        """VR-D4-01 sources 包含 revenue_total, main_revenue, other_revenue"""
-        rule = next(r for r in vr_d4_rules if r["rule_id"] == "VR-D4-01")
-        assert "revenue_total" in rule["sources"]
-        assert "main_revenue" in rule["sources"]
-        assert "other_revenue" in rule["sources"]
-
-    def test_vr_d4_04_cross_wp_reference(self, vr_d4_rules):
-        """VR-D4-04 引用 D7 底稿"""
-        rule = next(r for r in vr_d4_rules if r["rule_id"] == "VR-D4-04")
-        assert rule["sources"]["d7_audited"]["wp"] == "D7"
-
-    def test_tolerance_values(self, vr_d4_rules):
-        """容差值正确: blocking=1.0, warning 按业务规则"""
-        rule_map = {r["rule_id"]: r for r in vr_d4_rules}
-        assert rule_map["VR-D4-01"]["tolerance"] == 1.0
-        assert rule_map["VR-D4-02"]["tolerance"] == 0.5
-        assert rule_map["VR-D4-03"]["tolerance"] == 0.05
-        assert rule_map["VR-D4-04"]["tolerance"] == 1.0
-
-
-# ---------------------------------------------------------------------------
-# Test formula evaluation logic (mock data: pass/fail scenarios)
-# ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-class TestD4ValidationLogic:
-    """Test D4 勾稽校验逻辑 — pass/fail scenarios."""
+class TestD4GateBranches:
+    async def test_no_wp_index_is_not_applicable(self):
+        """项目没有 D4 底稿 ⇒ not_applicable（结构性不可用，不冒充未执行）"""
+        gate = ConsistencyGate(_NoRowsDb())  # type: ignore[arg-type]
+        items = await gate.check_d4_revenue_hub_checks(uuid4(), 2025)
+        assert len(items) == 1
+        assert items[0].status == "not_applicable"
+        assert "本项目没有 D4 底稿" in items[0].reason
 
-    async def test_vr_d4_01_pass(self, db_session, project_id):
-        """VR-D4-01 通过: 营业收入合计 = 主营 + 其他 (差异 < 1.0)"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {
-            "revenue_total": "1000000.50",
-            "main_revenue": "800000.30",
-            "other_revenue": "200000.20",
-        }
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
+    async def test_no_responses_is_not_executed(self):
+        """D4 底稿存在但没有核对表响应 ⇒ not_executed（未编制）"""
+        # 第三次 execute 才是 checklist_responses 裸 SQL 查询（前两次：wp_index → working_paper）
+        gate = ConsistencyGate(_TrimmedThenEmptyDb(rows=[]))  # type: ignore[arg-type]
+        items = await gate.check_d4_revenue_hub_checks(uuid4(), 2025)
+        assert len(items) == 1
+        assert items[0].status == "not_executed"
+        assert "未编制" in items[0].reason
 
-        vr01 = next(c for c in checks if "营业收入合计" in c.check_name)
-        assert vr01.passed is True
-        assert vr01.severity == "blocking"
+    async def test_trimmed_wp_is_not_applicable(self):
+        """wp_index 有行但 working_paper 无未删行（已裁剪）⇒ not_applicable（结构性不可用）。
 
-    async def test_vr_d4_01_fail(self, db_session, project_id):
-        """VR-D4-01 失败: 差异 > 1.0"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {
-            "revenue_total": "1000000.00",
-            "main_revenue": "800000.00",
-            "other_revenue": "199998.00",  # diff = 2.0 > 1.0
-        }
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
+        两步替身：wp_index 命中（对象）→ working_paper 返回 scalar=None。
+        """
+        seen = {"calls": 0}
 
-        vr01 = next(c for c in checks if "营业收入合计" in c.check_name)
-        assert vr01.passed is False
-        assert vr01.severity == "blocking"
+        class _TrimmedOnly(_SavepointMixin):
+            async def execute(self, *_a, **_k):
+                seen["calls"] += 1
+                if seen["calls"] == 1:
+                    return _FakeResult(scalar=object())
+                return _FakeResult(scalar=None)
 
-    async def test_vr_d4_02_pass(self, db_session, project_id):
-        """VR-D4-02 通过: 增长率差异 < 0.5"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {"growth_rate": "0.15"}
-        d2_data = {"growth_rate": "0.20"}
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else d2_data if code == "D2" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
+        gate2 = ConsistencyGate(_TrimmedOnly())  # type: ignore[arg-type]
+        items = await gate2.check_d4_revenue_hub_checks(uuid4(), 2025)
+        assert len(items) == 1 and items[0].status == "not_applicable"
+        assert "已裁剪" in items[0].reason
 
-        vr02 = next(c for c in checks if "增长率" in c.check_name)
-        assert vr02.passed is True
-        assert vr02.severity == "warning"
-
-    async def test_vr_d4_02_fail(self, db_session, project_id):
-        """VR-D4-02 失败: 增长率差异 >= 0.5"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {"growth_rate": "0.10"}
-        d2_data = {"growth_rate": "0.80"}  # diff = 0.7 > 0.5
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else d2_data if code == "D2" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        vr02 = next(c for c in checks if "增长率" in c.check_name)
-        assert vr02.passed is False
-        assert vr02.severity == "warning"
-
-    async def test_vr_d4_03_pass(self, db_session, project_id):
-        """VR-D4-03 通过: 毛利率波动 < 5%"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {
-            "current_gross_margin": "0.35",
-            "prior_gross_margin": "0.33",  # diff = 0.02 < 0.05
-        }
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        vr03 = next(c for c in checks if "毛利率" in c.check_name)
-        assert vr03.passed is True
-        assert vr03.severity == "warning"
-
-    async def test_vr_d4_03_fail(self, db_session, project_id):
-        """VR-D4-03 失败: 毛利率波动 >= 5%"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {
-            "current_gross_margin": "0.40",
-            "prior_gross_margin": "0.30",  # diff = 0.10 > 0.05
-        }
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        vr03 = next(c for c in checks if "毛利率" in c.check_name)
-        assert vr03.passed is False
-        assert vr03.severity == "warning"
-
-    async def test_vr_d4_04_pass(self, db_session, project_id):
-        """VR-D4-04 通过: D4 合同负债 ≈ D7-1 审定数 (差异 < 1.0)"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {"contract_liability_ending": "500000.00"}
-        d7_data = {"audited_total": "500000.50"}
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else d7_data if code == "D7" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        vr04 = next(c for c in checks if "合同负债" in c.check_name)
-        assert vr04.passed is True
-        assert vr04.severity == "blocking"
-
-    async def test_vr_d4_04_fail(self, db_session, project_id):
-        """VR-D4-04 失败: D4 合同负债 ≠ D7-1 审定数 (差异 > 1.0)"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {"contract_liability_ending": "500000.00"}
-        d7_data = {"audited_total": "500005.00"}  # diff = 5.0 > 1.0
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else d7_data if code == "D7" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        vr04 = next(c for c in checks if "合同负债" in c.check_name)
-        assert vr04.passed is False
-        assert vr04.severity == "blocking"
-
-    async def test_missing_data_skips_gracefully(self, db_session, project_id):
-        """数据缺失时所有检查跳过（status=not_executed）"""
-        gate = ConsistencyGate(db_session)
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None):
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        assert len(checks) == 4
-        for c in checks:
-            assert c.status == "not_executed"
-
-    async def test_blocking_rules_prevent_signoff(self, db_session, project_id):
-        """VR-D4-01/04 blocking 失败时 overall=fail（阻断签字）"""
-        gate = ConsistencyGate(db_session)
-        d4_data = {
-            "revenue_total": "1000000.00",
-            "main_revenue": "800000.00",
-            "other_revenue": "199990.00",  # VR-D4-01 fail: diff=10
-            "contract_liability_ending": "500000.00",
-        }
-        d7_data = {"audited_total": "500100.00"}  # VR-D4-04 fail: diff=100
-        with patch.object(gate, "_get_wp_parsed_data", new_callable=AsyncMock) as mock_get:
-            mock_get.side_effect = lambda pid, code: (
-                d4_data if code == "D4" else d7_data if code == "D7" else None
-            )
-            checks = await gate.check_d4_revenue_reconciliation(project_id, 2025)
-
-        blocking_failures = [c for c in checks if not c.passed and c.severity == "blocking"]
-        assert len(blocking_failures) >= 1  # At least VR-D4-01 or VR-D4-04 failed
-
-    async def test_warning_rules_do_not_block(self, db_session, project_id):
-        """VR-D4-02/03 warning 失败不阻断签字"""
-        # Construct a result where only warnings fail
-        checks = [
-            CheckItem(status="passed", check_name="D4勾稽:营业收入合计=主营+其他", passed=True, severity="blocking"),
-            CheckItem(status="failed", check_name="D4勾稽:应收增长率vs收入增长率", passed=False, severity="warning"),
-            CheckItem(status="failed", check_name="D4勾稽:毛利率波动<5%", passed=False, severity="warning"),
-            CheckItem(status="passed", check_name="D4勾稽:合同负债vs D7-1审定数", passed=True, severity="blocking"),
-        ]
-        result = ConsistencyResult(overall="pass", checks=checks)
-        assert not result.has_blocking_failures
+    async def test_no_wp_index_does_not_block_signoff(self):
+        """not_applicable 不是失败：enforce 判据 ``would_block_when_enforced`` 为 False"""
+        gate = ConsistencyGate(_NoRowsDb())  # type: ignore[arg-type]
+        items = await gate.check_d4_revenue_hub_checks(uuid4(), 2025)
+        assert items[0].would_block_when_enforced is False
 
 
-# ---------------------------------------------------------------------------
-# Test _extract_decimal helper
-# ---------------------------------------------------------------------------
+class _SavepointMixin:
+    """``@_guarded`` 打开保存点用：begin_nested 返回 no-op 上下文。"""
 
-class TestExtractDecimal:
-    """Test ConsistencyGate._extract_decimal helper."""
+    @asynccontextmanager
+    async def _nested(self):
+        yield None
 
-    def test_valid_string(self):
-        assert ConsistencyGate._extract_decimal({"k": "123.45"}, "k") == Decimal("123.45")
+    def begin_nested(self):
+        return self._nested()
 
-    def test_valid_int(self):
-        assert ConsistencyGate._extract_decimal({"k": 100}, "k") == Decimal("100")
 
-    def test_none_data(self):
-        assert ConsistencyGate._extract_decimal(None, "k") is None
+class _NoRowsDb(_SavepointMixin):
+    """wp_index 查询恒空（项目没有任何 D4 底稿）。"""
 
-    def test_missing_key(self):
-        assert ConsistencyGate._extract_decimal({"a": "1"}, "k") is None
+    async def execute(self, *_a, **_k):
+        return _FakeResult(scalar=None)
 
-    def test_invalid_value(self):
-        assert ConsistencyGate._extract_decimal({"k": "not_a_number"}, "k") is None
+
+class _TrimmedThenEmptyDb(_SavepointMixin):
+    """wp_index 命中 → working_paper 命中 → 第三步 checklist_responses 返回 rows（rows=[] = 未编制）。
+
+    生产实现的判据顺序：wp_index 缺 = not_applicable；working_paper 缺 = not_applicable（已裁剪）；
+    checklist_responses 空 = not_executed（未编制）。
+    """
+
+    def __init__(self, rows):
+        self._rows = rows
+        self._calls = 0
+
+    async def execute(self, *_a, **_k):
+        self._calls += 1
+        if self._calls == 1:
+            return _FakeResult(scalar=object())
+        if self._calls == 2:
+            return _FakeResult(scalar=object())
+        return _FakeResult(rows=self._rows)

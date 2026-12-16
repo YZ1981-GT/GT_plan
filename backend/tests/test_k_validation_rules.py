@@ -498,7 +498,7 @@ class TestKCycleIntegration:
             gate, "check_e1_cfs_reconciliation", new_callable=AsyncMock,
             return_value=[],
         ), patch.object(
-            gate, "check_d4_revenue_reconciliation", new_callable=AsyncMock,
+            gate, "check_d4_revenue_hub_checks", new_callable=AsyncMock,
             return_value=[],
         ), patch.object(
             gate, "check_f5_f2_triangle_reconciliation", new_callable=AsyncMock,

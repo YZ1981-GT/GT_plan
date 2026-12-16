@@ -300,7 +300,7 @@ class DashboardAggregatorService:
         """Infer audit cycle code from check name.
 
         Examples:
-            "d4_revenue_reconciliation" → "D"
+            "d4_revenue_hub_checks" → "D"
             "f5_f2_triangle" → "F"
             "h_cycle_triangle" → "H"
             "tb_balance" → "GENERAL"
@@ -308,6 +308,9 @@ class DashboardAggregatorService:
         name_lower = check_name.lower()
         # spec d1-checks-consistency-gate：中文检查名（「D1 应收票据勾稽:…」）按编码前缀归 D 循环
         if name_lower.startswith("d1"):
+            return "D"
+        # spec d4-value-coverage-and-gate-closure 任务 3.3：中文检查名（「D4 营业收入勾稽:…」）同型
+        if name_lower.startswith("d4"):
             return "D"
         for cycle in CYCLES:
             if name_lower.startswith(cycle.lower()):

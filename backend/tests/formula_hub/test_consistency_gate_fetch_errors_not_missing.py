@@ -49,7 +49,8 @@ async def test_e1_cfs_fetch_error_reports_exception_not_missing():
 async def test_wp_parsed_data_fetch_error_reports_exception():
     db = _BoomDb()
     gate = ConsistencyGate(db)  # type: ignore[arg-type]
-    items = await gate.check_d4_revenue_reconciliation(uuid.uuid4(), 2025)
+    # spec d4-value-coverage-and-gate-closure 任务 3：D4 勾稽产出方已换公式中心（check_d4_revenue_hub_checks）
+    items = await gate.check_d4_revenue_hub_checks(uuid.uuid4(), 2025)
     assert isinstance(items, list)
     assert any("检查异常" in (i.reason or "") for i in items)
     assert not any("数据不完整" in (i.reason or "") for i in items)

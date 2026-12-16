@@ -598,6 +598,7 @@ from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 ——
     _aggregate_d2_migration,
     _aggregate_d2_pledge,
     _aggregate_d2_voucher_summary,
+    _aggregate_d4_adjustment_balance,
     _aggregate_d4_walkthrough,
     _aggregate_d6_ratio,
     _aggregate_d7_adjustment_balance,
@@ -651,7 +652,11 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
 
         out.extend(d3_records(wp_id, responses))
     elif wp_code == "D4":
+        out.extend(_aggregate_d4_adjustment_balance(wp_id, responses))
         out.extend(_aggregate_d4_walkthrough(wp_id, responses))
+        from app.services.formula_hub.d4_row_values import records as d4_row_records  # 伴生模块（行数门禁拆分），反向依赖本模块
+
+        out.extend(d4_row_records(wp_id, responses))
         for item in ("D4-17-rows", "D4-18-rows"):
             for row in _rows_of(responses, item):
                 row_id = _row_id(row)
@@ -688,7 +693,10 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
 
         items.extend(prune_items())
     elif wp_code == "D4":
-        items.extend(["D4-14-transactions", "D4-17-rows", "D4-18-rows"])
+        from app.services.formula_hub.d4_row_values import prune_items as d4_row_prune_items
+
+        items.extend(["D4-4-rows", "D4-14-transactions", "D4-17-rows", "D4-18-rows"])
+        items.extend(d4_row_prune_items())
     elif wp_code == "D6":
         items.extend(["D6-6-block1-rows", "D6-6-block2-rows"])
     elif wp_code == "D7":

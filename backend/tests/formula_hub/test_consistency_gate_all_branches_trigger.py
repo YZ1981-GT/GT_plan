@@ -171,9 +171,9 @@ def _expected_statuses(branch_id: str) -> set[str]:
     if kind == "exception":
         # 方法级（check.exception）由 @_guarded 产出 error；规则级（check.N.exception）由规则 try 产出 not_executed
         return {"error"} if branch_id.count(".") == 1 else {"not_executed"}
-    # spec d1-checks-consistency-gate：D1 nodata 分支按项目状态产 not_applicable（无底稿/已裁剪）
-    # 或 not_executed（未编制），两种都算合法出口
-    if branch_id == "d1_receivable_reconciliation.nodata":
+    # spec d1-checks-consistency-gate / d4-value-coverage-and-gate-closure 任务 3：D1 / D4 nodata 分支
+    # 按项目状态产 not_applicable（无底稿/已裁剪）或 not_executed（未编制），两种都算合法出口
+    if kind == "missing" and branch_id.endswith((".nodata",)):
         return {"not_applicable", "not_executed"}
     return _EXPECTED_STATUS.get(kind, {"not_executed"})
 
