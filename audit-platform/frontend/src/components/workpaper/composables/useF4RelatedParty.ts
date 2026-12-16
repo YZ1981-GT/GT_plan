@@ -193,7 +193,17 @@ export function buildF4RelatedAgingOptions(segments: readonly AgingSegment[]): s
   return segs.map(f4AgingLabel)
 }
 
-/** 从F4-2提取已标识的关联方明细，并按实际债权人名称归集（账龄段驱动）。 */
+/**
+ * 从F4-2提取已标识的关联方明细，并按实际债权人名称归集（账龄段驱动）。
+ *
+ * @formula 从 F4-2 归集已标识关联方（关联方类型不是「非关联方」）的期初未审、本期借贷、期末余额与期后付款
+ * @name 关联方明细（取数）
+ * @category 取数
+ * @sheet F4-6
+ * @id f4-6.related-party-candidates
+ * @order 10
+ * @source 按债权人归集，从 F4-2 同步（extractF4RelatedPartyCandidates）
+ */
 export function extractF4RelatedPartyCandidates(
   value: string | null | undefined,
   segments?: readonly AgingSegment[],
@@ -272,6 +282,31 @@ function isBlankRow(row: StoredRelatedPartyRow): boolean {
     && !row.postPaymentAmount && !row.indexNo && !row.remark && !row.sourceRowId
 }
 
+/**
+ * @formula 期初余额 + 本期贷方 − 本期借方
+ * @name 关联方期末余额
+ * @category 计算
+ * @sheet F4-6
+ * @id f4-6.closing-balance
+ * @order 20
+ * @source 逐行重算，与模板期末余额列同式（computeRow、calcCreditBalance）
+ *
+ * @formula 期末余额 ÷ 关联方期末余额合计 × 100%
+ * @name 关联方余额集中度
+ * @category 计算
+ * @sheet F4-6
+ * @id f4-6.concentration
+ * @order 30
+ * @source 超过 30% 时提示集中度较高（computeRow、calcConcentration）
+ *
+ * @formula 与 F4-2 期末余额不一致 / 期末余额为负 / 期后付款 > 期末余额 ⇒ 高风险
+ * @name 关联方高风险判定
+ * @category logic_check
+ * @sheet F4-6
+ * @id f4-6.high-risk
+ * @order 60
+ * @source 高风险行标红并计数（computeRow）
+ */
 export function computeRow(
   stored: StoredRelatedPartyRow,
   totalClosing: number,
@@ -422,6 +457,23 @@ export function useF4RelatedParty(options: UseF4RelatedPartyOptions) {
     return detailCandidates.value.filter((source) => !linked.has(source.sourceRowId)).length
   })
 
+  /**
+   * @formula Σ 期初余额 / 本期借方 / 本期贷方 / 期末余额 / 期后付款
+   * @name 关联方合计
+   * @category 计算
+   * @sheet F4-6
+   * @id f4-6.summary
+   * @order 40
+   * @source 页面底部合计栏（summary、calcSubtotal）
+   *
+   * @formula Σ(期末余额 − F4-2 期末余额)，差额不为 0 标红
+   * @name 与 F4-2 期末余额差异
+   * @category logic_check
+   * @sheet F4-6
+   * @id f4-6.detail-difference
+   * @order 50
+   * @source 联动行取 F4-2 同口径，差额应为 0（summary、computeRow）
+   */
   const summary = computed(() => ({
     count: filledCount.value,
     openingTotal: calcSubtotal(rows.value.map((row) => row.openingBalance)),

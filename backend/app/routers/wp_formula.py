@@ -472,8 +472,17 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
         # 自有计算在函证组件内，surface 只读条目让公式管理中心可见
         return out + _d0_confirmation_surfaced_rows(wp_code)
     from app.services.formula_hub.formula_instance import META_SUBJECTS, surfaced_for_wp
-    if base in META_SUBJECTS:  # 读元数据生成物的科目：开关开 = 底稿实例清单，关 = 元数据原样
-        return out + await surfaced_for_wp(db, wp, base)
+    if base in META_SUBJECTS:
+        # 读元数据生成物的科目：开关开 = 底稿实例清单，关 = 元数据原样。
+        # E1 / F2 另挂运行时动态条目（批 2 登记进 SUBJECTS 前就在的分支，不随元数据化停产）：
+        # E1 = TB 核对（BS-002 报表规则映射）+ 四表库叶子取数；F2 = 灰度开时 F2-1 显式取数条目。
+        out += await surfaced_for_wp(db, wp, base)
+        if base == "E1":
+            out.extend(await _e1_surfaced_rows(db, wp, _resolve_project_year))
+        if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
+            from app.services.f2_extraction.surface import build_f2_surfaced_formulas
+            out.extend(await build_f2_surfaced_formulas(db, wp))
+        return out
     if base == "E1":
         out.extend(await _e1_surfaced_rows(db, wp, _resolve_project_year))
     else:

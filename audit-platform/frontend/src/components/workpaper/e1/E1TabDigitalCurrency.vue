@@ -140,6 +140,15 @@ onBeforeUnmount(() => { if (saveTimer) { clearTimeout(saveTimer); persistToRespo
 
 // ─── Computed Total ──────────────────────────────────────────────────────────
 
+/**
+ * @formula Σ 各数字货币本位币折算
+ * @name 数字货币合计（期末未审）
+ * @category 计算
+ * @sheet E1-4
+ * @id e1-4.digital-total
+ * @order 30
+ * @source 各数字货币审定人民币合计写入跨表键，供 E1-1 其他货币资金与审定表取数（totalRow、sumField）
+ */
 const totalRow = computed(() => {
   const r = rows.value as unknown as Array<Record<string, unknown>>
   return {

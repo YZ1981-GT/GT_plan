@@ -143,7 +143,17 @@ function parseOverrides(value: string | null | undefined): CreditorReasonOverrid
     .filter((item) => item.rowId)
 }
 
-/** 采购成本口径：主营业务成本 + 期末存货 - 期初存货。 */
+/**
+ * 采购成本口径：主营业务成本 + 期末存货 - 期初存货。
+ *
+ * @formula 主营业务成本 + 期末存货 − 期初存货
+ * @name 采购成本
+ * @category 计算
+ * @sheet F4-4
+ * @id f4-4.purchases
+ * @order 10
+ * @source 采购成本口径（calcF4Purchases）
+ */
 export function calcF4Purchases(
   operatingCost: number,
   openingInventory: number,
@@ -152,7 +162,17 @@ export function calcF4Purchases(
   return operatingCost + closingInventory - openingInventory
 }
 
-/** 应付账款周转率 = 采购成本 / 平均应付账款；分母为0时返回null。 */
+/**
+ * 应付账款周转率 = 采购成本 / 平均应付账款；分母为0时返回null。
+ *
+ * @formula 采购成本 ÷ 平均应付账款
+ * @name 应付账款周转率
+ * @category 计算
+ * @sheet F4-4
+ * @id f4-4.payable-turnover
+ * @order 20
+ * @source 周转率，平均应付=(期初+期末)/2（calcF4PayableTurnover）
+ */
 export function calcF4PayableTurnover(
   operatingCost: number,
   openingInventory: number,
@@ -165,11 +185,37 @@ export function calcF4PayableTurnover(
   return calcF4Purchases(operatingCost, openingInventory, closingInventory) / averagePayable
 }
 
+/**
+ * @formula 365 ÷ 应付账款周转率
+ * @name 平均支付天数
+ * @category 计算
+ * @sheet F4-4
+ * @id f4-4.payment-days
+ * @order 30
+ * @source 支付天数（calcF4PaymentDays）
+ */
 export function calcF4PaymentDays(turnover: number | null): number | null {
   if (turnover == null || Math.abs(turnover) < TOLERANCE) return null
   return 365 / turnover
 }
 
+/**
+ * @formula 从 F4-2 按债权人归集期末审定数并降序取前十
+ * @name 前十名期末余额（取数）
+ * @category 取数
+ * @sheet F4-4
+ * @id f4-4.top-creditors
+ * @order 50
+ * @source 前十大供应商带入（extractF4TopCreditors）
+ *
+ * @formula 本期余额 − 上期余额
+ * @name 前十名变动金额
+ * @category 计算
+ * @sheet F4-4
+ * @id f4-4.top-change-amount
+ * @order 55
+ * @source 前十名逐户变动金额（extractF4TopCreditors、calcChangeAmount）
+ */
 export function extractF4TopCreditors(
   value: string | null | undefined,
   limit = 10,
@@ -284,6 +330,15 @@ export function useF4SubstantiveAnalysis(options: UseF4SubstantiveAnalysisOption
     }
   })
 
+  /**
+   * @formula 企业周转率 − 同行业平均周转率
+   * @name 与同行业差异
+   * @category logic_check
+   * @sheet F4-4
+   * @id f4-4.industry-difference
+   * @order 40
+   * @source 与同行业对比分析
+   */
   const turnoverRows = computed<F4TurnoverRow[]>(() => {
     const input = turnoverStored.value.inputs
     const currentTurnover = calcF4PayableTurnover(
@@ -351,6 +406,15 @@ export function useF4SubstantiveAnalysis(options: UseF4SubstantiveAnalysisOption
     ]
   })
 
+  /**
+   * @formula (本期 − 上期) ÷ 上期
+   * @name 前十名变动率
+   * @category logic_check
+   * @sheet F4-4
+   * @id f4-4.top-change-rate
+   * @order 60
+   * @source |变动率|>20% 标记重大变动（isHighChange）
+   */
   const topCreditors = computed<F4TopCreditorRow[]>(() => {
     const overrides = new Map(creditorOverrides.value.map((item) => [item.rowId, item.reason]))
     return extractF4TopCreditors(readRowJson(allResponses.value.get(DETAIL_KEY)), 10, segments.value).map((row) => {
@@ -363,6 +427,15 @@ export function useF4SubstantiveAnalysis(options: UseF4SubstantiveAnalysisOption
     })
   })
 
+  /**
+   * @formula Σ 前十名期末 / 上年末余额；变动 = 期末 − 上年末；比例 = 变动 ÷ 上年末 × 100%
+   * @name 前十名小计
+   * @category 计算
+   * @sheet F4-4
+   * @id f4-4.top-creditors-subtotal
+   * @order 70
+   * @source 前十名小计及其变动（creditorSubtotal、calcChangeRate）
+   */
   const creditorSubtotal = computed(() => {
     const currentBalance = calcSubtotal(topCreditors.value.map((row) => row.currentBalance))
     const priorBalance = calcSubtotal(topCreditors.value.map((row) => row.priorBalance))

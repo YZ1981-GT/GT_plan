@@ -372,7 +372,17 @@ function computeF57AmountSet(stored: Record<string, StoredAmount>, field: 'unadj
   return { dm, pc, fg, cogs }
 }
 
-/** F5-7 成本倒轧表各行（纯函数，不碰 store）：录入行 审定 = 未审 + 调整；公式行按倒轧链。 */
+/**
+ * F5-7 成本倒轧表各行（纯函数，不碰 store）：录入行 审定 = 未审 + 调整；公式行按倒轧链。
+ *
+ * @formula 未审数 + 调整（重分类），重分类按 0 处理
+ * @name 录入行审定数
+ * @category 计算
+ * @sheet F5-7
+ * @id f5-7.input-row-audited
+ * @order 45
+ * @source 倒轧表录入行审定列（computeF57RowViews、calcAdjustedAmount）
+ */
 export function computeF57RowViews(stored: Record<string, StoredAmount>): F57RowView[] {
   const u = computeF57AmountSet(stored, 'unadjusted')
   const a = computeF57AmountSet(stored, 'aje')
@@ -491,6 +501,15 @@ export function useF5CostRollforward(options: UseF5CostRollforwardOptions) {
     }
   })
 
+  /**
+   * @formula |审定主营业务成本 − 倒轧审定主营业务成本| > 重要性水平（重要性未配置时 > 0.01）
+   * @name 倒轧结果 ↔ 审定主营业务成本核对
+   * @category logic_check
+   * @sheet F5-7
+   * @id f5-7.materiality-check
+   * @order 55
+   * @source 差异超重要性水平标红（varianceExceedsMateriality）
+   */
   const varianceExceedsMateriality = computed(() => {
     const m = materialityRef.value
     const v = Math.abs(data.value.rollforwardVariance)

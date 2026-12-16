@@ -15,17 +15,56 @@ export function parseNum(val: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Property 1: 审定 = 未审 + AJE + RJE（损益类发生额） */
+/**
+ * Property 1: 审定 = 未审 + AJE + RJE（损益类发生额）
+ *
+ * @formula 未审数 + 账项调整 + 重分类调整
+ * @name 审定数
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.adjusted-amount
+ * @order 10
+ * @source 损益类发生额审定（calcAdjustedAmount）
+ * @owner useF5Adjudication
+ */
 export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
 }
 
-/** 变动额 = 本期 - 上期 */
+/**
+ * 变动额 = 本期 - 上期
+ *
+ * @formula 本期审定 − 上期审定
+ * @name 变动额
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.change-amount
+ * @order 20
+ * @source 本期较上期变动额（calcChangeAmount）
+ *
+ * @formula 本期 − 上期（数量/单价/总成本）
+ * @name 变动额
+ * @category 计算
+ * @sheet F5-5
+ * @id f5-5.change-amount
+ * @order 20
+ * @source 本期较上期变动额（calcChangeAmount）
+ */
 export function calcChangeAmount(current: number, prior: number): number {
   return current - prior
 }
 
-/** Property 7: 变动率 = (本期-上期)/上期 × 100，上期=0→'N/A' */
+/**
+ * Property 7: 变动率 = (本期-上期)/上期 × 100，上期=0→'N/A'
+ *
+ * @formula (本期审定 − 上期审定) ÷ 上期审定
+ * @name 变动率
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.change-rate
+ * @order 30
+ * @source 变动率；|变动率|>30% 须说明主要原因（calcChangeRate）
+ */
 export function calcChangeRate(current: number, prior: number): number | 'N/A' {
   if (prior === 0) return 'N/A'
   return ((current - prior) / prior) * 100
@@ -85,7 +124,17 @@ export function calcCOGS(
   return finishedCost + fgOpening + fgOtherIncrease - fgClosing - selfUse - internalUse - other
 }
 
-/** F5-7 源表：直接材料成本 ⑹ = ⑴+⑵+⑶−⑷−⑸ */
+/**
+ * F5-7 源表：直接材料成本 ⑹ = ⑴+⑵+⑶−⑷−⑸
+ *
+ * @formula 期初原材料 + 本期购入 + 其他增加 − 期末原材料 − 其他发出
+ * @name 直接材料成本
+ * @category 计算
+ * @sheet F5-7
+ * @id f5-7.f57-direct-material
+ * @order 10
+ * @source 直接材料倒轧 ⑹=⑴+⑵+⑶−⑷−⑸（calcF57DirectMaterial）
+ */
 export function calcF57DirectMaterial(
   opening: number,
   purchaseNet: number,
@@ -96,7 +145,17 @@ export function calcF57DirectMaterial(
   return opening + purchaseNet + otherIncrease - closing - otherIssue
 }
 
-/** F5-7 源表：产品生产成本 ⑽ = ⑹+⑺+⑻+⑼（不含「其中：材料费用」明细行） */
+/**
+ * F5-7 源表：产品生产成本 ⑽ = ⑹+⑺+⑻+⑼（不含「其中：材料费用」明细行）
+ *
+ * @formula 直接材料 + 直接人工 + 制造费用 + 专用工模具
+ * @name 产品生产成本
+ * @category 计算
+ * @sheet F5-7
+ * @id f5-7.f57-production-cost
+ * @order 20
+ * @source 产品生产成本 ⑽=⑹+⑺+⑻+⑼（calcF57ProductionCost）
+ */
 export function calcF57ProductionCost(
   directMaterial: number,
   directLabor: number,
@@ -106,7 +165,17 @@ export function calcF57ProductionCost(
   return directMaterial + directLabor + overhead + specialTooling
 }
 
-/** F5-7 源表：产成品成本 ⒀ = ⑽+⑾−⑿ */
+/**
+ * F5-7 源表：产成品成本 ⒀ = ⑽+⑾−⑿
+ *
+ * @formula 本期生产成本 + 期初在产品 − 期末在产品
+ * @name 产成品成本
+ * @category 计算
+ * @sheet F5-7
+ * @id f5-7.f57-finished-goods-cost
+ * @order 30
+ * @source 产成品成本 ⒀=⑽+⑾−⑿（calcF57FinishedGoodsCost）
+ */
 export function calcF57FinishedGoodsCost(
   productionCost: number,
   openingWIP: number,
@@ -115,7 +184,17 @@ export function calcF57FinishedGoodsCost(
   return productionCost + openingWIP - closingWIP
 }
 
-/** F5-7 源表：主营业务成本 ⒇ = ⒀+⒁+⒂−⒃−⒄−⒅−⒆ */
+/**
+ * F5-7 源表：主营业务成本 ⒇ = ⒀+⒁+⒂−⒃−⒄−⒅−⒆
+ *
+ * @formula 产成品成本 + 期初产成品 + 其他增加 − 期末产成品 − 自用 − 内部领用 − 其他发出
+ * @name 主营业务成本
+ * @category 计算
+ * @sheet F5-7
+ * @id f5-7.f57-main-business-cogs
+ * @order 40
+ * @source 主营业务成本 ⒇=⒀+⒁+⒂−⒃−⒄−⒅−⒆（calcF57MainBusinessCOGS）
+ */
 export function calcF57MainBusinessCOGS(
   finishedCost: number,
   openingFG: number,
@@ -158,7 +237,17 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 
 // --- 辅助函数 ---
 
-/** 小计求和（用于月度合计/品种小计等） */
+/**
+ * 小计求和（用于月度合计/品种小计等）
+ *
+ * @formula 主营业务成本小计 + 其他业务成本小计
+ * @name 合计
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.subtotal
+ * @order 40
+ * @source 审定表合计（calcSubtotal）
+ */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + v, 0)
 }

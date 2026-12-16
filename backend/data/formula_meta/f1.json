@@ -1,0 +1,857 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "f1-1.audited-amount",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各分类行审定数（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-1.change-amount",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 20,
+      "name": "变动额",
+      "formula": "期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "本期较期初变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-1.change-rate",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "期初=0 且期末=0 → 0；期初=0 且期末>0 → 1；期初=0 且期末<0 → N/A；其他 → (期末审定 − 期初审定) ÷ 期初审定",
+      "category": "计算",
+      "source": "模板 F1-1 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Adjudication.ts"
+    },
+    {
+      "id": "f1-1.subtotal",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各分类行审定数（性质小计 / 账龄小计）",
+      "category": "计算",
+      "source": "性质/账龄区块合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-1.nature-aggregation",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 50,
+      "name": "按性质分类（取数）",
+      "formula": "取自 F1-2 明细按款项性质聚合 endAudited/priorAudited",
+      "category": "取数",
+      "source": "按款项性质自动带入，等同模板按性质条件求和（natureAggregation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureAggregation",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-1.aging-aggregation",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 60,
+      "name": "按账龄分类（取数）",
+      "formula": "取自 F1-2 明细按审定账龄段聚合",
+      "category": "取数",
+      "source": "按账龄段自动带入（动态段）（agingAggregation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingAggregation",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-1.cross-validation",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 80,
+      "name": "性质合计 ↔ 账龄合计核对",
+      "formula": "按性质分类合计 − 按账龄分类合计",
+      "category": "logic_check",
+      "source": "两口径审定合计应相等，差异≠0 提示（crossValidationWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidationWarning",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Adjudication.ts"
+    },
+    {
+      "id": "f1-1.trial-balance-diff",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 90,
+      "name": "审定合计 ↔ 试算平衡表数",
+      "formula": "账龄分类审定合计 − 试算平衡表数（1123）",
+      "category": "logic_check",
+      "source": "审定合计与 TB 核对，差异须查明（trialBalanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Adjudication.ts"
+    },
+    {
+      "id": "f1-1.adjustment-reconcile",
+      "sheets": [
+        "F1-1"
+      ],
+      "order": 100,
+      "name": "F1-1 审定调整 ↔ F1-3 调整分录",
+      "formula": "F1-1 审定 AJE/RJE 合计 ↔ F1-3 调整分录汇总",
+      "category": "logic_check",
+      "source": "审定表调整与调整分录一致性核对（adjustmentReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useF1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Adjudication.ts"
+    },
+    {
+      "id": "f1-2.prior-audited",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 10,
+      "name": "期初审定余额",
+      "formula": "期初未审 + 账项调整 + 重分类调整",
+      "category": "计算",
+      "source": "F1-2 H列 = E + F + G（calcPriorAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPriorAudited",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-2.end-balance",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初未审 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目期末余额 O列 = E + M − N，起算基数是期初未审（模板 E 列），不是期初审定 H（裁决 F1-H3）（calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndBalance",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-2.end-unadjusted",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 30,
+      "name": "期末未审余额",
+      "formula": "期末余额 + 被审计单位重分类调整",
+      "category": "计算",
+      "source": "F1-2 Q列 = O + P（calcEndUnadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndUnadjusted",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-2.end-audited",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 40,
+      "name": "期末审定数",
+      "formula": "期末未审 + 期末账项调整 + 期末重分类调整",
+      "category": "计算",
+      "source": "F1-2 X列 = Q + V + W（calcEndAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAudited",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-2.aging-check",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 50,
+      "name": "账龄合计核对",
+      "formula": "账龄各段之和 = 对应余额",
+      "category": "logic_check",
+      "source": "审定账龄各段合计与余额核对，容差 0.01（checkAgingBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkAgingBalance",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-2.tb-check",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 60,
+      "name": "明细合计与试算平衡表核对",
+      "formula": "明细合计期末审定 − 试算平衡表数(1123)",
+      "category": "logic_check",
+      "source": "明细表核对行，期末审定合计减试算平衡表数，试算平衡表数未录入时取后端试算数（verificationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "verificationRow",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Detail.ts"
+    },
+    {
+      "id": "f1-2.aging-pct",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 70,
+      "name": "账龄占比",
+      "formula": "各账龄段金额 ÷ 对应余额合计 × 100%（期初审定 / 期末未审 / 期末审定三组）",
+      "category": "计算",
+      "source": "明细表账龄占比行（agingPctRow、calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingPctRow",
+      "owner": "useF1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Detail.ts"
+    },
+    {
+      "id": "f1-2.post-period-linkage",
+      "sheets": [
+        "F1-2"
+      ],
+      "order": 80,
+      "name": "期后结转与期后回款衔接提示",
+      "formula": "F1-7 期后结转按客户贷方金额 > 0 且本表该客户期后回款为空 → 提示",
+      "category": "logic_check",
+      "source": "F1-7 期后结转有金额、本表期后回款列为空的客户逐个列出（postPeriodLinkageWarning、postPeriodSettlementSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "postPeriodLinkageWarning",
+      "owner": "F1TabDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/f1/F1TabDetail.vue"
+    },
+    {
+      "id": "f1-3.balanced",
+      "sheets": [
+        "F1-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方调整金额 = Σ 贷方调整金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡校验（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useF1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Adjustment.ts"
+    },
+    {
+      "id": "f1-3.adjustment-totals",
+      "sheets": [
+        "F1-3"
+      ],
+      "order": 20,
+      "name": "按类别归集",
+      "formula": "账项调整 → AJE、重分类调整 → RJE（取借方金额）",
+      "category": "取数",
+      "source": "调整分录按类别归集，供 F1-1 审定表核对审定调整（adjustmentTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentTotals",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-4.balance-total",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 10,
+      "name": "预付款项余额合计",
+      "formula": "Σ 各性质余额（存货/费用/工程/其他）",
+      "category": "计算",
+      "source": "余额分析各性质汇总（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceRows",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.period-change",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "本期 − 上期；变动额 ÷ 上期",
+      "category": "计算",
+      "source": "余额/借方/贷方本期较上期变动（withPeriodMetrics）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "withPeriodMetrics",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.inventory-ratio",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 30,
+      "name": "存货相关预付占存货比重",
+      "formula": "与存货有关预付款项余额 ÷ 存货余额 × 100%",
+      "category": "计算",
+      "source": "余额结构比率（calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceRows",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.purchase-ratio",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 40,
+      "name": "存货相关预付借方占采购比重",
+      "formula": "与存货有关预付借方发生额 ÷ 存货采购金额 × 100%",
+      "category": "计算",
+      "source": "借方发生额结构比率（calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitRows",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.supplier-end-balance",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 50,
+      "name": "大额供应商期末余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "大额供应商期末余额（借方资产）（recalcSupplierRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcSupplierRow",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.supplier-book-value",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 60,
+      "name": "大额供应商账面价值",
+      "formula": "期末余额 − 坏账",
+      "category": "计算",
+      "source": "供应商账面价值（recalcSupplierRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcSupplierRow",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.top5",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 70,
+      "name": "前五大供应商集中度",
+      "formula": "前五大合计 ÷ 全部合计 > 50% 提示",
+      "category": "logic_check",
+      "source": "供应商集中度风险提示（computeTop5）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeTop5",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.prepaid-vs-payable",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 80,
+      "name": "预付/应付并存核对",
+      "formula": "预付期末余额 vs 应付账款期末余额（对照 F4）",
+      "category": "logic_check",
+      "source": "同一供应商预付+应付并存、是否抵销列报提示（buildCrossCycleHints）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildCrossCycleHints",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.debit-total",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 90,
+      "name": "预付账款借方发生额合计",
+      "formula": "Σ 各性质借方发生额（存货 / 费用 / 工程 / 其他）",
+      "category": "计算",
+      "source": "借方发生额分析合计行（debitRows、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitRows",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.credit-total",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 100,
+      "name": "预付账款贷方发生额合计",
+      "formula": "Σ 各转销路径金额（转存货 / 转费用 / 转工程 / 收回 / 其他）",
+      "category": "计算",
+      "source": "贷方发生额分析合计行（creditRows、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditRows",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.prepaid-turnover-days",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 110,
+      "name": "预付周转天数提示",
+      "formula": "(|期末预付余额| + |期初预付余额|) ÷ 2 ÷ 存货采购金额 × 365 > 180 天 → 提示",
+      "category": "logic_check",
+      "source": "填了存货采购金额才计算，超过 180 天提示对照 F1-5 长期挂账（buildCrossCycleHints）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildCrossCycleHints",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.purchase-ratio-high",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 120,
+      "name": "存货相关预付借方占采购偏高提示",
+      "formula": "与存货有关预付借方发生额 ÷ 存货采购金额 × 100% > 80% → 提示",
+      "category": "logic_check",
+      "source": "超过 80% 提示关注预付是否超合同比例或跨期（buildCrossCycleHints、calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildCrossCycleHints",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-4.prepaid-over-inventory",
+      "sheets": [
+        "F1-4"
+      ],
+      "order": 130,
+      "name": "预付余额超存货余额一半提示",
+      "formula": "预付期末余额 > 存货期末余额 × 50% → 提示",
+      "category": "logic_check",
+      "source": "存货余额已录入时比较，超过一半提示在说明中解释业务模式（buildCrossCycleHints）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildCrossCycleHints",
+      "owner": "useF1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1Analysis.ts"
+    },
+    {
+      "id": "f1-5.long-term-rows",
+      "sheets": [
+        "F1-5"
+      ],
+      "order": 10,
+      "name": "长期挂账筛选（取数）",
+      "formula": "从 F1-2 筛选审定账龄 >1年段合计 > 0 的行",
+      "category": "取数",
+      "source": "长期预付款项带入（longTermRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "longTermRows",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-5.audited-balance",
+      "sheets": [
+        "F1-5"
+      ],
+      "order": 20,
+      "name": "审定余额",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "长期挂账检查表审定余额，逐行现算（calcAuditedBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedBalance",
+      "owner": "useF1LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1LongTerm.ts"
+    },
+    {
+      "id": "f1-5.suggested-adjustments",
+      "sheets": [
+        "F1-5"
+      ],
+      "order": 30,
+      "name": "拟调整分录",
+      "formula": "坏账准备 > 0 → 减值调整（金额 = 坏账准备）；转其他应收 = 是且期末余额 > 0 → 重分类调整（金额 = 审定余额，为 0 时取期末余额）",
+      "category": "计算",
+      "source": "按长期挂账行生成拟调整，推送到 F1-3 时按调整事项说明去重（buildSuggestedAdjustmentRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildSuggestedAdjustmentRows",
+      "owner": "useF1LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1LongTerm.ts"
+    },
+    {
+      "id": "f1-6.related-party-end-balance",
+      "sheets": [
+        "F1-6"
+      ],
+      "order": 10,
+      "name": "关联方期末余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "关联方预付期末余额（借方资产）（calcRelatedPartyEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRelatedPartyEndBalance",
+      "owner": "useF1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-6.related-party-rows",
+      "sheets": [
+        "F1-6"
+      ],
+      "order": 20,
+      "name": "关联方筛选（取数）",
+      "formula": "从 F1-2 筛选 relationType 非「非关联方」且非空的行",
+      "category": "取数",
+      "source": "关联方明细带入（relatedPartyRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "relatedPartyRows",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-6.book-value",
+      "sheets": [
+        "F1-6"
+      ],
+      "order": 30,
+      "name": "关联方账面价值",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "关联方行账面价值，逐行现算（recalcRelatedPartyRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRelatedPartyRow",
+      "owner": "useF1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1RelatedParty.ts"
+    },
+    {
+      "id": "f1-7.anomaly-rate",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 10,
+      "name": "异常率",
+      "formula": "异常笔数 ÷ 已检查笔数 × 100%",
+      "category": "计算",
+      "source": "综合检查异常率，已检查=0 时返 0（calcAnomalyRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAnomalyRate",
+      "owner": "useF1ComprehensiveCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1FormulaEngine.ts"
+    },
+    {
+      "id": "f1-7.post-period-settlement",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 20,
+      "name": "期后结转（取数）",
+      "formula": "按供应商/客户聚合期后结转贷方金额",
+      "category": "取数",
+      "source": "期后结转按客户聚合，供 F1-2 交叉验证（postPeriodSettlementSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "postPeriodSettlementSync",
+      "owner": "useF1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1CrossSheet.ts"
+    },
+    {
+      "id": "f1-7.coverage-ratio",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 30,
+      "name": "检查比例",
+      "formula": "已核实金额 ÷ 账面金额 × 100%（本期借方 / 本期贷方 / 期后贷方，账面金额为 0 不计算）",
+      "category": "计算",
+      "source": "检查比例表逐方向计算，保留两位小数（coverageRows、calcCoverageRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCoverageRatio",
+      "owner": "useF1ComprehensiveCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1ComprehensiveCheck.ts"
+    },
+    {
+      "id": "f1-7.low-coverage",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 40,
+      "name": "检查比例偏低提示",
+      "formula": "检查比例 < 30% 且账面金额 > 0 → 提示",
+      "category": "logic_check",
+      "source": "提示扩大样本量或在审计说明中解释（lowCoverageWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "lowCoverageWarning",
+      "owner": "F1TabComprehensiveCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/f1/F1TabComprehensiveCheck.vue"
+    },
+    {
+      "id": "f1-7.post-period-cross-check",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 50,
+      "name": "期后结转合计核对",
+      "formula": "|F1-2 期后回款合计 − F1-7 期后贷方合计| ≥ 0.01 → 提示",
+      "category": "logic_check",
+      "source": "两表期后结转合计核对，差额显示绝对值（postPeriodCrossValidation、postPeriodSettlementSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "postPeriodCrossValidation",
+      "owner": "F1TabComprehensiveCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/f1/F1TabComprehensiveCheck.vue"
+    },
+    {
+      "id": "f1-7.evidence-amount-match",
+      "sheets": [
+        "F1-7"
+      ],
+      "order": 60,
+      "name": "单据金额勾稽",
+      "formula": "银行回单金额 > 0 且 |银行回单金额 − 借方金额| > 0.01，或发票金额 > 0 且 |发票金额 − 贷方金额| > 0.01 → 勾稽不符",
+      "category": "logic_check",
+      "source": "逐笔单据核对：借方核银行回单，贷方与期后核发票（evaluateF1DebitEvidence、evaluateF1CreditEvidence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "evaluateF1DebitEvidence",
+      "owner": "useF1ComprehensiveCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1ComprehensiveCheck.ts"
+    },
+    {
+      "id": "note.aging-rows",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注（上市 / 国企）· ①账龄表各段余额",
+      "formula": "各账龄段期末 / 上年年末余额 = F1-2 明细期末 / 期初审定账龄按段合计（随项目账龄段）",
+      "category": "取数",
+      "source": "按项目账龄段从 F1-2 明细聚合带入（buildAgingDisclosureRows、agingAggregation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildAgingDisclosureRows",
+      "owner": "useF1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureListed.ts"
+    },
+    {
+      "id": "note.aging-subtotal-pct",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "附注（上市 / 国企）· ①账龄表小计与比例",
+      "formula": "小计 = Σ 各账龄段余额；比例 = 该段余额 ÷ 小计 × 100%",
+      "category": "计算",
+      "source": "账龄表小计行与各段比例（agingRows、agingTotal、calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingRows",
+      "owner": "useF1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureListed.ts"
+    },
+    {
+      "id": "note.listed-aging-net",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "附注（上市）· ①账龄表合计",
+      "formula": "合计 = 小计 − 减值准备（减值准备手工录入，未录入时取四表库坏账准备-预付账款）",
+      "category": "计算",
+      "source": "账龄表合计行（agingNet、impairmentPrefill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingNet",
+      "owner": "useF1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureListed.ts"
+    },
+    {
+      "id": "note.listed-over1",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 40,
+      "name": "附注（上市）· ②账龄超过 1 年的重要预付款项",
+      "formula": "行 = F1-2 明细超 1 年行（期末审定余额）与手工行；比例 = 期末余额 ÷ ①小计期末 × 100%",
+      "category": "计算",
+      "source": "超 1 年行由 F1-2 明细筛出，减值准备按债务人补录（over1YearRows、longTermRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "over1YearRows",
+      "owner": "useF1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureListed.ts"
+    },
+    {
+      "id": "note.top5",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 50,
+      "name": "附注（上市 / 国企）· ③前五名",
+      "formula": "按 F1-2 期末审定余额取前五名；占比 = 该行余额 ÷ ①小计期末 × 100%（小计为 0 时取明细合计）",
+      "category": "计算",
+      "source": "前五名取自 F1-2 明细排序（top5Rows、computeTop5）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "top5Rows",
+      "owner": "useF1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureListed.ts"
+    },
+    {
+      "id": "note.internal-checks",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 60,
+      "name": "附注（上市 / 国企）· 披露表内部勾稽",
+      "formula": "报表预付款项期末 − ①合计行期末；①各段之和 − 小计；①合计 − (小计 − 减值准备)；②明细之和 − ②合计；③明细之和 − ③合计（差额超过 0.01 为异常）；②合计 ≤ ①1 年以上各段之和；③合计 ≤ ①小计",
+      "category": "logic_check",
+      "source": "按校验预设 F7-1~F7-14 逐条勾稽，缺数据记跳过（buildF1ConsistencyChecks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF1ConsistencyChecks",
+      "owner": "f1DisclosureConsistency",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/f1DisclosureConsistency.ts"
+    },
+    {
+      "id": "note.soe-aging-net",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "附注（国企）· ①账龄表合计",
+      "formula": "合计 = 小计 − 减值准备（减值准备 = 各账龄段坏账准备之和）",
+      "category": "计算",
+      "source": "账龄表合计行，坏账准备按账龄段录入（agingNet、agingTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingNet",
+      "owner": "useF1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.soe-over1",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "附注（国企）· ②账龄超过 1 年的大额预付款项",
+      "formula": "期末余额 = F1-5 审定余额（期末余额 − 坏账准备）；F1-5 无有效行时取 F1-2 明细超 1 年行期末审定",
+      "category": "计算",
+      "source": "按 F1-5 长期挂账检查表逐行带入，债权单位缺省取被审计单位名称（buildSoeOver1Rows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildSoeOver1Rows",
+      "owner": "useF1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1DisclosureSoe.ts"
+    },
+    {
+      "id": "f1-conf.coverage",
+      "sheets": [
+        "F1-CONF"
+      ],
+      "order": 10,
+      "name": "函证覆盖率",
+      "formula": "已发函对象期末审定合计 ÷ 拟发函对象期末审定合计 × 100%（合计为 0 不计算）",
+      "category": "计算",
+      "source": "拟发函清单取 F1-2 期末审定大于 0 的对象，按已发函标记（是 / Y）汇总（computeConfirmationCoverage、parseConfirmationCandidates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeConfirmationCoverage",
+      "owner": "useF1ConfirmationProcedure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF1ConfirmationProcedure.ts"
+    }
+  ]
+}

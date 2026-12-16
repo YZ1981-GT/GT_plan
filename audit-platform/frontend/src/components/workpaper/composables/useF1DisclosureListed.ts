@@ -110,6 +110,14 @@ function disclosureAgingLabel(seg: AgingSegment): string {
 
 /**
  * 按项目账龄枚举段生成附注账龄行（3年段/5年段/自定义，不再强制折四档）
+ *
+ * @formula 各账龄段期末 / 上年年末余额 = F1-2 明细期末 / 期初审定账龄按段合计（随项目账龄段）
+ * @name 附注（上市 / 国企）· ①账龄表各段余额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.aging-rows
+ * @order 10
+ * @source 按项目账龄段从 F1-2 明细聚合带入（buildAgingDisclosureRows、agingAggregation）
  */
 export function buildAgingDisclosureRows(
   agingAgg: Record<string, number> | null | undefined,
@@ -177,6 +185,15 @@ export function useF1DisclosureListed(options: UseF1DisclosureListedOptions) {
     { immediate: true },
   )
 
+  /**
+   * @formula 小计 = Σ 各账龄段余额；比例 = 该段余额 ÷ 小计 × 100%
+   * @name 附注（上市 / 国企）· ①账龄表小计与比例
+   * @category 计算
+   * @sheet 附注上市、附注国企
+   * @id note.aging-subtotal-pct
+   * @order 20
+   * @source 账龄表小计行与各段比例（agingRows、agingTotal、calcPercentage）
+   */
   const agingRows: ComputedRef<F1AgingDisclosureRow[]> = computed(() => {
     const agg = crossSheet.agingAggregation?.value ?? {}
     const segs = crossSheet.agingSegments?.value?.length
@@ -218,7 +235,17 @@ export function useF1DisclosureListed(options: UseF1DisclosureListedOptions) {
     priorAmount: impairmentPrior.value,
   }))
 
-  /** 「合计」行 = 小计 − 减：减值准备（期末/上年年末各独立） */
+  /**
+   * 「合计」行 = 小计 − 减：减值准备（期末/上年年末各独立）
+   *
+   * @formula 合计 = 小计 − 减值准备（减值准备手工录入，未录入时取四表库坏账准备-预付账款）
+   * @name 附注（上市）· ①账龄表合计
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.listed-aging-net
+   * @order 30
+   * @source 账龄表合计行（agingNet、impairmentPrefill）
+   */
   const agingNet = computed(() => ({
     rowId: '__net__',
     label: '合计',
@@ -261,6 +288,15 @@ export function useF1DisclosureListed(options: UseF1DisclosureListedOptions) {
     { immediate: true },
   )
 
+  /**
+   * @formula 行 = F1-2 明细超 1 年行（期末审定余额）与手工行；比例 = 期末余额 ÷ ①小计期末 × 100%
+   * @name 附注（上市）· ②账龄超过 1 年的重要预付款项
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.listed-over1
+   * @order 40
+   * @source 超 1 年行由 F1-2 明细筛出，减值准备按债务人补录（over1YearRows、longTermRows）
+   */
   const over1YearRows: ComputedRef<F1Over1YearRow[]> = computed(() => {
     const total = agingTotal.value.endAmount
     const ltRows = crossSheet.longTermRows?.value ?? []
@@ -303,6 +339,15 @@ export function useF1DisclosureListed(options: UseF1DisclosureListedOptions) {
     { immediate: true },
   )
 
+  /**
+   * @formula 按 F1-2 期末审定余额取前五名；占比 = 该行余额 ÷ ①小计期末 × 100%（小计为 0 时取明细合计）
+   * @name 附注（上市 / 国企）· ③前五名
+   * @category 计算
+   * @sheet 附注上市、附注国企
+   * @id note.top5
+   * @order 50
+   * @source 前五名取自 F1-2 明细排序（top5Rows、computeTop5）
+   */
   const top5Rows: ComputedRef<F1Top5Row[]> = computed(() => {
     const detResp = allResponses.value.get('F1-det-rows')?.remark
     const raw = safeParseJson<Array<{ customerName?: string; endAudited?: number; priorAudited?: number }>>(detResp, [])

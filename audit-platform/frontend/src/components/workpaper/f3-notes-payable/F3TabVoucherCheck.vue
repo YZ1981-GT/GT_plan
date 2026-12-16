@@ -229,6 +229,15 @@ async function handleSamplingFilled(payload: EngineFilledPayload & { methodology
   await onEngineFilled(payload)
 }
 
+/**
+ * @formula 0 < 检查比例 < 50% → 标记偏低
+ * @name 检查比例偏低提示
+ * @category logic_check
+ * @sheet F3-7
+ * @id f3-7.low-ratio-hint
+ * @order 30
+ * @source 比例偏低时应扩大样本量或说明原因（ratioClass）
+ */
 function ratioClass(ratio: number): string {
   return ratio > 0 && ratio < 50 ? 'ratio-low' : ''
 }

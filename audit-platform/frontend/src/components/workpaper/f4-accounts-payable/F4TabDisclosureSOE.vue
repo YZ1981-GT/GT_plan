@@ -80,6 +80,15 @@ const totalsConsistent = computed(() =>
 )
 
 // 重要应付账款合计与按账龄区1年以上合计核对（前者不应超过后者）
+/**
+ * @formula Σ 重要应付账款金额 − 1 年以上账龄合计 > 0.005 ⇒ 提示
+ * @name 重要应付账款与 1 年以上账龄核对
+ * @category logic_check
+ * @sheet 附注国企
+ * @id note.soe-important-check
+ * @order 60
+ * @source 前者不应超过后者（importantExceedsAging、importantTotal）
+ */
 const importantExceedsAging = computed(() =>
   importantTotal.value - overOneYearAgingTotal.value > 0.005,
 )

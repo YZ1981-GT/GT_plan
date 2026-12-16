@@ -93,6 +93,15 @@ function generateRowId(): string {
   return `row-${newUuid()}`
 }
 
+/**
+ * @formula 期末余额 − 坏账准备
+ * @name 关联方账面价值
+ * @category 计算
+ * @sheet F1-6
+ * @id f1-6.book-value
+ * @order 30
+ * @source 关联方行账面价值，逐行现算（recalcRelatedPartyRow）
+ */
 export function recalcRelatedPartyRow(row: RelatedPartyRow): RelatedPartyRow {
   const endBalance = calcRelatedPartyEndBalance(row.priorBalance, row.debit, row.credit)
   const bookValue = endBalance - parseNum(row.badDebt)

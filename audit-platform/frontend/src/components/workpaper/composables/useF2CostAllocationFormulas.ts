@@ -131,6 +131,15 @@ function verifyUnitCost(accrued: number, book: number, qty: number): { verify: s
   return { verify: `差${diff.toFixed(2)}`, verifyOk: false }
 }
 
+/**
+ * @formula 该产品分摊基础 ÷ 分摊基础合计 × 100%
+ * @name 分摊比率
+ * @category 计算
+ * @sheet F2-44
+ * @id f2-44.allocation-ratio
+ * @order 10
+ * @source 各产品按分摊基础占比分摊成本池（enrichAllocationProducts、calcAllocationRatio）
+ */
 export function enrichAllocationProducts(
   products: CostAllocationProduct[],
   pool: CostAllocationPool,

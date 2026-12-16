@@ -79,6 +79,15 @@ export function isBlankInterestRow(row: F3InterestCalcRow): boolean {
     && !row.faceValue && !row.interestRate && !row.bookInterest && !row.note.trim()
 }
 
+/**
+ * @formula 应计利息 − 账面已计利息
+ * @name 利息差异
+ * @category logic_check
+ * @sheet F3-4
+ * @id f3-4.variance
+ * @order 30
+ * @source 应计利息与账面核对，|差异|>100 元标记（补提/冲回）
+ */
 export function computeInterestRow(stored: F3InterestCalcRow): F3InterestCalcRow {
   const termDays = calcTermDays(stored.issueDate, stored.dueDate)
   const payableInterest = termDays > 0
@@ -155,6 +164,15 @@ export function useF3InterestCalc(options: UseF3BaseOptions) {
   const filledCount = computed(() => storedData.value.filter((r) => !isBlankInterestRow(r)).length)
   const abnormalCount = computed(() => storedData.value.filter((r) => Math.abs(r.variance) > VARIANCE_WARN).length)
 
+  /**
+   * @formula Σ 票面金额 / 应计利息 / 账面已计利息 / 差异
+   * @name 合计
+   * @category 计算
+   * @sheet F3-4
+   * @id f3-4.totals
+   * @order 40
+   * @source 表内合计行（totals、calcSubtotal）
+   */
   const totals = computed(() => ({
     faceValue: calcSubtotal(rows.value.map((r) => r.faceValue)),
     payableInterest: calcSubtotal(rows.value.map((r) => r.payableInterest)),
@@ -253,6 +271,15 @@ export function useF3InterestCalc(options: UseF3BaseOptions) {
     storedData.value.filter((r) => Math.abs(r.variance) > VARIANCE_WARN),
   )
 
+  /**
+   * @formula 差异 > 100 → 借 财务费用(6603) / 贷 应付利息(2231)；差异 < −100 → 借 应付利息(2231) / 贷 财务费用(6603)
+   * @name 利息补提 / 冲回建议
+   * @category logic_check
+   * @sheet F3-4
+   * @id f3-4.accrual-suggestion
+   * @order 50
+   * @source 差异超过 100 元的票据生成补提或冲回利息分录，写入 F3-3（pushInterestAccrualToAdjustment、pendingAccrualRows）
+   */
   function pushInterestAccrualToAdjustment(): { count: number; total: number } {
     if (readonly.value) return { count: 0, total: 0 }
     const targets = pendingAccrualRows.value

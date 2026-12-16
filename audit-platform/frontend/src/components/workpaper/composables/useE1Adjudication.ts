@@ -131,6 +131,95 @@ function safeParseRows<T>(jsonStr: string | null | undefined): T[] {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula WP('E1-2','现金明细·期末未审合计')
+ * @name 库存现金 · 期末未审数
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.cash-from-detail
+ * @order 10
+ * @source 库存现金期末未审数跨表取自 E1-2 现金明细表合计（cashUnaudited）
+ *
+ * @formula WP('E1-3','银行存款本金·期末未审合计')
+ * @name 银行存款（本金）· 期末未审数
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.bank-from-detail
+ * @order 20
+ * @source 银行存款本金期末未审数跨表取自 E1-3 银行存款明细表（bankUnaudited）
+ *
+ * @formula WP('E1-3','其他货币资金·期末未审合计')
+ * @name 其他货币资金（本金）· 期末未审数
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.other-mf-from-detail
+ * @order 30
+ * @source 其他货币资金期末未审数跨表取自 E1-3 银行存款明细表其他组（otherMfUnaudited）
+ *
+ * @formula WP('E1-4','数字货币·期末未审合计')
+ * @name 数字货币（本金）· 期末未审数
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.digital-from-detail
+ * @order 40
+ * @source 数字货币期末未审数跨表取自 E1-4 数字货币明细表（digitalUnaudited）
+ *
+ * @formula WP('E1-20','应计利息分项汇总(财务公司/银行/其他/数字货币)')
+ * @name 应计利息 · 期末未审数
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.accrued-interest-from-detail
+ * @order 50
+ * @source 应计利息按四类分项跨表取自 E1-20 应计利息测算（accruedInterestByCategory）
+ *
+ * @formula 期初未审数 + 期初账项调整
+ * @name 期初审定数
+ * @category 计算
+ * @sheet E1-1
+ * @id e1-1.opening-audited
+ * @order 70
+ * @source 审定数 = 未审数 + 账项调整，自动计算，灰底列不可手工录入（calcAudited）
+ *
+ * @formula 期末未审数 + 期末账项调整
+ * @name 期末审定数
+ * @category 计算
+ * @sheet E1-1
+ * @id e1-1.closing-audited
+ * @order 80
+ * @source 审定数 = 未审数 + 账项调整，自动计算，灰底列不可手工录入（calcAudited）
+ *
+ * @formula 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet E1-1
+ * @id e1-1.change-amount
+ * @order 90
+ * @source 本期审定数较期初变动额（calcChange）
+ *
+ * @formula 变动额 ÷ 期初审定数
+ * @name 变动率
+ * @category 计算
+ * @sheet E1-1
+ * @id e1-1.change-rate
+ * @order 100
+ * @source 变动率 = 变动额 / 期初审定数，模板口径；超过 30% 须在原因分析列说明并红色高亮（calcChangeRate、isRateExceeding、exceedsThreshold）
+ *
+ * @formula Σ（库存现金 + 银行存款本金 + 其他货币资金 + 数字货币 + 应计利息）
+ * @name 合计
+ * @category 计算
+ * @sheet E1-1
+ * @id e1-1.total
+ * @order 110
+ * @source 货币资金审定合计，各项目审定数纵向汇总（totalRow）
+ *
+ * @formula 合计审定数 − 试算平衡表数
+ * @name 差异数
+ * @category logic_check
+ * @sheet E1-1
+ * @id e1-1.tb-check
+ * @order 120
+ * @source 审定合计与试算平衡表核对差异，差异≠0 须查明原因（diffRow、tbAmountRow）
+ */
 export function useE1Adjudication(options: UseE1BaseOptions) {
   // projectId 不再解构：改造前唯一用途是 writebackTrialBalance 里 api.put(/projects/{pid}/…)，
   // 该 self-invoke PUT 已移除（TB 回写改走 per-wp 显式发布门 publish-to-tb）。

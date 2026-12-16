@@ -145,6 +145,15 @@ function hasManualEntry(
   return raw !== undefined && raw !== null && String(raw).trim() !== ''
 }
 
+/**
+ * @formula 期初=0 且期末=0 → 0；期初=0 且期末>0 → 1；期初=0 且期末<0 → N/A；其他 → (期末审定 − 期初审定) ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet F1-1
+ * @id f1-1.change-rate
+ * @order 30
+ * @source 模板 F1-1 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）
+ */
 function buildRow(
   section: string,
   rowKey: string,
@@ -343,7 +352,17 @@ export function useF1Adjudication(options: UseF1AdjudicationOptions) {
     { immediate: true },
   )
 
-  /** trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount */
+  /**
+   * trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount
+   *
+   * @formula 账龄分类审定合计 − 试算平衡表数（1123）
+   * @name 审定合计 ↔ 试算平衡表数
+   * @category logic_check
+   * @sheet F1-1
+   * @id f1-1.trial-balance-diff
+   * @order 90
+   * @source 审定合计与 TB 核对，差异须查明（trialBalanceDiff）
+   */
   const trialBalanceDiff: ComputedRef<number> = computed(() => {
     const agingSubtotal = sections.value[1]?.subtotalRow
     if (!agingSubtotal) return 0
@@ -360,7 +379,17 @@ export function useF1Adjudication(options: UseF1AdjudicationOptions) {
     return natureSubtotal.currentAudited - agingSubtotal.currentAudited
   })
 
-  /** crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差不算不一致） */
+  /**
+   * crossValidationWarning: 差额达到 1 分才提示（浮点累加尾差不算不一致）
+   *
+   * @formula 按性质分类合计 − 按账龄分类合计
+   * @name 性质合计 ↔ 账龄合计核对
+   * @category logic_check
+   * @sheet F1-1
+   * @id f1-1.cross-validation
+   * @order 80
+   * @source 两口径审定合计应相等，差异≠0 提示（crossValidationWarning）
+   */
   const crossValidationWarning: ComputedRef<string | null> = computed(
     () => natureAgingDiffWarning(crossValidationDiff.value))
 
@@ -370,6 +399,14 @@ export function useF1Adjudication(options: UseF1AdjudicationOptions) {
    * adjustmentReconcile：把 F1-1 审定表的账项/重分类调整合计（逐行手填）与
    * F1-3 调整分录汇总（crossSheet.adjustmentTotals，按 debitAmount 归集）核对。
    * 二者不一致时给出告警，提示审计师在 F1-1 落实 F1-3 的调整或说明差异。
+   *
+   * @formula F1-1 审定 AJE/RJE 合计 ↔ F1-3 调整分录汇总
+   * @name F1-1 审定调整 ↔ F1-3 调整分录
+   * @category logic_check
+   * @sheet F1-1
+   * @id f1-1.adjustment-reconcile
+   * @order 100
+   * @source 审定表调整与调整分录一致性核对（adjustmentReconcile）
    */
   const adjustmentReconcile: ComputedRef<{
     f1Aje: number

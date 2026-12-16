@@ -125,6 +125,22 @@ export function calcFifoIssueAmt(
 
 /**
  * enrich 单个产品全年月份（链式：上月末 = 下月初）
+ *
+ * @formula (期初金额 + 入库金额) ÷ (期初数量 + 入库数量)
+ * @name 加权平均单价
+ * @category 计算
+ * @sheet F2-38
+ * @id f2-38.weighted-avg-price
+ * @order 10
+ * @source 加权平均法逐月重算发出单价：(上月末金额 + 本月入库金额) ÷ (上月末数量 + 本月入库数量)，链式沿用审计倒轧期末（enrichProductMonths）
+ *
+ * @formula 审计单价 × 发出数量
+ * @name 审计发出金额
+ * @category 计算
+ * @sheet F2-38
+ * @id f2-38.audit-issue-amount
+ * @order 30
+ * @source 按选定计价方法逐月重算发出金额 = 发出数量 × 审计单价（enrichProductMonths）
  */
 export function enrichProductMonths(
   project: ValuationProductProject,
@@ -240,6 +256,15 @@ export function calcProductTotals(months: ValuationMonthLine[]): ProductMonthTot
   }
 }
 
+/**
+ * @formula Σ 各月（审计发出金额 − 账面发出金额）
+ * @name 计价差异合计
+ * @category logic_check
+ * @sheet F2-38
+ * @id f2-38.variance-total
+ * @order 45
+ * @source 全部产品逐月计价差异汇总（calcBundleVariance）
+ */
 export function calcBundleVariance(projects: ValuationProductProject[]): number {
   return calcSubtotal(
     projects.flatMap((p) => p.months.filter((m) => m.key !== 'opening').map((m) => m.variance)),

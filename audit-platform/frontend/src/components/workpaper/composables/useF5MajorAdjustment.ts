@@ -145,6 +145,15 @@ export function hasF5MajorAdjContent(r: StoredMajorAdjustmentRow): boolean {
   return [r.adjustmentReason, r.reasonAdequate].some((v) => String(v ?? '').trim() !== '')
 }
 
+/**
+ * @formula 借方金额 − 贷方金额
+ * @name 净额
+ * @category 计算
+ * @sheet F5-8
+ * @id f5-8.net-amount
+ * @order 10
+ * @source 逐行调整净额，供重大调整核查表判断超重要性（computeF5MajorAdjRow）
+ */
 export function computeF5MajorAdjRow(stored: StoredMajorAdjustmentRow): MajorAdjustmentRow {
   return {
     ...stored,
@@ -222,6 +231,15 @@ export function useF5MajorAdjustment(options: UseF5MajorAdjustmentOptions) {
     storedRows.value.map(computeF5MajorAdjRow),
   )
 
+  /**
+   * @formula Σ 借方金额、Σ 贷方金额；已填笔数 = 事项内容 / 凭证号 / 借方 / 贷方任一有值的行数
+   * @name 借贷合计与已填笔数
+   * @category 计算
+   * @sheet F5-8
+   * @id f5-8.totals
+   * @order 5
+   * @source 表尾统计（totalDebit、totalCredit、filledCount、calcSubtotal）
+   */
   const totalDebit = computed(() => calcSubtotal(storedRows.value.map((r) => r.debitAmount)))
   const totalCredit = computed(() => calcSubtotal(storedRows.value.map((r) => r.creditAmount)))
   const filledCount = computed(() =>
@@ -230,6 +248,15 @@ export function useF5MajorAdjustment(options: UseF5MajorAdjustmentOptions) {
     ).length,
   )
 
+  /**
+   * @formula 已填且有金额的调整中，调整理由为空、不充分或待补充的笔数
+   * @name 理由不充分笔数
+   * @category logic_check
+   * @sheet F5-8
+   * @id f5-8.inadequate-count
+   * @order 15
+   * @source 理由不充分计数提示补充（inadequateCount）
+   */
   const inadequateCount = computed(() =>
     rows.value.filter((r) => {
       if (!r.itemContent.trim() && !r.debitAmount && !r.creditAmount) return false
@@ -238,6 +265,15 @@ export function useF5MajorAdjustment(options: UseF5MajorAdjustmentOptions) {
     }).length,
   )
 
+  /**
+   * @formula |借 − 贷| > 重要性水平 或 MAX(借方, 贷方) > 重要性水平（重要性 ≤ 0 不判定）
+   * @name 超重要性判定
+   * @category logic_check
+   * @sheet F5-8
+   * @id f5-8.exceeds-materiality
+   * @order 25
+   * @source 超重要性的调整标红并计数（exceedsMateriality、exceedCount）
+   */
   function exceedsMateriality(row: MajorAdjustmentRow): boolean {
     const m = materialityRef.value
     if (m <= 0) return false

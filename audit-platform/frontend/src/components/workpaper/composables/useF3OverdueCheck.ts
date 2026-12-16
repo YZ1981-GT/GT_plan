@@ -84,6 +84,23 @@ export function isBlankOverdueRow(row: F3OverdueNoteRow): boolean {
     && !row.collateralName && !row.collateralAmount
 }
 
+/**
+ * @formula MAX(0, 票面金额 − 期后支付金额)
+ * @name 未支付金额
+ * @category 计算
+ * @sheet F3-5
+ * @id f3-5.unpaid-amount
+ * @order 30
+ * @source 期后尚未付清金额
+ *
+ * @formula 逾期>90天 / 30天 / 期后未付清 / 存在抵押担保
+ * @name 逾期风险信号
+ * @category logic_check
+ * @sheet F3-5
+ * @id f3-5.risk-flags
+ * @order 40
+ * @source 逾期风险提示（computeOverdueRow、riskFlags）
+ */
 export function computeOverdueRow(stored: F3OverdueNoteRow, asOf = new Date()): F3OverdueNoteRow {
   const termDays = calcTermDays(stored.issueDate, stored.dueDate)
   const overdueDays = calcOverdueDays(stored.dueDate, asOf)
@@ -176,6 +193,23 @@ export function useF3OverdueCheck(options: UseF3BaseOptions) {
   const rows: ComputedRef<F3OverdueNoteRow[]> = computed(() => storedData.value)
   const filledCount = computed(() => rows.value.filter((r) => !isBlankOverdueRow(r)).length)
 
+  /**
+   * @formula Σ 票面金额 / 期后支付金额 / 未支付金额 / 抵押金额
+   * @name 合计
+   * @category 计算
+   * @sheet F3-5
+   * @id f3-5.summary
+   * @order 60
+   * @source 表内合计行与汇总栏（summary、calcSubtotal）
+   *
+   * @formula 逾期 > 90 天或风险提示 ≥ 3 项的笔数
+   * @name 高风险笔数
+   * @category logic_check
+   * @sheet F3-5
+   * @id f3-5.high-risk-count
+   * @order 70
+   * @source 工具栏「高风险 N 笔」标记（summary）
+   */
   const summary = computed(() => ({
     count: filledCount.value,
     totalAmount: calcSubtotal(rows.value.map((r) => r.faceValue)),
@@ -298,6 +332,15 @@ export function useF3OverdueCheck(options: UseF3BaseOptions) {
     }),
   )
 
+  /**
+   * @formula 逾期银行承兑 → 短期借款(2001)；逾期商业承兑 → 应付账款(2202)
+   * @name 逾期重分类建议
+   * @category logic_check
+   * @sheet F3-5
+   * @id f3-5.reclass-suggestion
+   * @order 50
+   * @source 逾期票据重分类 RJE 建议（pushReclassToAdjustment）
+   */
   function pushReclassToAdjustment(): { count: number; total: number } {
     if (readonly.value) return { count: 0, total: 0 }
     const targets = pendingReclassRows.value

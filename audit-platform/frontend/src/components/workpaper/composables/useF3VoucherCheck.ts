@@ -115,7 +115,17 @@ export function isBlankVoucherRow(row: F3VoucherCheckRow): boolean {
     && !row.invoiceAmount && !row.otherEvidence && !row.indexNo && !row.isAbnormal && !row.issueDesc
 }
 
-/** 逐笔证据勾稽（参照F2-56 evaluateContractCostEvidence） */
+/**
+ * 逐笔证据勾稽（参照F2-56 evaluateContractCostEvidence）
+ *
+ * @formula |银行回单金额 − 凭证金额| > 0.01 或 |发票金额 − 凭证金额| > 0.01 → 勾稽不符
+ * @name 单据金额勾稽
+ * @category logic_check
+ * @sheet F3-7
+ * @id f3-7.evidence-match
+ * @order 40
+ * @source 逐笔核对单据，缺单据记缺失、金额不符记不符（evaluateF3VoucherEvidence）
+ */
 export function evaluateF3VoucherEvidence(
   row: F3VoucherCheckRow,
   kind: F3EvidenceKind,
@@ -377,6 +387,15 @@ export function useF3VoucherCheck(options: UseF3BaseOptions) {
     return section === 'debit' ? debitRows : section === 'credit' ? creditRows : subsequentRows
   }
 
+  /**
+   * @formula Σ 各区凭证金额（本期借方 / 本期贷方 / 资产负债表日后借方）
+   * @name 检查金额小计
+   * @category 计算
+   * @sheet F3-7
+   * @id f3-7.section-totals
+   * @order 10
+   * @source 三个检查区各自小计（debitTotal、creditTotal、subsequentTotal）
+   */
   const debitTotal = computed(() => calcSubtotal(debitRows.value.map((r) => r.amount)))
   const creditTotal = computed(() => calcSubtotal(creditRows.value.map((r) => r.amount)))
   const subsequentTotal = computed(() => calcSubtotal(subsequentRows.value.map((r) => r.amount)))
@@ -385,7 +404,17 @@ export function useF3VoucherCheck(options: UseF3BaseOptions) {
   const creditAbnormal = computed(() => creditRows.value.filter((r) => r.isAbnormal === '是').length)
   const subsequentAbnormal = computed(() => subsequentRows.value.filter((r) => r.isAbnormal === '是').length)
 
-  /** 检查比例（账面金额取自 F3-2 明细表） */
+  /**
+   * 检查比例（账面金额取自 F3-2 明细表）
+   *
+   * @formula 检查金额 ÷ 账面金额 × 100（账面取 F3-2：借方 = 本期承兑，贷方 = 本期开票，期末余额 = 期末审定）
+   * @name 检查比例
+   * @category 计算
+   * @sheet F3-7
+   * @id f3-7.check-ratios
+   * @order 20
+   * @source 账面金额为 0 时比例记 0（checkRatios、calcF3BookAmounts）
+   */
   const checkRatios = computed(() => {
     const book = calcF3BookAmounts(allResponses.value.get('F3-2-rows')?.remark)
     const build = (label: string, bookAmount: number, checkedAmount: number) => ({

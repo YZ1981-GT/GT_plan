@@ -148,7 +148,17 @@ export interface F1EvidenceCheck {
   detail: string
 }
 
-/** 借方证据勾稽：凭证 / 审批 / 银行回单 / 合同 */
+/**
+ * 借方证据勾稽：凭证 / 审批 / 银行回单 / 合同
+ *
+ * @formula 银行回单金额 > 0 且 |银行回单金额 − 借方金额| > 0.01，或发票金额 > 0 且 |发票金额 − 贷方金额| > 0.01 → 勾稽不符
+ * @name 单据金额勾稽
+ * @category logic_check
+ * @sheet F1-7
+ * @id f1-7.evidence-amount-match
+ * @order 60
+ * @source 逐笔单据核对：借方核银行回单，贷方与期后核发票（evaluateF1DebitEvidence、evaluateF1CreditEvidence）
+ */
 export function evaluateF1DebitEvidence(row: F1DebitCheckRow): F1EvidenceCheck[] {
   const checks: F1EvidenceCheck[] = []
   if (row.voucherNo && parseNum(row.debitAmount) > 0) {
@@ -372,6 +382,15 @@ const ITEM_ID_CONCLUSION = 'F1-vc-audit-conclusion'
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
 
+/**
+ * @formula 已核实金额 ÷ 账面金额 × 100%（本期借方 / 本期贷方 / 期后贷方，账面金额为 0 不计算）
+ * @name 检查比例
+ * @category 计算
+ * @sheet F1-7
+ * @id f1-7.coverage-ratio
+ * @order 30
+ * @source 检查比例表逐方向计算，保留两位小数（coverageRows、calcCoverageRatio）
+ */
 export function calcCoverageRatio(checked: number, book: number): number | null {
   if (!book || book === 0) return null
   return Math.round((checked / book) * 10000) / 100

@@ -214,6 +214,31 @@ function safeParseRows(
   }
 }
 
+/**
+ * @formula 到期日 − 出票日
+ * @name 期限（天）
+ * @category 计算
+ * @sheet F3-2
+ * @id f3-2.term-days
+ * @order 40
+ * @source 已录入期限时取录入值，否则按出票日、到期日现算（computeRow、calcTermDays）
+ *
+ * @formula MAX(0, 今天 − 到期日)
+ * @name 逾期天数
+ * @category 计算
+ * @sheet F3-2
+ * @id f3-2.overdue-days
+ * @order 50
+ * @source 按打开页面当天计算（computeRow、calcOverdueDays）
+ *
+ * @formula 逾期天数 ≤ 0 → 未到期；≤ 30 → 逾期1-30天；≤ 90 → 逾期31-90天；≤ 180 → 逾期91-180天；其余 → 逾期181天以上
+ * @name 到期账龄
+ * @category 计算
+ * @sheet F3-2
+ * @id f3-2.maturity-bucket
+ * @order 60
+ * @source 按逾期天数自动分段（computeRow）
+ */
 function computeRow(stored: StoredF3DetailRow): F3NoteDetailRow {
   const termDays = stored.termDays > 0 ? stored.termDays : calcTermDays(stored.issueDate, stored.dueDate)
   const overdueDays = calcOverdueDays(stored.dueDate)
@@ -266,6 +291,15 @@ export function useF3Detail(options: UseF3BaseOptions) {
   }, { immediate: true })
 
   const rows: ComputedRef<F3NoteDetailRow[]> = computed(() => storedData.value.map(computeRow))
+  /**
+   * @formula 逾期天数 > 0 或 |账项调整| > 0.005 或 |重分类调整| > 0.005 的笔数
+   * @name 异常笔数
+   * @category logic_check
+   * @sheet F3-2
+   * @id f3-2.abnormal-count
+   * @order 80
+   * @source 工具栏「异常 N 笔」标记（abnormalCount）
+   */
   const abnormalCount = computed(() =>
     rows.value.filter((row) => row.overdueDays > 0 || Math.abs(row.aje) > 0.005 || Math.abs(row.rje) > 0.005).length,
   )
@@ -287,6 +321,15 @@ export function useF3Detail(options: UseF3BaseOptions) {
     )
   })
 
+  /**
+   * @formula Σ 各票据行
+   * @name 明细合计
+   * @category 计算
+   * @sheet F3-2
+   * @id f3-2.subtotal
+   * @order 70
+   * @source 合计行逐列求和，期末未审、期末审定按合计行重算（subtotalRow、calcSubtotal）
+   */
   const subtotalRow: ComputedRef<F3NoteDetailRow> = computed(() =>
     computeRow({
       ...emptyStored(0),

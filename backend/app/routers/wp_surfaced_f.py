@@ -388,9 +388,14 @@ F1_NO_COMPUTATION_SHEETS: dict[str, str] = {
     "F1A": "审计程序表：只记录程序执行状态与结论",
 }
 
-#: F1 附注两版（上市 / 国企）页面有派生计算（账龄行 / 性质行），但目录尚未登记条目。
-#: 这是已知缺口而非「无计算」：守卫断言它们确实还不在目录里，补条目时从这里删掉。
+#: F1 附注两版（上市 / 国企）页面有派生计算（账龄行 / 性质行），但**旧目录**尚未登记条目。
+#: 这是已知缺口而非「无计算」：旧守卫断言它们确实还不在旧目录里。元数据机制已补附注条目
+#: （formula_meta/f1.json 的 note.* 双表挂载）；本登记随 F1 旧目录退役一并删除。
 F1_UNCATALOGUED_SHEETS: dict[str, str] = {
     "F1-note-listed": "上市附注披露（useF1DisclosureListed：buildAgingDisclosureRows）待补目录",
     "F1-note-soe": "国企附注披露（useF1DisclosureSoe：buildSoeOver1Rows）待补目录",
 }
+
+#: F3 附注两版共用一份条目（spec formula-center-subject-rollout 批 2：与 D5~D7 同形，经
+#: ``formula_subjects.SUBJECTS["F3"].shared_sheets`` 在实例清单归并）
+F3_SHARED_SHEETS: dict[str, str] = {"附注国企": "附注上市"}

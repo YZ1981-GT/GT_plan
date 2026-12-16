@@ -85,6 +85,15 @@ function createEmptyRow(): AdjustmentRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 按项目汇总各调整分录借贷净额
+ * @name 按项目归集账项调整
+ * @category 取数
+ * @sheet E1-5
+ * @id e1-5.by-item
+ * @order 20
+ * @source 调整分录按货币资金项目归集，回写 E1-1 审定表各项账项调整列（writeCrossSheetAdjustments）
+ */
 export function useE1Adjustment(options: UseE1BaseOptions) {
   const { allResponses, saveImmediate, isReadonly } = options
 

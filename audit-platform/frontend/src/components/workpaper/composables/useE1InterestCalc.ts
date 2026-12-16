@@ -74,6 +74,15 @@ function defaultMonthlyAnalysis(): MonthlyAnalysisData {
     anomalies: ANOMALY_ITEMS.map((item, index) => ({ key: `anomaly-${index}`, item, amount: 0, reason: '', risk: '', response: '' })),
   }
 }
+/**
+ * @formula 截止日 − 起息日
+ * @name 计息天数
+ * @category 计算
+ * @sheet E1-20
+ * @id e1-20.days
+ * @order 10
+ * @source 应计利息计息天数 = 截止日 − 起息日（日期差，四舍五入取整）（calcDaysBetween）
+ */
 function calcDaysBetween(start: string, end: string): number {
   if (!start || !end) return 0
   const d1 = new Date(start); const d2 = new Date(end)
@@ -120,6 +129,39 @@ function migrateLegacyRows(rows: any[], legacyBookInterest: number): MonthlyAcco
   return [account]
 }
 
+/**
+ * @formula 月均余额 × 年利率 ÷ 12
+ * @name 计算利息（按月）
+ * @category 计算
+ * @sheet E1-15
+ * @id e1-15.monthly-interest
+ * @order 10
+ * @source 各账户逐月测算利息 = 月均余额 × 年利率 ÷ 12（monthlyMatrix）
+ *
+ * @formula 计算利息合计 − 账面利息合计
+ * @name 利息差异
+ * @category logic_check
+ * @sheet E1-15
+ * @id e1-15.interest-diff
+ * @order 20
+ * @source 测算利息与账面已记利息核对，差异须查明（totalCalculated、totalBookInterest）
+ *
+ * @formula 本期利息 − 上期利息
+ * @name 利息结构变动额
+ * @category 计算
+ * @sheet E1-15
+ * @id e1-15.structure-change
+ * @order 30
+ * @source 按存款类型的利息结构同比变动（interestStructureRows）
+ *
+ * @formula 按财务公司/银行/其他/数字货币四类汇总应计利息
+ * @name 应计利息分项汇总
+ * @category 取数
+ * @sheet E1-20
+ * @id e1-20.category-totals
+ * @order 40
+ * @source 应计利息按财务公司、银行、其他、数字货币四类汇总，供 E1-1 审定表取数（accruedCategoryTotals）
+ */
 export function useE1InterestCalc(options: UseE1BaseOptions & { variant: InterestCalcVariant }) {
   const { allResponses, saveImmediate, isReadonly, variant } = options
   const storageKey = variant === 'monthly' ? MONTHLY_KEY : ACCRUED_KEY

@@ -163,11 +163,30 @@ export function isBlankF4FinancingRow(row: StoredFinancingRow): boolean {
     && !row.purchaseAmount && !row.loanBalance && !row.remark
 }
 
-/** 差异 = 融资金额 − 本期采购金额 */
+/**
+ * 差异 = 融资金额 − 本期采购金额
+ *
+ * @formula 融资金额 − 本期采购金额
+ * @name 融资与采购差异
+ * @category 计算
+ * @sheet F4-9
+ * @id f4-9.financing-difference
+ * @order 20
+ * @source 逐行、供应商小计与合计同式（calcF4FinancingDifference）
+ */
 export function calcF4FinancingDifference(financingAmount: number, purchaseAmount: number): number {
   return Math.round((financingAmount - purchaseAmount) * 100) / 100
 }
 
+/**
+ * @formula 融资金额 − 采购金额 > 0.005 ⇒ 高风险
+ * @name 融资大于采购提示
+ * @category logic_check
+ * @sheet F4-9
+ * @id f4-9.over-purchase
+ * @order 40
+ * @source 已还款仍有借款余额同样判为高风险（computeF4FinancingRow）
+ */
 export function computeF4FinancingRow(stored: StoredFinancingRow): FinancingRow {
   const financingAmount = parseNum(stored.financingAmount)
   const purchaseAmount = parseNum(stored.purchaseAmount)
@@ -299,7 +318,17 @@ export function migrateF4FinancingRows(value: string | null | undefined): Stored
   }
 }
 
-/** 从 F4-2 提取供应商候选（按债权人归集本期贷方作为采购参考） */
+/**
+ * 从 F4-2 提取供应商候选（按债权人归集本期贷方作为采购参考）
+ *
+ * @formula 从 F4-2 按债权人归集本期贷方发生额，作为本期采购金额参考
+ * @name 供应商采购额（取数）
+ * @category 取数
+ * @sheet F4-9
+ * @id f4-9.supplier-candidates
+ * @order 10
+ * @source 按采购额降序列出待同步供应商（extractF4FinancingSupplierCandidates）
+ */
 export function extractF4FinancingSupplierCandidates(
   detailJson: string | null | undefined,
 ): F4FinancingSupplierCandidate[] {
@@ -329,6 +358,15 @@ export function extractF4FinancingSupplierCandidates(
   }
 }
 
+/**
+ * @formula 按供应商 Σ 融资金额 / 采购金额 / 借款余额，差异 = 融资合计 − 采购合计；全部供应商再合计
+ * @name 供应商小计与合计
+ * @category 计算
+ * @sheet F4-9
+ * @id f4-9.group-subtotal
+ * @order 30
+ * @source 供应商小计行与合计行（buildF4FinancingDisplayRows、calcSubtotal）
+ */
 export function buildF4FinancingDisplayRows(rows: FinancingRow[]): FinancingDisplayRow[] {
   const result: FinancingDisplayRow[] = []
   const groups = new Map<string, FinancingRow[]>()

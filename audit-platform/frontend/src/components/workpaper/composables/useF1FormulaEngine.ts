@@ -45,6 +45,15 @@ export function parseNum(val: unknown): number {
  * 审定数 = 未审 + AJE + RJE
  *
  * 适用于 F1-1 审定表所有行的审定金额计算。
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet F1-1
+ * @id f1-1.audited-amount
+ * @order 10
+ * @source 各分类行审定数（calcAuditedAmount）
+ * @owner useF1Adjudication
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -54,6 +63,15 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
 
 /**
  * 变动额 = 期末审定 - 期初审定
+ *
+ * @formula 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet F1-1
+ * @id f1-1.change-amount
+ * @order 20
+ * @source 本期较期初变动额（calcChangeAmount）
+ * @owner useF1Adjudication
  */
 export function calcChangeAmount(current: number, prior: number): number {
   return current - prior
@@ -77,6 +95,15 @@ export function calcChangeRate(prior: number, current: number): number | '' | 'N
  * 小计/合计 = SUM(数组)
  *
  * 通用求和，适用于 F1-1/F1-2/F1-5/F1-6/F1-7 所有合计行。
+ *
+ * @formula Σ 各分类行审定数（性质小计 / 账龄小计）
+ * @name 合计
+ * @category 计算
+ * @sheet F1-1
+ * @id f1-1.subtotal
+ * @order 40
+ * @source 性质/账龄区块合计（calcSubtotal）
+ * @owner useF1Adjudication
  */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0)
@@ -88,6 +115,15 @@ export function calcSubtotal(values: number[]): number {
  * 期初审定余额 = 期初未审 + 账项调整 + 重分类调整
  *
  * F1-2 明细表 H列 = E + F + G。
+ *
+ * @formula 期初未审 + 账项调整 + 重分类调整
+ * @name 期初审定余额
+ * @category 计算
+ * @sheet F1-2
+ * @id f1-2.prior-audited
+ * @order 10
+ * @source F1-2 H列 = E + F + G（calcPriorAudited）
+ * @owner useF1Detail
  */
 export function calcPriorAudited(unadjusted: number, adjustment: number, reclass: number): number {
   return unadjusted + adjustment + reclass
@@ -103,6 +139,16 @@ export function calcEndUnadjustedDebit(priorUnadjusted: number, debit: number, c
   return priorUnadjusted + debit - credit
 }
 
+/**
+ * @formula 期初未审 + 借方发生 − 贷方发生
+ * @name 期末余额
+ * @category 计算
+ * @sheet F1-2
+ * @id f1-2.end-balance
+ * @order 20
+ * @source 借方科目期末余额 O列 = E + M − N，起算基数是期初未审（模板 E 列），不是期初审定 H（裁决 F1-H3）（calcEndBalance）
+ * @owner useF1Detail
+ */
 export function calcEndBalance(priorUnadjusted: number, debit: number, credit: number): number {
   return calcEndUnadjustedDebit(priorUnadjusted, debit, credit)
 }
@@ -113,6 +159,15 @@ export function calcEndBalance(priorUnadjusted: number, debit: number, credit: n
  * 期末未审余额 = 期末余额 + 被审计单位重分类调整
  *
  * F1-2 明细表 Q列 = O + P。
+ *
+ * @formula 期末余额 + 被审计单位重分类调整
+ * @name 期末未审余额
+ * @category 计算
+ * @sheet F1-2
+ * @id f1-2.end-unadjusted
+ * @order 30
+ * @source F1-2 Q列 = O + P（calcEndUnadjusted）
+ * @owner useF1Detail
  */
 export function calcEndUnadjusted(endBalance: number, entityReclass: number): number {
   return endBalance + entityReclass
@@ -124,6 +179,15 @@ export function calcEndUnadjusted(endBalance: number, entityReclass: number): nu
  * 期末审定数 = 期末未审 + 期末账项调整 + 期末重分类调整
  *
  * F1-2 明细表 T列 = Q + R + S。
+ *
+ * @formula 期末未审 + 期末账项调整 + 期末重分类调整
+ * @name 期末审定数
+ * @category 计算
+ * @sheet F1-2
+ * @id f1-2.end-audited
+ * @order 40
+ * @source F1-2 X列 = Q + V + W（calcEndAudited）
+ * @owner useF1Detail
  */
 export function calcEndAudited(endUnadjusted: number, endAje: number, endRje: number): number {
   return endUnadjusted + endAje + endRje
@@ -135,6 +199,15 @@ export function calcEndAudited(endUnadjusted: number, endAje: number, endRje: nu
  * 关联方期末余额（借方科目）= 期初 + 借方 - 贷方
  *
  * F1-6 关联方检查表行内公式。与 calcEndBalance 逻辑一致，语义区分。
+ *
+ * @formula 期初 + 借方 − 贷方
+ * @name 关联方期末余额
+ * @category 计算
+ * @sheet F1-6
+ * @id f1-6.related-party-end-balance
+ * @order 10
+ * @source 关联方预付期末余额（借方资产）（calcRelatedPartyEndBalance）
+ * @owner useF1RelatedParty
  */
 export function calcRelatedPartyEndBalance(prior: number, debit: number, credit: number): number {
   return prior + debit - credit
@@ -148,6 +221,15 @@ export function sumAgingValues(aging: Record<string, number> | null | undefined)
 
 /**
  * 账龄逻辑校验：各段之和是否等于对应余额（默认容差 0.01）
+ *
+ * @formula 账龄各段之和 = 对应余额
+ * @name 账龄合计核对
+ * @category logic_check
+ * @sheet F1-2
+ * @id f1-2.aging-check
+ * @order 50
+ * @source 审定账龄各段合计与余额核对，容差 0.01（checkAgingBalance）
+ * @owner useF1Detail
  */
 export function checkAgingBalance(
   agingSum: number,
@@ -177,6 +259,15 @@ export function isChangeRateExceeding(rate: number | '' | 'N/A', threshold: numb
  *
  * 已检查笔数=0时返回0。F1-7综合检查汇总使用。
  * 返回百分比值（如 15 代表 15%）。
+ *
+ * @formula 异常笔数 ÷ 已检查笔数 × 100%
+ * @name 异常率
+ * @category 计算
+ * @sheet F1-7
+ * @id f1-7.anomaly-rate
+ * @order 10
+ * @source 综合检查异常率，已检查=0 时返 0（calcAnomalyRate）
+ * @owner useF1ComprehensiveCheck
  */
 export function calcAnomalyRate(anomalyCount: number, totalChecked: number): number {
   if (totalChecked === 0) return 0

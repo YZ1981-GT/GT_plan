@@ -595,6 +595,15 @@ function handleAgingCommand(rowId: string, command: string): void {
 
 const crossSheet = useF1CrossSheet({ allResponses: allResponsesRef })
 
+/**
+ * @formula F1-7 期后结转按客户贷方金额 > 0 且本表该客户期后回款为空 → 提示
+ * @name 期后结转与期后回款衔接提示
+ * @category logic_check
+ * @sheet F1-2
+ * @id f1-2.post-period-linkage
+ * @order 80
+ * @source F1-7 期后结转有金额、本表期后回款列为空的客户逐个列出（postPeriodLinkageWarning、postPeriodSettlementSync）
+ */
 const postPeriodLinkageWarning = computed(() => {
   const sync = crossSheet.postPeriodSettlementSync.value
   if (sync.total === 0) return ''

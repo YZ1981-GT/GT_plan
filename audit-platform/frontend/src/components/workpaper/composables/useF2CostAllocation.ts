@@ -22,6 +22,15 @@ import {
 const ROWS_KEY = 'F2-44-rows'
 const NOTE_KEY = 'F2-44-note'
 
+/**
+ * @formula |分摊分配合计 − 成本池合计| > 0.01 ⇒ 提示
+ * @name 分摊合计与成本池核对
+ * @category logic_check
+ * @sheet F2-44
+ * @id f2-44.pool-verify
+ * @order 20
+ * @source 分配结果与料工费成本池合计不一致时提示（allocationMismatch）
+ */
 export function useF2CostAllocation(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   isReadonly?: Ref<boolean>

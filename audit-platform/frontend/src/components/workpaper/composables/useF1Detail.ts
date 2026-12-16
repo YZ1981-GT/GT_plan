@@ -338,6 +338,15 @@ export function useF1Detail(options: UseF1DetailOptions) {
     })
   })
 
+  /**
+   * @formula 明细合计期末审定 − 试算平衡表数(1123)
+   * @name 明细合计与试算平衡表核对
+   * @category logic_check
+   * @sheet F1-2
+   * @id f1-2.tb-check
+   * @order 60
+   * @source 明细表核对行，期末审定合计减试算平衡表数，试算平衡表数未录入时取后端试算数（verificationRow）
+   */
   const verificationRow: ComputedRef<DetailRow> = computed(() => {
     // 持久值优先；没有持久值（page 从未手填、推送也没写到本键）时回退后端 render 的 1123 试算数，
     // 否则核对行把 TB 数当 0，「合计-TB数」恒等于合计（2026-12-12 浏览器实测）
@@ -367,7 +376,17 @@ export function useF1Detail(options: UseF1DetailOptions) {
     })
   })
 
-  /** 账龄占比行：各段金额 / 对应余额合计 */
+  /**
+   * 账龄占比行：各段金额 / 对应余额合计
+   *
+   * @formula 各账龄段金额 ÷ 对应余额合计 × 100%（期初审定 / 期末未审 / 期末审定三组）
+   * @name 账龄占比
+   * @category 计算
+   * @sheet F1-2
+   * @id f1-2.aging-pct
+   * @order 70
+   * @source 明细表账龄占比行（agingPctRow、calcPercentage）
+   */
   const agingPctRow = computed(() => {
     const sub = subtotalRow.value
     const segs = segments.value

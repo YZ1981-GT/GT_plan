@@ -96,6 +96,23 @@ function createEmptyRow(bank = ''): AccountListRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula E1-10 账户清单 ↔ E1-3 银行明细账号双向核对
+ * @name 账户清单完整性核对
+ * @category logic_check
+ * @sheet E1-10
+ * @id e1-10.completeness-check
+ * @order 10
+ * @source 账户清单与银行明细双向差集核对，识别遗漏与多余账户（missingFromBankDetail、missingFromAccountList）
+ *
+ * @formula 清单标记「账面无记录」的账户
+ * @name 疑似账外账户
+ * @category logic_check
+ * @sheet E1-10
+ * @id e1-10.suspected-off-book
+ * @order 20
+ * @source 清单标记「账面无记录」的账户给出完整性认定风险提示（isSuspectedOffBook、hasBookRecord）
+ */
 export function useE1AccountList(options: UseE1BaseOptions) {
   const { allResponses, saveImmediate, isReadonly } = options
 

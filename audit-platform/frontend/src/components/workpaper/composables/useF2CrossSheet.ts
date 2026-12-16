@@ -186,11 +186,30 @@ export function useF2CrossSheet(options: UseF2CrossSheetOptions) {
     sumImpairmentAjeByRowKey(adjustmentRows.value),
   )
 
+  /**
+   * @formula 取自 F2-3~13 各明细 sheet 期初/增加/减少/期末汇总
+   * @name 各类别期末（取数）
+   * @category 取数
+   * @sheet F2-1
+   * @id f2-1.summary-for-row-key
+   * @order 70
+   * @source 明细汇总带入审定表原值块（summaryForRowKey）
+   */
   function summaryForRowKey(rowKey: string): F2CategorySummary | undefined {
     return categorySummaries.value.find((s) => s.rowKey === rowKey)
   }
 
-  /** F2-1 原值区与明细汇总交叉验证消息 */
+  /**
+   * F2-1 原值区与明细汇总交叉验证消息
+   *
+   * @formula F2-1 原值期末未审合计 ↔ F2-3~13 明细期末合计
+   * @name 原值合计 ↔ 明细合计核对
+   * @category logic_check
+   * @sheet F2-1
+   * @id f2-1.gross-cross-validation
+   * @order 80
+   * @source 审定表原值合计与明细汇总交叉验证，差异>0.005 提示（grossCrossValidation）
+   */
   function grossCrossValidation(
     grossEndUnadjustedTotal: number,
   ): string | null {

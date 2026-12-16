@@ -322,6 +322,39 @@ function isBlank(row: F4UnrecordedStoredRow, config: UnrecordedSectionConfig): b
   })
 }
 
+/**
+ * @formula 365 × 期末余额 ÷ 本期贷方（本期贷方为 0 不计算）
+ * @name 平均付款天数
+ * @category 计算
+ * @sheet F4-7
+ * @id f4-7.average-payment-days
+ * @order 20
+ * @source 按供应商估算付款周期，本期贷方为 0 时提示无法计算（computeF4UnrecordedRow）
+ *
+ * @formula 期后付款金额 − 期末余额；> 0 ⇒ 期后付款超过期末余额
+ * @name 期后付款差异
+ * @category logic_check
+ * @sheet F4-7
+ * @id f4-7.payment-difference
+ * @order 30
+ * @source 差额为正标为高风险（computeF4UnrecordedRow）
+ *
+ * @formula 数量 × 合同不含税单价（数量、单价都为 0 时取录入值）
+ * @name 暂估金额
+ * @category 计算
+ * @sheet F4-7
+ * @id f4-7.estimated-amount
+ * @order 40
+ * @source 料到单未到区逐行计算（computeF4UnrecordedRow）
+ *
+ * @formula |暂估金额 − 凭证金额| ≥ 0.005 ⇒ 不一致
+ * @name 暂估与凭证金额核对
+ * @category logic_check
+ * @sheet F4-7
+ * @id f4-7.estimate-voucher-check
+ * @order 50
+ * @source 不一致标为高风险（computeF4UnrecordedRow）
+ */
 export function computeF4UnrecordedRow(
   stored: F4UnrecordedStoredRow,
   section: UnrecordedSection,
@@ -375,6 +408,15 @@ export function computeF4UnrecordedRow(
   return { ...row, closingBalance, averagePaymentDays, difference, riskFlags, riskLevel }
 }
 
+/**
+ * @formula 平均付款期区 Σ 期末余额 / 期后付款；暂估区 Σ 暂估金额 / 凭证金额；其余区 Σ 检查金额 / 应计入报告期金额
+ * @name 各区合计
+ * @category 计算
+ * @sheet F4-7
+ * @id f4-7.section-subtotal
+ * @order 60
+ * @source 各区表尾合计（calcSubtotalForSection、calcSubtotal）
+ */
 function calcSubtotalForSection(
   rows: F4UnrecordedRow[],
   section: UnrecordedSection,
@@ -474,6 +516,15 @@ export function useF4UnrecordedCheck(options: UseF4UnrecordedCheckOptions) {
     computed(() => calcSubtotalForSection(rows[config.key].value, config.key)),
   ])) as Record<UnrecordedSection, ComputedRef<SectionSubtotal>>
 
+  /**
+   * @formula Σ 暂估区应调整行(暂估金额 − 凭证金额) + Σ 其余区应计入报告期行的报告期金额
+   * @name 未去重候选调整
+   * @category 计算
+   * @sheet F4-7
+   * @id f4-7.candidate-adjustment
+   * @order 70
+   * @source 跨区合计未去重，疑似重复时提示调整前去重（overallSummary、calcSubtotalForSection）
+   */
   const overallSummary = computed(() => {
     const reportSections: UnrecordedSection[] = [
       'unprocessed-invoice', 'subsequent-payment', 'subsequent-increase',

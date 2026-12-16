@@ -171,7 +171,25 @@ function resetColumns(): void {
 }
 
 // P1-6 保证金联动 / P1-7 函证提示
+/**
+ * @formula 保证金金额合计 > 0 → 提示重分类至其他货币资金
+ * @name 保证金受限提示
+ * @category logic_check
+ * @sheet F3-2
+ * @id f3-2.deposit-hint
+ * @order 90
+ * @source 票据保证金属受限货币资金，提示在货币资金（E1）受限资产及附注中披露（depositTotal）
+ */
 const depositTotal = computed(() => subtotalRow.value.depositAmount)
+/**
+ * @formula 银行承兑汇票中是否函证 ≠ 是 的张数 > 0 → 提示纳入银行询证函
+ * @name 银行承兑汇票未函证提示
+ * @category logic_check
+ * @sheet F3-2
+ * @id f3-2.bank-unconfirmed
+ * @order 100
+ * @source 按已填票据统计已函证张数与未函证的银行承兑汇票张数（confirmSummary）
+ */
 const confirmSummary = computed(() => {
   const filled = filteredRows.value.filter((r) => r.ticketNo || r.faceValue)
   const confirmed = filled.filter((r) => r.isConfirmed === '是').length

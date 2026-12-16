@@ -135,6 +135,23 @@ export function isLongAgeBucket(aging: ImpairmentAging): boolean {
   return n(aging.y2to3) > 0 || n(aging.over3y) > 0
 }
 
+/**
+ * @formula 结存数量 × 结存单价
+ * @name 结存金额
+ * @category 计算
+ * @sheet F2-48
+ * @id f2-48.enrich-obsolete-item
+ * @order 10
+ * @source 长库龄/呆滞存货结存金额（enrichObsoleteItem）
+ *
+ * @formula 库龄各档数量合计 = 结存数量
+ * @name 库龄数量核对
+ * @category logic_check
+ * @sheet F2-48
+ * @id f2-48.aging-mismatch
+ * @order 20
+ * @source 库龄四档合计与结存数量勾稽，差异>0.01 提示（enrichObsoleteItem、agingMismatch）
+ */
 export function enrichObsoleteItem(row: ObsoleteInventoryItem): EnrichedObsoleteItem {
   const qty = n(row.qty)
   const endingAmount = qty * n(row.unitPrice)

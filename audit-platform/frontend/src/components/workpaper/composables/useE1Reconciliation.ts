@@ -225,6 +225,39 @@ export function getOutstandingItemRiskTags(item: OutstandingItem): string[] {
   return tags
 }
 
+/**
+ * @formula 账面余额 + 银行已收企业未收 − 银行已付企业未付
+ * @name 调节后企业余额
+ * @category 计算
+ * @sheet E1-6
+ * @id e1-6.use-e1-reconciliation
+ * @order 10
+ * @source 企业账面侧调节；未达项按明细逐笔求和（.）（useE1Reconciliation、recalcRow）
+ *
+ * @formula 对账单余额 + 企业已收银行未收 − 企业已付银行未付
+ * @name 调节后银行余额
+ * @category 计算
+ * @sheet E1-6
+ * @id e1-6.use-e1-reconciliation-2
+ * @order 20
+ * @source 银行对账单侧调节；未达项按明细逐笔求和（.）（useE1Reconciliation、recalcRow）
+ *
+ * @formula 调节后企业余额 − 调节后银行余额
+ * @name 调节差异
+ * @category logic_check
+ * @sheet E1-6
+ * @id e1-6.diff
+ * @order 30
+ * @source 两侧调节后余额应相等，差异≠0（容差 0.005）须查明（hasDiff）
+ *
+ * @formula E1-6 对账单余额 ↔ E1-3 同账号对账单余额
+ * @name 对账单余额核对
+ * @category logic_check
+ * @sheet E1-6
+ * @id e1-6.statement-cross-check
+ * @order 40
+ * @source 余额调节表对账单余额与 E1-3 银行明细同账号交叉校验（reconciliationCrossCheck）
+ */
 export function useE1Reconciliation(options: UseE1BaseOptions) {
   const { allResponses, saveImmediate, isReadonly } = options
   const rows = ref<ReconciliationRow[]>([createEmptyRow()])

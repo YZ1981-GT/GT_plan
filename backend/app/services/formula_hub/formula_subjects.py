@@ -24,8 +24,8 @@ class SubjectSpec:
     code: str
     #: 页签名 → 本科目子表编码
     sheet_resolver: str
-    #: 与另一张表共用条目的表映射
-    shared_sheets: str
+    #: 与另一张表共用条目的表映射（无共用登记填 ``""``）
+    shared_sheets: str = ""
     #: 展开插件（``@expand`` 名 → 插件）
     expand_plugins: tuple[str, ...] = ()
     #: 读 checklist 后算插件所需事实；None = 不读 checklist
@@ -105,6 +105,49 @@ SUBJECTS: dict[str, SubjectSpec] = {
         shared_sheets="app.routers.wp_surfaced_d:D7_SHARED_SHEETS",
         bindings=f"{_HUB}.d7_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("D7-",),
+    ),
+    # spec formula-center-subject-rollout 批 2：E1 / F1~F5 无展开维度、不读 checklist、无勾稽产出。
+    # E1 另有运行时动态条目（TB 核对 / 四表叶子取数）与 F2 灰度动态条目，接线保留在
+    # wp_formula._build_surfaced_formulas（META_SUBJECTS 分支追加，不整段短路）。
+    "E1": SubjectSpec(
+        code="E1",
+        sheet_resolver=f"{_HUB}.e1_formula_instance:resolve_e1_sheet_code",
+        bindings=f"{_HUB}.e1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("E1-",),
+    ),
+    "F1": SubjectSpec(
+        code="F1",
+        sheet_resolver=f"{_HUB}.f1_formula_instance:resolve_f1_sheet_code",
+        bindings=f"{_HUB}.f1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("F1-",),
+    ),
+    # F2 元数据无附注条目、旧目录的 F2-4/6/8/9→F2-3 等共用映射在元数据里没有对应表 ⇒ 无 shared 登记
+    "F2": SubjectSpec(
+        code="F2",
+        sheet_resolver=f"{_HUB}.f2_formula_instance:resolve_f2_sheet_code",
+        bindings=f"{_HUB}.f2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("F2-",),
+    ),
+    "F3": SubjectSpec(
+        code="F3",
+        sheet_resolver=f"{_HUB}.f3_formula_instance:resolve_f3_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_f:F3_SHARED_SHEETS",
+        bindings=f"{_HUB}.f3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("F3-",),
+    ),
+    # F4 两版附注计算不同（上市按性质、国企按账龄），各有条目、不共用
+    "F4": SubjectSpec(
+        code="F4",
+        sheet_resolver=f"{_HUB}.f4_formula_instance:resolve_f4_sheet_code",
+        bindings=f"{_HUB}.f4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("F4-",),
+    ),
+    # F5 没有附注页签
+    "F5": SubjectSpec(
+        code="F5",
+        sheet_resolver=f"{_HUB}.f5_formula_instance:resolve_f5_sheet_code",
+        bindings=f"{_HUB}.f5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("F5-",),
     ),
 }
 

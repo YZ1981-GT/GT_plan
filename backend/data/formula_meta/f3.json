@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "f3-1.opening-audited",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 10,
+      "name": "期初审定数",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-1.closing-unadjusted",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 20,
+      "name": "期末未审数",
+      "formula": "期初未审 + 本期贷方（开票） − 本期借方（承兑/兑付）",
+      "category": "计算",
+      "source": "贷方负债期末未审，同 F3-2 O = L + M − N（calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditBalance",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-1.closing-audited",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 30,
+      "name": "期末审定数",
+      "formula": "期末未审 + 期末 AJE + 期末 RJE",
+      "category": "计算",
+      "source": "期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-1.subtotal",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各票据类别（银行/商业/供应链/其他）",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-1.period-by-category",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 50,
+      "name": "按类别本期发生（取数）",
+      "formula": "取自 F3-2 明细按票据类别聚合本期开票/兑付",
+      "category": "取数",
+      "source": "明细按类别带入审定表（periodCreditByKey/periodDebitByKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "periodCreditByKey",
+      "owner": "useF3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3CrossSheet.ts"
+    },
+    {
+      "id": "f3-1.difference-row",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 60,
+      "name": "审定合计 ↔ 试算平衡表数",
+      "formula": "期末审定合计 − 试算平衡表数（2201）",
+      "category": "logic_check",
+      "source": "审定合计与 TB 核对（differenceRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRow",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Adjudication.ts"
+    },
+    {
+      "id": "f3-1.detail-cross-validation",
+      "sheets": [
+        "F3-1"
+      ],
+      "order": 70,
+      "name": "F3-1 合计 ↔ F3-2 明细合计",
+      "formula": "F3-1 期末审定合计 ↔ F3-2 明细期末审定合计",
+      "category": "logic_check",
+      "source": "审定表与明细交叉验证，差异>0.005 提示（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useF3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Adjudication.ts"
+    },
+    {
+      "id": "f3-2.closing-unadjusted",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 10,
+      "name": "期末未审数",
+      "formula": "期初余额 + 本期开票（贷方） − 本期兑付（借方）",
+      "category": "计算",
+      "source": "贷方负债期末余额（calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditBalance",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-2.closing-audited",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 20,
+      "name": "期末审定数",
+      "formula": "期末未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定数（rowClosingAdjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowClosingAdjusted",
+      "owner": "useF3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3CrossSheet.ts"
+    },
+    {
+      "id": "f3-2.category-aggregate",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 30,
+      "name": "类别合计（取数）",
+      "formula": "按票据类别（银行/商业/供应链/其他）聚合期末审定/本期发生",
+      "category": "取数",
+      "source": "按票据类别聚合 F3-2 明细行，供 F3-1 审定表 / 附注按类别取数（aggregateDetailByCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateDetailByCategory",
+      "owner": "useF3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3CrossSheet.ts"
+    },
+    {
+      "id": "f3-2.term-days",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 40,
+      "name": "期限（天）",
+      "formula": "到期日 − 出票日",
+      "category": "计算",
+      "source": "已录入期限时取录入值，否则按出票日、到期日现算（computeRow、calcTermDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Detail.ts"
+    },
+    {
+      "id": "f3-2.overdue-days",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 50,
+      "name": "逾期天数",
+      "formula": "MAX(0, 今天 − 到期日)",
+      "category": "计算",
+      "source": "按打开页面当天计算（computeRow、calcOverdueDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Detail.ts"
+    },
+    {
+      "id": "f3-2.maturity-bucket",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 60,
+      "name": "到期账龄",
+      "formula": "逾期天数 ≤ 0 → 未到期；≤ 30 → 逾期1-30天；≤ 90 → 逾期31-90天；≤ 180 → 逾期91-180天；其余 → 逾期181天以上",
+      "category": "计算",
+      "source": "按逾期天数自动分段（computeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Detail.ts"
+    },
+    {
+      "id": "f3-2.subtotal",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 70,
+      "name": "明细合计",
+      "formula": "Σ 各票据行",
+      "category": "计算",
+      "source": "合计行逐列求和，期末未审、期末审定按合计行重算（subtotalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Detail.ts"
+    },
+    {
+      "id": "f3-2.abnormal-count",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 80,
+      "name": "异常笔数",
+      "formula": "逾期天数 > 0 或 |账项调整| > 0.005 或 |重分类调整| > 0.005 的笔数",
+      "category": "logic_check",
+      "source": "工具栏「异常 N 笔」标记（abnormalCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalCount",
+      "owner": "useF3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Detail.ts"
+    },
+    {
+      "id": "f3-2.deposit-hint",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 90,
+      "name": "保证金受限提示",
+      "formula": "保证金金额合计 > 0 → 提示重分类至其他货币资金",
+      "category": "logic_check",
+      "source": "票据保证金属受限货币资金，提示在货币资金（E1）受限资产及附注中披露（depositTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "depositTotal",
+      "owner": "F3TabDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/f3-notes-payable/F3TabDetail.vue"
+    },
+    {
+      "id": "f3-2.bank-unconfirmed",
+      "sheets": [
+        "F3-2"
+      ],
+      "order": 100,
+      "name": "银行承兑汇票未函证提示",
+      "formula": "银行承兑汇票中是否函证 ≠ 是 的张数 > 0 → 提示纳入银行询证函",
+      "category": "logic_check",
+      "source": "按已填票据统计已函证张数与未函证的银行承兑汇票张数（confirmSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "confirmSummary",
+      "owner": "F3TabDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/f3-notes-payable/F3TabDetail.vue"
+    },
+    {
+      "id": "f3-3.balanced",
+      "sheets": [
+        "F3-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷合计与差额，|借 − 贷| < 0.01 为平衡（isBalanced、balanceDiff、isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useF3Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3Adjustment.ts"
+    },
+    {
+      "id": "f3-4.term-days",
+      "sheets": [
+        "F3-4"
+      ],
+      "order": 10,
+      "name": "期限（天）",
+      "formula": "到期日 − 出票日",
+      "category": "计算",
+      "source": "票据期限（calcTermDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTermDays",
+      "owner": "useF3InterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-4.payable-interest",
+      "sheets": [
+        "F3-4"
+      ],
+      "order": 20,
+      "name": "应计利息",
+      "formula": "票面金额 × 票面利率% × 期限 ÷ 360",
+      "category": "计算",
+      "source": "应计利息；无日期时退化为 票面金额 × 票面利率%（calcInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterest",
+      "owner": "useF3InterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-4.variance",
+      "sheets": [
+        "F3-4"
+      ],
+      "order": 30,
+      "name": "利息差异",
+      "formula": "应计利息 − 账面已计利息",
+      "category": "logic_check",
+      "source": "应计利息与账面核对，|差异|>100 元标记（补提/冲回）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeInterestRow",
+      "owner": "useF3InterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3InterestCalc.ts"
+    },
+    {
+      "id": "f3-4.totals",
+      "sheets": [
+        "F3-4"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 票面金额 / 应计利息 / 账面已计利息 / 差异",
+      "category": "计算",
+      "source": "表内合计行（totals、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totals",
+      "owner": "useF3InterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3InterestCalc.ts"
+    },
+    {
+      "id": "f3-4.accrual-suggestion",
+      "sheets": [
+        "F3-4"
+      ],
+      "order": 50,
+      "name": "利息补提 / 冲回建议",
+      "formula": "差异 > 100 → 借 财务费用(6603) / 贷 应付利息(2231)；差异 < −100 → 借 应付利息(2231) / 贷 财务费用(6603)",
+      "category": "logic_check",
+      "source": "差异超过 100 元的票据生成补提或冲回利息分录，写入 F3-3（pushInterestAccrualToAdjustment、pendingAccrualRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushInterestAccrualToAdjustment",
+      "owner": "useF3InterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3InterestCalc.ts"
+    },
+    {
+      "id": "f3-5.term-days",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 10,
+      "name": "期限（天）",
+      "formula": "到期日 − 出票日",
+      "category": "计算",
+      "source": "票据期限（calcTermDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTermDays",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-5.overdue-days",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 20,
+      "name": "逾期天数",
+      "formula": "MAX(0, 资产负债表日 − 到期日)",
+      "category": "计算",
+      "source": "逾期天数（calcOverdueDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcOverdueDays",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3NotPayFormulaEngine.ts"
+    },
+    {
+      "id": "f3-5.unpaid-amount",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 30,
+      "name": "未支付金额",
+      "formula": "MAX(0, 票面金额 − 期后支付金额)",
+      "category": "计算",
+      "source": "期后尚未付清金额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeOverdueRow",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3OverdueCheck.ts"
+    },
+    {
+      "id": "f3-5.risk-flags",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 40,
+      "name": "逾期风险信号",
+      "formula": "逾期>90天 / 30天 / 期后未付清 / 存在抵押担保",
+      "category": "logic_check",
+      "source": "逾期风险提示（computeOverdueRow、riskFlags）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeOverdueRow",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3OverdueCheck.ts"
+    },
+    {
+      "id": "f3-5.reclass-suggestion",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 50,
+      "name": "逾期重分类建议",
+      "formula": "逾期银行承兑 → 短期借款(2001)；逾期商业承兑 → 应付账款(2202)",
+      "category": "logic_check",
+      "source": "逾期票据重分类 RJE 建议（pushReclassToAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushReclassToAdjustment",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3OverdueCheck.ts"
+    },
+    {
+      "id": "f3-5.summary",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 60,
+      "name": "合计",
+      "formula": "Σ 票面金额 / 期后支付金额 / 未支付金额 / 抵押金额",
+      "category": "计算",
+      "source": "表内合计行与汇总栏（summary、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3OverdueCheck.ts"
+    },
+    {
+      "id": "f3-5.high-risk-count",
+      "sheets": [
+        "F3-5"
+      ],
+      "order": 70,
+      "name": "高风险笔数",
+      "formula": "逾期 > 90 天或风险提示 ≥ 3 项的笔数",
+      "category": "logic_check",
+      "source": "工具栏「高风险 N 笔」标记（summary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF3OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3OverdueCheck.ts"
+    },
+    {
+      "id": "f3-6.closing-balance",
+      "sheets": [
+        "F3-6"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 + 贷方发生 − 借方发生",
+      "category": "计算",
+      "source": "关联方逐行期末余额（computeRelatedPartyRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRelatedPartyRow",
+      "owner": "useF3RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3RelatedParty.ts"
+    },
+    {
+      "id": "f3-6.concentration",
+      "sheets": [
+        "F3-6"
+      ],
+      "order": 20,
+      "name": "集中度",
+      "formula": "期末余额 ÷ 各关联方期末余额合计 × 100",
+      "category": "计算",
+      "source": "关联方余额占比，合计不大于 0 时为 0（computeRelatedPartyRow、calcConcentration）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRelatedPartyRow",
+      "owner": "useF3RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3RelatedParty.ts"
+    },
+    {
+      "id": "f3-6.risk-flags",
+      "sheets": [
+        "F3-6"
+      ],
+      "order": 30,
+      "name": "关联方风险提示",
+      "formula": "关联关系 / 定价政策 / 款项性质未填；期末余额 < 0；期末余额 > 0 且无期后付款；期后付款 > 期末余额；集中度 > 30%",
+      "category": "logic_check",
+      "source": "逐行风险提示（computeRelatedPartyRow、riskFlags）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRelatedPartyRow",
+      "owner": "useF3RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3RelatedParty.ts"
+    },
+    {
+      "id": "f3-6.summary",
+      "sheets": [
+        "F3-6"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 期初余额 / 借方发生 / 贷方发生 / 期末余额 / 期后付款金额",
+      "category": "计算",
+      "source": "表内合计行与汇总栏（summary、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF3RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3RelatedParty.ts"
+    },
+    {
+      "id": "f3-7.section-totals",
+      "sheets": [
+        "F3-7"
+      ],
+      "order": 10,
+      "name": "检查金额小计",
+      "formula": "Σ 各区凭证金额（本期借方 / 本期贷方 / 资产负债表日后借方）",
+      "category": "计算",
+      "source": "三个检查区各自小计（debitTotal、creditTotal、subsequentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitTotal",
+      "owner": "useF3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3VoucherCheck.ts"
+    },
+    {
+      "id": "f3-7.check-ratios",
+      "sheets": [
+        "F3-7"
+      ],
+      "order": 20,
+      "name": "检查比例",
+      "formula": "检查金额 ÷ 账面金额 × 100（账面取 F3-2：借方 = 本期承兑，贷方 = 本期开票，期末余额 = 期末审定）",
+      "category": "计算",
+      "source": "账面金额为 0 时比例记 0（checkRatios、calcF3BookAmounts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatios",
+      "owner": "useF3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3VoucherCheck.ts"
+    },
+    {
+      "id": "f3-7.low-ratio-hint",
+      "sheets": [
+        "F3-7"
+      ],
+      "order": 30,
+      "name": "检查比例偏低提示",
+      "formula": "0 < 检查比例 < 50% → 标记偏低",
+      "category": "logic_check",
+      "source": "比例偏低时应扩大样本量或说明原因（ratioClass）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ratioClass",
+      "owner": "F3TabVoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/f3-notes-payable/F3TabVoucherCheck.vue"
+    },
+    {
+      "id": "f3-7.evidence-match",
+      "sheets": [
+        "F3-7"
+      ],
+      "order": 40,
+      "name": "单据金额勾稽",
+      "formula": "|银行回单金额 − 凭证金额| > 0.01 或 |发票金额 − 凭证金额| > 0.01 → 勾稽不符",
+      "category": "logic_check",
+      "source": "逐笔核对单据，缺单据记缺失、金额不符记不符（evaluateF3VoucherEvidence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "evaluateF3VoucherEvidence",
+      "owner": "useF3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3VoucherCheck.ts"
+    },
+    {
+      "id": "note.class-rows",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "按种类分类余额",
+      "formula": "取自 F3-1 审定表各票据类别（期末余额 = 期末审定，期初余额 = 期初审定）",
+      "category": "取数",
+      "source": "期末数含本期发生与期末调整；银行承兑、商业承兑始终列示，其余类别有金额或明细时列示（buildF3DisclosureClassRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF3DisclosureClassRows",
+      "owner": "useF3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3CrossSheet.ts"
+    },
+    {
+      "id": "note.class-subtotal",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各类别期末余额 / 期初余额",
+      "category": "计算",
+      "source": "分类行合计（section1Subtotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "section1Subtotal",
+      "owner": "useF3DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3DisclosureListed.ts"
+    },
+    {
+      "id": "note.other-items-subtotal",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "其他应披露事项合计",
+      "formula": "Σ 其他应披露事项各行期末余额 / 期初余额",
+      "category": "计算",
+      "source": "手工填列的其他应披露事项合计（section2Subtotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "section2Subtotal",
+      "owner": "useF3DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF3DisclosureListed.ts"
+    }
+  ]
+}

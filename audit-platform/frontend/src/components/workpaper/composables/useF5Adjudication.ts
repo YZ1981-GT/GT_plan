@@ -110,6 +110,15 @@ function safeParseRows<T>(jsonStr: string | null | undefined): T[] {
   }
 }
 
+/**
+ * @formula (本期审定 − 上期审定) ÷ 上期审定 × 100%（上期审定=0 → N/A）
+ * @name 逐行变动率
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.row-change-rate
+ * @order 5
+ * @source 主营 / 其他业务成本每行的变动率（computeRow、calcChangeRate）
+ */
 function computeRow(stored: StoredF5AdjRow): F5AdjudicationRow {
   const currentAdjusted = calcAdjustedAmount(stored.currentUnadjusted, stored.currentAje, stored.currentRje)
   const priorAdjusted = calcAdjustedAmount(stored.priorUnadjusted, stored.priorAje, stored.priorRje)
@@ -133,6 +142,15 @@ function computeRow(stored: StoredF5AdjRow): F5AdjudicationRow {
   }
 }
 
+/**
+ * @formula Σ 各区各行（未审 / AJE / RJE 逐列求和后再按同一公式算审定、变动额、变动率）
+ * @name 小计行
+ * @category 计算
+ * @sheet F5-1
+ * @id f5-1.subtotal-row
+ * @order 45
+ * @source 主营业务成本小计、其他业务成本小计（computeSubtotalRow、calcSubtotal）
+ */
 function computeSubtotalRow(rows: F5AdjudicationRow[], label: string, rowKey: string): F5AdjudicationRow {
   const stored: StoredF5AdjRow = {
     rowKey,
@@ -209,7 +227,17 @@ function isCogsAccount(code: string, name: string): boolean {
   return c.startsWith('6401') || n.includes('营业成本') || n.includes('主营业务成本')
 }
 
-/** 汇总 F5-4 中影响 6401 的 AJE/RJE 净额（借−贷，费用类借方增加成本） */
+/**
+ * 汇总 F5-4 中影响 6401 的 AJE/RJE 净额（借−贷，费用类借方增加成本）
+ *
+ * @formula 取自 F5-4 中影响 6401 的 AJE/RJE 净额（借 − 贷）
+ * @name 调整（取数）
+ * @category 取数
+ * @sheet F5-1
+ * @id f5-1.aggregate-f54-adjustment-impact
+ * @order 70
+ * @source 从 F5-4 调整分录带入（aggregateF54AdjustmentImpact）
+ */
 export function aggregateF54AdjustmentImpact(
   adjustmentJson: string | null | undefined,
 ): { aje: number; rje: number; lineCount: number } {
@@ -279,11 +307,31 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
   const priorTrialBalanceAmount: ComputedRef<number> = computed(() =>
     parseNum(allResponses.value.get(PRIOR_TB_STORAGE_KEY)?.remark),
   )
-  /** 本期差异 = 本期审定合计 − 本期试算 */
+  /**
+   * 本期差异 = 本期审定合计 − 本期试算
+   *
+   * @formula 本期审定合计 − 试算平衡表数（6401）
+   * @name 审定合计 ↔ 试算平衡表数
+   * @category logic_check
+   * @sheet F5-1
+   * @id f5-1.variance
+   * @order 80
+   * @source 审定合计与 TB 核对（variance）
+   */
   const variance: ComputedRef<number> = computed(() =>
     Math.round((grandTotal.value.currentAdjusted - trialBalanceAmount.value) * 100) / 100,
   )
-  /** 上期差异 = 上期审定合计 − 上期试算 */
+  /**
+   * 上期差异 = 上期审定合计 − 上期试算
+   *
+   * @formula 上期审定合计 − 上期试算平衡表数（6401）
+   * @name 上期审定合计 ↔ 上期试算平衡表数
+   * @category logic_check
+   * @sheet F5-1
+   * @id f5-1.prior-tb-check
+   * @order 85
+   * @source 上期口径与试算平衡表核对（priorVariance）
+   */
   const priorVariance: ComputedRef<number> = computed(() =>
     Math.round((grandTotal.value.priorAdjusted - priorTrialBalanceAmount.value) * 100) / 100,
   )
@@ -296,7 +344,17 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
     priorAdjusted: mainSubtotal.value.priorAdjusted,
   }))
 
-  /** 变动率绝对值超过 30% 的品种/小计，供审计说明与 AI 使用 */
+  /**
+   * 变动率绝对值超过 30% 的品种/小计，供审计说明与 AI 使用
+   *
+   * @formula |变动率| ≥ 30% 的品种与小计
+   * @name 重大变动品种
+   * @category logic_check
+   * @sheet F5-1
+   * @id f5-1.significant-changes
+   * @order 95
+   * @source 变动比例超过 30% 须说明主要原因，页面列出并计数（significantChanges、F5_ADJ_CHANGE_RATE_THRESHOLD）
+   */
   const significantChanges: ComputedRef<F5SignificantChangeItem[]> = computed(() => {
     const items: F5SignificantChangeItem[] = []
     const push = (group: F5SignificantChangeItem['group'], row: F5AdjudicationRow) => {
@@ -317,6 +375,15 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
     return items
   })
 
+  /**
+   * @formula F5-2 中有、审定表主营区还没有的品种数
+   * @name 待同步品种数
+   * @category 计算
+   * @sheet F5-1
+   * @id f5-1.pending-sync-count
+   * @order 105
+   * @source 工具栏「待同步 N 个品种」标记（pendingSyncCount、extractF5AdjudicationCandidatesFromMonthly）
+   */
   const pendingSyncCount = computed(() => {
     const existing = new Set(mainBusinessRows.value.map((r) => r.label.trim()).filter(Boolean))
     return extractF5AdjudicationCandidatesFromMonthly(
@@ -396,7 +463,17 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
     return (group === 'main' ? DEFAULT_MAIN_ROWS : DEFAULT_OTHER_ROWS).map((r) => ({ ...r }))
   }
 
-  /** 从 F5-2 同步品种到主营区，并回填/刷新未审数 */
+  /**
+   * 从 F5-2 同步品种到主营区，并回填/刷新未审数
+   *
+   * @formula 取自 F5-2 月度明细全年合计→本期未审、上期合计→上期未审
+   * @name 主营品种（取数）
+   * @category 取数
+   * @sheet F5-1
+   * @id f5-1.sync-from-monthly-detail
+   * @order 50
+   * @source 从 F5-2 月度明细带入品种（syncFromMonthlyDetail）
+   */
   function syncFromMonthlyDetail(): number {
     if (readonly.value) return 0
     const candidates = extractF5AdjudicationCandidatesFromMonthly(
@@ -436,7 +513,17 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
     return added
   }
 
-  /** 从 F5-3 同步其他业务成本项目到其他区 */
+  /**
+   * 从 F5-3 同步其他业务成本项目到其他区
+   *
+   * @formula 取自 F5-3 其他业务成本项目
+   * @name 其他业务成本（取数）
+   * @category 取数
+   * @sheet F5-1
+   * @id f5-1.sync-from-other-cost
+   * @order 60
+   * @source 从 F5-3 带入其他业务成本（syncFromOtherCost）
+   */
   function syncFromOtherCost(): number {
     if (readonly.value) return 0
     const candidates = extractF5AdjudicationCandidatesFromOtherCost(

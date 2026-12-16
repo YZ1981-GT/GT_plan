@@ -84,6 +84,15 @@ function sumPriorAdjusted(jsonStr: string | null | undefined): number {
   } catch { return 0 }
 }
 
+/**
+ * @formula Σ 各月发生额（1~12月）
+ * @name 全年合计
+ * @category 计算
+ * @sheet F5-2
+ * @id f5-2.sum-monthly-current-unaudited
+ * @order 10
+ * @source 月度明细全年合计，供 F5-1 主营未审取数（sumMonthlyCurrentUnaudited）
+ */
 function sumMonthlyCurrentUnaudited(jsonStr: string | null | undefined): number {
   if (!jsonStr) return 0
   try {
@@ -137,6 +146,15 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
   )
 
   // ─── 毛利率分析 ────────────────────────────────────────────────────
+  /**
+   * @formula (营业收入审定 − 营业成本审定) ÷ 营业收入审定
+   * @name 毛利率分析
+   * @category logic_check
+   * @sheet F5-1
+   * @id f5-1.gross-profit-analysis
+   * @order 90
+   * @source F5 审定 vs D4 营业收入审定综合毛利率，毛利率变动>5pp 关注（grossProfitAnalysis）
+   */
   const grossProfitAnalysis: ComputedRef<F5GrossProfitAnalysis> = computed(() => {
     const revenue = d4Revenue.value
     const cost = f5TotalAdjusted.value
@@ -177,6 +195,15 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
     } catch { return 0 }
   })
 
+  /**
+   * @formula F5-2 月度合计 ↔ F5-1 主营业务成本未审合计
+   * @name F5-2 月度合计 ↔ F5-1 主营未审
+   * @category logic_check
+   * @sheet F5-2
+   * @id f5-2.monthly-vs-adjudication-diff
+   * @order 20
+   * @source 月度明细与审定表主营未审勾稽（monthlyVsAdjudicationDiff）
+   */
   const monthlyVsAdjudicationDiff = computed(() =>
     Math.round((monthlyTotal.value - f5MainUnadjusted.value) * 100) / 100,
   )
@@ -197,6 +224,15 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
     } catch { return 0 }
   })
 
+  /**
+   * @formula F5-7 主营业务成本 ↔ F5-1 审定合计
+   * @name F5-7 倒轧 ↔ F5-1 审定合计
+   * @category logic_check
+   * @sheet F5-7
+   * @id f5-7.rollforward-vs-adjudication-diff
+   * @order 50
+   * @source 成本倒轧结果与审定表交叉验证（rollforwardVsAdjudicationDiff）
+   */
   const rollforwardVsAdjudicationDiff = computed(() =>
     Math.round((rollforwardCOGS.value - f5TotalAdjusted.value) * 100) / 100,
   )

@@ -52,10 +52,30 @@ export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + v, 0)
 }
 
+/**
+ * @formula 原值审定数 − 跌价准备审定数
+ * @name 净值
+ * @category 计算
+ * @sheet F2-1
+ * @id f2-1.net-value
+ * @order 40
+ * @source 各类别净值 = 原值审定 − 跌价审定（calcNetValue）
+ * @owner useF2Adjudication
+ */
 export function calcNetValue(gross: number, impairment: number): number {
   return gross - impairment
 }
 
+/**
+ * @formula 期末未审数 + 账项调整
+ * @name 期末审定数（原值）
+ * @category 计算
+ * @sheet F2-1
+ * @id f2-1.audited-end
+ * @order 20
+ * @source 原值块审定数 = 期末未审 + 账项调整（calcAuditedEnd）
+ * @owner useF2Adjudication
+ */
 export function calcAuditedEnd(opening: number, increase: number, decrease: number, adjustment: number): number {
   return opening + increase - decrease + adjustment
 }
@@ -74,6 +94,15 @@ export function isChangeRateExceeding(rate: number | '' | 'N/A', threshold: numb
   return Math.abs(rate) > threshold
 }
 
+/**
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet F2-14
+ * @id f2-14.is-debit-credit-balanced
+ * @order 10
+ * @source 调整分录借贷平衡校验（容差 0.005；发布分录时按 0.01 过滤不平衡的分录组）（isDebitCreditBalanced）
+ */
 export function isDebitCreditBalanced(debits: number[], credits: number[], tolerance = 0.005): boolean {
   return Math.abs(calcSubtotal(debits) - calcSubtotal(credits)) < tolerance
 }

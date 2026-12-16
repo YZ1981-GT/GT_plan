@@ -118,7 +118,17 @@ export function isBlankF4VoucherRow(row: F4VoucherCheckRow): boolean {
     && !row.otherEvidence && !row.indexNo && !row.isAbnormal && !row.issueDesc
 }
 
-/** 逐笔证据勾稽 */
+/**
+ * 逐笔证据勾稽
+ *
+ * @formula |银行回单金额 − 凭证金额| > 0.01 或 |发票金额 − 凭证金额| > 0.01 ⇒ 不符
+ * @name 逐笔证据勾稽
+ * @category logic_check
+ * @sheet F4-8
+ * @id f4-8.evidence-match
+ * @order 40
+ * @source 收款方、发票对手方与供应商不一致也判不符（evaluateF4VoucherEvidence）
+ */
 export function evaluateF4VoucherEvidence(
   row: F4VoucherCheckRow,
   kind: F4EvidenceKind,
@@ -322,7 +332,17 @@ export function hasF4VoucherContent(r: F4VoucherCheckRow): boolean {
     || [r.bankAmount, r.receiptQty, r.invoiceAmount].some((n) => Number(n) !== 0)
 }
 
-/** 检查比例：账面金额取自 F4-2 明细表借贷发生合计 */
+/**
+ * 检查比例：账面金额取自 F4-2 明细表借贷发生合计
+ *
+ * @formula 取自 F4-2 明细本期借方 / 贷方发生合计
+ * @name 账面发生额（取数）
+ * @category 取数
+ * @sheet F4-8
+ * @id f4-8.book-amounts
+ * @order 10
+ * @source 检查比例的分母（calcF4BookAmounts）
+ */
 export function calcF4BookAmounts(f4DetailJson: string | null | undefined): {
   bookDebit: number
   bookCredit: number
@@ -449,6 +469,15 @@ export function useF4VoucherCheck(options: UseF4VoucherCheckOptions) {
   const debitAbnormal = computed(() => debitRows.value.filter((r) => r.isAbnormal === '是').length)
   const creditAbnormal = computed(() => creditRows.value.filter((r) => r.isAbnormal === '是').length)
 
+  /**
+   * @formula Σ 本区检查金额 ÷ 账面发生额 × 100%（账面为 0 记 0）
+   * @name 检查比例
+   * @category 计算
+   * @sheet F4-8
+   * @id f4-8.check-ratio
+   * @order 20
+   * @source 借方、贷方各算一次，保留两位小数（checkRatios）
+   */
   const checkRatios = computed(() => {
     const book = calcF4BookAmounts(readRowJson(allResponses.value.get(DETAIL_KEY)))
     const build = (label: string, bookAmount: number, checkedAmount: number) => ({

@@ -1,0 +1,94 @@
+"""F3 应付票据：「公式元数据 id ↔ 值来源键」的唯一登记（spec formula-center-subject-rollout 批 2）。
+
+经 ``formula_subjects.SUBJECTS["F3"].bindings`` 懒加载（登记前守卫直接读 :data:`SUBJECT_BINDINGS`），类型与两个视图在
+:mod:`formula_value_bindings`。
+
+只登记值来源库**已有记录**的同口径绑定。2026-12-16 现扫共享库 F3 的 wp 域值来源：**0 条**（键清单
+``tests/fixtures/value_source_keys/f3.txt`` 为空；共享库 F3 底稿只有 ``F3-1-tb-amount``，没有明细 / 利息 / 逾期行）
+⇒ ``BINDINGS = ()``，全部条目登记 REALTIME。
+
+写入方已经有：``checklist_f3_sources``（经 ``f_cycle_registry``，统一刷新时逐行记 ``F3-2-rows`` 的
+``closingUnadjusted`` / ``closingAdjusted`` / ``termDays``、``F3-4-rows`` 的 ``termDays`` / ``payableInterest`` / ``variance``、
+``F3-5-rows`` 的 ``unpaidAmount`` / ``termDays``；逾期天数随打开日期变化，刻意不记）。库里有了这些记录后，按
+D5 ``d5-4.*`` 的做法登记逐行绑定（``EACH_ROW``，``labels_source=False``），并把对应 id 从 REALTIME 删掉。
+
+本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫 ``test_formula_subjects_registry`` 用 ast 断言）。
+"""
+from __future__ import annotations
+
+from app.services.formula_hub.formula_value_bindings import Binding, SubjectBindings
+
+__all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
+
+SUBJECT = "F3"
+
+#: 值绑定（共享库现扫 0 条记录 ⇒ 一条不登记，宁缺勿造）
+BINDINGS: tuple[Binding, ...] = ()
+
+#: 元数据 id → 勾稽标识（F3 后端没有与页面同口径的核对结果，不登记）
+CHECK_BINDINGS: dict[str, str] = {}
+
+_PAGE = "页面打开时按明细现算，后端没有存这个值"
+_ROW = "明细逐行由页面现算，公式中心暂不显示逐行值"
+_TODAY = "按打开页面当天现算，每天都会变，后端不记"
+_DIFF = "差额由页面现算，后端没有存差额"
+_TOTAL = "合计由页面按各行现算，后端没有存合计"
+_HINT = "提示由页面按当前数据现算，后端没有存结果"
+_SUGGEST = "建议分录由页面现算，点生成按钮后才写入 F3-3 调整分录"
+_CHECK = "检查表由页面逐行现算，后端没有存这些值"
+
+#: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
+REALTIME: dict[str, str] = {
+    # F3-1 审定表
+    "f3-1.opening-audited": _PAGE,
+    "f3-1.closing-unadjusted": _PAGE,
+    "f3-1.closing-audited": _PAGE,
+    "f3-1.subtotal": _PAGE,
+    "f3-1.period-by-category": "本期发生由页面从 F3-2 明细按票据类别汇总带入，后端没有存这个值",
+    "f3-1.difference-row": _DIFF,
+    "f3-1.detail-cross-validation": _DIFF,
+    # F3-2 明细表
+    "f3-2.closing-unadjusted": _ROW,
+    "f3-2.closing-audited": _ROW,
+    "f3-2.category-aggregate": "按类别汇总由页面现算，供审定表与附注取数，后端没有存这个值",
+    "f3-2.term-days": _ROW,
+    "f3-2.overdue-days": _TODAY,
+    "f3-2.maturity-bucket": "到期账龄按打开页面当天的逾期天数现算，后端不记",
+    "f3-2.subtotal": _TOTAL,
+    "f3-2.abnormal-count": _HINT,
+    "f3-2.deposit-hint": _HINT,
+    "f3-2.bank-unconfirmed": _HINT,
+    # F3-3 调整分录
+    "f3-3.balanced": "借贷平衡由页面按调整分录现算，后端没有存结果",
+    # F3-4 利息测算
+    "f3-4.term-days": _ROW,
+    "f3-4.payable-interest": _ROW,
+    "f3-4.variance": _ROW,
+    "f3-4.totals": _TOTAL,
+    "f3-4.accrual-suggestion": _SUGGEST,
+    # F3-5 逾期检查
+    "f3-5.term-days": _ROW,
+    "f3-5.overdue-days": _TODAY,
+    "f3-5.unpaid-amount": _ROW,
+    "f3-5.risk-flags": _HINT,
+    "f3-5.reclass-suggestion": _SUGGEST,
+    "f3-5.summary": _TOTAL,
+    "f3-5.high-risk-count": _HINT,
+    # F3-6 关联方
+    "f3-6.closing-balance": _CHECK,
+    "f3-6.concentration": _CHECK,
+    "f3-6.risk-flags": _HINT,
+    "f3-6.summary": _TOTAL,
+    # F3-7 检查表
+    "f3-7.section-totals": _TOTAL,
+    "f3-7.check-ratios": _CHECK,
+    "f3-7.low-ratio-hint": _HINT,
+    "f3-7.evidence-match": _HINT,
+    # 附注
+    "note.class-rows": "附注分类余额由页面从 F3-1 审定表与 F3-2 明细现算，同步到附注后见附注底稿",
+    "note.class-subtotal": _TOTAL,
+    "note.other-items-subtotal": _TOTAL,
+}
+
+#: F3 登记（登记进 ``formula_subjects.SUBJECTS["F3"].bindings`` 后指向这里）
+SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS, REALTIME)

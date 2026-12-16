@@ -56,6 +56,23 @@ function loadField(map: Map<string, ChecklistResponse>, id: string): number {
   return parseNum(v)
 }
 
+/**
+ * @formula 期初余额 + 本期增加 − 本期减少
+ * @name 期末未审数（原值）
+ * @category 计算
+ * @sheet F2-1
+ * @id f2-1.end-unadjusted
+ * @order 10
+ * @source 原值块各类别期末未审数链式计算（buildBlockRows）
+ *
+ * @formula 期末未审数 + 账项调整
+ * @name 期末审定数（跌价准备）
+ * @category 计算
+ * @sheet F2-1
+ * @id f2-1.impairment-audited
+ * @order 30
+ * @source 跌价准备块审定数 = 期末未审 + 账项调整，与原值块同一链路（buildBlockRows）
+ */
 function buildBlockRows(
   block: F2BlockKey,
   map: Map<string, ChecklistResponse>,
@@ -120,6 +137,14 @@ function subtotalRow(rows: F2AdjudicationRow[], label: string): F2AdjudicationRo
 /**
  * 存货净额 = 余额合计(审定) − 跌价准备(1471 审定)
  * 纯函数，便于单测 (Property P6)
+ *
+ * @formula 余额合计（审定） − 存货跌价准备（1471 审定）
+ * @name 存货净额
+ * @category 计算
+ * @sheet F2-1
+ * @id f2-1.net-inventory
+ * @order 50
+ * @source 存货净额 = 原值合计审定 − 跌价准备审定（calcNetInventory）
  */
 export function calcNetInventory(totalBalance: number, impairmentProvision: number): number {
   return totalBalance - impairmentProvision
@@ -151,6 +176,15 @@ export interface UseF2AdjudicationOptions {
   tbAmountSeed?: Ref<number | null | undefined>
 }
 
+/**
+ * @formula 原值期末未审合计 ↔ 明细期末合计
+ * @name 明细交叉验证提示
+ * @category logic_check
+ * @sheet F2-1
+ * @id f2-1.detail-cross-validation
+ * @order 95
+ * @source 审定表原值合计与明细汇总交叉验证，不一致时给出提示（detailCrossValidation、grossCrossValidation）
+ */
 export function useF2Adjudication(opts: UseF2AdjudicationOptions) {
   let metaDebounceTimer: ReturnType<typeof setTimeout> | null = null
   let seeded = false
@@ -290,6 +324,15 @@ export function useF2Adjudication(opts: UseF2AdjudicationOptions) {
     return parseNum(opts.tbAmountSeed?.value ?? 0)
   })
 
+  /**
+   * @formula 净值合计（审定） − 试算平衡表数
+   * @name 审定合计 ↔ 试算平衡表数
+   * @category logic_check
+   * @sheet F2-1
+   * @id f2-1.trial-balance-diff
+   * @order 90
+   * @source 净值审定合计与 TB 核对，差异须查明（trialBalanceDiff）
+   */
   const trialBalanceDiff = computed(
     () => netSubtotal.value.endAudited - trialBalanceAmount.value,
   )

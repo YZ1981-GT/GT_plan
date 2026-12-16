@@ -274,8 +274,26 @@ watch(() => allResponsesRef.value.get(STORAGE_KEY)?.remark, () => {
   if (rows.value.length <= 1 && !rows.value[0]?.accountCode) loadRows()
 }, { immediate: true })
 
+/**
+ * @formula Σ 借方金额、Σ 贷方金额
+ * @name 借贷合计
+ * @category 计算
+ * @sheet F5-4
+ * @id f5-4.totals
+ * @order 20
+ * @source 调整分录借、贷合计（totalDebit、totalCredit、calcSubtotal）
+ */
 const totalDebit = computed(() => calcSubtotal(rows.value.map((r) => parseNum(r.debitAmount))))
 const totalCredit = computed(() => calcSubtotal(rows.value.map((r) => parseNum(r.creditAmount))))
+/**
+ * @formula |Σ 借方金额 − Σ 贷方金额| < 0.01
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet F5-4
+ * @id f5-4.balanced
+ * @order 30
+ * @source 不平衡时提示并禁止同步到集中调整登记（isBalanced、isDebitCreditBalanced）
+ */
 const isBalanced = computed(() => isDebitCreditBalanced(rows.value.map((r) => parseNum(r.debitAmount)), rows.value.map((r) => parseNum(r.creditAmount))))
 
 // ─── 同步到集中调整登记 ─────────────────────────────────────────────

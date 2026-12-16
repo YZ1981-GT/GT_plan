@@ -159,6 +159,15 @@ export function migrateF5MonthlyRows(
   }
 }
 
+/**
+ * @formula Σ 各月发生额 + 本期 AJE + 本期 RJE（上期同式）
+ * @name 逐行审定数
+ * @category 计算
+ * @sheet F5-2
+ * @id f5-2.row-audited
+ * @order 5
+ * @source 月度明细行审定数与未审 / 审定两个口径的变动率（computeF5MonthlyRow、calcAdjustedAmount、calcSubtotal）
+ */
 export function computeF5MonthlyRow(stored: StoredMonthlyRow): MonthlyDetailRow {
   const months = normalizeMonths(stored.months)
   const currentUnaudited = calcSubtotal(months)
@@ -182,6 +191,15 @@ export function computeF5MonthlyRow(stored: StoredMonthlyRow): MonthlyDetailRow 
   }
 }
 
+/**
+ * @formula Σ 各品种行逐月、逐列求和后按同一公式重算审定与变动率
+ * @name 合计行
+ * @category 计算
+ * @sheet F5-2
+ * @id f5-2.total-row
+ * @order 15
+ * @source 月度明细合计行（buildF5MonthlyTotal）
+ */
 export function buildF5MonthlyTotal(rows: MonthlyDetailRow[]): MonthlyTotalRow {
   const months = emptyMonths()
   let currentAje = 0
@@ -215,6 +233,15 @@ export function buildF5MonthlyTotal(rows: MonthlyDetailRow[]): MonthlyTotalRow {
   }
 }
 
+/**
+ * @formula Σ 各月发生额 ÷ 全年合计 × 100%（全年合计=0 → N/A）
+ * @name 各月占比
+ * @category 计算
+ * @sheet F5-2
+ * @id f5-2.ratio-row
+ * @order 25
+ * @source 月度占比行看各月均衡性（buildF5MonthlyRatioRow）
+ */
 export function buildF5MonthlyRatioRow(total: MonthlyTotalRow): MonthlyRatioRow {
   const base = total.currentUnaudited
   return {
@@ -274,6 +301,15 @@ export function useF5MonthlyDetail(options: UseF5MonthlyDetailOptions) {
   const totalRow = computed(() => buildF5MonthlyTotal(rows.value))
   const ratioRow = computed(() => buildF5MonthlyRatioRow(totalRow.value))
 
+  /**
+   * @formula |变动率| ≥ 30% 的品种
+   * @name 重大变动品种
+   * @category logic_check
+   * @sheet F5-2
+   * @id f5-2.significant-changes
+   * @order 35
+   * @source 与审定表同口径列示重大变动（significantChanges、F5_MONTHLY_CHANGE_RATE_THRESHOLD）
+   */
   const significantChanges = computed(() =>
     rows.value.filter((row) => {
       const rates = [row.unauditedChangeRate, row.auditedChangeRate]

@@ -215,10 +215,28 @@ function mergeCrossSheet(stored: StoredF3AdjRow): StoredF3AdjRow {
     return parseNum(tbAmountSeed?.value ?? 0)
   })
 
+  /**
+   * @formula 期末审定合计 − 试算平衡表数（2201）
+   * @name 审定合计 ↔ 试算平衡表数
+   * @category logic_check
+   * @sheet F3-1
+   * @id f3-1.difference-row
+   * @order 60
+   * @source 审定合计与 TB 核对（differenceRow）
+   */
   const differenceRow: ComputedRef<number> = computed(() =>
     subtotalRow.value.closingAdjusted - trialBalanceRow.value,
   )
 
+  /**
+   * @formula F3-1 期末审定合计 ↔ F3-2 明细期末审定合计
+   * @name F3-1 合计 ↔ F3-2 明细合计
+   * @category logic_check
+   * @sheet F3-1
+   * @id f3-1.detail-cross-validation
+   * @order 70
+   * @source 审定表与明细交叉验证，差异>0.005 提示（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<string | null> = computed(() => {
     const total = crossSheet?.hasDetailData.value
       ? crossSheet.detailGrandTotal.value

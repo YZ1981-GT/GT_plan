@@ -73,7 +73,27 @@ export interface F2AjeLike {
   creditAmount: number
 }
 
-/** F2-14 AJE → 原值账项调整（按科目汇总；跌价准备单独处理） */
+/**
+ * F2-14 AJE → 原值账项调整（按科目汇总；跌价准备单独处理）
+ *
+ * @formula 取自 F2-14 调整分录按科目汇总（进销差价 1412 / 跌价 1471）
+ * @name 原值账项调整（取数）
+ * @category 取数
+ * @sheet F2-1
+ * @id f2-1.sum-gross-aje-by-row-key
+ * @order 60
+ * @source F2-14 AJE 按科目归集回填原值/跌价块账项调整（sumGrossAjeByRowKey）
+ * @owner useF2CrossSheet
+ *
+ * @formula AJE 按科目（1412 进销差价 / 1471 跌价 / 各存货科目）汇总
+ * @name 按科目归集账项调整
+ * @category 取数
+ * @sheet F2-14
+ * @id f2-14.aje-by-account
+ * @order 20
+ * @source 调整分录按科目归集（进销差价 1412 / 跌价 1471），回填 F2-1 原值/跌价块账项调整（sumGrossAjeByRowKey、sumImpairmentAjeByRowKey）
+ * @owner useF2CrossSheet
+ */
 export function sumGrossAjeByRowKey(rows: F2AjeLike[]): Record<string, number> {
   const result: Record<string, number> = {}
   for (const row of rows) {

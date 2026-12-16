@@ -142,13 +142,40 @@ export function createEmptySupplierRow(): MajorSupplierRow {
   }
 }
 
-/** 大额供应商行内公式：期末=期初+借−贷；账面价值=期末−坏账 */
+/**
+ * 大额供应商行内公式：期末=期初+借−贷；账面价值=期末−坏账
+ *
+ * @formula 期初 + 借方 − 贷方
+ * @name 大额供应商期末余额
+ * @category 计算
+ * @sheet F1-4
+ * @id f1-4.supplier-end-balance
+ * @order 50
+ * @source 大额供应商期末余额（借方资产）（recalcSupplierRow）
+ *
+ * @formula 期末余额 − 坏账
+ * @name 大额供应商账面价值
+ * @category 计算
+ * @sheet F1-4
+ * @id f1-4.supplier-book-value
+ * @order 60
+ * @source 供应商账面价值（recalcSupplierRow）
+ */
 export function recalcSupplierRow(row: MajorSupplierRow): MajorSupplierRow {
   const endBalance = parseNum(row.priorBalance) + parseNum(row.debit) - parseNum(row.credit)
   const bookValue = endBalance - parseNum(row.badDebt)
   return { ...row, endBalance, bookValue }
 }
 
+/**
+ * @formula 本期 − 上期；变动额 ÷ 上期
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet F1-4
+ * @id f1-4.period-change
+ * @order 20
+ * @source 余额/借方/贷方本期较上期变动（withPeriodMetrics）
+ */
 export function withPeriodMetrics<T extends { current: number; prior: number }>(
   row: T,
 ): T & { changeAmount: number; changeRate: number | '' | 'N/A' } {
@@ -187,6 +214,14 @@ export function aggregateDetailByAnalysisNature(
 
 /**
  * 计算 Top5 / 大额供应商候选（纯函数）
+ *
+ * @formula 前五大合计 ÷ 全部合计 > 50% 提示
+ * @name 前五大供应商集中度
+ * @category logic_check
+ * @sheet F1-4
+ * @id f1-4.top5
+ * @order 70
+ * @source 供应商集中度风险提示（computeTop5）
  */
 export function computeTop5(
   rows: { customerName: string; endAudited: number; priorAudited?: number; debit?: number; credit?: number; agingHint?: string; postSettlement?: number }[],
@@ -258,7 +293,41 @@ function fmtAgingHint(agingAudited: Record<string, number> | undefined): string 
   return formatAgingAmountHint(agingAudited)
 }
 
-/** F1-4 与 F2 存货采购 / F4 应付轻量联动提示（纯函数，便于单测） */
+/**
+ * F1-4 与 F2 存货采购 / F4 应付轻量联动提示（纯函数，便于单测）
+ *
+ * @formula 预付期末余额 vs 应付账款期末余额（对照 F4）
+ * @name 预付/应付并存核对
+ * @category logic_check
+ * @sheet F1-4
+ * @id f1-4.prepaid-vs-payable
+ * @order 80
+ * @source 同一供应商预付+应付并存、是否抵销列报提示（buildCrossCycleHints）
+ *
+ * @formula (|期末预付余额| + |期初预付余额|) ÷ 2 ÷ 存货采购金额 × 365 > 180 天 → 提示
+ * @name 预付周转天数提示
+ * @category logic_check
+ * @sheet F1-4
+ * @id f1-4.prepaid-turnover-days
+ * @order 110
+ * @source 填了存货采购金额才计算，超过 180 天提示对照 F1-5 长期挂账（buildCrossCycleHints）
+ *
+ * @formula 与存货有关预付借方发生额 ÷ 存货采购金额 × 100% > 80% → 提示
+ * @name 存货相关预付借方占采购偏高提示
+ * @category logic_check
+ * @sheet F1-4
+ * @id f1-4.purchase-ratio-high
+ * @order 120
+ * @source 超过 80% 提示关注预付是否超合同比例或跨期（buildCrossCycleHints、calcPercentage）
+ *
+ * @formula 预付期末余额 > 存货期末余额 × 50% → 提示
+ * @name 预付余额超存货余额一半提示
+ * @category logic_check
+ * @sheet F1-4
+ * @id f1-4.prepaid-over-inventory
+ * @order 130
+ * @source 存货余额已录入时比较，超过一半提示在说明中解释业务模式（buildCrossCycleHints）
+ */
 export function buildCrossCycleHints(input: {
   prepaidEndCurrent: number
   prepaidEndPrior: number
@@ -456,6 +525,23 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
 
   // ─── 余额分析展示行 ──────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各性质余额（存货/费用/工程/其他）
+   * @name 预付款项余额合计
+   * @category 计算
+   * @sheet F1-4
+   * @id f1-4.balance-total
+   * @order 10
+   * @source 余额分析各性质汇总（calcSubtotal）
+   *
+   * @formula 与存货有关预付款项余额 ÷ 存货余额 × 100%
+   * @name 存货相关预付占存货比重
+   * @category 计算
+   * @sheet F1-4
+   * @id f1-4.inventory-ratio
+   * @order 30
+   * @source 余额结构比率（calcPercentage）
+   */
   const balanceRows: ComputedRef<(PeriodAmountRow & { changeAmount: number; changeRate: number | '' | 'N/A'; ratioDisplay?: string })[]> = computed(() => {
     const natures = BALANCE_NATURE_ROWS.map(n => {
       const pair = pack.value.balanceNatures[n.key]
@@ -513,6 +599,23 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
 
   // ─── 借方分析展示行 ──────────────────────────────────────────────────
 
+  /**
+   * @formula 与存货有关预付借方发生额 ÷ 存货采购金额 × 100%
+   * @name 存货相关预付借方占采购比重
+   * @category 计算
+   * @sheet F1-4
+   * @id f1-4.purchase-ratio
+   * @order 40
+   * @source 借方发生额结构比率（calcPercentage）
+   *
+   * @formula Σ 各性质借方发生额（存货 / 费用 / 工程 / 其他）
+   * @name 预付账款借方发生额合计
+   * @category 计算
+   * @sheet F1-4
+   * @id f1-4.debit-total
+   * @order 90
+   * @source 借方发生额分析合计行（debitRows、calcSubtotal）
+   */
   const debitRows: ComputedRef<(PeriodAmountRow & { changeAmount: number; changeRate: number | '' | 'N/A'; ratioDisplay?: string })[]> = computed(() => {
     const natures = DEBIT_NATURE_ROWS.map(n => {
       const pair = pack.value.debitNatures[n.key]
@@ -568,6 +671,15 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
 
   // ─── 贷方分析展示行 ──────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各转销路径金额（转存货 / 转费用 / 转工程 / 收回 / 其他）
+   * @name 预付账款贷方发生额合计
+   * @category 计算
+   * @sheet F1-4
+   * @id f1-4.credit-total
+   * @order 100
+   * @source 贷方发生额分析合计行（creditRows、calcSubtotal）
+   */
   const creditRows: ComputedRef<(CreditBreakdownRow & { changeAmount: number; changeRate: number | '' | 'N/A' })[]> = computed(() => {
     const breakdown = CREDIT_BREAKDOWN_ROWS.map(r => {
       const pair = pack.value.creditBreakdown[r.key] || emptyPeriodPair()

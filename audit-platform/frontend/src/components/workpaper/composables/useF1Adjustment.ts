@@ -154,6 +154,15 @@ export function useF1Adjustment(options: UseF1AdjustmentOptions) {
     calcSubtotal(rows.value.map(r => r.creditAmount)),
   )
 
+  /**
+   * @formula Σ 借方调整金额 = Σ 贷方调整金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet F1-3
+   * @id f1-3.balanced
+   * @order 10
+   * @source 调整分录借贷平衡校验（isBalanced）
+   */
   const isBalanced: ComputedRef<boolean> = computed(() =>
     debitTotal.value === creditTotal.value,
   )

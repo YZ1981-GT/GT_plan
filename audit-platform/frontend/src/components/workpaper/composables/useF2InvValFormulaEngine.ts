@@ -78,6 +78,15 @@ export function calcReversalAmount(
   return Math.min(raw, reversalCap)
 }
 
+/**
+ * @formula 分摊基础 ÷ 分摊基础合计 × 100%
+ * @name 分摊比率
+ * @category 计算
+ * @sheet F2-41
+ * @id f2-41.allocation-ratio
+ * @order 50
+ * @source 成本分摊比率（calcAllocationRatio）
+ */
 export function calcAllocationRatio(itemBase: number, totalBase: number): number {
   if (totalBase === 0) return 0
   return (itemBase / totalBase) * 100

@@ -151,6 +151,14 @@ function isValidLongTermRow(r: F1LongTermSourceRow): boolean {
  *
  * 优先级（三层，逐字段独立）：`metaMap` 手工覆盖 > 源行值 > 缺省值。
  * F1-5 有有效行则用 F1-5，否则回退 F1-2 派生行（升级零回归）。
+ *
+ * @formula 期末余额 = F1-5 审定余额（期末余额 − 坏账准备）；F1-5 无有效行时取 F1-2 明细超 1 年行期末审定
+ * @name 附注（国企）· ②账龄超过 1 年的大额预付款项
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.soe-over1
+ * @order 40
+ * @source 按 F1-5 长期挂账检查表逐行带入，债权单位缺省取被审计单位名称（buildSoeOver1Rows）
  */
 export function buildSoeOver1Rows(input: {
   longTermSheetRows: readonly F1LongTermSourceRow[]
@@ -302,7 +310,17 @@ export function useF1DisclosureSoe(options: UseF1DisclosureSoeOptions) {
     priorAmount: agingTotal.value.priorBadDebt,
   }))
 
-  /** 「合计」行 = 小计 − 减：减值准备（期末/期初各独立，F7-7） */
+  /**
+   * 「合计」行 = 小计 − 减：减值准备（期末/期初各独立，F7-7）
+   *
+   * @formula 合计 = 小计 − 减值准备（减值准备 = 各账龄段坏账准备之和）
+   * @name 附注（国企）· ①账龄表合计
+   * @category 计算
+   * @sheet 附注国企
+   * @id note.soe-aging-net
+   * @order 30
+   * @source 账龄表合计行，坏账准备按账龄段录入（agingNet、agingTotal）
+   */
   const agingNet = computed(() => ({
     rowId: '__net__',
     label: '合计',

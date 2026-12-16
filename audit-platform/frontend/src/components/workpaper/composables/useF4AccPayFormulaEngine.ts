@@ -13,12 +13,43 @@ export function parseNum(val: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Property 1: 贷方余额 = 期初 + 贷方 - 借方 */
+/**
+ * Property 1: 贷方余额 = 期初 + 贷方 - 借方
+ *
+ * @formula 期初 + 本期贷方 − 本期借方
+ * @name 期末余额
+ * @category 计算
+ * @sheet F4-2
+ * @id f4-2.closing-balance
+ * @order 10
+ * @source 贷方负债期末余额（calcCreditBalance）
+ * @owner useF4Detail
+ *
+ * @formula 期初余额 + 本期贷方 − 本期借方
+ * @name 期末余额
+ * @category 计算
+ * @sheet F4-7
+ * @id f4-7.closing-balance
+ * @order 10
+ * @source 平均付款期区逐行计算（computeF4UnrecordedRow、calcCreditBalance）
+ * @owner useF4UnrecordedCheck
+ */
 export function calcCreditBalance(opening: number, credit: number, debit: number): number {
   return opening + credit - debit
 }
 
-/** Property 2: 审定数 = 未审 + AJE + RJE */
+/**
+ * Property 2: 审定数 = 未审 + AJE + RJE
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 期初/期末审定数
+ * @category 计算
+ * @sheet F4-1
+ * @id f4-1.audited
+ * @order 10
+ * @source 审定数（calcAdjustedAmount）
+ * @owner useF4Adjudication
+ */
 export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
 }
@@ -59,7 +90,18 @@ export function calcOutstandingDays(currentDate: Date, startDate: Date): number 
   return days !== null && days > 0 ? days : 0
 }
 
-/** Property 8 辅助：小计求和 */
+/**
+ * Property 8 辅助：小计求和
+ *
+ * @formula Σ 各性质行 / Σ 各账龄行
+ * @name 合计
+ * @category 计算
+ * @sheet F4-1
+ * @id f4-1.subtotal
+ * @order 40
+ * @source 性质/账龄区块合计（calcSubtotal）
+ * @owner useF4Adjudication
+ */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + v, 0)
 }

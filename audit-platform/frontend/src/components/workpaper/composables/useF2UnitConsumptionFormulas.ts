@@ -181,6 +181,15 @@ export function defaultUnitConsumptionSheet(): UnitConsumptionSheet {
   }
 }
 
+/**
+ * @formula 各成本项目 ÷ 成本合计
+ * @name 成本构成占比
+ * @category 计算
+ * @sheet F2-64
+ * @id f2-64.enrich-cost-structure-row
+ * @order 40
+ * @source 成本构成结构分析（enrichCostStructureRow）
+ */
 export function enrichCostStructureRow(row: CostStructureMonth): EnrichedCostStructureMonth {
   const keys = ['material1', 'material2', 'material3', 'otherMaterial', 'directLabor', 'manufacturing'] as const
   const total = keys.reduce((sum, key) => sum + (row[key] || 0), 0)
@@ -191,12 +200,30 @@ export function enrichCostStructureRow(row: CostStructureMonth): EnrichedCostStr
   }
 }
 
+/**
+ * @formula 期初在产品 + 材料投入 + 人工投入 + 制造费用投入 − 期末在产品
+ * @name 生产成本
+ * @category 计算
+ * @sheet F2-64
+ * @id f2-64.enrich-cost-flow-row
+ * @order 10
+ * @source 成本衔接测算（enrichCostFlowRow）
+ */
 export function enrichCostFlowRow(row: CostFlowMonth): EnrichedCostFlowMonth {
   const productionCost = row.openingWip + row.materialInput + row.laborInput
     + row.manufacturingInput - row.endingWip
   return { ...row, productionCost, unitCost: row.outputQty ? productionCost / row.outputQty : null }
 }
 
+/**
+ * @formula 成本合计 ÷ 产量
+ * @name 单位成本
+ * @category 计算
+ * @sheet F2-64
+ * @id f2-64.unit-cost
+ * @order 20
+ * @source 单位成本 = 完工产品成本合计 ÷ 产量（enrichUnitCostRow、unitCost）
+ */
 export function enrichUnitCostRow(row: UnitCostMonth): EnrichedUnitCostMonth {
   const costTotal = row.openingFinished + row.directMaterial + row.directLabor
     + row.manufacturing - row.endingFinished
@@ -219,6 +246,15 @@ function enrichMaterialCell(cell: MaterialInputCell, outputQty: number): Enriche
   }
 }
 
+/**
+ * @formula 材料投入数量 ÷ 产量
+ * @name 单位材料单耗
+ * @category 计算
+ * @sheet F2-64
+ * @id f2-64.material-consumption
+ * @order 30
+ * @source 主要原材料单耗 = 材料投入数量 ÷ 产量（enrichMaterialConsumptionRow、enrichMaterialCell）
+ */
 export function enrichMaterialConsumptionRow(row: MaterialConsumptionMonth): EnrichedMaterialConsumptionMonth {
   return {
     ...row,

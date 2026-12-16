@@ -70,7 +70,17 @@ export const F5_COMPARISON_DEFAULT_ROWS = 6
 /** 总成本变动率绝对值超过此阈值标黄 */
 export const F5_COMPARISON_CHANGE_RATE_THRESHOLD = 30
 
-/** 变动率 = 变动额/上期；上期=0 → N/A（对应 Excel #DIV/0） */
+/**
+ * 变动率 = 变动额/上期；上期=0 → N/A（对应 Excel #DIV/0）
+ *
+ * @formula 变动额 ÷ 上期
+ * @name 变动率
+ * @category logic_check
+ * @sheet F5-5
+ * @id f5-5.f5-comparison-change-rate
+ * @order 30
+ * @source 变动率；上期=0 显示 N/A；|总成本变动率|>30% 高亮（calcF5ComparisonChangeRate）
+ */
 export function calcF5ComparisonChangeRate(
   change: number,
   prior: number,
@@ -151,6 +161,31 @@ export function migrateF5ComparisonRows(
   }
 }
 
+/**
+ * @formula 数量 × 平均单位成本
+ * @name 总成本
+ * @category 计算
+ * @sheet F5-5
+ * @id f5-5.f5-comparison-row
+ * @order 10
+ * @source 各产品总成本（computeF5ComparisonRow）
+ *
+ * @formula 数量变动 = 本期数量 − 上期数量；单价变动 = 本期单价 − 上期单价
+ * @name 数量 / 单价变动额
+ * @category 计算
+ * @sheet F5-5
+ * @id f5-5.qty-unit-change
+ * @order 5
+ * @source 量价分离看变动来自销量还是单位成本（computeF5ComparisonRow、calcChangeAmount）
+ *
+ * @formula 变动额 ÷ 上期 × 100%（上期=0 → N/A）
+ * @name 数量 / 单价变动率
+ * @category 计算
+ * @sheet F5-5
+ * @id f5-5.qty-unit-change-rate
+ * @order 15
+ * @source 数量、单价各自的变动率（computeF5ComparisonRow、calcF5ComparisonChangeRate）
+ */
 export function computeF5ComparisonRow(stored: StoredComparisonRow): ComparisonRow {
   const currentTotalCost = stored.currentQty * stored.currentUnitCost
   const priorTotalCost = stored.priorQty * stored.priorUnitCost
@@ -177,6 +212,15 @@ export function computeF5ComparisonRow(stored: StoredComparisonRow): ComparisonR
   }
 }
 
+/**
+ * @formula Σ 各产品本期 / 上期总成本；变动额 = 本期合计 − 上期合计；变动率 = 变动额 ÷ 上期合计 × 100%
+ * @name 合计行
+ * @category 计算
+ * @sheet F5-5
+ * @id f5-5.total-row
+ * @order 35
+ * @source 比较分析合计行（buildF5ComparisonTotal）
+ */
 export function buildF5ComparisonTotal(rows: ComparisonRow[]): ComparisonTotalRow {
   let currentTotalCost = 0
   let priorTotalCost = 0
@@ -241,6 +285,15 @@ export function useF5Comparison(options: UseF5ComparisonOptions) {
   )
   const totalRow = computed(() => buildF5ComparisonTotal(rows.value))
 
+  /**
+   * @formula |总成本变动率| ≥ 30% 的产品
+   * @name 重大变动产品
+   * @category logic_check
+   * @sheet F5-5
+   * @id f5-5.significant-changes
+   * @order 40
+   * @source 重大变动产品标黄提示（significantChanges、F5_COMPARISON_CHANGE_RATE_THRESHOLD）
+   */
   const significantChanges = computed(() =>
     rows.value.filter((row) => {
       if (!row.product.trim() && row.currentTotalCost === 0 && row.priorTotalCost === 0) return false

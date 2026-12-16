@@ -165,6 +165,39 @@ function loadBioAssetMovement(map: Map<string, ChecklistResponse>) {
   }
 }
 
+/**
+ * @formula Σ F2-3~13 各明细 sheet 的期末金额合计
+ * @name 各类别期末合计（取数）
+ * @category 取数
+ * @sheet F2-2
+ * @id f2-2.detail-closing
+ * @order 10
+ * @source 从各类别明细表跨表读取期末金额合计（loadDetailMovement）
+ *
+ * @formula Σ F2-3~13 各明细 sheet 的期初金额合计
+ * @name 各类别期初合计（取数）
+ * @category 取数
+ * @sheet F2-2
+ * @id f2-2.detail-opening
+ * @order 20
+ * @source 从各类别明细表跨表读取期初金额合计（loadDetailMovement）
+ *
+ * @formula Σ F2-3~13 各明细 sheet 的本期增加合计
+ * @name 各类别增加合计（取数）
+ * @category 取数
+ * @sheet F2-2
+ * @id f2-2.detail-increase
+ * @order 30
+ * @source 从各类别明细表跨表读取本期增加合计（loadDetailMovement）
+ *
+ * @formula Σ F2-3~13 各明细 sheet 的本期减少合计
+ * @name 各类别减少合计（取数）
+ * @category 取数
+ * @sheet F2-2
+ * @id f2-2.detail-decrease
+ * @order 40
+ * @source 从各类别明细表跨表读取本期减少合计（loadDetailMovement）
+ */
 function loadDetailMovement(map: Map<string, ChecklistResponse>, sheetCode: string) {
   if (!sheetCode) return { opening: 0, increase: 0, decrease: 0, closing: 0 }
   if (sheetCode === 'F2-10') return loadDevProductMovement(map)
@@ -190,6 +223,15 @@ function loadF21Field(map: Map<string, ChecklistResponse>, block: 'gross' | 'imp
   return parseNum(map.get(`F2-1-${block}-${rowKey}-${field}`)?.conclusion)
 }
 
+/**
+ * @formula 取自 F2-1 跌价块期初/计提/转销（按类别归集）
+ * @name 跌价准备变动（取数）
+ * @category 取数
+ * @sheet F2-2
+ * @id f2-2.imp-movement
+ * @order 60
+ * @source 按类别读取审定表跌价块的期初、计提、减少，算出未审期末（loadImpairmentMovement）
+ */
 function loadImpairmentMovement(map: Map<string, ChecklistResponse>, rowKey: string) {
   const opening = loadF21Field(map, 'impairment', rowKey, 'opening')
   const increase = loadF21Field(map, 'impairment', rowKey, 'increase')
@@ -412,6 +454,15 @@ export function useF2DetailSummary(options: {
     })
   })
 
+  /**
+   * @formula 原值审定合计 − 跌价准备审定合计
+   * @name 存货账面价值
+   * @category 计算
+   * @sheet F2-2
+   * @id f2-2.book-value
+   * @order 70
+   * @source 逐类别与合计行给出账面价值及审定较未审变动率（bvTotal）
+   */
   const bvTotal = computed((): F2SummaryBvRow => {
     const rows = bvRows.value
     const unaudOpen = calcSubtotal(rows.map((r) => r.unaudOpen))

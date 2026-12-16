@@ -106,7 +106,25 @@ export interface EnrichedSpecGroup extends Omit<SpecComparisonGroup, 'items'> {
   abnormalCount: number
 }
 
+/**
+ * @formula (本项均价 − 同组均价) ÷ 同组均价
+ * @name 同组偏离率
+ * @category logic_check
+ * @sheet F2-62
+ * @id f2-62.group-deviation-threshold
+ * @order 20
+ * @source 同一供应商/材料价格偏离，|偏离率|>20% 标记异常（GROUP_DEVIATION_THRESHOLD）
+ */
 export const GROUP_DEVIATION_THRESHOLD = 0.2
+/**
+ * @formula (本期单价 − 上期单价) ÷ 上期单价
+ * @name 跨年度变动率
+ * @category logic_check
+ * @sheet F2-62
+ * @id f2-62.year-change-threshold
+ * @order 30
+ * @source 同类材料跨年度价格变动，|变动率|>20% 标记异常（YEAR_CHANGE_THRESHOLD）
+ */
 export const YEAR_CHANGE_THRESHOLD = 0.2
 
 export function newUnitPriceId(prefix = 'f2up'): string {
@@ -161,6 +179,15 @@ export function defaultUnitPriceSheet(): UnitPriceSheet {
   }
 }
 
+/**
+ * @formula 采购金额 ÷ 采购数量
+ * @name 采购单价
+ * @category 计算
+ * @sheet F2-62
+ * @id f2-62.unit-price
+ * @order 10
+ * @source 各维度采购单价（calcUnitPrice）
+ */
 export function calcUnitPrice(amount: number, qty: number): number | null {
   return qty ? amount / qty : null
 }

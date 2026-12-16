@@ -200,6 +200,15 @@ export function agingTotal(aging: ImpairmentAging): number {
   return n(aging.within1y) + n(aging.y1to2) + n(aging.y2to3) + n(aging.over3y)
 }
 
+/**
+ * @formula 有合同→合同价；无合同→资产负债表日市场价
+ * @name 有效售价
+ * @category 取数
+ * @sheet F2-47
+ * @id f2-47.effective-unit-price
+ * @order 20
+ * @source 售价确定（effectiveUnitPrice）
+ */
 export function effectiveUnitPrice(row: ImpairmentTestProductRow): number {
   const contract = n(row.priceContract)
   const market = n(row.pricePreContract)
@@ -226,6 +235,55 @@ export function resolveRelatedTax(row: ImpairmentTestProductRow, unitPrice: numb
   return 0
 }
 
+/**
+ * @formula 预计售价 − 至完工成本 − 销售费用 − 相关税费
+ * @name 可变现净值（NRV）
+ * @category 计算
+ * @sheet F2-47
+ * @id f2-47.nrv
+ * @order 10
+ * @source 可变现净值测算，有合同按合同价，无合同按市场售价（enrichImpairmentProduct、calcNRV）
+ *
+ * @formula MAX(0, 账面成本 − 可变现净值)
+ * @name 应计提跌价准备
+ * @category 计算
+ * @sheet F2-47
+ * @id f2-47.impairment-provision
+ * @order 30
+ * @source 应计提跌价 = 成本高于可变现净值的部分（enrichImpairmentProduct、calcImpairmentProvision）
+ *
+ * @formula 账面成本 − 应计提跌价准备
+ * @name 审定金额
+ * @category 计算
+ * @sheet F2-47
+ * @id f2-47.audited-amount
+ * @order 40
+ * @source 跌价测试后审定净额
+ *
+ * @formula MAX(0, 应计提跌价准备 − 账面已计提)
+ * @name 应补提金额
+ * @category 计算
+ * @sheet F2-47
+ * @id f2-47.additional-provision
+ * @order 50
+ * @source 本期应补提跌价准备
+ *
+ * @formula MAX(0, 账面已计提 − 应计提跌价准备)
+ * @name 应转回金额
+ * @category 计算
+ * @sheet F2-47
+ * @id f2-47.reversal
+ * @order 60
+ * @source 以前减记因素消失，在原计提金额内转回
+ *
+ * @formula 库龄各档数量合计 = 结存数量
+ * @name 库龄数量核对
+ * @category logic_check
+ * @sheet F2-47
+ * @id f2-47.aging-mismatch
+ * @order 70
+ * @source 库龄各档数量合计应等于结存数量，差异>0.01 提示（enrichImpairmentProduct、agingMismatch）
+ */
 export function enrichImpairmentProduct(row: ImpairmentTestProductRow): EnrichedImpairmentProduct {
   const qty = n(row.qty)
   const bookCost = n(row.bookCost)

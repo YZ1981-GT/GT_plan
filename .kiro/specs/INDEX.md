@@ -554,7 +554,7 @@
 | [`d3-formula-center-onboarding-pilot`](d3-formula-center-onboarding-pilot/tasks.md) | 0/10（未开始） | **D3 按公式中心接入指南试点（2026-12-14 三件套）**：第一档全做 + 第二档只做 B1（D3-2 H/O/T 合计）/ B2（性质 − 账龄差额），不做勾稽；任务 4 停下请用户确认对账报告；指南勘误在任务 9 回改 |
 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/tasks.md) | 13/14（进行中） | **合并附注 D1 刷新完整性（2026-12-15，远端分支 `spec/consol-note-d1-refresh-integrity`，v1.0.543）**：单体 D1 刷新与集团合并附注联合验收，含退役公式旧值清理、导出确认令牌、交付中心筛选、Word 导出、D1 勾稽与合并刷新链路；任务 14 真实集团验收待授权 |
 | [`consol-note-agg-rules-three-tiers`](consol-note-agg-rules-three-tiers/tasks.md) | 0/6（未开始） | **合并附注汇总三档规则（2026-12-15 三件套）**：固定行表按行求和（兼容现状）/ 浮动行表平汇铺开（默认不求和）可选按单位或类型列归并（每组一行合计、明细删除）/ 半固定半浮动表两区共存；汇总范围三选（直接下属 / 全级次 / 勾选企业）每表独立；档位全自动判定（骨架=固定、来源多出=浮动）；持久化挂草稿 payload 与规则 JSONB 键，缺省=现状零迁移 |
-| [`formula-center-subject-rollout`](formula-center-subject-rollout/tasks.md) | 7/15（进行中） | **公式中心按 D1 机制推广到 D4~N（2026-12-16）**：88 个底稿编码的手写静态目录迁成前端标签 + `formula_meta/{code}.json`，按底稿实例显示并接当前值；批 1 D4~D7 完成（对账意外差异 0，顺带修 D5 OCI 多扣 / D6-3 核对口径 / D4 附注报表校对恒 0 / D4-10 回标落空 4 个计算缺陷）；余批 2~8（E1、F~N、D2/D3 第二档评估） |
+| [`formula-center-subject-rollout`](formula-center-subject-rollout/tasks.md) | 8/15（进行中） | **公式中心按 D1 机制推广到 D4~N（2026-12-16）**：88 个底稿编码的手写静态目录迁成前端标签 + `formula_meta/{code}.json`，按底稿实例显示并接当前值；批 1 D4~D7 完成（对账意外差异 0，顺带修 D5 OCI 多扣 / D6-3 核对口径 / D4 附注报表校对恒 0 / D4-10 回标落空 4 个计算缺陷）；批 2 E1、F1~F5 完成（对账意外差异 0、回归差集新增 0、SUBJECTS/守卫登记齐、E1/F2 动态条目接线保留）；余批 3~8（G~N、D2/D3 第二档评估） |
 
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 

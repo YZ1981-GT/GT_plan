@@ -196,6 +196,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
   /**
    * natureAggregation: 按款项性质分组，聚合 endAudited 和 priorAudited
    * 用于 F1-1 审定表"按性质分类"区块
+   *
+   * @formula 取自 F1-2 明细按款项性质聚合 endAudited/priorAudited
+   * @name 按性质分类（取数）
+   * @category 取数
+   * @sheet F1-1
+   * @id f1-1.nature-aggregation
+   * @order 50
+   * @source 按款项性质自动带入，等同模板按性质条件求和（natureAggregation）
    */
   const natureAggregation: ComputedRef<Record<string, { prior: number; current: number }>> = computed(() => {
     const rows = detailRowsForFormula.value
@@ -219,6 +227,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
    * agingAggregation: 按审定账龄段动态聚合
    * 用于 F1-1 审定表"按账龄分类"区块
    * 返回：{ [segmentKey]: current, prior_${segmentKey}: prior }
+   *
+   * @formula 取自 F1-2 明细按审定账龄段聚合
+   * @name 按账龄分类（取数）
+   * @category 取数
+   * @sheet F1-1
+   * @id f1-1.aging-aggregation
+   * @order 60
+   * @source 按账龄段自动带入（动态段）（agingAggregation）
    */
   const agingAggregation: ComputedRef<Record<string, number>> = computed(() => {
     // 🔴 键集合 = 当前生效账龄段 ∪ 明细行实际键：
@@ -249,6 +265,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
   /**
    * longTermRows: 筛选审定账龄中「>1年段」合计 > 0 的行
    * 用于 F1-5 长期检查表"从F1-2导入"功能；描述用枚举 label
+   *
+   * @formula 从 F1-2 筛选审定账龄 >1年段合计 > 0 的行
+   * @name 长期挂账筛选（取数）
+   * @category 取数
+   * @sheet F1-5
+   * @id f1-5.long-term-rows
+   * @order 10
+   * @source 长期预付款项带入（longTermRows）
    */
   const longTermRows: ComputedRef<LongTermImportRow[]> = computed(() => {
     const keys = agingSegments.value.map(s => s.key)
@@ -279,6 +303,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
   /**
    * relatedPartyRows: 筛选 relationType !== '非关联方' 且 relationType !== '' 的行
    * 用于 F1-6 关联方检查表"从F1-2导入"功能
+   *
+   * @formula 从 F1-2 筛选 relationType 非「非关联方」且非空的行
+   * @name 关联方筛选（取数）
+   * @category 取数
+   * @sheet F1-6
+   * @id f1-6.related-party-rows
+   * @order 20
+   * @source 关联方明细带入（relatedPartyRows）
    */
   const relatedPartyRows: ComputedRef<RelatedPartyImportRow[]> = computed(() => {
     const segs = agingSegments.value
@@ -313,6 +345,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
    * 🔴 预付账款(1123)是资产借方科目：借方调整=调增审定数、贷方调整=调减审定数，
    * 故取**净额 debitAmount − creditAmount**（此前只累加 debitAmount，贷方调减被整段
    * 丢弃 → F1-1「审定调整 vs F1-3 汇总」勾稽口径错、调减分录永远对不上）。
+   *
+   * @formula 账项调整 → AJE、重分类调整 → RJE（取借方金额）
+   * @name 按类别归集
+   * @category 取数
+   * @sheet F1-3
+   * @id f1-3.adjustment-totals
+   * @order 20
+   * @source 调整分录按类别归集，供 F1-1 审定表核对审定调整（adjustmentTotals）
    */
   const adjustmentTotals: ComputedRef<{ ajeTotal: number; rjeTotal: number }> = computed(() => {
     let ajeTotal = 0
@@ -349,6 +389,14 @@ export function useF1CrossSheet(options: UseF1CrossSheetOptions) {
   /**
    * postPeriodSettlementSync: 从F1-7 (2)期后结转区块按客户聚合贷方金额
    * 供 F1-2 Z列（期后结转）交叉验证使用
+   *
+   * @formula 按供应商/客户聚合期后结转贷方金额
+   * @name 期后结转（取数）
+   * @category 取数
+   * @sheet F1-7
+   * @id f1-7.post-period-settlement
+   * @order 20
+   * @source 期后结转按客户聚合，供 F1-2 交叉验证（postPeriodSettlementSync）
    */
   const postPeriodSettlementSync: ComputedRef<{ byCustomer: Record<string, number>; total: number }> = computed(() => {
     const resp = allResponses.value.get('F1-vc-post-rows')

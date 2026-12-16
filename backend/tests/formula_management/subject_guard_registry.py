@@ -46,3 +46,15 @@ D6_NO_COMPUTATION: dict[str, str] = {
     "D6A": "实质性程序表：只记录程序执行状态与结论",
     "D6-7": "减值准备会计政策检查：问卷式段落评价，无数值公式",
 }
+#: F3 无计算的表 → 理由（spec formula-center-subject-rollout 批 2：从 test_f3_surfaced_catalog_parity 搬出）
+F3_NO_COMPUTATION: dict[str, str] = {
+    "F3A": "审计程序表：只记录程序执行状态与结论",
+}
+#: F4 无计算的表 → 理由（spec formula-center-subject-rollout 批 2：从 test_f4_surfaced_catalog_parity 搬出）
+F4_NO_COMPUTATION: dict[str, str] = {
+    "F4A": "审计程序表：只记录程序执行状态与结论",
+}
+#: F5 无计算的表 → 理由（spec formula-center-subject-rollout 批 2：从 test_f5_surfaced_catalog_parity 搬出）
+F5_NO_COMPUTATION: dict[str, str] = {
+    "F5A": "审计程序表：只记录程序执行状态与结论",
+}

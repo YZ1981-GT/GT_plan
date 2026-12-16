@@ -95,6 +95,15 @@ watch(() => (props.allResponses as Map<string, any>).get(STORAGE_KEY)?.remark, (
 
 const totalDebit = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
 const totalCredit = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
+/**
+ * @formula |Σ 借方金额 − Σ 贷方金额| < 0.01
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet F4-3
+ * @id f4-3.balanced
+ * @order 10
+ * @source 调整分录借贷合计核对，不平衡时提示并禁止同步到集中登记（isBalanced、calcSubtotal）
+ */
 const isBalanced = computed(() => Math.abs(totalDebit.value - totalCredit.value) < 0.01)
 
 // ─── 同步到集中调整登记 ─────────────────────────────────────────────

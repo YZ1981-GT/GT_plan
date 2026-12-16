@@ -1,0 +1,902 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "f4-1.audited",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 10,
+      "name": "期初/期末审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "审定数（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4AccPayFormulaEngine.ts"
+    },
+    {
+      "id": "f4-1.change-amount",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 20,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期变动额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4AdjudicationRow",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Adjudication.ts"
+    },
+    {
+      "id": "f4-1.change-rate",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "变动额 ÷ 期初审定",
+      "category": "计算",
+      "source": "变动率；|变动率|>30% 为重大变动（calcF4ChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4ChangeRate",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Adjudication.ts"
+    },
+    {
+      "id": "f4-1.subtotal",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各性质行 / Σ 各账龄行",
+      "category": "计算",
+      "source": "性质/账龄区块合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4AccPayFormulaEngine.ts"
+    },
+    {
+      "id": "f4-1.closing-from-detail",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 50,
+      "name": "期末数（取数）",
+      "formula": "取自 F4-2 明细按性质/账龄汇总期末未审/AJE/RJE",
+      "category": "取数",
+      "source": "明细按条件求和带入审定表期末数（aggregateF4Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateF4Detail",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Adjudication.ts"
+    },
+    {
+      "id": "f4-1.cross-check",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 60,
+      "name": "性质合计 ↔ 账龄合计核对",
+      "formula": "按性质合计 ↔ 按账龄合计（期初 + 期末）",
+      "category": "logic_check",
+      "source": "两口径审定合计交叉验证（openingCrossCheckPassed、closingCrossCheckPassed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "openingCrossCheckPassed",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Adjudication.ts"
+    },
+    {
+      "id": "f4-1.tb-check",
+      "sheets": [
+        "F4-1"
+      ],
+      "order": 70,
+      "name": "审定合计 ↔ 试算平衡表数",
+      "formula": "期初/期末审定合计 − 试算平衡表数（2202）",
+      "category": "logic_check",
+      "source": "审定合计与 TB 核对（openingVariance/closingVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "openingVariance",
+      "owner": "useF4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Adjudication.ts"
+    },
+    {
+      "id": "f4-2.opening-audited",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 5,
+      "name": "期初审定余额",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "明细行期初审定余额（computeF4DetailRow、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4DetailRow",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Detail.ts"
+    },
+    {
+      "id": "f4-2.closing-balance",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 本期贷方 − 本期借方",
+      "category": "计算",
+      "source": "贷方负债期末余额（calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditBalance",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4AccPayFormulaEngine.ts"
+    },
+    {
+      "id": "f4-2.closing-unadjusted",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 15,
+      "name": "期末未审余额",
+      "formula": "期末余额 + 被审计单位重分类",
+      "category": "计算",
+      "source": "明细行期末未审余额（computeF4DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4DetailRow",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Detail.ts"
+    },
+    {
+      "id": "f4-2.closing-audited",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 20,
+      "name": "期末审定数",
+      "formula": "期末未审 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定数（computeF4DetailRow、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4DetailRow",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Detail.ts"
+    },
+    {
+      "id": "f4-2.abnormal-rows",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 30,
+      "name": "明细异常行",
+      "formula": "|账龄合计 − 期末未审| ≥ 0.01、|审定账龄合计 − 审定数| ≥ 0.01 或 期后付款 − |审定数| ≥ 0.01 ⇒ 异常",
+      "category": "logic_check",
+      "source": "账龄分配与余额不符、期后付款超过审定余额的行标红并计数（abnormalCount、calcAgingCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalCount",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Detail.ts"
+    },
+    {
+      "id": "f4-2.subtotal",
+      "sheets": [
+        "F4-2"
+      ],
+      "order": 40,
+      "name": "明细合计",
+      "formula": "Σ 各明细行（期初、借贷发生、调整、期后付款、各账龄段逐列求和）",
+      "category": "计算",
+      "source": "合计行逐列汇总后按明细同一公式重算（subtotalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useF4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4Detail.ts"
+    },
+    {
+      "id": "f4-3.balanced",
+      "sheets": [
+        "F4-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ 借方金额 − Σ 贷方金额| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷合计核对，不平衡时提示并禁止同步到集中登记（isBalanced、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "F4TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/f4-accounts-payable/F4TabAdjustment.vue"
+    },
+    {
+      "id": "f4-4.purchases",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 10,
+      "name": "采购成本",
+      "formula": "主营业务成本 + 期末存货 − 期初存货",
+      "category": "计算",
+      "source": "采购成本口径（calcF4Purchases）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4Purchases",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.payable-turnover",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 20,
+      "name": "应付账款周转率",
+      "formula": "采购成本 ÷ 平均应付账款",
+      "category": "计算",
+      "source": "周转率，平均应付=(期初+期末)/2（calcF4PayableTurnover）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4PayableTurnover",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.payment-days",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 30,
+      "name": "平均支付天数",
+      "formula": "365 ÷ 应付账款周转率",
+      "category": "计算",
+      "source": "支付天数（calcF4PaymentDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4PaymentDays",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.industry-difference",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 40,
+      "name": "与同行业差异",
+      "formula": "企业周转率 − 同行业平均周转率",
+      "category": "logic_check",
+      "source": "与同行业对比分析",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "turnoverRows",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.top-creditors",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 50,
+      "name": "前十名期末余额（取数）",
+      "formula": "从 F4-2 按债权人归集期末审定数并降序取前十",
+      "category": "取数",
+      "source": "前十大供应商带入（extractF4TopCreditors）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractF4TopCreditors",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.top-change-amount",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 55,
+      "name": "前十名变动金额",
+      "formula": "本期余额 − 上期余额",
+      "category": "计算",
+      "source": "前十名逐户变动金额（extractF4TopCreditors、calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractF4TopCreditors",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.top-change-rate",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 60,
+      "name": "前十名变动率",
+      "formula": "(本期 − 上期) ÷ 上期",
+      "category": "logic_check",
+      "source": "|变动率|>20% 标记重大变动（isHighChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "topCreditors",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-4.top-creditors-subtotal",
+      "sheets": [
+        "F4-4"
+      ],
+      "order": 70,
+      "name": "前十名小计",
+      "formula": "Σ 前十名期末 / 上年末余额；变动 = 期末 − 上年末；比例 = 变动 ÷ 上年末 × 100%",
+      "category": "计算",
+      "source": "前十名小计及其变动（creditorSubtotal、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditorSubtotal",
+      "owner": "useF4SubstantiveAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SubstantiveAnalysis.ts"
+    },
+    {
+      "id": "f4-5.over-one-year-candidates",
+      "sheets": [
+        "F4-5"
+      ],
+      "order": 10,
+      "name": "1 年以上挂账（取数）",
+      "formula": "从 F4-2 按债权人归集 1 年以上账龄段的期末未审与审定金额（审定账龄有数取审定，否则取未审）",
+      "category": "取数",
+      "source": "1 年以上账龄段按项目账龄配置（起始天数 ≥ 366 天），从 F4-2 同步（extractF4LongOutstandingCandidates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractF4LongOutstandingCandidates",
+      "owner": "useF4LongOutstanding",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4LongOutstanding.ts"
+    },
+    {
+      "id": "f4-5.summary",
+      "sheets": [
+        "F4-5"
+      ],
+      "order": 20,
+      "name": "长期挂账合计",
+      "formula": "Σ 期末余额、Σ 审定金额、调整 = Σ(审定金额 − 期末余额)；无法支付 / 涉及诉讼 = Σ 对应行审定金额",
+      "category": "计算",
+      "source": "页面底部合计栏（summary、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF4LongOutstanding",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4LongOutstanding.ts"
+    },
+    {
+      "id": "f4-5.high-risk",
+      "sheets": [
+        "F4-5"
+      ],
+      "order": 30,
+      "name": "高风险挂账判定",
+      "formula": "可能无法支付 / 涉及诉讼 / 含 3 年以上账龄 ⇒ 高风险",
+      "category": "logic_check",
+      "source": "高风险行标红并计数，3 年以上按项目账龄配置判定（computeRow、buildF4OverThreeLabels）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF4LongOutstanding",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4LongOutstanding.ts"
+    },
+    {
+      "id": "f4-6.related-party-candidates",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 10,
+      "name": "关联方明细（取数）",
+      "formula": "从 F4-2 归集已标识关联方（关联方类型不是「非关联方」）的期初未审、本期借贷、期末余额与期后付款",
+      "category": "取数",
+      "source": "按债权人归集，从 F4-2 同步（extractF4RelatedPartyCandidates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractF4RelatedPartyCandidates",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-6.closing-balance",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 20,
+      "name": "关联方期末余额",
+      "formula": "期初余额 + 本期贷方 − 本期借方",
+      "category": "计算",
+      "source": "逐行重算，与模板期末余额列同式（computeRow、calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-6.concentration",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 30,
+      "name": "关联方余额集中度",
+      "formula": "期末余额 ÷ 关联方期末余额合计 × 100%",
+      "category": "计算",
+      "source": "超过 30% 时提示集中度较高（computeRow、calcConcentration）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-6.summary",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 40,
+      "name": "关联方合计",
+      "formula": "Σ 期初余额 / 本期借方 / 本期贷方 / 期末余额 / 期后付款",
+      "category": "计算",
+      "source": "页面底部合计栏（summary、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-6.detail-difference",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 50,
+      "name": "与 F4-2 期末余额差异",
+      "formula": "Σ(期末余额 − F4-2 期末余额)，差额不为 0 标红",
+      "category": "logic_check",
+      "source": "联动行取 F4-2 同口径，差额应为 0（summary、computeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-6.high-risk",
+      "sheets": [
+        "F4-6"
+      ],
+      "order": 60,
+      "name": "关联方高风险判定",
+      "formula": "与 F4-2 期末余额不一致 / 期末余额为负 / 期后付款 > 期末余额 ⇒ 高风险",
+      "category": "logic_check",
+      "source": "高风险行标红并计数（computeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF4RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4RelatedParty.ts"
+    },
+    {
+      "id": "f4-7.closing-balance",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 + 本期贷方 − 本期借方",
+      "category": "计算",
+      "source": "平均付款期区逐行计算（computeF4UnrecordedRow、calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditBalance",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4AccPayFormulaEngine.ts"
+    },
+    {
+      "id": "f4-7.average-payment-days",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 20,
+      "name": "平均付款天数",
+      "formula": "365 × 期末余额 ÷ 本期贷方（本期贷方为 0 不计算）",
+      "category": "计算",
+      "source": "按供应商估算付款周期，本期贷方为 0 时提示无法计算（computeF4UnrecordedRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4UnrecordedRow",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-7.payment-difference",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 30,
+      "name": "期后付款差异",
+      "formula": "期后付款金额 − 期末余额；> 0 ⇒ 期后付款超过期末余额",
+      "category": "logic_check",
+      "source": "差额为正标为高风险（computeF4UnrecordedRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4UnrecordedRow",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-7.estimated-amount",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 40,
+      "name": "暂估金额",
+      "formula": "数量 × 合同不含税单价（数量、单价都为 0 时取录入值）",
+      "category": "计算",
+      "source": "料到单未到区逐行计算（computeF4UnrecordedRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4UnrecordedRow",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-7.estimate-voucher-check",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 50,
+      "name": "暂估与凭证金额核对",
+      "formula": "|暂估金额 − 凭证金额| ≥ 0.005 ⇒ 不一致",
+      "category": "logic_check",
+      "source": "不一致标为高风险（computeF4UnrecordedRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4UnrecordedRow",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-7.section-subtotal",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 60,
+      "name": "各区合计",
+      "formula": "平均付款期区 Σ 期末余额 / 期后付款；暂估区 Σ 暂估金额 / 凭证金额；其余区 Σ 检查金额 / 应计入报告期金额",
+      "category": "计算",
+      "source": "各区表尾合计（calcSubtotalForSection、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotalForSection",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-7.candidate-adjustment",
+      "sheets": [
+        "F4-7"
+      ],
+      "order": 70,
+      "name": "未去重候选调整",
+      "formula": "Σ 暂估区应调整行(暂估金额 − 凭证金额) + Σ 其余区应计入报告期行的报告期金额",
+      "category": "计算",
+      "source": "跨区合计未去重，疑似重复时提示调整前去重（overallSummary、calcSubtotalForSection）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "overallSummary",
+      "owner": "useF4UnrecordedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4UnrecordedCheck.ts"
+    },
+    {
+      "id": "f4-8.book-amounts",
+      "sheets": [
+        "F4-8"
+      ],
+      "order": 10,
+      "name": "账面发生额（取数）",
+      "formula": "取自 F4-2 明细本期借方 / 贷方发生合计",
+      "category": "取数",
+      "source": "检查比例的分母（calcF4BookAmounts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4BookAmounts",
+      "owner": "useF4VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4VoucherCheck.ts"
+    },
+    {
+      "id": "f4-8.check-ratio",
+      "sheets": [
+        "F4-8"
+      ],
+      "order": 20,
+      "name": "检查比例",
+      "formula": "Σ 本区检查金额 ÷ 账面发生额 × 100%（账面为 0 记 0）",
+      "category": "计算",
+      "source": "借方、贷方各算一次，保留两位小数（checkRatios）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatios",
+      "owner": "useF4VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4VoucherCheck.ts"
+    },
+    {
+      "id": "f4-8.low-ratio",
+      "sheets": [
+        "F4-8"
+      ],
+      "order": 30,
+      "name": "检查比例偏低提示",
+      "formula": "0 < 检查比例 < 50% ⇒ 标红",
+      "category": "logic_check",
+      "source": "比例偏低应扩大样本量或说明原因（ratioClass）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ratioClass",
+      "owner": "F4TabVoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/f4-accounts-payable/F4TabVoucherCheck.vue"
+    },
+    {
+      "id": "f4-8.evidence-match",
+      "sheets": [
+        "F4-8"
+      ],
+      "order": 40,
+      "name": "逐笔证据勾稽",
+      "formula": "|银行回单金额 − 凭证金额| > 0.01 或 |发票金额 − 凭证金额| > 0.01 ⇒ 不符",
+      "category": "logic_check",
+      "source": "收款方、发票对手方与供应商不一致也判不符（evaluateF4VoucherEvidence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "evaluateF4VoucherEvidence",
+      "owner": "useF4VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4VoucherCheck.ts"
+    },
+    {
+      "id": "f4-9.supplier-candidates",
+      "sheets": [
+        "F4-9"
+      ],
+      "order": 10,
+      "name": "供应商采购额（取数）",
+      "formula": "从 F4-2 按债权人归集本期贷方发生额，作为本期采购金额参考",
+      "category": "取数",
+      "source": "按采购额降序列出待同步供应商（extractF4FinancingSupplierCandidates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractF4FinancingSupplierCandidates",
+      "owner": "useF4SupplierFinancing",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SupplierFinancing.ts"
+    },
+    {
+      "id": "f4-9.financing-difference",
+      "sheets": [
+        "F4-9"
+      ],
+      "order": 20,
+      "name": "融资与采购差异",
+      "formula": "融资金额 − 本期采购金额",
+      "category": "计算",
+      "source": "逐行、供应商小计与合计同式（calcF4FinancingDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF4FinancingDifference",
+      "owner": "useF4SupplierFinancing",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SupplierFinancing.ts"
+    },
+    {
+      "id": "f4-9.group-subtotal",
+      "sheets": [
+        "F4-9"
+      ],
+      "order": 30,
+      "name": "供应商小计与合计",
+      "formula": "按供应商 Σ 融资金额 / 采购金额 / 借款余额，差异 = 融资合计 − 采购合计；全部供应商再合计",
+      "category": "计算",
+      "source": "供应商小计行与合计行（buildF4FinancingDisplayRows、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF4FinancingDisplayRows",
+      "owner": "useF4SupplierFinancing",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SupplierFinancing.ts"
+    },
+    {
+      "id": "f4-9.over-purchase",
+      "sheets": [
+        "F4-9"
+      ],
+      "order": 40,
+      "name": "融资大于采购提示",
+      "formula": "融资金额 − 采购金额 > 0.005 ⇒ 高风险",
+      "category": "logic_check",
+      "source": "已还款仍有借款余额同样判为高风险（computeF4FinancingRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF4FinancingRow",
+      "owner": "useF4SupplierFinancing",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4SupplierFinancing.ts"
+    },
+    {
+      "id": "note.listed-nature",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "按性质披露金额（取数）",
+      "formula": "期末余额 = F4-1 按性质期末审定；上年年末余额 = F4-1 期初审定（手工行按录入）",
+      "category": "取数",
+      "source": "固定项目联动审定表（natureRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureRows",
+      "owner": "useF4DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureListed.ts"
+    },
+    {
+      "id": "note.listed-nature-total",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "按性质披露合计",
+      "formula": "Σ 按性质期末余额 / 上年年末余额",
+      "category": "计算",
+      "source": "披露表合计行（natureClosingTotal、naturePriorTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureClosingTotal",
+      "owner": "useF4DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureListed.ts"
+    },
+    {
+      "id": "note.listed-adjudication-check",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "披露合计与 F4-1 核对",
+      "formula": "|按性质披露合计 − F4-1 审定合计| < 0.005（期末、上年年末各核一次）",
+      "category": "logic_check",
+      "source": "不一致时提示（closingMatchesAdjudication、priorMatchesAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "closingMatchesAdjudication",
+      "owner": "useF4DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureListed.ts"
+    },
+    {
+      "id": "note.over-one-year-rows",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "账龄超过 1 年的重要应付账款（取数）",
+      "formula": "取 F4-5 挂账天数 > 365 天的行（债权人、审定金额、未偿还原因）",
+      "category": "取数",
+      "source": "挂账天数按账龄文字推定，从 F4-5 同步（extractOverOneYearRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractOverOneYearRows",
+      "owner": "useF4DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureListed.ts"
+    },
+    {
+      "id": "note.listed-over-one-year-total",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 50,
+      "name": "重要应付账款合计",
+      "formula": "Σ 账龄超过 1 年的重要应付账款金额",
+      "category": "计算",
+      "source": "披露表合计行（agingTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingTotal",
+      "owner": "useF4DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureListed.ts"
+    },
+    {
+      "id": "note.soe-aging",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "按账龄披露金额（取数）",
+      "formula": "期末余额 = F4-1 按账龄期末审定；期初余额 = F4-1 按账龄期初审定",
+      "category": "取数",
+      "source": "账龄段按项目账龄配置，联动审定表（agingRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingRows",
+      "owner": "useF4DisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureSOE.ts"
+    },
+    {
+      "id": "note.soe-aging-total",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "按账龄披露合计",
+      "formula": "Σ 按账龄期末余额 / 期初余额",
+      "category": "计算",
+      "source": "披露表合计行（agingClosingTotal、agingOpeningTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingClosingTotal",
+      "owner": "useF4DisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureSOE.ts"
+    },
+    {
+      "id": "note.soe-nature-check",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "按账龄合计与 F4-1 按性质核对",
+      "formula": "|按账龄披露合计 − F4-1 按性质审定合计| < 0.005（期末、期初各核一次）",
+      "category": "logic_check",
+      "source": "两种分类口径应一致，不一致时提示（closingMatchesNature、openingMatchesNature）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "closingMatchesNature",
+      "owner": "useF4DisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureSOE.ts"
+    },
+    {
+      "id": "note.soe-over-one-year-total",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 50,
+      "name": "1 年以上账龄合计",
+      "formula": "Σ 起始天数 ≥ 366 天各账龄段期末余额（不含其他 / 未分类）",
+      "category": "计算",
+      "source": "供重要应付账款核对（overOneYearAgingTotal、overOneYearRowKeys）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "overOneYearAgingTotal",
+      "owner": "useF4DisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF4DisclosureSOE.ts"
+    },
+    {
+      "id": "note.soe-important-check",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 60,
+      "name": "重要应付账款与 1 年以上账龄核对",
+      "formula": "Σ 重要应付账款金额 − 1 年以上账龄合计 > 0.005 ⇒ 提示",
+      "category": "logic_check",
+      "source": "前者不应超过后者（importantExceedsAging、importantTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importantExceedsAging",
+      "owner": "F4TabDisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/f4-accounts-payable/F4TabDisclosureSOE.vue"
+    }
+  ]
+}

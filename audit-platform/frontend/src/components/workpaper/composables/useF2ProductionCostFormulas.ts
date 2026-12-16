@@ -61,6 +61,15 @@ export function newRowId(): string {
   return `f2pc-${Date.now().toString(36)}`
 }
 
+/**
+ * @formula 期初 + 本期投入 − 本期转出
+ * @name 期末在产品
+ * @category 计算
+ * @sheet F2-41
+ * @id f2-41.production-period-end
+ * @order 10
+ * @source 生产成本各要素期末在产品结转（calcProductionPeriodEnd）
+ */
 export function calcProductionPeriodEnd(opening: number, input: number, transfer: number): number {
   return opening + input - transfer
 }

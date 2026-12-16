@@ -85,6 +85,9 @@ regexes = [
   '''^D1-[a-z][a-z0-9-]+$''',
   # D2 底稿存储键（`DETAIL_KEY = "D2-detail-rows"` 等，公式中心 D2 值绑定常量）
   '''^D2-[a-z][a-z0-9-]+$''',
+  # E1 底稿存储键（`CASH_KEY = "E1-cash-detail-rows"`，公式中心 E1 值绑定常量；
+  # 同键已在 formula_push_rules.json 入库，业务键非凭据）
+  '''^E1-[a-z][a-z0-9-]+$''',
   # AI 模型预设标识（公开配置，非密钥；V262 迁移 `preset_key = '…'` 被 generic-api-key 误报）
   '''^gt_qwen3_reranker_4b$''',
   # AI 模型预设标识 / 主键（公开配置，非密钥；V208 写入 + R208 回滚都出现该预设）

@@ -228,6 +228,15 @@ export function migrateF5QuantityPlants(jsonStr: string | null | undefined): Sto
   }
 }
 
+/**
+ * @formula 销售数量 − 结转成本数量（逐月、全年）
+ * @name 逐产品数量差异
+ * @category 计算
+ * @sheet F5-6
+ * @id f5-6.product-diff
+ * @order 10
+ * @source 产品行差异（computeF5QtyProduct）
+ */
 export function computeF5QtyProduct(stored: StoredProduct): QuantityProductView {
   const sales = seriesFromMonths(stored.salesMonths)
   const cost = seriesFromMonths(stored.costMonths)
@@ -240,6 +249,15 @@ export function computeF5QtyProduct(stored: StoredProduct): QuantityProductView 
   }
 }
 
+/**
+ * @formula Σ 分厂内各产品销售 / 结转数量；差异 = 销售小计 − 结转小计
+ * @name 分厂小计
+ * @category 计算
+ * @sheet F5-6
+ * @id f5-6.plant-subtotal
+ * @order 20
+ * @source 分厂行小计（computeF5QtyPlant）
+ */
 export function computeF5QtyPlant(stored: StoredPlant): QuantityPlantView {
   const products = stored.products.map(computeF5QtyProduct)
   const sales = sumSeries(products.map((p) => p.sales))
@@ -254,6 +272,15 @@ export function computeF5QtyPlant(stored: StoredPlant): QuantityPlantView {
   }
 }
 
+/**
+ * @formula Σ 各分厂销售 / 结转数量；差异 = 销售合计 − 结转合计
+ * @name 合计
+ * @category 计算
+ * @sheet F5-6
+ * @id f5-6.grand-total
+ * @order 30
+ * @source 全表合计行（buildF5QtyGrandTotal）
+ */
 export function buildF5QtyGrandTotal(plants: QuantityPlantView[]): {
   sales: QuantitySeries
   cost: QuantitySeries
@@ -307,6 +334,15 @@ export function useF5QuantityRecon(options: UseF5QuantityReconOptions) {
   )
   const grandTotal = computed(() => buildF5QtyGrandTotal(plants.value))
 
+  /**
+   * @formula |全年差异| > 0 的产品
+   * @name 数量差异提示
+   * @category logic_check
+   * @sheet F5-6
+   * @id f5-6.significant-diffs
+   * @order 40
+   * @source 有差异的产品列成告警并标黄（significantDiffs、F5_QTY_DIFF_THRESHOLD）
+   */
   const significantDiffs = computed(() => {
     const out: Array<{ plant: string; product: string; diffTotal: number }> = []
     for (const plant of plants.value) {

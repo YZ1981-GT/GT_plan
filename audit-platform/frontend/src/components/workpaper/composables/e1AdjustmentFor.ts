@@ -22,6 +22,15 @@ export function e1HallAdjKey(itemKey: string): string {
 
 export type E1AdjustmentGetter = (key: string) => string | null | undefined
 
+/**
+ * @formula WP('E1-5','调整分录按项目归集')
+ * @name 各项 · 期初/期末账项调整
+ * @category 取数
+ * @sheet E1-1
+ * @id e1-1.adjustment-from-detail
+ * @order 60
+ * @source 期初/期末账项调整跨表取自 E1-5 调整分录并按项目归集，另加大厅已确认调整（e1AdjustmentFor）
+ */
 export function e1AdjustmentFor(
   get: E1AdjustmentGetter,
   itemKey: string,

@@ -196,6 +196,15 @@ function templateUnitPrice(amount: number, qty: number): number {
   return q === 0 ? 0 : (Number(amount) || 0) / q
 }
 
+/**
+ * @formula 期初金额 + 本期增加 − 本期减少
+ * @name 期末金额
+ * @category 计算
+ * @sheet F2-3
+ * @id f2-3.closing-amount
+ * @order 10
+ * @source 存货各类别明细期末结存金额（资产类）
+ */
 export function enrichRow(r: F2DetailRow, hasQuantity: boolean, segments: AgingSegment[]): F2DetailRow {
   const closingQty = hasQuantity
     ? calcEndBalance(r.openingQty, r.increaseQty, r.decreaseQty)
@@ -390,6 +399,16 @@ export function useF2DetailSheet(opts: {
     )
   })
 
+  /**
+   * @formula Σ 该类别各明细行期末金额
+   * @name 类别合计（取数）
+   * @category 计算
+   * @sheet F2-3
+   * @id f2-3.category-total
+   * @order 20
+   * @source 明细合计随明细行一起保存，供 F2-2 汇总、F2-1 审定表取数（totals）
+   * @owner useF2CrossSheet
+   */
   const totals: ComputedRef<F2DetailTotals> = computed(() => {
     const r = rows.value
     const closingAmt = calcSubtotal(r.map((x) => x.closingAmt))

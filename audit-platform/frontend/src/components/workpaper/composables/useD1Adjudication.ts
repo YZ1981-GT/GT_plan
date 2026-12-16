@@ -356,6 +356,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
    * @sheet D1-1
    * @id d1-1.gross-vs-d1-2
    * @order 80
+   * @symbol crossCheckRows
    * @source 上游勾稽提示（crossCheckRows，readD1CategoryTotal）
    *
    * @formula 审定表坏账小计期末未审 − D1-4 合计期末未审
@@ -364,6 +365,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
    * @sheet D1-1
    * @id d1-1.bad-debt-vs-d1-4
    * @order 90
+   * @symbol crossCheckRows
    * @source 上游勾稽提示（crossCheckRows，readD1BadDebtTotal）
    */
   /** D1-2 只有金额全 0 的行、审定表该种类未审数非零（不跟随明细、人工值保留）⇒ 页面提示不一致（勾稽 d1.gross_vs_d1_2 同判） */

@@ -24,7 +24,15 @@
     - 用户 2026-12-16 确认「有问题及时改，用数据测试验证」⇒ 下列 4 个缺陷已修（前后端用例 + 变异反证 + 【测试】安徽真实数据核对，详见同日 memory 锚点）：D5 OCI 改为只按 D5-4 测算项目计 Σ(票面 − 公允价值)（该项目 OCI 943,950.68 → 20,950.68）；D6-3 核对改比坏账准备小计；D4 附注报表校对改比明细审定合计（该项目显出差异 195,000.00）；D4-10 回标改落 D4-9 客户行；后续批次对账无意外差异即直接提交
     - 发现的计算缺陷（原记录）：D4-10 价格异常回标按「D4-2 产品名 = 客户名」匹配，客户名改取 D4-9 后基本落不到行上；D4 附注「报表校对」两边取同一个数、差异恒 0；D6-3「减值准备明细与审定表核对」比的是 D6-1 坏账准备区块扣减「列示于其他非流动资产」后的合计，而该区块本身按 D6-3 明细汇总，差异只会等于扣减行金额（D6-8 同类核对取扣减前小计）；D5 有 D5-4 行时 OCI 期末 = 两类小计 − D5-4 公允价值合计，而 D5-4「从 D5-2 导入」只导应收票据类，应收账款类没手工补进 D5-4 时其余额整笔被当成 OCI 扣掉
 
-- [ ] 2. 批 2：E1、F1~F5（各科目第一档；F2-1 动态条目保留为非元数据条目；对账确认后退役、提交）
+- [x] 2. 批 2：E1、F1~F5（各科目第一档；F2-1 动态条目保留为非元数据条目；对账确认后退役、提交）
+  - 备注（2026-12-16，工作区未提交）：
+    - 条数：E1 56 / F1 53 / F2 47 / F3 41 / F4 56 / F5 49；对账意外差异全 0（`tmp_formula_center_rollout/reconcile_{E1,F1..F5}.md`）；`gen_formula_meta.py --check` 13 科目全一致
+    - 守卫：六科目 parity 守卫 + `test_formula_subjects_registry` 合跑 507 passed；F3/F4/F5 新建（元数据驱动骨架），E1/F1/F2 旧守卫保留（读旧目录，退役时改写）；F3/F4/F5「无计算」登记迁 `subject_guard_registry`（F3/F4/F5_NO_COMPUTATION 各 1 条 {c}A）、F3_SHARED_SHEETS 迁 `wp_surfaced_f`（与 D5~D7 同形）
+    - SUBJECTS 登记 E1/F1~F5：resolver=`{c}_formula_instance:resolve_{c}_sheet_code`、bindings=`{c}_value_bindings:SUBJECT_BINDINGS`、item_prefixes=({E1-,F1-,…},)；无展开维度、不读 checklist、无勾稽产出；只有 F3 带 shared_sheets（附注国企→附注上市），F1 附注条目双表挂载不需归并，F2 旧目录 __shared__ 7 对在元数据里没有对应表 ⇒ 不登记；`SubjectSpec.shared_sheets` 改默认空串
+    - 接线：`wp_formula._build_surfaced_formulas` 的 META_SUBJECTS 分支不再整体短路——E1 运行时动态条目（TB 核对 BS-002 + 四表叶子取数，BATCH2_BRIEF 明示保留）与 F2 灰度动态条目（F2_FOUR_TABLE_EXTRACTION_ENABLED 开时，默认关不接线）照出；E1/F1~F5 旧静态目录条目随之停产（退役时删旧目录）
+    - 值绑定：E1 BINDINGS 1 条目（E1-cash-detail-rows 三字段）、F1 3 条目（det/lt/rp-rows 逐行）、F2/F3/F4/F5 BINDINGS=()（共享库现扫 0 条记录，宁缺勿造，全部 REALTIME 带理由）；夹具 `tests/fixtures/value_source_keys/{e1..f5}.txt`
+    - 回归差集（工作区 vs 基线 worktree cd422f34c，选集 tests/formula_management + tests/formula_hub，隔离库）：工作区 57 failed + 5 errors / 4844 passed；基线 69 failed + 5 errors；**本批新增红 = 0**，基线独有 12 条全被本批修掉（D1 gen 守卫 8 条 `@symbol crossCheckRows` 补齐 + hypothesis 陈旧样本 4 条）；共有 57 = HEAD 预存环境红（连真库 PG 用例等）
+    - 遗留：旧运行时接线退役（wp_surfaced_f.CATALOG 的 F1~F5 段、wp_surfaced_e1 旧目录、E1/F1/F2 旧守卫改写）待用户确认新链路生效后做；F2-1 灰度接线（surface.py 动态条目替代静态 F2-1）不在本批
 
 - [ ] 3. 批 3：G1~G14
 

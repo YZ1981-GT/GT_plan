@@ -79,6 +79,15 @@ export function useF3DisclosureListed(options: {
     return rowsFromAdjudication(allResponses)
   })
 
+  /**
+   * @formula Σ 各类别期末余额 / 期初余额
+   * @name 合计
+   * @category 计算
+   * @sheet 附注上市、附注国企
+   * @id note.class-subtotal
+   * @order 20
+   * @source 分类行合计（section1Subtotal、calcSubtotal）
+   */
   const section1Subtotal: ComputedRef<F3DisclosureRow> = computed(() => ({
     rowId: '__subtotal__',
     label: '合计',
@@ -94,6 +103,15 @@ export function useF3DisclosureListed(options: {
   )
 
   const section2Rows = computed(() => section2DynamicRows.value)
+  /**
+   * @formula Σ 其他应披露事项各行期末余额 / 期初余额
+   * @name 其他应披露事项合计
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.other-items-subtotal
+   * @order 30
+   * @source 手工填列的其他应披露事项合计（section2Subtotal、calcSubtotal）
+   */
   const section2Subtotal = computed(() => ({
     rowId: '__subtotal__',
     label: '合计',

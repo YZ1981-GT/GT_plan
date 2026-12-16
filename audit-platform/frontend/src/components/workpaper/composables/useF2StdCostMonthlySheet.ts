@@ -23,6 +23,15 @@ function isExceedDiff(diff: number, base: number): boolean {
   return Math.abs(diff / base) * 100 > 5
 }
 
+/**
+ * @formula |差异| ÷ 应结存标准成本 > 5% 且差额不为 0 ⇒ 计数
+ * @name 标准成本差异超阈值笔数
+ * @category logic_check
+ * @sheet F2-40
+ * @id f2-40.exceed-diff
+ * @order 20
+ * @source 逐月比较实际结存与应结存标准成本，差异率超过 5% 计入笔数（useF2StdCostMonthlySheet、exceedCount）
+ */
 export function useF2StdCostMonthlySheet(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   isReadonly?: Ref<boolean>

@@ -1,0 +1,789 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "f5-1.row-change-rate",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 5,
+      "name": "逐行变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定 × 100%（上期审定=0 → N/A）",
+      "category": "计算",
+      "source": "主营 / 其他业务成本每行的变动率（computeRow、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.adjusted-amount",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整 + 重分类调整",
+      "category": "计算",
+      "source": "损益类发生额审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-1.change-amount",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 20,
+      "name": "变动额",
+      "formula": "本期审定 − 上期审定",
+      "category": "计算",
+      "source": "本期较上期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-1.change-rate",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "变动率；|变动率|>30% 须说明主要原因（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-1.subtotal",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "主营业务成本小计 + 其他业务成本小计",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-1.subtotal-row",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 45,
+      "name": "小计行",
+      "formula": "Σ 各区各行（未审 / AJE / RJE 逐列求和后再按同一公式算审定、变动额、变动率）",
+      "category": "计算",
+      "source": "主营业务成本小计、其他业务成本小计（computeSubtotalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeSubtotalRow",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.sync-from-monthly-detail",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 50,
+      "name": "主营品种（取数）",
+      "formula": "取自 F5-2 月度明细全年合计→本期未审、上期合计→上期未审",
+      "category": "取数",
+      "source": "从 F5-2 月度明细带入品种（syncFromMonthlyDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromMonthlyDetail",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.sync-from-other-cost",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 60,
+      "name": "其他业务成本（取数）",
+      "formula": "取自 F5-3 其他业务成本项目",
+      "category": "取数",
+      "source": "从 F5-3 带入其他业务成本（syncFromOtherCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromOtherCost",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.aggregate-f54-adjustment-impact",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 70,
+      "name": "调整（取数）",
+      "formula": "取自 F5-4 中影响 6401 的 AJE/RJE 净额（借 − 贷）",
+      "category": "取数",
+      "source": "从 F5-4 调整分录带入（aggregateF54AdjustmentImpact）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateF54AdjustmentImpact",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.variance",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 80,
+      "name": "审定合计 ↔ 试算平衡表数",
+      "formula": "本期审定合计 − 试算平衡表数（6401）",
+      "category": "logic_check",
+      "source": "审定合计与 TB 核对（variance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "variance",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.prior-tb-check",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 85,
+      "name": "上期审定合计 ↔ 上期试算平衡表数",
+      "formula": "上期审定合计 − 上期试算平衡表数（6401）",
+      "category": "logic_check",
+      "source": "上期口径与试算平衡表核对（priorVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorVariance",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.gross-profit-analysis",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 90,
+      "name": "毛利率分析",
+      "formula": "(营业收入审定 − 营业成本审定) ÷ 营业收入审定",
+      "category": "logic_check",
+      "source": "F5 审定 vs D4 营业收入审定综合毛利率，毛利率变动>5pp 关注（grossProfitAnalysis）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grossProfitAnalysis",
+      "owner": "useF5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CrossSheet.ts"
+    },
+    {
+      "id": "f5-1.significant-changes",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 95,
+      "name": "重大变动品种",
+      "formula": "|变动率| ≥ 30% 的品种与小计",
+      "category": "logic_check",
+      "source": "变动比例超过 30% 须说明主要原因，页面列出并计数（significantChanges、F5_ADJ_CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "significantChanges",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-1.pending-sync-count",
+      "sheets": [
+        "F5-1"
+      ],
+      "order": 105,
+      "name": "待同步品种数",
+      "formula": "F5-2 中有、审定表主营区还没有的品种数",
+      "category": "计算",
+      "source": "工具栏「待同步 N 个品种」标记（pendingSyncCount、extractF5AdjudicationCandidatesFromMonthly）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pendingSyncCount",
+      "owner": "useF5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Adjudication.ts"
+    },
+    {
+      "id": "f5-2.row-audited",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 5,
+      "name": "逐行审定数",
+      "formula": "Σ 各月发生额 + 本期 AJE + 本期 RJE（上期同式）",
+      "category": "计算",
+      "source": "月度明细行审定数与未审 / 审定两个口径的变动率（computeF5MonthlyRow、calcAdjustedAmount、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5MonthlyRow",
+      "owner": "useF5MonthlyDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MonthlyDetail.ts"
+    },
+    {
+      "id": "f5-2.sum-monthly-current-unaudited",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 10,
+      "name": "全年合计",
+      "formula": "Σ 各月发生额（1~12月）",
+      "category": "计算",
+      "source": "月度明细全年合计，供 F5-1 主营未审取数（sumMonthlyCurrentUnaudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumMonthlyCurrentUnaudited",
+      "owner": "useF5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CrossSheet.ts"
+    },
+    {
+      "id": "f5-2.total-row",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 15,
+      "name": "合计行",
+      "formula": "Σ 各品种行逐月、逐列求和后按同一公式重算审定与变动率",
+      "category": "计算",
+      "source": "月度明细合计行（buildF5MonthlyTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF5MonthlyTotal",
+      "owner": "useF5MonthlyDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MonthlyDetail.ts"
+    },
+    {
+      "id": "f5-2.monthly-vs-adjudication-diff",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 20,
+      "name": "F5-2 月度合计 ↔ F5-1 主营未审",
+      "formula": "F5-2 月度合计 ↔ F5-1 主营业务成本未审合计",
+      "category": "logic_check",
+      "source": "月度明细与审定表主营未审勾稽（monthlyVsAdjudicationDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "monthlyVsAdjudicationDiff",
+      "owner": "useF5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CrossSheet.ts"
+    },
+    {
+      "id": "f5-2.ratio-row",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 25,
+      "name": "各月占比",
+      "formula": "Σ 各月发生额 ÷ 全年合计 × 100%（全年合计=0 → N/A）",
+      "category": "计算",
+      "source": "月度占比行看各月均衡性（buildF5MonthlyRatioRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF5MonthlyRatioRow",
+      "owner": "useF5MonthlyDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MonthlyDetail.ts"
+    },
+    {
+      "id": "f5-2.significant-changes",
+      "sheets": [
+        "F5-2"
+      ],
+      "order": 35,
+      "name": "重大变动品种",
+      "formula": "|变动率| ≥ 30% 的品种",
+      "category": "logic_check",
+      "source": "与审定表同口径列示重大变动（significantChanges、F5_MONTHLY_CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "significantChanges",
+      "owner": "useF5MonthlyDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MonthlyDetail.ts"
+    },
+    {
+      "id": "f5-3.row-audited",
+      "sheets": [
+        "F5-3"
+      ],
+      "order": 5,
+      "name": "逐行审定数",
+      "formula": "未审数 + 本期 AJE + 本期 RJE（上期同式）",
+      "category": "计算",
+      "source": "其他业务成本行审定数（computeF5OtherCostRow、calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5OtherCostRow",
+      "owner": "useF5OtherCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5OtherCost.ts"
+    },
+    {
+      "id": "f5-3.structure-ratio",
+      "sheets": [
+        "F5-3"
+      ],
+      "order": 10,
+      "name": "结构占比",
+      "formula": "行审定数 ÷ 其他业务成本审定合计 × 100%（合计=0 → N/A）",
+      "category": "计算",
+      "source": "本期、上期各算一次结构占比（computeF5OtherCostRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5OtherCostRow",
+      "owner": "useF5OtherCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5OtherCost.ts"
+    },
+    {
+      "id": "f5-3.change-rate",
+      "sheets": [
+        "F5-3"
+      ],
+      "order": 15,
+      "name": "变动率",
+      "formula": "变动额 ÷ 上期审定 × 100%；上期审定=0 时：变动为 0 记 0、为正记 100%、为负记 −100%（与模板 IF 同式）",
+      "category": "计算",
+      "source": "逐行、合计行变动率（calcF5OtherCostChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF5OtherCostChangeRate",
+      "owner": "useF5OtherCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5OtherCost.ts"
+    },
+    {
+      "id": "f5-3.total-row",
+      "sheets": [
+        "F5-3"
+      ],
+      "order": 20,
+      "name": "合计行",
+      "formula": "Σ 各项目行逐列求和后按同一公式重算审定、变动额与变动率",
+      "category": "计算",
+      "source": "其他业务成本合计行（buildF5OtherCostTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF5OtherCostTotal",
+      "owner": "useF5OtherCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5OtherCost.ts"
+    },
+    {
+      "id": "f5-3.significant-changes",
+      "sheets": [
+        "F5-3"
+      ],
+      "order": 25,
+      "name": "重大变动项目",
+      "formula": "|变动率| ≥ 30% 的项目",
+      "category": "logic_check",
+      "source": "列示重大变动项目并计数（significantChanges、F5_OTHER_COST_CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "significantChanges",
+      "owner": "useF5OtherCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5OtherCost.ts"
+    },
+    {
+      "id": "f5-4.totals",
+      "sheets": [
+        "F5-4"
+      ],
+      "order": 20,
+      "name": "借贷合计",
+      "formula": "Σ 借方金额、Σ 贷方金额",
+      "category": "计算",
+      "source": "调整分录借、贷合计（totalDebit、totalCredit、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDebit",
+      "owner": "F5TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/f5-cost-of-sales/F5TabAdjustment.vue"
+    },
+    {
+      "id": "f5-4.balanced",
+      "sheets": [
+        "F5-4"
+      ],
+      "order": 30,
+      "name": "借贷平衡校验",
+      "formula": "|Σ 借方金额 − Σ 贷方金额| < 0.01",
+      "category": "logic_check",
+      "source": "不平衡时提示并禁止同步到集中调整登记（isBalanced、isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "F5TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/f5-cost-of-sales/F5TabAdjustment.vue"
+    },
+    {
+      "id": "f5-5.qty-unit-change",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 5,
+      "name": "数量 / 单价变动额",
+      "formula": "数量变动 = 本期数量 − 上期数量；单价变动 = 本期单价 − 上期单价",
+      "category": "计算",
+      "source": "量价分离看变动来自销量还是单位成本（computeF5ComparisonRow、calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5ComparisonRow",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-5.f5-comparison-row",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 10,
+      "name": "总成本",
+      "formula": "数量 × 平均单位成本",
+      "category": "计算",
+      "source": "各产品总成本（computeF5ComparisonRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5ComparisonRow",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-5.qty-unit-change-rate",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 15,
+      "name": "数量 / 单价变动率",
+      "formula": "变动额 ÷ 上期 × 100%（上期=0 → N/A）",
+      "category": "计算",
+      "source": "数量、单价各自的变动率（computeF5ComparisonRow、calcF5ComparisonChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5ComparisonRow",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-5.change-amount",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 20,
+      "name": "变动额",
+      "formula": "本期 − 上期（数量/单价/总成本）",
+      "category": "计算",
+      "source": "本期较上期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-5.f5-comparison-change-rate",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "变动额 ÷ 上期",
+      "category": "logic_check",
+      "source": "变动率；上期=0 显示 N/A；|总成本变动率|>30% 高亮（calcF5ComparisonChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF5ComparisonChangeRate",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-5.total-row",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 35,
+      "name": "合计行",
+      "formula": "Σ 各产品本期 / 上期总成本；变动额 = 本期合计 − 上期合计；变动率 = 变动额 ÷ 上期合计 × 100%",
+      "category": "计算",
+      "source": "比较分析合计行（buildF5ComparisonTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF5ComparisonTotal",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-5.significant-changes",
+      "sheets": [
+        "F5-5"
+      ],
+      "order": 40,
+      "name": "重大变动产品",
+      "formula": "|总成本变动率| ≥ 30% 的产品",
+      "category": "logic_check",
+      "source": "重大变动产品标黄提示（significantChanges、F5_COMPARISON_CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "significantChanges",
+      "owner": "useF5Comparison",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5Comparison.ts"
+    },
+    {
+      "id": "f5-6.product-diff",
+      "sheets": [
+        "F5-6"
+      ],
+      "order": 10,
+      "name": "逐产品数量差异",
+      "formula": "销售数量 − 结转成本数量（逐月、全年）",
+      "category": "计算",
+      "source": "产品行差异（computeF5QtyProduct）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5QtyProduct",
+      "owner": "useF5QuantityRecon",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5QuantityRecon.ts"
+    },
+    {
+      "id": "f5-6.plant-subtotal",
+      "sheets": [
+        "F5-6"
+      ],
+      "order": 20,
+      "name": "分厂小计",
+      "formula": "Σ 分厂内各产品销售 / 结转数量；差异 = 销售小计 − 结转小计",
+      "category": "计算",
+      "source": "分厂行小计（computeF5QtyPlant）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5QtyPlant",
+      "owner": "useF5QuantityRecon",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5QuantityRecon.ts"
+    },
+    {
+      "id": "f5-6.grand-total",
+      "sheets": [
+        "F5-6"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各分厂销售 / 结转数量；差异 = 销售合计 − 结转合计",
+      "category": "计算",
+      "source": "全表合计行（buildF5QtyGrandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildF5QtyGrandTotal",
+      "owner": "useF5QuantityRecon",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5QuantityRecon.ts"
+    },
+    {
+      "id": "f5-6.significant-diffs",
+      "sheets": [
+        "F5-6"
+      ],
+      "order": 40,
+      "name": "数量差异提示",
+      "formula": "|全年差异| > 0 的产品",
+      "category": "logic_check",
+      "source": "有差异的产品列成告警并标黄（significantDiffs、F5_QTY_DIFF_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "significantDiffs",
+      "owner": "useF5QuantityRecon",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5QuantityRecon.ts"
+    },
+    {
+      "id": "f5-7.f57-direct-material",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 10,
+      "name": "直接材料成本",
+      "formula": "期初原材料 + 本期购入 + 其他增加 − 期末原材料 − 其他发出",
+      "category": "计算",
+      "source": "直接材料倒轧 ⑹=⑴+⑵+⑶−⑷−⑸（calcF57DirectMaterial）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF57DirectMaterial",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-7.f57-production-cost",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 20,
+      "name": "产品生产成本",
+      "formula": "直接材料 + 直接人工 + 制造费用 + 专用工模具",
+      "category": "计算",
+      "source": "产品生产成本 ⑽=⑹+⑺+⑻+⑼（calcF57ProductionCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF57ProductionCost",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-7.f57-finished-goods-cost",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 30,
+      "name": "产成品成本",
+      "formula": "本期生产成本 + 期初在产品 − 期末在产品",
+      "category": "计算",
+      "source": "产成品成本 ⒀=⑽+⑾−⑿（calcF57FinishedGoodsCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF57FinishedGoodsCost",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-7.f57-main-business-cogs",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 40,
+      "name": "主营业务成本",
+      "formula": "产成品成本 + 期初产成品 + 其他增加 − 期末产成品 − 自用 − 内部领用 − 其他发出",
+      "category": "计算",
+      "source": "主营业务成本 ⒇=⒀+⒁+⒂−⒃−⒄−⒅−⒆（calcF57MainBusinessCOGS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcF57MainBusinessCOGS",
+      "owner": "useF5CosOfFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CosOfFormulaEngine.ts"
+    },
+    {
+      "id": "f5-7.input-row-audited",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 45,
+      "name": "录入行审定数",
+      "formula": "未审数 + 调整（重分类），重分类按 0 处理",
+      "category": "计算",
+      "source": "倒轧表录入行审定列（computeF57RowViews、calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF57RowViews",
+      "owner": "useF5CostRollforward",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CostRollforward.ts"
+    },
+    {
+      "id": "f5-7.rollforward-vs-adjudication-diff",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 50,
+      "name": "F5-7 倒轧 ↔ F5-1 审定合计",
+      "formula": "F5-7 主营业务成本 ↔ F5-1 审定合计",
+      "category": "logic_check",
+      "source": "成本倒轧结果与审定表交叉验证（rollforwardVsAdjudicationDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rollforwardVsAdjudicationDiff",
+      "owner": "useF5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CrossSheet.ts"
+    },
+    {
+      "id": "f5-7.materiality-check",
+      "sheets": [
+        "F5-7"
+      ],
+      "order": 55,
+      "name": "倒轧结果 ↔ 审定主营业务成本核对",
+      "formula": "|审定主营业务成本 − 倒轧审定主营业务成本| > 重要性水平（重要性未配置时 > 0.01）",
+      "category": "logic_check",
+      "source": "差异超重要性水平标红（varianceExceedsMateriality）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "varianceExceedsMateriality",
+      "owner": "useF5CostRollforward",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5CostRollforward.ts"
+    },
+    {
+      "id": "f5-8.totals",
+      "sheets": [
+        "F5-8"
+      ],
+      "order": 5,
+      "name": "借贷合计与已填笔数",
+      "formula": "Σ 借方金额、Σ 贷方金额；已填笔数 = 事项内容 / 凭证号 / 借方 / 贷方任一有值的行数",
+      "category": "计算",
+      "source": "表尾统计（totalDebit、totalCredit、filledCount、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDebit",
+      "owner": "useF5MajorAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MajorAdjustment.ts"
+    },
+    {
+      "id": "f5-8.net-amount",
+      "sheets": [
+        "F5-8"
+      ],
+      "order": 10,
+      "name": "净额",
+      "formula": "借方金额 − 贷方金额",
+      "category": "计算",
+      "source": "逐行调整净额，供重大调整核查表判断超重要性（computeF5MajorAdjRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeF5MajorAdjRow",
+      "owner": "useF5MajorAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MajorAdjustment.ts"
+    },
+    {
+      "id": "f5-8.inadequate-count",
+      "sheets": [
+        "F5-8"
+      ],
+      "order": 15,
+      "name": "理由不充分笔数",
+      "formula": "已填且有金额的调整中，调整理由为空、不充分或待补充的笔数",
+      "category": "logic_check",
+      "source": "理由不充分计数提示补充（inadequateCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "inadequateCount",
+      "owner": "useF5MajorAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MajorAdjustment.ts"
+    },
+    {
+      "id": "f5-8.exceeds-materiality",
+      "sheets": [
+        "F5-8"
+      ],
+      "order": 25,
+      "name": "超重要性判定",
+      "formula": "|借 − 贷| > 重要性水平 或 MAX(借方, 贷方) > 重要性水平（重要性 ≤ 0 不判定）",
+      "category": "logic_check",
+      "source": "超重要性的调整标红并计数（exceedsMateriality、exceedCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "exceedsMateriality",
+      "owner": "useF5MajorAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF5MajorAdjustment.ts"
+    }
+  ]
+}

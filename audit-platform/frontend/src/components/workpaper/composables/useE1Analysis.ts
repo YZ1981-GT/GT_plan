@@ -137,6 +137,71 @@ function normalizeState(raw: any): StructuredState {
   return base
 }
 
+/**
+ * @formula 取自 E1-1 各项审定合计（E1-adj-total-1001/1002/1012）
+ * @name 期末审定数（取数）
+ * @category 取数
+ * @sheet E1-14
+ * @id e1-14.ending-from-adjudication
+ * @order 10
+ * @source 分析表期末数跨表取自 E1-1 审定表科目合计（getEnding、ANALYSIS_ITEMS）
+ *
+ * @formula 银行存款 ÷ 资产总额
+ * @name 银行存款÷资产总额
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-bank-asset
+ * @order 40
+ * @source 资产结构比率：银行存款 ÷ 资产总额（ratioValue）
+ *
+ * @formula 定期存款 ÷ 银行存款
+ * @name 定期存款÷银行存款
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-term-bank
+ * @order 50
+ * @source 存款期限结构比率：定期存款 ÷ 银行存款（ratioValue）
+ *
+ * @formula （定期存款 + 大额存单）÷ 银行存款
+ * @name （定期存款+大额存单）÷银行存款
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-term-cd-bank
+ * @order 60
+ * @source 定期存款加大额存单占银行存款比（ratioValue）
+ *
+ * @formula 受限货币资金 ÷ 货币资金
+ * @name 受限货币资金÷货币资金
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-restricted-cash
+ * @order 70
+ * @source 受限资金占货币资金比（ratioValue）
+ *
+ * @formula 存放财务公司款项 ÷ 货币资金
+ * @name 存放财务公司款项÷货币资金
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-finance-cash
+ * @order 80
+ * @source 存放财务公司款项占货币资金比（ratioValue）
+ *
+ * @formula 货币资金 ÷ 贷款总额
+ * @name 货币资金÷贷款总额
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-cash-loan
+ * @order 90
+ * @source 「存贷双高」识别比率：货币资金 ÷ 贷款总额（ratioValue）
+ *
+ * @formula 银行存款 ÷ 货币资金
+ * @name 银行存款÷货币资金（集中度）
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.ratio-bank-cash
+ * @order 100
+ * @source 银行存款集中度比率：银行存款 ÷ 货币资金（ratioValue、bankConcentration）
+ */
 export function useE1Analysis(options: UseE1BaseOptions) {
   const { allResponses, saveImmediate, isReadonly } = options
   const isLoading = ref(false)

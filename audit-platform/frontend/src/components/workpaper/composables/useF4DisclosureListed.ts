@@ -145,6 +145,14 @@ function parseAgingRows(value: string | null | undefined): StoredAgingRow[] {
 /**
  * F4-5 中账龄超过1年的行（含实时计算的挂账天数）。
  * 账龄文本 → 天数推定按**生效段** label/dayFrom 派生（兼容迁移前固定 3 档文案）。
+ *
+ * @formula 取 F4-5 挂账天数 > 365 天的行（债权人、审定金额、未偿还原因）
+ * @name 账龄超过 1 年的重要应付账款（取数）
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.over-one-year-rows
+ * @order 40
+ * @source 挂账天数按账龄文字推定，从 F4-5 同步（extractOverOneYearRows）
  */
 export function extractOverOneYearRows(
   value: string | null | undefined,
@@ -238,6 +246,15 @@ export function useF4DisclosureListed(options: UseF4DisclosureListedOptions) {
     ]))
   })
 
+  /**
+   * @formula 期末余额 = F4-1 按性质期末审定；上年年末余额 = F4-1 期初审定（手工行按录入）
+   * @name 按性质披露金额（取数）
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.listed-nature
+   * @order 10
+   * @source 固定项目联动审定表（natureRows）
+   */
   const natureRows: ComputedRef<F4DisclosureNatureRow[]> = computed(() =>
     natureStored.value.map((stored) => {
       const linked = adjudicationByKey.value.get(stored.sourceKey)
@@ -250,6 +267,15 @@ export function useF4DisclosureListed(options: UseF4DisclosureListedOptions) {
     }),
   )
 
+  /**
+   * @formula Σ 按性质期末余额 / 上年年末余额
+   * @name 按性质披露合计
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.listed-nature-total
+   * @order 20
+   * @source 披露表合计行（natureClosingTotal、naturePriorTotal）
+   */
   const natureClosingTotal = computed(() => calcSubtotal(natureRows.value.map((row) => row.closingBalance)))
   const naturePriorTotal = computed(() => calcSubtotal(natureRows.value.map((row) => row.priorBalance)))
 
@@ -259,6 +285,15 @@ export function useF4DisclosureListed(options: UseF4DisclosureListedOptions) {
   const adjPriorTotal = computed(() =>
     calcSubtotal([...adjudicationByKey.value.values()].map((row) => row.openingAdjusted)),
   )
+  /**
+   * @formula |按性质披露合计 − F4-1 审定合计| < 0.005（期末、上年年末各核一次）
+   * @name 披露合计与 F4-1 核对
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.listed-adjudication-check
+   * @order 30
+   * @source 不一致时提示（closingMatchesAdjudication、priorMatchesAdjudication）
+   */
   const closingMatchesAdjudication = computed(() =>
     Math.abs(natureClosingTotal.value - adjClosingTotal.value) < TOLERANCE,
   )
@@ -287,6 +322,15 @@ export function useF4DisclosureListed(options: UseF4DisclosureListedOptions) {
     }),
   )
 
+  /**
+   * @formula Σ 账龄超过 1 年的重要应付账款金额
+   * @name 重要应付账款合计
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.listed-over-one-year-total
+   * @order 50
+   * @source 披露表合计行（agingTotal）
+   */
   const agingTotal = computed(() => calcSubtotal(agingRows.value.map((row) => row.amount)))
 
   /** F4-5 中账龄超1年但尚未纳入披露的行数 */

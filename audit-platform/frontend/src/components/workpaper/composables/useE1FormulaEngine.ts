@@ -48,6 +48,14 @@ export function calcAudited(unadjusted: number, adjustment: number): number {
  * 变动额 = 期末审定数 - 期初审定数
  *
  * E1-1 审定表 H列 = G - D。通用差额计算。
+ *
+ * @formula 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.change
+ * @order 20
+ * @source 本期货币资金较期初变动额（calcChange）
  */
 export function calcChange(endingAudited: number, openingAudited: number): number {
   return endingAudited - openingAudited
@@ -63,6 +71,14 @@ export function calcChange(endingAudited: number, openingAudited: number): numbe
  * 返回 '' 表示不可计算（E1 模板中不出现此情况，但类型兼容保留）。
  *
  * E1-1 审定表 I列公式，与 D1/D4 的 N/A 处理不同——E1 模板明确规定上述三种情况。
+ *
+ * @formula 变动额 ÷ 期初审定数
+ * @name 变动率
+ * @category 计算
+ * @sheet E1-14
+ * @id e1-14.change-rate
+ * @order 30
+ * @source 变动率（ 模板口径）；|变动率|>30% 须填写波动原因（calcChangeRate）
  */
 export function calcChangeRate(change: number, openingAudited: number): number | '' {
   const ending = openingAudited + change
@@ -79,6 +95,22 @@ export function calcChangeRate(change: number, openingAudited: number): number |
  *
  * E1-2 现金明细（按币种）、E1-4 数字货币明细的核心链式公式。
  * 与 D5 的 calcEndBalance 类似但命名更贴近 E1 业务语义。
+ *
+ * @formula 期初余额 + 本期增加 - 本期减少
+ * @name 期末余额（原币）
+ * @category 计算
+ * @sheet E1-2
+ * @id e1-2.cash-balance
+ * @order 10
+ * @source 各币种期末原币余额链式计算（calcCashBalance）
+ *
+ * @formula 期初数量 + 本期增加 - 本期减少
+ * @name 期末余额（数量）
+ * @category 计算
+ * @sheet E1-4
+ * @id e1-4.cash-balance
+ * @order 10
+ * @source 数字货币期末数量链式计算（calcCashBalance）
  */
 export function calcCashBalance(opening: number, increase: number, decrease: number): number {
   return opening + increase - decrease
@@ -106,6 +138,14 @@ export function calcReconciled(base: number, addItems: number, subItems: number)
  *
  * E1-20 银行存款及其他货币资金应计利息测算表核心公式。
  * 人民币金额需再乘汇率（calcFxConvert）。
+ *
+ * @formula 原币金额 × 计息天数 × 日利率
+ * @name 应计利息（原币）
+ * @category 计算
+ * @sheet E1-20
+ * @id e1-20.accrued-interest
+ * @order 20
+ * @source 应计利息原币测算（calcAccruedInterest）
  */
 export function calcAccruedInterest(fcAmount: number, days: number, dailyRate: number): number {
   return fcAmount * days * dailyRate
@@ -122,6 +162,46 @@ export function calcAccruedInterest(fcAmount: number, days: number, dailyRate: n
  * - E1-4 数字货币本位币折算
  * - E1-8 外币盘点折算
  * - E1-20 应计利息原币→人民币
+ *
+ * @formula 期末余额（原币） × 期末汇率
+ * @name 期末折算人民币
+ * @category 计算
+ * @sheet E1-2
+ * @id e1-2.fx-convert
+ * @order 20
+ * @source 外币现金按期末汇率折算人民币（calcFxConvert）
+ *
+ * @formula 外币原币各列 × 期末汇率
+ * @name 外币各列（人民币）
+ * @category 计算
+ * @sheet E1-3
+ * @id e1-3.fx-convert
+ * @order 30
+ * @source 多币种版：期初/增加/减少/期末原币按汇率折算人民币（calcFxConvert）
+ *
+ * @formula 数字货币数量 × 单位价格（汇率）
+ * @name 本位币折算
+ * @category 计算
+ * @sheet E1-4
+ * @id e1-4.fx-convert
+ * @order 20
+ * @source 数字货币按期末单价折算本位币（calcFxConvert）
+ *
+ * @formula 盘点金额（原币） × 汇率
+ * @name 折人民币
+ * @category 计算
+ * @sheet E1-8
+ * @id e1-8.fx-convert
+ * @order 20
+ * @source 外币盘点金额折算人民币（calcFxConvert）
+ *
+ * @formula 应计利息（原币） × 汇率
+ * @name 应计利息（人民币）
+ * @category 计算
+ * @sheet E1-20
+ * @id e1-20.fx-convert
+ * @order 30
+ * @source 应计利息折算人民币（calcFxConvert）
  */
 export function calcFxConvert(fcAmount: number, rate: number): number {
   return fcAmount * rate
@@ -134,6 +214,22 @@ export function calcFxConvert(fcAmount: number, rate: number): number {
  *
  * E1-7 人民币盘点表、E1-8 外币盘点表的核心差异公式。
  * 正值表示盘盈，负值表示盘亏。差异≠0 时需橙色高亮+强制填写原因。
+ *
+ * @formula 实盘数 − 应存数；应存数 = 报表日账面余额 + 累计收入 − 累计支出 + 收款凭证未入账 − 付款凭证未入账 + 未填凭证收入 − 未填凭证支出
+ * @name 盘点差异
+ * @category 计算
+ * @sheet E1-7
+ * @id e1-7.count-diff
+ * @order 10
+ * @source 倒轧到盘点日的应存数与实盘数比较；差异≠0 盘盈/盘亏须说明原因（calcCountDiff）
+ *
+ * @formula 实盘数 − 应存数（倒轧口径同 E1-7）
+ * @name 盘点差异（原币）
+ * @category 计算
+ * @sheet E1-8
+ * @id e1-8.count-diff
+ * @order 10
+ * @source 外币现金盘点差异（calcCountDiff）
  */
 export function calcCountDiff(actual: number, book: number): number {
   return actual - book
@@ -172,6 +268,14 @@ export function exceedsThreshold(rate: number | '', threshold: number): boolean 
  * E1-5 调整分录汇总底部平衡校验。
  * 使用 parseNum 安全求和，容忍行中字段为空/非数值。
  * 浮点精度：差异绝对值 < 0.001 视为平衡（避免浮点误差）。
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet E1-5
+ * @id e1-5.is-balanced
+ * @order 10
+ * @source 调整分录汇总底部借贷平衡校验（容差 0.001）（isBalanced）
  */
 export function isBalanced(
   rows: Array<Record<string, unknown>>,

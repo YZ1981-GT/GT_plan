@@ -82,7 +82,17 @@ export function rowPeriodDebit(r: F3DetailRowRaw): number {
   return parseNum(r.currentAccepted ?? r.decrease ?? r.currentDecrease)
 }
 
-/** 期末审定数：优先显式字段，否则按公式重算 */
+/**
+ * 期末审定数：优先显式字段，否则按公式重算
+ *
+ * @formula 期末未审数 + AJE + RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet F3-2
+ * @id f3-2.closing-audited
+ * @order 20
+ * @source 明细行审定数（rowClosingAdjusted）
+ */
 export function rowClosingAdjusted(r: F3DetailRowRaw): number {
   if (r.closingAdjusted != null) return parseNum(r.closingAdjusted)
   if (r.adjustedBalance != null) return parseNum(r.adjustedBalance)
@@ -111,7 +121,17 @@ function emptyAgg(): F3CategoryAgg {
   return { periodCredit: 0, periodDebit: 0, closingAdjusted: 0, count: 0 }
 }
 
-/** 按票据类别聚合明细行（纯函数，供审定表 cross-sheet 与附注共用）。 */
+/**
+ * 按票据类别聚合明细行（纯函数，供审定表 cross-sheet 与附注共用）。
+ *
+ * @formula 按票据类别（银行/商业/供应链/其他）聚合期末审定/本期发生
+ * @name 类别合计（取数）
+ * @category 取数
+ * @sheet F3-2
+ * @id f3-2.category-aggregate
+ * @order 30
+ * @source 按票据类别聚合 F3-2 明细行，供 F3-1 审定表 / 附注按类别取数（aggregateDetailByCategory）
+ */
 export function aggregateDetailByCategory(
   rows: F3DetailRowRaw[],
 ): Record<F3CategoryKey, F3CategoryAgg> {
@@ -151,6 +171,14 @@ function parseOpeningAdjusted(stored: any): number {
  * 组装附注分类行；期末数 = F3-1 期末审定 = 期初未审 + 本期贷方 − 本期借方 + 期末 AJE + RJE
  * （与 useF3Adjudication 同式、同取数：有明细时本期发生取明细分类合计，无明细时取审定表录入值）。
  * 期初数 = 期初审定。银行/商业承兑始终列示；供应链/其他仅在存在金额或明细时列示。
+ *
+ * @formula 取自 F3-1 审定表各票据类别（期末余额 = 期末审定，期初余额 = 期初审定）
+ * @name 按种类分类余额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.class-rows
+ * @order 10
+ * @source 期末数含本期发生与期末调整；银行承兑、商业承兑始终列示，其余类别有金额或明细时列示（buildF3DisclosureClassRows）
  */
 export function buildF3DisclosureClassRows(
   adjRaw: string | null | undefined,
@@ -207,6 +235,15 @@ export function useF3CrossSheet(options: UseF3CrossSheetOptions) {
     calcSubtotal(detailRows.value.map((r) => parseNum(r.depositAmount))),
   )
 
+  /**
+   * @formula 取自 F3-2 明细按票据类别聚合本期开票/兑付
+   * @name 按类别本期发生（取数）
+   * @category 取数
+   * @sheet F3-1
+   * @id f3-1.period-by-category
+   * @order 50
+   * @source 明细按类别带入审定表（periodCreditByKey/periodDebitByKey）
+   */
   function periodCreditByKey(key: F3CategoryKey): number {
     return categoryAgg.value[key].periodCredit
   }

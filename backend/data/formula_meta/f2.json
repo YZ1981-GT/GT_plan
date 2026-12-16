@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "f2-1.end-unadjusted",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 10,
+      "name": "期末未审数（原值）",
+      "formula": "期初余额 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "原值块各类别期末未审数链式计算（buildBlockRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildBlockRows",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2Adjudication.ts"
+    },
+    {
+      "id": "f2-1.audited-end",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 20,
+      "name": "期末审定数（原值）",
+      "formula": "期末未审数 + 账项调整",
+      "category": "计算",
+      "source": "原值块审定数 = 期末未审 + 账项调整（calcAuditedEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedEnd",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2InvMaiFormulaEngine.ts"
+    },
+    {
+      "id": "f2-1.impairment-audited",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 30,
+      "name": "期末审定数（跌价准备）",
+      "formula": "期末未审数 + 账项调整",
+      "category": "计算",
+      "source": "跌价准备块审定数 = 期末未审 + 账项调整，与原值块同一链路（buildBlockRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildBlockRows",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2Adjudication.ts"
+    },
+    {
+      "id": "f2-1.net-value",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 40,
+      "name": "净值",
+      "formula": "原值审定数 − 跌价准备审定数",
+      "category": "计算",
+      "source": "各类别净值 = 原值审定 − 跌价审定（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2InvMaiFormulaEngine.ts"
+    },
+    {
+      "id": "f2-1.net-inventory",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 50,
+      "name": "存货净额",
+      "formula": "余额合计（审定） − 存货跌价准备（1471 审定）",
+      "category": "计算",
+      "source": "存货净额 = 原值合计审定 − 跌价准备审定（calcNetInventory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetInventory",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2Adjudication.ts"
+    },
+    {
+      "id": "f2-1.sum-gross-aje-by-row-key",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 60,
+      "name": "原值账项调整（取数）",
+      "formula": "取自 F2-14 调整分录按科目汇总（进销差价 1412 / 跌价 1471）",
+      "category": "取数",
+      "source": "F2-14 AJE 按科目归集回填原值/跌价块账项调整（sumGrossAjeByRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumGrossAjeByRowKey",
+      "owner": "useF2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/f2AccountModel.ts"
+    },
+    {
+      "id": "f2-1.summary-for-row-key",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 70,
+      "name": "各类别期末（取数）",
+      "formula": "取自 F2-3~13 各明细 sheet 期初/增加/减少/期末汇总",
+      "category": "取数",
+      "source": "明细汇总带入审定表原值块（summaryForRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summaryForRowKey",
+      "owner": "useF2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2CrossSheet.ts"
+    },
+    {
+      "id": "f2-1.gross-cross-validation",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 80,
+      "name": "原值合计 ↔ 明细合计核对",
+      "formula": "F2-1 原值期末未审合计 ↔ F2-3~13 明细期末合计",
+      "category": "logic_check",
+      "source": "审定表原值合计与明细汇总交叉验证，差异>0.005 提示（grossCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grossCrossValidation",
+      "owner": "useF2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2CrossSheet.ts"
+    },
+    {
+      "id": "f2-1.trial-balance-diff",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 90,
+      "name": "审定合计 ↔ 试算平衡表数",
+      "formula": "净值合计（审定） − 试算平衡表数",
+      "category": "logic_check",
+      "source": "净值审定合计与 TB 核对，差异须查明（trialBalanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2Adjudication.ts"
+    },
+    {
+      "id": "f2-1.detail-cross-validation",
+      "sheets": [
+        "F2-1"
+      ],
+      "order": 95,
+      "name": "明细交叉验证提示",
+      "formula": "原值期末未审合计 ↔ 明细期末合计",
+      "category": "logic_check",
+      "source": "审定表原值合计与明细汇总交叉验证，不一致时给出提示（detailCrossValidation、grossCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useF2Adjudication",
+      "owner": "useF2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2Adjudication.ts"
+    },
+    {
+      "id": "f2-2.detail-closing",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 10,
+      "name": "各类别期末合计（取数）",
+      "formula": "Σ F2-3~13 各明细 sheet 的期末金额合计",
+      "category": "取数",
+      "source": "从各类别明细表跨表读取期末金额合计（loadDetailMovement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadDetailMovement",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-2.detail-opening",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 20,
+      "name": "各类别期初合计（取数）",
+      "formula": "Σ F2-3~13 各明细 sheet 的期初金额合计",
+      "category": "取数",
+      "source": "从各类别明细表跨表读取期初金额合计（loadDetailMovement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadDetailMovement",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-2.detail-increase",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 30,
+      "name": "各类别增加合计（取数）",
+      "formula": "Σ F2-3~13 各明细 sheet 的本期增加合计",
+      "category": "取数",
+      "source": "从各类别明细表跨表读取本期增加合计（loadDetailMovement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadDetailMovement",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-2.detail-decrease",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 40,
+      "name": "各类别减少合计（取数）",
+      "formula": "Σ F2-3~13 各明细 sheet 的本期减少合计",
+      "category": "取数",
+      "source": "从各类别明细表跨表读取本期减少合计（loadDetailMovement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadDetailMovement",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-2.imp-movement",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 60,
+      "name": "跌价准备变动（取数）",
+      "formula": "取自 F2-1 跌价块期初/计提/转销（按类别归集）",
+      "category": "取数",
+      "source": "按类别读取审定表跌价块的期初、计提、减少，算出未审期末（loadImpairmentMovement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadImpairmentMovement",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-2.book-value",
+      "sheets": [
+        "F2-2"
+      ],
+      "order": 70,
+      "name": "存货账面价值",
+      "formula": "原值审定合计 − 跌价准备审定合计",
+      "category": "计算",
+      "source": "逐类别与合计行给出账面价值及审定较未审变动率（bvTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "bvTotal",
+      "owner": "useF2DetailSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSummary.ts"
+    },
+    {
+      "id": "f2-3.closing-amount",
+      "sheets": [
+        "F2-3"
+      ],
+      "order": 10,
+      "name": "期末金额",
+      "formula": "期初金额 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "存货各类别明细期末结存金额（资产类）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichRow",
+      "owner": "useF2DetailSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSheet.ts"
+    },
+    {
+      "id": "f2-3.category-total",
+      "sheets": [
+        "F2-3"
+      ],
+      "order": 20,
+      "name": "类别合计（取数）",
+      "formula": "Σ 该类别各明细行期末金额",
+      "category": "计算",
+      "source": "明细合计随明细行一起保存，供 F2-2 汇总、F2-1 审定表取数（totals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totals",
+      "owner": "useF2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2DetailSheet.ts"
+    },
+    {
+      "id": "f2-14.is-debit-credit-balanced",
+      "sheets": [
+        "F2-14"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡校验（容差 0.005；发布分录时按 0.01 过滤不平衡的分录组）（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useF2InvMaiFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2InvMaiFormulaEngine.ts"
+    },
+    {
+      "id": "f2-14.aje-by-account",
+      "sheets": [
+        "F2-14"
+      ],
+      "order": 20,
+      "name": "按科目归集账项调整",
+      "formula": "AJE 按科目（1412 进销差价 / 1471 跌价 / 各存货科目）汇总",
+      "category": "取数",
+      "source": "调整分录按科目归集（进销差价 1412 / 跌价 1471），回填 F2-1 原值/跌价块账项调整（sumGrossAjeByRowKey、sumImpairmentAjeByRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumGrossAjeByRowKey",
+      "owner": "useF2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/f2AccountModel.ts"
+    },
+    {
+      "id": "f2-38.weighted-avg-price",
+      "sheets": [
+        "F2-38"
+      ],
+      "order": 10,
+      "name": "加权平均单价",
+      "formula": "(期初金额 + 入库金额) ÷ (期初数量 + 入库数量)",
+      "category": "计算",
+      "source": "加权平均法逐月重算发出单价：(上月末金额 + 本月入库金额) ÷ (上月末数量 + 本月入库数量)，链式沿用审计倒轧期末（enrichProductMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichProductMonths",
+      "owner": "useF2ValuationMonthlyFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ValuationMonthlyFormulas.ts"
+    },
+    {
+      "id": "f2-38.standard-cost",
+      "sheets": [
+        "F2-38"
+      ],
+      "order": 20,
+      "name": "标准成本",
+      "formula": "标准单价 × 标准数量",
+      "category": "计算",
+      "source": "本表（加权平均）不执行标准成本；标准成本在标准成本差异月度表按标准单价与数量相乘",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStandardCost",
+      "owner": "useF2StdCostMonthlyFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2StdCostMonthlyFormulas.ts"
+    },
+    {
+      "id": "f2-38.audit-issue-amount",
+      "sheets": [
+        "F2-38"
+      ],
+      "order": 30,
+      "name": "审计发出金额",
+      "formula": "审计单价 × 发出数量",
+      "category": "计算",
+      "source": "按选定计价方法逐月重算发出金额 = 发出数量 × 审计单价（enrichProductMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichProductMonths",
+      "owner": "useF2ValuationMonthlyFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ValuationMonthlyFormulas.ts"
+    },
+    {
+      "id": "f2-38.variance",
+      "sheets": [
+        "F2-38"
+      ],
+      "order": 40,
+      "name": "计价差异",
+      "formula": "审计发出金额 − 账面发出金额",
+      "category": "logic_check",
+      "source": "重算发出金额与账面发出逐月核对，差异率超过阈值且差额不为 0 的月份计入超阈值笔数（useF2ValuationMonthlySheet、exceedCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useF2ValuationMonthlySheet",
+      "owner": "useF2ValuationMonthlySheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ValuationMonthlySheet.ts"
+    },
+    {
+      "id": "f2-38.variance-total",
+      "sheets": [
+        "F2-38"
+      ],
+      "order": 45,
+      "name": "计价差异合计",
+      "formula": "Σ 各月（审计发出金额 − 账面发出金额）",
+      "category": "logic_check",
+      "source": "全部产品逐月计价差异汇总（calcBundleVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcBundleVariance",
+      "owner": "useF2ValuationMonthlyFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ValuationMonthlyFormulas.ts"
+    },
+    {
+      "id": "f2-40.standard-cost",
+      "sheets": [
+        "F2-40"
+      ],
+      "order": 10,
+      "name": "标准成本",
+      "formula": "标准单价 × 数量",
+      "category": "计算",
+      "source": "生产 / 发出标准成本，数量×标准单价回填（enrichStdCostMonths、calcStandardCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichStdCostMonths",
+      "owner": "useF2StdCostMonthlyFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2StdCostMonthlyFormulas.ts"
+    },
+    {
+      "id": "f2-40.exceed-diff",
+      "sheets": [
+        "F2-40"
+      ],
+      "order": 20,
+      "name": "标准成本差异超阈值笔数",
+      "formula": "|差异| ÷ 应结存标准成本 > 5% 且差额不为 0 ⇒ 计数",
+      "category": "logic_check",
+      "source": "逐月比较实际结存与应结存标准成本，差异率超过 5% 计入笔数（useF2StdCostMonthlySheet、exceedCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useF2StdCostMonthlySheet",
+      "owner": "useF2StdCostMonthlySheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2StdCostMonthlySheet.ts"
+    },
+    {
+      "id": "f2-41.production-period-end",
+      "sheets": [
+        "F2-41"
+      ],
+      "order": 10,
+      "name": "期末在产品",
+      "formula": "期初 + 本期投入 − 本期转出",
+      "category": "计算",
+      "source": "生产成本各要素期末在产品结转（calcProductionPeriodEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProductionPeriodEnd",
+      "owner": "useF2ProductionCostFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ProductionCostFormulas.ts"
+    },
+    {
+      "id": "f2-41.allocation-ratio",
+      "sheets": [
+        "F2-41"
+      ],
+      "order": 50,
+      "name": "分摊比率",
+      "formula": "分摊基础 ÷ 分摊基础合计 × 100%",
+      "category": "计算",
+      "source": "成本分摊比率（calcAllocationRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAllocationRatio",
+      "owner": "useF2InvValFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2InvValFormulaEngine.ts"
+    },
+    {
+      "id": "f2-44.allocation-ratio",
+      "sheets": [
+        "F2-44"
+      ],
+      "order": 10,
+      "name": "分摊比率",
+      "formula": "该产品分摊基础 ÷ 分摊基础合计 × 100%",
+      "category": "计算",
+      "source": "各产品按分摊基础占比分摊成本池（enrichAllocationProducts、calcAllocationRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichAllocationProducts",
+      "owner": "useF2CostAllocationFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2CostAllocationFormulas.ts"
+    },
+    {
+      "id": "f2-44.pool-verify",
+      "sheets": [
+        "F2-44"
+      ],
+      "order": 20,
+      "name": "分摊合计与成本池核对",
+      "formula": "|分摊分配合计 − 成本池合计| > 0.01 ⇒ 提示",
+      "category": "logic_check",
+      "source": "分配结果与料工费成本池合计不一致时提示（allocationMismatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useF2CostAllocation",
+      "owner": "useF2CostAllocation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2CostAllocation.ts"
+    },
+    {
+      "id": "f2-47.nrv",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 10,
+      "name": "可变现净值（NRV）",
+      "formula": "预计售价 − 至完工成本 − 销售费用 − 相关税费",
+      "category": "计算",
+      "source": "可变现净值测算，有合同按合同价，无合同按市场售价（enrichImpairmentProduct、calcNRV）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.effective-unit-price",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 20,
+      "name": "有效售价",
+      "formula": "有合同→合同价；无合同→资产负债表日市场价",
+      "category": "取数",
+      "source": "售价确定（effectiveUnitPrice）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "effectiveUnitPrice",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.impairment-provision",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 30,
+      "name": "应计提跌价准备",
+      "formula": "MAX(0, 账面成本 − 可变现净值)",
+      "category": "计算",
+      "source": "应计提跌价 = 成本高于可变现净值的部分（enrichImpairmentProduct、calcImpairmentProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.audited-amount",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 40,
+      "name": "审定金额",
+      "formula": "账面成本 − 应计提跌价准备",
+      "category": "计算",
+      "source": "跌价测试后审定净额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.additional-provision",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 50,
+      "name": "应补提金额",
+      "formula": "MAX(0, 应计提跌价准备 − 账面已计提)",
+      "category": "计算",
+      "source": "本期应补提跌价准备",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.reversal",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 60,
+      "name": "应转回金额",
+      "formula": "MAX(0, 账面已计提 − 应计提跌价准备)",
+      "category": "计算",
+      "source": "以前减记因素消失，在原计提金额内转回",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-47.aging-mismatch",
+      "sheets": [
+        "F2-47"
+      ],
+      "order": 70,
+      "name": "库龄数量核对",
+      "formula": "库龄各档数量合计 = 结存数量",
+      "category": "logic_check",
+      "source": "库龄各档数量合计应等于结存数量，差异>0.01 提示（enrichImpairmentProduct、agingMismatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichImpairmentProduct",
+      "owner": "useF2ImpairmentTestFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ImpairmentTestFormulas.ts"
+    },
+    {
+      "id": "f2-48.enrich-obsolete-item",
+      "sheets": [
+        "F2-48"
+      ],
+      "order": 10,
+      "name": "结存金额",
+      "formula": "结存数量 × 结存单价",
+      "category": "计算",
+      "source": "长库龄/呆滞存货结存金额（enrichObsoleteItem）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichObsoleteItem",
+      "owner": "useF2ObsoleteInventoryFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ObsoleteInventoryFormulas.ts"
+    },
+    {
+      "id": "f2-48.aging-mismatch",
+      "sheets": [
+        "F2-48"
+      ],
+      "order": 20,
+      "name": "库龄数量核对",
+      "formula": "库龄各档数量合计 = 结存数量",
+      "category": "logic_check",
+      "source": "库龄四档合计与结存数量勾稽，差异>0.01 提示（enrichObsoleteItem、agingMismatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichObsoleteItem",
+      "owner": "useF2ObsoleteInventoryFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2ObsoleteInventoryFormulas.ts"
+    },
+    {
+      "id": "f2-62.unit-price",
+      "sheets": [
+        "F2-62"
+      ],
+      "order": 10,
+      "name": "采购单价",
+      "formula": "采购金额 ÷ 采购数量",
+      "category": "计算",
+      "source": "各维度采购单价（calcUnitPrice）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnitPrice",
+      "owner": "useF2UnitPriceFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitPriceFormulas.ts"
+    },
+    {
+      "id": "f2-62.group-deviation-threshold",
+      "sheets": [
+        "F2-62"
+      ],
+      "order": 20,
+      "name": "同组偏离率",
+      "formula": "(本项均价 − 同组均价) ÷ 同组均价",
+      "category": "logic_check",
+      "source": "同一供应商/材料价格偏离，|偏离率|>20% 标记异常（GROUP_DEVIATION_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "GROUP_DEVIATION_THRESHOLD",
+      "owner": "useF2UnitPriceFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitPriceFormulas.ts"
+    },
+    {
+      "id": "f2-62.year-change-threshold",
+      "sheets": [
+        "F2-62"
+      ],
+      "order": 30,
+      "name": "跨年度变动率",
+      "formula": "(本期单价 − 上期单价) ÷ 上期单价",
+      "category": "logic_check",
+      "source": "同类材料跨年度价格变动，|变动率|>20% 标记异常（YEAR_CHANGE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "YEAR_CHANGE_THRESHOLD",
+      "owner": "useF2UnitPriceFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitPriceFormulas.ts"
+    },
+    {
+      "id": "f2-64.enrich-cost-flow-row",
+      "sheets": [
+        "F2-64"
+      ],
+      "order": 10,
+      "name": "生产成本",
+      "formula": "期初在产品 + 材料投入 + 人工投入 + 制造费用投入 − 期末在产品",
+      "category": "计算",
+      "source": "成本衔接测算（enrichCostFlowRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichCostFlowRow",
+      "owner": "useF2UnitConsumptionFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitConsumptionFormulas.ts"
+    },
+    {
+      "id": "f2-64.unit-cost",
+      "sheets": [
+        "F2-64"
+      ],
+      "order": 20,
+      "name": "单位成本",
+      "formula": "成本合计 ÷ 产量",
+      "category": "计算",
+      "source": "单位成本 = 完工产品成本合计 ÷ 产量（enrichUnitCostRow、unitCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichUnitCostRow",
+      "owner": "useF2UnitConsumptionFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitConsumptionFormulas.ts"
+    },
+    {
+      "id": "f2-64.material-consumption",
+      "sheets": [
+        "F2-64"
+      ],
+      "order": 30,
+      "name": "单位材料单耗",
+      "formula": "材料投入数量 ÷ 产量",
+      "category": "计算",
+      "source": "主要原材料单耗 = 材料投入数量 ÷ 产量（enrichMaterialConsumptionRow、enrichMaterialCell）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichMaterialConsumptionRow",
+      "owner": "useF2UnitConsumptionFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitConsumptionFormulas.ts"
+    },
+    {
+      "id": "f2-64.enrich-cost-structure-row",
+      "sheets": [
+        "F2-64"
+      ],
+      "order": 40,
+      "name": "成本构成占比",
+      "formula": "各成本项目 ÷ 成本合计",
+      "category": "计算",
+      "source": "成本构成结构分析（enrichCostStructureRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichCostStructureRow",
+      "owner": "useF2UnitConsumptionFormulas",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useF2UnitConsumptionFormulas.ts"
+    }
+  ]
+}

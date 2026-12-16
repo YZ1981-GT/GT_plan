@@ -66,7 +66,17 @@ function generateRowId(): string {
   return `cash-${newUuid()}`
 }
 
-/** 重算行内公式字段 */
+/**
+ * 重算行内公式字段
+ *
+ * @formula 期末折算人民币 + 审计调整（原币） × 期末汇率
+ * @name 期末审定数（人民币）
+ * @category 计算
+ * @sheet E1-2
+ * @id e1-2.audited-rmb
+ * @order 30
+ * @source 期末审定数 = 期末折算人民币 + 审计调整 × 期末汇率（recalcRow）
+ */
 function recalcRow(row: CashDetailRow): CashDetailRow {
   const endingFc = calcCashBalance(row.opening, row.increase, row.decrease)
   const endingRmb = calcFxConvert(endingFc, row.fxRate)
@@ -135,6 +145,15 @@ function createEmptyRow(): CashDetailRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula Σ 各币种期末折算人民币
+ * @name 现金合计（期末未审·人民币）
+ * @category 计算
+ * @sheet E1-2
+ * @id e1-2.cash-total
+ * @order 40
+ * @source 各币种期末折算人民币合计写入跨表键，供 E1-1 审定表取数（totalRow、sumField）
+ */
 export function useE1CashDetail(options: UseE1BaseOptions) {
   const { allResponses, saveImmediate, isReadonly } = options
 

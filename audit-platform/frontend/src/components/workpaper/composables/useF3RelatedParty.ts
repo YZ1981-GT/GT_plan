@@ -73,6 +73,31 @@ export function isBlankRelatedPartyRow(row: F3RelatedPartyNoteRow): boolean {
     && !row.transactionReason && !row.subsequentPaymentAmount && !row.indexNo && !row.remark
 }
 
+/**
+ * @formula 期初余额 + 贷方发生 − 借方发生
+ * @name 期末余额
+ * @category 计算
+ * @sheet F3-6
+ * @id f3-6.closing-balance
+ * @order 10
+ * @source 关联方逐行期末余额（computeRelatedPartyRow）
+ *
+ * @formula 期末余额 ÷ 各关联方期末余额合计 × 100
+ * @name 集中度
+ * @category 计算
+ * @sheet F3-6
+ * @id f3-6.concentration
+ * @order 20
+ * @source 关联方余额占比，合计不大于 0 时为 0（computeRelatedPartyRow、calcConcentration）
+ *
+ * @formula 关联关系 / 定价政策 / 款项性质未填；期末余额 < 0；期末余额 > 0 且无期后付款；期后付款 > 期末余额；集中度 > 30%
+ * @name 关联方风险提示
+ * @category logic_check
+ * @sheet F3-6
+ * @id f3-6.risk-flags
+ * @order 30
+ * @source 逐行风险提示（computeRelatedPartyRow、riskFlags）
+ */
 export function computeRelatedPartyRow(
   stored: F3RelatedPartyNoteRow,
   totalClosing = 0,
@@ -197,6 +222,15 @@ export function useF3RelatedParty(options: UseF3BaseOptions) {
   })
 
   const filledCount = computed(() => rows.value.filter((row) => !isBlankRelatedPartyRow(row)).length)
+  /**
+   * @formula Σ 期初余额 / 借方发生 / 贷方发生 / 期末余额 / 期后付款金额
+   * @name 合计
+   * @category 计算
+   * @sheet F3-6
+   * @id f3-6.summary
+   * @order 40
+   * @source 表内合计行与汇总栏（summary、calcSubtotal）
+   */
   const summary = computed(() => ({
     count: filledCount.value,
     openingBalance: calcSubtotal(rows.value.map((row) => row.openingBalance)),

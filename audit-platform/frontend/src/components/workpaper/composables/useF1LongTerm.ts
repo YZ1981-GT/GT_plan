@@ -52,7 +52,17 @@ function generateRowId(): string {
   return `row-${newUuid()}`
 }
 
-/** 审定余额 = 期末余额 − 坏账准备 */
+/**
+ * 审定余额 = 期末余额 − 坏账准备
+ *
+ * @formula 期末余额 − 坏账准备
+ * @name 审定余额
+ * @category 计算
+ * @sheet F1-5
+ * @id f1-5.audited-balance
+ * @order 20
+ * @source 长期挂账检查表审定余额，逐行现算（calcAuditedBalance）
+ */
 export function calcAuditedBalance(endBalance: number, badDebtProvision: number): number {
   return parseNum(endBalance) - parseNum(badDebtProvision)
 }
@@ -158,7 +168,17 @@ export function mergeLongTermFromImport(
   return Array.from(map.values())
 }
 
-/** 从长期挂款行生成拟调整分录（减值 AJE + 转其他应收 RJE） */
+/**
+ * 从长期挂款行生成拟调整分录（减值 AJE + 转其他应收 RJE）
+ *
+ * @formula 坏账准备 > 0 → 减值调整（金额 = 坏账准备）；转其他应收 = 是且期末余额 > 0 → 重分类调整（金额 = 审定余额，为 0 时取期末余额）
+ * @name 拟调整分录
+ * @category 计算
+ * @sheet F1-5
+ * @id f1-5.suggested-adjustments
+ * @order 30
+ * @source 按长期挂账行生成拟调整，推送到 F1-3 时按调整事项说明去重（buildSuggestedAdjustmentRows）
+ */
 export function buildSuggestedAdjustmentRows(ltRows: LongTermRow[]): Array<{
   description: string
   category: string

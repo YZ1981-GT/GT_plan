@@ -117,6 +117,15 @@ function fmt(v: number): string {
   return v === 0 ? '-' : v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/**
+ * @formula 0 < 检查比例 < 50% ⇒ 标红
+ * @name 检查比例偏低提示
+ * @category logic_check
+ * @sheet F4-8
+ * @id f4-8.low-ratio
+ * @order 30
+ * @source 比例偏低应扩大样本量或说明原因（ratioClass）
+ */
 function ratioClass(ratio: number): string {
   return ratio > 0 && ratio < 50 ? 'ratio-low' : ''
 }

@@ -143,6 +143,15 @@ export function useF4DisclosureSOE(options: UseF4DisclosureSOEOptions) {
   )
 
   // ─── 按账龄披露：全联动F4-1按账龄分类 ────────────────────────────────────
+  /**
+   * @formula 期末余额 = F4-1 按账龄期末审定；期初余额 = F4-1 按账龄期初审定
+   * @name 按账龄披露金额（取数）
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.soe-aging
+   * @order 10
+   * @source 账龄段按项目账龄配置，联动审定表（agingRows）
+   */
   const agingRows: ComputedRef<F4SOEAgingDisclosureRow[]> = computed(() => {
     const detail = aggregateF4Detail(allResponses.value.get(DETAIL_KEY)?.remark, segments.value)
     const stored = migrateF4AdjRows(
@@ -164,6 +173,15 @@ export function useF4DisclosureSOE(options: UseF4DisclosureSOEOptions) {
     })
   })
 
+  /**
+   * @formula Σ 按账龄期末余额 / 期初余额
+   * @name 按账龄披露合计
+   * @category 计算
+   * @sheet 附注国企
+   * @id note.soe-aging-total
+   * @order 20
+   * @source 披露表合计行（agingClosingTotal、agingOpeningTotal）
+   */
   const agingClosingTotal = computed(() => calcSubtotal(agingRows.value.map((row) => row.closingBalance)))
   const agingOpeningTotal = computed(() => calcSubtotal(agingRows.value.map((row) => row.openingBalance)))
 
@@ -180,6 +198,15 @@ export function useF4DisclosureSOE(options: UseF4DisclosureSOEOptions) {
       opening: calcSubtotal(rows.map((row) => row.openingAdjusted)),
     }
   })
+  /**
+   * @formula |按账龄披露合计 − F4-1 按性质审定合计| < 0.005（期末、期初各核一次）
+   * @name 按账龄合计与 F4-1 按性质核对
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.soe-nature-check
+   * @order 30
+   * @source 两种分类口径应一致，不一致时提示（closingMatchesNature、openingMatchesNature）
+   */
   const closingMatchesNature = computed(() =>
     Math.abs(agingClosingTotal.value - natureTotals.value.closing) < TOLERANCE,
   )
@@ -221,6 +248,14 @@ export function useF4DisclosureSOE(options: UseF4DisclosureSOEOptions) {
   /**
    * 披露的1年以上账龄合计（来自按账龄区），用于与重要应付账款核对。
    * 「1 年以上」段由 `dayFrom >= 366` 派生（Property 4），**残差行 aging-other 不计入**（Property 5）。
+   *
+   * @formula Σ 起始天数 ≥ 366 天各账龄段期末余额（不含其他 / 未分类）
+   * @name 1 年以上账龄合计
+   * @category 计算
+   * @sheet 附注国企
+   * @id note.soe-over-one-year-total
+   * @order 50
+   * @source 供重要应付账款核对（overOneYearAgingTotal、overOneYearRowKeys）
    */
   const overOneYearAgingTotal = computed(() => {
     const keys = new Set(overOneYearRowKeys(segments.value))

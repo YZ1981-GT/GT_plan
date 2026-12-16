@@ -95,6 +95,15 @@ export function useF3Adjustment(options: UseF3BaseOptions) {
   const debitTotal = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet F3-3
+   * @id f3-3.balanced
+   * @order 10
+   * @source 调整分录借贷合计与差额，|借 − 贷| < 0.01 为平衡（isBalanced、balanceDiff、isDebitCreditBalanced）
+   */
   const isBalanced = computed(() => isDebitCreditBalanced(
     rows.value.map((r) => r.debitAmount),
     rows.value.map((r) => r.creditAmount),

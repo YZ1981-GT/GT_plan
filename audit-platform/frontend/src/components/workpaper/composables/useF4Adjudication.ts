@@ -154,6 +154,14 @@ function createStoredRow(rowKey: string, label: string): StoredF4AdjRow {
  * 变动率，与权威模板 F4-1 K 列 `IF(AND(E=0,J=0),0,IF(AND(E=0,J>0),1,J/E))` 同式：
  * 期初为 0 时变动为 0 → 0、变动为正 → 1（100%）、变动为负 → 模板除零 #DIV/0!，记 'N/A'
  * （原先记 −100%，spec oo-writeback-template-parity-closure R2）。期初为 0 按分判断，避开浮点尾差。
+ *
+ * @formula 变动额 ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet F4-1
+ * @id f4-1.change-rate
+ * @order 30
+ * @source 变动率；|变动率|>30% 为重大变动（calcF4ChangeRate）
  */
 export function calcF4ChangeRate(openingAdjusted: number, changeAmount: number): number | 'N/A' {
   if (Math.abs(openingAdjusted) < BALANCE_TOLERANCE) {
@@ -173,6 +181,15 @@ export function formatF4ChangeRate(rate: number | 'N/A'): string {
   return rate === 'N/A' ? 'N/A' : `${(rate * 100).toFixed(2)}%`
 }
 
+/**
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet F4-1
+ * @id f4-1.change-amount
+ * @order 20
+ * @source 本期变动额
+ */
 export function computeF4AdjudicationRow(
   stored: StoredF4AdjRow,
   detail?: Pick<StoredF4AdjRow, 'closingUnadjusted' | 'closingAje' | 'closingRje'>,
@@ -307,6 +324,14 @@ function addAggregate(
  * - 按性质：由 F4-2 款项性质汇总期末未审、AJE、RJE；
  * - 按账龄：未审账龄取 F4-2 四段账龄，审定账龄取四段审定账龄，
  *   AJE = 审定账龄 - 未审账龄 - RJE（与源表 G=I-F-H 一致）。
+ *
+ * @formula 取自 F4-2 明细按性质/账龄汇总期末未审/AJE/RJE
+ * @name 期末数（取数）
+ * @category 取数
+ * @sheet F4-1
+ * @id f4-1.closing-from-detail
+ * @order 50
+ * @source 明细按条件求和带入审定表期末数（aggregateF4Detail）
  */
 export function aggregateF4Detail(
   value: string | null | undefined,
@@ -496,6 +521,15 @@ export function useF4Adjudication(options: UseF4AdjudicationOptions) {
   const agingSubtotalRow = computed(() => subtotal(agingDataRows.value, 'aging-subtotal'))
   const totalRow = computed(() => ({ ...natureSubtotalRow.value, rowKey: 'total' }))
 
+  /**
+   * @formula 按性质合计 ↔ 按账龄合计（期初 + 期末）
+   * @name 性质合计 ↔ 账龄合计核对
+   * @category logic_check
+   * @sheet F4-1
+   * @id f4-1.cross-check
+   * @order 60
+   * @source 两口径审定合计交叉验证（openingCrossCheckPassed、closingCrossCheckPassed）
+   */
   const openingCrossCheckPassed = computed(() =>
     Math.abs(natureSubtotalRow.value.openingAdjusted - agingSubtotalRow.value.openingAdjusted)
       < BALANCE_TOLERANCE,
@@ -516,6 +550,15 @@ export function useF4Adjudication(options: UseF4AdjudicationOptions) {
     }
     return { opening: 0, closing: parseNum(tbAmountSeed?.value ?? 0) }
   })
+  /**
+   * @formula 期初/期末审定合计 − 试算平衡表数（2202）
+   * @name 审定合计 ↔ 试算平衡表数
+   * @category logic_check
+   * @sheet F4-1
+   * @id f4-1.tb-check
+   * @order 70
+   * @source 审定合计与 TB 核对（openingVariance/closingVariance）
+   */
   const openingVariance = computed(() =>
     natureSubtotalRow.value.openingAdjusted - trialBalance.value.opening,
   )

@@ -1045,7 +1045,17 @@ async function handleRowOcr(file: File, section: 'debit' | 'credit' | 'postPerio
   return false
 }
 
-/** F1-2 Z列合计 vs F1-7 期后贷方合计 */
+/**
+ * F1-2 Z列合计 vs F1-7 期后贷方合计
+ *
+ * @formula |F1-2 期后回款合计 − F1-7 期后贷方合计| ≥ 0.01 → 提示
+ * @name 期后结转合计核对
+ * @category logic_check
+ * @sheet F1-7
+ * @id f1-7.post-period-cross-check
+ * @order 50
+ * @source 两表期后结转合计核对，差额显示绝对值（postPeriodCrossValidation、postPeriodSettlementSync）
+ */
 const postPeriodCrossValidation = computed(() => {
   const f17Total = crossSheet.postPeriodSettlementSync.value.total
   if (f17Total === 0 && postChecked.value === 0) return ''
@@ -1065,6 +1075,15 @@ const postPeriodCrossValidation = computed(() => {
   return `F1-2期后结转（Z列）合计 ${f12ZTotal.toLocaleString()} 元 ≠ F1-7期后贷方合计 ${checked.toLocaleString()} 元，差额 ${diff.toLocaleString()} 元`
 })
 
+/**
+ * @formula 检查比例 < 30% 且账面金额 > 0 → 提示
+ * @name 检查比例偏低提示
+ * @category logic_check
+ * @sheet F1-7
+ * @id f1-7.low-coverage
+ * @order 40
+ * @source 提示扩大样本量或在审计说明中解释（lowCoverageWarning）
+ */
 const lowCoverageWarning = computed(() => {
   const low = coverageRows.value.filter(r => r.ratio != null && r.ratio < 30 && r.bookAmount > 0)
   if (!low.length) return ''

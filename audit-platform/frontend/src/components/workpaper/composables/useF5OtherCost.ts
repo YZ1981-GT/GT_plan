@@ -95,6 +95,14 @@ export const F5_OTHER_COST_FIXED_ITEMS = [
 /**
  * Excel 变动率：IF(AND(J=0,L=0),0, IF(AND(J=0,L>0),1, L/J))
  * 返回百分比数值（×100），与底稿其他表一致。
+ *
+ * @formula 变动额 ÷ 上期审定 × 100%；上期审定=0 时：变动为 0 记 0、为正记 100%、为负记 −100%（与模板 IF 同式）
+ * @name 变动率
+ * @category 计算
+ * @sheet F5-3
+ * @id f5-3.change-rate
+ * @order 15
+ * @source 逐行、合计行变动率（calcF5OtherCostChangeRate）
  */
 export function calcF5OtherCostChangeRate(
   currentAudited: number,
@@ -171,6 +179,23 @@ export function migrateF5OtherCostRows(
   }
 }
 
+/**
+ * @formula 未审数 + 本期 AJE + 本期 RJE（上期同式）
+ * @name 逐行审定数
+ * @category 计算
+ * @sheet F5-3
+ * @id f5-3.row-audited
+ * @order 5
+ * @source 其他业务成本行审定数（computeF5OtherCostRow、calcAdjustedAmount）
+ *
+ * @formula 行审定数 ÷ 其他业务成本审定合计 × 100%（合计=0 → N/A）
+ * @name 结构占比
+ * @category 计算
+ * @sheet F5-3
+ * @id f5-3.structure-ratio
+ * @order 10
+ * @source 本期、上期各算一次结构占比（computeF5OtherCostRow）
+ */
 export function computeF5OtherCostRow(
   stored: StoredOtherCostRow,
   currentAuditedTotal: number,
@@ -209,6 +234,15 @@ export function computeF5OtherCostRow(
   }
 }
 
+/**
+ * @formula Σ 各项目行逐列求和后按同一公式重算审定、变动额与变动率
+ * @name 合计行
+ * @category 计算
+ * @sheet F5-3
+ * @id f5-3.total-row
+ * @order 20
+ * @source 其他业务成本合计行（buildF5OtherCostTotal）
+ */
 export function buildF5OtherCostTotal(rows: OtherCostRow[]): OtherCostTotalRow {
   let currentUnaudited = 0
   let currentAje = 0
@@ -303,6 +337,15 @@ export function useF5OtherCost(options: UseF5OtherCostOptions) {
 
   const totalRow = computed(() => buildF5OtherCostTotal(rows.value))
 
+  /**
+   * @formula |变动率| ≥ 30% 的项目
+   * @name 重大变动项目
+   * @category logic_check
+   * @sheet F5-3
+   * @id f5-3.significant-changes
+   * @order 25
+   * @source 列示重大变动项目并计数（significantChanges、F5_OTHER_COST_CHANGE_RATE_THRESHOLD）
+   */
   const significantChanges = computed(() =>
     rows.value.filter((row) => {
       if (!row.item.trim() && row.currentAudited === 0 && row.priorAudited === 0) return false

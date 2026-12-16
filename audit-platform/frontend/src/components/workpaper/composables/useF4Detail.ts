@@ -286,6 +286,31 @@ function emptyStored(seq: number, segments: readonly AgingSegment[] = DEFAULT_F4
   }
 }
 
+/**
+ * @formula 期末未审 + AJE + RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet F4-2
+ * @id f4-2.closing-audited
+ * @order 20
+ * @source 明细行审定数（computeF4DetailRow、calcAuditedAmount）
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定余额
+ * @category 计算
+ * @sheet F4-2
+ * @id f4-2.opening-audited
+ * @order 5
+ * @source 明细行期初审定余额（computeF4DetailRow、calcAuditedAmount）
+ *
+ * @formula 期末余额 + 被审计单位重分类
+ * @name 期末未审余额
+ * @category 计算
+ * @sheet F4-2
+ * @id f4-2.closing-unadjusted
+ * @order 15
+ * @source 明细行期末未审余额（computeF4DetailRow）
+ */
 export function computeF4DetailRow(
   stored: StoredAPDetailRow,
   segmentsArg: readonly AgingSegment[] = DEFAULT_F4_SEGMENTS,
@@ -470,6 +495,15 @@ export function useF4Detail(options: UseF4DetailOptions) {
 
   // ─── 合计行 ───────────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各明细行（期初、借贷发生、调整、期后付款、各账龄段逐列求和）
+   * @name 明细合计
+   * @category 计算
+   * @sheet F4-2
+   * @id f4-2.subtotal
+   * @order 40
+   * @source 合计行逐列汇总后按明细同一公式重算（subtotalRow、calcSubtotal）
+   */
   const subtotalRow: ComputedRef<APDetailRow> = computed(() =>
     computeF4DetailRow({
       ...emptyStored(0, segments.value),
@@ -495,6 +529,15 @@ export function useF4Detail(options: UseF4DetailOptions) {
     || Math.abs(row.openingUnadjusted) >= 0.01
     || Math.abs(row.closingUnadjusted) >= 0.01,
   ).length)
+  /**
+   * @formula |账龄合计 − 期末未审| ≥ 0.01、|审定账龄合计 − 审定数| ≥ 0.01 或 期后付款 − |审定数| ≥ 0.01 ⇒ 异常
+   * @name 明细异常行
+   * @category logic_check
+   * @sheet F4-2
+   * @id f4-2.abnormal-rows
+   * @order 30
+   * @source 账龄分配与余额不符、期后付款超过审定余额的行标红并计数（abnormalCount、calcAgingCrossCheck）
+   */
   const abnormalCount = computed(() => rows.value.filter((row) =>
     row.unadjustedAgingMismatch
     || row.auditedAgingMismatch

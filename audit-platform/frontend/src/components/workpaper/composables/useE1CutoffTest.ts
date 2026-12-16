@@ -55,6 +55,22 @@ function generateRowId(variant: CutoffVariant): string {
 /**
  * 判断是否跨期：date > bsDate → true
  * 日期格式支持 YYYY-MM-DD
+ *
+ * @formula 凭证日期 > 资产负债表日 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet E1-21
+ * @id e1-21.determine-cutoff
+ * @order 10
+ * @source 银行存款收支截止测试跨期判定，跨期行高亮（determineCutoff）
+ *
+ * @formula 凭证日期 > 资产负债表日 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet E1-22
+ * @id e1-22.determine-cutoff
+ * @order 10
+ * @source 其他货币资金收支截止测试跨期判定，跨期行高亮（determineCutoff）
  */
 export function determineCutoff(date: string, bsDate: string): boolean {
   if (!date || !bsDate) return false

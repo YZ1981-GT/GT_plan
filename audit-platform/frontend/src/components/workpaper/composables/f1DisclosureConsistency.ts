@@ -171,6 +171,15 @@ const REF_TOP5 = ['wp:F1-2']
 
 // ─── 引擎 ─────────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 报表预付款项期末 − ①合计行期末；①各段之和 − 小计；①合计 − (小计 − 减值准备)；②明细之和 − ②合计；③明细之和 − ③合计（差额超过 0.01 为异常）；②合计 ≤ ①1 年以上各段之和；③合计 ≤ ①小计
+ * @name 附注（上市 / 国企）· 披露表内部勾稽
+ * @category logic_check
+ * @sheet 附注上市、附注国企
+ * @id note.internal-checks
+ * @order 60
+ * @source 按校验预设 F7-1~F7-14 逐条勾稽，缺数据记跳过（buildF1ConsistencyChecks）
+ */
 export function buildF1ConsistencyChecks(
   variant: 'listed' | 'soe',
   input: F1ConsistencyInput,

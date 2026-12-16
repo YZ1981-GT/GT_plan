@@ -210,7 +210,17 @@ export function buildF4OverThreeLabels(segments: readonly AgingSegment[]): strin
   return segs.filter((seg) => Number(seg.dayFrom) >= 1096).map(f4AgingLabel)
 }
 
-/** 从F4-2提取包含1年以上账龄的实际债权人，并按名称归集（账龄段驱动）。 */
+/**
+ * 从F4-2提取包含1年以上账龄的实际债权人，并按名称归集（账龄段驱动）。
+ *
+ * @formula 从 F4-2 按债权人归集 1 年以上账龄段的期末未审与审定金额（审定账龄有数取审定，否则取未审）
+ * @name 1 年以上挂账（取数）
+ * @category 取数
+ * @sheet F4-5
+ * @id f4-5.over-one-year-candidates
+ * @order 10
+ * @source 1 年以上账龄段按项目账龄配置（起始天数 ≥ 366 天），从 F4-2 同步（extractF4LongOutstandingCandidates）
+ */
 export function extractF4LongOutstandingCandidates(
   value: string | null | undefined,
   segments?: readonly AgingSegment[],
@@ -272,6 +282,15 @@ export function extractF4LongOutstandingCandidates(
     }))
 }
 
+/**
+ * @formula 可能无法支付 / 涉及诉讼 / 含 3 年以上账龄 ⇒ 高风险
+ * @name 高风险挂账判定
+ * @category logic_check
+ * @sheet F4-5
+ * @id f4-5.high-risk
+ * @order 30
+ * @source 高风险行标红并计数，3 年以上按项目账龄配置判定（computeRow、buildF4OverThreeLabels）
+ */
 function computeRow(
   stored: StoredLongOutstandingRow,
   source?: F4LongOutstandingCandidate,
@@ -395,6 +414,15 @@ export function useF4LongOutstanding(options: UseF4LongOutstandingOptions) {
     return detailCandidates.value.filter((source) => !linked.has(source.sourceRowId)).length
   })
 
+  /**
+   * @formula Σ 期末余额、Σ 审定金额、调整 = Σ(审定金额 − 期末余额)；无法支付 / 涉及诉讼 = Σ 对应行审定金额
+   * @name 长期挂账合计
+   * @category 计算
+   * @sheet F4-5
+   * @id f4-5.summary
+   * @order 20
+   * @source 页面底部合计栏（summary、calcSubtotal）
+   */
   const summary = computed(() => ({
     count: filledCount.value,
     closingTotal: calcSubtotal(rows.value.map((row) => row.closingBalance)),

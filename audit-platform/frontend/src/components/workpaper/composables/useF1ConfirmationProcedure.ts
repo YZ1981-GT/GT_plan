@@ -52,6 +52,15 @@ export function isConfirmedMarked(flag: string): boolean {
   return v === 'Y' || v === '是'
 }
 
+/**
+ * @formula 已发函对象期末审定合计 ÷ 拟发函对象期末审定合计 × 100%（合计为 0 不计算）
+ * @name 函证覆盖率
+ * @category 计算
+ * @sheet F1-CONF
+ * @id f1-conf.coverage
+ * @order 10
+ * @source 拟发函清单取 F1-2 期末审定大于 0 的对象，按已发函标记（是 / Y）汇总（computeConfirmationCoverage、parseConfirmationCandidates）
+ */
 export function computeConfirmationCoverage(rows: F1ConfirmationCandidate[]): F1ConfirmationCoverage {
   const totalBalance = rows.reduce((sum, r) => sum + r.endAudited, 0)
   const confirmedRows = rows.filter(r => isConfirmedMarked(r.isConfirmed))

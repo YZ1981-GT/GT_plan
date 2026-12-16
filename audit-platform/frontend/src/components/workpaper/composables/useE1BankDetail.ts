@@ -135,6 +135,39 @@ export function classifyFxForm(
   return isBaseCurrency(String(row.fxCurrency ?? '')) ? 'base-identity' : 'foreign-pending'
 }
 
+/**
+ * @formula 期初余额 + 本期增加 - 本期减少
+ * @name 期末余额
+ * @category 计算
+ * @sheet E1-3
+ * @id e1-3.ending-balance
+ * @order 10
+ * @source 银行存款期末余额链式计算，本币口径（calcCashBalance）
+ *
+ * @formula 期末余额 + 审计调整
+ * @name 审定数
+ * @category 计算
+ * @sheet E1-3
+ * @id e1-3.audited
+ * @order 20
+ * @source 审定数 = 期末余额 + 审计调整，单列合并（recalcRow）
+ *
+ * @formula 审定数 − 对账单余额
+ * @name 账户-对账单差异
+ * @category logic_check
+ * @sheet E1-3
+ * @id e1-3.statement-diff
+ * @order 40
+ * @source 账面审定数与银行对账单余额核对，差异≠0 须查明（accountStatementDiff）
+ *
+ * @formula 审定数 − 函证回函金额
+ * @name 函证差异
+ * @category logic_check
+ * @sheet E1-3
+ * @id e1-3.confirmation-diff
+ * @order 50
+ * @source 账面审定数与银行函证回函金额核对，函证回函自动回写（confirmDiff、hasConfirmDiff）
+ */
 function recalcRow(row: BankDetailRow, variant: BankDetailVariant): BankDetailRow {
   if (variant === 'multi') {
     // 形态 A：只有本位币列 ⇒ 原币 == 本位币、汇率 = 1 是**恒等事实**（不是反推）。
@@ -194,6 +227,23 @@ function defaultRows(): BankDetailRow[] {
   return SECTIONS.flatMap(section => GROUPS.map(group => createEmptyRow(section, group)))
 }
 
+/**
+ * @formula Σ（银行机构 + 财务公司）期末余额
+ * @name 存款本金合计（期末未审）
+ * @category 计算
+ * @sheet E1-3
+ * @id e1-3.principal-total
+ * @order 60
+ * @source 存款本金合计写入跨表键，供 E1-1 银行存款取数（crossSheetValues、syncCrossSheetTotals、sumField）
+ *
+ * @formula Σ 其他货币资金组期末余额
+ * @name 其他货币资金合计（期末未审）
+ * @category 计算
+ * @sheet E1-3
+ * @id e1-3.other-total
+ * @order 70
+ * @source 其他货币资金合计写入跨表键，供 E1-1 其他货币资金取数（crossSheetValues、sumField）
+ */
 export function useE1BankDetail(options: UseE1BaseOptions & { variant: Ref<BankDetailVariant> }) {
   const { allResponses, saveImmediate, isReadonly, variant } = options
   const rows = ref<BankDetailRow[]>([])
