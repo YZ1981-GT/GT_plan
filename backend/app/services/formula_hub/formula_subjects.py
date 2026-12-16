@@ -77,12 +77,14 @@ SUBJECTS: dict[str, SubjectSpec] = {
         check_producer=None,
         item_prefixes=("D3-",),
     ),
-    # spec formula-center-subject-rollout 批 1：D4~D7 无展开维度、不读 checklist、无勾稽产出（后端没有与页面同口径的核对结果）
+    # spec formula-center-subject-rollout 批 1：D5~D7 无展开维度、不读 checklist、无勾稽产出（后端没有与页面同口径的核对结果）；
+    # D4 的勾稽产出见 spec d4-formula-second-tier（d4_extra_checks）
     "D4": SubjectSpec(
         code="D4",
         sheet_resolver=f"{_HUB}.d4_formula_instance:resolve_d4_sheet_code",
         shared_sheets="app.routers.wp_surfaced_d:D4_SHARED_SHEETS",
         bindings=f"{_HUB}.d4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.d4_extra_checks:subject_checks",
         item_prefixes=("D4-",),
     ),
     "D5": SubjectSpec(

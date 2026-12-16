@@ -146,6 +146,36 @@ describe('D4-17~20 发现≠自动错报：判据不得由 reason/否/诉讼/折
   })
 })
 
+// ── spec d4-formula-second-tier 任务 3.2：截止日持久化源码守卫（R2.1 / 验收 2）──────────
+// 锁死「只在用户显式改动后落库」：读回合法才采纳、写库经 dirty 门、flushSave keys 同门。
+describe('D4-17/18 截止日持久化守卫（spec d4-formula-second-tier R2.1）', () => {
+  for (const c of [{ file: 'D4TabCutoffForward.vue', sheet: 'D4-17' }, { file: 'D4TabCutoffBackward.vue', sheet: 'D4-18' }]) {
+    it(`${c.file}: 落库键 ${c.sheet}-cutoff-date 存在且读写都经 cutoffDateDirty 门（初始/只读不写）`, () => {
+      const src = stripComments(readComp(c.file))
+      const key = `${c.sheet}-cutoff-date`
+      // ① 落库键存在：persistAll 的 set 与 flushSave 的 keys 都点名该键
+      expect(src).toContain(`allResponses.set('${key}'`)
+      expect(src).toMatch(new RegExp(`flushSave[\\s\\S]*?${key}`))
+      // ② 初始不写：两处写入都被 cutoffDateDirty 门控（dirty 只由 onCutoffDateChange 置位）
+      const setBlock = src.match(new RegExp(`if \\(cutoffDateDirty\\.value\\)\\s*\\{[\\s\\S]*?'${key}'[\\s\\S]*?\\}`))
+      expect(setBlock, `${c.file}: persistAll 落库未包在 cutoffDateDirty 门内`).toBeTruthy()
+      expect(src).toMatch(new RegExp(`cutoffDateDirty\\.value\\s*\\?\\s*\\['${key}'\\]`))
+      // ③ 读回合法才采纳：loadNoteConclusion 有 YYYY-MM-DD 校验
+      expect(src).toMatch(/\\d\{4\}-\\d\{2\}-\\d\{2\}/)
+    })
+
+    it(`${c.file}: mutant「无门直写 cutoff-date」会被 dirty 门守卫命中`, () => {
+      // 反模式：persistAll 里不经 dirty 门直接 set（初始加载也会落库）
+      const mutant = `function persistAll() {\n  props.allResponses.set('${c.sheet}-cutoff-date', { item_id: '${c.sheet}-cutoff-date', conclusion: null, remark: cutoffDate.value })\n}`
+      // 守卫判据②：mutant 缺 `if (cutoffDateDirty.value) {` 包住的写入 ⇒ 守卫会红
+      expect(mutant).not.toMatch(/if \(cutoffDateDirty\.value\) \{[\s\S]*?cutoff-date/)
+      // 反证：真实源该写入在 dirty 门内
+      const real = stripComments(readComp(c.file))
+      expect(real).toMatch(new RegExp(`if \\(cutoffDateDirty\\.value\\)\\s*\\{[\\s\\S]*?'${c.sheet}-cutoff-date'`))
+    })
+  }
+})
+
 // ── Task 6 四态变异：公式同定义（单一真源）守卫命中 ──────────────────────────────
 // Design Property 4 / Req 4.1：把「走公式引擎」翻成反模式「内联手写公式」，断言守卫正则
 // 命中该 mutant 源串——即单源守卫拦得住「前端偷偷内联、与后端权威执行分叉」的回归。

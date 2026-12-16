@@ -72,8 +72,13 @@ BINDINGS: tuple[Binding, ...] = (
     Binding("d4-19.discount-rate", DISCOUNT_KEY, EACH_ROW, "discountRate", labels_source=False, unit="ratio"),
 )
 
-#: 元数据 id → 勾稽标识（D4 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec d4-formula-second-tier：产出方 :mod:`d4_extra_checks`，页面权威见各模块 docstring）
+CHECK_BINDINGS: dict[str, str] = {
+    "d4-2.tb-check": "d4.tb_6001",
+    "d4-3.tb-check": "d4.tb_6051",
+    "d4-1.main-cross-validation": "d4.main-cross",
+    "d4-1.other-cross-validation": "d4.other-cross",
+}
 
 _PAGE = "页面打开时按明细现算，后端没有存这个值"
 _ROW = "明细逐行由页面现算；后端只存了明细合计的未审数与审计调整"
@@ -83,6 +88,8 @@ _CHECK = "检查表由页面逐行现算，后端没有存汇总值"
 _PRICE = "价格差异由页面逐行现算，异常标记回写在 D4-2 明细对应产品行上"
 _CUSTOMER_PRICE = "价格差异由页面逐行现算，异常标记回写在 D4-9 重要客户结构对应客户行上"
 _CUTOFF = "跨期判定由页面按截止日逐行现算；截止日不随底稿保存，后端不重算"
+#: D4-17/18 专属：截止日改动即落库（spec d4-formula-second-tier R2），D4-36 是另一张表数据在 dict-store、维持原文
+_CUTOFF_SAVED = "跨期判定由页面按截止日与凭证/发货日期现算；截止日已随底稿保存，跨期天数见值来源"
 _NOTE = "附注金额由页面从试算表带入，附注取数结果见附注底稿"
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
@@ -90,17 +97,13 @@ REALTIME: dict[str, str] = {
     "d4-1.audited-amount": "审定表各行由页面现算；后端只存了按明细聚合的派生行合计",
     "d4-1.grand-total-row": "合计由页面按两个小计相加；后端只存了按明细聚合的派生行合计",
     "d4-1.difference-row": _DIFF,
-    "d4-1.main-cross-validation": _DIFF,
-    "d4-1.other-cross-validation": _DIFF,
     "d4-1.change-rate": _PAGE,
     "d4-1.adjustment-totals-check": "与 D4-4 调整分录的核对由页面现算，后端没有存核对结果",
     "d4-2.audited-with-adj": _ROW,
     "d4-2.change-rate": "明细逐行由页面现算，后端没有存变动率",
     "d4-2.import-from-ledger": "点「从序时账导入」或统一刷新时写入明细各行，取数结果见明细表",
-    "d4-2.tb-check": _DIFF,
     "d4-3.audited-with-adj": _ROW,
     "d4-3.proportion": "明细逐行由页面现算，后端没有存占比",
-    "d4-3.tb-check": _DIFF,
     "d4-4.balanced": "借贷平衡由页面按调整分录现算，后端没有存结果",
     "d4-4.approved-adjustment-bringin": "带入结果写在 D4-2、D4-3 明细的审计调整列，见明细合计",
     "d4-7.margin-months": _ANALYSIS,
@@ -115,8 +118,8 @@ REALTIME: dict[str, str] = {
     "d4-12.coverage-rate": _CHECK,
     "d4-15.consistency-rate": _CHECK,
     "d4-16.change-amount": _CHECK,
-    "d4-17.is-cross-period-forward": _CUTOFF,
-    "d4-18.is-cross-period-backward": _CUTOFF,
+    "d4-17.is-cross-period-forward": _CUTOFF_SAVED,
+    "d4-18.is-cross-period-backward": _CUTOFF_SAVED,
     "d4-21.price-diff-rate": _CHECK,
     "d4-21.related-proportion": _PAGE,
     "d4-23.parse-num": "页面录入时的数值解析，不单独出值",

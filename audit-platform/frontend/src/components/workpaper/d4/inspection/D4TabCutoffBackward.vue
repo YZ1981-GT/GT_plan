@@ -66,6 +66,9 @@ const rows = ref<CutoffBackwardRow[]>([])
 const auditNote = ref('')
 const auditConclusion = ref('')
 const cutoffDate = ref('2025-12-31')
+/** 用户是否在本会话显式改过截止日：只有改过才随 persistAll 落库（初始加载/只读不写，
+ *  未改过 = 库里无键 = 后端整表不记跨期天数，与「宁缺勿造」一致；spec d4-formula-second-tier R2） */
+const cutoffDateDirty = ref(false)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 // ─── OCR ─────────────────────────────────────────────────────────────
@@ -97,6 +100,11 @@ function loadData() {
 function loadNoteConclusion() {
   auditNote.value = props.allResponses.get('D4-18-note')?.remark || ''
   auditConclusion.value = props.allResponses.get('D4-18-conclusion')?.remark || ''
+  // 截止日读回：合法 YYYY-MM-DD 才采纳，非法/空保持默认（spec d4-formula-second-tier R2.1）
+  const stored = props.allResponses.get('D4-18-cutoff-date')?.remark
+  if (typeof stored === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stored.trim()) && !Number.isNaN(Date.parse(stored.trim()))) {
+    cutoffDate.value = stored.trim()
+  }
 }
 
 watch(() => props.allResponses.get('D4-18-rows')?.remark, () => loadData(), { immediate: true })
@@ -225,13 +233,18 @@ function persistAll() {
   props.allResponses.set('D4-18-rows', { item_id: 'D4-18-rows', conclusion: null, remark: JSON.stringify(rows.value) })
   props.allResponses.set('D4-18-note', { item_id: 'D4-18-note', conclusion: null, remark: auditNote.value })
   props.allResponses.set('D4-18-conclusion', { item_id: 'D4-18-conclusion', conclusion: null, remark: auditConclusion.value })
+  // 截止日只在用户显式改动后落库（未改过 = 库里无键 = 后端整表不记，spec d4-formula-second-tier R2）
+  if (cutoffDateDirty.value) {
+    props.allResponses.set('D4-18-cutoff-date', { item_id: 'D4-18-cutoff-date', conclusion: null, remark: cutoffDate.value })
+  }
   debounceSave()
 }
 function debounceSave() { if (debounceTimer) clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { debounceTimer = null; flushSave() }, 2000) }
 function flushSave() {
-  const keys = ['D4-18-rows', 'D4-18-note', 'D4-18-conclusion']
+  const keys = ['D4-18-rows', 'D4-18-note', 'D4-18-conclusion', ...(cutoffDateDirty.value ? ['D4-18-cutoff-date'] : [])]
   window.dispatchEvent(new CustomEvent('d4:save-items', { detail: { items: keys.map(k => props.allResponses.get(k)).filter(Boolean) } }))
 }
+function onCutoffDateChange() { cutoffDateDirty.value = true; recalcAll(); persistAll() }
 function updateAuditNote(val: string) { if (props.isReadonly) return; auditNote.value = val; persistAll() }
 function updateAuditConclusion(val: string) { if (props.isReadonly) return; auditConclusion.value = val; persistAll() }
 function flushPendingSave() {
@@ -387,7 +400,7 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <!-- 截止日期 -->
       <div class="cutoff-date-bar">
         <label>截止日期：</label>
-        <el-input v-model="cutoffDate" size="small" style="width:160px;" placeholder="YYYY-MM-DD" :disabled="isReadonly" @change="recalcAll(); persistAll()" />
+        <el-input v-model="cutoffDate" size="small" style="width:160px;" placeholder="YYYY-MM-DD" :disabled="isReadonly" @change="onCutoffDateChange()" />
         <el-button size="small" type="success" plain :disabled="isReadonly" @click="showCutoffPanel = !showCutoffPanel">
           {{ showCutoffPanel ? '收起取数面板' : '从序时账一键取数' }}
         </el-button>
