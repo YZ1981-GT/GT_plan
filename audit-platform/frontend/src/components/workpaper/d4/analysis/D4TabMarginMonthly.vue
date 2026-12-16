@@ -123,6 +123,15 @@ const costTotal = computed(() => monthly.value.cost.reduce((s, v) => s + v, 0))
 const profitMonths = computed(() => monthly.value.revenue.map((r, i) => r - monthly.value.cost[i]))
 const profitTotal = computed(() => revenueTotal.value - costTotal.value)
 const priorProfit = computed(() => monthly.value.priorRevenue - monthly.value.priorCost)
+/**
+ * @formula (收入 − 成本) ÷ 收入
+ * @name 毛利率
+ * @category 计算
+ * @sheet D4-7
+ * @id d4-7.margin-months
+ * @order 10
+ * @source 月度毛利率，当月收入为 0 时记 0；全年与上期毛利率同口径（marginMonths、marginTotal、marginPrior）
+ */
 const marginMonths = computed(() => monthly.value.revenue.map((r, i) => r === 0 ? 0 : (r - monthly.value.cost[i]) / r))
 const marginTotal = computed(() => revenueTotal.value === 0 ? 0 : profitTotal.value / revenueTotal.value)
 const marginPrior = computed(() => monthly.value.priorRevenue === 0 ? 0 : priorProfit.value / monthly.value.priorRevenue)

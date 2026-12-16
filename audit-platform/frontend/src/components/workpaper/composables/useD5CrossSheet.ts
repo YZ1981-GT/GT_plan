@@ -132,6 +132,14 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
    * fairValueTotal: D5-4 所有行的 fairValue 汇总
    * 期末: SUM(所有行的 fairValue)
    * 期初: 暂取0（D5-4通常只测算期末，期初参考上年底稿）
+   *
+   * @formula Σ 各行公允价值
+   * @name 公允价值合计
+   * @category 计算
+   * @sheet D5-4
+   * @id d5-4.fair-value-total
+   * @order 40
+   * @source 本表测算项目的期末公允价值合计（fairValueTotal）
    */
   const fairValueTotal: ComputedRef<{ prior: number; current: number }> = computed(() => {
     let currentTotal = 0
@@ -161,6 +169,15 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
   const pc = (t: { prior: { audited: number }; current: { audited: number } }) =>
     ({ prior: t.prior.audited, current: t.current.audited })
 
+  /**
+   * @formula 取自 D5-1（应收票据/应收账款/小计/OCI变动/公允价值合计）
+   * @name 附注披露金额
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.adjudication-for-disclosure
+   * @order 10
+   * @source 附注取审定数（adjudicationForDisclosure）
+   */
   const adjudicationForDisclosure: ComputedRef<D5DisclosureSourceData> = computed(() => {
     const m = adjudicationModel.value
     return {
@@ -181,7 +198,17 @@ export function useD5CrossSheet(options: UseD5CrossSheetOptions) {
     accountsReceivable: pc(adjudicationModel.value.rows[1]),
   }))
 
-  /** 减：其他综合收益-公允价值变动（审定数）：D5-4 有行时期末未审 = 小计审定 − 公允价值合计，否则审定表手工格 */
+  /**
+   * 减：其他综合收益-公允价值变动（审定数）：D5-4 有行时期末未审 = D5-4 各行（票面 − 公允价值）合计，否则审定表手工格
+   *
+   * @formula D5-4 各行（票面金额 − 公允价值）合计
+   * @name OCI 公允价值变动
+   * @category 取数
+   * @sheet D5-1
+   * @id d5-1.oci-change
+   * @order 30
+   * @source 从 D5-4 公允价值测算取数，只计本表测算了的项目，没列入 D5-4 的明细按账面计量、不产生变动（ociChange、readD5AdjudicationModel）
+   */
   const ociChange: ComputedRef<{ prior: number; current: number }> = computed(() => pc(adjudicationModel.value.oci))
 
   /** D5 审定合计（小计期末）；D1 侧由主入口外部注入，勾稽 D5 + D1 ≈ TB(1121+1124) */

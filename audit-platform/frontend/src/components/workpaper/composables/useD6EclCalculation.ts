@@ -366,7 +366,17 @@ export function useD6EclCalculation(options: UseD6EclCalculationOptions) {
     }))
   })
 
-  /** 合计 = 单项 + 各组合 */
+  /**
+   * 合计 = 单项 + 各组合
+   *
+   * @formula 单项合计 + 各组合小计
+   * @name ECL 应计提合计
+   * @category 计算
+   * @sheet D6-8
+   * @id d6-8.ecl-reference-values
+   * @order 30
+   * @source 单项合计加各组合小计（grandTotal、agingGroupTotals、singleTotal）
+   */
   const grandTotal = computed(() => {
     const groupProvisionSum = calcSubtotal(agingGroupTotals.value.map(g => g.provision))
     const groupBookSum = calcSubtotal(agingGroupTotals.value.map(g => g.book))

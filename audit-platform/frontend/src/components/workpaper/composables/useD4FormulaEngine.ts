@@ -31,6 +31,14 @@ export function parseNum(val: unknown): number {
  * 审定数 = 未审 + AJE + RJE
  *
  * 损益类贷方科目公式，适用于 D4-1 审定表所有行。
+ *
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D4-1
+ * @id d4-1.audited-amount
+ * @order 10
+ * @source 损益类各行审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -40,6 +48,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * 月度合计 = SUM(1月~12月)
  *
  * D4-2 主营明细22列宽表中的本期未审合计（N列 = SUM(B~M)）。
+ *
+ * @formula Σ(1月 ~ 12月)
+ * @name 本期未审合计
+ * @category 计算
+ * @sheet D4-2
+ * @id d4-2.monthly-total
+ * @order 10
+ * @source 月度合计（calcMonthlyTotal）
  */
 export function calcMonthlyTotal(months: number[]): number {
   return months.reduce((sum, v) => sum + v, 0)
@@ -49,6 +65,22 @@ export function calcMonthlyTotal(months: number[]): number {
  * 审定数（含调整）= 未审合计 + 审计调整
  *
  * D4-2 中 P列 = N列 + O列（本期审定 = 本期未审合计 + 本期审计调整）。
+ *
+ * @formula 本期未审合计 + 本期审计调整
+ * @name 本期审定
+ * @category 计算
+ * @sheet D4-2
+ * @id d4-2.audited-with-adj
+ * @order 20
+ * @source 含调整审定（calcAuditedWithAdj）
+ *
+ * @formula 本期未审 + 本期审计调整
+ * @name 本期审定
+ * @category 计算
+ * @sheet D4-3
+ * @id d4-3.audited-with-adj
+ * @order 10
+ * @source 其他收入审定（calcAuditedWithAdj）
  */
 export function calcAuditedWithAdj(unadjustedTotal: number, adjustment: number): number {
   return unadjustedTotal + adjustment
@@ -63,6 +95,14 @@ export function calcAuditedWithAdj(unadjustedTotal: number, adjustment: number):
  * - 其他 → (本期 - 上期) / 上期
  *
  * 适用于 D4-2 T/U列、D4-3变动比例、D4-6~11分析程序等。
+ *
+ * @formula (本期 − 上期) ÷ 上期
+ * @name 变动率
+ * @category 计算
+ * @sheet D4-2
+ * @id d4-2.change-rate
+ * @order 30
+ * @source 本期=0∧上期=0→空；上期=0→N/A（calcChangeRate）
  */
 export function calcChangeRate(current: number, prior: number): number | '' | 'N/A' {
   if (current === 0 && prior === 0) return ''
@@ -74,6 +114,22 @@ export function calcChangeRate(current: number, prior: number): number | '' | 'N
  * 变动额 = 本期 - 上期
  *
  * D4-3 变动额列、D4-6指标变动金额等。
+ *
+ * @formula 本期 − 上期
+ * @name 变动额
+ * @category 计算
+ * @sheet D4-16
+ * @id d4-16.change-amount
+ * @order 10
+ * @source 出口收入变动（calcChangeAmount）
+ *
+ * @formula 本期 − 上期
+ * @name 变动额
+ * @category 计算
+ * @sheet D4-34
+ * @id d4-34.change-amount
+ * @order 10
+ * @source 其他收入合同变动（calcChangeAmount）
  */
 export function calcChangeAmount(current: number, prior: number): number {
   return current - prior
@@ -96,6 +152,14 @@ export function calcSubtotal(values: number[]): number {
  * 毛利率 = (收入 - 成本) / 收入
  *
  * 收入=0时返回0（避免除以零）。适用于 D4-7月度毛利/D4-8产品毛利/D4-33其他毛利。
+ *
+ * @formula (收入 − 成本) ÷ 收入
+ * @name 毛利率
+ * @category 计算
+ * @sheet D4-33
+ * @id d4-33.gross-margin-rate
+ * @order 10
+ * @source 其他业务毛利率（calcGrossMarginRate）
  */
 export function calcGrossMarginRate(revenue: number, cost: number): number {
   if (revenue === 0) return 0
@@ -109,6 +173,14 @@ export function calcGrossMarginRate(revenue: number, cost: number): number {
  *
  * 合计=0时返回0。适用于 D4-3占比列、D4-9客户集中度等。
  * 返回百分比值（如 25.5 代表 25.5%）。
+ *
+ * @formula 本项 ÷ 合计 × 100%
+ * @name 占比
+ * @category 计算
+ * @sheet D4-3
+ * @id d4-3.proportion
+ * @order 20
+ * @source 各项目占比（calcProportion）
  */
 export function calcProportion(item: number, total: number): number {
   if (total === 0) return 0
@@ -122,6 +194,14 @@ export function calcProportion(item: number, total: number): number {
  *
  * 非关联方单价=0时返回0（避免除以零）。D4-21关联方价格分析使用。
  * 返回百分比值（如 15.2 代表 15.2%）。
+ *
+ * @formula (关联方单价 − 非关联方单价) ÷ 非关联方单价 × 100%
+ * @name 价格差异率
+ * @category 计算
+ * @sheet D4-21
+ * @id d4-21.price-diff-rate
+ * @order 10
+ * @source 关联方交易价格公允性（calcPriceDiffRate）
  */
 export function calcPriceDiffRate(relatedPrice: number, nonRelatedPrice: number): number {
   if (nonRelatedPrice === 0) return 0
@@ -148,6 +228,14 @@ export function isChangeRateExceeding(rate: number | '' | 'N/A', threshold: numb
  *
  * 已检查笔数=0时返回0。D4-14/15/17/18检查程序汇总使用。
  * 返回百分比值。
+ *
+ * @formula 异常笔数 ÷ 已检查笔数 × 100%
+ * @name 异常率
+ * @category 计算
+ * @sheet D4-35
+ * @id d4-35.anomaly-rate
+ * @order 10
+ * @source 其他收入检查异常率（calcAnomalyRate）
  */
 export function calcAnomalyRate(anomalyCount: number, totalChecked: number): number {
   if (totalChecked === 0) return 0
@@ -159,6 +247,14 @@ export function calcAnomalyRate(anomalyCount: number, totalChecked: number): num
  *
  * 收入合计=0时返回0。D4-12合同检查覆盖率使用。
  * 返回百分比值。
+ *
+ * @formula 已检查金额 ÷ 收入合计 × 100%
+ * @name 覆盖率
+ * @category 计算
+ * @sheet D4-35
+ * @id d4-35.coverage-rate
+ * @order 20
+ * @source 其他收入检查覆盖率（calcCoverageRate）
  */
 export function calcCoverageRate(checkedAmount: number, revenueTotal: number): number {
   if (revenueTotal === 0) return 0
@@ -173,6 +269,14 @@ export function calcCoverageRate(checkedAmount: number, revenueTotal: number): n
  * D4-19 销售折扣与折让派生列单源。收入额≤0 或 折扣额≤0 时返回 0
  * （无意义/无折扣，不造分母为零或负比例）。前端 calcRate、后端 parser
  * `_parse_d4_19_row` 同一定义（后端权威执行、前端同定义），不得各自内联重算。
+ *
+ * @formula 折扣金额 ÷ 收入金额
+ * @name 折扣率
+ * @category 计算
+ * @sheet D4-19
+ * @id d4-19.discount-rate
+ * @order 10
+ * @source 折扣折让检查（calcDiscountRate）
  */
 export function calcDiscountRate(discountAmount: number, revenueAmount: number): number {
   if (revenueAmount <= 0 || discountAmount <= 0) return 0
@@ -201,6 +305,22 @@ export function isCrossPeriod(voucherDate: string, referenceDate: string, balanc
  *
  * D4-36（一）账到单据方向语义：记账凭证 → 发货单/验收单/出库单。
  * 无效日期返回 false。与 isCrossPeriodBackward 方向相反，不得混用不区分方向的 isCrossPeriod。
+ *
+ * @formula 凭证日期与参考日期分居资产负债表日两侧 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet D4-17
+ * @id d4-17.is-cross-period-forward
+ * @order 10
+ * @source 收入截止测试跨期判定（isCrossPeriodForward）
+ *
+ * @formula 凭证日期与参考日期分居资产负债表日两侧 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet D4-36
+ * @id d4-36.is-cross-period-forward
+ * @order 10
+ * @source 其他收入截止测试（isCrossPeriodForward / isCrossPeriodBackward）
  */
 export function isCrossPeriodForward(voucherDate: string, docDate: string, cutoffDate: string): boolean {
   const vd = new Date(voucherDate).getTime()
@@ -215,6 +335,14 @@ export function isCrossPeriodForward(voucherDate: string, docDate: string, cutof
  *
  * D4-36（二）单据到账方向语义：发货单/验收单/出库单 → 记账凭证。
  * 无效日期返回 false。与 isCrossPeriodForward 方向相反。
+ *
+ * @formula 凭证日期与参考日期分居资产负债表日两侧 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet D4-18
+ * @id d4-18.is-cross-period-backward
+ * @order 10
+ * @source 收入截止测试跨期判定（isCrossPeriodBackward）
  */
 export function isCrossPeriodBackward(docDate: string, voucherDate: string, cutoffDate: string): boolean {
   const dd = new Date(docDate).getTime()

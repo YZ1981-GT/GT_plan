@@ -362,6 +362,23 @@ function fmtAmt(val: number | null | undefined): string {
 }
 
 // 勾稽校验：D6-9 转回/核销 ↔ D6-3 减值明细转回/核销列
+/**
+ * @formula |D6-9 转回合计 − Σ D6-3 转回列| < 0.01 → 通过
+ * @name 转回勾稽 D6-3
+ * @category logic_check
+ * @sheet D6-9
+ * @id d6-9.reversal-cross-check
+ * @order 30
+ * @source 转回差异，D6-3 无数据时提示不可核对（writeoffCrossCheck）
+ *
+ * @formula |D6-9 核销合计 − Σ D6-3 核销列| < 0.01 → 通过
+ * @name 核销勾稽 D6-3
+ * @category logic_check
+ * @sheet D6-9
+ * @id d6-9.writeoff-cross-check
+ * @order 40
+ * @source 核销差异（writeoffCrossCheck）
+ */
 const writeoffCrossCheck = computed<{ type: 'info' | 'success' | 'warning'; message: string } | null>(() => {
   const responses = allResponsesRef.value
   if (!responses || responses.size === 0) return null

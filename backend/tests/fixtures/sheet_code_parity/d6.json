@@ -1,0 +1,313 @@
+{
+  "_comment": "vitest generateSheetCodeParity.spec.ts 用前端真函数 resolveD6SheetCode 生成（UPDATE_SHEET_CODE_PARITY=1 写盘）；pytest tests/formula_hub/test_sheet_code_parity.py 重放后端 resolve_d6_sheet_code 断言相等。",
+  "cases": [
+    {
+      "input": "",
+      "expected": "D6"
+    },
+    {
+      "input": " ",
+      "expected": " "
+    },
+    {
+      "input": " \n ",
+      "expected": " \n "
+    },
+    {
+      "input": " ECL \n  \n ",
+      "expected": "D6-8"
+    },
+    {
+      "input": " GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": " gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": " 信D6 ",
+      "expected": "D6-1"
+    },
+    {
+      "input": " 公产合表资销D6-5",
+      "expected": "D6-5"
+    },
+    {
+      "input": " 关D6-5 \n ",
+      "expected": "D6-5"
+    },
+    {
+      "input": " 减D6-8 \n ",
+      "expected": "D6-8"
+    },
+    {
+      "input": " 减值准备明细 ",
+      "expected": "D6-2"
+    },
+    {
+      "input": " 减值政策  \n ",
+      "expected": "D6-7"
+    },
+    {
+      "input": " 国D6-1 ",
+      "expected": "D6-1"
+    },
+    {
+      "input": " 国企\n\n",
+      "expected": " 国企\n\n"
+    },
+    {
+      "input": " 备D6-8 \n ",
+      "expected": "D6-8"
+    },
+    {
+      "input": " 审定  ",
+      "expected": "D6-1"
+    },
+    {
+      "input": " 市调查D6-10  ",
+      "expected": "D6-10"
+    },
+    {
+      "input": " 底稿目录\n ",
+      "expected": "D6"
+    },
+    {
+      "input": " 底稿目录 \n",
+      "expected": "D6"
+    },
+    {
+      "input": " 整D6-7\n",
+      "expected": "D6-7"
+    },
+    {
+      "input": " 整D6A\n",
+      "expected": "D6A"
+    },
+    {
+      "input": " 检查表\n ",
+      "expected": "D6-6"
+    },
+    {
+      "input": " 检查表上市 ",
+      "expected": "D6-6"
+    },
+    {
+      "input": " 程序表  ",
+      "expected": "D6A"
+    },
+    {
+      "input": " 表司上国D6-10  ",
+      "expected": "D6-10"
+    },
+    {
+      "input": " 调整分录审定 ",
+      "expected": "D6-1"
+    },
+    {
+      "input": " 调整分录目录\n",
+      "expected": "D6"
+    },
+    {
+      "input": " 转回底稿目录",
+      "expected": "D6"
+    },
+    {
+      "input": " 附注 ",
+      "expected": " 附注 "
+    },
+    {
+      "input": " 露国分企策D6-9",
+      "expected": "D6-9"
+    },
+    {
+      "input": "D6",
+      "expected": "D6-1"
+    },
+    {
+      "input": "D6-2\n备注",
+      "expected": "D6-2"
+    },
+    {
+      "input": "D6A",
+      "expected": "D6A"
+    },
+    {
+      "input": "ECL \n  ",
+      "expected": "D6-8"
+    },
+    {
+      "input": "GT_CUSTOM\n",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM  ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom",
+      "expected": "skip"
+    },
+    {
+      "input": "gt_custom \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "值联上值减D6-01\n",
+      "expected": "D6-01"
+    },
+    {
+      "input": "关联关系及交易检查D6-5",
+      "expected": "D6-5"
+    },
+    {
+      "input": "准测表D6-5",
+      "expected": "D6-5"
+    },
+    {
+      "input": "减值准备测算   ",
+      "expected": "D6-8"
+    },
+    {
+      "input": "减值准备测算减值准备测算\n",
+      "expected": "D6-8"
+    },
+    {
+      "input": "减值准备转回核销检查D6-9",
+      "expected": "D6-9"
+    },
+    {
+      "input": "减值政策\n ",
+      "expected": "D6-7"
+    },
+    {
+      "input": "合同资产减值准备会计政策检查D6-7",
+      "expected": "D6-7"
+    },
+    {
+      "input": "合同资产减值准备明细表D6-3",
+      "expected": "D6-3"
+    },
+    {
+      "input": "合同资产减值准备测算D6-8",
+      "expected": "D6-8"
+    },
+    {
+      "input": "合同资产审定表D6-1",
+      "expected": "D6-1"
+    },
+    {
+      "input": "合同资产明细表D6-2",
+      "expected": "D6-2"
+    },
+    {
+      "input": "合同资产检查表D6-6",
+      "expected": "D6-6"
+    },
+    {
+      "input": "合同资产附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "合同资产附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "同明司查D6-7  ",
+      "expected": "D6-7"
+    },
+    {
+      "input": "国企\n",
+      "expected": "国企\n"
+    },
+    {
+      "input": "国政市上D6 \n ",
+      "expected": "D6-1"
+    },
+    {
+      "input": "实质性程序表D6A",
+      "expected": "D6A"
+    },
+    {
+      "input": "审定表D6-1\n审定",
+      "expected": "D6-1"
+    },
+    {
+      "input": "底稿目录",
+      "expected": "D6"
+    },
+    {
+      "input": "录D6-3\n",
+      "expected": "D6-3"
+    },
+    {
+      "input": "录D6-6",
+      "expected": "D6-6"
+    },
+    {
+      "input": "录披核算息测D6-1  ",
+      "expected": "D6-1"
+    },
+    {
+      "input": "息D6-7 ",
+      "expected": "D6-7"
+    },
+    {
+      "input": "政备D6-01",
+      "expected": "D6-01"
+    },
+    {
+      "input": "检国D6A  ",
+      "expected": "D6A"
+    },
+    {
+      "input": "程序表    ",
+      "expected": "D6A"
+    },
+    {
+      "input": "策附D6-7  ",
+      "expected": "D6-7"
+    },
+    {
+      "input": "算D6-8\n",
+      "expected": "D6-8"
+    },
+    {
+      "input": "细D6-9  ",
+      "expected": "D6-9"
+    },
+    {
+      "input": "细露定D6 ",
+      "expected": "D6-1"
+    },
+    {
+      "input": "调整分录",
+      "expected": "D6-4"
+    },
+    {
+      "input": "调整分录汇总表D6-4",
+      "expected": "D6-4"
+    },
+    {
+      "input": "附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国企）审定表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有企业）",
+      "expected": "附注披露信息（国有企业）"
+    }
+  ]
+}

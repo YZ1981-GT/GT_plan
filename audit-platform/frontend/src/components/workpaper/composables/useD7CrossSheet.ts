@@ -157,6 +157,15 @@ export function useD7CrossSheet(options: UseD7CrossSheetOptions) {
     return readD7AdjudicationModel((id) => map.get(id)?.remark, agingSegments.value)
   })
 
+  /**
+   * @formula 取自 D7-1 审定表（按性质各行 + 合同负债合计）
+   * @name 附注披露金额
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.adjudication-for-disclosure
+   * @order 10
+   * @source 附注取审定数（adjudicationForDisclosure）
+   */
   const adjudicationForDisclosure: ComputedRef<DisclosureSourceData> = computed(() => {
     const m = model.value
     const pc = (t: { prior: { audited: number }; current: { audited: number } }) =>
@@ -179,6 +188,15 @@ export function useD7CrossSheet(options: UseD7CrossSheetOptions) {
 
   // ─── 交叉验证：性质合计 vs 账龄合计（segment-driven） ───────────────────
 
+  /**
+   * @formula 按性质合计 − 按账龄合计
+   * @name 性质合计 ↔ 账龄合计交叉验证
+   * @category logic_check
+   * @sheet D7-1
+   * @id d7-1.cross-validation
+   * @order 100
+   * @source 同一总额两视图应相等（容差 0.01）（crossValidation）
+   */
   const crossValidation: ComputedRef<{ isConsistent: boolean; diff: number }> = computed(() => {
     const nat = natureAggregation.value
     const natureTotal = nat.revenue.current + nat.development.current +

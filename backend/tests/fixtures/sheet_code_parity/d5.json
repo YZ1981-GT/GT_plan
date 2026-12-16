@@ -1,0 +1,285 @@
+{
+  "_comment": "vitest generateSheetCodeParity.spec.ts 用前端真函数 resolveD5SheetCode 生成（UPDATE_SHEET_CODE_PARITY=1 写盘）；pytest tests/formula_hub/test_sheet_code_parity.py 重放后端 resolve_d5_sheet_code 断言相等。",
+  "cases": [
+    {
+      "input": "",
+      "expected": "D5"
+    },
+    {
+      "input": " ",
+      "expected": " "
+    },
+    {
+      "input": " \n ",
+      "expected": " \n "
+    },
+    {
+      "input": " GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": " gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": " 公允价值  ",
+      "expected": "D5-4"
+    },
+    {
+      "input": " 司D5-3\n",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 国企\n ",
+      "expected": " 国企\n "
+    },
+    {
+      "input": " 国应整信审D5-4",
+      "expected": "D5-4"
+    },
+    {
+      "input": " 应国细国D5-5  ",
+      "expected": "D5-5"
+    },
+    {
+      "input": " 底稿目录国企 ",
+      "expected": "D5"
+    },
+    {
+      "input": " 披国国应明允D5-4",
+      "expected": "D5-4"
+    },
+    {
+      "input": " 整D5-4 \n ",
+      "expected": "D5-4"
+    },
+    {
+      "input": " 整公调D5A  ",
+      "expected": "D5A"
+    },
+    {
+      "input": " 明D5-01 ",
+      "expected": "D5-01"
+    },
+    {
+      "input": " 明细 \n  \n ",
+      "expected": "D5-2"
+    },
+    {
+      "input": " 有D5 \n ",
+      "expected": "D5-1"
+    },
+    {
+      "input": " 款D5 ",
+      "expected": "D5-1"
+    },
+    {
+      "input": " 款D5-3 \n ",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 目录 ",
+      "expected": "D5"
+    },
+    {
+      "input": " 目录 \n",
+      "expected": "D5"
+    },
+    {
+      "input": " 程序表调整分录 ",
+      "expected": "D5A"
+    },
+    {
+      "input": " 调整分录\n ",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 调整分录 ",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 调整分录  \n ",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 调整分录审定\n",
+      "expected": "D5-1"
+    },
+    {
+      "input": " 调整分录附注",
+      "expected": "D5-3"
+    },
+    {
+      "input": " 资D5\n",
+      "expected": "D5-1"
+    },
+    {
+      "input": " 附注\n\n",
+      "expected": " 附注\n\n"
+    },
+    {
+      "input": " 附注  ",
+      "expected": " 附注  "
+    },
+    {
+      "input": "D5",
+      "expected": "D5-1"
+    },
+    {
+      "input": "D5-2\n备注",
+      "expected": "D5-2"
+    },
+    {
+      "input": "D5A",
+      "expected": "D5A"
+    },
+    {
+      "input": "GT_CUSTOM\n",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM  ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom",
+      "expected": "skip"
+    },
+    {
+      "input": "gt_custom \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "企整D5-01  ",
+      "expected": "D5-01"
+    },
+    {
+      "input": "司有司应D5-01  ",
+      "expected": "D5-01"
+    },
+    {
+      "input": "审定    ",
+      "expected": "D5-1"
+    },
+    {
+      "input": "审定表D5-1\n审定",
+      "expected": "D5-1"
+    },
+    {
+      "input": "市D5-1\n",
+      "expected": "D5-1"
+    },
+    {
+      "input": "序D5-01\n",
+      "expected": "D5-01"
+    },
+    {
+      "input": "序允应D5-3",
+      "expected": "D5-3"
+    },
+    {
+      "input": "应D5-3  ",
+      "expected": "D5-3"
+    },
+    {
+      "input": "应收款项融资公允价值测算D5-4",
+      "expected": "D5-4"
+    },
+    {
+      "input": "应收款项融资审定表D5-1",
+      "expected": "D5-1"
+    },
+    {
+      "input": "应收款项融资审计程序表D5A",
+      "expected": "D5A"
+    },
+    {
+      "input": "应收款项融资明细表D5-2",
+      "expected": "D5-2"
+    },
+    {
+      "input": "应收款项融资调整分录汇总D5-3",
+      "expected": "D5-3"
+    },
+    {
+      "input": "应测司融录D5-1\n",
+      "expected": "D5-1"
+    },
+    {
+      "input": "底稿目录",
+      "expected": "D5"
+    },
+    {
+      "input": "底稿目录\n",
+      "expected": "D5"
+    },
+    {
+      "input": "整注附价测司D5-01  ",
+      "expected": "D5-01"
+    },
+    {
+      "input": "明D5 ",
+      "expected": "D5-1"
+    },
+    {
+      "input": "明细 \n  ",
+      "expected": "D5-2"
+    },
+    {
+      "input": "注公D5-01",
+      "expected": "D5-01"
+    },
+    {
+      "input": "目录   ",
+      "expected": "D5"
+    },
+    {
+      "input": "目录明细\n",
+      "expected": "D5"
+    },
+    {
+      "input": "程序表",
+      "expected": "D5A"
+    },
+    {
+      "input": "程序表\n ",
+      "expected": "D5A"
+    },
+    {
+      "input": "算录值D5-01 ",
+      "expected": "D5-01"
+    },
+    {
+      "input": "表序D5  ",
+      "expected": "D5-1"
+    },
+    {
+      "input": "附D5-01",
+      "expected": "D5-01"
+    },
+    {
+      "input": "附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国企）审定表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有企业）",
+      "expected": "附注披露信息（国有企业）"
+    },
+    {
+      "input": "附调息程D5-2 \n ",
+      "expected": "D5-2"
+    }
+  ]
+}

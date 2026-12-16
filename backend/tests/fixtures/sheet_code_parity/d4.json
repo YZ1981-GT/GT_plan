@@ -1,0 +1,421 @@
+{
+  "_comment": "vitest generateSheetCodeParity.spec.ts 用前端真函数 resolveD4SheetCode 生成（UPDATE_SHEET_CODE_PARITY=1 写盘）；pytest tests/formula_hub/test_sheet_code_parity.py 重放后端 resolve_d4_sheet_code 断言相等。",
+  "cases": [
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": " ",
+      "expected": " "
+    },
+    {
+      "input": " \n ",
+      "expected": " \n "
+    },
+    {
+      "input": " GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": " gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": " 上市 \n",
+      "expected": "附注上市"
+    },
+    {
+      "input": " 企D4-36 \n ",
+      "expected": " 企D4-36 \n "
+    },
+    {
+      "input": " 会会整整D4-01  ",
+      "expected": " 会会整整D4-01  "
+    },
+    {
+      "input": " 会指记户营D0-5",
+      "expected": "D0-5"
+    },
+    {
+      "input": " 例表例对定表D4-22",
+      "expected": "D4-22"
+    },
+    {
+      "input": " 国企\n ",
+      "expected": "附注国企"
+    },
+    {
+      "input": " 国企附注 ",
+      "expected": "附注国企"
+    },
+    {
+      "input": " 国有 \n  \n ",
+      "expected": "附注国企"
+    },
+    {
+      "input": " 国有  ",
+      "expected": "附注国企"
+    },
+    {
+      "input": " 国有访谈记录 ",
+      "expected": "附注国企"
+    },
+    {
+      "input": " 审定表 ",
+      "expected": " 审定表 "
+    },
+    {
+      "input": " 市D4 ",
+      "expected": " 市D4 "
+    },
+    {
+      "input": " 市上他D4-01  ",
+      "expected": " 市上他D4-01  "
+    },
+    {
+      "input": " 录D4-36 \n ",
+      "expected": " 录D4-36 \n "
+    },
+    {
+      "input": " 明细表\n ",
+      "expected": " 明细表\n "
+    },
+    {
+      "input": " 明细表  ",
+      "expected": " 明细表  "
+    },
+    {
+      "input": " 注D4-1 ",
+      "expected": " 注D4-1 "
+    },
+    {
+      "input": " 率D4-22 \n ",
+      "expected": " 率D4-22 \n "
+    },
+    {
+      "input": " 率D4A\n",
+      "expected": " 率D4A\n"
+    },
+    {
+      "input": " 营D4-31T\n",
+      "expected": " 营D4-31T\n"
+    },
+    {
+      "input": " 访谈记录\n\n",
+      "expected": " 访谈记录\n\n"
+    },
+    {
+      "input": " 访谈记录 ",
+      "expected": " 访谈记录 "
+    },
+    {
+      "input": " 访谈记录明细表\n",
+      "expected": " 访谈记录明细表\n"
+    },
+    {
+      "input": " 附注  \n ",
+      "expected": " 附注  \n "
+    },
+    {
+      "input": " 附注国企",
+      "expected": "附注国企"
+    },
+    {
+      "input": "D4",
+      "expected": "D4"
+    },
+    {
+      "input": "D4-2\n备注",
+      "expected": "D4-2\n备注"
+    },
+    {
+      "input": "D4A",
+      "expected": "D4A"
+    },
+    {
+      "input": "GT_CUSTOM\n",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM  ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom",
+      "expected": "skip"
+    },
+    {
+      "input": "gt_custom \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "上市上市\n",
+      "expected": "附注上市"
+    },
+    {
+      "input": "业利D4-31T  ",
+      "expected": "业利D4-31T  "
+    },
+    {
+      "input": "主主指记D4-31T  ",
+      "expected": "主主指记D4-31T  "
+    },
+    {
+      "input": "主分收主D4 \n ",
+      "expected": "主分收主D4 \n "
+    },
+    {
+      "input": "主营业务收入明细表D4-2",
+      "expected": "D4-2"
+    },
+    {
+      "input": "产品销售价格分析D4-11",
+      "expected": "D4-11"
+    },
+    {
+      "input": "信D0-5  ",
+      "expected": "信D0-5  "
+    },
+    {
+      "input": "关联方销售情况及价格分析D4-21",
+      "expected": "D4-21"
+    },
+    {
+      "input": "其他业务收入合同测算表D4-34",
+      "expected": "D4-34"
+    },
+    {
+      "input": "其他业务收入截止性测试D4-36",
+      "expected": "D4-36"
+    },
+    {
+      "input": "其他业务收入明细表D4-3",
+      "expected": "D4-3"
+    },
+    {
+      "input": "其他业务收入检查表D4-35",
+      "expected": "D4-35"
+    },
+    {
+      "input": "其他业务毛利率分析表D4-33",
+      "expected": "D4-33"
+    },
+    {
+      "input": "出口收入电子口岸系统核对D4-16",
+      "expected": "D4-16"
+    },
+    {
+      "input": "合同检查表D4-12",
+      "expected": "D4-12"
+    },
+    {
+      "input": "国D4-9\n",
+      "expected": "国D4-9\n"
+    },
+    {
+      "input": "国企\n",
+      "expected": "附注国企"
+    },
+    {
+      "input": "国企    ",
+      "expected": "附注国企"
+    },
+    {
+      "input": "国有 \n  ",
+      "expected": "附注国企"
+    },
+    {
+      "input": "国有   ",
+      "expected": "附注国企"
+    },
+    {
+      "input": "国重D4A  ",
+      "expected": "国重D4A  "
+    },
+    {
+      "input": "境外销售收入检查D4-26",
+      "expected": "D4-26"
+    },
+    {
+      "input": "审定表\n ",
+      "expected": "审定表\n "
+    },
+    {
+      "input": "审定表D4-1\n审定",
+      "expected": "审定表D4-1\n审定"
+    },
+    {
+      "input": "客户、供应商等资金流水检查D4-32",
+      "expected": "D4-32"
+    },
+    {
+      "input": "客户信息核查清单D4-28",
+      "expected": "D4-28"
+    },
+    {
+      "input": "客户信息检查表D4-29",
+      "expected": "D4-29"
+    },
+    {
+      "input": "客户访谈记录 D4-31",
+      "expected": "D4-31"
+    },
+    {
+      "input": "客户访谈记录汇总表D4-30",
+      "expected": "D4-30"
+    },
+    {
+      "input": "底稿目录",
+      "expected": "底稿目录"
+    },
+    {
+      "input": "录D4-31T ",
+      "expected": "录D4-31T "
+    },
+    {
+      "input": "指D4-31",
+      "expected": "D4-31"
+    },
+    {
+      "input": "收业对D4-22",
+      "expected": "D4-22"
+    },
+    {
+      "input": "收入与开具发票金额比较分析D4-23",
+      "expected": "D4-23"
+    },
+    {
+      "input": "毛利率分析表D4-7",
+      "expected": "D4-7"
+    },
+    {
+      "input": "程序表D4-22A",
+      "expected": "D4-22A"
+    },
+    {
+      "input": "第三方回款检查D4-24",
+      "expected": "D4-24"
+    },
+    {
+      "input": "细D4-36\n",
+      "expected": "细D4-36\n"
+    },
+    {
+      "input": "细分D4a",
+      "expected": "细分D4a"
+    },
+    {
+      "input": "经销商检查D4-25",
+      "expected": "D4-25"
+    },
+    {
+      "input": "营业收入会计政策检查D4-5",
+      "expected": "D4-5"
+    },
+    {
+      "input": "营业收入发生检查表D4-14",
+      "expected": "D4-14"
+    },
+    {
+      "input": "营业收入完整性检查表D4-15",
+      "expected": "D4-15"
+    },
+    {
+      "input": "营业收入审定表D4-1",
+      "expected": "D4-1"
+    },
+    {
+      "input": "营业收入审计程序表D4A",
+      "expected": "D4A"
+    },
+    {
+      "input": "营业收入截止测试（单据到账）D4-18",
+      "expected": "D4-18"
+    },
+    {
+      "input": "营业收入截止测试（账到单据）D4-17",
+      "expected": "D4-17"
+    },
+    {
+      "input": "营业收入调整分录汇总D4-4",
+      "expected": "D4-4"
+    },
+    {
+      "input": "营业收入账面金额与ERP系统核对记录D4-13",
+      "expected": "D4-13"
+    },
+    {
+      "input": "访谈记录与核对",
+      "expected": "D4-31T"
+    },
+    {
+      "input": "访谈记录与核对示例",
+      "expected": "D4-31T"
+    },
+    {
+      "input": "识别未披露的关联方D4-27",
+      "expected": "D4-27"
+    },
+    {
+      "input": "谈司与D4 ",
+      "expected": "谈司与D4 "
+    },
+    {
+      "input": "重要产品毛利分析D4-8",
+      "expected": "D4-8"
+    },
+    {
+      "input": "重要客户结构分析D4-9",
+      "expected": "D4-9"
+    },
+    {
+      "input": "重要客户销售价格分析D4-10",
+      "expected": "D4-10"
+    },
+    {
+      "input": "重要指标分析D4-6",
+      "expected": "D4-6"
+    },
+    {
+      "input": "重要指标分析表D4-22",
+      "expected": "D4-22"
+    },
+    {
+      "input": "销售折扣与折让检查D4-19",
+      "expected": "D4-19"
+    },
+    {
+      "input": "销售退货检查表 D4-20",
+      "expected": "D4-20"
+    },
+    {
+      "input": "附息务主企D4a\n",
+      "expected": "附息务主企D4a\n"
+    },
+    {
+      "input": "附毛客有政会D4-1  ",
+      "expected": "附毛客有政会D4-1  "
+    },
+    {
+      "input": "附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国企）审定表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有企业）",
+      "expected": "附注国企"
+    }
+  ]
+}

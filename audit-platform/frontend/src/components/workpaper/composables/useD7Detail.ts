@@ -147,6 +147,14 @@ export function normalizeRow(raw: any, segments: AgingSegment[] = []): DetailRow
  *
  * 🔴 期末余额以**期初未审**起算（spec oo-formula-recompute-not-tamper R4，同 F1-H3）：原先用期初审定，
  * 有期初调整的行在表单与 OnlyOffice 之间会来回变值。
+ *
+ * @formula 期末余额 + 被审计单位重分类
+ * @name 期末未审数
+ * @category 计算
+ * @sheet D7-2
+ * @id d7-2.end-unadjusted
+ * @order 15
+ * @source 明细行期末未审，保存时逐行重算（recalcRow）
  */
 export function recalcRow(row: DetailRow): DetailRow {
   const priorAudited = calcAuditedAmount(row.priorUnadjusted, row.priorAje, row.priorRje)
@@ -263,6 +271,15 @@ export function useD7Detail(options: UseD7DetailOptions) {
 
   // ─── verificationRow (核对行 = 合计 - TB数) ─────────────────────────
 
+  /**
+   * @formula 明细合计期初 / 期末审定 − 试算平衡表数(2205)
+   * @name 明细合计与试算平衡表核对
+   * @category logic_check
+   * @sheet D7-2
+   * @id d7-2.tb-check
+   * @order 30
+   * @source 明细表核对行，差额不为 0 提示（verificationRow）
+   */
   const verificationRow: ComputedRef<DetailRow> = computed(() => {
     const total = totalRow.value
     const tbPrior = parseNum(allResponses.value.get('D7-2-tb-priorAudited')?.remark)

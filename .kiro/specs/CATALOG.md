@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **839** = 活跃 **4** + 已归档 **835**；
+> **统计**：全部 spec **840** = 活跃 **5** + 已归档 **835**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,7 +16,7 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 64 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 65 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 132 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
@@ -31,7 +31,7 @@
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（64 个）
+## 公式管理 / 公式推送 / 取数链（65 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -79,6 +79,7 @@
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 🟢活跃 | [`d3-formula-center-onboarding-pilot`](d3-formula-center-onboarding-pilot/requirements.md) ⧉cycle | 24/28 | Requirements Document |
+| 🟢活跃 | [`formula-center-subject-rollout`](formula-center-subject-rollout/requirements.md) | 7/15 | 需求：公式中心按 D1 机制推广到 D4~N 全部科目 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 📦已归档 | [`formula-management-library`](_archive/05-business-features/formula-management-library/requirements.md) | 92/92 | Requirements Document |

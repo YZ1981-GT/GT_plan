@@ -91,7 +91,17 @@ function createEmptyRow(): LongTermRow {
   }
 }
 
-/** 单行"超过1年"段之和（期末审定账龄 nested keyed），按传入 overKeys 动态求和 */
+/**
+ * 单行"超过1年"段之和（期末审定账龄 nested keyed），按传入 overKeys 动态求和
+ *
+ * @formula D7-2 期末审定账龄中 dayFrom≥366 的段之和 > 0 的行
+ * @name 从 D7-2 筛选超1年
+ * @category 取数
+ * @sheet D7-5
+ * @id d7-5.sum-over-one-year
+ * @order 20
+ * @source 按项目账龄配置动态判定超1年段（sumOverOneYear / importFromD72）
+ */
 function sumOverOneYear(row: any, overKeys: string[]): number {
   const audited = (row?.agingAudited ?? {}) as Record<string, number>
   return overKeys.reduce((sum, k) => sum + parseNum(audited[k]), 0)
@@ -218,6 +228,15 @@ export function useD7LongTerm(options: UseD7LongTermOptions) {
   // ─── D7-2 账龄>1年合计（供 D7-5↔D7-2 勾稽，按 segment 动态判定） ─────
   // 单一动态来源，供消费组件勾稽校验复用，避免在 .vue 中硬编码 endAging2+3+4。
 
+  /**
+   * @formula D7-5 期末余额合计 − D7-2 账龄>1年合计
+   * @name D7-5 ↔ D7-2 超1年勾稽
+   * @category logic_check
+   * @sheet D7-5
+   * @id d7-5.d72-long-term-total
+   * @order 30
+   * @source 长期挂账与明细超1年段交叉验证（d72LongTermTotal / longTermCrossCheck）
+   */
   const d72LongTermTotal = computed<number>(() => {
     const jsonStr = allResponses.value.get('D7-2-rows')?.remark
     if (!jsonStr) return 0
@@ -234,6 +253,15 @@ export function useD7LongTerm(options: UseD7LongTermOptions) {
 
   // ─── Disposal Summary (处置结论统计) ───────────────────────────────
 
+  /**
+   * @formula 按处置结论分组计数（应确认收入/应退回/正常挂账等）
+   * @name 处置结论统计
+   * @category 计算
+   * @sheet D7-5
+   * @id d7-5.disposal-summary
+   * @order 40
+   * @source 处置结论汇总与下游底稿联动提示（disposalSummary / disposalHints）
+   */
   const disposalSummary = computed(() => {
     const counts: Record<string, number> = {}
     for (const row of rows.value) {

@@ -155,7 +155,25 @@ export function useD4CustomerDetail(options: UseD4CustomerDetailOptions) {
 
   // Stats
   const customerCount = computed(() => customers.value.length)
+  /**
+   * @formula COUNT(是否为关联方 = '是')
+   * @name 关联方客户数
+   * @category 计算
+   * @sheet D4-29
+   * @id d4-29.related-count
+   * @order 10
+   * @source 逐客户数「是否为关联方」选「是」的个数（relatedCount、isRelated）
+   */
   const relatedCount = computed(() => customers.value.filter(c => c.fields.isRelated === '是').length)
+  /**
+   * @formula 已填字段数 ÷ (客户数 × 检查字段数) × 100%
+   * @name 字段完成度
+   * @category 计算
+   * @sheet D4-29
+   * @id d4-29.completion-rate
+   * @order 20
+   * @source 信息完整度（行内占比计算）（completionRate）
+   */
   const completionRate = computed(() => {
     if (!customers.value.length) return 0
     const totalFields = customers.value.length * CUSTOMER_FIELDS.length

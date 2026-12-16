@@ -1,0 +1,919 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d4-1.audited-amount",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "损益类各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-1.grand-total-row",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 20,
+      "name": "营业收入合计",
+      "formula": "主营业务收入小计 + 其他业务收入小计",
+      "category": "计算",
+      "source": "主营业务收入小计与其他业务收入小计相加，各小计逐行汇总（grandTotalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grandTotalRow",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.main-revenue-by-product",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 30,
+      "name": "主营按产品从 D4-2 聚合",
+      "formula": "按产品 SUM(月度合计 + 审计调整)",
+      "category": "取数",
+      "source": "主营区块按产品归并 D4-2 明细：本期未审 = 1~12 月合计，本期审计调整取明细审计调整列（mainRevenueByProduct、readD4DetailAggregates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mainRevenueByProduct",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.other-revenue-by-item",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 40,
+      "name": "其他按项目从 D4-3 聚合",
+      "formula": "按项目 SUM(未审 + 审计调整)",
+      "category": "取数",
+      "source": "其他业务区块按项目归并 D4-3 明细的未审数与账项调整（otherRevenueByItem、readD4DetailAggregates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "otherRevenueByItem",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.difference-row",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 50,
+      "name": "试算平衡表数核对",
+      "formula": "营业收入审定合计 − 试算平衡表数(6001 + 6051)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 核对（differenceRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRow",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.main-cross-validation",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 60,
+      "name": "主营小计 ↔ D4-2 合计",
+      "formula": "D4-1 主营小计 − D4-2 明细合计",
+      "category": "logic_check",
+      "source": "审定表↔明细表勾稽（容差 0.005）（mainCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mainCrossValidation",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.other-cross-validation",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 70,
+      "name": "其他小计 ↔ D4-3 合计",
+      "formula": "D4-1 其他小计 − D4-3 合计",
+      "category": "logic_check",
+      "source": "审定表↔明细表勾稽（otherCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "otherCrossValidation",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-1.change-rate",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 80,
+      "name": "变动率",
+      "formula": "本期审定=0 ∧ 上期审定=0 → 空；上期审定=0 → N/A；其他 → (本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "审定表各行按审定数算变动率，绝对值超过 30% 标红（getChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getChangeRate",
+      "owner": "D4TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/core/D4TabAdjudication.vue"
+    },
+    {
+      "id": "d4-1.adjustment-totals-check",
+      "sheets": [
+        "D4-1"
+      ],
+      "order": 90,
+      "name": "调整分录小计与 D4-4 核对",
+      "formula": "主营 / 其他逐行调整合计(AJE + RJE) − D4-4 调整分录按科目合计(贷方 − 借方)",
+      "category": "logic_check",
+      "source": "D4-1 逐行调整小计与 D4-4 调整分录按 6001、6051 分拆的合计核对，差异超过 0.005 提示，不改任一侧（adjustmentTotalsValidation、adjustmentTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentTotalsValidation",
+      "owner": "useD4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjudication.ts"
+    },
+    {
+      "id": "d4-2.monthly-total",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 10,
+      "name": "本期未审合计",
+      "formula": "Σ(1月 ~ 12月)",
+      "category": "计算",
+      "source": "月度合计（calcMonthlyTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMonthlyTotal",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-2.audited-with-adj",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 20,
+      "name": "本期审定",
+      "formula": "本期未审合计 + 本期审计调整",
+      "category": "计算",
+      "source": "含调整审定（calcAuditedWithAdj）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedWithAdj",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-2.change-rate",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "(本期 − 上期) ÷ 上期",
+      "category": "计算",
+      "source": "本期=0∧上期=0→空；上期=0→N/A（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-2.import-from-ledger",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 40,
+      "name": "从序时账取数",
+      "formula": "按产品(account_name)×月聚合 6001 贷方净额(贷−借)",
+      "category": "取数",
+      "source": "按产品从序时账 6001 取各月贷方发生额：同名产品只换 1~12 月金额，没有的产品新增一行；统一刷新时后端按同一规则跟随序时账（importFromLedger、mergeLedgerMonths、d4_ledger_monthly_by_product、d4_detail_seed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromLedger",
+      "owner": "useD4RevenueDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4RevenueDetail.ts"
+    },
+    {
+      "id": "d4-2.subtotal",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 50,
+      "name": "明细合计",
+      "formula": "Σ 各产品行（1~12 月、本期审计调整、上期未审、上期审计调整逐列合计）",
+      "category": "计算",
+      "source": "明细表合计行逐列汇总，合计行的未审合计、审定、变动率按同一公式现算（subtotalRow、computeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useD4RevenueDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4RevenueDetail.ts"
+    },
+    {
+      "id": "d4-2.tb-check",
+      "sheets": [
+        "D4-2"
+      ],
+      "order": 60,
+      "name": "明细合计与试算平衡表核对",
+      "formula": "D4-2 合计本期审定 − 试算平衡表数(6001)",
+      "category": "logic_check",
+      "source": "明细合计本期审定与试算表主营业务收入核对，差额超过 0.005 提示（verificationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "verificationRow",
+      "owner": "useD4RevenueDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4RevenueDetail.ts"
+    },
+    {
+      "id": "d4-3.audited-with-adj",
+      "sheets": [
+        "D4-3"
+      ],
+      "order": 10,
+      "name": "本期审定",
+      "formula": "本期未审 + 本期审计调整",
+      "category": "计算",
+      "source": "其他收入审定（calcAuditedWithAdj）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedWithAdj",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-3.proportion",
+      "sheets": [
+        "D4-3"
+      ],
+      "order": 20,
+      "name": "占比",
+      "formula": "本项 ÷ 合计 × 100%",
+      "category": "计算",
+      "source": "各项目占比（calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProportion",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-3.subtotal",
+      "sheets": [
+        "D4-3"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "Σ 各项目行（本期未审、本期审计调整、上期未审、上期审计调整逐列合计）",
+      "category": "计算",
+      "source": "明细表合计行逐列汇总，审定 = 未审 + 审计调整（subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useD4OtherRevenue",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4OtherRevenue.ts"
+    },
+    {
+      "id": "d4-3.tb-check",
+      "sheets": [
+        "D4-3"
+      ],
+      "order": 40,
+      "name": "明细合计与试算平衡表核对",
+      "formula": "D4-3 合计本期审定 − 试算平衡表数(6051)",
+      "category": "logic_check",
+      "source": "明细合计本期审定与试算表其他业务收入核对，差额超过 0.005 提示（verificationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "verificationRow",
+      "owner": "useD4OtherRevenue",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4OtherRevenue.ts"
+    },
+    {
+      "id": "d4-4.balanced",
+      "sheets": [
+        "D4-4"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "借方合计与贷方合计之差小于 0.005 为平衡，不平衡时不能发布与同步调整（isBalanced、balanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useD4Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Adjustment.ts"
+    },
+    {
+      "id": "d4-4.approved-adjustment-bringin",
+      "sheets": [
+        "D4-4"
+      ],
+      "order": 20,
+      "name": "已审批调整带入明细",
+      "formula": "已审批 6001 调整按产品带入 D4-2 本期审计调整、6051 调整按项目带入 D4-3 账项调整，金额 = 贷方 − 借方，重分类调整不带入",
+      "category": "取数",
+      "source": "后端统一刷新时带入，审定表随明细聚合；重分类调整明细没有列，需在 D4-1 行上录入（d4_adjustment_bringin）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "plan",
+      "owner": "backend:app.services.formula_hub.d4_adjustment_bringin",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d4FormulaDeclarations.ts"
+    },
+    {
+      "id": "d4-7.margin-months",
+      "sheets": [
+        "D4-7"
+      ],
+      "order": 10,
+      "name": "毛利率",
+      "formula": "(收入 − 成本) ÷ 收入",
+      "category": "计算",
+      "source": "月度毛利率，当月收入为 0 时记 0；全年与上期毛利率同口径（marginMonths、marginTotal、marginPrior）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "marginMonths",
+      "owner": "D4TabMarginMonthly",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabMarginMonthly.vue"
+    },
+    {
+      "id": "d4-8.gross-margin",
+      "sheets": [
+        "D4-8"
+      ],
+      "order": 10,
+      "name": "毛利率",
+      "formula": "(收入 − 成本) ÷ 收入",
+      "category": "计算",
+      "source": "当前产品逐月毛利率，收入为 0 时记 0；合计行按全年收入、成本同口径（computedMonths、totals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computedMonths",
+      "owner": "D4TabProductMargin",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductMargin.vue"
+    },
+    {
+      "id": "d4-9.customer-proportion",
+      "sheets": [
+        "D4-9"
+      ],
+      "order": 10,
+      "name": "客户占比",
+      "formula": "本客户审定金额 ÷ 客户审定总额 × 100%",
+      "category": "计算",
+      "source": "前 10 名客户逐行销售金额占比，分母为本期销售总额，为 0 时记 0；客户与销售总额由统一刷新按客户辅助余额与试算表写入（computeRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRows",
+      "owner": "D4TabCustomerStructure",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerStructure.vue"
+    },
+    {
+      "id": "d4-9.concentration-warning",
+      "sheets": [
+        "D4-9"
+      ],
+      "order": 20,
+      "name": "前 5 名客户集中度提示",
+      "formula": "前 5 名客户销售金额合计 ÷ 本期销售总额 > 50%",
+      "category": "logic_check",
+      "source": "本期客户表前 5 行金额合计占本期销售总额超过 50% 时提示（concentrationWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "concentrationWarning",
+      "owner": "D4TabCustomerStructure",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerStructure.vue"
+    },
+    {
+      "id": "d4-10.total-amount",
+      "sheets": [
+        "D4-10"
+      ],
+      "order": 10,
+      "name": "本期销售总额",
+      "formula": "WP('D4-2','本期未审合计') ≡ D4-2 主营明细本期合计",
+      "category": "取数",
+      "source": "未手工覆盖时取 D4-2 主营明细本期未审合计，上游为 0 时保留已存值；手工改过后保留手工值，可恢复公式取数（formulaTotalAmount、mainRevenueUnadjustedTotal、resolvePresetOrOverride、totalAmountManualOverride）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "formulaTotalAmount",
+      "owner": "D4TabCustomerPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue"
+    },
+    {
+      "id": "d4-10.amount-ratio",
+      "sheets": [
+        "D4-10"
+      ],
+      "order": 20,
+      "name": "金额占比",
+      "formula": "销售金额 ÷ 本期销售总额",
+      "category": "计算",
+      "source": "客户行销售金额除以本期销售总额，总额为 0 时记 0（computedRows、amountRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computedRows",
+      "owner": "D4TabCustomerPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue"
+    },
+    {
+      "id": "d4-10.price-abnormal",
+      "sheets": [
+        "D4-10"
+      ],
+      "order": 30,
+      "name": "与均价/市价差异",
+      "formula": "(单价 − 均价或市价) ÷ 均价或市价；|差|>20% → 异常回标 D4-9 客户行",
+      "category": "logic_check",
+      "source": "逐行算与年度均价、市场价格的差异率，绝对值超过 20% 的客户按客户名归并，经事件回标 D4-9 重要客户结构本期对应客户行（abnormalCustomers、computedRows、useD4PriceWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalCustomers",
+      "owner": "D4TabCustomerPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue"
+    },
+    {
+      "id": "d4-11.import-products",
+      "sheets": [
+        "D4-11"
+      ],
+      "order": 10,
+      "name": "从 D4-2 导入产品",
+      "formula": "按品种 merge productRevenueForMargin（金额维度）",
+      "category": "取数",
+      "source": "从 D4-2 主营明细按品种导入产品清单，已有品种不改，单价与数量按抽样凭证手工录（importFromUpstream、mergeProducts、productRevenueForMargin）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromUpstream",
+      "owner": "D4TabProductPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductPrice.vue"
+    },
+    {
+      "id": "d4-11.price-abnormal",
+      "sheets": [
+        "D4-11"
+      ],
+      "order": 20,
+      "name": "与定价/市价差异",
+      "formula": "(单价 − 定价或市价) ÷ 定价或市价；|差|>10% → 异常回标 D4-2",
+      "category": "logic_check",
+      "source": "逐行算与定价表单价、市场价格的差异率，绝对值超过 10% 的产品按品种归并，经事件回标 D4-2 主营明细（abnormalProducts、computedRows、useD4PriceWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalProducts",
+      "owner": "D4TabProductPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductPrice.vue"
+    },
+    {
+      "id": "d4-12.coverage-rate",
+      "sheets": [
+        "D4-12"
+      ],
+      "order": 10,
+      "name": "覆盖率",
+      "formula": "已检查金额 ÷ 收入合计 × 100%",
+      "category": "计算",
+      "source": "已检查合同金额合计除以营业收入审定合计（D4-2 主营 + D4-3 其他），收入为 0 时记 0、最高 100%，低于 60% 提示覆盖率不足（coverageRate、totalContractAmount、totalRevenueAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useD4ContractInspection",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4ContractInspection.ts"
+    },
+    {
+      "id": "d4-14.anomaly-rate",
+      "sheets": [
+        "D4-14"
+      ],
+      "order": 10,
+      "name": "异常率",
+      "formula": "异常笔数 ÷ 已检查笔数 × 100%",
+      "category": "计算",
+      "source": "穿行测试标记异常的事项笔数除以已检查事项笔数，没有事项时为 0（anomalyRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "anomalyRate",
+      "owner": "useD4WalkthroughTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4WalkthroughTest.ts"
+    },
+    {
+      "id": "d4-14.total-voucher-amount",
+      "sheets": [
+        "D4-14"
+      ],
+      "order": 20,
+      "name": "检查金额合计",
+      "formula": "Σ 各事项凭证金额",
+      "category": "计算",
+      "source": "穿行测试已检查事项的凭证金额合计（totalVoucherAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalVoucherAmount",
+      "owner": "useD4WalkthroughTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4WalkthroughTest.ts"
+    },
+    {
+      "id": "d4-14.coverage-rate",
+      "sheets": [
+        "D4-14"
+      ],
+      "order": 30,
+      "name": "检查比例",
+      "formula": "检查金额合计 ÷ 营业收入审定合计 × 100%（最高 100%）",
+      "category": "计算",
+      "source": "分母为 D4-2 主营与 D4-3 其他业务审定合计，为 0 时记 0，低于 60% 标红（coverageRate、totalRevenueAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useD4WalkthroughTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4WalkthroughTest.ts"
+    },
+    {
+      "id": "d4-14.sampling-progress",
+      "sheets": [
+        "D4-14"
+      ],
+      "order": 40,
+      "name": "抽样进度",
+      "formula": "已检查事项笔数 ÷ 目标样本量 × 100%（最高 100%）",
+      "category": "计算",
+      "source": "未设目标样本量时为 0（samplingProgress）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "samplingProgress",
+      "owner": "useD4WalkthroughTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4WalkthroughTest.ts"
+    },
+    {
+      "id": "d4-15.consistency-rate",
+      "sheets": [
+        "D4-15"
+      ],
+      "order": 10,
+      "name": "一致率",
+      "formula": "一致项数 ÷ 检查事项数 × 100%（取整）",
+      "category": "计算",
+      "source": "发货单、发票、记账凭证三维核对一致的事项占检查事项数的比例，没有事项时为 0，低于 80% 提示（consistencyRate、consistentCount、itemCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "consistencyRate",
+      "owner": "D4TabCompleteness",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCompleteness.vue"
+    },
+    {
+      "id": "d4-16.change-amount",
+      "sheets": [
+        "D4-16"
+      ],
+      "order": 10,
+      "name": "变动额",
+      "formula": "本期 − 上期",
+      "category": "计算",
+      "source": "出口收入变动（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-17.is-cross-period-forward",
+      "sheets": [
+        "D4-17"
+      ],
+      "order": 10,
+      "name": "跨期判定",
+      "formula": "凭证日期与参考日期分居资产负债表日两侧 → 跨期",
+      "category": "logic_check",
+      "source": "收入截止测试跨期判定（isCrossPeriodForward）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriodForward",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-18.is-cross-period-backward",
+      "sheets": [
+        "D4-18"
+      ],
+      "order": 10,
+      "name": "跨期判定",
+      "formula": "凭证日期与参考日期分居资产负债表日两侧 → 跨期",
+      "category": "logic_check",
+      "source": "收入截止测试跨期判定（isCrossPeriodBackward）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriodBackward",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-19.discount-rate",
+      "sheets": [
+        "D4-19"
+      ],
+      "order": 10,
+      "name": "折扣率",
+      "formula": "折扣金额 ÷ 收入金额",
+      "category": "计算",
+      "source": "折扣折让检查（calcDiscountRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDiscountRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-21.price-diff-rate",
+      "sheets": [
+        "D4-21"
+      ],
+      "order": 10,
+      "name": "价格差异率",
+      "formula": "(关联方单价 − 非关联方单价) ÷ 非关联方单价 × 100%",
+      "category": "计算",
+      "source": "关联方交易价格公允性（calcPriceDiffRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPriceDiffRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-21.related-proportion",
+      "sheets": [
+        "D4-21"
+      ],
+      "order": 20,
+      "name": "关联方销售占营业收入比例",
+      "formula": "关联方销售合计 ÷ 营业收入审定数 × 100%",
+      "category": "计算",
+      "source": "关联方各行销售额合计除以营业收入审定数，审定数取不到时为 0（proportionToRevenue、relatedSalesTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "proportionToRevenue",
+      "owner": "useD4RelatedPrice",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4RelatedPrice.ts"
+    },
+    {
+      "id": "d4-23.parse-num",
+      "sheets": [
+        "D4-23"
+      ],
+      "order": 10,
+      "name": "收入金额解析",
+      "formula": "数值解析（parseNum）",
+      "category": "计算",
+      "source": "发票与收入金额比较前的数值解析，空值或非数字记 0（parseNum）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "parseNum",
+      "owner": "useD4InvoiceCompare",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4InvoiceCompare.ts"
+    },
+    {
+      "id": "d4-23.revenue-invoice-diff",
+      "sheets": [
+        "D4-23"
+      ],
+      "order": 20,
+      "name": "收入与开票金额差异",
+      "formula": "(主营业务收入 + 其他业务收入) − (增值税发票金额 + 普通发票金额)",
+      "category": "logic_check",
+      "source": "逐月及全年合计算营业收入减开票金额，差异不为 0 的月份标红并计数（calcRow、totals、diffCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRow",
+      "owner": "useD4InvoiceCompare",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4InvoiceCompare.ts"
+    },
+    {
+      "id": "d4-29.related-count",
+      "sheets": [
+        "D4-29"
+      ],
+      "order": 10,
+      "name": "关联方客户数",
+      "formula": "COUNT(是否为关联方 = '是')",
+      "category": "计算",
+      "source": "逐客户数「是否为关联方」选「是」的个数（relatedCount、isRelated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "relatedCount",
+      "owner": "useD4CustomerDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4CustomerDetail.ts"
+    },
+    {
+      "id": "d4-29.completion-rate",
+      "sheets": [
+        "D4-29"
+      ],
+      "order": 20,
+      "name": "字段完成度",
+      "formula": "已填字段数 ÷ (客户数 × 检查字段数) × 100%",
+      "category": "计算",
+      "source": "信息完整度（行内占比计算）（completionRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "completionRate",
+      "owner": "useD4CustomerDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4CustomerDetail.ts"
+    },
+    {
+      "id": "d4-30.interview-count",
+      "sheets": [
+        "D4-30"
+      ],
+      "order": 10,
+      "name": "已访谈客户数",
+      "formula": "COUNT(访谈记录卡片)",
+      "category": "计算",
+      "source": "访谈记录卡片张数，即已录入访谈记录的客户数（customers）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "customers",
+      "owner": "D4TabInterviewSummary",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewSummary.vue"
+    },
+    {
+      "id": "d4-31.risk-findings",
+      "sheets": [
+        "D4-31"
+      ],
+      "order": 10,
+      "name": "红旗发现留痕",
+      "formula": "关联关系/资金往来/退换货异常 → findings 记录（不自动判错报）",
+      "category": "logic_check",
+      "source": "访谈记录里业务关系含供应商或关联方、存在其他资金往来、关联方在客户持股任职或有交易、填了其他重要事项时生成红旗记录，人工认定后才推 A13（riskFindings、useD4InspectionWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "riskFindings",
+      "owner": "D4TabInterviewDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewDetail.vue"
+    },
+    {
+      "id": "d4-32.anomaly-count",
+      "sheets": [
+        "D4-32"
+      ],
+      "order": 20,
+      "name": "异常交易笔数",
+      "formula": "COUNT(是否发现异常交易 = '是')",
+      "category": "计算",
+      "source": "各组「是否发现异常交易」选「是」的行数合计（anomalyCount、hasAnomaly）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "anomalyCount",
+      "owner": "D4TabFundFlow",
+      "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabFundFlow.vue"
+    },
+    {
+      "id": "d4-33.gross-margin-rate",
+      "sheets": [
+        "D4-33"
+      ],
+      "order": 10,
+      "name": "毛利率",
+      "formula": "(收入 − 成本) ÷ 收入",
+      "category": "计算",
+      "source": "其他业务毛利率（calcGrossMarginRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGrossMarginRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-34.change-amount",
+      "sheets": [
+        "D4-34"
+      ],
+      "order": 10,
+      "name": "变动额",
+      "formula": "本期 − 上期",
+      "category": "计算",
+      "source": "其他收入合同变动（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-35.anomaly-rate",
+      "sheets": [
+        "D4-35"
+      ],
+      "order": 10,
+      "name": "异常率",
+      "formula": "异常笔数 ÷ 已检查笔数 × 100%",
+      "category": "计算",
+      "source": "其他收入检查异常率（calcAnomalyRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAnomalyRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-35.coverage-rate",
+      "sheets": [
+        "D4-35"
+      ],
+      "order": 20,
+      "name": "覆盖率",
+      "formula": "已检查金额 ÷ 收入合计 × 100%",
+      "category": "计算",
+      "source": "其他收入检查覆盖率（calcCoverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCoverageRate",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "d4-36.is-cross-period-forward",
+      "sheets": [
+        "D4-36"
+      ],
+      "order": 10,
+      "name": "跨期判定",
+      "formula": "凭证日期与参考日期分居资产负债表日两侧 → 跨期",
+      "category": "logic_check",
+      "source": "其他收入截止测试（isCrossPeriodForward / isCrossPeriodBackward）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriodForward",
+      "owner": "useD4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4FormulaEngine.ts"
+    },
+    {
+      "id": "note.revenue-disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注营业收入披露",
+      "formula": "取自 D4-1 审定表（主营审定 + 其他审定 = 合计）",
+      "category": "取数",
+      "source": "附注收入取试算表 6001、6051 审定数（D4-1 发布到试算表后的数），合计 = 主营 + 其他（crossSheetRevenue、refreshFromTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossSheetRevenue",
+      "owner": "useD4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Disclosure.ts"
+    },
+    {
+      "id": "note.cost-from-tb",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "附注营业成本取数",
+      "formula": "从 TB 科目 6401/6402 取本期/上期成本",
+      "category": "取数",
+      "source": "附注成本取试算表 6401、6402 本期与上期审定数（crossSheetCost、refreshFromTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossSheetCost",
+      "owner": "useD4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Disclosure.ts"
+    },
+    {
+      "id": "note.report-reconcile",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "报表校对",
+      "formula": "明细审定合计（D4-2 主营 + D4-3 其他业务）− 本表(1)收入合计",
+      "category": "logic_check",
+      "source": "本表收入取试算表审定数，与明细按审定表口径汇总的收入审定合计比较，有差异说明审定表改过后还没发布到试算表，或审定表上另有重分类调整（reportReconcile、readD4DetailAggregates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reportReconcile",
+      "owner": "useD4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD4Disclosure.ts"
+    }
+  ]
+}

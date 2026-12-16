@@ -826,6 +826,15 @@ export function useD4WalkthroughTest(options: UseD4WalkthroughTestOptions) {
 
   // ─── 1.1.7 Computed stats ──────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各事项凭证金额
+   * @name 检查金额合计
+   * @category 计算
+   * @sheet D4-14
+   * @id d4-14.total-voucher-amount
+   * @order 20
+   * @source 穿行测试已检查事项的凭证金额合计（totalVoucherAmount）
+   */
   const totalVoucherAmount = computed(() =>
     transactions.value.reduce((sum, t) => sum + parseNum(t.voucher.amount), 0),
   )
@@ -863,12 +872,31 @@ export function useD4WalkthroughTest(options: UseD4WalkthroughTestOptions) {
     return total
   })
 
+  /**
+   * @formula 检查金额合计 ÷ 营业收入审定合计 × 100%（最高 100%）
+   * @name 检查比例
+   * @category 计算
+   * @sheet D4-14
+   * @id d4-14.coverage-rate
+   * @order 30
+   * @source 分母为 D4-2 主营与 D4-3 其他业务审定合计，为 0 时记 0，低于 60% 标红（coverageRate、totalRevenueAudited）
+   */
   const coverageRate = computed(() => {
     const periodRevenue = totalRevenueAudited.value
     if (periodRevenue <= 0) return 0
     return Math.min((totalVoucherAmount.value / periodRevenue) * 100, 100)
   })
 
+  /**
+   * @formula 异常笔数 ÷ 已检查笔数 × 100%
+   * @name 异常率
+   * @category 计算
+   * @sheet D4-14
+   * @id d4-14.anomaly-rate
+   * @order 10
+   * @source 穿行测试标记异常的事项笔数除以已检查事项笔数，没有事项时为 0（anomalyRate）
+   * @owner useD4WalkthroughTest
+   */
   const anomalyRate = computed(() => {
     const total = transactions.value.length
     if (total === 0) return 0
@@ -876,6 +904,15 @@ export function useD4WalkthroughTest(options: UseD4WalkthroughTestOptions) {
     return (anomalous / total) * 100
   })
 
+  /**
+   * @formula 已检查事项笔数 ÷ 目标样本量 × 100%（最高 100%）
+   * @name 抽样进度
+   * @category 计算
+   * @sheet D4-14
+   * @id d4-14.sampling-progress
+   * @order 40
+   * @source 未设目标样本量时为 0（samplingProgress）
+   */
   const samplingProgress = computed(() => {
     const target = samplingParams.value.targetSampleSize
     if (!target || target <= 0) return 0

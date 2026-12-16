@@ -32,7 +32,11 @@ function buildCases(): Array<{ name: string; remarks: Remarks }> {
       name: 'detail_with_fair_value',
       remarks: {
         'D5-2-rows': j(DETAIL),
-        'D5-4-rows': j([{ fairValue: 380 }, { fairValue: '5.5' }, { fairValue: 'x' }]),
+        'D5-4-rows': j([
+          { category: '应收票据', faceValue: 313, fairValue: 305 },
+          { category: '应收账款', faceValue: '80.5', fairValue: '80' },
+          { faceValue: 'x', fairValue: 'x' },
+        ]),
         'D5-1-adj-notes-receivable-currentAje': '999',
         'D5-1-adj-oci-change-priorUnadjusted': '2',
         'D5-1-adj-oci-change-currentAje': '1',
@@ -40,10 +44,18 @@ function buildCases(): Array<{ name: string; remarks: Remarks }> {
       },
     },
     {
+      // D5-4 只测算了应收票据（「从 D5-2 导入」的默认结果）：应收账款按账面计量，不产生公允价值变动
+      name: 'partial_fair_value',
+      remarks: {
+        'D5-2-rows': j(DETAIL),
+        'D5-4-rows': j([{ category: '应收票据', faceValue: 313, fairValue: 305 }]),
+      },
+    },
+    {
       name: 'overrides',
       remarks: {
         'D5-2-rows': j(DETAIL),
-        'D5-4-rows': j([{ fairValue: 380 }]),
+        'D5-4-rows': j([{ faceValue: 400, fairValue: 380 }]),
         'D5-1-adj-notes-receivable-currentUnadjusted': '305',
         'D5-1-adj-notes-receivable-currentUnadjusted-snap': '290',
         'D5-1-adj-oci-change-currentUnadjusted': '9',
@@ -81,15 +93,25 @@ describe('D5 审定表模型双侧夹具', () => {
     expect(stored).toEqual(JSON.parse(JSON.stringify(fresh)))
   })
 
-  it('应收票据行不双计；OCI = 小计审定 − 公允价值；公允价值合计 = 小计 − OCI', () => {
+  it('应收票据行不双计；OCI = D5-4 各行（票面 − 公允价值）合计；公允价值合计 = 小计 − OCI', () => {
     const remarks = buildCases()[0].remarks
     const m = readD5AdjudicationModel((id) => remarks[id] ?? null)
     const notes = m.rows[0]
     expect(notes.current).toEqual({ unadjusted: 300, aje: 23, rje: -10, audited: 313 })
     expect(notes.prior).toEqual({ unadjusted: 100, aje: 5, rje: -1, audited: 104 })
-    expect(m.fairValue).toBe(385.5)
-    expect(m.oci.current.unadjusted).toBeCloseTo(313 + 80.5 - 385.5, 9)
-    expect(m.fairValueTotal.current.audited).toBeCloseTo(385.5 - 1, 9)
+    expect(m.fairValue).toBe(385)
+    expect(m.oci.current.unadjusted).toBeCloseTo(8 + 0.5, 9)
+    // 小计 313 + 80.5 = 393.5；OCI 审定 = 8.5 + 账项调整 1
+    expect(m.fairValueTotal.current.audited).toBeCloseTo(393.5 - 9.5, 9)
     expect(m.unclassified.count).toBe(1)
+  })
+
+  it('D5-4 只测算应收票据时，应收账款余额不被当成公允价值变动扣掉', () => {
+    const remarks = buildCases()[1].remarks
+    const m = readD5AdjudicationModel((id) => remarks[id] ?? null)
+    expect(m.subtotal.current.audited).toBeCloseTo(393.5, 9)
+    expect(m.oci.current.unadjusted).toBeCloseTo(8, 9)
+    // 应收票据按公允价值 305、应收账款按账面 80.5
+    expect(m.fairValueTotal.current.audited).toBeCloseTo(305 + 80.5, 9)
   })
 })

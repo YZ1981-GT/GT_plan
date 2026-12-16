@@ -38,12 +38,31 @@ export interface UseD4InvoiceCompareOptions {
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
+/**
+ * @formula 数值解析（parseNum）
+ * @name 收入金额解析
+ * @category 计算
+ * @sheet D4-23
+ * @id d4-23.parse-num
+ * @order 10
+ * @source 发票与收入金额比较前的数值解析，空值或非数字记 0（parseNum）
+ * @owner useD4InvoiceCompare
+ */
 export function parseNum(v: any): number {
   if (v === null || v === undefined || v === '') return 0
   const n = typeof v === 'string' ? parseFloat(v) : v
   return isNaN(n) ? 0 : n
 }
 
+/**
+ * @formula (主营业务收入 + 其他业务收入) − (增值税发票金额 + 普通发票金额)
+ * @name 收入与开票金额差异
+ * @category logic_check
+ * @sheet D4-23
+ * @id d4-23.revenue-invoice-diff
+ * @order 20
+ * @source 逐月及全年合计算营业收入减开票金额，差异不为 0 的月份标红并计数（calcRow、totals、diffCount）
+ */
 export function calcRow(row: InvoiceCompareRow): void {
   const main = parseNum(row.mainRevenue)
   const other = parseNum(row.otherRevenue)

@@ -52,7 +52,8 @@ def test_static_catalog_retired_for_d3():
 
 
 def test_switch_default_includes_d3():
-    assert Settings.model_fields["FORMULA_INSTANCE_SUBJECTS"].default == "D1,D2,D3"
+    # 默认值随后续科目接入增长（D4~D7 起），这里只钉 D1~D3 仍在
+    assert {"D1", "D2", "D3"} <= set(Settings.model_fields["FORMULA_INSTANCE_SUBJECTS"].default.split(","))
     assert gi.instance_on("D3") is True
 
 

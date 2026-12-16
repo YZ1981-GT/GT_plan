@@ -598,10 +598,28 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     return readD4DetailAggregates((id) => readRaw(responses as Map<string, unknown>, id) || null)
   })
 
+  /**
+   * @formula 按产品 SUM(月度合计 + 审计调整)
+   * @name 主营按产品从 D4-2 聚合
+   * @category 取数
+   * @sheet D4-1
+   * @id d4-1.main-revenue-by-product
+   * @order 30
+   * @source 主营区块按产品归并 D4-2 明细：本期未审 = 1~12 月合计，本期审计调整取明细审计调整列（mainRevenueByProduct、readD4DetailAggregates）
+   */
   const mainRevenueByProduct = computed<Record<string, D4DetailAmounts>>(() =>
     Object.fromEntries(detailAggregates.value.main.map((g) => [g.label, g])),
   )
 
+  /**
+   * @formula 按项目 SUM(未审 + 审计调整)
+   * @name 其他按项目从 D4-3 聚合
+   * @category 取数
+   * @sheet D4-1
+   * @id d4-1.other-revenue-by-item
+   * @order 40
+   * @source 其他业务区块按项目归并 D4-3 明细的未审数与账项调整（otherRevenueByItem、readD4DetailAggregates）
+   */
   const otherRevenueByItem = computed<Record<string, D4DetailAmounts>>(() =>
     Object.fromEntries(detailAggregates.value.other.map((g) => [g.label, g])),
   )
@@ -1009,6 +1027,15 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
 
   // ─── Grand Total Row ─────────────────────────────────────────────────
 
+  /**
+   * @formula 主营业务收入小计 + 其他业务收入小计
+   * @name 营业收入合计
+   * @category 计算
+   * @sheet D4-1
+   * @id d4-1.grand-total-row
+   * @order 20
+   * @source 主营业务收入小计与其他业务收入小计相加，各小计逐行汇总（grandTotalRow、calcSubtotal）
+   */
   const grandTotalRow: ComputedRef<AdjudicationRow> = computed(() => {
     const secs = sections.value
     const mainSub = secs[0]?.subtotalRow
@@ -1050,12 +1077,30 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
 
   // ─── Difference Row ──────────────────────────────────────────────────
 
+  /**
+   * @formula 营业收入审定合计 − 试算平衡表数(6001 + 6051)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet D4-1
+   * @id d4-1.difference-row
+   * @order 50
+   * @source 审定合计与 TB 核对（differenceRow）
+   */
   const differenceRow: ComputedRef<number> = computed(() => {
     return grandTotalRow.value.currentAudited - trialBalanceRow.value.total
   })
 
   // ─── Cross Validation Warnings ───────────────────────────────────────
 
+  /**
+   * @formula D4-1 主营小计 − D4-2 明细合计
+   * @name 主营小计 ↔ D4-2 合计
+   * @category logic_check
+   * @sheet D4-1
+   * @id d4-1.main-cross-validation
+   * @order 60
+   * @source 审定表↔明细表勾稽（容差 0.005）（mainCrossValidation）
+   */
   const mainCrossValidation: ComputedRef<string | null> = computed(() => {
     const mainSubtotal = sections.value[0]?.subtotalRow
     if (!mainSubtotal) return null
@@ -1074,6 +1119,15 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     return null
   })
 
+  /**
+   * @formula D4-1 其他小计 − D4-3 合计
+   * @name 其他小计 ↔ D4-3 合计
+   * @category logic_check
+   * @sheet D4-1
+   * @id d4-1.other-cross-validation
+   * @order 70
+   * @source 审定表↔明细表勾稽（otherCrossValidation）
+   */
   const otherCrossValidation: ComputedRef<string | null> = computed(() => {
     const otherSubtotal = sections.value[1]?.subtotalRow
     if (!otherSubtotal) return null
@@ -1098,6 +1152,15 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   //    才亮、指明差异、不改任一侧、不阻塞），不另造校验机制。小计本期 AJE/RJE 现改为**逐行汇总**
   //    （与模板 C12=SUM 同口径），而 D4-4 是调整分录权威源；两者不等本身是审计师需要知道的事实
   //    （由他调平），不由系统盖掉。「D4-1 小计恒等于 D4-4」若为审计要求，由审计师依本告警调平。
+  /**
+   * @formula 主营 / 其他逐行调整合计(AJE + RJE) − D4-4 调整分录按科目合计(贷方 − 借方)
+   * @name 调整分录小计与 D4-4 核对
+   * @category logic_check
+   * @sheet D4-1
+   * @id d4-1.adjustment-totals-check
+   * @order 90
+   * @source D4-1 逐行调整小计与 D4-4 调整分录按 6001、6051 分拆的合计核对，差异超过 0.005 提示，不改任一侧（adjustmentTotalsValidation、adjustmentTotals）
+   */
   const adjustmentTotalsValidation: ComputedRef<string | null> = computed(() => {
     const secs = sections.value
     const mainSub = secs[0]?.subtotalRow

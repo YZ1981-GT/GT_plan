@@ -502,6 +502,15 @@ function rowReadonly(row: unknown): boolean {
   return props.isReadonly || isVoucherRowLocked(row as never)
 }
 
+/**
+ * @formula 已抽取样本数 ÷ 目标样本量（进度条封顶 100%）
+ * @name 抽样进度
+ * @category 计算
+ * @sheet D6-6
+ * @id d6-6.sample-progress
+ * @order 40
+ * @source 抽样参数区进度（sampleCount / targetSampleSize）
+ */
 const sampleCount = computed(() => block1Rows.value.length + block2Rows.value.length)
 
 // ─── 抽凭引擎 ─────────────────────────────────────────────────────────

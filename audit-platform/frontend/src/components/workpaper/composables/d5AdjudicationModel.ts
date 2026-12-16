@@ -60,18 +60,52 @@ function numOrNull(raw: string | null | undefined): number | null {
   return parseNum(raw)
 }
 
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D5-1
+ * @id d5-1.audited
+ * @order 10
+ * @source 各行审定金额，读审定表模型时现算（readD5AdjudicationModel）
+ * @owner useD5Adjudication
+ *
+ * @formula 小计 − 减:OCI 公允价值变动
+ * @name 公允价值合计
+ * @category 计算
+ * @sheet D5-1
+ * @id d5-1.fair-value-total
+ * @order 40
+ * @source D5 特殊审定表结构：小计扣减其他综合收益变动（readD5AdjudicationModel、minusTotals）
+ * @owner useD5Adjudication
+ *
+ * @formula 按类别(应收票据/应收账款) SUM(D5-2 期末审定/期初审定)
+ * @name 按类别从 D5-2 聚合
+ * @category 取数
+ * @sheet D5-1
+ * @id d5-1.category-aggregation
+ * @order 20
+ * @source 审定表按类别取 D5-2 明细期末 / 期初审定汇总（readD5AdjudicationModel、classRows）
+ * @owner useD5Adjudication
+ */
 export function readD5AdjudicationModel(get: Getter): D5AdjudicationModel {
   const rows = readClassDetailRows(D5_SPEC, get(D5_DETAIL_ITEM))
   const classRowsOut = classRows(get, D5_SPEC, rows, '', D5_CATEGORY_ROWS.map(([k, l]) => [k, l, l] as const))
   const subtotal = totalOf(classRowsOut)
   const fvRows = parseRows(get(D5_FAIR_VALUE_ITEM))
   const fairValue = fvRows.length ? sum(fvRows.map((r) => parseNum(r.fairValue))) : null
+  // 公允价值变动只按 D5-4 测算了的项目计：Σ(票面金额 − 公允价值)；D5-4 没列的明细按账面计量、没有变动。
+  // 🔴 原先 = 小计期末审定 − D5-4 公允价值合计，要求 D5-4 覆盖两类全部明细；「从 D5-2 导入」只导应收票据，
+  //    没测算的明细余额会整笔被当成变动扣掉（2026-12-16 公式中心推广批 1 发现）。
+  const fairValueChange = fvRows.length
+    ? sum(fvRows.map((r) => parseNum(r.faceValue) - parseNum(r.fairValue)))
+    : null
   const m = (f: string) => parseNum(get(d5CellItemId(D5_OCI_KEY, f)))
   const ociLabel = '减：其他综合收益-公允价值变动'
-  const oci = fairValue === null
+  const oci = fairValueChange === null
     ? manualClassRow(get, D5_SPEC, '', D5_OCI_KEY, ociLabel)
     : buildClassRow(get, D5_SPEC, '', D5_OCI_KEY, ociLabel, [m('priorUnadjusted'), m('priorAje'), m('priorRje')],
-      m('currentAje'), m('currentRje'), subtotal.current.audited - fairValue)
+      m('currentAje'), m('currentRje'), fairValueChange)
   return {
     hasDetail: rows.length > 0,
     rows: classRowsOut,

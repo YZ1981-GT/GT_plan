@@ -84,8 +84,9 @@ function writeback(store: Store, key: string, value: unknown): void {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('Property 9 ①：D5-4-rows 回写 ⇒ useD5CrossSheet 三层下游全部重算', () => {
-  const fvRows = (...vals: number[]) =>
-    vals.map((v, i) => ({ rowId: `fv-${i}`, fairValue: v }))
+  /** D5-4 行 [票面金额, 公允价值]；OCI 变动 = Σ(票面 − 公允价值)，只计 D5-4 测算了的项目（2026-12-16 口径） */
+  const fvRows = (...pairs: Array<[number, number]>) =>
+    pairs.map(([face, fair], i) => ({ rowId: `fv-${i}`, faceValue: face, fairValue: fair }))
   /** D5-2 明细：给审定表模型一个非零小计（未审 + 调整分列 SUMIF），让 ociChange 有意义。 */
   const detailRows = [
     { rowId: 'd1', category: '应收票据', endUnadjusted: 1000, priorUnadjusted: 400 },
@@ -93,39 +94,39 @@ describe('Property 9 ①：D5-4-rows 回写 ⇒ useD5CrossSheet 三层下游全�
   ]
 
   it('两轮回写都跟上（防「首读正确、之后不再跟随」的一次性快照）', async () => {
-    const store = makeStore({ 'D5-2-rows': detailRows, 'D5-4-rows': fvRows(600, 300) })
+    const store = makeStore({ 'D5-2-rows': detailRows, 'D5-4-rows': fvRows([1000, 950], [500, 480]) })
     const scope = effectScope()
     try {
       const cs = scope.run(() => useD5CrossSheet({ allResponses: store as any }))!
-      // 基线：公允价值合计 900；小计 1500 ⇒ ociChange.current = 1500 − 900 = 600
-      expect(cs.ociChange.value.current).toBe(600)
-      expect(cs.adjudicationForDisclosure.value.ociChange.current).toBe(600)
+      // 基线：ociChange.current = (1000 − 950) + (500 − 480) = 70
+      expect(cs.ociChange.value.current).toBe(70)
+      expect(cs.adjudicationForDisclosure.value.ociChange.current).toBe(70)
 
-      // 第一轮回写：公允价值合计 → 1100
-      writeback(store, 'D5-4-rows', fvRows(800, 300))
+      // 第一轮回写：第一行公允价值 950 → 900
+      writeback(store, 'D5-4-rows', fvRows([1000, 900], [500, 480]))
       await nextTick()
-      expect(cs.ociChange.value.current, 'ociChange 未跟随第一轮回写').toBe(1500 - 1100)
+      expect(cs.ociChange.value.current, 'ociChange 未跟随第一轮回写').toBe(100 + 20)
       expect(
         cs.adjudicationForDisclosure.value.ociChange.current,
         '第三层 adjudicationForDisclosure 未跟随',
-      ).toBe(1500 - 1100)
+      ).toBe(100 + 20)
 
-      // 第二轮回写：行数也变（删一行）⇒ 合计 200
-      writeback(store, 'D5-4-rows', fvRows(200))
+      // 第二轮回写：行数也变（删一行）⇒ 只剩第一行
+      writeback(store, 'D5-4-rows', fvRows([1000, 800]))
       await nextTick()
-      expect(cs.ociChange.value.current, 'ociChange 未跟随第二轮回写').toBe(1500 - 200)
-      expect(cs.adjudicationForDisclosure.value.ociChange.current).toBe(1500 - 200)
+      expect(cs.ociChange.value.current, 'ociChange 未跟随第二轮回写').toBe(200)
+      expect(cs.adjudicationForDisclosure.value.ociChange.current).toBe(200)
     } finally {
       scope.stop()
     }
   })
 
   it('键被清空（回写成空数组）⇒ 合计归零而不是保留旧值', async () => {
-    const store = makeStore({ 'D5-2-rows': detailRows, 'D5-4-rows': fvRows(600, 300) })
+    const store = makeStore({ 'D5-2-rows': detailRows, 'D5-4-rows': fvRows([1000, 950], [500, 480]) })
     const scope = effectScope()
     try {
       const cs = scope.run(() => useD5CrossSheet({ allResponses: store as any }))!
-      expect(cs.ociChange.value.current).toBe(600)
+      expect(cs.ociChange.value.current).toBe(70)
       writeback(store, 'D5-4-rows', [])
       await nextTick()
       expect(cs.fairValueTotal.value.current, '清空后仍用旧值 ⇒ 下游缓存了快照').toBe(0)

@@ -324,6 +324,16 @@ export function useD4ContractInspection(options: UseD4ContractInspectionOptions)
     return total
   })
 
+  /**
+   * @formula 已检查金额 ÷ 收入合计 × 100%
+   * @name 覆盖率
+   * @category 计算
+   * @sheet D4-12
+   * @id d4-12.coverage-rate
+   * @order 10
+   * @source 已检查合同金额合计除以营业收入审定合计（D4-2 主营 + D4-3 其他），收入为 0 时记 0、最高 100%，低于 60% 提示覆盖率不足（coverageRate、totalContractAmount、totalRevenueAudited）
+   * @owner useD4ContractInspection
+   */
   const coverageRate = computed(() => {
     const totalRevenue = totalRevenueAudited.value
     if (totalRevenue <= 0) return 0

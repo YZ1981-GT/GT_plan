@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d7-1.audited",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额，读审定表模型时现算（readD7AdjudicationModel）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD7AdjudicationModel",
+      "owner": "useD7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d7AdjudicationModel.ts"
+    },
+    {
+      "id": "d7-1.subtotal",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 20,
+      "name": "小计",
+      "formula": "Σ 明细行",
+      "category": "计算",
+      "source": "各区块小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-1.contract-liability-total",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 30,
+      "name": "合同负债合计",
+      "formula": "小计 − 计入其他非流动负债的合同负债",
+      "category": "计算",
+      "source": "按性质区块小计扣减计入其他非流动负债的部分（readD7AdjudicationModel、minusTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD7AdjudicationModel",
+      "owner": "useD7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d7AdjudicationModel.ts"
+    },
+    {
+      "id": "d7-1.change-amount",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 40,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-1.change-rate",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 50,
+      "name": "变动率",
+      "formula": "期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定",
+      "category": "计算",
+      "source": "模板 D7-1 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fromTotals",
+      "owner": "useD7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Adjudication.ts"
+    },
+    {
+      "id": "d7-1.aggregate-by-nature",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 60,
+      "name": "按性质从 D7-2 聚合",
+      "formula": "按款项性质 SUM(D7-2 期末审定/期初审定)",
+      "category": "取数",
+      "source": "按性质分类区块取数（aggregateByNature / natureAggregation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateByNature",
+      "owner": "useD7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-1.aggregate-aging-by-keys",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 70,
+      "name": "按账龄从 D7-2 聚合",
+      "formula": "按项目账龄段 SUM(D7-2 审定账龄)",
+      "category": "取数",
+      "source": "按账龄分类区块取数，账龄段按项目配置（aggregateAgingByKeys）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateAgingByKeys",
+      "owner": "useD7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-1.adjustment-from-detail",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 80,
+      "name": "调整取自 D7-2 明细",
+      "formula": "各性质 / 账龄区块的 AJE / RJE = 同组 D7-2 明细行 AJE / RJE 之和",
+      "category": "取数",
+      "source": "审定表各区块调整随 D7-2 明细聚合；已审批 2205 调整由后端统一刷新带入 D7-2 明细（readD7AdjudicationModel、d7_adjustment_bringin）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD7AdjudicationModel",
+      "owner": "useD7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d7AdjudicationModel.ts"
+    },
+    {
+      "id": "d7-1.trial-balance-diff",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对",
+      "formula": "按账龄合计 − 试算平衡表数(2205)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 合同负债(2205)核对（trialBalanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useD7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Adjudication.ts"
+    },
+    {
+      "id": "d7-1.cross-validation",
+      "sheets": [
+        "D7-1"
+      ],
+      "order": 100,
+      "name": "性质合计 ↔ 账龄合计交叉验证",
+      "formula": "按性质合计 − 按账龄合计",
+      "category": "logic_check",
+      "source": "同一总额两视图应相等（容差 0.01）（crossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useD7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7CrossSheet.ts"
+    },
+    {
+      "id": "d7-2.credit-end-balance",
+      "sheets": [
+        "D7-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生 − 借方发生",
+      "category": "计算",
+      "source": "贷方科目期末余额（calcCreditEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditEndBalance",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-2.end-unadjusted",
+      "sheets": [
+        "D7-2"
+      ],
+      "order": 15,
+      "name": "期末未审数",
+      "formula": "期末余额 + 被审计单位重分类",
+      "category": "计算",
+      "source": "明细行期末未审，保存时逐行重算（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useD7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Detail.ts"
+    },
+    {
+      "id": "d7-2.audited-amount",
+      "sheets": [
+        "D7-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "明细审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-2.tb-check",
+      "sheets": [
+        "D7-2"
+      ],
+      "order": 30,
+      "name": "明细合计与试算平衡表核对",
+      "formula": "明细合计期初 / 期末审定 − 试算平衡表数(2205)",
+      "category": "logic_check",
+      "source": "明细表核对行，差额不为 0 提示（verificationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "verificationRow",
+      "owner": "useD7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Detail.ts"
+    },
+    {
+      "id": "d7-3.balanced",
+      "sheets": [
+        "D7-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡，只汇总、不回写 D7-1（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useD7Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Adjustment.ts"
+    },
+    {
+      "id": "d7-4.top10",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 10,
+      "name": "Top10 债务人排序",
+      "formula": "按期末审定金额降序取前 10",
+      "category": "计算",
+      "source": "按期末审定排序取前 10 名（topNByField）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "topNByField",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-4.change-rate",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 20,
+      "name": "变动率",
+      "formula": "期初=0 且 期末=0 → 空；期初=0 → 'N/A'；其他 → (期末 − 期初) ÷ 期初",
+      "category": "计算",
+      "source": "分析表逐行变动率（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useD7Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-4.debit-split-diff",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 30,
+      "name": "借方发生额分拆核对",
+      "formula": "试算表借方发生额 − Σ 借方分拆行金额",
+      "category": "logic_check",
+      "source": "借方发生额分拆合计与试算表核对，差额不为 0 提示（debitDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitDiff",
+      "owner": "useD7Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Analysis.ts"
+    },
+    {
+      "id": "d7-4.credit-split-diff",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 40,
+      "name": "贷方发生额分拆核对",
+      "formula": "试算表贷方发生额 − Σ 贷方分拆行金额",
+      "category": "logic_check",
+      "source": "贷方发生额分拆合计与试算表核对，差额不为 0 提示（creditDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditDiff",
+      "owner": "useD7Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Analysis.ts"
+    },
+    {
+      "id": "d7-4.top10-concentration",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 50,
+      "name": "前 10 名集中度",
+      "formula": "前 10 名期末审定合计 ÷ 明细期末审定合计",
+      "category": "计算",
+      "source": "前 10 名债权人集中度（top10Concentration）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "top10Concentration",
+      "owner": "useD7Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Analysis.ts"
+    },
+    {
+      "id": "d7-4.high-concentration",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 60,
+      "name": "高集中度提示",
+      "formula": "前 10 名集中度 > 50%",
+      "category": "logic_check",
+      "source": "集中度超过 50% 时提示（isHighConcentration）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isHighConcentration",
+      "owner": "useD7Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7Analysis.ts"
+    },
+    {
+      "id": "d7-4.d4-revenue-reconcile",
+      "sheets": [
+        "D7-4"
+      ],
+      "order": 70,
+      "name": "合同负债减少与营业收入勾稽",
+      "formula": "D7 本期借方发生额合计 − D4 收入审定数",
+      "category": "logic_check",
+      "source": "合同负债本期减少与营业收入审定数勾稽（reconcileResult）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileResult",
+      "owner": "useD7D4Reconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7D4Reconcile.ts"
+    },
+    {
+      "id": "d7-5.subtotal",
+      "sheets": [
+        "D7-5"
+      ],
+      "order": 10,
+      "name": "期末余额合计",
+      "formula": "Σ D7-5 各行期末余额",
+      "category": "计算",
+      "source": "长期挂账期末余额合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useD7LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-5.sum-over-one-year",
+      "sheets": [
+        "D7-5"
+      ],
+      "order": 20,
+      "name": "从 D7-2 筛选超1年",
+      "formula": "D7-2 期末审定账龄中 dayFrom≥366 的段之和 > 0 的行",
+      "category": "取数",
+      "source": "按项目账龄配置动态判定超1年段（sumOverOneYear / importFromD72）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumOverOneYear",
+      "owner": "useD7LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7LongTerm.ts"
+    },
+    {
+      "id": "d7-5.d72-long-term-total",
+      "sheets": [
+        "D7-5"
+      ],
+      "order": 30,
+      "name": "D7-5 ↔ D7-2 超1年勾稽",
+      "formula": "D7-5 期末余额合计 − D7-2 账龄>1年合计",
+      "category": "logic_check",
+      "source": "长期挂账与明细超1年段交叉验证（d72LongTermTotal / longTermCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "d72LongTermTotal",
+      "owner": "useD7LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7LongTerm.ts"
+    },
+    {
+      "id": "d7-5.disposal-summary",
+      "sheets": [
+        "D7-5"
+      ],
+      "order": 40,
+      "name": "处置结论统计",
+      "formula": "按处置结论分组计数（应确认收入/应退回/正常挂账等）",
+      "category": "计算",
+      "source": "处置结论汇总与下游底稿联动提示（disposalSummary / disposalHints）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disposalSummary",
+      "owner": "useD7LongTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7LongTerm.ts"
+    },
+    {
+      "id": "d7-6.credit-end-balance",
+      "sheets": [
+        "D7-6"
+      ],
+      "order": 10,
+      "name": "关联方期末余额",
+      "formula": "期初 + 贷方发生 − 借方发生",
+      "category": "计算",
+      "source": "贷方科目关联方期末余额（calcCreditEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditEndBalance",
+      "owner": "useD7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7FormulaEngine.ts"
+    },
+    {
+      "id": "d7-7.voucher-post-transfer-total",
+      "sheets": [
+        "D7-7"
+      ],
+      "order": 10,
+      "name": "期后结转贷方合计",
+      "formula": "Σ D7-7 期后结转贷方金额",
+      "category": "取数",
+      "source": "期后结转合计，供 D7-2 期后结转勾稽（postTransferDebitTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "postTransferDebitTotal",
+      "owner": "useD7VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7VoucherCheck.ts"
+    },
+    {
+      "id": "d7-7.abnormal-rate",
+      "sheets": [
+        "D7-7"
+      ],
+      "order": 20,
+      "name": "凭证检查异常率",
+      "formula": "异常笔数 ÷ 已检查笔数",
+      "category": "计算",
+      "source": "凭证检查异常率，没有检查记录时为 0（abnormalRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalRate",
+      "owner": "useD7VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7VoucherCheck.ts"
+    },
+    {
+      "id": "note.adjudication-for-disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 D7-1 审定表（按性质各行 + 合同负债合计）",
+      "category": "取数",
+      "source": "附注取审定数（adjudicationForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationForDisclosure",
+      "owner": "useD7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD7CrossSheet.ts"
+    }
+  ]
+}

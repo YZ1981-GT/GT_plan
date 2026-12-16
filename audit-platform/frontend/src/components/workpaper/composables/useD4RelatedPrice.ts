@@ -124,6 +124,15 @@ export function useD4RelatedPrice(options: UseD4BaseOptions) {
     return calcSubtotal(rows.value.map(r => parseNum(r.salesAmount)))
   })
 
+  /**
+   * @formula 关联方销售合计 ÷ 营业收入审定数 × 100%
+   * @name 关联方销售占营业收入比例
+   * @category 计算
+   * @sheet D4-21
+   * @id d4-21.related-proportion
+   * @order 20
+   * @source 关联方各行销售额合计除以营业收入审定数，审定数取不到时为 0（proportionToRevenue、relatedSalesTotal）
+   */
   const proportionToRevenue = computed<number>(() => {
     // 🔴 Req 3.3：不得读旧键 `D4-1-adj-tb-6001`。营业收入审定数改由 Wave4 的
     // wp_formula/four_table（D4-1 canonical snapshot，6001）下发到 allResponses 的

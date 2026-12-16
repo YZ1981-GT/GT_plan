@@ -136,6 +136,16 @@ function update(field: keyof InterviewData, value: any) { if (props.isReadonly) 
 onBeforeUnmount(() => { if (debounceTimer) { clearTimeout(debounceTimer); d4Save.flush().catch(() => undefined) } })
 
 // ─── 访谈红旗发现（仅显式'是'/关联关系标记；q5 其他事项非空作留痕候选，人工认定后才推）───
+/**
+ * @formula 关联关系/资金往来/退换货异常 → findings 记录（不自动判错报）
+ * @name 红旗发现留痕
+ * @category logic_check
+ * @sheet D4-31
+ * @id d4-31.risk-findings
+ * @order 10
+ * @source 访谈记录里业务关系含供应商或关联方、存在其他资金往来、关联方在客户持股任职或有交易、填了其他重要事项时生成红旗记录，人工认定后才推 A13（riskFindings、useD4InspectionWriteback）
+ * @owner D4TabInterviewDetail
+ */
 const riskFindings = computed<D4IpoFinding[]>(() => {
   const d = formData.value
   const out: D4IpoFinding[] = []

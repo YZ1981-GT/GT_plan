@@ -22,229 +22,229 @@
     {
       "name": "random_0",
       "responses": {
-        "D3-det-rows": "[{\"rowId\":\"r-i4I2na\",\"customerName\":\"客户甲\",\"nature\":\"合同不成立时已收取的对价\",\"priorUnadjusted\":800639.41,\"priorAdjustment\":304191.54,\"priorReclass\":-224360.49,\"priorAudited\":142669.34,\"credit\":728620.07,\"debit\":-256624.37,\"entityReclass\":752653.6,\"endUnadjusted\":539037.03,\"endAje\":904291.05,\"endRje\":-561682.92,\"endAudited\":-839385.98,\"agingPrior\":{\"within1\":62845.96,\"y1to2\":850547.91,\"y2to3\":471787.56,\"over3\":-614520.81},\"agingAudited\":{\"within1\":-338795.9,\"y1to2\":420242.26,\"y2to3\":968924.45,\"over3\":-795664.24}}]"
+        "D3-det-rows": "[{\"rowId\":\"r-is\",\"customerName\":\"客户乙\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":-578309.54,\"priorAdjustment\":-736649.95,\"priorReclass\":642374.87,\"priorAudited\":169617.89,\"credit\":-378301.1,\"debit\":790197.79,\"entityReclass\":-769701.6,\"endUnadjusted\":-468353.41,\"endAje\":-869020.3,\"endRje\":544348.46,\"endAudited\":625689.42,\"agingPrior\":{\"within1\":-235419.81,\"y1to2\":-973327.12,\"y2to3\":804547.86,\"over3\":725032.4},\"agingAudited\":{\"within1\":471709.22,\"y1to2\":190289.59,\"y2to3\":97256.35,\"over3\":-778388.2}},{\"rowId\":\"r-Uz\",\"customerName\":\"\",\"nature\":\"其他\",\"priorUnadjusted\":-882957.68,\"priorAdjustment\":507472.81,\"priorReclass\":593679.65,\"priorAudited\":371265.6,\"credit\":17112.43,\"debit\":279578.87,\"entityReclass\":-139591.52,\"endUnadjusted\":481657.81,\"endAje\":790169.75,\"endRje\":212653.27,\"endAudited\":-580139.93,\"agingPrior\":{\"within1\":-803148.06,\"y1to2\":474601.95,\"y2to3\":768108.48,\"over3\":-173932.78},\"agingAudited\":{\"within1\":-825326.99,\"y1to2\":-846921.47,\"y2to3\":-384836.55,\"over3\":-956119.5}}]"
       },
       "expected": [
         {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
-          "value": 420242.26,
+          "value": -656631.88,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:current-unadj",
           "meta": null,
-          "value": 420242.26,
+          "value": -656631.88,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:prior-aud",
           "meta": null,
-          "value": 850547.91,
+          "value": -498725.17,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:prior-unadj",
           "meta": null,
-          "value": 850547.91,
+          "value": -498725.17,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
-          "value": 968924.45,
+          "value": -287580.19999999995,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:current-unadj",
           "meta": null,
-          "value": 968924.45,
+          "value": -287580.19999999995,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-aud",
           "meta": null,
-          "value": 471787.56,
+          "value": 1572656.3399999999,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
           "meta": null,
-          "value": 471787.56,
+          "value": 1572656.3399999999,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:current-aud",
           "meta": null,
-          "value": -795664.24,
+          "value": -1734507.7,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:current-unadj",
           "meta": null,
-          "value": -795664.24,
+          "value": -1734507.7,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:prior-aud",
           "meta": null,
-          "value": -614520.81,
+          "value": 551099.62,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:prior-unadj",
           "meta": null,
-          "value": -614520.81,
+          "value": 551099.62,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:current-aud",
           "meta": null,
-          "value": 254706.57000000007,
+          "value": -3032337.55,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:current-aud",
           "meta": "d3-1.total",
-          "value": 254706.57000000007,
+          "value": -3032337.55,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:prior-aud",
           "meta": null,
-          "value": 770660.6199999999,
+          "value": 586462.9199999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:prior-aud",
           "meta": "d3-1.total",
-          "value": 770660.6199999999,
+          "value": 586462.9199999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
-          "value": -338795.9,
+          "value": -353617.77,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:current-unadj",
           "meta": null,
-          "value": -338795.9,
+          "value": -353617.77,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:prior-aud",
           "meta": null,
-          "value": 62845.96,
+          "value": -1038567.8700000001,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:prior-unadj",
           "meta": null,
-          "value": 62845.96,
+          "value": -1038567.8700000001,
           "digits": 2
         },
         {
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
-          "value": 626938.59,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-aje",
-          "meta": null,
-          "value": 904291.05,
+          "value": 3723793.13,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-aud",
           "meta": null,
-          "value": 881645.16,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-aud",
           "meta": "d3-1.audited",
-          "value": 881645.16,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-rje",
-          "meta": null,
-          "value": -561682.92,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-unadj",
           "meta": null,
-          "value": 539037.03,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-aje",
-          "meta": null,
-          "value": 304191.54,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-aud",
           "meta": null,
-          "value": 880470.46,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-aud",
           "meta": "d3-1.audited",
-          "value": 880470.46,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-rje",
-          "meta": null,
-          "value": -224360.49,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-unadj",
           "meta": null,
-          "value": 800639.41,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-aje",
+          "meta": null,
+          "value": -869020.3,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:current-aud",
           "meta": null,
-          "value": 0,
+          "value": -793025.25,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:current-aud",
           "meta": "d3-1.audited",
-          "value": 0,
+          "value": -793025.25,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-rje",
+          "meta": null,
+          "value": 544348.46,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:current-unadj",
           "meta": null,
-          "value": 0,
+          "value": -468353.41,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-aje",
+          "meta": null,
+          "value": -736649.95,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
           "meta": null,
-          "value": 0,
+          "value": -672584.62,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
           "meta": "d3-1.audited",
-          "value": 0,
+          "value": -672584.62,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-rje",
+          "meta": null,
+          "value": 642374.87,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:prior-unadj",
           "meta": null,
-          "value": 0,
+          "value": -578309.54,
           "digits": 2
         },
         {
@@ -284,159 +284,183 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-other:current-aje",
+          "meta": null,
+          "value": 790169.75,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-other:current-aud",
           "meta": null,
-          "value": 0,
+          "value": 1484480.83,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-other:current-aud",
           "meta": "d3-1.audited",
-          "value": 0,
+          "value": 1484480.83,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-rje",
+          "meta": null,
+          "value": 212653.27,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-other:current-unadj",
           "meta": null,
-          "value": 0,
+          "value": 481657.81,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-aje",
+          "meta": null,
+          "value": 507472.81,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-other:prior-aud",
           "meta": null,
-          "value": 0,
+          "value": 218194.77999999997,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-other:prior-aud",
           "meta": "d3-1.audited",
-          "value": 0,
+          "value": 218194.77999999997,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-rje",
+          "meta": null,
+          "value": 593679.65,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-other:prior-unadj",
           "meta": null,
-          "value": 0,
+          "value": -882957.68,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:current-aud",
           "meta": null,
-          "value": 881645.16,
+          "value": 691455.58,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:current-aud",
           "meta": "d3-1.total",
-          "value": 881645.16,
+          "value": 691455.58,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:prior-aud",
           "meta": null,
-          "value": 880470.46,
+          "value": -454389.8400000001,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:prior-aud",
           "meta": "d3-1.total",
-          "value": 880470.46,
+          "value": -454389.8400000001,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-over3:agingAudited",
           "meta": null,
-          "value": -795664.24,
+          "value": -1734507.7,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-over3:agingPrior",
           "meta": null,
-          "value": -614520.81,
+          "value": 551099.62,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-within1:agingAudited",
           "meta": null,
-          "value": -338795.9,
+          "value": -353617.77,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-within1:agingPrior",
           "meta": null,
-          "value": 62845.96,
+          "value": -1038567.8700000001,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y1to2:agingAudited",
           "meta": null,
-          "value": 420242.26,
+          "value": -656631.88,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y1to2:agingPrior",
           "meta": null,
-          "value": 850547.91,
+          "value": -498725.17,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y2to3:agingAudited",
           "meta": null,
-          "value": 968924.45,
+          "value": -287580.19999999995,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y2to3:agingPrior",
           "meta": null,
-          "value": 471787.56,
+          "value": 1572656.3399999999,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:E",
           "meta": null,
-          "value": 800639.41,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:F",
-          "meta": null,
-          "value": 304191.54,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:G",
-          "meta": null,
-          "value": -224360.49,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:Q",
           "meta": null,
-          "value": 539037.03,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:R",
-          "meta": null,
-          "value": 904291.05,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:S",
-          "meta": null,
-          "value": -561682.92,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-fixed-asset-sales:E",
           "meta": null,
-          "value": 0,
+          "value": -578309.54,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:F",
+          "meta": null,
+          "value": -736649.95,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:G",
+          "meta": null,
+          "value": 642374.87,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-fixed-asset-sales:Q",
           "meta": null,
-          "value": 0,
+          "value": -468353.41,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:R",
+          "meta": null,
+          "value": -869020.3,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:S",
+          "meta": null,
+          "value": 544348.46,
           "digits": 2
         },
         {
@@ -454,67 +478,91 @@
         {
           "key": "D3-det-rows:nature-other:E",
           "meta": null,
-          "value": 0,
+          "value": -882957.68,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:F",
+          "meta": null,
+          "value": 507472.81,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:G",
+          "meta": null,
+          "value": 593679.65,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-other:Q",
           "meta": null,
-          "value": 0,
+          "value": 481657.81,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:R",
+          "meta": null,
+          "value": 790169.75,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:S",
+          "meta": null,
+          "value": 212653.27,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:E",
           "meta": null,
-          "value": 800639.41,
+          "value": -1461267.2200000002,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:H",
           "meta": "d3-2.prior-audited",
-          "value": 880470.46,
+          "value": -454389.84,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:H",
           "meta": "d3-2.recalc-row",
-          "value": 880470.46,
+          "value": -454389.84,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:O",
           "meta": "d3-2.end-balance",
-          "value": 1785883.85,
+          "value": -2892232.5500000003,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:O",
           "meta": "d3-2.recalc-row",
-          "value": 1785883.85,
+          "value": -2892232.5500000003,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:Q",
           "meta": "d3-2.end-unadjusted",
-          "value": 2538537.45,
+          "value": -3801525.6700000004,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:Q",
           "meta": "d3-2.recalc-row",
-          "value": 2538537.45,
+          "value": -3801525.6700000004,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:T",
           "meta": "d3-2.end-audited",
-          "value": 2881145.58,
+          "value": -3123374.49,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:T",
           "meta": "d3-2.recalc-row",
-          "value": 2881145.58,
+          "value": -3123374.49,
           "digits": 2
         }
       ]
@@ -522,693 +570,169 @@
     {
       "name": "random_1",
       "responses": {
-        "D3-det-rows": "[{\"rowId\":\"r-Zq67f\",\"customerName\":\"客户甲\",\"nature\":\"合同不成立时已收取的对价\",\"priorUnadjusted\":143176.67,\"priorAdjustment\":0.09,\"priorReclass\":-0.14,\"priorAudited\":0.11,\"credit\":999999.9,\"debit\":0.14,\"entityReclass\":-209178.46,\"endUnadjusted\":-693189.86,\"endAje\":71455.17,\"endRje\":-878211.6,\"endAudited\":999999.93,\"agingPrior\":{\"within1\":-499058.27,\"y1to2\":-0.17,\"y2to3\":0.08,\"over3\":-400382.36},\"agingAudited\":{\"within1\":-999999.76,\"y1to2\":551734.46,\"y2to3\":0.17,\"over3\":999999.93}}]"
+        "D3-det-rows": "[{\"rowId\":\"r-hRwzsE48\",\"customerName\":\"\",\"nature\":\"其他\",\"priorUnadjusted\":-402364.79,\"priorAdjustment\":-121079.76,\"priorReclass\":527651.2,\"priorAudited\":-598629.46,\"credit\":709646.31,\"debit\":866376.78,\"entityReclass\":378984.29,\"endUnadjusted\":815367.12,\"endAje\":-868638.17,\"endRje\":-318160.62,\"endAudited\":53753.6,\"agingPrior\":{\"within1\":-657595.37,\"y1to2\":-556981.19,\"y2to3\":-408700.68,\"over3\":458079.2},\"agingAudited\":{\"within1\":799702.72,\"y1to2\":624205.76,\"y2to3\":-175095.54,\"over3\":-225249.7}},{\"rowId\":\"r-d7k9LzD\",\"customerName\":\"\",\"nature\":\"预收销售土地使用权款\",\"priorUnadjusted\":301694.86,\"priorAdjustment\":-890012.59,\"priorReclass\":-746327.28,\"priorAudited\":-545587.25,\"credit\":104587.31,\"debit\":447548.5,\"entityReclass\":388318.67,\"endUnadjusted\":795385.32,\"endAje\":-675748.84,\"endRje\":252144.3,\"endAudited\":707503.13,\"agingPrior\":{\"within1\":663269.45,\"y1to2\":-604967.06,\"y2to3\":96620.55,\"over3\":746784.62},\"agingAudited\":{\"within1\":863259,\"y1to2\":768524.24,\"y2to3\":755753.47,\"over3\":-301574.89}},{\"rowId\":\"r-FWy\",\"customerName\":\"客户甲\",\"nature\":\"类外性质\",\"priorUnadjusted\":-217644.74,\"priorAdjustment\":-367591.69,\"priorReclass\":-43561.19,\"priorAudited\":505951.44,\"credit\":-80442.38,\"debit\":-789930.72,\"entityReclass\":600222.32,\"endUnadjusted\":-875569.34,\"endAje\":34527.83,\"endRje\":-134261.65,\"endAudited\":474719.28,\"agingPrior\":{\"within1\":-94775.55,\"y1to2\":-682476.94,\"y2to3\":-347871.99,\"over3\":663104.45},\"agingAudited\":{\"within1\":-395587.54,\"y1to2\":-278319.49,\"y2to3\":687338.95,\"over3\":218478.51}}]"
       },
       "expected": [
         {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
-          "value": 551734.46,
+          "value": 1114410.51,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:current-unadj",
           "meta": null,
-          "value": 551734.46,
+          "value": 1114410.51,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:prior-aud",
           "meta": null,
-          "value": -0.17,
+          "value": -1844425.19,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-1-to-2-years:prior-unadj",
           "meta": null,
-          "value": -0.17,
+          "value": -1844425.19,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
-          "value": 0.17,
+          "value": 1267996.88,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:current-unadj",
           "meta": null,
-          "value": 0.17,
+          "value": 1267996.88,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-aud",
           "meta": null,
-          "value": 0.08,
+          "value": -659952.12,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
           "meta": null,
-          "value": 0.08,
+          "value": -659952.12,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:current-aud",
           "meta": null,
-          "value": 999999.93,
+          "value": -308346.0800000001,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:current-unadj",
           "meta": null,
-          "value": 999999.93,
+          "value": -308346.0800000001,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:prior-aud",
           "meta": null,
-          "value": -400382.36,
+          "value": 1867968.27,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-over-3-years:prior-unadj",
           "meta": null,
-          "value": -400382.36,
+          "value": 1867968.27,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:current-aud",
           "meta": null,
-          "value": 551734.8,
+          "value": 3341435.4899999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:current-aud",
           "meta": "d3-1.total",
-          "value": 551734.8,
+          "value": 3341435.4899999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:prior-aud",
           "meta": null,
-          "value": -899440.72,
+          "value": -725510.5099999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-total:prior-aud",
           "meta": "d3-1.total",
-          "value": -899440.72,
+          "value": -725510.5099999998,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
-          "value": -999999.76,
+          "value": 1267374.18,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:current-unadj",
           "meta": null,
-          "value": -999999.76,
+          "value": 1267374.18,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:prior-aud",
           "meta": null,
-          "value": -499058.27,
+          "value": -89101.47000000004,
           "digits": 2
         },
         {
           "key": "D3-adj:aging-within-1-year:prior-unadj",
           "meta": null,
-          "value": -499058.27,
+          "value": -89101.47000000004,
           "digits": 2
         },
         {
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
-          "value": -2051681.09,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-aje",
-          "meta": null,
-          "value": 71455.17,
+          "value": -3341086.38,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-aud",
           "meta": null,
-          "value": -1499946.29,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-aud",
           "meta": "d3-1.audited",
-          "value": -1499946.29,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-rje",
-          "meta": null,
-          "value": -878211.6,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-unadj",
           "meta": null,
-          "value": -693189.86,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-aje",
-          "meta": null,
-          "value": 0.09,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-aud",
           "meta": null,
-          "value": 143176.62,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-aud",
           "meta": "d3-1.audited",
-          "value": 143176.62,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-rje",
-          "meta": null,
-          "value": -0.14,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-unadj",
           "meta": null,
-          "value": 143176.67,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:current-aud",
-          "meta": null,
           "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:current-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:current-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-fixed-asset-sales:prior-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:current-aud",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:current-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:current-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:prior-aud",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:prior-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-land-use-right:prior-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:current-aud",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:current-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:current-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:prior-aud",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:prior-aud",
-          "meta": "d3-1.audited",
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-other:prior-unadj",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-total:current-aud",
-          "meta": null,
-          "value": -1499946.29,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-total:current-aud",
-          "meta": "d3-1.total",
-          "value": -1499946.29,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-total:prior-aud",
-          "meta": null,
-          "value": 143176.62,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-total:prior-aud",
-          "meta": "d3-1.total",
-          "value": 143176.62,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-over3:agingAudited",
-          "meta": null,
-          "value": 999999.93,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-over3:agingPrior",
-          "meta": null,
-          "value": -400382.36,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-within1:agingAudited",
-          "meta": null,
-          "value": -999999.76,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-within1:agingPrior",
-          "meta": null,
-          "value": -499058.27,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-y1to2:agingAudited",
-          "meta": null,
-          "value": 551734.46,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-y1to2:agingPrior",
-          "meta": null,
-          "value": -0.17,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-y2to3:agingAudited",
-          "meta": null,
-          "value": 0.17,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:aging-y2to3:agingPrior",
-          "meta": null,
-          "value": 0.08,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:E",
-          "meta": null,
-          "value": 143176.67,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:F",
-          "meta": null,
-          "value": 0.09,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:G",
-          "meta": null,
-          "value": -0.14,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:Q",
-          "meta": null,
-          "value": -693189.86,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:R",
-          "meta": null,
-          "value": 71455.17,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-contract-invalid:S",
-          "meta": null,
-          "value": -878211.6,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-fixed-asset-sales:E",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-fixed-asset-sales:Q",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:E",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:Q",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-other:E",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-other:Q",
-          "meta": null,
-          "value": 0,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:E",
-          "meta": null,
-          "value": 143176.67,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:H",
-          "meta": "d3-2.prior-audited",
-          "value": 143176.62,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:H",
-          "meta": "d3-2.recalc-row",
-          "value": 143176.62,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:O",
-          "meta": "d3-2.end-balance",
-          "value": 1143176.4300000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:O",
-          "meta": "d3-2.recalc-row",
-          "value": 1143176.4300000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:Q",
-          "meta": "d3-2.end-unadjusted",
-          "value": 933997.9700000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:Q",
-          "meta": "d3-2.recalc-row",
-          "value": 933997.9700000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:T",
-          "meta": "d3-2.end-audited",
-          "value": 127241.54000000027,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:total:T",
-          "meta": "d3-2.recalc-row",
-          "value": 127241.54000000027,
-          "digits": 2
-        }
-      ]
-    },
-    {
-      "name": "random_2",
-      "responses": {
-        "D3-det-rows": "[{\"rowId\":\"r-x5Ja6\",\"customerName\":\"客户甲\",\"nature\":\"合同不成立时已收取的对价\",\"priorUnadjusted\":-442395.9,\"priorAdjustment\":143310.98,\"priorReclass\":469353,\"priorAudited\":-451222.53,\"credit\":-963109.05,\"debit\":339553.2,\"entityReclass\":689322.69,\"endUnadjusted\":978263.59,\"endAje\":-352462.78,\"endRje\":912205.81,\"endAudited\":440076.98,\"agingPrior\":{\"within1\":295049.48,\"y1to2\":743976.54,\"y2to3\":671697.23,\"over3\":113393.03},\"agingAudited\":{\"within1\":851211.54,\"y1to2\":-754691.48,\"y2to3\":-596307.59,\"over3\":-474663.29}},{\"rowId\":\"r-43QJ\",\"customerName\":\"客户乙\",\"nature\":\"合同不成立时已收取的对价\",\"priorUnadjusted\":915191.78,\"priorAdjustment\":473221.51,\"priorReclass\":-20997.48,\"priorAudited\":698288.07,\"credit\":325977.26,\"debit\":44555.63,\"entityReclass\":262747.1,\"endUnadjusted\":423403.71,\"endAje\":-257557.99,\"endRje\":180670.68,\"endAudited\":934384.64,\"agingPrior\":{\"within1\":138128.79,\"y1to2\":-233233.18,\"y2to3\":-613065.96,\"over3\":-527164.3},\"agingAudited\":{\"within1\":-529634.37,\"y1to2\":444191.55,\"y2to3\":13769.81,\"over3\":167924.4}},{\"rowId\":\"r-r\",\"customerName\":\"客户乙\",\"nature\":\"预收销售土地使用权款\",\"priorUnadjusted\":-162769.87,\"priorAdjustment\":752165.54,\"priorReclass\":-718933.48,\"priorAudited\":-533748.58,\"credit\":-698866.5,\"debit\":-285681.45,\"entityReclass\":658455.91,\"endUnadjusted\":-241108.44,\"endAje\":440617.04,\"endRje\":-264770.69,\"endAudited\":-602208.87,\"agingPrior\":{\"within1\":709104.51,\"y1to2\":222290.2,\"y2to3\":-14865.77,\"over3\":924420.62},\"agingAudited\":{\"within1\":391356.3,\"y1to2\":-782985.85,\"y2to3\":-196250.72,\"over3\":24588.81}},{\"rowId\":\"r-jmfVr\",\"customerName\":\"客户丙\",\"nature\":\"预收销售土地使用权款\",\"priorUnadjusted\":332056.72,\"priorAdjustment\":-103496.54,\"priorReclass\":817145.07,\"priorAudited\":847499.24,\"credit\":251465.8,\"debit\":-598382.9,\"entityReclass\":219945.6,\"endUnadjusted\":990635.52,\"endAje\":-983367.94,\"endRje\":-19435.21,\"endAudited\":-780421.65,\"agingPrior\":{\"within1\":-357655.08,\"y1to2\":73363.76,\"y2to3\":-350213.48,\"over3\":-885576.61},\"agingAudited\":{\"within1\":-883886.87,\"y1to2\":-550938.64,\"y2to3\":-604475.26,\"over3\":-81899.18}}]"
-      },
-      "expected": [
-        {
-          "key": "D3-adj:aging-1-to-2-years:current-aud",
-          "meta": null,
-          "value": -1644424.42,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-1-to-2-years:current-unadj",
-          "meta": null,
-          "value": -1644424.42,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-1-to-2-years:prior-aud",
-          "meta": null,
-          "value": 806397.3200000001,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-1-to-2-years:prior-unadj",
-          "meta": null,
-          "value": 806397.3200000001,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-2-to-3-years:current-aud",
-          "meta": null,
-          "value": -1383263.7599999998,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-2-to-3-years:current-unadj",
-          "meta": null,
-          "value": -1383263.7599999998,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-2-to-3-years:prior-aud",
-          "meta": null,
-          "value": -306447.98,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-2-to-3-years:prior-unadj",
-          "meta": null,
-          "value": -306447.98,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-over-3-years:current-aud",
-          "meta": null,
-          "value": -364049.26,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-over-3-years:current-unadj",
-          "meta": null,
-          "value": -364049.26,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-over-3-years:prior-aud",
-          "meta": null,
-          "value": -374927.26,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-over-3-years:prior-unadj",
-          "meta": null,
-          "value": -374927.26,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-total:current-aud",
-          "meta": null,
-          "value": -3562690.84,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-total:current-aud",
-          "meta": "d3-1.total",
-          "value": -3562690.84,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-total:prior-aud",
-          "meta": null,
-          "value": 909649.78,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-total:prior-aud",
-          "meta": "d3-1.total",
-          "value": 909649.78,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-within-1-year:current-aud",
-          "meta": null,
-          "value": -170953.40000000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-within-1-year:current-unadj",
-          "meta": null,
-          "value": -170953.40000000002,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-within-1-year:prior-aud",
-          "meta": null,
-          "value": 784627.7,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:aging-within-1-year:prior-unadj",
-          "meta": null,
-          "value": 784627.7,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:cross-check:current-diff",
-          "meta": "d3-1.nature-aging-diff",
-          "value": 5369784.14,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-aje",
-          "meta": null,
-          "value": -610020.77,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-aud",
-          "meta": null,
-          "value": 1884523.02,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-aud",
-          "meta": "d3-1.audited",
-          "value": 1884523.02,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-rje",
-          "meta": null,
-          "value": 1092876.49,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:current-unadj",
-          "meta": null,
-          "value": 1401667.3,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-aje",
-          "meta": null,
-          "value": 616532.49,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-aud",
-          "meta": null,
-          "value": 1537683.8900000001,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-aud",
-          "meta": "d3-1.audited",
-          "value": 1537683.8900000001,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-rje",
-          "meta": null,
-          "value": 448355.52,
-          "digits": 2
-        },
-        {
-          "key": "D3-adj:nature-contract-invalid:prior-unadj",
-          "meta": null,
-          "value": 472795.88,
           "digits": 2
         },
         {
@@ -1250,61 +774,633 @@
         {
           "key": "D3-adj:nature-land-use-right:current-aje",
           "meta": null,
-          "value": -542750.8999999999,
+          "value": -675748.84,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": null,
-          "value": -77429.71999999986,
+          "value": 371780.77999999997,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": "d3-1.audited",
-          "value": -77429.71999999986,
+          "value": 371780.77999999997,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:current-rje",
           "meta": null,
-          "value": -284205.9,
+          "value": 252144.3,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:current-unadj",
           "meta": null,
-          "value": 749527.0800000001,
+          "value": 795385.32,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-aje",
           "meta": null,
-          "value": 648669,
+          "value": -890012.59,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-aud",
           "meta": null,
-          "value": 916167.44,
+          "value": -1334645.01,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-aud",
           "meta": "d3-1.audited",
-          "value": 916167.44,
+          "value": -1334645.01,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-rje",
           "meta": null,
-          "value": 98211.58999999997,
+          "value": -746327.28,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-unadj",
           "meta": null,
-          "value": 169286.84999999998,
+          "value": 301694.86,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-aje",
+          "meta": null,
+          "value": -868638.17,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-aud",
+          "meta": null,
+          "value": -371431.67000000004,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-aud",
+          "meta": "d3-1.audited",
+          "value": -371431.67000000004,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-rje",
+          "meta": null,
+          "value": -318160.62,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:current-unadj",
+          "meta": null,
+          "value": 815367.12,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-aje",
+          "meta": null,
+          "value": -121079.76,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-aud",
+          "meta": null,
+          "value": 4206.649999999965,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-aud",
+          "meta": "d3-1.audited",
+          "value": 4206.649999999965,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-rje",
+          "meta": null,
+          "value": 527651.2,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:prior-unadj",
+          "meta": null,
+          "value": -402364.79,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-total:current-aud",
+          "meta": null,
+          "value": 349.1099999999278,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-total:current-aud",
+          "meta": "d3-1.total",
+          "value": 349.1099999999278,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-total:prior-aud",
+          "meta": null,
+          "value": -1330438.36,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-total:prior-aud",
+          "meta": "d3-1.total",
+          "value": -1330438.36,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-over3:agingAudited",
+          "meta": null,
+          "value": -308346.0800000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-over3:agingPrior",
+          "meta": null,
+          "value": 1867968.27,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-within1:agingAudited",
+          "meta": null,
+          "value": 1267374.18,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-within1:agingPrior",
+          "meta": null,
+          "value": -89101.47000000004,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-y1to2:agingAudited",
+          "meta": null,
+          "value": 1114410.51,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-y1to2:agingPrior",
+          "meta": null,
+          "value": -1844425.19,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-y2to3:agingAudited",
+          "meta": null,
+          "value": 1267996.88,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:aging-y2to3:agingPrior",
+          "meta": null,
+          "value": -659952.12,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-contract-invalid:E",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-contract-invalid:Q",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:E",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:Q",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:E",
+          "meta": null,
+          "value": 301694.86,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:F",
+          "meta": null,
+          "value": -890012.59,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:G",
+          "meta": null,
+          "value": -746327.28,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:Q",
+          "meta": null,
+          "value": 795385.32,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:R",
+          "meta": null,
+          "value": -675748.84,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-land-use-right:S",
+          "meta": null,
+          "value": 252144.3,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:E",
+          "meta": null,
+          "value": -402364.79,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:F",
+          "meta": null,
+          "value": -121079.76,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:G",
+          "meta": null,
+          "value": 527651.2,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:Q",
+          "meta": null,
+          "value": 815367.12,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:R",
+          "meta": null,
+          "value": -868638.17,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-other:S",
+          "meta": null,
+          "value": -318160.62,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:E",
+          "meta": null,
+          "value": -318314.67,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:H",
+          "meta": "d3-2.prior-audited",
+          "value": -1959235.98,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:H",
+          "meta": "d3-2.recalc-row",
+          "value": -1959235.98,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:O",
+          "meta": "d3-2.end-balance",
+          "value": -108517.9900000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:O",
+          "meta": "d3-2.recalc-row",
+          "value": -108517.9900000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:Q",
+          "meta": "d3-2.end-unadjusted",
+          "value": 1259007.2899999998,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:Q",
+          "meta": "d3-2.recalc-row",
+          "value": 1259007.2899999998,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:T",
+          "meta": "d3-2.end-audited",
+          "value": -451129.8600000002,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:total:T",
+          "meta": "d3-2.recalc-row",
+          "value": -451129.8600000002,
+          "digits": 2
+        }
+      ]
+    },
+    {
+      "name": "random_2",
+      "responses": {
+        "D3-det-rows": "[{\"rowId\":\"r-v\",\"customerName\":\"\",\"nature\":\"合同不成立时已收取的对价\",\"priorUnadjusted\":-282850.53,\"priorAdjustment\":-578337.83,\"priorReclass\":83106.99,\"priorAudited\":220504.31,\"credit\":-992544.13,\"debit\":-501468.28,\"entityReclass\":200591.7,\"endUnadjusted\":561695.52,\"endAje\":-975207.06,\"endRje\":-278205.58,\"endAudited\":540513.26,\"agingPrior\":{\"within1\":602211.28,\"y1to2\":-696021.44,\"y2to3\":263439.67,\"over3\":-77669.49},\"agingAudited\":{\"within1\":470091.57,\"y1to2\":-973676.33,\"y2to3\":-446585.56,\"over3\":238278.7}},{\"rowId\":\"r-qUKSNG\",\"customerName\":\"客户甲\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":300028.06,\"priorAdjustment\":380345.42,\"priorReclass\":-354024.72,\"priorAudited\":-686415.65,\"credit\":-588792.05,\"debit\":-452795.86,\"entityReclass\":953920.55,\"endUnadjusted\":433318.14,\"endAje\":-422251.82,\"endRje\":571831.28,\"endAudited\":-292417.83,\"agingPrior\":{\"within1\":-890970.4,\"y1to2\":594678.18,\"y2to3\":740064.71,\"over3\":-373906.2},\"agingAudited\":{\"within1\":115082.85,\"y1to2\":-866157.84,\"y2to3\":376126.16,\"over3\":41914.17}},{\"rowId\":\"r-N1vGOvhj\",\"customerName\":\"客户甲\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":805679.44,\"priorAdjustment\":513290.08,\"priorReclass\":-826817.05,\"priorAudited\":-743726.33,\"credit\":-109922.77,\"debit\":-898057.03,\"entityReclass\":626406.57,\"endUnadjusted\":573003.67,\"endAje\":59609.32,\"endRje\":370285.29,\"endAudited\":-710948.39,\"agingPrior\":{\"within1\":611567.52,\"y1to2\":-856134.88,\"y2to3\":353760.49,\"over3\":388405.81},\"agingAudited\":{\"within1\":85081,\"y1to2\":-545843.52,\"y2to3\":-196145.22,\"over3\":-127807.97}},{\"rowId\":\"r-Bm7lTg-\",\"customerName\":\"\",\"nature\":\"预收销售固定资产款\",\"priorUnadjusted\":-678422.62,\"priorAdjustment\":121640.03,\"priorReclass\":-103785.13,\"priorAudited\":-28787.33,\"credit\":724320.68,\"debit\":733103.17,\"entityReclass\":453925.15,\"endUnadjusted\":665593.94,\"endAje\":-740441.32,\"endRje\":-765370.19,\"endAudited\":-262567.75,\"agingPrior\":{\"within1\":227397.02,\"y1to2\":151246.6,\"y2to3\":-107482.93,\"over3\":578761.27},\"agingAudited\":{\"within1\":-899054.44,\"y1to2\":972426.4,\"y2to3\":787159.53,\"over3\":-390539.45}}]"
+      },
+      "expected": [
+        {
+          "key": "D3-adj:aging-1-to-2-years:current-aud",
+          "meta": null,
+          "value": -1413251.29,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-1-to-2-years:current-unadj",
+          "meta": null,
+          "value": -1413251.29,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-1-to-2-years:prior-aud",
+          "meta": null,
+          "value": -806231.5399999999,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-1-to-2-years:prior-unadj",
+          "meta": null,
+          "value": -806231.5399999999,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-2-to-3-years:current-aud",
+          "meta": null,
+          "value": 520554.91000000003,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-2-to-3-years:current-unadj",
+          "meta": null,
+          "value": 520554.91000000003,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-2-to-3-years:prior-aud",
+          "meta": null,
+          "value": 1249781.94,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-2-to-3-years:prior-unadj",
+          "meta": null,
+          "value": 1249781.94,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:current-aud",
+          "meta": null,
+          "value": -238154.55000000002,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:current-unadj",
+          "meta": null,
+          "value": -238154.55000000002,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:prior-aud",
+          "meta": null,
+          "value": 515591.39,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:prior-unadj",
+          "meta": null,
+          "value": 515591.39,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-total:current-aud",
+          "meta": null,
+          "value": -1359649.95,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-total:current-aud",
+          "meta": "d3-1.total",
+          "value": -1359649.95,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-total:prior-aud",
+          "meta": null,
+          "value": 1509347.21,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-total:prior-aud",
+          "meta": "d3-1.total",
+          "value": 1509347.21,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:current-aud",
+          "meta": null,
+          "value": -228799.0199999999,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:current-unadj",
+          "meta": null,
+          "value": -228799.0199999999,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:prior-aud",
+          "meta": null,
+          "value": 550205.42,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:prior-unadj",
+          "meta": null,
+          "value": 550205.42,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:cross-check:current-diff",
+          "meta": "d3-1.nature-aging-diff",
+          "value": 1413511.1400000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:current-aje",
+          "meta": null,
+          "value": -975207.06,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:current-aud",
+          "meta": null,
+          "value": -691717.1200000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:current-aud",
+          "meta": "d3-1.audited",
+          "value": -691717.1200000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:current-rje",
+          "meta": null,
+          "value": -278205.58,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:current-unadj",
+          "meta": null,
+          "value": 561695.52,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:prior-aje",
+          "meta": null,
+          "value": -578337.83,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:prior-aud",
+          "meta": null,
+          "value": -778081.37,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:prior-aud",
+          "meta": "d3-1.audited",
+          "value": -778081.37,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:prior-rje",
+          "meta": null,
+          "value": 83106.99,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:prior-unadj",
+          "meta": null,
+          "value": -282850.53,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-aje",
+          "meta": null,
+          "value": -1103083.8199999998,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-aud",
+          "meta": null,
+          "value": 745578.3100000003,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-aud",
+          "meta": "d3-1.audited",
+          "value": 745578.3100000003,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-rje",
+          "meta": null,
+          "value": 176746.38000000012,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:current-unadj",
+          "meta": null,
+          "value": 1671915.75,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-aje",
+          "meta": null,
+          "value": 1015275.53,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
+          "meta": null,
+          "value": 157933.51000000024,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-aud",
+          "meta": "d3-1.audited",
+          "value": 157933.51000000024,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-rje",
+          "meta": null,
+          "value": -1284626.9,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:prior-unadj",
+          "meta": null,
+          "value": 427284.88,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:current-aud",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:current-aud",
+          "meta": "d3-1.audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:current-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:prior-aud",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:prior-aud",
+          "meta": "d3-1.audited",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:prior-unadj",
+          "meta": null,
+          "value": 0,
           "digits": 2
         },
         {
@@ -1346,157 +1442,157 @@
         {
           "key": "D3-adj:nature-total:current-aud",
           "meta": null,
-          "value": 1807093.2999999998,
+          "value": 53861.190000000235,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:current-aud",
           "meta": "d3-1.total",
-          "value": 1807093.2999999998,
+          "value": 53861.190000000235,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:prior-aud",
           "meta": null,
-          "value": 2453851.33,
+          "value": -620147.8599999999,
           "digits": 2
         },
         {
           "key": "D3-adj:nature-total:prior-aud",
           "meta": "d3-1.total",
-          "value": 2453851.33,
+          "value": -620147.8599999999,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-over3:agingAudited",
           "meta": null,
-          "value": -364049.26,
+          "value": -238154.55000000002,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-over3:agingPrior",
           "meta": null,
-          "value": -374927.26,
+          "value": 515591.39,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-within1:agingAudited",
           "meta": null,
-          "value": -170953.40000000002,
+          "value": -228799.0199999999,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-within1:agingPrior",
           "meta": null,
-          "value": 784627.7,
+          "value": 550205.42,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y1to2:agingAudited",
           "meta": null,
-          "value": -1644424.42,
+          "value": -1413251.29,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y1to2:agingPrior",
           "meta": null,
-          "value": 806397.3200000001,
+          "value": -806231.5399999999,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y2to3:agingAudited",
           "meta": null,
-          "value": -1383263.7599999998,
+          "value": 520554.91000000003,
           "digits": 2
         },
         {
           "key": "D3-det-rows:aging-y2to3:agingPrior",
           "meta": null,
-          "value": -306447.98,
+          "value": 1249781.94,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:E",
           "meta": null,
-          "value": 472795.88,
+          "value": -282850.53,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:F",
           "meta": null,
-          "value": 616532.49,
+          "value": -578337.83,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:G",
           "meta": null,
-          "value": 448355.52,
+          "value": 83106.99,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:Q",
           "meta": null,
-          "value": 1401667.3,
+          "value": 561695.52,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:R",
           "meta": null,
-          "value": -610020.77,
+          "value": -975207.06,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-contract-invalid:S",
           "meta": null,
-          "value": 1092876.49,
+          "value": -278205.58,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-fixed-asset-sales:E",
           "meta": null,
-          "value": 0,
+          "value": 427284.88,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:F",
+          "meta": null,
+          "value": 1015275.53,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:G",
+          "meta": null,
+          "value": -1284626.9,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-fixed-asset-sales:Q",
           "meta": null,
-          "value": 0,
+          "value": 1671915.75,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:R",
+          "meta": null,
+          "value": -1103083.8199999998,
+          "digits": 2
+        },
+        {
+          "key": "D3-det-rows:nature-fixed-asset-sales:S",
+          "meta": null,
+          "value": 176746.38000000012,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-land-use-right:E",
           "meta": null,
-          "value": 169286.84999999998,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:F",
-          "meta": null,
-          "value": 648669,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:G",
-          "meta": null,
-          "value": 98211.58999999997,
+          "value": 0,
           "digits": 2
         },
         {
           "key": "D3-det-rows:nature-land-use-right:Q",
           "meta": null,
-          "value": 749527.0800000001,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:R",
-          "meta": null,
-          "value": -542750.8999999999,
-          "digits": 2
-        },
-        {
-          "key": "D3-det-rows:nature-land-use-right:S",
-          "meta": null,
-          "value": -284205.9,
+          "value": 0,
           "digits": 2
         },
         {
@@ -1514,55 +1610,55 @@
         {
           "key": "D3-det-rows:total:E",
           "meta": null,
-          "value": 642082.73,
+          "value": 144434.34999999998,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:H",
           "meta": "d3-2.prior-audited",
-          "value": 2453851.33,
+          "value": -620147.86,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:H",
           "meta": "d3-2.recalc-row",
-          "value": 2453851.33,
+          "value": -620147.86,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:O",
           "meta": "d3-2.end-balance",
-          "value": 57505.76000000001,
+          "value": 296714.0799999997,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:O",
           "meta": "d3-2.recalc-row",
-          "value": 57505.76000000001,
+          "value": 296714.0799999997,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:Q",
           "meta": "d3-2.end-unadjusted",
-          "value": 1887977.06,
+          "value": 2531558.05,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:Q",
           "meta": "d3-2.recalc-row",
-          "value": 1887977.06,
+          "value": 2531558.05,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:T",
           "meta": "d3-2.end-audited",
-          "value": 1543875.9800000002,
+          "value": 351807.96999999974,
           "digits": 2
         },
         {
           "key": "D3-det-rows:total:T",
           "meta": "d3-2.recalc-row",
-          "value": 1543875.9800000002,
+          "value": 351807.96999999974,
           "digits": 2
         }
       ]

@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d6-1.end-unadjusted",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 10,
+      "name": "期末未审(借方科目)",
+      "formula": "期初审定 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目期末未审，按合同类型取 D6-2 明细合计（readD6AdjudicationModel）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.audited",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各审定列，读审定表模型时现算（readD6AdjudicationModel）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.net-value-rows",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 30,
+      "name": "净值",
+      "formula": "合同资产原值 − 坏账准备",
+      "category": "计算",
+      "source": "三区块逐行净值 = 原值 − 坏账准备（readD6AdjudicationModel、minusTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.block-total",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 40,
+      "name": "区块合计",
+      "formula": "小计 − 减:列示于其他非流动资产的合同资产",
+      "category": "计算",
+      "source": "各区块合计行，减列示于其他非流动资产的部分（readD6AdjudicationModel、minusTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.change-rate",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 45,
+      "name": "变动率",
+      "formula": "期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定",
+      "category": "计算",
+      "source": "模板 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fromTotals",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Adjudication.ts"
+    },
+    {
+      "id": "d6-1.change-amount",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-1.original-value-aggregation",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 60,
+      "name": "原值从 D6-2 聚合",
+      "formula": "按合同类型 SUM(D6-2 期末审定/期初审定)",
+      "category": "取数",
+      "source": "原值区块按合同类型取 D6-2 明细期末 / 期初审定汇总（readD6AdjudicationModel、classRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.impairment-aggregation",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 70,
+      "name": "坏账准备从 D6-3 聚合",
+      "formula": "按分类 SUM(D6-3 期末审定/期初审定)",
+      "category": "取数",
+      "source": "坏账准备区块按计提方式取 D6-3 明细期末 / 期初审定汇总（readD6AdjudicationModel、classRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD6AdjudicationModel",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6AdjudicationModel.ts"
+    },
+    {
+      "id": "d6-1.approved-adjustment-bringin",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 80,
+      "name": "已审批调整带入明细",
+      "formula": "1141 调整按客户带入 D6-2 / 1142·1231-05 按项目带入 D6-3 的 AJE/RJE 列",
+      "category": "取数",
+      "source": "统一刷新时由后端带入明细行，审定表随明细聚合（d6_linkage_parts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "gross_bringin_spec",
+      "owner": "backend:app.services.formula_hub.d6_linkage_parts",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6FormulaDeclarations.ts"
+    },
+    {
+      "id": "d6-1.net-value-validation",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 90,
+      "name": "净值交叉验证",
+      "formula": "净值合计 − (原值合计 − 坏账合计)",
+      "category": "logic_check",
+      "source": "三区块勾稽（容差 0.01）（netValueValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "netValueValidation",
+      "owner": "useD6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6CrossSheet.ts"
+    },
+    {
+      "id": "d6-1.trial-balance-diff",
+      "sheets": [
+        "D6-1"
+      ],
+      "order": 100,
+      "name": "试算平衡表数核对",
+      "formula": "净值合计期末审定 − 试算平衡表数",
+      "category": "logic_check",
+      "source": "审定表净值合计与试算表核对（trialBalanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useD6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Adjudication.ts"
+    },
+    {
+      "id": "d6-2.end-unadjusted-debit",
+      "sheets": [
+        "D6-2"
+      ],
+      "order": 10,
+      "name": "期末未审",
+      "formula": "期初未审 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目明细期末未审（calcEndUnadjustedDebit）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndUnadjustedDebit",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-2.end-audited",
+      "sheets": [
+        "D6-2"
+      ],
+      "order": 20,
+      "name": "期末审定",
+      "formula": "期末未审 + 账项调整 + 重分类调整",
+      "category": "计算",
+      "source": "明细期末审定（calcEndAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAudited",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-3.impairment-end-unadjusted",
+      "sheets": [
+        "D6-3"
+      ],
+      "order": 10,
+      "name": "减值准备期末未审",
+      "formula": "期初未审 + 计提 + 其他增加 − 转回 − 核销 − 其他减少",
+      "category": "计算",
+      "source": "减值准备变动（calcImpairmentEndUnadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentEndUnadjusted",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-3.end-audited",
+      "sheets": [
+        "D6-3"
+      ],
+      "order": 20,
+      "name": "期末审定",
+      "formula": "期末未审 + 账项调整 + 重分类调整",
+      "category": "计算",
+      "source": "减值准备期末审定（calcEndAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAudited",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-3.reconciliation",
+      "sheets": [
+        "D6-3"
+      ],
+      "order": 30,
+      "name": "减值准备明细与审定表核对",
+      "formula": "D6-3 期末审定合计 − D6-1 坏账准备小计",
+      "category": "logic_check",
+      "source": "减值准备明细合计与审定表坏账准备小计核对，小计是扣减列示于其他非流动资产部分之前的数（reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconciliation",
+      "owner": "useD6ImpairmentDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6ImpairmentDetail.ts"
+    },
+    {
+      "id": "d6-4.balanced",
+      "sheets": [
+        "D6-4"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useD6Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Adjustment.ts"
+    },
+    {
+      "id": "d6-5.related-party-end-balance",
+      "sheets": [
+        "D6-5"
+      ],
+      "order": 10,
+      "name": "关联方期末余额",
+      "formula": "期初余额 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目关联方期末余额（calcRelatedPartyEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRelatedPartyEndBalance",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-5.book-value",
+      "sheets": [
+        "D6-5"
+      ],
+      "order": 20,
+      "name": "账面价值",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "关联方账面价值（calcBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcBookValue",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-6.check-ratio-debit",
+      "sheets": [
+        "D6-6"
+      ],
+      "order": 10,
+      "name": "检查比例（本期借方）",
+      "formula": "区块(1) 借方检查金额 ÷ D6-2 借方发生合计",
+      "category": "计算",
+      "source": "本期借方行，分母 = D6-2 借方发生额合计（checkRatioSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatioSummary",
+      "owner": "useD6Inspection",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Inspection.ts"
+    },
+    {
+      "id": "d6-6.check-ratio-credit",
+      "sheets": [
+        "D6-6"
+      ],
+      "order": 20,
+      "name": "检查比例（本期贷方）",
+      "formula": "区块(1) 贷方检查金额 ÷ D6-2 贷方发生合计",
+      "category": "计算",
+      "source": "本期贷方行，分母 = D6-2 贷方发生额合计（checkRatioSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatioSummary",
+      "owner": "useD6Inspection",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Inspection.ts"
+    },
+    {
+      "id": "d6-6.check-ratio-post",
+      "sheets": [
+        "D6-6"
+      ],
+      "order": 30,
+      "name": "检查比例（期后结转）",
+      "formula": "区块(2) 期后贷方检查金额 ÷ D6-2 期末审定合计",
+      "category": "计算",
+      "source": "期后结转行，期后没有发生额口径，分母保留期末审定（checkRatioSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatioSummary",
+      "owner": "useD6Inspection",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6Inspection.ts"
+    },
+    {
+      "id": "d6-6.sample-progress",
+      "sheets": [
+        "D6-6"
+      ],
+      "order": 40,
+      "name": "抽样进度",
+      "formula": "已抽取样本数 ÷ 目标样本量（进度条封顶 100%）",
+      "category": "计算",
+      "source": "抽样参数区进度（sampleCount / targetSampleSize）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleCount",
+      "owner": "D6TabVoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/d6/D6TabVoucherCheck.vue"
+    },
+    {
+      "id": "d6-8.expected-provision",
+      "sheets": [
+        "D6-8"
+      ],
+      "order": 10,
+      "name": "ECL 应计提",
+      "formula": "审定余额 × 预期信用损失率",
+      "category": "计算",
+      "source": "减值测算③列（calcExpectedProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExpectedProvision",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-8.ecl-difference",
+      "sheets": [
+        "D6-8"
+      ],
+      "order": 20,
+      "name": "ECL 差异",
+      "formula": "应计提 − 账面余额",
+      "category": "计算",
+      "source": "减值测算⑤列，正=计提不足/负=计提过多（calcEclDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEclDifference",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "d6-8.ecl-reference-values",
+      "sheets": [
+        "D6-8"
+      ],
+      "order": 30,
+      "name": "ECL 应计提合计",
+      "formula": "单项合计 + 各组合小计",
+      "category": "计算",
+      "source": "单项合计加各组合小计（grandTotal、agingGroupTotals、singleTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grandTotal",
+      "owner": "useD6EclCalculation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6EclCalculation.ts"
+    },
+    {
+      "id": "d6-8.ecl-vs-impairment-diff",
+      "sheets": [
+        "D6-8"
+      ],
+      "order": 40,
+      "name": "D6-8 应计提 ↔ D6-3 账面减值差异",
+      "formula": "D6-8 ECL 应计提合计 − D6-3 账面减值合计",
+      "category": "logic_check",
+      "source": "差异>1元视为重大（eclVsImpairmentDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclVsImpairmentDiff",
+      "owner": "useD6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6CrossSheet.ts"
+    },
+    {
+      "id": "d6-9.reversal-total",
+      "sheets": [
+        "D6-9"
+      ],
+      "order": 10,
+      "name": "转回合计",
+      "formula": "Σ D6-9-reversal-rows 转回金额",
+      "category": "计算",
+      "source": "区块(一) 合计行（reversalTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalTotal",
+      "owner": "useD6WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6WriteoffCheck.ts"
+    },
+    {
+      "id": "d6-9.writeoff-total",
+      "sheets": [
+        "D6-9"
+      ],
+      "order": 20,
+      "name": "核销合计",
+      "formula": "Σ D6-9-writeoff-rows 核销金额",
+      "category": "计算",
+      "source": "区块(二) 合计行（writeoffTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffTotal",
+      "owner": "useD6WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6WriteoffCheck.ts"
+    },
+    {
+      "id": "d6-9.reversal-cross-check",
+      "sheets": [
+        "D6-9"
+      ],
+      "order": 30,
+      "name": "转回勾稽 D6-3",
+      "formula": "|D6-9 转回合计 − Σ D6-3 转回列| < 0.01 → 通过",
+      "category": "logic_check",
+      "source": "转回差异，D6-3 无数据时提示不可核对（writeoffCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffCrossCheck",
+      "owner": "D6TabWriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/d6/D6TabWriteoffCheck.vue"
+    },
+    {
+      "id": "d6-9.writeoff-cross-check",
+      "sheets": [
+        "D6-9"
+      ],
+      "order": 40,
+      "name": "核销勾稽 D6-3",
+      "formula": "|D6-9 核销合计 − Σ D6-3 核销列| < 0.01 → 通过",
+      "category": "logic_check",
+      "source": "核销差异（writeoffCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffCrossCheck",
+      "owner": "D6TabWriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/d6/D6TabWriteoffCheck.vue"
+    },
+    {
+      "id": "note.adjudication-for-disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 D6-1 三区块（原值/坏账/净值）审定数",
+      "category": "取数",
+      "source": "附注取审定数（adjudicationForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationForDisclosure",
+      "owner": "useD6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6CrossSheet.ts"
+    },
+    {
+      "id": "note.percentage",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "比例%",
+      "formula": "该类别金额 ÷ 合计金额 × 100",
+      "category": "计算",
+      "source": "附注比例列（calcPercentage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPercentage",
+      "owner": "useD6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6FormulaEngine.ts"
+    },
+    {
+      "id": "note.ecl-for-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "ECL 减值披露",
+      "formula": "取自 D6-8 单项/组合应计提",
+      "category": "取数",
+      "source": "附注 ECL 取数（eclForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "eclForDisclosure",
+      "owner": "useD6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6CrossSheet.ts"
+    },
+    {
+      "id": "note.impairment-changes-for-disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "减值变动披露",
+      "formula": "取自 D6-3 计提/转回/核销",
+      "category": "取数",
+      "source": "附注减值变动取数（impairmentChangesForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impairmentChangesForDisclosure",
+      "owner": "useD6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD6CrossSheet.ts"
+    },
+    {
+      "id": "note.listed-groups-push",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 50,
+      "name": "按组合明细（期末段）",
+      "formula": "D6-8 账龄组合各段审定余额 / 应计提 / 损失率 → 披露键 D6-note-listed-section4-groups",
+      "category": "取数",
+      "source": "统一刷新时后端公式推送写入期末段；上年段手录不碰，用户改过的期末段不覆盖，国企模板不写（d6_disclosure_extract）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "groups_target",
+      "owner": "backend:app.services.formula_hub.d6_disclosure_extract",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d6FormulaDeclarations.ts"
+    }
+  ]
+}

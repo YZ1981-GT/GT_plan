@@ -103,6 +103,15 @@ function generateRowId(): string {
   return `adj-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+/**
+ * @formula 期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.change-rate
+ * @order 45
+ * @source 模板 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）
+ */
 function fromTotals(
   rowKey: string, label: string, t: Totals, rowType: AdjudicationRow['rowType'],
   extra: Partial<AdjudicationRow> = {},
@@ -214,7 +223,17 @@ export function useD6Adjudication(options: UseD6AdjudicationOptions) {
     return [_block('block1', m.gross), _block('block2', m.provision), block3]
   })
 
-  /** 差异 = 净值合计期末审定 − 试算平衡表数 */
+  /**
+   * 差异 = 净值合计期末审定 − 试算平衡表数
+   *
+   * @formula 净值合计期末审定 − 试算平衡表数
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet D6-1
+   * @id d6-1.trial-balance-diff
+   * @order 100
+   * @source 审定表净值合计与试算表核对（trialBalanceDiff）
+   */
   const trialBalanceDiff: ComputedRef<number> = computed(() =>
     model.value.net.total.current.audited - trialBalanceAmount.value)
 

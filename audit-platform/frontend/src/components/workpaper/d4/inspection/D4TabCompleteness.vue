@@ -204,6 +204,15 @@ async function handleImportFile(uploadFile: any) {
 }
 
 // ─── Consistency rate ────────────────────────────────────────────────
+/**
+ * @formula 一致项数 ÷ 检查事项数 × 100%（取整）
+ * @name 一致率
+ * @category 计算
+ * @sheet D4-15
+ * @id d4-15.consistency-rate
+ * @order 10
+ * @source 发货单、发票、记账凭证三维核对一致的事项占检查事项数的比例，没有事项时为 0，低于 80% 提示（consistencyRate、consistentCount、itemCount）
+ */
 const consistencyRate = computed(() => {
   if (!itemCount.value) return 0
   return Math.round((consistentCount.value / itemCount.value) * 100)

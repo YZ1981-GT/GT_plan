@@ -170,6 +170,15 @@ async function handleImportFile(f: any) { const r = await importData('D4-32', f.
 
 // Stats
 const totalRows = computed(() => groups.value.reduce((s, g) => s + g.rows.length, 0))
+/**
+ * @formula COUNT(是否发现异常交易 = '是')
+ * @name 异常交易笔数
+ * @category 计算
+ * @sheet D4-32
+ * @id d4-32.anomaly-count
+ * @order 20
+ * @source 各组「是否发现异常交易」选「是」的行数合计（anomalyCount、hasAnomaly）
+ */
 const anomalyCount = computed(() => groups.value.reduce((s, g) => s + g.rows.filter(r => r.hasAnomaly === '是').length, 0))
 
 function rowClassName({ row }: { row: FlowRow }) { return row.hasAnomaly === '是' ? 'row-anomaly' : '' }

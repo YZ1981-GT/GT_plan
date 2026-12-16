@@ -65,6 +65,15 @@ export type D7Block = 'nature' | 'aging'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 期初=0 且 审定=0 → 空；期初=0 且 审定>0 → 1；期初=0 且 审定<0 → 'N/A'；其他 → 变动额 ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D7-1
+ * @id d7-1.change-rate
+ * @order 50
+ * @source 模板 D7-1 K 列口径；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）
+ */
 function fromTotals(rowKey: string, label: string, t: Totals, extra: Partial<AdjudicationRow>): AdjudicationRow {
   return {
     rowKey, label,
@@ -138,6 +147,15 @@ export function useD7Adjudication(options: UseD7AdjudicationOptions) {
     ]
   })
 
+  /**
+   * @formula 按账龄合计 − 试算平衡表数(2205)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet D7-1
+   * @id d7-1.trial-balance-diff
+   * @order 90
+   * @source 审定合计与 TB 合同负债(2205)核对（trialBalanceDiff）
+   */
   const trialBalanceDiff: ComputedRef<number> = computed(() => model.value.aging.total.current.audited - trialBalanceAmount.value)
 
   // ─── Cross Validation（按性质小计 vs 按账龄合计，期末审定）────────────────

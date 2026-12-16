@@ -36,6 +36,14 @@ export function parseNum(val: unknown): number {
  * D5-4 公允价值测算表 I列公式，与权威模板 =D*H*G/365 同口径（原为 ÷360；spec
  * oo-writeback-template-parity-closure R2 按模板改）。
  * 审计背景：FVOCI 金融资产以贴现法估算公允价值。
+ *
+ * @formula 票面金额 × 市场贴现利率 × 剩余天数 ÷ 365
+ * @name 贴现利息(I)
+ * @category 计算
+ * @sheet D5-4
+ * @id d5-4.discount-interest
+ * @order 20
+ * @source 按贴现法测算（calcDiscountInterest）
  */
 export function calcDiscountInterest(faceValue: number, rate: number, days: number): number {
   return faceValue * rate * days / 365
@@ -45,6 +53,14 @@ export function calcDiscountInterest(faceValue: number, rate: number, days: numb
  * 公允价值 = 票面金额 - 贴现利息
  *
  * D5-4 公允价值测算表 J/K列公式。
+ *
+ * @formula 票面金额 − 贴现利息
+ * @name 公允价值(K)
+ * @category 计算
+ * @sheet D5-4
+ * @id d5-4.fair-value
+ * @order 30
+ * @source 期末公允价值（calcFairValue）
  */
 export function calcFairValue(faceValue: number, discountInterest: number): number {
   return faceValue - discountInterest
@@ -57,6 +73,14 @@ export function calcFairValue(faceValue: number, discountInterest: number): numb
  * 日期格式：YYYY-MM-DD。任一日期为空或无效返回 0（日期没填完不算）。
  * 到期日早于计量日 → 负数，与模板同（原先记 0，表单与 OnlyOffice 两侧显示不同；
  * spec oo-writeback-template-parity-closure R2.4 对拍守卫）。
+ *
+ * @formula 到期日 − 计量日
+ * @name 剩余天数(G)
+ * @category 计算
+ * @sheet D5-4
+ * @id d5-4.remaining-days
+ * @order 10
+ * @source 距到期天数（calcRemainingDays）
  */
 export function calcRemainingDays(measurementDate: string, maturityDate: string): number {
   if (!measurementDate || !maturityDate) return 0
@@ -72,6 +96,14 @@ export function calcRemainingDays(measurementDate: string, maturityDate: string)
  * 审定数 = 未审 + AJE + RJE
  *
  * 适用于 D5-1 审定表所有行 + D5-2 明细表期初/期末审定金额。
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定
+ * @category 计算
+ * @sheet D5-2
+ * @id d5-2.audited-amount
+ * @order 10
+ * @source 明细期初审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -83,6 +115,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * 变动额 = 期末审定 - 期初审定
  *
  * 注意参数顺序：current - prior。
+ *
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet D5-1
+ * @id d5-1.change-amount
+ * @order 50
+ * @source 本期变动额（calcChangeAmount）
  */
 export function calcChangeAmount(prior: number, current: number): number {
   return current - prior
@@ -139,6 +179,14 @@ export function calcFvTotal(subtotal: number, ociChange: number): number {
  *
  * D5-2 明细表 J列 = F + H - I。
  * 借方科目：借方增加、贷方减少。
+ *
+ * @formula 期初未审(C) + 本期增加(H) − 本期减少(I)
+ * @name 期末余额(J)
+ * @category 计算
+ * @sheet D5-2
+ * @id d5-2.end-balance
+ * @order 20
+ * @source 借方科目期末余额（calcEndBalance）
  */
 export function calcEndBalance(priorAudited: number, increase: number, decrease: number): number {
   return priorAudited + increase - decrease
@@ -148,6 +196,14 @@ export function calcEndBalance(priorAudited: number, increase: number, decrease:
  * 期末未审余额 = 期末余额 + 被审计单位重分类
  *
  * D5-2 明细表 L列 = J + K。
+ *
+ * @formula 期末余额(J) + 被审计单位重分类(K)
+ * @name 期末未审余额(L)
+ * @category 计算
+ * @sheet D5-2
+ * @id d5-2.end-unadjusted
+ * @order 30
+ * @source D5-2 明细 L 列（calcEndUnadjusted）
  */
 export function calcEndUnadjusted(endBalance: number, entityReclass: number): number {
   return endBalance + entityReclass
@@ -157,6 +213,14 @@ export function calcEndUnadjusted(endBalance: number, entityReclass: number): nu
  * 期末审定余额 = 期末未审 + 账项调整 + 重分类调整
  *
  * D5-2 明细表 O列 = L + M + N。
+ *
+ * @formula 期末未审(L) + 账项调整(M) + 重分类调整(N)
+ * @name 期末审定余额(O)
+ * @category 计算
+ * @sheet D5-2
+ * @id d5-2.end-audited
+ * @order 40
+ * @source D5-2 明细 O 列（calcEndAudited）
  */
 export function calcEndAudited(endUnadjusted: number, aje: number, rje: number): number {
   return endUnadjusted + aje + rje
@@ -168,6 +232,14 @@ export function calcEndAudited(endUnadjusted: number, aje: number, rje: number):
  * 减值准备期末 = 上年末 + 本期计提 - 收回转回 - 核销
  *
  * 附注披露（上市公司版）第(2)子节减值准备变动表行内公式。
+ *
+ * @formula 上年末 + 本期计提 − 收回转回 − 核销
+ * @name 减值准备期末
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.impairment-end
+ * @order 20
+ * @source 减值准备变动表（calcImpairmentEnd）
  */
 export function calcImpairmentEnd(
   priorEnd: number,

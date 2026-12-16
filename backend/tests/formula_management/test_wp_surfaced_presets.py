@@ -169,10 +169,12 @@ async def test_i1_surfaced_keeps_static_catalog_and_adds_presets(monkeypatch):
 
 
 async def test_alias_fix_applies_to_other_cycles_too(monkeypatch):
-    """同型：D5 审定表在 ACNR 的编码是 D5，目录写 D5-1 / 附注页（归到 D5-1）。"""
+    """同型：D5 审定表在 ACNR 的编码是 D5，元数据写 D5-1 / 附注页（归到 D5-1）。
+
+    D5 起改读元数据（spec formula-center-subject-rollout 批 1）：实例服务组条目时经同一个
+    ``with_acnr_sheet_code`` 补 ACNR 编码（这里没有库，实例读不到 ⇒ 元数据原样带 degraded，sheet_codes 同样补齐）。"""
     rows = await _surfaced(monkeypatch, "D5")
-    d51 = [r for r in rows if r["id"].startswith("D5-surfaced-")]
-    assert d51
-    aliased = [r for r in d51 if r["sheet_codes"][0] == "D5-1"]
-    assert aliased and all(r["sheet_codes"] == ["D5-1", "D5"] for r in aliased)
+    aliased = [r for r in rows if r["row_code"] == "D5-1"]
+    assert aliased and all(r["id"].startswith("D5:") for r in aliased)
+    assert all(r["sheet_codes"] == ["D5-1", "D5"] for r in aliased)
     assert not [r for r in rows if r.get("formula_source") == sp.PRESET_SOURCE], "预设投影只给 I 类"

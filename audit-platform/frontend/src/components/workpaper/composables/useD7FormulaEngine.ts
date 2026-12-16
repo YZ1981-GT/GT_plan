@@ -56,6 +56,22 @@ export function parseNum(val: unknown): number {
  *
  * D7核心公式，适用于D7-2明细表期末余额、D7-6关联方期末余额等。
  * 贷方科目特征：贷方增加、借方减少。与D3预收账款完全相同。
+ *
+ * @formula 期初 + 贷方发生 − 借方发生
+ * @name 期末余额
+ * @category 计算
+ * @sheet D7-2
+ * @id d7-2.credit-end-balance
+ * @order 10
+ * @source 贷方科目期末余额（calcCreditEndBalance）
+ *
+ * @formula 期初 + 贷方发生 − 借方发生
+ * @name 关联方期末余额
+ * @category 计算
+ * @sheet D7-6
+ * @id d7-6.credit-end-balance
+ * @order 10
+ * @source 贷方科目关联方期末余额（calcCreditEndBalance）
  */
 export function calcCreditEndBalance(opening: number, credit: number, debit: number): number {
   return opening + credit - debit
@@ -67,6 +83,14 @@ export function calcCreditEndBalance(opening: number, credit: number, debit: num
  * 审定数 = 未审 + AJE + RJE
  *
  * 通用审定金额计算，适用于D7-1/D7-2所有审定列。
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet D7-2
+ * @id d7-2.audited-amount
+ * @order 20
+ * @source 明细审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -78,6 +102,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * 变动额 = 期末审定 - 期初审定
  *
  * 注意参数顺序：(prior, current)，返回 current - prior。
+ *
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet D7-1
+ * @id d7-1.change-amount
+ * @order 40
+ * @source 本期变动额（calcChangeAmount）
  */
 export function calcChangeAmount(prior: number, current: number): number {
   return current - prior
@@ -88,6 +120,15 @@ export function calcChangeAmount(prior: number, current: number): number {
  * - 期初=0 且 期末=0 → ''（无意义，不显示）
  * - 期初=0（且期末≠0）→ 'N/A'（无法计算百分比变动）
  * - 其他 → (期末 - 期初) / 期初
+ *
+ * @formula 期初=0 且 期末=0 → 空；期初=0 → 'N/A'；其他 → (期末 − 期初) ÷ 期初
+ * @name 变动率
+ * @category 计算
+ * @sheet D7-4
+ * @id d7-4.change-rate
+ * @order 20
+ * @source 分析表逐行变动率（calcChangeRate）
+ * @owner useD7Analysis
  */
 export function calcChangeRate(prior: number, current: number): number | '' | 'N/A' {
   if (prior === 0 && current === 0) return ''
@@ -112,6 +153,23 @@ export function isChangeRateExceeding(rate: number | '' | 'N/A', threshold: numb
  * 合计 = SUM(明细行数组)
  *
  * 通用求和，适用于D7-1各区块小计/D7-2合计/D7-5合计/D7-6合计。
+ *
+ * @formula Σ 明细行
+ * @name 小计
+ * @category 计算
+ * @sheet D7-1
+ * @id d7-1.subtotal
+ * @order 20
+ * @source 各区块小计（calcSubtotal）
+ *
+ * @formula Σ D7-5 各行期末余额
+ * @name 期末余额合计
+ * @category 计算
+ * @sheet D7-5
+ * @id d7-5.subtotal
+ * @order 10
+ * @source 长期挂账期末余额合计（calcSubtotal）
+ * @owner useD7LongTerm
  */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0)
@@ -134,6 +192,15 @@ export function calcContractLiabilityTotal(subtotal: number, nonCurrentDeduction
  *
  * D7-2 → D7-1 "按性质分类"区块的核心聚合逻辑。
  * 按 natureType 分组后对指定 field 求和。
+ *
+ * @formula 按款项性质 SUM(D7-2 期末审定/期初审定)
+ * @name 按性质从 D7-2 聚合
+ * @category 取数
+ * @sheet D7-1
+ * @id d7-1.aggregate-by-nature
+ * @order 60
+ * @source 按性质分类区块取数（aggregateByNature / natureAggregation）
+ * @owner useD7CrossSheet
  */
 export function aggregateByNature(rows: DetailRow[], field: string): Record<string, number> {
   const result: Record<string, number> = {}
@@ -197,6 +264,15 @@ export function collectAgingKeys(rows: AgingRowForAggregate[]): string[] {
  *
  * 返回结构以 key 为索引，覆盖传入的全部 keys（缺失段计 0），与项目账龄配置
  * （THREE_YEAR/FIVE_YEAR/CUSTOM）严格对齐；行中不在 keys 的旧段被忽略。
+ *
+ * @formula 按项目账龄段 SUM(D7-2 审定账龄)
+ * @name 按账龄从 D7-2 聚合
+ * @category 取数
+ * @sheet D7-1
+ * @id d7-1.aggregate-aging-by-keys
+ * @order 70
+ * @source 按账龄分类区块取数，账龄段按项目配置（aggregateAgingByKeys）
+ * @owner useD7CrossSheet
  */
 export function aggregateAgingByKeys(
   rows: AgingRowForAggregate[],
@@ -221,6 +297,14 @@ export function aggregateAgingByKeys(
  *
  * D7-4分析表"期末Top10债务人"的排序逻辑。
  * 返回新数组，不修改原数组。
+ *
+ * @formula 按期末审定金额降序取前 10
+ * @name Top10 债务人排序
+ * @category 计算
+ * @sheet D7-4
+ * @id d7-4.top10
+ * @order 10
+ * @source 按期末审定排序取前 10 名（topNByField）
  */
 export function topNByField<T>(rows: T[], field: keyof T, n: number): T[] {
   return [...rows]

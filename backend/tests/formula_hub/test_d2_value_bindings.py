@@ -87,7 +87,8 @@ def test_d2_registration_points_to_this_task():
 
 
 def test_switch_default_includes_d2_and_static_catalog_retired():
-    assert Settings.model_fields["FORMULA_INSTANCE_SUBJECTS"].default == "D1,D2,D3"
+    # 默认值随后续科目接入增长（D4~D7 起），这里只钉 D1~D3 仍在
+    assert {"D1", "D2", "D3"} <= set(Settings.model_fields["FORMULA_INSTANCE_SUBJECTS"].default.split(","))
     assert "D2" not in CYCLE_SHEET_FORMULAS
     from app.routers import wp_surfaced_d
 

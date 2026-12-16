@@ -162,7 +162,17 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
     return { single: singleTotal, groups, total }
   })
 
-  /** D6-8 ECL应计提 vs D6-3 账面减值余额差异告警 */
+  /**
+   * D6-8 ECL应计提 vs D6-3 账面减值余额差异告警
+   *
+   * @formula D6-8 ECL 应计提合计 − D6-3 账面减值合计
+   * @name D6-8 应计提 ↔ D6-3 账面减值差异
+   * @category logic_check
+   * @sheet D6-8
+   * @id d6-8.ecl-vs-impairment-diff
+   * @order 40
+   * @source 差异>1元视为重大（eclVsImpairmentDiff）
+   */
   const eclVsImpairmentDiff: ComputedRef<{ diff: number; isSignificant: boolean }> = computed(() => {
     const eclTotal = eclReferenceValues.value.total
     const impTotal = blockTotals.value.block2.subtotal
@@ -186,6 +196,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
 
   // ─── 三区块交叉验证 ───────────────────────────────────────────────────
 
+  /**
+   * @formula 净值合计 − (原值合计 − 坏账合计)
+   * @name 净值交叉验证
+   * @category logic_check
+   * @sheet D6-1
+   * @id d6-1.net-value-validation
+   * @order 90
+   * @source 三区块勾稽（容差 0.01）（netValueValidation）
+   */
   const netValueValidation: ComputedRef<{ isValid: boolean; diff: number }> = computed(() => {
     const totals = blockTotals.value
     const diff = totals.block3.total - (totals.block1.total - totals.block2.total)
@@ -195,6 +214,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
 
   // ─── D6-1 → 附注 ─────────────────────────────────────────────────────
 
+  /**
+   * @formula 取自 D6-1 三区块（原值/坏账/净值）审定数
+   * @name 附注披露金额
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.adjudication-for-disclosure
+   * @order 10
+   * @source 附注取审定数（adjudicationForDisclosure）
+   */
   const adjudicationForDisclosure: ComputedRef<DisclosureSourceData> = computed(() => {
     const m = adjudicationModel.value
     const pc = (r: { label: string; prior: { audited: number }; current: { audited: number } }) =>
@@ -219,6 +247,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
 
   // ─── D6-8 → 附注 ─────────────────────────────────────────────────────
 
+  /**
+   * @formula 取自 D6-8 单项/组合应计提
+   * @name ECL 减值披露
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.ecl-for-disclosure
+   * @order 30
+   * @source 附注 ECL 取数（eclForDisclosure）
+   */
   const eclForDisclosure: ComputedRef<EclDisclosureData> = computed(() => {
     const map = allResponses.value
     const singleRows = safeParseJsonArray(getRemark(map, 'D6-8-single-rows'))
@@ -249,6 +286,15 @@ export function useD6CrossSheet(options: UseD6CrossSheetOptions) {
 
   // ─── D6-3 → 附注（计提/转回/核销变动）─────────────────────────────────
 
+  /**
+   * @formula 取自 D6-3 计提/转回/核销
+   * @name 减值变动披露
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.impairment-changes-for-disclosure
+   * @order 40
+   * @source 附注减值变动取数（impairmentChangesForDisclosure）
+   */
   const impairmentChangesForDisclosure: ComputedRef<ImpairmentChangeData> = computed(() => {
     const rows = safeParseJsonArray(getRemark(allResponses.value, 'D6-3-rows'))
 

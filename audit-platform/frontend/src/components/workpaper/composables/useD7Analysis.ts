@@ -118,6 +118,15 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
     return parseNum(allResponses.value.get('D7-4-debit-total')?.remark)
   })
 
+  /**
+   * @formula 试算表借方发生额 − Σ 借方分拆行金额
+   * @name 借方发生额分拆核对
+   * @category logic_check
+   * @sheet D7-4
+   * @id d7-4.debit-split-diff
+   * @order 30
+   * @source 借方发生额分拆合计与试算表核对，差额不为 0 提示（debitDiff）
+   */
   const debitDiff: ComputedRef<number> = computed(() => {
     const rowsSum = calcSubtotal(debitRows.value.map(r => r.amount))
     return debitTotal.value - rowsSum
@@ -139,6 +148,15 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
     return parseNum(allResponses.value.get('D7-4-credit-total')?.remark)
   })
 
+  /**
+   * @formula 试算表贷方发生额 − Σ 贷方分拆行金额
+   * @name 贷方发生额分拆核对
+   * @category logic_check
+   * @sheet D7-4
+   * @id d7-4.credit-split-diff
+   * @order 40
+   * @source 贷方发生额分拆合计与试算表核对，差额不为 0 提示（creditDiff）
+   */
   const creditDiff: ComputedRef<number> = computed(() => {
     const rowsSum = calcSubtotal(creditRows.value.map(r => r.amount))
     return creditTotal.value - rowsSum
@@ -179,6 +197,15 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
   })
 
   // Top10 集中度
+  /**
+   * @formula 前 10 名期末审定合计 ÷ 明细期末审定合计
+   * @name 前 10 名集中度
+   * @category 计算
+   * @sheet D7-4
+   * @id d7-4.top10-concentration
+   * @order 50
+   * @source 前 10 名债权人集中度（top10Concentration）
+   */
   const top10Concentration: ComputedRef<number> = computed(() => {
     if (top10Rows.value.length === 0) return 0
     const top10Sum = calcSubtotal(top10Rows.value.map(r => r.endBalance))
@@ -189,6 +216,15 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
     return top10Sum / totalEndAudited
   })
 
+  /**
+   * @formula 前 10 名集中度 > 50%
+   * @name 高集中度提示
+   * @category logic_check
+   * @sheet D7-4
+   * @id d7-4.high-concentration
+   * @order 60
+   * @source 集中度超过 50% 时提示（isHighConcentration）
+   */
   const isHighConcentration: ComputedRef<boolean> = computed(() => {
     return top10Concentration.value > 0.5
   })

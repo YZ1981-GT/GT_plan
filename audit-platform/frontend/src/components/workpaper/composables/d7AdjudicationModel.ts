@@ -77,6 +77,34 @@ function numOrNull(raw: string | null | undefined): number | null {
   return parseNum(raw)
 }
 
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D7-1
+ * @id d7-1.audited
+ * @order 10
+ * @source 各行审定金额，读审定表模型时现算（readD7AdjudicationModel）
+ * @owner useD7Adjudication
+ *
+ * @formula 小计 − 计入其他非流动负债的合同负债
+ * @name 合同负债合计
+ * @category 计算
+ * @sheet D7-1
+ * @id d7-1.contract-liability-total
+ * @order 30
+ * @source 按性质区块小计扣减计入其他非流动负债的部分（readD7AdjudicationModel、minusTotals）
+ * @owner useD7Adjudication
+ *
+ * @formula 各性质 / 账龄区块的 AJE / RJE = 同组 D7-2 明细行 AJE / RJE 之和
+ * @name 调整取自 D7-2 明细
+ * @category 取数
+ * @sheet D7-1
+ * @id d7-1.adjustment-from-detail
+ * @order 80
+ * @source 审定表各区块调整随 D7-2 明细聚合；已审批 2205 调整由后端统一刷新带入 D7-2 明细（readD7AdjudicationModel、d7_adjustment_bringin）
+ * @owner useD7Adjudication
+ */
 export function readD7AdjudicationModel(get: Getter, segments: readonly D7Segment[]): D7AdjudicationModel {
   const rows = readClassDetailRows(D7_SPEC, get(D7_DETAIL_ITEM))
   const hasDetail = rows.length > 0

@@ -264,12 +264,31 @@ export function useD7VoucherCheck(options: UseD7VoucherCheckOptions) {
     return periodAbn + postAbn
   })
 
+  /**
+   * @formula 异常笔数 ÷ 已检查笔数
+   * @name 凭证检查异常率
+   * @category 计算
+   * @sheet D7-7
+   * @id d7-7.abnormal-rate
+   * @order 20
+   * @source 凭证检查异常率，没有检查记录时为 0（abnormalRate）
+   */
   const abnormalRate: ComputedRef<number> = computed(() => {
     if (checkedCount.value === 0) return 0
     return abnormalCount.value / checkedCount.value
   })
 
-  /** 期后结转借方合计 → 供crossSheet联动D7-2 */
+  /**
+   * 期后结转借方合计 → 供crossSheet联动D7-2
+   *
+   * @formula Σ D7-7 期后结转贷方金额
+   * @name 期后结转贷方合计
+   * @category 取数
+   * @sheet D7-7
+   * @id d7-7.voucher-post-transfer-total
+   * @order 10
+   * @source 期后结转合计，供 D7-2 期后结转勾稽（postTransferDebitTotal）
+   */
   const postTransferDebitTotal: ComputedRef<number> = computed(() =>
     calcSubtotal(postTransferRows.value.map(r => postTransferAmount(r))),
   )

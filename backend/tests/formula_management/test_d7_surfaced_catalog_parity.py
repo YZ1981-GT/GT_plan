@@ -1,205 +1,132 @@
 # -*- coding: utf-8 -*-
-"""D7 合同负债公式目录 parity 守卫（承接 D1/D2/D3/D5 同范式）。
+"""D7 合同负债公式元数据 parity 守卫（spec formula-center-subject-rollout 批 1，改写自 2026-12-13 的静态目录版）。
 
-四条判据：函数在用 / 算式钉住 / 表全覆盖 / 无计算可证伪。
+条目来自 ``backend/data/formula_meta/d7.json``（前端 JSDoc 标签生成），判据全部调骨架
+:mod:`meta_parity_skeleton`，用例外壳见 :mod:`subject_guard_suite`；本文件只留 D7 的数据表与科目专有判据。
+
+科目专有判据（保留自静态目录版）：D7-2 期末余额是贷方科目口径「期初 + 贷方 − 借方」。
 """
 from __future__ import annotations
 
-import re
-from functools import lru_cache
 from pathlib import Path
 
-import pytest
-
-from app.routers.wp_surfaced_d import CATALOG, D7_NO_COMPUTATION_SHEETS, D7_SHARED_SHEETS
-from app.routers.wp_surfaced_formulas import CYCLE_SHEET_FORMULAS
+from app.routers.wp_surfaced_d import D7_SHARED_SHEETS
+from app.services.formula_hub.d7_value_bindings import SUBJECT_BINDINGS
+from tests.formula_management import meta_parity_skeleton as sk
+from tests.formula_management.subject_guard_registry import D7_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
+COMPOSABLES = WP / "composables"
+PREFIX = "audit-platform/frontend/src/components/workpaper/"
 
+#: 共享计算模块：只在这里「定义」的函数不算页面在用
 SHARED = {
-    WP / "composables/useD7FormulaEngine.ts",
+    COMPOSABLES / "useD7FormulaEngine.ts",
+    COMPOSABLES / "templateChangeRate.ts",
+    COMPOSABLES / "shared/classAdjudicationModel.ts",
 }
-
+#: 页签 → 页面组件（GtD7ContractLiabilities 按 currentSheet 分发）
 SHEET_TAB = {
-    "D7A":   "d7/D7TabProcedure.vue",
-    "D7-1":  "d7/D7TabAdjudication.vue",
-    "D7-2":  "d7/D7TabDetail.vue",
-    "D7-3":  "d7/D7TabAdjustment.vue",
-    "D7-4":  "d7/D7TabAnalysis.vue",
-    "D7-5":  "d7/D7TabLongTerm.vue",
-    "D7-6":  "d7/D7TabRelatedParty.vue",
-    "D7-7":  "d7/D7TabVoucherCheck.vue",
+    "D7A": "d7/D7TabProcedure.vue",
+    "D7-1": "d7/D7TabAdjudication.vue",
+    "D7-2": "d7/D7TabDetail.vue",
+    "D7-3": "d7/D7TabAdjustment.vue",
+    "D7-4": "d7/D7TabAnalysis.vue",
+    "D7-5": "d7/D7TabLongTerm.vue",
+    "D7-6": "d7/D7TabRelatedParty.vue",
+    "D7-7": "d7/D7TabVoucherCheck.vue",
     "附注上市": "d7/D7TabDisclosure.vue",
     "附注国企": "d7/D7TabDisclosure.vue",
 }
 HOST = "GtD7ContractLiabilities.vue"
+CROSS_TABLE_CONTAINERS = frozenset({HOST, "composables/useD7CrossSheet.ts"})
 
-CROSS_TABLE_CONTAINERS = {HOST, "composables/useD7CrossSheet.ts"}
+CFG = sk.SubjectGuardConfig(
+    subject="D7",
+    workpaper_dir=WP,
+    sheet_tab=SHEET_TAB,
+    host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=CROSS_TABLE_CONTAINERS,
+    no_computation=D7_NO_COMPUTATION,
+    shared_sheets=D7_SHARED_SHEETS,
+    declaration_file=None,
+)
 
-FORMULA_PIN: list[tuple[str, str, tuple[str, ...]]] = [
-    ("composables/useD7FormulaEngine.ts", "calcAuditedAmount", ("return unadjusted + aje + rje",)),
-    ("composables/useD7FormulaEngine.ts", "calcCreditEndBalance", ("return opening + credit - debit",)),
-    ("composables/useD7FormulaEngine.ts", "calcSubtotal", ("values.reduce((sum, v) => sum + v, 0)",)),
-    ("composables/useD7FormulaEngine.ts", "calcChangeAmount", ("return current - prior",)),
-    ("composables/useD7FormulaEngine.ts", "calcChangeRate", ("return (current - prior) / prior",)),
-    ("composables/useD7FormulaEngine.ts", "topNByField", (".sort((a, b) => {",)),
-]
+_ENGINE = PREFIX + "composables/useD7FormulaEngine.ts"
+_CLASS = PREFIX + "composables/shared/classAdjudicationModel.ts"
+_TCR = PREFIX + "composables/templateChangeRate.ts"
 
-REMOVED_SYMBOLS: tuple[str, ...] = ()
-
-_IMPORT_RE = re.compile(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""")
-_CAMEL_RE = re.compile(r"\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b")
-
-
-_IMPORT_STMT_RE = re.compile(r"""\bimport\s+(?:type\s+)?(?:\{[^}]*\}|[\w$]+|\*\s+as\s+\w+)(?:\s*,\s*\{[^}]*\})?"""
-                             r"""\s*from\s*['"][^'"]+['"]""", re.S)
-
-
-def _uses_only(text: str) -> str:
-    """找「用处」时剔注释与 import 语句：只 import 不调用、或只在注释里提到，都不算在用
-    （2026-12-13 E1 守卫变异实测：页面改成内联算式后 import 行还留着函数名，不剔就假绿；
-    剔掉后 D5 / D6 / D7 抓出 5 条引用已删 adjustmentTotals / 错用 calcChangeRate 的条目）。"""
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-    text = re.sub(r"(?<![:'\"])//[^\n]*", "", text)
-    return _IMPORT_STMT_RE.sub("", text)
+#: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── D7-1 审定表 ──
+    "d7-1.audited": [("未审 + 账项调整(AJE) + 重分类调整(RJE)", "audited: unadjusted + aje + rje", ("amounts", _CLASS))],
+    "d7-1.subtotal": [("Σ 明细行", "values.reduce((sum, v) => sum + v, 0)", None)],
+    "d7-1.contract-liability-total": [("小计 − 计入其他非流动负债的合同负债",
+                                       "total: minusTotals(subtotal, totalOf([deduction]))", None)],
+    "d7-1.change-amount": [("期末审定 − 期初审定", "return current - prior", None)],
+    "d7-1.change-rate": [
+        ("变动额 ÷ 期初审定", "changeRate: calcTemplateChangeRate(t.prior.audited, t.current.audited)", None),
+        ("变动额 ÷ 期初审定", "return (current - prior) / prior", ("calcTemplateChangeRate", _TCR)),
+    ],
+    "d7-1.trial-balance-diff": [("按账龄合计 − 试算平衡表数(2205)",
+                                 "model.value.aging.total.current.audited - trialBalanceAmount.value", None)],
+    "d7-1.cross-validation": [("按性质合计 − 按账龄合计", "const diff = natureTotal - agingTotal", None)],
+    # ── D7-2 明细表 ──
+    "d7-2.credit-end-balance": [("期初 + 贷方发生 − 借方发生", "return opening + credit - debit", None)],
+    "d7-2.end-unadjusted": [("期末余额 + 被审计单位重分类", "const endUnadjusted = endBalance + row.entityReclass", None)],
+    "d7-2.audited-amount": [("未审 + AJE + RJE", "return unadjusted + aje + rje", None)],
+    "d7-2.tb-check": [("− 试算平衡表数(2205)", "priorAudited: total.priorAudited - tbPrior", None),
+                      ("− 试算平衡表数(2205)", "endAudited: total.endAudited - tbCurrent", None)],
+    # ── D7-3 调整分录 ──
+    "d7-3.balanced": [("Σ 借方金额 = Σ 贷方金额", "Math.abs(debitTotal.value - creditTotal.value) <= 0.01", None)],
+    # ── D7-4 分析表 ──
+    "d7-4.change-rate": [("(期末 − 期初) ÷ 期初", "return (current - prior) / prior", None),
+                         ("期初=0 → 'N/A'", "if (prior === 0) return 'N/A'", None)],
+    "d7-4.debit-split-diff": [("试算表借方发生额 − Σ 借方分拆行金额", "return debitTotal.value - rowsSum", None)],
+    "d7-4.credit-split-diff": [("试算表贷方发生额 − Σ 贷方分拆行金额", "return creditTotal.value - rowsSum", None)],
+    "d7-4.top10-concentration": [("÷ 明细期末审定合计", "return top10Sum / totalEndAudited", None)],
+    "d7-4.high-concentration": [("> 50%", "return top10Concentration.value > 0.5", None)],
+    "d7-4.d4-revenue-reconcile": [("D7 本期借方发生额合计 − D4 收入审定数", "const diff = d7 - d4", None)],
+    # ── D7-5 / D7-6 / D7-7 ──
+    "d7-5.subtotal": [("Σ D7-5 各行期末余额", "values.reduce((sum, v) => sum + v, 0)", None)],
+    "d7-5.d72-long-term-total": [("D7-2 账龄>1年合计",
+                                  "detailRows.reduce((sum, r) => sum + sumOverOneYear(r, overKeys), 0)", None)],
+    "d7-5.disposal-summary": [("按处置结论分组计数",
+                               "counts[row.disposalConclusion] = (counts[row.disposalConclusion] || 0) + 1", None)],
+    "d7-6.credit-end-balance": [("期初 + 贷方发生 − 借方发生", "return opening + credit - debit", None)],
+    "d7-7.abnormal-rate": [("异常笔数 ÷ 已检查笔数", "return abnormalCount.value / checkedCount.value", None)],
+}
+PIN_EXEMPT: dict[str, str] = {}
 
 
 def _read(path: Path) -> str:
-    return path.read_bytes().decode("utf-8")
+    """守卫读前端文件的唯一入口：变异检验替换本函数，骨架经 ``read=_read`` 读到变异文本。"""
+    return sk.read_text(path)
 
 
-def _resolve(base: Path, spec: str) -> Path | None:
-    target = (base.parent / spec).resolve()
-    for cand in (target, target.with_suffix(".ts"), target.with_suffix(".vue"), target / "index.ts"):
-        if cand.is_file():
-            return cand
-    return None
+def _roster() -> frozenset[str]:
+    return roster_keys(_read(COMPOSABLES / "d7FormulaSheets.ts"), "D7_FORMULA_SHEET_MAP")
 
 
-@lru_cache(maxsize=None)
-def _closure(entry: str, depth: int = 2) -> frozenset[Path]:
-    start = (WP / entry).resolve()
-    seen = {start}
-    frontier = [start]
-    for _ in range(depth):
-        nxt = []
-        for f in frontier:
-            for spec in _IMPORT_RE.findall(_read(f)):
-                hit = _resolve(f, spec)
-                if hit and hit not in seen and hit.suffix in (".ts", ".vue"):
-                    seen.add(hit)
-                    nxt.append(hit)
-        frontier = nxt
-    return frozenset(seen)
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt=PIN_EXEMPT,
+    read=_read,
+)))
 
 
-def _sheet_files(sheet: str) -> frozenset[Path]:
-    return _closure(SHEET_TAB[sheet]) | _closure(HOST, 1)
-
-
-def _used_in(sheet: str, symbol: str) -> bool:
-    pat = re.compile(rf"\b{re.escape(symbol)}\b")
-    shared = {s.resolve() for s in SHARED}
-    return any(pat.search(_uses_only(_read(f))) for f in _sheet_files(sheet) if f not in shared)
-
-
-def _definition_block(rel_path: Path | str, symbol: str) -> str:
-    text = _read(WP / str(rel_path))
-    pat = re.compile(rf"(?:function\s+{symbol}\b|const\s+{symbol}\b)")
-    m = pat.search(text)
-    assert m, f"{rel_path} 里找不到 {symbol} 的定义"
-    head = text.rfind("/**", 0, m.start())
-    start = head if head != -1 and m.start() - head < 3000 else m.start()
-    block = "\n".join(text[start:].split("\n")[:80])
-    block = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
-    return re.sub(r"//[^\n]*", "", block)
-
-
-def _d7_catalog() -> dict[str, list]:
-    return CATALOG["D7"]
-
-
-def _entries():
-    for sheet, entries in _d7_catalog().items():
-        for name, formula, cat, desc, src in entries:
-            yield sheet, name, formula, desc
-
-
-def test_catalog_is_what_formula_manager_serves():
-    served = CYCLE_SHEET_FORMULAS["D7"]
-    assert served == _d7_catalog() or all(served.get(k) == v for k, v in _d7_catalog().items())
-
-
-@pytest.mark.parametrize("sheet,name,formula,desc", list(_entries()))
-def test_cited_symbols_are_used_by_that_sheet(sheet, name, formula, desc):
-    symbols = _CAMEL_RE.findall(desc)
-    missing = [s for s in symbols if not _used_in(sheet, s)]
-    assert not missing, f"{sheet}「{name}」引用的 {missing} 不在该表页面代码里"
-
-
-def test_pinned_formulas_still_match_code():
-    problems = []
-    for rel_path, symbol, frags in FORMULA_PIN:
-        block = _definition_block(rel_path, symbol)
-        for frag in frags:
-            if frag not in block:
-                problems.append(f"{rel_path}::{symbol} 的实现不含「{frag}」")
-    assert not problems, "\n".join(problems)
-
-
-def test_every_pinned_symbol_is_cited_by_some_catalog_entry():
-    cited = " ".join(f"{d} {f}" for _s, _n, f, d in _entries())
-    stale = [f"{rel}::{sym}" for rel, sym, _frags in FORMULA_PIN
-             if not re.search(rf"\b{re.escape(sym)}\b", cited)]
-    assert not stale, f"这些钉住的符号没有被任何目录条目引用：{stale}"
-
-
-def _index_sheets() -> set[str]:
-    text = _read(WP / "composables/d7SheetLabels.ts")
-    block = text[text.index("D7_INDEX_ROWS"):text.index("D7_PROC_INDEX_SHEET_MAP")]
-    raw = set(re.findall(r"code:\s*'([^']+)'", block))
-    mapped = set()
-    for c in raw:
-        if c.startswith("D7-附注"):
-            mapped.add(c.replace("D7-", ""))
-        elif c in ("D7", "D7-目录"):
-            continue
-        else:
-            mapped.add(c)
-    return mapped
-
-
-def test_every_sheet_has_entries_or_is_declared_without_computation():
-    sheets = _index_sheets()
-    assert all(target in _d7_catalog() for target in D7_SHARED_SHEETS.values())
-    uncovered = sheets - set(_d7_catalog()) - set(D7_NO_COMPUTATION_SHEETS) - set(D7_SHARED_SHEETS)
-    assert not uncovered, f"这些表在公式管理里既无条目也未登记「无计算」：{sorted(uncovered)}"
-    assert not set(_d7_catalog()) & set(D7_NO_COMPUTATION_SHEETS)
-
-
-@pytest.mark.parametrize("sheet", sorted(D7_NO_COMPUTATION_SHEETS))
-def test_no_computation_claim_is_falsifiable(sheet):
-    if sheet not in SHEET_TAB:
-        pytest.skip(f"{sheet} 无对应 Tab 组件")
-    exported = set()
-    for f in SHARED:
-        exported |= set(re.findall(r"export\s+(?:function|const)\s+(\w+)", _read(f)))
-    shared = {s.resolve() for s in SHARED}
-    containers = {c.resolve() for c in (_resolve(WP, c) for c in CROSS_TABLE_CONTAINERS) if c}
-    hits = sorted({
-        sym for f in _closure(SHEET_TAB[sheet])
-        if f not in shared and f not in containers
-        for sym in exported if re.search(rf"\b{sym}\b", _read(f))
-    })
-    assert not hits, f"{sheet} 登记为无计算，但页面引用了共享计算函数 {hits}"
+def test_host_known_sheets_derive_from_roster():
+    """宿主 KNOWN_HTML_SHEETS 由页签清单派生（主入口 D7 另加），不再手写一份。"""
+    host = _read(WP / HOST)
+    assert "new Set(['D7', ...Object.keys(D7_FORMULA_SHEET_MAP)])" in host
+    assert set(SHEET_TAB) == _roster()
 
 
 def test_d7_2_credit_end_balance_formula():
-    """D7-2 贷方科目期末 = 期初 + 贷方 − 借方（非借方科目公式）。"""
-    entry = next(e for e in _d7_catalog()["D7-2"] if "期末余额" in e[0])
-    assert "贷方发生 − 借方发生" in entry[1] or "贷方 − 借方" in entry[1], (
-        f"D7-2 期末余额公式不是贷方科目口径：{entry[1]}")
-    block = _definition_block("composables/useD7FormulaEngine.ts", "calcCreditEndBalance")
-    assert "credit - debit" in block, "calcCreditEndBalance 不含 credit - debit"
+    """D7-2 贷方科目期末 = 期初 + 贷方 − 借方（非借方科目公式）：元数据与引擎同口径。"""
+    e = {m["id"]: m for m in sk.load_meta("D7")}["d7-2.credit-end-balance"]
+    assert "贷方发生 − 借方发生" in e["formula"], e["formula"]
+    block = sk.definition_block(CFG, "calcCreditEndBalance", _ENGINE, read=_read)
+    assert "credit - debit" in sk.code_only(block)

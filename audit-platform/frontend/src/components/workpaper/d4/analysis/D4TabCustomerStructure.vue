@@ -96,6 +96,14 @@ interface CustomerRow {
   amount: number
   quantity: number
   priorRank: string
+  /** D4-10 价格异常回标：{ 'D4-10': 差异率 }（useD4PriceWriteback 写入，保存时原样保留） */
+  priceAbnormal?: Record<string, number>
+}
+
+/** D4-10 回标的价格异常差异率；没有标记返回 null */
+function priceAbnormalPct(row: { priceAbnormal?: Record<string, number> }): number | null {
+  const v = row.priceAbnormal?.['D4-10']
+  return v == null || !Number.isFinite(Number(v)) ? null : Number(v)
 }
 interface PeriodData {
   rows: CustomerRow[]
@@ -164,6 +172,15 @@ interface ComputedCustomerRow extends CustomerRow {
   amountRatio: number
   quantityRatio: number
 }
+/**
+ * @formula 本客户审定金额 ÷ 客户审定总额 × 100%
+ * @name 客户占比
+ * @category 计算
+ * @sheet D4-9
+ * @id d4-9.customer-proportion
+ * @order 10
+ * @source 前 10 名客户逐行销售金额占比，分母为本期销售总额，为 0 时记 0；客户与销售总额由统一刷新按客户辅助余额与试算表写入（computeRows）
+ */
 function computeRows(period: PeriodData): ComputedCustomerRow[] {
   return period.rows.map(r => ({
     ...r,
@@ -193,6 +210,15 @@ const priorSumRatio = computed(() => ({
 }))
 
 // 集中度警告
+/**
+ * @formula 前 5 名客户销售金额合计 ÷ 本期销售总额 > 50%
+ * @name 前 5 名客户集中度提示
+ * @category logic_check
+ * @sheet D4-9
+ * @id d4-9.concentration-warning
+ * @order 20
+ * @source 本期客户表前 5 行金额合计占本期销售总额超过 50% 时提示（concentrationWarning）
+ */
 const concentrationWarning = computed(() => {
   if (currentPeriod.value.totalAmount === 0) return null
   const top5Sum = currentPeriod.value.rows.slice(0, 5).reduce((s, r) => s + r.amount, 0)
@@ -363,7 +389,14 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
           <template #default="{ $index }">{{ $index + 1 }}</template>
         </el-table-column>
         <el-table-column label="客户名称" min-width="160">
-          <template #default="{ row, $index }"><el-input v-model="currentPeriod.rows[$index].name" size="small" :disabled="isReadonly" placeholder="客户" @input="updateData" /></template>
+          <template #default="{ row, $index }">
+            <div class="name-cell">
+              <el-input v-model="currentPeriod.rows[$index].name" size="small" :disabled="isReadonly" placeholder="客户" @input="updateData" />
+              <el-tooltip v-if="priceAbnormalPct(row) != null" :content="`D4-10 与均价/市价差异 ${(priceAbnormalPct(row)! * 100).toFixed(1)}%`" placement="top" :show-after="200">
+                <el-tag type="danger" effect="plain" size="small" class="price-abnormal-tag" data-testid="d4-9-price-abnormal">价格异常</el-tag>
+              </el-tooltip>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="销售金额" width="120" align="right">
           <template #default="{ row, $index }"><WpAmountInput v-model="currentPeriod.rows[$index].amount" size="small" :disabled="isReadonly" class="num-cell" @change="updateData" /></template>
@@ -479,6 +512,8 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
 .total-input :deep(.el-input__inner) { text-align: right; }
 .customer-table { font-size: var(--wp-font-size, 13px); }
 .customer-table :deep(.el-table__cell) { font-size: var(--wp-font-size, 13px); padding: 4px 0; }
+.name-cell { display: flex; align-items: center; gap: 4px; }
+.price-abnormal-tag { flex-shrink: 0; }
 .num-cell { width: 100%; }
 .num-cell :deep(.el-input__inner) { text-align: right; font-size: var(--wp-font-size, 13px); }
 .has-formula { border-bottom: 1px dashed #909399; cursor: help; }

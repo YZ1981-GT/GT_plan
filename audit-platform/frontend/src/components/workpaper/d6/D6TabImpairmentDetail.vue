@@ -49,14 +49,14 @@
     </div>
   </div>
 
-  <!-- 与 D6-1 block2 勾稽 -->
+  <!-- 与 D6-1 坏账准备小计勾稽 -->
   <el-alert
     v-if="Math.abs(reconciliation.diff) >= 0.01"
     type="warning"
     :closable="false"
     class="recon-alert"
   >
-    D6-3 期末审定合计（{{ fmtAmount(reconciliation.d63Total) }}）与 D6-1 减值准备 block2（{{ fmtAmount(reconciliation.d61Total) }}）差异 {{ fmtAmount(reconciliation.diff) }}
+    D6-3 期末审定合计（{{ fmtAmount(reconciliation.d63Total) }}）与 D6-1 坏账准备小计（{{ fmtAmount(reconciliation.d61Total) }}）差异 {{ fmtAmount(reconciliation.diff) }}
   </el-alert>
   <el-alert
     v-else-if="singleRows.length > 0 || groupRows.length > 0"
@@ -64,7 +64,7 @@
     :closable="false"
     class="recon-alert"
   >
-    ✓ D6-3 与 D6-1 block2 勾稽一致（{{ fmtAmount(reconciliation.d63Total) }}）
+    ✓ D6-3 与 D6-1 坏账准备小计勾稽一致（{{ fmtAmount(reconciliation.d63Total) }}）
   </el-alert>
 
   <div v-if="useVirtualScroll" class="virtual-toolbar">

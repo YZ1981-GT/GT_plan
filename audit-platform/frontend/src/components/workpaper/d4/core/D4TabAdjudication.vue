@@ -231,6 +231,15 @@ const { showModeSwitch,
 })
 
 // ─── 变动率计算（基于审定数） ───────────────────────────────────────────
+/**
+ * @formula 本期审定=0 ∧ 上期审定=0 → 空；上期审定=0 → N/A；其他 → (本期审定 − 上期审定) ÷ 上期审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D4-1
+ * @id d4-1.change-rate
+ * @order 80
+ * @source 审定表各行按审定数算变动率，绝对值超过 30% 标红（getChangeRate、isChangeRateExceeding）
+ */
 function getChangeRate(row: AdjudicationRow): number | '' | 'N/A' {
   const prior = row.priorAudited
   const current = row.currentAudited

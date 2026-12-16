@@ -146,10 +146,28 @@ export function useD6WriteoffCheck(options: UseD6WriteoffCheckOptions) {
     debouncedSave(ITEM_ID_WRITEOFF, { remark: JSON.stringify(writeoffRows.value) })
   }
 
+  /**
+   * @formula Σ D6-9-reversal-rows 转回金额
+   * @name 转回合计
+   * @category 计算
+   * @sheet D6-9
+   * @id d6-9.reversal-total
+   * @order 10
+   * @source 区块(一) 合计行（reversalTotal）
+   */
   const reversalTotal: ComputedRef<number> = computed(() =>
     reversalRows.value.reduce((sum, r) => sum + r.reversalAmount, 0),
   )
 
+  /**
+   * @formula Σ D6-9-writeoff-rows 核销金额
+   * @name 核销合计
+   * @category 计算
+   * @sheet D6-9
+   * @id d6-9.writeoff-total
+   * @order 20
+   * @source 区块(二) 合计行（writeoffTotal）
+   */
   const writeoffTotal: ComputedRef<number> = computed(() =>
     writeoffRows.value.reduce((sum, r) => sum + r.writeoffAmount, 0),
   )

@@ -131,6 +131,15 @@ export function useD4Adjustment(options: UseD4BaseOptions) {
     return debitTotal.value - creditTotal.value
   })
 
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet D4-4
+   * @id d4-4.balanced
+   * @order 10
+   * @source 借方合计与贷方合计之差小于 0.005 为平衡，不平衡时不能发布与同步调整（isBalanced、balanceDiff）
+   */
   const isBalanced: ComputedRef<boolean> = computed(() => {
     return Math.abs(balanceDiff.value) < BALANCE_TOLERANCE
   })

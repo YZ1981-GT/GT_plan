@@ -35,6 +35,14 @@ export function parseNum(val: unknown): number {
  *
  * D6核心公式，适用于D6-2明细表第17列（Q = G + O - P，调用方传期初未审）、D6-5关联方期末余额等。
  * 借方科目特征：借方增加、贷方减少。
+ *
+ * @formula 期初未审 + 借方发生 − 贷方发生
+ * @name 期末未审
+ * @category 计算
+ * @sheet D6-2
+ * @id d6-2.end-unadjusted-debit
+ * @order 10
+ * @source 借方科目明细期末未审（calcEndUnadjustedDebit）
  */
 export function calcEndUnadjustedDebit(priorBalance: number, debit: number, credit: number): number {
   return priorBalance + debit - credit
@@ -54,6 +62,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  *
  * 与 calcAuditedAmount 逻辑相同，语义区分期末场景。
  * 适用于D6-1审定表、D6-3减值明细期末审定列。
+ *
+ * @formula 期末未审 + 账项调整 + 重分类调整
+ * @name 期末审定
+ * @category 计算
+ * @sheet D6-2
+ * @id d6-2.end-audited
+ * @order 20
+ * @source 明细期末审定（calcEndAudited）
+ *
+ * @formula 期末未审 + 账项调整 + 重分类调整
+ * @name 期末审定
+ * @category 计算
+ * @sheet D6-3
+ * @id d6-3.end-audited
+ * @order 20
+ * @source 减值准备期末审定（calcEndAudited）
  */
 export function calcEndAudited(endUnadjusted: number, aje: number, rje: number): number {
   return endUnadjusted + aje + rje
@@ -77,6 +101,14 @@ export function calcNetValue(originalValue: number, impairment: number): number 
  * ECL应计提 = 审定余额 × 预期信用损失率
  *
  * D6-8减值测算表第③列公式。适用于单项计提和账龄组合计提所有行。
+ *
+ * @formula 审定余额 × 预期信用损失率
+ * @name ECL 应计提
+ * @category 计算
+ * @sheet D6-8
+ * @id d6-8.expected-provision
+ * @order 10
+ * @source 减值测算③列（calcExpectedProvision）
  */
 export function calcExpectedProvision(balance: number, lossRate: number): number {
   return balance * lossRate
@@ -87,6 +119,14 @@ export function calcExpectedProvision(balance: number, lossRate: number): number
  *
  * D6-8减值测算表第⑤列公式。
  * 差异为正表示计提不足，为负表示计提过多。
+ *
+ * @formula 应计提 − 账面余额
+ * @name ECL 差异
+ * @category 计算
+ * @sheet D6-8
+ * @id d6-8.ecl-difference
+ * @order 20
+ * @source 减值测算⑤列，正=计提不足/负=计提过多（calcEclDifference）
  */
 export function calcEclDifference(expectedProvision: number, bookBalance: number): number {
   return expectedProvision - bookBalance
@@ -98,6 +138,14 @@ export function calcEclDifference(expectedProvision: number, bookBalance: number
  * 变动额 = 期末审定 - 期初审定
  *
  * 注意参数顺序：(prior, current)，返回 current - prior。
+ *
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.change-amount
+ * @order 50
+ * @source 本期变动额（calcChangeAmount）
  */
 export function calcChangeAmount(prior: number, current: number): number {
   return current - prior
@@ -155,6 +203,14 @@ export function calcBlockTotal(subtotal: number, nonCurrentDeduction: number): n
  * D6-3减值准备明细表行内公式（期末未审列，模板 K = B+SUM(F:G)-SUM(H:J)）。
  * 第一个参数传**期初未审**（模板从 B 列起算；原先调用方传期初审定，spec
  * oo-writeback-template-parity-closure R2 改）。期末审定 = 期末未审 + AJE + RJE。
+ *
+ * @formula 期初未审 + 计提 + 其他增加 − 转回 − 核销 − 其他减少
+ * @name 减值准备期末未审
+ * @category 计算
+ * @sheet D6-3
+ * @id d6-3.impairment-end-unadjusted
+ * @order 10
+ * @source 减值准备变动（calcImpairmentEndUnadjusted）
  */
 export function calcImpairmentEndUnadjusted(
   priorUnadjusted: number,
@@ -174,6 +230,14 @@ export function calcImpairmentEndUnadjusted(
  *
  * D6-5关联方检查表行内公式。与 calcEndUnadjustedDebit 逻辑一致，
  * 语义区分关联方场景。
+ *
+ * @formula 期初余额 + 借方发生 − 贷方发生
+ * @name 关联方期末余额
+ * @category 计算
+ * @sheet D6-5
+ * @id d6-5.related-party-end-balance
+ * @order 10
+ * @source 借方科目关联方期末余额（calcRelatedPartyEndBalance）
  */
 export function calcRelatedPartyEndBalance(priorBalance: number, debit: number, credit: number): number {
   return priorBalance + debit - credit
@@ -183,6 +247,14 @@ export function calcRelatedPartyEndBalance(priorBalance: number, debit: number, 
  * 账面价值 = 期末余额 - 坏账准备
  *
  * D6-5关联方检查表 + 附注披露"账面价值"列通用公式。
+ *
+ * @formula 期末余额 − 坏账准备
+ * @name 账面价值
+ * @category 计算
+ * @sheet D6-5
+ * @id d6-5.book-value
+ * @order 20
+ * @source 关联方账面价值（calcBookValue）
  */
 export function calcBookValue(endBalance: number, impairment: number): number {
   return endBalance - impairment
@@ -194,6 +266,14 @@ export function calcBookValue(endBalance: number, impairment: number): number {
  * 比例% = 该类别金额 / 合计金额 × 100
  *
  * 附注披露（上市公司版）比例列计算。合计金额为0时安全返回0。
+ *
+ * @formula 该类别金额 ÷ 合计金额 × 100
+ * @name 比例%
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.percentage
+ * @order 20
+ * @source 附注比例列（calcPercentage）
  */
 export function calcPercentage(amount: number, total: number): number {
   if (total === 0) return 0

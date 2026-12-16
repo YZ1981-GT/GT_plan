@@ -83,3 +83,6 @@ backend/data/formula_meta/*.json text eol=lf
 backend/tests/fixtures/d3_sheet_code_parity.json text eol=lf
 # D3 公式元数据值对拍夹具恒 LF（spec d3-formula-center-onboarding-pilot 任务 5.3）：同上先例。
 backend/tests/fixtures/formula_meta_value_parity_d3.json text eol=lf
+
+# 多科目页签解析对拍夹具恒 LF（spec formula-center-subject-rollout）：同 d3_sheet_code_parity.json 先例。
+backend/tests/fixtures/sheet_code_parity/*.json text eol=lf

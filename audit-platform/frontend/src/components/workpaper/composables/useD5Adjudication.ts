@@ -70,6 +70,15 @@ export const ADJUDICATION_ROWS = [
   { rowKey: 'difference', label: '差异数', isComputed: true, isFromFV: false, isFromTB: false },
 ] as const
 
+/**
+ * @formula (期末审定 − 期初审定) ÷ 期初审定
+ * @name 变动率
+ * @category 计算
+ * @sheet D5-1
+ * @id d5-1.change-rate
+ * @order 60
+ * @source 期初=0 按模板 K 列口径特殊处理；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）
+ */
 function fromTotals(rowKey: string, label: string, t: Totals, extra: Partial<AdjudicationRow> = {}): AdjudicationRow {
   return {
     rowKey, label,
@@ -125,7 +134,17 @@ export function useD5Adjudication(options: UseD5AdjudicationOptions) {
     return [...m.rows.map(fromModelRow), fromTotals('subtotal', '小计', m.subtotal), fromModelRow(m.oci), fv, tb, diff]
   })
 
-  /** trialBalanceDiff = 公允价值合计审定数 - 试算平衡表数 */
+  /**
+   * trialBalanceDiff = 公允价值合计审定数 - 试算平衡表数
+   *
+   * @formula 公允价值合计审定数 − 试算平衡表数(1124)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet D5-1
+   * @id d5-1.trial-balance-diff
+   * @order 70
+   * @source 审定合计与试算表应收款项融资(1124)核对（trialBalanceDiff）
+   */
   const trialBalanceDiff: ComputedRef<number> = computed(() =>
     model.value.fairValueTotal.current.audited - trialBalanceAmount.value)
 

@@ -125,6 +125,15 @@ export function useD7Adjustment(options: UseD7AdjustmentOptions) {
     calcSubtotal(rows.value.map(r => r.creditAmount)),
   )
 
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet D7-3
+   * @id d7-3.balanced
+   * @order 10
+   * @source 调整分录借贷平衡，只汇总、不回写 D7-1（isBalanced）
+   */
   const isBalanced: ComputedRef<boolean> = computed(() =>
     Math.abs(debitTotal.value - creditTotal.value) <= 0.01,
   )

@@ -306,6 +306,7 @@ provide('d7OpenVersionHistory', openVersionHistory)
 
 // 科目映射码注入：凭证检查子组件通过 inject 取到后用于挂凭前缀匹配
 import { pickDTbSourceCodes } from './composables/dCycleAccountScope'
+import { D7_FORMULA_SHEET_MAP } from './composables/d7FormulaSheets'
 const _d7TbSourceCodes = computed(() => pickDTbSourceCodes(props.htmlData))
 provide('tbSourceCodes', _d7TbSourceCodes)
 
@@ -314,10 +315,8 @@ useWorkpaperEntryInjections({
   reloadFn: () => loadAll(),
 })
 
-const KNOWN_HTML_SHEETS = new Set([
-  'D7', 'D7A', 'D7-1', 'D7-2', 'D7-3', 'D7-4', 'D7-5', 'D7-6', 'D7-7',
-  '附注上市', '附注国企',
-])
+// 可挂公式页签由公式页签清单派生（spec formula-center-subject-rollout；表内不含 D7 主入口）
+const KNOWN_HTML_SHEETS = new Set(['D7', ...Object.keys(D7_FORMULA_SHEET_MAP)])
 
 const showModeToolbar = computed(() =>
   currentSheet.value !== 'skip' && currentSheet.value !== 'D7' && KNOWN_HTML_SHEETS.has(currentSheet.value),

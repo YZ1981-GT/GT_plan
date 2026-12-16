@@ -194,6 +194,15 @@ interface ComputedMonthRow {
   chgProfit: number | null; chgMargin: number
 }
 
+/**
+ * @formula (收入 − 成本) ÷ 收入
+ * @name 毛利率
+ * @category 计算
+ * @sheet D4-8
+ * @id d4-8.gross-margin
+ * @order 10
+ * @source 当前产品逐月毛利率，收入为 0 时记 0；合计行按全年收入、成本同口径（computedMonths、totals）
+ */
 const computedMonths = computed<ComputedMonthRow[]>(() => {
   const prod = activeProduct.value
   return prod.months.map((m, i) => {

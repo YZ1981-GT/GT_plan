@@ -119,6 +119,63 @@ CONFIGS: dict[str, GenConfig] = {
         expands=(),
         output=META_DIR / "d3.json",
     ),
+    # spec formula-center-subject-rollout：D4 起页签清单放 {code}FormulaSheets.ts（不进 ACNR 的 *SheetLabels.ts 输入）
+    "D4": GenConfig(
+        subject="D4",
+        scan_globs=(
+            "components/workpaper/composables/useD4*.ts",
+            "components/workpaper/composables/d4*.ts",
+            "components/workpaper/d4/**/*.ts",
+            "components/workpaper/d4/**/*.vue",
+            "components/workpaper/GtD4OperatingRevenue.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d4FormulaSheets.ts",
+        sheet_map_name="D4_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "d4.json",
+    ),
+    "D5": GenConfig(
+        subject="D5",
+        scan_globs=(
+            "components/workpaper/composables/useD5*.ts",
+            "components/workpaper/composables/d5*.ts",
+            "components/workpaper/d5/**/*.ts",
+            "components/workpaper/d5/**/*.vue",
+            "components/workpaper/GtD5ReceivablesFinancing.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d5FormulaSheets.ts",
+        sheet_map_name="D5_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "d5.json",
+    ),
+    "D6": GenConfig(
+        subject="D6",
+        scan_globs=(
+            "components/workpaper/composables/useD6*.ts",
+            "components/workpaper/composables/d6*.ts",
+            "components/workpaper/d6/**/*.ts",
+            "components/workpaper/d6/**/*.vue",
+            "components/workpaper/GtD6ContractAssets.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d6FormulaSheets.ts",
+        sheet_map_name="D6_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "d6.json",
+    ),
+    "D7": GenConfig(
+        subject="D7",
+        scan_globs=(
+            "components/workpaper/composables/useD7*.ts",
+            "components/workpaper/composables/d7*.ts",
+            "components/workpaper/d7/**/*.ts",
+            "components/workpaper/d7/**/*.vue",
+            "components/workpaper/GtD7ContractLiabilities.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/d7FormulaSheets.ts",
+        sheet_map_name="D7_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "d7.json",
+    ),
 }
 _D1 = CONFIGS["D1"]
 

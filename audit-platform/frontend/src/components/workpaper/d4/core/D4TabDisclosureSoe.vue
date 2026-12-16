@@ -126,7 +126,7 @@ const d4 = useD4Disclosure({
 const {
   crossSheetRevenue, crossSheetCost,
   isRefreshing, lastRefreshTime, refreshFromTb,
-  section1Data, section1Total, grossMarginRate, priorGrossMarginRate,
+  section1Data, section1Total, reportReconcile, grossMarginRate, priorGrossMarginRate,
   section2Rows, section2Total, addSection2Row, removeSection2Row, updateSection2, seedSection2FromSegmentPrefill,
   section3Rows, section3Total, addSection3Row, removeSection3Row, updateSection3,
   section4Rows, section4Total, addSection4Row, removeSection4Row, updateSection4,
@@ -648,19 +648,19 @@ const formulaMap = [
       </template>
       <div class="reconcile-grid">
         <div class="reconcile-item">
-          <span class="reconcile-label">审定表收入合计</span>
-          <span class="reconcile-value">{{ fmtAmt(crossSheetRevenue.totalRevenue) }}</span>
+          <span class="reconcile-label">明细审定合计（D4-2 + D4-3）</span>
+          <span class="reconcile-value">{{ fmtAmt(reportReconcile.detailAudited) }}</span>
         </div>
         <div class="reconcile-item">
-          <span class="reconcile-label">本表(1)收入合计</span>
-          <span class="reconcile-value">{{ fmtAmt(section1Total.currentRevenue) }}</span>
+          <span class="reconcile-label">本表(1)收入合计（试算表）</span>
+          <span class="reconcile-value">{{ fmtAmt(reportReconcile.pageTotal) }}</span>
         </div>
-        <div class="reconcile-item" :class="{ 'reconcile-diff': Math.abs(crossSheetRevenue.totalRevenue - section1Total.currentRevenue) > 0.01 }">
+        <div class="reconcile-item" :class="{ 'reconcile-diff': reportReconcile.hasDetail && Math.abs(reportReconcile.diff) > 0.01 }">
           <span class="reconcile-label">差异</span>
-          <span class="reconcile-value">{{ fmtAmt(crossSheetRevenue.totalRevenue - section1Total.currentRevenue) }}</span>
+          <span class="reconcile-value">{{ reportReconcile.hasDetail ? fmtAmt(reportReconcile.diff) : '—' }}</span>
         </div>
       </div>
-      <div class="reconcile-note">数据应与附注模块"营业收入"章节一致。差异≠0时请检查审定表是否已更新。</div>
+      <div class="reconcile-note">{{ reportReconcile.hasDetail ? '差异≠0 时请检查 D4-1 审定表是否已发布到试算表，或审定表上是否录有重分类调整。' : 'D4-2 / D4-3 还没有明细，暂不能校对。' }}</div>
     </el-card>
 
   </div>

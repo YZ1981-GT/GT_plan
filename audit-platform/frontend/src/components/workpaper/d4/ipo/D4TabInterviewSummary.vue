@@ -83,6 +83,16 @@ interface InterviewCustomer { id: string; name: string; fields: Record<string, s
 // 自定义维度（用户可添加额外检查项，对应源模板中"……"行）
 const customDimensions = ref<{ key: string; label: string }[]>([])
 
+/**
+ * @formula COUNT(访谈记录卡片)
+ * @name 已访谈客户数
+ * @category 计算
+ * @sheet D4-30
+ * @id d4-30.interview-count
+ * @order 10
+ * @source 访谈记录卡片张数，即已录入访谈记录的客户数（customers）
+ * @owner D4TabInterviewSummary
+ */
 const customers = ref<InterviewCustomer[]>([])
 const auditNote = ref(''); const auditConclusion = ref('')
 let debounceTimer: ReturnType<typeof setTimeout> | null = null

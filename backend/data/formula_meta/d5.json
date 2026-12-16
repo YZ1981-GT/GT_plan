@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "d5-1.audited",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额，读审定表模型时现算（readD5AdjudicationModel）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD5AdjudicationModel",
+      "owner": "useD5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d5AdjudicationModel.ts"
+    },
+    {
+      "id": "d5-1.category-aggregation",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 20,
+      "name": "按类别从 D5-2 聚合",
+      "formula": "按类别(应收票据/应收账款) SUM(D5-2 期末审定/期初审定)",
+      "category": "取数",
+      "source": "审定表按类别取 D5-2 明细期末 / 期初审定汇总（readD5AdjudicationModel、classRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD5AdjudicationModel",
+      "owner": "useD5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d5AdjudicationModel.ts"
+    },
+    {
+      "id": "d5-1.oci-change",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 30,
+      "name": "OCI 公允价值变动",
+      "formula": "D5-4 各行（票面金额 − 公允价值）合计",
+      "category": "取数",
+      "source": "从 D5-4 公允价值测算取数，只计本表测算了的项目，没列入 D5-4 的明细按账面计量、不产生变动（ociChange、readD5AdjudicationModel）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ociChange",
+      "owner": "useD5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5CrossSheet.ts"
+    },
+    {
+      "id": "d5-1.fair-value-total",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 40,
+      "name": "公允价值合计",
+      "formula": "小计 − 减:OCI 公允价值变动",
+      "category": "计算",
+      "source": "D5 特殊审定表结构：小计扣减其他综合收益变动（readD5AdjudicationModel、minusTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "readD5AdjudicationModel",
+      "owner": "useD5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d5AdjudicationModel.ts"
+    },
+    {
+      "id": "d5-1.change-amount",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-1.change-rate",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "(期末审定 − 期初审定) ÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0 按模板 K 列口径特殊处理；|变动率|>30% 高亮（calcTemplateChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fromTotals",
+      "owner": "useD5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5Adjudication.ts"
+    },
+    {
+      "id": "d5-1.trial-balance-diff",
+      "sheets": [
+        "D5-1"
+      ],
+      "order": 70,
+      "name": "试算平衡表数核对",
+      "formula": "公允价值合计审定数 − 试算平衡表数(1124)",
+      "category": "logic_check",
+      "source": "审定合计与试算表应收款项融资(1124)核对（trialBalanceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useD5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5Adjudication.ts"
+    },
+    {
+      "id": "d5-2.audited-amount",
+      "sheets": [
+        "D5-2"
+      ],
+      "order": 10,
+      "name": "期初审定",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "明细期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-2.end-balance",
+      "sheets": [
+        "D5-2"
+      ],
+      "order": 20,
+      "name": "期末余额(J)",
+      "formula": "期初未审(C) + 本期增加(H) − 本期减少(I)",
+      "category": "计算",
+      "source": "借方科目期末余额（calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndBalance",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-2.end-unadjusted",
+      "sheets": [
+        "D5-2"
+      ],
+      "order": 30,
+      "name": "期末未审余额(L)",
+      "formula": "期末余额(J) + 被审计单位重分类(K)",
+      "category": "计算",
+      "source": "D5-2 明细 L 列（calcEndUnadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndUnadjusted",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-2.end-audited",
+      "sheets": [
+        "D5-2"
+      ],
+      "order": 40,
+      "name": "期末审定余额(O)",
+      "formula": "期末未审(L) + 账项调整(M) + 重分类调整(N)",
+      "category": "计算",
+      "source": "D5-2 明细 O 列（calcEndAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAudited",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-2.total",
+      "sheets": [
+        "D5-2"
+      ],
+      "order": 50,
+      "name": "明细合计",
+      "formula": "Σ 明细行（按类别另出应收票据 / 应收账款小计）",
+      "category": "计算",
+      "source": "明细表合计行与按类别小计（totalRow、subtotalByCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useD5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5Detail.ts"
+    },
+    {
+      "id": "d5-3.check-balance",
+      "sheets": [
+        "D5-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（|借−贷|<0.01 → 平衡；不平衡只提示不阻断）（checkBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkBalance",
+      "owner": "useD5Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5Adjustment.ts"
+    },
+    {
+      "id": "d5-3.approved-adjustment-bringin",
+      "sheets": [
+        "D5-3"
+      ],
+      "order": 20,
+      "name": "已审批调整带入明细",
+      "formula": "已审批 1124 调整按往来单位带入 D5-2 明细的期末账项/重分类调整，审定表随明细聚合",
+      "category": "取数",
+      "source": "后端统一刷新时带入，账项调整进期末账项调整、重分类进期末重分类调整，审定表随明细聚合（d5_linkage_parts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "plan_bringin",
+      "owner": "backend:app.services.formula_hub.d5_linkage_parts",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/d5FormulaDeclarations.ts"
+    },
+    {
+      "id": "d5-4.remaining-days",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 10,
+      "name": "剩余天数(G)",
+      "formula": "到期日 − 计量日",
+      "category": "计算",
+      "source": "距到期天数（calcRemainingDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingDays",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-4.discount-interest",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 20,
+      "name": "贴现利息(I)",
+      "formula": "票面金额 × 市场贴现利率 × 剩余天数 ÷ 365",
+      "category": "计算",
+      "source": "按贴现法测算（calcDiscountInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDiscountInterest",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-4.fair-value",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 30,
+      "name": "公允价值(K)",
+      "formula": "票面金额 − 贴现利息",
+      "category": "计算",
+      "source": "期末公允价值（calcFairValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValue",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    },
+    {
+      "id": "d5-4.fair-value-total",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 40,
+      "name": "公允价值合计",
+      "formula": "Σ 各行公允价值",
+      "category": "计算",
+      "source": "本表测算项目的期末公允价值合计（fairValueTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fairValueTotal",
+      "owner": "useD5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5CrossSheet.ts"
+    },
+    {
+      "id": "d5-4.oci-diff",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 50,
+      "name": "公允价值测算覆盖核对",
+      "formula": "D5-2 期末审定合计 − D5-4 票面金额合计",
+      "category": "logic_check",
+      "source": "差额是没有测算公允价值的明细金额，按账面计入公允价值合计、不产生公允价值变动；为负说明票面金额多录或重复测算（ociDiffMessage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ociDiffMessage",
+      "owner": "useD5FairValue",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FairValue.ts"
+    },
+    {
+      "id": "d5-4.rate-reasonability",
+      "sheets": [
+        "D5-4"
+      ],
+      "order": 60,
+      "name": "贴现利率合理性预警",
+      "formula": "|行贴现利率 − 按票面加权平均利率| > 2 个百分点",
+      "category": "logic_check",
+      "source": "偏离加权平均利率超过 200 个基点的行标记预警（rateReasonabilityWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rateReasonabilityWarnings",
+      "owner": "useD5FairValue",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FairValue.ts"
+    },
+    {
+      "id": "note.adjudication-for-disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 D5-1（应收票据/应收账款/小计/OCI变动/公允价值合计）",
+      "category": "取数",
+      "source": "附注取审定数（adjudicationForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationForDisclosure",
+      "owner": "useD5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5CrossSheet.ts"
+    },
+    {
+      "id": "note.impairment-end",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "减值准备期末",
+      "formula": "上年末 + 本期计提 − 收回转回 − 核销",
+      "category": "计算",
+      "source": "减值准备变动表（calcImpairmentEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentEnd",
+      "owner": "useD5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useD5FormulaEngine.ts"
+    }
+  ]
+}

@@ -342,6 +342,30 @@ export function useD6Inspection(options: UseD6InspectionOptions) {
    * - 本期借方 / 本期贷方：分母 = D6-2 借方 / 贷方发生额合计（检查的是发生额，
    *   用期末审定合计当分母会出现「检查金额 > 账面」的比例怪象，2026-12-12 D6 实测 126.6%）
    * - 期后结转：期后无发生额口径，分母保留 D6-2 期末审定合计
+   *
+   * @formula 区块(1) 借方检查金额 ÷ D6-2 借方发生合计
+   * @name 检查比例（本期借方）
+   * @category 计算
+   * @sheet D6-6
+   * @id d6-6.check-ratio-debit
+   * @order 10
+   * @source 本期借方行，分母 = D6-2 借方发生额合计（checkRatioSummary）
+   *
+   * @formula 区块(1) 贷方检查金额 ÷ D6-2 贷方发生合计
+   * @name 检查比例（本期贷方）
+   * @category 计算
+   * @sheet D6-6
+   * @id d6-6.check-ratio-credit
+   * @order 20
+   * @source 本期贷方行，分母 = D6-2 贷方发生额合计（checkRatioSummary）
+   *
+   * @formula 区块(2) 期后贷方检查金额 ÷ D6-2 期末审定合计
+   * @name 检查比例（期后结转）
+   * @category 计算
+   * @sheet D6-6
+   * @id d6-6.check-ratio-post
+   * @order 30
+   * @source 期后结转行，期后没有发生额口径，分母保留期末审定（checkRatioSummary）
    */
   const checkRatioSummary: ComputedRef<Array<{
     direction: string

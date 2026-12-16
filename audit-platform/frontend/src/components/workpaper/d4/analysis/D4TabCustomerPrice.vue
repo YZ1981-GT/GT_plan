@@ -162,7 +162,17 @@ function loadData() {
 }
 watch(() => props.allResponses.get('D4-10-data')?.remark, () => loadData(), { immediate: true })
 
-/** 公式派生总额：未审合计 ≡ WP('D4-2','本期未审合计')；上游空不造 0 */
+/**
+ * 公式派生总额：未审合计 ≡ WP('D4-2','本期未审合计')；上游空不造 0
+ *
+ * @formula WP('D4-2','本期未审合计') ≡ D4-2 主营明细本期合计
+ * @name 本期销售总额
+ * @category 取数
+ * @sheet D4-10
+ * @id d4-10.total-amount
+ * @order 10
+ * @source 未手工覆盖时取 D4-2 主营明细本期未审合计，上游为 0 时保留已存值；手工改过后保留手工值，可恢复公式取数（formulaTotalAmount、mainRevenueUnadjustedTotal、resolvePresetOrOverride、totalAmountManualOverride）
+ */
 const formulaTotalAmount = computed(() => {
   const upstream = crossSheet?.mainRevenueUnadjustedTotal?.value.current
     ?? crossSheet?.mainRevenueTotal.value.current
@@ -210,6 +220,15 @@ interface ComputedPriceRow extends PriceRow {
   avgDiff: number | null // J=(H-I)/I
   marketDiff: number | null // M=(H-L)/L
 }
+/**
+ * @formula 销售金额 ÷ 本期销售总额
+ * @name 金额占比
+ * @category 计算
+ * @sheet D4-10
+ * @id d4-10.amount-ratio
+ * @order 20
+ * @source 客户行销售金额除以本期销售总额，总额为 0 时记 0（computedRows、amountRatio）
+ */
 const computedRows = computed<ComputedPriceRow[]>(() => rows.value.map(r => ({
   ...r,
   amountRatio: totalAmount.value === 0 ? 0 : r.amount / totalAmount.value,
@@ -220,8 +239,17 @@ const computedRows = computed<ComputedPriceRow[]>(() => rows.value.map(r => ({
 
 // ─── 异常客户清单 + 回标上游（方案 C，spec Req 4.1） ──────────────────
 // 与均价/市价差异绝对值 > 20% 视为价格异常，按客户名归并（取最大差异率），
-// 经 eventBus 'd4:price-abnormal' 回标 D4-2 主营明细对应行。幂等：每次发全量异常集，
-// 空集 = 清除本表标记（由接收端处理）。
+// 经 eventBus 'd4:price-abnormal' 回标 D4-9 重要客户结构本期对应客户行（客户名来自 D4-9，对不上 D4-2 的产品名）。
+// 幂等：每次发全量异常集，空集 = 清除本表标记（由接收端处理）。
+/**
+ * @formula (单价 − 均价或市价) ÷ 均价或市价；|差|>20% → 异常回标 D4-9 客户行
+ * @name 与均价/市价差异
+ * @category logic_check
+ * @sheet D4-10
+ * @id d4-10.price-abnormal
+ * @order 30
+ * @source 逐行算与年度均价、市场价格的差异率，绝对值超过 20% 的客户按客户名归并，经事件回标 D4-9 重要客户结构本期对应客户行（abnormalCustomers、computedRows、useD4PriceWriteback）
+ */
 const abnormalCustomers = computed(() => {
   const byName = new Map<string, number>()
   for (const r of computedRows.value) {
@@ -407,7 +435,7 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <div class="sec-header">
         <h4 class="sec-title">重要客户销售价格分析</h4>
         <div class="sec-actions">
-          <el-tooltip content="从 D4-9 客户结构（源自 D4-2 主营明细）导入重要客户与销售金额，自动带出本期销售总额" placement="top" :show-after="300">
+          <el-tooltip content="从 D4-9 重要客户结构导入客户与销售金额，本期销售总额自动取 D4-2 主营明细本期未审合计" placement="top" :show-after="300">
             <el-button size="small" type="primary" plain :disabled="isReadonly" :loading="importingUpstream" @click="importFromUpstream">从 D4-9 导入客户</el-button>
           </el-tooltip>
           

@@ -313,6 +313,14 @@ export function useD5Detail(options: UseD5DetailOptions) {
 
   /**
    * 总合计行：所有明细行的合计
+   *
+   * @formula Σ 明细行（按类别另出应收票据 / 应收账款小计）
+   * @name 明细合计
+   * @category 计算
+   * @sheet D5-2
+   * @id d5-2.total
+   * @order 50
+   * @source 明细表合计行与按类别小计（totalRow、subtotalByCategory）
    */
   const totalRow: ComputedRef<DetailRow> = computed(() => {
     return sumRows(rows.value, '合计')

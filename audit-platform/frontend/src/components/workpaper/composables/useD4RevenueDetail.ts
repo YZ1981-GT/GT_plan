@@ -223,6 +223,15 @@ export function useD4RevenueDetail(options: UseD4BaseOptions) {
 
   // ─── Subtotal Row ────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各产品行（1~12 月、本期审计调整、上期未审、上期审计调整逐列合计）
+   * @name 明细合计
+   * @category 计算
+   * @sheet D4-2
+   * @id d4-2.subtotal
+   * @order 50
+   * @source 明细表合计行逐列汇总，合计行的未审合计、审定、变动率按同一公式现算（subtotalRow、computeRow）
+   */
   const subtotalRow: ComputedRef<RevenueDetailRow> = computed(() => {
     const allRows = rows.value
     if (allRows.length === 0) {
@@ -254,6 +263,15 @@ export function useD4RevenueDetail(options: UseD4BaseOptions) {
 
   // ─── Verification Row ────────────────────────────────────────────────
 
+  /**
+   * @formula D4-2 合计本期审定 − 试算平衡表数(6001)
+   * @name 明细合计与试算平衡表核对
+   * @category logic_check
+   * @sheet D4-2
+   * @id d4-2.tb-check
+   * @order 60
+   * @source 明细合计本期审定与试算表主营业务收入核对，差额超过 0.005 提示（verificationRow）
+   */
   const verificationRow: ComputedRef<{ diff: number }> = computed(() => {
     const tb6001 = parseNum(allResponses.value.get('D4-1-adj-tb-6001')?.remark)
     return { diff: subtotalRow.value.audited - tb6001 }
@@ -304,6 +322,15 @@ export function useD4RevenueDetail(options: UseD4BaseOptions) {
 
   // ─── Import From Ledger（从序时账按产品×月导入6001发生额） ──────────────
 
+  /**
+   * @formula 按产品(account_name)×月聚合 6001 贷方净额(贷−借)
+   * @name 从序时账取数
+   * @category 取数
+   * @sheet D4-2
+   * @id d4-2.import-from-ledger
+   * @order 40
+   * @source 按产品从序时账 6001 取各月贷方发生额：同名产品只换 1~12 月金额，没有的产品新增一行；统一刷新时后端按同一规则跟随序时账（importFromLedger、mergeLedgerMonths、d4_ledger_monthly_by_product、d4_detail_seed）
+   */
   async function importFromLedger(): Promise<void> {
     if (readonly.value) return
     if (!projectId?.value) return

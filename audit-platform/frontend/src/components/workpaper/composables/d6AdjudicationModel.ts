@@ -77,6 +77,61 @@ function block(get: Getter, spec: ClassSpec, section: 'block1' | 'block2', keysI
 
 const ZERO = { prior: { unadjusted: 0, aje: 0, rje: 0, audited: 0 }, current: { unadjusted: 0, aje: 0, rje: 0, audited: 0 } }
 
+/**
+ * @formula 期初审定 + 借方发生 − 贷方发生
+ * @name 期末未审(借方科目)
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.end-unadjusted
+ * @order 10
+ * @source 借方科目期末未审，按合同类型取 D6-2 明细合计（readD6AdjudicationModel）
+ * @owner useD6Adjudication
+ *
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.audited
+ * @order 20
+ * @source 各审定列，读审定表模型时现算（readD6AdjudicationModel）
+ * @owner useD6Adjudication
+ *
+ * @formula 小计 − 减:列示于其他非流动资产的合同资产
+ * @name 区块合计
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.block-total
+ * @order 40
+ * @source 各区块合计行，减列示于其他非流动资产的部分（readD6AdjudicationModel、minusTotals）
+ * @owner useD6Adjudication
+ *
+ * @formula 合同资产原值 − 坏账准备
+ * @name 净值
+ * @category 计算
+ * @sheet D6-1
+ * @id d6-1.net-value-rows
+ * @order 30
+ * @source 三区块逐行净值 = 原值 − 坏账准备（readD6AdjudicationModel、minusTotals）
+ * @owner useD6Adjudication
+ *
+ * @formula 按合同类型 SUM(D6-2 期末审定/期初审定)
+ * @name 原值从 D6-2 聚合
+ * @category 取数
+ * @sheet D6-1
+ * @id d6-1.original-value-aggregation
+ * @order 60
+ * @source 原值区块按合同类型取 D6-2 明细期末 / 期初审定汇总（readD6AdjudicationModel、classRows）
+ * @owner useD6Adjudication
+ *
+ * @formula 按分类 SUM(D6-3 期末审定/期初审定)
+ * @name 坏账准备从 D6-3 聚合
+ * @category 取数
+ * @sheet D6-1
+ * @id d6-1.impairment-aggregation
+ * @order 70
+ * @source 坏账准备区块按计提方式取 D6-3 明细期末 / 期初审定汇总（readD6AdjudicationModel、classRows）
+ * @owner useD6Adjudication
+ */
 export function readD6AdjudicationModel(get: Getter): D6AdjudicationModel {
   const g = block(get, D6_GROSS_SPEC, 'block1', D6_BLOCK1_KEYS, (k) => k)
   const p = block(get, D6_PROVISION_SPEC, 'block2', D6_BLOCK2_KEYS, (k) => D6_PROVISION_LABELS[k] ?? k)

@@ -47,7 +47,7 @@ export interface ImpairmentDetailRow {
 
 export interface UseD6ImpairmentDetailOptions {
   allResponses: Ref<Map<string, ChecklistResponse>>
-  crossSheet: { blockTotals: ComputedRef<{ block2: { total: number } }> }
+  crossSheet: { blockTotals: ComputedRef<{ block2: { subtotal: number } }> }
   saveImmediate: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   wpId: Ref<string>
@@ -192,11 +192,22 @@ export function useD6ImpairmentDetail(options: UseD6ImpairmentDetailOptions) {
     return { rowId: '__total__', itemName: '合计', category: 'single' as const, ...sums }
   })
 
-  // ─── Reconciliation (D6-3 total vs D6-1 block2 total) ───────────────
+  // ─── Reconciliation (D6-3 total vs D6-1 block2 subtotal) ────────────
+  // D6-1 坏账准备区块按 D6-3 明细汇总；比「合计」（已减列示于其他非流动资产的部分）时差异恒等于扣减行，
+  // 所以比扣减前的小计，与 D6-8 的同类核对一致。
 
+  /**
+   * @formula D6-3 期末审定合计 − D6-1 坏账准备小计
+   * @name 减值准备明细与审定表核对
+   * @category logic_check
+   * @sheet D6-3
+   * @id d6-3.reconciliation
+   * @order 30
+   * @source 减值准备明细合计与审定表坏账准备小计核对，小计是扣减列示于其他非流动资产部分之前的数（reconciliation）
+   */
   const reconciliation = computed(() => {
     const d63Total = totalRow.value.endAudited
-    const d61Total = crossSheet.blockTotals.value.block2.total
+    const d61Total = crossSheet.blockTotals.value.block2.subtotal
     const diff = d63Total - d61Total
     return { d63Total, d61Total, diff }
   })

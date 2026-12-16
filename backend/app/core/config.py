@@ -452,7 +452,8 @@ class Settings(BaseSettings):
     # 不敏感）；不在列表里的科目出元数据原样。D1 另受上面的 D1_INSTANCE_CATALOG_ENABLED 约束（任一关即关）。
     # 任务 15.1：D2 旧静态目录退役（对账 0 差异，用户 2026-12-14 确认）同批加入 D2。
     # 任务 6.3：D3 旧静态目录退役（对账 29 匹配 + 4 候选新增获批，用户 2026-12-14 确认）同批加入 D3。
-    FORMULA_INSTANCE_SUBJECTS: str = "D1,D2,D3"
+    # spec formula-center-subject-rollout 批 1：D4~D7 旧静态目录退役（逐科目对账意外差异 0）同批加入。
+    FORMULA_INSTANCE_SUBJECTS: str = "D1,D2,D3,D4,D5,D6,D7"
 
     # --- d-cycle-tier-a-writeback-detail-seed（前置 spec 的增量，P0-2 子开关）---
     # 门控「明细表维度归集 render 自动 seed」（P0-2 / Requirement 4）——打开 D-cycle 明细表

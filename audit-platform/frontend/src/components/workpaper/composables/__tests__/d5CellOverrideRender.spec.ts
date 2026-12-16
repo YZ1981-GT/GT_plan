@@ -3,8 +3,9 @@
  *
  * spec: d567-sync-coverage-via-row-table-engine · Requirements 4.4 / 4.5 / 4.6；d5-d6-d7-formula-hub-linkage §4
  *
- * 上游 = D5-2 明细（应收票据 / 应收账款期末未审 = 同类别「期末未审余额」之和）与 D5-4 公允价值（OCI 期末 = 小计审定 −
- * 公允价值合计）。🔴 原先未审取明细审定、调整再加 D5-3 合计（两行都加）+ 会话累加 ⇒ 调整算两遍以上。
+ * 上游 = D5-2 明细（应收票据 / 应收账款期末未审 = 同类别「期末未审余额」之和）与 D5-4 公允价值（OCI 期末 = D5-4 各行
+ * （票面 − 公允价值）合计，2026-12-16 起只计测算了的项目）。🔴 原先未审取明细审定、调整再加 D5-3 合计（两行都加）+ 会话累加
+ * ⇒ 调整算两遍以上。
  */
 import { describe, it, expect } from 'vitest'
 import { ref, effectScope, nextTick, type Ref } from 'vue'
@@ -27,10 +28,16 @@ function detail(notes: number, accounts: number, notesAje = 0) {
   ])
 }
 
-function mount(fair?: number) {
+/** D5-4 两类各测一行：票面 100 / 300，公允价值 90 / 260 ⇒ OCI 变动 = Σ(票面 − 公允价值) = 50 */
+const FAIR_VALUE_ROWS = [
+  { category: '应收票据', faceValue: 100, fairValue: 90 },
+  { category: '应收账款', faceValue: 300, fairValue: 260 },
+]
+
+function mount(withFairValue = false) {
   const responses = ref(new Map<string, ChecklistResponse>()) as Responses
   setRaw(responses, 'D5-2-rows', detail(100, 300))
-  if (fair !== undefined) setRaw(responses, 'D5-4-rows', JSON.stringify([{ fairValue: fair }]))
+  if (withFairValue) setRaw(responses, 'D5-4-rows', JSON.stringify(FAIR_VALUE_ROWS))
   const scope = effectScope()
   const debouncedSave = (id: string, data: Partial<ChecklistResponse>) => {
     const existing = responses.value.get(id) || { item_id: id, conclusion: null, remark: null }
@@ -45,8 +52,8 @@ function mount(fair?: number) {
 }
 
 describe('D5-P8 跑同步器：真实 composable 里派生格四态可达', () => {
-  it('挂载即 S1：两类别取明细期末未审、期初取明细；OCI = 小计审定 − 公允价值', async () => {
-    const { row, dispose } = mount(350)
+  it('挂载即 S1：两类别取明细期末未审、期初取明细；OCI = D5-4 各行（票面 − 公允价值）合计', async () => {
+    const { row, dispose } = mount(true)
     try {
       await nextTick()
       expect(row('notes-receivable').currentUnadjusted).toBe(100)

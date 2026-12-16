@@ -48,15 +48,18 @@ def totals(get: Callable[[str], Any]) -> dict[str, Any]:
     subtotal = cm.total(class_rows)
     fv_rows = cm.parse_rows(get(FAIR_VALUE_ITEM))
     fair_value = _sum([parse_num(r.get("fairValue")) for r in fv_rows]) if fv_rows else None
+    # 公允价值变动只按 D5-4 测算了的项目计：Σ(票面金额 − 公允价值)，D5-4 没列的明细按账面计量（同前端 2026-12-16 修订）
+    fair_value_change = (_sum([parse_num(r.get("faceValue")) - parse_num(r.get("fairValue")) for r in fv_rows])
+                         if fv_rows else None)
 
     def m(f: str) -> float:
         return parse_num(get(cell_id(OCI_KEY, f)))
 
-    if fair_value is None:
+    if fair_value_change is None:
         oci = cm.manual_row(get, SPEC, "", OCI_KEY, OCI_LABEL)
     else:
         oci = cm.build_row(get, SPEC, "", OCI_KEY, OCI_LABEL, (m("priorUnadjusted"), m("priorAje"), m("priorRje")),
-                           m("currentAje"), m("currentRje"), subtotal["current"]["audited"] - fair_value)
+                           m("currentAje"), m("currentRje"), fair_value_change)
     return {
         "hasDetail": bool(rows),
         "rows": class_rows,

@@ -129,6 +129,15 @@ export function useD6Adjustment(options: UseD6AdjustmentOptions) {
     debitTotal.value - creditTotal.value,
   )
 
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet D6-4
+   * @id d6-4.balanced
+   * @order 10
+   * @source 调整分录借贷平衡（isBalanced）
+   */
   const isBalanced: ComputedRef<boolean> = computed(() =>
     Math.abs(balanceDiff.value) < 0.01,
   )

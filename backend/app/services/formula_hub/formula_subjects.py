@@ -77,6 +77,35 @@ SUBJECTS: dict[str, SubjectSpec] = {
         check_producer=None,
         item_prefixes=("D3-",),
     ),
+    # spec formula-center-subject-rollout 批 1：D4~D7 无展开维度、不读 checklist、无勾稽产出（后端没有与页面同口径的核对结果）
+    "D4": SubjectSpec(
+        code="D4",
+        sheet_resolver=f"{_HUB}.d4_formula_instance:resolve_d4_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D4_SHARED_SHEETS",
+        bindings=f"{_HUB}.d4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("D4-",),
+    ),
+    "D5": SubjectSpec(
+        code="D5",
+        sheet_resolver=f"{_HUB}.d5_formula_instance:resolve_d5_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D5_SHARED_SHEETS",
+        bindings=f"{_HUB}.d5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("D5-",),
+    ),
+    "D6": SubjectSpec(
+        code="D6",
+        sheet_resolver=f"{_HUB}.d6_formula_instance:resolve_d6_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D6_SHARED_SHEETS",
+        bindings=f"{_HUB}.d6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("D6-",),
+    ),
+    "D7": SubjectSpec(
+        code="D7",
+        sheet_resolver=f"{_HUB}.d7_formula_instance:resolve_d7_sheet_code",
+        shared_sheets="app.routers.wp_surfaced_d:D7_SHARED_SHEETS",
+        bindings=f"{_HUB}.d7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("D7-",),
+    ),
 }
 
 #: 读元数据生成物的科目

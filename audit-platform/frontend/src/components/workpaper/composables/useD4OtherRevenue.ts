@@ -165,6 +165,15 @@ export function useD4OtherRevenue(options: UseD4BaseOptions) {
 
   // ─── Subtotal Row ────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各项目行（本期未审、本期审计调整、上期未审、上期审计调整逐列合计）
+   * @name 明细合计
+   * @category 计算
+   * @sheet D4-3
+   * @id d4-3.subtotal
+   * @order 30
+   * @source 明细表合计行逐列汇总，审定 = 未审 + 审计调整（subtotalRow）
+   */
   const subtotalRow: ComputedRef<OtherRevenueRow> = computed(() => {
     const allRows = rows.value
     const currentUnadjusted = calcSubtotal(allRows.map(r => r.currentUnadjusted))
@@ -195,6 +204,15 @@ export function useD4OtherRevenue(options: UseD4BaseOptions) {
 
   // ─── Verification Row ────────────────────────────────────────────────
 
+  /**
+   * @formula D4-3 合计本期审定 − 试算平衡表数(6051)
+   * @name 明细合计与试算平衡表核对
+   * @category logic_check
+   * @sheet D4-3
+   * @id d4-3.tb-check
+   * @order 40
+   * @source 明细合计本期审定与试算表其他业务收入核对，差额超过 0.005 提示（verificationRow）
+   */
   const verificationRow: ComputedRef<{ diff: number }> = computed(() => {
     const tb6051 = parseNum(allResponses.value.get('D4-1-adj-tb-6051')?.remark)
     return { diff: subtotalRow.value.currentAudited - tb6051 }

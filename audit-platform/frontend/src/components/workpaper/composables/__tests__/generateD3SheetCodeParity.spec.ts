@@ -70,7 +70,7 @@ function buildFixture(): { _comment: string; cases: Array<{ input: string; expec
   const seen = new Map<string, string>()
   // 随机采样逐条固定 seed（基于条目序号）——夹具必须可逐字节重现，否则「与后端夹具逐条一致」
   // 在每次 UPDATE 后复跑必红（fast-check 未固定 seed 时 fc.sample 每次结果不同）
-  const samples = Array.from({ length: 60 }, (_, i) => fc.sample(nameArb, 1, { seed: 20261214 + i })[0])
+  const samples = Array.from({ length: 60 }, (_, i) => fc.sample(nameArb, { seed: 20261214 + i, numRuns: 1 })[0])
   for (const n of [...samples, ...FIXED]) {
     if (!seen.has(n)) seen.set(n, resolveD3SheetCode(n))
   }

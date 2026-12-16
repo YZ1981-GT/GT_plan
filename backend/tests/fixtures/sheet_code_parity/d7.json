@@ -1,0 +1,305 @@
+{
+  "_comment": "vitest generateSheetCodeParity.spec.ts 用前端真函数 resolveD7SheetCode 生成（UPDATE_SHEET_CODE_PARITY=1 写盘）；pytest tests/formula_hub/test_sheet_code_parity.py 重放后端 resolve_d7_sheet_code 断言相等。",
+  "cases": [
+    {
+      "input": "",
+      "expected": "D7"
+    },
+    {
+      "input": " ",
+      "expected": " "
+    },
+    {
+      "input": " \n ",
+      "expected": " \n "
+    },
+    {
+      "input": " GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": " gt_custom  ",
+      "expected": "skip"
+    },
+    {
+      "input": " 上市  ",
+      "expected": " 上市  "
+    },
+    {
+      "input": " 信以公司D7-7  ",
+      "expected": "D7-7"
+    },
+    {
+      "input": " 公债龄表司D7-8",
+      "expected": "D7-8"
+    },
+    {
+      "input": " 关D7-2\n",
+      "expected": "D7-2"
+    },
+    {
+      "input": " 关联方\n ",
+      "expected": "D7-6"
+    },
+    {
+      "input": " 凭D7-01 \n ",
+      "expected": "D7-01"
+    },
+    {
+      "input": " 凭证 \n",
+      "expected": "D7-7"
+    },
+    {
+      "input": " 凭证关联方\n",
+      "expected": "D7-6"
+    },
+    {
+      "input": " 分D7-8 \n ",
+      "expected": "D7-8"
+    },
+    {
+      "input": " 国D7-6\n",
+      "expected": "D7-6"
+    },
+    {
+      "input": " 国企 \n  \n ",
+      "expected": " 国企 \n  \n "
+    },
+    {
+      "input": " 底稿目录\n\n",
+      "expected": "D7"
+    },
+    {
+      "input": " 底稿目录 ",
+      "expected": "D7"
+    },
+    {
+      "input": " 底稿目录  ",
+      "expected": "D7"
+    },
+    {
+      "input": " 底稿目录底稿目录 ",
+      "expected": "D7"
+    },
+    {
+      "input": " 录D7-7 \n ",
+      "expected": "D7-7"
+    },
+    {
+      "input": " 总D7-7 ",
+      "expected": "D7-7"
+    },
+    {
+      "input": " 方市债析证表D7-01",
+      "expected": "D7-01"
+    },
+    {
+      "input": " 明细\n ",
+      "expected": "D7-2"
+    },
+    {
+      "input": " 明细关联方",
+      "expected": "D7-2"
+    },
+    {
+      "input": " 汇细负D7A  ",
+      "expected": "D7A"
+    },
+    {
+      "input": " 注D7-2 ",
+      "expected": "D7-2"
+    },
+    {
+      "input": " 程序表  \n ",
+      "expected": "D7A"
+    },
+    {
+      "input": " 程序表程序表 ",
+      "expected": "D7A"
+    },
+    {
+      "input": " 调整分录 ",
+      "expected": "D7-3"
+    },
+    {
+      "input": "D7",
+      "expected": "D7-1"
+    },
+    {
+      "input": "D7-2\n备注",
+      "expected": "D7-2"
+    },
+    {
+      "input": "D7A",
+      "expected": "D7A"
+    },
+    {
+      "input": "GT_CUSTOM\n",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_CUSTOM  ",
+      "expected": "skip"
+    },
+    {
+      "input": "GT_Custom",
+      "expected": "skip"
+    },
+    {
+      "input": "gt_custom \n ",
+      "expected": "skip"
+    },
+    {
+      "input": "信企D7-4",
+      "expected": "D7-4"
+    },
+    {
+      "input": "关联方合同负债检查D7-6",
+      "expected": "D7-6"
+    },
+    {
+      "input": "凭D7\n",
+      "expected": "D7-1"
+    },
+    {
+      "input": "分析",
+      "expected": "D7-4"
+    },
+    {
+      "input": "合同负债凭证检查D7-7",
+      "expected": "D7-7"
+    },
+    {
+      "input": "合同负债分析表D7-4",
+      "expected": "D7-4"
+    },
+    {
+      "input": "合同负债审定表D7-1",
+      "expected": "D7-1"
+    },
+    {
+      "input": "合同负债审计程序表D7A",
+      "expected": "D7A"
+    },
+    {
+      "input": "合同负债明细表D7-2",
+      "expected": "D7-2"
+    },
+    {
+      "input": "合同负债调整分录汇总D7-3",
+      "expected": "D7-3"
+    },
+    {
+      "input": "合同负债附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "合同负债附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "审定\n ",
+      "expected": "D7-1"
+    },
+    {
+      "input": "审定表D7-1\n审定",
+      "expected": "D7-1"
+    },
+    {
+      "input": "市查上露司市D7-5  ",
+      "expected": "D7-5"
+    },
+    {
+      "input": "底稿目录",
+      "expected": "D7"
+    },
+    {
+      "input": "底稿目录 \n  ",
+      "expected": "D7"
+    },
+    {
+      "input": "底稿目录    ",
+      "expected": "D7"
+    },
+    {
+      "input": "录账凭上D7-3  ",
+      "expected": "D7-3"
+    },
+    {
+      "input": "总国国D7-4",
+      "expected": "D7-4"
+    },
+    {
+      "input": "明D7 ",
+      "expected": "D7-1"
+    },
+    {
+      "input": "有D7-2\n",
+      "expected": "D7-2"
+    },
+    {
+      "input": "查D7-2  ",
+      "expected": "D7-2"
+    },
+    {
+      "input": "注负D7A  ",
+      "expected": "D7A"
+    },
+    {
+      "input": "细证总以D7-2 \n ",
+      "expected": "D7-2"
+    },
+    {
+      "input": "联查D7  ",
+      "expected": "D7-1"
+    },
+    {
+      "input": "证D7-2",
+      "expected": "D7-2"
+    },
+    {
+      "input": "证账审D7A ",
+      "expected": "D7A"
+    },
+    {
+      "input": "调整分录\n",
+      "expected": "D7-3"
+    },
+    {
+      "input": "账联露国市D7-8\n",
+      "expected": "D7-8"
+    },
+    {
+      "input": "账龄   ",
+      "expected": "D7-5"
+    },
+    {
+      "input": "账龄1年以上合同负债检查D7-5",
+      "expected": "D7-5"
+    },
+    {
+      "input": "账龄附注\n",
+      "expected": "D7-5"
+    },
+    {
+      "input": "附注披露信息（上市公司）",
+      "expected": "附注上市"
+    },
+    {
+      "input": "附注披露信息（国企）",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国企）审定表",
+      "expected": "附注国企"
+    },
+    {
+      "input": "附注披露信息（国有企业）",
+      "expected": "附注披露信息（国有企业）"
+    }
+  ]
+}

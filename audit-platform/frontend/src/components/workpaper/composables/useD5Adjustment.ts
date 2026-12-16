@@ -103,6 +103,14 @@ export function createEmptyAdjustmentRow(): AdjustmentRow {
  * 借贷平衡检查（纯函数，方便 PBT 测试）
  *
  * 返回 debitTotal、creditTotal、isBalanced（浮点精度: Math.abs(diff) < 0.01）、balanceDiff。
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet D5-3
+ * @id d5-3.check-balance
+ * @order 10
+ * @source 调整分录借贷平衡（|借−贷|<0.01 → 平衡；不平衡只提示不阻断）（checkBalance）
  */
 export function checkBalance(rows: { debitAmount: number; creditAmount: number }[]): {
   debitTotal: number

@@ -179,7 +179,8 @@ import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useD4ReviewThreads } from './composables/useD4ReviewThreads'
 import { useD4EntryDualMode, type D4RenderMode } from './composables/useD4EntryDualMode'
 import { isD4LegacyOoBlocked } from './composables/d4Constants'
-import { isSkipWorkpaperSheet } from './composables/workpaperSkipSheets'
+import { resolveD4SheetCode } from './composables/useD4SheetRouting'
+import { D4_FORMULA_SHEET_MAP } from './composables/d4FormulaSheets'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
 import GtOnlyOfficeSheet from './GtOnlyOfficeSheet.vue'
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
@@ -346,18 +347,8 @@ const d4AdjRef = ref<any>(null)
  * GtWpRenderer 传入的是完整 sheet_name（如"营业收入审定表D4-1"），
  * 需要提取末尾的编码部分（D4-1）来匹配子组件。
  */
-const currentSheet = computed(() => {
-  const name = props.sheetName || 'D4'
-  if (isSkipWorkpaperSheet(name)) return 'skip'
-  if (name.includes('访谈记录与核对')) return 'D4-31T'
-  // 提取末尾的D4编码（D4/D4A/D4-1/D4-22A等格式）
-  const match = name.match(/D4(?:-\d+)?[A-Z]?$|D4$|D0-5$/)
-  if (match) return match[0]
-  // 附注特殊匹配
-  if (name.includes('上市')) return '附注上市'
-  if (name.includes('国企') || name.includes('国有')) return '附注国企'
-  return name
-})
+// 页签判定抽到 useD4SheetRouting（后端 d4_formula_instance 逐行移植并对拍，spec formula-center-subject-rollout）
+const currentSheet = computed(() => resolveD4SheetCode(props.sheetName || 'D4'))
 
 const d4ReviewSection = computed(() => resolveCycleReviewSection('D4', currentSheet.value))
 
@@ -394,12 +385,8 @@ useWorkpaperEntryInjections({
   reloadFn: () => formData.loadAll(),
 })
 
-const KNOWN_HTML_SHEETS = new Set([
-  'D4', 'D4A', 'D4-1', 'D4-2', 'D4-3', 'D4-4', 'D4-5', 'D4-6', 'D4-7', 'D4-8', 'D4-9', 'D4-10', 'D4-11',
-  'D4-12', 'D4-13', 'D4-14', 'D4-15', 'D4-16', 'D4-17', 'D4-18', 'D4-19', 'D4-20', 'D4-21',
-  'D4-22A', 'D4-22', 'D4-23', 'D4-24', 'D4-25', 'D4-26', 'D4-27', 'D4-28', 'D4-29', 'D4-30', 'D4-31', 'D4-31T', 'D4-32',
-  'D4-33', 'D4-34', 'D4-35', 'D4-36', '附注上市', '附注国企',
-])
+// 可挂公式页签由公式页签清单派生（spec formula-center-subject-rollout；表内不含 D4 主入口）
+const KNOWN_HTML_SHEETS = new Set(['D4', ...Object.keys(D4_FORMULA_SHEET_MAP)])
 
 const showModeToolbar = computed(() =>
   currentSheet.value !== 'skip'

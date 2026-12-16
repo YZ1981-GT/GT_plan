@@ -208,10 +208,18 @@ export function useD5FairValue(options: UseD5FairValueOptions) {
   // ─── ociDiffMessage computed ─────────────────────────────────────────
 
   /**
-   * D5-4 公允价值合计 vs D5-2 期末审定合计差异提示文案
+   * D5-4 票面合计 vs D5-2 期末审定合计：提示有多少明细没测算公允价值。
    *
-   * 从 allResponses 中获取 D5-2 行数据，计算期末审定合计，
-   * 与 D5-4 公允价值合计对比，有差异时生成提示文案。
+   * D5-1 的公允价值变动只按本表测算的项目计（Σ 贴现利息），没列入本表的明细按账面计量。
+   * 🔴 原先比的是公允价值合计、并把差额说成公允价值变动，只在本表覆盖全部明细时成立（2026-12-16 修订）。
+   *
+   * @formula D5-2 期末审定合计 − D5-4 票面金额合计
+   * @name 公允价值测算覆盖核对
+   * @category logic_check
+   * @sheet D5-4
+   * @id d5-4.oci-diff
+   * @order 50
+   * @source 差额是没有测算公允价值的明细金额，按账面计入公允价值合计、不产生公允价值变动；为负说明票面金额多录或重复测算（ociDiffMessage）
    */
   const ociDiffMessage: ComputedRef<string | null> = computed(() => {
     // 计算 D5-2 期末审定合计
@@ -230,21 +238,22 @@ export function useD5FairValue(options: UseD5FairValueOptions) {
       }
     }
 
-    // D5-4 公允价值合计
-    const fvTotal = totalRow.value.fairValue
+    // D5-4 票面合计（本表测算覆盖的明细金额）
+    const faceTotal = totalRow.value.faceValue
 
-    // 如果两者都为 0，无意义（可能还没数据）
-    if (d52EndAuditedTotal === 0 && fvTotal === 0) return null
+    // 本表还没有行：不提示（D5-1 公允价值变动此时走手工录入）
+    if (rows.value.length === 0) return null
 
-    // 计算差额
-    const diff = d52EndAuditedTotal - fvTotal
+    // 计算差额 = 没有测算的明细金额
+    const diff = d52EndAuditedTotal - faceTotal
 
     // 浮点精度：差异绝对值 < 0.01 视为无差异
     if (Math.abs(diff) < 0.01) return null
 
-    // 生成差异提示文案
-    const sign = diff > 0 ? '+' : ''
-    return `D5-4公允价值合计≠D5-2期末审定合计，差额=OCI公允价值变动：${sign}${diff.toFixed(2)}元`
+    if (diff > 0) {
+      return `本表票面合计比 D5-2 期末审定合计少 ${diff.toFixed(2)} 元：这部分明细没有测算公允价值，按账面计入公允价值合计，不产生公允价值变动`
+    }
+    return `本表票面合计比 D5-2 期末审定合计多 ${(-diff).toFixed(2)} 元：请检查票面金额是否录错或重复测算`
   })
 
   // ─── addRow ──────────────────────────────────────────────────────────
@@ -367,7 +376,17 @@ export function useD5FairValue(options: UseD5FairValueOptions) {
 
   // ─── rateReasonabilityWarnings（贴现利率合理性预警）──────────────────
 
-  /** 贴现利率合理性预警：差异超过200bp(2%)的行标记warning */
+  /**
+   * 贴现利率合理性预警：差异超过200bp(2%)的行标记warning
+   *
+   * @formula |行贴现利率 − 按票面加权平均利率| > 2 个百分点
+   * @name 贴现利率合理性预警
+   * @category logic_check
+   * @sheet D5-4
+   * @id d5-4.rate-reasonability
+   * @order 60
+   * @source 偏离加权平均利率超过 200 个基点的行标记预警（rateReasonabilityWarnings）
+   */
   const rateReasonabilityWarnings: ComputedRef<Array<{ rowId: string; itemName: string; rate: number; deviation: number }>> = computed(() => {
     const warnings: Array<{ rowId: string; itemName: string; rate: number; deviation: number }> = []
     if (rows.value.length === 0) return warnings

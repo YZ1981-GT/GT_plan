@@ -308,6 +308,16 @@ export function useD4Disclosure(options: UseD4DisclosureOptions) {
   // 公式：主营收入=TB.6001审定数, 其他收入=TB.6051审定数
   //       主营成本=TB.6401审定数, 其他成本=TB.6402审定数
   //       毛利=收入-成本（自动计算）
+  /**
+   * @formula 取自 D4-1 审定表（主营审定 + 其他审定 = 合计）
+   * @name 附注营业收入披露
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.revenue-disclosure
+   * @order 10
+   * @source 附注收入取试算表 6001、6051 审定数（D4-1 发布到试算表后的数），合计 = 主营 + 其他（crossSheetRevenue、refreshFromTb）
+   * @owner useD4Disclosure
+   */
   const crossSheetRevenue = computed(() => ({
     mainRevenue: tbBalances.value.revenue_6001,
     priorMainRevenue: tbBalances.value.prior_revenue_6001,
@@ -318,6 +328,16 @@ export function useD4Disclosure(options: UseD4DisclosureOptions) {
   }))
 
   // 成本直接从TB缓存取(科目6401主营成本+6402其他成本)
+  /**
+   * @formula 从 TB 科目 6401/6402 取本期/上期成本
+   * @name 附注营业成本取数
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.cost-from-tb
+   * @order 20
+   * @source 附注成本取试算表 6401、6402 本期与上期审定数（crossSheetCost、refreshFromTb）
+   * @owner useD4Disclosure
+   */
   const crossSheetCost = computed(() => ({
     mainCost: tbBalances.value.cost_6401,
     otherCost: tbBalances.value.cost_6402,
@@ -360,6 +380,25 @@ export function useD4Disclosure(options: UseD4DisclosureOptions) {
     currentCost: crossSheetCost.value.mainCost + crossSheetCost.value.otherCost,
     priorCost: crossSheetCost.value.priorMainCost + crossSheetCost.value.priorOtherCost,
   }))
+
+  // 报表校对：本表 (1) 取试算表，另一侧取明细按审定表派生行口径汇总的审定数。
+  // 🔴 原先两侧都取 crossSheetRevenue（同一个试算表数），差异恒 0（2026-12-16 公式中心推广批 1 发现）。
+  /**
+   * @formula 明细审定合计（D4-2 主营 + D4-3 其他业务）− 本表(1)收入合计
+   * @name 报表校对
+   * @category logic_check
+   * @sheet 附注上市、附注国企
+   * @id note.report-reconcile
+   * @order 30
+   * @source 本表收入取试算表审定数，与明细按审定表口径汇总的收入审定合计比较，有差异说明审定表改过后还没发布到试算表，或审定表上另有重分类调整（reportReconcile、readD4DetailAggregates）
+   * @owner useD4Disclosure
+   */
+  const reportReconcile = computed(() => {
+    const agg = readD4DetailAggregates((id) => allResponses.value.get(id)?.remark ?? null)
+    const detailAudited = agg.total.main.currentAudited + agg.total.other.currentAudited
+    const pageTotal = section1Total.value.currentRevenue
+    return { hasDetail: agg.hasDetail, detailAudited, pageTotal, diff: detailAudited - pageTotal }
+  })
 
   // 毛利率(自动计算)
   const grossMarginRate = computed(() => {
@@ -777,6 +816,7 @@ export function useD4Disclosure(options: UseD4DisclosureOptions) {
     // Section 1
     section1Data,
     section1Total,
+    reportReconcile,
     grossMarginRate,
     priorGrossMarginRate,
     // Section 2

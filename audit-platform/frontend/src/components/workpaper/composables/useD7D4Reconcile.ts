@@ -75,6 +75,15 @@ export function useD7D4Reconcile(options: UseD7D4ReconcileOptions) {
   })
 
   // 勾稽结果
+  /**
+   * @formula D7 本期借方发生额合计 − D4 收入审定数
+   * @name 合同负债减少与营业收入勾稽
+   * @category logic_check
+   * @sheet D7-4
+   * @id d7-4.d4-revenue-reconcile
+   * @order 70
+   * @source 合同负债本期减少与营业收入审定数勾稽（reconcileResult）
+   */
   const reconcileResult: ComputedRef<D7D4ReconcileResult> = computed(() => {
     const d7 = d7DebitTotal.value
     const d4 = d4RevenueAudited.value

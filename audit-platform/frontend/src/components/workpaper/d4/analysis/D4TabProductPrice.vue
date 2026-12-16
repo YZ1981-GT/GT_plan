@@ -158,6 +158,15 @@ const computedRows = computed<ComputedRow[]>(() => rows.value.map(r => ({
 // ─── 异常产品清单 + 回标上游（方案 C，spec Req 4.2） ──────────────────
 // 与定价表/市价差异绝对值 > 10% 视为价格异常，按品种归并（取最大差异率），
 // 经 eventBus 'd4:price-abnormal' 回标 D4-2 主营明细对应行。幂等：每次发全量异常集。
+/**
+ * @formula (单价 − 定价或市价) ÷ 定价或市价；|差|>10% → 异常回标 D4-2
+ * @name 与定价/市价差异
+ * @category logic_check
+ * @sheet D4-11
+ * @id d4-11.price-abnormal
+ * @order 20
+ * @source 逐行算与定价表单价、市场价格的差异率，绝对值超过 10% 的产品按品种归并，经事件回标 D4-2 主营明细（abnormalProducts、computedRows、useD4PriceWriteback）
+ */
 const abnormalProducts = computed(() => {
   const byName = new Map<string, number>()
   for (const r of computedRows.value) {
@@ -255,6 +264,15 @@ function handleImportUpload(file: File): boolean { importData('D4-11' as any, fi
 // D4-2 只有产品×金额（无单价/数量，账面无数量维度）：导入带出产品清单，
 // 单价/数量/定价表单价由审计师按抽样凭证手工录。merge：按品种去重，不覆盖手工行。
 const importingUpstream = ref(false)
+/**
+ * @formula 按品种 merge productRevenueForMargin（金额维度）
+ * @name 从 D4-2 导入产品
+ * @category 取数
+ * @sheet D4-11
+ * @id d4-11.import-products
+ * @order 10
+ * @source 从 D4-2 主营明细按品种导入产品清单，已有品种不改，单价与数量按抽样凭证手工录（importFromUpstream、mergeProducts、productRevenueForMargin）
+ */
 async function importFromUpstream() {
   if (props.isReadonly) return
   if (!crossSheet) { ElMessage.warning('上游联动未就绪，请在营业收入底稿内打开本表'); return }

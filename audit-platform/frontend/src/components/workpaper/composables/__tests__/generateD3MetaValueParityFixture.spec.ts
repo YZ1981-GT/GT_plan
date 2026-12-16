@@ -69,7 +69,7 @@ const rowArb = fc.record({
 })
 
 const RANDOM_ROWS: object[][] = Array.from({ length: 3 }, (_, i) =>
-  fc.sample(fc.array(rowArb, { minLength: 1, maxLength: 6 }), 1, { seed: 20261214 + i })[0])
+  fc.sample(fc.array(rowArb, { minLength: 1, maxLength: 6 }), { seed: 20261214 + i, numRuns: 1 })[0])
 
 const ZERO_ROW = (nature: string) => ({
   rowId: `z-${nature}`, customerName: `全零-${nature}`, nature,
