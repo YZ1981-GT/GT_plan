@@ -48,7 +48,7 @@ from app.services.wp_formula_eval_service import (
 from app.routers.wp_surfaced_formulas import CYCLE_SHEET_FORMULAS as _CYCLE_SHEET_FORMULAS
 from app.routers.wp_surfaced_d import D0_CONFIRMATION_EXEMPTION
 from app.routers.wp_surfaced_d0 import d0_confirmation_surfaced_rows as _d0_confirmation_surfaced_rows
-from app.routers.wp_surfaced_e1 import e1_surfaced_rows as _e1_surfaced_rows
+from app.routers.wp_surfaced_e1 import e1_leaf_surfaced_rows as _e1_leaf_rows
 from app.services.wp_formula_service import (
     FormulaVersionConflict,
     FormulaVersionRequired,
@@ -478,41 +478,39 @@ async def _build_surfaced_formulas(db: AsyncSession, wp: WorkingPaper) -> list[d
         # E1 = TB 核对（BS-002 报表规则映射）+ 四表库叶子取数；F2 = 灰度开时 F2-1 显式取数条目。
         out += await surfaced_for_wp(db, wp, base)
         if base == "E1":
-            out.extend(await _e1_surfaced_rows(db, wp, _resolve_project_year))
+            out.extend(await _e1_leaf_rows(db, wp, _resolve_project_year))
         if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
             from app.services.f2_extraction.surface import build_f2_surfaced_formulas
             out.extend(await build_f2_surfaced_formulas(db, wp))
         return out
-    if base == "E1":
-        out.extend(await _e1_surfaced_rows(db, wp, _resolve_project_year))
+    # 其他循环（D/F/G/H…）：静态公式目录，与各循环 FormulaEngine/Adjudication/CrossSheet 同源（不臆造）。
+    # （E1 / F1~F5 已在 META_SUBJECTS，上面已 return；旧「E1 静态目录 fallback」随批 2 退役删除）
+    # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），替换静态目录 F2-1 条目（其余 sheet 仍静态）。
+    if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
+        from app.services.f2_extraction.surface import build_f2_surfaced_formulas
+        out.extend(await build_f2_surfaced_formulas(db, wp))
+        # 静态目录中排除 F2-1（已由动态条目替代），其余 sheet 保持原静态
+        catalog = {sc: entries for sc, entries in (_CYCLE_SHEET_FORMULAS.get(base) or {}).items() if sc != "F2-1"}
     else:
-        # 其他循环（D/F/G/H…）：静态公式目录，与各循环 FormulaEngine/Adjudication/CrossSheet 同源（不臆造）。
-        # F2 灰度开时：F2-1 显式取数条目由 surface.py 动态产出（预设 ∪ 用户覆盖），替换静态目录 F2-1 条目（其余 sheet 仍静态）。
-        if base == "F2" and settings.F2_FOUR_TABLE_EXTRACTION_ENABLED:
-            from app.services.f2_extraction.surface import build_f2_surfaced_formulas
-            out.extend(await build_f2_surfaced_formulas(db, wp))
-            # 静态目录中排除 F2-1（已由动态条目替代），其余 sheet 保持原静态
-            catalog = {sc: entries for sc, entries in (_CYCLE_SHEET_FORMULAS.get(base) or {}).items() if sc != "F2-1"}
-        else:
-            catalog = _CYCLE_SHEET_FORMULAS.get(base)
-        if catalog:
-            for sheet_code, entries in catalog.items():
-                # 非编码 sheet_code（如「附注上市」/「附注国企」，ACNR catalog 无独立可点节点，
-                # note sheet 在 ACNR 里是编码节点如 D2-6~D2-13）→ 归到审定表 X-1（真实节点）。
-                # 语义合理：附注披露金额取自审定表审定数，放审定表节点作下游取数溯源，
-                # 避免挂不存在的节点导致前端按 sheet_codes 过滤后永不显示。
-                is_coded = bool(re.match(r"^[A-Za-z]+\d+(-\d+)?$", sheet_code))
-                target_sheet = sheet_code if is_coded else f"{base}-1"
-                # 目录编码可能只是 ACNR 别名（I1 审定表 ACNR 编码 I1、别名 I1-1）⇒ 补 ACNR 编码，否则选中该页看不到
-                sheet_codes = surfaced_presets.with_acnr_sheet_code(base, target_sheet)
-                for i, (name, formula, cat, desc, src) in enumerate(entries):
-                    out.append({
-                        "id": f"{base}-surfaced-{sheet_code}-{i}", "readonly": True,
-                        "sheet_codes": list(sheet_codes),
-                        "row_code": target_sheet, "row_name": name,
-                        "formula": formula, "formula_category": cat,
-                        "formula_description": desc, "formula_source": src,
-                    })
+        catalog = _CYCLE_SHEET_FORMULAS.get(base)
+    if catalog:
+        for sheet_code, entries in catalog.items():
+            # 非编码 sheet_code（如「附注上市」/「附注国企」，ACNR catalog 无独立可点节点，
+            # note sheet 在 ACNR 里是编码节点如 D2-6~D2-13）→ 归到审定表 X-1（真实节点）。
+            # 语义合理：附注披露金额取自审定表审定数，放审定表节点作下游取数溯源，
+            # 避免挂不存在的节点导致前端按 sheet_codes 过滤后永不显示。
+            is_coded = bool(re.match(r"^[A-Za-z]+\d+(-\d+)?$", sheet_code))
+            target_sheet = sheet_code if is_coded else f"{base}-1"
+            # 目录编码可能只是 ACNR 别名（I1 审定表 ACNR 编码 I1、别名 I1-1）⇒ 补 ACNR 编码，否则选中该页看不到
+            sheet_codes = surfaced_presets.with_acnr_sheet_code(base, target_sheet)
+            for i, (name, formula, cat, desc, src) in enumerate(entries):
+                out.append({
+                    "id": f"{base}-surfaced-{sheet_code}-{i}", "readonly": True,
+                    "sheet_codes": list(sheet_codes),
+                    "row_code": target_sheet, "row_name": name,
+                    "formula": formula, "formula_category": cat,
+                    "formula_description": desc, "formula_source": src,
+                })
     return out
 
 

@@ -33,6 +33,8 @@
     - 值绑定：E1 BINDINGS 1 条目（E1-cash-detail-rows 三字段）、F1 3 条目（det/lt/rp-rows 逐行）、F2/F3/F4/F5 BINDINGS=()（共享库现扫 0 条记录，宁缺勿造，全部 REALTIME 带理由）；夹具 `tests/fixtures/value_source_keys/{e1..f5}.txt`
     - 回归差集（工作区 vs 基线 worktree cd422f34c，选集 tests/formula_management + tests/formula_hub，隔离库）：工作区 57 failed + 5 errors / 4844 passed；基线 69 failed + 5 errors；**本批新增红 = 0**，基线独有 12 条全被本批修掉（D1 gen 守卫 8 条 `@symbol crossCheckRows` 补齐 + hypothesis 陈旧样本 4 条）；共有 57 = HEAD 预存环境红（连真库 PG 用例等）
     - 遗留：旧运行时接线退役（wp_surfaced_f.CATALOG 的 F1~F5 段、wp_surfaced_e1 旧目录、E1/F1/F2 旧守卫改写）待用户确认新链路生效后做；F2-1 灰度接线（surface.py 动态条目替代静态 F2-1）不在本批
+    - **遗留退役已完成（2026-12-16，工作区未提交）**：`wp_surfaced_e1.py` 重写为只保留运行时动态叶子取数（删死数据 E1_SHEET_FORMULAS / E1_1_FORMULAS / TB 核对 / 1c）；`wp_formula.py` import 改名 + 删死 fallback `if base == "E1"` 分支；`wp_surfaced_f.py` 删 CATALOG（F1/F2/F3/F4/F5 段）与 F1_NO_COMPUTATION / F1_UNCATALOGUED（迁 registry），保留 F3_SHARED_SHEETS；`wp_surfaced_formulas.py` 删 F merge 块；`subject_guard_registry.py` 补 F1_NO_COMPUTATION / E1_NO_COMPUTATION / F2_NO_COMPUTATION；旧守卫 `test_e1/f1/f2_surfaced_catalog_parity.py` 删除。验证：`gen_formula_meta --check` 13 科目全一致（exit 0）；`test_formula_subjects_registry` 18 passed；`formula_management` 全目录 1800 passed / 6 skipped / 1 failed（唯一红 = `test_wp_formula_atomic_cas_pg.py` pg_only 用例，隔离库下连不上属环境红，真实共享库跑 1 passed）⇒ **批 2 退役改动零新增红**。批 3 半成品（formula_subjects.py G1~G14 登记 / gen_formula_meta.py G 配置 / 14 个 g*.txt 夹具 / tasks.md [-] 标记）已回退，与批 2 退役隔离
+    - **真实项目实测（2026-12-16，用户授权重药安徽 0ec33ac9 + 其他 4 个有 E1/F 底稿的项目）**：E1/F1 值绑定条目（E1-cash-detail-rows / F1-det-lt-rp-rows）在真实项目**无写入方**（只有【测试】安徽有记录），F2~F5 BINDINGS=() 空（共享库现扫 0 条）⇒ 真实项目公式中心显示「无值」而非错误值，**预期行为非缺陷**；重药安徽 E1 27 张 / F1 8 张 / F2~F5 44 种编码底稿存在但无值来源记录，与批 2 设计一致
 
 - [ ] 3. 批 3：G1~G14
 

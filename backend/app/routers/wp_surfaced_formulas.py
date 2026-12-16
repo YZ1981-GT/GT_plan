@@ -38,13 +38,6 @@ except Exception:  # noqa: BLE001 — 家族目录缺失/加载失败不影响�
     pass
 
 try:
-    from app.routers.wp_surfaced_f import CATALOG as _F_CATALOG
-
-    _merge(_F_CATALOG)
-except Exception:  # noqa: BLE001
-    pass
-
-try:
     from app.routers.wp_surfaced_g import CATALOG as _G_CATALOG
 
     _merge(_G_CATALOG)
