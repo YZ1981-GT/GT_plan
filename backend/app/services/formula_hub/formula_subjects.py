@@ -90,6 +90,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         sheet_resolver=f"{_HUB}.d5_formula_instance:resolve_d5_sheet_code",
         shared_sheets="app.routers.wp_surfaced_d:D5_SHARED_SHEETS",
         bindings=f"{_HUB}.d5_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.d5_extra_checks:subject_checks",
         item_prefixes=("D5-",),
     ),
     "D6": SubjectSpec(

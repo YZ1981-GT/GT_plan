@@ -434,6 +434,13 @@ def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, lis
     interest = face_value * discount_rate * days / 365.0
     fair_value = face_value - interest
     return [
+        # 票面金额 / 贴现利率：本来就在行里，补记成值键供覆盖核对（oci-diff）与利率预警（rate-reasonability）取数
+        ("faceValue", round(face_value, ROUND_AMOUNT), [
+            _amount_atom("WP_ROW", "票面金额", face_value),
+        ]),
+        ("discountRate", round(discount_rate, ROUND_RATE), [
+            _amount_atom("WP_ROW", "贴现利率", discount_rate),
+        ]),
         ("remainingDays", round(float(days), ROUND_AMOUNT), [
             _atom("WP_ROW", "计量日", row.get("measurementDate")),
             _atom("WP_ROW", "到期日", row.get("maturityDate")),

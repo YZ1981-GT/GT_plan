@@ -4,12 +4,17 @@
 
 只登记值来源库**已有记录**的同口径绑定（2026-12-16 现扫共享库 D5 底稿的 wp 域值来源，键清单钉在
 ``tests/fixtures/value_source_keys/d5.txt``）。写入方：``d5_linkage_parts.all_records``（经 ``class_value_sources``：
-``D5-adj`` 审定表各行 / 小计 / 公允价值合计，``D5-2-rows`` 明细合计与按类别 SUMIF）与 ``checklist_value_sources``
+``D5-adj`` 审定表各行 / 小计 / 公允价值合计，``D5-2-rows`` 明细合计与按类别 SUMIF；另 ``row_value_records``
+写 ``D5-2-rows:{rowId}`` 逐行的期初审定 / 期末余额 / 期末审定）与 ``checklist_value_sources``
 （``D5-4-rows`` 逐行剩余天数 / 贴现利息 / 公允价值，权威实现 ``useD5FormulaEngine``，天数同取 ceil、利息同除 365）。
 来源标签一律由写入方自拼（``labels_source=False``）。
 
 **不绑**：``D5-adj`` 的 ``-aje`` / ``-rje`` 与 ``D5-2-rows`` 按类别的 F / G / R / S（写入方不为 0 才写，固定段会时有时无）；
 ``D5-adj`` 各行 ``-unadj``（只是未审分量，没有对应元数据条目）。
+
+勾稽（2026-12-16 P1a + 批 3）：``d5-1.trial-balance-diff`` / ``d5-3.check-balance`` / ``d5-4.oci-diff`` /
+``d5-4.rate-reasonability`` 由 ``d5_extra_checks.subject_checks``
+产出（进推送运行记录 ``detail.checks``、公式中心显示 ok / diff），不再登记 REALTIME。
 
 ``note.adjudication-for-disclosure`` 与 D7 不同：D5 附注页分项目列示逐格取 D5-1 审定表模型（``adjudicationForDisclosure``），
 与 ``D5-adj`` 五行审定数同一份模型 ⇒ 登记绑定（D7 同名条目在 REALTIME）。
@@ -61,6 +66,10 @@ BINDINGS: tuple[Binding, ...] = (
     # D5-2 明细合计与按类别小计：期初未审 / 期末未审（类别 = 明细「类别」列，与页面小计同一筛选）
     *(Binding("d5-2.total", DETAIL_KEY, row, f, label=f"{label} · {name}", labels_source=False)
       for row, label in (("total", "合计"), *_CATEGORY_ROWS) for f, name in _DETAIL_ALWAYS),
+    # D5-2 明细逐行（写入方 d5_linkage_parts.row_value_records，值即 recalc_row 的 H / J / T 三列）
+    Binding("d5-2.audited-amount", DETAIL_KEY, EACH_ROW, "priorAudited", labels_source=False),
+    Binding("d5-2.end-balance", DETAIL_KEY, EACH_ROW, "endBalance", labels_source=False),
+    Binding("d5-2.end-audited", DETAIL_KEY, EACH_ROW, "endAudited", labels_source=False),
     # D5-4 公允价值测算（逐行）
     Binding("d5-4.remaining-days", FAIR_VALUE_KEY, EACH_ROW, "remainingDays", labels_source=False),
     Binding("d5-4.discount-interest", FAIR_VALUE_KEY, EACH_ROW, "discountInterest", labels_source=False),
@@ -69,27 +78,23 @@ BINDINGS: tuple[Binding, ...] = (
     *_period_parts("note.adjudication-for-disclosure", (*_CATEGORY_ROWS, _SUBTOTAL, _OCI, _FV_TOTAL)),
 )
 
-#: 元数据 id → 勾稽标识（D5 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（``d5_extra_checks.CHECK_*``，守卫断言两边相等）
+CHECK_BINDINGS: dict[str, str] = {
+    "d5-1.trial-balance-diff": "d5.tb_diff",
+    "d5-3.check-balance": "d5.check_balance",
+    "d5-4.oci-diff": "d5.oci_diff",
+    "d5-4.rate-reasonability": "d5.rate_reasonability",
+}
 
 _PAGE = "页面打开时按审定数现算，后端没有存这个值"
-_DETAIL_ROW = "明细逐行现算；后端只存期初、期末未审的合计与按类别小计"
-_DIFF = "差额由页面现算，后端没有存差额"
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（D5 守卫的绑定完备性判据要求 全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
     "d5-1.change-amount": _PAGE,
     "d5-1.change-rate": _PAGE,
-    "d5-1.trial-balance-diff": _DIFF,
-    "d5-2.audited-amount": _DETAIL_ROW,
-    "d5-2.end-balance": _DETAIL_ROW,
-    "d5-2.end-audited": _DETAIL_ROW,
-    "d5-3.check-balance": "调整分录借贷平衡由页面现算，后端没有存结果",
     "d5-3.approved-adjustment-bringin": "统一刷新时后端把已审批调整按往来单位带入 D5-2 明细，带入结果记在明细行的期末账项调整、"
                                         "重分类调整里，公式中心不单独显示带入金额",
     "d5-4.fair-value-total": "合计由页面按各行现算；后端只存了逐行公允价值",
-    "d5-4.oci-diff": _DIFF,
-    "d5-4.rate-reasonability": "利率预警由页面逐行比对，后端没有存预警结果",
     "note.impairment-end": "减值准备变动表由页面逐行现算，后端没有存这个值",
 }
 

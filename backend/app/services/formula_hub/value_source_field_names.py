@@ -46,7 +46,8 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "D4-18-rows": {"crossPeriodDays": "跨期天数"},
     "D4-19-rows": {"discountRate": "折扣率"},
     # ── D5 应收款项融资 ──
-    "D5-4-rows": {"remainingDays": "剩余天数", "discountInterest": "贴现利息", "fairValue": "公允价值"},
+    "D5-4-rows": {"remainingDays": "剩余天数", "discountInterest": "贴现利息", "fairValue": "公允价值",
+                  "faceValue": "票面金额", "discountRate": "贴现利率"},
     # ── D6 合同资产（检查比例三方向，字段名里的方向已是中文）──
     "D6-6-block1-rows": {"ratio_本期借方": "本期借方", "ratio_本期贷方": "本期贷方"},
     "D6-6-block2-rows": {"ratio_期后结转": "期后结转"},
