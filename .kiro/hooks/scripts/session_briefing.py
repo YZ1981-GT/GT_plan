@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """SessionStart 简报：输出 git 状态 + 活跃 spec 摘要 + 上一条指令完成情况，供模型开场即带项目上下文。
 
-由 .kiro/hooks/session-start-briefing.json 调用。任何一步失败都静默跳过（exit 0），
-不阻塞会话启动。输出控制在 ~60 行内，避免撑爆上下文。
-「上一条指令完成情况」的判定见同目录 last_instruction.py。
+由 .kiro/hooks/session-start-briefing.json 调用。任何一步失败都不阻塞会话启动（exit 0）：
+git / spec 段失败静默跳过，「上一条指令完成情况」出错时输出一行提示。输出控制在 ~60 行内，避免撑爆上下文。
+「上一条指令完成情况」的判定见同目录 last_instruction.py（会话记录读取在 session_log.py）。
 """
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -65,8 +64,9 @@ def main():
 
         hook = read_stdin_json()  # SessionStart 载荷：session_id / cwd
         lines.extend(briefing_lines(hook, cwd=str(hook.get("cwd") or ROOT)))
-    except Exception:
-        pass
+    except Exception as exc:  # 出错要看得见：整段静默消失会被当成「上一条指令没有遗留」
+        lines.append(f"上一条指令完成情况：判定出错（{type(exc).__name__}: {str(exc)[:80]}），"
+                     "可运行 python .kiro/hooks/scripts/last_instruction.py 排查")
 
     # 4. 提示（固定文案，帮助模型遵循工作流）
     lines.append(

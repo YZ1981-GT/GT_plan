@@ -276,6 +276,128 @@ def test_table_rows_and_error_text_not_leftovers():
     out = w.run()
     assert "最后回复提到" not in out and "停在：「改到 D5」" in out, out
 
+def test_progress_quote_not_parsed():
+    """正文里引用进度行格式不算进度记录；以标记开头的真进度行（带加粗）照常解析。"""
+    w = World("quote")
+    (w.session("sess_a").user(LONG).say("钩子会让模型写一行「【指令进度】已完成：…；剩余：…」，下个会话据此判断")
+     .stop_hook().end().write())
+    out = w.run()
+    assert "✅ 已完成" in out and "进度记录" not in out, out
+    w = World("quote_then_real")
+    (w.session("sess_a").user(LONG).say("说明：格式是「【指令进度】已完成：…；剩余：…」")
+     .stop_hook().say("**【指令进度】** 已完成：D 类；剩余：E1、F 类").end().write())
+    out = w.run()
+    assert "⚠️ 未完成" in out and "剩余：E1、F 类" in out, out
+
+
+def test_waiting_from_reply_and_heading_not_counted():
+    w = World("wait_reply")
+    w.session("sess_a").user(LONG).say("能做的都做完了。\n需要你决定：残留旧值要不要清理").stop_hook().end().write()
+    out = w.run()
+    assert "⏸ 等你决定" in out and "要你决定的事" in out, out
+    w = World("heading")  # 「需要你知道的」是回复结尾的提示标题，不是待决事项
+    w.session("sess_a").user(LONG).say("全部改完。\n需要你知道的：重载窗口后才生效").stop_hook().end().write()
+    out = w.run()
+    assert "✅ 已完成" in out, out
+
+
+def test_other_unfinished_listed():
+    """没做完的会话后面又有别的会话结束，也要列出来（并发会话的常态）。"""
+    w = World("others")
+    (w.session("sess_old", "公式推广", start=NOW - 9000).user(LONG).say("D 类做完").stop_hook()
+     .say("【指令进度】已完成：D2~D7；剩余：E1、F1~F4、G~N").end().write())
+    (w.session("sess_new", "推送", start=NOW - 3000).user("看下 dev1.0 分支有没有红的测试问题").say("没有红")
+     .stop_hook().say("【指令进度】已完成：检查；剩余：无").end().write())
+    out = w.run()
+    assert "✅ 已完成" in out and "其他近 24 小时没做完的指令" in out, out
+    assert "剩余：E1、F1~F4、G~N" in out and "会话「公式推广」" in out, out
+    w = World("others_weak")  # 只凭回复字样判出的「等你决定」不另列（那个会话的事多半已在后来处理过）
+    (w.session("sess_old", "旧评估", start=NOW - 9000).user(LONG).say("分析完了。\n需要你决定：先做哪一项")
+     .stop_hook().end().write())
+    (w.session("sess_new", "推送", start=NOW - 3000).user("看下 dev1.0 分支有没有红的测试问题").say("没有红")
+     .stop_hook().say("【指令进度】已完成：检查；剩余：无").end().write())
+    out = w.run()
+    assert "✅ 已完成" in out and "其他近 24 小时没做完的指令" not in out, out
+
+
+def test_continued_sessions_not_listed():
+    """400 后已由续接会话做完的来源会话，不再算没做完。"""
+    w = World("continued")
+    o = w.session("sess_origin", "原会话", start=NOW - 9000)
+    o.user(LONG).say("D 类做完").say(ERR_400).end("error").write()
+    k = w.session("sess_kick", "续接会话", start=o.t + 30)
+    k.user(li.KICKOFF_PREFIX + "（上一会话超过上下文上限）").say("全部做完").stop_hook()
+    k.say("【指令进度】已完成：全部；剩余：无").end().write()
+    other = "另一件和公式无关的很长的事情要做完"
+    w.session("sess_new", "别的", start=NOW - 600).user(other).say("好了").stop_hook().end().write()
+    out = w.run()
+    assert "上一条指令完成情况：✅ 已完成" in out and "其他近 24 小时没做完的指令" not in out, out
+    # 续接会话后来换了新指令 / 续接会话还在运行：文本对不上，只能靠续接链认出来源会话已被接着做
+    for running in (False, True):
+        w = World(f"continued_{running}")
+        o = w.session("sess_origin", "原会话", start=NOW - 9000)
+        o.user(LONG).say("D 类做完").say(ERR_400).end("error").write()
+        k = w.session("sess_kick", "续接会话", start=o.t + 30)
+        k.user(li.KICKOFF_PREFIX + "（上一会话超过上下文上限）").say("接着做了 E1")
+        if running:
+            k.write(age=30)
+        else:
+            k.stop_hook().end().user("顺便把开场简报的输出再精简一点，别太长").say("精简好了").stop_hook().end().write()
+        w.session("sess_new", "别的", start=NOW - 600).user(other).say("好了").stop_hook().end().write()
+        out = w.run()
+        assert "上一条指令完成情况：✅ 已完成" in out and "其他近 24 小时没做完的指令" not in out, (running, out)
+
+
+def test_running_by_last_record():
+    """工具、子代理执行期间父会话不写记录：按最后一条记录放宽「还在运行」的时限。"""
+    w = World("run_sub")
+    (w.session("sess_busy", "子代理会话", start=NOW - 3000).user("子代理在跑的那条很长的指令内容甲")
+     .say("交给子代理").rec("sub_agent_start", subSessionId="x").write(age=40 * 60))
+    (w.session("sess_tool", "长命令会话", start=NOW - 3000).user("长命令在跑的那条很长的指令内容乙")
+     .say("跑全量测试").rec("session_metadata").write(age=20 * 60))
+    (w.session("sess_dead", "断掉的会话", start=NOW - 4000).user("已经断掉的那条很长的指令内容丙丙")
+     .say("开始").rec("tool_result", rid="y-result", toolCallId="y", content="ok").write(age=20 * 60))
+    out = w.run()
+    assert "另有 2 个会话正在运行" in out and "子代理会话" in out and "长命令会话" in out, out
+    assert "会话「断掉的会话」" in out and "动手前先确认那个会话没在别的窗口里还在跑" in out, out
+
+
+def test_refinement_not_superseded_and_followup_cue():
+    w = World("refine")  # 打断后补一句「你只…」是在改原指令，原指令不算被丢下
+    s = w.session("sess_a")
+    s.user(LONG).say("开始").end("cancelled")
+    s.user("你只生成建议文档和三件套，不用直接干").say("写好了").stop_hook()
+    s.say("【指令进度】已完成：建议文档；剩余：无").end().write()
+    out = w.run()
+    assert "✅ 已完成" in out and "更早被打断" not in out, out
+    w = World("cue")  # 带「继续」的短消息是跟进，指令仍是原来那条
+    s = w.session("sess_a")
+    s.user(LONG).say("D 类做完").stop_hook().say("【指令进度】已完成：D 类；剩余：E~N").end()
+    s.user("未做到位的你继续修复，仍注意的也完成。").say("又做了一部分").stop_hook().end().write()
+    out = w.run()
+    assert "公式管理" in out and "之后又说：「未做到位的你继续修复" in out and "剩余：E~N" in out, out
+
+
+def test_stalled_tool_use():
+    w = World("stalled")
+    w.session("sess_a").user(LONG).say("改到一半").stop_hook().end("tool_use").write()
+    out = w.run()
+    assert "⚠️ 未完成" in out and "停在工具调用上" in out, out
+
+
+def test_malformed_records_do_not_crash():
+    w = World("garbage")
+    s = w.session("sess_a")
+    s.user(LONG).say("做完").stop_hook().end()
+    s.lines.insert(1, "{not json")
+    s.lines.append('{"id":"x","timestamp":"bad","payload":{"type":"assistant","content":123}}')
+    s.write()
+    (s.dir / "session.json").write_text("{broken", encoding="utf-8")
+    w.session("sess_b").write()  # 只有空记录的会话
+    out = w.run()
+    assert "上一条指令完成情况：✅ 已完成" in out, out
+
+
 def teardown_module(module=None):
     shutil.rmtree(BASE, ignore_errors=True)
 
