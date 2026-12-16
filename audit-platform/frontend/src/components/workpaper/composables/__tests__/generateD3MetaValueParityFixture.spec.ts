@@ -162,6 +162,14 @@ function compute(c: Case): Entry[] {
   add('D3-adj:nature-total:current-aud', 'd3-1.total', model.nature.total.current.audited)
   add('D3-adj:aging-total:prior-aud', 'd3-1.total', model.aging.total.prior.audited)
   add('D3-adj:aging-total:current-aud', 'd3-1.total', model.aging.total.current.audited)
+  // D3-1 审定表逐行变动额（批 A，spec d3-value-coverage-and-crosscheck 任务 2）：期末审定 − 期初审定，
+  // 0 也写（页面变动额列每行都显示，``useD3Adjudication`` changeAmount = calcChangeAmount(current, prior)）。
+  // 只记 nature / aging 行（合计行没有变动额键）；meta=null（后端只按键对值，d3-1.change-amount 是 REALTIME 不绑定）。
+  for (const section of ['nature', 'aging'] as const) {
+    for (const row of model[section].rows) {
+      add(`D3-adj:${section}-${row.rowKey}:change`, null, row.current.audited - row.prior.audited)
+    }
+  }
   // B2：性质 − 账龄（期末审定）
   add('D3-adj:cross-check:current-diff', 'd3-1.nature-aging-diff',
     model.nature.total.current.audited - model.aging.total.current.audited)

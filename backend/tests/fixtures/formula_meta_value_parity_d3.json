@@ -26,6 +26,12 @@
       },
       "expected": [
         {
+          "key": "D3-adj:aging-1-to-2-years:change",
+          "meta": null,
+          "value": -157906.71000000002,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": -656631.88,
@@ -50,6 +56,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change",
+          "meta": null,
+          "value": -1860236.5399999998,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": -287580.19999999995,
@@ -71,6 +83,12 @@
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
           "meta": null,
           "value": 1572656.3399999999,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change",
+          "meta": null,
+          "value": -2285607.32,
           "digits": 2
         },
         {
@@ -122,6 +140,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change",
+          "meta": null,
+          "value": 684950.1000000001,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": -353617.77,
@@ -149,6 +173,12 @@
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
           "value": 3723793.13,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change",
+          "meta": null,
+          "value": 0,
           "digits": 2
         },
         {
@@ -185,6 +215,12 @@
           "key": "D3-adj:nature-contract-invalid:prior-unadj",
           "meta": null,
           "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:change",
+          "meta": null,
+          "value": -120440.63,
           "digits": 2
         },
         {
@@ -248,6 +284,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-land-use-right:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": null,
           "value": 0,
@@ -281,6 +323,12 @@
           "key": "D3-adj:nature-land-use-right:prior-unadj",
           "meta": null,
           "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change",
+          "meta": null,
+          "value": 1266286.05,
           "digits": 2
         },
         {
@@ -574,6 +622,12 @@
       },
       "expected": [
         {
+          "key": "D3-adj:aging-1-to-2-years:change",
+          "meta": null,
+          "value": 2958835.7,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": 1114410.51,
@@ -598,6 +652,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change",
+          "meta": null,
+          "value": 1927949,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 1267996.88,
@@ -619,6 +679,12 @@
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
           "meta": null,
           "value": -659952.12,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change",
+          "meta": null,
+          "value": -2176314.35,
           "digits": 2
         },
         {
@@ -670,6 +736,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change",
+          "meta": null,
+          "value": 1356475.65,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": 1267374.18,
@@ -697,6 +769,12 @@
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
           "value": -3341086.38,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change",
+          "meta": null,
+          "value": 0,
           "digits": 2
         },
         {
@@ -736,6 +814,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-fixed-asset-sales:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-fixed-asset-sales:current-aud",
           "meta": null,
           "value": 0,
@@ -769,6 +853,12 @@
           "key": "D3-adj:nature-fixed-asset-sales:prior-unadj",
           "meta": null,
           "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-land-use-right:change",
+          "meta": null,
+          "value": 1706425.79,
           "digits": 2
         },
         {
@@ -829,6 +919,12 @@
           "key": "D3-adj:nature-land-use-right:prior-unadj",
           "meta": null,
           "value": 301694.86,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change",
+          "meta": null,
+          "value": -375638.32,
           "digits": 2
         },
         {
@@ -1122,6 +1218,12 @@
       },
       "expected": [
         {
+          "key": "D3-adj:aging-1-to-2-years:change",
+          "meta": null,
+          "value": -607019.7500000001,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": -1413251.29,
@@ -1146,6 +1248,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change",
+          "meta": null,
+          "value": -729227.0299999999,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 520554.91000000003,
@@ -1167,6 +1275,12 @@
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
           "meta": null,
           "value": 1249781.94,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change",
+          "meta": null,
+          "value": -753745.9400000001,
           "digits": 2
         },
         {
@@ -1218,6 +1332,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change",
+          "meta": null,
+          "value": -779004.44,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": -228799.0199999999,
@@ -1245,6 +1365,12 @@
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
           "value": 1413511.1400000001,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change",
+          "meta": null,
+          "value": 86364.24999999988,
           "digits": 2
         },
         {
@@ -1308,6 +1434,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-fixed-asset-sales:change",
+          "meta": null,
+          "value": 587644.8,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-fixed-asset-sales:current-aje",
           "meta": null,
           "value": -1103083.8199999998,
@@ -1368,6 +1500,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-land-use-right:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": null,
           "value": 0,
@@ -1399,6 +1537,12 @@
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -1670,6 +1814,12 @@
       },
       "expected": [
         {
+          "key": "D3-adj:aging-1-to-2-years:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": 0,
@@ -1694,6 +1844,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 0,
@@ -1713,6 +1869,12 @@
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -1766,6 +1928,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": 0,
@@ -1792,6 +1960,12 @@
         {
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change",
+          "meta": null,
           "value": 0,
           "digits": 2
         },
@@ -1827,6 +2001,12 @@
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -1868,6 +2048,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-land-use-right:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": null,
           "value": 0,
@@ -1899,6 +2085,12 @@
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -2122,6 +2314,12 @@
       },
       "expected": [
         {
+          "key": "D3-adj:aging-1-to-2-years:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": 0,
@@ -2146,6 +2344,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 0,
@@ -2165,6 +2369,12 @@
         },
         {
           "key": "D3-adj:aging-2-to-3-years:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -2218,6 +2428,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": 0,
@@ -2244,6 +2460,12 @@
         {
           "key": "D3-adj:cross-check:current-diff",
           "meta": "d3-1.nature-aging-diff",
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change",
+          "meta": null,
           "value": 0,
           "digits": 2
         },
@@ -2279,6 +2501,12 @@
         },
         {
           "key": "D3-adj:nature-contract-invalid:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:change",
           "meta": null,
           "value": 0,
           "digits": 2
@@ -2320,6 +2548,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-land-use-right:change",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
           "key": "D3-adj:nature-land-use-right:current-aud",
           "meta": null,
           "value": 0,
@@ -2351,6 +2585,12 @@
         },
         {
           "key": "D3-adj:nature-land-use-right:prior-unadj",
+          "meta": null,
+          "value": 0,
+          "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change",
           "meta": null,
           "value": 0,
           "digits": 2

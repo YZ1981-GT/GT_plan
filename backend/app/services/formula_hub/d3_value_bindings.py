@@ -22,7 +22,7 @@
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
@@ -71,46 +71,80 @@ BINDINGS: tuple[Binding, ...] = (
       for f, lbl in (("H", "期初审定"), ("O", "期末余额"), ("Q", "期末未审"), ("T", "期末审定"))),
     # D3-1 性质≠账龄差额（B2，同一审定模型两侧合计之差；判定 >0.005 在页面）
     Binding("d3-1.nature-aging-diff", ADJ_KEY, "cross-check", "current-diff", labels_source=False),
+    # ── 任务 2 转正（spec d3-value-coverage-and-crosscheck）─────────────────────
+    # 批 A：D3-1 变动额（逐行；写入方 adjudication_records 每行「期末审定 − 期初审定」，0 也写；
+    # 页面 toPageRow / buildSubtotalRow 同口径，逐行 = nature-* / aging-* 分类行）
+    *_rows("d3-1.change-amount", ADJ_KEY, ("change",)),
+    # 批 B：D3-3 借贷平衡（d3_checklist_records._aggregate_d3_adjustment_balance；
+    # isBalanced = 精确相等，同页面 debitTotal === creditTotal，与 D4-4 的 <0.005 不同）
+    *(Binding("d3-3.debit-credit-balance", "D3-aje-rows", AGGREGATE_ROW, f, label=label,
+              labels_source=False, unit=unit)
+      for f, label, unit in (("debitTotal", "借方合计", None), ("creditTotal", "贷方合计", None),
+                             ("balanceDiff", "借贷差额", None), ("isBalanced", "借贷是否平衡", "bool"))),
+    # 批 C：D3-4 分拆合计 / 差异（d3_checklist_records._aggregate_d3_analysis_splits；
+    # 差异只在试算表总计有值来源记录时产出，段缺失 = None。name「借贷差异」只有 1 段 ⇒ part 不登记、
+    # 段名全用 label（同 d3-2.recalc-row 先例；登记 part=0/1 会撞 part_out_of_range 守卫））
+    *(Binding("d3-4.debit-split-total", "D3-ana-debit-rows", AGGREGATE_ROW, "splitTotal",
+              labels_source=False),
+      Binding("d3-4.credit-split-total", "D3-ana-credit-rows", AGGREGATE_ROW, "splitTotal",
+              labels_source=False),
+      Binding("d3-4.split-diff", "D3-ana-debit-rows", AGGREGATE_ROW, "splitDiff",
+              label="借方差异", labels_source=False),
+      Binding("d3-4.split-diff", "D3-ana-credit-rows", AGGREGATE_ROW, "splitDiff",
+              label="贷方差异", labels_source=False)),
+    # 批 D：D3-6 行级期末（写入方 d3_checklist_records 逐行「期初 + 贷方 − 借方」，0 也写）
+    *_rows("d3-6.related-party-end-balance", "D3-rp-rows", ("endBalance",)),
+    # 批 D：D3-7 凭证检查汇总（d3_checklist_records._aggregate_d3_voucher_summary；
+    # 比率字段 unit=ratio——库里存小数（0.15 = 15%），前端显示 ×100（同 D1-pledge / D1-13 先例，
+    # 共享库现值 0.0741 / 0.2778 已核实）；计数字段 unit=count）
+    Binding("d3-7.anomaly-rate", "D3-vc-current-rows", AGGREGATE_ROW, "anomalyRate",
+            labels_source=False, unit="ratio"),
+    *(Binding("d3-7.anomaly-summary", "D3-vc-current-rows", AGGREGATE_ROW, f, label=label,
+              labels_source=False, unit="count")
+      for f, label in (("anomalyTotal", "异常总笔数"), ("crossPeriodCount", "跨期疑点笔数"))),
+    *(Binding("d3-7.coverage-feedback", "D3-vc-current-rows", AGGREGATE_ROW, f, label=label,
+              labels_source=False, unit=unit)
+      for f, label, unit in (("checkedCount", "已检查笔数", "count"),
+                             ("completedCount", "已完成核对笔数", "count"),
+                             ("completionRate", "核对完成率", "ratio"),
+                             ("countCoverageRate", "笔数覆盖率", "ratio"),
+                             ("checkedAmount", "已检查金额合计", None))),
 )
 
-#: 元数据 id → 勾稽标识（D3 本期不登记勾稽产出：页面按账龄合计、后端按性质合计核对，口径不同，见 design「第二档取舍」）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec d3-value-coverage-and-crosscheck 方向 a：页面按账龄合计、后端按同口径并列新增结构化勾稽；
+#: 推送告警仍按性质合计，由 ``d3_note_main.warnings`` 出，文字不变。值是 ``d3_aging_tb_check`` 常量的字面量，守卫断言相等）
+CHECK_BINDINGS: dict[str, str] = {
+    "d3-1.tb-diff": "d3.aging_tb_diff",
+    "d3-1.tb-diff-prior": "d3.aging_tb_diff_prior",
+}
 
-_CALC = "D3 第二档评估：页面计算，值来源库暂无同口径记录"
-_CHECK = "D3 第二档评估：页面勾稽 / 判定，后端没有该勾稽结果"
-_FETCH = "D3 第二档评估：页面取数带入，值来源库没有同口径记录"
+_CALC = "由页面现算，后端没有存这个值"
+_CHECK = "勾稽与判定由页面现算，后端没有存勾稽结果"
+_FETCH = "由页面打开时从其他表取数，后端没有存取数结果"
 
 #: Realtime_Registry：只在页面实时计算（或后端暂无同口径值）的元数据 id → 理由（R5.3；D3 守卫的绑定完备性
 #: 判据要求全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表，三者两两不相交）。
+#: 🔴 理由会作为公式中心「计算值」列的悬浮说明直接给审计员看（``formula_values.attach_hint``）：
+#: 只写平实中文，不写设计稿档位术语 / 内部模块名 / design 编号 / 值来源键名（守卫
+#: ``meta_parity_skeleton.realtime_reason_problems`` 卡点，D3 parity 守卫已接线）。
 REALTIME: dict[str, str] = {
-    # D3-1 审定表
-    "d3-1.change-amount": _CALC,
+    # D3-1 审定表（tb-diff / tb-diff-prior 已转结构化勾稽 d3.aging_tb_diff[_prior]，从 REALTIME 移出；
+    # change-amount 已转值绑定（任务 2 批 A），change-rate 是比例类、R3 排除仍留）
     "d3-1.change-rate": _CALC,
-    "d3-1.tb-diff": "页面按「按账龄合计」核对试算表；后端推送核对（d3_note_main.tb_gap）按「按性质合计」，口径不同不做勾稽"
-                    "（design「第二档取舍」C1）",
-    "d3-1.tb-diff-prior": "同上（期初）：口径不同的页面计算，且试算表锚点未写入时页面为 null，不显示假差异",
-    # D3-3 调整分录
-    "d3-3.debit-credit-balance": _CHECK,
-    "d3-3.approved-adjustment-bringin": "后端实现（d3_adjustment_bringin，统一刷新时带入），无前端值可记；"
-                                        "带入结果落在 D3-2 明细行，由明细记录追溯",
-    # D3-4 分析性复核（分拆行后端未读）
-    "d3-4.debit-split-total": "D3 第二档评估：借方分拆行后端未读（无读取函数），宁缺勿造",
-    "d3-4.credit-split-total": "D3 第二档评估：贷方分拆行后端未读（无读取函数），宁缺勿造",
-    "d3-4.split-diff": "页面「借贷差异」右侧试算表数有记录（D3-ana-tb-*-total），差异本身由页面减出，"
-                       "后端不读分拆行 ⇒ 不绑（design「第二档取舍」B3）",
+    # D3-3 调整分录（debit-credit-balance 已转值绑定，任务 2 批 B）
+    "d3-3.approved-adjustment-bringin": "由后端在统一刷新时带入，没有前端值；带入结果落在 D3-2 明细行，由明细记录追溯",
+    # D3-4 分析性复核（分拆合计 / 差异已转值绑定，任务 2 批 C；top5 系列是纯展示排序，后端记名次键位脆弱，留）
     "d3-4.top5": _FETCH,
     "d3-4.top5-change-amount": _CALC,
     "d3-4.top5-change-rate": _CALC,
     "d3-4.concentration-warning": _CHECK,
-    # D3-5 / D3-6 / D3-7 检查表层（按既有决定 D3 检查表层不接 checklist_value_sources）
+    # D3-5 / D3-6 / D3-7 检查表层（long-term-import / related-party-import / post-period-by-customer 是
+    # 页面从 D3-2 现筛的派生行，不落库 ⇒ 留；end-balance / anomaly-rate / anomaly-summary /
+    # coverage-feedback 已转值绑定，任务 2 批 D；cross-period 是录入时点判定，结果已写进行内）
     "d3-5.long-term-import": _FETCH,
     "d3-6.related-party-import": _FETCH,
-    "d3-6.related-party-end-balance": _CALC,
-    "d3-7.anomaly-rate": _CALC,
     "d3-7.cross-period": _CHECK,
     "d3-7.post-period-by-customer": _FETCH,
-    "d3-7.anomaly-summary": _CALC,
-    "d3-7.coverage-feedback": _CALC,
     # 附注
     "note.disclosure-amounts": _FETCH,
 }

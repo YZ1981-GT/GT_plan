@@ -3,8 +3,9 @@
 ``d3_value_bindings.BINDINGS`` 是「元数据 id ↔ 值来源键」的唯一登记。本守卫断言：
 
 1. ``SUBJECTS["D3"]`` 各路径可解析且指向本批实现（design C4）：``sheet_resolver`` / ``shared_sheets`` /
-   ``bindings``；D3 无展开维度、不读 checklist、无勾稽产出（``expand_plugins=()`` / ``facts_loader=None`` /
-   ``check_producer=None``）；``item_prefixes=("D3-",)``（R4.1）；
+   ``bindings``；D3 无展开维度、不读 checklist；勾稽产出 ``check_producer`` = ``d3_aging_tb_check:subject_checks``
+   （spec d3-value-coverage-and-crosscheck 任务 3，方向 a 账龄↔试算表口径，两侧同源已核实）；
+   ``item_prefixes=("D3-",)``（R4.1）；
 2. 每条 ``meta_id`` 在 ``backend/data/formula_meta/d3.json`` 里存在；D3 全部 id = 值绑定 ∪ 勾稽绑定 ∪
    ``REALTIME``，三者两两不相交（绑定完备性，公式中心每条 id 要么有值要么有明确理由）（R5.1 / R5.3）；
 3. 每条绑定 ``(item, row, field)`` 在真实值来源键里有记录（R5.2「钉死真实键」）：键清单 :data:`EXISTING_KEYS`
@@ -32,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from app.services.formula_hub import d3_adjudication as adjm
+from app.services.formula_hub import d3_checklist_records as dcr
 from app.services.formula_hub import d3_value_bindings as vb
 from app.services.formula_hub import d3_value_sources as dvs
 from app.services.formula_hub import formula_instance as gi
@@ -78,6 +80,33 @@ DETAIL_ROWS = [_detail_row(n, aging={k: float(i + 2) for i, (k, _n) in enumerate
 #: ``d3_value_sources.all_records`` 的 ``remarks`` = {条目: 裸 JSON 字符串}（``linkage_d3`` 的
 #: ``_read_entries`` 快照去掉版本元组后原样传入；不是 checklist 的 {remark, conclusion} 包装）
 RESPONSES = {"D3-det-rows": json.dumps(DETAIL_ROWS, ensure_ascii=False)}
+
+
+def _checklist_resp(**items) -> dict:
+    """批 B/C/D 伴生模块（``d3_checklist_records.records``）的 checklist 响应形状
+    （同 ``checklist_value_sources.records`` 的入参：{条目: {remark, conclusion}}）。"""
+    return {k: {"remark": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False), "conclusion": None}
+            for k, v in items.items()}
+
+
+#: 批 B/C/D 夹具：调整分录 2 行（借 3 万+1 万 = 贷 2 万+2 万，平）/ 借贷分拆各 2 行 + 试算表总计格 /
+#: 关联方 1 行 / 凭证检查两区块 3 行（1 行「跨期疑点」+ 1 行空标记）+ 抽样参数
+CHECKLIST_RESPONSES = _checklist_resp(
+    **{
+        "D3-aje-rows": [{"rowId": "a1", "debitAmount": 30000, "creditAmount": 20000},
+                        {"rowId": "a2", "debitAmount": 10000, "creditAmount": 20000}],
+        "D3-ana-debit-rows": [{"rowId": "d1", "amount": 600.0}, {"rowId": "d2", "amount": 400.0}],
+        "D3-ana-credit-rows": [{"rowId": "c1", "amount": 700.0}, {"rowId": "c2", "amount": 300.0}],
+        "D3-ana-tb-debit-total": "1000",
+        "D3-ana-tb-credit-total": "900",
+        "D3-rp-rows": [{"rowId": "p1", "partyName": "关联方甲", "priorBalance": 100.0, "credit": 30.0,
+                        "debit": 10.0}],
+        "D3-vc-current-rows": [{"rowId": "v1", "debitAmount": 100, "creditAmount": 60, "isAbnormal": "跨期疑点",
+                                "checkItems": ["a", "b", "c", "d", "e"]},
+                               {"rowId": "v2", "debitAmount": 50, "creditAmount": 0, "isAbnormal": ""}],
+        "D3-vc-post-rows": [{"rowId": "v3", "debitAmount": 40, "creditAmount": 10, "isAbnormal": "金额不符"}],
+        "D3-vc-params": {"targetSampleSize": 4},
+    })
 
 #: 真实键里「为 0 不写」的字段 ⇒ 夹具全 0 时不产出，属设计（R5.2 不绑多段非 unadj 列）
 ZERO_OMITTED = frozenset({("D3-adj", "nature-other", "current-aje"), ("D3-det-rows", "nature-other", "R")})
@@ -138,10 +167,16 @@ def missing_part_labels(bindings, meta) -> list[str]:
 
 
 def _no_record(bindings) -> list[str]:
-    """绑定在真实键清单里一条记录都匹配不到。第二档 5 id 的键是本轮写入方新增（采集在 5.2 前），
-    改由 :func:`test_second_tier_bindings_match_writer_keys` 用写入方产出验证。"""
-    first = {b.meta_id for b in bindings} - {"d3-2.prior-audited", "d3-2.end-balance", "d3-2.end-audited",
-                                             "d3-2.recalc-row", "d3-1.nature-aging-diff"}
+    """绑定在真实键清单里一条记录都匹配不到。后续批次新增的键（真实键采集在写入方落地之前）
+    改由写入方产出验证：第二档 5 id 走 :func:`test_second_tier_bindings_match_writer_keys`，
+    任务 2 转正 9 id 走 :func:`test_task2_bindings_match_writer_keys`（spec d3-value-coverage-and-crosscheck）。"""
+    later = {"d3-2.prior-audited", "d3-2.end-balance", "d3-2.end-audited", "d3-2.recalc-row",
+             "d3-1.nature-aging-diff",
+             # 任务 2 批 A~D（写入方本轮新增，真实键夹具待任务 4 统一刷新重采）
+             "d3-1.change-amount", "d3-3.debit-credit-balance", "d3-4.debit-split-total",
+             "d3-4.credit-split-total", "d3-4.split-diff", "d3-6.related-party-end-balance",
+             "d3-7.anomaly-rate", "d3-7.anomaly-summary", "d3-7.coverage-feedback"}
+    first = {b.meta_id for b in bindings} - later
     return [f"{b.meta_id} → {b.item}:{b.row}:{b.field}" for b in bindings
             if b.meta_id in first
             and not any(item == b.item and f == b.field and row_matches(b.row, row)
@@ -177,7 +212,8 @@ def test_d3_registration_points_to_this_task():
     assert fs.resolve(spec.sheet_resolver) is resolve_d3_sheet_code
     assert fs.resolve(spec.shared_sheets) is D3_SHARED_SHEETS
     assert fs.resolve(spec.bindings) is vb.SUBJECT_BINDINGS
-    assert spec.check_producer is None  # 页面按账龄合计、后端 tb_gap 按性质合计，口径不同不登记勾稽
+    from app.services.formula_hub import d3_aging_tb_check
+    assert fs.resolve(spec.check_producer) is d3_aging_tb_check.subject_checks  # spec d3-value-coverage-and-crosscheck
     assert (spec.expand_plugins, spec.facts_loader) == ((), None)
     assert spec.item_prefixes == ("D3-",) and spec.own_node_sheets == ()
     assert "D3" in fs.META_SUBJECTS and all(fs.subject_for_item(b.item) == "D3" for b in vb.BINDINGS)
@@ -200,7 +236,10 @@ def test_meta_ids_partition_into_bindings_realtime_check():
     rt = set(vb.REALTIME)
     assert bound & rt == set() and bound & chk == set() and chk & rt == set()
     assert bound | chk | rt == ids
-    assert len(bound) == 11 and not chk  # 第一档 6 + 第二档 5（B1 / B2）
+    # 第一档 6 + 第二档 5（B1 / B2）+ 任务 2 转正 9 id（spec d3-value-coverage-and-crosscheck，批 A~D）；
+    # 勾稽 = 账龄↔试算表两条（同 spec 任务 3）
+    assert len(bound) == 20
+    assert chk == {"d3-1.tb-diff", "d3-1.tb-diff-prior"}
 
 
 def test_second_tier_bindings_match_writer_keys():
@@ -213,6 +252,41 @@ def test_second_tier_bindings_match_writer_keys():
     rr = [b for b in second if b.meta_id == "d3-2.recalc-row"]
     assert [(b.field, b.label, b.part) for b in rr] == [
         ("H", "期初审定", None), ("O", "期末余额", None), ("Q", "期末未审", None), ("T", "期末审定", None)]
+
+
+def test_task2_bindings_match_writer_keys():
+    """任务 2 转正 9 id 的绑定键 = 写入方产出键（批 A 审定表写入方 + 批 B/C/D 伴生模块，对同一夹具逐条验证）。
+
+    真实键夹具 ``d3_value_source_keys.txt`` 采集早于本批写入方 ⇒ 这 9 条不进 :func:`_no_record`，
+    改在这里用写入方产出验证「登记键 = 写入方键」（同第二档 5 id 的验证方式）。
+    """
+    task2 = [b for b in vb.BINDINGS if b.meta_id in {
+        "d3-1.change-amount", "d3-3.debit-credit-balance", "d3-4.debit-split-total",
+        "d3-4.credit-split-total", "d3-4.split-diff", "d3-6.related-party-end-balance",
+        "d3-7.anomaly-rate", "d3-7.anomaly-summary", "d3-7.coverage-feedback"}]
+    assert len(task2) == 18  # 批 A 1 + 批 B 4 + 批 C 4 + 批 D 10（行级 1 + 汇总 9：rate 1 + count 2 + coverage 5 + 汇总计数已含）
+    # 批 A：审定表写入方（对 D3 明细夹具产出，性质 / 账龄分类行都带 change）
+    assert unproduced([b for b in task2 if b.meta_id == "d3-1.change-amount"], produced_triples()) == []
+    # 批 B/C/D：伴生模块 records（检查表条目夹具）
+    checklist_recs = dcr.records(WP, CHECKLIST_RESPONSES)
+    checklist_produced = _triples(checklist_recs)
+    rest = [b for b in task2 if b.meta_id != "d3-1.change-amount"]
+    assert unproduced(rest, checklist_produced) == []
+    # 比率字段 unit=ratio 存小数（同 D1-pledge / D1-13 先例）：3 行 1 行「跨期疑点」+ 1 行「金额不符」
+    # ⇒ anomalyRate = 2/3（round 4）；已检查金额 = 260
+    by_key = {r[0]: r for r in checklist_recs}
+    key = lambda field: f"wp:{WP}:D3-vc-current-rows:_aggregate:{field}"  # noqa: E731
+    assert by_key[key("anomalyRate")][1] == round(2 / 3, 4)
+    assert by_key[key("checkedAmount")][1] == 260.0
+    assert by_key[key("countCoverageRate")][1] == 0.75  # 3 行 / 目标 4
+    # D3-3 借贷平衡：借 3 万+1 万 = 贷 2 万+2 万 ⇒ 平（精确相等口径）
+    aje = lambda field: f"wp:{WP}:D3-aje-rows:_aggregate:{field}"  # noqa: E731
+    assert by_key[aje("isBalanced")][1] == 1.0
+    # D3-4 分拆：借 600+400=1000 与试算表总计 1000 相等 ⇒ 差异 0；贷 700+300=1000 vs 总计 900 ⇒ 差异 −100
+    assert by_key["wp:" + f"{WP}:D3-ana-debit-rows:_aggregate:splitDiff"][1] == 0.0
+    assert by_key["wp:" + f"{WP}:D3-ana-credit-rows:_aggregate:splitDiff"][1] == -100.0
+    # D3-6 行级期末 = 100 + 30 − 10 = 120
+    assert by_key[f"wp:{WP}:D3-rp-rows:p1:endBalance"][1] == 120.0
 
 
 def test_bindings_have_records_in_existing_keys():
@@ -245,9 +319,9 @@ def test_realtime_reasons_present_and_disjoint():
     assert bound.isdisjoint(vb.REALTIME)
     for meta_id, reason in vb.REALTIME.items():
         assert isinstance(reason, str) and reason.strip(), f"REALTIME[{meta_id}] 理由为空"
-    # 第二档 5 id 已从 REALTIME 移出（任务 5.2 完成）
+    # 第二档 5 id 已从 REALTIME 移出（任务 5.2 完成）；tb-diff 两条已转结构化勾稽移出（spec d3-value-coverage-and-crosscheck）
     for meta_id in ("d3-2.prior-audited", "d3-2.end-balance", "d3-2.end-audited", "d3-2.recalc-row",
-                    "d3-1.nature-aging-diff"):
+                    "d3-1.nature-aging-diff", "d3-1.tb-diff", "d3-1.tb-diff-prior"):
         assert meta_id not in vb.REALTIME
 
 

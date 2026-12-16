@@ -133,6 +133,15 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any], segments: Sequenc
                          for p in ("unadj", "aje", "rje") if p == "unadj" or abs(values[p]) >= m.TOLERANCE]
                 out.append((_key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", f"{period}-aud"), values["aud"], parts,
                             f"{base} · {PERIOD_LABELS[period]}审定", "审定 = 未审 + 账项调整 + 重分类调整"))
+            # 变动额（批 A，spec d3-value-coverage-and-crosscheck 任务 2）：期末审定 − 期初审定，逐行、0 也写
+            # （页面变动额列每行都显示，``toPageRow.changeAmount = calcChangeAmount(current, prior)``）
+            change = round(values["aud"] - round(c["prior"]["audited"], 2), 2)
+            out.append((_key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "change"), change,
+                        [_atom("WP_ROW", "期末审定", values["aud"],
+                               _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "current-aud")),
+                         _atom("WP_ROW", "期初审定", round(c["prior"]["audited"], 2),
+                               _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "prior-aud"))],
+                        f"{base} · 变动额", "变动额 = 期末审定 − 期初审定"))
         for period in ("prior", "current"):
             total = round(model[section]["total"][period]["audited"], 2)
             out.append((_key(wp_id, "D3-adj", f"{section}-total", f"{period}-aud"), total,

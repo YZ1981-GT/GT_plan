@@ -573,8 +573,8 @@ SPECS: dict[str, list[ChecklistSpec]] = {
         ChecklistSpec("D4", "D4-19-rows", "D4-19 销售折扣与折让", "customerName", _compute_d4_discount_rate),
         # D4-14 穿行测试覆盖率 / D4-17、D4-18 截止天数是聚合或需宿主截止日，见 _aggregate_d4_*。
     ],
-    "D3": [],  # D3 无检查表行级缺口：D3-2 明细派生（H/O/Q/T）与性质/账龄聚合已由 d3_value_sources
-               # 在审定表域覆盖（spec d3-d4-formula-hub-linkage）；D3-6 关联方 / D3-7 凭证检查是录入表。
+    "D3": [],  # D3 检查表层缺口走伴生模块 d3_checklist_records（D3-3 / D3-4 / D3-6 / D3-7，
+               # spec d3-value-coverage-and-crosscheck 任务 2）。逐行 spec 为空 ⇒ 不走通用分派。
     "D5": [
         ChecklistSpec("D5", "D5-4-rows", "D5-4 公允价值测算", "itemName", _compute_d5_fair_value),
     ],
@@ -588,75 +588,6 @@ SPECS: dict[str, list[ChecklistSpec]] = {
     ],
 }
 
-
-
-def _aggregate_d1_sampling(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
-    """D1-13 抽凭例外率（三类各一条聚合记录）。
-
-    权威实现 ``useD1SamplingVouching`` 的 ``checkedAmountTotal`` / ``exceptionSummary`` +
-    ``d1InspectionFormulas.computeExceptionRate``：核查金额合计 = 三项 check 至少一项非空且非「不适用」
-    的行 Σ``amount``；例外率 = 例外金额 / 合计（合计 0 → 前端返 0，本层宁缺勿造 ⇒ 不记）。
-    容差读 ``D1-sampling-tolerable-rate``（默认 0.05）作 CROSS_SHEET 原子（超标判定口径）。
-    """
-    item = "D1-sampling-vouching-rows"
-    rows = _rows_of(responses, item)
-    if not rows:
-        return []
-    check_fields = ("existenceCheck", "accuracyCheck", "appropriatenessCheck")
-    checked_total = 0.0
-    checked_count = 0
-    exceptions = {"existence": 0.0, "accuracy": 0.0, "appropriateness": 0.0}
-    for row in rows:
-        checks = [row.get(f) for f in check_fields]
-        if not any(isinstance(c, str) and c.strip() and c.strip() != "不适用" for c in checks):
-            continue
-        amount = parse_num(row.get("amount"))
-        checked_total += amount
-        checked_count += 1
-        if row.get("existenceCheck") == "未核实":
-            exceptions["existence"] += amount
-        if row.get("accuracyCheck") == "金额不一致":
-            exceptions["accuracy"] += amount
-        if row.get("appropriatenessCheck") == "不恰当":
-            exceptions["appropriateness"] += amount
-    # 已核对笔数 / 金额（checkedCount / checkedAmountTotal，同一筛选）：有行就记，0 也记
-    checked: list[Record] = [
-        (wp_value_key(wp_id, item, "_aggregate", "checkedCount"), float(checked_count),
-         [_atom("WP_ROW", "三项核对任一已填且不是「不适用」的行数", checked_count)],
-         f"D1-13 抽凭核对 · {_field_label(item, 'checkedCount')}", "按行计数"),
-        (wp_value_key(wp_id, item, "_aggregate", "checkedAmountTotal"), round(checked_total, ROUND_AMOUNT),
-         [_amount_atom("WP_ROW", "已核对行金额合计", checked_total)],
-         f"D1-13 抽凭核对 · {_field_label(item, 'checkedAmountTotal')}", "已核对行 Σ 金额"),
-    ]
-    if checked_total == 0:
-        return checked
-
-    tolerable_raw = responses.get("D1-sampling-tolerable-rate")
-    tolerable = 0.05
-    if isinstance(tolerable_raw, Mapping):
-        remark = tolerable_raw.get("remark")
-        if isinstance(remark, str) and remark.strip():
-            parsed = parse_num(remark)
-            if math.isfinite(parsed) and parsed != 0:
-                tolerable = parsed
-
-    labels = {"existence": "存在性例外", "accuracy": "准确性例外", "appropriateness": "记录恰当性例外"}
-    fields = {"existence": "existenceExceptionRate", "accuracy": "accuracyExceptionRate",
-              "appropriateness": "appropriatenessExceptionRate"}
-    out: list[Record] = []
-    for kind, exc_amount in exceptions.items():
-        rate = exc_amount / checked_total  # computeExceptionRate 同口径（分母已判非 0）
-        key = wp_value_key(wp_id, item, "_aggregate", fields[kind])
-        inputs = [
-            _amount_atom("WP_ROW", f"{labels[kind]}金额合计", exc_amount),
-            _amount_atom("WP_ROW", "核查金额合计", checked_total),
-            _atom("CROSS_SHEET", "可容忍误差率", tolerable,
-                  wp_value_key(wp_id, "D1-sampling-tolerable-rate")),
-        ]
-        out.append((key, round(rate, ROUND_RATE), inputs,
-                    f"D1-13 抽凭例外 · {labels[kind]} · {_field_label(item, fields[kind])}",
-                    f"例外金额 ÷ 核查金额合计（容差 {tolerable}）"))
-    return out + checked
 
 
 from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 —— 伴生模块（行数门禁拆分）
@@ -700,6 +631,8 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
                 continue  # 无主键 ⇒ 键不唯一，不记
             out.extend(_row_records(wp_id, spec, row, row_id, _row_label(row, spec.row_label_field, row_id)))
     if wp_code == "D1":
+        from app.services.formula_hub.checklist_d1_sampling import _aggregate_d1_sampling  # 伴生模块（行数门禁拆分），反向依赖本模块
+
         out.extend(_aggregate_d1_sampling(wp_id, responses))
         out.extend(_aggregate_d1_entry_balance(wp_id, responses))
         out.extend(_aggregate_d1_memo(wp_id, responses))
@@ -712,6 +645,11 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         out.extend(_aggregate_d2_pledge(wp_id, responses))
         out.extend(_aggregate_d2_factoring(wp_id, responses))
         out.extend(_aggregate_d2_voucher_summary(wp_id, responses))
+    elif wp_code == "D3":
+        # 伴生模块反向依赖本模块，懒加载防环（同 F 循环写法）
+        from app.services.formula_hub.d3_checklist_records import records as d3_records
+
+        out.extend(d3_records(wp_id, responses))
     elif wp_code == "D4":
         out.extend(_aggregate_d4_walkthrough(wp_id, responses))
         for item in ("D4-17-rows", "D4-18-rows"):
@@ -745,6 +683,10 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
     elif wp_code == "D2":
         items.extend(["D2-ecl-migration-matrix", "D2-pledge-rows", "D2-factoring-rows",
                       "D2-vc-current-rows", "D2-vc-post-rows"])
+    elif wp_code == "D3":
+        from app.services.formula_hub.d3_checklist_records import prune_items
+
+        items.extend(prune_items())
     elif wp_code == "D4":
         items.extend(["D4-14-transactions", "D4-17-rows", "D4-18-rows"])
     elif wp_code == "D6":

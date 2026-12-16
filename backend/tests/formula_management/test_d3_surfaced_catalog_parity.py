@@ -281,6 +281,14 @@ def test_every_meta_entry_bound_or_registered_realtime():
     assert problems == [], "\n".join(problems)
 
 
+def test_realtime_reasons_are_for_auditors():
+    """REALTIME 理由经 value_hint 悬浮显示给审计员：不写档位术语 / 内部模块名 / design 编号 / 键名。"""
+    from app.services.formula_hub.d3_value_bindings import REALTIME
+
+    problems = sk.realtime_reason_problems(REALTIME)
+    assert not problems, "\n".join(problems)
+
+
 # ── 判据 6：O 列起算口径（历史缺陷回归）──────────────────────────────────────
 
 

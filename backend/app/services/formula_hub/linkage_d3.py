@@ -58,7 +58,7 @@ async def prune_stale(db, project_id: Any, year: int, wp_id: Any, keep: set[str]
 async def link_d3(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
                   triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     from app.services.formula_hub import d1_adjustment_bringin as d1_bringin
-    from app.services.formula_hub import d2_value_sources
+    from app.services.formula_hub import checklist_value_sources, d2_value_sources
     from app.services.formula_hub import d3_adjudication, d3_analysis_totals, d3_detail_seed, d3_value_sources
     from app.services.formula_hub import d3_adjustment_bringin as bringin
     from app.services.formula_hub.linkage_d2 import _write
@@ -102,10 +102,14 @@ async def link_d3(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, *,
     saved = await d2_value_sources.save(db, project_id, year, wp_id, records, triggered_by, wp_code="D3")
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in records},
                       (d3_adjudication.DETAIL_ITEM, "D3-adj", *d3_analysis_totals.ITEMS), "D3")
+    # 检查表计算过程入值来源（D3-3 借贷平衡 / D3-4 分拆 / D3-6 行级期末 / D3-7 凭证检查汇总；
+    # 伴生模块 d3_checklist_records）；fail-open 同 D2 / D4。
+    checklist_saved = await checklist_value_sources.save_and_prune(
+        db, project_id, year, wp_id, remarks, triggered_by, "D3")
     gap = d3_adjudication.gap_reason(model)
     written = sorted(seeded)
     return {"wp_code": "D3", "status": "linked" if d3_adjudication.DETAIL_ITEM in seeded else "unchanged",
-            "written": written, "sources": saved,
+            "written": written, "sources": saved, "checklist_sources": checklist_saved,
             **({"detail_seed": {k: v for k, v in seed_report.items() if v}} if seed_report else {}),
             **({"adjustments": adjustment_results} if adjustment_results else {}),
             **({"reason": gap} if gap else {})}

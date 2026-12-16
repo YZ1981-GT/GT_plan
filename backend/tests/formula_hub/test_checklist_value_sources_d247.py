@@ -9,7 +9,7 @@ D1/D5/D6 的对拍与落库单测见 ``test_checklist_value_sources.py``；本�
    D4-17·18 跨期天数（截止日未落库 ⇒ 不记，不按前端默认值猜）；
 3. D7：D7-3 借贷平衡（|差额| ≤ 0.01）/ D7-7 双区异常率；
 4. 挂钩：linkage_d2 / d4 / d7 确实调用了 ``checklist_value_sources.save_and_prune``（防「代码写了
-   没接上」的假绿），D3 显式不接（明细派生已由 d3_value_sources 覆盖）。
+   没接上」的假绿），D3 已经伴生模块 d3_checklist_records 接入（spec d3-value-coverage-and-crosscheck 任务 2）。
 
 口径铁律逐函数移植自前端权威实现，改动前先看 design 与前端源码（文件内 docstring 标了权威函数名）。
 """
@@ -337,8 +337,9 @@ class TestD7Records:
 
 
 class TestDispatchAndWiring:
-    def test_d3_has_no_checklist_gap(self):
-        """D3 显式不接：明细派生（H/O/Q/T）与性质/账龄聚合已由 d3_value_sources 在审定表域覆盖。"""
+    def test_d3_checklist_via_companion(self):
+        """D3 检查表层缺口走伴生模块 d3_checklist_records（spec d3-value-coverage-and-crosscheck 任务 2）：
+        逐行 spec 为空 ⇒ 不走通用分派，records() 的 D3 分支懒加载伴生模块。"""
         assert cvs.SPECS["D3"] == []
         assert cvs.records(WP, _resp(**{"D3-det-rows": [{"id": "x", "nature": "预收货款"}]}), "D3") == []
 
@@ -382,10 +383,12 @@ class TestDispatchAndWiring:
             source = (SRC_DIR / f"{module}.py").read_text(encoding="utf-8")
             assert "checklist_value_sources.save_and_prune" in source, f"{module} 挂钩丢失"
 
-    def test_d3_linkage_not_wired(self):
-        """D3 linkage 不接（与 SPECS["D3"] == [] 一致；将来若补 D3 检查表须同时改这两处）。"""
+    def test_d3_linkage_wired(self):
+        """D3 linkage 已接（spec d3-value-coverage-and-crosscheck 任务 2：检查表计算过程入值来源，
+        经伴生模块 d3_checklist_records 分派；挂钩方式同 D2 / D4 / D7）。"""
         source = (SRC_DIR / "linkage_d3.py").read_text(encoding="utf-8")
-        assert "checklist_value_sources" not in source
+        assert "checklist_value_sources.save_and_prune" in source
+        assert '"D3")' in source
 
     def test_aggregate_label_and_rule_present(self):
         """每条记录的 label / rule 非空（来源面板要显示「这张表怎么算的」）。"""
