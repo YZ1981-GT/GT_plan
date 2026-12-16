@@ -48,5 +48,6 @@
   detail.checks、控制台 0 error；门禁 D4 检查项在仪表盘出现；实测后数据还原
   （✅ 统一刷新 succeeded 3/3 步；surfaced 57 条全产出、14 条带值；值来源库 99 条 D4 记录落库；
   门禁 run_all_checks D4 勾稽 10 条产出、blocking 白名单 2 条触发、留痕级正确降级）
-- [ ] 4.3 提交：只挑本 spec 文件（d4_value_bindings 含并发 D4-4 批属同域一并挑；D1/D3/G 域文件不碰）；
-  INDEX 活跃表登记 + 统计行；push_version.py 推送
+- [x] 4.3 提交：bdd609d93（23 文件 1933+/475-，checklist_value_sources 用 patch 拆 hunk 只挑 D4 段、
+  D5 贴现率并发 hunk 留工作区）+ 0cedc6400（INDEX 登记行）+ c969bd6cc（统计行 Active 8→9）；
+  分离头 worktree 推送 dev1.0 / v1.0.570
