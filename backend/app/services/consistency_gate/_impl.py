@@ -28,9 +28,9 @@ from app.models.report_models import (
 
 from app.services.consistency_gate._models import (
     CheckItem, ConsistencyResult,
-    _ok, _fail, _not_executed, _not_applicable, _error,
+    _ok, _fail, _not_executed, _not_applicable,
 )
-from app.services.consistency_gate._helpers import _guarded, HelpersMixin
+from app.services.consistency_gate._helpers import _guarded
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +94,9 @@ class ConsistencyGate:
         # N spec N-F3: 2 条 N 税金循环三角勾稽规则
         # (VR-N2-01 应交税费期末勾稽 + VR-N5-01 所得税费用勾稽)
         checks.extend(await self.check_n_cycle_triangle_reconciliation(project_id, year))
+
+        # spec d1-checks-consistency-gate: D1 应收票据勾稽（只读消费公式中心勾稽产出，金额型白名单不通过 ⇒ blocking）
+        checks.extend(await self.check_d1_receivable_reconciliation(project_id, year))
 
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
@@ -2013,3 +2016,33 @@ class ConsistencyGate:
             return Decimal(str(val))
         except Exception:
             return None
+
+    @_guarded("d1_receivable_reconciliation")
+    async def check_d1_receivable_reconciliation(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """D1 应收票据勾稽（spec d1-checks-consistency-gate）
+
+        只读消费公式中心勾稽产出（``d1_disclosure_extract.subject_checks``，与推送同一 check_producer）：
+        金额型白名单（``D1_BLOCKING_CHECK_IDS`` 4 条）不通过 ⇒ blocking；其余不通过 ⇒ warning
+        （体系 B 有意只留痕的 C 类项不在门禁升格）；通过 ⇒ passed。无 D1 底稿 / 已裁剪 ⇒ not_applicable。
+        实现细节与 blocking 判据的取舍见 :mod:`app.services.consistency_gate._d1_checks`。
+        分支 ID 字面量留在这里（AST 双射守卫只扫 _impl.py），取数组装在伴生模块。
+        """
+        # spec d1-checks-consistency-gate：「没有 D1 底稿 / 已裁剪」= 结构性不可用 ⇒ not_applicable；
+        # 「未编制 / 勾稽空产出」= 数据缺失 ⇒ not_executed（同用 .nodata 分支）
+        from app.services.consistency_gate._d1_checks import build_d1_check, load_d1_gate_inputs
+
+        entries, reason = await load_d1_gate_inputs(self.db, project_id, year)
+        if entries is None:
+            if reason == "本项目没有 D1 底稿" or reason == "D1 底稿已裁剪或删除":
+                return [_not_applicable('D1 应收票据勾稽',
+                                        branch_id='d1_receivable_reconciliation.nodata', reason=reason)]
+            return [_not_executed('D1 应收票据勾稽',
+                                  branch_id='d1_receivable_reconciliation.nodata', reason=reason)]
+        results = await build_d1_check(self.db, project_id, year, entries)
+        if not results:
+            return [_not_executed('D1 应收票据勾稽',
+                                  branch_id='d1_receivable_reconciliation.nodata',
+                                  reason="D1 勾稽两侧数据均不足，无可比项（宁缺勿造）")]
+        return results

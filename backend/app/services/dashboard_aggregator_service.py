@@ -306,6 +306,9 @@ class DashboardAggregatorService:
             "tb_balance" → "GENERAL"
         """
         name_lower = check_name.lower()
+        # spec d1-checks-consistency-gate：中文检查名（「D1 应收票据勾稽:…」）按编码前缀归 D 循环
+        if name_lower.startswith("d1"):
+            return "D"
         for cycle in CYCLES:
             if name_lower.startswith(cycle.lower()):
                 return cycle

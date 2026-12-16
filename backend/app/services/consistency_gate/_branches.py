@@ -26,6 +26,9 @@ BRANCHES: dict[str, BranchSpec] = {
     "bs_balance.1.missing": BranchSpec(check="bs_balance", kind="missing"),
     "bs_balance.2.exception": BranchSpec(check="bs_balance", kind="exception"),
     "bs_balance.exception": BranchSpec(check="bs_balance", kind="exception"),
+    # spec d1-checks-consistency-gate：D1 应收票据勾稽（无底稿 / 未编制 / 勾稽空产出 / 方法级异常）
+    "d1_receivable_reconciliation.nodata": BranchSpec(check="d1_receivable_reconciliation", kind="missing"),
+    "d1_receivable_reconciliation.exception": BranchSpec(check="d1_receivable_reconciliation", kind="exception"),
     "d4_revenue_reconciliation.1.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),
     "d4_revenue_reconciliation.2.exception": BranchSpec(check="d4_revenue_reconciliation", kind="exception"),
     "d4_revenue_reconciliation.3.missing": BranchSpec(check="d4_revenue_reconciliation", kind="missing"),

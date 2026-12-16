@@ -117,14 +117,14 @@ class TestBranchBijection:
         }
         other_ids = impl_ids - method_exception_ids
 
-        # 方法异常 = check 方法数（16）
-        assert len(method_exception_ids) == 16, (
-            f"方法级异常分支应为 16，实为 {len(method_exception_ids)}"
+        # 方法异常 = check 方法数（17：16 原有 + d1_receivable_reconciliation，spec d1-checks-consistency-gate）
+        assert len(method_exception_ids) == 17, (
+            f"方法级异常分支应为 17，实为 {len(method_exception_ids)}"
         )
         # 其余分支（跳过 + 子检查异常）
         assert len(other_ids) > 0, "非方法级分支不应为空"
         # 总计
-        assert len(impl_ids) == len(other_ids) + 16
+        assert len(impl_ids) == len(other_ids) + 17
 
 
 # ---------------------------------------------------------------------------

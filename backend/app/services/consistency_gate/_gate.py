@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.consistency_gate._base_checks import BaseChecksMixin
 from app.services.consistency_gate._cycle_checks import CycleChecksMixin
+from app.services.consistency_gate._d1_gate_mixin import D1ChecksMixin
 from app.services.consistency_gate._d4_checks import D4ChecksMixin
 from app.services.consistency_gate._e1_checks import E1ChecksMixin
 from app.services.consistency_gate._helpers import HelpersMixin
@@ -18,6 +19,7 @@ class ConsistencyGate(
     BaseChecksMixin,
     E1ChecksMixin,
     D4ChecksMixin,
+    D1ChecksMixin,
     CycleChecksMixin,
     HelpersMixin,
 ):

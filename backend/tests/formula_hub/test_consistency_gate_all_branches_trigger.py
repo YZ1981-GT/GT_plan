@@ -161,7 +161,9 @@ async def _collect() -> dict[str, set[tuple[str, str]]]:
 
 
 _EXPECTED_STATUS = {"missing": {"not_executed"}, "unknown_category": {"not_executed"},
-                    "sign_unknown": {"not_executed"}}
+                    "sign_unknown": {"not_executed"},
+                    # spec d1-checks-consistency-gate：D1 无底稿 / 已裁剪 ⇒ not_applicable
+                    "not_applicable": {"not_applicable"}}
 
 
 def _expected_statuses(branch_id: str) -> set[str]:
@@ -169,6 +171,10 @@ def _expected_statuses(branch_id: str) -> set[str]:
     if kind == "exception":
         # 方法级（check.exception）由 @_guarded 产出 error；规则级（check.N.exception）由规则 try 产出 not_executed
         return {"error"} if branch_id.count(".") == 1 else {"not_executed"}
+    # spec d1-checks-consistency-gate：D1 nodata 分支按项目状态产 not_applicable（无底稿/已裁剪）
+    # 或 not_executed（未编制），两种都算合法出口
+    if branch_id == "d1_receivable_reconciliation.nodata":
+        return {"not_applicable", "not_executed"}
     return _EXPECTED_STATUS.get(kind, {"not_executed"})
 
 

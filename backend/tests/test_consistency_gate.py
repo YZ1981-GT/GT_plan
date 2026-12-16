@@ -107,7 +107,7 @@ class TestConsistencyGateChecks:
         gate = ConsistencyGate(db_session)
         result = await gate.run_all_checks(project_id, 2024)
         statuses = {c.check_name: c.status for c in result.checks}
-        assert set(statuses.values()) <= {"passed", "not_executed"}, statuses
+        assert set(statuses.values()) <= {"passed", "not_executed", "not_applicable"}, statuses
         assert statuses["试算平衡"] == "not_executed"
         for check in result.checks:
             if check.status == "not_executed":
