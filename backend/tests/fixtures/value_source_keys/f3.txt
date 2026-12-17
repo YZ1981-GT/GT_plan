@@ -1,1 +1,6 @@
-
+F3-2-rows:seed-w4-t1:closingAdjusted
+F3-2-rows:seed-w4-t1:closingUnadjusted
+F3-2-rows:seed-w4-t1:termDays
+F3-4-rows:seed-w4-i1:payableInterest
+F3-4-rows:seed-w4-i1:termDays
+F3-4-rows:seed-w4-i1:variance

@@ -1,1 +1,10 @@
-
+F2-3-rows:seed-w4-d1:closingAmt
+F2-3-rows:seed-w4-d1:closingQty
+F2-3-rows:seed-w4-d1:unitPrice
+F2-47-rows:seed-w4-p1:additionalProvision
+F2-47-rows:seed-w4-p1:auditedAmount
+F2-47-rows:seed-w4-p1:effectiveUnitPrice
+F2-47-rows:seed-w4-p1:nrv
+F2-47-rows:seed-w4-p1:requiredProvision
+F2-47-rows:seed-w4-p1:reversal
+F2-48-rows:seed-w4-o1:endingAmount

@@ -1,1 +1,14 @@
-
+F4-1-adj-aging-rows:over1year:openingAdjusted
+F4-1-adj-aging-rows:within1year:openingAdjusted
+F4-1-adj-nature-rows:expense:openingAdjusted
+F4-1-adj-nature-rows:goods:openingAdjusted
+F4-2-rows:seed-d1:closingAudited
+F4-2-rows:seed-d1:closingBalance
+F4-2-rows:seed-d1:closingUnadjusted
+F4-2-rows:seed-d1:openingAudited
+F4-2-rows:seed-d2:closingAudited
+F4-2-rows:seed-d2:closingBalance
+F4-2-rows:seed-d2:closingUnadjusted
+F4-2-rows:seed-d2:openingAudited
+F4-6-rows:seed-rp1:closingBalance
+F4-9-rows:seed-f9:difference

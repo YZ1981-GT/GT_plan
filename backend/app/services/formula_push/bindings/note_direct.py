@@ -48,6 +48,16 @@ _PL_PREFIX = "6"
 #:    按科目名归类（同一单一来源 ``classify_f2_category``，F2 审定表也用它）：跌价准备 / 减值准备计入跌价准备列，
 #:    商品进销差价从账面余额中减去，其余计入账面余额；账面价值 = 账面余额 − 跌价准备。只写合计行，明细行由底稿同步。
 _BOOK_VALUE_RANGES: dict[str, tuple[str, str]] = {"F2": ("1401", "1499")}
+
+#: 勾稽附加条目前缀（spec f-cycle-formula-second-tier-closure 任务 6）：F 系页面条目挂在拆分子底稿
+#: （F3-1 / F3-3 / F4-1 / F4-3 / F5-1 / F5-4 …）的 wp_id 下，而引擎 overlay 只读主底稿 ⇒ 勾稽恒不产出。
+#: 登记后 :meth:`NoteDirectBinding.entry_checks` 会把这些前缀下**其他底稿**的条目并进来（overlay 优先）。
+#: F1 不加：F1 的页面条目本就落在主底稿（真库 2026-12-17 现扫证实），加了反而可能撞子表键。
+_CHECK_ENTRY_PREFIXES: dict[str, tuple[str, ...]] = {
+    "F3": ("F3-",),
+    "F4": ("F4-",),
+    "F5": ("F5-",),
+}
 #: 合计行六个字段：与底稿同步写入的「存货分类」列键一致（真库 ``_sub_table_columns['存货分类']``）
 BOOK_VALUE_FIELDS: tuple[str, ...] = (
     "end_gross", "end_impairment", "end_net", "prior_gross", "prior_impairment", "prior_net",
@@ -245,6 +255,7 @@ class NoteDirectBinding:
         is_income: bool = False,
         no_account_reason: str = "",
         book_value_range: tuple[str, str] | None = None,
+        check_entry_prefixes: tuple[str, ...] = (),
     ) -> None:
         if not account_codes and not no_account_reason:
             raise ValueError(f"{wp_code}: 没有科目时必须写明 no_account_reason")
@@ -264,6 +275,12 @@ class NoteDirectBinding:
         self.paper_codes: tuple[str, ...] = (wp_code,)
         self._is_income = is_income
         self._account_name = account_name
+        #: 勾稽附加条目前缀（spec f-cycle-formula-second-tier-closure 任务 6 修复）：F 系页面条目挂在
+        #: 拆分子底稿（F3-1 / F4-3 …）的 wp_id 下，而 overlay 只读主底稿 ⇒ 勾稽恒不产出。
+        #: 非空时 :meth:`entry_checks` 经 :meth:`check_context` 把兄弟底稿的同前缀条目并进来。
+        self._check_entry_prefixes: tuple[str, ...] = tuple(check_entry_prefixes)
+        #: load_sources 时缓存的兄弟底稿条目（{wp_id: {item: remark}}），供 check_context 合并
+        self._last_check_entries: dict[UUID, Mapping[str, Any]] = {}
         # load_sources 缓存 TB 数据供 note_rows 使用（engine 的 note_rows 签名不传 sources）
         self._last_tb_data: Mapping[str, Mapping[str, Decimal]] | None = None
         #: 损益类科目的上年发生额（附注上期列）；没有损益类科目为 None
@@ -274,6 +291,9 @@ class NoteDirectBinding:
     ) -> NoteDirectSources:
         """取齐推送所需的全部源数据（只有试算表审定口径；损益类另取上年试算表作上期）。"""
         warnings: list[str] = []
+        self._last_check_entries = {}
+        if self._check_entry_prefixes:
+            self._last_check_entries = await self._load_check_entries(db, project_id, wp_id)
         tb = await load_tb_audited(db, project_id, year, self.account_prefixes)
         if len(tb.company_codes) > 1:
             warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")
@@ -371,6 +391,73 @@ class NoteDirectBinding:
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
         return []
+
+    async def _load_check_entries(
+        self, db: Any, project_id: UUID, wp_id: UUID | None,
+    ) -> dict[UUID, Mapping[str, Any]]:
+        """取同族兄弟底稿（拆分子表 F3-1 / F4-3 …）的条目快照，供勾稽合并。
+
+        按声明的前缀（``F3-`` 等）定位项目内全部底稿，逐张读 checklist_responses；主底稿自身的
+        条目由引擎 overlay 已有，此处只取**其他底稿**的。前缀互不含对方 ⇒ 跨科撞键不存在
+        （2026-12-17 真库现扫 F3-/F4-/F5- 全部条目无一挂双底稿）。
+        """
+        import sqlalchemy as sa
+
+        conds = " OR ".join(f"wi.wp_code LIKE :p{i}" for i in range(len(self._check_entry_prefixes)))
+        params: dict[str, Any] = {"pid": str(project_id)}
+        for i, prefix in enumerate(self._check_entry_prefixes):
+            params[f"p{i}"] = prefix + "%"
+        rows = (await db.execute(
+            sa.text(
+                "SELECT wp.id, wi.wp_code FROM working_paper wp "
+                "JOIN wp_index wi ON wi.id = wp.wp_index_id "
+                "WHERE wp.project_id = :pid AND wi.project_id = :pid "
+                "AND wp.is_deleted = false AND wi.is_deleted = false "
+                f"AND ({conds})"
+            ),
+            params,
+        )).all()
+        out: dict[UUID, Mapping[str, Any]] = {}
+        for wid, _code in rows:
+            wid_uuid = UUID(str(wid))
+            if wid_uuid == wp_id:
+                continue  # 主底稿由引擎 overlay 已有
+            snap_rows = (await db.execute(
+                sa.text("SELECT item_id, remark FROM checklist_responses WHERE wp_id = :wid"),
+                {"wid": str(wid_uuid)},
+            )).all()
+            out[wid_uuid] = {r[0]: r[1] for r in snap_rows}
+        return out
+
+    def check_context(self) -> Mapping[str, Any]:
+        """供 ``entry_checks`` 在引擎 overlay 之外合并兄弟底稿条目（仅 F 系有值）。"""
+        if not self._check_entry_prefixes or not self._last_check_entries:
+            return {}
+        merged: dict[str, Any] = {}
+        for entries in self._last_check_entries.values():
+            merged.update(entries)
+        return merged
+
+    def entry_checks(self, entries: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """结构化勾稽结果（进运行记录 ``detail.checks``）：按 ``SUBJECTS[wp_code].check_producer`` 产出。
+
+        与 :meth:`..tier_a.TierABinding.entry_checks` 同语义但更简：F 循环勾稽的试算平衡表数是页面
+        录入后落在 responses 标量条目里的（:mod:`f_extra_checks` 一律读 responses、不用 ``tb_rows``）
+        ⇒ 不取试算表、传 ``None``。未登记 check_producer 的科目返回空。
+
+        🔴 F 系拆分子底稿修复（spec f-cycle-formula-second-tier-closure 任务 6）：
+        F3/F4/F5 的页面条目挂在子底稿（F3-1 / F4-3 …）的 wp_id 下，而引擎 overlay 只读主底稿；
+        :meth:`check_context` 返回兄弟底稿条目，此处合并后传给 producer，使勾稽能读到完整数据。
+        """
+        from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+
+        spec = SUBJECTS.get(self.wp_code)
+        if spec is None or not spec.check_producer:
+            return []
+        # 合并兄弟底稿条目（仅 F 系有值；overlay 优先）
+        effective: dict[str, Any] = dict(self.check_context())
+        effective.update(entries)
+        return [{**c, "wp_code": self.wp_code} for c in resolve(spec.check_producer)(effective, None)]
 
 
 def _rollforward_total_rows(
@@ -506,4 +593,5 @@ def note_direct_for(code: str) -> NoteDirectBinding:
         is_income=is_income,
         no_account_reason=reason,
         book_value_range=_BOOK_VALUE_RANGES.get(code),
+        check_entry_prefixes=_CHECK_ENTRY_PREFIXES.get(code, ()),
     )

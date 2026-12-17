@@ -101,6 +101,10 @@ class ConsistencyGate:
         # spec d-cycle-formula-second-tier-closure R3: D2/D3/D5/D6/D7 五科目统一勾稽（只读消费公式中心产出）
         checks.extend(await self.check_d_cycle_hub_checks(project_id, year))
 
+        # spec f-cycle-formula-second-tier-closure R3: F1/F3/F4/F5 四科目统一勾稽（只读消费公式中心产出；
+        # 旧体系 A check_f5_f2_triangle_reconciliation 并存不退役）
+        checks.extend(await self.check_f_cycle_hub_checks(project_id, year))
+
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
             not c.passed and c.severity == "blocking" for c in checks
@@ -2037,3 +2041,59 @@ class ConsistencyGate:
         if code == "D6":
             return [_not_executed(name, branch_id='d_cycle_hub_checks.d6.nodata', reason=empty)]
         return [_not_executed(name, branch_id='d_cycle_hub_checks.d7.nodata', reason=empty)]
+    # spec f-cycle-formula-second-tier-closure R3：F 循环四科目统一勾稽（体系 B 只读消费公式中心产出；
+    # 旧体系 A f5_f2_triangle_reconciliation 并存不退役，数据源不同见 design §4.2）
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _F_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+    @_guarded("f_cycle_hub_checks")
+    async def check_f_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """F 循环四科目勾稽（spec f-cycle-formula-second-tier-closure R3）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``F_CYCLE_BLOCKING_CHECK_IDS`` 初版 3 条 tb_diff 族）不通过 ⇒
+        blocking；其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；
+        「未编制 / 空产出」⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4/D-cycle 先例）。实现细节见
+        :mod:`app.services.consistency_gate._f_cycle_checks`。分支 ID 字面量留在这里（AST 双射守卫只扫
+        _impl.py），每科目分支 ≤ ~6 行。F2 无勾稽产出方不扫。
+        """
+        from app.services.consistency_gate._f_cycle_checks import (
+            SUBJECT_NAMES, _load_entries, build_f_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._f_cycle_subject_items(code, name, entries, reason,
+                                                            build_f_cycle_check, project_id, year))
+        return checks
+    async def _f_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._F_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "F1":
+                return [_not_applicable(name, branch_id='f_cycle_hub_checks.f1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='f_cycle_hub_checks.f1.nodata', reason=reason)]
+            if code == "F3":
+                return [_not_applicable(name, branch_id='f_cycle_hub_checks.f3.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='f_cycle_hub_checks.f3.nodata', reason=reason)]
+            if code == "F4":
+                return [_not_applicable(name, branch_id='f_cycle_hub_checks.f4.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='f_cycle_hub_checks.f4.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='f_cycle_hub_checks.f5.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='f_cycle_hub_checks.f5.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "F1":
+            return [_not_executed(name, branch_id='f_cycle_hub_checks.f1.nodata', reason=empty)]
+        if code == "F3":
+            return [_not_executed(name, branch_id='f_cycle_hub_checks.f3.nodata', reason=empty)]
+        if code == "F4":
+            return [_not_executed(name, branch_id='f_cycle_hub_checks.f4.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='f_cycle_hub_checks.f5.nodata', reason=empty)]

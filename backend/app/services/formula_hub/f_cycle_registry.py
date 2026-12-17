@@ -19,6 +19,8 @@ F_CYCLE_MODULES: dict[str, str] = {
     "F1": "app.services.formula_hub.checklist_f1_sources",
     "F2": "app.services.formula_hub.checklist_f2_sources",
     "F3": "app.services.formula_hub.checklist_f3_sources",
+    "F4": "app.services.formula_hub.checklist_f4_sources",
+    "F5": "app.services.formula_hub.checklist_f5_sources",
 }
 
 

@@ -120,6 +120,31 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "F3-2-rows": {"closingUnadjusted": "期末未审数", "closingAdjusted": "期末审定数", "termDays": "期限天数"},
     "F3-4-rows": {"termDays": "期限天数", "payableInterest": "应计利息", "variance": "差异"},
     "F3-5-rows": {"unpaidAmount": "未支付金额", "termDays": "期限天数"},
+    # ── F4 应付账款（spec f-cycle-formula-second-tier-closure R1，checklist_f4_sources）──
+    "F4-2-rows": {"openingAudited": "期初审定余额", "closingBalance": "期末余额",
+                  "closingUnadjusted": "期末未审余额", "closingAudited": "期末审定数"},
+    "F4-1-adj-nature-rows": {"openingAdjusted": "期初审定数"},
+    "F4-1-adj-aging-rows": {"openingAdjusted": "期初审定数"},
+    "F4-6-rows": {"closingBalance": "期末余额"},
+    "F4-9-rows": {"difference": "融资与采购差异"},
+    # ── F5 营业成本（checklist_f5_sources）──
+    "F5-2-monthly-rows": {"currentUnaudited": "本期未审数", "currentAudited": "本期审定数",
+                          "priorAudited": "上期审定数"},
+    "F5-3-other-cost-rows": {"currentAudited": "本期审定数", "priorAudited": "上期审定数"},
+    "F5-1-adj-main-rows": {"currentAdjusted": "本期审定数", "priorAdjusted": "上期审定数"},
+    "F5-1-adj-other-rows": {"currentAdjusted": "本期审定数", "priorAdjusted": "上期审定数"},
+    "F5-7-cost-rollforward": {
+        "openingMaterial.audited": "期初原材料余额 审定", "materialPurchaseNet.audited": "本期购入材料净额 审定",
+        "materialOtherIncrease.audited": "其他增加额 审定", "closingMaterial.audited": "期末原材料余额 审定",
+        "materialOtherIssue.audited": "其他原材料发出额 审定", "directLabor.audited": "直接人工成本 审定",
+        "manufacturingOverhead.audited": "制造费用 审定", "overheadMaterialTransfer.audited": "材料费用 审定",
+        "specialTooling.audited": "专用工模具 审定", "openingWIP.audited": "在产品期初余额 审定",
+        "closingWIP.audited": "在产品期末余额 审定", "openingFG.audited": "产成品期初余额 审定",
+        "fgOtherIncrease.audited": "产成品其他增加额 审定", "closingFG.audited": "产成品期末余额 审定",
+        "selfUseProductCost.audited": "自制自用产品成本 审定", "internalUseProductCost.audited": "内部领用产品成本 审定",
+        "fgOtherIssue.audited": "其他产成品发出额 审定",
+        "directMaterialCost.audited": "直接材料成本", "productProductionCost.audited": "产品生产成本",
+        "finishedGoodsCost.audited": "产成品成本", "mainBusinessCOGS.audited": "主营业务成本"},
 }
 
 

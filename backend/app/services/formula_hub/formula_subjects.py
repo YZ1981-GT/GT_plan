@@ -125,10 +125,12 @@ SUBJECTS: dict[str, SubjectSpec] = {
         check_producer=f"{_HUB}.e1_extra_checks:subject_checks",
         item_prefixes=("E1-",),
     ),
+    # spec f-cycle-formula-second-tier-closure R2：F1 两条结构化勾稽（f_extra_checks，warn=False 留痕级）
     "F1": SubjectSpec(
         code="F1",
         sheet_resolver=f"{_HUB}.f1_formula_instance:resolve_f1_sheet_code",
         bindings=f"{_HUB}.f1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.f_extra_checks:f1_subject_checks",
         item_prefixes=("F1-",),
     ),
     # F2 元数据无附注条目、旧目录的 F2-4/6/8/9→F2-3 等共用映射在元数据里没有对应表 ⇒ 无 shared 登记
@@ -138,25 +140,31 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.f2_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("F2-",),
     ),
+    # spec f-cycle-formula-second-tier-closure R2：F3 两条结构化勾稽（f_extra_checks，warn=False 留痕级）
     "F3": SubjectSpec(
         code="F3",
         sheet_resolver=f"{_HUB}.f3_formula_instance:resolve_f3_sheet_code",
         shared_sheets="app.routers.wp_surfaced_f:F3_SHARED_SHEETS",
         bindings=f"{_HUB}.f3_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.f_extra_checks:f3_subject_checks",
         item_prefixes=("F3-",),
     ),
     # F4 两版附注计算不同（上市按性质、国企按账龄），各有条目、不共用
+    # spec f-cycle-formula-second-tier-closure R2：F4 两条结构化勾稽（f_extra_checks，warn=False 留痕级）
     "F4": SubjectSpec(
         code="F4",
         sheet_resolver=f"{_HUB}.f4_formula_instance:resolve_f4_sheet_code",
         bindings=f"{_HUB}.f4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.f_extra_checks:f4_subject_checks",
         item_prefixes=("F4-",),
     ),
     # F5 没有附注页签
+    # spec f-cycle-formula-second-tier-closure R2：F5 三条结构化勾稽（f_extra_checks，warn=False 留痕级）
     "F5": SubjectSpec(
         code="F5",
         sheet_resolver=f"{_HUB}.f5_formula_instance:resolve_f5_sheet_code",
         bindings=f"{_HUB}.f5_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.f_extra_checks:f5_subject_checks",
         item_prefixes=("F5-",),
     ),
     # spec formula-center-subject-rollout 批 3：G1~G14 无展开维度、不读 checklist、无勾稽产出；

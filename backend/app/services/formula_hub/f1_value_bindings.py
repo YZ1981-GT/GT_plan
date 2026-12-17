@@ -41,8 +41,11 @@ BINDINGS: tuple[Binding, ...] = (
     Binding("f1-6.book-value", RELATED_ITEM, EACH_ROW, "bookValue", labels_source=False),
 )
 
-#: 元数据 id → 勾稽标识（F1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec f-cycle-formula-second-tier-closure R2：``f_extra_checks`` 产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "f1-1.trial-balance-diff": "f1.tb_diff",
+    "f1-3.balanced": "f1.balance_check",
+}
 
 _PAGE = "页面打开时按明细现算，后端没有存这个值"
 _SUM = "合计由页面现算，后端只存逐行值"
@@ -63,15 +66,13 @@ REALTIME: dict[str, str] = {
     "f1-1.nature-aggregation": _TAKE,
     "f1-1.aging-aggregation": _TAKE,
     "f1-1.cross-validation": "两种分类合计的差额由页面现算，后端没有存差额",
-    "f1-1.trial-balance-diff": _DIFF,
     "f1-1.adjustment-reconcile": "与 F1-3 调整分录的核对由页面现算，后端没有存结果",
     # F1-2 明细表
     "f1-2.aging-check": _HINT,
     "f1-2.tb-check": _DIFF,
     "f1-2.aging-pct": "占比由页面按合计现算，后端只存逐行余额",
     "f1-2.post-period-linkage": _HINT,
-    # F1-3 调整分录
-    "f1-3.balanced": "借贷合计与是否平衡由页面现算，后端没有存这张表的值",
+    # F1-3 调整分录（f1-3.balanced 已转正：后端勾稽 f1.balance_check）
     "f1-3.adjustment-totals": "按类别归集由页面现算，后端没有存归集结果",
     # F1-4 实质性分析
     "f1-4.balance-total": _ANALYSIS,

@@ -147,8 +147,35 @@ _OTHER_RESPONSES = _resp(**{
                    "dueDate": "2025-06-01"}],
     "F3-5-rows": [{"rowId": "n3", "ticketNo": "票3", "faceValue": 100, "issueDate": "2025-01-01",
                    "dueDate": "2025-06-01"}],
+    # ── F4 应付账款（spec f-cycle-formula-second-tier-closure R1，checklist_f4_sources）──
+    "F4-2-rows": [{"rowId": "f4d1", "creditor": "供应商甲", "openingUnadjusted": 100, "openingAje": 2,
+                   "openingRje": 1, "currentDebit": 30, "currentCredit": 80, "entityReclassification": 3,
+                   "closingAje": 4, "closingRje": 2}],
+    "F4-1-adj-nature-rows": [{"rowKey": "goods", "label": "货款", "openingUnadjusted": 100, "openingAje": 5,
+                              "openingRje": 0}],
+    "F4-1-adj-aging-rows": [{"rowKey": "within1year", "label": "1年以内", "openingUnadjusted": 90,
+                             "openingAje": 3, "openingRje": 0}],
+    "F4-6-rows": [{"rowId": "f4r1", "partyName": "关联方甲", "openingBalance": 10, "currentDebit": 2,
+                   "currentCredit": 8}],
+    "F4-9-rows": [{"rowId": "f4f1", "supplierName": "供应商乙", "financingAmount": 50, "purchaseAmount": 40}],
+    # ── F5 营业成本（checklist_f5_sources）──
+    "F5-2-monthly-rows": [{"id": "f5m1", "product": "产品甲", "months": [1, 2, 3], "currentAje": 1,
+                           "currentRje": 1, "priorUnaudited": 10, "priorAje": 2, "priorRje": 0}],
+    "F5-3-other-cost-rows": [{"id": "f5o1", "item": "材料销售", "currentUnaudited": 100, "currentAje": 5,
+                              "currentRje": 0, "priorUnaudited": 80, "priorAje": 0, "priorRje": 0}],
+    "F5-1-adj-main-rows": [{"rowKey": "main-cogs", "label": "主营业务成本", "currentUnadjusted": 900,
+                            "currentAje": 12, "currentRje": 3, "priorUnadjusted": 850, "priorAje": 0,
+                            "priorRje": 0}],
+    "F5-1-adj-other-rows": [{"rowKey": "other", "label": "其他业务成本", "currentUnadjusted": 100,
+                             "currentAje": 5, "currentRje": 0, "priorUnadjusted": 80, "priorAje": 0,
+                             "priorRje": 0}],
+    "F5-7-cost-rollforward": {"version": 2, "rows": {
+        "openingMaterial": {"unadjusted": 100, "aje": 5},
+        "materialPurchaseNet": {"unadjusted": 200, "aje": 0},
+        "closingMaterial": {"unadjusted": 50, "aje": 0},
+        "directLabor": {"unadjusted": 30, "aje": 2}}},
 })
-CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3")
+CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5")
 
 #: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
 _D2_REMARKS = {

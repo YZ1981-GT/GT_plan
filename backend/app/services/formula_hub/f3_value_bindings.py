@@ -3,30 +3,44 @@
 经 ``formula_subjects.SUBJECTS["F3"].bindings`` 懒加载（登记前守卫直接读 :data:`SUBJECT_BINDINGS`），类型与两个视图在
 :mod:`formula_value_bindings`。
 
-只登记值来源库**已有记录**的同口径绑定。2026-12-16 现扫共享库 F3 的 wp 域值来源：**0 条**（键清单
-``tests/fixtures/value_source_keys/f3.txt`` 为空；共享库 F3 底稿只有 ``F3-1-tb-amount``，没有明细 / 利息 / 逾期行）
-⇒ ``BINDINGS = ()``，全部条目登记 REALTIME。
+只登记值来源库**已有记录**的同口径绑定（2026-12-17 波次 4 录入样例后现扫共享库，键清单钉在
+``tests/fixtures/value_source_keys/f3.txt``）。写入方 ``checklist_f3_sources``（经 ``f_cycle_registry``）逐行重算：
 
-写入方已经有：``checklist_f3_sources``（经 ``f_cycle_registry``，统一刷新时逐行记 ``F3-2-rows`` 的
-``closingUnadjusted`` / ``closingAdjusted`` / ``termDays``、``F3-4-rows`` 的 ``termDays`` / ``payableInterest`` / ``variance``、
-``F3-5-rows`` 的 ``unpaidAmount`` / ``termDays``；逾期天数随打开日期变化，刻意不记）。库里有了这些记录后，按
-D5 ``d5-4.*`` 的做法登记逐行绑定（``EACH_ROW``，``labels_source=False``），并把对应 id 从 REALTIME 删掉。
+* ``F3-2-rows``（票据明细）：期末未审 / 期末审定 / 期限天数（期限 ≤0 的行不记，宁缺勿造 ⇒ 期限天数按有值行匹配）；
+* ``F3-4-rows``（利息测算）：期限天数 / 应计利息 / 差异。
+
+逐行绑定用 ``EACH_ROW``（``"*"``，``labels_source=False``）；合计 / 汇总 / 检查表 / 建议等只在页面算的条目进 ``REALTIME``。
 
 本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫 ``test_formula_subjects_registry`` 用 ast 断言）。
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import EACH_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
 SUBJECT = "F3"
 
-#: 值绑定（共享库现扫 0 条记录 ⇒ 一条不登记，宁缺勿造）
-BINDINGS: tuple[Binding, ...] = ()
+#: 写入方条目（字面量同 ``checklist_f3_sources``；本模块只依赖标准库，不 import）
+DETAIL_ITEM = "F3-2-rows"
+INTEREST_ITEM = "F3-4-rows"
 
-#: 元数据 id → 勾稽标识（F3 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+BINDINGS: tuple[Binding, ...] = (
+    # F3-2 票据明细逐行三值
+    Binding("f3-2.closing-unadjusted", DETAIL_ITEM, EACH_ROW, "closingUnadjusted", labels_source=False),
+    Binding("f3-2.closing-audited", DETAIL_ITEM, EACH_ROW, "closingAdjusted", labels_source=False),
+    Binding("f3-2.term-days", DETAIL_ITEM, EACH_ROW, "termDays", labels_source=False),
+    # F3-4 利息测算逐行三值
+    Binding("f3-4.term-days", INTEREST_ITEM, EACH_ROW, "termDays", labels_source=False),
+    Binding("f3-4.payable-interest", INTEREST_ITEM, EACH_ROW, "payableInterest", labels_source=False),
+    Binding("f3-4.variance", INTEREST_ITEM, EACH_ROW, "variance", labels_source=False),
+)
+
+#: 元数据 id → 勾稽标识（spec f-cycle-formula-second-tier-closure R2：``f_extra_checks`` 产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "f3-1.difference-row": "f3.tb_diff",
+    "f3-3.balanced": "f3.balance_check",
+}
 
 _PAGE = "页面打开时按明细现算，后端没有存这个值"
 _ROW = "明细逐行由页面现算，公式中心暂不显示逐行值"
@@ -45,25 +59,17 @@ REALTIME: dict[str, str] = {
     "f3-1.closing-audited": _PAGE,
     "f3-1.subtotal": _PAGE,
     "f3-1.period-by-category": "本期发生由页面从 F3-2 明细按票据类别汇总带入，后端没有存这个值",
-    "f3-1.difference-row": _DIFF,
     "f3-1.detail-cross-validation": _DIFF,
-    # F3-2 明细表
-    "f3-2.closing-unadjusted": _ROW,
-    "f3-2.closing-audited": _ROW,
+    # F3-2 明细表（逐行三值已转正：EACH_ROW 绑定见上）
     "f3-2.category-aggregate": "按类别汇总由页面现算，供审定表与附注取数，后端没有存这个值",
-    "f3-2.term-days": _ROW,
     "f3-2.overdue-days": _TODAY,
     "f3-2.maturity-bucket": "到期账龄按打开页面当天的逾期天数现算，后端不记",
     "f3-2.subtotal": _TOTAL,
     "f3-2.abnormal-count": _HINT,
     "f3-2.deposit-hint": _HINT,
     "f3-2.bank-unconfirmed": _HINT,
-    # F3-3 调整分录
-    "f3-3.balanced": "借贷平衡由页面按调整分录现算，后端没有存结果",
-    # F3-4 利息测算
-    "f3-4.term-days": _ROW,
-    "f3-4.payable-interest": _ROW,
-    "f3-4.variance": _ROW,
+    # F3-3 调整分录（f3-3.balanced 已转正：后端勾稽 f3.balance_check）
+    # F3-4 利息测算（逐行三值已转正：EACH_ROW 绑定见上）
     "f3-4.totals": _TOTAL,
     "f3-4.accrual-suggestion": _SUGGEST,
     # F3-5 逾期检查

@@ -622,7 +622,11 @@ async def _push_workpaper(
                 )))
     for text in binding.entry_warnings(overlay):
         result.add_warning(text)
-    record_entry_checks(result, binding, overlay, wp_code)  # 结构化勾稽进 detail.checks（只 D1 产出）
+    # 结构化勾稽进 detail.checks：只在附注 owner（声明顺序首张实际底稿）上跑一次——F 系勾稽依赖的
+    # 条目可能挂在拆分子底稿（binding.check_context 合并），逐张跑会重复产出；主编码科目单张时恒等。
+    # （spec f-cycle-formula-second-tier-closure 任务 6）
+    if push_note:
+        record_entry_checks(result, binding, overlay, wp_code)
 
     changed = sorted(effective_items)
     conflict = await _write_entries(

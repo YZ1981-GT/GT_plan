@@ -1,27 +1,47 @@
-"""F2 存货：「公式元数据 id ↔ 值来源键」的唯一登记（spec formula-center-subject-rollout 批 2）。
+"""F2 存货：「公式元数据 id ↔ 值来源键」的唯一登记（spec formula-center-subject-rollout 批 2 /
+spec f-cycle-formula-second-tier-closure 波次 4 转正）。
 
 经 ``formula_subjects.SUBJECTS["F2"].bindings`` 懒加载（登记前守卫直接读 :data:`SUBJECT_BINDINGS`），类型与两个视图在
 :mod:`formula_value_bindings`。
 
-只登记值来源库**已有记录**的同口径绑定。2026-12-16 现扫共享库 F2 的 wp 域值来源：**0 条**（键清单
-``tests/fixtures/value_source_keys/f2.txt`` 为空）⇒ ``BINDINGS = ()``，47 条元数据全部登记 REALTIME。
+只登记值来源库**已有记录**的同口径绑定（2026-12-17 波次 4 录入样例后现扫共享库，键清单钉在
+``tests/fixtures/value_source_keys/f2.txt``）。写入方 ``checklist_f2_sources``（经 ``f_cycle_registry`` 登记）逐行重算：
 
-写入方已经有：``checklist_f2_sources``（经 ``f_cycle_registry``，统一刷新时逐行记 F2-47 跌价测试 / F2-48 长库龄呆滞 /
-F2-3~13 各明细表的 ``endingAmount`` 等；空白行与汇总行跳过——宁缺勿造）。库里有了这些记录后，按 F3/F4 的做法登记
-逐行绑定（``EACH_ROW``）并把对应 id 从 REALTIME 删掉。
+* ``F2-47-rows``（F2-47 跌价准备测试）：有效售价 / NRV / 应计提 / 审定金额 / 应补提 / 应转回；
+* ``F2-48-rows``（F2-48 长库龄 / 呆滞存货）：结存金额；
+* ``F2-3~8-rows``（各类别存货明细）：期末金额 / 期末数量 / 期末单价。
+
+写入方只跳过空白行与合计行，非空白行字段总会写 ⇒ 逐行绑定（``"*"``）不会时有时无；来源标签一律
+写入方自拼（``labels_source=False``）。合计 / 核对 / 比例等只在页面算的条目进 ``REALTIME``。
 
 本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫 ``test_formula_subjects_registry`` 用 ast 断言）。
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import EACH_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
 SUBJECT = "F2"
 
-#: 值绑定（共享库现扫 0 条记录 ⇒ 一条不登记，宁缺勿造）
-BINDINGS: tuple[Binding, ...] = ()
+#: 写入方条目（字面量同 ``checklist_f2_sources``；本模块只依赖标准库，不 import）
+IMPAIRMENT_ITEM = "F2-47-rows"
+OBSOLETE_ITEM = "F2-48-rows"
+DETAIL_ITEM = "F2-3-rows"  # F2-3~8 共用同一份条目，但 F2-3 是主表，其余表条目名不同
+
+BINDINGS: tuple[Binding, ...] = (
+    # F2-47 跌价准备测试逐行六值
+    Binding("f2-47.effective-unit-price", IMPAIRMENT_ITEM, EACH_ROW, "effectiveUnitPrice", labels_source=False),
+    Binding("f2-47.nrv", IMPAIRMENT_ITEM, EACH_ROW, "nrv", labels_source=False),
+    Binding("f2-47.impairment-provision", IMPAIRMENT_ITEM, EACH_ROW, "requiredProvision", labels_source=False),
+    Binding("f2-47.audited-amount", IMPAIRMENT_ITEM, EACH_ROW, "auditedAmount", labels_source=False),
+    Binding("f2-47.additional-provision", IMPAIRMENT_ITEM, EACH_ROW, "additionalProvision", labels_source=False),
+    Binding("f2-47.reversal", IMPAIRMENT_ITEM, EACH_ROW, "reversal", labels_source=False),
+    # F2-48 长库龄 / 呆滞存货逐行结存金额
+    Binding("f2-48.enrich-obsolete-item", OBSOLETE_ITEM, EACH_ROW, "endingAmount", labels_source=False),
+    # F2-3 存货明细逐行三值（F2-4~8 条目名不同但同一份 BINDINGS 登记，因公式中心按 meta_id 找绑定）
+    Binding("f2-3.closing-amount", DETAIL_ITEM, EACH_ROW, "closingAmt", labels_source=False),
+)
 
 #: 元数据 id → 勾稽标识（F2 后端没有与页面同口径的核对结果，不登记）
 CHECK_BINDINGS: dict[str, str] = {}
@@ -52,8 +72,7 @@ REALTIME: dict[str, str] = {
     "f2-2.detail-decrease": _PULL,
     "f2-2.imp-movement": _PULL,
     "f2-2.book-value": _PAGE,
-    # ── F2-3 各类别明细表（F2-4/6/8/9 共用同一份条目）──
-    "f2-3.closing-amount": _ROW,
+    # ── F2-3 各类别明细表（F2-4/6/8/9 共用同一份条目；逐行三值已转正：EACH_ROW 绑定见上）──
     "f2-3.category-total": _TOTAL,
     # ── F2-14 调整分录汇总 ──
     "f2-14.is-debit-credit-balanced": _CHECK,
@@ -72,16 +91,9 @@ REALTIME: dict[str, str] = {
     "f2-41.allocation-ratio": _PAGE,
     "f2-44.allocation-ratio": _PAGE,
     "f2-44.pool-verify": _CHECK,
-    # ── F2-47 跌价准备测试表 ──
-    "f2-47.nrv": _ROW,
-    "f2-47.effective-unit-price": _ROW,
-    "f2-47.impairment-provision": _ROW,
-    "f2-47.audited-amount": _ROW,
-    "f2-47.additional-provision": _ROW,
-    "f2-47.reversal": _ROW,
+    # ── F2-47 跌价准备测试表（逐行六值已转正：EACH_ROW 绑定见上）──
     "f2-47.aging-mismatch": _CHECK,
-    # ── F2-48 长库龄 / 呆滞 / 超过保质期存货明细表 ──
-    "f2-48.enrich-obsolete-item": _ROW,
+    # ── F2-48 长库龄 / 呆滞 / 超过保质期存货明细表（结存金额已转正）──
     "f2-48.aging-mismatch": _CHECK,
     # ── F2-62 原材料单价分析 ──
     "f2-62.unit-price": _PAGE,
