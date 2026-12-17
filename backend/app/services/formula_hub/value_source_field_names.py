@@ -38,7 +38,7 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
                        "pledgeRatio": "质押比例"},
     "D2-factoring-rows": {"derecognition_str": "终止确认判定", "derecognizedCount": "终止确认笔数"},
     "D2-vc-current-rows": {"checkedAmount": "已检查金额合计", "checkedCount": "已检查笔数", "abnormalCount": "异常笔数",
-                           "abnormalAmount": "异常金额合计", "abnormalRate": "异常率(%)"},
+                           "abnormalAmount": "异常金额合计", "abnormalRate": "异常率(%)", "coverageRatio": "覆盖率(%)"},
     # ── D3 预收账款 ──
     # D3-3 / D3-4 / D3-7 的聚合字段：元数据 name 是合写条目（借贷平衡校验 / 借贷差异 / 异常汇总计数 /
     # 检查覆盖率反馈），单字段标签取中文名表（同 D4-4 / D7-7 先例）

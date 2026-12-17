@@ -5,7 +5,8 @@ D1/D5/D6 的对拍与落库单测见 ``test_checklist_value_sources.py``；本�
 
 1. D2：D2-9 ECL 单项（should−actual）/ D2-10 迁徙矩阵（>0 均值 + 后续行连乘）/ D2-12 质押合计与
    比例（分母不可得 ⇒ 比例不记）/ D2-12 保理 CAS 23 判定 / D2-7 抽凭双区统计（覆盖率分母在 TB，不记）；
-2. D4：D4-19 折扣率（收入或折扣 ≤ 0 → 0）/ D4-14 穿行覆盖率（min(…,100)）+ 异常率 + 抽样进度 /
+2. D4：D4-19 折扣率（收入或折扣 ≤ 0 → 0）/ D4-4 借贷平衡（|差额| < 0.005，与 D7-3 的 ≤0.01 不同）/
+   D4-14 穿行覆盖率（min(…,100)）+ 异常率 + 抽样进度 /
    D4-17·18 跨期天数（截止日未落库 ⇒ 不记，不按前端默认值猜）；
 3. D7：D7-3 借贷平衡（|差额| ≤ 0.01）/ D7-7 双区异常率；
 4. 挂钩：linkage_d2 / d4 / d7 确实调用了 ``checklist_value_sources.save_and_prune``（防「代码写了
@@ -151,12 +152,24 @@ class TestD2Records:
         assert vals["_aggregate:abnormalAmount"] == 150.0
         assert vals["_aggregate:abnormalRate"] == round(100 / 3, 4)  # 33.3333（×100 口径）
 
-    def test_d2_7_coverage_ratio_not_recorded(self):
-        """覆盖率分母是试算表 1122 本期借方发生额（前端异步取 TB）⇒ 后端不记，避免造假分母。"""
+    def test_d2_7_coverage_ratio_recorded_with_denominator(self):
+        """覆盖率 = 已检查金额 ÷ 分母 × 100（分母由 save_and_prune 查 TB 1122 借方传入）。"""
         recs = cvs.records(WP, _resp(**{"D2-vc-current-rows": [
             {"rowId": "v1", "debitAmount": 100, "creditAmount": 0, "isAbnormal": ""},
-        ]}), "D2")
-        assert all("coverageRatio" not in r[0] for r in recs)
+            {"rowId": "v2", "debitAmount": 50, "creditAmount": 50, "isAbnormal": ""},
+        ]}), "D2", coverage_denominator=1000.0)
+        vals = _values(recs)
+        assert vals["_aggregate:checkedAmount"] == 200.0
+        assert vals["_aggregate:coverageRatio"] == round(200 / 1000 * 100, 4)  # 20.0
+
+    def test_d2_7_coverage_ratio_not_recorded_without_denominator(self):
+        """分母查不到（None）或 ≤ 0 ⇒ 不记覆盖率（宁缺勿造，不造假分母）。"""
+        rows = {"D2-vc-current-rows": [{"rowId": "v1", "debitAmount": 100, "creditAmount": 0, "isAbnormal": ""}]}
+        assert all("coverageRatio" not in r[0] for r in cvs.records(WP, _resp(**rows), "D2"))
+        assert all("coverageRatio" not in r[0]
+                   for r in cvs.records(WP, _resp(**rows), "D2", coverage_denominator=0.0))
+        assert all("coverageRatio" not in r[0]
+                   for r in cvs.records(WP, _resp(**rows), "D2", coverage_denominator=-5.0))
 
     def test_d2_empty_rows_no_records(self):
         """没有任何 D2 检查表行 ⇒ []（聚合器逐个早退）。"""
@@ -167,6 +180,45 @@ class TestD2Records:
 
 
 class TestD4Records:
+    def test_d4_4_balance_balanced(self):
+        """D4-4：借 = 贷 ⇒ isBalanced=1、差额 0（四条恒写）。"""
+        recs = cvs.records(WP, _resp(**{"D4-4-rows": [
+            {"rowId": "a1", "debitAmount": 30000, "creditAmount": 20000},
+            {"rowId": "a2", "debitAmount": 10000, "creditAmount": 20000},
+        ]}), "D4")
+        vals = _values(recs)
+        assert vals["_aggregate:debitTotal"] == 40000.0
+        assert vals["_aggregate:creditTotal"] == 40000.0
+        assert vals["_aggregate:balanceDiff"] == 0.0
+        assert vals["_aggregate:isBalanced"] == 1.0
+
+    def test_d4_4_unbalanced_beyond_tolerance(self):
+        """差额 ≥ 0.005 ⇒ isBalanced=0（前端 useD4Adjustment 的 Math.abs(diff) < 0.005；与 D7-3 的 ≤0.01 不同）。"""
+        recs = cvs.records(WP, _resp(**{"D4-4-rows": [
+            {"rowId": "a1", "debitAmount": 100, "creditAmount": 99.99},
+        ]}), "D4")
+        vals = _values(recs)
+        assert vals["_aggregate:balanceDiff"] == round(100 - 99.99, 2)
+        assert vals["_aggregate:isBalanced"] == 0.0
+
+    def test_d4_4_boundary_exactly_tolerance_is_unbalanced(self):
+        """🔴 边界：|差额| = 0.005 严格不小于 ⇒ 不平衡（前端同判；D7-3 同差额判平衡）。
+
+        浮点事实：100 − 100.005 的双精度差 < 字面量 0.005，故再钉一条差值明确大于容差的（0.01）判不平衡。
+        """
+        recs = cvs.records(WP, _resp(**{"D4-4-rows": [
+            {"rowId": "a1", "debitAmount": 100, "creditAmount": 100.01},
+        ]}), "D4")
+        assert _one(recs)["_aggregate:isBalanced"] == 0.0
+        recs = cvs.records(WP, _resp(**{"D7-3-rows": [
+            {"rowId": "a1", "debitAmount": 100, "creditAmount": 100.005},
+        ]}), "D7")
+        assert _one(recs)["_aggregate:isBalanced"] == 1.0
+
+    def test_d4_4_empty_rows_no_records(self):
+        """没有调整分录行 ⇒ D4-4 不记（有行才写，同其余聚合器）。"""
+        assert cvs.records(WP, _resp(), "D4") == []
+
     def test_d4_19_discount_rate(self):
         """D4-19：折扣率 = 折扣额 ÷ 收入额；收入或折扣 ≤ 0 → 0（calcDiscountRate 同口径）。"""
         recs = cvs.records(WP, _resp(**{"D4-19-rows": [
@@ -232,6 +284,16 @@ class TestD4Records:
             "D4-17-rows": [{"id": "cf1", "voucherDate": "2025-12-28", "deliveryDate": "2026-01-05"}],
             "D4-17-cutoff-date": "2025-12-31",
         }), "D4")
+        assert _one(recs)["cf1:crossPeriodDays"] == 8.0
+
+    def test_d4_17_cutoff_days_remarks_snapshot_shape(self):
+        """🔴 回归（2026-12-17 真库实测发现）：linkage 传的 remarks 快照是 ``{item: remark原文}`` 裸字符串形状，
+        ``_scalar_of`` 只认 Mapping 时截止日恒取不到 ⇒ 整表跨期天数不记（假绿：单测全用 _resp Mapping 形状）。"""
+        recs = cvs.records(WP, {
+            "D4-17-rows": json.dumps([{"id": "cf1", "voucherDate": "2025-12-28", "deliveryDate": "2026-01-05"}],
+                                     ensure_ascii=False),
+            "D4-17-cutoff-date": "2025-12-31",
+        }, "D4")
         assert _one(recs)["cf1:crossPeriodDays"] == 8.0
 
     def test_d4_17_cutoff_days_skipped_without_date(self):
@@ -349,7 +411,7 @@ class TestDispatchAndWiring:
     @pytest.mark.parametrize("wp_code,expected", [
         ("D2", ["D2-ecl-single-rows", "D2-ecl-migration-matrix", "D2-pledge-rows",
                 "D2-factoring-rows", "D2-vc-current-rows", "D2-vc-post-rows"]),
-        ("D4", ["D4-19-rows", "D4-14-transactions", "D4-17-rows", "D4-18-rows"]),
+        ("D4", ["D4-19-rows", "D4-4-rows", "D4-14-transactions", "D4-17-rows", "D4-18-rows"]),
         ("D7", ["D7-3-rows", "D7-7-period-rows", "D7-7-post-rows"]),
     ])
     def test_prune_prefixes_cover_all_owned_items(self, wp_code, expected):

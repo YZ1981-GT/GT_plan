@@ -39,7 +39,23 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 const openReviewDialog = inject<((sectionId: string) => void) | null>('openReviewDialog', null)
 const jumpToSection = inject<((sheetName: string) => void) | null>('jumpToSection', null)
-const eclTestTotal = ref(0)
+
+// ─── D2-9 ECL 应计提合计（单项测算逐行汇总；无行 / 读不出 ⇒ null，不比较不提示）──
+const eclTestTotal = computed<number | null>(() => {
+  const raw = props.allResponses.get('D2-ecl-single-rows')?.remark
+  if (raw === null || raw === undefined || String(raw).trim() === '') return null
+  try {
+    const rows = JSON.parse(String(raw))
+    if (!Array.isArray(rows) || rows.length === 0) return null
+    let total = 0
+    for (const r of rows) {
+      if (r && typeof r === 'object') total += Number(String(r.shouldProvision ?? 0).replace(/,/g, '')) || 0
+    }
+    return Number.isFinite(total) ? total : null
+  } catch {
+    return null
+  }
+})
 
 const {
   individualRows,

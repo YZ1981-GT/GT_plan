@@ -439,7 +439,7 @@ def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, lis
             _amount_atom("WP_ROW", "票面金额", face_value),
         ]),
         ("discountRate", round(discount_rate, ROUND_RATE), [
-            _amount_atom("WP_ROW", "贴现利率", discount_rate),
+            _amount_atom("WP_ROW", "贴现率", discount_rate),
         ]),
         ("remainingDays", round(float(days), ROUND_AMOUNT), [
             _atom("WP_ROW", "计量日", row.get("measurementDate")),
@@ -616,10 +616,13 @@ from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 ——
 )
 
 
-def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str) -> list[Record]:
+def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str,
+            coverage_denominator: float | None = None) -> list[Record]:
     """组一张底稿检查表的来源记录（逐行 + 聚合）；没有对应规格或没有数据 ⇒ []。
 
     ``responses`` = ``{item_id: ChecklistResponse}``（linkage 手里已有的那份，不新增查询）。
+    ``coverage_denominator`` = D2-7 覆盖率分母（试算表 1122 本期借方发生额），由
+    :func:`save_and_prune` 查 TB 后传入；``None`` ⇒ 不记覆盖率（宁缺勿造）。
     """
     out: list[Record] = []
     for spec in SPECS.get(wp_code, ()):
@@ -645,7 +648,7 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         out.extend(_aggregate_d2_migration(wp_id, responses))
         out.extend(_aggregate_d2_pledge(wp_id, responses))
         out.extend(_aggregate_d2_factoring(wp_id, responses))
-        out.extend(_aggregate_d2_voucher_summary(wp_id, responses))
+        out.extend(_aggregate_d2_voucher_summary(wp_id, responses, coverage_denominator))
     elif wp_code == "D3":
         # 伴生模块反向依赖本模块，懒加载防环（同 F 循环写法）
         from app.services.formula_hub.d3_checklist_records import records as d3_records
@@ -732,12 +735,37 @@ async def save_and_prune(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
     """组记录 → 落库 → 清掉本底稿检查表条目下本次不再产生的旧键（供各 linkage 一行接入）。
 
     落库与清理各自 fail-open；返回本次写入条数（0 表示无记录或写入失败）。
+    D2 额外查试算表 1122 本期借方发生额作覆盖率分母（:func:`records` 是纯函数拿不到 db）。
     """
-    recs = records(wp_id, responses, wp_code)
+    coverage_denominator = None
+    if wp_code == "D2":
+        coverage_denominator = await _d2_coverage_denominator(db, project_id, year)
+    recs = records(wp_id, responses, wp_code, coverage_denominator=coverage_denominator)
     if recs:
         await save(db, project_id, year, wp_id, recs, triggered_by, wp_code)
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in recs}, wp_code)
     return len(recs)
+
+
+async def _d2_coverage_denominator(db, project_id: uuid.UUID, year: int) -> float | None:
+    """D2-7 覆盖率分母：试算表 1122 本期借方发生额（余额表叶子汇总，同前端 ``tbSumUnder``）。
+
+    查不到 / 无 1122 映射 ⇒ ``None``（不记覆盖率，宁缺勿造）。
+    🔴 必须在 :func:`save_and_prune` 的**任何写入之前**调用（link_d2 已是最后一步）：
+    ``aggregate_period_movement`` 走 ``get_active_filter`` 的 fail-open 路径，缺表环境下会
+    ``db.rollback()`` 把整个事务（含本次关联已写入的检查表条目与来源记录）静默回滚。
+    """
+    from app.services.tb_balance_rollup import aggregate_period_movement
+
+    try:
+        # strict=True：缺表环境下不让 get_active_filter 的 fail-open db.rollback() 把本事务
+        # 已写入的检查表条目 / 来源记录静默撤销（test_d2_detail_seed 实踩）；失败走下面 except。
+        movement = await aggregate_period_movement(db, project_id, year, ["1122"], strict=True)
+    except Exception as exc:  # noqa: BLE001 —— 分母查不到不影响其余检查表记录
+        logger.warning("D2-7 覆盖率分母（TB 1122 本期借方）查询失败: %s", exc)
+        return None
+    debit, _credit = movement.get("1122", (0.0, 0.0))
+    return float(debit) if debit is not None else None
 
 
 async def prune_stale(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, keep: set[str],

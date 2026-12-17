@@ -63,7 +63,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         sheet_resolver=f"{_HUB}.d2_formula_instance:resolve_d2_sheet_code",
         shared_sheets="app.routers.wp_surfaced_d:D2_SHARED_SHEETS",
         bindings=f"{_HUB}.d2_value_bindings:SUBJECT_BINDINGS",
-        check_producer=f"{_HUB}.d2_note_main:subject_checks",
+        check_producer=f"{_HUB}.d2_extra_checks:subject_checks",
         item_prefixes=("D2-",),
         own_node_sheets=D2_OWN_NODE_SHEETS,
     ),

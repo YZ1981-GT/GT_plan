@@ -225,7 +225,7 @@ function parseRows(jsonStr: string | null | undefined, category: BadDebtRow['cat
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useD2BadDebt(options: UseD2BaseOptions & { eclTestTotal: Ref<number> }) {
+export function useD2BadDebt(options: UseD2BaseOptions & { eclTestTotal: Ref<number | null> }) {
   const { allResponses, isReadonly, eclTestTotal } = options
 
   // ─── State ─────────────────────────────────────────────────────────────
@@ -366,16 +366,17 @@ export function useD2BadDebt(options: UseD2BaseOptions & { eclTestTotal: Ref<num
    * @order 50
    * @source 差异≠0 黄色警告（eclDifference / eclWarning）
    */
-  const eclDifference: ComputedRef<number> = computed(() => {
+  const eclDifference: ComputedRef<number | null> = computed(() => {
+    if (eclTestTotal.value === null) return null
     return totalRow.value.currentAudited - eclTestTotal.value
   })
 
   /**
-   * ECL差异警告：差异≠0 → 黄色警告字符串；差异=0 → null
+   * ECL差异警告：ECL 未测算（null）不提示；差异=0 → null；否则黄色警告字符串
    */
   const eclWarning: ComputedRef<string | null> = computed(() => {
     const diff = eclDifference.value
-    if (diff === 0) return null
+    if (diff === null || diff === 0) return null
     const sign = diff > 0 ? '+' : ''
     return `与D2-9 ECL测算差异: ${sign}${diff.toFixed(2)}元`
   })

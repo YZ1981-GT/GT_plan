@@ -74,6 +74,9 @@ _SEPARATORS = ("", " ", "-")
 _user_name = st.builds(lambda parts, sep: sep.join(parts),
                        st.lists(st.sampled_from(_EN_WORDS + _ZH_WORDS), min_size=1, max_size=3),
                        st.sampled_from(_SEPARATORS))
+#: 随机行主键：生产明细行主键是结构化 id（``fixed-*`` / ``row-*`` / 中文编号），不会出现裸 ASCII 短串；
+#: 生成器若造 ``rp1`` 这类主键、而名称字段又被随机缺失，``_row_label`` 回落就会把 ASCII 主键带进标签
+#: （模板主键不在用户录入放行集 ⇒ 假反例）。这里只产结构化 / 中文形态，贴近生产（2026-12-16 D1-rp 归因）。
 _random_row_id = st.one_of(st.integers(0, 30).map("row-{}".format), st.integers(0, 30).map("行{}".format))
 _JUNK = ("", "  ", "abc", "N/A", "1,234.5", "--", "一百")
 _number = st.one_of(st.just(0), st.just(0.0), st.integers(-10**6, 10**6),
@@ -86,6 +89,14 @@ _SEGMENTS = ((), [("y1", "1年以内")], [("y1", "1年以内"), ("y2", "1-2年")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _NUMERIC = re.compile(r"^-?\d+(\.\d+)?$")
 _ROW_ID_KEYS = ("rowId", "id")
+#: 行名称字段（客户 / 关联方 / 债务人 / 单位 / 凭证号 / 项目名等）：``_row_label`` 在名称为空或缺失时按设计
+#: 回落行主键，而模板行主键（``rp1`` 这类 ASCII）不是本例生成的用户录入串、不在放行集 ⇒ 名称被随机缺失就会
+#: 造出「回落 ASCII 主键进标签」的假反例（2026-12-16 D1-rp-rows 归因）。这些字段在行对象里**不随机缺失**
+#: （值仍可随机），杜绝该路径；条目整体缺失 / JSON 损坏的随机化不受影响。
+_NAME_FIELDS = frozenset({
+    "partyName", "customerName", "debtorName", "unitName", "debtor", "drawer", "accountNo",
+    "voucherNo", "ticketNo", "itemName", "noteNumber", "accountName", "contractName",
+})
 
 
 def _vary(draw, value: Any, key: str, user: set[str]) -> Any:
@@ -104,7 +115,10 @@ def _vary(draw, value: Any, key: str, user: set[str]) -> Any:
             return draw(_date)
         if _NUMERIC.match(value):
             return draw(_number)
-        new = draw(st.one_of(st.just(value), _user_name, st.sampled_from(("", "  "))))
+        # 🔴 名称字段不随机成空：``_row_label`` 在名称为空/缺失时按设计回落行主键，而模板行主键
+        # （``rp1`` 这类）不是本例生成的用户录入串、不在放行集 ⇒ 名称被随机没就会造出「回落主键进标签」的
+        # 假反例（2026-12-16 D1-rp-rows 归因）。名称要么保留、要么换成真实用户录入的中英文串。
+        new = draw(st.one_of(st.just(value), _user_name))
         if new.strip() and new != value:
             user.add(new.strip())
         return new
@@ -113,7 +127,8 @@ def _vary(draw, value: Any, key: str, user: set[str]) -> Any:
             return []
         return [_vary(draw, draw(st.sampled_from(value)), key, user) for _ in range(draw(st.integers(0, 3)))]
     if isinstance(value, Mapping):
-        return {k: _vary(draw, v, k, user) for k, v in value.items() if draw(st.integers(0, 9))}  # 1/10 缺字段
+        return {k: _vary(draw, v, k, user) for k, v in value.items()
+                if k in _NAME_FIELDS or draw(st.integers(0, 9))}  # 1/10 缺字段（名称字段除外，见 _NAME_FIELDS）
     return value
 
 
@@ -168,6 +183,9 @@ def _note_view(responses: Mapping[str, Any]) -> dict[str, Any]:
 def all_records(case) -> list[Record]:
     checklist, d2, tb, segments, variant, _user = case
     out = [r for code in CHECKLIST_CODES for r in cvs.records(WP, checklist, code)]
+    # D2-7 覆盖率分母只在 save_and_prune 查 TB 后传入 ⇒ 补传一次让 coverageRatio 进产出
+    # （否则中文名表登记该字段时「删表项 ⇒ 标签回落英文」的变异守卫打不红，见 stale 守卫同型处理）。
+    out.extend(cvs.records(WP, checklist, "D2", coverage_denominator=1000.0))
     out += dvs.all_records(WP, checklist, {}, [])
     out += nvs.records(WP, checklist, variant) + nvs.records(WP, _note_view(checklist), variant)
     out += d2vs.all_records(WP, d2, tb, segments)

@@ -369,3 +369,11 @@ def test_every_meta_entry_bound_or_registered_realtime():
 
     problems = sk.binding_completeness_problems("D2", _meta(), REALTIME)
     assert problems == [], "\n".join(problems)
+
+
+def test_realtime_reasons_are_for_auditors():
+    """REALTIME 理由经 value_hint 悬浮显示给审计员：不写档位术语 / 内部模块名 / design 编号 / 键名。"""
+    from app.services.formula_hub.d2_value_bindings import REALTIME
+
+    problems = sk.realtime_reason_problems(REALTIME)
+    assert not problems, "\n".join(problems)

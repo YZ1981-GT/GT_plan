@@ -57,6 +57,9 @@ BINDINGS: tuple[Binding, ...] = (
     *(Binding("d2-7.abnormal-rate", "D2-vc-current-rows", AGGREGATE_ROW, f, label=label, labels_source=False, unit=unit)
       for f, label, unit in (("abnormalCount", "异常笔数", "count"), ("checkedCount", "已检查笔数", "count"),
                              ("abnormalRate", "异常率（%）", None))),
+    # D2-7 覆盖率（写入方记百分比值，分母 = 试算表 1122 本期借方发生额；2026-12-17 分母落地转后端）
+    Binding("d2-7.coverage-ratio", "D2-vc-current-rows", AGGREGATE_ROW, "coverageRatio",
+            label="覆盖率（%）", labels_source=False),
     # D2-9 ECL 单项（逐行）
     *_rows("d2-9.provision", "D2-ecl-single-rows", ("shouldProvision",)),
     *_rows("d2-9.difference", "D2-ecl-single-rows", ("difference",)),
@@ -69,23 +72,27 @@ BINDINGS: tuple[Binding, ...] = (
     *_rows("note.aging-distribution", DETAIL_KEY, ("agingAudited", "agingPrior"), "aging-*"),
 )
 
-#: 元数据 id → 勾稽标识（值是 ``d2_note_main.CHECK_TB_GAP`` 的字面量；守卫断言两边相等）
+#: 元数据 id → 勾稽标识（``d2.tb_gap`` 字面量同 ``d2_note_main.CHECK_TB_GAP``、另两条同
+#: ``d2_extra_checks`` 常量；守卫断言两边相等）
 CHECK_BINDINGS: dict[str, str] = {
     "d2-1.tb-check": "d2.tb_gap",
+    # spec formula-center-subject-rollout 批 8（R8）：两条金额勾稽转后端（d2_extra_checks）
+    "d2-1.vs-d2-2": "d2.vs_d2_2",
+    "d2-1.bad-debt-vs-d2-9": "d2.bad_debt_vs_d2_9",
+    # D2-4 借贷平衡转后端（2026-12-17：原剔除理由「D2-4 行不在 responses」真库核实不成立）
+    "d2-4.balance-check": "d2.adjustment_balance",
 }
 
-_CALC = "D2 后续 spec 评估：页面计算，值来源库没有同口径记录"
-_CHECK = "D2 后续 spec 评估：页面勾稽 / 判定，后端没有该勾稽结果"
-_FETCH = "D2 后续 spec 评估：页面取数带入，值来源库没有同口径记录"
+_CALC = "由页面现算，后端没有存这个值"
+_CHECK = "勾稽与判定由页面现算，后端没有存勾稽结果"
+_FETCH = "由页面打开时从其他表取数，后端没有存取数结果"
 
-#: Realtime_Registry：只在页面实时计算、后端不出值的元数据 id → 理由（任务 15.2；D2 守卫
-#: ``test_d2_surfaced_catalog_parity`` 的绑定完备性判据要求 61 条 = 值绑定 13 + 勾稽绑定 1 + 本表 47，三者不相交）。
-#: 本 spec 不给 D2 新增写入方（design 待决 Q8），逐条清单按接入指南在 D2 后续 spec 做。
+#: Realtime_Registry：只在页面实时计算（或后端暂无同口径值）的元数据 id → 理由（任务 15.2；D2 守卫
+#: ``test_d2_surfaced_catalog_parity`` 的绑定完备性判据要求 61 条 = 值绑定 14 + 勾稽绑定 4 + 本表 43，三者不相交）。
+#: 理由经 value_hint 悬浮显示给审计员：平实中文，不写档位术语 / 模块名 / 键名（骨架判据点名）。
 REALTIME: dict[str, str] = {
-    # D2-1 审定表
+    # D2-1 审定表（vs-d2-2 / bad-debt-vs-d2-9 已转后端勾稽 d2_extra_checks，从 REALTIME 移出）
     "d2-1.change-rate": _CALC,
-    "d2-1.vs-d2-2": _CHECK,
-    "d2-1.bad-debt-vs-d2-9": _CHECK,
     # D2-2 明细表（逐行公式；值来源只记合计与按分类 / 账龄段汇总）
     "d2-2.closing-balance": _CALC,
     "d2-2.current-audited": _CALC,
@@ -97,10 +104,9 @@ REALTIME: dict[str, str] = {
     "d2-3.current-unadjusted": _CALC,
     "d2-3.current-audited": _CALC,
     "d2-3.ecl-difference": _CHECK,
-    # D2-4 调整分录汇总
+    # D2-4 调整分录汇总（balance-check 已转后端勾稽 d2.adjustment_balance，从 REALTIME 移出）
     "d2-4.debit-total": _CALC,
     "d2-4.credit-total": _CALC,
-    "d2-4.balance-check": _CHECK,
     # D2-5 分析程序
     "d2-5.turnover-rate": _CALC,
     "d2-5.turnover-days": _CALC,
@@ -112,7 +118,6 @@ REALTIME: dict[str, str] = {
     "d2-6.total": _CALC,
     # D2-7 抽凭
     "d2-7.voucher-zone": _CHECK,
-    "d2-7.coverage-ratio": "D2 后续 spec 评估：分子（已检查金额）有记录，分母 1122 本期借方发生额后端拿不到，宁缺勿造",
     "d2-7.mus-sample-size": _CALC,
     "d2-7.random-sample-size": _CALC,
     "d2-7.sample-size-deviation": _CHECK,
@@ -131,7 +136,7 @@ REALTIME: dict[str, str] = {
     "d2-11.writeoff-total": _CALC,
     "d2-11.reversal-vs-d2-3": _CHECK,
     # D2-12 质押保理 / D2-13 业务模式
-    "d2-12.pledge-ratio": "D2 后续 spec 评估：分子（质押合计）有记录，分母应收账款审定总额没有写入方，宁缺勿造",
+    "d2-12.pledge-ratio": "由页面现算：分母应收账款审定总额多数项目后端没有存，分母缺失时后端不记比例（宁缺勿造）",
     "d2-12.pledge-ratio-warning": _CHECK,
     "d2-13.business-model": _CHECK,
     # 附注

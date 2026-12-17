@@ -177,7 +177,11 @@ _D3_REMARKS = {"D3-det-rows": json.dumps(_D3_DETAIL, ensure_ascii=False)}
 
 def checklist_records() -> list[Record]:
     responses = {**_D1_RESPONSES, **_OTHER_RESPONSES}
-    return [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
+    out = [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
+    # D2-7 覆盖率分母只在 save_and_prune 查 TB 后传入 ⇒ 这里补传一次，让 coverageRatio
+    # 也进产出（否则中文名表登记它在产出里查不到，stale/变异守卫会误红）。
+    out.extend(cvs.records(WP, responses, "D2", coverage_denominator=1000.0))
+    return out
 
 
 def writer_records() -> list[Record]:

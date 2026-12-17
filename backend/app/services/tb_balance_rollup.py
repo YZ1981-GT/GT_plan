@@ -91,12 +91,17 @@ def period_movement_query(bal, balance_filter, account_codes: list[str] | None =
 
 async def aggregate_period_movement(
     db: AsyncSession, project_id: UUID, year: int, account_codes: list[str] | None = None,
+    *, strict: bool = False,
 ) -> dict[str, tuple[Decimal, Decimal]]:
-    """``{标准科目码: (本期借方发生额, 本期贷方发生额)}``（当前生效数据集，叶子 + 最长前缀映射）。"""
+    """``{标准科目码: (本期借方发生额, 本期贷方发生额)}``（当前生效数据集，叶子 + 最长前缀映射）。
+
+    ``strict=True``（写入方事务内查询用）：active dataset 查询失败原样上抛，不退化为
+    ``get_active_filter`` 默认 fail-open 的整事务 ``db.rollback()``（会把调用方已 flush 的写入静默撤销）。
+    """
     from app.services.dataset_query import get_active_filter
 
     bal = TbBalance.__table__
-    balance_filter = await get_active_filter(db, bal, project_id, year)
+    balance_filter = await get_active_filter(db, bal, project_id, year, strict=strict)
     rows = (await db.execute(period_movement_query(bal, balance_filter, account_codes))).fetchall()
     return {
         r.standard_account_code: (Decimal(str(r.total_debit)), Decimal(str(r.total_credit)))

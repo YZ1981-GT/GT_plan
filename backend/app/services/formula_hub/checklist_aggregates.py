@@ -120,11 +120,15 @@ def _as_bool(value: Any) -> bool:
 
 
 def _scalar_of(response: Mapping[str, Any] | None) -> Any:
-    """从 ``{item: {remark|str}}`` 形状里取标量原文（聚合分母常用单值键）。"""
-    if not isinstance(response, Mapping):
-        return None
-    raw = response.get("remark")
-    return raw if isinstance(raw, str) else (response if isinstance(raw, (int, float)) else None)
+    """从 ``{item: {remark|str}}`` 或裸字符串形状里取标量原文（聚合分母常用单值键）。
+
+    linkage 传的 remarks 快照是 ``{item: remark原文}`` 裸字符串形状（同 :func:`_rows_of` 的双形状兼容），
+    只认 Mapping 会让单值键恒取不到（2026-12-17 真库实测发现的假绿：单测全用 Mapping 形状）。
+    """
+    if isinstance(response, Mapping):
+        raw = response.get("remark")
+        return raw if isinstance(raw, str) else (response if isinstance(raw, (int, float)) else None)
+    return response if isinstance(response, str) else None
 
 
 def _scalar_mapping(responses: Mapping[str, Mapping[str, Any]], item: str) -> Mapping[str, Any]:
@@ -325,14 +329,16 @@ def _aggregate_d2_factoring(wp_id: Any, responses: Mapping[str, Mapping[str, Any
     return out
 
 
-def _aggregate_d2_voucher_summary(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
-    """D2-7 抽凭双区统计：已检查金额 / 笔数 / 异常笔数 / 异常金额 / 异常率。
+def _aggregate_d2_voucher_summary(wp_id: Any, responses: Mapping[str, Mapping[str, Any]],
+                                  coverage_denominator: float | None = None) -> list[Record]:
+    """D2-7 抽凭双区统计：已检查金额 / 笔数 / 异常笔数 / 异常金额 / 异常率 / 覆盖率。
 
     权威实现 ``useD2VcAuditSummary.computeAuditSummary``（本期 + 期后两区合并）：
     行金额 = ``debitAmount`` + ``creditAmount``；异常 = ``isAbnormal`` 非空字符串；
     ``abnormalRate`` = 异常笔数 / 总笔数 × 100（百分比值，无行 → 不记）；
-    ``coverageRatio`` 分母是试算表 1122 本期借方发生额（前端异步取 TB、后端 linkage 手里没有）
-    ⇒ **不记覆盖率**（宁缺勿造），只记行内可得的统计量。
+    ``coverageRatio`` = 已检查金额 / 试算表 1122 本期借方发生额 × 100（百分比值，分母 0 → 0，
+    同前端 ``occurrenceAmount > 0`` 才除）。分母由调用方（:func:`checklist_value_sources.save_and_prune`
+    的 D2 分支）查 TB 叶子汇总传入；查不到（``None``）⇒ 不记覆盖率（宁缺勿造）。
     """
     rows = _rows_of(responses, "D2-vc-current-rows") + _rows_of(responses, "D2-vc-post-rows")
     if not rows:
@@ -370,6 +376,14 @@ def _aggregate_d2_voucher_summary(wp_id: Any, responses: Mapping[str, Mapping[st
                     [_amount_atom("WP_ROW", "异常笔数", abnormal_count),
                      _amount_atom("WP_ROW", "已检查笔数", checked_count)],
                     f"{head} · {_field_label(item, 'abnormalRate')}", "异常笔数 ÷ 已检查笔数 × 100"))
+    if coverage_denominator is not None and coverage_denominator > 0:
+        coverage = (checked_amount / coverage_denominator) * 100.0  # 百分比值（前端同 ×100，不封顶）
+        out.append((wp_value_key(wp_id, item, "_aggregate", "coverageRatio"), round(coverage, ROUND_RATE),
+                    [_amount_atom("WP_ROW", "已检查金额合计", checked_amount),
+                     _amount_atom("TB", "1122|本期借方发生额", coverage_denominator,
+                                  "trial_balance:1122")],
+                    f"{head} · {_field_label(item, 'coverageRatio')}",
+                    "已检查金额 ÷ 试算表 1122 本期借方发生额 × 100"))
     return out
 
 

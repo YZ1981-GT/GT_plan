@@ -17,7 +17,7 @@ import pytest
 
 from app.core.config import Settings
 from app.routers.wp_surfaced_formulas import CYCLE_SHEET_FORMULAS
-from app.services.formula_hub import d2_note_main, d2_value_bindings as vb2, formula_subjects as fs
+from app.services.formula_hub import d2_extra_checks, d2_note_main, d2_value_bindings as vb2, formula_subjects as fs
 from app.services.formula_hub import formula_instance as gi
 from app.services.formula_hub.formula_meta import meta_index
 from app.services.formula_push.bindings.note_direct import code_note_rows
@@ -59,7 +59,7 @@ D2-factoring-rows:fill-f2:derecognition_str
 D2-pledge-rows:_aggregate:pledgeEndBalanceTotal D2-pledge-rows:_aggregate:pledgeTotal
 D2-vc-current-rows:_aggregate:abnormalAmount D2-vc-current-rows:_aggregate:abnormalCount
 D2-vc-current-rows:_aggregate:abnormalRate D2-vc-current-rows:_aggregate:checkedAmount
-D2-vc-current-rows:_aggregate:checkedCount
+D2-vc-current-rows:_aggregate:checkedCount D2-vc-current-rows:_aggregate:coverageRatio
 """.split())
 
 
@@ -80,7 +80,7 @@ def test_d2_registration_points_to_this_task():
     assert fs.resolve(spec.sheet_resolver) is resolve_d2_sheet_code
     assert fs.resolve(spec.shared_sheets) is D2_SHARED_SHEETS
     assert fs.resolve(spec.bindings) is vb2.SUBJECT_BINDINGS
-    assert fs.resolve(spec.check_producer) is d2_note_main.subject_checks
+    assert fs.resolve(spec.check_producer) is d2_extra_checks.subject_checks
     assert (spec.expand_plugins, spec.facts_loader, spec.item_prefixes) == ((), None, ("D2-",))
     assert spec.own_node_sheets == fs.D2_OWN_NODE_SHEETS == ("截止测试",)
     assert "D2" in fs.META_SUBJECTS and all(fs.subject_for_item(b.item) == "D2" for b in vb2.BINDINGS)
@@ -103,7 +103,10 @@ def test_bindings_reference_d2_meta_and_existing_records():
     assert missing_meta_ids(vb2.BINDINGS, meta) == []
     assert part_out_of_range(vb2.BINDINGS, meta) == []
     assert set(vb2.CHECK_BINDINGS) <= set(meta)
-    assert vb2.CHECK_BINDINGS == {"d2-1.tb-check": d2_note_main.CHECK_TB_GAP}
+    assert vb2.CHECK_BINDINGS == {"d2-1.tb-check": d2_note_main.CHECK_TB_GAP,
+                                  "d2-1.vs-d2-2": d2_extra_checks.CHECK_VS_D2_2,
+                                  "d2-1.bad-debt-vs-d2-9": d2_extra_checks.CHECK_BAD_DEBT_VS_ECL,
+                                  "d2-4.balance-check": d2_extra_checks.CHECK_ADJUSTMENT_BALANCE}
     assert _no_record(vb2.BINDINGS) == []
 
 
@@ -177,6 +180,12 @@ def _rows(tb):
 
 def _check(entries, tb) -> dict | None:
     got = d2_note_main.subject_checks(entries, None if tb is None else _rows(tb))
+    assert len(got) <= 1
+    return got[0] if got else None
+
+
+def _extra_check(check_id: str, entries) -> dict | None:
+    got = [c for c in d2_extra_checks.subject_checks(entries, None) if c["check_id"] == check_id]
     assert len(got) <= 1
     return got[0] if got else None
 
