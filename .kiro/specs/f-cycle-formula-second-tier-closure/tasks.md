@@ -69,7 +69,7 @@
   - 11.1 只挑本批文件提交；混合文件（formula_subjects / value_source_field_names / checklist_value_sources 若有）按 hunk 挑，暂存档法核对无并发 hunk 泄漏
   - 11.2 INDEX 活跃表加本 spec 行 + 统计行 chore（fix_spec_index_archive_paths.py --apply）
   - 11.3 push_version 标版本号与主要变动（分离头 worktree 若主树脏）
-- [ ] 12. 可选：F2/F5 勾稽扩展（若波次 4 数据到位且 4.x 口径核实成立则做，否则记录不做理由）
+- [x] 12. 可选：F2/F5 勾稽扩展（若波次 4 数据到位且 4.x 口径核实成立则做，否则记录不做理由）
 
 ## 备注
 
