@@ -439,6 +439,38 @@ def _d4_revenue_audited(responses: Mapping[str, Mapping[str, Any]]) -> float:
     return total
 
 
+def _aggregate_d4_adjustment_balance(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+    """D4-4 调整分录借贷平衡：借方合计 / 贷方合计 / 差额 / 是否平衡。
+
+    权威实现 ``useD4Adjustment``：``debitTotal`` = Σ``debitAmount``、``creditTotal`` = Σ``creditAmount``、
+    ``balanceDiff`` = 借 − 贷、``isBalanced`` = |差额| < 0.005（严格小于，与 D7-3 的 ≤ 0.01 不同）。
+    """
+    rows = _rows_of(responses, "D4-4-rows")
+    if not rows:
+        return []
+    item = "D4-4-rows"
+    debit_total = sum(parse_num(r.get("debitAmount")) for r in rows)
+    credit_total = sum(parse_num(r.get("creditAmount")) for r in rows)
+    diff = debit_total - credit_total
+    balanced = 1.0 if abs(diff) < 0.005 else 0.0
+    head = "D4-4 审计调整"
+    return [
+        (wp_value_key(wp_id, item, "_aggregate", "debitTotal"), round(debit_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "借方合计", debit_total)],
+         f"{head} · {_field_label(item, 'debitTotal')}", "Σ 借方金额"),
+        (wp_value_key(wp_id, item, "_aggregate", "creditTotal"), round(credit_total, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "贷方合计", credit_total)],
+         f"{head} · {_field_label(item, 'creditTotal')}", "Σ 贷方金额"),
+        (wp_value_key(wp_id, item, "_aggregate", "balanceDiff"), round(diff, ROUND_AMOUNT),
+         [_amount_atom("WP_ROW", "借方合计", debit_total),
+          _amount_atom("WP_ROW", "贷方合计", credit_total)],
+         f"{head} · {_field_label(item, 'balanceDiff')}", "借方合计 − 贷方合计"),
+        (wp_value_key(wp_id, item, "_aggregate", "isBalanced"), balanced,
+         [_amount_atom("WP_ROW", "借贷差额", diff)],
+         f"{head} · {_field_label(item, 'isBalanced')}(1=平衡)", "|差额| < 0.005"),
+    ]
+
+
 def _aggregate_d7_adjustment_balance(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
     """D7-3 调整分录借贷平衡：借方合计 / 贷方合计 / 差额 / 是否平衡。
 
