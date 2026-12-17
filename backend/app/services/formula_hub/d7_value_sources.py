@@ -10,7 +10,8 @@ from typing import Any
 
 from app.services.formula_hub import class_value_sources as cv
 from app.services.formula_hub import d7_adjudication as m
-from app.services.formula_hub.d2_value_sources import Record
+from app.services.formula_hub.d2_value_sources import Record, _atom, _key
+from app.services.formula_push.js_compat import parse_num
 
 ADJ_ITEM = "D7-adj"
 
@@ -20,6 +21,62 @@ def _labels() -> cv.Labels:
 
     return cv.Labels(detail="D7-2", adjudication="D7-1", account="2205", adj_item=ADJ_ITEM, class_label="款项性质",
                      seed_text=report_text)
+
+
+#: 明细逐行记录的字段：(明细字段, 显示名, 计算口径)，输入分量 = 同式里的加项列。
+#: 🔴 值一律从原始行按 :func:`d7_detail_seed.recalc_row` 同式现算，不读模型行的派生列
+#: （``class_model.detail_rows`` 映射的 H / T 来自原始行录入值，页面 recalcRow 每行重算覆盖；
+#: 模型行没有期末余额列的独立可信来源——同 D5 教训「取模型列会全 0」，见 ``d5_linkage_parts._ROW_VALUE_FIELDS``）。
+#: 贷方科目公式链（前端 ``useD7Detail.recalcRow``）：
+#: 期初审定 = 期初未审 + 账项调整 + 重分类调整；期末余额 = 期初未审 + 贷方发生 − 借方发生；
+#: 期末未审 = 期末余额 + 被审计单位重分类；期末审定 = 期末未审 + 账项调整 + 重分类调整。
+_ROW_VALUE_FIELDS: tuple[tuple[str, str, str, tuple[tuple[str, str], ...]], ...] = (
+    ("priorAudited", "期初审定", "期初未审 + 账项调整 + 重分类调整",
+     (("priorUnadjusted", "期初未审"), ("priorAje", "账项调整"), ("priorRje", "重分类调整"))),
+    ("endBalance", "期末余额", "期初未审 + 贷方发生 − 借方发生",
+     (("priorUnadjusted", "期初未审"), ("creditAmount", "贷方发生"), ("debitAmount", "借方发生"))),
+    ("endAudited", "期末审定", "期末未审 + 账项调整 + 重分类调整",
+     (("endUnadjusted", "期末未审"), ("endAje", "账项调整"), ("endRje", "重分类调整"))),
+)
+_ROW_FIELD_LABELS = {"priorUnadjusted": "期初未审", "priorAje": "账项调整", "priorRje": "重分类调整",
+                     "creditAmount": "贷方发生", "debitAmount": "借方发生",
+                     "endUnadjusted": "期末未审", "endAje": "账项调整", "endRje": "重分类调整"}
+
+
+def _row_field_value(field: str, raw: Mapping[str, Any]) -> float:
+    """:func:`d7_detail_seed.recalc_row` 同式里的三个派生值（贷方科目口径，见 :data:`_ROW_VALUE_FIELDS` 注释）。"""
+    prior = parse_num(raw.get("priorUnadjusted"))
+    if field == "priorAudited":
+        return prior + parse_num(raw.get("priorAje")) + parse_num(raw.get("priorRje"))
+    balance = prior + parse_num(raw.get("creditAmount")) - parse_num(raw.get("debitAmount"))
+    if field == "endBalance":
+        return balance
+    return balance + parse_num(raw.get("entityReclass")) + parse_num(raw.get("endAje")) + parse_num(raw.get("endRje"))
+
+
+def row_value_records(wp_id: Any, rows: list[dict[str, Any]]) -> list[Record]:
+    """D7-2 明细逐行的期初审定 / 期末余额 / 期末审定；值从原始行按 :func:`d7_detail_seed.recalc_row` 同式现算。
+
+    键 ``D7-2-rows:{rowId}:{明细字段}``；rowId 缺失或重复的行不记（键不唯一，同 D1 ``customer_records`` /
+    D5 ``row_value_records``），合计与按款项性质汇总照常含这些行。
+    """
+    out: list[Record] = []
+    seen: set[str] = set()
+    for model_row in rows:
+        row_id = str(model_row.get("rowId") or "").strip()
+        if not row_id or row_id in seen:
+            continue
+        seen.add(row_id)
+        raw = model_row.get("raw") if isinstance(model_row.get("raw"), Mapping) else {}
+        name = str(model_row.get("name") or "").strip() or "未命名明细"
+        for field, label, rule, inputs_spec in _ROW_VALUE_FIELDS:
+            value = round(_row_field_value(field, raw), 2)
+            parts = [_atom("WP_ROW", f"D7-2 明细表 · {name} · {_ROW_FIELD_LABELS.get(src, src)}",
+                           round(parse_num(raw.get(src)), 2), _key(wp_id, m.DETAIL_ITEM, row_id, src))
+                     for src, _name in inputs_spec]
+            out.append((_key(wp_id, m.DETAIL_ITEM, row_id, field), value, parts,
+                        f"D7-2 明细表 · {name} · {label}", rule))
+    return out
 
 
 def all_records(wp_id: Any, remarks: Mapping[str, Any], tb: Mapping[str, float] | None,
@@ -33,6 +90,7 @@ def all_records(wp_id: Any, remarks: Mapping[str, Any], tb: Mapping[str, float] 
         out += cv.detail_records(wp_id, m.SPEC, labels, rows, tb, seed_report)
         out += cv.class_records(wp_id, m.SPEC, labels, rows, "nature", classes)
         out += cv.aging_records(wp_id, m.SPEC, labels, rows, segments)
+        out += row_value_records(wp_id, rows)
     hint = cv.loose_hint(labels, model["unclassified"], "款项性质不在四类")
     nature = model["nature"]
     out += cv.adjudication_records(wp_id, m.SPEC, labels, "nature", "按性质", nature["rows"],

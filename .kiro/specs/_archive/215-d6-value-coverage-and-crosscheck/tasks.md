@@ -46,3 +46,5 @@
   - d6-1.change-rate/change-amount 转正（D6-1 动态展开固定键难登记）
   - D6-2/D6-3 逐行三值键（D5 row_value_records 模式）
   - consistency_gate 接 D6（blocking 白名单须真库演练校准）
+
+> **归档备注（2026-12-17）**：任务 1~7 实际全部完成并推送（53ac91490 / v1.0.576 主体 + b3b412912 / v1.0.577 收尾），归档时 tasks.md 勾选状态保留历史原样不回改；本 spec 由 `d-cycle-formula-second-tier-closure` 承接归档（其 tasks 1 / R0）。

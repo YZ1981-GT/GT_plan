@@ -262,14 +262,17 @@ def _aggregate_d2_migration(wp_id: Any, responses: Mapping[str, Mapping[str, Any
     return out
 
 
-def _aggregate_d2_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
+def _aggregate_d2_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]],
+                         pledge_denominator: float | None = None) -> list[Record]:
     """D2-12 质押情况：质押金额合计 / 期末余额合计 / 质押比例（跨表审定总额）。
 
     权威实现 ``useD2PledgeCheck``：``pledgeTotal`` = Σ``pledgeAmount``、``pledgeEndBalanceTotal`` =
     Σ``endBalance``、``pledgeRatio`` = ``calculatePledgeRatio(pledgeTotal, auditedTotal)``（审定总额 0 → 0）。
-    🔴 审定总额回退链（主键 ``D2-adj-total-audited`` → 宿主 crossSheet 注入）在**后端拿不到注入值** ⇒
-    只读主键；主键无写入方（全仓已知，见前端注释）时比例记 0 并注明分母不可得（宁缺勿造：比例不记，
-    但两个合计照记）。
+    🔴 审定总额两级回退（spec d-cycle-formula-second-tier-closure 任务 5.1，同前端回退链）：
+    ①主键 ``D2-adj-total-audited``（全仓无写入方，前端注释已知）；②调用方传入的 ``pledge_denominator``
+    （值来源库 D2-1 原值合计期末审定键 ``D2-adj:total:current-aud``，写入方 ``d2_value_sources``，
+    与页面 crossSheet 注入 adjudicationForDisclosure.total.current 同源同口径；同步纯函数读不了库，
+    由 ``save_and_prune`` D2 分支查好经 ``records`` 传入）。两级都没有 ⇒ 比例不记（前端此时显示 N/A）。
     """
     rows = _rows_of(responses, "D2-pledge-rows")
     if not rows:
@@ -277,6 +280,12 @@ def _aggregate_d2_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
     pledge_total = sum(parse_num(r.get("pledgeAmount")) for r in rows)
     end_balance_total = sum(parse_num(r.get("endBalance")) for r in rows)
     audited_total = parse_num(_scalar_of(responses.get("D2-adj-total-audited")))
+    denominator_ref = wp_value_key(wp_id, "D2-adj-total-audited")
+    if audited_total <= 0 and pledge_denominator is not None:
+        audited_total = float(pledge_denominator)
+        from app.services.formula_hub.d2_value_sources import _key as _d2_key
+
+        denominator_ref = _d2_key(wp_id, "D2-adj", "total", "current-aud")
     item = "D2-pledge-rows"
     out: list[Record] = [
         (wp_value_key(wp_id, item, "_aggregate", "pledgeTotal"), round(pledge_total, ROUND_AMOUNT),
@@ -291,7 +300,7 @@ def _aggregate_d2_pledge(wp_id: Any, responses: Mapping[str, Mapping[str, Any]])
         out.append((wp_value_key(wp_id, item, "_aggregate", "pledgeRatio"), round(ratio, ROUND_RATE),
                     [_amount_atom("WP_ROW", "质押金额合计", pledge_total),
                      _amount_atom("CROSS_SHEET", "审定表应收账款审定总额", audited_total,
-                                  wp_value_key(wp_id, "D2-adj-total-audited"))],
+                                  denominator_ref)],
                     f"D2-12 质押情况 · {_field_label(item, 'pledgeRatio')}", "质押金额合计 ÷ 审定总额"))
     return out
 

@@ -121,6 +121,26 @@ class TestD2Records:
         assert vals["_aggregate:pledgeTotal"] == 1200000.0
         assert "_aggregate:pledgeRatio" not in vals
 
+    def test_d2_12_ratio_fallback_to_pledge_denominator(self):
+        """任务 5.1 第二级回退：主键无值时用传入的分母（值来源库 D2-1 原值合计期末审定），ref 指该键。"""
+        recs = cvs.records(WP, _resp(**{"D2-pledge-rows": [
+            {"rowId": "p1", "pledgeAmount": 1500000, "endBalance": 2000000},
+        ]}), "D2", pledge_denominator=6000000.0)
+        vals = _values(recs)
+        assert vals["_aggregate:pledgeRatio"] == round(1500000 / 6000000, 4)  # 0.25
+        ratio_rec = [r for r in recs if r[0].endswith("_aggregate:pledgeRatio")][0]
+        refs = [a.get("source_ref") for a in ratio_rec[2]]
+        assert f"wp:{WP}:D2-adj:total:current-aud" in refs  # 分母可下钻到 D2-1 合计键
+
+    def test_d2_12_primary_key_wins_over_fallback(self):
+        """主键有值时优先主键（回退分母不生效）。"""
+        recs = cvs.records(WP, _resp(**{
+            "D2-pledge-rows": [{"rowId": "p1", "pledgeAmount": 100, "endBalance": 0}],
+            "D2-adj-total-audited": "1000",
+        }), "D2", pledge_denominator=500.0)
+        vals = _values(recs)
+        assert vals["_aggregate:pledgeRatio"] == 0.1  # 100/1000，不是 100/500
+
     def test_d2_12_factoring_cas23(self):
         """保理 CAS 23：风险已转移 → 终止确认；未转移且未保留控制 → 终止确认；未转移且保留控制 → 不终止。"""
         recs = cvs.records(WP, _resp(**{"D2-factoring-rows": [
@@ -386,8 +406,14 @@ class TestD7Records:
         assert vals["_aggregate:abnormalRate"] == round(200 / 3, 4)   # 66.6667
 
     def test_d7_7_no_rows_no_records(self):
-        """两区都没有行 ⇒ []（不记 checkedCount=0 的空壳）。"""
-        assert cvs.records(WP, _resp(**{"D7-2-rows": [{"rowId": "x"}]}), "D7") == []
+        """两区都没有行 ⇒ 无 D7-7 记录（不记 checkedCount=0 的空壳）。
+
+        只断言 D7-7 前缀：D7 分支现还挂伴生 checklist_d7_details（D7-4/5-rows 聚合，
+        spec d-cycle 任务 3），其 overOneYear 在明细无行时也会记 0（页面同款），
+        整表 == [] 的旧断言在新分支下不再成立。
+        """
+        recs = cvs.records(WP, _resp(**{"D7-2-rows": [{"rowId": "x"}]}), "D7")
+        assert not [r for r in recs if "D7-7" in r[0]]
 
     def test_d7_7_string_true_counted(self):
         """历史数据把 isAbnormal 存成 "true" 字符串也认（_as_bool 与前端 value === true || 'true' 同口径）。"""

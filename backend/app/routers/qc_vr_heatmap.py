@@ -29,7 +29,8 @@ router = APIRouter(
 _CYCLE_CHECK_MAP: dict[str, list[str]] = {
     # spec d4-value-coverage-and-gate-closure 任务 3：旧 check_d4_revenue_reconciliation 已退役，
     # D 循环热力图改读公式中心勾稽（check_d4_revenue_hub_checks）
-    "D": ["check_d4_revenue_hub_checks"],
+    # spec d-cycle-formula-second-tier-closure R3：补 D2/D3/D5/D6/D7 五科目统一分支
+    "D": ["check_d4_revenue_hub_checks", "check_d_cycle_hub_checks"],
     "E": ["check_e1_cfs_reconciliation"],
     "F": ["check_f5_f2_triangle_reconciliation"],
     "G": ["check_g_cycle_triangle_reconciliation"],

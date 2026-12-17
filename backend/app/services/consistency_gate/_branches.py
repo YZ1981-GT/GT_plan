@@ -33,6 +33,14 @@ BRANCHES: dict[str, BranchSpec] = {
     # 旧 d4_revenue_reconciliation 9 分支随 check_d4_revenue_reconciliation 退役）
     "d4_revenue_hub_checks.nodata": BranchSpec(check="d4_revenue_hub_checks", kind="missing"),
     "d4_revenue_hub_checks.exception": BranchSpec(check="d4_revenue_hub_checks", kind="exception"),
+    # spec d-cycle-formula-second-tier-closure R3：D 循环五科目统一分支（每科目一个 .nodata，
+    # 无底稿 / 未编制 / 勾稽空产出共用；异常是方法级 d_cycle_hub_checks.exception，由 @_guarded 产出）
+    "d_cycle_hub_checks.d2.nodata": BranchSpec(check="d_cycle_hub_checks", kind="missing"),
+    "d_cycle_hub_checks.d3.nodata": BranchSpec(check="d_cycle_hub_checks", kind="missing"),
+    "d_cycle_hub_checks.d5.nodata": BranchSpec(check="d_cycle_hub_checks", kind="missing"),
+    "d_cycle_hub_checks.d6.nodata": BranchSpec(check="d_cycle_hub_checks", kind="missing"),
+    "d_cycle_hub_checks.d7.nodata": BranchSpec(check="d_cycle_hub_checks", kind="missing"),
+    "d_cycle_hub_checks.exception": BranchSpec(check="d_cycle_hub_checks", kind="exception"),
     "data_freshness.1.exception": BranchSpec(check="data_freshness", kind="exception"),
     "data_freshness.exception": BranchSpec(check="data_freshness", kind="exception"),
     "e1_cfs_reconciliation.1.missing": BranchSpec(check="e1_cfs_reconciliation", kind="missing"),

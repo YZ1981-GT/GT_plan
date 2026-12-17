@@ -40,7 +40,9 @@ FIVE = (
 )
 #: 热力图按循环逐个方法取数：五态各落在一个循环里
 #: （spec d4-value-coverage-and-gate-closure 任务 3：check_d4_revenue_reconciliation 退役，换 check_d4_revenue_hub_checks）
-HEATMAP = {"check_d4_revenue_hub_checks": [FIVE[1]], "check_e1_cfs_reconciliation": [FIVE[2]],
+#: （spec d-cycle-formula-second-tier-closure R3：check_d_cycle_hub_checks 加入 D 循环，恒返回空列表——五态由其余方法承担）
+HEATMAP = {"check_d4_revenue_hub_checks": [FIVE[1]], "check_d_cycle_hub_checks": [],
+           "check_e1_cfs_reconciliation": [FIVE[2]],
            "check_f5_f2_triangle_reconciliation": [FIVE[3]], "check_g_cycle_triangle_reconciliation": [FIVE[4]],
            "check_h_cycle_triangle_reconciliation": [FIVE[0]]}
 #: 「0 失败」的四种组合（第 2 轮评审第 1 条）：通过 + 一项未执行（阻断级）/ 检查异常 / 不适用，以及每项都通过。
@@ -61,13 +63,13 @@ def gate(monkeypatch):
         return ConsistencyResult(overall="fail", checks=list(FIVE))
 
     monkeypatch.setattr(ConsistencyGate, "run_all_checks", _run_all)
-    for name in qc_vr_heatmap._CYCLE_CHECK_MAP.values():
-        method = name[0]
+    # spec d-cycle-formula-second-tier-closure R3：D 循环现在有两个方法（热力图映射是 list），逐个替身
+    for names in qc_vr_heatmap._CYCLE_CHECK_MAP.values():
+        for method in names:
+            async def _checks(self, project_id, year, _m=method):
+                return list(HEATMAP.get(_m, []))
 
-        async def _checks(self, project_id, year, _m=method):
-            return list(HEATMAP.get(_m, []))
-
-        monkeypatch.setattr(ConsistencyGate, method, _checks)
+            monkeypatch.setattr(ConsistencyGate, method, _checks)
 
     async def _orm_year(db, project_id):
         from app.services.project_audit_year import resolve_project_audit_year_for_request

@@ -56,8 +56,8 @@ D2-ecl-single-rows:fill-e1:difference D2-ecl-single-rows:fill-e1:shouldProvision
 D2-ecl-single-rows:fill-e2:difference D2-ecl-single-rows:fill-e2:shouldProvision
 D2-factoring-rows:_aggregate:derecognizedCount D2-factoring-rows:fill-f1:derecognition_str
 D2-factoring-rows:fill-f2:derecognition_str
-D2-pledge-rows:_aggregate:pledgeEndBalanceTotal D2-pledge-rows:_aggregate:pledgeTotal
-D2-vc-current-rows:_aggregate:abnormalAmount D2-vc-current-rows:_aggregate:abnormalCount
+D2-pledge-rows:_aggregate:pledgeEndBalanceTotal D2-pledge-rows:_aggregate:pledgeRatio
+D2-pledge-rows:_aggregate:pledgeTotal D2-vc-current-rows:_aggregate:abnormalAmount D2-vc-current-rows:_aggregate:abnormalCount
 D2-vc-current-rows:_aggregate:abnormalRate D2-vc-current-rows:_aggregate:checkedAmount
 D2-vc-current-rows:_aggregate:checkedCount D2-vc-current-rows:_aggregate:coverageRatio
 """.split())
@@ -116,6 +116,14 @@ def test_bindings_do_not_change_source_labels():
 
     assert not any(b.labels_source for b in vb2.BINDINGS)
     assert all(label_ref("D2", b.item, b.field) is None for b in vb2.BINDINGS)
+
+
+def test_pledge_ratio_is_ratio_unit_and_not_realtime():
+    """D2-12 质押比例（任务 5.1 转正）：显示单位 ratio（同 D1-12 先例，写入方记小数比率），且不得回流 REALTIME。"""
+    from app.services.formula_hub.formula_value_bindings import unit_for_value_key
+
+    assert unit_for_value_key(f"wp:{WP}:D2-pledge-rows:_aggregate:pledgeRatio") == "ratio"
+    assert "d2-12.pledge-ratio" not in vb2.REALTIME
 
 
 def test_mutation_bad_bindings_detected():

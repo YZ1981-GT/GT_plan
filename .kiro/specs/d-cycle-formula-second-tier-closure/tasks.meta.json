@@ -1,0 +1,187 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. D6 独立 spec 归档收口（R0，三件事）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508943833
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508947887
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509047506
+      }
+    ],
+    "2. D7 勾稽伴生 `d7_extra_checks.py`（R1，口径**已核实钉死**见 design §2 表）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508943889
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509049474
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509277327
+      }
+    ],
+    "2A. D5 三条 REALTIME 转正（R2，2026-12-17 用户裁定补入；源于 D5 vs D1 复盘 `tmp_d5_analysis/`）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508943927
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509279684
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509565110
+      }
+    ],
+    "3. D7 聚合组值来源（R2）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508943964
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797509566535
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797511942053
+      }
+    ],
+    "4. D7 逐行三值键（R2 可选组，拍板后做）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944010
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797511947738
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797512973309
+      }
+    ],
+    "5. D2 剩余两条（R2，v1.0.578 后缩窄）": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944045
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797511947757
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797512720348
+      }
+    ],
+    "6. consistency_gate D 循环统一分支": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944080
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797512982542
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797514762324
+      }
+    ],
+    "7. 门禁真库演练校准 blocking 判据": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944113
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797514768962
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797515046978
+      }
+    ],
+    "8. 守卫与变异反证": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944146
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797515053603
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797515354168
+      }
+    ],
+    "9. 回归差集 + 真库 + 浏览器实测": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944190
+      },
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797515361243
+      },
+      {
+        "executionId": "fef7bcf5-4ad9-4799-9ae5-a5eaa021a063",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797520403136
+      }
+    ],
+    "10. 提交与推送": [
+      {
+        "executionId": "2a5eb145-be19-4630-9ca9-5bb0970c9b60",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797508944229
+      },
+      {
+        "executionId": "fef7bcf5-4ad9-4799-9ae5-a5eaa021a063",
+        "chatSessionId": "sess_2cd37201-3f7a-43f7-9c47-4937e1b5d682",
+        "timestamp": 1797520404998
+      }
+    ]
+  }
+}

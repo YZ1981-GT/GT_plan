@@ -16,13 +16,14 @@ from app.services.formula_hub import class_value_sources as cv
 from app.services.formula_hub import d5_adjudication as m
 from app.services.formula_hub import detail_bringin
 from app.services.formula_hub import detail_seed
+from app.services.formula_hub.d1_value_sources import template_change_rate
 from app.services.formula_hub.d2_value_sources import Record, _atom, _key
 from app.services.formula_push.js_compat import parse_num
 
 SEED_META_ITEM = "D5-seed-meta"
 LEDGER_ITEM = "D5-adj-central-applied"
 GROSS_PREFIX = "1124"
-ADJ_ITEM = "D5-adj"
+ADJ_ITEM = "D5-adj"  # = d5_adjudication 审定表值键条目（class_value_sources.labels().adj_item 同字面量）
 FOUR_TABLE_FIELDS = ("priorUnadjusted", "periodIncrease", "periodDecrease")
 DEFAULT_CATEGORY = "应收账款"
 CATEGORIES = tuple(label for _k, label in m.CATEGORY_ROWS)
@@ -149,6 +150,37 @@ def row_value_records(wp_id: Any, rows: list[dict[str, Any]]) -> list[Record]:
     return out
 
 
+def _change_records(wp_id: Any, rows: list[Mapping[str, Any]], head: str) -> list[Record]:
+    """D5-1 审定表各行变动额 / 变动率（spec d-cycle-formula-second-tier-closure 任务 2A，照 D3 ``d3_value_sources`` 先例）。
+
+    变动额 = 期末审定 − 期初审定，逐行、0 也写（页面 ``fromTotals.changeAmount = calcChangeAmount`` 每行都显示）；
+    变动率 = 变动额 ÷ 期初审定（D 循环模板口径 ``calcTemplateChangeRate`` = :func:`template_change_rate`，
+    期初为 0、期末为正取 100%，期初、期末都为 0 或期末为负算不出 ⇒ 不记，禁记 0 冒充 0%）。
+    键 ``D5-adj:{rowKey}:change[/-rate]``（行段同 :func:`class_value_sources.seg`，D5 区为空只写 rowKey）。
+    """
+    out: list[Record] = []
+    for c in rows:
+        row_key = str(c["rowKey"])
+        prior = round(float(c["prior"]["audited"]), 2)
+        current = round(float(c["current"]["audited"]), 2)
+        base = f"{head} · {c['label']}"
+        change = round(current - prior, 2)
+        change_parts = [
+            _atom("WP_ROW", "期末审定", current, _key(wp_id, ADJ_ITEM, row_key, "current-aud")),
+            _atom("WP_ROW", "期初审定", prior, _key(wp_id, ADJ_ITEM, row_key, "prior-aud")),
+        ]
+        out.append((_key(wp_id, ADJ_ITEM, row_key, "change"), change,
+                    change_parts, f"{base} · 变动额", "变动额 = 期末审定 − 期初审定"))
+        rate = template_change_rate(prior, current)
+        if rate is not None:
+            out.append((_key(wp_id, ADJ_ITEM, row_key, "change-rate"), round(rate, 4),
+                        [_atom("WP_ROW", "变动额", change, _key(wp_id, ADJ_ITEM, row_key, "change")),
+                         change_parts[1]],
+                        f"{base} · 变动率",
+                        "变动率 = 变动额 ÷ 期初审定；期初为 0、期末为正时取 100%，期初、期末都为 0 或期末为负时不计算"))
+    return out
+
+
 def all_records(wp_id: Any, remarks: Mapping[str, Any], tb: Mapping[str, float] | None,
                 seed_report: Mapping[str, Any] | None = None) -> list[Record]:
     lb = labels()
@@ -174,4 +206,11 @@ def all_records(wp_id: Any, remarks: Mapping[str, Any], tb: Mapping[str, float] 
                              (oci["rowKey"], f"{oci['label']}（减）", -oci["prior"]["audited"],
                               -oci["current"]["audited"])],
                             rule="公允价值合计 = 小计 − 其他综合收益-公允价值变动", row_key="fv-total")
+    # 变动额 / 变动率（任务 2A）：页面 ``fromTotals`` 对类别行 / OCI 行 / 小计 / 公允价值合计每行都显示，
+    # 写入方同批补记（试算平衡表数 / 差异数两行不是审定表模型行，不记；小计 / 公允价值合计的 totals
+    # 没有 rowKey / label ⇒ 行段照 total_records 用的 subtotal / fv-total 字面量，显示名同 total_records）
+    out += _change_records(wp_id, [*model["rows"], model["oci"]], "D5-1 审定表 · 按类别")
+    out += _change_records(wp_id, [{"rowKey": "subtotal", "label": "小计", **sub}], "D5-1 审定表 · 小计")
+    out += _change_records(wp_id, [{"rowKey": "fv-total", "label": "应收款项融资公允价值合计",
+                                    **model["fairValueTotal"]}], "D5-1 审定表 · 公允价值合计")
     return out

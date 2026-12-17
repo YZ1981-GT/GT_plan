@@ -1,3 +1,6 @@
+D7-2-rows:*:endAudited
+D7-2-rows:*:endBalance
+D7-2-rows:*:priorAudited
 D7-2-rows:aging-over3:agingAudited
 D7-2-rows:aging-over3:agingPrior
 D7-2-rows:aging-within1:agingAudited
@@ -21,8 +24,16 @@ D7-3-rows:_aggregate:balanceDiff
 D7-3-rows:_aggregate:creditTotal
 D7-3-rows:_aggregate:debitTotal
 D7-3-rows:_aggregate:isBalanced
+D7-4-concentration:_aggregate:value
+D7-4-credit-rows:_aggregate:rowSum
 D7-4-credit-total:total:amount
+D7-4-debit-rows:_aggregate:rowSum
 D7-4-debit-total:total:amount
+D7-5-rows:_aggregate:auditDateTransfer
+D7-5-rows:_aggregate:disposal:应退回
+D7-5-rows:_aggregate:disposal:正常挂账
+D7-5-rows:_aggregate:endBalance
+D7-5-rows:_aggregate:overOneYear
 D7-7-period-rows:_aggregate:abnormalCount
 D7-7-period-rows:_aggregate:abnormalRate
 D7-7-period-rows:_aggregate:checkedCount

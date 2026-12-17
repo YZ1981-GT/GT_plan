@@ -8,8 +8,8 @@
 ``checklist_value_sources`` / ``checklist_aggregates``（D2-9 / D2-10 / D2-12 / D2-7）。来源标签
 一律由写入方自拼（``labels_source=False``），登记不改变任何来源标签。``note-sync``（附注同步值）不对应元数据条目，不绑。
 
-有记录但不登记（宁缺勿造）：D2-12 ``pledgeTotal`` / ``pledgeEndBalanceTotal`` 只是质押比例的分子，比例分母无写入方；
-D2-7 ``checkedAmount`` / ``abnormalAmount`` 只是覆盖比例的分子，分母（1122 本期借方发生额）后端拿不到；
+有记录但不登记（宁缺勿造）：D2-12 ``pledgeEndBalanceTotal`` 只是质押客户期末余额合计，无对应元数据条目；
+D2-7 ``checkedAmount`` / ``abnormalAmount`` 只是覆盖比例的分子（比例已有 coverageRatio 绑定）；
 D2-adj ``net`` 行没有对应元数据条目。
 
 ``row`` 写法同 D1：``"*"`` 逐行、``"{前缀}*"`` 只认该前缀的逐行、其余为固定行。D2-adj 的分类行
@@ -66,6 +66,10 @@ BINDINGS: tuple[Binding, ...] = (
     # D2-10 迁徙率矩阵（逐行）
     *_rows("d2-10.avg-migration", "D2-ecl-migration-matrix", ("avgRate",)),
     *_rows("d2-10.expected-loss-rate", "D2-ecl-migration-matrix", ("expectedLossRate",)),
+    # D2-12 质押比例（分母两级回退后的值来源键：主键 D2-adj-total-audited 或值来源库 D2-1 原值合计期末审定；
+    # 2026-12-17 分母落地后转正，见 checklist_aggregates._aggregate_d2_pledge 与任务 5.1）
+    Binding("d2-12.pledge-ratio", "D2-pledge-rows", AGGREGATE_ROW, "pledgeRatio",
+            unit="ratio", labels_source=False),
     # D2-12 保理 CAS 23 终止确认判定（逐行 1 / 0）
     *_rows("d2-12.derecognition", "D2-factoring-rows", ("derecognition_str",)),
     # 附注账龄段分布（D2-2 各行按账龄段之和；有未分段差额时含「账龄未分段」行 aging-gap）
@@ -88,7 +92,7 @@ _CHECK = "勾稽与判定由页面现算，后端没有存勾稽结果"
 _FETCH = "由页面打开时从其他表取数，后端没有存取数结果"
 
 #: Realtime_Registry：只在页面实时计算（或后端暂无同口径值）的元数据 id → 理由（任务 15.2；D2 守卫
-#: ``test_d2_surfaced_catalog_parity`` 的绑定完备性判据要求 61 条 = 值绑定 14 + 勾稽绑定 4 + 本表 43，三者不相交）。
+#: ``test_d2_surfaced_catalog_parity`` 的绑定完备性判据要求 61 条 = 值绑定 15 + 勾稽绑定 4 + 本表 42，三者不相交）。
 #: 理由经 value_hint 悬浮显示给审计员：平实中文，不写档位术语 / 模块名 / 键名（骨架判据点名）。
 REALTIME: dict[str, str] = {
     # D2-1 审定表（vs-d2-2 / bad-debt-vs-d2-9 已转后端勾稽 d2_extra_checks，从 REALTIME 移出）
@@ -135,8 +139,7 @@ REALTIME: dict[str, str] = {
     "d2-11.reversal-provision-total": _CALC,
     "d2-11.writeoff-total": _CALC,
     "d2-11.reversal-vs-d2-3": _CHECK,
-    # D2-12 质押保理 / D2-13 业务模式
-    "d2-12.pledge-ratio": "由页面现算：分母应收账款审定总额多数项目后端没有存，分母缺失时后端不记比例（宁缺勿造）",
+    # D2-12 质押保理 / D2-13 业务模式（pledge-ratio 已转后端值绑定，2026-12-17 任务 5.1 分母落地）
     "d2-12.pledge-ratio-warning": _CHECK,
     "d2-13.business-model": _CHECK,
     # 附注

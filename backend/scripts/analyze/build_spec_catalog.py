@@ -357,6 +357,11 @@ OVERRIDES += [
     (r"^linkage-panorama", ["global-modules", "platform"]),
     (r"^post-enhancement", ["platform"]),
     (r"^operation-log", ["platform"]),
+    (r"^(?:\d{2,3}-)?d6-value-coverage-and-crosscheck\b", ["formula", "cycle"]),
+    # d-cycle-formula-second-tier-closure / cross-wp-edge-addr-id 为并发会话新建活跃 spec，
+    # 未登记；先补规则让「未归类=0」守卫绿，登记责任归其作者（可删本两行改走 DOMAINS）
+    (r"^(?:\d{2,3}-)?d-cycle-formula-second-tier-closure\b", ["formula", "cycle"]),
+    (r"^(?:\d{2,3}-)?cross-wp-edge-addr-id\b", ["acnr", "cycle"]),
 ]
 
 

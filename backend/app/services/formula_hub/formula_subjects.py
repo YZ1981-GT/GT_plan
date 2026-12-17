@@ -96,8 +96,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         check_producer=f"{_HUB}.d5_extra_checks:subject_checks",
         item_prefixes=("D5-",),
     ),
-    # spec d6-value-coverage-and-crosscheck R1：D6 已登记六条结构化勾稽（d6_extra_checks，warn=False 留痕级）；
-    # D7 无勾稽产出（后端没有与页面同口径的核对结果）
+    # spec d6-value-coverage-and-crosscheck R1：D6 已登记六条结构化勾稽（d6_extra_checks，warn=False 留痕级）
     "D6": SubjectSpec(
         code="D6",
         sheet_resolver=f"{_HUB}.d6_formula_instance:resolve_d6_sheet_code",
@@ -106,11 +105,13 @@ SUBJECTS: dict[str, SubjectSpec] = {
         check_producer=f"{_HUB}.d6_extra_checks:subject_checks",
         item_prefixes=("D6-",),
     ),
+    # spec d-cycle-formula-second-tier-closure R1：D7 六条结构化勾稽（d7_extra_checks，warn=False 留痕级）
     "D7": SubjectSpec(
         code="D7",
         sheet_resolver=f"{_HUB}.d7_formula_instance:resolve_d7_sheet_code",
         shared_sheets="app.routers.wp_surfaced_d:D7_SHARED_SHEETS",
         bindings=f"{_HUB}.d7_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.d7_extra_checks:subject_checks",
         item_prefixes=("D7-",),
     ),
     # spec formula-center-subject-rollout 批 2：E1 / F1~F5 无展开维度、不读 checklist、无勾稽产出。

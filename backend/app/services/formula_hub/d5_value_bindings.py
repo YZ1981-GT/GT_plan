@@ -4,9 +4,10 @@
 
 只登记值来源库**已有记录**的同口径绑定（2026-12-16 现扫共享库 D5 底稿的 wp 域值来源，键清单钉在
 ``tests/fixtures/value_source_keys/d5.txt``）。写入方：``d5_linkage_parts.all_records``（经 ``class_value_sources``：
-``D5-adj`` 审定表各行 / 小计 / 公允价值合计，``D5-2-rows`` 明细合计与按类别 SUMIF；另 ``row_value_records``
-写 ``D5-2-rows:{rowId}`` 逐行的期初审定 / 期末余额 / 期末审定）与 ``checklist_value_sources``
-（``D5-4-rows`` 逐行剩余天数 / 贴现利息 / 公允价值，权威实现 ``useD5FormulaEngine``，天数同取 ceil、利息同除 365）。
+``D5-adj`` 审定表各行 / 小计 / 公允价值合计 + ``_change_records`` 变动额 / 变动率，``D5-2-rows`` 明细合计与
+按类别 SUMIF；另 ``row_value_records`` 写 ``D5-2-rows:{rowId}`` 逐行的期初审定 / 期末余额 / 期末审定）与
+``checklist_value_sources``（``D5-4-rows`` 逐行剩余天数 / 贴现利息 / 公允价值 + 伴生 ``checklist_d5_details``
+公允价值合计聚合，权威实现 ``useD5FormulaEngine``，天数同取 ceil、利息同除 365）。
 来源标签一律由写入方自拼（``labels_source=False``）。
 
 **不绑**：``D5-adj`` 的 ``-aje`` / ``-rje`` 与 ``D5-2-rows`` 按类别的 F / G / R / S（写入方不为 0 才写，固定段会时有时无）；
@@ -23,7 +24,7 @@
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import EACH_ROW, Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, EACH_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
@@ -55,6 +56,9 @@ def _period_only(meta_id: str, row: str) -> tuple[Binding, ...]:
 BINDINGS: tuple[Binding, ...] = (
     # D5-1 审定表：按类别两行与「减：其他综合收益-公允价值变动」行期初 / 期末审定（审定 = 未审 + 调整 + 重分类）
     *_period_parts("d5-1.audited", (*_CATEGORY_ROWS, _OCI)),
+    # D5-1 变动额 / 变动率（任务 2A）：写入方 d5_linkage_parts._change_records 逐行记（变动率期初 0 算不出不记）
+    *(Binding("d5-1.change-amount", ADJ_KEY, "*", "change", labels_source=False),),
+    *(Binding("d5-1.change-rate", ADJ_KEY, "*", "change-rate", labels_source=False, unit="ratio"),),
     # D5-1 按类别从 D5-2 聚合：同一批审定表记录（写入方同源，与 D7「按性质从 D7-2 聚合」同做法）
     *_period_parts("d5-1.category-aggregation", _CATEGORY_ROWS),
     # D5-1 其他综合收益-公允价值变动（页面取该行审定数；D5-4 有行时期末未审 = 小计期末审定 − 公允价值合计）
@@ -74,6 +78,8 @@ BINDINGS: tuple[Binding, ...] = (
     Binding("d5-4.remaining-days", FAIR_VALUE_KEY, EACH_ROW, "remainingDays", labels_source=False),
     Binding("d5-4.discount-interest", FAIR_VALUE_KEY, EACH_ROW, "discountInterest", labels_source=False),
     Binding("d5-4.fair-value", FAIR_VALUE_KEY, EACH_ROW, "fairValue", labels_source=False),
+    # D5-4 公允价值合计（任务 2A）：checklist_d5_details 聚合 = Σ 各行 fairValue（页面 totalRow 同式）
+    Binding("d5-4.fair-value-total", FAIR_VALUE_KEY, AGGREGATE_ROW, "fairValue", labels_source=False),
     # 附注分项目列示：应收票据 / 应收账款 / 小计 / 其他综合收益变动 / 公允价值合计，逐格取 D5-1 审定数
     *_period_parts("note.adjudication-for-disclosure", (*_CATEGORY_ROWS, _SUBTOTAL, _OCI, _FV_TOTAL)),
 )
@@ -86,15 +92,10 @@ CHECK_BINDINGS: dict[str, str] = {
     "d5-4.rate-reasonability": "d5.rate_reasonability",
 }
 
-_PAGE = "页面打开时按审定数现算，后端没有存这个值"
-
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（D5 守卫的绑定完备性判据要求 全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
-    "d5-1.change-amount": _PAGE,
-    "d5-1.change-rate": _PAGE,
     "d5-3.approved-adjustment-bringin": "统一刷新时后端把已审批调整按往来单位带入 D5-2 明细，带入结果记在明细行的期末账项调整、"
                                         "重分类调整里，公式中心不单独显示带入金额",
-    "d5-4.fair-value-total": "合计由页面按各行现算；后端只存了逐行公允价值",
     "note.impairment-end": "减值准备变动表由页面逐行现算，后端没有存这个值",
 }
 

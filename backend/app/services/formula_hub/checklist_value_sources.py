@@ -617,12 +617,15 @@ from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 ——
 
 
 def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str,
-            coverage_denominator: float | None = None) -> list[Record]:
+            coverage_denominator: float | None = None,
+            pledge_denominator: float | None = None) -> list[Record]:
     """组一张底稿检查表的来源记录（逐行 + 聚合）；没有对应规格或没有数据 ⇒ []。
 
     ``responses`` = ``{item_id: ChecklistResponse}``（linkage 手里已有的那份，不新增查询）。
     ``coverage_denominator`` = D2-7 覆盖率分母（试算表 1122 本期借方发生额），由
     :func:`save_and_prune` 查 TB 后传入；``None`` ⇒ 不记覆盖率（宁缺勿造）。
+    ``pledge_denominator`` = D2-12 质押比例分母（值来源库 D2-1 原值合计期末审定，任务 5.1 第二级回退），
+    同由 :func:`save_and_prune` 查好后传入；``None`` ⇒ 质押比例不记（宁缺勿造）。
     """
     out: list[Record] = []
     for spec in SPECS.get(wp_code, ()):
@@ -646,7 +649,7 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         out.extend(d1_total_records(wp_id, responses))
     elif wp_code == "D2":
         out.extend(_aggregate_d2_migration(wp_id, responses))
-        out.extend(_aggregate_d2_pledge(wp_id, responses))
+        out.extend(_aggregate_d2_pledge(wp_id, responses, pledge_denominator))
         out.extend(_aggregate_d2_factoring(wp_id, responses))
         out.extend(_aggregate_d2_voucher_summary(wp_id, responses, coverage_denominator))
     elif wp_code == "D3":
@@ -668,6 +671,10 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
                 out.extend(_emit(wp_id, item, f"{item.removesuffix('-rows')} 截止测试",
                                  _row_label(row, "voucherNo", row_id), row_id,
                                  _compute_d4_cutoff_days(row, cutoff_date=_d4_cutoff_date(responses, item))))
+    elif wp_code == "D5":
+        from app.services.formula_hub.checklist_d5_details import records as d5_details  # 伴生模块（行数门禁），反向依赖本模块
+
+        out.extend(d5_details(wp_id, responses))
     elif wp_code == "D6":
         out.extend(_aggregate_d6_ratio(wp_id, responses))
         from app.services.formula_hub.checklist_d6_details import records as d6_details  # 伴生模块（行数门禁拆分），反向依赖本模块
@@ -676,6 +683,9 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
     elif wp_code == "D7":
         out.extend(_aggregate_d7_adjustment_balance(wp_id, responses))
         out.extend(_aggregate_d7_voucher_summary(wp_id, responses))
+        from app.services.formula_hub.checklist_d7_details import records as d7_details  # 伴生模块（行数门禁），反向依赖本模块
+
+        out.extend(d7_details(wp_id, responses))
     elif wp_code.startswith("F"):
         # F 循环（F2 / F3 …）按注册表分派；未登记的循环返回 []。懒加载：伴生模块反向依赖本模块
         from app.services.formula_hub.f_cycle_registry import records_for
@@ -709,7 +719,8 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
         items.extend(["D6-6-block1-rows", "D6-6-block2-rows"])
         items.extend(d6_prune_items())
     elif wp_code == "D7":
-        items.extend(["D7-3-rows", "D7-7-period-rows", "D7-7-post-rows"])
+        items.extend(["D7-3-rows", "D7-7-period-rows", "D7-7-post-rows",
+                      "D7-4-debit-rows", "D7-4-credit-rows", "D7-4-concentration", "D7-5-rows"])
     elif wp_code.startswith("F"):
         from app.services.formula_hub.f_cycle_registry import prune_items_for
 
@@ -738,9 +749,12 @@ async def save_and_prune(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
     D2 额外查试算表 1122 本期借方发生额作覆盖率分母（:func:`records` 是纯函数拿不到 db）。
     """
     coverage_denominator = None
+    pledge_denominator = None
     if wp_code == "D2":
         coverage_denominator = await _d2_coverage_denominator(db, project_id, year)
-    recs = records(wp_id, responses, wp_code, coverage_denominator=coverage_denominator)
+        pledge_denominator = await _d2_pledge_denominator(db, project_id, year, wp_id)
+    recs = records(wp_id, responses, wp_code, coverage_denominator=coverage_denominator,
+                   pledge_denominator=pledge_denominator)
     if recs:
         await save(db, project_id, year, wp_id, recs, triggered_by, wp_code)
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in recs}, wp_code)
@@ -766,6 +780,28 @@ async def _d2_coverage_denominator(db, project_id: uuid.UUID, year: int) -> floa
         return None
     debit, _credit = movement.get("1122", (0.0, 0.0))
     return float(debit) if debit is not None else None
+
+
+async def _d2_pledge_denominator(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID) -> float | None:
+    """D2-12 质押比例分母：值来源库里 D2-1 原值合计期末审定（``D2-adj:total:current-aud``）。
+
+    spec d-cycle-formula-second-tier-closure 任务 5.1：前端回退链第二级是宿主注入的 crossSheet
+    审定合计（= 同一审定模型的 ``total.current``），后端等价物就是 linkage 已写入的这个值来源键。
+    查不到 / 无记录 ⇒ ``None``（比例不记，宁缺勿造）。同覆盖率分母：须在写入之前调用、失败不影响其余记录。
+    """
+    from app.services.formula_hub.value_provenance import _existing
+    from app.services.formula_push.js_compat import parse_num
+
+    key = wp_value_key(wp_id, "D2-adj", "total", "current-aud")
+    try:
+        stored = (await _existing(db, project_id, year, [key])).get(key)
+    except Exception as exc:  # noqa: BLE001 —— 分母查不到不影响其余检查表记录
+        logger.warning("D2-12 质押比例分母（D2-1 原值合计期末审定）查询失败: %s", exc)
+        return None
+    if stored is None:
+        return None
+    value = parse_num(stored)
+    return float(value) if value else None
 
 
 async def prune_stale(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID, keep: set[str],

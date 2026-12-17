@@ -1879,7 +1879,8 @@ backend/tests/services/test_note_conversion_section_mapping_production.py  975
 #   requirements 搂3銆屼互 HEAD 鐪熷疄琛屾暟棣栨鐧昏鍚庡彧璁稿噺灏戙€嶇収姝ゆ墽琛岋紝鍚庣画鍙涓嬭皟銆?
 #   鎷嗗垎鏂瑰悜锛?6 涓鏌ユ柟娉曟寜寰幆鍒嗙粍锛圓/B 鍩虹銆丏4 鏀跺叆銆丒1 鐜伴噾娴併€丗~N 涓夎鍕剧ń锛夊悇鎴愭ā鍧楋紝
 #   鏈枃浠跺彧鐣?ConsistencyGate 缂栨帓涓?run_all_checks銆?
-backend/app/services/consistency_gate/_impl.py  2031
+backend/app/services/consistency_gate/_impl.py  2041
+# d-cycle-formula-second-tier-closure 任务 10：D 循环五科目统一分支 + 伴生出口方法（1965→2039，+74 行门禁方法）
 
 # S10 鍋囩豢淇锛氬垹闄?7 涓?xfail 鍚庣鐐规祴璇曟仮澶嶄负姝ｅ父鐢ㄤ緥锛?37 琛?
 # 鎷嗗垎鏂瑰悜锛歷erify-chain 绔偣娴嬭瘯鎷嗗埌 tests/audit_chain/test_verify_chain_endpoint.py

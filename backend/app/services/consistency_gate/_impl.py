@@ -98,6 +98,9 @@ class ConsistencyGate:
         # spec d1-checks-consistency-gate: D1 应收票据勾稽（只读消费公式中心勾稽产出，金额型白名单不通过 ⇒ blocking）
         checks.extend(await self.check_d1_receivable_reconciliation(project_id, year))
 
+        # spec d-cycle-formula-second-tier-closure R3: D2/D3/D5/D6/D7 五科目统一勾稽（只读消费公式中心产出）
+        checks.extend(await self.check_d_cycle_hub_checks(project_id, year))
+
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
             not c.passed and c.severity == "blocking" for c in checks
@@ -1963,3 +1966,74 @@ class ConsistencyGate:
                                   branch_id='d1_receivable_reconciliation.nodata',
                                   reason="D1 勾稽两侧数据均不足，无可比项（宁缺勿造）")]
         return results
+
+    # spec d-cycle-formula-second-tier-closure R3（用户 2026-12-17 裁定方案①）：D2/D3/D5/D6/D7 五科目
+    # 统一分支——每科目一个 .nodata 分支键 + 一个方法级 .exception，取数组装在 _d_cycle_checks.py。
+    # 🔴 branch_id 必须是字符串字面量（AST 双射守卫），且只能出现在本文件 ⇒ 每科目一段字面量分支。
+    # 键名清单（唯一权威源，改这里必须同步 _branches.py）：
+    #   d_cycle_hub_checks.d2.nodata / .d3.nodata / .d5.nodata / .d6.nodata / .d7.nodata / .exception
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _D_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("d_cycle_hub_checks")
+    async def check_d_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """D 循环五科目勾稽（spec d-cycle-formula-second-tier-closure R3）
+
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``D_CYCLE_BLOCKING_CHECK_IDS`` 初版 5 条）不通过 ⇒ blocking；
+        其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；「未编制 / 空产出」
+        ⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4 先例）。实现细节见
+        :mod:`app.services.consistency_gate._d_cycle_checks`。分支 ID 字面量留在这里（AST 双射守卫只扫
+        _impl.py），每科目分支 ≤ ~6 行。
+        """
+        from app.services.consistency_gate._d_cycle_checks import (
+            SUBJECT_NAMES, _load_entries, build_d_cycle_check,
+        )
+
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            structural = entries is None and reason.endswith(self._D_CYCLE_STRUCTURAL_SUFFIXES)
+            checks.extend(await self._d_cycle_subject_items(code, name, entries, reason,
+                                                            build_d_cycle_check, project_id, year))
+        return checks
+
+    async def _d_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._D_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "D2":
+                return [_not_applicable(name, branch_id='d_cycle_hub_checks.d2.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='d_cycle_hub_checks.d2.nodata', reason=reason)]
+            if code == "D3":
+                return [_not_applicable(name, branch_id='d_cycle_hub_checks.d3.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='d_cycle_hub_checks.d3.nodata', reason=reason)]
+            if code == "D5":
+                return [_not_applicable(name, branch_id='d_cycle_hub_checks.d5.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='d_cycle_hub_checks.d5.nodata', reason=reason)]
+            if code == "D6":
+                return [_not_applicable(name, branch_id='d_cycle_hub_checks.d6.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='d_cycle_hub_checks.d6.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='d_cycle_hub_checks.d7.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='d_cycle_hub_checks.d7.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "D2":
+            return [_not_executed(name, branch_id='d_cycle_hub_checks.d2.nodata', reason=empty)]
+        if code == "D3":
+            return [_not_executed(name, branch_id='d_cycle_hub_checks.d3.nodata', reason=empty)]
+        if code == "D5":
+            return [_not_executed(name, branch_id='d_cycle_hub_checks.d5.nodata', reason=empty)]
+        if code == "D6":
+            return [_not_executed(name, branch_id='d_cycle_hub_checks.d6.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='d_cycle_hub_checks.d7.nodata', reason=empty)]
