@@ -95,14 +95,9 @@ def standard_suite(data: SuiteData) -> dict[str, Callable[..., None]]:
 
     def test_realtime_reasons_are_for_auditors() -> None:
         """REALTIME 理由会作为「计算值」列的悬浮说明给审计员看：不写函数名 / 设计编号 / 开发备注
-        （允许白名单术语与底稿编码如 D4、D7-2）。"""
-        bad = {}
-        for meta_id, reason in data.bindings.realtime.items():
-            words = [w for w in _WORD_RE.findall(reason)
-                     if w not in sk.SOURCE_TERM_WHITELIST and not _CODE_RE.fullmatch(w)]
-            if words or not reason.strip():
-                bad[meta_id] = words or "空理由"
-        assert not bad, f"REALTIME 理由含英文标识符：{bad}"
+        （允许白名单术语与底稿编码如 D4、D7-2）——判据实现在骨架，与 D3 手写守卫共用一份规则。"""
+        problems = sk.realtime_reason_problems(data.bindings.realtime)
+        assert not problems, "\n".join(problems)
 
     def test_backend_owned_entries_are_valid() -> None:
         problems = sk.backend_owned_problems(meta(), data.backend_owned)
@@ -175,9 +170,6 @@ def roster_keys(text: str, map_name: str) -> frozenset[str]:
     return frozenset(next(g for g in m.groups() if g) for m in _MAP_KEY_RE.finditer(text[start + 1:end]))
 
 
-_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
-#: 底稿 / 子表编码（D4、D7-2、G10A）：审计员认得
-_CODE_RE = re.compile(r"[A-Z]{1,2}\d+(?:-\d+)?[A-Z]?")
 _KNOWN_SET_RE = re.compile(r"KNOWN_HTML_SHEETS\s*=\s*new Set\(\[(.*?)\]\)", re.S)
 
 
