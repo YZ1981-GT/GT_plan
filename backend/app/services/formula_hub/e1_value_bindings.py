@@ -34,8 +34,13 @@ BINDINGS: tuple[Binding, ...] = (
     Binding("e1-2.audited-rmb", CASH_KEY, "fixed-rmb", "auditedRmb", labels_source=False),
 )
 
-#: 元数据 id → 勾稽标识（E1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（e1_extra_checks 产出，与页面同口径；2026-12-17 补第二档）
+CHECK_BINDINGS: dict[str, str] = {
+    "e1-1.tb-check": "e1.tb_diff",
+    "e1-5.is-balanced": "e1.check_balance",
+    "e1-6.diff": "e1.reconciliation_diff",
+    "e1-6.statement-cross-check": "e1.statement_cross_check",
+}
 
 _PAGE = "页面打开时按明细现算，后端没有存这个值"
 _ROW = "明细逐行由页面现算，后端只记人民币固定行"
@@ -60,7 +65,7 @@ REALTIME: dict[str, str] = {
     "e1-1.change-amount": _PAGE,
     "e1-1.change-rate": _PAGE,
     "e1-1.total": _TOTAL,
-    "e1-1.tb-check": _DIFF,
+    # e1-1.tb-check 已转后端勾稽 e1.tb_diff（e1_extra_checks，2026-12-17）
     # E1-3 银行存款明细（多币种版逐行由页面折算）
     "e1-3.ending-balance": _ROW,
     "e1-3.audited": _ROW,
@@ -74,15 +79,14 @@ REALTIME: dict[str, str] = {
     "e1-4.fx-convert": "本位币折算由页面逐行现算，后端没有存数字货币明细",
     "e1-4.digital-total": _TOTAL,
     # E1-5 调整分录
-    "e1-5.is-balanced": "借贷平衡由页面按调整分录现算，后端没有存判定结果",
+    # e1-5.is-balanced 已转后端勾稽 e1.check_balance（e1_extra_checks，2026-12-17）
     "e1-5.by-item": "调整归集由页面按项目现算后回写审定表，后端没有存归集结果",
     # E1-2 现金合计（页面按各币种现算；后端另存审定表取数用的合计，值来源库没有该记录）
     "e1-2.cash-total": "现金合计由页面按各币种现算，后端没有存这个合计",
     # E1-6 银行存款余额调节
     "e1-6.use-e1-reconciliation": _RECON,
     "e1-6.use-e1-reconciliation-2": _RECON,
-    "e1-6.diff": _DIFF,
-    "e1-6.statement-cross-check": _CHECK,
+    # e1-6.diff / e1-6.statement-cross-check 已转后端勾稽（e1_extra_checks，2026-12-17）
     # E1-7 / E1-8 库存现金盘点
     "e1-7.count-diff": "盘点差异由页面现算，后端没有存盘点表数据",
     "e1-8.count-diff": "盘点差异由页面现算，后端没有存盘点表数据",

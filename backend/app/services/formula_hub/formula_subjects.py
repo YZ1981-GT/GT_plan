@@ -116,10 +116,12 @@ SUBJECTS: dict[str, SubjectSpec] = {
     # spec formula-center-subject-rollout 批 2：E1 / F1~F5 无展开维度、不读 checklist、无勾稽产出。
     # E1 另有运行时动态条目（TB 核对 / 四表叶子取数）与 F2 灰度动态条目，接线保留在
     # wp_formula._build_surfaced_formulas（META_SUBJECTS 分支追加，不整段短路）。
+    # 2026-12-17：E1 已补四条结构化勾稽（e1_extra_checks，warn=False 留痕级，参照 D5/D6 样板）
     "E1": SubjectSpec(
         code="E1",
         sheet_resolver=f"{_HUB}.e1_formula_instance:resolve_e1_sheet_code",
         bindings=f"{_HUB}.e1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.e1_extra_checks:subject_checks",
         item_prefixes=("E1-",),
     ),
     "F1": SubjectSpec(
