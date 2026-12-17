@@ -227,6 +227,14 @@ export function sumFullyDep(rows: FullyDepRow[]): number {
  * 从 H1-2 明细识别「已提足折旧仍在使用」候选：
  * 净值 ≤ 原值 × 残值率(默认5%) 且 累计折旧>0 的资产，按类别汇总账面原值。
  * 结果为候选，需审计师确认（无逐笔预计净残值时的近似判定）。
+ *
+ * @formula 净值 ≤ 原值 × 残值率(默认5%) ∧ 累计折旧>0 → 按类别汇总账面原值
+ * @name 已提足折旧仍继续使用的固定资产
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.derive-fully-depreciated-from-detail
+ * @order 20
+ * @source CAS 披露项（deriveFullyDepreciatedFromDetail / FullyDepRow）
  */
 export function deriveFullyDepreciatedFromDetail(
   detailRows: Array<{

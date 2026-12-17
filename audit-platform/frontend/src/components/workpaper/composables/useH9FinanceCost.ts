@@ -78,6 +78,39 @@ const TOTAL_END_KEY = 'H9-3-total-end'
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 期初余额（无调整，J=B）
+ * @name 审定期初
+ * @category 计算
+ * @sheet H9-3
+ * @id h9-3.use-h9-finance-cost
+ * @order 20
+ * @source （useH9FinanceCost、_normalizeRow）
+ *
+ * @formula 本期增加 + 期初AJE + 增加AJE（K=C+F+H）
+ * @name 审定增加
+ * @category 计算
+ * @sheet H9-3
+ * @id h9-3.use-h9-finance-cost-2
+ * @order 30
+ * @source （useH9FinanceCost、_normalizeRow）
+ *
+ * @formula 本期确认 + 确认AJE + 其他AJE（L=D+G+I）
+ * @name 审定确认
+ * @category 计算
+ * @sheet H9-3
+ * @id h9-3.use-h9-finance-cost-3
+ * @order 40
+ * @source （useH9FinanceCost、_normalizeRow）
+ *
+ * @formula 审定期末 − 重分类（O=M−N）
+ * @name 最终审定
+ * @category 计算
+ * @sheet H9-3
+ * @id h9-3.use-h9-finance-cost-4
+ * @order 60
+ * @source （useH9FinanceCost、_normalizeRow）
+ */
 export function useH9FinanceCost(params: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -162,6 +195,15 @@ export function useH9FinanceCost(params: {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 各明细行各列求和
+   * @name 合计
+   * @category 计算
+   * @sheet H9-3
+   * @id h9-3.total-row
+   * @order 70
+   * @source （totalRow、calcSubtotal）
+   */
   const totalRow = computed(() => ({
     beginBalance: calcSubtotal(rows.value.map(r => r.beginBalance)),
     debitIncrease: calcSubtotal(rows.value.map(r => r.debitIncrease)),
@@ -183,6 +225,14 @@ export function useH9FinanceCost(params: {
   /**
    * 从 H9-2 同步出租方/合同号行骨架（Excel：H9-3!A = H9-2!A）。
    * 已有行按合同号/出租方匹配保留金额；新增合同补空行；H9-2 已删合同标备注。
+   *
+   * @formula 按合同号/出租方从 H9-2 明细同步行骨架（出租方、合同号、关联方标识）
+   * @name 从H9-2同步出租方
+   * @category 取数
+   * @sheet H9-3
+   * @id h9-3.sync-lessors-from-h92
+   * @order 80
+   * @source （syncLessorsFromH92）
    */
   function syncLessorsFromH92(): { added: number; updated: number; message: string } {
     const detail = _getJson('H9-2-rows')

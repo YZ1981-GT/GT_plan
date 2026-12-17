@@ -122,6 +122,15 @@ export function useI3TargetedCheck(
   }
 
   const rows = ref<I3TargetedCheckRow[]>([])
+  /**
+   * @formula 检查合计(样本) ÷ 本期发生额(总体)
+   * @name 检查比例
+   * @category 计算
+   * @sheet I3-5
+   * @id i3-5.sample-meta
+   * @order 10
+   * @source 针对性检查覆盖率（可联动 I3-2）（sampleMeta）
+   */
   const sampleMeta = ref<I3TargetedSampleMeta>(emptyI3TargetedSampleMeta())
   const riskFocus = ref<I3TargetedRiskFocus>(emptyI3TargetedRiskFocus())
   const auditNote = ref('')

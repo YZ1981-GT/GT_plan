@@ -1,0 +1,15 @@
+H1-1-cost-rows:row-c-其他设备:detailAudited
+H1-1-cost-rows:row-c-办公设备:detailAudited
+H1-1-cost-rows:row-c-房屋及建筑物:detailAudited
+H1-1-cost-rows:row-c-机器设备:detailAudited
+H1-1-cost-rows:row-c-运输设备:detailAudited
+H1-1-dep-rows:row-d-其他设备:detailAudited
+H1-1-dep-rows:row-d-办公设备:detailAudited
+H1-1-dep-rows:row-d-房屋及建筑物:detailAudited
+H1-1-dep-rows:row-d-机器设备:detailAudited
+H1-1-dep-rows:row-d-运输设备:detailAudited
+H1-1-impair-rows:row-i-其他设备:detailAudited
+H1-1-impair-rows:row-i-办公设备:detailAudited
+H1-1-impair-rows:row-i-房屋及建筑物:detailAudited
+H1-1-impair-rows:row-i-机器设备:detailAudited
+H1-1-impair-rows:row-i-运输设备:detailAudited

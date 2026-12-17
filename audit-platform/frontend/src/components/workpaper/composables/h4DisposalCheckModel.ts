@@ -193,7 +193,25 @@ export function normalizeDisposalMethod(raw: string): DisposalMethod {
   return map[m] ?? (m ? '其他' : '')
 }
 
-/** 净值 = 原值 − 减值准备 */
+/**
+ * 净值 = 原值 − 减值准备
+ *
+ * @formula 工程物资原值审定 − 减值准备审定
+ * @name 净值
+ * @category 计算
+ * @sheet H4-1
+ * @id h4-1.net-value
+ * @order 30
+ * @source 两区块净值（calcNetValue）
+ *
+ * @formula 原值 − 减值准备
+ * @name 净值
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.net-value
+ * @order 40
+ * @source 明细净值（calcNetValue）
+ */
 export function calcNetValue(row: Pick<H4DisposalCheckRow, 'originalCost' | 'impairment'>): number {
   return Math.round((_num(row.originalCost) - _num(row.impairment)) * 100) / 100
 }
@@ -203,6 +221,15 @@ export function calcNetValue(row: Pick<H4DisposalCheckRow, 'originalCost' | 'imp
  * 对齐致同公式 M = L − K − J
  *
  * 领用出库/退货：成本转入在建或冲回，无清理收支时净损益记 0（避免误显 −净值）
+ *
+ * @formula 原值 − 减值 / 处置收入 − 净值 − 费用
+ * @name 净值 / 清理净损益
+ * @category 计算
+ * @sheet H4-5
+ * @id h4-5.disposal-net-pl
+ * @order 10
+ * @source 减少样本净值 = 原值 − 减值；清理净损益 = 处置收入 − 净值 − 清理费用（calcNetValue、calcDisposalNetPl）
+ * @owner useH4DisposalCheck
  */
 export function calcDisposalNetPl(row: Pick<H4DisposalCheckRow, 'disposalIncome' | 'disposalCost' | 'netValue' | 'originalCost' | 'impairment' | 'disposalMethod' | 'reason'>): number {
   const method = normalizeDisposalMethod(row.disposalMethod || row.reason || '')
@@ -217,7 +244,18 @@ export function calcDisposalNetPl(row: Pick<H4DisposalCheckRow, 'disposalIncome'
   return Math.round((income - cost - net) * 100) / 100
 }
 
-/** 检查比例：总体≤0 时返回 0，避免 #DIV/0! */
+/**
+ * 检查比例：总体≤0 时返回 0，避免 #DIV/0!
+ *
+ * @formula 样本减少金额 ÷ 本期减少合计 × 100%
+ * @name 检查比例
+ * @category 计算
+ * @sheet H4-5
+ * @id h4-5.coverage-rate
+ * @order 20
+ * @source 检查比例 = 样本减少金额 ÷ 本期减少合计，总体不大于零时返回零防除零（calcCoverageRate）
+ * @owner useH4DisposalCheck
+ */
 export function calcCoverageRate(checkedAmount: number, population: number): number {
   if (population <= 0) return 0
   return Math.min(100, Math.round((checkedAmount / population) * 10000) / 100)
@@ -325,6 +363,16 @@ export function normalizeDisposalRow(raw: any, idx = 0): H4DisposalCheckRow {
   return row
 }
 
+/**
+ * @formula 取 H4-2 本期减少合计作总体
+ * @name 从 H4-2 减少带入
+ * @category 取数
+ * @sheet H4-5
+ * @id h4-5.population-pull
+ * @order 30
+ * @source 从 H4-2 本期减少合计带入检查总体（recalcDisposalRow）
+ * @owner useH4DisposalCheck
+ */
 export function recalcDisposalRow(row: H4DisposalCheckRow): void {
   row.netValue = calcNetValue(row)
   row.disposalNetPl = calcDisposalNetPl(row)
@@ -332,6 +380,16 @@ export function recalcDisposalRow(row: H4DisposalCheckRow): void {
   row.reason = row.disposalMethod
 }
 
+/**
+ * @formula 样本减少合计 − H4-2 贷方发生
+ * @name 减少 ↔ 贷方发生勾稽
+ * @category logic_check
+ * @sheet H4-5
+ * @id h4-5.decrease-reconcile
+ * @order 40
+ * @source 样本减少合计与 H4-2 贷方发生勾稽，差异非零需说明（calcDisposalSummary）
+ * @owner useH4DisposalCheck
+ */
 export function calcDisposalSummary(
   rows: H4DisposalCheckRow[],
   population: number,

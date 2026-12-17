@@ -175,6 +175,14 @@ export function evaluateRowFlags(row: H2DecreaseRow, materialityLevel: number): 
  * 暂估决算 / 验收差异调整分录草稿（不调已提折旧）：
  * 差额>0：借固定资产 / 贷在建工程
  * 差额<0：借在建工程 / 贷固定资产
+ *
+ * @formula 决算差异分录 借 1601 固定资产 / 贷 1604 在建工程
+ * @name 竣工决算调整回写
+ * @category logic_check
+ * @sheet H2-9
+ * @id h2-9.settlement-aje
+ * @order 20
+ * @source 竣工决算差异生成调整分录草稿：差额为正借固定资产 / 贷在建工程，为负反向（buildSettlementAjePair）
  */
 export function buildSettlementAjePair(opts: {
   projectName: string
@@ -441,6 +449,15 @@ export function useH2DecreaseCheck(options: {
     calcSubtotal(rows.value.map(r => (Number(r.transferInterestCap) || 0) + (Number(r.otherInterestCap) || 0))),
   )
 
+  /**
+   * @formula 样本金额 ÷ 本期减少合计 × 100%
+   * @name 检查覆盖率
+   * @category 计算
+   * @sheet H2-9
+   * @id h2-9.coverage-rate
+   * @order 10
+   * @source 抽查覆盖率（summary.）（coverageRate）
+   */
   const coverageRate = computed(() => {
     const pop = samplingParams.value.populationAmount
     if (!pop || pop <= 0) return 0

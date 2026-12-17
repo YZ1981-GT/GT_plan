@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h5-1.audited-amount",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.asset-end-balance",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 20,
+      "name": "原值期末余额",
+      "formula": "期初余额 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方资产科目 1631 期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.contra-end-balance",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 30,
+      "name": "累计折耗期末余额",
+      "formula": "期初余额 + 贷方发生(计提) − 借方发生(转销)",
+      "category": "计算",
+      "source": "备抵类 1632 期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.net-value",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 40,
+      "name": "净值",
+      "formula": "原值 − 累计折耗 − 减值准备",
+      "category": "计算",
+      "source": "三区块净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.subtotal",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 50,
+      "name": "区块小计",
+      "formula": "Σ 区块内明细行",
+      "category": "计算",
+      "source": "各区块小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.triangle-check",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 60,
+      "name": "三角勾稽校验",
+      "formula": "期末 − (期初 + 增加 − 减少)",
+      "category": "logic_check",
+      "source": "原值/折耗三角勾稽差额 = 期末 − (期初 + 增加 − 减少)，为 0 表示平衡（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-1.adjudication-vs-detail",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 70,
+      "name": "审定 ↔ H5-2 明细交叉验证",
+      "formula": "H5-1 审定合计 − H5-2 明细期末合计",
+      "category": "logic_check",
+      "source": "明细勾稽（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5CrossSheet.ts"
+    },
+    {
+      "id": "h5-1.account-absence-hint",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 80,
+      "name": "适用性提示",
+      "formula": "试算表中找到「油气资产」科目（渲染返回 accounts_found）",
+      "category": "logic_check",
+      "source": "试算表中找不到油气资产科目时页面顶部提示（通常只有油气开采企业核算）并给程序裁剪入口，不阻断编制",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "selfLoadedAccountsFound",
+      "owner": "GtH5OilGasAssets",
+      "file": "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue"
+    },
+    {
+      "id": "h5-1.publish-to-tb",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 90,
+      "name": "审定回写 TB",
+      "formula": "原值(1631)/累计折耗(1632) 审定数回写 trial_balance",
+      "category": "取数",
+      "source": "原值与累计折耗审定数经中文二次确认走显式发布门回写试算表，并发布审定事件（publishToTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishToTb",
+      "owner": "useH5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Adjudication.ts"
+    },
+    {
+      "id": "h5-1.tb-check",
+      "sheets": [
+        "H5-1"
+      ],
+      "order": 100,
+      "name": "试算表1631期末余额(TB核对)",
+      "formula": "TB('1631','期末余额')",
+      "category": "取数",
+      "source": "审定表与试算平衡表油气资产期末余额核对的取数与差额（loadTbData）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadTbData",
+      "owner": "useH5FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormData.ts"
+    },
+    {
+      "id": "h5-2.asset-end-balance",
+      "sheets": [
+        "H5-2"
+      ],
+      "order": 10,
+      "name": "原值期末",
+      "formula": "期初 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "明细原值期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-2.contra-end-balance",
+      "sheets": [
+        "H5-2"
+      ],
+      "order": 20,
+      "name": "累计折耗期末",
+      "formula": "期初 + 本期计提 − 本期转回/转销",
+      "category": "计算",
+      "source": "明细折耗期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-2.net-value",
+      "sheets": [
+        "H5-2"
+      ],
+      "order": 30,
+      "name": "净值",
+      "formula": "原值 − 累计折耗 − 减值准备",
+      "category": "计算",
+      "source": "明细净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-2.subtotal",
+      "sheets": [
+        "H5-2"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各明细行",
+      "category": "计算",
+      "source": "明细合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-2.adjudication-vs-detail",
+      "sheets": [
+        "H5-2"
+      ],
+      "order": 50,
+      "name": "明细 ↔ 审定交叉验证",
+      "formula": "H5-2 期末合计 − H5-1 审定合计",
+      "category": "logic_check",
+      "source": "明细↔审定勾稽（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5CrossSheet.ts"
+    },
+    {
+      "id": "h5-6.change-rate",
+      "sheets": [
+        "H5-6"
+      ],
+      "order": 10,
+      "name": "变动率 / 折耗率",
+      "formula": "(本期 − 上期) ÷ 上期 / 本期折耗 ÷ 原值",
+      "category": "计算",
+      "source": "分析比率（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-6.material-change-flag",
+      "sheets": [
+        "H5-6"
+      ],
+      "order": 20,
+      "name": "重大变动异常项",
+      "formula": "|变动率| > 30% → 异常项须说明",
+      "category": "logic_check",
+      "source": "变动率超过 30% 标记异常项须说明（useH5Analysis）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5Analysis",
+      "owner": "useH5Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Analysis.ts"
+    },
+    {
+      "id": "h5-12.remaining-reserves",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 10,
+      "name": "剩余可采储量",
+      "formula": "预计总储量 − 累计产量",
+      "category": "计算",
+      "source": "剩余可采储量 = 预计总储量 − 累计产量（calcRemainingReserves）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingReserves",
+      "owner": "useH5DepletionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5DepletionEngine.ts"
+    },
+    {
+      "id": "h5-12.unit-depletion",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 20,
+      "name": "单位产量法折耗",
+      "formula": "(原值 − 预计净残值) × 当期产量 ÷ 剩余可采储量",
+      "category": "计算",
+      "source": "单位产量法折耗 = (原值 − 预计净残值) × 当期产量 ÷ 剩余可采储量，储量为零时返回零（calcUnitDepletion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnitDepletion",
+      "owner": "useH5DepletionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5DepletionEngine.ts"
+    },
+    {
+      "id": "h5-12.depletion-after-impairment",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 30,
+      "name": "含减值后折耗",
+      "formula": "(减值后账面 − 残值) × 当期产量 ÷ 剩余可采储量",
+      "category": "计算",
+      "source": "减值后折耗 = (减值后账面 − 残值) × 当期产量 ÷ 剩余可采储量，储量为零时返回零（calcDepletionAfterImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDepletionAfterImpairment",
+      "owner": "useH5DepletionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5DepletionEngine.ts"
+    },
+    {
+      "id": "h5-12.depletion-cap",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 40,
+      "name": "折耗封顶",
+      "formula": "累计折耗 ≤ 原值 − 预计净残值",
+      "category": "logic_check",
+      "source": "折耗封顶：可折耗余额 = 原值 − 预计净残值 − 累计折耗，本期折耗不得超过（calcDepletionCapped）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDepletionCapped",
+      "owner": "useH5DepletionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5DepletionEngine.ts"
+    },
+    {
+      "id": "h5-12.depletion-rate",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 50,
+      "name": "折耗率",
+      "formula": "本期折耗 ÷ 原值 × 100%",
+      "category": "计算",
+      "source": "折耗率 = 累计折耗 ÷ 原值 × 100%，原值为零时返回零（calcDepletionRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDepletionRate",
+      "owner": "useH5DepletionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5DepletionEngine.ts"
+    },
+    {
+      "id": "h5-12.subtotal",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 60,
+      "name": "本期折耗合计",
+      "formula": "Σ 各资产本期折耗",
+      "category": "计算",
+      "source": "折耗合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH5Depletion",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5FormulaEngine.ts"
+    },
+    {
+      "id": "h5-12.depletion-reconcile",
+      "sheets": [
+        "H5-12"
+      ],
+      "order": 70,
+      "name": "折耗计提 ↔ 累计折耗贷方勾稽",
+      "formula": "H5-12 本期折耗合计 − H5-1 累计折耗本期贷方发生",
+      "category": "logic_check",
+      "source": "H5-12 本期折耗计提合计与 H5-1 累计折耗本期贷方发生的勾稽差额（useH5CrossSheet、depletionVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5CrossSheet",
+      "owner": "useH5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5CrossSheet.ts"
+    },
+    {
+      "id": "h5-13.alloc-total",
+      "sheets": [
+        "H5-13"
+      ],
+      "order": 10,
+      "name": "折耗分配合计",
+      "formula": "Σ 各费用科目分配额",
+      "category": "计算",
+      "source": "折耗分配合计 = 各费用科目分配额之和，分配金额按折耗分配合计乘分配比例现算（_recalcAlloc、totalAllocAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcAlloc",
+      "owner": "useH5Depletion",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Depletion.ts"
+    },
+    {
+      "id": "h5-13.alloc-reconcile",
+      "sheets": [
+        "H5-13"
+      ],
+      "order": 20,
+      "name": "分配合计 ↔ 折耗合计勾稽",
+      "formula": "H5-13 分配合计 − H5-12 本期折耗合计",
+      "category": "logic_check",
+      "source": "分配合计与折耗计提合计的勾稽：分配不平衡时提示（allocIsBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcAlloc",
+      "owner": "useH5Depletion",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Depletion.ts"
+    },
+    {
+      "id": "h5-14.recoverable-amount",
+      "sheets": [
+        "H5-14"
+      ],
+      "order": 10,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值减处置费用净额, 预计未来现金流量现值)",
+      "category": "计算",
+      "source": "可收回金额取录入的公允价值减处置费用净额与现金流量现值（useH5Impairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5Impairment",
+      "owner": "useH5Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Impairment.ts"
+    },
+    {
+      "id": "h5-14.required-provision",
+      "sheets": [
+        "H5-14"
+      ],
+      "order": 20,
+      "name": "应计提减值",
+      "formula": "MAX(账面价值 − 可收回金额, 0)",
+      "category": "计算",
+      "source": "应计提减值 = 账面价值 − 可收回金额，不小于零（useH5Impairment、impairmentLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5Impairment",
+      "owner": "useH5Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Impairment.ts"
+    },
+    {
+      "id": "h5-14.top-up-provision",
+      "sheets": [
+        "H5-14"
+      ],
+      "order": 30,
+      "name": "本期应补提减值",
+      "formula": "MAX(应计提 − 已计提, 0)",
+      "category": "计算",
+      "source": "本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回（useH5Impairment、additionalImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5Impairment",
+      "owner": "useH5Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Impairment.ts"
+    },
+    {
+      "id": "h5-14.impairment-reconcile",
+      "sheets": [
+        "H5-14"
+      ],
+      "order": 40,
+      "name": "减值 ↔ 审定减值段勾稽",
+      "formula": "H5-14 应计提 − H5-1 减值审定",
+      "category": "logic_check",
+      "source": "H5-14 应计提合计与 H5-1 减值审定的勾稽差额（useH5Impairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH5Impairment",
+      "owner": "useH5Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH5Impairment.ts"
+    }
+  ]
+}

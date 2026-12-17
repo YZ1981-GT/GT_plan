@@ -483,7 +483,17 @@ export function useG5Adjudication(opts: {
     }
   }
 
-  /** ???? 1531 */
+  /**
+   * ???? 1531
+   *
+   * @formula 期末审定合计 − 试算平衡表数(1531)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G5-1
+   * @id g5-1.tb-check
+   * @order 30
+   * @source 审定合计与 TB 长期应收款核对
+   */
   async function fetchTrialBalance(projectId?: string): Promise<number | null> {
     const _year = _auditYearRef.value
     if (_year == null) return null

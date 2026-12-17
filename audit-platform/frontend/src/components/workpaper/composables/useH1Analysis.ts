@@ -360,6 +360,15 @@ export function useH1Analysis(
     return _safeParseJson<any[]>(raw, [])
   })
 
+  /**
+   * @formula 原值/折旧/减值合计取自 H1-2 明细；租金收入取自 H1-19 经营租出
+   * @name 从 H1-2 / H1-19 取数
+   * @category 取数
+   * @sheet H1-6
+   * @id h1-6.fa-totals
+   * @order 130
+   * @source 分析表取数（faTotals / leaseRentAuto）
+   */
   const faTotals = computed(() => {
     let costBegin = 0
     let costEnd = 0
@@ -397,6 +406,15 @@ export function useH1Analysis(
     }
   })
 
+  /**
+   * @formula Σ 各经营租出资产账面租金
+   * @name 租金收入合计
+   * @category 取数
+   * @sheet H1-19
+   * @id h1-19.lease-rent-auto
+   * @order 20
+   * @source 供 H1-6 分析表引用（leaseRentAuto）
+   */
   const leaseRentAuto = computed(() =>
     calcSubtotal(_leaseRows.value.map((r) => _num(r.bookedRent ?? r.annualRent ?? r.expectedRent))),
   )
@@ -581,6 +599,15 @@ export function useH1Analysis(
 
   // ─── 异常标记 ──────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 成新率<20% / 增减率>50% / 比率变动>阈值(pp 5 / 相对 20%)
+   * @name 异常标记
+   * @category logic_check
+   * @sheet H1-6
+   * @id h1-6.anomalies
+   * @order 120
+   * @source 分析异常追踪（anomalies）
+   */
   const anomalies = computed<AnomalyFlag[]>(() => {
     const flags: AnomalyFlag[] = []
 
@@ -639,6 +666,15 @@ export function useH1Analysis(
 
   // ─── 折旧合理性整体重算（实质性分析程序）────────────────────────────────────
 
+  /**
+   * @formula 预期折旧 = 平均原值 × 综合年折旧率；平均原值 = (期初 + 期末原值) ÷ 2
+   * @name 折旧合理性整体重算
+   * @category 计算
+   * @sheet H1-6
+   * @id h1-6.depreciation-recalc
+   * @order 100
+   * @source 实质性分析程序独立预期，差异率>10% 须说明（depreciationRecalc）
+   */
   const depreciationRecalc = computed<DepreciationRecalc>(() => {
     const t = faTotals.value
     const avgCost = (t.costBegin + t.costEnd) / 2
@@ -694,6 +730,15 @@ export function useH1Analysis(
 
   // ─── 折旧税会差异 → 递延所得税 ───────────────────────────────────────────────
 
+  /**
+   * @formula 暂时性差异 = 账面价值 − 计税基础；DTA/DTL = 差异 × 税率
+   * @name 折旧税会差异 → 递延所得税
+   * @category 计算
+   * @sheet H1-6
+   * @id h1-6.deferred-tax-recalc
+   * @order 110
+   * @source 账面<计税→可抵扣→递延所得税资产(N1)；账面>计税→应纳税→递延所得税负债(N3)（deferredTaxRecalc）
+   */
   const deferredTaxRecalc = computed<DeferredTaxRecalc>(() => {
     const t = faTotals.value
     const bookCarrying = t.costEnd - t.accDepEnd - t.impairmentEnd

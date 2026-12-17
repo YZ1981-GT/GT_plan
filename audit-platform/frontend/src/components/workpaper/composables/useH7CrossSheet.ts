@@ -47,6 +47,15 @@ export function useH7CrossSheet(allResponses: Ref<Map<string, any>>): {
   }
 
   // H7-1 审定表原值合计 vs H7-2 明细表期末合计
+  /**
+   * @formula H7-1 审定表原值合计（H7-1-cost-total）应与 H7-2 明细表期末合计（H7-2-cost-total）一致，|差额|<0.01
+   * @name 审定表原值合计↔明细表期末合计勾稽
+   * @category logic_check
+   * @sheet H7-1
+   * @id h7-1.adjudication-vs-detail
+   * @order 110
+   * @source （adjudicationVsDetail）
+   */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('H7-1-cost-total')
     const detailSubtotal = getNum('H7-2-cost-total')
@@ -55,6 +64,15 @@ export function useH7CrossSheet(allResponses: Ref<Map<string, any>>): {
   })
 
   // H7-11 折旧测算本期计提 vs H7-1 累计折旧本期贷方发生
+  /**
+   * @formula H7-11 折旧测算本期计提合计（H7-11-dep-total）应与 H7-1 审定表累计折旧本期贷方发生（H7-1-dep-credit）一致，|差额|<0.01
+   * @name 累计折旧本期计提勾稽
+   * @category logic_check
+   * @sheet H7-1
+   * @id h7-1.depreciation-vs-adjudication
+   * @order 120
+   * @source （depreciationVsAdjudication）
+   */
   const depreciationVsAdjudication: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const depCalcTotal = getNum('H7-11-dep-total')
     const adjDepCredit = getNum('H7-1-dep-credit')
@@ -63,6 +81,15 @@ export function useH7CrossSheet(allResponses: Ref<Map<string, any>>): {
   })
 
   // H7-14 互转差额校验（转出金额合计 - 转入金额合计 应为0）
+  /**
+   * @formula H7-14 转出金额合计（H7-14-transfer-out-total）应与转入金额合计（H7-14-transfer-in-total）一致，|差额|<0.01
+   * @name 互转转出↔转入合计勾稽
+   * @category logic_check
+   * @sheet H7-14
+   * @id h7-14.transfer-diff-check
+   * @order 40
+   * @source （transferDiffCheck）
+   */
   const transferDiffCheck: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const transferOut = getNum('H7-14-transfer-out-total')
     const transferIn = getNum('H7-14-transfer-in-total')

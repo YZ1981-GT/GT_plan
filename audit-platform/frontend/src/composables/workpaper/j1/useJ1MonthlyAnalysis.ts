@@ -259,13 +259,49 @@ export function useJ1MonthlyAnalysis(options: UseJ1MonthlyOptions) {
   const priorHeadcountTotal = computed(() => calcTotalRow(priorHeadcount))
 
   // 本期人均工资 = 本期计提 / 本期员工
+  /**
+   * @formula 本期计提工资合计 ÷ 本期员工数量
+   * @name 本期人均工资
+   * @category 计算
+   * @sheet J1-4
+   * @id j1-4.current-avg-wage
+   * @order 10
+   * @source 各月人均（除零返 0）（currentAvgWage）
+   */
   const currentAvgWage = computed(() => divArr(currentAccrualTotal.value, currentHeadcountTotal.value))
   // 上期人均工资 = 上期计提 / 上期员工
+  /**
+   * @formula 上期计提工资合计 ÷ 上期员工数量
+   * @name 上期人均工资
+   * @category 计算
+   * @sheet J1-4
+   * @id j1-4.prior-avg-wage
+   * @order 20
+   * @source 上期各月人均（priorAvgWage）
+   */
   const priorAvgWage = computed(() => divArr(priorAccrualTotal.value, priorHeadcountTotal.value))
   // 人均变动率
+  /**
+   * @formula (本期人均 − 上期人均) ÷ 上期人均
+   * @name 人均工资变动率
+   * @category 计算
+   * @sheet J1-4
+   * @id j1-4.avg-wage-change-rate
+   * @order 30
+   * @source 人均变动率（ → ）（avgWageChangeRate、calcChangeRate）
+   */
   const avgWageChangeRate = computed(() => changeRateArr(currentAvgWage.value, priorAvgWage.value))
 
   // 各月占比 = 当月计提合计 / 年合计
+  /**
+   * @formula 当月计提合计 ÷ 全年计提合计 × 100%
+   * @name 各月计提占比
+   * @category 计算
+   * @sheet J1-4
+   * @id j1-4.monthly-proportion
+   * @order 40
+   * @source 月度占比（monthlyProportion）
+   */
   const monthlyProportion = computed(() => {
     const yearTotal = currentAccrualTotal.value.reduce((s, v) => s + v, 0)
     if (yearTotal === 0) return Array(12).fill(0)
@@ -299,6 +335,15 @@ export function useJ1MonthlyAnalysis(options: UseJ1MonthlyOptions) {
   })
 
   // ─── 异常检测（月度偏离均值>30%） ─────────────────────────────────────
+  /**
+   * @formula |(当月计提 − 部门月均) ÷ 部门月均| > 30%
+   * @name 月度异常检测
+   * @category logic_check
+   * @sheet J1-4
+   * @id j1-4.fluctuations
+   * @order 60
+   * @source 当月计提偏离部门月均超过 30% 高亮提示（fluctuations）
+   */
   const fluctuations = computed<MonthlyFluctuation[]>(() => {
     const results: MonthlyFluctuation[] = []
     for (const dept of departments.value) {

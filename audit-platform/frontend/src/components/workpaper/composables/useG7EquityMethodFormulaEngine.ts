@@ -44,6 +44,15 @@ export function parseNum(v: unknown): number {
  * G7-13 Tab1 初始计量
  * @source CAS2 初始投资成本确定，Requirements 4.2
  */
+/**
+ * @formula 支付对价 + 直接相关费用
+ * @name 初始投资成本
+ * @category 计算
+ * @sheet G7-13
+ * @id g7-13.investment-cost
+ * @order 10
+ * @source （calcInvestmentCost）
+ */
 export function calcInvestmentCost(consideration: number, directCosts: number): number {
   return Math.round((parseNum(consideration) + parseNum(directCosts)) * 100) / 100
 }
@@ -54,6 +63,15 @@ export function calcInvestmentCost(consideration: number, directCosts: number): 
  * 享有可辨认净资产公允价值份额 = 净资产公允价值 × 持股比例
  * G7-13 Tab1 初始计量
  * @source CAS2 投资成本测试，Requirements 4.3
+ */
+/**
+ * @formula 净资产公允价值 × 持股比例
+ * @name 享有净资产份额
+ * @category 计算
+ * @sheet G7-13
+ * @id g7-13.share-of-net-assets
+ * @order 20
+ * @source （calcShareOfNetAssets）
  */
 export function calcShareOfNetAssets(netAssetFV: number, ratio: number): number {
   return Math.round((parseNum(netAssetFV) * parseNum(ratio)) * 100) / 100
@@ -67,6 +85,15 @@ export function calcShareOfNetAssets(netAssetFV: number, ratio: number): number 
  * G7-13 Tab1 差额列
  * @source CAS2 投资成本测试商誉判断，Requirements 4.4
  */
+/**
+ * @formula 初始投资成本 − 享有份额
+ * @name 商誉/营业外收入差额
+ * @category 计算
+ * @sheet G7-13
+ * @id g7-13.goodwill
+ * @order 30
+ * @source 正=商誉/负=营业外收入（calcGoodwill）
+ */
 export function calcGoodwill(initialCost: number, shareOfNetAssets: number): number {
   return Math.round((parseNum(initialCost) - parseNum(shareOfNetAssets)) * 100) / 100
 }
@@ -77,6 +104,15 @@ export function calcGoodwill(initialCost: number, shareOfNetAssets: number): num
  * 调整后净利润 = 报告净利润 - 内部交易抵销 - 公允价值折旧摊销 + 会计政策调整 + 其他调整
  * G7-14 Tab1 净利润调整（±用加法表示，负数即减）
  * @source CAS2 权益法核算前净利润调整，Requirements 5.2
+ */
+/**
+ * @formula 报告净利润 − 内部交易 − 公允价值折旧 + 政策调整 + 其他
+ * @name 调整后净利润
+ * @category 计算
+ * @sheet G7-14
+ * @id g7-14.adjusted-net-profit
+ * @order 10
+ * @source CAS2 权益法核算前调整（calcAdjustedNetProfit）
  */
 export function calcAdjustedNetProfit(
   reported: number,
@@ -102,6 +138,15 @@ export function calcAdjustedNetProfit(
  * G7-14 Tab1/Tab2
  * @source CAS2 权益法按比例确认，Requirements 5.3, 5.5, 5.6
  */
+/**
+ * @formula 值 × 持股比例
+ * @name 持股比例份额
+ * @category 计算
+ * @sheet G7-14
+ * @id g7-14.equity-share
+ * @order 20
+ * @source 投资收益/OCI/其他权益份额通用乘法（calcEquityShare）
+ */
 export function calcEquityShare(value: number, ratio: number): number {
   return Math.round((parseNum(value) * parseNum(ratio)) * 100) / 100
 }
@@ -112,6 +157,15 @@ export function calcEquityShare(value: number, ratio: number): number {
  * 期末权益法余额 = 期初 + 投资收益 + OCI份额 + 其他权益份额 - 利润分配(股利)
  * G7-14 Tab2 期末权益法余额
  * @source CAS2 权益法账面递推公式，Requirements 5.7
+ */
+/**
+ * @formula 期初 + 投资收益 + OCI + 其他权益 − 股利
+ * @name 期末权益法余额
+ * @category 计算
+ * @sheet G7-14
+ * @id g7-14.equity-method-balance
+ * @order 30
+ * @source （calcEquityMethodBalance）
  */
 export function calcEquityMethodBalance(
   opening: number,
@@ -149,6 +203,15 @@ export function calcIncomeDifference(
  * 长投账面余额 = 投资成本期末 + 损益调整期末 + OCI期末 + 其他权益变动期末
  * @source G7-14 原底稿 R = O+L+I+F
  */
+/**
+ * @formula 投资成本期末 + 损益调整期末 + OCI期末 + 其他权益变动期末
+ * @name 长投账面余额
+ * @category 计算
+ * @sheet G7-14
+ * @id g7-14.ltei-book-balance
+ * @order 40
+ * @source R=O+L+I+F（calcLteiBookBalance）
+ */
 export function calcLteiBookBalance(
   costClosing: number,
   pnlAdjClosing: number,
@@ -168,6 +231,15 @@ export function calcLteiBookBalance(
 /**
  * 与应享净资产差额 = 长投账面余额 − 经审计净资产×持股比例
  * @source G7-14 原底稿 S = R − Q
+ */
+/**
+ * @formula 长投账面余额 − 经审计净资产 × 持股比例
+ * @name 与应享净资产差额
+ * @category logic_check
+ * @sheet G7-14
+ * @id g7-14.net-asset-share-variance
+ * @order 50
+ * @source S=R−Q（calcNetAssetShareVariance）
  */
 export function calcNetAssetShareVariance(
   bookBalance: number,
@@ -224,6 +296,15 @@ export function calcOpeningReconVariance(
  * 期末勾稽差异S = 长投账面余额 − G7-2审定期末总额
  * @source G7-14 原底稿 S = Q − R
  */
+/**
+ * @formula 长投账面余额 − G7-2 审定期末总额
+ * @name 期末勾稽差异 ↔ G7-2
+ * @category logic_check
+ * @sheet G7-14
+ * @id g7-14.closing-recon-variance
+ * @order 60
+ * @source （calcClosingReconVariance）
+ */
 export function calcClosingReconVariance(
   lteiBookBalance: number,
   g72ClosingTotal: number,
@@ -240,6 +321,15 @@ export function calcClosingReconVariance(
  * G7-15 内部交易抵销
  * @source CAS2 内部交易未实现利润计算，Requirements 6.2
  */
+/**
+ * @formula 交易金额 × 毛利率
+ * @name 未实现利润
+ * @category 计算
+ * @sheet G7-15
+ * @id g7-15.unrealized-profit
+ * @order 10
+ * @source （calcUnrealizedProfit）
+ */
 export function calcUnrealizedProfit(transactionAmount: number, grossMargin: number): number {
   return Math.round((parseNum(transactionAmount) * parseNum(grossMargin)) * 100) / 100
 }
@@ -252,6 +342,15 @@ export function calcUnrealizedProfit(transactionAmount: number, grossMargin: num
  * - 逆流交易(被投资方→投资方)：应抵销 = 未实现利润 × 持股比例
  * G7-15 内部交易抵销
  * @source CAS2 内部交易顺流/逆流差异化处理，Requirements 6.3
+ */
+/**
+ * @formula 顺流:未实现利润全额 / 逆流:未实现利润 × 持股比例
+ * @name 应抵销金额
+ * @category 计算
+ * @sheet G7-15
+ * @id g7-15.elimination-amount
+ * @order 20
+ * @source （calcEliminationAmount）
  */
 export function calcEliminationAmount(
   direction: 'downstream' | 'upstream',
@@ -272,6 +371,15 @@ export function calcEliminationAmount(
  * G7-17 减值测试
  * @source CAS8 资产减值准则，Requirements 6.6
  */
+/**
+ * @formula MAX(公允价值减处置费用后净额, 使用价值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet G7-17
+ * @id g7-17.recoverable-amount
+ * @order 10
+ * @source CAS8 资产减值（calcRecoverableAmount）
+ */
 export function calcRecoverableAmount(
   fairValueLessDisposal: number,
   valueInUse: number,
@@ -286,6 +394,15 @@ export function calcRecoverableAmount(
  * 减值永远非负（可收回>账面时不存在减值转回到超过原账面）
  * G7-17 减值测试
  * @source CAS8 资产减值准则，Requirements 6.6
+ */
+/**
+ * @formula MAX(0, 账面价值 − 可收回金额)
+ * @name 减值金额
+ * @category 计算
+ * @sheet G7-17
+ * @id g7-17.impairment-amount
+ * @order 20
+ * @source 减值非负（calcImpairmentAmount）
  */
 export function calcImpairmentAmount(bookValue: number, recoverableAmount: number): number {
   const diff = parseNum(bookValue) - parseNum(recoverableAmount)

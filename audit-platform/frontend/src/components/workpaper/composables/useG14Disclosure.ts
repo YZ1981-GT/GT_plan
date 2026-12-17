@@ -82,6 +82,15 @@ function sumPriorStore(store: Record<string, any>, keys: readonly string[]): num
   return keys.reduce((s, k) => s + priorAuditedFromStoreEntry(store[k]), 0)
 }
 
+/**
+ * @formula 取自 G14-1 审定表（信用减值损失各来源审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id g14-note.soe-disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG14Disclosure(options: {
   variant: 'listed' | 'soe'
   allResponses: Ref<Map<string, ChecklistResponse>>

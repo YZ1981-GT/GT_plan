@@ -238,7 +238,17 @@ function emptyRow(partial?: Partial<I2DetailRow>): I2DetailRow {
   return row
 }
 
-/** 导出纯函数供单测 */
+/**
+ * 导出纯函数供单测
+ *
+ * @formula 材料投入 + 人工投入 + 折旧投入 + 其他投入
+ * @name 投入合计
+ * @category 计算
+ * @sheet I2-2
+ * @id i2-2.recalc-i2-detail-row
+ * @order 10
+ * @source 材料、人工、折旧、摊销、其他五项投入逐行小计（recalcI2DetailRow）
+ */
 export function recalcI2DetailRow(row: I2DetailRow): void {
   // 兼容：若只改了旧字段，回填 Excel 未审列
   if (!row.unadjOpening && row.capBeginAmount) row.unadjOpening = row.capBeginAmount

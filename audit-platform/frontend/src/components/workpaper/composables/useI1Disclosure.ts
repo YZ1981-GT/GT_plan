@@ -85,6 +85,27 @@ const SOE_CAT_SEQ_KEY = 'I1-soe-cat-seq'
 
 // ─── Listed ──────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 取自 I1-2 明细按分类聚合的原值/摊销/减值变动
+ * @name 附注变动表金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note-listed.pull-from-sources
+ * @order 10
+ * @source 上市附注按分类取数（pullFromSources）
+ * @owner useI1Disclosure
+ * @symbol pullFromSources
+ *
+ * @formula 附注变动表期末 − I1-1 审定数
+ * @name 附注 ↔ I1-1 审定交叉校验
+ * @category logic_check
+ * @sheet 附注上市
+ * @id note-listed.cross-check
+ * @order 30
+ * @source 附注与审定表勾稽（buildI1ListedCrossCheck）
+ * @owner useI1Disclosure
+ * @symbol crossCheck
+ */
 export function useI1ListedDisclosure(params: {
   allResponses: Ref<Map<string, any>>
   onSave?: (itemId: string, value: any) => void
@@ -484,6 +505,27 @@ function dataResourceCostInc(m: I1DataResourceMove): number {
 
 // ─── SOE ─────────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 取自 I1-2 明细/I1-1 审定聚合（原值/摊销/减值/净值）
+ * @name 附注五层变动表金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id note-soe.pull-from-sources
+ * @order 10
+ * @source 国企附注取数（recomputeI1SoeDerivedLayers）
+ * @owner useI1Disclosure
+ * @symbol pullFromSources
+ *
+ * @formula 附注期末 − I1-1 审定数
+ * @name 附注 ↔ I1-1 审定交叉校验
+ * @category logic_check
+ * @sheet 附注国企
+ * @id note-soe.cross-check
+ * @order 20
+ * @source 附注与审定表勾稽（buildI1SoeCrossCheck）
+ * @owner useI1Disclosure
+ * @symbol crossCheck
+ */
 export function useI1SoeDisclosure(params: {
   allResponses: Ref<Map<string, any>>
   onSave?: (itemId: string, value: any) => void

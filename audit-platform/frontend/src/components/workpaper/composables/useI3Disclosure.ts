@@ -273,6 +273,15 @@ export function useI3Disclosure(
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 附注原值/减值/净额期末 − I3-1 审定数
+   * @name 附注 ↔ I3-1 审定交叉校验
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.book-value-total
+   * @order 30
+   * @source 附注与审定表勾稽（bookValueTotal/impairmentTotal/netValueTotal）
+   */
   const bookValueTotal = computed(() => {
     const rows = bookValueRows.value
     let beginBalance = 0
@@ -463,6 +472,30 @@ export function useI3Disclosure(
 
   /**
    * 从 I3-2 明细表按被投资单位拉取原值/减值滚动，并回填 CGU 分摊。
+   *
+   * @formula 取自 I3-2 明细/I3-1 审定按被投资单位滚动
+   * @name 附注商誉账面价值/减值
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.pull-from-detail-rows
+   * @order 10
+   * @source 上市附注取数（pullFromDetailRows / disclosureAutoFill）
+   *
+   * @formula 按资产组聚合期末净额/原值
+   * @name CGU 分摊披露
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.pull-from-detail-rows-2
+   * @order 20
+   * @source 附注资产组分摊取数（pullFromDetailRows）
+   *
+   * @formula 取自 I3-2 明细/I3-1 审定滚动
+   * @name 附注商誉账面价值/减值
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.pull-from-detail-rows-3
+   * @order 10
+   * @source 国企附注取数（pullFromDetailRows / disclosureAutoFill）
    */
   function pullFromDetailRows(opts?: { overwrite?: boolean }): { count: number; message: string } {
     const overwrite = opts?.overwrite !== false

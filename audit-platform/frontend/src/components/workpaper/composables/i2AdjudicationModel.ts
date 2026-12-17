@@ -119,6 +119,16 @@ export function emptyI2AdjudicationRow(partial?: Partial<I2AdjudicationRow>): I2
   return row
 }
 
+/**
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet I2-1
+ * @id i2-1.recalc-i2-adjudication-row
+ * @order 10
+ * @source 期初/期末各行审定金额（recalcI2AdjudicationRow）
+ * @owner useI2Adjudication
+ */
 export function recalcI2AdjudicationRow(row: I2AdjudicationRow): void {
   row.beginAudited = calcBeginAudited(row.beginUnadj, row.beginAdj)
   row.endAudited = calcEndAudited(row.endUnadj, row.endAdj)
@@ -170,6 +180,16 @@ export function normalizeI2AdjudicationRow(raw: any): I2AdjudicationRow {
   })
 }
 
+/**
+ * @formula Σ 各项目行
+ * @name 合计
+ * @category 计算
+ * @sheet I2-1
+ * @id i2-1.summarize-i2-adjudication
+ * @order 30
+ * @source 审定表合计（summarizeI2Adjudication）
+ * @owner useI2Adjudication
+ */
 export function summarizeI2Adjudication(rows: I2AdjudicationRow[]): I2AdjudicationSummary {
   const data = rows.filter((r) => r.projectName !== '合计' && r.projectName !== 'TB数据' && r.projectName !== '差异')
   const beginUnadj = _round2(data.reduce((s, r) => s + r.beginUnadj, 0))
@@ -194,7 +214,18 @@ export function summarizeI2Adjudication(rows: I2AdjudicationRow[]): I2Adjudicati
   }
 }
 
-/** 从 I2-2 明细带入 */
+/**
+ * 从 I2-2 明细带入
+ *
+ * @formula 按项目名聚合期初未审/期末未审/增加/减少
+ * @name 从 I2-2 明细带入
+ * @category 取数
+ * @sheet I2-1
+ * @id i2-1.seed-adjudication-from-i22
+ * @order 40
+ * @source 审定表明细带入（seedAdjudicationFromI22）
+ * @owner useI2Adjudication
+ */
 export function seedAdjudicationFromI22(detailRows: any[]): I2AdjudicationRow[] {
   return detailRows
     .filter((r) => {
@@ -235,6 +266,15 @@ function _lineProjectName(line: any): string {
  * 从 I2-3 调整净额写入期末调整：
  * 1) 优先按分录行「项目名」精确匹配到审定表行（精确，不标近似）
  * 2) 剩余净额：单行项目直接计入；多行按期末未审占比分摊并标 ajeApprox=true
+ *
+ * @formula 按项目名精确匹配，剩余按期末未审占比分摊
+ * @name 从 I2-3 同步 AJE/RJE
+ * @category 取数
+ * @sheet I2-1
+ * @id i2-1.apply-aje-from-i23
+ * @order 50
+ * @source 调整分录同步至审定表（applyAjeFromI23）
+ * @owner useI2Adjudication
  */
 export function applyAjeFromI23(
   rows: I2AdjudicationRow[],

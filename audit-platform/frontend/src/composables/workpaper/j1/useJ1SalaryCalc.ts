@@ -30,6 +30,14 @@
  * @param avgSalary 月均薪酬（元）
  * @param months 计提月数（1~12）
  * @returns 估算工资总额
+ *
+ * @formula 人数 × 月均薪酬 × 月数
+ * @name 工资应提
+ * @category 计算
+ * @sheet J1-6
+ * @id j1-6.salary-estimate
+ * @order 10
+ * @source 工资测算（calcSalaryEstimate）
  */
 export function calcSalaryEstimate(headcount: number, avgSalary: number, months: number): number {
   return headcount * avgSalary * months
@@ -49,6 +57,14 @@ export function calcSalaryEstimate(headcount: number, avgSalary: number, months:
  * @param rate 缴纳比例（小数形式，如0.16表示16%养老险单位部分）
  * @param months 缴纳月数（1~12）
  * @returns 估算社保金额
+ *
+ * @formula 缴费基数 × 缴纳比例 × 月数
+ * @name 社保应提
+ * @category 计算
+ * @sheet J1-6
+ * @id j1-6.insurance-estimate
+ * @order 20
+ * @source 社保测算（calcInsuranceEstimate）
  */
 export function calcInsuranceEstimate(base: number, rate: number, months: number): number {
   return base * rate * months
@@ -67,6 +83,14 @@ export function calcInsuranceEstimate(base: number, rate: number, months: number
  * @param rate 缴纳比例（小数形式，如0.12表示12%）
  * @param months 缴纳月数
  * @returns 估算住房公积金
+ *
+ * @formula 缴费基数 × 缴纳比例 × 月数
+ * @name 住房公积金应提
+ * @category 计算
+ * @sheet J1-6
+ * @id j1-6.housing-fund-estimate
+ * @order 30
+ * @source 公积金测算（calcHousingFundEstimate）
  */
 export function calcHousingFundEstimate(base: number, rate: number, months: number): number {
   return base * rate * months
@@ -83,6 +107,14 @@ export function calcHousingFundEstimate(base: number, rate: number, months: numb
  * @param actual 实际计提金额
  * @param estimated 应计提金额（测算数）
  * @returns 差异率百分比（如 3.5 表示 3.5%），估算为0时返回null
+ *
+ * @formula (实际计提 − 应计提) ÷ 应计提 × 100%
+ * @name 计提差异率
+ * @category 计算
+ * @sheet J1-6
+ * @id j1-6.accrual-diff-rate
+ * @order 40
+ * @source 计提差异率（应提为 0 时返回空值）
  */
 export function calcAccrualDiffRate(actual: number, estimated: number): number | null {
   if (estimated === 0) return null
@@ -99,6 +131,14 @@ export function calcAccrualDiffRate(actual: number, estimated: number): number |
  * @param totalSalary 薪酬总额
  * @param headcount 期末在职人数
  * @returns 人均薪酬，人数=0时返回null
+ *
+ * @formula 本期薪酬总额 ÷ 本期人数
+ * @name 本期人均
+ * @category 计算
+ * @sheet J1-5
+ * @id j1-5.per-capita
+ * @order 10
+ * @source 公司薪酬总览人均（recalcDeptRow / calcPerCapitaSalary）
  */
 export function calcPerCapitaSalary(totalSalary: number, headcount: number): number | null {
   if (headcount === 0) return null
@@ -116,6 +156,14 @@ export function calcPerCapitaSalary(totalSalary: number, headcount: number): num
  * @param totalSalary 薪酬总额
  * @param revenue 营业收入
  * @returns 薪酬占比百分比，收入=0时返回null
+ *
+ * @formula 本期薪酬总额 ÷ 营业收入 × 100%
+ * @name 薪酬占收入比
+ * @category 计算
+ * @sheet J1-5
+ * @id j1-5.revenue-ratio
+ * @order 20
+ * @source 薪酬强度指标（revenueRatio / calcSalaryRevenueRatio）
  */
 export function calcSalaryRevenueRatio(totalSalary: number, revenue: number): number | null {
   if (revenue === 0) return null
@@ -132,6 +180,14 @@ export function calcSalaryRevenueRatio(totalSalary: number, revenue: number): nu
  * @param company 公司数据（如人均薪酬/薪酬占比）
  * @param industryAvg 行业平均值
  * @returns 差异率百分比，行业均值=0时返回null
+ *
+ * @formula (公司人均 − 行业均值) ÷ 行业均值 × 100%
+ * @name 与行业差异率
+ * @category 计算
+ * @sheet J1-5
+ * @id j1-5.industry-diff
+ * @order 40
+ * @source 行业差异率（industryDiff / calcIndustryDiffRate）
  */
 export function calcIndustryDiffRate(company: number, industryAvg: number): number | null {
   if (industryAvg === 0) return null

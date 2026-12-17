@@ -229,6 +229,15 @@ export function useI1AdditionCheck(
     readonly: () => toValue(options?.isReadonly) === true,
   })
 
+  /**
+   * @formula 取自 I1-1 审定表原值本期增加合计
+   * @name 本期发生额取数
+   * @category 取数
+   * @sheet I1-5
+   * @id i1-5.linked-period-total
+   * @order 30
+   * @source 总体发生额自 I1 审定表原值本期增加合计带入（linkedPeriodTotal）
+   */
   const linkedPeriodTotal: ComputedRef<{ amount: number; source: string }> = computed(() => {
     for (const key of ['I1-adjudication-cost-addition-total', 'I1-adj-cost-increase-total']) {
       const item = allResponses.value.get(key)
@@ -255,10 +264,28 @@ export function useI1AdditionCheck(
     return { amount: 0, source: '' }
   })
 
+  /**
+   * @formula 检查合计(样本) ÷ 本期发生额(总体) × 100
+   * @name 检查比例
+   * @category 计算
+   * @sheet I1-5
+   * @id i1-5.summary
+   * @order 10
+   * @source 增加检查覆盖率（summary）
+   */
   const summary: ComputedRef<I1AdditionSummary> = computed(() =>
     summarizeI1Addition(rows.value, periodTotal.value, traceRows.value),
   )
 
+  /**
+   * @formula 检查比例 < 告警阈值(默认 20%) ∧ 本期发生额>0
+   * @name 检查比例告警
+   * @category logic_check
+   * @sheet I1-5
+   * @id i1-5.coverage-low
+   * @order 20
+   * @source 覆盖率过低提示扩大样本（coverageLow）
+   */
   const coverageLow: ComputedRef<boolean> = computed(() =>
     summary.value.coverageRate != null
       && summary.value.coverageRate < coverageThreshold.value

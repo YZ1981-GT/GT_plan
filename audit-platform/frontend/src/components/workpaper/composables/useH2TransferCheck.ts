@@ -218,6 +218,14 @@ export function resolveDepPolicy(assetCategory?: string): { usefulLifeYears: num
 /**
  * 少计折旧测算：自达到预定可使用状态次月起，至 asOf 应提而未提的直线法折旧。
  * salvageRatePct 为百分比（5 = 5%）。
+ *
+ * @formula 延迟转固期间应计未计折旧
+ * @name 少计折旧
+ * @category 计算
+ * @sheet H2-5
+ * @id h2-5.missed-depreciation
+ * @order 40
+ * @source 少计折旧测算（calcMissedDepreciation）
  */
 export function calcMissedDepreciation(opts: {
   cost: number
@@ -452,6 +460,15 @@ export function useH2TransferCheck(options: {
     return (item?.remark ?? item?.conclusion ?? '') as string
   }
 
+  /**
+   * @formula 转固资产原值 − 减值准备
+   * @name 净值
+   * @category 计算
+   * @sheet H2-5
+   * @id h2-5.net-value
+   * @order 10
+   * @source 转固资产净值 = 原值 − 减值准备，测算行重算时逐行派生（_recalcCipRow）
+   */
   function _recalcCipRow(row: H2CipPendingRow): void {
     row.cipNet = row.cipOriginal - row.impairment
     row.budgetRatio = calcCompletionRate(row.cipOriginal, row.budget)
@@ -768,7 +785,17 @@ export function useH2TransferCheck(options: {
     return { diff, isMatch: Math.abs(diff) < 0.01, h22Total: h2_2_transferTotal }
   })
 
-  /** 与 H1 入账合计勾稽（H1-7「在建工程转入」入账原值合计，须先执行「勾稽 H1 入账」拉取） */
+  /**
+   * 与 H1 入账合计勾稽（H1-7「在建工程转入」入账原值合计，须先执行「勾稽 H1 入账」拉取）
+   *
+   * @formula H2 转固金额 − H1 固定资产本期在建工程转入入账
+   * @name 转固 ↔ H1 入账勾稽
+   * @category logic_check
+   * @sheet H2-5
+   * @id h2-5.h1-transfer-reconcile
+   * @order 50
+   * @source 转固入账勾稽（h1TransferReconcile / crossValidationH1）
+   */
   const h1TransferReconcile: ComputedRef<H2H1TransferReconcile> = computed(() =>
     buildH2H1TransferReconcile(transferTotal.value, h1RecordedTotal.value),
   )

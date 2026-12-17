@@ -319,6 +319,22 @@ export function createEmptyDetailRow(name = '', category = ''): DetailRow {
  * 折旧：V=Q+R+S−T−U；AB=Q+W；AC=R+X+S+Y；AD=T+Z+U+AA；AE=AB+AC−AD
  * 减值：同折旧结构
  * 净值：AU=D−Q−AF；AV=M−AB−AQ；AW=I−V−AK；AX=P−AE−AT
+ *
+ * @formula 审定期初 + 审定增加 − 审定减少（审定=未审+账项调整）
+ * @name 原值期末审定
+ * @category 计算
+ * @sheet H1-2
+ * @id h1-2.recalc-detail-row
+ * @order 20
+ * @source 原值期末审定（recalcDetailRow、costEndAud）
+ *
+ * @formula 期初 + (计提+其他增) − (处置+其他减)
+ * @name 减值准备期末
+ * @category 计算
+ * @sheet H1-2
+ * @id h1-2.impairment-end-balance
+ * @order 40
+ * @source 备抵类期末余额，结构同折旧；减值一经确认不得转回仅页面提示不强制拦截（recalcDetailRow）
  */
 export function recalcDetailRow(row: DetailRow): void {
   // 原值
@@ -566,6 +582,15 @@ export function useH1Detail(
     netValue: calcSubtotal(rows.value.map((r) => r.netValue)),
   }))
 
+  /**
+   * @formula H1-2 原值/折旧期末审定合计 − H1-1 审定合计
+   * @name H1-2 ↔ H1-1 交叉验证
+   * @category logic_check
+   * @sheet H1-2
+   * @id h1-2.cross-validation
+   * @order 80
+   * @source 明细↔审定勾稽（容差 0.01）（crossValidation）
+   */
   const crossValidation = computed(() => {
     const costFromH1 = options?.crossSheetCostAudited?.value
       ?? _sumH1Audited(allResponses.value, 'H1-1-cost-rows')
@@ -587,7 +612,17 @@ export function useH1Detail(
     }
   })
 
-  /** 按类别汇总（对齐源模板「其中：」分类行） */
+  /**
+   * 按类别汇总（对齐源模板「其中：」分类行）
+   *
+   * @formula 按资产类别 Σ(期末审定原值/折旧/减值/净值)
+   * @name 按类别汇总
+   * @category 计算
+   * @sheet H1-2
+   * @id h1-2.category-subtotals
+   * @order 70
+   * @source 「其中：」分类行（categorySubtotals）
+   */
   const categorySubtotals = computed(() => {
     const map = new Map<string, { category: string; costEndAud: number; depEndAud: number; impairEndAud: number; netEndAud: number; count: number }>()
     for (const r of rows.value) {

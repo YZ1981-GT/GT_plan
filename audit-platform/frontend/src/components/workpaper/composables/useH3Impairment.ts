@@ -209,6 +209,23 @@ const CAS8_SIGN_DEFINITIONS: { id: string; indicator: string }[] = [
   { id: 'underperform', indicator: '企业内部报告的证据表明资产的经济绩效已经低于或者将低于预期（如租金收益率持续下降）' },
 ]
 
+/**
+ * @formula MAX(公允价值减处置费用净额, 预计未来现金流量现值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet H3-10
+ * @id h3-10.recoverable-amount
+ * @order 10
+ * @source 可收回金额 = 公允价值减处置费用净额与现金流量现值取高（_recalcCalcRow）
+ *
+ * @formula MAX(账面价值 − 可收回金额, 0)
+ * @name 应计提减值
+ * @category 计算
+ * @sheet H3-10
+ * @id h3-10.required-provision
+ * @order 20
+ * @source 应计提减值 = 账面价值 − 可收回金额，不小于零；减值一经确认不得转回（_recalcCalcRow）
+ */
 function _recalcCalcRow(row: ImpairmentCalcRow): void {
   row.recoverableAmount = Math.max(Number(row.fairValueLessDisposal) || 0, Number(row.dcfValue) || 0)
   row.impairmentAmount = Math.max((Number(row.bookValue) || 0) - row.recoverableAmount, 0)
@@ -402,6 +419,15 @@ function _matchName(a: string, b: string): boolean {
   return x.length > 0 && x === y
 }
 
+/**
+ * @formula Σ(现金流/(1+r)^t) + 终值现值；税后 WACC 折现
+ * @name DCF 现值 / 终值 / WACC
+ * @category 计算
+ * @sheet H3-11
+ * @id h3-11.dcf-present-value
+ * @order 10
+ * @source 预计未来现金流量按税后资本成本折现，终值按增长模型折现后加总（useH3Impairment、DcfResult）
+ */
 export function useH3Impairment(params: {
   allResponses: Ref<Map<string, ChecklistItem>>
   wpId: Ref<string>
@@ -553,6 +579,15 @@ export function useH3Impairment(params: {
     return { fvNet, dcf, recoverable: Math.max(fvNet, dcf) }
   }
 
+  /**
+   * @formula H3-10 ④DCF/⑤可收回 − H3-11 资产组测算值
+   * @name H3-10 ↔ H3-11 DCF 回写校验
+   * @category logic_check
+   * @sheet H3-10
+   * @id h3-10.dcf-sync-checks
+   * @order 30
+   * @source 减值测算与可收回金额同步（dcfSyncChecks）
+   */
   const dcfSyncChecks = computed<DcfSyncCheck[]>(() => {
     const groupByName = new Map(groups.value.map((g) => [(g.name || g.fvDisposal.assetName || '').trim(), g]))
     return calcRows.value.map((row) => {
@@ -703,6 +738,15 @@ export function useH3Impairment(params: {
 
   // ─── H3-10 ops ───────────────────────────────────────────────────────────────
 
+  /**
+   * @formula H3-10 本期补提 − K11 投资性房地产减值损失
+   * @name 补提 ↔ K11 资产减值损失勾稽
+   * @category logic_check
+   * @sheet H3-10
+   * @id h3-10.k11-reconcile
+   * @order 40
+   * @source 跨底稿减值勾稽（k11Reconcile）
+   */
   const k11Reconcile = ref<K11ReconcileResult>({
     h10Supplement: 0,
     k11Amount: null,

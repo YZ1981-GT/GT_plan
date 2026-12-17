@@ -265,7 +265,18 @@ export function summarizeI2Outsource(
   }
 }
 
-/** 从 I2-7 项目构成明细提取委外相关本期发生额 */
+/**
+ * 从 I2-7 项目构成明细提取委外相关本期发生额
+ *
+ * @formula 取 I2-7 委外金额合计作检查总体
+ * @name 从 I2-7 带入委外总体
+ * @category 取数
+ * @sheet I2-11
+ * @id i2-11.extract-i27-outsource-total
+ * @order 20
+ * @source 委外检查总体带入（extractI27OutsourceTotal）
+ * @owner useI2OutsourceCheck
+ */
 export function extractI27OutsourceTotal(raw: unknown): number {
   return sumI27Outsource(raw)
 }

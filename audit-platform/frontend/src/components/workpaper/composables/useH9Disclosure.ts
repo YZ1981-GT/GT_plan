@@ -41,10 +41,28 @@ function _parseH92Rows(map: Map<string, any>): any[] {
   return Array.isArray(data) ? data : []
 }
 
+/**
+ * @formula H9-2 本期重分类合计（无则取 H9-1 RJE合计）
+ * @name 一年内到期金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.sum-reclass
+ * @order 20
+ * @source .rje（_sumReclass、_blockTotals）
+ */
 function _sumReclass(h92: any[]): number {
   return amt(h92.reduce((s, r) => s + num(r?.reclassification), 0))
 }
 
+/**
+ * @formula Σ H9-2 各合同审定利息(审定利息优先，否则 本期利息+利息AJE)
+ * @name 本期利息费用
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.sum-interest
+ * @order 30
+ * @source （_sumInterest）
+ */
 function _sumInterest(h92: any[]): number {
   return amt(h92.reduce((s, r) => {
     const audited = r?.auditedInterest
@@ -144,7 +162,25 @@ export function useH9ListedDisclosure(params: {
     onSave(H9_LISTED_KEYS.auditConclusion, state.value.auditConclusion)
   }
 
-  /** 从 H9-1 / H9-2 带入 */
+  /**
+   * 从 H9-1 / H9-2 带入
+   *
+   * @formula 从 H9-1 审定表(按类目)、H9-2 明细带入分类金额、一年内到期、本期利息
+   * @name 从审定表/明细带入
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.pull-from-sources
+   * @order 10
+   * @source （pullFromSources）
+   *
+   * @formula 从 H9-1 带入租赁负债原值、未确认融资费用(期末/期初)，从 H9-2 带入一年内到期重分类
+   * @name 从审定表/明细带入
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.pull-from-sources-2
+   * @order 10
+   * @source （pullFromSources、_blockTotals）
+   */
   function pullFromSources(): { message: string } {
     const h91 = _parseH91Rows(allResponses.value)
     const h92 = _parseH92Rows(allResponses.value)

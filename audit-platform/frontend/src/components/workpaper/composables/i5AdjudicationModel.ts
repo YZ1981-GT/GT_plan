@@ -160,6 +160,16 @@ export function formatI5VarianceRate(rate: number | null): string {
   return `${rate.toFixed(2)}%`
 }
 
+/**
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet I5-1
+ * @id i5-1.recalc-i5-adjudication-row
+ * @order 10
+ * @source 各项目审定金额（recalcI5AdjudicationRow）
+ * @owner useI5Adjudication
+ */
 export function recalcI5AdjudicationRow(row: I5AdjudicationRowModel): I5AdjudicationRowModel {
   const beginBalance = _num(row.beginBalance)
   const increase = _num(row.increase)
@@ -422,6 +432,16 @@ function _detailRoll(raw: any): {
   }
 }
 
+/**
+ * @formula 按项目名带入期初/增加/减少/期末（保留 AJE/RJE）
+ * @name 从 I5-2 带入
+ * @category 取数
+ * @sheet I5-1
+ * @id i5-1.seed-i5-adjudication-from-detail
+ * @order 40
+ * @source 审定表明细带入（seedI5AdjudicationFromDetail）
+ * @owner useI5Adjudication
+ */
 export function seedI5AdjudicationFromDetail(
   detailRows: any[],
   prevRows: I5AdjudicationRowModel[] = [],
@@ -500,6 +520,25 @@ export function allocateI5Adjustments(
   })
 }
 
+/**
+ * @formula 按项目名精确匹配，剩余按占比分摊
+ * @name 从 I5-3 同步 AJE/RJE
+ * @category 取数
+ * @sheet I5-1
+ * @id i5-1.apply-aje-from-i53
+ * @order 50
+ * @source 调整分录同步（applyAjeFromI53）
+ * @owner useI5Adjudication
+ *
+ * @formula 账项调整→AJE / 报表调整→RJE，按项目名匹配
+ * @name 按项目汇总 AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet I5-3
+ * @id i5-3.apply-aje-from-i53
+ * @order 20
+ * @source 回写 I5-1 审定表（applyAjeFromI53）
+ * @owner useI5Adjudication
+ */
 export function applyAjeFromI53(
   rows: I5AdjudicationRowModel[],
   adjRows: any[],
@@ -593,6 +632,16 @@ export function applyAjeFromI53(
   }
 }
 
+/**
+ * @formula 审定期末合计 − I5-2 明细净值期末合计
+ * @name 审定表 ↔ I5-2 明细交叉验证
+ * @category logic_check
+ * @sheet I5-1
+ * @id i5-1.build-i5-adjudication-cross-check
+ * @order 90
+ * @source 审定表↔明细勾稽（buildI5AdjudicationCrossCheck）
+ * @owner useI5Adjudication
+ */
 export function buildI5AdjudicationCrossCheck(
   rows: I5AdjudicationRowModel[],
   detail: { beginBalance?: number; increase?: number; decrease?: number; endBalance?: number },
@@ -710,6 +759,15 @@ export interface I5ThreeLayerLeadRow extends I5LeadMatrixRow {
 
 /**
  * 对齐 Excel I5-1 三层：原值 → 减值 → 净值（从 I5-2 明细只读展开）
+ *
+ * @formula 净值 = 原值审定 − 减值审定
+ * @name 三层矩阵净值（原值/减值/净值）
+ * @category 计算
+ * @sheet I5-1
+ * @id i5-1.build-i5-three-layer-lead-from-detail
+ * @order 60
+ * @source 有 I5-2 嵌套原值/减值时展示三层矩阵（buildI5ThreeLayerLeadFromDetail）
+ * @owner useI5Adjudication
  */
 export function buildI5ThreeLayerLeadFromDetail(detailRows: any[]): I5ThreeLayerLeadRow[] {
   const items = (detailRows || []).filter((r) => {

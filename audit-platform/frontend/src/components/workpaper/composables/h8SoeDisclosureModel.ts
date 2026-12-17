@@ -87,7 +87,17 @@ export function layerTotal(block: H8SoeLayerBlock): H8SoeMoveAmounts {
   return { begin, increase, decrease, end }
 }
 
-/** 净值层 = 原值 − 折旧；账面价值 = 净值 − 减值（同步各类别） */
+/**
+ * 净值层 = 原值 − 折旧；账面价值 = 净值 − 减值（同步各类别）
+ *
+ * @formula 各层期末 = 期初 + 增加 − 减少（减值层由 H8-10 权威覆盖）
+ * @name 期末余额(备抵分层)
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.recompute-derived-layers
+ * @order 20
+ * @source 分层期末（recomputeDerivedLayers）
+ */
 export function recomputeDerivedLayers(layers: H8SoeLayerBlock[]): H8SoeLayerBlock[] {
   const byLayer = new Map(layers.map((l) => [l.layer, l]))
   const cost = byLayer.get('cost')

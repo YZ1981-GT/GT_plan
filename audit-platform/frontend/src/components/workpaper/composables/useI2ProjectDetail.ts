@@ -115,7 +115,17 @@ export function useI2ProjectDetail(
     summarizeI2ProjectDetail(rows.value),
   )
 
-  /** 与 I2-2 交叉：优先用本期增加资本化合计 vs I2-2 totalInvestment */
+  /**
+   * 与 I2-2 交叉：优先用本期增加资本化合计 vs I2-2 totalInvestment
+   *
+   * @formula I2-7 本期资本化增加合计 − I2-2 totalInvestment
+   * @name 与 I2-2 交叉验证
+   * @category logic_check
+   * @sheet I2-7
+   * @id i2-7.cross-validate-i22-diff
+   * @order 20
+   * @source 项目明细↔资本化明细勾稽（crossValidateI22Diff）
+   */
   const crossValidateI22Diff = computed(() => {
     const detailRows = _safeParseArray(allResponses.value.get(I22_ROWS))
     if (!detailRows.length) return null

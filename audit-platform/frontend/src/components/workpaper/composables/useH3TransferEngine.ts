@@ -8,7 +8,25 @@
 
 // ---------- 净值计算（Excel ①②③④ / ⑤⑥⑦⑧） ----------
 
-/** 净值 = 原值 − 累计折旧/摊销 − 减值准备 */
+/**
+ * 净值 = 原值 − 累计折旧/摊销 − 减值准备
+ *
+ * @formula 投资性房地产原值 − 累计折旧 − 减值准备
+ * @name 净值（成本模式）
+ * @category 计算
+ * @sheet H3-1
+ * @id h3-1.net-value
+ * @order 20
+ * @source 成本模式三区块净值（calcNetValue）
+ *
+ * @formula 原值 − 累计折旧 − 减值准备
+ * @name 净值
+ * @category 计算
+ * @sheet H3-2
+ * @id h3-2.net-value
+ * @order 30
+ * @source 成本明细净值（calcNetValue）
+ */
 export function calcNetValue(
   original: number,
   accumulatedDepreciation: number,
@@ -32,6 +50,14 @@ export function applyConversionRatio(baseAmount: number, ratioPercent: number): 
 
 /**
  * 自用→投资(成本模式): 以账面净值 × 转换比例转入，不产生损益
+ *
+ * @formula 成本模式按账面价值结转；公允模式差额计入公允价值变动损益/其他综合收益
+ * @name 互转结转金额
+ * @category 计算
+ * @sheet H3-6
+ * @id h3-6.conversion-amount
+ * @order 10
+ * @source 四方向互转按转换比例结转：自用↔投资、在建↔投资、存货↔投资；公允模式差额计入公允价值变动损益或其他综合收益（calcSelfToInvestCost、calcInvestToSelfFair）
  */
 export function calcSelfToInvestCost(netValue: number, ratioPercent = 100): number {
   return applyConversionRatio(netValue, ratioPercent)

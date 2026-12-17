@@ -316,6 +316,16 @@ export function isRowChecksComplete(row: I6TargetedCheckRow): boolean {
   return [row.check1, row.check2, row.check3, row.check4, row.check5].every((c) => !!c && c !== '')
 }
 
+/**
+ * @formula 检查合计(样本) ÷ 本期审定合计(总体)
+ * @name 检查比例
+ * @category 计算
+ * @sheet I6-4
+ * @id i6-4.summarize-i6-targeted
+ * @order 10
+ * @source 针对性检查覆盖率 = 检查合计 ÷ 本期审定合计（summarizeI6Targeted）
+ * @owner useI6TargetedCheck
+ */
 export function summarizeI6Targeted(
   rows: I6TargetedCheckRow[],
   periodDebitTotal: number,

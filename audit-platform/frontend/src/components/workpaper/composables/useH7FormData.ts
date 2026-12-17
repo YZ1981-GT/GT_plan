@@ -60,6 +60,15 @@ function parseNum(v: any): number {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula TB('1621','期末余额')
+ * @name 试算表1621期末余额(TB核对)
+ * @category 取数
+ * @sheet H7-1
+ * @id h7-1.tb-check
+ * @order 130
+ * @source 审定表与试算平衡表生产性生物资产期末余额核对的取数与差额（useH7FormData）
+ */
 export function useH7FormData(opts: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -119,6 +128,15 @@ export function useH7FormData(opts: {
 
   // ─── loadTbData ───────────────────────────────────────────────────────────
 
+  /**
+   * @formula 从试算平衡表科目1621生产性生物资产 unadjusted_amount 带入审定表未审数（资产负债表科目取期末余额，非发生额）
+   * @name 审定表未审数（取数）
+   * @category 取数
+   * @sheet H7-1
+   * @id h7-1.load-tb-data
+   * @order 10
+   * @source TB取数 （=1621）（loadTbData、account_codes）
+   */
   async function loadTbData(): Promise<void> {
     try {
       // 原先 `const { data } = await api.get(...)` 二次解包（api 已返回数组）⇒ rows 恒空、从未取到数

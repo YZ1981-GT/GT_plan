@@ -206,6 +206,15 @@ function _emptyCatMap(): Record<string, { aje: number; rje: number }> {
  * - 1602/1603 净额 = 贷 − 借（备抵增加为正）
  * - 类别：账项/其他→AJE，报表→RJE
  * - 分类：科目名/附注/说明/报表项目关键词，未命中→其他设备
+ *
+ * @formula 按 1601/1602/1603 + 名称关键词分摊至 H1-1 各分类
+ * @name AJE/RJE 按科目分摊回写审定表
+ * @category 取数
+ * @sheet H1-3
+ * @id h1-3.allocate-h3-adjustments-by-account
+ * @order 20
+ * @source 回写 H1-1（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）
+ * @owner useH1Adjudication
  */
 export function allocateH3AdjustmentsByAccount(
   rows: Array<{

@@ -327,6 +327,22 @@ export function createEmptyH8DetailRow(partial?: Partial<H8DetailRow>): H8Detail
  * 原值期末未审 = 期初+三项增−三项减
  * 审定期初 = 未审期初+期初调整；审定增/减 = 未审合计+账项调整合计
  * 折旧/减值同备抵结构；净值 = 原值 − 累计折旧 − 减值
+ *
+ * @formula 原值期初 + (本期租入+重估调整+其他增) − (转租融资+转让待售+其他减)
+ * @name 原值期末未审
+ * @category 计算
+ * @sheet H8-2
+ * @id h8-2.recalc-h8-detail-row
+ * @order 20
+ * @source 原值期末（recalcH8DetailRow / calcAssetEndBalance）
+ *
+ * @formula 期初审定=期初未审+期初调整；期末审定=期初审定+审定增−审定减
+ * @name 原值审定
+ * @category 计算
+ * @sheet H8-2
+ * @id h8-2.recalc-h8-detail-row-2
+ * @order 30
+ * @source 原值审定列（recalcH8DetailRow）
  */
 export function recalcH8DetailRow(row: H8DetailRow): void {
   const costIncUnadj = row.costIncLease + row.costIncReval + row.costIncOther
@@ -535,7 +551,17 @@ export function useH8Detail(params: {
     return [...map.values()]
   })
 
-  /** 与 H8-1 审定表期末勾稽 */
+  /**
+   * 与 H8-1 审定表期末勾稽
+   *
+   * @formula H8-2 明细审定期末(原值/折旧/减值/净额) 与 H8-1 审定合计核对
+   * @name 与审定表期末勾稽
+   * @category logic_check
+   * @sheet H8-2
+   * @id h8-2.cross-validation
+   * @order 90
+   * @source H8-2↔H8-1 勾稽（crossValidation）
+   */
   const crossValidation = computed<H82CrossValidation>(() => {
     const map = allResponses.value
     const costFromH81 =
@@ -655,6 +681,14 @@ export function useH8Detail(params: {
 
   /**
    * 从 H8-8 按合同号回填本期计提折旧（优先 periodDep / currentPeriodDep，其次 bookDepreciation）
+   *
+   * @formula 按合同号从 H8-8 回填本期计提折旧额
+   * @name 从折旧测算表回填本期计提
+   * @category 取数
+   * @sheet H8-2
+   * @id h8-2.pull-dep-from-h88
+   * @order 80
+   * @source 从 H8-8 回填（pullDepFromH88）
    */
   function pullDepFromH88(): { updated: number; unmatched: string[]; message: string } {
     const data = _parseJsonRemark(allResponses.value.get(H88_DEP_ROWS))

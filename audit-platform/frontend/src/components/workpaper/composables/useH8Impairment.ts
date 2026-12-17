@@ -127,7 +127,17 @@ export function recomputeH8ImpairmentRow(row: H8ImpairmentCalcRow): H8Impairment
   }
 }
 
-/** 有迹象行须索引含 H8-11 */
+/**
+ * 有迹象行须索引含 H8-11
+ *
+ * @formula 有减值迹象行须填迹象说明且索引号含 H8-11，否则告警
+ * @name 减值迹象与索引完整性检查
+ * @category logic_check
+ * @sheet H8-10
+ * @id h8-10.validate-h8-impairment-prep
+ * @order 100
+ * @source 编制完整性校验（validateH8ImpairmentPrep）
+ */
 export function validateH8ImpairmentPrep(rows: H8ImpairmentCalcRow[]): H8ImpPrepValidation {
   const messages: string[] = []
   for (const r of rows) {
@@ -150,7 +160,17 @@ export function validateH8ImpairmentPrep(rows: H8ImpairmentCalcRow[]): H8ImpPrep
   return { ok: messages.length === 0, messages }
 }
 
-/** 从 H8-2 明细推导减值测算行（②=入账值−累计折旧期末） */
+/**
+ * 从 H8-2 明细推导减值测算行（②=入账值−累计折旧期末）
+ *
+ * @formula 从 H8-2 明细(入账值−累计折旧期末)带入减值测算账面价值
+ * @name 从明细表带入账面价值②
+ * @category 取数
+ * @sheet H8-10
+ * @id h8-10.seed-rows-from-h82
+ * @order 60
+ * @source 从 H8-2 带入（seedRowsFromH82 / importFromH82）
+ */
 export function seedRowsFromH82(h2Rows: any[]): H8ImpairmentCalcRow[] {
   const out: H8ImpairmentCalcRow[] = []
   for (const r of h2Rows ?? []) {
@@ -174,7 +194,17 @@ export function seedRowsFromH82(h2Rows: any[]): H8ImpairmentCalcRow[] {
   return out
 }
 
-/** 按资产名/合同号匹配 H8-8 含减值行的 impairmentAmount → ⑦ */
+/**
+ * 按资产名/合同号匹配 H8-8 含减值行的 impairmentAmount → ⑦
+ *
+ * @formula 按合同号/资产名称从 H8-8(含减值)带入已计提减值额
+ * @name 从折旧测算表带入已计提⑦
+ * @category 取数
+ * @sheet H8-10
+ * @id h8-10.map-already-provided-from-h88
+ * @order 70
+ * @source 从 H8-8 带入⑦（mapAlreadyProvidedFromH88 / pullAlreadyProvidedFromH88）
+ */
 export function mapAlreadyProvidedFromH88(
   rows: H8ImpairmentCalcRow[],
   depRows: any[],
@@ -202,7 +232,17 @@ export function mapAlreadyProvidedFromH88(
   })
 }
 
-/** 从 H8-11 各组回填③④⑤（按名称或合同号匹配） */
+/**
+ * 从 H8-11 各组回填③④⑤（按名称或合同号匹配）
+ *
+ * @formula 从 H8-11 各资产组回填公允净额③、DCF现值④、可收回金额⑤
+ * @name 从可收回金额表回填③④⑤
+ * @category 取数
+ * @sheet H8-10
+ * @id h8-10.apply-h811-groups-to-rows
+ * @order 80
+ * @source 从 H8-11 回填（applyH811GroupsToRows / pullRecoverableFromH811）
+ */
 export function applyH811GroupsToRows(
   rows: H8ImpairmentCalcRow[],
   groups: any[],
@@ -557,6 +597,15 @@ export function useH8Impairment(options: {
     }
   }
 
+  /**
+   * @formula 将各资产组公允净额③、DCF现值④、可收回金额⑤回写 H8-10
+   * @name 可收回金额回写减值测算
+   * @category 取数
+   * @sheet H8-11
+   * @id h8-11.apply-recoverable-writeback
+   * @order 70
+   * @source 回写 H8-10（applyRecoverableWriteback / upsertH810RowFromRecoverable）
+   */
   function applyRecoverableWriteback(payload: {
     assetName: string
     bookValue?: number
@@ -593,6 +642,15 @@ export function useH8Impairment(options: {
     ].join('')
   }
 
+  /**
+   * @formula H8-10 本期补提⑧ 与 K11 资产减值损失(使用权资产行)核对
+   * @name 本期补提与资产减值损失核对
+   * @category logic_check
+   * @sheet H8-10
+   * @id h8-10.reconcile-with-k11
+   * @order 90
+   * @source H8-10↔K11 勾稽（reconcileWithK11 / extractK11RouAmount）
+   */
   async function reconcileWithK11(projectId: string): Promise<H8K11ReconcileResult> {
     const h10Supplement = supplementTotal.value
     const empty: H8K11ReconcileResult = {

@@ -164,6 +164,15 @@ export function parseAssetCategoryMap(allResponses: Map<string, any>): Record<st
   return map
 }
 
+/**
+ * @formula 生产成本 + 管理费用 + 销售费用 + 制造费用 + 研发费用 + 其他
+ * @name 分配合计
+ * @category 计算
+ * @sheet I1-9
+ * @id i1-9.i1-row-alloc-sum
+ * @order 10
+ * @source 各资产摊销费用分配合计（calcI1RowAllocSum）
+ */
 export function calcI1RowAllocSum(row: I1AllocRow): number {
   return (
     _getNum(row.productionCost) +
@@ -175,11 +184,29 @@ export function calcI1RowAllocSum(row: I1AllocRow): number {
   )
 }
 
+/**
+ * @formula |分配合计 − 摊销总额| < 容差
+ * @name 分配平衡校验
+ * @category logic_check
+ * @sheet I1-9
+ * @id i1-9.is-i1-row-balanced
+ * @order 20
+ * @source 分配额与摊销总额勾稽（isI1RowBalanced）
+ */
 export function isI1RowBalanced(row: I1AllocRow): boolean {
   if (row._isSummary) return true
   return Math.abs(calcI1RowAllocSum(row) - _getNum(row.totalAmort)) < TOLERANCE
 }
 
+/**
+ * @formula 摊销总额 − 分配合计
+ * @name 分配余额
+ * @category 计算
+ * @sheet I1-9
+ * @id i1-9.i1-row-remainder
+ * @order 30
+ * @source 未分配余额（calcI1RowRemainder）
+ */
 export function calcI1RowRemainder(row: I1AllocRow): number {
   return _getNum(row.totalAmort) - calcI1RowAllocSum(row)
 }

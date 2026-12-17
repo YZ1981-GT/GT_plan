@@ -54,6 +54,14 @@ function getNumFromMap(map: Map<string, any>, key: string): number {
  * - H5-8 减少检查合计 ↔ H5-1 原值本期贷方发生
  *
  * @param allResponses 全部 checklist_responses 的响应式 Map（来自 useH5FormData）
+ *
+ * @formula H5-12 本期折耗合计 − H5-1 累计折耗本期贷方发生
+ * @name 折耗计提 ↔ 累计折耗贷方勾稽
+ * @category logic_check
+ * @sheet H5-12
+ * @id h5-12.depletion-reconcile
+ * @order 70
+ * @source H5-12 本期折耗计提合计与 H5-1 累计折耗本期贷方发生的勾稽差额（useH5CrossSheet、depletionVsAdjudication）
  */
 export function useH5CrossSheet(allResponses: Ref<Map<string, any>>): {
   adjudicationVsDetail: ComputedRef<CrossSheetCheckResult>
@@ -74,6 +82,22 @@ export function useH5CrossSheet(allResponses: Ref<Map<string, any>>): {
    * isMatch = |diff| < 0.01（分以内视为一致）
    *
    * 资产类：存在性是主要风险，审定表>明细需特别关注（多计资产）。
+   *
+   * @formula H5-1 审定合计 − H5-2 明细期末合计
+   * @name 审定 ↔ H5-2 明细交叉验证
+   * @category logic_check
+   * @sheet H5-1
+   * @id h5-1.adjudication-vs-detail
+   * @order 70
+   * @source 明细勾稽（adjudicationVsDetail）
+   *
+   * @formula H5-2 期末合计 − H5-1 审定合计
+   * @name 明细 ↔ 审定交叉验证
+   * @category logic_check
+   * @sheet H5-2
+   * @id h5-2.adjudication-vs-detail
+   * @order 50
+   * @source 明细↔审定勾稽（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('H5-1-cost-total')

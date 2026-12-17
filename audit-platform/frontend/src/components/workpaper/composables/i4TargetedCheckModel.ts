@@ -299,6 +299,16 @@ export function isRowChecksComplete(row: I4TargetedCheckRow): boolean {
   return [row.check1, row.check2, row.check3, row.check4, row.check5].every((c) => !!c && c !== '')
 }
 
+/**
+ * @formula 检查合计(样本) ÷ 本期发生额(总体)
+ * @name 检查比例
+ * @category 计算
+ * @sheet I4-5
+ * @id i4-5.summarize-i4-targeted
+ * @order 10
+ * @source 针对性检查覆盖率 = 检查合计 ÷ 本期发生额（summarizeI4Targeted）
+ * @owner useI4TargetedCheck
+ */
 export function summarizeI4Targeted(
   rows: I4TargetedCheckRow[],
   periodDebitTotal: number,

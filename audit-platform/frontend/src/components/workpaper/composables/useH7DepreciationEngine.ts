@@ -18,6 +18,14 @@
  * @param cost 资产原值（>0）
  * @param salvageRate 预计残值率（0~1之间，如 0.05 表示5%）
  * @param usefulLife 预计使用寿命（年，>0）
+ *
+ * @formula 年折旧额 = 原值 × (1 - 预计残值率) / 预计使用寿命(年)
+ * @name 年折旧额（成本模式直线法）
+ * @category 计算
+ * @sheet H7-11
+ * @id h7-11.straight-line
+ * @order 10
+ * @source （calcStraightLine）
  */
 export function calcStraightLine(cost: number, salvageRate: number, usefulLife: number): number {
   if (usefulLife <= 0) return 0
@@ -31,6 +39,14 @@ export function calcStraightLine(cost: number, salvageRate: number, usefulLife: 
  * Property P6: ∀ annualDep: calcMonthlyDep(annual) === annual / 12
  *
  * @param annualDep 年折旧额
+ *
+ * @formula 月折旧额 = 年折旧额 / 12
+ * @name 月折旧额
+ * @category 计算
+ * @sheet H7-11
+ * @id h7-11.monthly-dep
+ * @order 20
+ * @source （calcMonthlyDep）
  */
 export function calcMonthlyDep(annualDep: number): number {
   return annualDep / 12
@@ -46,6 +62,14 @@ export function calcMonthlyDep(annualDep: number): number {
  * @param netValue 减值后净值（原值 - 累计折旧 - 减值准备）
  * @param salvageRate 预计残值率
  * @param remainLife 剩余使用寿命（年，>0）
+ *
+ * @formula 减值后年折旧额 = 减值后净值 × (1 - 预计残值率) / 剩余使用寿命(年)
+ * @name 减值后年折旧额
+ * @category 计算
+ * @sheet H7-11
+ * @id h7-11.dep-after-impairment
+ * @order 40
+ * @source （calcDepAfterImpairment）
  */
 export function calcDepAfterImpairment(
   netValue: number,
@@ -63,6 +87,14 @@ export function calcDepAfterImpairment(
  *
  * @param monthlyDep 月折旧额
  * @param months 已使用月数
+ *
+ * @formula 累计折旧 = 月折旧额 × 已使用月数
+ * @name 累计折旧
+ * @category 计算
+ * @sheet H7-11
+ * @id h7-11.acc-dep
+ * @order 30
+ * @source （calcAccDep）
  */
 export function calcAccDep(monthlyDep: number, months: number): number {
   return monthlyDep * months

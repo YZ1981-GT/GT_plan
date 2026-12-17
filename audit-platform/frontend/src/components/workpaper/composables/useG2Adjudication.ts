@@ -165,7 +165,17 @@ function sumKeys(
   return calcSubtotal(keys.map((k) => map.get(k)?.[field] ?? 0))
 }
 
-/** 供单测：由持久化 store 构建完整审定表行 */
+/**
+ * 供单测：由持久化 store 构建完整审定表行
+ *
+ * @formula 原值小计 − 坏账准备小计
+ * @name 应收利息净值
+ * @category 计算
+ * @sheet G2-1
+ * @id g2-1.net-value
+ * @order 30
+ * @source 净值行 = −（gross__subtotal、provision__subtotal）
+ */
 export function buildG2AdjudicationRows(store: G2AdjRowStore): G2AdjudicationRow[] {
   return buildRows(store)
 }
@@ -310,6 +320,15 @@ export interface UseG2AdjudicationOptions {
   isReadonly?: Ref<boolean>
 }
 
+/**
+ * @formula = 净值（列报口径）
+ * @name 合计
+ * @category 计算
+ * @sheet G2-1
+ * @id g2-1.footer-total
+ * @order 40
+ * @source 合计行取净值行
+ */
 export function useG2Adjudication(options: UseG2AdjudicationOptions) {
   const _auditYearRef = useWorkpaperAuditYear()
 
@@ -364,6 +383,15 @@ export function useG2Adjudication(options: UseG2AdjudicationOptions) {
     () => subtotalRow.value.closingAudited - trialBalanceAmount.value,
   )
 
+  /**
+   * @formula 净值审定合计 − 试算平衡表数(1132)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G2-1
+   * @id g2-1.has-variance-highlight
+   * @order 70
+   * @source 审定合计与试算平衡表应收利息核对，容差 0.005
+   */
   const hasVarianceHighlight: ComputedRef<boolean> = computed(
     () => Math.abs(variance.value) > 0.005,
   )
@@ -506,6 +534,14 @@ export function useG2Adjudication(options: UseG2AdjudicationOptions) {
    * 从 G2-2 / G2-3 汇总未审数（保留已有账项调整与差异分析）。
    * - 原值：G2-2 期末应收（Stage3→单项，其余→组合）；期初取 agingPrior 合计
    * - 坏账：G2-3 单项/组合期末审定
+   *
+   * @formula 原值取 G2-2 期末应收(Stage3→单项/其余→组合)；坏账取 G2-3 单项·组合期末审定
+   * @name 从 G2-2 / G2-3 汇总带入
+   * @category 取数
+   * @sheet G2-1
+   * @id g2-1.sync-from-supporting
+   * @order 60
+   * @source （syncFromSupporting、aggregateGrossFromDetail、aggregateProvisionFromBadDebt）
    */
   function syncFromSupporting(): { gross: number; provision: number } {
     if (readonly.value) return { gross: 0, provision: 0 }
@@ -563,6 +599,15 @@ export function useG2Adjudication(options: UseG2AdjudicationOptions) {
     }
   }
 
+  /**
+   * @formula 确认后按净额写入 G2-1 期末账项调整
+   * @name 回写审定表
+   * @category 取数
+   * @sheet G2-4
+   * @id g2-4.apply-adjustment-writeback
+   * @order 20
+   * @source 调整分录审定后回写审定表（applyAdjustmentWriteback）
+   */
   function applyAdjustmentWriteback(netAdjustment: number, rowKey = G2_ADJ_WRITEBACK_ROW_KEY): void {
     if (readonly.value) return
     rowStore.value = applyG2AdjustmentWriteback(rowStore.value, netAdjustment, rowKey)

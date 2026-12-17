@@ -319,7 +319,17 @@ export function useH1Adjudication(
     ),
   )
 
-  /** 四、净值：按分类派生 + 变动额/率（对齐源模板） */
+  /**
+   * 四、净值：按分类派生 + 变动额/率（对齐源模板）
+   *
+   * @formula 期末审定净值 − 期初审定净值
+   * @name 变动额
+   * @category 计算
+   * @sheet H1-1
+   * @id h1-1.net-rows
+   * @order 60
+   * @source 各分类净值变动额（netRows、changeAmount）
+   */
   const netRows = computed<NetValueRow[]>(() => {
     const byCat = (rows: AdjudicationRow[]) => {
       const m = new Map<string, AdjudicationRow>()
@@ -401,6 +411,15 @@ export function useH1Adjudication(
 
   // ─── TB差异 / H1-2交叉 / H1-3调整勾稽 ──────────────────────────────────────
 
+  /**
+   * @formula 各科目审定合计 − 试算平衡表数(1601/1602/1603/净值)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet H1-1
+   * @id h1-1.difference-rows
+   * @order 120
+   * @source 审定与 TB 核对（differenceRows）
+   */
   const differenceRows = computed<DifferenceRow[]>(() => {
     const tb = options?.tbUnadjusted?.value ?? { cost1601: 0, dep1602: 0, impair1603: 0 }
     return [
@@ -450,7 +469,17 @@ export function useH1Adjudication(
     }
   })
 
-  /** H1-3 调整净额 vs 本表 AJE/RJE 合计 */
+  /**
+   * H1-3 调整净额 vs 本表 AJE/RJE 合计
+   *
+   * @formula H1-3 汇总 AJE/RJE − 本表 AJE/RJE 合计
+   * @name H1-3 调整净额 ↔ 本表 AJE/RJE 勾稽
+   * @category logic_check
+   * @sheet H1-1
+   * @id h1-1.adjustment-check
+   * @order 130
+   * @source 调整分录合计一致性（adjustmentCheck）
+   */
   const adjustmentCheck = computed(() => {
     const h3Aje = options?.h3AjeTotal?.value ?? 0
     const h3Rje = options?.h3RjeTotal?.value ?? 0
@@ -494,6 +523,14 @@ export function useH1Adjudication(
   /**
    * 将 H1-3 调整按科目码(1601/1602/1603)+名称关键词分摊到各分类 AJE/RJE。
    * 覆盖本表既有 AJE/RJE（以 H1-3 为权威来源）。
+   *
+   * @formula 按科目码 1601/1602/1603 + 名称关键词分摊 AJE/RJE 至各分类
+   * @name 从 H1-3 调整分摊
+   * @category 取数
+   * @sheet H1-1
+   * @id h1-1.sync-adjustments-from-h3
+   * @order 100
+   * @source H1-3 调整回写审定表（syncAdjustmentsFromH3 / allocateH3AdjustmentsByAccount / adjustmentSync）
    */
   function syncAdjustmentsFromH3(): { applied: boolean; message: string } {
     const item = allResponses.value.get('H1-3-rows')
@@ -543,6 +580,14 @@ export function useH1Adjudication(
   /**
    * 从 TB 子科目预填各分类期初/发生/未审数。
    * @param force 为 true 时覆盖已有手工数；false 时仅填全 0 行
+   *
+   * @formula 按 1601/1602/1603 子科目将期初/发生/未审预填各分类区块
+   * @name 从 TB 子科目分类预填
+   * @category 取数
+   * @sheet H1-1
+   * @id h1-1.apply-category-prefill
+   * @order 110
+   * @source TB 子科目预填（手工优先仅填空行）（applyCategoryPrefill）
    */
   function applyCategoryPrefill(force = false): { applied: boolean; message: string } {
     const payload = options?.categoryPrefill?.value
@@ -648,6 +693,14 @@ export function useH1Adjudication(
    * （多科目 1601/1602/1603 单次原子发布，balance 口径），成功后仍 emit substantive:adjudicated
    * 供附注/公式管理刷新。取消/readonly 早退，不写 TB、不 emit。
    * 此前经 onWritebackTB 回调直调旧端点 PUT /projects/{pid}/trial-balance/writeback（三次循环、无确认）。
+   *
+   * @formula 原值(1601)/累计折旧(1602)/减值(1603) 审定数回写 trial_balance
+   * @name 审定回写 TB + 发布事件
+   * @category 取数
+   * @sheet H1-1
+   * @id h1-1.publish-to-tb
+   * @order 140
+   * @source 原值(1601)/累计折旧(1602)/减值(1603) 审定数经中文二次确认走显式发布门回写试算表，并发布审定事件供附注刷新（publishToTb）
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value || options?.isReadonly?.value) return

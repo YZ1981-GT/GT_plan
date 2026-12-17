@@ -53,6 +53,15 @@ function _parseState(remark: string | null | undefined, conclusion: string | nul
   try {
     const raw = remark ? JSON.parse(remark) as H2C7PrerequisitePayload : null
     const conc = (raw?.conclusion ?? conclusion ?? null) as string | null
+    /**
+     * @formula 缺合同/发票/验收单/付款凭证 → 异常
+     * @name 证据缺口标记
+     * @category logic_check
+     * @sheet H2-8
+     * @id h2-8.needs
+     * @order 20
+     * @source 证据完整性（needs*Warning）
+     */
     const needs =
       raw?.needsExtendedProcedures === true ||
       conc === '控制失效' ||

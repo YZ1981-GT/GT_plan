@@ -403,7 +403,17 @@ export function useI1Adjudication(
     isEditable: false,
   }))
 
-  /** 四、净值：按分类派生 + 变动额/率（对齐 Excel） */
+  /**
+   * 四、净值：按分类派生 + 变动额/率（对齐 Excel）
+   *
+   * @formula 期末净值审定 − 期初净值
+   * @name 净值变动额
+   * @category 计算
+   * @sheet I1-1
+   * @id i1-1.net-rows
+   * @order 60
+   * @source 四、净值按分类变动额（.）（netRows、changeAmount）
+   */
   const netRows = computed<I1NetValueRow[]>(() => {
     const byCat = (rows: I1AdjudicationRow[]) => {
       const m = new Map<string, I1AdjudicationRow>()
@@ -569,7 +579,41 @@ export function useI1Adjudication(
     }
   })
 
-  /** 差异行：审定数 vs TB已有审定数 */
+  /**
+   * 差异行：审定数 vs TB已有审定数
+   *
+   * @formula 各区块审定小计 − 试算平衡表数(1701/1702/1703)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I1-1
+   * @id i1-1.difference-rows
+   * @order 100
+   * @source 审定数与 TB 各科目未审数核对（differenceRows）
+   *
+   * @formula TB('1701','期末余额')
+   * @name 试算表1701原值期末(TB核对)
+   * @category 取数
+   * @sheet I1-1
+   * @id i1-1.tb-check-1701
+   * @order 120
+   * @source 试算表 1701 原值期末与审定小计核对（differenceRows）
+   *
+   * @formula TB('1702','期末余额')
+   * @name 试算表1702摊销期末(TB核对)
+   * @category 取数
+   * @sheet I1-1
+   * @id i1-1.tb-check-1702
+   * @order 130
+   * @source 试算表 1702 摊销期末与审定小计核对（differenceRows）
+   *
+   * @formula TB('1703','期末余额')
+   * @name 试算表1703减值期末(TB核对)
+   * @category 取数
+   * @sheet I1-1
+   * @id i1-1.tb-check-1703
+   * @order 140
+   * @source 试算表 1703 减值期末与审定小计核对（differenceRows）
+   */
   const differenceRows = computed<I1DifferenceRow[]>(() => {
     const tb = options?.tbData?.value ?? {
       unadjusted1701: 0, audited1701: 0,
@@ -589,6 +633,15 @@ export function useI1Adjudication(
 
   // ─── Computed: 交叉验证 I1-2 明细表（Req 2.4-2.7）─────────────────────────
 
+  /**
+   * @formula 原值/摊销/减值小计审定 − I1-2 明细各科目期末合计
+   * @name 审定表 ↔ I1-2 明细交叉验证
+   * @category logic_check
+   * @sheet I1-1
+   * @id i1-1.cross-validation
+   * @order 110
+   * @source 差异>0.01 黄色警告（crossValidation）
+   */
   const crossValidation = computed(() => {
     const costFromDetail = options?.crossSheetCostAudited?.value ?? 0
     const amortFromDetail = options?.crossSheetAmortAudited?.value ?? 0
@@ -856,6 +909,14 @@ export function useI1Adjudication(
    * 从 I1-2 按分类聚合带入期初/增加/减少/期末/未审。
    * mode=book：写入未审数，保留已有 AJE/RJE（留给 I1-3）。
    * mode=full：写入明细审定数并清零 AJE/RJE。
+   *
+   * @formula 按分类聚合原值/摊销/减值各区块期初/增加/减少/期末/未审
+   * @name 从 I1-2 按分类带入
+   * @category 取数
+   * @sheet I1-1
+   * @id i1-1.fill-from-detail
+   * @order 80
+   * @source 账面模式带未审数并保留 AJE/RJE，完整模式带审定数并将调整清零（fillFromDetail）
    */
   function fillFromDetail(mode: I1FillMode = 'book'): { ok: boolean; message: string; count: number } {
     const item = allResponses.value.get(ITEM_ID_DETAIL)

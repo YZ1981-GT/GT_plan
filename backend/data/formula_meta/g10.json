@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g10-1.adjusted-amount",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各行审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-1.credit-balance",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 20,
+      "name": "期末未审(缺失时倒推)",
+      "formula": "期初未审 + 本期贷方 − 本期借方",
+      "category": "计算",
+      "source": "贷方负债余额（回退）（calcCreditBalance、resolveClosingUnadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditBalance",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-1.book-from-parts",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 30,
+      "name": "(三)账面余额",
+      "formula": "(一)初始金额 + (二)累计公允价值变动",
+      "category": "计算",
+      "source": "（calcBookFromParts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcBookFromParts",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-1.subtotal-for-group",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 40,
+      "name": "分组小计 / 合计",
+      "formula": "Σ 各分组行；合计取 (三)账面余额分组",
+      "category": "计算",
+      "source": "以账面余额口径核对（subtotalForGroup、totalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalForGroup",
+      "owner": "useG10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Adjudication.ts"
+    },
+    {
+      "id": "g10-1.change-amount",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 50,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；÷ |期初审定|",
+      "category": "计算",
+      "source": "（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-1.three-part-mismatches",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 60,
+      "name": "(一)+(二)=(三) 分项勾稽",
+      "formula": "各负债 初始 + 累计FV变动 = 账面（期初/期末）",
+      "category": "logic_check",
+      "source": "容差 0.01（threePartMismatches）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "threePartMismatches",
+      "owner": "useG10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Adjudication.ts"
+    },
+    {
+      "id": "g10-1.has-variance-highlight",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 70,
+      "name": "试算平衡表数核对",
+      "formula": "(三)账面余额审定合计 − 试算平衡表数(2101)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表交易性金融负债核对",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasVarianceHighlight",
+      "owner": "useG10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Adjudication.ts"
+    },
+    {
+      "id": "g10-1.detail-cross-variance",
+      "sheets": [
+        "G10-1"
+      ],
+      "order": 80,
+      "name": "审定 ↔ G10-2 明细勾稽",
+      "formula": "(三)账面审定合计 − G10-2 明细期末合计",
+      "category": "logic_check",
+      "source": "容差 0.01（detailCrossVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossVariance",
+      "owner": "useG10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Adjudication.ts"
+    },
+    {
+      "id": "g10-2.g10-detail-closing-balance",
+      "sheets": [
+        "G10-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初审定 + 本期初始确认 + 公允价值变动 + 利息 − 本期减少",
+      "category": "计算",
+      "source": "贷方负债明细期末（ → ）（calcG10DetailClosingBalance、calcCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcG10DetailClosingBalance",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-3.is-debit-credit-balanced",
+      "sheets": [
+        "G10-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-3.apply-g10-adjustment-writebacks",
+      "sheets": [
+        "G10-3"
+      ],
+      "order": 20,
+      "name": "回写审定表",
+      "formula": "g10:adjustment-writeback 按行写入 AJE/RJE",
+      "category": "取数",
+      "source": "（applyG10AdjustmentWritebacks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyG10AdjustmentWritebacks",
+      "owner": "g10AdjStorage",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g10AdjStorage.ts"
+    },
+    {
+      "id": "g10-6.l3-reconciliation",
+      "sheets": [
+        "G10-6"
+      ],
+      "order": 10,
+      "name": "L3 期末余额",
+      "formula": "期初 + 本期新增 − 本期终止 + 转入 − 转出 + FV变动 + 利息 + 其他",
+      "category": "计算",
+      "source": "负债方向调节（calcL3Reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcL3Reconciliation",
+      "owner": "useG10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+    },
+    {
+      "id": "g10-6.variance",
+      "sheets": [
+        "G10-6"
+      ],
+      "order": 20,
+      "name": "L3 差异",
+      "formula": "企业期末(reportedClosing) − 公式期末",
+      "category": "logic_check",
+      "source": "差异超阈值时可推送至 G10-3（variance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichG10L3Row",
+      "owner": "useG10L3Reconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10L3Reconciliation.ts"
+    },
+    {
+      "id": "g10-6.pull-from-detail",
+      "sheets": [
+        "G10-6"
+      ],
+      "order": 30,
+      "name": "从 G10-2 / G10-5 Level3 带入",
+      "formula": "按负债名匹配 Level3 明细/公允测试",
+      "category": "取数",
+      "source": "（pullFromDetail、pullFromFairValueTest、mergeByLiabilityName）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetail",
+      "owner": "useG10L3Reconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10L3Reconciliation.ts"
+    },
+    {
+      "id": "g10-6.fv-cross-variance",
+      "sheets": [
+        "G10-6"
+      ],
+      "order": 40,
+      "name": "L3 ↔ G10-5 公允测试勾稽",
+      "formula": "L3 企业期末合计 − G10-5 Level3 审定公允价值合计",
+      "category": "logic_check",
+      "source": "（fvCrossVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fvCrossVariance",
+      "owner": "useG10L3Reconciliation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10L3Reconciliation.ts"
+    },
+    {
+      "id": "g10-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G10-1 审定表（初始/累计FV变动/账面审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG10Disclosure",
+      "owner": "useG10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Disclosure.ts"
+    }
+  ]
+}

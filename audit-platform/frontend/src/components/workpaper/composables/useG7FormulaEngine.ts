@@ -43,6 +43,15 @@ export function parseNum(v: unknown): number {
  * G7为借方/资产类科目(1511长期股权投资)
  * @source G7-1审定表 期末未审列，Requirements 3.3
  */
+/**
+ * @formula 期初审定 + 借方发生 − 贷方发生
+ * @name 期末未审
+ * @category 计算
+ * @sheet G7-1
+ * @id g7-1.debit-balance
+ * @order 10
+ * @source 借方/资产类科目期末未审（calcDebitBalance）
+ */
 export function calcDebitBalance(opening: number, debit: number, credit: number): number {
   return opening + debit - credit
 }
@@ -53,6 +62,15 @@ export function calcDebitBalance(opening: number, debit: number, credit: number)
  * 审定数 = 未审数 + AJE + RJE
  * G7审定表有AJE/RJE两列独立调整（期初审定 & 期末审定均用此公式）
  * @source G7-1审定表 期初审定/期末审定列，Requirements 3.3
+ */
+/**
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet G7-1
+ * @id g7-1.adjusted-amount
+ * @order 20
+ * @source 期初/期末审定（AJE/RJE 两列独立调整）（calcAdjustedAmount）
  */
 export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
@@ -65,6 +83,15 @@ export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number)
  * G7-2明细表Tab4核心公式，子公司/合营/联营通用
  * @source G7-2明细表 Tab4 期末投资成本列，Requirements 5.3
  */
+/**
+ * @formula 期初投资成本 + 新增投资 − 处置减少
+ * @name 期末投资成本
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.ending-cost
+ * @order 10
+ * @source 子公司/合营/联营通用（calcEndingCost）
+ */
 export function calcEndingCost(opening: number, increase: number, decrease: number): number {
   return opening + increase - decrease
 }
@@ -75,6 +102,15 @@ export function calcEndingCost(opening: number, increase: number, decrease: numb
  * 期末权益法调整 = 期初权益法调整 + 权益法增加 - 权益法减少
  * G7-2明细表Tab4权益法科目专用（合营/联营企业使用）
  * @source G7-2明细表 Tab4 期末权益法调整列，Requirements 5.4
+ */
+/**
+ * @formula 期初权益法调整 + 权益法增加 − 权益法减少
+ * @name 期末权益法调整
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.ending-equity-adj
+ * @order 20
+ * @source 合营/联营（calcEndingEquityAdj）
  */
 export function calcEndingEquityAdj(opening: number, equityIncrease: number, equityDecrease: number): number {
   return opening + equityIncrease - equityDecrease
@@ -87,6 +123,15 @@ export function calcEndingEquityAdj(opening: number, equityIncrease: number, equ
  * G7-2明细表Tab4，小计=投资成本+权益法调整
  * @source G7-2明细表 Tab4 期末账面价值列，Requirements 5.5
  */
+/**
+ * @formula 期末小计(成本+权益法调整) − 期末减值准备
+ * @name 期末账面价值
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.book-value
+ * @order 30
+ * @source （calcBookValue）
+ */
 export function calcBookValue(subtotal: number, impairment: number): number {
   return subtotal - impairment
 }
@@ -97,6 +142,15 @@ export function calcBookValue(subtotal: number, impairment: number): number {
  * 变动率 = (current - prior) / prior
  * prior=0时返回null（避免除零），用于审定表变动率列
  * @source G7-1审定表 变动率列，|变动率|>20%橙色高亮，Requirements 3.5
+ */
+/**
+ * @formula (current − prior) ÷ prior
+ * @name 变动率
+ * @category 计算
+ * @sheet G7-1
+ * @id g7-1.change-rate
+ * @order 30
+ * @source 期初为 0 时变动率不计算；变动率超 20% 橙色高亮（calcChangeRate）
  */
 export function calcChangeRate(prior: number, current: number): number | null {
   if (prior === 0) return null
@@ -109,6 +163,15 @@ export function calcChangeRate(prior: number, current: number): number | null {
  * 借贷平衡校验：|SUM(debits) - SUM(credits)| < 0.01
  * G7-3调整分录表保存前必须通过此校验
  * @source G7-3调整分录 借贷平衡校验，Requirements 6.1
+ */
+/**
+ * @formula |Σ借方 − Σ贷方| < 0.01
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G7-3
+ * @id g7-3.is-debit-credit-balanced
+ * @order 10
+ * @source 调整分录借贷平衡（isDebitCreditBalanced）
  */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const sumD = debits.reduce((s, v) => s + parseNum(v), 0)

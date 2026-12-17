@@ -114,6 +114,16 @@ export interface H810SyncCheck {
 
 const SYNC_TOLERANCE = 0.01
 
+/**
+ * @formula max(公允价值减处置费用, 预计未来现金流量现值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet H8-11
+ * @id h8-11.recoverable-amount
+ * @order 60
+ * @source 可收回金额（calcRecoverableAmount / recoverableAmount）
+ * @owner useH8Recoverable
+ */
 export function calcRecoverableAmount(fairValueNet: number, pvCashFlows: number): number {
   return Math.max(Number(fairValueNet) || 0, Number(pvCashFlows) || 0)
 }
@@ -136,6 +146,16 @@ export function toH4FvShape(fv: H8FairValueDisposal): H4FairValueDisposal {
   }
 }
 
+/**
+ * @formula 公允价值(销售协议价/活跃市场价/估计价) − 处置费用合计
+ * @name 公允价值减处置费用
+ * @category 计算
+ * @sheet H8-11
+ * @id h8-11.resolve-h8-fair-value
+ * @order 10
+ * @source 公允净额（resolveH8FairValue / calcH8DisposalTotal）
+ * @owner useH8Recoverable
+ */
 export function resolveH8FairValue(fv: H8FairValueDisposal): { value: number; source: string } {
   return resolveFairValue(toH4FvShape(fv))
 }

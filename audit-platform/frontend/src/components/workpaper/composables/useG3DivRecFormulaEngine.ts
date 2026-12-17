@@ -28,12 +28,48 @@ export function calcPayoutRatio(dividendTotal: number, netProfit: number): numbe
   return (dividendTotal / netProfit) * 100
 }
 
-/** 借方余额 = 期初 + 借方 - 贷方 */
+/**
+ * 借方余额 = 期初 + 借方 - 贷方
+ *
+ * @formula 期初未审 + 本期宣告(借方) − 本期收回(贷方)
+ * @name 期末未审
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.debit-balance
+ * @order 20
+ * @source 借方科目期末未审，同 G3-2 期末数（calcDebitBalance）
+ *
+ * @formula 期初 + 本期宣告(借方) − 本期收回(贷方)
+ * @name 期末余额
+ * @category 计算
+ * @sheet G3-2
+ * @id g3-2.debit-balance
+ * @order 10
+ * @source 借方科目明细期末余额（calcDebitBalance）
+ */
 export function calcDebitBalance(opening: number, debit: number, credit: number): number {
   return opening + debit - credit
 }
 
-/** 审定 = 未审 + AJE + RJE */
+/**
+ * 审定 = 未审 + AJE + RJE
+ *
+ * @formula 期初未审 + 期初 AJE + 期初 RJE
+ * @name 期初审定
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.adjusted-amount
+ * @order 10
+ * @source 期初审定（calcAdjustedAmount）
+ *
+ * @formula 期末未审 + 期末 AJE + 期末 RJE
+ * @name 期末审定
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.adjusted-amount-2
+ * @order 30
+ * @source 期末审定（calcAdjustedAmount）
+ */
 export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number): number {
   return unadjusted + aje + rje
 }
@@ -55,7 +91,17 @@ export function calcEquityShare(netAssets: number, ratio: number): number {
   return netAssets * ratio / 100
 }
 
-/** 借贷平衡校验 */
+/**
+ * 借贷平衡校验
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G3-3
+ * @id g3-3.balanced
+ * @order 10
+ * @source 调整分录借贷平衡
+ */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + v, 0)
   const c = credits.reduce((s, v) => s + v, 0)
@@ -72,6 +118,15 @@ export function calcEndBalance(prior: number, debit: number, credit: number): nu
   return calcDebitBalance(prior, debit, credit)
 }
 
+/**
+ * @formula 期末审定 − 期初审定；÷ 期初审定
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.change-amount
+ * @order 50
+ * @source 期初=0→''/N/A；|变动率|>30% 原因分析必填（calcChangeAmount/calcChangeRate）
+ */
 export function calcChangeAmount(current: number, prior: number): number {
   return current - prior
 }
@@ -82,6 +137,16 @@ export function calcChangeRate(prior: number, current: number): number | '' | 'N
   return (current - prior) / prior
 }
 
+/**
+ * @formula Σ 各被投资方行
+ * @name 合计
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.subtotal
+ * @order 40
+ * @source 审定表合计（calcSubtotal）
+ * @owner useG3Adjudication
+ */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + v, 0)
 }

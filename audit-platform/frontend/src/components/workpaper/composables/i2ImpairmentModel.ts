@@ -132,6 +132,16 @@ export function suggestI2ImpairmentConclusion(row: Pick<
   return '应冲回'
 }
 
+/**
+ * @formula MAX(公允价值净额③, DCF现值④)
+ * @name 可收回金额⑤
+ * @category 计算
+ * @sheet I2-15
+ * @id i2-15.recompute-i2-impairment-row
+ * @order 20
+ * @source 可收回金额取大（recomputeI2ImpairmentRow）
+ * @owner useI2Impairment
+ */
 export function recomputeI2ImpairmentRow(
   row: I2ImpairmentTestRow,
   opts?: { refreshConclusion?: boolean },

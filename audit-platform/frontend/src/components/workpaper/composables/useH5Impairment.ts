@@ -42,6 +42,39 @@ const ITEM_PREFIX_15 = 'H5-15'
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula MAX(公允价值减处置费用净额, 预计未来现金流量现值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet H5-14
+ * @id h5-14.recoverable-amount
+ * @order 10
+ * @source 可收回金额取录入的公允价值减处置费用净额与现金流量现值（useH5Impairment）
+ *
+ * @formula MAX(账面价值 − 可收回金额, 0)
+ * @name 应计提减值
+ * @category 计算
+ * @sheet H5-14
+ * @id h5-14.required-provision
+ * @order 20
+ * @source 应计提减值 = 账面价值 − 可收回金额，不小于零（useH5Impairment、impairmentLoss）
+ *
+ * @formula MAX(应计提 − 已计提, 0)
+ * @name 本期应补提减值
+ * @category 计算
+ * @sheet H5-14
+ * @id h5-14.top-up-provision
+ * @order 30
+ * @source 本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回（useH5Impairment、additionalImpairment）
+ *
+ * @formula H5-14 应计提 − H5-1 减值审定
+ * @name 减值 ↔ 审定减值段勾稽
+ * @category logic_check
+ * @sheet H5-14
+ * @id h5-14.impairment-reconcile
+ * @order 40
+ * @source H5-14 应计提合计与 H5-1 减值审定的勾稽差额（useH5Impairment）
+ */
 export function useH5Impairment(opts: {
   allResponses: Ref<Map<string, ChecklistItem>>
   wpId: Ref<string>

@@ -41,6 +41,14 @@ export function parseNum(val: unknown): number {
  * @param aje AJE调整额
  * @param rje RJE重分类额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet J1-1
+ * @id j1-1.audited-amount
+ * @order 20
+ * @source 各行期初/期末审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return unadj + aje + rje
@@ -59,6 +67,38 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @param credit 贷方发生额（增加/计提）
  * @param debit 借方发生额（减少/发放）
  * @returns 期末余额
+ *
+ * @formula 未审期初 + 本期增加 − 本期减少
+ * @name 未审-期末数
+ * @category 计算
+ * @sheet J1-2
+ * @id j1-2.end-unadjusted
+ * @order 10
+ * @source 负债贷方口径期末（2211 期末=期初+增-减）（calcLiabilityEndBalance）
+ *
+ * @formula 审定期初 + 审定增加 − 审定减少
+ * @name 审定-期末数
+ * @category 计算
+ * @sheet J1-2
+ * @id j1-2.end-audited
+ * @order 50
+ * @source 明细审定期末（calcLiabilityEndBalance）
+ *
+ * @formula 期初余额(上年年末) + 本期增加 − 本期减少
+ * @name 期末余额
+ * @category 计算
+ * @sheet J1附注(上市)
+ * @id note-listed.end-balance
+ * @order 10
+ * @source 披露变动表期末（负债贷方）（calcLiabilityEndBalance）
+ *
+ * @formula 期初余额 + 本期增加 − 本期减少
+ * @name 期末余额
+ * @category 计算
+ * @sheet J1附注(国企)
+ * @id note-soe.end-balance
+ * @order 10
+ * @source 披露变动表期末（负债贷方）（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return begin + credit - debit
@@ -69,6 +109,14 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
 /**
  * 变动额 = 本期 - 上期
  * Source: J1-1 H8=E8-B8
+ *
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet J1-1
+ * @id j1-1.change-diff
+ * @order 50
+ * @source 本期较期初变动额（calcChangeDiff）
  */
 export function calcChangeDiff(current: number, prior: number): number {
   return current - prior
@@ -86,6 +134,14 @@ export function calcChangeDiff(current: number, prior: number): number {
  * @param current 本期数
  * @param prior 基数（上期数）
  * @returns 变动率百分比（如 50 表示 50%），基数=0时返回 0 或 100
+ *
+ * @formula IF(期初=0∧期末=0→0; 期初=0∧期末>0→100%; 其他→变动额÷期初审定)
+ * @name 变动率
+ * @category 计算
+ * @sheet J1-1
+ * @id j1-1.change-rate
+ * @order 60
+ * @source 期初为 0 且期末大于 0 时按 100%，其余按变动额除期初审定（calcChangeRate）
  */
 export function calcChangeRate(current: number, prior: number): number {
   if (prior === 0 && current === 0) return 0
@@ -130,6 +186,14 @@ export function calcProportion(amount: number, total: number): number {
  *
  * @param months 12个月份数值数组
  * @returns 月度合计
+ *
+ * @formula Σ(1月 ~ 12月)
+ * @name 月度合计
+ * @category 计算
+ * @sheet J1-4
+ * @id j1-4.monthly-total
+ * @order 50
+ * @source 月度分析各行年合计（calcMonthlyTotal）
  */
 export function calcMonthlyTotal(months: number[]): number {
   return months.reduce((sum, v) => sum + v, 0)
@@ -160,6 +224,14 @@ export function calcMonthlyAverage(months: number[]): number {
  * @param allocated 各费用科目分配金额数组
  * @param total 应分配总额（薪酬贷方增加合计）
  * @returns { isValid: 是否闭合, difference: 差额 }
+ *
+ * @formula |Σ 各费用科目分配 − 薪酬贷方增加合计| < 0.01
+ * @name 分配闭合校验
+ * @category logic_check
+ * @sheet J1-7
+ * @id j1-7.closure-check
+ * @order 30
+ * @source 分配闭合（容差 0.01 元）（validateAllocationClosure、overallClosure）
  */
 export function validateAllocationClosure(
   allocated: number[],

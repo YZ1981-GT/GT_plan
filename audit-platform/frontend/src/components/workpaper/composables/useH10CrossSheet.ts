@@ -125,6 +125,15 @@ export function useH10CrossSheet(opts: {
     }
   })
 
+  /**
+   * @formula H10-1固定资产处置审定数 − H6固定资产清理净损益，差异>0.01告警
+   * @name 与H6固定资产清理勾稽
+   * @category logic_check
+   * @sheet H10-1
+   * @id h10-1.h10-vs-h6
+   * @order 100
+   * @source 与H6处置联动核对（h10VsH6 / pullH6ClearingNetForH10）
+   */
   const h10VsH6: ComputedRef<H10H6CrossResult> = computed(() => {
     const h10FixedAssetTotal = readAdjRowAmount(storeRaw.value, 'fixed_asset_disposal')
     const local = sumLocalH6Net(opts.allResponses.value)
@@ -164,6 +173,15 @@ export function useH10CrossSheet(opts: {
     return h10VsH6.value
   }
 
+  /**
+   * @formula 按来源底稿(H1/H2/H5/H6/H7/H8/I1/DR/NM)分类：H10-2明细汇总 − H10-1对应审定分项，差异>0.01告警
+   * @name 与来源底稿处置勾稽
+   * @category logic_check
+   * @sheet H10-1
+   * @id h10-1.source-wp-mismatches
+   * @order 110
+   * @source 与H1/H6/H8等来源底稿处置勾稽（sourceWpMismatches / H10_SOURCE_WP_TO_ROW_KEY）
+   */
   const sourceWpMismatches: ComputedRef<H10SourceWpMismatch[]> = computed(() => {
     const detailRows = safeParseArray(opts.allResponses.value.get('H10-detail-rows')?.remark)
     const detailByWp: Record<string, number> = {}

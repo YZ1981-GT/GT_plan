@@ -116,6 +116,14 @@ export function useH6CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 公式：diff = H6-1清理净损益 - H6-2明细净损益合计
    * isMatch: |diff| < 0.01
+   *
+   * @formula H6-1 清理净损益 应等于 H6-2 明细净损益合计（差额<0.01 视为一致）
+   * @name 审定表↔明细表勾稽
+   * @category logic_check
+   * @sheet H6-1
+   * @id h6-1.adjudication-vs-detail
+   * @order 110
+   * @source 审定表 vs 明细表勾稽（键 H6-1-disposal-gain-loss / H6-2-subtotal-gain-loss）/审定表H6-1（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheck> = computed(() => {
     const adjGainLoss = _getResponseNum(allResponses.value, 'H6-1-disposal-gain-loss')
@@ -174,6 +182,22 @@ export function useH6CrossSheet(allResponses: Ref<Map<string, any>>) {
    * 从 H6-3 调整分录汇总读取 1606 账项/报表净额，供 H6-1 回写。
    * 兼容 Excel「类别=账项调整/报表调整/其他」与旧存档 AJE/RJE、debit/credit。
    * 优先读 H6-3-rows；若无行则回退 H6-3-aje-net / H6-3-rje-net。
+   *
+   * @formula 账项调整净额 = Σ(借方 − 贷方)（类别=账项调整/其他，科目1606）
+   * @name 科目1606账项净额
+   * @category 计算
+   * @sheet H6-3
+   * @id h6-3.h63-adjustment-sync
+   * @order 10
+   * @source H6-3 调整分录汇总账项净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingAjeNet）
+   *
+   * @formula 报表(重分类)调整净额 = Σ(借方 − 贷方)（类别=报表调整/RJE，科目1606）
+   * @name 科目1606报表净额
+   * @category 计算
+   * @sheet H6-3
+   * @id h6-3.h63-adjustment-sync-2
+   * @order 20
+   * @source H6-3 调整分录汇总报表净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingRjeNet）
    */
   const h63AdjustmentSync: ComputedRef<H63AdjustmentSync> = computed(() => {
     const resp = allResponses.value.get('H6-3-rows')

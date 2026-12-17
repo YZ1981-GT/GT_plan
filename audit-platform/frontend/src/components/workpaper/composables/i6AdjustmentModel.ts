@@ -108,7 +108,27 @@ function allocateByUnadj(
   })
 }
 
-/** 从 I6-3 分录行汇总研发费用净额并写入 I6-1 各行 AJE/RJE */
+/**
+ * 从 I6-3 分录行汇总研发费用净额并写入 I6-1 各行 AJE/RJE
+ *
+ * @formula 按研发费用科目（报表口径码或科目名为研发费用）汇总净额，按类别匹配写入本期 AJE/RJE
+ * @name 从 I6-3 同步 AJE/RJE
+ * @category 取数
+ * @sheet I6-1
+ * @id i6-1.apply-aje-from-i63
+ * @order 70
+ * @source 调整分录同步（applyAjeFromI63）
+ * @owner useI6Adjudication
+ *
+ * @formula 按研发费用科目汇总净额，按类别写入本期 AJE/RJE
+ * @name 按类别汇总研发费用净额回写审定表
+ * @category 取数
+ * @sheet I6-3
+ * @id i6-3.apply-aje-from-i63
+ * @order 20
+ * @source 回写 I6-1 审定表（applyAjeFromI63）
+ * @owner useI6Adjudication
+ */
 export function applyAjeFromI63(
   rows: I6AdjudicationRow[],
   adjRows: any[],

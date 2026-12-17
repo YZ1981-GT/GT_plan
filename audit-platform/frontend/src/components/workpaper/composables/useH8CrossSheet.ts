@@ -58,6 +58,14 @@ export interface H8H9ContractVarianceRow {
 /**
  * 按合同号勾稽 H8-2 与 H9-2（或行内 h9Initial）。
  * 仅返回 |diff| > 1 的行（CAS21 尾差容差）。
+ *
+ * @formula 逐合同：H8 入账值 − (H9 初始负债 + 直接费用 − 激励)，差额>1元列示
+ * @name 按合同号 H8↔H9 初始计量差额
+ * @category logic_check
+ * @sheet H8↔H9联动
+ * @id h8-x.build-h8-h9-contract-variance
+ * @order 20
+ * @source 合同级差额（buildH8H9ContractVariance / h8H9ContractVariance）
  */
 export function buildH8H9ContractVariance(
   h8Rows: Array<Record<string, any>>,
@@ -311,7 +319,17 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
     return _getResponseNum(allResponses.value, 'H8-8-dep-total')
   })
 
-  /** H8-9 分配合计（优先汇总 item，否则从矩阵行聚合） */
+  /**
+   * H8-9 分配合计（优先汇总 item，否则从矩阵行聚合）
+   *
+   * @formula 各费用项目(生产成本/制造费用/销售费用/管理费用/研发费用/其他)分配额求和
+   * @name 折旧费用分配合计
+   * @category 计算
+   * @sheet H8-9
+   * @id h8-9.allocation-total
+   * @order 10
+   * @source 分配合计（allocationTotal）
+   */
   const allocationTotal = computed<number>(() => {
     const summary = _getResponseNum(allResponses.value, 'H8-9-alloc-total')
     if (summary !== 0) return summary
@@ -410,6 +428,14 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 公式：diff = H8-1原值审定合计 - H8-2明细入账值合计
    * isMatch: |diff| < 0.01
+   *
+   * @formula H8-1 原值审定合计 与 H8-2 明细入账值合计 应一致
+   * @name 审定合计与明细表核对
+   * @category logic_check
+   * @sheet H8-1
+   * @id h8-1.adjudication-vs-detail
+   * @order 120
+   * @source H8-1↔H8-2 勾稽（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheck> = computed(() => {
     const adjTotal = adjudicationTotals.value.costAuditedTotal
@@ -432,6 +458,14 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 正向验证：H8初始 应等于 H9初始+直接费用-激励
    * 反向验证：H8初始-直接费用+激励 应≈ H9初始
+   *
+   * @formula 使用权资产初始计量 = 租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（±1元容差，CAS21核心）
+   * @name 使用权资产与租赁负债初始确认联动
+   * @category logic_check
+   * @sheet H8↔H9联动
+   * @id h8-x.h8-vs-h9-linkage
+   * @order 10
+   * @source H8↔H9 联动校验（h8VsH9Linkage / calcInitialMeasurement）
    */
   const h8VsH9Linkage: ComputedRef<H8H9LinkageCheck> = computed(() => {
     const h8Initial = h8InitialMeasurement.value
@@ -489,6 +523,14 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
   /**
    * H8-9 费用分配合计应等于 H8-8 本期折旧合计（累计折旧贷方 → 费用借方闭环）。
    * diff = H8-9分配合计 - H8-8折旧合计
+   *
+   * @formula H8-9 费用分配合计 应等于 H8-8 本期折旧合计(累计折旧贷方→费用借方闭环)
+   * @name 分配合计与折旧合计核对
+   * @category logic_check
+   * @sheet H8-9
+   * @id h8-9.allocation-vs-depreciation
+   * @order 20
+   * @source 分配勾稽（allocationVsDepreciation）
    */
   const allocationVsDepreciation: ComputedRef<CrossSheetCheck> = computed(() => {
     return _checkMatch(allocationTotal.value - depreciationTotal.value)
@@ -502,6 +544,38 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
    * 从 H8-3 调整分录汇总读取 1901/1902 账项/报表净额，供 H8-1 回写。
    * 兼容 Excel「类别=账项调整/报表调整/其他」与旧存档 adjustType AJE/RJE、debit/credit。
    * 优先读 H8-3-rows；若无行则回退 H8-3-aje-net / H8-3-rje-net 等汇总 key。
+   *
+   * @formula H8-3 分录中 1901 借方合计 − 贷方合计（账项调整AJE）
+   * @name 使用权资产账项调整净额
+   * @category 计算
+   * @sheet H8-3
+   * @id h8-3.h83-adjustment-sync
+   * @order 10
+   * @source 1901账项净额（.）（h83AdjustmentSync、rouCostAjeNet）
+   *
+   * @formula H8-3 分录中 1902 借方合计 − 贷方合计（账项调整AJE）
+   * @name 累计折旧账项调整净额
+   * @category 计算
+   * @sheet H8-3
+   * @id h8-3.h83-adjustment-sync-2
+   * @order 20
+   * @source 1902账项净额（.）（h83AdjustmentSync、rouDepAjeNet）
+   *
+   * @formula H8-3 报表调整类(RJE) 1901/1902 借贷净额
+   * @name 重分类调整净额
+   * @category 计算
+   * @sheet H8-3
+   * @id h8-3.h83-adjustment-sync-3
+   * @order 30
+   * @source 1901/1902重分类净额（.）（h83AdjustmentSync、rouCostRjeNet、rouDepRjeNet）
+   *
+   * @formula 按 1901/1902 科目净额同步至 H8-1 期末账项/报表调整列
+   * @name 调整分录汇总回写审定表
+   * @category logic_check
+   * @sheet H8-3
+   * @id h8-3.h83-adjustment-sync-4
+   * @order 40
+   * @source H8-3→H8-1 联动（h83AdjustmentSync）
    */
   const h83AdjustmentSync: ComputedRef<H83AdjustmentSync> = computed(() => {
     const resp = allResponses.value.get('H8-3-rows')
@@ -552,6 +626,14 @@ export function useH8CrossSheet(allResponses: Ref<Map<string, any>>) {
    * - disc_net_value: 净值合计
    * - disc_detail_total: H8-2明细入账值合计
    * - disc_depreciation_total: H8-8折旧测算合计
+   *
+   * @formula 使用权资产原值 − 累计折旧 − 减值准备
+   * @name 账面价值
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.disclosure-auto-fill
+   * @order 30
+   * @source 净值披露（.）（disclosureAutoFill、disc_net_value）
    */
   const disclosureAutoFill: ComputedRef<Record<string, number>> = computed(() => {
     const adj = adjudicationTotals.value

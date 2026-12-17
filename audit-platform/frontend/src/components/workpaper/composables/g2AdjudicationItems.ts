@@ -155,6 +155,16 @@ export function parseG2AdjStore(raw: string | null | undefined): G2AdjRowStore {
   return {}
 }
 
+/**
+ * @formula Σ 该 section 叶子（单项/组合）
+ * @name 原值/坏账小计
+ * @category 计算
+ * @sheet G2-1
+ * @id g2-1.leaf-keys-for-section
+ * @order 20
+ * @source 汇总（leafKeysForSection、calcSubtotal）
+ * @owner useG2Adjudication
+ */
 export function leafKeysForSection(section: 'gross' | 'provision'): string[] {
   return G2_ADJ_METHODS.map((m) => `${section}-${m.key}`)
 }

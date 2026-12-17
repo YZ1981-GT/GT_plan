@@ -17,12 +17,32 @@ export function parseNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** 审定数 = 未审 + 调整 */
+/**
+ * 审定数 = 未审 + 调整
+ *
+ * @formula 上期未审 + 上期账项调整（独立录入）
+ * @name 上期审定数
+ * @category 计算
+ * @sheet G14-1
+ * @id g14-1.adjusted-amount
+ * @order 20
+ * @source 独立录入（calcAdjustedAmount、priorStore）
+ */
 export function calcAdjustedAmount(unadjusted: number, adjustment: number): number {
   return unadjusted + adjustment
 }
 
-/** 净信用减值损失（计入损益）= 本期计提 − 本期转回（转回按正数录入） */
+/**
+ * 净信用减值损失（计入损益）= 本期计提 − 本期转回（转回按正数录入）
+ *
+ * @formula 本期计提 − 本期转回（转回按正数录入）
+ * @name 计入损益(K列)
+ * @category 计算
+ * @sheet G14-2
+ * @id g14-2.net-impairment-loss
+ * @order 10
+ * @source =（calcNetImpairmentLoss、currentAudited）
+ */
 export function calcNetImpairmentLoss(provision: number, reversal: number): number {
   return provision - reversal
 }
@@ -38,6 +58,14 @@ export function calcProfitLossFromSheet(provision: number, reversalPositive: num
 /**
  * 坏账/减值准备滚动：期末 = 期初 + 计提 − 转回 − 转销 + 其他变动
  * 与致同 xlsx、D1/G5 等源科目准备变动表同口径（转回为正数减少额）
+ *
+ * @formula 期初 + 计提 − 转回 − 转销（模板 J=F+G−H−I）
+ * @name 减值准备期末(J列)
+ * @category 计算
+ * @sheet G14-2
+ * @id g14-2.provision-roll-forward
+ * @order 20
+ * @source 其他变动传 0（calcProvisionRollForward）
  */
 export function calcProvisionRollForward(
   opening: number,
@@ -49,7 +77,17 @@ export function calcProvisionRollForward(
   return opening + provision - reversal - writeoff + otherMovement
 }
 
-/** 变动额 = 本期审定 - 上期审定 */
+/**
+ * 变动额 = 本期审定 - 上期审定
+ *
+ * @formula 本期审定 − 上期审定；÷ |上期审定|
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet G14-1
+ * @id g14-1.change-amount
+ * @order 30
+ * @source |变动率|>30% 或变动额超阈值或上期0本期非0 → 原因必填（calcChangeAmount/calcChangeRate）
+ */
 export function calcChangeAmount(currentAudited: number, priorAudited: number): number {
   return currentAudited - priorAudited
 }
@@ -65,7 +103,17 @@ export function isChangeRateExceeding(rate: number | null, threshold: number): b
   return Math.abs(rate) > threshold
 }
 
-/** 借贷平衡 */
+/**
+ * 借贷平衡
+ *
+ * @formula |Σ借方 − Σ贷方| < 0.01
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G14-3
+ * @id g14-3.is-debit-credit-balanced
+ * @order 10
+ * @source 调整分录借贷平衡（isDebitCreditBalanced）
+ */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + parseNum(v), 0)
   const c = credits.reduce((s, v) => s + parseNum(v), 0)
@@ -93,11 +141,29 @@ export function isRollForwardBalanced(
 /**
  * 审定数 ↔ 计入损益核对（模板 L = `D=K`）：按分相等。
  * 原为 `|差| ≤ 0.01`，差一分时会因浮点尾差判成一致，与模板相反。
+ *
+ * @formula 审定数 D = 计入损益 K（容差 0.01）
+ * @name 审定 ↔ 计入损益核对
+ * @category logic_check
+ * @sheet G14-2
+ * @id g14-2.is-reconciled
+ * @order 40
+ * @source （isReconciled）
  */
 export function isReconciled(audited: number, profitLoss: number): boolean {
   return amountsEqualToCent(audited, profitLoss)
 }
 
+/**
+ * @formula Σ 各减值来源行
+ * @name 合计
+ * @category 计算
+ * @sheet G14-1
+ * @id g14-1.subtotal
+ * @order 40
+ * @source （calcSubtotal）
+ * @owner useG14Adjudication
+ */
 export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + parseNum(v), 0)
 }

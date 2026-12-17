@@ -39,7 +39,25 @@ export function useJ1NonMonetaryCheck(htmlData: Ref<Record<string, unknown>>) {
     }))
   }
 
+  /**
+   * @formula Σ 各项福利金额
+   * @name 非货币性福利合计
+   * @category 计算
+   * @sheet J1-9
+   * @id j1-9.total-amount
+   * @order 10
+   * @source 非货币福利合计（ = ）（totalAmount、calcSubtotal）
+   */
   const totalAmount = computed(() => calcSubtotal(rows.value.map(r => r.amount)))
+  /**
+   * @formula 计量方式(公允/成本/评估)恰当 ∧ 凭证支持 → 合规
+   * @name 合规性判定
+   * @category logic_check
+   * @sheet J1-9
+   * @id j1-9.compliance
+   * @order 20
+   * @source 非货币福利合规检查（isCompliant / hasNonCompliant）
+   */
   const hasNonCompliant = computed(() => rows.value.some(r => !r.isCompliant))
 
   return { rows, totalAmount, hasNonCompliant, initFromHtmlData }

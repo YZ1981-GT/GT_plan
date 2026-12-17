@@ -202,6 +202,14 @@ export function useI6CrossSheet(allResponses: Ref<Map<string, any>>): {
    * Req 3.3: 合计列=SUM(1月~12月)
    * Req 3.4: 底部合计行=各列SUM
    * Req 3.5: 合计行联动审定表净发生额
+   *
+   * @formula 各月列 Σ 所有行
+   * @name 月度合计（12列）
+   * @category 计算
+   * @sheet I6-2
+   * @id i6-2.detail-monthly-totals
+   * @order 20
+   * @source 底部合计行，供审定表净发生额验证（detailMonthlyTotals）
    */
   const detailMonthlyTotals: ComputedRef<number[]> = computed(() => {
     const monthlyTotals = new Array(12).fill(0) as number[]
@@ -231,6 +239,14 @@ export function useI6CrossSheet(allResponses: Ref<Map<string, any>>): {
    * 即 I6 审定后净发生额（损益类取发生额）
    *
    * 优先从 I6-1 审定表取审定数（若有），fallback 到月度合计。
+   *
+   * @formula Σ(12月合计)
+   * @name 费用化金额合计
+   * @category 计算
+   * @sheet I6-2
+   * @id i6-2.i6-expense-amount
+   * @order 30
+   * @source I6 费用化发生额，供 VR-I6-01（i6ExpenseAmount）
    */
   const i6ExpenseAmount = computed<number>(() => {
     // 优先从 I6-1 审定表取审定数
@@ -309,6 +325,14 @@ export function useI6CrossSheet(allResponses: Ref<Map<string, any>>): {
   /**
    * 聚合 I6-5（账→单据）和 I6-6（单据→账）的截止测试样本。
    * 跨期判断：单据日与记账日分处截止日两侧；无截止日则降级为记账期间≠归属期间。
+   *
+   * @formula 聚合 I6-5/I6-6 截止样本并标记跨期状态
+   * @name 截止样本聚合
+   * @category 取数
+   * @sheet I6-5
+   * @id i6-5.cutoff-samples
+   * @order 20
+   * @source 截止测试样本（cutoffSamples）
    */
   const cutoffSamples: ComputedRef<CutoffSample[]> = computed(() => {
     const samples: CutoffSample[] = []

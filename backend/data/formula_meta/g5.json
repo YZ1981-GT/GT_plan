@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g5-1.audited-amount",
+      "sheets": [
+        "G5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useG5LonTerFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LonTerFormulaEngine.ts"
+    },
+    {
+      "id": "g5-1.change-amount",
+      "sheets": [
+        "G5-1"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0→''/N/A（calcChangeAmount/calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG5LonTerFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LonTerFormulaEngine.ts"
+    },
+    {
+      "id": "g5-1.tb-check",
+      "sheets": [
+        "G5-1"
+      ],
+      "order": 30,
+      "name": "试算平衡表数核对",
+      "formula": "期末审定合计 − 试算平衡表数(1531)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 长期应收款核对",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fetchTrialBalance",
+      "owner": "useG5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5Adjudication.ts"
+    },
+    {
+      "id": "g5-2.end-balance",
+      "sheets": [
+        "G5-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目明细期末余额（calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndBalance",
+      "owner": "useG5LonTerFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LonTerFormulaEngine.ts"
+    },
+    {
+      "id": "g5-3.balanced",
+      "sheets": [
+        "G5-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG5Adjustment",
+      "owner": "useG5Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5Adjustment.ts"
+    },
+    {
+      "id": "g5-5.net-investment",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 10,
+      "name": "净投资额",
+      "formula": "应收融资租赁款 − 未实现融资收益",
+      "category": "计算",
+      "source": "（calcNetInvestment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetInvestment",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-5.lease-financing-income",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 20,
+      "name": "本期融资收益",
+      "formula": "期初净投资额 × 内含利率",
+      "category": "计算",
+      "source": "（calcLeaseFinancingIncome）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLeaseFinancingIncome",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-5.ending-receivable",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 30,
+      "name": "期末应收 / 期末未实现",
+      "formula": "期初应收 − 本期收款；期初未实现 − 本期收益",
+      "category": "计算",
+      "source": "第N期期初=第N-1期期末（calcEndingReceivable、calcEndingUnrealizedIncome）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndingReceivable",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-5.sync-minimum-lease-payment",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 40,
+      "name": "最低租赁收款额",
+      "formula": "各期租金 + 承租人担保余值 + 第三方担保余值",
+      "category": "计算",
+      "source": "（syncMinimumLeasePayment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncMinimumLeasePayment",
+      "owner": "useG5LeaseAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LeaseAmortization.ts"
+    },
+    {
+      "id": "g5-5.build-reconcile-row",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 50,
+      "name": "毛投资额",
+      "formula": "最低租赁收款额 + 未担保余值期末 + 初始直接费用",
+      "category": "计算",
+      "source": ".（buildReconcileRow、grossInvestment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildReconcileRow",
+      "owner": "useG5LeaseAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LeaseAmortization.ts"
+    },
+    {
+      "id": "g5-5.carrying-amount",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 60,
+      "name": "账面净值",
+      "formula": "净投资期末 − 减值准备 − 已核销",
+      "category": "计算",
+      "source": "（carryingAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "carryingAmount",
+      "owner": "useG5LeaseAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LeaseAmortization.ts"
+    },
+    {
+      "id": "g5-5.validate-continuity",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 70,
+      "name": "期间连续性校验",
+      "formula": "第N期期初应收/未实现 = 第N-1期期末（容差 0.01）",
+      "category": "logic_check",
+      "source": "（validateContinuity、getContinuityErrors）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateContinuity",
+      "owner": "useG5LeaseAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LeaseAmortization.ts"
+    },
+    {
+      "id": "g5-5.variance",
+      "sheets": [
+        "G5-5"
+      ],
+      "order": 80,
+      "name": "未实现/净投资差异",
+      "formula": "审计期末 − 账面期末",
+      "category": "logic_check",
+      "source": "（unrealizedVariance、netVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildReconcileRow",
+      "owner": "useG5LeaseAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5LeaseAmortization.ts"
+    },
+    {
+      "id": "g5-6.recalc-initial",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 10,
+      "name": "未实现融资收益初始",
+      "formula": "应收总额 − 公允价值",
+      "category": "计算",
+      "source": "初始（calcInstallment、recalcInitial）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcInitial",
+      "owner": "useG5InstallmentSales",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5InstallmentSales.ts"
+    },
+    {
+      "id": "g5-6.net-investment",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 20,
+      "name": "期初摊余成本(未收本金)",
+      "formula": "期初应收 − 期初未实现",
+      "category": "计算",
+      "source": "（calcNetInvestment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetInvestment",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-6.installment-financing-income",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 30,
+      "name": "本期融资收益",
+      "formula": "期初摊余成本 × 实际利率",
+      "category": "计算",
+      "source": "（calcInstallmentFinancingIncome）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInstallmentFinancingIncome",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-6.received-principal",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 40,
+      "name": "已收本金",
+      "formula": "本期收款 − 本期融资收益",
+      "category": "计算",
+      "source": "模板列(2)=(5)−(3)",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcPeriod",
+      "owner": "useG5InstallmentSales",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5InstallmentSales.ts"
+    },
+    {
+      "id": "g5-6.ending-receivable",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 50,
+      "name": "期末应收 / 期末摊余",
+      "formula": "期初应收 − 本期收款；期初摊余 + 本期收益 − 本期收款",
+      "category": "计算",
+      "source": "（calcEndingReceivable、calcSalesAmortizedCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndingReceivable",
+      "owner": "useG5FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG5FormulaEngine.ts"
+    },
+    {
+      "id": "g5-6.validate-continuity",
+      "sheets": [
+        "G5-6"
+      ],
+      "order": 60,
+      "name": "期间连续性校验",
+      "formula": "应收 + 未实现均需连贯（容差 0.01）",
+      "category": "logic_check",
+      "source": "（validateContinuity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateContinuity",
+      "owner": "useG5InstallmentSales",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5InstallmentSales.ts"
+    },
+    {
+      "id": "g5-note.listed-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G5-1 审定表 + G5-5/G5-6 净投资/摊余期末",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG5DisclosureListed",
+      "owner": "useG5DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5DisclosureListed.ts"
+    },
+    {
+      "id": "g5-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G5-1 审定表 + G5-5/G5-6 净投资/摊余期末",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG5DisclosureSoe",
+      "owner": "useG5DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG5DisclosureSoe.ts"
+    }
+  ]
+}

@@ -184,7 +184,17 @@ export function useI1CrossSheet(allResponses: Ref<Map<string, any>>): {
     return safeParseRows<I1AdjustmentRowRaw>(resp?.remark)
   })
 
-  /** I1-3 → 审定表：按 1701/1702/1703 汇总 AJE/RJE 净额（借−贷） */
+  /**
+   * I1-3 → 审定表：按 1701/1702/1703 汇总 AJE/RJE 净额（借−贷）
+   *
+   * @formula 按 1701/1702/1703 汇总 AJE/RJE 净额(借−贷)
+   * @name AJE/RJE 按科目回写审定表
+   * @category 取数
+   * @sheet I1-3
+   * @id i1-3.adjustment-nets
+   * @order 20
+   * @source 报表/重分类调整→RJE，其余→AJE，回写 I1-1 三区块（adjustmentNets）
+   */
   const adjustmentNets = computed(() => {
     let costAje = 0, costRje = 0, amortAje = 0, amortRje = 0, impairAje = 0, impairRje = 0
     for (const row of adjustmentRows.value) {
@@ -217,6 +227,30 @@ export function useI1CrossSheet(allResponses: Ref<Map<string, any>>): {
    * - impairment: 所有行 impairmentEnd 之和（科目1703减值期末）
    *
    * 用于与 I1 审定表三区块小计交叉验证。
+   *
+   * @formula Σ 各行 costEnd
+   * @name 原值期末合计
+   * @category 计算
+   * @sheet I1-2
+   * @id i1-2.detail-totals
+   * @order 10
+   * @source 科目 1701 原值期末聚合（detailTotals）
+   *
+   * @formula Σ 各行 accAmortEnd
+   * @name 累计摊销期末合计
+   * @category 计算
+   * @sheet I1-2
+   * @id i1-2.detail-totals-2
+   * @order 20
+   * @source 科目 1702 摊销期末聚合（.）（detailTotals、accAmort）
+   *
+   * @formula Σ 各行 impairmentEnd
+   * @name 减值准备期末合计
+   * @category 计算
+   * @sheet I1-2
+   * @id i1-2.detail-totals-3
+   * @order 30
+   * @source 科目 1703 减值期末聚合（detailTotals）
    */
   const detailTotals: ComputedRef<I1DetailTotals> = computed(() => {
     let cost = 0
@@ -260,6 +294,14 @@ export function useI1CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * I1-9 摊销分配表校验：各行摊销总额应来自此处 byAsset 对应值。
    * I1-9 底部合计行 = total（与摊销测算表合计交叉验证）。
+   *
+   * @formula 从摊销测算按资产名聚合本期摊销合计
+   * @name 按资产从 I1-10/11 带入摊销额
+   * @category 取数
+   * @sheet I1-9
+   * @id i1-9.amortization-for-alloc
+   * @order 40
+   * @source 供分配表摊销总额（.）（amortizationForAlloc、byAsset）
    */
   const amortizationForAlloc: ComputedRef<I1AmortizationForAlloc> = computed(() => {
     const byAsset: Record<string, number> = {}

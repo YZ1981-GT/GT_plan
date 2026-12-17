@@ -156,6 +156,16 @@ export function isI1VatMismatch(row: Pick<I1AdditionCheckRow, 'acquisitionMethod
   return Math.abs((Number(row.entryAmount) || 0) - ex) > 1
 }
 
+/**
+ * @formula 来源金额 − 账面金额
+ * @name 追查金额差异
+ * @category 计算
+ * @sheet I1-5
+ * @id i1-5.i1-trace-amount-diff
+ * @order 40
+ * @source 追查证据与账面核对（calcI1TraceAmountDiff）
+ * @owner useI1AdditionCheck
+ */
 export function calcI1TraceAmountDiff(sourceAmount: number, bookAmount: number): number {
   return Math.round(((Number(sourceAmount) || 0) - (Number(bookAmount) || 0)) * 100) / 100
 }
@@ -382,7 +392,18 @@ export interface I2CapitalizationTransferItem {
   sourceRowId?: string
 }
 
-/** 从 I2 资本化转入明细生成 I1-5 检查行 */
+/**
+ * 从 I2 资本化转入明细生成 I1-5 检查行
+ *
+ * @formula 订阅 development:capitalized-to-intangible 事件带入转入明细
+ * @name 从 I2 转入带入
+ * @category 取数
+ * @sheet I1-5
+ * @id i1-5.seed-i1-addition-from-i2-transfer
+ * @order 50
+ * @source I2 开发支出转入无形资产（seedI1AdditionFromI2Transfer）
+ * @owner useI1AdditionCheck
+ */
 export function seedI1AdditionFromI2Transfer(
   items: I2CapitalizationTransferItem[],
 ): I1AdditionCheckRow[] {

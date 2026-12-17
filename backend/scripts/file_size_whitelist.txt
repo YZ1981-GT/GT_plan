@@ -2087,3 +2087,10 @@ backend/tests/four_table/test_note_e1_structure.py 1109
 
 # test_trial_balance.py — 试算表回归测试（D1 拆分后增加用例）
 backend/tests/test_trial_balance.py 1013
+# formula-center-subject-rollout 批 4/5（2026-12-17）：H1/H2/I1 减值 composable 在 HEAD 即已超限
+#     （HEAD 行数 1539 / 1752 / 1780，非本批造成；本批只加 JSDoc @formula 标签 16/5/2 条）。
+#     baseline 填当前真实行数；标签属公式中心元数据单一来源、不可外移 ⇒ 入册防误伤，
+#     将来瘦身完成后应移除并回落 ≤1500。
+audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts  1686
+audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts  1797
+audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts  1797

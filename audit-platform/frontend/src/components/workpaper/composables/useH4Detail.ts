@@ -130,7 +130,33 @@ function _n(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** 重算一行全部公式列 */
+/**
+ * 重算一行全部公式列
+ *
+ * @formula Σ 本期入库 / Σ 本期减少
+ * @name 入库/减少小计
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.increase-decrease-subtotal
+ * @order 20
+ * @source 入库小计与减少小计逐行汇总，小计行为各明细行合计（recomputeH4DetailRow）
+ *
+ * @formula 审定期初 + 审定入库 − 审定减少
+ * @name 审定原值期末
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.audited-end
+ * @order 50
+ * @source 审定原值期末滚动：审定期初 + 审定入库 − 审定减少（recomputeH4DetailRow）
+ *
+ * @formula 明细净值合计 − 审定净值
+ * @name 净值差异勾稽
+ * @category logic_check
+ * @sheet H4-2
+ * @id h4-2.net-value-check
+ * @order 60
+ * @source 明细净值合计与审定净值的差额勾稽，差异非零需追查（recomputeH4DetailRow、bookValueDiff）
+ */
 export function recomputeH4DetailRow(row: H4DetailRow): H4DetailRow {
   const increaseSubtotal = row.purchaseAmount + row.otherIncrease
   const decreaseTotal = row.usageAmount + row.returnAmount + row.scrapAmount + row.otherDecrease
@@ -238,7 +264,17 @@ export function normalizeH4DetailRow(raw: any): H4DetailRow {
   return computed
 }
 
-/** 按物资分类汇总（对齐 Excel SUMPRODUCT 分类小计） */
+/**
+ * 按物资分类汇总（对齐 Excel SUMPRODUCT 分类小计）
+ *
+ * @formula 按类别 Σ 各明细行
+ * @name 分类小计
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.category-subtotals
+ * @order 70
+ * @source 按物资分类汇总各明细行期末审定原值、折旧、减值与净值（buildCategorySubtotals）
+ */
 export function buildCategorySubtotals(rows: H4DetailRow[]): H4CategorySubtotal[] {
   const map = new Map<string, H4CategorySubtotal>()
   for (const r of rows) {

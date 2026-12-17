@@ -33,6 +33,15 @@ const ITEM_ADJ_ROWS = 'G1-1-rows'
 const DEFAULT_FV_HINT = '（注：应披露公允价值确认依据。）'
 const DEFAULT_DERIV_HINT = '【提示：披露金额较大的前十项及其产生的原因，其余汇总填列。】'
 
+/**
+ * @formula 取自 G1-1 审定表（投资成本/累计公允价值变动/账面余额审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id g1-note.soe-disclosure
+ * @order 10
+ * @source 附注按分类取审定数（adjudicationForDisclosure）
+ */
 export function useG1DisclosureSoe(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void

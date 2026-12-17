@@ -113,6 +113,32 @@ function storageKey(section: J1DetailSection): string {
 
 // ─── 行公式计算 ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审期初 + 期初调整
+ * @name 审定-期初数
+ * @category 计算
+ * @sheet J1-2
+ * @id j1-2.begin-audited
+ * @order 20
+ * @source 明细审定期初（recalcRow）
+ * @symbol recalcRow
+ *
+ * @formula 未审增加 + 账项调整增加
+ * @name 审定-本期增加
+ * @category 计算
+ * @sheet J1-2
+ * @id j1-2.increase-audited
+ * @order 30
+ * @source 明细审定增加（recalcRow）
+ *
+ * @formula 未审减少 + 账项调整减少
+ * @name 审定-本期减少
+ * @category 计算
+ * @sheet J1-2
+ * @id j1-2.decrease-audited
+ * @order 40
+ * @source 明细审定减少（recalcRow）
+ */
 function recalcRow(row: J1DetailRow): J1DetailRow {
   const unadjEnd = calcLiabilityEndBalance(row.unadjBegin, row.unadjIncrease, row.unadjDecrease)
   const auditedBegin = row.unadjBegin + row.openingAdj
@@ -290,6 +316,15 @@ export function useJ1Detail(options: UseJ1DetailOptions) {
 
   // ─── 分区合计 (computed) ─────────────────────────────────────────────
 
+  /**
+   * @formula Σ 分区内非「其中」子项（indent=0）
+   * @name 分区合计
+   * @category 计算
+   * @sheet J1-2
+   * @id j1-2.section-total
+   * @order 60
+   * @source 只对大类行求和避免子项重复（calcSectionTotal）
+   */
   function calcSectionTotal(section: J1DetailSection): J1DetailRow {
     const rows = getRows(section).value
     // 只对非子项(indent=0)求和，避免重复计算
@@ -315,6 +350,15 @@ export function useJ1Detail(options: UseJ1DetailOptions) {
   const severanceTotal: ComputedRef<J1DetailRow> = computed(() => calcSectionTotal('severance'))
 
   // 全表合计
+  /**
+   * @formula Σ 三分区合计
+   * @name 全表合计
+   * @category 计算
+   * @sheet J1-2
+   * @id j1-2.grand-total
+   * @order 70
+   * @source 应付职工薪酬合计（grandTotal）
+   */
   const grandTotal = computed(() => {
     const sections = [shortTermTotal.value, postEmploymentTotal.value, severanceTotal.value]
     const grand: J1DetailRow = {

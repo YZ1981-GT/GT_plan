@@ -124,6 +124,23 @@ export function useI5CrossSheet(allResponses: Ref<Map<string, any>>): {
     return safeParseRows<I5AdjustmentRowRaw>(resp?.remark)
   })
 
+  /**
+   * @formula Σ 各行(原值期末审定 − 减值期末审定)
+   * @name 净值期末合计
+   * @category 计算
+   * @sheet I5-2
+   * @id i5-2.detail-totals
+   * @order 10
+   * @source 供 I5-1 审定表交叉验证（.）（detailTotals、endBalance）
+   *
+   * @formula Σ 各行原值−减值 各列
+   * @name 期初/增加/减少合计
+   * @category 计算
+   * @sheet I5-2
+   * @id i5-2.detail-totals-2
+   * @order 20
+   * @source 明细滚动聚合（detailTotals）
+   */
   const detailTotals: ComputedRef<I5DetailTotals> = computed(() => {
     const beginBalances: number[] = []
     const increases: number[] = []

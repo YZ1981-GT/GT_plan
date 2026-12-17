@@ -105,7 +105,17 @@ export function useI2Disclosure(
   const natureSummary = computed(() => summarizeNature(natureRows.value))
   const movementSummary = computed(() => summarizeMovement(movementRows.value))
 
-  /** 性质表资本化合计 vs 滚动内部开发增加 */
+  /**
+   * 性质表资本化合计 vs 滚动内部开发增加
+   *
+   * @formula 性质表资本化合计 − 滚动表内部开发增加
+   * @name 性质表资本化 ↔ 滚动内部开发校验
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.nature-vs-movement-diff
+   * @order 30
+   * @source 两表勾稽（natureVsMovementDiff）
+   */
   const natureVsMovementDiff = computed(() => {
     if (variant !== 'listed') return null
     return Math.round((natureSummary.value.currentCapitalized - movementSummary.value.increaseInternal) * 100) / 100

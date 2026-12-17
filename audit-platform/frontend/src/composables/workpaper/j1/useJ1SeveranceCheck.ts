@@ -61,9 +61,36 @@ export function useJ1SeveranceCheck(htmlData: Ref<Record<string, unknown>>) {
     }
   }
 
+  /**
+   * @formula Σ 各部门预计金额
+   * @name 预计辞退福利合计
+   * @category 计算
+   * @sheet J1-10
+   * @id j1-10.total-estimated
+   * @order 10
+   * @source 预计辞退福利合计（totalEstimated）
+   */
   const totalEstimated = computed(() => calcSubtotal(rows.value.map(r => r.estimatedAmount)))
+  /**
+   * @formula Σ 各部门实际计提
+   * @name 实际计提合计
+   * @category 计算
+   * @sheet J1-10
+   * @id j1-10.total-actual
+   * @order 20
+   * @source 实际计提合计（totalActual）
+   */
   const totalActual = computed(() => calcSubtotal(rows.value.map(r => r.actualAccrual)))
   const totalEmployees = computed(() => calcSubtotal(rows.value.map(r => r.employeeCount)))
+  /**
+   * @formula 正式辞退计划 ∧ 已沟通 ∧ 可操作 ∧ 不能撤回 四条件全部满足
+   * @name CAS9 确认条件全满足
+   * @category logic_check
+   * @sheet J1-10
+   * @id j1-10.cas9-conditions
+   * @order 30
+   * @source CAS9 辞退福利确认（：四条件全 ）（allConditionsMet、isMet）
+   */
   const allConditionsMet = computed(() => cas9Conditions.value.every(c => c.isMet))
 
   return {

@@ -198,6 +198,15 @@ const DEFAULT_SIGN_INDICATORS: string[] = [
 
 // ─── Pure helpers（导出供单测） ──────────────────────────────────────────────
 
+/**
+ * @formula CAPM + 税后 WACC + 税前还原
+ * @name 权益成本 / WACC / 税前折现率
+ * @category 计算
+ * @sheet H2-15
+ * @id h2-15.cost-of-equity
+ * @order 40
+ * @source 折现率（calcCostOfEquity / calcWaccAfterTax / calcPreTaxDiscountRate）
+ */
 export function calcCostOfEquity(rf: number, beta: number, rm: number): number {
   return rf + beta * (rm - rf)
 }
@@ -470,6 +479,15 @@ export function buildUpstreamCandidates(opts: {
   return out
 }
 
+/**
+ * @formula 减值测算 ↔ 审定表减值段回写状态
+ * @name 减值回写一致性
+ * @category logic_check
+ * @sheet H2-15
+ * @id h2-15.classify-sync-status
+ * @order 50
+ * @source 回写状态（classifySyncStatus）
+ */
 export function classifySyncStatus(
   h15: { fairValueNet: number; pvCashFlows: number; recoverableAmount: number; hasSign: string },
   h16: { fairValueNet: number; pvCashFlows: number; recoverableAmount: number } | null,
@@ -543,6 +561,23 @@ export function useH2Impairment(options: {
     }))
   }
 
+  /**
+   * @formula MAX(公允价值减处置费用净额, 预计未来现金流量现值)
+   * @name 可收回金额
+   * @category 计算
+   * @sheet H2-15
+   * @id h2-15.recoverable-amount
+   * @order 10
+   * @source 可收回金额 = 公允价值减处置费用净额与预计未来现金流量现值取高；无分项时保留已录入可收回金额（_recalcCalcRow）
+   *
+   * @formula MAX(账面价值 − 可收回金额, 0)
+   * @name 应计提减值
+   * @category 计算
+   * @sheet H2-15
+   * @id h2-15.recalc-calc-row
+   * @order 20
+   * @source 应计提减值（→ 字段）（_recalcCalcRow、requiredProvision）
+   */
   function _recalcCalcRow(row: ImpairmentCalcRow): void {
     // 无迹象时一般不做减值测试：可收回金额视同不低于账面，应提=已提（维持现状）
     if (row.hasSign === '否') {
@@ -951,7 +986,17 @@ export function useH2Impairment(options: {
     ),
   )
 
-  /** ⑧>0 需补提的工程（可生成 AJE） */
+  /**
+   * ⑧>0 需补提的工程（可生成 AJE）
+   *
+   * @formula MAX(应计提 − 已计提, 0)
+   * @name 本期应补提减值
+   * @category 计算
+   * @sheet H2-15
+   * @id h2-15.supplement-rows
+   * @order 30
+   * @source CAS8 不得转回；减值 AJE 借 6701 / 贷 1604（ computed）（supplementRows）
+   */
   const supplementRows: ComputedRef<ImpairmentCalcRow[]> = computed(() =>
     calcRows.value.filter(r => r.periodAdjustment > 0.005),
   )

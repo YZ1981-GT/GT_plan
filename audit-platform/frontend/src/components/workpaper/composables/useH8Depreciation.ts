@@ -484,6 +484,15 @@ export function useH8Depreciation(params: {
 
   // ─── Computed ──────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 各资产本期测算折旧额求和
+   * @name 本期折旧合计
+   * @category 计算
+   * @sheet H8-8
+   * @id h8-8.dep-total
+   * @order 50
+   * @source 折旧合计（depTotal / calcSubtotal）
+   */
   const depTotal = computed(() => calcSubtotal(depRows.value.map((r) => r.periodDep)))
   const accDepTotal = computed(() => calcSubtotal(depRows.value.map((r) => r.bookAccDepEnd)))
   const calcAccDepTotal = computed(() => calcSubtotal(depRows.value.map((r) => r.calcAccDep)))
@@ -567,6 +576,15 @@ export function useH8Depreciation(params: {
     return out
   })
 
+  /**
+   * @formula H8-8 本期折旧合计 与 H8-1 累计折旧本期计提(贷方发生额) 核对
+   * @name 折旧合计与审定表核对
+   * @category logic_check
+   * @sheet H8-8
+   * @id h8-8.h81-dep-reconcile
+   * @order 80
+   * @source 折旧勾稽（h81DepReconcile / depreciationVsAdjudication）
+   */
   const h81DepReconcile = computed<H8DepReconcileResult>(() => {
     const provision = Number(_getRaw(H81_DEP_PROVISION_KEY)) || 0
     const diff = round2(depTotal.value - provision)
@@ -692,6 +710,15 @@ export function useH8Depreciation(params: {
     _persistDep()
   }
 
+  /**
+   * @formula 按合同号从 H8-2 带入原值、账面累计折旧、开始使用日期、租赁期
+   * @name 从明细表带入折旧基础
+   * @category 取数
+   * @sheet H8-8
+   * @id h8-8.import-from-h82
+   * @order 60
+   * @source 从 H8-2 带入（importFromH82）
+   */
   function importFromH82(replace = true): { imported: number; skipped: number; message: string } {
     const raw = _getJson(H82_ROWS_KEY)
     const list = Array.isArray(raw) ? raw : []
@@ -749,7 +776,17 @@ export function useH8Depreciation(params: {
     }
   }
 
-  /** 按合同号从 H8-5 同步租赁期到现有折旧行，并重算 */
+  /**
+   * 按合同号从 H8-5 同步租赁期到现有折旧行，并重算
+   *
+   * @formula 按合同号从 H8-5 同步有效租赁期并重算折旧
+   * @name 从租赁期确定表同步租赁期
+   * @category 取数
+   * @sheet H8-8
+   * @id h8-8.sync-lease-term-from-h85
+   * @order 70
+   * @source 从 H8-5 同步（syncLeaseTermFromH85）
+   */
   function syncLeaseTermFromH85(contractNo?: string): H88SyncFromH85Result {
     const terms = h85TermByContract.value
     if (!terms.size) {

@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g2-1.audited-amount",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "各叶子行审定（期初/期末各自）（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-1.leaf-keys-for-section",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 20,
+      "name": "原值/坏账小计",
+      "formula": "Σ 该 section 叶子（单项/组合）",
+      "category": "计算",
+      "source": "汇总（leafKeysForSection、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "leafKeysForSection",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g2AdjudicationItems.ts"
+    },
+    {
+      "id": "g2-1.net-value",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 30,
+      "name": "应收利息净值",
+      "formula": "原值小计 − 坏账准备小计",
+      "category": "计算",
+      "source": "净值行 = −（gross__subtotal、provision__subtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildG2AdjudicationRows",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2Adjudication.ts"
+    },
+    {
+      "id": "g2-1.footer-total",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "= 净值（列报口径）",
+      "category": "计算",
+      "source": "合计行取净值行",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG2Adjudication",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2Adjudication.ts"
+    },
+    {
+      "id": "g2-1.change-amount",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 50,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；变动额 ÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0→''/N/A；|变动率|>阈值差异分析必填（calcChangeAmount/calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-1.sync-from-supporting",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 60,
+      "name": "从 G2-2 / G2-3 汇总带入",
+      "formula": "原值取 G2-2 期末应收(Stage3→单项/其余→组合)；坏账取 G2-3 单项·组合期末审定",
+      "category": "取数",
+      "source": "（syncFromSupporting、aggregateGrossFromDetail、aggregateProvisionFromBadDebt）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromSupporting",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2Adjudication.ts"
+    },
+    {
+      "id": "g2-1.has-variance-highlight",
+      "sheets": [
+        "G2-1"
+      ],
+      "order": 70,
+      "name": "试算平衡表数核对",
+      "formula": "净值审定合计 − 试算平衡表数(1132)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表应收利息核对，容差 0.005",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasVarianceHighlight",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2Adjudication.ts"
+    },
+    {
+      "id": "g2-2.debit-balance",
+      "sheets": [
+        "G2-2"
+      ],
+      "order": 10,
+      "name": "借方余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "资产类期末余额（calcDebitBalance / calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitBalance",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-2.interest365",
+      "sheets": [
+        "G2-2"
+      ],
+      "order": 20,
+      "name": "应收利息",
+      "formula": "面值 × 利率% ÷ 100 × 天数 ÷ 365",
+      "category": "计算",
+      "source": "债券惯例 365 天基准（区别于 F3 票据 360 天）（calcInterest365）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterest365",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-2.accrued-days",
+      "sheets": [
+        "G2-2"
+      ],
+      "order": 30,
+      "name": "计息天数",
+      "formula": "截止日 − 起始日",
+      "category": "计算",
+      "source": "计息天数（calcAccruedDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccruedDays",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-2.net-receivable",
+      "sheets": [
+        "G2-2"
+      ],
+      "order": 40,
+      "name": "期末应收",
+      "formula": "应计利息 − 已收利息",
+      "category": "计算",
+      "source": "净应收（calcNetReceivable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetReceivable",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-3.expected-provision",
+      "sheets": [
+        "G2-3"
+      ],
+      "order": 10,
+      "name": "应计提",
+      "formula": "审定余额 × 损失率",
+      "category": "计算",
+      "source": "账龄组合口径应计提（calcExpectedProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExpectedProvision",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-3.ecl-difference",
+      "sheets": [
+        "G2-3"
+      ],
+      "order": 20,
+      "name": "差异",
+      "formula": "应计提 − 账面坏账准备",
+      "category": "logic_check",
+      "source": "与账面核对（calcEclDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEclDifference",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-4.is-debit-credit-balanced",
+      "sheets": [
+        "G2-4"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-4.apply-adjustment-writeback",
+      "sheets": [
+        "G2-4"
+      ],
+      "order": 20,
+      "name": "回写审定表",
+      "formula": "确认后按净额写入 G2-1 期末账项调整",
+      "category": "取数",
+      "source": "调整分录审定后回写审定表（applyAdjustmentWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjustmentWriteback",
+      "owner": "useG2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2Adjudication.ts"
+    },
+    {
+      "id": "g2-5.interest365",
+      "sheets": [
+        "G2-5"
+      ],
+      "order": 10,
+      "name": "应收利息测算",
+      "formula": "面值 × 利率% ÷ 100 × 天数 ÷ 365",
+      "category": "计算",
+      "source": "独立利息测算表（ + ）（calcInterest365、calcAccruedDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterest365",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-7.ecl",
+      "sheets": [
+        "G2-ECL"
+      ],
+      "order": 10,
+      "name": "预期信用损失(ECL)",
+      "formula": "EAD × PD × LGD",
+      "category": "计算",
+      "source": "三阶段预期信用损失（calcECL）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcECL",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-7.overdue-days",
+      "sheets": [
+        "G2-ECL"
+      ],
+      "order": 20,
+      "name": "逾期天数",
+      "formula": "MAX(0, 当前日 − 约定到期日)",
+      "category": "计算",
+      "source": "逾期天数（calcOverdueDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcOverdueDays",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-7.determine-stage",
+      "sheets": [
+        "G2-ECL"
+      ],
+      "order": 30,
+      "name": "阶段判定",
+      "formula": "已减值→阶段3；信用风险显著增加→阶段2；否则→阶段1",
+      "category": "logic_check",
+      "source": "阶段判定（determineStage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "determineStage",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-7.ecl-variance",
+      "sheets": [
+        "G2-ECL"
+      ],
+      "order": 40,
+      "name": "ECL 差异",
+      "formula": "测算 ECL − 企业计提",
+      "category": "logic_check",
+      "source": "预期信用损失与企业计提核对（calcECLVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcECLVariance",
+      "owner": "useG2IntRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2IntRecFormulaEngine.ts"
+    },
+    {
+      "id": "g2-note.listed-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G2-1 审定表（原值/坏账/净值审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG2DisclosureListed",
+      "owner": "useG2DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2DisclosureListed.ts"
+    },
+    {
+      "id": "g2-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G2-1 审定表（原值/坏账/净值审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG2DisclosureSoe",
+      "owner": "useG2DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG2DisclosureSoe.ts"
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i6-1.audited-amount",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 10,
+      "name": "上期审定(E)",
+      "formula": "上期未审(B) + 上期AJE(C) + 上期RJE(D)",
+      "category": "计算",
+      "source": "上期审定发生额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-1.audited-amount-2",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 20,
+      "name": "本期审定(I)",
+      "formula": "本期未审(F) + 本期AJE(G) + 本期RJE(H)",
+      "category": "计算",
+      "source": "本期审定发生额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-1.computed-rows",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 30,
+      "name": "变动额(J)",
+      "formula": "本期审定(I) − 上期审定(E)",
+      "category": "计算",
+      "source": "本期较上期变动额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computedRows",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-1.i6-change-rate",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 40,
+      "name": "变动率(K)",
+      "formula": "IF(E=0∧J=0→0; E=0∧J>0→1; 否则→J/E)",
+      "category": "计算",
+      "source": "特殊变动率规则；|变动率|>30% 高亮（calcI6ChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI6ChangeRate",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-1.subtotal",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 50,
+      "name": "合计行",
+      "formula": "各列 Σ 明细行",
+      "category": "计算",
+      "source": "27 行合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-1.sync-from-detail",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 60,
+      "name": "从 I6-2 明细按类别聚合",
+      "formula": "按费用类别聚合月度合计→本期未审",
+      "category": "取数",
+      "source": "审定表从明细带入（syncFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromDetail",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-1.apply-aje-from-i63",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 70,
+      "name": "从 I6-3 同步 AJE/RJE",
+      "formula": "按研发费用科目（报表口径码或科目名为研发费用）汇总净额，按类别匹配写入本期 AJE/RJE",
+      "category": "取数",
+      "source": "调整分录同步（applyAjeFromI63）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI63",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6AdjustmentModel.ts"
+    },
+    {
+      "id": "i6-1.validate-vri601",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 80,
+      "name": "VR-I6-01 校验",
+      "formula": "费用化(I6本期审定) + 资本化(I2) = 研发总额（容差 0.01）",
+      "category": "logic_check",
+      "source": "研发投入拆分校验（validateVRI601）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateVRI601",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-1.tb-difference",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对",
+      "formula": "本期审定合计 − 试算平衡表数(研发费用科目发生额)",
+      "category": "logic_check",
+      "source": "审定发生额与 TB 研发费用核对（科目按报表取数口径，未下发时 6604）（tbDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDifference",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-1.detail-cross-validation",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 100,
+      "name": "审定表 ↔ I6-2 明细交叉验证",
+      "formula": "本期审定合计 − I6-2 月度合计之和",
+      "category": "logic_check",
+      "source": "审定表↔明细月度勾稽（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-1.tb-check",
+      "sheets": [
+        "I6-1"
+      ],
+      "order": 110,
+      "name": "试算表6604本期发生额(TB核对)",
+      "formula": "TB('6604','本期发生额')",
+      "category": "取数",
+      "source": "试算表 6604 研发费用本期发生额与审定表核对（tbDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDifference",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6Adjudication.ts"
+    },
+    {
+      "id": "i6-2.monthly-total",
+      "sheets": [
+        "I6-2"
+      ],
+      "order": 10,
+      "name": "年度合计",
+      "formula": "Σ(1月 ~ 12月)",
+      "category": "计算",
+      "source": "各行月度横向汇总（calcMonthlyTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMonthlyTotal",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-2.detail-monthly-totals",
+      "sheets": [
+        "I6-2"
+      ],
+      "order": 20,
+      "name": "月度合计（12列）",
+      "formula": "各月列 Σ 所有行",
+      "category": "计算",
+      "source": "底部合计行，供审定表净发生额验证（detailMonthlyTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailMonthlyTotals",
+      "owner": "useI6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6CrossSheet.ts"
+    },
+    {
+      "id": "i6-2.i6-expense-amount",
+      "sheets": [
+        "I6-2"
+      ],
+      "order": 30,
+      "name": "费用化金额合计",
+      "formula": "Σ(12月合计)",
+      "category": "计算",
+      "source": "I6 费用化发生额，供 VR-I6-01（i6ExpenseAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "i6ExpenseAmount",
+      "owner": "useI6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6CrossSheet.ts"
+    },
+    {
+      "id": "i6-3.debit-credit-balance",
+      "sheets": [
+        "I6-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方合计 = Σ 贷方合计（容差 0.01）",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（calcDebitCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitCreditBalance",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-3.apply-aje-from-i63",
+      "sheets": [
+        "I6-3"
+      ],
+      "order": 20,
+      "name": "按类别汇总研发费用净额回写审定表",
+      "formula": "按研发费用科目汇总净额，按类别写入本期 AJE/RJE",
+      "category": "取数",
+      "source": "回写 I6-1 审定表（applyAjeFromI63）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI63",
+      "owner": "useI6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6AdjustmentModel.ts"
+    },
+    {
+      "id": "i6-4.summarize-i6-targeted",
+      "sheets": [
+        "I6-4"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期审定合计(总体)",
+      "category": "计算",
+      "source": "针对性检查覆盖率 = 检查合计 ÷ 本期审定合计（summarizeI6Targeted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summarizeI6Targeted",
+      "owner": "useI6TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6TargetedCheckModel.ts"
+    },
+    {
+      "id": "i6-5.is-cutoff-crossover",
+      "sheets": [
+        "I6-5"
+      ],
+      "order": 10,
+      "name": "会计跨期判定",
+      "formula": "单据日与记账日分居资产负债表日两侧 → 跨期",
+      "category": "logic_check",
+      "source": "研发费用截止跨期判定（isCutoffPeriodCrossing / isCutoffCrossover）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCutoffCrossover",
+      "owner": "useI6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6FormulaEngine.ts"
+    },
+    {
+      "id": "i6-5.cutoff-samples",
+      "sheets": [
+        "I6-5"
+      ],
+      "order": 20,
+      "name": "截止样本聚合",
+      "formula": "聚合 I6-5/I6-6 截止样本并标记跨期状态",
+      "category": "取数",
+      "source": "截止测试样本（cutoffSamples）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cutoffSamples",
+      "owner": "useI6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI6CrossSheet.ts"
+    },
+    {
+      "id": "note.aggregate-i6-detail-for-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注研发费用披露",
+      "formula": "取自 I6-2 明细/I6-1 审定按类别聚合发生额",
+      "category": "取数",
+      "source": "上市附注取数（aggregateI6DetailForDisclosure / aggregateI6AdjForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI6DetailForDisclosure",
+      "owner": "useI6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6DisclosureModel.ts"
+    },
+    {
+      "id": "note.build-i6-disclosure-reconcile-view",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "费用化 ↔ 资本化勾稽",
+      "formula": "I6 费用化 + I2 资本化 = 研发总额",
+      "category": "logic_check",
+      "source": "研发投入构成披露勾稽（buildI6DisclosureReconcileView）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildI6DisclosureReconcileView",
+      "owner": "useI6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6DisclosureModel.ts"
+    },
+    {
+      "id": "note.aggregate-i6-detail-for-disclosure-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注研发费用披露",
+      "formula": "取自 I6-2 明细/I6-1 审定按类别聚合发生额",
+      "category": "取数",
+      "source": "国企附注取数（aggregateI6DetailForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI6DetailForDisclosure",
+      "owner": "useI6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i6DisclosureModel.ts"
+    }
+  ]
+}

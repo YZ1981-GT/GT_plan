@@ -54,6 +54,16 @@ function _round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100
 }
 
+/**
+ * @formula 期初 + 增加 − 摊销 − 其他减少
+ * @name 附注期末余额
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.i4-disclosure-end
+ * @order 20
+ * @source 附注变动表期末（calcI4DisclosureEnd）
+ * @owner useI4Disclosure
+ */
 export function calcI4DisclosureEnd(row: Pick<I4DisclosureRow, 'beginBalance' | 'increase' | 'amortization' | 'otherDecrease'>): number {
   return _round2(
     _num(row.beginBalance) + _num(row.increase) - _num(row.amortization) - _num(row.otherDecrease),
@@ -132,6 +142,24 @@ export function resolveI4DisclosureLabel(detail: any): string {
 
 /**
  * 按披露标签聚合 I4-2 审定数（优先 audited*，回退 unadj* / 旧字段）
+ *
+ * @formula 取自 I4-2 明细期初/增加/摊销/减少/期末
+ * @name 附注变动表金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.aggregate-i4-detail-for-disclosure
+ * @order 10
+ * @source 上市附注取数（aggregateI4DetailForDisclosure）
+ * @owner useI4Disclosure
+ *
+ * @formula 取自 I4-2 明细期初/增加/摊销/减少/期末
+ * @name 附注变动表金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.aggregate-i4-detail-for-disclosure-2
+ * @order 10
+ * @source 国企附注取数（aggregateI4DetailForDisclosure）
+ * @owner useI4Disclosure
  */
 export function aggregateI4DetailForDisclosure(detailRows: any[]): I4DisclosureRow[] {
   const map = new Map<string, I4DisclosureRow>()
@@ -162,6 +190,15 @@ export function aggregateI4DetailForDisclosure(detailRows: any[]): I4DisclosureR
 /**
  * 一年内将摊销完毕的账面余额（信息性披露；按准则提示仍列报于长期待摊，不重分类流动资产）
  * 口径：剩余月数 ∈ (0, 12] 的项目期末审定余额合计
+ *
+ * @formula 取本期摊销一年内部分
+ * @name 一年内摊销额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.i4-current-portion
+ * @order 30
+ * @source 流动性拆分（calcI4CurrentPortion）
+ * @owner useI4Disclosure
  */
 export function calcI4CurrentPortion(detailRows: any[]): number {
   let sum = 0

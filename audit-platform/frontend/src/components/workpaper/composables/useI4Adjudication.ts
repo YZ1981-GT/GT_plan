@@ -147,8 +147,26 @@ export function useI4Adjudication(
 
   const tbUnadjusted = computed(() => options?.tbUnadjusted1801?.value ?? 0)
 
+  /**
+   * @formula 审定合计 − 试算平衡表数(1801)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I4-1
+   * @id i4-1.tb-difference
+   * @order 80
+   * @source 审定合计与 TB 长期待摊费用(1801)核对（tbDifference）
+   */
   const tbDifference = computed(() => subtotals.value.audited - tbUnadjusted.value)
 
+  /**
+   * @formula TB('1801','期末余额')
+   * @name 试算表1801期末余额(TB核对)
+   * @category 取数
+   * @sheet I4-1
+   * @id i4-1.tb-check
+   * @order 100
+   * @source 试算表 1801 长期待摊费用期末与审定合计核对（differenceRows）
+   */
   const differenceRows = computed<I4DifferenceRow[]>(() => [{
     label: accountCodes.value.length ? `长期待摊费用(${accountCodes.value.join('、')})` : '长期待摊费用',
     accountCode: accountCodes.value[0] || '',

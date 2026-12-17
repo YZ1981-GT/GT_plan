@@ -264,7 +264,17 @@ export function useH3Disclosure(params: {
     _persistFvHierarchy()
   }
 
-  /** 从 H3-8 公允价值复核带入层次行（按资产名称，期末公允价值） */
+  /**
+   * 从 H3-8 公允价值复核带入层次行（按资产名称，期末公允价值）
+   *
+   * @formula 从 H3-8 公允复核带入公允价值层次
+   * @name 公允价值层次
+   * @category 取数
+   * @sheet 附注上市
+   * @id h3-note.fv-hierarchy-pull
+   * @order 20
+   * @source 从 H3-8 公允复核按资产名称带入公允价值层次行，取期末公允价值（importFvHierarchyFromH38）
+   */
   function importFvHierarchyFromH38(): { added: number; message: string } {
     const raw = getValue('H3-8-calc-rows')
     const legacy = getValue('H3-8-review-rows')

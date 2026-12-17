@@ -156,6 +156,15 @@ export function useG10Adjudication(opts: {
   )
   const hasMissingReasons = computed(() => missingReasonCount.value > 0)
 
+  /**
+   * @formula Σ 各分组行；合计取 (三)账面余额分组
+   * @name 分组小计 / 合计
+   * @category 计算
+   * @sheet G10-1
+   * @id g10-1.subtotal-for-group
+   * @order 40
+   * @source 以账面余额口径核对（subtotalForGroup、totalRow）
+   */
   function subtotalForGroup(group: string) {
     const rows = dataRows.value.filter((r) => r.group === group)
     const openingAdjusted = calcSubtotal(rows.map((r) => r.openingAdjusted))
@@ -212,6 +221,15 @@ export function useG10Adjudication(opts: {
 
   const variance = computed(() => totalRow.value.closingAdjusted - trialBalanceAmount.value)
   const hasTbMissing = computed(() => tbFetchStatus.value === 'missing')
+  /**
+   * @formula (三)账面余额审定合计 − 试算平衡表数(2101)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G10-1
+   * @id g10-1.has-variance-highlight
+   * @order 70
+   * @source 审定合计与试算平衡表交易性金融负债核对
+   */
   const hasVarianceHighlight = computed(() =>
     tbFetchStatus.value === 'found' && Math.abs(variance.value) > 0.01,
   )
@@ -228,6 +246,15 @@ export function useG10Adjudication(opts: {
     }
   })
 
+  /**
+   * @formula (三)账面审定合计 − G10-2 明细期末合计
+   * @name 审定 ↔ G10-2 明细勾稽
+   * @category logic_check
+   * @sheet G10-1
+   * @id g10-1.detail-cross-variance
+   * @order 80
+   * @source 容差 0.01（detailCrossVariance）
+   */
   const detailCrossVariance = computed(() => {
     if (detailTotalClosing.value == null) return null
     return totalRow.value.closingAdjusted - detailTotalClosing.value
@@ -249,7 +276,17 @@ export function useG10Adjudication(opts: {
     )),
   )
 
-  /** (三) = (一) + (二) 按分项勾稽（有填数时校验） */
+  /**
+   * (三) = (一) + (二) 按分项勾稽（有填数时校验）
+   *
+   * @formula 各负债 初始 + 累计FV变动 = 账面（期初/期末）
+   * @name (一)+(二)=(三) 分项勾稽
+   * @category logic_check
+   * @sheet G10-1
+   * @id g10-1.three-part-mismatches
+   * @order 60
+   * @source 容差 0.01（threePartMismatches）
+   */
   const threePartMismatches = computed(() => {
     const byKey = new Map(dataRows.value.map((r) => [r.rowKey, r]))
     const out: Array<{ suffix: string; field: 'openingAdjusted' | 'closingAdjusted'; expected: number; actual: number; diff: number }> = []

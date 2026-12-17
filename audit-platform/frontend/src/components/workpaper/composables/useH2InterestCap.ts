@@ -479,6 +479,15 @@ export function useH2InterestCap(options: {
     return capAmountWithBorrow.value - bookCapForCompare11.value
   })
 
+  /**
+   * @formula 累计资本化利息 ≤ 当期实际发生利息
+   * @name 资本化利息上限校验
+   * @category logic_check
+   * @sheet H2-10
+   * @id h2-10.exceeds-interest-ceiling
+   * @order 70
+   * @source CAS17 上限（exceedsInterestCeiling）
+   */
   const exceedsInterestCeiling: ComputedRef<boolean> = computed(() =>
     capAmountNoBorrow.value > totalInterestNoBorrow.value + 0.005,
   )
@@ -676,6 +685,14 @@ export function useH2InterestCap(options: {
    * 短期借款本身即一般借款，映射进 H2-10 一般借款表口径正确；专门借款判断由 H2-11 承担。
    * 账面利息优先取 L1 账载利息，其次测算利息；利率归一化为百分数。
    * fillEmpty：仅当一般借款表为空时带入（避免覆盖手工录入）；overwrite 强制替换。
+   *
+   * @formula 取 L1 短期借款/一般借款本金、利率、账面利息
+   * @name 从 L1 带入一般借款
+   * @category 取数
+   * @sheet H2-10
+   * @id h2-10.pull-general-loans-from-l1
+   * @order 60
+   * @source 跨底稿带入（pullGeneralLoansFromL1）
    */
   async function pullGeneralLoansFromL1(
     projectId: string,

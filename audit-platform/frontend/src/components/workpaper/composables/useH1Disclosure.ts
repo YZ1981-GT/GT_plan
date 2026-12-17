@@ -41,7 +41,27 @@ export interface DisclosureDynamicRow {
 const ITEM_PREFIX_LISTED = 'H1-disc-listed'
 const ITEM_PREFIX_SOE = 'H1-disc-soe'
 
-/** @deprecated 见文件头说明 */
+/**
+ * @deprecated 见文件头说明
+ *
+ * @formula 原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定
+ * @name 附注变动表取数
+ * @category 取数
+ * @sheet 附注上市
+ * @id h1-note.listed-movement-pull
+ * @order 10
+ * @source 附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）
+ * @owner useH1Disclosure
+ *
+ * @formula 原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定
+ * @name 附注变动表取数
+ * @category 取数
+ * @sheet 附注国企
+ * @id h1-note.soe-movement-pull
+ * @order 10
+ * @source 附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）
+ * @owner useH1Disclosure
+ */
 export function useH1Disclosure(
   wpId: Ref<string>,
   projectId: Ref<string>,

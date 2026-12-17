@@ -147,7 +147,17 @@ export const G14_PREP_HINTS = [
   'G14-3 调整分录可与中央调整分录模块双向同步：从模块拉取含 6702 的分录组，确认后推送未关联分录；账项净额按回写行写入 G14-2。',
 ] as const
 
-/** G14-2 各行 ECL 交叉验证默认索引 */
+/**
+ * G14-2 各行 ECL 交叉验证默认索引
+ *
+ * @formula 取自 G14-1 审定表（信用减值损失各来源审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.g14-ecl-cross-ref
+ * @order 10
+ * @source 附注取审定数（各减值来源 ECL：G2/G4/G5/G6 等经 引用）（G14_ECL_CROSS_REF）
+ */
 export const G14_ECL_CROSS_REF: Record<string, string> = {
   notes: 'wp:D1-1',
   ar: 'wp:D2-1',

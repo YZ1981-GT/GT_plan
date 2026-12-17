@@ -1,0 +1,678 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "j1-1.audited-amount",
+      "sheets": [
+        "J1-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行期初/期末审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-1.subtotal",
+      "sheets": [
+        "J1-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "Σ 该分类明细行",
+      "category": "计算",
+      "source": "短期薪酬/离职后福利/辞退福利/其他长期 各分类小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useJ1Adjudication",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Adjudication.ts"
+    },
+    {
+      "id": "j1-1.grand-total",
+      "sheets": [
+        "J1-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 四分类小计（期初/期末 审定数）",
+      "category": "计算",
+      "source": "审定表合计行（grandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grandTotal",
+      "owner": "useJ1Adjudication",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Adjudication.ts"
+    },
+    {
+      "id": "j1-1.change-diff",
+      "sheets": [
+        "J1-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期较期初变动额（calcChangeDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeDiff",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-1.change-rate",
+      "sheets": [
+        "J1-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "IF(期初=0∧期末=0→0; 期初=0∧期末>0→100%; 其他→变动额÷期初审定)",
+      "category": "计算",
+      "source": "期初为 0 且期末大于 0 时按 100%，其余按变动额除期初审定（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-2.end-unadjusted",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 10,
+      "name": "未审-期末数",
+      "formula": "未审期初 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "负债贷方口径期末（2211 期末=期初+增-减）（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-2.begin-audited",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 20,
+      "name": "审定-期初数",
+      "formula": "未审期初 + 期初调整",
+      "category": "计算",
+      "source": "明细审定期初（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useJ1Detail",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Detail.ts"
+    },
+    {
+      "id": "j1-2.increase-audited",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 30,
+      "name": "审定-本期增加",
+      "formula": "未审增加 + 账项调整增加",
+      "category": "计算",
+      "source": "明细审定增加（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useJ1Detail",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Detail.ts"
+    },
+    {
+      "id": "j1-2.decrease-audited",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 40,
+      "name": "审定-本期减少",
+      "formula": "未审减少 + 账项调整减少",
+      "category": "计算",
+      "source": "明细审定减少（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useJ1Detail",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Detail.ts"
+    },
+    {
+      "id": "j1-2.end-audited",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 50,
+      "name": "审定-期末数",
+      "formula": "审定期初 + 审定增加 − 审定减少",
+      "category": "计算",
+      "source": "明细审定期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-2.section-total",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 60,
+      "name": "分区合计",
+      "formula": "Σ 分区内非「其中」子项（indent=0）",
+      "category": "计算",
+      "source": "只对大类行求和避免子项重复（calcSectionTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSectionTotal",
+      "owner": "useJ1Detail",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Detail.ts"
+    },
+    {
+      "id": "j1-2.grand-total",
+      "sheets": [
+        "J1-2"
+      ],
+      "order": 70,
+      "name": "全表合计",
+      "formula": "Σ 三分区合计",
+      "category": "计算",
+      "source": "应付职工薪酬合计（grandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grandTotal",
+      "owner": "useJ1Detail",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Detail.ts"
+    },
+    {
+      "id": "j1-3.balanced",
+      "sheets": [
+        "J1-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方调整金额 = Σ 贷方调整金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "J1TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/j1/core/J1TabAdjustment.vue"
+    },
+    {
+      "id": "j1-3.adjustment-writeback",
+      "sheets": [
+        "J1-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "按科目将账项调整(AJE)/重分类调整(RJE)累加到 J1-1 审定表对应行",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按科目累加账项调整与重分类调整回写审定表",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentNets",
+      "owner": "useJ1Adjudication",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Adjudication.ts"
+    },
+    {
+      "id": "j1-4.current-avg-wage",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 10,
+      "name": "本期人均工资",
+      "formula": "本期计提工资合计 ÷ 本期员工数量",
+      "category": "计算",
+      "source": "各月人均（除零返 0）（currentAvgWage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentAvgWage",
+      "owner": "useJ1MonthlyAnalysis",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1MonthlyAnalysis.ts"
+    },
+    {
+      "id": "j1-4.prior-avg-wage",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 20,
+      "name": "上期人均工资",
+      "formula": "上期计提工资合计 ÷ 上期员工数量",
+      "category": "计算",
+      "source": "上期各月人均（priorAvgWage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorAvgWage",
+      "owner": "useJ1MonthlyAnalysis",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1MonthlyAnalysis.ts"
+    },
+    {
+      "id": "j1-4.avg-wage-change-rate",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 30,
+      "name": "人均工资变动率",
+      "formula": "(本期人均 − 上期人均) ÷ 上期人均",
+      "category": "计算",
+      "source": "人均变动率（ → ）（avgWageChangeRate、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "avgWageChangeRate",
+      "owner": "useJ1MonthlyAnalysis",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1MonthlyAnalysis.ts"
+    },
+    {
+      "id": "j1-4.monthly-proportion",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 40,
+      "name": "各月计提占比",
+      "formula": "当月计提合计 ÷ 全年计提合计 × 100%",
+      "category": "计算",
+      "source": "月度占比（monthlyProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "monthlyProportion",
+      "owner": "useJ1MonthlyAnalysis",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1MonthlyAnalysis.ts"
+    },
+    {
+      "id": "j1-4.monthly-total",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 50,
+      "name": "月度合计",
+      "formula": "Σ(1月 ~ 12月)",
+      "category": "计算",
+      "source": "月度分析各行年合计（calcMonthlyTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMonthlyTotal",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-4.fluctuations",
+      "sheets": [
+        "J1-4"
+      ],
+      "order": 60,
+      "name": "月度异常检测",
+      "formula": "|(当月计提 − 部门月均) ÷ 部门月均| > 30%",
+      "category": "logic_check",
+      "source": "当月计提偏离部门月均超过 30% 高亮提示（fluctuations）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fluctuations",
+      "owner": "useJ1MonthlyAnalysis",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1MonthlyAnalysis.ts"
+    },
+    {
+      "id": "j1-5.per-capita",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 10,
+      "name": "本期人均",
+      "formula": "本期薪酬总额 ÷ 本期人数",
+      "category": "计算",
+      "source": "公司薪酬总览人均（recalcDeptRow / calcPerCapitaSalary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPerCapitaSalary",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-5.revenue-ratio",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 20,
+      "name": "薪酬占收入比",
+      "formula": "本期薪酬总额 ÷ 营业收入 × 100%",
+      "category": "计算",
+      "source": "薪酬强度指标（revenueRatio / calcSalaryRevenueRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSalaryRevenueRatio",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-5.avg-change-rate",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 30,
+      "name": "人均工资变动率",
+      "formula": "(本期人均 − 上期人均) ÷ 上期人均",
+      "category": "计算",
+      "source": "人均变动率（avgChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "avgChangeRate",
+      "owner": "useJ1IndustryCompare",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1IndustryCompare.ts"
+    },
+    {
+      "id": "j1-5.industry-diff",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 40,
+      "name": "与行业差异率",
+      "formula": "(公司人均 − 行业均值) ÷ 行业均值 × 100%",
+      "category": "计算",
+      "source": "行业差异率（industryDiff / calcIndustryDiffRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIndustryDiffRate",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-5.industry-prod-avg-wage",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 50,
+      "name": "同行业人均(生产人员)",
+      "formula": "行业人工成本 ÷ 行业人数",
+      "category": "计算",
+      "source": "对比表人均工资（.）（recalcProdRow、avgWage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcProdRow",
+      "owner": "useJ1IndustryCompare",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1IndustryCompare.ts"
+    },
+    {
+      "id": "j1-5.social-headcount-check",
+      "sheets": [
+        "J1-5"
+      ],
+      "order": 80,
+      "name": "社保人数核对",
+      "formula": "(公司发放工资人数 − 免缴人数) − 各类社保上交人数合计",
+      "category": "logic_check",
+      "source": "工资人数 vs 社保人数差异（ − = ）（socialLeftTotal、socialRightTotal、socialDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "socialDiff",
+      "owner": "useJ1IndustryCompare",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1IndustryCompare.ts"
+    },
+    {
+      "id": "j1-6.salary-estimate",
+      "sheets": [
+        "J1-6"
+      ],
+      "order": 10,
+      "name": "工资应提",
+      "formula": "人数 × 月均薪酬 × 月数",
+      "category": "计算",
+      "source": "工资测算（calcSalaryEstimate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSalaryEstimate",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-6.insurance-estimate",
+      "sheets": [
+        "J1-6"
+      ],
+      "order": 20,
+      "name": "社保应提",
+      "formula": "缴费基数 × 缴纳比例 × 月数",
+      "category": "计算",
+      "source": "社保测算（calcInsuranceEstimate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInsuranceEstimate",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-6.housing-fund-estimate",
+      "sheets": [
+        "J1-6"
+      ],
+      "order": 30,
+      "name": "住房公积金应提",
+      "formula": "缴费基数 × 缴纳比例 × 月数",
+      "category": "计算",
+      "source": "公积金测算（calcHousingFundEstimate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcHousingFundEstimate",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-6.accrual-diff-rate",
+      "sheets": [
+        "J1-6"
+      ],
+      "order": 40,
+      "name": "计提差异率",
+      "formula": "(实际计提 − 应计提) ÷ 应计提 × 100%",
+      "category": "计算",
+      "source": "计提差异率（应提为 0 时返回空值）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccrualDiffRate",
+      "owner": "useJ1SalaryCalc",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SalaryCalc.ts"
+    },
+    {
+      "id": "j1-6.abnormal-flag",
+      "sheets": [
+        "J1-6"
+      ],
+      "order": 50,
+      "name": "计提差异异常",
+      "formula": "|计提差异率| > 5%",
+      "category": "logic_check",
+      "source": "差异率超阈值须调查原因（isAbnormal / hasAbnormal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasAbnormal",
+      "owner": "useJ1AccrualCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1AccrualCheck.ts"
+    },
+    {
+      "id": "j1-7.row-total",
+      "sheets": [
+        "J1-7"
+      ],
+      "order": 10,
+      "name": "行合计",
+      "formula": "管理费用 + 销售费用 + 生产成本 + 制造费用 + 研发费用 + 在建工程 + 其他",
+      "category": "计算",
+      "source": "分配行合计（ = ）（rowTotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowTotal",
+      "owner": "useJ1AllocationCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1AllocationCheck.ts"
+    },
+    {
+      "id": "j1-7.closure-check",
+      "sheets": [
+        "J1-7"
+      ],
+      "order": 30,
+      "name": "分配闭合校验",
+      "formula": "|Σ 各费用科目分配 − 薪酬贷方增加合计| < 0.01",
+      "category": "logic_check",
+      "source": "分配闭合（容差 0.01 元）（validateAllocationClosure、overallClosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateAllocationClosure",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "j1-7.column-totals",
+      "sheets": [
+        "J1-7"
+      ],
+      "order": 40,
+      "name": "列合计 → K8/K9 联动",
+      "formula": "销售费用列合计 → K8；管理费用列合计 → K9",
+      "category": "取数",
+      "source": "销售费用列合计联动 K8、管理费用列合计联动 K9",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalSelling",
+      "owner": "useJ1AllocationCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1AllocationCheck.ts"
+    },
+    {
+      "id": "j1-9.total-amount",
+      "sheets": [
+        "J1-9"
+      ],
+      "order": 10,
+      "name": "非货币性福利合计",
+      "formula": "Σ 各项福利金额",
+      "category": "计算",
+      "source": "非货币福利合计（ = ）（totalAmount、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalAmount",
+      "owner": "useJ1NonMonetaryCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1NonMonetaryCheck.ts"
+    },
+    {
+      "id": "j1-9.compliance",
+      "sheets": [
+        "J1-9"
+      ],
+      "order": 20,
+      "name": "合规性判定",
+      "formula": "计量方式(公允/成本/评估)恰当 ∧ 凭证支持 → 合规",
+      "category": "logic_check",
+      "source": "非货币福利合规检查（isCompliant / hasNonCompliant）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasNonCompliant",
+      "owner": "useJ1NonMonetaryCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1NonMonetaryCheck.ts"
+    },
+    {
+      "id": "j1-10.total-estimated",
+      "sheets": [
+        "J1-10"
+      ],
+      "order": 10,
+      "name": "预计辞退福利合计",
+      "formula": "Σ 各部门预计金额",
+      "category": "计算",
+      "source": "预计辞退福利合计（totalEstimated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalEstimated",
+      "owner": "useJ1SeveranceCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SeveranceCheck.ts"
+    },
+    {
+      "id": "j1-10.total-actual",
+      "sheets": [
+        "J1-10"
+      ],
+      "order": 20,
+      "name": "实际计提合计",
+      "formula": "Σ 各部门实际计提",
+      "category": "计算",
+      "source": "实际计提合计（totalActual）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalActual",
+      "owner": "useJ1SeveranceCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SeveranceCheck.ts"
+    },
+    {
+      "id": "j1-10.cas9-conditions",
+      "sheets": [
+        "J1-10"
+      ],
+      "order": 30,
+      "name": "CAS9 确认条件全满足",
+      "formula": "正式辞退计划 ∧ 已沟通 ∧ 可操作 ∧ 不能撤回 四条件全部满足",
+      "category": "logic_check",
+      "source": "CAS9 辞退福利确认（：四条件全 ）（allConditionsMet、isMet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allConditionsMet",
+      "owner": "useJ1SeveranceCheck",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1SeveranceCheck.ts"
+    },
+    {
+      "id": "note-listed.end-balance",
+      "sheets": [
+        "J1附注(上市)"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额(上年年末) + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "披露变动表期末（负债贷方）（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    },
+    {
+      "id": "note-listed.total-end",
+      "sheets": [
+        "J1附注(上市)",
+        "J1附注(国企)"
+      ],
+      "order": 20,
+      "name": "附注合计",
+      "formula": "Σ 各小计行期末余额",
+      "category": "计算",
+      "source": "附注披露合计（totalEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalEnd",
+      "owner": "useJ1Disclosure",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Disclosure.ts"
+    },
+    {
+      "id": "note-soe.end-balance",
+      "sheets": [
+        "J1附注(国企)"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "披露变动表期末（负债贷方）（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useJ1FormulaEngine",
+      "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1FormulaEngine.ts"
+    }
+  ]
+}

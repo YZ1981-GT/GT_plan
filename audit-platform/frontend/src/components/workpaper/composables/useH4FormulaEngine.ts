@@ -9,12 +9,41 @@
  * Spec: .kiro/specs/h4-engineering-materials/
  */
 
-/** 审定数 = 未审数 + AJE调整 + RJE重分类 */
+/**
+ * 审定数 = 未审数 + AJE调整 + RJE重分类
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet H4-1
+ * @id h4-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ * @owner useH4Adjudication
+ */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return unadj + aje + rje
 }
 
-/** 资产类期末余额（借方科目1605）：期末 = 期初 + 借方发生 - 贷方发生 */
+/**
+ * 资产类期末余额（借方科目1605）：期末 = 期初 + 借方发生 - 贷方发生
+ *
+ * @formula 期初余额 + 借方发生 − 贷方发生
+ * @name 原值期末余额
+ * @category 计算
+ * @sheet H4-1
+ * @id h4-1.asset-end-balance
+ * @order 20
+ * @source 借方资产科目 1605 期末（calcAssetEndBalance）
+ *
+ * @formula 期初 + 本期入库(借) − 本期减少(贷)
+ * @name 期末原值
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.asset-end-balance
+ * @order 10
+ * @source 工程物资明细期末（calcAssetEndBalance）
+ */
 export function calcAssetEndBalance(begin: number, debit: number, credit: number): number {
   return begin + debit - credit
 }
@@ -53,6 +82,24 @@ export function calcPriceDiffRate(transPrice: number, marketPrice: number): numb
 /**
  * H4-7 可收回金额 ⑤ = MAX(③公允净额, ④预计未来现金流量现值)
  * 对齐源模板 Excel：H = MAX(F, G)
+ *
+ * @formula MAX(公允价值减处置费用净额③, 预计未来现金流量现值④)
+ * @name 可收回金额⑤
+ * @category 计算
+ * @sheet H4-7
+ * @id h4-7.recoverable-amount
+ * @order 10
+ * @source 可收回金额（calcRecoverableAmount）
+ * @owner useH4Recoverable
+ *
+ * @formula MAX(公允净额, DCF 总现值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet H4-8
+ * @id h4-8.recoverable-amount
+ * @order 30
+ * @source 可收回金额 = 公允净额与折现现金流总现值取高（calcRecoverableAmount）
+ * @owner useH4Recoverable
  */
 export function calcRecoverableAmount(fairValueNet: number, pvCashFlows: number): number {
   return Math.max(Number(fairValueNet) || 0, Number(pvCashFlows) || 0)
@@ -62,6 +109,15 @@ export function calcRecoverableAmount(fairValueNet: number, pvCashFlows: number)
  * H4-7 期末应计提减值 ⑥ = MAX(②账面价值 − ⑤可收回金额, 0)
  * 对齐源模板 Excel：I = IF(E>H, E-H, 0)
  * （部分模板表头误写「⑤−②」，以单元格公式为准）
+ *
+ * @formula MAX(账面价值② − 可收回金额⑤, 0)
+ * @name 应计提减值⑥
+ * @category 计算
+ * @sheet H4-7
+ * @id h4-7.required-provision
+ * @order 20
+ * @source 期末应计提减值 = 账面价值 − 可收回金额，不小于零（calcRequiredProvision）
+ * @owner useH4Impairment
  */
 export function calcRequiredProvision(bookValue: number, recoverableAmount: number): number {
   return Math.max((Number(bookValue) || 0) - (Number(recoverableAmount) || 0), 0)
@@ -78,6 +134,14 @@ export function calcPeriodImpairmentAdjustment(requiredProvision: number, booked
 /**
  * H4-2 单价 = 金额 / 数量。
  * 数量为 0 时返回 null（UI 显示 "-"），避免 Excel 源模板常见的 #DIV/0!。
+ *
+ * @formula 金额 ÷ 数量（数量为 0 防除零返 0）
+ * @name 单价
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.unit-price
+ * @order 30
+ * @source 单价 = 金额 ÷ 数量，数量为零时防除零返回零（calcUnitPrice）
  */
 export function calcUnitPrice(amount: number, quantity: number): number | null {
   const qty = Number(quantity) || 0

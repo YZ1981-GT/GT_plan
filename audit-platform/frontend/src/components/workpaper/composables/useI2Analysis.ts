@@ -155,6 +155,15 @@ export function useI2Analysis(params: {
 
   // ─── Bundle mutations ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 本期 vs 上期构成占比与波动
+   * @name 构成分析/波动分析
+   * @category 计算
+   * @sheet I2-5
+   * @id i2-5.refresh-derived
+   * @order 10
+   * @source 实质性分析（构成占比、同行指标、人均产出）派生数据刷新（refreshDerived）
+   */
   function refreshDerived(): void {
     bundle.value = syncDerivedFromComposition(bundle.value)
   }

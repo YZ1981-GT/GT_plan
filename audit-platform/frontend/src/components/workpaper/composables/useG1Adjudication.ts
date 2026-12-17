@@ -321,6 +321,15 @@ function buildRows(store: G1AdjRowStore): G1AdjudicationRow[] {
 
   // 4) footer
   const overRaw = store['footer-over-one-year'] ?? {}
+  /**
+   * @formula carrying 小计 − 减:超过一年到期的部分
+   * @name 账面余额合计
+   * @category 计算
+   * @sheet G1-1
+   * @id g1-1.over
+   * @order 40
+   * @source 列报口径合计行扣减一年以内部分
+   */
   const over = withDerived({
     rowKey: 'footer-over-one-year',
     label: '减：超过一年到期的部分',
@@ -355,6 +364,15 @@ function buildRows(store: G1AdjRowStore): G1AdjudicationRow[] {
   return G1_ADJUDICATION_ITEMS.map((d) => byKey.get(d.rowKey)!).filter(Boolean)
 }
 
+/**
+ * @formula 投资成本审定 + 累计公允价值变动审定（同分类同品种）
+ * @name 账面余额（公允价值）
+ * @category 计算
+ * @sheet G1-1
+ * @id g1-1.carrying-merge
+ * @order 20
+ * @source 账面余额层 = 成本层 + 公允价值层逐行合并（carrying、cost、fv）
+ */
 export function useG1Adjudication(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
@@ -428,6 +446,15 @@ export function useG1Adjudication(opts: {
     ),
   )
 
+  /**
+   * @formula 账面余额合计（审定） − 试算平衡表数(1501)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G1-1
+   * @id g1-1.trial-balance-diff
+   * @order 90
+   * @source 审定合计与试算平衡表交易性金融资产核对（trialBalanceDiff、G1_ACCOUNT_CODE=1501，本地无值时从底稿数据带入试算表数）
+   */
   const trialBalanceDiff = computed(
     () => totalRow.value.closingAudited - trialBalanceAmount.value,
   )
@@ -519,6 +546,23 @@ export function useG1Adjudication(opts: {
 
   /** 监听 G1-3 确认事件，回写期末账项调整 */
   const lastWritebackNet = ref(0)
+  /**
+   * @formula 监听 g1:adjustment-confirmed 按科目净额写入期末账项调整
+   * @name G1-3 调整分录回写
+   * @category 取数
+   * @sheet G1-1
+   * @id g1-1.apply-adjustment-writeback
+   * @order 80
+   * @source 分摊到投资成本行（applyAdjustmentWriteback、allocateWriteback）
+   *
+   * @formula 确认后按 G1_ACCOUNT_CODE 匹配净额写入 G1-1 期末账项调整
+   * @name 按科目回写审定表
+   * @category 取数
+   * @sheet G1-3
+   * @id g1-3.apply-adjustment-writeback
+   * @order 20
+   * @source 调整分录审定后回写审定表（applyAdjustmentWriteback）
+   */
   function applyAdjustmentWriteback(netAdjustment: number, rowKey = G1_ADJ_WRITEBACK_ROW_KEY) {
     if (opts.isReadonly.value) return
     rowStore.value = applyG1AdjustmentWriteback(rowStore.value, netAdjustment, rowKey)
@@ -570,6 +614,14 @@ export function useG1Adjudication(opts: {
   /**
    * 从 G1-2 汇总未审数（保留已有账项调整与原因分析）。
    * 映射：acctClass × investType → cost/fv 叶子；一年一年以上扣减写入 footer。
+   *
+   * @formula 按 分类×品种 SUM(G1-2 成本/累计FV 期初·期末)
+   * @name 从 G1-2 明细汇总带入
+   * @category 取数
+   * @sheet G1-1
+   * @id g1-1.sync-from-detail
+   * @order 70
+   * @source 保留已有账项调整与原因分析（syncFromDetail）
    */
   function syncFromDetail(): number {
     if (opts.isReadonly.value) return 0

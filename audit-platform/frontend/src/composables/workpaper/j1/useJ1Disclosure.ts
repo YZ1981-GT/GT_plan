@@ -45,6 +45,15 @@ export function useJ1Disclosure(htmlData: Ref<Record<string, unknown>>, mode: Re
     })
   }
 
+  /**
+   * @formula Σ 各小计行期末余额
+   * @name 附注合计
+   * @category 计算
+   * @sheet J1附注(上市)、J1附注(国企)
+   * @id note-listed.total-end
+   * @order 20
+   * @source 附注披露合计（totalEnd）
+   */
   const totalEnd = computed(() =>
     calcSubtotal(rows.value.filter(r => r.isSubtotal).map(r => r.endBalance)),
   )

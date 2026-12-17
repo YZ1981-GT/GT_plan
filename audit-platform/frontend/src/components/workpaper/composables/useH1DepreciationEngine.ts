@@ -6,11 +6,13 @@
  */
 
 /**
- * 直线法月折旧 = 原值 × (1 - 残值率) / 使用年限 / 12
- * @param cost 资产原值
- * @param salvageRate 残值率 (0~1)
- * @param usefulLifeYears 使用年限（年）
- * @returns 月折旧额；usefulLifeYears <= 0 时返回 0
+ * @formula 原值 × (1 − 残值率) ÷ 使用年限 ÷ 12
+ * @name 直线法月折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.straight-line
+ * @order 10
+ * @source 直线法（calcStraightLine）
  */
 export function calcStraightLine(cost: number, salvageRate: number, usefulLifeYears: number): number {
   if (usefulLifeYears <= 0) return 0
@@ -33,6 +35,14 @@ export function calcStraightLine(cost: number, salvageRate: number, usefulLifeYe
  * @param elapsedMonths 已使用月数
  * @param totalMonths 总使用月数 (= usefulLifeYears × 12)
  * @returns 当月折旧额；usefulLifeYears <= 0 或 totalMonths <= 0 时返回 0
+ *
+ * @formula 账面净值 × 2 ÷ 使用年限 ÷ 12；最后 24 个月转直线法(净值 ÷ 剩余月数)
+ * @name 双倍余额递减法月折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.double-declining
+ * @order 20
+ * @source 双倍余额递减（calcDoubleDeclining）
  */
 export function calcDoubleDeclining(
   netValue: number,
@@ -59,6 +69,14 @@ export function calcDoubleDeclining(
  * @param usefulLifeYears 使用年限（年）
  * @param remainingYears 剩余使用年限
  * @returns 月折旧额；usefulLifeYears <= 0 时返回 0
+ *
+ * @formula 原值 × (1 − 残值率) × 剩余年限 ÷ 年数总和 ÷ 12
+ * @name 年数总和法月折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.sum-of-years
+ * @order 30
+ * @source 年数总和法，年数总和=n(n+1)/2（calcSumOfYears）
  */
 export function calcSumOfYears(
   cost: number,
@@ -78,6 +96,14 @@ export function calcSumOfYears(
  * @param totalUnits 预计总工作量
  * @param currentUnits 当月实际工作量
  * @returns 当月折旧额；totalUnits <= 0 时返回 0
+ *
+ * @formula 原值 × (1 − 残值率) ÷ 预计总工作量 × 当月工作量
+ * @name 工作量法月折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.units-of-production
+ * @order 40
+ * @source 工作量法（calcUnitsOfProduction）
  */
 export function calcUnitsOfProduction(
   cost: number,
@@ -96,6 +122,14 @@ export function calcUnitsOfProduction(
  * 新月折旧 = 剩余可折旧额 / 剩余月数
  *
  * 兼容旧调用：若不传 accDepAtImpairment，则按减值前直线法推算累计折旧。
+ *
+ * @formula 减值后 = (账面净值 − 残值) ÷ 剩余月数；减值前按原月折旧接力
+ * @name 含减值折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.depreciation-with-impairment
+ * @order 50
+ * @source 含单次减值分段（calcDepreciationWithImpairment / calcWithImpairmentTest）
  */
 export function calcDepreciationWithImpairment(
   cost: number,
@@ -147,6 +181,14 @@ export function calendarMonthDiff(from: Date, to: Date): number {
 /**
  * CAS/税法惯例：投入使用次月起提，停止使用次月起停提。
  * 已提折旧月份 = 自「开始使用次月」至 asOf 月末的月数，下限0，上限 usefulLifeMonths。
+ *
+ * @formula 自「开始使用次月」至资产负债表日月数(处置次月止提)
+ * @name 本期应提折旧月份
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.months-depreciated
+ * @order 70
+ * @source CAS/税法惯例（calcMonthsDepreciated / calcPeriodDepMonths）
  */
 export function calcMonthsDepreciated(
   startDate: string | Date | null | undefined,
@@ -164,7 +206,17 @@ export function calcMonthsDepreciated(
   return Math.min(Math.max(months, 0), usefulLifeMonths)
 }
 
-/** 测算到期日（满折日）= 开始使用次月 + 使用月限 − 1 天所在月末 */
+/**
+ * 测算到期日（满折日）= 开始使用次月 + 使用月限 − 1 天所在月末
+ *
+ * @formula 开始使用次月 + 使用月限 − 1 天所在月末
+ * @name 满折日
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.full-depreciation-date
+ * @order 80
+ * @source 测算到期日（calcFullDepreciationDate）
+ */
 export function calcFullDepreciationDate(
   startDate: string | Date | null | undefined,
   usefulLifeMonths: number,
@@ -226,7 +278,7 @@ export interface StraightLineTestResult {
   accDepDiff: number
 }
 
-/** H1-12(A) 不含减值直线法整行测算 */
+
 export function calcStraightLineTest(input: {
   cost: number
   salvageRate: number
@@ -314,9 +366,7 @@ export interface ImpairmentTestResult extends StraightLineTestResult {
   segments: ImpairmentSegment[]
 }
 
-/**
- * H1-12(B) 含单次减值：本期 = 减值前月数×原月折旧 + 减值后月数×新月折旧
- */
+
 export function calcWithImpairmentTest(input: {
   cost: number
   salvageRate: number
@@ -416,6 +466,14 @@ export interface MultiImpairmentEventInput {
 
 /**
  * H1-12(C) 多次减值：按减值时点切段，每段以「原值−累计折旧−累计减值−残值」/剩余月数 计月折旧
+ *
+ * @formula 各段 = (原值 − 累计折旧 − 累计减值 − 残值) ÷ 剩余月数
+ * @name 多次减值分段折旧
+ * @category 计算
+ * @sheet H1-12
+ * @id h1-12.multi-impairment-test
+ * @order 60
+ * @source 多次减值切段测算（calcMultiImpairmentTest）
  */
 export function calcMultiImpairmentTest(input: {
   cost: number
@@ -554,6 +612,14 @@ function round2(n: number): number {
  * @param cashFlows 各期现金流数组（第0期对应第1年末）
  * @param discountRate 折现率 (如0.08表示8%)
  * @returns 现值合计；空数组返回0；discountRate <= -1 返回0（避免除零/负底数）
+ *
+ * @formula Σ(现金流ᵢ ÷ (1 + 折现率)^ᵢ)
+ * @name DCF 现值
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.dcf-present-value
+ * @order 50
+ * @source 预计未来现金流量现值（calcDcfPresentValue）
  */
 export function calcDcfPresentValue(cashFlows: number[], discountRate: number): number {
   if (cashFlows.length === 0) return 0
@@ -572,6 +638,14 @@ export function calcDcfPresentValue(cashFlows: number[], discountRate: number): 
  * @param discountRate 折现率
  * @param growthRate 永续增长率
  * @returns 终值；当 discountRate <= growthRate 时返回 0（避免无穷/负值）
+ *
+ * @formula 永续现金流 ÷ (折现率 − 增长率)
+ * @name 终值(永续价值)
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.terminal-value
+ * @order 60
+ * @source Gordon 增长模型，折现率≤增长率返 0（calcTerminalValue）
  */
 export function calcTerminalValue(perpetuityCF: number, discountRate: number, growthRate: number): number {
   if (discountRate <= growthRate) return 0
@@ -583,6 +657,14 @@ export function calcTerminalValue(perpetuityCF: number, discountRate: number, gr
  * @param monthlyAccumulated 月末累计折旧数组
  * @param disposalMonths 处置月份索引数组（0-based，这些月份允许不递增）
  * @returns true表示满足单调递增；length < 2 时返回 true
+ *
+ * @formula 累计折旧序列严格递增(排除处置月)
+ * @name 累计折旧单调性校验
+ * @category logic_check
+ * @sheet H1-12
+ * @id h1-12.is-monotonically-increasing
+ * @order 90
+ * @source 折旧单调性（isMonotonicallyIncreasing）
  */
 export function isMonotonicallyIncreasing(monthlyAccumulated: number[], disposalMonths: number[]): boolean {
   if (monthlyAccumulated.length < 2) return true

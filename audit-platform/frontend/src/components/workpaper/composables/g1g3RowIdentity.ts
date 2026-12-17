@@ -105,6 +105,16 @@ export function resolveStableRowIds(
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of rawList) {
+    /**
+     * @formula Σ G1-1 fv 层各叶子审定
+     * @name 公允价值变动合计
+     * @category 取数
+     * @sheet 附注上市
+     * @id note.source
+     * @order 20
+     * @source 供 G13 公允价值变动损益跨底稿勾稽：发布跨科目公允价值变动事件
+     * @owner useG1Adjudication
+     */
     const source = (raw ?? {}) as Record<string, unknown>
     const candidate = String(source.id ?? '').trim()
     let resolved: string

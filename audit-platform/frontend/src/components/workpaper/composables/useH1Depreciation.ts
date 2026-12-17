@@ -454,6 +454,15 @@ export function useH1Depreciation(
 
   // ─── 单行测算（按当前分支） ────────────────────────────────────────────────
 
+  /**
+   * @formula 账面月折旧 − 测算月折旧 / 账面累计 − 测算累计
+   * @name 月折旧/累计折旧差异
+   * @category logic_check
+   * @sheet H1-12
+   * @id h1-12.monthly-dep-diff
+   * @order 100
+   * @source 账面月折旧与测算月折旧、账面累计与测算累计的核对差额，逐行重算（recalcRow、monthlyDiff、accDepDiff）
+   */
   function recalcRow(row: DepreciationRow): void {
     const pe = periodEnd.value || undefined
     const pb = periodBegin.value || undefined

@@ -200,6 +200,23 @@ function _mapH47Row(raw: any): H4ImpairmentCalcRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 公允价值(优先级取值) − 处置费用
+ * @name 公允价值减处置费用净额
+ * @category 计算
+ * @sheet H4-8
+ * @id h4-8.fair-value-net
+ * @order 10
+ * @source 公允价值减处置费用净额：公允价值按优先级取值后减去处置费用合计（useH4Recoverable、resolveFairValue）
+ *
+ * @formula MAX(账面 − 可收回, 0)
+ * @name 隐含减值
+ * @category 计算
+ * @sheet H4-8
+ * @id h4-8.implicit-impairment
+ * @order 40
+ * @source 隐含减值 = 账面价值 − 可收回金额，不小于零（useH4Recoverable）
+ */
 export function useH4Recoverable(options: {
   wpId: Ref<string>
   projectId: Ref<string>

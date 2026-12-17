@@ -11,6 +11,14 @@
  * @param salvage 预计残值
  * @param usefulLifeMonths 使用寿命（月）
  * @returns 月摊销额；usefulLifeMonths <= 0 时返回 0
+ *
+ * @formula (原值 − 残值) ÷ 使用寿命月数
+ * @name 月摊销额（直线法）
+ * @category 计算
+ * @sheet I1-10
+ * @id i1-10.straight-line-amort
+ * @order 10
+ * @source 直线法月摊销，寿命≤0 返回 0（calcStraightLineAmort）
  */
 export function calcStraightLineAmort(cost: number, salvage: number, usefulLifeMonths: number): number {
   if (usefulLifeMonths <= 0) return 0
@@ -26,6 +34,14 @@ export function calcStraightLineAmort(cost: number, salvage: number, usefulLifeM
  * @param impairment 已计提减值准备
  * @param remainingMonths 剩余使用月数
  * @returns 月摊销额；remainingMonths <= 0 时返回 0
+ *
+ * @formula (原值 − 残值 − 累计摊销) ÷ 剩余月数
+ * @name 剩余年限法月摊销
+ * @category 计算
+ * @sheet I1-10
+ * @id i1-10.remaining-life-amort
+ * @order 20
+ * @source 变更后剩余年限法（calcRemainingLifeAmort）
  */
 export function calcRemainingLifeAmort(
   cost: number,
@@ -48,6 +64,14 @@ export function calcRemainingLifeAmort(
  * @param impairment 已计提减值准备（含本次新计提）
  * @param remainingMonths 减值后剩余使用月数
  * @returns 减值后月摊销额；remainingMonths <= 0 时返回 0
+ *
+ * @formula (原值 − 残值 − 累计摊销 − 减值准备) ÷ 剩余月数
+ * @name 减值后月摊销额
+ * @category 计算
+ * @sheet I1-11
+ * @id i1-11.amort-with-impairment
+ * @order 10
+ * @source 减值后剩余年限法摊销（calcAmortWithImpairment）
  */
 export function calcAmortWithImpairment(
   cost: number,
@@ -65,7 +89,15 @@ export function calcAmortWithImpairment(
  * @param cashFlows 各期预测现金流数组
  * @param discountRate 折现率 (如0.08表示8%)
  * @returns 现值合计；空数组返回0；discountRate <= 0 返回0（无效折现率）
- */
+ *
+ * @formula Σ 预测期现金流 ÷ (1+折现率)^t
+ * @name DCF 现值
+ * @category 计算
+ * @sheet I1-13
+ * @id i1-13.dcf-present-value
+ * @order 10
+ * @source 折现率≤0 返回 0（calcDcfPresentValue）
+ * */
 export function calcDcfPresentValue(cashFlows: number[], discountRate: number): number {
   if (cashFlows.length === 0) return 0
   if (discountRate <= 0) return 0
@@ -83,6 +115,14 @@ export function calcDcfPresentValue(cashFlows: number[], discountRate: number): 
  * @param discountRate 折现率
  * @param growthRate 永续增长率
  * @returns 终值；当 discountRate <= growthRate 时返回 0（Gordon模型无效）
+ *
+ * @formula 永续现金流 ÷ (折现率 − 增长率)
+ * @name 终值（Gordon 模型）
+ * @category 计算
+ * @sheet I1-13
+ * @id i1-13.terminal-value
+ * @order 20
+ * @source 折现率≤增长率 返回 0（calcTerminalValue）
  */
 export function calcTerminalValue(perpetuityCF: number, discountRate: number, growthRate: number): number {
   if (discountRate <= growthRate) return 0
@@ -95,6 +135,22 @@ export function calcTerminalValue(perpetuityCF: number, discountRate: number, gr
  * @param fairValueLessDisposal 公允价值减去处置费用后的净额
  * @param valueInUse 使用价值（DCF现值）
  * @returns 可收回金额（两者取大）
+ *
+ * @formula MAX(公允价值净额③, DCF现值④)
+ * @name 可收回金额⑤
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.recoverable-amount
+ * @order 20
+ * @source 可收回金额取大（calcRecoverableAmount）
+ *
+ * @formula MAX(公允价值净额, 使用价值DCF)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet I1-13
+ * @id i1-13.recoverable-amount
+ * @order 30
+ * @source 回写 I1-12 ③④⑤（calcRecoverableAmount）
  */
 export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse: number): number {
   return Math.max(fairValueLessDisposal, valueInUse)
@@ -106,6 +162,22 @@ export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse:
  * @param bookValue 账面净值（原值 - 累计摊销 - 已有减值）
  * @param recoverableAmount 可收回金额
  * @returns 应计提减值金额，范围 [0, bookValue]
+ *
+ * @formula MAX(账面价值② − 可收回金额⑤, 0)
+ * @name 应计提减值⑥
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.impairment-amount
+ * @order 30
+ * @source 减值金额夹紧 [0, 账面]（calcImpairmentAmount）
+ *
+ * @formula MAX(应计提⑥ − 已入账⑦, 0)
+ * @name 本期补提⑧
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.impairment-amount-2
+ * @order 40
+ * @source 本期补提减值取应计提与已入账减值的差（CAS8 减值不得转回）
  */
 export function calcImpairmentAmount(bookValue: number, recoverableAmount: number): number {
   const raw = bookValue - recoverableAmount
@@ -162,6 +234,14 @@ export function datedifMonths(from: Date, to: Date): number {
 /**
  * 测算到期日 J = DATE(YEAR(F), MONTH(F)+I, DAY(F)-1)
  * 对齐源表 I1-11 公式。
+ *
+ * @formula 开始日 + 使用寿命月数
+ * @name 摊销到期日
+ * @category 计算
+ * @sheet I1-10
+ * @id i1-10.full-amort-date
+ * @order 30
+ * @source 对齐源表摊销到期日（calcFullAmortDate）
  */
 export function calcFullAmortDate(startDate: string | Date | null | undefined, lifeMonths: number): string {
   const start = parseAmortDate(startDate)

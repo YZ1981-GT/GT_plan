@@ -100,7 +100,17 @@ const CONCLUSION_KEY = 'H2-1-audit-conclusion'
 const QUAL_KEY = 'H2-1-qualitative-notes'
 const MATERIALS_KEY = 'H2-1-materials'
 
-/** 净值变动率阈值（%），对齐源模板红字提示 */
+/**
+ * 净值变动率阈值（%），对齐源模板红字提示
+ *
+ * @formula 期末审定 − 期初审定 /(期末−期初) ÷ 期初
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet H2-1
+ * @id h2-1.change-rate-threshold
+ * @order 30
+ * @source 变动分析，|变动率|≥30% 标红（calcChangeRate、CHANGE_RATE_THRESHOLD）
+ */
 export const CHANGE_RATE_THRESHOLD = 30
 
 const EMPTY_NOTES: H2QualitativeNotes = {
@@ -361,7 +371,17 @@ export function useH2Adjudication(options: {
   /** @deprecated 兼容旧调用：等同 costTotalRow */
   const totalRow = costTotalRow
 
-  /** 三、净值（按工程名对齐：原值−减值） */
+  /**
+   * 三、净值（按工程名对齐：原值−减值）
+   *
+   * @formula 在建工程原值 − 减值准备
+   * @name 净值
+   * @category 计算
+   * @sheet H2-1
+   * @id h2-1.net-rows
+   * @order 20
+   * @source 净值行（netRows / netIdentityDiff）
+   */
   const netRows = computed<H2NetValueRow[]>(() => {
     const impairByName = new Map<string, H2AdjudicationRow>()
     for (const r of impairDetailRows.value) {
@@ -431,7 +451,17 @@ export function useH2Adjudication(options: {
     netRows.value.filter((r) => !r.isTotal && r.isSignificant),
   )
 
-  /** 身份校验：净值合计 = 原值合计 − 减值合计 */
+  /**
+   * 身份校验：净值合计 = 原值合计 − 减值合计
+   *
+   * @formula 净值 − (原值审定 − 减值审定)
+   * @name 净值身份校验
+   * @category logic_check
+   * @sheet H2-1
+   * @id h2-1.net-identity-diff
+   * @order 60
+   * @source 净值恒等（netIdentityDiff）
+   */
   const netIdentityDiff = computed(() => {
     const expected =
       costTotalRow.value.endAudited - impairTotalRow.value.endAudited
@@ -451,7 +481,17 @@ export function useH2Adjudication(options: {
     }
   })
 
-  /** 与试算平衡表核对（源模板：在建工程 + 工程物资） */
+  /**
+   * 与试算平衡表核对（源模板：在建工程 + 工程物资）
+   *
+   * @formula 审定合计 − 试算平衡表数(1604 在建工程 / 1605 工程物资)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet H2-1
+   * @id h2-1.tb-compare-rows
+   * @order 80
+   * @source TB 核对（tbCompareRows / diffRow）
+   */
   const tbCompareRows = computed<TbCompareRow[]>(() => {
     const cipAudited = costTotalRow.value.endAudited
     // 1604：优先 TB 审定；若尚未回写则回退未审，便于编制期对照
@@ -507,6 +547,15 @@ export function useH2Adjudication(options: {
     return { endAudited, transfer, impairEndAudited }
   })
 
+  /**
+   * @formula H2-1 审定合计 − H2-2 明细期末合计
+   * @name 审定表 ↔ H2-2 明细勾稽
+   * @category logic_check
+   * @sheet H2-1
+   * @id h2-1.detail-diff
+   * @order 90
+   * @source 明细勾稽（detailDiff）
+   */
   const detailDiff = computed(
     () => costTotalRow.value.endAudited - (h22Totals.value.endAudited || 0),
   )
@@ -515,6 +564,15 @@ export function useH2Adjudication(options: {
     () => impairTotalRow.value.endAudited - (h22Totals.value.impairEndAudited || 0),
   )
 
+  /**
+   * @formula H2-1 转固合计 − H2-5 转固检查合计
+   * @name 审定表 ↔ H2-5 转固勾稽
+   * @category logic_check
+   * @sheet H2-1
+   * @id h2-1.transfer-diff
+   * @order 100
+   * @source 转固勾稽（transferDiff）
+   */
   const transferDiff = computed(() => {
     const h22 = h22Totals.value.transfer
     const h25 = options.transferSummary?.value?.totalTransfer ?? _parseH25TransferTotal()
@@ -524,6 +582,15 @@ export function useH2Adjudication(options: {
   /** H2-2 转固合计（供说明(2)自动带数） */
   const transferFromH22 = computed(() => h22Totals.value.transfer)
 
+  /**
+   * @formula 期末 − (期初 + 增加 − 转固 − 减少)
+   * @name 三角勾稽校验
+   * @category logic_check
+   * @sheet H2-1
+   * @id h2-1.triangle-errors
+   * @order 70
+   * @source 含转固三角勾稽（triangleErrors / calcTriangleWithTransfer）
+   */
   const triangleErrors = computed<TriangleError[]>(() => {
     const h2Rows = _parseH22Rows()
     const errors: TriangleError[] = []
@@ -646,6 +713,14 @@ export function useH2Adjudication(options: {
 
   /**
    * 从 H2-2 明细回写原值/减值工程行（覆盖同名工程金额，保留已有调整意图时可仅填空）
+   *
+   * @formula 按项目 Σ(H2-2 期末未审/期末审定)
+   * @name 从 H2-2 明细带入
+   * @category 取数
+   * @sheet H2-1
+   * @id h2-1.sync-from-h22
+   * @order 40
+   * @source 审定表取数（syncFromH22）
    */
   function syncFromH22(mode: 'fillEmpty' | 'overwrite' = 'overwrite'): {
     applied: boolean
@@ -734,6 +809,15 @@ export function useH2Adjudication(options: {
     }
   }
 
+  /**
+   * @formula H2-3 科目 1604 账项净额(借−贷)分摊回写期末账项调整
+   * @name 从 H2-3 账项调整回写
+   * @category 取数
+   * @sheet H2-1
+   * @id h2-1.sync-end-adjustment-from-h23
+   * @order 50
+   * @source 调整回写（.）（syncEndAdjustmentFromH23、adjustmentSync、cipAjeNet）
+   */
   function syncEndAdjustmentFromH23(cipAjeNet: number): { applied: boolean; message: string } {
     if (options.isReadonly.value) return { applied: false, message: '只读模式' }
     const details = costDetailRows.value

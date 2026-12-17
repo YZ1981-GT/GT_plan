@@ -15,6 +15,22 @@ function safeNum(v: unknown): number {
 /**
  * 初始计量：使用权资产 = 租赁负债初始确认(H9) + 初始直接费用 - 租赁激励
  * CAS21第16条
+ *
+ * @formula 租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（CAS21第16条）
+ * @name 使用权资产初始计量(入账值)
+ * @category 计算
+ * @sheet H8-2
+ * @id h8-2.initial-measurement
+ * @order 10
+ * @source 入账值列（calcInitialMeasurement / initialAmount）
+ *
+ * @formula 租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（CAS21第16条）
+ * @name 使用权资产初始计量
+ * @category 计算
+ * @sheet H8-6
+ * @id h8-6.initial-measurement
+ * @order 10
+ * @source 初始计量（calcInitialMeasurement / initialMeasurement）
  */
 export function calcInitialMeasurement(
   leaseLiability: number,
@@ -30,6 +46,14 @@ export function calcInitialMeasurement(
  * 能够合理确定租赁期届满时取得租赁资产所有权的，应当在使用寿命内计提折旧；
  * 否则在租赁期与使用寿命两者孰短期间内计提折旧。
  * 两个参数单位必须一致（月）。
+ *
+ * @formula min(租赁期月数, 使用寿命月数)；合理确定取得所有权时取使用寿命（CAS21第21条）
+ * @name 折旧期确定
+ * @category 计算
+ * @sheet H8-8
+ * @id h8-8.depreciation-period
+ * @order 10
+ * @source 折旧期（calcDepreciationPeriod / resolveH8DepPeriodMonths）
  */
 export function calcDepreciationPeriod(leaseTerm: number, usefulLife: number): number {
   const lt = safeNum(leaseTerm)
@@ -42,6 +66,14 @@ export function calcDepreciationPeriod(leaseTerm: number, usefulLife: number): n
  * 终止损益：租赁负债余额 - 使用权资产净值
  * 结果>0为收益，<0为损失
  * 用于H8-12减少检查表
+ *
+ * @formula 终止时点租赁负债余额 − 使用权资产净值（结果>0为收益，<0为损失）
+ * @name 终止(减少)损益
+ * @category 计算
+ * @sheet H8-12
+ * @id h8-12.termination-gain-loss
+ * @order 10
+ * @source 终止损益（calcTerminationGainLoss）
  */
 export function calcTerminationGainLoss(
   liabilityBalance: number,
@@ -54,6 +86,14 @@ export function calcTerminationGainLoss(
  * 重新计量：旧使用权资产 + 调整额
  * CAS21第28条：承租人应当按照规定重新计量租赁负债，同时相应调整使用权资产。
  * adjustment可正可负（租赁修改增加/减少）
+ *
+ * @formula 旧使用权资产 + 调整额（CAS21第28条）
+ * @name 使用权资产重新计量
+ * @category 计算
+ * @sheet H8-7
+ * @id h8-7.remeasurement
+ * @order 50
+ * @source 重新计量（calcRemeasurement）
  */
 export function calcRemeasurement(oldROU: number, adjustment: number): number {
   return safeNum(oldROU) + safeNum(adjustment)
@@ -73,6 +113,14 @@ export function calcDiscountFactor(rate: number, periods: number): number {
 /**
  * 租赁付款额现值 = Σ(付款额 × 折现系数)
  * 对应 xlsx H8-7 section 2.2 / 3.2
+ *
+ * @formula Σ(每期付款额 × 折现系数)；折现系数=1/(1+r)^n
+ * @name 变更后租赁付款额现值
+ * @category 计算
+ * @sheet H8-7
+ * @id h8-7.lease-payments-pv
+ * @order 20
+ * @source 付款额现值（calcLeasePaymentsPV / calcAnnuityPV / calcDiscountFactor）
  */
 export function calcLeasePaymentsPV(
   payments: Array<{ amount: number; periods: number }>,
@@ -179,6 +227,14 @@ export function buildCustomPaymentSchedule(
 /**
  * 租赁负债调整额 = 变更后付款额现值 − 变更日账面租赁负债
  * CAS21第29条：其他变更以修订折现率重新计量租赁负债
+ *
+ * @formula 变更后付款额现值 − 变更日账面租赁负债（CAS21第29条）
+ * @name 租赁负债调整额
+ * @category 计算
+ * @sheet H8-7
+ * @id h8-7.liability-adjustment
+ * @order 30
+ * @source 负债调整额（calcLiabilityAdjustment）
  */
 export function calcLiabilityAdjustment(
   newLiabilityPV: number,
@@ -190,6 +246,14 @@ export function calcLiabilityAdjustment(
 /**
  * 范围减少：按比例终止部分 ROU/负债，差额计入损益
  * reductionRatio ∈ [0,1]（如 0.3 = 终止 30%）
+ *
+ * @formula 终止部分租赁负债 − 终止部分使用权资产净值（按减少比例分摊）
+ * @name 范围减少终止损益
+ * @category 计算
+ * @sheet H8-7
+ * @id h8-7.scope-reduction
+ * @order 40
+ * @source 范围减少（calcScopeReduction / calcTerminationGainLoss）
  */
 export function calcScopeReduction(
   carryingLiability: number,
@@ -260,6 +324,14 @@ export type H8ModificationTypeDerived = '单独租赁' | '范围减少' | '其�
  * - 扩大范围 + 对价相当单独价格 → 单独租赁
  * - 否则若减少范围/缩短租赁期 → 范围减少
  * - 否则已回答判定条件 → 其他变更（重新计量）
+ *
+ * @formula 扩大范围∧对价相当单独价格→单独租赁；减少范围→范围减少；否则→其他变更（CAS21第28-30条）
+ * @name 变更类型判定
+ * @category logic_check
+ * @sheet H8-7
+ * @id h8-7.derive-modification-type
+ * @order 10
+ * @source 变更类型（deriveModificationType / isSeparateLease）
  */
 export function deriveModificationType(
   expandsScope: H8YesNo,

@@ -133,6 +133,14 @@ export type EclRateApplyResult = {
  * 从 G4-11 两套测算行收集待回写损失率。
  * 同名项目两法并存时，按 prefer 覆盖（默认损失率法）。
  * 优先保留稳定 crossSheetInvestmentId / id。
+ *
+ * @formula 两套测算(PD×LGD / 损失率法)收集损失率回写②
+ * @name ECL 损失率 → G4-10
+ * @category 取数
+ * @sheet G4-11
+ * @id g4-11.collect-ecl-rate-updates
+ * @order 10
+ * @source 预期信用损失率更新：默认跳过第三阶段现值法（collectEclRateUpdates、applyEclRateUpdates）
  */
 export function collectEclRateUpdates(
   pdLgdRows: Array<{
@@ -379,6 +387,15 @@ export function useG4EclImpairmentCalc() {
       : parseNum(row.pvFutureCashFlow)
   }
 
+  /**
+   * @formula diff=⑧−期初减值；计提=MAX(0,diff)/转回=MAX(0,−diff)
+   * @name 本期计提 / 转回
+   * @category 计算
+   * @sheet G4-10
+   * @id g4-10.current-provision
+   * @order 60
+   * @source （currentProvision、currentReversal）
+   */
   function recalcRow(row: ImpairmentCalcRow): void {
     const isStage3 = row.stageGroup === 'Stage3'
 
@@ -495,7 +512,17 @@ export function useG4EclImpairmentCalc() {
     } catch { /* ignore */ }
   }
 
-  /** 应用 G4-9 同步的阶段更新 */
+  /**
+   * 应用 G4-9 同步的阶段更新
+   *
+   * @formula 各投资项目 auditStage(Stage1/2/3) 同步至减值测算
+   * @name 阶段判定 → G4-10
+   * @category 取数
+   * @sheet G4-9
+   * @id g4-9.apply-stage-updates
+   * @order 10
+   * @source 按项目名归一匹配，缺失新建行（applyStageUpdates）
+   */
   function applyStageUpdates(updates: StageUpdateInput[]): number {
     const applied = applyStageUpdatesToRows(rows.value, updates)
     loadRows(applied.rows)

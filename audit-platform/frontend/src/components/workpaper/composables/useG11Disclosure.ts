@@ -57,6 +57,15 @@ function enrichRow(raw: Partial<G11DisclosureRow> & { rowKey: string; label?: st
   }
 }
 
+/**
+ * @formula 取自 G11-1 审定表（投资收益各分项审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g11-note.disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG11Disclosure(options: {
   variant: 'listed' | 'soe'
   allResponses: Ref<Map<string, ChecklistResponse>>

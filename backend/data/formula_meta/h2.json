@@ -1,0 +1,662 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h2-1.audited-amount",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-1.net-rows",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 20,
+      "name": "净值",
+      "formula": "在建工程原值 − 减值准备",
+      "category": "计算",
+      "source": "净值行（netRows / netIdentityDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "netRows",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.change-rate-threshold",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 30,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定 /(期末−期初) ÷ 期初",
+      "category": "计算",
+      "source": "变动分析，|变动率|≥30% 标红（calcChangeRate、CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "CHANGE_RATE_THRESHOLD",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.sync-from-h22",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 40,
+      "name": "从 H2-2 明细带入",
+      "formula": "按项目 Σ(H2-2 期末未审/期末审定)",
+      "category": "取数",
+      "source": "审定表取数（syncFromH22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromH22",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.sync-end-adjustment-from-h23",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 50,
+      "name": "从 H2-3 账项调整回写",
+      "formula": "H2-3 科目 1604 账项净额(借−贷)分摊回写期末账项调整",
+      "category": "取数",
+      "source": "调整回写（.）（syncEndAdjustmentFromH23、adjustmentSync、cipAjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncEndAdjustmentFromH23",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.net-identity-diff",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 60,
+      "name": "净值身份校验",
+      "formula": "净值 − (原值审定 − 减值审定)",
+      "category": "logic_check",
+      "source": "净值恒等（netIdentityDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "netIdentityDiff",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.triangle-errors",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 70,
+      "name": "三角勾稽校验",
+      "formula": "期末 − (期初 + 增加 − 转固 − 减少)",
+      "category": "logic_check",
+      "source": "含转固三角勾稽（triangleErrors / calcTriangleWithTransfer）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "triangleErrors",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.tb-compare-rows",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 80,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(1604 在建工程 / 1605 工程物资)",
+      "category": "logic_check",
+      "source": "TB 核对（tbCompareRows / diffRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbCompareRows",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.detail-diff",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 90,
+      "name": "审定表 ↔ H2-2 明细勾稽",
+      "formula": "H2-1 审定合计 − H2-2 明细期末合计",
+      "category": "logic_check",
+      "source": "明细勾稽（detailDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailDiff",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-1.transfer-diff",
+      "sheets": [
+        "H2-1"
+      ],
+      "order": 100,
+      "name": "审定表 ↔ H2-5 转固勾稽",
+      "formula": "H2-1 转固合计 − H2-5 转固检查合计",
+      "category": "logic_check",
+      "source": "转固勾稽（transferDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "transferDiff",
+      "owner": "useH2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Adjudication.ts"
+    },
+    {
+      "id": "h2-2.cip-end-balance",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 10,
+      "name": "期末未审",
+      "formula": "期初 + 本期增加 − 转固 − 其他减少",
+      "category": "计算",
+      "source": "在建工程项目期末（calcCipEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCipEndBalance",
+      "owner": "useH2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-2.end-audited",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 20,
+      "name": "期末审定",
+      "formula": "期末未审 + 账项调整",
+      "category": "计算",
+      "source": "明细审定滚动：期初审定 + 审定增加 − 审定减少（含转固），逐行重算（_recalcFormulas、endAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcFormulas",
+      "owner": "useH2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Detail.ts"
+    },
+    {
+      "id": "h2-2.capitalized-interest-end",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 30,
+      "name": "资本化利息期末",
+      "formula": "期初资本化利息 + 本期资本化利息",
+      "category": "计算",
+      "source": "累计资本化利息 = 期初 + 本期资本化 − 转出，随明细行重算并入在建工程成本（_recalcFormulas、interestEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcFormulas",
+      "owner": "useH2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Detail.ts"
+    },
+    {
+      "id": "h2-2.completion-rate",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 40,
+      "name": "完工进度",
+      "formula": "累计投入 ÷ 预算总投资 × 100%",
+      "category": "计算",
+      "source": "完工进度（calcCompletionRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCompletionRate",
+      "owner": "useH2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-2.subtotal",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各项目行",
+      "category": "计算",
+      "source": "明细合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-2.cross-validation-h1",
+      "sheets": [
+        "H2-2"
+      ],
+      "order": 60,
+      "name": "H2-2 ↔ H2-1 交叉验证",
+      "formula": "H2-2 期末合计 − H2-1 审定合计",
+      "category": "logic_check",
+      "source": "明细↔审定勾稽（crossValidationH1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidationH1",
+      "owner": "useH2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Detail.ts"
+    },
+    {
+      "id": "h2-5.net-value",
+      "sheets": [
+        "H2-5"
+      ],
+      "order": 10,
+      "name": "净值",
+      "formula": "转固资产原值 − 减值准备",
+      "category": "计算",
+      "source": "转固资产净值 = 原值 − 减值准备，测算行重算时逐行派生（_recalcCipRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcCipRow",
+      "owner": "useH2TransferCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2TransferCheck.ts"
+    },
+    {
+      "id": "h2-5.transfer-condition",
+      "sheets": [
+        "H2-5"
+      ],
+      "order": 20,
+      "name": "达到预定可使用状态判定",
+      "formula": "实体建造完成/主要支出发生/试运行正常等五条件",
+      "category": "logic_check",
+      "source": "CAS4 转固条件（calcTransferCondition）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTransferCondition",
+      "owner": "useH2TransferCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-5.overdue-days",
+      "sheets": [
+        "H2-5"
+      ],
+      "order": 30,
+      "name": "延迟转固天数",
+      "formula": "资产负债表日 − 达到预定可使用状态日",
+      "category": "计算",
+      "source": "延迟转固（阈值 30 天）（calcOverdueDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcOverdueDays",
+      "owner": "useH2TransferCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2FormulaEngine.ts"
+    },
+    {
+      "id": "h2-5.missed-depreciation",
+      "sheets": [
+        "H2-5"
+      ],
+      "order": 40,
+      "name": "少计折旧",
+      "formula": "延迟转固期间应计未计折旧",
+      "category": "计算",
+      "source": "少计折旧测算（calcMissedDepreciation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMissedDepreciation",
+      "owner": "useH2TransferCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2TransferCheck.ts"
+    },
+    {
+      "id": "h2-5.h1-transfer-reconcile",
+      "sheets": [
+        "H2-5"
+      ],
+      "order": 50,
+      "name": "转固 ↔ H1 入账勾稽",
+      "formula": "H2 转固金额 − H1 固定资产本期在建工程转入入账",
+      "category": "logic_check",
+      "source": "转固入账勾稽（h1TransferReconcile / crossValidationH1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h1TransferReconcile",
+      "owner": "useH2TransferCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2TransferCheck.ts"
+    },
+    {
+      "id": "h2-8.coverage-rate",
+      "sheets": [
+        "H2-8"
+      ],
+      "order": 10,
+      "name": "检查覆盖率",
+      "formula": "已检查金额 ÷ 本期增加合计 × 100%",
+      "category": "计算",
+      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useH2AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h2StocktakePlanModel.ts"
+    },
+    {
+      "id": "h2-8.needs",
+      "sheets": [
+        "H2-8"
+      ],
+      "order": 20,
+      "name": "证据缺口标记",
+      "formula": "缺合同/发票/验收单/付款凭证 → 异常",
+      "category": "logic_check",
+      "source": "证据完整性（needs*Warning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needs",
+      "owner": "useH2C7Prerequisite",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2C7Prerequisite.ts"
+    },
+    {
+      "id": "h2-9.coverage-rate",
+      "sheets": [
+        "H2-9"
+      ],
+      "order": 10,
+      "name": "检查覆盖率",
+      "formula": "样本金额 ÷ 本期减少合计 × 100%",
+      "category": "计算",
+      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useH2DecreaseCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2DecreaseCheck.ts"
+    },
+    {
+      "id": "h2-9.settlement-aje",
+      "sheets": [
+        "H2-9"
+      ],
+      "order": 20,
+      "name": "竣工决算调整回写",
+      "formula": "决算差异分录 借 1601 固定资产 / 贷 1604 在建工程",
+      "category": "logic_check",
+      "source": "竣工决算差异生成调整分录草稿：差额为正借固定资产 / 贷在建工程，为负反向（buildSettlementAjePair）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildSettlementAjePair",
+      "owner": "useH2DecreaseCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2DecreaseCheck.ts"
+    },
+    {
+      "id": "h2-10.monthly-weighted-exp-chain",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 10,
+      "name": "累计资产支出加权平均",
+      "formula": "半月平均法：Σ(每笔支出 × 占用月数/期间月数)",
+      "category": "计算",
+      "source": "月度加权支出链（calcMonthlyWeightedExpChain / calcWeightedPrincipal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMonthlyWeightedExpChain",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-10.cap-rate-from-actual-interest",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 20,
+      "name": "一般借款加权资本化率",
+      "formula": "所占用一般借款利息 ÷ 一般借款本金加权平均",
+      "category": "计算",
+      "source": "资本化率（calcCapRateFromActualInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCapRateFromActualInterest",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-10.general-loan-supp",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 30,
+      "name": "一般借款应资本化利息",
+      "formula": "累计资产支出加权平均超过专门借款部分 × 加权资本化率",
+      "category": "计算",
+      "source": "一般借款补充资本化（calcGeneralLoanSupp / calcExcessWeightedExp）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGeneralLoanSupp",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-10.total-cap-with-borrow",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 40,
+      "name": "合计资本化利息",
+      "formula": "专门借款资本化 + 一般借款资本化",
+      "category": "计算",
+      "source": "合计资本化（calcTotalCapWithBorrow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTotalCapWithBorrow",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-10.cap-diff-rate",
+      "sheets": [
+        "H2-10",
+        "H2-11"
+      ],
+      "order": 50,
+      "name": "差异率",
+      "formula": "(测算资本化 − 账面资本化) ÷ 账面资本化",
+      "category": "logic_check",
+      "source": "资本化差异（calcCapDiffRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCapDiffRate",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-10.pull-general-loans-from-l1",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 60,
+      "name": "从 L1 带入一般借款",
+      "formula": "取 L1 短期借款/一般借款本金、利率、账面利息",
+      "category": "取数",
+      "source": "跨底稿带入（pullGeneralLoansFromL1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullGeneralLoansFromL1",
+      "owner": "useH2InterestCap",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCap.ts"
+    },
+    {
+      "id": "h2-10.exceeds-interest-ceiling",
+      "sheets": [
+        "H2-10"
+      ],
+      "order": 70,
+      "name": "资本化利息上限校验",
+      "formula": "累计资本化利息 ≤ 当期实际发生利息",
+      "category": "logic_check",
+      "source": "CAS17 上限（exceedsInterestCeiling）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "exceedsInterestCeiling",
+      "owner": "useH2InterestCap",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCap.ts"
+    },
+    {
+      "id": "h2-11.special-loan-cap",
+      "sheets": [
+        "H2-11"
+      ],
+      "order": 10,
+      "name": "专门借款应资本化利息",
+      "formula": "MAX(0, 专门借款当期利息 − 闲置资金存款收益/投资收益)",
+      "category": "计算",
+      "source": "专门借款资本化（calcSpecialLoanCap）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSpecialLoanCap",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-11.excess-weighted-exp",
+      "sheets": [
+        "H2-11"
+      ],
+      "order": 20,
+      "name": "超额支出",
+      "formula": "累计资产支出加权平均 − 专门借款本金",
+      "category": "计算",
+      "source": "超额支出转一般借款（calcExcessWeightedExp）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExcessWeightedExp",
+      "owner": "useH2InterestCapEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2InterestCapEngine.ts"
+    },
+    {
+      "id": "h2-15.recoverable-amount",
+      "sheets": [
+        "H2-15"
+      ],
+      "order": 10,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值减处置费用净额, 预计未来现金流量现值)",
+      "category": "计算",
+      "source": "可收回金额 = 公允价值减处置费用净额与预计未来现金流量现值取高；无分项时保留已录入可收回金额（_recalcCalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcCalcRow",
+      "owner": "useH2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts"
+    },
+    {
+      "id": "h2-15.recalc-calc-row",
+      "sheets": [
+        "H2-15"
+      ],
+      "order": 20,
+      "name": "应计提减值",
+      "formula": "MAX(账面价值 − 可收回金额, 0)",
+      "category": "计算",
+      "source": "应计提减值（→ 字段）（_recalcCalcRow、requiredProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcCalcRow",
+      "owner": "useH2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts"
+    },
+    {
+      "id": "h2-15.supplement-rows",
+      "sheets": [
+        "H2-15"
+      ],
+      "order": 30,
+      "name": "本期应补提减值",
+      "formula": "MAX(应计提 − 已计提, 0)",
+      "category": "计算",
+      "source": "CAS8 不得转回；减值 AJE 借 6701 / 贷 1604（ computed）（supplementRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "supplementRows",
+      "owner": "useH2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts"
+    },
+    {
+      "id": "h2-15.cost-of-equity",
+      "sheets": [
+        "H2-15"
+      ],
+      "order": 40,
+      "name": "权益成本 / WACC / 税前折现率",
+      "formula": "CAPM + 税后 WACC + 税前还原",
+      "category": "计算",
+      "source": "折现率（calcCostOfEquity / calcWaccAfterTax / calcPreTaxDiscountRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCostOfEquity",
+      "owner": "useH2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts"
+    },
+    {
+      "id": "h2-15.classify-sync-status",
+      "sheets": [
+        "H2-15"
+      ],
+      "order": 50,
+      "name": "减值回写一致性",
+      "formula": "减值测算 ↔ 审定表减值段回写状态",
+      "category": "logic_check",
+      "source": "回写状态（classifySyncStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifySyncStatus",
+      "owner": "useH2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts"
+    },
+    {
+      "id": "note.disclosure-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注变动表取数",
+      "formula": "期初/期末取自 H2-1 审定；增减/转固取自 H2-2；资本化利息取自 H2-10/H2-11；减值取自 H2-1 减值审定",
+      "category": "取数",
+      "source": "附注取数（disclosureAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureAutoFill",
+      "owner": "useH2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2CrossSheet.ts"
+    },
+    {
+      "id": "note.disclosure-auto-fill-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注变动表取数",
+      "formula": "期初/期末取自 H2-1 审定；增减/转固取自 H2-2；资本化利息取自 H2-10/H2-11",
+      "category": "取数",
+      "source": "附注取数（disclosureAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureAutoFill",
+      "owner": "useH2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH2CrossSheet.ts"
+    }
+  ]
+}

@@ -283,7 +283,17 @@ export function useI2Impairment(
     _persistRecoverable()
   }
 
-  /** I2-16 → I2-15：回填③公允 + ④DCF，重算⑤⑥⑧ */
+  /**
+   * I2-16 → I2-15：回填③公允 + ④DCF，重算⑤⑥⑧
+   *
+   * @formula MAX(公允价值净额, 使用价值DCF)
+   * @name 可收回金额
+   * @category 计算
+   * @sheet I2-16
+   * @id i2-16.link-recoverable-to-impairment
+   * @order 20
+   * @source 回填 I2-15 ③④⑤（linkRecoverableToImpairment）
+   */
   function linkRecoverableToImpairment(onlyLinked = false): { ok: boolean; message: string; count: number } {
     const recoverableMap = new Map<string, I2RecoverableTestRow>()
     for (const row of recoverableRows.value) {
@@ -367,6 +377,15 @@ export function useI2Impairment(
     return seedRecoverableFromImpairment()
   }
 
+  /**
+   * @formula 从 I2-2 带入原值
+   * @name 账面价值②
+   * @category 取数
+   * @sheet I2-15
+   * @id i2-15.seed-from-detail
+   * @order 10
+   * @source 减值测试账面（seedFromDetail）
+   */
   function seedFromDetail(): { ok: boolean; message: string; count: number } {
     const resp = allResponses.value.get(ITEM_ID_DETAIL_ROWS)
     const raw = resp?.remark ?? resp?.conclusion
@@ -718,6 +737,14 @@ export function useI2Impairment(
   /**
    * 推送本期补提⑧至父级（如 K11 资产减值损失汇总）：
    * dispatch window CustomEvent('impairment:calculated') + 持久化 I2-15-supplement-total
+   *
+   * @formula 应计提⑥ − 已入账⑦
+   * @name 本期补提⑧
+   * @category 计算
+   * @sheet I2-15
+   * @id i2-15.publish-impairment-to-parent
+   * @order 40
+   * @source 推送本期补提至 K11 资产减值损失汇总（publishImpairmentToParent）
    */
   function publishImpairmentToParent(): { ok: boolean; message: string; supplement: number } {
     const supplement = impairmentSummary.value.totalSupplement

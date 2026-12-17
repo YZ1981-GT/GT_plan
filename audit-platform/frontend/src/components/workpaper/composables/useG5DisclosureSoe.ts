@@ -57,6 +57,15 @@ const ITEM_DETAIL = 'G5-2-rows'
 const ITEM_BAD = 'G5-3-rows'
 const ITEM_POLICY = 'G5-8-policy'
 
+/**
+ * @formula 取自 G5-1 审定表 + G5-5/G5-6 净投资/摊余期末
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id g5-note.soe-disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG5DisclosureSoe(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void

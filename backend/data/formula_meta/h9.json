@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h9-1.audited-amount",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "审定数 D=B+C / I=G+H（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.liability-end-balance",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 20,
+      "name": "租赁负债期末余额",
+      "formula": "期初余额 + 贷方发生额(增加) − 借方发生额(减少)（负债贷方科目2205）",
+      "category": "计算",
+      "source": "审定期末 L=I−J+K（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.contra-liability-end-balance",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 30,
+      "name": "未确认融资费用期末余额",
+      "formula": "期初余额 + 借方发生额(增加) − 贷方发生额(摊销确认减少)（负债备抵借方科目1802）",
+      "category": "计算",
+      "source": "审定期末 M=J+K−L（calcContraLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraLiabilityEndBalance",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.net-liability",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 40,
+      "name": "租赁负债净额",
+      "formula": "租赁负债原值审定合计 − 未确认融资费用审定合计（附注披露金额）",
+      "category": "计算",
+      "source": "row18=row8−row13（calcNetLiability、netAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetLiability",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.fs-amount",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 50,
+      "name": "报表数",
+      "formula": "审定数 − 减一年内到期重分类",
+      "category": "计算",
+      "source": "F=D−E / K=I−J（calcFsAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFsAmount",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.change-amount",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 60,
+      "name": "变动额",
+      "formula": "本期期末报表数 − 期初报表数",
+      "category": "计算",
+      "source": "L=K−F（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.change-rate",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 70,
+      "name": "变动率",
+      "formula": "变动额 ÷ 期初报表数（期初为0特殊处理，>30%高亮）",
+      "category": "计算",
+      "source": "M列（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.subtotal",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 80,
+      "name": "区块小计",
+      "formula": "各区块(租赁负债原值/未确认融资费用)各列求和",
+      "category": "计算",
+      "source": "（calcSubtotal、liabilitySubtotal、unearnedSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-1.fill-from-detail",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 90,
+      "name": "从明细带入",
+      "formula": "从 H9-2 租赁负债明细、H9-3 未确认融资费用明细汇总带入期初/发生额/未审/重分类",
+      "category": "取数",
+      "source": "H9-1←H9-2/H9-3（fillFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fillFromDetail",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Adjudication.ts"
+    },
+    {
+      "id": "h9-1.sync-aje-rje-from-adjustment",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 100,
+      "name": "从调整分录回写AJE/RJE",
+      "formula": "读 H9-4 调整分录：租赁负债(2205)按贷方−借方、未确认融资费用(1802)按借方−贷方，按 AJE/RJE 分类回写审定表",
+      "category": "取数",
+      "source": "H9-4-rows（syncAjeRjeFromAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncAjeRjeFromAdjustment",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Adjudication.ts"
+    },
+    {
+      "id": "h9-1.publish-adjudicated",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 110,
+      "name": "TB回写",
+      "formula": "审定合计回写试算平衡表：租赁负债(2205) + 未确认融资费用(1802)",
+      "category": "logic_check",
+      "source": "发布 substantive:adjudicated（publishAdjudicated、onWritebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishAdjudicated",
+      "owner": "useH9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Adjudication.ts"
+    },
+    {
+      "id": "h9-1.adjudication-vs-detail",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 120,
+      "name": "审定表↔明细表勾稽",
+      "formula": "H9-1 审定合计 − H9-2 明细审定合计，|差额|≤1元 视为一致",
+      "category": "logic_check",
+      "source": "（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9CrossSheet.ts"
+    },
+    {
+      "id": "h9-1.h9-vs-h8-linkage",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 130,
+      "name": "H9↔H8联动核对(CAS21)",
+      "formula": "H9 租赁负债初始确认 ≈ H8 使用权资产初始计量 − 初始直接费用 + 租赁激励，|差额|≤1元",
+      "category": "logic_check",
+      "source": "（h9VsH8Linkage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h9VsH8Linkage",
+      "owner": "useH9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9CrossSheet.ts"
+    },
+    {
+      "id": "h9-1.amortization-vs-adjudication",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 140,
+      "name": "摊销表利息↔审定表本期利息勾稽",
+      "formula": "摊销表本期利息合计 − H9-1 审定表本期利息费用，|差额|≤1元",
+      "category": "logic_check",
+      "source": "H9-amort-current-interest（amortizationVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "amortizationVsAdjudication",
+      "owner": "useH9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9CrossSheet.ts"
+    },
+    {
+      "id": "h9-1.tb-check",
+      "sheets": [
+        "H9-1"
+      ],
+      "order": 150,
+      "name": "试算表2205期末余额(TB核对)",
+      "formula": "TB('2205','期末余额')",
+      "category": "取数",
+      "source": "审定表与试算平衡表租赁负债期末余额核对的取数与差异标记（tbValues、tbDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "H9TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/h9/core/H9TabAdjudication.vue"
+    },
+    {
+      "id": "h9-2.liability-end-balance",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 − 本期偿还(借方减少) + 本期利息(贷方增加)（负债贷方 E=B−C+D）",
+      "category": "计算",
+      "source": "（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-2.use-h9-detail",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 20,
+      "name": "审定期初",
+      "formula": "期初余额 + 期初AJE（I=B+F）",
+      "category": "计算",
+      "source": "（useH9Detail、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9Detail",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.use-h9-detail-2",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 30,
+      "name": "审定偿还",
+      "formula": "本期偿还 + 偿还AJE（J=C+G）",
+      "category": "计算",
+      "source": "（useH9Detail、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9Detail",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.use-h9-detail-3",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 40,
+      "name": "审定利息",
+      "formula": "本期利息 + 利息AJE（K=D+H）",
+      "category": "计算",
+      "source": "（useH9Detail、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9Detail",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.liability-end-balance-2",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 50,
+      "name": "审定期末",
+      "formula": "审定期初 − 审定偿还 + 审定利息（L=I−J+K）",
+      "category": "计算",
+      "source": "（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-2.use-h9-detail-4",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 60,
+      "name": "最终审定",
+      "formula": "审定期末 − 重分类（N=L−M）",
+      "category": "计算",
+      "source": "（useH9Detail、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9Detail",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.total-row",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "各明细行各列求和",
+      "category": "计算",
+      "source": "（totalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.persist",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 80,
+      "name": "初始确认合计",
+      "formula": "Σ 各合同审定期初（供 H8 使用权资产联动核对取数）",
+      "category": "取数",
+      "source": "H9-1-initial-liability / H9-initial-recognition（_persist）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_persist",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-2.maturity-buckets-sum",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 90,
+      "name": "到期日分析四档合计",
+      "formula": "1年以内 + 1–2年 + 2–3年 + 3年以上，应等于最终审定（±1元容差）",
+      "category": "logic_check",
+      "source": "（calcMaturityBucketsSum）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMaturityBucketsSum",
+      "owner": "useH9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-2.apply-h8-termination-to-h92-rows",
+      "sheets": [
+        "H9-2"
+      ],
+      "order": 100,
+      "name": "H8-12终止结清",
+      "formula": "按合同号匹配 H8-12 终止事件，标记终止并结清审定期末负债归零",
+      "category": "logic_check",
+      "source": "（applyH8TerminationToH92Rows、markTerminatedFromH8）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyH8TerminationToH92Rows",
+      "owner": "useH9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Detail.ts"
+    },
+    {
+      "id": "h9-3.contra-liability-end-balance",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初余额 + 本期增加(借方) − 本期确认(贷方转利息费用)（借方备抵 E=B+C−D）",
+      "category": "计算",
+      "source": "（calcContraLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraLiabilityEndBalance",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-3.use-h9-finance-cost",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 20,
+      "name": "审定期初",
+      "formula": "期初余额（无调整，J=B）",
+      "category": "计算",
+      "source": "（useH9FinanceCost、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9FinanceCost",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-3.use-h9-finance-cost-2",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 30,
+      "name": "审定增加",
+      "formula": "本期增加 + 期初AJE + 增加AJE（K=C+F+H）",
+      "category": "计算",
+      "source": "（useH9FinanceCost、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9FinanceCost",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-3.use-h9-finance-cost-3",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 40,
+      "name": "审定确认",
+      "formula": "本期确认 + 确认AJE + 其他AJE（L=D+G+I）",
+      "category": "计算",
+      "source": "（useH9FinanceCost、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9FinanceCost",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-3.contra-liability-end-balance-2",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 50,
+      "name": "审定期末",
+      "formula": "审定期初 + 审定增加 − 审定确认（M=J+K−L）",
+      "category": "计算",
+      "source": "（calcContraLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraLiabilityEndBalance",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-3.use-h9-finance-cost-4",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 60,
+      "name": "最终审定",
+      "formula": "审定期末 − 重分类（O=M−N）",
+      "category": "计算",
+      "source": "（useH9FinanceCost、_normalizeRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9FinanceCost",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-3.total-row",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "各明细行各列求和",
+      "category": "计算",
+      "source": "（totalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-3.sync-lessors-from-h92",
+      "sheets": [
+        "H9-3"
+      ],
+      "order": 80,
+      "name": "从H9-2同步出租方",
+      "formula": "按合同号/出租方从 H9-2 明细同步行骨架（出租方、合同号、关联方标识）",
+      "category": "取数",
+      "source": "（syncLessorsFromH92）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncLessorsFromH92",
+      "owner": "useH9FinanceCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FinanceCost.ts"
+    },
+    {
+      "id": "h9-x.interest",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 10,
+      "name": "本期利息",
+      "formula": "期初余额 × 实际利率(增量借款利率，CAS21实际利率法)",
+      "category": "计算",
+      "source": "CAS21 §18（calcInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterest",
+      "owner": "useH9AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9AmortizationEngine.ts"
+    },
+    {
+      "id": "h9-x.principal",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 20,
+      "name": "本金偿还",
+      "formula": "每期租金付款额 − 利息费用",
+      "category": "计算",
+      "source": "CAS21 §19（calcPrincipal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPrincipal",
+      "owner": "useH9AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9AmortizationEngine.ts"
+    },
+    {
+      "id": "h9-x.end-balance",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初余额 − 本金偿还（等价 期初 + 利息 − 付款）",
+      "category": "计算",
+      "source": "（calcEndBalance、generateSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndBalance",
+      "owner": "useH9AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9AmortizationEngine.ts"
+    },
+    {
+      "id": "h9-x.ibr",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 40,
+      "name": "增量借款利率(IBR)",
+      "formula": "市场基准利率 + 信用利差 + 期限调整（CAS21 §15）",
+      "category": "计算",
+      "source": "（calcIBR）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIBR",
+      "owner": "useH9PVEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9PVEngine.ts"
+    },
+    {
+      "id": "h9-x.present-value",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 50,
+      "name": "租赁负债现值",
+      "formula": "Σ(各期付款额ᵢ ÷ (1+折现率)^ᵢ)（CAS21 §14 最低租赁付款额按增量借款利率折现）",
+      "category": "计算",
+      "source": "（calcPresentValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPresentValue",
+      "owner": "useH9PVEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9PVEngine.ts"
+    },
+    {
+      "id": "h9-x.annuity-pv",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 60,
+      "name": "等额年金现值",
+      "formula": "每期付款 × (1 − (1+折现率)^−期数) ÷ 折现率",
+      "category": "计算",
+      "source": "（calcAnnuityPV）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAnnuityPV",
+      "owner": "useH9PVEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9PVEngine.ts"
+    },
+    {
+      "id": "h9-x.subtotal",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 70,
+      "name": "利息合计",
+      "formula": "全期利息合计 = Σ各期利息；本期利息 = 前min(12,期数)期利息之和(年报口径)",
+      "category": "计算",
+      "source": "validation（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH9Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "h9-x.use-h9-amortization",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 80,
+      "name": "从合同带入摊销参数",
+      "formula": "从 H9-2 选定合同带入初始余额、增量借款利率(IBR归一)、租赁期、每期付款",
+      "category": "取数",
+      "source": ".load（useH9Amortization、normalizeIbrRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH9Amortization",
+      "owner": "useH9Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Amortization.ts"
+    },
+    {
+      "id": "h9-x.validate-schedule",
+      "sheets": [
+        "H9摊销表"
+      ],
+      "order": 90,
+      "name": "摊销表尾差校验",
+      "formula": "最后一期期末余额应≈0（|尾差|<1元视为有效）",
+      "category": "logic_check",
+      "source": "（validateSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateSchedule",
+      "owner": "useH9AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9AmortizationEngine.ts"
+    },
+    {
+      "id": "h9-6.price-diff-rate",
+      "sheets": [
+        "H9-6"
+      ],
+      "order": 10,
+      "name": "关联租赁价差率",
+      "formula": "价差率(%) = (实际租金 − 市场租金) ÷ 市场租金 × 100（评估关联方租赁定价公允性）",
+      "category": "计算",
+      "source": "（calcPriceDiffRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPriceDiffRate",
+      "owner": "useH9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9FormulaEngine.ts"
+    },
+    {
+      "id": "note.pull-from-sources",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "从审定表/明细带入",
+      "formula": "从 H9-1 审定表(按类目)、H9-2 明细带入分类金额、一年内到期、本期利息",
+      "category": "取数",
+      "source": "（pullFromSources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useH9Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Disclosure.ts"
+    },
+    {
+      "id": "note.sum-reclass",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "一年内到期金额",
+      "formula": "H9-2 本期重分类合计（无则取 H9-1 RJE合计）",
+      "category": "取数",
+      "source": ".rje（_sumReclass、_blockTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_sumReclass",
+      "owner": "useH9Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Disclosure.ts"
+    },
+    {
+      "id": "note.sum-interest",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "本期利息费用",
+      "formula": "Σ H9-2 各合同审定利息(审定利息优先，否则 本期利息+利息AJE)",
+      "category": "取数",
+      "source": "（_sumInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_sumInterest",
+      "owner": "useH9Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Disclosure.ts"
+    },
+    {
+      "id": "note.pull-from-sources-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "从审定表/明细带入",
+      "formula": "从 H9-1 带入租赁负债原值、未确认融资费用(期末/期初)，从 H9-2 带入一年内到期重分类",
+      "category": "取数",
+      "source": "（pullFromSources、_blockTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useH9Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH9Disclosure.ts"
+    }
+  ]
+}

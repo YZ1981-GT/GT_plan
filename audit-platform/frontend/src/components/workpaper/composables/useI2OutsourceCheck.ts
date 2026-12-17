@@ -106,6 +106,15 @@ export function useI2OutsourceCheck(
     : () => allResponses.value
 
   const rows = ref<I2OutsourceCheckRow[]>([])
+  /**
+   * @formula 检查合计(样本) ÷ 委外总体
+   * @name 检查比例
+   * @category 计算
+   * @sheet I2-11
+   * @id i2-11.sample-meta
+   * @order 10
+   * @source 委外研发检查覆盖率（sampleMeta）
+   */
   const sampleMeta = ref<I2OutsourceSampleMeta>(emptyI2OutsourceSampleMeta())
   const auditNote = ref('')
   const auditConclusion = ref('')

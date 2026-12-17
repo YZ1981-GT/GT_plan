@@ -28,6 +28,14 @@ export {
  * @param cashFlows - 各期自由现金流数组（第0期到第n-1期）
  * @param discountRate - 折现率（WACC），如0.10表示10%
  * @returns 现值合计；空数组或折现率≤0时返回0
+ *
+ * @formula Σ 现金流 ÷ (1+折现率)^t
+ * @name DCF 现值
+ * @category 计算
+ * @sheet I3-7
+ * @id i3-7.dcf-present-value
+ * @order 10
+ * @source 折现率≤0 或空数组返回 0（calcDcfPresentValue）
  */
 export function calcDcfPresentValue(cashFlows: number[], discountRate: number): number {
   if (cashFlows.length === 0 || discountRate <= 0) return 0
@@ -47,6 +55,14 @@ export function calcDcfPresentValue(cashFlows: number[], discountRate: number): 
  * @param growthRate - 永续增长率g，如0.03表示3%
  * @param discountRate - 折现率WACC，如0.10表示10%
  * @returns 终值；当discountRate ≤ growthRate时模型无效，返回0
+ *
+ * @formula FCF × (1+增长率) ÷ (折现率 − 增长率)
+ * @name 终值（Gordon 模型）
+ * @category 计算
+ * @sheet I3-7
+ * @id i3-7.terminal-value
+ * @order 20
+ * @source 折现率≤增长率 返回 0（calcTerminalValue）
  */
 export function calcTerminalValue(fcf: number, growthRate: number, discountRate: number): number {
   if (discountRate <= growthRate) return 0
@@ -65,6 +81,14 @@ export function calcTerminalValue(fcf: number, growthRate: number, discountRate:
  * @param costOfDebt - 债务成本 Rd（如0.05表示5%）
  * @param taxRate - 所得税税率 T（如0.25表示25%）
  * @returns WACC值
+ *
+ * @formula 权益成本×权益比例 + 债务成本×债务比例×(1−税率)
+ * @name WACC
+ * @category 计算
+ * @sheet I3-7
+ * @id i3-7.wacc
+ * @order 30
+ * @source 加权平均资本成本（calcWacc）
  */
 export function calcWacc(
   equityRatio: number,
@@ -85,6 +109,14 @@ export function calcWacc(
  * @param fairValueLessDisposal - 公允价值减去处置费用
  * @param valueInUse - 使用价值（DCF计算结果）
  * @returns 可收回金额
+ *
+ * @formula MAX(公允价值净额, 使用价值)
+ * @name 可收回金额
+ * @category 计算
+ * @sheet I3-7
+ * @id i3-7.recoverable-amount
+ * @order 40
+ * @source 可收回金额取大（calcRecoverableAmount）
  */
 export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse: number): number {
   return Math.max(fairValueLessDisposal, valueInUse)
@@ -101,6 +133,14 @@ export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse:
  * @param baseRate - 基准折现率
  * @param rateChange - 折现率变动量（如+0.01表示+1%，-0.01表示-1%）
  * @returns 调整后的现值；若调整后折现率≤0则返回0
+ *
+ * @formula 折现率±1% / 增长率±0.5% 调整后现值
+ * @name 敏感性分析
+ * @category 计算
+ * @sheet I3-7
+ * @id i3-7.sensitivity
+ * @order 50
+ * @source 敏感性测算（calcSensitivity）
  */
 export function calcSensitivity(
   basePV: number,

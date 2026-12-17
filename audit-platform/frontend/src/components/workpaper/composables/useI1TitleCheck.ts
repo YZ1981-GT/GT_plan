@@ -124,12 +124,32 @@ function _yn(v: any): 'Y' | 'N' | '' {
   return ''
 }
 
-/** 净值公式（Excel J=G−H−I） */
+/**
+ * 净值公式（Excel J=G−H−I）
+ *
+ * @formula 原值 − 累计摊销 − 减值准备
+ * @name 账面净值
+ * @category 计算
+ * @sheet I1-8
+ * @id i1-8.i1-title-net-book
+ * @order 10
+ * @source 权证记载 vs 财务账面净值（calcI1TitleNetBook）
+ */
 export function calcI1TitleNetBook(cost: number, accAmort: number, impairment: number): number {
   return calcNetValue(_getNum(cost), _getNum(accAmort), _getNum(impairment))
 }
 
-/** 到期预警：无日期 none；已过期 expired；一年内 near；否则 ok */
+/**
+ * 到期预警：无日期 none；已过期 expired；一年内 near；否则 ok
+ *
+ * @formula 无日期→none；已过期→expired；≤365 天→near；否则 ok
+ * @name 到期预警
+ * @category logic_check
+ * @sheet I1-8
+ * @id i1-8.classify-i1-title-expiry
+ * @order 20
+ * @source 权利到期预警（classifyI1TitleExpiry）
+ */
 export function classifyI1TitleExpiry(rightEndDate: string, asOf = new Date()): I1TitleExpiryFlag {
   if (!rightEndDate?.trim()) return 'none'
   const end = new Date(rightEndDate)
@@ -258,6 +278,15 @@ export function validateI1TitlePrep(rows: I1TitleCheckRow[]): I1TitlePrepValidat
   return { ok: messages.length === 0, messages }
 }
 
+/**
+ * @formula 带入原值/累计摊销/减值准备/净值
+ * @name 从 I1-2 带入账面
+ * @category 取数
+ * @sheet I1-8
+ * @id i1-8.seed-i1-title-from-detail
+ * @order 30
+ * @source 权属检查账面带入（seedI1TitleFromDetail）
+ */
 export function seedI1TitleFromDetail(detailRows: any[]): I1TitleCheckRow[] {
   const out: I1TitleCheckRow[] = []
   for (const r of detailRows ?? []) {

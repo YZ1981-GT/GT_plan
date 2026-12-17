@@ -133,6 +133,14 @@ const DEFAULT_CATEGORIES = [
  * - 上期审定=0且变动额=0 → 0
  * - 上期审定=0且变动额>0 → 1 (100%)
  * - 其他 → 变动额/上期审定
+ *
+ * @formula IF(E=0∧J=0→0; E=0∧J>0→1; 否则→J/E)
+ * @name 变动率(K)
+ * @category 计算
+ * @sheet I6-1
+ * @id i6-1.i6-change-rate
+ * @order 40
+ * @source 特殊变动率规则；|变动率|>30% 高亮（calcI6ChangeRate）
  */
 function calcI6ChangeRate(priorAudited: number, changeAmount: number): number | null {
   const e = parseNum(priorAudited)
@@ -271,6 +279,15 @@ export function useI6Adjudication(options: {
 
   // ─── Computed: 带公式列的完整行 ───────────────────────────────────────────
 
+  /**
+   * @formula 本期审定(I) − 上期审定(E)
+   * @name 变动额(J)
+   * @category 计算
+   * @sheet I6-1
+   * @id i6-1.computed-rows
+   * @order 30
+   * @source 本期较上期变动额
+   */
   const computedRows: ComputedRef<I6AdjudicationRow[]> = computed(() => {
     return rows.value.map((row) => {
       const 上期审定 = calcAuditedAmount(row.上期未审, row.上期AJE, row.上期RJE)
@@ -348,7 +365,25 @@ export function useI6Adjudication(options: {
     return options.tbData.value.unadjusted6602
   })
 
-  /** TB差异 = 审定合计(本期) - TB未审 */
+  /**
+   * TB差异 = 审定合计(本期) - TB未审
+   *
+   * @formula 本期审定合计 − 试算平衡表数(研发费用科目发生额)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I6-1
+   * @id i6-1.tb-difference
+   * @order 90
+   * @source 审定发生额与 TB 研发费用核对（科目按报表取数口径，未下发时 6604）（tbDifference）
+   *
+   * @formula TB('6604','本期发生额')
+   * @name 试算表6604本期发生额(TB核对)
+   * @category 取数
+   * @sheet I6-1
+   * @id i6-1.tb-check
+   * @order 110
+   * @source 试算表 6604 研发费用本期发生额与审定表核对（tbDifference）
+   */
   const tbDifference: ComputedRef<number> = computed(() => {
     return totalRow.value.本期审定 - tbUnadjusted.value
   })
@@ -373,7 +408,17 @@ export function useI6Adjudication(options: {
     return true
   }
 
-  /** 与明细表月度合计的交叉校验 */
+  /**
+   * 与明细表月度合计的交叉校验
+   *
+   * @formula 本期审定合计 − I6-2 月度合计之和
+   * @name 审定表 ↔ I6-2 明细交叉验证
+   * @category logic_check
+   * @sheet I6-1
+   * @id i6-1.detail-cross-validation
+   * @order 100
+   * @source 审定表↔明细月度勾稽（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<string | null> = computed(() => {
     if (!options.crossSheet) return null
     const monthlyTotals = options.crossSheet.detailMonthlyTotals.value
@@ -418,7 +463,17 @@ export function useI6Adjudication(options: {
     return Array.isArray(raw) ? raw : []
   }
 
-  /** 从 I6-2 明细表按类别聚合写入审定行（对齐 Excel 引用明细表） */
+  /**
+   * 从 I6-2 明细表按类别聚合写入审定行（对齐 Excel 引用明细表）
+   *
+   * @formula 按费用类别聚合月度合计→本期未审
+   * @name 从 I6-2 明细按类别聚合
+   * @category 取数
+   * @sheet I6-1
+   * @id i6-1.sync-from-detail
+   * @order 60
+   * @source 审定表从明细带入（syncFromDetail）
+   */
   function syncFromDetail(force = false): void {
     if (options.isReadonly?.value) return
     const detailRows = _readDetailRows()

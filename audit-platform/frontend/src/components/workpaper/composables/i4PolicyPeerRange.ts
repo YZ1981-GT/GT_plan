@@ -90,7 +90,18 @@ export function computePeerRanges(peerPolicies: PeerPolicyRowLike[]): PeerRange[
   })
 }
 
-/** 表A 相对表B 的偏离 */
+/**
+ * 表A 相对表B 的偏离
+ *
+ * @formula 本单位政策 vs 同行业对标公司
+ * @name 同行业政策对标
+ * @category logic_check
+ * @sheet I4-4
+ * @id i4-4.peer-deviations
+ * @order 20
+ * @source 对标同行业不超过 4 家对标公司计算区间与偏离提示（computePeerDeviations）
+ * @owner useI4PolicyCheck
+ */
 export function computePeerDeviations(
   policyRows: PolicyParamLikeForPeer[],
   ranges: PeerRange[],

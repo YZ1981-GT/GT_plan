@@ -74,6 +74,15 @@ export function useJ1AccrualCheck(htmlData: Ref<Record<string, unknown>>) {
   const totalEstimated = computed(() => rows.value.reduce((s, r) => s + r.estimated, 0))
   const totalActual = computed(() => rows.value.reduce((s, r) => s + r.actual, 0))
   const overallDiffRate = computed(() => calcAccrualDiffRate(totalActual.value, totalEstimated.value))
+  /**
+   * @formula |计提差异率| > 5%
+   * @name 计提差异异常
+   * @category logic_check
+   * @sheet J1-6
+   * @id j1-6.abnormal-flag
+   * @order 50
+   * @source 差异率超阈值须调查原因（isAbnormal / hasAbnormal）
+   */
   const hasAbnormal = computed(() => rows.value.some(r => r.isAbnormal))
 
   return { rows, totalEstimated, totalActual, overallDiffRate, hasAbnormal, initFromHtmlData }

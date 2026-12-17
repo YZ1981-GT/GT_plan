@@ -182,11 +182,29 @@ export function useG5InstallmentSales() {
   const activeTab = ref<'initial' | 'amortization' | 'reconcile'>('initial')
   const conclusion = ref('')
 
+  /**
+   * @formula 应收总额 − 公允价值
+   * @name 未实现融资收益初始
+   * @category 计算
+   * @sheet G5-6
+   * @id g5-6.recalc-initial
+   * @order 10
+   * @source 初始（calcInstallment、recalcInitial）
+   */
   function recalcInitial(group: InstallmentSalesGroup) {
     group.initial.unrealizedIncome =
       parseNum(group.initial.contractTotal) - parseNum(group.initial.fairValue)
   }
 
+  /**
+   * @formula 本期收款 − 本期融资收益
+   * @name 已收本金
+   * @category 计算
+   * @sheet G5-6
+   * @id g5-6.received-principal
+   * @order 40
+   * @source 模板列(2)=(5)−(3)
+   */
   function recalcPeriod(period: InstallmentPeriod, effectiveRate: number) {
     const openRec = parseNum(period.openingReceivable)
     const openUnr = parseNum(period.openingUnrealized)
@@ -212,7 +230,17 @@ export function useG5InstallmentSales() {
     for (const p of group.periods) recalcPeriod(p, group.initial.effectiveRate)
   }
 
-  /** 期间连续性：应收 + 未实现均需连贯 */
+  /**
+   * 期间连续性：应收 + 未实现均需连贯
+   *
+   * @formula 应收 + 未实现均需连贯（容差 0.01）
+   * @name 期间连续性校验
+   * @category logic_check
+   * @sheet G5-6
+   * @id g5-6.validate-continuity
+   * @order 60
+   * @source （validateContinuity）
+   */
   function validateContinuity(group: InstallmentSalesGroup): boolean {
     for (let i = 1; i < group.periods.length; i++) {
       const prev = group.periods[i - 1]

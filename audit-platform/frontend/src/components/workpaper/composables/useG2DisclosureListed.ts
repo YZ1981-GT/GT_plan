@@ -40,6 +40,15 @@ const ITEM_ADJ_LEGACY = G2_ITEM_IDS.G2_1_ROWS_LEGACY
 const ITEM_DETAIL = G2_ITEM_IDS.G2_2_DETAIL_ROWS
 const ITEM_OVERDUE = G2_ITEM_IDS.G2_6_OVERDUE_ROWS
 
+/**
+ * @formula 取自 G2-1 审定表（原值/坏账/净值审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id g2-note.listed-disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG2DisclosureListed(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void

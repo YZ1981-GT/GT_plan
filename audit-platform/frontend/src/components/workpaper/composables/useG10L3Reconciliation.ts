@@ -43,6 +43,15 @@ function isLevel3(level: unknown): boolean {
   return String(level ?? '').trim() === 'Level3'
 }
 
+/**
+ * @formula 企业期末(reportedClosing) − 公式期末
+ * @name L3 差异
+ * @category logic_check
+ * @sheet G10-6
+ * @id g10-6.variance
+ * @order 20
+ * @source 差异超阈值时可推送至 G10-3（variance）
+ */
 export function enrichG10L3Row(raw: Partial<G10L3Row> & { rowId: string }): G10L3Row {
   const opening = parseNum(raw.openingBalance)
   const currentNew = parseNum(raw.currentNew)
@@ -162,6 +171,15 @@ export function useG10L3Reconciliation(opts: {
     )
   })
 
+  /**
+   * @formula L3 企业期末合计 − G10-5 Level3 审定公允价值合计
+   * @name L3 ↔ G10-5 公允测试勾稽
+   * @category logic_check
+   * @sheet G10-6
+   * @id g10-6.fv-cross-variance
+   * @order 40
+   * @source （fvCrossVariance）
+   */
   const fvCrossVariance = computed(() => totals.value.reportedClosing - fvL3AuditedTotal.value)
 
   const hasFvCrossMismatch = computed(() =>
@@ -299,6 +317,14 @@ export function useG10L3Reconciliation(opts: {
    * ② **没有「本期减少」列** —— 模板 H 是净额列（增加"+"/减少"—"），
    *    原先映射的 `currentDecrease` 是自研列已移除 ⇒ `currentTerminated` 留空由用户填
    *    （净额无法拆出终止确认金额，猜一个数会让 G10-6 的滚动表错）。
+   *
+   * @formula 按负债名匹配 Level3 明细/公允测试
+   * @name 从 G10-2 / G10-5 Level3 带入
+   * @category 取数
+   * @sheet G10-6
+   * @id g10-6.pull-from-detail
+   * @order 30
+   * @source （pullFromDetail、pullFromFairValueTest、mergeByLiabilityName）
    */
   function pullFromDetail(): void {
     if (opts.isReadonly.value) return

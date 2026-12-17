@@ -313,6 +313,15 @@ export function useG12NetExposure(opts: {
     ElMessage.success(`已新增 ${pick} 币种分行`)
   }
 
+  /**
+   * @formula 按套期关系带入项目/净头寸/套期工具
+   * @name 从 G12-2 带入
+   * @category 取数
+   * @sheet G12-5
+   * @id g12-5.import-from-hedge-detail
+   * @order 20
+   * @source （importFromHedgeDetail、syncNetPositionFromG12_2）
+   */
   function importFromHedgeDetail(hedgeRows: Array<{
     item: string
     netPosition?: string

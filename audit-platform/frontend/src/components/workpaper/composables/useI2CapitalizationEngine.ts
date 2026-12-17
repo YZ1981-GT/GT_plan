@@ -129,6 +129,14 @@ export function suggestCas6ConditionsFromText(opts: {
  * - 五个条件均须为「是」才可资本化
  * - 「否」或未填/空 → 计入缺失
  * - 「不适用」在资本化语境下视为未满足（开发支出五条件通常均适用）
+ *
+ * @formula 五条件(技术可行性/完成意图/使用出售方式/经济利益/支出可计量)同时为「是」→可资本化
+ * @name CAS6 五条件资本化判定
+ * @category logic_check
+ * @sheet I2-6
+ * @id i2-6.evaluate-capitalization
+ * @order 10
+ * @source CAS6 第9条同时满足判定（evaluateCapitalization）
  */
 export function evaluateCapitalization(conditions: CAS6Condition[]): CapitalizationResult {
   if (!conditions.length) {

@@ -343,7 +343,27 @@ export function summarizeMovement(rows: I2MovementRow[]) {
   }
 }
 
-/** 从 I2-2 明细带入项目滚动 */
+/**
+ * 从 I2-2 明细带入项目滚动
+ *
+ * @formula 取自 I2-2 明细期初/增加/减少/期末
+ * @name 附注项目滚动披露
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.seed-movement-from-i22
+ * @order 20
+ * @source 上市附注滚动表取数（ + ）（seedMovementFromI22、enrichFromI26）
+ * @owner useI2Disclosure
+ *
+ * @formula 取自 I2-2 明细/I2-7 项目滚动
+ * @name 附注项目滚动披露
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.seed-movement-from-i22-2
+ * @order 10
+ * @source 国企附注滚动表取数（seedMovementFromI22）
+ * @owner useI2Disclosure
+ */
 export function seedMovementFromI22(detailRows: any[]): I2MovementRow[] {
   return detailRows
     .filter((r) => {
@@ -437,7 +457,18 @@ export function enrichFromI26(
   }
 }
 
-/** 从 I2-7 本期增加填性质表资本化列（粗映射） */
+/**
+ * 从 I2-7 本期增加填性质表资本化列（粗映射）
+ *
+ * @formula 取自审定/项目明细按性质聚合（内部开发/外购等）
+ * @name 附注按性质披露
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.seed-nature-capitalized-from-i27
+ * @order 10
+ * @source 上市附注性质表取数（seedNatureCapitalizedFromI27）
+ * @owner useI2Disclosure
+ */
 export function seedNatureCapitalizedFromI27(projectRows: any[]): Partial<Record<string, number>> {
   let material = 0
   let labor = 0

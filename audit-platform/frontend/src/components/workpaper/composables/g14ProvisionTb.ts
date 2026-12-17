@@ -68,6 +68,15 @@ export function matchProvisionTbRow(
   return null
 }
 
+/**
+ * @formula 减值准备期末 − 对应科目试算期末（容差 0.01）
+ * @name 期末 ↔ 试算核对
+ * @category logic_check
+ * @sheet G14-2
+ * @id g14-2.is-closing-reconciled-with-tb
+ * @order 30
+ * @source （isClosingReconciledWithTb、tbClosingMatched）
+ */
 export function isClosingReconciledWithTb(
   closingProvision: number,
   tbClosing: number | null | undefined,

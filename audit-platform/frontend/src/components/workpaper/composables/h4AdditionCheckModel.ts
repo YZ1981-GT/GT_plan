@@ -156,12 +156,34 @@ function _normChecksFromRow(raw: any): H4AdditionChecks {
   })
 }
 
-/** 差异 = 借方金额 − 发票金额 */
+/**
+ * 差异 = 借方金额 − 发票金额
+ *
+ * @formula |账面金额 − 发票金额| > 阈值
+ * @name 发票差异
+ * @category logic_check
+ * @sheet H4-4
+ * @id h4-4.invoice-diff
+ * @order 20
+ * @source 账面金额与发票金额的差异超过阈值时标记异常（calcInvoiceDiff）
+ * @owner useH4AdditionCheck
+ */
 export function calcInvoiceDiff(row: Pick<H4AdditionCheckRow, 'amount' | 'invoiceAmount'>): number {
   return Math.round((_num(row.amount) - _num(row.invoiceAmount)) * 100) / 100
 }
 
-/** 检查比例：总体≤0 时返回 0，避免 #DIV/0! */
+/**
+ * 检查比例：总体≤0 时返回 0，避免 #DIV/0!
+ *
+ * @formula 已检查金额 ÷ 本期增加合计 × 100%
+ * @name 检查比例
+ * @category 计算
+ * @sheet H4-4
+ * @id h4-4.coverage-rate
+ * @order 10
+ * @source 检查比例 = 已检查金额 ÷ 本期增加合计，总体不大于零时返回零防除零（calcCoverageRate）
+ * @owner useH4AdditionCheck
+ */
 export function calcCoverageRate(checkedAmount: number, population: number): number {
   if (population <= 0) return 0
   return Math.min(100, Math.round((checkedAmount / population) * 10000) / 100)
@@ -247,6 +269,16 @@ export function normalizeAdditionRow(raw: any, idx = 0): H4AdditionCheckRow {
   return row
 }
 
+/**
+ * @formula 取 H4-2 本期增加合计作总体
+ * @name 从 H4-2 增加带入
+ * @category 取数
+ * @sheet H4-4
+ * @id h4-4.population-pull
+ * @order 30
+ * @source 从 H4-2 本期增加合计带入检查总体（recalcAdditionRow）
+ * @owner useH4AdditionCheck
+ */
 export function recalcAdditionRow(row: H4AdditionCheckRow): void {
   row.diff = calcInvoiceDiff(row)
   row.refIndex = row.indexRef
@@ -254,6 +286,16 @@ export function recalcAdditionRow(row: H4AdditionCheckRow): void {
   if (!row.spec && row.category) row.spec = row.category
 }
 
+/**
+ * @formula 样本增加合计 − H4-2 借方发生
+ * @name 增加 ↔ 借方发生勾稽
+ * @category logic_check
+ * @sheet H4-4
+ * @id h4-4.increase-reconcile
+ * @order 40
+ * @source 样本增加合计与 H4-2 借方发生勾稽，差异非零需说明（calcAdditionSummary）
+ * @owner useH4AdditionCheck
+ */
 export function calcAdditionSummary(
   rows: H4AdditionCheckRow[],
   population: number,

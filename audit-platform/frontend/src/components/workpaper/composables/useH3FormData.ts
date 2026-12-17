@@ -363,6 +363,14 @@ export function useH3FormData(params: {
    *    ⇒ 四个键**全是 dead render key**，seed 分支永不命中；
    * 2. 于是必然落到 HTTP 兜底查询，而它按 `account_prefix=1503,1504` 查 ——
    *    那是**可供出售金融资产(G6)** 与 **债权投资(G4)** ⇒ 取的是别的循环的余额。
+   *
+   * @formula 审定合计 − 试算平衡表数(1503/1504/1505)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet H3-1
+   * @id h3-1.load-tb-data
+   * @order 80
+   * @source TB 核对（loadTbData）
    */
   async function loadTbData(): Promise<void> {
     await _loadTbData()

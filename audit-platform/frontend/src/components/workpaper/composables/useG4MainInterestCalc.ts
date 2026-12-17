@@ -89,6 +89,15 @@ export interface InterestCalcSummary {
 const STORAGE_KEY = G4_ITEM_IDS.G4_4_INTEREST
 const IE_COMPAT_STORAGE_KEY = G4_ITEM_IDS.G4_4_ROWS
 const INTEREST_BENCHMARK_KEY = G4_ITEM_IDS.G4_4_BENCHMARK
+/**
+ * @formula 各项目实际利息合计 − G4-1 审定利息收入
+ * @name 利息合计 ↔ G4-1 审定利息
+ * @category logic_check
+ * @sheet G4-4
+ * @id g4-4.variance-threshold
+ * @order 70
+ * @source 差异绝对值超 0.01 红色高亮
+ */
 const VARIANCE_THRESHOLD = 0.01
 const MAX_GROUPS = 50
 const MAX_PERIODS_PER_GROUP = 36  // 最多36个计息期间(3年月度)
@@ -487,7 +496,17 @@ export function useG4MainInterestCalc(options: UseG4MainInterestCalcOptions) {
     message: string
   }
 
-  /** 检测所有投资项目的利率合理性，返回异常列表 */
+  /**
+   * 检测所有投资项目的利率合理性，返回异常列表
+   *
+   * @formula |实际利率 − 票面利率| > 200bp(2%) → 异常
+   * @name 利率合理性校验
+   * @category logic_check
+   * @sheet G4-4
+   * @id g4-4.rate-warnings
+   * @order 60
+   * @source 利率来源合理性（=0.02）（rateWarnings、RATE_DIFF_THRESHOLD）
+   */
   const rateWarnings: ComputedRef<RateWarning[]> = computed(() => {
     const warnings: RateWarning[] = []
     for (const group of groups.value) {

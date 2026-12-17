@@ -360,6 +360,22 @@ function _createEmptyRow(name: string): H2DetailRow {
  * Z = J+S … AG = Z+AB−AD−AE；AH = AA+AC−AF
  * AL = AI+AJ−AK；AS = AP+AQ−AR
  * AT/AU/AV/AW 净值
+ *
+ * @formula 期末未审 + 账项调整
+ * @name 期末审定
+ * @category 计算
+ * @sheet H2-2
+ * @id h2-2.end-audited
+ * @order 20
+ * @source 明细审定滚动：期初审定 + 审定增加 − 审定减少（含转固），逐行重算（_recalcFormulas、endAudited）
+ *
+ * @formula 期初资本化利息 + 本期资本化利息
+ * @name 资本化利息期末
+ * @category 计算
+ * @sheet H2-2
+ * @id h2-2.capitalized-interest-end
+ * @order 30
+ * @source 累计资本化利息 = 期初 + 本期资本化 − 转出，随明细行重算并入在建工程成本（_recalcFormulas、interestEnd）
  */
 function _recalcFormulas(row: H2DetailRow): void {
   row.increaseTotal =
@@ -596,7 +612,17 @@ export function useH2Detail(options: {
     return subtotal
   })
 
-  /** 与 H2-1 交叉验证：优先用审定期末 */
+  /**
+   * 与 H2-1 交叉验证：优先用审定期末
+   *
+   * @formula H2-2 期末合计 − H2-1 审定合计
+   * @name H2-2 ↔ H2-1 交叉验证
+   * @category logic_check
+   * @sheet H2-2
+   * @id h2-2.cross-validation-h1
+   * @order 60
+   * @source 明细↔审定勾稽（crossValidationH1）
+   */
   const crossValidationH1: ComputedRef<{
     diff: number
     isMatch: boolean

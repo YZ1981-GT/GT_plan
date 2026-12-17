@@ -249,7 +249,17 @@ export function useI2Capitalization(
     return { ok: count > 0, count, message: `已从 I2-2 带入/更新 ${count} 项` }
   }
 
-  /** 将满足五条件的资本化时点回写 I2-2 同名项目（闸门阻断时拒绝） */
+  /**
+   * 将满足五条件的资本化时点回写 I2-2 同名项目（闸门阻断时拒绝）
+   *
+   * @formula 五条件满足→按同名项目回写 I2-2 资本化起点日期
+   * @name 回写 I2-2 资本化起点
+   * @category 取数
+   * @sheet I2-6
+   * @id i2-6.link-cap-date-to-detail
+   * @order 30
+   * @source 资本化时点联动明细（linkCapDateToDetail）
+   */
   function linkCapDateToDetail(): { ok: boolean; message: string; count: number } {
     if (gateBlocked.value) {
       const n = gateIssues.value.filter((i) => i.level === 'error').length

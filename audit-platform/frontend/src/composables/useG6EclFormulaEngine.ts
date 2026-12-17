@@ -30,12 +30,29 @@ function round2(n: number): number {
 
 // ═══ P1: 减值准备 ③ = ① 账面余额 × ② 预期信用损失率（Stage1/2）═══
 
+/**
+ * @formula 账面余额① × 信用损失率②
+ * @name 减值准备③(Stage1/2)
+ * @category 计算
+ * @sheet G6-12
+ * @id g6-12.impairment-provision
+ * @order 10
+ * @source 损失率法（calcImpairmentProvision）
+ */
 export function calcImpairmentProvision(bookBalance: number, creditLossRate: number): number {
   return round2(parseNum(bookBalance) * parseNum(creditLossRate))
 }
 
 /**
  * Stage3 现值法：减值准备 = max(0, 账面余额 − 预计未来现金流量现值)
+ *
+ * @formula MAX(0, 账面余额① − 预计未来现金流量现值PV)
+ * @name 减值准备③(Stage3)
+ * @category 计算
+ * @sheet G6-12
+ * @id g6-12.impairment-from-pv
+ * @order 20
+ * @source 现值法（PV=0 表示零回收）（calcImpairmentFromPv）
  */
 export function calcImpairmentFromPv(bookBalance: number, pvFutureCashFlow: number): number {
   return round2(Math.max(0, parseNum(bookBalance) - parseNum(pvFutureCashFlow)))
@@ -62,6 +79,16 @@ export function calcImpairmentAdjustmentIdentity(
 
 // ═══ P2: 坏账调整 ⑥ = ⑤×②A + ①×(②A-②)（可负）═══
 
+/**
+ * @formula Stage1/2: ⑤×②A + ①×(②A−②)；Stage3: 目标⑧−③
+ * @name 减值调整⑥
+ * @category 计算
+ * @sheet G6-12
+ * @id g6-12.impairment-adjustment
+ * @order 30
+ * @source 减值调整额：第一 / 二阶段 = ⑤×②A + ①×(②A−②)；第三阶段 = 目标减值 − 现有减值（calcImpairmentAdjustment、calcImpairmentAdjustmentIdentity）
+ * @owner useG6EclImpairmentCalc
+ */
 export function calcImpairmentAdjustment(
   balanceAdj: number, adjRate: number, origBalance: number, origRate: number
 ): number {
@@ -74,6 +101,16 @@ export function calcImpairmentAdjustment(
 
 // ═══ P3: 审定账面余额 ⑦ = ① + ⑤ ═══
 
+/**
+ * @formula ⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧
+ * @name 调整后⑦⑧⑨
+ * @category 计算
+ * @sheet G6-12
+ * @id g6-12.adjusted-balance
+ * @order 40
+ * @source （calcAdjustedBalance、calcAdjustedImpairment、calcAdjustedBookValue）
+ * @owner useG6EclImpairmentCalc
+ */
 export function calcAdjustedBalance(origBalance: number, balanceAdj: number): number {
   return round2(parseNum(origBalance) + parseNum(balanceAdj))
 }

@@ -81,6 +81,15 @@ function parseRows(json: string | null | undefined): H10CheckRow[] {
   }
 }
 
+/**
+ * @formula 任一核对项(审批流程/评估依据/定价合理性/税务处理/会计期间/收入确认/费用归集/关联方)为不合规 → 该行不合规
+ * @name 不合规判断
+ * @category logic_check
+ * @sheet H10-4
+ * @id h10-4.is-non-compliant
+ * @order 30
+ * @source 处置合规性检查判断（isNonCompliant/nonCompliantSummary）
+ */
 function isNonCompliant(row: H10CheckRow): boolean {
   return CHECK_FIELDS.some((f) => row[f] === 'non_compliant')
 }
@@ -239,7 +248,17 @@ export function useH10Check(opts: {
 
   const complianceOptions = H10_COMPLIANCE_OPTIONS
 
-  /** 已挂凭证索引的检查行 / 明细总体 */
+  /**
+   * 已挂凭证索引的检查行 / 明细总体
+   *
+   * @formula 已挂凭证索引检查行数(或抽凭样本数) ÷ H10-2明细总体行数，低于20%告警
+   * @name 抽查比例
+   * @category 计算
+   * @sheet H10-4
+   * @id h10-4.sample-ratio
+   * @order 10
+   * @source 检查表抽查比例及门槛（=0.2）（sampleRatio、sampleRatioLow、H10_CHECK_MIN_SAMPLE_RATIO）
+   */
   const sampleRatio = computed(() => {
     const pop = detailPopulation.value
     if (pop <= 0) return sampledVoucherCount.value > 0 ? 1 : 0
@@ -264,6 +283,15 @@ export function useH10Check(opts: {
     return rows.value.find((r) => r.detailRowId === detailRowId)
   }
 
+  /**
+   * @formula 合规检查行数 ÷ 检查行总数
+   * @name 合规率
+   * @category 计算
+   * @sheet H10-4
+   * @id h10-4.compliance-rate
+   * @order 20
+   * @source 检查表合规率（complianceRate）
+   */
   const complianceRate = computed(() => {
     if (!rows.value.length) return 1
     const ok = rows.value.filter((r) => !isNonCompliant(r)).length

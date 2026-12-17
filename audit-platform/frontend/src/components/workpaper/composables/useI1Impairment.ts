@@ -340,6 +340,15 @@ export function suggestI1ImpairmentConclusion(row: Pick<
   return '适当'
 }
 
+/**
+ * @formula 原值 − 累计摊销
+ * @name 账面价值②
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.recompute-i1-impairment-row
+ * @order 10
+ * @source 减值测试账面价值（recomputeI1ImpairmentRow）
+ */
 export function recomputeI1ImpairmentRow(row: I1ImpairmentTestRow): I1ImpairmentTestRow {
   const indefiniteLife = _yn(row.indefiniteLife)
   const hasIndication = _yn(row.hasIndication)
@@ -795,6 +804,14 @@ export function useI1Impairment(
 
   /**
    * 从 I1-2 明细带入②账面价值（及类别/寿命不确定/⑦已计提）。
+   *
+   * @formula 带入原值/累计摊销
+   * @name 从 I1-2 带入账面②
+   * @category 取数
+   * @sheet I1-12
+   * @id i1-12.seed-from-detail
+   * @order 50
+   * @source 减值测试账面带入（seedFromDetail）
    */
   function seedFromDetail(): { ok: boolean; message: string; count: number } {
     const resp = allResponses.value.get(ITEM_ID_DETAIL_ROWS)

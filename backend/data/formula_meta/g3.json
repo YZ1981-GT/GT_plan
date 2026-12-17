@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g3-1.adjusted-amount",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 10,
+      "name": "期初审定",
+      "formula": "期初未审 + 期初 AJE + 期初 RJE",
+      "category": "计算",
+      "source": "期初审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-1.debit-balance",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 20,
+      "name": "期末未审",
+      "formula": "期初未审 + 本期宣告(借方) − 本期收回(贷方)",
+      "category": "计算",
+      "source": "借方科目期末未审，同 G3-2 期末数（calcDebitBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitBalance",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-1.adjusted-amount-2",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 30,
+      "name": "期末审定",
+      "formula": "期末未审 + 期末 AJE + 期末 RJE",
+      "category": "计算",
+      "source": "期末审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-1.subtotal",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各被投资方行",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useG3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-1.change-amount",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 50,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0→''/N/A；|变动率|>30% 原因分析必填（calcChangeAmount/calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-1.g3-aging-summary",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 60,
+      "name": "账龄汇总",
+      "formula": "参照 G3-5 逾期≥365 天拆分一年内 / 一年以上",
+      "category": "计算",
+      "source": "读 G3-5 逾期数据（computeG3AgingSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeG3AgingSummary",
+      "owner": "g3AdjudicationItems",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g3AdjudicationItems.ts"
+    },
+    {
+      "id": "g3-1.sync-from-detail",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 70,
+      "name": "从 G3-2 明细带入",
+      "formula": "按被投资方 SUM(G3-2 本期宣告/收回)",
+      "category": "取数",
+      "source": "保留期初未审与 AJE/RJE（syncFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromDetail",
+      "owner": "useG3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3Adjudication.ts"
+    },
+    {
+      "id": "g3-1.has-variance-highlight",
+      "sheets": [
+        "G3-1"
+      ],
+      "order": 80,
+      "name": "试算平衡表数核对",
+      "formula": "期末审定合计 − 试算平衡表数(1131)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表应收股利核对，容差 0.005",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasVarianceHighlight",
+      "owner": "useG3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3Adjudication.ts"
+    },
+    {
+      "id": "g3-2.debit-balance",
+      "sheets": [
+        "G3-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 本期宣告(借方) − 本期收回(贷方)",
+      "category": "计算",
+      "source": "借方科目明细期末余额（calcDebitBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitBalance",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-3.balanced",
+      "sheets": [
+        "G3-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG3DivRecFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3DivRecFormulaEngine.ts"
+    },
+    {
+      "id": "g3-3.apply-g3-adjustment-writeback",
+      "sheets": [
+        "G3-3"
+      ],
+      "order": 20,
+      "name": "回写审定表",
+      "formula": "确认后按 AJE/RJE 净额写入 G3-1",
+      "category": "取数",
+      "source": "调整分录审定后回写审定表（applyG3AdjustmentWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyG3AdjustmentWriteback",
+      "owner": "g3AdjudicationItems",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g3AdjudicationItems.ts"
+    },
+    {
+      "id": "g3-5.g3-overdue-storage-key",
+      "sheets": [
+        "G3-5"
+      ],
+      "order": 10,
+      "name": "逾期天数 / 账龄拆分",
+      "formula": "逾期≥365 天 → 一年以上，否则一年内",
+      "category": "logic_check",
+      "source": "供 G3-1 账龄汇总（G3_OVERDUE_STORAGE_KEY）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G3_OVERDUE_STORAGE_KEY",
+      "owner": "g3AdjudicationItems",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g3Constants.ts"
+    },
+    {
+      "id": "g3-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G3-1 审定表（各被投资方期末审定）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG3Adjudication",
+      "owner": "useG3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3Adjudication.ts"
+    }
+  ]
+}

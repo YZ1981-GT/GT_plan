@@ -192,6 +192,15 @@ export function useG8Adjudication(opts: {
     return calcSubtotal(arr.map((r: any) => parseNum(r.closingBalance)))
   })
 
+  /**
+   * @formula 期末审定合计 − G8-2 明细期末合计
+   * @name 审定 ↔ G8-2 明细勾稽
+   * @category logic_check
+   * @sheet G8-1
+   * @id g8-1.detail-cross-variance
+   * @order 70
+   * @source 容差 0.01（detailCrossVariance）
+   */
   const detailCrossVariance = computed(() => {
     if (detailTotalClosing.value == null) return null
     return totalRow.value.closingAdjusted - detailTotalClosing.value
@@ -219,6 +228,15 @@ export function useG8Adjudication(opts: {
     }
   })
 
+  /**
+   * @formula 期末审定合计 − G8-4 审定公允价值合计
+   * @name 审定 ↔ G8-4 公允测试勾稽
+   * @category logic_check
+   * @sheet G8-1
+   * @id g8-1.fv-cross-variance
+   * @order 80
+   * @source 容差 0.01（fvCrossVariance）
+   */
   const fvCrossVariance = computed(() => {
     if (fvAuditedTotal.value == null) return null
     return totalRow.value.closingAdjusted - fvAuditedTotal.value
@@ -272,6 +290,14 @@ export function useG8Adjudication(opts: {
 
   /**
    * 从 G8-2 明细汇总带入 fv_1 期初/期末未审（账面余额合计），保留已有账项调整（含 G8-3 回写）。
+   *
+   * @formula 取 G8-2 账面余额合计 → fv_1 期初/期末未审
+   * @name 从 G8-2 明细带入
+   * @category 取数
+   * @sheet G8-1
+   * @id g8-1.sync-unadjusted-from-detail
+   * @order 40
+   * @source 保留 G8-3 回写的账项调整（syncUnadjustedFromDetail）
    */
   function syncUnadjustedFromDetail(): { count: number; opening: number; closing: number } {
     if (opts.isReadonly.value) return { count: 0, opening: 0, closing: 0 }
@@ -384,6 +410,15 @@ export function useG8Adjudication(opts: {
     () => { publishFvChangeForCross() },
   )
 
+  /**
+   * @formula 期末审定合计 − 试算平衡表数(1503)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G8-1
+   * @id g8-1.load-trial-balance-from-api
+   * @order 60
+   * @source 审定合计与试算平衡表其他权益工具投资核对，容差 0.01
+   */
   async function loadTrialBalanceFromApi(): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return

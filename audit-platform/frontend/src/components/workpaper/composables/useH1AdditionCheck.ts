@@ -283,6 +283,15 @@ export function useH1AdditionCheck(
     return { amount: 0, source: '', h2Amount, h1Amount }
   }
 
+  /**
+   * @formula 取 H1-2 原值本期增加合计（回退 H1-1 原值借方）
+   * @name 本期增加合计带入
+   * @category 取数
+   * @sheet H1-7
+   * @id h1-7.linked-increase
+   * @order 70
+   * @source 抽样总体带入（linkedIncrease / syncPopulationFromLinked）
+   */
   const linkedIncrease = computed<LinkedIncreaseTotal>(() => _calcLinkedIncrease())
 
   function _normalizeRow(raw: any, idx: number): AdditionRow {
@@ -361,10 +370,28 @@ export function useH1AdditionCheck(
     row.netValue = calcNetValue(row.originalCost, row.accDep, row.impairment)
   }
 
+  /**
+   * @formula 源单据金额 − 账面入账金额
+   * @name 证→账追查差额
+   * @category 计算
+   * @sheet H1-7
+   * @id h1-7.trace-amount-diff
+   * @order 30
+   * @source 完整性追查差额 = 源单据金额 − 账面入账金额，逐行重算（_recalcTrace、amountDiff）
+   */
   function _recalcTrace(row: TraceRow): void {
     row.amountDiff = round2(_num(row.sourceAmount) - _num(row.bookAmount))
   }
 
+  /**
+   * @formula |账面原值 − 发票/合同金额| > 1 元
+   * @name 金额勾稽
+   * @category logic_check
+   * @sheet H1-7
+   * @id h1-7.needs-amount-mismatch-warning
+   * @order 40
+   * @source 账面与外部单据核对（needsAmountMismatchWarning）
+   */
   function needsAmountMismatchWarning(row: AdditionRow): boolean {
     const book = _num(row.originalCost)
     if (!(book > 0)) return false
@@ -375,12 +402,31 @@ export function useH1AdditionCheck(
     return false
   }
 
+  /**
+   * @formula 增加方式=在建工程转入 ∧ 无验收单索引
+   * @name 在建工程转入验收缺失
+   * @category logic_check
+   * @sheet H1-7
+   * @id h1-7.needs-cip-acceptance-warning
+   * @order 50
+   * @source CIP 转入验收提示（needsCipAcceptanceWarning）
+   */
   function needsCipAcceptanceWarning(row: AdditionRow): boolean {
     if (!isCipTransferMethod(row.additionMethod)) return false
     return !String(row.acceptanceRef || '').trim()
   }
 
-  /** 暂估入账但缺折旧起算日 */
+  /**
+   * 暂估入账但缺折旧起算日
+   *
+   * @formula 暂估入账 ∧ 无折旧起算日/验收日/增加日
+   * @name 暂估缺折旧起算日
+   * @category logic_check
+   * @sheet H1-7
+   * @id h1-7.needs-provisional-dep-warning
+   * @order 60
+   * @source 暂估折旧起算提示（needsProvisionalDepWarning）
+   */
   function needsProvisionalDepWarning(row: AdditionRow): boolean {
     const isProv = row.isProvisional === 'Y' || String(row.remark || '').includes('暂估')
     if (!isProv) return false
@@ -393,7 +439,17 @@ export function useH1AdditionCheck(
     return calcChecklistProgress(row.methodChecks, items).incomplete
   }
 
-  /** 本期「在建工程转入」增加合计（供与 H2 转固勾稽） */
+  /**
+   * 本期「在建工程转入」增加合计（供与 H2 转固勾稽）
+   *
+   * @formula Σ(增加方式=在建工程转入)原值
+   * @name 在建工程转入合计 ↔ H2 转固
+   * @category logic_check
+   * @sheet H1-7
+   * @id h1-7.cip-transfer-in-total
+   * @order 90
+   * @source 供与 H2 转固勾稽（cipTransferInTotal）
+   */
   const cipTransferInTotal = computed(() =>
     calcSubtotal(
       rows.value
@@ -402,7 +458,17 @@ export function useH1AdditionCheck(
     ),
   )
 
-  /** 本期购建固定资产实际支付现金合计（供与现金流量表投资活动勾稽） */
+  /**
+   * 本期购建固定资产实际支付现金合计（供与现金流量表投资活动勾稽）
+   *
+   * @formula Σ 样本支付金额
+   * @name 购建固定资产支付现金合计 ↔ CFS
+   * @category logic_check
+   * @sheet H1-7
+   * @id h1-7.cash-paid-total
+   * @order 100
+   * @source 与现金流量表投资活动勾稽（cashPaidTotal）
+   */
   const cashPaidTotal = computed(() =>
     calcSubtotal(rows.value.map((r) => r.paymentAmount)),
   )
@@ -424,6 +490,15 @@ export function useH1AdditionCheck(
     ).length
     const totalAdd =
       options?.totalAdditionAmount?.value ?? samplingParams.value.totalPopulation
+    /**
+     * @formula 已检查金额 ÷ 本期增加合计 × 100%
+     * @name 检查覆盖率
+     * @category 计算
+     * @sheet H1-7
+     * @id h1-7.coverage-rate
+     * @order 20
+     * @source 抽查覆盖率（summary.）（coverageRate）
+     */
     const coverageRate = totalAdd > 0 ? (checkedAmount / totalAdd) * 100 : 0
     return {
       checkedCount,
@@ -701,6 +776,14 @@ export function useH1AdditionCheck(
   /**
    * 将 H1-7 样本的折旧起算日（暂估转固优先）推送至 H1-12：
    * 按资产编号/名称匹配，更新 startDate；无匹配则记 notes。
+   *
+   * @formula 按资产编号/名称将折旧起算日(暂估转固优先)推送 H1-12
+   * @name 折旧起算日推送 H1-12
+   * @category 取数
+   * @sheet H1-7
+   * @id h1-7.push-dep-start-to-h12
+   * @order 80
+   * @source 折旧起算联动（pushDepStartToH12）
    */
   function pushDepStartToH12(): H12DepLinkResult {
     const { branch, rows: h12Raw } = readH12BranchRows(allResponses.value)

@@ -49,7 +49,17 @@ export function useH4ListedDisclosureForm(opts: {
     }
   }
 
-  /** 从 H4-2 分类明细及 H4-7 减值取数（附注说明为空时带入重大变动摘要） */
+  /**
+   * 从 H4-2 分类明细及 H4-7 减值取数（附注说明为空时带入重大变动摘要）
+   *
+   * @formula 附注合计 − H4-1 审定合计
+   * @name 附注 ↔ 审定勾稽
+   * @category logic_check
+   * @sheet 附注上市
+   * @id h4-note.disclosure-reconcile
+   * @order 30
+   * @source 附注合计与 H4-1 审定合计勾稽，差异非零需说明（pullFromSources）
+   */
   function pullFromSources(): void {
     applyMaterials(opts.disclosure.pullListedMaterials())
     if (!noteText.value.trim() && opts.disclosure.significantNoteDraft.value) {

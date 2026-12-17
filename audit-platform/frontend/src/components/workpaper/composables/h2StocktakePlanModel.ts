@@ -261,6 +261,16 @@ export function calcCategoryScopeTotals(rows: PlanCategoryScopeRow[]): {
   const quantity = rows.reduce((s, r) => s + (Number(r.quantity) || 0), 0)
   const planQty = rows.reduce((s, r) => s + (Number(r.planQty) || 0), 0)
   const planAmount = rows.reduce((s, r) => s + (Number(r.planAmount) || 0), 0)
+  /**
+   * @formula 已检查金额 ÷ 本期增加合计 × 100%
+   * @name 检查覆盖率
+   * @category 计算
+   * @sheet H2-8
+   * @id h2-8.coverage-rate
+   * @order 10
+   * @source 抽查覆盖率（summary.）（coverageRate）
+   * @owner useH2AdditionCheck
+   */
   const coverageRate = netBookValue > 0 ? Math.round((planAmount / netBookValue) * 1000) / 10 : 0
   return { endingBalance, impairment, netBookValue, quantity, planQty, planAmount, coverageRate }
 }

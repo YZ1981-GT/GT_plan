@@ -130,6 +130,15 @@ export function useH10Detail(opts: {
     rows.value = rows.value.map((r, i) => enrichRow(r, i + 1))
   }
 
+  /**
+   * @formula 各处置明细行处置收入合计、处置损益合计（含盈利/亏损笔数统计）
+   * @name 明细合计
+   * @category 计算
+   * @sheet H10-2
+   * @id h10-2.stats-summary
+   * @order 40
+   * @source 明细统计汇总（statsSummary）
+   */
   const statsSummary = computed(() => {
     const list = rows.value
     const totalIncome = list.reduce((s, r) => s + r.disposalIncome, 0)

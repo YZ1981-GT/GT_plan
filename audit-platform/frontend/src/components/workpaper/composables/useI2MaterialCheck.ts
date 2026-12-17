@@ -103,6 +103,15 @@ export function useI2MaterialCheck(
     : () => allResponses.value
 
   const rows = ref<I2MaterialCheckRow[]>([])
+  /**
+   * @formula 检查合计(样本) ÷ 本期发生额(总体)
+   * @name 检查比例
+   * @category 计算
+   * @sheet I2-8
+   * @id i2-8.sample-meta
+   * @order 10
+   * @source 材料投入检查覆盖率（sampleMeta）
+   */
   const sampleMeta = ref<I2MaterialSampleMeta>(emptyI2MaterialSampleMeta())
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -203,6 +212,15 @@ export function useI2MaterialCheck(
     if (s) row.isAbnormal = s
   }
 
+  /**
+   * @formula 取 I2-7 材料费合计作检查总体
+   * @name 从 I2-7 带入材料费总体
+   * @category 取数
+   * @sheet I2-8
+   * @id i2-8.sync-population-from-i27
+   * @order 20
+   * @source 从 I2-7 明细带入材料费合计作为检查总体（syncPopulationFromI27）
+   */
   function syncPopulationFromI27() {
     const amt = linkedMaterialTotal.value.amount
     sampleMeta.value.populationAmount = amt

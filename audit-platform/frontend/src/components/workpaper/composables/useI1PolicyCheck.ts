@@ -74,6 +74,15 @@ export const DEFAULT_CATEGORIES = [
 
 export const AMORT_METHOD_OPTIONS = ['直线法', '产量法', '年数总和法', '不摊销（寿命不确定）', '其他']
 
+/**
+ * @formula 五维判断均为「是」→政策适当；任一「否」→需关注
+ * @name 政策合规五维判断
+ * @category logic_check
+ * @sheet I1-4
+ * @id i1-4.cas-check-defs
+ * @order 10
+ * @source 被审计单位摊销/减值政策五维检查（CAS_CHECK_DEFS）
+ */
 export const CAS_CHECK_DEFS: Omit<CasCheckItem, 'actualPolicy' | 'evaluation' | 'conclusion' | 'explanationIfNo'>[] = [
   {
     key: 'amort-method',
@@ -282,7 +291,17 @@ function _responseText(raw: any): string {
   return String(raw.remark ?? raw.conclusion ?? raw.text ?? '')
 }
 
-/** 从 I1-2 明细聚合类别及寿命众数（简易） */
+/**
+ * 从 I1-2 明细聚合类别及寿命众数（简易）
+ *
+ * @formula 按分类聚合明细寿命/摊销方法众数
+ * @name 按类别从 I1-2 聚合寿命众数
+ * @category 取数
+ * @sheet I1-4
+ * @id i1-4.aggregate-categories-from-detail
+ * @order 30
+ * @source 供政策合理性判断（aggregateCategoriesFromDetail）
+ */
 export function aggregateCategoriesFromDetail(rows: any[]): Array<{
   category: string
   usefulLife: string
@@ -325,6 +344,15 @@ function modeOf(arr: string[]): string {
   return [...freq.entries()].sort((a, b) => b[1] - a[1])[0][0]
 }
 
+/**
+ * @formula 本单位政策 vs 同行业 ≤4 家对标公司政策
+ * @name 同行业政策对标
+ * @category logic_check
+ * @sheet I1-4
+ * @id i1-4.use-i1-policy-check
+ * @order 20
+ * @source 关注摊销政策是否过于激进（对标同行业不超过 4 家对标公司）
+ */
 export function useI1PolicyCheck(
   allResponses: Ref<Map<string, any>>,
   options?: { onSave?: (itemId: string, value: any) => void },

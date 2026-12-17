@@ -38,6 +38,14 @@ export function parseUnrecognizedLossRowsPayload(raw: unknown): any[] {
 /**
  * CAS2 第44条瀑布：超额亏损依次冲减 投资→长应收→其他权益；
  * 预计负债需职业判断，默认不自动确认（剩余记入未确认损失）。
+ *
+ * @formula 依次冲减：投资账面 → 长期应收 → 其他长期权益（预计负债须职业判断，不自动确认）
+ * @name 超额亏损瀑布分配
+ * @category 计算
+ * @sheet G7-16
+ * @id g7-16.allocate-excess-loss-waterfall
+ * @order 30
+ * @source CAS2§44（手工锁定时不自动分配）（allocateExcessLossWaterfall）
  */
 export function allocateExcessLossWaterfall(row: UnrecognizedLossRowLike): {
   reduceInvestment: number
@@ -60,7 +68,41 @@ export function allocateExcessLossWaterfall(row: UnrecognizedLossRowLike): {
   }
 }
 
-/** 重算合计/超额/未确认/本期变动；可选自动瀑布（非手工锁定时） */
+/**
+ * 重算合计/超额/未确认/本期变动；可选自动瀑布（非手工锁定时）
+ *
+ * @formula 投资账面价值 + 长期应收款 + 其他长期权益 + 预计负债
+ * @name 长期权益合计
+ * @category 计算
+ * @sheet G7-16
+ * @id g7-16.recalc-unrecognized-loss-row
+ * @order 10
+ * @source .（recalcUnrecognizedLossRow、totalLongTermEquity）
+ *
+ * @formula MAX(0, 应享累计亏损 − 长期权益合计)
+ * @name 超额亏损
+ * @category 计算
+ * @sheet G7-16
+ * @id g7-16.recalc-unrecognized-loss-row-2
+ * @order 20
+ * @source .（recalcUnrecognizedLossRow、excessLoss）
+ *
+ * @formula MAX(0, 超额亏损 − 已冲减投资 − 已冲减长期应收 − 已冲减其他权益 − 已确认预计负债)
+ * @name 未确认投资损失
+ * @category 计算
+ * @sheet G7-16
+ * @id g7-16.recalc-unrecognized-loss-row-3
+ * @order 40
+ * @source .（recalcUnrecognizedLossRow、unrecognizedLoss）
+ *
+ * @formula 期末未确认投资损失 − 上期累计未确认
+ * @name 本期变动
+ * @category 计算
+ * @sheet G7-16
+ * @id g7-16.recalc-unrecognized-loss-row-4
+ * @order 50
+ * @source .（手工覆盖时不重算）（recalcUnrecognizedLossRow、currentChange）
+ */
 export function recalcUnrecognizedLossRow(
   row: UnrecognizedLossRowLike,
   opts?: { applyWaterfall?: boolean },
@@ -104,6 +146,15 @@ export function recalcUnrecognizedLossRow(
   }
 }
 
+/**
+ * @formula 各项冲减金额 ≤ 对应长期权益账面价值；合计 ≤ 超额亏损
+ * @name 冲减不得超过账面
+ * @category logic_check
+ * @sheet G7-16
+ * @id g7-16.validate-unrecognized-loss-rows
+ * @order 70
+ * @source （validateUnrecognizedLossRows）
+ */
 export function validateUnrecognizedLossRows(
   rows: UnrecognizedLossRowLike[],
 ): UnrecognizedLossValidationIssue[] {
@@ -250,6 +301,14 @@ export function extractLongTermReceivableFromRelated(row: Record<string, unknown
 /**
  * 从 G7-5 财务信息提取「累计亏损」代理值：
  * 优先报表项目名含「累计亏损」；否则取负的未分配利润绝对值；再否则取负净资产绝对值。
+ *
+ * @formula 取自 G7-5 被投资单位财务信息（累计亏损/未分配利润/净资产口径）
+ * @name 累计亏损取数
+ * @category 取数
+ * @sheet G7-16
+ * @id g7-16.extract-cumulative-loss-from-g75
+ * @order 60
+ * @source （extractCumulativeLossFromG75）
  */
 export function extractCumulativeLossFromG75(
   g75Raw: unknown,

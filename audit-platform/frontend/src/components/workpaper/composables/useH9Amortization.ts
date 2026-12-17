@@ -59,6 +59,15 @@ export function normalizeIbrRate(raw: number): number {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 从 H9-2 选定合同带入初始余额、增量借款利率(IBR归一)、租赁期、每期付款
+ * @name 从合同带入摊销参数
+ * @category 取数
+ * @sheet H9摊销表
+ * @id h9-x.use-h9-amortization
+ * @order 80
+ * @source .load（useH9Amortization、normalizeIbrRate）
+ */
 export function useH9Amortization(params: {
   wpId: Ref<string>
   projectId: Ref<string>

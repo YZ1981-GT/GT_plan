@@ -449,6 +449,15 @@ export function mergeLeaseTermIntoH86Params(
   }
 }
 
+/**
+ * @formula 不可撤销期间 + 续租选择权期间(合理确定行使) + 终止选择权期间(合理确定不行使)（CAS21第14-17条）
+ * @name 租赁期确定
+ * @category 计算
+ * @sheet H8-5
+ * @id h8-5.lease-term-months
+ * @order 10
+ * @source 确定的租赁期月数（calcLeaseTermMonths）
+ */
 export function calcLeaseTermMonths(r: Pick<
   H8LeaseTermRecord,
   | 'nonCancellableMonths'
@@ -473,7 +482,17 @@ export function calcLeaseTermMonths(r: Pick<
   return Math.max(term, 0)
 }
 
-/** Excel C29：任一重大事件为「是」→ 应当重新评估 */
+/**
+ * Excel C29：任一重大事件为「是」→ 应当重新评估
+ *
+ * @formula 重大改良/重大定制化/相关经营决策 任一为是 → 应当重新评估租赁期(C29)
+ * @name 重新评估结论
+ * @category logic_check
+ * @sheet H8-5
+ * @id h8-5.reassessment-conclusion
+ * @order 30
+ * @source 重新评估结论（calcReassessmentConclusion）
+ */
 export function calcReassessmentConclusion(
   majorImprovement: YesNo,
   majorCustomization: YesNo,
@@ -492,6 +511,15 @@ export function calcReassessmentConclusion(
   return '待填写触发情形后自动判定'
 }
 
+/**
+ * @formula 重新确定租赁期 优先于 确定租赁期 优先于 公式推算值
+ * @name 有效租赁期
+ * @category 计算
+ * @sheet H8-5
+ * @id h8-5.resolve-effective-lease-term-months
+ * @order 20
+ * @source 有效租赁期（resolveEffectiveLeaseTermMonths）
+ */
 export function resolveEffectiveLeaseTermMonths(r: H8LeaseTermRecord): number {
   if (r.redeterminedLeaseTermMonths > 0) return r.redeterminedLeaseTermMonths
   if (r.determinedLeaseTermMonths > 0) return r.determinedLeaseTermMonths
@@ -715,6 +743,14 @@ export function useH8LeaseTerm(params: {
   /**
    * 将指定合同有效租赁期回写 H8-6-params.leaseTermMonths，并保留其余计量参数。
    * 成功后派发 h8:lease-term-synced 供计量页刷新提示。
+   *
+   * @formula 有效租赁期回写 H8-6 计量参数、H8-8 折旧行、H8-13 简化处理行
+   * @name 租赁期回写计量/折旧
+   * @category 取数
+   * @sheet H8-5
+   * @id h8-5.push-lease-term-to-h86
+   * @order 40
+   * @source 推送租赁期（pushLeaseTermToH86 / pushLeaseTermToH88 / pushShortTermToH813）
    */
   function pushLeaseTermToH86(recordId: string): H85ToH86SyncResult {
     const record = records.value.find(r => r.recordId === recordId)
@@ -832,6 +868,14 @@ export function useH8LeaseTerm(params: {
   /**
    * 将短期租赁候选（≤12月、无购买选择权）推送到 H8-13：
    * 已有合同更新租期；缺失则新增检查行骨架。
+   *
+   * @formula 从 H8-5 短期租赁候选(有效租赁期≤12月且无购买选择权)带入检查行
+   * @name 从租赁期确定表带入短期候选
+   * @category 取数
+   * @sheet H8-13
+   * @id h8-13.push-short-term-to-h813
+   * @order 20
+   * @source 从 H8-5 带入（pushShortTermToH813 / upsertH85ShortTermIntoH813Rows）
    */
   function pushShortTermToH813(recordId?: string): H85ToH813SyncResult {
     if (!onSave) {

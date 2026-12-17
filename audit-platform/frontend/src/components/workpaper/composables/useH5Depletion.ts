@@ -176,7 +176,25 @@ export function useH5Depletion(opts: {
     _persistAlloc()
   }
 
-  /** 重算分配金额 */
+  /**
+   * 重算分配金额
+   *
+   * @formula Σ 各费用科目分配额
+   * @name 折耗分配合计
+   * @category 计算
+   * @sheet H5-13
+   * @id h5-13.alloc-total
+   * @order 10
+   * @source 折耗分配合计 = 各费用科目分配额之和，分配金额按折耗分配合计乘分配比例现算（_recalcAlloc、totalAllocAmount）
+   *
+   * @formula H5-13 分配合计 − H5-12 本期折耗合计
+   * @name 分配合计 ↔ 折耗合计勾稽
+   * @category logic_check
+   * @sheet H5-13
+   * @id h5-13.alloc-reconcile
+   * @order 20
+   * @source 分配合计与折耗计提合计的勾稽：分配不平衡时提示（allocIsBalanced）
+   */
   function _recalcAlloc(): void {
     const total = totalCurrentDepletion.value
     for (const row of allocRows.value) {

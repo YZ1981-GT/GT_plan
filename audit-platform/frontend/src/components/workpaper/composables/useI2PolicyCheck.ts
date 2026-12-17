@@ -82,6 +82,15 @@ export function useI2PolicyCheck(
 
   const interview = ref<I2PolicyInterview>(emptyInterview())
   const processItems = ref<I2PolicyProcessItem[]>(emptyProcessItems())
+  /**
+   * @formula CAS 段落 + 询问 + 流程 + 同行对标 + 合理性判断
+   * @name 政策合规检查
+   * @category logic_check
+   * @sheet I2-4
+   * @id i2-4.cas-items
+   * @order 10
+   * @source 会计政策五维检查（casItems/reasonableness）
+   */
   const casItems = ref<I2PolicyCasItem[]>(emptyCasItems())
   const peerRows = ref<I2PolicyPeerRow[]>([emptyPeerRow(), emptyPeerRow()])
   const reasonableness = ref<I2PolicyReasonableness>(emptyReasonableness())
@@ -153,6 +162,15 @@ export function useI2PolicyCheck(
     return { ok: true, message: `已填入「${tpl.label}」同业模板 ${tpl.peers.length} 家`, count: tpl.peers.length }
   }
 
+  /**
+   * @formula 带入 I2-7 研发项目名称
+   * @name 从 I2-7 带入项目名
+   * @category 取数
+   * @sheet I2-4
+   * @id i2-4.sync-projects-from-i27
+   * @order 20
+   * @source 检查项目清单带入（syncProjectsFromI27）
+   */
   function syncProjectsFromI27(): { ok: boolean; message: string; count: number } {
     const names = listI27ProjectNames(getMap().get('I2-7-rows'))
     if (!names.length) return { ok: false, message: 'I2-7 无项目名称可带入', count: 0 }
@@ -160,6 +178,15 @@ export function useI2PolicyCheck(
     return { ok: true, message: `已带入 ${names.length} 个项目`, count: names.length }
   }
 
+  /**
+   * @formula 政策不符项 → 生成账项调整草稿
+   * @name 政策不符生成 I2-3 调整草稿
+   * @category 取数
+   * @sheet I2-4
+   * @id i2-4.draft-aje-from-cas-no
+   * @order 30
+   * @source 政策检查结论为不符时按 CAS 条目生成账项调整草稿至 I2-3（draftAjeFromCasNo）
+   */
   async function draftAjeFromCasNo(item: I2PolicyCasItem): Promise<{ ok: boolean; message: string }> {
     if (item.conclusion !== '否') return { ok: false, message: '仅结论为「不符合」时可生成调整草稿' }
     await appendI23DraftAje({

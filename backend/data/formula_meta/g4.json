@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g4-1.audited",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "各叶子行审定数 = 未审数 + 账项调整",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "audited",
+      "owner": "useG4MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
+    },
+    {
+      "id": "g4-1.amortized-cost",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 20,
+      "name": "净值叶子",
+      "formula": "对应原值审定 − 减值审定",
+      "category": "计算",
+      "source": "账面净值层 = 摊余成本，逐单项 / 组合（calcAmortizedCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortizedCost",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-1.sum-leaves",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 30,
+      "name": "section 小计",
+      "formula": "Σ section 内单项+组合叶子",
+      "category": "计算",
+      "source": "原值/减值/净值各小计（sumLeaves）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumLeaves",
+      "owner": "useG4MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
+    },
+    {
+      "id": "g4-1.section-net",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 40,
+      "name": "section 净额",
+      "formula": "小计 − 减:一年内到期部分",
+      "category": "计算",
+      "source": "扣减后（one_year_deduct、section_net）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "updateOneYearRow",
+      "owner": "useG4MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
+    },
+    {
+      "id": "g4-1.change-rate",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 50,
+      "name": "变动率",
+      "formula": "(期末审定 − 期初审定) ÷ 期初审定",
+      "category": "计算",
+      "source": "期初为 0 时变动率不计算；变动率超 30% 高亮并要求填原因（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-1.apply-split-writeback",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 60,
+      "name": "G4-3 调整分录回写(分离口径)",
+      "formula": "原值净额→1501 行 / 减值净额→1502 行（贷−借取反）",
+      "category": "取数",
+      "source": "调整分录审定后按 1501 / 1502 分拆回写审定表（applySplitWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applySplitWriteback",
+      "owner": "useG4MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
+    },
+    {
+      "id": "g4-1.fetch-trial-balance",
+      "sheets": [
+        "G4-1"
+      ],
+      "order": 70,
+      "name": "试算平衡表数核对",
+      "formula": "净值(摊余成本)审定合计 − 试算平衡表数(1501)",
+      "category": "logic_check",
+      "source": "审定表合计行差异 = 账面净值 − 试算平衡表 1501（net__net、fetchTrialBalance 取 1501）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fetchTrialBalance",
+      "owner": "useG4MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
+    },
+    {
+      "id": "g4-2.end-balance",
+      "sheets": [
+        "G4-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目明细期末余额（calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndBalance",
+      "owner": "useG4BonInvFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4BonInvFormulaEngine.ts"
+    },
+    {
+      "id": "g4-2.audited-amount",
+      "sheets": [
+        "G4-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "明细审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useG4BonInvFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4BonInvFormulaEngine.ts"
+    },
+    {
+      "id": "g4-3.balance-tolerance",
+      "sheets": [
+        "G4-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额（容差 0.005）",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（BALANCE_TOLERANCE）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "BALANCE_TOLERANCE",
+      "owner": "useG4MainAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjustment.ts"
+    },
+    {
+      "id": "g4-4.initial-carrying-amount",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 10,
+      "name": "初始入账价值",
+      "formula": "购买对价 + 交易费用",
+      "category": "计算",
+      "source": "(一)初始计量（calcInitialCarryingAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInitialCarryingAmount",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-4.amortized-cost",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 20,
+      "name": "期初摊余成本",
+      "formula": "期初账面总额 − 期初减值准备余额",
+      "category": "计算",
+      "source": "摊余成本基数：第三阶段减值更大 ⇒ 计息基数更低（calcAmortizedCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortizedCost",
+      "owner": "useG4MainInterestCalc",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-4.effective-interest",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 30,
+      "name": "实际利息收入",
+      "formula": "期初摊余成本 × 实际利率 × 天数 ÷ 365",
+      "category": "计算",
+      "source": "实际利率法确认利息（calcEffectiveInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEffectiveInterest",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-4.cash-inflow",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 40,
+      "name": "现金流入(票息)",
+      "formula": "面值 × 票面利率 × 天数 ÷ 365",
+      "category": "计算",
+      "source": "名义票息（calcCashInflow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCashInflow",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-4.ending-balance",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 50,
+      "name": "期末账面总额",
+      "formula": "期初账面 + 实际利息 − 现金流入 − 已收回本金",
+      "category": "计算",
+      "source": "期末倒轧（首期开口=初始入账价值，其后=上期期末）（calcEndingBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndingBalance",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
+    },
+    {
+      "id": "g4-4.rate-warnings",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 60,
+      "name": "利率合理性校验",
+      "formula": "|实际利率 − 票面利率| > 200bp(2%) → 异常",
+      "category": "logic_check",
+      "source": "利率来源合理性（=0.02）（rateWarnings、RATE_DIFF_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rateWarnings",
+      "owner": "useG4MainInterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainInterestCalc.ts"
+    },
+    {
+      "id": "g4-4.variance-threshold",
+      "sheets": [
+        "G4-4"
+      ],
+      "order": 70,
+      "name": "利息合计 ↔ G4-1 审定利息",
+      "formula": "各项目实际利息合计 − G4-1 审定利息收入",
+      "category": "logic_check",
+      "source": "差异绝对值超 0.01 红色高亮",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "VARIANCE_THRESHOLD",
+      "owner": "useG4MainInterestCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainInterestCalc.ts"
+    },
+    {
+      "id": "g4-9.apply-stage-updates",
+      "sheets": [
+        "G4-9"
+      ],
+      "order": 10,
+      "name": "阶段判定 → G4-10",
+      "formula": "各投资项目 auditStage(Stage1/2/3) 同步至减值测算",
+      "category": "取数",
+      "source": "按项目名归一匹配，缺失新建行（applyStageUpdates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyStageUpdates",
+      "owner": "useG4EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4EclImpairmentCalc.ts"
+    },
+    {
+      "id": "g4-10.impairment-provision",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 10,
+      "name": "减值准备③(Stage1/2)",
+      "formula": "账面余额① × 信用损失率②",
+      "category": "计算",
+      "source": "损失率法（calcImpairmentProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentProvision",
+      "owner": "useG4EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4EclFormulaEngine.ts"
+    },
+    {
+      "id": "g4-10.impairment-from-pv",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 20,
+      "name": "减值准备③(Stage3)",
+      "formula": "MAX(0, 账面余额① − 预计未来现金流量现值PV)",
+      "category": "计算",
+      "source": "现值法（calcImpairmentFromPv）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentFromPv",
+      "owner": "useG4EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4EclFormulaEngine.ts"
+    },
+    {
+      "id": "g4-10.book-value",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 30,
+      "name": "账面价值④",
+      "formula": "账面余额① − 减值准备③",
+      "category": "计算",
+      "source": "（calcBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcBookValue",
+      "owner": "useG4EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4EclFormulaEngine.ts"
+    },
+    {
+      "id": "g4-10.impairment-adjustment-identity",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 40,
+      "name": "减值调整⑥",
+      "formula": "目标审定减值⑧' − 减值准备③",
+      "category": "计算",
+      "source": "调整恒等式（目标⑧'=(①+⑤)×②A 或 现值法）（calcImpairmentAdjustmentIdentity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentAdjustmentIdentity",
+      "owner": "useG4EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/composables/useG4EclFormulaEngine.ts"
+    },
+    {
+      "id": "g4-10.adjusted-balance",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 50,
+      "name": "调整后⑦⑧⑨",
+      "formula": "⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧",
+      "category": "计算",
+      "source": "调整后账面余额/减值/账面价值（calcAdjustedBalance/Impairment/BookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedBalance",
+      "owner": "useG4EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/composables/useG4EclFormulaEngine.ts"
+    },
+    {
+      "id": "g4-10.current-provision",
+      "sheets": [
+        "G4-10"
+      ],
+      "order": 60,
+      "name": "本期计提 / 转回",
+      "formula": "diff=⑧−期初减值；计提=MAX(0,diff)/转回=MAX(0,−diff)",
+      "category": "计算",
+      "source": "（currentProvision、currentReversal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useG4EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4EclImpairmentCalc.ts"
+    },
+    {
+      "id": "g4-11.collect-ecl-rate-updates",
+      "sheets": [
+        "G4-11"
+      ],
+      "order": 10,
+      "name": "ECL 损失率 → G4-10",
+      "formula": "两套测算(PD×LGD / 损失率法)收集损失率回写②",
+      "category": "取数",
+      "source": "预期信用损失率更新：默认跳过第三阶段现值法（collectEclRateUpdates、applyEclRateUpdates）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "collectEclRateUpdates",
+      "owner": "useG4EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4EclImpairmentCalc.ts"
+    },
+    {
+      "id": "g4-note.listed-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G4-1 审定表（原值/减值/净值审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "methodTableRows",
+      "owner": "G4TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/g4-bond-investment-main/core/G4TabDisclosureListed.vue"
+    },
+    {
+      "id": "g4-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G4-1 审定表（原值/减值/净值审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "methodTableRows",
+      "owner": "G4TabDisclosureSOE",
+      "file": "audit-platform/frontend/src/components/workpaper/g4-bond-investment-main/core/G4TabDisclosureSOE.vue"
+    }
+  ]
+}

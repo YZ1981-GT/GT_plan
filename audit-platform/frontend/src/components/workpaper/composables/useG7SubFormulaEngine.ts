@@ -44,6 +44,15 @@ export function parseNum(v: unknown): number {
  * G7-8 同控初始计量测试
  * @source CAS20 同一控制下企业合并，Requirements 3.3
  */
+/**
+ * @formula 被合并方账面净资产 × 持股比例
+ * @name 同控初始投资成本
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-cost
+ * @order 10
+ * @source CAS20 同一控制下企业合并（calcSameControlCost）
+ */
 export function calcSameControlCost(netAssets: number, ratio: number): number {
   return Math.round((parseNum(netAssets) * parseNum(ratio)) * 100) / 100
 }
@@ -51,6 +60,14 @@ export function calcSameControlCost(netAssets: number, ratio: number): number {
 /**
  * 一次合并差额⑤ = 初始投资成本③ − 支付对价合计④
  * 正数贷记资本公积；负数冲减资本公积/留存收益
+ *
+ * @formula 初始投资成本③ − 支付对价合计④
+ * @name 一次合并差额⑤
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-merger-difference
+ * @order 20
+ * @source 正贷记资本公积/负冲减（calcSameControlMergerDifference）
  */
 export function calcSameControlMergerDifference(initialCost: number, totalConsideration: number): number {
   return Math.round((parseNum(initialCost) - parseNum(totalConsideration)) * 100) / 100
@@ -58,6 +75,14 @@ export function calcSameControlMergerDifference(initialCost: number, totalConsid
 
 /**
  * 分步同控合并日初始成本⑤ = 合并日净资产账面价值④ × 累计持股比例①
+ *
+ * @formula 合并日净资产账面价值④ × 累计持股比例①
+ * @name 分步同控合并日成本⑤
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-step-cost
+ * @order 30
+ * @source （calcSameControlStepCost）
  */
 export function calcSameControlStepCost(mergerDateNetAssets: number, cumulativeRatio: number): number {
   return Math.round((parseNum(mergerDateNetAssets) * parseNum(cumulativeRatio)) * 100) / 100
@@ -89,6 +114,15 @@ export function calcSameControlStepDifference(
  *
  * @source CAS20 非同一控制下企业合并；兼容 Requirements 3.4
  */
+/**
+ * @formula 合并对价公允价值合计（中介费用费用化不计入）
+ * @name 非同控合并成本
+ * @category 计算
+ * @sheet G7-9
+ * @id g7-9.not-same-control-cost
+ * @order 10
+ * @source CAS20 非同一控制下（calcNotSameControlCost）
+ */
 export function calcNotSameControlCost(price: number, fees: number = 0): number {
   void fees
   return Math.round(parseNum(price) * 100) / 100
@@ -102,6 +136,15 @@ export function calcNotSameControlCost(price: number, fees: number = 0): number 
  * G7-9 非同控初始计量测试 商誉列
  * @source CAS20 非同一控制下企业合并商誉确认，Requirements 3.4, 7.1
  */
+/**
+ * @formula 初始投资成本 − 享有可辨认净资产公允价值份额
+ * @name 商誉/廉价购买利得
+ * @category 计算
+ * @sheet G7-9
+ * @id g7-9.goodwill
+ * @order 20
+ * @source 正=商誉/负=营业外收入（calcGoodwill）
+ */
 export function calcGoodwill(cost: number, shareOfFV: number): number {
   return Math.round((parseNum(cost) - parseNum(shareOfFV)) * 100) / 100
 }
@@ -113,6 +156,15 @@ export function calcGoodwill(cost: number, shareOfFV: number): number {
  * 子公司个别报表采用成本法核算，不调整长投账面，仅确认被宣告的现金股利
  * G7-10 后续计量测试表 应确认投资收益列
  * @source CAS2 成本法后续计量，Requirements 4.2
+ */
+/**
+ * @formula 被投资方宣告现金股利 × 持股比例
+ * @name 成本法投资收益
+ * @category 计算
+ * @sheet G7-10
+ * @id g7-10.cost-method-income
+ * @order 10
+ * @source （calcCostMethodIncome）
  */
 export function calcCostMethodIncome(dividend: number, ratio: number): number {
   return Math.round((parseNum(dividend) * parseNum(ratio)) * 100) / 100
@@ -126,6 +178,15 @@ export function calcCostMethodIncome(dividend: number, ratio: number): number {
  * G7-10 后续计量测试表 期末账面列
  * @source CAS2 成本法后续计量，Requirements 4.3
  */
+/**
+ * @formula 期初账面 + 追加投资 − 减值计提
+ * @name 成本法期末账面
+ * @category 计算
+ * @sheet G7-10
+ * @id g7-10.subsequent-balance
+ * @order 20
+ * @source （calcSubsequentBalance）
+ */
 export function calcSubsequentBalance(opening: number, addition: number, impairment: number): number {
   return Math.round((parseNum(opening) + parseNum(addition) - parseNum(impairment)) * 100) / 100
 }
@@ -136,6 +197,15 @@ export function calcSubsequentBalance(opening: number, addition: number, impairm
  * 股利差异 = 被审计单位应分配股利 − 实际入账股利
  * G7-10 第1节 被投资单位分配股利测算
  * @source CAS2 成本法，宣告日确认投资收益
+ */
+/**
+ * @formula 应享有股利 − 实际入账股利
+ * @name 股利差异
+ * @category logic_check
+ * @sheet G7-10
+ * @id g7-10.dividend-variance
+ * @order 30
+ * @source （calcDividendVariance）
  */
 export function calcDividendVariance(entitled: number, recorded: number): number {
   return Math.round((parseNum(entitled) - parseNum(recorded)) * 100) / 100
@@ -175,6 +245,15 @@ export function calcNciPurchaseShare(netAssetsFV: number, addedRatio: number): n
  * 差额调整资本公积，不足冲减留存收益；不确认商誉/损益
  * @source CAS33 母公司购买子公司少数股权
  */
+/**
+ * @formula 购买成本② − 按新增比例享有净资产份额④
+ * @name 购买少数股权权益调整⑤
+ * @category 计算
+ * @sheet G7-10
+ * @id g7-10.nci-equity-adjustment
+ * @order 40
+ * @source CAS33 权益性交易（④=持续计算净资产FV×新增比例）（calcNciEquityAdjustment）
+ */
 export function calcNciEquityAdjustment(purchaseCost: number, shareOfNetAssets: number): number {
   return Math.round((parseNum(purchaseCost) - parseNum(shareOfNetAssets)) * 100) / 100
 }
@@ -186,6 +265,15 @@ export function calcNciEquityAdjustment(purchaseCost: number, shareOfNetAssets: 
  * ⑤ = ④ − ① × ③ / ②
  * （处置对价 − 处置日长投账面 × 减少持股比例 / 原持股比例）
  * @source CAS2 成本法部分处置仍保持控制
+ */
+/**
+ * @formula 处置对价④ − 处置日账面① × 减少比例③ ÷ 原比例②
+ * @name 不丧失控制权处置个别收益⑤
+ * @category 计算
+ * @sheet G7-10
+ * @id g7-10.partial-disposal-individual-gain
+ * @order 50
+ * @source （calcPartialDisposalIndividualGain）
  */
 export function calcPartialDisposalIndividualGain(
   consideration: number,
@@ -225,6 +313,15 @@ export function calcPartialDisposalConsolAdjustment(consideration: number, conso
  * G7-11 非一揽子处置测试表 个别报表处置损益列
  * @source CAS2/CAS33 丧失控制权处置，Requirements 5.3
  */
+/**
+ * @formula 处置对价 − 处置日账面 − 应收股利 + 可转损益OCI
+ * @name 处置损益
+ * @category 计算
+ * @sheet G7-11
+ * @id g7-11.disposal-gain
+ * @order 10
+ * @source CAS2/CAS33 丧失控制权处置（calcDisposalGain）
+ */
 export function calcDisposalGain(price: number, bookValue: number, dividend: number, oci: number): number {
   return Math.round((parseNum(price) - parseNum(bookValue) - parseNum(dividend) + parseNum(oci)) * 100) / 100
 }
@@ -235,6 +332,15 @@ export function calcDisposalGain(price: number, bookValue: number, dividend: num
  * 借贷平衡校验：|SUM(debits) - SUM(credits)| < 0.01
  * G7-18凭证检查表顶部借贷差额汇总，差额≠0红色告警
  * @source G7-18凭证检查表 借贷平衡，Requirements 6.2, 7.1
+ */
+/**
+ * @formula |Σ借方 − Σ贷方| < 0.01
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G7-18
+ * @id g7-18.is-debit-credit-balanced
+ * @order 10
+ * @source 凭证检查借贷平衡（isDebitCreditBalanced）
  */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const sumD = debits.reduce((s, v) => s + parseNum(v), 0)

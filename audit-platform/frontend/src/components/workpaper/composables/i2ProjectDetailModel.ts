@@ -280,7 +280,18 @@ export function normalizeI2ProjectDetailRow(raw: any): I2ProjectDetailRow {
   return row
 }
 
-/** 序列化（只存可编辑字段 + 身份；公式段不存或存亦可被 recalc 覆盖） */
+/**
+ * 序列化（只存可编辑字段 + 身份；公式段不存或存亦可被 recalc 覆盖）
+ *
+ * @formula 期初 + 本期增加 − 本期减少 = 期末（资本化/费用化各项）
+ * @name 项目滚动勾稽
+ * @category 计算
+ * @sheet I2-7
+ * @id i2-7.serialize-i2-project-detail-row
+ * @order 10
+ * @source 项目滚动勾稽（serializeI2ProjectDetailRow）
+ * @owner useI2ProjectDetail
+ */
 export function serializeI2ProjectDetailRow(row: I2ProjectDetailRow): Record<string, unknown> {
   return {
     rowId: row.rowId,

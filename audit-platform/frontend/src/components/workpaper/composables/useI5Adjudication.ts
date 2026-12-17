@@ -155,6 +155,15 @@ export function useI5Adjudication(
   )
   const hasAjeApprox = computed(() => computedRows.value.some((r) => r.ajeApprox))
   const tbUnadjusted = computed(() => options?.tbUnadjusted1911?.value ?? 0)
+  /**
+   * @formula 审定合计 − 试算平衡表数(报表取数口径的其他非流动资产科目)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I5-1
+   * @id i5-1.tb-difference
+   * @order 80
+   * @source 审定合计与 TB 其他非流动资产核对（取不到科目时不核对）（tbDifference）
+   */
   const tbDifference = computed(() => subtotals.value.audited - tbUnadjusted.value)
   const differenceRows = computed<I5DifferenceRow[]>(() => [{
     label: formatI5AccountLabel(accountCodes.value),

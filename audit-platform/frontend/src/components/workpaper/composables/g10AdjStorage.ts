@@ -465,6 +465,15 @@ export function aggregateG10AdjustmentByRow(
 
 
 
+/**
+ * @formula g10:adjustment-writeback 按行写入 AJE/RJE
+ * @name 回写审定表
+ * @category 取数
+ * @sheet G10-3
+ * @id g10-3.apply-g10-adjustment-writebacks
+ * @order 20
+ * @source （applyG10AdjustmentWritebacks）
+ */
 export function applyG10AdjustmentWritebacks(
 
   store: G10AdjRowStore,

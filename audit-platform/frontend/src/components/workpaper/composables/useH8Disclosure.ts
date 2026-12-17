@@ -45,6 +45,15 @@ export interface H810ImpairmentAgg {
   required: number
 }
 
+/**
+ * @formula H8-10 已计提⑦→期初、本期补提⑧→本期计提，按披露类别汇总
+ * @name 减值披露按类别汇总
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.aggregate-h810-impairment-by-category
+ * @order 20
+ * @source 减值披露聚合（aggregateH810ImpairmentByCategory）
+ */
 export function aggregateH810ImpairmentByCategory(
   rows: any[],
   mapCat: (name: string) => string,
@@ -176,7 +185,25 @@ export function useH8ListedDisclosure(params: {
     persist()
   }
 
-  /** 从 H8-1 / H8-2 / H8-10 / H8-13 带入 */
+  /**
+   * 从 H8-1 / H8-2 / H8-10 / H8-13 带入
+   *
+   * @formula 从 H8-1 审定/H8-2 明细/H8-10 减值/H8-13 简化按类别带入原值、累计折旧、减值变动
+   * @name 使用权资产变动表取数
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.pull-from-sources
+   * @order 10
+   * @source 附注取数（pullFromSources / disclosureAutoFill）
+   *
+   * @formula 从 H8-1 审定/H8-2 明细/H8-10 减值按原值、累计折旧、减值三层期初/增/减/期末带入
+   * @name 使用权资产分层变动表取数
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.pull-from-sources-2
+   * @order 10
+   * @source 附注取数（pullFromSources）
+   */
   function pullFromSources(): { message: string } {
     let moved = 0
     const parts: string[] = []

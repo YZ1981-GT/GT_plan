@@ -559,6 +559,15 @@ export function useH8Recoverable(options: {
     return (lastNetCF * (1 + g)) / (r - g)
   })
 
+  /**
+   * @formula Σ(净现金流量 × 折现系数) + 终值现值
+   * @name 预计未来现金流量现值
+   * @category 计算
+   * @sheet H8-11
+   * @id h8-11.total-pv
+   * @order 50
+   * @source DCF现值（+ ）（totalPV、pvTotal、tvPresent）
+   */
   const totalPV: ComputedRef<number> = computed(() => pvTotal.value + tvPresent.value)
 
   const recoverableAmount: ComputedRef<number> = computed(() =>
@@ -592,6 +601,15 @@ export function useH8Recoverable(options: {
     })
   })
 
+  /**
+   * @formula H8-11 可收回金额 与 H8-10 各行可收回金额⑤核对
+   * @name 与减值测算表核对
+   * @category logic_check
+   * @sheet H8-11
+   * @id h8-11.sync-checks
+   * @order 80
+   * @source H8-11↔H8-10 同步核对（syncChecks / classifyH810SyncStatus）
+   */
   const syncChecks = computed((): H810SyncCheck[] => {
     const map = options.allResponses.value
     const h10Rows = safeParseRows(map.get(H810_ROWS_KEY)?.remark ?? map.get(H810_ROWS_KEY)?.conclusion)

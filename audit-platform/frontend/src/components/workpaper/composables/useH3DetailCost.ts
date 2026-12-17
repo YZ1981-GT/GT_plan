@@ -81,6 +81,15 @@ export const ASSET_TYPE_OPTIONS = ['房屋及建筑物', '土地使用权', '其
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 原值/折旧/减值各区块 期末 = 期初 + 增加 − 减少
+ * @name 期末余额（成本模式）
+ * @category 计算
+ * @sheet H3-2
+ * @id h3-2.use-h3-detail-cost
+ * @order 10
+ * @source 成本明细期末（useH3DetailCost / calcNetValue）
+ */
 export function useH3DetailCost(params: {
   allResponses: Ref<Map<string, ChecklistItem>>
   wpId: Ref<string>
@@ -339,6 +348,15 @@ export function useH3DetailCost(params: {
 
   // ─── 交叉验证：明细期末原值合计 vs H3-1 审定表原值审定合计 ──────────────────
 
+  /**
+   * @formula H3-2 明细期末合计 − H3-1 审定合计
+   * @name H3-2 ↔ H3-1 交叉验证
+   * @category logic_check
+   * @sheet H3-1
+   * @id h3-1.cross-validation-diff
+   * @order 90
+   * @source 明细勾稽（crossValidationDiff）
+   */
   const crossValidationDiff = computed(() => {
     const h31 = getValue('H3-1-cost-original-rows')
     if (!Array.isArray(h31) || h31.length === 0) return 0

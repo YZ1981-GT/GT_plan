@@ -128,12 +128,31 @@ export function blankInquiryRow(name = '', netBookValue = 0): I1UsefulLifeInquir
   }
 }
 
-/** 剩余年限（年）= 原始寿命月/12 − 已用年限；不确定返回 null */
+/**
+ * 剩余年限（年）= 原始寿命月/12 − 已用年限；不确定返回 null
+ *
+ * @formula 原始寿命月数 ÷ 12 − 已用年限；不确定返回 null
+ * @name 剩余年限
+ * @category 计算
+ * @sheet I1-7
+ * @id i1-7.remaining-years
+ * @order 10
+ * @source 剩余摊销年限（calcRemainingYears）
+ */
 export function calcRemainingYears(row: I1UsefulLifeRow): number | null {
   if (isIndefiniteRow(row)) return null
   return row.usefulLifeMonths / 12 - (row.usedYears || 0)
 }
 
+/**
+ * @formula isIndefinite='Y' ∨ 使用寿命月数=0 → 不确定
+ * @name 使用寿命不确定判定
+ * @category logic_check
+ * @sheet I1-7
+ * @id i1-7.is-indefinite-row
+ * @order 20
+ * @source 不确定寿命无形资产识别（isIndefiniteRow）
+ */
 export function isIndefiniteRow(row: I1UsefulLifeRow): boolean {
   return row.isIndefinite === 'Y' || row.usefulLifeMonths === 0
 }
@@ -363,7 +382,17 @@ export function useI1UsefulLifeCheck(params: {
     persistInquiry()
   }
 
-  /** 从 I1-2 带入名称 / 使用寿命月 / 净值 */
+  /**
+   * 从 I1-2 带入名称 / 使用寿命月 / 净值
+   *
+   * @formula 带入名称/使用寿命月/账面净值
+   * @name 从 I1-2 带入
+   * @category 取数
+   * @sheet I1-7
+   * @id i1-7.seed-from-detail
+   * @order 40
+   * @source 使用寿命检查明细带入（seedFromDetail）
+   */
   function seedFromDetail(): { ok: boolean; message: string; count: number } {
     const detail = _parseDetailRows(allResponses.value)
     if (!detail.length) {
@@ -410,7 +439,17 @@ export function useI1UsefulLifeCheck(params: {
     }
   }
 
-  /** 发布不确定寿命清单，供 I1-12 减值测试取数 */
+  /**
+   * 发布不确定寿命清单，供 I1-12 减值测试取数
+   *
+   * @formula 发布不确定寿命清单供减值测试取数
+   * @name 不确定清单联动 I1-12
+   * @category 取数
+   * @sheet I1-7
+   * @id i1-7.publish-indefinite-list
+   * @order 30
+   * @source 不确定寿命→年度减值测试（publishIndefiniteList）
+   */
   function publishIndefiniteList(): void {
     const list = rows.value.filter(isIndefiniteRow).map((r) => ({
       name: r.name,

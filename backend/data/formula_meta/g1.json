@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g1-1.audited-amount",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE)",
+      "category": "计算",
+      "source": "各叶子行审定金额（期初/期末各自）（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-1.carrying-merge",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 20,
+      "name": "账面余额（公允价值）",
+      "formula": "投资成本审定 + 累计公允价值变动审定（同分类同品种）",
+      "category": "计算",
+      "source": "账面余额层 = 成本层 + 公允价值层逐行合并（carrying、cost、fv）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG1Adjudication",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-1.leaf-keys-for-class",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 30,
+      "name": "小计 / 分类合计",
+      "formula": "Σ 各品种叶子（成本/FV/账面各分类小计与总小计）",
+      "category": "计算",
+      "source": "汇总（leafKeysForClass、leafKeysForSection、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "leafKeysForClass",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g1AdjudicationItems.ts"
+    },
+    {
+      "id": "g1-1.over",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 40,
+      "name": "账面余额合计",
+      "formula": "carrying 小计 − 减:超过一年到期的部分",
+      "category": "计算",
+      "source": "列报口径合计行扣减一年以内部分",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "over",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-1.change-amount",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期较期初变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-1.change-rate",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "(期末审定 − 期初审定) ÷ 期初审定",
+      "category": "计算",
+      "source": "期初=0→''/N/A；|变动率|>阈值高亮+原因必填（calcChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-1.sync-from-detail",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 70,
+      "name": "从 G1-2 明细汇总带入",
+      "formula": "按 分类×品种 SUM(G1-2 成本/累计FV 期初·期末)",
+      "category": "取数",
+      "source": "保留已有账项调整与原因分析（syncFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromDetail",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-1.apply-adjustment-writeback",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 80,
+      "name": "G1-3 调整分录回写",
+      "formula": "监听 g1:adjustment-confirmed 按科目净额写入期末账项调整",
+      "category": "取数",
+      "source": "分摊到投资成本行（applyAdjustmentWriteback、allocateWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjustmentWriteback",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-1.trial-balance-diff",
+      "sheets": [
+        "G1-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对",
+      "formula": "账面余额合计（审定） − 试算平衡表数(1501)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表交易性金融资产核对（trialBalanceDiff、G1_ACCOUNT_CODE=1501，本地无值时从底稿数据带入试算表数）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialBalanceDiff",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-2.debit-balance",
+      "sheets": [
+        "G1-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初审定 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方科目期末余额（calcDebitBalance / calcEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitBalance",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-2.audited-amount",
+      "sheets": [
+        "G1-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-3.is-debit-credit-balanced",
+      "sheets": [
+        "G1-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（容差 0.01）（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-3.apply-adjustment-writeback",
+      "sheets": [
+        "G1-3"
+      ],
+      "order": 20,
+      "name": "按科目回写审定表",
+      "formula": "确认后按 G1_ACCOUNT_CODE 匹配净额写入 G1-1 期末账项调整",
+      "category": "取数",
+      "source": "调整分录审定后回写审定表（applyAdjustmentWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjustmentWriteback",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1Adjudication.ts"
+    },
+    {
+      "id": "g1-5.realized-gain",
+      "sheets": [
+        "G1-5"
+      ],
+      "order": 10,
+      "name": "处置净收益",
+      "formula": "(处置对价 − 成本) − 交易费用",
+      "category": "计算",
+      "source": "已实现收益 后扣费（calcRealizedGain、calcNetGain）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRealizedGain",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-5.accrued-days",
+      "sheets": [
+        "G1-5"
+      ],
+      "order": 20,
+      "name": "计息天数",
+      "formula": "截止日 − 起始日（日历日差）",
+      "category": "计算",
+      "source": "持有期利息计息天数（calcAccruedDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccruedDays",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-5.interest-by-basis",
+      "sheets": [
+        "G1-5"
+      ],
+      "order": 30,
+      "name": "应计利息",
+      "formula": "本金 × 年化利率% ÷ 100 × 天数 ÷ 基数(365/360)",
+      "category": "计算",
+      "source": "债券类利息收入按实际天数 / 365 计息，默认实际天数基准（calcInterestByBasis）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestByBasis",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-6.fair-value",
+      "sheets": [
+        "G1-6"
+      ],
+      "order": 10,
+      "name": "公允价值",
+      "formula": "数量 × 单位公允价值（数量<0 记 0）",
+      "category": "计算",
+      "source": "持仓公允价值（calcFairValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValue",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-6.face-total",
+      "sheets": [
+        "G1-6"
+      ],
+      "order": 20,
+      "name": "面值合计",
+      "formula": "单位面值 × 数量（保留 2 位）",
+      "category": "计算",
+      "source": "债券面值总计（calcFaceTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFaceTotal",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-6.level1-diff",
+      "sheets": [
+        "G1-6"
+      ],
+      "order": 30,
+      "name": "Level1 差异",
+      "formula": "数量 × 活跃市场报价 − 账面价值",
+      "category": "logic_check",
+      "source": "第一层次公允价值与账面核对（calcLevel1Diff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLevel1Diff",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-12.count-diff",
+      "sheets": [
+        "G1-12"
+      ],
+      "order": 10,
+      "name": "盘点差异",
+      "formula": "盘点实存 − 账面数量",
+      "category": "logic_check",
+      "source": "监盘数量核对（calcCountDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCountDiff",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-12.reconciliation",
+      "sheets": [
+        "G1-12"
+      ],
+      "order": 20,
+      "name": "资产负债表日实存",
+      "formula": "盘点日实存 − 增加 + 减少",
+      "category": "计算",
+      "source": "盘点日→报表日倒轧（calcReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcReconciliation",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-12.closing-quantity",
+      "sheets": [
+        "G1-12"
+      ],
+      "order": 30,
+      "name": "期末数量",
+      "formula": "期初 + 买入 − 卖出（不为负）",
+      "category": "计算",
+      "source": "持仓数量结存（calcClosingQuantity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcClosingQuantity",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-13.is-debit-credit-balanced",
+      "sheets": [
+        "G1-13"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "凭证检查借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG1TraFinFormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1TraFinFormulaEngine.ts"
+    },
+    {
+      "id": "g1-note.listed-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G1-1 审定表（投资成本/累计公允价值变动/账面余额审定数）",
+      "category": "取数",
+      "source": "附注按分类取审定数（adjudicationForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG1DisclosureListed",
+      "owner": "useG1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1DisclosureListed.ts"
+    },
+    {
+      "id": "note.source",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "公允价值变动合计",
+      "formula": "Σ G1-1 fv 层各叶子审定",
+      "category": "取数",
+      "source": "供 G13 公允价值变动损益跨底稿勾稽：发布跨科目公允价值变动事件",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "source",
+      "owner": "useG1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g1g3RowIdentity.ts"
+    },
+    {
+      "id": "g1-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G1-1 审定表（投资成本/累计公允价值变动/账面余额审定数）",
+      "category": "取数",
+      "source": "附注按分类取审定数（adjudicationForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG1DisclosureSoe",
+      "owner": "useG1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG1DisclosureSoe.ts"
+    }
+  ]
+}

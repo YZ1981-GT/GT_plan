@@ -158,6 +158,23 @@ export function useH10Adjudication(opts: {
     },
   }])
 
+  /**
+   * @formula 审定合计 − 试算平衡表数(6115)，差异>0.01高亮
+   * @name 与试算平衡表核对
+   * @category logic_check
+   * @sheet H10-1
+   * @id h10-1.variance
+   * @order 80
+   * @source 审定合计与试算平衡表核对（variance/hasVarianceHighlight）
+   *
+   * @formula TB('6115','审定数')
+   * @name 试算表6115审定发生额(TB核对)
+   * @category 取数
+   * @sheet H10-1
+   * @id h10-1.tb-check
+   * @order 130
+   * @source 审定合计与试算平衡表审定发生额的差异，绝对值超过 0.01 高亮（variance、hasVarianceHighlight）
+   */
   const variance = computed(() => totalRow.value.currentAudited - trialBalanceAmount.value)
   const hasVarianceHighlight = computed(() => Math.abs(variance.value) > 0.01)
 
@@ -167,6 +184,15 @@ export function useH10Adjudication(opts: {
 
   const hasDetailData = computed(() => detail.rows.value.length > 0)
 
+  /**
+   * @formula H10-1审定合计 − H10-2明细处置损益合计，差异>0.01告警
+   * @name 与H10-2明细勾稽
+   * @category logic_check
+   * @sheet H10-1
+   * @id h10-1.detail-cross-validation
+   * @order 90
+   * @source 审定表↔明细表勾稽（detailCrossValidation / adjudicationVsDetail）
+   */
   const detailCrossValidation = computed((): string | null => {
     if (!hasDetailData.value || !detailMismatch.value) return null
     const dTotal = detail.statsSummary.value.totalGainLoss
@@ -224,6 +250,15 @@ export function useH10Adjudication(opts: {
     }, 1500)
   }
 
+  /**
+   * @formula 调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)
+   * @name 调整分录回写审定表
+   * @category 计算
+   * @sheet H10-3
+   * @id h10-3.apply-adjustment-writeback
+   * @order 20
+   * @source H10-3调整分录联动H10-1审定（applyAdjustmentWriteback，H10_ADJ_WRITEBACK_ROW_KEY）
+   */
   function applyAdjustmentWriteback(wb: H10AdjustmentWriteback): void {
     if (opts.isReadonly.value) return
     rowStore.value = patchH10AdjRow(rowStore.value, wb.rowKey, {
@@ -234,7 +269,17 @@ export function useH10Adjudication(opts: {
     publishAdjudicatedDebounced()
   }
 
-  /** H10-2 明细按来源汇总 → 未审；试运行取披露明细净额 */
+  /**
+   * H10-2 明细按来源汇总 → 未审；试运行取披露明细净额
+   *
+   * @formula 按来源底稿(H1固定资产/H2在建工程/H5油气/H6清理/H7生物资产/H8使用权/I1无形资产/债务重组DR/非货币交换NM)汇总H10-2处置损益 → 对应审定分项未审数（保留AJE/RJE）；试运行行取附注试运行明细净额
+   * @name 从H10-2明细带入未审数
+   * @category 取数
+   * @sheet H10-1
+   * @id h10-1.fill-from-detail
+   * @order 60
+   * @source 审定表未审数从明细带入（fillFromDetail / applyH10DetailToAdjStore / aggregateH10DetailByAdjRowKey）
+   */
   function fillFromDetail(): { filled: number } {
     if (opts.isReadonly.value) return { filled: 0 }
     const detailRows = detail.rows.value
@@ -340,6 +385,14 @@ export function useH10Adjudication(opts: {
    * （单科目 6115 资产处置损益，**occurrence 发生额口径**——损益类审定的是本期发生额），成功后 emit substantive:adjudicated。
    * 取消/readonly 早退，不写 TB、不 emit。此前 publishAdjudicated 在 mount/1.5s debounce 自动经 writebackFn
    * 直调旧端点 PUT trial-balance/writeback（自动写、无确认，违反 Req 1）。
+   *
+   * @formula 审定合计回写6115审定数并发布 substantive:adjudicated 跨底稿事件
+   * @name 审定合计回写试算平衡表
+   * @category 取数
+   * @sheet H10-1
+   * @id h10-1.publish-to-tb
+   * @order 120
+   * @source 审定合计经中文二次确认走显式发布门回写试算表资产处置损益科目发生额，并发布审定事件供附注刷新（publishToTb）
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value || opts.isReadonly.value) return
@@ -369,6 +422,15 @@ export function useH10Adjudication(opts: {
     }
   }
 
+  /**
+   * @formula 按科目6115查询试算平衡表：贷方发生额 − 借方发生额
+   * @name 试算平衡表取数
+   * @category 取数
+   * @sheet H10-1
+   * @id h10-1.load-trial-balance-from-api
+   * @order 70
+   * @source 6115 资产处置收益试算平衡表数（loadTrialBalanceFromApi）
+   */
   async function loadTrialBalanceFromApi(): Promise<void> {
     if (!opts.projectId.value) return
     try {

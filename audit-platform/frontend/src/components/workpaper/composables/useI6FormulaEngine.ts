@@ -25,6 +25,22 @@ export function parseNum(v: unknown): number {
 /**
  * 审定数 = 未审数 + AJE调整 + RJE重分类
  * 适用：审定表I6-1各行审定列
+ *
+ * @formula 上期未审(B) + 上期AJE(C) + 上期RJE(D)
+ * @name 上期审定(E)
+ * @category 计算
+ * @sheet I6-1
+ * @id i6-1.audited-amount
+ * @order 10
+ * @source 上期审定发生额（calcAuditedAmount）
+ *
+ * @formula 本期未审(F) + 本期AJE(G) + 本期RJE(H)
+ * @name 本期审定(I)
+ * @category 计算
+ * @sheet I6-1
+ * @id i6-1.audited-amount-2
+ * @order 20
+ * @source 本期审定发生额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return parseNum(unadj) + parseNum(aje) + parseNum(rje)
@@ -46,6 +62,14 @@ export function calcIncomeStatementNet(debit: number, credit: number): number {
 /**
  * 合计行 = SUM(数组元素)
  * 空数组返回0
+ *
+ * @formula 各列 Σ 明细行
+ * @name 合计行
+ * @category 计算
+ * @sheet I6-1
+ * @id i6-1.subtotal
+ * @order 50
+ * @source 27 行合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr) || arr.length === 0) return 0
@@ -55,6 +79,14 @@ export function calcSubtotal(arr: number[]): number {
 /**
  * 月度合计 = SUM(1月~12月)
  * 明细表I6-2横向12列汇总
+ *
+ * @formula Σ(1月 ~ 12月)
+ * @name 年度合计
+ * @category 计算
+ * @sheet I6-2
+ * @id i6-2.monthly-total
+ * @order 10
+ * @source 各行月度横向汇总（calcMonthlyTotal）
  */
 export function calcMonthlyTotal(monthlyAmounts: number[]): number {
   if (!Array.isArray(monthlyAmounts) || monthlyAmounts.length === 0) return 0
@@ -83,6 +115,14 @@ export function calcResearchTotal(expenseI6: number, capitalizedI2: number): num
  * VR-I6-01校验：费用化(I6) + 资本化(I2) = 研发总额
  * @returns isValid: 差额绝对值<0.01视为平衡
  * @returns difference: 实际差额（正=超出，负=不足）
+ *
+ * @formula 费用化(I6本期审定) + 资本化(I2) = 研发总额（容差 0.01）
+ * @name VR-I6-01 校验
+ * @category logic_check
+ * @sheet I6-1
+ * @id i6-1.validate-vri601
+ * @order 80
+ * @source 研发投入拆分校验（validateVRI601）
  */
 export function validateVRI601(
   expenseI6: number,
@@ -103,6 +143,14 @@ export function validateVRI601(
  * @returns totalDebit: 借方合计
  * @returns totalCredit: 贷方合计
  * @returns isBalanced: 借贷差额<0.01视为平衡
+ *
+ * @formula Σ 借方合计 = Σ 贷方合计（容差 0.01）
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet I6-3
+ * @id i6-3.debit-credit-balance
+ * @order 10
+ * @source 调整分录借贷平衡（calcDebitCreditBalance）
  */
 export function calcDebitCreditBalance(
   debits: number[],
@@ -124,6 +172,14 @@ export function calcDebitCreditBalance(
  * @param documentDate 单据日期
  * @param thresholdDays 阈值天数（默认5天，期末±5天）
  * @returns true=跨期（日期差>阈值），false=未跨期
+ *
+ * @formula 单据日与记账日分居资产负债表日两侧 → 跨期
+ * @name 会计跨期判定
+ * @category logic_check
+ * @sheet I6-5
+ * @id i6-5.is-cutoff-crossover
+ * @order 10
+ * @source 研发费用截止跨期判定（isCutoffPeriodCrossing / isCutoffCrossover）
  */
 export function isCutoffCrossover(
   bookingDate: Date,

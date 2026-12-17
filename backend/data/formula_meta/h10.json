@@ -1,0 +1,502 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h10-1.audited-amount",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "损益类各处置分项本期/上期审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-1.income-statement-net",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 20,
+      "name": "损益类净发生额",
+      "formula": "贷方发生额 − 借方发生额（6115 贷方科目）",
+      "category": "计算",
+      "source": "资产处置收益发生额净额（calcIncomeStatementNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeStatementNet",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-1.change-amount",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 30,
+      "name": "变动额",
+      "formula": "本期审定数 − 上期审定数",
+      "category": "计算",
+      "source": "本期审定较上期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-1.change-rate",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "(本期审定数 − 上期审定数) ÷ |上期审定数|，上期为0时不计算；|变动率|>20%高亮并要求填写原因分析",
+      "category": "计算",
+      "source": "变动率及阈值判断（=0.2）（calcChangeRate、isChangeRateExceeding、H10_CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-1.subtotal",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 50,
+      "name": "审定合计",
+      "formula": "各处置分项本期审定数之和（合计行）",
+      "category": "计算",
+      "source": "审定表合计聚合（calcSubtotal/totalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-1.fill-from-detail",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 60,
+      "name": "从H10-2明细带入未审数",
+      "formula": "按来源底稿(H1固定资产/H2在建工程/H5油气/H6清理/H7生物资产/H8使用权/I1无形资产/债务重组DR/非货币交换NM)汇总H10-2处置损益 → 对应审定分项未审数（保留AJE/RJE）；试运行行取附注试运行明细净额",
+      "category": "取数",
+      "source": "审定表未审数从明细带入（fillFromDetail / applyH10DetailToAdjStore / aggregateH10DetailByAdjRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fillFromDetail",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.load-trial-balance-from-api",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 70,
+      "name": "试算平衡表取数",
+      "formula": "按科目6115查询试算平衡表：贷方发生额 − 借方发生额",
+      "category": "取数",
+      "source": "6115 资产处置收益试算平衡表数（loadTrialBalanceFromApi）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadTrialBalanceFromApi",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.variance",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 80,
+      "name": "与试算平衡表核对",
+      "formula": "审定合计 − 试算平衡表数(6115)，差异>0.01高亮",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表核对（variance/hasVarianceHighlight）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "variance",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.detail-cross-validation",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 90,
+      "name": "与H10-2明细勾稽",
+      "formula": "H10-1审定合计 − H10-2明细处置损益合计，差异>0.01告警",
+      "category": "logic_check",
+      "source": "审定表↔明细表勾稽（detailCrossValidation / adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.h10-vs-h6",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 100,
+      "name": "与H6固定资产清理勾稽",
+      "formula": "H10-1固定资产处置审定数 − H6固定资产清理净损益，差异>0.01告警",
+      "category": "logic_check",
+      "source": "与H6处置联动核对（h10VsH6 / pullH6ClearingNetForH10）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h10VsH6",
+      "owner": "useH10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10CrossSheet.ts"
+    },
+    {
+      "id": "h10-1.source-wp-mismatches",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 110,
+      "name": "与来源底稿处置勾稽",
+      "formula": "按来源底稿(H1/H2/H5/H6/H7/H8/I1/DR/NM)分类：H10-2明细汇总 − H10-1对应审定分项，差异>0.01告警",
+      "category": "logic_check",
+      "source": "与H1/H6/H8等来源底稿处置勾稽（sourceWpMismatches / H10_SOURCE_WP_TO_ROW_KEY）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sourceWpMismatches",
+      "owner": "useH10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10CrossSheet.ts"
+    },
+    {
+      "id": "h10-1.publish-to-tb",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 120,
+      "name": "审定合计回写试算平衡表",
+      "formula": "审定合计回写6115审定数并发布 substantive:adjudicated 跨底稿事件",
+      "category": "取数",
+      "source": "审定合计经中文二次确认走显式发布门回写试算表资产处置损益科目发生额，并发布审定事件供附注刷新（publishToTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishToTb",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.tb-check",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 130,
+      "name": "试算表6115审定发生额(TB核对)",
+      "formula": "TB('6115','审定数')",
+      "category": "取数",
+      "source": "审定合计与试算平衡表审定发生额的差异，绝对值超过 0.01 高亮（variance、hasVarianceHighlight）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "variance",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-2.net-book-value",
+      "sheets": [
+        "H10-2"
+      ],
+      "order": 10,
+      "name": "净账面价值",
+      "formula": "原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "处置资产净账面价值（calcNetBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetBookValue",
+      "owner": "useH10DisposalCalcEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10DisposalCalcEngine.ts"
+    },
+    {
+      "id": "h10-2.disposal-gain-loss",
+      "sheets": [
+        "H10-2"
+      ],
+      "order": 20,
+      "name": "处置净损益",
+      "formula": "处置收入 − 净账面价值 − 处置费用 − 相关税费",
+      "category": "计算",
+      "source": "单项资产处置损益（calcDisposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalGainLoss",
+      "owner": "useH10DisposalCalcEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10DisposalCalcEngine.ts"
+    },
+    {
+      "id": "h10-2.gain-loss-rate",
+      "sheets": [
+        "H10-2"
+      ],
+      "order": 30,
+      "name": "处置损益率",
+      "formula": "处置损益 ÷ 原值 × 100，原值为0或非有限数时不计算",
+      "category": "计算",
+      "source": "处置损益率（calcGainLossRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGainLossRate",
+      "owner": "useH10DisposalCalcEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10DisposalCalcEngine.ts"
+    },
+    {
+      "id": "h10-2.stats-summary",
+      "sheets": [
+        "H10-2"
+      ],
+      "order": 40,
+      "name": "明细合计",
+      "formula": "各处置明细行处置收入合计、处置损益合计（含盈利/亏损笔数统计）",
+      "category": "计算",
+      "source": "明细统计汇总（statsSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "statsSummary",
+      "owner": "useH10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Detail.ts"
+    },
+    {
+      "id": "h10-3.is-debit-credit-balanced",
+      "sheets": [
+        "H10-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ借方调整金额 = Σ贷方调整金额（差异<0.01）",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useH10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "h10-3.apply-adjustment-writeback",
+      "sheets": [
+        "H10-3"
+      ],
+      "order": 20,
+      "name": "调整分录回写审定表",
+      "formula": "调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)",
+      "category": "计算",
+      "source": "H10-3调整分录联动H10-1审定（applyAdjustmentWriteback，H10_ADJ_WRITEBACK_ROW_KEY）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjustmentWriteback",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-4.sample-ratio",
+      "sheets": [
+        "H10-4"
+      ],
+      "order": 10,
+      "name": "抽查比例",
+      "formula": "已挂凭证索引检查行数(或抽凭样本数) ÷ H10-2明细总体行数，低于20%告警",
+      "category": "计算",
+      "source": "检查表抽查比例及门槛（=0.2）（sampleRatio、sampleRatioLow、H10_CHECK_MIN_SAMPLE_RATIO）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleRatio",
+      "owner": "useH10Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Check.ts"
+    },
+    {
+      "id": "h10-4.compliance-rate",
+      "sheets": [
+        "H10-4"
+      ],
+      "order": 20,
+      "name": "合规率",
+      "formula": "合规检查行数 ÷ 检查行总数",
+      "category": "计算",
+      "source": "检查表合规率（complianceRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "complianceRate",
+      "owner": "useH10Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Check.ts"
+    },
+    {
+      "id": "h10-4.is-non-compliant",
+      "sheets": [
+        "H10-4"
+      ],
+      "order": 30,
+      "name": "不合规判断",
+      "formula": "任一核对项(审批流程/评估依据/定价合理性/税务处理/会计期间/收入确认/费用归集/关联方)为不合规 → 该行不合规",
+      "category": "logic_check",
+      "source": "处置合规性检查判断（isNonCompliant/nonCompliantSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isNonCompliant",
+      "owner": "useH10Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Check.ts"
+    },
+    {
+      "id": "note.pull-from-adjudication",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "披露主表从H10-1带入",
+      "formula": "披露主表各处置分项本期/上期金额取H10-1审定分项审定数（试运行销售损益行优先取试运行明细净额）",
+      "category": "取数",
+      "source": "上市披露从审定表带入（pullFromAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromAdjudication",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.trial-net",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "试运行销售净额",
+      "formula": "试运行销售收入 − 试运行销售成本，回写披露主表「试运行销售损益」行（本期/上期）",
+      "category": "计算",
+      "source": "试运行收支净额并回写主表（企业会计准则解释第15号）（trialNet、applyTrialNetToMain）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "trialNet",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.change-amount",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "变动额/变动率",
+      "formula": "本期金额 − 上期金额；(本期 − 上期) ÷ |上期金额|",
+      "category": "计算",
+      "source": "披露表变动分析（calcChangeAmount/calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "note.subtotal",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 40,
+      "name": "披露合计",
+      "formula": "各披露分项本期/上期金额之和（合计始终按全量行）",
+      "category": "计算",
+      "source": "披露表合计行（calcSubtotal/displayRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    },
+    {
+      "id": "note.reconcile-diff",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 50,
+      "name": "披露与审定勾稽",
+      "formula": "披露主表本期合计 − H10-1审定数，四舍五入至0.01",
+      "category": "logic_check",
+      "source": "附注披露与审定表核对（reconcileDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileDiff",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.pull-from-adjudication-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "披露主表从H10-1带入",
+      "formula": "披露主表各处置分项本期/上期金额取H10-1审定分项审定数；非经常性损益列默认取本期审定数",
+      "category": "取数",
+      "source": "国企披露从审定表带入（pullFromAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromAdjudication",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.soe-non-recurring-diff",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "非经常性损益勾稽",
+      "formula": "本期合计 − 非经常性损益合计，四舍五入至0.01",
+      "category": "logic_check",
+      "source": "国企非经常性损益差额（soeNonRecurringDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "soeNonRecurringDiff",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.reconcile-diff-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 50,
+      "name": "披露与审定勾稽",
+      "formula": "披露主表本期合计 − H10-1审定数",
+      "category": "logic_check",
+      "source": "附注披露与审定表核对（reconcileDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileDiff",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Disclosure.ts"
+    },
+    {
+      "id": "note.subtotal-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 60,
+      "name": "披露合计",
+      "formula": "各披露分项本期/上期/非经常性损益金额之和",
+      "category": "计算",
+      "source": "披露表合计行（calcSubtotal/displayRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH10Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
+    }
+  ]
+}

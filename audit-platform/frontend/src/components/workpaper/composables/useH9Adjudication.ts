@@ -288,6 +288,14 @@ export function useH9Adjudication(params: {
    * - 租赁负债(2205)：按贷−借（负债贷方科目）写入 liability 行
    * - 未确认融资费用(1802)：按借−贷（备抵借方科目）写入 unearned 行
    * - 若无科目命中，则将传入的 ajeNet/rjeNet 落到 liability（兼容旧调用）
+   *
+   * @formula 读 H9-4 调整分录：租赁负债(2205)按贷方−借方、未确认融资费用(1802)按借方−贷方，按 AJE/RJE 分类回写审定表
+   * @name 从调整分录回写AJE/RJE
+   * @category 取数
+   * @sheet H9-1
+   * @id h9-1.sync-aje-rje-from-adjustment
+   * @order 100
+   * @source H9-4-rows（syncAjeRjeFromAdjustment）
    */
   function syncAjeRjeFromAdjustment(ajeNet = 0, rjeNet = 0): {
     applied: boolean
@@ -367,6 +375,14 @@ export function useH9Adjudication(params: {
    * 从 H9-2 / H9-3 明细汇总带入审定表（对齐 H8-1←H8-2 带入）。
    * mode=book：写入未审/发生额/重分类，保留已有 AJE/RJE。
    * mode=full：未审=明细审定/最终审定，并清零 AJE/RJE。
+   *
+   * @formula 从 H9-2 租赁负债明细、H9-3 未确认融资费用明细汇总带入期初/发生额/未审/重分类
+   * @name 从明细带入
+   * @category 取数
+   * @sheet H9-1
+   * @id h9-1.fill-from-detail
+   * @order 90
+   * @source H9-1←H9-2/H9-3（fillFromDetail）
    */
   function fillFromDetail(mode: H91FillMode = 'book'): {
     liabilityFilled: boolean
@@ -483,6 +499,15 @@ export function useH9Adjudication(params: {
     }
   }
 
+  /**
+   * @formula 审定合计回写试算平衡表：租赁负债(2205) + 未确认融资费用(1802)
+   * @name TB回写
+   * @category logic_check
+   * @sheet H9-1
+   * @id h9-1.publish-adjudicated
+   * @order 110
+   * @source 发布 substantive:adjudicated（publishAdjudicated、onWritebackTB）
+   */
   async function publishAdjudicated(): Promise<void> {
     if (onWritebackTB) {
       await onWritebackTB(liabilitySubtotal.value.audited, unearnedSubtotal.value.audited)

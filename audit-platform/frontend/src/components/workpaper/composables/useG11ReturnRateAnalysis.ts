@@ -91,6 +91,15 @@ function enrichRow(raw: Partial<G11ReturnRateRow> & { itemName: string }): G11Re
     raw.marketYield === null || raw.marketYield === undefined
       ? null
       : parseNum(raw.marketYield)
+  /**
+   * @formula 本期收益率 − 市场平均收益率
+   * @name 与市场收益率差异
+   * @category logic_check
+   * @sheet G11-4
+   * @id g11-4.vs-market-diff
+   * @order 40
+   * @source 重大投资外部对标（vsMarketDiff）
+   */
   const vsMarketDiff =
     currentReturnRate !== null && marketYield !== null ? currentReturnRate - marketYield : null
   const abnormalHighlight = isReturnRateChangeExceeding(
@@ -271,7 +280,17 @@ export function useG11ReturnRateAnalysis(opts: {
     if (tpl) updateConclusion(tpl.text)
   }
 
-  /** 从 G11-1 审定表带入本期/上期审定数 → 发生额① / 审定数④ */
+  /**
+   * 从 G11-1 审定表带入本期/上期审定数 → 发生额① / 审定数④
+   *
+   * @formula 读 G11-1 本期/上期审定数 → 发生额① / 审定数④
+   * @name 从 G11-1 带入
+   * @category 取数
+   * @sheet G11-4
+   * @id g11-4.pull-from-adjudication
+   * @order 50
+   * @source （pullFromAdjudication）
+   */
   function pullFromAdjudication(): number {
     if (opts.isReadonly.value) return 0
     const store = parseG11AdjStore(opts.allResponses.value.get(ITEM_ID_ADJ_ROWS)?.remark)
@@ -304,7 +323,17 @@ export function useG11ReturnRateAnalysis(opts: {
     return filled
   }
 
-  /** 从试算表带入持有期间项目的期初/期末余额（平均投资基数） */
+  /**
+   * 从试算表带入持有期间项目的期初/期末余额（平均投资基数）
+   *
+   * @formula 取 15 类投资科目期初/期末余额作平均投资基数
+   * @name 从试算表带入余额
+   * @category 取数
+   * @sheet G11-4
+   * @id g11-4.pull-balances-from-tb
+   * @order 60
+   * @source （pullBalancesFromTb、buildBalancePatchFromTb）
+   */
   async function pullBalancesFromTb(): Promise<number> {
     if (opts.isReadonly.value) return 0
     const projectId = opts.projectId?.value
@@ -394,7 +423,17 @@ export function useG11ReturnRateAnalysis(opts: {
   const abnormalCount = computed(() => rows.value.filter((r) => r.abnormalHighlight).length)
   const missingNoteCount = computed(() => rows.value.filter((r) => r.noteRequired).length)
 
-  /** G11-4 本期发生额合计 vs G11-1 审定合计勾稽 */
+  /**
+   * G11-4 本期发生额合计 vs G11-1 审定合计勾稽
+   *
+   * @formula G11-4 本期发生额合计 − G11-1 审定合计
+   * @name 发生额合计 ↔ G11-1 审定合计
+   * @category logic_check
+   * @sheet G11-4
+   * @id g11-4.adj-cross-check
+   * @order 70
+   * @source 容差 0.01（adjCrossCheck）
+   */
   const adjCrossCheck = computed(() => {
     const store = parseG11AdjStore(opts.allResponses.value.get(ITEM_ID_ADJ_ROWS)?.remark)
     let adjTotal = 0

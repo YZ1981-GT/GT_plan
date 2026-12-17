@@ -282,6 +282,15 @@ export function sumMonthlyActual(row: RentalContractRow): number {
   return (row.monthlyActual || []).reduce((s, v) => s + (Number(v) || 0), 0)
 }
 
+/**
+ * @formula 租赁月数 × 月租金
+ * @name 应计租金
+ * @category 计算
+ * @sheet H3-14
+ * @id h3-14.use-h3-rental-income
+ * @order 10
+ * @source 应计租金（useH3RentalIncome）
+ */
 export function useH3RentalIncome(params: {
   allResponses: Ref<Map<string, ChecklistItem>>
   wpId: Ref<string>
@@ -373,6 +382,15 @@ export function useH3RentalIncome(params: {
 
   const displayRows = computed(() => buildRentalDisplayRows(contractRows.value))
 
+  /**
+   * @formula H3-14 已计租金 − D4-3 其他业务收入(投房租金)
+   * @name 租金已计 ↔ D4-3 勾稽
+   * @category logic_check
+   * @sheet H3-14
+   * @id h3-14.d43-reconcile
+   * @order 20
+   * @source 跨底稿收入勾稽（d43Reconcile）
+   */
   const d43Reconcile = computed<RentalD43Reconcile>(() => {
     const h3BookedTotal = contractSummary.value.bookedTotal
     const agg = d43Aggregate.value
@@ -400,6 +418,15 @@ export function useH3RentalIncome(params: {
     }
   })
 
+  /**
+   * @formula H3-14 租金合计 − 试算平衡表 6051 其他业务收入
+   * @name 租金 ↔ TB 6051 勾稽
+   * @category logic_check
+   * @sheet H3-14
+   * @id h3-14.pl-reconcile
+   * @order 30
+   * @source 损益勾稽（plReconcile）
+   */
   const plReconcile = computed<RentalPlReconcile>(() => {
     const h3BookedTotal = contractSummary.value.bookedTotal
     const tb = tb6051Amount.value

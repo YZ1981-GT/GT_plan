@@ -98,6 +98,15 @@ export function useJ1IndustryCompare(options: UseJ1IndustryOptions) {
     const curAvg = r.curHeadcount === 0 ? 0 : r.curTotal / r.curHeadcount
     const priorAvg = r.priorHeadcount === 0 ? 0 : r.priorTotal / r.priorHeadcount
     const revenueRatio = revenue.value === 0 ? 0 : (r.curTotal / revenue.value) * 100
+    /**
+     * @formula (本期人均 − 上期人均) ÷ 上期人均
+     * @name 人均工资变动率
+     * @category 计算
+     * @sheet J1-5
+     * @id j1-5.avg-change-rate
+     * @order 30
+     * @source 人均变动率（avgChangeRate）
+     */
     const avgChangeRate = calcChangeRate(curAvg, priorAvg)
     const industryDiff = r.industryAvg === 0 ? 0 : ((curAvg - r.industryAvg) / r.industryAvg) * 100
     return { ...r, curAvg, priorAvg, revenueRatio, avgChangeRate, industryDiff }
@@ -173,6 +182,15 @@ export function useJ1IndustryCompare(options: UseJ1IndustryOptions) {
     return rows[0].count - rows.slice(1).reduce((s, r) => s + r.count, 0)
   })
   const socialRightTotal = computed(() => socialRight.value.reduce((s, r) => s + r.count, 0))
+  /**
+   * @formula (公司发放工资人数 − 免缴人数) − 各类社保上交人数合计
+   * @name 社保人数核对
+   * @category logic_check
+   * @sheet J1-5
+   * @id j1-5.social-headcount-check
+   * @order 80
+   * @source 工资人数 vs 社保人数差异（ − = ）（socialLeftTotal、socialRightTotal、socialDiff）
+   */
   const socialDiff = computed(() => socialLeftTotal.value - socialRightTotal.value)
 
   // ─── 区块3&4：同行业对比 ──────────────────────────────────────────
@@ -211,6 +229,15 @@ export function useJ1IndustryCompare(options: UseJ1IndustryOptions) {
   }
   loadPeers()
 
+  /**
+   * @formula 行业人工成本 ÷ 行业人数
+   * @name 同行业人均(生产人员)
+   * @category 计算
+   * @sheet J1-5
+   * @id j1-5.industry-prod-avg-wage
+   * @order 50
+   * @source 对比表人均工资（.）（recalcProdRow、avgWage）
+   */
   function recalcProdRow(r: any): IndustryPeerRow {
     const headcount = parseNum(r.headcount)
     const laborCost = parseNum(r.laborCost)

@@ -29,18 +29,45 @@ export function round2(n: number): number {
 
 // ═══ P1: 损失率法减值准备 ③ = ① 账面余额 × ② 信用损失率 ═══
 
+/**
+ * @formula 账面余额① × 信用损失率②
+ * @name 减值准备③(Stage1/2)
+ * @category 计算
+ * @sheet G4-10
+ * @id g4-10.impairment-provision
+ * @order 10
+ * @source 损失率法（calcImpairmentProvision）
+ */
 export function calcImpairmentProvision(bookBalance: number, creditLossRate: number): number {
   return round2(parseNum(bookBalance) * parseNum(creditLossRate))
 }
 
 // ═══ Stage3 现值法：减值 = max(0, 账面余额 − 预计未来现金流量现值) ═══
 
+/**
+ * @formula MAX(0, 账面余额① − 预计未来现金流量现值PV)
+ * @name 减值准备③(Stage3)
+ * @category 计算
+ * @sheet G4-10
+ * @id g4-10.impairment-from-pv
+ * @order 20
+ * @source 现值法（calcImpairmentFromPv）
+ */
 export function calcImpairmentFromPv(bookBalance: number, pvFutureCashFlow: number): number {
   return round2(Math.max(0, parseNum(bookBalance) - parseNum(pvFutureCashFlow)))
 }
 
 // ═══ P2: 账面价值 ④ = ① - ③ ═══
 
+/**
+ * @formula 账面余额① − 减值准备③
+ * @name 账面价值④
+ * @category 计算
+ * @sheet G4-10
+ * @id g4-10.book-value
+ * @order 30
+ * @source （calcBookValue）
+ */
 export function calcBookValue(bookBalance: number, impairmentProvision: number): number {
   return round2(parseNum(bookBalance) - parseNum(impairmentProvision))
 }
@@ -57,6 +84,16 @@ export function calcTargetAuditedImpairmentByRate(
 
 // ═══ ⑥ 恒等倒挤：目标审定减值 − 未审减值 ═══
 
+/**
+ * @formula 目标审定减值⑧' − 减值准备③
+ * @name 减值调整⑥
+ * @category 计算
+ * @sheet G4-10
+ * @id g4-10.impairment-adjustment-identity
+ * @order 40
+ * @source 调整恒等式（目标⑧'=(①+⑤)×②A 或 现值法）（calcImpairmentAdjustmentIdentity）
+ * @owner useG4EclImpairmentCalc
+ */
 export function calcImpairmentAdjustmentIdentity(
   targetAuditedImpairment: number,
   unauditedImpairment: number,
@@ -108,6 +145,16 @@ export function resolveEffectiveRate(
 
 // ═══ P4: 审定账面余额 ⑦ = ① + ⑤ ═══
 
+/**
+ * @formula ⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧
+ * @name 调整后⑦⑧⑨
+ * @category 计算
+ * @sheet G4-10
+ * @id g4-10.adjusted-balance
+ * @order 50
+ * @source 调整后账面余额/减值/账面价值（calcAdjustedBalance/Impairment/BookValue）
+ * @owner useG4EclImpairmentCalc
+ */
 export function calcAdjustedBalance(origBalance: number, balanceAdj: number): number {
   return round2(parseNum(origBalance) + parseNum(balanceAdj))
 }

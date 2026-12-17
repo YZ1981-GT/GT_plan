@@ -265,6 +265,16 @@ export function allocateG1WritebackAcrossRows(
   return next
 }
 
+/**
+ * @formula Σ 各品种叶子（成本/FV/账面各分类小计与总小计）
+ * @name 小计 / 分类合计
+ * @category 计算
+ * @sheet G1-1
+ * @id g1-1.leaf-keys-for-class
+ * @order 30
+ * @source 汇总（leafKeysForClass、leafKeysForSection、calcSubtotal）
+ * @owner useG1Adjudication
+ */
 export function leafKeysForClass(section: G1AdjSection, classKey: G1AdjClass): string[] {
   return G1_ADJ_ASSETS.map((a) => `${section}-${classKey}-${a.key}`)
 }

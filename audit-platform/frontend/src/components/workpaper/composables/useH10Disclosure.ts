@@ -93,6 +93,15 @@ function enrichRow(
   }
 }
 
+/**
+ * @formula 试运行销售收入 − 试运行销售成本，回写披露主表「试运行销售损益」行（本期/上期）
+ * @name 试运行销售净额
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.trial-net
+ * @order 20
+ * @source 试运行收支净额并回写主表（企业会计准则解释第15号）（trialNet、applyTrialNetToMain）
+ */
 function trialNet(r: H10TrialDetailRow): { current: number; prior: number } {
   return {
     current: parseNum(r.currentIncome) - parseNum(r.currentCost),
@@ -256,6 +265,15 @@ export function useH10Disclosure(options: {
     return calcSubtotal(trialRows.value.map((r) => trialNet(r).current))
   })
 
+  /**
+   * @formula 本期合计 − 非经常性损益合计，四舍五入至0.01
+   * @name 非经常性损益勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.soe-non-recurring-diff
+   * @order 40
+   * @source 国企非经常性损益差额（soeNonRecurringDiff）
+   */
   const soeNonRecurringDiff = computed(() => {
     if (variant !== 'soe') return null
     const current = calcSubtotal(rows.value.map((r) => r.currentAmount))
@@ -278,6 +296,23 @@ export function useH10Disclosure(options: {
 
   const disclosureTotal = computed(() => displayRows.value.find((r) => r.rowKey === 'total')!)
 
+  /**
+   * @formula 披露主表本期合计 − H10-1审定数，四舍五入至0.01
+   * @name 披露与审定勾稽
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.reconcile-diff
+   * @order 50
+   * @source 附注披露与审定表核对（reconcileDiff）
+   *
+   * @formula 披露主表本期合计 − H10-1审定数
+   * @name 披露与审定勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.reconcile-diff-2
+   * @order 50
+   * @source 附注披露与审定表核对（reconcileDiff）
+   */
   const reconcileDiff = computed(() => {
     if (adjudicatedAmount.value == null) return null
     return Math.round((disclosureTotal.value.currentAmount - adjudicatedAmount.value) * 100) / 100
@@ -383,7 +418,25 @@ export function useH10Disclosure(options: {
     if (adj != null) adjudicatedAmount.value = parseNum(adj)
   }
 
-  /** 从 H10-1 审定分项带入披露主表（试运行行保留明细净额优先） */
+  /**
+   * 从 H10-1 审定分项带入披露主表（试运行行保留明细净额优先）
+   *
+   * @formula 披露主表各处置分项本期/上期金额取H10-1审定分项审定数（试运行销售损益行优先取试运行明细净额）
+   * @name 披露主表从H10-1带入
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.pull-from-adjudication
+   * @order 10
+   * @source 上市披露从审定表带入（pullFromAdjudication）
+   *
+   * @formula 披露主表各处置分项本期/上期金额取H10-1审定分项审定数；非经常性损益列默认取本期审定数
+   * @name 披露主表从H10-1带入
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.pull-from-adjudication-2
+   * @order 10
+   * @source 国企披露从审定表带入（pullFromAdjudication）
+   */
   function pullFromAdjudication(): void {
     if (options.isReadonly.value) return
     pullLatestAdjudicated()

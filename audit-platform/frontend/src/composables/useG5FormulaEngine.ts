@@ -51,17 +51,63 @@ export function calcChangeRate(prior: any, current: any): number | null {
 
 // ═══ 融资租赁（内含利率法）═══
 
-/** P18: 净投资额 = 应收融资租赁款 - 未实现融资收益 */
+/**
+ * P18: 净投资额 = 应收融资租赁款 - 未实现融资收益
+ *
+ * @formula 应收融资租赁款 − 未实现融资收益
+ * @name 净投资额
+ * @category 计算
+ * @sheet G5-5
+ * @id g5-5.net-investment
+ * @order 10
+ * @source （calcNetInvestment）
+ *
+ * @formula 期初应收 − 期初未实现
+ * @name 期初摊余成本(未收本金)
+ * @category 计算
+ * @sheet G5-6
+ * @id g5-6.net-investment
+ * @order 20
+ * @source （calcNetInvestment）
+ */
 export function calcNetInvestment(receivable: any, unrealizedIncome: any): number {
   return parseNum(receivable) - parseNum(unrealizedIncome)
 }
 
-/** P3: 融资收益 = 净投资额 × 内含利率（内含利率法核心） */
+/**
+ * P3: 融资收益 = 净投资额 × 内含利率（内含利率法核心）
+ *
+ * @formula 期初净投资额 × 内含利率
+ * @name 本期融资收益
+ * @category 计算
+ * @sheet G5-5
+ * @id g5-5.lease-financing-income
+ * @order 20
+ * @source （calcLeaseFinancingIncome）
+ */
 export function calcLeaseFinancingIncome(netInvestment: any, implicitRate: any): number {
   return parseNum(netInvestment) * parseNum(implicitRate)
 }
 
-/** 期末应收融资租赁款 = 期初应收 - 本期收款 */
+/**
+ * 期末应收融资租赁款 = 期初应收 - 本期收款
+ *
+ * @formula 期初应收 − 本期收款；期初未实现 − 本期收益
+ * @name 期末应收 / 期末未实现
+ * @category 计算
+ * @sheet G5-5
+ * @id g5-5.ending-receivable
+ * @order 30
+ * @source 第N期期初=第N-1期期末（calcEndingReceivable、calcEndingUnrealizedIncome）
+ *
+ * @formula 期初应收 − 本期收款；期初摊余 + 本期收益 − 本期收款
+ * @name 期末应收 / 期末摊余
+ * @category 计算
+ * @sheet G5-6
+ * @id g5-6.ending-receivable
+ * @order 50
+ * @source （calcEndingReceivable、calcSalesAmortizedCost）
+ */
 export function calcEndingReceivable(openingReceivable: any, periodCollection: any): number {
   return parseNum(openingReceivable) - parseNum(periodCollection)
 }
@@ -73,7 +119,17 @@ export function calcEndingUnrealizedIncome(openingUnrealized: any, periodIncome:
 
 // ═══ 分期销售（实际利率法）═══
 
-/** P4: 融资收益 = 摊余成本 × 实际利率（实际利率法核心） */
+/**
+ * P4: 融资收益 = 摊余成本 × 实际利率（实际利率法核心）
+ *
+ * @formula 期初摊余成本 × 实际利率
+ * @name 本期融资收益
+ * @category 计算
+ * @sheet G5-6
+ * @id g5-6.installment-financing-income
+ * @order 30
+ * @source （calcInstallmentFinancingIncome）
+ */
 export function calcInstallmentFinancingIncome(amortizedCost: any, effectiveRate: any): number {
   return parseNum(amortizedCost) * parseNum(effectiveRate)
 }

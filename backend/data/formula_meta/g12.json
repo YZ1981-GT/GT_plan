@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g12-1.adjusted-amount",
+      "sheets": [
+        "G12-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "损益类各行审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-1.change-amount",
+      "sheets": [
+        "G12-1"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "本期审定 − 上期审定；÷ |上期审定|",
+      "category": "计算",
+      "source": "期初为 0 时变动不计算；变动率超 20% 高亮（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-1.g12-account-code",
+      "sheets": [
+        "G12-1"
+      ],
+      "order": 30,
+      "name": "试算平衡表数核对",
+      "formula": "本期审定合计 − 试算平衡表数(6103 发生额)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 套期收益核对（=6103）（G12_ACCOUNT_CODE）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G12_ACCOUNT_CODE",
+      "owner": "useG12Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g12Constants.ts"
+    },
+    {
+      "id": "g12-2.fv-change",
+      "sheets": [
+        "G12-2"
+      ],
+      "order": 10,
+      "name": "公允价值变动",
+      "formula": "期末公允价值 − 期初公允价值",
+      "category": "计算",
+      "source": "（calcFVChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFVChange",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-2.hedge-ineffectiveness",
+      "sheets": [
+        "G12-2"
+      ],
+      "order": 20,
+      "name": "套期无效部分",
+      "formula": "|套期工具变动 − 被套期项目变动|",
+      "category": "计算",
+      "source": "套期有效性评估（calcHedgeIneffectiveness）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcHedgeIneffectiveness",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-3.is-debit-credit-balanced",
+      "sheets": [
+        "G12-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-5.suggest-net-position",
+      "sheets": [
+        "G12-5"
+      ],
+      "order": 10,
+      "name": "净头寸",
+      "formula": "头寸1金额 − 头寸2金额（同币种）",
+      "category": "计算",
+      "source": "净敞口建议（可手工覆盖）（suggestNetPosition）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "suggestNetPosition",
+      "owner": "g12NetExposureCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g12NetExposureCalc.ts"
+    },
+    {
+      "id": "g12-5.import-from-hedge-detail",
+      "sheets": [
+        "G12-5"
+      ],
+      "order": 20,
+      "name": "从 G12-2 带入",
+      "formula": "按套期关系带入项目/净头寸/套期工具",
+      "category": "取数",
+      "source": "（importFromHedgeDetail、syncNetPositionFromG12_2）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromHedgeDetail",
+      "owner": "useG12NetExposure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12NetExposure.ts"
+    },
+    {
+      "id": "g12-x.is-voucher-abnormal",
+      "sheets": [
+        "G12-凭证"
+      ],
+      "order": 10,
+      "name": "凭证异常判定",
+      "formula": "任一核对项 = 否 → 异常",
+      "category": "logic_check",
+      "source": "（isVoucherAbnormal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isVoucherAbnormal",
+      "owner": "useG12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G12-1 审定表（套期损益审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG12Disclosure",
+      "owner": "useG12Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12Disclosure.ts"
+    }
+  ]
+}

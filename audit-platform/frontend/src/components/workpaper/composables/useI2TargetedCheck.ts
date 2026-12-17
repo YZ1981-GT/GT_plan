@@ -187,6 +187,15 @@ export function useI2TargetedCheck(
     ]
   }, () => load(), { immediate: true, deep: false })
 
+  /**
+   * @formula 检查合计(样本) ÷ 本期资本化增加(总体) × 100
+   * @name 检查比例
+   * @category 计算
+   * @sheet I2-12
+   * @id i2-12.linked-cap-total
+   * @order 10
+   * @source 针对性检查覆盖率（linkedCapTotal）
+   */
   const linkedCapTotal: ComputedRef<{ amount: number; source: string }> = computed(() => {
     const amt = extractI2CapIncreaseTotal(getMap().get(I22_ROWS))
     return amt > 0 ? { amount: amt, source: 'I2-2本期资本化增加' } : { amount: 0, source: '' }
@@ -235,6 +244,15 @@ export function useI2TargetedCheck(
     sampleMeta.value.populationManual = manual
   }
 
+  /**
+   * @formula 取 I2-2 本期资本化增加合计作检查总体
+   * @name 从 I2-2 带入总体
+   * @category 取数
+   * @sheet I2-12
+   * @id i2-12.sync-population-from-i22
+   * @order 20
+   * @source 总体金额带入（syncPopulationFromI22）
+   */
   function syncPopulationFromI22(): { ok: boolean; message: string } {
     const amt = linkedCapTotal.value.amount
     if (!(amt > 0)) return { ok: false, message: 'I2-2 无本期资本化增加可带入' }

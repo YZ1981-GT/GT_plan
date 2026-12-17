@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g8-1.adjusted-amount",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "各行审定（G8 无 AJE/RJE 分列）（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-1.subtotal",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各公允价值行",
+      "category": "计算",
+      "source": "分组小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useG8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-1.change-amount",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 30,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；÷ |期初审定|",
+      "category": "计算",
+      "source": "期初为 0 时变动不计算；变动率超阈值须填原因（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-1.sync-unadjusted-from-detail",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 40,
+      "name": "从 G8-2 明细带入",
+      "formula": "取 G8-2 账面余额合计 → fv_1 期初/期末未审",
+      "category": "取数",
+      "source": "保留 G8-3 回写的账项调整（syncUnadjustedFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncUnadjustedFromDetail",
+      "owner": "useG8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Adjudication.ts"
+    },
+    {
+      "id": "g8-1.apply-g8-adjustment-writeback",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 50,
+      "name": "G8-3 调整分录回写",
+      "formula": "监听 g8:adjustment-writeback 写入期末账项调整",
+      "category": "取数",
+      "source": "默认行（applyG8AdjustmentWriteback、fv_1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyG8AdjustmentWriteback",
+      "owner": "g8AdjStorage",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g8AdjStorage.ts"
+    },
+    {
+      "id": "g8-1.load-trial-balance-from-api",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 60,
+      "name": "试算平衡表数核对",
+      "formula": "期末审定合计 − 试算平衡表数(1503)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表其他权益工具投资核对，容差 0.01",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadTrialBalanceFromApi",
+      "owner": "useG8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Adjudication.ts"
+    },
+    {
+      "id": "g8-1.detail-cross-variance",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 70,
+      "name": "审定 ↔ G8-2 明细勾稽",
+      "formula": "期末审定合计 − G8-2 明细期末合计",
+      "category": "logic_check",
+      "source": "容差 0.01（detailCrossVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossVariance",
+      "owner": "useG8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Adjudication.ts"
+    },
+    {
+      "id": "g8-1.fv-cross-variance",
+      "sheets": [
+        "G8-1"
+      ],
+      "order": 80,
+      "name": "审定 ↔ G8-4 公允测试勾稽",
+      "formula": "期末审定合计 − G8-4 审定公允价值合计",
+      "category": "logic_check",
+      "source": "容差 0.01（fvCrossVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fvCrossVariance",
+      "owner": "useG8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Adjudication.ts"
+    },
+    {
+      "id": "g8-2.ending-balance",
+      "sheets": [
+        "G8-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初审定 + 增加 − 减少 + 公允价值变动",
+      "category": "计算",
+      "source": "（calcEndingBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndingBalance",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-2.oci-cumulative-ending",
+      "sheets": [
+        "G8-2"
+      ],
+      "order": 20,
+      "name": "OCI 期末累计",
+      "formula": "期初累计 + 本期 OCI − 转入留存收益",
+      "category": "计算",
+      "source": "企业会计准则第 22 号：处置时其他综合收益可转留存收益（calcOciCumulativeEnding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcOciCumulativeEnding",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-3.is-debit-credit-balanced",
+      "sheets": [
+        "G8-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-4.fair-value-amount",
+      "sheets": [
+        "G8-4"
+      ],
+      "order": 10,
+      "name": "公允价值",
+      "formula": "数量 × 单价（保留 2 位）",
+      "category": "计算",
+      "source": "（calcFairValueAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueAmount",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-4.fair-value-diff",
+      "sheets": [
+        "G8-4"
+      ],
+      "order": 20,
+      "name": "公允价值差异",
+      "formula": "审定公允价值 − 未审公允价值",
+      "category": "logic_check",
+      "source": "（calcFairValueDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueDiff",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-4.fair-value-qty-impact",
+      "sheets": [
+        "G8-4"
+      ],
+      "order": 30,
+      "name": "数量变动影响",
+      "formula": "(审定数量 − 未审数量) × 未审单价",
+      "category": "计算",
+      "source": "差异归因·数量（calcFairValueQtyImpact）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueQtyImpact",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-4.fair-value-price-impact",
+      "sheets": [
+        "G8-4"
+      ],
+      "order": 40,
+      "name": "价格变动影响",
+      "formula": "审定数量 × (审定单价 − 未审单价)",
+      "category": "计算",
+      "source": "差异归因·价格（calcFairValuePriceImpact）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValuePriceImpact",
+      "owner": "useG8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts"
+    },
+    {
+      "id": "g8-note.listed-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G8-1 审定表（其他权益工具投资审定数）",
+      "category": "取数",
+      "source": "附注取审定数（发布 g-cycle:source-fv 供 G13 勾稽）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG8Disclosure",
+      "owner": "useG8Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Disclosure.ts"
+    },
+    {
+      "id": "g8-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G8-1 审定表（其他权益工具投资审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG8Disclosure",
+      "owner": "useG8Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG8Disclosure.ts"
+    }
+  ]
+}

@@ -50,7 +50,17 @@ function resolveUnit(p1: ParsedPositionAmount, p2: ParsedPositionAmount, currenc
   return ''
 }
 
-/** 头寸1 − 头寸2；负值表示净支付 */
+/**
+ * 头寸1 − 头寸2；负值表示净支付
+ *
+ * @formula 头寸1金额 − 头寸2金额（同币种）
+ * @name 净头寸
+ * @category 计算
+ * @sheet G12-5
+ * @id g12-5.suggest-net-position
+ * @order 10
+ * @source 净敞口建议（可手工覆盖）（suggestNetPosition）
+ */
 export function suggestNetPosition(
   position1Amount: string,
   position2Amount: string,

@@ -164,6 +164,15 @@ function _blankRow(name = ''): H6AdjudicationRow {
   }
 }
 
+/**
+ * @formula 变动额 = 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet H6-1
+ * @id h6-1.apply-formulas
+ * @order 20
+ * @source 本期审定与上期审定比较/审定表H6-1（auditedChange、_applyFormulas）
+ */
 function _applyFormulas(row: H6AdjudicationRow): void {
   row.beginAudited = calcAuditedAmount(row.beginUnadjusted, row.beginAdjustment, 0)
   row.endAudited = calcAuditedAmount(row.endUnadjusted, row.endAdjustment, 0)
@@ -414,6 +423,15 @@ export function summarizeH11NetValue(parts: {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 审定表未审数（1606）自试算平衡表 unadjusted_amount 取数
+ * @name 未审数取数
+ * @category 取数
+ * @sheet H6-1
+ * @id h6-1.tb-pull
+ * @order 90
+ * @source 审定表未审数自试算平衡表固定资产清理科目取数（useH6Adjudication、unadjusted）
+ */
 export function useH6Adjudication(params: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -524,6 +542,15 @@ export function useH6Adjudication(params: {
     return 0
   })
 
+  /**
+   * @formula H6 清理净损益 应等于 H10 资产处置损益（差额<0.01 视为一致）
+   * @name 清理净损益↔H10勾稽
+   * @category logic_check
+   * @sheet H6-1
+   * @id h6-1.h10-cross-check
+   * @order 120
+   * @source H6 vs H10 处置损益勾稽（键 H10-disposal-income）/审定表H6-1（h10CrossCheck、disposalGainLossVsH10）
+   */
   const h10CrossCheck: ComputedRef<H10CrossCheck> = computed(() => {
     const h6GL = disposalGainLoss.value
     const h10Val = h10Amount?.value ?? 0
@@ -543,10 +570,29 @@ export function useH6Adjudication(params: {
 
   const tbUnadjusted = computed(() => tbData?.value?.unadjusted1606 ?? 0)
   const tbAudited = computed(() => tbData?.value?.audited1606 ?? 0)
+  /**
+   * @formula TB('1606','期末余额')
+   * @name 试算表1606期末余额(TB核对)
+   * @category 取数
+   * @sheet H6-1
+   * @id h6-1.tb-check
+   * @order 150
+   * @source 审定表与试算平衡表期末余额核对的差额，过渡科目期末应为零（tbDiff、isTbMatch）
+   */
   const tbDiff = computed(() => endBalanceAudited.value - tbAudited.value)
   const isTbMatch = computed(() => Math.abs(tbDiff.value) < 0.01)
 
-  /** (3) 报表核对展示行 */
+  /**
+   * (3) 报表核对展示行
+   *
+   * @formula 差异 = (固定资产净值审定 + 固定资产清理审定合计) − 报表数
+   * @name 报表核对
+   * @category logic_check
+   * @sheet H6-1
+   * @id h6-1.fs-compare-rows
+   * @order 130
+   * @source 与经审计财务报表核对/审定表H6-1（fsCompareRows）
+   */
   const fsCompareRows = computed(() => {
     const fs = fsReconcile.value
     const clearingEnd = endBalanceAudited.value
@@ -666,6 +712,14 @@ export function useH6Adjudication(params: {
 
   /**
    * 从 H6-2 回填项目行（对齐 Excel：H6-1!A7:I11 ← 明细表）
+   *
+   * @formula 各清理项目金额（期初/期末未审、期初/期末账项调整）自 H6-2 明细表带入
+   * @name 从明细表带入
+   * @category 取数
+   * @sheet H6-1
+   * @id h6-1.sync-from-h62
+   * @order 60
+   * @source 从 H6-2 回填审定表行（跨 sheet 键 H6-2-rows）/审定表H6-1（syncFromH62、mapH62RowToAdjudication）
    */
   function syncFromH62(mode: 'overwrite' | 'fillEmpty' = 'overwrite'): {
     applied: boolean
@@ -747,6 +801,15 @@ export function useH6Adjudication(params: {
     _persist()
   }
 
+  /**
+   * @formula 期末账项调整自 H6-3 科目1606账项/报表净额按未审权重分摊回写
+   * @name 从调整分录回写
+   * @category 取数
+   * @sheet H6-1
+   * @id h6-1.sync-end-adj-from-h63
+   * @order 70
+   * @source 从 H6-3 回写期末账项调整（跨 sheet 键 H6-3-rows）/审定表H6-1（syncEndAdjFromH63、syncAjeRjeFromAdjustment）
+   */
   function syncEndAdjFromH63(): { applied: boolean; message: string } {
     const adj = _parseJson(allResponses.value, 'H6-3-rows')
     // 若无原始行，退回用 cross-sheet 已算好的净额键
@@ -786,6 +849,14 @@ export function useH6Adjudication(params: {
    * （单科目 1606 固定资产清理，balance 口径），成功后 emit substantive:adjudicated。
    * 此前 onWritebackTB 回调只 emit 不写 TB（假回写，弹「已回写TB」但 trial_balance 从未变），
    * 本次按 K5/K7 决策(a) 补真回写，消除"提示成功但 TB 未变"的假回写状态。取消/readonly 早退，不写不 emit。
+   *
+   * @formula 期末审定合计回写试算平衡表科目1606（借方/资产类过渡科目）
+   * @name 审定数回写试算表
+   * @category logic_check
+   * @sheet H6-1
+   * @id h6-1.publish-to-tb
+   * @order 140
+   * @source 期末审定合计经中文二次确认走显式发布门回写试算表过渡科目，并发布审定事件（publishToTb）
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value || params.isReadonly?.value) return
@@ -869,6 +940,14 @@ export function useH6Adjudication(params: {
 
   /**
    * 从 H1-1 审定行带入固定资产净值（overwrite / fillEmpty）
+   *
+   * @formula 报表核对·固定资产净值 = Σ(原值 − 累计折旧 − 减值准备)，自 H1-1 审定行带入
+   * @name 固定资产净值带入
+   * @category 取数
+   * @sheet H6-1
+   * @id h6-1.seed-fa-net-from-h11
+   * @order 80
+   * @source 从 H1-1 带入固定资产净值（跨底稿 H1）/审定表H6-1（seedFaNetFromH11、summarizeH11NetValue）
    */
   function seedFaNetFromH11(
     parts: { costRows?: any[]; depRows?: any[]; impairRows?: any[] },

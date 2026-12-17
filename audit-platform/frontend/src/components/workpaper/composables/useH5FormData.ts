@@ -323,6 +323,14 @@ export function useH5FormData(opts: {
    * 1632贷方备抵：期末=期初+贷方-借方
    *
    * 优先从 render-config seed 取值。
+   *
+   * @formula TB('1631','期末余额')
+   * @name 试算表1631期末余额(TB核对)
+   * @category 取数
+   * @sheet H5-1
+   * @id h5-1.tb-check
+   * @order 100
+   * @source 审定表与试算平衡表油气资产期末余额核对的取数与差额（loadTbData）
    */
   async function loadTbData(): Promise<void> {
     if (!projectId.value) return

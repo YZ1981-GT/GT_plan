@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g13-1.adjusted-amount",
+      "sheets": [
+        "G13-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "损益类各行审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-1.change-amount",
+      "sheets": [
+        "G13-1"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "本期审定 − 上期审定；÷ |上期审定|",
+      "category": "计算",
+      "source": "期初为 0 时变动不计算；变动率超 30% 须说明原因（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-1.g13-account-code",
+      "sheets": [
+        "G13-1"
+      ],
+      "order": 30,
+      "name": "试算平衡表数核对",
+      "formula": "本期审定合计 − 试算平衡表数(6101 发生额)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 公允价值变动损益核对（=6101）（G13_ACCOUNT_CODE）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G13_ACCOUNT_CODE",
+      "owner": "useG13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g13Constants.ts"
+    },
+    {
+      "id": "g13-2.fv-change",
+      "sheets": [
+        "G13-2"
+      ],
+      "order": 10,
+      "name": "公允价值变动",
+      "formula": "期末公允价值 − 期初公允价值",
+      "category": "计算",
+      "source": "（calcFVChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFVChange",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-2.fair-value-from-parts",
+      "sheets": [
+        "G13-2"
+      ],
+      "order": 20,
+      "name": "公允价值(恒等)",
+      "formula": "成本 + 累计公允价值变动",
+      "category": "计算",
+      "source": "（calcFairValueFromParts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueFromParts",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-2.is-bs-fv-reconciled",
+      "sheets": [
+        "G13-2"
+      ],
+      "order": 30,
+      "name": "BS 公允价值核对",
+      "formula": "成本 + 累计公允价值变动 = 公允价值（容差 0.01）",
+      "category": "logic_check",
+      "source": "（isBsFvReconciled）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBsFvReconciled",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-2.is-pl-reconciled",
+      "sheets": [
+        "G13-2"
+      ],
+      "order": 40,
+      "name": "计入损益 ↔ 损益审定核对",
+      "formula": "计入损益金额 = 损益科目审定数（容差 0.01）",
+      "category": "logic_check",
+      "source": "（isPlReconciled）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isPlReconciled",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-2.variance",
+      "sheets": [
+        "G13-2"
+      ],
+      "order": 50,
+      "name": "FV变动 ↔ 审定核对",
+      "formula": "|公允价值变动 − 审定数| ≤ 容差",
+      "category": "logic_check",
+      "source": "（calcVariance、isFvReconciled）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVariance",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-3.is-debit-credit-balanced",
+      "sheets": [
+        "G13-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
+    },
+    {
+      "id": "g13-x.use-g13-external-cross",
+      "sheets": [
+        "G13-跨源"
+      ],
+      "order": 10,
+      "name": "跨底稿 FV 变动勾稽",
+      "formula": "G13-2 各源公允价值变动 ↔ G1/G8/G9/G10 发布的 g-cycle:source-fv",
+      "category": "logic_check",
+      "source": "各源底稿发布跨科目公允价值变动事件后汇总核对（publishGCycleSourceFv、useG13ExternalCross）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG13ExternalCross",
+      "owner": "useG13ExternalCross",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13ExternalCross.ts"
+    },
+    {
+      "id": "g13-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G13-1 审定表（公允价值变动损益审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG13Disclosure",
+      "owner": "useG13Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG13Disclosure.ts"
+    }
+  ]
+}

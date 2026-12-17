@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i3-1.recalc-i3-adjudication-row",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各被投资单位审定金额（recalcI3AdjudicationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcI3AdjudicationRow",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i3AdjudicationModel.ts"
+    },
+    {
+      "id": "i3-1.goodwill-end-balance",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 20,
+      "name": "商誉期末余额",
+      "formula": "期初 + 本期增加(新并购) − 本期减少(减值)",
+      "category": "计算",
+      "source": "**商誉不摊销**，只减不增（calcGoodwillEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGoodwillEndBalance",
+      "owner": "useI3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
+    },
+    {
+      "id": "i3-1.goodwill-net-value",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 30,
+      "name": "商誉净值",
+      "formula": "原值(初始确认) − 累计减值准备",
+      "category": "计算",
+      "source": "商誉无累计摊销（calcGoodwillNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGoodwillNetValue",
+      "owner": "useI3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
+    },
+    {
+      "id": "i3-1.seed-i3-adjudication-from-detail",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 40,
+      "name": "从 I3-2 带入",
+      "formula": "按被投资单位带入原值/减值/净值滚动",
+      "category": "取数",
+      "source": "审定表明细带入（seedI3AdjudicationFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI3AdjudicationFromDetail",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i3AdjudicationModel.ts"
+    },
+    {
+      "id": "i3-1.apply-aje-from-i33",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 50,
+      "name": "从 I3-3 同步 AJE/RJE",
+      "formula": "按被投资单位精确匹配，剩余比例分摊",
+      "category": "取数",
+      "source": "调整分录同步（applyAjeFromI33）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI33",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i3AdjudicationModel.ts"
+    },
+    {
+      "id": "i3-1.apply-i3-impairment-from-test",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 60,
+      "name": "从 I3-6 同步本期减值",
+      "formula": "取合并确认商誉减值(母公司份额)",
+      "category": "取数",
+      "source": "减值测试同步（applyI3ImpairmentFromTest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyI3ImpairmentFromTest",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i3AdjudicationModel.ts"
+    },
+    {
+      "id": "i3-1.warnings",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 70,
+      "name": "减值不可转回校验",
+      "formula": "本期减少(减值) ≥ 0",
+      "category": "logic_check",
+      "source": "商誉减值不得转回，出现负数即报错（warnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "warnings",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Adjudication.ts"
+    },
+    {
+      "id": "i3-1.warnings-2",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 80,
+      "name": "期末余额 ↔ 净额校验",
+      "formula": "|期末余额 − 净额| ≤ 0.01",
+      "category": "logic_check",
+      "source": "期末余额与净额一致性（warnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "warnings",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Adjudication.ts"
+    },
+    {
+      "id": "i3-1.tb-diff",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(1711)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 商誉(1711)核对（tbDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Adjudication.ts"
+    },
+    {
+      "id": "i3-1.build-i3-adjudication-cross-check",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 100,
+      "name": "审定表 ↔ I3-2 明细交叉验证",
+      "formula": "审定原值/减值/净值 − I3-2 明细合计",
+      "category": "logic_check",
+      "source": "审定表↔明细勾稽（buildI3AdjudicationCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildI3AdjudicationCrossCheck",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i3AdjudicationModel.ts"
+    },
+    {
+      "id": "i3-1.tb-check",
+      "sheets": [
+        "I3-1"
+      ],
+      "order": 110,
+      "name": "试算表1711期末余额(TB核对)",
+      "formula": "TB('1711','期末余额')",
+      "category": "取数",
+      "source": "试算表 1711 商誉期末与审定合计核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Adjudication.ts"
+    },
+    {
+      "id": "i3-2.detail-totals",
+      "sheets": [
+        "I3-2"
+      ],
+      "order": 10,
+      "name": "商誉原值期末合计",
+      "formula": "Σ 各行 costAudited/goodwillOriginal",
+      "category": "计算",
+      "source": "科目 1711 原值聚合（.）（detailTotals、goodwillOriginalTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-2.detail-totals-2",
+      "sheets": [
+        "I3-2"
+      ],
+      "order": 20,
+      "name": "累计减值合计",
+      "formula": "Σ 各行 impAudited/accImpairmentEnd",
+      "category": "计算",
+      "source": "累计减值准备聚合（.）（detailTotals、accImpairmentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-2.detail-totals-3",
+      "sheets": [
+        "I3-2"
+      ],
+      "order": 30,
+      "name": "净值合计",
+      "formula": "原值合计 − 累计减值合计",
+      "category": "计算",
+      "source": "商誉净值聚合（.）（detailTotals、netValueTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-2.entry-variances",
+      "sheets": [
+        "I3-2"
+      ],
+      "order": 40,
+      "name": "入账测算差异",
+      "formula": "I3-4 入账测算商誉 − I3-2 原值/增加",
+      "category": "logic_check",
+      "source": "初始商誉入账勾稽（entryVariances）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "entryVariances",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-2.aje-variances",
+      "sheets": [
+        "I3-2"
+      ],
+      "order": 50,
+      "name": "账项调整 ↔ I3-3 差异",
+      "formula": "I3-2 明细账项调整列 − I3-3 商誉科目汇总",
+      "category": "logic_check",
+      "source": "明细调整列与调整分录勾稽（ajeVariances）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ajeVariances",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-3.is-balanced",
+      "sheets": [
+        "I3-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useI3Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Adjustment.ts"
+    },
+    {
+      "id": "i3-3.aggregate-goodwill-aje-by-investee",
+      "sheets": [
+        "I3-3"
+      ],
+      "order": 20,
+      "name": "按被投资单位汇总商誉 AJE/RJE",
+      "formula": "按 1711 科目汇总净额(借−贷)，按被投资单位拆分",
+      "category": "取数",
+      "source": "回写 I3-1/I3-2（aggregateGoodwillAjeByInvestee）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateGoodwillAjeByInvestee",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-4.initial-goodwill",
+      "sheets": [
+        "I3-4"
+      ],
+      "order": 10,
+      "name": "初始商誉",
+      "formula": "合并成本 − 被购方可辨认净资产公允价值份额",
+      "category": "计算",
+      "source": "CAS20 非同一控制下合并商誉（calcInitialGoodwill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInitialGoodwill",
+      "owner": "useI3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
+    },
+    {
+      "id": "i3-5.sample-meta",
+      "sheets": [
+        "I3-5"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期发生额(总体)",
+      "category": "计算",
+      "source": "针对性检查覆盖率（可联动 I3-2）（sampleMeta）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleMeta",
+      "owner": "useI3TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3TargetedCheck.ts"
+    },
+    {
+      "id": "i3-6.impairment-allocation",
+      "sheets": [
+        "I3-6"
+      ],
+      "order": 10,
+      "name": "减值分摊（CAS8 两步法）",
+      "formula": "Step1 先冲商誉至0；Step2 剩余按资产组其他资产账面比例分摊",
+      "category": "计算",
+      "source": "减值分摊，其他资产分摊≤账面且不低于可收回金额（calcImpairmentAllocation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentAllocation",
+      "owner": "useI3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
+    },
+    {
+      "id": "i3-6.asset-alloc-cap",
+      "sheets": [
+        "I3-6"
+      ],
+      "order": 20,
+      "name": "其他资产分摊上限",
+      "formula": "MAX(0, 账面价值 − 可收回金额)",
+      "category": "计算",
+      "source": "CAS8 §23 抵减后不低于可收回金额（calcAssetAllocCap）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetAllocCap",
+      "owner": "useI3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
+    },
+    {
+      "id": "i3-6.impairment-result",
+      "sheets": [
+        "I3-6"
+      ],
+      "order": 30,
+      "name": "合并确认商誉减值",
+      "formula": "按 CGU 取母公司份额商誉减值",
+      "category": "计算",
+      "source": "供 I3-1/I3-2 本期减值（.）（impairmentResult、consolidatedGwImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impairmentResult",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-6.recoverable-by-cgu",
+      "sheets": [
+        "I3-6"
+      ],
+      "order": 40,
+      "name": "从 I3-7 取可收回金额",
+      "formula": "按 CGU 取公允净额/使用价值/可收回金额",
+      "category": "取数",
+      "source": "减值测试取可收回金额（recoverableByCgu）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recoverableByCgu",
+      "owner": "useI3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3CrossSheet.ts"
+    },
+    {
+      "id": "i3-7.dcf-present-value",
+      "sheets": [
+        "I3-7"
+      ],
+      "order": 10,
+      "name": "DCF 现值",
+      "formula": "Σ 现金流 ÷ (1+折现率)^t",
+      "category": "计算",
+      "source": "折现率≤0 或空数组返回 0（calcDcfPresentValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDcfPresentValue",
+      "owner": "useI3DcfEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
+    },
+    {
+      "id": "i3-7.terminal-value",
+      "sheets": [
+        "I3-7"
+      ],
+      "order": 20,
+      "name": "终值（Gordon 模型）",
+      "formula": "FCF × (1+增长率) ÷ (折现率 − 增长率)",
+      "category": "计算",
+      "source": "折现率≤增长率 返回 0（calcTerminalValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTerminalValue",
+      "owner": "useI3DcfEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
+    },
+    {
+      "id": "i3-7.wacc",
+      "sheets": [
+        "I3-7"
+      ],
+      "order": 30,
+      "name": "WACC",
+      "formula": "权益成本×权益比例 + 债务成本×债务比例×(1−税率)",
+      "category": "计算",
+      "source": "加权平均资本成本（calcWacc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWacc",
+      "owner": "useI3DcfEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
+    },
+    {
+      "id": "i3-7.recoverable-amount",
+      "sheets": [
+        "I3-7"
+      ],
+      "order": 40,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值净额, 使用价值)",
+      "category": "计算",
+      "source": "可收回金额取大（calcRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useI3DcfEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
+    },
+    {
+      "id": "i3-7.sensitivity",
+      "sheets": [
+        "I3-7"
+      ],
+      "order": 50,
+      "name": "敏感性分析",
+      "formula": "折现率±1% / 增长率±0.5% 调整后现值",
+      "category": "计算",
+      "source": "敏感性测算（calcSensitivity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSensitivity",
+      "owner": "useI3DcfEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
+    },
+    {
+      "id": "note.pull-from-detail-rows",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注商誉账面价值/减值",
+      "formula": "取自 I3-2 明细/I3-1 审定按被投资单位滚动",
+      "category": "取数",
+      "source": "上市附注取数（pullFromDetailRows / disclosureAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetailRows",
+      "owner": "useI3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts"
+    },
+    {
+      "id": "note.pull-from-detail-rows-2",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "CGU 分摊披露",
+      "formula": "按资产组聚合期末净额/原值",
+      "category": "取数",
+      "source": "附注资产组分摊取数（pullFromDetailRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetailRows",
+      "owner": "useI3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts"
+    },
+    {
+      "id": "note.book-value-total",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "附注 ↔ I3-1 审定交叉校验",
+      "formula": "附注原值/减值/净额期末 − I3-1 审定数",
+      "category": "logic_check",
+      "source": "附注与审定表勾稽（bookValueTotal/impairmentTotal/netValueTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "bookValueTotal",
+      "owner": "useI3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts"
+    },
+    {
+      "id": "note.pull-from-detail-rows-3",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注商誉账面价值/减值",
+      "formula": "取自 I3-2 明细/I3-1 审定滚动",
+      "category": "取数",
+      "source": "国企附注取数（pullFromDetailRows / disclosureAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetailRows",
+      "owner": "useI3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3Disclosure.ts"
+    }
+  ]
+}

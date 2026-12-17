@@ -430,6 +430,14 @@ export function useG6EclImpairmentCalc() {
    * Stage1/2：③=①×②；⑥=⑤×②A+①×(②A-②)
    * Stage3：③=max(0,①−PV)；⑥=目标⑧−③（目标⑧=max(0,⑦−审定PV)）
    * ⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧
+   *
+   * @formula diff=⑧−期初减值；计提=MAX(0,diff)/转回=MAX(0,−diff)
+   * @name 本期计提 / 转回
+   * @category 计算
+   * @sheet G6-12
+   * @id g6-12.current-provision
+   * @order 60
+   * @source 本期计提与本期转回（currentProvision、currentReversal）
    */
   function recalcRow(row: ImpairmentCalcRow): void {
     const isStage3 = (row.stageGroup || row.stage) === 'Stage3'
@@ -498,7 +506,17 @@ export function useG6EclImpairmentCalc() {
 
   const grandTotal = computed(() => groupedRows.value.grandTotal)
 
-  /** Excel 合计行 D：Σ现值 / Σ账面余额（回收率参考） */
+  /**
+   * Excel 合计行 D：Σ现值 / Σ账面余额（回收率参考）
+   *
+   * @formula Σ现值 ÷ Σ账面余额
+   * @name 回收率参考
+   * @category logic_check
+   * @sheet G6-12
+   * @id g6-12.total-recovery-rate
+   * @order 50
+   * @source 合计行 D 列参考（totalRecoveryRate）
+   */
   const totalRecoveryRate = computed(() => {
     const bal = grandTotal.value.amortizedCost
     if (bal === 0) return null

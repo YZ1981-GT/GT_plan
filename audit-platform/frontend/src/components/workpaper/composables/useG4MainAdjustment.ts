@@ -25,6 +25,15 @@ import {
 
 export const G4_ACCOUNT_CODE = '1501'
 const STORAGE_KEY = G4_ITEM_IDS.G4_3_ROWS
+/**
+ * @formula Σ 借方金额 = Σ 贷方金额（容差 0.005）
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G4-3
+ * @id g4-3.balance-tolerance
+ * @order 10
+ * @source 调整分录借贷平衡（BALANCE_TOLERANCE）
+ */
 const BALANCE_TOLERANCE = 0.005
 
 /** 与 Excel G4-3 对齐的列 + 异常路由溯源字段 */

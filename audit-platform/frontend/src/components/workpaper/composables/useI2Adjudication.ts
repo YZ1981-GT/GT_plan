@@ -76,6 +76,15 @@ export function useI2Adjudication(params: {
     decreaseExpense: summary.value.decreaseExpense,
   }))
 
+  /**
+   * @formula TB('1704','期末余额')
+   * @name 试算表1704期末余额(TB核对)
+   * @category 取数
+   * @sheet I2-1
+   * @id i2-1.tb-check
+   * @order 80
+   * @source 试算表 1704 开发支出期末与审定表核对（tbRow / tbDiff）
+   */
   const tbRow = computed(() => emptyI2AdjudicationRow({
     projectName: 'TB数据',
     beginUnadj: 0,
@@ -83,7 +92,17 @@ export function useI2Adjudication(params: {
     endAdj: (tbData.value.aje1717 || 0) + (tbData.value.rje1717 || 0),
   }))
 
-  /** 差异 = 合计期末审定 − TB期末审定（或未审+调整） */
+  /**
+   * 差异 = 合计期末审定 − TB期末审定（或未审+调整）
+   *
+   * @formula 期末审定合计 − 试算平衡表数(报表取数口径的开发支出科目)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I2-1
+   * @id i2-1.tb-diff
+   * @order 60
+   * @source 审定合计与 TB 开发支出核对（科目按报表取数口径，未下发时 1704）（tbDiff）
+   */
   const tbDiff = computed(() => {
     const tbAudited = Math.abs(tbData.value.audited1717) > 0.005
       ? tbData.value.audited1717

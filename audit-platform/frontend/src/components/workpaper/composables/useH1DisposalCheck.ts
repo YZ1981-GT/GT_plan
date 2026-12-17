@@ -314,6 +314,15 @@ export function useH1DisposalCheck(
     return { amount: 0, source: '', h2Amount, h1Amount }
   }
 
+  /**
+   * @formula 取 H1-2 原值本期减少合计（回退 H1-1 原值贷方）
+   * @name 本期减少合计带入
+   * @category 取数
+   * @sheet H1-8
+   * @id h1-8.linked-decrease
+   * @order 40
+   * @source 抽样总体带入（linkedDecrease / syncPopulationFromLinked）
+   */
   const linkedDecrease = computed<LinkedDecreaseTotal>(() => _calcLinkedDecrease())
 
   // 行归一 / 重算是模块级纯函数（对拍守卫直接调用）；这里留函数声明（提升，_loadData 先于此行定义）
@@ -325,7 +334,17 @@ export function useH1DisposalCheck(
     recalcH1DisposalRow(row)
   }
 
-  /** 出售且关联方但缺评估报告 → 需提示 */
+  /**
+   * 出售且关联方但缺评估报告 → 需提示
+   *
+   * @formula 减少方式=出售 ∧ 关联方 ∧ 无评估报告
+   * @name 出售关联方缺评估报告
+   * @category logic_check
+   * @sheet H1-8
+   * @id h1-8.needs-eval-warning
+   * @order 50
+   * @source 关联方处置评估提示（needsEvalWarning）
+   */
   function needsEvalWarning(row: DisposalRow): boolean {
     const isSale = row.disposalMethod === '出售' || row.disposalMethod === 'sale'
     return isSale && row.isRelatedParty === 'Y' && !row.evaluationReport?.trim()
@@ -334,6 +353,14 @@ export function useH1DisposalCheck(
   /**
    * 报废/损毁且清理收入为 0、账面净值>0 → 残值专项提示
    * （关注残值回收、废料变卖、保险赔款是否漏记）
+   *
+   * @formula 报废/损毁 ∧ 清理收入=0 ∧ 净值>0
+   * @name 报废无收入残值提示
+   * @category logic_check
+   * @sheet H1-8
+   * @id h1-8.needs-scrap-residual-warning
+   * @order 60
+   * @source 残值回收/废料变卖/保险赔款漏记提示（needsScrapResidualWarning）
    */
   function needsScrapResidualWarning(row: DisposalRow): boolean {
     if (!isScrapMethod(row.disposalMethod)) return false
@@ -353,6 +380,15 @@ export function useH1DisposalCheck(
     const scrapNoIncomeCount = rows.value.filter((r) => needsScrapResidualWarning(r)).length
     const totalDec =
       options?.totalDecreaseAmount?.value ?? samplingParams.value.totalPopulation
+    /**
+     * @formula 样本原值合计 ÷ 本期减少合计 × 100%
+     * @name 检查覆盖率
+     * @category 计算
+     * @sheet H1-8
+     * @id h1-8.coverage-rate
+     * @order 30
+     * @source 抽查覆盖率（summary.）（coverageRate）
+     */
     const coverageRate = totalDec > 0 ? (disposalAmountTotal / totalDec) * 100 : 0
     return {
       checkedCount,
@@ -530,6 +566,15 @@ export function useH1DisposalCheck(
     samplingParams.value.coverageRate = summary.value.coverageRate
   }
 
+  /**
+   * @formula 发布处置明细（原值/折旧/减值/净值/收入/费用/损益）
+   * @name 处置完成联动 H10/H6
+   * @category 取数
+   * @sheet H1-8
+   * @id h1-8.publish-disposal-completed
+   * @order 70
+   * @source h1:disposal-completed → H10 资产处置收益 / H6 清理（publishDisposalCompleted）
+   */
   function publishDisposalCompleted(): void {
     options?.onPublishEvent?.('h1:disposal-completed', {
       wp_code: 'H1',

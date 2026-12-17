@@ -302,7 +302,18 @@ export function validateI26CapGate(rows: I2CapitalizationProjectRow[]): I26GateI
   return out
 }
 
-/** 时点合理性：立项 ≤ 资本化 ≤ 验收/转入 */
+/**
+ * 时点合理性：立项 ≤ 资本化 ≤ 验收/转入
+ *
+ * @formula 资本化时点须五条件满足且已填时点
+ * @name 研究/开发阶段划分闸门
+ * @category logic_check
+ * @sheet I2-6
+ * @id i2-6.validate-i26-cap-timing
+ * @order 20
+ * @source 资本化闸门/勾稽/时点校验（validateI26CapTiming）
+ * @owner useI2Capitalization
+ */
 export function validateI26CapTiming(row: I2CapitalizationProjectRow): string[] {
   const msgs: string[] = []
   const cap = row.capStartDate

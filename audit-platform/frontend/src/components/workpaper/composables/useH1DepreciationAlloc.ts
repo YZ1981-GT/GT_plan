@@ -115,6 +115,15 @@ function _blankRow(category: string, depTotal = 0): AllocRow {
   }
 }
 
+/**
+ * @formula 生产成本 + 制造费用 + 销售费用 + 管理费用 + 研发费用 + 其他
+ * @name 行分配合计
+ * @category 计算
+ * @sheet H1-13
+ * @id h1-13.row-alloc-sum
+ * @order 10
+ * @source 各分类分配合计（calcRowAllocSum）
+ */
 export function calcRowAllocSum(row: AllocRow): number {
   return (
     (Number(row.productionCost) || 0) +
@@ -126,6 +135,15 @@ export function calcRowAllocSum(row: AllocRow): number {
   )
 }
 
+/**
+ * @formula 行分配合计 = H1-12 该类别折旧总额
+ * @name 行平衡校验
+ * @category logic_check
+ * @sheet H1-13
+ * @id h1-13.is-row-balanced
+ * @order 20
+ * @source 横向配平（容差 0.01）（isRowBalanced、categoryDiffs）
+ */
 export function isRowBalanced(row: AllocRow): boolean {
   if (row._isSummary || row._isReconcile) return true
   return Math.abs(calcRowAllocSum(row) - (Number(row.depTotal) || 0)) < TOLERANCE
@@ -239,6 +257,15 @@ export function useH1DepreciationAlloc(
 
   // ─── Computed: 列合计 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 各费用科目 Σ(各分类分配额)
+   * @name 列合计
+   * @category 计算
+   * @sheet H1-13
+   * @id h1-13.col-totals
+   * @order 40
+   * @source 生产成本→F5/制造费用→F2/销售费用→K8/管理费用→K9/研发→I6（colTotals）
+   */
   const colTotals = computed(() => {
     const t = {
       depTotal: 0,
@@ -301,6 +328,15 @@ export function useH1DepreciationAlloc(
   // ─── 与 H1-12 横向平衡 ─────────────────────────────────────────────────────
 
   const h12DepTotal = computed(() => options?.crossSheetDepTotal?.value ?? colTotals.value.depTotal)
+  /**
+   * @formula Σ 分配 − H1-12 折旧总额
+   * @name 分配合计 ↔ H1-12 折旧总额
+   * @category logic_check
+   * @sheet H1-13
+   * @id h1-13.vs-h12-diff
+   * @order 50
+   * @source 纵向配平（vsH12Diff / isBalancedWithH12）
+   */
   const vsH12Diff = computed(() => colTotals.value.allocSum - h12DepTotal.value)
   const isBalancedWithH12 = computed(() => Math.abs(vsH12Diff.value) < TOLERANCE)
 
@@ -350,6 +386,15 @@ export function useH1DepreciationAlloc(
 
   // ─── 勾稽核对表（纵向 → 对方科目）──────────────────────────────────────────
 
+  /**
+   * @formula 本表各费用列合计 − 对方底稿(F5/F2/K8/K9/I6)折旧数
+   * @name 列合计 ↔ 对方费用底稿勾稽
+   * @category logic_check
+   * @sheet H1-13
+   * @id h1-13.reconciliation-rows
+   * @order 60
+   * @source 跨科目勾稽（reconciliationRows / buildCounterpartDiffNote）
+   */
   const reconciliationRows = computed<ReconciliationRow[]>(() => {
     const snap = counterpartSnapshot.value
     const cols: ReconciliationRow[] = EXPENSE_COLS.filter((c) => c.targetWpCode).map((c) => {

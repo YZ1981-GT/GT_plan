@@ -273,6 +273,14 @@ export function useH5Adjudication(opts: {
    * 显式发布审定数到试算表：中文二次确认 → POST /workpapers/{wpId}/audit-determination/publish-to-tb
    * （双科目 1631 原值 + 1632 累计折耗，balance 口径，单次原子发布），成功后仍 emit substantive:adjudicated。
    * 取消/readonly 早退，不写 TB、不 emit。此前经 onWritebackTB 回调两次直调旧端点 PUT trial-balance/writeback。
+   *
+   * @formula 原值(1631)/累计折耗(1632) 审定数回写 trial_balance
+   * @name 审定回写 TB
+   * @category 取数
+   * @sheet H5-1
+   * @id h5-1.publish-to-tb
+   * @order 90
+   * @source 原值与累计折耗审定数经中文二次确认走显式发布门回写试算表，并发布审定事件（publishToTb）
    */
   async function publishToTb(): Promise<void> {
     if (publishing.value || opts.isReadonly?.value) return

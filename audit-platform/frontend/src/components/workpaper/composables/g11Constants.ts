@@ -5,6 +5,16 @@ export interface G11LineDef {
   group?: string
 }
 
+/**
+ * @formula 本期审定合计 − 试算平衡表数(6111 发生额)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G11-1
+ * @id g11-1.g11-account-code
+ * @order 30
+ * @source 审定合计与 TB 投资收益核对（=6111）（G11_ACCOUNT_CODE）
+ * @owner useG11Adjudication
+ */
 export const G11_ACCOUNT_CODE = '6111'
 export const G11_CHANGE_RATE_THRESHOLD = 0.2
 export const G11_RETURN_RATE_CHANGE_THRESHOLD = 0.05

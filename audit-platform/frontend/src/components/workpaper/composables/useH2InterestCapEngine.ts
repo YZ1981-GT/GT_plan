@@ -43,6 +43,14 @@ export function calcWeightedCapRate(
 /**
  * 按账面实际利息倒算资本化率（xlsx H2-10 主口径）
  * 资本化率 = Σ实际利息费用 / Σ本金加权平均数
+ *
+ * @formula 所占用一般借款利息 ÷ 一般借款本金加权平均
+ * @name 一般借款加权资本化率
+ * @category 计算
+ * @sheet H2-10
+ * @id h2-10.cap-rate-from-actual-interest
+ * @order 20
+ * @source 资本化率（calcCapRateFromActualInterest）
  */
 export function calcCapRateFromActualInterest(
   loans: { weightedPrincipal: number; actualInterest: number }[],
@@ -110,6 +118,14 @@ export function calcExpTotal(row: MonthlyExpInput): number {
  * H2-11 年初：J0 = max(0, G0 + I0 - D0 - SP0)
  * 各月：Jt = max(0, J(t-1) + (Gt - Ht - Dt + It - SPt) / 2)
  * @param deductSpecialLoan 为 true 时按 H2-11 扣减 SP
+ *
+ * @formula 半月平均法：Σ(每笔支出 × 占用月数/期间月数)
+ * @name 累计资产支出加权平均
+ * @category 计算
+ * @sheet H2-10
+ * @id h2-10.monthly-weighted-exp-chain
+ * @order 10
+ * @source 月度加权支出链（calcMonthlyWeightedExpChain / calcWeightedPrincipal）
  */
 export function calcMonthlyWeightedExpChain(
   opening: MonthlyExpInput,
@@ -154,6 +170,14 @@ export function annualRateToMonthly(annualRate: number): number {
  * 专门借款资本化金额 = 专门借款利息 - 闲置资金投资收益
  * CAS17：尚未动用的专门借款的闲置投资收益应从资本化金额中扣除
  * 下限为 0（闲置收益超过利息时不产生负资本化）
+ *
+ * @formula MAX(0, 专门借款当期利息 − 闲置资金存款收益/投资收益)
+ * @name 专门借款应资本化利息
+ * @category 计算
+ * @sheet H2-11
+ * @id h2-11.special-loan-cap
+ * @order 10
+ * @source 专门借款资本化（calcSpecialLoanCap）
  */
 export function calcSpecialLoanCap(interest: number, idleIncome: number): number {
   return Math.max(0, interest - idleIncome)
@@ -163,6 +187,14 @@ export function calcSpecialLoanCap(interest: number, idleIncome: number): number
  * 一般借款补充资本化 = 超出专门借款的累计支出加权平均数 × 一般借款加权资本化率
  * 当累计支出超过专门借款金额时，超出部分按一般借款利率资本化
  * 超额支出 ≤ 0 时返回 0
+ *
+ * @formula 累计资产支出加权平均超过专门借款部分 × 加权资本化率
+ * @name 一般借款应资本化利息
+ * @category 计算
+ * @sheet H2-10
+ * @id h2-10.general-loan-supp
+ * @order 30
+ * @source 一般借款补充资本化（calcGeneralLoanSupp / calcExcessWeightedExp）
  */
 export function calcGeneralLoanSupp(excessWeightedExp: number, generalCapRate: number): number {
   if (excessWeightedExp <= 0 || generalCapRate === 0) return 0
@@ -172,6 +204,14 @@ export function calcGeneralLoanSupp(excessWeightedExp: number, generalCapRate: n
 /**
  * 累计资产支出加权平均数超过专门借款的部分（一般借款资本化基数）
  * excess = max(weightedExp - specialLoanAmount, 0)
+ *
+ * @formula 累计资产支出加权平均 − 专门借款本金
+ * @name 超额支出
+ * @category 计算
+ * @sheet H2-11
+ * @id h2-11.excess-weighted-exp
+ * @order 20
+ * @source 超额支出转一般借款（calcExcessWeightedExp）
  */
 export function calcExcessWeightedExp(weightedExp: number, specialLoanAmount: number): number {
   return Math.max(0, weightedExp - specialLoanAmount)
@@ -179,6 +219,14 @@ export function calcExcessWeightedExp(weightedExp: number, specialLoanAmount: nu
 
 /**
  * 差异率 = 差异 / 应予资本化合计；分母为 0 时返回 null（对应 Excel 显示「—」，避免 #DIV/0!）
+ *
+ * @formula (测算资本化 − 账面资本化) ÷ 账面资本化
+ * @name 差异率
+ * @category logic_check
+ * @sheet H2-10、H2-11
+ * @id h2-10.cap-diff-rate
+ * @order 50
+ * @source 资本化差异（calcCapDiffRate）
  */
 export function calcCapDiffRate(difference: number, totalCap: number): number | null {
   if (Math.abs(totalCap) < 1e-9) return null
@@ -187,6 +235,14 @@ export function calcCapDiffRate(difference: number, totalCap: number): number | 
 
 /**
  * 有专门借款合计资本化金额 = 专门借款资本化 + 一般借款补充资本化
+ *
+ * @formula 专门借款资本化 + 一般借款资本化
+ * @name 合计资本化利息
+ * @category 计算
+ * @sheet H2-10
+ * @id h2-10.total-cap-with-borrow
+ * @order 40
+ * @source 合计资本化（calcTotalCapWithBorrow）
  */
 export function calcTotalCapWithBorrow(specialCap: number, generalSupp: number): number {
   return specialCap + generalSupp

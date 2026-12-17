@@ -1,0 +1,1605 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h1-1.audited-amount",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.asset-end-balance",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 20,
+      "name": "原值期末余额",
+      "formula": "期初余额 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方资产科目 1601 期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.contra-end-balance",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 30,
+      "name": "累计折旧/减值期末余额",
+      "formula": "期初余额 + 贷方发生(增加) − 借方发生(减少)",
+      "category": "计算",
+      "source": "备抵类科目 1602/1603 期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.net-value",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 40,
+      "name": "固定资产净值",
+      "formula": "原值审定 − 累计折旧审定 − 减值准备审定",
+      "category": "计算",
+      "source": "四、净值按分类派生（calcNetValue / netValueAudited / netRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.subtotal",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 50,
+      "name": "区块小计",
+      "formula": "Σ 区块内明细行",
+      "category": "计算",
+      "source": "原值/累计折旧/减值各区块小计（calcSubtotal / _sumRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.net-rows",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 60,
+      "name": "变动额",
+      "formula": "期末审定净值 − 期初审定净值",
+      "category": "计算",
+      "source": "各分类净值变动额（netRows、changeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "netRows",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-1.change-rate",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 70,
+      "name": "变动率",
+      "formula": "(期末审定净值 − 期初审定净值) ÷ 期初审定净值",
+      "category": "计算",
+      "source": "期初=0 返 null；|变动率|≥30% 须说明（=30）（calcChangeRate、CHANGE_RATE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.triangle-reconciliation",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 80,
+      "name": "三角勾稽校验",
+      "formula": "期末 − (期初 + 增加 − 减少)",
+      "category": "logic_check",
+      "source": "原值/累计折旧/减值三角勾稽差额应为 0（calcTriangleReconciliation / reconciliationResults）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-1.adjudication-from-detail",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 90,
+      "name": "从 H1-2 明细聚合",
+      "formula": "按分类 Σ(H1-2 原值/累计折旧/减值 期末审定)",
+      "category": "取数",
+      "source": "H1-2 合计供审定表交叉验证（adjudicationFromDetail / detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationFromDetail",
+      "owner": "useH1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1CrossSheet.ts"
+    },
+    {
+      "id": "h1-1.sync-adjustments-from-h3",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 100,
+      "name": "从 H1-3 调整分摊",
+      "formula": "按科目码 1601/1602/1603 + 名称关键词分摊 AJE/RJE 至各分类",
+      "category": "取数",
+      "source": "H1-3 调整回写审定表（syncAdjustmentsFromH3 / allocateH3AdjustmentsByAccount / adjustmentSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncAdjustmentsFromH3",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-1.apply-category-prefill",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 110,
+      "name": "从 TB 子科目分类预填",
+      "formula": "按 1601/1602/1603 子科目将期初/发生/未审预填各分类区块",
+      "category": "取数",
+      "source": "TB 子科目预填（手工优先仅填空行）（applyCategoryPrefill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyCategoryPrefill",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-1.difference-rows",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 120,
+      "name": "试算平衡表数核对",
+      "formula": "各科目审定合计 − 试算平衡表数(1601/1602/1603/净值)",
+      "category": "logic_check",
+      "source": "审定与 TB 核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-1.adjustment-check",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 130,
+      "name": "H1-3 调整净额 ↔ 本表 AJE/RJE 勾稽",
+      "formula": "H1-3 汇总 AJE/RJE − 本表 AJE/RJE 合计",
+      "category": "logic_check",
+      "source": "调整分录合计一致性（adjustmentCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentCheck",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-1.publish-to-tb",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 140,
+      "name": "审定回写 TB + 发布事件",
+      "formula": "原值(1601)/累计折旧(1602)/减值(1603) 审定数回写 trial_balance",
+      "category": "取数",
+      "source": "原值(1601)/累计折旧(1602)/减值(1603) 审定数经中文二次确认走显式发布门回写试算表，并发布审定事件供附注刷新（publishToTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishToTb",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Adjudication.ts"
+    },
+    {
+      "id": "h1-2.asset-end-balance",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 10,
+      "name": "原值期末未审",
+      "formula": "期初未审 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "借方科目期末未审（calcAssetEndBalance、recalcDetailRow、costEndUnadj）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-2.recalc-detail-row",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 20,
+      "name": "原值期末审定",
+      "formula": "审定期初 + 审定增加 − 审定减少（审定=未审+账项调整）",
+      "category": "计算",
+      "source": "原值期末审定（recalcDetailRow、costEndAud）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcDetailRow",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Detail.ts"
+    },
+    {
+      "id": "h1-2.contra-end-balance",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 30,
+      "name": "累计折旧期末",
+      "formula": "期初 + (计提+其他增) − (处置+其他减)",
+      "category": "计算",
+      "source": "备抵类期末（calcContraEndBalance、depEndUnadj、depEndAud）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-2.impairment-end-balance",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 40,
+      "name": "减值准备期末",
+      "formula": "期初 + (计提+其他增) − (处置+其他减)",
+      "category": "计算",
+      "source": "备抵类期末余额，结构同折旧；减值一经确认不得转回仅页面提示不强制拦截（recalcDetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcDetailRow",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Detail.ts"
+    },
+    {
+      "id": "h1-2.net-value",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 50,
+      "name": "净值",
+      "formula": "原值 − 累计折旧 − 减值准备（期初/期末 × 未审/审定）",
+      "category": "计算",
+      "source": "逐行净值（：）（calcNetValue、netBeginUnadj、netBeginAud、netEndUnadj、netEndAud）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-2.subtotal",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 60,
+      "name": "合计",
+      "formula": "Σ 各明细行",
+      "category": "计算",
+      "source": "明细合计（calcSubtotal / subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-2.category-subtotals",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 70,
+      "name": "按类别汇总",
+      "formula": "按资产类别 Σ(期末审定原值/折旧/减值/净值)",
+      "category": "计算",
+      "source": "「其中：」分类行（categorySubtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categorySubtotals",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Detail.ts"
+    },
+    {
+      "id": "h1-2.cross-validation",
+      "sheets": [
+        "H1-2"
+      ],
+      "order": 80,
+      "name": "H1-2 ↔ H1-1 交叉验证",
+      "formula": "H1-2 原值/折旧期末审定合计 − H1-1 审定合计",
+      "category": "logic_check",
+      "source": "明细↔审定勾稽（容差 0.01）（crossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useH1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Detail.ts"
+    },
+    {
+      "id": "h1-3.adjustment-sync",
+      "sheets": [
+        "H1-3"
+      ],
+      "order": 10,
+      "name": "调整净额",
+      "formula": "借方调整金额 − 贷方调整金额",
+      "category": "计算",
+      "source": "资产类科目净额（：账项调整→AJE / 报表调整→RJE）（adjustmentSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentSync",
+      "owner": "useH1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1CrossSheet.ts"
+    },
+    {
+      "id": "h1-3.allocate-h3-adjustments-by-account",
+      "sheets": [
+        "H1-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 按科目分摊回写审定表",
+      "formula": "按 1601/1602/1603 + 名称关键词分摊至 H1-1 各分类",
+      "category": "取数",
+      "source": "回写 H1-1（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allocateH3AdjustmentsByAccount",
+      "owner": "useH1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1CategoryClassify.ts"
+    },
+    {
+      "id": "h1-6.ratio-pct",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 10,
+      "name": "固定资产净值/资产总额",
+      "formula": "净值 ÷ 资产总额 × 100%",
+      "category": "计算",
+      "source": "比率分析①（calcRatioPct）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioPct",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.ratio-pct-2",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 20,
+      "name": "本期计提折旧/原值",
+      "formula": "本期计提折旧 ÷ 期末原值 × 100%",
+      "category": "计算",
+      "source": "比率分析②，识别少提/多提（calcRatioPct）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioPct",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.ratio-pct-3",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 30,
+      "name": "累计折旧/原值",
+      "formula": "累计折旧 ÷ 期末原值 × 100%",
+      "category": "计算",
+      "source": "比率分析③资产老化（calcRatioPct）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioPct",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.ratio-pct-4",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 40,
+      "name": "减值准备/原值",
+      "formula": "减值准备余额 ÷ 期末原值 × 100%",
+      "category": "计算",
+      "source": "比率分析④减值充分性（calcRatioPct）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioPct",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.ratio-multiple",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 50,
+      "name": "原值/本期产量",
+      "formula": "期末原值 ÷ 本期产品产量",
+      "category": "计算",
+      "source": "比率分析⑤产能匹配（calcRatioMultiple）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioMultiple",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.new-rate",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 60,
+      "name": "成新率",
+      "formula": "净值 ÷ 原值 × 100%",
+      "category": "计算",
+      "source": "结构分析成新率，<20% 老旧资产提示（calcNewRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNewRate",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.avg-useful-life",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 70,
+      "name": "平均使用年限 / 剩余年限",
+      "formula": "原值 ÷ 年折旧额 / 净值 ÷ 年折旧额",
+      "category": "计算",
+      "source": "结构分析（calcAvgUsefulLife / calcRemainingLife）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAvgUsefulLife",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.proportion",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 80,
+      "name": "占比",
+      "formula": "本类净值 ÷ 净值合计 × 100%",
+      "category": "计算",
+      "source": "结构分析占比（calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProportion",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.change-rate",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 90,
+      "name": "增减率 / 净变动率",
+      "formula": "本期增加 ÷ 期初原值 / (期末 − 期初) ÷ 期初",
+      "category": "计算",
+      "source": "变动分析；>50% 变动幅度提示（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-6.depreciation-recalc",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 100,
+      "name": "折旧合理性整体重算",
+      "formula": "预期折旧 = 平均原值 × 综合年折旧率；平均原值 = (期初 + 期末原值) ÷ 2",
+      "category": "计算",
+      "source": "实质性分析程序独立预期，差异率>10% 须说明（depreciationRecalc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "depreciationRecalc",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-6.deferred-tax-recalc",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 110,
+      "name": "折旧税会差异 → 递延所得税",
+      "formula": "暂时性差异 = 账面价值 − 计税基础；DTA/DTL = 差异 × 税率",
+      "category": "计算",
+      "source": "账面<计税→可抵扣→递延所得税资产(N1)；账面>计税→应纳税→递延所得税负债(N3)（deferredTaxRecalc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deferredTaxRecalc",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-6.anomalies",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 120,
+      "name": "异常标记",
+      "formula": "成新率<20% / 增减率>50% / 比率变动>阈值(pp 5 / 相对 20%)",
+      "category": "logic_check",
+      "source": "分析异常追踪（anomalies）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "anomalies",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-6.fa-totals",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 130,
+      "name": "从 H1-2 / H1-19 取数",
+      "formula": "原值/折旧/减值合计取自 H1-2 明细；租金收入取自 H1-19 经营租出",
+      "category": "取数",
+      "source": "分析表取数（faTotals / leaseRentAuto）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "faTotals",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-7.net-value",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 10,
+      "name": "净值",
+      "formula": "原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "样本行净值（calcNetValue / _recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-7.coverage-rate",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 20,
+      "name": "检查覆盖率",
+      "formula": "已检查金额 ÷ 本期增加合计 × 100%",
+      "category": "计算",
+      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.trace-amount-diff",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 30,
+      "name": "证→账追查差额",
+      "formula": "源单据金额 − 账面入账金额",
+      "category": "计算",
+      "source": "完整性追查差额 = 源单据金额 − 账面入账金额，逐行重算（_recalcTrace、amountDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcTrace",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.needs-amount-mismatch-warning",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 40,
+      "name": "金额勾稽",
+      "formula": "|账面原值 − 发票/合同金额| > 1 元",
+      "category": "logic_check",
+      "source": "账面与外部单据核对（needsAmountMismatchWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needsAmountMismatchWarning",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.needs-cip-acceptance-warning",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 50,
+      "name": "在建工程转入验收缺失",
+      "formula": "增加方式=在建工程转入 ∧ 无验收单索引",
+      "category": "logic_check",
+      "source": "CIP 转入验收提示（needsCipAcceptanceWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needsCipAcceptanceWarning",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.needs-provisional-dep-warning",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 60,
+      "name": "暂估缺折旧起算日",
+      "formula": "暂估入账 ∧ 无折旧起算日/验收日/增加日",
+      "category": "logic_check",
+      "source": "暂估折旧起算提示（needsProvisionalDepWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needsProvisionalDepWarning",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.linked-increase",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 70,
+      "name": "本期增加合计带入",
+      "formula": "取 H1-2 原值本期增加合计（回退 H1-1 原值借方）",
+      "category": "取数",
+      "source": "抽样总体带入（linkedIncrease / syncPopulationFromLinked）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkedIncrease",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.push-dep-start-to-h12",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 80,
+      "name": "折旧起算日推送 H1-12",
+      "formula": "按资产编号/名称将折旧起算日(暂估转固优先)推送 H1-12",
+      "category": "取数",
+      "source": "折旧起算联动（pushDepStartToH12）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushDepStartToH12",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.cip-transfer-in-total",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 90,
+      "name": "在建工程转入合计 ↔ H2 转固",
+      "formula": "Σ(增加方式=在建工程转入)原值",
+      "category": "logic_check",
+      "source": "供与 H2 转固勾稽（cipTransferInTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cipTransferInTotal",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-7.cash-paid-total",
+      "sheets": [
+        "H1-7"
+      ],
+      "order": 100,
+      "name": "购建固定资产支付现金合计 ↔ CFS",
+      "formula": "Σ 样本支付金额",
+      "category": "logic_check",
+      "source": "与现金流量表投资活动勾稽（cashPaidTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cashPaidTotal",
+      "owner": "useH1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1AdditionCheck.ts"
+    },
+    {
+      "id": "h1-8.net-value",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 10,
+      "name": "净值",
+      "formula": "原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "样本行净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-8.disposal-gain-loss",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 20,
+      "name": "处置净损益",
+      "formula": "处置收入 − 净值 − 处置费用",
+      "category": "计算",
+      "source": "处置损益（calcDisposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalGainLoss",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-8.coverage-rate",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 30,
+      "name": "检查覆盖率",
+      "formula": "样本原值合计 ÷ 本期减少合计 × 100%",
+      "category": "计算",
+      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DisposalCheck.ts"
+    },
+    {
+      "id": "h1-8.linked-decrease",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 40,
+      "name": "本期减少合计带入",
+      "formula": "取 H1-2 原值本期减少合计（回退 H1-1 原值贷方）",
+      "category": "取数",
+      "source": "抽样总体带入（linkedDecrease / syncPopulationFromLinked）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkedDecrease",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DisposalCheck.ts"
+    },
+    {
+      "id": "h1-8.needs-eval-warning",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 50,
+      "name": "出售关联方缺评估报告",
+      "formula": "减少方式=出售 ∧ 关联方 ∧ 无评估报告",
+      "category": "logic_check",
+      "source": "关联方处置评估提示（needsEvalWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needsEvalWarning",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DisposalCheck.ts"
+    },
+    {
+      "id": "h1-8.needs-scrap-residual-warning",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 60,
+      "name": "报废无收入残值提示",
+      "formula": "报废/损毁 ∧ 清理收入=0 ∧ 净值>0",
+      "category": "logic_check",
+      "source": "残值回收/废料变卖/保险赔款漏记提示（needsScrapResidualWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "needsScrapResidualWarning",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DisposalCheck.ts"
+    },
+    {
+      "id": "h1-8.publish-disposal-completed",
+      "sheets": [
+        "H1-8"
+      ],
+      "order": 70,
+      "name": "处置完成联动 H10/H6",
+      "formula": "发布处置明细（原值/折旧/减值/净值/收入/费用/损益）",
+      "category": "取数",
+      "source": "h1:disposal-completed → H10 资产处置收益 / H6 清理（publishDisposalCompleted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishDisposalCompleted",
+      "owner": "useH1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DisposalCheck.ts"
+    },
+    {
+      "id": "h1-12.straight-line",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 10,
+      "name": "直线法月折旧",
+      "formula": "原值 × (1 − 残值率) ÷ 使用年限 ÷ 12",
+      "category": "计算",
+      "source": "直线法（calcStraightLine）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLine",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.double-declining",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 20,
+      "name": "双倍余额递减法月折旧",
+      "formula": "账面净值 × 2 ÷ 使用年限 ÷ 12；最后 24 个月转直线法(净值 ÷ 剩余月数)",
+      "category": "计算",
+      "source": "双倍余额递减（calcDoubleDeclining）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDoubleDeclining",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.sum-of-years",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 30,
+      "name": "年数总和法月折旧",
+      "formula": "原值 × (1 − 残值率) × 剩余年限 ÷ 年数总和 ÷ 12",
+      "category": "计算",
+      "source": "年数总和法，年数总和=n(n+1)/2（calcSumOfYears）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSumOfYears",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.units-of-production",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 40,
+      "name": "工作量法月折旧",
+      "formula": "原值 × (1 − 残值率) ÷ 预计总工作量 × 当月工作量",
+      "category": "计算",
+      "source": "工作量法（calcUnitsOfProduction）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnitsOfProduction",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.depreciation-with-impairment",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 50,
+      "name": "含减值折旧",
+      "formula": "减值后 = (账面净值 − 残值) ÷ 剩余月数；减值前按原月折旧接力",
+      "category": "计算",
+      "source": "含单次减值分段（calcDepreciationWithImpairment / calcWithImpairmentTest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDepreciationWithImpairment",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.multi-impairment-test",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 60,
+      "name": "多次减值分段折旧",
+      "formula": "各段 = (原值 − 累计折旧 − 累计减值 − 残值) ÷ 剩余月数",
+      "category": "计算",
+      "source": "多次减值切段测算（calcMultiImpairmentTest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMultiImpairmentTest",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.months-depreciated",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 70,
+      "name": "本期应提折旧月份",
+      "formula": "自「开始使用次月」至资产负债表日月数(处置次月止提)",
+      "category": "计算",
+      "source": "CAS/税法惯例（calcMonthsDepreciated / calcPeriodDepMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcMonthsDepreciated",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.full-depreciation-date",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 80,
+      "name": "满折日",
+      "formula": "开始使用次月 + 使用月限 − 1 天所在月末",
+      "category": "计算",
+      "source": "测算到期日（calcFullDepreciationDate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFullDepreciationDate",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.is-monotonically-increasing",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 90,
+      "name": "累计折旧单调性校验",
+      "formula": "累计折旧序列严格递增(排除处置月)",
+      "category": "logic_check",
+      "source": "折旧单调性（isMonotonicallyIncreasing）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isMonotonicallyIncreasing",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-12.monthly-dep-diff",
+      "sheets": [
+        "H1-12"
+      ],
+      "order": 100,
+      "name": "月折旧/累计折旧差异",
+      "formula": "账面月折旧 − 测算月折旧 / 账面累计 − 测算累计",
+      "category": "logic_check",
+      "source": "账面月折旧与测算月折旧、账面累计与测算累计的核对差额，逐行重算（recalcRow、monthlyDiff、accDepDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useH1Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Depreciation.ts"
+    },
+    {
+      "id": "h1-13.row-alloc-sum",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 10,
+      "name": "行分配合计",
+      "formula": "生产成本 + 制造费用 + 销售费用 + 管理费用 + 研发费用 + 其他",
+      "category": "计算",
+      "source": "各分类分配合计（calcRowAllocSum）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRowAllocSum",
+      "owner": "useH1DepreciationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationAlloc.ts"
+    },
+    {
+      "id": "h1-13.is-row-balanced",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 20,
+      "name": "行平衡校验",
+      "formula": "行分配合计 = H1-12 该类别折旧总额",
+      "category": "logic_check",
+      "source": "横向配平（容差 0.01）（isRowBalanced、categoryDiffs）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isRowBalanced",
+      "owner": "useH1DepreciationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationAlloc.ts"
+    },
+    {
+      "id": "h1-13.depreciation-for-alloc",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 30,
+      "name": "从 H1-12 按分类同步折旧总额",
+      "formula": "按资产分类 Σ(H1-12 本期折旧合计)",
+      "category": "取数",
+      "source": "折旧总额同步（depreciationForAlloc / crossSheetByCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "depreciationForAlloc",
+      "owner": "useH1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1CrossSheet.ts"
+    },
+    {
+      "id": "h1-13.col-totals",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 40,
+      "name": "列合计",
+      "formula": "各费用科目 Σ(各分类分配额)",
+      "category": "计算",
+      "source": "生产成本→F5/制造费用→F2/销售费用→K8/管理费用→K9/研发→I6（colTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "colTotals",
+      "owner": "useH1DepreciationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationAlloc.ts"
+    },
+    {
+      "id": "h1-13.vs-h12-diff",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 50,
+      "name": "分配合计 ↔ H1-12 折旧总额",
+      "formula": "Σ 分配 − H1-12 折旧总额",
+      "category": "logic_check",
+      "source": "纵向配平（vsH12Diff / isBalancedWithH12）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "vsH12Diff",
+      "owner": "useH1DepreciationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationAlloc.ts"
+    },
+    {
+      "id": "h1-13.reconciliation-rows",
+      "sheets": [
+        "H1-13"
+      ],
+      "order": 60,
+      "name": "列合计 ↔ 对方费用底稿勾稽",
+      "formula": "本表各费用列合计 − 对方底稿(F5/F2/K8/K9/I6)折旧数",
+      "category": "logic_check",
+      "source": "跨科目勾稽（reconciliationRows / buildCounterpartDiffNote）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconciliationRows",
+      "owner": "useH1DepreciationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationAlloc.ts"
+    },
+    {
+      "id": "h1-14.indications",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 10,
+      "name": "减值迹象 6 项判断",
+      "formula": "市价下跌/技术法律环境变化/市场利率提高/陈旧损坏/闲置终止使用/绩效低于预期 任一=是→存在迹象",
+      "category": "logic_check",
+      "source": "CAS8 减值迹象（indications / INDICATION_DEFINITIONS / hasIndication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "indications",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.recoverable-amount",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 20,
+      "name": "可收回金额⑤",
+      "formula": "MAX(公允价值减处置费用净额③, 预计未来现金流量现值④)",
+      "category": "计算",
+      "source": "可收回金额（recoverableAmount / _recalcCalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recoverableAmount",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.required-provision",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 30,
+      "name": "期末应计提减值⑥",
+      "formula": "MAX(账面价值② − 可收回金额⑤, 0)",
+      "category": "计算",
+      "source": "期末应计提减值 = 账面价值 − 可收回金额，不小于零（_recalcCalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcCalcRow",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.supplement-total",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 40,
+      "name": "本期应补提减值⑧",
+      "formula": "MAX(应计提⑥ − 已计提⑦, 0)",
+      "category": "计算",
+      "source": "CAS8 减值一经确认不得转回（supplementTotal / totalDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "supplementTotal",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.category-totals",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 50,
+      "name": "按类别汇总",
+      "formula": "按固定资产类别 Σ(账面/可收回/应计提/已计提/补提)",
+      "category": "计算",
+      "source": "分类汇总（categoryTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categoryTotals",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.parse-idle-assets-from-h4",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 60,
+      "name": "从 H1-4 闲置带入账面",
+      "formula": "取 H1-4 闲置资产净值>0 的行",
+      "category": "取数",
+      "source": "闲置资产带入（parseIdleAssetsFromH4 / idleAssetsAvailable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "parseIdleAssetsFromH4",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.dcf-sync-check",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 70,
+      "name": "H1-14 ↔ H1-15 DCF 回写校验",
+      "formula": "H1-14 行 ③公允净额/④DCF − H1-15 同名资产组测算值",
+      "category": "logic_check",
+      "source": "减值测算与可收回金额同步核对：H1-14 行公允净额/现值 flow 与 H1-15 同名资产组测算值比对（dcfSyncChecks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "dcfSyncChecks",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.prep-validation",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 80,
+      "name": "编制校验",
+      "formula": "分类⑥合计 = 明细⑥合计；分类⑦合计 = 明细⑦合计",
+      "category": "logic_check",
+      "source": "分类汇总与明细勾稽（prepValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "prepValidation",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-14.k11-reconcile",
+      "sheets": [
+        "H1-14"
+      ],
+      "order": 90,
+      "name": "补提 ↔ K11 资产减值损失勾稽",
+      "formula": "H1-14 本期补提合计 − K11 固定资产减值损失",
+      "category": "logic_check",
+      "source": "跨底稿减值勾稽：拉取 K11 固定资产减值本期发生额与 H1-14 本期补提合计交叉核对（reconcileWithK11）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileWithK11",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.resolve-fair-value",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 10,
+      "name": "公允价值减处置费用净额",
+      "formula": "公允价值(销售协议价>活跃市场价>估计价) − 处置费用合计",
+      "category": "计算",
+      "source": "公允净额（resolveFairValue / calcDisposalTotal / fairValueLessDisposal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "resolveFairValue",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.cost-of-equity",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 20,
+      "name": "权益资本成本(CAPM)",
+      "formula": "无风险利率 + β × (市场收益率 − 无风险利率)",
+      "category": "计算",
+      "source": "CAPM（calcCostOfEquity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCostOfEquity",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.wacc-after-tax",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 30,
+      "name": "税后加权平均资本成本(WACC)",
+      "formula": "权益占比×权益成本 + 债务占比×债务成本×(1−税率)",
+      "category": "计算",
+      "source": "税后 WACC（calcWaccAfterTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWaccAfterTax",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.pre-tax-discount-rate",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 40,
+      "name": "税前折现率",
+      "formula": "税后 WACC ÷ (1 − 税率)",
+      "category": "计算",
+      "source": "税前折现率还原（calcPreTaxDiscountRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPreTaxDiscountRate",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.dcf-present-value",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 50,
+      "name": "DCF 现值",
+      "formula": "Σ(现金流ᵢ ÷ (1 + 折现率)^ᵢ)",
+      "category": "计算",
+      "source": "预计未来现金流量现值（calcDcfPresentValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDcfPresentValue",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-15.terminal-value",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 60,
+      "name": "终值(永续价值)",
+      "formula": "永续现金流 ÷ (折现率 − 增长率)",
+      "category": "计算",
+      "source": "Gordon 增长模型，折现率≤增长率返 0（calcTerminalValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTerminalValue",
+      "owner": "useH1DepreciationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1DepreciationEngine.ts"
+    },
+    {
+      "id": "h1-15.recoverable-amount",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 70,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值减处置费用净额, DCF 总现值)",
+      "category": "计算",
+      "source": "可收回金额（recoverableAmount / recoverableSource）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recoverableAmount",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.implied-impairment",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 80,
+      "name": "隐含减值",
+      "formula": "MAX(账面价值 − 可收回金额, 0)",
+      "category": "计算",
+      "source": "隐含减值（impliedImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impliedImpairment",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-15.sensitivity-matrix",
+      "sheets": [
+        "H1-15"
+      ],
+      "order": 90,
+      "name": "敏感性矩阵",
+      "formula": "折现率 ± 偏移 × 增长率 ± 偏移 → 可收回金额网格",
+      "category": "计算",
+      "source": "二维敏感性 + 终值单独敏感轴（sensitivityMatrix / terminalSensitivityByRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sensitivityMatrix",
+      "owner": "useH1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts"
+    },
+    {
+      "id": "h1-19.lease-return-rate",
+      "sheets": [
+        "H1-19"
+      ],
+      "order": 10,
+      "name": "租赁收益率",
+      "formula": "净收益 ÷ 原值 × 100%",
+      "category": "计算",
+      "source": "经营租出收益率（calcLeaseReturnRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLeaseReturnRate",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-19.lease-rent-auto",
+      "sheets": [
+        "H1-19"
+      ],
+      "order": 20,
+      "name": "租金收入合计",
+      "formula": "Σ 各经营租出资产账面租金",
+      "category": "取数",
+      "source": "供 H1-6 分析表引用（leaseRentAuto）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "leaseRentAuto",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-20.finance-lease-receivable",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 10,
+      "name": "应收融资租赁款",
+      "formula": "最低租赁收款额 + 初始直接费用",
+      "category": "计算",
+      "source": "出租人初始计量（calcFinanceLeaseReceivable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFinanceLeaseReceivable",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-20.gross-lease-investment",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 20,
+      "name": "毛投资额",
+      "formula": "最低租赁收款额 + 未担保余值 + 初始直接费用",
+      "category": "计算",
+      "source": "租赁投资总额（calcGrossLeaseInvestment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGrossLeaseInvestment",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-20.unearned-finance-income",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 30,
+      "name": "未确认融资收益",
+      "formula": "(最低租赁收款额 + 未担保余值) − 租赁投资净额",
+      "category": "计算",
+      "source": "未确认融资收益（calcUnearnedFinanceIncome）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnearnedFinanceIncome",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-20.pv-to-fv-ratio",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 40,
+      "name": "现值/公允价值占比",
+      "formula": "租赁付款额现值 ÷ 公允价值 × 100%",
+      "category": "logic_check",
+      "source": "≥90% 通常满足融资租赁第④项（calcPvToFvRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPvToFvRatio",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-20.solve-lease-implicit-rate-pct",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 50,
+      "name": "租赁内含利率",
+      "formula": "求解 r 使 NPV(r)=0：−净投资 + Σ租金/(1+r)^t + 未担保余值/(1+r)^n = 0",
+      "category": "计算",
+      "source": "牛顿法 + 二分兜底（solveLeaseImplicitRatePct / calcLeaseNpv）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "solveLeaseImplicitRatePct",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-20.build-finance-lease-amortization",
+      "sheets": [
+        "H1-20"
+      ],
+      "order": 60,
+      "name": "融资租赁摊销表",
+      "formula": "融资收入 = 期初净投资 × 内含利率；净额减少 = 租金 − 融资收入；期末 = 期初 − 净额减少",
+      "category": "计算",
+      "source": "实际利率法分配（buildFinanceLeaseAmortization）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildFinanceLeaseAmortization",
+      "owner": "useH1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-note.listed-movement-pull",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注变动表取数",
+      "formula": "原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定",
+      "category": "取数",
+      "source": "附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH1Disclosure",
+      "owner": "useH1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Disclosure.ts"
+    },
+    {
+      "id": "note.derive-fully-depreciated-from-detail",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "已提足折旧仍继续使用的固定资产",
+      "formula": "净值 ≤ 原值 × 残值率(默认5%) ∧ 累计折旧>0 → 按类别汇总账面原值",
+      "category": "计算",
+      "source": "CAS 披露项（deriveFullyDepreciatedFromDetail / FullyDepRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveFullyDepreciatedFromDetail",
+      "owner": "h1ListedDisclosureModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1ListedDisclosureModel.ts"
+    },
+    {
+      "id": "h1-note.soe-movement-pull",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注变动表取数",
+      "formula": "原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定",
+      "category": "取数",
+      "source": "附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH1Disclosure",
+      "owner": "useH1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Disclosure.ts"
+    },
+    {
+      "id": "note.derive-soe-fully-depreciated",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "已提足折旧仍继续使用的固定资产",
+      "formula": "按国企分类标签汇总账面原值（净值≤残值 ∧ 累计折旧>0）",
+      "category": "计算",
+      "source": "CAS 披露项（deriveSoeFullyDepreciated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveSoeFullyDepreciated",
+      "owner": "h1SoeDisclosureModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1SoeDisclosureModel.ts"
+    }
+  ]
+}

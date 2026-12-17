@@ -93,7 +93,27 @@ export function summarizeI6Disclosure(rows: I6DisclosureRow[]): I6DisclosureTota
   }
 }
 
-/** 从 I6-2 明细行按费用性质(X列) SUMIF 聚合 → 附注披露 */
+/**
+ * 从 I6-2 明细行按费用性质(X列) SUMIF 聚合 → 附注披露
+ *
+ * @formula 取自 I6-2 明细/I6-1 审定按类别聚合发生额
+ * @name 附注研发费用披露
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.aggregate-i6-detail-for-disclosure
+ * @order 10
+ * @source 上市附注取数（aggregateI6DetailForDisclosure / aggregateI6AdjForDisclosure）
+ * @owner useI6Disclosure
+ *
+ * @formula 取自 I6-2 明细/I6-1 审定按类别聚合发生额
+ * @name 附注研发费用披露
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.aggregate-i6-detail-for-disclosure-2
+ * @order 10
+ * @source 国企附注取数（aggregateI6DetailForDisclosure）
+ * @owner useI6Disclosure
+ */
 export function aggregateI6DetailForDisclosure(detailRows: any[]): I6DisclosureRow[] {
   const map = new Map<string, { current: number; prior: number }>()
 
@@ -216,7 +236,18 @@ export interface I6DisclosureReconcileView {
   severity: 'ok' | 'warn' | 'error'
 }
 
-/** 附注披露 vs I6-1 / I6-2 勾稽汇总（含分项差异） */
+/**
+ * 附注披露 vs I6-1 / I6-2 勾稽汇总（含分项差异）
+ *
+ * @formula I6 费用化 + I2 资本化 = 研发总额
+ * @name 费用化 ↔ 资本化勾稽
+ * @category logic_check
+ * @sheet 附注上市
+ * @id note.build-i6-disclosure-reconcile-view
+ * @order 20
+ * @source 研发投入构成披露勾稽（buildI6DisclosureReconcileView）
+ * @owner useI6Disclosure
+ */
 export function buildI6DisclosureReconcileView(
   discRows: I6DisclosureRow[],
   detailRows: any[],

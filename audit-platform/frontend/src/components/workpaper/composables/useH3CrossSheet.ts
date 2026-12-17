@@ -318,6 +318,14 @@ export function useH3CrossSheet(
    * - 'selfToInvest': 自用→投资性房地产（从H1转入，fromH1 += amount）
    * - 'investToSelf': 投资性房地产→自用（转出到H1，toH1 += amount）
    * - 'cipToInvest':  在建工程→投资性房地产（从H2转入，fromH2 += amount）
+   *
+   * @formula 读 H1 固定资产 / H2 在建工程 互转对方数
+   * @name 互转汇总取数
+   * @category 取数
+   * @sheet H3-6
+   * @id h3-6.transfer-summary
+   * @order 20
+   * @source 互转汇总（transferSummary）
    */
   const transferSummary: ComputedRef<TransferSummary> = computed(() => {
     let fromH1 = 0
@@ -411,6 +419,22 @@ export function useH3CrossSheet(
    * - H3-8 公允价值变动（变动总额）
    *
    * 输出字段命名规则：disc_{来源}_{含义}
+   *
+   * @formula 成本模式(原值/折旧/减值)或公允模式(公允价值变动)取自 H3-1/H3-2 多源
+   * @name 附注变动表取数
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.disclosure-auto-fill
+   * @order 10
+   * @source 附注取数（disclosureAutoFill）
+   *
+   * @formula 成本模式(原值/折旧/减值)或公允模式取自 H3-1/H3-2 多源
+   * @name 附注变动表取数
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.disclosure-auto-fill-2
+   * @order 10
+   * @source 附注取数（disclosureAutoFill）
    */
   const disclosureAutoFill: ComputedRef<Record<string, number>> = computed(() => {
     const result: Record<string, number> = {}
@@ -548,6 +572,15 @@ export function useH3CrossSheet(
   // 7. adjustmentSync — H3-3 → H3-1 AJE/RJE（Req 4.4）
   // ═══════════════════════════════════════════════════════════════════════════
 
+  /**
+   * @formula 借方调整金额 − 贷方调整金额（1503/1504/1505 按科目归集）
+   * @name 调整净额
+   * @category 计算
+   * @sheet H3-3
+   * @id h3-3.adjustment-sync
+   * @order 10
+   * @source 调整回写（adjustmentSync）
+   */
   const adjustmentSync: ComputedRef<AdjustmentSync> = computed(() => {
     let totalAje = 0
     let totalRje = 0

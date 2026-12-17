@@ -269,6 +269,16 @@ export interface I1AmortAllocSummary {
   total: number
 }
 
+/**
+ * @formula 取自 I1-9 按费用科目分配汇总
+ * @name 摊销分配披露
+ * @category 取数
+ * @sheet 附注上市
+ * @id note-listed.amort-alloc
+ * @order 20
+ * @source 附注摊销分配取数（aggregateI19AmortAlloc）
+ * @owner i1DisclosureEnhance
+ */
 export function aggregateI19AmortAlloc(rows: any[]): I1AmortAllocSummary {
   const out: I1AmortAllocSummary = {
     productionCost: 0,

@@ -82,6 +82,22 @@ export interface H86AmortInput {
  * 按 CAS21 实际利率法生成 H8-6 负债摊销表（复用 H9 generateSchedule）。
  * - 按年：期数=ceil(月/12)，年付款=月租金×12，年利率
  * - 按月：期数=月数，月付款=月租金，月利率=年利率/12
+ *
+ * @formula 实际利率法：期初余额×折现率=利息，期末余额=期初+利息−付款额
+ * @name 租赁负债摊销表
+ * @category 计算
+ * @sheet H8-6
+ * @id h8-6.build-h86-amort-schedule
+ * @order 20
+ * @source 摊销表（buildH86AmortSchedule / generateSchedule）
+ *
+ * @formula 按年计量：年利率、期数=ceil(月/12)、年付款=月租金×12；按月计量：月利率=年利率/12、期数=月数
+ * @name 折现率与期数换算
+ * @category 计算
+ * @sheet H8-6
+ * @id h8-6.build-h86-amort-schedule-2
+ * @order 30
+ * @source 计量参数换算（buildH86AmortSchedule）
  */
 export function buildH86AmortSchedule(input: H86AmortInput): {
   rows: AmortizationRow[]
@@ -273,7 +289,17 @@ export function useH8Measurement(params: {
     _persist()
   }
 
-  /** 从 H8-5 带入租赁期（可指定合同号；默认取有结论/有月数的一条） */
+  /**
+   * 从 H8-5 带入租赁期（可指定合同号；默认取有结论/有月数的一条）
+   *
+   * @formula 读取 H8-5 有效租赁期填入 H8-6 计量参数
+   * @name 从租赁期确定表带入租赁期
+   * @category 取数
+   * @sheet H8-6
+   * @id h8-6.pull-lease-term-from-h85
+   * @order 40
+   * @source 从 H8-5 带入（pullLeaseTermFromH85）
+   */
   function pullLeaseTermFromH85(contractNo?: string): H86PullFromH85Result {
     const options = h85TermOptions.value
     if (!options.length) {

@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g11-1.adjusted-amount",
+      "sheets": [
+        "G11-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整",
+      "category": "计算",
+      "source": "损益类各行审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-1.change-amount",
+      "sheets": [
+        "G11-1"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "本期审定 − 上期审定；÷ |上期审定|",
+      "category": "计算",
+      "source": "期初为 0 时变动不计算；变动率超 20% 高亮（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-1.g11-account-code",
+      "sheets": [
+        "G11-1"
+      ],
+      "order": 30,
+      "name": "试算平衡表数核对",
+      "formula": "本期审定合计 − 试算平衡表数(6111 发生额)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 投资收益核对（=6111）（G11_ACCOUNT_CODE）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G11_ACCOUNT_CODE",
+      "owner": "useG11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g11Constants.ts"
+    },
+    {
+      "id": "g11-2.adjusted-amount",
+      "sheets": [
+        "G11-2"
+      ],
+      "order": 10,
+      "name": "本期审定",
+      "formula": "本期未审 + 本期账项调整",
+      "category": "计算",
+      "source": "各分项审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-3.is-debit-credit-balanced",
+      "sheets": [
+        "G11-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-4.average-balance",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 10,
+      "name": "平均投资余额",
+      "formula": "(期初 + 期末) ÷ 2",
+      "category": "计算",
+      "source": "（calcAverageBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAverageBalance",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-4.return-rate",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 20,
+      "name": "收益率",
+      "formula": "本期发生额 ÷ 平均投资余额",
+      "category": "计算",
+      "source": "平均余额为 0 时回报率不计算（calcReturnRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcReturnRate",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-4.return-rate-change",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 30,
+      "name": "收益率变动",
+      "formula": "本期收益率 − 上期收益率",
+      "category": "logic_check",
+      "source": "|Δ|>5 个百分点 标异常（calcReturnRateChange / isReturnRateChangeExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcReturnRateChange",
+      "owner": "useG11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11FormulaEngine.ts"
+    },
+    {
+      "id": "g11-4.vs-market-diff",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 40,
+      "name": "与市场收益率差异",
+      "formula": "本期收益率 − 市场平均收益率",
+      "category": "logic_check",
+      "source": "重大投资外部对标（vsMarketDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "vsMarketDiff",
+      "owner": "useG11ReturnRateAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11ReturnRateAnalysis.ts"
+    },
+    {
+      "id": "g11-4.pull-from-adjudication",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 50,
+      "name": "从 G11-1 带入",
+      "formula": "读 G11-1 本期/上期审定数 → 发生额① / 审定数④",
+      "category": "取数",
+      "source": "（pullFromAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromAdjudication",
+      "owner": "useG11ReturnRateAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11ReturnRateAnalysis.ts"
+    },
+    {
+      "id": "g11-4.pull-balances-from-tb",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 60,
+      "name": "从试算表带入余额",
+      "formula": "取 15 类投资科目期初/期末余额作平均投资基数",
+      "category": "取数",
+      "source": "（pullBalancesFromTb、buildBalancePatchFromTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullBalancesFromTb",
+      "owner": "useG11ReturnRateAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11ReturnRateAnalysis.ts"
+    },
+    {
+      "id": "g11-4.adj-cross-check",
+      "sheets": [
+        "G11-4"
+      ],
+      "order": 70,
+      "name": "发生额合计 ↔ G11-1 审定合计",
+      "formula": "G11-4 本期发生额合计 − G11-1 审定合计",
+      "category": "logic_check",
+      "source": "容差 0.01（adjCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjCrossCheck",
+      "owner": "useG11ReturnRateAnalysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11ReturnRateAnalysis.ts"
+    },
+    {
+      "id": "g11-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G11-1 审定表（投资收益各分项审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG11Disclosure",
+      "owner": "useG11Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11Disclosure.ts"
+    }
+  ]
+}

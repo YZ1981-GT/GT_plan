@@ -286,6 +286,14 @@ function genId(): string {
  *
  * 🔴 `P`/`Q` 走**未审线**；`O` 股息不进任何余额公式。
  * 🔴 `L`/`Y` 报表数从**审定**公允价值起算（模板原 `=E+K` / `=R+X` 漏了账项调整，第三批已修模板）。
+ *
+ * @formula 审定公允价值 + 重分类（L=J+K、Y=W+X；期末未审走未审线 P=C+M、Q=D+N）
+ * @name 期初 / 期末报表数
+ * @category 计算
+ * @sheet G9-2
+ * @id g9-2.enrich-g9-detail-row
+ * @order 10
+ * @source 按模板 12 条公式重算（enrichG9DetailRow）
  */
 export function enrichG9DetailRow(
   raw: Partial<G9DetailRow> & { rowId: string },

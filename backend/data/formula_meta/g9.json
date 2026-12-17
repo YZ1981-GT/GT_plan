@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g9-1.adjusted-amount",
+      "sheets": [
+        "G9-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各行审定（calcAdjustedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-1.change-amount",
+      "sheets": [
+        "G9-1"
+      ],
+      "order": 20,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定；÷ |期初审定|",
+      "category": "计算",
+      "source": "（calcChangeAmount、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-1.g9-account-code",
+      "sheets": [
+        "G9-1"
+      ],
+      "order": 30,
+      "name": "试算平衡表数核对",
+      "formula": "期末审定合计 − 试算平衡表数(1519)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 其他非流动金融资产核对（=1519，历史 1510/1504 回退）（G9_ACCOUNT_CODE）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G9_ACCOUNT_CODE",
+      "owner": "useG9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g9Constants.ts"
+    },
+    {
+      "id": "g9-2.enrich-g9-detail-row",
+      "sheets": [
+        "G9-2"
+      ],
+      "order": 10,
+      "name": "期初 / 期末报表数",
+      "formula": "审定公允价值 + 重分类（L=J+K、Y=W+X；期末未审走未审线 P=C+M、Q=D+N）",
+      "category": "计算",
+      "source": "按模板 12 条公式重算（enrichG9DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichG9DetailRow",
+      "owner": "useG9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9Detail.ts"
+    },
+    {
+      "id": "g9-4.fair-value-amount",
+      "sheets": [
+        "G9-4"
+      ],
+      "order": 10,
+      "name": "公允价值",
+      "formula": "数量 × 单价（保留 2 位）",
+      "category": "计算",
+      "source": "（calcFairValueAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueAmount",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-4.fair-value-diff",
+      "sheets": [
+        "G9-4"
+      ],
+      "order": 20,
+      "name": "公允价值差异",
+      "formula": "审定 − 未审",
+      "category": "logic_check",
+      "source": "（calcFairValueDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueDiff",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-4.fair-value-qty-impact",
+      "sheets": [
+        "G9-4"
+      ],
+      "order": 30,
+      "name": "数量/价格变动影响",
+      "formula": "数量影响=(审定量−未审量)×未审价；价格影响=审定量×(审定价−未审价)",
+      "category": "计算",
+      "source": "（calcFairValueQtyImpact、calcFairValuePriceImpact）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueQtyImpact",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-5.l3-reconciliation",
+      "sheets": [
+        "G9-5"
+      ],
+      "order": 10,
+      "name": "L3 期末余额",
+      "formula": "期初 + 购买 − 处置 + 转入 − 转出 + FV变动(损益) + FV变动(OCI) + 利息 − 减值 + 其他",
+      "category": "计算",
+      "source": "10 因子调节（calcL3Reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcL3Reconciliation",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-5.l3-variance",
+      "sheets": [
+        "G9-5"
+      ],
+      "order": 20,
+      "name": "L3 差异",
+      "formula": "公式期末 − 报表期末",
+      "category": "logic_check",
+      "source": "（calcL3Variance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcL3Variance",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-x.is-debit-credit-balanced",
+      "sheets": [
+        "G9-调整"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡校验（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-note.disclosure",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G9-1 审定表（其他非流动金融资产审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG9Disclosure",
+      "owner": "useG9Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9Disclosure.ts"
+    }
+  ]
+}

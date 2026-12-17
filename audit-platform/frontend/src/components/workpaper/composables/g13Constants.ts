@@ -134,6 +134,16 @@ export const G13_CROSS_VERIFY_OPTIONS = [
   { value: 'pending', label: '待验证' },
 ] as const
 
+/**
+ * @formula 本期审定合计 − 试算平衡表数(6101 发生额)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G13-1
+ * @id g13-1.g13-account-code
+ * @order 30
+ * @source 审定合计与 TB 公允价值变动损益核对（=6101）（G13_ACCOUNT_CODE）
+ * @owner useG13Adjudication
+ */
 export const G13_ACCOUNT_CODE = '6101'
 /** 与 xlsx 编制说明一致：变动率超过 30% 须说明原因 */
 export const G13_CHANGE_RATE_THRESHOLD = 0.3

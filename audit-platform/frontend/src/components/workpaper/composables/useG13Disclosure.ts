@@ -113,6 +113,15 @@ function enrichRow(raw: Partial<G13DisclosureRow> & { rowKey: string }, variant:
   }
 }
 
+/**
+ * @formula 取自 G13-1 审定表（公允价值变动损益审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g13-note.disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG13Disclosure(options: {
   variant: 'listed' | 'soe'
   allResponses: Ref<Map<string, ChecklistResponse>>

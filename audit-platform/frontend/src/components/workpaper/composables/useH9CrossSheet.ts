@@ -83,6 +83,14 @@ export function useH9CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 公式：diff = H9-1审定合计 - H9-2明细审定合计
    * isMatch: |diff| <= 1
+   *
+   * @formula H9-1 审定合计 − H9-2 明细审定合计，|差额|≤1元 视为一致
+   * @name 审定表↔明细表勾稽
+   * @category logic_check
+   * @sheet H9-1
+   * @id h9-1.adjudication-vs-detail
+   * @order 120
+   * @source （adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheck> = computed(() => {
     const map = allResponses.value
@@ -118,6 +126,14 @@ export function useH9CrossSheet(allResponses: Ref<Map<string, any>>) {
    * - H9：H9-1-initial-liability / H9-initial-recognition
    * - H8→H9 镜像：H9-h8-*（由 h8:asset-updated 落库）
    * - 同包兜底：H8-initial-measurement / H8-direct-cost-total / H8-incentive-total
+   *
+   * @formula H9 租赁负债初始确认 ≈ H8 使用权资产初始计量 − 初始直接费用 + 租赁激励，|差额|≤1元
+   * @name H9↔H8联动核对(CAS21)
+   * @category logic_check
+   * @sheet H9-1
+   * @id h9-1.h9-vs-h8-linkage
+   * @order 130
+   * @source （h9VsH8Linkage）
    */
   const h9VsH8Linkage: ComputedRef<H9H8LinkageCheck> = computed(() => {
     const map = allResponses.value
@@ -169,6 +185,14 @@ export function useH9CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 公式：diff = 摊销表本期利息 - H9-1审定表本期利息
    * isMatch: |diff| <= 1
+   *
+   * @formula 摊销表本期利息合计 − H9-1 审定表本期利息费用，|差额|≤1元
+   * @name 摊销表利息↔审定表本期利息勾稽
+   * @category logic_check
+   * @sheet H9-1
+   * @id h9-1.amortization-vs-adjudication
+   * @order 140
+   * @source H9-amort-current-interest（amortizationVsAdjudication）
    */
   const amortizationVsAdjudication: ComputedRef<CrossSheetCheck> = computed(() => {
     const map = allResponses.value

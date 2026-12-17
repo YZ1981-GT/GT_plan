@@ -486,6 +486,14 @@ export function fullyDepSubtotal(rows: H1SoeFullyDepRow[]): number {
 /**
  * 从 H1-2 明细识别「已提足折旧仍在使用」候选，映射到国企固定分类标签，按类别汇总账面原值。
  * 净值 ≤ 原值 × 残值率(默认5%) 且 累计折旧>0 视为提足；结果为候选需审计师确认。
+ *
+ * @formula 按国企分类标签汇总账面原值（净值≤残值 ∧ 累计折旧>0）
+ * @name 已提足折旧仍继续使用的固定资产
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.derive-soe-fully-depreciated
+ * @order 20
+ * @source CAS 披露项（deriveSoeFullyDepreciated）
  */
 export function deriveSoeFullyDepreciated(
   detailRows: Record<string, unknown>[],

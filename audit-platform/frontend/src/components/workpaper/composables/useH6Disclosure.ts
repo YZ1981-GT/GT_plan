@@ -118,6 +118,23 @@ export function seedH6ClearingFromLocal(
 export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRef<Map<string, any>>) {
   const autoFill = computed(() => pullClearingFromH6Responses(allResponses.value))
 
+  /**
+   * @formula 清理明细期末合计 应等于 H6-1 审定期末（差额>0 告警）
+   * @name 清理明细↔审定勾稽
+   * @category logic_check
+   * @sheet 附注上市、附注国企
+   * @id note.cross-warnings
+   * @order 30
+   * @source 清理明细 vs 审定勾稽/附注披露（crossWarnings、clearingVsAdjudication）
+   *
+   * @formula 1606期末未清零 → 附注需披露清理项目及超1年进展
+   * @name 过渡科目未清零披露
+   * @category logic_check
+   * @sheet 附注上市、附注国企
+   * @id note.cross-warnings-2
+   * @order 40
+   * @source 过渡科目零余额与超1年完整性（crossWarnings，autoFill.transitZero / overOneYearCount）/附注披露
+   */
   function crossWarnings(state: H6DisclosureState): string[] {
     const warns: string[] = []
     const chk = clearingVsAdjudication(state.clearingRows, allResponses.value)
@@ -137,7 +154,17 @@ export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRe
     return warns
   }
 
-  /** 从本底稿 H6-1/H6-2 取数 */
+  /**
+   * 从本底稿 H6-1/H6-2 取数
+   *
+   * @formula 清理明细行、期末/上期余额、超1年项目自 H6-1/H6-2 带入
+   * @name 从H6-1/H6-2带入
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.pull-from-local-sources
+   * @order 10
+   * @source 本底稿取数/附注披露（pullFromLocalSources、pullClearingFromH6Responses）
+   */
   function pullFromLocalSources(opts?: { overwriteNote?: boolean; existingNote?: string }): H6PullResult {
     const r = pullClearingFromH6Responses(allResponses.value)
     const hasData = r.clearingRows.length > 0 || r.clearingEnd !== 0 || r.clearingPrior !== 0
@@ -171,7 +198,17 @@ export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRe
     }
   }
 
-  /** 跨底稿从 H1 取固定资产汇总行（可选） */
+  /**
+   * 跨底稿从 H1 取固定资产汇总行（可选）
+   *
+   * @formula 跨底稿从 H1 带入固定资产期末/上期汇总金额
+   * @name 从H1带入固定资产
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.pull-fa-from-h1
+   * @order 20
+   * @source 从 H1 取固定资产汇总（跨底稿 H1）/附注披露（pullFaFromH1、extractFaFromH1Map）
+   */
   async function pullFaFromH1(
     projectId: string,
     variant: 'listed' | 'soe',

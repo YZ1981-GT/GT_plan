@@ -160,6 +160,15 @@ function optionalAmount(raw: unknown): number | null {
 
 
 
+/**
+ * @formula 取自 G12-1 审定表（套期损益审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g12-note.disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG12Disclosure(opts: {
 
   variant: 'listed' | 'soe'

@@ -194,7 +194,25 @@ function _safeParse(raw: any): any {
   }
 }
 
-/** 行级公式重算 */
+/**
+ * 行级公式重算
+ *
+ * @formula 净值 = 原值 − 累计折旧 − 减值准备
+ * @name 净值
+ * @category 计算
+ * @sheet H6-4
+ * @id h6-4.recalc-h6-check-row
+ * @order 10
+ * @source 检查表行净值/检查表H6-4（recalcH6CheckRow、calcNetBookValue）
+ *
+ * @formula 清理净损益 = 清理收入 − 清理费用 − 净值
+ * @name 清理净损益
+ * @category 计算
+ * @sheet H6-4
+ * @id h6-4.recalc-h6-check-row-2
+ * @order 20
+ * @source 检查表行清理净损益/检查表H6-4（recalcH6CheckRow、calcDisposalGainLoss）
+ */
 export function recalcH6CheckRow(row: H6CheckRow): void {
   row.netValue = calcNetBookValue(
     _num(row.originalCost),
@@ -210,7 +228,17 @@ export function recalcH6CheckRow(row: H6CheckRow): void {
   )
 }
 
-/** 结转分摊是否与净损益勾稽：|转营业外|+|转处置收益| ≈ |净损益|（允许 0.5 容差） */
+/**
+ * 结转分摊是否与净损益勾稽：|转营业外|+|转处置收益| ≈ |净损益|（允许 0.5 容差）
+ *
+ * @formula 已结转样本：|转营业外| + |转处置收益| 应约等于 |清理净损益|（容差0.5）
+ * @name 结转分摊勾稽
+ * @category logic_check
+ * @sheet H6-4
+ * @id h6-4.is-transfer-mismatch
+ * @order 70
+ * @source 结转分摊勾稽/检查表H6-4（isTransferMismatch）
+ */
 export function isTransferMismatch(row: H6CheckRow): boolean {
   const gl = Math.abs(_num(row.clearingGainLoss))
   if (gl < 0.005 && Math.abs(_num(row.endingBalance)) < 0.005) return false
@@ -608,6 +636,15 @@ export function useH6Check(params: {
     const toDisposalGainTotal = calcSubtotal(rows.value.map((r) => r.toDisposalGain))
     const endingBalanceTotal = calcSubtotal(rows.value.map((r) => r.endingBalance))
     const anomalyCount = rows.value.filter((r) => r.isAbnormal).length
+    /**
+     * @formula 过渡科目1606样本期末余额应清零（统计期末非零笔数）
+     * @name 期末余额清零核对
+     * @category logic_check
+     * @sheet H6-4
+     * @id h6-4.non-zero-ending-count
+     * @order 80
+     * @source 期末余额清零核对（summary.）/检查表H6-4（nonZeroEndingCount）
+     */
     const nonZeroEndingCount = rows.value.filter(
       (r) => Math.abs(_num(r.endingBalance)) > 0.005,
     ).length
@@ -615,10 +652,28 @@ export function useH6Check(params: {
     const overOneYearCount = rows.value.filter((r) => isHangingOverOneYear(r)).length
 
     const h10 = _calcH10GainLoss()
+    /**
+     * @formula 差额 = 检查表转处置收益合计 − H10处置损益取数（差额>0.5 提示核对）
+     * @name 与H10处置损益勾稽
+     * @category logic_check
+     * @sheet H6-4
+     * @id h6-4.h10-gain-loss-diff
+     * @order 90
+     * @source 与 H10 勾稽（summary. / ，键 H10-2-rows 等）/检查表H6-4（h10GainLossDiff、_calcH10GainLoss）
+     */
     const h10GainLossDiff =
       h10 == null ? null : toDisposalGainTotal - h10
 
     const pop = sampling.value.totalPopulation
+    /**
+     * @formula 检查比例 = 样本净值合计 ÷ H6-2本期减少净值合计 ×100%
+     * @name 检查比例
+     * @category 计算
+     * @sheet H6-4
+     * @id h6-4.coverage-rate
+     * @order 30
+     * @source 样本覆盖率（summary. = ÷ ）/检查表H6-4（coverageRate、netValueTotal、totalPopulation）
+     */
     const coverageRate = pop > 0 ? (netValueTotal / pop) * 100 : 0
     const hasLowCoverage = pop > 0 && coverageRate < 20
 
@@ -729,6 +784,15 @@ export function useH6Check(params: {
     _persistSampling()
   }
 
+  /**
+   * @formula 检查比例分母（本期清理减少净值合计）自 H6-2 明细带入
+   * @name 检查比例总体带入
+   * @category 取数
+   * @sheet H6-4
+   * @id h6-4.sync-population-from-h62
+   * @order 50
+   * @source 总体自 H6-2 带入（键 H6-2-rows）/检查表H6-4（syncPopulationFromH62、_calcLinkedPopulation）
+   */
   function syncPopulationFromH62(force = false): {
     ok: boolean
     amount: number
@@ -812,7 +876,17 @@ export function useH6Check(params: {
     }
   }
 
-  /** 从 H6-2 同步样本行（增量，不覆盖已有 linked 行的手工字段） */
+  /**
+   * 从 H6-2 同步样本行（增量，不覆盖已有 linked 行的手工字段）
+   *
+   * @formula 样本行自 H6-2 明细行增量同步（名称/原值/折旧/收入/费用/结转科目等）
+   * @name 从明细同步样本
+   * @category 取数
+   * @sheet H6-4
+   * @id h6-4.sync-from-detail-rows
+   * @order 60
+   * @source 从明细同步样本/检查表H6-4（syncFromDetailRows）
+   */
   function syncFromDetailRows(
     detailRows: Array<{
       rowId: string

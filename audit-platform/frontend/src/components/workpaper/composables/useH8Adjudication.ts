@@ -183,6 +183,15 @@ function _sumBlock(detail: H8AdjudicationRow[], label: string, block: H8AdjBlock
   const endAdjustment = calcSubtotal(rows.map((r) => r.endAdjustment))
   const beginAudited = calcAuditedAmount(beginUnadjusted, beginAdjustment, 0)
   const endAudited = calcAuditedAmount(endUnadjusted, endAdjustment, 0)
+  /**
+   * @formula 期末审定数 − 期初审定数
+   * @name 变动额
+   * @category 计算
+   * @sheet H8-1
+   * @id h8-1.change-amount
+   * @order 50
+   * @source 变动额列（changeAmount）
+   */
   const changeAmount = endAudited - beginAudited
   const changeRate = calcChangeRate(changeAmount, beginAudited)
   return {
@@ -612,6 +621,23 @@ export function useH8Adjudication(params: {
     return { cost: pick('gross'), dep: pick('accum_dep'), impair: pick('impairment') }
   })
 
+  /**
+   * @formula 审定期末(1901使用权资产/1902累计折旧/1903减值准备) 与试算平衡表数核对，差额应为0
+   * @name 试算平衡表核对
+   * @category logic_check
+   * @sheet H8-1
+   * @id h8-1.tb-diff-rows
+   * @order 100
+   * @source TB 核对行（tbDiffRows）
+   *
+   * @formula TB('1901','期末余额')
+   * @name 试算表1901期末余额(TB核对)
+   * @category 取数
+   * @sheet H8-1
+   * @id h8-1.tb-check
+   * @order 130
+   * @source 审定表与试算平衡表各区块期末余额核对的差异行（tbDiffRows）
+   */
   const tbDiffRows = computed<H8TbDiffRow[]>(() => {
     const tb = params.tbUnadjusted?.value ?? { cost: 0, dep: 0, impair: 0 }
     const codes = tbSlotCodeText.value
@@ -819,6 +845,14 @@ export function useH8Adjudication(params: {
    * 从 H8-2 按类别汇总带入未审期初/期末。
    * mode=book：写入未审数，保留已有账项调整（留给 H8-3）。
    * mode=full：用审定数覆盖未审列，并清零账项调整。
+   *
+   * @formula 按资产类别汇总 H8-2 明细期初/期末原值、累计折旧、减值
+   * @name 从明细表带入未审数
+   * @category 取数
+   * @sheet H8-1
+   * @id h8-1.fill-from-h82-detail
+   * @order 80
+   * @source 从 H8-2 明细带入（fillFromH82Detail / aggregateH82ByCategory）
    */
   function fillFromH82Detail(mode: H81FillMode = 'book'): {
     costFilled: number
@@ -918,7 +952,17 @@ export function useH8Adjudication(params: {
     return { costFilled, depFilled, impairFilled, unmatchedCount, unmatchedCategories, message: msg }
   }
 
-  /** 从 H8-3 回写期末账项调整：原值槽 → 原值区块，累计折旧槽 → 折旧区块（按未审权重分摊） */
+  /**
+   * 从 H8-3 回写期末账项调整：原值槽 → 原值区块，累计折旧槽 → 折旧区块（按未审权重分摊）
+   *
+   * @formula 读取 H8-3 调整分录 1901/1902 账项净额(借−贷)分摊至期末账项调整列
+   * @name 账项调整回写
+   * @category 取数
+   * @sheet H8-1
+   * @id h8-1.sync-end-adj-from-h83
+   * @order 90
+   * @source 从 H8-3 回写期末账项调整（syncEndAdjFromH83 / h83AdjustmentSync）
+   */
   function syncEndAdjFromH83(
     costAjeNet?: number,
     costRjeNet?: number,
@@ -997,6 +1041,15 @@ export function useH8Adjudication(params: {
     syncEndAdjFromH83(ajeNet, rjeNet, 0, 0)
   }
 
+  /**
+   * @formula 使用权资产原值(1901)、累计折旧(1902)、减值准备(1903)审定数回写 TB
+   * @name 审定数回写试算平衡表
+   * @category logic_check
+   * @sheet H8-1
+   * @id h8-1.publish-adjudicated
+   * @order 110
+   * @source 使用权资产原值、累计折旧、减值准备审定数确认后发布审定事件供附注与报表刷新（publishAdjudicated）
+   */
   async function publishAdjudicated(): Promise<void> {
     _persist()
     // 注：原此处 onWritebackTB(...) 调用为断链死代码（emit('writeback-tb') 无 GtH8 监听），已移除。

@@ -104,6 +104,16 @@ function _yearOf(dateStr: string): number | null {
   return m ? Number(m[1]) : null
 }
 
+/**
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet I3-1
+ * @id i3-1.recalc-i3-adjudication-row
+ * @order 10
+ * @source 各被投资单位审定金额（recalcI3AdjudicationRow）
+ * @owner useI3Adjudication
+ */
 export function recalcI3AdjudicationRow(row: I3AdjudicationRowModel): I3AdjudicationRowModel {
   const impairment = Math.max(0, _num(row.impairment))
   const endBalance = _round2(calcGoodwillEndBalance(
@@ -214,6 +224,15 @@ export function parseI32DetailRows(raw: unknown): any[] {
  * - 往年并购：期初=原值−累计减值期初，本期增加=0
  * - 本期减少=本期减值；累计减值=期末累计减值
  * - 未审数默认=期末净额
+ *
+ * @formula 按被投资单位带入原值/减值/净值滚动
+ * @name 从 I3-2 带入
+ * @category 取数
+ * @sheet I3-1
+ * @id i3-1.seed-i3-adjudication-from-detail
+ * @order 40
+ * @source 审定表明细带入（seedI3AdjudicationFromDetail）
+ * @owner useI3Adjudication
  */
 export function seedI3AdjudicationFromDetail(
   detailRaw: unknown,
@@ -312,6 +331,15 @@ export function allocateI3Adjustments(
  * 1) 优先按 investee / description 精确匹配（不标近似）
  * 2) 剩余净额：单行直接计入；多行按未审占比分摊并标 ajeApprox
  * 只认商誉科目的行：本项目报表取数口径的商誉科目码（不传时标准码 1711）；没填科目码的行不认。
+ *
+ * @formula 按被投资单位精确匹配，剩余比例分摊
+ * @name 从 I3-3 同步 AJE/RJE
+ * @category 取数
+ * @sheet I3-1
+ * @id i3-1.apply-aje-from-i33
+ * @order 50
+ * @source 调整分录同步（applyAjeFromI33）
+ * @owner useI3Adjudication
  */
 export function applyAjeFromI33(
   rows: I3AdjudicationRowModel[],
@@ -478,7 +506,18 @@ export function validateI3AdjudicationSave(opts: {
   return { ok: blockers.length === 0, blockers, warnings }
 }
 
-/** 用 I3-6 商誉承担减值覆盖「本期减少」；无法按名称匹配时回退按合计比例 */
+/**
+ * 用 I3-6 商誉承担减值覆盖「本期减少」；无法按名称匹配时回退按合计比例
+ *
+ * @formula 取合并确认商誉减值(母公司份额)
+ * @name 从 I3-6 同步本期减值
+ * @category 取数
+ * @sheet I3-1
+ * @id i3-1.apply-i3-impairment-from-test
+ * @order 60
+ * @source 减值测试同步（applyI3ImpairmentFromTest）
+ * @owner useI3Adjudication
+ */
 export function applyI3ImpairmentFromTest(
   rows: I3AdjudicationRowModel[],
   byCguOrInvestee: Record<string, number>,
@@ -515,6 +554,16 @@ export function applyI3ImpairmentFromTest(
   })
 }
 
+/**
+ * @formula 审定原值/减值/净值 − I3-2 明细合计
+ * @name 审定表 ↔ I3-2 明细交叉验证
+ * @category logic_check
+ * @sheet I3-1
+ * @id i3-1.build-i3-adjudication-cross-check
+ * @order 100
+ * @source 审定表↔明细勾稽（buildI3AdjudicationCrossCheck）
+ * @owner useI3Adjudication
+ */
 export function buildI3AdjudicationCrossCheck(
   rows: I3AdjudicationRowModel[],
   detail: {

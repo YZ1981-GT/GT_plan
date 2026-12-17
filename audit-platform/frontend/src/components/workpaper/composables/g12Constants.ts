@@ -12,6 +12,16 @@ export const G12_ADJUDICATION_ITEMS: G12AdjudicationDef[] = [
   { rowKey: 'other', label: '其他' },
 ]
 
+/**
+ * @formula 本期审定合计 − 试算平衡表数(6103 发生额)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G12-1
+ * @id g12-1.g12-account-code
+ * @order 30
+ * @source 审定合计与 TB 套期收益核对（=6103）（G12_ACCOUNT_CODE）
+ * @owner useG12Adjudication
+ */
 export const G12_ACCOUNT_CODE = '6103'
 export const G12_CHANGE_RATE_THRESHOLD = 0.2
 export const G12_VIRTUAL_SCROLL_THRESHOLD = 50

@@ -50,7 +50,18 @@ export function h4ListedMaterialsGross(rows: H4ListedMaterialRow[]): { endBalanc
   }
 }
 
-/** 净值合计 = 小计 − 减值 */
+/**
+ * 净值合计 = 小计 − 减值
+ *
+ * @formula 原值 − 减值准备
+ * @name 净值
+ * @category 计算
+ * @sheet 附注上市
+ * @id h4-note.net-value
+ * @order 20
+ * @source 附注净值披露 = 原值 − 减值准备（h4ListedMaterialsNet）
+ * @owner useH4Disclosure
+ */
 export function h4ListedMaterialsNet(rows: H4ListedMaterialRow[]): { endBalance: number; priorBalance: number } {
   const g = h4ListedMaterialsGross(rows)
   const imp = rows.find((r) => r.isDeduction)
@@ -84,6 +95,15 @@ export interface H4DetailCategorySource {
 /**
  * 从 H4-2 明细按分类汇总到上市披露固定行。
  * 期末优先审定期末；上年年末取期初；减值单独汇总。
+ *
+ * @formula 期末/上期取自 H4-1 审定
+ * @name 附注分类表取数
+ * @category 取数
+ * @sheet 附注上市
+ * @id h4-note.category-pull
+ * @order 10
+ * @source 附注分类表期末与上期取自 H4-1 审定按分类汇总（seedH4ListedMaterialsFromDetail、h4ListedMaterialsGross）
+ * @owner useH4Disclosure
  */
 export function seedH4ListedMaterialsFromDetail(
   detailRows: H4DetailCategorySource[],

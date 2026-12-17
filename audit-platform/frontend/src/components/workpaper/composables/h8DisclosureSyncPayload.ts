@@ -109,6 +109,16 @@ export function buildH8NoteTexts(
 
 export function buildH8ListedSubTableData(state: H8ListedSyncSnapshot): Record<string, Record<string, unknown>[]> {
   const cats = state.categories
+  /**
+   * @formula 短期租赁及低价值资产租赁付款额按直线法计入相关成本或损益（CAS21第32条）
+   * @name 短期/低价值租赁费用
+   * @category 计算
+   * @sheet H8-13
+   * @id h8-13.rows
+   * @order 10
+   * @source 简化处理费用登记（H8-13-rows）
+   * @owner useH8LeaseTerm
+   */
   const rows: Record<string, unknown>[] = []
   for (const def of H8_LISTED_MOVEMENT_ROWS) {
     if (def.kind === 'section') {

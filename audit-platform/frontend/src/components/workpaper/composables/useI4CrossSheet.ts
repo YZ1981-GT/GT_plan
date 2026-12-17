@@ -178,6 +178,22 @@ export function useI4CrossSheet(allResponses: Ref<Map<string, any>>): {
    * - beginBalance / increase / decrease / endBalance
    *
    * 兼容新旧字段：projectName|name、currentIncrease|increase 等。
+   *
+   * @formula Σ 各行期末余额
+   * @name 期末余额合计
+   * @category 计算
+   * @sheet I4-2
+   * @id i4-2.detail-totals
+   * @order 10
+   * @source 供 I4-1 审定表交叉验证（.）（detailTotals、endBalance）
+   *
+   * @formula Σ 各行本期摊销
+   * @name 本期摊销合计
+   * @category 计算
+   * @sheet I4-2
+   * @id i4-2.detail-totals-2
+   * @order 20
+   * @source 明细本期摊销聚合（detailTotals）
    */
   const detailTotals: ComputedRef<I4DetailTotals> = computed(() => {
     let total = 0
@@ -238,6 +254,22 @@ export function useI4CrossSheet(allResponses: Ref<Map<string, any>>): {
    * - 附注披露引用年度摊销合计
    *
    * 若行数据中无 monthlyAmorts 数组，则尝试从 annualTotal 平均分摊12个月。
+   *
+   * @formula 各项目按直线法生成 12 月摊销额
+   * @name 12 月摊销矩阵
+   * @category 计算
+   * @sheet I4-6
+   * @id i4-6.amortization-matrix
+   * @order 10
+   * @source 直线法月摊销矩阵（amortizationMatrix）
+   *
+   * @formula 各项目按工作量法生成 12 月摊销额（年度合计均分或按工作量）
+   * @name 12 月摊销矩阵
+   * @category 计算
+   * @sheet I4-7
+   * @id i4-7.amortization-matrix
+   * @order 10
+   * @source 工作量法月摊销矩阵（amortizationMatrix）
    */
   const amortizationMatrix: ComputedRef<number[][]> = computed(() => {
     const matrix: number[][] = []

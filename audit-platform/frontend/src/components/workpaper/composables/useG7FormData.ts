@@ -25,6 +25,15 @@ import type { ChecklistResponse } from './useF1FormData'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
+/**
+ * @formula 期末审定合计 − 试算平衡表数(1511)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G7-1
+ * @id g7-1.g7-account-code
+ * @order 40
+ * @source 审定合计与 TB 长期股权投资核对（=1511）（G7_ACCOUNT_CODE）
+ */
 const G7_ACCOUNT_CODE = '1511'
 const DRAFT_PREFIX = 'g7-main-draft'
 const MAX_RETRIES = 3

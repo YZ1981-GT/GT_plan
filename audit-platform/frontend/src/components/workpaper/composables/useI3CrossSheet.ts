@@ -209,7 +209,17 @@ export function resolveAdjustmentInvestee(
   return ''
 }
 
-/** 从 I3-3 分录汇总商誉科目 AJE（供回写 I3-2） */
+/**
+ * 从 I3-3 分录汇总商誉科目 AJE（供回写 I3-2）
+ *
+ * @formula 按 1711 科目汇总净额(借−贷)，按被投资单位拆分
+ * @name 按被投资单位汇总商誉 AJE/RJE
+ * @category 取数
+ * @sheet I3-3
+ * @id i3-3.aggregate-goodwill-aje-by-investee
+ * @order 20
+ * @source 回写 I3-1/I3-2（aggregateGoodwillAjeByInvestee）
+ */
 export function aggregateGoodwillAjeByInvestee(
   rows: I3AdjustmentRowRaw[],
   knownInvestees: string[],
@@ -300,6 +310,31 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     return map
   })
 
+  /**
+   * @formula Σ 各行 costAudited/goodwillOriginal
+   * @name 商誉原值期末合计
+   * @category 计算
+   * @sheet I3-2
+   * @id i3-2.detail-totals
+   * @order 10
+   * @source 科目 1711 原值聚合（.）（detailTotals、goodwillOriginalTotal）
+   *
+   * @formula Σ 各行 impAudited/accImpairmentEnd
+   * @name 累计减值合计
+   * @category 计算
+   * @sheet I3-2
+   * @id i3-2.detail-totals-2
+   * @order 20
+   * @source 累计减值准备聚合（.）（detailTotals、accImpairmentTotal）
+   *
+   * @formula 原值合计 − 累计减值合计
+   * @name 净值合计
+   * @category 计算
+   * @sheet I3-2
+   * @id i3-2.detail-totals-3
+   * @order 30
+   * @source 商誉净值聚合（.）（detailTotals、netValueTotal）
+   */
   const detailTotals: ComputedRef<I3DetailTotals> = computed(() => {
     let goodwillOriginalTotal = 0
     let accImpairmentTotal = 0
@@ -332,6 +367,15 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     return { goodwillOriginalTotal, accImpairmentTotal, netValueTotal, currentImpairmentTotal, byCgu }
   })
 
+  /**
+   * @formula 按 CGU 取母公司份额商誉减值
+   * @name 合并确认商誉减值
+   * @category 计算
+   * @sheet I3-6
+   * @id i3-6.impairment-result
+   * @order 30
+   * @source 供 I3-1/I3-2 本期减值（.）（impairmentResult、consolidatedGwImpairment）
+   */
   const impairmentResult: ComputedRef<I3ImpairmentResult> = computed(() => {
     let totalImpairment = 0
     const byCgu: I3ImpairmentResult['byCgu'] = {}
@@ -389,6 +433,15 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     return result
   })
 
+  /**
+   * @formula 按 CGU 取公允净额/使用价值/可收回金额
+   * @name 从 I3-7 取可收回金额
+   * @category 取数
+   * @sheet I3-6
+   * @id i3-6.recoverable-by-cgu
+   * @order 40
+   * @source 减值测试取可收回金额（recoverableByCgu）
+   */
   const recoverableByCgu: ComputedRef<Record<string, number>> = computed(() => {
     const result: Record<string, number> = {}
     for (const [cgu, d] of Object.entries(recoverableDetailByCgu.value)) {
@@ -420,6 +473,15 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     ),
   )
 
+  /**
+   * @formula I3-4 入账测算商誉 − I3-2 原值/增加
+   * @name 入账测算差异
+   * @category logic_check
+   * @sheet I3-2
+   * @id i3-2.entry-variances
+   * @order 40
+   * @source 初始商誉入账勾稽（entryVariances）
+   */
   const entryVariances: ComputedRef<I3EntryVariance[]> = computed(() => {
     const list: I3EntryVariance[] = []
     const i4ByName = new Map<string, I3InitialValueRowRaw>()
@@ -450,7 +512,17 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     return list
   })
 
-  /** I3-2 明细账项调整列 vs I3-3 商誉科目汇总 */
+  /**
+   * I3-2 明细账项调整列 vs I3-3 商誉科目汇总
+   *
+   * @formula I3-2 明细账项调整列 − I3-3 商誉科目汇总
+   * @name 账项调整 ↔ I3-3 差异
+   * @category logic_check
+   * @sheet I3-2
+   * @id i3-2.aje-variances
+   * @order 50
+   * @source 明细调整列与调整分录勾稽（ajeVariances）
+   */
   const ajeVariances: ComputedRef<I3AjeVariance[]> = computed(() => {
     const list: I3AjeVariance[] = []
     const detailByInv = new Map<string, I3DetailRowRaw>()

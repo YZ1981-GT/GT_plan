@@ -23,6 +23,14 @@
  * 边界情况：
  * - rate=0 → PV = sum of all payments（零利率恒等，Property P8）
  * - 空数组 → 0
+ *
+ * @formula Σ(各期付款额ᵢ ÷ (1+折现率)^ᵢ)（CAS21 §14 最低租赁付款额按增量借款利率折现）
+ * @name 租赁负债现值
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.present-value
+ * @order 50
+ * @source （calcPresentValue）
  */
 export function calcPresentValue(payments: number[], rate: number): number {
   if (payments.length === 0) return 0
@@ -49,6 +57,14 @@ export function calcPresentValue(payments: number[], rate: number): number {
  * - rate=0 → payment × periods
  * - periods=0 → 0
  * - payment=0 → 0
+ *
+ * @formula 每期付款 × (1 − (1+折现率)^−期数) ÷ 折现率
+ * @name 等额年金现值
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.annuity-pv
+ * @order 60
+ * @source （calcAnnuityPV）
  */
 export function calcAnnuityPV(payment: number, rate: number, periods: number): number {
   if (periods <= 0) return 0
@@ -69,6 +85,14 @@ export function calcAnnuityPV(payment: number, rate: number, periods: number): n
  * @param creditSpread 信用利差（反映承租人信用风险）
  * @param termAdjust 期限调整（反映租赁期限对利率的影响）
  * @returns 增量借款利率
+ *
+ * @formula 市场基准利率 + 信用利差 + 期限调整（CAS21 §15）
+ * @name 增量借款利率(IBR)
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.ibr
+ * @order 40
+ * @source （calcIBR）
  */
 export function calcIBR(marketRate: number, creditSpread: number, termAdjust: number): number {
   return marketRate + creditSpread + termAdjust

@@ -127,6 +127,16 @@ export function formatI4VarianceRate(rate: number | null): string {
   return `${rate.toFixed(2)}%`
 }
 
+/**
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet I4-1
+ * @id i4-1.recalc-i4-adjudication-row
+ * @order 10
+ * @source 各项目审定金额（recalcI4AdjudicationRow）
+ * @owner useI4Adjudication
+ */
 export function recalcI4AdjudicationRow(row: I4AdjudicationRowModel): I4AdjudicationRowModel {
   const beginBalance = _num(row.beginBalance)
   const increase = _num(row.increase)
@@ -251,6 +261,15 @@ function _detailName(r: any): string {
 
 /**
  * 从 I4-2 明细带入审定表行：保留已有 AJE/RJE/上期审定
+ *
+ * @formula 按项目名带入期初/增加/摊销/减少/期末（保留 AJE/RJE）
+ * @name 从 I4-2 带入
+ * @category 取数
+ * @sheet I4-1
+ * @id i4-1.seed-i4-adjudication-from-detail
+ * @order 40
+ * @source 审定表明细带入（seedI4AdjudicationFromDetail）
+ * @owner useI4Adjudication
  */
 export function seedI4AdjudicationFromDetail(
   detailRows: any[],
@@ -345,6 +364,24 @@ export function allocateI4Adjustments(
  * 1) 优先按 projectName / description 精确匹配
  * 2) 剩余净额：单行直接计入；多行按未审占比分摊并标 ajeApprox
  * 只认长期待摊费用科目的行：本项目报表取数口径的科目码（不传时标准码 1801）；没填科目码的行照旧认。
+ *
+ * @formula 按项目名精确匹配，剩余按占比分摊
+ * @name 从 I4-3 同步 AJE/RJE
+ * @category 取数
+ * @sheet I4-1
+ * @id i4-1.apply-aje-from-i43
+ * @order 50
+ * @source 调整分录同步（applyAjeFromI43）
+ * @owner useI4Adjudication
+ *
+ * @formula 账项调整→AJE / 报表调整→RJE，按项目名匹配
+ * @name 按项目汇总 AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet I4-3
+ * @id i4-3.apply-aje-from-i43
+ * @order 20
+ * @source 回写 I4-1 审定表（applyAjeFromI43）
+ * @owner useI4Adjudication
  */
 export function applyAjeFromI43(
   rows: I4AdjudicationRowModel[],
@@ -444,7 +481,18 @@ export function applyAjeFromI43(
   }
 }
 
-/** 用 I4-6/I4-7 测算覆盖「本期摊销」；无法按名称匹配时回退按合计比例 */
+/**
+ * 用 I4-6/I4-7 测算覆盖「本期摊销」；无法按名称匹配时回退按合计比例
+ *
+ * @formula 取直线法/工作量法 12 月摊销矩阵合计
+ * @name 从 I4-6/I4-7 同步本期摊销
+ * @category 取数
+ * @sheet I4-1
+ * @id i4-1.apply-amort-from-i46
+ * @order 60
+ * @source 摊销测算同步至审定表本期摊销（applyAmortFromI46）
+ * @owner useI4Adjudication
+ */
 export function applyAmortFromI46(
   rows: I4AdjudicationRowModel[],
   amortRows: any[],
@@ -491,6 +539,16 @@ export function applyAmortFromI46(
   })
 }
 
+/**
+ * @formula 审定期末合计 − I4-2 明细期末余额合计
+ * @name 审定表 ↔ I4-2 明细交叉验证
+ * @category logic_check
+ * @sheet I4-1
+ * @id i4-1.build-i4-adjudication-cross-check
+ * @order 90
+ * @source 审定表↔明细勾稽（buildI4AdjudicationCrossCheck）
+ * @owner useI4Adjudication
+ */
 export function buildI4AdjudicationCrossCheck(
   rows: I4AdjudicationRowModel[],
   detail: {

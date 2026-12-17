@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i4-1.recalc-i4-adjudication-row",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各项目审定金额（recalcI4AdjudicationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcI4AdjudicationRow",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-1.asset-end-balance",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 本期增加 − 本期摊销 − 本期减少",
+      "category": "计算",
+      "source": "长期待摊费用期末余额（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useI4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4FormulaEngine.ts"
+    },
+    {
+      "id": "i4-1.change-rate",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "本期较上期变动率（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useI4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4FormulaEngine.ts"
+    },
+    {
+      "id": "i4-1.seed-i4-adjudication-from-detail",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 40,
+      "name": "从 I4-2 带入",
+      "formula": "按项目名带入期初/增加/摊销/减少/期末（保留 AJE/RJE）",
+      "category": "取数",
+      "source": "审定表明细带入（seedI4AdjudicationFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI4AdjudicationFromDetail",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-1.apply-aje-from-i43",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 50,
+      "name": "从 I4-3 同步 AJE/RJE",
+      "formula": "按项目名精确匹配，剩余按占比分摊",
+      "category": "取数",
+      "source": "调整分录同步（applyAjeFromI43）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI43",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-1.apply-amort-from-i46",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 60,
+      "name": "从 I4-6/I4-7 同步本期摊销",
+      "formula": "取直线法/工作量法 12 月摊销矩阵合计",
+      "category": "取数",
+      "source": "摊销测算同步至审定表本期摊销（applyAmortFromI46）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAmortFromI46",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-1.triangle-reconciliation",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 70,
+      "name": "三角勾稽校验",
+      "formula": "期末 − (期初 + 增加 − 摊销 − 减少) = 0",
+      "category": "logic_check",
+      "source": "长期待摊费用勾稽平衡（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useI4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4FormulaEngine.ts"
+    },
+    {
+      "id": "i4-1.tb-difference",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 80,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(1801)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 长期待摊费用(1801)核对（tbDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDifference",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Adjudication.ts"
+    },
+    {
+      "id": "i4-1.build-i4-adjudication-cross-check",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 90,
+      "name": "审定表 ↔ I4-2 明细交叉验证",
+      "formula": "审定期末合计 − I4-2 明细期末余额合计",
+      "category": "logic_check",
+      "source": "审定表↔明细勾稽（buildI4AdjudicationCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildI4AdjudicationCrossCheck",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-1.tb-check",
+      "sheets": [
+        "I4-1"
+      ],
+      "order": 100,
+      "name": "试算表1801期末余额(TB核对)",
+      "formula": "TB('1801','期末余额')",
+      "category": "取数",
+      "source": "试算表 1801 长期待摊费用期末与审定合计核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Adjudication.ts"
+    },
+    {
+      "id": "i4-2.detail-totals",
+      "sheets": [
+        "I4-2"
+      ],
+      "order": 10,
+      "name": "期末余额合计",
+      "formula": "Σ 各行期末余额",
+      "category": "计算",
+      "source": "供 I4-1 审定表交叉验证（.）（detailTotals、endBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+    },
+    {
+      "id": "i4-2.detail-totals-2",
+      "sheets": [
+        "I4-2"
+      ],
+      "order": 20,
+      "name": "本期摊销合计",
+      "formula": "Σ 各行本期摊销",
+      "category": "计算",
+      "source": "明细本期摊销聚合（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+    },
+    {
+      "id": "i4-3.is-balanced",
+      "sheets": [
+        "I4-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useI4Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Adjustment.ts"
+    },
+    {
+      "id": "i4-3.apply-aje-from-i43",
+      "sheets": [
+        "I4-3"
+      ],
+      "order": 20,
+      "name": "按项目汇总 AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 报表调整→RJE，按项目名匹配",
+      "category": "取数",
+      "source": "回写 I4-1 审定表（applyAjeFromI43）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI43",
+      "owner": "useI4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
+    },
+    {
+      "id": "i4-4.cas-items",
+      "sheets": [
+        "I4-4"
+      ],
+      "order": 10,
+      "name": "摊销政策五维判断",
+      "formula": "五维判断均「是」→政策适当；任一「否」→需关注",
+      "category": "logic_check",
+      "source": "长期待摊费用摊销政策检查（casItems）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "casItems",
+      "owner": "useI4PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4PolicyCheck.ts"
+    },
+    {
+      "id": "i4-4.peer-deviations",
+      "sheets": [
+        "I4-4"
+      ],
+      "order": 20,
+      "name": "同行业政策对标",
+      "formula": "本单位政策 vs 同行业对标公司",
+      "category": "logic_check",
+      "source": "对标同行业不超过 4 家对标公司计算区间与偏离提示（computePeerDeviations）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computePeerDeviations",
+      "owner": "useI4PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4PolicyPeerRange.ts"
+    },
+    {
+      "id": "i4-5.summarize-i4-targeted",
+      "sheets": [
+        "I4-5"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期发生额(总体)",
+      "category": "计算",
+      "source": "针对性检查覆盖率 = 检查合计 ÷ 本期发生额（summarizeI4Targeted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summarizeI4Targeted",
+      "owner": "useI4TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4TargetedCheckModel.ts"
+    },
+    {
+      "id": "i4-6.amortization-matrix",
+      "sheets": [
+        "I4-6"
+      ],
+      "order": 10,
+      "name": "12 月摊销矩阵",
+      "formula": "各项目按直线法生成 12 月摊销额",
+      "category": "计算",
+      "source": "直线法月摊销矩阵（amortizationMatrix）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "amortizationMatrix",
+      "owner": "useI4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+    },
+    {
+      "id": "i4-7.amortization-matrix",
+      "sheets": [
+        "I4-7"
+      ],
+      "order": 10,
+      "name": "12 月摊销矩阵",
+      "formula": "各项目按工作量法生成 12 月摊销额（年度合计均分或按工作量）",
+      "category": "计算",
+      "source": "工作量法月摊销矩阵（amortizationMatrix）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "amortizationMatrix",
+      "owner": "useI4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+    },
+    {
+      "id": "note.aggregate-i4-detail-for-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注变动表金额",
+      "formula": "取自 I4-2 明细期初/增加/摊销/减少/期末",
+      "category": "取数",
+      "source": "上市附注取数（aggregateI4DetailForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI4DetailForDisclosure",
+      "owner": "useI4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4DisclosureModel.ts"
+    },
+    {
+      "id": "note.i4-disclosure-end",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "附注期末余额",
+      "formula": "期初 + 增加 − 摊销 − 其他减少",
+      "category": "计算",
+      "source": "附注变动表期末（calcI4DisclosureEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI4DisclosureEnd",
+      "owner": "useI4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4DisclosureModel.ts"
+    },
+    {
+      "id": "note.i4-current-portion",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "一年内摊销额",
+      "formula": "取本期摊销一年内部分",
+      "category": "取数",
+      "source": "流动性拆分（calcI4CurrentPortion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI4CurrentPortion",
+      "owner": "useI4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4DisclosureModel.ts"
+    },
+    {
+      "id": "note.aggregate-i4-detail-for-disclosure-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注变动表金额",
+      "formula": "取自 I4-2 明细期初/增加/摊销/减少/期末",
+      "category": "取数",
+      "source": "国企附注取数（aggregateI4DetailForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI4DetailForDisclosure",
+      "owner": "useI4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i4DisclosureModel.ts"
+    }
+  ]
+}

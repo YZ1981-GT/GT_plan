@@ -41,6 +41,15 @@ export function useJ1AllocationCheck(htmlData: Ref<Record<string, unknown>>) {
       const researchExpense = parseNum(r.research_expense as number)
       const construction = parseNum(r.construction as number)
       const otherExpense = parseNum(r.other_expense as number)
+      /**
+       * @formula 管理费用 + 销售费用 + 生产成本 + 制造费用 + 研发费用 + 在建工程 + 其他
+       * @name 行合计
+       * @category 计算
+       * @sheet J1-7
+       * @id j1-7.row-total
+       * @order 10
+       * @source 分配行合计（ = ）（rowTotal、calcSubtotal）
+       */
       const rowTotal = calcSubtotal([
         adminExpense, sellingExpense, productionCost,
         manufacturing, researchExpense, construction, otherExpense,
@@ -69,6 +78,15 @@ export function useJ1AllocationCheck(htmlData: Ref<Record<string, unknown>>) {
   // ── 列合计（用于K8/K9联动） ───────────────────────────────────────────────
 
   const totalAdmin = computed(() => calcSubtotal(rows.value.map(r => r.adminExpense)))
+  /**
+   * @formula 销售费用列合计 → K8；管理费用列合计 → K9
+   * @name 列合计 → K8/K9 联动
+   * @category 取数
+   * @sheet J1-7
+   * @id j1-7.column-totals
+   * @order 40
+   * @source 销售费用列合计联动 K8、管理费用列合计联动 K9
+   */
   const totalSelling = computed(() => calcSubtotal(rows.value.map(r => r.sellingExpense)))
   const totalProduction = computed(() => calcSubtotal(rows.value.map(r => r.productionCost)))
   const totalResearch = computed(() => calcSubtotal(rows.value.map(r => r.researchExpense)))

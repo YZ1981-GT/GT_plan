@@ -101,9 +101,21 @@ export interface H48SyncCheck {
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
 
+
 export function calcCostOfEquity(rf: number, beta: number, rm: number): number {
   return rf + beta * (rm - rf)
 }
+
+/**
+ * @formula CAPM + WACC + 税前还原
+ * @name 权益成本 / 税后 WACC / 税前折现率
+ * @category 计算
+ * @sheet H4-8
+ * @id h4-8.cost-of-equity
+ * @order 20
+ * @source 折现率（calcCostOfEquity / calcWaccAfterTax / calcPreTaxDiscountRate）
+ */
+
 
 export function calcWaccAfterTax(
   totalDebt: number,
@@ -117,6 +129,7 @@ export function calcWaccAfterTax(
   const t = taxRate / 100
   return (totalEquity / total) * costOfEquity + (totalDebt / total) * costOfDebt * (1 - t)
 }
+
 
 export function calcPreTaxDiscountRate(waccAfterTax: number, taxRate: number): number {
   const t = taxRate / 100
@@ -236,6 +249,16 @@ export function buildH4UpstreamCandidates(opts: {
   return out
 }
 
+/**
+ * @formula H4-8 可收回 − H4-7 ⑤可收回
+ * @name H4-8 ↔ H4-7 勾稽
+ * @category logic_check
+ * @sheet H4-8
+ * @id h4-8.recoverable-sync-check
+ * @order 50
+ * @source H4-8 可收回金额与 H4-7 ⑤可收回同步核对，容差内一致否则提示（classifyH48SyncStatus）
+ * @owner useH4Recoverable
+ */
 export function classifyH48SyncStatus(
   h47: { fairValueNet: number; pvCashFlows: number; recoverableAmount: number; hasSign: string },
   h48: { fairValueNet: number; pvCashFlows: number; recoverableAmount: number } | null,

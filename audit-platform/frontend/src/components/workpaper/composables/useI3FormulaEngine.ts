@@ -17,6 +17,14 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * 商誉期末余额（**不摊销！**）
  * 期末 = 期初 + 新并购(通常0) - 减值
  * 注意：商誉无摊销项，与I1（有摊销）根本不同
+ *
+ * @formula 期初 + 本期增加(新并购) − 本期减少(减值)
+ * @name 商誉期末余额
+ * @category 计算
+ * @sheet I3-1
+ * @id i3-1.goodwill-end-balance
+ * @order 20
+ * @source **商誉不摊销**，只减不增（calcGoodwillEndBalance）
  */
 export function calcGoodwillEndBalance(begin: number, newAcquisition: number, impairment: number): number {
   return begin + newAcquisition - impairment
@@ -25,6 +33,14 @@ export function calcGoodwillEndBalance(begin: number, newAcquisition: number, im
 /**
  * 商誉净值 = 原值(初始确认金额) - 累计减值准备
  * 商誉无累计摊销，净值仅受减值影响
+ *
+ * @formula 原值(初始确认) − 累计减值准备
+ * @name 商誉净值
+ * @category 计算
+ * @sheet I3-1
+ * @id i3-1.goodwill-net-value
+ * @order 30
+ * @source 商誉无累计摊销（calcGoodwillNetValue）
  */
 export function calcGoodwillNetValue(originalCost: number, accImpairment: number): number {
   return originalCost - accImpairment
@@ -33,6 +49,14 @@ export function calcGoodwillNetValue(originalCost: number, accImpairment: number
 /**
  * 初始商誉 = 合并成本 - 被购方可辨认净资产公允价值份额
  * CAS20企业合并：非同一控制下合并产生的商誉
+ *
+ * @formula 合并成本 − 被购方可辨认净资产公允价值份额
+ * @name 初始商誉
+ * @category 计算
+ * @sheet I3-4
+ * @id i3-4.initial-goodwill
+ * @order 10
+ * @source CAS20 非同一控制下合并商誉（calcInitialGoodwill）
  */
 export function calcInitialGoodwill(mergerCost: number, netAssetFairValue: number): number {
   return mergerCost - netAssetFairValue
@@ -46,6 +70,14 @@ export function calcSubtotal(arr: number[]): number {
 /**
  * 单项其他资产可承担的最大减值（CAS8 §23）：
  * 抵减后账面不得低于可收回金额；未填可收回时上限=账面价值。
+ *
+ * @formula MAX(0, 账面价值 − 可收回金额)
+ * @name 其他资产分摊上限
+ * @category 计算
+ * @sheet I3-6
+ * @id i3-6.asset-alloc-cap
+ * @order 20
+ * @source CAS8 §23 抵减后不低于可收回金额（calcAssetAllocCap）
  */
 export function calcAssetAllocCap(
   bookValue: number,
@@ -71,6 +103,14 @@ export function calcAssetAllocCap(
  * @param goodwillAmount  商誉账面价值（≥0）
  * @param otherAssets     资产组其他资产列表（name + bookValue + 可选 recoverableAmount）
  * @returns 商誉承担的减值 + 其他各资产分摊明细
+ *
+ * @formula Step1 先冲商誉至0；Step2 剩余按资产组其他资产账面比例分摊
+ * @name 减值分摊（CAS8 两步法）
+ * @category 计算
+ * @sheet I3-6
+ * @id i3-6.impairment-allocation
+ * @order 10
+ * @source 减值分摊，其他资产分摊≤账面且不低于可收回金额（calcImpairmentAllocation）
  */
 export function calcImpairmentAllocation(
   totalImpairment: number,

@@ -1,0 +1,1349 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h8-1.audited-amount",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "期初/期末审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.asset-end-balance",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 20,
+      "name": "使用权资产原值期末余额",
+      "formula": "原值期初 + 借方发生额 − 贷方发生额（借方资产类1901）",
+      "category": "计算",
+      "source": "原值行期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.contra-end-balance",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 30,
+      "name": "累计折旧期末余额",
+      "formula": "折旧期初 + 贷方发生额 − 借方发生额（贷方备抵类1902）",
+      "category": "计算",
+      "source": "累计折旧行期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.net-value",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 40,
+      "name": "净额",
+      "formula": "使用权资产原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "四、净额行（calcNetValue / netAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.change-amount",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "变动额列（changeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAmount",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-1.change-rate",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "变动额 ÷ |期初审定数| × 100%（≥30%须说明）",
+      "category": "计算",
+      "source": "变动率列（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.subtotal",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "各资产分类金额求和",
+      "category": "计算",
+      "source": "原值/折旧/减值合计行（calcSubtotal / _sumBlock）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-1.fill-from-h82-detail",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 80,
+      "name": "从明细表带入未审数",
+      "formula": "按资产类别汇总 H8-2 明细期初/期末原值、累计折旧、减值",
+      "category": "取数",
+      "source": "从 H8-2 明细带入（fillFromH82Detail / aggregateH82ByCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fillFromH82Detail",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-1.sync-end-adj-from-h83",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 90,
+      "name": "账项调整回写",
+      "formula": "读取 H8-3 调整分录 1901/1902 账项净额(借−贷)分摊至期末账项调整列",
+      "category": "取数",
+      "source": "从 H8-3 回写期末账项调整（syncEndAdjFromH83 / h83AdjustmentSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncEndAdjFromH83",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-1.tb-diff-rows",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 100,
+      "name": "试算平衡表核对",
+      "formula": "审定期末(1901使用权资产/1902累计折旧/1903减值准备) 与试算平衡表数核对，差额应为0",
+      "category": "logic_check",
+      "source": "TB 核对行（tbDiffRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiffRows",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-1.publish-adjudicated",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 110,
+      "name": "审定数回写试算平衡表",
+      "formula": "使用权资产原值(1901)、累计折旧(1902)、减值准备(1903)审定数回写 TB",
+      "category": "logic_check",
+      "source": "使用权资产原值、累计折旧、减值准备审定数确认后发布审定事件供附注与报表刷新（publishAdjudicated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishAdjudicated",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-1.adjudication-vs-detail",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 120,
+      "name": "审定合计与明细表核对",
+      "formula": "H8-1 原值审定合计 与 H8-2 明细入账值合计 应一致",
+      "category": "logic_check",
+      "source": "H8-1↔H8-2 勾稽（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-1.tb-check",
+      "sheets": [
+        "H8-1"
+      ],
+      "order": 130,
+      "name": "试算表1901期末余额(TB核对)",
+      "formula": "TB('1901','期末余额')",
+      "category": "取数",
+      "source": "审定表与试算平衡表各区块期末余额核对的差异行（tbDiffRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiffRows",
+      "owner": "useH8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Adjudication.ts"
+    },
+    {
+      "id": "h8-2.initial-measurement",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 10,
+      "name": "使用权资产初始计量(入账值)",
+      "formula": "租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（CAS21第16条）",
+      "category": "计算",
+      "source": "入账值列（calcInitialMeasurement / initialAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInitialMeasurement",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-2.recalc-h8-detail-row",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 20,
+      "name": "原值期末未审",
+      "formula": "原值期初 + (本期租入+重估调整+其他增) − (转租融资+转让待售+其他减)",
+      "category": "计算",
+      "source": "原值期末（recalcH8DetailRow / calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH8DetailRow",
+      "owner": "useH8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Detail.ts"
+    },
+    {
+      "id": "h8-2.recalc-h8-detail-row-2",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 30,
+      "name": "原值审定",
+      "formula": "期初审定=期初未审+期初调整；期末审定=期初审定+审定增−审定减",
+      "category": "计算",
+      "source": "原值审定列（recalcH8DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH8DetailRow",
+      "owner": "useH8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Detail.ts"
+    },
+    {
+      "id": "h8-2.contra-end-balance",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 40,
+      "name": "累计折旧期末",
+      "formula": "折旧期初 + (本期计提+其他增) − (转租融资+转让待售+其他减)（备抵）",
+      "category": "计算",
+      "source": "累计折旧期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-2.contra-end-balance-2",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 50,
+      "name": "减值准备期末",
+      "formula": "减值期初 + 计提 − 处置转出（备抵，CAS8不得转回）",
+      "category": "计算",
+      "source": "减值期末（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-2.net-value",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 60,
+      "name": "期末净值",
+      "formula": "原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "净值列（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-2.subtotal",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 70,
+      "name": "明细合计",
+      "formula": "各明细行金额求和",
+      "category": "计算",
+      "source": "合计行（calcSubtotal / subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-2.pull-dep-from-h88",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 80,
+      "name": "从折旧测算表回填本期计提",
+      "formula": "按合同号从 H8-8 回填本期计提折旧额",
+      "category": "取数",
+      "source": "从 H8-8 回填（pullDepFromH88）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullDepFromH88",
+      "owner": "useH8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Detail.ts"
+    },
+    {
+      "id": "h8-2.cross-validation",
+      "sheets": [
+        "H8-2"
+      ],
+      "order": 90,
+      "name": "与审定表期末勾稽",
+      "formula": "H8-2 明细审定期末(原值/折旧/减值/净额) 与 H8-1 审定合计核对",
+      "category": "logic_check",
+      "source": "H8-2↔H8-1 勾稽（crossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useH8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Detail.ts"
+    },
+    {
+      "id": "h8-3.h83-adjustment-sync",
+      "sheets": [
+        "H8-3"
+      ],
+      "order": 10,
+      "name": "使用权资产账项调整净额",
+      "formula": "H8-3 分录中 1901 借方合计 − 贷方合计（账项调整AJE）",
+      "category": "计算",
+      "source": "1901账项净额（.）（h83AdjustmentSync、rouCostAjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h83AdjustmentSync",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-3.h83-adjustment-sync-2",
+      "sheets": [
+        "H8-3"
+      ],
+      "order": 20,
+      "name": "累计折旧账项调整净额",
+      "formula": "H8-3 分录中 1902 借方合计 − 贷方合计（账项调整AJE）",
+      "category": "计算",
+      "source": "1902账项净额（.）（h83AdjustmentSync、rouDepAjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h83AdjustmentSync",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-3.h83-adjustment-sync-3",
+      "sheets": [
+        "H8-3"
+      ],
+      "order": 30,
+      "name": "重分类调整净额",
+      "formula": "H8-3 报表调整类(RJE) 1901/1902 借贷净额",
+      "category": "计算",
+      "source": "1901/1902重分类净额（.）（h83AdjustmentSync、rouCostRjeNet、rouDepRjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h83AdjustmentSync",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-3.h83-adjustment-sync-4",
+      "sheets": [
+        "H8-3"
+      ],
+      "order": 40,
+      "name": "调整分录汇总回写审定表",
+      "formula": "按 1901/1902 科目净额同步至 H8-1 期末账项/报表调整列",
+      "category": "logic_check",
+      "source": "H8-3→H8-1 联动（h83AdjustmentSync）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h83AdjustmentSync",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-4.identified-asset",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 10,
+      "name": "已识别资产判定",
+      "formula": "物理可区分=是 ∧ 供应方实质性替换权=否 → 已识别资产=是（F11）",
+      "category": "logic_check",
+      "source": "已识别资产（calcIdentifiedAsset）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIdentifiedAsset",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.direct-use-right",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 20,
+      "name": "主导使用权判定",
+      "formula": "有权主导使用目的方式=是；或(使用预先确定=是 ∧ (有权运营=是 或 客户设计=是))",
+      "category": "logic_check",
+      "source": "主导使用权（calcDirectUseRight / resolveDirectUse）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDirectUseRight",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.lease-identification-conclusion",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 30,
+      "name": "租赁识别结论",
+      "formula": "已识别资产=是 ∧ 主导使用权=是 ∧ 几乎全部经济利益=是 → 合同为租赁或包含租赁（C21）",
+      "category": "logic_check",
+      "source": "租赁识别结论（calcLeaseIdentificationConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLeaseIdentificationConclusion",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.split-conclusion",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 40,
+      "name": "租赁分拆结论",
+      "formula": "可单独获利=是 ∧ 与其他资产非高度依赖=是 → 构成单独租赁（C27）",
+      "category": "logic_check",
+      "source": "分拆结论（calcSplitConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSplitConclusion",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.combine-conclusion",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 50,
+      "name": "租赁合并结论",
+      "formula": "一揽子商业目的/对价相互依赖/合起来构成单独租赁 任一为是 → 合并为一份合同（C36）",
+      "category": "logic_check",
+      "source": "合并结论（calcCombineConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCombineConclusion",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.term-within12",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 60,
+      "name": "短期租赁判定",
+      "formula": "考虑续租后≤12月 ∧ 续签后≤12月(F41) ∧ 不含购买选择权 → 属于短期租赁（C45，CAS21第32条）",
+      "category": "logic_check",
+      "source": "短期租赁（calcTermWithin12 / calcShortTermConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTermWithin12",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-4.low-value-conclusion",
+      "sheets": [
+        "H8-4"
+      ],
+      "order": 70,
+      "name": "低价值资产租赁判定",
+      "formula": "全新价值较低(如≤4万) ∧ 未/不预期转租 → 属于低价值资产租赁（C54，CAS21第32条）",
+      "category": "logic_check",
+      "source": "低价值判定（calcLowValueConclusion / LOW_VALUE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLowValueConclusion",
+      "owner": "useH8LeaseIdentification",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseIdentification.ts"
+    },
+    {
+      "id": "h8-5.lease-term-months",
+      "sheets": [
+        "H8-5"
+      ],
+      "order": 10,
+      "name": "租赁期确定",
+      "formula": "不可撤销期间 + 续租选择权期间(合理确定行使) + 终止选择权期间(合理确定不行使)（CAS21第14-17条）",
+      "category": "计算",
+      "source": "确定的租赁期月数（calcLeaseTermMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLeaseTermMonths",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseTerm.ts"
+    },
+    {
+      "id": "h8-5.resolve-effective-lease-term-months",
+      "sheets": [
+        "H8-5"
+      ],
+      "order": 20,
+      "name": "有效租赁期",
+      "formula": "重新确定租赁期 优先于 确定租赁期 优先于 公式推算值",
+      "category": "计算",
+      "source": "有效租赁期（resolveEffectiveLeaseTermMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "resolveEffectiveLeaseTermMonths",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseTerm.ts"
+    },
+    {
+      "id": "h8-5.reassessment-conclusion",
+      "sheets": [
+        "H8-5"
+      ],
+      "order": 30,
+      "name": "重新评估结论",
+      "formula": "重大改良/重大定制化/相关经营决策 任一为是 → 应当重新评估租赁期(C29)",
+      "category": "logic_check",
+      "source": "重新评估结论（calcReassessmentConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcReassessmentConclusion",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseTerm.ts"
+    },
+    {
+      "id": "h8-5.push-lease-term-to-h86",
+      "sheets": [
+        "H8-5"
+      ],
+      "order": 40,
+      "name": "租赁期回写计量/折旧",
+      "formula": "有效租赁期回写 H8-6 计量参数、H8-8 折旧行、H8-13 简化处理行",
+      "category": "取数",
+      "source": "推送租赁期（pushLeaseTermToH86 / pushLeaseTermToH88 / pushShortTermToH813）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushLeaseTermToH86",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseTerm.ts"
+    },
+    {
+      "id": "h8-6.initial-measurement",
+      "sheets": [
+        "H8-6"
+      ],
+      "order": 10,
+      "name": "使用权资产初始计量",
+      "formula": "租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（CAS21第16条）",
+      "category": "计算",
+      "source": "初始计量（calcInitialMeasurement / initialMeasurement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInitialMeasurement",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-6.build-h86-amort-schedule",
+      "sheets": [
+        "H8-6"
+      ],
+      "order": 20,
+      "name": "租赁负债摊销表",
+      "formula": "实际利率法：期初余额×折现率=利息，期末余额=期初+利息−付款额",
+      "category": "计算",
+      "source": "摊销表（buildH86AmortSchedule / generateSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildH86AmortSchedule",
+      "owner": "useH8Measurement",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Measurement.ts"
+    },
+    {
+      "id": "h8-6.build-h86-amort-schedule-2",
+      "sheets": [
+        "H8-6"
+      ],
+      "order": 30,
+      "name": "折现率与期数换算",
+      "formula": "按年计量：年利率、期数=ceil(月/12)、年付款=月租金×12；按月计量：月利率=年利率/12、期数=月数",
+      "category": "计算",
+      "source": "计量参数换算（buildH86AmortSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildH86AmortSchedule",
+      "owner": "useH8Measurement",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Measurement.ts"
+    },
+    {
+      "id": "h8-6.pull-lease-term-from-h85",
+      "sheets": [
+        "H8-6"
+      ],
+      "order": 40,
+      "name": "从租赁期确定表带入租赁期",
+      "formula": "读取 H8-5 有效租赁期填入 H8-6 计量参数",
+      "category": "取数",
+      "source": "从 H8-5 带入（pullLeaseTermFromH85）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullLeaseTermFromH85",
+      "owner": "useH8Measurement",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Measurement.ts"
+    },
+    {
+      "id": "h8-7.derive-modification-type",
+      "sheets": [
+        "H8-7"
+      ],
+      "order": 10,
+      "name": "变更类型判定",
+      "formula": "扩大范围∧对价相当单独价格→单独租赁；减少范围→范围减少；否则→其他变更（CAS21第28-30条）",
+      "category": "logic_check",
+      "source": "变更类型（deriveModificationType / isSeparateLease）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveModificationType",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-7.lease-payments-pv",
+      "sheets": [
+        "H8-7"
+      ],
+      "order": 20,
+      "name": "变更后租赁付款额现值",
+      "formula": "Σ(每期付款额 × 折现系数)；折现系数=1/(1+r)^n",
+      "category": "计算",
+      "source": "付款额现值（calcLeasePaymentsPV / calcAnnuityPV / calcDiscountFactor）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLeasePaymentsPV",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-7.liability-adjustment",
+      "sheets": [
+        "H8-7"
+      ],
+      "order": 30,
+      "name": "租赁负债调整额",
+      "formula": "变更后付款额现值 − 变更日账面租赁负债（CAS21第29条）",
+      "category": "计算",
+      "source": "负债调整额（calcLiabilityAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityAdjustment",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-7.scope-reduction",
+      "sheets": [
+        "H8-7"
+      ],
+      "order": 40,
+      "name": "范围减少终止损益",
+      "formula": "终止部分租赁负债 − 终止部分使用权资产净值（按减少比例分摊）",
+      "category": "计算",
+      "source": "范围减少（calcScopeReduction / calcTerminationGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcScopeReduction",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-7.remeasurement",
+      "sheets": [
+        "H8-7"
+      ],
+      "order": 50,
+      "name": "使用权资产重新计量",
+      "formula": "旧使用权资产 + 调整额（CAS21第28条）",
+      "category": "计算",
+      "source": "重新计量（calcRemeasurement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemeasurement",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-8.depreciation-period",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 10,
+      "name": "折旧期确定",
+      "formula": "min(租赁期月数, 使用寿命月数)；合理确定取得所有权时取使用寿命（CAS21第21条）",
+      "category": "计算",
+      "source": "折旧期（calcDepreciationPeriod / resolveH8DepPeriodMonths）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDepreciationPeriod",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-8.monthly-depreciation",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 20,
+      "name": "月折旧额(直线法)",
+      "formula": "(原值 − 预计净残值) ÷ 折旧期",
+      "category": "计算",
+      "source": "直线法月折旧 = (原值 − 预计净残值) ÷ 折旧期（calcStraightLine）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLine",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-8.period-depreciation",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 30,
+      "name": "本期折旧与累计折旧",
+      "formula": "本期折旧=月折旧×本期计提月数；累计折旧按起止日期分段计算",
+      "category": "计算",
+      "source": "本期折旧 = 月折旧 × 本期计提月数；累计折旧按起止日期分段计算（calcStraightLineTest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLineTest",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-8.impairment-depreciation",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 40,
+      "name": "含减值分段折旧",
+      "formula": "减值日前按原月折旧、减值日后按(账面−残值)÷剩余折旧期重算",
+      "category": "计算",
+      "source": "含减值分段折旧：减值日前按原月折旧、减值日后按（账面 − 残值）÷ 剩余折旧期重算（calcWithImpairmentTest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWithImpairmentTest",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-8.dep-total",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 50,
+      "name": "本期折旧合计",
+      "formula": "各资产本期测算折旧额求和",
+      "category": "计算",
+      "source": "折旧合计（depTotal / calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "depTotal",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Depreciation.ts"
+    },
+    {
+      "id": "h8-8.import-from-h82",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 60,
+      "name": "从明细表带入折旧基础",
+      "formula": "按合同号从 H8-2 带入原值、账面累计折旧、开始使用日期、租赁期",
+      "category": "取数",
+      "source": "从 H8-2 带入（importFromH82）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromH82",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Depreciation.ts"
+    },
+    {
+      "id": "h8-8.sync-lease-term-from-h85",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 70,
+      "name": "从租赁期确定表同步租赁期",
+      "formula": "按合同号从 H8-5 同步有效租赁期并重算折旧",
+      "category": "取数",
+      "source": "从 H8-5 同步（syncLeaseTermFromH85）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncLeaseTermFromH85",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Depreciation.ts"
+    },
+    {
+      "id": "h8-8.h81-dep-reconcile",
+      "sheets": [
+        "H8-8"
+      ],
+      "order": 80,
+      "name": "折旧合计与审定表核对",
+      "formula": "H8-8 本期折旧合计 与 H8-1 累计折旧本期计提(贷方发生额) 核对",
+      "category": "logic_check",
+      "source": "折旧勾稽（h81DepReconcile / depreciationVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h81DepReconcile",
+      "owner": "useH8Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Depreciation.ts"
+    },
+    {
+      "id": "h8-9.allocation-total",
+      "sheets": [
+        "H8-9"
+      ],
+      "order": 10,
+      "name": "折旧费用分配合计",
+      "formula": "各费用项目(生产成本/制造费用/销售费用/管理费用/研发费用/其他)分配额求和",
+      "category": "计算",
+      "source": "分配合计（allocationTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allocationTotal",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-9.allocation-vs-depreciation",
+      "sheets": [
+        "H8-9"
+      ],
+      "order": 20,
+      "name": "分配合计与折旧合计核对",
+      "formula": "H8-9 费用分配合计 应等于 H8-8 本期折旧合计(累计折旧贷方→费用借方闭环)",
+      "category": "logic_check",
+      "source": "分配勾稽（allocationVsDepreciation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allocationVsDepreciation",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-10.impairment-book-value",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 10,
+      "name": "减值测算账面价值②",
+      "formula": "使用权资产原值 − 累计折旧(不含减值准备)",
+      "category": "计算",
+      "source": "账面价值②（calcImpairmentBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentBookValue",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-10.impairment-recoverable-amount",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 20,
+      "name": "可收回金额⑤",
+      "formula": "有减值迹象时 max(公允价值减处置费用③, 预计未来现金流量现值④)；无迹象为0（CAS8）",
+      "category": "计算",
+      "source": "可收回金额⑤（calcImpairmentRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentRecoverableAmount",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-10.required-impairment",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 30,
+      "name": "期末应计提减值⑥",
+      "formula": "max(账面价值② − 可收回金额⑤, 0)；无迹象为0",
+      "category": "计算",
+      "source": "应计提减值⑥（calcRequiredImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRequiredImpairment",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-10.impairment-supplement",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 40,
+      "name": "本期应补提减值⑧",
+      "formula": "max(应计提⑥ − 已计提⑦, 0)（CAS8减值一经确认不得转回）",
+      "category": "计算",
+      "source": "本期补提⑧（calcImpairmentSupplement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentSupplement",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-10.impairment-over-provision",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 50,
+      "name": "多提待查⑨",
+      "formula": "max(已计提⑦ − 应计提⑥, 0)（仅提示调查，不得转回）",
+      "category": "计算",
+      "source": "多提待查⑨（calcImpairmentOverProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentOverProvision",
+      "owner": "useH8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8FormulaEngine.ts"
+    },
+    {
+      "id": "h8-10.seed-rows-from-h82",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 60,
+      "name": "从明细表带入账面价值②",
+      "formula": "从 H8-2 明细(入账值−累计折旧期末)带入减值测算账面价值",
+      "category": "取数",
+      "source": "从 H8-2 带入（seedRowsFromH82 / importFromH82）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedRowsFromH82",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-10.map-already-provided-from-h88",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 70,
+      "name": "从折旧测算表带入已计提⑦",
+      "formula": "按合同号/资产名称从 H8-8(含减值)带入已计提减值额",
+      "category": "取数",
+      "source": "从 H8-8 带入⑦（mapAlreadyProvidedFromH88 / pullAlreadyProvidedFromH88）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mapAlreadyProvidedFromH88",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-10.apply-h811-groups-to-rows",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 80,
+      "name": "从可收回金额表回填③④⑤",
+      "formula": "从 H8-11 各资产组回填公允净额③、DCF现值④、可收回金额⑤",
+      "category": "取数",
+      "source": "从 H8-11 回填（applyH811GroupsToRows / pullRecoverableFromH811）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyH811GroupsToRows",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-10.reconcile-with-k11",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 90,
+      "name": "本期补提与资产减值损失核对",
+      "formula": "H8-10 本期补提⑧ 与 K11 资产减值损失(使用权资产行)核对",
+      "category": "logic_check",
+      "source": "H8-10↔K11 勾稽（reconcileWithK11 / extractK11RouAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileWithK11",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-10.validate-h8-impairment-prep",
+      "sheets": [
+        "H8-10"
+      ],
+      "order": 100,
+      "name": "减值迹象与索引完整性检查",
+      "formula": "有减值迹象行须填迹象说明且索引号含 H8-11，否则告警",
+      "category": "logic_check",
+      "source": "编制完整性校验（validateH8ImpairmentPrep）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateH8ImpairmentPrep",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-11.resolve-h8-fair-value",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 10,
+      "name": "公允价值减处置费用",
+      "formula": "公允价值(销售协议价/活跃市场价/估计价) − 处置费用合计",
+      "category": "计算",
+      "source": "公允净额（resolveH8FairValue / calcH8DisposalTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "resolveH8FairValue",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8RecoverableModel.ts"
+    },
+    {
+      "id": "h8-11.cost-of-equity",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 20,
+      "name": "权益资本成本(CAPM)",
+      "formula": "无风险利率 + β×(市场收益率 − 无风险利率)",
+      "category": "计算",
+      "source": "权益资本成本（资本资产定价模型）= 无风险利率 + 贝塔 × (市场收益率 − 无风险利率)（calcCostOfEquity）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCostOfEquity",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-11.wacc-after-tax",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 30,
+      "name": "税后加权平均资本成本",
+      "formula": "(权益/(债务+权益))×Ke + (债务/(债务+权益))×Kd×(1−税率)",
+      "category": "计算",
+      "source": "税后加权平均资本成本 = 权益占比 × 权益成本 + 债务占比 × 债务成本 × (1 − 税率)（calcWaccAfterTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWaccAfterTax",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-11.pre-tax-discount-rate",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 40,
+      "name": "税前折现率",
+      "formula": "由税后WACC按税率还原为税前折现率",
+      "category": "计算",
+      "source": "税前折现率由税后加权平均资本成本按税率还原（calcPreTaxDiscountRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPreTaxDiscountRate",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8FormulaDeclarations.ts"
+    },
+    {
+      "id": "h8-11.total-pv",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 50,
+      "name": "预计未来现金流量现值",
+      "formula": "Σ(净现金流量 × 折现系数) + 终值现值",
+      "category": "计算",
+      "source": "DCF现值（+ ）（totalPV、pvTotal、tvPresent）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalPV",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Recoverable.ts"
+    },
+    {
+      "id": "h8-11.recoverable-amount",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 60,
+      "name": "可收回金额",
+      "formula": "max(公允价值减处置费用, 预计未来现金流量现值)",
+      "category": "计算",
+      "source": "可收回金额（calcRecoverableAmount / recoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8RecoverableModel.ts"
+    },
+    {
+      "id": "h8-11.apply-recoverable-writeback",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 70,
+      "name": "可收回金额回写减值测算",
+      "formula": "将各资产组公允净额③、DCF现值④、可收回金额⑤回写 H8-10",
+      "category": "取数",
+      "source": "回写 H8-10（applyRecoverableWriteback / upsertH810RowFromRecoverable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyRecoverableWriteback",
+      "owner": "useH8Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Impairment.ts"
+    },
+    {
+      "id": "h8-11.sync-checks",
+      "sheets": [
+        "H8-11"
+      ],
+      "order": 80,
+      "name": "与减值测算表核对",
+      "formula": "H8-11 可收回金额 与 H8-10 各行可收回金额⑤核对",
+      "category": "logic_check",
+      "source": "H8-11↔H8-10 同步核对（syncChecks / classifyH810SyncStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncChecks",
+      "owner": "useH8Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Recoverable.ts"
+    },
+    {
+      "id": "h8-12.termination-gain-loss",
+      "sheets": [
+        "H8-12"
+      ],
+      "order": 10,
+      "name": "终止(减少)损益",
+      "formula": "终止时点租赁负债余额 − 使用权资产净值（结果>0为收益，<0为损失）",
+      "category": "计算",
+      "source": "终止损益（calcTerminationGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTerminationGainLoss",
+      "owner": "useH8CAS21Engine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CAS21Engine.ts"
+    },
+    {
+      "id": "h8-13.rows",
+      "sheets": [
+        "H8-13"
+      ],
+      "order": 10,
+      "name": "短期/低价值租赁费用",
+      "formula": "短期租赁及低价值资产租赁付款额按直线法计入相关成本或损益（CAS21第32条）",
+      "category": "计算",
+      "source": "简化处理费用登记（H8-13-rows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rows",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8DisclosureSyncPayload.ts"
+    },
+    {
+      "id": "h8-13.push-short-term-to-h813",
+      "sheets": [
+        "H8-13"
+      ],
+      "order": 20,
+      "name": "从租赁期确定表带入短期候选",
+      "formula": "从 H8-5 短期租赁候选(有效租赁期≤12月且无购买选择权)带入检查行",
+      "category": "取数",
+      "source": "从 H8-5 带入（pushShortTermToH813 / upsertH85ShortTermIntoH813Rows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushShortTermToH813",
+      "owner": "useH8LeaseTerm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8LeaseTerm.ts"
+    },
+    {
+      "id": "note.pull-from-sources",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "使用权资产变动表取数",
+      "formula": "从 H8-1 审定/H8-2 明细/H8-10 减值/H8-13 简化按类别带入原值、累计折旧、减值变动",
+      "category": "取数",
+      "source": "附注取数（pullFromSources / disclosureAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useH8Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Disclosure.ts"
+    },
+    {
+      "id": "note.aggregate-h810-impairment-by-category",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "减值披露按类别汇总",
+      "formula": "H8-10 已计提⑦→期初、本期补提⑧→本期计提，按披露类别汇总",
+      "category": "取数",
+      "source": "减值披露聚合（aggregateH810ImpairmentByCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateH810ImpairmentByCategory",
+      "owner": "useH8Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Disclosure.ts"
+    },
+    {
+      "id": "note.disclosure-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "账面价值",
+      "formula": "使用权资产原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "净值披露（.）（disclosureAutoFill、disc_net_value）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureAutoFill",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "note.pull-from-sources-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "使用权资产分层变动表取数",
+      "formula": "从 H8-1 审定/H8-2 明细/H8-10 减值按原值、累计折旧、减值三层期初/增/减/期末带入",
+      "category": "取数",
+      "source": "附注取数（pullFromSources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useH8Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8Disclosure.ts"
+    },
+    {
+      "id": "note.recompute-derived-layers",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "期末余额(备抵分层)",
+      "formula": "各层期末 = 期初 + 增加 − 减少（减值层由 H8-10 权威覆盖）",
+      "category": "计算",
+      "source": "分层期末（recomputeDerivedLayers）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeDerivedLayers",
+      "owner": "h8SoeDisclosureModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h8SoeDisclosureModel.ts"
+    },
+    {
+      "id": "h8-x.h8-vs-h9-linkage",
+      "sheets": [
+        "H8↔H9联动"
+      ],
+      "order": 10,
+      "name": "使用权资产与租赁负债初始确认联动",
+      "formula": "使用权资产初始计量 = 租赁负债初始确认(H9) + 初始直接费用 − 租赁激励（±1元容差，CAS21核心）",
+      "category": "logic_check",
+      "source": "H8↔H9 联动校验（h8VsH9Linkage / calcInitialMeasurement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h8VsH9Linkage",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    },
+    {
+      "id": "h8-x.build-h8-h9-contract-variance",
+      "sheets": [
+        "H8↔H9联动"
+      ],
+      "order": 20,
+      "name": "按合同号 H8↔H9 初始计量差额",
+      "formula": "逐合同：H8 入账值 − (H9 初始负债 + 直接费用 − 激励)，差额>1元列示",
+      "category": "logic_check",
+      "source": "合同级差额（buildH8H9ContractVariance / h8H9ContractVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildH8H9ContractVariance",
+      "owner": "useH8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH8CrossSheet.ts"
+    }
+  ]
+}

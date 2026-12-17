@@ -112,6 +112,15 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
     const priorUnadjusted = parseNum(prior.priorUnadjusted)
     const priorAdjustment = parseNum(prior.priorAdjustment)
     const priorAudited = calcAdjustedAmount(priorUnadjusted, priorAdjustment)
+    /**
+     * @formula 本期未审 + 本期账项调整（自 G14-2 明细同步）
+     * @name 本期审定数
+     * @category 计算
+     * @sheet G14-1
+     * @id g14-1.current-audited
+     * @order 10
+     * @source 本期取 G14-2 明细（currentAudited、buildRow）
+     */
     const currentAudited = detailRow.currentAudited
     const changeAmount = calcChangeAmount(currentAudited, priorAudited)
     const changeRate = calcChangeRate(priorAudited, currentAudited)
@@ -166,6 +175,15 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
 
   const variance = computed(() => totalRow.value.currentAudited - trialBalanceAmount.value)
   const hasVarianceHighlight = computed(() => Math.abs(variance.value) > 0.01)
+  /**
+   * @formula G14-1 本期审定合计 − G14-2 明细合计
+   * @name 审定 ↔ G14-2 明细勾稽
+   * @category logic_check
+   * @sheet G14-1
+   * @id g14-1.detail-mismatch
+   * @order 60
+   * @source 容差 0.01（detailMismatch、detailCrossValidation）
+   */
   const detailMismatch = computed(() => {
     const dTotal = detail.totalRow.value.currentAudited
     return Math.abs(dTotal - totalRow.value.currentAudited) > 0.01
@@ -262,6 +280,15 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
     options.debouncedSave(ITEM_ID_CONCLUSION, { conclusion: value })
   }
 
+  /**
+   * @formula 本期审定合计 − 试算平衡表数(6702 借−贷发生额)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G14-1
+   * @id g14-1.load-trial-balance-from-api
+   * @order 50
+   * @source 审定合计与 TB 信用减值损失核对（ 取 6702，损益类借−贷）（loadTrialBalanceFromApi）
+   */
   async function loadTrialBalanceFromApi(manual = false): Promise<boolean> {
     const _year = _auditYearRef.value
     if (_year == null || !options.projectId.value) {

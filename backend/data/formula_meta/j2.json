@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "j2-1.audited-amount",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE)",
+      "category": "计算",
+      "source": "各区块期初/期末审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "auditedOf",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-1.total",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "设定受益计划 + 其他长期职工福利 + 辞退福利（期初/期末 审定）",
+      "category": "计算",
+      "source": "合计 = 设定受益计划 + 辞退福利 − 一年内支付（期初期末审定，顶层项不含其中子项）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mainTotal",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-1.reporting-amount",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 40,
+      "name": "列报金额",
+      "formula": "合计期末审定 − 减:一年内支付的长期应付职工薪酬",
+      "category": "计算",
+      "source": "列报金额 = 合计期末审定 − 减一年内支付的长期应付职工薪酬",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "endAudited",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-1.change-amount",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "本期审定 − 上期审定",
+      "category": "计算",
+      "source": "本期审定较上期变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAmt",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-1.change-rate",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "IF(上期=0∧本期=0→0; 上期=0→100%; 其他→变动额÷上期审定)",
+      "category": "计算",
+      "source": "变动率（期初审定为 0 时返回 0）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeRate",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-1.tb-check",
+      "sheets": [
+        "J2-1"
+      ],
+      "order": 80,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(2705)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表 2705 核对（差额 = 合计期末审定 − 试算表数）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-2.dbo-end-balance",
+      "sheets": [
+        "J2-2"
+      ],
+      "order": 10,
+      "name": "DBO 期末余额",
+      "formula": "期初 + (当期服务成本 + 利息费用 + 精算损失 + 其他增加) − (已支付福利 + 精算利得 + 其他减少)",
+      "category": "计算",
+      "source": "未审期末 = 未审期初 + 本期增加 − 本期减少（六要素分解按区块汇总）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "endUnadj",
+      "owner": "J2TabDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabDetail.vue"
+    },
+    {
+      "id": "j2-2.net-liability",
+      "sheets": [
+        "J2-2"
+      ],
+      "order": 20,
+      "name": "净负债",
+      "formula": "DBO 期末现值 − 计划资产公允价值",
+      "category": "计算",
+      "source": "净负债 = 设定受益义务审定数 − 计划资产公允价值（正为净负债负为净资产）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "dboNet",
+      "owner": "J2TabAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjudication.vue"
+    },
+    {
+      "id": "j2-2.totals",
+      "sheets": [
+        "J2-2"
+      ],
+      "order": 40,
+      "name": "期初/期末/净负债合计",
+      "formula": "Σ 各区段",
+      "category": "计算",
+      "source": "明细表合计行按加项减项汇总各区块（期初、期末、净负债）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agg",
+      "owner": "J2TabDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabDetail.vue"
+    },
+    {
+      "id": "j2-3.balanced",
+      "sheets": [
+        "J2-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方调整金额 = Σ 贷方调整金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（借方合计与贷方合计差额小于 0.01 为平衡）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "J2TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjustment.vue"
+    },
+    {
+      "id": "j2-3.adjustment-writeback",
+      "sheets": [
+        "J2-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整(AJE)/重分类调整(RJE) 回写 J2-1 审定表对应区块",
+      "category": "取数",
+      "source": "调整分录录入后按区块回写审定表（AJE/RJE 归入对应区块）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "addEntry",
+      "owner": "J2TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabAdjustment.vue"
+    },
+    {
+      "id": "note-listed.six-elements",
+      "sheets": [
+        "J2附注(上市)"
+      ],
+      "order": 10,
+      "name": "DBO 变动六要素",
+      "formula": "期初 + 当期服务成本 + 利息费用 + 精算损失 − 已支付福利 = 期末",
+      "category": "计算",
+      "source": "设定受益义务现值变动表按六要素分区块列示（取自明细表）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summarySubtotal",
+      "owner": "J2TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabDisclosureListed.vue"
+    },
+    {
+      "id": "note-soe.movement",
+      "sheets": [
+        "J2附注(国企)"
+      ],
+      "order": 10,
+      "name": "长期应付职工薪酬变动",
+      "formula": "期初余额 + 本期增加 − 本期减少 = 期末余额",
+      "category": "计算",
+      "source": "国企版四列变动（期末 = 期初 + 本期增加 − 本期减少）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summaryTotal",
+      "owner": "J2TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/j2/J2TabDisclosureSoe.vue"
+    }
+  ]
+}

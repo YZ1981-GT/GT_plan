@@ -126,7 +126,17 @@ const SUBTOTAL_END_AUDITED_KEY = 'H6-2-subtotal-end-audited'
 
 // ─── Pure helpers（可单测） ───────────────────────────────────────────────────
 
-/** 行级审计警告：净损益≠0 在已结转后属正常，不应告警 */
+/**
+ * 行级审计警告：净损益≠0 在已结转后属正常，不应告警
+ *
+ * @formula 状态非「已结转」→ 过渡科目1606仍有余额风险提示
+ * @name 未结转过渡余额风险
+ * @category logic_check
+ * @sheet H6-2
+ * @id h6-2.detail-row-warnings
+ * @order 100
+ * @source 行级审计警告/明细表H6-2（getDetailRowWarnings）
+ */
 export function getDetailRowWarnings(
   row: Pick<
     H6DetailRow,
@@ -471,7 +481,17 @@ export function useH6Detail(params: {
     activeTab.value = tab
   }
 
-  /** 从H1处置事件自动创建清理项目行 */
+  /**
+   * 从H1处置事件自动创建清理项目行
+   *
+   * @formula 自 H1 处置事件创建清理项目行（原值/累计折旧/减值/净值），本期增加=净值
+   * @name 从H1处置带入
+   * @category 取数
+   * @sheet H6-2
+   * @id h6-2.create-from-h1-disposal
+   * @order 80
+   * @source 从 H1 处置创建明细行（跨底稿 H1）/明细表H6-2（createFromH1Disposal）
+   */
   function createFromH1Disposal(payload: {
     assetName: string
     originalCost: number

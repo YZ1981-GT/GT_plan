@@ -1,0 +1,949 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i1-1.audited-amount",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.asset-end-balance",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 20,
+      "name": "原值期末余额(1701)",
+      "formula": "期初余额 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "资产类借方科目期末余额（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.contra-end-balance",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 30,
+      "name": "摊销/减值期末余额(1702/1703)",
+      "formula": "期初余额 + 增加(贷方) − 减少(借方)",
+      "category": "计算",
+      "source": "备抵类贷方科目期末余额（calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEndBalance",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.subtotal",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 40,
+      "name": "区块小计",
+      "formula": "Σ 区块内明细行各列",
+      "category": "计算",
+      "source": "原值/累计摊销/减值准备三区块各自小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.net-value",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 50,
+      "name": "无形资产净值合计",
+      "formula": "原值小计审定 − 累计摊销小计审定 − 减值准备小计审定",
+      "category": "计算",
+      "source": "末行净值联动（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.net-rows",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 60,
+      "name": "净值变动额",
+      "formula": "期末净值审定 − 期初净值",
+      "category": "计算",
+      "source": "四、净值按分类变动额（.）（netRows、changeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "netRows",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.change-rate",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 70,
+      "name": "净值变动率",
+      "formula": "(期末净值 − 期初净值) ÷ 期初净值 × 100",
+      "category": "计算",
+      "source": "期初为 0 时返回空值；变动幅度达到 30% 及以上高亮标记重大变动（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.fill-from-detail",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 80,
+      "name": "从 I1-2 按分类带入",
+      "formula": "按分类聚合原值/摊销/减值各区块期初/增加/减少/期末/未审",
+      "category": "取数",
+      "source": "账面模式带未审数并保留 AJE/RJE，完整模式带审定数并将调整清零（fillFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fillFromDetail",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.triangle-reconciliation",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 90,
+      "name": "三角勾稽校验",
+      "formula": "期末 − (期初 + 增加 − 减少) = 0",
+      "category": "logic_check",
+      "source": "各行及三区块小计勾稽平衡（容差 0.01）（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-1.difference-rows",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 100,
+      "name": "试算平衡表数核对",
+      "formula": "各区块审定小计 − 试算平衡表数(1701/1702/1703)",
+      "category": "logic_check",
+      "source": "审定数与 TB 各科目未审数核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.cross-validation",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 110,
+      "name": "审定表 ↔ I1-2 明细交叉验证",
+      "formula": "原值/摊销/减值小计审定 − I1-2 明细各科目期末合计",
+      "category": "logic_check",
+      "source": "差异>0.01 黄色警告（crossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.tb-check-1701",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 120,
+      "name": "试算表1701原值期末(TB核对)",
+      "formula": "TB('1701','期末余额')",
+      "category": "取数",
+      "source": "试算表 1701 原值期末与审定小计核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.tb-check-1702",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 130,
+      "name": "试算表1702摊销期末(TB核对)",
+      "formula": "TB('1702','期末余额')",
+      "category": "取数",
+      "source": "试算表 1702 摊销期末与审定小计核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-1.tb-check-1703",
+      "sheets": [
+        "I1-1"
+      ],
+      "order": 140,
+      "name": "试算表1703减值期末(TB核对)",
+      "formula": "TB('1703','期末余额')",
+      "category": "取数",
+      "source": "试算表 1703 减值期末与审定小计核对（differenceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "differenceRows",
+      "owner": "useI1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Adjudication.ts"
+    },
+    {
+      "id": "i1-2.detail-totals",
+      "sheets": [
+        "I1-2"
+      ],
+      "order": 10,
+      "name": "原值期末合计",
+      "formula": "Σ 各行 costEnd",
+      "category": "计算",
+      "source": "科目 1701 原值期末聚合（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1CrossSheet.ts"
+    },
+    {
+      "id": "i1-2.detail-totals-2",
+      "sheets": [
+        "I1-2"
+      ],
+      "order": 20,
+      "name": "累计摊销期末合计",
+      "formula": "Σ 各行 accAmortEnd",
+      "category": "计算",
+      "source": "科目 1702 摊销期末聚合（.）（detailTotals、accAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1CrossSheet.ts"
+    },
+    {
+      "id": "i1-2.detail-totals-3",
+      "sheets": [
+        "I1-2"
+      ],
+      "order": 30,
+      "name": "减值准备期末合计",
+      "formula": "Σ 各行 impairmentEnd",
+      "category": "计算",
+      "source": "科目 1703 减值期末聚合（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1CrossSheet.ts"
+    },
+    {
+      "id": "i1-2.net-value",
+      "sheets": [
+        "I1-2"
+      ],
+      "order": 40,
+      "name": "净值",
+      "formula": "原值 − 累计摊销 − 减值准备",
+      "category": "计算",
+      "source": "明细行净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-3.is-balanced",
+      "sheets": [
+        "I1-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额（容差 0.01）",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useI1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1FormulaEngine.ts"
+    },
+    {
+      "id": "i1-3.adjustment-nets",
+      "sheets": [
+        "I1-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 按科目回写审定表",
+      "formula": "按 1701/1702/1703 汇总 AJE/RJE 净额(借−贷)",
+      "category": "取数",
+      "source": "报表/重分类调整→RJE，其余→AJE，回写 I1-1 三区块（adjustmentNets）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentNets",
+      "owner": "useI1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1CrossSheet.ts"
+    },
+    {
+      "id": "i1-4.cas-check-defs",
+      "sheets": [
+        "I1-4"
+      ],
+      "order": 10,
+      "name": "政策合规五维判断",
+      "formula": "五维判断均为「是」→政策适当；任一「否」→需关注",
+      "category": "logic_check",
+      "source": "被审计单位摊销/减值政策五维检查（CAS_CHECK_DEFS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "CAS_CHECK_DEFS",
+      "owner": "useI1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1PolicyCheck.ts"
+    },
+    {
+      "id": "i1-4.use-i1-policy-check",
+      "sheets": [
+        "I1-4"
+      ],
+      "order": 20,
+      "name": "同行业政策对标",
+      "formula": "本单位政策 vs 同行业 ≤4 家对标公司政策",
+      "category": "logic_check",
+      "source": "关注摊销政策是否过于激进（对标同行业不超过 4 家对标公司）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useI1PolicyCheck",
+      "owner": "useI1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1PolicyCheck.ts"
+    },
+    {
+      "id": "i1-4.aggregate-categories-from-detail",
+      "sheets": [
+        "I1-4"
+      ],
+      "order": 30,
+      "name": "按类别从 I1-2 聚合寿命众数",
+      "formula": "按分类聚合明细寿命/摊销方法众数",
+      "category": "取数",
+      "source": "供政策合理性判断（aggregateCategoriesFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateCategoriesFromDetail",
+      "owner": "useI1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1PolicyCheck.ts"
+    },
+    {
+      "id": "i1-5.summary",
+      "sheets": [
+        "I1-5"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期发生额(总体) × 100",
+      "category": "计算",
+      "source": "增加检查覆盖率（summary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useI1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AdditionCheck.ts"
+    },
+    {
+      "id": "i1-5.coverage-low",
+      "sheets": [
+        "I1-5"
+      ],
+      "order": 20,
+      "name": "检查比例告警",
+      "formula": "检查比例 < 告警阈值(默认 20%) ∧ 本期发生额>0",
+      "category": "logic_check",
+      "source": "覆盖率过低提示扩大样本（coverageLow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageLow",
+      "owner": "useI1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AdditionCheck.ts"
+    },
+    {
+      "id": "i1-5.linked-period-total",
+      "sheets": [
+        "I1-5"
+      ],
+      "order": 30,
+      "name": "本期发生额取数",
+      "formula": "取自 I1-1 审定表原值本期增加合计",
+      "category": "取数",
+      "source": "总体发生额自 I1 审定表原值本期增加合计带入（linkedPeriodTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkedPeriodTotal",
+      "owner": "useI1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AdditionCheck.ts"
+    },
+    {
+      "id": "i1-5.i1-trace-amount-diff",
+      "sheets": [
+        "I1-5"
+      ],
+      "order": 40,
+      "name": "追查金额差异",
+      "formula": "来源金额 − 账面金额",
+      "category": "计算",
+      "source": "追查证据与账面核对（calcI1TraceAmountDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1TraceAmountDiff",
+      "owner": "useI1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i1AdditionCheckModel.ts"
+    },
+    {
+      "id": "i1-5.seed-i1-addition-from-i2-transfer",
+      "sheets": [
+        "I1-5"
+      ],
+      "order": 50,
+      "name": "从 I2 转入带入",
+      "formula": "订阅 development:capitalized-to-intangible 事件带入转入明细",
+      "category": "取数",
+      "source": "I2 开发支出转入无形资产（seedI1AdditionFromI2Transfer）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI1AdditionFromI2Transfer",
+      "owner": "useI1AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i1AdditionCheckModel.ts"
+    },
+    {
+      "id": "i1-6.i1-disposal-net",
+      "sheets": [
+        "I1-6"
+      ],
+      "order": 10,
+      "name": "处置净值",
+      "formula": "原值 − 累计摊销 − 减值准备",
+      "category": "计算",
+      "source": "处置资产账面净值（calcI1DisposalNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1DisposalNet",
+      "owner": "useI1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1DisposalCheck.ts"
+    },
+    {
+      "id": "i1-6.i1-disposal-gain-loss",
+      "sheets": [
+        "I1-6"
+      ],
+      "order": 20,
+      "name": "处置损益",
+      "formula": "清理收入 − 清理费用 − 账面净值",
+      "category": "计算",
+      "source": "处置损益（calcI1DisposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1DisposalGainLoss",
+      "owner": "useI1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1DisposalCheck.ts"
+    },
+    {
+      "id": "i1-6.seed-i1-disposal-from-detail",
+      "sheets": [
+        "I1-6"
+      ],
+      "order": 30,
+      "name": "从 I1-2 带入减少行",
+      "formula": "筛选 I1-2 有本期减少的行带入",
+      "category": "取数",
+      "source": "处置检查明细带入（seedI1DisposalFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI1DisposalFromDetail",
+      "owner": "useI1DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1DisposalCheck.ts"
+    },
+    {
+      "id": "i1-7.remaining-years",
+      "sheets": [
+        "I1-7"
+      ],
+      "order": 10,
+      "name": "剩余年限",
+      "formula": "原始寿命月数 ÷ 12 − 已用年限；不确定返回 null",
+      "category": "计算",
+      "source": "剩余摊销年限（calcRemainingYears）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingYears",
+      "owner": "useI1UsefulLifeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1UsefulLifeCheck.ts"
+    },
+    {
+      "id": "i1-7.is-indefinite-row",
+      "sheets": [
+        "I1-7"
+      ],
+      "order": 20,
+      "name": "使用寿命不确定判定",
+      "formula": "isIndefinite='Y' ∨ 使用寿命月数=0 → 不确定",
+      "category": "logic_check",
+      "source": "不确定寿命无形资产识别（isIndefiniteRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isIndefiniteRow",
+      "owner": "useI1UsefulLifeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1UsefulLifeCheck.ts"
+    },
+    {
+      "id": "i1-7.publish-indefinite-list",
+      "sheets": [
+        "I1-7"
+      ],
+      "order": 30,
+      "name": "不确定清单联动 I1-12",
+      "formula": "发布不确定寿命清单供减值测试取数",
+      "category": "取数",
+      "source": "不确定寿命→年度减值测试（publishIndefiniteList）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishIndefiniteList",
+      "owner": "useI1UsefulLifeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1UsefulLifeCheck.ts"
+    },
+    {
+      "id": "i1-7.seed-from-detail",
+      "sheets": [
+        "I1-7"
+      ],
+      "order": 40,
+      "name": "从 I1-2 带入",
+      "formula": "带入名称/使用寿命月/账面净值",
+      "category": "取数",
+      "source": "使用寿命检查明细带入（seedFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedFromDetail",
+      "owner": "useI1UsefulLifeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1UsefulLifeCheck.ts"
+    },
+    {
+      "id": "i1-8.i1-title-net-book",
+      "sheets": [
+        "I1-8"
+      ],
+      "order": 10,
+      "name": "账面净值",
+      "formula": "原值 − 累计摊销 − 减值准备",
+      "category": "计算",
+      "source": "权证记载 vs 财务账面净值（calcI1TitleNetBook）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1TitleNetBook",
+      "owner": "useI1TitleCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1TitleCheck.ts"
+    },
+    {
+      "id": "i1-8.classify-i1-title-expiry",
+      "sheets": [
+        "I1-8"
+      ],
+      "order": 20,
+      "name": "到期预警",
+      "formula": "无日期→none；已过期→expired；≤365 天→near；否则 ok",
+      "category": "logic_check",
+      "source": "权利到期预警（classifyI1TitleExpiry）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifyI1TitleExpiry",
+      "owner": "useI1TitleCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1TitleCheck.ts"
+    },
+    {
+      "id": "i1-8.seed-i1-title-from-detail",
+      "sheets": [
+        "I1-8"
+      ],
+      "order": 30,
+      "name": "从 I1-2 带入账面",
+      "formula": "带入原值/累计摊销/减值准备/净值",
+      "category": "取数",
+      "source": "权属检查账面带入（seedI1TitleFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI1TitleFromDetail",
+      "owner": "useI1TitleCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1TitleCheck.ts"
+    },
+    {
+      "id": "i1-9.i1-row-alloc-sum",
+      "sheets": [
+        "I1-9"
+      ],
+      "order": 10,
+      "name": "分配合计",
+      "formula": "生产成本 + 管理费用 + 销售费用 + 制造费用 + 研发费用 + 其他",
+      "category": "计算",
+      "source": "各资产摊销费用分配合计（calcI1RowAllocSum）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1RowAllocSum",
+      "owner": "useI1AmortizationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationAlloc.ts"
+    },
+    {
+      "id": "i1-9.is-i1-row-balanced",
+      "sheets": [
+        "I1-9"
+      ],
+      "order": 20,
+      "name": "分配平衡校验",
+      "formula": "|分配合计 − 摊销总额| < 容差",
+      "category": "logic_check",
+      "source": "分配额与摊销总额勾稽（isI1RowBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isI1RowBalanced",
+      "owner": "useI1AmortizationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationAlloc.ts"
+    },
+    {
+      "id": "i1-9.i1-row-remainder",
+      "sheets": [
+        "I1-9"
+      ],
+      "order": 30,
+      "name": "分配余额",
+      "formula": "摊销总额 − 分配合计",
+      "category": "计算",
+      "source": "未分配余额（calcI1RowRemainder）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcI1RowRemainder",
+      "owner": "useI1AmortizationAlloc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationAlloc.ts"
+    },
+    {
+      "id": "i1-9.amortization-for-alloc",
+      "sheets": [
+        "I1-9"
+      ],
+      "order": 40,
+      "name": "按资产从 I1-10/11 带入摊销额",
+      "formula": "从摊销测算按资产名聚合本期摊销合计",
+      "category": "取数",
+      "source": "供分配表摊销总额（.）（amortizationForAlloc、byAsset）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "amortizationForAlloc",
+      "owner": "useI1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1CrossSheet.ts"
+    },
+    {
+      "id": "i1-10.straight-line-amort",
+      "sheets": [
+        "I1-10"
+      ],
+      "order": 10,
+      "name": "月摊销额（直线法）",
+      "formula": "(原值 − 残值) ÷ 使用寿命月数",
+      "category": "计算",
+      "source": "直线法月摊销，寿命≤0 返回 0（calcStraightLineAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLineAmort",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-10.remaining-life-amort",
+      "sheets": [
+        "I1-10"
+      ],
+      "order": 20,
+      "name": "剩余年限法月摊销",
+      "formula": "(原值 − 残值 − 累计摊销) ÷ 剩余月数",
+      "category": "计算",
+      "source": "变更后剩余年限法（calcRemainingLifeAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingLifeAmort",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-10.full-amort-date",
+      "sheets": [
+        "I1-10"
+      ],
+      "order": 30,
+      "name": "摊销到期日",
+      "formula": "开始日 + 使用寿命月数",
+      "category": "计算",
+      "source": "对齐源表摊销到期日（calcFullAmortDate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFullAmortDate",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-11.amort-with-impairment",
+      "sheets": [
+        "I1-11"
+      ],
+      "order": 10,
+      "name": "减值后月摊销额",
+      "formula": "(原值 − 残值 − 累计摊销 − 减值准备) ÷ 剩余月数",
+      "category": "计算",
+      "source": "减值后剩余年限法摊销（calcAmortWithImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortWithImpairment",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-12.recompute-i1-impairment-row",
+      "sheets": [
+        "I1-12"
+      ],
+      "order": 10,
+      "name": "账面价值②",
+      "formula": "原值 − 累计摊销",
+      "category": "计算",
+      "source": "减值测试账面价值（recomputeI1ImpairmentRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeI1ImpairmentRow",
+      "owner": "useI1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts"
+    },
+    {
+      "id": "i1-12.recoverable-amount",
+      "sheets": [
+        "I1-12"
+      ],
+      "order": 20,
+      "name": "可收回金额⑤",
+      "formula": "MAX(公允价值净额③, DCF现值④)",
+      "category": "计算",
+      "source": "可收回金额取大（calcRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-12.impairment-amount",
+      "sheets": [
+        "I1-12"
+      ],
+      "order": 30,
+      "name": "应计提减值⑥",
+      "formula": "MAX(账面价值② − 可收回金额⑤, 0)",
+      "category": "计算",
+      "source": "减值金额夹紧 [0, 账面]（calcImpairmentAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentAmount",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-12.impairment-amount-2",
+      "sheets": [
+        "I1-12"
+      ],
+      "order": 40,
+      "name": "本期补提⑧",
+      "formula": "MAX(应计提⑥ − 已入账⑦, 0)",
+      "category": "计算",
+      "source": "本期补提减值取应计提与已入账减值的差（CAS8 减值不得转回）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentAmount",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-12.seed-from-detail",
+      "sheets": [
+        "I1-12"
+      ],
+      "order": 50,
+      "name": "从 I1-2 带入账面②",
+      "formula": "带入原值/累计摊销",
+      "category": "取数",
+      "source": "减值测试账面带入（seedFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedFromDetail",
+      "owner": "useI1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts"
+    },
+    {
+      "id": "i1-13.dcf-present-value",
+      "sheets": [
+        "I1-13"
+      ],
+      "order": 10,
+      "name": "DCF 现值",
+      "formula": "Σ 预测期现金流 ÷ (1+折现率)^t",
+      "category": "计算",
+      "source": "折现率≤0 返回 0（calcDcfPresentValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDcfPresentValue",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-13.terminal-value",
+      "sheets": [
+        "I1-13"
+      ],
+      "order": 20,
+      "name": "终值（Gordon 模型）",
+      "formula": "永续现金流 ÷ (折现率 − 增长率)",
+      "category": "计算",
+      "source": "折现率≤增长率 返回 0（calcTerminalValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTerminalValue",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "i1-13.recoverable-amount",
+      "sheets": [
+        "I1-13"
+      ],
+      "order": 30,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值净额, 使用价值DCF)",
+      "category": "计算",
+      "source": "回写 I1-12 ③④⑤（calcRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useI1AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+    },
+    {
+      "id": "note-listed.pull-from-sources",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注变动表金额",
+      "formula": "取自 I1-2 明细按分类聚合的原值/摊销/减值变动",
+      "category": "取数",
+      "source": "上市附注按分类取数（pullFromSources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useI1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Disclosure.ts"
+    },
+    {
+      "id": "note-listed.amort-alloc",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "摊销分配披露",
+      "formula": "取自 I1-9 按费用科目分配汇总",
+      "category": "取数",
+      "source": "附注摊销分配取数（aggregateI19AmortAlloc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI19AmortAlloc",
+      "owner": "i1DisclosureEnhance",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i1DisclosureEnhance.ts"
+    },
+    {
+      "id": "note-listed.cross-check",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "附注 ↔ I1-1 审定交叉校验",
+      "formula": "附注变动表期末 − I1-1 审定数",
+      "category": "logic_check",
+      "source": "附注与审定表勾稽（buildI1ListedCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheck",
+      "owner": "useI1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Disclosure.ts"
+    },
+    {
+      "id": "note-soe.pull-from-sources",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注五层变动表金额",
+      "formula": "取自 I1-2 明细/I1-1 审定聚合（原值/摊销/减值/净值）",
+      "category": "取数",
+      "source": "国企附注取数（recomputeI1SoeDerivedLayers）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "useI1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Disclosure.ts"
+    },
+    {
+      "id": "note-soe.cross-check",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "附注 ↔ I1-1 审定交叉校验",
+      "formula": "附注期末 − I1-1 审定数",
+      "category": "logic_check",
+      "source": "附注与审定表勾稽（buildI1SoeCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheck",
+      "owner": "useI1Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Disclosure.ts"
+    }
+  ]
+}

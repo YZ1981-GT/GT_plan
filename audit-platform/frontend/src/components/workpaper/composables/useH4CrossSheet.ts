@@ -137,6 +137,15 @@ function _checkMatch(diff: number): CrossSheetCheck {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 借方调整金额 − 贷方调整金额（减值段取反）
+ * @name 调整净额
+ * @category 计算
+ * @sheet H4-3
+ * @id h4-3.adjustment-net
+ * @order 10
+ * @source 调整净额按借方减贷方汇总，减值备抵行取反回写减值段（useH4CrossSheet、netAmount）
+ */
 export function useH4CrossSheet(allResponses: Ref<Map<string, any>>) {
   // ═══════════════════════════════════════════════════════════════════════════
   // 解析各 sheet 行数据（从 allResponses 读取 JSON 行数组）
@@ -240,6 +249,14 @@ export function useH4CrossSheet(allResponses: Ref<Map<string, any>>) {
    *
    * 公式：diff = H4-1审定合计 - H4-2明细合计
    * isMatch: |diff| < 0.01
+   *
+   * @formula H4-1 审定合计 − H4-2 明细期末合计
+   * @name 审定表 ↔ H4-2 明细勾稽
+   * @category logic_check
+   * @sheet H4-1
+   * @id h4-1.adjudication-vs-detail
+   * @order 80
+   * @source 明细勾稽（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheck> = computed(() => {
     const adjTotal = adjudicationTotals.value.adjudicatedTotal

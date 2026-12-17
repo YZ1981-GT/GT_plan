@@ -31,6 +31,14 @@ export interface AmortizationRow {
  * @param beginBalance 期初余额（>=0）
  * @param rate 实际利率（每期利率，非年化）
  * @returns 利息费用
+ *
+ * @formula 期初余额 × 实际利率(增量借款利率，CAS21实际利率法)
+ * @name 本期利息
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.interest
+ * @order 10
+ * @source CAS21 §18（calcInterest）
  */
 export function calcInterest(beginBalance: number, rate: number): number {
   return beginBalance * rate
@@ -43,6 +51,14 @@ export function calcInterest(beginBalance: number, rate: number): number {
  * @param payment 每期付款额
  * @param interest 利息费用
  * @returns 本金偿还额（可能为负，表示余额增长）
+ *
+ * @formula 每期租金付款额 − 利息费用
+ * @name 本金偿还
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.principal
+ * @order 20
+ * @source CAS21 §19（calcPrincipal）
  */
 export function calcPrincipal(payment: number, interest: number): number {
   return payment - interest
@@ -55,6 +71,14 @@ export function calcPrincipal(payment: number, interest: number): number {
  * @param beginBalance 期初余额
  * @param principal 本金偿还额
  * @returns 期末余额
+ *
+ * @formula 期初余额 − 本金偿还（等价 期初 + 利息 − 付款）
+ * @name 期末余额
+ * @category 计算
+ * @sheet H9摊销表
+ * @id h9-x.end-balance
+ * @order 30
+ * @source （calcEndBalance、generateSchedule）
  */
 export function calcEndBalance(beginBalance: number, principal: number): number {
   return beginBalance - principal
@@ -130,6 +154,14 @@ export function generateSchedule(
  * @returns { isValid: 是否有效, tailDiff: 尾差金额 }
  *
  * 空摊销表视为有效（无需验证）。
+ *
+ * @formula 最后一期期末余额应≈0（|尾差|<1元视为有效）
+ * @name 摊销表尾差校验
+ * @category logic_check
+ * @sheet H9摊销表
+ * @id h9-x.validate-schedule
+ * @order 90
+ * @source （validateSchedule）
  */
 export function validateSchedule(schedule: AmortizationRow[]): { isValid: boolean; tailDiff: number } {
   if (schedule.length === 0) {

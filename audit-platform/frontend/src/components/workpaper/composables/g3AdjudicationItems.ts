@@ -92,6 +92,14 @@ export function computeG3NetAdjustments(lines: G3AdjustmentLineLike[]): {
 /**
  * 将 G3-3 净调整写入 G3-1 行存储（期末 AJE/RJE）。
  * 固定落到「账项调整汇总」行，重复确认覆盖（幂等）。
+ *
+ * @formula 确认后按 AJE/RJE 净额写入 G3-1
+ * @name 回写审定表
+ * @category 取数
+ * @sheet G3-3
+ * @id g3-3.apply-g3-adjustment-writeback
+ * @order 20
+ * @source 调整分录审定后回写审定表（applyG3AdjustmentWriteback）
  */
 export function applyG3AdjustmentWriteback(
   store: StoredG3AdjRow[],
@@ -204,6 +212,14 @@ export function parseG3OverdueStore(
 /**
  * 账龄一年内/一年以上汇总：一年以上取自 G3-5（逾期≥365天），
  * 一年以内 = 期末审定合计 − 一年以上（对齐 Excel G3-1 账龄行口径）。
+ *
+ * @formula 参照 G3-5 逾期≥365 天拆分一年内 / 一年以上
+ * @name 账龄汇总
+ * @category 计算
+ * @sheet G3-1
+ * @id g3-1.g3-aging-summary
+ * @order 60
+ * @source 读 G3-5 逾期数据（computeG3AgingSummary）
  */
 export function computeG3AgingSummary(
   closingAuditedTotal: number,

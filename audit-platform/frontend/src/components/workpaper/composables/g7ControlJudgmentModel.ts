@@ -57,6 +57,15 @@ export function createEmptyG7ControlDecision(
   }
 }
 
+/**
+ * @formula 控制+同一控制→G7-8；控制+非同一控制→G7-9；共同控制/重大影响→G7-13、G7-14
+ * @name 后续测试路径推导
+ * @category 计算
+ * @sheet G7-7
+ * @id g7-7.derive-g7-control-route
+ * @order 10
+ * @source （deriveG7ControlRoute）
+ */
 export function deriveG7ControlRoute(decision: G7ControlDecision): G7ControlRoute {
   if (decision.relationshipType === '控制') {
     if (decision.combinationType === '同一控制下企业合并') {
@@ -119,7 +128,17 @@ export function validateG7ControlDecision(decision: G7ControlDecision): string[]
   return errors
 }
 
-/** 综合判断 section 全部维度须有判断结果（生产保存门禁） */
+/**
+ * 综合判断 section 全部维度须有判断结果（生产保存门禁）
+ *
+ * @formula （六）综合判断各维度均须有判断结果 → 方可保存
+ * @name 综合判断完整性
+ * @category logic_check
+ * @sheet G7-7
+ * @id g7-7.validate-questionnaire-overall
+ * @order 30
+ * @source （validateQuestionnaireOverall、validateG7ControlJudgmentForSave）
+ */
 export function validateQuestionnaireOverall(sections: G7ControlQuestionnaireSection[]): string[] {
   const overall = sections.find(s => s.id === 'overallJudgment')
   if (!overall) return ['综合判断 section 缺失']
@@ -225,7 +244,17 @@ export function suggestRelationshipFromQuestionnaire(
   }
 }
 
-/** CAS33 三要素粗判（供测试与提示）：三区段均有“是”→ control */
+/**
+ * CAS33 三要素粗判（供测试与提示）：三区段均有“是”→ control
+ *
+ * @formula 权力/可变回报/运用权力影响回报 三区段均有「是」 → 控制
+ * @name CAS33 三要素粗判
+ * @category logic_check
+ * @sheet G7-7
+ * @id g7-7.derive-control-triad-hint
+ * @order 20
+ * @source 仅提示，最终以综合判断结论为准（deriveControlTriadHint）
+ */
 export function deriveControlTriadHint(
   sections: G7ControlQuestionnaireSection[],
 ): 'control' | 'partial_power_return' | 'no_control' {

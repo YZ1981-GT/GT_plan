@@ -37,6 +37,15 @@ const ITEM_PREFIX = 'H5-6'
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula |变动率| > 30% → 异常项须说明
+ * @name 重大变动异常项
+ * @category logic_check
+ * @sheet H5-6
+ * @id h5-6.material-change-flag
+ * @order 20
+ * @source 变动率超过 30% 标记异常项须说明（useH5Analysis）
+ */
 export function useH5Analysis(opts: {
   allResponses: Ref<Map<string, ChecklistItem>>
   wpId: Ref<string>

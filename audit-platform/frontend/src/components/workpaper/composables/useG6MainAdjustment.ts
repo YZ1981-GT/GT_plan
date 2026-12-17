@@ -27,8 +27,27 @@ import {
 } from './g6AdjudicationItems'
 import { dispatchG6SaveItems } from './g6CrossHelpers'
 
+/**
+ * @formula 期末审定合计 − 试算平衡表数(1503)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G6-1
+ * @id g6-1.g6-account-code
+ * @order 30
+ * @source 审定合计与 TB 其他债权投资核对（=1503）（G6_ACCOUNT_CODE）
+ * @owner useG6MainAdjudication
+ */
 export const G6_ACCOUNT_CODE = '1503'
 export const G6_4_STORAGE_KEY = 'G6-4-rows'
+/**
+ * @formula Σ 借方金额 = Σ 贷方金额（容差 0.005）
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet G6-4
+ * @id g6-4.balance-tolerance
+ * @order 10
+ * @source 调整分录借贷平衡（BALANCE_TOLERANCE）
+ */
 const BALANCE_TOLERANCE = 0.005
 
 export interface G6AdjustmentEntry {

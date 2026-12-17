@@ -277,10 +277,28 @@ function _defaultGroup(name = '资产组-1'): RecoverableGroup {
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
 
+/**
+ * @formula 无风险利率 + β × (市场收益率 − 无风险利率)
+ * @name 权益资本成本(CAPM)
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.cost-of-equity
+ * @order 20
+ * @source CAPM（calcCostOfEquity）
+ */
 export function calcCostOfEquity(rf: number, beta: number, rm: number): number {
   return rf + beta * (rm - rf)
 }
 
+/**
+ * @formula 权益占比×权益成本 + 债务占比×债务成本×(1−税率)
+ * @name 税后加权平均资本成本(WACC)
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.wacc-after-tax
+ * @order 30
+ * @source 税后 WACC（calcWaccAfterTax）
+ */
 export function calcWaccAfterTax(
   totalDebt: number,
   totalEquity: number,
@@ -296,12 +314,30 @@ export function calcWaccAfterTax(
   return eRatio * costOfEquity + dRatio * costOfDebt * (1 - t)
 }
 
+/**
+ * @formula 税后 WACC ÷ (1 − 税率)
+ * @name 税前折现率
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.pre-tax-discount-rate
+ * @order 40
+ * @source 税前折现率还原（calcPreTaxDiscountRate）
+ */
 export function calcPreTaxDiscountRate(waccAfterTax: number, taxRate: number): number {
   const t = taxRate / 100
   if (t >= 1) return waccAfterTax
   return waccAfterTax / (1 - t)
 }
 
+/**
+ * @formula 公允价值(销售协议价>活跃市场价>估计价) − 处置费用合计
+ * @name 公允价值减处置费用净额
+ * @category 计算
+ * @sheet H1-15
+ * @id h1-15.resolve-fair-value
+ * @order 10
+ * @source 公允净额（resolveFairValue / calcDisposalTotal / fairValueLessDisposal）
+ */
 export function resolveFairValue(fv: FairValueDisposal): { value: number; source: string } {
   if (fv.salesAgreementPrice > 0) return { value: fv.salesAgreementPrice, source: '销售协议价格' }
   if (fv.activeMarketPrice > 0) return { value: fv.activeMarketPrice, source: '活跃市场价格' }
@@ -367,6 +403,15 @@ export function useH1Impairment(
     onSave?: (itemId: string, value: any) => void
   },
 ) {
+  /**
+   * @formula 市价下跌/技术法律环境变化/市场利率提高/陈旧损坏/闲置终止使用/绩效低于预期 任一=是→存在迹象
+   * @name 减值迹象 6 项判断
+   * @category logic_check
+   * @sheet H1-14
+   * @id h1-14.indications
+   * @order 10
+   * @source CAS8 减值迹象（indications / INDICATION_DEFINITIONS / hasIndication）
+   */
   const indications = ref<ImpairmentIndication[]>([])
   const calcRows = ref<ImpairmentCalcRow[]>([])
 
@@ -535,7 +580,17 @@ export function useH1Impairment(
     }))
   }
 
-  /** 按源模板公式重算 ⑤⑥⑧（⑧展示用 MAX(⑥−⑦,0)，difference 保留原始差） */
+  /**
+   * 按源模板公式重算 ⑤⑥⑧（⑧展示用 MAX(⑥−⑦,0)，difference 保留原始差）
+   *
+   * @formula MAX(账面价值② − 可收回金额⑤, 0)
+   * @name 期末应计提减值⑥
+   * @category 计算
+   * @sheet H1-14
+   * @id h1-14.required-provision
+   * @order 30
+   * @source 期末应计提减值 = 账面价值 − 可收回金额，不小于零（_recalcCalcRow）
+   */
   function _recalcCalcRow(row: ImpairmentCalcRow): void {
     row.recoverableAmount = Math.max(Number(row.fairValueLessDisposal) || 0, Number(row.dcfValue) || 0)
     row.impairmentAmount = Math.max((Number(row.bookValue) || 0) - row.recoverableAmount, 0)
@@ -607,6 +662,15 @@ export function useH1Impairment(
 
   // ─── H1-4 闲置解析 ─────────────────────────────────────────────────────────
 
+  /**
+   * @formula 取 H1-4 闲置资产净值>0 的行
+   * @name 从 H1-4 闲置带入账面
+   * @category 取数
+   * @sheet H1-14
+   * @id h1-14.parse-idle-assets-from-h4
+   * @order 60
+   * @source 闲置资产带入（parseIdleAssetsFromH4 / idleAssetsAvailable）
+   */
   function parseIdleAssetsFromH4(): IdleAssetImport[] {
     // 优先外部注入
     const injected = options?.crossSheetIdleAssets?.value
@@ -705,6 +769,23 @@ export function useH1Impairment(
     }
   })
 
+  /**
+   * @formula MAX(公允价值减处置费用净额③, 预计未来现金流量现值④)
+   * @name 可收回金额⑤
+   * @category 计算
+   * @sheet H1-14
+   * @id h1-14.recoverable-amount
+   * @order 20
+   * @source 可收回金额（recoverableAmount / _recalcCalcRow）
+   *
+   * @formula MAX(公允价值减处置费用净额, DCF 总现值)
+   * @name 可收回金额
+   * @category 计算
+   * @sheet H1-15
+   * @id h1-15.recoverable-amount
+   * @order 70
+   * @source 可收回金额（recoverableAmount / recoverableSource）
+   */
   const recoverableAmount = computed(() =>
     Math.max(fairValueLessDisposal.value, dcfResult.value.totalPV),
   )
@@ -716,12 +797,30 @@ export function useH1Impairment(
       : '公允价值减处置费用净额'
   })
 
+  /**
+   * @formula MAX(账面价值 − 可收回金额, 0)
+   * @name 隐含减值
+   * @category 计算
+   * @sheet H1-15
+   * @id h1-15.implied-impairment
+   * @order 80
+   * @source 隐含减值（impliedImpairment）
+   */
   const impliedImpairment = computed(() =>
     Math.max(bookValue.value - recoverableAmount.value, 0),
   )
 
   // ─── 敏感性：二维矩阵（可收回金额） ───────────────────────────────────────
 
+  /**
+   * @formula 折现率 ± 偏移 × 增长率 ± 偏移 → 可收回金额网格
+   * @name 敏感性矩阵
+   * @category 计算
+   * @sheet H1-15
+   * @id h1-15.sensitivity-matrix
+   * @order 90
+   * @source 二维敏感性 + 终值单独敏感轴（sensitivityMatrix / terminalSensitivityByRate）
+   */
   const sensitivityMatrix = computed<SensitivityCell[]>(() => {
     const baseRate = effectiveDiscountRate.value / 100
     const baseGrowth = dcfParams.value.perpetualGrowthRate / 100
@@ -808,14 +907,34 @@ export function useH1Impairment(
   const alreadyProvidedTotal = computed(() => calcSubtotal(calcRows.value.map((r) => r.alreadyProvided)))
   /** 原始合计差 ⑥−⑦（可为负） */
   const totalDiff = computed(() => impairmentTotal.value - alreadyProvidedTotal.value)
-  /** ⑧ 本期应补提合计 = MAX(⑥−⑦, 0)（对齐源模板 ⑧≥0） */
+  /**
+   * ⑧ 本期应补提合计 = MAX(⑥−⑦, 0)（对齐源模板 ⑧≥0）
+   *
+   * @formula MAX(应计提⑥ − 已计提⑦, 0)
+   * @name 本期应补提减值⑧
+   * @category 计算
+   * @sheet H1-14
+   * @id h1-14.supplement-total
+   * @order 40
+   * @source CAS8 减值一经确认不得转回（supplementTotal / totalDiff）
+   */
   const supplementTotal = computed(() => Math.max(totalDiff.value, 0))
   const overProvisionTotal = computed(() => Math.max(-totalDiff.value, 0))
   const hasOverProvision = computed(() =>
     calcRows.value.some((r) => Number(r.difference) < -0.01),
   )
 
-  /** 按固定资产类别分类汇总（源模板合计下分项） */
+  /**
+   * 按固定资产类别分类汇总（源模板合计下分项）
+   *
+   * @formula 按固定资产类别 Σ(账面/可收回/应计提/已计提/补提)
+   * @name 按类别汇总
+   * @category 计算
+   * @sheet H1-14
+   * @id h1-14.category-totals
+   * @order 50
+   * @source 分类汇总（categoryTotals）
+   */
   const categoryTotals = computed<ImpCategoryTotal[]>(() => {
     const map = new Map<string, ImpCategoryTotal>()
     const ensure = (cat: string) => {
@@ -852,7 +971,17 @@ export function useH1Impairment(
     )
   })
 
-  /** 编制校验：分类汇总之和 = 明细合计；迹象与测算行勾稽 */
+  /**
+   * 编制校验：分类汇总之和 = 明细合计；迹象与测算行勾稽
+   *
+   * @formula 分类⑥合计 = 明细⑥合计；分类⑦合计 = 明细⑦合计
+   * @name 编制校验
+   * @category logic_check
+   * @sheet H1-14
+   * @id h1-14.prep-validation
+   * @order 80
+   * @source 分类汇总与明细勾稽（prepValidation）
+   */
   const prepValidation = computed<ImpPrepValidation>(() => {
     const messages: string[] = []
     const categorySumImpairment = calcSubtotal(
@@ -906,7 +1035,17 @@ export function useH1Impairment(
     }
   })
 
-  /** 逐行：H1-14 ④/③ vs H1-15 测算结果 */
+  /**
+   * 逐行：H1-14 ④/③ vs H1-15 测算结果
+   *
+   * @formula H1-14 行 ③公允净额/④DCF − H1-15 同名资产组测算值
+   * @name H1-14 ↔ H1-15 DCF 回写校验
+   * @category logic_check
+   * @sheet H1-14
+   * @id h1-14.dcf-sync-check
+   * @order 70
+   * @source 减值测算与可收回金额同步核对：H1-14 行公允净额/现值 flow 与 H1-15 同名资产组测算值比对（dcfSyncChecks）
+   */
   const dcfSyncChecks = computed<DcfSyncCheck[]>(() => {
     return calcRows.value.map((row) => {
       const needTest = row.hasIndication === 'Y' || (Number(row.bookValue) || 0) > 0
@@ -1345,6 +1484,14 @@ export function useH1Impairment(
 
   /**
    * 拉取 K11 固定资产减值本期发生额，与 H1-14 ⑧本期补提交叉核对。
+   *
+   * @formula H1-14 本期补提合计 − K11 固定资产减值损失
+   * @name 补提 ↔ K11 资产减值损失勾稽
+   * @category logic_check
+   * @sheet H1-14
+   * @id h1-14.k11-reconcile
+   * @order 90
+   * @source 跨底稿减值勾稽：拉取 K11 固定资产减值本期发生额与 H1-14 本期补提合计交叉核对（reconcileWithK11）
    */
   async function reconcileWithK11(projectId: string): Promise<K11ReconcileResult> {
     const h14Supplement = supplementTotal.value

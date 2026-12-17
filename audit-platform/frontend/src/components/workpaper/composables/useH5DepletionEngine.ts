@@ -28,6 +28,14 @@ function safe(v: number): number {
  * Requirements: 7.4, 9.1
  * Property P4: ∀ cost,salvage,prod,reserves(>0): result === (cost-salvage)*prod/reserves
  * Property P5: ∀ reserves=0: result === 0
+ *
+ * @formula (原值 − 预计净残值) × 当期产量 ÷ 剩余可采储量
+ * @name 单位产量法折耗
+ * @category 计算
+ * @sheet H5-12
+ * @id h5-12.unit-depletion
+ * @order 20
+ * @source 单位产量法折耗 = (原值 − 预计净残值) × 当期产量 ÷ 剩余可采储量，储量为零时返回零（calcUnitDepletion）
  */
 export function calcUnitDepletion(
   cost: number,
@@ -45,6 +53,14 @@ export function calcUnitDepletion(
  * cost 为 0 时返回 0
  *
  * Requirements: 9.2
+ *
+ * @formula 本期折耗 ÷ 原值 × 100%
+ * @name 折耗率
+ * @category 计算
+ * @sheet H5-12
+ * @id h5-12.depletion-rate
+ * @order 50
+ * @source 折耗率 = 累计折耗 ÷ 原值 × 100%，原值为零时返回零（calcDepletionRate）
  */
 export function calcDepletionRate(accDepletion: number, cost: number): number {
   const c = safe(cost)
@@ -56,6 +72,14 @@ export function calcDepletionRate(accDepletion: number, cost: number): number {
  * 剩余可采储量 = totalReserves - accProduction
  *
  * Requirements: 9.3
+ *
+ * @formula 预计总储量 − 累计产量
+ * @name 剩余可采储量
+ * @category 计算
+ * @sheet H5-12
+ * @id h5-12.remaining-reserves
+ * @order 10
+ * @source 剩余可采储量 = 预计总储量 − 累计产量（calcRemainingReserves）
  */
 export function calcRemainingReserves(totalReserves: number, accProduction: number): number {
   return safe(totalReserves) - safe(accProduction)
@@ -66,6 +90,14 @@ export function calcRemainingReserves(totalReserves: number, accProduction: numb
  * remainReserves 为 0 时返回 0（不除零）
  *
  * Requirements: 9.4
+ *
+ * @formula (减值后账面 − 残值) × 当期产量 ÷ 剩余可采储量
+ * @name 含减值后折耗
+ * @category 计算
+ * @sheet H5-12
+ * @id h5-12.depletion-after-impairment
+ * @order 30
+ * @source 减值后折耗 = (减值后账面 − 残值) × 当期产量 ÷ 剩余可采储量，储量为零时返回零（calcDepletionAfterImpairment）
  */
 export function calcDepletionAfterImpairment(
   netValue: number,
@@ -84,6 +116,14 @@ export function calcDepletionAfterImpairment(
  *
  * Requirements: 9.5
  * Property P6: ∀ cost,salvage,accDepletion: result === cost - salvage - accDepletion
+ *
+ * @formula 累计折耗 ≤ 原值 − 预计净残值
+ * @name 折耗封顶
+ * @category logic_check
+ * @sheet H5-12
+ * @id h5-12.depletion-cap
+ * @order 40
+ * @source 折耗封顶：可折耗余额 = 原值 − 预计净残值 − 累计折耗，本期折耗不得超过（calcDepletionCapped）
  */
 export function calcDepletionCapped(
   cost: number,

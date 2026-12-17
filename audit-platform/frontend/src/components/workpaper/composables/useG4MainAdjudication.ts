@@ -79,6 +79,15 @@ export interface G4AdjudicationRow {
   indexRef: string
 }
 
+/**
+ * @formula 未审数 + 账项调整
+ * @name 审定数
+ * @category 计算
+ * @sheet G4-1
+ * @id g4-1.audited
+ * @order 10
+ * @source 各叶子行审定数 = 未审数 + 账项调整
+ */
 function audited(unadj: number, adj: number): number {
   return parseNum(unadj) + parseNum(adj)
 }
@@ -235,6 +244,15 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
     })
   }
 
+  /**
+   * @formula Σ section 内单项+组合叶子
+   * @name section 小计
+   * @category 计算
+   * @sheet G4-1
+   * @id g4-1.sum-leaves
+   * @order 30
+   * @source 原值/减值/净值各小计（sumLeaves）
+   */
   function sumLeaves(section: G4AdjSection, s: G4AdjRowStore) {
     const keys = leafKeys(section)
     const leafRows = keys.map((k) => {
@@ -550,6 +568,15 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
     updateCell(a, b as G4AdjEditableField, c as number | string)
   }
 
+  /**
+   * @formula 小计 − 减:一年内到期部分
+   * @name section 净额
+   * @category 计算
+   * @sheet G4-1
+   * @id g4-1.section-net
+   * @order 40
+   * @source 扣减后（one_year_deduct、section_net）
+   */
   function updateOneYearRow(field: 'openingAdjusted' | 'closingAdjusted', value: number | string): void {
     const mapped = field === 'openingAdjusted' ? 'openingUnadjusted' : 'closingUnadjusted'
     updateCell('original__one-year', mapped, value)
@@ -564,6 +591,15 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
     debounceSave()
   }
 
+  /**
+   * @formula 净值(摊余成本)审定合计 − 试算平衡表数(1501)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G4-1
+   * @id g4-1.fetch-trial-balance
+   * @order 70
+   * @source 审定表合计行差异 = 账面净值 − 试算平衡表 1501（net__net、fetchTrialBalance 取 1501）
+   */
   async function fetchTrialBalance(): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return null
@@ -603,6 +639,15 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
     persistStore(next)
   }
 
+  /**
+   * @formula 原值净额→1501 行 / 减值净额→1502 行（贷−借取反）
+   * @name G4-3 调整分录回写(分离口径)
+   * @category 取数
+   * @sheet G4-1
+   * @id g4-1.apply-split-writeback
+   * @order 60
+   * @source 调整分录审定后按 1501 / 1502 分拆回写审定表（applySplitWriteback）
+   */
   function applySplitWriteback(originalNet: number, impairmentNet: number): void {
     const next = applyG4SplitAdjustmentWriteback(store.value, originalNet, impairmentNet)
     lastWritebackNet.value = originalNet

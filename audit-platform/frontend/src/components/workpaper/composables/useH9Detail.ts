@@ -84,7 +84,17 @@ export interface H9DetailRow {
 const ROWS_KEY = 'H9-2-rows'
 const TOTAL_END_KEY = 'H9-2-total-end'
 
-/** 纯函数：H8-12 终止 → 标记/结清 H9-2 行 */
+/**
+ * 纯函数：H8-12 终止 → 标记/结清 H9-2 行
+ *
+ * @formula 按合同号匹配 H8-12 终止事件，标记终止并结清审定期末负债归零
+ * @name H8-12终止结清
+ * @category logic_check
+ * @sheet H9-2
+ * @id h9-2.apply-h8-termination-to-h92-rows
+ * @order 100
+ * @source （applyH8TerminationToH92Rows、markTerminatedFromH8）
+ */
 export function applyH8TerminationToH92Rows(
   rawRows: any[],
   payload: { contractNo: string; reductionDate?: string; settle?: boolean },
@@ -181,6 +191,39 @@ export function normalizeH9DetailRow(raw: any): H9DetailRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 期初余额 + 期初AJE（I=B+F）
+ * @name 审定期初
+ * @category 计算
+ * @sheet H9-2
+ * @id h9-2.use-h9-detail
+ * @order 20
+ * @source （useH9Detail、_normalizeRow）
+ *
+ * @formula 本期偿还 + 偿还AJE（J=C+G）
+ * @name 审定偿还
+ * @category 计算
+ * @sheet H9-2
+ * @id h9-2.use-h9-detail-2
+ * @order 30
+ * @source （useH9Detail、_normalizeRow）
+ *
+ * @formula 本期利息 + 利息AJE（K=D+H）
+ * @name 审定利息
+ * @category 计算
+ * @sheet H9-2
+ * @id h9-2.use-h9-detail-3
+ * @order 40
+ * @source （useH9Detail、_normalizeRow）
+ *
+ * @formula 审定期末 − 重分类（N=L−M）
+ * @name 最终审定
+ * @category 计算
+ * @sheet H9-2
+ * @id h9-2.use-h9-detail-4
+ * @order 60
+ * @source （useH9Detail、_normalizeRow）
+ */
 export function useH9Detail(params: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -223,6 +266,15 @@ export function useH9Detail(params: {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula 各明细行各列求和
+   * @name 合计
+   * @category 计算
+   * @sheet H9-2
+   * @id h9-2.total-row
+   * @order 70
+   * @source （totalRow、calcSubtotal）
+   */
   const totalRow = computed(() => ({
     beginBalance: calcSubtotal(rows.value.map(r => r.beginBalance)),
     repayment: calcSubtotal(rows.value.map(r => r.repayment)),
@@ -313,6 +365,15 @@ export function useH9Detail(params: {
     return { matched }
   }
 
+  /**
+   * @formula Σ 各合同审定期初（供 H8 使用权资产联动核对取数）
+   * @name 初始确认合计
+   * @category 取数
+   * @sheet H9-2
+   * @id h9-2.persist
+   * @order 80
+   * @source H9-1-initial-liability / H9-initial-recognition（_persist）
+   */
   function _persist(): void {
     if (!onSave) return
     const toPersist = rows.value.map(r => ({

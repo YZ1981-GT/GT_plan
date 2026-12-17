@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i2-1.recalc-i2-adjudication-row",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "期初/期末各行审定金额（recalcI2AdjudicationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcI2AdjudicationRow",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2AdjudicationModel.ts"
+    },
+    {
+      "id": "i2-1.asset-end-balance",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初审定 + 本期增加(资本化) − 本期减少(转无形+转费用)",
+      "category": "计算",
+      "source": "资产类借方科目期末余额（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-1.summarize-i2-adjudication",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各项目行",
+      "category": "计算",
+      "source": "审定表合计（summarizeI2Adjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summarizeI2Adjudication",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2AdjudicationModel.ts"
+    },
+    {
+      "id": "i2-1.seed-adjudication-from-i22",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 40,
+      "name": "从 I2-2 明细带入",
+      "formula": "按项目名聚合期初未审/期末未审/增加/减少",
+      "category": "取数",
+      "source": "审定表明细带入（seedAdjudicationFromI22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedAdjudicationFromI22",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2AdjudicationModel.ts"
+    },
+    {
+      "id": "i2-1.apply-aje-from-i23",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 50,
+      "name": "从 I2-3 同步 AJE/RJE",
+      "formula": "按项目名精确匹配，剩余按期末未审占比分摊",
+      "category": "取数",
+      "source": "调整分录同步至审定表（applyAjeFromI23）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI23",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2AdjudicationModel.ts"
+    },
+    {
+      "id": "i2-1.tb-diff",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 60,
+      "name": "试算平衡表数核对",
+      "formula": "期末审定合计 − 试算平衡表数(报表取数口径的开发支出科目)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 开发支出核对（科目按报表取数口径，未下发时 1704）（tbDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Adjudication.ts"
+    },
+    {
+      "id": "i2-1.detail-totals",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 70,
+      "name": "期末余额 ↔ I2-2 明细交叉验证",
+      "formula": "审定表期末余额合计 − I2-2 资本化期末合计",
+      "category": "logic_check",
+      "source": "审定表与明细表勾稽（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2CrossSheet.ts"
+    },
+    {
+      "id": "i2-1.tb-check",
+      "sheets": [
+        "I2-1"
+      ],
+      "order": 80,
+      "name": "试算表1704期末余额(TB核对)",
+      "formula": "TB('1704','期末余额')",
+      "category": "取数",
+      "source": "试算表 1704 开发支出期末与审定表核对（tbRow / tbDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbRow",
+      "owner": "useI2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Adjudication.ts"
+    },
+    {
+      "id": "i2-2.recalc-i2-detail-row",
+      "sheets": [
+        "I2-2"
+      ],
+      "order": 10,
+      "name": "投入合计",
+      "formula": "材料投入 + 人工投入 + 折旧投入 + 其他投入",
+      "category": "计算",
+      "source": "材料、人工、折旧、摊销、其他五项投入逐行小计（recalcI2DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcI2DetailRow",
+      "owner": "useI2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Detail.ts"
+    },
+    {
+      "id": "i2-2.asset-end-balance",
+      "sheets": [
+        "I2-2"
+      ],
+      "order": 20,
+      "name": "资本化期末",
+      "formula": "资本化期初 + 本期资本化增加 − 本期资本化减少",
+      "category": "计算",
+      "source": "资本化金额期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-2.detail-totals",
+      "sheets": [
+        "I2-2"
+      ],
+      "order": 30,
+      "name": "资本化金额期末合计",
+      "formula": "Σ 各行 capitalizedEnd",
+      "category": "计算",
+      "source": "供 I2-1 审定表交叉验证（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2CrossSheet.ts"
+    },
+    {
+      "id": "i2-2.detail-totals-2",
+      "sheets": [
+        "I2-2"
+      ],
+      "order": 40,
+      "name": "转入无形资产合计",
+      "formula": "Σ 各行 transferToIntangible",
+      "category": "计算",
+      "source": "供转入无形资产联动（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2CrossSheet.ts"
+    },
+    {
+      "id": "i2-3.debit-credit-balance",
+      "sheets": [
+        "I2-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方合计 = Σ 贷方合计（容差 1e-6）",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（calcDebitCreditBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDebitCreditBalance",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-4.cas-items",
+      "sheets": [
+        "I2-4"
+      ],
+      "order": 10,
+      "name": "政策合规检查",
+      "formula": "CAS 段落 + 询问 + 流程 + 同行对标 + 合理性判断",
+      "category": "logic_check",
+      "source": "会计政策五维检查（casItems/reasonableness）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "casItems",
+      "owner": "useI2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2PolicyCheck.ts"
+    },
+    {
+      "id": "i2-4.sync-projects-from-i27",
+      "sheets": [
+        "I2-4"
+      ],
+      "order": 20,
+      "name": "从 I2-7 带入项目名",
+      "formula": "带入 I2-7 研发项目名称",
+      "category": "取数",
+      "source": "检查项目清单带入（syncProjectsFromI27）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncProjectsFromI27",
+      "owner": "useI2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2PolicyCheck.ts"
+    },
+    {
+      "id": "i2-4.draft-aje-from-cas-no",
+      "sheets": [
+        "I2-4"
+      ],
+      "order": 30,
+      "name": "政策不符生成 I2-3 调整草稿",
+      "formula": "政策不符项 → 生成账项调整草稿",
+      "category": "取数",
+      "source": "政策检查结论为不符时按 CAS 条目生成账项调整草稿至 I2-3（draftAjeFromCasNo）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "draftAjeFromCasNo",
+      "owner": "useI2PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2PolicyCheck.ts"
+    },
+    {
+      "id": "i2-5.refresh-derived",
+      "sheets": [
+        "I2-5"
+      ],
+      "order": 10,
+      "name": "构成分析/波动分析",
+      "formula": "本期 vs 上期构成占比与波动",
+      "category": "计算",
+      "source": "实质性分析（构成占比、同行指标、人均产出）派生数据刷新（refreshDerived）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "refreshDerived",
+      "owner": "useI2Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Analysis.ts"
+    },
+    {
+      "id": "i2-5.change-rate",
+      "sheets": [
+        "I2-5"
+      ],
+      "order": 20,
+      "name": "变动率",
+      "formula": "(本期 − 上期) ÷ 上期",
+      "category": "计算",
+      "source": "开发支出项目波动（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-6.evaluate-capitalization",
+      "sheets": [
+        "I2-6"
+      ],
+      "order": 10,
+      "name": "CAS6 五条件资本化判定",
+      "formula": "五条件(技术可行性/完成意图/使用出售方式/经济利益/支出可计量)同时为「是」→可资本化",
+      "category": "logic_check",
+      "source": "CAS6 第9条同时满足判定（evaluateCapitalization）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "evaluateCapitalization",
+      "owner": "useI2CapitalizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2CapitalizationEngine.ts"
+    },
+    {
+      "id": "i2-6.validate-i26-cap-timing",
+      "sheets": [
+        "I2-6"
+      ],
+      "order": 20,
+      "name": "研究/开发阶段划分闸门",
+      "formula": "资本化时点须五条件满足且已填时点",
+      "category": "logic_check",
+      "source": "资本化闸门/勾稽/时点校验（validateI26CapTiming）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateI26CapTiming",
+      "owner": "useI2Capitalization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2CapitalizationModel.ts"
+    },
+    {
+      "id": "i2-6.link-cap-date-to-detail",
+      "sheets": [
+        "I2-6"
+      ],
+      "order": 30,
+      "name": "回写 I2-2 资本化起点",
+      "formula": "五条件满足→按同名项目回写 I2-2 资本化起点日期",
+      "category": "取数",
+      "source": "资本化时点联动明细（linkCapDateToDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkCapDateToDetail",
+      "owner": "useI2Capitalization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Capitalization.ts"
+    },
+    {
+      "id": "i2-7.serialize-i2-project-detail-row",
+      "sheets": [
+        "I2-7"
+      ],
+      "order": 10,
+      "name": "项目滚动勾稽",
+      "formula": "期初 + 本期增加 − 本期减少 = 期末（资本化/费用化各项）",
+      "category": "计算",
+      "source": "项目滚动勾稽（serializeI2ProjectDetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "serializeI2ProjectDetailRow",
+      "owner": "useI2ProjectDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2ProjectDetailModel.ts"
+    },
+    {
+      "id": "i2-7.cross-validate-i22-diff",
+      "sheets": [
+        "I2-7"
+      ],
+      "order": 20,
+      "name": "与 I2-2 交叉验证",
+      "formula": "I2-7 本期资本化增加合计 − I2-2 totalInvestment",
+      "category": "logic_check",
+      "source": "项目明细↔资本化明细勾稽（crossValidateI22Diff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidateI22Diff",
+      "owner": "useI2ProjectDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2ProjectDetail.ts"
+    },
+    {
+      "id": "i2-8.sample-meta",
+      "sheets": [
+        "I2-8"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期发生额(总体)",
+      "category": "计算",
+      "source": "材料投入检查覆盖率（sampleMeta）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleMeta",
+      "owner": "useI2MaterialCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2MaterialCheck.ts"
+    },
+    {
+      "id": "i2-8.sync-population-from-i27",
+      "sheets": [
+        "I2-8"
+      ],
+      "order": 20,
+      "name": "从 I2-7 带入材料费总体",
+      "formula": "取 I2-7 材料费合计作检查总体",
+      "category": "取数",
+      "source": "从 I2-7 明细带入材料费合计作为检查总体（syncPopulationFromI27）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncPopulationFromI27",
+      "owner": "useI2MaterialCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2MaterialCheck.ts"
+    },
+    {
+      "id": "i2-11.sample-meta",
+      "sheets": [
+        "I2-11"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 委外总体",
+      "category": "计算",
+      "source": "委外研发检查覆盖率（sampleMeta）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleMeta",
+      "owner": "useI2OutsourceCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2OutsourceCheck.ts"
+    },
+    {
+      "id": "i2-11.extract-i27-outsource-total",
+      "sheets": [
+        "I2-11"
+      ],
+      "order": 20,
+      "name": "从 I2-7 带入委外总体",
+      "formula": "取 I2-7 委外金额合计作检查总体",
+      "category": "取数",
+      "source": "委外检查总体带入（extractI27OutsourceTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractI27OutsourceTotal",
+      "owner": "useI2OutsourceCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2OutsourceCheckModel.ts"
+    },
+    {
+      "id": "i2-12.linked-cap-total",
+      "sheets": [
+        "I2-12"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期资本化增加(总体) × 100",
+      "category": "计算",
+      "source": "针对性检查覆盖率（linkedCapTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkedCapTotal",
+      "owner": "useI2TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2TargetedCheck.ts"
+    },
+    {
+      "id": "i2-12.sync-population-from-i22",
+      "sheets": [
+        "I2-12"
+      ],
+      "order": 20,
+      "name": "从 I2-2 带入总体",
+      "formula": "取 I2-2 本期资本化增加合计作检查总体",
+      "category": "取数",
+      "source": "总体金额带入（syncPopulationFromI22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncPopulationFromI22",
+      "owner": "useI2TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2TargetedCheck.ts"
+    },
+    {
+      "id": "i2-13.is-cutoff-period-crossing",
+      "sheets": [
+        "I2-13",
+        "I2-14"
+      ],
+      "order": 10,
+      "name": "会计跨期判定",
+      "formula": "单据日与记账日分居资产负债表日两侧 → 跨期",
+      "category": "logic_check",
+      "source": "开发支出截止跨期判定（isCutoffPeriodCrossing）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCutoffPeriodCrossing",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-13.cross-period-amount",
+      "sheets": [
+        "I2-13",
+        "I2-14"
+      ],
+      "order": 20,
+      "name": "跨期金额",
+      "formula": "跨期时取单据金额或记账金额，否则 0",
+      "category": "计算",
+      "source": "跨期错报金额（calcCrossPeriodAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCrossPeriodAmount",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-13.date-diff-days",
+      "sheets": [
+        "I2-13"
+      ],
+      "order": 30,
+      "name": "跨期天数",
+      "formula": "|记账日 − 单据日|",
+      "category": "计算",
+      "source": "截止测试日期差（calcDateDiffDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDateDiffDays",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-15.seed-from-detail",
+      "sheets": [
+        "I2-15"
+      ],
+      "order": 10,
+      "name": "账面价值②",
+      "formula": "从 I2-2 带入原值",
+      "category": "取数",
+      "source": "减值测试账面（seedFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedFromDetail",
+      "owner": "useI2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Impairment.ts"
+    },
+    {
+      "id": "i2-15.recompute-i2-impairment-row",
+      "sheets": [
+        "I2-15"
+      ],
+      "order": 20,
+      "name": "可收回金额⑤",
+      "formula": "MAX(公允价值净额③, DCF现值④)",
+      "category": "计算",
+      "source": "可收回金额取大（recomputeI2ImpairmentRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeI2ImpairmentRow",
+      "owner": "useI2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2ImpairmentModel.ts"
+    },
+    {
+      "id": "i2-15.impairment-valid",
+      "sheets": [
+        "I2-15"
+      ],
+      "order": 30,
+      "name": "应计提减值⑥",
+      "formula": "MAX(账面② − 可收回⑤, 0)",
+      "category": "计算",
+      "source": "减值金额有效性 ∈ [0, 账面]（calcImpairmentValid）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairmentValid",
+      "owner": "useI2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+    },
+    {
+      "id": "i2-15.publish-impairment-to-parent",
+      "sheets": [
+        "I2-15"
+      ],
+      "order": 40,
+      "name": "本期补提⑧",
+      "formula": "应计提⑥ − 已入账⑦",
+      "category": "计算",
+      "source": "推送本期补提至 K11 资产减值损失汇总（publishImpairmentToParent）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishImpairmentToParent",
+      "owner": "useI2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Impairment.ts"
+    },
+    {
+      "id": "i2-16.link-recoverable-to-impairment",
+      "sheets": [
+        "I2-16"
+      ],
+      "order": 20,
+      "name": "可收回金额",
+      "formula": "MAX(公允价值净额, 使用价值DCF)",
+      "category": "计算",
+      "source": "回填 I2-15 ③④⑤（linkRecoverableToImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "linkRecoverableToImpairment",
+      "owner": "useI2Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Impairment.ts"
+    },
+    {
+      "id": "note.seed-nature-capitalized-from-i27",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注按性质披露",
+      "formula": "取自审定/项目明细按性质聚合（内部开发/外购等）",
+      "category": "取数",
+      "source": "上市附注性质表取数（seedNatureCapitalizedFromI27）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedNatureCapitalizedFromI27",
+      "owner": "useI2Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2DisclosureModel.ts"
+    },
+    {
+      "id": "note.seed-movement-from-i22",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "附注项目滚动披露",
+      "formula": "取自 I2-2 明细期初/增加/减少/期末",
+      "category": "取数",
+      "source": "上市附注滚动表取数（ + ）（seedMovementFromI22、enrichFromI26）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedMovementFromI22",
+      "owner": "useI2Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2DisclosureModel.ts"
+    },
+    {
+      "id": "note.nature-vs-movement-diff",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "性质表资本化 ↔ 滚动内部开发校验",
+      "formula": "性质表资本化合计 − 滚动表内部开发增加",
+      "category": "logic_check",
+      "source": "两表勾稽（natureVsMovementDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureVsMovementDiff",
+      "owner": "useI2Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Disclosure.ts"
+    },
+    {
+      "id": "note.seed-movement-from-i22-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注项目滚动披露",
+      "formula": "取自 I2-2 明细/I2-7 项目滚动",
+      "category": "取数",
+      "source": "国企附注滚动表取数（seedMovementFromI22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedMovementFromI22",
+      "owner": "useI2Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2DisclosureModel.ts"
+    }
+  ]
+}

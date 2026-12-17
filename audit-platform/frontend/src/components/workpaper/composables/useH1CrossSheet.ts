@@ -198,6 +198,14 @@ export function useH1CrossSheet(allResponses: Ref<Map<string, any>>) {
    * - costAudited: 原值合计（=H1-1原值小计审定数）
    * - depAudited: 折旧合计（=H1-1折旧小计审定数）
    * - impairAudited: 减值合计（=H1-1减值小计审定数）
+   *
+   * @formula 按分类 Σ(H1-2 原值/累计折旧/减值 期末审定)
+   * @name 从 H1-2 明细聚合
+   * @category 取数
+   * @sheet H1-1
+   * @id h1-1.adjudication-from-detail
+   * @order 90
+   * @source H1-2 合计供审定表交叉验证（adjudicationFromDetail / detailTotals）
    */
   const adjudicationFromDetail: ComputedRef<AdjudicationFromDetail> = computed(() => {
     const totals = detailTotals.value
@@ -214,6 +222,14 @@ export function useH1CrossSheet(allResponses: Ref<Map<string, any>>) {
    * 从 H1-12 折旧测算行按资产分类聚合本期折旧合计，供 H1-13 分配表使用。
    * byCategory: { '房屋建筑物': 120000, '运输设备': 80000, ... }
    * total: 所有分类折旧之和
+   *
+   * @formula 按资产分类 Σ(H1-12 本期折旧合计)
+   * @name 从 H1-12 按分类同步折旧总额
+   * @category 取数
+   * @sheet H1-13
+   * @id h1-13.depreciation-for-alloc
+   * @order 30
+   * @source 折旧总额同步（depreciationForAlloc / crossSheetByCategory）
    */
   const depreciationForAlloc: ComputedRef<DepreciationForAlloc> = computed(() => {
     const byCategory: Record<string, number> = {}
@@ -236,6 +252,14 @@ export function useH1CrossSheet(allResponses: Ref<Map<string, any>>) {
    * - totalAje: 账项调整（或 entryType=AJE）净额（借方-贷方）之和
    * - totalRje: 报表调整（或 entryType=RJE）净额之和
    * 兼容 Excel「类别=账项调整/报表调整/其他」与旧存档 AJE/RJE。
+   *
+   * @formula 借方调整金额 − 贷方调整金额
+   * @name 调整净额
+   * @category 计算
+   * @sheet H1-3
+   * @id h1-3.adjustment-sync
+   * @order 10
+   * @source 资产类科目净额（：账项调整→AJE / 报表调整→RJE）（adjustmentSync）
    */
   const adjustmentSync: ComputedRef<AdjustmentSync> = computed(() => {
     let totalAje = 0

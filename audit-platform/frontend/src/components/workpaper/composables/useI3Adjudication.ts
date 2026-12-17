@@ -128,6 +128,23 @@ export function useI3Adjudication(
     buildI3AdjudicationCrossCheck(rows.value, detailTotals.value),
   )
 
+  /**
+   * @formula 本期减少(减值) ≥ 0
+   * @name 减值不可转回校验
+   * @category logic_check
+   * @sheet I3-1
+   * @id i3-1.warnings
+   * @order 70
+   * @source 商誉减值不得转回，出现负数即报错（warnings）
+   *
+   * @formula |期末余额 − 净额| ≤ 0.01
+   * @name 期末余额 ↔ 净额校验
+   * @category logic_check
+   * @sheet I3-1
+   * @id i3-1.warnings-2
+   * @order 80
+   * @source 期末余额与净额一致性（warnings）
+   */
   const warnings = computed<I3Warning[]>(() => {
     const result: I3Warning[] = []
     for (const row of rows.value) {
@@ -168,6 +185,15 @@ export function useI3Adjudication(
     audited: options?.tbAudited1711?.value ?? 0,
   }))
 
+  /**
+   * @formula TB('1711','期末余额')
+   * @name 试算表1711期末余额(TB核对)
+   * @category 取数
+   * @sheet I3-1
+   * @id i3-1.tb-check
+   * @order 110
+   * @source 试算表 1711 商誉期末与审定合计核对（differenceRows）
+   */
   const differenceRows = computed<I3DifferenceRow[]>(() => {
     const tbUnadj = options?.tbUnadjusted1711?.value ?? 0
     const auditedTotal = subtotals.value.audited
@@ -182,6 +208,15 @@ export function useI3Adjudication(
     ]
   })
 
+  /**
+   * @formula 审定合计 − 试算平衡表数(1711)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet I3-1
+   * @id i3-1.tb-diff
+   * @order 90
+   * @source 审定合计与 TB 商誉(1711)核对（tbDiff）
+   */
   const tbDiff = computed(() => differenceRows.value[0]?.difference ?? 0)
 
   async function addRow(): Promise<void> {

@@ -103,6 +103,23 @@ const DEFAULT_SIGN_INDICATORS: string[] = [
 
 // ─── Pure helpers（导出供单测） ──────────────────────────────────────────────
 
+/**
+ * @formula 取 H4-1 原值净值 / 减值段审定
+ * @name 从 H4-1 带入 ②账面 / ⑦已计提
+ * @category 取数
+ * @sheet H4-7
+ * @id h4-7.bring-in-from-h41
+ * @order 40
+ * @source 从 H4-1 带入账面价值与已计提减值：按类别匹配 H4-1 原值净值与减值段审定（recalcH4ImpairmentCalcRow）
+ *
+ * @formula H4-7 应计提合计 − H4-1 减值审定
+ * @name 应计提 ↔ H4-1 减值段勾稽
+ * @category logic_check
+ * @sheet H4-7
+ * @id h4-7.impairment-reconcile
+ * @order 50
+ * @source H4-7 应计提合计与 H4-1 减值段审定的勾稽差额（recalcH4ImpairmentCalcRow）
+ */
 export function recalcH4ImpairmentCalcRow(row: H4ImpairmentCalcRow): void {
   // 无迹象：不做减值测试，维持已提现状（⑧=0）
   if (row.hasSign === '否') {
@@ -119,6 +136,15 @@ export function recalcH4ImpairmentCalcRow(row: H4ImpairmentCalcRow): void {
   row.periodAdjustment = calcPeriodImpairmentAdjustment(row.requiredProvision, row.bookedProvision)
 }
 
+/**
+ * @formula MAX(应计提⑥ − 已计提⑦, 0)
+ * @name 本期应补提减值⑧
+ * @category 计算
+ * @sheet H4-7
+ * @id h4-7.top-up-provision
+ * @order 30
+ * @source 本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回，补提分录借资产减值损失 / 贷工程物资减值准备（buildH47ImpairmentAjePair）
+ */
 export function buildH47ImpairmentAjePair(opts: {
   materialName: string
   amount: number

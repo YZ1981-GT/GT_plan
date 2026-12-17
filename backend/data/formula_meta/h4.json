@@ -1,0 +1,613 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h4-1.audited-amount",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-1.asset-end-balance",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 20,
+      "name": "原值期末余额",
+      "formula": "期初余额 + 借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "借方资产科目 1605 期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-1.net-value",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 30,
+      "name": "净值",
+      "formula": "工程物资原值审定 − 减值准备审定",
+      "category": "计算",
+      "source": "两区块净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "h4DisposalCheckModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-1.h4-change-rate",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 40,
+      "name": "变动额 / 变动率",
+      "formula": "期末审定 − 期初审定 /(期末−期初) ÷ 期初",
+      "category": "计算",
+      "source": "变动分析，|变动率|≥30% 标红（calcH4ChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH4ChangeRate",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Adjudication.ts"
+    },
+    {
+      "id": "h4-1.net-identity-check",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 50,
+      "name": "净值身份校验",
+      "formula": "净值 − (原值审定 − 减值审定)",
+      "category": "logic_check",
+      "source": "净值恒等校验：审定净值与原值审定减减值审定的差额（useH4Adjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Adjudication",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Adjudication.ts"
+    },
+    {
+      "id": "h4-1.tb-check",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 60,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(1605)",
+      "category": "logic_check",
+      "source": "审定合计与试算平衡表工程物资审定数核对，差额绝对值小于 0.01 视为一致（tbDiff、isTbMatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Adjudication.ts"
+    },
+    {
+      "id": "h4-1.report-check",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 70,
+      "name": "报表核对",
+      "formula": "(工程物资净值 + 在建工程) − 报表数",
+      "category": "logic_check",
+      "source": "与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对（fsCompareRows，涉在建工程科目）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fsCompareRows",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Adjudication.ts"
+    },
+    {
+      "id": "h4-1.adjudication-vs-detail",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 80,
+      "name": "审定表 ↔ H4-2 明细勾稽",
+      "formula": "H4-1 审定合计 − H4-2 明细期末合计",
+      "category": "logic_check",
+      "source": "明细勾稽（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4CrossSheet.ts"
+    },
+    {
+      "id": "h4-1.disclosure-pull",
+      "sheets": [
+        "H4-1"
+      ],
+      "order": 90,
+      "name": "附注自动取数",
+      "formula": "分类表期末/上期取自 H4-1 审定",
+      "category": "取数",
+      "source": "附注分类表期末与上期取自 H4-1 审定，附注说明为空时带入重大变动摘要（useH4Disclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Disclosure",
+      "owner": "useH4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Disclosure.ts"
+    },
+    {
+      "id": "h4-2.asset-end-balance",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 10,
+      "name": "期末原值",
+      "formula": "期初 + 本期入库(借) − 本期减少(贷)",
+      "category": "计算",
+      "source": "工程物资明细期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useH4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-2.increase-decrease-subtotal",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 20,
+      "name": "入库/减少小计",
+      "formula": "Σ 本期入库 / Σ 本期减少",
+      "category": "计算",
+      "source": "入库小计与减少小计逐行汇总，小计行为各明细行合计（recomputeH4DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeH4DetailRow",
+      "owner": "useH4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Detail.ts"
+    },
+    {
+      "id": "h4-2.unit-price",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 30,
+      "name": "单价",
+      "formula": "金额 ÷ 数量（数量为 0 防除零返 0）",
+      "category": "计算",
+      "source": "单价 = 金额 ÷ 数量，数量为零时防除零返回零（calcUnitPrice）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnitPrice",
+      "owner": "useH4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-2.net-value",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 40,
+      "name": "净值",
+      "formula": "原值 − 减值准备",
+      "category": "计算",
+      "source": "明细净值（calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "h4DisposalCheckModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-2.audited-end",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 50,
+      "name": "审定原值期末",
+      "formula": "审定期初 + 审定入库 − 审定减少",
+      "category": "计算",
+      "source": "审定原值期末滚动：审定期初 + 审定入库 − 审定减少（recomputeH4DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeH4DetailRow",
+      "owner": "useH4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Detail.ts"
+    },
+    {
+      "id": "h4-2.net-value-check",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 60,
+      "name": "净值差异勾稽",
+      "formula": "明细净值合计 − 审定净值",
+      "category": "logic_check",
+      "source": "明细净值合计与审定净值的差额勾稽，差异非零需追查（recomputeH4DetailRow、bookValueDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeH4DetailRow",
+      "owner": "useH4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Detail.ts"
+    },
+    {
+      "id": "h4-2.category-subtotals",
+      "sheets": [
+        "H4-2"
+      ],
+      "order": 70,
+      "name": "分类小计",
+      "formula": "按类别 Σ 各明细行",
+      "category": "计算",
+      "source": "按物资分类汇总各明细行期末审定原值、折旧、减值与净值（buildCategorySubtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildCategorySubtotals",
+      "owner": "useH4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Detail.ts"
+    },
+    {
+      "id": "h4-3.adjustment-net",
+      "sheets": [
+        "H4-3"
+      ],
+      "order": 10,
+      "name": "调整净额",
+      "formula": "借方调整金额 − 贷方调整金额（减值段取反）",
+      "category": "计算",
+      "source": "调整净额按借方减贷方汇总，减值备抵行取反回写减值段（useH4CrossSheet、netAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4CrossSheet",
+      "owner": "useH4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4CrossSheet.ts"
+    },
+    {
+      "id": "h4-4.coverage-rate",
+      "sheets": [
+        "H4-4"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "已检查金额 ÷ 本期增加合计 × 100%",
+      "category": "计算",
+      "source": "检查比例 = 已检查金额 ÷ 本期增加合计，总体不大于零时返回零防除零（calcCoverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCoverageRate",
+      "owner": "useH4AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4AdditionCheckModel.ts"
+    },
+    {
+      "id": "h4-4.invoice-diff",
+      "sheets": [
+        "H4-4"
+      ],
+      "order": 20,
+      "name": "发票差异",
+      "formula": "|账面金额 − 发票金额| > 阈值",
+      "category": "logic_check",
+      "source": "账面金额与发票金额的差异超过阈值时标记异常（calcInvoiceDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInvoiceDiff",
+      "owner": "useH4AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4AdditionCheckModel.ts"
+    },
+    {
+      "id": "h4-4.population-pull",
+      "sheets": [
+        "H4-4"
+      ],
+      "order": 30,
+      "name": "从 H4-2 增加带入",
+      "formula": "取 H4-2 本期增加合计作总体",
+      "category": "取数",
+      "source": "从 H4-2 本期增加合计带入检查总体（recalcAdditionRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcAdditionRow",
+      "owner": "useH4AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4AdditionCheckModel.ts"
+    },
+    {
+      "id": "h4-4.increase-reconcile",
+      "sheets": [
+        "H4-4"
+      ],
+      "order": 40,
+      "name": "增加 ↔ 借方发生勾稽",
+      "formula": "样本增加合计 − H4-2 借方发生",
+      "category": "logic_check",
+      "source": "样本增加合计与 H4-2 借方发生勾稽，差异非零需说明（calcAdditionSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdditionSummary",
+      "owner": "useH4AdditionCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4AdditionCheckModel.ts"
+    },
+    {
+      "id": "h4-5.disposal-net-pl",
+      "sheets": [
+        "H4-5"
+      ],
+      "order": 10,
+      "name": "净值 / 清理净损益",
+      "formula": "原值 − 减值 / 处置收入 − 净值 − 费用",
+      "category": "计算",
+      "source": "减少样本净值 = 原值 − 减值；清理净损益 = 处置收入 − 净值 − 清理费用（calcNetValue、calcDisposalNetPl）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalNetPl",
+      "owner": "useH4DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-5.coverage-rate",
+      "sheets": [
+        "H4-5"
+      ],
+      "order": 20,
+      "name": "检查比例",
+      "formula": "样本减少金额 ÷ 本期减少合计 × 100%",
+      "category": "计算",
+      "source": "检查比例 = 样本减少金额 ÷ 本期减少合计，总体不大于零时返回零防除零（calcCoverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCoverageRate",
+      "owner": "useH4DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-5.population-pull",
+      "sheets": [
+        "H4-5"
+      ],
+      "order": 30,
+      "name": "从 H4-2 减少带入",
+      "formula": "取 H4-2 本期减少合计作总体",
+      "category": "取数",
+      "source": "从 H4-2 本期减少合计带入检查总体（recalcDisposalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcDisposalRow",
+      "owner": "useH4DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-5.decrease-reconcile",
+      "sheets": [
+        "H4-5"
+      ],
+      "order": 40,
+      "name": "减少 ↔ 贷方发生勾稽",
+      "formula": "样本减少合计 − H4-2 贷方发生",
+      "category": "logic_check",
+      "source": "样本减少合计与 H4-2 贷方发生勾稽，差异非零需说明（calcDisposalSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalSummary",
+      "owner": "useH4DisposalCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+    },
+    {
+      "id": "h4-7.recoverable-amount",
+      "sheets": [
+        "H4-7"
+      ],
+      "order": 10,
+      "name": "可收回金额⑤",
+      "formula": "MAX(公允价值减处置费用净额③, 预计未来现金流量现值④)",
+      "category": "计算",
+      "source": "可收回金额（calcRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useH4Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-7.required-provision",
+      "sheets": [
+        "H4-7"
+      ],
+      "order": 20,
+      "name": "应计提减值⑥",
+      "formula": "MAX(账面价值② − 可收回金额⑤, 0)",
+      "category": "计算",
+      "source": "期末应计提减值 = 账面价值 − 可收回金额，不小于零（calcRequiredProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRequiredProvision",
+      "owner": "useH4Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-7.top-up-provision",
+      "sheets": [
+        "H4-7"
+      ],
+      "order": 30,
+      "name": "本期应补提减值⑧",
+      "formula": "MAX(应计提⑥ − 已计提⑦, 0)",
+      "category": "计算",
+      "source": "本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回，补提分录借资产减值损失 / 贷工程物资减值准备（buildH47ImpairmentAjePair）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildH47ImpairmentAjePair",
+      "owner": "useH4Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Impairment.ts"
+    },
+    {
+      "id": "h4-7.bring-in-from-h41",
+      "sheets": [
+        "H4-7"
+      ],
+      "order": 40,
+      "name": "从 H4-1 带入 ②账面 / ⑦已计提",
+      "formula": "取 H4-1 原值净值 / 减值段审定",
+      "category": "取数",
+      "source": "从 H4-1 带入账面价值与已计提减值：按类别匹配 H4-1 原值净值与减值段审定（recalcH4ImpairmentCalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH4ImpairmentCalcRow",
+      "owner": "useH4Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Impairment.ts"
+    },
+    {
+      "id": "h4-7.impairment-reconcile",
+      "sheets": [
+        "H4-7"
+      ],
+      "order": 50,
+      "name": "应计提 ↔ H4-1 减值段勾稽",
+      "formula": "H4-7 应计提合计 − H4-1 减值审定",
+      "category": "logic_check",
+      "source": "H4-7 应计提合计与 H4-1 减值段审定的勾稽差额（recalcH4ImpairmentCalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH4ImpairmentCalcRow",
+      "owner": "useH4Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Impairment.ts"
+    },
+    {
+      "id": "h4-8.fair-value-net",
+      "sheets": [
+        "H4-8"
+      ],
+      "order": 10,
+      "name": "公允价值减处置费用净额",
+      "formula": "公允价值(优先级取值) − 处置费用",
+      "category": "计算",
+      "source": "公允价值减处置费用净额：公允价值按优先级取值后减去处置费用合计（useH4Recoverable、resolveFairValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Recoverable",
+      "owner": "useH4Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Recoverable.ts"
+    },
+    {
+      "id": "h4-8.cost-of-equity",
+      "sheets": [
+        "H4-8"
+      ],
+      "order": 20,
+      "name": "权益成本 / 税后 WACC / 税前折现率",
+      "formula": "CAPM + WACC + 税前还原",
+      "category": "计算",
+      "source": "折现率（calcCostOfEquity / calcWaccAfterTax / calcPreTaxDiscountRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWaccAfterTax",
+      "owner": "h4RecoverableModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4RecoverableModel.ts"
+    },
+    {
+      "id": "h4-8.recoverable-amount",
+      "sheets": [
+        "H4-8"
+      ],
+      "order": 30,
+      "name": "可收回金额",
+      "formula": "MAX(公允净额, DCF 总现值)",
+      "category": "计算",
+      "source": "可收回金额 = 公允净额与折现现金流总现值取高（calcRecoverableAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecoverableAmount",
+      "owner": "useH4Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
+    },
+    {
+      "id": "h4-8.implicit-impairment",
+      "sheets": [
+        "H4-8"
+      ],
+      "order": 40,
+      "name": "隐含减值",
+      "formula": "MAX(账面 − 可收回, 0)",
+      "category": "计算",
+      "source": "隐含减值 = 账面价值 − 可收回金额，不小于零（useH4Recoverable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Recoverable",
+      "owner": "useH4Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Recoverable.ts"
+    },
+    {
+      "id": "h4-8.recoverable-sync-check",
+      "sheets": [
+        "H4-8"
+      ],
+      "order": 50,
+      "name": "H4-8 ↔ H4-7 勾稽",
+      "formula": "H4-8 可收回 − H4-7 ⑤可收回",
+      "category": "logic_check",
+      "source": "H4-8 可收回金额与 H4-7 ⑤可收回同步核对，容差内一致否则提示（classifyH48SyncStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifyH48SyncStatus",
+      "owner": "useH4Recoverable",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4RecoverableModel.ts"
+    },
+    {
+      "id": "h4-note.category-pull",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注分类表取数",
+      "formula": "期末/上期取自 H4-1 审定",
+      "category": "取数",
+      "source": "附注分类表期末与上期取自 H4-1 审定按分类汇总（seedH4ListedMaterialsFromDetail、h4ListedMaterialsGross）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedH4ListedMaterialsFromDetail",
+      "owner": "useH4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4ListedDisclosureModel.ts"
+    },
+    {
+      "id": "h4-note.net-value",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "净值",
+      "formula": "原值 − 减值准备",
+      "category": "计算",
+      "source": "附注净值披露 = 原值 − 减值准备（h4ListedMaterialsNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h4ListedMaterialsNet",
+      "owner": "useH4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4ListedDisclosureModel.ts"
+    },
+    {
+      "id": "h4-note.disclosure-reconcile",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "附注 ↔ 审定勾稽",
+      "formula": "附注合计 − H4-1 审定合计",
+      "category": "logic_check",
+      "source": "附注合计与 H4-1 审定合计勾稽，差异非零需说明（pullFromSources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromSources",
+      "owner": "h4DisclosureForm",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisclosureForm.ts"
+    }
+  ]
+}

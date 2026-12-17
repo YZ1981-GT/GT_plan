@@ -193,6 +193,24 @@ export function resolveI5DisclosureLabel(detail: any): string {
 
 /**
  * 按披露分类聚合 I5-2（期末账面/减值/净值；期初≈上年年末）
+ *
+ * @formula 取自 I5-2 明细/I5-1 审定聚合（主要构成/重大项目/受限）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.aggregate-i5-detail-for-disclosure
+ * @order 10
+ * @source 上市附注取数（aggregateI5DetailForDisclosure）
+ * @owner useI5Disclosure
+ *
+ * @formula 取自 I5-2 明细/I5-1 审定聚合
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.aggregate-i5-detail-for-disclosure-2
+ * @order 10
+ * @source 国企附注取数（aggregateI5DetailForDisclosure）
+ * @owner useI5Disclosure
  */
 export function aggregateI5DetailForDisclosure(detailRows: any[]): I5DisclosureRow[] {
   const map = new Map<string, I5DisclosureRow>()

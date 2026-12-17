@@ -255,6 +255,15 @@ export function useI3Adjustment(params: {
   const debitTotal = computed(() => rows.value.reduce((s, r) => s + r.debitAmount, 0))
   const creditTotal = computed(() => rows.value.reduce((s, r) => s + r.creditAmount, 0))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet I3-3
+   * @id i3-3.is-balanced
+   * @order 10
+   * @source 调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）
+   */
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
   const groupBalanceIssues = computed(() => {

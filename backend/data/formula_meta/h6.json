@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "h6-1.audited-amount",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "期初/期末审定 = 对应未审数 + 账项调整（AJE）",
+      "category": "计算",
+      "source": "审定表各行审定金额/审定表H6-1（calcAuditedAmount、_applyFormulas）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-1.apply-formulas",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 20,
+      "name": "变动额",
+      "formula": "变动额 = 期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "本期审定与上期审定比较/审定表H6-1（auditedChange、_applyFormulas）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_applyFormulas",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.h6-change-rate",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "变动率 = 变动额 ÷ |期初审定|×100%；期初=0且变动=0→0，期初=0且变动≠0→±100%",
+      "category": "计算",
+      "source": "变动率/审定表H6-1（calcH6ChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH6ChangeRate",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-1.subtotal",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "合计 = Σ各清理项目（期初/期末未审、账项调整、审定）",
+      "category": "计算",
+      "source": "审定表合计行/审定表H6-1（calcSubtotal、_sumRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-1.disposal-gain-loss",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 50,
+      "name": "清理净损益",
+      "formula": "清理净损益 = 处置收入 − 净值 − 清理费用 − 税费（优先取自 H6-2 合计）",
+      "category": "计算",
+      "source": "固定资产清理净损益/审定表H6-1（calcDisposalGainLoss、disposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalGainLoss",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-1.sync-from-h62",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 60,
+      "name": "从明细表带入",
+      "formula": "各清理项目金额（期初/期末未审、期初/期末账项调整）自 H6-2 明细表带入",
+      "category": "取数",
+      "source": "从 H6-2 回填审定表行（跨 sheet 键 H6-2-rows）/审定表H6-1（syncFromH62、mapH62RowToAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromH62",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.sync-end-adj-from-h63",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 70,
+      "name": "从调整分录回写",
+      "formula": "期末账项调整自 H6-3 科目1606账项/报表净额按未审权重分摊回写",
+      "category": "取数",
+      "source": "从 H6-3 回写期末账项调整（跨 sheet 键 H6-3-rows）/审定表H6-1（syncEndAdjFromH63、syncAjeRjeFromAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncEndAdjFromH63",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.seed-fa-net-from-h11",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 80,
+      "name": "固定资产净值带入",
+      "formula": "报表核对·固定资产净值 = Σ(原值 − 累计折旧 − 减值准备)，自 H1-1 审定行带入",
+      "category": "取数",
+      "source": "从 H1-1 带入固定资产净值（跨底稿 H1）/审定表H6-1（seedFaNetFromH11、summarizeH11NetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedFaNetFromH11",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.tb-pull",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 90,
+      "name": "未审数取数",
+      "formula": "审定表未审数（1606）自试算平衡表 unadjusted_amount 取数",
+      "category": "取数",
+      "source": "审定表未审数自试算平衡表固定资产清理科目取数（useH6Adjudication、unadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH6Adjudication",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.is-transit-balance-zero",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 100,
+      "name": "过渡科目零余额核对",
+      "formula": "1606 为过渡科目，期末审定余额应为 0（|余额|<0.01 判清理完毕）",
+      "category": "logic_check",
+      "source": "过渡科目期末余额判定/审定表H6-1（isTransitBalanceZero、transitCheck、transitAccountStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isTransitBalanceZero",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-1.adjudication-vs-detail",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 110,
+      "name": "审定表↔明细表勾稽",
+      "formula": "H6-1 清理净损益 应等于 H6-2 明细净损益合计（差额<0.01 视为一致）",
+      "category": "logic_check",
+      "source": "审定表 vs 明细表勾稽（键 H6-1-disposal-gain-loss / H6-2-subtotal-gain-loss）/审定表H6-1（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useH6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6CrossSheet.ts"
+    },
+    {
+      "id": "h6-1.h10-cross-check",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 120,
+      "name": "清理净损益↔H10勾稽",
+      "formula": "H6 清理净损益 应等于 H10 资产处置损益（差额<0.01 视为一致）",
+      "category": "logic_check",
+      "source": "H6 vs H10 处置损益勾稽（键 H10-disposal-income）/审定表H6-1（h10CrossCheck、disposalGainLossVsH10）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h10CrossCheck",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.fs-compare-rows",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 130,
+      "name": "报表核对",
+      "formula": "差异 = (固定资产净值审定 + 固定资产清理审定合计) − 报表数",
+      "category": "logic_check",
+      "source": "与经审计财务报表核对/审定表H6-1（fsCompareRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fsCompareRows",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.publish-to-tb",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 140,
+      "name": "审定数回写试算表",
+      "formula": "期末审定合计回写试算平衡表科目1606（借方/资产类过渡科目）",
+      "category": "logic_check",
+      "source": "期末审定合计经中文二次确认走显式发布门回写试算表过渡科目，并发布审定事件（publishToTb）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishToTb",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-1.tb-check",
+      "sheets": [
+        "H6-1"
+      ],
+      "order": 150,
+      "name": "试算表1606期末余额(TB核对)",
+      "formula": "TB('1606','期末余额')",
+      "category": "取数",
+      "source": "审定表与试算平衡表期末余额核对的差额，过渡科目期末应为零（tbDiff、isTbMatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDiff",
+      "owner": "useH6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Adjudication.ts"
+    },
+    {
+      "id": "h6-2.net-book-value",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 10,
+      "name": "净值",
+      "formula": "净值 = 原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "固定资产净值/明细表H6-2（calcNetBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetBookValue",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.disposal-gain-loss",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 20,
+      "name": "清理净损益",
+      "formula": "清理净损益 = 处置收入 − 净值 − 清理费用 − 税费",
+      "category": "计算",
+      "source": "逐项清理净损益/明细表H6-2（calcDisposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDisposalGainLoss",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.h62-end-unadjusted",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 30,
+      "name": "未审期末",
+      "formula": "未审期末 = 期初 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "余额变动未审期末/明细表H6-2（calcH62EndUnadjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH62EndUnadjusted",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.h62-begin-audited",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 40,
+      "name": "审定期初",
+      "formula": "审定期初 = 期初未审 + 期初调整",
+      "category": "计算",
+      "source": "余额变动审定期初/明细表H6-2（calcH62BeginAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH62BeginAudited",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.h62-end-adjustment",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 50,
+      "name": "期末账项调整",
+      "formula": "期末账项调整 = 期初调整 + 账项增加 − 账项减少",
+      "category": "计算",
+      "source": "余额变动期末账项调整/明细表H6-2（calcH62EndAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH62EndAdjustment",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.h62-end-audited",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 60,
+      "name": "审定期末",
+      "formula": "审定期末 = 审定期初 + 审定增加 − 审定减少（审定增减=未审增减+账项增减）",
+      "category": "计算",
+      "source": "余额变动审定期末/明细表H6-2（calcH62EndAudited、applyH62BalanceFormulas）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcH62EndAudited",
+      "owner": "useH6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.subtotal",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "合计 = Σ各清理项目（原值/折旧/减值/净值/收入/费用/税费/净损益/余额各列）",
+      "category": "计算",
+      "source": "明细表合计行/明细表H6-2（calcSubtotal、subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.create-from-h1-disposal",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 80,
+      "name": "从H1处置带入",
+      "formula": "自 H1 处置事件创建清理项目行（原值/累计折旧/减值/净值），本期增加=净值",
+      "category": "取数",
+      "source": "从 H1 处置创建明细行（跨底稿 H1）/明细表H6-2（createFromH1Disposal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "createFromH1Disposal",
+      "owner": "useH6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Detail.ts"
+    },
+    {
+      "id": "h6-2.is-clearing-over-one-year",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 90,
+      "name": "超1年挂账关注",
+      "formula": "转入清理起始日至资产负债表日已超过1年 → 关注未结转进展并披露",
+      "category": "logic_check",
+      "source": "超1年挂账判定/明细表H6-2（isClearingOverOneYear、getDetailRowWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isClearingOverOneYear",
+      "owner": "useH6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-2.detail-row-warnings",
+      "sheets": [
+        "H6-2"
+      ],
+      "order": 100,
+      "name": "未结转过渡余额风险",
+      "formula": "状态非「已结转」→ 过渡科目1606仍有余额风险提示",
+      "category": "logic_check",
+      "source": "行级审计警告/明细表H6-2（getDetailRowWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getDetailRowWarnings",
+      "owner": "useH6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Detail.ts"
+    },
+    {
+      "id": "h6-3.h63-adjustment-sync",
+      "sheets": [
+        "H6-3"
+      ],
+      "order": 10,
+      "name": "科目1606账项净额",
+      "formula": "账项调整净额 = Σ(借方 − 贷方)（类别=账项调整/其他，科目1606）",
+      "category": "计算",
+      "source": "H6-3 调整分录汇总账项净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingAjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h63AdjustmentSync",
+      "owner": "useH6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6CrossSheet.ts"
+    },
+    {
+      "id": "h6-3.h63-adjustment-sync-2",
+      "sheets": [
+        "H6-3"
+      ],
+      "order": 20,
+      "name": "科目1606报表净额",
+      "formula": "报表(重分类)调整净额 = Σ(借方 − 贷方)（类别=报表调整/RJE，科目1606）",
+      "category": "计算",
+      "source": "H6-3 调整分录汇总报表净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingRjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h63AdjustmentSync",
+      "owner": "useH6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6CrossSheet.ts"
+    },
+    {
+      "id": "h6-4.recalc-h6-check-row",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 10,
+      "name": "净值",
+      "formula": "净值 = 原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "检查表行净值/检查表H6-4（recalcH6CheckRow、calcNetBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH6CheckRow",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.recalc-h6-check-row-2",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 20,
+      "name": "清理净损益",
+      "formula": "清理净损益 = 清理收入 − 清理费用 − 净值",
+      "category": "计算",
+      "source": "检查表行清理净损益/检查表H6-4（recalcH6CheckRow、calcDisposalGainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcH6CheckRow",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.coverage-rate",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 30,
+      "name": "检查比例",
+      "formula": "检查比例 = 样本净值合计 ÷ H6-2本期减少净值合计 ×100%",
+      "category": "计算",
+      "source": "样本覆盖率（summary. = ÷ ）/检查表H6-4（coverageRate、netValueTotal、totalPopulation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.subtotal",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "合计 = Σ样本各列（原值/净值/费用/收入/净损益/转营业外/转处置收益/期末余额）",
+      "category": "计算",
+      "source": "检查表合计（summary）/检查表H6-4（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6FormulaEngine.ts"
+    },
+    {
+      "id": "h6-4.sync-population-from-h62",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 50,
+      "name": "检查比例总体带入",
+      "formula": "检查比例分母（本期清理减少净值合计）自 H6-2 明细带入",
+      "category": "取数",
+      "source": "总体自 H6-2 带入（键 H6-2-rows）/检查表H6-4（syncPopulationFromH62、_calcLinkedPopulation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncPopulationFromH62",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.sync-from-detail-rows",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 60,
+      "name": "从明细同步样本",
+      "formula": "样本行自 H6-2 明细行增量同步（名称/原值/折旧/收入/费用/结转科目等）",
+      "category": "取数",
+      "source": "从明细同步样本/检查表H6-4（syncFromDetailRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromDetailRows",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.is-transfer-mismatch",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 70,
+      "name": "结转分摊勾稽",
+      "formula": "已结转样本：|转营业外| + |转处置收益| 应约等于 |清理净损益|（容差0.5）",
+      "category": "logic_check",
+      "source": "结转分摊勾稽/检查表H6-4（isTransferMismatch）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isTransferMismatch",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.non-zero-ending-count",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 80,
+      "name": "期末余额清零核对",
+      "formula": "过渡科目1606样本期末余额应清零（统计期末非零笔数）",
+      "category": "logic_check",
+      "source": "期末余额清零核对（summary.）/检查表H6-4（nonZeroEndingCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "nonZeroEndingCount",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "h6-4.h10-gain-loss-diff",
+      "sheets": [
+        "H6-4"
+      ],
+      "order": 90,
+      "name": "与H10处置损益勾稽",
+      "formula": "差额 = 检查表转处置收益合计 − H10处置损益取数（差额>0.5 提示核对）",
+      "category": "logic_check",
+      "source": "与 H10 勾稽（summary. / ，键 H10-2-rows 等）/检查表H6-4（h10GainLossDiff、_calcH10GainLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "h10GainLossDiff",
+      "owner": "useH6Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Check.ts"
+    },
+    {
+      "id": "note.pull-from-local-sources",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "从H6-1/H6-2带入",
+      "formula": "清理明细行、期末/上期余额、超1年项目自 H6-1/H6-2 带入",
+      "category": "取数",
+      "source": "本底稿取数/附注披露（pullFromLocalSources、pullClearingFromH6Responses）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromLocalSources",
+      "owner": "useH6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Disclosure.ts"
+    },
+    {
+      "id": "note.pull-fa-from-h1",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "从H1带入固定资产",
+      "formula": "跨底稿从 H1 带入固定资产期末/上期汇总金额",
+      "category": "取数",
+      "source": "从 H1 取固定资产汇总（跨底稿 H1）/附注披露（pullFaFromH1、extractFaFromH1Map）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFaFromH1",
+      "owner": "useH6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Disclosure.ts"
+    },
+    {
+      "id": "note.cross-warnings",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "清理明细↔审定勾稽",
+      "formula": "清理明细期末合计 应等于 H6-1 审定期末（差额>0 告警）",
+      "category": "logic_check",
+      "source": "清理明细 vs 审定勾稽/附注披露（crossWarnings、clearingVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossWarnings",
+      "owner": "useH6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Disclosure.ts"
+    },
+    {
+      "id": "note.cross-warnings-2",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "过渡科目未清零披露",
+      "formula": "1606期末未清零 → 附注需披露清理项目及超1年进展",
+      "category": "logic_check",
+      "source": "过渡科目零余额与超1年完整性（crossWarnings，autoFill.transitZero / overOneYearCount）/附注披露",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossWarnings",
+      "owner": "useH6Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH6Disclosure.ts"
+    }
+  ]
+}

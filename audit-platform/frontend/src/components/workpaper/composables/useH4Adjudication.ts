@@ -182,7 +182,17 @@ export function buildSignificantFluctuationNote(
   return `净值变动率≥${threshold}% 的分类：${parts.join('；')}。请补充主要原因。`
 }
 
-/** 对齐 Excel：I=IF(AND(D=0,H=0),0,IF(AND(D=0,H>0),1,H/D))，输出为百分比 */
+/**
+ * 对齐 Excel：I=IF(AND(D=0,H=0),0,IF(AND(D=0,H>0),1,H/D))，输出为百分比
+ *
+ * @formula 期末审定 − 期初审定 /(期末−期初) ÷ 期初
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet H4-1
+ * @id h4-1.h4-change-rate
+ * @order 40
+ * @source 变动分析，|变动率|≥30% 标红（calcH4ChangeRate）
+ */
 export function calcH4ChangeRate(change: number, beginAudited: number): number | null {
   if (beginAudited === 0 && change === 0) return 0
   if (beginAudited === 0) return change > 0 ? 100 : change < 0 ? -100 : 0
@@ -332,6 +342,15 @@ function _parseJson(map: Map<string, any>, itemId: string): any {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 净值 − (原值审定 − 减值审定)
+ * @name 净值身份校验
+ * @category logic_check
+ * @sheet H4-1
+ * @id h4-1.net-identity-check
+ * @order 50
+ * @source 净值恒等校验：审定净值与原值审定减减值审定的差额（useH4Adjudication）
+ */
 export function useH4Adjudication(params: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -530,13 +549,32 @@ export function useH4Adjudication(params: {
 
   const tbUnadjusted = computed(() => tbData?.value?.unadjusted1605 ?? 0)
   const tbAudited = computed(() => tbData?.value?.audited1605 ?? 0)
+  /**
+   * @formula 审定合计 − 试算平衡表数(1605)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet H4-1
+   * @id h4-1.tb-check
+   * @order 60
+   * @source 审定合计与试算平衡表工程物资审定数核对，差额绝对值小于 0.01 视为一致（tbDiff、isTbMatch）
+   */
   const tbDiff = computed(() => adjudicatedTotal.value - tbAudited.value)
   const isTbMatch = computed(() => Math.abs(tbDiff.value) < 0.01)
   const unadjustedVsTbDiff = computed(
     () => netTotalRow.value.endUnadjusted - tbUnadjusted.value,
   )
 
-  /** (3) 与经审计的财务报表核对行 */
+  /**
+   * (3) 与经审计的财务报表核对行
+   *
+   * @formula (工程物资净值 + 在建工程) − 报表数
+   * @name 报表核对
+   * @category logic_check
+   * @sheet H4-1
+   * @id h4-1.report-check
+   * @order 70
+   * @source 与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对（fsCompareRows，涉在建工程科目）
+   */
   const fsCompareRows = computed(() => {
     const emEnd = netTotalRow.value.endAudited
     const emBegin = netTotalRow.value.beginAudited

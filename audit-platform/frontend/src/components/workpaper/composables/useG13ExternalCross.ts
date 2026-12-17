@@ -37,6 +37,15 @@ function mergeSourceAmount(
   return { ...cache, [source]: amount }
 }
 
+/**
+ * @formula G13-2 各源公允价值变动 ↔ G1/G8/G9/G10 发布的 g-cycle:source-fv
+ * @name 跨底稿 FV 变动勾稽
+ * @category logic_check
+ * @sheet G13-跨源
+ * @id g13-x.use-g13-external-cross
+ * @order 10
+ * @source 各源底稿发布跨科目公允价值变动事件后汇总核对（publishGCycleSourceFv、useG13ExternalCross）
+ */
 export function useG13ExternalCross(options: UseG13ExternalCrossOptions) {
   const externalBySource = ref<Partial<Record<G13FvSource, number>>>({})
   const pullLoading = ref(false)

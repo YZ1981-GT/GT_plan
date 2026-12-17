@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "g14-1.current-audited",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 10,
+      "name": "本期审定数",
+      "formula": "本期未审 + 本期账项调整（自 G14-2 明细同步）",
+      "category": "计算",
+      "source": "本期取 G14-2 明细（currentAudited、buildRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentAudited",
+      "owner": "useG14Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14Adjudication.ts"
+    },
+    {
+      "id": "g14-1.adjusted-amount",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 20,
+      "name": "上期审定数",
+      "formula": "上期未审 + 上期账项调整（独立录入）",
+      "category": "计算",
+      "source": "独立录入（calcAdjustedAmount、priorStore）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdjustedAmount",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-1.change-amount",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 30,
+      "name": "变动额 / 变动率",
+      "formula": "本期审定 − 上期审定；÷ |上期审定|",
+      "category": "计算",
+      "source": "|变动率|>30% 或变动额超阈值或上期0本期非0 → 原因必填（calcChangeAmount/calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-1.subtotal",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各减值来源行",
+      "category": "计算",
+      "source": "（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useG14Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-1.load-trial-balance-from-api",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 50,
+      "name": "试算平衡表数核对",
+      "formula": "本期审定合计 − 试算平衡表数(6702 借−贷发生额)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 信用减值损失核对（ 取 6702，损益类借−贷）（loadTrialBalanceFromApi）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loadTrialBalanceFromApi",
+      "owner": "useG14Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14Adjudication.ts"
+    },
+    {
+      "id": "g14-1.detail-mismatch",
+      "sheets": [
+        "G14-1"
+      ],
+      "order": 60,
+      "name": "审定 ↔ G14-2 明细勾稽",
+      "formula": "G14-1 本期审定合计 − G14-2 明细合计",
+      "category": "logic_check",
+      "source": "容差 0.01（detailMismatch、detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailMismatch",
+      "owner": "useG14Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14Adjudication.ts"
+    },
+    {
+      "id": "g14-2.net-impairment-loss",
+      "sheets": [
+        "G14-2"
+      ],
+      "order": 10,
+      "name": "计入损益(K列)",
+      "formula": "本期计提 − 本期转回（转回按正数录入）",
+      "category": "计算",
+      "source": "=（calcNetImpairmentLoss、currentAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetImpairmentLoss",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-2.provision-roll-forward",
+      "sheets": [
+        "G14-2"
+      ],
+      "order": 20,
+      "name": "减值准备期末(J列)",
+      "formula": "期初 + 计提 − 转回 − 转销（模板 J=F+G−H−I）",
+      "category": "计算",
+      "source": "其他变动传 0（calcProvisionRollForward）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProvisionRollForward",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-2.is-closing-reconciled-with-tb",
+      "sheets": [
+        "G14-2"
+      ],
+      "order": 30,
+      "name": "期末 ↔ 试算核对",
+      "formula": "减值准备期末 − 对应科目试算期末（容差 0.01）",
+      "category": "logic_check",
+      "source": "（isClosingReconciledWithTb、tbClosingMatched）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isClosingReconciledWithTb",
+      "owner": "g14ProvisionTb",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g14ProvisionTb.ts"
+    },
+    {
+      "id": "g14-2.is-reconciled",
+      "sheets": [
+        "G14-2"
+      ],
+      "order": 40,
+      "name": "审定 ↔ 计入损益核对",
+      "formula": "审定数 D = 计入损益 K（容差 0.01）",
+      "category": "logic_check",
+      "source": "（isReconciled）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isReconciled",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "g14-3.is-debit-credit-balanced",
+      "sheets": [
+        "G14-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isDebitCreditBalanced",
+      "owner": "useG14FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14FormulaEngine.ts"
+    },
+    {
+      "id": "note.g14-ecl-cross-ref",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G14-1 审定表（信用减值损失各来源审定数）",
+      "category": "取数",
+      "source": "附注取审定数（各减值来源 ECL：G2/G4/G5/G6 等经 引用）（G14_ECL_CROSS_REF）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "G14_ECL_CROSS_REF",
+      "owner": "g14Constants",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g14Constants.ts"
+    },
+    {
+      "id": "g14-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 G14-1 审定表（信用减值损失各来源审定数）",
+      "category": "取数",
+      "source": "附注取审定数",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG14Disclosure",
+      "owner": "useG14Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG14Disclosure.ts"
+    }
+  ]
+}

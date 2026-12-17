@@ -218,7 +218,17 @@ export function useG5LeaseAmortization() {
     }
   }
 
-  /** 最低租赁收款额 = 租金 + 承租人担保 + 第三方担保 */
+  /**
+   * 最低租赁收款额 = 租金 + 承租人担保 + 第三方担保
+   *
+   * @formula 各期租金 + 承租人担保余值 + 第三方担保余值
+   * @name 最低租赁收款额
+   * @category 计算
+   * @sheet G5-5
+   * @id g5-5.sync-minimum-lease-payment
+   * @order 40
+   * @source （syncMinimumLeasePayment）
+   */
   function syncMinimumLeasePayment(basic: LeaseBasicData) {
     basic.minimumLeasePayment =
       parseNum(basic.rentalInstallments) +
@@ -236,6 +246,15 @@ export function useG5LeaseAmortization() {
 
   // ─── 期间连续性验证 ───
 
+  /**
+   * @formula 第N期期初应收/未实现 = 第N-1期期末（容差 0.01）
+   * @name 期间连续性校验
+   * @category logic_check
+   * @sheet G5-5
+   * @id g5-5.validate-continuity
+   * @order 70
+   * @source （validateContinuity、getContinuityErrors）
+   */
   function validateContinuity(group: LeaseAmortizationGroup): boolean {
     for (let i = 1; i < group.periods.length; i++) {
       const prev = group.periods[i - 1]
@@ -267,6 +286,23 @@ export function useG5LeaseAmortization() {
 
   // ─── 期末汇总勾稽（对齐 Excel） ───
 
+  /**
+   * @formula 最低租赁收款额 + 未担保余值期末 + 初始直接费用
+   * @name 毛投资额
+   * @category 计算
+   * @sheet G5-5
+   * @id g5-5.build-reconcile-row
+   * @order 50
+   * @source .（buildReconcileRow、grossInvestment）
+   *
+   * @formula 审计期末 − 账面期末
+   * @name 未实现/净投资差异
+   * @category logic_check
+   * @sheet G5-5
+   * @id g5-5.variance
+   * @order 80
+   * @source （unrealizedVariance、netVariance）
+   */
   function buildReconcileRow(group: LeaseAmortizationGroup): LeaseReconcileRow {
     const b = group.basic
     const periods = group.periods
@@ -299,6 +335,15 @@ export function useG5LeaseAmortization() {
     const grossInvestment = mlp + ugEnd + parseNum(b.initialDirectCosts)
     const impairment = parseNum(b.impairmentEnding)
     const writtenOff = parseNum(b.writtenOffAmount)
+    /**
+     * @formula 净投资期末 − 减值准备 − 已核销
+     * @name 账面净值
+     * @category 计算
+     * @sheet G5-5
+     * @id g5-5.carrying-amount
+     * @order 60
+     * @source （carryingAmount）
+     */
     const carryingAmount = netEnding - impairment - writtenOff
 
     const bookUnr = parseNum(b.bookClosingUnrealized)

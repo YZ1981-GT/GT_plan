@@ -106,7 +106,17 @@ function _safeParse(raw: unknown): any[] {
   return []
 }
 
-/** 净值 E = B − C − D */
+/**
+ * 净值 E = B − C − D
+ *
+ * @formula 原值 − 累计摊销 − 减值准备
+ * @name 处置净值
+ * @category 计算
+ * @sheet I1-6
+ * @id i1-6.i1-disposal-net
+ * @order 10
+ * @source 处置资产账面净值（calcI1DisposalNet）
+ */
 export function calcI1DisposalNet(cost: number, accAmort: number, impairment: number): number {
   return calcNetValue(_n(cost), _n(accAmort), _n(impairment))
 }
@@ -114,6 +124,14 @@ export function calcI1DisposalNet(cost: number, accAmort: number, impairment: nu
 /**
  * 清理净损益 I = H − G − E（Excel）
  * = 清理收入 − 清理费用 − 账面价值
+ *
+ * @formula 清理收入 − 清理费用 − 账面净值
+ * @name 处置损益
+ * @category 计算
+ * @sheet I1-6
+ * @id i1-6.i1-disposal-gain-loss
+ * @order 20
+ * @source 处置损益（calcI1DisposalGainLoss）
  */
 export function calcI1DisposalGainLoss(
   income: number,
@@ -255,7 +273,17 @@ export function validateI1DisposalPrep(rows: I1DisposalCheckRow[]): I1DisposalPr
   return { ok: messages.length === 0, messages }
 }
 
-/** 从 I1-2 带入有减少的行 */
+/**
+ * 从 I1-2 带入有减少的行
+ *
+ * @formula 筛选 I1-2 有本期减少的行带入
+ * @name 从 I1-2 带入减少行
+ * @category 取数
+ * @sheet I1-6
+ * @id i1-6.seed-i1-disposal-from-detail
+ * @order 30
+ * @source 处置检查明细带入（seedI1DisposalFromDetail）
+ */
 export function seedI1DisposalFromDetail(detailRows: any[]): I1DisposalCheckRow[] {
   const out: I1DisposalCheckRow[] = []
   for (const r of detailRows ?? []) {

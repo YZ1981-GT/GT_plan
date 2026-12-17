@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "i5-1.recalc-i5-adjudication-row",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各项目审定金额（recalcI5AdjudicationRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcI5AdjudicationRow",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-1.asset-end-balance",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "其他非流动资产期末余额（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useI5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5FormulaEngine.ts"
+    },
+    {
+      "id": "i5-1.change-rate",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 30,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "本期较上期变动率（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useI5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5FormulaEngine.ts"
+    },
+    {
+      "id": "i5-1.seed-i5-adjudication-from-detail",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 40,
+      "name": "从 I5-2 带入",
+      "formula": "按项目名带入期初/增加/减少/期末（保留 AJE/RJE）",
+      "category": "取数",
+      "source": "审定表明细带入（seedI5AdjudicationFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedI5AdjudicationFromDetail",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-1.apply-aje-from-i53",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 50,
+      "name": "从 I5-3 同步 AJE/RJE",
+      "formula": "按项目名精确匹配，剩余按占比分摊",
+      "category": "取数",
+      "source": "调整分录同步（applyAjeFromI53）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI53",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-1.build-i5-three-layer-lead-from-detail",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 60,
+      "name": "三层矩阵净值（原值/减值/净值）",
+      "formula": "净值 = 原值审定 − 减值审定",
+      "category": "计算",
+      "source": "有 I5-2 嵌套原值/减值时展示三层矩阵（buildI5ThreeLayerLeadFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildI5ThreeLayerLeadFromDetail",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-1.triangle-reconciliation",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 70,
+      "name": "三角勾稽校验",
+      "formula": "(期初 + 增加 − 减少) − 期末 = 0",
+      "category": "logic_check",
+      "source": "其他非流动资产勾稽平衡（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useI5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5FormulaEngine.ts"
+    },
+    {
+      "id": "i5-1.tb-difference",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 80,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − 试算平衡表数(报表取数口径的其他非流动资产科目)",
+      "category": "logic_check",
+      "source": "审定合计与 TB 其他非流动资产核对（取不到科目时不核对）（tbDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbDifference",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5Adjudication.ts"
+    },
+    {
+      "id": "i5-1.build-i5-adjudication-cross-check",
+      "sheets": [
+        "I5-1"
+      ],
+      "order": 90,
+      "name": "审定表 ↔ I5-2 明细交叉验证",
+      "formula": "审定期末合计 − I5-2 明细净值期末合计",
+      "category": "logic_check",
+      "source": "审定表↔明细勾稽（buildI5AdjudicationCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildI5AdjudicationCrossCheck",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-2.detail-totals",
+      "sheets": [
+        "I5-2"
+      ],
+      "order": 10,
+      "name": "净值期末合计",
+      "formula": "Σ 各行(原值期末审定 − 减值期末审定)",
+      "category": "计算",
+      "source": "供 I5-1 审定表交叉验证（.）（detailTotals、endBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5CrossSheet.ts"
+    },
+    {
+      "id": "i5-2.detail-totals-2",
+      "sheets": [
+        "I5-2"
+      ],
+      "order": 20,
+      "name": "期初/增加/减少合计",
+      "formula": "Σ 各行原值−减值 各列",
+      "category": "计算",
+      "source": "明细滚动聚合（detailTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailTotals",
+      "owner": "useI5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5CrossSheet.ts"
+    },
+    {
+      "id": "i5-3.is-balanced",
+      "sheets": [
+        "I5-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useI5Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5Adjustment.ts"
+    },
+    {
+      "id": "i5-3.apply-aje-from-i53",
+      "sheets": [
+        "I5-3"
+      ],
+      "order": 20,
+      "name": "按项目汇总 AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 报表调整→RJE，按项目名匹配",
+      "category": "取数",
+      "source": "回写 I5-1 审定表（applyAjeFromI53）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAjeFromI53",
+      "owner": "useI5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5AdjudicationModel.ts"
+    },
+    {
+      "id": "i5-4.summarize-i5-targeted",
+      "sheets": [
+        "I5-4"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查合计(样本) ÷ 本期发生额(总体)",
+      "category": "计算",
+      "source": "针对性检查覆盖率 = 检查合计 ÷ 本期发生额（summarizeI5Targeted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summarizeI5Targeted",
+      "owner": "useI5TargetedCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5TargetedCheckModel.ts"
+    },
+    {
+      "id": "note.aggregate-i5-detail-for-disclosure",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 I5-2 明细/I5-1 审定聚合（主要构成/重大项目/受限）",
+      "category": "取数",
+      "source": "上市附注取数（aggregateI5DetailForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI5DetailForDisclosure",
+      "owner": "useI5Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5DisclosureModel.ts"
+    },
+    {
+      "id": "note.aggregate-i5-detail-for-disclosure-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 I5-2 明细/I5-1 审定聚合",
+      "category": "取数",
+      "source": "国企附注取数（aggregateI5DetailForDisclosure）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateI5DetailForDisclosure",
+      "owner": "useI5Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i5DisclosureModel.ts"
+    }
+  ]
+}

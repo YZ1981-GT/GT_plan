@@ -161,6 +161,30 @@ export function useI2CrossSheet(allResponses: Ref<Map<string, any>>): {
    * 用于与 I2-1 审定表交叉验证：
    * - 审定表"期末余额"合计应 ≈ detailTotals.capitalized
    * - 审定表"本期减少-转无形"合计应 = detailTotals.transferred
+   *
+   * @formula 审定表期末余额合计 − I2-2 资本化期末合计
+   * @name 期末余额 ↔ I2-2 明细交叉验证
+   * @category logic_check
+   * @sheet I2-1
+   * @id i2-1.detail-totals
+   * @order 70
+   * @source 审定表与明细表勾稽（detailTotals）
+   *
+   * @formula Σ 各行 capitalizedEnd
+   * @name 资本化金额期末合计
+   * @category 计算
+   * @sheet I2-2
+   * @id i2-2.detail-totals
+   * @order 30
+   * @source 供 I2-1 审定表交叉验证（detailTotals）
+   *
+   * @formula Σ 各行 transferToIntangible
+   * @name 转入无形资产合计
+   * @category 计算
+   * @sheet I2-2
+   * @id i2-2.detail-totals-2
+   * @order 40
+   * @source 供转入无形资产联动（detailTotals）
    */
   const detailTotals: ComputedRef<I2DetailTotals> = computed(() => {
     let capitalized = 0

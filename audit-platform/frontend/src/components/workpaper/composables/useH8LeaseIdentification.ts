@@ -260,7 +260,17 @@ export const H8_LEASE_ID_TIPS: H8LeaseIdTip[] = [
 
 // ─── Pure formula helpers（对齐 Excel）──────────────────────────────────────
 
-/** F11：物理可区分=是 且 实质替换权=否 → 已识别资产=是 */
+/**
+ * F11：物理可区分=是 且 实质替换权=否 → 已识别资产=是
+ *
+ * @formula 物理可区分=是 ∧ 供应方实质性替换权=否 → 已识别资产=是（F11）
+ * @name 已识别资产判定
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.identified-asset
+ * @order 10
+ * @source 已识别资产（calcIdentifiedAsset）
+ */
 export function calcIdentifiedAsset(physicallyDistinct: YesNo, supplierSubstantiveSubstitution: YesNo): YesNo {
   if (!physicallyDistinct || !supplierSubstantiveSubstitution) return ''
   return physicallyDistinct === '是' && supplierSubstantiveSubstitution === '否' ? '是' : '否'
@@ -269,6 +279,14 @@ export function calcIdentifiedAsset(physicallyDistinct: YesNo, supplierSubstanti
 /**
  * F15 增强自动：主导使用权
  * 路径① F16=是；或 路径② F17=是 且 (F18=是 或 F19=是)
+ *
+ * @formula 有权主导使用目的方式=是；或(使用预先确定=是 ∧ (有权运营=是 或 客户设计=是))
+ * @name 主导使用权判定
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.direct-use-right
+ * @order 20
+ * @source 主导使用权（calcDirectUseRight / resolveDirectUse）
  */
 export function calcDirectUseRight(
   canDirectPurposeManner: YesNo,
@@ -314,7 +332,17 @@ export function resolveDirectUse(r: Pick<
   )
 }
 
-/** C21 */
+/**
+ * C21
+ *
+ * @formula 已识别资产=是 ∧ 主导使用权=是 ∧ 几乎全部经济利益=是 → 合同为租赁或包含租赁（C21）
+ * @name 租赁识别结论
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.lease-identification-conclusion
+ * @order 30
+ * @source 租赁识别结论（calcLeaseIdentificationConclusion）
+ */
 export function calcLeaseIdentificationConclusion(
   identifiedAsset: YesNo,
   directUse: YesNo,
@@ -329,7 +357,17 @@ export function calcLeaseIdentificationConclusion(
   return '不包含租赁'
 }
 
-/** C27 */
+/**
+ * C27
+ *
+ * @formula 可单独获利=是 ∧ 与其他资产非高度依赖=是 → 构成单独租赁（C27）
+ * @name 租赁分拆结论
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.split-conclusion
+ * @order 40
+ * @source 分拆结论（calcSplitConclusion）
+ */
 export function calcSplitConclusion(canBenefitSeparately: YesNo, notHighlyDependent: YesNo): string {
   if (!canBenefitSeparately || !notHighlyDependent) return '待填写分拆条件后自动判定'
   if (canBenefitSeparately === '是' && notHighlyDependent === '是') {
@@ -338,7 +376,17 @@ export function calcSplitConclusion(canBenefitSeparately: YesNo, notHighlyDepend
   return '无须分拆'
 }
 
-/** C36 */
+/**
+ * C36
+ *
+ * @formula 一揽子商业目的/对价相互依赖/合起来构成单独租赁 任一为是 → 合并为一份合同（C36）
+ * @name 租赁合并结论
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.combine-conclusion
+ * @order 50
+ * @source 合并结论（calcCombineConclusion）
+ */
 export function calcCombineConclusion(
   packageCommercialPurpose: YesNo,
   considerationDepends: YesNo,
@@ -364,7 +412,17 @@ export function calcCombineConclusion(
   return '待填写合并条件后自动判定'
 }
 
-/** F41 */
+/**
+ * F41
+ *
+ * @formula 考虑续租后≤12月 ∧ 续签后≤12月(F41) ∧ 不含购买选择权 → 属于短期租赁（C45，CAS21第32条）
+ * @name 短期租赁判定
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.term-within12
+ * @order 60
+ * @source 短期租赁（calcTermWithin12 / calcShortTermConclusion）
+ */
 export function calcTermWithin12(termWithRenewalWithin12: YesNo, renewContractWithin12: YesNo): YesNo {
   if (!termWithRenewalWithin12 || !renewContractWithin12) return ''
   return termWithRenewalWithin12 === '是' && renewContractWithin12 === '是' ? '是' : '否'
@@ -377,7 +435,17 @@ export function calcShortTermConclusion(termWithin12: YesNo, noPurchaseOption: Y
   return '不属于短期租赁'
 }
 
-/** C54 */
+/**
+ * C54
+ *
+ * @formula 全新价值较低(如≤4万) ∧ 未/不预期转租 → 属于低价值资产租赁（C54，CAS21第32条）
+ * @name 低价值资产租赁判定
+ * @category logic_check
+ * @sheet H8-4
+ * @id h8-4.low-value-conclusion
+ * @order 70
+ * @source 低价值判定（calcLowValueConclusion / LOW_VALUE_THRESHOLD）
+ */
 export function calcLowValueConclusion(lowValueWhenNew: YesNo, noSubleaseExpected: YesNo): string {
   if (!lowValueWhenNew || !noSubleaseExpected) return '待填写低价值条件后自动判定'
   if (lowValueWhenNew === '是' && noSubleaseExpected === '是') return '属于低价值资产租赁'

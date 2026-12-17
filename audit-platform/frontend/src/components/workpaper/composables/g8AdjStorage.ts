@@ -128,6 +128,15 @@ export function aggregateG8AdjustmentWriteback(
   return { rowKey, closingAdjustment: calcG8AdjustmentNet(rows) }
 }
 
+/**
+ * @formula 监听 g8:adjustment-writeback 写入期末账项调整
+ * @name G8-3 调整分录回写
+ * @category 取数
+ * @sheet G8-1
+ * @id g8-1.apply-g8-adjustment-writeback
+ * @order 50
+ * @source 默认行（applyG8AdjustmentWriteback、fv_1）
+ */
 export function applyG8AdjustmentWriteback(
   store: G8AdjRowStore,
   writeback: G8AdjustmentWriteback,

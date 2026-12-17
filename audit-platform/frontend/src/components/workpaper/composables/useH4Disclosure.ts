@@ -121,6 +121,15 @@ export function buildH41SignificantDisclosureNote(allResponses: Map<string, any>
   return `本期工程物资净值重大变动分类：${parts.join('、')}，详见 H4-1 审计说明(1)。`
 }
 
+/**
+ * @formula 分类表期末/上期取自 H4-1 审定
+ * @name 附注自动取数
+ * @category 取数
+ * @sheet H4-1
+ * @id h4-1.disclosure-pull
+ * @order 90
+ * @source 附注分类表期末与上期取自 H4-1 审定，附注说明为空时带入重大变动摘要（useH4Disclosure）
+ */
 export function useH4Disclosure(allResponses: Ref<Map<string, any>>) {
   const h41 = computed(() => summarizeH41Sections(allResponses.value))
 

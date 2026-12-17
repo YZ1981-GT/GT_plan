@@ -321,6 +321,14 @@ export function useH3AdjudicationCost(params: {
 
   /**
    * 从 H3-2 按类别回填。默认 book：不覆盖 AJE/RJE（留给 H3-3）。
+   *
+   * @formula 按类别 Σ(H3-2 期末审定/期初审定)
+   * @name 从 H3-2 明细带入
+   * @category 取数
+   * @sheet H3-1
+   * @id h3-1.fill-from-h32-detail
+   * @order 50
+   * @source 审定表取数（fillFromH32Detail / aggregateH32CostByCategory）
    */
   function fillFromH32Detail(mode: H3FillMode = 'book'): {
     originalFilled: number

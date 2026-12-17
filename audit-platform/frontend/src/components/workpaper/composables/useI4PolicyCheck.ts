@@ -323,6 +323,15 @@ export function useI4PolicyCheck(
     projectContext?: Ref<Record<string, any> | null | undefined> | { value: Record<string, any> | null | undefined }
   },
 ) {
+  /**
+   * @formula 五维判断均「是」→政策适当；任一「否」→需关注
+   * @name 摊销政策五维判断
+   * @category logic_check
+   * @sheet I4-4
+   * @id i4-4.cas-items
+   * @order 10
+   * @source 长期待摊费用摊销政策检查（casItems）
+   */
   const casItems = ref<CasCheckItem[]>(
     CAS_CHECK_DEFS.map((d) => ({
       ...d,

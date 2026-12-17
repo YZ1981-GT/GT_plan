@@ -159,6 +159,15 @@ export interface UseG3AdjudicationOptions {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 取自 G3-1 审定表（各被投资方期末审定）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g3-note.disclosure
+ * @order 10
+ * @source 附注取审定数
+ */
 export function useG3Adjudication(options: UseG3AdjudicationOptions) {
   const { wpId, projectId, allResponses, isReadonly, auditYear } = options
   const readonly = isReadonly ?? ref(false)
@@ -239,7 +248,17 @@ export function useG3Adjudication(options: UseG3AdjudicationOptions) {
     subtotalRow.value.closingAdjusted - trialBalanceAmount.value,
   )
 
-  /** 差异≠0红色标记 */
+  /**
+   * 差异≠0红色标记
+   *
+   * @formula 期末审定合计 − 试算平衡表数(1131)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G3-1
+   * @id g3-1.has-variance-highlight
+   * @order 80
+   * @source 审定合计与试算平衡表应收股利核对，容差 0.005
+   */
   const hasVarianceHighlight: ComputedRef<boolean> = computed(() =>
     Math.abs(variance.value) > 0.005,
   )
@@ -407,6 +426,14 @@ export function useG3Adjudication(options: UseG3AdjudicationOptions) {
   /**
    * 从 G3-2 按被投资方汇总本期宣告/收回 → G3-1。
    * 保留期初未审与 AJE/RJE（含账项调整汇总行）；缺行则新建。
+   *
+   * @formula 按被投资方 SUM(G3-2 本期宣告/收回)
+   * @name 从 G3-2 明细带入
+   * @category 取数
+   * @sheet G3-1
+   * @id g3-1.sync-from-detail
+   * @order 70
+   * @source 保留期初未审与 AJE/RJE（syncFromDetail）
    */
   function syncFromDetail(opts?: { quiet?: boolean }): { added: number; updated: number } {
     if (readonly.value) return { added: 0, updated: 0 }
