@@ -667,6 +667,9 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
                                  _compute_d4_cutoff_days(row, cutoff_date=_d4_cutoff_date(responses, item))))
     elif wp_code == "D6":
         out.extend(_aggregate_d6_ratio(wp_id, responses))
+        from app.services.formula_hub.checklist_d6_details import records as d6_details  # 伴生模块（行数门禁拆分），反向依赖本模块
+
+        out.extend(d6_details(wp_id, responses))
     elif wp_code == "D7":
         out.extend(_aggregate_d7_adjustment_balance(wp_id, responses))
         out.extend(_aggregate_d7_voucher_summary(wp_id, responses))
@@ -698,7 +701,10 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
         items.extend(["D4-4-rows", "D4-14-transactions", "D4-17-rows", "D4-18-rows"])
         items.extend(d4_row_prune_items())
     elif wp_code == "D6":
+        from app.services.formula_hub.checklist_d6_details import prune_items as d6_prune_items
+
         items.extend(["D6-6-block1-rows", "D6-6-block2-rows"])
+        items.extend(d6_prune_items())
     elif wp_code == "D7":
         items.extend(["D7-3-rows", "D7-7-period-rows", "D7-7-post-rows"])
     elif wp_code.startswith("F"):

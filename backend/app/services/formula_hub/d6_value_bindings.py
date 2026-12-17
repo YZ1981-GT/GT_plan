@@ -10,7 +10,10 @@ wp 域值来源去重）。写入方：
   ``D6-3-rows`` 明细合计与按合同类型 / 计提方式的 SUMIF；
 * ``checklist_aggregates._aggregate_d6_ratio``：``D6-6-block1-rows`` / ``D6-6-block2-rows`` 三个方向的检查比例
   （权威实现 ``useD6Inspection.checkRatioSummary``，分母 = D6-2 借方发生 / 贷方发生 / 期末审定合计；分母 ≤ 0
-  时写入方不记，页面显示 0）。
+  时写入方不记，页面显示 0）；
+* ``checklist_d6_details``（spec d6-value-coverage-and-crosscheck R2，伴生模块）：``D6-8-single-rows`` /
+  ``D6-8-groups`` 行级应计提与差异（排除 archived 行）、两个应计提合计聚合、``D6-9-reversal-rows`` /
+  ``D6-9-writeoff-rows`` 合计聚合、``D6-6-sampling-params`` 抽样进度（分母 ≤ 0 不记）。
 
 来源标签一律由写入方自拼（``labels_source=False``）。
 
@@ -27,16 +30,19 @@ wp 域值来源去重）。写入方：
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, EACH_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
 SUBJECT = "D6"
 
-#: 写入方条目（字面量同 ``d6_linkage_parts`` / ``d6_adjudication`` / ``checklist_aggregates``；本模块只依赖标准库，不 import）
+#: 写入方条目（字面量同 ``d6_linkage_parts`` / ``d6_adjudication`` / ``checklist_aggregates`` /
+#: ``checklist_d6_details``；本模块只依赖标准库，不 import）
 ADJ_KEY = "D6-adj"
 GROSS_DETAIL_KEY = "D6-2-rows"
 PROVISION_DETAIL_KEY = "D6-3-rows"
+SINGLE_ROWS_ITEM = "D6-8-single-rows"
+GROUPS_ITEM = "D6-8-groups"
 _PERIOD_AUD = (("prior-aud", "期初审定"), ("current-aud", "期末审定"))
 #: 二、坏账准备的计提方式（``d6_adjudication.PROVISION_LABELS``；明细里其余值一律记单项）
 _PROVISION_ROWS = (("single", "按单项评估计提"), ("group", "按组合评估计提"))
@@ -70,16 +76,39 @@ BINDINGS: tuple[Binding, ...] = (
             unit="ratio"),
     Binding("d6-6.check-ratio-post", "D6-6-block2-rows", AGGREGATE_ROW, "ratio_期后结转", labels_source=False,
             unit="ratio"),
+    # ── spec d6-value-coverage-and-crosscheck R2：检查表层写入方转正（伴生 checklist_d6_details） ──
+    # D6-8 ECL 行级两值（单项 + 组合两键族，逐行）
+    Binding("d6-8.expected-provision", SINGLE_ROWS_ITEM, EACH_ROW, "expectedProvision", labels_source=False),
+    Binding("d6-8.ecl-difference", SINGLE_ROWS_ITEM, EACH_ROW, "difference", labels_source=False),
+    Binding("d6-8.expected-provision", GROUPS_ITEM, EACH_ROW, "expectedProvision", labels_source=False),
+    Binding("d6-8.ecl-difference", GROUPS_ITEM, EACH_ROW, "difference", labels_source=False),
+    # D6-8 应计提合计（页面 grandTotal 挂点；单项 + 组合两聚合键并列）
+    Binding("d6-8.ecl-reference-values", SINGLE_ROWS_ITEM, AGGREGATE_ROW, "expected-provision-total",
+            labels_source=False),
+    Binding("d6-8.ecl-reference-values", GROUPS_ITEM, AGGREGATE_ROW, "expected-provision-total",
+            labels_source=False),
+    # D6-9 转回 / 核销合计
+    Binding("d6-9.reversal-total", "D6-9-reversal-rows", AGGREGATE_ROW, "total", labels_source=False),
+    Binding("d6-9.writeoff-total", "D6-9-writeoff-rows", AGGREGATE_ROW, "total", labels_source=False),
+    # D6-6 抽样进度（比率；目标样本量 ≤ 0 时写入方不记）
+    Binding("d6-6.sample-progress", "D6-6-sampling-params", AGGREGATE_ROW, "progress", labels_source=False,
+            unit="ratio"),
 )
 
-#: 元数据 id → 勾稽标识（D6 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec d6-value-coverage-and-crosscheck R1：``d6_extra_checks`` 六条产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "d6-3.reconciliation": "d6.tb_reconciliation",
+    "d6-9.reversal-cross-check": "d6.reversal_vs_d6_3",
+    "d6-9.writeoff-cross-check": "d6.writeoff_vs_d6_3",
+    "d6-8.ecl-vs-impairment-diff": "d6.ecl_vs_impairment",
+    "d6-4.balanced": "d6.check_balance",
+    "d6-1.trial-balance-diff": "d6.tb_diff",
+}
 
 _PAGE = "页面打开时按审定数现算，后端没有存这个值"
 _DIFF = "差额由页面现算，后端没有存差额"
 _DETAIL = "明细逐行现算；后端只存期初、期末未审合计"
 _CHECK = "检查表由页面逐行现算，后端没有存这些值"
-_ECL = "减值测算表由页面逐行现算，后端没有存这些值"
 _NOTE = "，附注取数结果见附注底稿"
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫的绑定完备性判据要求 全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
@@ -89,22 +118,10 @@ REALTIME: dict[str, str] = {
     "d6-1.original-value-aggregation": "合同类型随明细增减，没有固定行可以单列；各类型原值审定数在 D6-1 审定表的数据链路里逐格可查",
     "d6-1.approved-adjustment-bringin": "统一刷新时由后端把已审批调整带入 D6-2、D6-3 明细行，没有单独的值；带入结果见明细行的调整列",
     "d6-1.net-value-validation": _DIFF,
-    "d6-1.trial-balance-diff": "差额由页面现算；后端没有存试算平衡表数与差额",
     "d6-2.end-audited": _DETAIL,
     "d6-3.end-audited": _DETAIL,
-    "d6-3.reconciliation": _DIFF,
-    "d6-4.balanced": "借贷平衡由页面按调整分录现算，后端没有存结果",
     "d6-5.related-party-end-balance": _CHECK,
     "d6-5.book-value": _CHECK,
-    "d6-6.sample-progress": "抽样进度由页面按已抽样本现算，后端没有存这个值",
-    "d6-8.expected-provision": _ECL,
-    "d6-8.ecl-difference": _ECL,
-    "d6-8.ecl-reference-values": _ECL,
-    "d6-8.ecl-vs-impairment-diff": _DIFF,
-    "d6-9.reversal-total": _CHECK,
-    "d6-9.writeoff-total": _CHECK,
-    "d6-9.reversal-cross-check": "与 D6-3 的勾稽由页面现算，后端没有存结果",
-    "d6-9.writeoff-cross-check": "与 D6-3 的勾稽由页面现算，后端没有存结果",
     "note.adjudication-for-disclosure": f"附注金额由页面从审定表带入{_NOTE}",
     "note.percentage": "比例由页面按附注金额现算，后端没有存这个值",
     "note.ecl-for-disclosure": f"附注减值金额由页面从减值测算表带入{_NOTE}",

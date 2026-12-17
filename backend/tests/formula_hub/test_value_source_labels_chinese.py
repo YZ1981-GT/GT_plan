@@ -124,6 +124,10 @@ _OTHER_RESPONSES = _resp(**{
     "D6-2-rows": [{"rowId": "d", "debitAmount": 100, "creditAmount": 50, "endAudited": 80}],
     "D6-6-block1-rows": [{"rowId": "b1", "debitAmount": 60, "creditAmount": 20}],
     "D6-6-block2-rows": [{"rowId": "b2", "creditAmount": 30}],
+    "D6-8-single-rows": [{"rowId": "s1", "debtorName": "甲", "auditedBalance": 100, "lossRate": 0.05,
+                          "bookBalance": 3}],
+    "D6-8-groups": [{"groupName": "账龄组合", "rows": [{"rowId": "g1", "agingBand": "1年以内",
+                                                        "auditedBalance": 50, "lossRate": 0.1, "bookBalance": 2}]}],
     "D7-3-rows": [{"rowId": "j1", "debitAmount": 10, "creditAmount": 10}],
     "D7-7-period-rows": [{"rowId": "k1", "isAbnormal": True}],
     "D7-7-post-rows": [{"rowId": "k2", "isAbnormal": False}],
@@ -220,9 +224,16 @@ def test_other_writer_labels_have_no_ascii_identifiers():
 
 
 def test_every_checklist_field_has_chinese_name():
-    """检查表记录的项目名取元数据 name 或字段中文名表（否则 ``_field_label`` 回落英文字段名）。"""
+    """检查表记录的项目名取元数据 name 或字段中文名表（否则 ``_field_label`` 回落英文字段名）。
+
+    聚合行（行键 ``_aggregate``）例外：聚合标签由写入方自拼中文（如「D6-8 单项计提 · 应计提 · 合计」），
+    不经 ``_field_label`` 查表 ⇒ 不要求中文名表登记（登记了反而让「删表项 ⇒ 回落英文」的变异守卫
+    打不红：聚合标签根本不查表）。ASCII 标识符判据（ascii_identifiers）仍照常扫聚合标签，中文自拼
+    标签照样要过那关。
+    """
     missing = sorted({_item_field(r[0]) for r in checklist_records()
-                      if not _meta_named(*_item_field(r[0])) and vfn.field_name(*_item_field(r[0])) is None})
+                      if r[0].split(":")[-2] != "_aggregate"
+                      and not _meta_named(*_item_field(r[0])) and vfn.field_name(*_item_field(r[0])) is None})
     assert missing == []
 
 

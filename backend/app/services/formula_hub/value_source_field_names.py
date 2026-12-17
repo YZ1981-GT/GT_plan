@@ -91,6 +91,12 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     # ── D6 合同资产（检查比例三方向，字段名里的方向已是中文）──
     "D6-6-block1-rows": {"ratio_本期借方": "本期借方", "ratio_本期贷方": "本期贷方"},
     "D6-6-block2-rows": {"ratio_期后结转": "期后结转"},
+    # D6-8 ECL 行级两值（spec d6-value-coverage-and-crosscheck R2）。
+    # 🔴 聚合键 expected-provision-total **不登记**：伴生模块的聚合记录标签已自拼中文
+    # （「D6-8 单项计提 · <字段中文名> · 合计」，经 _field_label 取行级中文名），登记聚合键会让
+    # 「删中文名表项 ⇒ 标签回落英文」的变异守卫打不红（聚合标签不查表、回落不到英文）
+    "D6-8-single-rows": {"expectedProvision": "应计提", "difference": "差异"},
+    "D6-8-groups": {"expectedProvision": "应计提", "difference": "差异"},
     # ── D7 合同负债 ──
     "D7-3-rows": {"debitTotal": "借方合计", "creditTotal": "贷方合计", "balanceDiff": "借贷差额",
                   "isBalanced": "借贷是否平衡"},
