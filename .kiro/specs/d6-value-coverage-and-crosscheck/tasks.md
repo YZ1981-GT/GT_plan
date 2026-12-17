@@ -36,7 +36,7 @@
   - 6.3 夹具 `value_source_keys/d6.txt` 按现扫结果替换（禁写死）
   - （判据：6 条勾稽有产出、新值键有记录、浏览器 0 console error）
 
-- [ ] 7. 收尾
+- [x] 7. 收尾
   - 7.1 只挑本批文件提交（混合文件按 design §6 挑 hunk）；INDEX 统计行 chore（fix_spec_index_archive_paths.py --apply）
   - 7.2 push_version 推 dev1.0（PYTHONIOENCODING=utf-8；推送前 fetch 同步）
   - 7.3 memory 锚点 + 本 spec 归档 `_archive/` + CATALOG 重新生成
