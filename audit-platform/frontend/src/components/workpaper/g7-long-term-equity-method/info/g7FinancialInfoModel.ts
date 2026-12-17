@@ -61,7 +61,17 @@ export function parseFinancialAmount(value: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** 变动额 = 本年 − 上年 */
+/**
+ * 变动额 = 本年 − 上年
+ *
+ * @formula 本年金额 − 上年金额
+ * @name 变动额
+ * @category 计算
+ * @sheet G7-5
+ * @id g7-5.financial-change-amount
+ * @order 10
+ * @source （calcFinancialChangeAmount）
+ */
 export function calcFinancialChangeAmount(currentAmount: number, priorAmount: number): number {
   return Number(moneyCalc.sub(parseFinancialAmount(currentAmount), parseFinancialAmount(priorAmount)))
 }
@@ -69,6 +79,14 @@ export function calcFinancialChangeAmount(currentAmount: number, priorAmount: nu
 /**
  * 变动率 = 变动额 / 上年（小数，如 0.5=50%）
  * 上年为 0 时返回 null（避免除零）
+ *
+ * @formula 变动额 ÷ 上年金额
+ * @name 变动率
+ * @category 计算
+ * @sheet G7-5
+ * @id g7-5.financial-change-rate
+ * @order 20
+ * @source 上年为 0 时财务变动率不计算，避免除零（calcFinancialChangeRate）
  */
 export function calcFinancialChangeRate(changeAmount: number, priorAmount: number): number | null {
   const prior = parseFinancialAmount(priorAmount)
@@ -76,7 +94,17 @@ export function calcFinancialChangeRate(changeAmount: number, priorAmount: numbe
   return Number(rateCalc.div(parseFinancialAmount(changeAmount), prior))
 }
 
-/** |变动率| > 50% → UI 橙色高亮 */
+/**
+ * |变动率| > 50% → UI 橙色高亮
+ *
+ * @formula |变动率| > 50% → 橙色高亮
+ * @name 异常变动预警
+ * @category logic_check
+ * @sheet G7-5
+ * @id g7-5.is-financial-rate-warning
+ * @order 30
+ * @source （isFinancialRateWarning）
+ */
 export function isFinancialRateWarning(rate: number | null | undefined): boolean {
   if (rate == null || !Number.isFinite(rate)) return false
   return Math.abs(rate) > 0.5
@@ -252,7 +280,17 @@ export interface G7FinancialUnauditedStats {
   total: number
 }
 
-/** 未审 / 待确认行数汇总 */
+/**
+ * 未审 / 待确认行数汇总
+ *
+ * @formula Σ auditStatus ∈ {未审, 待确认} 的行数
+ * @name 未审/待确认行统计
+ * @category logic_check
+ * @sheet G7-5
+ * @id g7-5.count-unaudited-financial-rows
+ * @order 40
+ * @source 供 G7-14 口径提示（countUnauditedFinancialRows）
+ */
 export function countUnauditedFinancialRows(groups: G7FinancialInfoGroup[]): G7FinancialUnauditedStats {
   let unaudited = 0
   let pending = 0
@@ -268,6 +306,14 @@ export function countUnauditedFinancialRows(groups: G7FinancialInfoGroup[]): G7F
 /**
  * 滚存：上年金额 ← 本年金额。
  * clearCurrent=true 时清空本年金额（新年度开账）；默认保留本年便于改数。
+ *
+ * @formula 上年金额 ← 上一年度本年金额
+ * @name 上年金额滚存
+ * @category 取数
+ * @sheet G7-5
+ * @id g7-5.roll-forward-financial-prior-amounts
+ * @order 50
+ * @source （rollForwardFinancialPriorAmounts）
  */
 export function rollForwardFinancialPriorAmounts(
   groups: G7FinancialInfoGroup[],

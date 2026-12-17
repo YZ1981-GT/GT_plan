@@ -615,6 +615,16 @@ const consistencyChecks = computed(() => {
   return buildG7ConsistencyChecks(input)
 })
 
+/**
+ * @formula 取自 G7-1/G7-2 审定表（投资成本/权益法调整/账面价值）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注国企
+ * @id g7-note.soe-disclosure
+ * @order 10
+ * @source 附注取审定数
+ * @symbol tableRows
+ */
 function tableRows(table: G7DisclosureTable): G7DisclosureRow[] {
   return state.tables[table.id] ?? []
 }

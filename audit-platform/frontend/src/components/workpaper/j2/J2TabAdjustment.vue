@@ -41,6 +41,16 @@ interface AdjEntry {
 // ⚠️ 原 `let seq = 1` 自增游标已移除（spec j2-j3-non-entry-hosts-and-orphan-cleanup Task 11）：
 //    行身份改由 `mintJRowId(entries.map(e => e.id))` 现算，游标不再是第二真源
 //    （两者并存时「删行后新增」会撞上已被左移占用的号）。
+/**
+ * @formula 账项调整(AJE)/重分类调整(RJE) 回写 J2-1 审定表对应区块
+ * @name AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet J2-3
+ * @id j2-3.adjustment-writeback
+ * @order 20
+ * @source 调整分录录入后按区块回写审定表（AJE/RJE 归入对应区块）
+ * @symbol addEntry
+ */
 const entries = reactive<AdjEntry[]>([])
 const CATEGORY_OPTIONS = ['报表调整', '账项调整', '其他']
 
@@ -53,6 +63,15 @@ function fmt(v: number | null | undefined): string {
 
 const totalDebit = computed(() => entries.reduce((s, e) => s + n(e.debitAmount), 0))
 const totalCredit = computed(() => entries.reduce((s, e) => s + n(e.creditAmount), 0))
+/**
+ * @formula Σ 借方调整金额 = Σ 贷方调整金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet J2-3
+ * @id j2-3.balanced
+ * @order 10
+ * @source 调整分录借贷平衡（借方合计与贷方合计差额小于 0.01 为平衡）
+ */
 const isBalanced = computed(() => Math.abs(totalDebit.value - totalCredit.value) < 0.01)
 const balanceDiff = computed(() => totalDebit.value - totalCredit.value)
 

@@ -60,6 +60,15 @@ function fmt(v: number | null | undefined): string { return displayPrefs.fmtAmou
 function fmtPct(v: number | null | undefined): string { if (v === null || v === undefined) return '-'; return (v * 100).toFixed(2) + '%' }
 
 // ── A 汇总表 ──────────────────────────────────────────────────────────────────
+/**
+ * @formula 期初 + 当期服务成本 + 利息费用 + 精算损失 − 已支付福利 = 期末
+ * @name DBO 变动六要素
+ * @category 计算
+ * @sheet J2附注(上市)
+ * @id note-listed.six-elements
+ * @order 10
+ * @source 设定受益义务现值变动表按六要素分区块列示（取自明细表）
+ */
 const summarySubtotal = computed(() => {
   const rows = summaryRows.filter(r => r.key !== 'less_within1y')
   return { end: rows.reduce((s, r) => s + n(r.end), 0), begin: rows.reduce((s, r) => s + n(r.begin), 0) }

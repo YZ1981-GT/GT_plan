@@ -396,6 +396,15 @@ const _h5TbSourceCodes = computed(() => pickHTbSourceCodes(props.htmlData))
 provide('tbSourceCodes', _h5TbSourceCodes)
 
 // ─── 科目提示（渲染返回 accounts_found；自加载时从 render-config 取） ──────────
+/**
+ * @formula 试算表中找到「油气资产」科目（渲染返回 accounts_found）
+ * @name 适用性提示
+ * @category logic_check
+ * @sheet H5-1
+ * @id h5-1.account-absence-hint
+ * @order 80
+ * @source 试算表中找不到油气资产科目时页面顶部提示（通常只有油气开采企业核算）并给程序裁剪入口，不阻断编制
+ */
 const selfLoadedAccountsFound = ref<boolean | null>(null)
 const accountsFound = computed<boolean | null>(() =>
   typeof props.htmlData?.accounts_found === 'boolean' ? props.htmlData.accounts_found : selfLoadedAccountsFound.value)

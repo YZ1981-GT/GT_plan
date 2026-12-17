@@ -640,6 +640,16 @@ const METHOD_LABELS: Record<G4StageMethod, string> = {
   portfolio: '按组合计提减值准备',
 }
 
+/**
+ * @formula 取自 G6-1 审定表（其他债权投资审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g6-note.listed-disclosure
+ * @order 10
+ * @source 附注取审定数
+ * @symbol stageTableRows
+ */
 function stageTableRows(block: G4StageBlock): StageTableRow[] {
   const rows: StageTableRow[] = []
   for (const method of ['individual', 'portfolio'] as const) {

@@ -58,6 +58,15 @@ interface AdjRow {
 function leaf(key: string, seq: string, label: string, indent = 0): AdjRow {
   return { key, seq, label, indent, kind: 'leaf', beginUnadj: 0, incUnadj: 0, decUnadj: 0, openAdjust: 0, incAdjust: 0, decAdjust: 0, remark: '' }
 }
+/**
+ * @formula Σ 各区段
+ * @name 期初/期末/净负债合计
+ * @category 计算
+ * @sheet J2-2
+ * @id j2-2.totals
+ * @order 40
+ * @source 明细表合计行按加项减项汇总各区块（期初、期末、净负债）
+ */
 function agg(key: string, seq: string, label: string, indent: number, add: string[], sub: string[] = []): AdjRow {
   return { key, seq, label, indent, kind: 'agg', add, sub, beginUnadj: 0, incUnadj: 0, decUnadj: 0, openAdjust: 0, incAdjust: 0, decAdjust: 0, remark: '' }
 }
@@ -70,6 +79,15 @@ function baseOf(rows: AdjRow[], row: AdjRow, field: AdjBase): number {
   for (const k of row.sub || []) { const r = findRow(rows, k); if (r) s -= baseOf(rows, r, field) }
   return s
 }
+/**
+ * @formula 期初 + (当期服务成本 + 利息费用 + 精算损失 + 其他增加) − (已支付福利 + 精算利得 + 其他减少)
+ * @name DBO 期末余额
+ * @category 计算
+ * @sheet J2-2
+ * @id j2-2.dbo-end-balance
+ * @order 10
+ * @source 未审期末 = 未审期初 + 本期增加 − 本期减少（六要素分解按区块汇总）
+ */
 function endUnadj(rows: AdjRow[], row: AdjRow) { return baseOf(rows, row, 'beginUnadj') + baseOf(rows, row, 'incUnadj') - baseOf(rows, row, 'decUnadj') }
 function beginAud(rows: AdjRow[], row: AdjRow) { return baseOf(rows, row, 'beginUnadj') + baseOf(rows, row, 'openAdjust') }
 function incAud(rows: AdjRow[], row: AdjRow) { return baseOf(rows, row, 'incUnadj') + baseOf(rows, row, 'incAdjust') }

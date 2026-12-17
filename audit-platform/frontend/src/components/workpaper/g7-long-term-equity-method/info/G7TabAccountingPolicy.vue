@@ -382,6 +382,15 @@ function emptySummary(): Summary {
   return { consistent: 0, inconsistent: 0, na: 0, empty: 0, totalAdj: 0 }
 }
 
+/**
+ * @formula Σ 判定为「不一致」行的调整金额
+ * @name 政策差异调整合计
+ * @category 计算
+ * @sheet G7-6
+ * @id g7-6.policy-adj-total
+ * @order 20
+ * @source 按被投资单位分组汇总调整合计
+ */
 function summarize(rows: AccountingPolicyRow[]): Summary {
   const s = emptySummary()
   for (const row of rows) {
@@ -436,6 +445,15 @@ function clearAdjustmentIfNotInconsistent(row: AccountingPolicyRow): void {
   }
 }
 
+/**
+ * @formula 归一化(被投资方政策) = 归一化(投资方政策) → 一致
+ * @name 自动一致判定
+ * @category 计算
+ * @sheet G7-6
+ * @id g7-6.try-auto-consistent
+ * @order 10
+ * @source 已判「不一致」/「不适用」不覆盖（tryAutoConsistent）
+ */
 function tryAutoConsistent(row: AccountingPolicyRow): void {
   const a = normalizePolicyText(row.investeePolicy)
   const b = normalizePolicyText(row.investorPolicy)
@@ -481,6 +499,15 @@ function pushGroup(name: string, rows?: AccountingPolicyRow[], investeeId = ''):
   ensureGroupMeta(name)
 }
 
+/**
+ * @formula 判定「不一致」且调整说明为空 → 阻止落库
+ * @name 不一致须填说明
+ * @category logic_check
+ * @sheet G7-6
+ * @id g7-6.persist-rows
+ * @order 50
+ * @source 保存门禁（persistRows）
+ */
 function persistRows(): void {
   if (isReadonly.value) return
   // debounce 路径：允许「未判断」草稿；「不一致」缺说明不可落库
@@ -582,6 +609,15 @@ function markRemainingAsNa(group: PolicyGroup): void {
   ElMessage.success(`「${group.investeeName}」已将 ${n} 项标为不适用`)
 }
 
+/**
+ * @formula 取自 G7-4 权益法被投资单位
+ * @name 被投资单位清单取数
+ * @category 取数
+ * @sheet G7-6
+ * @id g7-6.sync-groups-from-g74
+ * @order 40
+ * @source （syncGroupsFromG74、loadEquityInvestees）
+ */
 function syncGroupsFromG74(): void {
   const investees = loadEquityInvestees(formData.data.value.get(G7_4_ROWS_KEY)?.conclusion)
   if (investees.length === 0) {
@@ -657,6 +693,15 @@ function persistG714Payload(payload: Record<string, any>): void {
   void formData.saveBatch(buildG714DualWriteItems(payload))
 }
 
+/**
+ * @formula 各被投资方政策差异调整合计 → G7-14「会计政策调整」列
+ * @name 同步至 G7-14 政策调整
+ * @category 取数
+ * @sheet G7-6
+ * @id g7-6.sync-group-to-g714
+ * @order 30
+ * @source 合计为 0 时跳过以免覆盖手工值（syncGroupToG714、syncAllToG714）
+ */
 function syncGroupToG714(group: PolicyGroup): void {
   const adj = groupSummary(group).totalAdj
   if (adj === 0) {

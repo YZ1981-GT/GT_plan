@@ -86,10 +86,38 @@ const mainRows = reactive<MainRow[]>([
   emptyMain('termination', '辞退福利', 0),
   emptyMain('less_within1y', '减：一年内支付的长期应付职工薪酬', 0),
 ])
+/**
+ * @formula 未审数 + 账项调整(AJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet J2-1
+ * @id j2-1.audited-amount
+ * @order 20
+ * @source 各区块期初/期末审定金额（calcAuditedAmount）
+ */
 function auditedOf(r: MainRow, period: 'begin' | 'end'): number {
   return period === 'begin' ? n(r.beginUnadj) + n(r.beginAje) : n(r.endUnadj) + n(r.endAje)
 }
-/** 合计 = 设定受益计划 + 辞退福利 − 一年内（顶层项，不含"其中"子项） */
+/**
+ * 合计 = 设定受益计划 + 辞退福利 − 一年内（顶层项，不含"其中"子项）
+ *
+ * @formula 设定受益计划 + 其他长期职工福利 + 辞退福利（期初/期末 审定）
+ * @name 合计
+ * @category 计算
+ * @sheet J2-1
+ * @id j2-1.total
+ * @order 30
+ * @source 合计 = 设定受益计划 + 辞退福利 − 一年内支付（期初期末审定，顶层项不含其中子项）
+ *
+ * @formula 合计期末审定 − 减:一年内支付的长期应付职工薪酬
+ * @name 列报金额
+ * @category 计算
+ * @sheet J2-1
+ * @id j2-1.reporting-amount
+ * @order 40
+ * @source 列报金额 = 合计期末审定 − 减一年内支付的长期应付职工薪酬
+ * @symbol endAudited
+ */
 const mainTotal = computed(() => {
   const dbp = mainRows.find(r => r.key === 'dbp')!
   const term = mainRows.find(r => r.key === 'termination')!
@@ -100,7 +128,25 @@ const mainTotal = computed(() => {
   const endAudited = auditedOf(dbp, 'end') + auditedOf(term, 'end') - auditedOf(less, 'end')
   return { beginUnadj, beginAudited, endUnadj, endAudited }
 })
+/**
+ * @formula 本期审定 − 上期审定
+ * @name 变动额
+ * @category 计算
+ * @sheet J2-1
+ * @id j2-1.change-amount
+ * @order 50
+ * @source 本期审定较上期变动额（calcChangeAmount）
+ */
 function changeAmt(r: MainRow): number { return auditedOf(r, 'end') - auditedOf(r, 'begin') }
+/**
+ * @formula IF(上期=0∧本期=0→0; 上期=0→100%; 其他→变动额÷上期审定)
+ * @name 变动率
+ * @category 计算
+ * @sheet J2-1
+ * @id j2-1.change-rate
+ * @order 60
+ * @source 变动率（期初审定为 0 时返回 0）
+ */
 function changeRate(r: MainRow): number {
   const b = auditedOf(r, 'begin'); return b === 0 ? 0 : (auditedOf(r, 'end') - b) / b
 }
@@ -136,6 +182,15 @@ const dboRows = reactive<DboRow[]>([
   emptyDbo('end', '五、期末余额', 0),
 ])
 function dboAudited(r: DboRow): number { return n(r.dboUnadj) + n(r.dboAje) }
+/**
+ * @formula DBO 期末现值 − 计划资产公允价值
+ * @name 净负债
+ * @category 计算
+ * @sheet J2-2
+ * @id j2-2.net-liability
+ * @order 20
+ * @source 净负债 = 设定受益义务审定数 − 计划资产公允价值（正为净负债负为净资产）
+ */
 function dboNet(r: DboRow): number { return dboAudited(r) - n(r.planAsset) }
 
 // ─── ④ (2) 计划资产公允价值 ───────────────────────────────────────────────────
@@ -218,6 +273,15 @@ async function aiGenerate(kind: 'note' | 'conclusion') {
 
 // ─── 试算平衡表勾稽 ───────────────────────────────────────────────────────────
 const tbAmount = ref(0)
+/**
+ * @formula 审定合计 − 试算平衡表数(2705)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet J2-1
+ * @id j2-1.tb-check
+ * @order 80
+ * @source 审定合计与试算平衡表 2705 核对（差额 = 合计期末审定 − 试算表数）
+ */
 const tbDiff = computed(() => mainTotal.value.endAudited - tbAmount.value)
 
 // ─── 四表库溯源 ───────────────────────────────────────────────────────────────

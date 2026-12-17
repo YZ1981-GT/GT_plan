@@ -205,21 +205,57 @@ export function resequenceG7BasicInfoRows(rows: G7BasicInfoRow[]): void {
   }
 }
 
+/**
+ * @formula 直接持股比例 + 间接持股比例
+ * @name 合计持股比例
+ * @category 计算
+ * @sheet G7-4
+ * @id g7-4.holding-ratio-total
+ * @order 10
+ * @source 两者均空时持股比例合计不计算（holdingRatioTotal）
+ */
 export function holdingRatioTotal(row: G7BasicInfoRow): number | null {
   if (row.directHoldingRatio == null && row.indirectHoldingRatio == null) return null
   return (row.directHoldingRatio ?? 0) + (row.indirectHoldingRatio ?? 0)
 }
 
+/**
+ * @formula 合计持股比例 ≠ 表决权比例 → 须填差异原因
+ * @name 持股比例与表决权差异
+ * @category logic_check
+ * @sheet G7-4
+ * @id g7-4.needs-holding-voting-reason
+ * @order 30
+ * @source 共同经营除外（needsHoldingVotingReason）
+ */
 export function needsHoldingVotingReason(row: G7BasicInfoRow): boolean {
   if (row.groupType === 'joint_operation' || row.votingRatio == null) return false
   const holding = holdingRatioTotal(row)
   return holding != null && Math.abs(holding - row.votingRatio) > 0.0001
 }
 
+/**
+ * @formula 子公司 且 表决权比例 < 50% → 须填控制原因
+ * @name 表决权不足半数仍控制
+ * @category logic_check
+ * @sheet G7-4
+ * @id g7-4.needs-less-than-half-control-reason
+ * @order 40
+ * @source 对应附注七、子节（needsLessThanHalfControlReason）
+ */
 export function needsLessThanHalfControlReason(row: G7BasicInfoRow): boolean {
   return row.groupType === 'subsidiary' && row.votingRatio != null && row.votingRatio < 50
 }
 
+/**
+ * @formula 非子公司 且 表决权比例 > 50% → 须填未控制原因
+ * @name 表决权过半未形成控制
+ * @category logic_check
+ * @sheet G7-4
+ * @id g7-4.needs-majority-no-control-reason
+ * @order 50
+ * @source 对应附注七、子节（needsMajorityNoControlReason）
+ */
 export function needsMajorityNoControlReason(row: G7BasicInfoRow): boolean {
   return row.groupType !== 'subsidiary'
     && row.groupType !== 'joint_operation'
@@ -454,6 +490,14 @@ export interface G7BasicInfoSyncResult {
  * - 缺失单位新增；
  * - 已有单位只回填空的比例/投资额/取得方式，不覆盖手工录入；
  * - 不删除 G7-4 中已有、但 G7-2 没有的单位（如共同经营）。
+ *
+ * @formula 取自 G7-2 明细表被投资单位（不含共同经营）
+ * @name 被投资单位清单取数
+ * @category 取数
+ * @sheet G7-4
+ * @id g7-4.sync-g7-basic-info-from-sources
+ * @order 20
+ * @source 不删除 G7-4 已有、G7-2 无的单位（syncG7BasicInfoFromSources）
  */
 export function syncG7BasicInfoFromSources(
   existing: G7BasicInfoRow[],

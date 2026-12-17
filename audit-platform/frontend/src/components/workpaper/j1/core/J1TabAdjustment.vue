@@ -133,6 +133,15 @@ function updateCell(rowId: string, field: keyof AdjRow, value: string | number) 
 const debitTotal = computed(() => rows.value.reduce((s, r) => s + r.debitAmount, 0))
 const creditTotal = computed(() => rows.value.reduce((s, r) => s + r.creditAmount, 0))
 const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+/**
+ * @formula Σ 借方调整金额 = Σ 贷方调整金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet J1-3
+ * @id j1-3.balanced
+ * @order 10
+ * @source 调整分录借贷平衡（借方合计与贷方合计差额小于 0.005 为平衡）
+ */
 const isBalanced = computed(() => Math.abs(balanceDiff.value) < 0.005)
 
 // ─── 同步到集中登记 ───────────────────────────────────────────────────

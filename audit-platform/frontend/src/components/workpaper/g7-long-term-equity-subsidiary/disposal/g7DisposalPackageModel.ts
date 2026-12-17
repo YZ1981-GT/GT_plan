@@ -150,7 +150,17 @@ export function createPackageRow(seq: number): G7DisposalPackageRow {
   }
 }
 
-/** 各次交易累计 → 回写主表对价/处置比例 */
+/**
+ * 各次交易累计 → 回写主表对价/处置比例
+ *
+ * @formula Σ 各次交易对价
+ * @name 累计处置对价
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.sync-row-from-steps
+ * @order 10
+ * @source .（syncRowFromSteps、calculatePackageRow、cumulativePrice）
+ */
 export function syncRowFromSteps(row: G7DisposalPackageRow): void {
   const steps = Array.isArray(row.steps) ? row.steps : []
   if (!steps.length) return
@@ -197,6 +207,63 @@ export function migratePackageRow(raw: Record<string, any>, seq: number): G7Disp
   return row
 }
 
+/**
+ * @formula Σ |各次股权变动比例|
+ * @name 累计处置比例
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row
+ * @order 20
+ * @source .（calculatePackageRow、cumulativeShareChange）
+ *
+ * @formula MAX(0, 原持股比例 − 累计处置比例)
+ * @name 剩余持股比例
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-2
+ * @order 30
+ * @source .（calculatePackageRow、remainingRatio）
+ *
+ * @formula 个别报表账面 × (累计处置比例 ÷ 原持股比例)
+ * @name 处置部分账面价值
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-3
+ * @order 40
+ * @source .（calculatePackageRow、disposedBookValue）
+ *
+ * @formula 剩余股权公允价值 − 剩余账面价值
+ * @name 剩余股权重新计量利得
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-4
+ * @order 50
+ * @source .（calculatePackageRow、remeasurementGain）
+ *
+ * @formula 重新计量利得 + 可转损益OCI（联营合营部分按处置比例）
+ * @name 个别报表处置损益
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-5
+ * @order 60
+ * @source .（calculatePackageRow、individualGain）
+ *
+ * @formula 累计对价 + 剩余股权公允价值 − 合并层面净资产 − 商誉 + 可转损益OCI + 前期各次交易差额
+ * @name 合并报表处置损益
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-6
+ * @order 70
+ * @source CAS33 丧失控制权（.）（calculatePackageRow、consolidatedGain）
+ *
+ * @formula 权益法比例 × 处置前利润 × 盈余公积计提比例 / × (1 − 计提比例)
+ * @name 权益法追溯：盈余公积 / 期初未分配利润
+ * @category 计算
+ * @sheet G7-12
+ * @id g7-12.calculate-package-row-7
+ * @order 80
+ * @source . / （比例缺省 10%）（calculatePackageRow、surplusReserve、openingRetainedEarnings）
+ */
 export function calculatePackageRow(row: G7DisposalPackageRow): G7PackageCalculated {
   if (Array.isArray(row.steps) && row.steps.length) {
     // 只读累计展示；不在纯函数内 mutate

@@ -78,6 +78,15 @@ function fmt(v: number | null | undefined): string { return displayPrefs.fmtAmou
 function fmtPct(v: number | null | undefined): string { if (v === null || v === undefined) return '-'; return (v * 100).toFixed(2) + '%' }
 
 // ── A 汇总表（期初/本期增加/本期减少/期末，期末=期初+增-减） ─────────────────────
+/**
+ * @formula 期初余额 + 本期增加 − 本期减少 = 期末余额
+ * @name 长期应付职工薪酬变动
+ * @category 计算
+ * @sheet J2附注(国企)
+ * @id note-soe.movement
+ * @order 10
+ * @source 国企版四列变动（期末 = 期初 + 本期增加 − 本期减少）
+ */
 const summaryTotal = computed(() => ({
   begin: summaryRows.reduce((s, r) => s + n(r.begin), 0),
   increase: summaryRows.reduce((s, r) => s + n(r.increase), 0),

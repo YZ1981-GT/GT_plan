@@ -793,6 +793,16 @@ interface MethodDisplayRow {
 
 
 
+/**
+ * @formula 取自 G4-1 审定表（原值/减值/净值审定数）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市
+ * @id g4-note.listed-disclosure
+ * @order 10
+ * @source 附注取审定数
+ * @symbol methodTableRows
+ */
 function methodTableRows(block: G4StageBlock, method: G4StageMethod): MethodDisplayRow[] {
 
   const mb = method === 'individual' ? block.individual : block.portfolio

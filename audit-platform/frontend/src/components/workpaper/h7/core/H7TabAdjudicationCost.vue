@@ -399,6 +399,15 @@ function onImp() { void persist('H7-1-cost-imp', impRow.value) }
 // 中文二次确认 → POST /workpapers/{wpId}/audit-determination/publish-to-tb（单科目 1621 生产性生物资产
 // 成本模式净值，balance 口径），成功后 emit substantive:adjudicated。取消/readonly 早退。
 // 此前直调旧端点 PUT trial-balance/writeback（无确认）。
+/**
+ * @formula 审定原值与累计折旧回写 TB 科目1621（audited_amount），并发布 EventBus 'substantive:adjudicated' 通知附注刷新
+ * @name 审定合计回写试算平衡表
+ * @category 取数
+ * @sheet H7-1
+ * @id h7-1.publish-to-tb
+ * @order 100
+ * @source 审定原值与累计折旧经中文二次确认走显式发布门回写试算表生物资产科目，并发布审定事件供附注刷新
+ */
 async function handlePublish() {
   if (publishing.value || props.isReadonly) return
   const amount = netValueAudited.value

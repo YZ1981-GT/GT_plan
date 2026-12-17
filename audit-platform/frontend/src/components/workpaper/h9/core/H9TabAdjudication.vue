@@ -626,7 +626,17 @@ const hasTbValues = computed(() =>
   tbReconcileRows.value.some((r) => r.leafClosing !== null || r.trialUnadjusted !== null),
 )
 
-/** 叶子口径与试算表口径的差额（两侧都有值才算，否则 `null` = 无法比对） */
+/**
+ * 叶子口径与试算表口径的差额（两侧都有值才算，否则 `null` = 无法比对）
+ *
+ * @formula TB('2205','期末余额')
+ * @name 试算表2205期末余额(TB核对)
+ * @category 取数
+ * @sheet H9-1
+ * @id h9-1.tb-check
+ * @order 150
+ * @source 审定表与试算平衡表租赁负债期末余额核对的取数与差异标记（tbValues、tbDiff）
+ */
 function tbDiff(row: H9TbReconcileRow): number | null {
   if (row.leafClosing === null || row.trialUnadjusted === null) return null
   return row.leafClosing - row.trialUnadjusted
