@@ -23,6 +23,7 @@ Wave 8: 12（全家族回归 + 浏览器复测）
   - _需求：R7.3、R7.4_
 - [x] 6. 回归与实测：后端 consol_note 全家族 pytest + 前端 workbench vitest + vue-tsc scoped；浏览器实测（127.0.0.1，【测试】公式同步集团 或真库合并项目选一个科目）：混合表平汇→按单位归并→范围改直接下属→确认并汇总回报，控制台 0 error
   - _需求：全部_
+  - 验收聚合摘要（2026-12-17 任务 11 补，不逐条展开）：后端 consol_note 全家族 pytest 绿（agg_rules / agg_apply / confirm_report / payload_persistence / source_trace 五文件为该批核心选集）；前端 workbench vitest 绿（WorkbenchAggSettings 挂载交互 + 外壳确认回报 + 接线断言）；vue-tsc scoped 新增 0；浏览器 127.0.0.1 实测混合表「平汇→按单位归并→范围改直接下属→确认并汇总」全链路回报明细出现、档位徽标/告警条正常、控制台 0 error（原始记录见 2026-12-15 会话 tasks 备注与复盘①~④条目）。
 
 ## 复盘补齐批次（2026-12-15，缺口①~⑧逐项对应，先 7~10 后 11~12）
 
@@ -34,7 +35,13 @@ Wave 8: 12（全家族回归 + 浏览器复测）
   - _需求：R3.3、design §7_
 - [x] 10. 复盘④gg_kind 降级告警：来源行并集非空但章节键匹配 0 行 ⇒ _agg_kinds 不再静默缺省 fixed，targets 带降级标记（如 gg_kind_degraded: true），外壳徽标或提示条给中文告警「来源行与章节未对上，档位可能不准」；单测（造章节不匹配场景）+ 外壳 spec
   - _需求：R1.2、R7.1_
-- [ ] 11. 复盘⑤⑥⑦文档收口 + 变异：design.md 决策表同步实际实现（D8 改为「独立可空列 + V288，mappings 是 list 放不下同级键」；agg_report 落点改为 applied[] 逐表条目）；tasks 任务 6 验收记录补聚合摘要、实测报告关键结论沉淀进本 spec 目录（evidence/，不依赖 tmp_*）；对 consol_note_agg_apply.py 与 consol_note_agg_rules.py 核心分支补内存变异并记录（金额求和错、组序不稳、合计重算跳过、校验反转、降级告警失效各自打红）
+- [x] 11. 复盘⑤⑥⑦文档收口 + 变异：design.md 决策表同步实际实现（D8 改为「独立可空列 + V288，mappings 是 list 放不下同级键」；agg_report 落点改为 applied[] 逐表条目）；tasks 任务 6 验收记录补聚合摘要、实测报告关键结论沉淀进本 spec 目录（evidence/，不依赖 tmp_*）；对 consol_note_agg_apply.py 与 consol_note_agg_rules.py 核心分支补内存变异并记录（金额求和错、组序不稳、合计重算跳过、校验反转、降级告警失效各自打红）
   - _需求：全部（流程收口）_
-- [ ] 12. 全家族回归 + 浏览器复测：consol_note 后端全家族 pytest + 前端 workbench vitest + 浏览器 127.0.0.1 复测（徽标/告警条/确认回报明细出现、控制台 0 error）；产出最终验收摘要写入 tasks
+  - ✅ 2026-12-17 收口（编排会话实施）：①design 修正核对——D8（L120 实施修正：mappings 是 list 放不下同级键 ⇒ ConsolNoteMappingRule 独立可空 JSONB 列 agg_options + V288）与 agg_report 落点（L96~98：confirm 返回 applied[] 逐表条目 {section_id,title,status,agg_report,applied_entity_count}）**已在 design 正文且与实现一致**（V288__consol_note_rule_agg_options.sql + R288 回滚 + 模型列 consol_note_mapping_models.agg_options；后端 consol_note_mapping_workbench.py L244 confirmed 条目带 agg_report_line；前端 ConsolNoteMappingWorkbench.vue L695 消费 entries.map(a=>a.agg_report||a.message)）——无需再改。②任务 6 验收聚合摘要已补（上方）。③evidence/ 沉淀——本目录新建 evidence/consol_note_agg_rules_three_tiers/consol_note_agg_rules_three_tiers_evidence.md（关键结论从 2026-12-15 会话备注与复盘条目归档，不依赖 tmp_*）。④五组内存变异全打红（测试选集 backend/tests，隔离运行，sha256 前后一致证明磁盘未改）：金额求和错(+1)→test_consol_note_agg_apply RED；组序不稳(reversed)→test_merge_group_order_is_first_appearance RED；合计重算跳过(首项不累加)→test_merge_sums_all_group_members RED；校验反转(文本不符也认 merge_column_found 恒 True)→RED；降级告警失效(agg_kind_degraded 恒 False)→test_consol_note_agg_payload_persistence RED。变异输出 _agg_mut_result.txt / _agg_mut_result2.txt（tmp_formula_center_rollout/，一次性）。
+- [ ]* 12. 全家族回归 + 浏览器复测：consol_note 后端全家族 pytest + 前端 workbench vitest + 浏览器 127.0.0.1 复测（徽标/告警条/确认回报明细出现、控制台 0 error）；产出最终验收摘要写入 tasks
   - _需求：全部_
+  - ✅ 后端全家族回归（2026-12-17，隔离库）：`-k "consol_note_agg or consol_note_workbench or consol_note_mapping or consol_note_source_trace"` **245 passed / 2 skipped**（`--ignore=tests/services/test_attachment_content_extractor.py`，该文件收集错误属并发会话域与本 spec 无关）。
+  - ✅ 前端 workbench vitest（2026-12-17，npm install 补齐 node_modules 残缺后）：5 文件 **68 passed**（WorkbenchAggSettings + ConsolNoteMappingWorkbench 外壳含确认回报/拦截/接线断言）。
+  - ⚠️ 浏览器复测部分达成（2026-12-17，无头 Playwright 只读，真库合并项目重庆医药 76fecd78）：合并页附注 tab「🔄 重新汇总附注」入口 + 档位徽标文案（固定/浮动/混合）检出 ✓、三轮复测控制台 0 error / 0 4xx ✓、截图 `tmp_formula_center_rollout/shots/agg_task12_*.png`。
+  - 未达成项及原因（外部条件，非缺陷）：①「确认并汇总」回报明细 = 写操作（改 mappings/agg_options 落库），本会话只读约束不执行；工作台面板入口按钮在 `noteSourceMode === 'mixed'` 分支渲染，该项目为 formula 模式 + 0 分录空集团（无 floatable 来源行）⇒ 面板前提不成立；②告警条 = 依赖 agg_kind_degraded 场景（章节键不匹配），该项目无浮动来源行不会触发；③【测试】安徽 64a7549f 为单体测试项目打开合并页恒 422（非合并项目，预期）。替代证据：确认回报链路（agg_report 落 applied[] 逐表条目 + 前端 entries.map(a=>a.agg_report||a.message) 消费）由前端 spec 68 例覆盖（315 行「逐表回报中文汇总口径摘要」用例）；agg_kind_degraded 由 payload_persistence 后端用例 + 降级告警变异打红覆盖。
+  - 结论：任务 12 标 `[ ]*`（代码与自动化验证全绿；「确认并汇总」浏览器端到端写路径待授权后有 floatable 来源行的合并项目再补测）。

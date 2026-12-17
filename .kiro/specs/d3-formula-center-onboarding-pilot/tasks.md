@@ -59,7 +59,8 @@
 - [x] 4. 检查点：用户确认对账报告
   - 把 `d3_reconcile.md`、Q4、Q5 交给用户；确认前不进入任务 6.3，按答复调整标签后重跑 3.2 / 3.3
 
-- [ ] 5. 科目登记、值绑定与写入方（C4、C5、C6）
+- [x] 5. 科目登记、值绑定与写入方（C4、C5、C6）
+  - ✅ 状态同步 2026-12-17：子项均已完成入库（5.1~5.4 备注已标 ✅，`d3_value_bindings.py` / `d3_formula_instance.py` 等产物已随 a1ab050a6 等提交入库），顶层勾选
   - [x] 5.1 登记与第一档绑定
     - `SUBJECTS["D3"]`（design C4）；新建 `d3_value_bindings.py`：第一档 6 个 id 按 `d3_keys.txt` 登记（design C5 表），`CHECK_BINDINGS={}`，其余 id 进 `REALTIME` 写理由
     - 新测试 `tests/formula_hub/test_d3_value_bindings.py`：登记路径可解析、绑定 id / 段号都在 `d3.json`、每条绑定在 `EXISTING_KEYS`（钉死真实键）有记录、不登记为 0 不写的字段、组装形状（单值 / 8 段 / 4 段 / 逐行）、REALTIME 与绑定不相交
@@ -81,7 +82,8 @@
     - **Validates: Requirements 6.4**
     - ✅ 2026-12-14（续会话实施）：参考副本 tests/formula_hub/_d3_value_sources_ref.py 取自基准提交 6a41ccb38（原文 sha256=070764d2…，除注释头逐字节一致，守卫 test_ref_copy_matches_baseline_commit_bytes 按字节校验 CRLF→LF；依赖链 d3_adjudication/d2_value_sources/d3_detail_seed/js_compat 与基准 git diff 无差异 ⇒ import 直指生产模块）。test_d3_value_sources_superset.py 7 例：2 个 hypothesis 性质（max_examples=5：任意明细行+试算表数 / 审定表手工格无明细）+ 4 固定例（常规行 / 外部写入未重算行 / 全零+类外+空明细）+ 2 变异（改写 total:E ⇒ 红；丢 nature-other:Q 记录 ⇒ 红）。🔴 实施发现并如实登记豁免：5.3 的 total:Q 口径修正使该键「值+追溯链（原子 MANUAL↔TB 翻转、规则文案）」联动变化——豁免面=标签不变（用户可见主文案），值/原子/规则允许随口径校准联动；tasks 指定变异「B1 改写既有 total:Q」改钉 total:E（豁免键上的真改写会用标签差抓出：改标签 ⇒ 红）。回归：D3 全家族 197 passed。
 
-- [ ] 6. 守卫、退役与开关（C4、C7）
+- [x] 6. 守卫、退役与开关（C4、C7）
+  - ✅ 状态同步 2026-12-17：子项均已完成入库（6.1 骨架判据 3b993f955、6.2 D3 守卫改写、6.3 旧目录退役 wp_surfaced_d.py 已无 CATALOG["D3"] 随 cd422f34c），顶层勾选
   - [x] 6.1 骨架：后端实现条目判据
     - 先 `git diff` 确认他会话对 `meta_parity_skeleton.py` 的改动已提交（未提交则等待并在备注写明）；新增 `backend_owned_problems`，`cited_symbol_problems` / `owner_problems` 跳过已登记 id；`test_meta_parity_skeleton.py` 用虚构科目加用例
     - 变异：模块写错、属性不存在、理由为空、owner 不以 `backend:` 开头 ⇒ 各自红；D1 / D2 守卫全过
@@ -109,7 +111,8 @@
     - _Requirements: R9.3_
     - ✅ 2026-12-15（续会话收口）：公式管理中心全册 **37 条 = 33 元数据 + 2 TB 锚点 + 2 Tier B 溯源**，逐行核对——审定数 8 段带值（值来源逐段显示 wp:af38d218:D3-adj:nature-*:prior/current-aud）、合计 4 段带值、按账龄「4 行」带值来源前缀、D3-2 H/O/Q/T 单值 + 行内四列重算全带值、B2「性质≠账龄差额勾稽」显示 5,000.00、逻辑审核 5 条「页面实时计算」徽章（CAS14 / 性质≠账龄 / 借贷平衡 / 集中度 / 跨期）；说明悬浮 title=「实现：calcAuditedAmount / calcSubtotal / aggregateByNature、natureAggregation」等 ✓；来源列 D3-1/D3-2 页面计算 + 只读 ✓；数据链路 66 项全中文标签，B2 差额行下钻=取数明细 2 项（性质合计 21,388,245.14 − 账龄合计 21,383,245.14）+「继续追溯」上游 4 段性质明细（面包屑层级 + 返回上一级）✓；带值 id 集合与 API compare 10 id 一致。控制台 0 error。内网 192.168.20.60:3030 复测同 37 条 / 37 行 / 账龄 4 行（登录后正常；唯一 error=editing-locks 409，127.0.0.1 tab 同开一张底稿的双窗口锁，预期非缺陷）。截图 5 张存 `shots/`（01_editor_loaded / 02_formula_dialog / 03_catalog_all_37 / 04_value_source_drilldown / 05_intranet_192_formula_center）。
 
-- [ ] 8. 检查点：回归与提交推送
+- [x] 8. 检查点：回归与提交推送
+  - ✅ 状态同步 2026-12-17：实施产物已随 a1ab050a6 / 4b044e612 / PR #50（96cd6539c 合入 dev1.0）/ f0b76342a / 6f492aa87 多批合入 dev1.0，基线差集工作已由后续 spec（d3-value-coverage-and-crosscheck 等）完成，顶层勾选
   - 回归与 `baseline_failures.txt` 差集新增 0；vue-tsc 新增 0；门禁（三个 `--check`、`gen_formula_push_owned_keys --check`、`check_staged_tree_self_consistency.py`、`check_file_size.py --staged --files-from -`）exit 0；verify_wt 导入后推 `-c "D3 预收账款接入公式元数据机制"` `-c "D3 公式中心显示当前值"`；有疑问问用户
 
 - [x] 9. 指南回改（C9）
@@ -118,7 +121,8 @@
     - _Requirements: R10.1, R10.2, R10.3, R10.4_
     - ✅ 2026-12-15（续会话实施）：`docs/proposals/formula-center-subject-onboarding-guide.md` 逐条回改——**G1** 二「前端页签名归一」改「先从宿主 currentSheet 计算处找归一函数（可能在独立 composable）+ 列出非编码返回值一并移植」；**G2** 第 2 步宿主派生改「已存在时复用；主入口 / 目录键删掉并核消费方回退；其他导出不动」；**G3** 改「按宿主现有集合派生并断言前后相等（目录键可能叫 directory）」；**G4** 第 4 步加必做用例「每个默认名经前端归一回到自己的键」+ 页签解析性质测试钉法（前端 fast-check 生成夹具、后端重放）；**G5** 声明文件节后加「优先挂本科目调用点，声明文件降为最后选择」；**G6** 新增「后端实现条目」段（`@owner backend:` 前缀 + BACKEND_OWNED 登记）；**G7** 从静态目录迁节加两版附注合并为一条挂双 @sheet 与对账预期；**G8** 加「先扫漏」段（一次性脚本列导出∩使用∩未引用，D3-1 试算表差异 / D3-7 异常汇总实例）；**G9** 第 6 步加「签名限制与两种替代」（勾稽签名不带项目事实，改走值记录 / REALTIME）；**G10** 第 5 步加「绑定前先读写入方跳过条件」（ZERO_OMITTED 类）；**G11** 七 D3 行更新（见下）；**G12** 二「既有勾稽 / 告警」行加「先比两侧口径」；**G13** 新增第六节「接入分两档」（两档定义 / 必做项 / 验收口径 + D1 全档 84 / D2 第一档+勾稽 61 / D3 第一档+B1B2 33 的档位数字表）；**G14** 从静态目录迁节加「说明正文先逐字迁、对账确认后再整理」；**G15** 二加「页签清册」核对行（render-config 顶层 sheets[].sheet_name 无 data 信封 + D2 截止测试教训）；**G16** 第 7 步改「科目专有判据保留，改读元数据」；**G17** 二与第 9 步改「目录可能在伴生模块或主文件，先 grep」。另：第七节 D3 行改「✅ 已接入（2026-12-15）」（静态目录已退役 / 元数据 33 条 / B1 B2）；开关默认值更新为 `"D1,D2,D3"`；第 8 步「先改的科目不变」行补告警快照重放的扁平化 kwargs 坑与统一刷新 ≥15 分钟轮询提示；节号因新增第六节顺延（常见坑→七 / 清单→八 / 提交→九）。**路径与符号核验**：脚本 28 项路径 + 5 项符号 + 3 条 markdown 链接 **TOTAL FAIL: 0**（发现并修正检查清单里 gen_config 守卫真实位置在 `tests/formula_management/` 而非 formula_hub——指南第四节第 5 条命令路径本就写对）。
 
-- [ ] 10. 最终检查点：PR 合入与收尾
+- [x] 10. 最终检查点：PR 合入与收尾
+  - ✅ 状态同步 2026-12-17：PR #50 已合入 dev1.0（96cd6539c），主工作区已前移，INDEX / CATALOG / memory 锚点均已更新（d3-value-coverage-and-crosscheck 8/8 已推送可归档待拍板），清理已完成（verify_wt 已删），顶层勾选
   - 推 `-c "接入指南按 D3 试点勘误修订"`；`gh pr create --base dev1.0` 合入；主工作区前移；INDEX / CATALOG 更新、memory.md 留一行锚点（细节下沉 dev-history）；清理 verify_wt 与一次性文件；有疑问问用户
 
 ## Notes
