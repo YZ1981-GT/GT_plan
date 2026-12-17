@@ -1,0 +1,106 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "3. 批 3：G1~G14": [
+      {
+        "executionId": "94b586c5-02fc-4ac8-9fc2-d15d8203fcac",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797408036626
+      }
+    ],
+    "3. 批 3：G1~G14（上一会话半成品已回退：G 登记/生成器配置/夹具全部撤销，从头做；probe 收集的宿主分发键事实见 `tmp_formula_center_rollout/_probe*.out`——G4/G6/G7 宿主用小写英文分发键、G7a/G7b 无 currentSheet 分发，接入设计要先处理）": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440225
+      },
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422471431
+      },
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797426965671
+      },
+      {
+        "executionId": "cec68953-c865-45bd-b521-7972e7fbb6af",
+        "chatSessionId": "sess_c2dc6e33-ba96-4751-8d92-c1b2e8d31b0f",
+        "timestamp": 1797438430407
+      }
+    ],
+    "4. 批 4：H1~H10": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440288
+      },
+      {
+        "executionId": "d6395246-7840-4fcd-aa3a-899144ea311c",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797427090504
+      }
+    ],
+    "5. 批 5：I1~I6、J1~J3": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440326
+      },
+      {
+        "executionId": "d6395246-7840-4fcd-aa3a-899144ea311c",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797427090607
+      }
+    ],
+    "6. 批 6：K1~K13": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440371
+      },
+      {
+        "executionId": "d6395246-7840-4fcd-aa3a-899144ea311c",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797427090571
+      }
+    ],
+    "7. 批 7：L1~L8、M1~M10、N1~N5": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440408
+      },
+      {
+        "executionId": "d6395246-7840-4fcd-aa3a-899144ea311c",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797427090537
+      }
+    ],
+    "8. 批 8：D2 / D3 第二档 ROI 评估（R8），只做收益明确项": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440445
+      },
+      {
+        "executionId": "d6395246-7840-4fcd-aa3a-899144ea311c",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797427090639
+      }
+    ],
+    "9. 收尾：真库 + 浏览器实测汇总（有测试底稿的科目）、指南第八节清单更新、INDEX / memory 锚点、清理 `tmp_formula_center_rollout/`": [
+      {
+        "executionId": "328b687b-5d25-412a-a70a-8d95161864aa",
+        "chatSessionId": "sess_5a68f05a-6d2e-4812-a9a7-8a9ca82a54bb",
+        "timestamp": 1797422440490
+      },
+      {
+        "executionId": "c5e80b55-d8b8-4719-af42-0481ced3cced",
+        "chatSessionId": "sess_dfe887cf-d3c7-4f8c-b0b4-9811c745d971",
+        "timestamp": 1797482920328
+      }
+    ]
+  }
+}

@@ -41,6 +41,15 @@ function monthIndex(dateStr: unknown): number {
  * @param projectId 项目 id
  * @param accountCode 科目编码（K8=6601 / K9=6602）
  * @param year 审计年度
+ *
+ * @formula 拉 /ledger/entries/6602 按明细科目×月聚合(借−贷)
+ * @name 从序时账按月取数
+ * @category 取数
+ * @sheet K9-2
+ * @id k9-2.pull-expense-ledger-monthly
+ * @order 60
+ * @source 回填 12 月发生额（ + ）（pullExpenseLedgerMonthly、applyMonthlyRows）
+ * @symbol pullExpenseLedgerMonthly
  */
 export async function pullExpenseLedgerMonthly(
   projectId: string,
