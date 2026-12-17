@@ -132,11 +132,29 @@ export function useK8Analysis(params: UseK8AnalysisParams) {
     const priorAmount = parseNum(raw.priorAmount)
     const rev = revenue?.value ?? parseNum(raw.revenue)
     const threshold = parseNum(raw.threshold) || DEFAULT_THRESHOLD
+    /**
+     * @formula 本期金额 − 上期金额
+     * @name 同比变动额
+     * @category 计算
+     * @sheet K8-4
+     * @id k8-4.change-amount
+     * @order 10
+     * @source 实质性分析变动列（changeAmount）
+     */
     const changeAmount = currentAmount - priorAmount
     const changeRate = calcYoYChange(currentAmount, priorAmount)
     const ratioToRevenue = calcRatioToRevenue(currentAmount, rev)
     const priorRev = priorRevenue?.value ?? (parseNum(raw.priorRevenue) || rev) // 上期收入优先，缺省回退本期
     const priorRatioToRevenue = calcRatioToRevenue(priorAmount, priorRev)
+    /**
+     * @formula 本期占收入比 − 上期占收入比
+     * @name 占比偏离
+     * @category 计算
+     * @sheet K8-4
+     * @id k8-4.ratio-deviation
+     * @order 50
+     * @source （ratioDeviation）
+     */
     const ratioDeviation = (ratioToRevenue !== null && priorRatioToRevenue !== null)
       ? ratioToRevenue - priorRatioToRevenue : null
     const abnormal = changeRate !== null ? isAbnormalFluctuation(changeRate, threshold) : false
@@ -221,6 +239,15 @@ export function useK8Analysis(params: UseK8AnalysisParams) {
 
   // ─── 从K8-2明细表自动填入分析数据 ─────────────────────────────────────────
 
+  /**
+   * @formula 按明细审定/上期填入分析行
+   * @name 从K8-2明细带入
+   * @category 取数
+   * @sheet K8-4
+   * @id k8-4.populate-from-detail
+   * @order 80
+   * @source （populateFromDetail）
+   */
   function populateFromDetail(detailData: Array<{ projectName: string; audited: number; priorAmount: number }>): void {
     if (isReadonly?.value) return
     rows.value = detailData.map((d) => ({

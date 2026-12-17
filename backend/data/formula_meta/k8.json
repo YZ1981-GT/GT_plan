@@ -1,0 +1,933 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k8-1.income-statement-occurrence",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 20,
+      "name": "未审数(净发生额)",
+      "formula": "本期借方发生 − 本期贷方发生(红冲)",
+      "category": "计算",
+      "source": "损益类 6601 借方取发生额（calcIncomeStatementOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeStatementOccurrence",
+      "owner": "useK8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8FormulaEngine.ts"
+    },
+    {
+      "id": "k8-1.audited-amount",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "未审(净发生额) + AJE 账项调整 + RJE 重分类调整",
+      "category": "计算",
+      "source": "各费用项目审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Adjudication.ts"
+    },
+    {
+      "id": "k8-1.yo-y-change-amount",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 40,
+      "name": "同比变动额",
+      "formula": "本期审定数 − 上期审定数",
+      "category": "计算",
+      "source": "审定表同比变动列（calcYoYChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChangeAmount",
+      "owner": "useK8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8FormulaEngine.ts"
+    },
+    {
+      "id": "k8-1.change-rate",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 50,
+      "name": "同比变动率",
+      "formula": "同比变动额 ÷ |上期审定数|",
+      "category": "计算",
+      "source": "上期为 0 返空，±30% 高亮（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Adjudication.ts"
+    },
+    {
+      "id": "k8-1.subtotal",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 60,
+      "name": "合计行",
+      "formula": "Σ 各费用项目(未审借/贷、AJE、RJE、审定、上期)",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8FormulaEngine.ts"
+    },
+    {
+      "id": "k8-1.pull-from-detail",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 70,
+      "name": "从K8-2明细带入",
+      "formula": "按明细科目重建审定行：未审=Σ月度、AJE/RJE/上期审定",
+      "category": "取数",
+      "source": "复现源模板 SUMIF（ 读 K8-2-detail-rows）（pullFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetail",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Adjudication.ts"
+    },
+    {
+      "id": "k8-1.detail-cross-validation",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 80,
+      "name": "审定↔明细勾稽",
+      "formula": "K8-1 审定合计 − K8-2 明细审定合计(K8-2-detail-audited-total)",
+      "category": "logic_check",
+      "source": "差异<0.01 视为一致（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Adjudication.ts"
+    },
+    {
+      "id": "k8-1.writeback",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对(6601)",
+      "formula": "审定合计 回写 trial-balance(6601, is_occurrence=true)",
+      "category": "logic_check",
+      "source": "损益类回写发生额非期末余额（writeback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeback",
+      "owner": "useK8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Adjudication.ts"
+    },
+    {
+      "id": "k8-1.apply-auto-fill",
+      "sheets": [
+        "K8-1"
+      ],
+      "order": 100,
+      "name": "附注取数键回写",
+      "formula": "K8-1-audited-by-item = {项目名:{audited,prior}}",
+      "category": "取数",
+      "source": "供附注上市/国企 消费（applyAutoFill、_persistAuditedByItem）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K8TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureListed.vue"
+    },
+    {
+      "id": "k8-2.subtotal",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 10,
+      "name": "本期未审合计",
+      "formula": "Σ(1~12月发生额)",
+      "category": "计算",
+      "source": "月度构成合计（calcSubtotal / months）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8FormulaEngine.ts"
+    },
+    {
+      "id": "k8-2.audited-amount",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "本期未审合计 + AJE + RJE",
+      "category": "计算",
+      "source": "明细各科目审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.yo-y-change",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 30,
+      "name": "同比变动率",
+      "formula": "(审定 − 上期发生额) ÷ |上期|",
+      "category": "计算",
+      "source": "明细同比分析（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-2.ratio-to-revenue",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 40,
+      "name": "占营业收入比",
+      "formula": "审定数 ÷ 营业收入",
+      "category": "计算",
+      "source": "收入为 0 返空（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-2.rows-with-ratio",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 50,
+      "name": "各项目占比",
+      "formula": "本行审定 ÷ 审定合计",
+      "category": "计算",
+      "source": "对齐源模板 R 列（rowsWithRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowsWithRatio",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.rows-with-ratio-2",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 60,
+      "name": "上期各项目占比",
+      "formula": "本行上期 ÷ 上期合计",
+      "category": "计算",
+      "source": "对齐源模板 X 列（rowsWithRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowsWithRatio",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.rows-with-ratio-3",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 70,
+      "name": "占比变动",
+      "formula": "本期占比 − 上期占比",
+      "category": "计算",
+      "source": "对齐源模板 Y 列（rowsWithRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowsWithRatio",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.subtotal-2",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 80,
+      "name": "合计行",
+      "formula": "Σ 各明细(月度/未审/AJE/RJE/审定/上期)",
+      "category": "计算",
+      "source": "明细合计（subtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotal",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.apply-monthly-rows",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 90,
+      "name": "从序时账按月取数",
+      "formula": "拉 /ledger/entries/6601 按明细科目×月聚合(借−贷)",
+      "category": "取数",
+      "source": "回填 12 月发生额（ + ）（pullExpenseLedgerMonthly、applyMonthlyRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyMonthlyRows",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-2.persist",
+      "sheets": [
+        "K8-2"
+      ],
+      "order": 100,
+      "name": "审定合计回写",
+      "formula": "K8-2-detail-audited-total = 明细审定合计",
+      "category": "取数",
+      "source": "供审定表/分析表跨 sheet 勾稽（_persist）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_persist",
+      "owner": "useK8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Detail.ts"
+    },
+    {
+      "id": "k8-3.category-to-bucket",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 10,
+      "name": "类别→调整桶",
+      "formula": "报表调整→RJE(重分类)；账项调整/其他→AJE(账项调整)",
+      "category": "计算",
+      "source": "分录分桶（categoryToBucket）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categoryToBucket",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-3.total-debits",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 20,
+      "name": "借方合计",
+      "formula": "Σ 各分录借方调整金额",
+      "category": "计算",
+      "source": "借贷平衡校验用（totalDebits）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDebits",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-3.total-credits",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 30,
+      "name": "贷方合计",
+      "formula": "Σ 各分录贷方调整金额",
+      "category": "计算",
+      "source": "借贷平衡校验用（totalCredits）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalCredits",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-3.is-balanced",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 40,
+      "name": "借贷平衡",
+      "formula": "|Σ借方 − Σ贷方| < 0.005",
+      "category": "logic_check",
+      "source": "不平衡禁止回写（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-3.handle-save-writeback",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 50,
+      "name": "AJE合计回写K8-1",
+      "formula": "Σ(账项/其他分录: 借−贷) → K8-1-aje-total",
+      "category": "取数",
+      "source": "损益类对科目影响=借−贷（handleSaveWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "handleSaveWriteback",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-3.handle-save-writeback-2",
+      "sheets": [
+        "K8-3"
+      ],
+      "order": 60,
+      "name": "RJE合计回写K8-1",
+      "formula": "Σ(报表调整分录: 借−贷) → K8-1-rje-total",
+      "category": "取数",
+      "source": "供 K8-1 审定表消费（handleSaveWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "handleSaveWriteback",
+      "owner": "K8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue"
+    },
+    {
+      "id": "k8-4.change-amount",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 10,
+      "name": "同比变动额",
+      "formula": "本期金额 − 上期金额",
+      "category": "计算",
+      "source": "实质性分析变动列（changeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAmount",
+      "owner": "useK8Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Analysis.ts"
+    },
+    {
+      "id": "k8-4.yo-y-change",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 20,
+      "name": "同比变动率",
+      "formula": "(本期 − 上期) ÷ |上期|",
+      "category": "计算",
+      "source": "上期为 0 返空（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-4.ratio-to-revenue",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 30,
+      "name": "占营业收入比",
+      "formula": "本期金额 ÷ 本期营业收入",
+      "category": "计算",
+      "source": "占收入比（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-4.ratio-to-revenue-2",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 40,
+      "name": "上期占营业收入比",
+      "formula": "上期金额 ÷ 上期营业收入(缺省回退本期收入)",
+      "category": "计算",
+      "source": "占比偏离分母（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK8Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-4.ratio-deviation",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 50,
+      "name": "占比偏离",
+      "formula": "本期占收入比 − 上期占收入比",
+      "category": "计算",
+      "source": "（ratioDeviation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ratioDeviation",
+      "owner": "useK8Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Analysis.ts"
+    },
+    {
+      "id": "k8-4.structure-ratio",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 60,
+      "name": "结构比",
+      "formula": "本项目金额 ÷ 费用合计",
+      "category": "计算",
+      "source": "占费用总额比（calcStructureRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStructureRatio",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-4.is-abnormal-fluctuation",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 70,
+      "name": "异常波动判断",
+      "formula": "|同比变动率| > 阈值(默认0.3)",
+      "category": "logic_check",
+      "source": "自动标记异常项（isAbnormalFluctuation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isAbnormalFluctuation",
+      "owner": "useK8AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8AnalysisEngine.ts"
+    },
+    {
+      "id": "k8-4.populate-from-detail",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 80,
+      "name": "从K8-2明细带入",
+      "formula": "按明细审定/上期填入分析行",
+      "category": "取数",
+      "source": "（populateFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "populateFromDetail",
+      "owner": "useK8Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Analysis.ts"
+    },
+    {
+      "id": "k8-4.use-k8-cross-sheet",
+      "sheets": [
+        "K8-4"
+      ],
+      "order": 90,
+      "name": "分析合计回写",
+      "formula": "K8-4-analysis-total = Σ 本期金额",
+      "category": "取数",
+      "source": "供分析↔明细勾稽（.）（useK8CrossSheet、analysisVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useK8CrossSheet",
+      "owner": "useK8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8CrossSheet.ts"
+    },
+    {
+      "id": "k8-5.months-inclusive",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 10,
+      "name": "合同总月份",
+      "formula": "(结束年−开始年)×12 + (结束月−开始月) + 1",
+      "category": "计算",
+      "source": "含首尾月跨月数（monthsInclusive）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "monthsInclusive",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.accrual-months-in-period",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 20,
+      "name": "本期应计月份",
+      "formula": "合同期 ∩ 摊销期(期初~期末) 的跨月数",
+      "category": "计算",
+      "source": "可手工覆盖（accrualMonthsInPeriod）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "accrualMonthsInPeriod",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.accrued-pl",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 30,
+      "name": "本期应计损益",
+      "formula": "合同金额 ÷ 合同总月份 × 本期应计月份",
+      "category": "计算",
+      "source": "直线摊销（calcAccruedPL）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccruedPL",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.computed-rows",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 40,
+      "name": "差异",
+      "formula": "本期应计损益 − 本期已计损益",
+      "category": "计算",
+      "source": "摊销核对差异（.diff）（computedRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computedRows",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.diff-warnings",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 50,
+      "name": "摊销差异告警",
+      "formula": "|差异| > 1 元",
+      "category": "logic_check",
+      "source": "差异行高亮 + 汇总（diffWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diffWarnings",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.diff-adjustment-drafts",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 60,
+      "name": "差异→K8-3调整草稿",
+      "formula": "差异>0 借销售费用调增/差异<0 贷调减",
+      "category": "计算",
+      "source": "生成 AJE 草稿（diffAdjustmentDrafts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diffAdjustmentDrafts",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-5.totals",
+      "sheets": [
+        "K8-5"
+      ],
+      "order": 70,
+      "name": "合计行",
+      "formula": "Σ(合同金额/应计损益/已计损益/差异)",
+      "category": "计算",
+      "source": "totals",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totals",
+      "owner": "useK8ContractAmortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8ContractAmortization.ts"
+    },
+    {
+      "id": "k8-6.is-cross-period",
+      "sheets": [
+        "K8-6"
+      ],
+      "order": 10,
+      "name": "跨期判定(V2S)",
+      "formula": "记账日期与原始凭证日期 自然月(年+月)不同即跨期",
+      "category": "logic_check",
+      "source": "记账→原始真实性（isCrossPeriod / crossesByNaturalMonth）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriod",
+      "owner": "useK8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8CutoffEngine.ts"
+    },
+    {
+      "id": "k8-6.default-conclusion",
+      "sheets": [
+        "K8-6"
+      ],
+      "order": 40,
+      "name": "默认结论",
+      "formula": "缺任一侧日期→证据不完整；双侧齐全按自然月→跨期/正常",
+      "category": "logic_check",
+      "source": "禁止假绿正常（_defaultConclusion / deriveConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_defaultConclusion",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-6.post-cutoff-samples",
+      "sheets": [
+        "K8-6"
+      ],
+      "order": 50,
+      "name": "资产负债表日前/后分段",
+      "formula": "记账日期 ≤ 期末 → 日前，否则日后",
+      "category": "logic_check",
+      "source": "截止日分隔（preCutoff / postCutoffSamples）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "postCutoffSamples",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-6.auto-sample",
+      "sheets": [
+        "K8-6"
+      ],
+      "order": 60,
+      "name": "自动从序时账抽样",
+      "formula": "POST /sampling/cutoff-test(6601, 期末±5天, cutoff_date)",
+      "category": "取数",
+      "source": "提取窗口内凭证（autoSample）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "autoSample",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-6.cutoff-summary",
+      "sheets": [
+        "K8-6"
+      ],
+      "order": 70,
+      "name": "汇总统计",
+      "formula": "跨期笔数/证据不完整笔数/正常笔数/跨期金额合计/不符笔数",
+      "category": "计算",
+      "source": "summary",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-7.is-cross-period",
+      "sheets": [
+        "K8-7"
+      ],
+      "order": 10,
+      "name": "跨期判定(S2V)",
+      "formula": "原始凭证日期与记账日期 自然月不同即跨期",
+      "category": "logic_check",
+      "source": "原始→记账完整性（isCrossPeriod）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriod",
+      "owner": "useK8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8CutoffEngine.ts"
+    },
+    {
+      "id": "k8-7.default-conclusion",
+      "sheets": [
+        "K8-7"
+      ],
+      "order": 30,
+      "name": "默认结论",
+      "formula": "缺任一侧日期→证据不完整；双侧齐全按自然月判定",
+      "category": "logic_check",
+      "source": "（_defaultConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_defaultConclusion",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-7.auto-sample",
+      "sheets": [
+        "K8-7"
+      ],
+      "order": 40,
+      "name": "自动从序时账抽样",
+      "formula": "POST /sampling/cutoff-test(6601, 期末±5天)",
+      "category": "取数",
+      "source": "（autoSample）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "autoSample",
+      "owner": "useK8Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK8Cutoff.ts"
+    },
+    {
+      "id": "k8-8.criteria",
+      "sheets": [
+        "K8-8"
+      ],
+      "order": 50,
+      "name": "从K8-2带入本期发生额",
+      "formula": "K8-2 审定合计 → 检查比例分母 bookDebitOccurrence",
+      "category": "取数",
+      "source": "检查比例分母（criteria）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "criteria",
+      "owner": "K8TabSellingCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/cutoff/K8TabCutoffS2V.vue"
+    },
+    {
+      "id": "k8-8.abnormal-rows",
+      "sheets": [
+        "K8-8"
+      ],
+      "order": 60,
+      "name": "异常凭证→A13",
+      "formula": "异常凭证行 → 错报汇总(voucherNo/amount/description)",
+      "category": "取数",
+      "source": "a13:push-misstatement（eventBus、abnormalRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "abnormalRows",
+      "owner": "K8TabSellingCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDetail.vue"
+    },
+    {
+      "id": "note.apply-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "从K8-1审定表构建披露行",
+      "formula": "读 K8-1-audited-by-item：本期=audited，上期=prior",
+      "category": "取数",
+      "source": "按费用性质动态构建（buildRowsFromK81 / applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K8TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.disclosure-current-total",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "披露合计",
+      "formula": "Σ 各披露行本期金额",
+      "category": "计算",
+      "source": "（disclosureCurrentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureCurrentTotal",
+      "owner": "K8TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.disclosure-reconcile",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "披露↔审定勾稽",
+      "formula": "披露本期合计 − K8-1 审定合计 (差异≥0.01 告警)",
+      "category": "logic_check",
+      "source": "附注销售费用须等于审定数（disclosureReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureReconcile",
+      "owner": "K8TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.format-rate",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "(本期 − 上期) ÷ 上期",
+      "category": "计算",
+      "source": "异常率>阈值高亮（formatRate / isAbnormal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "formatRate",
+      "owner": "K8TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.apply-auto-fill-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "从K8-1审定表构建披露行",
+      "formula": "读 K8-1-audited-by-item：本期=audited，上期=prior",
+      "category": "取数",
+      "source": "按费用性质简化披露（buildRowsFromK81 / applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K8TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureSoe.vue"
+    },
+    {
+      "id": "note.disclosure-current-total-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "披露合计",
+      "formula": "Σ 各披露行本期金额",
+      "category": "计算",
+      "source": "（disclosureCurrentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureCurrentTotal",
+      "owner": "K8TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureSoe.vue"
+    },
+    {
+      "id": "note.disclosure-reconcile-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "披露↔审定勾稽",
+      "formula": "披露本期合计 − K8-1 审定合计 (差异≥0.01 告警)",
+      "category": "logic_check",
+      "source": "（disclosureReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureReconcile",
+      "owner": "K8TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k8/core/K8TabDisclosureSoe.vue"
+    }
+  ]
+}

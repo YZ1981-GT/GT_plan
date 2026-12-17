@@ -1,0 +1,725 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k9-1.income-statement-occurrence",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 10,
+      "name": "未审数(净发生额)",
+      "formula": "本期借方发生 − 本期贷方发生(红冲)",
+      "category": "计算",
+      "source": "损益类 6602 借方取发生额（calcIncomeStatementOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeStatementOccurrence",
+      "owner": "useK9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9FormulaEngine.ts"
+    },
+    {
+      "id": "k9-1.audited-amount",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审(净发生额) + AJE 账项调整 + RJE 重分类调整",
+      "category": "计算",
+      "source": "各费用项目审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.yoy-change",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 30,
+      "name": "同比变动额",
+      "formula": "本期审定数 − 上期审定数",
+      "category": "计算",
+      "source": "审定表同比变动列",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "yoyChange",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.change-rate",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "同比变动额 ÷ |上期审定数|",
+      "category": "计算",
+      "source": "上期为 0 返空（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.subtotal",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 50,
+      "name": "合计行",
+      "formula": "Σ 各费用项目(未审借/贷、AJE、RJE、审定、上期)",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9FormulaEngine.ts"
+    },
+    {
+      "id": "k9-1.prefill",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 60,
+      "name": "tb_balance明细预填",
+      "formula": "无持久化行时按 6602 明细子科目建行(未审借/贷)",
+      "category": "取数",
+      "source": "对齐应付职工薪酬审定表预填铁律：无持久化行时按 6602 明细子科目建行（未审借/贷）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "prefill",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.fill-from-detail",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 70,
+      "name": "从K9-2明细带入",
+      "formula": "按明细科目建行：未审借=K9-2 本期发生额，保留已编辑 AJE/RJE",
+      "category": "取数",
+      "source": "读 K9-2-detail-rows（fillFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fillFromDetail",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.detail-cross-validation",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 80,
+      "name": "审定↔明细勾稽",
+      "formula": "K9-1 审定合计 − K9-2 明细审定合计(K9-2-detail-audited-total)",
+      "category": "logic_check",
+      "source": "差异<0.01 一致（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.adjustment-reconcile",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 90,
+      "name": "审定↔K9-3调整勾稽",
+      "formula": "K9-1 逐行 AJE/RJE 合计 − K9-3 回写的 K9-1-aje-total/rje-total",
+      "category": "logic_check",
+      "source": "不双加仅勾稽提示（adjustmentReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.writeback",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 100,
+      "name": "试算平衡表数核对(6602)",
+      "formula": "审定合计 回写 trial-balance(6602, is_occurrence=true)",
+      "category": "logic_check",
+      "source": "损益类回写发生额（writeback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeback",
+      "owner": "useK9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Adjudication.ts"
+    },
+    {
+      "id": "k9-1.apply-auto-fill",
+      "sheets": [
+        "K9-1"
+      ],
+      "order": 110,
+      "name": "附注取数键回写",
+      "formula": "K9-1-audited-by-item = {项目名:{audited,prior}}",
+      "category": "取数",
+      "source": "供附注上市/国企 精确匹配（applyAutoFill、_persistAuditedByItem）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K9TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabDisclosureListed.vue"
+    },
+    {
+      "id": "k9-2.subtotal",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 10,
+      "name": "本期未审合计",
+      "formula": "Σ(1~12月发生额)",
+      "category": "计算",
+      "source": "月度构成合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9FormulaEngine.ts"
+    },
+    {
+      "id": "k9-2.audited-amount",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "本期未审合计 + AJE + RJE",
+      "category": "计算",
+      "source": "明细各科目审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Detail.ts"
+    },
+    {
+      "id": "k9-2.yo-y-change",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 30,
+      "name": "同比变动率",
+      "formula": "(审定 − 上期发生额) ÷ |上期|",
+      "category": "计算",
+      "source": "明细同比（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK9AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-2.ratio-to-revenue",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 40,
+      "name": "占营业收入比",
+      "formula": "审定数 ÷ 营业收入",
+      "category": "计算",
+      "source": "收入为 0 返空（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK9AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-2.subtotal-2",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 50,
+      "name": "合计行",
+      "formula": "Σ 各明细(月度/未审/AJE/RJE/审定/上期)",
+      "category": "计算",
+      "source": "明细合计（subtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotal",
+      "owner": "useK9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Detail.ts"
+    },
+    {
+      "id": "k9-2.persist",
+      "sheets": [
+        "K9-2"
+      ],
+      "order": 70,
+      "name": "审定合计回写",
+      "formula": "K9-2-detail-audited-total = 明细审定合计",
+      "category": "取数",
+      "source": "供审定表/分析表跨 sheet 勾稽（_persist）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_persist",
+      "owner": "useK9Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Detail.ts"
+    },
+    {
+      "id": "k9-3.category-to-bucket",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 10,
+      "name": "类别→调整桶",
+      "formula": "报表调整→RJE(重分类)；账项调整/其他→AJE(账项调整)",
+      "category": "计算",
+      "source": "分录分桶（categoryToBucket）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categoryToBucket",
+      "owner": "K9TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue"
+    },
+    {
+      "id": "k9-3.total-debit",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 20,
+      "name": "借方合计",
+      "formula": "Σ 各分录借方调整金额",
+      "category": "计算",
+      "source": "（totalDebit）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDebit",
+      "owner": "useK9FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9FormData.ts"
+    },
+    {
+      "id": "k9-3.total-credit",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 30,
+      "name": "贷方合计",
+      "formula": "Σ 各分录贷方调整金额",
+      "category": "计算",
+      "source": "（totalCredit）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalCredit",
+      "owner": "useK9FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9FormData.ts"
+    },
+    {
+      "id": "k9-3.is-balanced",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 40,
+      "name": "借贷平衡",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "K9TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue"
+    },
+    {
+      "id": "k9-3.aje-total",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 50,
+      "name": "AJE合计回写K9-1",
+      "formula": "Σ(账项/其他分录: 借−贷) → K9-1-aje-total",
+      "category": "取数",
+      "source": "损益类对科目影响=借−贷（ajeTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ajeTotal",
+      "owner": "K9TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue"
+    },
+    {
+      "id": "k9-3.rje-total",
+      "sheets": [
+        "K9-3"
+      ],
+      "order": 60,
+      "name": "RJE合计回写K9-1",
+      "formula": "Σ(报表调整分录: 借−贷) → K9-1-rje-total",
+      "category": "取数",
+      "source": "供 K9-1 审定表消费（rjeTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rjeTotal",
+      "owner": "K9TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue"
+    },
+    {
+      "id": "k9-4.change-amount",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 10,
+      "name": "同比变动额",
+      "formula": "本期金额 − 上期金额",
+      "category": "计算",
+      "source": "（changeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAmount",
+      "owner": "useK9Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Analysis.ts"
+    },
+    {
+      "id": "k9-4.yo-y-change",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 20,
+      "name": "同比变动率",
+      "formula": "(本期 − 上期) ÷ |上期|",
+      "category": "计算",
+      "source": "上期为 0 返空（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK9AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-4.ratio-to-revenue",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 30,
+      "name": "占营业收入比",
+      "formula": "本期金额 ÷ 营业收入",
+      "category": "计算",
+      "source": "（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK9AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-4.ratio-to-revenue-2",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 40,
+      "name": "上期占营业收入比",
+      "formula": "上期金额 ÷ 营业收入",
+      "category": "计算",
+      "source": "占比偏离分母（calcRatioToRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRatioToRevenue",
+      "owner": "useK9Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-4.ratio-to-revenue-3",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 50,
+      "name": "占比偏离",
+      "formula": "本期占收入比 − 上期占收入比",
+      "category": "计算",
+      "source": "占比偏离 = 本期占收入比 − 上期占收入比（占收入比由页面现算）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ratioToRevenue",
+      "owner": "useK9Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Analysis.ts"
+    },
+    {
+      "id": "k9-4.is-abnormal-fluctuation",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 60,
+      "name": "异常波动判断",
+      "formula": "|同比变动率| > 阈值(默认0.3)",
+      "category": "logic_check",
+      "source": "自动标记异常项（isAbnormalFluctuation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isAbnormalFluctuation",
+      "owner": "useK9AnalysisEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9AnalysisEngine.ts"
+    },
+    {
+      "id": "k9-4.populate-from-detail",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 70,
+      "name": "从K9-2明细带入",
+      "formula": "按明细审定/上期填入分析行",
+      "category": "取数",
+      "source": "（populateFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "populateFromDetail",
+      "owner": "useK9Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Analysis.ts"
+    },
+    {
+      "id": "k9-4.persist",
+      "sheets": [
+        "K9-4"
+      ],
+      "order": 80,
+      "name": "分析合计回写",
+      "formula": "K9-4-analysis-total = Σ 本期金额",
+      "category": "取数",
+      "source": "供分析↔明细勾稽（_persist）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_persist",
+      "owner": "useK9Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Analysis.ts"
+    },
+    {
+      "id": "k9-6.is-cross-period",
+      "sheets": [
+        "K9-6"
+      ],
+      "order": 10,
+      "name": "跨期判定(V2S)",
+      "formula": "记账日期与原始凭证日期 自然月(年+月)不同即跨期",
+      "category": "logic_check",
+      "source": "记账→原始（isCrossPeriod / crossesByNaturalMonth）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriod",
+      "owner": "useK9CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9CutoffEngine.ts"
+    },
+    {
+      "id": "k9-6.default-conclusion",
+      "sheets": [
+        "K9-6"
+      ],
+      "order": 30,
+      "name": "默认结论",
+      "formula": "缺任一侧日期→证据不完整；双侧齐全按自然月→跨期/正常",
+      "category": "logic_check",
+      "source": "禁止假绿（_defaultConclusion / deriveConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_defaultConclusion",
+      "owner": "useK9Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Cutoff.ts"
+    },
+    {
+      "id": "k9-6.auto-sample",
+      "sheets": [
+        "K9-6"
+      ],
+      "order": 40,
+      "name": "自动从序时账抽样",
+      "formula": "POST /sampling/cutoff-test(6602, 期末±5天, cutoff_date)",
+      "category": "取数",
+      "source": "提取窗口内凭证（autoSample）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "autoSample",
+      "owner": "useK9Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Cutoff.ts"
+    },
+    {
+      "id": "k9-6.cutoff-summary",
+      "sheets": [
+        "K9-6"
+      ],
+      "order": 50,
+      "name": "汇总统计",
+      "formula": "跨期笔数/证据不完整笔数/正常笔数/跨期金额合计",
+      "category": "计算",
+      "source": "summary",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useK9Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Cutoff.ts"
+    },
+    {
+      "id": "k9-7.is-cross-period",
+      "sheets": [
+        "K9-7"
+      ],
+      "order": 10,
+      "name": "跨期判定(S2V)",
+      "formula": "原始凭证日期与记账日期 自然月不同即跨期",
+      "category": "logic_check",
+      "source": "原始→记账完整性（isCrossPeriod）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriod",
+      "owner": "useK9CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9CutoffEngine.ts"
+    },
+    {
+      "id": "k9-7.default-conclusion",
+      "sheets": [
+        "K9-7"
+      ],
+      "order": 30,
+      "name": "默认结论",
+      "formula": "缺任一侧日期→证据不完整；双侧齐全按自然月判定",
+      "category": "logic_check",
+      "source": "（_defaultConclusion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_defaultConclusion",
+      "owner": "useK9Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Cutoff.ts"
+    },
+    {
+      "id": "k9-7.auto-sample",
+      "sheets": [
+        "K9-7"
+      ],
+      "order": 40,
+      "name": "自动从序时账抽样",
+      "formula": "POST /sampling/cutoff-test(6602, 期末±5天)",
+      "category": "取数",
+      "source": "（autoSample）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "autoSample",
+      "owner": "useK9Cutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK9Cutoff.ts"
+    },
+    {
+      "id": "k9-8.k9-check-labels",
+      "sheets": [
+        "K9-8"
+      ],
+      "order": 20,
+      "name": "凭证五项核对",
+      "formula": "①原始凭证完整②账记相符③会计处理正确④会计期间正确⑤费用分类正确 全勾",
+      "category": "logic_check",
+      "source": "逐笔核对完备（ 第⑤项=费用分类正确）（K9_CHECK_LABELS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "K9_CHECK_LABELS",
+      "owner": "K9TabAdminCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/inspection/K9TabAdminCheck.vue"
+    },
+    {
+      "id": "k9-8.import-from-k91",
+      "sheets": [
+        "K9-8"
+      ],
+      "order": 50,
+      "name": "从K9-1带入本期发生额",
+      "formula": "K9-1 审定合计(K9-1-audited-total) → 检查比例分母 bookDebitOccurrence",
+      "category": "取数",
+      "source": "从 K9-1 审定合计带入本期借方发生额（检查比例分母）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromK91",
+      "owner": "K9TabAdminCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/inspection/K9TabAdminCheck.vue"
+    },
+    {
+      "id": "k9-8.push-to-a13",
+      "sheets": [
+        "K9-8"
+      ],
+      "order": 60,
+      "name": "异常凭证→A13",
+      "formula": "异常凭证行 → 错报汇总(voucherNo/amount/description)",
+      "category": "取数",
+      "source": "a13:push-misstatement（eventBus、pushToA13）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushToA13",
+      "owner": "K9TabCutoffS2V",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/cutoff/K9TabCutoffS2V.vue"
+    },
+    {
+      "id": "note.apply-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "从K9-1审定表构建披露行",
+      "formula": "读 K9-1-audited-by-item(费用性质 keyed)：本期=audited，上期=prior",
+      "category": "取数",
+      "source": "命名与 一致（k9FeeNatures、buildRowsFromK81、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K9TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.disclosure-current-total",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "披露合计",
+      "formula": "Σ 各披露行本期金额",
+      "category": "计算",
+      "source": "（disclosureCurrentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureCurrentTotal",
+      "owner": "K9TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.k9-fee-natures-soe",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "从K9-1审定表构建披露行",
+      "formula": "读 K9-1-audited-by-item(含国企特有项)：本期=audited，上期=prior",
+      "category": "取数",
+      "source": "命名（K9_FEE_NATURES_SOE、buildRowsFromK81、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "K9_FEE_NATURES_SOE",
+      "owner": "k9FeeNatures",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/k9FeeNatures.ts"
+    },
+    {
+      "id": "note.disclosure-current-total-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "披露合计",
+      "formula": "Σ 各披露行本期金额",
+      "category": "计算",
+      "source": "（disclosureCurrentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "disclosureCurrentTotal",
+      "owner": "K9TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k9/core/K9TabDisclosureSoe.vue"
+    }
+  ]
+}

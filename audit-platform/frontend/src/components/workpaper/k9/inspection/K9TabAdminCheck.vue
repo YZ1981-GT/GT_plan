@@ -309,7 +309,17 @@ const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes',
 /** 抽凭 account-code（逗号拼接，引擎侧会 split(',')） */
 const samplingAccountCode = computed(() => k9QueryCodes(_injectedTbSrc?.value ?? null).join(','))
 
-/** K9 管理费用凭证检查 5 项核对（第⑤项为「费用分类正确」，非 K1「债务人核对」） */
+/**
+ * K9 管理费用凭证检查 5 项核对（第⑤项为「费用分类正确」，非 K1「债务人核对」）
+ *
+ * @formula ①原始凭证完整②账记相符③会计处理正确④会计期间正确⑤费用分类正确 全勾
+ * @name 凭证五项核对
+ * @category logic_check
+ * @sheet K9-8
+ * @id k9-8.k9-check-labels
+ * @order 20
+ * @source 逐笔核对完备（ 第⑤项=费用分类正确）（K9_CHECK_LABELS）
+ */
 const K9_CHECK_LABELS = [
   '原始凭证内容完整（付款审批单/报销单/银行回单/合同等）',
   '记账凭证与原始凭证相符',
@@ -492,6 +502,16 @@ async function handleAiGenerate() {
 function handleReview() { openReviewDialog('K9-8-check') }
 
 // ─── A. 从 K9-1 带入本期借方发生额（检查比例分母，原全手填） ───────────────────
+/**
+ * @formula K9-1 审定合计(K9-1-audited-total) → 检查比例分母 bookDebitOccurrence
+ * @name 从K9-1带入本期发生额
+ * @category 取数
+ * @sheet K9-8
+ * @id k9-8.import-from-k91
+ * @order 50
+ * @source 从 K9-1 审定合计带入本期借方发生额（检查比例分母）
+ * @symbol importFromK91
+ */
 function pullBookAmount(): void {
   if (props.isReadonly) return
   const item = props.allResponses.get('K9-1-audited-total')

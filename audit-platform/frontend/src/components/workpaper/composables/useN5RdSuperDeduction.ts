@@ -125,6 +125,15 @@ export function useN5RdSuperDeduction(options: UseN5RdSuperDeductionOptions) {
       const depreciation = parseNum(r.depreciation)
       const amortization = parseNum(r.amortization)
       const otherExpense = parseNum(r.otherExpense)
+      /**
+       * @formula 人员人工 + 直接投入 + 折旧费用 + 无形资产摊销 + 其他费用
+       * @name 研发费用合计
+       * @category 计算
+       * @sheet N5-6-1
+       * @id n5-x.total-expense
+       * @order 10
+       * @source 各项目研发费用合计（ = ）（totalExpense、calcSubtotal）
+       */
       const totalExpense = calcSubtotal([personnelCost, directInput, depreciation, amortization, otherExpense])
 
       return {
@@ -178,6 +187,15 @@ export function useN5RdSuperDeduction(options: UseN5RdSuperDeductionOptions) {
     return calcRdSuperDeduction(capitalizedTotal.value, superRate.value)
   })
 
+  /**
+   * @formula 费用化加计 + 资本化加计
+   * @name 加计扣除额合计
+   * @category 计算
+   * @sheet N5-6-1
+   * @id n5-x.total-deduction
+   * @order 40
+   * @source 加计扣除额合计（totalDeduction）
+   */
   const totalDeduction: ComputedRef<number> = computed(() => {
     return expensedDeduction.value + capitalizedDeduction.value
   })
@@ -260,6 +278,14 @@ export function useN5RdSuperDeduction(options: UseN5RdSuperDeductionOptions) {
 
   /**
    * 同步加计扣除额到N5-5调减项
+   *
+   * @formula N5-6-1 加计扣除额合计 → N5-5 纳税调减项
+   * @name 加计扣除额 → 回填 N5-5
+   * @category 取数
+   * @sheet N5-6-1
+   * @id n5-x.sync-deduction-to-tax-adjustment
+   * @order 60
+   * @source 回填纳税调整（syncDeductionToTaxAdjustment）
    */
   async function syncDeductionToTaxAdjustment(): Promise<void> {
     await saveField('6-1', 'super-deduction-total', totalDeduction.value)
@@ -269,6 +295,14 @@ export function useN5RdSuperDeduction(options: UseN5RdSuperDeductionOptions) {
 
   /**
    * 从I6研发费用/I2开发支出接收研发费用数据（EventBus联动）
+   *
+   * @formula I6 费用化研发费用 + I2 资本化开发支出 → N5-6-1
+   * @name 研发费用取自 I6/I2
+   * @category 取数
+   * @sheet N5-6-1
+   * @id n5-x.set-from-i6-i2
+   * @order 50
+   * @source 跨底稿研发费用取数（setFromI6I2、rdFromI6I2）
    */
   async function setFromI6I2(data: { expensed: number; capitalized: number }): Promise<void> {
     await saveField('6-1', 'i6-expensed', data.expensed)

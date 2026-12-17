@@ -46,6 +46,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M1-1
+ * @id m1-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（M 循环统一）（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M1-2
+ * @id m1-2.audited-amount
+ * @order 20
+ * @source 各股东审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -69,6 +85,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（宣告增加）
  * @param debit - 借方发生额（支付减少）
  * @returns 期末余额
+ *
+ * @formula 期初 + 贷方发生(宣告增加) − 借方发生(支付减少)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M1-1
+ * @id m1-1.liability-end-balance
+ * @order 20
+ * @source 负债类贷方方向（calcLiabilityEndBalance）
+ *
+ * @formula 期初 + 贷方(宣告) − 借方(支付)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M1-2
+ * @id m1-2.liability-end-balance
+ * @order 10
+ * @source 按股东明细期末余额（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -87,6 +119,30 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各股东行金额
+ * @name 分类小计
+ * @category 计算
+ * @sheet M1-1
+ * @id m1-1.subtotal
+ * @order 30
+ * @source 按股东分类合计 B13=SUM(B7:B12)（calcSubtotal）
+ *
+ * @formula Σ 各股东行
+ * @name 明细合计
+ * @category 计算
+ * @sheet M1-2
+ * @id m1-2.subtotal
+ * @order 30
+ * @source 明细表列小计（calcSubtotal）
+ *
+ * @formula Σ 检查金额
+ * @name 凭证级检查合计
+ * @category 计算
+ * @sheet M1-6
+ * @id m1-6.subtotal
+ * @order 10
+ * @source 股利宣告/支付凭证检查合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -109,6 +165,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param endAudited - 期末审定数（I列）
  * @param beginAudited - 期初审定数（E列）
  * @returns 变动额
+ *
+ * @formula 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet M1-1
+ * @id m1-1.variance-amount
+ * @order 40
+ * @source 审定表 J 列 J7=I7-E7（calcVarianceAmount）
  */
 export function calcVarianceAmount(endAudited: number, beginAudited: number): number {
   return safe(endAudited) - safe(beginAudited)
@@ -134,6 +198,14 @@ export function calcVarianceAmount(endAudited: number, beginAudited: number): nu
  * @param beginAudited - 期初审定数（E列，除数）
  * @param varianceAmount - 变动额（J列，被除数）
  * @returns 变动率（小数形式，1=100%）
+ *
+ * @formula IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动额÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet M1-1
+ * @id m1-1.variance-rate
+ * @order 50
+ * @source 审定表 K 列条件除法（calcVarianceRate）
  */
 export function calcVarianceRate(beginAudited: number, varianceAmount: number): number {
   const b = safe(beginAudited)

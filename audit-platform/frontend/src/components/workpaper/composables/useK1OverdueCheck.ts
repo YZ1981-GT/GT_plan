@@ -148,6 +148,15 @@ function isLongTermAging(aging: string): boolean {
   return true
 }
 
+/**
+ * @formula 期初 + 借方 − 贷方
+ * @name 期末余额
+ * @category 计算
+ * @sheet K1-10
+ * @id k1-10.row
+ * @order 10
+ * @source （computeRow、calcAssetEndBalance）
+ */
 function computeRow(stored: StoredK1OverdueRow): K1OverdueCheckRow {
   const closingBalance = calcAssetEndBalance(
     stored.openingBalance,
@@ -395,6 +404,15 @@ export function useK1OverdueCheck(options: UseK1OverdueCheckOptions) {
     }
   })
 
+  /**
+   * @formula 本表计提 vs K1-3 坏账准备(按债务人)
+   * @name 坏账计提勾稽
+   * @category logic_check
+   * @sheet K1-10
+   * @id k1-10.provision-reconciliation
+   * @order 40
+   * @source （provisionReconciliation、computeK110ProvisionReconciliation）
+   */
   const provisionReconciliation: ComputedRef<K110ProvisionReconciliation> = computed(() =>
     computeK110ProvisionReconciliation(
       allResponses.value,
@@ -535,7 +553,17 @@ export function useK1OverdueCheck(options: UseK1OverdueCheckOptions) {
     return true
   }
 
-  /** 审定余额 = 期末 − 坏账准备 */
+  /**
+   * 审定余额 = 期末 − 坏账准备
+   *
+   * @formula 期末余额 − 坏账准备
+   * @name 审定余额
+   * @category 计算
+   * @sheet K1-10
+   * @id k1-10.sync-audited-from-net
+   * @order 20
+   * @source （syncAuditedFromNet、calcNetValue）
+   */
   function syncAuditedFromNet(rowId: string): void {
     if (readonly.value) return
     const current = getStoredRows()
@@ -550,7 +578,17 @@ export function useK1OverdueCheck(options: UseK1OverdueCheckOptions) {
     persistRows(current)
   }
 
-  /** 从 K1-2 导入账龄超 1 年挂账 */
+  /**
+   * 从 K1-2 导入账龄超 1 年挂账
+   *
+   * @formula 账龄超 1 年往来对象带入
+   * @name 从K1-2导入超1年挂账
+   * @category 取数
+   * @sheet K1-10
+   * @id k1-10.import-from-detail
+   * @order 50
+   * @source （importFromDetail、filterLongTermFromK1Detail）
+   */
   function importFromDetail(): { imported: number; updated: number } {
     if (readonly.value) return { imported: 0, updated: 0 }
     const details = loadK1DetailPartials(allResponses.value)
@@ -614,7 +652,17 @@ export function useK1OverdueCheck(options: UseK1OverdueCheckOptions) {
     return { imported, updated }
   }
 
-  /** K1-10 → K1-7：写入阶段升级信号（只升不降） */
+  /**
+   * K1-10 → K1-7：写入阶段升级信号（只升不降）
+   *
+   * @formula 逾期信号写入 K1-7 阶段(只升不降)
+   * @name 向K1-7写阶段升级信号
+   * @category 取数
+   * @sheet K1-10
+   * @id k1-10.sync-stages-to-k17
+   * @order 70
+   * @source （syncStagesToK17、mergeOverdueStageHintsToK7）
+   */
   function syncStagesToK17(): { added: number; upgraded: number; skipped: number } {
     if (readonly.value) return { added: 0, upgraded: 0, skipped: 0 }
     const hints = buildStageHints(dataRows.value)
@@ -637,7 +685,17 @@ export function useK1OverdueCheck(options: UseK1OverdueCheckOptions) {
     persistRows(getStoredRows())
   }
 
-  /** 从序时账 1221 贷方取期后回款，按债务人归集填入 postPeriodCollection */
+  /**
+   * 从序时账 1221 贷方取期后回款，按债务人归集填入 postPeriodCollection
+   *
+   * @formula 序时账 1221 贷方按债务人归集
+   * @name 期后收款取数
+   * @category 取数
+   * @sheet K1-10
+   * @id k1-10.import-post-payment-from-ledger
+   * @order 60
+   * @source （importPostPaymentFromLedger）
+   */
   async function importPostPaymentFromLedger(monthsAfter = 6): Promise<{ matched: number; filledAmount: number }> {
     const empty = { matched: 0, filledAmount: 0 }
     if (readonly.value) return empty

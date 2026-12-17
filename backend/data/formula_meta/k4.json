@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k4-1.audited-amount",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-1.liability-end-balance",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 贷方 − 借方",
+      "category": "计算",
+      "source": "负债类期末，贷方（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-1.change-rate",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "(审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "变动率，除零特判（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useK4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-1.subtotal",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各行",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal / subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-1.adjudication-from-detail",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 60,
+      "name": "从K4-2明细带入",
+      "formula": "审定数 = K4-2 明细期末合计",
+      "category": "取数",
+      "source": "审定数取自明细聚合（adjudicationFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationFromDetail",
+      "owner": "useK4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4CrossSheet.ts"
+    },
+    {
+      "id": "k4-1.triangle-reconciliation",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 70,
+      "name": "三角勾稽",
+      "formula": "|期初 + 贷方 − 借方 − 期末| < 0.01",
+      "category": "logic_check",
+      "source": "负债类三角勾稽（calcTriangleReconciliation / reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useK4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-1.adjudication-vs-detail",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 80,
+      "name": "K4-1↔K4-2勾稽",
+      "formula": "|K4-1 审定合计 − K4-2 明细期末合计| < 0.01",
+      "category": "logic_check",
+      "source": "审定表与明细交叉验证（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4CrossSheet.ts"
+    },
+    {
+      "id": "k4-1.audited-total",
+      "sheets": [
+        "K4-1"
+      ],
+      "order": 90,
+      "name": "TB回写",
+      "formula": "审定合计 → trial_balance（定位到的其他流动负债科目；定位不到不发布）",
+      "category": "取数",
+      "source": "审定数合计回写试算表（getAuditedTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedTotal",
+      "owner": "useK4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Adjudication.ts"
+    },
+    {
+      "id": "k4-2.liability-end-balance",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 增加(贷) − 减少(借)",
+      "category": "计算",
+      "source": "负债类期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-2.recalc-row",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 20,
+      "name": "审定期初",
+      "formula": "未审期初 + 期初调整",
+      "category": "计算",
+      "source": "审定期初（.）（_recalcRow、auditedBegin）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Detail.ts"
+    },
+    {
+      "id": "k4-2.recalc-row-2",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 30,
+      "name": "审定本期增加",
+      "formula": "未审增加 + 账项调整增 + 重分类调整增",
+      "category": "计算",
+      "source": "审定增加（.）（_recalcRow、auditedIncrease）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Detail.ts"
+    },
+    {
+      "id": "k4-2.recalc-row-3",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 40,
+      "name": "审定本期减少",
+      "formula": "未审减少 + 账项调整减 + 重分类调整减",
+      "category": "计算",
+      "source": "审定减少（.）（_recalcRow、auditedDecrease）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Detail.ts"
+    },
+    {
+      "id": "k4-2.recalc-row-4",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 50,
+      "name": "审定期末",
+      "formula": "审定期初 + 审定增加 − 审定减少",
+      "category": "计算",
+      "source": "审定期末（.）（_recalcRow、auditedEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Detail.ts"
+    },
+    {
+      "id": "k4-2.subtotal",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 60,
+      "name": "明细合计",
+      "formula": "Σ 各行",
+      "category": "计算",
+      "source": "底部统计合计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4FormulaEngine.ts"
+    },
+    {
+      "id": "k4-2.detail-total",
+      "sheets": [
+        "K4-2"
+      ],
+      "order": 70,
+      "name": "明细期末合计→跨sheet",
+      "formula": "Σ 期末余额 → K4-2-detail-total",
+      "category": "计算",
+      "source": "供审定表交叉验证（getDetailTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getDetailTotal",
+      "owner": "useK4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK4Detail.ts"
+    },
+    {
+      "id": "k4-3.import-from-k44-abnormal",
+      "sheets": [
+        "K4-3"
+      ],
+      "order": 10,
+      "name": "从K4-4异常带入",
+      "formula": "K4-4 检查表 abnormal 行 → 调整分录草稿",
+      "category": "取数",
+      "source": "异常凭证需调整项带入（importFromK44Abnormal / pendingAbnormalCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromK44Abnormal",
+      "owner": "K4TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k4/core/K4TabAdjustment.vue"
+    },
+    {
+      "id": "k4-4.k4-check-ratios",
+      "sheets": [
+        "K4-4"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "检查金额 ÷ 本期发生额(仅本期借/贷，过滤期末余额行)",
+      "category": "计算",
+      "source": "凭证检查比例（checkRatios / k4CheckRatios）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "k4CheckRatios",
+      "owner": "K4TabCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k4/core/K4TabCheck.vue"
+    },
+    {
+      "id": "k4-4.k4-check-ratios-2",
+      "sheets": [
+        "K4-4"
+      ],
+      "order": 20,
+      "name": "本期发生额账面",
+      "formula": "取自 K4-1 审定表本期借/贷合计",
+      "category": "取数",
+      "source": "检查比例分母用 K4-1 审定数据覆盖账面（k4CheckRatios）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "k4CheckRatios",
+      "owner": "K4TabCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/k4/core/K4TabCheck.vue"
+    }
+  ]
+}

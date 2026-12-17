@@ -252,6 +252,16 @@ export function useN5CrossSheet(
     //    而非 "N5-4-currentTax" / "N5-8-deferredExpense"（从不写入）。读回填键才有值。
     const current = getResponseNum(allResponses.value, 'N5-1-current-tax')
     const deferred = getResponseNum(allResponses.value, 'N5-1-deferred-tax')
+    /**
+     * @formula N5-6 减免税额合计 → N5-4 减免所得税额行
+     * @name 减免税额合计 → N5-4
+     * @category 取数
+     * @sheet N5-6
+     * @id n5-6.total
+     * @order 10
+     * @source 税收优惠减免额合计回填当期计算表（useN5CurrentTaxCalc）
+     * @owner useN5CurrentTaxCalc
+     */
     const total = parseFloat((current + deferred).toFixed(2))
 
     return { current, deferred, total }
@@ -491,6 +501,14 @@ export function useN5CrossSheet(
    * 供A类利润表所得税费用行勾稽。
    *
    * 载荷：当期所得税 + 递延所得税 + 合计 + 有效税率
+   *
+   * @formula 所得税费用合计 → A 利润表「所得税费用」行
+   * @name 所得税费用 → A 利润表
+   * @category 取数
+   * @sheet N5-1
+   * @id n5-1.publish-income-tax-updated
+   * @order 50
+   * @source 所得税费用合计发布联动事件供利润表勾稽（publishIncomeTaxUpdated）
    */
   function publishIncomeTaxUpdated(): void {
     const { current, deferred, total } = adjudicationVsCalc.value

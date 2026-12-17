@@ -117,6 +117,15 @@ const DEFAULT_PROJECTS = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 同比变动额 ÷ |上期审定数|
+ * @name 同比变动率
+ * @category 计算
+ * @sheet K8-1
+ * @id k8-1.change-rate
+ * @order 50
+ * @source 上期为 0 返空，±30% 高亮（calcChangeRate）
+ */
 function calcChangeRate(current: number, prior: number): number | null {
   const pri = parseNum(prior)
   if (pri === 0) return null
@@ -125,6 +134,16 @@ function calcChangeRate(current: number, prior: number): number | null {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审(净发生额) + AJE 账项调整 + RJE 重分类调整
+ * @name 审定数
+ * @category 计算
+ * @sheet K8-1
+ * @id k8-1.audited-amount
+ * @order 30
+ * @source 各费用项目审定金额（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK8Adjudication(params: UseK8AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave } = params
 
@@ -256,6 +275,15 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
 
   // ─── 与K8-2明细合计交叉验证 ────────────────────────────────────────────────
 
+  /**
+   * @formula K8-1 审定合计 − K8-2 明细审定合计(K8-2-detail-audited-total)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K8-1
+   * @id k8-1.detail-cross-validation
+   * @order 80
+   * @source 差异<0.01 视为一致（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<{ diff: number; isBalanced: boolean }> = computed(() => {
     const adjTotal = totalRow.value.audited
     const detailTotalRaw = allResponses.value.get('K8-2-detail-audited-total')
@@ -313,6 +341,14 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
   /**
    * 源模板 K8-1 各行 = 明细表 K8-2 的 SUMIF（本期审定 Q / 上期审定 W）。
    * 一键按明细科目重建审定表行，填未审(=月度合计)/账项调整/重分类/上期审定。
+   *
+   * @formula 按明细科目重建审定行：未审=Σ月度、AJE/RJE/上期审定
+   * @name 从K8-2明细带入
+   * @category 取数
+   * @sheet K8-1
+   * @id k8-1.pull-from-detail
+   * @order 70
+   * @source 复现源模板 SUMIF（ 读 K8-2-detail-rows）（pullFromDetail）
    */
   function pullFromDetail(): { ok: boolean; message: string } {
     if (isReadonly?.value) return { ok: false, message: '只读模式' }
@@ -357,6 +393,14 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
    * 现改为二次确认（中文）→ `POST /workpapers/{wpId}/audit-determination/publish-to-tb`
    * （writeback_rows 携带 6601 与前端已算审定发生额，amount_kind='occurrence'）。
    * 保留 substantive:adjudicated emit（附注刷新回归）。用户取消 → 无任何副作用。
+   *
+   * @formula 审定合计 回写 trial-balance(6601, is_occurrence=true)
+   * @name 试算平衡表数核对(6601)
+   * @category logic_check
+   * @sheet K8-1
+   * @id k8-1.writeback
+   * @order 90
+   * @source 损益类回写发生额非期末余额（writeback）
    */
   async function writeback(): Promise<void> {
     if (isReadonly?.value) return

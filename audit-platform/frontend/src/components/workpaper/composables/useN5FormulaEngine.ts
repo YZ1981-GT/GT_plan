@@ -81,6 +81,22 @@ export function calcPeriodAmount(debitOccur: number, creditOccur: number): numbe
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各行调增金额
+ * @name 调增合计
+ * @category 计算
+ * @sheet N5-5
+ * @id n5-5.subtotal
+ * @order 10
+ * @source 纳税调增合计（calcSubtotal）
+ *
+ * @formula Σ 各行调减金额
+ * @name 调减合计
+ * @category 计算
+ * @sheet N5-5
+ * @id n5-5.subtotal-2
+ * @order 20
+ * @source 纳税调减合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -106,6 +122,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param incomeTax - 所得税费用
  * @param accountingProfit - 会计利润
  * @returns 有效税率（小数），或 null（除零保护）
+ *
+ * @formula 所得税费用合计 ÷ 会计利润总额
+ * @name 有效税率
+ * @category 计算
+ * @sheet N5-1
+ * @id n5-1.effective-tax-rate
+ * @order 40
+ * @source 合理性分析，会计利润为 0 时返回空值（calcEffectiveTaxRate）
  */
 export function calcEffectiveTaxRate(incomeTax: number, accountingProfit: number): number | null {
   const profit = parseNum(accountingProfit)

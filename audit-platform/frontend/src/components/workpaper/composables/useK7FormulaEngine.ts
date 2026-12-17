@@ -37,6 +37,14 @@ function safeNum(v: unknown): number {
  * @returns 审定数
  *
  * Requirement 7.1
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K7-1
+ * @id k7-1.audited-amount
+ * @order 20
+ * @source 审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return safeNum(unadj) + safeNum(aje) + safeNum(rje)
@@ -54,6 +62,23 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @returns 期末余额
  *
  * Requirement 7.2
+ *
+ * @formula 期初 + 收到 − 分摊
+ * @name 期末余额
+ * @category 计算
+ * @sheet K7-1
+ * @id k7-1.liability-end-balance
+ * @order 30
+ * @source 负债类期末，2401 贷方（calcLiabilityEndBalance）
+ *
+ * @formula 期初 + 收到 − 分摊
+ * @name 期末余额
+ * @category 计算
+ * @sheet K7-2
+ * @id k7-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末（calcLiabilityEndBalance）
+ * @owner useK7Detail
  */
 export function calcLiabilityEndBalance(begin: number, received: number, amortized: number): number {
   return safeNum(begin) + safeNum(received) - safeNum(amortized)
@@ -68,6 +93,33 @@ export function calcLiabilityEndBalance(begin: number, received: number, amortiz
  * @returns 合计值
  *
  * Requirement 7.6
+ *
+ * @formula Σ 分组内各行
+ * @name 与资产/与收益分组小计
+ * @category 计算
+ * @sheet K7-1
+ * @id k7-1.subtotal
+ * @order 50
+ * @source 分组小计 + 合计（calcSubtotal / _buildSubtotal / grandTotal）
+ * @owner useK7Adjudication
+ *
+ * @formula Σ 各行 / 按相关类型分组
+ * @name 合计/分组小计
+ * @category 计算
+ * @sheet K7-2
+ * @id k7-2.subtotal
+ * @order 20
+ * @source 明细合计与分组小计（calcSubtotal / subtotals）
+ * @owner useK7Detail
+ *
+ * @formula Σ 各行
+ * @name 合计
+ * @category 计算
+ * @sheet K7-4
+ * @id k7-4.subtotal
+ * @order 50
+ * @source 测算表合计（calcSubtotal / subtotals）
+ * @owner useK7AmortizationCalc
  */
 export function calcSubtotal(arr: number[]): number {
   if (!arr || arr.length === 0) return 0

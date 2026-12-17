@@ -112,8 +112,26 @@ function buildRow(
   const endCurrent = getNum(responses, makeItemId(def.rowKey, 'endCurrent'))
   const reason = getStr(responses, makeItemId(def.rowKey, 'reason'))
 
+  /**
+   * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+   * @name 审定数
+   * @category 计算
+   * @sheet L3-1
+   * @id l3-1.begin-audited
+   * @order 10
+   * @source 期初/期末各行审定（源模板 E7=B7+C7+D7）（beginAudited、endAudited）
+   */
   const beginAudited = beginUnadjusted + beginAje + beginRje
   const endAudited = endUnadjusted + endAje + endRje
+  /**
+   * @formula 期末−期初；变动额÷期初基数
+   * @name 变动额/变动率
+   * @category 计算
+   * @sheet L3-1
+   * @id l3-1.unadj-change
+   * @order 40
+   * @source 期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）
+   */
   const unadjChange = endUnadjusted - beginUnadjusted
   const auditedChange = endAudited - beginAudited
 
@@ -174,6 +192,23 @@ function buildTotalRow(rows: L3AdjRow[]): L3AdjRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 审定数 − 减：一年内到期的长期借款
+ * @name 披露审定数
+ * @category 计算
+ * @sheet L3-1
+ * @id l3-1.use-l3-adjudication
+ * @order 20
+ * @source 流动/非流动重分类后非流动披露数（beginDisclosed/endDisclosed）
+ *
+ * @formula 期末审定合计 → 回写 trial_balance 科目 2501
+ * @name TB 回写(2501)
+ * @category 取数
+ * @sheet L3-1
+ * @id l3-1.use-l3-adjudication-2
+ * @order 60
+ * @source 审定确认后回写试算平衡表科目 2501，并发布审定事件通知下游刷新（submitAdjudication）
+ */
 export function useL3Adjudication(formData: ReturnType<typeof useL3FormData>) {
   const { allResponses, saveField, debouncedSave, writebackTB } = formData
 

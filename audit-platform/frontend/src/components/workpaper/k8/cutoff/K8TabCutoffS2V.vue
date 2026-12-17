@@ -182,6 +182,16 @@ const currentYear = computed<number | null>(() => props.year ?? null)
 const periodEnd = computed(() => `${currentYear.value}-12-31`)
 
 // ═══ 样本选取标准（组件层持久化 K8-7-criteria）═══
+/**
+ * @formula K8-2 审定合计 → 检查比例分母 bookDebitOccurrence
+ * @name 从K8-2带入本期发生额
+ * @category 取数
+ * @sheet K8-8
+ * @id k8-8.criteria
+ * @order 50
+ * @source 检查比例分母（criteria）
+ * @owner K8TabSellingCheck
+ */
 const criteria = ref<{ sampleDays: number; firstEngagement: boolean }>({ sampleDays: 5, firstEngagement: false })
 function persistCriteria(): void {
   emit('save', 'K8-7-criteria', { remark: JSON.stringify(criteria.value) })

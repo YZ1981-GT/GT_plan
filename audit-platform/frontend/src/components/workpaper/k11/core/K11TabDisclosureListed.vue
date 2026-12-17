@@ -191,6 +191,23 @@ function loadSavedData(): void {
 
 // ─── 自动取数（从K11-1审定表，按归一化资产类别名匹配） ───────────────────────
 
+/**
+ * @formula K11-1-audited-by-category = {归一化资产类别:{审定发生额,上期}}
+ * @name 附注取数键回写(按归一化类别)
+ * @category 取数
+ * @sheet K11-1
+ * @id k11-1.apply-auto-fill
+ * @order 80
+ * @source 供附注 按归一化类别匹配（applyAutoFill、_buildAuditedByCategory、normalizeImpairmentCategory）
+ *
+ * @formula 读 K11-1-audited-by-category 按归一化资产类别匹配审定发生额
+ * @name 附注披露金额自动取数
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.apply-auto-fill
+ * @order 10
+ * @source 订阅 substantive:adjudicated 6701（buildRowsFromK11、applyAutoFill）
+ */
 function applyAutoFill(): void {
   if (applyK11AutoFill(disclosureRows.value, props.allResponses) > 0) hasAutoData.value = true
 }

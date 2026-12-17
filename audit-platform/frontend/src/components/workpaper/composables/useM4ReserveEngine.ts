@@ -57,6 +57,14 @@ function safe(v: unknown): number {
  * @param j3Amount - J3股份支付确认金额（等待期权益结算）
  * @param booked - 账面其他资本公积增加金额
  * @returns 确认差异（正=J3多于账面，负=J3少于账面）
+ *
+ * @formula J3 权益结算确认金额 − 账面其他资本公积增加
+ * @name J3股份支付确认差异
+ * @category logic_check
+ * @sheet M4-4
+ * @id m4-4.share-based-diff
+ * @order 10
+ * @source 订阅股份支付确认事件核对权益结算确认金额与账面其他资本公积增加（shareBasedVsJ3）
  */
 export function calcShareBasedDiff(j3Amount: number, booked: number): number {
   return safe(j3Amount) - safe(booked)

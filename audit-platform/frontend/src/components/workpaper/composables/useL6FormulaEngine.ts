@@ -41,6 +41,14 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet L6-1
+ * @id l6-1.audited-amount
+ * @order 10
+ * @source 期初/期末审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -82,6 +90,15 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各专项项目
+ * @name 合计
+ * @category 计算
+ * @sheet L6-1
+ * @id l6-1.subtotal
+ * @order 20
+ * @source 合计行（calcSubtotal）
+ * @owner useL6Adjudication
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -104,6 +121,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param current - 本期审定数/期末余额
  * @param prior - 上期审定数/期末余额
  * @returns 变动额
+ *
+ * @formula 期末审定 − 期初审定
+ * @name 变动额
+ * @category 计算
+ * @sheet L6-1
+ * @id l6-1.variance
+ * @order 30
+ * @source 本期变动额（calcVariance）
  */
 export function calcVariance(current: number, prior: number): number {
   return safe(current) - safe(prior)
@@ -127,6 +152,14 @@ export function calcVariance(current: number, prior: number): number {
  * @param current - 本期审定数
  * @param prior - 上期审定数
  * @returns 变动率（小数形式，1=100%）
+ *
+ * @formula 期初=0∧变动=0→0；期初=0∧变动>0→1；否则 变动额÷期初
+ * @name 变动率
+ * @category 计算
+ * @sheet L6-1
+ * @id l6-1.variance-rate
+ * @order 40
+ * @source 源模板 K7 逻辑（calcVarianceRate）
  */
 export function calcVarianceRate(current: number, prior: number): number {
   const c = safe(current)
@@ -157,6 +190,14 @@ export function calcVarianceRate(current: number, prior: number): number {
  * @param carryForward - 本期结转（借方之一：形成资产/费用化）
  * @param refund - 本期返还（借方之二：退还未用拨款）
  * @returns 期末余额
+ *
+ * @formula 期初 + 本期拨入 − 本期结转 − 本期返还
+ * @name 明细期末余额
+ * @category 计算
+ * @sheet L6-2
+ * @id l6-2.detail-end-balance
+ * @order 10
+ * @source 负债类专项项目期末（本期结转+返还=借方发生）（calcDetailEndBalance）
  */
 export function calcDetailEndBalance(
   begin: number,
@@ -180,6 +221,14 @@ export function calcDetailEndBalance(
  * @param checked - 已检查金额
  * @param total - 本期发生额（拨入+结转+返还之和）
  * @returns 检查比例（小数形式，0~1+）
+ *
+ * @formula 已检查金额 ÷ 本期发生额
+ * @name 检查比例
+ * @category 计算
+ * @sheet L6-4
+ * @id l6-4.check-ratio
+ * @order 10
+ * @source 本期发生额=0 时返 0（calcCheckRatio）
  */
 export function calcCheckRatio(checked: number, total: number): number {
   const c = safe(checked)
@@ -199,6 +248,14 @@ export function calcCheckRatio(checked: number, total: number): number {
  * @param adjTotal - 审定表合计金额
  * @param detailTotal - 明细表各项目期末余额之和
  * @returns { diff: 差额, isMatch: 是否一致 }
+ *
+ * @formula 审定表合计期末审定 − Σ 明细各专项项目期末余额
+ * @name 审定表 ↔ 明细表勾稽
+ * @category logic_check
+ * @sheet L6-1
+ * @id l6-1.validate-adjudication-vs-detail
+ * @order 60
+ * @source 差额=0 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）
  */
 export function validateAdjudicationVsDetail(
   adjTotal: number,

@@ -1,0 +1,1653 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k1-1.audited-amount",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各分类行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1FormulaEngine.ts"
+    },
+    {
+      "id": "k1-1.build-row",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 20,
+      "name": "其他应收款原值期末",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "资产类期末（buildRow / calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.build-row-2",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 30,
+      "name": "坏账准备期末",
+      "formula": "期初 + 贷方 − 借方",
+      "category": "计算",
+      "source": "备抵类期末（buildRow / calcContraEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.build-net-rows",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 40,
+      "name": "其他应收款净值",
+      "formula": "应收原值审定 − 坏账准备审定",
+      "category": "计算",
+      "source": "净值行（buildNetRows / calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildNetRows",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.build-subtotal",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各分类行",
+      "category": "计算",
+      "source": "组合/账龄/性质区块合计（buildSubtotal / calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildSubtotal",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.change-amount",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 60,
+      "name": "变动额",
+      "formula": "本期审定 − 上期审定",
+      "category": "计算",
+      "source": "（changeAmount、_round2）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAmount",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.change-rate",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 70,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ |上期审定|",
+      "category": "计算",
+      "source": "（changeRate、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeRate",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.triangle-reconciliation",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 80,
+      "name": "三角勾稽差额",
+      "formula": "(期初 + 借方 − 贷方) − 期末",
+      "category": "logic_check",
+      "source": "reconciliation（差<0.01 平衡）（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1FormulaEngine.ts"
+    },
+    {
+      "id": "k1-1.tb-reconciliation",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 90,
+      "name": "试算平衡表数核对",
+      "formula": "审定合计 − TB 审定数(1221 / 坏账准备 1231)",
+      "category": "logic_check",
+      "source": "（tbReconciliation、receivableDiff、badDebtDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbReconciliation",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.fs-reconciliation",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 100,
+      "name": "与经审计财报核对",
+      "formula": "其他应收款净值审定 − (应收利息 + 应收股利 + 其他)",
+      "category": "logic_check",
+      "source": "（fsReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fsReconciliation",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.variance-alerts",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 110,
+      "name": "变动率阈值告警",
+      "formula": "|变动率| ≥ 30% 且未填原因",
+      "category": "logic_check",
+      "source": "（varianceAlerts、K1_VARIANCE_THRESHOLD）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "varianceAlerts",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.combo-cross-check",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 120,
+      "name": "组合交叉验证",
+      "formula": "组合区块与明细一致性核对",
+      "category": "logic_check",
+      "source": "（comboCrossCheck、computeK11ComboCrossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "comboCrossCheck",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.sync-unadj-from-k12",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 130,
+      "name": "从明细带入未审数",
+      "formula": "按组合/账龄/性质对 K1-2 明细 SUMIF 聚合",
+      "category": "取数",
+      "source": "（syncUnadjFromK12、aggregateK12ForK11）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncUnadjFromK12",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.apply-adjudication-prefill",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 140,
+      "name": "TB预填未审数",
+      "formula": "从 tb_balance 子科目按分类预填期初/期末未审",
+      "category": "取数",
+      "source": "render（applyAdjudicationPrefill、adjudication_prefill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjudicationPrefill",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.sync-end-adj-from-k14",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 150,
+      "name": "从K1-4回写AJE/RJE",
+      "formula": "1221→原值行、1231→坏账行，按未审数权重分摊",
+      "category": "取数",
+      "source": "（syncEndAdjFromK14、applyK14NetsToK11）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncEndAdjFromK14",
+      "owner": "useK1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjudication.ts"
+    },
+    {
+      "id": "k1-1.adjudication-vs-detail",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 160,
+      "name": "审定↔明细勾稽",
+      "formula": "K1-1 审定合计 − K1-2 明细期末小计",
+      "category": "logic_check",
+      "source": "|diff|<0.01（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1CrossSheet.ts"
+    },
+    {
+      "id": "k1-1.adjudication-vs-k14",
+      "sheets": [
+        "K1-1"
+      ],
+      "order": 170,
+      "name": "审定AJE/RJE↔K1-4净额勾稽",
+      "formula": "K1-1 逐行 AJE/RJE 合计 − K1-4 1221/1231 净额",
+      "category": "logic_check",
+      "source": "（adjudicationVsK14）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsK14",
+      "owner": "useK1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1CrossSheet.ts"
+    },
+    {
+      "id": "k1-2.aging-total",
+      "sheets": [
+        "K1-2"
+      ],
+      "order": 10,
+      "name": "账龄合计",
+      "formula": "agingAudited 各账龄段之和",
+      "category": "计算",
+      "source": "（_calcAgingTotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_calcAgingTotal",
+      "owner": "useK1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Detail.ts"
+    },
+    {
+      "id": "k1-2.update-row",
+      "sheets": [
+        "K1-2"
+      ],
+      "order": 20,
+      "name": "净值",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "自动重算（netValue、updateRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "updateRow",
+      "owner": "useK1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Detail.ts"
+    },
+    {
+      "id": "k1-2.over3-year-ratio",
+      "sheets": [
+        "K1-2"
+      ],
+      "order": 30,
+      "name": "3年以上占比",
+      "formula": "3年以上金额 ÷ 期末合计",
+      "category": "计算",
+      "source": "stats.（over3YearRatio、calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "over3YearRatio",
+      "owner": "useK1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Detail.ts"
+    },
+    {
+      "id": "k1-2.aging-mismatches",
+      "sheets": [
+        "K1-2"
+      ],
+      "order": 40,
+      "name": "账龄勾稽",
+      "formula": "账龄合计 vs 期末余额（差>0.01 告警）",
+      "category": "logic_check",
+      "source": "（agingMismatches）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingMismatches",
+      "owner": "useK1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Detail.ts"
+    },
+    {
+      "id": "k1-3.recalc-k1-bad-debt-main-row",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 10,
+      "name": "期初审定",
+      "formula": "期初账面 + 期初账项调整",
+      "category": "计算",
+      "source": "（recalcK1BadDebtMainRow、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcK1BadDebtMainRow",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.recalc-k1-bad-debt-main-row-2",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 20,
+      "name": "期末账面",
+      "formula": "期初审定 + 计提 + 其他增加 − 转回 − 核销 − 其他减少",
+      "category": "计算",
+      "source": "（recalcK1BadDebtMainRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcK1BadDebtMainRow",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.recalc-k1-bad-debt-main-row-3",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 30,
+      "name": "期末审定",
+      "formula": "期末账面 + 期末账项调整",
+      "category": "计算",
+      "source": "（recalcK1BadDebtMainRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcK1BadDebtMainRow",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.recompute-category-totals",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 40,
+      "name": "分类合计",
+      "formula": "单项/组合/合计逐列汇总",
+      "category": "计算",
+      "source": "（recomputeCategoryTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeCategoryTotals",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.recalc-stage-closing",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 50,
+      "name": "三阶段期末余额",
+      "formula": "Σ 各变动行(期初/迁徙/计提/转回/核销/汇兑/其他)",
+      "category": "计算",
+      "source": "（recalcStageClosing）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcStageClosing",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.cross-validation",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 60,
+      "name": "坏账测算勾稽",
+      "formula": "K1-8 测算应计提 − 本表期末坏账合计",
+      "category": "logic_check",
+      "source": "|diff|<0.01（crossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-3.sync-stage-from-main",
+      "sheets": [
+        "K1-3"
+      ],
+      "order": 70,
+      "name": "从(一)同步至(二)",
+      "formula": "(一)合计的计提/转回/核销带入三阶段行",
+      "category": "取数",
+      "source": "（syncStageFromMain）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncStageFromMain",
+      "owner": "useK1BadDebt",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebt.ts"
+    },
+    {
+      "id": "k1-4.balance-check",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 10,
+      "name": "借贷平衡",
+      "formula": "借方调整合计 − 贷方调整合计",
+      "category": "logic_check",
+      "source": "|diff|<0.01（balanceCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceCheck",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.receivable-aje-net",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 20,
+      "name": "1221 AJE净额",
+      "formula": "Σ(借−贷)｜账项调整且科目 1221",
+      "category": "计算",
+      "source": "（receivableAjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "receivableAjeNet",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.receivable-rje-net",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 30,
+      "name": "1221 RJE净额",
+      "formula": "Σ(借−贷)｜报表调整且科目 1221",
+      "category": "计算",
+      "source": "（receivableRjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "receivableRjeNet",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.bad-debt-aje-net",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 40,
+      "name": "坏账准备1231 AJE/RJE净额",
+      "formula": "Σ(借−贷)｜科目 1231 按调整类别",
+      "category": "计算",
+      "source": "（badDebtAjeNet、badDebtRjeNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "badDebtAjeNet",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.publish-and-sync",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 50,
+      "name": "回写K1-1",
+      "formula": "净额按未审权重回写 K1-1 组合行 AJE/RJE",
+      "category": "取数",
+      "source": "→（publishAndSync、applyK14NetsToK11）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishAndSync",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.push-to-a13",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 60,
+      "name": "推送A13错报",
+      "formula": "账项调整行推送至 A13 未更正错报汇总",
+      "category": "logic_check",
+      "source": "a13:push-misstatement（pushToA13、eventBus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushToA13",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-4.sync-from-adjustment-module",
+      "sheets": [
+        "K1-4"
+      ],
+      "order": 70,
+      "name": "从中央调整模块同步",
+      "formula": "拉取含 1221 分录导入本表",
+      "category": "取数",
+      "source": "（syncFromAdjustmentModule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncFromAdjustmentModule",
+      "owner": "useK1Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-5.row",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 10,
+      "name": "期末未审",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "（computeRow、calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-5.row-2",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 20,
+      "name": "账面价值",
+      "formula": "期末未审 − 坏账准备",
+      "category": "计算",
+      "source": "（computeRow、calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-5.row-3",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 30,
+      "name": "占比",
+      "formula": "单户期末未审 ÷ K1-2 明细合计",
+      "category": "计算",
+      "source": "（computeRow、calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-5.import-top-from-detail",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 40,
+      "name": "从K1-2取前十名",
+      "formula": "按期末余额降序取前 10 户(排除合并范围关联方)",
+      "category": "取数",
+      "source": "（importTopFromDetail、extractTopLargeFromK1Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importTopFromDetail",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-5.import-post-payment-from-ledger",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 50,
+      "name": "期后收款取数",
+      "formula": "序时账 1221 贷方按债务人归集(基准日后 N 月)",
+      "category": "取数",
+      "source": "（importPostPaymentFromLedger）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importPostPaymentFromLedger",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-5.apply-b19-match",
+      "sheets": [
+        "K1-5"
+      ],
+      "order": 60,
+      "name": "B19关联方匹配",
+      "formula": "债务人名称匹配 B19 清单标记关联方",
+      "category": "logic_check",
+      "source": "（applyB19Match、b19SuspectRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyB19Match",
+      "owner": "useK1LargeAmountSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1LargeAmountSheet.ts"
+    },
+    {
+      "id": "k1-6.k18-combo-consistency",
+      "sheets": [
+        "K1-6"
+      ],
+      "order": 10,
+      "name": "组合划分与K1-8一致性",
+      "formula": "K1-6 组合基础 vs K1-8 测算组合名称核对",
+      "category": "logic_check",
+      "source": "（k18ComboConsistency、computeK16K18ComboConsistency）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "k18ComboConsistency",
+      "owner": "useK1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1PolicyCheck.ts"
+    },
+    {
+      "id": "k1-6.sync-combos-from-k18",
+      "sheets": [
+        "K1-6"
+      ],
+      "order": 20,
+      "name": "从K1-8同步组合",
+      "formula": "按 K1-8 组合名称合并到本表组合划分",
+      "category": "取数",
+      "source": "（syncCombosFromK18、mergeCombosFromK18）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncCombosFromK18",
+      "owner": "useK1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1PolicyCheck.ts"
+    },
+    {
+      "id": "k1-6.pull-k2-rates-from-k18-sheet",
+      "sheets": [
+        "K1-6"
+      ],
+      "order": 30,
+      "name": "K2账龄损失率↔K1-8勾稽",
+      "formula": "拉取/回写 K2 历史损失率与 K1-8 测算率",
+      "category": "取数",
+      "source": "（pullK2RatesFromK18Sheet、pushK2RatesToK18）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullK2RatesFromK18Sheet",
+      "owner": "useK1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1PolicyCheck.ts"
+    },
+    {
+      "id": "k1-6.completion-score",
+      "sheets": [
+        "K1-6"
+      ],
+      "order": 40,
+      "name": "完成度评分",
+      "formula": "组合/政策/历史损失/前瞻性/同业/说明/结论 完成项计数",
+      "category": "logic_check",
+      "source": "（completionScore）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "completionScore",
+      "owner": "useK1PolicyCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1PolicyCheck.ts"
+    },
+    {
+      "id": "k1-7.k1-has-significant-increase",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 10,
+      "name": "信用风险显著增加(SICR)",
+      "formula": "13 项风险迹象任一为「是」",
+      "category": "logic_check",
+      "source": "（calcK1HasSignificantIncrease）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcK1HasSignificantIncrease",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.k1-has-low-credit-risk",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 20,
+      "name": "较低信用风险豁免",
+      "formula": "3 项条件全部为「是」",
+      "category": "logic_check",
+      "source": "（calcK1HasLowCreditRisk）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcK1HasLowCreditRisk",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.k1-has-credit-impairment",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 30,
+      "name": "已减值判定",
+      "formula": "6 项已减值迹象任一为「是」",
+      "category": "logic_check",
+      "source": "（calcK1HasCreditImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcK1HasCreditImpairment",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.recalc-row",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 40,
+      "name": "建议阶段",
+      "formula": "含较低信用风险豁免的三阶段判定",
+      "category": "计算",
+      "source": "（recalcRow、determineStageWithExemption）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.inconsistent-rows",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 50,
+      "name": "企业↔审计阶段不一致",
+      "formula": "companyStage ≠ 审计 stage",
+      "category": "logic_check",
+      "source": "summary.（inconsistentRows、inconsistentCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "inconsistentRows",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.stage-migration-warnings",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 60,
+      "name": "阶段迁移未填说明",
+      "formula": "priorStage ≠ stage 且变动说明为空",
+      "category": "logic_check",
+      "source": "（stageMigrationWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "stageMigrationWarnings",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.apply-from-k12-detail",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 70,
+      "name": "从K1-2带入",
+      "formula": "往来对象与期末余额、企业阶段带入",
+      "category": "取数",
+      "source": "（applyFromK12Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyFromK12Detail",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.apply-from-k110",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 80,
+      "name": "从K1-10逾期升级阶段",
+      "formula": "按逾期天数/无法收回/涉诉自动勾选并升级(只升不降)",
+      "category": "取数",
+      "source": "（applyFromK110、mergeOverdueStageHintsToK7）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyFromK110",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-7.build-inconsistency-adj-drafts",
+      "sheets": [
+        "K1-7"
+      ],
+      "order": 90,
+      "name": "不一致→K1-4调整草稿",
+      "formula": "企业≠审计阶段生成坏账准备 1231 调整备忘",
+      "category": "logic_check",
+      "source": "（buildInconsistencyAdjDrafts、buildK1StageInconsistencyAdjDrafts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildInconsistencyAdjDrafts",
+      "owner": "useK1StageCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1StageCheck.ts"
+    },
+    {
+      "id": "k1-8.expected",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 10,
+      "name": "应计提",
+      "formula": "审定余额① × 损失率②",
+      "category": "计算",
+      "source": "（calcExpected、recalcLine）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExpected",
+      "owner": "useK1BadDebtCalcSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcSheet.ts"
+    },
+    {
+      "id": "k1-8.diff",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 20,
+      "name": "差异",
+      "formula": "应计提③ − 账面准备④",
+      "category": "计算",
+      "source": "（calcDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDiff",
+      "owner": "useK1BadDebtCalcSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcSheet.ts"
+    },
+    {
+      "id": "k1-8.ecl",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 30,
+      "name": "ECL",
+      "formula": "EAD × PD × LGD",
+      "category": "计算",
+      "source": "组合预期信用损失（负值兜底 0）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcECL",
+      "owner": "useK1BadDebtCalcEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcEngine.ts"
+    },
+    {
+      "id": "k1-8.aging-loss",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 40,
+      "name": "账龄损失",
+      "formula": "余额 × 损失率",
+      "category": "计算",
+      "source": "（calcAgingLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAgingLoss",
+      "owner": "useK1BadDebtCalcEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcEngine.ts"
+    },
+    {
+      "id": "k1-8.sum-lines",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "单项 + 信用期组合 + 账龄组合 逐列汇总",
+      "category": "计算",
+      "source": "（sumLines、grandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sumLines",
+      "owner": "useK1BadDebtCalcSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcSheet.ts"
+    },
+    {
+      "id": "k1-8.diff-alert",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 60,
+      "name": "测算差异告警",
+      "formula": "|测算应计提合计 − 账面准备合计| ≥ 0.01",
+      "category": "logic_check",
+      "source": "（diffAlert）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diffAlert",
+      "owner": "useK1BadDebtCalcSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcSheet.ts"
+    },
+    {
+      "id": "k1-8.pull-balances-from-k1-detail",
+      "sheets": [
+        "K1-8"
+      ],
+      "order": 70,
+      "name": "从K1-2带入余额",
+      "formula": "按往来对象/账龄段汇总审定余额",
+      "category": "取数",
+      "source": "（pullBalancesFromK1Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullBalancesFromK1Detail",
+      "owner": "useK1BadDebtCalcSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1BadDebtCalcSheet.ts"
+    },
+    {
+      "id": "k1-9.reversal-total",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 10,
+      "name": "转回合计",
+      "formula": "Σ 各转回行金额",
+      "category": "计算",
+      "source": "（reversalTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalTotal",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-9.writeoff-total",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 20,
+      "name": "核销合计",
+      "formula": "Σ 各核销行金额",
+      "category": "计算",
+      "source": "（writeoffTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffTotal",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-9.reversal-consistency-warning",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 30,
+      "name": "转回勾稽",
+      "formula": "本表转回合计 − K1-3 本期转回合计",
+      "category": "logic_check",
+      "source": "（reversalConsistencyWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reversalConsistencyWarning",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-9.writeoff-consistency-warning",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 40,
+      "name": "核销勾稽",
+      "formula": "本表核销合计 − K1-3 本期核销合计",
+      "category": "logic_check",
+      "source": "（writeoffConsistencyWarning）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeoffConsistencyWarning",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-9.import-from-k13",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 60,
+      "name": "从K1-3导入转回/核销",
+      "formula": "K1-3 本期有转回/核销的明细行同名合并",
+      "category": "取数",
+      "source": "（importFromK13、importWriteoffFromK13）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromK13",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-9.sync-related-party-from-k11",
+      "sheets": [
+        "K1-9"
+      ],
+      "order": 70,
+      "name": "从K1-11标记关联方核销",
+      "formula": "按 K1-11 关联方名录标记核销行关联方",
+      "category": "取数",
+      "source": "（syncRelatedPartyFromK11）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncRelatedPartyFromK11",
+      "owner": "useK1WriteoffCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1WriteoffCheck.ts"
+    },
+    {
+      "id": "k1-10.row",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "（computeRow、calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeRow",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-10.sync-audited-from-net",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 20,
+      "name": "审定余额",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "（syncAuditedFromNet、calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncAuditedFromNet",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-10.subtotal",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各行(期初/借/贷/期末/准备/审定/期后收款)",
+      "category": "计算",
+      "source": "summary（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1Adjustment.ts"
+    },
+    {
+      "id": "k1-10.provision-reconciliation",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 40,
+      "name": "坏账计提勾稽",
+      "formula": "本表计提 vs K1-3 坏账准备(按债务人)",
+      "category": "logic_check",
+      "source": "（provisionReconciliation、computeK110ProvisionReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "provisionReconciliation",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-10.import-from-detail",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 50,
+      "name": "从K1-2导入超1年挂账",
+      "formula": "账龄超 1 年往来对象带入",
+      "category": "取数",
+      "source": "（importFromDetail、filterLongTermFromK1Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromDetail",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-10.import-post-payment-from-ledger",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 60,
+      "name": "期后收款取数",
+      "formula": "序时账 1221 贷方按债务人归集",
+      "category": "取数",
+      "source": "（importPostPaymentFromLedger）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importPostPaymentFromLedger",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-10.sync-stages-to-k17",
+      "sheets": [
+        "K1-10"
+      ],
+      "order": 70,
+      "name": "向K1-7写阶段升级信号",
+      "formula": "逾期信号写入 K1-7 阶段(只升不降)",
+      "category": "取数",
+      "source": "（syncStagesToK17、mergeOverdueStageHintsToK7）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncStagesToK17",
+      "owner": "useK1OverdueCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1OverdueCheck.ts"
+    },
+    {
+      "id": "k1-11.recalc-k1-related-party-row",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "（recalcK1RelatedPartyRow、calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcK1RelatedPartyRow",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.book-value-of",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 20,
+      "name": "账面价值",
+      "formula": "期末余额 − 坏账准备",
+      "category": "计算",
+      "source": "（bookValueOf、calcNetValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "bookValueOf",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.k1-related-party-subtotal",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各关联方行",
+      "category": "计算",
+      "source": "（computeK1RelatedPartySubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeK1RelatedPartySubtotal",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.row-balance-gap",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 40,
+      "name": "三角勾稽",
+      "formula": "期末 − (期初 + 借 − 贷)",
+      "category": "logic_check",
+      "source": "（rowBalanceGap、calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowBalanceGap",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.merge-related-party-from-k1-detail",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 50,
+      "name": "从K1-2关联方行合并",
+      "formula": "关联关系≠否的明细行按名合并带入",
+      "category": "取数",
+      "source": "（mergeRelatedPartyFromK1Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "mergeRelatedPartyFromK1Detail",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.k1-missing-related-parties",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 60,
+      "name": "B19清单完整性",
+      "formula": "B19 清单有而本表缺的关联方(漏列)",
+      "category": "logic_check",
+      "source": "（computeK1MissingRelatedParties）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeK1MissingRelatedParties",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-11.match-k1-related-party-from-registry",
+      "sheets": [
+        "K1-11"
+      ],
+      "order": 70,
+      "name": "B19匹配建议关联关系",
+      "formula": "债务人名匹配 B19 → 建议关联关系",
+      "category": "logic_check",
+      "source": "（matchK1RelatedPartyFromRegistry）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "matchK1RelatedPartyFromRegistry",
+      "owner": "useK1RelatedParty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1RelatedParty.ts"
+    },
+    {
+      "id": "k1-12.k1-sampling-population",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 10,
+      "name": "抽样总体",
+      "formula": "测试总体(借+贷发生额) − 特定样本",
+      "category": "计算",
+      "source": "（computeK1SamplingPopulation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computeK1SamplingPopulation",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.check-ratios",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 20,
+      "name": "检查比例",
+      "formula": "检查金额 ÷ 账面发生额(本期借方/贷方/期末余额)",
+      "category": "计算",
+      "source": "（checkRatios）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkRatios",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.low-ratio-warnings",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 30,
+      "name": "检查比例偏低告警",
+      "formula": "检查比例 < 30% 且账面金额>0",
+      "category": "logic_check",
+      "source": "（lowRatioWarnings）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "lowRatioWarnings",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.sample-size-deviation",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 40,
+      "name": "样本量偏差",
+      "formula": "实际检查笔数 < 计划样本量 → 需扩样",
+      "category": "logic_check",
+      "source": "（sampleSizeDeviation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "sampleSizeDeviation",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.is-k1-voucher-row-checks-complete",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 50,
+      "name": "五项核对完整性",
+      "formula": "凭证行五项核对是否全部勾选",
+      "category": "logic_check",
+      "source": "（isK1VoucherRowChecksComplete、evaluateK1VoucherChecks）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isK1VoucherRowChecksComplete",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.apply-from-k1-sheets",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 60,
+      "name": "从K1-1/K1-2带入发生额",
+      "formula": "带入账面本期借/贷发生额与期末余额(检查比例分母)",
+      "category": "取数",
+      "source": "（applyFromK1Sheets、pullK1BookAmounts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyFromK1Sheets",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.apply-from-k1-large-amount",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 70,
+      "name": "从K1-5带入特定样本",
+      "formula": "K1-5 大额户作为特定样本(全部测试)",
+      "category": "取数",
+      "source": "（applyFromK1LargeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyFromK1LargeAmount",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "k1-12.build-abnormal-adj-drafts",
+      "sheets": [
+        "K1-12"
+      ],
+      "order": 90,
+      "name": "异常凭证→K1-4草稿",
+      "formula": "异常凭证生成 1221 调整备忘草稿",
+      "category": "logic_check",
+      "source": "（buildAbnormalAdjDrafts）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildAbnormalAdjDrafts",
+      "owner": "useK1VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1VoucherCheck.ts"
+    },
+    {
+      "id": "note.aging-tie-out",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "账龄勾稽",
+      "formula": "账龄披露合计 vs K1-1 应收原值审定",
+      "category": "logic_check",
+      "source": "（agingTieOut、calcAgingTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingTieOut",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.nature-tie-out",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "性质勾稽",
+      "formula": "性质披露合计 vs K1-1 应收原值审定",
+      "category": "logic_check",
+      "source": "（natureTieOut、calcNatureTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureTieOut",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.provision-tie-out",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 30,
+      "name": "减值勾稽",
+      "formula": "账龄坏账准备 vs 三阶段 Stage1 期末",
+      "category": "logic_check",
+      "source": "（provisionTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "provisionTieOut",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.recalc-top5-proportions",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 40,
+      "name": "前五名占比",
+      "formula": "单户期末余额 ÷ 前五名合计",
+      "category": "计算",
+      "source": "（recalcTop5Proportions）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcTop5Proportions",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.recompute-stage-ecl-rows",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 50,
+      "name": "ECL三阶段重算",
+      "formula": "各阶段 provision = balance × eclRate",
+      "category": "计算",
+      "source": "（recomputeStageEclRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recomputeStageEclRows",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/k1DisclosureModel.ts"
+    },
+    {
+      "id": "note.refresh-from-sources",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 60,
+      "name": "自动取数",
+      "formula": "从 K1-1/K1-2/K1-3/K1-9 同步账龄/性质/三阶段/转回核销",
+      "category": "取数",
+      "source": "（refreshFromSources、autoFillFromK1Sources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "refreshFromSources",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.sync-to-notes",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 70,
+      "name": "同步至附注模块",
+      "formula": "披露表数据 sync-from-workpaper 至附注",
+      "category": "取数",
+      "source": "（syncToNotes、buildK1ListedSyncPayloads）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncToNotes",
+      "owner": "useK1DisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureListed.ts"
+    },
+    {
+      "id": "note.aging-tie-out-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "账龄勾稽",
+      "formula": "账龄披露合计 vs K1-1 应收原值审定",
+      "category": "logic_check",
+      "source": "（agingTieOut、calcAgingTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingTieOut",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.method-tie-out",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "计提方法勾稽",
+      "formula": "计提方法披露合计 vs K1-1 应收原值审定",
+      "category": "logic_check",
+      "source": "（methodTieOut、calcMethodTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "methodTieOut",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.balance-stage-tie-out",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "余额三阶段勾稽",
+      "formula": "余额三阶段合计 vs K1-1 应收原值审定",
+      "category": "logic_check",
+      "source": "（balanceStageTieOut、calcBalanceStageTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceStageTieOut",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.provision-tie-out-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "减值勾稽",
+      "formula": "账龄坏账准备 vs ECL 三阶段期末合计",
+      "category": "logic_check",
+      "source": "（provisionTieOut）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "provisionTieOut",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.update-individual-row",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 50,
+      "name": "单项减值率",
+      "formula": "单项减值准备 ÷ 单项余额",
+      "category": "计算",
+      "source": "（updateIndividualRow、eclRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "updateIndividualRow",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.refresh-from-sources-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 60,
+      "name": "自动取数",
+      "formula": "从 K1-1/K1-2/K1-3/K1-7/K1-9 同步",
+      "category": "取数",
+      "source": "（refreshFromSources、autoFillSoeFromK1Sources）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "refreshFromSources",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    },
+    {
+      "id": "note.sync-to-notes-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 70,
+      "name": "同步至附注模块",
+      "formula": "披露表数据 sync-from-workpaper 至附注",
+      "category": "取数",
+      "source": "（syncToNotes、buildK1SoeSyncPayloads）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncToNotes",
+      "owner": "useK1DisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK1DisclosureSoe.ts"
+    }
+  ]
+}

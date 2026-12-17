@@ -49,6 +49,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M3-1
+ * @id m3-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M3-2
+ * @id m3-2.audited-amount
+ * @order 20
+ * @source 各批次审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -74,6 +90,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param debit - 借方发生额（回购增加）
  * @param credit - 贷方发生额（注销/再售减少）
  * @returns 期末余额（借方余额）
+ *
+ * @formula 期初 + 借方发生(回购增加) − 贷方发生(注销/再售减少)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M3-1
+ * @id m3-1.contra-equity-end-balance
+ * @order 20
+ * @source 权益备抵类借方方向，与其余 M 相反（calcContraEquityEndBalance）
+ *
+ * @formula 期初 + 借方(回购) − 贷方(注销/再售)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M3-2
+ * @id m3-2.contra-equity-end-balance
+ * @order 10
+ * @source 备抵类明细期末余额（calcContraEquityEndBalance）
  */
 export function calcContraEquityEndBalance(begin: number, debit: number, credit: number): number {
   return safe(begin) + safe(debit) - safe(credit)
@@ -91,6 +123,22 @@ export function calcContraEquityEndBalance(begin: number, debit: number, credit:
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各回购批次行
+ * @name 分类小计
+ * @category 计算
+ * @sheet M3-1
+ * @id m3-1.subtotal
+ * @order 30
+ * @source 按回购批次分类合计（calcSubtotal）
+ *
+ * @formula Σ 各批次行
+ * @name 明细合计
+ * @category 计算
+ * @sheet M3-2
+ * @id m3-2.subtotal
+ * @order 30
+ * @source 明细表列小计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0

@@ -76,7 +76,17 @@ export const SOURCE_ROWS = [
 /** 参与合计的主行（源模板 =SUM(B7:B10,B13)：4主类 + 优先股汇总 + 其他，不含工具1/工具2子行） */
 const TOTAL_ROW_KEYS = ['long-term-loan', 'corporate-bond', 'short-term-loan', 'preferred-perpetual', 'other']
 
-/** 优先股/永续债汇总行 = 工具1 + 工具2 */
+/**
+ * 优先股/永续债汇总行 = 工具1 + 工具2
+ *
+ * @formula 工具1 + 工具2
+ * @name 优先股/永续债汇总
+ * @category 计算
+ * @sheet L2-1
+ * @id l2-1.preferred-sub-keys
+ * @order 20
+ * @source 汇总行不可编辑，自动聚合子行（PREFERRED_SUB_KEYS，aggregateRows）
+ */
 const PREFERRED_SUB_KEYS = ['tool1', 'tool2']
 
 /** item_id 前缀 */
@@ -144,8 +154,26 @@ function buildBaseRow(
 
 /** 派生列填充（审定/变动/率） */
 function deriveRow(row: AdjudicationRow): AdjudicationRow {
+  /**
+   * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+   * @name 审定数
+   * @category 计算
+   * @sheet L2-1
+   * @id l2-1.begin-audited
+   * @order 10
+   * @source 期初/期末各行审定（beginAudited/endAudited，deriveRow）
+   */
   const beginAudited = row.beginUnadjusted + row.beginAje + row.beginRje
   const endAudited = row.endUnadjusted + row.endAje + row.endRje
+  /**
+   * @formula 期末−期初；变动额÷期初基数
+   * @name 变动额/变动率
+   * @category 计算
+   * @sheet L2-1
+   * @id l2-1.unadj-change
+   * @order 40
+   * @source 期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）
+   */
   const unadjChange = row.endUnadjusted - row.beginUnadjusted
   const auditedChange = endAudited - beginAudited
   return {
@@ -217,7 +245,17 @@ export function useL2Adjudication(options: UseL2AdjudicationOptions) {
     })
   })
 
-  /** 合计行（源模板 =SUM(主类, 优先股汇总, 其他)，不含工具1/工具2） */
+  /**
+   * 合计行（源模板 =SUM(主类, 优先股汇总, 其他)，不含工具1/工具2）
+   *
+   * @formula Σ(4 主类 + 优先股汇总 + 其他)（不含工具1/工具2子行）
+   * @name 合计
+   * @category 计算
+   * @sheet L2-1
+   * @id l2-1.total-row
+   * @order 30
+   * @source 源模板 =SUM(B7:B10,B13)（totalRow）
+   */
   const totalRow: ComputedRef<AdjudicationRow> = computed(() => {
     const totalSources = rows.value.filter(r => TOTAL_ROW_KEYS.includes(r.rowKey))
     return aggregateRows('__total__', '合计', totalSources)
@@ -270,6 +308,15 @@ export function useL2Adjudication(options: UseL2AdjudicationOptions) {
     computed: boolean
   }
 
+  /**
+   * @formula 其他应付款合计 = 应付利息审定 + 应付股利审定 + 其他应付款审定；差异 = 合计 − 报表数
+   * @name 与经审计财报核对
+   * @category logic_check
+   * @sheet L2-1
+   * @id l2-1.recon-rows
+   * @order 60
+   * @source 财报核对区（应付利息审定数自动取合计）（reconRows）
+   */
   const reconRows: ComputedRef<ReconRow[]> = computed(() => {
     const responses = allResponses.value
     const interestEnd = totalAuditedAmount.value
@@ -322,6 +369,14 @@ export function useL2Adjudication(options: UseL2AdjudicationOptions) {
    * 期初未审 = Σ 明细 beginBalance；期末未审 = Σ 明细 endBalance（期末余额）
    * 期末账项调整 = Σ 明细 aje；期末重分类调整 = Σ 明细 rje
    * @returns 带入的行数
+   *
+   * @formula 按类别 SUMIF：期初未审=Σ beginBalance；期末未审=Σ endUnadjusted
+   * @name 从 L2-2 明细带入
+   * @category 取数
+   * @sheet L2-1
+   * @id l2-1.import-from-detail
+   * @order 50
+   * @source 长期借款利息/债券利息/短期借款利息/其他聚合带入（importFromDetail，detailSourceToRowKey）
    */
   function importFromDetail(): number {
     const detailResp = allResponses.value.get('L2-L2-2-rows')
@@ -362,6 +417,14 @@ export function useL2Adjudication(options: UseL2AdjudicationOptions) {
   /**
    * 保存审定合计 + 经显式发布端点回写 TB（内部动作，由 publishToTb 二次确认后调用）。
    * spec: tb-writeback-explicit-publish-gate Task 4。writebackTB 已改走 publish-to-tb。
+   *
+   * @formula 期末审定合计 → 回写 trial_balance 科目 2231
+   * @name TB 回写(2231)
+   * @category 取数
+   * @sheet L2-1
+   * @id l2-1.submit-adjudication
+   * @order 70
+   * @source 审定保存后回写试算平衡表科目 2231，并发布审定事件通知下游刷新（submitAdjudication）
    */
   async function submitAdjudication(): Promise<void> {
     const amount = totalAuditedAmount.value

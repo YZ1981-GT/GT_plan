@@ -1,0 +1,389 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k10-1.audited-amount",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各收益来源行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Adjudication.ts"
+    },
+    {
+      "id": "k10-1.income-statement-occurrence",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 30,
+      "name": "本期发生额(净额)",
+      "formula": "本期贷方发生 − 本期借方发生(红冲)",
+      "category": "计算",
+      "source": "损益贷方发生额（ 贷−借）（calcIncomeStatementOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeStatementOccurrence",
+      "owner": "useK10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormulaEngine.ts"
+    },
+    {
+      "id": "k10-1.yo-y-change",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "上期为 0 返 null（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormulaEngine.ts"
+    },
+    {
+      "id": "k10-1.subtotal",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各来源行审定",
+      "category": "计算",
+      "source": "审定合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormulaEngine.ts"
+    },
+    {
+      "id": "k10-1.writeback-tb",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 60,
+      "name": "TB回写6117发生额",
+      "formula": "审定合计 回写 trial-balance(6117, is_occurrence)",
+      "category": "取数",
+      "source": "损益贷方回写发生额（writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useK10FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormData.ts"
+    },
+    {
+      "id": "k10-1.adjudication-vs-detail",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 70,
+      "name": "审定↔明细勾稽",
+      "formula": "K10-1 审定合计(K10-1-audited-total) − K10-2 明细合计(K10-2-subtotal)",
+      "category": "logic_check",
+      "source": "差异<0.01 视为一致（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10CrossSheet.ts"
+    },
+    {
+      "id": "k10-1.reconcile-vs-k7",
+      "sheets": [
+        "K10-1"
+      ],
+      "order": 80,
+      "name": "递延分摊↔K7勾稽",
+      "formula": "K10-4 递延分摊计入合计 − K7 递延收益(2401)本期分摊",
+      "category": "logic_check",
+      "source": "|diff|<0.01（reconcileVsK7）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconcileVsK7",
+      "owner": "useK10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10CrossSheet.ts"
+    },
+    {
+      "id": "k10-2.audited-amount",
+      "sheets": [
+        "K10-2"
+      ],
+      "order": 10,
+      "name": "本期审定数",
+      "formula": "本期未审 + 本期AJE + 本期RJE",
+      "category": "计算",
+      "source": "明细行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Detail.ts"
+    },
+    {
+      "id": "k10-2.rje",
+      "sheets": [
+        "K10-2"
+      ],
+      "order": 20,
+      "name": "上年同期审定数",
+      "formula": "上年未审 + 上年AJE",
+      "category": "计算",
+      "source": "上期审定（rje=0）（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rje",
+      "owner": "useK10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Detail.ts"
+    },
+    {
+      "id": "k10-2.subtotal",
+      "sheets": [
+        "K10-2"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各明细行(未审/AJE/RJE/审定/上年)",
+      "category": "计算",
+      "source": "明细合计→ K10-2-subtotal（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormulaEngine.ts"
+    },
+    {
+      "id": "k10-4.closing-deferred",
+      "sheets": [
+        "K10-4"
+      ],
+      "order": 10,
+      "name": "期末递延余额",
+      "formula": "期初 + 新增 − 摊销冲减成本 − 摊销转其他收益 − 摊销转营业外 − 返还 − 其他转出",
+      "category": "计算",
+      "source": "递延收益滚存（_calcClosingDeferred）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_calcClosingDeferred",
+      "owner": "useK10GrantReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10GrantReconcile.ts"
+    },
+    {
+      "id": "k10-4.total-recognized",
+      "sheets": [
+        "K10-4"
+      ],
+      "order": 20,
+      "name": "合计计入其他收益",
+      "formula": "直接计入其他收益 + 摊销转其他收益",
+      "category": "计算",
+      "source": "确认为其他收益的补助合计（calcTotalRecognized）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTotalRecognized",
+      "owner": "useK10GrantReconcileEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10GrantReconcileEngine.ts"
+    },
+    {
+      "id": "k10-4.subtotal",
+      "sheets": [
+        "K10-4"
+      ],
+      "order": 30,
+      "name": "各列合计",
+      "formula": "Σ 各行(直接计入/新增/期初/摊销/返还/期末)",
+      "category": "计算",
+      "source": "合计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK10GrantReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10FormulaEngine.ts"
+    },
+    {
+      "id": "k10-4.k7-consistency",
+      "sheets": [
+        "K10-4"
+      ],
+      "order": 40,
+      "name": "K7一致性核对",
+      "formula": "K10-4 摊销转其他收益合计 − K7 递延收益(2401)本期分摊",
+      "category": "logic_check",
+      "source": "递延分摊一致性（K7 分摊手工从 K7-4 填入）（k7Consistency、isConsistentWithK7）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "k7Consistency",
+      "owner": "useK10GrantReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10GrantReconcile.ts"
+    },
+    {
+      "id": "k10-5.derive-receivable-status",
+      "sheets": [
+        "K10-5"
+      ],
+      "order": 10,
+      "name": "综合结论",
+      "formula": "收款权利 + 预期可收回 + 确认时点 三项派生(任一不合规→不合规)",
+      "category": "logic_check",
+      "source": "应收补助综合判断（deriveReceivableStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveReceivableStatus",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-5.derive-collection-status",
+      "sheets": [
+        "K10-5"
+      ],
+      "order": 20,
+      "name": "期后收款状态",
+      "formula": "已收回(期后≥应收) / 部分收回 / 未收回",
+      "category": "logic_check",
+      "source": "核对期后实际收款佐证可收回性（deriveCollectionStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveCollectionStatus",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-5.receivable-summary",
+      "sheets": [
+        "K10-5"
+      ],
+      "order": 30,
+      "name": "不合规摘要",
+      "formula": "任一检查项不合规的补助项汇总",
+      "category": "logic_check",
+      "source": "（receivableSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "receivableSummary",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-6.derive-overall-status",
+      "sheets": [
+        "K10-6"
+      ],
+      "order": 10,
+      "name": "总体结论",
+      "formula": "分类正确性 + 确认条件满足 派生(任一不合规→不合规)",
+      "category": "logic_check",
+      "source": "综合检查结论（deriveOverallStatus）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveOverallStatus",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-6.coverage-rate",
+      "sheets": [
+        "K10-6"
+      ],
+      "order": 20,
+      "name": "检查覆盖率",
+      "formula": "检查金额合计 ÷ K10-2 明细合计(K10-2-subtotal)",
+      "category": "计算",
+      "source": "覆盖率（coverageRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverageRate",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-6.import-income-checks-from-detail",
+      "sheets": [
+        "K10-6"
+      ],
+      "order": 30,
+      "name": "从K10-2带入检查项",
+      "formula": "checkItem=补助项目、checkAmount=审定数，去重",
+      "category": "取数",
+      "source": "（importIncomeChecksFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importIncomeChecksFromDetail",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-6.misclassified-rows",
+      "sheets": [
+        "K10-6"
+      ],
+      "order": 40,
+      "name": "错分至营业外收入提示",
+      "formula": "分类=营业外收入 → 应重分类至 6301/K12",
+      "category": "logic_check",
+      "source": "（misclassifiedRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "misclassifiedRows",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "k10-6.income-check-summary",
+      "sheets": [
+        "K10-6"
+      ],
+      "order": 50,
+      "name": "不合规摘要",
+      "formula": "总体结论不合规的检查项汇总",
+      "category": "logic_check",
+      "source": "（incomeCheckSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "incomeCheckSummary",
+      "owner": "useK10Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK10Checks.ts"
+    },
+    {
+      "id": "note.build-adj-audited-map",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K10-1-rows 按来源名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6117（buildAdjAuditedMap、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildAdjAuditedMap",
+      "owner": "K10TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k10/core/K10TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.build-adj-audited-map-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K10-1-rows 按来源名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6117（buildAdjAuditedMap、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildAdjAuditedMap",
+      "owner": "K10TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k10/core/K10TabDisclosureSoe.vue"
+    }
+  ]
+}

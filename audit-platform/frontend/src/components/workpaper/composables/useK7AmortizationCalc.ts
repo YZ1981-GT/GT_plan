@@ -125,6 +125,15 @@ export function useK7AmortizationCalc(params: UseK7AmortizationCalcParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula = 补助总额
+   * @name 本期应分摊(一次性)
+   * @category 计算
+   * @sheet K7-4
+   * @id k7-4.recalc-row
+   * @order 20
+   * @source 一次性计入当期损益（_recalcRow）
+   */
   function _recalcRow(row: K7AmortCalcRow): void {
     // 本期应分摊=直线法(总额/总期数×本期期数)
     if (row.amortMethod === '一次性计入') {
@@ -166,6 +175,15 @@ export function useK7AmortizationCalc(params: UseK7AmortizationCalcParams) {
     calcRows.value.filter(r => r.isVarianceExceeded),
   )
 
+  /**
+   * @formula |差异| > 重要性水平 → 红色标记
+   * @name 差异超重要性
+   * @category logic_check
+   * @sheet K7-4
+   * @id k7-4.has-exceeded-variance
+   * @order 60
+   * @source 差异超阈值告警（isVarianceExceeded / hasExceededVariance）
+   */
   const hasExceededVariance: ComputedRef<boolean> = computed(() =>
     exceededItems.value.length > 0,
   )
@@ -224,7 +242,17 @@ export function useK7AmortizationCalc(params: UseK7AmortizationCalcParams) {
 
   // ─── 统计方法（供 CrossSheet） ─────────────────────────────────────────────
 
-  /** 测算分摊合计（供 K7-2 vs K7-4 交叉验证） */
+  /**
+   * 测算分摊合计（供 K7-2 vs K7-4 交叉验证）
+   *
+   * @formula Σ 本期应分摊 → K7-4-calc-amort-total
+   * @name 测算分摊合计→跨sheet
+   * @category 计算
+   * @sheet K7-4
+   * @id k7-4.calc-amort-total
+   * @order 70
+   * @source 供 K7-2↔K7-4 交叉验证（getCalcAmortTotal）
+   */
   function getCalcAmortTotal(): number {
     return subtotals.value.calculatedAmort
   }

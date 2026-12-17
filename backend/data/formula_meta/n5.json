@@ -1,0 +1,581 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "n5-1.income-tax-expense",
+      "sheets": [
+        "N5-1"
+      ],
+      "order": 10,
+      "name": "所得税费用合计",
+      "formula": "当期所得税费用 + 递延所得税费用",
+      "category": "计算",
+      "source": "所得税费用合计由页面按当期与递延两项现算（calcIncomeTaxExpense）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeTaxExpense",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-1.sync-current-tax-to-adjudication",
+      "sheets": [
+        "N5-1"
+      ],
+      "order": 20,
+      "name": "当期所得税费用取自 N5-4",
+      "formula": "N5-4 当期应纳所得税额 → N5-1 当期所得税费用行",
+      "category": "取数",
+      "source": "当期所得税费用由当期计算表回填（syncCurrentTaxToAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncCurrentTaxToAdjudication",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-1.sync-deferred-expense-to-adjudication",
+      "sheets": [
+        "N5-1"
+      ],
+      "order": 30,
+      "name": "递延所得税费用取自 N5-8",
+      "formula": "N5-8 递延所得税费用 → N5-1 递延所得税费用行",
+      "category": "取数",
+      "source": "递延所得税费用由递延核对表回填（syncDeferredExpenseToAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncDeferredExpenseToAdjudication",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-1.effective-tax-rate",
+      "sheets": [
+        "N5-1"
+      ],
+      "order": 40,
+      "name": "有效税率",
+      "formula": "所得税费用合计 ÷ 会计利润总额",
+      "category": "计算",
+      "source": "合理性分析，会计利润为 0 时返回空值（calcEffectiveTaxRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEffectiveTaxRate",
+      "owner": "useN5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5FormulaEngine.ts"
+    },
+    {
+      "id": "n5-1.publish-income-tax-updated",
+      "sheets": [
+        "N5-1"
+      ],
+      "order": 50,
+      "name": "所得税费用 → A 利润表",
+      "formula": "所得税费用合计 → A 利润表「所得税费用」行",
+      "category": "取数",
+      "source": "所得税费用合计发布联动事件供利润表勾稽（publishIncomeTaxUpdated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishIncomeTaxUpdated",
+      "owner": "useN5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CrossSheet.ts"
+    },
+    {
+      "id": "n5-4.taxable-income",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 10,
+      "name": "应纳税所得额",
+      "formula": "会计利润总额 + 纳税调增合计 − 纳税调减合计",
+      "category": "计算",
+      "source": "计算链核心（calcTaxableIncome）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTaxableIncome",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-4.current-tax",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 20,
+      "name": "应纳所得税额",
+      "formula": "应纳税所得额 × 适用税率",
+      "category": "计算",
+      "source": "亏损(应纳税所得额≤0)时为 0（calcCurrentTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCurrentTax",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-4.current-tax-2",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 30,
+      "name": "当期应纳所得税额",
+      "formula": "MAX(0, 应纳所得税额 − 减免税额 − 抵免税额)",
+      "category": "计算",
+      "source": "当期所得税不为负（currentTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentTax",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.is-loss",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 40,
+      "name": "亏损判定",
+      "formula": "应纳税所得额 < 0 → 亏损(当期所得税=0)",
+      "category": "logic_check",
+      "source": "亏损标记（isLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isLoss",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.accounting-profit",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 50,
+      "name": "会计利润总额取自 A 利润表",
+      "formula": "A 利润表利润总额 → N5-4 会计利润总额",
+      "category": "取数",
+      "source": "跨底稿取数（accountingProfit、profitFromIncomeStatement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "accountingProfit",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.add-back-total",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 60,
+      "name": "纳税调增/调减合计取自 N5-5",
+      "formula": "N5-5 调增合计/调减合计 → N5-4",
+      "category": "取数",
+      "source": "纳税调整回填（addBackTotal / deductTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "addBackTotal",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.tax-relief",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 70,
+      "name": "减免税额取自 N5-6",
+      "formula": "N5-6 减免税额合计 → N5-4 减免所得税额行",
+      "category": "取数",
+      "source": "税收优惠回填（taxRelief）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "taxRelief",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.super-deduction",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 80,
+      "name": "加计扣除额取自 N5-6-1",
+      "formula": "N5-6-1 加计扣除额 → 纳税调减",
+      "category": "取数",
+      "source": "研发加计扣除回填（superDeduction）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "superDeduction",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-4.sync-current-tax-to-adjudication",
+      "sheets": [
+        "N5-4"
+      ],
+      "order": 90,
+      "name": "当期所得税 → 回填 N5-1",
+      "formula": "N5-4 当期应纳所得税额 → N5-1 审定表",
+      "category": "取数",
+      "source": "回填审定表（syncCurrentTaxToAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncCurrentTaxToAdjudication",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CurrentTaxCalc.ts"
+    },
+    {
+      "id": "n5-5.subtotal",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 10,
+      "name": "调增合计",
+      "formula": "Σ 各行调增金额",
+      "category": "计算",
+      "source": "纳税调增合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5FormulaEngine.ts"
+    },
+    {
+      "id": "n5-5.subtotal-2",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 20,
+      "name": "调减合计",
+      "formula": "Σ 各行调减金额",
+      "category": "计算",
+      "source": "纳税调减合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5FormulaEngine.ts"
+    },
+    {
+      "id": "n5-5.net-adjustment",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 30,
+      "name": "调整净额",
+      "formula": "调增合计 − 调减合计",
+      "category": "计算",
+      "source": "净调整额（calcNetAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetAdjustment",
+      "owner": "useN5TaxAdjustmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5TaxAdjustmentEngine.ts"
+    },
+    {
+      "id": "n5-5.category-subtotals",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 40,
+      "name": "各类小计",
+      "formula": "Σ 同类(收入类/扣除类/资产类/特殊事项/其他)行调增/调减",
+      "category": "计算",
+      "source": "分类小计（categorySubtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categorySubtotals",
+      "owner": "useN5TaxAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5TaxAdjustment.ts"
+    },
+    {
+      "id": "n5-5.sync-totals-to-current-tax-calc",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 50,
+      "name": "调增/调减合计 → 回填 N5-4",
+      "formula": "N5-5 调增合计/调减合计 → N5-4 计算表",
+      "category": "取数",
+      "source": "回填当期计算表（syncTotalsToCurrentTaxCalc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncTotalsToCurrentTaxCalc",
+      "owner": "useN5TaxAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5TaxAdjustment.ts"
+    },
+    {
+      "id": "n5-5.use-n5-tax-adjustment",
+      "sheets": [
+        "N5-5"
+      ],
+      "order": 60,
+      "name": "研发费用加计扣除行 → N5-6-1",
+      "formula": "研发费用加计扣除行联动 N5-6-1",
+      "category": "取数",
+      "source": "加计扣除联动（='N5-6-1'）（linkedSource）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useN5TaxAdjustment",
+      "owner": "useN5TaxAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5TaxAdjustment.ts"
+    },
+    {
+      "id": "n5-6.total",
+      "sheets": [
+        "N5-6"
+      ],
+      "order": 10,
+      "name": "减免税额合计 → N5-4",
+      "formula": "N5-6 减免税额合计 → N5-4 减免所得税额行",
+      "category": "取数",
+      "source": "税收优惠减免额合计回填当期计算表（useN5CurrentTaxCalc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "total",
+      "owner": "useN5CurrentTaxCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CrossSheet.ts"
+    },
+    {
+      "id": "n5-x.total-expense",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 10,
+      "name": "研发费用合计",
+      "formula": "人员人工 + 直接投入 + 折旧费用 + 无形资产摊销 + 其他费用",
+      "category": "计算",
+      "source": "各项目研发费用合计（ = ）（totalExpense、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalExpense",
+      "owner": "useN5RdSuperDeduction",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5RdSuperDeduction.ts"
+    },
+    {
+      "id": "n5-x.rd-super-deduction",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 20,
+      "name": "费用化加计扣除额",
+      "formula": "费用化研发费用 × 加计比例",
+      "category": "计算",
+      "source": "费用化加计（一般企业 100%）（calcRdSuperDeduction）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRdSuperDeduction",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-x.rd-super-deduction-2",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 30,
+      "name": "资本化加计扣除额",
+      "formula": "资本化研发费用 × 加计比例",
+      "category": "计算",
+      "source": "资本化加计（calcRdSuperDeduction）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRdSuperDeduction",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-x.total-deduction",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 40,
+      "name": "加计扣除额合计",
+      "formula": "费用化加计 + 资本化加计",
+      "category": "计算",
+      "source": "加计扣除额合计（totalDeduction）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalDeduction",
+      "owner": "useN5RdSuperDeduction",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5RdSuperDeduction.ts"
+    },
+    {
+      "id": "n5-x.set-from-i6-i2",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 50,
+      "name": "研发费用取自 I6/I2",
+      "formula": "I6 费用化研发费用 + I2 资本化开发支出 → N5-6-1",
+      "category": "取数",
+      "source": "跨底稿研发费用取数（setFromI6I2、rdFromI6I2）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "setFromI6I2",
+      "owner": "useN5RdSuperDeduction",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5RdSuperDeduction.ts"
+    },
+    {
+      "id": "n5-x.sync-deduction-to-tax-adjustment",
+      "sheets": [
+        "N5-6-1"
+      ],
+      "order": 60,
+      "name": "加计扣除额 → 回填 N5-5",
+      "formula": "N5-6-1 加计扣除额合计 → N5-5 纳税调减项",
+      "category": "取数",
+      "source": "回填纳税调整（syncDeductionToTaxAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncDeductionToTaxAdjustment",
+      "owner": "useN5RdSuperDeduction",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5RdSuperDeduction.ts"
+    },
+    {
+      "id": "n5-8.asset-change",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 10,
+      "name": "递延税资产本期变动",
+      "formula": "递延税资产期末 − 递延税资产期初",
+      "category": "计算",
+      "source": "资产本期变动（assetChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "assetChange",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.liability-change",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 20,
+      "name": "递延税负债本期变动",
+      "formula": "递延税负债期末 − 递延税负债期初",
+      "category": "计算",
+      "source": "负债本期变动（liabilityChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "liabilityChange",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.deferred-tax-expense",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 30,
+      "name": "递延所得税费用",
+      "formula": "递延税负债本期增加 − 递延税资产本期增加",
+      "category": "计算",
+      "source": "递延所得税费用（calcDeferredTaxExpense）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTaxExpense",
+      "owner": "useN5IncomeTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5IncomeTaxEngine.ts"
+    },
+    {
+      "id": "n5-8.n1-diff",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 40,
+      "name": "与 N1 核对差异",
+      "formula": "本表资产变动合计 − N1 传入递延税资产本期变动",
+      "category": "logic_check",
+      "source": "本表资产变动合计与递延税资产核对传入值的差异，绝对值不超过 0.01（n1Diff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n1Diff",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.n3-diff",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 50,
+      "name": "与 N3 核对差异",
+      "formula": "本表负债变动合计 − N3 传入递延税负债本期变动",
+      "category": "logic_check",
+      "source": "本表负债变动合计与递延税负债核对传入值的差异，绝对值不超过 0.01（n3Diff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n3Diff",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.is-reconciled",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 60,
+      "name": "核对通过判定",
+      "formula": "|N1 差异| ≤ 0.01 ∧ |N3 差异| ≤ 0.01",
+      "category": "logic_check",
+      "source": "整体核对（isReconciled）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isReconciled",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.n1-asset-change",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 70,
+      "name": "从 N1 接收递延税资产变动",
+      "formula": "N1-1 期末审定 − 期初审定 → N5-8",
+      "category": "取数",
+      "source": "递延税资产本期变动由审定表联动传入（n1AssetChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n1AssetChange",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.n3-liability-change",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 80,
+      "name": "从 N3 接收递延税负债变动",
+      "formula": "N3-1 期末审定 − 期初审定 → N5-8",
+      "category": "取数",
+      "source": "递延税负债本期变动由审定表联动传入（n3LiabilityChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n3LiabilityChange",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    },
+    {
+      "id": "n5-8.sync-deferred-expense-to-adjudication",
+      "sheets": [
+        "N5-8"
+      ],
+      "order": 90,
+      "name": "递延所得税费用 → 回填 N5-1",
+      "formula": "N5-8 递延所得税费用 → N5-1 审定表",
+      "category": "取数",
+      "source": "回填审定表（syncDeferredExpenseToAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "syncDeferredExpenseToAdjudication",
+      "owner": "useN5DeferredReconcile",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5DeferredReconcile.ts"
+    }
+  ]
+}

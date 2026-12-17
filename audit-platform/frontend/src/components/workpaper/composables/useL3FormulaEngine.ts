@@ -45,6 +45,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（借入/增加）
  * @param debit - 借方发生额（归还/减少）
  * @returns 期末余额
+ *
+ * @formula 期初 + 贷方发生(借入) − 借方发生(归还)
+ * @name 期末余额
+ * @category 计算
+ * @sheet L3-2
+ * @id l3-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（源模板 K=H+I−J）（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(beginning: number, credit: number, debit: number): number {
   return beginning + credit - debit
@@ -57,6 +65,14 @@ export function calcLiabilityEndBalance(beginning: number, credit: number, debit
  *
  * @param amounts - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各分类（质押/抵押/保证/信用）
+ * @name 合计
+ * @category 计算
+ * @sheet L3-1
+ * @id l3-1.subtotal
+ * @order 30
+ * @source 合计行（buildTotalRow，calcSubtotal）
  */
 export function calcSubtotal(amounts: number[]): number {
   let total = 0
@@ -78,6 +94,14 @@ export function calcSubtotal(amounts: number[]): number {
  * @param creditBalance - 征信余额（报表日）
  * @param bookBalance - 账面借款余额
  * @returns 差异金额（正=征信大于账面，可能有未入账借款）
+ *
+ * @formula 征信余额 − 账面借款余额
+ * @name 征信差异
+ * @category logic_check
+ * @sheet L3-4
+ * @id l3-4.credit-diff
+ * @order 10
+ * @source 差异≠0 红色高亮 + 差异说明（源模板 R=P−Q）（calcCreditDiff）
  */
 export function calcCreditDiff(creditBalance: number, bookBalance: number): number {
   return creditBalance - bookBalance
@@ -100,6 +124,14 @@ export function calcCreditDiff(creditBalance: number, bookBalance: number): numb
  * @param guaranteedLoan - 担保借款额
  * @param bookValue - 抵质押资产账面价值（= 原值 - 折旧/摊销）
  * @returns 担保比例（百分比），如 150 表示 150%
+ *
+ * @formula 担保借款额 ÷ 资产账面价值 × 100
+ * @name 担保比例
+ * @category 计算
+ * @sheet L3-8
+ * @id l3-8.pledge-ratio
+ * @order 10
+ * @source 账面价值=0 时返 0（除零保护）（calcPledgeRatio）
  */
 export function calcPledgeRatio(guaranteedLoan: number, bookValue: number): number {
   if (bookValue === 0) return 0

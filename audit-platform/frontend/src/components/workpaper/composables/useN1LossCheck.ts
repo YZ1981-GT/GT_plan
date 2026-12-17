@@ -165,6 +165,23 @@ function _round2(n: number): number {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 期初已弥补 + 本期弥补
+ * @name 已弥补金额合计
+ * @category 计算
+ * @sheet N1-5
+ * @id n1-5.use-n1-loss-check
+ * @order 20
+ * @source 累计已弥补（totalRecovered）
+ *
+ * @formula 未届满 ∧ 预计未来应纳税所得额 < 未弥补亏损 ∧ 未弥补>0
+ * @name 预计不足预警
+ * @category logic_check
+ * @sheet N1-5
+ * @id n1-5.use-n1-loss-check-2
+ * @order 70
+ * @source 标黄警告（isInsufficient）
+ */
 export function useN1LossCheck(options: UseN1LossCheckOptions) {
   const { allResponses, formData, auditYear } = options
 

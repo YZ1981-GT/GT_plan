@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m7-1.audited-amount",
+      "sheets": [
+        "M7-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额，对应源模板 L10=B10+F10+G10（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-1.equity-end-balance",
+      "sheets": [
+        "M7-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(计提) − 借方发生(使用)",
+      "category": "计算",
+      "source": "权益类贷方方向期末余额，对应源模板 E10=B10+C10−D10（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-1.subtotal",
+      "sheets": [
+        "M7-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "Σ 各类别行",
+      "category": "计算",
+      "source": "按类别分类合计 SUM(B7:B12)（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-1.writeback-tb",
+      "sheets": [
+        "M7-1"
+      ],
+      "order": 40,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4301 专项储备)",
+      "category": "logic_check",
+      "source": "审定数变化→(4301)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormData.ts"
+    },
+    {
+      "id": "m7-1.adjudication-vs-detail",
+      "sheets": [
+        "M7-1"
+      ],
+      "order": 50,
+      "name": "M7-1审定表 ↔ M7-2明细表勾稽",
+      "formula": "M7-1 期末合计(O17) − M7-2 明细汇总行",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7CrossSheet.ts"
+    },
+    {
+      "id": "m7-2.equity-end-balance",
+      "sheets": [
+        "M7-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(计提) − 借方(费用化使用 + 资本化使用)",
+      "category": "计算",
+      "source": "明细期末余额（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-2.audited-amount",
+      "sheets": [
+        "M7-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各项审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-2.subtotal",
+      "sheets": [
+        "M7-2"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "Σ 计提 / Σ 费用化 / Σ 资本化",
+      "category": "计算",
+      "source": "明细表列小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "m7-3.use-m7-adjustment",
+      "sheets": [
+        "M7-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM7Adjustment",
+      "owner": "useM7Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7Adjustment.ts"
+    },
+    {
+      "id": "m7-3.use-m7-adjustment-2",
+      "sheets": [
+        "M7-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M7-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM7Adjustment",
+      "owner": "useM7Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7Adjustment.ts"
+    },
+    {
+      "id": "m7-4.accrual-by-output",
+      "sheets": [
+        "M7-4"
+      ],
+      "order": 10,
+      "name": "按产量分档计提",
+      "formula": "Σ(各档产量 × 分档费率)",
+      "category": "计算",
+      "source": "安全生产费按产量分档计提（calcAccrualByOutput）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccrualByOutput",
+      "owner": "useM7AccrualEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7AccrualEngine.ts"
+    },
+    {
+      "id": "m7-4.accrual-by-revenue",
+      "sheets": [
+        "M7-4"
+      ],
+      "order": 20,
+      "name": "按营业收入计提",
+      "formula": "营业收入 × 计提费率",
+      "category": "计算",
+      "source": "安全生产费按收入计提（calcAccrualByRevenue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccrualByRevenue",
+      "owner": "useM7AccrualEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7AccrualEngine.ts"
+    },
+    {
+      "id": "m7-4.accrual-diff",
+      "sheets": [
+        "M7-4"
+      ],
+      "order": 30,
+      "name": "计提差异",
+      "formula": "应计提 − 账面计提",
+      "category": "计算",
+      "source": "正=应补提/负=多计提（calcAccrualDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccrualDiff",
+      "owner": "useM7AccrualEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7AccrualEngine.ts"
+    },
+    {
+      "id": "m7-4.capital-exp-to-h1",
+      "sheets": [
+        "M7-4"
+      ],
+      "order": 40,
+      "name": "资本化支出 → H1固定资产",
+      "formula": "M7-2 资本化支出合计 − H1 已确认转固金额",
+      "category": "logic_check",
+      "source": "订阅固定资产转固确认事件核对资本化支出，容差 1 元；差异发布联动事件回写专项储备（capitalExpToH1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "capitalExpToH1",
+      "owner": "useM7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7CrossSheet.ts"
+    },
+    {
+      "id": "m7-5.subtotal",
+      "sheets": [
+        "M7-5"
+      ],
+      "order": 10,
+      "name": "检查合计",
+      "formula": "Σ 检查金额",
+      "category": "计算",
+      "source": "专项储备支出检查合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7FormulaEngine.ts"
+    },
+    {
+      "id": "note.use-m7-adjudication",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M7-1 审定表各类别审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后由附注自动填充刷新",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM7Adjudication",
+      "owner": "useM7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM7Adjudication.ts"
+    }
+  ]
+}

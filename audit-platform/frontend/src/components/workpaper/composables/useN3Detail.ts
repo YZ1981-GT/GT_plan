@@ -117,6 +117,15 @@ export interface UseN3DetailOptions {
   getField: (sheet: string, field: string) => any
 }
 
+/**
+ * @formula 期末递延税负债=0 ∧ 期初>0 ∧ 非特殊项 → 已转回(灰色)
+ * @name 转回项判定
+ * @category logic_check
+ * @sheet N3-2
+ * @id n3-2.use-n3-detail
+ * @order 50
+ * @source 转回行标识（isReversed）
+ */
 export function useN3Detail(options: UseN3DetailOptions) {
   const { allResponses, saveField, getField } = options
 
@@ -304,6 +313,14 @@ export function useN3Detail(options: UseN3DetailOptions) {
   /**
    * 按分类汇总期末递延税负债（SUMIF等价）
    * 用于N3-1审定表各分类行期末余额自动填充
+   *
+   * @formula 按分类 Σ 期末递延税负债 → N3-1 审定表各分类行
+   * @name 按分类汇总(SUMIF) → N3-1
+   * @category 取数
+   * @sheet N3-2
+   * @id n3-2.category-totals
+   * @order 60
+   * @source 分类汇总供审定表（跳过特殊项）（categoryTotals）
    */
   const categoryTotals: ComputedRef<Map<string, number>> = computed(() => {
     const map = new Map<string, number>()

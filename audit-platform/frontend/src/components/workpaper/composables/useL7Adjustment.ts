@@ -114,7 +114,17 @@ export function useL7Adjustment(formData: ReturnType<typeof useL7FormData>) {
     return _calcBalance(rjeEntries.value)
   })
 
-  /** 当前类型的借贷平衡 */
+  /**
+   * 当前类型的借贷平衡
+   *
+   * @formula Σ 借方调整金额 = Σ 贷方调整金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet L7-3
+   * @id l7-3.current-balance
+   * @order 10
+   * @source 类别(报表调整/账项调整/其他)+借方/贷方（L7-3 G/H 列）
+   */
   const currentBalance: ComputedRef<L7BalanceStatus> = computed(() => {
     return activeType.value === 'AJE' ? ajeBalance.value : rjeBalance.value
   })

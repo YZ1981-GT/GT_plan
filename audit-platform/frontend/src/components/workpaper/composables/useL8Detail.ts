@@ -257,6 +257,14 @@ const CHANGE_RATE_THRESHOLD = 20
  *
  * @param formData 由调用方传入的 useL8FormData 实例
  * @param detailRows reactive ref of detail rows
+ *
+ * @formula 本行本期审定 ÷ 合计行本期审定 × 100
+ * @name 占比
+ * @category 计算
+ * @sheet L8-2
+ * @id l8-2.use-l8-detail
+ * @order 30
+ * @source 各费用项目占比（R 列）
  */
 export function useL8Detail(
   formData: ReturnType<typeof useL8FormData>,

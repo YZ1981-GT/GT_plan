@@ -133,6 +133,14 @@ export function useM2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M2-1 审定表合计存于 item_id: "M2-M2-1-total-end-balance"（remark=期末余额合计）
    * - M2-2 明细表合计存于 item_id: "M2-M2-2-total-end"（remark=各出资人期末合计）
    *   或遍历 "M2-M2-2-row*-end" 模式累加
+   *
+   * @formula M2-1 期末合计 − M2-2 明细各出资人期末合计
+   * @name M2-1审定表 ↔ M2-2明细表勾稽
+   * @category logic_check
+   * @sheet M2-1
+   * @id m2-1.adjudication-vs-detail
+   * @order 70
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M2-1期末余额合计
@@ -170,6 +178,14 @@ export function useM2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M2-4 行数据存于 item_id: "M2-M2-4-rows"（remark=JSON数组）
    *   每行: { investor, originalAmount, currency, rate, converted, booked, fxDiff }
+   *
+   * @formula Σ 各出资人折算差异 > 阈值 → 提示计入 M4 资本溢价
+   * @name 外币折算差异 → M4 资本公积
+   * @category 取数
+   * @sheet M2-4
+   * @id m2-4.fx-diff-to-m4
+   * @order 30
+   * @source 外币出资折算差异超过阈值时提示计入资本公积资本溢价（fxDiffToM4）
    */
   const fxDiffToM4: ComputedRef<FxDiffToM4Result> = computed(() => {
     const fxResp = allResponses.value.get('M2-M2-4-rows')

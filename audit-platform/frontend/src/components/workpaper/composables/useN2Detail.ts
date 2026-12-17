@@ -152,6 +152,15 @@ export type N2Detail16EditableField =
   | 'rjePaid'
   | 'remark'
 
+/**
+ * @formula 期初 + 计提(贷) − 缴纳(借)
+ * @name 期末余额
+ * @category 计算
+ * @sheet N2-2
+ * @id n2-2.enrich-n2-detail-row
+ * @order 10
+ * @source 负债类明细期末余额按「期初 + 本期计提 − 本期缴纳」现算（enrichN2DetailRow）
+ */
 export function enrichN2DetailRow(r: any): N2Detail16Row {
   const C = parseNum(r.unadjBegin)
   const D = parseNum(r.unadjPayable)

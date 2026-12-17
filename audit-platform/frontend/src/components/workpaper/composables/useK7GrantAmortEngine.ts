@@ -43,6 +43,14 @@ function safeNum(v: unknown): number {
  * @returns 本期应分摊金额
  *
  * Requirement 7.3
+ *
+ * @formula 补助总额 ÷ 分摊期总期数 × 本期期数
+ * @name 本期应分摊(直线法)
+ * @category 计算
+ * @sheet K7-4
+ * @id k7-4.straight-line-amort
+ * @order 10
+ * @source CAS16 直线分摊，总期数 0 兜底 0（calcStraightLineAmort）
  */
 export function calcStraightLineAmort(total: number, totalPeriods: number, currentPeriods: number): number {
   const t = safeNum(total)
@@ -66,6 +74,14 @@ export function calcStraightLineAmort(total: number, totalPeriods: number, curre
  * @returns 期末余额（≥0）
  *
  * Requirement 7.4
+ *
+ * @formula 补助总额 − 累计分摊
+ * @name 期末余额
+ * @category 计算
+ * @sheet K7-4
+ * @id k7-4.remaining-balance
+ * @order 30
+ * @source 递延收益余额，负数兜底 0（calcRemainingBalance）
  */
 export function calcRemainingBalance(total: number, accumulated: number): number {
   const t = safeNum(total)
@@ -85,6 +101,14 @@ export function calcRemainingBalance(total: number, accumulated: number): number
  * @returns 差异金额
  *
  * Requirement 7.5
+ *
+ * @formula 测算分摊 − 企业分摊
+ * @name 分摊差异
+ * @category 计算
+ * @sheet K7-4
+ * @id k7-4.amort-variance
+ * @order 40
+ * @source 测算与账面差异（calcAmortVariance）
  */
 export function calcAmortVariance(calculated: number, booked: number): number {
   return safeNum(calculated) - safeNum(booked)

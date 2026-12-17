@@ -50,6 +50,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M4-1
+ * @id m4-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M4-2
+ * @id m4-2.audited-amount
+ * @order 20
+ * @source 各项审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -80,6 +96,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（增加）
  * @param debit - 借方发生额（减少）
  * @returns 期末余额（贷方余额）
+ *
+ * @formula 期初 + 贷方发生(增加) − 借方发生(减少)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M4-1
+ * @id m4-1.equity-end-balance
+ * @order 20
+ * @source 权益类贷方方向（calcEquityEndBalance）
+ *
+ * @formula 期初 + 贷方(增加) − 借方(减少)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M4-2
+ * @id m4-2.equity-end-balance
+ * @order 10
+ * @source 明细期末余额（calcEquityEndBalance）
  */
 export function calcEquityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -97,6 +129,22 @@ export function calcEquityEndBalance(begin: number, credit: number, debit: numbe
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 资本溢价 / Σ 其他资本公积
+ * @name 区块小计
+ * @category 计算
+ * @sheet M4-1
+ * @id m4-1.subtotal
+ * @order 30
+ * @source 双区块分类合计（calcSubtotal）
+ *
+ * @formula Σ 资本溢价 + Σ 其他资本公积
+ * @name 明细合计
+ * @category 计算
+ * @sheet M4-2
+ * @id m4-2.subtotal
+ * @order 30
+ * @source 明细表列小计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0

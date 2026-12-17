@@ -82,6 +82,22 @@ const BALANCE_THRESHOLD = 0.01
  * M6-3 调整分录业务逻辑（借贷平衡校验+EventBus双向同步M6-1）
  *
  * @param formData 由调用方传入的 useM6FormData 实例
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet M6-3
+ * @id m6-3.use-m6-adjustment
+ * @order 10
+ * @source 调整分录借贷平衡
+ *
+ * @formula 账项调整→AJE / 重分类调整→RJE 汇总回写 M6-1
+ * @name AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet M6-3
+ * @id m6-3.use-m6-adjustment-2
+ * @order 20
+ * @source 监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）
  */
 export function useM6Adjustment(formData: ReturnType<typeof useM6FormData>) {
   const { debouncedSave, saveBatch } = formData

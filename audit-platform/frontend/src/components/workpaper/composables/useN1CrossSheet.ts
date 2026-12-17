@@ -118,6 +118,14 @@ export function useN1CrossSheet(
    * 数据来源：
    * - N1-1 审定表合计: item_id "N1-1-total-audited"（remark=审定期末余额合计）
    * - N1-2 明细表合计: item_id "N1-2-total-deferred-tax-asset"（remark=期末递延税资产合计）
+   *
+   * @formula N1-1 审定期末合计 − N1-2 明细期末递延税资产合计
+   * @name 审定表 ↔ N1-2 明细表勾稽
+   * @category logic_check
+   * @sheet N1-1
+   * @id n1-1.adjudication-vs-detail
+   * @order 60
+   * @source 审定表与明细表勾稽，差异绝对值小于 0.01 视为匹配（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     const adjResp = allResponses.value.get('N1-1-total-audited')
@@ -141,6 +149,14 @@ export function useN1CrossSheet(
    * 数据来源：
    * - N1-1 审定确认额: item_id "N1-1-total-audited"（同上）
    * - N1-4 测算结果资产部分: item_id "N1-4-total-deferred-tax-asset"（remark=递延税资产合计）
+   *
+   * @formula N1-1 审定确认额 − N1-4 测算递延税资产合计(资产部分)
+   * @name 审定确认额 ↔ N1-4 测算表核对
+   * @category logic_check
+   * @sheet N1-1
+   * @id n1-1.adjudication-vs-calc-table
+   * @order 70
+   * @source 审定↔测算勾稽（adjudicationVsCalcTable）
    */
   const adjudicationVsCalcTable: ComputedRef<AdjudicationVsCalcTableResult> = computed(() => {
     const adjResp = allResponses.value.get('N1-1-total-audited')
@@ -164,6 +180,14 @@ export function useN1CrossSheet(
    *
    * 数据来源：
    * - N1-5 可确认合计: item_id "N1-5-total-recognizable"（remark=可确认递延税资产合计）
+   *
+   * @formula N1-5 可确认递延税资产合计 → N1-4 可弥补亏损行
+   * @name 可弥补亏损行取自 N1-5
+   * @category 取数
+   * @sheet N1-4
+   * @id n1-4.loss-check-to-calc-table
+   * @order 80
+   * @source 亏损可确认额回填测算表（lossCheckToCalcTable）
    */
   const lossCheckToCalcTable: ComputedRef<LossCheckToCalcTableResult> = computed(() => {
     const lossResp = allResponses.value.get('N1-5-total-recognizable')
@@ -185,6 +209,14 @@ export function useN1CrossSheet(
    * 数据来源：
    * - 资产部分: item_id "N1-4-total-deferred-tax-asset"（remark=可抵扣暂时性差异对应递延税资产）
    * - 负债部分: item_id "N1-4-total-deferred-tax-liability"（remark=应纳税暂时性差异对应递延税负债）
+   *
+   * @formula 可抵扣差异→N1(资产)；应纳税差异→N3(负债)
+   * @name 资产/负债分列
+   * @category 取数
+   * @sheet N1-4
+   * @id n1-4.n1-to-n3-correspondence
+   * @order 70
+   * @source 同源暂时性差异分列，同主体可抵销/异主体分列（n1ToN3Correspondence）
    */
   const n1ToN3Correspondence: ComputedRef<N1ToN3CorrespondenceResult> = computed(() => {
     const assetResp = allResponses.value.get('N1-4-total-deferred-tax-asset')
@@ -207,6 +239,14 @@ export function useN1CrossSheet(
    * 数据来源：
    * - 期末: item_id "N1-1-total-audited"（remark=审定期末余额）
    * - 期初: item_id "N1-1-total-begin"（remark=期初余额合计）
+   *
+   * @formula 期末审定 − 期初审定 → N5-8 递延所得税费用核对
+   * @name 本期变动额 → N5-8
+   * @category 取数
+   * @sheet N1-1
+   * @id n1-1.deferred-tax-change
+   * @order 90
+   * @source 递延税资产本期变动供 N5 核对（deferredTaxChange）
    */
   const deferredTaxChange: ComputedRef<DeferredTaxChangeResult> = computed(() => {
     const endResp = allResponses.value.get('N1-1-total-audited')

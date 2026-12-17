@@ -57,6 +57,14 @@ function safe(v: unknown): number {
  * @param riskAssets - 风险资产期末余额（E列）
  * @param rate - 计提比例（F列，如0.015表示1.5%）
  * @returns 应计提余额（G列）
+ *
+ * @formula 风险资产期末余额 × 计提比例(≥1.5%)
+ * @name 应计提一般风险准备
+ * @category 计算
+ * @sheet M8-4
+ * @id m8-4.risk-provision
+ * @order 10
+ * @source 金融企业按风险资产 1.5% 计提（G 列）（calcRiskProvision）
  */
 export function calcRiskProvision(riskAssets: number, rate: number): number {
   return safe(riskAssets) * safe(rate)
@@ -79,6 +87,14 @@ export function calcRiskProvision(riskAssets: number, rate: number): number {
  * @param estimated - 应计提金额（由 calcRiskProvision 计算得出）
  * @param booked - 实际账面余额（当前一般风险准备账面余额）
  * @returns 计提差异（正=计提不足，负=超额计提）
+ *
+ * @formula 应计提 − 账面计提
+ * @name 计提差异
+ * @category 计算
+ * @sheet M8-4
+ * @id m8-4.provision-diff
+ * @order 20
+ * @source 正=计提不足/负=超额计提（calcProvisionDiff）
  */
 export function calcProvisionDiff(estimated: number, booked: number): number {
   return safe(estimated) - safe(booked)

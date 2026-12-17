@@ -98,6 +98,14 @@ export interface UseK10ChecksParams {
  * - 任一"不合规" → 不合规
  * - 两项均"不适用" → 不适用
  * - 否则 → 合规
+ *
+ * @formula 分类正确性 + 确认条件满足 派生(任一不合规→不合规)
+ * @name 总体结论
+ * @category logic_check
+ * @sheet K10-6
+ * @id k10-6.derive-overall-status
+ * @order 10
+ * @source 综合检查结论（deriveOverallStatus）
  */
 export function deriveOverallStatus(classificationCorrect: CheckStatus, conditionMet: CheckStatus): CheckStatus {
   if (classificationCorrect === '不合规' || conditionMet === '不合规') return '不合规'
@@ -110,6 +118,14 @@ export function deriveOverallStatus(classificationCorrect: CheckStatus, conditio
  * - 任一"不合规" → 不合规
  * - 三项均"不适用" → 不适用
  * - 否则 → 合规
+ *
+ * @formula 收款权利 + 预期可收回 + 确认时点 三项派生(任一不合规→不合规)
+ * @name 综合结论
+ * @category logic_check
+ * @sheet K10-5
+ * @id k10-5.derive-receivable-status
+ * @order 10
+ * @source 应收补助综合判断（deriveReceivableStatus）
  */
 export function deriveReceivableStatus(
   receivableRight: CheckStatus, expectedRecoverable: CheckStatus, recognitionTiming: CheckStatus,
@@ -122,6 +138,15 @@ export function deriveReceivableStatus(
 
 /** 期后收款状态（核对实际收款佐证应收补助可收回性） */
 export type CollectionStatus = '已收回' | '部分收回' | '未收回'
+/**
+ * @formula 已收回(期后≥应收) / 部分收回 / 未收回
+ * @name 期后收款状态
+ * @category logic_check
+ * @sheet K10-5
+ * @id k10-5.derive-collection-status
+ * @order 20
+ * @source 核对期后实际收款佐证可收回性（deriveCollectionStatus）
+ */
 export function deriveCollectionStatus(amount: number, postCollectionAmount: number): CollectionStatus {
   if (amount > 0 && postCollectionAmount >= amount) return '已收回'
   if (postCollectionAmount > 0) return '部分收回'
@@ -221,6 +246,15 @@ export function useK10Checks(params: UseK10ChecksParams) {
 
   // ─── K10-5: 应收补助检查统计 ──────────────────────────────────────────────
 
+  /**
+   * @formula 任一检查项不合规的补助项汇总
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K10-5
+   * @id k10-5.receivable-summary
+   * @order 30
+   * @source （receivableSummary）
+   */
   const receivableSummary: ComputedRef<CheckSummary> = computed(() => {
     const items = receivableRows.value
     const total = items.length
@@ -246,6 +280,15 @@ export function useK10Checks(params: UseK10ChecksParams) {
 
   // ─── K10-6: 综合检查统计 + 覆盖率 ────────────────────────────────────────
 
+  /**
+   * @formula 总体结论不合规的检查项汇总
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K10-6
+   * @id k10-6.income-check-summary
+   * @order 50
+   * @source （incomeCheckSummary）
+   */
   const incomeCheckSummary: ComputedRef<CheckSummary> = computed(() => {
     const items = incomeCheckRows.value
     const total = items.length
@@ -267,7 +310,17 @@ export function useK10Checks(params: UseK10ChecksParams) {
     return { total, compliant, nonCompliant, notApplicable, nonCompliantItems }
   })
 
-  /** K10-6 检查覆盖率 = 检查金额合计 / 明细合计 */
+  /**
+   * K10-6 检查覆盖率 = 检查金额合计 / 明细合计
+   *
+   * @formula 检查金额合计 ÷ K10-2 明细合计(K10-2-subtotal)
+   * @name 检查覆盖率
+   * @category 计算
+   * @sheet K10-6
+   * @id k10-6.coverage-rate
+   * @order 20
+   * @source 覆盖率（coverageRate）
+   */
   const coverageRate: ComputedRef<number | null> = computed(() => {
     if (sheetKey !== 'K10-6') return null
     const checkTotal = calcSubtotal(incomeCheckRows.value.map(r => r.checkAmount))
@@ -365,6 +418,14 @@ export function useK10Checks(params: UseK10ChecksParams) {
   /**
    * 从 K10-2 明细带入检查项（checkItem=补助项目，checkAmount=审定数，默认分类其他收益）。
    * 仅新增未存在的检查项（按 checkItem 去重），返回新增行数。
+   *
+   * @formula checkItem=补助项目、checkAmount=审定数，去重
+   * @name 从K10-2带入检查项
+   * @category 取数
+   * @sheet K10-6
+   * @id k10-6.import-income-checks-from-detail
+   * @order 30
+   * @source （importIncomeChecksFromDetail）
    */
   function importIncomeChecksFromDetail(): number {
     if (isReadonly?.value) return 0
@@ -384,7 +445,17 @@ export function useK10Checks(params: UseK10ChecksParams) {
     return added
   }
 
-  /** 分类为"营业外收入"的检查行（应重分类至 6301/K12） */
+  /**
+   * 分类为"营业外收入"的检查行（应重分类至 6301/K12）
+   *
+   * @formula 分类=营业外收入 → 应重分类至 6301/K12
+   * @name 错分至营业外收入提示
+   * @category logic_check
+   * @sheet K10-6
+   * @id k10-6.misclassified-rows
+   * @order 40
+   * @source （misclassifiedRows）
+   */
   const misclassifiedRows: ComputedRef<K10IncomeCheckRow[]> = computed(() =>
     incomeCheckRows.value.filter(r => r.classification === '营业外收入'),
   )

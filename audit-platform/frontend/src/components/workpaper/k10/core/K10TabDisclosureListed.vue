@@ -254,7 +254,17 @@ function loadDynamicRows(): void {
 
 // ─── Auto-fill from K10-1（读 K10-1-rows JSON，按来源名称匹配） ───────────────
 
-/** 从审定表 K10-1-rows 构建 名称→审定数 映射 */
+/**
+ * 从审定表 K10-1-rows 构建 名称→审定数 映射
+ *
+ * @formula 读 K10-1-rows 按来源名称匹配审定数
+ * @name 附注披露金额自动取数
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.build-adj-audited-map
+ * @order 10
+ * @source 订阅 substantive:adjudicated 6117（buildAdjAuditedMap、applyAutoFill）
+ */
 function buildAdjAuditedMap(): Map<string, number> {
   const map = new Map<string, number>()
   const raw = props.allResponses.get('K10-1-rows')

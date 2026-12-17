@@ -229,6 +229,14 @@ function persistDynamicRow(row: DisclosureRow): void {
 /**
  * 从 K13-1 审定表取数（读 `K13-1-rows` 按 name 匹配）：固定分类命中的行逐行保存，未匹配的去向追加 / 更新为动态行并保存。
  * @param silent true 时不弹提示（EventBus 自动刷新用）
+ *
+ * @formula 读 K13-1-rows 按去向名称匹配审定数
+ * @name 附注披露金额自动取数
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.apply-auto-fill-2
+ * @order 10
+ * @source 订阅 substantive:adjudicated + adjustment:created K13（buildAdjAuditedMap、applyAutoFill）
  */
 function applyAutoFill(silent = false): void {
   const res = applyK13AutoFill(disclosureRows.value, props.allResponses, VARIANT, {

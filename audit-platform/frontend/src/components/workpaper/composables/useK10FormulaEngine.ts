@@ -22,6 +22,14 @@ export { parseNum, calcAuditedAmount }
  * （e4be3f12）把签名擦成 `(a: number, b: number)`，方向契约随之消失，调用点传
  * 反了没有任何判据会拦 —— 这里按 c197b64e 的原文档恢复参数名与方向说明。实现
  * 仍委托共享桥接（后端 build_occurrence_prefill 已把对侧置 0，减法即非零侧）。
+ *
+ * @formula 本期贷方发生 − 本期借方发生(红冲)
+ * @name 本期发生额(净额)
+ * @category 计算
+ * @sheet K10-1
+ * @id k10-1.income-statement-occurrence
+ * @order 30
+ * @source 损益贷方发生额（ 贷−借）（calcIncomeStatementOccurrence）
  */
 export function calcIncomeStatementOccurrence(creditOcc: number, debitOcc: number): number {
   return legacyCalcIncomeStatementOccurrence(creditOcc, debitOcc)
@@ -36,6 +44,14 @@ export function calcIncomeStatementOccurrence(creditOcc: number, debitOcc: numbe
  * @returns 变动率（小数形式，如0.5表示50%增长）或null
  *
  * Validates: Requirements 7.6
+ *
+ * @formula (本期审定 − 上期审定) ÷ 上期审定
+ * @name 同比变动率
+ * @category 计算
+ * @sheet K10-1
+ * @id k10-1.yo-y-change
+ * @order 40
+ * @source 上期为 0 返 null（calcYoYChange）
  */
 export function calcYoYChange(current: number, prior: number): number | null {
   const p = parseNum(prior)
@@ -49,6 +65,32 @@ export function calcYoYChange(current: number, prior: number): number | null {
  * 适用：审定表合计行、明细表分类小计
  *
  * Validates: Requirements 7.7
+ *
+ * @formula Σ 各来源行审定
+ * @name 合计
+ * @category 计算
+ * @sheet K10-1
+ * @id k10-1.subtotal
+ * @order 50
+ * @source 审定合计（calcSubtotal）
+ *
+ * @formula Σ 各明细行(未审/AJE/RJE/审定/上年)
+ * @name 合计
+ * @category 计算
+ * @sheet K10-2
+ * @id k10-2.subtotal
+ * @order 30
+ * @source 明细合计→ K10-2-subtotal（calcSubtotal）
+ * @owner useK10Detail
+ *
+ * @formula Σ 各行(直接计入/新增/期初/摊销/返还/期末)
+ * @name 各列合计
+ * @category 计算
+ * @sheet K10-4
+ * @id k10-4.subtotal
+ * @order 30
+ * @source 合计行（calcSubtotal）
+ * @owner useK10GrantReconcile
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr) || arr.length === 0) return 0

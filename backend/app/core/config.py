@@ -453,7 +453,10 @@ class Settings(BaseSettings):
     # 任务 15.1：D2 旧静态目录退役（对账 0 差异，用户 2026-12-14 确认）同批加入 D2。
     # 任务 6.3：D3 旧静态目录退役（对账 29 匹配 + 4 候选新增获批，用户 2026-12-14 确认）同批加入 D3。
     # spec formula-center-subject-rollout 批 1：D4~D7 旧静态目录退役（逐科目对账意外差异 0）同批加入。
-    FORMULA_INSTANCE_SUBJECTS: str = "D1,D2,D3,D4,D5,D6,D7"
+    # spec formula-center-subject-rollout 批 2~5：E1/F1~F5/G1~G14/H1~H10/I1~I6/J1~J3（32 科）同批加入
+    # （2026-12-17 收尾实测发现默认串漏登导致这些科目走「元数据原样」分支，指南 §8.3，已修）。
+    # spec formula-center-subject-rollout 批 7：L/M/N 循环（23 科目）对账意外差异 0 同批加入（第一档登记）。
+    FORMULA_INSTANCE_SUBJECTS: str = "D1,D2,D3,D4,D5,D6,D7,E1,F1,F2,F3,F4,F5,G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,G11,G12,G13,G14,H1,H2,H3,H4,H5,H6,H7,H8,H9,H10,I1,I2,I3,I4,I5,I6,J1,J2,J3,L1,L2,L3,L4,L5,L6,L7,L8,M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,N1,N2,N3,N4,N5,K1,K2,K3,K4,K5,K6,K7,K8,K9,K10,K11,K12,K13"
 
     # --- d-cycle-tier-a-writeback-detail-seed（前置 spec 的增量，P0-2 子开关）---
     # 门控「明细表维度归集 render 自动 seed」（P0-2 / Requirement 4）——打开 D-cycle 明细表

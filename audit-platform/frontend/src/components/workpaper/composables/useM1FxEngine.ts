@@ -45,6 +45,14 @@ function safe(v: unknown): number {
  * @param amount - 原币金额（C列）
  * @param rate - 折算汇率/期末即期汇率（D列）
  * @returns 折合人民币（E列）
+ *
+ * @formula 外币金额 × 汇率
+ * @name 折合人民币
+ * @category 计算
+ * @sheet M1-4
+ * @id m1-4.fx-converted
+ * @order 10
+ * @source 外币股利折算（E 列）（calcFxConverted）
  */
 export function calcFxConverted(amount: number, rate: number): number {
   return safe(amount) * safe(rate)
@@ -66,6 +74,14 @@ export function calcFxConverted(amount: number, rate: number): number {
  * @param converted - 折算本位币/折合人民币（E列，计算值）
  * @param booked - 账面本位币/账面数（F列，用户输入）
  * @returns 汇兑差异/差额（G列）
+ *
+ * @formula 折合人民币 − 账面金额
+ * @name 汇兑差异
+ * @category 计算
+ * @sheet M1-4
+ * @id m1-4.fx-diff
+ * @order 20
+ * @source 折算与账面差异（G 列）（calcFxDiff）
  */
 export function calcFxDiff(converted: number, booked: number): number {
   return safe(converted) - safe(booked)

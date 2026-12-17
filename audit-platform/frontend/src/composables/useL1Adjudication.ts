@@ -63,7 +63,17 @@ export interface AdjudicationTotal {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** 变动率（base=0 时：无变动→0，正向→1，负向→-1） */
+/**
+ * 变动率（base=0 时：无变动→0，正向→1，负向→-1）
+ *
+ * @formula 变动额 ÷ 期初基数
+ * @name 变动率
+ * @category 计算
+ * @sheet L1-1
+ * @id l1-1.rate
+ * @order 40
+ * @source 期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）
+ */
 function calcRate(base: number, change: number): number {
   if (base === 0) return change === 0 ? 0 : (change > 0 ? 1 : -1)
   return change / base
@@ -75,6 +85,14 @@ function calcRate(base: number, change: number): number {
  * L1-1 审定表业务逻辑
  *
  * @param formData 由调用方传入的 useL1FormData 实例
+ *
+ * @formula 期末审定合计 → 回写 trial_balance 科目 2001
+ * @name TB 回写(2001)
+ * @category 取数
+ * @sheet L1-1
+ * @id l1-1.use-l1-adjudication
+ * @order 60
+ * @source 审定保存后回写试算平衡表科目 2001，并发布审定事件通知下游刷新（saveAndWriteback、accountCode）
  */
 export function useL1Adjudication(formData: ReturnType<typeof useL1FormData>) {
   const { adjudicationData, detailRows, saveImmediate, writebackTB } = formData
@@ -86,8 +104,26 @@ export function useL1Adjudication(formData: ReturnType<typeof useL1FormData>) {
 
   const computedCategories: ComputedRef<AdjudicationComputed[]> = computed(() => {
     return adjudicationData.value.categories.map(cat => {
+      /**
+       * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+       * @name 审定数
+       * @category 计算
+       * @sheet L1-1
+       * @id l1-1.begin-audited
+       * @order 10
+       * @source 期初/期末各行审定金额（beginAudited/endAudited）
+       */
       const beginAudited = cat.beginUnadjusted + cat.beginAje + cat.beginRje
       const endAudited = cat.endUnadjusted + cat.endAje + cat.endRje
+      /**
+       * @formula 期末未审 − 期初未审 / 期末审定 − 期初审定
+       * @name 变动额
+       * @category 计算
+       * @sheet L1-1
+       * @id l1-1.unadj-change
+       * @order 30
+       * @source 本期未审/审定较期初变动额（unadjChange/auditedChange）
+       */
       const unadjChange = cat.endUnadjusted - cat.beginUnadjusted
       const auditedChange = endAudited - beginAudited
       return {
@@ -133,7 +169,17 @@ export function useL1Adjudication(formData: ReturnType<typeof useL1FormData>) {
     }
   })
 
-  /** 期末审定合计（供跨sheet/逾期表L1-7/TB回写消费） */
+  /**
+   * 期末审定合计（供跨sheet/逾期表L1-7/TB回写消费）
+   *
+   * @formula Σ 各分类期末审定数
+   * @name 期末审定合计
+   * @category 计算
+   * @sheet L1-1
+   * @id l1-1.total-audited-amount
+   * @order 20
+   * @source 合计行期末审定由页面按各分类期末审定汇总，供试算表回写与逾期表 L1-7 消费（totalAuditedAmount、calcSubtotal）
+   */
   const totalAuditedAmount: ComputedRef<number> = computed(() => total.value.endAudited)
 
   // ─── 3. 行操作 ─────────────────────────────────────────────────────────
@@ -170,6 +216,14 @@ export function useL1Adjudication(formData: ReturnType<typeof useL1FormData>) {
   /**
    * 从 L1-2 明细按借款种类聚合期初/期末未审数带入审定表。
    * @returns 命中并更新的分类数
+   *
+   * @formula 按借款种类 SUMIF(明细 期初/期末未审)；期末未审=期初+贷方借入−借方归还
+   * @name 从 L1-2 明细带入
+   * @category 取数
+   * @sheet L1-1
+   * @id l1-1.import-from-detail
+   * @order 50
+   * @source 按信用/抵押/保证/质押聚合明细带入审定表（importFromDetail，_loanTypeToCategoryName）
    */
   function importFromDetail(): number {
     const rows = detailRows.value

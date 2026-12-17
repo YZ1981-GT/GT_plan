@@ -1,0 +1,469 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k3-1.build-row",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "（buildRow、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Adjudication.ts"
+    },
+    {
+      "id": "k3-1.liability-end-balance",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 贷方 − 借方",
+      "category": "计算",
+      "source": "负债类 2241 期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3FormulaEngine.ts"
+    },
+    {
+      "id": "k3-1.nature-subtotal",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 40,
+      "name": "按性质分类合计",
+      "formula": "Σ 保证金/往来款/代收代付/其他",
+      "category": "计算",
+      "source": "（natureSubtotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "natureSubtotal",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Adjudication.ts"
+    },
+    {
+      "id": "k3-1.aging-subtotal",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 50,
+      "name": "按账龄分类合计",
+      "formula": "Σ 动态账龄段各行",
+      "category": "计算",
+      "source": "（agingSubtotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "agingSubtotal",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Adjudication.ts"
+    },
+    {
+      "id": "k3-1.build-row-2",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "上期0→特判（buildRow、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Adjudication.ts"
+    },
+    {
+      "id": "k3-1.triangle-reconciliation",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 70,
+      "name": "三角勾稽差额",
+      "formula": "期末 − (期初 + 贷方 − 借方)",
+      "category": "logic_check",
+      "source": "reconciliation（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3FormulaEngine.ts"
+    },
+    {
+      "id": "k3-1.seed-from-tb-if-empty",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 80,
+      "name": "TB预填未审数",
+      "formula": "无持久化时 tbData.unadjusted2241 seed 至性质行",
+      "category": "取数",
+      "source": "手工优先不覆盖（seedFromTbIfEmpty）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "seedFromTbIfEmpty",
+      "owner": "useK3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Adjudication.ts"
+    },
+    {
+      "id": "k3-1.adjudication-vs-detail",
+      "sheets": [
+        "K3-1"
+      ],
+      "order": 90,
+      "name": "审定↔明细勾稽",
+      "formula": "K3-1 审定合计 − K3-2 明细期末合计(完整性关注)",
+      "category": "logic_check",
+      "source": "|diff|<0.01（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3CrossSheet.ts"
+    },
+    {
+      "id": "k3-2.recalc-row",
+      "sheets": [
+        "K3-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(增加) − 借方(减少)",
+      "category": "计算",
+      "source": "（_recalcRow、calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Detail.ts"
+    },
+    {
+      "id": "k3-2.recalc-row-2",
+      "sheets": [
+        "K3-2"
+      ],
+      "order": 20,
+      "name": "账龄合计",
+      "formula": "agingAudited 各账龄段之和(应=期末余额)",
+      "category": "计算",
+      "source": "（_recalcRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Detail.ts"
+    },
+    {
+      "id": "k3-2.subtotal",
+      "sheets": [
+        "K3-2"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各行(期初/增/减/期末/各账龄段)",
+      "category": "计算",
+      "source": "subtotals（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3FormulaEngine.ts"
+    },
+    {
+      "id": "k3-2.aging-over3-y-count",
+      "sheets": [
+        "K3-2"
+      ],
+      "order": 40,
+      "name": "3年以上账龄笔数/金额",
+      "formula": "3年以上账龄行数与金额合计(供 K3-5)",
+      "category": "计算",
+      "source": "（getAgingOver3YCount、getAgingOver3YTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAgingOver3YCount",
+      "owner": "useK3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Detail.ts"
+    },
+    {
+      "id": "k3-2.large-amount-items",
+      "sheets": [
+        "K3-2"
+      ],
+      "order": 50,
+      "name": "大额款项笔数/金额",
+      "formula": "≥阈值(默认10万)行数与金额合计(供 K3-4)",
+      "category": "计算",
+      "source": "（getLargeAmountItems）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getLargeAmountItems",
+      "owner": "useK3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Detail.ts"
+    },
+    {
+      "id": "k3-4.recalc-proportions",
+      "sheets": [
+        "K3-4"
+      ],
+      "order": 10,
+      "name": "占比",
+      "formula": "单项期末余额 ÷ K3-2 明细合计",
+      "category": "计算",
+      "source": "（_recalcProportions、calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcProportions",
+      "owner": "useK3LargeAmount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3LargeAmount.ts"
+    },
+    {
+      "id": "k3-4.large-total",
+      "sheets": [
+        "K3-4"
+      ],
+      "order": 20,
+      "name": "大额合计",
+      "formula": "Σ 各大额行期末余额",
+      "category": "计算",
+      "source": "（largeTotal、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "largeTotal",
+      "owner": "useK3LargeAmount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3LargeAmount.ts"
+    },
+    {
+      "id": "k3-4.large-total-proportion",
+      "sheets": [
+        "K3-4"
+      ],
+      "order": 30,
+      "name": "大额合计占比",
+      "formula": "大额合计 ÷ 明细合计",
+      "category": "计算",
+      "source": "（largeTotalProportion、calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "largeTotalProportion",
+      "owner": "useK3LargeAmount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3LargeAmount.ts"
+    },
+    {
+      "id": "k3-4.init-from-detail",
+      "sheets": [
+        "K3-4"
+      ],
+      "order": 40,
+      "name": "从K3-2筛选大额",
+      "formula": "按阈值筛选并按金额降序带入",
+      "category": "取数",
+      "source": "（initFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "initFromDetail",
+      "owner": "useK3LargeAmount",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3LargeAmount.ts"
+    },
+    {
+      "id": "k3-4.large-amount-vs-detail",
+      "sheets": [
+        "K3-4"
+      ],
+      "order": 50,
+      "name": "大额→K3-4覆盖",
+      "formula": "K3-2 大额款项笔数供大额分析完整覆盖核对",
+      "category": "logic_check",
+      "source": "（largeAmountVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "largeAmountVsDetail",
+      "owner": "useK3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3CrossSheet.ts"
+    },
+    {
+      "id": "k3-5.init-long-outstanding-from-detail",
+      "sheets": [
+        "K3-5"
+      ],
+      "order": 10,
+      "name": "从K3-2带入长期挂账候选",
+      "formula": "K3-2 中 3 年以上账龄有余额往来对象去重带入",
+      "category": "取数",
+      "source": "（initLongOutstandingFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "initLongOutstandingFromDetail",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-5.k3-disposal-conclusions",
+      "sheets": [
+        "K3-5"
+      ],
+      "order": 20,
+      "name": "处理结论判定",
+      "formula": "应确认收入/应退回/应转营业外收入/正常挂账/待确定",
+      "category": "logic_check",
+      "source": "（disposalConclusion、K3_DISPOSAL_CONCLUSIONS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "K3_DISPOSAL_CONCLUSIONS",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-5.non-compliance-summary",
+      "sheets": [
+        "K3-5"
+      ],
+      "order": 30,
+      "name": "不合规摘要",
+      "formula": "长期挂账行结论为「不合规/需处理」汇总",
+      "category": "logic_check",
+      "source": "（nonComplianceSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "nonComplianceSummary",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-5.long-outstanding-vs-detail",
+      "sheets": [
+        "K3-5"
+      ],
+      "order": 40,
+      "name": "3年以上账龄→K3-5覆盖",
+      "formula": "K3-2 3 年以上笔数供长期挂账完整覆盖核对",
+      "category": "logic_check",
+      "source": "（longOutstandingVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "longOutstandingVsDetail",
+      "owner": "useK3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3CrossSheet.ts"
+    },
+    {
+      "id": "k3-6.normalize-related-party",
+      "sheets": [
+        "K3-6"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方 − 借方",
+      "category": "计算",
+      "source": "负债类期末（_normalizeRelatedParty）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_normalizeRelatedParty",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-6.init-related-party-from-detail",
+      "sheets": [
+        "K3-6"
+      ],
+      "order": 20,
+      "name": "从K3-2关联方行带入",
+      "formula": "关联关系≠非关联的明细行去重带入",
+      "category": "取数",
+      "source": "（initRelatedPartyFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "initRelatedPartyFromDetail",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-6.related-party-rows",
+      "sheets": [
+        "K3-6"
+      ],
+      "order": 30,
+      "name": "是否公允/披露/资金占用判定",
+      "formula": "关联方逐行「是/否/待评估」判定",
+      "category": "logic_check",
+      "source": ".conclusion（relatedPartyRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "relatedPartyRows",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-6.non-compliance-summary",
+      "sheets": [
+        "K3-6"
+      ],
+      "order": 40,
+      "name": "不合规摘要",
+      "formula": "关联方行结论为「不合规」汇总",
+      "category": "logic_check",
+      "source": "（nonComplianceSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "nonComplianceSummary",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-7.check-items",
+      "sheets": [
+        "K3-7"
+      ],
+      "order": 10,
+      "name": "八项综合检查判定",
+      "formula": "期末余额核对/大额异常/长期挂账/关联方完整性/反向截止/分类/计价/披露 逐项合规判定",
+      "category": "logic_check",
+      "source": "八项（checkItems、DEFAULT_CHECK_ITEMS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkItems",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-7.reverse-cutoff-rows",
+      "sheets": [
+        "K3-7"
+      ],
+      "order": 20,
+      "name": "反向截止测试",
+      "formula": "期后偿付倒查未入账负债(是否属期前/期末是否已入账)",
+      "category": "logic_check",
+      "source": "(/)（reverseCutoffRows、belongsToPrior、isRecorded）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reverseCutoffRows",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    },
+    {
+      "id": "k3-7.non-compliance-summary",
+      "sheets": [
+        "K3-7"
+      ],
+      "order": 30,
+      "name": "不合规摘要",
+      "formula": "K3-5/K3-6/K3-7 不合规项跨表汇总",
+      "category": "logic_check",
+      "source": "（nonComplianceSummary、getIncompliantCount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "nonComplianceSummary",
+      "owner": "useK3Checks",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK3Checks.ts"
+    }
+  ]
+}

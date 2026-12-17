@@ -92,6 +92,16 @@ export const GRANT_TYPE_OPTIONS = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 本期未审 + 本期AJE + 本期RJE
+ * @name 本期审定数
+ * @category 计算
+ * @sheet K10-2
+ * @id k10-2.audited-amount
+ * @order 10
+ * @source 明细行审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK10Detail(params: UseK10DetailParams) {
   const { allResponses, projectId, wpId, isReadonly, onSave } = params
 
@@ -122,6 +132,15 @@ export function useK10Detail(params: UseK10DetailParams) {
   function _normalizeRow(raw: any, idx: number): K10DetailRow {
     const unadjusted = parseNum(raw.unadjusted)
     const aje = parseNum(raw.aje)
+    /**
+     * @formula 上年未审 + 上年AJE
+     * @name 上年同期审定数
+     * @category 计算
+     * @sheet K10-2
+     * @id k10-2.rje
+     * @order 20
+     * @source 上期审定（rje=0）（calcAuditedAmount）
+     */
     const rje = parseNum(raw.rje)
     const audited = calcAuditedAmount(unadjusted, aje, rje)
     const priorUnadj = parseNum(raw.priorUnadj)

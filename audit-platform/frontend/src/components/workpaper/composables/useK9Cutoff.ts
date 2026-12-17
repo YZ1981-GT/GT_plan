@@ -134,6 +134,22 @@ export function useK9Cutoff(params: UseK9CutoffParams) {
    * 默认结论派生：截止测试须记账侧(bookDate)与原始单据侧(sourceDate)两份独立证据齐全
    * 才可下"正常/跨期"结论；任一侧缺失（自动提取仅得记账侧、原始凭证未取得）→ "证据不完整"，
    * 不得假绿为"正常"。审计师手工录入的 conclusion 优先。
+   *
+   * @formula 缺任一侧日期→证据不完整；双侧齐全按自然月→跨期/正常
+   * @name 默认结论
+   * @category logic_check
+   * @sheet K9-6
+   * @id k9-6.default-conclusion
+   * @order 30
+   * @source 禁止假绿（_defaultConclusion / deriveConclusion）
+   *
+   * @formula 缺任一侧日期→证据不完整；双侧齐全按自然月判定
+   * @name 默认结论
+   * @category logic_check
+   * @sheet K9-7
+   * @id k9-7.default-conclusion
+   * @order 30
+   * @source （_defaultConclusion）
    */
   function _defaultConclusion(bookDate: string, sourceDate: string, _isCross: boolean): string {
     // 委托 cutoffCanonical.deriveConclusion（natural-month 单一真源）：
@@ -181,6 +197,16 @@ export function useK9Cutoff(params: UseK9CutoffParams) {
 
   // ─── Computed: 汇总统计 ────────────────────────────────────────────────────
 
+  /**
+   * @formula 跨期笔数/证据不完整笔数/正常笔数/跨期金额合计
+   * @name 汇总统计
+   * @category 计算
+   * @sheet K9-6
+   * @id k9-6.cutoff-summary
+   * @order 50
+   * @source summary
+   * @symbol summary
+   */
   const summary: ComputedRef<K9CutoffSummary> = computed(() => {
     const all = computedSamples.value
     const crossItems = all.filter(r => r.isCross)
@@ -197,6 +223,23 @@ export function useK9Cutoff(params: UseK9CutoffParams) {
 
   // ─── 自动抽样（从序时账±5天） ─────────────────────────────────────────────
 
+  /**
+   * @formula POST /sampling/cutoff-test(6602, 期末±5天, cutoff_date)
+   * @name 自动从序时账抽样
+   * @category 取数
+   * @sheet K9-6
+   * @id k9-6.auto-sample
+   * @order 40
+   * @source 提取窗口内凭证（autoSample）
+   *
+   * @formula POST /sampling/cutoff-test(6602, 期末±5天)
+   * @name 自动从序时账抽样
+   * @category 取数
+   * @sheet K9-7
+   * @id k9-7.auto-sample
+   * @order 40
+   * @source （autoSample）
+   */
   async function autoSample(): Promise<void> {
     if (isReadonly?.value) return
     isLoading.value = true

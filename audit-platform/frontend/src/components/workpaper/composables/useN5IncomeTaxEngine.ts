@@ -32,6 +32,14 @@ import { parseNum } from './useN5FormulaEngine'
  * @param addBack - 纳税调增合计（≥0）
  * @param deduct - 纳税调减合计（≥0）
  * @returns 应纳税所得额
+ *
+ * @formula 会计利润总额 + 纳税调增合计 − 纳税调减合计
+ * @name 应纳税所得额
+ * @category 计算
+ * @sheet N5-4
+ * @id n5-4.taxable-income
+ * @order 10
+ * @source 计算链核心（calcTaxableIncome）
  */
 export function calcTaxableIncome(accountingProfit: number, addBack: number, deduct: number): number {
   return parseNum(accountingProfit) + parseNum(addBack) - parseNum(deduct)
@@ -54,6 +62,14 @@ export function calcTaxableIncome(accountingProfit: number, addBack: number, ded
  * @param taxableIncome - 应纳税所得额
  * @param taxRate - 适用税率（小数，如0.25表示25%）
  * @returns 当期所得税
+ *
+ * @formula 应纳税所得额 × 适用税率
+ * @name 应纳所得税额
+ * @category 计算
+ * @sheet N5-4
+ * @id n5-4.current-tax
+ * @order 20
+ * @source 亏损(应纳税所得额≤0)时为 0（calcCurrentTax）
  */
 export function calcCurrentTax(taxableIncome: number, taxRate: number): number {
   return parseNum(taxableIncome) * parseNum(taxRate)
@@ -73,6 +89,14 @@ export function calcCurrentTax(taxableIncome: number, taxRate: number): number {
  * @param currentTax - 当期所得税费用
  * @param deferredTax - 递延所得税费用
  * @returns 所得税费用合计
+ *
+ * @formula 当期所得税费用 + 递延所得税费用
+ * @name 所得税费用合计
+ * @category 计算
+ * @sheet N5-1
+ * @id n5-1.income-tax-expense
+ * @order 10
+ * @source 所得税费用合计由页面按当期与递延两项现算（calcIncomeTaxExpense）
  */
 export function calcIncomeTaxExpense(currentTax: number, deferredTax: number): number {
   return parseNum(currentTax) + parseNum(deferredTax)
@@ -94,6 +118,14 @@ export function calcIncomeTaxExpense(currentTax: number, deferredTax: number): n
  * @param liabilityIncrease - 递延税负债本期增加
  * @param assetIncrease - 递延税资产本期增加
  * @returns 递延所得税费用
+ *
+ * @formula 递延税负债本期增加 − 递延税资产本期增加
+ * @name 递延所得税费用
+ * @category 计算
+ * @sheet N5-8
+ * @id n5-8.deferred-tax-expense
+ * @order 30
+ * @source 递延所得税费用（calcDeferredTaxExpense）
  */
 export function calcDeferredTaxExpense(liabilityIncrease: number, assetIncrease: number): number {
   return parseNum(liabilityIncrease) - parseNum(assetIncrease)
@@ -117,6 +149,22 @@ export function calcDeferredTaxExpense(liabilityIncrease: number, assetIncrease:
  * @param rdExpense - 研发费用合计
  * @param superRate - 加计比例（小数，如1.0表示100%加计）
  * @returns 加计扣除额
+ *
+ * @formula 费用化研发费用 × 加计比例
+ * @name 费用化加计扣除额
+ * @category 计算
+ * @sheet N5-6-1
+ * @id n5-x.rd-super-deduction
+ * @order 20
+ * @source 费用化加计（一般企业 100%）（calcRdSuperDeduction）
+ *
+ * @formula 资本化研发费用 × 加计比例
+ * @name 资本化加计扣除额
+ * @category 计算
+ * @sheet N5-6-1
+ * @id n5-x.rd-super-deduction-2
+ * @order 30
+ * @source 资本化加计（calcRdSuperDeduction）
  */
 export function calcRdSuperDeduction(rdExpense: number, superRate: number): number {
   return parseNum(rdExpense) * parseNum(superRate)

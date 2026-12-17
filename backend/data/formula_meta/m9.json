@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m9-1.audited-amount",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-1.equity-end-balance",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(OCI增加) − 借方发生(减少/重分类进损益)",
+      "category": "计算",
+      "source": "权益类贷方方向（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-1.subtotal",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 30,
+      "name": "区块小计",
+      "formula": "Σ 不可重分类 / Σ 可重分类",
+      "category": "计算",
+      "source": "双大类分组合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-1.use-m9-adjudication",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "IF(期初=0∧期末=0,0; 期初=0,1; 变动÷期初)",
+      "category": "计算",
+      "source": "审定表条件除法（M 循环统一）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM9Adjudication",
+      "owner": "useM9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9Adjudication.ts"
+    },
+    {
+      "id": "m9-1.writeback-tb",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 50,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4003 其他综合收益)",
+      "category": "logic_check",
+      "source": "审定数变化→(4003)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM9Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormData.ts"
+    },
+    {
+      "id": "m9-1.adjudication-vs-detail",
+      "sheets": [
+        "M9-1"
+      ],
+      "order": 60,
+      "name": "M9-1审定表 ↔ M9-2明细表勾稽",
+      "formula": "M9-1 期末合计 − M9-2(不可+可重分类)合计",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9CrossSheet.ts"
+    },
+    {
+      "id": "m9-2.equity-end-balance",
+      "sheets": [
+        "M9-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(OCI增加) − 借方(减少/重分类)",
+      "category": "计算",
+      "source": "各分项按「期初 + 其他综合收益增加 − 减少/重分类」现算（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-2.after-tax-net",
+      "sheets": [
+        "M9-2"
+      ],
+      "order": 20,
+      "name": "本期税后净额",
+      "formula": "本期税前金额 − 所得税影响",
+      "category": "计算",
+      "source": "其他综合收益按税后净额列示：本期税前金额 − 所得税影响（calcAfterTaxNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAfterTaxNet",
+      "owner": "useM9OciEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9OciEngine.ts"
+    },
+    {
+      "id": "m9-2.audited-amount",
+      "sheets": [
+        "M9-2"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各分项审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-2.subtotal",
+      "sheets": [
+        "M9-2"
+      ],
+      "order": 40,
+      "name": "明细合计",
+      "formula": "Σ 各 OCI 分项",
+      "category": "计算",
+      "source": "明细表列小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM9FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9FormulaEngine.ts"
+    },
+    {
+      "id": "m9-3.use-m9-adjustment",
+      "sheets": [
+        "M9-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM9Adjustment",
+      "owner": "useM9Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9Adjustment.ts"
+    },
+    {
+      "id": "m9-3.use-m9-adjustment-2",
+      "sheets": [
+        "M9-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M9-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM9Adjustment",
+      "owner": "useM9Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9Adjustment.ts"
+    },
+    {
+      "id": "m9-4.after-tax-net",
+      "sheets": [
+        "M9-4"
+      ],
+      "order": 10,
+      "name": "本期税后净额",
+      "formula": "本期税前金额 − 所得税影响",
+      "category": "计算",
+      "source": "来源金额税后净额（calcAfterTaxNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAfterTaxNet",
+      "owner": "useM9OciEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9OciEngine.ts"
+    },
+    {
+      "id": "m9-4.reconcile-diff",
+      "sheets": [
+        "M9-4"
+      ],
+      "order": 20,
+      "name": "核对差异",
+      "formula": "来源金额(税后) − 账面 OCI 增加",
+      "category": "计算",
+      "source": "核对差异（0=一致）（calcReconcileDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcReconcileDiff",
+      "owner": "useM9OciEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9OciEngine.ts"
+    },
+    {
+      "id": "m9-4.oci-vs-g8",
+      "sheets": [
+        "M9-4"
+      ],
+      "order": 30,
+      "name": "G8公允价值变动核对",
+      "formula": "G8 其他权益工具投资公允变动(税后) − 账面 OCI 增加(不可重分类)",
+      "category": "logic_check",
+      "source": "订阅公允价值变动事件核对其他权益工具投资税后变动与账面其他综合收益增加，容差 0.01 元（ociVsG8）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ociVsG8",
+      "owner": "useM9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9CrossSheet.ts"
+    },
+    {
+      "id": "m9-4.oci-vs-j2",
+      "sheets": [
+        "M9-4"
+      ],
+      "order": 40,
+      "name": "J2重计量核对",
+      "formula": "J2 设定受益计划重计量(税后) − 账面 OCI 增加(不可重分类)",
+      "category": "logic_check",
+      "source": "订阅重计量事件核对设定受益计划税后重计量与账面其他综合收益增加，容差 0.01 元（ociVsJ2）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ociVsJ2",
+      "owner": "useM9CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM9CrossSheet.ts"
+    },
+    {
+      "id": "note.on-adjudicated-refresh",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M9-1 审定表(不可+可重分类)审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "onAdjudicatedRefresh",
+      "owner": "M9TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/m9/core/M9TabDisclosureListed.vue"
+    }
+  ]
+}

@@ -84,6 +84,14 @@ const DEFAULT_ROW_COUNT = 5
  *
  * @param formData 由调用方传入的 useL7FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 期末审定合计 → 回写 trial_balance（报表行 BS-071，无专属科目码）
+ * @name TB 回写(BS-071)
+ * @category 取数
+ * @sheet L7-1
+ * @id l7-1.use-l7-adjudication
+ * @order 50
+ * @source 审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新（saveAndWriteback）
  */
 export function useL7Adjudication(
   formData: ReturnType<typeof useL7FormData>,

@@ -102,6 +102,16 @@ const DEFAULT_INCOME_SOURCES: Array<{ name: string }> = K10_INCOME_SOURCES.map(
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet K10-1
+ * @id k10-1.audited-amount
+ * @order 20
+ * @source 各收益来源行审定金额（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK10Adjudication(params: UseK10AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave, writebackTB } = params
 

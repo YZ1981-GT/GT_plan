@@ -81,6 +81,14 @@ export interface M1AdjudicationTotal {
  *
  * @param formData 由调用方传入的 useM1FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 取自 M1-1 审定表各股东审定数
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.use-m1-adjudication
+ * @order 10
+ * @source 附注披露金额取自审定表审定数，审定事件发布后自动刷新
  */
 export function useM1Adjudication(
   formData: ReturnType<typeof useM1FormData>,

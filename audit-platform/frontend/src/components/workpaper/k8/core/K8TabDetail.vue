@@ -544,6 +544,16 @@ const { aiAvailable, loading: aiLoading, generateAndConfirm } = useK8AiGenerate(
 })
 async function handleAiGenerate(): Promise<void> {
   if (props.isReadonly) return
+  /**
+   * @formula 异常凭证行 → 错报汇总(voucherNo/amount/description)
+   * @name 异常凭证→A13
+   * @category 取数
+   * @sheet K8-8
+   * @id k8-8.abnormal-rows
+   * @order 60
+   * @source a13:push-misstatement（eventBus、abnormalRows）
+   * @owner K8TabSellingCheck
+   */
   const abnormalRows = rows.value.filter((r: any) => r.isEditable && isAbnormalRate(r.yoyChangeRate))
   if (abnormalRows.length === 0) {
     ElMessage.info('未发现异常波动项目（|同比变动率|>30%），无需生成波动分析')

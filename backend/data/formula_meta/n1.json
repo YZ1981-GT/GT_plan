@@ -1,0 +1,501 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "n1-1.audited-amount",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 10,
+      "name": "期初审定数",
+      "formula": "期初未审 + 期初AJE + 期初RJE",
+      "category": "计算",
+      "source": "期初审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-1.audited-amount-2",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 20,
+      "name": "期末审定数",
+      "formula": "期末未审 + 期末AJE + 期末RJE",
+      "category": "计算",
+      "source": "期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-1.change-audited",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 30,
+      "name": "变动额(审定)",
+      "formula": "期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "本期审定较期初变动额（changeAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeAudited",
+      "owner": "useN1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1Adjudication.ts"
+    },
+    {
+      "id": "n1-1.change-proportion",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动÷期初)",
+      "category": "计算",
+      "source": "变动占比，对应源模板 K 列公式模式（calcChangeProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeProportion",
+      "owner": "useN1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-1.subtotal",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各暂时性差异项目",
+      "category": "计算",
+      "source": "审定表合计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-1.adjudication-vs-detail",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 60,
+      "name": "审定表 ↔ N1-2 明细表勾稽",
+      "formula": "N1-1 审定期末合计 − N1-2 明细期末递延税资产合计",
+      "category": "logic_check",
+      "source": "审定表与明细表勾稽，差异绝对值小于 0.01 视为匹配（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useN1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1CrossSheet.ts"
+    },
+    {
+      "id": "n1-1.adjudication-vs-calc-table",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 70,
+      "name": "审定确认额 ↔ N1-4 测算表核对",
+      "formula": "N1-1 审定确认额 − N1-4 测算递延税资产合计(资产部分)",
+      "category": "logic_check",
+      "source": "审定↔测算勾稽（adjudicationVsCalcTable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsCalcTable",
+      "owner": "useN1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1CrossSheet.ts"
+    },
+    {
+      "id": "n1-1.end-audited",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 80,
+      "name": "审定合计回写 TB(1811)",
+      "formula": "期末审定合计 → trial_balance 1811 期末余额",
+      "category": "取数",
+      "source": "审定数变化时监听回写试算平衡表科目 1811（endAudited、writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "endAudited",
+      "owner": "useN1Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1Adjudication.ts"
+    },
+    {
+      "id": "n1-1.deferred-tax-change",
+      "sheets": [
+        "N1-1"
+      ],
+      "order": 90,
+      "name": "本期变动额 → N5-8",
+      "formula": "期末审定 − 期初审定 → N5-8 递延所得税费用核对",
+      "category": "取数",
+      "source": "递延税资产本期变动供 N5 核对（deferredTaxChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deferredTaxChange",
+      "owner": "useN1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1CrossSheet.ts"
+    },
+    {
+      "id": "n1-2.deductible-diff",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 10,
+      "name": "可抵扣暂时性差异",
+      "formula": "MAX(0, 计税基础 − 账面价值)",
+      "category": "计算",
+      "source": "资产项：账面 < 计税基础时产生（deductibleDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deductibleDiff",
+      "owner": "useN1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1Detail.ts"
+    },
+    {
+      "id": "n1-2.deferred-tax",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 20,
+      "name": "递延税资产期初余额",
+      "formula": "ROUND(暂时性差异(期初) × 适用税率(期初), 2)",
+      "category": "计算",
+      "source": "期初递延税资产（calcDeferredTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTax",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-2.deferred-tax-2",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 30,
+      "name": "递延税资产期末余额",
+      "formula": "ROUND(可抵扣暂时性差异 × 适用税率(期末), 2)",
+      "category": "计算",
+      "source": "期末递延税资产（calcDeferredTax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTax",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-2.audited-amount",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 40,
+      "name": "期初/期末审定",
+      "formula": "递延税资产 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN1FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-2.subtotal",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 50,
+      "name": "分类小计",
+      "formula": "Σ 同类别行",
+      "category": "计算",
+      "source": "按暂时性差异类别小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN1Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1FormulaEngine.ts"
+    },
+    {
+      "id": "n1-2.weighted-avg-rate",
+      "sheets": [
+        "N1-2"
+      ],
+      "order": 60,
+      "name": "加权平均税率",
+      "formula": "Σ 各项递延税额 ÷ Σ 各项可抵扣差异",
+      "category": "计算",
+      "source": "底部统计（差异合计=0 返 0）（calcWeightedAvgRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWeightedAvgRate",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.temporary-difference",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 10,
+      "name": "暂时性差异",
+      "formula": "账面价值 − 计税基础",
+      "category": "计算",
+      "source": "第一步差异（calcTemporaryDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTemporaryDifference",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.deductible-diff",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 20,
+      "name": "可抵扣暂时性差异",
+      "formula": "IF(账面−计税<0, 计税−账面, 0)",
+      "category": "计算",
+      "source": "可抵扣差异→ 递延税资产（calcDeductibleDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeductibleDiff",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.taxable-diff",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 30,
+      "name": "应纳税暂时性差异",
+      "formula": "IF(账面−计税>0, 账面−计税, 0)",
+      "category": "计算",
+      "source": "应纳税差异→ 递延税负债（calcTaxableDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTaxableDiff",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.deferred-tax-asset",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 40,
+      "name": "递延所得税资产",
+      "formula": "IF(可抵扣差异=0, 0, 可抵扣差异 × 适用税率)",
+      "category": "计算",
+      "source": "资产部分（零值保护）（calcDeferredTaxAsset）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTaxAsset",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.deferred-tax-liability",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 50,
+      "name": "递延所得税负债",
+      "formula": "IF(应纳税差异=0, 0, 应纳税差异 × 适用税率)",
+      "category": "计算",
+      "source": "负债部分，联动 N3（calcDeferredTaxLiability）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTaxLiability",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.deferred-tax-diff",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 60,
+      "name": "应确认与账面差异",
+      "formula": "应确认金额 − 实际账面金额",
+      "category": "计算",
+      "source": "应调整列，正=追加确认/负=转回（calcDeferredTaxDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTaxDiff",
+      "owner": "useN1DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n1-4.n1-to-n3-correspondence",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 70,
+      "name": "资产/负债分列",
+      "formula": "可抵扣差异→N1(资产)；应纳税差异→N3(负债)",
+      "category": "取数",
+      "source": "同源暂时性差异分列，同主体可抵销/异主体分列（n1ToN3Correspondence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n1ToN3Correspondence",
+      "owner": "useN1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1CrossSheet.ts"
+    },
+    {
+      "id": "n1-4.loss-check-to-calc-table",
+      "sheets": [
+        "N1-4"
+      ],
+      "order": 80,
+      "name": "可弥补亏损行取自 N1-5",
+      "formula": "N1-5 可确认递延税资产合计 → N1-4 可弥补亏损行",
+      "category": "取数",
+      "source": "亏损可确认额回填测算表（lossCheckToCalcTable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "lossCheckToCalcTable",
+      "owner": "useN1CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1CrossSheet.ts"
+    },
+    {
+      "id": "n1-5.unrecovered-loss",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 10,
+      "name": "未弥补亏损",
+      "formula": "MAX(0, 亏损金额 − 已弥补金额)",
+      "category": "计算",
+      "source": "未弥补亏损（calcUnrecoveredLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcUnrecoveredLoss",
+      "owner": "useN1LossCompensationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCompensationEngine.ts"
+    },
+    {
+      "id": "n1-5.use-n1-loss-check",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 20,
+      "name": "已弥补金额合计",
+      "formula": "期初已弥补 + 本期弥补",
+      "category": "计算",
+      "source": "累计已弥补（totalRecovered）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useN1LossCheck",
+      "owner": "useN1LossCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCheck.ts"
+    },
+    {
+      "id": "n1-5.recognizable-asset",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 30,
+      "name": "可确认递延税资产",
+      "formula": "MIN(未弥补亏损, 预计未来应纳税所得额) × 适用税率",
+      "category": "计算",
+      "source": "谨慎性上限（CAS18 第15条）（calcRecognizableAsset）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRecognizableAsset",
+      "owner": "useN1LossCompensationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCompensationEngine.ts"
+    },
+    {
+      "id": "n1-5.expiry-year",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 40,
+      "name": "弥补截止年度",
+      "formula": "亏损年度 + 最长弥补年限",
+      "category": "计算",
+      "source": "一般 5 年 / 高新·科技型中小企业 10 年（expiryYear）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "expiryYear",
+      "owner": "useN1LossCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/n1LossMigration.ts"
+    },
+    {
+      "id": "n1-5.remaining-years",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 50,
+      "name": "剩余弥补年限",
+      "formula": "MAX(0, 亏损年度 + 最长弥补年限 − 当前年度)",
+      "category": "计算",
+      "source": "剩余可弥补时间（calcRemainingYears）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingYears",
+      "owner": "useN1LossCompensationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCompensationEngine.ts"
+    },
+    {
+      "id": "n1-5.is-compensation-expired",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 60,
+      "name": "弥补期限届满判定",
+      "formula": "当前年度 > 亏损年度 + 最长弥补年限 → 届满(标红,不可确认)",
+      "category": "logic_check",
+      "source": "届满不再确认递延税资产（isCompensationExpired）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCompensationExpired",
+      "owner": "useN1LossCompensationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCompensationEngine.ts"
+    },
+    {
+      "id": "n1-5.use-n1-loss-check-2",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 70,
+      "name": "预计不足预警",
+      "formula": "未届满 ∧ 预计未来应纳税所得额 < 未弥补亏损 ∧ 未弥补>0",
+      "category": "logic_check",
+      "source": "标黄警告（isInsufficient）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useN1LossCheck",
+      "owner": "useN1LossCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN1LossCheck.ts"
+    },
+    {
+      "id": "n1-5.total",
+      "sheets": [
+        "N1-5"
+      ],
+      "order": 80,
+      "name": "可确认合计 → N1-4",
+      "formula": "Σ 各年度可确认递延税资产 → N1-4 可弥补亏损行",
+      "category": "取数",
+      "source": "各年度可确认递延税资产合计回填测算表可弥补亏损行（useN1LossCheck）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "total",
+      "owner": "useN1LossCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/n1NoteSectionMap.ts"
+    }
+  ]
+}

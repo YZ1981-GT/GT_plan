@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l5-1.derive-row",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "原值/未确认各行期初/期末审定（源模板 E8=B8+C8+D8）（deriveRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deriveRow",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.computed-net-rows",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 20,
+      "name": "净值",
+      "formula": "原值 − 未确认融资费用（逐行按 category 对齐）",
+      "category": "计算",
+      "source": "报表列报=面值−未确认=现值（computedNetRows，calcNetPayable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "computedNetRows",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.use-l5-adjudication",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 30,
+      "name": "披露审定数",
+      "formula": "审定数 − 减：一年内到期",
+      "category": "计算",
+      "source": "净值最终审定→ 长期应付款非流动披露数（endDisclosed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL5Adjudication",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.gross-total",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 40,
+      "name": "区段合计",
+      "formula": "Σ 三类(融资租赁/分期付款/其他)",
+      "category": "计算",
+      "source": "原值合计/未确认合计/净值合计（grossTotal/unrecognizedTotal/netTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "grossTotal",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.recon-total",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 50,
+      "name": "与经审计财报核对",
+      "formula": "长期应付款(=净值最终审定) + 专项应付款(手填) = 合计",
+      "category": "logic_check",
+      "source": "财报核对（=.）（reconTotal、netFinalAudited、netTotal、endDisclosed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconTotal",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.use-l5-adjudication-2",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 60,
+      "name": "TB 回写(2701+未确认)",
+      "formula": "原值审定 + 未确认融资费用审定 → 双科目回写",
+      "category": "取数",
+      "source": "原值审定与未确认融资费用审定分别回写双科目，并发布审定事件通知下游刷新（saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL5Adjudication",
+      "owner": "useL5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5Adjudication.ts"
+    },
+    {
+      "id": "l5-1.adjudication-vs-detail",
+      "sheets": [
+        "L5-1"
+      ],
+      "order": 70,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表合计审定数 − 明细表期末余额合计",
+      "category": "logic_check",
+      "source": "|差额| < 1 视为匹配（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useL5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5CrossSheet.ts"
+    },
+    {
+      "id": "l5-2.liability-end-balance",
+      "sheets": [
+        "L5-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(新增应付) − 借方发生(偿还)",
+      "category": "计算",
+      "source": "负债类期末余额（源模板 E11=B11−C11+D11）（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useL5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5FormulaEngine.ts"
+    },
+    {
+      "id": "l5-3.contra-liability-end-balance",
+      "sheets": [
+        "L5-3"
+      ],
+      "order": 10,
+      "name": "备抵期末余额",
+      "formula": "期初 + 借方发生(新增未确认) − 贷方发生(摊销冲减)",
+      "category": "计算",
+      "source": "负债备抵类方向（calcContraLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraLiabilityEndBalance",
+      "owner": "useL5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5FormulaEngine.ts"
+    },
+    {
+      "id": "l5-3.unrecognized-vs-amortization",
+      "sheets": [
+        "L5-3"
+      ],
+      "order": 20,
+      "name": "未确认 ↔ 摊销表勾稽",
+      "formula": "L5-3 未确认余额合计 − L5-5 未摊销余额合计",
+      "category": "logic_check",
+      "source": "|差额| < 1 视为一致（unrecognizedVsAmortization）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "unrecognizedVsAmortization",
+      "owner": "useL5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5CrossSheet.ts"
+    },
+    {
+      "id": "l5-5.amortization",
+      "sheets": [
+        "L5-5"
+      ],
+      "order": 10,
+      "name": "每期摊销(确认的融资费用)",
+      "formula": "期初摊余成本 × 实际利率(EIR)",
+      "category": "计算",
+      "source": "确认的融资费用（源模板 F=H×C）（calcAmortization）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortization",
+      "owner": "useL5AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5AmortizationEngine.ts"
+    },
+    {
+      "id": "l5-5.end-cost",
+      "sheets": [
+        "L5-5"
+      ],
+      "order": 20,
+      "name": "期末摊余成本",
+      "formula": "期初 − 付款 + 摊销",
+      "category": "计算",
+      "source": "本金减少=付款−摊销；期末=期初−本金减少（calcEndCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndCost",
+      "owner": "useL5AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5AmortizationEngine.ts"
+    },
+    {
+      "id": "l5-5.validate-schedule",
+      "sheets": [
+        "L5-5"
+      ],
+      "order": 30,
+      "name": "末期验证",
+      "formula": "|末期期末摊余成本| < 1",
+      "category": "logic_check",
+      "source": "全部还清时余额≈0（validateSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateSchedule",
+      "owner": "useL5AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5AmortizationEngine.ts"
+    },
+    {
+      "id": "l5-5.publish-amortization-calculated",
+      "sheets": [
+        "L5-5"
+      ],
+      "order": 40,
+      "name": "本期摊销 → L8 联动",
+      "formula": "L5-5 本期(isCurrent)摊销合计",
+      "category": "取数",
+      "source": "本期摊销合计发布联动事件供财务费用表 L8（publishAmortizationCalculated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishAmortizationCalculated",
+      "owner": "useL5CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL5CrossSheet.ts"
+    }
+  ]
+}

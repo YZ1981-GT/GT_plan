@@ -67,7 +67,27 @@ export function k11DefaultDisclosureRows(newRow: K11NewRowId): K11DisclosureTabR
   }))
 }
 
-/** 按 K11-1 审定表行动态构建披露行（对齐源模板"附注引用审定表"设计） */
+/**
+ * 按 K11-1 审定表行动态构建披露行（对齐源模板"附注引用审定表"设计）
+ *
+ * @formula 取自 K11-2(本期计提/转回/期末)
+ * @name 减值准备变动披露
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.k11-listed-impairment-movement
+ * @order 20
+ * @source 减值变动明细取自 K11-2 审定表（本期计提 / 转回 / 期末）
+ * @symbol impairmentMovement
+ *
+ * @formula 取自 K11-2(本期计提/转回/期末)
+ * @name 减值准备变动披露
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.k11-soe-impairment-movement
+ * @order 20
+ * @source 减值变动明细取自 K11-2 审定表（本期计提 / 转回 / 期末）
+ * @symbol impairmentMovement
+ */
 export function k11RowsFromAdjudication(responses: Responses, newRow: K11NewRowId): K11DisclosureTabRow[] {
   const item = responses.get('K11-1-rows')
   const raw = item?.remark ?? item?.conclusion

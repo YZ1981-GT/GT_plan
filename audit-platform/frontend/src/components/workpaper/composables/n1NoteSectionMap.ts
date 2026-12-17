@@ -388,6 +388,16 @@ const nz = (v: unknown): NullableAmount =>
 /** 可空求和：全为 null 时返回 null（不塌成 0） */
 function sumNullable(vals: readonly NullableAmount[]): NullableAmount {
   let has = false
+  /**
+   * @formula Σ 各年度可确认递延税资产 → N1-4 可弥补亏损行
+   * @name 可确认合计 → N1-4
+   * @category 取数
+   * @sheet N1-5
+   * @id n1-5.total
+   * @order 80
+   * @source 各年度可确认递延税资产合计回填测算表可弥补亏损行（useN1LossCheck）
+   * @owner useN1LossCheck
+   */
   let total = 0
   for (const v of vals) {
     if (v === null || v === undefined) continue

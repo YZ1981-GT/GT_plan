@@ -28,7 +28,17 @@ const K9_FEE_NATURES_SOE_EXTRA: readonly string[] = [
   '工会经费', '职工教育经费', '住房公积金', '党建经费',
 ]
 
-/** 国企版费用性质（= 通用项 + 国企特有项，「其他」恒为末项） */
+/**
+ * 国企版费用性质（= 通用项 + 国企特有项，「其他」恒为末项）
+ *
+ * @formula 读 K9-1-audited-by-item(含国企特有项)：本期=audited，上期=prior
+ * @name 从K9-1审定表构建披露行
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.k9-fee-natures-soe
+ * @order 10
+ * @source 命名（K9_FEE_NATURES_SOE、buildRowsFromK81、applyAutoFill）
+ */
 export const K9_FEE_NATURES_SOE: readonly string[] = [
   ...K9_FEE_NATURES.filter((n) => n !== '其他'),
   ...K9_FEE_NATURES_SOE_EXTRA,

@@ -203,6 +203,14 @@ export function useK2Amortization(
 
   /**
    * 差异超过重要性水平的行ID集合（红色标记）
+   *
+   * @formula |差异| > 重要性水平
+   * @name 差异超重要性水平高亮
+   * @category logic_check
+   * @sheet K2-5
+   * @id k2-5.variance-exceed-rows
+   * @order 60
+   * @source （varianceExceedRows）
    */
   const varianceExceedRows: ComputedRef<Set<string>> = computed(() => {
     const exceedSet = new Set<string>()

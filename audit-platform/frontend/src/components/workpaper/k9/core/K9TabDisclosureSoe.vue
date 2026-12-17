@@ -202,6 +202,16 @@ function handleNarrativeSave(): void {
 
 // ─── 合计汇总方法 ────────────────────────────────────────────────────────────
 
+/**
+ * @formula Σ 各披露行本期金额
+ * @name 披露合计
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.disclosure-current-total-2
+ * @order 20
+ * @source （disclosureCurrentTotal）
+ * @symbol disclosureCurrentTotal
+ */
 function summaryMethod({ columns, data }: { columns: any[]; data: DisclosureRow[] }): string[] {
   return columns.map((col: any, idx: number) => {
     if (idx === 0) return '合计'

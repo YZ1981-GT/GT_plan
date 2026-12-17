@@ -98,12 +98,32 @@ export function useL1Adjustment(formData: ReturnType<typeof useL1FormData>) {
     return _calcBalance(rjeEntries.value)
   })
 
-  /** 当前类型的借贷平衡 */
+  /**
+   * 当前类型的借贷平衡
+   *
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet L1-3
+   * @id l1-3.current-balance
+   * @order 10
+   * @source AJE/RJE 借贷平衡（|差额| ≤ 0.01，.）（currentBalance、isBalanced）
+   */
   const currentBalance: ComputedRef<BalanceStatus> = computed(() => {
     return activeType.value === 'AJE' ? ajeBalance.value : rjeBalance.value
   })
 
-  /** AJE 净影响（科目2001短期借款：贷方增加 - 借方减少） */
+  /**
+   * AJE 净影响（科目2001短期借款：贷方增加 - 借方减少）
+   *
+   * @formula 科目 2001 贷方 − 借方
+   * @name 2001 净影响
+   * @category 计算
+   * @sheet L1-3
+   * @id l1-3.aje-net-amount
+   * @order 20
+   * @source AJE/RJE 净调增短期借款（ajeNetAmount/rjeNetAmount）
+   */
   const ajeNetAmount: ComputedRef<number> = computed(() => {
     const aje2001 = ajeEntries.value.filter(e => e.accountCode === '2001')
     const credit = calcSubtotal(aje2001.map(e => e.creditAmount))
@@ -189,6 +209,14 @@ export function useL1Adjustment(formData: ReturnType<typeof useL1FormData>) {
   /**
    * 保存并发布 'adjustment:created' 事件
    * 用于通知 A13 审计调整汇总 + L1-1 审定表
+   *
+   * @formula 借贷平衡 → EventBus 'adjustment:created'
+   * @name 发布调整事件
+   * @category 取数
+   * @sheet L1-3
+   * @id l1-3.save-and-publish
+   * @order 30
+   * @source 通知 A13 汇总 + L1-1 审定表累加（saveAndPublish）
    */
   async function saveAndPublish(): Promise<void> {
     // 校验借贷平衡

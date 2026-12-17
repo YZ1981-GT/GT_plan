@@ -69,6 +69,14 @@ export function useK12CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 损益类：审定表各来源合计（政府补助+债务重组利得+资产盘盈+罚款收入+捐赠利得+其他）
    *       == 明细表逐笔金额汇总
+   *
+   * @formula K12-1 审定合计(K12-1-audited-total) − K12-2 明细合计(K12-2-subtotal)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K12-1
+   * @id k12-1.adjudication-vs-detail
+   * @order 70
+   * @source 差异<0.01 视为一致（adjudicationVsDetail / detailCrossValidation）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K12-1-audited-total')

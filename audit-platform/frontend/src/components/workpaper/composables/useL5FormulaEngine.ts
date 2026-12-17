@@ -61,6 +61,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（新增应付/增加）
  * @param debit - 借方发生额（偿还/减少）
  * @returns 期末余额
+ *
+ * @formula 期初 + 贷方发生(新增应付) − 借方发生(偿还)
+ * @name 期末余额
+ * @category 计算
+ * @sheet L5-2
+ * @id l5-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（源模板 E11=B11−C11+D11）（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(beginning: number, credit: number, debit: number): number {
   return beginning + credit - debit
@@ -85,6 +93,14 @@ export function calcLiabilityEndBalance(beginning: number, credit: number, debit
  * @param debit - 借方发生额（新增未确认融资费用）
  * @param credit - 贷方发生额（本期摊销冲减额）
  * @returns 期末余额
+ *
+ * @formula 期初 + 借方发生(新增未确认) − 贷方发生(摊销冲减)
+ * @name 备抵期末余额
+ * @category 计算
+ * @sheet L5-3
+ * @id l5-3.contra-liability-end-balance
+ * @order 10
+ * @source 负债备抵类方向（calcContraLiabilityEndBalance）
  */
 export function calcContraLiabilityEndBalance(beginning: number, debit: number, credit: number): number {
   return beginning + debit - credit

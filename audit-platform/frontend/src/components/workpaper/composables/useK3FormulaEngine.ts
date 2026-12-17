@@ -43,6 +43,15 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @returns 期末余额
  *
  * Requirement 9.2
+ *
+ * @formula 期初 + 贷方 − 借方
+ * @name 期末余额
+ * @category 计算
+ * @sheet K3-1
+ * @id k3-1.liability-end-balance
+ * @order 30
+ * @source 负债类 2241 期末（calcLiabilityEndBalance）
+ * @owner useK3Adjudication
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return begin + credit - debit
@@ -61,6 +70,15 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  * @returns 差额，0表示勾稽平衡
  *
  * Requirement 9.3
+ *
+ * @formula 期末 − (期初 + 贷方 − 借方)
+ * @name 三角勾稽差额
+ * @category logic_check
+ * @sheet K3-1
+ * @id k3-1.triangle-reconciliation
+ * @order 70
+ * @source reconciliation（calcTriangleReconciliation）
+ * @owner useK3Adjudication
  */
 export function calcTriangleReconciliation(begin: number, inc: number, dec: number, end: number): number {
   return end - (begin + inc - dec)
@@ -90,6 +108,15 @@ export function calcProportion(item: number, total: number): number | null {
  * @returns 合计值
  *
  * Requirement 9.5
+ *
+ * @formula Σ 各行(期初/增/减/期末/各账龄段)
+ * @name 合计
+ * @category 计算
+ * @sheet K3-2
+ * @id k3-2.subtotal
+ * @order 30
+ * @source subtotals（calcSubtotal）
+ * @owner useK3Detail
  */
 export function calcSubtotal(arr: number[]): number {
   return arr.reduce((sum, v) => sum + v, 0)

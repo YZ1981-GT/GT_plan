@@ -47,6 +47,14 @@ function safe(v: unknown): number {
  * @param paid - 实缴出资金额（账面记录）
  * @param verified - 验资金额（验资报告确认数）
  * @returns 验资差异
+ *
+ * @formula 实缴出资 − 验资报告金额
+ * @name 验资差异
+ * @category 计算
+ * @sheet M2-5
+ * @id m2-5.verify-diff
+ * @order 10
+ * @source 实缴与验资核对（calcVerifyDiff）
  */
 export function calcVerifyDiff(paid: number, verified: number): number {
   return safe(paid) - safe(verified)
@@ -72,6 +80,14 @@ export function calcVerifyDiff(paid: number, verified: number): number {
  * @param paid - 实缴出资金额
  * @param subscribed - 认缴出资金额（除数，不可为0）
  * @returns 出资到位率（小数形式，1.0 = 100%）
+ *
+ * @formula 实缴出资 ÷ 认缴出资
+ * @name 出资到位率
+ * @category 计算
+ * @sheet M2-5
+ * @id m2-5.paid-in-rate
+ * @order 20
+ * @source 出资到位率（0除法保护）（calcPaidInRate）
  */
 export function calcPaidInRate(paid: number, subscribed: number): number {
   const p = safe(paid)

@@ -142,6 +142,14 @@ export function useM5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M5-1 审定表期末合计存于 item_id: "M5-M5-1-total-end-audited"（remark=期末审定余额合计）
    * - M5-2 明细表合计存于 item_id: "M5-M5-2-total-end-amount"（remark=法定+任意盈余公积期末合计）
    *   或遍历 "M5-M5-2-statutory-*-end" + "M5-M5-2-discretionary-*-end" 模式累加
+   *
+   * @formula M5-1 期末合计(row11) − M5-2(法定+任意)合计(row16)
+   * @name M5-1审定表 ↔ M5-2明细表勾稽
+   * @category logic_check
+   * @sheet M5-1
+   * @id m5-1.adjudication-vs-detail
+   * @order 60
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M5-1期末审定余额合计
@@ -180,6 +188,14 @@ export function useM5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M5-4计提基数：item_id "M5-M5-4-accrual-base"（remark=净利润-弥补以前年度亏损）
    * - M6实际净利润：EventBus 'm6:net-profit' 或持久化 "M5-cross-m6-net-profit"
+   *
+   * @formula M5-4 计提基数(净利润) − M6 实际净利润
+   * @name 计提基数 ↔ M6净利润一致性
+   * @category logic_check
+   * @sheet M5-4
+   * @id m5-4.accrual-vs-m6
+   * @order 40
+   * @source 订阅净利润事件核对计提基数与实际净利润，容差 0.01 元（accrualVsM6）
    */
   const accrualVsM6: ComputedRef<AccrualVsM6Result> = computed(() => {
     // M5-4使用的计提基数
@@ -204,6 +220,14 @@ export function useM5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * ADR-3: M5计提盈余公积后回流影响M6的可供分配利润。M5-M6形成利润分配闭环。
    * 事件名: 'm5:surplus-accrual'
    * 载荷: { statutoryAccrual, discretionaryAccrual, totalAccrual, wpCode, timestamp }
+   *
+   * @formula Σ(法定计提 + 任意计提) → M6 回流核对
+   * @name M5计提 → M6可供分配利润
+   * @category 取数
+   * @sheet M5-4
+   * @id m5-4.publish-accrual-to-m6
+   * @order 50
+   * @source 盈余公积计提合计发布联动事件回流利润分配表核对（publishAccrualToM6）
    */
   function publishAccrualToM6(
     statutoryAccrual: number,

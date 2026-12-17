@@ -119,6 +119,14 @@ function safeParseRows<T>(jsonStr: string | null | undefined): T[] {
  * M3 跨sheet校验引擎 + 注销冲减M2/M4联动
  *
  * @param allResponses - 全部 checklist_responses（来自 useM3FormData）
+ *
+ * @formula 注销金额 = 冲减M2 + 冲减M4 + 未平差额
+ * @name 注销冲减平衡校验
+ * @category logic_check
+ * @sheet M3-5
+ * @id m3-5.use-m3-cross-sheet
+ * @order 40
+ * @source 未平差额 > 0.01 提示冲减盈余公积/未分配利润（hasRemainingDiff）
  */
 export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>>) {
   // ─── 上次发布的注销冲减值（用于变化检测，仅变化时发布） ──────────────────────
@@ -136,6 +144,14 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M3-1 审定表期末审定合计存于 item_id: "M3-M3-1-total-end-audited"（remark=期末审定余额合计）
    * - M3-2 明细表合计存于 item_id: "M3-M3-2-total-end-amount"（remark=各批次期末金额合计）
    *   或遍历 "M3-M3-2-batch-*-end-amount" 模式累加
+   *
+   * @formula M3-1 期末审定合计 − M3-2 各批次期末金额合计
+   * @name M3-1审定表 ↔ M3-2明细表勾稽
+   * @category logic_check
+   * @sheet M3-1
+   * @id m3-1.adjudication-vs-detail
+   * @order 50
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M3-1期末审定余额合计
@@ -181,6 +197,14 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M3-5 注销核对行存于 item_id: "M3-M3-5-cancel-rows"（remark=JSON数组）
    *   每行: { batchName, cancelAmount, deductCapital, deductReserve }
+   *
+   * @formula 注销金额拆分：面值→M2 / 差额→M4
+   * @name 注销冲减 → M2实收资本 + M4资本公积
+   * @category 取数
+   * @sheet M3-5
+   * @id m3-5.cancellation-to-m2-m4
+   * @order 30
+   * @source 注销金额拆分：面值部分冲减实收资本、差额部分冲减资本公积（cancellationToM2M4）
    */
   const cancellationToM2M4: ComputedRef<CancellationToM2M4Result> = computed(() => {
     const cancelResp = allResponses.value.get('M3-M3-5-cancel-rows')

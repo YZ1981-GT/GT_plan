@@ -196,10 +196,29 @@ export function useL2VoucherCheck(options: UseL2VoucherCheckOptions) {
 
   // ─── 合计 & 检查比例 ───────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 凭证检查行 借方/贷方金额
+   * @name 检查合计(借/贷)
+   * @category 计算
+   * @sheet L2-4
+   * @id l2-4.checked-debit-total
+   * @order 10
+   * @source 凭证级检查合计（checkedDebitTotal/checkedCreditTotal）
+   */
   const checkedDebitTotal = computed(() => rows.value.reduce((s, r) => s + r.debitAmount, 0))
   const checkedCreditTotal = computed(() => rows.value.reduce((s, r) => s + r.creditAmount, 0))
 
-  /** 本期发生额（来自 L2-2 明细）：借方=Σ本期支付(paid)，贷方=Σ本期计提(accrued) */
+  /**
+   * 本期发生额（来自 L2-2 明细）：借方=Σ本期支付(paid)，贷方=Σ本期计提(accrued)
+   *
+   * @formula 借方=Σ 明细本期支付(paid)；贷方=Σ 明细本期计提(accrued)
+   * @name 本期发生额
+   * @category 取数
+   * @sheet L2-4
+   * @id l2-4.period-debit-occurrence
+   * @order 20
+   * @source 来自 L2-2 明细（periodDebitOccurrence/periodCreditOccurrence）
+   */
   const periodDebitOccurrence = computed(() => {
     const detail = safeParseDetail()
     return detail.reduce((s, r) => s + parseNum(r.paid), 0)
@@ -218,6 +237,15 @@ export function useL2VoucherCheck(options: UseL2VoucherCheckOptions) {
     } catch { return [] }
   }
 
+  /**
+   * @formula 检查合计 ÷ 本期发生额
+   * @name 检查比例
+   * @category 计算
+   * @sheet L2-4
+   * @id l2-4.debit-check-ratio
+   * @order 30
+   * @source 借/贷方检查覆盖比例（debitCheckRatio/creditCheckRatio）
+   */
   const debitCheckRatio = computed(() => {
     const base = periodDebitOccurrence.value
     return base === 0 ? 0 : checkedDebitTotal.value / base
@@ -230,7 +258,17 @@ export function useL2VoucherCheck(options: UseL2VoucherCheckOptions) {
   /** 异常行数 */
   const abnormalCount = computed(() => rows.value.filter(r => r.abnormal).length)
 
-  /** 未完成核对的行（存在数据但核对内容未全勾） */
+  /**
+   * 未完成核对的行（存在数据但核对内容未全勾）
+   *
+   * @formula 有金额行需 ①原始凭证齐全∧②授权批准∧③会计处理正确∧④金额相符∧⑤期间归属 全勾
+   * @name 核对内容①~⑤完整性
+   * @category logic_check
+   * @sheet L2-4
+   * @id l2-4.incomplete-rows
+   * @order 40
+   * @source 未全勾进（incompleteRows、CHECK_LABELS）
+   */
   const incompleteRows = computed(() =>
     rows.value.filter(r =>
       (r.debitAmount > 0 || r.creditAmount > 0)

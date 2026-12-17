@@ -307,6 +307,14 @@ export function useN3FormData(options: UseN3FormDataOptions) {
    * - 递延所得税负债=应纳税暂时性差异×适用税率
    *
    * 成功后 emit 'substantive:adjudicated'（附注/N5 递延所得税费用核对刷新，design §3 保留）。
+   *
+   * @formula 审定合计 → trial_balance 2901 期末余额
+   * @name 审定合计回写 TB(2901)
+   * @category 取数
+   * @sheet N3-1
+   * @id n3-1.writeback-tb
+   * @order 90
+   * @source TB 回写（ → ）（triggerWriteback、writebackTB）
    */
   async function writebackTB(auditedAmount: number): Promise<void> {
     if (!wpId.value) return

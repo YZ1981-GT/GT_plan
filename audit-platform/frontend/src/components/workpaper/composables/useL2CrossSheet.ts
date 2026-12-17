@@ -138,6 +138,14 @@ export function useL2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L2-1 审定表合计存于 item_id: "L2-L2-1-adjudication-total"
    * - L2-2 明细表行数据存于 item_id: "L2-L2-2-rows"
+   *
+   * @formula 审定表期末合计 − 明细表期末审定合计
+   * @name 审定表 ↔ 明细表勾稽
+   * @category logic_check
+   * @sheet L2-1
+   * @id l2-1.adjudication-vs-detail
+   * @order 80
+   * @source |差额| ≤ 0.01 视为匹配（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：从 allResponses 读取审定表期末合计

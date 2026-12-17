@@ -135,7 +135,17 @@ export function useK6NoLongerCheck(params: UseK6NoLongerCheckParams) {
 
   // ─── Recalc（④=①-②-③；调整后账面=min(④,可收回金额)） ──────────────────
 
-  /** 调整后账面 = min(净额, 可收回金额)；两者均为0时返回0 */
+  /**
+   * 调整后账面 = min(净额, 可收回金额)；两者均为0时返回0
+   *
+   * @formula min(④净额, 可收回金额)
+   * @name 调整后账面
+   * @category 计算
+   * @sheet K6-7
+   * @id k6-7.adjusted
+   * @order 20
+   * @source 不再满足持有待售孰低计量（_calcAdjusted）
+   */
   function _calcAdjusted(netValue: number, recoverableAmount: number): number {
     if (netValue === 0 && recoverableAmount === 0) return 0
     if (recoverableAmount === 0) return netValue
@@ -143,6 +153,23 @@ export function useK6NoLongerCheck(params: UseK6NoLongerCheckParams) {
     return Math.min(netValue, recoverableAmount)
   }
 
+  /**
+   * @formula ① 划归前账面 − ② 假设折旧摊销 − ③ 假设减值
+   * @name 净额④
+   * @category 计算
+   * @sheet K6-7
+   * @id k6-7.recalc-item
+   * @order 10
+   * @source CAS42 第22条(a)净额（.）（_recalcItem、netValue）
+   *
+   * @formula 调整后账面 − 现账面
+   * @name 调整差额
+   * @category 计算
+   * @sheet K6-7
+   * @id k6-7.recalc-item-2
+   * @order 30
+   * @source 计入当期损益的差额（.）（_recalcItem、adjustmentDiff）
+   */
   function _recalcItem(item: K6NoLongerCheckItem): void {
     item.netValue = item.preClassBookValue - item.assumedDepreciation - item.assumedImpairment
     item.adjustedBookValue = _calcAdjusted(item.netValue, item.recoverableAmount)

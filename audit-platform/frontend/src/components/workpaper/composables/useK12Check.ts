@@ -73,7 +73,17 @@ export interface UseK12CheckParams {
 const ROWS_KEY = 'K12-4-check-rows'
 const ITEM_PREFIX = 'K12-4'
 
-/** K12-4 默认检查项（5大类检查维度） */
+/**
+ * K12-4 默认检查项（5大类检查维度）
+ *
+ * @formula 真实性/依据合规/分类正确性(与日常活动无关非其他收益6117)/期间归属/税务处理 逐项「合规/不合规/不适用」
+ * @name 逐项合规判断
+ * @category logic_check
+ * @sheet K12-4
+ * @id k12-4.default-check-items
+ * @order 10
+ * @source compliance 三态点选（ 13 项）（DEFAULT_CHECK_ITEMS）
+ */
 const DEFAULT_CHECK_ITEMS: Array<{ checkItem: string; description: string }> = [
   // ─── 真实性检查 ───
   { checkItem: '交易真实性', description: '检查营业外收入是否有真实的经济业务基础，是否存在虚构收入' },
@@ -163,6 +173,15 @@ export function useK12Check(params: UseK12CheckParams) {
 
   // ─── Computed: 不合规摘要（红色警告） ──────────────────────────────────────
 
+  /**
+   * @formula compliance='不合规' 的检查项汇总(红色警告)
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K12-4
+   * @id k12-4.non-compliance-summary
+   * @order 20
+   * @source （nonComplianceSummary）
+   */
   const nonComplianceSummary: ComputedRef<K12NonComplianceSummary> = computed(() => {
     const items: K12NonComplianceSummary['items'] = []
 
@@ -185,6 +204,15 @@ export function useK12Check(params: UseK12CheckParams) {
 
   // ─── Computed: 检查进度 ────────────────────────────────────────────────────
 
+  /**
+   * @formula 已判定项数 ÷ 总检查项数
+   * @name 检查进度
+   * @category 计算
+   * @sheet K12-4
+   * @id k12-4.check-progress
+   * @order 30
+   * @source （checkProgress）
+   */
   const checkProgress: ComputedRef<{ total: number; completed: number; rate: number }> = computed(() => {
     const total = rows.value.length
     const completed = rows.value.filter(r => r.compliance != null).length

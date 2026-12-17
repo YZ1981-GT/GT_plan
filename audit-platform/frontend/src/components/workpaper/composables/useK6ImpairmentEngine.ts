@@ -49,6 +49,22 @@ export interface GroupImpairmentAllocation {
  * @returns 公允价值净额
  *
  * Requirements 5.2, 9.4
+ *
+ * @formula 公允价值 − 出售费用
+ * @name 公允价值净额
+ * @category 计算
+ * @sheet K6-4
+ * @id k6-4.fair-value-net
+ * @order 20
+ * @source 孰低净额，可为负（calcFairValueNet）
+ *
+ * @formula 公允价值 − 预计出售费用
+ * @name 公允价值净额
+ * @category 计算
+ * @sheet K6-5
+ * @id k6-5.fair-value-net
+ * @order 10
+ * @source 孰低净额（calcFairValueNet）
  */
 export function calcFairValueNet(fairValue: number, sellingCost: number): number {
   return safeNum(fairValue) - safeNum(sellingCost)
@@ -70,6 +86,14 @@ export function calcFairValueNet(fairValue: number, sellingCost: number): number
  * @returns 公允价值
  *
  * Requirements 4.1, 4.3（初始确认估值表）
+ *
+ * @formula IF 销售协议价>0→协议价; ELSE IF 活跃市场价>0→市场价; ELSE 估计价
+ * @name 公允价值优先级取值
+ * @category 计算
+ * @sheet K6-4
+ * @id k6-4.fair-value-priority
+ * @order 10
+ * @source 公允价值三方法优先级（calcFairValuePriority）
  */
 export function calcFairValuePriority(salesPrice: number, marketPrice: number, estimatePrice: number): number {
   const s = safeNum(salesPrice)
@@ -92,6 +116,22 @@ export function calcFairValuePriority(salesPrice: number, marketPrice: number, e
  * @returns 减值金额（≥ 0）
  *
  * Requirements 5.3, 9.5
+ *
+ * @formula MAX(0, 账面价值 − 公允价值净额)
+ * @name 减值金额
+ * @category 计算
+ * @sheet K6-5
+ * @id k6-5.impairment
+ * @order 20
+ * @source CAS42 孰低法减值（calcImpairment）
+ *
+ * @formula MAX(0, 账面 − 公允净额)
+ * @name 处置组减值(测算)
+ * @category 计算
+ * @sheet K6-6
+ * @id k6-6.impairment
+ * @order 10
+ * @source Part一处置组减值测算孰低（calcImpairment）
  */
 export function calcImpairment(bookValue: number, fairValueNet: number): number {
   return Math.max(0, safeNum(bookValue) - safeNum(fairValueNet))
@@ -108,6 +148,14 @@ export function calcImpairment(bookValue: number, fairValueNet: number): number 
  * @returns 本期应补提金额（正=补提；负=转回）
  *
  * Requirements 5.4
+ *
+ * @formula 减值金额 − 已计提减值
+ * @name 本期应补提
+ * @category 计算
+ * @sheet K6-5
+ * @id k6-5.additional-provision
+ * @order 30
+ * @source 应补提/转回（calcAdditionalProvision）
  */
 export function calcAdditionalProvision(impairmentAmount: number, existingProvision: number): number {
   return safeNum(impairmentAmount) - safeNum(existingProvision)
@@ -126,6 +174,14 @@ export function calcAdditionalProvision(impairmentAmount: number, existingProvis
  * @returns 分摊比例（0~1 之间，组合计为0时返回0）
  *
  * Requirements 6.3, 9.6
+ *
+ * @formula 组内资产账面 ÷ 组账面合计(不含商誉)
+ * @name 分摊比例
+ * @category 计算
+ * @sheet K6-6
+ * @id k6-6.allocation-ratio
+ * @order 20
+ * @source 分摊比例，组合计为 0 兜底 0（calcAllocationRatio）
  */
 export function calcAllocationRatio(itemBook: number, groupBook: number): number {
   const g = safeNum(groupBook)
@@ -147,6 +203,14 @@ export function calcAllocationRatio(itemBook: number, groupBook: number): number
  * @returns { goodwillDeduction: 商誉抵减金额, itemAllocation: 分摊至该资产的减值 }
  *
  * Requirements 6.2, 6.3
+ *
+ * @formula 先抵商誉 min(减值,商誉)；余额 × 分摊比例
+ * @name 商誉抵减+比例分摊
+ * @category 计算
+ * @sheet K6-6
+ * @id k6-6.group-impairment-allocation
+ * @order 30
+ * @source 处置组减值先抵商誉再分摊（calcGroupImpairmentAllocation / recalcAll）
  */
 export function calcGroupImpairmentAllocation(
   groupImpairment: number,

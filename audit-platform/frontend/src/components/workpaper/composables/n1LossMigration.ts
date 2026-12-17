@@ -98,6 +98,16 @@ export function migrateLegacyLossRows(
   for (const row of legacy) {
     const lossYear = Number(row.lossYear) || 0
     const maxYears = Number(row.maxYears) || 5
+    /**
+     * @formula 亏损年度 + 最长弥补年限
+     * @name 弥补截止年度
+     * @category 计算
+     * @sheet N1-5
+     * @id n1-5.expiry-year
+     * @order 40
+     * @source 一般 5 年 / 高新·科技型中小企业 10 年（expiryYear）
+     * @owner useN1LossCheck
+     */
     const expiryYear = lossYear + maxYears
 
     // Idempotent: skip if expiryYear already in existing (Property 7)

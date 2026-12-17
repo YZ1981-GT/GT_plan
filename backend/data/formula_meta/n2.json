@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "n2-1.liability-end-balance",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 本期贷方(计提) − 本期借方(缴纳)",
+      "category": "计算",
+      "source": "负债类期末余额（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useN2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2FormulaEngine.ts"
+    },
+    {
+      "id": "n2-1.audited-amount",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各税种行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2FormulaEngine.ts"
+    },
+    {
+      "id": "n2-1.subtotal",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各税种行",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2FormulaEngine.ts"
+    },
+    {
+      "id": "n2-1.diff",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 40,
+      "name": "行级校验(期末=审定)",
+      "formula": "期末余额 − 审定数",
+      "category": "logic_check",
+      "source": "审定表合一逻辑：每行期末余额应等于审定数，差异绝对值不超过 0.01（rowValidations）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diff",
+      "owner": "useN2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2CrossSheet.ts"
+    },
+    {
+      "id": "n2-1.adjudication-vs-detail",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 50,
+      "name": "审定表 ↔ N2-2 明细表勾稽",
+      "formula": "N2-1 审定期末合计 − N2-2 明细期末合计",
+      "category": "logic_check",
+      "source": "两侧均按负债类 期末=期初+计提−缴纳 现算（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useN2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2CrossSheet.ts"
+    },
+    {
+      "id": "n2-1.adjudication-vs-calc-tables",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 60,
+      "name": "各税种 ↔ 测算表核对",
+      "formula": "N2-1 各税种审定 − 对应测算表(N2-6/N2-8/N2-9/N2-10)结果",
+      "category": "logic_check",
+      "source": "逐税种交叉验证（adjudicationVsCalcTables）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsCalcTables",
+      "owner": "useN2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2CrossSheet.ts"
+    },
+    {
+      "id": "n2-1.writeback-tb",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 70,
+      "name": "审定合计回写 TB(2221)",
+      "formula": "审定合计 → trial_balance 2221 期末余额",
+      "category": "取数",
+      "source": "TB 回写（ → ）（triggerWriteback、writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useN2FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2FormData.ts"
+    },
+    {
+      "id": "n2-1.accrual-to-n4",
+      "sheets": [
+        "N2-1"
+      ],
+      "order": 80,
+      "name": "各税种计提额 → N4",
+      "formula": "Σ 计入税金及附加税种的本期贷方(计提)发生额 → N4",
+      "category": "取数",
+      "source": "计入税金及附加税种的本期计提额联动（排除增值税与所得税）（accrualToN4）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "accrualToN4",
+      "owner": "useN2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2CrossSheet.ts"
+    },
+    {
+      "id": "n2-2.enrich-n2-detail-row",
+      "sheets": [
+        "N2-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 计提(贷) − 缴纳(借)",
+      "category": "计算",
+      "source": "负债类明细期末余额按「期初 + 本期计提 − 本期缴纳」现算（enrichN2DetailRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "enrichN2DetailRow",
+      "owner": "useN2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2Detail.ts"
+    },
+    {
+      "id": "n2-2.diff",
+      "sheets": [
+        "N2-2"
+      ],
+      "order": 20,
+      "name": "账面 ↔ 申报表差异",
+      "formula": "账面金额 − 申报表金额",
+      "category": "logic_check",
+      "source": "差异≠0 红色高亮须填原因（calcDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDiff",
+      "owner": "useN2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2FormulaEngine.ts"
+    },
+    {
+      "id": "n2-8.surtax",
+      "sheets": [
+        "N2-8"
+      ],
+      "order": 10,
+      "name": "城建税/教育费附加/地方教育附加",
+      "formula": "(增值税 + 消费税) × 适用税率",
+      "category": "计算",
+      "source": "城建税 7%/5%/1%、教育费附加 3%、地方教育附加 2%（calcSurtax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSurtax",
+      "owner": "useN2MultiTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2MultiTaxEngine.ts"
+    },
+    {
+      "id": "n2-8.vat-to-surtax",
+      "sheets": [
+        "N2-8"
+      ],
+      "order": 20,
+      "name": "计税依据取自 N2-6",
+      "formula": "N2-6 应交增值税 → N2-8 城建税及附加计税依据",
+      "category": "取数",
+      "source": "增值税测算结果作为城建税及附加的计税依据带入（vatToSurtax）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "vatToSurtax",
+      "owner": "useN2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2CrossSheet.ts"
+    },
+    {
+      "id": "n2-9.property-tax-by-value",
+      "sheets": [
+        "N2-9"
+      ],
+      "order": 10,
+      "name": "房产税(从价)",
+      "formula": "房产原值 × (1 − 扣除比例) × 1.2%",
+      "category": "计算",
+      "source": "从价计征（扣除比例各省 0.10~0.30）（calcPropertyTaxByValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPropertyTaxByValue",
+      "owner": "useN2MultiTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2MultiTaxEngine.ts"
+    },
+    {
+      "id": "n2-9.property-tax-by-rent",
+      "sheets": [
+        "N2-9"
+      ],
+      "order": 20,
+      "name": "房产税(从租)",
+      "formula": "租金收入 × 12%",
+      "category": "计算",
+      "source": "从租计征（calcPropertyTaxByRent）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPropertyTaxByRent",
+      "owner": "useN2MultiTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2MultiTaxEngine.ts"
+    },
+    {
+      "id": "n2-10.appreciation-rate",
+      "sheets": [
+        "N2-10"
+      ],
+      "order": 10,
+      "name": "增值率",
+      "formula": "增值额 ÷ 扣除项目金额",
+      "category": "计算",
+      "source": "匹配四级超率累进档次（扣除项=0 返 0）（calcAppreciationRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAppreciationRate",
+      "owner": "useN2MultiTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2MultiTaxEngine.ts"
+    },
+    {
+      "id": "n2-10.land-vat",
+      "sheets": [
+        "N2-10"
+      ],
+      "order": 20,
+      "name": "应交土地增值税",
+      "formula": "增值额 × 适用税率 − 扣除项目金额 × 速算扣除系数",
+      "category": "计算",
+      "source": "四级累进 30%/40%/50%/60%（calcLandVat）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLandVat",
+      "owner": "useN2MultiTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN2MultiTaxEngine.ts"
+    }
+  ]
+}

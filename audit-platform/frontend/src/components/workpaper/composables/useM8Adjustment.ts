@@ -83,6 +83,22 @@ const BALANCE_THRESHOLD = 0.01
  * M8-3 调整分录业务逻辑（借贷平衡+EventBus+双向同步M8-1）
  *
  * @param formData 由调用方传入的 useM8FormData 实例
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet M8-3
+ * @id m8-3.use-m8-adjustment
+ * @order 10
+ * @source 调整分录借贷平衡
+ *
+ * @formula 账项调整→AJE / 重分类调整→RJE 汇总回写 M8-1
+ * @name AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet M8-3
+ * @id m8-3.use-m8-adjustment-2
+ * @order 20
+ * @source 监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）
  */
 export function useM8Adjustment(formData: ReturnType<typeof useM8FormData>) {
   const { debouncedSave, saveBatch } = formData

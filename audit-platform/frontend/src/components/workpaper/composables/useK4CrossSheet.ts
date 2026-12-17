@@ -83,6 +83,23 @@ export function useK4CrossSheet(allResponses: Ref<Map<string, any>>): {
    * 如果 |diff| > 0.01 则存在差异，需检查完整性。
    *
    * Req 2.5: K4-1 审定表与 K4-2 明细合计交叉验证
+   *
+   * @formula 审定数 = K4-2 明细期末合计
+   * @name 从K4-2明细带入
+   * @category 取数
+   * @sheet K4-1
+   * @id k4-1.adjudication-from-detail
+   * @order 60
+   * @source 审定数取自明细聚合（adjudicationFromDetail）
+   *
+   * @formula |K4-1 审定合计 − K4-2 明细期末合计| < 0.01
+   * @name K4-1↔K4-2勾稽
+   * @category logic_check
+   * @sheet K4-1
+   * @id k4-1.adjudication-vs-detail
+   * @order 80
+   * @source 审定表与明细交叉验证（adjudicationVsDetail）
+   * @symbol adjudicationVsDetail
    */
   const adjudicationFromDetail: ComputedRef<K4AdjudicationFromDetail> = computed(() => {
     const audited = getNum('K4-2-detail-total')

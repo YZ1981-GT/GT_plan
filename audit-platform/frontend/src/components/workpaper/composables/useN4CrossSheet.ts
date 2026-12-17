@@ -304,6 +304,14 @@ export function useN4CrossSheet(
    *
    * N4费用来源: "N4-1-{taxType}-audited"（审定表审定数=本期费用确认额）
    * N2计提来源: EventBus 'tax-accrual:updated' → _n2AccrualMap
+   *
+   * @formula N4 各税种费用确认 − N2 各税种本期计提额
+   * @name N4 费用确认 ↔ N2 计提额核对
+   * @category logic_check
+   * @sheet N4-1
+   * @id n4-1.n4-vs-n2-accrual
+   * @order 50
+   * @source 费用确认=计提（差异≠0 红色高亮；税种名归一化匹配）（n4VsN2Accrual）
    */
   const n4VsN2Accrual: ComputedRef<N4VsN2AccrualItem[]> = computed(() => {
     return TAX_TYPES.map((tax) => {
@@ -321,6 +329,14 @@ export function useN4CrossSheet(
    * 供A利润表"税金及附加"行取数勾稽
    *
    * 取自N4-1审定表合计行（优先），或逐税种审定额累加
+   *
+   * @formula 税金及附加审定合计 → A 利润表「税金及附加」行
+   * @name 审定合计 → A 利润表
+   * @category 取数
+   * @sheet N4-1
+   * @id n4-1.to-income-statement
+   * @order 70
+   * @source 税金及附加审定合计发布联动事件供利润表勾稽（toIncomeStatement）
    */
   const toIncomeStatement: ComputedRef<ToIncomeStatementResult> = computed(() => {
     // 🔴 审定合计持久化键为 "N4-1-audited-total"（非 "N4-1-total-audited"）；优先从 N4-1-rows 现算。

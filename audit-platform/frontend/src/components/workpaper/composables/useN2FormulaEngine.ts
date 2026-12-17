@@ -48,6 +48,14 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet N2-1
+ * @id n2-1.audited-amount
+ * @order 20
+ * @source 各税种行审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -77,6 +85,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（计提/增加）
  * @param debit - 借方发生额（缴纳/减少）
  * @returns 期末余额（贷方余额）
+ *
+ * @formula 期初 + 本期贷方(计提) − 本期借方(缴纳)
+ * @name 期末余额
+ * @category 计算
+ * @sheet N2-1
+ * @id n2-1.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -94,6 +110,15 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各税种行
+ * @name 合计
+ * @category 计算
+ * @sheet N2-1
+ * @id n2-1.subtotal
+ * @order 30
+ * @source 审定表合计（calcSubtotal）
+ * @owner useN2Adjudication
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -118,6 +143,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param bookAmount - 账面金额（期末余额/本期计提额）
  * @param declaredAmount - 申报表金额（纳税申报表对应数据）
  * @returns 差异金额（正=账面>申报表，负=账面<申报表）
+ *
+ * @formula 账面金额 − 申报表金额
+ * @name 账面 ↔ 申报表差异
+ * @category logic_check
+ * @sheet N2-2
+ * @id n2-2.diff
+ * @order 20
+ * @source 差异≠0 红色高亮须填原因（calcDiff）
  */
 export function calcDiff(bookAmount: number, declaredAmount: number): number {
   return safe(bookAmount) - safe(declaredAmount)

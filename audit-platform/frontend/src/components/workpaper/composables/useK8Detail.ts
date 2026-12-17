@@ -105,6 +105,16 @@ export const DETAIL_TABS: Array<{ key: K8DetailTabKey; label: string }> = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 本期未审合计 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K8-2
+ * @id k8-2.audited-amount
+ * @order 20
+ * @source 明细各科目审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK8Detail(params: UseK8DetailParams) {
   const { allResponses, projectId, wpId, revenue, isReadonly, onSave } = params
 
@@ -185,6 +195,15 @@ export function useK8Detail(params: UseK8DetailParams) {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各明细(月度/未审/AJE/RJE/审定/上期)
+   * @name 合计行
+   * @category 计算
+   * @sheet K8-2
+   * @id k8-2.subtotal-2
+   * @order 80
+   * @source 明细合计（subtotal）
+   */
   const subtotal: ComputedRef<K8DetailSubtotal> = computed(() => {
     const detail = computedRows.value
     const months = Array.from({ length: 12 }, (_, i) =>
@@ -200,6 +219,31 @@ export function useK8Detail(params: UseK8DetailParams) {
 
   // ─── Computed: 带各项目占比的完整行（对齐源模板 R/X/Y 列）────────────────────
   // ratioToTotal 依赖 subtotal.audited，故单独二次 map，避免与 subtotal 循环依赖
+  /**
+   * @formula 本行审定 ÷ 审定合计
+   * @name 各项目占比
+   * @category 计算
+   * @sheet K8-2
+   * @id k8-2.rows-with-ratio
+   * @order 50
+   * @source 对齐源模板 R 列（rowsWithRatio）
+   *
+   * @formula 本行上期 ÷ 上期合计
+   * @name 上期各项目占比
+   * @category 计算
+   * @sheet K8-2
+   * @id k8-2.rows-with-ratio-2
+   * @order 60
+   * @source 对齐源模板 X 列（rowsWithRatio）
+   *
+   * @formula 本期占比 − 上期占比
+   * @name 占比变动
+   * @category 计算
+   * @sheet K8-2
+   * @id k8-2.rows-with-ratio-3
+   * @order 70
+   * @source 对齐源模板 Y 列（rowsWithRatio）
+   */
   const rowsWithRatio: ComputedRef<K8DetailRow[]> = computed(() => {
     const totalAudited = subtotal.value.audited
     const totalPrior = subtotal.value.priorAmount
@@ -270,7 +314,17 @@ export function useK8Detail(params: UseK8DetailParams) {
     }
   }
 
-  /** 从序时账按月取数结果回填：按明细科目名匹配填月度，无则新增行 */
+  /**
+   * 从序时账按月取数结果回填：按明细科目名匹配填月度，无则新增行
+   *
+   * @formula 拉 /ledger/entries/6601 按明细科目×月聚合(借−贷)
+   * @name 从序时账按月取数
+   * @category 取数
+   * @sheet K8-2
+   * @id k8-2.apply-monthly-rows
+   * @order 90
+   * @source 回填 12 月发生额（ + ）（pullExpenseLedgerMonthly、applyMonthlyRows）
+   */
   function applyMonthlyRows(monthly: Array<{ accountName: string; months: number[] }>): {
     ok: boolean
     message: string
@@ -325,6 +379,15 @@ export function useK8Detail(params: UseK8DetailParams) {
 
   // ─── Persist ───────────────────────────────────────────────────────────────
 
+  /**
+   * @formula K8-2-detail-audited-total = 明细审定合计
+   * @name 审定合计回写
+   * @category 取数
+   * @sheet K8-2
+   * @id k8-2.persist
+   * @order 100
+   * @source 供审定表/分析表跨 sheet 勾稽（_persist）
+   */
   function _persist(): void {
     if (!onSave) return
     onSave(ROWS_KEY, rows.value)

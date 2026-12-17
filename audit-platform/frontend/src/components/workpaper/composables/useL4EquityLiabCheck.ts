@@ -109,6 +109,15 @@ export function useL4EquityLiabCheck(
       const cashFlows = _buildCashFlows(row)
       const liability = calcLiabilityComponent(cashFlows, row.marketRate)
       const equity = calcEquityComponent(row.totalProceeds, liability)
+      /**
+       * @formula 权益成分 < 0
+       * @name 分拆异常判定
+       * @category logic_check
+       * @sheet L4-5
+       * @id l4-5.is-abnormal
+       * @order 30
+       * @source 权益成分小于 0 时红色警告：市场利率过低或不含转换权（isAbnormal）
+       */
       const isAbnormal = equity < 0
 
       return {

@@ -76,6 +76,14 @@ export function useK10CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 损益类（贷方）：审定表各来源合计（即征即退+财政贴息+研发补助+稳岗补贴+其他）
    *               == 明细表逐笔本期计入金额汇总
+   *
+   * @formula K10-1 审定合计(K10-1-audited-total) − K10-2 明细合计(K10-2-subtotal)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K10-1
+   * @id k10-1.adjudication-vs-detail
+   * @order 70
+   * @source 差异<0.01 视为一致（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K10-1-audited-total')
@@ -99,6 +107,14 @@ export function useK10CrossSheet(allResponses: Ref<Map<string, any>>): {
    * 数据来源：
    * - K10-4-deferred-amort-total: K10-4表底部递延分摊计入合计（本底稿内）
    * - K7-deferred-amort-current: K7递延收益本期分摊（跨底稿联动，由EventBus或手动填入）
+   *
+   * @formula K10-4 递延分摊计入合计 − K7 递延收益(2401)本期分摊
+   * @name 递延分摊↔K7勾稽
+   * @category logic_check
+   * @sheet K10-1
+   * @id k10-1.reconcile-vs-k7
+   * @order 80
+   * @source |diff|<0.01（reconcileVsK7）
    */
   const reconcileVsK7: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const deferredInK10 = getNum('K10-4-deferred-amort-total')

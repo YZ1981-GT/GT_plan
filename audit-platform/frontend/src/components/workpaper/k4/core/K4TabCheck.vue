@@ -410,6 +410,23 @@ const k41CreditTotal = computed(() => {
   return Number(v) || 0
 })
 
+/**
+ * @formula 检查金额 ÷ 本期发生额(仅本期借/贷，过滤期末余额行)
+ * @name 检查比例
+ * @category 计算
+ * @sheet K4-4
+ * @id k4-4.k4-check-ratios
+ * @order 10
+ * @source 凭证检查比例（checkRatios / k4CheckRatios）
+ *
+ * @formula 取自 K4-1 审定表本期借/贷合计
+ * @name 本期发生额账面
+ * @category 取数
+ * @sheet K4-4
+ * @id k4-4.k4-check-ratios-2
+ * @order 20
+ * @source 检查比例分母用 K4-1 审定数据覆盖账面（k4CheckRatios）
+ */
 const k4CheckRatios = computed(() => {
   const baseRatios = checkRatios.value.filter(r => r.direction !== '期末余额')
   // 用精确检查金额（仅5项全勾的行）覆盖 useK1VoucherCheck 的粗略合计

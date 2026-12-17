@@ -108,6 +108,16 @@ const DEFAULT_INCOME_SOURCES: Array<{ name: string }> = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet K12-1
+ * @id k12-1.audited-amount
+ * @order 20
+ * @source 各来源行审定金额（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK12Adjudication(params: UseK12AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave, writebackTB } = params
 
@@ -167,6 +177,15 @@ export function useK12Adjudication(params: UseK12AdjudicationParams) {
     const priorUnadj = parseNum(raw.priorUnadj)
     const priorAje = parseNum(raw.priorAje)
     const priorRje = parseNum(raw.priorRje)
+    /**
+     * @formula 上期未审 + 上期AJE + 上期RJE
+     * @name 上期审定数
+     * @category 计算
+     * @sheet K12-1
+     * @id k12-1.prior-audited
+     * @order 30
+     * @source （priorAudited、calcAuditedAmount）
+     */
     const priorAudited = calcAuditedAmount(priorUnadj, priorAje, priorRje)
     const yoyChange = calcYoYChange(audited, priorAudited)
 
@@ -220,6 +239,15 @@ export function useK12Adjudication(params: UseK12AdjudicationParams) {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各来源行审定
+   * @name 合计
+   * @category 计算
+   * @sheet K12-1
+   * @id k12-1.total-row
+   * @order 50
+   * @source （totalRow、calcSubtotal）
+   */
   const totalRow: ComputedRef<K12AdjSubtotalRow> = computed(() => {
     const detail = computedRows.value
     const unadjusted = calcSubtotal(detail.map(r => r.unadjusted))
@@ -298,6 +326,16 @@ export function useK12Adjudication(params: UseK12AdjudicationParams) {
 
   // ─── TB回写 + EventBus（损益类发生额！）────────────────────────────────────
 
+  /**
+   * @formula 审定合计 回写 trial-balance(6301, is_occurrence)
+   * @name TB回写6301发生额
+   * @category 取数
+   * @sheet K12-1
+   * @id k12-1.writeback-tb
+   * @order 60
+   * @source 审定合计经发布门回写试算表 6301 发生额
+   * @symbol writebackTB
+   */
   async function writeback(): Promise<void> {
     _persist()
     const auditedTotal = totalRow.value.audited

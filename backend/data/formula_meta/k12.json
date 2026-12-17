@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k12-1.audited-amount",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各来源行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK12Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Adjudication.ts"
+    },
+    {
+      "id": "k12-1.prior-audited",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 30,
+      "name": "上期审定数",
+      "formula": "上期未审 + 上期AJE + 上期RJE",
+      "category": "计算",
+      "source": "（priorAudited、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorAudited",
+      "owner": "useK12Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Adjudication.ts"
+    },
+    {
+      "id": "k12-1.yo-y-change",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "(本期审定 − 上期审定) ÷ |上期审定|",
+      "category": "计算",
+      "source": "上期为 0 返 null（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12FormulaEngine.ts"
+    },
+    {
+      "id": "k12-1.total-row",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各来源行审定",
+      "category": "计算",
+      "source": "（totalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useK12Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Adjudication.ts"
+    },
+    {
+      "id": "k12-1.writeback-tb",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 60,
+      "name": "TB回写6301发生额",
+      "formula": "审定合计 回写 trial-balance(6301, is_occurrence)",
+      "category": "取数",
+      "source": "审定合计经发布门回写试算表 6301 发生额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useK12Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Adjudication.ts"
+    },
+    {
+      "id": "k12-1.adjudication-vs-detail",
+      "sheets": [
+        "K12-1"
+      ],
+      "order": 70,
+      "name": "审定↔明细勾稽",
+      "formula": "K12-1 审定合计(K12-1-audited-total) − K12-2 明细合计(K12-2-subtotal)",
+      "category": "logic_check",
+      "source": "差异<0.01 视为一致（adjudicationVsDetail / detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK12CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12CrossSheet.ts"
+    },
+    {
+      "id": "k12-2.subtotal",
+      "sheets": [
+        "K12-2"
+      ],
+      "order": 10,
+      "name": "月度合计",
+      "formula": "Σ(1~12月贷方发生)",
+      "category": "计算",
+      "source": "N 列月度合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK12Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12FormulaEngine.ts"
+    },
+    {
+      "id": "k12-2.audited-amount",
+      "sheets": [
+        "K12-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "月度合计 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK12Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Detail.ts"
+    },
+    {
+      "id": "k12-2.proportion",
+      "sheets": [
+        "K12-2"
+      ],
+      "order": 30,
+      "name": "占比",
+      "formula": "本行审定 ÷ 合计审定",
+      "category": "计算",
+      "source": "占比（calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProportion",
+      "owner": "useK12FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12FormulaEngine.ts"
+    },
+    {
+      "id": "k12-2.yo-y-change",
+      "sheets": [
+        "K12-2"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "(审定 − 上期金额) ÷ 上期金额",
+      "category": "计算",
+      "source": "（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK12Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12FormulaEngine.ts"
+    },
+    {
+      "id": "k12-2.subtotal-2",
+      "sheets": [
+        "K12-2"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各明细行(金额/月度/AJE/RJE/审定/上期)",
+      "category": "计算",
+      "source": "subtotal→ K12-2-subtotal（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK12Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12FormulaEngine.ts"
+    },
+    {
+      "id": "k12-4.default-check-items",
+      "sheets": [
+        "K12-4"
+      ],
+      "order": 10,
+      "name": "逐项合规判断",
+      "formula": "真实性/依据合规/分类正确性(与日常活动无关非其他收益6117)/期间归属/税务处理 逐项「合规/不合规/不适用」",
+      "category": "logic_check",
+      "source": "compliance 三态点选（ 13 项）（DEFAULT_CHECK_ITEMS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "DEFAULT_CHECK_ITEMS",
+      "owner": "useK12Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Check.ts"
+    },
+    {
+      "id": "k12-4.non-compliance-summary",
+      "sheets": [
+        "K12-4"
+      ],
+      "order": 20,
+      "name": "不合规摘要",
+      "formula": "compliance='不合规' 的检查项汇总(红色警告)",
+      "category": "logic_check",
+      "source": "（nonComplianceSummary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "nonComplianceSummary",
+      "owner": "useK12Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Check.ts"
+    },
+    {
+      "id": "k12-4.check-progress",
+      "sheets": [
+        "K12-4"
+      ],
+      "order": 30,
+      "name": "检查进度",
+      "formula": "已判定项数 ÷ 总检查项数",
+      "category": "计算",
+      "source": "（checkProgress）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkProgress",
+      "owner": "useK12Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK12Check.ts"
+    },
+    {
+      "id": "note.apply-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K12-1-rows 按来源名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6301（applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K12TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k12/core/K12TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.apply-auto-fill-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K12-1-rows 按来源名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6301（applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K12TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k12/core/K12TabDisclosureSoe.vue"
+    }
+  ]
+}

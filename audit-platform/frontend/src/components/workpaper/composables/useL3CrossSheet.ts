@@ -117,6 +117,14 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L3-1 审定表合计存于 item_id: "L3-L3-1-adjudication-total"（remark=合计金额）
    * - L3-2 明细表行数据存于 item_id: "L3-L3-2-rows"（remark=JSON数组）
+   *
+   * @formula 审定表期末合计 − 明细表期末余额合计
+   * @name 审定表 ↔ 明细表勾稽
+   * @category logic_check
+   * @sheet L3-1
+   * @id l3-1.adjudication-vs-detail
+   * @order 70
+   * @source |差额| ≤ 0.01 视为匹配（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：从 allResponses 读取审定表期末合计
@@ -150,6 +158,14 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L3-4 征信核对行数据存于 item_id: "L3-L3-4-rows"（remark=JSON数组）
    * - L3-2 明细表行数据存于 item_id: "L3-L3-2-rows"（remark=JSON数组）
+   *
+   * @formula Σ 征信余额 − Σ 明细期末余额
+   * @name 征信 ↔ 明细勾稽(完整性)
+   * @category logic_check
+   * @sheet L3-4
+   * @id l3-4.credit-vs-detail
+   * @order 20
+   * @source 正值=征信大于账面(未入账借款)/负值=虚增借款（creditVsDetail）
    */
   const creditVsDetail: ComputedRef<CreditVsDetailResult> = computed(() => {
     // 征信核对表：各行 creditBalance 合计
@@ -235,6 +251,14 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L3-2 明细行存于 item_id: "L3-L3-2-rows"（remark=JSON数组）
    * - 每行 currentPortion 字段 = calcCurrentPortion() 的输出
+   *
+   * @formula Σ L3-2 明细各行 currentPortion
+   * @name 一年内到期合计
+   * @category 取数
+   * @sheet L3-3
+   * @id l3-3.current-portion-total
+   * @order 40
+   * @source 供 L3-1 披露审定 + 流动/非流动列报（currentPortionTotal）
    */
   const currentPortionTotal: ComputedRef<number> = computed(() => {
     const detailResp = allResponses.value.get('L3-L3-2-rows')
@@ -255,6 +279,14 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *
    * 载荷：wpCode / 总利息 / 财务费用利息 / 按合同明细 / 时间戳
    * L2应付利息 订阅用于计提核对；L8财务费用 订阅用于利息支出测算。
+   *
+   * @formula Σ 测算利息（非资本化部分计入财务费用）
+   * @name 利息 → L2/L8 联动
+   * @category 取数
+   * @sheet L3-5
+   * @id l3-5.publish-interest-calculated
+   * @order 40
+   * @source 测算利息合计（非资本化部分计入财务费用），发布联动事件供 L2 计提核对与 L8 汇总（publishInterestCalculated）
    */
   function publishInterestCalculated(): void {
     const result = interestToL2L8.value

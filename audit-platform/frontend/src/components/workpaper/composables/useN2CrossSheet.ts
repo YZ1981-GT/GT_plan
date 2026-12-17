@@ -241,6 +241,14 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - N2-1 审定表行数据: "N2-1-adjudication-rows"（conclusion=JSON数组）
    *   回退: "N2-1-end-audited-total"
    * - N2-2 明细表行数据: "N2-2-detail-rows"（conclusion=JSON数组）
+   *
+   * @formula N2-1 审定期末合计 − N2-2 明细期末合计
+   * @name 审定表 ↔ N2-2 明细表勾稽
+   * @category logic_check
+   * @sheet N2-1
+   * @id n2-1.adjudication-vs-detail
+   * @order 50
+   * @source 两侧均按负债类 期末=期初+计提−缴纳 现算（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表期末审定合计。
@@ -267,6 +275,15 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += _detailRowAudEnd(row)
     }
 
+    /**
+     * @formula 期末余额 − 审定数
+     * @name 行级校验(期末=审定)
+     * @category logic_check
+     * @sheet N2-1
+     * @id n2-1.diff
+     * @order 40
+     * @source 审定表合一逻辑：每行期末余额应等于审定数，差异绝对值不超过 0.01（rowValidations）
+     */
     const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
     return {
       diff,
@@ -296,6 +313,14 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *    → 审定侧恒 0 → 长期假绿。且**不补 per-tax 写入点**（R7.5）—— 审定数的唯一真源是
    *    `N2-1-adjudication-rows` 整行数组，再拆一份单税种标量即构成双真源，两者必然漂移。
    *    故一律按 taxType 现算，与 adjudicationVsDetail / accrualToN4 同口径。
+   *
+   * @formula N2-1 各税种审定 − 对应测算表(N2-6/N2-8/N2-9/N2-10)结果
+   * @name 各税种 ↔ 测算表核对
+   * @category logic_check
+   * @sheet N2-1
+   * @id n2-1.adjudication-vs-calc-tables
+   * @order 60
+   * @source 逐税种交叉验证（adjudicationVsCalcTables）
    */
   const adjudicationVsCalcTables: ComputedRef<AdjudicationVsCalcResult[]> = computed(() => {
     // 审定侧：按归一化税种名累计期末审定数（同一税种可能拆多行，须累加）
@@ -332,6 +357,14 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *
    * 数据来源：
    * - N2-6 应交增值税: item_id "N2-6-vat-payable"
+   *
+   * @formula N2-6 应交增值税 → N2-8 城建税及附加计税依据
+   * @name 计税依据取自 N2-6
+   * @category 取数
+   * @sheet N2-8
+   * @id n2-8.vat-to-surtax
+   * @order 20
+   * @source 增值税测算结果作为城建税及附加的计税依据带入（vatToSurtax）
    */
   const vatToSurtax: ComputedRef<VatToSurtaxResult> = computed(() => {
     const vatPayable = getResponseNum(allResponses.value, 'N2-6-vat-payable')
@@ -350,6 +383,14 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *    源模板 N2-1 是 14 列**双期余额表**（期初/期末各 未审·账项调整·重分类·审定），
    *    压根没有「本期计提/本期应交」列 —— 本期发生额只存在于 N2-2。
    *    旧实现读 N2-1 行的 `creditAmount`（自造模型遗留字段，新模型无此列）→ 恒 0 → N2→N4 联动全断。
+   *
+   * @formula Σ 计入税金及附加税种的本期贷方(计提)发生额 → N4
+   * @name 各税种计提额 → N4
+   * @category 取数
+   * @sheet N2-1
+   * @id n2-1.accrual-to-n4
+   * @order 80
+   * @source 计入税金及附加税种的本期计提额联动（排除增值税与所得税）（accrualToN4）
    */
   const accrualToN4: ComputedRef<AccrualToN4Item[]> = computed(() => {
     // 不进入税金及附加(6403)的税种（增值税/所得税等），排除

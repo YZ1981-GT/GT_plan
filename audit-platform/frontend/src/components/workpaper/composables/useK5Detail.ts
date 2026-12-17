@@ -176,6 +176,15 @@ export function useK5Detail(params: {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 审定期初 + 审定增加 − 审定减少
+   * @name 审定期末
+   * @category 计算
+   * @sheet K5-2
+   * @id k5-2.recalc-row
+   * @order 20
+   * @source 审定列（_recalcRow）
+   */
   function _recalcRow(row: K5DetailRow): void {
     // 负债类期末=期初+计提-转销
     row.endBalance = calcLiabilityEndBalance(row.beginBalance, row.provision, row.release)
@@ -332,7 +341,17 @@ export function useK5Detail(params: {
 
   // ─── 统计方法 ──────────────────────────────────────────────────────────────
 
-  /** 明细表期末合计（供跨sheet交叉验证） */
+  /**
+   * 明细表期末合计（供跨sheet交叉验证）
+   *
+   * @formula Σ 期末 → K5-2-detail-total
+   * @name 明细期末合计→跨sheet
+   * @category 计算
+   * @sheet K5-2
+   * @id k5-2.detail-total
+   * @order 70
+   * @source 供审定表交叉验证（getDetailTotal）
+   */
   function getDetailTotal(): number {
     return subtotals.value.endBalance
   }

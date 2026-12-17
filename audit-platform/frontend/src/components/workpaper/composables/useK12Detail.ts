@@ -125,6 +125,16 @@ export const INCOME_TYPE_OPTIONS = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 月度合计 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K12-2
+ * @id k12-2.audited-amount
+ * @order 20
+ * @source 明细行审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK12Detail(params: UseK12DetailParams) {
   const { allResponses, projectId, wpId, isReadonly, onSave } = params
 

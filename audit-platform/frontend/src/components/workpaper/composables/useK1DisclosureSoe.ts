@@ -94,12 +94,39 @@ export function useK1DisclosureSoe(opts: {
   const govGrantRows = computed(() => payload.value.govGrantRows)
   const transferRows = computed(() => payload.value.transferRows)
 
+  /**
+   * @formula 账龄披露合计 vs K1-1 应收原值审定
+   * @name 账龄勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.aging-tie-out-2
+   * @order 10
+   * @source （agingTieOut、calcAgingTieOut）
+   */
   const agingTieOut = computed(() =>
     calcAgingTieOut(payload.value.agingRows, adjudication.value.receivableEnd),
   )
+  /**
+   * @formula 计提方法披露合计 vs K1-1 应收原值审定
+   * @name 计提方法勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.method-tie-out
+   * @order 20
+   * @source （methodTieOut、calcMethodTieOut）
+   */
   const methodTieOut = computed(() =>
     calcMethodTieOut(payload.value.methodRows, adjudication.value.receivableEnd),
   )
+  /**
+   * @formula 余额三阶段合计 vs K1-1 应收原值审定
+   * @name 余额三阶段勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.balance-stage-tie-out
+   * @order 30
+   * @source （balanceStageTieOut、calcBalanceStageTieOut）
+   */
   const balanceStageTieOut = computed(() =>
     calcBalanceStageTieOut(payload.value.balanceStageMovements, adjudication.value.receivableEnd),
   )
@@ -113,6 +140,15 @@ export function useK1DisclosureSoe(opts: {
     return (closing.stage1 || 0) + (closing.stage2 || 0) + (closing.stage3 || 0)
   })
 
+  /**
+   * @formula 账龄坏账准备 vs ECL 三阶段期末合计
+   * @name 减值勾稽
+   * @category logic_check
+   * @sheet 附注国企
+   * @id note.provision-tie-out-2
+   * @order 40
+   * @source （provisionTieOut）
+   */
   const provisionTieOut = computed(() => {
     const agingProv = payload.value.agingRows.find((r) => r.kind === 'provision')?.endAmount ?? 0
     const diff = Math.round((agingProv - eclClosingTotal.value) * 100) / 100
@@ -196,6 +232,15 @@ export function useK1DisclosureSoe(opts: {
     ElMessage.success(force ? '已强制从源底稿覆盖取数' : '已从 K1-1/K1-2/K1-3/K1-7/K1-9 同步取数')
   }
 
+  /**
+   * @formula 从 K1-1/K1-2/K1-3/K1-7/K1-9 同步
+   * @name 自动取数
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.refresh-from-sources-2
+   * @order 60
+   * @source （refreshFromSources、autoFillSoeFromK1Sources）
+   */
   function refreshFromSources(force = false): void {
     if (fillFromSources(force)) notifyRefreshed(force)
   }
@@ -246,6 +291,15 @@ export function useK1DisclosureSoe(opts: {
     persistPayload()
   }
 
+  /**
+   * @formula 单项减值准备 ÷ 单项余额
+   * @name 单项减值率
+   * @category 计算
+   * @sheet 附注国企
+   * @id note.update-individual-row
+   * @order 50
+   * @source （updateIndividualRow、eclRate）
+   */
   function updateIndividualRow(
     rowId: string,
     field: keyof Pick<K1IndividualDetailRow, 'debtorName' | 'balance' | 'provision' | 'reason'>,
@@ -536,6 +590,15 @@ export function useK1DisclosureSoe(opts: {
     )
   }
 
+  /**
+   * @formula 披露表数据 sync-from-workpaper 至附注
+   * @name 同步至附注模块
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.sync-to-notes-2
+   * @order 70
+   * @source （syncToNotes、buildK1SoeSyncPayloads）
+   */
   async function syncToNotes(): Promise<void> {
     if (isSyncing.value || !projectId.value || isReadonly.value) return
     const payloads = buildSyncPayloads()

@@ -37,6 +37,14 @@ function safeNum(v: unknown): number {
  * @returns 审定数
  *
  * Requirement 10.1
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K5-1
+ * @id k5-1.audited-amount
+ * @order 20
+ * @source 审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return safeNum(unadj) + safeNum(aje) + safeNum(rje)
@@ -54,6 +62,32 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @returns 期末余额
  *
  * Requirement 10.2
+ *
+ * @formula 期初 + 计提 − 转销
+ * @name 期末余额
+ * @category 计算
+ * @sheet K5-1
+ * @id k5-1.liability-end-balance
+ * @order 30
+ * @source 负债类期末，2801 贷方（calcLiabilityEndBalance）
+ *
+ * @formula 期初 + 计提 − 转销
+ * @name 期末余额
+ * @category 计算
+ * @sheet K5-2
+ * @id k5-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末（calcLiabilityEndBalance）
+ * @owner useK5Detail
+ *
+ * @formula 期初 + 计提 − 使用
+ * @name 期末余额
+ * @category 计算
+ * @sheet K5-4
+ * @id k5-4.liability-end-balance
+ * @order 30
+ * @source 负债类期末（calcLiabilityEndBalance）
+ * @owner useK5Warranty
  */
 export function calcLiabilityEndBalance(begin: number, provision: number, release: number): number {
   return safeNum(begin) + safeNum(provision) - safeNum(release)
@@ -68,6 +102,24 @@ export function calcLiabilityEndBalance(begin: number, provision: number, releas
  * @returns 合计值
  *
  * Requirement 10.8
+ *
+ * @formula Σ 各类型行
+ * @name 合计
+ * @category 计算
+ * @sheet K5-1
+ * @id k5-1.subtotal
+ * @order 40
+ * @source 8 类型行合计（calcSubtotal / subtotalRow）
+ * @owner useK5Adjudication
+ *
+ * @formula Σ 各行
+ * @name 明细合计
+ * @category 计算
+ * @sheet K5-2
+ * @id k5-2.subtotal
+ * @order 60
+ * @source 明细合计（calcSubtotal / subtotals）
+ * @owner useK5Detail
  */
 export function calcSubtotal(arr: number[]): number {
   if (!arr || arr.length === 0) return 0

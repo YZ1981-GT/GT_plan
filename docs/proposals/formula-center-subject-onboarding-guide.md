@@ -402,7 +402,26 @@ D1 / D2 / D3 档位与数字（2026-12-15 现状）：
 
 ## 八、其他科目接入清单
 
-静态目录与前端模块数为 2026-12-14 现扫（`CYCLE_SHEET_FORMULAS` 汇总在 `backend/app/routers/wp_surfaced_formulas.py`）；值来源条数是 2026-12-12 在【测试】安徽各宿主底稿实测，接入前以现扫为准。
+> **2026-12-17 全量收口**：spec `formula-center-subject-rollout` 批 1~8 已把下表 D4~N5 全部 88 码接入第一档（前端 JSDoc 标签 → 生成物 `formula_meta/{c}.json` → `subject_guard_registry` 守卫）。本表状态列为现扫收口态；「未接 standard_suite」指守卫保持 3 用例态（页签清单 ↔ 宿主分发键 / 默认页签名 resolve 回环 / 无值来源记录不得登记绑定），接线会暴露幽灵条目 / NO_COMPUTATION 伪证 / PIN 定位失败等**预存数据缺陷**，修复留待各批 HANDOFF（G 系见 `tmp_formula_center_rollout/HANDOFF3_G_TAIL_20261217.md` 步骤 B/C，同型问题 H/I/J/K/L/M/N 通用）。接入状态明细（88 码逐科）见 `.kiro/specs/formula-center-subject-rollout/tasks.md` 各批备注。
+
+### 8.1 接入状态总表（2026-12-17）
+
+| 批次 | 科目 | 条数（元数据） | 值绑定 | 实测 | 守卫态 |
+|---|---|---|---|---|---|
+| 批 1 | D4 / D5 / D6 / D7 | 56 / 22 / 36 / 30 | 10 / 10 / 10 / 9 | ✅ 真库+浏览器（2026-12-16） | parity + standard_suite 接线 |
+| 批 2 | E1 / F1 / F2 / F3 / F4 / F5 | 56 / 53 / 47 / 41 / 56 / 49 | 1 / 3 / 0 / 0 / 0 / 0 | ✅ E1/F1 真库（真实项目无记录显示「无值」属预期） | parity（旧守卫已随退役改写） |
+| 批 3 | G1~G14 | 合计 280（G7 68 最大） | 全部 ()（共享库 0 键） | 无写入方，显示页面实时计算 | 3 用例态，未接 standard_suite |
+| 批 4 | H1~H10 | H1 100 / 合计 468 | H1 3 条（15 键）；H2~H10 ()（0 键） | H1 真库+浏览器（2026-12-17，开关缺陷见 8.3）；H2~H10 无写入方 | 3 用例态，未接 standard_suite |
+| 批 5 | I1~I6 / J1~J3 | I1 59 / J1 42 / J3 0 | 全部 ()（0 键） | 无写入方，显示页面实时计算 | 3 用例态，未接 standard_suite |
+| 批 6 | K1~K13 | K1 103 / K8 58 | 全部 ()（0 键） | K1 浏览器全 REALTIME 徽标（2026-12-17） | 3 用例态，未接 standard_suite |
+| 批 7 | L1~L8 / M1~M10 / N1~N5 | L1 / M / N 各若干 | 全部 ()（0 键） | L1 真库全 REALTIME（2026-12-17） | 3 用例态，未接 standard_suite |
+| 批 8 | D2 / D3 第二档 | D2 61 条系；D3 33 条 | D2 勾稽 1→3 / REALTIME 47→45 | D2 守卫 165 passed | 已接（沿用既有 spec 链路） |
+
+值来源写入方现状（共享库 2026-12-17 现扫，design 2026-12-16 同口径）：D4 56 / D5 32 / D6 49 / D7 71 / E1 6 / F1 6934 / H1 15 键；G/I/J/K/L/M/N 全部 0 键（宁缺勿造，绑定表留空、条目全登记 REALTIME 中文理由）。
+
+### 8.2 原静态目录对照（2026-12-14 现扫，历史存档）
+
+静态目录与前端模块数为 2026-12-14 现扫（`CYCLE_SHEET_FORMULAS` 汇总在 `backend/app/routers/wp_surfaced_formulas.py`）；值来源条数是 2026-12-12 在【测试】安徽各宿主底稿实测，接入前以现扫为准。**下表 D4~D7 / E1 / F1~F3 旧静态目录已随各批退役**，仅 D2 / F2~F5 备注保留参考价值。
 
 | 科目 | 静态目录（页签 / 条） | 值来源现状 | 前端模块 | 已有 parity 守卫 | 顺序与注意 |
 |---|---|---|---|---|---|
@@ -417,6 +436,12 @@ D1 / D2 / D3 档位与数字（2026-12-15 现状）：
 | F2 | 10 / 43（F2-1 灰度时为动态条目） | `checklist_f2_sources` | `useF2*.ts` 114 个、`f2/`、四个宿主 `GtF2Inventory*.vue` / `GtF2StocktakeBundle.vue` | 有 | 最后：先定 F2-1 动态条目是否进元数据；四个引擎有同名函数，`@owner` 要写准 |
 
 F 循环值来源写入方已在 `formula_hub/f_cycle_registry.py` 注册（F1 / F2 / F3）；F4、F5 有静态目录（3 / 15、4 / 19）但无值来源写入方，不在本清单。每个科目接入另立 spec，design 先做第二节现状核对。
+
+### 8.3 收口时发现的开关缺陷（已修，2026-12-17）
+
+`backend/app/core/config.py` 的 `FORMULA_INSTANCE_SUBJECTS` 默认值只含 D1~D7 + K + L + M + N（批 1/6/7 加了），**漏了批 2 的 E1/F1~F5、批 3 的 G1~G14、批 4 的 H1~H10、批 5 的 I1~I6/J1~J3**。后果：这些科目 `instance_on()` 返回 False ⇒ 公式中心出「元数据原样」（开关关分支，不读实例、不过滤页签、不带值、无 value_hint）——真库探针实测 H1 100 条 / E1 56 条 / F1 57 条全部无值无徽标，K1 / L1（在列表里）则 103 / 30 条全带 REALTIME 说明，行为差异与此完全吻合。绑定链路本身已用本地 `build_entries` 复现验证正常（H1 快照喂 15 键即出 `value_summary.count=3`）。
+
+**已修（2026-12-17）**：32 科已按批顺序补进默认串（`E1,F1~F5,G1~G14,H1~H10,I1~I6,J1~J3`，默认串共 82 科），一行配置改动 + 注释。复测（本地链路探针 `tmp_formula_center_rollout/_probe_t9_fix.py`，共享库只读取值键喂 `build_entries`，不依赖 9980 服务旧默认值）：H1 15 键 → 1 条带值（`h1-1.adjudication-from-detail`）+ 99 条 REALTIME hint；E1 3 键 → 3 条带值（e1-2 三条）；F1 3478 键 → 7 条带值（f1-2×4 / f1-5 / f1-6×2），三科 `instance_on()` 均为 True，全部通过。守卫 `formula_management -k "instance_catalog_switch or rollout"` + `test_formula_subjects_registry` + `test_rollout_instance_catalog_switch` + `test_formula_instance_switch_fallback` 共 109 passed，`formula_hub -k switch` 63 passed。H1 浏览器带值显示复测待服务重启后随收尾批做。
 
 ## 九、提交与推送
 

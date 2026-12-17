@@ -40,6 +40,14 @@ const YEAR_DAYS = 365
  * @param annualRate 年利率（如0.05表示5%）
  * @param days       计息天数（≥0）
  * @returns 测算利息金额
+ *
+ * @formula 本金 × 年利率 × 计息天数 ÷ 365
+ * @name 测算利息
+ * @category 计算
+ * @sheet L1-5
+ * @id l1-5.interest
+ * @order 40
+ * @source 测算利息 = 本金 × 年利率 × 计息天数 ÷ 365（365 天制）（calcInterest）
  */
 export function calcInterest(principal: number, annualRate: number, days: number): number {
   if (principal === 0 || annualRate === 0 || days <= 0) return 0
@@ -62,6 +70,14 @@ export function calcInterest(principal: number, annualRate: number, days: number
  * @param startDate 起算时点（已裁剪后）
  * @param endDate   截止时点（已裁剪后）
  * @returns 计息天数
+ *
+ * @formula (截止−起算)=365→365；否则 (截止−起算)+1
+ * @name 计息天数
+ * @category 计算
+ * @sheet L1-5
+ * @id l1-5.interest-days
+ * @order 30
+ * @source 整年取 365 天，非整年算头算尾+1（calcInterestDays）
  */
 export function calcInterestDays(startDate: Date | null, endDate: Date | null): number {
   if (!startDate || !endDate) return 0
@@ -93,6 +109,14 @@ export function calcInterestDays(startDate: Date | null, endDate: Date | null): 
  * @param loanStart   借款起始日期（D11）
  * @param reportStart 报告期起始日期（$D$9）
  * @returns 裁剪后的起算时点
+ *
+ * @formula max(报告期起始日, 借款起始日)
+ * @name 起算时点
+ * @category 计算
+ * @sheet L1-5
+ * @id l1-5.start-date
+ * @order 10
+ * @source 起算时点取报告期起始日与借款起始日的较晚者，对应源模板 G11 单元格公式（calcStartDate）
  */
 export function calcStartDate(loanStart: Date, reportStart: Date): Date {
   const loanMs = loanStart.getTime()
@@ -114,6 +138,14 @@ export function calcStartDate(loanStart: Date, reportStart: Date): Date {
  * @param loanEnd   借款讫止日期（E11）
  * @param reportEnd 报告期截止日期（$E$9）
  * @returns 裁剪后的截止时点
+ *
+ * @formula min(借款到期日, 报告期截止日)
+ * @name 截止时点
+ * @category 计算
+ * @sheet L1-5
+ * @id l1-5.end-date
+ * @order 20
+ * @source 截止时点取借款到期日与报告期截止日的较早者，对应源模板 H11 单元格公式（calcEndDate）
  */
 export function calcEndDate(loanEnd: Date, reportEnd: Date): Date {
   const loanMs = loanEnd.getTime()
@@ -134,6 +166,15 @@ export function calcEndDate(loanEnd: Date, reportEnd: Date): Date {
  * @param calculated 测算利息（calcInterest计算结果）
  * @param booked     账面已计利息（账载数）
  * @returns 差异金额
+ *
+ * @formula 测算利息 − 账载利息
+ * @name 利息差异
+ * @category logic_check
+ * @sheet L1-5
+ * @id l1-5.interest-diff
+ * @order 50
+ * @source |差异|>0.01 红色高亮（calcInterestDiff / hasDiffWarning）
+ * @owner useL1InterestCalc
  */
 export function calcInterestDiff(calculated: number, booked: number): number {
   return calculated - booked

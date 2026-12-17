@@ -108,6 +108,15 @@ export function useK3LargeAmount(params: UseK3LargeAmountParams) {
 
   // ─── Recalc 占比 (Req 4.2) ─────────────────────────────────────────────────
 
+  /**
+   * @formula 单项期末余额 ÷ K3-2 明细合计
+   * @name 占比
+   * @category 计算
+   * @sheet K3-4
+   * @id k3-4.recalc-proportions
+   * @order 10
+   * @source （_recalcProportions、calcProportion）
+   */
   function _recalcProportions(): void {
     const total = detailTotal.value || calcSubtotal(largeRows.value.map(r => r.endBalance))
     for (const row of largeRows.value) {
@@ -117,6 +126,15 @@ export function useK3LargeAmount(params: UseK3LargeAmountParams) {
 
   // ─── 从K3-2明细初始化 (Req 4.4 联动) ───────────────────────────────────────
 
+  /**
+   * @formula 按阈值筛选并按金额降序带入
+   * @name 从K3-2筛选大额
+   * @category 取数
+   * @sheet K3-4
+   * @id k3-4.init-from-detail
+   * @order 40
+   * @source （initFromDetail）
+   */
   function initFromDetail(items: K3DetailRow[]): void {
     largeRows.value = items
       .filter(d => Math.abs(d.endBalance) >= threshold.value)
@@ -147,10 +165,28 @@ export function useK3LargeAmount(params: UseK3LargeAmountParams) {
 
   // ─── 大额合计 ──────────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各大额行期末余额
+   * @name 大额合计
+   * @category 计算
+   * @sheet K3-4
+   * @id k3-4.large-total
+   * @order 20
+   * @source （largeTotal、calcSubtotal）
+   */
   const largeTotal: ComputedRef<number> = computed(() => {
     return calcSubtotal(largeRows.value.map(r => r.endBalance))
   })
 
+  /**
+   * @formula 大额合计 ÷ 明细合计
+   * @name 大额合计占比
+   * @category 计算
+   * @sheet K3-4
+   * @id k3-4.large-total-proportion
+   * @order 30
+   * @source （largeTotalProportion、calcProportion）
+   */
   const largeTotalProportion: ComputedRef<number | null> = computed(() => {
     return calcProportion(largeTotal.value, detailTotal.value)
   })

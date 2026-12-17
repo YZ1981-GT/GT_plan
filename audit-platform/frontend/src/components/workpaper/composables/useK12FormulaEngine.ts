@@ -36,6 +36,23 @@ export function calcIncomeStatementOccurrence(creditOcc: number, debitOcc: numbe
  * @returns 变动率（小数形式，如0.5表示50%增长）或null
  *
  * Validates: Requirements 6.5
+ *
+ * @formula (本期审定 − 上期审定) ÷ |上期审定|
+ * @name 同比变动率
+ * @category 计算
+ * @sheet K12-1
+ * @id k12-1.yo-y-change
+ * @order 40
+ * @source 上期为 0 返 null（calcYoYChange）
+ *
+ * @formula (审定 − 上期金额) ÷ 上期金额
+ * @name 同比变动率
+ * @category 计算
+ * @sheet K12-2
+ * @id k12-2.yo-y-change
+ * @order 40
+ * @source （calcYoYChange）
+ * @owner useK12Detail
  */
 export function calcYoYChange(current: number, prior: number): number | null {
   const p = parseNum(prior)
@@ -52,6 +69,14 @@ export function calcYoYChange(current: number, prior: number): number | null {
  * @returns 占比（小数形式，如0.25表示25%）或null
  *
  * Validates: Requirements 6.6
+ *
+ * @formula 本行审定 ÷ 合计审定
+ * @name 占比
+ * @category 计算
+ * @sheet K12-2
+ * @id k12-2.proportion
+ * @order 30
+ * @source 占比（calcProportion）
  */
 export function calcProportion(item: number, total: number): number | null {
   const t = parseNum(total)
@@ -65,6 +90,24 @@ export function calcProportion(item: number, total: number): number | null {
  * 适用：审定表合计行、明细表分类小计
  *
  * Validates: Requirements 6.7
+ *
+ * @formula Σ(1~12月贷方发生)
+ * @name 月度合计
+ * @category 计算
+ * @sheet K12-2
+ * @id k12-2.subtotal
+ * @order 10
+ * @source N 列月度合计（calcSubtotal）
+ * @owner useK12Detail
+ *
+ * @formula Σ 各明细行(金额/月度/AJE/RJE/审定/上期)
+ * @name 合计
+ * @category 计算
+ * @sheet K12-2
+ * @id k12-2.subtotal-2
+ * @order 50
+ * @source subtotal→ K12-2-subtotal（calcSubtotal）
+ * @owner useK12Detail
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr) || arr.length === 0) return 0

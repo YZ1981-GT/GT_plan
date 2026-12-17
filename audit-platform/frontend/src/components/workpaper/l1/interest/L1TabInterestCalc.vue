@@ -459,6 +459,16 @@ const {
 
 // ─── Inject 联动发布函数 ─────────────────────────────────────────────────────
 
+/**
+ * @formula Σ 测算利息（短期借款利息全部费用化）
+ * @name 利息 → L2/L8 联动
+ * @category 取数
+ * @sheet L1-5
+ * @id l1-5.publish-interest-calculated
+ * @order 60
+ * @source 测算利息合计发布联动事件，供应付利息计提核对与财务费用表 L8 汇总利息支出（publishInterestCalculated）
+ * @owner useL1CrossSheet
+ */
 const publishInterestCalculated = inject<() => void>(
   'publishInterestCalculated',
   () => { /* noop if not provided */ },

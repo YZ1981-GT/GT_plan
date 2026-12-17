@@ -214,6 +214,22 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
    * 默认结论派生：截止测试须记账侧(bookDate)与原始单据侧(sourceDate)两份独立证据齐全
    * 才可下"正常/跨期"结论；任一侧缺失（如自动提取仅得记账侧、原始单据未取得）→ "证据不完整"，
    * 不得假绿为"正常"。审计师手工录入的 conclusion 优先，本函数仅作缺省回退。
+   *
+   * @formula 缺任一侧日期→证据不完整；双侧齐全按自然月→跨期/正常
+   * @name 默认结论
+   * @category logic_check
+   * @sheet K8-6
+   * @id k8-6.default-conclusion
+   * @order 40
+   * @source 禁止假绿正常（_defaultConclusion / deriveConclusion）
+   *
+   * @formula 缺任一侧日期→证据不完整；双侧齐全按自然月判定
+   * @name 默认结论
+   * @category logic_check
+   * @sheet K8-7
+   * @id k8-7.default-conclusion
+   * @order 30
+   * @source （_defaultConclusion）
    */
   function _defaultConclusion(bookDate: string, sourceDate: string, _isCross: boolean): string {
     // 委托 cutoffCanonical.deriveConclusion（natural-month 单一真源）：
@@ -275,6 +291,16 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
 
   // ─── Computed: 汇总统计 ────────────────────────────────────────────────────
 
+  /**
+   * @formula 跨期笔数/证据不完整笔数/正常笔数/跨期金额合计/不符笔数
+   * @name 汇总统计
+   * @category 计算
+   * @sheet K8-6
+   * @id k8-6.cutoff-summary
+   * @order 70
+   * @source summary
+   * @symbol summary
+   */
   const summary: ComputedRef<K8CutoffSummary> = computed(() => {
     const all = computedSamples.value
     const crossItems = all.filter(r => r.isCross)
@@ -301,10 +327,36 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
     return d <= end ? 'pre' : 'post' // YYYY-MM-DD 字符串可直接比较
   }
   const preCutoffSamples = computed(() => computedSamples.value.filter(r => _sideOf(r) === 'pre'))
+  /**
+   * @formula 记账日期 ≤ 期末 → 日前，否则日后
+   * @name 资产负债表日前/后分段
+   * @category logic_check
+   * @sheet K8-6
+   * @id k8-6.post-cutoff-samples
+   * @order 50
+   * @source 截止日分隔（preCutoff / postCutoffSamples）
+   */
   const postCutoffSamples = computed(() => computedSamples.value.filter(r => _sideOf(r) === 'post'))
 
   // ─── 自动抽样（从序时账±5天） ─────────────────────────────────────────────
 
+  /**
+   * @formula POST /sampling/cutoff-test(6601, 期末±5天, cutoff_date)
+   * @name 自动从序时账抽样
+   * @category 取数
+   * @sheet K8-6
+   * @id k8-6.auto-sample
+   * @order 60
+   * @source 提取窗口内凭证（autoSample）
+   *
+   * @formula POST /sampling/cutoff-test(6601, 期末±5天)
+   * @name 自动从序时账抽样
+   * @category 取数
+   * @sheet K8-7
+   * @id k8-7.auto-sample
+   * @order 40
+   * @source （autoSample）
+   */
   async function autoSample(): Promise<void> {
     if (isReadonly?.value) return
     isLoading.value = true

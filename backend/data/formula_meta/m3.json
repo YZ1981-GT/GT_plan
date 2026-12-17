@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m3-1.audited-amount",
+      "sheets": [
+        "M3-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-1.contra-equity-end-balance",
+      "sheets": [
+        "M3-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 借方发生(回购增加) − 贷方发生(注销/再售减少)",
+      "category": "计算",
+      "source": "权益备抵类借方方向，与其余 M 相反（calcContraEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEquityEndBalance",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-1.subtotal",
+      "sheets": [
+        "M3-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "Σ 各回购批次行",
+      "category": "计算",
+      "source": "按回购批次分类合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-1.writeback-tb",
+      "sheets": [
+        "M3-1"
+      ],
+      "order": 40,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4201 库存股)",
+      "category": "logic_check",
+      "source": "审定数变化→(4201)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormData.ts"
+    },
+    {
+      "id": "m3-1.adjudication-vs-detail",
+      "sheets": [
+        "M3-1"
+      ],
+      "order": 50,
+      "name": "M3-1审定表 ↔ M3-2明细表勾稽",
+      "formula": "M3-1 期末审定合计 − M3-2 各批次期末金额合计",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3CrossSheet.ts"
+    },
+    {
+      "id": "m3-2.contra-equity-end-balance",
+      "sheets": [
+        "M3-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 借方(回购) − 贷方(注销/再售)",
+      "category": "计算",
+      "source": "备抵类明细期末余额（calcContraEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcContraEquityEndBalance",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-2.audited-amount",
+      "sheets": [
+        "M3-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各批次审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-2.subtotal",
+      "sheets": [
+        "M3-2"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "Σ 各批次行",
+      "category": "计算",
+      "source": "明细表列小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FormulaEngine.ts"
+    },
+    {
+      "id": "m3-3.use-m3-adjustment",
+      "sheets": [
+        "M3-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM3Adjustment",
+      "owner": "useM3Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3Adjustment.ts"
+    },
+    {
+      "id": "m3-3.use-m3-adjustment-2",
+      "sheets": [
+        "M3-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M3-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM3Adjustment",
+      "owner": "useM3Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3Adjustment.ts"
+    },
+    {
+      "id": "m3-4.fx-converted",
+      "sheets": [
+        "M3-4"
+      ],
+      "order": 10,
+      "name": "折算本位币金额",
+      "formula": "外币回购金额 × 汇率",
+      "category": "计算",
+      "source": "外币回购折算（calcFxConverted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFxConverted",
+      "owner": "useM3FxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FxEngine.ts"
+    },
+    {
+      "id": "m3-4.fx-diff",
+      "sheets": [
+        "M3-4"
+      ],
+      "order": 20,
+      "name": "外币折算差异",
+      "formula": "折算本位币 − 账面金额",
+      "category": "计算",
+      "source": "折算与账面差异（calcFxDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFxDiff",
+      "owner": "useM3FxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3FxEngine.ts"
+    },
+    {
+      "id": "m3-5.repurchase-amount",
+      "sheets": [
+        "M3-5"
+      ],
+      "order": 10,
+      "name": "回购金额",
+      "formula": "回购股数 × 回购价格",
+      "category": "计算",
+      "source": "回购成本测算（calcRepurchaseAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRepurchaseAmount",
+      "owner": "useM3TreasuryEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3TreasuryEngine.ts"
+    },
+    {
+      "id": "m3-5.cancel-diff",
+      "sheets": [
+        "M3-5"
+      ],
+      "order": 20,
+      "name": "注销冲减差额",
+      "formula": "注销金额 − 冲减实收资本(面值) − 冲减资本公积",
+      "category": "计算",
+      "source": "注销冲减剩余差额，>0 需进一步冲减盈余公积/未分配利润（calcCancelDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCancelDiff",
+      "owner": "useM3TreasuryEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3TreasuryEngine.ts"
+    },
+    {
+      "id": "m3-5.cancellation-to-m2-m4",
+      "sheets": [
+        "M3-5"
+      ],
+      "order": 30,
+      "name": "注销冲减 → M2实收资本 + M4资本公积",
+      "formula": "注销金额拆分：面值→M2 / 差额→M4",
+      "category": "取数",
+      "source": "注销金额拆分：面值部分冲减实收资本、差额部分冲减资本公积（cancellationToM2M4）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "cancellationToM2M4",
+      "owner": "useM3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3CrossSheet.ts"
+    },
+    {
+      "id": "m3-5.use-m3-cross-sheet",
+      "sheets": [
+        "M3-5"
+      ],
+      "order": 40,
+      "name": "注销冲减平衡校验",
+      "formula": "注销金额 = 冲减M2 + 冲减M4 + 未平差额",
+      "category": "logic_check",
+      "source": "未平差额 > 0.01 提示冲减盈余公积/未分配利润（hasRemainingDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM3CrossSheet",
+      "owner": "useM3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3CrossSheet.ts"
+    },
+    {
+      "id": "note.use-m3-adjudication",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M3-1 审定表各回购批次审定数",
+      "category": "取数",
+      "source": "附注取审定数（M3 手动带入按钮）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM3Adjudication",
+      "owner": "useM3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM3Adjudication.ts"
+    }
+  ]
+}

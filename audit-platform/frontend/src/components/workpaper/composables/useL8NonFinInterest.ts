@@ -70,6 +70,14 @@ export interface L8NonFinInterestRow {
  *
  * IF((还款日-借款日)=365, 还款日-借款日, 还款日-借款日+1)
  * 即：整年(365天)不加1，非整年加1天（含头含尾）
+ *
+ * @formula (还款日−借款日)=365→365；否则 (还款日−借款日)+1
+ * @name 计息天数
+ * @category 计算
+ * @sheet L8-4
+ * @id l8-4.interest-days
+ * @order 10
+ * @source 整年 365 不加 1，非整年算头算尾+1（calcInterestDays）
  */
 function calcInterestDays(startDate: string, endDate: string): number {
   if (!startDate || !endDate) return 0
@@ -88,6 +96,14 @@ function calcInterestDays(startDate: string, endDate: string): number {
 /**
  * 计算应计利息（actual/365制！非360制）
  * 应计利息 = 年利率 × 本金 / 365 × 计息天数
+ *
+ * @formula 年利率 × 本金 ÷ 365 × 计息天数
+ * @name 应计利息
+ * @category 计算
+ * @sheet L8-4
+ * @id l8-4.accrued-interest
+ * @order 20
+ * @source 按实际天数除 365 计息（calcAccruedInterest）
  */
 function calcAccruedInterest(annualRate: number, principal: number, days: number): number {
   return parseNum(annualRate) * parseNum(principal) / 365 * parseNum(days)

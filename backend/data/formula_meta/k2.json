@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k2-1.build-row",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "（buildRow、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Adjudication.ts"
+    },
+    {
+      "id": "k2-1.asset-end-balance",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 40,
+      "name": "期末余额",
+      "formula": "期初 + 借方 − 贷方",
+      "category": "计算",
+      "source": "资产类期末（calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetEndBalance",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2FormulaEngine.ts"
+    },
+    {
+      "id": "k2-1.subtotal-row",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 全部动态明细行",
+      "category": "计算",
+      "source": "明细项目行按客户实际情况增删（源模板：不存在的项目请删除）（subtotalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotalRow",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Adjudication.ts"
+    },
+    {
+      "id": "k2-1.pull-from-detail",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 60,
+      "name": "从 K2-2 明细带入",
+      "formula": "按项目名称聚合 K2-2 期末余额 → 审定表未审数",
+      "category": "取数",
+      "source": "行名精确匹配，审定表无该项目时自动建行（pullFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullFromDetail",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Adjudication.ts"
+    },
+    {
+      "id": "k2-1.build-row-2",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 70,
+      "name": "变动率",
+      "formula": "(本期审定 − 上期审定) ÷ |上期审定| × 100",
+      "category": "计算",
+      "source": "（buildRow、calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildRow",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Adjudication.ts"
+    },
+    {
+      "id": "k2-1.triangle-reconciliation",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 80,
+      "name": "三角勾稽差额",
+      "formula": "期末 − (期初 + 借方 − 贷方)",
+      "category": "logic_check",
+      "source": "reconciliation（calcTriangleReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTriangleReconciliation",
+      "owner": "useK2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2FormulaEngine.ts"
+    },
+    {
+      "id": "k2-1.adjudication-vs-detail",
+      "sheets": [
+        "K2-1"
+      ],
+      "order": 90,
+      "name": "审定↔明细勾稽",
+      "formula": "K2-1 审定合计 − K2-2 明细期末合计",
+      "category": "logic_check",
+      "source": "|diff|<0.01（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2CrossSheet.ts"
+    },
+    {
+      "id": "k2-2.recalc-row",
+      "sheets": [
+        "K2-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 增加 − 减少",
+      "category": "计算",
+      "source": "（_recalcRow、calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Detail.ts"
+    },
+    {
+      "id": "k2-2.subtotal",
+      "sheets": [
+        "K2-2"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各行(期初/增/减/期末)",
+      "category": "计算",
+      "source": "subtotals（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK2Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2FormulaEngine.ts"
+    },
+    {
+      "id": "k2-4.recalc-row",
+      "sheets": [
+        "K2-4"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 增加 − 摊销",
+      "category": "计算",
+      "source": "（_recalcRow、calcAssetEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK2ContractCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2ContractCost.ts"
+    },
+    {
+      "id": "k2-4.subtotal",
+      "sheets": [
+        "K2-4"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各行(合同金额/期初/增/摊销/期末)",
+      "category": "计算",
+      "source": "subtotals（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK2ContractCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2FormulaEngine.ts"
+    },
+    {
+      "id": "k2-4.capitalization-suggestions",
+      "sheets": [
+        "K2-4"
+      ],
+      "order": 30,
+      "name": "CAS14资本化判断",
+      "formula": "增量成本 ∧ 预期可收回 ∧ 与合同直接相关",
+      "category": "logic_check",
+      "source": "（capitalizationSuggestions）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "capitalizationSuggestions",
+      "owner": "useK2ContractCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2ContractCost.ts"
+    },
+    {
+      "id": "k2-4.contract-cost-vs-amort",
+      "sheets": [
+        "K2-4"
+      ],
+      "order": 40,
+      "name": "企业摊销↔测算勾稽",
+      "formula": "K2-4 企业摊销合计 − K2-5 测算摊销合计",
+      "category": "logic_check",
+      "source": "|diff|<0.01（contractCostVsAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "contractCostVsAmort",
+      "owner": "useK2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2CrossSheet.ts"
+    },
+    {
+      "id": "k2-5.straight-line-amort",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 10,
+      "name": "直线法摊销",
+      "formula": "取得成本 ÷ 摊销期总期数 × 本期期数",
+      "category": "计算",
+      "source": "总期=0 兜底 0（calcStraightLineAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLineAmort",
+      "owner": "useK2AmortizationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2AmortizationEngine.ts"
+    },
+    {
+      "id": "k2-5.progress-amort",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 20,
+      "name": "进度法摊销",
+      "formula": "取得成本 × (本期进度 − 上期进度)",
+      "category": "计算",
+      "source": "进度回退兜底 0（calcProgressAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProgressAmort",
+      "owner": "useK2Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2AmortizationEngine.ts"
+    },
+    {
+      "id": "k2-5.amortized-balance",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 30,
+      "name": "摊余成本",
+      "formula": "取得成本 − 累计摊销",
+      "category": "计算",
+      "source": "（calcAmortizedBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortizedBalance",
+      "owner": "useK2Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2AmortizationEngine.ts"
+    },
+    {
+      "id": "k2-5.amort-variance",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 40,
+      "name": "摊销差异",
+      "formula": "测算摊销 − 企业账面摊销",
+      "category": "计算",
+      "source": "（calcAmortVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortVariance",
+      "owner": "useK2Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2AmortizationEngine.ts"
+    },
+    {
+      "id": "k2-5.subtotal",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各行(成本/测算/累计/摊余/企业/差异)",
+      "category": "计算",
+      "source": "subtotals（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK2Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2FormulaEngine.ts"
+    },
+    {
+      "id": "k2-5.variance-exceed-rows",
+      "sheets": [
+        "K2-5"
+      ],
+      "order": 60,
+      "name": "差异超重要性水平高亮",
+      "formula": "|差异| > 重要性水平",
+      "category": "logic_check",
+      "source": "（varianceExceedRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "varianceExceedRows",
+      "owner": "useK2Amortization",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Amortization.ts"
+    },
+    {
+      "id": "k2-6.check-items",
+      "sheets": [
+        "K2-6"
+      ],
+      "order": 10,
+      "name": "分类正确性/流动性/可回收性/资本化合理性判定",
+      "formula": "各检查项「合规/不合规/不适用」点选",
+      "category": "logic_check",
+      "source": "四项（checkItems、K2_CHECK_DEFINITIONS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkItems",
+      "owner": "useK2Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Check.ts"
+    },
+    {
+      "id": "k2-6.has-non-compliant",
+      "sheets": [
+        "K2-6"
+      ],
+      "order": 20,
+      "name": "存在不合规项高亮",
+      "formula": "不合规项数 > 0",
+      "category": "logic_check",
+      "source": "summary.（hasNonCompliant）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasNonCompliant",
+      "owner": "useK2Check",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK2Check.ts"
+    }
+  ]
+}

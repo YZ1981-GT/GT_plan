@@ -190,6 +190,14 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M6-1 审定表期末审定数存于 item_id: "M6-M6-1-end-audited"（remark=期末审定余额）
    * - M6-2 明细表期末未分配利润存于 item_id: "M6-M6-2-retained-end"（remark=结转后期末余额）
+   *
+   * @formula M6-1 期末审定数 − M6-2 结转后期末未分配利润
+   * @name M6-1审定表 ↔ M6-2明细表勾稽
+   * @category logic_check
+   * @sheet M6-1
+   * @id m6-1.adjudication-vs-detail
+   * @order 50
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表期末：M6-1期末审定余额
@@ -216,6 +224,14 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M6记录的提取盈余公积：item_id "M6-M6-2-surplus-accrual"（remark=法定+任意盈余公积合计）
    * - M5实际计提：EventBus 'm5:surplus-accrual' 或持久化 "M6-cross-m5-accrual-confirmed"
+   *
+   * @formula M6-2 提取盈余公积 − M5 实际计提合计
+   * @name 提取盈余公积 ↔ M5计提一致性
+   * @category logic_check
+   * @sheet M6-4
+   * @id m6-4.surplus-vs-m5
+   * @order 10
+   * @source 订阅盈余公积计提事件核对提取盈余公积与实际计提合计，容差 0.01 元（surplusVsM5、calcLinkageDiff）
    */
   const surplusVsM5: ComputedRef<SurplusVsM5Result> = computed(() => {
     // M6-2中记录的提取盈余公积
@@ -241,6 +257,14 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M6记录的分配股利：item_id "M6-M6-2-dividend"（remark=应付普通股股利合计）
    * - M1实际宣告：EventBus 'm1:declared-confirmed' 或持久化 "M6-cross-m1-declared-confirmed"
+   *
+   * @formula M6-2 分配股利 − M1 实际宣告股利
+   * @name 分配股利 ↔ M1宣告一致性
+   * @category logic_check
+   * @sheet M6-4
+   * @id m6-4.dividend-vs-m1
+   * @order 20
+   * @source 订阅宣告确认事件核对分配股利与实际宣告股利，容差 0.01 元（dividendVsM1）
    */
   const dividendVsM1: ComputedRef<DividendVsM1Result> = computed(() => {
     // M6-2中记录的分配股利
@@ -265,6 +289,14 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * ADR-3: M6是利润分配结转枢纽，发布净利润驱动M5按法定10%计提盈余公积。
    * 事件名: 'm6:net-profit'
    * 载荷: { wpCode, netProfit, accrualBase, timestamp }
+   *
+   * @formula 本年净利润 → 驱动 M5 按法定 10% 计提
+   * @name 本年净利润 → M5计提基数
+   * @category 取数
+   * @sheet M6-4
+   * @id m6-4.publish-net-profit-to-m5
+   * @order 30
+   * @source 本年净利润发布联动事件驱动盈余公积按法定比例计提（publishNetProfitToM5）
    */
   function publishNetProfitToM5(netProfit: number, accrualBase?: number): void {
     const payload = {
@@ -282,6 +314,14 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * ADR-3: M6发布分配股利通知M1进行实际宣告处理。
    * 事件名: 'm6:profit-distributed'
    * 载荷: { wpCode, dividendAmount, cashDividend, stockDividend, timestamp }
+   *
+   * @formula 分配股利 → 通知 M1 宣告处理
+   * @name 分配股利 → M1应付股利
+   * @category 取数
+   * @sheet M6-4
+   * @id m6-4.publish-dividend-to-m1
+   * @order 40
+   * @source 分配股利发布联动事件通知应付股利宣告处理（publishDividendToM1）
    */
   function publishDividendToM1(
     dividendAmount: number,

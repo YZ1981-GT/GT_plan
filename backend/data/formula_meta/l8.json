@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l8-1.audited-amount",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数(本期发生额) + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "损益类各行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-1.occurrence",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 20,
+      "name": "本期发生额",
+      "formula": "借方发生 − 贷方发生",
+      "category": "计算",
+      "source": "损益类取发生额，非期末余额（calcOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcOccurrence",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-1.total-row",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 30,
+      "name": "合计(签名求和)",
+      "formula": "利息费用总额−利息资本化−利息收入+未确认融资费用−未实现融资收益+承兑贴息+汇兑损失−汇兑收益−汇兑资本化+手续费及其他",
+      "category": "计算",
+      "source": "各费用项目按正负号加减求和，对应源模板 B7 至 B16 的加减链（totalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useL8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8Adjudication.ts"
+    },
+    {
+      "id": "l8-1.change-amount",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 40,
+      "name": "变动额",
+      "formula": "本期审定 − 上期发生额",
+      "category": "计算",
+      "source": "变动额（calcChangeAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeAmount",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-1.change-rate",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 50,
+      "name": "变动率",
+      "formula": "(本期 − 上期) ÷ 上期 × 100",
+      "category": "计算",
+      "source": "上期=0 返 'N/A'；|变动率|>20% 异常高亮（calcChangeRate、isChangeRateExceeding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-1.use-l8-adjudication",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 60,
+      "name": "TB 回写(6603 发生额)",
+      "formula": "本期审定合计 → 回写 trial_balance 科目 6603（发生额口径）",
+      "category": "取数",
+      "source": "审定保存后回写试算平衡表科目 6603（发生额口径），并发布审定事件通知下游刷新（saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL8Adjudication",
+      "owner": "useL8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8Adjudication.ts"
+    },
+    {
+      "id": "l8-1.validate-adjudication-vs-detail",
+      "sheets": [
+        "L8-1"
+      ],
+      "order": 70,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表本期审定合计 − 明细表净财务费用合计",
+      "category": "logic_check",
+      "source": "|差额| < 0.01 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateAdjudicationVsDetail",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-2.subtotal",
+      "sheets": [
+        "L8-2"
+      ],
+      "order": 10,
+      "name": "本期未审合计",
+      "formula": "Σ(1月 ~ 12月)",
+      "category": "计算",
+      "source": "月度合计（N=SUM(B:M)）（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-2.audited-amount",
+      "sheets": [
+        "L8-2"
+      ],
+      "order": 20,
+      "name": "本期审定",
+      "formula": "本期未审合计 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定（Q=N+O+P）（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useL8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-2.use-l8-detail",
+      "sheets": [
+        "L8-2"
+      ],
+      "order": 30,
+      "name": "占比",
+      "formula": "本行本期审定 ÷ 合计行本期审定 × 100",
+      "category": "计算",
+      "source": "各费用项目占比（R 列）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL8Detail",
+      "owner": "useL8Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8Detail.ts"
+    },
+    {
+      "id": "l8-2.net-finance-expense",
+      "sheets": [
+        "L8-2"
+      ],
+      "order": 40,
+      "name": "净财务费用",
+      "formula": "利息支出 − 利息收入 + 汇兑损益 + 手续费 + 其他",
+      "category": "计算",
+      "source": "利息收入为减项（calcNetFinanceExpense）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetFinanceExpense",
+      "owner": "useL8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8FormulaEngine.ts"
+    },
+    {
+      "id": "l8-3.use-l8-adjustment",
+      "sheets": [
+        "L8-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "类别(报表调整/账项调整/其他)+借方/贷方（useL8Adjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL8Adjustment",
+      "owner": "useL8Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8Adjustment.ts"
+    },
+    {
+      "id": "l8-3.use-l8-adjustment-2",
+      "sheets": [
+        "L8-3"
+      ],
+      "order": 20,
+      "name": "发布调整事件",
+      "formula": "EventBus 'adjustment:created'",
+      "category": "取数",
+      "source": "通知 A13 汇总 + L8-1 审定表",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL8Adjustment",
+      "owner": "useL8Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8Adjustment.ts"
+    },
+    {
+      "id": "l8-4.interest-days",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 10,
+      "name": "计息天数",
+      "formula": "(还款日−借款日)=365→365；否则 (还款日−借款日)+1",
+      "category": "计算",
+      "source": "整年 365 不加 1，非整年算头算尾+1（calcInterestDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestDays",
+      "owner": "useL8NonFinInterest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8NonFinInterest.ts"
+    },
+    {
+      "id": "l8-4.accrued-interest",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 20,
+      "name": "应计利息",
+      "formula": "年利率 × 本金 ÷ 365 × 计息天数",
+      "category": "计算",
+      "source": "按实际天数除 365 计息（calcAccruedInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAccruedInterest",
+      "owner": "useL8NonFinInterest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8NonFinInterest.ts"
+    },
+    {
+      "id": "l8-4.deductible-interest",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 30,
+      "name": "可扣除利息",
+      "formula": "本金 × 同期金融机构基准利率 × 天数 ÷ 360",
+      "category": "计算",
+      "source": "税前扣除限额，360 天制（所得税法实施条例第38条）（calcDeductibleInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeductibleInterest",
+      "owner": "useL8InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8InterestEngine.ts"
+    },
+    {
+      "id": "l8-4.excess-interest",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 40,
+      "name": "超标利息",
+      "formula": "账载利息 − 可扣除利息",
+      "category": "logic_check",
+      "source": ">0 橙色提示纳税调增（calcExcessInterest / hasExcessInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExcessInterest",
+      "owner": "useL8InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8InterestEngine.ts"
+    },
+    {
+      "id": "l8-4.aggregate-interest",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 50,
+      "name": "L 循环利息汇聚",
+      "formula": "L1 短期借款 + L3 长期借款 + L4 应付债券 + L5 未确认融资费用摊销",
+      "category": "取数",
+      "source": "订阅 l1/l3/l4/l5 利息事件汇总（aggregateInterest / interestFromLCycle）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "aggregateInterest",
+      "owner": "useL8InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8InterestEngine.ts"
+    },
+    {
+      "id": "l8-4.interest-diff",
+      "sheets": [
+        "L8-4"
+      ],
+      "order": 60,
+      "name": "测算 ↔ 账面利息一致性",
+      "formula": "L 循环测算利息合计 − 账面利息支出(L8-2)",
+      "category": "logic_check",
+      "source": "|差额| < 100 元视为一致（calcInterestDiff / estimatedVsBooked）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestDiff",
+      "owner": "useL8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8InterestEngine.ts"
+    },
+    {
+      "id": "l8-5.is-cross-period",
+      "sheets": [
+        "L8-5"
+      ],
+      "order": 10,
+      "name": "跨期判定",
+      "formula": "应归属期间 ≠ 实际入账期间 → 跨期",
+      "category": "logic_check",
+      "source": "费用归属与记账不一致（isCrossPeriod）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isCrossPeriod",
+      "owner": "useL8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8CutoffEngine.ts"
+    },
+    {
+      "id": "l8-5.extract-cutoff-window",
+      "sheets": [
+        "L8-5"
+      ],
+      "order": 20,
+      "name": "截止窗口提取",
+      "formula": "报表日 ±N 天(默认±5)内的序时账明细",
+      "category": "取数",
+      "source": "序时账窗口提取（extractCutoffWindow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "extractCutoffWindow",
+      "owner": "useL8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8CutoffEngine.ts"
+    },
+    {
+      "id": "l8-5.cross-period-total",
+      "sheets": [
+        "L8-5"
+      ],
+      "order": 30,
+      "name": "跨期金额合计",
+      "formula": "Σ 跨期条目金额",
+      "category": "计算",
+      "source": "跨期条目汇总（calcCrossPeriodTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCrossPeriodTotal",
+      "owner": "useL8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8CutoffEngine.ts"
+    },
+    {
+      "id": "l8-5.cross-period-rate",
+      "sheets": [
+        "L8-5"
+      ],
+      "order": 40,
+      "name": "跨期率",
+      "formula": "跨期笔数 ÷ 窗口内总笔数 × 100",
+      "category": "计算",
+      "source": "窗口内跨期率（calcCrossPeriodRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCrossPeriodRate",
+      "owner": "useL8CutoffEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL8CutoffEngine.ts"
+    }
+  ]
+}

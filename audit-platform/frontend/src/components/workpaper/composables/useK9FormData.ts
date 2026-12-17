@@ -299,7 +299,25 @@ export function useK9FormData(opts: {
       const { rows } = await fetchTrialBalanceRows(projectId.value, { accountPrefix: ACCOUNT_CODE_6602 })
       // 损益类本期借 / 贷按试算表单边口径拆，科目及其明细之和（端点没有 borrowing / lending / debit_amount，原先恒 0）
       const pl = tbProfitLossUnder(rows, ACCOUNT_CODE_6602)
+      /**
+       * @formula Σ 各分录借方调整金额
+       * @name 借方合计
+       * @category 计算
+       * @sheet K9-3
+       * @id k9-3.total-debit
+       * @order 20
+       * @source （totalDebit）
+       */
       const totalDebit = pl.debit
+      /**
+       * @formula Σ 各分录贷方调整金额
+       * @name 贷方合计
+       * @category 计算
+       * @sheet K9-3
+       * @id k9-3.total-credit
+       * @order 30
+       * @source （totalCredit）
+       */
       const totalCredit = pl.credit
       const auditedAmount = pl.audited ?? 0
       const found = pl.found

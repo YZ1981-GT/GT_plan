@@ -91,6 +91,16 @@ function parseAmt(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/**
+ * @formula Σ 各行(期初/借/贷/期末/准备/审定/期后收款)
+ * @name 合计
+ * @category 计算
+ * @sheet K1-10
+ * @id k1-10.subtotal
+ * @order 30
+ * @source summary（calcSubtotal）
+ * @owner useK1OverdueCheck
+ */
 function calcSubtotal(nums: number[]): number {
   return nums.reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0)
 }
@@ -180,8 +190,35 @@ export interface K14AdjustmentNets {
 export function readK14AdjustmentNets(allResponses: Map<string, any>): K14AdjustmentNets {
   const rows = _getJson(allResponses, ROWS_KEY)
   if (Array.isArray(rows) && rows.length > 0) {
+    /**
+     * @formula Σ(借−贷)｜账项调整且科目 1221
+     * @name 1221 AJE净额
+     * @category 计算
+     * @sheet K1-4
+     * @id k1-4.receivable-aje-net
+     * @order 20
+     * @source （receivableAjeNet）
+     */
     let receivableAjeNet = 0
+    /**
+     * @formula Σ(借−贷)｜报表调整且科目 1221
+     * @name 1221 RJE净额
+     * @category 计算
+     * @sheet K1-4
+     * @id k1-4.receivable-rje-net
+     * @order 30
+     * @source （receivableRjeNet）
+     */
     let receivableRjeNet = 0
+    /**
+     * @formula Σ(借−贷)｜科目 1231 按调整类别
+     * @name 坏账准备1231 AJE/RJE净额
+     * @category 计算
+     * @sheet K1-4
+     * @id k1-4.bad-debt-aje-net
+     * @order 40
+     * @source （badDebtAjeNet、badDebtRjeNet）
+     */
     let badDebtAjeNet = 0
     let badDebtRjeNet = 0
     for (const raw of rows) {
@@ -283,6 +320,15 @@ export function useK1Adjustment(params: {
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
+  /**
+   * @formula 借方调整合计 − 贷方调整合计
+   * @name 借贷平衡
+   * @category logic_check
+   * @sheet K1-4
+   * @id k1-4.balance-check
+   * @order 10
+   * @source |diff|<0.01（balanceCheck）
+   */
   const balanceCheck = computed<K1BalanceCheck>(() => {
     const diff = balanceDiff.value
     return {
@@ -521,6 +567,15 @@ export function useK1Adjustment(params: {
     }
   }
 
+  /**
+   * @formula 净额按未审权重回写 K1-1 组合行 AJE/RJE
+   * @name 回写K1-1
+   * @category 取数
+   * @sheet K1-4
+   * @id k1-4.publish-and-sync
+   * @order 50
+   * @source →（publishAndSync、applyK14NetsToK11）
+   */
   function publishAndSync(): K14WritebackResult | undefined {
     _writeNetKeys(
       receivableAjeNet.value,
@@ -547,6 +602,15 @@ export function useK1Adjustment(params: {
     return k11
   }
 
+  /**
+   * @formula 账项调整行推送至 A13 未更正错报汇总
+   * @name 推送A13错报
+   * @category logic_check
+   * @sheet K1-4
+   * @id k1-4.push-to-a13
+   * @order 60
+   * @source a13:push-misstatement（pushToA13、eventBus）
+   */
   function pushToA13(rowIds?: string[]): void {
     const targets = rowIds?.length
       ? rows.value.filter((r) => rowIds.includes(r.rowId))
@@ -654,6 +718,15 @@ export function useK1Adjustment(params: {
     return pushed
   }
 
+  /**
+   * @formula 拉取含 1221 分录导入本表
+   * @name 从中央调整模块同步
+   * @category 取数
+   * @sheet K1-4
+   * @id k1-4.sync-from-adjustment-module
+   * @order 70
+   * @source （syncFromAdjustmentModule）
+   */
   async function syncFromAdjustmentModule(): Promise<number> {
     const projectId = params.projectId.value
     if (!projectId || isReadonly.value) return 0

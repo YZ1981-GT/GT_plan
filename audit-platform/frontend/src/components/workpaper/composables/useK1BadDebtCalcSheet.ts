@@ -51,10 +51,28 @@ function round2(n: number): number {
   return Math.round(parseNum(n) * 100) / 100
 }
 
+/**
+ * @formula 审定余额① × 损失率②
+ * @name 应计提
+ * @category 计算
+ * @sheet K1-8
+ * @id k1-8.expected
+ * @order 10
+ * @source （calcExpected、recalcLine）
+ */
 function calcExpected(balance: number, rate: number): number {
   return round2(parseNum(balance) * parseNum(rate))
 }
 
+/**
+ * @formula 应计提③ − 账面准备④
+ * @name 差异
+ * @category 计算
+ * @sheet K1-8
+ * @id k1-8.diff
+ * @order 20
+ * @source （calcDiff）
+ */
 function calcDiff(expected: number, book: number): number {
   return round2(parseNum(expected) - parseNum(book))
 }
@@ -120,6 +138,15 @@ function resolveCreditSegments(
   return G5_CREDIT_TERM_SEGMENTS.map((s) => ({ ...s }))
 }
 
+/**
+ * @formula 单项 + 信用期组合 + 账龄组合 逐列汇总
+ * @name 合计
+ * @category 计算
+ * @sheet K1-8
+ * @id k1-8.sum-lines
+ * @order 50
+ * @source （sumLines、grandTotal）
+ */
 function sumLines(rows: K1CalcLineRow[]) {
   const active = rows.filter((r) => !r.archived)
   return {
@@ -301,6 +328,15 @@ export function useK1BadDebtCalcSheet() {
     diff: round2(singleTotal.value.diff + creditTotal.value.diff + agingTotal.value.diff),
   }))
 
+  /**
+   * @formula |测算应计提合计 − 账面准备合计| ≥ 0.01
+   * @name 测算差异告警
+   * @category logic_check
+   * @sheet K1-8
+   * @id k1-8.diff-alert
+   * @order 60
+   * @source （diffAlert）
+   */
   const diffAlert = computed(() => {
     const d = grandTotal.value.diff
     if (Math.abs(d) < 0.01) return ''
@@ -447,7 +483,17 @@ export function useK1BadDebtCalcSheet() {
     touch()
   }
 
-  /** 从 K1-2 明细汇总账龄审定余额至第一账龄组合 */
+  /**
+   * 从 K1-2 明细汇总账龄审定余额至第一账龄组合
+   *
+   * @formula 按往来对象/账龄段汇总审定余额
+   * @name 从K1-2带入余额
+   * @category 取数
+   * @sheet K1-8
+   * @id k1-8.pull-balances-from-k1-detail
+   * @order 70
+   * @source （pullBalancesFromK1Detail）
+   */
   function pullBalancesFromK1Detail(allResponses: Map<string, any>): { singles: number; agingBands: number } {
     const raw = allResponses.get('K1-2-detail-rows')?.remark
     if (!raw) {

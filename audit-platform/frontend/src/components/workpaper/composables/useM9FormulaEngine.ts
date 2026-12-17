@@ -53,6 +53,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M9-1
+ * @id m9-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M9-2
+ * @id m9-2.audited-amount
+ * @order 30
+ * @source 各分项审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -86,6 +102,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（OCI增加）
  * @param debit - 借方发生额（OCI减少/重分类进损益）
  * @returns 期末余额（贷方余额）
+ *
+ * @formula 期初 + 贷方发生(OCI增加) − 借方发生(减少/重分类进损益)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M9-1
+ * @id m9-1.equity-end-balance
+ * @order 20
+ * @source 权益类贷方方向（calcEquityEndBalance）
+ *
+ * @formula 期初 + 贷方(OCI增加) − 借方(减少/重分类)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M9-2
+ * @id m9-2.equity-end-balance
+ * @order 10
+ * @source 各分项按「期初 + 其他综合收益增加 − 减少/重分类」现算（calcEquityEndBalance）
  */
 export function calcEquityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -103,6 +135,22 @@ export function calcEquityEndBalance(begin: number, credit: number, debit: numbe
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 不可重分类 / Σ 可重分类
+ * @name 区块小计
+ * @category 计算
+ * @sheet M9-1
+ * @id m9-1.subtotal
+ * @order 30
+ * @source 双大类分组合计（calcSubtotal）
+ *
+ * @formula Σ 各 OCI 分项
+ * @name 明细合计
+ * @category 计算
+ * @sheet M9-2
+ * @id m9-2.subtotal
+ * @order 40
+ * @source 明细表列小计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0

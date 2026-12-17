@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m8-1.audited-amount",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-1.equity-end-balance",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(计提) − 借方发生(转回/使用)",
+      "category": "计算",
+      "source": "权益类贷方方向 E=B+C-D（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-1.subtotal",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "row13 = SUM(rows 7-12)",
+      "category": "计算",
+      "source": "审定表期末合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-1.use-m8-adjudication",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 40,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定（J=I−E）",
+      "category": "计算",
+      "source": "本期变动额（M 循环统一）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM8Adjudication",
+      "owner": "useM8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8Adjudication.ts"
+    },
+    {
+      "id": "m8-1.writeback-tb",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 50,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(一般风险准备，按本项目科目表名称定位)",
+      "category": "logic_check",
+      "source": "审定数变化→(定位到的一般风险准备科目；定位不到不发布)回写核对（writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM8Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormData.ts"
+    },
+    {
+      "id": "m8-1.adjudication-vs-detail",
+      "sheets": [
+        "M8-1"
+      ],
+      "order": 60,
+      "name": "M8-1审定表 ↔ M8-2明细表勾稽",
+      "formula": "M8-1 合计(row13) − M8-2 合计(row17)",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM8CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8CrossSheet.ts"
+    },
+    {
+      "id": "m8-2.equity-end-balance",
+      "sheets": [
+        "M8-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(计提) − 借方(转回/使用)",
+      "category": "计算",
+      "source": "明细期末余额（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-2.audited-amount",
+      "sheets": [
+        "M8-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各项审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-2.subtotal",
+      "sheets": [
+        "M8-2"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "row17 = SUM(rows 10-16)",
+      "category": "计算",
+      "source": "明细表期末合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM8FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8FormulaEngine.ts"
+    },
+    {
+      "id": "m8-3.use-m8-adjustment",
+      "sheets": [
+        "M8-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM8Adjustment",
+      "owner": "useM8Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8Adjustment.ts"
+    },
+    {
+      "id": "m8-3.use-m8-adjustment-2",
+      "sheets": [
+        "M8-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M8-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM8Adjustment",
+      "owner": "useM8Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8Adjustment.ts"
+    },
+    {
+      "id": "m8-4.risk-provision",
+      "sheets": [
+        "M8-4"
+      ],
+      "order": 10,
+      "name": "应计提一般风险准备",
+      "formula": "风险资产期末余额 × 计提比例(≥1.5%)",
+      "category": "计算",
+      "source": "金融企业按风险资产 1.5% 计提（G 列）（calcRiskProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRiskProvision",
+      "owner": "useM8RiskEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8RiskEngine.ts"
+    },
+    {
+      "id": "m8-4.provision-diff",
+      "sheets": [
+        "M8-4"
+      ],
+      "order": 20,
+      "name": "计提差异",
+      "formula": "应计提 − 账面计提",
+      "category": "计算",
+      "source": "正=计提不足/负=超额计提（calcProvisionDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProvisionDiff",
+      "owner": "useM8RiskEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM8RiskEngine.ts"
+    },
+    {
+      "id": "m8-4.accounts-found",
+      "sheets": [
+        "M8-4"
+      ],
+      "order": 30,
+      "name": "适用性提示",
+      "formula": "试算表中找到「一般风险准备」科目（渲染返回 accounts_found）",
+      "category": "logic_check",
+      "source": "试算表中找不到一般风险准备科目时页面顶部提示，并给程序裁剪入口，不阻断编制（accountsFound）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "accountsFound",
+      "owner": "WpAccountAbsenceHint",
+      "file": "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue"
+    },
+    {
+      "id": "note.on-adjudicated-refresh",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M8-1 审定表审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "onAdjudicatedRefresh",
+      "owner": "M8TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/m8/core/M8TabAdjustment.vue"
+    }
+  ]
+}

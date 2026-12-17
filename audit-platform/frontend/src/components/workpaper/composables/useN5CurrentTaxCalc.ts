@@ -78,12 +78,30 @@ export function useN5CurrentTaxCalc(options: UseN5CurrentTaxCalcOptions) {
 
   // ─── 1. 会计利润总额（来自A类利润表联动或手填） ────────────────────────────
 
+  /**
+   * @formula A 利润表利润总额 → N5-4 会计利润总额
+   * @name 会计利润总额取自 A 利润表
+   * @category 取数
+   * @sheet N5-4
+   * @id n5-4.accounting-profit
+   * @order 50
+   * @source 跨底稿取数（accountingProfit、profitFromIncomeStatement）
+   */
   const accountingProfit: ComputedRef<number> = computed(() => {
     return parseNum(getField('4', 'accounting-profit'))
   })
 
   // ─── 2. 纳税调增/调减合计（来自N5-5纳税调整明细） ─────────────────────────
 
+  /**
+   * @formula N5-5 调增合计/调减合计 → N5-4
+   * @name 纳税调增/调减合计取自 N5-5
+   * @category 取数
+   * @sheet N5-4
+   * @id n5-4.add-back-total
+   * @order 60
+   * @source 纳税调整回填（addBackTotal / deductTotal）
+   */
   const addBackTotal: ComputedRef<number> = computed(() => {
     return parseNum(getField('5', 'add-back-total'))
   })
@@ -119,6 +137,15 @@ export function useN5CurrentTaxCalc(options: UseN5CurrentTaxCalcOptions) {
 
   // ─── 6. 减免税额 / 抵免税额（来自N5-6税收优惠） ──────────────────────────
 
+  /**
+   * @formula N5-6 减免税额合计 → N5-4 减免所得税额行
+   * @name 减免税额取自 N5-6
+   * @category 取数
+   * @sheet N5-4
+   * @id n5-4.tax-relief
+   * @order 70
+   * @source 税收优惠回填（taxRelief）
+   */
   const taxRelief: ComputedRef<number> = computed(() => {
     return parseNum(getField('6', 'tax-relief-total'))
   })
@@ -129,12 +156,30 @@ export function useN5CurrentTaxCalc(options: UseN5CurrentTaxCalcOptions) {
 
   // ─── 7. 加计扣除额（来自N5-6-1） ─────────────────────────────────────────
 
+  /**
+   * @formula N5-6-1 加计扣除额 → 纳税调减
+   * @name 加计扣除额取自 N5-6-1
+   * @category 取数
+   * @sheet N5-4
+   * @id n5-4.super-deduction
+   * @order 80
+   * @source 研发加计扣除回填（superDeduction）
+   */
   const superDeduction: ComputedRef<number> = computed(() => {
     return parseNum(getField('6-1', 'super-deduction-total'))
   })
 
   // ─── 8. 当期应纳所得税（最终结果） ───────────────────────────────────────
 
+  /**
+   * @formula MAX(0, 应纳所得税额 − 减免税额 − 抵免税额)
+   * @name 当期应纳所得税额
+   * @category 计算
+   * @sheet N5-4
+   * @id n5-4.current-tax-2
+   * @order 30
+   * @source 当期所得税不为负（currentTax）
+   */
   const currentTax: ComputedRef<number> = computed(() => {
     // 亏损时当期所得税为0
     if (taxableIncome.value <= 0) return 0
@@ -144,6 +189,15 @@ export function useN5CurrentTaxCalc(options: UseN5CurrentTaxCalcOptions) {
 
   // ─── 9. 亏损判断 ──────────────────────────────────────────────────────────
 
+  /**
+   * @formula 应纳税所得额 < 0 → 亏损(当期所得税=0)
+   * @name 亏损判定
+   * @category logic_check
+   * @sheet N5-4
+   * @id n5-4.is-loss
+   * @order 40
+   * @source 亏损标记（isLoss）
+   */
   const isLoss: ComputedRef<boolean> = computed(() => {
     return taxableIncome.value < 0
   })
@@ -228,6 +282,22 @@ export function useN5CurrentTaxCalc(options: UseN5CurrentTaxCalcOptions) {
 
   /**
    * 同步当期所得税到N5-1审定表（回填）
+   *
+   * @formula N5-4 当期应纳所得税额 → N5-1 当期所得税费用行
+   * @name 当期所得税费用取自 N5-4
+   * @category 取数
+   * @sheet N5-1
+   * @id n5-1.sync-current-tax-to-adjudication
+   * @order 20
+   * @source 当期所得税费用由当期计算表回填（syncCurrentTaxToAdjudication）
+   *
+   * @formula N5-4 当期应纳所得税额 → N5-1 审定表
+   * @name 当期所得税 → 回填 N5-1
+   * @category 取数
+   * @sheet N5-4
+   * @id n5-4.sync-current-tax-to-adjudication
+   * @order 90
+   * @source 回填审定表（syncCurrentTaxToAdjudication）
    */
   async function syncCurrentTaxToAdjudication(): Promise<void> {
     await saveField('1', 'current-tax', currentTax.value)

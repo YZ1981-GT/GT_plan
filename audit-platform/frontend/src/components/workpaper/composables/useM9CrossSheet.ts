@@ -171,6 +171,14 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *   或遍历 "M9-M9-2-row-*-end" 模式累加
    *
    * Req 2.5: M9-1审定表 SHALL 与M9-2明细合计交叉验证
+   *
+   * @formula M9-1 期末合计 − M9-2(不可+可重分类)合计
+   * @name M9-1审定表 ↔ M9-2明细表勾稽
+   * @category logic_check
+   * @sheet M9-1
+   * @id m9-1.adjudication-vs-detail
+   * @order 60
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M9-1期末审定余额合计
@@ -210,6 +218,14 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * Req 4.2: THE OCI_Engine SHALL 接收G8其他权益工具投资公允价值变动
    * Req 4.5: 核对差异=来源金额-账面OCI增加
    * Req 4.8: THE M9 SHALL 通过cross_wp_references关联G8、J2
+   *
+   * @formula G8 其他权益工具投资公允变动(税后) − 账面 OCI 增加(不可重分类)
+   * @name G8公允价值变动核对
+   * @category logic_check
+   * @sheet M9-4
+   * @id m9-4.oci-vs-g8
+   * @order 30
+   * @source 订阅公允价值变动事件核对其他权益工具投资税后变动与账面其他综合收益增加，容差 0.01 元（ociVsG8）
    */
   const ociVsG8: ComputedRef<OciConsistencyResult> = computed(() => {
     // G8来源金额(税后公允价值变动)
@@ -239,6 +255,14 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * Req 4.3: THE OCI_Engine SHALL 接收J2设定受益计划重计量
    * Req 4.5: 核对差异=来源金额-账面OCI增加
    * Req 4.8: THE M9 SHALL 通过cross_wp_references关联G8、J2
+   *
+   * @formula J2 设定受益计划重计量(税后) − 账面 OCI 增加(不可重分类)
+   * @name J2重计量核对
+   * @category logic_check
+   * @sheet M9-4
+   * @id m9-4.oci-vs-j2
+   * @order 40
+   * @source 订阅重计量事件核对设定受益计划税后重计量与账面其他综合收益增加，容差 0.01 元（ociVsJ2）
    */
   const ociVsJ2: ComputedRef<OciConsistencyResult> = computed(() => {
     // J2来源金额(税后重计量)

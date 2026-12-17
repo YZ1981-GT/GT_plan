@@ -55,6 +55,14 @@
  * @param cashFlows - 未来各期现金流数组（正值，按期排列，最后一期含本金偿还）
  * @param marketRate - 市场利率（年利率，小数形式，如 0.06 表示 6%）
  * @returns 负债成分（现值）
+ *
+ * @formula Σ 未来现金流 ÷ (1+市场利率)^期数
+ * @name 负债成分
+ * @category 计算
+ * @sheet L4-5
+ * @id l4-5.liability-component
+ * @order 10
+ * @source 未来现金流按市场利率折现现值（市场利率=0 则不折现）（calcLiabilityComponent）
  */
 export function calcLiabilityComponent(cashFlows: number[], marketRate: number): number {
   if (cashFlows.length === 0) return 0
@@ -95,6 +103,14 @@ export function calcLiabilityComponent(cashFlows: number[], marketRate: number):
  * @param totalProceeds - 发行总额（实际收到的全部对价）
  * @param liabilityComponent - 负债成分（由 calcLiabilityComponent 计算）
  * @returns 权益成分（正常为正值，异常可为负值）
+ *
+ * @formula 发行总额 − 负债成分
+ * @name 权益成分
+ * @category 计算
+ * @sheet L4-5
+ * @id l4-5.equity-component
+ * @order 20
+ * @source 剩余法（calcEquityComponent，CAS37）
  */
 export function calcEquityComponent(totalProceeds: number, liabilityComponent: number): number {
   return totalProceeds - liabilityComponent

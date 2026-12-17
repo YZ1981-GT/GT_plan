@@ -106,6 +106,22 @@ function calcDaysDiff(target: Date, base: Date): number {
  * @param bookDate 记账日期 YYYY-MM-DD
  * @param _periodEnd 会计期间截止日 YYYY-MM-DD（预留扩展，当前以自然月比较）
  * @returns true=跨期（两日期分属不同会计期间），false=同期或无法判断
+ *
+ * @formula 记账日期与原始凭证日期 自然月(年+月)不同即跨期
+ * @name 跨期判定(V2S)
+ * @category logic_check
+ * @sheet K9-6
+ * @id k9-6.is-cross-period
+ * @order 10
+ * @source 记账→原始（isCrossPeriod / crossesByNaturalMonth）
+ *
+ * @formula 原始凭证日期与记账日期 自然月不同即跨期
+ * @name 跨期判定(S2V)
+ * @category logic_check
+ * @sheet K9-7
+ * @id k9-7.is-cross-period
+ * @order 10
+ * @source 原始→记账完整性（isCrossPeriod）
  */
 export function isCrossPeriod(sourceDate: string, bookDate: string, _periodEnd: string): boolean {
   // 薄封装：委托 cutoffCanonical.crossesByNaturalMonth（natural-month 单一真源，

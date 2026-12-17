@@ -81,6 +81,22 @@ const BALANCE_THRESHOLD = 0.01
  * M1-3 调整分录业务逻辑
  *
  * @param formData 由调用方传入的 useM1FormData 实例
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet M1-3
+ * @id m1-3.use-m1-adjustment
+ * @order 10
+ * @source 调整分录借贷平衡
+ *
+ * @formula 账项调整→AJE / 重分类调整→RJE 汇总回写 M1-1
+ * @name AJE/RJE 回写审定表
+ * @category 取数
+ * @sheet M1-3
+ * @id m1-3.use-m1-adjustment-2
+ * @order 20
+ * @source 监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（loadFromResponses）
  */
 export function useM1Adjustment(formData: ReturnType<typeof useM1FormData>) {
   const { debouncedSave, saveBatch } = formData

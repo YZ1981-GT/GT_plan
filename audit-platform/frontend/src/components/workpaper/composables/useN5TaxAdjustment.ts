@@ -103,6 +103,15 @@ export interface UseN5TaxAdjustmentOptions {
   getField: (sheet: string, field: string) => any
 }
 
+/**
+ * @formula 研发费用加计扣除行联动 N5-6-1
+ * @name 研发费用加计扣除行 → N5-6-1
+ * @category 取数
+ * @sheet N5-5
+ * @id n5-5.use-n5-tax-adjustment
+ * @order 60
+ * @source 加计扣除联动（='N5-6-1'）（linkedSource）
+ */
 export function useN5TaxAdjustment(options: UseN5TaxAdjustmentOptions) {
   const { allResponses, saveField, getField } = options
 
@@ -150,6 +159,15 @@ export function useN5TaxAdjustment(options: UseN5TaxAdjustmentOptions) {
 
   // ─── 3. 各类小计 ──────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 同类(收入类/扣除类/资产类/特殊事项/其他)行调增/调减
+   * @name 各类小计
+   * @category 计算
+   * @sheet N5-5
+   * @id n5-5.category-subtotals
+   * @order 40
+   * @source 分类小计（categorySubtotals）
+   */
   const categorySubtotals: ComputedRef<N5TaxAdjustmentCategorySummary[]> = computed(() => {
     return CATEGORIES.map(category => {
       const catRows = groupedByCategory.value[category]
@@ -241,6 +259,14 @@ export function useN5TaxAdjustment(options: UseN5TaxAdjustmentOptions) {
 
   /**
    * 将调增/调减合计回填到N5-4当期计算表
+   *
+   * @formula N5-5 调增合计/调减合计 → N5-4 计算表
+   * @name 调增/调减合计 → 回填 N5-4
+   * @category 取数
+   * @sheet N5-5
+   * @id n5-5.sync-totals-to-current-tax-calc
+   * @order 50
+   * @source 回填当期计算表（syncTotalsToCurrentTaxCalc）
    */
   async function syncTotalsToCurrentTaxCalc(): Promise<void> {
     await saveField('5', 'add-back-total', addBackTotal.value)

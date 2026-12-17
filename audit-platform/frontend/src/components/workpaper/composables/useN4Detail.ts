@@ -134,10 +134,28 @@ export function useN4Detail(params: UseN4DetailParams) {
   function _normalizeRow(raw: any, idx: number): N4DetailRow {
     const taxBasis = parseNum(raw.taxBasis)
     const taxRate = parseNum(raw.taxRate)
+    /**
+     * @formula 计税依据 × 适用税率
+     * @name 本期税额
+     * @category 计算
+     * @sheet N4-2
+     * @id n4-2.period-amount
+     * @order 10
+     * @source 各税种本期税额（分税种专用公式见 ）（periodAmount、useN4MultiTaxEngine）
+     */
     const periodAmount = taxBasis * taxRate
     const priorAmount = parseNum(raw.priorAmount)
     const yoyChange = calcYoyChange(periodAmount, priorAmount)
     const n2Accrual = parseNum(raw.n2Accrual)
+    /**
+     * @formula 本期税额 − N2 计提额
+     * @name N2 计提差异
+     * @category logic_check
+     * @sheet N4-2
+     * @id n4-2.diff
+     * @order 30
+     * @source 本期税额与计提额的差异不为 0 标红，计提额来自应交税费联动（useN4Detail）
+     */
     const diff = periodAmount - n2Accrual
 
     return {

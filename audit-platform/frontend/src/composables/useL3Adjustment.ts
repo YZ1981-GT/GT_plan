@@ -63,6 +63,14 @@ const BALANCE_THRESHOLD = 0.01
  * L3-3 调整分录业务逻辑
  *
  * @param formData 由调用方传入的 useL3FormData 实例
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet L3-3
+ * @id l3-3.use-l3-adjustment
+ * @order 10
+ * @source AJE/RJE 借贷平衡
  */
 export function useL3Adjustment(formData: ReturnType<typeof useL3FormData>) {
   const { debouncedSave, saveBatch } = formData

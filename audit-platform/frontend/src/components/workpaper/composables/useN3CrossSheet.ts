@@ -180,6 +180,14 @@ export function useN3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - N1递延税资产期末: item_id "N3-cross-n1-asset-balance"（N1回写/手工录入）
    * - N3递延税负债期末: item_id "N3-1-end-balance-total"
    * - 是否同一纳税主体: item_id "N3-cross-n1-same-entity"（conclusion="true"/"false"）
+   *
+   * @formula 同一纳税主体可抵销后净额列示；不同主体 N1/N3 分列
+   * @name 与 N1 对应关系
+   * @category logic_check
+   * @sheet N3-1
+   * @id n3-1.n3-to-n1-correspondence
+   * @order 80
+   * @source 递延税资产/负债抵销判定（n3ToN1Correspondence）
    */
   const n3ToN1Correspondence: ComputedRef<N3ToN1CorrespondenceResult> = computed(() => {
     // N1递延税资产期末余额（从N1传入或手工录入）
@@ -210,6 +218,14 @@ export function useN3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - 期初余额: item_id "N3-1-begin-balance"（conclusion=期初金额）
    * - 期末审定: item_id "N3-1-end-balance-total"（conclusion=审定期末金额）
+   *
+   * @formula 期末审定 − 期初 → N5-8 递延所得税费用核对
+   * @name 本期变动额 → N5-8
+   * @category 取数
+   * @sheet N3-1
+   * @id n3-1.deferred-tax-change
+   * @order 100
+   * @source 递延税负债本期变动发布联动事件供所得税费用核对表 N5 核对（deferredTaxChange）
    */
   const deferredTaxChange: ComputedRef<DeferredTaxChangeResult> = computed(() => {
     const beginBalance = getResponseNum(allResponses.value, 'N3-1-begin-balance')

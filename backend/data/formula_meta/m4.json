@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m4-1.audited-amount",
+      "sheets": [
+        "M4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-1.equity-end-balance",
+      "sheets": [
+        "M4-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(增加) − 借方发生(减少)",
+      "category": "计算",
+      "source": "权益类贷方方向（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-1.subtotal",
+      "sheets": [
+        "M4-1"
+      ],
+      "order": 30,
+      "name": "区块小计",
+      "formula": "Σ 资本溢价 / Σ 其他资本公积",
+      "category": "计算",
+      "source": "双区块分类合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-1.writeback-tb",
+      "sheets": [
+        "M4-1"
+      ],
+      "order": 40,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4002 资本公积)",
+      "category": "logic_check",
+      "source": "审定数变化→(4002)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormData.ts"
+    },
+    {
+      "id": "m4-1.adjudication-vs-detail",
+      "sheets": [
+        "M4-1"
+      ],
+      "order": 50,
+      "name": "M4-1审定表 ↔ M4-2明细表勾稽",
+      "formula": "M4-1 期末合计 − M4-2(资本溢价+其他资本公积)合计",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4CrossSheet.ts"
+    },
+    {
+      "id": "m4-2.equity-end-balance",
+      "sheets": [
+        "M4-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(增加) − 借方(减少)",
+      "category": "计算",
+      "source": "明细期末余额（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-2.audited-amount",
+      "sheets": [
+        "M4-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各项审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-2.subtotal",
+      "sheets": [
+        "M4-2"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "Σ 资本溢价 + Σ 其他资本公积",
+      "category": "计算",
+      "source": "明细表列小计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4FormulaEngine.ts"
+    },
+    {
+      "id": "m4-3.use-m4-adjustment",
+      "sheets": [
+        "M4-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM4Adjustment",
+      "owner": "useM4Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4Adjustment.ts"
+    },
+    {
+      "id": "m4-3.use-m4-adjustment-2",
+      "sheets": [
+        "M4-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M4-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM4Adjustment",
+      "owner": "useM4Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4Adjustment.ts"
+    },
+    {
+      "id": "m4-4.share-based-diff",
+      "sheets": [
+        "M4-4"
+      ],
+      "order": 10,
+      "name": "J3股份支付确认差异",
+      "formula": "J3 权益结算确认金额 − 账面其他资本公积增加",
+      "category": "logic_check",
+      "source": "订阅股份支付确认事件核对权益结算确认金额与账面其他资本公积增加（shareBasedVsJ3）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcShareBasedDiff",
+      "owner": "useM4ReserveEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4ReserveEngine.ts"
+    },
+    {
+      "id": "m4-4.fx-diff-vs-m2",
+      "sheets": [
+        "M4-4"
+      ],
+      "order": 20,
+      "name": "M2外币折算差异核对",
+      "formula": "M2 外币出资折算差异 − M4 资本溢价外币折算变动",
+      "category": "logic_check",
+      "source": "订阅外币折算差异事件核对计入资本溢价金额，容差 0.01 元（fxDiffVsM2）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fxDiffVsM2",
+      "owner": "useM4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM4CrossSheet.ts"
+    },
+    {
+      "id": "note.on-adjudicated-refresh",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M4-1 审定表(资本溢价+其他资本公积)审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "onAdjudicatedRefresh",
+      "owner": "M4TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/m4/core/M4TabDisclosureListed.vue"
+    }
+  ]
+}

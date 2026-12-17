@@ -110,14 +110,41 @@ function buildDefaultSectionThree(): K1SectionThreeCheck[] {
   return K1_STAGE_SECTION_THREE_LABELS.map(label => ({ label, value: '否' as K1SectionBoolValue }))
 }
 
+/**
+ * @formula 13 项风险迹象任一为「是」
+ * @name 信用风险显著增加(SICR)
+ * @category logic_check
+ * @sheet K1-7
+ * @id k1-7.k1-has-significant-increase
+ * @order 10
+ * @source （calcK1HasSignificantIncrease）
+ */
 export function calcK1HasSignificantIncrease(checks: K1SectionOneCheck[]): boolean {
   return checks.some(c => c.value === '是')
 }
 
+/**
+ * @formula 3 项条件全部为「是」
+ * @name 较低信用风险豁免
+ * @category logic_check
+ * @sheet K1-7
+ * @id k1-7.k1-has-low-credit-risk
+ * @order 20
+ * @source （calcK1HasLowCreditRisk）
+ */
 export function calcK1HasLowCreditRisk(checks: K1SectionTwoCheck[]): boolean {
   return checks.length === 3 && checks.every(c => c.value === '是')
 }
 
+/**
+ * @formula 6 项已减值迹象任一为「是」
+ * @name 已减值判定
+ * @category logic_check
+ * @sheet K1-7
+ * @id k1-7.k1-has-credit-impairment
+ * @order 30
+ * @source （calcK1HasCreditImpairment）
+ */
 export function calcK1HasCreditImpairment(checks: K1SectionThreeCheck[]): boolean {
   return checks.some(c => c.value === '是')
 }
@@ -138,6 +165,15 @@ export function getK1StageTriggerLabels(row: K1StageRow): string[] {
   return hits
 }
 
+/**
+ * @formula 含较低信用风险豁免的三阶段判定
+ * @name 建议阶段
+ * @category 计算
+ * @sheet K1-7
+ * @id k1-7.recalc-row
+ * @order 40
+ * @source （recalcRow、determineStageWithExemption）
+ */
 function recalcRow(row: K1StageRow): K1StageRow {
   row.isSignificantIncrease = calcK1HasSignificantIncrease(row.sectionOneChecks)
   row.isImpaired = calcK1HasCreditImpairment(row.sectionThreeChecks)
@@ -502,16 +538,45 @@ export function useK1StageCheck(opts: UseK1StageCheckOpts) {
     return s
   })
 
-  /** 阶段迁移但未填变动说明 */
+  /**
+   * 阶段迁移但未填变动说明
+   *
+   * @formula priorStage ≠ stage 且变动说明为空
+   * @name 阶段迁移未填说明
+   * @category logic_check
+   * @sheet K1-7
+   * @id k1-7.stage-migration-warnings
+   * @order 60
+   * @source （stageMigrationWarnings）
+   */
   const stageMigrationWarnings = computed(() =>
     rows.value.filter(r => r.priorStage !== r.stage && !r.changeNote?.trim()),
   )
 
+  /**
+   * @formula companyStage ≠ 审计 stage
+   * @name 企业↔审计阶段不一致
+   * @category logic_check
+   * @sheet K1-7
+   * @id k1-7.inconsistent-rows
+   * @order 50
+   * @source summary.（inconsistentRows、inconsistentCount）
+   */
   const inconsistentRows = computed(() =>
     rows.value.filter(r => r.companyStage !== r.stage),
   )
 
-  /** 从 K1-10 长期未收回自动勾选逾期项并升级阶段 */
+  /**
+   * 从 K1-10 长期未收回自动勾选逾期项并升级阶段
+   *
+   * @formula 按逾期天数/无法收回/涉诉自动勾选并升级(只升不降)
+   * @name 从K1-10逾期升级阶段
+   * @category 取数
+   * @sheet K1-7
+   * @id k1-7.apply-from-k110
+   * @order 80
+   * @source （applyFromK110、mergeOverdueStageHintsToK7）
+   */
   function applyFromK110(): { added: number; upgraded: number; checked: number } {
     const hints = pullK110OverdueHints(allResponses.value)
     if (!hints.length) return { added: 0, upgraded: 0, checked: 0 }
@@ -520,11 +585,30 @@ export function useK1StageCheck(opts: UseK1StageCheckOpts) {
     return { added: merged.added, upgraded: merged.upgraded, checked: merged.checked }
   }
 
+  /**
+   * @formula 企业≠审计阶段生成坏账准备 1231 调整备忘
+   * @name 不一致→K1-4调整草稿
+   * @category logic_check
+   * @sheet K1-7
+   * @id k1-7.build-inconsistency-adj-drafts
+   * @order 90
+   * @source （buildInconsistencyAdjDrafts、buildK1StageInconsistencyAdjDrafts）
+   */
   function buildInconsistencyAdjDrafts(): K1StageInconsistencyDraft[] {
     return buildK1StageInconsistencyAdjDrafts(rows.value)
   }
 
-  /** 从 K1-2 明细带入往来对象与期末余额 */
+  /**
+   * 从 K1-2 明细带入往来对象与期末余额
+   *
+   * @formula 往来对象与期末余额、企业阶段带入
+   * @name 从K1-2带入
+   * @category 取数
+   * @sheet K1-7
+   * @id k1-7.apply-from-k12-detail
+   * @order 70
+   * @source （applyFromK12Detail）
+   */
   function applyFromK12Detail(): { added: number; updated: number } {
     let added = 0
     let updated = 0

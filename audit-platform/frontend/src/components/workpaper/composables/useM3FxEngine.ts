@@ -39,6 +39,14 @@ function safe(v: unknown): number {
  * @param amount - 原币回购金额（外币，如 USD/HKD）
  * @param rate - 回购日即期汇率（1外币=X人民币）
  * @returns 折算本位币金额（人民币）
+ *
+ * @formula 外币回购金额 × 汇率
+ * @name 折算本位币金额
+ * @category 计算
+ * @sheet M3-4
+ * @id m3-4.fx-converted
+ * @order 10
+ * @source 外币回购折算（calcFxConverted）
  */
 export function calcFxConverted(amount: number, rate: number): number {
   return safe(amount) * safe(rate)
@@ -56,6 +64,14 @@ export function calcFxConverted(amount: number, rate: number): number {
  * @param converted - 折算本位币金额（calcFxConverted 计算结果）
  * @param booked - 账面本位币金额（被审计单位已入账金额）
  * @returns 折算差异（正=折算>账面，负=折算<账面）
+ *
+ * @formula 折算本位币 − 账面金额
+ * @name 外币折算差异
+ * @category 计算
+ * @sheet M3-4
+ * @id m3-4.fx-diff
+ * @order 20
+ * @source 折算与账面差异（calcFxDiff）
  */
 export function calcFxDiff(converted: number, booked: number): number {
   return safe(converted) - safe(booked)

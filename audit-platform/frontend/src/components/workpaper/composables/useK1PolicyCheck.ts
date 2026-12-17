@@ -181,6 +181,15 @@ export function useK1PolicyCheck(opts: UseK1PolicyCheckOpts) {
 
   const k18Groups = computed(() => extractK18GroupNames(opts.allResponses.value))
 
+  /**
+   * @formula K1-6 组合基础 vs K1-8 测算组合名称核对
+   * @name 组合划分与K1-8一致性
+   * @category logic_check
+   * @sheet K1-6
+   * @id k1-6.k18-combo-consistency
+   * @order 10
+   * @source （k18ComboConsistency、computeK16K18ComboConsistency）
+   */
   const k18ComboConsistency: ComputedRef<K16K18ComboConsistency> = computed(() =>
     computeK16K18ComboConsistency(
       combos.value.map((c) => c.basis),
@@ -192,6 +201,15 @@ export function useK1PolicyCheck(opts: UseK1PolicyCheckOpts) {
     combos.value.filter((c) => c.basis.trim()).length,
   )
 
+  /**
+   * @formula 组合/政策/历史损失/前瞻性/同业/说明/结论 完成项计数
+   * @name 完成度评分
+   * @category logic_check
+   * @sheet K1-6
+   * @id k1-6.completion-score
+   * @order 40
+   * @source （completionScore）
+   */
   const completionScore: ComputedRef<{ done: number; total: number }> = computed(() => {
     const checks = [
       comboCount.value > 0,
@@ -231,12 +249,30 @@ export function useK1PolicyCheck(opts: UseK1PolicyCheckOpts) {
     if (row) (row as any)[field] = value
   }
 
+  /**
+   * @formula 按 K1-8 组合名称合并到本表组合划分
+   * @name 从K1-8同步组合
+   * @category 取数
+   * @sheet K1-6
+   * @id k1-6.sync-combos-from-k18
+   * @order 20
+   * @source （syncCombosFromK18、mergeCombosFromK18）
+   */
   function syncCombosFromK18(): { added: number; updated: number } {
     const result = mergeCombosFromK18(combos.value, k18Groups.value)
     combos.value = result.combos
     return { added: result.added, updated: result.updated }
   }
 
+  /**
+   * @formula 拉取/回写 K2 历史损失率与 K1-8 测算率
+   * @name K2账龄损失率↔K1-8勾稽
+   * @category 取数
+   * @sheet K1-6
+   * @id k1-6.pull-k2-rates-from-k18-sheet
+   * @order 30
+   * @source （pullK2RatesFromK18Sheet、pushK2RatesToK18）
+   */
   function pullK2RatesFromK18Sheet(): number {
     const pulled = pullK2RatesFromK18(opts.allResponses.value, k18ComboConsistency.value.matched)
     let changed = 0

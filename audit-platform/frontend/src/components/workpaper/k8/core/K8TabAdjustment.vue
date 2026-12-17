@@ -220,7 +220,17 @@ interface AdjustmentEntry {
   remark: string
 }
 
-/** 类别 → K8-1 审定表 AJE/RJE 桶映射：账项调整/其他→AJE，报表调整→RJE(重分类) */
+/**
+ * 类别 → K8-1 审定表 AJE/RJE 桶映射：账项调整/其他→AJE，报表调整→RJE(重分类)
+ *
+ * @formula 报表调整→RJE(重分类)；账项调整/其他→AJE(账项调整)
+ * @name 类别→调整桶
+ * @category 计算
+ * @sheet K8-3
+ * @id k8-3.category-to-bucket
+ * @order 10
+ * @source 分录分桶（categoryToBucket）
+ */
 function categoryToBucket(cat: AdjCategory): 'aje' | 'rje' {
   return cat === '报表调整' ? 'rje' : 'aje'
 }
@@ -235,9 +245,36 @@ function legacyTypeToCategory(t: string): AdjCategory {
 const entries = ref<AdjustmentEntry[]>([])
 
 // ═══ 计算属性：借贷平衡 ═══
+/**
+ * @formula Σ 各分录借方调整金额
+ * @name 借方合计
+ * @category 计算
+ * @sheet K8-3
+ * @id k8-3.total-debits
+ * @order 20
+ * @source 借贷平衡校验用（totalDebits）
+ */
 const totalDebits = computed(() => entries.value.reduce((sum, e) => sum + (e.debitAmount || 0), 0))
+/**
+ * @formula Σ 各分录贷方调整金额
+ * @name 贷方合计
+ * @category 计算
+ * @sheet K8-3
+ * @id k8-3.total-credits
+ * @order 30
+ * @source 借贷平衡校验用（totalCredits）
+ */
 const totalCredits = computed(() => entries.value.reduce((sum, e) => sum + (e.creditAmount || 0), 0))
 const balanceDiff = computed(() => totalDebits.value - totalCredits.value)
+/**
+ * @formula |Σ借方 − Σ贷方| < 0.005
+ * @name 借贷平衡
+ * @category logic_check
+ * @sheet K8-3
+ * @id k8-3.is-balanced
+ * @order 40
+ * @source 不平衡禁止回写（isBalanced）
+ */
 const isBalanced = computed(() => Math.abs(balanceDiff.value) < 0.005)
 
 // ═══ 同步到集中调整登记（workpaper-adjustment-centralization） ═══
@@ -339,6 +376,23 @@ function persistEntries(): void {
 }
 
 // ═══ 保存回写K8-1 + EventBus ═══
+/**
+ * @formula Σ(账项/其他分录: 借−贷) → K8-1-aje-total
+ * @name AJE合计回写K8-1
+ * @category 取数
+ * @sheet K8-3
+ * @id k8-3.handle-save-writeback
+ * @order 50
+ * @source 损益类对科目影响=借−贷（handleSaveWriteback）
+ *
+ * @formula Σ(报表调整分录: 借−贷) → K8-1-rje-total
+ * @name RJE合计回写K8-1
+ * @category 取数
+ * @sheet K8-3
+ * @id k8-3.handle-save-writeback-2
+ * @order 60
+ * @source 供 K8-1 审定表消费（handleSaveWriteback）
+ */
 function handleSaveWriteback(): void {
   if (!isBalanced.value) {
     ElMessage.warning('借贷不平衡，无法回写')

@@ -56,6 +56,14 @@ function safe(v: unknown): number {
  *
  * @param hasContractualObligation - 是否存在交付现金/金融资产的合同义务
  * @returns 分类结论：'equity'（权益工具）或 'liability'（金融负债）
+ *
+ * @formula 有合同义务 → 金融负债；无合同义务 → 权益工具
+ * @name 工具分类判定
+ * @category logic_check
+ * @sheet M10-4
+ * @id m10-4.classify-instrument
+ * @order 10
+ * @source CAS37 权益/负债区分（classifyInstrument）
  */
 export function classifyInstrument(hasContractualObligation: boolean): 'equity' | 'liability' {
   return hasContractualObligation ? 'liability' : 'equity'
@@ -76,6 +84,14 @@ export function classifyInstrument(hasContractualObligation: boolean): 'equity' 
  * @param total - 工具总额（发行金额/面值）
  * @param equityPart - 权益部分金额
  * @returns 负债部分金额
+ *
+ * @formula 工具总额 − 权益部分金额
+ * @name 负债部分金额
+ * @category 计算
+ * @sheet M10-4
+ * @id m10-4.split-amount
+ * @order 20
+ * @source 复合金融工具拆分（splitAmount）
  */
 export function splitAmount(total: number, equityPart: number): number {
   return safe(total) - safe(equityPart)
@@ -96,6 +112,14 @@ export function splitAmount(total: number, equityPart: number): number {
  * @param liability - 负债部分金额
  * @param total - 工具总额
  * @returns 是否守恒（equity + liability === total）
+ *
+ * @formula 权益部分 + 负债部分 = 工具总额
+ * @name 分类金额守恒校验
+ * @category logic_check
+ * @sheet M10-4
+ * @id m10-4.classification-consistency
+ * @order 30
+ * @source 复合工具拆分金额守恒（calcClassificationConsistency）
  */
 export function calcClassificationConsistency(equity: number, liability: number, total: number): boolean {
   const eq = safe(equity)

@@ -80,6 +80,15 @@ export function useK2Check(
 ) {
   // ─── State ─────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 各检查项「合规/不合规/不适用」点选
+   * @name 分类正确性/流动性/可回收性/资本化合理性判定
+   * @category logic_check
+   * @sheet K2-6
+   * @id k2-6.check-items
+   * @order 10
+   * @source 四项（checkItems、K2_CHECK_DEFINITIONS）
+   */
   const checkItems = ref<K2CheckItem[]>([])
 
   // ─── Load ──────────────────────────────────────────────────────────────────
@@ -111,6 +120,16 @@ export function useK2Check(
 
   // ─── Computed: Summary (Req 6.3) ──────────────────────────────────────────
 
+  /**
+   * @formula 不合规项数 > 0
+   * @name 存在不合规项高亮
+   * @category logic_check
+   * @sheet K2-6
+   * @id k2-6.has-non-compliant
+   * @order 20
+   * @source summary.（hasNonCompliant）
+   * @symbol hasNonCompliant
+   */
   const summary: ComputedRef<K2CheckSummary> = computed(() => {
     const items = checkItems.value
     const total = items.length

@@ -45,6 +45,14 @@ const OVERDUE_MEDIUM_DAYS = 90 // 30-90天：橙色（中风险）
  *
  * @param formData 由调用方传入的 useL1FormData 实例
  * @param reportDate 报告期截止日
+ *
+ * @formula 报告期截止日 − 借款到期日
+ * @name 逾期天数
+ * @category 计算
+ * @sheet L1-7
+ * @id l1-7.use-l1-overdue-check
+ * @order 10
+ * @source 报告期截止日 − 借款到期日：无到期日记 0，正值为逾期、负值为未到期（calcOverdueDays）
  */
 export function useL1OverdueCheck(
   formData: ReturnType<typeof useL1FormData>,
@@ -63,6 +71,15 @@ export function useL1OverdueCheck(
       const isOverdue = computedOverdueDays > 0
 
       // 分级
+      /**
+       * @formula <30天=低(黄)/30~90天=中(橙)/>90天=高(红)
+       * @name 逾期风险分级
+       * @category logic_check
+       * @sheet L1-7
+       * @id l1-7.overdue-level
+       * @order 20
+       * @source 逾期天数分级高亮（overdueLevel）
+       */
       let overdueLevel: OverdueLevel = 'none'
       if (isOverdue) {
         if (computedOverdueDays < OVERDUE_LOW_DAYS) {
@@ -90,7 +107,17 @@ export function useL1OverdueCheck(
     return computedRows.value.filter(r => r.isOverdue).length
   })
 
-  /** 逾期金额合计 */
+  /**
+   * 逾期金额合计
+   *
+   * @formula Σ 逾期行 逾期金额
+   * @name 逾期金额合计
+   * @category 计算
+   * @sheet L1-7
+   * @id l1-7.total-overdue-amount
+   * @order 30
+   * @source 逾期笔数与金额统计（totalOverdueAmount/overdueCount）
+   */
   const totalOverdueAmount: ComputedRef<number> = computed(() => {
     return parseFloat(
       calcSubtotal(

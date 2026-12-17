@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k13-1.audited-amount",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各支出去向行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-1.prior-audited",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 30,
+      "name": "上期审定数",
+      "formula": "上期未审 + 上期AJE + 上期RJE",
+      "category": "计算",
+      "source": "（priorAudited、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorAudited",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-1.yo-y-change",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 40,
+      "name": "同比变动率",
+      "formula": "(本期审定 − 上期审定) ÷ |上期审定|",
+      "category": "计算",
+      "source": "上期为 0 返 null（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13FormulaEngine.ts"
+    },
+    {
+      "id": "k13-1.total-row",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各去向行审定",
+      "category": "计算",
+      "source": "（totalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-1.writeback-tb",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 60,
+      "name": "TB回写6711发生额",
+      "formula": "审定合计 回写 trial-balance(6711, is_occurrence)",
+      "category": "取数",
+      "source": "审定合计经发布门回写试算表 6711 发生额",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-1.adjudication-vs-detail",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 70,
+      "name": "审定↔明细勾稽",
+      "formula": "K13-1 审定合计(K13-1-audited-total) − K13-2 明细合计(K13-2-subtotal)",
+      "category": "logic_check",
+      "source": "差异<0.01 视为一致（adjudicationVsDetail / detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK13CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13CrossSheet.ts"
+    },
+    {
+      "id": "k13-1.adjustment-reconcile",
+      "sheets": [
+        "K13-1"
+      ],
+      "order": 80,
+      "name": "审定↔K13-3调整勾稽",
+      "formula": "K13-3 净影响(K13-1-aje-total/rje-total) − 本表 AJE/RJE 列合计",
+      "category": "logic_check",
+      "source": "不一致=尚未反映 K13-3 调整（adjustmentReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-2.subtotal",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 10,
+      "name": "月度合计",
+      "formula": "Σ(1~12月借方发生)",
+      "category": "计算",
+      "source": "N 列月度合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13FormulaEngine.ts"
+    },
+    {
+      "id": "k13-2.audited-amount",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "月度合计 + AJE + RJE",
+      "category": "计算",
+      "source": "明细行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Detail.ts"
+    },
+    {
+      "id": "k13-2.proportion",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 30,
+      "name": "占比",
+      "formula": "本行审定 ÷ 合计审定",
+      "category": "计算",
+      "source": "占比（calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcProportion",
+      "owner": "useK13FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13FormulaEngine.ts"
+    },
+    {
+      "id": "k13-2.prior-audited",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 40,
+      "name": "上期审定数",
+      "formula": "上期金额 + 上期AJE + 上期RJE",
+      "category": "计算",
+      "source": "（priorAudited、calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorAudited",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Detail.ts"
+    },
+    {
+      "id": "k13-2.prior-proportion",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 50,
+      "name": "上期占比",
+      "formula": "本行上期审定 ÷ 上期合计审定",
+      "category": "计算",
+      "source": "（priorProportion、calcProportion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorProportion",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Detail.ts"
+    },
+    {
+      "id": "k13-2.yo-y-change",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 60,
+      "name": "同比变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "（calcYoYChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoYChange",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13FormulaEngine.ts"
+    },
+    {
+      "id": "k13-2.subtotal-2",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "Σ 各明细行(金额/月度/AJE/RJE/审定/上期)",
+      "category": "计算",
+      "source": "subtotal→ K13-2-subtotal（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13FormulaEngine.ts"
+    },
+    {
+      "id": "k13-2.apply-monthly-rows",
+      "sheets": [
+        "K13-2"
+      ],
+      "order": 80,
+      "name": "从序时账按月取数",
+      "formula": "拉序时账 6711 按明细科目×月聚合(借−贷) 回填 12 月",
+      "category": "取数",
+      "source": "同名覆盖/缺失新增，保留 AJE/RJE/上期（applyMonthlyRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyMonthlyRows",
+      "owner": "useK13Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Detail.ts"
+    },
+    {
+      "id": "k13-3.aje-net6711",
+      "sheets": [
+        "K13-3"
+      ],
+      "order": 10,
+      "name": "AJE净影响(6711)",
+      "formula": "Σ(借−贷)｜AJE 分录",
+      "category": "计算",
+      "source": "借方科目净影响=借−贷（ajeNet6711）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "ajeNet6711",
+      "owner": "useK13Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjustment.ts"
+    },
+    {
+      "id": "k13-3.rje-net6711",
+      "sheets": [
+        "K13-3"
+      ],
+      "order": 20,
+      "name": "RJE净影响(6711)",
+      "formula": "Σ(借−贷)｜RJE 分录",
+      "category": "计算",
+      "source": "（rjeNet6711）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rjeNet6711",
+      "owner": "useK13Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjustment.ts"
+    },
+    {
+      "id": "k13-3.balance",
+      "sheets": [
+        "K13-3"
+      ],
+      "order": 30,
+      "name": "借贷平衡",
+      "formula": "|Σ借方 − Σ贷方| ≤ 0.01",
+      "category": "logic_check",
+      "source": "平衡通过才允许保存+发布（_calcBalance / isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_calcBalance",
+      "owner": "useK13Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjustment.ts"
+    },
+    {
+      "id": "k13-3.adjustment-reconcile",
+      "sheets": [
+        "K13-3"
+      ],
+      "order": 40,
+      "name": "净影响回写K13-1",
+      "formula": "AJE/RJE 净影响 → K13-1-aje-total / K13-1-rje-total",
+      "category": "取数",
+      "source": "供 K13-1 勾稽消费（adjustmentReconcile、saveAndPublish）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useK13Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjudication.ts"
+    },
+    {
+      "id": "k13-3.a13push-misstatement",
+      "sheets": [
+        "K13-3"
+      ],
+      "order": 50,
+      "name": "发布调整事件+推送A13",
+      "formula": "平衡通过 → adjustment:created(K13) + a13:push-misstatement",
+      "category": "logic_check",
+      "source": "借贷平衡通过后发布调整创建事件并补发 A13 错报推送",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushMisstatement",
+      "owner": "useK13Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK13Adjustment.ts"
+    },
+    {
+      "id": "note.apply-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K13-1-rows 按去向名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated + adjustment:created K13（buildAdjAuditedMap、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K13TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k13/core/K13TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.apply-auto-fill-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K13-1-rows 按去向名称匹配审定数",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated + adjustment:created K13（buildAdjAuditedMap、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K13TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k13/core/K13TabDisclosureSoe.vue"
+    }
+  ]
+}

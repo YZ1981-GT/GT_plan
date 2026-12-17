@@ -110,6 +110,14 @@ function calcChangeRate(beginning: number, endBalance: number): number {
  *
  * @param formData 由调用方传入的 useM5FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动额÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet M5-1
+ * @id m5-1.use-m5-adjudication
+ * @order 40
+ * @source 审定表条件除法（M 循环统一）
  */
 export function useM5Adjudication(
   formData: ReturnType<typeof useM5FormData>,

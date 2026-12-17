@@ -103,6 +103,23 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
 
   // ─── 构建行数据（负债类！期末=期初+贷-借） ────────────────────────────────────
 
+  /**
+   * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+   * @name 审定数
+   * @category 计算
+   * @sheet K3-1
+   * @id k3-1.build-row
+   * @order 20
+   * @source （buildRow、calcAuditedAmount）
+   *
+   * @formula (本期审定 − 上期审定) ÷ 上期审定
+   * @name 变动率
+   * @category 计算
+   * @sheet K3-1
+   * @id k3-1.build-row-2
+   * @order 60
+   * @source 上期0→特判（buildRow、calcChangeRate）
+   */
   function buildRow(prefix: string, rowKey: string, label: string): K3AdjRow {
     const id = `K3-1-${prefix}-${rowKey}`
     const begin = num(allResponses.value, `${id}-begin`)
@@ -183,10 +200,28 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
 
   // ─── 合计行 ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 保证金/往来款/代收代付/其他
+   * @name 按性质分类合计
+   * @category 计算
+   * @sheet K3-1
+   * @id k3-1.nature-subtotal
+   * @order 40
+   * @source （natureSubtotal、calcSubtotal）
+   */
   const natureSubtotal: ComputedRef<K3AdjRow> = computed(() => {
     return buildSubtotalRow('合计', byNatureRows.value)
   })
 
+  /**
+   * @formula Σ 动态账龄段各行
+   * @name 按账龄分类合计
+   * @category 计算
+   * @sheet K3-1
+   * @id k3-1.aging-subtotal
+   * @order 50
+   * @source （agingSubtotal、calcSubtotal）
+   */
   const agingSubtotal: ComputedRef<K3AdjRow> = computed(() => {
     const rows = byAgingRows.value
     const s = (fn: (r: K3AdjRow) => number) => calcSubtotal(rows.map(fn))
@@ -253,6 +288,14 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
    * TB预填：仅在性质行全部未审数为0且无持久化数据时，
    * 将tbData.unadjusted2241 seed到性质合计的"其他"行未审数（兜底预填）。
    * 持久化优先——已编辑过的不覆盖。
+   *
+   * @formula 无持久化时 tbData.unadjusted2241 seed 至性质行
+   * @name TB预填未审数
+   * @category 取数
+   * @sheet K3-1
+   * @id k3-1.seed-from-tb-if-empty
+   * @order 80
+   * @source 手工优先不覆盖（seedFromTbIfEmpty）
    */
   function seedFromTbIfEmpty(): void {
     const tbUnadj = tbData.value?.unadjusted2241 ?? 0

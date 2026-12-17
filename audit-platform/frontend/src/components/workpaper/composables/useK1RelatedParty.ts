@@ -62,7 +62,17 @@ export function isK1RelatedPartyMarked(relatedParty: string | null | undefined):
   return !!rp && rp !== '否'
 }
 
-/** B19 清单名称匹配 → 建议关联关系（默认其他关联方） */
+/**
+ * B19 清单名称匹配 → 建议关联关系（默认其他关联方）
+ *
+ * @formula 债务人名匹配 B19 → 建议关联关系
+ * @name B19匹配建议关联关系
+ * @category logic_check
+ * @sheet K1-11
+ * @id k1-11.match-k1-related-party-from-registry
+ * @order 70
+ * @source （matchK1RelatedPartyFromRegistry）
+ */
 export function matchK1RelatedPartyFromRegistry(
   counterparty: string,
   registry: string[],
@@ -93,6 +103,15 @@ export function normalizeK1RelatedPartyRow(raw: Partial<K1RelatedPartyRow>): K1R
   })
 }
 
+/**
+ * @formula B19 清单有而本表缺的关联方(漏列)
+ * @name B19清单完整性
+ * @category logic_check
+ * @sheet K1-11
+ * @id k1-11.k1-missing-related-parties
+ * @order 60
+ * @source （computeK1MissingRelatedParties）
+ */
 export function computeK1MissingRelatedParties(
   registry: string[],
   rows: Array<{ name: string }>,
@@ -148,6 +167,15 @@ export function inferMovementFromBalances(begin: number, end: number): { debit: 
   return { debit: 0, credit: 0 }
 }
 
+/**
+ * @formula 期初 + 借方 − 贷方
+ * @name 期末余额
+ * @category 计算
+ * @sheet K1-11
+ * @id k1-11.recalc-k1-related-party-row
+ * @order 10
+ * @source （recalcK1RelatedPartyRow、calcAssetEndBalance）
+ */
 export function recalcK1RelatedPartyRow(row: K1RelatedPartyRow): K1RelatedPartyRow {
   const beginBalance = parseNum(row.beginBalance)
   const debit = parseNum(row.debit)
@@ -165,10 +193,28 @@ export function recalcK1RelatedPartyRow(row: K1RelatedPartyRow): K1RelatedPartyR
   }
 }
 
+/**
+ * @formula 期末余额 − 坏账准备
+ * @name 账面价值
+ * @category 计算
+ * @sheet K1-11
+ * @id k1-11.book-value-of
+ * @order 20
+ * @source （bookValueOf、calcNetValue）
+ */
 export function bookValueOf(row: K1RelatedPartyRow): number {
   return calcNetValue(parseNum(row.endBalance), parseNum(row.provision))
 }
 
+/**
+ * @formula 期末 − (期初 + 借 − 贷)
+ * @name 三角勾稽
+ * @category logic_check
+ * @sheet K1-11
+ * @id k1-11.row-balance-gap
+ * @order 40
+ * @source （rowBalanceGap、calcTriangleReconciliation）
+ */
 export function rowBalanceGap(row: K1RelatedPartyRow): number {
   return calcTriangleReconciliation(
     parseNum(row.beginBalance),
@@ -178,6 +224,15 @@ export function rowBalanceGap(row: K1RelatedPartyRow): number {
   )
 }
 
+/**
+ * @formula Σ 各关联方行
+ * @name 合计
+ * @category 计算
+ * @sheet K1-11
+ * @id k1-11.k1-related-party-subtotal
+ * @order 30
+ * @source （computeK1RelatedPartySubtotal）
+ */
 export function computeK1RelatedPartySubtotal(rows: K1RelatedPartyRow[]) {
   const recalc = rows.map(recalcK1RelatedPartyRow)
   return {
@@ -206,7 +261,17 @@ export function extractRelatedPartyDetailRows(allResponses: Map<string, any>): K
   }
 }
 
-/** 从 K1-2 导入/合并关联方行（同名更新，保留已填说明） */
+/**
+ * 从 K1-2 导入/合并关联方行（同名更新，保留已填说明）
+ *
+ * @formula 关联关系≠否的明细行按名合并带入
+ * @name 从K1-2关联方行合并
+ * @category 取数
+ * @sheet K1-11
+ * @id k1-11.merge-related-party-from-k1-detail
+ * @order 50
+ * @source （mergeRelatedPartyFromK1Detail）
+ */
 export function mergeRelatedPartyFromK1Detail(
   existing: K1RelatedPartyRow[],
   detailRows: Array<Partial<K1DetailRow>>,

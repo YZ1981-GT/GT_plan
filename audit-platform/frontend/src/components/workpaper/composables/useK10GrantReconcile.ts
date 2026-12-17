@@ -158,7 +158,17 @@ export function useK10GrantReconcile(params: UseK10GrantReconcileParams) {
     }
   }
 
-  /** 期末递延余额 = 期初 + 新增 - 摊销成本 - 摊销其他收益 - 摊销营业外 - 返还 - 其他转出 */
+  /**
+   * 期末递延余额 = 期初 + 新增 - 摊销成本 - 摊销其他收益 - 摊销营业外 - 返还 - 其他转出
+   *
+   * @formula 期初 + 新增 − 摊销冲减成本 − 摊销转其他收益 − 摊销转营业外 − 返还 − 其他转出
+   * @name 期末递延余额
+   * @category 计算
+   * @sheet K10-4
+   * @id k10-4.closing-deferred
+   * @order 10
+   * @source 递延收益滚存（_calcClosingDeferred）
+   */
   function _calcClosingDeferred(
     opening: number, newDef: number,
     amortCost: number, amortOI: number, amortNonOp: number,
@@ -211,6 +221,15 @@ export function useK10GrantReconcile(params: UseK10GrantReconcileParams) {
 
   // ─── K7一致性校验 ──────────────────────────────────────────────────────────
 
+  /**
+   * @formula K10-4 摊销转其他收益合计 − K7 递延收益(2401)本期分摊
+   * @name K7一致性核对
+   * @category logic_check
+   * @sheet K10-4
+   * @id k10-4.k7-consistency
+   * @order 40
+   * @source 递延分摊一致性（K7 分摊手工从 K7-4 填入）（k7Consistency、isConsistentWithK7）
+   */
   const k7Consistency: ComputedRef<K10K7Consistency> = computed(() => {
     // K10-4中递延分摊合计（摊销转其他收益合计）
     const deferredAmortInK10 = totals.value.amortToOtherIncome

@@ -50,6 +50,30 @@ export function parseNum(val: unknown): number {
  * @param aje - 审计调整金额
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 期初未审 + 期初AJE + 期初RJE
+ * @name 期初审定数
+ * @category 计算
+ * @sheet N1-1
+ * @id n1-1.audited-amount
+ * @order 10
+ * @source 期初审定（calcAuditedAmount）
+ *
+ * @formula 期末未审 + 期末AJE + 期末RJE
+ * @name 期末审定数
+ * @category 计算
+ * @sheet N1-1
+ * @id n1-1.audited-amount-2
+ * @order 20
+ * @source 期末审定（calcAuditedAmount）
+ *
+ * @formula 递延税资产 + AJE + RJE
+ * @name 期初/期末审定
+ * @category 计算
+ * @sheet N1-2
+ * @id n1-2.audited-amount
+ * @order 40
+ * @source 明细行审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)
@@ -88,6 +112,23 @@ export function calcAssetEndBalance(begin: number, debit: number, credit: number
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各暂时性差异项目
+ * @name 合计
+ * @category 计算
+ * @sheet N1-1
+ * @id n1-1.subtotal
+ * @order 50
+ * @source 审定表合计行（calcSubtotal）
+ *
+ * @formula Σ 同类别行
+ * @name 分类小计
+ * @category 计算
+ * @sheet N1-2
+ * @id n1-2.subtotal
+ * @order 50
+ * @source 按暂时性差异类别小计（calcSubtotal）
+ * @owner useN1Detail
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -141,6 +182,14 @@ export function calcProportion(item: number, total: number): number {
  * @param change - 变动额（本期-上期，或期末-期初）
  * @param base - 基数（上期/期初金额）
  * @returns 变动占比（小数形式）
+ *
+ * @formula IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet N1-1
+ * @id n1-1.change-proportion
+ * @order 40
+ * @source 变动占比，对应源模板 K 列公式模式（calcChangeProportion）
  */
 export function calcChangeProportion(change: number, base: number): number {
   const c = parseNum(change)

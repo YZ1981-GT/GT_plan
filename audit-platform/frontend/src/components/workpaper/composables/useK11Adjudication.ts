@@ -136,6 +136,15 @@ const DEFAULT_PROJECTS: Array<{ name: string; sourceWp: string }> = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 变动额 ÷ |上期审定|
+ * @name 变动率
+ * @category 计算
+ * @sheet K11-1
+ * @id k11-1.change-rate
+ * @order 60
+ * @source 上期为 0 返 null（calcChangeRate）
+ */
 function calcChangeRate(current: number, prior: number): number | null {
   const pri = parseNum(prior)
   if (pri === 0) return null
@@ -161,6 +170,16 @@ export function normalizeImpairmentCategory(name: string): string {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 本期未审(发生额) + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K11-1
+ * @id k11-1.audited-amount
+ * @order 30
+ * @source 各资产类别行审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK11Adjudication(params: UseK11AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave } = params
 
@@ -216,6 +235,15 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
     // 上期数：迁移旧字段 priorOccurrence → priorUnadjusted（旧数据无上期账项调整）
     const priorUnadjusted = parseNum(raw.priorUnadjusted ?? raw.priorOccurrence)
     const priorAdjustment = parseNum(raw.priorAdjustment)
+    /**
+     * @formula 上期未审 + 上期账项调整
+     * @name 上期审定数
+     * @category 计算
+     * @sheet K11-1
+     * @id k11-1.prior-audited
+     * @order 40
+     * @source +（priorAudited、priorUnadjusted、priorAdjustment）
+     */
     const priorAudited = priorUnadjusted + priorAdjustment
     // 本期数
     const currentOccurrence = parseNum(raw.currentOccurrence)
@@ -224,6 +252,15 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
     const rje = parseNum(raw.rje)
     const audited = calcAuditedAmount(unadjusted, aje, rje)
     // 比较：本期审定 vs 上期审定
+    /**
+     * @formula 本期审定 − 上期审定
+     * @name 变动额
+     * @category 计算
+     * @sheet K11-1
+     * @id k11-1.yoy-change
+     * @order 50
+     * @source （yoyChange）
+     */
     const yoyChange = audited - priorAudited
     const yoyChangeRate = calcChangeRate(audited, priorAudited)
 
@@ -283,6 +320,15 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各资产类别行
+   * @name 合计
+   * @category 计算
+   * @sheet K11-1
+   * @id k11-1.total-row
+   * @order 70
+   * @source （totalRow、calcSubtotal）
+   */
   const totalRow: ComputedRef<K11AdjSubtotalRow> = computed(() => {
     const detail = computedRows.value
     const priorUnadjusted = calcSubtotal(detail.map(r => r.priorUnadjusted))
@@ -300,6 +346,15 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
 
   // ─── 与K11-2明细合计交叉验证 ────────────────────────────────────────────────
 
+  /**
+   * @formula K11-1 审定合计 − K11-2 发生额合计(K11-2-total-occurrence)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K11-1
+   * @id k11-1.detail-cross-validation
+   * @order 100
+   * @source 差异<0.01 视为一致（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<{ diff: number; isBalanced: boolean }> = computed(() => {
     const adjTotal = totalRow.value.audited
     const detailTotalRaw = allResponses.value.get('K11-2-total-occurrence')
@@ -310,6 +365,23 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
 
   // ─── 与K11-3调整分录合计勾稽（K11-3→K11-1 联动可见，不双重累加）────────────
 
+  /**
+   * @formula K11-1 逐行 AJE/RJE 合计 − K11-3 回写的 K11-1-aje-total/rje-total
+   * @name 审定↔K11-3调整勾稽
+   * @category logic_check
+   * @sheet K11-1
+   * @id k11-1.adjustment-reconcile
+   * @order 110
+   * @source 不双加仅勾稽提示（adjustmentReconcile）
+   *
+   * @formula AJE(借−贷)合计 → K11-1-aje-total；RJE → K11-1-rje-total
+   * @name AJE/RJE合计回写K11-1
+   * @category 取数
+   * @sheet K11-3
+   * @id k11-3.adjustment-reconcile
+   * @order 30
+   * @source 供 K11-1 勾稽消费（adjustmentReconcile）
+   */
   const adjustmentReconcile: ComputedRef<{
     ajeFromEntries: number
     rjeFromEntries: number
@@ -418,6 +490,14 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
    * 此前 writeback() 直调旧端点绕过确认门。现改为二次确认（中文）→
    * `POST /workpapers/{wpId}/audit-determination/publish-to-tb`（6701，amount_kind='occurrence'）。
    * 保留 substantive:adjudicated emit。用户取消 → 无任何副作用。
+   *
+   * @formula 审定合计 回写 trial-balance(6701, is_occurrence)
+   * @name TB回写6701发生额
+   * @category logic_check
+   * @sheet K11-1
+   * @id k11-1.writeback
+   * @order 90
+   * @source 损益借方回写发生额 + substantive:adjudicated 事件（writeback）
    */
   async function writeback(): Promise<void> {
     if (isReadonly?.value) return

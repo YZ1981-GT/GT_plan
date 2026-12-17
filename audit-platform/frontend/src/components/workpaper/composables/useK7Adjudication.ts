@@ -196,6 +196,15 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula (审定 − 上期审定) ÷ |上期审定|
+   * @name 变动率
+   * @category 计算
+   * @sheet K7-1
+   * @id k7-1.recalc-row
+   * @order 40
+   * @source 变动率（.）（_recalcRow、changeRate）
+   */
   function _recalcRow(row: K7AdjRow): void {
     // 负债类：期末=期初+收到-分摊
     row.unadjustedEnd = calcLiabilityEndBalance(row.beginBalance, row.received, row.amortized)
@@ -253,7 +262,17 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
 
   // ─── 三角勾稽校验 (Req 2.4, 2.5) ──────────────────────────────────────────
 
-  /** 审定表合计 vs K7-2 明细表期末合计 */
+  /**
+   * 审定表合计 vs K7-2 明细表期末合计
+   *
+   * @formula |K7-1 审定合计 − K7-2 明细期末合计| < 0.01
+   * @name K7-1↔K7-2勾稽
+   * @category logic_check
+   * @sheet K7-1
+   * @id k7-1.reconciliation
+   * @order 60
+   * @source 审定表与明细交叉（reconciliation / adjudicationVsDetail）
+   */
   const reconciliation: ComputedRef<K7ReconciliationResult> = computed(() => {
     const auditedTotal = grandTotal.value.audited
     const detailEndTotal = num(allResponses.value, 'K7-2-detail-end-total')
@@ -319,7 +338,17 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
 
   // ─── 公开方法 ──────────────────────────────────────────────────────────────
 
-  /** 获取审定合计（供 TB 回写 2401 + CrossSheet） */
+  /**
+   * 获取审定合计（供 TB 回写 2401 + CrossSheet）
+   *
+   * @formula 审定合计 → trial_balance(2401)
+   * @name TB回写2401
+   * @category 取数
+   * @sheet K7-1
+   * @id k7-1.audited-total
+   * @order 70
+   * @source 审定合计回写（getAuditedTotal）
+   */
   function getAuditedTotal(): number {
     return grandTotal.value.audited
   }

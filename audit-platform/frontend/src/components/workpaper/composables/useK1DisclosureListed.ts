@@ -100,9 +100,27 @@ export function useK1DisclosureListed(opts: {
     summarizeContinuedInvolvement(payload.value.continuedInvolvementRows),
   )
 
+  /**
+   * @formula 账龄披露合计 vs K1-1 应收原值审定
+   * @name 账龄勾稽
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.aging-tie-out
+   * @order 10
+   * @source （agingTieOut、calcAgingTieOut）
+   */
   const agingTieOut = computed(() =>
     calcAgingTieOut(payload.value.agingRows, adjudication.value.receivableEnd),
   )
+  /**
+   * @formula 性质披露合计 vs K1-1 应收原值审定
+   * @name 性质勾稽
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.nature-tie-out
+   * @order 20
+   * @source （natureTieOut、calcNatureTieOut）
+   */
   const natureTieOut = computed(() =>
     calcNatureTieOut(payload.value.natureRows, adjudication.value.receivableEnd),
   )
@@ -129,7 +147,17 @@ export function useK1DisclosureListed(opts: {
     ),
   )
 
-  /** T4：账龄表「减：坏账准备」期末 = 期末三阶段坏账合计 */
+  /**
+   * T4：账龄表「减：坏账准备」期末 = 期末三阶段坏账合计
+   *
+   * @formula 账龄坏账准备 vs 三阶段 Stage1 期末
+   * @name 减值勾稽
+   * @category logic_check
+   * @sheet 附注上市
+   * @id note.provision-tie-out
+   * @order 30
+   * @source （provisionTieOut）
+   */
   const provisionTieOut = computed(() => {
     const agingProv = payload.value.agingRows.find((r) => r.kind === 'provision')?.endAmount ?? 0
     const diff = Math.round((agingProv - endStageProvisionTotal.value) * 100) / 100
@@ -233,6 +261,15 @@ export function useK1DisclosureListed(opts: {
     ElMessage.success(force ? '已强制从源底稿覆盖取数' : '已从 K1-1/K1-2/K1-3/K1-9 同步取数')
   }
 
+  /**
+   * @formula 从 K1-1/K1-2/K1-3/K1-9 同步账龄/性质/三阶段/转回核销
+   * @name 自动取数
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.refresh-from-sources
+   * @order 60
+   * @source （refreshFromSources、autoFillFromK1Sources）
+   */
   function refreshFromSources(force = false): void {
     if (fillFromSources(force)) notifyRefreshed(force)
   }
@@ -373,6 +410,15 @@ export function useK1DisclosureListed(opts: {
     persistPayload()
   }
 
+  /**
+   * @formula 单户期末余额 ÷ 前五名合计
+   * @name 前五名占比
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.recalc-top5-proportions
+   * @order 40
+   * @source （recalcTop5Proportions）
+   */
   function recalcTop5Proportions(): void {
     const total = payload.value.top5Rows.reduce((s, r) => s + r.endBalance, 0) || 1
     payload.value.top5Rows = payload.value.top5Rows.map((r) => ({
@@ -570,6 +616,15 @@ export function useK1DisclosureListed(opts: {
     )
   }
 
+  /**
+   * @formula 披露表数据 sync-from-workpaper 至附注
+   * @name 同步至附注模块
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.sync-to-notes
+   * @order 70
+   * @source （syncToNotes、buildK1ListedSyncPayloads）
+   */
   async function syncToNotes(): Promise<void> {
     if (isSyncing.value || !projectId.value || isReadonly.value) return
     const payloads = buildSyncPayloads()

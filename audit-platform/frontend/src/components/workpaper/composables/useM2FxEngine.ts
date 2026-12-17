@@ -47,6 +47,14 @@ function safe(v: unknown): number {
  * @param amount - 原币出资金额（C列）
  * @param rate - 出资日即期汇率（D列）
  * @returns 折算本位币金额（E列）
+ *
+ * @formula 外币出资 × 出资日汇率
+ * @name 折算本位币金额
+ * @category 计算
+ * @sheet M2-4
+ * @id m2-4.fx-converted
+ * @order 10
+ * @source 外币出资折算（E 列）（calcFxConverted）
  */
 export function calcFxConverted(amount: number, rate: number): number {
   return safe(amount) * safe(rate)
@@ -69,6 +77,14 @@ export function calcFxConverted(amount: number, rate: number): number {
  * @param converted - 折算本位币金额（E列，即 calcFxConverted 结果）
  * @param booked - 账面本位币金额（F列，企业账面记录值）
  * @returns 折算差异（G列）
+ *
+ * @formula 折算本位币 − 账面金额
+ * @name 外币折算差异
+ * @category 计算
+ * @sheet M2-4
+ * @id m2-4.fx-diff
+ * @order 20
+ * @source 折算与账面差异（G 列）（calcFxDiff）
  */
 export function calcFxDiff(converted: number, booked: number): number {
   return safe(converted) - safe(booked)

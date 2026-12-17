@@ -18,6 +18,14 @@
  * @param pd - 违约概率（Probability of Default）
  * @param lgd - 违约损失率（Loss Given Default）
  * @returns ECL金额
+ *
+ * @formula EAD × PD × LGD
+ * @name ECL
+ * @category 计算
+ * @sheet K1-8
+ * @id k1-8.ecl
+ * @order 30
+ * @source 组合预期信用损失（负值兜底 0）
  */
 export function calcECL(ead: number, pd: number, lgd: number): number {
   if (ead < 0 || pd < 0 || lgd < 0) return 0
@@ -30,6 +38,14 @@ export function calcECL(ead: number, pd: number, lgd: number): number {
  * @param balance - 期末余额
  * @param lossRate - 预期损失率
  * @returns 账龄组预期损失
+ *
+ * @formula 余额 × 损失率
+ * @name 账龄损失
+ * @category 计算
+ * @sheet K1-8
+ * @id k1-8.aging-loss
+ * @order 40
+ * @source （calcAgingLoss）
  */
 export function calcAgingLoss(balance: number, lossRate: number): number {
   if (balance < 0 || lossRate < 0) return 0

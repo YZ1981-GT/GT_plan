@@ -176,6 +176,15 @@ function loadSavedData(): void {
 
 // ─── 自动取数（回填同名行 + 追加新费用项目，再保存） ────────────────────────
 
+/**
+ * @formula 读 K8-1-audited-by-item：本期=audited，上期=prior
+ * @name 从K8-1审定表构建披露行
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.apply-auto-fill-2
+ * @order 10
+ * @source 按费用性质简化披露（buildRowsFromK81 / applyAutoFill）
+ */
 function applyAutoFill(): void {
   const data = readK81AuditedMap(props.allResponses)
   if (!Object.keys(data).length) return
@@ -249,11 +258,29 @@ onUnmounted(() => {
 // ─── UI Helpers ──────────────────────────────────────────────────────────────
 
 // ─── 披露合计 ↔ K8-1审定合计 勾稽 ──────────────────────────────────────────
+/**
+ * @formula Σ 各披露行本期金额
+ * @name 披露合计
+ * @category 计算
+ * @sheet 附注国企
+ * @id note.disclosure-current-total-2
+ * @order 20
+ * @source （disclosureCurrentTotal）
+ */
 const disclosureCurrentTotal = computed(() => disclosureRows.value.reduce((s, r) => s + (r.currentAmount || 0), 0))
 const k81AuditedTotal = computed(() => {
   const m = readK81AuditedMap(props.allResponses)
   return Object.values(m).reduce((s: number, v: any) => s + Number(v?.audited ?? 0), 0)
 })
+/**
+ * @formula 披露本期合计 − K8-1 审定合计 (差异≥0.01 告警)
+ * @name 披露↔审定勾稽
+ * @category logic_check
+ * @sheet 附注国企
+ * @id note.disclosure-reconcile-2
+ * @order 30
+ * @source （disclosureReconcile）
+ */
 const disclosureReconcile = computed(() => {
   const diff = disclosureCurrentTotal.value - k81AuditedTotal.value
   return { diff, hasData: Math.abs(k81AuditedTotal.value) > 0.005, isBalanced: Math.abs(diff) < 0.01 }

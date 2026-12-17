@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k5-1.audited-amount",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-1.liability-end-balance",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 计提 − 转销",
+      "category": "计算",
+      "source": "负债类期末，2801 贷方（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK5FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-1.subtotal",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各类型行",
+      "category": "计算",
+      "source": "8 类型行合计（calcSubtotal / subtotalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-1.diff-row",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 50,
+      "name": "差异",
+      "formula": "审定合计 − 期末合计",
+      "category": "计算",
+      "source": "差异行（diffRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diffRow",
+      "owner": "useK5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Adjudication.ts"
+    },
+    {
+      "id": "k5-1.reconciliation",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 60,
+      "name": "三角勾稽",
+      "formula": "|期末 − (期初 + 计提 − 转销)| < 0.01",
+      "category": "logic_check",
+      "source": "期末 vs 期初计提转销勾稽（reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconciliation",
+      "owner": "useK5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Adjudication.ts"
+    },
+    {
+      "id": "k5-1.tb-reconciliation",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 70,
+      "name": "TB核对2801",
+      "formula": "|审定合计 − TB 审定(2801)| < 0.01",
+      "category": "logic_check",
+      "source": "审定数与试算表核对（tbReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "tbReconciliation",
+      "owner": "useK5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Adjudication.ts"
+    },
+    {
+      "id": "k5-1.audited-total",
+      "sheets": [
+        "K5-1"
+      ],
+      "order": 80,
+      "name": "TB回写2801",
+      "formula": "审定合计 → trial_balance(2801)",
+      "category": "取数",
+      "source": "审定合计回写 + substantive:adjudicated 事件（getAuditedTotal / publishAdjudicated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedTotal",
+      "owner": "useK5Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Adjudication.ts"
+    },
+    {
+      "id": "k5-2.liability-end-balance",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 计提 − 转销",
+      "category": "计算",
+      "source": "负债类期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-2.recalc-row",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 20,
+      "name": "审定期末",
+      "formula": "审定期初 + 审定增加 − 审定减少",
+      "category": "计算",
+      "source": "审定列（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Detail.ts"
+    },
+    {
+      "id": "k5-2.range-midpoint",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 30,
+      "name": "最佳估计-区间中值",
+      "formula": "(上限 + 下限) ÷ 2",
+      "category": "计算",
+      "source": "CAS13 区间中值（calcRangeMidpoint）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRangeMidpoint",
+      "owner": "useK5BestEstimateEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5BestEstimateEngine.ts"
+    },
+    {
+      "id": "k5-2.expected-value",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 40,
+      "name": "最佳估计-期望值",
+      "formula": "Σ(各情形金额 × 概率)",
+      "category": "计算",
+      "source": "CAS13 期望值加权（calcExpectedValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcExpectedValue",
+      "owner": "useK5BestEstimateEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5BestEstimateEngine.ts"
+    },
+    {
+      "id": "k5-2.determine-recognition",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 50,
+      "name": "CAS13或有事项判断",
+      "formula": "很可能→确认 / 可能→披露 / 极小→不处理",
+      "category": "logic_check",
+      "source": "或有事项三级可能性映射（determineRecognition）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "determineRecognition",
+      "owner": "useK5ContingencyEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5ContingencyEngine.ts"
+    },
+    {
+      "id": "k5-2.subtotal",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 60,
+      "name": "明细合计",
+      "formula": "Σ 各行",
+      "category": "计算",
+      "source": "明细合计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-2.detail-total",
+      "sheets": [
+        "K5-2"
+      ],
+      "order": 70,
+      "name": "明细期末合计→跨sheet",
+      "formula": "Σ 期末 → K5-2-detail-total",
+      "category": "计算",
+      "source": "供审定表交叉验证（getDetailTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getDetailTotal",
+      "owner": "useK5Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Detail.ts"
+    },
+    {
+      "id": "k5-4.warranty-provision",
+      "sheets": [
+        "K5-4"
+      ],
+      "order": 10,
+      "name": "应计提保修费",
+      "formula": "计提基数(销售收入) × 历史保修率",
+      "category": "计算",
+      "source": "CAS13 保修支出测算（calcWarrantyProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWarrantyProvision",
+      "owner": "useK5BestEstimateEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5BestEstimateEngine.ts"
+    },
+    {
+      "id": "k5-4.recalc-row",
+      "sheets": [
+        "K5-4"
+      ],
+      "order": 20,
+      "name": "差异金额",
+      "formula": "应计提 − 账面已计提",
+      "category": "计算",
+      "source": "测算与账面差异（.variance）（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK5Warranty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Warranty.ts"
+    },
+    {
+      "id": "k5-4.liability-end-balance",
+      "sheets": [
+        "K5-4"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 计提 − 使用",
+      "category": "计算",
+      "source": "负债类期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK5Warranty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5FormulaEngine.ts"
+    },
+    {
+      "id": "k5-4.recalc-history-row",
+      "sheets": [
+        "K5-4"
+      ],
+      "order": 40,
+      "name": "3年平均保修率",
+      "formula": "Σ(本期+前2年实际) ÷ Σ(本期+前2年收入)",
+      "category": "计算",
+      "source": "历史保修率对照（.）（_recalcHistoryRow、avgRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcHistoryRow",
+      "owner": "useK5Warranty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Warranty.ts"
+    },
+    {
+      "id": "k5-4.cross-check",
+      "sheets": [
+        "K5-4"
+      ],
+      "order": 50,
+      "name": "K5-4↔K5-1勾稽",
+      "formula": "|K5-4 质保期末合计 − K5-1 产品质保审定| < 0.01",
+      "category": "logic_check",
+      "source": "质保测算与审定交叉（crossCheck / warrantyVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheck",
+      "owner": "useK5Warranty",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Warranty.ts"
+    },
+    {
+      "id": "k5-5.present-value",
+      "sheets": [
+        "K5-5"
+      ],
+      "order": 10,
+      "name": "弃置费用现值",
+      "formula": "预计弃置支出 ÷ (1+折现率)^年数",
+      "category": "计算",
+      "source": "现值折现，rate/years<=0 兜底不折现（calcPresentValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPresentValue",
+      "owner": "useK5BestEstimateEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5BestEstimateEngine.ts"
+    },
+    {
+      "id": "k5-5.recalc-row",
+      "sheets": [
+        "K5-5"
+      ],
+      "order": 20,
+      "name": "利息调整",
+      "formula": "期初现值 × 折现率",
+      "category": "计算",
+      "source": "本期利息调整（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK5Decommission",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Decommission.ts"
+    },
+    {
+      "id": "k5-5.recalc-row-2",
+      "sheets": [
+        "K5-5"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 增加 + 利息调整",
+      "category": "计算",
+      "source": "弃置义务期末（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK5Decommission",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Decommission.ts"
+    },
+    {
+      "id": "k5-5.cross-check",
+      "sheets": [
+        "K5-5"
+      ],
+      "order": 40,
+      "name": "K5-5↔K5-1勾稽",
+      "formula": "|K5-5 弃置期末合计 − K5-1 弃置义务审定| < 0.01",
+      "category": "logic_check",
+      "source": "弃置现值与审定交叉（crossCheck / decommissionVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheck",
+      "owner": "useK5Decommission",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Decommission.ts"
+    },
+    {
+      "id": "k5-6.determine-recognition",
+      "sheets": [
+        "K5-6"
+      ],
+      "order": 10,
+      "name": "CAS13败诉可能性判断",
+      "formula": "很可能→确认 / 可能→披露 / 极小→不处理",
+      "category": "logic_check",
+      "source": "诉讼三级判断 + recognition 派生（determineRecognition）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "determineRecognition",
+      "owner": "useK5ContingencyEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5ContingencyEngine.ts"
+    },
+    {
+      "id": "k5-6.recalc-row",
+      "sheets": [
+        "K5-6"
+      ],
+      "order": 20,
+      "name": "差异金额",
+      "formula": "应承担赔偿(预计损失) − 已计提预计负债",
+      "category": "计算",
+      "source": "差异派生（.variance）（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK5Litigation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Litigation.ts"
+    },
+    {
+      "id": "k5-6.subtotals",
+      "sheets": [
+        "K5-6"
+      ],
+      "order": 30,
+      "name": "确认损失合计",
+      "formula": "Σ recognition='recognize' 的预计损失",
+      "category": "计算",
+      "source": "仅很可能败诉计入预计负债（subtotals.）（recognizedLoss）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "subtotals",
+      "owner": "useK5Litigation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Litigation.ts"
+    },
+    {
+      "id": "k5-6.cross-check",
+      "sheets": [
+        "K5-6"
+      ],
+      "order": 40,
+      "name": "K5-6↔K5-1勾稽",
+      "formula": "|K5-6 确认损失合计 − K5-1 未决诉讼审定| < 0.01",
+      "category": "logic_check",
+      "source": "诉讼损失与审定交叉（crossCheck / litigationVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossCheck",
+      "owner": "useK5Litigation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK5Litigation.ts"
+    }
+  ]
+}

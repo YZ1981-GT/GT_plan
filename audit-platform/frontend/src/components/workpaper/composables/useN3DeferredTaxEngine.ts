@@ -67,6 +67,14 @@ export function parseNum(val: unknown): number {
  * @example
  * // 固定资产折旧差异：会计余额800万，税法余额600万
  * calcTaxableTemporaryDifference(8000000, 6000000) // → 2000000（应纳税）
+ *
+ * @formula 账面价值 − 计税基础
+ * @name 应纳税暂时性差异
+ * @category 计算
+ * @sheet N3-2
+ * @id n3-2.taxable-temporary-difference
+ * @order 10
+ * @source 应纳税差异（calcTaxableTemporaryDifference）
  */
 export function calcTaxableTemporaryDifference(bookValue: number, taxBase: number): number {
   return parseNum(bookValue) - parseNum(taxBase)
@@ -114,6 +122,14 @@ export function calcDeferredTaxLiability(taxableDiff: number, taxRate: number): 
  *
  * @example
  * calcDeferredTaxLiabilityRounded(2000001.555, 0.25) // → 500000.39
+ *
+ * @formula ROUND(应纳税暂时性差异 × 适用税率, 2)
+ * @name 期末递延所得税负债
+ * @category 计算
+ * @sheet N3-2
+ * @id n3-2.deferred-tax-liability-rounded
+ * @order 20
+ * @source 递延税负债（calcDeferredTaxLiabilityRounded）
  */
 export function calcDeferredTaxLiabilityRounded(taxableDiff: number, taxRate: number): number {
   const result = parseNum(taxableDiff) * parseNum(taxRate)
@@ -140,6 +156,14 @@ export function calcDeferredTaxLiabilityRounded(taxableDiff: number, taxRate: nu
  * // 项目A：差异200万，税负50万；项目B：差异100万，税负15万
  * calcWeightedAvgRate([500000, 150000], [2000000, 1000000])
  * // → (500000+150000) / (2000000+1000000) = 0.2167
+ *
+ * @formula Σ 各项递延税负债 ÷ Σ 各项应纳税差异
+ * @name 加权平均税率
+ * @category 计算
+ * @sheet N3-2
+ * @id n3-2.weighted-avg-rate
+ * @order 30
+ * @source 统计摘要（calcWeightedAvgRate）
  */
 export function calcWeightedAvgRate(taxAmounts: number[], diffs: number[]): number {
   if (!Array.isArray(taxAmounts) || !Array.isArray(diffs)) return 0
@@ -196,6 +220,14 @@ const SPECIAL_NON_RECOGNITION_KEYWORDS: string[] = [
  * isSpecialNonRecognitionItem('商誉初始确认') // → true
  * isSpecialNonRecognitionItem('固定资产折旧差异') // → false
  * isSpecialNonRecognitionItem('长期股权投资拟长期持有') // → true
+ *
+ * @formula 商誉/长期股权投资拟长期持有 → 期末递延税负债=0
+ * @name 特殊项不确认判定
+ * @category logic_check
+ * @sheet N3-2
+ * @id n3-2.is-special-non-recognition-item
+ * @order 40
+ * @source 特殊项不确认递延税负债（isSpecialNonRecognitionItem）
  */
 export function isSpecialNonRecognitionItem(itemName: string | null | undefined): boolean {
   if (!itemName || typeof itemName !== 'string') return false

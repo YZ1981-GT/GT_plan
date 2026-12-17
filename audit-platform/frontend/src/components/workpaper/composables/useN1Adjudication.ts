@@ -208,8 +208,26 @@ export function useN1Adjudication(options: UseN1AdjudicationOptions) {
   const computedRows: ComputedRef<N1AdjudicationComputed[]> = computed(() => {
     return rows.value.map((row) => {
       const beginAudited = calcAuditedAmount(row.beginUnadjusted, row.beginAje, row.beginRje)
+      /**
+       * @formula 期末审定合计 → trial_balance 1811 期末余额
+       * @name 审定合计回写 TB(1811)
+       * @category 取数
+       * @sheet N1-1
+       * @id n1-1.end-audited
+       * @order 80
+       * @source 审定数变化时监听回写试算平衡表科目 1811（endAudited、writebackTB）
+       */
       const endAudited = calcAuditedAmount(row.endUnadjusted, row.endAje, row.endRje)
       const changeUnadjusted = parseNum(row.endUnadjusted) - parseNum(row.beginUnadjusted)
+      /**
+       * @formula 期末审定数 − 期初审定数
+       * @name 变动额(审定)
+       * @category 计算
+       * @sheet N1-1
+       * @id n1-1.change-audited
+       * @order 30
+       * @source 本期审定较期初变动额（changeAudited）
+       */
       const changeAudited = endAudited - beginAudited
       return {
         ...row,

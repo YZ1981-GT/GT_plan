@@ -56,6 +56,16 @@ function parseNum(v: any): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/**
+ * @formula 按借款类型 SUMIF：期初未审=Σ beginning；期末未审=Σ endBalance；期末一年内到期=Σ currentPortion
+ * @name 从 L3-2 明细带入
+ * @category 取数
+ * @sheet L3-1
+ * @id l3-1.loan-type-to-row-key
+ * @order 50
+ * @source 质押/抵押/保证/信用聚合带入（importFromDetail，loanTypeToRowKey）
+ * @owner useL3Adjudication
+ */
 function loanTypeToRowKey(loanType: string): string {
   const s = loanType || ''
   if (s.includes('质押')) return 'pledge'
@@ -100,7 +110,33 @@ export function useL3Disclosure(
     return agg
   })
 
-  /** 分类表（含小计/减一年内到期/合计） */
+  /**
+   * 分类表（含小计/减一年内到期/合计）
+   *
+   * @formula 按借款类型 SUMIF(L3-2)：期末=Σ审定期末(audited)；上年年末=Σ审定期初(beginning)
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.classification-rows
+   * @order 10
+   * @source 质押/抵押/保证/信用 + 小计 − 减一年内到期 → 合计（classificationRows，loanTypeToRowKey）
+   *
+   * @formula 小计 − 减：一年内到期(Σ currentPortion)
+   * @name 减一年内到期
+   * @category 计算
+   * @sheet 附注上市
+   * @id note.classification-rows-2
+   * @order 20
+   * @source 合计=小计−一年内到期（ 合计行）（classificationRows）
+   *
+   * @formula 按借款类型 SUMIF(L3-2)：期末=Σ审定期末；期初=Σ审定期初
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.classification-rows-3
+   * @order 10
+   * @source 质押/抵押/保证/信用 + 小计 − 减一年内到期 → 合计（classificationRows）
+   */
   const classificationRows: ComputedRef<L3DisclosureRow[]> = computed(() => {
     const agg = aggByType.value
     const classRows: L3DisclosureRow[] = CLASS_ROWS.map(def => ({
@@ -128,7 +164,17 @@ export function useL3Disclosure(
     ]
   })
 
-  /** (1) 一年内到期的长期借款 子表（按类型） */
+  /**
+   * (1) 一年内到期的长期借款 子表（按类型）
+   *
+   * @formula 按借款类型 Σ currentPortion
+   * @name 一年内到期子表
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.current-portion-rows
+   * @order 30
+   * @source (1) 一年内到期的长期借款子表（currentPortionRows）
+   */
   const currentPortionRows: ComputedRef<L3CurrentPortionRow[]> = computed(() => {
     const agg = aggByType.value
     const rows: L3CurrentPortionRow[] = CLASS_ROWS.map(def => ({

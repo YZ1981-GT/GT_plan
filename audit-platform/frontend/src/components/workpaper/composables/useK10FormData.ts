@@ -336,6 +336,14 @@ export function useK10FormData(opts: {
    * 回写成功后发布 EventBus 'substantive:adjudicated' 通知附注刷新。
    *
    * @param auditedAmount 审定发生额（贷方-借方净额）
+   *
+   * @formula 审定合计 回写 trial-balance(6117, is_occurrence)
+   * @name TB回写6117发生额
+   * @category 取数
+   * @sheet K10-1
+   * @id k10-1.writeback-tb
+   * @order 60
+   * @source 损益贷方回写发生额（writebackTB）
    */
   async function writebackTB(auditedAmount: number): Promise<void> {
     // spec: tb-writeback-explicit-publish-gate Task 7 / Req 1,2,6,8。

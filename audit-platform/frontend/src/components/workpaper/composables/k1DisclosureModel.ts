@@ -496,6 +496,16 @@ function createStageBlockRows(stage: 1 | 2 | 3, portfolioLabels: string[]): K1St
   return rows
 }
 
+/**
+ * @formula 各阶段 provision = balance × eclRate
+ * @name ECL三阶段重算
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.recompute-stage-ecl-rows
+ * @order 50
+ * @source （recomputeStageEclRows）
+ * @owner useK1DisclosureListed
+ */
 export function recomputeStageEclRows(rows: K1StageEclDisclosureRow[]): K1StageEclDisclosureRow[] {
   const next = rows.map((r) => ({ ...r }))
   for (const r of next) {

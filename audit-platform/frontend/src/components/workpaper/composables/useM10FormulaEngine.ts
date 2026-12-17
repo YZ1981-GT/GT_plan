@@ -52,6 +52,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M10-1
+ * @id m10-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M10-2
+ * @id m10-2.audited-amount
+ * @order 30
+ * @source 各工具审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -81,6 +97,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（发行增加）
  * @param debit - 借方发生额（赎回/转换减少）
  * @returns 期末余额（贷方余额）
+ *
+ * @formula 期初 + 贷方发生(发行) − 借方发生(赎回/转换)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M10-1
+ * @id m10-1.equity-end-balance
+ * @order 20
+ * @source 权益类贷方方向（calcEquityEndBalance）
  */
 export function calcEquityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -98,6 +122,22 @@ export function calcEquityEndBalance(begin: number, credit: number, debit: numbe
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 永续债 / Σ 优先股 / Σ 其他
+ * @name 分类小计
+ * @category 计算
+ * @sheet M10-1
+ * @id m10-1.subtotal
+ * @order 30
+ * @source 按工具类型分组合计（calcSubtotal）
+ *
+ * @formula Σ 检查金额
+ * @name 检查合计
+ * @category 计算
+ * @sheet M10-5
+ * @id m10-5.subtotal
+ * @order 10
+ * @source 其他权益工具检查合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -119,6 +159,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param endAudited - 期末审定数
  * @param beginAudited - 期初审定数
  * @returns 变动额
+ *
+ * @formula 期末审定数 − 期初审定数（J=I−E）
+ * @name 变动额
+ * @category 计算
+ * @sheet M10-1
+ * @id m10-1.variance
+ * @order 40
+ * @source 本期变动额（calcVariance）
  */
 export function calcVariance(endAudited: number, beginAudited: number): number {
   return safe(endAudited) - safe(beginAudited)
@@ -139,6 +187,14 @@ export function calcVariance(endAudited: number, beginAudited: number): number {
  * @param beginAudited - 期初审定数
  * @param endAudited - 期末审定数
  * @returns 变动率（小数），或 null 表示不适用
+ *
+ * @formula IF(期初=0∧期末=0,null; 期初=0∧期末>0,1; (期末−期初)÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet M10-1
+ * @id m10-1.variance-rate
+ * @order 50
+ * @source 审定表 K 列条件除法（calcVarianceRate）
  */
 export function calcVarianceRate(beginAudited: number, endAudited: number): number | null {
   const b = safe(beginAudited)
@@ -160,6 +216,14 @@ export function calcVarianceRate(beginAudited: number, endAudited: number): numb
  * @param grossIssuance - 发行总额
  * @param issuanceCost - 发行费用（承销费、法律费等）
  * @returns 净发行额
+ *
+ * @formula 发行总额 − 发行费用
+ * @name 净发行额
+ * @category 计算
+ * @sheet M10-2
+ * @id m10-2.net-issuance
+ * @order 10
+ * @source 永续债/优先股扣除承销费等（calcNetIssuance）
  */
 export function calcNetIssuance(grossIssuance: number, issuanceCost: number): number {
   return safe(grossIssuance) - safe(issuanceCost)
@@ -178,6 +242,14 @@ export function calcNetIssuance(grossIssuance: number, issuanceCost: number): nu
  * @param issuance - 本期发行额（净额，已扣发行费用）
  * @param reduction - 本期减少额（赎回/转换）
  * @returns 期末余额
+ *
+ * @formula 期初 + 本期发行(净额) − 本期赎回/转换
+ * @name 明细期末余额
+ * @category 计算
+ * @sheet M10-2
+ * @id m10-2.detail-end-balance
+ * @order 20
+ * @source 单项工具明细期末（calcDetailEndBalance）
  */
 export function calcDetailEndBalance(begin: number, issuance: number, reduction: number): number {
   return safe(begin) + safe(issuance) - safe(reduction)

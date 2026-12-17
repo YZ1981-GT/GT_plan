@@ -41,6 +41,14 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet L7-1
+ * @id l7-1.audited-amount
+ * @order 10
+ * @source 期初/期末审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -82,6 +90,15 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各项目行
+ * @name 合计
+ * @category 计算
+ * @sheet L7-1
+ * @id l7-1.subtotal
+ * @order 20
+ * @source 合计行按源模板第 12 行各项目求和（calcSubtotal）
+ * @owner useL7Adjudication
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -104,6 +121,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param current - 本期审定数/期末余额
  * @param previous - 上期审定数/期末余额
  * @returns 变动额
+ *
+ * @formula 本期审定 − 上期审定
+ * @name 变动额
+ * @category 计算
+ * @sheet L7-1
+ * @id l7-1.variance
+ * @order 30
+ * @source 本期变动额（calcVariance）
  */
 export function calcVariance(current: number, previous: number): number {
   return safe(current) - safe(previous)
@@ -126,6 +151,14 @@ export function calcVariance(current: number, previous: number): number {
  * @param current - 本期审定数
  * @param previous - 上期审定数
  * @returns 变动率（小数形式，1=100%）
+ *
+ * @formula 上期=0∧本期=0→0；上期=0∧本期>0→1；否则 本期÷上期
+ * @name 变动率
+ * @category 计算
+ * @sheet L7-1
+ * @id l7-1.variance-rate
+ * @order 40
+ * @source 源模板 IF 逻辑（calcVarianceRate）
  */
 export function calcVarianceRate(current: number, previous: number): number {
   const c = safe(current)
@@ -154,6 +187,14 @@ export function calcVarianceRate(current: number, previous: number): number {
  * @param increase - 本期增加
  * @param decrease - 本期减少
  * @returns 期末余额
+ *
+ * @formula 期初 + 本期增加 − 本期减少
+ * @name 明细期末余额
+ * @category 计算
+ * @sheet L7-2
+ * @id l7-2.detail-end-balance
+ * @order 10
+ * @source 负债类项目期末（calcDetailEndBalance）
  */
 export function calcDetailEndBalance(begin: number, increase: number, decrease: number): number {
   return safe(begin) + safe(increase) - safe(decrease)
@@ -170,6 +211,14 @@ export function calcDetailEndBalance(begin: number, increase: number, decrease: 
  * @param adjTotal - 审定表合计金额
  * @param detailTotal - 明细表各项目期末余额之和
  * @returns { diff: 差额, isMatch: 是否一致 }
+ *
+ * @formula 审定表合计期末审定 − Σ 明细各项目期末余额
+ * @name 审定表 ↔ 明细表勾稽
+ * @category logic_check
+ * @sheet L7-1
+ * @id l7-1.validate-adjudication-vs-detail
+ * @order 60
+ * @source 差额=0 视为匹配（validateAdjudicationVsDetail）
  */
 export function validateAdjudicationVsDetail(
   adjTotal: number,

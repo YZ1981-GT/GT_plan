@@ -70,6 +70,14 @@ export interface EIRRow {
  * @param amortizedCost - 期初摊余成本（>0）
  * @param eir - 实际利率（年利率，小数形式，如 0.05 表示 5%）
  * @returns 利息费用
+ *
+ * @formula 期初摊余成本 × 实际利率(EIR)
+ * @name 利息费用
+ * @category 计算
+ * @sheet L4-7
+ * @id l4-7.interest-expense
+ * @order 10
+ * @source 实际利率法利息费用（calcInterestExpense）
  */
 export function calcInterestExpense(amortizedCost: number, eir: number): number {
   return amortizedCost * eir
@@ -90,6 +98,14 @@ export function calcInterestExpense(amortizedCost: number, eir: number): number 
  * @param begin - 期初摊余成本
  * @param interestExpense - 本期实际利息费用
  * @returns 期末摊余成本
+ *
+ * @formula 期初 + 利息费用
+ * @name 期末摊余成本(到期一次还本付息)
+ * @category 计算
+ * @sheet L4-7
+ * @id l4-7.end-amortized-cost-bullet
+ * @order 20
+ * @source 到期一次还本付息分支：利息全部资本化滚入期末摊余成本（calcEndAmortizedCost）
  */
 export function calcEndAmortizedCost_Bullet(begin: number, interestExpense: number): number {
   return begin + interestExpense
@@ -113,6 +129,14 @@ export function calcEndAmortizedCost_Bullet(begin: number, interestExpense: numb
  * @param interestExpense - 本期实际利息费用（期初×EIR）
  * @param couponPaid - 本期实付票面利息（面值×票面利率）
  * @returns 期末摊余成本
+ *
+ * @formula 期初 + 利息费用 − 票面利息
+ * @name 期末摊余成本(分期付息)
+ * @category 计算
+ * @sheet L4-7
+ * @id l4-7.end-amortized-cost-installment
+ * @order 30
+ * @source 分期付息分支：期末摊余成本 = 期初 + 利息费用 − 票面利息（calcEndAmortizedCost）
  */
 export function calcEndAmortizedCost_Installment(
   begin: number,
@@ -230,6 +254,14 @@ export function generateSchedule(
  * @param schedule - 摊销表
  * @param faceValue - 债券面值
  * @returns isValid=是否通过验证, tailDiff=尾差
+ *
+ * @formula |末期期末摊余成本 − 面值| < 1
+ * @name 末期验证
+ * @category logic_check
+ * @sheet L4-7
+ * @id l4-7.validate-schedule
+ * @order 40
+ * @source 分期付息分支末期摊余成本约等于面值（validateSchedule）
  */
 export function validateSchedule(
   schedule: EIRRow[],
@@ -272,6 +304,14 @@ export function validateSchedule(
  * @param cashFlows - 未来各期现金流数组（正值，按期排列，最后一期含本金）
  * @param initialAmount - 初始入账金额（发行净收入）
  * @returns 实际利率（小数形式，如 0.05 表示 5%）
+ *
+ * @formula 使 Σ 现金流现值 = 初始入账金额 的贴现率
+ * @name 实际利率(IRR)
+ * @category 计算
+ * @sheet L4-6
+ * @id l4-6.solve-eir
+ * @order 30
+ * @source 二分法求解使现金流现值等于初始入账金额的实际利率（到期一次还本与分期付息两种现金流构造）（solveEIR）
  */
 export function solveEIR(cashFlows: number[], initialAmount: number): number {
   if (cashFlows.length === 0 || initialAmount <= 0) return 0

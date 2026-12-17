@@ -149,6 +149,14 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *   或遍历 "M7-M7-2-row-*-end" 模式累加
    *
    * 对应xlsx: O17 = M7-1审定期末合计 应= M7-2明细汇总行
+   *
+   * @formula M7-1 期末合计(O17) − M7-2 明细汇总行
+   * @name M7-1审定表 ↔ M7-2明细表勾稽
+   * @category logic_check
+   * @sheet M7-1
+   * @id m7-1.adjudication-vs-detail
+   * @order 50
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M7-1期末审定余额合计
@@ -189,6 +197,14 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M7-2 资本化支出合计：item_id "M7-M7-2-total-capital-exp"
    *   或遍历 "M7-M7-2-row-*-capital-exp" 模式累加
    * - H1 已确认：EventBus 'h1:fixed-asset-confirmed' 或持久化 "M7-cross-h1-confirmed-amount"
+   *
+   * @formula M7-2 资本化支出合计 − H1 已确认转固金额
+   * @name 资本化支出 → H1固定资产
+   * @category logic_check
+   * @sheet M7-4
+   * @id m7-4.capital-exp-to-h1
+   * @order 40
+   * @source 订阅固定资产转固确认事件核对资本化支出，容差 1 元；差异发布联动事件回写专项储备（capitalExpToH1）
    */
   const capitalExpToH1: ComputedRef<CapitalExpToH1Result> = computed(() => {
     // M7-2 资本化支出合计

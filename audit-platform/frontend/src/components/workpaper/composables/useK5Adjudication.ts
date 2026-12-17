@@ -137,6 +137,15 @@ export function useK5Adjudication(params: UseK5AdjudicationParams) {
 
   // ─── 差异行（审定数 vs 期末） ──────────────────────────────────────────────
 
+  /**
+   * @formula 审定合计 − 期末合计
+   * @name 差异
+   * @category 计算
+   * @sheet K5-1
+   * @id k5-1.diff-row
+   * @order 50
+   * @source 差异行（diffRow）
+   */
   const diffRow: ComputedRef<K5AdjRow> = computed(() => {
     const sub = subtotalRow.value
     return {
@@ -156,6 +165,15 @@ export function useK5Adjudication(params: UseK5AdjudicationParams) {
 
   // ─── 三角勾稽校验 (Req 2.5) ─────────────────────────────────────────────────
 
+  /**
+   * @formula |期末 − (期初 + 计提 − 转销)| < 0.01
+   * @name 三角勾稽
+   * @category logic_check
+   * @sheet K5-1
+   * @id k5-1.reconciliation
+   * @order 60
+   * @source 期末 vs 期初计提转销勾稽（reconciliation）
+   */
   const reconciliation: ComputedRef<K5ReconciliationResult> = computed(() => {
     const sub = subtotalRow.value
     // 勾稽：期末 是否等于 期初+计提-转销
@@ -166,6 +184,15 @@ export function useK5Adjudication(params: UseK5AdjudicationParams) {
 
   // ─── TB 勾稽（审定数 vs TB 审定） ─────────────────────────────────────────
 
+  /**
+   * @formula |审定合计 − TB 审定(2801)| < 0.01
+   * @name TB核对2801
+   * @category logic_check
+   * @sheet K5-1
+   * @id k5-1.tb-reconciliation
+   * @order 70
+   * @source 审定数与试算表核对（tbReconciliation）
+   */
   const tbReconciliation = computed(() => {
     const auditedTotal = subtotalRow.value.audited
     const tbAudited = tbData.value.audited
@@ -241,6 +268,15 @@ export function useK5Adjudication(params: UseK5AdjudicationParams) {
 
   // ─── 获取审定数合计（供TB回写 + CrossSheet） ───────────────────────────────
 
+  /**
+   * @formula 审定合计 → trial_balance(2801)
+   * @name TB回写2801
+   * @category 取数
+   * @sheet K5-1
+   * @id k5-1.audited-total
+   * @order 80
+   * @source 审定合计回写 + substantive:adjudicated 事件（getAuditedTotal / publishAdjudicated）
+   */
   function getAuditedTotal(): number {
     return subtotalRow.value.audited
   }

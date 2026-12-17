@@ -66,6 +66,14 @@ export function useK3CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 不匹配说明审定表汇总与明细存在差异，需排查遗漏项目或计算偏差。
    * 负债类科目：完整性是主要风险，少计负债（明细<审定）需特别关注。
+   *
+   * @formula K3-1 审定合计 − K3-2 明细期末合计(完整性关注)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K3-1
+   * @id k3-1.adjudication-vs-detail
+   * @order 90
+   * @source |diff|<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<K3CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K3-1-audited-total')
@@ -83,6 +91,14 @@ export function useK3CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 该数据用于与 K3-5 交叉验证：K3-5 覆盖的长期挂账笔数应≥ count（完整覆盖）。
    * 3年以上未偿付款项需评估是否转营业外收入（联动K12）。
+   *
+   * @formula K3-2 3 年以上笔数供长期挂账完整覆盖核对
+   * @name 3年以上账龄→K3-5覆盖
+   * @category logic_check
+   * @sheet K3-5
+   * @id k3-5.long-outstanding-vs-detail
+   * @order 40
+   * @source （longOutstandingVsDetail）
    */
   const longOutstandingVsDetail: ComputedRef<K3CrossSheetCountResult> = computed(() => {
     const count = getNum('K3-2-aging-over3y-count')
@@ -99,6 +115,14 @@ export function useK3CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 该数据用于与 K3-4 交叉验证：K3-4 覆盖的大额笔数应≥ count（完整覆盖）。
    * 大额标准由项目重要性水平决定（通常为其他应付款合计的5%或固定阈值）。
+   *
+   * @formula K3-2 大额款项笔数供大额分析完整覆盖核对
+   * @name 大额→K3-4覆盖
+   * @category logic_check
+   * @sheet K3-4
+   * @id k3-4.large-amount-vs-detail
+   * @order 50
+   * @source （largeAmountVsDetail）
    */
   const largeAmountVsDetail: ComputedRef<K3CrossSheetCountResult> = computed(() => {
     const count = getNum('K3-2-large-amount-count')

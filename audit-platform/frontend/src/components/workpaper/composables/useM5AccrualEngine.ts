@@ -57,6 +57,14 @@ function safe(v: unknown): number {
  * @param base - 计提基数（净利润 - 弥补以前年度亏损）
  * @param rate - 计提比例，默认0.1（10%）。任意盈余公积可传入其他比例
  * @returns 应计提金额
+ *
+ * @formula 计提基数(净利润) × 10%
+ * @name 法定盈余公积应计提
+ * @category 计算
+ * @sheet M5-4
+ * @id m5-4.statutory-accrual
+ * @order 10
+ * @source 法定盈余公积计提（默认率 10%）（calcStatutoryAccrual）
  */
 export function calcStatutoryAccrual(base: number, rate: number = 0.1): number {
   return safe(base) * safe(rate)
@@ -78,6 +86,14 @@ export function calcStatutoryAccrual(base: number, rate: number = 0.1): number {
  * @param estimated - 应计提金额（calcStatutoryAccrual计算结果）
  * @param booked - 账面已计提金额（从M5-2明细表或TB取得）
  * @returns 计提差异（正=少提，负=多提）
+ *
+ * @formula 应计提 − 账面计提
+ * @name 计提差异
+ * @category 计算
+ * @sheet M5-4
+ * @id m5-4.accrual-diff
+ * @order 20
+ * @source 正=少提/负=多提（calcAccrualDiff）
  */
 export function calcAccrualDiff(estimated: number, booked: number): number {
   return safe(estimated) - safe(booked)
@@ -102,6 +118,14 @@ export function calcAccrualDiff(estimated: number, booked: number): number {
  * @param accumulated - 累计法定盈余公积余额（含本期计提前已有余额）
  * @param registeredCapital - 公司注册资本
  * @returns true=已达上限可不再计提，false=未达上限须继续计提
+ *
+ * @formula 累计盈余公积 ÷ 注册资本 ≥ 50% → 可不再计提
+ * @name 累计计提上限判定
+ * @category logic_check
+ * @sheet M5-4
+ * @id m5-4.is-accrual-ceiling-reached
+ * @order 30
+ * @source 法定盈余公积累计不超注册资本 50%（isAccrualCeilingReached）
  */
 export function isAccrualCeilingReached(accumulated: number, registeredCapital: number): boolean {
   const acc = safe(accumulated)

@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l3-1.begin-audited",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "期初/期末各行审定（源模板 E7=B7+C7+D7）（beginAudited、endAudited）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "beginAudited",
+      "owner": "useL3Adjudication",
+      "file": "audit-platform/frontend/src/composables/useL3Adjudication.ts"
+    },
+    {
+      "id": "l3-1.use-l3-adjudication",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 20,
+      "name": "披露审定数",
+      "formula": "审定数 − 减：一年内到期的长期借款",
+      "category": "计算",
+      "source": "流动/非流动重分类后非流动披露数（beginDisclosed/endDisclosed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL3Adjudication",
+      "owner": "useL3Adjudication",
+      "file": "audit-platform/frontend/src/composables/useL3Adjudication.ts"
+    },
+    {
+      "id": "l3-1.subtotal",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 各分类（质押/抵押/保证/信用）",
+      "category": "计算",
+      "source": "合计行（buildTotalRow，calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useL3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3FormulaEngine.ts"
+    },
+    {
+      "id": "l3-1.unadj-change",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 40,
+      "name": "变动额/变动率",
+      "formula": "期末−期初；变动额÷期初基数",
+      "category": "计算",
+      "source": "期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "unadjChange",
+      "owner": "useL3Adjudication",
+      "file": "audit-platform/frontend/src/composables/useL3Adjudication.ts"
+    },
+    {
+      "id": "l3-1.loan-type-to-row-key",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 50,
+      "name": "从 L3-2 明细带入",
+      "formula": "按借款类型 SUMIF：期初未审=Σ beginning；期末未审=Σ endBalance；期末一年内到期=Σ currentPortion",
+      "category": "取数",
+      "source": "质押/抵押/保证/信用聚合带入（importFromDetail，loanTypeToRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "loanTypeToRowKey",
+      "owner": "useL3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3Disclosure.ts"
+    },
+    {
+      "id": "l3-1.use-l3-adjudication-2",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 60,
+      "name": "TB 回写(2501)",
+      "formula": "期末审定合计 → 回写 trial_balance 科目 2501",
+      "category": "取数",
+      "source": "审定确认后回写试算平衡表科目 2501，并发布审定事件通知下游刷新（submitAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL3Adjudication",
+      "owner": "useL3Adjudication",
+      "file": "audit-platform/frontend/src/composables/useL3Adjudication.ts"
+    },
+    {
+      "id": "l3-1.adjudication-vs-detail",
+      "sheets": [
+        "L3-1"
+      ],
+      "order": 70,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表期末合计 − 明细表期末余额合计",
+      "category": "logic_check",
+      "source": "|差额| ≤ 0.01 视为匹配（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useL3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3CrossSheet.ts"
+    },
+    {
+      "id": "l3-2.liability-end-balance",
+      "sheets": [
+        "L3-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(借入) − 借方发生(归还)",
+      "category": "计算",
+      "source": "负债类期末余额（源模板 K=H+I−J）（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useL3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3FormulaEngine.ts"
+    },
+    {
+      "id": "l3-3.use-l3-adjustment",
+      "sheets": [
+        "L3-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "AJE/RJE 借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL3Adjustment",
+      "owner": "useL3Adjustment",
+      "file": "audit-platform/frontend/src/composables/useL3Adjustment.ts"
+    },
+    {
+      "id": "l3-3.current-portion",
+      "sheets": [
+        "L3-3"
+      ],
+      "order": 20,
+      "name": "一年内到期判定",
+      "formula": "到期日 ≤ 报告日+1年 → 全额重分类；否则 0",
+      "category": "logic_check",
+      "source": "日历年+1（含边界）（calcCurrentPortion）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCurrentPortion",
+      "owner": "useL3ReclassEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3ReclassEngine.ts"
+    },
+    {
+      "id": "l3-3.build-reclass-entry",
+      "sheets": [
+        "L3-3"
+      ],
+      "order": 30,
+      "name": "重分类分录(RJE)",
+      "formula": "借：长期借款(2501) / 贷：一年内到期的非流动负债（报表项目，无统一科目码，按名称同步）",
+      "category": "计算",
+      "source": "一年内到期重分类（buildReclassEntry）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildReclassEntry",
+      "owner": "useL3ReclassEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3ReclassEngine.ts"
+    },
+    {
+      "id": "l3-3.current-portion-total",
+      "sheets": [
+        "L3-3"
+      ],
+      "order": 40,
+      "name": "一年内到期合计",
+      "formula": "Σ L3-2 明细各行 currentPortion",
+      "category": "取数",
+      "source": "供 L3-1 披露审定 + 流动/非流动列报（currentPortionTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentPortionTotal",
+      "owner": "useL3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3CrossSheet.ts"
+    },
+    {
+      "id": "l3-4.credit-diff",
+      "sheets": [
+        "L3-4"
+      ],
+      "order": 10,
+      "name": "征信差异",
+      "formula": "征信余额 − 账面借款余额",
+      "category": "logic_check",
+      "source": "差异≠0 红色高亮 + 差异说明（源模板 R=P−Q）（calcCreditDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCreditDiff",
+      "owner": "useL3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3FormulaEngine.ts"
+    },
+    {
+      "id": "l3-4.credit-vs-detail",
+      "sheets": [
+        "L3-4"
+      ],
+      "order": 20,
+      "name": "征信 ↔ 明细勾稽(完整性)",
+      "formula": "Σ 征信余额 − Σ 明细期末余额",
+      "category": "logic_check",
+      "source": "正值=征信大于账面(未入账借款)/负值=虚增借款（creditVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditVsDetail",
+      "owner": "useL3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3CrossSheet.ts"
+    },
+    {
+      "id": "l3-5.interest-days",
+      "sheets": [
+        "L3-5"
+      ],
+      "order": 10,
+      "name": "计息天数",
+      "formula": "起算=max(报告起始,借款起始)；截止=min(借款到期,报告截止)；(截止−起算)=365→365 否则+1",
+      "category": "计算",
+      "source": "起算与截止按报告期区间裁剪后计息天数，对应源模板 L3-5 表 L 列（calcInterestDays）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestDays",
+      "owner": "useL3InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3InterestEngine.ts"
+    },
+    {
+      "id": "l3-5.interest",
+      "sheets": [
+        "L3-5"
+      ],
+      "order": 20,
+      "name": "测算利息",
+      "formula": "本金 × 年利率 × 计息天数 ÷ 365",
+      "category": "计算",
+      "source": "本金 × 年利率 × 计息天数 ÷ 365，对应源模板 M 列公式（calcInterest）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterest",
+      "owner": "useL3InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3InterestEngine.ts"
+    },
+    {
+      "id": "l3-5.interest-diff",
+      "sheets": [
+        "L3-5"
+      ],
+      "order": 30,
+      "name": "利息差异",
+      "formula": "测算利息 − 账载利息",
+      "category": "logic_check",
+      "source": "测算利息与账载利息的差异：正为少计、负为多计，对应源模板 N 列（calcInterestDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestDiff",
+      "owner": "useL3InterestEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3InterestEngine.ts"
+    },
+    {
+      "id": "l3-5.publish-interest-calculated",
+      "sheets": [
+        "L3-5"
+      ],
+      "order": 40,
+      "name": "利息 → L2/L8 联动",
+      "formula": "Σ 测算利息（非资本化部分计入财务费用）",
+      "category": "取数",
+      "source": "测算利息合计（非资本化部分计入财务费用），发布联动事件供 L2 计提核对与 L8 汇总（publishInterestCalculated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishInterestCalculated",
+      "owner": "useL3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3CrossSheet.ts"
+    },
+    {
+      "id": "l3-8.pledge-ratio",
+      "sheets": [
+        "L3-8"
+      ],
+      "order": 10,
+      "name": "担保比例",
+      "formula": "担保借款额 ÷ 资产账面价值 × 100",
+      "category": "计算",
+      "source": "账面价值=0 时返 0（除零保护）（calcPledgeRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPledgeRatio",
+      "owner": "useL3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3FormulaEngine.ts"
+    },
+    {
+      "id": "l3-9.checked-debit-total",
+      "sheets": [
+        "L3-9"
+      ],
+      "order": 10,
+      "name": "检查合计(借/贷)",
+      "formula": "Σ 凭证检查行 借方/贷方金额",
+      "category": "计算",
+      "source": "凭证级检查合计（checkedDebitTotal/checkedCreditTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "checkedDebitTotal",
+      "owner": "useL3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3VoucherCheck.ts"
+    },
+    {
+      "id": "l3-9.period-debit-occurrence",
+      "sheets": [
+        "L3-9"
+      ],
+      "order": 20,
+      "name": "本期发生额",
+      "formula": "借方=Σ 明细本期归还(repaid)；贷方=Σ 明细本期借入(borrowed)",
+      "category": "取数",
+      "source": "来自 L3-2 明细（periodDebitOccurrence/periodCreditOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "periodDebitOccurrence",
+      "owner": "useL3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3VoucherCheck.ts"
+    },
+    {
+      "id": "l3-9.debit-check-ratio",
+      "sheets": [
+        "L3-9"
+      ],
+      "order": 30,
+      "name": "检查比例",
+      "formula": "检查合计 ÷ 本期发生额",
+      "category": "计算",
+      "source": "借/贷方检查覆盖比例（debitCheckRatio/creditCheckRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "debitCheckRatio",
+      "owner": "useL3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3VoucherCheck.ts"
+    },
+    {
+      "id": "l3-9.incomplete-rows",
+      "sheets": [
+        "L3-9"
+      ],
+      "order": 40,
+      "name": "核对内容①~⑤完整性",
+      "formula": "有金额行需核对①~⑤全勾",
+      "category": "logic_check",
+      "source": "未全勾进（incompleteRows、L3_CHECK_LABELS）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "incompleteRows",
+      "owner": "useL3VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3VoucherCheck.ts"
+    },
+    {
+      "id": "note.classification-rows",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "分类披露金额",
+      "formula": "按借款类型 SUMIF(L3-2)：期末=Σ审定期末(audited)；上年年末=Σ审定期初(beginning)",
+      "category": "取数",
+      "source": "质押/抵押/保证/信用 + 小计 − 减一年内到期 → 合计（classificationRows，loanTypeToRowKey）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classificationRows",
+      "owner": "useL3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3Disclosure.ts"
+    },
+    {
+      "id": "note.classification-rows-2",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "减一年内到期",
+      "formula": "小计 − 减：一年内到期(Σ currentPortion)",
+      "category": "计算",
+      "source": "合计=小计−一年内到期（ 合计行）（classificationRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classificationRows",
+      "owner": "useL3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3Disclosure.ts"
+    },
+    {
+      "id": "note.current-portion-rows",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 30,
+      "name": "一年内到期子表",
+      "formula": "按借款类型 Σ currentPortion",
+      "category": "取数",
+      "source": "(1) 一年内到期的长期借款子表（currentPortionRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentPortionRows",
+      "owner": "useL3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3Disclosure.ts"
+    },
+    {
+      "id": "note.classification-rows-3",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "分类披露金额",
+      "formula": "按借款类型 SUMIF(L3-2)：期末=Σ审定期末；期初=Σ审定期初",
+      "category": "取数",
+      "source": "质押/抵押/保证/信用 + 小计 − 减一年内到期 → 合计（classificationRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classificationRows",
+      "owner": "useL3Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL3Disclosure.ts"
+    }
+  ]
+}

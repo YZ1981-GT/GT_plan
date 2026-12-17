@@ -79,6 +79,16 @@ const DEFAULT_THRESHOLD = 0.3
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 本期占收入比 − 上期占收入比
+ * @name 占比偏离
+ * @category 计算
+ * @sheet K9-4
+ * @id k9-4.ratio-to-revenue-3
+ * @order 50
+ * @source 占比偏离 = 本期占收入比 − 上期占收入比（占收入比由页面现算）
+ * @symbol ratioToRevenue
+ */
 export function useK9Analysis(params: UseK9AnalysisParams) {
   const { allResponses, projectId, wpId, revenue, isReadonly, onSave } = params
 
@@ -118,6 +128,15 @@ export function useK9Analysis(params: UseK9AnalysisParams) {
     const priorAmount = parseNum(raw.priorAmount)
     const rev = revenue?.value ?? parseNum(raw.revenue)
     const threshold = parseNum(raw.threshold) || DEFAULT_THRESHOLD
+    /**
+     * @formula 本期金额 − 上期金额
+     * @name 同比变动额
+     * @category 计算
+     * @sheet K9-4
+     * @id k9-4.change-amount
+     * @order 10
+     * @source （changeAmount）
+     */
     const changeAmount = currentAmount - priorAmount
     const changeRate = calcYoYChange(currentAmount, priorAmount)
     const ratioToRevenue = calcRatioToRevenue(currentAmount, rev)
@@ -180,6 +199,15 @@ export function useK9Analysis(params: UseK9AnalysisParams) {
 
   // ─── 从K9-2明细表自动填入分析数据 ─────────────────────────────────────────
 
+  /**
+   * @formula 按明细审定/上期填入分析行
+   * @name 从K9-2明细带入
+   * @category 取数
+   * @sheet K9-4
+   * @id k9-4.populate-from-detail
+   * @order 70
+   * @source （populateFromDetail）
+   */
   function populateFromDetail(detailData: Array<{ projectName: string; audited: number; priorAmount: number }>): void {
     if (isReadonly?.value) return
     rows.value = detailData.map((d) => ({
@@ -199,6 +227,15 @@ export function useK9Analysis(params: UseK9AnalysisParams) {
 
   // ─── Persist ───────────────────────────────────────────────────────────────
 
+  /**
+   * @formula K9-4-analysis-total = Σ 本期金额
+   * @name 分析合计回写
+   * @category 取数
+   * @sheet K9-4
+   * @id k9-4.persist
+   * @order 80
+   * @source 供分析↔明细勾稽（_persist）
+   */
   function _persist(): void {
     if (!onSave) return
     onSave(ROWS_KEY, rows.value)

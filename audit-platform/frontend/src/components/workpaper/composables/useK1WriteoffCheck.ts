@@ -374,10 +374,28 @@ export function useK1WriteoffCheck(opts: UseK1WriteoffCheckOpts) {
     }
   }
 
+  /**
+   * @formula Σ 各转回行金额
+   * @name 转回合计
+   * @category 计算
+   * @sheet K1-9
+   * @id k1-9.reversal-total
+   * @order 10
+   * @source （reversalTotal）
+   */
   const reversalTotal: ComputedRef<number> = computed(() =>
     reversalRows.value.reduce((s, r) => s + r.amount, 0),
   )
 
+  /**
+   * @formula Σ 各核销行金额
+   * @name 核销合计
+   * @category 计算
+   * @sheet K1-9
+   * @id k1-9.writeoff-total
+   * @order 20
+   * @source （writeoffTotal）
+   */
   const writeoffTotal: ComputedRef<number> = computed(() =>
     writeoffRows.value.reduce((s, r) => s + r.amount, 0),
   )
@@ -400,12 +418,30 @@ export function useK1WriteoffCheck(opts: UseK1WriteoffCheckOpts) {
     return writeoffTotal.value - k13WriteoffTotal.value
   })
 
+  /**
+   * @formula 本表转回合计 − K1-3 本期转回合计
+   * @name 转回勾稽
+   * @category logic_check
+   * @sheet K1-9
+   * @id k1-9.reversal-consistency-warning
+   * @order 30
+   * @source （reversalConsistencyWarning）
+   */
   const reversalConsistencyWarning: ComputedRef<string | null> = computed(() => {
     const diff = reversalDiff.value
     if (diff == null || Math.abs(diff) < 0.01) return null
     return `本表转回合计 ${reversalTotal.value.toFixed(2)} 与 K1-3 本期转回合计 ${k13ReversalTotal.value.toFixed(2)} 差异 ${diff.toFixed(2)}，请查明原因。`
   })
 
+  /**
+   * @formula 本表核销合计 − K1-3 本期核销合计
+   * @name 核销勾稽
+   * @category logic_check
+   * @sheet K1-9
+   * @id k1-9.writeoff-consistency-warning
+   * @order 40
+   * @source （writeoffConsistencyWarning）
+   */
   const writeoffConsistencyWarning: ComputedRef<string | null> = computed(() => {
     const diff = writeoffDiff.value
     if (diff == null || Math.abs(diff) < 0.01) return null
@@ -456,6 +492,15 @@ export function useK1WriteoffCheck(opts: UseK1WriteoffCheckOpts) {
     return { itemId: ITEM_ID, remark: serialize(), totals }
   }
 
+  /**
+   * @formula K1-3 本期有转回/核销的明细行同名合并
+   * @name 从K1-3导入转回/核销
+   * @category 取数
+   * @sheet K1-9
+   * @id k1-9.import-from-k13
+   * @order 60
+   * @source （importFromK13、importWriteoffFromK13）
+   */
   function importFromK13(minAmount = 0): K1WriteoffImportResult {
     const k13Rows = parseK13BadDebtRows(opts.allResponses.value.get(K1_3_ROWS_KEY)?.remark)
     const k11Names = loadK11RelatedPartyNames(opts.allResponses.value)
@@ -471,6 +516,15 @@ export function useK1WriteoffCheck(opts: UseK1WriteoffCheckOpts) {
     return result
   }
 
+  /**
+   * @formula 按 K1-11 关联方名录标记核销行关联方
+   * @name 从K1-11标记关联方核销
+   * @category 取数
+   * @sheet K1-9
+   * @id k1-9.sync-related-party-from-k11
+   * @order 70
+   * @source （syncRelatedPartyFromK11）
+   */
   function syncRelatedPartyFromK11(): number {
     const k11Names = loadK11RelatedPartyNames(opts.allResponses.value)
     const n = syncWriteoffRelatedPartyFromK11(writeoffRows.value, k11Names)

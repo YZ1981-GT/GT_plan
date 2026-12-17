@@ -42,6 +42,14 @@ function safeNum(v: unknown): number {
  * @returns 审定数
  *
  * Requirement 9.1
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K6-1
+ * @id k6-1.audited-amount
+ * @order 10
+ * @source 资产/负债双区块审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return safeNum(unadj) + safeNum(aje) + safeNum(rje)
@@ -56,6 +64,14 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @returns 账面价值
  *
  * Requirement 9.2, 3.2
+ *
+ * @formula 账面原值 − 累计折旧摊销 − 减值准备
+ * @name 账面价值
+ * @category 计算
+ * @sheet K6-2
+ * @id k6-2.book-value
+ * @order 10
+ * @source 账面价值（calcBookValue）
  */
 export function calcBookValue(cost: number, dep: number, impairment: number): number {
   return safeNum(cost) - safeNum(dep) - safeNum(impairment)
@@ -70,6 +86,42 @@ export function calcBookValue(cost: number, dep: number, impairment: number): nu
  * @returns 合计值
  *
  * Requirement 9.7
+ *
+ * @formula Σ 区块内各行
+ * @name 区块合计
+ * @category 计算
+ * @sheet K6-1
+ * @id k6-1.subtotal
+ * @order 50
+ * @source 资产/负债区块小计（calcSubtotal / buildSubtotal）
+ * @owner useK6Adjudication
+ *
+ * @formula Σ 各行
+ * @name 明细合计
+ * @category 计算
+ * @sheet K6-2
+ * @id k6-2.subtotal
+ * @order 30
+ * @source 底部统计合计（calcSubtotal / subtotals）
+ * @owner useK6Detail
+ *
+ * @formula Σ 分类内 账面/公允净额
+ * @name 资产/负债分区小计
+ * @category 计算
+ * @sheet K6-4
+ * @id k6-4.subtotal
+ * @order 40
+ * @source 估值表分区小计（calcSubtotal / valuationSubtotals）
+ * @owner useK6InitialRecognition
+ *
+ * @formula Σ 分类内 划归前账面/净额/调整后账面
+ * @name 资产/负债分区小计
+ * @category 计算
+ * @sheet K6-7
+ * @id k6-7.subtotal
+ * @order 40
+ * @source 分区小计（calcSubtotal / subtotals）
+ * @owner useK6NoLongerCheck
  */
 export function calcSubtotal(arr: number[]): number {
   if (!arr || arr.length === 0) return 0
@@ -88,6 +140,14 @@ export function calcSubtotal(arr: number[]): number {
  * @returns 期末余额
  *
  * Requirement 2.3
+ *
+ * @formula 期初 + 增加 − 减少 − 减值
+ * @name 资产期末
+ * @category 计算
+ * @sheet K6-1
+ * @id k6-1.asset-period-end
+ * @order 20
+ * @source 持有待售资产期末，1481 借方（calcAssetPeriodEnd）
  */
 export function calcAssetPeriodEnd(opening: number, increase: number, decrease: number, impairment: number): number {
   return safeNum(opening) + safeNum(increase) - safeNum(decrease) - safeNum(impairment)
@@ -104,6 +164,14 @@ export function calcAssetPeriodEnd(opening: number, increase: number, decrease: 
  * @returns 期末余额
  *
  * Requirement 2.4 (负债区块)
+ *
+ * @formula 期初 + 增加 − 减少
+ * @name 负债期末
+ * @category 计算
+ * @sheet K6-1
+ * @id k6-1.liability-period-end
+ * @order 30
+ * @source 持有待售负债期末，2605 贷方（calcLiabilityPeriodEnd）
  */
 export function calcLiabilityPeriodEnd(opening: number, increase: number, decrease: number): number {
   return safeNum(opening) + safeNum(increase) - safeNum(decrease)
@@ -120,6 +188,14 @@ export function calcLiabilityPeriodEnd(opening: number, increase: number, decrea
  * @param prior 上期金额
  * @param current 本期审定金额
  * @returns 变动率（小数形式，如0.5表示50%）或 null
+ *
+ * @formula (审定 − 上期) ÷ 上期
+ * @name 变动率
+ * @category 计算
+ * @sheet K6-1
+ * @id k6-1.variation-rate
+ * @order 40
+ * @source 变动率除零特判（calcVariationRate）
  */
 export function calcVariationRate(prior: number, current: number): number | null {
   const p = safeNum(prior)

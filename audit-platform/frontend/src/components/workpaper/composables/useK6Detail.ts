@@ -121,6 +121,15 @@ export function useK6Detail(params: UseK6DetailParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 公允价值 − 出售费用
+   * @name 公允价值净额
+   * @category 计算
+   * @sheet K6-2
+   * @id k6-2.recalc-row
+   * @order 20
+   * @source 公允净额（_recalcRow）
+   */
   function _recalcRow(row: K6DetailRow): void {
     row.bookValue = calcBookValue(row.costValue, row.accumulatedDep, row.impairmentProvision)
     // 公允价值净额 = 公允价值 - 出售费用
@@ -232,7 +241,17 @@ export function useK6Detail(params: UseK6DetailParams) {
 
   // ─── 统计方法（供跨sheet交叉验证） ────────────────────────────────────────
 
-  /** 明细表账面价值合计（供K6-1审定表交叉验证） */
+  /**
+   * 明细表账面价值合计（供K6-1审定表交叉验证）
+   *
+   * @formula Σ 账面价值 → K6-2-detail-total
+   * @name 账面价值合计→跨sheet
+   * @category 计算
+   * @sheet K6-2
+   * @id k6-2.detail-book-value-total
+   * @order 40
+   * @source 供审定表交叉验证（getDetailBookValueTotal）
+   */
   function getDetailBookValueTotal(): number {
     return subtotals.value.bookValue
   }

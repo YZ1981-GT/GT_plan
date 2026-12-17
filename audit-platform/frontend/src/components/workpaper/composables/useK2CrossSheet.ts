@@ -58,6 +58,14 @@ export function useK2CrossSheet(allResponses: Ref<Map<string, any>>): {
    * isMatch = |diff| < 0.01（分以内视为一致）
    *
    * 不匹配说明审定表汇总与明细存在差异，需排查遗漏项目或计算偏差。
+   *
+   * @formula K2-1 审定合计 − K2-2 明细期末合计
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K2-1
+   * @id k2-1.adjudication-vs-detail
+   * @order 90
+   * @source |diff|<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<K2CrossSheetResult> = computed(() => {
     const adjTotal = getNum('K2-1-end-balance-total')
@@ -75,6 +83,14 @@ export function useK2CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 差异>0 表示企业多摊销（有利差异）；差异<0 表示企业少摊销（需提示调整）。
    * 此交叉验证确保合同成本明细中记录的企业实际摊销与独立测算一致。
+   *
+   * @formula K2-4 企业摊销合计 − K2-5 测算摊销合计
+   * @name 企业摊销↔测算勾稽
+   * @category logic_check
+   * @sheet K2-4
+   * @id k2-4.contract-cost-vs-amort
+   * @order 40
+   * @source |diff|<0.01（contractCostVsAmort）
    */
   const contractCostVsAmort: ComputedRef<K2CrossSheetResult> = computed(() => {
     const k4Amort = getNum('K2-4-amort-total')

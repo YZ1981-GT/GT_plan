@@ -66,6 +66,14 @@ export interface AmortRow {
  * @param amortizedCost - 期初摊余成本（≥0）
  * @param eir - 实际利率（年利率，小数形式，如 0.05 表示 5%）
  * @returns 确认的融资费用（摊销额）
+ *
+ * @formula 期初摊余成本 × 实际利率(EIR)
+ * @name 每期摊销(确认的融资费用)
+ * @category 计算
+ * @sheet L5-5
+ * @id l5-5.amortization
+ * @order 10
+ * @source 确认的融资费用（源模板 F=H×C）（calcAmortization）
  */
 export function calcAmortization(amortizedCost: number, eir: number): number {
   return amortizedCost * eir
@@ -89,6 +97,14 @@ export function calcAmortization(amortizedCost: number, eir: number): number {
  * @param amortization - 确认的融资费用（期初×EIR）
  * @param repayment - 本期付款金额
  * @returns 期末摊余成本
+ *
+ * @formula 期初 − 付款 + 摊销
+ * @name 期末摊余成本
+ * @category 计算
+ * @sheet L5-5
+ * @id l5-5.end-cost
+ * @order 20
+ * @source 本金减少=付款−摊销；期末=期初−本金减少（calcEndCost）
  */
 export function calcEndCost(begin: number, amortization: number, repayment: number): number {
   return begin - repayment + amortization
@@ -178,6 +194,14 @@ export function generateSchedule(
  *
  * @param schedule - 摊销表
  * @returns isValid=是否通过验证, tailDiff=尾差（最后一期endCost）
+ *
+ * @formula |末期期末摊余成本| < 1
+ * @name 末期验证
+ * @category logic_check
+ * @sheet L5-5
+ * @id l5-5.validate-schedule
+ * @order 30
+ * @source 全部还清时余额≈0（validateSchedule）
  */
 export function validateSchedule(schedule: AmortRow[]): { isValid: boolean; tailDiff: number } {
   if (schedule.length === 0) {

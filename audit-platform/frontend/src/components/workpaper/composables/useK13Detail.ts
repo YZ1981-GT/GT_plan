@@ -127,6 +127,16 @@ export const EXPENSE_TYPE_OPTIONS = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 月度合计 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K13-2
+ * @id k13-2.audited-amount
+ * @order 20
+ * @source 明细行审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK13Detail(params: UseK13DetailParams) {
   const { allResponses, projectId, wpId, isReadonly, onSave } = params
 
@@ -166,6 +176,15 @@ export function useK13Detail(params: UseK13DetailParams) {
     const priorAmount = parseNum(raw.priorAmount)
     const priorAje = parseNum(raw.priorAje)
     const priorRje = parseNum(raw.priorRje)
+    /**
+     * @formula 上期金额 + 上期AJE + 上期RJE
+     * @name 上期审定数
+     * @category 计算
+     * @sheet K13-2
+     * @id k13-2.prior-audited
+     * @order 40
+     * @source （priorAudited、calcAuditedAmount）
+     */
     const priorAudited = calcAuditedAmount(priorAmount, priorAje, priorRje)
     const yoyChange = calcYoYChange(audited, priorAudited)
 
@@ -217,6 +236,15 @@ export function useK13Detail(params: UseK13DetailParams) {
       const audited = calcAuditedAmount(monthTotal, row.aje, row.rje)
       const proportion = calcProportion(audited, totalAudited)
       const priorAudited = calcAuditedAmount(row.priorAmount, row.priorAje, row.priorRje)
+      /**
+       * @formula 本行上期审定 ÷ 上期合计审定
+       * @name 上期占比
+       * @category 计算
+       * @sheet K13-2
+       * @id k13-2.prior-proportion
+       * @order 50
+       * @source （priorProportion、calcProportion）
+       */
       const priorProportion = calcProportion(priorAudited, totalPriorAudited)
       const yoyChange = calcYoYChange(audited, priorAudited)
       return {
@@ -338,6 +366,15 @@ export function useK13Detail(params: UseK13DetailParams) {
   // ─── 从序时账按月取数回填（K8/K9 范式） ─────────────────────────────────────
   //  同名明细科目覆盖 12 月发生额；缺失则新增行。保留 AJE/RJE/上期/备注等人工列。
 
+  /**
+   * @formula 拉序时账 6711 按明细科目×月聚合(借−贷) 回填 12 月
+   * @name 从序时账按月取数
+   * @category 取数
+   * @sheet K13-2
+   * @id k13-2.apply-monthly-rows
+   * @order 80
+   * @source 同名覆盖/缺失新增，保留 AJE/RJE/上期（applyMonthlyRows）
+   */
   function applyMonthlyRows(monthlyRows: Array<{ accountName: string; months: number[] }>): number {
     if (isReadonly?.value) return 0
     let affected = 0

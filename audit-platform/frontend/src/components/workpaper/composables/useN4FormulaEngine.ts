@@ -52,6 +52,14 @@ export function parseNum(val: unknown): number {
  * @returns 审定数
  *
  * Validates: Requirements 2.3, 7.3
+ *
+ * @formula 本期未审(发生额) + AJE + RJE
+ * @name 本期审定数
+ * @category 计算
+ * @sheet N4-1
+ * @id n4-1.audited-amount
+ * @order 10
+ * @source 损益类各税种审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)
@@ -98,6 +106,14 @@ export function calcPeriodAmount(debitOccur: number, creditOccur: number): numbe
  * @returns 合计金额
  *
  * Validates: Requirements 7.4
+ *
+ * @formula Σ 各税种行
+ * @name 合计
+ * @category 计算
+ * @sheet N4-1
+ * @id n4-1.subtotal
+ * @order 20
+ * @source 审定表合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr) || arr.length === 0) return 0
@@ -120,6 +136,22 @@ export function calcSubtotal(arr: number[]): number {
  * @returns 变动率（小数形式，如0.5表示50%增长），或 null（上期为0除零保护）
  *
  * Validates: Requirements 1.5, 7.4
+ *
+ * @formula (本期审定 − 上期审定) ÷ 上期审定
+ * @name 同比变动率
+ * @category 计算
+ * @sheet N4-1
+ * @id n4-1.yoy-change
+ * @order 30
+ * @source 上期为 0 时返回空值显示「—」（calcYoyChange）
+ *
+ * @formula (本期税额 − 上期税额) ÷ 上期税额
+ * @name 同比变动率
+ * @category 计算
+ * @sheet N4-2
+ * @id n4-2.yoy-change
+ * @order 20
+ * @source 上期为 0 时返回空值（calcYoyChange）
  */
 export function calcYoyChange(current: number, prior: number): number | null {
   const p = parseNum(prior)

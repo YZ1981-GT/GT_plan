@@ -218,6 +218,15 @@ export function useK6GroupImpairment(params: UseK6GroupImpairmentParams) {
 
   // ─── Recalc（逐行计算分摊比例+分摊减值） ──────────────────────────────────
 
+  /**
+   * @formula 账面价值 − 分摊减值
+   * @name 分摊后账面
+   * @category 计算
+   * @sheet K6-6
+   * @id k6-6.recalc-all
+   * @order 40
+   * @source 分摊后账面（recalcAll）
+   */
   function recalcAll(): void {
     const summary = groupSummary.value
     for (const row of groupRows.value) {
@@ -264,6 +273,15 @@ export function useK6GroupImpairment(params: UseK6GroupImpairmentParams) {
 
   // ─── 勾稽一致：Part(一)应计提减值合计 vs Part(二)已分摊合计 ────────────────
 
+  /**
+   * @formula |应计提减值合计 − 已分摊减值合计| < 0.01
+   * @name Part一↔Part二勾稽
+   * @category logic_check
+   * @sheet K6-6
+   * @id k6-6.reconciliation
+   * @order 60
+   * @source 测算与分摊勾稽（reconciliation）
+   */
   const reconciliation: ComputedRef<{ measurement: number; allocated: number; diff: number; isBalanced: boolean }> = computed(() => {
     const measurement = measurementSubtotals.value.impairmentProvision
     const allocated = allocatedTotal.value

@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "n4-1.audited-amount",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 10,
+      "name": "本期审定数",
+      "formula": "本期未审(发生额) + AJE + RJE",
+      "category": "计算",
+      "source": "损益类各税种审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4FormulaEngine.ts"
+    },
+    {
+      "id": "n4-1.subtotal",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各税种行",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4FormulaEngine.ts"
+    },
+    {
+      "id": "n4-1.yoy-change",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 30,
+      "name": "同比变动率",
+      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
+      "category": "计算",
+      "source": "上期为 0 时返回空值显示「—」（calcYoyChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoyChange",
+      "owner": "useN4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4FormulaEngine.ts"
+    },
+    {
+      "id": "n4-1.detail-cross-validation",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 40,
+      "name": "审定表 ↔ N4-2 明细表勾稽",
+      "formula": "N4-1 审定合计 − N4-2 明细本期合计",
+      "category": "logic_check",
+      "source": "审定表与明细表同源两视图应一致，差异绝对值小于 0.01（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useN4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4Adjudication.ts"
+    },
+    {
+      "id": "n4-1.n4-vs-n2-accrual",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 50,
+      "name": "N4 费用确认 ↔ N2 计提额核对",
+      "formula": "N4 各税种费用确认 − N2 各税种本期计提额",
+      "category": "logic_check",
+      "source": "费用确认=计提（差异≠0 红色高亮；税种名归一化匹配）（n4VsN2Accrual）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n4VsN2Accrual",
+      "owner": "useN4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4CrossSheet.ts"
+    },
+    {
+      "id": "n4-1.writeback-tb",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 60,
+      "name": "审定合计回写 TB(6403)",
+      "formula": "审定合计(发生额) → trial_balance 6403",
+      "category": "取数",
+      "source": "审定合计按发生额口径回写试算平衡表科目 6403（writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useN4FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4FormData.ts"
+    },
+    {
+      "id": "n4-1.to-income-statement",
+      "sheets": [
+        "N4-1"
+      ],
+      "order": 70,
+      "name": "审定合计 → A 利润表",
+      "formula": "税金及附加审定合计 → A 利润表「税金及附加」行",
+      "category": "取数",
+      "source": "税金及附加审定合计发布联动事件供利润表勾稽（toIncomeStatement）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "toIncomeStatement",
+      "owner": "useN4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4CrossSheet.ts"
+    },
+    {
+      "id": "n4-2.period-amount",
+      "sheets": [
+        "N4-2"
+      ],
+      "order": 10,
+      "name": "本期税额",
+      "formula": "计税依据 × 适用税率",
+      "category": "计算",
+      "source": "各税种本期税额（分税种专用公式见 ）（periodAmount、useN4MultiTaxEngine）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "periodAmount",
+      "owner": "useN4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4Detail.ts"
+    },
+    {
+      "id": "n4-2.yoy-change",
+      "sheets": [
+        "N4-2"
+      ],
+      "order": 20,
+      "name": "同比变动率",
+      "formula": "(本期税额 − 上期税额) ÷ 上期税额",
+      "category": "计算",
+      "source": "上期为 0 时返回空值（calcYoyChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcYoyChange",
+      "owner": "useN4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4FormulaEngine.ts"
+    },
+    {
+      "id": "n4-2.diff",
+      "sheets": [
+        "N4-2"
+      ],
+      "order": 30,
+      "name": "N2 计提差异",
+      "formula": "本期税额 − N2 计提额",
+      "category": "logic_check",
+      "source": "本期税额与计提额的差异不为 0 标红，计提额来自应交税费联动（useN4Detail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "diff",
+      "owner": "useN4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN4Detail.ts"
+    }
+  ]
+}

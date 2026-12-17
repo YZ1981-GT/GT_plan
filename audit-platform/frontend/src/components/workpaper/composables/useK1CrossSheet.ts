@@ -69,6 +69,14 @@ export function useK1CrossSheet(allResponses: Ref<Map<string, any>>): {
    * K1-1 审定表审定数（其他应收款合计）与 K1-2 明细表期末余额小计交叉验证。
    * diff = K1-1 审定 total - K1-2 明细 subtotal
    * isMatch = |diff| < 0.01（分以内视为一致）
+   *
+   * @formula K1-1 审定合计 − K1-2 明细期末小计
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.adjudication-vs-detail
+   * @order 160
+   * @source |diff|<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K1-1-audited-receivable')
@@ -112,6 +120,15 @@ export function useK1CrossSheet(allResponses: Ref<Map<string, any>>): {
 
   // ═══ adjudicationVsK14: K1-1 AJE/RJE 合计 vs K1-4 1221/1231 净额 ═══
 
+  /**
+   * @formula K1-1 逐行 AJE/RJE 合计 − K1-4 1221/1231 净额
+   * @name 审定AJE/RJE↔K1-4净额勾稽
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.adjudication-vs-k14
+   * @order 170
+   * @source （adjudicationVsK14）
+   */
   const adjudicationVsK14: ComputedRef<K14CrossCheckResult> = computed(() => {
     const k14 = readK14AdjustmentNets(allResponses.value)
     let recAje = 0

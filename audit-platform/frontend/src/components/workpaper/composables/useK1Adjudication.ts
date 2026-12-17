@@ -192,6 +192,23 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
 
   // ─── 构建行数据 ────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初 + 借方 − 贷方
+   * @name 其他应收款原值期末
+   * @category 计算
+   * @sheet K1-1
+   * @id k1-1.build-row
+   * @order 20
+   * @source 资产类期末（buildRow / calcAssetEndBalance）
+   *
+   * @formula 期初 + 贷方 − 借方
+   * @name 坏账准备期末
+   * @category 计算
+   * @sheet K1-1
+   * @id k1-1.build-row-2
+   * @order 30
+   * @source 备抵类期末（buildRow / calcContraEndBalance）
+   */
   function buildRow(prefix: string, rowKey: string, label: string, isAssetType: boolean): K1AdjRow {
     const id = `K1-1-${prefix}-${rowKey}`
     const begin = num(allResponses.value, `${id}-begin`)
@@ -209,7 +226,25 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     const aje = num(allResponses.value, `${id}-aje`)
     const rje = num(allResponses.value, `${id}-rje`)
     const audited = calcAuditedAmount(unadjusted, aje, rje)
+    /**
+     * @formula 本期审定 − 上期审定
+     * @name 变动额
+     * @category 计算
+     * @sheet K1-1
+     * @id k1-1.change-amount
+     * @order 60
+     * @source （changeAmount、_round2）
+     */
     const changeAmount = _round2(audited - priorAudited)
+    /**
+     * @formula (本期审定 − 上期审定) ÷ |上期审定|
+     * @name 变动率
+     * @category 计算
+     * @sheet K1-1
+     * @id k1-1.change-rate
+     * @order 70
+     * @source （changeRate、calcChangeRate）
+     */
     const changeRate = calcChangeRate(audited, priorAudited)
     const remark = getVal(allResponses.value, `${id}-remark`)
     return {
@@ -219,6 +254,15 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     }
   }
 
+  /**
+   * @formula Σ 各分类行
+   * @name 合计
+   * @category 计算
+   * @sheet K1-1
+   * @id k1-1.build-subtotal
+   * @order 50
+   * @source 组合/账龄/性质区块合计（buildSubtotal / calcSubtotal）
+   */
   function buildSubtotal(label: string, rows: K1AdjRow[]): K1AdjRow {
     const sum = (fn: (r: K1AdjRow) => number) => calcSubtotal(rows.map(fn))
     const audited = sum(r => r.audited)
@@ -236,6 +280,15 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     }
   }
 
+  /**
+   * @formula 应收原值审定 − 坏账准备审定
+   * @name 其他应收款净值
+   * @category 计算
+   * @sheet K1-1
+   * @id k1-1.build-net-rows
+   * @order 40
+   * @source 净值行（buildNetRows / calcNetValue）
+   */
   function buildNetRows(grossRows: K1AdjRow[], provRows: K1AdjRow[]): K1AdjRow[] {
     return grossRows.map((g, i) => {
       const p = provRows[i]
@@ -407,6 +460,15 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
 
   const portfolioRowDefs = K1_PORTFOLIO_ROW_DEFS
 
+  /**
+   * @formula 审定合计 − TB 审定数(1221 / 坏账准备 1231)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.tb-reconciliation
+   * @order 90
+   * @source （tbReconciliation、receivableDiff、badDebtDiff）
+   */
   const tbReconciliation: ComputedRef<K1TbReconciliation> = computed(() => {
     const recSec = adjudicationSections.value[0]
     const bdSec = adjudicationSections.value[1]
@@ -427,6 +489,15 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     }
   })
 
+  /**
+   * @formula 其他应收款净值审定 − (应收利息 + 应收股利 + 其他)
+   * @name 与经审计财报核对
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.fs-reconciliation
+   * @order 100
+   * @source （fsReconciliation）
+   */
   const fsReconciliation: ComputedRef<K1FsReconciliation> = computed(() => {
     const netSec = adjudicationSections.value[2]
     const k11NetAudited = netSec?.subtotalRow.audited ?? 0
@@ -444,11 +515,29 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     }
   })
 
+  /**
+   * @formula 组合区块与明细一致性核对
+   * @name 组合交叉验证
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.combo-cross-check
+   * @order 120
+   * @source （comboCrossCheck、computeK11ComboCrossCheck）
+   */
   const comboCrossCheck = computed(() => {
     const labels = adjudicationSections.value[0]?.rows.map((r) => r.label) ?? []
     return computeK11ComboCrossCheck(allResponses.value, labels)
   })
 
+  /**
+   * @formula |变动率| ≥ 30% 且未填原因
+   * @name 变动率阈值告警
+   * @category logic_check
+   * @sheet K1-1
+   * @id k1-1.variance-alerts
+   * @order 110
+   * @source （varianceAlerts、K1_VARIANCE_THRESHOLD）
+   */
   const varianceAlerts: ComputedRef<K1VarianceAlert[]> = computed(() => {
     const alerts: K1VarianceAlert[] = []
     for (const sec of adjudicationSections.value.slice(0, 2)) {
@@ -510,6 +599,14 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
   /**
    * 从 K1-4 回写 AJE/RJE：1221→组合原值行，1231→组合坏账行（按未审数权重分摊）
    * @param scope all | receivable(1221) | baddebt(1231)
+   *
+   * @formula 1221→原值行、1231→坏账行，按未审数权重分摊
+   * @name 从K1-4回写AJE/RJE
+   * @category 取数
+   * @sheet K1-1
+   * @id k1-1.sync-end-adj-from-k14
+   * @order 150
+   * @source （syncEndAdjFromK14、applyK14NetsToK11）
    */
   function syncEndAdjFromK14(
     recAjeNet?: number,
@@ -534,7 +631,17 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     })
   }
 
-  /** 从 K1-2 明细同步未审数至组合/账龄/性质分布 */
+  /**
+   * 从 K1-2 明细同步未审数至组合/账龄/性质分布
+   *
+   * @formula 按组合/账龄/性质对 K1-2 明细 SUMIF 聚合
+   * @name 从明细带入未审数
+   * @category 取数
+   * @sheet K1-1
+   * @id k1-1.sync-unadj-from-k12
+   * @order 130
+   * @source （syncUnadjFromK12、aggregateK12ForK11）
+   */
   function syncUnadjFromK12(): { applied: boolean; message: string; rowCount: number } {
     const rows = _parseK12Rows()
     if (!rows.length) {
@@ -619,6 +726,14 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
    * 从 render adjudication_prefill 写入期初/未审数。
    * 未审数部分仅在无持久化未审数时生效；性质行按 syncKey 映射，组合默认写入账龄组合。
    * FS 三行独立按项判定（见 `applyFsReconciliationPrefill`）。
+   *
+   * @formula 从 tb_balance 子科目按分类预填期初/期末未审
+   * @name TB预填未审数
+   * @category 取数
+   * @sheet K1-1
+   * @id k1-1.apply-adjudication-prefill
+   * @order 140
+   * @source render（applyAdjudicationPrefill、adjudication_prefill）
    */
   function applyAdjudicationPrefill(prefill?: K1AdjudicationPrefill | null): boolean {
     if (!prefill) return false

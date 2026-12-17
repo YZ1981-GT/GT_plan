@@ -189,6 +189,23 @@ function loadSavedData(): void {
 
 // ─── 自动取数（从K8-1审定表：回填同名行 + 追加新费用项目，再保存） ─────────────
 
+/**
+ * @formula K8-1-audited-by-item = {项目名:{audited,prior}}
+ * @name 附注取数键回写
+ * @category 取数
+ * @sheet K8-1
+ * @id k8-1.apply-auto-fill
+ * @order 100
+ * @source 供附注上市/国企 消费（applyAutoFill、_persistAuditedByItem）
+ *
+ * @formula 读 K8-1-audited-by-item：本期=audited，上期=prior
+ * @name 从K8-1审定表构建披露行
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.apply-auto-fill
+ * @order 10
+ * @source 按费用性质动态构建（buildRowsFromK81 / applyAutoFill）
+ */
 function applyAutoFill(): void {
   const data = readK81AuditedMap(props.allResponses)
   if (!Object.keys(data).length) return
@@ -265,11 +282,29 @@ onUnmounted(() => {
 // ─── UI Helpers ──────────────────────────────────────────────────────────────
 
 // ─── 披露合计 ↔ K8-1审定合计 勾稽 ──────────────────────────────────────────
+/**
+ * @formula Σ 各披露行本期金额
+ * @name 披露合计
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.disclosure-current-total
+ * @order 20
+ * @source （disclosureCurrentTotal）
+ */
 const disclosureCurrentTotal = computed(() => disclosureRows.value.reduce((s, r) => s + (r.currentAmount || 0), 0))
 const k81AuditedTotal = computed(() => {
   const m = readK81AuditedMap(props.allResponses)
   return Object.values(m).reduce((s: number, v: any) => s + Number(v?.audited ?? 0), 0)
 })
+/**
+ * @formula 披露本期合计 − K8-1 审定合计 (差异≥0.01 告警)
+ * @name 披露↔审定勾稽
+ * @category logic_check
+ * @sheet 附注上市
+ * @id note.disclosure-reconcile
+ * @order 30
+ * @source 附注销售费用须等于审定数（disclosureReconcile）
+ */
 const disclosureReconcile = computed(() => {
   const diff = disclosureCurrentTotal.value - k81AuditedTotal.value
   return { diff, hasData: Math.abs(k81AuditedTotal.value) > 0.005, isBalanced: Math.abs(diff) < 0.01 }
@@ -281,6 +316,15 @@ function isAbnormal(row: DisclosureRow): boolean {
   return rate > ABNORMAL_THRESHOLD
 }
 
+/**
+ * @formula (本期 − 上期) ÷ 上期
+ * @name 同比变动率
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.format-rate
+ * @order 40
+ * @source 异常率>阈值高亮（formatRate / isAbnormal）
+ */
 function formatRate(row: DisclosureRow): string {
   if (!row.priorAmount || row.priorAmount === 0) return '—'
   const rate = (row.currentAmount - row.priorAmount) / row.priorAmount

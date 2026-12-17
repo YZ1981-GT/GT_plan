@@ -193,14 +193,34 @@ export function useL2Adjustment(options: UseL2AdjustmentOptions) {
     }
   })
 
-  /** 当前类型的借贷平衡 */
+  /**
+   * 当前类型的借贷平衡
+   *
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet L2-3
+   * @id l2-3.current-balance-check
+   * @order 10
+   * @source AJE/RJE 借贷平衡（|差额| ≤ 0.01）（currentBalanceCheck）
+   */
   const currentBalanceCheck: ComputedRef<BalanceCheckResult> = computed(() => {
     return activeEntryType.value === 'AJE' ? ajeBalanceCheck.value : rjeBalanceCheck.value
   })
 
   // ─── L2-1 应付利息调整合计（供审定表消费） ─────────────────────────────
 
-  /** AJE净调整额（贷方-借方，正=调增应付利息，负=调减） */
+  /**
+   * AJE净调整额（贷方-借方，正=调增应付利息，负=调减）
+   *
+   * @formula 科目 2231 贷方 − 借方
+   * @name 2231 净调整额
+   * @category 计算
+   * @sheet L2-3
+   * @id l2-3.aje-net-amount
+   * @order 20
+   * @source 净调增/调减应付利息（ajeNetAmount/rjeNetAmount）
+   */
   const ajeNetAmount: ComputedRef<number> = computed(() => {
     const totalCredit = calcSubtotal(
       ajeEntries.value
@@ -321,6 +341,14 @@ export function useL2Adjustment(options: UseL2AdjustmentOptions) {
 
   /**
    * 提交调整分录（校验平衡性后保存并通知审定表 + 推送 A13 错报）
+   *
+   * @formula 借贷平衡 → EventBus 'adjustment:created' + 'a13:push-misstatement'
+   * @name 发布调整 + 推送 A13
+   * @category 取数
+   * @sheet L2-3
+   * @id l2-3.submit-adjustment
+   * @order 30
+   * @source 通知 L2-1 审定表 + AJE 视为错报候选推送 A13（submitAdjustment）
    */
   async function submitAdjustment(): Promise<boolean> {
     const check = currentBalanceCheck.value

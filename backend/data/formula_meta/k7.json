@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k7-1.audited-amount",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-1.liability-end-balance",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "期初 + 收到 − 分摊",
+      "category": "计算",
+      "source": "负债类期末，2401 贷方（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-1.recalc-row",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "(审定 − 上期审定) ÷ |上期审定|",
+      "category": "计算",
+      "source": "变动率（.）（_recalcRow、changeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7Adjudication.ts"
+    },
+    {
+      "id": "k7-1.subtotal",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 50,
+      "name": "与资产/与收益分组小计",
+      "formula": "Σ 分组内各行",
+      "category": "计算",
+      "source": "分组小计 + 合计（calcSubtotal / _buildSubtotal / grandTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-1.reconciliation",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 60,
+      "name": "K7-1↔K7-2勾稽",
+      "formula": "|K7-1 审定合计 − K7-2 明细期末合计| < 0.01",
+      "category": "logic_check",
+      "source": "审定表与明细交叉（reconciliation / adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconciliation",
+      "owner": "useK7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7Adjudication.ts"
+    },
+    {
+      "id": "k7-1.audited-total",
+      "sheets": [
+        "K7-1"
+      ],
+      "order": 70,
+      "name": "TB回写2401",
+      "formula": "审定合计 → trial_balance(2401)",
+      "category": "取数",
+      "source": "审定合计回写（getAuditedTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAuditedTotal",
+      "owner": "useK7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7Adjudication.ts"
+    },
+    {
+      "id": "k7-2.liability-end-balance",
+      "sheets": [
+        "K7-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 收到 − 分摊",
+      "category": "计算",
+      "source": "负债类期末（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useK7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-2.subtotal",
+      "sheets": [
+        "K7-2"
+      ],
+      "order": 20,
+      "name": "合计/分组小计",
+      "formula": "Σ 各行 / 按相关类型分组",
+      "category": "计算",
+      "source": "明细合计与分组小计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-2.detail-end-total",
+      "sheets": [
+        "K7-2"
+      ],
+      "order": 30,
+      "name": "明细期末合计→跨sheet",
+      "formula": "Σ 期末余额 → K7-2-detail-end-total",
+      "category": "计算",
+      "source": "供审定表交叉验证（getDetailEndTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getDetailEndTotal",
+      "owner": "useK7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7Detail.ts"
+    },
+    {
+      "id": "k7-2.amort-total",
+      "sheets": [
+        "K7-2"
+      ],
+      "order": 40,
+      "name": "企业分摊合计→跨sheet",
+      "formula": "Σ 本期分摊 → K7-2-amort-total",
+      "category": "计算",
+      "source": "供 K7-2↔K7-4 交叉验证（getAmortTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAmortTotal",
+      "owner": "useK7Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7Detail.ts"
+    },
+    {
+      "id": "k7-4.straight-line-amort",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 10,
+      "name": "本期应分摊(直线法)",
+      "formula": "补助总额 ÷ 分摊期总期数 × 本期期数",
+      "category": "计算",
+      "source": "CAS16 直线分摊，总期数 0 兜底 0（calcStraightLineAmort）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcStraightLineAmort",
+      "owner": "useK7GrantAmortEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7GrantAmortEngine.ts"
+    },
+    {
+      "id": "k7-4.recalc-row",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 20,
+      "name": "本期应分摊(一次性)",
+      "formula": "= 补助总额",
+      "category": "计算",
+      "source": "一次性计入当期损益（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK7AmortizationCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7AmortizationCalc.ts"
+    },
+    {
+      "id": "k7-4.remaining-balance",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 30,
+      "name": "期末余额",
+      "formula": "补助总额 − 累计分摊",
+      "category": "计算",
+      "source": "递延收益余额，负数兜底 0（calcRemainingBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRemainingBalance",
+      "owner": "useK7GrantAmortEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7GrantAmortEngine.ts"
+    },
+    {
+      "id": "k7-4.amort-variance",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 40,
+      "name": "分摊差异",
+      "formula": "测算分摊 − 企业分摊",
+      "category": "计算",
+      "source": "测算与账面差异（calcAmortVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAmortVariance",
+      "owner": "useK7GrantAmortEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7GrantAmortEngine.ts"
+    },
+    {
+      "id": "k7-4.subtotal",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各行",
+      "category": "计算",
+      "source": "测算表合计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK7AmortizationCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7FormulaEngine.ts"
+    },
+    {
+      "id": "k7-4.has-exceeded-variance",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 60,
+      "name": "差异超重要性",
+      "formula": "|差异| > 重要性水平 → 红色标记",
+      "category": "logic_check",
+      "source": "差异超阈值告警（isVarianceExceeded / hasExceededVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "hasExceededVariance",
+      "owner": "useK7AmortizationCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7AmortizationCalc.ts"
+    },
+    {
+      "id": "k7-4.calc-amort-total",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 70,
+      "name": "测算分摊合计→跨sheet",
+      "formula": "Σ 本期应分摊 → K7-4-calc-amort-total",
+      "category": "计算",
+      "source": "供 K7-2↔K7-4 交叉验证（getCalcAmortTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getCalcAmortTotal",
+      "owner": "useK7AmortizationCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7AmortizationCalc.ts"
+    },
+    {
+      "id": "k7-4.detail-vs-calc",
+      "sheets": [
+        "K7-4"
+      ],
+      "order": 80,
+      "name": "K7-2↔K7-4分摊勾稽",
+      "formula": "|K7-2 企业分摊合计 − K7-4 测算分摊合计| < 0.01",
+      "category": "logic_check",
+      "source": "企业分摊与测算分摊交叉（detailVsCalc）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailVsCalc",
+      "owner": "useK7CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK7CrossSheet.ts"
+    }
+  ]
+}

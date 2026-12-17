@@ -104,9 +104,29 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
 
   // ─── 1. N1/N3 EventBus 订阅数据 ──────────────────────────────────────────
 
-  /** N1递延税资产本期变动（来自EventBus或手填） */
+  /**
+   * N1递延税资产本期变动（来自EventBus或手填）
+   *
+   * @formula N1-1 期末审定 − 期初审定 → N5-8
+   * @name 从 N1 接收递延税资产变动
+   * @category 取数
+   * @sheet N5-8
+   * @id n5-8.n1-asset-change
+   * @order 70
+   * @source 递延税资产本期变动由审定表联动传入（n1AssetChange）
+   */
   const n1AssetChange = ref<number>(0)
-  /** N3递延税负债本期变动（来自EventBus或手填） */
+  /**
+   * N3递延税负债本期变动（来自EventBus或手填）
+   *
+   * @formula N3-1 期末审定 − 期初审定 → N5-8
+   * @name 从 N3 接收递延税负债变动
+   * @category 取数
+   * @sheet N5-8
+   * @id n5-8.n3-liability-change
+   * @order 80
+   * @source 递延税负债本期变动由审定表联动传入（n3LiabilityChange）
+   */
   const n3LiabilityChange = ref<number>(0)
 
   // 订阅N1/N3事件
@@ -170,9 +190,27 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
     return withStableRowKeys(raw, (r: any) => r?.label).map(({ raw: r, rowKey }: { raw: any; rowKey: StableRowKey }, i: number) => {
       const assetBeginning = parseNum(r.assetBeginning)
       const assetEnding = parseNum(r.assetEnding)
+      /**
+       * @formula 递延税资产期末 − 递延税资产期初
+       * @name 递延税资产本期变动
+       * @category 计算
+       * @sheet N5-8
+       * @id n5-8.asset-change
+       * @order 10
+       * @source 资产本期变动（assetChange）
+       */
       const assetChange = assetEnding - assetBeginning
       const liabilityBeginning = parseNum(r.liabilityBeginning)
       const liabilityEnding = parseNum(r.liabilityEnding)
+      /**
+       * @formula 递延税负债期末 − 递延税负债期初
+       * @name 递延税负债本期变动
+       * @category 计算
+       * @sheet N5-8
+       * @id n5-8.liability-change
+       * @order 20
+       * @source 负债本期变动（liabilityChange）
+       */
       const liabilityChange = liabilityEnding - liabilityBeginning
       const deferredExpense = calcDeferredTaxExpense(liabilityChange, assetChange)
 
@@ -209,17 +247,47 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
 
   // ─── 4. 与N1/N3交叉核对 ──────────────────────────────────────────────────
 
-  /** N1差异 = 本表资产变动合计 - N1传入变动 */
+  /**
+   * N1差异 = 本表资产变动合计 - N1传入变动
+   *
+   * @formula 本表资产变动合计 − N1 传入递延税资产本期变动
+   * @name 与 N1 核对差异
+   * @category logic_check
+   * @sheet N5-8
+   * @id n5-8.n1-diff
+   * @order 40
+   * @source 本表资产变动合计与递延税资产核对传入值的差异，绝对值不超过 0.01（n1Diff）
+   */
   const n1Diff: ComputedRef<number> = computed(() => {
     return parseFloat((totalAssetChange.value - n1AssetChange.value).toFixed(2))
   })
 
-  /** N3差异 = 本表负债变动合计 - N3传入变动 */
+  /**
+   * N3差异 = 本表负债变动合计 - N3传入变动
+   *
+   * @formula 本表负债变动合计 − N3 传入递延税负债本期变动
+   * @name 与 N3 核对差异
+   * @category logic_check
+   * @sheet N5-8
+   * @id n5-8.n3-diff
+   * @order 50
+   * @source 本表负债变动合计与递延税负债核对传入值的差异，绝对值不超过 0.01（n3Diff）
+   */
   const n3Diff: ComputedRef<number> = computed(() => {
     return parseFloat((totalLiabilityChange.value - n3LiabilityChange.value).toFixed(2))
   })
 
-  /** 是否通过核对（差异容忍0.01精度） */
+  /**
+   * 是否通过核对（差异容忍0.01精度）
+   *
+   * @formula |N1 差异| ≤ 0.01 ∧ |N3 差异| ≤ 0.01
+   * @name 核对通过判定
+   * @category logic_check
+   * @sheet N5-8
+   * @id n5-8.is-reconciled
+   * @order 60
+   * @source 整体核对（isReconciled）
+   */
   const isReconciled: ComputedRef<boolean> = computed(() => {
     return Math.abs(n1Diff.value) <= 0.01 && Math.abs(n3Diff.value) <= 0.01
   })
@@ -296,6 +364,22 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
 
   /**
    * 同步递延所得税费用到N5-1审定表
+   *
+   * @formula N5-8 递延所得税费用 → N5-1 递延所得税费用行
+   * @name 递延所得税费用取自 N5-8
+   * @category 取数
+   * @sheet N5-1
+   * @id n5-1.sync-deferred-expense-to-adjudication
+   * @order 30
+   * @source 递延所得税费用由递延核对表回填（syncDeferredExpenseToAdjudication）
+   *
+   * @formula N5-8 递延所得税费用 → N5-1 审定表
+   * @name 递延所得税费用 → 回填 N5-1
+   * @category 取数
+   * @sheet N5-8
+   * @id n5-8.sync-deferred-expense-to-adjudication
+   * @order 90
+   * @source 回填审定表（syncDeferredExpenseToAdjudication）
    */
   async function syncDeferredExpenseToAdjudication(): Promise<void> {
     await saveField('1', 'deferred-tax', deferredTaxExpense.value)

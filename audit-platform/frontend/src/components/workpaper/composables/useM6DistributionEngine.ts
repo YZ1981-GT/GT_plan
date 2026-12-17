@@ -57,6 +57,14 @@ function safe(v: unknown): number {
  * @param surplusAccrual - 提取盈余公积合计（法定+任意）
  * @param dividend - 分配股利合计（现金+转增）
  * @returns 期末未分配利润
+ *
+ * @formula 期初 + 本年净利润 − 提取盈余公积 − 分配股利
+ * @name 期末未分配利润
+ * @category 计算
+ * @sheet M6-2
+ * @id m6-2.retained-end
+ * @order 10
+ * @source 利润分配结转链核心公式（calcRetainedEnd）
  */
 export function calcRetainedEnd(begin: number, netProfit: number, surplusAccrual: number, dividend: number): number {
   return safe(begin) + safe(netProfit) - safe(surplusAccrual) - safe(dividend)
@@ -75,6 +83,14 @@ export function calcRetainedEnd(begin: number, netProfit: number, surplusAccrual
  * @param begin - 期初未分配利润
  * @param netProfit - 本年净利润
  * @returns 可供分配利润
+ *
+ * @formula 期初未分配利润 + 本年净利润
+ * @name 可供分配利润
+ * @category 计算
+ * @sheet M6-2
+ * @id m6-2.distributable
+ * @order 20
+ * @source 可供分配利润（calcDistributable）
  */
 export function calcDistributable(begin: number, netProfit: number): number {
   return safe(begin) + safe(netProfit)

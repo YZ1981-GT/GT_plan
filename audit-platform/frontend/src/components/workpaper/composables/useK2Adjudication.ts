@@ -245,6 +245,23 @@ export function useK2Adjudication(
 
   // ─── Row Builder ───────────────────────────────────────────────────────────
 
+  /**
+   * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+   * @name 审定数
+   * @category 计算
+   * @sheet K2-1
+   * @id k2-1.build-row
+   * @order 30
+   * @source （buildRow、calcAuditedAmount）
+   *
+   * @formula (本期审定 − 上期审定) ÷ |上期审定| × 100
+   * @name 变动率
+   * @category 计算
+   * @sheet K2-1
+   * @id k2-1.build-row-2
+   * @order 70
+   * @source （buildRow、calcChangeRate）
+   */
   function buildRow(def: DynamicAdjRow): K2AdjRow {
     // 🔴 单源读（Task 9）：行对象顶层值优先、缺则回落 per-field item（需求 4.1 —— K2 与 D4-1
     //    共用同一套读实现）。K2 当前不写行对象金额，故实际全走 per-field 回落、行为不变；
@@ -279,7 +296,17 @@ export function useK2Adjudication(
 
   const rows: ComputedRef<K2AdjRow[]> = computed(() => rowDefs.value.map(buildRow))
 
-  /** 合计行 —— 覆盖**全部**动态行（Property 9） */
+  /**
+   * 合计行 —— 覆盖**全部**动态行（Property 9）
+   *
+   * @formula Σ 全部动态明细行
+   * @name 合计
+   * @category 计算
+   * @sheet K2-1
+   * @id k2-1.subtotal-row
+   * @order 50
+   * @source 明细项目行按客户实际情况增删（源模板：不存在的项目请删除）（subtotalRow、calcSubtotal）
+   */
   const subtotalRow: ComputedRef<K2AdjRow> = computed(() => {
     const r = rows.value
     const audited = calcSubtotal(r.map((x) => x.audited))
@@ -376,6 +403,14 @@ export function useK2Adjudication(
    * 与旧实现的差别：旧实现按「性质」模糊包含匹配固定行、匹配不上就丢弃；
    * 现在按**行名精确匹配**（规范化后），审定表没有该项目时**自动建行**
    * —— 明细表本就是动态行，审定表跟着它长才是「按实际情况列示」。
+   *
+   * @formula 按项目名称聚合 K2-2 期末余额 → 审定表未审数
+   * @name 从 K2-2 明细带入
+   * @category 取数
+   * @sheet K2-1
+   * @id k2-1.pull-from-detail
+   * @order 60
+   * @source 行名精确匹配，审定表无该项目时自动建行（pullFromDetail）
    */
   function pullFromDetail(): K2PullFromDetailResult {
     const raw = readRaw(allResponses.value, 'K2-2-rows')

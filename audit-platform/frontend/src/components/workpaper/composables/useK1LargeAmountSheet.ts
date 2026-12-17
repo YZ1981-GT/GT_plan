@@ -73,6 +73,31 @@ function generateId(): string {
   return `k1-large-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/**
+ * @formula 期初 + 借方 − 贷方
+ * @name 期末未审
+ * @category 计算
+ * @sheet K1-5
+ * @id k1-5.row
+ * @order 10
+ * @source （computeRow、calcAssetEndBalance）
+ *
+ * @formula 期末未审 − 坏账准备
+ * @name 账面价值
+ * @category 计算
+ * @sheet K1-5
+ * @id k1-5.row-2
+ * @order 20
+ * @source （computeRow、calcNetValue）
+ *
+ * @formula 单户期末未审 ÷ K1-2 明细合计
+ * @name 占比
+ * @category 计算
+ * @sheet K1-5
+ * @id k1-5.row-3
+ * @order 30
+ * @source （computeRow、calcProportion）
+ */
 function computeRow(stored: StoredK1LargeRow, detailTotal: number): K1LargeAmountSheetRow {
   const endUnaudited = calcAssetEndBalance(
     stored.openingBalance,
@@ -315,6 +340,15 @@ export function useK1LargeAmountSheet(options: UseK1LargeAmountSheetOptions) {
     return !row.isRelated && isK1LargeRowB19Match(row.debtorName, registry.value)
   }
 
+  /**
+   * @formula 债务人名称匹配 B19 清单标记关联方
+   * @name B19关联方匹配
+   * @category logic_check
+   * @sheet K1-5
+   * @id k1-5.apply-b19-match
+   * @order 60
+   * @source （applyB19Match、b19SuspectRows）
+   */
   function applyB19Match(): number {
     if (readonly.value || !registry.value.length) return 0
     const current = getStoredRows()
@@ -420,7 +454,17 @@ export function useK1LargeAmountSheet(options: UseK1LargeAmountSheetOptions) {
     persistRows(current)
   }
 
-  /** 从 K1-2 按期末余额取前 10 名（不含合并范围内关联方） */
+  /**
+   * 从 K1-2 按期末余额取前 10 名（不含合并范围内关联方）
+   *
+   * @formula 按期末余额降序取前 10 户(排除合并范围关联方)
+   * @name 从K1-2取前十名
+   * @category 取数
+   * @sheet K1-5
+   * @id k1-5.import-top-from-detail
+   * @order 40
+   * @source （importTopFromDetail、extractTopLargeFromK1Detail）
+   */
   function importTopFromDetail(replace = true): { imported: number; skippedRelated: number } {
     if (readonly.value) return { imported: 0, skippedRelated: 0 }
     const details = loadK1DetailPartials(allResponses.value)
@@ -489,7 +533,17 @@ export function useK1LargeAmountSheet(options: UseK1LargeAmountSheetOptions) {
     persistRows(getStoredRows())
   }
 
-  /** 从序时账 1221 贷方取期后回款，按债务人归集填入 postCollection */
+  /**
+   * 从序时账 1221 贷方取期后回款，按债务人归集填入 postCollection
+   *
+   * @formula 序时账 1221 贷方按债务人归集(基准日后 N 月)
+   * @name 期后收款取数
+   * @category 取数
+   * @sheet K1-5
+   * @id k1-5.import-post-payment-from-ledger
+   * @order 50
+   * @source （importPostPaymentFromLedger）
+   */
   async function importPostPaymentFromLedger(monthsAfter = 6): Promise<{ matched: number; filledAmount: number }> {
     const empty = { matched: 0, filledAmount: 0 }
     if (readonly.value) return empty

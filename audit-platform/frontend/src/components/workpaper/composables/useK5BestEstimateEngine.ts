@@ -35,6 +35,14 @@ function safeNum(v: unknown): number {
  * @returns 区间中值
  *
  * Requirements 5.2, 10.4
+ *
+ * @formula (上限 + 下限) ÷ 2
+ * @name 最佳估计-区间中值
+ * @category 计算
+ * @sheet K5-2
+ * @id k5-2.range-midpoint
+ * @order 30
+ * @source CAS13 区间中值（calcRangeMidpoint）
  */
 export function calcRangeMidpoint(upper: number, lower: number): number {
   return (safeNum(upper) + safeNum(lower)) / 2
@@ -55,6 +63,14 @@ export function calcRangeMidpoint(upper: number, lower: number): number {
  * @returns 期望值
  *
  * Requirements 5.3, 10.5
+ *
+ * @formula Σ(各情形金额 × 概率)
+ * @name 最佳估计-期望值
+ * @category 计算
+ * @sheet K5-2
+ * @id k5-2.expected-value
+ * @order 40
+ * @source CAS13 期望值加权（calcExpectedValue）
  */
 export function calcExpectedValue(amounts: number[], probs: number[]): number {
   if (!amounts || !probs || amounts.length === 0 || probs.length === 0) return 0
@@ -76,6 +92,14 @@ export function calcExpectedValue(amounts: number[], probs: number[]): number {
  * @returns 预计保修支出
  *
  * Requirements 6.2, 10.6
+ *
+ * @formula 计提基数(销售收入) × 历史保修率
+ * @name 应计提保修费
+ * @category 计算
+ * @sheet K5-4
+ * @id k5-4.warranty-provision
+ * @order 10
+ * @source CAS13 保修支出测算（calcWarrantyProvision）
  */
 export function calcWarrantyProvision(revenue: number, rate: number): number {
   return safeNum(revenue) * safeNum(rate)
@@ -96,6 +120,14 @@ export function calcWarrantyProvision(revenue: number, rate: number): number {
  * @returns 现值
  *
  * Requirements 7.2, 7.3, 10.7
+ *
+ * @formula 预计弃置支出 ÷ (1+折现率)^年数
+ * @name 弃置费用现值
+ * @category 计算
+ * @sheet K5-5
+ * @id k5-5.present-value
+ * @order 10
+ * @source 现值折现，rate/years<=0 兜底不折现（calcPresentValue）
  */
 export function calcPresentValue(future: number, rate: number, years: number): number {
   const f = safeNum(future)

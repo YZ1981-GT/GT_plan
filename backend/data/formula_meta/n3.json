@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "n3-1.liability-end-balance",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 本期贷方(确认) − 本期借方(转回)",
+      "category": "计算",
+      "source": "负债类期末余额（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useN3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormulaEngine.ts"
+    },
+    {
+      "id": "n3-1.audited-amount",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "各项目行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useN3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormulaEngine.ts"
+    },
+    {
+      "id": "n3-1.change",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 30,
+      "name": "变动额",
+      "formula": "期末 − 期初",
+      "category": "计算",
+      "source": "本期变动额（calcChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChange",
+      "owner": "useN3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormulaEngine.ts"
+    },
+    {
+      "id": "n3-1.change-rate",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动÷期初)",
+      "category": "计算",
+      "source": "变动占比，对应源模板公式模式（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useN3FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormulaEngine.ts"
+    },
+    {
+      "id": "n3-1.subtotal",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 50,
+      "name": "合计",
+      "formula": "Σ 各应纳税暂时性差异项目",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useN3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormulaEngine.ts"
+    },
+    {
+      "id": "n3-1.row-validations",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 60,
+      "name": "行级校验(期末=审定)",
+      "formula": "期末余额 − 审定数",
+      "category": "logic_check",
+      "source": "审定表合一逻辑，差异绝对值不超过 0.01（rowValidations）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "rowValidations",
+      "owner": "useN3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3Adjudication.ts"
+    },
+    {
+      "id": "n3-1.cross-validation",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 70,
+      "name": "审定表 ↔ N3-2 明细表勾稽",
+      "formula": "N3-1 审定合计 − N3-2 明细期末递延税负债合计",
+      "category": "logic_check",
+      "source": "按分类汇总与审定表交叉验证（crossValidation、adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidation",
+      "owner": "useN3Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3Adjudication.ts"
+    },
+    {
+      "id": "n3-1.n3-to-n1-correspondence",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 80,
+      "name": "与 N1 对应关系",
+      "formula": "同一纳税主体可抵销后净额列示；不同主体 N1/N3 分列",
+      "category": "logic_check",
+      "source": "递延税资产/负债抵销判定（n3ToN1Correspondence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "n3ToN1Correspondence",
+      "owner": "useN3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3CrossSheet.ts"
+    },
+    {
+      "id": "n3-1.writeback-tb",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 90,
+      "name": "审定合计回写 TB(2901)",
+      "formula": "审定合计 → trial_balance 2901 期末余额",
+      "category": "取数",
+      "source": "TB 回写（ → ）（triggerWriteback、writebackTB）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useN3FormData",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3FormData.ts"
+    },
+    {
+      "id": "n3-1.deferred-tax-change",
+      "sheets": [
+        "N3-1"
+      ],
+      "order": 100,
+      "name": "本期变动额 → N5-8",
+      "formula": "期末审定 − 期初 → N5-8 递延所得税费用核对",
+      "category": "取数",
+      "source": "递延税负债本期变动发布联动事件供所得税费用核对表 N5 核对（deferredTaxChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "deferredTaxChange",
+      "owner": "useN3CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3CrossSheet.ts"
+    },
+    {
+      "id": "n3-2.taxable-temporary-difference",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 10,
+      "name": "应纳税暂时性差异",
+      "formula": "账面价值 − 计税基础",
+      "category": "计算",
+      "source": "应纳税差异（calcTaxableTemporaryDifference）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTaxableTemporaryDifference",
+      "owner": "useN3DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n3-2.deferred-tax-liability-rounded",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 20,
+      "name": "期末递延所得税负债",
+      "formula": "ROUND(应纳税暂时性差异 × 适用税率, 2)",
+      "category": "计算",
+      "source": "递延税负债（calcDeferredTaxLiabilityRounded）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDeferredTaxLiabilityRounded",
+      "owner": "useN3DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n3-2.weighted-avg-rate",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 30,
+      "name": "加权平均税率",
+      "formula": "Σ 各项递延税负债 ÷ Σ 各项应纳税差异",
+      "category": "计算",
+      "source": "统计摘要（calcWeightedAvgRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcWeightedAvgRate",
+      "owner": "useN3DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n3-2.is-special-non-recognition-item",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 40,
+      "name": "特殊项不确认判定",
+      "formula": "商誉/长期股权投资拟长期持有 → 期末递延税负债=0",
+      "category": "logic_check",
+      "source": "特殊项不确认递延税负债（isSpecialNonRecognitionItem）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isSpecialNonRecognitionItem",
+      "owner": "useN3DeferredTaxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3DeferredTaxEngine.ts"
+    },
+    {
+      "id": "n3-2.use-n3-detail",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 50,
+      "name": "转回项判定",
+      "formula": "期末递延税负债=0 ∧ 期初>0 ∧ 非特殊项 → 已转回(灰色)",
+      "category": "logic_check",
+      "source": "转回行标识（isReversed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useN3Detail",
+      "owner": "useN3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3Detail.ts"
+    },
+    {
+      "id": "n3-2.category-totals",
+      "sheets": [
+        "N3-2"
+      ],
+      "order": 60,
+      "name": "按分类汇总(SUMIF) → N3-1",
+      "formula": "按分类 Σ 期末递延税负债 → N3-1 审定表各分类行",
+      "category": "取数",
+      "source": "分类汇总供审定表（跳过特殊项）（categoryTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categoryTotals",
+      "owner": "useN3Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useN3Detail.ts"
+    }
+  ]
+}

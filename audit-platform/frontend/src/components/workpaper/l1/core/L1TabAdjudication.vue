@@ -405,6 +405,16 @@ onMounted(() => {
 
 // ─── Inject 勾稽校验 ─────────────────────────────────────────────────────────
 
+/**
+ * @formula 审定表期末未审合计 − 明细表期末余额合计
+ * @name 审定表 ↔ 明细表勾稽
+ * @category logic_check
+ * @sheet L1-1
+ * @id l1-1.adjudication-vs-detail
+ * @order 70
+ * @source |差额| ≤ 0.01 视为匹配（adjudicationVsDetail）
+ * @owner useL1CrossSheet
+ */
 const adjudicationVsDetail = inject<Ref<AdjudicationVsDetailResult>>(
   'adjudicationVsDetail',
   computed(() => ({ diff: 0, isMatch: true })) as unknown as Ref<AdjudicationVsDetailResult>,

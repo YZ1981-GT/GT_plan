@@ -105,6 +105,31 @@ function round2(n: number): number {
   return Math.round(parseNum(n) * 100) / 100
 }
 
+/**
+ * @formula 期初账面 + 期初账项调整
+ * @name 期初审定
+ * @category 计算
+ * @sheet K1-3
+ * @id k1-3.recalc-k1-bad-debt-main-row
+ * @order 10
+ * @source （recalcK1BadDebtMainRow、calcAuditedAmount）
+ *
+ * @formula 期初审定 + 计提 + 其他增加 − 转回 − 核销 − 其他减少
+ * @name 期末账面
+ * @category 计算
+ * @sheet K1-3
+ * @id k1-3.recalc-k1-bad-debt-main-row-2
+ * @order 20
+ * @source （recalcK1BadDebtMainRow）
+ *
+ * @formula 期末账面 + 期末账项调整
+ * @name 期末审定
+ * @category 计算
+ * @sheet K1-3
+ * @id k1-3.recalc-k1-bad-debt-main-row-3
+ * @order 30
+ * @source （recalcK1BadDebtMainRow）
+ */
 export function recalcK1BadDebtMainRow(row: K1BadDebtMainRow): K1BadDebtMainRow {
   row.priorAudited = round2(calcAuditedAmount(row.priorBook, row.priorAdj, 0))
   row.currentBook = round2(
@@ -312,6 +337,15 @@ export function sumK13Column(payload: K1BadDebtPayloadV2, col: 'reversal' | 'wri
   )
 }
 
+/**
+ * @formula 单项/组合/合计逐列汇总
+ * @name 分类合计
+ * @category 计算
+ * @sheet K1-3
+ * @id k1-3.recompute-category-totals
+ * @order 40
+ * @source （recomputeCategoryTotals）
+ */
 function recomputeCategoryTotals(rows: K1BadDebtMainRow[]): void {
   const sumCategory = (cat: K1BadDebtCategory, excludeSubFromFixed = true) => {
     const targets = rows.filter((r) => {
@@ -369,6 +403,15 @@ function recomputeCategoryTotals(rows: K1BadDebtMainRow[]): void {
   }
 }
 
+/**
+ * @formula Σ 各变动行(期初/迁徙/计提/转回/核销/汇兑/其他)
+ * @name 三阶段期末余额
+ * @category 计算
+ * @sheet K1-3
+ * @id k1-3.recalc-stage-closing
+ * @order 50
+ * @source （recalcStageClosing）
+ */
 export function recalcStageClosing(movements: K1StageMovementRow[]): K1StageMovementRow[] {
   const editable = movements.filter((r) => r.key !== 'closing')
   const closing = movements.find((r) => r.key === 'closing') || {
@@ -417,6 +460,15 @@ export function useK1BadDebt(opts: UseK1BadDebtOpts) {
     } as Record<1 | 2 | 3, { total: number }>
   })
 
+  /**
+   * @formula K1-8 测算应计提 − 本表期末坏账合计
+   * @name 坏账测算勾稽
+   * @category logic_check
+   * @sheet K1-3
+   * @id k1-3.cross-validation
+   * @order 60
+   * @source |diff|<0.01（crossValidation）
+   */
   const crossValidation = computed<K1BadDebtCrossValidation>(() => {
     const calcProvision =
       Number(allResponses.value.get('K1-8-calc-provision-total')?.remark)
@@ -479,7 +531,17 @@ export function useK1BadDebt(opts: UseK1BadDebtOpts) {
     touch()
   }
 
-  /** 从 (一) 合计同步本年计提/转回/核销至 (二) 对应行（合计列，阶段分布仍须人工拆分） */
+  /**
+   * 从 (一) 合计同步本年计提/转回/核销至 (二) 对应行（合计列，阶段分布仍须人工拆分）
+   *
+   * @formula (一)合计的计提/转回/核销带入三阶段行
+   * @name 从(一)同步至(二)
+   * @category 取数
+   * @sheet K1-3
+   * @id k1-3.sync-stage-from-main
+   * @order 70
+   * @source （syncStageFromMain）
+   */
   function syncStageFromMain(): void {
     const total = totalRow.value
     if (!total) return

@@ -290,6 +290,16 @@ export function useM2FormData(options: UseM2FormDataOptions) {
   // （违反 Req 1）。现改为显式发布门：仅在用户显式确认（publishToTb 二次确认）后调用 →
   // `POST /workpapers/{wpId}/audit-determination/publish-to-tb`（携审定表 sheet 名 +
   // writeback_rows 预算行），后端发 publish_confirmed=True + token → handler 幂等回写。
+  /**
+   * @formula 审定期末合计 − 试算平衡表数(4001)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet M2-1
+   * @id m2-1.writeback-tb
+   * @order 60
+   * @source 审定数变化→(4001)回写核对（writebackTB、saveAndWriteback）
+   * @owner useM2Adjudication
+   */
   async function writebackTB(auditedAmount: number): Promise<void> {
     if (!wpId.value) return
     await api.post(`/api/workpapers/${wpId.value}/audit-determination/publish-to-tb`, {

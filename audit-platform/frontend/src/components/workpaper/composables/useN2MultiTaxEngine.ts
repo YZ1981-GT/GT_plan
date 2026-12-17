@@ -54,6 +54,14 @@ function safe(v: unknown): number {
  * @param consumptionTax - 消费税（实际缴纳额）
  * @param rate - 适用税率（城建税 0.07/0.05/0.01；教育费附加 0.03；地方教育附加 0.02）
  * @returns 应交附加税额
+ *
+ * @formula (增值税 + 消费税) × 适用税率
+ * @name 城建税/教育费附加/地方教育附加
+ * @category 计算
+ * @sheet N2-8
+ * @id n2-8.surtax
+ * @order 10
+ * @source 城建税 7%/5%/1%、教育费附加 3%、地方教育附加 2%（calcSurtax）
  */
 export function calcSurtax(vat: number, consumptionTax: number, rate: number): number {
   return (safe(vat) + safe(consumptionTax)) * safe(rate)
@@ -84,6 +92,14 @@ export function calcSurtax(vat: number, consumptionTax: number, rate: number): n
  * @param deductibleOriginalValue - 不计税原值（默认 0）
  * @param months - 当年纳税义务月份（默认 12，即全年）
  * @returns 年应交房产税（从价计征）
+ *
+ * @formula 房产原值 × (1 − 扣除比例) × 1.2%
+ * @name 房产税(从价)
+ * @category 计算
+ * @sheet N2-9
+ * @id n2-9.property-tax-by-value
+ * @order 10
+ * @source 从价计征（扣除比例各省 0.10~0.30）（calcPropertyTaxByValue）
  */
 export function calcPropertyTaxByValue(
   originalValue: number,
@@ -112,6 +128,14 @@ export function calcPropertyTaxByValue(
  *
  * @param rentIncome - 年租金收入
  * @returns 年应交房产税（从租计征）
+ *
+ * @formula 租金收入 × 12%
+ * @name 房产税(从租)
+ * @category 计算
+ * @sheet N2-9
+ * @id n2-9.property-tax-by-rent
+ * @order 20
+ * @source 从租计征（calcPropertyTaxByRent）
  */
 export function calcPropertyTaxByRent(rentIncome: number): number {
   return safe(rentIncome) * 0.12
@@ -146,6 +170,14 @@ export function calcPropertyTaxByRent(rentIncome: number): number {
  * @param deductItems - 扣除项目金额合计
  * @param quickDeductCoef - 速算扣除系数（0/0.05/0.15/0.35）
  * @returns 应交土地增值税
+ *
+ * @formula 增值额 × 适用税率 − 扣除项目金额 × 速算扣除系数
+ * @name 应交土地增值税
+ * @category 计算
+ * @sheet N2-10
+ * @id n2-10.land-vat
+ * @order 20
+ * @source 四级累进 30%/40%/50%/60%（calcLandVat）
  */
 export function calcLandVat(
   appreciation: number,
@@ -177,6 +209,14 @@ export function calcLandVat(
  * @param appreciation - 增值额（转让收入 - 扣除项目金额）
  * @param deductItems - 扣除项目金额合计（分母，=0时返回0）
  * @returns 增值率（如 0.45 表示 45%）
+ *
+ * @formula 增值额 ÷ 扣除项目金额
+ * @name 增值率
+ * @category 计算
+ * @sheet N2-10
+ * @id n2-10.appreciation-rate
+ * @order 10
+ * @source 匹配四级超率累进档次（扣除项=0 返 0）（calcAppreciationRate）
  */
 export function calcAppreciationRate(appreciation: number, deductItems: number): number {
   const d = safe(deductItems)

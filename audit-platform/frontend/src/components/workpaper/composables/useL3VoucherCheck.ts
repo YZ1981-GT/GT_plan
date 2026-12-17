@@ -193,6 +193,15 @@ export function useL3VoucherCheck(options: UseL3VoucherCheckOptions) {
 
   // ─── 合计 & 检查比例 ───────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 凭证检查行 借方/贷方金额
+   * @name 检查合计(借/贷)
+   * @category 计算
+   * @sheet L3-9
+   * @id l3-9.checked-debit-total
+   * @order 10
+   * @source 凭证级检查合计（checkedDebitTotal/checkedCreditTotal）
+   */
   const checkedDebitTotal = computed(() => rows.value.reduce((s, r) => s + r.debitAmount, 0))
   const checkedCreditTotal = computed(() => rows.value.reduce((s, r) => s + r.creditAmount, 0))
 
@@ -205,7 +214,17 @@ export function useL3VoucherCheck(options: UseL3VoucherCheckOptions) {
     } catch { return [] }
   }
 
-  /** 本期发生额：借方=Σ本期归还(repaid)，贷方=Σ本期借入(borrowed) */
+  /**
+   * 本期发生额：借方=Σ本期归还(repaid)，贷方=Σ本期借入(borrowed)
+   *
+   * @formula 借方=Σ 明细本期归还(repaid)；贷方=Σ 明细本期借入(borrowed)
+   * @name 本期发生额
+   * @category 取数
+   * @sheet L3-9
+   * @id l3-9.period-debit-occurrence
+   * @order 20
+   * @source 来自 L3-2 明细（periodDebitOccurrence/periodCreditOccurrence）
+   */
   const periodDebitOccurrence = computed(() =>
     safeParseDetail().reduce((s, r) => s + parseNum(r.repaid), 0),
   )
@@ -213,6 +232,15 @@ export function useL3VoucherCheck(options: UseL3VoucherCheckOptions) {
     safeParseDetail().reduce((s, r) => s + parseNum(r.borrowed), 0),
   )
 
+  /**
+   * @formula 检查合计 ÷ 本期发生额
+   * @name 检查比例
+   * @category 计算
+   * @sheet L3-9
+   * @id l3-9.debit-check-ratio
+   * @order 30
+   * @source 借/贷方检查覆盖比例（debitCheckRatio/creditCheckRatio）
+   */
   const debitCheckRatio = computed(() => {
     const base = periodDebitOccurrence.value
     return base === 0 ? 0 : checkedDebitTotal.value / base
@@ -224,6 +252,15 @@ export function useL3VoucherCheck(options: UseL3VoucherCheckOptions) {
 
   const abnormalCount = computed(() => rows.value.filter(r => r.abnormal).length)
 
+  /**
+   * @formula 有金额行需核对①~⑤全勾
+   * @name 核对内容①~⑤完整性
+   * @category logic_check
+   * @sheet L3-9
+   * @id l3-9.incomplete-rows
+   * @order 40
+   * @source 未全勾进（incompleteRows、L3_CHECK_LABELS）
+   */
   const incompleteRows = computed(() =>
     rows.value.filter(r =>
       (r.debitAmount > 0 || r.creditAmount > 0)

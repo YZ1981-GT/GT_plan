@@ -201,6 +201,15 @@ export function useK5Litigation(params: UseK5LitigationParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 应承担赔偿(预计损失) − 已计提预计负债
+   * @name 差异金额
+   * @category 计算
+   * @sheet K5-6
+   * @id k5-6.recalc-row
+   * @order 20
+   * @source 差异派生（.variance）（_recalcRow）
+   */
   function _recalcRow(row: K5LitigationRow): void {
     // 三级可能性→确认决策
     if (row.lossLikelihood) {
@@ -220,6 +229,15 @@ export function useK5Litigation(params: UseK5LitigationParams) {
 
   // ─── Subtotals ─────────────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ recognition='recognize' 的预计损失
+   * @name 确认损失合计
+   * @category 计算
+   * @sheet K5-6
+   * @id k5-6.subtotals
+   * @order 30
+   * @source 仅很可能败诉计入预计负债（subtotals.）（recognizedLoss）
+   */
   const subtotals: ComputedRef<K5LitigationSubtotals> = computed(() => {
     const r = litigationRows.value
     const recognized = r.filter(x => x.recognition === 'recognize')
@@ -235,6 +253,15 @@ export function useK5Litigation(params: UseK5LitigationParams) {
 
   // ─── 与K5-1交叉验证 (Req 8.2) ─────────────────────────────────────────────
 
+  /**
+   * @formula |K5-6 确认损失合计 − K5-1 未决诉讼审定| < 0.01
+   * @name K5-6↔K5-1勾稽
+   * @category logic_check
+   * @sheet K5-6
+   * @id k5-6.cross-check
+   * @order 40
+   * @source 诉讼损失与审定交叉（crossCheck / litigationVsAdjudication）
+   */
   const crossCheck: ComputedRef<K5LitigationCrossCheck> = computed(() => {
     const litigationTotal = subtotals.value.recognizedLoss
     // 从 allResponses 获取K5-1未决诉讼行审定数（row index=1）

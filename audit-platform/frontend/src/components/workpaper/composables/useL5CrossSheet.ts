@@ -112,6 +112,14 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L5-1 审定表合计存于 item_id: "L5-L5-1-adjudication-total"（remark=合计审定数）
    * - L5-2 明细表行数据存于 item_id: "L5-L5-2-rows"（remark=JSON数组，各行endBalance）
+   *
+   * @formula 审定表合计审定数 − 明细表期末余额合计
+   * @name 审定表 ↔ 明细表勾稽
+   * @category logic_check
+   * @sheet L5-1
+   * @id l5-1.adjudication-vs-detail
+   * @order 70
+   * @source |差额| < 1 视为匹配（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：从 allResponses 读取审定表审定数合计
@@ -145,6 +153,14 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L5-3 未确认明细行数据存于 item_id: "L5-L5-3-rows"（remark=JSON数组，各行unrecognizedBalance）
    * - L5-5 摊销表当前未摊销余额存于 item_id: "L5-L5-5-unamortized-total"（remark=未摊销余额合计）
+   *
+   * @formula L5-3 未确认余额合计 − L5-5 未摊销余额合计
+   * @name 未确认 ↔ 摊销表勾稽
+   * @category logic_check
+   * @sheet L5-3
+   * @id l5-3.unrecognized-vs-amortization
+   * @order 20
+   * @source |差额| < 1 视为一致（unrecognizedVsAmortization）
    */
   const unrecognizedVsAmortization: ComputedRef<UnrecognizedVsAmortizationResult> = computed(() => {
     // L5-3 未确认融资费用余额合计
@@ -214,6 +230,14 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *
    * 载荷：wpCode / 本期摊销 / 时间戳
    * L8财务费用 订阅用于利息支出/摊销计入。
+   *
+   * @formula L5-5 本期(isCurrent)摊销合计
+   * @name 本期摊销 → L8 联动
+   * @category 取数
+   * @sheet L5-5
+   * @id l5-5.publish-amortization-calculated
+   * @order 40
+   * @source 本期摊销合计发布联动事件供财务费用表 L8（publishAmortizationCalculated）
    */
   function publishAmortizationCalculated(): void {
     const result = amortizationToL8.value

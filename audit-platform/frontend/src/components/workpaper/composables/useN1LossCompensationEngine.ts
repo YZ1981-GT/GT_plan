@@ -45,6 +45,14 @@ import { parseNum } from './useN1FormulaEngine'
  * @param lossAmount - 亏损金额（应为非负值）
  * @param recovered - 已弥补金额（应为非负值）
  * @returns 未弥补亏损（≥0）
+ *
+ * @formula MAX(0, 亏损金额 − 已弥补金额)
+ * @name 未弥补亏损
+ * @category 计算
+ * @sheet N1-5
+ * @id n1-5.unrecovered-loss
+ * @order 10
+ * @source 未弥补亏损（calcUnrecoveredLoss）
  */
 export function calcUnrecoveredLoss(lossAmount: number, recovered: number): number {
   const loss = Math.max(0, parseNum(lossAmount))
@@ -79,6 +87,14 @@ export function calcUnrecoveredLoss(lossAmount: number, recovered: number): numb
  * @param futureTaxableIncome - 预计未来应纳税所得额（弥补期限内）
  * @param taxRate - 适用税率（如0.25表示25%）
  * @returns 可确认递延税资产金额（≥0）
+ *
+ * @formula MIN(未弥补亏损, 预计未来应纳税所得额) × 适用税率
+ * @name 可确认递延税资产
+ * @category 计算
+ * @sheet N1-5
+ * @id n1-5.recognizable-asset
+ * @order 30
+ * @source 谨慎性上限（CAS18 第15条）（calcRecognizableAsset）
  */
 export function calcRecognizableAsset(
   unrecovered: number,
@@ -114,6 +130,14 @@ export function calcRecognizableAsset(
  * @param currentYear - 当前审计年度（如2025）
  * @param maxYears - 最长弥补年限（一般5年，高新/科技型中小企业10年）
  * @returns true=已届满（不可确认），false=未届满（仍可弥补）
+ *
+ * @formula 当前年度 > 亏损年度 + 最长弥补年限 → 届满(标红,不可确认)
+ * @name 弥补期限届满判定
+ * @category logic_check
+ * @sheet N1-5
+ * @id n1-5.is-compensation-expired
+ * @order 60
+ * @source 届满不再确认递延税资产（isCompensationExpired）
  */
 export function isCompensationExpired(
   lossYear: number,
@@ -144,6 +168,14 @@ export function isCompensationExpired(
  * @param currentYear - 当前审计年度（如2025）
  * @param maxYears - 最长弥补年限（一般5年，高新/科技型中小企业10年）
  * @returns 剩余弥补年限（≥0）
+ *
+ * @formula MAX(0, 亏损年度 + 最长弥补年限 − 当前年度)
+ * @name 剩余弥补年限
+ * @category 计算
+ * @sheet N1-5
+ * @id n1-5.remaining-years
+ * @order 50
+ * @source 剩余可弥补时间（calcRemainingYears）
  */
 export function calcRemainingYears(
   lossYear: number,

@@ -41,6 +41,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（借入/增加）
  * @param debit - 借方发生额（归还/减少）
  * @returns 期末余额
+ *
+ * @formula 期初 + 贷方发生(借入) − 借方发生(归还)
+ * @name 期末余额
+ * @category 计算
+ * @sheet L1-2
+ * @id l1-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(beginning: number, credit: number, debit: number): number {
   return beginning + credit - debit
@@ -73,6 +81,15 @@ export function calcSubtotal(amounts: number[]): number {
  * @param creditBalance - 征信倒轧余额（报表日）
  * @param bookBalance - 账面借款余额
  * @returns 差异金额（正=征信大于账面，可能有未入账借款）
+ *
+ * @formula 征信倒轧余额 − 账面借款余额
+ * @name 征信差异
+ * @category logic_check
+ * @sheet L1-4
+ * @id l1-4.credit-diff
+ * @order 20
+ * @source 差异≠0 红色高亮 + 强制填差异说明（完整性核心控制）（calcCreditDiff）
+ * @owner useL1CreditCheck
  */
 export function calcCreditDiff(creditBalance: number, bookBalance: number): number {
   return creditBalance - bookBalance
@@ -94,6 +111,15 @@ export function calcCreditDiff(creditBalance: number, bookBalance: number): numb
  * @param guaranteedLoan - 抵质押贷款额
  * @param assetNetValue - 抵质押资产账面净值（= 原值 - 折旧/摊销）
  * @returns 担保比例（百分比），如 150 表示 150%
+ *
+ * @formula 抵质押贷款额 ÷ 资产账面净值 × 100
+ * @name 担保比例
+ * @category 计算
+ * @sheet L1-8
+ * @id l1-8.pledge-ratio
+ * @order 10
+ * @source 资产净值=0 时返 0（除零保护）（calcPledgeRatio）
+ * @owner useL1PledgeCheck
  */
 export function calcPledgeRatio(guaranteedLoan: number, assetNetValue: number): number {
   if (assetNetValue === 0) return 0
@@ -115,6 +141,14 @@ export function calcPledgeRatio(guaranteedLoan: number, assetNetValue: number): 
  * @param increase - 查询日到报表日增加金额（贷方）
  * @param decrease - 查询日到报表日减少金额（借方）
  * @returns 报表日倒轧余额
+ *
+ * @formula 征信查询日余额 + 增加金额 − 减少金额
+ * @name 报表日倒轧余额
+ * @category 计算
+ * @sheet L1-4
+ * @id l1-4.credit-roll-forward
+ * @order 10
+ * @source 征信倒轧：查询日余额 + 期间增加 − 期间减少，对应源模板 P11=J11+N11−O11（calcCreditRollForward）
  */
 export function calcCreditRollForward(queryBalance: number, increase: number, decrease: number): number {
   return queryBalance + increase - decrease

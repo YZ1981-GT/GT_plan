@@ -108,8 +108,26 @@ function _derive(row: {
   beginAudited: number; beginDisclosed: number; endAudited: number; endDisclosed: number
   unadjChange: number; unadjRate: number; auditedChange: number; auditedRate: number
 } {
+  /**
+   * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+   * @name 审定数
+   * @category 计算
+   * @sheet L4-1
+   * @id l4-1.begin-audited
+   * @order 10
+   * @source 叶子行期初/期末审定（beginAudited/endAudited，_derive）
+   */
   const beginAudited = row.beginUnadjusted + row.beginAje + row.beginRje
   const endAudited = row.endUnadjusted + row.endAje + row.endRje
+  /**
+   * @formula 期末−期初；变动额÷期初基数
+   * @name 变动额/变动率
+   * @category 计算
+   * @sheet L4-1
+   * @id l4-1.unadj-change
+   * @order 50
+   * @source 期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）
+   */
   const unadjChange = row.endUnadjusted - row.beginUnadjusted
   const auditedChange = endAudited - beginAudited
   return {
@@ -151,6 +169,15 @@ function buildLeaf(
   }
 }
 
+/**
+ * @formula Σ 该品种(成本+利息调整+应计利息)叶子
+ * @name 品种小计
+ * @category 计算
+ * @sheet L4-1
+ * @id l4-1.build-subtotal
+ * @order 30
+ * @source 普通/可转换债券品种小计（buildSubtotal）
+ */
 function buildSubtotal(variety: L4Variety, leaves: L4AdjRow[]): L4AdjRow {
   const sum = (f: (r: L4AdjRow) => number) => leaves.reduce((s, r) => s + f(r), 0)
   const base = {
@@ -178,6 +205,15 @@ function buildSubtotal(variety: L4Variety, leaves: L4AdjRow[]): L4AdjRow {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 审定数 − 减：一年内到期的应付债券
+ * @name 披露审定数
+ * @category 计算
+ * @sheet L4-1
+ * @id l4-1.use-l4-adjudication
+ * @order 20
+ * @source 流动/非流动重分类（beginDisclosed/endDisclosed）
+ */
 export function useL4Adjudication(formData: ReturnType<typeof useL4FormData>) {
   const { allResponses, saveField, debouncedSave, writebackTB } = formData
 
@@ -201,7 +237,17 @@ export function useL4Adjudication(formData: ReturnType<typeof useL4FormData>) {
     return out
   })
 
-  /** 合计行（全品种叶子） */
+  /**
+   * 合计行（全品种叶子）
+   *
+   * @formula Σ 全品种叶子
+   * @name 合计
+   * @category 计算
+   * @sheet L4-1
+   * @id l4-1.total-row
+   * @order 40
+   * @source 合计行（totalRow）
+   */
   const totalRow: ComputedRef<L4AdjRow> = computed(() => {
     const all = leafRows.value
     const sum = (f: (r: L4AdjRow) => number) => all.reduce((s, r) => s + f(r), 0)
@@ -254,7 +300,17 @@ export function useL4Adjudication(formData: ReturnType<typeof useL4FormData>) {
 
   // ─── 从 L4-2 明细带入（按品种×子项聚合摊余成本） ──────────────────────
 
-  /** @returns 命中并更新的叶子行数 */
+  /**
+   * @returns 命中并更新的叶子行数
+   *
+   * @formula 按品种×子项聚合摊余成本：成本/利息调整期末=期初+贷−借；应计利息取期末
+   * @name 从 L4-2 明细带入
+   * @category 取数
+   * @sheet L4-1
+   * @id l4-1.import-from-detail
+   * @order 60
+   * @source 普通/可转换 × 成本/利息调整/应计利息聚合带入（importFromDetail）
+   */
   function importFromDetail(): number {
     const detailResp = allResponses.value.get('L4-2-rows')
     if (!detailResp?.remark) return 0
@@ -313,6 +369,14 @@ export function useL4Adjudication(formData: ReturnType<typeof useL4FormData>) {
    * 保存审定合计 + 经显式发布端点回写 TB（内部动作，由 publishToTb 二次确认后调用）。
    * spec: tb-writeback-explicit-publish-gate Task 4。writebackTB 已改走 publish-to-tb
    * 且内部已 emit 'substantive:adjudicated'。
+   *
+   * @formula 期末审定合计 → 回写 trial_balance 科目 2502
+   * @name TB 回写(2502)
+   * @category 取数
+   * @sheet L4-1
+   * @id l4-1.submit-adjudication
+   * @order 70
+   * @source 审定确认后回写试算平衡表科目 2502，并发布审定事件通知下游刷新（submitAdjudication）
    */
   async function submitAdjudication(): Promise<void> {
     const amount = totalAuditedAmount.value

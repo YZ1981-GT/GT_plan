@@ -166,6 +166,15 @@ export function useK5Warranty(params: UseK5WarrantyParams) {
     }
   }
 
+  /**
+   * @formula Σ(本期+前2年实际) ÷ Σ(本期+前2年收入)
+   * @name 3年平均保修率
+   * @category 计算
+   * @sheet K5-4
+   * @id k5-4.recalc-history-row
+   * @order 40
+   * @source 历史保修率对照（.）（_recalcHistoryRow、avgRate）
+   */
   function _recalcHistoryRow(row: K5WarrantyHistoryRow): void {
     const totalActual = row.currentActual + row.year1Actual + row.year2Actual
     const totalRevenue = row.currentRevenue + row.year1Revenue + row.year2Revenue
@@ -196,6 +205,15 @@ export function useK5Warranty(params: UseK5WarrantyParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 应计提 − 账面已计提
+   * @name 差异金额
+   * @category 计算
+   * @sheet K5-4
+   * @id k5-4.recalc-row
+   * @order 20
+   * @source 测算与账面差异（.variance）（_recalcRow）
+   */
   function _recalcRow(row: K5WarrantyRow): void {
     // 应计提金额=计提基数×计提比例
     row.estimatedExpense = calcWarrantyProvision(row.revenue, row.warrantyRate)
@@ -226,6 +244,15 @@ export function useK5Warranty(params: UseK5WarrantyParams) {
 
   // ─── 与K5-1交叉验证 (Req 6.3) ─────────────────────────────────────────────
 
+  /**
+   * @formula |K5-4 质保期末合计 − K5-1 产品质保审定| < 0.01
+   * @name K5-4↔K5-1勾稽
+   * @category logic_check
+   * @sheet K5-4
+   * @id k5-4.cross-check
+   * @order 50
+   * @source 质保测算与审定交叉（crossCheck / warrantyVsAdjudication）
+   */
   const crossCheck: ComputedRef<K5WarrantyCrossCheck> = computed(() => {
     const warrantyTotal = subtotals.value.endBalance
     // 从 allResponses 获取K5-1产品质保行审定数

@@ -98,6 +98,23 @@ export function useL2Disclosure(allResponses: Ref<Map<string, ChecklistResponse>
     return agg
   })
 
+  /**
+   * @formula 按类别 SUMIF(L2-2)：期末=Σ审定期末(audited)；上年年末=Σ审定期初(adjustedBegin)
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.disclosure-rows
+   * @order 10
+   * @source 5 类 + 优先股(工具1+工具2汇总) + 其他 + 合计（disclosureRows，detailSourceToRowKey）
+   *
+   * @formula 按类别 SUMIF(L2-2)：期末=Σ审定期末；期初=Σ审定期初
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.disclosure-rows-2
+   * @order 10
+   * @source 5 类 + 优先股汇总 + 其他 + 合计（disclosureRows）
+   */
   const disclosureRows: ComputedRef<DisclosureRow[]> = computed(() => {
     const agg = aggByCategory.value
 
@@ -142,7 +159,17 @@ export function useL2Disclosure(allResponses: Ref<Map<string, ChecklistResponse>
     totalRow.value,
   ])
 
-  /** 重要的逾期未付利息（从明细 isOverdue 行提取） */
+  /**
+   * 重要的逾期未付利息（从明细 isOverdue 行提取）
+   *
+   * @formula 从 L2-2 明细 isOverdue 行提取
+   * @name 重要逾期未付利息表
+   * @category 取数
+   * @sheet 附注上市、附注国企
+   * @id note.overdue-rows
+   * @order 20
+   * @source 借款单位/逾期金额/逾期原因（overdueRows）
+   */
   const overdueRows: ComputedRef<OverdueDisclosureRow[]> = computed(() => {
     const raw = allResponses.value.get(ITEM_DETAIL_ROWS)?.remark
     if (!raw) return []

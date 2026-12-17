@@ -99,6 +99,14 @@ const CHANGE_RATE_THRESHOLD = 20
  *
  * @param formData 由调用方传入的 useL8FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 本期审定合计 → 回写 trial_balance 科目 6603（发生额口径）
+ * @name TB 回写(6603 发生额)
+ * @category 取数
+ * @sheet L8-1
+ * @id l8-1.use-l8-adjudication
+ * @order 60
+ * @source 审定保存后回写试算平衡表科目 6603（发生额口径），并发布审定事件通知下游刷新（saveAndWriteback）
  */
 export function useL8Adjudication(
   formData: ReturnType<typeof useL8FormData>,
@@ -128,7 +136,17 @@ export function useL8Adjudication(
 
   // ─── 2. 合计行（签名求和：+B7-B8-B9+B10-B11+B12+B13-B14-B15+B16） ────
 
-  /** 合计行（对应xlsx合计行，按项目sign加减） */
+  /**
+   * 合计行（对应xlsx合计行，按项目sign加减）
+   *
+   * @formula 利息费用总额−利息资本化−利息收入+未确认融资费用−未实现融资收益+承兑贴息+汇兑损失−汇兑收益−汇兑资本化+手续费及其他
+   * @name 合计(签名求和)
+   * @category 计算
+   * @sheet L8-1
+   * @id l8-1.total-row
+   * @order 30
+   * @source 各费用项目按正负号加减求和，对应源模板 B7 至 B16 的加减链（totalRow）
+   */
   const totalRow: ComputedRef<L8AdjudicationTotal> = computed(() => {
     const r = computedRows.value
     let currentUnadjusted = 0

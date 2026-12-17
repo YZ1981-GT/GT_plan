@@ -93,6 +93,15 @@ function calcRate(base: number, change: number): number {
   return change / base
 }
 
+/**
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet L5-1
+ * @id l5-1.derive-row
+ * @order 10
+ * @source 原值/未确认各行期初/期末审定（源模板 E8=B8+C8+D8）（deriveRow）
+ */
 function deriveRow(row: L5AdjRow): L5AdjComputedRow {
   const beginAudited = row.beginUnadjusted + row.beginAje + row.beginRje
   const endAudited = row.endUnadjusted + row.endAje + row.endRje
@@ -150,6 +159,23 @@ function netRow(gross: L5AdjTotalRow | L5AdjComputedRow, unrec: L5AdjTotalRow | 
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 审定数 − 减：一年内到期
+ * @name 披露审定数
+ * @category 计算
+ * @sheet L5-1
+ * @id l5-1.use-l5-adjudication
+ * @order 30
+ * @source 净值最终审定→ 长期应付款非流动披露数（endDisclosed）
+ *
+ * @formula 原值审定 + 未确认融资费用审定 → 双科目回写
+ * @name TB 回写(2701+未确认)
+ * @category 取数
+ * @sheet L5-1
+ * @id l5-1.use-l5-adjudication-2
+ * @order 60
+ * @source 原值审定与未确认融资费用审定分别回写双科目，并发布审定事件通知下游刷新（saveAndWriteback）
+ */
 export function useL5Adjudication(
   formData: ReturnType<typeof useL5FormData>,
   adjudicationData: L5AdjudicationData,
@@ -200,6 +226,15 @@ export function useL5Adjudication(
   )
 
   // ─── 净值行（逐行 = 原值 − 未确认，按 category 对齐） ───────────────────
+  /**
+   * @formula 原值 − 未确认融资费用（逐行按 category 对齐）
+   * @name 净值
+   * @category 计算
+   * @sheet L5-1
+   * @id l5-1.computed-net-rows
+   * @order 20
+   * @source 报表列报=面值−未确认=现值（computedNetRows，calcNetPayable）
+   */
   const computedNetRows: ComputedRef<L5AdjTotalRow[]> = computed(() => {
     return CATEGORIES.map(cat => {
       const g = computedGrossRows.value.find(r => r.category === cat)
@@ -211,6 +246,15 @@ export function useL5Adjudication(
   })
 
   // ─── 区段合计 ──────────────────────────────────────────────────────────
+  /**
+   * @formula Σ 三类(融资租赁/分期付款/其他)
+   * @name 区段合计
+   * @category 计算
+   * @sheet L5-1
+   * @id l5-1.gross-total
+   * @order 40
+   * @source 原值合计/未确认合计/净值合计（grossTotal/unrecognizedTotal/netTotal）
+   */
   const grossTotal: ComputedRef<L5AdjTotalRow> = computed(() => sumRows(adjudicationData.grossRows, '原值合计'))
   const unrecognizedTotal: ComputedRef<L5AdjTotalRow> = computed(() => sumRows(adjudicationData.unrecognizedRows, '未确认融资费用合计'))
   const netTotal: ComputedRef<L5AdjTotalRow> = computed(() => netRow(grossTotal.value, unrecognizedTotal.value, '净值合计'))
@@ -233,7 +277,17 @@ export function useL5Adjudication(
   function updateSpecialPayable(value: number): void {
     saveField('L5-L5-1-special-payable', { remark: String(value) })
   }
-  /** 长期应付款 + 专项应付款 合计（期末最终审定） */
+  /**
+   * 长期应付款 + 专项应付款 合计（期末最终审定）
+   *
+   * @formula 长期应付款(=净值最终审定) + 专项应付款(手填) = 合计
+   * @name 与经审计财报核对
+   * @category logic_check
+   * @sheet L5-1
+   * @id l5-1.recon-total
+   * @order 50
+   * @source 财报核对（=.）（reconTotal、netFinalAudited、netTotal、endDisclosed）
+   */
   const reconTotal = computed(() => netFinalAudited.value + specialPayableAudited.value)
 
   // ─── 审计说明 / 结论 ────────────────────────────────────────────────────

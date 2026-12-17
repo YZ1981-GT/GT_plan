@@ -100,6 +100,14 @@ function calcChangeRate(beginAudited: number, changeAmount: number): number {
  *
  * @param formData 由调用方传入的 useM8FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 期末审定 − 期初审定（J=I−E）
+ * @name 变动额
+ * @category 计算
+ * @sheet M8-1
+ * @id m8-1.use-m8-adjudication
+ * @order 40
+ * @source 本期变动额（M 循环统一）
  */
 export function useM8Adjudication(
   formData: ReturnType<typeof useM8FormData>,

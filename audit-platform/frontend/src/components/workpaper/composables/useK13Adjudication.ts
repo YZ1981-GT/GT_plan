@@ -103,6 +103,16 @@ const DEFAULT_EXPENSE_CATEGORIES: Array<{ name: string }> = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet K13-1
+ * @id k13-1.audited-amount
+ * @order 20
+ * @source 各支出去向行审定金额（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK13Adjudication(params: UseK13AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave, writebackTB } = params
 
@@ -162,6 +172,15 @@ export function useK13Adjudication(params: UseK13AdjudicationParams) {
     const priorUnadj = parseNum(raw.priorUnadj)
     const priorAje = parseNum(raw.priorAje)
     const priorRje = parseNum(raw.priorRje)
+    /**
+     * @formula 上期未审 + 上期AJE + 上期RJE
+     * @name 上期审定数
+     * @category 计算
+     * @sheet K13-1
+     * @id k13-1.prior-audited
+     * @order 30
+     * @source （priorAudited、calcAuditedAmount）
+     */
     const priorAudited = calcAuditedAmount(priorUnadj, priorAje, priorRje)
     const yoyChange = calcYoYChange(audited, priorAudited)
 
@@ -213,6 +232,15 @@ export function useK13Adjudication(params: UseK13AdjudicationParams) {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各去向行审定
+   * @name 合计
+   * @category 计算
+   * @sheet K13-1
+   * @id k13-1.total-row
+   * @order 50
+   * @source （totalRow、calcSubtotal）
+   */
   const totalRow: ComputedRef<K13AdjSubtotalRow> = computed(() => {
     const detail = computedRows.value
     const unadjusted = calcSubtotal(detail.map(r => r.unadjusted))
@@ -242,6 +270,23 @@ export function useK13Adjudication(params: UseK13AdjudicationParams) {
   // 此处比对：K13-3 净影响 vs 本审定表各行 AJE/RJE 列合计。
   // 不一致 = 审计师尚未把 K13-3 的调整反映到 K13-1 各行 → 告警提示。
 
+  /**
+   * @formula K13-3 净影响(K13-1-aje-total/rje-total) − 本表 AJE/RJE 列合计
+   * @name 审定↔K13-3调整勾稽
+   * @category logic_check
+   * @sheet K13-1
+   * @id k13-1.adjustment-reconcile
+   * @order 80
+   * @source 不一致=尚未反映 K13-3 调整（adjustmentReconcile）
+   *
+   * @formula AJE/RJE 净影响 → K13-1-aje-total / K13-1-rje-total
+   * @name 净影响回写K13-1
+   * @category 取数
+   * @sheet K13-3
+   * @id k13-3.adjustment-reconcile
+   * @order 40
+   * @source 供 K13-1 勾稽消费（adjustmentReconcile、saveAndPublish）
+   */
   const adjustmentReconcile: ComputedRef<{
     k13_3AjeTotal: number
     k13_3RjeTotal: number
@@ -318,6 +363,16 @@ export function useK13Adjudication(params: UseK13AdjudicationParams) {
 
   // ─── TB回写 + EventBus（损益类发生额！）────────────────────────────────────
 
+  /**
+   * @formula 审定合计 回写 trial-balance(6711, is_occurrence)
+   * @name TB回写6711发生额
+   * @category 取数
+   * @sheet K13-1
+   * @id k13-1.writeback-tb
+   * @order 60
+   * @source 审定合计经发布门回写试算表 6711 发生额
+   * @symbol writebackTB
+   */
   async function writeback(): Promise<void> {
     _persist()
     const auditedTotal = totalRow.value.audited

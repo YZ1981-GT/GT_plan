@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l4-1.begin-audited",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "叶子行期初/期末审定（beginAudited/endAudited，_derive）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "beginAudited",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.use-l4-adjudication",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 20,
+      "name": "披露审定数",
+      "formula": "审定数 − 减：一年内到期的应付债券",
+      "category": "计算",
+      "source": "流动/非流动重分类（beginDisclosed/endDisclosed）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL4Adjudication",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.build-subtotal",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 30,
+      "name": "品种小计",
+      "formula": "Σ 该品种(成本+利息调整+应计利息)叶子",
+      "category": "计算",
+      "source": "普通/可转换债券品种小计（buildSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildSubtotal",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.total-row",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 全品种叶子",
+      "category": "计算",
+      "source": "合计行（totalRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.unadj-change",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 50,
+      "name": "变动额/变动率",
+      "formula": "期末−期初；变动额÷期初基数",
+      "category": "计算",
+      "source": "期初基数为 0 时特殊处理：无变动记 0、正向记 1、负向记 −1（calcRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "unadjChange",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.import-from-detail",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 60,
+      "name": "从 L4-2 明细带入",
+      "formula": "按品种×子项聚合摊余成本：成本/利息调整期末=期初+贷−借；应计利息取期末",
+      "category": "取数",
+      "source": "普通/可转换 × 成本/利息调整/应计利息聚合带入（importFromDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "importFromDetail",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.submit-adjudication",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 70,
+      "name": "TB 回写(2502)",
+      "formula": "期末审定合计 → 回写 trial_balance 科目 2502",
+      "category": "取数",
+      "source": "审定确认后回写试算平衡表科目 2502，并发布审定事件通知下游刷新（submitAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "submitAdjudication",
+      "owner": "useL4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+    },
+    {
+      "id": "l4-1.adjudication-vs-detail",
+      "sheets": [
+        "L4-1"
+      ],
+      "order": 80,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表合计 − 明细表(成本+利息调整+应计利息)期末合计",
+      "category": "logic_check",
+      "source": "|差额| < 1 视为匹配（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useL4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4CrossSheet.ts"
+    },
+    {
+      "id": "l4-2.liability-end-balance",
+      "sheets": [
+        "L4-2"
+      ],
+      "order": 10,
+      "name": "期末摊余成本",
+      "formula": "期末成本 + 期末利息调整 + 期末应计利息；各分项期末=期初+贷−借",
+      "category": "计算",
+      "source": "负债类期末余额（calcLiabilityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityEndBalance",
+      "owner": "useL4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4FormulaEngine.ts"
+    },
+    {
+      "id": "l4-5.liability-component",
+      "sheets": [
+        "L4-5"
+      ],
+      "order": 10,
+      "name": "负债成分",
+      "formula": "Σ 未来现金流 ÷ (1+市场利率)^期数",
+      "category": "计算",
+      "source": "未来现金流按市场利率折现现值（市场利率=0 则不折现）（calcLiabilityComponent）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityComponent",
+      "owner": "useL4EquityLiabEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EquityLiabEngine.ts"
+    },
+    {
+      "id": "l4-5.equity-component",
+      "sheets": [
+        "L4-5"
+      ],
+      "order": 20,
+      "name": "权益成分",
+      "formula": "发行总额 − 负债成分",
+      "category": "计算",
+      "source": "剩余法（calcEquityComponent，CAS37）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityComponent",
+      "owner": "useL4EquityLiabEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EquityLiabEngine.ts"
+    },
+    {
+      "id": "l4-5.is-abnormal",
+      "sheets": [
+        "L4-5"
+      ],
+      "order": 30,
+      "name": "分拆异常判定",
+      "formula": "权益成分 < 0",
+      "category": "logic_check",
+      "source": "权益成分小于 0 时红色警告：市场利率过低或不含转换权（isAbnormal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isAbnormal",
+      "owner": "useL4EquityLiabCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EquityLiabCheck.ts"
+    },
+    {
+      "id": "l4-6.initial-amount",
+      "sheets": [
+        "L4-6"
+      ],
+      "order": 10,
+      "name": "初始入账金额",
+      "formula": "发行价格 − 交易费用",
+      "category": "计算",
+      "source": "金融负债初始摊余成本（calcInitialAmount，CAS22）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInitialAmount",
+      "owner": "useL4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4FormulaEngine.ts"
+    },
+    {
+      "id": "l4-6.premium-discount",
+      "sheets": [
+        "L4-6"
+      ],
+      "order": 20,
+      "name": "溢折价",
+      "formula": "初始入账金额 − 面值",
+      "category": "计算",
+      "source": "正=溢价/负=折价/0=平价（calcPremiumDiscount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPremiumDiscount",
+      "owner": "useL4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4FormulaEngine.ts"
+    },
+    {
+      "id": "l4-6.solve-eir",
+      "sheets": [
+        "L4-6"
+      ],
+      "order": 30,
+      "name": "实际利率(IRR)",
+      "formula": "使 Σ 现金流现值 = 初始入账金额 的贴现率",
+      "category": "计算",
+      "source": "二分法求解使现金流现值等于初始入账金额的实际利率（到期一次还本与分期付息两种现金流构造）（solveEIR）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "solveEIR",
+      "owner": "useL4EIREngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EIREngine.ts"
+    },
+    {
+      "id": "l4-7.interest-expense",
+      "sheets": [
+        "L4-7"
+      ],
+      "order": 10,
+      "name": "利息费用",
+      "formula": "期初摊余成本 × 实际利率(EIR)",
+      "category": "计算",
+      "source": "实际利率法利息费用（calcInterestExpense）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcInterestExpense",
+      "owner": "useL4EIREngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EIREngine.ts"
+    },
+    {
+      "id": "l4-7.end-amortized-cost-bullet",
+      "sheets": [
+        "L4-7"
+      ],
+      "order": 20,
+      "name": "期末摊余成本(到期一次还本付息)",
+      "formula": "期初 + 利息费用",
+      "category": "计算",
+      "source": "到期一次还本付息分支：利息全部资本化滚入期末摊余成本（calcEndAmortizedCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAmortizedCost_Bullet",
+      "owner": "useL4EIREngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EIREngine.ts"
+    },
+    {
+      "id": "l4-7.end-amortized-cost-installment",
+      "sheets": [
+        "L4-7"
+      ],
+      "order": 30,
+      "name": "期末摊余成本(分期付息)",
+      "formula": "期初 + 利息费用 − 票面利息",
+      "category": "计算",
+      "source": "分期付息分支：期末摊余成本 = 期初 + 利息费用 − 票面利息（calcEndAmortizedCost）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEndAmortizedCost_Installment",
+      "owner": "useL4EIREngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EIREngine.ts"
+    },
+    {
+      "id": "l4-7.validate-schedule",
+      "sheets": [
+        "L4-7"
+      ],
+      "order": 40,
+      "name": "末期验证",
+      "formula": "|末期期末摊余成本 − 面值| < 1",
+      "category": "logic_check",
+      "source": "分期付息分支末期摊余成本约等于面值（validateSchedule）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateSchedule",
+      "owner": "useL4EIREngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4EIREngine.ts"
+    },
+    {
+      "id": "l4-7.publish-interest-calculated",
+      "sheets": [
+        "L4-7"
+      ],
+      "order": 50,
+      "name": "利息费用 → L2/L8 联动",
+      "formula": "Σ 各期利息费用",
+      "category": "取数",
+      "source": "各期利息费用合计发布联动事件，供 L2 计提核对与 L8 汇总（publishInterestCalculated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishInterestCalculated",
+      "owner": "useL4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4CrossSheet.ts"
+    },
+    {
+      "id": "l4-8.book-recon-vs-subsequent",
+      "sheets": [
+        "L4-8"
+      ],
+      "order": 10,
+      "name": "账面 ↔ 测算摊余成本核对",
+      "formula": "L4-8 账面摊余成本 − L4-7 测算摊余成本",
+      "category": "logic_check",
+      "source": "|差额| < 1 视为匹配（bookReconVsSubsequent）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "bookReconVsSubsequent",
+      "owner": "useL4CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL4CrossSheet.ts"
+    }
+  ]
+}

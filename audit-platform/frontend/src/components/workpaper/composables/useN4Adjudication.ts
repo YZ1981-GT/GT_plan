@@ -260,6 +260,15 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
 
   // ─── 与N4-2明细合计交叉验证 ────────────────────────────────────────────────
 
+  /**
+   * @formula N4-1 审定合计 − N4-2 明细本期合计
+   * @name 审定表 ↔ N4-2 明细表勾稽
+   * @category logic_check
+   * @sheet N4-1
+   * @id n4-1.detail-cross-validation
+   * @order 40
+   * @source 审定表与明细表同源两视图应一致，差异绝对值小于 0.01（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<{ diff: number; isBalanced: boolean }> = computed(() => {
     const adjTotal = totalRow.value.audited
     const detailTotalRaw = allResponses.value.get('N4-2-subtotal')

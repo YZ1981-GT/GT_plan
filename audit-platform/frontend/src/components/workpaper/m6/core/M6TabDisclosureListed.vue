@@ -343,6 +343,15 @@ function restoreData(): void {
 
 // ─── EventBus subscribe: 审定变化刷新 ───────────────────────────────────────
 
+/**
+ * @formula 取自 M6-1 审定表未分配利润审定数
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.on-adjudicated-refresh
+ * @order 10
+ * @source 附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）
+ */
 function onAdjudicatedRefresh() {
   formData.loadData().then(() => restoreData())
 }

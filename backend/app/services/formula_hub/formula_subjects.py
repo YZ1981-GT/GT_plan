@@ -358,6 +358,86 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.j3_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("J3-",),
     ),  # 股份支付
+    # spec formula-center-subject-rollout 批 6：K1~K13 无展开维度、不读 checklist、无勾稽产出；
+    # 共享库 K 值来源现扫 0 条（2026-12-17）⇒ 全部 REALTIME，键清单为空即不登记绑定。
+    "K1": SubjectSpec(
+        code="K1",
+        sheet_resolver=f"{_HUB}.k1_formula_instance:resolve_k1_sheet_code",
+        bindings=f"{_HUB}.k1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K1-",),
+    ),  # 其他应收款
+    "K2": SubjectSpec(
+        code="K2",
+        sheet_resolver=f"{_HUB}.k2_formula_instance:resolve_k2_sheet_code",
+        bindings=f"{_HUB}.k2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K2-",),
+    ),  # 其他流动资产
+    "K3": SubjectSpec(
+        code="K3",
+        sheet_resolver=f"{_HUB}.k3_formula_instance:resolve_k3_sheet_code",
+        bindings=f"{_HUB}.k3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K3-",),
+    ),  # 其他应付款
+    "K4": SubjectSpec(
+        code="K4",
+        sheet_resolver=f"{_HUB}.k4_formula_instance:resolve_k4_sheet_code",
+        bindings=f"{_HUB}.k4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K4-",),
+    ),  # 其他流动负债
+    "K5": SubjectSpec(
+        code="K5",
+        sheet_resolver=f"{_HUB}.k5_formula_instance:resolve_k5_sheet_code",
+        bindings=f"{_HUB}.k5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K5-",),
+    ),  # 预计负债
+    "K6": SubjectSpec(
+        code="K6",
+        sheet_resolver=f"{_HUB}.k6_formula_instance:resolve_k6_sheet_code",
+        bindings=f"{_HUB}.k6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K6-",),
+    ),  # 持有待售
+    "K7": SubjectSpec(
+        code="K7",
+        sheet_resolver=f"{_HUB}.k7_formula_instance:resolve_k7_sheet_code",
+        bindings=f"{_HUB}.k7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K7-",),
+    ),  # 递延收益
+    "K8": SubjectSpec(
+        code="K8",
+        sheet_resolver=f"{_HUB}.k8_formula_instance:resolve_k8_sheet_code",
+        bindings=f"{_HUB}.k8_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K8-",),
+    ),  # 销售费用
+    "K9": SubjectSpec(
+        code="K9",
+        sheet_resolver=f"{_HUB}.k9_formula_instance:resolve_k9_sheet_code",
+        bindings=f"{_HUB}.k9_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K9-",),
+    ),  # 管理费用
+    "K10": SubjectSpec(
+        code="K10",
+        sheet_resolver=f"{_HUB}.k10_formula_instance:resolve_k10_sheet_code",
+        bindings=f"{_HUB}.k10_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K10-",),
+    ),  # 其他收益
+    "K11": SubjectSpec(
+        code="K11",
+        sheet_resolver=f"{_HUB}.k11_formula_instance:resolve_k11_sheet_code",
+        bindings=f"{_HUB}.k11_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K11-",),
+    ),  # 资产减值损失
+    "K12": SubjectSpec(
+        code="K12",
+        sheet_resolver=f"{_HUB}.k12_formula_instance:resolve_k12_sheet_code",
+        bindings=f"{_HUB}.k12_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K12-",),
+    ),  # 营业外收入
+    "K13": SubjectSpec(
+        code="K13",
+        sheet_resolver=f"{_HUB}.k13_formula_instance:resolve_k13_sheet_code",
+        bindings=f"{_HUB}.k13_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("K13-",),
+    ),  # 营业外支出
     # spec formula-center-subject-rollout 批 7：L1~L8、M1~M10、N1~N5 无展开维度、不读 checklist、
     # 无勾稽产出；共享库 L/M/N 值来源现扫 0 条（2026-12-17）⇒ 全部 REALTIME，键清单为空即不登记绑定。
     "L1": SubjectSpec(

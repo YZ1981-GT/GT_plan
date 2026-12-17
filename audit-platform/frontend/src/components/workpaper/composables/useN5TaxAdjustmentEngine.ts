@@ -30,6 +30,14 @@ import { parseNum } from './useN5FormulaEngine'
  * @param addBacks - 纳税调增金额数组
  * @param deducts - 纳税调减金额数组
  * @returns 纳税调整净额
+ *
+ * @formula 调增合计 − 调减合计
+ * @name 调整净额
+ * @category 计算
+ * @sheet N5-5
+ * @id n5-5.net-adjustment
+ * @order 30
+ * @source 净调整额（calcNetAdjustment）
  */
 export function calcNetAdjustment(addBacks: number[], deducts: number[]): number {
   const sumAdd = addBacks.reduce((s, v) => s + parseNum(v), 0)

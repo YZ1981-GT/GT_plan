@@ -40,6 +40,14 @@ const YEAR_DAYS = 365
  * @param annualRate 年利率（如0.05表示5%）
  * @param days       计息天数（≥0）
  * @returns 测算利息金额
+ *
+ * @formula 本金 × 年利率 × 计息天数 ÷ 365
+ * @name 测算利息
+ * @category 计算
+ * @sheet L3-5
+ * @id l3-5.interest
+ * @order 20
+ * @source 本金 × 年利率 × 计息天数 ÷ 365，对应源模板 M 列公式（calcInterest）
  */
 export function calcInterest(principal: number, annualRate: number, days: number): number {
   if (principal === 0 || annualRate === 0 || days <= 0) return 0
@@ -96,6 +104,14 @@ export function calcOverdueDays(dueDate: string, reportDate: string): number {
  * @param estimated 测算利息（calcInterest计算结果）
  * @param booked    账载利息（账面已计利息金额）
  * @returns 差异金额
+ *
+ * @formula 测算利息 − 账载利息
+ * @name 利息差异
+ * @category logic_check
+ * @sheet L3-5
+ * @id l3-5.interest-diff
+ * @order 30
+ * @source 测算利息与账载利息的差异：正为少计、负为多计，对应源模板 N 列（calcInterestDiff）
  */
 export function calcInterestDiff(estimated: number, booked: number): number {
   return estimated - booked
@@ -122,6 +138,14 @@ export function calcInterestDiff(estimated: number, booked: number): number {
  * @param reportStart 报告期起始日期 (YYYY-MM-DD)
  * @param reportEnd   报告期截止日期 (YYYY-MM-DD)
  * @returns 计息天数
+ *
+ * @formula 起算=max(报告起始,借款起始)；截止=min(借款到期,报告截止)；(截止−起算)=365→365 否则+1
+ * @name 计息天数
+ * @category 计算
+ * @sheet L3-5
+ * @id l3-5.interest-days
+ * @order 10
+ * @source 起算与截止按报告期区间裁剪后计息天数，对应源模板 L3-5 表 L 列（calcInterestDays）
  */
 export function calcInterestDays(
   loanStart: string,

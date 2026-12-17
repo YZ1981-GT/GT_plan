@@ -308,12 +308,32 @@ export function useK7Detail(params: {
 
   // ─── 统计方法 ──────────────────────────────────────────────────────────────
 
-  /** 明细表期末合计（供跨Sheet勾稽） */
+  /**
+   * 明细表期末合计（供跨Sheet勾稽）
+   *
+   * @formula Σ 期末余额 → K7-2-detail-end-total
+   * @name 明细期末合计→跨sheet
+   * @category 计算
+   * @sheet K7-2
+   * @id k7-2.detail-end-total
+   * @order 30
+   * @source 供审定表交叉验证（getDetailEndTotal）
+   */
   function getDetailEndTotal(): number {
     return subtotals.value.endBalance
   }
 
-  /** 企业分摊合计（供 K7-2 vs K7-4 交叉验证） */
+  /**
+   * 企业分摊合计（供 K7-2 vs K7-4 交叉验证）
+   *
+   * @formula Σ 本期分摊 → K7-2-amort-total
+   * @name 企业分摊合计→跨sheet
+   * @category 计算
+   * @sheet K7-2
+   * @id k7-2.amort-total
+   * @order 40
+   * @source 供 K7-2↔K7-4 交叉验证（getAmortTotal）
+   */
   function getAmortTotal(): number {
     return subtotals.value.currentAmort
   }

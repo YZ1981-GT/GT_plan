@@ -46,6 +46,14 @@ function safe(v: unknown): number {
  * @param shares - 回购股数（股）
  * @param price - 回购单价（元/股）
  * @returns 回购金额（元）
+ *
+ * @formula 回购股数 × 回购价格
+ * @name 回购金额
+ * @category 计算
+ * @sheet M3-5
+ * @id m3-5.repurchase-amount
+ * @order 10
+ * @source 回购成本测算（calcRepurchaseAmount）
  */
 export function calcRepurchaseAmount(shares: number, price: number): number {
   return safe(shares) * safe(price)
@@ -68,6 +76,14 @@ export function calcRepurchaseAmount(shares: number, price: number): number {
  * @param deductCapital - 冲减实收资本金额（按面值，联动 M2）
  * @param deductReserve - 冲减资本公积金额（联动 M4）
  * @returns 冲减差额（0=完全冲减，>0=需进一步冲减M5/M6）
+ *
+ * @formula 注销金额 − 冲减实收资本(面值) − 冲减资本公积
+ * @name 注销冲减差额
+ * @category 计算
+ * @sheet M3-5
+ * @id m3-5.cancel-diff
+ * @order 20
+ * @source 注销冲减剩余差额，>0 需进一步冲减盈余公积/未分配利润（calcCancelDiff）
  */
 export function calcCancelDiff(cancelAmount: number, deductCapital: number, deductReserve: number): number {
   return safe(cancelAmount) - safe(deductCapital) - safe(deductReserve)

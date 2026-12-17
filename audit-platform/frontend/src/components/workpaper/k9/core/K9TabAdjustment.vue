@@ -282,7 +282,17 @@ interface AdjustmentEntry {
 
 const CATEGORY_OPTIONS: AdjCategory[] = ['报表调整', '账项调整', '其他']
 
-/** 类别 → K9-1 审定表调整桶：报表调整=重分类(RJE)，账项调整/其他=审计调整(AJE) */
+/**
+ * 类别 → K9-1 审定表调整桶：报表调整=重分类(RJE)，账项调整/其他=审计调整(AJE)
+ *
+ * @formula 报表调整→RJE(重分类)；账项调整/其他→AJE(账项调整)
+ * @name 类别→调整桶
+ * @category 计算
+ * @sheet K9-3
+ * @id k9-3.category-to-bucket
+ * @order 10
+ * @source 分录分桶（categoryToBucket）
+ */
 function categoryToBucket(category: AdjCategory): 'AJE' | 'RJE' {
   return category === '报表调整' ? 'RJE' : 'AJE'
 }
@@ -298,15 +308,42 @@ const entries = ref<AdjustmentEntry[]>([])
 const totalDebits = computed(() => entries.value.reduce((sum, e) => sum + (e.debitAmount || 0), 0))
 const totalCredits = computed(() => entries.value.reduce((sum, e) => sum + (e.creditAmount || 0), 0))
 const balanceDiff = computed(() => totalDebits.value - totalCredits.value)
+/**
+ * @formula |Σ借方 − Σ贷方| < 0.01
+ * @name 借贷平衡
+ * @category logic_check
+ * @sheet K9-3
+ * @id k9-3.is-balanced
+ * @order 40
+ * @source （isBalanced）
+ */
 const isBalanced = computed(() => Math.abs(balanceDiff.value) < 0.005)
 
 // ═══ AJE/RJE 桶合计（供顶部展示 + 回写K9-1）═══
 // 损益类6602：桶影响 = 借方(增加费用) - 贷方(冲减费用)
+/**
+ * @formula Σ(账项/其他分录: 借−贷) → K9-1-aje-total
+ * @name AJE合计回写K9-1
+ * @category 取数
+ * @sheet K9-3
+ * @id k9-3.aje-total
+ * @order 50
+ * @source 损益类对科目影响=借−贷（ajeTotal）
+ */
 const ajeTotal = computed(() =>
   entries.value
     .filter(e => categoryToBucket(e.category) === 'AJE')
     .reduce((sum, e) => sum + ((e.debitAmount || 0) - (e.creditAmount || 0)), 0),
 )
+/**
+ * @formula Σ(报表调整分录: 借−贷) → K9-1-rje-total
+ * @name RJE合计回写K9-1
+ * @category 取数
+ * @sheet K9-3
+ * @id k9-3.rje-total
+ * @order 60
+ * @source 供 K9-1 审定表消费（rjeTotal）
+ */
 const rjeTotal = computed(() =>
   entries.value
     .filter(e => categoryToBucket(e.category) === 'RJE')

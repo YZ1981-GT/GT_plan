@@ -1,0 +1,517 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k6-1.audited-amount",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审 + AJE + RJE",
+      "category": "计算",
+      "source": "资产/负债双区块审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-1.asset-period-end",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 20,
+      "name": "资产期末",
+      "formula": "期初 + 增加 − 减少 − 减值",
+      "category": "计算",
+      "source": "持有待售资产期末，1481 借方（calcAssetPeriodEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAssetPeriodEnd",
+      "owner": "useK6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-1.liability-period-end",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 30,
+      "name": "负债期末",
+      "formula": "期初 + 增加 − 减少",
+      "category": "计算",
+      "source": "持有待售负债期末，2605 贷方（calcLiabilityPeriodEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLiabilityPeriodEnd",
+      "owner": "useK6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-1.variation-rate",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "(审定 − 上期) ÷ 上期",
+      "category": "计算",
+      "source": "变动率除零特判（calcVariationRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVariationRate",
+      "owner": "useK6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-1.subtotal",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 50,
+      "name": "区块合计",
+      "formula": "Σ 区块内各行",
+      "category": "计算",
+      "source": "资产/负债区块小计（calcSubtotal / buildSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-1.asset-reconciliation",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 60,
+      "name": "资产区块三角勾稽",
+      "formula": "|资产期末合计 − 资产审定合计| < 0.01",
+      "category": "logic_check",
+      "source": "资产双路径勾稽，任一为 0 视为平衡（assetReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "assetReconciliation",
+      "owner": "useK6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Adjudication.ts"
+    },
+    {
+      "id": "k6-1.liability-reconciliation",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 70,
+      "name": "负债区块三角勾稽",
+      "formula": "|负债期末合计 − 负债审定合计| < 0.01",
+      "category": "logic_check",
+      "source": "负债双路径勾稽（liabilityReconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "liabilityReconciliation",
+      "owner": "useK6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Adjudication.ts"
+    },
+    {
+      "id": "k6-1.adjudication-vs-detail",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 80,
+      "name": "K6-1↔K6-2勾稽",
+      "formula": "|K6-1 审定合计 − K6-2 明细账面价值合计| < 0.01",
+      "category": "logic_check",
+      "source": "审定表与明细交叉（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useK6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6CrossSheet.ts"
+    },
+    {
+      "id": "k6-1.asset-audited-total",
+      "sheets": [
+        "K6-1"
+      ],
+      "order": 90,
+      "name": "TB回写1481+2605",
+      "formula": "资产审定→1481 / 负债审定→2605",
+      "category": "取数",
+      "source": "双科目回写（getAssetAuditedTotal / getLiabilityAuditedTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getAssetAuditedTotal",
+      "owner": "useK6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Adjudication.ts"
+    },
+    {
+      "id": "k6-2.book-value",
+      "sheets": [
+        "K6-2"
+      ],
+      "order": 10,
+      "name": "账面价值",
+      "formula": "账面原值 − 累计折旧摊销 − 减值准备",
+      "category": "计算",
+      "source": "账面价值（calcBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcBookValue",
+      "owner": "useK6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-2.recalc-row",
+      "sheets": [
+        "K6-2"
+      ],
+      "order": 20,
+      "name": "公允价值净额",
+      "formula": "公允价值 − 出售费用",
+      "category": "计算",
+      "source": "公允净额（_recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcRow",
+      "owner": "useK6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Detail.ts"
+    },
+    {
+      "id": "k6-2.subtotal",
+      "sheets": [
+        "K6-2"
+      ],
+      "order": 30,
+      "name": "明细合计",
+      "formula": "Σ 各行",
+      "category": "计算",
+      "source": "底部统计合计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-2.detail-book-value-total",
+      "sheets": [
+        "K6-2"
+      ],
+      "order": 40,
+      "name": "账面价值合计→跨sheet",
+      "formula": "Σ 账面价值 → K6-2-detail-total",
+      "category": "计算",
+      "source": "供审定表交叉验证（getDetailBookValueTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getDetailBookValueTotal",
+      "owner": "useK6Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Detail.ts"
+    },
+    {
+      "id": "k6-4.fair-value-priority",
+      "sheets": [
+        "K6-4"
+      ],
+      "order": 10,
+      "name": "公允价值优先级取值",
+      "formula": "IF 销售协议价>0→协议价; ELSE IF 活跃市场价>0→市场价; ELSE 估计价",
+      "category": "计算",
+      "source": "公允价值三方法优先级（calcFairValuePriority）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValuePriority",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-4.fair-value-net",
+      "sheets": [
+        "K6-4"
+      ],
+      "order": 20,
+      "name": "公允价值净额",
+      "formula": "公允价值 − 出售费用",
+      "category": "计算",
+      "source": "孰低净额，可为负（calcFairValueNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueNet",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-4.classify-held-for-sale",
+      "sheets": [
+        "K6-4"
+      ],
+      "order": 30,
+      "name": "CAS42五条件分类",
+      "formula": "五条件全满足→classified; 任一不满足→not_classified",
+      "category": "logic_check",
+      "source": "持有待售分类判断（classifyHeldForSale）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifyHeldForSale",
+      "owner": "useK6ClassificationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ClassificationEngine.ts"
+    },
+    {
+      "id": "k6-4.subtotal",
+      "sheets": [
+        "K6-4"
+      ],
+      "order": 40,
+      "name": "资产/负债分区小计",
+      "formula": "Σ 分类内 账面/公允净额",
+      "category": "计算",
+      "source": "估值表分区小计（calcSubtotal / valuationSubtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK6InitialRecognition",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    },
+    {
+      "id": "k6-5.fair-value-net",
+      "sheets": [
+        "K6-5"
+      ],
+      "order": 10,
+      "name": "公允价值净额",
+      "formula": "公允价值 − 预计出售费用",
+      "category": "计算",
+      "source": "孰低净额（calcFairValueNet）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFairValueNet",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-5.impairment",
+      "sheets": [
+        "K6-5"
+      ],
+      "order": 20,
+      "name": "减值金额",
+      "formula": "MAX(0, 账面价值 − 公允价值净额)",
+      "category": "计算",
+      "source": "CAS42 孰低法减值（calcImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairment",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-5.additional-provision",
+      "sheets": [
+        "K6-5"
+      ],
+      "order": 30,
+      "name": "本期应补提",
+      "formula": "减值金额 − 已计提减值",
+      "category": "计算",
+      "source": "应补提/转回（calcAdditionalProvision）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAdditionalProvision",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-5.impairment-total",
+      "sheets": [
+        "K6-5"
+      ],
+      "order": 40,
+      "name": "减值合计",
+      "formula": "Σ 各行减值 → K6-5-impairment-total",
+      "category": "计算",
+      "source": "减值合计供交叉验证（getImpairmentTotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "getImpairmentTotal",
+      "owner": "useK6Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6Impairment.ts"
+    },
+    {
+      "id": "k6-5.impairment-vs-adjudication",
+      "sheets": [
+        "K6-5"
+      ],
+      "order": 50,
+      "name": "K6-5↔K6-1减值勾稽",
+      "formula": "|K6-1 减值准备合计 − K6-5 减值合计| < 0.01",
+      "category": "logic_check",
+      "source": "减值测试与审定交叉（impairmentVsAdjudication）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impairmentVsAdjudication",
+      "owner": "useK6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6CrossSheet.ts"
+    },
+    {
+      "id": "k6-6.impairment",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 10,
+      "name": "处置组减值(测算)",
+      "formula": "MAX(0, 账面 − 公允净额)",
+      "category": "计算",
+      "source": "Part一处置组减值测算孰低（calcImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcImpairment",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-6.allocation-ratio",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 20,
+      "name": "分摊比例",
+      "formula": "组内资产账面 ÷ 组账面合计(不含商誉)",
+      "category": "计算",
+      "source": "分摊比例，组合计为 0 兜底 0（calcAllocationRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAllocationRatio",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-6.group-impairment-allocation",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 30,
+      "name": "商誉抵减+比例分摊",
+      "formula": "先抵商誉 min(减值,商誉)；余额 × 分摊比例",
+      "category": "计算",
+      "source": "处置组减值先抵商誉再分摊（calcGroupImpairmentAllocation / recalcAll）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcGroupImpairmentAllocation",
+      "owner": "useK6ImpairmentEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6ImpairmentEngine.ts"
+    },
+    {
+      "id": "k6-6.recalc-all",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 40,
+      "name": "分摊后账面",
+      "formula": "账面价值 − 分摊减值",
+      "category": "计算",
+      "source": "分摊后账面（recalcAll）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcAll",
+      "owner": "useK6GroupImpairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6GroupImpairment.ts"
+    },
+    {
+      "id": "k6-6.reconciliation",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 60,
+      "name": "Part一↔Part二勾稽",
+      "formula": "|应计提减值合计 − 已分摊减值合计| < 0.01",
+      "category": "logic_check",
+      "source": "测算与分摊勾稽（reconciliation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "reconciliation",
+      "owner": "useK6GroupImpairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6GroupImpairment.ts"
+    },
+    {
+      "id": "k6-6.group-vs-impairment",
+      "sheets": [
+        "K6-6"
+      ],
+      "order": 70,
+      "name": "K6-6↔K6-5勾稽",
+      "formula": "|K6-5 处置组减值总额 − K6-6 分摊合计| < 0.01",
+      "category": "logic_check",
+      "source": "分摊合计与处置组减值交叉（groupVsImpairment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "groupVsImpairment",
+      "owner": "useK6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6CrossSheet.ts"
+    },
+    {
+      "id": "k6-7.recalc-item",
+      "sheets": [
+        "K6-7"
+      ],
+      "order": 10,
+      "name": "净额④",
+      "formula": "① 划归前账面 − ② 假设折旧摊销 − ③ 假设减值",
+      "category": "计算",
+      "source": "CAS42 第22条(a)净额（.）（_recalcItem、netValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcItem",
+      "owner": "useK6NoLongerCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6NoLongerCheck.ts"
+    },
+    {
+      "id": "k6-7.adjusted",
+      "sheets": [
+        "K6-7"
+      ],
+      "order": 20,
+      "name": "调整后账面",
+      "formula": "min(④净额, 可收回金额)",
+      "category": "计算",
+      "source": "不再满足持有待售孰低计量（_calcAdjusted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_calcAdjusted",
+      "owner": "useK6NoLongerCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6NoLongerCheck.ts"
+    },
+    {
+      "id": "k6-7.recalc-item-2",
+      "sheets": [
+        "K6-7"
+      ],
+      "order": 30,
+      "name": "调整差额",
+      "formula": "调整后账面 − 现账面",
+      "category": "计算",
+      "source": "计入当期损益的差额（.）（_recalcItem、adjustmentDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "_recalcItem",
+      "owner": "useK6NoLongerCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6NoLongerCheck.ts"
+    },
+    {
+      "id": "k6-7.subtotal",
+      "sheets": [
+        "K6-7"
+      ],
+      "order": 40,
+      "name": "资产/负债分区小计",
+      "formula": "Σ 分类内 划归前账面/净额/调整后账面",
+      "category": "计算",
+      "source": "分区小计（calcSubtotal / subtotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK6NoLongerCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK6FormulaEngine.ts"
+    }
+  ]
+}

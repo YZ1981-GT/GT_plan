@@ -97,6 +97,16 @@ export const DETAIL_TABS: Array<{ key: K9DetailTabKey; label: string }> = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 本期未审合计 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K9-2
+ * @id k9-2.audited-amount
+ * @order 20
+ * @source 明细各科目审定（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ */
 export function useK9Detail(params: UseK9DetailParams) {
   const { allResponses, projectId, wpId, revenue, isReadonly, onSave } = params
 
@@ -167,6 +177,15 @@ export function useK9Detail(params: UseK9DetailParams) {
 
   // ─── Computed: 合计行 ──────────────────────────────────────────────────────
 
+  /**
+   * @formula Σ 各明细(月度/未审/AJE/RJE/审定/上期)
+   * @name 合计行
+   * @category 计算
+   * @sheet K9-2
+   * @id k9-2.subtotal-2
+   * @order 50
+   * @source 明细合计（subtotal）
+   */
   const subtotal: ComputedRef<K9DetailSubtotal> = computed(() => {
     const detail = computedRows.value
     const months = Array.from({ length: 12 }, (_, i) =>
@@ -260,6 +279,15 @@ export function useK9Detail(params: UseK9DetailParams) {
 
   // ─── Persist ───────────────────────────────────────────────────────────────
 
+  /**
+   * @formula K9-2-detail-audited-total = 明细审定合计
+   * @name 审定合计回写
+   * @category 取数
+   * @sheet K9-2
+   * @id k9-2.persist
+   * @order 70
+   * @source 供审定表/分析表跨 sheet 勾稽（_persist）
+   */
   function _persist(): void {
     if (!onSave) return
     onSave(ROWS_KEY, rows.value)

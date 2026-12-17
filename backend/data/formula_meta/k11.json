@@ -1,0 +1,389 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "k11-1.income-statement-occurrence",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 20,
+      "name": "本期发生额(净额)",
+      "formula": "本期借方发生 − 本期贷方发生(转回红冲)",
+      "category": "计算",
+      "source": "损益借方发生额（ 借−贷）（calcIncomeStatementOccurrence）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcIncomeStatementOccurrence",
+      "owner": "useK11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11FormulaEngine.ts"
+    },
+    {
+      "id": "k11-1.audited-amount",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "本期未审(发生额) + AJE + RJE",
+      "category": "计算",
+      "source": "各资产类别行审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.prior-audited",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 40,
+      "name": "上期审定数",
+      "formula": "上期未审 + 上期账项调整",
+      "category": "计算",
+      "source": "+（priorAudited、priorUnadjusted、priorAdjustment）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "priorAudited",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.yoy-change",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 50,
+      "name": "变动额",
+      "formula": "本期审定 − 上期审定",
+      "category": "计算",
+      "source": "（yoyChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "yoyChange",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.change-rate",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 60,
+      "name": "变动率",
+      "formula": "变动额 ÷ |上期审定|",
+      "category": "计算",
+      "source": "上期为 0 返 null（calcChangeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcChangeRate",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.total-row",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 70,
+      "name": "合计",
+      "formula": "Σ 各资产类别行",
+      "category": "计算",
+      "source": "（totalRow、calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalRow",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.apply-auto-fill",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 80,
+      "name": "附注取数键回写(按归一化类别)",
+      "formula": "K11-1-audited-by-category = {归一化资产类别:{审定发生额,上期}}",
+      "category": "取数",
+      "source": "供附注 按归一化类别匹配（applyAutoFill、_buildAuditedByCategory、normalizeImpairmentCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K11TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabDisclosureListed.vue"
+    },
+    {
+      "id": "k11-1.writeback",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 90,
+      "name": "TB回写6701发生额",
+      "formula": "审定合计 回写 trial-balance(6701, is_occurrence)",
+      "category": "logic_check",
+      "source": "损益借方回写发生额 + substantive:adjudicated 事件（writeback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writeback",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.detail-cross-validation",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 100,
+      "name": "审定↔明细勾稽",
+      "formula": "K11-1 审定合计 − K11-2 发生额合计(K11-2-total-occurrence)",
+      "category": "logic_check",
+      "source": "差异<0.01 视为一致（detailCrossValidation）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "detailCrossValidation",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-1.adjustment-reconcile",
+      "sheets": [
+        "K11-1"
+      ],
+      "order": 110,
+      "name": "审定↔K11-3调整勾稽",
+      "formula": "K11-1 逐行 AJE/RJE 合计 − K11-3 回写的 K11-1-aje-total/rje-total",
+      "category": "logic_check",
+      "source": "不双加仅勾稽提示（adjustmentReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-2.current-provision",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 10,
+      "name": "本期发生额",
+      "formula": "本期计提 − 本期转回(商誉不可转回则转回=0)",
+      "category": "计算",
+      "source": "减值发生额（ − ）（currentProvision、currentReversal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentProvision",
+      "owner": "useK11Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Detail.ts"
+    },
+    {
+      "id": "k11-2.allowance-ending",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 20,
+      "name": "减值准备期末",
+      "formula": "减值准备期初 + 本期计提 − 本期转回",
+      "category": "计算",
+      "source": "对应科目减值准备滚存（allowanceEnding）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allowanceEnding",
+      "owner": "useK11Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Detail.ts"
+    },
+    {
+      "id": "k11-2.source-variance",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 30,
+      "name": "源底稿核对差异",
+      "formula": "本期发生额 − 源底稿(F2/H1/I1/I3/D6 等)计提金额",
+      "category": "logic_check",
+      "source": "差异非零红色标记（calcSourceVariance / varianceRows）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSourceVariance",
+      "owner": "useK11FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11FormulaEngine.ts"
+    },
+    {
+      "id": "k11-2.subtotal",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 40,
+      "name": "合计",
+      "formula": "Σ 各行(计提/转回/发生额/源底稿/减值准备)",
+      "category": "计算",
+      "source": "subtotal→ K11-2-total-occurrence（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useK11Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11FormulaEngine.ts"
+    },
+    {
+      "id": "k11-2.is-goodwill-category",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 50,
+      "name": "商誉减值不可转回",
+      "formula": "资产类别含「商誉」→ 本期转回强制为 0 且不可编辑",
+      "category": "logic_check",
+      "source": "CAS8 商誉减值不可转回（isGoodwillCategory）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isGoodwillCategory",
+      "owner": "useK11Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Detail.ts"
+    },
+    {
+      "id": "k11-2.pull-h1-supplement-as-source",
+      "sheets": [
+        "K11-2"
+      ],
+      "order": 60,
+      "name": "从H1-14引入本期补提",
+      "formula": "拉 H1-14 本期补提⑧写入固定资产行 sourceAmount",
+      "category": "取数",
+      "source": "（pullH1SupplementAsSource）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pullH1SupplementAsSource",
+      "owner": "useK11Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Detail.ts"
+    },
+    {
+      "id": "k11-3.category-to-bucket",
+      "sheets": [
+        "K11-3"
+      ],
+      "order": 10,
+      "name": "类别→调整桶",
+      "formula": "报表调整→RJE(重分类)；账项调整/其他→AJE(账项调整)",
+      "category": "计算",
+      "source": "分录分桶（categoryToBucket）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "categoryToBucket",
+      "owner": "K11TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabAdjustment.vue"
+    },
+    {
+      "id": "k11-3.is-balanced",
+      "sheets": [
+        "K11-3"
+      ],
+      "order": 20,
+      "name": "借贷平衡",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "K11TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabAdjustment.vue"
+    },
+    {
+      "id": "k11-3.adjustment-reconcile",
+      "sheets": [
+        "K11-3"
+      ],
+      "order": 30,
+      "name": "AJE/RJE合计回写K11-1",
+      "formula": "AJE(借−贷)合计 → K11-1-aje-total；RJE → K11-1-rje-total",
+      "category": "取数",
+      "source": "供 K11-1 勾稽消费（adjustmentReconcile）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjustmentReconcile",
+      "owner": "useK11Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useK11Adjudication.ts"
+    },
+    {
+      "id": "k11-3.adjustment",
+      "sheets": [
+        "K11-3"
+      ],
+      "order": 40,
+      "name": "推送A13错报",
+      "formula": "调整分录 → A13 未更正错报汇总",
+      "category": "取数",
+      "source": "保存并回写 K11-1 审定表后发布调整创建事件，A13 错报汇总订阅拾取",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushMisstatement",
+      "owner": "K11TabAdjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabAdjustment.vue"
+    },
+    {
+      "id": "note.apply-auto-fill",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K11-1-audited-by-category 按归一化资产类别匹配审定发生额",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6701（buildRowsFromK11、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K11TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabDisclosureListed.vue"
+    },
+    {
+      "id": "note.k11-listed-impairment-movement",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 20,
+      "name": "减值准备变动披露",
+      "formula": "取自 K11-2(本期计提/转回/期末)",
+      "category": "取数",
+      "source": "减值变动明细取自 K11-2 审定表（本期计提 / 转回 / 期末）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impairmentMovement",
+      "owner": "k11DisclosureTabState",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/k11DisclosureTabState.ts"
+    },
+    {
+      "id": "note.apply-auto-fill-2",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额自动取数",
+      "formula": "读 K11-1-audited-by-category 按归一化资产类别匹配审定发生额",
+      "category": "取数",
+      "source": "订阅 substantive:adjudicated 6701（buildRowsFromK11、applyAutoFill）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAutoFill",
+      "owner": "K11TabDisclosureSoe",
+      "file": "audit-platform/frontend/src/components/workpaper/k11/core/K11TabDisclosureSoe.vue"
+    },
+    {
+      "id": "note.k11-soe-impairment-movement",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 20,
+      "name": "减值准备变动披露",
+      "formula": "取自 K11-2(本期计提/转回/期末)",
+      "category": "取数",
+      "source": "减值变动明细取自 K11-2 审定表（本期计提 / 转回 / 期末）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "impairmentMovement",
+      "owner": "k11DisclosureTabState",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/k11DisclosureTabState.ts"
+    }
+  ]
+}

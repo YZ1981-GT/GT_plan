@@ -174,6 +174,23 @@ function loadSavedData(): void {
 
 // ─── 自动取数（从K9-1审定表，按费用性质名 / 归一化名匹配） ──────────────────
 
+/**
+ * @formula K9-1-audited-by-item = {项目名:{audited,prior}}
+ * @name 附注取数键回写
+ * @category 取数
+ * @sheet K9-1
+ * @id k9-1.apply-auto-fill
+ * @order 110
+ * @source 供附注上市/国企 精确匹配（applyAutoFill、_persistAuditedByItem）
+ *
+ * @formula 读 K9-1-audited-by-item(费用性质 keyed)：本期=audited，上期=prior
+ * @name 从K9-1审定表构建披露行
+ * @category 取数
+ * @sheet 附注上市
+ * @id note.apply-auto-fill
+ * @order 10
+ * @source 命名与 一致（k9FeeNatures、buildRowsFromK81、applyAutoFill）
+ */
 function applyAutoFill(): void {
   const matched = applyK9AutoFill(props.allResponses, disclosureRows.value)
   if (matched !== null) hasAutoData.value = matched > 0
@@ -202,6 +219,16 @@ function handleNarrativeSave(): void {
 
 // ─── 合计汇总方法 ────────────────────────────────────────────────────────────
 
+/**
+ * @formula Σ 各披露行本期金额
+ * @name 披露合计
+ * @category 计算
+ * @sheet 附注上市
+ * @id note.disclosure-current-total
+ * @order 20
+ * @source （disclosureCurrentTotal）
+ * @symbol disclosureCurrentTotal
+ */
 function summaryMethod({ columns, data }: { columns: any[]; data: DisclosureRow[] }): string[] {
   return columns.map((col: any, idx: number) => {
     if (idx === 0) return '合计'

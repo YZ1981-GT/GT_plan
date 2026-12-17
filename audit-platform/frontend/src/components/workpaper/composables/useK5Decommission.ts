@@ -192,6 +192,23 @@ export function useK5Decommission(params: UseK5DecommissionParams) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初现值 × 折现率
+   * @name 利息调整
+   * @category 计算
+   * @sheet K5-5
+   * @id k5-5.recalc-row
+   * @order 20
+   * @source 本期利息调整（_recalcRow）
+   *
+   * @formula 期初 + 增加 + 利息调整
+   * @name 期末余额
+   * @category 计算
+   * @sheet K5-5
+   * @id k5-5.recalc-row-2
+   * @order 30
+   * @source 弃置义务期末（_recalcRow）
+   */
   function _recalcRow(row: K5DecommissionRow): void {
     // 现值=预计弃置支出/(1+折现率)^年数
     row.presentValue = calcPresentValue(row.futureExpense, row.discountRate, row.expectedYears)
@@ -224,6 +241,15 @@ export function useK5Decommission(params: UseK5DecommissionParams) {
 
   // ─── 与K5-1交叉验证 (Req 7.4) ─────────────────────────────────────────────
 
+  /**
+   * @formula |K5-5 弃置期末合计 − K5-1 弃置义务审定| < 0.01
+   * @name K5-5↔K5-1勾稽
+   * @category logic_check
+   * @sheet K5-5
+   * @id k5-5.cross-check
+   * @order 40
+   * @source 弃置现值与审定交叉（crossCheck / decommissionVsAdjudication）
+   */
   const crossCheck: ComputedRef<K5DecommissionCrossCheck> = computed(() => {
     const decommissionTotal = subtotals.value.endBalance
     // 从 allResponses 获取K5-1弃置义务行审定数（row index=4）

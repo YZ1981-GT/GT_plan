@@ -54,6 +54,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（发行/利息调整增加）
  * @param debit - 借方发生额（兑付/减少）
  * @returns 期末余额
+ *
+ * @formula 期末成本 + 期末利息调整 + 期末应计利息；各分项期末=期初+贷−借
+ * @name 期末摊余成本
+ * @category 计算
+ * @sheet L4-2
+ * @id l4-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(beginning: number, credit: number, debit: number): number {
   return beginning + credit - debit
@@ -72,6 +80,14 @@ export function calcLiabilityEndBalance(beginning: number, credit: number, debit
  * @param issuePrice - 发行价格（实际收到的发行对价）
  * @param transactionCost - 交易费用（承销费、律师费等直接归属费用）
  * @returns 初始入账金额（初始摊余成本）
+ *
+ * @formula 发行价格 − 交易费用
+ * @name 初始入账金额
+ * @category 计算
+ * @sheet L4-6
+ * @id l4-6.initial-amount
+ * @order 10
+ * @source 金融负债初始摊余成本（calcInitialAmount，CAS22）
  */
 export function calcInitialAmount(issuePrice: number, transactionCost: number): number {
   return issuePrice - transactionCost
@@ -91,6 +107,14 @@ export function calcInitialAmount(issuePrice: number, transactionCost: number): 
  * @param initialAmount - 初始入账金额（= 发行价格 - 交易费用）
  * @param faceValue - 债券面值
  * @returns 溢折价（正=溢价，负=折价，0=平价）
+ *
+ * @formula 初始入账金额 − 面值
+ * @name 溢折价
+ * @category 计算
+ * @sheet L4-6
+ * @id l4-6.premium-discount
+ * @order 20
+ * @source 正=溢价/负=折价/0=平价（calcPremiumDiscount）
  */
 export function calcPremiumDiscount(initialAmount: number, faceValue: number): number {
   return initialAmount - faceValue

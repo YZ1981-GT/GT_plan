@@ -26,6 +26,14 @@ import { parseNum } from './useK10FormulaEngine'
  * - 递延分摊：递延收益按期分摊计入其他收益（如研发补助/设备补贴等）
  *
  * Validates: Requirements 4.2
+ *
+ * @formula 直接计入其他收益 + 摊销转其他收益
+ * @name 合计计入其他收益
+ * @category 计算
+ * @sheet K10-4
+ * @id k10-4.total-recognized
+ * @order 20
+ * @source 确认为其他收益的补助合计（calcTotalRecognized）
  */
 export function calcTotalRecognized(direct: number, deferred: number): number {
   return parseNum(direct) + parseNum(deferred)

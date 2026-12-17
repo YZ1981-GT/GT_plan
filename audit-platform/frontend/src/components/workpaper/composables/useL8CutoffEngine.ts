@@ -60,6 +60,14 @@ export interface LedgerEntry {
  * @param attributionPeriod - 应归属期间（YYYY-MM格式，如 "2024-12"）
  * @param bookingPeriod - 实际入账期间（YYYY-MM格式，如 "2025-01"）
  * @returns true表示跨期（红色高亮），false表示正常
+ *
+ * @formula 应归属期间 ≠ 实际入账期间 → 跨期
+ * @name 跨期判定
+ * @category logic_check
+ * @sheet L8-5
+ * @id l8-5.is-cross-period
+ * @order 10
+ * @source 费用归属与记账不一致（isCrossPeriod）
  */
 export function isCrossPeriod(attributionPeriod: string, bookingPeriod: string): boolean {
   // 标准化比较：trim后严格不等即为跨期
@@ -84,6 +92,14 @@ export function isCrossPeriod(attributionPeriod: string, bookingPeriod: string):
  * @param reportDate - 报告日/截止日（YYYY-MM-DD格式，如 "2024-12-31"）
  * @param days - 窗口天数（±N天，默认5）
  * @returns 窗口内的序时账条目子集
+ *
+ * @formula 报表日 ±N 天(默认±5)内的序时账明细
+ * @name 截止窗口提取
+ * @category 取数
+ * @sheet L8-5
+ * @id l8-5.extract-cutoff-window
+ * @order 20
+ * @source 序时账窗口提取（extractCutoffWindow）
  */
 export function extractCutoffWindow(
   ledger: LedgerEntry[],
@@ -143,6 +159,14 @@ export function extractCrossPeriodEntries(
  *
  * @param entries - 跨期条目数组（extractCrossPeriodEntries 结果）
  * @returns 跨期金额合计
+ *
+ * @formula Σ 跨期条目金额
+ * @name 跨期金额合计
+ * @category 计算
+ * @sheet L8-5
+ * @id l8-5.cross-period-total
+ * @order 30
+ * @source 跨期条目汇总（calcCrossPeriodTotal）
  */
 export function calcCrossPeriodTotal(entries: LedgerEntry[]): number {
   if (!Array.isArray(entries)) return 0
@@ -164,6 +188,14 @@ export function calcCrossPeriodTotal(entries: LedgerEntry[]): number {
  * @param crossCount - 跨期条目数
  * @param totalCount - 窗口内总条目数
  * @returns 跨期率（百分比）
+ *
+ * @formula 跨期笔数 ÷ 窗口内总笔数 × 100
+ * @name 跨期率
+ * @category 计算
+ * @sheet L8-5
+ * @id l8-5.cross-period-rate
+ * @order 40
+ * @source 窗口内跨期率（calcCrossPeriodRate）
  */
 export function calcCrossPeriodRate(crossCount: number, totalCount: number): number {
   const total = parseNum(totalCount)

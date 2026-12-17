@@ -170,7 +170,17 @@ export const IMPAIRMENT_SOURCE_MAP: Record<string, string> = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** 判断是否为商誉类别（不可转回） */
+/**
+ * 判断是否为商誉类别（不可转回）
+ *
+ * @formula 资产类别含「商誉」→ 本期转回强制为 0 且不可编辑
+ * @name 商誉减值不可转回
+ * @category logic_check
+ * @sheet K11-2
+ * @id k11-2.is-goodwill-category
+ * @order 50
+ * @source CAS8 商誉减值不可转回（isGoodwillCategory）
+ */
 function isGoodwillCategory(category: string): boolean {
   if (!category) return false
   const normalized = category.trim()
@@ -210,6 +220,15 @@ export function useK11Detail(params: UseK11DetailParams) {
   function _normalizeRow(raw: any, idx: number): K11DetailRow {
     const assetCategory = raw.assetCategory ?? ''
     const isNonReversible = raw.isNonReversible ?? isGoodwillCategory(assetCategory)
+    /**
+     * @formula 本期计提 − 本期转回(商誉不可转回则转回=0)
+     * @name 本期发生额
+     * @category 计算
+     * @sheet K11-2
+     * @id k11-2.current-provision
+     * @order 10
+     * @source 减值发生额（ − ）（currentProvision、currentReversal）
+     */
     const currentProvision = parseNum(raw.currentProvision)
     const currentReversal = isNonReversible ? 0 : parseNum(raw.currentReversal)
     const currentOccurrence = currentProvision - currentReversal
@@ -217,6 +236,15 @@ export function useK11Detail(params: UseK11DetailParams) {
     const variance = calcSourceVariance(currentOccurrence, sourceAmount)
     const allowanceOpening = parseNum(raw.allowanceOpening)
     const allowanceWriteoff = parseNum(raw.allowanceWriteoff)
+    /**
+     * @formula 减值准备期初 + 本期计提 − 本期转回
+     * @name 减值准备期末
+     * @category 计算
+     * @sheet K11-2
+     * @id k11-2.allowance-ending
+     * @order 20
+     * @source 对应科目减值准备滚存（allowanceEnding）
+     */
     const allowanceEnding = allowanceOpening + currentProvision - currentReversal
 
     return {
@@ -390,6 +418,14 @@ export function useK11Detail(params: UseK11DetailParams) {
 
   /**
    * 自 H1-14 拉取本期补提⑧写入固定资产行 sourceAmount，并刷新 CrossSheet 键。
+   *
+   * @formula 拉 H1-14 本期补提⑧写入固定资产行 sourceAmount
+   * @name 从H1-14引入本期补提
+   * @category 取数
+   * @sheet K11-2
+   * @id k11-2.pull-h1-supplement-as-source
+   * @order 60
+   * @source （pullH1SupplementAsSource）
    */
   async function pullH1SupplementAsSource(): Promise<{ ok: boolean; amount: number; message: string }> {
     if (isReadonly?.value) return { ok: false, amount: 0, message: '只读模式' }

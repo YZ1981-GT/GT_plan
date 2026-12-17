@@ -130,7 +130,17 @@ export function useL1Detail(formData: ReturnType<typeof useL1FormData>) {
     return detailRows.value.map(row => recalcL1DetailRow(row))
   })
 
-  /** 合计 endBalance（供与审定表L1-1交叉验证） */
+  /**
+   * 合计 endBalance（供与审定表L1-1交叉验证）
+   *
+   * @formula Σ 各行期末余额
+   * @name 合计期末余额
+   * @category 计算
+   * @sheet L1-2
+   * @id l1-2.total-end-balance
+   * @order 20
+   * @source 供与审定表 L1-1 交叉验证（totalEndBalance）
+   */
   const totalEndBalance: ComputedRef<number> = computed(() => {
     return calcSubtotal(computedRows.value.map(r => r.endBalance))
   })

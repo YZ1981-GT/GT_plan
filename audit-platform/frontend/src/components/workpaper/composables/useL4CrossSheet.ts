@@ -111,6 +111,14 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L4-1 审定表合计存于 item_id: "L4-L4-1-adjudication-total"（remark=合计审定数）
    * - L4-2 明细表行数据存于 item_id: "L4-2-rows"（remark=JSON数组，useL4Detail 写入；按期末摊余成本合计）
+   *
+   * @formula 审定表合计 − 明细表(成本+利息调整+应计利息)期末合计
+   * @name 审定表 ↔ 明细表勾稽
+   * @category logic_check
+   * @sheet L4-1
+   * @id l4-1.adjudication-vs-detail
+   * @order 80
+   * @source |差额| < 1 视为匹配（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表期末审定合计（useL4Adjudication 写入 L4-L4-1-adjudication-total）
@@ -151,6 +159,14 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - L4-8 账面摊余成本合计存于 item_id: "L4-L4-8-book-amortized-cost"（remark=金额）
    * - L4-7 测算摊余成本合计存于 item_id: "L4-L4-7-calculated-amortized-cost"（remark=金额）
+   *
+   * @formula L4-8 账面摊余成本 − L4-7 测算摊余成本
+   * @name 账面 ↔ 测算摊余成本核对
+   * @category logic_check
+   * @sheet L4-8
+   * @id l4-8.book-recon-vs-subsequent
+   * @order 10
+   * @source |差额| < 1 视为匹配（bookReconVsSubsequent）
    */
   const bookReconVsSubsequent: ComputedRef<BookReconVsSubsequentResult> = computed(() => {
     const bookResp = allResponses.value.get('L4-L4-8-book-amortized-cost')
@@ -200,6 +216,14 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    *
    * 载荷：wpCode / 总利息 / 时间戳
    * L2应付利息 订阅用于计提核对；L8财务费用 订阅用于利息支出测算。
+   *
+   * @formula Σ 各期利息费用
+   * @name 利息费用 → L2/L8 联动
+   * @category 取数
+   * @sheet L4-7
+   * @id l4-7.publish-interest-calculated
+   * @order 50
+   * @source 各期利息费用合计发布联动事件，供 L2 计提核对与 L8 汇总（publishInterestCalculated）
    */
   function publishInterestCalculated(): void {
     const result = interestToL2L8.value

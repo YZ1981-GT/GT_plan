@@ -43,6 +43,23 @@ export function parseNum(val: unknown): number {
  * @param aje - 审计调整金额
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数(本期发生额) + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet L8-1
+ * @id l8-1.audited-amount
+ * @order 10
+ * @source 损益类各行审定（calcAuditedAmount）
+ *
+ * @formula 本期未审合计 + AJE + RJE
+ * @name 本期审定
+ * @category 计算
+ * @sheet L8-2
+ * @id l8-2.audited-amount
+ * @order 20
+ * @source 明细行审定（Q=N+O+P）（calcAuditedAmount）
+ * @owner useL8Detail
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)
@@ -63,6 +80,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param debitOccur - 借方发生额（费用增加）
  * @param creditOccur - 贷方发生额（费用冲回）
  * @returns 本期发生额
+ *
+ * @formula 借方发生 − 贷方发生
+ * @name 本期发生额
+ * @category 计算
+ * @sheet L8-1
+ * @id l8-1.occurrence
+ * @order 20
+ * @source 损益类取发生额，非期末余额（calcOccurrence）
  */
 export function calcOccurrence(debitOccur: number, creditOccur: number): number {
   return parseNum(debitOccur) - parseNum(creditOccur)
@@ -84,6 +109,14 @@ export function calcOccurrence(debitOccur: number, creditOccur: number): number 
  * @param fee - 手续费
  * @param other - 其他
  * @returns 净财务费用
+ *
+ * @formula 利息支出 − 利息收入 + 汇兑损益 + 手续费 + 其他
+ * @name 净财务费用
+ * @category 计算
+ * @sheet L8-2
+ * @id l8-2.net-finance-expense
+ * @order 40
+ * @source 利息收入为减项（calcNetFinanceExpense）
  */
 export function calcNetFinanceExpense(
   interestExp: number,
@@ -108,6 +141,14 @@ export function calcNetFinanceExpense(
  * @param current - 本期发生额
  * @param prior - 上期发生额
  * @returns 变动率百分比，或 'N/A'（上期为0时）
+ *
+ * @formula (本期 − 上期) ÷ 上期 × 100
+ * @name 变动率
+ * @category 计算
+ * @sheet L8-1
+ * @id l8-1.change-rate
+ * @order 50
+ * @source 上期=0 返 'N/A'；|变动率|>20% 异常高亮（calcChangeRate、isChangeRateExceeding）
  */
 export function calcChangeRate(current: number, prior: number): number | 'N/A' {
   const p = parseNum(prior)
@@ -128,6 +169,14 @@ export function calcChangeRate(current: number, prior: number): number | 'N/A' {
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ(1月 ~ 12月)
+ * @name 本期未审合计
+ * @category 计算
+ * @sheet L8-2
+ * @id l8-2.subtotal
+ * @order 10
+ * @source 月度合计（N=SUM(B:M)）（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -147,6 +196,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param current - 本期发生额
  * @param prior - 上期发生额
  * @returns 变动额
+ *
+ * @formula 本期审定 − 上期发生额
+ * @name 变动额
+ * @category 计算
+ * @sheet L8-1
+ * @id l8-1.change-amount
+ * @order 40
+ * @source 变动额（calcChangeAmount）
  */
 export function calcChangeAmount(current: number, prior: number): number {
   return parseNum(current) - parseNum(prior)
@@ -177,6 +234,14 @@ export function isChangeRateExceeding(rate: number | 'N/A', threshold: number): 
  * @param adjTotal - 审定表合计金额
  * @param detailTotal - 明细表各项目发生额之和
  * @returns { diff: 差额, isMatch: 是否一致 }
+ *
+ * @formula 审定表本期审定合计 − 明细表净财务费用合计
+ * @name 审定表 ↔ 明细表勾稽
+ * @category logic_check
+ * @sheet L8-1
+ * @id l8-1.validate-adjudication-vs-detail
+ * @order 70
+ * @source |差额| < 0.01 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）
  */
 export function validateAdjudicationVsDetail(
   adjTotal: number,

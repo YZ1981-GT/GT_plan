@@ -108,6 +108,14 @@ function calcChangeRate(beginning: number, endBalance: number): number | null {
  *
  * @param formData 由调用方传入的 useM10FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 取自 M10-1 审定表(按工具类型)审定数
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.use-m10-adjudication
+ * @order 10
+ * @source 附注披露金额取自审定表审定数，审定事件发布后自动刷新
  */
 export function useM10Adjudication(
   formData: ReturnType<typeof useM10FormData>,

@@ -78,6 +78,22 @@ const BALANCE_THRESHOLD = 0.01
  * L8-3 调整分录业务逻辑
  *
  * @param formData 由调用方传入的 useL8FormData 实例
+ *
+ * @formula Σ 借方金额 = Σ 贷方金额
+ * @name 借贷平衡校验
+ * @category logic_check
+ * @sheet L8-3
+ * @id l8-3.use-l8-adjustment
+ * @order 10
+ * @source 类别(报表调整/账项调整/其他)+借方/贷方（useL8Adjustment）
+ *
+ * @formula EventBus 'adjustment:created'
+ * @name 发布调整事件
+ * @category 取数
+ * @sheet L8-3
+ * @id l8-3.use-l8-adjustment-2
+ * @order 20
+ * @source 通知 A13 汇总 + L8-1 审定表
  */
 export function useL8Adjustment(formData: ReturnType<typeof useL8FormData>) {
   const { debouncedSave, saveBatch } = formData

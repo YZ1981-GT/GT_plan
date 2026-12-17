@@ -40,6 +40,14 @@ export type ClassificationResult = 'classified' | 'not_classified'
  * @returns 分类结果：'classified' 或 'not_classified'
  *
  * Requirements 4.2, 9.3
+ *
+ * @formula 五条件全满足→classified; 任一不满足→not_classified
+ * @name CAS42五条件分类
+ * @category logic_check
+ * @sheet K6-4
+ * @id k6-4.classify-held-for-sale
+ * @order 30
+ * @source 持有待售分类判断（classifyHeldForSale）
  */
 export function classifyHeldForSale(conditions: boolean[]): ClassificationResult {
   if (!conditions || !Array.isArray(conditions) || conditions.length === 0) {

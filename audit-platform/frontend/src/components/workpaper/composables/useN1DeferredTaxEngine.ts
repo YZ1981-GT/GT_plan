@@ -43,6 +43,14 @@ import { parseNum } from './useN1FormulaEngine'
  * @param bookValue - 账面价值
  * @param taxBase - 计税基础
  * @returns 暂时性差异（bookValue - taxBase）
+ *
+ * @formula 账面价值 − 计税基础
+ * @name 暂时性差异
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.temporary-difference
+ * @order 10
+ * @source 第一步差异（calcTemporaryDifference）
  */
 export function calcTemporaryDifference(bookValue: number, taxBase: number): number {
   return parseNum(bookValue) - parseNum(taxBase)
@@ -64,6 +72,22 @@ export function calcTemporaryDifference(bookValue: number, taxBase: number): num
  * @param tempDiff - 暂时性差异金额
  * @param taxRate - 适用税率（小数，如0.25表示25%）
  * @returns 递延所得税金额
+ *
+ * @formula ROUND(暂时性差异(期初) × 适用税率(期初), 2)
+ * @name 递延税资产期初余额
+ * @category 计算
+ * @sheet N1-2
+ * @id n1-2.deferred-tax
+ * @order 20
+ * @source 期初递延税资产（calcDeferredTax）
+ *
+ * @formula ROUND(可抵扣暂时性差异 × 适用税率(期末), 2)
+ * @name 递延税资产期末余额
+ * @category 计算
+ * @sheet N1-2
+ * @id n1-2.deferred-tax-2
+ * @order 30
+ * @source 期末递延税资产（calcDeferredTax）
  */
 export function calcDeferredTax(tempDiff: number, taxRate: number): number {
   return parseNum(tempDiff) * parseNum(taxRate)
@@ -83,6 +107,14 @@ export function calcDeferredTax(tempDiff: number, taxRate: number): number {
  * @param bookValue - 账面价值
  * @param taxBase - 计税基础
  * @returns 可抵扣暂时性差异（≥0），无可抵扣时返回0
+ *
+ * @formula IF(账面−计税<0, 计税−账面, 0)
+ * @name 可抵扣暂时性差异
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.deductible-diff
+ * @order 20
+ * @source 可抵扣差异→ 递延税资产（calcDeductibleDiff）
  */
 export function calcDeductibleDiff(bookValue: number, taxBase: number): number {
   const bv = parseNum(bookValue)
@@ -105,6 +137,14 @@ export function calcDeductibleDiff(bookValue: number, taxBase: number): number {
  * @param bookValue - 账面价值
  * @param taxBase - 计税基础
  * @returns 应纳税暂时性差异（≥0），无应纳税时返回0
+ *
+ * @formula IF(账面−计税>0, 账面−计税, 0)
+ * @name 应纳税暂时性差异
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.taxable-diff
+ * @order 30
+ * @source 应纳税差异→ 递延税负债（calcTaxableDiff）
  */
 export function calcTaxableDiff(bookValue: number, taxBase: number): number {
   const bv = parseNum(bookValue)
@@ -126,6 +166,14 @@ export function calcTaxableDiff(bookValue: number, taxBase: number): number {
  * @param deductibleDiff - 可抵扣暂时性差异（来自 calcDeductibleDiff）
  * @param taxRate - 适用税率（小数，如0.25）
  * @returns 递延所得税资产金额（≥0）
+ *
+ * @formula IF(可抵扣差异=0, 0, 可抵扣差异 × 适用税率)
+ * @name 递延所得税资产
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.deferred-tax-asset
+ * @order 40
+ * @source 资产部分（零值保护）（calcDeferredTaxAsset）
  */
 export function calcDeferredTaxAsset(deductibleDiff: number, taxRate: number): number {
   const diff = parseNum(deductibleDiff)
@@ -147,6 +195,14 @@ export function calcDeferredTaxAsset(deductibleDiff: number, taxRate: number): n
  * @param taxableDiff - 应纳税暂时性差异（来自 calcTaxableDiff）
  * @param taxRate - 适用税率（小数，如0.25）
  * @returns 递延所得税负债金额（≥0）
+ *
+ * @formula IF(应纳税差异=0, 0, 应纳税差异 × 适用税率)
+ * @name 递延所得税负债
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.deferred-tax-liability
+ * @order 50
+ * @source 负债部分，联动 N3（calcDeferredTaxLiability）
  */
 export function calcDeferredTaxLiability(taxableDiff: number, taxRate: number): number {
   const diff = parseNum(taxableDiff)
@@ -168,6 +224,14 @@ export function calcDeferredTaxLiability(taxableDiff: number, taxRate: number): 
  * @param shouldBe - 应确认递延所得税金额（测算结果）
  * @param actual - 实际账面递延所得税金额
  * @returns 差异（正=应追加确认，负=应转回）
+ *
+ * @formula 应确认金额 − 实际账面金额
+ * @name 应确认与账面差异
+ * @category 计算
+ * @sheet N1-4
+ * @id n1-4.deferred-tax-diff
+ * @order 60
+ * @source 应调整列，正=追加确认/负=转回（calcDeferredTaxDiff）
  */
 export function calcDeferredTaxDiff(shouldBe: number, actual: number): number {
   return parseNum(shouldBe) - parseNum(actual)
@@ -189,6 +253,14 @@ export function calcDeferredTaxDiff(shouldBe: number, actual: number): number {
  * @param taxAmounts - 各项递延所得税金额数组
  * @param diffs - 各项暂时性差异金额数组（与taxAmounts一一对应）
  * @returns 加权平均税率（小数形式，如0.25表示25%）
+ *
+ * @formula Σ 各项递延税额 ÷ Σ 各项可抵扣差异
+ * @name 加权平均税率
+ * @category 计算
+ * @sheet N1-2
+ * @id n1-2.weighted-avg-rate
+ * @order 60
+ * @source 底部统计（差异合计=0 返 0）（calcWeightedAvgRate）
  */
 export function calcWeightedAvgRate(taxAmounts: number[], diffs: number[]): number {
   if (!Array.isArray(taxAmounts) || !Array.isArray(diffs)) return 0

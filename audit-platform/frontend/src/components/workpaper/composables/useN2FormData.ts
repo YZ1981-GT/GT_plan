@@ -292,6 +292,14 @@ export function useN2FormData(options: UseN2FormDataOptions) {
    * - 各税种合计：增值税+城建税+教育费附加+房产税+土增税+所得税+其他
    *
    * 成功后 emit 'substantive:adjudicated'（附注/N4 税金及附加联动刷新，design §3 保留）。
+   *
+   * @formula 审定合计 → trial_balance 2221 期末余额
+   * @name 审定合计回写 TB(2221)
+   * @category 取数
+   * @sheet N2-1
+   * @id n2-1.writeback-tb
+   * @order 70
+   * @source TB 回写（ → ）（triggerWriteback、writebackTB）
    */
   async function writebackTB(auditedAmount: number): Promise<void> {
     if (!wpId.value) return

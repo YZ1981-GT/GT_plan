@@ -139,6 +139,15 @@ export function useK2Detail(
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初 + 增加 − 减少
+   * @name 期末余额
+   * @category 计算
+   * @sheet K2-2
+   * @id k2-2.recalc-row
+   * @order 10
+   * @source （_recalcRow、calcAssetEndBalance）
+   */
   function _recalcRow(row: K2DetailRow): void {
     row.endBalance = calcAssetEndBalance(row.beginBalance, row.increase, row.decrease)
   }

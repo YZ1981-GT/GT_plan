@@ -200,6 +200,15 @@ export function useK4Adjudication(params: UseK4AdjudicationParams) {
 
   // ─── 获取审定数合计（供TB回写） ────────────────────────────────────────────
 
+  /**
+   * @formula 审定合计 → trial_balance（定位到的其他流动负债科目；定位不到不发布）
+   * @name TB回写
+   * @category 取数
+   * @sheet K4-1
+   * @id k4-1.audited-total
+   * @order 90
+   * @source 审定数合计回写试算表（getAuditedTotal）
+   */
   function getAuditedTotal(): number {
     return subtotalRow.value.audited
   }

@@ -49,6 +49,14 @@ function getNumFromMap(map: Map<string, any>, key: string): number {
  * - K8-4 实质性分析合计 ↔ K8-2 明细表发生额合计
  *
  * @param allResponses 全部 checklist_responses 的响应式 Map
+ *
+ * @formula K8-4-analysis-total = Σ 本期金额
+ * @name 分析合计回写
+ * @category 取数
+ * @sheet K8-4
+ * @id k8-4.use-k8-cross-sheet
+ * @order 90
+ * @source 供分析↔明细勾稽（.）（useK8CrossSheet、analysisVsDetail）
  */
 export function useK8CrossSheet(allResponses: Ref<Map<string, any>>): {
   adjudicationVsDetail: ComputedRef<CrossSheetCheckResult>

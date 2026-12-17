@@ -69,6 +69,14 @@ export function useK13CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 损益类：审定表各去向合计（非流动资产处置损失+捐赠支出+罚款滞纳金+债务重组损失+资产盘亏损失+其他）
    *       == 明细表逐笔金额汇总
+   *
+   * @formula K13-1 审定合计(K13-1-audited-total) − K13-2 明细合计(K13-2-subtotal)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K13-1
+   * @id k13-1.adjudication-vs-detail
+   * @order 70
+   * @source 差异<0.01 视为一致（adjudicationVsDetail / detailCrossValidation）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K13-1-audited-total')

@@ -107,6 +107,15 @@ const K13_1_RJE_TOTAL = 'K13-1-rje-total'
  * K13-3 调整分录业务逻辑
  *
  * @param formData 由调用方传入的 useK13FormData 实例
+ *
+ * @formula 平衡通过 → adjustment:created(K13) + a13:push-misstatement
+ * @name 发布调整事件+推送A13
+ * @category logic_check
+ * @sheet K13-3
+ * @id k13-3.a13push-misstatement
+ * @order 50
+ * @source 借贷平衡通过后发布调整创建事件并补发 A13 错报推送
+ * @symbol pushMisstatement
  */
 export function useK13Adjustment(formData: ReturnType<typeof useK13FormData>) {
   const { debouncedSave, saveBatch } = formData
@@ -153,6 +162,14 @@ export function useK13Adjustment(formData: ReturnType<typeof useK13FormData>) {
    * ⚠️ 6711是借方科目：借方增加=支出增加，贷方减少=冲减支出
    * 净影响 = 借方 - 贷方（正数=支出增加）
    * ⚠️ 与K12(6301贷方)方向相反！
+   *
+   * @formula Σ(借−贷)｜AJE 分录
+   * @name AJE净影响(6711)
+   * @category 计算
+   * @sheet K13-3
+   * @id k13-3.aje-net6711
+   * @order 10
+   * @source 借方科目净影响=借−贷（ajeNet6711）
    */
   const ajeNet6711: ComputedRef<number> = computed(() => {
     const aje = ajeEntries.value
@@ -164,6 +181,14 @@ export function useK13Adjustment(formData: ReturnType<typeof useK13FormData>) {
   /**
    * RJE 对科目6711的净影响
    * 净影响 = 借方 - 贷方（正数=支出增加）
+   *
+   * @formula Σ(借−贷)｜RJE 分录
+   * @name RJE净影响(6711)
+   * @category 计算
+   * @sheet K13-3
+   * @id k13-3.rje-net6711
+   * @order 20
+   * @source （rjeNet6711）
    */
   const rjeNet6711: ComputedRef<number> = computed(() => {
     const rje = rjeEntries.value
@@ -172,6 +197,15 @@ export function useK13Adjustment(formData: ReturnType<typeof useK13FormData>) {
     return debit - credit // 借方科目：借-贷
   })
 
+  /**
+   * @formula |Σ借方 − Σ贷方| ≤ 0.01
+   * @name 借贷平衡
+   * @category logic_check
+   * @sheet K13-3
+   * @id k13-3.balance
+   * @order 30
+   * @source 平衡通过才允许保存+发布（_calcBalance / isBalanced）
+   */
   function _calcBalance(items: K13AdjustmentEntry[]): K13BalanceStatus {
     const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
     const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))

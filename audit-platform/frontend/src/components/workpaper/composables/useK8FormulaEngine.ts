@@ -22,6 +22,14 @@ export { parseNum, calcAuditedAmount }
  * （e4be3f12）把签名擦成 `(a: number, b: number)`，方向契约随之消失，调用点传
  * 反了没有任何判据会拦 —— 这里按 c197b64e 的原文档恢复参数名与方向说明。实现
  * 仍委托共享桥接（后端 build_occurrence_prefill 已把对侧置 0，减法即非零侧）。
+ *
+ * @formula 本期借方发生 − 本期贷方发生(红冲)
+ * @name 未审数(净发生额)
+ * @category 计算
+ * @sheet K8-1
+ * @id k8-1.income-statement-occurrence
+ * @order 20
+ * @source 损益类 6601 借方取发生额（calcIncomeStatementOccurrence）
  */
 export function calcIncomeStatementOccurrence(debitOcc: number, creditOcc: number): number {
   return legacyCalcIncomeStatementOccurrence(debitOcc, creditOcc)
@@ -31,6 +39,24 @@ export function calcIncomeStatementOccurrence(debitOcc: number, creditOcc: numbe
  * 合计行 = SUM(数组元素)，过滤NaN/null/undefined
  * 空数组返回0
  * Validates: Requirements 9.6
+ *
+ * @formula Σ 各费用项目(未审借/贷、AJE、RJE、审定、上期)
+ * @name 合计行
+ * @category 计算
+ * @sheet K8-1
+ * @id k8-1.subtotal
+ * @order 60
+ * @source 审定表合计（calcSubtotal）
+ * @owner useK8Adjudication
+ *
+ * @formula Σ(1~12月发生额)
+ * @name 本期未审合计
+ * @category 计算
+ * @sheet K8-2
+ * @id k8-2.subtotal
+ * @order 10
+ * @source 月度构成合计（calcSubtotal / months）
+ * @owner useK8Detail
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr) || arr.length === 0) return 0
@@ -40,6 +66,14 @@ export function calcSubtotal(arr: number[]): number {
 /**
  * 同比变动额 = 本期 - 上期
  * 用于审定表K8-1同比变动列
+ *
+ * @formula 本期审定数 − 上期审定数
+ * @name 同比变动额
+ * @category 计算
+ * @sheet K8-1
+ * @id k8-1.yo-y-change-amount
+ * @order 40
+ * @source 审定表同比变动列（calcYoYChangeAmount）
  */
 export function calcYoYChangeAmount(current: number, prior: number): number {
   return parseNum(current) - parseNum(prior)

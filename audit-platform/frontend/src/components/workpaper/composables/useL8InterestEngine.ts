@@ -43,6 +43,14 @@ import { parseNum } from './useL8FormulaEngine'
  * @param l4 - L4应付债券利息费用
  * @param l5 - L5未确认融资费用摊销
  * @returns 测算利息支出合计
+ *
+ * @formula L1 短期借款 + L3 长期借款 + L4 应付债券 + L5 未确认融资费用摊销
+ * @name L 循环利息汇聚
+ * @category 取数
+ * @sheet L8-4
+ * @id l8-4.aggregate-interest
+ * @order 50
+ * @source 订阅 l1/l3/l4/l5 利息事件汇总（aggregateInterest / interestFromLCycle）
  */
 export function aggregateInterest(l1: number, l3: number, l4: number, l5: number): number {
   return parseNum(l1) + parseNum(l3) + parseNum(l4) + parseNum(l5)
@@ -62,6 +70,15 @@ export function aggregateInterest(l1: number, l3: number, l4: number, l5: number
  * @param estimated - 测算利息支出合计（aggregateInterest结果）
  * @param booked - 账面利息支出（从L8-2明细/审定取）
  * @returns 差异金额
+ *
+ * @formula L 循环测算利息合计 − 账面利息支出(L8-2)
+ * @name 测算 ↔ 账面利息一致性
+ * @category logic_check
+ * @sheet L8-4
+ * @id l8-4.interest-diff
+ * @order 60
+ * @source |差额| < 100 元视为一致（calcInterestDiff / estimatedVsBooked）
+ * @owner useL8CrossSheet
  */
 export function calcInterestDiff(estimated: number, booked: number): number {
   return parseNum(estimated) - parseNum(booked)
@@ -86,6 +103,14 @@ export function calcInterestDiff(estimated: number, booked: number): number {
  * @param benchmarkRate - 同期金融机构基准利率（年化，如0.0435表示4.35%）
  * @param days - 借款天数
  * @returns 可扣除利息金额
+ *
+ * @formula 本金 × 同期金融机构基准利率 × 天数 ÷ 360
+ * @name 可扣除利息
+ * @category 计算
+ * @sheet L8-4
+ * @id l8-4.deductible-interest
+ * @order 30
+ * @source 税前扣除限额，360 天制（所得税法实施条例第38条）（calcDeductibleInterest）
  */
 export function calcDeductibleInterest(principal: number, benchmarkRate: number, days: number): number {
   return parseNum(principal) * parseNum(benchmarkRate) * parseNum(days) / 360
@@ -105,6 +130,14 @@ export function calcDeductibleInterest(principal: number, benchmarkRate: number,
  * @param booked - 账载利息（实际支付/计提利息）
  * @param deductible - 可扣除利息（calcDeductibleInterest结果）
  * @returns 超标利息金额
+ *
+ * @formula 账载利息 − 可扣除利息
+ * @name 超标利息
+ * @category logic_check
+ * @sheet L8-4
+ * @id l8-4.excess-interest
+ * @order 40
+ * @source >0 橙色提示纳税调增（calcExcessInterest / hasExcessInterest）
  */
 export function calcExcessInterest(booked: number, deductible: number): number {
   return parseNum(booked) - parseNum(deductible)

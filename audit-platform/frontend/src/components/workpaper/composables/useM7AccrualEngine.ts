@@ -62,6 +62,14 @@ function safe(v: unknown): number {
  *
  * @param tiers - 各档 { output: 产量/基数, rate: 档位标准/比例 }
  * @returns 应计金额合计
+ *
+ * @formula Σ(各档产量 × 分档费率)
+ * @name 按产量分档计提
+ * @category 计算
+ * @sheet M7-4
+ * @id m7-4.accrual-by-output
+ * @order 10
+ * @source 安全生产费按产量分档计提（calcAccrualByOutput）
  */
 export function calcAccrualByOutput(tiers: { output: number; rate: number }[]): number {
   if (!Array.isArray(tiers)) return 0
@@ -89,6 +97,14 @@ export function calcAccrualByOutput(tiers: { output: number; rate: number }[]): 
  * @param revenue - 营业收入/建安造价（基数）
  * @param rate - 计提比例（如 0.015 = 1.5%）
  * @returns 应计金额
+ *
+ * @formula 营业收入 × 计提费率
+ * @name 按营业收入计提
+ * @category 计算
+ * @sheet M7-4
+ * @id m7-4.accrual-by-revenue
+ * @order 20
+ * @source 安全生产费按收入计提（calcAccrualByRevenue）
  */
 export function calcAccrualByRevenue(revenue: number, rate: number): number {
   return safe(revenue) * safe(rate)
@@ -115,6 +131,14 @@ export function calcAccrualByRevenue(revenue: number, rate: number): number {
  * @param estimated - 应计提金额（按标准计算的应提数）
  * @param booked - 账面计提金额（企业实际计提数）
  * @returns 计提差异（正=应补提，负=多计提）
+ *
+ * @formula 应计提 − 账面计提
+ * @name 计提差异
+ * @category 计算
+ * @sheet M7-4
+ * @id m7-4.accrual-diff
+ * @order 30
+ * @source 正=应补提/负=多计提（calcAccrualDiff）
  */
 export function calcAccrualDiff(estimated: number, booked: number): number {
   return safe(estimated) - safe(booked)

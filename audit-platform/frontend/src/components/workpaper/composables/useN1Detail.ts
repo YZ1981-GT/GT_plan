@@ -161,6 +161,15 @@ export const N1_DEFAULT_DETAIL_ITEMS: Array<{ itemName: string; category: string
 /** 一行原始录入 → 模板公式列；页面与跨语言公式对拍共用这一份实现。 */
 export function enrichN1DetailRow(row: N1DetailRow, seq: number): N1DetailComputed {
   const beginDeferredTax = Math.round(calcDeferredTax(row.beginDiff, row.beginTaxRate) * 100) / 100
+  /**
+   * @formula MAX(0, 计税基础 − 账面价值)
+   * @name 可抵扣暂时性差异
+   * @category 计算
+   * @sheet N1-2
+   * @id n1-2.deductible-diff
+   * @order 10
+   * @source 资产项：账面 < 计税基础时产生（deductibleDiff）
+   */
   const deductibleDiff = resolveDeductibleDiff(row)
   const endDeferredTax = Math.round(calcDeferredTax(deductibleDiff, row.endTaxRate) * 100) / 100
   const endAudited = calcAuditedAmount(endDeferredTax, row.endAje, row.endRje)

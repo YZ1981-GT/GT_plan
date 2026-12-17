@@ -172,6 +172,39 @@ export function useK4Detail(params: {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 未审期初 + 期初调整
+   * @name 审定期初
+   * @category 计算
+   * @sheet K4-2
+   * @id k4-2.recalc-row
+   * @order 20
+   * @source 审定期初（.）（_recalcRow、auditedBegin）
+   *
+   * @formula 未审增加 + 账项调整增 + 重分类调整增
+   * @name 审定本期增加
+   * @category 计算
+   * @sheet K4-2
+   * @id k4-2.recalc-row-2
+   * @order 30
+   * @source 审定增加（.）（_recalcRow、auditedIncrease）
+   *
+   * @formula 未审减少 + 账项调整减 + 重分类调整减
+   * @name 审定本期减少
+   * @category 计算
+   * @sheet K4-2
+   * @id k4-2.recalc-row-3
+   * @order 40
+   * @source 审定减少（.）（_recalcRow、auditedDecrease）
+   *
+   * @formula 审定期初 + 审定增加 − 审定减少
+   * @name 审定期末
+   * @category 计算
+   * @sheet K4-2
+   * @id k4-2.recalc-row-4
+   * @order 50
+   * @source 审定期末（.）（_recalcRow、auditedEnd）
+   */
   function _recalcRow(row: K4DetailRow): void {
     // 负债类期末=期初+贷方(增加)-借方(减少)
     row.endBalance = calcLiabilityEndBalance(row.beginBalance, row.increase, row.decrease)
@@ -302,7 +335,17 @@ export function useK4Detail(params: {
 
   // ─── 统计方法 ──────────────────────────────────────────────────────────────
 
-  /** 明细表期末合计（供跨sheet交叉验证） */
+  /**
+   * 明细表期末合计（供跨sheet交叉验证）
+   *
+   * @formula Σ 期末余额 → K4-2-detail-total
+   * @name 明细期末合计→跨sheet
+   * @category 计算
+   * @sheet K4-2
+   * @id k4-2.detail-total
+   * @order 70
+   * @source 供审定表交叉验证（getDetailTotal）
+   */
   function getDetailTotal(): number {
     return subtotals.value.endBalance
   }

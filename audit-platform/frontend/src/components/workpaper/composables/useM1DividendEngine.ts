@@ -48,6 +48,14 @@ function safe(v: unknown): number {
  * @param profit - 股东会决议分配基数/可供分配利润（B列，来自M6）
  * @param ratio - 分配比例（C列）
  * @returns 分配额/应宣告股利（D列）
+ *
+ * @formula 可供分配利润 × 分配比例
+ * @name 应宣告股利
+ * @category 计算
+ * @sheet M1-5
+ * @id m1-5.declared-dividend
+ * @order 10
+ * @source 股利分配额测算（D 列）（calcDeclaredDividend）
  */
 export function calcDeclaredDividend(profit: number, ratio: number): number {
   return safe(profit) * safe(ratio)
@@ -69,6 +77,14 @@ export function calcDeclaredDividend(profit: number, ratio: number): number {
  * @param estimated - 测算宣告/分配额（D列，计算值）
  * @param booked - 账面宣告/实际分配额（E列，用户输入）
  * @returns 宣告差异（F列）
+ *
+ * @formula 测算宣告 − 账面宣告
+ * @name 宣告差异
+ * @category 计算
+ * @sheet M1-5
+ * @id m1-5.declare-diff
+ * @order 20
+ * @source 测算与账面差异（F 列）（calcDeclareDiff）
  */
 export function calcDeclareDiff(estimated: number, booked: number): number {
   return safe(estimated) - safe(booked)

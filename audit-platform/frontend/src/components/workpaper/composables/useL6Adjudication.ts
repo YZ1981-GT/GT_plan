@@ -79,6 +79,14 @@ export interface L6AdjudicationTotal {
  *
  * @param formData 由调用方传入的 useL6FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 期末审定合计 → 回写 trial_balance 科目 2711
+ * @name TB 回写(2711)
+ * @category 取数
+ * @sheet L6-1
+ * @id l6-1.use-l6-adjudication
+ * @order 50
+ * @source 审定保存后回写试算平衡表科目 2711，并发布审定事件通知下游刷新（saveAndWriteback）
  */
 export function useL6Adjudication(
   formData: ReturnType<typeof useL6FormData>,

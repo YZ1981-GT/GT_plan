@@ -289,7 +289,17 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
 
   // ─── 3. 行级校验（期末 vs 审定数） ────────────────────────────────────────
 
-  /** 每行期末余额应等于审定数（审定表合一逻辑） */
+  /**
+   * 每行期末余额应等于审定数（审定表合一逻辑）
+   *
+   * @formula 期末余额 − 审定数
+   * @name 行级校验(期末=审定)
+   * @category logic_check
+   * @sheet N3-1
+   * @id n3-1.row-validations
+   * @order 60
+   * @source 审定表合一逻辑，差异绝对值不超过 0.01（rowValidations）
+   */
   const rowValidations: ComputedRef<N3AdjRowValidation[]> = computed(() => {
     return rows.value.map(row => {
       const diff = row.endBalance - row.audited
@@ -306,6 +316,14 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
   /**
    * SUMIF等价：从N3-2明细表按分类汇总与审定表合计对比
    * 依赖 N3-2 的期末递延税负债合计存储在 allResponses
+   *
+   * @formula N3-1 审定合计 − N3-2 明细期末递延税负债合计
+   * @name 审定表 ↔ N3-2 明细表勾稽
+   * @category logic_check
+   * @sheet N3-1
+   * @id n3-1.cross-validation
+   * @order 70
+   * @source 按分类汇总与审定表交叉验证（crossValidation、adjudicationVsDetail）
    */
   const crossValidation: ComputedRef<N3CrossValidation> = computed(() => {
     const adjTotal = total.value.audited

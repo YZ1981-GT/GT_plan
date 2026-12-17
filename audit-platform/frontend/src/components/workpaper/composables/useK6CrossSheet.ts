@@ -76,6 +76,14 @@ export function useK6CrossSheet(allResponses: Ref<Map<string, any>>): {
    * isMatch = |diff| < EPSILON
    *
    * 持有待售资产类：存在性是主要风险，审定>明细需特别关注。
+   *
+   * @formula |K6-1 审定合计 − K6-2 明细账面价值合计| < 0.01
+   * @name K6-1↔K6-2勾稽
+   * @category logic_check
+   * @sheet K6-1
+   * @id k6-1.adjudication-vs-detail
+   * @order 80
+   * @source 审定表与明细交叉（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K6-1-audited-total')
@@ -93,6 +101,14 @@ export function useK6CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * diff>0 表示审定表减值多于测试结果（可能多提）；diff<0 表示审定表减值少于测试结果（需补提）。
    * 孰低法：减值 = MAX(0, 账面价值 - 公允价值净额)
+   *
+   * @formula |K6-1 减值准备合计 − K6-5 减值合计| < 0.01
+   * @name K6-5↔K6-1减值勾稽
+   * @category logic_check
+   * @sheet K6-5
+   * @id k6-5.impairment-vs-adjudication
+   * @order 50
+   * @source 减值测试与审定交叉（impairmentVsAdjudication）
    */
   const impairmentVsAdjudication: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjImpairmentTotal = getNum('K6-1-impairment-total')
@@ -110,6 +126,14 @@ export function useK6CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * CAS42：处置组减值先抵减商誉，再按账面比例分摊至组内非流动资产。
    * 分摊后合计应等于处置组整体减值金额（扣除商誉吸收部分后）。
+   *
+   * @formula |K6-5 处置组减值总额 − K6-6 分摊合计| < 0.01
+   * @name K6-6↔K6-5勾稽
+   * @category logic_check
+   * @sheet K6-6
+   * @id k6-6.group-vs-impairment
+   * @order 70
+   * @source 分摊合计与处置组减值交叉（groupVsImpairment）
    */
   const groupVsImpairment: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const impairmentGroupTotal = getNum('K6-5-group-impairment-total')

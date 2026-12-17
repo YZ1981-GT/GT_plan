@@ -48,6 +48,22 @@ function safe(v: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审数 + 账项调整(AJE) + 重分类调整(RJE)
+ * @name 审定数
+ * @category 计算
+ * @sheet M2-1
+ * @id m2-1.audited-amount
+ * @order 10
+ * @source 各行审定金额（calcAuditedAmount）
+ *
+ * @formula 未审数 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet M2-2
+ * @id m2-2.audited-amount
+ * @order 20
+ * @source 各出资人审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return safe(unadjusted) + safe(aje) + safe(rje)
@@ -74,6 +90,22 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（增资）
  * @param debit - 借方发生额（减资）
  * @returns 期末余额
+ *
+ * @formula 期初 + 贷方发生(增资) − 借方发生(减资)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M2-1
+ * @id m2-1.equity-end-balance
+ * @order 20
+ * @source 权益类贷方方向（calcEquityEndBalance）
+ *
+ * @formula 期初 + 贷方(增资) − 借方(减资)
+ * @name 期末余额
+ * @category 计算
+ * @sheet M2-2
+ * @id m2-2.equity-end-balance
+ * @order 10
+ * @source 上市 K=D+F−J / 非上市 T=P+R−S（calcEquityEndBalance）
  */
 export function calcEquityEndBalance(begin: number, credit: number, debit: number): number {
   return safe(begin) + safe(credit) - safe(debit)
@@ -91,6 +123,14 @@ export function calcEquityEndBalance(begin: number, credit: number, debit: numbe
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各出资人/股东行
+ * @name 分类小计
+ * @category 计算
+ * @sheet M2-1
+ * @id m2-1.subtotal
+ * @order 30
+ * @source 按出资人分类合计（calcSubtotal）
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -113,6 +153,14 @@ export function calcSubtotal(arr: number[]): number {
  * @param endAudited - 期末审定数
  * @param beginAudited - 期初审定数
  * @returns 变动额
+ *
+ * @formula 期末审定数 − 期初审定数
+ * @name 变动额
+ * @category 计算
+ * @sheet M2-1
+ * @id m2-1.variance-amount
+ * @order 40
+ * @source 审定表 J=I−E（calcVarianceAmount）
  */
 export function calcVarianceAmount(endAudited: number, beginAudited: number): number {
   return safe(endAudited) - safe(beginAudited)
@@ -134,6 +182,14 @@ export function calcVarianceAmount(endAudited: number, beginAudited: number): nu
  * @param beginAudited - 期初审定数（除数）
  * @param varianceAmount - 变动额（被除数）
  * @returns 变动率（小数形式，1=100%）
+ *
+ * @formula IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动额÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet M2-1
+ * @id m2-1.variance-rate
+ * @order 50
+ * @source 审定表条件除法（calcVarianceRate）
  */
 export function calcVarianceRate(beginAudited: number, varianceAmount: number): number {
   const b = safe(beginAudited)
@@ -158,6 +214,14 @@ export function calcVarianceRate(beginAudited: number, varianceAmount: number): 
  * @param individual - 个体出资/股数
  * @param total - 合计出资/股数
  * @returns 持股/出资比例（小数形式，0.5=50%）
+ *
+ * @formula 个体出资(股数) ÷ 合计出资(股数)
+ * @name 持股/出资比例
+ * @category 计算
+ * @sheet M2-2
+ * @id m2-2.share-ratio
+ * @order 30
+ * @source 上市持股比例 / 非上市出资比例（0除法保护）（calcShareRatio）
  */
 export function calcShareRatio(individual: number, total: number): number {
   const ind = safe(individual)

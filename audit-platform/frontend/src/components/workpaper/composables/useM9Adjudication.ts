@@ -119,6 +119,14 @@ function calcChangeRate(beginning: number, endBalance: number): number {
  *
  * @param formData 由调用方传入的 useM9FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula IF(期初=0∧期末=0,0; 期初=0,1; 变动÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet M9-1
+ * @id m9-1.use-m9-adjudication
+ * @order 40
+ * @source 审定表条件除法（M 循环统一）
  */
 export function useM9Adjudication(
   formData: ReturnType<typeof useM9FormData>,

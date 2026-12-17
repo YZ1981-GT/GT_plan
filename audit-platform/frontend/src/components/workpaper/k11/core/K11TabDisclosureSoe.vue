@@ -190,6 +190,15 @@ function loadSavedData(): void {
 
 // ─── 自动取数（从K11-1审定表，按归一化资产类别名匹配） ───────────────────────
 
+/**
+ * @formula 读 K11-1-audited-by-category 按归一化资产类别匹配审定发生额
+ * @name 附注披露金额自动取数
+ * @category 取数
+ * @sheet 附注国企
+ * @id note.apply-auto-fill-2
+ * @order 10
+ * @source 订阅 substantive:adjudicated 6701（buildRowsFromK11、applyAutoFill）
+ */
 function applyAutoFill(): void {
   if (applyK11AutoFill(disclosureRows.value, props.allResponses) > 0) hasAutoData.value = true
 }

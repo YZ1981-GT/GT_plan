@@ -153,11 +153,46 @@ function normalizeRow(raw: any): DetailRow {
  * - endUnadjusted = endBalance + entityReclass
  * - audited = endUnadjusted + aje + rje
  * - adjustedEnd = adjustedBegin + adjustedAccrued - adjustedPaid
+ *
+ * @formula 期初 + 本期计提 − 本期支付
+ * @name 期末应付利息
+ * @category 计算
+ * @sheet L2-2
+ * @id l2-2.recalc-row-formulas
+ * @order 10
+ * @source 负债类期末余额（.=）（recalcRowFormulas、endBalance、calcLiabilityEndBalance）
  */
 export function recalcRowFormulas(row: DetailRow): DetailRow {
   const endBalance = calcLiabilityEndBalance(row.beginBalance, row.accrued, row.paid)
+  /**
+   * @formula 期末应付 + 被审计单位重分类
+   * @name 期末未审
+   * @category 计算
+   * @sheet L2-2
+   * @id l2-2.end-unadjusted
+   * @order 20
+   * @source 明细行期末未审（endUnadjusted）
+   */
   const endUnadjusted = endBalance + row.entityReclass
+  /**
+   * @formula 期末未审 + AJE + RJE
+   * @name 审定数
+   * @category 计算
+   * @sheet L2-2
+   * @id l2-2.audited
+   * @order 30
+   * @source 明细行审定（audited）
+   */
   const audited = endUnadjusted + row.aje + row.rje
+  /**
+   * @formula 审定期初 + 审定计提 − 审定支付
+   * @name 审定期末
+   * @category 计算
+   * @sheet L2-2
+   * @id l2-2.adjusted-end
+   * @order 40
+   * @source 审定验证区段（=）（adjustedEnd、calcLiabilityEndBalance）
+   */
   const adjustedEnd = calcLiabilityEndBalance(row.adjustedBegin, row.adjustedAccrued, row.adjustedPaid)
 
   return {
@@ -280,7 +315,17 @@ export function useL2Detail(options: UseL2DetailOptions) {
 
   // ─── 按来源小计 ────────────────────────────────────────────────────────
 
-  /** 按 source 分组小计（用于与L2-1审定表交叉验证） */
+  /**
+   * 按 source 分组小计（用于与L2-1审定表交叉验证）
+   *
+   * @formula 按 source 分组 Σ 期末应付
+   * @name 按来源小计
+   * @category 计算
+   * @sheet L2-2
+   * @id l2-2.subtotal-by-source
+   * @order 50
+   * @source 供与审定表 L2-1 交叉验证（subtotalBySource）
+   */
   const subtotalBySource: ComputedRef<Record<string, number>> = computed(() => {
     const result: Record<string, number> = {}
     for (const row of rows.value) {
@@ -306,6 +351,14 @@ export function useL2Detail(options: UseL2DetailOptions) {
    * 当明细行 accrued（本期计提）变化时，广播总计提额供 L8 财务费用订阅。
    * 事件载荷：totalAccrued + bySource 分类。
    * Requirements: 4.6 (L2→L8联动)
+   *
+   * @formula Σ 各行本期计提 + 按来源分类
+   * @name 本期计提 → L8 联动
+   * @category 取数
+   * @sheet L2-2
+   * @id l2-2.accrued
+   * @order 60
+   * @source 明细本期计提变化时发布事件，供财务费用表 L8 汇总利息支出
    */
   watch(
     () => rows.value.map(r => r.accrued),

@@ -207,6 +207,15 @@ export function useK6Adjudication(params: UseK6AdjudicationParams) {
 
   // ─── 三角勾稽校验（Req 2.5） ──────────────────────────────────────────────
 
+  /**
+   * @formula |资产期末合计 − 资产审定合计| < 0.01
+   * @name 资产区块三角勾稽
+   * @category logic_check
+   * @sheet K6-1
+   * @id k6-1.asset-reconciliation
+   * @order 60
+   * @source 资产双路径勾稽，任一为 0 视为平衡（assetReconciliation）
+   */
   const assetReconciliation: ComputedRef<K6ReconciliationResult> = computed(() => {
     const sub = assetSubtotal.value
     // 资产类勾稽：期末(公式,变动路径) vs 审定数(未审+AJE+RJE路径)
@@ -218,6 +227,15 @@ export function useK6Adjudication(params: UseK6AdjudicationParams) {
     return { diff, isBalanced: Math.abs(diff) < 0.01 }
   })
 
+  /**
+   * @formula |负债期末合计 − 负债审定合计| < 0.01
+   * @name 负债区块三角勾稽
+   * @category logic_check
+   * @sheet K6-1
+   * @id k6-1.liability-reconciliation
+   * @order 70
+   * @source 负债双路径勾稽（liabilityReconciliation）
+   */
   const liabilityReconciliation: ComputedRef<K6ReconciliationResult> = computed(() => {
     const sub = liabilitySubtotal.value
     const diff = sub.end - sub.audited
@@ -238,6 +256,15 @@ export function useK6Adjudication(params: UseK6AdjudicationParams) {
 
   // ─── 获取审定合计（供TB回写 + CrossSheet） ─────────────────────────────────
 
+  /**
+   * @formula 资产审定→1481 / 负债审定→2605
+   * @name TB回写1481+2605
+   * @category 取数
+   * @sheet K6-1
+   * @id k6-1.asset-audited-total
+   * @order 90
+   * @source 双科目回写（getAssetAuditedTotal / getLiabilityAuditedTotal）
+   */
   function getAssetAuditedTotal(): number {
     return assetSubtotal.value.audited
   }

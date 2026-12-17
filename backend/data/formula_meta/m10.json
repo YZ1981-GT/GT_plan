@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m10-1.audited-amount",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-1.equity-end-balance",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(发行) − 借方发生(赎回/转换)",
+      "category": "计算",
+      "source": "权益类贷方方向（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-1.subtotal",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "Σ 永续债 / Σ 优先股 / Σ 其他",
+      "category": "计算",
+      "source": "按工具类型分组合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-1.variance",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 40,
+      "name": "变动额",
+      "formula": "期末审定数 − 期初审定数（J=I−E）",
+      "category": "计算",
+      "source": "本期变动额（calcVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVariance",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-1.variance-rate",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 50,
+      "name": "变动率",
+      "formula": "IF(期初=0∧期末=0,null; 期初=0∧期末>0,1; (期末−期初)÷期初)",
+      "category": "计算",
+      "source": "审定表 K 列条件除法（calcVarianceRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVarianceRate",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-1.writeback-tb",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 60,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4401 其他权益工具)",
+      "category": "logic_check",
+      "source": "审定数变化→(4401)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormData.ts"
+    },
+    {
+      "id": "m10-1.adjudication-vs-detail",
+      "sheets": [
+        "M10-1"
+      ],
+      "order": 70,
+      "name": "M10-1审定表 ↔ M10-2明细表勾稽",
+      "formula": "M10-1 期末审定合计 − M10-2 各工具期末合计",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10CrossSheet.ts"
+    },
+    {
+      "id": "m10-2.net-issuance",
+      "sheets": [
+        "M10-2"
+      ],
+      "order": 10,
+      "name": "净发行额",
+      "formula": "发行总额 − 发行费用",
+      "category": "计算",
+      "source": "永续债/优先股扣除承销费等（calcNetIssuance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetIssuance",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-2.detail-end-balance",
+      "sheets": [
+        "M10-2"
+      ],
+      "order": 20,
+      "name": "明细期末余额",
+      "formula": "期初 + 本期发行(净额) − 本期赎回/转换",
+      "category": "计算",
+      "source": "单项工具明细期末（calcDetailEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDetailEndBalance",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-2.audited-amount",
+      "sheets": [
+        "M10-2"
+      ],
+      "order": 30,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各工具审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "m10-3.use-m10-adjustment",
+      "sheets": [
+        "M10-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM10Adjustment",
+      "owner": "useM10Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10Adjustment.ts"
+    },
+    {
+      "id": "m10-3.use-m10-adjustment-2",
+      "sheets": [
+        "M10-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M10-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM10Adjustment",
+      "owner": "useM10Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10Adjustment.ts"
+    },
+    {
+      "id": "m10-4.classify-instrument",
+      "sheets": [
+        "M10-4"
+      ],
+      "order": 10,
+      "name": "工具分类判定",
+      "formula": "有合同义务 → 金融负债；无合同义务 → 权益工具",
+      "category": "logic_check",
+      "source": "CAS37 权益/负债区分（classifyInstrument）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "classifyInstrument",
+      "owner": "useM10ClassificationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10ClassificationEngine.ts"
+    },
+    {
+      "id": "m10-4.split-amount",
+      "sheets": [
+        "M10-4"
+      ],
+      "order": 20,
+      "name": "负债部分金额",
+      "formula": "工具总额 − 权益部分金额",
+      "category": "计算",
+      "source": "复合金融工具拆分（splitAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "splitAmount",
+      "owner": "useM10ClassificationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10ClassificationEngine.ts"
+    },
+    {
+      "id": "m10-4.classification-consistency",
+      "sheets": [
+        "M10-4"
+      ],
+      "order": 30,
+      "name": "分类金额守恒校验",
+      "formula": "权益部分 + 负债部分 = 工具总额",
+      "category": "logic_check",
+      "source": "复合工具拆分金额守恒（calcClassificationConsistency）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcClassificationConsistency",
+      "owner": "useM10ClassificationEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10ClassificationEngine.ts"
+    },
+    {
+      "id": "m10-4.liability-items",
+      "sheets": [
+        "M10-4"
+      ],
+      "order": 40,
+      "name": "负债部分 → 负债科目",
+      "formula": "分类为负债的工具 → L4应付债券(永续债) / L7其他非流动负债(优先股)",
+      "category": "取数",
+      "source": "负债部分提示计入负债科目（ + ）（liabilityItems、crossWpReferences）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "liabilityItems",
+      "owner": "useM10CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10CrossSheet.ts"
+    },
+    {
+      "id": "m10-5.subtotal",
+      "sheets": [
+        "M10-5"
+      ],
+      "order": 10,
+      "name": "检查合计",
+      "formula": "Σ 检查金额",
+      "category": "计算",
+      "source": "其他权益工具检查合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM10FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10FormulaEngine.ts"
+    },
+    {
+      "id": "note.use-m10-adjudication",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M10-1 审定表(按工具类型)审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM10Adjudication",
+      "owner": "useM10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM10Adjudication.ts"
+    }
+  ]
+}

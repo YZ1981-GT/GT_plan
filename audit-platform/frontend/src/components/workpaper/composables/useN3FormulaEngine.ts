@@ -56,6 +56,14 @@ export function parseNum(val: unknown): number {
  * @param aje - 审计调整金额（正=调增，负=调减）
  * @param rje - 重分类调整金额
  * @returns 审定数
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet N3-1
+ * @id n3-1.audited-amount
+ * @order 20
+ * @source 各项目行审定（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)
@@ -85,6 +93,14 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @param credit - 贷方发生额（确认/增加）
  * @param debit - 借方发生额（转回/减少）
  * @returns 期末余额（贷方余额）
+ *
+ * @formula 期初 + 本期贷方(确认) − 本期借方(转回)
+ * @name 期末余额
+ * @category 计算
+ * @sheet N3-1
+ * @id n3-1.liability-end-balance
+ * @order 10
+ * @source 负债类期末余额（calcLiabilityEndBalance）
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return parseNum(begin) + parseNum(credit) - parseNum(debit)
@@ -102,6 +118,15 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  *
  * @param arr - 待求和的金额数组
  * @returns 合计金额
+ *
+ * @formula Σ 各应纳税暂时性差异项目
+ * @name 合计
+ * @category 计算
+ * @sheet N3-1
+ * @id n3-1.subtotal
+ * @order 50
+ * @source 审定表合计（calcSubtotal）
+ * @owner useN3Adjudication
  */
 export function calcSubtotal(arr: number[]): number {
   if (!Array.isArray(arr)) return 0
@@ -149,6 +174,14 @@ export function calcProportion(item: number, total: number): number {
  * @param end - 期末金额
  * @param begin - 期初金额
  * @returns 变动额（正=净增加，负=净减少）
+ *
+ * @formula 期末 − 期初
+ * @name 变动额
+ * @category 计算
+ * @sheet N3-1
+ * @id n3-1.change
+ * @order 30
+ * @source 本期变动额（calcChange）
  */
 export function calcChange(end: number, begin: number): number {
   return parseNum(end) - parseNum(begin)
@@ -179,6 +212,14 @@ export function calcChange(end: number, begin: number): number {
  * @param begin - 期初余额（基数）
  * @param change - 变动额（期末-期初）
  * @returns 变动率（小数形式，如0.25表示25%）
+ *
+ * @formula IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动÷期初)
+ * @name 变动率
+ * @category 计算
+ * @sheet N3-1
+ * @id n3-1.change-rate
+ * @order 40
+ * @source 变动占比，对应源模板公式模式（calcChangeRate）
  */
 export function calcChangeRate(begin: number, change: number): number {
   const b = parseNum(begin)

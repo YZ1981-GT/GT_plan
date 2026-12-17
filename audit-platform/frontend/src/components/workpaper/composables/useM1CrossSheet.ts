@@ -133,6 +133,14 @@ export function useM1CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M1-1 审定表合计存于 item_id: "M1-M1-1-total-end-balance"（remark=期末余额合计）
    * - M1-2 明细表合计存于 item_id: "M1-M1-2-total-end"（remark=各股东期末合计）
    *   或遍历 "M1-M1-2-row*-end" 模式累加
+   *
+   * @formula M1-1 期末合计 − M1-2 明细各股东期末合计
+   * @name M1-1审定表 ↔ M1-2明细表勾稽
+   * @category logic_check
+   * @sheet M1-1
+   * @id m1-1.adjudication-vs-detail
+   * @order 70
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M1-1期末余额合计
@@ -171,6 +179,14 @@ export function useM1CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M1-5 测算宣告: item_id "M1-M1-5-declared-total"（remark=测算宣告股利合计）
    * - M6 分配股利: EventBus 'm6:profit-distributed' 或持久化恢复
+   *
+   * @formula M1-5 测算宣告合计 − M6 利润分配-分配股利
+   * @name 测算宣告 ↔ M6 分配股利一致性
+   * @category logic_check
+   * @sheet M1-5
+   * @id m1-5.declare-vs-m6
+   * @order 30
+   * @source 测算宣告合计与利润分配表分配股利核对，容差 100 元（declareVsM6）
    */
   const declareVsM6: ComputedRef<DeclareVsM6Result> = computed(() => {
     // M1-5 测算宣告合计

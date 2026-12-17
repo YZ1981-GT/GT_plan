@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l6-1.audited-amount",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "期初/期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-1.subtotal",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各专项项目",
+      "category": "计算",
+      "source": "合计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useL6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-1.variance",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 30,
+      "name": "变动额",
+      "formula": "期末审定 − 期初审定",
+      "category": "计算",
+      "source": "本期变动额（calcVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVariance",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-1.variance-rate",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "期初=0∧变动=0→0；期初=0∧变动>0→1；否则 变动额÷期初",
+      "category": "计算",
+      "source": "源模板 K7 逻辑（calcVarianceRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVarianceRate",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-1.use-l6-adjudication",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 50,
+      "name": "TB 回写(2711)",
+      "formula": "期末审定合计 → 回写 trial_balance 科目 2711",
+      "category": "取数",
+      "source": "审定保存后回写试算平衡表科目 2711，并发布审定事件通知下游刷新（saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL6Adjudication",
+      "owner": "useL6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6Adjudication.ts"
+    },
+    {
+      "id": "l6-1.validate-adjudication-vs-detail",
+      "sheets": [
+        "L6-1"
+      ],
+      "order": 60,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表合计期末审定 − Σ 明细各专项项目期末余额",
+      "category": "logic_check",
+      "source": "差额=0 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateAdjudicationVsDetail",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-2.detail-end-balance",
+      "sheets": [
+        "L6-2"
+      ],
+      "order": 10,
+      "name": "明细期末余额",
+      "formula": "期初 + 本期拨入 − 本期结转 − 本期返还",
+      "category": "计算",
+      "source": "负债类专项项目期末（本期结转+返还=借方发生）（calcDetailEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDetailEndBalance",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    },
+    {
+      "id": "l6-3.current-balance",
+      "sheets": [
+        "L6-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方调整金额 = Σ 贷方调整金额",
+      "category": "logic_check",
+      "source": "类别(报表调整/账项调整/其他)+借方/贷方（L6-3 F/G 列）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentBalance",
+      "owner": "useL6Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6Adjustment.ts"
+    },
+    {
+      "id": "l6-4.check-ratio",
+      "sheets": [
+        "L6-4"
+      ],
+      "order": 10,
+      "name": "检查比例",
+      "formula": "已检查金额 ÷ 本期发生额",
+      "category": "计算",
+      "source": "本期发生额=0 时返 0（calcCheckRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcCheckRatio",
+      "owner": "useL6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL6FormulaEngine.ts"
+    }
+  ]
+}

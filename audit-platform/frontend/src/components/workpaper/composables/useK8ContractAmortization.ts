@@ -40,7 +40,17 @@ export function parseYm(dateStr: string): { y: number; m: number } | null {
   return { y: year, m: month }
 }
 
-/** 含首尾月的跨月数：(ey-sy)*12 + (em-sm) + 1，非法/逆序返回 0 */
+/**
+ * 含首尾月的跨月数：(ey-sy)*12 + (em-sm) + 1，非法/逆序返回 0
+ *
+ * @formula (结束年−开始年)×12 + (结束月−开始月) + 1
+ * @name 合同总月份
+ * @category 计算
+ * @sheet K8-5
+ * @id k8-5.months-inclusive
+ * @order 10
+ * @source 含首尾月跨月数（monthsInclusive）
+ */
 export function monthsInclusive(startDate: string, endDate: string): number {
   const s = parseYm(startDate)
   const e = parseYm(endDate)
@@ -49,7 +59,17 @@ export function monthsInclusive(startDate: string, endDate: string): number {
   return diff > 0 ? diff : 0
 }
 
-/** 合同期 ∩ 摊销期 的本期应计月份 */
+/**
+ * 合同期 ∩ 摊销期 的本期应计月份
+ *
+ * @formula 合同期 ∩ 摊销期(期初~期末) 的跨月数
+ * @name 本期应计月份
+ * @category 计算
+ * @sheet K8-5
+ * @id k8-5.accrual-months-in-period
+ * @order 20
+ * @source 可手工覆盖（accrualMonthsInPeriod）
+ */
 export function accrualMonthsInPeriod(
   contractStart: string,
   contractEnd: string,
@@ -71,7 +91,17 @@ export function accrualMonthsInPeriod(
   return diff > 0 ? diff : 0
 }
 
-/** 本期应计损益 = 合同金额 / 合同总月份 × 本期应计月份 */
+/**
+ * 本期应计损益 = 合同金额 / 合同总月份 × 本期应计月份
+ *
+ * @formula 合同金额 ÷ 合同总月份 × 本期应计月份
+ * @name 本期应计损益
+ * @category 计算
+ * @sheet K8-5
+ * @id k8-5.accrued-pl
+ * @order 30
+ * @source 直线摊销（calcAccruedPL）
+ */
 export function calcAccruedPL(contractAmount: number, totalMonths: number, accrualMonths: number): number {
   const amt = parseNum(contractAmount)
   const total = parseNum(totalMonths)
@@ -243,7 +273,17 @@ export function useK8ContractAmortization(params: UseK8ContractAmortizationParam
     } as K8AmortRow, raw)
   }
 
-  /** 带公式列的完整行 */
+  /**
+   * 带公式列的完整行
+   *
+   * @formula 本期应计损益 − 本期已计损益
+   * @name 差异
+   * @category 计算
+   * @sheet K8-5
+   * @id k8-5.computed-rows
+   * @order 40
+   * @source 摊销核对差异（.diff）（computedRows）
+   */
   const computedRows: ComputedRef<K8AmortRow[]> = computed(() =>
     rows.value.map((row) => {
       const totalMonths = monthsInclusive(row.startDate, row.endDate)
@@ -256,11 +296,30 @@ export function useK8ContractAmortization(params: UseK8ContractAmortizationParam
     }),
   )
 
-  /** 差异超容差行数（供告警） */
+  /**
+   * 差异超容差行数（供告警）
+   *
+   * @formula |差异| > 1 元
+   * @name 摊销差异告警
+   * @category logic_check
+   * @sheet K8-5
+   * @id k8-5.diff-warnings
+   * @order 50
+   * @source 差异行高亮 + 汇总（diffWarnings）
+   */
   const diffWarnings = computed(() =>
     computedRows.value.filter((r) => Math.abs(r.diff) > DIFF_TOLERANCE),
   )
 
+  /**
+   * @formula Σ(合同金额/应计损益/已计损益/差异)
+   * @name 合计行
+   * @category 计算
+   * @sheet K8-5
+   * @id k8-5.totals
+   * @order 70
+   * @source totals
+   */
   const totals = computed(() => ({
     contractAmount: computedRows.value.reduce((s, r) => s + parseNum(r.contractAmount), 0),
     accruedPL: computedRows.value.reduce((s, r) => s + parseNum(r.accruedPL), 0),
@@ -268,7 +327,17 @@ export function useK8ContractAmortization(params: UseK8ContractAmortizationParam
     diff: computedRows.value.reduce((s, r) => s + parseNum(r.diff), 0),
   }))
 
-  /** 摊销差异 → K8-3 调整分录建议草稿（差异行：应计 vs 已计不一致） */
+  /**
+   * 摊销差异 → K8-3 调整分录建议草稿（差异行：应计 vs 已计不一致）
+   *
+   * @formula 差异>0 借销售费用调增/差异<0 贷调减
+   * @name 差异→K8-3调整草稿
+   * @category 计算
+   * @sheet K8-5
+   * @id k8-5.diff-adjustment-drafts
+   * @order 60
+   * @source 生成 AJE 草稿（diffAdjustmentDrafts）
+   */
   const diffAdjustmentDrafts = computed(() =>
     diffWarnings.value.map((r) => {
       const diff = parseNum(r.diff)

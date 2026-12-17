@@ -569,6 +569,15 @@ const pendingAbnormalCount = computed(() => {
   } catch { return 0 }
 })
 
+/**
+ * @formula K4-4 检查表 abnormal 行 → 调整分录草稿
+ * @name 从K4-4异常带入
+ * @category 取数
+ * @sheet K4-3
+ * @id k4-3.import-from-k44-abnormal
+ * @order 10
+ * @source 异常凭证需调整项带入（importFromK44Abnormal / pendingAbnormalCount）
+ */
 function importFromK44Abnormal(): void {
   const stored = props.allResponses.get('K4-4-voucher-check')
   if (!stored) return

@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "l7-1.audited-amount",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "期初/期末审定（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useL7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-1.subtotal",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 20,
+      "name": "合计",
+      "formula": "Σ 各项目行",
+      "category": "计算",
+      "source": "合计行按源模板第 12 行各项目求和（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useL7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-1.variance",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 30,
+      "name": "变动额",
+      "formula": "本期审定 − 上期审定",
+      "category": "计算",
+      "source": "本期变动额（calcVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVariance",
+      "owner": "useL7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-1.variance-rate",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 40,
+      "name": "变动率",
+      "formula": "上期=0∧本期=0→0；上期=0∧本期>0→1；否则 本期÷上期",
+      "category": "计算",
+      "source": "源模板 IF 逻辑（calcVarianceRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVarianceRate",
+      "owner": "useL7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-1.use-l7-adjudication",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 50,
+      "name": "TB 回写(BS-071)",
+      "formula": "期末审定合计 → 回写 trial_balance（报表行 BS-071，无专属科目码）",
+      "category": "取数",
+      "source": "审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新（saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useL7Adjudication",
+      "owner": "useL7Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7Adjudication.ts"
+    },
+    {
+      "id": "l7-1.validate-adjudication-vs-detail",
+      "sheets": [
+        "L7-1"
+      ],
+      "order": 60,
+      "name": "审定表 ↔ 明细表勾稽",
+      "formula": "审定表合计期末审定 − Σ 明细各项目期末余额",
+      "category": "logic_check",
+      "source": "差额=0 视为匹配（validateAdjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "validateAdjudicationVsDetail",
+      "owner": "useL7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-2.detail-end-balance",
+      "sheets": [
+        "L7-2"
+      ],
+      "order": 10,
+      "name": "明细期末余额",
+      "formula": "期初 + 本期增加 − 本期减少",
+      "category": "计算",
+      "source": "负债类项目期末（calcDetailEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDetailEndBalance",
+      "owner": "useL7FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7FormulaEngine.ts"
+    },
+    {
+      "id": "l7-3.current-balance",
+      "sheets": [
+        "L7-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方调整金额 = Σ 贷方调整金额",
+      "category": "logic_check",
+      "source": "类别(报表调整/账项调整/其他)+借方/贷方（L7-3 G/H 列）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "currentBalance",
+      "owner": "useL7Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useL7Adjustment.ts"
+    }
+  ]
+}

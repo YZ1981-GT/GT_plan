@@ -74,6 +74,14 @@ export interface M3AdjudicationTotal {
  *
  * @param formData 由调用方传入的 useM3FormData 实例
  * @param rows reactive ref of adjudication rows
+ *
+ * @formula 取自 M3-1 审定表各回购批次审定数
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id note.use-m3-adjudication
+ * @order 10
+ * @source 附注取审定数（M3 手动带入按钮）
  */
 export function useM3Adjudication(
   formData: ReturnType<typeof useM3FormData>,

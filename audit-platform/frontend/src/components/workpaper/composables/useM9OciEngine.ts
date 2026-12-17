@@ -68,6 +68,22 @@ function safe(v: unknown): number {
  * @param preTax - 本期税前发生额
  * @param taxEffect - 所得税影响额（正数=税额扣减）
  * @returns 本期税后净额
+ *
+ * @formula 本期税前金额 − 所得税影响
+ * @name 本期税后净额
+ * @category 计算
+ * @sheet M9-2
+ * @id m9-2.after-tax-net
+ * @order 20
+ * @source 其他综合收益按税后净额列示：本期税前金额 − 所得税影响（calcAfterTaxNet）
+ *
+ * @formula 本期税前金额 − 所得税影响
+ * @name 本期税后净额
+ * @category 计算
+ * @sheet M9-4
+ * @id m9-4.after-tax-net
+ * @order 10
+ * @source 来源金额税后净额（calcAfterTaxNet）
  */
 export function calcAfterTaxNet(preTax: number, taxEffect: number): number {
   return safe(preTax) - safe(taxEffect)
@@ -91,6 +107,14 @@ export function calcAfterTaxNet(preTax: number, taxEffect: number): number {
  * @param source - 来源金额（来源底稿的税后净额，如G8/J2计算值）
  * @param booked - 账面OCI增加（M9明细中对应项的贷方发生额）
  * @returns 核对差异（0=一致，非0=需解释）
+ *
+ * @formula 来源金额(税后) − 账面 OCI 增加
+ * @name 核对差异
+ * @category 计算
+ * @sheet M9-4
+ * @id m9-4.reconcile-diff
+ * @order 20
+ * @source 核对差异（0=一致）（calcReconcileDiff）
  */
 export function calcReconcileDiff(source: number, booked: number): number {
   return safe(source) - safe(booked)

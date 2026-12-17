@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m6-1.audited-amount",
+      "sheets": [
+        "M6-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6FormulaEngine.ts"
+    },
+    {
+      "id": "m6-1.equity-end-balance",
+      "sheets": [
+        "M6-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(净利润转入) − 借方发生(分配)",
+      "category": "计算",
+      "source": "权益类贷方方向（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6FormulaEngine.ts"
+    },
+    {
+      "id": "m6-1.subtotal",
+      "sheets": [
+        "M6-1"
+      ],
+      "order": 30,
+      "name": "合计",
+      "formula": "Σ 利润分配各项目",
+      "category": "计算",
+      "source": "审定表合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM6FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6FormulaEngine.ts"
+    },
+    {
+      "id": "m6-1.writeback-tb",
+      "sheets": [
+        "M6-1"
+      ],
+      "order": 40,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末数 − 试算平衡表数(4104 未分配利润)",
+      "category": "logic_check",
+      "source": "审定数变化→(4104)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM6Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6FormData.ts"
+    },
+    {
+      "id": "m6-1.adjudication-vs-detail",
+      "sheets": [
+        "M6-1"
+      ],
+      "order": 50,
+      "name": "M6-1审定表 ↔ M6-2明细表勾稽",
+      "formula": "M6-1 期末审定数 − M6-2 结转后期末未分配利润",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6CrossSheet.ts"
+    },
+    {
+      "id": "m6-2.retained-end",
+      "sheets": [
+        "M6-2"
+      ],
+      "order": 10,
+      "name": "期末未分配利润",
+      "formula": "期初 + 本年净利润 − 提取盈余公积 − 分配股利",
+      "category": "计算",
+      "source": "利润分配结转链核心公式（calcRetainedEnd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcRetainedEnd",
+      "owner": "useM6DistributionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6DistributionEngine.ts"
+    },
+    {
+      "id": "m6-2.distributable",
+      "sheets": [
+        "M6-2"
+      ],
+      "order": 20,
+      "name": "可供分配利润",
+      "formula": "期初未分配利润 + 本年净利润",
+      "category": "计算",
+      "source": "可供分配利润（calcDistributable）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcDistributable",
+      "owner": "useM6DistributionEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6DistributionEngine.ts"
+    },
+    {
+      "id": "m6-3.use-m6-adjustment",
+      "sheets": [
+        "M6-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM6Adjustment",
+      "owner": "useM6Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6Adjustment.ts"
+    },
+    {
+      "id": "m6-3.use-m6-adjustment-2",
+      "sheets": [
+        "M6-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M6-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM6Adjustment",
+      "owner": "useM6Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6Adjustment.ts"
+    },
+    {
+      "id": "m6-4.surplus-vs-m5",
+      "sheets": [
+        "M6-4"
+      ],
+      "order": 10,
+      "name": "提取盈余公积 ↔ M5计提一致性",
+      "formula": "M6-2 提取盈余公积 − M5 实际计提合计",
+      "category": "logic_check",
+      "source": "订阅盈余公积计提事件核对提取盈余公积与实际计提合计，容差 0.01 元（surplusVsM5、calcLinkageDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "surplusVsM5",
+      "owner": "useM6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6CrossSheet.ts"
+    },
+    {
+      "id": "m6-4.dividend-vs-m1",
+      "sheets": [
+        "M6-4"
+      ],
+      "order": 20,
+      "name": "分配股利 ↔ M1宣告一致性",
+      "formula": "M6-2 分配股利 − M1 实际宣告股利",
+      "category": "logic_check",
+      "source": "订阅宣告确认事件核对分配股利与实际宣告股利，容差 0.01 元（dividendVsM1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "dividendVsM1",
+      "owner": "useM6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6CrossSheet.ts"
+    },
+    {
+      "id": "m6-4.publish-net-profit-to-m5",
+      "sheets": [
+        "M6-4"
+      ],
+      "order": 30,
+      "name": "本年净利润 → M5计提基数",
+      "formula": "本年净利润 → 驱动 M5 按法定 10% 计提",
+      "category": "取数",
+      "source": "本年净利润发布联动事件驱动盈余公积按法定比例计提（publishNetProfitToM5）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishNetProfitToM5",
+      "owner": "useM6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6CrossSheet.ts"
+    },
+    {
+      "id": "m6-4.publish-dividend-to-m1",
+      "sheets": [
+        "M6-4"
+      ],
+      "order": 40,
+      "name": "分配股利 → M1应付股利",
+      "formula": "分配股利 → 通知 M1 宣告处理",
+      "category": "取数",
+      "source": "分配股利发布联动事件通知应付股利宣告处理（publishDividendToM1）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "publishDividendToM1",
+      "owner": "useM6CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM6CrossSheet.ts"
+    },
+    {
+      "id": "note.on-adjudicated-refresh",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M6-1 审定表未分配利润审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "onAdjudicatedRefresh",
+      "owner": "M6TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/m6/core/M6TabDisclosureListed.vue"
+    }
+  ]
+}

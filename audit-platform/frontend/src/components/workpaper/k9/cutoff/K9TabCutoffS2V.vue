@@ -210,6 +210,15 @@ const {
 const adjustableRows = computed<K9CutoffRow[]>(() =>
   samples.value.filter((r) => r.isCross || r.conclusion === '跨期' || r.conclusion === '需调整'),
 )
+/**
+ * @formula 异常凭证行 → 错报汇总(voucherNo/amount/description)
+ * @name 异常凭证→A13
+ * @category 取数
+ * @sheet K9-8
+ * @id k9-8.push-to-a13
+ * @order 60
+ * @source a13:push-misstatement（eventBus、pushToA13）
+ */
 function pushToA13(): void {
   const rows = adjustableRows.value
   if (rows.length === 0) { ElMessage.info('无跨期/需调整凭证'); return }

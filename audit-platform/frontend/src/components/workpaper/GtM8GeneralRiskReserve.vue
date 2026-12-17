@@ -204,6 +204,16 @@ const applicableStandards = useHostApplicableStandards({ htmlData: () => props.h
 
 // ─── 科目提示（渲染返回 accounts_found；自加载时从 render-config 取） ──────────
 const selfLoadedAccountsFound = ref<boolean | null>(null)
+/**
+ * @formula 试算表中找到「一般风险准备」科目（渲染返回 accounts_found）
+ * @name 适用性提示
+ * @category logic_check
+ * @sheet M8-4
+ * @id m8-4.accounts-found
+ * @order 30
+ * @source 试算表中找不到一般风险准备科目时页面顶部提示，并给程序裁剪入口，不阻断编制（accountsFound）
+ * @owner WpAccountAbsenceHint
+ */
 const accountsFound = computed<boolean | null>(() =>
   typeof props.htmlData?.accounts_found === 'boolean' ? props.htmlData.accounts_found : selfLoadedAccountsFound.value)
 

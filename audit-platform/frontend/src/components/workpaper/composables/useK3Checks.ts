@@ -25,7 +25,17 @@ export type ComplianceState = '合规' | '不合规' | '不适用' | '需处理'
 /** K3-5 处理结论枚举（对齐D3-5/F4-5范式） */
 export type K3DisposalConclusion = '应确认收入' | '应退回' | '应转营业外收入' | '正常挂账' | '待确定'
 
-/** K3 处理结论枚举常量 */
+/**
+ * K3 处理结论枚举常量
+ *
+ * @formula 应确认收入/应退回/应转营业外收入/正常挂账/待确定
+ * @name 处理结论判定
+ * @category logic_check
+ * @sheet K3-5
+ * @id k3-5.k3-disposal-conclusions
+ * @order 20
+ * @source （disposalConclusion、K3_DISPOSAL_CONCLUSIONS）
+ */
 export const K3_DISPOSAL_CONCLUSIONS: K3DisposalConclusion[] = [
   '应确认收入', '应退回', '应转营业外收入', '正常挂账', '待确定',
 ]
@@ -132,8 +142,35 @@ export function useK3Checks(params: UseK3ChecksParams) {
   // ─── State ─────────────────────────────────────────────────────────────────
 
   const longOutstandingRows = ref<K3LongOutstandingRow[]>([])
+  /**
+   * @formula 关联方逐行「是/否/待评估」判定
+   * @name 是否公允/披露/资金占用判定
+   * @category logic_check
+   * @sheet K3-6
+   * @id k3-6.related-party-rows
+   * @order 30
+   * @source .conclusion（relatedPartyRows）
+   */
   const relatedPartyRows = ref<K3RelatedPartyRow[]>([])
+  /**
+   * @formula 期末余额核对/大额异常/长期挂账/关联方完整性/反向截止/分类/计价/披露 逐项合规判定
+   * @name 八项综合检查判定
+   * @category logic_check
+   * @sheet K3-7
+   * @id k3-7.check-items
+   * @order 10
+   * @source 八项（checkItems、DEFAULT_CHECK_ITEMS）
+   */
   const checkItems = ref<K3CheckItem[]>([])
+  /**
+   * @formula 期后偿付倒查未入账负债(是否属期前/期末是否已入账)
+   * @name 反向截止测试
+   * @category logic_check
+   * @sheet K3-7
+   * @id k3-7.reverse-cutoff-rows
+   * @order 20
+   * @source (/)（reverseCutoffRows、belongsToPrior、isRecorded）
+   */
   const reverseCutoffRows = ref<K3CutoffRow[]>([])
 
   // ─── Load ──────────────────────────────────────────────────────────────────
@@ -186,6 +223,15 @@ export function useK3Checks(params: UseK3ChecksParams) {
     }
   }
 
+  /**
+   * @formula 期初 + 贷方 − 借方
+   * @name 期末余额
+   * @category 计算
+   * @sheet K3-6
+   * @id k3-6.normalize-related-party
+   * @order 10
+   * @source 负债类期末（_normalizeRelatedParty）
+   */
   function _normalizeRelatedParty(raw: any, idx: number): K3RelatedPartyRow {
     const beginBalance = Number(raw.beginBalance) || 0
     const debitAmount = Number(raw.debitAmount) || Number(raw.decrease) || 0
@@ -243,6 +289,31 @@ export function useK3Checks(params: UseK3ChecksParams) {
 
   // ─── 不合规摘要 (Req 6.5) ──────────────────────────────────────────────────
 
+  /**
+   * @formula 长期挂账行结论为「不合规/需处理」汇总
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K3-5
+   * @id k3-5.non-compliance-summary
+   * @order 30
+   * @source （nonComplianceSummary）
+   *
+   * @formula 关联方行结论为「不合规」汇总
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K3-6
+   * @id k3-6.non-compliance-summary
+   * @order 40
+   * @source （nonComplianceSummary）
+   *
+   * @formula K3-5/K3-6/K3-7 不合规项跨表汇总
+   * @name 不合规摘要
+   * @category logic_check
+   * @sheet K3-7
+   * @id k3-7.non-compliance-summary
+   * @order 30
+   * @source （nonComplianceSummary、getIncompliantCount）
+   */
   const nonComplianceSummary: ComputedRef<K3NonComplianceSummary> = computed(() => {
     const items: K3NonComplianceSummary['items'] = []
 
@@ -331,6 +402,14 @@ export function useK3Checks(params: UseK3ChecksParams) {
    * 从K3-2明细表中3年以上账龄行一键创建K3-5长期挂账行。
    * 仅带入当前K3-5尚未覆盖的往来对象（按counterparty去重）。
    * @param detailRows K3-2明细行（from useK3Detail.detailRows）
+   *
+   * @formula K3-2 中 3 年以上账龄有余额往来对象去重带入
+   * @name 从K3-2带入长期挂账候选
+   * @category 取数
+   * @sheet K3-5
+   * @id k3-5.init-long-outstanding-from-detail
+   * @order 10
+   * @source （initLongOutstandingFromDetail）
    */
   function initLongOutstandingFromDetail(detailRows: Array<{
     rowId: string; counterparty: string; endBalance: number;
@@ -386,6 +465,14 @@ export function useK3Checks(params: UseK3ChecksParams) {
   /**
    * 从K3-2明细表中非"非关联"的行一键创建K3-6关联方行。
    * 仅带入当前K3-6尚未覆盖的往来对象（按counterparty去重）。
+   *
+   * @formula 关联关系≠非关联的明细行去重带入
+   * @name 从K3-2关联方行带入
+   * @category 取数
+   * @sheet K3-6
+   * @id k3-6.init-related-party-from-detail
+   * @order 20
+   * @source （initRelatedPartyFromDetail）
    */
   function initRelatedPartyFromDetail(detailRows: Array<{
     rowId: string; counterparty: string; relatedParty: string;

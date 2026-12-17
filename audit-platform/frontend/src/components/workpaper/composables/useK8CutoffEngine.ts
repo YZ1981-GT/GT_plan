@@ -102,6 +102,22 @@ function safeParseDate(dateStr: string | null | undefined): Date | null {
  * @param sourceDate 原始凭证日期 YYYY-MM-DD
  * @param bookDate 记账日期 YYYY-MM-DD
  * @param _periodEnd 会计期间截止日 YYYY-MM-DD（预留，natural-month 语义下不参与判定）
+ *
+ * @formula 记账日期与原始凭证日期 自然月(年+月)不同即跨期
+ * @name 跨期判定(V2S)
+ * @category logic_check
+ * @sheet K8-6
+ * @id k8-6.is-cross-period
+ * @order 10
+ * @source 记账→原始真实性（isCrossPeriod / crossesByNaturalMonth）
+ *
+ * @formula 原始凭证日期与记账日期 自然月不同即跨期
+ * @name 跨期判定(S2V)
+ * @category logic_check
+ * @sheet K8-7
+ * @id k8-7.is-cross-period
+ * @order 10
+ * @source 原始→记账完整性（isCrossPeriod）
  */
 export function isCrossPeriod(sourceDate: string, bookDate: string, _periodEnd: string): boolean {
   return crossesByNaturalMonth(sourceDate, bookDate)

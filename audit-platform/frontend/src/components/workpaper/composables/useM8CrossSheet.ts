@@ -81,6 +81,14 @@ export function useM8CrossSheet(
    *   或遍历 "M8-M8-2-row-*-end" 模式累加
    *
    * 对应xlsx: M8-1 row 13 SUM(rows 7-12) = M8-2 row 17 SUM(rows 10-16)
+   *
+   * @formula M8-1 合计(row13) − M8-2 合计(row17)
+   * @name M8-1审定表 ↔ M8-2明细表勾稽
+   * @category logic_check
+   * @sheet M8-1
+   * @id m8-1.adjudication-vs-detail
+   * @order 60
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M8-1期末审定余额合计

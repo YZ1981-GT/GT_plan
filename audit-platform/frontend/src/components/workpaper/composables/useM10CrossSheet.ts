@@ -112,6 +112,14 @@ export function useM10CrossSheet(allResponses: Ref<Map<string, ChecklistResponse
    * - M10-1 审定表期末合计存于 item_id: "M10-1-total-audited"（remark=期末审定余额合计）
    * - M10-2 明细表合计存于 item_id: "M10-2-total-end-balance"（remark=所有工具期末合计）
    *   或遍历 "M10-2-*-end-balance" 模式累加
+   *
+   * @formula M10-1 期末审定合计 − M10-2 各工具期末合计
+   * @name M10-1审定表 ↔ M10-2明细表勾稽
+   * @category logic_check
+   * @sheet M10-1
+   * @id m10-1.adjudication-vs-detail
+   * @order 70
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M10-1期末审定余额合计
@@ -182,6 +190,14 @@ export function useM10CrossSheet(allResponses: Ref<Map<string, ChecklistResponse
    * - 工具名：item_id "M10-4-item-{n}-name"（remark=工具名称）
    * - 金额：item_id "M10-4-item-{n}-amount"（remark=金额）
    * - 目标科目：默认 '应付债券/其他应付款' 等负债科目
+   *
+   * @formula 分类为负债的工具 → L4应付债券(永续债) / L7其他非流动负债(优先股)
+   * @name 负债部分 → 负债科目
+   * @category 取数
+   * @sheet M10-4
+   * @id m10-4.liability-items
+   * @order 40
+   * @source 负债部分提示计入负债科目（ + ）（liabilityItems、crossWpReferences）
    */
   const liabilityItems: ComputedRef<LiabilityItem[]> = computed(() => {
     const items: LiabilityItem[] = []

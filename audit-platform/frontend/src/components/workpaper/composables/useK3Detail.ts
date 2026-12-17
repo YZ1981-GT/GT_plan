@@ -296,6 +296,23 @@ export function useK3Detail(params: {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初 + 贷方(增加) − 借方(减少)
+   * @name 期末余额
+   * @category 计算
+   * @sheet K3-2
+   * @id k3-2.recalc-row
+   * @order 10
+   * @source （_recalcRow、calcLiabilityEndBalance）
+   *
+   * @formula agingAudited 各账龄段之和(应=期末余额)
+   * @name 账龄合计
+   * @category 计算
+   * @sheet K3-2
+   * @id k3-2.recalc-row-2
+   * @order 20
+   * @source （_recalcRow、calcSubtotal）
+   */
   function _recalcRow(row: K3DetailRow): void {
     // 负债类期末=期初+贷方(增加)-借方(减少)
     row.endBalance = calcLiabilityEndBalance(row.beginBalance, row.increase, row.decrease)
@@ -438,7 +455,17 @@ export function useK3Detail(params: {
     return subtotals.value.endBalance
   }
 
-  /** 3年以上账龄行数 */
+  /**
+   * 3年以上账龄行数
+   *
+   * @formula 3年以上账龄行数与金额合计(供 K3-5)
+   * @name 3年以上账龄笔数/金额
+   * @category 计算
+   * @sheet K3-2
+   * @id k3-2.aging-over3-y-count
+   * @order 40
+   * @source （getAgingOver3YCount、getAgingOver3YTotal）
+   */
   function getAgingOver3YCount(): number {
     const over3Keys = ['y3to4', 'y4to5', 'over5', 'over3']
     return detailRows.value.filter(r => {
@@ -461,7 +488,17 @@ export function useK3Detail(params: {
     }))
   }
 
-  /** 获取超过阈值的大额项目 (Req 4.4 联动K3-4) */
+  /**
+   * 获取超过阈值的大额项目 (Req 4.4 联动K3-4)
+   *
+   * @formula ≥阈值(默认10万)行数与金额合计(供 K3-4)
+   * @name 大额款项笔数/金额
+   * @category 计算
+   * @sheet K3-2
+   * @id k3-2.large-amount-items
+   * @order 50
+   * @source （getLargeAmountItems）
+   */
   function getLargeAmountItems(threshold: number): K3DetailRow[] {
     return detailRows.value
       .filter(r => Math.abs(r.endBalance) >= threshold)

@@ -35,6 +35,14 @@ const RATIO_WARNING_THRESHOLD = 100
  * L1-8 抵质押资产检查业务逻辑
  *
  * @param formData 由调用方传入的 useL1FormData 实例
+ *
+ * @formula 担保比例 > 100%
+ * @name 担保比例警告
+ * @category logic_check
+ * @sheet L1-8
+ * @id l1-8.use-l1-pledge-check
+ * @order 20
+ * @source 贷款超过担保资产价值（hasRatioWarning）
  */
 export function useL1PledgeCheck(formData: ReturnType<typeof useL1FormData>) {
   const { pledgeCheckRows, debounceSave } = formData

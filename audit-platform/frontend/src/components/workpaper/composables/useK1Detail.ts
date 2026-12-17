@@ -212,7 +212,17 @@ export function useK1Detail(opts: UseK1DetailOpts) {
     return row
   }
 
-  /** 行的账龄合计（公式：agingAudited 各段之和） */
+  /**
+   * 行的账龄合计（公式：agingAudited 各段之和）
+   *
+   * @formula agingAudited 各账龄段之和
+   * @name 账龄合计
+   * @category 计算
+   * @sheet K1-2
+   * @id k1-2.aging-total
+   * @order 10
+   * @source （_calcAgingTotal、calcSubtotal）
+   */
   function _calcAgingTotal(agingData: AgingData): number {
     return calcSubtotal(Object.values(agingData).map(_toNumber))
   }
@@ -250,6 +260,15 @@ export function useK1Detail(opts: UseK1DetailOpts) {
     rows.value.forEach((r, i) => { r.seq = i + 1 })
   }
 
+  /**
+   * @formula 期末余额 − 坏账准备
+   * @name 净值
+   * @category 计算
+   * @sheet K1-2
+   * @id k1-2.update-row
+   * @order 20
+   * @source 自动重算（netValue、updateRow）
+   */
   function updateRow(id: string, field: string, value: any): void {
     const row = rows.value.find(r => r.id === id)
     if (!row) return
@@ -287,12 +306,30 @@ export function useK1Detail(opts: UseK1DetailOpts) {
         return sum
       }),
     )
+    /**
+     * @formula 3年以上金额 ÷ 期末合计
+     * @name 3年以上占比
+     * @category 计算
+     * @sheet K1-2
+     * @id k1-2.over3-year-ratio
+     * @order 30
+     * @source stats.（over3YearRatio、calcProportion）
+     */
     const over3YearRatio = calcProportion(over3YearAmount, totalEndBalance)
     return { totalCount, totalEndBalance, over3YearRatio }
   })
 
   // ─── 账龄勾稽 ─────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 账龄合计 vs 期末余额（差>0.01 告警）
+   * @name 账龄勾稽
+   * @category logic_check
+   * @sheet K1-2
+   * @id k1-2.aging-mismatches
+   * @order 40
+   * @source （agingMismatches）
+   */
   const agingMismatches: ComputedRef<string[]> = computed(() => {
     const issues: string[] = []
     for (const row of rows.value) {

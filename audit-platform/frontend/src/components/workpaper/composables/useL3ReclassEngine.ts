@@ -52,6 +52,14 @@ export interface ReclassEntry {
  * @param reportDate 报告期截止日 (ISO YYYY-MM-DD)
  * @param amount     借款本金余额
  * @returns 一年内到期金额（0 = 不需要重分类）
+ *
+ * @formula 到期日 ≤ 报告日+1年 → 全额重分类；否则 0
+ * @name 一年内到期判定
+ * @category logic_check
+ * @sheet L3-3
+ * @id l3-3.current-portion
+ * @order 20
+ * @source 日历年+1（含边界）（calcCurrentPortion）
  */
 export function calcCurrentPortion(dueDate: string, reportDate: string, amount: number): number {
   if (!dueDate || !reportDate) return 0
@@ -90,6 +98,14 @@ export function calcCurrentPortion(dueDate: string, reportDate: string, amount: 
  *
  * @param currentPortion 一年内到期金额 (calcCurrentPortion 的输出)
  * @returns 重分类调整分录对象
+ *
+ * @formula 借：长期借款(2501) / 贷：一年内到期的非流动负债（报表项目，无统一科目码，按名称同步）
+ * @name 重分类分录(RJE)
+ * @category 计算
+ * @sheet L3-3
+ * @id l3-3.build-reclass-entry
+ * @order 30
+ * @source 一年内到期重分类（buildReclassEntry）
  */
 export function buildReclassEntry(currentPortion: number): ReclassEntry {
   const absAmount = Math.abs(currentPortion)

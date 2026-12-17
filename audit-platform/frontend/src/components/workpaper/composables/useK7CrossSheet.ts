@@ -84,6 +84,14 @@ export function useK7CrossSheet(allResponses: Ref<Map<string, any>>): {
    *
    * 差异>0 表示企业多摊了（可能高估费用/低估递延收益）；
    * 差异<0 表示企业少摊了（可能低估费用/高估递延收益，需补摊）。
+   *
+   * @formula |K7-2 企业分摊合计 − K7-4 测算分摊合计| < 0.01
+   * @name K7-2↔K7-4分摊勾稽
+   * @category logic_check
+   * @sheet K7-4
+   * @id k7-4.detail-vs-calc
+   * @order 80
+   * @source 企业分摊与测算分摊交叉（detailVsCalc）
    */
   const detailVsCalc: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const enterpriseAmort = getNum('K7-2-amort-total')

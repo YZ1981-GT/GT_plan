@@ -99,6 +99,15 @@ const DEFAULT_PROJECTS = [...K9_FEE_NATURES]
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/**
+ * @formula 同比变动额 ÷ |上期审定数|
+ * @name 同比变动率
+ * @category 计算
+ * @sheet K9-1
+ * @id k9-1.change-rate
+ * @order 40
+ * @source 上期为 0 返空（calcChangeRate）
+ */
 function calcChangeRate(current: number, prior: number): number | null {
   const pri = parseNum(prior)
   if (pri === 0) return null
@@ -107,6 +116,34 @@ function calcChangeRate(current: number, prior: number): number | null {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/**
+ * @formula 未审(净发生额) + AJE 账项调整 + RJE 重分类调整
+ * @name 审定数
+ * @category 计算
+ * @sheet K9-1
+ * @id k9-1.audited-amount
+ * @order 20
+ * @source 各费用项目审定金额（calcAuditedAmount）
+ * @symbol calcAuditedAmount
+ *
+ * @formula 本期审定数 − 上期审定数
+ * @name 同比变动额
+ * @category 计算
+ * @sheet K9-1
+ * @id k9-1.yoy-change
+ * @order 30
+ * @source 审定表同比变动列
+ * @symbol yoyChange
+ *
+ * @formula 无持久化行时按 6602 明细子科目建行(未审借/贷)
+ * @name tb_balance明细预填
+ * @category 取数
+ * @sheet K9-1
+ * @id k9-1.prefill
+ * @order 60
+ * @source 对齐应付职工薪酬审定表预填铁律：无持久化行时按 6602 明细子科目建行（未审借/贷）
+ * @symbol prefill
+ */
 export function useK9Adjudication(params: UseK9AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, prefill, onSave } = params
 
@@ -224,6 +261,15 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
 
   // ─── 与K9-2明细合计交叉验证 ────────────────────────────────────────────────
 
+  /**
+   * @formula K9-1 审定合计 − K9-2 明细审定合计(K9-2-detail-audited-total)
+   * @name 审定↔明细勾稽
+   * @category logic_check
+   * @sheet K9-1
+   * @id k9-1.detail-cross-validation
+   * @order 80
+   * @source 差异<0.01 一致（detailCrossValidation）
+   */
   const detailCrossValidation: ComputedRef<{ diff: number; isBalanced: boolean }> = computed(() => {
     const adjTotal = totalRow.value.audited
     const detailTotalRaw = allResponses.value.get('K9-2-detail-audited-total')
@@ -235,6 +281,15 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
   // ─── 与K9-3调整分录汇总勾稽（读 K9-3 写入的 aje/rje 合计） ──────────────────
   // K9-3(K9TabAdjustment) 保存回写时写 K9-1-aje-total / K9-1-rje-total，
   // 此处与 K9-1 逐行 AJE/RJE 合计对比，surface 差异（不双加，仅勾稽提示）。
+  /**
+   * @formula K9-1 逐行 AJE/RJE 合计 − K9-3 回写的 K9-1-aje-total/rje-total
+   * @name 审定↔K9-3调整勾稽
+   * @category logic_check
+   * @sheet K9-1
+   * @id k9-1.adjustment-reconcile
+   * @order 90
+   * @source 不双加仅勾稽提示（adjustmentReconcile）
+   */
   const adjustmentReconcile: ComputedRef<{
     k93Aje: number; k93Rje: number; rowAje: number; rowRje: number
     ajeDiff: number; rjeDiff: number; hasK93: boolean; isBalanced: boolean
@@ -298,6 +353,15 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
   }
 
   // ─── 从K9-2明细表带入（按明细科目建行，保留已编辑的AJE/RJE） ────────────────
+  /**
+   * @formula 按明细科目建行：未审借=K9-2 本期发生额，保留已编辑 AJE/RJE
+   * @name 从K9-2明细带入
+   * @category 取数
+   * @sheet K9-1
+   * @id k9-1.fill-from-detail
+   * @order 70
+   * @source 读 K9-2-detail-rows（fillFromDetail）
+   */
   function fillFromDetail(): { ok: boolean; message: string } {
     if (isReadonly?.value) return { ok: false, message: '只读模式，无法带入' }
     const item = allResponses.value.get('K9-2-detail-rows')
@@ -370,6 +434,14 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
    * 此前 writeback() 直调旧端点绕过确认门。现改为二次确认（中文）→
    * `POST /workpapers/{wpId}/audit-determination/publish-to-tb`（6602，amount_kind='occurrence'）。
    * 保留 substantive:adjudicated emit。用户取消 → 无任何副作用。
+   *
+   * @formula 审定合计 回写 trial-balance(6602, is_occurrence=true)
+   * @name 试算平衡表数核对(6602)
+   * @category logic_check
+   * @sheet K9-1
+   * @id k9-1.writeback
+   * @order 100
+   * @source 损益类回写发生额（writeback）
    */
   async function writeback(): Promise<void> {
     if (isReadonly?.value) return

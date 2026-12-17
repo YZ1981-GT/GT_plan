@@ -290,6 +290,15 @@ export function useM1FormData(options: UseM1FormDataOptions) {
    * `POST /workpapers/{wpId}/audit-determination/publish-to-tb`（携审定表 sheet 名 +
    * writeback_rows 预算行），后端校验发布权限、发 publish_confirmed=True + token →
    * 回写 handler 幂等回写 trial_balance。成功后仍 emit substantive:adjudicated（附注刷新）。
+   *
+   * @formula 审定期末合计 − 试算平衡表数(2232)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet M1-1
+   * @id m1-1.writeback-tb
+   * @order 60
+   * @source 审定数变化→(2232)回写核对（writebackTB、saveAndWriteback）
+   * @owner useM1Adjudication
    */
   async function writebackTB(auditedAmount: number): Promise<void> {
     if (!wpId.value) return

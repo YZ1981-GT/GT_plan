@@ -363,6 +363,14 @@ export function useN4FormData(opts: {
    *   2. 'expense:taxes-surcharges-updated'（供 A 类利润表勾稽）
    *
    * @param auditedAmount 审定发生额（借方-贷方净额）
+   *
+   * @formula 审定合计(发生额) → trial_balance 6403
+   * @name 审定合计回写 TB(6403)
+   * @category 取数
+   * @sheet N4-1
+   * @id n4-1.writeback-tb
+   * @order 60
+   * @source 审定合计按发生额口径回写试算平衡表科目 6403（writebackTB）
    */
   async function writebackTB(auditedAmount: number): Promise<void> {
     if (!wpId.value) return

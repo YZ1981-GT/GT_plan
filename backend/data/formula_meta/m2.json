@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m2-1.audited-amount",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 10,
+      "name": "审定数",
+      "formula": "未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+      "category": "计算",
+      "source": "各行审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-1.equity-end-balance",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 20,
+      "name": "期末余额",
+      "formula": "期初 + 贷方发生(增资) − 借方发生(减资)",
+      "category": "计算",
+      "source": "权益类贷方方向（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-1.subtotal",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 30,
+      "name": "分类小计",
+      "formula": "Σ 各出资人/股东行",
+      "category": "计算",
+      "source": "按出资人分类合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-1.variance-amount",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 40,
+      "name": "变动额",
+      "formula": "期末审定数 − 期初审定数",
+      "category": "计算",
+      "source": "审定表 J=I−E（calcVarianceAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVarianceAmount",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-1.variance-rate",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 50,
+      "name": "变动率",
+      "formula": "IF(期初=0∧变动=0,0; 期初=0∧变动>0,1; 变动额÷期初)",
+      "category": "计算",
+      "source": "审定表条件除法（calcVarianceRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVarianceRate",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-1.writeback-tb",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 60,
+      "name": "试算平衡表数核对",
+      "formula": "审定期末合计 − 试算平衡表数(4001)",
+      "category": "logic_check",
+      "source": "审定数变化→(4001)回写核对（writebackTB、saveAndWriteback）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "writebackTB",
+      "owner": "useM2Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormData.ts"
+    },
+    {
+      "id": "m2-1.adjudication-vs-detail",
+      "sheets": [
+        "M2-1"
+      ],
+      "order": 70,
+      "name": "M2-1审定表 ↔ M2-2明细表勾稽",
+      "formula": "M2-1 期末合计 − M2-2 明细各出资人期末合计",
+      "category": "logic_check",
+      "source": "审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjudicationVsDetail",
+      "owner": "useM2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2CrossSheet.ts"
+    },
+    {
+      "id": "m2-2.equity-end-balance",
+      "sheets": [
+        "M2-2"
+      ],
+      "order": 10,
+      "name": "期末余额",
+      "formula": "期初 + 贷方(增资) − 借方(减资)",
+      "category": "计算",
+      "source": "上市 K=D+F−J / 非上市 T=P+R−S（calcEquityEndBalance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEquityEndBalance",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-2.audited-amount",
+      "sheets": [
+        "M2-2"
+      ],
+      "order": 20,
+      "name": "审定数",
+      "formula": "未审数 + AJE + RJE",
+      "category": "计算",
+      "source": "各出资人审定金额（calcAuditedAmount）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcAuditedAmount",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-2.share-ratio",
+      "sheets": [
+        "M2-2"
+      ],
+      "order": 30,
+      "name": "持股/出资比例",
+      "formula": "个体出资(股数) ÷ 合计出资(股数)",
+      "category": "计算",
+      "source": "上市持股比例 / 非上市出资比例（0除法保护）（calcShareRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcShareRatio",
+      "owner": "useM2FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FormulaEngine.ts"
+    },
+    {
+      "id": "m2-3.use-m2-adjustment",
+      "sheets": [
+        "M2-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "Σ 借方金额 = Σ 贷方金额",
+      "category": "logic_check",
+      "source": "调整分录借贷平衡",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM2Adjustment",
+      "owner": "useM2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2Adjustment.ts"
+    },
+    {
+      "id": "m2-3.use-m2-adjustment-2",
+      "sheets": [
+        "M2-3"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 回写审定表",
+      "formula": "账项调整→AJE / 重分类调整→RJE 汇总回写 M2-1",
+      "category": "取数",
+      "source": "监听调整分录创建事件，按账项调整与重分类调整汇总回写审定表（onAdjustmentCreated）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useM2Adjustment",
+      "owner": "useM2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2Adjustment.ts"
+    },
+    {
+      "id": "m2-4.fx-converted",
+      "sheets": [
+        "M2-4"
+      ],
+      "order": 10,
+      "name": "折算本位币金额",
+      "formula": "外币出资 × 出资日汇率",
+      "category": "计算",
+      "source": "外币出资折算（E 列）（calcFxConverted）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFxConverted",
+      "owner": "useM2FxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FxEngine.ts"
+    },
+    {
+      "id": "m2-4.fx-diff",
+      "sheets": [
+        "M2-4"
+      ],
+      "order": 20,
+      "name": "外币折算差异",
+      "formula": "折算本位币 − 账面金额",
+      "category": "计算",
+      "source": "折算与账面差异（G 列）（calcFxDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFxDiff",
+      "owner": "useM2FxEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2FxEngine.ts"
+    },
+    {
+      "id": "m2-4.fx-diff-to-m4",
+      "sheets": [
+        "M2-4"
+      ],
+      "order": 30,
+      "name": "外币折算差异 → M4 资本公积",
+      "formula": "Σ 各出资人折算差异 > 阈值 → 提示计入 M4 资本溢价",
+      "category": "取数",
+      "source": "外币出资折算差异超过阈值时提示计入资本公积资本溢价（fxDiffToM4）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "fxDiffToM4",
+      "owner": "useM2CrossSheet",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2CrossSheet.ts"
+    },
+    {
+      "id": "m2-5.verify-diff",
+      "sheets": [
+        "M2-5"
+      ],
+      "order": 10,
+      "name": "验资差异",
+      "formula": "实缴出资 − 验资报告金额",
+      "category": "计算",
+      "source": "实缴与验资核对（calcVerifyDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcVerifyDiff",
+      "owner": "useM2VerifyEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2VerifyEngine.ts"
+    },
+    {
+      "id": "m2-5.paid-in-rate",
+      "sheets": [
+        "M2-5"
+      ],
+      "order": 20,
+      "name": "出资到位率",
+      "formula": "实缴出资 ÷ 认缴出资",
+      "category": "计算",
+      "source": "出资到位率（0除法保护）（calcPaidInRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcPaidInRate",
+      "owner": "useM2VerifyEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useM2VerifyEngine.ts"
+    },
+    {
+      "id": "note.on-adjudicated-refresh",
+      "sheets": [
+        "附注上市",
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额",
+      "formula": "取自 M2-1 审定表各出资人审定数",
+      "category": "取数",
+      "source": "附注披露金额取自审定表审定数，审定事件发布后自动刷新（onAdjudicatedRefresh）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "onAdjudicatedRefresh",
+      "owner": "M2TabDisclosureListed",
+      "file": "audit-platform/frontend/src/components/workpaper/m2/core/M2TabDisclosureListed.vue"
+    }
+  ]
+}

@@ -168,6 +168,15 @@ export function useK2ContractCost(
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期初 + 增加 − 摊销
+   * @name 期末余额
+   * @category 计算
+   * @sheet K2-4
+   * @id k2-4.recalc-row
+   * @order 10
+   * @source （_recalcRow、calcAssetEndBalance）
+   */
   function _recalcRow(row: K2ContractCostRow): void {
     // 期末余额 = 期初 + 增加 - 摊销（资产类公式，摊销视为贷方减少）
     row.endBalance = calcAssetEndBalance(row.beginBalance, row.periodIncrease, row.periodAmort)
@@ -181,6 +190,14 @@ export function useK2ContractCost(
 
   /**
    * CAS14资本化判断：三个条件均满足时建议资本化
+   *
+   * @formula 增量成本 ∧ 预期可收回 ∧ 与合同直接相关
+   * @name CAS14资本化判断
+   * @category logic_check
+   * @sheet K2-4
+   * @id k2-4.capitalization-suggestions
+   * @order 30
+   * @source （capitalizationSuggestions）
    */
   const capitalizationSuggestions: ComputedRef<Map<string, boolean>> = computed(() => {
     const map = new Map<string, boolean>()

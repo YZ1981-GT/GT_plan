@@ -215,7 +215,17 @@ export function useK6Impairment(params: UseK6ImpairmentParams) {
 
   // ─── 统计方法（供跨sheet交叉验证） ────────────────────────────────────────
 
-  /** 减值合计（供K6-1审定表减值列交叉验证） */
+  /**
+   * 减值合计（供K6-1审定表减值列交叉验证）
+   *
+   * @formula Σ 各行减值 → K6-5-impairment-total
+   * @name 减值合计
+   * @category 计算
+   * @sheet K6-5
+   * @id k6-5.impairment-total
+   * @order 40
+   * @source 减值合计供交叉验证（getImpairmentTotal）
+   */
   function getImpairmentTotal(): number {
     return subtotals.value.impairmentAmount
   }

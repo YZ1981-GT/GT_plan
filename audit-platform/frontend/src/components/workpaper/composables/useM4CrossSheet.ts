@@ -164,6 +164,14 @@ export function useM4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * - M4-1 审定表期末合计存于 item_id: "M4-M4-1-total-end-audited"（remark=期末审定余额合计）
    * - M4-2 明细表合计存于 item_id: "M4-M4-2-total-end-amount"（remark=资本溢价+其他资本公积期末合计）
    *   或遍历 "M4-M4-2-premium-*-end" + "M4-M4-2-other-*-end" 模式累加
+   *
+   * @formula M4-1 期末合计 − M4-2(资本溢价+其他资本公积)合计
+   * @name M4-1审定表 ↔ M4-2明细表勾稽
+   * @category logic_check
+   * @sheet M4-1
+   * @id m4-1.adjudication-vs-detail
+   * @order 50
+   * @source 审定↔明细交叉验证（容差 1 元）（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：M4-1期末审定余额合计
@@ -228,6 +236,14 @@ export function useM4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * 数据来源：
    * - M2折算差异：EventBus 'm2:fx-diff-to-m4' 或持久化 "M4-cross-m2-fx-diff"
    * - M4资本溢价变动：item_id "M4-M4-2-premium-fx-diff-change"（remark=外币折算差异计入资本溢价）
+   *
+   * @formula M2 外币出资折算差异 − M4 资本溢价外币折算变动
+   * @name M2外币折算差异核对
+   * @category logic_check
+   * @sheet M4-4
+   * @id m4-4.fx-diff-vs-m2
+   * @order 20
+   * @source 订阅外币折算差异事件核对计入资本溢价金额，容差 0.01 元（fxDiffVsM2）
    */
   const fxDiffVsM2: ComputedRef<FxDiffVsM2Result> = computed(() => {
     const m2Amount = _m2FxDiff.value

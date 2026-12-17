@@ -40,6 +40,14 @@ function safeNum(v: unknown): number {
  * @returns 审定数
  *
  * Requirement 6.1
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet K4-1
+ * @id k4-1.audited-amount
+ * @order 20
+ * @source 各行审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadj: number, aje: number, rje: number): number {
   return safeNum(unadj) + safeNum(aje) + safeNum(rje)
@@ -56,6 +64,23 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @returns 期末余额
  *
  * Requirement 6.2
+ *
+ * @formula 期初 + 贷方 − 借方
+ * @name 期末余额
+ * @category 计算
+ * @sheet K4-1
+ * @id k4-1.liability-end-balance
+ * @order 30
+ * @source 负债类期末，贷方（calcLiabilityEndBalance）
+ *
+ * @formula 期初 + 增加(贷) − 减少(借)
+ * @name 期末余额
+ * @category 计算
+ * @sheet K4-2
+ * @id k4-2.liability-end-balance
+ * @order 10
+ * @source 负债类期末（calcLiabilityEndBalance）
+ * @owner useK4Detail
  */
 export function calcLiabilityEndBalance(begin: number, credit: number, debit: number): number {
   return safeNum(begin) + safeNum(credit) - safeNum(debit)
@@ -74,6 +99,14 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  * @returns 差额，0表示勾稽平衡
  *
  * Requirement 6.3
+ *
+ * @formula |期初 + 贷方 − 借方 − 期末| < 0.01
+ * @name 三角勾稽
+ * @category logic_check
+ * @sheet K4-1
+ * @id k4-1.triangle-reconciliation
+ * @order 70
+ * @source 负债类三角勾稽（calcTriangleReconciliation / reconciliation）
  */
 export function calcTriangleReconciliation(begin: number, inc: number, dec: number, end: number): number {
   return safeNum(begin) + safeNum(inc) - safeNum(dec) - safeNum(end)
@@ -88,6 +121,24 @@ export function calcTriangleReconciliation(begin: number, inc: number, dec: numb
  * @returns 合计值
  *
  * Requirement 6.4
+ *
+ * @formula Σ 各行
+ * @name 合计
+ * @category 计算
+ * @sheet K4-1
+ * @id k4-1.subtotal
+ * @order 50
+ * @source 审定表合计（calcSubtotal / subtotalRow）
+ * @owner useK4Adjudication
+ *
+ * @formula Σ 各行
+ * @name 明细合计
+ * @category 计算
+ * @sheet K4-2
+ * @id k4-2.subtotal
+ * @order 60
+ * @source 底部统计合计（calcSubtotal / subtotals）
+ * @owner useK4Detail
  */
 export function calcSubtotal(arr: number[]): number {
   if (!arr || arr.length === 0) return 0
@@ -107,6 +158,14 @@ export function calcSubtotal(arr: number[]): number {
  * @returns 变动率（小数形式，如0.5表示50%）或 null
  *
  * Requirement 6.5
+ *
+ * @formula (审定 − 上期审定) ÷ 上期审定
+ * @name 变动率
+ * @category 计算
+ * @sheet K4-1
+ * @id k4-1.change-rate
+ * @order 40
+ * @source 变动率，除零特判（calcChangeRate）
  */
 export function calcChangeRate(current: number, prior: number): number | null {
   const c = safeNum(current)

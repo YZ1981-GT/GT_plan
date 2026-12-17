@@ -36,6 +36,22 @@ export type Recognition = 'recognize' | 'disclose' | 'ignore'
  * @returns 确认决策
  *
  * Requirements 4.1, 4.2, 10.3
+ *
+ * @formula 很可能→确认 / 可能→披露 / 极小→不处理
+ * @name CAS13或有事项判断
+ * @category logic_check
+ * @sheet K5-2
+ * @id k5-2.determine-recognition
+ * @order 50
+ * @source 或有事项三级可能性映射（determineRecognition）
+ *
+ * @formula 很可能→确认 / 可能→披露 / 极小→不处理
+ * @name CAS13败诉可能性判断
+ * @category logic_check
+ * @sheet K5-6
+ * @id k5-6.determine-recognition
+ * @order 10
+ * @source 诉讼三级判断 + recognition 派生（determineRecognition）
  */
 export function determineRecognition(level: LikelihoodLevel): Recognition {
   switch (level) {

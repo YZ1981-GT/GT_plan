@@ -67,6 +67,23 @@ export function useL1DisclosureData(
     return v != null ? (Number(v) || 0) : 0
   }
 
+  /**
+   * @formula 取自审定表 L1-1 各分类审定数（期末=审定期末/上年年末=审定期初）
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.category-rows
+   * @order 10
+   * @source 披露、审定、明细三层金额链一致：披露分类金额由审定表各分类审定数派生（categoryRows）
+   *
+   * @formula 取自审定表 L1-1 各分类审定数（期末=审定期末/期初=审定期初）
+   * @name 分类披露金额
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.category-rows-2
+   * @order 10
+   * @source 披露、审定、明细三层金额链一致：披露分类金额由审定表各分类审定数派生（categoryRows）
+   */
   const categoryRows: ComputedRef<L1DisclosureCategoryRow[]> = computed(() => {
     void refreshTick.value // 依赖刷新tick
     return CATEGORIES.map((name, i) => {
@@ -124,7 +141,25 @@ export function useL1DisclosureData(
     overdueRows.value.reduce((s, r) => s + (Number(r.endBalance) || 0), 0),
   )
 
-  /** 从 L1-7 逾期检查带入（读逾期检查行；仅当逾期检查有数据时） */
+  /**
+   * 从 L1-7 逾期检查带入（读逾期检查行；仅当逾期检查有数据时）
+   *
+   * @formula 从 L1-7 逾期检查带入（逾期金额>0 的行）
+   * @name 逾期借款表
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.import-from-overdue-check
+   * @order 20
+   * @source 借款单位/期末余额/借款利率(+逾期时间/逾期利率)（importFromOverdueCheck）
+   *
+   * @formula 从 L1-7 逾期检查带入（逾期金额>0 的行）
+   * @name 逾期借款表
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.import-from-overdue-check-2
+   * @order 20
+   * @source 借款单位/期末余额/借款利率（importFromOverdueCheck）
+   */
   function importFromOverdueCheck(): number {
     const rows = (formData as any).overdueCheckRows?.value as any[] | undefined
     if (!rows || rows.length === 0) return 0
