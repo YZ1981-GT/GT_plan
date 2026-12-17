@@ -1,7 +1,40 @@
 {
   "acknowledged": {
-    "count": 53,
+    "count": 118,
     "items": [
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-102"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-102-7",
+        "kind": "ccr_target_unresolved",
+        "owner": "M 循环（股东权益）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-107"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-107-8",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-108"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-108-9",
+        "kind": "ccr_target_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
       {
         "covers": {
           "ccr_ids": [
@@ -11,6 +44,17 @@
         "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-108",
         "kind": "ccr_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-109"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-109-10",
+        "kind": "ccr_target_unresolved",
         "owner": "E 循环（货币资金）"
       },
       {
@@ -42,6 +86,17 @@
           ]
         },
         "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-110-11",
+        "kind": "ccr_target_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-110"
+          ]
+        },
+        "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-110",
         "kind": "ccr_unresolved",
         "owner": "E 循环（货币资金）"
@@ -64,8 +119,30 @@
           ]
         },
         "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-112-12",
+        "kind": "ccr_target_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-112"
+          ]
+        },
+        "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-112",
         "kind": "ccr_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-113"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-113-13",
+        "kind": "ccr_target_unresolved",
         "owner": "E 循环（货币资金）"
       },
       {
@@ -130,9 +207,64 @@
           ]
         },
         "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-122-14",
+        "kind": "ccr_target_unresolved",
+        "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-122"
+          ]
+        },
+        "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-122",
         "kind": "ccr_unresolved",
         "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-123"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-123-15",
+        "kind": "ccr_target_unresolved",
+        "owner": "C 循环（控制测试）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-124"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-124-16",
+        "kind": "ccr_target_unresolved",
+        "owner": "C 循环（控制测试）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-125"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-125-17",
+        "kind": "ccr_target_unresolved",
+        "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-127"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-127-18",
+        "kind": "ccr_target_unresolved",
+        "owner": "E 循环（货币资金）"
       },
       {
         "covers": {
@@ -143,6 +275,28 @@
         "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-127",
         "kind": "ccr_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-130"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-130-19",
+        "kind": "ccr_target_unresolved",
+        "owner": "E 循环（货币资金）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-131"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-131-20",
+        "kind": "ccr_target_unresolved",
         "owner": "E 循环（货币资金）"
       },
       {
@@ -170,6 +324,248 @@
       {
         "covers": {
           "ccr_ids": [
+            "CW-154"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-154-21",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-155"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-155-22",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-156"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-156-23",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-157"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-157-24",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-158"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-158-25",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-159"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-159-26",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-160"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-160-27",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-161"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-161-28",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-162"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-162-29",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-163"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-163-30",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-164"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-164-31",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-165"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-165-32",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-166"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-166-33",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-167"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-167-34",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-168"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-168-35",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-193"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-193-36",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-194"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-194-37",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-195"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-195-38",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-196"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-196-39",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-197"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-197-40",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-198"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-198-41",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-199"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-199-42",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
             "CW-20"
           ]
         },
@@ -181,6 +577,105 @@
       {
         "covers": {
           "ccr_ids": [
+            "CW-201"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-201-43",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-202"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-202-44",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-203"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-203-45",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-204"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-204-46",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-22"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-22-1",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-235"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-235-47",
+        "kind": "ccr_target_unresolved",
+        "owner": "H 循环（固定资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-236"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-236-48",
+        "kind": "ccr_target_unresolved",
+        "owner": "H 循环（固定资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-237"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-237-49",
+        "kind": "ccr_target_unresolved",
+        "owner": "H 循环（固定资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-238"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-238-50",
+        "kind": "ccr_target_unresolved",
+        "owner": "H 循环（固定资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
             "CW-246"
           ]
         },
@@ -188,6 +683,127 @@
         "id": "ack-ccr-unresolved-CW-246",
         "kind": "ccr_unresolved",
         "owner": "I 循环（无形资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-261"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-261-51",
+        "kind": "ccr_target_unresolved",
+        "owner": "I 循环（无形资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-262"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-262-52",
+        "kind": "ccr_target_unresolved",
+        "owner": "I 循环（无形资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-263"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-263-53",
+        "kind": "ccr_target_unresolved",
+        "owner": "I 循环（无形资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-264"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-264-54",
+        "kind": "ccr_target_unresolved",
+        "owner": "I 循环（无形资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-290"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-290-55",
+        "kind": "ccr_target_unresolved",
+        "owner": "G 循环（投资）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-291"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-291-56",
+        "kind": "ccr_target_unresolved",
+        "owner": "G 循环（投资）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-292"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-292-57",
+        "kind": "ccr_target_unresolved",
+        "owner": "G 循环（投资）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-297"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-297-58",
+        "kind": "ccr_target_unresolved",
+        "owner": "J 循环（职工薪酬）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-392"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-392-59",
+        "kind": "ccr_target_unresolved",
+        "owner": "C 循环（控制测试）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-393"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-393-60",
+        "kind": "ccr_target_unresolved",
+        "owner": "C 循环（控制测试）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-394"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-394-61",
+        "kind": "ccr_target_unresolved",
+        "owner": "C 循环（控制测试）"
       },
       {
         "covers": {
@@ -207,8 +823,41 @@
           ]
         },
         "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-402-62",
+        "kind": "ccr_target_unresolved",
+        "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-402"
+          ]
+        },
+        "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-402",
         "kind": "ccr_unresolved",
+        "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-414"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-414-63",
+        "kind": "ccr_target_unresolved",
+        "owner": "J 循环（职工薪酬）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-417"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-417-64",
+        "kind": "ccr_target_unresolved",
         "owner": "B 循环（控制了解）"
       },
       {
@@ -231,6 +880,17 @@
         "expires_on": "2027-04-30",
         "id": "ack-ccr-unresolved-CW-418",
         "kind": "ccr_unresolved",
+        "owner": "B 循环（控制了解）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-419"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-419-65",
+        "kind": "ccr_target_unresolved",
         "owner": "B 循环（控制了解）"
       },
       {
@@ -540,6 +1200,61 @@
         "id": "ack-ccr-unresolved-CW-88",
         "kind": "ccr_unresolved",
         "owner": "S 循环（专项）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-90"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-90-2",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-91"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-91-3",
+        "kind": "ccr_target_unresolved",
+        "owner": "D 循环（销售收入）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-94"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-94-4",
+        "kind": "ccr_target_unresolved",
+        "owner": "F 循环（采购存货）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-96"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-96-5",
+        "kind": "ccr_target_unresolved",
+        "owner": "H 循环（固定资产）"
+      },
+      {
+        "covers": {
+          "ccr_ids": [
+            "CW-97"
+          ]
+        },
+        "expires_on": "2027-04-30",
+        "id": "ack-ccr-target-unresolved-CW-97-6",
+        "kind": "ccr_target_unresolved",
+        "owner": "I 循环（无形资产）"
       },
       {
         "covers": {
@@ -4045,7 +4760,7 @@
     "schema_sha256": "6f3ee9a5c1be46e1c2d290997320317ac3d1080ab25d7afbf3244a196580c896"
   },
   "summary": {
-    "acknowledged": 53,
+    "acknowledged": 118,
     "blocking": 0,
     "deprecated": 479,
     "info": 117,

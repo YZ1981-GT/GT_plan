@@ -134,8 +134,14 @@ class TestBreakageDetection:
         db = AsyncMock()
         return db
 
-    def _setup_db_mock(self, db, existing_codes: set[str], stale_codes: set[str]):
-        """配置 mock DB 返回指定的 wp_code 集合。"""
+    def _setup_db_mock(self, db, existing_codes: set[str], stale_codes: set[str],
+                       sheet_pairs: set[tuple[str, str]] | None = None):
+        """配置 mock DB 返回指定的 wp_code 集合。
+
+        查询顺序（get_cross_cycle_breakage）：existing → stale → sheet 分类 → 项目 override。
+        后两查询仅在 existing_codes 非空时发出；默认 sheet_pairs 为空集 = 所有表都不在
+        项目 sheet 集合里（旧用例的 target 无 addr_id，不会走到 sheet 判定）。
+        """
         from unittest.mock import MagicMock
 
         # First call: existing wp_codes
@@ -146,7 +152,22 @@ class TestBreakageDetection:
         stale_result = MagicMock()
         stale_result.all.return_value = [(code,) for code in stale_codes]
 
-        db.execute = AsyncMock(side_effect=[existing_result, stale_result])
+        # Third/fourth calls: sheet classification + project override（按 wp_code 拆分，
+        # 分类目录给一半、override 给另一半，两条查询路径都被覆盖）
+        pairs = sheet_pairs or set()
+        classification_pairs = sorted(pairs)[: len(pairs) // 2 + len(pairs) % 2]
+        override_pairs = sorted(pairs)[len(classification_pairs):]
+        sheet_result = MagicMock()
+        sheet_result.all.return_value = list(classification_pairs)
+        override_result = MagicMock()
+        override_result.all.return_value = list(override_pairs)
+
+        if existing_codes:
+            db.execute = AsyncMock(
+                side_effect=[existing_result, stale_result, sheet_result, override_result]
+            )
+        else:
+            db.execute = AsyncMock(side_effect=[existing_result, stale_result])
 
     @pytest.mark.asyncio
     async def test_target_missing_detection(self, mock_db, monkeypatch, tmp_path):
@@ -292,7 +313,13 @@ class TestSeveritySorting:
         existing_result.all.return_value = [(code,) for code in existing_codes]
         stale_result = MagicMock()
         stale_result.all.return_value = [(code,) for code in stale_codes]
-        db.execute = AsyncMock(side_effect=[existing_result, stale_result])
+        calls = [existing_result, stale_result]
+        if existing_codes:
+            # 本类用例的 target 均无 addr_id，不触发 sheet 判定，但 existing 非空
+            # 时服务仍会查 sheet 分类 + 项目 override ⇒ 补两个空结果。
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+        db.execute = AsyncMock(side_effect=calls)
 
     @pytest.mark.asyncio
     async def test_severity_descending_order(self, mock_db, monkeypatch, tmp_path):
@@ -338,7 +365,13 @@ class TestSummaryStatistics:
         existing_result.all.return_value = [(code,) for code in existing_codes]
         stale_result = MagicMock()
         stale_result.all.return_value = [(code,) for code in stale_codes]
-        db.execute = AsyncMock(side_effect=[existing_result, stale_result])
+        calls = [existing_result, stale_result]
+        if existing_codes:
+            # 本类用例的 target 均无 addr_id，不触发 sheet 判定，但 existing 非空
+            # 时服务仍会查 sheet 分类 + 项目 override ⇒ 补两个空结果。
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+        db.execute = AsyncMock(side_effect=calls)
 
     @pytest.mark.asyncio
     async def test_summary_counts_match_items(self, mock_db, monkeypatch, tmp_path):
@@ -472,7 +505,13 @@ class TestInvalidSeverity:
         existing_result.all.return_value = [(code,) for code in existing_codes]
         stale_result = MagicMock()
         stale_result.all.return_value = [(code,) for code in stale_codes]
-        db.execute = AsyncMock(side_effect=[existing_result, stale_result])
+        calls = [existing_result, stale_result]
+        if existing_codes:
+            # 本类用例的 target 均无 addr_id，不触发 sheet 判定，但 existing 非空
+            # 时服务仍会查 sheet 分类 + 项目 override ⇒ 补两个空结果。
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+            calls.append(MagicMock(all=MagicMock(return_value=[])))
+        db.execute = AsyncMock(side_effect=calls)
 
     @pytest.mark.asyncio
     async def test_unknown_severity_defaults_to_info(

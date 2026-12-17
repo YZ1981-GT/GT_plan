@@ -81,7 +81,7 @@
         </el-table-column>
         <el-table-column prop="reason" label="断裂原因" width="140">
           <template #default="{ row }">
-            {{ row.reason === 'target_missing' ? '目标缺失' : '目标过期' }}
+            {{ breakageReasonLabel(row.reason) }}
           </template>
         </el-table-column>
         <el-table-column label="最后检查时间" min-width="160">
@@ -143,6 +143,17 @@ interface BreakageSummary {
 const breakageLoading = ref(false)
 const breakageItems = ref<BreakageRecord[]>([])
 const breakageSummary = ref<BreakageSummary | null>(null)
+
+/** 断裂原因中文文案（后端 reason 枚举；未知值回退显示原值，UI 不接 i18n 框架） */
+const BREAKAGE_REASON_LABELS: Record<string, string> = {
+  target_missing: '目标缺失',
+  target_stale: '目标过期',
+  target_sheet_missing: '目标表缺失',
+}
+
+function breakageReasonLabel(reason: string): string {
+  return BREAKAGE_REASON_LABELS[reason] || reason
+}
 
 function severityTagType(severity: string): 'danger' | 'warning' | 'info' | 'success' {
   switch (severity) {

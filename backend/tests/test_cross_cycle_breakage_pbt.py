@@ -27,7 +27,7 @@ from app.services.cross_cycle_breakage_service import (
 # ---------------------------------------------------------------------------
 
 SEVERITY_LEVELS = list(SEVERITY_ORDER.keys())  # blocking, required, warning, recommended, info
-REASONS = ["target_missing", "target_stale"]
+REASONS = ["target_missing", "target_stale", "target_sheet_missing"]
 
 breakage_record_strategy = st.builds(
     BreakageRecord,
@@ -279,3 +279,122 @@ class TestSummaryConsistencyPBT:
             + response.summary.info
         )
         assert total_from_summary == len(response.items)
+# ---------------------------------------------------------------------------
+# Property 6: addr_id 优先判定（spec cross-wp-edge-addr-id 波次 2 任务 2.4）
+# ---------------------------------------------------------------------------
+
+_addr_id_strategy = st.one_of(
+    st.none(),
+    st.builds(
+        lambda wp, sheet: f"{wp}/{sheet}",
+        st.text(alphabet="ABCDEFGH0123456789-", min_size=3, max_size=6),
+        st.text(alphabet="0123456789-", min_size=1, max_size=4),
+    ),
+)
+
+
+def _detect_reason(
+    target_wp_code: str,
+    addr_id: str | None,
+    target_sheet: str | None,
+    existing_codes: set[str],
+    stale_codes: set[str],
+    sheet_pairs: set[tuple[str, str]],
+) -> str | None:
+    """Mirror of service detection logic (addr_id priority + fallback)."""
+    if addr_id:
+        if (
+            target_wp_code in existing_codes
+            and target_sheet
+            and (target_wp_code, target_sheet) not in sheet_pairs
+        ):
+            return "target_sheet_missing"
+        if target_wp_code not in existing_codes:
+            return "target_missing"
+        if target_wp_code in stale_codes:
+            return "target_stale"
+    elif target_wp_code:
+        if target_wp_code not in existing_codes:
+            return "target_missing"
+        if target_wp_code in stale_codes:
+            return "target_stale"
+    return None
+
+
+class TestAddrIdPriorityDetectionPBT:
+    """Property 6: addr_id 优先判定的不变式
+
+    **Validates: Requirements 2.2**
+
+    For any (target, project-state) combination:
+    - addr_id present + wp exists + sheet absent  ⇒ target_sheet_missing
+    - addr_id null                                 ⇒ falls back to wp_code check (never sheet_missing)
+    - wp absent                                   ⇒ target_missing (not sheet_missing)
+    """
+
+    @settings(max_examples=5)
+    @given(
+        existing_codes=st.sets(
+            st.text(alphabet="ABCDEFGH0123456789-", min_size=3, max_size=6),
+            min_size=0,
+            max_size=10,
+        ),
+        stale_codes=st.sets(
+            st.text(alphabet="ABCDEFGH0123456789-", min_size=3, max_size=6),
+            min_size=0,
+            max_size=5,
+        ),
+        sheet_pairs=st.sets(
+            st.tuples(
+                st.text(alphabet="ABCDEFGH0123456789-", min_size=3, max_size=6),
+                st.text(alphabet="0123456789-", min_size=1, max_size=4),
+            ),
+            min_size=0,
+            max_size=10,
+        ),
+        target_wp=st.text(alphabet="ABCDEFGH0123456789-", min_size=3, max_size=6),
+        target_sheet=st.one_of(st.none(), st.text(alphabet="0123456789-", min_size=1, max_size=4)),
+        addr_id=st.one_of(
+            st.none(),
+            st.text(alphabet="ABCDEFGH0123456789-/0123456789-", min_size=3, max_size=15),
+        ),
+    )
+    def test_addr_id_priority_invariants(
+        self,
+        existing_codes: set[str],
+        stale_codes: set[str],
+        sheet_pairs: set[tuple[str, str]],
+        target_wp: str,
+        target_sheet: str | None,
+        addr_id: str | None,
+    ):
+        """addr_id 优先判定的三条不变式。
+
+        **Validates: Requirements 2.2**
+        """
+        stale_codes = stale_codes & existing_codes
+
+        reason = _detect_reason(
+            target_wp, addr_id, target_sheet, existing_codes, stale_codes, sheet_pairs
+        )
+
+        # Invariant 1: reason is always one of the valid literals or None
+        assert reason in (None, "target_missing", "target_stale", "target_sheet_missing")
+
+        # Invariant 2: addr_id null ⇒ never target_sheet_missing (fallback path)
+        if not addr_id:
+            assert reason != "target_sheet_missing", (
+                f"addr_id=null but reason={reason}; fallback must not produce sheet_missing"
+            )
+
+        # Invariant 3: wp not in existing ⇒ never target_sheet_missing
+        if target_wp not in existing_codes:
+            assert reason != "target_sheet_missing", (
+                f"wp {target_wp} not in existing but reason={reason}; "
+                "sheet_missing requires wp to exist"
+            )
+
+        # Invariant 4: target_sheet_missing implies (wp, sheet) not in sheet_pairs
+        if reason == "target_sheet_missing":
+            assert target_sheet is not None
+            assert (target_wp, target_sheet) not in sheet_pairs

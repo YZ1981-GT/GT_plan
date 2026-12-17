@@ -276,7 +276,15 @@ class LinkageGraphBuilder:
     # ─── Data Source 2: cross_wp_references.json ─────────────────
 
     def _from_cross_wp_references(self) -> None:
-        """解析 cross_wp_references.json → WP→WP/NOTE/REPORT 边。"""
+        """解析 cross_wp_references.json → WP→WP/NOTE/REPORT 边。
+
+        身份来源分两档（spec cross-wp-edge-addr-id design §4.1b）：
+        - **可信**：生成产物 ``gen_ccr_addr_ids.py`` 经 ACNR 目录（``ccr_sources`` /
+          ``exact_identity``）换算出的 ``addr_id``——直接用，不经正则猜测。
+        - **回退猜测**：``addr_id`` 为 null（跨模块 / 未解析目标）或旧数据无该字段时，
+          回退 ``_normalize_wp_uri_to_addr_id`` 正则从显示名提取 sheet_code——结果
+          不是可信身份（BP-2 语义），仅为不制造图空洞保持向后兼容。
+        """
         path = DATA_DIR / "cross_wp_references.json"
         if not path.exists():
             logger.warning("cross_wp_references.json not found, skipping")
@@ -291,7 +299,9 @@ class LinkageGraphBuilder:
             source_cell_label = ref.get("source_cell_label", ref.get("source_cell", ""))
             severity = ref.get("severity", "warning")
 
-            source_uri = _normalize_wp_uri_to_addr_id(
+            # source：生成产物有 source_addr_id 直接用，否则回退正则
+            source_addr_id = ref.get("source_addr_id")
+            source_uri = source_addr_id or _normalize_wp_uri_to_addr_id(
                 f"WP:{source_wp}:{source_sheet}:{source_cell_label}"
             )
             self._ensure_node(source_uri, "WP", source_wp)
@@ -302,7 +312,9 @@ class LinkageGraphBuilder:
                 target_sheet = target.get("sheet", "")
                 target_cell_label = target.get("cell_label", target.get("cell", ""))
 
-                target_uri = _normalize_wp_uri_to_addr_id(
+                # target：生成产物有 addr_id 直接用，否则回退正则
+                target_addr_id = target.get("addr_id")
+                target_uri = target_addr_id or _normalize_wp_uri_to_addr_id(
                     f"WP:{target_wp}:{target_sheet}:{target_cell_label}"
                 )
                 self._ensure_node(target_uri, "WP", target_wp)

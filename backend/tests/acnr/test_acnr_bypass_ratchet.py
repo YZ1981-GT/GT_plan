@@ -50,7 +50,9 @@ def test_real_repo_strict_green_and_counts_recomputed():
         "backend/app/services/wp_structure_bridge.py",
     ]
     assert result["bp2_files"] == ["backend/app/services/linkage_graph_builder.py"]
-    assert len(result["ccr_readers"]) == 12
+    # 2026-12-17：12 → 13（cross-wp-edge-addr-id 波次 1 新增生成器 gen_ccr_addr_ids.py，
+    # 读 CCR 写身份字段，经台账 ccr-checker 条目裁决——身份换算委托 ccr_sources 不自行推导）
+    assert len(result["ccr_readers"]) == 13
     # 基线前端段与 design §14.1 的文件集合（BP-3 现算 5 个文件：design 记 3 个，另有 commonApi / queryResultLinks）
     assert sorted({e["file"].rsplit("/", 1)[1] for e in BASELINE["bp4"]}) == [
         "WorkpaperHtmlTable.vue", "WorkpaperTraceView.vue", "useS34CrossRef.ts", "useS35CrossRef.ts",

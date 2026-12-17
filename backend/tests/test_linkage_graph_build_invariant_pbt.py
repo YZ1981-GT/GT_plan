@@ -245,3 +245,111 @@ def test_p10_example_mixed_domains_from_design() -> None:
             assert "/" in uri and "WP:" not in uri
         else:
             assert uri.startswith(node["module"] + ":")
+# ─── addr_id 优先 + 回退（spec cross-wp-edge-addr-id 波次 2 任务 2.3/2.4）────
+
+
+def _build_cross_nodes(cross_payload: dict[str, Any]) -> tuple[dict, list]:
+    """Write a cross_wp_references payload and run _from_cross_wp_references."""
+    tmp = Path(tempfile.mkdtemp(prefix="lgb_addrid_"))
+    (tmp / "cross_wp_references.json").write_text(
+        json.dumps(cross_payload, ensure_ascii=False), encoding="utf-8"
+    )
+    original_data_dir = lgb.DATA_DIR
+    lgb.DATA_DIR = tmp
+    try:
+        builder = lgb.LinkageGraphBuilder(db=None)
+        builder._from_cross_wp_references()
+        return dict(builder._nodes), list(builder._edges)
+    finally:
+        lgb.DATA_DIR = original_data_dir
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_from_cross_wp_references_prefers_generated_addr_id() -> None:
+    """生成产物带 addr_id / source_addr_id 时直接用，不经正则猜测。
+
+    构造：显示名里的「表」与产物 addr_id 的 sheet_code 不同（正则会从显示名猜出
+    「明细表D2-2」→ D2-2，但若产物给的是 K8-1 就须以产物为准）。
+    """
+    payload = {
+        "references": [
+            {
+                "ref_id": "CW-ADDR-01",
+                "source_wp": "D2",
+                "source_sheet": "应收账款审定表D2-1",
+                "source_cell_label": "E100",
+                "source_addr_id": "D2/D2-1/E100",
+                "severity": "warning",
+                "targets": [
+                    {
+                        "wp_code": "K8",
+                        "sheet": "销售费用审定表",
+                        "cell_label": "D1",
+                        "addr_id": "K8/K8-1/D1",
+                        "identity_kind": "wp",
+                    }
+                ],
+            }
+        ]
+    }
+    nodes, edges = _build_cross_nodes(payload)
+
+    # 端点键 = 产物 addr_id（不是正则从显示名猜的 "D2/D2-1/E100"——此例两者恰好同值；
+    # 关键是 target：显示名「销售费用审定表」无 [A-Z]\d 模式，正则会回退保留原始显示名，
+    # 产物 addr_id 却给出 K8-1 ⇒ 必须用 K8/K8-1/D1）。
+    assert "K8/K8-1/D1" in nodes, f"target 未用产物 addr_id：{sorted(nodes)}"
+    assert "D2/D2-1/E100" in nodes
+    assert any(e["source"] == "D2/D2-1/E100" and e["target"] == "K8/K8-1/D1" for e in edges)
+    # 正则猜测形态（保留原始显示名）不应出现
+    assert "K8/销售费用审定表/D1" not in nodes
+
+
+def test_from_cross_wp_references_falls_back_when_addr_id_null() -> None:
+    """addr_id 为 null（跨模块 / 未解析）时回退正则，不制造图空洞。"""
+    payload = {
+        "references": [
+            {
+                "ref_id": "CW-FB-01",
+                "source_wp": "D2",
+                "source_sheet": "明细表D2-2",
+                "source_cell_label": "E100",
+                "source_addr_id": None,
+                "severity": "warning",
+                "targets": [
+                    {
+                        "wp_code": "K8",
+                        "sheet": "明细表K8-1",
+                        "cell_label": "D1",
+                        "addr_id": None,
+                        "identity_kind": "unresolved",
+                        "identity_reason": "在「K8」下找不到名称或编码为「明细表K8-1」的表",
+                    }
+                ],
+            }
+        ]
+    }
+    nodes, edges = _build_cross_nodes(payload)
+
+    # 回退正则路径：D2-2 / K8-1 可从显示名提取
+    assert "D2/D2-2/E100" in nodes, f"source 回退失败：{sorted(nodes)}"
+    assert "K8/K8-1/D1" in nodes, f"target 回退失败：{sorted(nodes)}"
+    assert any(e["source"] == "D2/D2-2/E100" and e["target"] == "K8/K8-1/D1" for e in edges)
+
+
+def test_from_cross_wp_references_legacy_data_without_addr_id_keys() -> None:
+    """旧数据（无 addr_id / source_addr_id 键）行为与改前一致（纯回退）。"""
+    payload = {
+        "references": [
+            {
+                "source_wp": "D2",
+                "source_sheet": "明细表D2-2",
+                "source_cell_label": "E100",
+                "severity": "warning",
+                "targets": [{"wp_code": "K8", "sheet": "明细表K8-1", "cell_label": "D1"}],
+            }
+        ]
+    }
+    nodes, edges = _build_cross_nodes(payload)
+    assert "D2/D2-2/E100" in nodes
+    assert "K8/K8-1/D1" in nodes
+    assert len(edges) == 1

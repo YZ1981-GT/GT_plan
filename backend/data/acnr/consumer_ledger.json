@@ -141,6 +141,7 @@
       "consumer": "CCR 检查器与报告问题清单",
       "files": [
         "backend/scripts/acnr/check_ccr_resolve.py",
+        "backend/scripts/gen/gen_ccr_addr_ids.py",
         "backend/app/services/acnr/ccr_sources.py",
         "backend/app/services/acnr/catalog_build.py"
       ],
@@ -151,7 +152,7 @@
       ],
       "status": "migrated",
       "target": "—",
-      "notes": "CCR 端点身份经 exact_identity（T22）"
+      "notes": "CCR 端点身份经 exact_identity（T22）；gen_ccr_addr_ids.py 为端点 addr_id 生成器（spec cross-wp-edge-addr-id），身份换算委托 ccr_sources/CatalogIndex 不自写匹配、不推导 sheet 身份，经 acnr_bypass_scan 台账路径裁决（不进基线 ccr_identity）"
     },
     {
       "id": "ccr-business-rules",
@@ -180,7 +181,7 @@
       ],
       "status": "not_wired",
       "target": "需要 sheet 身份时改经 ccr_sources（exact_identity）",
-      "notes": "R2-F12 窄定义：只读 cross_wp_references.json 做跨底稿业务规则或展示，不算绕过；formula_reverse_index 的边端点经 acnr.catalog._formula_ref_to_addr_id"
+      "notes": "R2-F12 窄定义：只读 cross_wp_references.json 做跨底稿业务规则或展示，不算绕过。2026-12-17 起端点带 addr_id（生成器 backend/scripts/gen/gen_ccr_addr_ids.py 经 ccr_sources 换算，identity_kind=wp|cross_module|unresolved）；判定档两方已接线——cross_cycle_breakage_service（addr_id 优先判存在性，新断裂类型 target_sheet_missing，无 addr_id 回退 wp_code 判定）与 linkage_graph_builder._from_cross_wp_references（有 addr_id 直接用、无则回退正则，BP-2 该路径已改）；展示档 7 方无需接线（wp_trace_service / formula_check_catalog / linkage_panorama / template_library_mgmt / wp_relation_router / wp_step_mapping / cross_ref_service 只取 wp_code 与展示文本）；formula_reverse_index 已接 ACNR（边端点经 acnr.catalog._formula_ref_to_addr_id），仅需后续统一改读生成产物。status 保持 not_wired：展示档 7 方未迁，不谎报"
     },
     {
       "id": "report-domain",
@@ -282,7 +283,7 @@
       ],
       "status": "legacy_fallback",
       "target": "图边改为 addr_id（design §16 Q6）",
-      "notes": "读端点节点与 stale 写入口经 v2_canonical（T21）；linkage_graph_builder 按 sheet 字符串拼图身份键（BP-2），useStaleImpact 引用 addressRegistry.v2 路径常量（BP-3）"
+      "notes": "读端点节点与 stale 写入口经 v2_canonical（T21）；linkage_graph_builder._from_cross_wp_references 路径 2026-12-17 已改经生成产物 addr_id（gen_ccr_addr_ids.py，BP-2 该处），无 addr_id 的目标回退正则猜测分支仍在（不制造图空洞，回退结果非可信身份）；linkage_graph_builder._from_l3_dependencies 仍按字符串拼图身份键（BP-2 基线未销）；useStaleImpact 引用 addressRegistry.v2 路径常量（BP-3）"
     },
     {
       "id": "legacy-nav-facade",

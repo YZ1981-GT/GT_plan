@@ -226,9 +226,13 @@ class TestBreakageListIntegration:
             if call_count[0] == 0:
                 # Existing wp_codes query
                 result.all.return_value = [(code,) for code in existing_wp_codes]
-            else:
+            elif call_count[0] == 1:
                 # Stale wp_codes query
                 result.all.return_value = [(code,) for code in stale_wp_codes]
+            else:
+                # Sheet 分类 / 项目 override 查询（addr_id 判定用；本用例 target 无
+                # addr_id 不触发 sheet 判定，但 existing 非空时服务仍发这两查询）
+                result.all.return_value = []
             call_count[0] += 1
             return result
 

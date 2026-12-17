@@ -55,7 +55,7 @@ from .immutability import validate_addr_id_immutable
 _A1_RE = _re.compile(catalog_contract.A1_PATTERN)
 
 ALIAS_DISPOSITIONS = frozenset({"parent_qualified", "forbidden", "project_context", "non_address_label", "merge_into"})
-ACK_KINDS = frozenset({"seed_semantic_unverified", "ccr_unresolved", "head_resolvable_errmatch"})
+ACK_KINDS = frozenset({"seed_semantic_unverified", "ccr_unresolved", "ccr_target_unresolved", "head_resolvable_errmatch"})
 #: report["open_problems"] 的三类问题清单（见模块文档）
 OPEN_PROBLEM_KEYS = ("unregistered_alias_keys", "alias_conflicts", "ccr_unresolved")
 #: 「语义待核对」cell_label 后缀（与 catalog_names.apply_cell_verdicts 写出的一致）
@@ -519,6 +519,8 @@ def _gate_ack(
         for name, pool in (("ccr_ids", problems.get("ccr_unresolved")), ("aliases", _alias_problem_pool(problems))):
             if not covered[name]:
                 continue
+            if name == "ccr_ids" and kind == "ccr_target_unresolved":
+                continue  # 目标端点豁免的失效性由波次 3 守卫对账（发布报告的 open_problems 只有源侧池）
             if pool is None:
                 out.append(GateViolation("ack", aid, f"{kind} 豁免覆盖 {name}，无法核实：报告未提供对应的 open_problems 清单"))
                 continue
