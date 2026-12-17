@@ -156,9 +156,351 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.f5_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("F5-",),
     ),
+    # spec formula-center-subject-rollout 批 3：G1~G14 无展开维度、不读 checklist、无勾稽产出；
+    # 共享库 G 系值来源现扫 0 条（2026-12-16）⇒ 全部 REALTIME，键清单为空即不登记绑定。
+    "G1": SubjectSpec(
+        code="G1",
+        sheet_resolver=f"{_HUB}.g1_formula_instance:resolve_g1_sheet_code",
+        bindings=f"{_HUB}.g1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G1-",),
+    ),  # 交易性金融资产
+    "G2": SubjectSpec(
+        code="G2",
+        sheet_resolver=f"{_HUB}.g2_formula_instance:resolve_g2_sheet_code",
+        bindings=f"{_HUB}.g2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G2-",),
+    ),  # 应收利息
+    "G3": SubjectSpec(
+        code="G3",
+        sheet_resolver=f"{_HUB}.g3_formula_instance:resolve_g3_sheet_code",
+        bindings=f"{_HUB}.g3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G3-",),
+    ),  # 应收股利
+    "G4": SubjectSpec(
+        code="G4",
+        sheet_resolver=f"{_HUB}.g4_formula_instance:resolve_g4_sheet_code",
+        bindings=f"{_HUB}.g4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G4-",),
+    ),  # 债权投资（三宿主 Main/Ecl/Sppi）
+    "G5": SubjectSpec(
+        code="G5",
+        sheet_resolver=f"{_HUB}.g5_formula_instance:resolve_g5_sheet_code",
+        bindings=f"{_HUB}.g5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G5-",),
+    ),  # 长期应收款
+    "G6": SubjectSpec(
+        code="G6",
+        sheet_resolver=f"{_HUB}.g6_formula_instance:resolve_g6_sheet_code",
+        bindings=f"{_HUB}.g6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G6-",),
+    ),  # 其他债权投资（三宿主 Main/Ecl/Sppi）
+    "G7": SubjectSpec(
+        code="G7",
+        sheet_resolver=f"{_HUB}.g7_formula_instance:resolve_g7_sheet_code",
+        bindings=f"{_HUB}.g7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G7-",),
+    ),  # 长期股权投资（三宿主 Main/EquityMethod/EquitySubsidiary）
+    "G8": SubjectSpec(
+        code="G8",
+        sheet_resolver=f"{_HUB}.g8_formula_instance:resolve_g8_sheet_code",
+        bindings=f"{_HUB}.g8_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G8-",),
+    ),  # 其他权益工具投资
+    "G9": SubjectSpec(
+        code="G9",
+        sheet_resolver=f"{_HUB}.g9_formula_instance:resolve_g9_sheet_code",
+        bindings=f"{_HUB}.g9_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G9-",),
+    ),  # 其他非流动金融资产
+    "G10": SubjectSpec(
+        code="G10",
+        sheet_resolver=f"{_HUB}.g10_formula_instance:resolve_g10_sheet_code",
+        bindings=f"{_HUB}.g10_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G10-",),
+    ),  # 交易性金融负债
+    "G11": SubjectSpec(
+        code="G11",
+        sheet_resolver=f"{_HUB}.g11_formula_instance:resolve_g11_sheet_code",
+        bindings=f"{_HUB}.g11_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G11-",),
+    ),  # 投资收益
+    "G12": SubjectSpec(
+        code="G12",
+        sheet_resolver=f"{_HUB}.g12_formula_instance:resolve_g12_sheet_code",
+        bindings=f"{_HUB}.g12_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G12-",),
+    ),  # 套期
+    "G13": SubjectSpec(
+        code="G13",
+        sheet_resolver=f"{_HUB}.g13_formula_instance:resolve_g13_sheet_code",
+        bindings=f"{_HUB}.g13_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G13-",),
+    ),  # 公允价值变动损益
+    "G14": SubjectSpec(
+        code="G14",
+        sheet_resolver=f"{_HUB}.g14_formula_instance:resolve_g14_sheet_code",
+        bindings=f"{_HUB}.g14_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("G14-",),
+    ),  # 信用减值损失
+    # spec formula-center-subject-rollout 批 4：H1~H10 无展开维度、不读 checklist、无勾稽产出；
+    # H 系附注条目用 h{c}-note.* 各挂各表、不共用 ⇒ 无 shared_sheets 登记。
+    "H1": SubjectSpec(
+        code="H1",
+        sheet_resolver=f"{_HUB}.h1_formula_instance:resolve_h1_sheet_code",
+        bindings=f"{_HUB}.h1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H1-",),
+    ),  # 固定资产
+    "H2": SubjectSpec(
+        code="H2",
+        sheet_resolver=f"{_HUB}.h2_formula_instance:resolve_h2_sheet_code",
+        bindings=f"{_HUB}.h2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H2-",),
+    ),  # 在建工程
+    "H3": SubjectSpec(
+        code="H3",
+        sheet_resolver=f"{_HUB}.h3_formula_instance:resolve_h3_sheet_code",
+        bindings=f"{_HUB}.h3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H3-",),
+    ),  # 投资性房地产
+    "H4": SubjectSpec(
+        code="H4",
+        sheet_resolver=f"{_HUB}.h4_formula_instance:resolve_h4_sheet_code",
+        bindings=f"{_HUB}.h4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H4-",),
+    ),  # 工程物资
+    "H5": SubjectSpec(
+        code="H5",
+        sheet_resolver=f"{_HUB}.h5_formula_instance:resolve_h5_sheet_code",
+        bindings=f"{_HUB}.h5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H5-",),
+    ),  # 油气资产
+    "H6": SubjectSpec(
+        code="H6",
+        sheet_resolver=f"{_HUB}.h6_formula_instance:resolve_h6_sheet_code",
+        bindings=f"{_HUB}.h6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H6-",),
+    ),  # 资产处置清理
+    "H7": SubjectSpec(
+        code="H7",
+        sheet_resolver=f"{_HUB}.h7_formula_instance:resolve_h7_sheet_code",
+        bindings=f"{_HUB}.h7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H7-",),
+    ),  # 生产性生物资产
+    "H8": SubjectSpec(
+        code="H8",
+        sheet_resolver=f"{_HUB}.h8_formula_instance:resolve_h8_sheet_code",
+        bindings=f"{_HUB}.h8_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H8-",),
+    ),  # 使用权资产
+    "H9": SubjectSpec(
+        code="H9",
+        sheet_resolver=f"{_HUB}.h9_formula_instance:resolve_h9_sheet_code",
+        bindings=f"{_HUB}.h9_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H9-",),
+    ),  # 租赁负债
+    "H10": SubjectSpec(
+        code="H10",
+        sheet_resolver=f"{_HUB}.h10_formula_instance:resolve_h10_sheet_code",
+        bindings=f"{_HUB}.h10_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("H10-",),
+    ),  # 资产处置收益
+    "I1": SubjectSpec(
+        code="I1",
+        sheet_resolver=f"{_HUB}.i1_formula_instance:resolve_i1_sheet_code",
+        bindings=f"{_HUB}.i1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I1-",),
+    ),  # 无形资产
+    "I2": SubjectSpec(
+        code="I2",
+        sheet_resolver=f"{_HUB}.i2_formula_instance:resolve_i2_sheet_code",
+        bindings=f"{_HUB}.i2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I2-",),
+    ),  # 开发支出
+    "I3": SubjectSpec(
+        code="I3",
+        sheet_resolver=f"{_HUB}.i3_formula_instance:resolve_i3_sheet_code",
+        bindings=f"{_HUB}.i3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I3-",),
+    ),  # 商誉
+    "I4": SubjectSpec(
+        code="I4",
+        sheet_resolver=f"{_HUB}.i4_formula_instance:resolve_i4_sheet_code",
+        bindings=f"{_HUB}.i4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I4-",),
+    ),  # 长期待摊费用
+    "I5": SubjectSpec(
+        code="I5",
+        sheet_resolver=f"{_HUB}.i5_formula_instance:resolve_i5_sheet_code",
+        bindings=f"{_HUB}.i5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I5-",),
+    ),  # 其他非流动资产
+    "I6": SubjectSpec(
+        code="I6",
+        sheet_resolver=f"{_HUB}.i6_formula_instance:resolve_i6_sheet_code",
+        bindings=f"{_HUB}.i6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("I6-",),
+    ),  # 研发费用
+    "J1": SubjectSpec(
+        code="J1",
+        sheet_resolver=f"{_HUB}.j1_formula_instance:resolve_j1_sheet_code",
+        bindings=f"{_HUB}.j1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("J1-",),
+    ),  # 应付职工薪酬
+    "J2": SubjectSpec(
+        code="J2",
+        sheet_resolver=f"{_HUB}.j2_formula_instance:resolve_j2_sheet_code",
+        bindings=f"{_HUB}.j2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("J2-",),
+    ),  # 离职后福利
+    "J3": SubjectSpec(
+        code="J3",
+        sheet_resolver=f"{_HUB}.j3_formula_instance:resolve_j3_sheet_code",
+        bindings=f"{_HUB}.j3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("J3-",),
+    ),  # 股份支付
+    # spec formula-center-subject-rollout 批 7：L1~L8、M1~M10、N1~N5 无展开维度、不读 checklist、
+    # 无勾稽产出；共享库 L/M/N 值来源现扫 0 条（2026-12-17）⇒ 全部 REALTIME，键清单为空即不登记绑定。
+    "L1": SubjectSpec(
+        code="L1",
+        sheet_resolver=f"{_HUB}.l1_formula_instance:resolve_l1_sheet_code",
+        bindings=f"{_HUB}.l1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L1-",),
+    ),  # 短期借款
+    "L2": SubjectSpec(
+        code="L2",
+        sheet_resolver=f"{_HUB}.l2_formula_instance:resolve_l2_sheet_code",
+        bindings=f"{_HUB}.l2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L2-",),
+    ),  # 应付利息
+    "L3": SubjectSpec(
+        code="L3",
+        sheet_resolver=f"{_HUB}.l3_formula_instance:resolve_l3_sheet_code",
+        bindings=f"{_HUB}.l3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L3-",),
+    ),  # 长期借款
+    "L4": SubjectSpec(
+        code="L4",
+        sheet_resolver=f"{_HUB}.l4_formula_instance:resolve_l4_sheet_code",
+        bindings=f"{_HUB}.l4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L4-",),
+    ),  # 应付债券
+    "L5": SubjectSpec(
+        code="L5",
+        sheet_resolver=f"{_HUB}.l5_formula_instance:resolve_l5_sheet_code",
+        bindings=f"{_HUB}.l5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L5-",),
+    ),  # 长期应付款
+    "L6": SubjectSpec(
+        code="L6",
+        sheet_resolver=f"{_HUB}.l6_formula_instance:resolve_l6_sheet_code",
+        bindings=f"{_HUB}.l6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L6-",),
+    ),  # 专项应付款
+    "L7": SubjectSpec(
+        code="L7",
+        sheet_resolver=f"{_HUB}.l7_formula_instance:resolve_l7_sheet_code",
+        bindings=f"{_HUB}.l7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L7-",),
+    ),  # 其他非流动负债
+    "L8": SubjectSpec(
+        code="L8",
+        sheet_resolver=f"{_HUB}.l8_formula_instance:resolve_l8_sheet_code",
+        bindings=f"{_HUB}.l8_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("L8-",),
+    ),  # 财务费用
+    "M1": SubjectSpec(
+        code="M1",
+        sheet_resolver=f"{_HUB}.m1_formula_instance:resolve_m1_sheet_code",
+        bindings=f"{_HUB}.m1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M1-",),
+    ),  # 应付股利
+    "M2": SubjectSpec(
+        code="M2",
+        sheet_resolver=f"{_HUB}.m2_formula_instance:resolve_m2_sheet_code",
+        bindings=f"{_HUB}.m2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M2-",),
+    ),  # 实收资本/股本
+    "M3": SubjectSpec(
+        code="M3",
+        sheet_resolver=f"{_HUB}.m3_formula_instance:resolve_m3_sheet_code",
+        bindings=f"{_HUB}.m3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M3-",),
+    ),  # 库存股
+    "M4": SubjectSpec(
+        code="M4",
+        sheet_resolver=f"{_HUB}.m4_formula_instance:resolve_m4_sheet_code",
+        bindings=f"{_HUB}.m4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M4-",),
+    ),  # 资本公积
+    "M5": SubjectSpec(
+        code="M5",
+        sheet_resolver=f"{_HUB}.m5_formula_instance:resolve_m5_sheet_code",
+        bindings=f"{_HUB}.m5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M5-",),
+    ),  # 盈余公积
+    "M6": SubjectSpec(
+        code="M6",
+        sheet_resolver=f"{_HUB}.m6_formula_instance:resolve_m6_sheet_code",
+        bindings=f"{_HUB}.m6_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M6-",),
+    ),  # 利润分配—未分配利润
+    "M7": SubjectSpec(
+        code="M7",
+        sheet_resolver=f"{_HUB}.m7_formula_instance:resolve_m7_sheet_code",
+        bindings=f"{_HUB}.m7_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M7-",),
+    ),  # 专项储备
+    "M8": SubjectSpec(
+        code="M8",
+        sheet_resolver=f"{_HUB}.m8_formula_instance:resolve_m8_sheet_code",
+        bindings=f"{_HUB}.m8_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M8-",),
+    ),  # 一般风险准备
+    "M9": SubjectSpec(
+        code="M9",
+        sheet_resolver=f"{_HUB}.m9_formula_instance:resolve_m9_sheet_code",
+        bindings=f"{_HUB}.m9_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M9-",),
+    ),  # 其他综合收益
+    "M10": SubjectSpec(
+        code="M10",
+        sheet_resolver=f"{_HUB}.m10_formula_instance:resolve_m10_sheet_code",
+        bindings=f"{_HUB}.m10_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("M10-",),
+    ),  # 其他权益工具
+    "N1": SubjectSpec(
+        code="N1",
+        sheet_resolver=f"{_HUB}.n1_formula_instance:resolve_n1_sheet_code",
+        bindings=f"{_HUB}.n1_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("N1-",),
+    ),  # 递延所得税资产
+    "N2": SubjectSpec(
+        code="N2",
+        sheet_resolver=f"{_HUB}.n2_formula_instance:resolve_n2_sheet_code",
+        bindings=f"{_HUB}.n2_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("N2-",),
+    ),  # 应交税费
+    "N3": SubjectSpec(
+        code="N3",
+        sheet_resolver=f"{_HUB}.n3_formula_instance:resolve_n3_sheet_code",
+        bindings=f"{_HUB}.n3_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("N3-",),
+    ),  # 递延所得税负债
+    "N4": SubjectSpec(
+        code="N4",
+        sheet_resolver=f"{_HUB}.n4_formula_instance:resolve_n4_sheet_code",
+        bindings=f"{_HUB}.n4_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("N4-",),
+    ),  # 税金及附加
+    "N5": SubjectSpec(
+        code="N5",
+        sheet_resolver=f"{_HUB}.n5_formula_instance:resolve_n5_sheet_code",
+        bindings=f"{_HUB}.n5_value_bindings:SUBJECT_BINDINGS",
+        item_prefixes=("N5-",),
+    ),  # 所得税费用
 }
 
-#: 读元数据生成物的科目
+
 META_SUBJECTS = frozenset(SUBJECTS)
 
 
