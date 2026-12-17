@@ -12,8 +12,15 @@
   D4-3 = ``currentAudited`` 优先，否则未审+调整，同 ``_d4_revenue_audited`` 单行口径）；
 * ``d4-2.change-rate``：审定变动率（前端 ``auditedChangeRate``，``calcChangeRate``：(本期−上期)/上期；
   本期=0∧上期=0 → 空；上期=0 → N/A ⇒ 都**不记**，宁缺勿造）；
-* ``d4-3.proportion``：行审定 ÷ 段合计 ×100（前端 ``calcProportion``；合计 0 ⇒ 不记——页面各占比同为 0
+* ``d4-2`` 本期未审合计（``_aggregate`` 行 ``periodUnadjusted``，Σ各行 1~12 月不含审计调整）：
+  D4-14 覆盖率 CROSS_SHEET 原子的追溯目标（此前无写入方、追溯落空，2026-12-17 补记）；
+* ``d4-3.proportion``：行审定 ÷ 段合计（前端 ``calcProportion`` 为 ×100 口径；合计 0 ⇒ 不记——页面各占比同为 0
   无信息量）。
+
+🔴 **比率落库口径（2026-12-17 统一）**：凡绑定 ``unit="ratio"`` 的字段一律落**小数比率**
+（``_pct_rate``：页面 ×100 百分比 ÷100，同 D3 先例）——前端 ``fmtRecorded`` 对 ratio 显示 ×100，
+落 ×100 数值会双乘（50 显示 5000%）。已是小数口径的毛利率族（``marginMonths`` / ``marginTotal`` /
+``marginPrior`` / ``grossMargin`` / ``grossMarginRate``）不变。
 
 批 B 分析表（落库 JSON 复算）：
 
@@ -35,8 +42,8 @@
 * ``d4-16.change-amount``：``D4-16-rows`` ``portsDiff`` / ``taxDiff`` 求和（两字段已随行落库）；
 * ``d4-17/18.is-cross-period-*``：逐行直读已落库 ``isCutoff``（true ⇒ 1、false ⇒ 0、null ⇒ 不记；
   design §6.2 判定不重算——截止日在宿主本地，重算会拿默认值猜）；
-* ``d4-21.price-diff-rate``：``D4-21-rows`` 逐行 ``priceDiffRate``（G−H）/H、``fairDiffRate``（G−J）/J
-  （字段已随行落库；缺字段不记）；
+* ``d4-21.price-diff-rate``：``D4-21-rows`` 逐行现算 (G−H)/H、(G−J)/J（I/K 是模板 FORMULA_MASK 派生列、
+  前端 persist 剔除不落库 ⇒ 后端同式现算，同 ``calcPriceDiffRate`` 口径；单价列全空不记）；
 * ``d4-21.related-proportion``：Σ``salesAmount`` ÷ 标量键 ``D4-21-revenue-audited``；**缺键不记**（宁缺勿造）；
 * ``d4-23.revenue-invoice-diff``：``D4-23-rows`` 逐行 ``diff``（= (主营+其他) − (增值+普票)，落库值）+
   全年合计行 ``_aggregate`` 的 revenue/invoice/diff + ``diffCount``（diff ≠ 0 月份数）；
@@ -139,6 +146,11 @@ def _rate(value: float) -> float:
     return round(value, ROUND_RATE)
 
 
+def _pct_rate(percent: float) -> float:
+    """页面 ×100 百分比数值 → 平台比率口径（库里存小数，``unit="ratio"`` 显示时 ×100，同 D3 先例）。"""
+    return round(percent / 100.0, ROUND_RATE)
+
+
 def _amount(value: float) -> float:
     return round(value, ROUND_AMOUNT)
 
@@ -180,12 +192,26 @@ def _batch_a(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
             ]),
         ]
         # 变动率：本期=0∧上期=0 → 页面空串；上期=0 → N/A；都无信息量不记（宁缺勿造）
+        # 落库口径 = 小数比率（unit="ratio" 显示 ×100，同 D3 先例）
         if not (audited == 0 and prior_audited == 0) and prior_audited != 0:
-            computed.append(("auditedChangeRate", _rate((audited - prior_audited) / prior_audited), [
+            computed.append(("auditedChangeRate", _pct_rate((audited - prior_audited) / prior_audited * 100), [
                 _amount_atom("WP_ROW", "本期审定", audited),
                 _amount_atom("WP_ROW", "上期审定", prior_audited),
             ]))
         out.extend(_emit(wp_id, ITEM_D4_2, "D4-2 主营业务收入明细", label, rid, computed))
+    # D4-2 本期未审合计（Σ 1~12 月，不含审计调整）：D4-14 覆盖率 CROSS_SHEET 原子的追溯目标
+    # （checklist_aggregates._aggregate_d4_walkthrough 引用 D4-2-rows:_aggregate:periodUnadjusted，
+    # 此前无写入方 ⇒ 值来源面板「继续追溯」落空）
+    unadj2 = 0.0
+    for row in rows2:
+        months = row.get("months")
+        unadj2 += sum(parse_num(m) for m in months) if isinstance(months, list) else 0.0
+    if rows2:
+        out.extend(_emit(wp_id, ITEM_D4_2, "D4-2 主营业务收入明细", "本期未审合计", "_aggregate", [
+            ("periodUnadjusted", _amount(unadj2), [
+                _atom("WP_ROW", "Σ 各行 1~12 月未审数（不含审计调整）", unadj2),
+            ]),
+        ]))
     # D4-3 逐行：currentAudited 优先（同 _d4_revenue_audited 单行口径）
     rows3 = [r for r in _rows_of(responses, ITEM_D4_3) if not _is_summary_row(r)]
     audited_values: list[float] = []
@@ -209,19 +235,20 @@ def _batch_a(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
             _amount_atom("WP_ROW", "上期审计调整", parse_num(row.get("priorAdjustment"))),
         ])]
         if not (audited == 0 and prior_audited == 0) and prior_audited != 0:
-            computed.append(("auditedChangeRate", _rate((audited - prior_audited) / prior_audited), [
+            computed.append(("auditedChangeRate", _pct_rate((audited - prior_audited) / prior_audited * 100), [
                 _amount_atom("WP_ROW", "本期审定", audited),
                 _amount_atom("WP_ROW", "上期审定", prior_audited),
             ]))
         out.extend(_emit(wp_id, ITEM_D4_3, "D4-3 其他业务收入明细", label, rid, computed))
     total3 = sum(audited_values)
     # D4-3 逐行占比（分母 = 段审定合计；0 ⇒ 不记，页面各占比同为 0 无信息量）
+    # 落库口径 = 小数比率（unit="ratio" 显示 ×100）
     if total3 != 0:
         for audited, row in zip(audited_values, [r for r in rows3 if _row_id(r)]):
             rid = _row_id(row)
             label = _row_label(row, "itemName", rid)
             out.extend(_emit(wp_id, ITEM_D4_3, "D4-3 其他业务收入明细", label, rid, [
-                ("proportion", _rate(audited / total3 * 100), [
+                ("proportion", _pct_rate(audited / total3 * 100), [
                     _amount_atom("WP_ROW", "行审定", audited),
                     _amount_atom("WP_ROW", "其他业务合计", total3),
                 ]),
@@ -305,8 +332,8 @@ def _batch_b(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
             amount = parse_num(row.get("amount"))
             rid = str(row.get("rowId") or row.get("id") or "").strip() or f"_agg{i}"
             out.extend(_emit(wp_id, item, head, "客户占比", rid, [
-                # 前端 calcProportion 是 ×100 百分比口径（amount-ratio 等绑定同口径）
-                ("customerProportion", _rate(_ratio(amount, total) * 100), [
+                # 页面 calcProportion 是 ×100 百分比口径；落库转小数比率（unit="ratio" 显示 ×100）
+                ("customerProportion", _pct_rate(_ratio(amount, total) * 100), [
                     _amount_atom("WP_ROW", "行销售金额", amount),
                     _amount_atom("WP_ROW", "本期销售总额", total),
                 ]),
@@ -366,14 +393,14 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
         else:
             atoms.append(_atom("HINT", "营业收入审定合计 ≤ 0，按页面口径记 0", "分母≤0"))
         out.extend(_emit(wp_id, ITEM_D4_12, "D4-12 合同检查", "覆盖率", "_aggregate", [
-            ("coverageRate", _rate(coverage), atoms)]))
+            ("coverageRate", _pct_rate(coverage), atoms)]))
     # D4-15 一致率：isConsistent===true 计数 ÷ 总数 ×100（总数 0 ⇒ 记 0，页面同式；null=未核对不计数）
     items15 = _rows_of(responses, ITEM_D4_15)
     if items15:
         consistent = sum(1 for r in items15 if r.get("isConsistent") is True)
         rate = consistent / len(items15) * 100.0 if items15 else 0.0
         out.extend(_emit(wp_id, ITEM_D4_15, "D4-15 完整性检查", "一致率", "_aggregate", [
-            ("consistencyRate", _rate(rate), [
+            ("consistencyRate", _pct_rate(rate), [
                 _atom("WP_ROW", "一致事项数", consistent),
                 _atom("WP_ROW", "检查事项总数", len(items15)),
             ])]))
@@ -398,7 +425,9 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
             out.extend(_emit(wp_id, item, name, label, rid, [
                 ("isCutoff", flag, [_atom("WP_ROW", "跨期判定（页面按截止日现算落库）", "无跨期问题" if flag else "跨期")]),
             ]))
-    # D4-21 价格差异率逐行（priceDiffRate / fairDiffRate 已随行落库；缺字段不记）
+    # D4-21 价格差异率逐行：I/K 列是模板 FORMULA_MASK 派生列、前端 persistRows 显式剔除不落库
+    # ⇒ 后端按同式现算 (G−H)/H 与 (G−J)/J，与前端 calcPriceDiffRate 同口径、落库小数比率；
+    # 单价列缺失或分母 ≤0 时与页面一致记 0，单价列全空 ⇒ 不记（宁缺勿造）
     rows21 = [r for r in _rows_of(responses, ITEM_D4_21) if not _is_summary_row(r)]
     related_total = 0.0
     for row in rows21:
@@ -407,16 +436,21 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
             continue
         label = _row_label(row, "customerName", rid)
         related_total += parse_num(row.get("salesAmount"))
+        avg = parse_num(row.get("avgPrice"))
+        nonrelated = parse_num(row.get("nonrelatedAvgPrice"))
+        fair = parse_num(row.get("fairPrice"))
         computed = []
-        if row.get("priceDiffRate") is not None:
-            computed.append(("priceDiffRate", _rate(parse_num(row.get("priceDiffRate"))), [
-                _amount_atom("WP_ROW", "关联方平均单价", parse_num(row.get("avgPrice"))),
-                _amount_atom("WP_ROW", "非关联方平均单价", parse_num(row.get("nonrelatedAvgPrice"))),
+        if avg or nonrelated:
+            price_rate = ((avg - nonrelated) / nonrelated) * 100 if nonrelated else 0.0
+            computed.append(("priceDiffRate", _pct_rate(price_rate), [
+                _amount_atom("WP_ROW", "关联方平均单价", avg),
+                _amount_atom("WP_ROW", "非关联方平均单价", nonrelated),
             ]))
-        if row.get("fairDiffRate") is not None:
-            computed.append(("fairDiffRate", _rate(parse_num(row.get("fairDiffRate"))), [
-                _amount_atom("WP_ROW", "关联方平均单价", parse_num(row.get("avgPrice"))),
-                _amount_atom("WP_ROW", "可比公允价格", parse_num(row.get("fairPrice"))),
+        if avg or fair:
+            fair_rate = ((avg - fair) / fair) * 100 if fair else 0.0
+            computed.append(("fairDiffRate", _pct_rate(fair_rate), [
+                _amount_atom("WP_ROW", "关联方平均单价", avg),
+                _amount_atom("WP_ROW", "可比公允价格", fair),
             ]))
         if computed:
             out.extend(_emit(wp_id, ITEM_D4_21, "D4-21 关联方价格分析", label, rid, computed))
@@ -425,7 +459,7 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
     rev_audited = parse_num(rev_audited_text) if rev_audited_text not in (None, "") else 0.0
     if rows21 and rev_audited:
         out.extend(_emit(wp_id, ITEM_D4_21, "D4-21 关联方价格分析", "关联销售占比", "_aggregate", [
-            ("relatedProportion", _rate(_ratio(related_total, rev_audited) * 100), [
+            ("relatedProportion", _pct_rate(_ratio(related_total, rev_audited) * 100), [
                 _amount_atom("WP_ROW", "关联方销售额合计", related_total),
                 _amount_atom("WP_ROW", "营业收入审定数", rev_audited),
             ])]))
@@ -468,7 +502,7 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
         total_fields = len(customers29) * CUSTOMER_FIELDS_COUNT
         out.extend(_emit(wp_id, ITEM_D4_29, "D4-29 客户信息检查", "客户检查汇总", "_aggregate", [
             ("relatedCount", float(related_count), [_atom("WP_ROW", "「是否为关联方」为是的客户数", related_count)]),
-            ("completionRate", _rate(filled / total_fields * 100 if total_fields else 0), [
+            ("completionRate", _pct_rate(filled / total_fields * 100 if total_fields else 0), [
                 _atom("WP_ROW", "已填字段数", filled),
                 _atom("WP_ROW", "字段总数（客户数 × 28）", total_fields),
             ]),
@@ -515,14 +549,14 @@ def _batch_c(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
     rows35 = data35.get("rows")
     if isinstance(rows35, list) and rows35:
         anomaly35 = sum(1 for r in rows35 if isinstance(r, Mapping) and r.get("isAnomalous") == "是")
-        computed35 = [("anomalyRate", _rate(anomaly35 / len(rows35) * 100.0), [
+        computed35 = [("anomalyRate", _pct_rate(anomaly35 / len(rows35) * 100.0), [
             _atom("WP_ROW", "异常笔数", anomaly35),
             _atom("WP_ROW", "已检查笔数", len(rows35)),
         ])]
         period = parse_num(data35.get("periodAmount"))
         checked = sum(parse_num((r or {}).get("amount")) for r in rows35 if isinstance(r, Mapping))
         if period > 0:
-            computed35.append(("coverageRate", _rate(min(checked / period * 100.0, 100.0)), [
+            computed35.append(("coverageRate", _pct_rate(min(checked / period * 100.0, 100.0)), [
                 _amount_atom("WP_ROW", "检查金额合计", checked),
                 _amount_atom("WP_ROW", "本期发生额", period),
             ]))

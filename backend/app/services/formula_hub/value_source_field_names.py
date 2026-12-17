@@ -60,7 +60,9 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "D4-18-rows": {"crossPeriodDays": "跨期天数", "isCutoff": "跨期判定"},
     "D4-19-rows": {"discountRate": "折扣率"},
     # 任务 2 批 A~C（spec d4-value-coverage-and-gate-closure）：d4_row_values 的字段中文名
-    "D4-2-rows": {"auditedWithAdj": "本期审定", "priorAudited": "上期审定", "auditedChangeRate": "审定变动率"},
+    "D4-2-rows": {"auditedWithAdj": "本期审定", "priorAudited": "上期审定", "auditedChangeRate": "审定变动率",
+                  # periodUnadjusted：D4-2 本期未审合计（D4-14 覆盖率 CROSS_SHEET 追溯目标，d4_row_values._batch_a）
+                  "periodUnadjusted": "本期未审合计"},
     "D4-3-rows": {"auditedWithAdj": "本期审定", "priorAudited": "上期审定", "auditedChangeRate": "审定变动率",
                   "proportion": "占比(%)"},
     "D4-7-monthly": {"marginMonths": "月度毛利率", "marginTotal": "全年毛利率", "marginPrior": "上期毛利率"},

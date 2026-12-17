@@ -58,10 +58,13 @@ def test_batch_a_full_case():
     assert keys["D4-2-rows:r1:auditedWithAdj"] == 310.0
     assert keys["D4-2-rows:r1:priorAudited"] == 255.0
     assert keys["D4-2-rows:r1:auditedChangeRate"] == pytest.approx((310 - 255) / 255, abs=1e-4)
+    # D4-2 本期未审合计（_aggregate:periodUnadjusted，D4-14 覆盖率追溯目标）= 100+200
+    assert keys["D4-2-rows:_aggregate:periodUnadjusted"] == 300.0
     assert keys["D4-3-rows:r2:auditedWithAdj"] == 100.0
     assert keys["D4-3-rows:r2:priorAudited"] == 80.0
-    assert keys["D4-3-rows:r3:proportion"] == pytest.approx(50 / 150 * 100, abs=1e-4)
-    assert keys["D4-3-rows:r2:proportion"] == pytest.approx(100 / 150 * 100, abs=1e-4)
+    # 占比落库口径 = 小数比率（unit="ratio" 显示 ×100）
+    assert keys["D4-3-rows:r3:proportion"] == pytest.approx(50 / 150, abs=1e-4)
+    assert keys["D4-3-rows:r2:proportion"] == pytest.approx(100 / 150, abs=1e-4)
 
 
 def test_batch_a_zero_cases():
@@ -99,9 +102,10 @@ def test_batch_b_full_case():
     assert keys["D4-7-monthly:_aggregate:marginTotal"] == pytest.approx(70 / 150, abs=1e-4)
     assert keys["D4-7-monthly:_aggregate:marginPrior"] == pytest.approx(40 / 100, abs=1e-4)
     assert keys["D4-8-products:p1:grossMargin"] == pytest.approx(40 / 100, abs=1e-4)
-    assert keys["D4-9-data:_agg0:customerProportion"] == pytest.approx(80.0, abs=1e-4)
-    assert keys["D4-9-data:_agg1:customerProportion"] == pytest.approx(20.0, abs=1e-4)
-    assert keys["D4-10-data:_agg0:customerProportion"] == pytest.approx(70.0, abs=1e-4)
+    # 占比落库口径 = 小数比率（unit="ratio" 显示 ×100）
+    assert keys["D4-9-data:_agg0:customerProportion"] == pytest.approx(0.8, abs=1e-4)
+    assert keys["D4-9-data:_agg1:customerProportion"] == pytest.approx(0.2, abs=1e-4)
+    assert keys["D4-10-data:_agg0:customerProportion"] == pytest.approx(0.7, abs=1e-4)
     assert keys["D4-33-data:_aggregate:grossMarginRate"] == pytest.approx(40 / 100, abs=1e-4)
 
 
@@ -143,8 +147,8 @@ def test_batch_c_full_case():
         "D4-17-rows": [{"rowId": "x1", "voucherNo": "记001", "isCutoff": False},
                        {"rowId": "x2", "voucherNo": "记002", "isCutoff": True},
                        {"rowId": "x3", "voucherNo": "记003", "isCutoff": None}],
-        "D4-21-rows": [{"rowId": "rl1", "customerName": "关联甲", "salesAmount": 30, "priceDiffRate": 10.0,
-                        "fairDiffRate": 4.76}],
+        "D4-21-rows": [{"rowId": "rl1", "customerName": "关联甲", "salesAmount": 30, "avgPrice": 110,
+                        "nonrelatedAvgPrice": 100, "fairPrice": 105}],
         "D4-21-revenue-audited": "1000",
         "D4-23-rows": [{"rowId": "m1", "month": "01月", "revenueTotal": 100, "invoiceTotal": 90, "diff": 10},
                        {"rowId": "m2", "month": "02月", "revenueTotal": 50, "invoiceTotal": 50, "diff": 0}],
@@ -160,34 +164,38 @@ def test_batch_c_full_case():
                        "periodAmount": 200},
     })
     keys = _keys(res)
-    assert keys["D4-12-contracts-v2:_aggregate:coverageRate"] == pytest.approx(60.0, abs=1e-4)  # 60/100 封顶 100 内
-    assert keys["D4-15-items:_aggregate:consistencyRate"] == pytest.approx(1 / 3 * 100, abs=1e-4)
+    # 覆盖率 / 一致率落库口径 = 小数比率（unit="ratio" 显示 ×100）
+    assert keys["D4-12-contracts-v2:_aggregate:coverageRate"] == pytest.approx(0.6, abs=1e-4)  # 60/100 封顶 100 内
+    assert keys["D4-15-items:_aggregate:consistencyRate"] == pytest.approx(1 / 3, abs=1e-4)
     assert keys["D4-16-rows:_aggregate:portsDiffTotal"] == 5.0
     assert keys["D4-16-rows:_aggregate:taxDiffTotal"] == 3.0
     assert keys["D4-17-rows:x1:isCutoff"] == 0.0
     assert keys["D4-17-rows:x2:isCutoff"] == 1.0
     assert "D4-17-rows:x3:isCutoff" not in keys  # null ⇒ 不记
-    assert keys["D4-21-rows:rl1:priceDiffRate"] == 10.0
-    assert keys["D4-21-rows:_aggregate:relatedProportion"] == pytest.approx(3.0, abs=1e-4)
+    # I/K 是模板 FORMULA_MASK 派生列不落库 ⇒ 后端同式现算：(110−100)/100=0.10、(110−105)/105≈0.0476
+    assert keys["D4-21-rows:rl1:priceDiffRate"] == pytest.approx(0.1, abs=1e-4)
+    assert keys["D4-21-rows:rl1:fairDiffRate"] == pytest.approx(5 / 105, abs=1e-4)
+    assert keys["D4-21-rows:_aggregate:relatedProportion"] == pytest.approx(0.03, abs=1e-4)
     assert keys["D4-23-rows:m1:diff"] == 10.0
     assert keys["D4-23-rows:_aggregate:diff"] == 10.0
     assert keys["D4-23-rows:_aggregate:diffCount"] == 1.0
     assert keys["D4-29-customers:_aggregate:relatedCount"] == 1.0
-    assert keys["D4-29-customers:_aggregate:completionRate"] == pytest.approx(2 / (2 * 28) * 100, abs=1e-4)
+    assert keys["D4-29-customers:_aggregate:completionRate"] == pytest.approx(2 / (2 * 28), abs=1e-4)
     assert keys["D4-30-customers:_aggregate:interviewCount"] == 1.0
     assert keys["D4-32-groups:_aggregate:anomalyCount"] == 1.0
     assert keys["D4-34-data:_aggregate:rentalsDiff"] == -5.0
     assert keys["D4-34-data:_aggregate:consultsDiff"] == 0.0
-    assert keys["D4-35-data:_aggregate:anomalyRate"] == pytest.approx(50.0, abs=1e-4)
-    assert keys["D4-35-data:_aggregate:coverageRate"] == pytest.approx(40.0, abs=1e-4)  # 80/200 封顶 100 内
+    assert keys["D4-35-data:_aggregate:anomalyRate"] == pytest.approx(0.5, abs=1e-4)
+    assert keys["D4-35-data:_aggregate:coverageRate"] == pytest.approx(0.4, abs=1e-4)  # 80/200 封顶 100 内
 
 
 def test_batch_c_missing_key_cases():
-    # D4-21 审定数键缺失 ⇒ 占比不记（宁缺勿造）
+    # D4-21 审定数键缺失 ⇒ 占比不记（宁缺勿造）；单价列全空 ⇒ 差异率不现算不记
     res = _resp(**{"D4-21-rows": [{"rowId": "rl1", "salesAmount": 30, "priceDiffRate": 10.0}]})
     keys = _keys(res)
     assert "D4-21-rows:_aggregate:relatedProportion" not in keys
-    assert keys["D4-21-rows:rl1:priceDiffRate"] == 10.0
+    assert "D4-21-rows:rl1:priceDiffRate" not in keys
+    # 落库的旧 priceDiffRate 值不再被直读（主路径本就不落该列，直读只造成半空转）
     # 脏字符串 → parse_num 兜 0，不抛（PBT 咬出的健壮性）
     dirty = _resp(**{"D4-21-revenue-audited": "{损坏的JSON",
                      "D4-7-monthly": {"priorCost": "  ", "revenue": [], "cost": []}})
