@@ -65,7 +65,7 @@
 
 ## 波次 6：收尾
 
-- [ ] 11. 提交与推送
+- [x] 11. 提交与推送
   - 11.1 只挑本批文件提交；混合文件（formula_subjects / value_source_field_names / checklist_value_sources 若有）按 hunk 挑，暂存档法核对无并发 hunk 泄漏
   - 11.2 INDEX 活跃表加本 spec 行 + 统计行 chore（fix_spec_index_archive_paths.py --apply）
   - 11.3 push_version 标版本号与主要变动（分离头 worktree 若主树脏）
@@ -87,5 +87,6 @@
 - **任务 7~8（波次 3）**：_f_cycle_checks.py（mixin 内嵌，未单开 _f_cycle_gate_mixin.py，形态照 _d_cycle_checks 先例）+ _impl.py 方法壳（L2048+，增量含分支 ID 字面量）+ _branches.py/_gate.py/qc_vr_heatmap.py F 分支均已接线；blocking 真库演练两轮 	mp_f_cycle_gate/GATE_DRILL.json/GATE_DRILL2.json——白名单 f1/f3/f5.tb_diff 正反两向证据齐，f4.cross_check 留 warning；变异反证打红。
 - **任务 9（波次 4）**：F2/F3 已录入样例转正——f2_value_bindings/f3_value_bindings 已增 EACH_ROW（f2: F2-47-rows 六字段；f3: F3-2-rows 三字段 + F3-4-rows 逐行三值），夹具 f2.txt/f3.txt 已现扫更新，REALTIME 对应 id 已删。
 - **任务 10（波次 5）**：全量回归差集已做（	mp_f_cycle_gate/full_worktree.txt vs ull_baseline.txt：F 域条目 0 新增红；10 条工作区独有红单跑复绿 = 并发 G 系会话噪声）；浏览器无头实测 F1/F4 公式中心 0 error（BROWSER_REPORT.json + 截图）；真实项目只读核查完成（非测试项目 F4/F5 键 0 条属预期）。汇总 	mp_f_cycle_gate/REPORT.md。
-- **任务 11（波次 6）待做**：提交推送（本批文件与 I/G/H 并发会话 hunk 混在工作区，ormula_subjects.py/alue_source_field_names.py/checklist_value_sources.py/efresh.py/	able_linkage.py 等热点须挑 hunk；INDEX 统计行已是 0/12 待随本批更新）。
+- **任务 11（波次 6）待做**：提交推送（本批文件与 I/G/H 并发会话 hunk 混在工作区，ormula_subjects.py/alue_source_field_names.py/checklist_value_sources.py/
+efresh.py/	able_linkage.py 等热点须挑 hunk；INDEX 统计行已是 0/12 待随本批更新）。
 - **任务 12**：f5.tb_diff / f5.prior_tb_check 已在波次 2 顺带实现（CALIBERS §8）；F2 勾稽扩展未做——F2 无审定合计↔TB 型勾稽候选，维持不做。
