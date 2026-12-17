@@ -175,7 +175,9 @@ def _no_record(bindings) -> list[str]:
              # 任务 2 批 A~D（写入方本轮新增，真实键夹具待任务 4 统一刷新重采）
              "d3-1.change-amount", "d3-3.debit-credit-balance", "d3-4.debit-split-total",
              "d3-4.credit-split-total", "d3-4.split-diff", "d3-6.related-party-end-balance",
-             "d3-7.anomaly-rate", "d3-7.anomaly-summary", "d3-7.coverage-feedback"}
+             "d3-7.anomaly-rate", "d3-7.anomaly-summary", "d3-7.coverage-feedback",
+             # 变动率转正小修（同批产出，走 test_change_rate_writer_values 验证）
+             "d3-1.change-rate"}
     first = {b.meta_id for b in bindings} - later
     return [f"{b.meta_id} → {b.item}:{b.row}:{b.field}" for b in bindings
             if b.meta_id in first
@@ -236,9 +238,9 @@ def test_meta_ids_partition_into_bindings_realtime_check():
     rt = set(vb.REALTIME)
     assert bound & rt == set() and bound & chk == set() and chk & rt == set()
     assert bound | chk | rt == ids
-    # 第一档 6 + 第二档 5（B1 / B2）+ 任务 2 转正 9 id（spec d3-value-coverage-and-crosscheck，批 A~D）；
-    # 勾稽 = 账龄↔试算表两条（同 spec 任务 3）
-    assert len(bound) == 20
+    # 第一档 6 + 第二档 5（B1 / B2）+ 任务 2 转正 9 id（spec d3-value-coverage-and-crosscheck，批 A~D）
+    # + 变动率转正 1 id（change-rate 小修，写入方与 change-amount 同批产出）；勾稽 = 账龄↔试算表两条（同 spec 任务 3）
+    assert len(bound) == 21
     assert chk == {"d3-1.tb-diff", "d3-1.tb-diff-prior"}
 
 
@@ -259,6 +261,8 @@ def test_task2_bindings_match_writer_keys():
 
     真实键夹具 ``d3_value_source_keys.txt`` 采集早于本批写入方 ⇒ 这 9 条不进 :func:`_no_record`，
     改在这里用写入方产出验证「登记键 = 写入方键」（同第二档 5 id 的验证方式）。
+    变动率 ``d3-1.change-rate`` 是同批之后的转正小修，写入方与 change-amount 同一函数、同一键族 ⇒
+    一并进本用例（不占批 A~D 的 9 id 名额，单独断言）。
     """
     task2 = [b for b in vb.BINDINGS if b.meta_id in {
         "d3-1.change-amount", "d3-3.debit-credit-balance", "d3-4.debit-split-total",
@@ -267,6 +271,10 @@ def test_task2_bindings_match_writer_keys():
     assert len(task2) == 18  # 批 A 1 + 批 B 4 + 批 C 4 + 批 D 10（行级 1 + 汇总 9：rate 1 + count 2 + coverage 5 + 汇总计数已含）
     # 批 A：审定表写入方（对 D3 明细夹具产出，性质 / 账龄分类行都带 change）
     assert unproduced([b for b in task2 if b.meta_id == "d3-1.change-amount"], produced_triples()) == []
+    # 变动率：同一批产出（nature-other 期初 10 → 期末 10 全零 ⇒ 不记；见下方专测），键族与 change 一致 ⇒ 逐行通配命中
+    rate = [b for b in vb.BINDINGS if b.meta_id == "d3-1.change-rate"]
+    assert len(rate) == 1 and rate[0].unit == "ratio"
+    assert unproduced(rate, produced_triples()) == []
     # 批 B/C/D：伴生模块 records（检查表条目夹具）
     checklist_recs = dcr.records(WP, CHECKLIST_RESPONSES)
     checklist_produced = _triples(checklist_recs)
@@ -287,6 +295,48 @@ def test_task2_bindings_match_writer_keys():
     assert by_key["wp:" + f"{WP}:D3-ana-credit-rows:_aggregate:splitDiff"][1] == -100.0
     # D3-6 行级期末 = 100 + 30 − 10 = 120
     assert by_key[f"wp:{WP}:D3-rp-rows:p1:endBalance"][1] == 120.0
+
+
+def test_change_rate_writer_values():
+    """变动率转正专测（写入方 adjudication_records 的 change-rate 键族）。
+
+    口径 = D 循环模板 ``calcTemplateChangeRate``（同 D1-1 先例复用 ``template_change_rate``）：
+    期初、期末都 0 ⇒ 不记；期初 0、期末正 ⇒ 1；期初 0、期末负 ⇒ 不记（页面 N/A）；其余 = 变动额 ÷ 期初，
+    round 4 位。用非对称夹具（性质行不同 期初/期末）让 change 与 change-rate 可区分。
+    """
+    rows = [
+        # nature-other：期初 100 → 期末 150 ⇒ 变动 50、变动率 0.5
+        {"rowId": "r1", "customerName": "甲", "nature": "其他", "priorUnadjusted": 100.0,
+         "priorAdjustment": 0, "priorReclass": 0, "priorAudited": 100.0,
+         "endUnadjusted": 150.0, "endAje": 0, "endRje": 0, "endAudited": 150.0,
+         "agingPrior": {"within1": 100.0}, "agingAudited": {"within1": 150.0}},
+        # nature-fixed-asset-sales：期初 0 → 期末 0 ⇒ 变动率不记（页面显示空）
+        {"rowId": "r2", "customerName": "乙", "nature": "预收销售固定资产款", "priorUnadjusted": 0.0,
+         "priorAdjustment": 0, "priorReclass": 0, "priorAudited": 0.0,
+         "endUnadjusted": 0.0, "endAje": 0, "endRje": 0, "endAudited": 0.0,
+         "agingPrior": {"within1": 0.0}, "agingAudited": {"within1": 0.0}},
+        # nature-land-use-right：期初 0 → 期末 80 ⇒ 变动率 1（100%）
+        {"rowId": "r3", "customerName": "丙", "nature": "预收销售土地使用权款", "priorUnadjusted": 0.0,
+         "priorAdjustment": 0, "priorReclass": 0, "priorAudited": 0.0,
+         "endUnadjusted": 80.0, "endAje": 0, "endRje": 0, "endAudited": 80.0,
+         "agingPrior": {"within1": 0.0}, "agingAudited": {"within1": 80.0}},
+    ]
+    resp = {"D3-det-rows": json.dumps(rows, ensure_ascii=False)}
+    recs = dvs.all_records(WP, resp, None, SEGMENTS)
+    by_key = {r[0]: r for r in recs}
+    # 其他：50 / 100 = 0.5（round 4 位）
+    assert by_key[f"wp:{WP}:D3-adj:nature-other:change-rate"][1] == 0.5
+    # 固定资产款全零 ⇒ 不记（宁缺勿造）
+    assert f"wp:{WP}:D3-adj:nature-fixed-asset-sales:change-rate" not in by_key
+    # 土地使用权款：期初 0、期末正 ⇒ 1.0
+    assert by_key[f"wp:{WP}:D3-adj:nature-land-use-right:change-rate"][1] == 1.0
+    # 变动额仍 0 也写（不受变动率影响）
+    assert by_key[f"wp:{WP}:D3-adj:nature-fixed-asset-sales:change"][1] == 0.0
+    # 绑定 unit=ratio（库内存小数、前端 ×100 显示）
+    rate = [b for b in vb.BINDINGS if b.meta_id == "d3-1.change-rate"]
+    assert len(rate) == 1 and rate[0].unit == "ratio" and rate[0].field == "change-rate"
+    # 从 REALTIME 移出（完备性判据要求不相交，这里显式钉住）
+    assert "d3-1.change-rate" not in vb.REALTIME
 
 
 def test_bindings_have_records_in_existing_keys():
@@ -361,8 +411,8 @@ def test_assembled_parts_shapes():
     # 单值
     assert by_id["d3-1.contract-liability-hint"]["current_value"] == 42.0
     assert by_id["d3-2.end-unadjusted"]["current_value"] == 7.0
-    # 没绑定的条目不带值字段
-    assert "current_value" not in by_id["d3-1.change-rate"] and "current_values" not in by_id["d3-1.change-rate"]
+    # 变动率（转正小修）：逐行绑定 ⇒ 无 current_value；本 values 里没有 change-rate 键 ⇒ 无值不产形状
+    assert "current_value" not in by_id["d3-1.change-rate"] and "value_summary" not in by_id["d3-1.change-rate"]
 
 
 def test_assembled_rows_shape():
@@ -449,6 +499,8 @@ MUTATIONS = {
     # 单值条目登记成逐行（前缀写错）⇒ 固定行键不再被逐行 pattern 命中（变异双通道：产出 + 真实键）
     "聚合值登记成逐行": (lambda: _replace("d3-1.contract-liability-hint", row="othr-*"), "produced"),
     "真实键清单里匹配不到": (lambda: _replace("d3-1.total", row="nature-totals"), "keys"),
+    # 变动率（转正小修）：字段写错 ⇒ 逐行产出匹配不到
+    "变动率字段写错": (lambda: _replace("d3-1.change-rate", field="rate"), "produced"),
     # 第二档：B1 合计键写到不产出的行（total 是固定行）
     "第二档合计行写错": (lambda: _replace("d3-2.prior-audited", row="totals"), "produced"),
     "第二档差额方向字段写错": (lambda: _replace("d3-1.nature-aging-diff", field="prior-diff"), "produced"),

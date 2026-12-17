@@ -27,7 +27,7 @@ export const D3_FORMULA_DECLARATIONS = true
  * @sheet D3-3
  * @id d3-3.approved-adjustment-bringin
  * @order 20
- * @source 后端统一刷新时带入，非前端汇总（d3_adjustment_bringin）
+ * @source 后端统一刷新时带入，非前端汇总
  * @symbol plan
  * @owner backend:app.services.formula_hub.d3_adjustment_bringin
  */

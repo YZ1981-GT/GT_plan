@@ -192,8 +192,11 @@ def test_cited_symbols_are_used_by_that_sheet(meta_id):
 
 
 def test_source_text_shows_no_identifier_outside_trailing_group():
-    """公式中心「说明」列句中不露函数名（句中标识符进悬浮，2026-12-14 复盘 F 系列）。"""
-    problems = sk.source_identifier_problems(_meta())
+    """公式中心「说明」列句中不露函数名（句中标识符进悬浮，2026-12-14 复盘 F 系列）。
+
+    后端实现条目（``BACKEND_OWNED``）跳过：其说明里的模块名是可发现性线索、且声明文件逐字比对钉着，
+    生成器不能单方面去掉（2026-12-17 D3 source 清理时定）。D3 现无豁免：两条残留已改平实中文。"""
+    problems = sk.source_identifier_problems(_meta(), skip_ids=frozenset(BACKEND_OWNED))
     assert not problems, "\n".join(problems)
 
 

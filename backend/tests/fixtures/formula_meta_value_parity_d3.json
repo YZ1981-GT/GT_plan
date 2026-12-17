@@ -32,6 +32,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-1-to-2-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": 0.3166206951215236,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": -656631.88,
@@ -62,6 +68,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.182862709853063,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": -287580.19999999995,
@@ -90,6 +102,12 @@
           "meta": null,
           "value": -2285607.32,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -4.147357822529436,
+          "digits": 4
         },
         {
           "key": "D3-adj:aging-over-3-years:current-aud",
@@ -144,6 +162,12 @@
           "meta": null,
           "value": 684950.1000000001,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -0.6595140479360294,
+          "digits": 4
         },
         {
           "key": "D3-adj:aging-within-1-year:current-aud",
@@ -222,6 +246,12 @@
           "meta": null,
           "value": -120440.63,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": 0.1790713412388169,
+          "digits": 4
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:current-aje",
@@ -330,6 +360,12 @@
           "meta": null,
           "value": 1266286.05,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": 5.80346628824026,
+          "digits": 4
         },
         {
           "key": "D3-adj:nature-other:current-aje",
@@ -628,6 +664,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-1-to-2-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.6042047766654066,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": 1114410.51,
@@ -658,6 +700,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -2.9213467789148098,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 1267996.88,
@@ -686,6 +734,12 @@
           "meta": null,
           "value": -2176314.35,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.1650702985442039,
+          "digits": 4
         },
         {
           "key": "D3-adj:aging-over-3-years:current-aud",
@@ -740,6 +794,12 @@
           "meta": null,
           "value": 1356475.65,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-within-1-year:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -15.223942433272978,
+          "digits": 4
         },
         {
           "key": "D3-adj:aging-within-1-year:current-aud",
@@ -862,6 +922,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:nature-land-use-right:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.2785615479879553,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:nature-land-use-right:current-aje",
           "meta": null,
           "value": -675748.84,
@@ -926,6 +992,12 @@
           "meta": null,
           "value": -375638.32,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-other:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -89.2963094148558,
+          "digits": 4
         },
         {
           "key": "D3-adj:nature-other:current-aje",
@@ -1224,6 +1296,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-1-to-2-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": 0.7529099518979376,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-1-to-2-years:current-aud",
           "meta": null,
           "value": -1413251.29,
@@ -1254,6 +1332,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-2-to-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -0.5834834115141718,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-2-to-3-years:current-aud",
           "meta": null,
           "value": 520554.91000000003,
@@ -1282,6 +1366,12 @@
           "meta": null,
           "value": -753745.9400000001,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:aging-over-3-years:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.4619055993157684,
+          "digits": 4
         },
         {
           "key": "D3-adj:aging-over-3-years:current-aud",
@@ -1338,6 +1428,12 @@
           "digits": 2
         },
         {
+          "key": "D3-adj:aging-within-1-year:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -1.415842904637326,
+          "digits": 4
+        },
+        {
           "key": "D3-adj:aging-within-1-year:current-aud",
           "meta": null,
           "value": -228799.0199999999,
@@ -1372,6 +1468,12 @@
           "meta": null,
           "value": 86364.24999999988,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-contract-invalid:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": -0.11099642444851222,
+          "digits": 4
         },
         {
           "key": "D3-adj:nature-contract-invalid:current-aje",
@@ -1438,6 +1540,12 @@
           "meta": null,
           "value": 587644.8,
           "digits": 2
+        },
+        {
+          "key": "D3-adj:nature-fixed-asset-sales:change-rate",
+          "meta": "d3-1.change-rate",
+          "value": 3.7208366989374144,
+          "digits": 4
         },
         {
           "key": "D3-adj:nature-fixed-asset-sales:current-aje",

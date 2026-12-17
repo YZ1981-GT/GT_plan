@@ -451,13 +451,20 @@ def split_trailing_symbols(text: str) -> tuple[str, list[str]]:
 
 
 def source_identifier_problems(meta: Iterable[Mapping[str, Any]], *,
-                               whitelist: frozenset[str] = SOURCE_TERM_WHITELIST) -> list[str]:
+                               whitelist: frozenset[str] = SOURCE_TERM_WHITELIST,
+                               skip_ids: frozenset[str] = frozenset()) -> list[str]:
     """``source`` 去掉结尾标识符括号组后，剩余文字不得再有英文词（白名单术语除外）；问题点名 id。
 
     公式中心「说明」列只把结尾那组挪进悬浮提示，句中或夹在中文括号里的函数名审计员会直接看到 ——
-    函数名一律挪到说明末尾的「（A、B）」里（不要删：判据 1 靠它查页面在用）。"""
+    函数名一律挪到说明末尾的「（A、B）」里（不要删：判据 1 靠它查页面在用）。
+
+    ``skip_ids``（后端实现条目，各科目 parity 守卫的 ``BACKEND_OWNED`` 登记）跳过：说明里的模块名是给
+    维护者的可发现性线索（公式中心「数据链路」按模块追踪），且生成器的「声明 ↔ 元数据」逐字比对钉着
+    声明文件不能单方面去掉。D3 两条 2026-12-17 已按用户拍板改平实中文，不回填豁免。"""
     problems = []
     for e in meta:
+        if e.get("id") in skip_ids:
+            continue
         text, _ = split_trailing_symbols(e.get("source") or "")
         words = [w for w in dict.fromkeys(_SOURCE_WORD_RE.findall(text))
                  if w not in whitelist and not _CELL_REF_RE.fullmatch(w)]

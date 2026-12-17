@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.services.formula_hub import d3_adjudication as m
+from app.services.formula_hub.d1_value_sources import template_change_rate
 from app.services.formula_hub.d2_value_sources import Record, _atom, _key
 
 TOP_ROWS = 30
@@ -136,12 +137,26 @@ def adjudication_records(wp_id: Any, model: Mapping[str, Any], segments: Sequenc
             # 变动额（批 A，spec d3-value-coverage-and-crosscheck 任务 2）：期末审定 − 期初审定，逐行、0 也写
             # （页面变动额列每行都显示，``toPageRow.changeAmount = calcChangeAmount(current, prior)``）
             change = round(values["aud"] - round(c["prior"]["audited"], 2), 2)
+            change_parts = [
+                _atom("WP_ROW", "期末审定", values["aud"],
+                      _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "current-aud")),
+                _atom("WP_ROW", "期初审定", round(c["prior"]["audited"], 2),
+                      _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "prior-aud")),
+            ]
             out.append((_key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "change"), change,
-                        [_atom("WP_ROW", "期末审定", values["aud"],
-                               _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "current-aud")),
-                         _atom("WP_ROW", "期初审定", round(c["prior"]["audited"], 2),
-                               _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "prior-aud"))],
-                        f"{base} · 变动额", "变动额 = 期末审定 − 期初审定"))
+                        change_parts, f"{base} · 变动额", "变动额 = 期末审定 − 期初审定"))
+            # 变动率（与变动额同批，spec d3-value-coverage-and-crosscheck 后续小修）：D 循环模板口径
+            # ``calcAdjudicationChangeRate`` = ``template_change_rate``（同 D1-1 先例，跨科目复用同一函数）；
+            # 期初为 0（不显示 / N/A）的行不记（宁缺勿造，页面显示空或 N/A）；比率保留 4 位（同 D1 _ROUND_RATE）
+            rate = template_change_rate(round(c["prior"]["audited"], 2), values["aud"])
+            if rate is not None:
+                out.append((_key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "change-rate"),
+                            round(rate, 4),
+                            [_atom("WP_ROW", "变动额", change,
+                                   _key(wp_id, "D3-adj", f"{section}-{c['rowKey']}", "change")),
+                             change_parts[1]],
+                            f"{base} · 变动率",
+                            "变动率 = 变动额 ÷ 期初审定；期初为 0、期末为正时取 100%，期初、期末都为 0 或期末为负时不计算"))
         for period in ("prior", "current"):
             total = round(model[section]["total"][period]["audited"], 2)
             out.append((_key(wp_id, "D3-adj", f"{section}-total", f"{period}-aud"), total,

@@ -240,7 +240,7 @@ export function useD3Analysis(options: UseD3AnalysisOptions) {
    * @sheet D3-4
    * @id d3-4.split-diff
    * @order 30
-   * @source 借/贷差异行，TB 总计取后端种子（d3_analysis_totals）
+   * @source 借/贷差异行，试算表总计取后端种子
    */
   const sections: ComputedRef<AnalysisSection[]> = computed(() => {
     // Debit analysis section

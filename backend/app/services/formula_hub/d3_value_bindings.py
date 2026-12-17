@@ -75,6 +75,10 @@ BINDINGS: tuple[Binding, ...] = (
     # 批 A：D3-1 变动额（逐行；写入方 adjudication_records 每行「期末审定 − 期初审定」，0 也写；
     # 页面 toPageRow / buildSubtotalRow 同口径，逐行 = nature-* / aging-* 分类行）
     *_rows("d3-1.change-amount", ADJ_KEY, ("change",)),
+    # 变动率（同批 A 之后的小修）：D 循环模板口径 ``calcAdjudicationChangeRate``；写入方
+    # adjudication_records 每行「变动额 ÷ 期初审定」（复用 D1 的 template_change_rate），算不出的行不记
+    # ⇒ unit=ratio 库内存小数（同 D1-1.change-rate / d3-7.anomaly-rate 先例）
+    *(Binding("d3-1.change-rate", ADJ_KEY, "*", "change-rate", labels_source=False, unit="ratio"),),
     # 批 B：D3-3 借贷平衡（d3_checklist_records._aggregate_d3_adjustment_balance；
     # isBalanced = 精确相等，同页面 debitTotal === creditTotal，与 D4-4 的 <0.005 不同）
     *(Binding("d3-3.debit-credit-balance", "D3-aje-rows", AGGREGATE_ROW, f, label=label,
@@ -129,8 +133,7 @@ _FETCH = "由页面打开时从其他表取数，后端没有存取数结果"
 #: ``meta_parity_skeleton.realtime_reason_problems`` 卡点，D3 parity 守卫已接线）。
 REALTIME: dict[str, str] = {
     # D3-1 审定表（tb-diff / tb-diff-prior 已转结构化勾稽 d3.aging_tb_diff[_prior]，从 REALTIME 移出；
-    # change-amount 已转值绑定（任务 2 批 A），change-rate 是比例类、R3 排除仍留）
-    "d3-1.change-rate": _CALC,
+    # change-amount / change-rate 已转值绑定：批 A + 变动率小修，写入方 adjudication_records 同批产出）
     # D3-3 调整分录（debit-credit-balance 已转值绑定，任务 2 批 B）
     "d3-3.approved-adjustment-bringin": "由后端在统一刷新时带入，没有前端值；带入结果落在 D3-2 明细行，由明细记录追溯",
     # D3-4 分析性复核（分拆合计 / 差异已转值绑定，任务 2 批 C；top5 系列是纯展示排序，后端记名次键位脆弱，留）

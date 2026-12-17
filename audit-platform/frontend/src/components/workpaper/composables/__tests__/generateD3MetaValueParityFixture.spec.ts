@@ -21,6 +21,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { readD3AdjudicationModel } from '../d3AdjudicationModel'
+import { calcTemplateChangeRate } from '../templateChangeRate'
 import { recalcRowFormulas } from '../useD3Detail'
 
 function repoRoot(): string {
@@ -41,7 +42,7 @@ const ROOT = repoRoot()
 const FIXTURE = resolve(ROOT, 'backend/tests/fixtures/formula_meta_value_parity_d3.json')
 const UPDATE = process.env.UPDATE_D3_META_VALUE_PARITY === '1'
 
-interface Entry { key: string; meta: string | null; value: number; digits: 2 }
+interface Entry { key: string; meta: string | null; value: number; digits: 2 | 4 }
 interface Case { name: string; rows: object[] }
 
 /** 与真实库项目段配置同形的段 key（后端 SEGMENTS 同款） */
@@ -90,7 +91,8 @@ const CASES: Case[] = [
 
 function compute(c: Case): Entry[] {
   const out: Entry[] = []
-  const add = (key: string, meta: string | null, value: number) => out.push({ key, meta, value, digits: 2 })
+  const add = (key: string, meta: string | null, value: number, digits: 2 | 4 = 2) =>
+    out.push({ key, meta, value, digits })
   if (c.rows.length === 0) return out.sort((a, b) => (a.key < b.key ? -1 : 1))
 
   // B1：D3-2 合计 H / O / T（页面 = rows.map(recalcRowFormulas) 后逐列求和；Q 既有记录也一并对拍）
@@ -168,6 +170,12 @@ function compute(c: Case): Entry[] {
   for (const section of ['nature', 'aging'] as const) {
     for (const row of model[section].rows) {
       add(`D3-adj:${section}-${row.rowKey}:change`, null, row.current.audited - row.prior.audited)
+      // 变动率（转正小修）：D 循环模板口径 calcTemplateChangeRate（后端复用 d1_value_sources.template_change_rate），
+      // 期初、期末都 0 或期初 0 期末负 ⇒ 不记（与后端「算不出不记」同口径）；比率保留 4 位（同后端 round(rate, 4)）
+      const rate = calcTemplateChangeRate(row.prior.audited, row.current.audited)
+      if (rate !== '' && rate !== 'N/A') {
+        add(`D3-adj:${section}-${row.rowKey}:change-rate`, 'd3-1.change-rate', rate, 4)
+      }
     }
   }
   // B2：性质 − 账龄（期末审定）
