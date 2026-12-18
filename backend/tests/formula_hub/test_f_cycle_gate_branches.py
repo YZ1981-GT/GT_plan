@@ -360,6 +360,19 @@ class TestImplMethodRegistered:
         assert callable(getattr(ProductionGate, "check_f_cycle_hub_checks", None))
         assert callable(getattr(ComboGate, "check_f_cycle_hub_checks", None))
 
+    def test_combo_gate_borrows_helper_and_suffixes(self):
+        """🔴 组合类必须借齐 helper + SUFFIXES：_gate.ConsistencyGate 不是 _impl.ConsistencyGate
+        子类，主方法体内的 ``self._f_cycle_subject_items`` / ``self._F_CYCLE_STRUCTURAL_SUFFIXES``
+        只会在 _Impl 上解析——只借主方法 ⇒ 生产入口跑 hub 检查必 AttributeError，被 ``@_guarded``
+        吞成单条 exception 条目，四科勾稽在生产路径恒不执行（tmp_i_gate/gate_rehearsal.py 实证）。"""
+        from app.services.consistency_gate._gate import ConsistencyGate as ComboGate
+        for attr in ("_f_cycle_subject_items", "_F_CYCLE_STRUCTURAL_SUFFIXES"):
+            assert hasattr(ComboGate, attr), attr
+        from types import SimpleNamespace
+        gate = ComboGate(SimpleNamespace())
+        assert callable(gate._f_cycle_subject_items)
+        assert gate._F_CYCLE_STRUCTURAL_SUFFIXES == ("底稿", "已裁剪或删除")
+
     def test_branches_registered(self):
         """5 条新分支键全部登记且 kind 正确"""
         from app.services.consistency_gate._branches import BRANCHES

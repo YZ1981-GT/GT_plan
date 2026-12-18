@@ -14,6 +14,7 @@ from app.services.consistency_gate._d_cycle_checks import DCycleChecksMixin
 from app.services.consistency_gate._e1_checks import E1ChecksMixin
 from app.services.consistency_gate._f_cycle_checks import FCycleChecksMixin
 from app.services.consistency_gate._h_checks import HChecksMixin
+from app.services.consistency_gate._i_checks import IChecksMixin
 from app.services.consistency_gate._helpers import HelpersMixin
 from app.services.consistency_gate._impl import ConsistencyGate as _ImplGate
 
@@ -26,6 +27,7 @@ class ConsistencyGate(
     DCycleChecksMixin,
     FCycleChecksMixin,
     HChecksMixin,
+    IChecksMixin,
     CycleChecksMixin,
     HelpersMixin,
 ):

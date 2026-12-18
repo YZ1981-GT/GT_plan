@@ -156,3 +156,10 @@ class DCycleChecksMixin:
     """D 循环五科目统一勾稽（组合类见 _gate.ConsistencyGate）。"""
 
     check_d_cycle_hub_checks = _Impl.check_d_cycle_hub_checks
+
+    # 🔴 helper 必须一并借（tmp_i_gate/gate_rehearsal.py 演练实证的同型缺陷）：组合类不是
+    # _Impl 子类，主方法体内 ``self._d_cycle_subject_items`` / ``self._D_CYCLE_STRUCTURAL_SUFFIXES``
+    # 只会在 _Impl 上解析；只借主方法 ⇒ 生产入口（router/签字/导出走 _gate.ConsistencyGate）跑
+    # hub 检查必 AttributeError，被 ``@_guarded`` 吞成单条 exception 条目，五科勾稽在生产路径恒不执行。
+    _d_cycle_subject_items = _Impl._d_cycle_subject_items
+    _D_CYCLE_STRUCTURAL_SUFFIXES = _Impl._D_CYCLE_STRUCTURAL_SUFFIXES

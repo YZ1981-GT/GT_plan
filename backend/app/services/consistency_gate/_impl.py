@@ -73,7 +73,12 @@ class ConsistencyGate:
         # 旧体系 A check_h_cycle_triangle_reconciliation 并存不退役，VR-H1-01/02 已在旧方法内退役）
         checks.extend(await self.check_h_cycle_hub_checks(project_id, year))
 
-        # I spec I-F6: 3 条 I 循环三角勾稽规则 (VR-I1-01 + VR-I3-01 + VR-I6-01)
+        # spec i-cycle-formula-second-tier-closure R3: I1/I2/I3/I4/I6 五科目统一勾稽（只读消费公式中心产出；
+        # 旧体系 A check_i_cycle_triangle_reconciliation 并存不退役，VR-I6-01 已在旧方法内退役）
+        checks.extend(await self.check_i_cycle_hub_checks(project_id, year))
+
+        # I spec I-F6: 2 条 I 循环三角勾稽规则 (VR-I1-01 + VR-I3-01；VR-I6-01 已由
+        # check_i_cycle_hub_checks → i_extra_checks.i6 validate 承接退役，spec i-cycle R3)
         checks.extend(await self.check_i_cycle_triangle_reconciliation(project_id, year))
 
         # G spec G-F6: 4 条 G 投资循环三角勾稽规则
@@ -925,21 +930,20 @@ class ConsistencyGate:
     async def check_i_cycle_triangle_reconciliation(
         self, project_id: UUID, year: int
     ) -> list[CheckItem]:
-        """3 条 I 无形资产循环三角勾稽规则 (VR-I1-01 + VR-I3-01 + VR-I6-01)
+        """2 条 I 无形资产循环三角勾稽规则 (VR-I1-01 + VR-I3-01)
 
         VR-I1-01: 无形资产期末 = 期初 + 增加(I1-5) − 减少(I1-6) − 摊销(I1-10/I1-11) (blocking, tolerance=1.0)
         VR-I3-01: 商誉期末 = 期初 − 减值损失(I3-6) (blocking, tolerance=1.0)
-        VR-I6-01: 研发费用总额 = 费用化金额(I6) + 资本化金额(I2) (blocking, tolerance=1.0)
 
-        VR-I6-01 校验时机约束: 当 I6 和 I2 **都已保存** (parsed_data 含对应字段) 时才触发 blocking;
-        任一未保存时 skip (passed=true, details="对方底稿未保存，跳过") — 避免 I6 先保存时因 I2 未填而误阻断
+        spec i-cycle-formula-second-tier-closure R3：VR-I6-01 检查逻辑退役（研发费用总额=费用化+资本化
+        与 ``i_extra_checks.i6_subject_checks`` 的同型条目重复），其口径由 ``check_i_cycle_hub_checks``
+        → ``i_extra_checks`` 承接（公式中心五科条目）；VR-I1-01/VR-I3-01 是时点三角恒等式，与公式中心
+        「审定↔TB 余额核对」不同型 ⇒ 保留注明（第二批承接）。
         """
         checks: list[CheckItem] = []
 
         i1_data = await self._get_wp_parsed_data(project_id, "I1")
-        i2_data = await self._get_wp_parsed_data(project_id, "I2")
         i3_data = await self._get_wp_parsed_data(project_id, "I3")
-        i6_data = await self._get_wp_parsed_data(project_id, "I6")
 
         # VR-I1-01: 无形资产期末 = 期初 + 增加 − 减少 − 摊销 (blocking)
         try:
@@ -1003,37 +1007,6 @@ class ConsistencyGate:
         except Exception as e:
             logger.warning("VR-I3-01 check failed: %s", e)
             checks.append(_not_executed('I3勾稽:商誉期末=期初-减值损失', branch_id='i_cycle_triangle_reconciliation.4.exception', reason=f"检查异常: {e}", severity='blocking'))
-
-        # VR-I6-01: 研发费用总额 = 费用化 + 资本化 (blocking, 仅当 I6 和 I2 都已保存)
-        try:
-            rd_total = self._extract_decimal(i6_data, "rd_expense_total")
-            rd_expensed = self._extract_decimal(i6_data, "rd_expensed")
-            rd_capitalized = self._extract_decimal(i2_data, "rd_capitalized_amount")
-
-            # 校验时机约束: I6 或 I2 任一未保存 → skip 不 blocking
-            i6_saved = i6_data is not None and rd_total is not None and rd_expensed is not None
-            i2_saved = i2_data is not None and rd_capitalized is not None
-
-            if not i6_saved or not i2_saved:
-                checks.append(_not_executed('I6勾稽:研发费用=费用化+资本化', branch_id='i_cycle_triangle_reconciliation.5.missing', reason='对方底稿未保存，跳过', severity='blocking'))
-            else:
-                expected = rd_expensed + rd_capitalized
-                diff = abs(rd_total - expected)
-                passed = diff < Decimal("1.0")
-                if passed:
-                    checks.append(_ok('I6勾稽:研发费用=费用化+资本化', details=f"研发费用总额={rd_total:,.2f}, "
-                        f"费用化={rd_expensed:,.2f} + 资本化={rd_capitalized:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-                else:
-                    checks.append(_fail('I6勾稽:研发费用=费用化+资本化', reason=f"研发费用总额={rd_total:,.2f}, "
-                        f"费用化={rd_expensed:,.2f} + 资本化={rd_capitalized:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", details=f"研发费用总额={rd_total:,.2f}, "
-                        f"费用化={rd_expensed:,.2f} + 资本化={rd_capitalized:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-        except Exception as e:
-            logger.warning("VR-I6-01 check failed: %s", e)
-            checks.append(_not_executed('I6勾稽:研发费用=费用化+资本化', branch_id='i_cycle_triangle_reconciliation.6.exception', reason=f"检查异常: {e}", severity='blocking'))
-
 
         return checks
 
@@ -2091,3 +2064,112 @@ class ConsistencyGate:
         if code == "H5":
             return [_not_executed(name, branch_id='h_cycle_hub_checks.h5.nodata', reason=empty)]
         return [_not_executed(name, branch_id='h_cycle_hub_checks.h8.nodata', reason=empty)]
+    # spec i-cycle-formula-second-tier-closure R3：I1/I2/I3/I4/I6 五科目统一勾稽（体系 B 只读消费公式中心产出；
+    # 旧体系 A i_cycle_triangle_reconciliation 并存不退役，VR-I6-01 已在旧方法内退役）
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _I_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("i_cycle_hub_checks")
+    async def check_i_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """I 循环五科目勾稽（spec i-cycle-formula-second-tier-closure R3）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``I_CYCLE_BLOCKING_CHECK_IDS`` 初版 5 条 tb_diff）不通过 ⇒
+        blocking；其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；
+        「未编制 / 空产出」⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4/D-cycle/F/H/JK 先例）。
+        实现细节见 :mod:`app.services.consistency_gate._i_checks`。分支 ID 字面量留在这里（AST 双射
+        守卫只扫 _impl.py），每科目分支 ≤ ~6 行。I5 无勾稽产出方不扫（CHECKS_FINAL 裁决）。
+        """
+        from app.services.consistency_gate._i_checks import (
+            SUBJECT_NAMES, _load_entries, build_i_cycle_check,
+        )
+
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._i_cycle_subject_items(code, name, entries, reason,
+                                                            build_i_cycle_check, project_id, year))
+        return checks
+
+    async def _i_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._I_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "I1":
+                return [_not_applicable(name, branch_id='i_cycle_hub_checks.i1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='i_cycle_hub_checks.i1.nodata', reason=reason)]
+            if code == "I2":
+                return [_not_applicable(name, branch_id='i_cycle_hub_checks.i2.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='i_cycle_hub_checks.i2.nodata', reason=reason)]
+            if code == "I3":
+                return [_not_applicable(name, branch_id='i_cycle_hub_checks.i3.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='i_cycle_hub_checks.i3.nodata', reason=reason)]
+            if code == "I4":
+                return [_not_applicable(name, branch_id='i_cycle_hub_checks.i4.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='i_cycle_hub_checks.i4.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='i_cycle_hub_checks.i6.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='i_cycle_hub_checks.i6.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "I1":
+            return [_not_executed(name, branch_id='i_cycle_hub_checks.i1.nodata', reason=empty)]
+        if code == "I2":
+            return [_not_executed(name, branch_id='i_cycle_hub_checks.i2.nodata', reason=empty)]
+        if code == "I3":
+            return [_not_executed(name, branch_id='i_cycle_hub_checks.i3.nodata', reason=empty)]
+        if code == "I4":
+            return [_not_executed(name, branch_id='i_cycle_hub_checks.i4.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='i_cycle_hub_checks.i6.nodata', reason=empty)]
+
+    _JK_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("jk_cycle_hub_checks")
+    async def check_jk_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """J/K 循环两科目勾稽（spec jk-cycle-formula-second-tier-closure R3）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送
+        同一 check_producer）：金额型白名单（``JK_CYCLE_BLOCKING_CHECK_IDS`` = {k1.tb_reconciliation}）
+        不通过 ⇒ blocking；其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；
+        「未编制 / 空产出」⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4/D-cycle/F/H/I 先例）。
+        实现细节见 :mod:`app.services.consistency_gate._jk_checks`。分支 ID 字面量留在这里（AST 双射
+        守卫只扫 _impl.py）。J3 无勾稽产出方不扫（CHECKS 裁决不适用）。
+        """
+        from app.services.consistency_gate._jk_checks import (
+            SUBJECT_NAMES, _load_entries, build_jk_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._jk_cycle_subject_items(code, name, entries, reason,
+                                                             build_jk_cycle_check, project_id, year))
+        return checks
+
+    async def _jk_cycle_subject_items(self, code: str, name: str,
+                                      entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._JK_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "J1":
+                return [_not_applicable(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "J1":
+            return [_not_executed(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=empty)]

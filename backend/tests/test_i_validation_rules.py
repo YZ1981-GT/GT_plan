@@ -1,10 +1,11 @@
-"""Tests for I 无形资产循环 3 条 VR (VR-I1-01 + VR-I3-01 + VR-I6-01)
+"""Tests for I 无形资产循环 VR 勾稽（VR-I1-01 + VR-I3-01 保留；VR-I6-01 已退役）
 
 Validates: Requirements I-F6
 - VR-I1-01: 无形资产期末 = 期初 + 增加(I1-5) − 减少(I1-6) − 摊销(I1-10/I1-11) (blocking, tolerance=1.0)
+  - 口径注明：三角恒等式，公式中心第二批承接（i_extra_checks.i1_triangle），旧方法保留
 - VR-I3-01: 商誉期末 = 期初 − 减值损失(I3-6) (blocking, tolerance=1.0)
-- VR-I6-01: 研发费用总额 = 费用化(I6) + 资本化(I2) (blocking, tolerance=1.0)
-  - 时机约束: I6 或 I2 任一未保存 → skip (passed=True, details="对方底稿未保存，跳过")
+- VR-I6-01: **检查逻辑已由公式中心 i6_extra_checks 承接退役**（spec i-cycle-formula-second-tier-closure
+  tasks 4.4：与 i6 勾稽同型 0.01 容差；JSON 治理域条目保留不删，检查逻辑用例已删）
 
 Spec: workpaper-i-intangible-assets-cycle / Sprint 2 / Task 2.14
 """
@@ -279,136 +280,22 @@ class TestICycleTriangleLogic:
         assert rule.status == "not_executed"
         assert "数据不完整" in rule.reason
 
-    # --- VR-I6-01 (双底稿都保存才 blocking) ---
-
-    async def test_vr_i6_01_pass_both_saved(self, db_session, project_id):
-        """VR-I6-01 通过: I6 和 I2 都已保存, total = expensed + capitalized"""
-        gate = ConsistencyGate(db_session)
-        i6_data = {
-            "rd_expense_total": "10000000.00",
-            "rd_expensed": "7000000.00",
-        }
-        i2_data = {
-            "rd_capitalized_amount": "3000000.00",
-        }
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "I1": None, "I2": i2_data, "I3": None, "I6": i6_data
-            }.get(code)
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.passed is True
-        assert rule.severity == "blocking"
-
-    async def test_vr_i6_01_fail_both_saved(self, db_session, project_id):
-        """VR-I6-01 失败: 双底稿都保存但差异 > 1.0"""
-        gate = ConsistencyGate(db_session)
-        i6_data = {
-            "rd_expense_total": "10000000.00",
-            "rd_expensed": "5000000.00",  # 5M + 3M = 8M, diff = 2M
-        }
-        i2_data = {
-            "rd_capitalized_amount": "3000000.00",
-        }
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "I1": None, "I2": i2_data, "I3": None, "I6": i6_data
-            }.get(code)
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.passed is False
-        assert rule.severity == "blocking"
-
-    async def test_vr_i6_01_skip_i2_not_saved(self, db_session, project_id):
-        """VR-I6-01 跳过: I6 已保存但 I2 未保存 → skip 不阻断"""
-        gate = ConsistencyGate(db_session)
-        i6_data = {
-            "rd_expense_total": "10000000.00",
-            "rd_expensed": "7000000.00",
-        }
-        # I2 = None (未保存)
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "I1": None, "I2": None, "I3": None, "I6": i6_data
-            }.get(code)
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "对方底稿未保存" in rule.reason
-
-    async def test_vr_i6_01_skip_i6_not_saved(self, db_session, project_id):
-        """VR-I6-01 跳过: I2 已保存但 I6 未保存 → skip 不阻断"""
-        gate = ConsistencyGate(db_session)
-        i2_data = {
-            "rd_capitalized_amount": "3000000.00",
-        }
-        # I6 = None (未保存)
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "I1": None, "I2": i2_data, "I3": None, "I6": None
-            }.get(code)
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "对方底稿未保存" in rule.reason
-
-    async def test_vr_i6_01_skip_both_unsaved(self, db_session, project_id):
-        """VR-I6-01 跳过: I6 和 I2 都未保存 → skip 不阻断"""
-        gate = ConsistencyGate(db_session)
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
-        ):
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "对方底稿未保存" in rule.reason
-
-    async def test_vr_i6_01_skip_partial_field_missing(self, db_session, project_id):
-        """VR-I6-01 跳过: I6 dict 存在但缺关键字段 → 视为未保存 skip"""
-        gate = ConsistencyGate(db_session)
-        i6_data = {
-            "rd_expense_total": "10000000.00",
-            # rd_expensed 缺失
-        }
-        i2_data = {
-            "rd_capitalized_amount": "3000000.00",
-        }
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "I1": None, "I2": i2_data, "I3": None, "I6": i6_data
-            }.get(code)
-            checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "研发费用" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "对方底稿未保存" in rule.reason
+    # --- VR-I6-01：已退役（spec i-cycle-formula-second-tier-closure tasks 4.4）---
+    # VR-I6-01 与公式中心 i6 勾稽同型（研发费用总额=费用化+资本化，容差 1 元），其口径由
+    # check_i_cycle_hub_checks → i6_extra_checks 承接（JSON 条目保留属治理域不删，检查逻辑用例退役）；
+    # 旧方法体里的 I6 段已删，旧方法现只出 I1/I3 两条（历史编号 3/4/5/6 不改）。
 
     # --- Integration tests ---
 
     async def test_all_skip_when_no_data(self, db_session, project_id):
-        """所有数据缺失时全部跳过 (status=not_executed), 长度=3"""
+        """所有数据缺失时全部跳过 (status=not_executed), 长度=2（VR-I6-01 退役后只剩 I1-01 与 I3-01）"""
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
         ):
             checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
 
-        assert len(checks) == 3
+        assert len(checks) == 2
         for c in checks:
             assert c.status == "not_executed"
 
@@ -434,21 +321,23 @@ class TestICycleTriangleLogic:
         assert result.has_blocking_failures is True
 
     async def test_all_three_rules_returned(self, db_session, project_id):
-        """check_i_cycle_triangle_reconciliation 始终返回 3 条规则结果"""
+        """check_i_cycle_triangle_reconciliation 返回剩余 2 条规则结果
+
+        （VR-I6-01 已由 check_i_cycle_hub_checks → i6_extra_checks 承接退役；历史编号不改。）
+        """
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
         ):
             checks = await gate.check_i_cycle_triangle_reconciliation(project_id, 2025)
 
-        assert len(checks) == 3
+        assert len(checks) == 2
         check_names = " ".join(c.check_name for c in checks)
         assert "无形资产期末" in check_names
         assert "商誉期末" in check_names
-        assert "研发费用" in check_names
 
     async def test_all_blocking_severity(self, db_session, project_id):
-        """3 条 I 循环规则全部 severity=blocking"""
+        """剩余 2 条 I 循环规则（VR-I6-01 退役后）全部 severity=blocking"""
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
@@ -468,7 +357,11 @@ class TestIIntegrationWithRunAllChecks:
     """Verify check_i_cycle_triangle_reconciliation is wired into run_all_checks."""
 
     async def test_i_cycle_checks_included(self, db_session, project_id):
-        """run_all_checks 包含 3 条 I 循环三角勾稽规则"""
+        """run_all_checks 包含剩余 2 条旧三角勾稽 + 公式中心 I 循环五科目条目
+
+        （spec i-cycle-formula-second-tier-closure R3：VR-I6-01 退役，其同型口径由
+        check_i_cycle_hub_checks → i6_extra_checks 承接；空库下五科目各出一条 .nodata。）
+        """
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
@@ -478,11 +371,10 @@ class TestIIntegrationWithRunAllChecks:
         i_check_names = [
             c.check_name for c in result.checks if c.check_name.startswith("I")
         ]
-        assert len(i_check_names) >= 3
+        assert len(i_check_names) >= 2
         joined = " ".join(i_check_names)
         assert "无形资产期末" in joined
         assert "商誉期末" in joined
-        assert "研发费用" in joined
 
     async def test_i_blocking_failure_propagates_to_overall(self, db_session, project_id):
         """I 循环 blocking 失败时 overall=fail"""

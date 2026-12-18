@@ -94,9 +94,17 @@ BRANCHES: dict[str, BranchSpec] = {
     "i_cycle_triangle_reconciliation.2.exception": BranchSpec(check="i_cycle_triangle_reconciliation", kind="exception"),
     "i_cycle_triangle_reconciliation.3.missing": BranchSpec(check="i_cycle_triangle_reconciliation", kind="missing"),
     "i_cycle_triangle_reconciliation.4.exception": BranchSpec(check="i_cycle_triangle_reconciliation", kind="exception"),
-    "i_cycle_triangle_reconciliation.5.missing": BranchSpec(check="i_cycle_triangle_reconciliation", kind="missing"),
-    "i_cycle_triangle_reconciliation.6.exception": BranchSpec(check="i_cycle_triangle_reconciliation", kind="exception"),
+    # 5.missing/6.exception 随 VR-I6-01 退役删除（公式中心 i6.validate_vri601 承接，spec i-cycle R3；历史编号不改原则同 H 段）
     "i_cycle_triangle_reconciliation.exception": BranchSpec(check="i_cycle_triangle_reconciliation", kind="exception"),
+    # spec i-cycle-formula-second-tier-closure R3：I1/I2/I3/I4/I6 五科目统一分支（每科目一个 .nodata，
+    # 无底稿 / 未编制 / 勾稽空产出共用；异常是方法级 i_cycle_hub_checks.exception，由 @_guarded 产出；
+    # I5 无标准科目无勾稽产出方，不登记）
+    "i_cycle_hub_checks.i1.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
+    "i_cycle_hub_checks.i2.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
+    "i_cycle_hub_checks.i3.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
+    "i_cycle_hub_checks.i4.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
+    "i_cycle_hub_checks.i6.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
+    "i_cycle_hub_checks.exception": BranchSpec(check="i_cycle_hub_checks", kind="exception"),
     "is_reconciliation.1.missing": BranchSpec(check="is_reconciliation", kind="missing"),
     "is_reconciliation.2.missing": BranchSpec(check="is_reconciliation", kind="missing"),
     "is_reconciliation.3.exception": BranchSpec(check="is_reconciliation", kind="exception"),
