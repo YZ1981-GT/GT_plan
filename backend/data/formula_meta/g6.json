@@ -8,14 +8,14 @@
       ],
       "order": 10,
       "name": "审定数",
-      "formula": "未审数 + AJE + RJE",
+      "formula": "未审数 + 账项调整",
       "category": "计算",
-      "source": "各行审定（calcAuditedAmount）",
+      "source": "各行审定（calcAdjustedAmount）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcAuditedAmount",
-      "owner": "useG6OthBonFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6OthBonFormulaEngine.ts"
+      "symbol": "audited",
+      "owner": "useG6MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6MainAdjudication.ts"
     },
     {
       "id": "g6-1.change-amount",
@@ -26,12 +26,12 @@
       "name": "变动额 / 变动率",
       "formula": "期末审定 − 期初审定；÷ 期初审定",
       "category": "计算",
-      "source": "（calcChangeAmount、calcChangeRate）",
+      "source": "变动额与变动率（calcChangeRate）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcChangeAmount",
-      "owner": "useG6OthBonFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6OthBonFormulaEngine.ts"
+      "symbol": "changeAmount",
+      "owner": "useG6MainAdjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6MainAdjudication.ts"
     },
     {
       "id": "g6-1.g6-account-code",
@@ -58,12 +58,28 @@
       "name": "期末余额",
       "formula": "期初 + 借方发生 − 贷方发生",
       "category": "计算",
-      "source": "借方科目明细期末余额（calcEndBalance）",
+      "source": "借方科目明细期末余额（calcPeriodEndComponent）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcEndBalance",
-      "owner": "useG6OthBonFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6OthBonFormulaEngine.ts"
+      "symbol": "closingCost",
+      "owner": "useG6MainDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6MainDetail.ts"
+    },
+    {
+      "id": "g6-3.totals",
+      "sheets": [
+        "G6-3"
+      ],
+      "order": 10,
+      "name": "合计",
+      "formula": "Σ 期初审定 / 本期计提 / 本期转回 / 本期转销 / 期末审定",
+      "category": "计算",
+      "source": "明细行各列求和（sumG6BadDebtLeaves）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "openingUnadjusted",
+      "owner": "useG6BadDebtDetail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6BadDebtDetail.ts"
     },
     {
       "id": "g6-4.balance-tolerance",
@@ -80,6 +96,38 @@
       "symbol": "BALANCE_TOLERANCE",
       "owner": "useG6MainAdjustment",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG6MainAdjustment.ts"
+    },
+    {
+      "id": "g6-11.stage-determination",
+      "sheets": [
+        "G6-11"
+      ],
+      "order": 10,
+      "name": "三阶段判定",
+      "formula": "已减值→Stage3；SICR且无豁免→Stage2；其余→Stage1",
+      "category": "计算",
+      "source": "逐行三阶段判定（recalcRow）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "recalcRow",
+      "owner": "useG6EclStageClassification",
+      "file": "audit-platform/frontend/src/composables/useG6EclStageClassification.ts"
+    },
+    {
+      "id": "g6-11.stage-summary",
+      "sheets": [
+        "G6-11"
+      ],
+      "order": 20,
+      "name": "阶段统计",
+      "formula": "Σ 各审计阶段项目数；不一致 = 企业阶段 ≠ 审计阶段的行数",
+      "category": "计算",
+      "source": "阶段统计（summary）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "summary",
+      "owner": "useG6EclStageClassification",
+      "file": "audit-platform/frontend/src/composables/useG6EclStageClassification.ts"
     },
     {
       "id": "g6-12.impairment-provision",
@@ -112,6 +160,22 @@
       "symbol": "calcImpairmentFromPv",
       "owner": "useG6EclFormulaEngine",
       "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-12.subtotal",
+      "sheets": [
+        "G6-12"
+      ],
+      "order": 25,
+      "name": "分组小计",
+      "formula": "Σ 各列（摊余成本 / 现值 / 减值准备 / 账面余额 / 调整）",
+      "category": "计算",
+      "source": "阶段分组与合计行（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSubtotal",
+      "owner": "useG6EclImpairmentCalc",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG6EclImpairmentCalc.ts"
     },
     {
       "id": "g6-12.impairment-adjustment",
@@ -178,10 +242,121 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG6EclImpairmentCalc.ts"
     },
     {
+      "id": "g6-13.term-adjusted-pd",
+      "sheets": [
+        "G6-13"
+      ],
+      "order": 20,
+      "name": "期限折算 PD",
+      "formula": "1 − (1 − 边际PD)^(月数 ÷ 12)",
+      "category": "计算",
+      "source": "期限折算 PD（calcTermAdjustedPd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcTermAdjustedPd",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-13.ecl-rate-pd-lgd",
+      "sheets": [
+        "G6-13"
+      ],
+      "order": 30,
+      "name": "ECL率（违约概率法）",
+      "formula": "ECL率 = 期限折算PD × 违约损失率（夹到 0~1）",
+      "category": "计算",
+      "source": "违约概率法 ECL 率（calcEclRateFromPdLgd）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEclRateFromPdLgd",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-13.ecl-rate-loss-rate",
+      "sheets": [
+        "G6-13"
+      ],
+      "order": 40,
+      "name": "ECL率（损失率法）",
+      "formula": "ECL率 = 基础损失率 + 前瞻性调整（夹到 0~1）",
+      "category": "计算",
+      "source": "损失率法（calcEclRateFromLossRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcEclRateFromLossRate",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-13.loss-rate-variance",
+      "sheets": [
+        "G6-13"
+      ],
+      "order": 50,
+      "name": "损失率与上期差异",
+      "formula": "|本期ECL率 − 上期历史损失率|",
+      "category": "计算",
+      "source": "与上期历史损失率差异（calcLossRateVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcLossRateVariance",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-14.reversal-limit-check",
+      "sheets": [
+        "G6-14"
+      ],
+      "order": 10,
+      "name": "转回超限校验",
+      "formula": "转回金额 ≤ 累计已计提减值准备（容差 0.005）",
+      "category": "logic_check",
+      "source": "转回超限校验（isReversalValid）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isReversalValid",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-14.column-total",
+      "sheets": [
+        "G6-14"
+      ],
+      "order": 20,
+      "name": "列合计",
+      "formula": "Σ 各数值（保留 2 位小数）",
+      "category": "计算",
+      "source": "转回 / 核销列合计（calcSumColumn）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcSumColumn",
+      "owner": "useG6EclFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG6EclFormulaEngine.ts"
+    },
+    {
+      "id": "g6-15.checked-amounts",
+      "sheets": [
+        "G6-15"
+      ],
+      "order": 10,
+      "name": "凭证检查合计与比例",
+      "formula": "检查合计 = Σ 凭证行借方（贷方）金额；检查比例 = 检查合计 ÷ 账面（总体）借贷方发生额",
+      "category": "计算",
+      "source": "借贷方检查合计与比例（occurrenceDebitChecked、debitRatio）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG6EclVoucherCheck",
+      "owner": "useG6EclVoucherCheck",
+      "file": "audit-platform/frontend/src/composables/useG6EclVoucherCheck.ts"
+    },
+    {
       "id": "g6-note.listed-disclosure",
       "sheets": [
-        "附注上市",
-        "附注国企"
+        "附注上市"
       ],
       "order": 10,
       "name": "附注披露金额",
@@ -193,6 +368,22 @@
       "symbol": "stageTableRows",
       "owner": "G6TabDisclosureListed",
       "file": "audit-platform/frontend/src/components/workpaper/g6-other-bond-investment-main/core/G6TabDisclosureListed.vue"
+    },
+    {
+      "id": "g6-note.soe-disclosure",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 10,
+      "name": "附注披露金额（国企）",
+      "formula": "取自 G6-1 审定表（其他债权投资审定数）",
+      "category": "取数",
+      "source": "附注取审定数（stageTotals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useG6SoeDisclosureState",
+      "owner": "g6SoeDisclosureTabState",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g6SoeDisclosureTabState.ts"
     }
   ]
 }

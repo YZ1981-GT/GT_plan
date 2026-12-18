@@ -34,7 +34,7 @@ _CYCLE_CHECK_MAP: dict[str, list[str]] = {
     "E": ["check_e1_cfs_reconciliation"],
     # spec f-cycle-formula-second-tier-closure R3：F 循环四科目统一分支（旧三角勾稽并存不退役）
     "F": ["check_f5_f2_triangle_reconciliation", "check_f_cycle_hub_checks"],
-    "G": ["check_g_cycle_triangle_reconciliation"],
+    "G": ["check_g_cycle_triangle_reconciliation", "check_g_cycle_hub_checks"],
     # spec h-cycle-formula-second-tier-closure R3：H 循环四科目统一分支（旧三角并存，VR-H1-01/02 已在旧方法内退役）
     "H": ["check_h_cycle_triangle_reconciliation", "check_h_cycle_hub_checks"],
     "I": ["check_i_cycle_triangle_reconciliation"],

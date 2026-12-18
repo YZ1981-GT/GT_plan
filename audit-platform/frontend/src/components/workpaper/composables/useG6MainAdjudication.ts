@@ -101,6 +101,15 @@ export interface G6AdjudicationRow {
   reasonRequired: boolean
 }
 
+/**
+ * @formula 未审数 + 账项调整
+ * @name 审定数
+ * @category 计算
+ * @sheet G6-1
+ * @id g6-1.audited-amount
+ * @order 10
+ * @source 各行审定（calcAdjustedAmount）
+ */
 function audited(unadj: number, adj: number): number {
   return calcAdjustedAmount(unadj, adj)
 }
@@ -140,6 +149,15 @@ function withDerived(
     base.openingAudited ?? audited(base.openingUnadjusted, base.openingAdjustment)
   const closingAudited =
     base.closingAudited ?? audited(base.closingUnadjusted, base.closingAdjustment)
+  /**
+   * @formula 期末审定 − 期初审定；÷ 期初审定
+   * @name 变动额 / 变动率
+   * @category 计算
+   * @sheet G6-1
+   * @id g6-1.change-amount
+   * @order 20
+   * @source 变动额与变动率（calcChangeRate）
+   */
   const changeAmount = Math.round((closingAudited - openingAudited) * 100) / 100
   const changeRate = calcChangeRate(openingAudited, closingAudited)
   return {

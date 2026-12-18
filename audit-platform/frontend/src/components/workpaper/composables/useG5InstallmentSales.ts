@@ -189,7 +189,7 @@ export function useG5InstallmentSales() {
    * @sheet G5-6
    * @id g5-6.recalc-initial
    * @order 10
-   * @source 初始（calcInstallment、recalcInitial）
+   * @source 初始（recalcInitial）
    */
   function recalcInitial(group: InstallmentSalesGroup) {
     group.initial.unrealizedIncome =

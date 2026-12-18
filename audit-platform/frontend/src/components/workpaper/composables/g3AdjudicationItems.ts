@@ -142,6 +142,15 @@ export function applyG3AdjustmentWriteback(
   return rows
 }
 
+/**
+ * @formula 取自 G3-1 审定表（各被投资方期末审定）
+ * @name 附注披露金额
+ * @category 取数
+ * @sheet 附注上市、附注国企
+ * @id g3-note.disclosure
+ * @order 10
+ * @source 附注按被投资方解析审定表存储（parseG3AdjStore）
+ */
 export function parseG3AdjStore(raw: string | null | undefined): StoredG3AdjRow[] {
   if (!raw) return []
   try {

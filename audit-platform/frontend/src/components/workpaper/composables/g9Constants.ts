@@ -7,15 +7,6 @@ export type { G9MeasurementCategory, G9AdjudicationLineDef } from './g9Adjudicat
 /**
  * G9 主科目码 — 与 wp_account_mapping / 致同 G9 底稿一致。
  * 历史项目可能仍用 1510/1504；取数/回写/调整汇总请配合 g9TbResolve + isG9AccountCode。
- *
- * @formula 期末审定合计 − 试算平衡表数(1519)
- * @name 试算平衡表数核对
- * @category logic_check
- * @sheet G9-1
- * @id g9-1.g9-account-code
- * @order 30
- * @source 审定合计与 TB 其他非流动金融资产核对（=1519，历史 1510/1504 回退）（G9_ACCOUNT_CODE）
- * @owner useG9Adjudication
  */
 export const G9_ACCOUNT_CODE = '1519'
 /** 科目名称（试算表按名称回退匹配） */

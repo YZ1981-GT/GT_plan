@@ -8,7 +8,6 @@ import {
   hasG12FvTestData,
   parseG12FvTestRows,
 } from '../useG12CrossValidate'
-import { isVoucherAbnormal } from '../useG12FormulaEngine'
 import type { ChecklistResponse } from '../useF1FormData'
 
 describe('useG12CrossValidate', () => {
@@ -110,13 +109,5 @@ describe('useG12CrossValidate', () => {
       } as ChecklistResponse],
     ])
     expect(findG12FvCrossMismatches(hedgeRows, allResponses)).toHaveLength(0)
-  })
-})
-
-describe('G12 voucher abnormal', () => {
-  it('isVoucherAbnormal true when any check fails', () => {
-    expect(isVoucherAbnormal([true, true, false, true, true, true])).toBe(true)
-    expect(isVoucherAbnormal([true, true, true, true, true, true])).toBe(false)
-    expect(isVoucherAbnormal([null, true, true, null, true, true])).toBe(false)
   })
 })

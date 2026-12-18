@@ -127,6 +127,15 @@ export function useG1Adjustment(opts: {
   const debitTotal = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G1-3
+   * @id g1-3.voucher-balance-check
+   * @order 15
+   * @source 调整分录借贷平衡，|差额| 小于 0.005 判平（balanceDiff、BALANCE_TOLERANCE）
+   */
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
   /** 影响 1501 的净调整（借−贷，资产增加为正） */

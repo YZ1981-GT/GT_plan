@@ -154,6 +154,15 @@ export function useG10ClassificationCheck(opts: {
     () => { adjRevision.value += 1 },
   )
 
+  /**
+   * @formula Σ 各行期末账面价值
+   * @name 账面价值合计
+   * @category 计算
+   * @sheet G10-4
+   * @id g10-4.total-book-value
+   * @order 10
+   * @source 逐行账面价值求和（totalBookValue）
+   */
   const totalBookValue = computed(() =>
     rows.value.reduce((s, r) => s + (Number(r.closingBookValue) || 0), 0),
   )

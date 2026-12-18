@@ -11,7 +11,6 @@ import {
   calcAdjustedAmount,
   calcFVChange,
   calcChangeRate,
-  calcHedgeIneffectiveness,
   isDebitCreditBalanced,
 } from '../useG12FormulaEngine'
 
@@ -34,31 +33,6 @@ describe('Feature: g12-net-hedge-gains, Property 2: FV变动=期末-期初', () 
     fc.assert(
       fc.property(dbl(-1e9, 1e9), dbl(-1e9, 1e9), (opening, closing) => {
         expect(calcFVChange(opening, closing)).toBeCloseTo(closing - opening, 5)
-      }),
-      { numRuns: 100 },
-    )
-  })
-})
-
-describe('Feature: g12-net-hedge-gains, Property 3: 套期无效部分绝对差', () => {
-  it('calcHedgeIneffectiveness === |instrumentChange - itemChange|', () => {
-    fc.assert(
-      fc.property(dbl(-1e8, 1e8), dbl(-1e8, 1e8), (instrumentChange, itemChange) => {
-        expect(calcHedgeIneffectiveness(instrumentChange, itemChange)).toBeCloseTo(
-          Math.abs(instrumentChange - itemChange),
-          5,
-        )
-      }),
-      { numRuns: 100 },
-    )
-  })
-})
-
-describe('Feature: g12-net-hedge-gains, Property 4: 套期无效部分非负性', () => {
-  it('calcHedgeIneffectiveness >= 0', () => {
-    fc.assert(
-      fc.property(dbl(-1e8, 1e8), dbl(-1e8, 1e8), (instrumentChange, itemChange) => {
-        expect(calcHedgeIneffectiveness(instrumentChange, itemChange)).toBeGreaterThanOrEqual(0)
       }),
       { numRuns: 100 },
     )

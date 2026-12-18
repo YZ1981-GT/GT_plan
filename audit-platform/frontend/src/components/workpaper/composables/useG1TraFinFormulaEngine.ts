@@ -8,15 +8,6 @@ export function parseNum(val: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/**
- * @formula 期初审定 + 借方发生 − 贷方发生
- * @name 期末余额
- * @category 计算
- * @sheet G1-2
- * @id g1-2.debit-balance
- * @order 10
- * @source 借方科目期末余额（calcDebitBalance / calcEndBalance）
- */
 export function calcDebitBalance(opening: number, debit: number, credit: number): number {
   return opening + debit - credit
 }
@@ -37,14 +28,6 @@ export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number)
  * @id g1-1.audited-amount
  * @order 10
  * @source 各叶子行审定金额（期初/期末各自）（calcAuditedAmount）
- *
- * @formula 未审数 + AJE + RJE
- * @name 审定数
- * @category 计算
- * @sheet G1-2
- * @id g1-2.audited-amount
- * @order 20
- * @source 明细行审定金额（calcAuditedAmount）
  */
 export function calcAuditedAmount(unadjusted: number, aje: number, rje: number): number {
   return calcAdjustedAmount(unadjusted, aje, rje)
@@ -102,8 +85,8 @@ export function calcLevel1Diff(quantity: number, quote: number, bookValue: numbe
  * @formula 盘点实存 − 账面数量
  * @name 盘点差异
  * @category logic_check
- * @sheet G1-12
- * @id g1-12.count-diff
+ * @sheet G1-11
+ * @id g1-11.count-diff
  * @order 10
  * @source 监盘数量核对（calcCountDiff）
  */
@@ -134,9 +117,9 @@ export function calcReconciliation(countDayBalance: number, increase: number, de
  * @formula 单位面值 × 数量（保留 2 位）
  * @name 面值合计
  * @category 计算
- * @sheet G1-6
- * @id g1-6.face-total
- * @order 20
+ * @sheet G1-12
+ * @id g1-12.face-total
+ * @order 10
  * @source 债券面值总计（calcFaceTotal）
  */
 export function calcFaceTotal(faceValue: number, quantity: number): number {
@@ -147,9 +130,9 @@ export function calcFaceTotal(faceValue: number, quantity: number): number {
  * @formula 期初 + 买入 − 卖出（不为负）
  * @name 期末数量
  * @category 计算
- * @sheet G1-12
- * @id g1-12.closing-quantity
- * @order 30
+ * @sheet G1-2
+ * @id g1-2.closing-quantity
+ * @order 20
  * @source 持仓数量结存（calcClosingQuantity）
  */
 export function calcClosingQuantity(opening: number, buy: number, sell: number): number {
@@ -157,23 +140,6 @@ export function calcClosingQuantity(opening: number, buy: number, sell: number):
   return v < 0 ? 0 : v
 }
 
-/**
- * @formula Σ 借方金额 = Σ 贷方金额
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet G1-3
- * @id g1-3.is-debit-credit-balanced
- * @order 10
- * @source 调整分录借贷平衡（容差 0.01）（isDebitCreditBalanced）
- *
- * @formula Σ 借方金额 = Σ 贷方金额
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet G1-13
- * @id g1-13.is-debit-credit-balanced
- * @order 10
- * @source 凭证检查借贷平衡（isDebitCreditBalanced）
- */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + v, 0)
   const c = credits.reduce((s, v) => s + v, 0)
@@ -204,7 +170,7 @@ export function calcChangeAmount(current: number, prior: number): number {
  * @sheet G1-1
  * @id g1-1.change-rate
  * @order 60
- * @source 期初=0→''/N/A；|变动率|>阈值高亮+原因必填（calcChangeRate、isChangeRateExceeding）
+ * @source 期初=0→''/N/A；|变动率| 超阈值高亮并要求填写原因（calcChangeRate）
  */
 export function calcChangeRate(prior: number, current: number): number | '' | 'N/A' {
   if (prior === 0 && current === 0) return ''

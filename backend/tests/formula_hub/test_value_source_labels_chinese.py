@@ -62,6 +62,20 @@ def _resp(**items) -> dict:
             for k, v in items.items()}
 
 
+
+#: G 循环八科审定结论键走 conclusion 列（写入方 G{c}Adjudication.notifyAdjudicated）⇒ 不能进 _resp（_resp 只会写 remark）
+_G_RESPONSES = {
+    "G2-1-adjudicated-amount": {"remark": None, "conclusion": "125000.50"},
+    "G3-1-adjudicated-amount": {"remark": None, "conclusion": "0"},
+    "G4-1-adjudicated-amount": {"remark": None, "conclusion": "310000"},
+    "G5-1-adjudicated-amount": {"remark": None, "conclusion": "25800000.75"},
+    "G8-1-adjudicated-amount": {"remark": None, "conclusion": "99000"},
+    "G9-1-adjudicated-amount": {"remark": None, "conclusion": "1000000"},
+    "G10-1-adjudicated-amount": {"remark": None, "conclusion": "480000"},
+    "G11-1-adjudicated-amount": {"remark": None, "conclusion": "0"},
+}
+
+
 #: D2~D7、E1、F1~F3 每个检查表条目至少一行（字段取各写入方实际读的列）
 _OTHER_RESPONSES = _resp(**{
     "D2-ecl-single-rows": [{"rowId": "a1", "debtorName": "甲", "auditedBalance": 100, "expectedLossRate": 0.1,
@@ -175,7 +189,8 @@ _OTHER_RESPONSES = _resp(**{
         "closingMaterial": {"unadjusted": 50, "aje": 0},
         "directLabor": {"unadjusted": 30, "aje": 2}}},
 })
-CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5")
+CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5",
+                   "G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11")
 
 #: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
 _D2_REMARKS = {
@@ -203,7 +218,7 @@ _D3_REMARKS = {"D3-det-rows": json.dumps(_D3_DETAIL, ensure_ascii=False)}
 
 
 def checklist_records() -> list[Record]:
-    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES}
+    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES, **_G_RESPONSES}
     out = [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
     # D2-7 覆盖率分母只在 save_and_prune 查 TB 后传入 ⇒ 这里补传一次，让 coverageRatio
     # 也进产出（否则中文名表登记它在产出里查不到，stale/变异守卫会误红）。

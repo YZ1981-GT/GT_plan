@@ -50,36 +50,20 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/g12Constants.ts"
     },
     {
-      "id": "g12-2.fv-change",
+      "id": "g12-2.audit-note-ready",
       "sheets": [
         "G12-2"
       ],
-      "order": 10,
-      "name": "公允价值变动",
-      "formula": "期末公允价值 − 期初公允价值",
-      "category": "计算",
-      "source": "（calcFVChange）",
+      "order": 30,
+      "name": "审计说明就绪判定",
+      "formula": "上期未审 + 上期账项调整；变动率超 30% 须填主要变动原因",
+      "category": "logic_check",
+      "source": "主闭环流程条的就绪判定（calcAdjustedAmount、calcChangeRate、isChangeRateExceeding）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcFVChange",
-      "owner": "useG12FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
-    },
-    {
-      "id": "g12-2.hedge-ineffectiveness",
-      "sheets": [
-        "G12-2"
-      ],
-      "order": 20,
-      "name": "套期无效部分",
-      "formula": "|套期工具变动 − 被套期项目变动|",
-      "category": "计算",
-      "source": "套期有效性评估（calcHedgeIneffectiveness）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcHedgeIneffectiveness",
-      "owner": "useG12FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+      "symbol": "calcAdjustedAmount",
+      "owner": "g12CoreWorkflowReadiness",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g12CoreWorkflowReadiness.ts"
     },
     {
       "id": "g12-3.is-debit-credit-balanced",
@@ -96,6 +80,22 @@
       "symbol": "isDebitCreditBalanced",
       "owner": "useG12FormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+    },
+    {
+      "id": "g12-4.fv-change",
+      "sheets": [
+        "G12-4"
+      ],
+      "order": 10,
+      "name": "公允价值变动",
+      "formula": "期末公允价值 − 期初公允价值（工具 / 被套期项目各算一次）",
+      "category": "计算",
+      "source": "公允价值测试表逐行现算 FV 变动（calcFVChange）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcFVChange",
+      "owner": "useG12FairValueTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FairValueTest.ts"
     },
     {
       "id": "g12-5.suggest-net-position",
@@ -130,6 +130,22 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG12NetExposure.ts"
     },
     {
+      "id": "g12-6.is-debit-credit-balanced",
+      "sheets": [
+        "G12-6"
+      ],
+      "order": 10,
+      "name": "凭证借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "抽凭借贷合计差额小于 1 分判平（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useG12VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12VoucherCheck.ts"
+    },
+    {
       "id": "g12-x.is-voucher-abnormal",
       "sheets": [
         "G12-凭证"
@@ -138,12 +154,12 @@
       "name": "凭证异常判定",
       "formula": "任一核对项 = 否 → 异常",
       "category": "logic_check",
-      "source": "（isVoucherAbnormal）",
+      "source": "六项核对任一为「否」即判异常（recalcG12VoucherAbnormal）",
       "template_ref": null,
       "expand": null,
-      "symbol": "isVoucherAbnormal",
-      "owner": "useG12FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts"
+      "symbol": "recalcG12VoucherAbnormal",
+      "owner": "useG12VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG12VoucherCheck.ts"
     },
     {
       "id": "g12-note.disclosure",

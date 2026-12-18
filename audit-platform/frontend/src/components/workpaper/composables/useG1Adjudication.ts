@@ -447,13 +447,13 @@ export function useG1Adjudication(opts: {
   )
 
   /**
-   * @formula 账面余额合计（审定） − 试算平衡表数(1501)
+   * @formula 账面余额合计（审定） − 试算平衡表数
    * @name 试算平衡表数核对
    * @category logic_check
    * @sheet G1-1
    * @id g1-1.trial-balance-diff
    * @order 90
-   * @source 审定合计与试算平衡表交易性金融资产核对（trialBalanceDiff、G1_ACCOUNT_CODE=1501，本地无值时从底稿数据带入试算表数）
+   * @source 审定合计与试算平衡表交易性金融资产核对，本地无值时从底稿数据带入试算表数（trialBalanceDiff）
    */
   const trialBalanceDiff = computed(
     () => totalRow.value.closingAudited - trialBalanceAmount.value,
@@ -554,14 +554,6 @@ export function useG1Adjudication(opts: {
    * @id g1-1.apply-adjustment-writeback
    * @order 80
    * @source 分摊到投资成本行（applyAdjustmentWriteback、allocateWriteback）
-   *
-   * @formula 确认后按 G1_ACCOUNT_CODE 匹配净额写入 G1-1 期末账项调整
-   * @name 按科目回写审定表
-   * @category 取数
-   * @sheet G1-3
-   * @id g1-3.apply-adjustment-writeback
-   * @order 20
-   * @source 调整分录审定后回写审定表（applyAdjustmentWriteback）
    */
   function applyAdjustmentWriteback(netAdjustment: number, rowKey = G1_ADJ_WRITEBACK_ROW_KEY) {
     if (opts.isReadonly.value) return

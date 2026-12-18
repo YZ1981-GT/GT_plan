@@ -49,6 +49,15 @@ function sumColumn(rows: ImpairmentCalcRow[], key: keyof ImpairmentCalcRow): num
   return Math.round(total * 100) / 100
 }
 
+/**
+ * @formula Σ 各列（摊余成本 / 现值 / 减值准备 / 账面余额 / 调整）
+ * @name 分组小计
+ * @category 计算
+ * @sheet G6-12
+ * @id g6-12.subtotal
+ * @order 25
+ * @source 阶段分组与合计行（calcSubtotal）
+ */
 function calcSubtotal(rows: ImpairmentCalcRow[]): GroupSubtotal {
   return {
     amortizedCost: sumColumn(rows, 'amortizedCost'),

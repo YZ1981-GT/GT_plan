@@ -1,1 +1,1 @@
-
+G5-1-adjudicated-amount:_aggregate:value

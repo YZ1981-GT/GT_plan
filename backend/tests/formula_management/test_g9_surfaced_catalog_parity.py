@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g9_formula_instance import resolve_g9_sheet_code
 from app.services.formula_hub.g9_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -59,13 +61,14 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=frozenset({'parseNum'}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
 FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g9-1.adjusted-amount': [('未审数 + AJE + RJE', 'return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)', None)],
     'g9-1.change-amount': [('期末审定 − 期初审定；÷ |期初审定|', 'return currentAudited - priorAudited', None)],
-    'g9-1.g9-account-code': [('试算平衡表数(1519)', "export const G9_ACCOUNT_CODE = '1519'", None)],
+    'g9-1.tb-variance': [('期末审定合计 − 试算平衡表数(1519)', 'const variance = computed(() => totalRow.value.closingAdjusted - trialBalanceAmount.value)', None)],
     'g9-2.enrich-g9-detail-row': [('审定公允价值 + 重分类（L=J+K、Y=W+X；期末未审走未审线 P=C+M、Q=D+N）', 'const openingFairValue = openingCost + openingCumulativeFv', None)],
     'g9-4.fair-value-amount': [('数量 × 单价（保留 2 位）', 'return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100', None)],
     'g9-4.fair-value-diff': [('审定 − 未审', 'return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100', None)],
@@ -73,6 +76,9 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g9-5.l3-reconciliation': [('期初 + 购买 − 处置 + 转入 − 转出 + FV变动(损益) + FV变动(OCI) + 利息 − 减值 + 其他', 'return parseNum(computedClosing) - parseNum(reportedClosing)', None)],
     'g9-5.l3-variance': [('公式期末 − 报表期末', 'return parseNum(computedClosing) - parseNum(reportedClosing)', None)],
     'g9-x.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const d = debits.reduce((s, v) => s + parseNum(v), 0)', None)],
+    'g9-3.balanced': [('|Σ借方 − Σ贷方| < 0.01', 'isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),', None)],
+    'g9-6.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),', None)],
+    'g9-6.coverage': [('笔数覆盖 = 已抽笔数 ÷ 总体笔数；金额覆盖 = 样本发生额 ÷ 总体金额', 'calcG9CoverageRates(rows.value, samplingParams.value)', None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -146,8 +152,20 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G9 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G9 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g9.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

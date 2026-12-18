@@ -603,9 +603,9 @@ export function useG2Adjudication(options: UseG2AdjudicationOptions) {
    * @formula 确认后按净额写入 G2-1 期末账项调整
    * @name 回写审定表
    * @category 取数
-   * @sheet G2-4
-   * @id g2-4.apply-adjustment-writeback
-   * @order 20
+   * @sheet G2-1
+   * @id g2-1.apply-adjustment-writeback
+   * @order 80
    * @source 调整分录审定后回写审定表（applyAdjustmentWriteback）
    */
   function applyAdjustmentWriteback(netAdjustment: number, rowKey = G2_ADJ_WRITEBACK_ROW_KEY): void {

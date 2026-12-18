@@ -145,7 +145,7 @@ export function calcAdjustedNetProfit(
  * @sheet G7-14
  * @id g7-14.equity-share
  * @order 20
- * @source 投资收益/OCI/其他权益份额通用乘法（calcEquityShare）
+ * @source 投资收益 / 其他综合收益 / 其他权益份额通用乘法（calcEquityShare）
  */
 export function calcEquityShare(value: number, ratio: number): number {
   return Math.round((parseNum(value) * parseNum(ratio)) * 100) / 100
@@ -174,8 +174,7 @@ export function calcEquityMethodBalance(
   equityChange: number,
   dividend: number
 ): number {
-  return Math.round((
-    parseNum(opening)
+  return Math.round((parseNum(opening)
     + parseNum(income)
     + parseNum(oci)
     + parseNum(equityChange)

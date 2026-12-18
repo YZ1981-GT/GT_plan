@@ -262,6 +262,15 @@ export function useG5BalanceDetail(projectId?: Ref<string>) {
 
   // ─── Recalc ────────────────────────────────────────────────────────────────
 
+  /**
+   * @formula 期末余额 = 合同总额 − 已收回金额
+   * @name 期末余额
+   * @category 计算
+   * @sheet G5-2
+   * @id g5-2.end-balance
+   * @order 10
+   * @source 明细行派生列（recalcRow）
+   */
   function recalcRow(row: BalanceDetailRow) {
     row.closingBalance = parseNum(row.contractAmount) - parseNum(row.recoveredAmount)
     row.netAmount = row.closingBalance - parseNum(row.unrealizedIncome)

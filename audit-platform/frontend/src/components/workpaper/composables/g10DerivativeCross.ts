@@ -147,6 +147,16 @@ function buildDerivativeIssueSummary(issue: G10DerivativeIssue): string {
 }
 
 /** 不合规项 → G10-3 备忘 AJE（金额 0，待追查补录） */
+/**
+ * @formula 不合规问卷行 → G10-3 备忘 AJE（借贷各 0，金额待追查补录）
+ * @name 不合规项推送调整
+ * @category logic_check
+ * @sheet G10-8
+ * @id g10-8.issues-to-adjustment
+ * @order 20
+ * @owner useG10DerivativeCheck
+ * @source 按摘要指纹幂等去重后写入 G10-3 并触发审定回写（推送调整）
+ */
 export function pushG10DerivativeIssuesToAdjustment(
   responses: Map<string, ChecklistResponse>,
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void,

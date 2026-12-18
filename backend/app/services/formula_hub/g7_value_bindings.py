@@ -36,7 +36,6 @@ REALTIME: dict[str, str] = {
     "g7-10.dividend-variance": '应享有股利与实际入账股利的差异由页面现算，后端没有存这个差额',
     "g7-10.nci-equity-adjustment": '页面打开时按录入数据现算，后端没有存这个值',
     "g7-10.partial-disposal-individual-gain": '页面打开时按录入数据现算，后端没有存这个值',
-    "g7-10.subsequent-balance": '页面打开时按录入数据现算，后端没有存这个值',
     "g7-11.disposal-gain": '页面打开时按录入数据现算，后端没有存这个值',
     "g7-12.calculate-package-row": '页面打开时按录入数据现算，后端没有存这个值',
     "g7-12.calculate-package-row-2": '页面打开时按录入数据现算，后端没有存这个值',

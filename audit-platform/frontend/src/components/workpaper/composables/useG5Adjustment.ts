@@ -229,10 +229,10 @@ function patchWritebackIntoStore(store: any, nets: G5WritebackNets): any {
  * @formula Σ 借方金额 = Σ 贷方金额
  * @name 借贷平衡校验
  * @category logic_check
- * @sheet G5-3
+ * @sheet G5-4
  * @id g5-3.balanced
  * @order 10
- * @source 调整分录借贷平衡
+ * @source 调整分录借贷平衡（isBalanced）
  */
 export function useG5Adjustment(opts?: {
   allResponses?: Ref<Map<string, ChecklistResponse>>

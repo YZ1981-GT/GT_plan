@@ -145,6 +145,15 @@ function toDisplayLeaf(leaf: G5BadDebtLeaf): G5BadDebtDisplayRow {
   }
 }
 
+/**
+ * @formula Σ 期初审定 / 本期计提 / 本期转回 / 本期转销 / 期末审定
+ * @name 合计
+ * @category 计算
+ * @sheet G5-3
+ * @id g5-3.totals
+ * @order 10
+ * @source 明细行各列求和（sumLeaves）
+ */
 function sumLeaves(leaves: G5BadDebtLeaf[]): G5BadDebtTotals {
   const openingUnadjusted = round2(leaves.reduce((s, r) => s + parseNum(r.openingUnadjusted), 0))
   const openingAdjustment = round2(leaves.reduce((s, r) => s + parseNum(r.openingAdjustment), 0))

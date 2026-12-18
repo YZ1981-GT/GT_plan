@@ -354,6 +354,15 @@ export function useG2OverdueCheck(options: UseG2OverdueCheckOptions) {
     ]
   })
 
+  /**
+   * @formula Σ 各债权人行（期初、借方、贷方、期末、审定余额、期后收款）；期末余额 = 期初 + 借方 − 贷方
+   * @name 合计行
+   * @category 计算
+   * @sheet G2-6
+   * @id g2-6.summary
+   * @order 10
+   * @source 长期未收回款项检查表各列合计与长期金额（summary）
+   */
   const summary: ComputedRef<OverdueCheckSummary> = computed(() => {
     const rows = dataRows.value
     const openingBalance = calcSubtotal(rows.map((r) => r.openingBalance))

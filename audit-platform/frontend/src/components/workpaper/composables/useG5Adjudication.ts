@@ -74,6 +74,15 @@ function emptyAmounts() {
   }
 }
 
+/**
+ * @formula 期末审定 − 期初审定；变动率 = 变动额 ÷ 期初审定（期初=0 不计算）
+ * @name 变动额 / 变动率
+ * @category 计算
+ * @sheet G5-1
+ * @id g5-1.change-amount
+ * @order 20
+ * @source 审定行派生列（withDerived）
+ */
 function withDerived(
   def: G5AdjRowDef,
   amounts: ReturnType<typeof emptyAmounts> & {

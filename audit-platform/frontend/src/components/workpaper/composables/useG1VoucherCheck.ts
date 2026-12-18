@@ -154,7 +154,15 @@ function checkToLegacy(v: boolean | null): string {
   return ''
 }
 
-/** 检查比例 = 样本金额 / 总体金额；总体为 0 时返回 null（避免 DIV/0） */
+/**
+ * @formula 样本金额 ÷ 总体金额（总体为 0 不算，避免除零）
+ * @name 检查比例
+ * @category 计算
+ * @sheet G1-13
+ * @id g1-13.inspection-ratio
+ * @order 10
+ * @source 凭证抽凭覆盖比例（calcInspectionRatio）
+ */
 export function calcInspectionRatio(sampleAmount: number, populationAmount: number): number | null {
   const pop = parseNum(populationAmount)
   if (pop === 0) return null

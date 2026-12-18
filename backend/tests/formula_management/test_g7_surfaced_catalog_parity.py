@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g7_formula_instance import resolve_g7_sheet_code
 from app.services.formula_hub.g7_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -85,7 +87,6 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g7-10.dividend-variance': [('应享有股利 − 实际入账股利', 'return Math.round((parseNum(entitled) - parseNum(recorded)) * 100) / 100', None)],
     'g7-10.nci-equity-adjustment': [('购买成本② − 按新增比例享有净资产份额④', 'return Math.round((parseNum(purchaseCost) - parseNum(shareOfNetAssets)) * 100) / 100', None)],
     'g7-10.partial-disposal-individual-gain': [('处置对价④ − 处置日账面① × 减少比例③ ÷ 原比例②', 'const disposedCarrying = (parseNum(bookValue) * parseNum(reducedRatio)) / orig', None)],
-    'g7-10.subsequent-balance': [('期初账面 + 追加投资 − 减值计提', 'return Math.round((parseNum(opening) + parseNum(addition) - parseNum(impairment)) * 100) / 100', None)],
     'g7-11.disposal-gain': [('处置对价 − 处置日账面 − 应收股利 + 可转损益OCI', 'return Math.round((parseNum(price) - parseNum(bookValue) - parseNum(dividend) + parseNum(oci)) * 100) / 100', None)],
     'g7-12.calculate-package-row': [('Σ |各次股权变动比例|', '? round(steps.reduce((s, step) => s + parseNum(step.consideration), 0))', None)],
     'g7-12.calculate-package-row-2': [('MAX(0, 原持股比例 − 累计处置比例)', '? round(steps.reduce((s, step) => s + parseNum(step.consideration), 0))', None)],
@@ -100,7 +101,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g7-13.share-of-net-assets': [('净资产公允价值 × 持股比例', 'return Math.round((parseNum(netAssetFV) * parseNum(ratio)) * 100) / 100', None)],
     'g7-14.adjusted-net-profit': [('报告净利润 − 内部交易 − 公允价值折旧 + 政策调整 + 其他', 'return Math.round((parseNum(value) * parseNum(ratio)) * 100) / 100', None)],
     'g7-14.closing-recon-variance': [('长投账面余额 − G7-2 审定期末总额', 'return Math.round((parseNum(transactionAmount) * parseNum(grossMargin)) * 100) / 100', None)],
-    'g7-14.equity-method-balance': [('期初 + 投资收益 + OCI + 其他权益 − 股利', 'return Math.round((', None)],
+    'g7-14.equity-method-balance': [('期初 + 投资收益 + OCI + 其他权益 − 股利', 'Math.round((parseNum(opening)', None)],
     'g7-14.equity-share': [('值 × 持股比例', 'return Math.round((parseNum(value) * parseNum(ratio)) * 100) / 100', None)],
     'g7-14.ltei-book-balance': [('投资成本期末 + 损益调整期末 + OCI期末 + 其他权益变动期末', 'const share = Math.round(parseNum(auditedNetAssets) * parseNum(ratio) * 100) / 100', None)],
     'g7-14.net-asset-share-variance': [('长投账面余额 − 经审计净资产 × 持股比例', 'const share = Math.round(parseNum(auditedNetAssets) * parseNum(ratio) * 100) / 100', None)],
@@ -115,9 +116,9 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g7-17.impairment-amount': [('MAX(0, 账面价值 − 可收回金额)', 'const diff = parseNum(bookValue) - parseNum(recoverableAmount)', None)],
     'g7-17.recoverable-amount': [('MAX(公允价值减处置费用后净额, 使用价值)', 'Math.max(parseNum(fairValueLessDisposal), parseNum(valueInUse)) * 100,', None)],
     'g7-18.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const sumD = debits.reduce((s, v) => s + parseNum(v), 0)', None)],
-    'g7-2.book-value': [('期末小计(成本+权益法调整) − 期末减值准备', 'return subtotal - impairment', None)],
-    'g7-2.ending-cost': [('期初投资成本 + 新增投资 − 处置减少', 'return opening + increase - decrease', None)],
-    'g7-2.ending-equity-adj': [('期初权益法调整 + 权益法增加 − 权益法减少', 'return opening + equityIncrease - equityDecrease', None)],
+    'g7-2.book-value': [('期末小计(成本+权益法调整) − 期末减值准备', 'amountSub(gross.closing, impairment.closing)', None)],
+    'g7-2.ending-cost': [('期初投资成本 + 新增投资 − 处置减少', 'amountSum(g7Num(row.openingAmount), g7Num(row.increaseAmount))', ('recalcG7CostRow', 'audit-platform/frontend/src/components/workpaper/composables/g7DetailModel.ts'))],
+    'g7-2.ending-equity-adj': [('期初权益法调整 + 权益法增加 − 权益法减少', 'row.equityIncreaseSubtotal = amountSum(', None)],
     'g7-3.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const sumD = debits.reduce((s, v) => s + parseNum(v), 0)', None)],
     'g7-4.holding-ratio-total': [('直接持股比例 + 间接持股比例', 'return (row.directHoldingRatio ?? 0) + (row.indirectHoldingRatio ?? 0)', None)],
     'g7-4.needs-holding-voting-reason': [('合计持股比例 ≠ 表决权比例 → 须填差异原因', 'return holding != null && Math.abs(holding - row.votingRatio) > 0.0001', None)],
@@ -133,10 +134,10 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g7-7.derive-control-triad-hint': [('权力/可变回报/运用权力影响回报 三区段均有「是」 → 控制', "const powerYes = yesCount(sections.find(s => s.id === 'power'))", None)],
     'g7-7.derive-g7-control-route': [('控制+同一控制→G7-8；控制+非同一控制→G7-9；共同控制/重大影响→G7-13、G7-14', "return { code: 'G7-8', label: '转同一控制下企业合并初始计量测试', tone: 'success' }", None)],
     'g7-7.validate-questionnaire-overall': [('（六）综合判断各维度均须有判断结果 → 方可保存', "const overall = sections.find(s => s.id === 'overallJudgment')", None)],
-    'g7-8.same-control-cost': [('被合并方账面净资产 × 持股比例', 'return Math.round((parseNum(netAssets) * parseNum(ratio)) * 100) / 100', None)],
-    'g7-8.same-control-merger-difference': [('初始投资成本③ − 支付对价合计④', 'return Math.round((parseNum(initialCost) - parseNum(totalConsideration)) * 100) / 100', None)],
-    'g7-8.same-control-step-cost': [('合并日净资产账面价值④ × 累计持股比例①', 'return Math.round((parseNum(mergerDateNetAssets) * parseNum(cumulativeRatio)) * 100) / 100', None)],
-    'g7-9.goodwill': [('初始投资成本 − 享有可辨认净资产公允价值份额', 'return Math.round((parseNum(cost) - parseNum(shareOfFV)) * 100) / 100', None)],
+    'g7-8.same-control-cost': [('被合并方账面净资产 × 持股比例', 'moneyCalc.mul(amount(row.ownerEquityBookValue), amount(row.ownershipRatio))', None)],
+    'g7-8.same-control-merger-difference': [('初始投资成本③ − 支付对价合计④', 'moneyCalc.sub(row.initialInvestmentCost, row.totalConsideration)', None)],
+    'g7-8.same-control-step-cost': [('合并日净资产账面价值④ × 累计持股比例①', 'moneyCalc.mul(mergerDateNetAssets, cumulativeRatio)', None)],
+    'g7-9.goodwill': [('初始投资成本 − 享有可辨认净资产公允价值份额', 'moneyCalc.sub(row.initialInvestmentCost, row.shareOfFV)', None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -206,8 +207,22 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G7 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G7 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g7.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

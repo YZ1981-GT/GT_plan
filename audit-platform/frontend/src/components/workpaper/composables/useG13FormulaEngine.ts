@@ -84,20 +84,14 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 }
 
 /**
- * 差异 = fvChange - adjustedAmount（交叉验证）
- *
  * @formula |公允价值变动 − 审定数| ≤ 容差
  * @name FV变动 ↔ 审定核对
  * @category logic_check
  * @sheet G13-2
  * @id g13-2.variance
  * @order 50
- * @source （calcVariance、isFvReconciled）
+ * @source FV 变动与审定数的容差核对（isFvReconciled）
  */
-export function calcVariance(fvChange: number, adjustedAmount: number): number {
-  return fvChange - adjustedAmount
-}
-
 export function isFvReconciled(fvChange: number, adjustedAmount: number, tolerance = 0.01): boolean {
   return Math.abs(fvChange - adjustedAmount) <= tolerance
 }

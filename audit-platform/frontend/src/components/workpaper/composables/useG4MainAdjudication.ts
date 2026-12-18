@@ -598,7 +598,7 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
    * @sheet G4-1
    * @id g4-1.fetch-trial-balance
    * @order 70
-   * @source 审定表合计行差异 = 账面净值 − 试算平衡表 1501（net__net、fetchTrialBalance 取 1501）
+   * @source 审定表合计行差异 = 账面净值 − 试算平衡表 1501（fetchTrialBalance）
    */
   async function fetchTrialBalance(): Promise<void> {
     const _year = _auditYearRef.value

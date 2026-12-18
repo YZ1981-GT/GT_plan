@@ -133,7 +133,16 @@ export function mapInvestTypeToAssetClass(investType: unknown): G1Level3AssetCla
   return 'other'
 }
 
-/** CAS 39 / 致同底稿调节公式 */
+/** CAS 39 / 致同底稿调节公式
+ *
+ * @formula 期初 + 转入 − 转出 + 公允变动 + 投资收益 + 买入 + 发行 − 卖出 − 结算
+ * @name 第三层次期末余额
+ * @category 计算
+ * @sheet G1-7
+ * @id g1-7.level3-closing
+ * @order 10
+ * @source 第三层次调节表期末余额倒轧（calcG1Level3Closing）
+ */
 export function calcG1Level3Closing(r: Pick<
   Level3ReconRow,
   | 'openingBalance'

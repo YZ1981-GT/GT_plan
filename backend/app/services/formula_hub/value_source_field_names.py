@@ -187,6 +187,16 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "H9-1-net-audited": {"value": "租赁负债净额审定"},
     "H9-1-fs-amount": {"value": "租赁负债报表数"},
     "H10-1-adjudicated-amount": {"value": "审定合计"},
+    # ── G 循环审定结论键（spec g-cycle-formula-second-tier-closure 波次 3，checklist_g_details）──
+    # G1/G6 不登记（AUDITED_SOURCES 裁决 Unavailable，键从未写入）；G{c}-1-tb-amount 推送快照不做
+    "G2-1-adjudicated-amount": {"value": "应收利息审定合计"},
+    "G3-1-adjudicated-amount": {"value": "应收股利审定合计"},
+    "G4-1-adjudicated-amount": {"value": "债权投资审定合计"},
+    "G5-1-adjudicated-amount": {"value": "长期应收款审定合计"},
+    "G8-1-adjudicated-amount": {"value": "其他权益工具投资审定合计"},
+    "G9-1-adjudicated-amount": {"value": "其他非流动金融资产审定合计"},
+    "G10-1-adjudicated-amount": {"value": "交易性金融负债审定合计"},
+    "G11-1-adjudicated-amount": {"value": "投资收益审定合计"},
 }
 
 

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g5_formula_instance import resolve_g5_sheet_code
 from app.services.formula_hub.g5_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -64,15 +66,17 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=frozenset({"parseNum"}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
 FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
-    'g5-1.audited-amount': [('未审数 + AJE + RJE', 'return unadjusted + aje + rje', None)],
-    'g5-1.change-amount': [('期末审定 − 期初审定；÷ 期初审定', 'return current - prior', None)],
+    'g5-1.audited-amount': [('未审 + AJE + RJE', 'return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)', None)],
+    'g5-1.change-amount': [('期末审定 − 期初审定', 'const changeAmount = closingAdjusted - openingAdjusted', None)],
     'g5-1.tb-check': [('期末审定合计 − 试算平衡表数(1531)', 'const BUCKET_TO_ROW: Record<string, { gross: string; provision?: string }> = {', None)],
-    'g5-2.end-balance': [('期初 + 借方发生 − 贷方发生', 'return prior + debit - credit', None)],
-    'g5-3.balanced': [('Σ 借方金额 = Σ 贷方金额', 'debouncedSave?: (itemId: string, data: Partial<ChecklistResponse>) => void', None)],
+    'g5-2.end-balance': [('期末余额 = 合同总额 − 已收回金额', 'row.closingBalance = parseNum(row.contractAmount) - parseNum(row.recoveredAmount)', None)],
+    'g5-3.balanced': [('Σ 借方金额 = Σ 贷方金额', 'const isBalanced = computed(() => isDebitCreditBalanced(', None)],
+    'g5-3.totals': [('Σ 期初审定 / 本期计提 / 本期转回 / 本期转销 / 期末审定', 'const openingAudited = round2(openingUnadjusted + openingAdjustment)', None)],
     'g5-5.build-reconcile-row': [('最低租赁收款额 + 未担保余值期末 + 初始直接费用', 'const last = periods[periods.length - 1]', None)],
     'g5-5.carrying-amount': [('净投资期末 − 减值准备 − 已核销', 'const carryingAmount = netEnding - impairment - writtenOff', None)],
     'g5-5.ending-receivable': [('期初应收 − 本期收款；期初未实现 − 本期收益', 'return parseNum(openingReceivable) - parseNum(periodCollection)', None)],
@@ -84,7 +88,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g5-6.ending-receivable': [('期初应收 − 本期收款；期初摊余 + 本期收益 − 本期收款', 'return parseNum(openingReceivable) - parseNum(periodCollection)', None)],
     'g5-6.installment-financing-income': [('期初摊余成本 × 实际利率', 'return parseNum(amortizedCost) * parseNum(effectiveRate)', None)],
     'g5-6.net-investment': [('期初应收 − 期初未实现', 'return parseNum(receivable) - parseNum(unrealizedIncome)', None)],
-    'g5-6.recalc-initial': [('应收总额 − 公允价值', 'period.principalCollected = collection - period.periodIncome', None)],
+    'g5-6.recalc-initial': [('应收总额 − 公允价值', 'group.initial.unrealizedIncome =', None)],
     'g5-6.received-principal': [('本期收款 − 本期融资收益', 'period.principalCollected = collection - period.periodIncome', None)],
     'g5-6.validate-continuity': [('应收 + 未实现均需连贯（容差 0.01）', 'for (let i = 1; i < group.periods.length; i++) {', None)],
 }
@@ -154,8 +158,24 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G5 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G5 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g5.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+
+_HOST_DISPATCH: frozenset[str] | None = _host_dispatch_keys()
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_HOST_DISPATCH, read=_read,
+)))

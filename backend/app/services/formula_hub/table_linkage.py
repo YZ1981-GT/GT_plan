@@ -472,6 +472,14 @@ async def on_workpaper_saved(payload: Any) -> None:
 
         await on_h_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
         return
+    from app.services.formula_hub.g_cycle_registry import g_codes
+
+    if code in g_codes() and project_id and year and wp_id:
+        # G 循环同 F 循环：G 系不在关联注册表里，保存后只记审定结论键来源（G1/G6 写入方有意不登记）
+        from app.services.formula_hub.linkage_gcyc import on_g_saved
+
+        await on_g_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
     if not project_id or not year or code not in load_registry() or not wp_id:
         return
     from app.core.database import async_session

@@ -139,6 +139,15 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 
 // ═══ P10: 期末分项 = 期初 + 变动（成本/利息调整/应计利息通用） ═══
 
+/**
+ * @formula 期初 + 变动（成本 / 利息调整 / 应计利息逐列）
+ * @name 期末分项
+ * @category 计算
+ * @sheet G4-2
+ * @id g4-2.end-balance
+ * @order 10
+ * @source 明细期末分项逐列推算（calcPeriodEndComponent）
+ */
 export function calcPeriodEndComponent(openingComponent: number, periodChange: number): number {
   return parseNum(openingComponent) + parseNum(periodChange)
 }

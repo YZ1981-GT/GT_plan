@@ -40,7 +40,7 @@ const DEFAULT_DERIV_HINT = '【提示：披露金额较大的前十项及其产�
  * @sheet 附注国企
  * @id g1-note.soe-disclosure
  * @order 10
- * @source 附注按分类取审定数（adjudicationForDisclosure）
+ * @source 附注按分类取审定数（extractSoeAmountsFromAdjStore、buildDefaultTradingRows）
  */
 export function useG1DisclosureSoe(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>

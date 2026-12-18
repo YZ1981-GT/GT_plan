@@ -169,10 +169,13 @@ SUBJECTS: dict[str, SubjectSpec] = {
     ),
     # spec formula-center-subject-rollout 批 3：G1~G14 无展开维度、不读 checklist、无勾稽产出；
     # 共享库 G 系值来源现扫 0 条（2026-12-16）⇒ 全部 REALTIME，键清单为空即不登记绑定。
+    # spec g-cycle-formula-second-tier-closure 波次 4：G1/G4/G5/G6 结构化勾稽
+    # （g_extra_checks，warn=False 留痕级）；G2/G3/G7~G14 无勾稽产出方（CHECK_FACTS 裁决），不登记。
     "G1": SubjectSpec(
         code="G1",
         sheet_resolver=f"{_HUB}.g1_formula_instance:resolve_g1_sheet_code",
         bindings=f"{_HUB}.g1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.g_extra_checks:g1_subject_checks",
         item_prefixes=("G1-",),
     ),  # 交易性金融资产
     "G2": SubjectSpec(
@@ -191,18 +194,21 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="G4",
         sheet_resolver=f"{_HUB}.g4_formula_instance:resolve_g4_sheet_code",
         bindings=f"{_HUB}.g4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.g_extra_checks:g4_subject_checks",
         item_prefixes=("G4-",),
     ),  # 债权投资（三宿主 Main/Ecl/Sppi）
     "G5": SubjectSpec(
         code="G5",
         sheet_resolver=f"{_HUB}.g5_formula_instance:resolve_g5_sheet_code",
         bindings=f"{_HUB}.g5_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.g_extra_checks:g5_subject_checks",
         item_prefixes=("G5-",),
     ),  # 长期应收款
     "G6": SubjectSpec(
         code="G6",
         sheet_resolver=f"{_HUB}.g6_formula_instance:resolve_g6_sheet_code",
         bindings=f"{_HUB}.g6_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.g_extra_checks:g6_subject_checks",
         item_prefixes=("G6-",),
     ),  # 其他债权投资（三宿主 Main/Ecl/Sppi）
     "G7": SubjectSpec(

@@ -74,12 +74,12 @@
       "name": "期末投资成本",
       "formula": "期初投资成本 + 新增投资 − 处置减少",
       "category": "计算",
-      "source": "子公司/合营/联营通用（calcEndingCost）",
+      "source": "成本法区逐行按期初 + 新增 − 处置重算",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcEndingCost",
-      "owner": "useG7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7FormulaEngine.ts"
+      "symbol": "recalcG7CostRow",
+      "owner": "g7DetailModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g7DetailModel.ts"
     },
     {
       "id": "g7-2.ending-equity-adj",
@@ -90,12 +90,12 @@
       "name": "期末权益法调整",
       "formula": "期初权益法调整 + 权益法增加 − 权益法减少",
       "category": "计算",
-      "source": "合营/联营（calcEndingEquityAdj）",
+      "source": "权益法区逐行重算（权益变动小计含损益调整、其他综合收益与其他权益变动）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcEndingEquityAdj",
-      "owner": "useG7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7FormulaEngine.ts"
+      "symbol": "recalcG7EquityRow",
+      "owner": "g7DetailModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g7DetailModel.ts"
     },
     {
       "id": "g7-2.book-value",
@@ -106,12 +106,12 @@
       "name": "期末账面价值",
       "formula": "期末小计(成本+权益法调整) − 期末减值准备",
       "category": "计算",
-      "source": "（calcBookValue）",
+      "source": "合计区净额段：各段合计减减值准备",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcBookValue",
-      "owner": "useG7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7FormulaEngine.ts"
+      "symbol": "calcG7DetailSummary",
+      "owner": "g7DetailModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g7DetailModel.ts"
     },
     {
       "id": "g7-3.is-debit-credit-balanced",
@@ -426,12 +426,12 @@
       "name": "同控初始投资成本",
       "formula": "被合并方账面净资产 × 持股比例",
       "category": "计算",
-      "source": "CAS20 同一控制下企业合并（calcSameControlCost）",
+      "source": "一次合并区逐行重算初始投资成本",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcSameControlCost",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
+      "symbol": "recalcSameControlMergerRow",
+      "owner": "g7SameControlModel",
+      "file": "audit-platform/frontend/src/components/workpaper/g7-long-term-equity-subsidiary/initial/g7SameControlModel.ts"
     },
     {
       "id": "g7-8.same-control-merger-difference",
@@ -442,12 +442,12 @@
       "name": "一次合并差额⑤",
       "formula": "初始投资成本③ − 支付对价合计④",
       "category": "计算",
-      "source": "正贷记资本公积/负冲减（calcSameControlMergerDifference）",
+      "source": "正数贷记资本公积，负数冲减资本公积与留存收益",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcSameControlMergerDifference",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
+      "symbol": "recalcSameControlMergerRow",
+      "owner": "g7SameControlModel",
+      "file": "audit-platform/frontend/src/components/workpaper/g7-long-term-equity-subsidiary/initial/g7SameControlModel.ts"
     },
     {
       "id": "g7-8.same-control-step-cost",
@@ -458,12 +458,12 @@
       "name": "分步同控合并日成本⑤",
       "formula": "合并日净资产账面价值④ × 累计持股比例①",
       "category": "计算",
-      "source": "（calcSameControlStepCost）",
+      "source": "分步交易按公司汇总后取合并日净资产乘累计持股比例",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcSameControlStepCost",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
+      "symbol": "summarizeSameControlSteps",
+      "owner": "g7SameControlModel",
+      "file": "audit-platform/frontend/src/components/workpaper/g7-long-term-equity-subsidiary/initial/g7SameControlModel.ts"
     },
     {
       "id": "g7-9.not-same-control-cost",
@@ -474,12 +474,12 @@
       "name": "非同控合并成本",
       "formula": "合并对价公允价值合计（中介费用费用化不计入）",
       "category": "计算",
-      "source": "CAS20 非同一控制下（calcNotSameControlCost）",
+      "source": "一次合并区对价合计：现金 + 非现金 + 承担债务 + 权益工具 + 或有对价",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNotSameControlCost",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
+      "symbol": "recalcNotSameControlMergerRow",
+      "owner": "g7NotSameControlModel",
+      "file": "audit-platform/frontend/src/components/workpaper/g7-long-term-equity-subsidiary/initial/g7NotSameControlModel.ts"
     },
     {
       "id": "g7-9.goodwill",
@@ -490,12 +490,12 @@
       "name": "商誉/廉价购买利得",
       "formula": "初始投资成本 − 享有可辨认净资产公允价值份额",
       "category": "计算",
-      "source": "正=商誉/负=营业外收入（calcGoodwill）",
+      "source": "正数为商誉，负数为廉价购买利得（营业外收入）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcGoodwill",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
+      "symbol": "recalcNotSameControlMergerRow",
+      "owner": "g7NotSameControlModel",
+      "file": "audit-platform/frontend/src/components/workpaper/g7-long-term-equity-subsidiary/initial/g7NotSameControlModel.ts"
     },
     {
       "id": "g7-10.cost-method-income",
@@ -510,22 +510,6 @@
       "template_ref": null,
       "expand": null,
       "symbol": "calcCostMethodIncome",
-      "owner": "useG7SubFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
-    },
-    {
-      "id": "g7-10.subsequent-balance",
-      "sheets": [
-        "G7-10"
-      ],
-      "order": 20,
-      "name": "成本法期末账面",
-      "formula": "期初账面 + 追加投资 − 减值计提",
-      "category": "计算",
-      "source": "（calcSubsequentBalance）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcSubsequentBalance",
       "owner": "useG7SubFormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG7SubFormulaEngine.ts"
     },
@@ -794,7 +778,7 @@
       "name": "持股比例份额",
       "formula": "值 × 持股比例",
       "category": "计算",
-      "source": "投资收益/OCI/其他权益份额通用乘法（calcEquityShare）",
+      "source": "投资收益 / 其他综合收益 / 其他权益份额通用乘法（calcEquityShare）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcEquityShare",

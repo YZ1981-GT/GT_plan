@@ -69,7 +69,7 @@ export function calcAccruedDays(startStr: string, endStr: string): number {
  * @sheet G2-2
  * @id g2-2.debit-balance
  * @order 10
- * @source 资产类期末余额（calcDebitBalance / calcEndBalance）
+ * @source 资产类期末余额（calcDebitBalance）
  */
 export function calcDebitBalance(opening: number, debit: number, credit: number): number {
   return opening + debit - credit
@@ -95,17 +95,6 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
   return calcAdjustedAmount(unadjusted, aje, rje)
 }
 
-/**
- * ECL = EAD × PD × LGD
- *
- * @formula EAD × PD × LGD
- * @name 预期信用损失(ECL)
- * @category 计算
- * @sheet G2-ECL
- * @id g2-7.ecl
- * @order 10
- * @source 三阶段预期信用损失（calcECL）
- */
 export function calcECL(ead: number, pd: number, lgd: number): number {
   if (ead < 0 || pd < 0 || lgd < 0) return 0
   return ead * pd * lgd
@@ -117,10 +106,10 @@ export function calcECL(ead: number, pd: number, lgd: number): number {
  * @formula MAX(0, 当前日 − 约定到期日)
  * @name 逾期天数
  * @category 计算
- * @sheet G2-ECL
- * @id g2-7.overdue-days
+ * @sheet G2-8
+ * @id g2-8.overdue-days
  * @order 20
- * @source 逾期天数（calcOverdueDays）
+ * @source 凭证按期收回检查的逾期天数（calcOverdueDays）
  */
 export function calcOverdueDays(dueDateStr: string, asOf: Date = new Date()): number {
   if (!dueDateStr) return 0
@@ -128,34 +117,12 @@ export function calcOverdueDays(dueDateStr: string, asOf: Date = new Date()): nu
   return days !== null && days > 0 ? days : 0
 }
 
-/**
- * 阶段判定：已减值→3, 显著增加→2, 否则→1
- *
- * @formula 已减值→阶段3；信用风险显著增加→阶段2；否则→阶段1
- * @name 阶段判定
- * @category logic_check
- * @sheet G2-ECL
- * @id g2-7.determine-stage
- * @order 30
- * @source 阶段判定（determineStage）
- */
 export function determineStage(impaired: boolean, significantIncrease: boolean): 1 | 2 | 3 {
   if (impaired) return 3
   if (significantIncrease) return 2
   return 1
 }
 
-/**
- * 借贷平衡校验
- *
- * @formula Σ 借方金额 = Σ 贷方金额
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet G2-4
- * @id g2-4.is-debit-credit-balanced
- * @order 10
- * @source 调整分录借贷平衡（isDebitCreditBalanced）
- */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + v, 0)
   const c = credits.reduce((s, v) => s + v, 0)
@@ -177,17 +144,6 @@ export function calcNetReceivable(accrued: number, received: number): number {
   return accrued - received
 }
 
-/**
- * ECL差异 = 测算ECL - 企业计提
- *
- * @formula 测算 ECL − 企业计提
- * @name ECL 差异
- * @category logic_check
- * @sheet G2-ECL
- * @id g2-7.ecl-variance
- * @order 40
- * @source 预期信用损失与企业计提核对（calcECLVariance）
- */
 export function calcECLVariance(calculatedECL: number, companyProvision: number): number {
   return calculatedECL - companyProvision
 }
@@ -198,8 +154,8 @@ export function calcECLVariance(calculatedECL: number, companyProvision: number)
  * @formula 审定余额 × 损失率
  * @name 应计提
  * @category 计算
- * @sheet G2-3
- * @id g2-3.expected-provision
+ * @sheet G2-ECL
+ * @id g2-7.expected-provision
  * @order 10
  * @source 账龄组合口径应计提（calcExpectedProvision）
  */
@@ -213,8 +169,8 @@ export function calcExpectedProvision(balance: number, lossRate: number): number
  * @formula 应计提 − 账面坏账准备
  * @name 差异
  * @category logic_check
- * @sheet G2-3
- * @id g2-3.ecl-difference
+ * @sheet G2-ECL
+ * @id g2-7.ecl-difference
  * @order 20
  * @source 与账面核对（calcEclDifference）
  */

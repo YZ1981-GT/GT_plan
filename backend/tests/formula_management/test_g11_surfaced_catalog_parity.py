@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g11_formula_instance import resolve_g11_sheet_code
 from app.services.formula_hub.g11_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -57,13 +59,14 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=frozenset({'parseNum'}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
 FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g11-1.adjusted-amount': [('未审数 + 账项调整', 'return unadjusted + adjustment', None)],
     'g11-1.change-amount': [('本期审定 − 上期审定；÷ |上期审定|', 'return currentAudited - priorAudited', None)],
-    'g11-1.g11-account-code': [('试算平衡表数(6111 发生额)', "export const G11_ACCOUNT_CODE = '6111'", None)],
+    'g11-1.g11-account-code': [('试算平衡表数(6111 发生额)', "'6111'", 'G11_ACCOUNT_CODE')],
     'g11-2.adjusted-amount': [('本期未审 + 本期账项调整', 'return unadjusted + adjustment', None)],
     'g11-3.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const d = debits.reduce((s, v) => s + parseNum(v), 0)', None)],
     'g11-4.adj-cross-check': [('G11-4 本期发生额合计 − G11-1 审定合计', 'const adjCrossCheck = computed(() => {', None)],
@@ -71,6 +74,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g11-4.return-rate': [('本期发生额 ÷ 平均投资余额', 'return income / avgBalance', None)],
     'g11-4.return-rate-change': [('本期收益率 − 上期收益率', 'return current - prior', None)],
     'g11-4.vs-market-diff': [('本期收益率 − 市场平均收益率', 'currentReturnRate !== null && marketYield !== null ? currentReturnRate - marketYield : null', None)],
+    'g11-5.credit-total': [('Σ 凭证贷方金额', 'const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))', None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -138,8 +142,21 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G11 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G11 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g11.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

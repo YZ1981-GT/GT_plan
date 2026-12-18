@@ -190,7 +190,7 @@
       "template_ref": null,
       "expand": null,
       "symbol": "G3_OVERDUE_STORAGE_KEY",
-      "owner": "g3AdjudicationItems",
+      "owner": "g3Constants",
       "file": "audit-platform/frontend/src/components/workpaper/composables/g3Constants.ts"
     },
     {
@@ -203,12 +203,12 @@
       "name": "附注披露金额",
       "formula": "取自 G3-1 审定表（各被投资方期末审定）",
       "category": "取数",
-      "source": "附注取审定数",
+      "source": "附注按被投资方解析审定表存储（parseG3AdjStore）",
       "template_ref": null,
       "expand": null,
-      "symbol": "useG3Adjudication",
-      "owner": "useG3Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG3Adjudication.ts"
+      "symbol": "parseG3AdjStore",
+      "owner": "g3AdjudicationItems",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g3AdjudicationItems.ts"
     }
   ]
 }

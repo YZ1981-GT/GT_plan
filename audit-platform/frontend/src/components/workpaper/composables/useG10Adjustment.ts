@@ -184,6 +184,15 @@ export function useG10Adjustment(opts: {
   const debitTotal = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula |Σ借方 − Σ贷方| < 0.01
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G10-3
+   * @id g10-3.balanced
+   * @order 10
+   * @source 整表借贷须平衡，不平衡不得推送调整分录模块（isBalanced）
+   */
   const isBalanced = computed(() =>
     isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),
   )

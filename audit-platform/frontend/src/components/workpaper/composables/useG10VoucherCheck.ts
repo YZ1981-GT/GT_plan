@@ -376,6 +376,15 @@ export function useG10VoucherCheck(opts: {
   const debitTotal = computed(() => calcSubtotal(scopedRows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(scopedRows.value.map((r) => r.creditAmount)))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula |Σ借方 − Σ贷方| < 0.01
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G10-7
+   * @id g10-7.balanced
+   * @order 10
+   * @source 抽样明细常为单边，差额仅供参考（isBalanced）
+   */
   const isBalanced = computed(() => isDebitCreditBalanced(
     scopedRows.value.map((r) => r.debitAmount),
     scopedRows.value.map((r) => r.creditAmount),

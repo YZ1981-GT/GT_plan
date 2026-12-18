@@ -115,6 +115,10 @@ class ConsistencyGate:
         # 旧体系 A check_f5_f2_triangle_reconciliation 并存不退役）
         checks.extend(await self.check_f_cycle_hub_checks(project_id, year))
 
+        # spec g-cycle-formula-second-tier-closure R4: G1/G4/G5/G6 四科目统一勾稽（只读消费公式中心产出；
+        # 旧体系 A check_g_cycle_triangle_reconciliation 并存不退役，4 条 VR 全保留见 GATE_RETIRE_TABLE.md）
+        checks.extend(await self.check_g_cycle_hub_checks(project_id, year))
+
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
             not c.passed and c.severity == "blocking" for c in checks
@@ -1028,6 +1032,13 @@ class ConsistencyGate:
                    全部子循环未保存 → skip)
 
         Requirements: G-F6.2, G-F6.3, G-F6.4
+
+        spec g-cycle-formula-second-tier-closure R4.4 裁决（4 条全保留，零口径重叠；
+        裁决表 tmp_g_formula_review/GATE_RETIRE_TABLE.md）：本方法读体系 A parsed_data
+        硬编码键，与新批 ``g_extra_checks``（g1/g4/g5/g6 共 7 条，走 checklist responses
+        链）是两条独立数据链并存——VR-G7-01 待 g7_extra_checks 承接、VR-G11-01 待
+        g11_extra_checks 承接、VR-G1-01 待 g1_extra_checks 承接（公允价值变动口径，
+        非 g1.tb_diff 的跨表核对）、VR-G14-01 待 g14_extra_checks 承接。
         """
         checks: list[CheckItem] = []
 
@@ -2064,6 +2075,67 @@ class ConsistencyGate:
         if code == "H5":
             return [_not_executed(name, branch_id='h_cycle_hub_checks.h5.nodata', reason=empty)]
         return [_not_executed(name, branch_id='h_cycle_hub_checks.h8.nodata', reason=empty)]
+    # spec g-cycle-formula-second-tier-closure R4：G1/G4/G5/G6 四科目统一勾稽（体系 B 只读消费公式中心产出；
+    # 旧体系 A g_cycle_triangle_reconciliation 并存不退役，4 条 VR 全保留——GATE_RETIRE_TABLE.md 裁决）
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _G_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("g_cycle_hub_checks")
+    async def check_g_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """G 循环四科目勾稽（spec g-cycle-formula-second-tier-closure R4）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``G_CYCLE_BLOCKING_CHECK_IDS`` 初版 3 条 tb_diff 族）不通过 ⇒
+        blocking；其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；
+        「未编制 / 空产出」⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4/D-cycle/F/H/I/JK 先例）。
+        实现细节见 :mod:`app.services.consistency_gate._g_checks`。分支 ID 字面量留在这里（AST 双射
+        守卫只扫 _impl.py），每科目分支 ≤ ~6 行。G2/G3/G7~G14 无勾稽产出方不扫（tasks 4.3 裁决）。
+        ✅ blocking 白名单已经 tasks 5.5 真库演练校准（2026-12-18，GATE_REHEARSAL.md）：维持 3 条
+        tb_diff 族不回退——注入演练证明不通过即 blocking 判据生效，真库恒 nodata 属 rows 键空窗。
+        """
+        from app.services.consistency_gate._g_checks import (
+            SUBJECT_NAMES, _load_entries, build_g_cycle_check,
+        )
+
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._g_cycle_subject_items(code, name, entries, reason,
+                                                            build_g_cycle_check, project_id, year))
+        return checks
+
+    async def _g_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._G_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "G1":
+                return [_not_applicable(name, branch_id='g_cycle_hub_checks.g1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='g_cycle_hub_checks.g1.nodata', reason=reason)]
+            if code == "G4":
+                return [_not_applicable(name, branch_id='g_cycle_hub_checks.g4.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='g_cycle_hub_checks.g4.nodata', reason=reason)]
+            if code == "G5":
+                return [_not_applicable(name, branch_id='g_cycle_hub_checks.g5.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='g_cycle_hub_checks.g5.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='g_cycle_hub_checks.g6.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='g_cycle_hub_checks.g6.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "G1":
+            return [_not_executed(name, branch_id='g_cycle_hub_checks.g1.nodata', reason=empty)]
+        if code == "G4":
+            return [_not_executed(name, branch_id='g_cycle_hub_checks.g4.nodata', reason=empty)]
+        if code == "G5":
+            return [_not_executed(name, branch_id='g_cycle_hub_checks.g5.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='g_cycle_hub_checks.g6.nodata', reason=empty)]
     # spec i-cycle-formula-second-tier-closure R3：I1/I2/I3/I4/I6 五科目统一勾稽（体系 B 只读消费公式中心产出；
     # 旧体系 A i_cycle_triangle_reconciliation 并存不退役，VR-I6-01 已在旧方法内退役）
     # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
@@ -2173,3 +2245,5 @@ class ConsistencyGate:
         if code == "J1":
             return [_not_executed(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=empty)]
         return [_not_executed(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=empty)]
+
+

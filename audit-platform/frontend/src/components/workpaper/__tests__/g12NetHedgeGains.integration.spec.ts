@@ -8,10 +8,8 @@ import {
   calcAdjustedAmount,
   calcFVChange,
   calcChangeRate,
-  calcHedgeIneffectiveness,
   isDebitCreditBalanced,
   isChangeRateExceeding,
-  isVoucherAbnormal,
   calcSubtotal,
 } from '../composables/useG12FormulaEngine'
 import { G12_ACCOUNT_CODE, G12_CHANGE_RATE_THRESHOLD, G12_ADJUDICATION_ITEMS } from '../composables/g12Constants'
@@ -77,11 +75,6 @@ describe('G12 集成 — 损益类公式链', () => {
 })
 
 describe('G12 集成 — 套期无效部分', () => {
-  it('绝对差公式', () => {
-    expect(calcHedgeIneffectiveness(100, 80)).toBe(20)
-    expect(calcHedgeIneffectiveness(-50, 30)).toBe(80)
-  })
-
   it('FV变动 = 期末 - 期初', () => {
     expect(calcFVChange(100, 150)).toBe(50)
     expect(calcFVChange(200, 180)).toBe(-20)
@@ -107,8 +100,9 @@ describe('G12 集成 — 借贷平衡', () => {
 
 describe('G12 集成 — 凭证异常检测', () => {
   it('任一核对项 false → 异常', () => {
-    expect(isVoucherAbnormal([true, true, false, true, true])).toBe(true)
-    expect(isVoucherAbnormal([true, true, true, true, true])).toBe(false)
+    const checks = [true, true, false, true, true]
+    expect(checks.some((c) => c === false)).toBe(true)
+    expect([true, true, true, true, true].some((c) => c === false)).toBe(false)
   })
 })
 

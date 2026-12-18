@@ -738,6 +738,15 @@ export function useG8VoucherCheck(opts: {
     return buildG8VoucherLinkHints(row.investeeName ?? '', crossSnap.value)
   }
 
+  /**
+   * @formula |Σ借方 − Σ贷方| < 0.01
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G8-6
+   * @id g8-6.is-debit-credit-balanced
+   * @order 10
+   * @source 抽样明细常为单边，差额仅供参考（balanceOk）
+   */
   const balanceOk = computed(() =>
     isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),
   )
@@ -752,6 +761,15 @@ export function useG8VoucherCheck(opts: {
   const cutoffAbnormalCount = computed(() =>
     rows.value.filter((r) => r.source === '截止' && r.isAbnormal).length,
   )
+  /**
+   * @formula 笔数覆盖 = 已抽笔数 ÷ 总体笔数；金额覆盖 = 样本发生额 ÷ 总体金额
+   * @name 抽样覆盖率
+   * @category 计算
+   * @sheet G8-6
+   * @id g8-6.coverage
+   * @order 20
+   * @source 覆盖率不足 60% 提示偏低（coverage）
+   */
   const coverage = computed(() => calcG8CoverageRates(rows.value, samplingParams.value))
   const completion = computed(() => calcG8VoucherCompletion({
     params: samplingParams.value,

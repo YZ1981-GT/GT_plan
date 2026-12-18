@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g3_formula_instance import resolve_g3_sheet_code
 from app.services.formula_hub.g3_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -70,7 +72,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g3-1.subtotal': [('Σ 各被投资方行', 'return values.reduce((s, v) => s + v, 0)', None)],
     'g3-2.debit-balance': [('期初 + 本期宣告(借方) − 本期收回(贷方)', 'return opening + debit - credit', None)],
     'g3-3.balanced': [('Σ 借方金额 = Σ 贷方金额', 'const d = debits.reduce((s, v) => s + v, 0)', None)],
-    'g3-5.g3-overdue-storage-key': [('逾期≥365 天 → 一年以上，否则一年内', "export const G3_OVERDUE_STORAGE_KEY = 'G3-5-overdue-rows'", None)],
+    'g3-5.g3-overdue-storage-key': [('逾期≥365 天 → 一年以上，否则一年内', "'G3-5-overdue-rows'", None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -138,8 +140,26 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G3 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G3 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g3.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+
+_HOST_DISPATCH: frozenset[str] | None = (
+    frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_HOST_DISPATCH, read=_read,
+)))

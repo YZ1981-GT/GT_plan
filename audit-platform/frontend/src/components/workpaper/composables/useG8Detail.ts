@@ -484,6 +484,15 @@ export function useG8Detail(opts: {
   const rows = computed(() => parseRows(opts.allResponses.value.get(ITEM_ID_ROWS)?.remark))
 
   /** 合计行（模板 R21，逐列 `=SUM(x11:x20)`）—— 按模板列聚合。 */
+  /**
+   * @formula Σ 各明细行期末成本、期末公允价值变动累计、期末余额、期末审定数等逐列合计
+   * @name 明细合计行
+   * @category 计算
+   * @sheet G8-2
+   * @id g8-2.totals
+   * @order 10
+   * @source 模板 R21 合计行，逐列求和（totals）
+   */
   const totals = computed(() => ({
     openingCost: calcSubtotal(rows.value.map((r) => r.openingCost)),
     openingFvAccum: calcSubtotal(rows.value.map((r) => r.openingFvAccum)),
@@ -507,6 +516,15 @@ export function useG8Detail(opts: {
     parseAdjudicationClosingTotal(opts.allResponses.value.get('G8-adj-rows')?.remark),
   )
 
+  /**
+   * @formula 明细审定合计 − G8-1 期末审定合计
+   * @name 审定 ↔ 明细勾稽差异
+   * @category logic_check
+   * @sheet G8-2
+   * @id g8-2.adj-cross-variance
+   * @order 20
+   * @source 容差 0.01，方向与 G8-1 的勾稽相反（adjCrossVariance）
+   */
   const adjCrossVariance = computed(() => {
     if (adjudicationClosingTotal.value == null || !rows.value.length) return null
     return totals.value.closingAdjusted - adjudicationClosingTotal.value

@@ -135,18 +135,50 @@
         "G10-2"
       ],
       "order": 10,
-      "name": "期末余额",
-      "formula": "期初审定 + 本期初始确认 + 公允价值变动 + 利息 − 本期减少",
+      "name": "期末账面余额",
+      "formula": "期末初始金额 + 期末公允价值变动累计（含利息）",
       "category": "计算",
-      "source": "贷方负债明细期末（ → ）（calcG10DetailClosingBalance、calcCreditBalance）",
+      "source": "模板 M = K + L，逐行按期初 + 本期变动累计（closingFairValue）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcG10DetailClosingBalance",
-      "owner": "useG10FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+      "symbol": "closingFairValue",
+      "owner": "useG10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Detail.ts"
     },
     {
-      "id": "g10-3.is-debit-credit-balanced",
+      "id": "g10-2.totals",
+      "sheets": [
+        "G10-2"
+      ],
+      "order": 20,
+      "name": "明细合计行",
+      "formula": "Σ 各明细行期初审定、期末账面、期末审定等逐列合计",
+      "category": "计算",
+      "source": "合计行逐列求和（totals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totals",
+      "owner": "useG10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Detail.ts"
+    },
+    {
+      "id": "g10-2.adj-cross-variance",
+      "sheets": [
+        "G10-2"
+      ],
+      "order": 30,
+      "name": "审定 ↔ 明细勾稽差异",
+      "formula": "明细审定合计 − G10-1 期末审定合计",
+      "category": "logic_check",
+      "source": "容差 0.01，方向与 G10-1 的勾稽相反（adjCrossVariance）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "adjCrossVariance",
+      "owner": "useG10Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Detail.ts"
+    },
+    {
+      "id": "g10-3.balanced",
       "sheets": [
         "G10-3"
       ],
@@ -154,12 +186,12 @@
       "name": "借贷平衡校验",
       "formula": "|Σ借方 − Σ贷方| < 0.01",
       "category": "logic_check",
-      "source": "调整分录借贷平衡（isDebitCreditBalanced）",
+      "source": "整表借贷须平衡，不平衡不得推送调整分录模块（isBalanced）",
       "template_ref": null,
       "expand": null,
-      "symbol": "isDebitCreditBalanced",
-      "owner": "useG10FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FormulaEngine.ts"
+      "symbol": "isBalanced",
+      "owner": "useG10Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10Adjustment.ts"
     },
     {
       "id": "g10-3.apply-g10-adjustment-writebacks",
@@ -176,6 +208,38 @@
       "symbol": "applyG10AdjustmentWritebacks",
       "owner": "g10AdjStorage",
       "file": "audit-platform/frontend/src/components/workpaper/composables/g10AdjStorage.ts"
+    },
+    {
+      "id": "g10-4.total-book-value",
+      "sheets": [
+        "G10-4"
+      ],
+      "order": 10,
+      "name": "账面价值合计",
+      "formula": "Σ 各行期末账面价值",
+      "category": "计算",
+      "source": "逐行账面价值求和（totalBookValue）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totalBookValue",
+      "owner": "useG10ClassificationCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10ClassificationCheck.ts"
+    },
+    {
+      "id": "g10-5.totals",
+      "sheets": [
+        "G10-5"
+      ],
+      "order": 10,
+      "name": "公允测试合计行",
+      "formula": "Σ 各行未审公允价值、审定公允价值与公允价值差异合计",
+      "category": "计算",
+      "source": "合计行逐列求和（totals）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "totals",
+      "owner": "useG10FairValueTest",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10FairValueTest.ts"
     },
     {
       "id": "g10-6.l3-reconciliation",
@@ -240,6 +304,54 @@
       "symbol": "fvCrossVariance",
       "owner": "useG10L3Reconciliation",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG10L3Reconciliation.ts"
+    },
+    {
+      "id": "g10-7.balanced",
+      "sheets": [
+        "G10-7"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "抽样明细常为单边，差额仅供参考（isBalanced）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "isBalanced",
+      "owner": "useG10VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG10VoucherCheck.ts"
+    },
+    {
+      "id": "g10-8.procedure-summary",
+      "sheets": [
+        "G10-8"
+      ],
+      "order": 10,
+      "name": "衍生程序摘要",
+      "formula": "问卷行数 − 待填合规行数 = 已填合规（程序摘要计数）",
+      "category": "计算",
+      "source": "回填程序表步骤前的摘要计数（程序摘要）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "buildG10DerivativeProcedureSummary",
+      "owner": "useG10DerivativeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g10FvCrossHelpers.ts"
+    },
+    {
+      "id": "g10-8.issues-to-adjustment",
+      "sheets": [
+        "G10-8"
+      ],
+      "order": 20,
+      "name": "不合规项推送调整",
+      "formula": "不合规问卷行 → G10-3 备忘 AJE（借贷各 0，金额待追查补录）",
+      "category": "logic_check",
+      "source": "按摘要指纹幂等去重后写入 G10-3 并触发审定回写（推送调整）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "pushG10DerivativeIssuesToAdjustment",
+      "owner": "useG10DerivativeCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/g10DerivativeCross.ts"
     },
     {
       "id": "g10-note.disclosure",

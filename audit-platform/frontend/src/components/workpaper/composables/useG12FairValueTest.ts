@@ -39,6 +39,16 @@ function enrich(raw: Partial<G12FairValueRow> & { rowId: string }): G12FairValue
   const ic = parseNum(raw.instrumentClosingFV)
   const po = parseNum(raw.itemOpeningFV)
   const pc = parseNum(raw.itemClosingFV)
+  /**
+   * @formula 期末公允价值 − 期初公允价值（工具 / 被套期项目各算一次）
+   * @name 公允价值变动
+   * @category 计算
+   * @sheet G12-4
+   * @id g12-4.fv-change
+   * @order 10
+   * @symbol calcFVChange
+   * @source 公允价值测试表逐行现算 FV 变动（calcFVChange）
+   */
   return {
     rowId: raw.rowId,
     seq: parseNum(raw.seq) || 0,

@@ -100,15 +100,7 @@ export function calcL3Reconciliation(
   )
 }
 
-/**
- * @formula |Σ借方 − Σ贷方| < 0.01
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet G10-3
- * @id g10-3.is-debit-credit-balanced
- * @order 10
- * @source 调整分录借贷平衡（isDebitCreditBalanced）
- */
+/** 借贷平衡判定（页面调用方：useG10Adjustment / useG10VoucherCheck） */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + parseNum(v), 0)
   const c = credits.reduce((s, v) => s + parseNum(v), 0)
@@ -134,17 +126,7 @@ export function calcBookFromParts(initial: number, fvAccum: number): number {
   return parseNum(initial) + parseNum(fvAccum)
 }
 
-/**
- * G10-2 明细：期末余额 = 期初审定 + 本期初始确认 + FV变动 + 利息 − 本期减少
- *
- * @formula 期初审定 + 本期初始确认 + 公允价值变动 + 利息 − 本期减少
- * @name 期末余额
- * @category 计算
- * @sheet G10-2
- * @id g10-2.g10-detail-closing-balance
- * @order 10
- * @source 贷方负债明细期末（ → ）（calcG10DetailClosingBalance、calcCreditBalance）
- */
+/** 期末余额 = 期初审定 + 本期初始确认 + FV变动 + 利息 − 本期减少（页面调用方：useG10Detail） */
 export function calcG10DetailClosingBalance(
   openingAdjusted: number,
   movementInitial: number,

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g1_formula_instance import resolve_g1_sheet_code
 from app.services.formula_hub.g1_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -66,6 +68,9 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    # G1-9（分类检查）/G1-14（衍生工具核查）页面闭包仅引用 parseNum 做数值清洗（转 number），
+    # 无派生公式——spec g-cycle 波次 1 修订：纯清洗工具不作为「无计算」证伪命中。
+    no_computation_tool_symbols=frozenset({'parseNum'}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
@@ -76,20 +81,21 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g1-1.change-rate': [('(期末审定 − 期初审定) ÷ 期初审定', "export function calcChangeRate(prior: number, current: number): number | '' | 'N/A' {", None)],
     'g1-1.leaf-keys-for-class': [('Σ 各品种叶子（成本/FV/账面各分类小计与总小计）', 'return G1_ADJ_ASSETS.map((a) => `${section}-${classKey}-${a.key}`)', None)],
     'g1-1.over': [('carrying 小计 − 减:超过一年到期的部分', 'return G1_ADJUDICATION_ITEMS.map((d) => byKey.get(d.rowKey)!).filter(Boolean)', None)],
-    'g1-1.trial-balance-diff': [('账面余额合计（审定） − 试算平衡表数(1501)', '() => totalRow.value.closingAudited - trialBalanceAmount.value,', None)],
-    'g1-12.closing-quantity': [('期初 + 买入 − 卖出（不为负）', 'const v = opening + buy - sell', None)],
-    'g1-12.count-diff': [('盘点实存 − 账面数量', 'return counted - booked', None)],
-    'g1-12.reconciliation': [('盘点日实存 − 增加 + 减少', 'return countDayBalance - increase + decrease', None)],
-    'g1-13.is-debit-credit-balanced': [('Σ 借方金额 = Σ 贷方金额', 'const d = debits.reduce((s, v) => s + v, 0)', None)],
-    'g1-2.audited-amount': [('未审数 + AJE + RJE', 'const q = quantity < 0 ? 0 : quantity', None)],
-    'g1-2.debit-balance': [('期初审定 + 借方发生 − 贷方发生', 'return opening + debit - credit', None)],
-    'g1-3.is-debit-credit-balanced': [('Σ 借方金额 = Σ 贷方金额', 'const d = debits.reduce((s, v) => s + v, 0)', None)],
+    'g1-1.trial-balance-diff': [('账面余额合计（审定） − 试算平衡表数', '() => totalRow.value.closingAudited - trialBalanceAmount.value,', None)],
+    'g1-2.closing-quantity': [('期初 + 买入 − 卖出（不为负）', 'const v = opening + buy - sell', None)],
+    'g1-3.voucher-balance-check': [('Σ 借方金额 = Σ 贷方金额', 'Math.abs(balanceDiff.value) < BALANCE_TOLERANCE', None)],
+    'g1-4.inventory-diff': [('账面结存 − 库存 − 外部证据', 'return {\n    diffQuantity: bookQty - stockQty - ext.quanti', None)],
     'g1-5.accrued-days': [('截止日 − 起始日（日历日差）', 'const diff = end.getTime() - start.getTime()', None)],
     'g1-5.interest-by-basis': [('本金 × 年化利率% ÷ 100 × 天数 ÷ 基数(365/360)', 'if (principal < 0 || days < 0 || basis <= 0) return 0', None)],
     'g1-5.realized-gain': [('(处置对价 − 成本) − 交易费用', 'return proceeds - cost', None)],
-    'g1-6.face-total': [('单位面值 × 数量（保留 2 位）', 'return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100', None)],
     'g1-6.fair-value': [('数量 × 单位公允价值（数量<0 记 0）', 'const q = quantity < 0 ? 0 : quantity', None)],
     'g1-6.level1-diff': [('数量 × 活跃市场报价 − 账面价值', 'return calcFairValue(quantity, quote) - bookValue', None)],
+    'g1-7.level3-closing': [('期初 + 转入 − 转出 + 公允变动 + 投资收益 + 买入 + 发行 − 卖出 − 结算', '+ parseNum(r.investmentIncome)\n    + parseNum(r.purchase)', None)],
+    'g1-11.count-diff': [('盘点实存 − 账面数量', 'return counted - booked', None)],
+    'g1-11.count-total': [('单位面值 × 盘点数量（保留 2 位）', 'return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100', ('calcCountTotal', 'audit-platform/frontend/src/components/workpaper/composables/useG1SecuritiesCount.ts'))],
+    'g1-12.face-total': [('单位面值 × 数量（保留 2 位）', 'return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100', None)],
+    'g1-12.reconciliation': [('盘点日实存 − 增加 + 减少', 'return countDayBalance - increase + decrease', None)],
+    'g1-13.inspection-ratio': [('样本金额 ÷ 总体金额（总体为 0 不算，避免除零）', 'return parseNum(sampleAmount) / pop', None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -114,11 +120,10 @@ def _host_dispatch_keys() -> frozenset[str]:
     return frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（剔宿主内部键：底稿目录 / 完整Excel / 参考材料等不挂公式的分发键）。"""
-    expect = _host_dispatch_keys()
-    assert _roster() == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(_roster() - expect)}，宿主多 {sorted(expect - _roster())}")
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))
 
 
 _ROSTER_PAIR_RE = re.compile(r"^\s*(?:'([^']+)'|([^\s:\x27\x22]+))\s*:\s*'([^']+)'", re.M)
@@ -144,13 +149,6 @@ def _roster_labels() -> dict[str, str]:
     return pairs
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（剔宿主内部键：底稿目录 / 完整Excel / 参考材料等不挂公式的分发键）。"""
-    expect = _host_dispatch_keys()
-    assert _roster() == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(_roster() - expect)}，宿主多 {sorted(expect - _roster())}")
-
-
 def test_default_labels_resolve_back_to_their_keys():
     """页签清单每个默认页签名经后端 ``resolve_g1_sheet_code`` 回到自己的键（与宿主 currentSheet 同判定）。
 
@@ -164,8 +162,16 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G1 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G1 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g1.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"

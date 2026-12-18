@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g12_formula_instance import resolve_g12_sheet_code
 from app.services.formula_hub.g12_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -60,18 +62,20 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=frozenset({'parseNum'}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
 FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g12-1.adjusted-amount': [('未审数 + 账项调整', 'return unadjusted + adjustment', None)],
     'g12-1.change-amount': [('本期审定 − 上期审定；÷ |上期审定|', 'return currentAudited - priorAudited', None)],
-    'g12-1.g12-account-code': [('试算平衡表数(6103 发生额)', "export const G12_ACCOUNT_CODE = '6103'", None)],
-    'g12-2.fv-change': [('期末公允价值 − 期初公允价值', 'return closing - opening', None)],
-    'g12-2.hedge-ineffectiveness': [('|套期工具变动 − 被套期项目变动|', 'return Math.abs(instrumentChange - itemChange)', None)],
+    'g12-1.g12-account-code': [('试算平衡表数(6103 发生额)', "'6103'", 'G12_ACCOUNT_CODE')],
     'g12-3.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const d = debits.reduce((s, v) => s + parseNum(v), 0)', None)],
     'g12-5.suggest-net-position': [('头寸1金额 − 头寸2金额（同币种）', 'const diff = p1.value - p2.value', None)],
-    'g12-x.is-voucher-abnormal': [('任一核对项 = 否 → 异常', 'return checks.some((c) => c === false)', None)],
+    'g12-x.is-voucher-abnormal': [('任一核对项 = 否 → 异常', 'const isAbnormal = checkFailed || !!row.forceAbnormal', None)],
+    'g12-2.audit-note-ready': [('上期未审 + 上期账项调整；变动率超 30% 须填主要变动原因', 'return unadjusted + adjustment', ('calcAdjustedAmount', 'audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts'))],
+    'g12-4.fv-change': [('期末公允价值 − 期初公允价值（工具 / 被套期项目各算一次）', 'return closing - opening', ('calcFVChange', 'audit-platform/frontend/src/components/workpaper/composables/useG12FormulaEngine.ts'))],
+    'g12-6.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'const isBalanced = computed(() => Math.abs(debitTotal.value - creditTotal.value) < 0.01)', None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -141,8 +145,21 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G12 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G12 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g12.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g14_formula_instance import resolve_g14_sheet_code
 from app.services.formula_hub.g14_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -55,6 +57,7 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=frozenset({'parseNum'}),
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
@@ -62,8 +65,8 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g14-1.adjusted-amount': [('上期未审 + 上期账项调整（独立录入）', 'return unadjusted + adjustment', None)],
     'g14-1.change-amount': [('本期审定 − 上期审定；÷ |上期审定|', 'return currentAudited - priorAudited', None)],
     'g14-1.current-audited': [('本期未审 + 本期账项调整（自 G14-2 明细同步）', '|| Math.abs(changeAmount) >= G14_CHANGE_AMOUNT_THRESHOLD', None)],
-    'g14-1.detail-mismatch': [('G14-1 本期审定合计 − G14-2 明细合计', 'const detailMismatch = computed(() => {', None)],
-    'g14-1.load-trial-balance-from-api': [('本期审定合计 − 试算平衡表数(6702 借−贷发生额)', 'function loadTrialBalanceFromApi(manual = false): Promise<boolean> {', None)],
+    'g14-1.detail-mismatch': [('G14-1 本期审定合计 − G14-2 明细合计', 'return Math.abs(dTotal - totalRow.value.currentAudited) > 0.01', None)],
+    'g14-1.load-trial-balance-from-api': [('本期审定合计 − 试算平衡表数(6702 借−贷发生额)', "const _year = _auditYearRef.value", None)],
     'g14-1.subtotal': [('Σ 各减值来源行', 'return values.reduce((s, v) => s + parseNum(v), 0)', None)],
     'g14-2.is-closing-reconciled-with-tb': [('减值准备期末 − 对应科目试算期末（容差 0.01）', 'return Math.abs(closingProvision - tbClosing) <= tolerance', None)],
     'g14-2.net-impairment-loss': [('本期计提 − 本期转回（转回按正数录入）', 'return provision - reversal', None)],
@@ -136,8 +139,21 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G14 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G14 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g14.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

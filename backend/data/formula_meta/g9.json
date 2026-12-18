@@ -34,7 +34,7 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
     },
     {
-      "id": "g9-1.g9-account-code",
+      "id": "g9-1.tb-variance",
       "sheets": [
         "G9-1"
       ],
@@ -42,12 +42,12 @@
       "name": "试算平衡表数核对",
       "formula": "期末审定合计 − 试算平衡表数(1519)",
       "category": "logic_check",
-      "source": "审定合计与 TB 其他非流动金融资产核对（=1519，历史 1510/1504 回退）（G9_ACCOUNT_CODE）",
+      "source": "审定合计与试算平衡表其他非流动金融资产核对，容差 0.01（variance）",
       "template_ref": null,
       "expand": null,
-      "symbol": "G9_ACCOUNT_CODE",
+      "symbol": "variance",
       "owner": "useG9Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/g9Constants.ts"
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9Adjudication.ts"
     },
     {
       "id": "g9-2.enrich-g9-detail-row",
@@ -64,6 +64,22 @@
       "symbol": "enrichG9DetailRow",
       "owner": "useG9Detail",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG9Detail.ts"
+    },
+    {
+      "id": "g9-3.balanced",
+      "sheets": [
+        "G9-3"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "整表借贷须平衡，不平衡不得推送调整分录模块（balanceOk）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceOk",
+      "owner": "useG9Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9Adjustment.ts"
     },
     {
       "id": "g9-4.fair-value-amount",
@@ -144,6 +160,38 @@
       "symbol": "calcL3Variance",
       "owner": "useG9FormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG9FormulaEngine.ts"
+    },
+    {
+      "id": "g9-6.is-debit-credit-balanced",
+      "sheets": [
+        "G9-6"
+      ],
+      "order": 10,
+      "name": "借贷平衡校验",
+      "formula": "|Σ借方 − Σ贷方| < 0.01",
+      "category": "logic_check",
+      "source": "抽样明细常为单边，差额仅供参考（balanceOk）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "balanceOk",
+      "owner": "useG9VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9VoucherCheck.ts"
+    },
+    {
+      "id": "g9-6.coverage",
+      "sheets": [
+        "G9-6"
+      ],
+      "order": 20,
+      "name": "抽样覆盖率",
+      "formula": "笔数覆盖 = 已抽笔数 ÷ 总体笔数；金额覆盖 = 样本发生额 ÷ 总体金额",
+      "category": "计算",
+      "source": "覆盖率不足 60% 提示偏低（coverage）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "coverage",
+      "owner": "useG9VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG9VoucherCheck.ts"
     },
     {
       "id": "g9-x.is-debit-credit-balanced",

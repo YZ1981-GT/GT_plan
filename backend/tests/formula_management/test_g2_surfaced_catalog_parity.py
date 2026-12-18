@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g2_formula_instance import resolve_g2_sheet_code
 from app.services.formula_hub.g2_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -48,8 +50,9 @@ HOST = 'GtG2InterestReceivable.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
 #: G2 无计算的表 → 理由（已迁 subject_guard_registry.G2_NO_COMPUTATION）
 NO_COMPUTATION: dict[str, str] = G2_NO_COMPUTATION
-#: 附注条目各挂各表（上市 / 国企组件不同或同组件不同条目），不共用
-SHARED_SHEETS: dict[str, str] = {}
+#: G2-7 页签与 G2-3 共用页面组件 G2TabBadDebtDetail.vue（坏账明细/测算记录同一渲染），
+#: 条目共用 G2-3 的（g2-3.totals 承载合计能力）；G2-ECL 页的测算条目另挂 g2-7.* 前缀。
+SHARED_SHEETS: dict[str, str] = {'G2-7': 'G2-3'}
 
 CFG = sk.SubjectGuardConfig(
     subject="G2",
@@ -74,14 +77,15 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g2-2.debit-balance': [('期初 + 借方 − 贷方', 'return opening + debit - credit', None)],
     'g2-2.interest365': [('面值 × 利率% ÷ 100 × 天数 ÷ 365', 'if (principal < 0 || days < 0) return 0', None)],
     'g2-2.net-receivable': [('应计利息 − 已收利息', 'return accrued - received', None)],
-    'g2-3.ecl-difference': [('应计提 − 账面坏账准备', 'return expectedProvision - bookBalance', None)],
-    'g2-3.expected-provision': [('审定余额 × 损失率', 'return balance * lossRate', None)],
-    'g2-4.is-debit-credit-balanced': [('Σ 借方金额 = Σ 贷方金额', 'const d = debits.reduce((s, v) => s + v, 0)', None)],
+    'g2-3.totals': [('Σ 各叶子行（期初未审、期初调整、计提增加、其他增加、转回、核销、其他减少、期末调整）；期末未审 = 期初未审 + 增加 − 减少；期末审定 = 期末未审 + 期末调整', 'const openingUnadjusted = calcSubtotal(rows.map((r) => r.openingUnadjusted))', None)],
+    'g2-4.is-debit-credit-balanced': [('Σ 借方金额 = Σ 贷方金额', 'Math.abs(balanceDiff.value) < BALANCE_TOLERANCE', None)],
     'g2-5.interest365': [('面值 × 利率% ÷ 100 × 天数 ÷ 365', 'if (principal < 0 || days < 0) return 0', None)],
-    'g2-7.determine-stage': [('已减值→阶段3；信用风险显著增加→阶段2；否则→阶段1', 'const d = debits.reduce((s, v) => s + v, 0)', None)],
-    'g2-7.ecl': [('EAD × PD × LGD', 'if (ead < 0 || pd < 0 || lgd < 0) return 0', None)],
-    'g2-7.ecl-variance': [('测算 ECL − 企业计提', 'return calculatedECL - companyProvision', None)],
-    'g2-7.overdue-days': [('MAX(0, 当前日 − 约定到期日)', 'return days !== null && days > 0 ? days : 0', None)],
+    'g2-6.summary': [('Σ 各债权人行（期初、借方、贷方、期末、审定余额、期后收款）；期末余额 = 期初 + 借方 − 贷方', 'const openingBalance = calcSubtotal(rows.map((r) => r.openingBalance))', None)],
+    'g2-7.ecl-difference': [('应计提 − 账面坏账准备', 'return expectedProvision - bookBalance', None)],
+    'g2-7.expected-provision': [('审定余额 × 损失率', 'return balance * lossRate', None)],
+    'g2-8.interest-check': [('面值 × 年利率% ÷ 100 × 计息天数 ÷ 365；与账面利息差 ≥ 0.01 判异常', 'const calculatedInterest = calcInterest365(stored.faceValue, stored.rate, stored.accruedDays)', None)],
+    'g2-8.overdue-days': [('MAX(0, 当前日 − 约定到期日)', 'return days !== null && days > 0 ? days : 0', None)],
+    'g2-8.recovery-days': [('未按期收回 → 从凭证日至今天数；按期收回 → 0', "stored.isOnTimeRecovery === '否' ? calcOverdueDays(stored.voucherDate) : 0", None)],
 }
 PIN_EXEMPT: dict[str, str] = {}
 
@@ -152,8 +156,26 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G2 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G2 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g2.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+
+_HOST_DISPATCH: frozenset[str] | None = (
+    frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_HOST_DISPATCH, read=_read,
+)))

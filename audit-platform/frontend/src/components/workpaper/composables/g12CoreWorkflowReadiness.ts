@@ -121,6 +121,16 @@ function auditNoteReady(allResponses: Map<string, { conclusion?: string | null }
     if (priorRaw) {
       const store = JSON.parse(priorRaw) as Record<string, { priorUnadjusted?: number; priorAdjustment?: number }>
       const net = store.net_hedge
+      /**
+       * @formula 上期未审 + 上期账项调整；变动率超 30% 须填主要变动原因
+       * @name 审计说明就绪判定
+       * @category logic_check
+       * @sheet G12-2
+       * @id g12-2.audit-note-ready
+       * @order 30
+       * @symbol calcAdjustedAmount
+       * @source 主闭环流程条的就绪判定（calcAdjustedAmount、calcChangeRate、isChangeRateExceeding）
+       */
       if (net) priorAudited = calcAdjustedAmount(parseNum(net.priorUnadjusted), parseNum(net.priorAdjustment))
     }
   } catch { /* ignore */ }

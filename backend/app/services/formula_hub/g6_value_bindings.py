@@ -23,8 +23,10 @@ SUBJECT = "G6"
 #: 值绑定（共享库现扫 0 条记录、后端没有 G6 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（G6 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec g-cycle-formula-second-tier-closure 任务 4.3：``g_extra_checks`` 产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "g6-4.balance-tolerance": "g6.voucher_balance",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
@@ -37,9 +39,20 @@ REALTIME: dict[str, str] = {
     "g6-12.impairment-from-pv": '页面打开时按录入数据现算，后端没有存这个值',
     "g6-12.impairment-provision": '页面打开时按录入数据现算，后端没有存这个值',
     "g6-12.total-recovery-rate": '回收率参考由页面按现值与账面余额现算，后端没有存结果',
+    "g6-12.subtotal": '阶段分组小计与合计由页面按录入行现算，后端没有存小计值',
     "g6-2.end-balance": '页面打开时按录入数据现算，后端没有存这个值',
-    "g6-4.balance-tolerance": '借贷平衡由页面按调整分录现算，后端没有存结果',
-    "g6-note.listed-disclosure": '附注披露金额由页面取自审定表审定数，后端没有存披露结果',}
+    "g6-3.totals": '坏账明细各列合计由页面按录入行现算，后端没有存合计值',
+    "g6-11.stage-determination": '三阶段判定由页面按检查项现算，后端没有存判定结果',
+    "g6-11.stage-summary": '阶段统计由页面按各行审计阶段现算，后端没有存统计值',
+    "g6-13.term-adjusted-pd": '期限折算 PD 由页面按边际 PD 与剩余期限现算，后端没有存折算结果',
+    "g6-13.ecl-rate-pd-lgd": 'ECL 率由页面按违约概率与违约损失率两列现算，后端没有存结果',
+    "g6-13.ecl-rate-loss-rate": 'ECL 率由页面按损失率与前瞻性调整现算，后端没有存结果',
+    "g6-13.loss-rate-variance": '与上期差异由页面按本期率与上期率现算，后端没有存差异值',
+    "g6-14.reversal-limit-check": '转回超限校验由页面逐行现算，后端没有存校验结果',
+    "g6-14.column-total": '转回 / 核销列合计由页面按录入行现算，后端没有存合计值',
+    "g6-15.checked-amounts": '凭证检查合计与比例由页面按凭证行现算，后端没有存合计值',
+    "g6-note.listed-disclosure": '附注披露金额由页面取自审定表审定数，后端没有存披露结果',
+    "g6-note.soe-disclosure": '附注披露金额由页面取自审定表审定数，后端没有存披露结果',}
 
 #: G6 登记（登记进 ``formula_subjects.SUBJECTS["G6"].bindings`` 后指向这里）
 SUBJECT_BINDINGS = SubjectBindings(BINDINGS, CHECK_BINDINGS, REALTIME)

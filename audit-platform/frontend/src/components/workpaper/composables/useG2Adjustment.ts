@@ -130,6 +130,15 @@ export function useG2Adjustment(opts: {
   const debitTotal = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula Σ 借方金额 = Σ 贷方金额
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G2-4
+   * @id g2-4.is-debit-credit-balanced
+   * @order 10
+   * @source 调整分录借贷平衡，|差额| 小于 0.005 判平（balanceDiff、BALANCE_TOLERANCE）
+   */
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
   /** 影响 1132 的净调整（借−贷，资产增加为正）；报表调整不计入 */

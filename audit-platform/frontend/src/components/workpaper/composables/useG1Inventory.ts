@@ -148,6 +148,15 @@ export function pickExternalEvidence(row: G1InventoryRow): {
  * ⑤ = ① − ② − (③或④)
  * stocktake 模式：⑤ = ① − ②
  */
+/**
+ * @formula 账面结存 − 库存 − 外部证据（取数口径优先级见说明）
+ * @name 结存差异
+ * @category 计算
+ * @sheet G1-4
+ * @id g1-4.inventory-diff
+ * @order 10
+ * @source 结存表差异：账面 − 库存 − 外部证据（calcInventoryDiff）
+ */
 export function calcInventoryDiff(row: G1InventoryRow): {
   diffQuantity: number
   diffFaceValue: number
@@ -185,6 +194,15 @@ export function enrichG1InventoryRow(row: G1InventoryRow): G1InventoryRow {
   return { ...base, ...diff }
 }
 
+/**
+ * @formula |差异合计| 或 |差异数量| 大于 0.005 判异常
+ * @name 结存差异异常判定
+ * @category logic_check
+ * @sheet G1-4
+ * @id g1-4.diff-abnormal
+ * @order 20
+ * @source 结存差异超过容差判异常（isDiffAbnormal、DIFF_TOLERANCE）
+ */
 export function isDiffAbnormal(row: G1InventoryRow): boolean {
   return Math.abs(parseNum(row.diffTotal)) > DIFF_TOLERANCE
     || Math.abs(parseNum(row.diffQuantity)) > DIFF_TOLERANCE

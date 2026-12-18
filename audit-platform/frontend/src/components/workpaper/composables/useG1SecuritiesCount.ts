@@ -120,6 +120,15 @@ export function buildCountNarrative(h: G1SecuritiesCountHeader): string {
   return parts.join('')
 }
 
+/**
+ * @formula 单位面值 × 盘点数量（保留 2 位）
+ * @name 监盘金额合计
+ * @category 计算
+ * @sheet G1-11
+ * @id g1-11.count-total
+ * @order 20
+ * @source 有价证券监盘金额 = 面值 × 数量（calcCountTotal）
+ */
 export function calcCountTotal(faceValue: number, quantity: number): number {
   return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100
 }

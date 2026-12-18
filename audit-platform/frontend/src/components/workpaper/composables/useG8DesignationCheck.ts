@@ -296,6 +296,15 @@ export function useG8DesignationCheck(opts: {
     },
   )
 
+  /**
+   * @formula Σ 各行期末账面价值
+   * @name 账面价值合计
+   * @category 计算
+   * @sheet G8-5
+   * @id g8-5.total-book-value
+   * @order 10
+   * @source 逐行账面价值求和（totalBookValue）
+   */
   const totalBookValue = computed(() =>
     rows.value.reduce((s, r) => s + (Number(r.closingBookValue) || 0), 0),
   )
@@ -319,6 +328,15 @@ export function useG8DesignationCheck(opts: {
   const incompleteRows = computed(() => rows.value.filter((r) => !isDesignationRowComplete(r) && (r.investeeName.trim() || r.closingBookValue)))
 
   /** 与 G8-2 明细勾稽：名称缺失 / 账面合计差异 */
+  /**
+   * @formula 本表账面合计 − G8-2 明细期末账面合计
+   * @name 与 G8-2 明细勾稽差异
+   * @category logic_check
+   * @sheet G8-5
+   * @id g8-5.detail-book-diff
+   * @order 20
+   * @source 容差 0.01，页面按被投资单位名对齐后求差（detailReconcile）
+   */
   const detailReconcile = computed(() => {
     const details = parseDetailRows(opts.allResponses.value)
     if (!details.length) {

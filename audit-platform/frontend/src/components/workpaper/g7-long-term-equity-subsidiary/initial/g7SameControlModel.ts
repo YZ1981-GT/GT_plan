@@ -185,6 +185,23 @@ export function createSameControlMergerRow(seq: number, investeeName = ''): G7Sa
   })
 }
 
+/**
+ * @formula 被合并方账面净资产 × 持股比例
+ * @name 同控初始投资成本
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-cost
+ * @order 10
+ * @source 一次合并区逐行重算初始投资成本
+ *
+ * @formula 初始投资成本③ − 支付对价合计④
+ * @name 一次合并差额⑤
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-merger-difference
+ * @order 20
+ * @source 正数贷记资本公积，负数冲减资本公积与留存收益
+ */
 export function recalcSameControlMergerRow(row: G7SameControlMergerRow): G7SameControlMergerRow {
   row.initialInvestmentCost = Number(
     moneyCalc.mul(amount(row.ownerEquityBookValue), amount(row.ownershipRatio)),
@@ -245,6 +262,15 @@ export function createSameControlReverseRow(seq: number): G7SameControlReverseRo
   }
 }
 
+/**
+ * @formula 合并日净资产账面价值④ × 累计持股比例①
+ * @name 分步同控合并日成本⑤
+ * @category 计算
+ * @sheet G7-8
+ * @id g7-8.same-control-step-cost
+ * @order 30
+ * @source 分步交易按公司汇总后取合并日净资产乘累计持股比例
+ */
 export function summarizeSameControlSteps(rows: G7SameControlStepRow[]): G7SameControlStepSummary[] {
   const groups = new Map<string, G7SameControlStepRow[]>()
   for (const row of rows) {

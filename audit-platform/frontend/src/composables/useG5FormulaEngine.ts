@@ -27,7 +27,16 @@ export function calcDebitBalance(opening: any, debit: any, credit: any): number 
   return parseNum(opening) + parseNum(debit) - parseNum(credit)
 }
 
-/** P2: 审定数 = 未审 + AJE + RJE */
+/** P2: 审定数 = 未审 + AJE + RJE
+ *
+ * @formula 未审 + AJE + RJE
+ * @name 审定数
+ * @category 计算
+ * @sheet G5-1
+ * @id g5-1.audited-amount
+ * @order 10
+ * @source 各行审定（calcAdjustedAmount）
+ */
 export function calcAdjustedAmount(unadjusted: any, aje: any, rje: any): number {
   return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)
 }

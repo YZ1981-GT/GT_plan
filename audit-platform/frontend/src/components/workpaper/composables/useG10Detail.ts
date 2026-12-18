@@ -219,6 +219,15 @@ export function enrichG10DetailRow(raw: G10DetailRowInput, seq: number): G10Deta
   // L = D + I + J（🔴 含利息）
   const closingFvAccum = openingFvAccum + movementFvChange + interestExpense
   // M = K + L
+  /**
+   * @formula 期末初始金额 + 期末公允价值变动累计（含利息）
+   * @name 期末账面余额
+   * @category 计算
+   * @sheet G10-2
+   * @id g10-2.g10-detail-closing-balance
+   * @order 10
+   * @source 模板 M = K + L，逐行按期初 + 本期变动累计（closingFairValue）
+   */
   const closingFairValue = calcBookFromParts(closingInitialAmount, closingFvAccum)
   const closingAdjustment = parseNum(raw.closingAdjustment)
   // O = M + N
@@ -348,6 +357,15 @@ export function useG10Detail(opts: {
 
   const currentRowKey = computed(() => rows.value[activeRowIndex.value]?.rowId ?? '')
 
+  /**
+   * @formula Σ 各明细行期初审定、期末账面、期末审定等逐列合计
+   * @name 明细合计行
+   * @category 计算
+   * @sheet G10-2
+   * @id g10-2.totals
+   * @order 20
+   * @source 合计行逐列求和（totals）
+   */
   const totals = computed(() => ({
     openingAdjusted: calcSubtotal(rows.value.map((r) => r.openingAdjusted)),
     movementInitialAmount: calcSubtotal(rows.value.map((r) => r.movementInitialAmount)),
@@ -380,6 +398,15 @@ export function useG10Detail(opts: {
     return total > 0.005 || Object.keys(store).length > 0 ? total : null
   })
 
+  /**
+   * @formula 明细审定合计 − G10-1 期末审定合计
+   * @name 审定 ↔ 明细勾稽差异
+   * @category logic_check
+   * @sheet G10-2
+   * @id g10-2.adj-cross-variance
+   * @order 30
+   * @source 容差 0.01，方向与 G10-1 的勾稽相反（adjCrossVariance）
+   */
   const adjCrossVariance = computed(() => {
     if (adjudicationClosingTotal.value == null || !rows.value.length) return null
     return totals.value.closingAdjusted - adjudicationClosingTotal.value

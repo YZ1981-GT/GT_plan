@@ -98,6 +98,15 @@ export const G6_SOE_COLUMNS: Record<string, ColumnDef[]> = {
   ],
 }
 
+/**
+ * @formula 取自 G6-1 审定表（其他债权投资审定数）
+ * @name 附注披露金额（国企）
+ * @category 取数
+ * @sheet 附注国企
+ * @id g6-note.soe-disclosure
+ * @order 10
+ * @source 附注取审定数（stageTotals）
+ */
 export function useG6SoeDisclosureState(opts: {
   allResponses: () => Map<string, ChecklistResponse> | undefined
   htmlData: () => Record<string, any> | null | undefined

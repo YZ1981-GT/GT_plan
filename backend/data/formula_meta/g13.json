@@ -122,10 +122,10 @@
       "name": "FV变动 ↔ 审定核对",
       "formula": "|公允价值变动 − 审定数| ≤ 容差",
       "category": "logic_check",
-      "source": "（calcVariance、isFvReconciled）",
+      "source": "FV 变动与审定数的容差核对（isFvReconciled）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcVariance",
+      "symbol": "isFvReconciled",
       "owner": "useG13FormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG13FormulaEngine.ts"
     },

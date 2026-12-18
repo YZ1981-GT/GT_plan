@@ -160,6 +160,15 @@ export function useG8Adjudication(opts: {
     }
   })
 
+  /**
+   * @formula 期末审定合计 − 试算平衡表数(1503)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G8-1
+   * @id g8-1.load-trial-balance-from-api
+   * @order 60
+   * @source 审定合计与试算平衡表其他权益工具投资核对，容差 0.01（variance）
+   */
   const variance = computed(() => totalRow.value.closingAdjusted - trialBalanceAmount.value)
   const hasVarianceHighlight = computed(() => Math.abs(variance.value) > 0.01)
 
@@ -410,15 +419,6 @@ export function useG8Adjudication(opts: {
     () => { publishFvChangeForCross() },
   )
 
-  /**
-   * @formula 期末审定合计 − 试算平衡表数(1503)
-   * @name 试算平衡表数核对
-   * @category logic_check
-   * @sheet G8-1
-   * @id g8-1.load-trial-balance-from-api
-   * @order 60
-   * @source 审定合计与试算平衡表其他权益工具投资核对，容差 0.01
-   */
   async function loadTrialBalanceFromApi(): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return

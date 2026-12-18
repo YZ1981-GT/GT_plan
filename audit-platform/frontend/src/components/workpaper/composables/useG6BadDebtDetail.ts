@@ -126,6 +126,15 @@ function toDisplayLeaf(leaf: G6BadDebtLeaf): G6BadDebtDisplayRow {
 }
 
 export function sumG6BadDebtLeaves(leaves: G6BadDebtLeaf[]): G6BadDebtTotals {
+  /**
+   * @formula Σ 期初审定 / 本期计提 / 本期转回 / 本期转销 / 期末审定
+   * @name 合计
+   * @category 计算
+   * @sheet G6-3
+   * @id g6-3.totals
+   * @order 10
+   * @source 明细行各列求和（sumG6BadDebtLeaves）
+   */
   const openingUnadjusted = round2(leaves.reduce((s, r) => s + parseNum(r.openingUnadjusted), 0))
   const openingAdjustment = round2(leaves.reduce((s, r) => s + parseNum(r.openingAdjustment), 0))
   const provisionIncrease = round2(leaves.reduce((s, r) => s + parseNum(r.provisionIncrease), 0))

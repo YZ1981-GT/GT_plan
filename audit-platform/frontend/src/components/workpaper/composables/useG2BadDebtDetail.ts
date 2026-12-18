@@ -176,6 +176,15 @@ function toDisplayLeaf(stored: StoredLeafRow): BadDebtDetailRow {
   }
 }
 
+/**
+ * @formula Σ 各叶子行（期初未审、期初调整、计提增加、其他增加、转回、核销、其他减少、期末调整）；期末未审 = 期初未审 + 增加 − 减少；期末审定 = 期末未审 + 期末调整
+ * @name 合计行
+ * @category 计算
+ * @sheet G2-3
+ * @id g2-3.totals
+ * @order 10
+ * @source 坏账明细八列小计与期末审定推导（sumLeaves）
+ */
 function sumLeaves(rows: StoredLeafRow[]): BadDebtTotals {
   const openingUnadjusted = calcSubtotal(rows.map((r) => r.openingUnadjusted))
   const openingAdjustment = calcSubtotal(rows.map((r) => r.openingAdjustment))

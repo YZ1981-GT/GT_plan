@@ -120,6 +120,15 @@ export function useG8Adjustment(opts: {
   const syncing = ref(false)
   const lastSyncMsg = ref('')
 
+  /**
+   * @formula |Σ借方 − Σ贷方| < 0.01
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet G8-3
+   * @id g8-3.balanced
+   * @order 10
+   * @source 整表借贷须平衡，不平衡不得推送调整分录模块（balanceOk）
+   */
   const balanceOk = computed(() =>
     isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),
   )

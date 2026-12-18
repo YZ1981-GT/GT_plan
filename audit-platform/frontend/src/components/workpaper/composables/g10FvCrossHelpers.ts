@@ -445,6 +445,16 @@ export function buildG10FvProcedureSummary(input: {
   return parts.join('；')
 }
 
+/**
+ * @formula 问卷行数 − 待填合规行数 = 已填合规（程序摘要计数）
+ * @name 衍生程序摘要
+ * @category 计算
+ * @sheet G10-8
+ * @id g10-8.procedure-summary
+ * @order 10
+ * @owner useG10DerivativeCheck
+ * @source 回填程序表步骤前的摘要计数（程序摘要）
+ */
 export function buildG10DerivativeProcedureSummary(input: {
   questionnaireRows: number
   missingCompliance: number

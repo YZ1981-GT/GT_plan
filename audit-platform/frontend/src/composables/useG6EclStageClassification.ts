@@ -320,6 +320,18 @@ export function useG6EclStageClassification(_opts?: unknown) {
     ].some(check => check.value === '')
   }
 
+  /**
+   * 公式链：三组检查项各归一为是/否；审计阶段 = 已减值(Stage3) > SICR且无豁免(Stage2) > 其余(Stage1)；
+   * 手动覆盖后不再自动判定；一致性 = 企业阶段 vs 审计阶段。
+   *
+   * @formula 已减值→Stage3；SICR且无豁免→Stage2；其余→Stage1
+   * @name 三阶段判定
+   * @category 计算
+   * @sheet G6-11
+   * @id g6-11.stage-determination
+   * @order 10
+   * @source 逐行三阶段判定（recalcRow）
+   */
   function recalcRow(row: StageClassificationRow): void {
     row.hasSignificantIncrease = calcHasSignificantIncrease(row.sectionOneChecks)
     row.hasLowCreditRisk = calcHasLowCreditRisk(row.sectionTwoChecks)
@@ -338,6 +350,17 @@ export function useG6EclStageClassification(_opts?: unknown) {
     rows.value.forEach(recalcRow)
   }
 
+  /**
+   * 按审计阶段统计项目数与不一致数。
+   *
+   * @formula Σ 各审计阶段项目数；不一致 = 企业阶段 ≠ 审计阶段的行数
+   * @name 阶段统计
+   * @category 计算
+   * @sheet G6-11
+   * @id g6-11.stage-summary
+   * @order 20
+   * @source 阶段统计（summary）
+   */
   const summary = computed<StageClassificationSummary>(() => {
     let stage1Count = 0
     let stage2Count = 0

@@ -50,7 +50,7 @@ function noteItemId(variant: Variant): string {
  * @sheet 附注上市
  * @id g8-note.listed-disclosure
  * @order 10
- * @source 附注取审定数（发布 g-cycle:source-fv 供 G13 勾稽）
+ * @source 附注取审定数，发布跨科目公允价值变动事件供 G13 勾稽
  *
  * @formula 取自 G8-1 审定表（其他权益工具投资审定数）
  * @name 附注披露金额

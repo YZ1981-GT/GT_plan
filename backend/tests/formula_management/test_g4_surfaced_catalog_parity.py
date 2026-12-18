@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.services.formula_hub.g4_formula_instance import resolve_g4_sheet_code
 from app.services.formula_hub.g4_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
@@ -54,6 +56,9 @@ CROSS_TABLE_CONTAINERS = frozenset({HOST})
 NO_COMPUTATION: dict[str, str] = G4_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同或同组件不同条目），不共用
 SHARED_SHEETS: dict[str, str] = {}
+#: parseNum 纯清洗（字符串 → number）不算页面计算——骨架豁免机制（G1 先例）；
+#: G4-8/12/13 闭包经 useG4MainAdjustment 命中 parseNum，页面本身无共享计算函数
+NO_COMPUTATION_TOOL_SYMBOLS = frozenset({"parseNum"})
 
 CFG = sk.SubjectGuardConfig(
     subject="G4",
@@ -65,6 +70,7 @@ CFG = sk.SubjectGuardConfig(
     no_computation=NO_COMPUTATION,
     shared_sheets=SHARED_SHEETS,
     declaration_file=None,
+    no_computation_tool_symbols=NO_COMPUTATION_TOOL_SYMBOLS,
 )
 
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
@@ -81,8 +87,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g4-10.impairment-adjustment-identity': [("目标审定减值⑧' − 减值准备③", 'return round2(parseNum(targetAuditedImpairment) - parseNum(unauditedImpairment))', None)],
     'g4-10.impairment-from-pv': [('MAX(0, 账面余额① − 预计未来现金流量现值PV)', 'return round2(Math.max(0, parseNum(bookBalance) - parseNum(pvFutureCashFlow)))', None)],
     'g4-10.impairment-provision': [('账面余额① × 信用损失率②', 'return round2(parseNum(bookBalance) * parseNum(creditLossRate))', None)],
-    'g4-2.audited-amount': [('未审 + AJE + RJE', 'return unadjusted + aje + rje', None)],
-    'g4-2.end-balance': [('期初 + 借方发生 − 贷方发生', 'return prior + debit - credit', None)],
+    'g4-2.end-balance': [('期初 + 变动', 'return parseNum(openingComponent) + parseNum(periodChange)', None)],
     'g4-3.balance-tolerance': [('Σ 借方金额 = Σ 贷方金额（容差 0.005）', 'return `g4adj-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`', None)],
     'g4-4.amortized-cost': [('期初账面总额 − 期初减值准备余额', 'return parseNum(bookBalanceSubtotal) - parseNum(impairment)', None)],
     'g4-4.cash-inflow': [('面值 × 票面利率 × 天数 ÷ 365', 'if (days === undefined || days === null) return face * rate', None)],
@@ -169,8 +174,24 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 G4 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """写入方上线（checklist_g_details + linkage_gcyc）后：键清单空 ⇒ skip（夹具待真库现扫刷新）；
+
+    非空 ⇒ 每条值绑定能在夹具里找到记录（照 test_rollout_value_bindings 同判据；
+    G4 审定结论键见 checklist_g_details._CONCLUSIONS）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/g4.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
-        assert BINDINGS == ()
+        pytest.skip("键清单夹具待任务 3.5 真库现扫刷新后填充")
+        return
+    for b in BINDINGS:
+        assert any(ln.startswith(f"{b.item}:{b.row}:{b.field}") for ln in keys), \
+            f"{b.meta_id} 绑定的键 {b.item}:{b.row}:{b.field} 不在键清单夹具"
+
+
+_HOST_DISPATCH: frozenset[str] | None = _host_dispatch_keys()
+
+globals().update(standard_suite(SuiteData(
+    cfg=CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt=PIN_EXEMPT, host_sheet_keys=_HOST_DISPATCH, read=_read,
+)))

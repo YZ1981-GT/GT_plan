@@ -315,6 +315,15 @@ export function enrichG6DetailRow(r: OtherBondDetailRow): OtherBondDetailRow {
     r.periodAccruedInterestChange,
   )
 
+  /**
+   * @formula 期初 + 借方发生 − 贷方发生
+   * @name 期末余额
+   * @category 计算
+   * @sheet G6-2
+   * @id g6-2.end-balance
+   * @order 10
+   * @source 借方科目明细期末余额（calcPeriodEndComponent）
+   */
   const closingCost = calcPeriodEndComponent(r.openingCost, r.periodCostChange)
   const closingInterestAdj = calcPeriodEndComponent(r.openingInterestAdj, r.periodInterestAdjChange)
   const closingAccruedInterest = calcPeriodEndComponent(

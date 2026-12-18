@@ -89,6 +89,15 @@ function genId(): string {
   return `g12v-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 }
 
+/**
+ * @formula 任一核对项 = 否 → 异常
+ * @name 凭证异常判定
+ * @category logic_check
+ * @sheet G12-凭证
+ * @id g12-x.is-voucher-abnormal
+ * @order 10
+ * @source 六项核对任一为「否」即判异常（recalcG12VoucherAbnormal）
+ */
 export function recalcG12VoucherAbnormal(row: G12VoucherRow): G12VoucherRow {
   const checkFailed = CHECK_KEYS.some((k) => row[k] === false)
   const isAbnormal = checkFailed || !!row.forceAbnormal
@@ -340,6 +349,15 @@ export function useG12VoucherCheck(opts: {
 
   const debitTotal = computed(() => calcSubtotal(rows.value.map((r) => r.debitAmount)))
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
+  /**
+   * @formula |Σ借方 − Σ贷方| < 0.01
+   * @name 凭证借贷平衡校验
+   * @category logic_check
+   * @sheet G12-6
+   * @id g12-6.is-debit-credit-balanced
+   * @order 10
+   * @source 抽凭借贷合计差额小于 1 分判平（isBalanced）
+   */
   const isBalanced = computed(() => Math.abs(debitTotal.value - creditTotal.value) < 0.01)
   const abnormalCount = computed(() => rows.value.filter((r) => r.isAbnormal).length)
   const quantitativeAbnormalCount = computed(() => rows.value.filter(isG12QuantitativeVoucherAbnormal).length)

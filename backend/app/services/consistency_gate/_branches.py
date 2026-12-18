@@ -49,6 +49,14 @@ BRANCHES: dict[str, BranchSpec] = {
     "f_cycle_hub_checks.f4.nodata": BranchSpec(check="f_cycle_hub_checks", kind="missing"),
     "f_cycle_hub_checks.f5.nodata": BranchSpec(check="f_cycle_hub_checks", kind="missing"),
     "f_cycle_hub_checks.exception": BranchSpec(check="f_cycle_hub_checks", kind="exception"),
+    # spec g-cycle-formula-second-tier-closure R4：G1/G4/G5/G6 四科目统一分支（每科目一个 .nodata，
+    # 无底稿 / 未编制 / 勾稽空产出共用；异常是方法级 g_cycle_hub_checks.exception，由 @_guarded 产出；
+    # G2/G3/G7~G14 无勾稽产出方不登记——tasks 4.3 裁决）
+    "g_cycle_hub_checks.g1.nodata": BranchSpec(check="g_cycle_hub_checks", kind="missing"),
+    "g_cycle_hub_checks.g4.nodata": BranchSpec(check="g_cycle_hub_checks", kind="missing"),
+    "g_cycle_hub_checks.g5.nodata": BranchSpec(check="g_cycle_hub_checks", kind="missing"),
+    "g_cycle_hub_checks.g6.nodata": BranchSpec(check="g_cycle_hub_checks", kind="missing"),
+    "g_cycle_hub_checks.exception": BranchSpec(check="g_cycle_hub_checks", kind="exception"),
     "data_freshness.1.exception": BranchSpec(check="data_freshness", kind="exception"),
     "data_freshness.exception": BranchSpec(check="data_freshness", kind="exception"),
     "e1_cfs_reconciliation.1.missing": BranchSpec(check="e1_cfs_reconciliation", kind="missing"),

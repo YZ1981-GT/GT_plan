@@ -83,15 +83,7 @@ export function calcAdjustedAmount(unadjusted: number, aje: number, rje: number)
  * G7-2明细表Tab4核心公式，子公司/合营/联营通用
  * @source G7-2明细表 Tab4 期末投资成本列，Requirements 5.3
  */
-/**
- * @formula 期初投资成本 + 新增投资 − 处置减少
- * @name 期末投资成本
- * @category 计算
- * @sheet G7-2
- * @id g7-2.ending-cost
- * @order 10
- * @source 子公司/合营/联营通用（calcEndingCost）
- */
+
 export function calcEndingCost(opening: number, increase: number, decrease: number): number {
   return opening + increase - decrease
 }
@@ -103,15 +95,7 @@ export function calcEndingCost(opening: number, increase: number, decrease: numb
  * G7-2明细表Tab4权益法科目专用（合营/联营企业使用）
  * @source G7-2明细表 Tab4 期末权益法调整列，Requirements 5.4
  */
-/**
- * @formula 期初权益法调整 + 权益法增加 − 权益法减少
- * @name 期末权益法调整
- * @category 计算
- * @sheet G7-2
- * @id g7-2.ending-equity-adj
- * @order 20
- * @source 合营/联营（calcEndingEquityAdj）
- */
+
 export function calcEndingEquityAdj(opening: number, equityIncrease: number, equityDecrease: number): number {
   return opening + equityIncrease - equityDecrease
 }
@@ -123,15 +107,7 @@ export function calcEndingEquityAdj(opening: number, equityIncrease: number, equ
  * G7-2明细表Tab4，小计=投资成本+权益法调整
  * @source G7-2明细表 Tab4 期末账面价值列，Requirements 5.5
  */
-/**
- * @formula 期末小计(成本+权益法调整) − 期末减值准备
- * @name 期末账面价值
- * @category 计算
- * @sheet G7-2
- * @id g7-2.book-value
- * @order 30
- * @source （calcBookValue）
- */
+
 export function calcBookValue(subtotal: number, impairment: number): number {
   return subtotal - impairment
 }

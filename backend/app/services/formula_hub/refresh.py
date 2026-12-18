@@ -133,6 +133,11 @@ async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, A
 
     summary["h_checklist_sources"] = await run_h_checklist_sources(db, project_id, year,
                                                                    triggered_by=ctx["actor_id"])
+    # G 循环（G2~G5/G8~G11）同 F 循环：无审定表行同步，只记前端已存审定结论键（循环清单见 g_cycle_registry）
+    from app.services.formula_hub.linkage_gcyc import run_g_checklist_sources
+
+    summary["g_checklist_sources"] = await run_g_checklist_sources(db, project_id, year,
+                                                                   triggered_by=ctx["actor_id"])
     return _mark_linkage_partial(summary)
 
 

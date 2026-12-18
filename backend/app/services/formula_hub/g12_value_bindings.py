@@ -31,11 +31,12 @@ REALTIME: dict[str, str] = {
     "g12-1.adjusted-amount": '页面打开时按录入数据现算，后端没有存这个值',
     "g12-1.change-amount": '页面打开时按录入数据现算，后端没有存这个值',
     "g12-1.g12-account-code": '审定合计与试算平衡表数的差异由页面现算，后端没有存这个差额',
-    "g12-2.fv-change": '页面打开时按录入数据现算，后端没有存这个值',
-    "g12-2.hedge-ineffectiveness": '页面打开时按录入数据现算，后端没有存这个值',
+    "g12-2.audit-note-ready": '审计说明是否就绪由页面按变动率现判，后端没有存结果',
     "g12-3.is-debit-credit-balanced": '借贷平衡由页面按调整分录现算，后端没有存结果',
+    "g12-4.fv-change": '公允价值测试表逐行现算 FV 变动，后端没有存这个值',
     "g12-5.import-from-hedge-detail": '套期关系数据由页面从套期明细带入，后端没有存带入结果',
     "g12-5.suggest-net-position": '净头寸由页面按同币种两笔头寸现算，后端没有存这个值',
+    "g12-6.is-debit-credit-balanced": '凭证借贷平衡由页面按借贷合计现算，后端没有存结果',
     "g12-note.disclosure": '附注披露金额由页面取自审定表审定数，后端没有存披露结果',
     "g12-x.is-voucher-abnormal": '凭证是否异常由页面按核对项现判，后端没有存结果',}
 

@@ -149,22 +149,17 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 // ═══ G6-13: 期限折算 PD / ECL 率 / 与上期差异 ═══
 
 /**
- * 按阶段确定 PD 展望期月数：
- * Stage1 → min(剩余月数, 12)；Stage2/3 / 未填阶段 → 剩余存续期。
+ * 一年期边际 PD → 期限折算 PD；传入 stage 时 Stage1 自动封顶 12 个月
+ * （月数口径 effectivePdHorizonMonths：Stage1 → min(剩余月数, 12)）。
+ *
+ * @formula 1 − (1 − 边际PD)^(月数 ÷ 12)
+ * @name 期限折算 PD
+ * @category 计算
+ * @sheet G6-13
+ * @id g6-13.term-adjusted-pd
+ * @order 20
+ * @source 期限折算 PD（calcTermAdjustedPd）
  */
-export function effectivePdHorizonMonths(
-  stage: string | null | undefined,
-  remainingMonths: number,
-): number {
-  const months = Math.max(0, parseNum(remainingMonths))
-  const normalized = String(stage || '').trim().toLowerCase().replace(/\s+/g, '')
-  if (normalized === 'stage1' || normalized === '1' || normalized.includes('一阶段')) {
-    return Math.min(months, 12)
-  }
-  return months
-}
-
-/** 一年期边际 PD → 期限折算 PD；传入 stage 时 Stage1 自动封顶 12 个月 */
 export function calcTermAdjustedPd(
   annualPd: number,
   remainingMonths: number,
@@ -180,30 +175,79 @@ export function calcTermAdjustedPd(
   return Math.round(result * 1e6) / 1e6
 }
 
-/** PD/LGD 法：ECL率 = PD × LGD（夹到 [0,1]） */
+/**
+ * PD/LGD 法：ECL率 = PD × LGD（夹到 [0,1]）。
+ *
+ * @formula ECL率 = 期限折算PD × 违约损失率（夹到 0~1）
+ * @name ECL率（违约概率法）
+ * @category 计算
+ * @sheet G6-13
+ * @id g6-13.ecl-rate-pd-lgd
+ * @order 30
+ * @source 违约概率法 ECL 率（calcEclRateFromPdLgd）
+ */
 export function calcEclRateFromPdLgd(pd: number, lgd: number): number {
   const rate = parseNum(pd) * parseNum(lgd)
   return Math.round(Math.min(1, Math.max(0, rate)) * 1e6) / 1e6
 }
 
-/** 损失率法：ECL率 = 基础损失率 + 前瞻性调整（夹到 [0,1]） */
+/**
+ * 损失率法：ECL率 = 基础损失率 + 前瞻性调整（夹到 [0,1]）。
+ *
+ * @formula ECL率 = 基础损失率 + 前瞻性调整（夹到 0~1）
+ * @name ECL率（损失率法）
+ * @category 计算
+ * @sheet G6-13
+ * @id g6-13.ecl-rate-loss-rate
+ * @order 40
+ * @source 损失率法（calcEclRateFromLossRate）
+ */
 export function calcEclRateFromLossRate(baseLossRate: number, forwardLookingAdj: number): number {
   const rate = parseNum(baseLossRate) + parseNum(forwardLookingAdj)
   return Math.round(Math.min(1, Math.max(0, rate)) * 1e6) / 1e6
 }
 
-/** 与上期历史损失率绝对差异 */
+/**
+ * 与上期历史损失率绝对差异。
+ *
+ * @formula |本期ECL率 − 上期历史损失率|
+ * @name 损失率与上期差异
+ * @category 计算
+ * @sheet G6-13
+ * @id g6-13.loss-rate-variance
+ * @order 50
+ * @source 与上期历史损失率差异（calcLossRateVariance）
+ */
 export function calcLossRateVariance(eclRate: number, priorHistoricalLossRate: number): number {
   return Math.round(Math.abs(parseNum(eclRate) - parseNum(priorHistoricalLossRate)) * 1e6) / 1e6
 }
 
 // ═══ G6-14: 转回校验 / 列合计 ═══
 
-/** 转回金额 ≤ 累计已计提减值准备（允许相等） */
+/**
+ * 转回金额 ≤ 累计已计提减值准备（允许相等）。
+ *
+ * @formula 转回金额 ≤ 累计已计提减值准备（容差 0.005）
+ * @name 转回超限校验
+ * @category logic_check
+ * @sheet G6-14
+ * @id g6-14.reversal-limit-check
+ * @order 10
+ * @source 转回超限校验（isReversalValid）
+ */
 export function isReversalValid(reversalAmount: number, accumulatedProvision: number): boolean {
   return parseNum(reversalAmount) <= parseNum(accumulatedProvision) + 0.005
 }
 
+/**
+ * @formula Σ 各数值（保留 2 位小数）
+ * @name 列合计
+ * @category 计算
+ * @sheet G6-14
+ * @id g6-14.column-total
+ * @order 20
+ * @source 转回 / 核销列合计（calcSumColumn）
+ */
 export function calcSumColumn(values: number[]): number {
   const total = values.reduce((s, v) => s + parseNum(v), 0)
   return Math.round(total * 100) / 100

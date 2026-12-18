@@ -176,7 +176,7 @@ function rollupL3(rows: G1DiscL3RollRow[]): G1DiscL3RollRow[] {
  * @sheet 附注上市
  * @id g1-note.listed-disclosure
  * @order 10
- * @source 附注按分类取审定数（adjudicationForDisclosure）
+ * @source 附注按分类取审定数（buildG1AdjudicationRows、parseG1AdjStore）
  */
 export function useG1DisclosureListed(opts: {
   allResponses: Ref<Map<string, ChecklistResponse>>

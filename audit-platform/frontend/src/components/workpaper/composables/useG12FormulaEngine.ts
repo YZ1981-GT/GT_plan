@@ -22,15 +22,6 @@ export function calcAdjustedAmount(unadjusted: number, adjustment: number): numb
   return unadjusted + adjustment
 }
 
-/**
- * @formula 期末公允价值 − 期初公允价值
- * @name 公允价值变动
- * @category 计算
- * @sheet G12-2
- * @id g12-2.fv-change
- * @order 10
- * @source （calcFVChange）
- */
 export function calcFVChange(opening: number, closing: number): number {
   return closing - opening
 }
@@ -59,19 +50,6 @@ export function isChangeRateExceeding(rate: number | null, threshold: number): b
 }
 
 /**
- * @formula |套期工具变动 − 被套期项目变动|
- * @name 套期无效部分
- * @category 计算
- * @sheet G12-2
- * @id g12-2.hedge-ineffectiveness
- * @order 20
- * @source 套期有效性评估（calcHedgeIneffectiveness）
- */
-export function calcHedgeIneffectiveness(instrumentChange: number, itemChange: number): number {
-  return Math.abs(instrumentChange - itemChange)
-}
-
-/**
  * @formula |Σ借方 − Σ贷方| < 0.01
  * @name 借贷平衡校验
  * @category logic_check
@@ -92,17 +70,4 @@ export function calcVariance(computed: number, actual: number): number {
 
 export function calcSubtotal(values: number[]): number {
   return values.reduce((s, v) => s + parseNum(v), 0)
-}
-
-/**
- * @formula 任一核对项 = 否 → 异常
- * @name 凭证异常判定
- * @category logic_check
- * @sheet G12-凭证
- * @id g12-x.is-voucher-abnormal
- * @order 10
- * @source （isVoucherAbnormal）
- */
-export function isVoucherAbnormal(checks: Array<boolean | null>): boolean {
-  return checks.some((c) => c === false)
 }

@@ -26,6 +26,6 @@ export const G3_ADJUSTMENT_ROWS_KEY = 'G3-3-rows'
  * @id g3-5.g3-overdue-storage-key
  * @order 10
  * @source 供 G3-1 账龄汇总（G3_OVERDUE_STORAGE_KEY）
- * @owner g3AdjudicationItems
+ * @owner g3Constants
  */
 export const G3_OVERDUE_STORAGE_KEY = 'G3-5-overdue-rows'

@@ -44,46 +44,17 @@ export function parseNum(v: unknown): number {
  * G7-8 同控初始计量测试
  * @source CAS20 同一控制下企业合并，Requirements 3.3
  */
-/**
- * @formula 被合并方账面净资产 × 持股比例
- * @name 同控初始投资成本
- * @category 计算
- * @sheet G7-8
- * @id g7-8.same-control-cost
- * @order 10
- * @source CAS20 同一控制下企业合并（calcSameControlCost）
- */
+
 export function calcSameControlCost(netAssets: number, ratio: number): number {
   return Math.round((parseNum(netAssets) * parseNum(ratio)) * 100) / 100
 }
 
-/**
- * 一次合并差额⑤ = 初始投资成本③ − 支付对价合计④
- * 正数贷记资本公积；负数冲减资本公积/留存收益
- *
- * @formula 初始投资成本③ − 支付对价合计④
- * @name 一次合并差额⑤
- * @category 计算
- * @sheet G7-8
- * @id g7-8.same-control-merger-difference
- * @order 20
- * @source 正贷记资本公积/负冲减（calcSameControlMergerDifference）
- */
+
 export function calcSameControlMergerDifference(initialCost: number, totalConsideration: number): number {
   return Math.round((parseNum(initialCost) - parseNum(totalConsideration)) * 100) / 100
 }
 
-/**
- * 分步同控合并日初始成本⑤ = 合并日净资产账面价值④ × 累计持股比例①
- *
- * @formula 合并日净资产账面价值④ × 累计持股比例①
- * @name 分步同控合并日成本⑤
- * @category 计算
- * @sheet G7-8
- * @id g7-8.same-control-step-cost
- * @order 30
- * @source （calcSameControlStepCost）
- */
+
 export function calcSameControlStepCost(mergerDateNetAssets: number, cumulativeRatio: number): number {
   return Math.round((parseNum(mergerDateNetAssets) * parseNum(cumulativeRatio)) * 100) / 100
 }
@@ -114,15 +85,7 @@ export function calcSameControlStepDifference(
  *
  * @source CAS20 非同一控制下企业合并；兼容 Requirements 3.4
  */
-/**
- * @formula 合并对价公允价值合计（中介费用费用化不计入）
- * @name 非同控合并成本
- * @category 计算
- * @sheet G7-9
- * @id g7-9.not-same-control-cost
- * @order 10
- * @source CAS20 非同一控制下（calcNotSameControlCost）
- */
+
 export function calcNotSameControlCost(price: number, fees: number = 0): number {
   void fees
   return Math.round(parseNum(price) * 100) / 100
@@ -136,15 +99,7 @@ export function calcNotSameControlCost(price: number, fees: number = 0): number 
  * G7-9 非同控初始计量测试 商誉列
  * @source CAS20 非同一控制下企业合并商誉确认，Requirements 3.4, 7.1
  */
-/**
- * @formula 初始投资成本 − 享有可辨认净资产公允价值份额
- * @name 商誉/廉价购买利得
- * @category 计算
- * @sheet G7-9
- * @id g7-9.goodwill
- * @order 20
- * @source 正=商誉/负=营业外收入（calcGoodwill）
- */
+
 export function calcGoodwill(cost: number, shareOfFV: number): number {
   return Math.round((parseNum(cost) - parseNum(shareOfFV)) * 100) / 100
 }
@@ -177,15 +132,6 @@ export function calcCostMethodIncome(dividend: number, ratio: number): number {
  * 成本法下不含权益法调整，仅追加投资和减值影响账面价值
  * G7-10 后续计量测试表 期末账面列
  * @source CAS2 成本法后续计量，Requirements 4.3
- */
-/**
- * @formula 期初账面 + 追加投资 − 减值计提
- * @name 成本法期末账面
- * @category 计算
- * @sheet G7-10
- * @id g7-10.subsequent-balance
- * @order 20
- * @source （calcSubsequentBalance）
  */
 export function calcSubsequentBalance(opening: number, addition: number, impairment: number): number {
   return Math.round((parseNum(opening) + parseNum(addition) - parseNum(impairment)) * 100) / 100

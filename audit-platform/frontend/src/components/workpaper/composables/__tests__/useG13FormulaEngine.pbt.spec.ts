@@ -13,7 +13,6 @@ import {
   calcChangeRate,
   isDebitCreditBalanced,
   isFvReconciled,
-  calcVariance,
   calcFairValueFromParts,
   isBsFvReconciled,
   isPlReconciled,
@@ -45,12 +44,11 @@ describe('Feature: g13-fair-value-changes, Property 2: FV变动=期末-期初', 
 })
 
 describe('Feature: g13-fair-value-changes, Property 3: FV变动=审定数时差异为零', () => {
-  it('calcVariance === 0 when fvChange equals adjusted', () => {
+  it('isFvReconciled true when fvChange equals adjusted', () => {
     fc.assert(
       fc.property(dbl(-1e8, 1e8), dbl(-1e8, 1e8), (unadjusted, adjustment) => {
         const audited = calcAdjustedAmount(unadjusted, adjustment)
         const fvChange = audited
-        expect(calcVariance(fvChange, audited)).toBeCloseTo(0, 5)
         expect(isFvReconciled(fvChange, audited)).toBe(true)
       }),
       { numRuns: 100 },

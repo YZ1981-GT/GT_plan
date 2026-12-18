@@ -320,6 +320,15 @@ export function createG7ImpairmentRow(
   })
 }
 
+/**
+ * @formula 期初投资成本 + 新增投资 − 处置减少
+ * @name 期末投资成本
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.ending-cost
+ * @order 10
+ * @source 成本法区逐行按期初 + 新增 − 处置重算
+ */
 export function recalcG7CostRow(row: G7CostRow): G7CostRow {
   row.closingRatio = g7Num(row.openingRatio) + g7Num(row.increaseRatio) - g7Num(row.decreaseRatio)
   row.closingAmount = amountSub(
@@ -346,6 +355,15 @@ export function recalcG7CostRow(row: G7CostRow): G7CostRow {
   return row
 }
 
+/**
+ * @formula 期初权益法调整 + 权益法增加 − 权益法减少
+ * @name 期末权益法调整
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.ending-equity-adj
+ * @order 20
+ * @source 权益法区逐行重算（权益变动小计含损益调整、其他综合收益与其他权益变动）
+ */
 export function recalcG7EquityRow(row: G7EquityRow): G7EquityRow {
   row.equityIncreaseSubtotal = amountSum(
     g7Num(row.profitLossAdjustment),
@@ -607,6 +625,15 @@ function movement(rows: G7DetailStoredRow[], prefix = 'audited'): G7MovementSumm
   }
 }
 
+/**
+ * @formula 期末小计(成本+权益法调整) − 期末减值准备
+ * @name 期末账面价值
+ * @category 计算
+ * @sheet G7-2
+ * @id g7-2.book-value
+ * @order 30
+ * @source 合计区净额段：各段合计减减值准备
+ */
 export function calcG7DetailSummary(state: G7DetailState): G7DetailSummary {
   const cost = costSummary(state.costRows)
   const jointVenture = equitySummary(

@@ -26,6 +26,7 @@ export function calcDebitBalance(opening: number, debit: number, credit: number)
  * @id g8-1.adjusted-amount
  * @order 10
  * @source 各行审定（G8 无 AJE/RJE 分列）（calcAdjustedAmount）
+ * @owner useG8Adjudication
  */
 export function calcAdjustedAmount(unadjusted: number, adjustment: number): number {
   return parseNum(unadjusted) + parseNum(adjustment)
@@ -34,13 +35,6 @@ export function calcAdjustedAmount(unadjusted: number, adjustment: number): numb
 /**
  * G8-2 期末余额 = 期初审定 + 增加 - 减少 + 公允价值变动
  *
- * @formula 期初审定 + 增加 − 减少 + 公允价值变动
- * @name 期末余额
- * @category 计算
- * @sheet G8-2
- * @id g8-2.ending-balance
- * @order 10
- * @source （calcEndingBalance）
  */
 export function calcEndingBalance(
   openingAdjusted: number,
@@ -60,13 +54,6 @@ export function calcEndingBalance(
  * G8-2 OCI 期末累计 = 期初累计 + 本期 OCI − 转入留存收益
  *（处置等情形下 OCI 可转入留存收益，CAS22）
  *
- * @formula 期初累计 + 本期 OCI − 转入留存收益
- * @name OCI 期末累计
- * @category 计算
- * @sheet G8-2
- * @id g8-2.oci-cumulative-ending
- * @order 20
- * @source 企业会计准则第 22 号：处置时其他综合收益可转留存收益（calcOciCumulativeEnding）
  */
 export function calcOciCumulativeEnding(
   openingCumulative: number,
@@ -89,7 +76,7 @@ export function calcOciCumulativeEnding(
  * @sheet G8-4
  * @id g8-4.fair-value-amount
  * @order 10
- * @source （calcFairValueAmount）
+ * @source 按明细行数量与单价现算（calcFairValueAmount）
  */
 export function calcFairValueAmount(qty: number, unitPrice: number): number {
   return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100
@@ -104,7 +91,7 @@ export function calcFairValueAmount(qty: number, unitPrice: number): number {
  * @sheet G8-4
  * @id g8-4.fair-value-diff
  * @order 20
- * @source （calcFairValueDiff）
+ * @source 审定与未审公允价值的差额提示（calcFairValueDiff）
  */
 export function calcFairValueDiff(audited: number, unadjusted: number): number {
   return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100
@@ -178,15 +165,7 @@ export function isChangeRateExceeding(rate: number | null, threshold: number): b
   return Math.abs(rate) > threshold
 }
 
-/**
- * @formula |Σ借方 − Σ贷方| < 0.01
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet G8-3
- * @id g8-3.is-debit-credit-balanced
- * @order 10
- * @source 调整分录借贷平衡（isDebitCreditBalanced）
- */
+/** 借贷平衡判定（页面调用方：useG8Adjustment 调整分录页 / useG8VoucherCheck 抽凭页） */
 export function isDebitCreditBalanced(debits: number[], credits: number[]): boolean {
   const d = debits.reduce((s, v) => s + parseNum(v), 0)
   const c = credits.reduce((s, v) => s + parseNum(v), 0)

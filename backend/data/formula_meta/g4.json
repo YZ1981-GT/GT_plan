@@ -106,7 +106,7 @@
       "name": "试算平衡表数核对",
       "formula": "净值(摊余成本)审定合计 − 试算平衡表数(1501)",
       "category": "logic_check",
-      "source": "审定表合计行差异 = 账面净值 − 试算平衡表 1501（net__net、fetchTrialBalance 取 1501）",
+      "source": "审定表合计行差异 = 账面净值 − 试算平衡表 1501（fetchTrialBalance）",
       "template_ref": null,
       "expand": null,
       "symbol": "fetchTrialBalance",
@@ -119,31 +119,15 @@
         "G4-2"
       ],
       "order": 10,
-      "name": "期末余额",
-      "formula": "期初 + 借方发生 − 贷方发生",
+      "name": "期末分项",
+      "formula": "期初 + 变动（成本 / 利息调整 / 应计利息逐列）",
       "category": "计算",
-      "source": "借方科目明细期末余额（calcEndBalance）",
+      "source": "明细期末分项逐列推算（calcPeriodEndComponent）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcEndBalance",
-      "owner": "useG4BonInvFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4BonInvFormulaEngine.ts"
-    },
-    {
-      "id": "g4-2.audited-amount",
-      "sheets": [
-        "G4-2"
-      ],
-      "order": 20,
-      "name": "审定数",
-      "formula": "未审 + AJE + RJE",
-      "category": "计算",
-      "source": "明细审定（calcAuditedAmount）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcAuditedAmount",
-      "owner": "useG4BonInvFormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useG4BonInvFormulaEngine.ts"
+      "symbol": "calcPeriodEndComponent",
+      "owner": "useG4MainFormulaEngine",
+      "file": "audit-platform/frontend/src/composables/useG4MainFormulaEngine.ts"
     },
     {
       "id": "g4-3.balance-tolerance",

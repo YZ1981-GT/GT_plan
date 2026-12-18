@@ -1,0 +1,202 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "4.1 勾稽口径逐条钉死：按 design §4 候选表逐条读前端源码核实两侧取数与容差（🔴 G1 tb_diff 锚点禁用 adjudicated-amount 事件链——科目码 1101/1501 双源冲突恒不写入；G6-1-rows 双写结构核实），产出 `tmp_g_formula_review/CHECK_FACTS.md`（D7_FACTS 同型）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600174954
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797600197852
+      }
+    ],
+    "4.2 首批勾稽伴生（候选 `g1_extra_checks.py` / `g4` / `g5` / `g6` / `g13`，按 4.1 裁决取舍）：三态 / warn=False / 金额 round 2 / 容差逐条不抽常量": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175007
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797600802990
+      }
+    ],
+    "4.3 `formula_subjects.SUBJECTS[\"G{c}\"]` 登记 check_producer（🔴 挑 hunk）+ `g{c}_value_bindings.CHECK_BINDINGS` 映射 + REALTIME 删转正 id": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175042
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797601257033
+      }
+    ],
+    "4.4 守卫：每科 `test_g{c}_extra_checks.py` 照 D5/D6 样板（三态/容差边界/方向/缺数据不产出），变异反证（改容差/改锚点必须打红）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175093
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797602486948
+      }
+    ],
+    "4.5 `realtime_reason_problems` 判据接线到 14 个 G 守卫（前提：骨架判据已由归属会话提交；未提交则登记依赖跳过并记录）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175140
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797603162401
+      }
+    ],
+    "5.1 前置核实：d-cycle 波次 4 会话的 `_d_cycle_checks.py` / `_impl.py` 改动状态（已提交则抄最新样板；在改则等或避开 `_impl.py` 冲突区）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175177
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797603252798
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797603266859
+      }
+    ],
+    "5.2 旧 G 三角勾稽裁决（R4.4）：逐条处置 `_impl.check_g_cycle_triangle_reconciliation` 的 VR-G7-01/G11-01/G1-01/G14-01——新勾稽覆盖的退役（删函数体 + `_cycle_checks.py` mixin 行 + 对应测试，行数下降）；未覆盖口径保留并注释「待 g{c}_extra_checks 承接」；裁决表 `tmp_g_formula_review/GATE_RETIRE_TABLE.md`": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175209
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797603320627
+      }
+    ],
+    "5.3 新建 `_g_checks.py` + `_g_gate_mixin.py`：只读 subject_checks 产出；blocking 白名单初版只放产出方已稳定入库的金额勾稽": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175240
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797603646762
+      }
+    ],
+    "5.4 `_branches.py` 补 G 分支（每科 4 态）+ `_impl.py` 只加一处调用 + dashboard 归集核对（\"G\" 前缀映射）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175273
+      }
+    ],
+    "5.5 真库演练校准 blocking 白名单：【测试】安徽回滚事务内走完写后核验，记录 blocking 失败数与判据（D1 教训：判据被 C 类淹没即回退白名单方案）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175309
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797604054436
+      }
+    ],
+    "5.6 守卫 `test_g_gate_branches.py`：分支 4 态 + observe/enforce + 白名单生效性": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175345
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797604436158
+      }
+    ],
+    "6.1 回归差集：formula_hub + formula_management 选集，HEAD 基线 worktree 对照，新增红 = 0（D1/D5/D7/H 并发产物不计但须列明）": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175375
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797604791009
+      }
+    ],
+    "6.2 浏览器实测（无头脚本，遵守多会话占用铁律）：【测试】安徽 G 底稿公式中心对话框——带值条目显示值、勾稽条目显示结果、REALTIME 条目显示中文理由；console 0 error —— **测试数据已就位（g8-1.subtotal=1,250,000 / g11-1.adjusted-amount=3,878,340，见 3.5 补充 + HANDOFF_TESTDATA.md）**": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175425
+      },
+      {
+        "executionId": "f1465128-afb6-47ae-8aef-e7d2fda26b64",
+        "chatSessionId": "sess_9a39a1d7-296d-4f48-ac90-ac6278a80821",
+        "timestamp": 1797607261345
+      },
+      {
+        "executionId": "522529d5-f1b7-421b-8911-522e8319036c",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797608909644
+      }
+    ],
+    "6.3 真实项目只读核查（已授权）：重药安徽 G 系值键与 responses 现扫，只读不写入，记录结论": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175459
+      },
+      {
+        "executionId": "522529d5-f1b7-421b-8911-522e8319036c",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797607287956
+      },
+      {
+        "executionId": "522529d5-f1b7-421b-8911-522e8319036c",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797607356390
+      }
+    ],
+    "6.4 提交推送：只挑本 spec 文件 + 混合文件按 hunk 挑；分离头 worktree 经 `push_version.py` 推送；INDEX 统计行单独 chore 提交": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175506
+      },
+      {
+        "executionId": "522529d5-f1b7-421b-8911-522e8319036c",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797608921491
+      }
+    ],
+    "6.5 复盘：完成事项回写 memory 锚点（≤300 行硬约束，细节下沉 dev-history）；临时产物 `tmp_g_formula_review/` `tmp_g_value_coverage/` 保留证据文件、清探针脚本": [
+      {
+        "executionId": "60970a64-6414-4572-a825-83db7deae7c7",
+        "chatSessionId": "sess_321cee92-a84b-4118-bff8-e131e637b6da",
+        "timestamp": 1797600175550
+      }
+    ]
+  }
+}

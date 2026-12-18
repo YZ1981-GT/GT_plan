@@ -194,6 +194,22 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG11ReturnRateAnalysis.ts"
     },
     {
+      "id": "g11-5.credit-total",
+      "sheets": [
+        "G11-5"
+      ],
+      "order": 10,
+      "name": "凭证贷方合计",
+      "formula": "Σ 凭证贷方金额",
+      "category": "计算",
+      "source": "抽凭明细贷方合计（calcSubtotal）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditTotal",
+      "owner": "useG11VoucherCheck",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useG11VoucherCheck.ts"
+    },
+    {
       "id": "g11-note.disclosure",
       "sheets": [
         "附注上市",

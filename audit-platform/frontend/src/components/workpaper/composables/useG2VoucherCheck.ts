@@ -242,6 +242,15 @@ function parsePlan(raw: string | null | undefined): G2VoucherSamplingPlan {
   }
 }
 
+/**
+ * @formula 面值 × 年利率% ÷ 100 × 计息天数 ÷ 365；与账面利息差 ≥ 0.01 判异常
+ * @name 应计利息核验
+ * @category 计算
+ * @sheet G2-8
+ * @id g2-8.interest-check
+ * @order 10
+ * @source 凭证计息核验行按面值与利率现算（computeDebitRow）
+ */
 function computeDebitRow(stored: StoredDebitCheckRow): DebitCheckRow {
   const calculatedInterest = calcInterest365(stored.faceValue, stored.rate, stored.accruedDays)
   const variance = calculatedInterest - stored.amount
@@ -249,6 +258,15 @@ function computeDebitRow(stored: StoredDebitCheckRow): DebitCheckRow {
   return { ...stored, calculatedInterest, variance, isAbnormal }
 }
 
+/**
+ * @formula 未按期收回 → 从凭证日至今天数；按期收回 → 0
+ * @name 逾期天数
+ * @category 计算
+ * @sheet G2-8
+ * @id g2-8.recovery-days
+ * @order 30
+ * @source 凭证收回逾期天数按凭证日现算（computeCreditRow）
+ */
 function computeCreditRow(stored: StoredCreditCheckRow): CreditCheckRow {
   const overdueDays = stored.isOnTimeRecovery === '否' ? calcOverdueDays(stored.voucherDate) : 0
   const isAbnormal = stored.isAbnormal || anyCheckFailed(stored) || overdueDays > 0

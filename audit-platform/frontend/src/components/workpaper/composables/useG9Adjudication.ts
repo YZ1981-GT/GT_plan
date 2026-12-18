@@ -194,6 +194,15 @@ export function useG9Adjudication(opts: {
     amortizedCost: groupedRows.value.find((g) => g.groupKey === 'AmortizedCost')?.subtotal.closingAdjusted ?? 0,
   }))
 
+  /**
+   * @formula 期末审定合计 − 试算平衡表数(1519)
+   * @name 试算平衡表数核对
+   * @category logic_check
+   * @sheet G9-1
+   * @id g9-1.tb-variance
+   * @order 30
+   * @source 审定合计与试算平衡表其他非流动金融资产核对，容差 0.01（variance）
+   */
   const variance = computed(() => totalRow.value.closingAdjusted - trialBalanceAmount.value)
   const hasTbMissing = computed(() => tbFetchStatus.value === 'missing')
   const hasVarianceHighlight = computed(() =>

@@ -328,6 +328,17 @@ export function hasG6VoucherContent(r: VoucherCheckRow): boolean {
       .some(v => String(v ?? '').trim() !== '')
 }
 
+/**
+ * 借方 / 贷方检查合计与检查比例。
+ *
+ * @formula 检查合计 = Σ 凭证行借方（贷方）金额；检查比例 = 检查合计 ÷ 账面（总体）借贷方发生额
+ * @name 凭证检查合计与比例
+ * @category 计算
+ * @sheet G6-15
+ * @id g6-15.checked-amounts
+ * @order 10
+ * @source 借贷方检查合计与比例（occurrenceDebitChecked、debitRatio）
+ */
 export function useG6EclVoucherCheck(
   wpId: Ref<string>,
   _projectId?: Ref<string>,

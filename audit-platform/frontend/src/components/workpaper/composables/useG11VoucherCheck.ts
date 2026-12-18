@@ -323,6 +323,15 @@ export function useG11VoucherCheck(opts: {
     opts.debouncedSave(ITEM_ID_ROWS, { remark: JSON.stringify(voucherFill.guardPersist(rows.value)) })
   }
 
+  /**
+   * @formula Σ 凭证贷方金额
+   * @name 凭证贷方合计
+   * @category 计算
+   * @sheet G11-5
+   * @id g11-5.credit-total
+   * @order 10
+   * @source 抽凭明细贷方合计（calcSubtotal）
+   */
   const creditTotal = computed(() => calcSubtotal(rows.value.map((r) => r.creditAmount)))
   /** 抽凭明细为单边贷方，不要求借贷平衡 */
   const isBalanced = computed(() => true)

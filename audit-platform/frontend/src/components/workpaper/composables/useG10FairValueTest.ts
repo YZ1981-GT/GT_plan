@@ -148,6 +148,15 @@ export function useG10FairValueTest(opts: {
     || opts.allResponses.value.get(G10A_FV_MARK_KEY)?.conclusion === 'completed',
   )
 
+  /**
+   * @formula Σ 各行未审公允价值、审定公允价值与公允价值差异合计
+   * @name 公允测试合计行
+   * @category 计算
+   * @sheet G10-5
+   * @id g10-5.totals
+   * @order 10
+   * @source 合计行逐列求和（totals）
+   */
   const totals = computed(() => ({
     closingUnadjustedFV: calcSubtotal(rows.value.map((r) => r.closingUnadjustedFV)),
     closingAuditedFV: calcSubtotal(rows.value.map((r) => r.closingAuditedFV)),

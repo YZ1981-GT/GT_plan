@@ -644,7 +644,7 @@ const METHOD_LABELS: Record<G4StageMethod, string> = {
  * @formula 取自 G6-1 审定表（其他债权投资审定数）
  * @name 附注披露金额
  * @category 取数
- * @sheet 附注上市、附注国企
+ * @sheet 附注上市
  * @id g6-note.listed-disclosure
  * @order 10
  * @source 附注取审定数

@@ -222,6 +222,23 @@ export function createNotSameControlMergerRow(
 }
 
 /** 对齐源底稿：③合计；⑥=③+④；⑦=③−⑤；⑧=⑥−①×② */
+/**
+ * @formula 合并对价公允价值合计（中介费用费用化不计入）
+ * @name 非同控合并成本
+ * @category 计算
+ * @sheet G7-9
+ * @id g7-9.not-same-control-cost
+ * @order 10
+ * @source 一次合并区对价合计：现金 + 非现金 + 承担债务 + 权益工具 + 或有对价
+ *
+ * @formula 初始投资成本 − 享有可辨认净资产公允价值份额
+ * @name 商誉/廉价购买利得
+ * @category 计算
+ * @sheet G7-9
+ * @id g7-9.goodwill
+ * @order 20
+ * @source 正数为商誉，负数为廉价购买利得（营业外收入）
+ */
 export function recalcNotSameControlMergerRow(
   row: G7NotSameControlMergerRow,
 ): G7NotSameControlMergerRow {
