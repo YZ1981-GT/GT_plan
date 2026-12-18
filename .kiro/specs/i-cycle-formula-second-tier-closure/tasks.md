@@ -25,11 +25,19 @@
 ## 波次 4：门禁接入（R3，最后做——等 D/F/H 门禁波次收口）
 
 - [x] 4.1 前置确认（✅ 2026-12-18 07:30 现扫）：D-cycle ✅ 已提交（84de4e76e / v1.0.589）；F-cycle ✅ 已提交（a39d1143e / v1.0.591 在 origin/dev1.0）；🔴 **H-cycle 未提交且并发 H 会话在写**（`_impl.py`/`_branches.py`/`_gate.py` 未提交 hunk 全是 H 内容 `check_h_cycle_hub_checks`+VR-H1-01/02 退役，`_h_checks.py` 未跟踪，mtime 07:06~07:17）⇒ **本波次挂起，等 H 会话提交后开工**（观察点：`_h_checks.py` 入 git 跟踪 + `_impl.py` H hunk 入库）
-- [ ] 4.2 建 `_i_checks.py`（load/build，照 `_d4_checks`/`_e1_checks`）+ `_i_gate_mixin.py`；`_impl.py` 加 `@_guarded("i_cycle_reconciliation")` 薄方法 + `run_all_checks` 一行；`_branches.py` 加分支
-- [ ] 4.3 `I_BLOCKING_CHECK_IDS` 初版白名单（锚点核对类金额条）+ 真库演练校准（回滚事务内写后核验，D1 教训）
-- [ ] 4.4 旧 VR-I 裁决落地（按 1.2 定稿）：VR-I6-01 与候选同型 ⇒ 删分支退役；VR-I1-01/I3-01 保留并在函数头注释注明「三角恒等式口径，公式中心第二批承接」
-- [ ] 4.5 `_gate.py` 组合类挂 IChecksMixin；仪表盘只加一条单测钉住「I1 …勾稽」归 I 循环（不改生产代码）；门禁守卫补 I 分支用例
-- [ ] 4.6 `_impl.py` 行数现测并记 design §4（目标净增 ≤0；为正报用户裁决）
+- [x] 4.2 建 `_i_checks.py`（load/build，照 `_d4_checks`/`_e1_checks`）+ `_i_gate_mixin.py`；`_impl.py` 加 `@_guarded("i_cycle_reconciliation")` 薄方法 + `run_all_checks` 一行；`_branches.py` 加分支（✅ 2026-12-18：前序会话建 `_i_checks.py` 单文件含 IChecksMixin（不另建 `_i_gate_mixin.py`：只有一个方法要借，同 F/H/I 先例），`_impl.py` hub 主方法 + `_i_cycle_subject_items` 五科分支出口 + `_tb_codes` I6 段 fallback 元组摊平修复；`_branches.py` 五科 .nodata + .exception 六分支）
+- [x] 4.3 `I_BLOCKING_CHECK_IDS` 初版白名单（锚点核对类金额条）+ 真库演练校准（回滚事务内写后核验，D1 教训）（✅ 白名单 5 条 tb_diff（i1/i2/i3/i4/i6）；真库演练 `tmp_i_gate/gate_rehearsal.py`：合成 I1 键注入 → blocking 判据生效（synth_blocking_count=1）、零残留；生产入口只读路径五科勾稽真实产出（【测试】安徽 10 条，i1/i6.tb_diff blocking 检出真实差异））
+- [x] 4.4 旧 VR-I 裁决落地（按 1.2 定稿）：VR-I6-01 与候选同型 ⇒ 删分支退役；VR-I1-01/I3-01 保留并在函数头注释注明「三角恒等式口径，公式中心第二批承接」（✅ 旧方法 docstring 改 2 条 + I6 检查体删除（前序会话）+ 分支 5/6 号删除（带退役注释）；`test_i_validation_rules.py` 8 例退役（6 个 VR-I6-01 检查逻辑用例删 + 2 个 len==3 改 2），文件头注明承接；`test_j/k/l_validation_rules.py` 的 run_all_checks mock 段不用动）
+- [x] 4.5 `_gate.py` 组合类挂 IChecksMixin；仪表盘只加一条单测钉住「I1 …勾稽」归 I 循环（不改生产代码）；门禁守卫补 I 分支用例（✅ `_gate.py` MRO 挂 IChecksMixin（H 后）；35 例 `test_i_cycle_gate_branches.py`（_to_items 白名单/异常/白名单成员逐字一致守卫/仪表盘归集/热力图新旧两方法/旧分支退役守卫/Combo helper 借用守卫）；变异 5 例打红还原；仪表盘/热力图单测两条）
+- [x] 4.6 `_impl.py` 行数现测并记 design §4（目标净增 ≤0；为正报用户裁决）（✅ HEAD 2093（H 收口后基线）→ 2131（+38 全为 I 段净增：hub 壳+五科分支出口 helper−I6 残余清理）；白名单 2219 不抬余量 88；净增为正已记 design §4——分支出口 helper 是 AST 双射守卫约束（branch_id 字面量只许 _impl），进一步抽伴生留后续批次）
+
+## 波次 4 实施与体系级修复记录（2026-12-18 深夜，本会话）
+
+- 🔴 **体系级发现并修复：`_gate.ConsistencyGate` 组合类缺私有 helper 借用（D/F/H/I 四组同型，生产级缺陷）**——组合类只借各 mixin 主方法，但 `_impl` 主方法体内调 `self._{c}_cycle_subject_items`（I/D/F/H）与 `self._{C}_CYCLE_STRUCTURAL_SUFFIXES`（D/F/H/I），且 Combo 非 `_Impl` 子类 ⇒ 生产入口（router/签字/导出走 `_gate`）跑 hub 检查必 AttributeError、被 `@_guarded` 吞成单条 exception 条目，**五科勾稽在生产路径恒不执行**。单测直调 `_impl.ConsistencyGate` 全绿所以全漏；F 真库演练没走 Combo 类、H 演练跑在抽 helper 之前 ⇒ 都没暴露。修法（最薄）：四个伴生 mixin 补借 helper+常量（`_i_checks`/`_d_cycle_checks`/`_f_cycle_checks`/`_h_checks` 各 +2 行），三组既有守卫各补 `test_combo_gate_borrows_helper_and_suffixes`，修复后真库演练复跑 **0 exception、10 条勾稽真实产出、blocking 生效、零残留**。JK/L 是并发会话半成品未借成（`_impl` 无其方法 import 即炸）不碰。
+- 回归差集（6.1）：formula_hub+formula_management 全量 206f vs HEAD 基线 worktree 84f；新增红 148 条全部归并发会话（M/N parity 128 + L 门禁 8 + labels/K10~K13 3 + G/jk 域 2）+ 1 条本批新用例（`asyncio.get_event_loop` 事件循环污染，改 pytest-asyncio 后绿）⇒ **新增红 0**；I 域全选集 11 文件 **564 passed / 9 skipped**。报告 `tmp_i_gate/REGRESSION_DELTA.md`
+- 真实项目只读核查（6.3）：重药安徽 0ec33ac9 门禁 dry-run 五科分派正确（not_applicable/not_executed 三态正常）+ **0 exception**（helper 修复生效）；provenance 0 键属预期（待授权刷新）。`tmp_i_gate/REAL_PROJECT_READCHECK_GATE.md`
+- 提交（6.4）：混合文件 `_impl.py`/`_gate.py`/`_branches.py` 混 G/JK 并发 hunk ⇒ 「HEAD+I 段重建文件 add 后写回工作区完整版」法只入 I hunk（`tmp_i_gate/_make_i_staged.py`；`git apply --cached` 行号偏移不可用）；暂存树自洽 2 门禁过；c6483c1f7（16 文件 1195+/175−）+ INDEX 统计行 chore edddb5a15；分离头 push_wt 经 push_version **v1.0.595** 原子推 dev1.0 成功
+- 教训：①组合类借方法必须连 helper/类属性一起借——mixin 借用链完整性要有守卫（不只是 hasattr 主方法）②基线 worktree 跑 pytest 须设 PYTHONPATH 指向 worktree 的 backend，否则 rootdir 混主仓静默全绿 0 失败假象 ③pytest-asyncio 测试里禁 `asyncio.get_event_loop().run_until_complete`（事件循环污染，单跑绿全量红）
 
 ## 波次 5：守卫与生成器补债（R4）
 
@@ -44,11 +52,11 @@
 
 ## 波次 6：验证、实测与收口（R5）
 
-- [ ] 6.1 回归差集：formula_hub + formula_management 全量 vs HEAD 基线（分离头 worktree），新增红才修；环境红/并发产物红记录归属不计
+- [x] 6.1 回归差集：formula_hub + formula_management 全量 vs HEAD 基线（分离头 worktree），新增红才修；环境红/并发产物红记录归属不计（✅ 2026-12-18：206f vs 基线 84f，新增红 148 条全归并发会话 + 1 条本批事件循环写法已修 ⇒ 新增红 0；`tmp_i_gate/REGRESSION_DELTA.md`）
 - [x] 6.2 浏览器实测：【测试】安徽 I1/I6 公式中心（127.0.0.1:3030），带值 + 勾稽显示 + 0 console error；证据 `tmp_i_formula_review/EVIDENCE.md`（🟢 2026-12-18 完成：原任务写「只读」是因当时底稿空无值可看；本次经用户授权「空底稿用测试数据填充好」改为写入型验证——I1~I6 responses 填充 + 值来源落库 10 键 + 真实推送 run c8c0da07 十条勾稽全产出 + Playwright 隔离上下文实测 I1/I6 对话框带值（4,900,426.62 / 83,889.02 等）与勾稽徽标（一致 / 差异 300,000 / 差异 800,000）显示、0 console error。教训：I 系行清单条目须落主底稿（推送 overlay 只读主底稿，写在 I2-1/I3-1/I4-1 子底稿时勾稽不产出））
-- [ ] 6.3 真实项目只读核查：重药安徽 0ec33ac9 I 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）
-- [ ] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法；大清单 add 后核对暂存计数）；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore；INDEX 活跃表登记本 spec
-- [ ] 6.5 memory.md 锚点更新（≤300 行：收口后压缩为一行）
+- [x] 6.3 真实项目只读核查：重药安徽 0ec33ac9 I 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）（✅ 2026-12-18 门禁接入后复扫 `tmp_i_gate/REAL_PROJECT_READCHECK_GATE.md`：responses 9 条（I1 三键+I4 真值 83889.02）+ provenance 0 键属预期 + 门禁 dry-run 五科分派正确 + **0 exception**）
+- [x] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法；大清单 add 后核对暂存计数）；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore；INDEX 活跃表登记本 spec（✅ 2026-12-18：c6483c1f7 实施批 16 文件 + edddb5a15 统计行 chore；push_wt 经 push_version **v1.0.595** 原子推 dev1.0；INDEX 活跃表行更新 29/31；工作区 G/JK 并发 hunk 完整保留未带）
+- [x] 6.5 memory.md 锚点更新（≤300 行：收口后压缩为一行）（✅ 2026-12-18：I 行改 🟢 收口态 199/300 行）
 
 ## 验收摘要（聚合）
 
