@@ -2,7 +2,8 @@
 """M3 库存股公式元数据 parity 守卫（spec formula-center-subject-rollout 批 7，新建）。
 
 条目来自 ``backend/data/formula_meta/m3.json``（前端 JSDoc 标签生成），判据全部调骨架
-:mod:`meta_parity_skeleton`；本文件是 3 用例态（页签清单 / 回环 / 无绑定），不接 standard_suite。
+:mod:`meta_parity_skeleton`，用例外壳见 :mod:`subject_guard_suite`
+（spec m-n-cycle-formula-second-tier-closure 波次 5.2 接 standard_suite）。
 
 科目专有判据：
 - 页签解析 ``m3_formula_instance.resolve_m3_sheet_code`` 移植自宿主 ``currentSheet`` 判定
@@ -15,7 +16,7 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.m3_formula_instance import resolve_m3_sheet_code
-from app.services.formula_hub.m3_value_bindings import BINDINGS
+from app.services.formula_hub.m3_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
 
@@ -43,7 +44,7 @@ NO_COMPUTATION: dict[str, str] = {}
 SHARED_SHEETS: dict[str, str] = {}
 
 #: 宿主 currentSheet 字面量中不挂公式 / 无元数据覆盖的分发键（两侧同剔，不放宽断言）。
-#: 宿主内部键中清单不挂公式的键（底稿目录 index；程序表宿主有 procedure 字面量、清单 MxA 已映射过去）。
+#: 宿主内部键中清单不挂公式的键（底稿目录 index）。
 _HOST_ONLY_KEYS: frozenset[str] = frozenset({'index'})
 #: 清单侧有、宿主字面量没有且元数据未覆盖的键（m3.json 无附注国企条目，预存缺口如实剔除）。
 _ROSTER_ONLY: frozenset[str] = frozenset({'附注国企'})
@@ -60,6 +61,8 @@ _ROSTER_TO_HOST_KEY: dict[str, str] = {
     '附注上市': 'disclosure-listed',
     'M3A': 'procedure',
 }
+#: 宿主内部键 → 页签清单键（反向映射：suite 的 roster↔宿主比对在清单键空间进行）。
+_HOST_TO_ROSTER_KEY: dict[str, str] = {v: k for k, v in _ROSTER_TO_HOST_KEY.items()}
 
 _DISPATCH_RE = re.compile(r"currentSheet === '([^']+)'")
 
@@ -74,9 +77,9 @@ def _roster() -> frozenset[str]:
 
 
 def _host_dispatch_keys() -> frozenset[str]:
-    """宿主 currentSheet 字面量映射回页签清单键（剔宿主内部键，补无字面量的特例键）。"""
-    mapped = {_ROSTER_TO_HOST_KEY[k] for k in _roster() if k in _ROSTER_TO_HOST_KEY}
-    return ((frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) | mapped) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS) - _ROSTER_ONLY
+    """宿主 currentSheet 字面量映射回页签清单键（内部键 procedure/disclosure-* 反映射，编码键原样）。"""
+    keys = frozenset(_DISPATCH_RE.findall(_read(WP / HOST)))
+    return frozenset(_HOST_TO_ROSTER_KEY.get(k, k) for k in keys if k not in _HOST_ONLY_KEYS) | _EXTRA_HOST_KEYS
 
 
 
@@ -108,12 +111,34 @@ def _roster_mapped() -> frozenset[str]:
     return frozenset(_ROSTER_TO_HOST_KEY.get(k, k) for k in _roster() - _ROSTER_ONLY)
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（清单键经内部键映射后与宿主字面量在宿主键空间比对；两侧同剔，不放宽断言）。"""
-    expect = _host_dispatch_keys()
-    actual = _roster_mapped()
-    assert actual == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(actual - expect)}，宿主多 {sorted(expect - actual)}")
+def _roster_in_scope() -> frozenset[str]:
+    """suite 比对用的页签清单（剔 _ROSTER_ONLY：宿主 GtM3 无 ``disclosure-soe`` 分发分支，
+    附注国企页走 OnlyOffice fallback 无 HTML 页面组件 ⇒ 与 SHEET_TAB / 宿主分发键同剔两侧）。"""
+    return _roster() - _ROSTER_ONLY
+
+
+#: 判据 1 豁免（cited_exempt）：M 系双实现形态（M1 同款，理由见 M1 守卫 CITED_EXEMPT 注释）。
+CITED_EXEMPT: frozenset[str] = frozenset({
+    # saveAndWriteback 是历史函数名（tb-writeback-explicit-publish-gate 改名 publishToTb，只在注释里）
+    'm3-1.writeback-tb',
+    # CrossSheet 引擎（useM3CrossSheet）现无页面接线（只有 useM3TreasuryCheck / __tests__ 引用）；
+    # M3-1 页面内联重写同口径 crossSheetDiff（审定↔明细勾稽由后端 m_extra_checks 承接）
+    'm3-1.adjudication-vs-detail',
+    # M3-2 明细表模板驱动（GtMCycleDetailTable，公式列由在线编辑侧重算后同步，前端不重复计算），
+    # useM3FormulaEngine 只被审定表/调整表 composable 引用，不在 M3-2 页面闭包
+    'm3-2.contra-equity-end-balance',
+    'm3-2.audited-amount',
+    'm3-2.subtotal',
+    # source 里的 onAdjustmentCreated 是 JSDoc 历史名（useM3Adjustment 现为保存时 emit 'adjustment:created'）；
+    # symbol=useM3Adjustment 在 M3-3 页面闭包真引用，符号判据由 symbol 承担
+    'm3-3.use-m3-adjustment-2',
+    # CrossSheet 引擎现无页面接线（hasRemainingDiff / cancellationToM2M4 只在 useM3CrossSheet 内部）
+    'm3-5.cancellation-to-m2-m4',
+    'm3-5.use-m3-cross-sheet',
+    # note.use-m3-adjudication @sheet 含「附注国企」，但宿主无 disclosure-soe 分支（附注国企页 OO fallback，
+    # 无 HTML 页面组件）；附注页经 handlePullFromAdjudication 直读 responses 取审定合计，不引用审定 composable
+    'note.use-m3-adjudication',
+})
 
 
 def test_default_labels_resolve_back_to_their_keys():
@@ -134,3 +159,25 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── spec m-n-cycle-formula-second-tier-closure 波次 5.2/5.3：standard_suite 接线 ──────────
+# PIN 十五科共用 pins_mn.py（候选逐条人工读前端钉片段，全钉，覆盖率铁律 1.00）。
+from tests.formula_management.pins_mn import FORMULA_PIN_M3
+from tests.formula_management.subject_guard_registry import M3_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, standard_suite
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="M3", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+    no_computation=M3_NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+    declaration_file=None, alias_imports=True,
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN_M3, roster=_roster_in_scope(), bindings=SUBJECT_BINDINGS,
+    pin_exempt={}, pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+    keys_fixture=REPO / "backend/tests/fixtures/value_source_keys/m3.txt",
+    cited_exempt=CITED_EXEMPT,
+)))

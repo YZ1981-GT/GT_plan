@@ -691,6 +691,13 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         from app.services.formula_hub.f_cycle_registry import records_for
 
         out.extend(records_for(wp_code, wp_id, responses))
+    elif wp_code in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
+                     "N1", "N2", "N3", "N4", "N5"):
+        # M/N 循环审定表锚点标量（spec m-n-cycle-formula-second-tier-closure 波次 2）按注册表分派；
+        # 行清单 / entries / disclosure JSON 整类不做（KEYS_FINAL 终裁），N3 走 conclusion 列
+        from app.services.formula_hub.mn_cycle_registry import records_for
+
+        out.extend(records_for(wp_code, wp_id, responses))
     elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):
         # L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2）按注册表分派；
         # 行清单键真库全空不做行同步（KEYS_FINAL 终裁）
@@ -735,6 +742,12 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
                       "D7-4-debit-rows", "D7-4-credit-rows", "D7-4-concentration", "D7-5-rows"])
     elif wp_code.startswith("F"):
         from app.services.formula_hub.f_cycle_registry import prune_items_for
+
+        items.extend(prune_items_for(wp_code))
+    elif wp_code in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
+                     "N1", "N2", "N3", "N4", "N5"):
+        # M/N 循环审定表锚点条目（spec m-n-cycle-formula-second-tier-closure 波次 2）
+        from app.services.formula_hub.mn_cycle_registry import prune_items_for
 
         items.extend(prune_items_for(wp_code))
     elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):

@@ -1873,16 +1873,10 @@ backend/tests/test_batch_project_import_closure.py  1180
 # savepoint锛夌Щ鍒?tests/services/note_conversion_fakes.py锛屼袱鏂囦欢鎸夈€岄瑙?/ 鍥炴粴 / 浜嬩欢銆嶄笌銆屾槧灏?/ 鍥炲～ / 褰掓。銆嶅悇鎷嗕袱浠姐€?
 backend/tests/test_note_conversion_preview_rollback.py  2009
 backend/tests/services/test_note_conversion_section_mapping_production.py  975
-# formula-hub-integrity-closure锛?026-10-29 鏁村悎鍏ュ垎鏀級锛歝onsistency_gate/_impl.py 鈥斺€?鍘嗗彶澶ф枃浠?
-#   锛圚EAD 2359 琛屽嵆宸茶秴 800 涓婇檺涓旀鍓嶄粠鏈櫥璁帮紝浠讳綍鏀瑰姩閮戒細琚棬绂佹嫆锛夈€傛湰 spec 浠诲姟 37 鎶?16 涓鏌ユ柟娉曠殑
-#   浜旀€佸寲銆丂_guarded 淇濆瓨鐐瑰寘瑁呬笌宸ュ巶鍖栨瀯閫犲仛瀹屽悗鍑€鍑?328 琛?鈬?棣栨鐧昏鍙?*鏁村悎鍚庣殑鐪熷疄琛屾暟 2031**锛堟瘮 HEAD 鏇翠弗锛夛紝
-#   requirements 搂3銆屼互 HEAD 鐪熷疄琛屾暟棣栨鐧昏鍚庡彧璁稿噺灏戙€嶇収姝ゆ墽琛岋紝鍚庣画鍙涓嬭皟銆?
-#   鎷嗗垎鏂瑰悜锛?6 涓鏌ユ柟娉曟寜寰幆鍒嗙粍锛圓/B 鍩虹銆丏4 鏀跺叆銆丒1 鐜伴噾娴併€丗~N 涓夎鍕剧ń锛夊悇鎴愭ā鍧楋紝
-#   鏈枃浠跺彧鐣?ConsistencyGate 缂栨帓涓?run_all_checks銆?
-# l-cycle-formula-second-tier-closure 波次 4：L 八科出口方法（薄方法 + 八科出口；基线 2041 → 2337）
-#   🔴 2337 为暂存树实测（HEAD 2250 + L 方法块 82 + run_all 挂载 4 + VR 注释 1）；
-#   工作区另有 jk run_all 挂载与 mn 门禁块未提交，其收口会话各自实测回调基线
-backend/app/services/consistency_gate/_impl.py  2337
+# mn-cycle-formula-second-tier-closure 波次 4：M/N 循环门禁（两方法块 + run_all 挂载 4 行；基线 2337→2415）；
+#   J/K 段（check_jk_cycle_hub_checks 死代码 + run_all 挂载）归 jk 会话提交时各自实测回调基线；
+#   L 会话批注 2325→2419 的登记值按本批实测 2415 回调（L 净增部分见 git log 该行历史）
+backend/app/services/consistency_gate/_impl.py  2415
 # d-cycle-formula-second-tier-closure 任务 10：D 循环五科目统一分支 + 伴生出口方法（1965→2039，+74 行门禁方法）
 
 # S10 鍋囩豢淇锛氬垹闄?7 涓?xfail 鍚庣鐐规祴璇曟仮澶嶄负姝ｅ父鐢ㄤ緥锛?37 琛?

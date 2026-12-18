@@ -197,6 +197,28 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "G9-1-adjudicated-amount": {"value": "其他非流动金融资产审定合计"},
     "G10-1-adjudicated-amount": {"value": "交易性金融负债审定合计"},
     "G11-1-adjudicated-amount": {"value": "投资收益审定合计"},
+    # ── M/N 循环审定锚点标量（spec m-n-cycle-formula-second-tier-closure 波次 2，checklist_mn_sources）──
+    # 写入方 0 值不记（design §2.3）；M8 无标准科目推送规则不存在，登记仅为 prune 覆盖历史存量
+    "M1-1-tb-amount": {"value": "M1-1 试算表2232期末余额"},
+    "M2-1-tb-amount": {"value": "M2-1 试算表4001期末余额"},
+    "M3-1-tb-amount": {"value": "M3-1 试算表4201期末余额"},
+    "M4-1-tb-amount": {"value": "M4-1 试算表4002期末余额"},
+    "M5-1-tb-amount": {"value": "M5-1 试算表4101期末余额"},
+    "M6-1-tb-amount": {"value": "M6-1 试算表4104期末余额"},
+    "M6-1-total-audited": {"value": "M6-1 审定合计"},
+    "M6-1-total-endBalance": {"value": "M6-1 期末审定合计"},
+    "M6-1-m6-adj-tb-4104-audited": {"value": "M6-1 试算表4104取数行审定"},
+    "M6-1-m6-adj-tb-pl-audited": {"value": "M6-1 损益调整取数行审定"},
+    "M6-M6-2-retained-end": {"value": "M6-2 结转后期末"},
+    "M7-1-tb-amount": {"value": "M7-1 试算表4301期末余额"},
+    "M8-1-tb-amount": {"value": "M8-1 试算表期末余额"},
+    "M9-1-tb-amount": {"value": "M9-1 试算表4003期末余额"},
+    "M10-1-tb-amount": {"value": "M10-1 试算表4401期末余额"},
+    "N1-1-tb-amount": {"value": "N1-1 试算表1811期末余额"},
+    "N2-1-tb-amount": {"value": "N2-1 试算表2221期末余额"},
+    "N3-1-end-balance-total": {"value": "N3-1 递延所得税负债期末审定合计"},
+    "N4-1-tb-amount": {"value": "N4-1 试算表6403本期发生额"},
+    "N5-1-tb-amount": {"value": "N5-1 试算表6801本期发生额"},
 
     # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
     # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）

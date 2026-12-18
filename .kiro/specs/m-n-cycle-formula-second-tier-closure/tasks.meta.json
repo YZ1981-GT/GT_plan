@@ -1,0 +1,54 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "5.2 13 科（0 绑定态）parity 守卫接 `standard_suite`；`pin_min` 按现扫取值并备注——🟢 PIN 数据已备（2026-12-18）：十五科 218/218 全钉、覆盖率 1.00 零豁免（`backend/tests/formula_management/pins_mn.py` + 分册 `tmp_mn_formula_review/pins_m1_m5.py`/`pins_m6_m10.py`，`_verify_pins.py` 十五科复跑全绿）⇒ **pin_min=1.0**；装配样板=I1 守卫，剩余接线与预期红逐条修见 `tmp_mn_formula_review/HANDOFF_WAVE5_PINS.md`": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797623128191
+      }
+    ],
+    "5.6 骨架反向断言（键非空 ⇒ BINDINGS∪CHECK∪REALTIME=全部 id 且互斥）若共用判据仍缺 ⇒ 本 spec 补（全科目受益）——🟢 判据**不缺**：`binding_coverage_problems` 已在骨架（spec h-cycle 5.2 落，全 79 科现扫上线不制造新红），suite 用例 `test_binding_coverage_when_keys_fixture_nonempty` 在；M/N 侧接线 = 接 suite 时传 `keys_fixture=KEYS_FIXTURE`（照 h1 样板）——**部分完成（2026-12-19）**：N3/N4/N5 已传 keys_fixture（夹具现空 ⇒ 用例真实执行非跳过，175 passed 0 skipped；夹具非空即自动生效）；M 系 12 科未传（本会话授权只动 N3/N4/N5 三文件，M 系守卫文件归前会话/提交会话，照 N 系样板一行补）": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797623904306
+      }
+    ],
+    "6.1 回归差集：formula_hub + formula_management 全量 vs HEAD 基线（分离头 worktree），新增红才修；环境红/并发产物红记归属": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797624067242
+      }
+    ],
+    "6.2 十五科 parity + 棘轮 + gen `--check` 全绿": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797626079773
+      }
+    ],
+    "6.3 浏览器实测：无头脚本打开【测试】安徽 M/N 各页签公式中心对话框，控制台 0 error（🔴 多会话共用 MCP 浏览器不可靠，写自己的脚本）": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797626194382
+      }
+    ],
+    "6.4 真实项目只读核查：重药安徽 0ec33ac9 M/N 现扫 → `tmp_mn_formula_review/REAL_PROJECT_READCHECK.md`（只读，不授权写入）": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797627079031
+      }
+    ],
+    "6.5 提交：按 design §7 挑 hunk（混合文件逐个列）；`git add` 后核计数；`push_version.py push -c \"…\" -c \"…\"`（先设 `PYTHONIOENCODING=utf-8`；主树脏文件多时先建分离头 worktree）": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797627208859
+      }
+    ]
+  }
+}

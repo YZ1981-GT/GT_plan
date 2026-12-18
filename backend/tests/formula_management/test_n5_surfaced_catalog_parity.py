@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.n5_formula_instance import resolve_n5_sheet_code
-from app.services.formula_hub.n5_value_bindings import BINDINGS
+from app.services.formula_hub.n5_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
 
@@ -25,18 +25,23 @@ COMPOSABLES = WP / "composables"
 #: 共享计算模块：只在这里「定义」的函数不算页面在用
 SHARED = frozenset({})
 #: 页签 → 页面组件（宿主按 currentSheet 分发；组件分布在各自宿主子目录）
+#: 宿主 dispatch 现扫（2026-12-19，spec mn 5.2）：N5A 程序表 → OnlyOffice 兜底；
+#: N5-6 税收优惠在 benefit/、N5-8 递延核对在 calc/（按前端真实目录修正）。
 SHEET_TAB = {
+    'N5A': 'GtOnlyOfficeSheet.vue',
     'N5-1': 'n5/core/N5TabAdjudication.vue',
     'N5-4': 'n5/calc/N5TabCurrentTaxCalc.vue',
     'N5-5': 'n5/calc/N5TabTaxAdjustment.vue',
-    'N5-6': 'n5/calc/N5TabDeferredReconcile.vue',
+    'N5-6': 'n5/benefit/N5TabTaxBenefit.vue',
     'N5-6-1': 'n5/benefit/N5TabRdSuperDeduction.vue',
-    'N5-8': 'n5/benefit/N5TabHighTechCheck.vue',
+    'N5-8': 'n5/calc/N5TabDeferredReconcile.vue',
 }
 HOST = 'GtN5IncomeTaxExpense.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: N5 无计算的表 → 理由（registry 无 N5_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: N5 无计算的表 → 理由（registry N5_NO_COMPUTATION；N5A 程序表 OnlyOffice 兜底，无 HTML 计算页）
+NO_COMPUTATION: dict[str, str] = {
+    'N5A': '审计程序表：只记录程序执行状态与结论，无数值计算',
+}
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -91,13 +96,6 @@ def _roster_labels() -> dict[str, str]:
     return pairs
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（剔宿主内部键：底稿目录 / 程序表 / 无元数据覆盖的分发键）。"""
-    expect = _host_dispatch_keys()
-    assert _roster() == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(_roster() - expect)}，宿主多 {sorted(expect - _roster())}")
-
-
 def test_default_labels_resolve_back_to_their_keys():
     """页签清单每个默认页签名经后端 ``resolve_n5_sheet_code`` 回到自己的键（与宿主 currentSheet 同判定）。
 
@@ -116,3 +114,45 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── spec m-n-cycle-formula-second-tier-closure 波次 5.2/5.3：standard_suite 接线 ──────────
+# PIN 十五科共用 pins_mn.py（候选逐条人工读前端钉片段，全钉，覆盖率铁律 1.00）。
+from tests.formula_management.pins_mn import FORMULA_PIN_N5
+from tests.formula_management.subject_guard_suite import SuiteData, standard_suite
+
+#: 判据 1 豁免（cited_exempt）：跨表数据链条目 / 纯状态说明条目，符号判据不适用（理由见各条注释）。
+CITED_EXEMPT: frozenset[str] = frozenset({
+    # n5-1 两条「同步到审定表」：实现于共享 CrossSheet 引擎、结果写 checklist_responses
+    # 由审定表侧消费，N5-1 页面闭包无取数符号（数据链形态，照 l-cycle cited_exempt 先例）
+    'n5-1.sync-current-tax-to-adjudication',
+    'n5-1.sync-deferred-expense-to-adjudication',
+    # n5-4 会计利润：说明性条目，公式文字引用的利润表科目不在 N5-4 页面闭包
+    'n5-4.accounting-profit',
+    # n5-6 优惠合计：行求和由 OnlyOffice 内公式完成，页面无求和符号
+    'n5-6.total',
+    # n5-x：I6/I2 联动条目（跨科目取数），符号在 I 循环页面
+    'n5-x.set-from-i6-i2',
+})
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="N5", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+    no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+    declaration_file=None, alias_imports=True,
+    cited_exempt=CITED_EXEMPT,
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN_N5, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt={}, pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+    keys_fixture=REPO / "backend/tests/fixtures/value_source_keys/n5.txt",
+)))
+
+
+# 本地用例与 suite 同名（suite 亦生成 roster↔宿主比对），保持本地校验改名单挂。
+def test_local_roster_matches_host_dispatch_keys():
+    assert _roster() == _host_dispatch_keys(), (
+        f"页签清单与宿主分发键不一致：清单多 {sorted(_roster() - _host_dispatch_keys())}，"
+        f"宿主多 {sorted(_host_dispatch_keys() - _roster())}")

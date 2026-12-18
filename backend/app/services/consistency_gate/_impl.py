@@ -122,6 +122,11 @@ class ConsistencyGate:
         # 旧体系 A check_l_cycle_triangle_reconciliation 并存不退役）
         checks.extend(await self.check_l_cycle_hub_checks(project_id, year))
 
+        # spec m-n-cycle-formula-second-tier-closure R3: M6/N4 勾稽（只读消费公式中心产出；
+        # 旧体系 A check_m/n_cycle_triangle_reconciliation 并存不退役）
+        checks.extend(await self.check_m_cycle_reconciliation(project_id, year))
+        checks.extend(await self.check_n_cycle_reconciliation(project_id, year))
+
 
 
         # Property 10: overall="pass" iff all blocking checks passed
@@ -2332,6 +2337,79 @@ class ConsistencyGate:
             return [_not_executed(name, branch_id='l_cycle_hub_checks.l7.nodata', reason=empty)]
         return [_not_executed(name, branch_id='l_cycle_hub_checks.l8.nodata', reason=empty)]
 
+    _M_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("m_cycle_reconciliation")
+    async def check_m_cycle_reconciliation(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """M 循环（股东权益）M6 勾稽（spec m-n-cycle-formula-second-tier-closure R3）
+        只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送
+        同一 check_producer）：金额型白名单（``M_CYCLE_BLOCKING_CHECK_IDS`` =
+        {m6.adjudication_vs_detail}）不通过 ⇒ blocking；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒
+        not_applicable；「未编制 / 空产出」⇒ not_executed。M1~M5/M7~M10 无勾稽产出方不扫
+        （CHECKS_FINAL §2 裁决）。实现细节见 :mod:`app.services.consistency_gate._m_checks`。
+        分支 ID 字面量留在这里（AST 双射守卫只扫 _impl.py）。M 系勾稽不取试算表（design §3.3）。
+        """
+        from app.services.consistency_gate._m_checks import (
+            SUBJECT_NAMES, _load_entries, build_m_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._m_cycle_subject_items(code, name, entries, reason,
+                                                            build_m_cycle_check, project_id, year))
+        return checks
+
+    async def _m_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._M_CYCLE_STRUCTURAL_SUFFIXES)
+            return [_not_applicable(name, branch_id='m_cycle_reconciliation.m6.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='m_cycle_reconciliation.m6.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        return [_not_executed(name, branch_id='m_cycle_reconciliation.m6.nodata', reason=empty)]
+
+    _N_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("n_cycle_reconciliation")
+    async def check_n_cycle_reconciliation(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """N 循环（税费）N4 勾稽（spec m-n-cycle-formula-second-tier-closure R3）
+        只读消费公式中心勾稽产出：白名单（``N_CYCLE_BLOCKING_CHECK_IDS`` 初版空集——唯一勾稽
+        单项目样本，tasks 4.4 演练后视情况升）⇒ N 系不通过恒 warning 留痕。「没有底稿 / 已裁剪」⇒
+        not_applicable；「未编制 / 空产出」⇒ not_executed。N1/N2/N3/N5 无勾稽产出方不扫。
+        实现细节见 :mod:`app.services.consistency_gate._n_checks`。M/N 系勾稽不取试算表。
+        """
+        from app.services.consistency_gate._n_checks import (
+            SUBJECT_NAMES, _load_entries, build_n_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._n_cycle_subject_items(code, name, entries, reason,
+                                                            build_n_cycle_check, project_id, year))
+        return checks
+
+    async def _n_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._N_CYCLE_STRUCTURAL_SUFFIXES)
+            return [_not_applicable(name, branch_id='n_cycle_reconciliation.n4.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='n_cycle_reconciliation.n4.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        return [_not_executed(name, branch_id='n_cycle_reconciliation.n4.nodata', reason=empty)]
 
 
 

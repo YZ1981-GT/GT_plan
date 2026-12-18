@@ -2,7 +2,8 @@
 """M10 其他权益工具公式元数据 parity 守卫（spec formula-center-subject-rollout 批 7，新建）。
 
 条目来自 ``backend/data/formula_meta/m10.json``（前端 JSDoc 标签生成），判据全部调骨架
-:mod:`meta_parity_skeleton`；本文件是 3 用例态（页签清单 / 回环 / 无绑定），不接 standard_suite。
+:mod:`meta_parity_skeleton`，用例外壳见 :mod:`subject_guard_suite`
+（spec m-n-cycle-formula-second-tier-closure 波次 5.2 接 standard_suite）。
 
 科目专有判据：
 - 页签解析 ``m10_formula_instance.resolve_m10_sheet_code`` 移植自宿主 ``currentSheet`` 判定
@@ -15,7 +16,7 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.m10_formula_instance import resolve_m10_sheet_code
-from app.services.formula_hub.m10_value_bindings import BINDINGS
+from app.services.formula_hub.m10_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
 
@@ -62,6 +63,8 @@ _ROSTER_TO_HOST_KEY: dict[str, str] = {
     '附注国企': 'disclosure-soe',
     'M10A': 'procedure',
 }
+#: 宿主内部键 → 页签清单键（反向映射：suite 的 roster↔宿主比对在清单键空间进行）。
+_HOST_TO_ROSTER_KEY: dict[str, str] = {v: k for k, v in _ROSTER_TO_HOST_KEY.items()}
 
 _DISPATCH_RE = re.compile(r"currentSheet === '([^']+)'")
 
@@ -76,9 +79,9 @@ def _roster() -> frozenset[str]:
 
 
 def _host_dispatch_keys() -> frozenset[str]:
-    """宿主 currentSheet 字面量映射回页签清单键（剔宿主内部键，补无字面量的特例键）。"""
-    mapped = {_ROSTER_TO_HOST_KEY[k] for k in _roster() if k in _ROSTER_TO_HOST_KEY}
-    return (frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) | mapped) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS
+    """宿主 currentSheet 字面量映射回页签清单键（内部键 procedure/disclosure-* 反映射，编码键原样）。"""
+    keys = frozenset(_DISPATCH_RE.findall(_read(WP / HOST)))
+    return frozenset(_HOST_TO_ROSTER_KEY.get(k, k) for k in keys if k not in _HOST_ONLY_KEYS) | _EXTRA_HOST_KEYS
 
 
 
@@ -110,12 +113,20 @@ def _roster_mapped() -> frozenset[str]:
     return frozenset(_ROSTER_TO_HOST_KEY.get(k, k) for k in _roster() - _ROSTER_ONLY)
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（清单键经内部键映射后与宿主字面量在宿主键空间比对；两侧同剔，不放宽断言）。"""
-    expect = _host_dispatch_keys()
-    actual = _roster_mapped()
-    assert actual == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(actual - expect)}，宿主多 {sorted(expect - actual)}")
+#: 判据 1 豁免（cited_exempt）：M 系双实现形态（M1 同款，理由见 M1 守卫 CITED_EXEMPT 注释）。
+CITED_EXEMPT: frozenset[str] = frozenset({
+    # saveAndWriteback 是历史函数名（tb-writeback-explicit-publish-gate 改名 publishToTb，只在注释里）
+    'm10-1.writeback-tb',
+    # source 里的 onAdjustmentCreated 是 JSDoc 历史名（useM10Adjustment 现为保存时 emit 'adjustment:created'）；
+    # symbol=useM10Adjustment 在 M10-3 页面闭包真引用，符号判据由 symbol 承担
+    'm10-3.use-m10-adjustment-2',
+    # CrossSheet 引擎（useM10CrossSheet）只在 M10-1 审定表页引用，M10-4 分类检查页内联实现同口径判定
+    'm10-4.liability-items',
+    # M10-5 检查页无金额聚合挂点（calcSubtotal 不在页面闭包）
+    'm10-5.subtotal',
+    # 附注组件不引用审定 composable（披露页直读 responses 取审定合计，M1 附注同款双实现形态）
+    'note.use-m10-adjudication',
+})
 
 
 def test_default_labels_resolve_back_to_their_keys():
@@ -136,3 +147,25 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── spec m-n-cycle-formula-second-tier-closure 波次 5.2/5.3：standard_suite 接线 ──────────
+# PIN 十五科共用 pins_mn.py（候选逐条人工读前端钉片段，全钉，覆盖率铁律 1.00）。
+from tests.formula_management.pins_mn import FORMULA_PIN_M10
+from tests.formula_management.subject_guard_registry import M10_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, standard_suite
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="M10", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+    no_computation=M10_NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+    declaration_file=None, alias_imports=True,
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN_M10, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt={}, pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+    keys_fixture=REPO / "backend/tests/fixtures/value_source_keys/m10.txt",
+    cited_exempt=CITED_EXEMPT,
+)))

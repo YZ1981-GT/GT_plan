@@ -135,3 +135,23 @@ def test_d3_config_scans_its_label_map_and_checks_clean(capsys):
     assert any(k.endswith("d3/D3TabDetail.vue") for k in sources)
     assert core.main(["--subject", "D3", "--check"]) == 0
     assert "D3 公式元数据与前端标签一致" in capsys.readouterr().out
+
+
+def test_mn_configs_registered_and_check_clean(capsys):
+    """spec m-n-cycle-formula-second-tier-closure 任务 5.1：M1~M10 + N1~N5 十五科登记且 --check 通过。
+
+    代号后接 [A-Za-z] 防 M1 吃到 M10（[A-Za-z] 不匹配数字）；n1 另有 n1*.ts 非 use 前缀文件
+    （n1LossMigration / n1NoteSectionMap 等承载 @formula 标签）须单独 glob。
+    """
+    expected = {f"M{i}" for i in range(1, 11)} | {f"N{i}" for i in range(1, 6)}
+    assert expected <= set(core.CONFIGS), f"缺科目: {sorted(expected - set(core.CONFIGS))}"
+    for code in sorted(expected):
+        cfg = core.CONFIGS[code]
+        assert cfg.subject == code
+        assert cfg.sheet_map_name == f"{code}_FORMULA_SHEET_MAP"
+        assert cfg.expands == ()
+        assert cfg.output.name == f"{code.lower()}.json"
+    assert core.main(["--check"]) == 0
+    out = capsys.readouterr().out
+    for code in sorted(expected):
+        assert f"{code} 公式元数据与前端标签一致" in out

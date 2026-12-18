@@ -2,7 +2,8 @@
 """M6 未分配利润公式元数据 parity 守卫（spec formula-center-subject-rollout 批 7，新建）。
 
 条目来自 ``backend/data/formula_meta/m6.json``（前端 JSDoc 标签生成），判据全部调骨架
-:mod:`meta_parity_skeleton`；本文件是 3 用例态（页签清单 / 回环 / 无绑定），不接 standard_suite。
+:mod:`meta_parity_skeleton`，用例外壳见 :mod:`subject_guard_suite`
+（spec m-n-cycle-formula-second-tier-closure 波次 5.3 接 standard_suite，M6 有 1 条值绑定）。
 
 科目专有判据：
 - 页签解析 ``m6_formula_instance.resolve_m6_sheet_code`` 移植自宿主 ``currentSheet`` 判定
@@ -15,7 +16,7 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.m6_formula_instance import resolve_m6_sheet_code
-from app.services.formula_hub.m6_value_bindings import BINDINGS
+from app.services.formula_hub.m6_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
 
@@ -61,6 +62,8 @@ _ROSTER_TO_HOST_KEY: dict[str, str] = {
     '附注国企': 'disclosure-soe',
     'M6A': 'procedure',
 }
+#: 宿主内部键 → 页签清单键（反向映射：suite 的 roster↔宿主比对在清单键空间进行）。
+_HOST_TO_ROSTER_KEY: dict[str, str] = {v: k for k, v in _ROSTER_TO_HOST_KEY.items()}
 
 _DISPATCH_RE = re.compile(r"currentSheet === '([^']+)'")
 
@@ -75,9 +78,9 @@ def _roster() -> frozenset[str]:
 
 
 def _host_dispatch_keys() -> frozenset[str]:
-    """宿主 currentSheet 字面量映射回页签清单键（剔宿主内部键，补无字面量的特例键）。"""
-    mapped = {_ROSTER_TO_HOST_KEY[k] for k in _roster() if k in _ROSTER_TO_HOST_KEY}
-    return (frozenset(_DISPATCH_RE.findall(_read(WP / HOST))) | mapped) - _HOST_ONLY_KEYS | _EXTRA_HOST_KEYS
+    """宿主 currentSheet 字面量映射回页签清单键（内部键 procedure/disclosure-* 反映射，编码键原样）。"""
+    keys = frozenset(_DISPATCH_RE.findall(_read(WP / HOST)))
+    return frozenset(_HOST_TO_ROSTER_KEY.get(k, k) for k in keys if k not in _HOST_ONLY_KEYS) | _EXTRA_HOST_KEYS
 
 
 
@@ -109,12 +112,17 @@ def _roster_mapped() -> frozenset[str]:
     return frozenset(_ROSTER_TO_HOST_KEY.get(k, k) for k in _roster() - _ROSTER_ONLY)
 
 
-def test_roster_matches_host_dispatch_keys():
-    """页签清单与宿主分发键一致（清单键经内部键映射后与宿主字面量在宿主键空间比对；两侧同剔，不放宽断言）。"""
-    expect = _host_dispatch_keys()
-    actual = _roster_mapped()
-    assert actual == expect, (
-        f"页签清单与宿主分发键不一致：清单多 {sorted(actual - expect)}，宿主多 {sorted(expect - actual)}")
+#: 判据 1 豁免（cited_exempt）：M 系双实现形态（M1 同款，理由见 M1 守卫 CITED_EXEMPT 注释）。
+CITED_EXEMPT: frozenset[str] = frozenset({
+    # saveAndWriteback 是历史函数名（tb-writeback-explicit-publish-gate 改名 publishToTb，只在注释里）
+    'm6-1.writeback-tb',
+    # CrossSheet 引擎（useM6CrossSheet）只被 M6-4 检查表 composable 引用，不在 M6-1 页面闭包；
+    # M6-1 审定↔明细勾稽由后端 m_extra_checks 承接
+    'm6-1.adjudication-vs-detail',
+    # source 里的 onAdjustmentCreated 是 JSDoc 历史名（useM6Adjustment 现为保存时 emit 'adjustment:created'）；
+    # symbol=useM6Adjustment 在 M6-3 页面闭包真引用，符号判据由 symbol 承担
+    'm6-3.use-m6-adjustment-2',
+})
 
 
 def test_default_labels_resolve_back_to_their_keys():
@@ -130,8 +138,38 @@ def test_default_labels_resolve_back_to_their_keys():
 
 
 def test_no_value_source_records_means_no_bindings():
-    """值来源库没有 M6 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。"""
+    """值来源库没有 M6 记录（键清单为空）时不得登记值绑定；有了记录再按写入方口径登记（宁缺勿造）。
+
+    2026-12-18（spec m-n-cycle-formula-second-tier-closure 波次 2）写入方 ``checklist_mn_sources``
+    已落库（真库回滚演练 11 键含 ``M6-M6-2-retained-end``），夹具按真库键形态刷新 ⇒ 断言转为
+    「键非空 ⇒ BINDINGS 的 item 必须都在键清单里」（防登记无来源的绑定）。
+    """
     keys = [ln for ln in (REPO / "backend/tests/fixtures/value_source_keys/m6.txt").read_text("utf-8").splitlines()
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+    else:
+        missing = {b.item for b in BINDINGS} - set(keys)
+        assert not missing, f"值绑定登记了键清单里没有的 item：{sorted(missing)}"
+
+# ── spec m-n-cycle-formula-second-tier-closure 波次 5.2/5.3：standard_suite 接线 ──────────
+# PIN 十五科共用 pins_mn.py（候选逐条人工读前端钉片段，全钉，覆盖率铁律 1.00）。
+from tests.formula_management.pins_mn import FORMULA_PIN_M6
+from tests.formula_management.subject_guard_registry import M6_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, standard_suite
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="M6", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+    shared_modules=frozenset(SHARED),
+    cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+    no_computation=M6_NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+    declaration_file=None, alias_imports=True,
+)
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN_M6, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_exempt={}, pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+    keys_fixture=REPO / "backend/tests/fixtures/value_source_keys/m6.txt",
+    cited_exempt=CITED_EXEMPT,
+)))

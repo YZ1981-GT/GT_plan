@@ -40,7 +40,9 @@ from tests.formula_hub.test_d1_value_bindings import _D1_RESPONSES, _NOTE_RESPON
 Record = tuple[str, Any, list[dict[str, Any]], str, str]
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
-TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF"})
+#: 领域术语白名单：H10 / M10 / G10 / G11 是 3 位底稿科目码（两位科目如 H1 / M1 / G1 不命中正则）；
+#: 与 D5/D6 标签里的科目码同类
+TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF", "M10"})
 MODULE_PATH = Path(vfn.__file__)
 
 
@@ -62,6 +64,9 @@ def _resp(**items) -> dict:
             for k, v in items.items()}
 
 
+
+#: N3 走 conclusion 列（N3Binding storage_field，读取列与其他科不同）⇒ 不能进 _resp（那只会写 remark）
+_N3_RESPONSES = {"N3-1-end-balance-total": {"remark": None, "conclusion": "261487.42"}}
 
 #: G 循环八科审定结论键走 conclusion 列（写入方 G{c}Adjudication.notifyAdjudicated）⇒ 不能进 _resp（_resp 只会写 remark）
 _G_RESPONSES = {
@@ -197,9 +202,33 @@ _OTHER_RESPONSES = _resp(**{
     "L5-1-tb-amount": "0",
     "L6-L6-1-total-audited": "0",
     "L8-1-tb-amount": "1328.48",
+    # ── M/N 循环审定锚点标量（spec m-n-cycle-formula-second-tier-closure 波次 2，checklist_mn_sources）──
+    # 写入方 0 值不记（design §2.3）⇒ 全 0 科（M1/M3/M7/M8/M10）夹具给非 0 样例保 FIELD_NAMES 覆盖；
+    # N3 走 conclusion 列（_N3_RESPONSES，_resp 只会写 remark）
+    "M1-1-tb-amount": "150000",
+    "M2-1-tb-amount": "150000000",
+    "M3-1-tb-amount": "220000",
+    "M4-1-tb-amount": "310000",
+    "M5-1-tb-amount": "35936721.82",
+    "M6-1-tb-amount": "210542513.14",
+    "M6-1-total-audited": "210542513.14",
+    "M6-1-total-endBalance": "212442513.14",
+    "M6-1-m6-adj-tb-4104-audited": "212442513.14",
+    "M6-1-m6-adj-tb-pl-audited": "-1900000",
+    "M6-M6-2-retained-end": "209016418.38",
+    "M7-1-tb-amount": "98000",
+    "M8-1-tb-amount": "500000",
+    "M9-1-tb-amount": "68000000",
+    "M10-1-tb-amount": "3600000",
+    "N1-1-tb-amount": "8048699.8",
+    "N2-1-tb-amount": "-1240034.29",
+    "N4-1-tb-amount": "3261580.11",
+    "N5-1-tb-amount": "1084898.05",
 })
 CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5",
                    "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8",
+                 "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
+                 "N1", "N2", "N3", "N4", "N5",
                    "G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11")
 
 #: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
@@ -228,7 +257,7 @@ _D3_REMARKS = {"D3-det-rows": json.dumps(_D3_DETAIL, ensure_ascii=False)}
 
 
 def checklist_records() -> list[Record]:
-    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES, **_G_RESPONSES}
+    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES, **_G_RESPONSES, **_N3_RESPONSES}
     out = [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
     # D2-7 覆盖率分母只在 save_and_prune 查 TB 后传入 ⇒ 这里补传一次，让 coverageRatio
     # 也进产出（否则中文名表登记它在产出里查不到，stale/变异守卫会误红）。
@@ -264,6 +293,7 @@ def test_fixture_covers_every_checklist_code_and_writer():
     prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code not in ("D3", "L7")}
     # L7 豁免理由：无现行推送规则 L7.tb_amount，L7-1-tb-amount 是历史存量不登记（KEYS_FINAL 1.1）
     # 注册表登记 L7 但 _SCALARS 无条目（空产出合法，照 I5）
+    # M/N 十五科夹具全有非 0 产出（写入方 0 值不记 ⇒ 全 0 科夹具给非 0 样例；N3 走 conclusion 列
     assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
     assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
     writers = {_item_field(r[0])[0] for r in writer_records()}

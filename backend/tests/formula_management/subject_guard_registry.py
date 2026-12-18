@@ -277,3 +277,52 @@ L7_NO_COMPUTATION: dict[str, str] = {
 L8_NO_COMPUTATION: dict[str, str] = {
     "L8A": "实质性程序表：只记录程序执行状态与结论",
 }
+#: M1~M10 无计算的表 → 理由（spec m-n-cycle-formula-second-tier-closure 波次 5.2：
+#: 页签清单 − 元数据覆盖现算十五科候选全部只有程序表 M{c}A；宿主 GtM*.vue 程序表页签
+#: 经 CycleTabProcedure 共享组件渲染，闭包无计算函数引用）
+M1_NO_COMPUTATION: dict[str, str] = {
+    "M1A": "审计程序表：只记录程序执行状态与结论",
+}
+M2_NO_COMPUTATION: dict[str, str] = {
+    "M2A": "审计程序表：只记录程序执行状态与结论",
+}
+M3_NO_COMPUTATION: dict[str, str] = {
+    "M3A": "审计程序表：只记录程序执行状态与结论",
+}
+M4_NO_COMPUTATION: dict[str, str] = {
+    "M4A": "审计程序表：只记录程序执行状态与结论",
+}
+M5_NO_COMPUTATION: dict[str, str] = {
+    "M5A": "审计程序表：只记录程序执行状态与结论",
+}
+M6_NO_COMPUTATION: dict[str, str] = {
+    "M6A": "审计程序表：只记录程序执行状态与结论",
+}
+M7_NO_COMPUTATION: dict[str, str] = {
+    "M7A": "审计程序表：只记录程序执行状态与结论",
+}
+M8_NO_COMPUTATION: dict[str, str] = {
+    "M8A": "审计程序表：只记录程序执行状态与结论",
+}
+M9_NO_COMPUTATION: dict[str, str] = {
+    "M9A": "审计程序表：只记录程序执行状态与结论",
+}
+M10_NO_COMPUTATION: dict[str, str] = {
+    "M10A": "审计程序表：只记录程序执行状态与结论",
+}
+#: N1~N5 无计算的表 → 理由（同上；N1A 在 N1 守卫 roster 里、其余四科程序表键在各自页签清单）
+N1_NO_COMPUTATION: dict[str, str] = {
+    "N1A": "审计程序表：只记录程序执行状态与结论",
+}
+N2_NO_COMPUTATION: dict[str, str] = {
+    "N2A": "审计程序表：只记录程序执行状态与结论",
+}
+N3_NO_COMPUTATION: dict[str, str] = {
+    "N3A": "审计程序表：只记录程序执行状态与结论",
+}
+N4_NO_COMPUTATION: dict[str, str] = {
+    "N4A": "审计程序表：只记录程序执行状态与结论",
+}
+N5_NO_COMPUTATION: dict[str, str] = {
+    "N5A": "审计程序表：只记录程序执行状态与结论",
+}

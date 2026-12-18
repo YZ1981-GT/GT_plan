@@ -553,6 +553,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="M6",
         sheet_resolver=f"{_HUB}.m6_formula_instance:resolve_m6_sheet_code",
         bindings=f"{_HUB}.m6_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.m_extra_checks:m6_subject_checks",
         item_prefixes=("M6-",),
     ),  # 利润分配—未分配利润
     "M7": SubjectSpec(
@@ -601,6 +602,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="N4",
         sheet_resolver=f"{_HUB}.n4_formula_instance:resolve_n4_sheet_code",
         bindings=f"{_HUB}.n4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.n_extra_checks:n4_subject_checks",
         item_prefixes=("N4-",),
     ),  # 税金及附加
     "N5": SubjectSpec(
