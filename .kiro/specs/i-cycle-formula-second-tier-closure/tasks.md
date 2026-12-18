@@ -54,7 +54,11 @@
 
 - [x] 6.1 回归差集：formula_hub + formula_management 全量 vs HEAD 基线（分离头 worktree），新增红才修；环境红/并发产物红记录归属不计（✅ 2026-12-18：206f vs 基线 84f，新增红 148 条全归并发会话 + 1 条本批事件循环写法已修 ⇒ 新增红 0；`tmp_i_gate/REGRESSION_DELTA.md`）
 - [x] 6.2 浏览器实测：【测试】安徽 I1/I6 公式中心（127.0.0.1:3030），带值 + 勾稽显示 + 0 console error；证据 `tmp_i_formula_review/EVIDENCE.md`（🟢 2026-12-18 完成：原任务写「只读」是因当时底稿空无值可看；本次经用户授权「空底稿用测试数据填充好」改为写入型验证——I1~I6 responses 填充 + 值来源落库 10 键 + 真实推送 run c8c0da07 十条勾稽全产出 + Playwright 隔离上下文实测 I1/I6 对话框带值（4,900,426.62 / 83,889.02 等）与勾稽徽标（一致 / 差异 300,000 / 差异 800,000）显示、0 console error。教训：I 系行清单条目须落主底稿（推送 overlay 只读主底稿，写在 I2-1/I3-1/I4-1 子底稿时勾稽不产出））
-- [x] 6.3 真实项目只读核查：重药安徽 0ec33ac9 I 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）（✅ 2026-12-18 门禁接入后复扫 `tmp_i_gate/REAL_PROJECT_READCHECK_GATE.md`：responses 9 条（I1 三键+I4 真值 83889.02）+ provenance 0 键属预期 + 门禁 dry-run 五科分派正确 + **0 exception**）
+- [x] 6.3 真实项目只读核查：重药安徽 0ec33ac9 I 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）（✅ 2026-12-18 门禁接入后复扫 `tmp_i_gate/REAL_PROJECT_READCHECK_GATE.md`：responses 9 条（I1 三键+I4 真值 83889.02）+ provenance 0 键属预期 + 门禁 dry-run 五科分派正确 + **0 exception**；🔴 12-18 刷新批修正：6.3 脚本 `LIKE 'I%'` 对 `wp:{wp_id}:I1-...` 形态键恒不匹配，「0 键」是查询 bug——实际当时已有 5 键，见 `tmp_i_gate/REFRESH_REAL_I.md` 顺带修正节）
+
+### 外部依赖完成记录（2026-12-18 用户授权写操作，`tmp_i_gate/REFRESH_REAL_I.md`）
+
+- 重药安徽 0ec33ac9 统一刷新执行完成：值来源 5 键幂等 upsert（I1×3+I4+I6 推送锚点标量，此前已在库）+ 真实推送 run 60b05b8a succeeded（detail.checks 19 条，D1/D2/D4/H1/K1 勾稽健康产出）+ 门禁生产入口 I hub 五科分派正确 0 exception；I 系勾稽 0 产出属三态宁缺勿造预期（行清单键从未录入，重药安徽只有推送锚点标量键），待真实项目录入行清单/审定数据后自然产出
 - [x] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法；大清单 add 后核对暂存计数）；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore；INDEX 活跃表登记本 spec（✅ 2026-12-18：c6483c1f7 实施批 16 文件 + edddb5a15 统计行 chore；push_wt 经 push_version **v1.0.595** 原子推 dev1.0；INDEX 活跃表行更新 29/31；工作区 G/JK 并发 hunk 完整保留未带）
 - [x] 6.5 memory.md 锚点更新（≤300 行：收口后压缩为一行）（✅ 2026-12-18：I 行改 🟢 收口态 199/300 行）
 
