@@ -410,7 +410,7 @@ export function useH1Analysis(
    * @formula Σ 各经营租出资产账面租金
    * @name 租金收入合计
    * @category 取数
-   * @sheet H1-19
+   * @sheet H1-6
    * @id h1-19.lease-rent-auto
    * @order 20
    * @source 供 H1-6 分析表引用（leaseRentAuto）

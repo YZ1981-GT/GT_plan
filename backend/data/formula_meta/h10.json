@@ -18,11 +18,27 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
     },
     {
-      "id": "h10-1.income-statement-net",
+      "id": "h10-3.apply-adjustment-writeback",
       "sheets": [
         "H10-1"
       ],
       "order": 20,
+      "name": "调整分录回写审定表",
+      "formula": "调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)",
+      "category": "计算",
+      "source": "接收 H10-3 调整分录联动事件回写本表对应处置分项（applyAdjustmentWriteback、H10_ADJ_WRITEBACK_ROW_KEY）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "applyAdjustmentWriteback",
+      "owner": "useH10Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
+    },
+    {
+      "id": "h10-1.income-statement-net",
+      "sheets": [
+        "H10-1"
+      ],
+      "order": 25,
       "name": "损益类净发生额",
       "formula": "贷方发生额 − 借方发生额（6115 贷方科目）",
       "category": "计算",
@@ -290,22 +306,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH10FormulaEngine.ts"
     },
     {
-      "id": "h10-3.apply-adjustment-writeback",
-      "sheets": [
-        "H10-3"
-      ],
-      "order": 20,
-      "name": "调整分录回写审定表",
-      "formula": "调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)",
-      "category": "计算",
-      "source": "H10-3调整分录联动H10-1审定（applyAdjustmentWriteback，H10_ADJ_WRITEBACK_ROW_KEY）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "applyAdjustmentWriteback",
-      "owner": "useH10Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH10Adjudication.ts"
-    },
-    {
       "id": "h10-4.sample-ratio",
       "sheets": [
         "H10-4"
@@ -362,7 +362,7 @@
       "name": "披露主表从H10-1带入",
       "formula": "披露主表各处置分项本期/上期金额取H10-1审定分项审定数（试运行销售损益行优先取试运行明细净额）",
       "category": "取数",
-      "source": "上市披露从审定表带入（pullFromAdjudication）",
+      "source": "上市披露从审定表带入分类金额（pullFromAdjudication）",
       "template_ref": null,
       "expand": null,
       "symbol": "pullFromAdjudication",
@@ -443,7 +443,7 @@
       "name": "披露主表从H10-1带入",
       "formula": "披露主表各处置分项本期/上期金额取H10-1审定分项审定数；非经常性损益列默认取本期审定数",
       "category": "取数",
-      "source": "国企披露从审定表带入（pullFromAdjudication）",
+      "source": "国企披露从审定表带入分类金额（pullFromAdjudication）",
       "template_ref": null,
       "expand": null,
       "symbol": "pullFromAdjudication",

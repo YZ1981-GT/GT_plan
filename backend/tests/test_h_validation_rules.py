@@ -1,8 +1,8 @@
-"""Tests for H 固定资产循环 4 条 VR (VR-H1-01/02/03 + VR-H8-01)
+"""Tests for H 固定资产循环三角勾稽（旧规则 JSON 4 条；检查逻辑剩 VR-H1-03 + VR-H8-01）
 
 Validates: Requirements H-F6
-- VR-H1-01: 固定资产期末 = 期初 + 增加(H1-7) − 减少(H1-8) + H10处置 (blocking, tolerance=1.0)
-- VR-H1-02: 累计折旧期末 = 期初 + 本期计提(H1-12) − 处置冲减(H10) (blocking, tolerance=1.0)
+- VR-H1-01 / VR-H1-02：检查逻辑已由公式中心 h1_extra_checks.triangle_check 承接退役
+  （spec h-cycle-formula-second-tier-closure R3 tasks 4.4，2026-12-18）；规则 JSON 条目保留（治理域）
 - VR-H8-01: 使用权资产期末 = 租赁负债期末 + 初始直接费用 − 激励 (blocking, tolerance=1.0)
 - VR-H1-03: 平均折旧率波动 < 5% (warning, tolerance=0.05)
 
@@ -130,120 +130,6 @@ class TestHValidationRulesJSON:
 class TestHCycleTriangleLogic:
     """Test H 循环三角勾稽校验逻辑 — pass/fail/skip scenarios."""
 
-    # --- VR-H1-01 ---
-
-    async def test_vr_h1_01_pass(self, db_session, project_id):
-        """VR-H1-01 通过: closing = opening + additions - disposals + h10_disposal (差异 < 1.0)"""
-        gate = ConsistencyGate(db_session)
-        h1_data = {
-            "fixed_asset_closing": "10000000.00",
-            "fixed_asset_opening": "8000000.00",
-            "fixed_asset_additions": "3000000.00",
-            "fixed_asset_disposals": "1500000.00",
-        }
-        h10_data = {"disposal_original_cost": "500000.00"}
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "H1": h1_data, "H8": None, "H9": None, "H10": h10_data
-            }.get(code)
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "固定资产原值期末" in c.check_name)
-        assert rule.passed is True
-        assert rule.severity == "blocking"
-
-    async def test_vr_h1_01_fail(self, db_session, project_id):
-        """VR-H1-01 失败: 差异 > 1.0"""
-        gate = ConsistencyGate(db_session)
-        h1_data = {
-            "fixed_asset_closing": "10000000.00",
-            "fixed_asset_opening": "8000000.00",
-            "fixed_asset_additions": "3000000.00",
-            "fixed_asset_disposals": "500000.00",  # diff = 10M - (8M+3M-0.5M+0.5M) = -1M
-        }
-        h10_data = {"disposal_original_cost": "500000.00"}
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "H1": h1_data, "H8": None, "H9": None, "H10": h10_data
-            }.get(code)
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "固定资产原值期末" in c.check_name)
-        assert rule.passed is False
-        assert rule.severity == "blocking"
-
-    async def test_vr_h1_01_skip(self, db_session, project_id):
-        """VR-H1-01 数据缺失时跳过"""
-        gate = ConsistencyGate(db_session)
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
-        ):
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "固定资产原值期末" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "数据不完整" in rule.reason
-
-    # --- VR-H1-02 ---
-
-    async def test_vr_h1_02_pass(self, db_session, project_id):
-        """VR-H1-02 通过: dep_closing = dep_opening + current_provision - disposal_offset"""
-        gate = ConsistencyGate(db_session)
-        h1_data = {
-            "depreciation_closing": "3000000.00",
-            "depreciation_opening": "2000000.00",
-            "current_depreciation": "1200000.00",
-        }
-        h10_data = {"disposal_depreciation_offset": "200000.00"}
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "H1": h1_data, "H8": None, "H9": None, "H10": h10_data
-            }.get(code)
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "累计折旧期末" in c.check_name)
-        assert rule.passed is True
-        assert rule.severity == "blocking"
-
-    async def test_vr_h1_02_fail(self, db_session, project_id):
-        """VR-H1-02 失败: 差异 > 1.0"""
-        gate = ConsistencyGate(db_session)
-        h1_data = {
-            "depreciation_closing": "3500000.00",  # expected = 2M + 1.2M - 0.2M = 3M, diff = 500K
-            "depreciation_opening": "2000000.00",
-            "current_depreciation": "1200000.00",
-        }
-        h10_data = {"disposal_depreciation_offset": "200000.00"}
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock
-        ) as mock_get:
-            mock_get.side_effect = lambda pid, code: {
-                "H1": h1_data, "H8": None, "H9": None, "H10": h10_data
-            }.get(code)
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "累计折旧期末" in c.check_name)
-        assert rule.passed is False
-        assert rule.severity == "blocking"
-
-    async def test_vr_h1_02_skip(self, db_session, project_id):
-        """VR-H1-02 数据缺失时跳过"""
-        gate = ConsistencyGate(db_session)
-        with patch.object(
-            gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
-        ):
-            checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
-
-        rule = next(c for c in checks if "累计折旧期末" in c.check_name)
-        assert rule.status == "not_executed"
-        assert "数据不完整" in rule.reason
-
     # --- VR-H8-01 ---
 
     async def test_vr_h8_01_pass(self, db_session, project_id):
@@ -355,32 +241,31 @@ class TestHCycleTriangleLogic:
     # --- Integration tests ---
 
     async def test_all_skip_when_no_data(self, db_session, project_id):
-        """所有数据缺失时全部跳过 (status=not_executed), 长度=4"""
+        """所有数据缺失时全部跳过 (status=not_executed), 长度=2（01/02 退役后只剩 H8-01 与 H1-03）"""
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
         ):
             checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
 
-        assert len(checks) == 4
+        assert len(checks) == 2
         for c in checks:
             assert c.status == "not_executed"
 
     async def test_blocking_rule_prevents_signoff(self, db_session, project_id):
-        """VR-H1-01 blocking 失败时阻断签字"""
+        """VR-H8-01 blocking 失败时阻断签字（VR-H1-01/02 已由 h1_extra_checks 承接退役）"""
         gate = ConsistencyGate(db_session)
-        h1_data = {
-            "fixed_asset_closing": "10000000.00",
-            "fixed_asset_opening": "8000000.00",
-            "fixed_asset_additions": "3000000.00",
-            "fixed_asset_disposals": "500000.00",
+        h8_data = {
+            "right_of_use_closing": "6000000.00",
+            "initial_direct_cost": "100000.00",
+            "lease_incentive": "50000.00",
         }
-        h10_data = {"disposal_original_cost": "500000.00"}
+        h9_data = {"lease_liability_closing": "5000000.00"}
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock
         ) as mock_get:
             mock_get.side_effect = lambda pid, code: {
-                "H1": h1_data, "H8": None, "H9": None, "H10": h10_data
+                "H1": None, "H8": h8_data, "H9": h9_data, "H10": None
             }.get(code)
             checks = await gate.check_h_cycle_triangle_reconciliation(project_id, 2025)
 
@@ -424,7 +309,11 @@ class TestHIntegrationWithRunAllChecks:
     """Verify check_h_cycle_triangle_reconciliation is wired into run_all_checks."""
 
     async def test_h_cycle_checks_included(self, db_session, project_id):
-        """run_all_checks 包含 4 条 H 循环三角勾稽规则"""
+        """run_all_checks 包含剩余 2 条旧三角勾稽 + 公式中心 H 循环四科目条目
+
+        （spec h-cycle-formula-second-tier-closure R3：VR-H1-01/02 退役，其同型口径由
+        check_h_cycle_hub_checks → h1_extra_checks.triangle_check 承接；空库下四科目各出一条 .nodata。）
+        """
         gate = ConsistencyGate(db_session)
         with patch.object(
             gate, "_get_wp_parsed_data", new_callable=AsyncMock, return_value=None
@@ -434,9 +323,9 @@ class TestHIntegrationWithRunAllChecks:
         h_check_names = [
             c.check_name for c in result.checks if c.check_name.startswith("H")
         ]
-        assert len(h_check_names) >= 4
         joined = " ".join(h_check_names)
-        assert "固定资产原值期末" in joined
-        assert "累计折旧期末" in joined
         assert "使用权资产" in joined
         assert "折旧率波动" in joined
+        # 公式中心 H 循环条目（空库 ⇒ H1/H2/H5/H8 各一条 .nodata，前缀「H1 固定资产勾稽」等）
+        for prefix in ("H1 固定资产勾稽", "H2 在建工程勾稽", "H5 油气资产勾稽", "H8 使用权资产勾稽"):
+            assert prefix in joined

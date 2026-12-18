@@ -77,15 +77,19 @@ BRANCHES: dict[str, BranchSpec] = {
     "g_cycle_triangle_reconciliation.8.missing": BranchSpec(check="g_cycle_triangle_reconciliation", kind="missing"),
     "g_cycle_triangle_reconciliation.9.exception": BranchSpec(check="g_cycle_triangle_reconciliation", kind="exception"),
     "g_cycle_triangle_reconciliation.exception": BranchSpec(check="g_cycle_triangle_reconciliation", kind="exception"),
-    "h_cycle_triangle_reconciliation.1.missing": BranchSpec(check="h_cycle_triangle_reconciliation", kind="missing"),
-    "h_cycle_triangle_reconciliation.2.exception": BranchSpec(check="h_cycle_triangle_reconciliation", kind="exception"),
-    "h_cycle_triangle_reconciliation.3.missing": BranchSpec(check="h_cycle_triangle_reconciliation", kind="missing"),
-    "h_cycle_triangle_reconciliation.4.exception": BranchSpec(check="h_cycle_triangle_reconciliation", kind="exception"),
     "h_cycle_triangle_reconciliation.5.missing": BranchSpec(check="h_cycle_triangle_reconciliation", kind="missing"),
     "h_cycle_triangle_reconciliation.6.exception": BranchSpec(check="h_cycle_triangle_reconciliation", kind="exception"),
     "h_cycle_triangle_reconciliation.7.missing": BranchSpec(check="h_cycle_triangle_reconciliation", kind="missing"),
     "h_cycle_triangle_reconciliation.8.exception": BranchSpec(check="h_cycle_triangle_reconciliation", kind="exception"),
     "h_cycle_triangle_reconciliation.exception": BranchSpec(check="h_cycle_triangle_reconciliation", kind="exception"),
+    # spec h-cycle-formula-second-tier-closure R3：H1/H2/H5/H8 四科目统一分支（每科目一个 .nodata，
+    # 无底稿 / 未编制 / 勾稽空产出共用；异常是方法级 h_cycle_hub_checks.exception，由 @_guarded 产出；
+    # 旧三角 1~4 号分支随 VR-H1-01/02 退役删除，5~8 号保留历史编号不改）
+    "h_cycle_hub_checks.h1.nodata": BranchSpec(check="h_cycle_hub_checks", kind="missing"),
+    "h_cycle_hub_checks.h2.nodata": BranchSpec(check="h_cycle_hub_checks", kind="missing"),
+    "h_cycle_hub_checks.h5.nodata": BranchSpec(check="h_cycle_hub_checks", kind="missing"),
+    "h_cycle_hub_checks.h8.nodata": BranchSpec(check="h_cycle_hub_checks", kind="missing"),
+    "h_cycle_hub_checks.exception": BranchSpec(check="h_cycle_hub_checks", kind="exception"),
     "i_cycle_triangle_reconciliation.1.missing": BranchSpec(check="i_cycle_triangle_reconciliation", kind="missing"),
     "i_cycle_triangle_reconciliation.2.exception": BranchSpec(check="i_cycle_triangle_reconciliation", kind="exception"),
     "i_cycle_triangle_reconciliation.3.missing": BranchSpec(check="i_cycle_triangle_reconciliation", kind="missing"),

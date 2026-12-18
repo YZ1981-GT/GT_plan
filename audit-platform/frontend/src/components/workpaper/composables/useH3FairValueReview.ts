@@ -332,6 +332,16 @@ export function useH3FairValueReview(params: {
   const outOfRangeRows = computed(() => calcRows.value.filter((r) => !r.withinRange && r.independentCalc > 0))
   const fairValueChangeTotal = computed(() => calcSubtotal(calcRows.value.map((r) => r.difference)))
 
+  /**
+   * @formula H3-8 公允价值合计 − H3-1 公允审定
+   * @name 公允价值复核合计 ↔ H3-1
+   * @category logic_check
+   * @sheet H3-8
+   * @id h3-8.h38-reconcile
+   * @order 10
+   * @source 公允复核差异现算（h31Reconcile）
+   * @owner useH3FairValueReview
+   */
   const h31Reconcile = computed<H38ReconcileResult>(() => {
     const h31Total = _sumH31FairAudited(getValue(ITEM_H31_FAIR_ROWS))
     const h38Total = subtotalRow.value.endingBalance

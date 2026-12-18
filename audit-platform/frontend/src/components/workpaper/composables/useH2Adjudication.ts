@@ -109,7 +109,7 @@ const MATERIALS_KEY = 'H2-1-materials'
  * @sheet H2-1
  * @id h2-1.change-rate-threshold
  * @order 30
- * @source 变动分析，|变动率|≥30% 标红（calcChangeRate、CHANGE_RATE_THRESHOLD）
+ * @source 变动分析，|变动率|≥30% 标红（CHANGE_RATE_THRESHOLD）
  */
 export const CHANGE_RATE_THRESHOLD = 30
 

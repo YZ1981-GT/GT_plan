@@ -464,6 +464,14 @@ async def on_workpaper_saved(payload: Any) -> None:
 
         await on_f_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
         return
+    from app.services.formula_hub.h_cycle_registry import h_codes
+
+    if code in h_codes() and project_id and year and wp_id:
+        # H 循环同 F 循环：H2~H10 不在关联注册表里，保存后只记审定表来源（H1 走既有登记、H7 未实现）
+        from app.services.formula_hub.linkage_hcycle import on_h_saved
+
+        await on_h_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
     if not project_id or not year or code not in load_registry() or not wp_id:
         return
     from app.core.database import async_session

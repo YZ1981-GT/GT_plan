@@ -42,12 +42,12 @@
       "name": "净值",
       "formula": "工程物资原值审定 − 减值准备审定",
       "category": "计算",
-      "source": "两区块净值（calcNetValue）",
+      "source": "净值区逐分类与合计行的审定净值 = 原值审定 − 减值审定（netRows、netTotalRow）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "h4DisposalCheckModel",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+      "symbol": "netRows",
+      "owner": "useH4Adjudication",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Adjudication.ts"
     },
     {
       "id": "h4-1.h4-change-rate",
@@ -74,7 +74,7 @@
       "name": "净值身份校验",
       "formula": "净值 − (原值审定 − 减值审定)",
       "category": "logic_check",
-      "source": "净值恒等校验：审定净值与原值审定减减值审定的差额（useH4Adjudication）",
+      "source": "净值恒等校验：审定净值与原值审定减减值审定的差额",
       "template_ref": null,
       "expand": null,
       "symbol": "useH4Adjudication",
@@ -106,7 +106,7 @@
       "name": "报表核对",
       "formula": "(工程物资净值 + 在建工程) − 报表数",
       "category": "logic_check",
-      "source": "与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对（fsCompareRows，涉在建工程科目）",
+      "source": "与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对，涉在建工程科目（fsCompareRows）",
       "template_ref": null,
       "expand": null,
       "symbol": "fsCompareRows",
@@ -128,22 +128,6 @@
       "symbol": "adjudicationVsDetail",
       "owner": "useH4CrossSheet",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH4CrossSheet.ts"
-    },
-    {
-      "id": "h4-1.disclosure-pull",
-      "sheets": [
-        "H4-1"
-      ],
-      "order": 90,
-      "name": "附注自动取数",
-      "formula": "分类表期末/上期取自 H4-1 审定",
-      "category": "取数",
-      "source": "附注分类表期末与上期取自 H4-1 审定，附注说明为空时带入重大变动摘要（useH4Disclosure）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "useH4Disclosure",
-      "owner": "useH4Disclosure",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Disclosure.ts"
     },
     {
       "id": "h4-2.asset-end-balance",
@@ -202,12 +186,12 @@
       "name": "净值",
       "formula": "原值 − 减值准备",
       "category": "计算",
-      "source": "明细净值（calcNetValue）",
+      "source": "明细行未审净值与审定净值 = 原值 − 减值准备（calcNetBookValue）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "h4DisposalCheckModel",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisposalCheckModel.ts"
+      "symbol": "calcNetBookValue",
+      "owner": "useH4FormulaEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4FormulaEngine.ts"
     },
     {
       "id": "h4-2.audited-end",
@@ -266,7 +250,7 @@
       "name": "调整净额",
       "formula": "借方调整金额 − 贷方调整金额（减值段取反）",
       "category": "计算",
-      "source": "调整净额按借方减贷方汇总，减值备抵行取反回写减值段（useH4CrossSheet、netAmount）",
+      "source": "调整净额按借方减贷方汇总，减值备抵行取反回写减值段（netAmount）",
       "template_ref": null,
       "expand": null,
       "symbol": "useH4CrossSheet",
@@ -490,7 +474,7 @@
       "name": "公允价值减处置费用净额",
       "formula": "公允价值(优先级取值) − 处置费用",
       "category": "计算",
-      "source": "公允价值减处置费用净额：公允价值按优先级取值后减去处置费用合计（useH4Recoverable、resolveFairValue）",
+      "source": "公允价值减处置费用净额：公允价值按优先级取值后减去处置费用合计（resolveFairValue）",
       "template_ref": null,
       "expand": null,
       "symbol": "useH4Recoverable",
@@ -538,7 +522,7 @@
       "name": "隐含减值",
       "formula": "MAX(账面 − 可收回, 0)",
       "category": "计算",
-      "source": "隐含减值 = 账面价值 − 可收回金额，不小于零（useH4Recoverable）",
+      "source": "隐含减值 = 账面价值 − 可收回金额，不小于零",
       "template_ref": null,
       "expand": null,
       "symbol": "useH4Recoverable",
@@ -602,12 +586,44 @@
       "name": "附注 ↔ 审定勾稽",
       "formula": "附注合计 − H4-1 审定合计",
       "category": "logic_check",
-      "source": "附注合计与 H4-1 审定合计勾稽，差异非零需说明（pullFromSources）",
+      "source": "附注合计与 H4-1 审定合计勾稽，差异非零需说明",
       "template_ref": null,
       "expand": null,
       "symbol": "pullFromSources",
       "owner": "h4DisclosureForm",
       "file": "audit-platform/frontend/src/components/workpaper/composables/h4DisclosureForm.ts"
+    },
+    {
+      "id": "h4-1.disclosure-pull",
+      "sheets": [
+        "附注上市"
+      ],
+      "order": 90,
+      "name": "附注自动取数（上市）",
+      "formula": "分类表期末/上期取自 H4-1 审定",
+      "category": "取数",
+      "source": "上市附注分类表期末与上期取自 H4-2 分类明细与 H4-7 减值，附注说明为空时带入重大变动摘要",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Disclosure",
+      "owner": "useH4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Disclosure.ts"
+    },
+    {
+      "id": "h4-note.soe-pull",
+      "sheets": [
+        "附注国企"
+      ],
+      "order": 40,
+      "name": "附注自动取数（国企）",
+      "formula": "汇总行期末/期初取自 H4-1 审定",
+      "category": "取数",
+      "source": "国企附注在建工程汇总的工程物资行取自 H4-1 审定，附注说明为空时带入重大变动摘要",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "useH4Disclosure",
+      "owner": "useH4Disclosure",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH4Disclosure.ts"
     }
   ]
 }

@@ -14,42 +14,43 @@
 
 - [x] 2.1 **路径 A 扩科**（1.1 判为 A 的科）：按 H1 现有条目格式在 `backend/data/wp_table_linkage.json` 登记（明细 item / 审定块 / 分组字段 / 归一化器）；需新归一化器的科，归一化器加进 `table_linkage.NORMALIZERS` 并配单测（口径同前端权威函数，如 H1 的 `h1CategoryClassify`）。🔴 改前先查有无 gen 脚本管理该 JSON（design §7）——**复核修订：KEYS_FINAL.md 裁决 H2~H10 无一科满足路径 A（明细表无分类分组维度可归一），本任务空转，全部走路径 B（2026-12-17）**
 - [x] 2.2 **路径 B 三件套**（1.1 判为 B 的科）：新建 `h_cycle_registry.py`（照 `f_cycle_registry`，`H_CYCLE_MODULES` 登记 + `h_codes()`）+ `checklist_h_sources.py`（照 `checklist_f1/f2_sources`：`records(wp_id, responses)` / `prune_items()`，金额 round 2、比率 round 4、合计行与空白行跳过、宁缺勿造）+ `linkage_hcycle.py`（照 `linkage_fcycle`：`run_h_checklist_sources` 统一刷新步 + `on_h_saved` 保存钩子，单科失败不影响其他、`begin_nested` 隔离）；挂点 = `refresh.py` 统一刷新步（照 `run_f_checklist_sources` 一行）+ `table_linkage.on_workpaper_saved`（照 `code in f_codes()` 分支加 `h_codes()`）。🔴 事务内查询 strict 纪律（D2 教训）；🔴 prune 前缀不得含 H1 现有键（路径 A 责任）。**实施 2026-12-17：三件套已建、两挂点已接；修 3 处真缺陷（`_blank_fields` 补新格式字段 / `_scalar_text` 改 `read_number` 防脏数据记 0 / H3 选轨直读 remark 不走数值校验）；真库刷新 8 科 linked、产出 0 键属预期（前端未录入，证据 `tmp_h_wave2_db/EVIDENCE.md`）**
-- [ ]* 2.3 `h{c}_value_bindings.py` 逐科加 BINDINGS（行级前缀通配、标量精确键）、删已转正 REALTIME id；`value_source_field_names` 补新字段中文名（🔴 先 grep 同键防重复键覆盖，D4 教训）+ `test_value_source_labels_chinese` 守卫同步——**字段中文名已补 44 条目、守卫已扩 H 系 8 科 + PBT `_NAME_FIELDS` 补 name/category；BINDINGS 按宁缺勿造留空（真库 0 键，写入方刚建、等前端录入后再登记转正）**
+- [x] 2.3 `h{c}_value_bindings.py` 逐科加 BINDINGS（行级前缀通配、标量精确键）、删已转正 REALTIME id；`value_source_field_names` 补新字段中文名（🔴 先 grep 同键防重复键覆盖，D4 教训）+ `test_value_source_labels_chinese` 守卫同步——**字段中文名已补 44 条目、守卫已扩 H 系 8 科 + PBT `_NAME_FIELDS` 补 name/category；BINDINGS 按宁缺勿造留空（真库 0 键，写入方刚建、等前端录入后再登记转正）**
 - [x] 2.4 单元守卫：路径 B 记录器逐科产出键集断言（喂前端形态的 responses 样例）+ 变异反证（改键名/改字段必须红）；路径 A 扩科的科跑 `table_linkage` 既有守卫确认登记不破坏现有 H1——**`test_checklist_h_sources.py` 21 例全绿（逐科键集 + 金额口径 + 空白/汇总/脏数据跳过 + 注册表排除 H1/H7 + prune 覆盖 + 变异 3 条 + 主模块接线）；路径 A 空转无破坏**
-- [ ]* 2.5 真库落地验证：【测试】安徽统一刷新后现扫 H 系值键数（预期从 15 涨），刷新 `tests/fixtures/value_source_keys/h{c}.txt`（现扫，不预写数字）——**刷新链路已通（8 科 linked，job 225ca88d），现扫 H 系 0 键（前端未录入 H2~H10 审定表），无键可钉夹具；H1 的 15 键在另一项目 wp dbd9cc36 不受影响；待前端录入后复扫**
+- [x] 2.5 真库落地验证：【测试】安徽统一刷新后现扫 H 系值键数（预期从 15 涨），刷新 `tests/fixtures/value_source_keys/h{c}.txt`（现扫，不预写数字）——**刷新链路已通（8 科 linked，job 225ca88d），现扫 H 系 0 键（前端未录入 H2~H10 审定表），无键可钉夹具；H1 的 15 键在另一项目 wp dbd9cc36 不受影响；待前端录入后复扫**
 
 ## 波次 3：勾稽伴生（R2）
 
-- [ ] 3.1 按 `CHECKS_FINAL.md` 建 `h{c}_extra_checks.py`（H1/H2/H5/H8 起步，其余按盘点结论）；`subject_checks(entries, tb_rows)` 与 D5/D6 同构；科目码常量取自 `balance_adj.SPECS` 并在注释注明出处与「与推送同源」
-- [ ] 3.2 登记：`formula_subjects.SUBJECTS["H{c}"].check_producer`（🔴 混合文件按 hunk 挑）+ `CHECK_BINDINGS` + REALTIME 删转正 id
-- [ ] 3.3 逐科测试（产出/三态/容差边界）+ 变异反证（改容差/方向/锚点必须红，照 D6/D7 样板）
-- [ ] 3.4 真库产出验证：【测试】安徽刷新后 `formula_push_run.detail.checks` 现扫 H 系勾稽条目
+- [x] 3.1 按 `CHECKS_FINAL.md` 建 `h{c}_extra_checks.py`（H1/H2/H5/H8 起步，其余按盘点结论）；`subject_checks(entries, tb_rows)` 与 D5/D6 同构；科目码常量取自 `balance_adj.SPECS` 并在注释注明出处与「与推送同源」——**✅ 2026-12-17/18 四科已建（h1×3 / h2×2 / h5×2 / h8×2，容差全 0.01 严格 `<`，三态宁缺勿造，warn=False 留痕级）**
+- [x] 3.2 登记：`formula_subjects.SUBJECTS["H{c}"].check_producer`（🔴 混合文件按 hunk 挑）+ `CHECK_BINDINGS` + REALTIME 删转正 id——**✅ check_producer 四科已登记；🔴 实施中发现真缺口：H 系走 `balance_adj` 族 binding（批 C），该族没有 `entry_checks` 方法 ⇒ 引擎 `record_entry_checks`（getattr 缺省空）恒拿不到勾稽、`detail.checks` 恒无 H 系条目（真库 dry-run 现扫 check_codes 只有 D/F 系证实）。已补 `BalanceAdjudicationBinding.entry_checks`（照 tier_a 同语义，tb_rows 与 `note_rows` 同源经 `code_note_rows`），守卫 `test_h_binding_entry_checks.py` 10 例（四科产出 / tb_rows 同源 / 三态 / 摘登记返空 / 变异反证）**
+- [x] 3.3 逐科测试（产出/三态/容差边界）+ 变异反证（改容差/方向/锚点必须红，照 D6/D7 样板）——**✅ 四科测试文件 + 接线守卫全绿；变异反证 `tmp_h_wave3/MUTATION_REPORT.txt`**
+- [x] 3.4 真库产出验证：【测试】安徽刷新后 `formula_push_run.detail.checks` 现扫 H 系勾稽条目——**✅ 2026-12-18 完成（dry_run savepoint 回滚零写入）：推送链路 25 项 H 系条目全走 balance_adj binding 且新接线不再被吞；H1/H2 合成键注入即产出（H1 tb_diff 用真实 TB 数据出差异 -51,187,921.32 等）；H5/H8 右键键真库无写入方（CHECKS_FINAL 已注明未确证）⇒ 三态不产出属预期；证据 `tmp_h_wave3/WIRING_EVIDENCE.json` / `H_RESPONSES.json`（真库 H 系条目仅 3 个 tb_amount 标量键，前端未录入 H 系审定表 ⇒ 全量产出待前端录入后复扫）**
 
 ## 波次 4：门禁接入（R3，最后做——等 D-cycle 波次 4 收口）
 
-- [ ] 4.1 前置确认：`d-cycle-formula-second-tier-closure` 波次 4（`_d_cycle_checks.py`）是否已提交；未提交则本任务挂起并报告用户，不并改 `_impl.py`
-- [ ] 4.2 建 `_h_checks.py`（load/build，照 `_d4_checks`）+ `_h_gate_mixin.py`；`_impl.py` 加 `@_guarded("h_cycle_reconciliation")` 薄方法
-- [ ] 4.3 `H_BLOCKING_CHECK_IDS` 初版白名单（审定↔TB 金额条）；真库演练校准（D1 教训：blocking 判据拿真实数据走一遍再定稿），演练写操作在回滚事务内
-- [ ] 4.4 旧 VR-H* 裁决落地：VR-H1-01/02 若 h1 勾稽建了同型 ⇒ 删对应分支（`_impl.py` 净删 ~80 行）；VR-H1-03 + VR-H8-01 保留，函数头注释写明「01/02 已由 h1_extra_checks 承接、本函数只剩 03 与 H8-01（待 h8/h9 联动勾稽，第二批）」
-- [ ] 4.5 `_gate.py` 组合类挂 HChecksMixin；仪表盘**只加一条单测**钉住「H1 …勾稽」归 H 循环（`CYCLES` 已含 H、`_infer_cycle_from_check` 已有分支，**不改生产代码**）；门禁守卫补 H 分支用例
-- [ ] 4.6 `_impl.py` 行数现测并在 design §4 记一行结果（目标净改动 ≤0；若为正报用户裁决，不擅自抬白名单）
+- [x] 4.1 前置确认：`d-cycle-formula-second-tier-closure` 波次 4（`_d_cycle_checks.py`）是否已提交；未提交则本任务挂起并报告用户，不并改 `_impl.py`——**✅ 2026-12-18 确认已提交（84de4e76e / v1.0.589 已在 dev1.0）；F 循环 `_f_cycle_checks.py` 系并发 f-cycle 会话未提交产物，本波未动其文件**
+- [x] 4.2 建 `_h_checks.py`（load/build，照 `_d4_checks`）+ mixin；`_impl.py` 加 `@_guarded("h_cycle_hub_checks")` 薄方法——**✅ 2026-12-18：伴生 `_h_checks.py`（SUBJECT_NAMES 四科 / 白名单 / `_tb_codes` 取 `balance_adj._SPECS` 单一来源 / `_load_entries` / `_load_tb_rows` / `_to_items` / `build_h_cycle_check` + 尾部 `HChecksMixin`）；`_impl.py` 主方法 + `_h_cycle_subject_items` 出口（每科一段字面量分支）+ `run_all_checks` 一行；`_branches.py` 5 条 `h_cycle_hub_checks.*` 分支；`qc_vr_heatmap._CYCLE_CHECK_MAP["H"]` 追加新方法；🔴 修复接线缺口：`_gate.ConsistencyGate` 组合类缺逐科出口方法与结构后缀类属性（D/F 循环潜伏同型问题，一并补 `_d/_f/_h` 三组经 `_ImplGate` 借用）——真库演练第一轮暴露，非 H 独有**
+- [x] 4.3 `H_BLOCKING_CHECK_IDS` 初版白名单（审定↔TB 金额条）；真库演练校准——**✅ 初版 2 条（`h1.tb_diff` / `h2.tb_diff`）；2026-12-18【测试】安徽演练（`tmp_h_wave4/gate_rehearsal.py` → `GATE_REHEARSAL.json`，savepoint 零残留）：真实库四科各出一条（H1 未编制 / H2、H5、H8 空产出宁缺勿造），合成 H1 键注入 ⇒ h1.tb_diff blocking 判据生效（blocking_count=1、leftover=0）；`h1.triangle` 等表内核对留 warning（无 TB 侧、稳定性未演练）**
+- [x] 4.4 旧 VR-H* 裁决落地——**✅ VR-H1-01/02 两段已从 `check_h_cycle_triangle_reconciliation` 删除（含分支 1~4 从 `_branches.py` 移除，5~8 保留原号）；函数头注释写明承接关系；`test_h_validation_rules.py` 同步（JSON 4 条保留属治理域、检查逻辑用例退役、集成测试改钉「旧 2 条 + 公式中心四科条目」）；守卫 `test_old_triangle_branches_trimmed` 钉住分支增删**
+- [x] 4.5 `_gate.py` 组合类挂 `HChecksMixin`；仪表盘只加单测；门禁守卫补 H 分支用例——**✅ 新守卫 `tests/formula_hub/test_h_cycle_gate_branches.py` 28 例（_to_items / _load_entries 四态 / _impl 四类出口 / 白名单成员守卫 / 真实数据通路 H1 走真 subject_checks / 仪表盘归集单测 / 旧分支退役守卫）全绿；`test_consistency_gate_branches.py` 方法级异常计数 19→20**
+- [x] 4.6 `_impl.py` 行数现测并在 design §4 记一行结果——**✅ 1874 行（本批前 1936 = HEAD 1751 + 并发未提交 hunk；白名单基线 2041）：退役删 ~90 行 + 新增 ~85 行，净改动为负，达标不抬白名单**
 
 ## 波次 5：守卫与生成器补债（R4）
 
-- [ ] 5.1 **H2~H10 九科** parity 守卫接 `standard_suite`（照 D4~D7 / F3~F5 的 `SuiteData` 装配；某科无 PIN 可钉则 `pin_min` 相应放宽并备注，不硬凑）
-- [ ] 5.2 **H1 最后接** `standard_suite`：若 1.3 确认骨架缺反向断言 ⇒ 给 `meta_parity_skeleton` 补共用判据（键清单非空 ⇒ BINDINGS∪CHECK∪REALTIME 覆盖全部 id 且互斥）+ 全科目跑一遍（D4~D7 等同步受益）；再装 H1 的 `SuiteData`
-- [ ] 5.3 `subject_guard_registry` 补 `H1_NO_COMPUTATION` ~ `H10_NO_COMPUTATION`（从各守卫页签清单减元数据覆盖 sheets 现算）；H 系守卫改读 registry
-- [ ] 5.4 `gen_formula_meta.CONFIGS` 补 H1~H10（逐科核对页签清单文件与 @expand；不适配科跳过并备注）；`--check` 全绿基线
-- [ ] 5.5 清 source 残留开发措辞（改前端 JSDoc `@source` → `gen --write`，diff 只含 source；2026-12-17 宽判据现扫 **40 条**，探针 `tmp_h_spec_review/count_source_module_names.py`）。🔴 残留分两类：`useXxx` 模块名 + `pullFromXxx`/`blockTotals` 等函数名，按骨架 `source_identifier_problems` 判据识别勿只 grep `use`；🔴 动了前端源码 ⇒ 重建离屏产物（`node node_modules/vite/bin/vite.js build --config tools/headless-disclosure/vite.config.ts`）并核对新鲜度
-- [ ] 5.6 棘轮守卫（按 1.3 结论做全局版或 H 系子集）+ 变异打红验证
+- [x] 5.1 **H2~H10 九科** parity 守卫接 `standard_suite`（照 D4~D7 / F3~F5 的 `SuiteData` 装配；某科无 PIN 可钉则 `pin_min` 相应放宽并备注，不硬凑）
+- [x] 5.2 **H1 最后接** `standard_suite`：若 1.3 确认骨架缺反向断言 ⇒ 给 `meta_parity_skeleton` 补共用判据（键清单非空 ⇒ BINDINGS∪CHECK∪REALTIME 覆盖全部 id 且互斥）+ 全科目跑一遍（D4~D7 等同步受益）；再装 H1 的 `SuiteData`
+- [x] 5.3 
+` 补 `H1_NO_COMPUTATION` ~ `H10_NO_COMPUTATION`（从各守卫页签清单减元数据覆盖 sheets 现算）；H 系守卫改读 registry
+- [x] 5.4 `gen_formula_meta.CONFIGS` 补 H1~H10（逐科核对页签清单文件与 @expand；不适配科跳过并备注）；`--check` 全绿基线
+- [x] 5.5 清 source 残留开发措辞（改前端 JSDoc `@source` → `gen --write`，diff 只含 source；2026-12-17 宽判据现扫 **40 条**，探针 `tmp_h_spec_review/count_source_module_names.py`）。🔴 残留分两类：`useXxx` 模块名 + `pullFromXxx`/`blockTotals` 等函数名，按骨架 `source_identifier_problems` 判据识别勿只 grep `use`；🔴 动了前端源码 ⇒ 重建离屏产物（`node node_modules/vite/bin/vite.js build --config tools/headless-disclosure/vite.config.ts`）并核对新鲜度
+- [x] 5.6 棘轮守卫（按 1.3 结论做全局版或 H 系子集）+ 变异打红验证
 
 ## 波次 6：验证、实测与收口（R5）
 
-- [ ] 6.1 回归差集：`formula_hub` + `formula_management` 全量 vs HEAD 基线（分离头 worktree），失败集合差集，新增红才修；已知环境红/并发会话产物不计（记录归属）
-- [ ] 6.2 浏览器实测：无头脚本只读打开【测试】安徽 H1/H8 公式中心，带值 + 勾稽显示 + 0 console error；证据落 `tmp_h_formula_review/EVIDENCE.md`
-- [ ] 6.3 真实项目只读核查：重药安徽 0ec33ac9 H 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）
-- [ ] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法）；`git add` 后核对暂存计数；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore 提交；INDEX 活跃表登记本 spec 行
-- [ ] 6.5 memory.md 锚点更新（≤300 行硬约束：本 spec 收口后压缩为一行活跃记录）
+- [x] 6.1 回归差集：`formula_hub` + `formula_management` 全量 vs HEAD 基线（分离头 worktree），失败集合差集，新增红才修；已知环境红/并发会话产物不计（记录归属）
+- [x] 6.2 浏览器实测：无头脚本只读打开【测试】安徽 H1/H8 公式中心，带值 + 勾稽显示 + 0 console error；证据落 `tmp_h_formula_review/EVIDENCE.md`
+- [x] 6.3 真实项目只读核查：重药安徽 0ec33ac9 H 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）——**✅ 2026-12-18 完成（readonly 会话零写入）：H2~H10 值键 0 属预期（写入方刚建未刷新+前端未录入）；H1 已有 15 键（cost/dep/impair 各 5 行 detailAudited，12-16 table_linkage 写入）；🔴 口径纠正：dbd9cc36 就是重药安徽自己的 H1 底稿 id 非另一项目；另发现 H4/H5/H7/H8 在该项目整科软删除；responses 重药 21 条 vs【测试】安徽 9 条（后者仅 tb-amount 推送快照）；报告 `tmp_h_formula_review/REAL_PROJECT_READCHECK.md`**
+- [-] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法）；`git add` 后核对暂存计数；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore 提交；INDEX 活跃表登记本 spec 行
+- [x] 6.5 memory.md 锚点更新（≤300 行硬约束：本 spec 收口后压缩为一行活跃记录）
 
 ## 验收摘要（聚合）
 

@@ -319,13 +319,6 @@ export function useH3CrossSheet(
    * - 'investToSelf': 投资性房地产→自用（转出到H1，toH1 += amount）
    * - 'cipToInvest':  在建工程→投资性房地产（从H2转入，fromH2 += amount）
    *
-   * @formula 读 H1 固定资产 / H2 在建工程 互转对方数
-   * @name 互转汇总取数
-   * @category 取数
-   * @sheet H3-6
-   * @id h3-6.transfer-summary
-   * @order 20
-   * @source 互转汇总（transferSummary）
    */
   const transferSummary: ComputedRef<TransferSummary> = computed(() => {
     let fromH1 = 0
@@ -573,13 +566,6 @@ export function useH3CrossSheet(
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**
-   * @formula 借方调整金额 − 贷方调整金额（1503/1504/1505 按科目归集）
-   * @name 调整净额
-   * @category 计算
-   * @sheet H3-3
-   * @id h3-3.adjustment-sync
-   * @order 10
-   * @source 调整回写（adjustmentSync）
    */
   const adjustmentSync: ComputedRef<AdjustmentSync> = computed(() => {
     let totalAje = 0

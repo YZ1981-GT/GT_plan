@@ -583,7 +583,7 @@ export function useH8Depreciation(params: {
    * @sheet H8-8
    * @id h8-8.h81-dep-reconcile
    * @order 80
-   * @source 折旧勾稽（h81DepReconcile / depreciationVsAdjudication）
+   * @source 折旧勾稽：H8-1 折旧明细与审定表核对（depreciationVsAdjudication）
    */
   const h81DepReconcile = computed<H8DepReconcileResult>(() => {
     const provision = Number(_getRaw(H81_DEP_PROVISION_KEY)) || 0

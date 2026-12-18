@@ -566,7 +566,7 @@ export function useH8Recoverable(options: {
    * @sheet H8-11
    * @id h8-11.total-pv
    * @order 50
-   * @source DCF现值（+ ）（totalPV、pvTotal、tvPresent）
+   * @source 现金流量折现现值＋终值现值（totalPV、pvTotal、tvPresent）
    */
   const totalPV: ComputedRef<number> = computed(() => pvTotal.value + tvPresent.value)
 

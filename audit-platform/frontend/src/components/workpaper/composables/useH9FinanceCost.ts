@@ -85,7 +85,7 @@ const TOTAL_END_KEY = 'H9-3-total-end'
  * @sheet H9-3
  * @id h9-3.use-h9-finance-cost
  * @order 20
- * @source （useH9FinanceCost、_normalizeRow）
+ * @source 明细行归一后按行计算审定期初
  *
  * @formula 本期增加 + 期初AJE + 增加AJE（K=C+F+H）
  * @name 审定增加
@@ -93,7 +93,7 @@ const TOTAL_END_KEY = 'H9-3-total-end'
  * @sheet H9-3
  * @id h9-3.use-h9-finance-cost-2
  * @order 30
- * @source （useH9FinanceCost、_normalizeRow）
+ * @source 明细行归一后按行计算审定增加
  *
  * @formula 本期确认 + 确认AJE + 其他AJE（L=D+G+I）
  * @name 审定确认
@@ -101,7 +101,7 @@ const TOTAL_END_KEY = 'H9-3-total-end'
  * @sheet H9-3
  * @id h9-3.use-h9-finance-cost-3
  * @order 40
- * @source （useH9FinanceCost、_normalizeRow）
+ * @source 明细行归一后按行计算审定确认
  *
  * @formula 审定期末 − 重分类（O=M−N）
  * @name 最终审定
@@ -109,7 +109,7 @@ const TOTAL_END_KEY = 'H9-3-total-end'
  * @sheet H9-3
  * @id h9-3.use-h9-finance-cost-4
  * @order 60
- * @source （useH9FinanceCost、_normalizeRow）
+ * @source 明细行归一后按行计算最终审定
  */
 export function useH9FinanceCost(params: {
   wpId: Ref<string>

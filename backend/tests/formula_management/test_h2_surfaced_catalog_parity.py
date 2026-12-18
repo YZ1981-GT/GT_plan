@@ -13,9 +13,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.h2_formula_instance import resolve_h2_sheet_code
-from app.services.formula_hub.h2_value_bindings import BINDINGS
+from app.services.formula_hub.h2_value_bindings import BINDINGS, SUBJECT_BINDINGS
+from tests.formula_management.subject_guard_registry import H2_NO_COMPUTATION
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -40,8 +41,8 @@ SHEET_TAB = {
 }
 HOST = 'GtH2ConstructionInProgress.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: H2 无计算的表 → 理由（registry 无 H2_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: H2 无计算的表 → 理由（已迁 subject_guard_registry.H2_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = H2_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -88,6 +89,137 @@ def _roster_labels() -> dict[str, str]:
         val = m.group(3) if m.group(3) is not None else label_map.get(key, "")
         pairs[key] = val
     return pairs
+
+
+# ── spec h-cycle-formula-second-tier-closure 波次 5：接 standard_suite（骨架判据全量启用）──
+#: 共享计算模块：H 系页面直接调用各自 composable（引擎函数经页面侧模块转出口），
+#: 没有「只在共享模块定义、页面不引用」的函数 ⇒ SHARED 为空（与 D1/D2 同形）。
+SUITE_SHARED: frozenset[Path] = frozenset()
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="H2",
+    workpaper_dir=WP,
+    sheet_tab=SHEET_TAB,
+    host=HOST,
+    shared_modules=SUITE_SHARED,
+    cross_table_containers=CROSS_TABLE_CONTAINERS,
+    no_computation=NO_COMPUTATION,
+    shared_sheets=SHARED_SHEETS,
+    declaration_file=None,
+)
+
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    'h2-1.audited-amount': [
+        ('未审数 + 账项调整(AJE) + 重分类调整(RJE)', 'return unadj + ajeOrAdj + rje', None),
+    ],
+    'h2-1.net-rows': [
+        ('在建工程原值 − 减值准备', 'const impairByName = new Map<string, H2AdjudicationRow>()', None),
+    ],
+    'h2-1.change-rate-threshold': [
+        ('期末审定 − 期初审定 /(期末−期初) ÷ 期初', 'const EMPTY_NOTES: H2QualitativeNotes = {', None),
+    ],
+    'h2-1.net-identity-diff': [
+        ('净值 − (原值审定 − 减值审定)', 'const expected =', None),
+    ],
+    'h2-1.triangle-errors': [
+        ('期末 − (期初 + 增加 − 转固 − 减少)', 'const h2Rows = _parseH22Rows()', None),
+    ],
+    'h2-1.tb-compare-rows': [
+        ('审定合计 − 试算平衡表数(1604 在建工程 / 1605 工程物资)', 'const cipAudited = costTotalRow.value.endAudited', None),
+    ],
+    'h2-1.detail-diff': [
+        ('H2-1 审定合计 − H2-2 明细期末合计', '() => costTotalRow.value.endAudited - (h22Totals.value.endAudited || 0),', None),
+    ],
+    'h2-1.transfer-diff': [
+        ('H2-1 转固合计 − H2-5 转固检查合计', 'const h22 = h22Totals.value.transfer', None),
+    ],
+    'h2-2.cip-end-balance': [
+        ('期初 + 本期增加 − 转固 − 其他减少', 'return begin + increase - decrease - transfer', None),
+    ],
+    'h2-2.end-audited': [
+        ('期末未审 + 账项调整', 'row.increaseTotal =', None),
+    ],
+    'h2-2.capitalized-interest-end': [
+        ('期初资本化利息 + 本期资本化利息', 'row.increaseTotal =', None),
+    ],
+    'h2-2.completion-rate': [
+        ('累计投入 ÷ 预算总投资 × 100%', 'if (budget === 0) return null', None),
+    ],
+    'h2-2.subtotal': [
+        ('Σ 各项目行', 'return arr.reduce((a, b) => a + b, 0)', None),
+    ],
+    'h2-2.cross-validation-h1': [
+        ('H2-2 期末合计 − H2-1 审定合计', 'h1Total: number', None),
+    ],
+    'h2-5.net-value': [
+        ('转固资产原值 − 减值准备', 'row.cipNet = row.cipOriginal - row.impairment', None),
+    ],
+    'h2-5.transfer-condition': [
+        ('实体建造完成/主要支出发生/试运行正常等五条件', 'return conditions.every(c => c === true)', None),
+    ],
+    'h2-5.overdue-days': [
+        ('资产负债表日 − 达到预定可使用状态日', 'const actual = new Date(actualDate)', None),
+    ],
+    'h2-5.h1-transfer-reconcile': [
+        ('H2 转固金额 − H1 固定资产本期在建工程转入入账', 'buildH2H1TransferReconcile(transferTotal.value, h1RecordedTotal.value),', None),
+    ],
+    'h2-8.coverage-rate': [
+        ('已检查金额 ÷ 本期增加合计 × 100%', 'if (v == null || Number.isNaN(Number(v))) return true', None),
+    ],
+    'h2-8.needs': [
+        ('缺合同/发票/验收单/付款凭证 → 异常', "conc === '控制失效' ||", None),
+    ],
+    'h2-9.coverage-rate': [
+        ('样本金额 ÷ 本期减少合计 × 100%', 'const pop = samplingParams.value.populationAmount', None),
+    ],
+    'h2-9.settlement-aje': [
+        ('决算差异分录 借 1601 固定资产 / 贷 1604 在建工程', '}): Array<{', None),
+    ],
+    'h2-10.monthly-weighted-exp-chain': [
+        ('半月平均法：Σ(每笔支出 × 占用月数/期间月数)', 'deductSpecialLoan = false,', None),
+    ],
+    'h2-10.cap-rate-from-actual-interest': [
+        ('所占用一般借款利息 ÷ 一般借款本金加权平均', 'let interestSum = 0', None),
+    ],
+    'h2-10.general-loan-supp': [
+        ('累计资产支出加权平均超过专门借款部分 × 加权资本化率', 'if (excessWeightedExp <= 0 || generalCapRate === 0) return 0', None),
+    ],
+    'h2-10.total-cap-with-borrow': [
+        ('专门借款资本化 + 一般借款资本化', 'return specialCap + generalSupp', None),
+    ],
+    'h2-10.cap-diff-rate': [
+        ('(测算资本化 − 账面资本化) ÷ 账面资本化', 'if (Math.abs(totalCap) < 1e-9) return null', None),
+    ],
+    'h2-10.exceeds-interest-ceiling': [
+        ('累计资本化利息 ≤ 当期实际发生利息', 'capAmountNoBorrow.value > totalInterestNoBorrow.value + 0.005,', None),
+    ],
+    'h2-11.special-loan-cap': [
+        ('MAX(0, 专门借款当期利息 − 闲置资金存款收益/投资收益)', 'return Math.max(0, interest - idleIncome)', None),
+    ],
+    'h2-11.excess-weighted-exp': [
+        ('累计资产支出加权平均 − 专门借款本金', 'return Math.max(0, weightedExp - specialLoanAmount)', None),
+    ],
+    'h2-15.recoverable-amount': [
+        ('MAX(公允价值减处置费用净额, 预计未来现金流量现值)', "if (row.hasSign === '否') {", None),
+    ],
+    'h2-15.recalc-calc-row': [
+        ('MAX(账面价值 − 可收回金额, 0)', "if (row.hasSign === '否') {", None),
+    ],
+    'h2-15.supplement-rows': [
+        ('MAX(应计提 − 已计提, 0)', 'calcRows.value.filter(r => r.periodAdjustment > 0.005),', None),
+    ],
+    'h2-15.cost-of-equity': [
+        ('CAPM + 税后 WACC + 税前还原', 'return rf + beta * (rm - rf)', None),
+    ],
+}
+
+PIN_EXEMPT: dict[str, str] = {}
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_min=0.99, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))
+
 
 
 def test_roster_matches_host_dispatch_keys():

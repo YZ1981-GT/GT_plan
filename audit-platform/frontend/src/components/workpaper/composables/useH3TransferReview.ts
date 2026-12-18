@@ -269,6 +269,16 @@ export function useH3TransferReview(params: {
   const hasImbalance = computed(() => rows.value.some((r) => Math.abs(r.diff) > 0.01))
 
   // ─── 汇总 + 重要性预警 ───────────────────────────────────────────────────────
+  /**
+   * @formula 读 H1 固定资产 / H2 在建工程 互转对方数
+   * @name 互转汇总取数
+   * @category 取数
+   * @sheet H3-6
+   * @id h3-6.transfer-summary
+   * @order 20
+   * @source 互转按方向汇总（totalSummary）
+   * @owner useH3TransferReview
+   */
   const totalSummary = computed(() => {
     const fromH1 = calcSubtotal(selfToInvestRows.value.map((r) => r.transferAmount))
     const toH1 = calcSubtotal(investToSelfRows.value.map((r) => r.transferAmount))

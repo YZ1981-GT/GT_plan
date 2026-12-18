@@ -144,7 +144,7 @@ function _checkMatch(diff: number): CrossSheetCheck {
  * @sheet H4-3
  * @id h4-3.adjustment-net
  * @order 10
- * @source 调整净额按借方减贷方汇总，减值备抵行取反回写减值段（useH4CrossSheet、netAmount）
+ * @source 调整净额按借方减贷方汇总，减值备抵行取反回写减值段（netAmount）
  */
 export function useH4CrossSheet(allResponses: Ref<Map<string, any>>) {
   // ═══════════════════════════════════════════════════════════════════════════

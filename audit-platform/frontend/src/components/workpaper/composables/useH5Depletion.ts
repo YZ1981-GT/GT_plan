@@ -145,6 +145,24 @@ export function useH5Depletion(opts: {
   // ─── Computed ──────────────────────────────────────────────────────────────
 
   const totalCurrentDepletion = computed(() => calcSubtotal(calcRows.value.map((r) => r.currentDepletion)))
+
+  /**
+   * 折耗计提合计与 H5-1 审定表累计折耗本期贷方发生的交叉验证（H5-12 页面「折耗勾稽」告警条数据源）。
+   *
+   * @formula H5-12 本期折耗合计 − H5-1 累计折耗本期贷方发生
+   * @name 折耗计提 ↔ 累计折耗贷方勾稽
+   * @category logic_check
+   * @sheet H5-12
+   * @id h5-12.depletion-reconcile
+   * @order 70
+   * @source 本期折耗计提合计与 H5-1 累计折耗本期贷方发生的勾稽差额，超 0.01 提示折耗差异（depletionReconcile）
+   */
+  const depletionReconcile = computed(() => {
+    const adjDepletionCredit = Number(allResponses.value.get('H5-1-depletion-credit')?.remark ?? 0) || 0
+    const diff = totalCurrentDepletion.value - adjDepletionCredit
+    return { diff, isMatch: Math.abs(diff) < 0.01 }
+  })
+
   const totalAllocAmount = computed(() => calcSubtotal(allocRows.value.map((r) => r.allocAmount)))
   const allocIsBalanced = computed(() => Math.abs(totalCurrentDepletion.value - totalAllocAmount.value) < 0.01)
 
@@ -219,7 +237,7 @@ export function useH5Depletion(opts: {
 
   return {
     depletionBranch, calcRows, allocRows, auditNote, useOnlyOffice,
-    totalCurrentDepletion, totalAllocAmount, allocIsBalanced,
+    totalCurrentDepletion, totalAllocAmount, allocIsBalanced, depletionReconcile,
     switchBranch, updateCalcCell, updateAllocCell, publishDepletionAlloc,
   }
 }

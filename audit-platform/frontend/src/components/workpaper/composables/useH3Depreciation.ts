@@ -331,10 +331,10 @@ export function useH3Depreciation(params: {
    * @formula H3-1 累计折旧本期计提 − H3-7 折旧测算合计
    * @name H3-1 ↔ H3-7 折旧勾稽
    * @category logic_check
-   * @sheet H3-1
+   * @sheet H3-7
    * @id h3-1.h31-dep-reconcile
    * @order 110
-   * @source 折旧勾稽（h31DepReconcile）
+   * @source 折旧勾稽差异现算（h31DepReconcile）
    */
   const h31DepReconcile = computed<H3DepReconcileResult>(() => {
     const h31 = readStored(H31_COST_DEP_ROWS_KEY)

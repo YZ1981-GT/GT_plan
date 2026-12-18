@@ -406,6 +406,25 @@ class BalanceAdjudicationBinding:
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
         return []
 
+    def entry_checks(self, entries: Mapping[str, Any]) -> list[dict]:
+        """结构化勾稽结果（进运行记录 ``detail.checks``）：按 ``SUBJECTS[wp_code].check_producer`` 产出，每项补 ``wp_code``。
+
+        与 :meth:`..tier_a.TierABinding.entry_checks` 同语义；``tb_rows`` 与本类 :meth:`note_rows`
+        同源（``code_note_rows``，试算表不可用时为 None）。未登记 check_producer 的科目返回空
+        （spec h-cycle-formula-second-tier-closure 波次 3：H1/H2/H5/H8 经此产出）。
+        """
+        from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+
+        spec = SUBJECTS.get(self.wp_code)
+        if spec is None or not spec.check_producer:
+            return []
+        from app.services.formula_push.bindings.note_direct import code_note_rows
+
+        tb = self._last_tb_data
+        tb_rows = None if tb is None else code_note_rows(
+            self.wp_code, _load_account_name(self.wp_code), self.account_prefixes, tb, self._last_prior_pl)
+        return [{**c, "wp_code": self.wp_code} for c in resolve(spec.check_producer)(entries, tb_rows)]
+
 
 # ── 辅助 ────────────────────────────────────────────────────────────────────
 

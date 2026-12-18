@@ -123,12 +123,22 @@ export function buildH41SignificantDisclosureNote(allResponses: Map<string, any>
 
 /**
  * @formula 分类表期末/上期取自 H4-1 审定
- * @name 附注自动取数
+ * @name 附注自动取数（上市）
  * @category 取数
- * @sheet H4-1
+ * @sheet 附注上市
  * @id h4-1.disclosure-pull
  * @order 90
- * @source 附注分类表期末与上期取自 H4-1 审定，附注说明为空时带入重大变动摘要（useH4Disclosure）
+ * @source 上市附注分类表期末与上期取自 H4-2 分类明细与 H4-7 减值，附注说明为空时带入重大变动摘要
+ * @symbol useH4Disclosure
+ */
+/**
+ * @formula 汇总行期末/期初取自 H4-1 审定
+ * @name 附注自动取数（国企）
+ * @category 取数
+ * @sheet 附注国企
+ * @id h4-note.soe-pull
+ * @order 40
+ * @source 国企附注在建工程汇总的工程物资行取自 H4-1 审定，附注说明为空时带入重大变动摘要
  */
 export function useH4Disclosure(allResponses: Ref<Map<string, any>>) {
   const h41 = computed(() => summarizeH41Sections(allResponses.value))

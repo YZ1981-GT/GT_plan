@@ -216,6 +216,16 @@ export function useH3Adjustment(params: {
 
   const categoryBuckets = computed(() => buildCategoryBuckets(rows.value))
 
+  /**
+   * @formula 借方调整金额 − 贷方调整金额（1503/1504/1505 按科目归集）
+   * @name 调整净额
+   * @category 计算
+   * @sheet H3-3
+   * @id h3-3.adjustment-sync
+   * @order 10
+   * @source 调整按科目归集汇总（syncSummary）
+   * @owner useH3Adjustment
+   */
   const syncSummary = computed(() => {
     const b = categoryBuckets.value
     return {

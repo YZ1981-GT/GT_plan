@@ -690,7 +690,7 @@
 | 📦已归档 | [`g8-other-equity-instruments`](_archive/05-business-features/g8-other-equity-instruments/requirements.md) | 56/57 | Requirements Document |
 | 📦已归档 | [`g9-other-noncurrent-financial`](_archive/05-business-features/g9-other-noncurrent-financial/requirements.md) | 53/57 | Requirements Document |
 | 📦已归档 | [`h-cycle-extraction-formula-and-disclosure-completion`](_archive/08-disclosure-notes/h-cycle-extraction-formula-and-disclosure-completion/requirements.md) ⧉cycle | 18/18 | Requirements Document |
-| 🟢活跃 | [`h-cycle-formula-second-tier-closure`](h-cycle-formula-second-tier-closure/requirements.md) | 16/29 | H 循环公式管理第二档收口 — 需求 |
+| 🟢活跃 | [`h-cycle-formula-second-tier-closure`](h-cycle-formula-second-tier-closure/requirements.md) | 28/28 | H 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`h-cycle-four-table-extraction-and-account-mapping`](_archive/08-disclosure-notes/h-cycle-four-table-extraction-and-account-mapping/requirements.md) | 25/25 | Requirements Document |
 | 📦已归档 | [`h-cycle-legacy-cleanup-and-platform-hygiene`](_archive/08-disclosure-notes/h-cycle-legacy-cleanup-and-platform-hygiene/requirements.md) | 19/19 | Requirements Document |
 | 📦已归档 | [`h-cycle-sync-foundation-and-first-canary`](_archive/16-workpaper-sync-cycle-lanes/h-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 22/24 | Requirements Document |

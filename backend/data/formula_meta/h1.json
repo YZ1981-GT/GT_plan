@@ -22,7 +22,7 @@
       "sheets": [
         "H1-1"
       ],
-      "order": 20,
+      "order": 15,
       "name": "原值期末余额",
       "formula": "期初余额 + 借方发生 − 贷方发生",
       "category": "计算",
@@ -32,6 +32,22 @@
       "symbol": "calcAssetEndBalance",
       "owner": "useH1FormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
+    },
+    {
+      "id": "h1-3.allocate-h3-adjustments-by-account",
+      "sheets": [
+        "H1-1"
+      ],
+      "order": 20,
+      "name": "AJE/RJE 按科目分摊回写审定表",
+      "formula": "按 1601/1602/1603 + 名称关键词分摊至 H1-1 各分类",
+      "category": "取数",
+      "source": "回写 H1-1 审定表（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "allocateH3AdjustmentsByAccount",
+      "owner": "h1CategoryClassify",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1CategoryClassify.ts"
     },
     {
       "id": "h1-1.contra-end-balance",
@@ -106,7 +122,7 @@
       "name": "变动率",
       "formula": "(期末审定净值 − 期初审定净值) ÷ 期初审定净值",
       "category": "计算",
-      "source": "期初=0 返 null；|变动率|≥30% 须说明（=30）（calcChangeRate、CHANGE_RATE_THRESHOLD）",
+      "source": "期初=0 算不出；|变动率|≥30% 须说明（=30）（calcChangeRate、CHANGE_RATE_THRESHOLD）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcChangeRate",
@@ -370,22 +386,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH1CrossSheet.ts"
     },
     {
-      "id": "h1-3.allocate-h3-adjustments-by-account",
-      "sheets": [
-        "H1-3"
-      ],
-      "order": 20,
-      "name": "AJE/RJE 按科目分摊回写审定表",
-      "formula": "按 1601/1602/1603 + 名称关键词分摊至 H1-1 各分类",
-      "category": "取数",
-      "source": "回写 H1-1（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "allocateH3AdjustmentsByAccount",
-      "owner": "useH1Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/h1CategoryClassify.ts"
-    },
-    {
       "id": "h1-6.ratio-pct",
       "sheets": [
         "H1-6"
@@ -402,11 +402,27 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
     },
     {
-      "id": "h1-6.ratio-pct-2",
+      "id": "h1-19.lease-rent-auto",
       "sheets": [
         "H1-6"
       ],
       "order": 20,
+      "name": "租金收入合计",
+      "formula": "Σ 各经营租出资产账面租金",
+      "category": "取数",
+      "source": "供 H1-6 分析表引用（leaseRentAuto）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "leaseRentAuto",
+      "owner": "useH1Analysis",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
+    },
+    {
+      "id": "h1-6.ratio-pct-2",
+      "sheets": [
+        "H1-6"
+      ],
+      "order": 25,
       "name": "本期计提折旧/原值",
       "formula": "本期计提折旧 ÷ 期末原值 × 100%",
       "category": "计算",
@@ -422,7 +438,7 @@
       "sheets": [
         "H1-6"
       ],
-      "order": 30,
+      "order": 35,
       "name": "累计折旧/原值",
       "formula": "累计折旧 ÷ 期末原值 × 100%",
       "category": "计算",
@@ -618,7 +634,7 @@
       "name": "检查覆盖率",
       "formula": "已检查金额 ÷ 本期增加合计 × 100%",
       "category": "计算",
-      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "source": "抽查覆盖率（汇总）（coverageRate）",
       "template_ref": null,
       "expand": null,
       "symbol": "coverageRate",
@@ -666,7 +682,7 @@
       "name": "在建工程转入验收缺失",
       "formula": "增加方式=在建工程转入 ∧ 无验收单索引",
       "category": "logic_check",
-      "source": "CIP 转入验收提示（needsCipAcceptanceWarning）",
+      "source": "在建工程转入验收提示（needsCipAcceptanceWarning）",
       "template_ref": null,
       "expand": null,
       "symbol": "needsCipAcceptanceWarning",
@@ -794,7 +810,7 @@
       "name": "检查覆盖率",
       "formula": "样本原值合计 ÷ 本期减少合计 × 100%",
       "category": "计算",
-      "source": "抽查覆盖率（summary.）（coverageRate）",
+      "source": "抽查覆盖率（汇总）（coverageRate）",
       "template_ref": null,
       "expand": null,
       "symbol": "coverageRate",
@@ -858,7 +874,7 @@
       "name": "处置完成联动 H10/H6",
       "formula": "发布处置明细（原值/折旧/减值/净值/收入/费用/损益）",
       "category": "取数",
-      "source": "h1:disposal-completed → H10 资产处置收益 / H6 清理（publishDisposalCompleted）",
+      "source": "处置完成事件 → 资产处置收益 / 清理表联动（publishDisposalCompleted）",
       "template_ref": null,
       "expand": null,
       "symbol": "publishDisposalCompleted",
@@ -1226,7 +1242,7 @@
       "name": "H1-14 ↔ H1-15 DCF 回写校验",
       "formula": "H1-14 行 ③公允净额/④DCF − H1-15 同名资产组测算值",
       "category": "logic_check",
-      "source": "减值测算与可收回金额同步核对：H1-14 行公允净额/现值 flow 与 H1-15 同名资产组测算值比对（dcfSyncChecks）",
+      "source": "减值测算与可收回金额同步核对：H1-14 行公允净额与现值同 H1-15 同名资产组测算值比对（dcfSyncChecks）",
       "template_ref": null,
       "expand": null,
       "symbol": "dcfSyncChecks",
@@ -1290,7 +1306,7 @@
       "name": "权益资本成本(CAPM)",
       "formula": "无风险利率 + β × (市场收益率 − 无风险利率)",
       "category": "计算",
-      "source": "CAPM（calcCostOfEquity）",
+      "source": "资本资产定价模型测算权益成本（calcCostOfEquity）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcCostOfEquity",
@@ -1306,7 +1322,7 @@
       "name": "税后加权平均资本成本(WACC)",
       "formula": "权益占比×权益成本 + 债务占比×债务成本×(1−税率)",
       "category": "计算",
-      "source": "税后 WACC（calcWaccAfterTax）",
+      "source": "税后加权平均资本成本（calcWaccAfterTax）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcWaccAfterTax",
@@ -1354,7 +1370,7 @@
       "name": "终值(永续价值)",
       "formula": "永续现金流 ÷ (折现率 − 增长率)",
       "category": "计算",
-      "source": "Gordon 增长模型，折现率≤增长率返 0（calcTerminalValue）",
+      "source": "永续增长模型，折现率≤增长率算不出返 0（calcTerminalValue）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcTerminalValue",
@@ -1424,22 +1440,6 @@
       "symbol": "calcLeaseReturnRate",
       "owner": "useH1FormulaEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH1FormulaEngine.ts"
-    },
-    {
-      "id": "h1-19.lease-rent-auto",
-      "sheets": [
-        "H1-19"
-      ],
-      "order": 20,
-      "name": "租金收入合计",
-      "formula": "Σ 各经营租出资产账面租金",
-      "category": "取数",
-      "source": "供 H1-6 分析表引用（leaseRentAuto）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "leaseRentAuto",
-      "owner": "useH1Analysis",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Analysis.ts"
     },
     {
       "id": "h1-20.finance-lease-receivable",
@@ -1546,12 +1546,12 @@
       "name": "附注变动表取数",
       "formula": "原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定",
       "category": "取数",
-      "source": "附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）",
+      "source": "附注变动表原值/累计折旧/减值按分类取自 H1-1 审定行（seedMovementFromAdjudication）",
       "template_ref": null,
       "expand": null,
-      "symbol": "useH1Disclosure",
-      "owner": "useH1Disclosure",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Disclosure.ts"
+      "symbol": "seedMovementFromAdjudication",
+      "owner": "h1ListedDisclosureModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1ListedDisclosureModel.ts"
     },
     {
       "id": "note.derive-fully-depreciated-from-detail",
@@ -1578,12 +1578,12 @@
       "name": "附注变动表取数",
       "formula": "原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定",
       "category": "取数",
-      "source": "附注变动表原值/累计折旧/减值的期初、增加、减少、期末取自 H1-2 明细与 H1-1 审定（useH1Disclosure）",
+      "source": "附注变动表原值/累计折旧/减值按国企分类取自 H1-2 明细审定字段（seedMovementFromDetailRows）",
       "template_ref": null,
       "expand": null,
-      "symbol": "useH1Disclosure",
-      "owner": "useH1Disclosure",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH1Disclosure.ts"
+      "symbol": "seedMovementFromDetailRows",
+      "owner": "h1SoeDisclosureModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/h1SoeDisclosureModel.ts"
     },
     {
       "id": "note.derive-soe-fully-depreciated",

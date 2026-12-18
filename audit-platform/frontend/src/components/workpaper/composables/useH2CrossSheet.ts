@@ -391,21 +391,8 @@ export function useH2CrossSheet(allResponses: Ref<Map<string, any>>) {
    * 从 H2-1 审定表聚合数据供附注披露自动填充。
    * 期初/期末/审定取自 H2-1；增减/转固取自 H2-2（H2-1 无增减列，见 conflict #2/#3）。
    *
-   * @formula 期初/期末取自 H2-1 审定；增减/转固取自 H2-2；资本化利息取自 H2-10/H2-11；减值取自 H2-1 减值审定
-   * @name 附注变动表取数
-   * @category 取数
-   * @sheet 附注上市
-   * @id note.disclosure-auto-fill
-   * @order 10
-   * @source 附注取数（disclosureAutoFill）
-   *
-   * @formula 期初/期末取自 H2-1 审定；增减/转固取自 H2-2；资本化利息取自 H2-10/H2-11
-   * @name 附注变动表取数
-   * @category 取数
-   * @sheet 附注国企
-   * @id note.disclosure-auto-fill-2
-   * @order 10
-   * @source 附注取数（disclosureAutoFill）
+   * ⚠️ 本 computed 无页面消费方（附注上市/国企页真实拉数走 h2DisclosureTabState.applySources，
+   * 见那边挂的 note.disclosure-auto-fill / -2 标签块）；保留作口径参考与单测夹具。
    */
   const disclosureAutoFill: ComputedRef<Record<string, number>> = computed(() => {
     const result: Record<string, number> = {

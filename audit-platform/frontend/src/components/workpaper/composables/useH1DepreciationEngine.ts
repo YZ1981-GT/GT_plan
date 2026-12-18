@@ -645,7 +645,7 @@ export function calcDcfPresentValue(cashFlows: number[], discountRate: number): 
  * @sheet H1-15
  * @id h1-15.terminal-value
  * @order 60
- * @source Gordon 增长模型，折现率≤增长率返 0（calcTerminalValue）
+ * @source 永续增长模型，折现率≤增长率算不出返 0（calcTerminalValue）
  */
 export function calcTerminalValue(perpetuityCF: number, discountRate: number, growthRate: number): number {
   if (discountRate <= growthRate) return 0

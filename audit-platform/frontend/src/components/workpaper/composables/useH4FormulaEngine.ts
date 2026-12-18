@@ -149,7 +149,17 @@ export function calcUnitPrice(amount: number, quantity: number): number | null {
   return (Number(amount) || 0) / qty
 }
 
-/** H4-2 账面价值 / 净值 = 原值 − 跌价准备 */
+/** H4-2 账面价值 / 净值 = 原值 − 跌价准备
+ *
+ * @formula 原值 − 减值准备
+ * @name 净值
+ * @category 计算
+ * @sheet H4-2
+ * @id h4-2.net-value
+ * @order 40
+ * @source 明细行未审净值与审定净值 = 原值 − 减值准备（calcNetBookValue）
+ * @owner useH4FormulaEngine
+ */
 export function calcNetBookValue(originalCost: number, impairment: number): number {
   return (Number(originalCost) || 0) - (Number(impairment) || 0)
 }

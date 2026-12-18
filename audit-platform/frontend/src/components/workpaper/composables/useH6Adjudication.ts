@@ -430,7 +430,7 @@ export function summarizeH11NetValue(parts: {
  * @sheet H6-1
  * @id h6-1.tb-pull
  * @order 90
- * @source 审定表未审数自试算平衡表固定资产清理科目取数（useH6Adjudication、unadjusted）
+ * @source 审定表未审数自试算平衡表固定资产清理科目取数
  */
 export function useH6Adjudication(params: {
   wpId: Ref<string>
@@ -549,7 +549,7 @@ export function useH6Adjudication(params: {
    * @sheet H6-1
    * @id h6-1.h10-cross-check
    * @order 120
-   * @source H6 vs H10 处置损益勾稽（键 H10-disposal-income）/审定表H6-1（h10CrossCheck、disposalGainLossVsH10）
+   * @source 与资产处置收益勾稽/审定表H6-1（h10CrossCheck）
    */
   const h10CrossCheck: ComputedRef<H10CrossCheck> = computed(() => {
     const h6GL = disposalGainLoss.value
@@ -719,7 +719,7 @@ export function useH6Adjudication(params: {
    * @sheet H6-1
    * @id h6-1.sync-from-h62
    * @order 60
-   * @source 从 H6-2 回填审定表行（跨 sheet 键 H6-2-rows）/审定表H6-1（syncFromH62、mapH62RowToAdjudication）
+   * @source 从明细表回填审定表行/审定表H6-1（syncFromH62）
    */
   function syncFromH62(mode: 'overwrite' | 'fillEmpty' = 'overwrite'): {
     applied: boolean
@@ -808,7 +808,7 @@ export function useH6Adjudication(params: {
    * @sheet H6-1
    * @id h6-1.sync-end-adj-from-h63
    * @order 70
-   * @source 从 H6-3 回写期末账项调整（跨 sheet 键 H6-3-rows）/审定表H6-1（syncEndAdjFromH63、syncAjeRjeFromAdjustment）
+   * @source 从调整分录汇总回写期末账项调整/审定表H6-1（syncEndAdjFromH63）
    */
   function syncEndAdjFromH63(): { applied: boolean; message: string } {
     const adj = _parseJson(allResponses.value, 'H6-3-rows')

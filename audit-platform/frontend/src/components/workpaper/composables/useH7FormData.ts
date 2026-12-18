@@ -60,15 +60,6 @@ function parseNum(v: any): number {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-/**
- * @formula TB('1621','期末余额')
- * @name 试算表1621期末余额(TB核对)
- * @category 取数
- * @sheet H7-1
- * @id h7-1.tb-check
- * @order 130
- * @source 审定表与试算平衡表生产性生物资产期末余额核对的取数与差额（useH7FormData）
- */
 export function useH7FormData(opts: {
   wpId: Ref<string>
   projectId: Ref<string>
@@ -135,7 +126,9 @@ export function useH7FormData(opts: {
    * @sheet H7-1
    * @id h7-1.load-tb-data
    * @order 10
-   * @source TB取数 （=1621）（loadTbData、account_codes）
+   * @source TB取数 （=1621）（loadTb、tbSumUnder）
+   * @symbol loadTb
+   * @owner H7TabAdjudicationCost
    */
   async function loadTbData(): Promise<void> {
     try {

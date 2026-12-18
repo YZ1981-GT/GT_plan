@@ -284,7 +284,7 @@ function _defaultGroup(name = '资产组-1'): RecoverableGroup {
  * @sheet H1-15
  * @id h1-15.cost-of-equity
  * @order 20
- * @source CAPM（calcCostOfEquity）
+ * @source 资本资产定价模型测算权益成本（calcCostOfEquity）
  */
 export function calcCostOfEquity(rf: number, beta: number, rm: number): number {
   return rf + beta * (rm - rf)
@@ -297,7 +297,7 @@ export function calcCostOfEquity(rf: number, beta: number, rm: number): number {
  * @sheet H1-15
  * @id h1-15.wacc-after-tax
  * @order 30
- * @source 税后 WACC（calcWaccAfterTax）
+ * @source 税后加权平均资本成本（calcWaccAfterTax）
  */
 export function calcWaccAfterTax(
   totalDebt: number,
@@ -1044,7 +1044,7 @@ export function useH1Impairment(
    * @sheet H1-14
    * @id h1-14.dcf-sync-check
    * @order 70
-   * @source 减值测算与可收回金额同步核对：H1-14 行公允净额/现值 flow 与 H1-15 同名资产组测算值比对（dcfSyncChecks）
+   * @source 减值测算与可收回金额同步核对：H1-14 行公允净额与现值同 H1-15 同名资产组测算值比对（dcfSyncChecks）
    */
   const dcfSyncChecks = computed<DcfSyncCheck[]>(() => {
     return calcRows.value.map((row) => {

@@ -254,10 +254,10 @@ export function useH10Adjudication(opts: {
    * @formula 调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)
    * @name 调整分录回写审定表
    * @category 计算
-   * @sheet H10-3
+   * @sheet H10-1
    * @id h10-3.apply-adjustment-writeback
    * @order 20
-   * @source H10-3调整分录联动H10-1审定（applyAdjustmentWriteback，H10_ADJ_WRITEBACK_ROW_KEY）
+   * @source 接收 H10-3 调整分录联动事件回写本表对应处置分项（applyAdjustmentWriteback、H10_ADJ_WRITEBACK_ROW_KEY）
    */
   function applyAdjustmentWriteback(wb: H10AdjustmentWriteback): void {
     if (opts.isReadonly.value) return

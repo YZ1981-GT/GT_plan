@@ -65,8 +65,13 @@ class ConsistencyGate:
         # F spec F-F6: 4 条 F5/F2 三角勾稽规则 (VR-F5-01/02 + VR-F2-01/02)
         checks.extend(await self.check_f5_f2_triangle_reconciliation(project_id, year))
 
-        # H spec H-F6: 4 条 H1/H8 三角勾稽规则 (VR-H1-01/02/03 + VR-H8-01)
+        # H spec H-F6: 2 条 H1/H8 三角勾稽规则（VR-H1-03 + VR-H8-01；VR-H1-01/02 已由
+        # check_h_cycle_hub_checks → h1_extra_checks.triangle_check 承接退役，spec h-cycle R3）
         checks.extend(await self.check_h_cycle_triangle_reconciliation(project_id, year))
+
+        # spec h-cycle-formula-second-tier-closure R3: H1/H2/H5/H8 四科目统一勾稽（只读消费公式中心产出；
+        # 旧体系 A check_h_cycle_triangle_reconciliation 并存不退役，VR-H1-01/02 已在旧方法内退役）
+        checks.extend(await self.check_h_cycle_hub_checks(project_id, year))
 
         # I spec I-F6: 3 条 I 循环三角勾稽规则 (VR-I1-01 + VR-I3-01 + VR-I6-01)
         checks.extend(await self.check_i_cycle_triangle_reconciliation(project_id, year))
@@ -840,12 +845,13 @@ class ConsistencyGate:
     async def check_h_cycle_triangle_reconciliation(
         self, project_id: UUID, year: int
     ) -> list[CheckItem]:
-        """4 条 H 固定资产循环三角勾稽规则 (VR-H1-01/02/03 + VR-H8-01)
+        """2 条 H 固定资产循环三角勾稽规则（VR-H1-03 + VR-H8-01）
 
-        VR-H1-01: 固定资产期末 = 期初 + 增加(H1-7) − 减少(H1-8) + H10处置 (blocking, tolerance=1.0)
-        VR-H1-02: 累计折旧期末 = 期初 + 本期计提(H1-12) − 处置冲减(H10) (blocking, tolerance=1.0)
         VR-H8-01: 使用权资产期末 = 租赁负债期末 + 初始直接费用 − 激励 (blocking, tolerance=1.0)
         VR-H1-03: 平均折旧率波动 < 5% (warning, tolerance=0.05)
+
+        spec h-cycle-formula-second-tier-closure R3：VR-H1-01/02 检查逻辑退役，其同型口径由
+        ``check_h_cycle_hub_checks`` → ``h1_extra_checks.triangle_check`` 承接（公式中心四科条目）。
         """
         checks: list[CheckItem] = []
 
@@ -853,78 +859,6 @@ class ConsistencyGate:
         h8_data = await self._get_wp_parsed_data(project_id, "H8")
         h9_data = await self._get_wp_parsed_data(project_id, "H9")
         h10_data = await self._get_wp_parsed_data(project_id, "H10")
-
-        # VR-H1-01: 固定资产原值期末 = 期初 + 增加 − 减少 + H10处置 (blocking)
-        try:
-            closing = self._extract_decimal(h1_data, "fixed_asset_closing")
-            opening = self._extract_decimal(h1_data, "fixed_asset_opening")
-            additions = self._extract_decimal(h1_data, "fixed_asset_additions")
-            disposals = self._extract_decimal(h1_data, "fixed_asset_disposals")
-            h10_disposal = self._extract_decimal(h10_data, "disposal_original_cost")
-
-            if (
-                closing is None
-                or opening is None
-                or additions is None
-                or disposals is None
-                or h10_disposal is None
-            ):
-                checks.append(_not_executed('H1勾稽:固定资产原值期末=期初+增加-减少+处置', branch_id='h_cycle_triangle_reconciliation.1.missing', reason='数据不完整，跳过检查', severity='blocking'))
-            else:
-                expected = opening + additions - disposals + h10_disposal
-                diff = abs(closing - expected)
-                passed = diff < Decimal("1.0")
-                if passed:
-                    checks.append(_ok('H1勾稽:固定资产原值期末=期初+增加-减少+处置', details=f"期末={closing:,.2f}, "
-                        f"期初={opening:,.2f} + 增加={additions:,.2f} "
-                        f"- 减少={disposals:,.2f} + 处置={h10_disposal:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-                else:
-                    checks.append(_fail('H1勾稽:固定资产原值期末=期初+增加-减少+处置', reason=f"期末={closing:,.2f}, "
-                        f"期初={opening:,.2f} + 增加={additions:,.2f} "
-                        f"- 减少={disposals:,.2f} + 处置={h10_disposal:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", details=f"期末={closing:,.2f}, "
-                        f"期初={opening:,.2f} + 增加={additions:,.2f} "
-                        f"- 减少={disposals:,.2f} + 处置={h10_disposal:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-        except Exception as e:
-            logger.warning("VR-H1-01 check failed: %s", e)
-            checks.append(_not_executed('H1勾稽:固定资产原值期末=期初+增加-减少+处置', branch_id='h_cycle_triangle_reconciliation.2.exception', reason=f"检查异常: {e}", severity='blocking'))
-
-        # VR-H1-02: 累计折旧期末 = 期初 + 本期计提 − 处置冲减 (blocking)
-        try:
-            dep_closing = self._extract_decimal(h1_data, "depreciation_closing")
-            dep_opening = self._extract_decimal(h1_data, "depreciation_opening")
-            current_provision = self._extract_decimal(h1_data, "current_depreciation")
-            disposal_offset = self._extract_decimal(h10_data, "disposal_depreciation_offset")
-
-            if (
-                dep_closing is None
-                or dep_opening is None
-                or current_provision is None
-                or disposal_offset is None
-            ):
-                checks.append(_not_executed('H1勾稽:累计折旧期末=期初+计提-处置冲减', branch_id='h_cycle_triangle_reconciliation.3.missing', reason='数据不完整，跳过检查', severity='blocking'))
-            else:
-                expected = dep_opening + current_provision - disposal_offset
-                diff = abs(dep_closing - expected)
-                passed = diff < Decimal("1.0")
-                if passed:
-                    checks.append(_ok('H1勾稽:累计折旧期末=期初+计提-处置冲减', details=f"累计折旧期末={dep_closing:,.2f}, "
-                        f"期初={dep_opening:,.2f} + 本期计提={current_provision:,.2f} "
-                        f"- 处置冲减={disposal_offset:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-                else:
-                    checks.append(_fail('H1勾稽:累计折旧期末=期初+计提-处置冲减', reason=f"累计折旧期末={dep_closing:,.2f}, "
-                        f"期初={dep_opening:,.2f} + 本期计提={current_provision:,.2f} "
-                        f"- 处置冲减={disposal_offset:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", details=f"累计折旧期末={dep_closing:,.2f}, "
-                        f"期初={dep_opening:,.2f} + 本期计提={current_provision:,.2f} "
-                        f"- 处置冲减={disposal_offset:,.2f} = {expected:,.2f}, "
-                        f"差额={diff:,.2f}", severity="blocking"))
-        except Exception as e:
-            logger.warning("VR-H1-02 check failed: %s", e)
-            checks.append(_not_executed('H1勾稽:累计折旧期末=期初+计提-处置冲减', branch_id='h_cycle_triangle_reconciliation.4.exception', reason=f"检查异常: {e}", severity='blocking'))
 
         # VR-H8-01: 使用权资产期末 = 租赁负债期末 + 初始直接费用 − 激励 (blocking)
         try:
@@ -1099,6 +1033,7 @@ class ConsistencyGate:
         except Exception as e:
             logger.warning("VR-I6-01 check failed: %s", e)
             checks.append(_not_executed('I6勾稽:研发费用=费用化+资本化', branch_id='i_cycle_triangle_reconciliation.6.exception', reason=f"检查异常: {e}", severity='blocking'))
+
 
         return checks
 
@@ -2097,3 +2032,62 @@ class ConsistencyGate:
         if code == "F4":
             return [_not_executed(name, branch_id='f_cycle_hub_checks.f4.nodata', reason=empty)]
         return [_not_executed(name, branch_id='f_cycle_hub_checks.f5.nodata', reason=empty)]
+    # spec h-cycle-formula-second-tier-closure R3：H1/H2/H5/H8 四科目统一勾稽（体系 B 只读消费公式中心产出；
+    # 旧体系 A h_cycle_triangle_reconciliation 并存不退役，VR-H1-01/02 已在旧方法内退役）
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _H_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("h_cycle_hub_checks")
+    async def check_h_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """H 循环四科目勾稽（spec h-cycle-formula-second-tier-closure R3）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``H_CYCLE_BLOCKING_CHECK_IDS`` 初版 2 条 tb_diff）不通过 ⇒
+        blocking；其余不通过 ⇒ warning；通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；
+        「未编制 / 空产出」⇒ not_executed（同用该科目 .nodata 分支，同 D1/D4/D-cycle/F/JK 先例）。
+        实现细节见 :mod:`app.services.consistency_gate._h_checks`。分支 ID 字面量留在这里（AST 双射
+        守卫只扫 _impl.py），每科目分支 ≤ ~6 行。H3~H10 无勾稽产出方不扫（CHECKS.md 裁决）。
+        """
+        from app.services.consistency_gate._h_checks import (
+            SUBJECT_NAMES, _load_entries, build_h_cycle_check,
+        )
+
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._h_cycle_subject_items(code, name, entries, reason,
+                                                            build_h_cycle_check, project_id, year))
+        return checks
+
+    async def _h_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._H_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "H1":
+                return [_not_applicable(name, branch_id='h_cycle_hub_checks.h1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='h_cycle_hub_checks.h1.nodata', reason=reason)]
+            if code == "H2":
+                return [_not_applicable(name, branch_id='h_cycle_hub_checks.h2.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='h_cycle_hub_checks.h2.nodata', reason=reason)]
+            if code == "H5":
+                return [_not_applicable(name, branch_id='h_cycle_hub_checks.h5.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='h_cycle_hub_checks.h5.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='h_cycle_hub_checks.h8.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='h_cycle_hub_checks.h8.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "H1":
+            return [_not_executed(name, branch_id='h_cycle_hub_checks.h1.nodata', reason=empty)]
+        if code == "H2":
+            return [_not_executed(name, branch_id='h_cycle_hub_checks.h2.nodata', reason=empty)]
+        if code == "H5":
+            return [_not_executed(name, branch_id='h_cycle_hub_checks.h5.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='h_cycle_hub_checks.h8.nodata', reason=empty)]

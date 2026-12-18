@@ -163,14 +163,7 @@ export function useH3AdjudicationFair(params: {
    * @id h3-1.h38-reconcile
    * @order 100
    * @source 公允复核勾稽（h38Reconcile）
-   *
-   * @formula H3-8 公允价值合计 − H3-1 公允审定
-   * @name 公允价值复核合计 ↔ H3-1
-   * @category logic_check
-   * @sheet H3-8
-   * @id h3-8.h38-reconcile
-   * @order 10
-   * @source 公允复核勾稽入 H3-1（h38Reconcile）
+   * @owner useH3AdjudicationFair
    */
   const h38Reconcile = computed<H31H38Reconcile>(() => {
     const raw = getValue(ITEM_H38_ROWS)

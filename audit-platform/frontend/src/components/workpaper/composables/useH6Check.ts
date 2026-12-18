@@ -643,7 +643,7 @@ export function useH6Check(params: {
      * @sheet H6-4
      * @id h6-4.non-zero-ending-count
      * @order 80
-     * @source 期末余额清零核对（summary.）/检查表H6-4（nonZeroEndingCount）
+     * @source 期末余额清零核对/检查表H6-4（nonZeroEndingCount）
      */
     const nonZeroEndingCount = rows.value.filter(
       (r) => Math.abs(_num(r.endingBalance)) > 0.005,
@@ -659,7 +659,7 @@ export function useH6Check(params: {
      * @sheet H6-4
      * @id h6-4.h10-gain-loss-diff
      * @order 90
-     * @source 与 H10 勾稽（summary. / ，键 H10-2-rows 等）/检查表H6-4（h10GainLossDiff、_calcH10GainLoss）
+     * @source 与资产处置收益勾稽/检查表H6-4（h10GainLossDiff）
      */
     const h10GainLossDiff =
       h10 == null ? null : toDisposalGainTotal - h10
@@ -672,7 +672,7 @@ export function useH6Check(params: {
      * @sheet H6-4
      * @id h6-4.coverage-rate
      * @order 30
-     * @source 样本覆盖率（summary. = ÷ ）/检查表H6-4（coverageRate、netValueTotal、totalPopulation）
+     * @source 样本覆盖率 = 样本净值合计 ÷ 总体净值合计/检查表H6-4（coverageRate）
      */
     const coverageRate = pop > 0 ? (netValueTotal / pop) * 100 : 0
     const hasLowCoverage = pop > 0 && coverageRate < 20
@@ -791,7 +791,7 @@ export function useH6Check(params: {
    * @sheet H6-4
    * @id h6-4.sync-population-from-h62
    * @order 50
-   * @source 总体自 H6-2 带入（键 H6-2-rows）/检查表H6-4（syncPopulationFromH62、_calcLinkedPopulation）
+   * @source 检查比例总体自明细表带入/检查表H6-4（syncPopulationFromH62）
    */
   function syncPopulationFromH62(force = false): {
     ok: boolean

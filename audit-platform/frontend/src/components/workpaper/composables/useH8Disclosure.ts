@@ -194,7 +194,7 @@ export function useH8ListedDisclosure(params: {
    * @sheet 附注上市
    * @id note.pull-from-sources
    * @order 10
-   * @source 附注取数（pullFromSources / disclosureAutoFill）
+   * @source 附注取数（pullFromSources）
    *
    * @formula 从 H8-1 审定/H8-2 明细/H8-10 减值按原值、累计折旧、减值三层期初/增/减/期末带入
    * @name 使用权资产分层变动表取数

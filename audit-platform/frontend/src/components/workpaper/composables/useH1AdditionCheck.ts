@@ -409,7 +409,7 @@ export function useH1AdditionCheck(
    * @sheet H1-7
    * @id h1-7.needs-cip-acceptance-warning
    * @order 50
-   * @source CIP 转入验收提示（needsCipAcceptanceWarning）
+   * @source 在建工程转入验收提示（needsCipAcceptanceWarning）
    */
   function needsCipAcceptanceWarning(row: AdditionRow): boolean {
     if (!isCipTransferMethod(row.additionMethod)) return false
@@ -497,7 +497,7 @@ export function useH1AdditionCheck(
      * @sheet H1-7
      * @id h1-7.coverage-rate
      * @order 20
-     * @source 抽查覆盖率（summary.）（coverageRate）
+     * @source 抽查覆盖率（汇总）（coverageRate）
      */
     const coverageRate = totalAdd > 0 ? (checkedAmount / totalAdd) * 100 : 0
     return {

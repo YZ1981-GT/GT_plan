@@ -426,7 +426,7 @@ function _matchName(a: string, b: string): boolean {
  * @sheet H3-11
  * @id h3-11.dcf-present-value
  * @order 10
- * @source 预计未来现金流量按税后资本成本折现，终值按增长模型折现后加总（useH3Impairment、DcfResult）
+ * @source 预计未来现金流量按税后资本成本折现，终值按增长模型折现后加总
  */
 export function useH3Impairment(params: {
   allResponses: Ref<Map<string, ChecklistItem>>

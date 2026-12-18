@@ -456,7 +456,7 @@ export function useH2DecreaseCheck(options: {
    * @sheet H2-9
    * @id h2-9.coverage-rate
    * @order 10
-   * @source 抽查覆盖率（summary.）（coverageRate）
+   * @source 抽查覆盖率＝样本金额占本期减少合计比例（coverageRate）
    */
   const coverageRate = computed(() => {
     const pop = samplingParams.value.populationAmount

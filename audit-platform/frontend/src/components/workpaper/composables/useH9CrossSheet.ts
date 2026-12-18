@@ -192,7 +192,7 @@ export function useH9CrossSheet(allResponses: Ref<Map<string, any>>) {
    * @sheet H9-1
    * @id h9-1.amortization-vs-adjudication
    * @order 140
-   * @source H9-amort-current-interest（amortizationVsAdjudication）
+   * @source 摊销表本期利息与审定表本期利息勾稽
    */
   const amortizationVsAdjudication: ComputedRef<CrossSheetCheck> = computed(() => {
     const map = allResponses.value

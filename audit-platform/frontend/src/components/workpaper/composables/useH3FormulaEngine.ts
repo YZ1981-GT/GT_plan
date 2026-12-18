@@ -151,13 +151,6 @@ export function calcPerSqmRent(monthlyRent: number, area: number): number | null
 /**
  * 月折旧（直线法）= 原值 × (1 - 残值率) / 使用年限 / 12
  *
- * @formula 原值 × (1 − 残值率) ÷ 使用年限
- * @name 直线法折旧
- * @category 计算
- * @sheet H3-7
- * @id h3-7.straight-line-depreciation
- * @order 10
- * @source 直线法月折旧 = 原值 × (1 − 残值率) ÷ 使用年限 ÷ 12；含减值分支按减值后账面重算（calcStraightLineDepreciation）
  */
 export function calcStraightLineDepreciation(cost: number, salvageRate: number, usefulLife: number): number {
   return (cost * (1 - salvageRate)) / usefulLife / 12

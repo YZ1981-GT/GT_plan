@@ -387,7 +387,7 @@ export function useH1DisposalCheck(
      * @sheet H1-8
      * @id h1-8.coverage-rate
      * @order 30
-     * @source 抽查覆盖率（summary.）（coverageRate）
+     * @source 抽查覆盖率（汇总）（coverageRate）
      */
     const coverageRate = totalDec > 0 ? (disposalAmountTotal / totalDec) * 100 : 0
     return {
@@ -573,7 +573,7 @@ export function useH1DisposalCheck(
    * @sheet H1-8
    * @id h1-8.publish-disposal-completed
    * @order 70
-   * @source h1:disposal-completed → H10 资产处置收益 / H6 清理（publishDisposalCompleted）
+   * @source 处置完成事件 → 资产处置收益 / 清理表联动（publishDisposalCompleted）
    */
   function publishDisposalCompleted(): void {
     options?.onPublishEvent?.('h1:disposal-completed', {

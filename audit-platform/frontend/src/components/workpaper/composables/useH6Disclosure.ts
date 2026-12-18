@@ -125,7 +125,7 @@ export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRe
    * @sheet 附注上市、附注国企
    * @id note.cross-warnings
    * @order 30
-   * @source 清理明细 vs 审定勾稽/附注披露（crossWarnings、clearingVsAdjudication）
+   * @source 清理明细与审定及附注披露的勾稽提示（clearingVsAdjudication）
    *
    * @formula 1606期末未清零 → 附注需披露清理项目及超1年进展
    * @name 过渡科目未清零披露
@@ -133,7 +133,7 @@ export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRe
    * @sheet 附注上市、附注国企
    * @id note.cross-warnings-2
    * @order 40
-   * @source 过渡科目零余额与超1年完整性（crossWarnings，autoFill.transitZero / overOneYearCount）/附注披露
+   * @source 过渡科目零余额与超1年完整性/附注披露（crossWarnings）
    */
   function crossWarnings(state: H6DisclosureState): string[] {
     const warns: string[] = []
@@ -163,7 +163,7 @@ export function useH6Disclosure(allResponses: Ref<Map<string, any>> | ComputedRe
    * @sheet 附注上市、附注国企
    * @id note.pull-from-local-sources
    * @order 10
-   * @source 本底稿取数/附注披露（pullFromLocalSources、pullClearingFromH6Responses）
+   * @source 本底稿取数与附注披露（pullFromLocalSources）
    */
   function pullFromLocalSources(opts?: { overwriteNote?: boolean; existingNote?: string }): H6PullResult {
     const r = pullClearingFromH6Responses(allResponses.value)

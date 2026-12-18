@@ -163,6 +163,17 @@ export function useH5Detail(opts: {
     netValue: calcSubtotal(rows.value.map((r) => r.netValue)),
   }))
 
+  /**
+   * 交叉验证 H5-1 审定表（页面「交叉验证（H5-1审定表）」告警条数据源）
+   *
+   * @formula H5-2 期末合计 − H5-1 审定合计
+   * @name 明细 ↔ 审定交叉验证
+   * @category logic_check
+   * @sheet H5-2
+   * @id h5-2.adjudication-vs-detail
+   * @order 50
+   * @source 明细↔审定勾稽，差额超 0.01 提示原值/折耗差异（crossValidation）
+   */
   const crossValidation = computed(() => {
     const costFromAdj = opts.crossSheetCostAudited?.value ?? 0
     const deplFromAdj = opts.crossSheetDepletionAudited?.value ?? 0

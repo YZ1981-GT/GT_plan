@@ -10,11 +10,11 @@
       "name": "审定表未审数（取数）",
       "formula": "从试算平衡表科目1621生产性生物资产 unadjusted_amount 带入审定表未审数（资产负债表科目取期末余额，非发生额）",
       "category": "取数",
-      "source": "TB取数 （=1621）（loadTbData、account_codes）",
+      "source": "TB取数 （=1621）（loadTb、tbSumUnder）",
       "template_ref": null,
       "expand": null,
-      "symbol": "loadTbData",
-      "owner": "useH7FormData",
+      "symbol": "loadTb",
+      "owner": "H7TabAdjudicationCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormData.ts"
     },
     {
@@ -26,11 +26,11 @@
       "name": "审定数",
       "formula": "审定数 = 未审数 + 账项调整(AJE) + 重分类调整(RJE)",
       "category": "计算",
-      "source": "各行审定金额（calcAuditedAmount）",
+      "source": "各行审定金额（auditedOf）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcAuditedAmount",
-      "owner": "useH7FormulaEngine",
+      "symbol": "auditedOf",
+      "owner": "H7TabAdjudicationCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -42,11 +42,11 @@
       "name": "生产性生物资产原值期末余额（成本模式）",
       "formula": "原值期末余额 = 期初 + 借方发生 - 贷方发生（1621借方/资产类）",
       "category": "计算",
-      "source": "（calcAssetEndBalance）",
+      "source": "（assetEnd）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcAssetEndBalance",
-      "owner": "useH7FormulaEngine",
+      "symbol": "assetEnd",
+      "owner": "H7TabAdjudicationCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -58,11 +58,11 @@
       "name": "累计折旧期末余额",
       "formula": "累计折旧期末余额 = 期初 + 贷方发生 - 借方发生（累计折旧贷方/备抵类）",
       "category": "计算",
-      "source": "（calcContraEndBalance）",
+      "source": "（contraEnd）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcContraEndBalance",
-      "owner": "useH7FormulaEngine",
+      "symbol": "contraEnd",
+      "owner": "H7TabAdjudicationCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -74,11 +74,11 @@
       "name": "净值",
       "formula": "净值 = 原值 - 累计折旧 - 减值准备",
       "category": "计算",
-      "source": "（calcNetValue）",
+      "source": "（netValueAudited）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "useH7FormulaEngine",
+      "symbol": "netValueAudited",
+      "owner": "H7TabAdjudicationCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -90,59 +90,11 @@
       "name": "公允价值模式期末余额",
       "formula": "公允模式期末余额 = 期初 + 增加 - 减少 + 公允价值变动（公允价值计量模式审定表）",
       "category": "计算",
-      "source": "（calcFairEndBalance）",
+      "source": "（fairEnd）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcFairEndBalance",
-      "owner": "useH7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
-    },
-    {
-      "id": "h7-1.fair-value-diff-rate",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 70,
-      "name": "公允价值差异率",
-      "formula": "公允价值差异率(%) = (评估值 - 账面值) / 账面值 × 100（账面值为0时取0）",
-      "category": "计算",
-      "source": "（calcFairValueDiffRate）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcFairValueDiffRate",
-      "owner": "useH7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
-    },
-    {
-      "id": "h7-1.subtotal",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 80,
-      "name": "合计",
-      "formula": "合计 = 各项金额之和（Σ）",
-      "category": "计算",
-      "source": "（calcSubtotal）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcSubtotal",
-      "owner": "useH7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
-    },
-    {
-      "id": "h7-1.change-rate",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 90,
-      "name": "变动率",
-      "formula": "变动率(%) = (本期审定 - 上期) / 上期 × 100（上期为0时取0）",
-      "category": "计算",
-      "source": "（calcChangeRate）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcChangeRate",
-      "owner": "useH7FormulaEngine",
+      "symbol": "fairEnd",
+      "owner": "H7TabAdjudicationFair",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -162,54 +114,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationCost.vue"
     },
     {
-      "id": "h7-1.adjudication-vs-detail",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 110,
-      "name": "审定表原值合计↔明细表期末合计勾稽",
-      "formula": "H7-1 审定表原值合计（H7-1-cost-total）应与 H7-2 明细表期末合计（H7-2-cost-total）一致，|差额|<0.01",
-      "category": "logic_check",
-      "source": "（adjudicationVsDetail）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "adjudicationVsDetail",
-      "owner": "useH7CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7CrossSheet.ts"
-    },
-    {
-      "id": "h7-1.depreciation-vs-adjudication",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 120,
-      "name": "累计折旧本期计提勾稽",
-      "formula": "H7-11 折旧测算本期计提合计（H7-11-dep-total）应与 H7-1 审定表累计折旧本期贷方发生（H7-1-dep-credit）一致，|差额|<0.01",
-      "category": "logic_check",
-      "source": "（depreciationVsAdjudication）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "depreciationVsAdjudication",
-      "owner": "useH7CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7CrossSheet.ts"
-    },
-    {
-      "id": "h7-1.tb-check",
-      "sheets": [
-        "H7-1"
-      ],
-      "order": 130,
-      "name": "试算表1621期末余额(TB核对)",
-      "formula": "TB('1621','期末余额')",
-      "category": "取数",
-      "source": "审定表与试算平衡表生产性生物资产期末余额核对的取数与差额（useH7FormData）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "useH7FormData",
-      "owner": "useH7FormData",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormData.ts"
-    },
-    {
       "id": "h7-2.net-value",
       "sheets": [
         "H7-2"
@@ -218,11 +122,11 @@
       "name": "明细净值",
       "formula": "净值 = 原值 - 累计折旧 - 减值准备",
       "category": "计算",
-      "source": "（calcNetValue）",
+      "source": "（netValue）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "useH7FormulaEngine",
+      "symbol": "netValue",
+      "owner": "H7TabDetailCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -234,11 +138,11 @@
       "name": "明细合计",
       "formula": "合计 = 各明细行金额之和（Σ）",
       "category": "计算",
-      "source": "（calcSubtotal）",
+      "source": "（subtotalRow）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcSubtotal",
-      "owner": "useH7FormulaEngine",
+      "symbol": "subtotalRow",
+      "owner": "H7TabDetailCost",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
@@ -250,28 +154,28 @@
       "name": "公允模式明细期末余额",
       "formula": "公允模式期末余额 = 期初 + 增加 - 减少 + 公允价值变动（公允价值计量模式明细表）",
       "category": "计算",
-      "source": "（calcFairEndBalance）",
+      "source": "（fvEnd）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcFairEndBalance",
-      "owner": "useH7FormulaEngine",
+      "symbol": "fvEnd",
+      "owner": "H7TabDetailFair",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     },
     {
-      "id": "h7-2.price-diff-rate",
+      "id": "h7-2.adjudication-vs-detail",
       "sheets": [
         "H7-2"
       ],
-      "order": 40,
-      "name": "关联交易价差率",
-      "formula": "价差率(%) = (交易价格 - 市场价格) / 市场价格 × 100（市场价格为0时取0）",
-      "category": "计算",
-      "source": "（calcPriceDiffRate）",
+      "order": 110,
+      "name": "审定表原值合计↔明细表期末合计勾稽",
+      "formula": "H7-1 审定表原值合计（H7-1-cost-total）应与 H7-2 明细表期末合计（H7-2-cost-total）一致，|差额|<0.01",
+      "category": "logic_check",
+      "source": "（crossDiff）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcPriceDiffRate",
-      "owner": "useH7FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
+      "symbol": "crossDiff",
+      "owner": "H7TabDetailCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7CrossSheet.ts"
     },
     {
       "id": "h7-11.straight-line",
@@ -338,6 +242,22 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7DepreciationEngine.ts"
     },
     {
+      "id": "h7-1.depreciation-vs-adjudication",
+      "sheets": [
+        "H7-11"
+      ],
+      "order": 120,
+      "name": "累计折旧本期计提勾稽",
+      "formula": "H7-11 折旧测算本期计提合计（H7-11-dep-total）应与 H7-1 审定表累计折旧本期贷方发生（H7-1-dep-credit）一致，|差额|<0.01",
+      "category": "logic_check",
+      "source": "（annualDep）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "annualDep",
+      "owner": "H7TabDepreciationNoImpair",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7CrossSheet.ts"
+    },
+    {
       "id": "h7-14.prod-to-consumable",
       "sheets": [
         "H7-14"
@@ -394,12 +314,28 @@
       "name": "互转转出↔转入合计勾稽",
       "formula": "H7-14 转出金额合计（H7-14-transfer-out-total）应与转入金额合计（H7-14-transfer-in-total）一致，|差额|<0.01",
       "category": "logic_check",
-      "source": "（transferDiffCheck）",
+      "source": "（diff、diffCount）",
       "template_ref": null,
       "expand": null,
-      "symbol": "transferDiffCheck",
-      "owner": "useH7CrossSheet",
+      "symbol": "diffCount",
+      "owner": "H7TabTransferReview",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH7CrossSheet.ts"
+    },
+    {
+      "id": "h7-14.change-rate",
+      "sheets": [
+        "H7-14"
+      ],
+      "order": 90,
+      "name": "变动率",
+      "formula": "变动率(%) = (本期审定 - 上期) / 上期 × 100（上期为0时取0）",
+      "category": "计算",
+      "source": "（changeRate）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "changeRate",
+      "owner": "H7TabProductionRecord",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH7FormulaEngine.ts"
     }
   ]
 }

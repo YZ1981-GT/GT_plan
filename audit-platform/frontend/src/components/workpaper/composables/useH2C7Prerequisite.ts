@@ -60,7 +60,7 @@ function _parseState(remark: string | null | undefined, conclusion: string | nul
      * @sheet H2-8
      * @id h2-8.needs
      * @order 20
-     * @source 证据完整性（needs*Warning）
+     * @source 证据完整性：需补充程序、控制失效或存在失效项即预警（needs、Warning）
      */
     const needs =
       raw?.needsExtendedProcedures === true ||

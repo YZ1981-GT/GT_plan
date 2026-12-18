@@ -92,7 +92,7 @@ export function calcDisposalGainLoss(income: number, netValue: number, expenses:
  * @sheet H6-4
  * @id h6-4.subtotal
  * @order 40
- * @source 检查表合计（summary）/检查表H6-4（calcSubtotal）
+ * @source 检查表合计行/检查表H6-4（calcSubtotal）
  * @owner useH6Check
  */
 export function calcSubtotal(arr: number[]): number {

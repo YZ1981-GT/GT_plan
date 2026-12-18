@@ -27,7 +27,7 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
  * @category 计算
  * @sheet H1-1
  * @id h1-1.asset-end-balance
- * @order 20
+ * @order 15
  * @source 借方资产科目 1601 期末（calcAssetEndBalance）
  *
  * @formula 期初未审 + 本期增加 − 本期减少
@@ -134,7 +134,7 @@ export function calcNetValue(originalCost: number, accDepreciation: number, impa
  * @sheet H1-1
  * @id h1-1.change-rate
  * @order 70
- * @source 期初=0 返 null；|变动率|≥30% 须说明（=30）（calcChangeRate、CHANGE_RATE_THRESHOLD）
+ * @source 期初=0 算不出；|变动率|≥30% 须说明（=30）（calcChangeRate、CHANGE_RATE_THRESHOLD）
  *
  * @formula 本期增加 ÷ 期初原值 / (期末 − 期初) ÷ 期初
  * @name 增减率 / 净变动率
@@ -245,7 +245,7 @@ export function calcRemainingLife(netValue: number, annualDepreciation: number):
  * @category 计算
  * @sheet H1-6
  * @id h1-6.ratio-pct-2
- * @order 20
+ * @order 25
  * @source 比率分析②，识别少提/多提（calcRatioPct）
  * @owner useH1Analysis
  *
@@ -254,7 +254,7 @@ export function calcRemainingLife(netValue: number, annualDepreciation: number):
  * @category 计算
  * @sheet H1-6
  * @id h1-6.ratio-pct-3
- * @order 30
+ * @order 35
  * @source 比率分析③资产老化（calcRatioPct）
  * @owner useH1Analysis
  *

@@ -66,6 +66,7 @@ REALTIME: dict[str, str] = {
     "h4-note.category-pull": '页面打开时按录入数据现算，后端没有存这个值',
     "h4-note.disclosure-reconcile": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "h4-note.net-value": '页面打开时按录入数据现算，后端没有存这个值',
+    "h4-note.soe-pull": '页面打开时按录入数据现算，后端没有存这个值',
 }
 
 #: H4 登记（登记进 ``formula_subjects.SUBJECTS["H4"].bindings`` 后指向这里）

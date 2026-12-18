@@ -222,7 +222,17 @@ export function useH5Adjudication(opts: {
     ]
   })
 
-  /** 交叉验证H5-2明细 */
+  /**
+   * 交叉验证H5-2明细
+   *
+   * @formula H5-1 审定合计 − H5-2 明细期末合计
+   * @name 审定 ↔ H5-2 明细交叉验证
+   * @category logic_check
+   * @sheet H5-1
+   * @id h5-1.adjudication-vs-detail
+   * @order 70
+   * @source 明细勾稽，差额超 0.01 提示原值/折耗差异（crossValidation）
+   */
   const crossValidation = computed(() => {
     const costFromDetail = opts.crossSheetDetailCost?.value ?? 0
     const deplFromDetail = opts.crossSheetDetailDepletion?.value ?? 0

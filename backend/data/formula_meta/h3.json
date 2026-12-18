@@ -26,12 +26,12 @@
       "name": "净值（成本模式）",
       "formula": "投资性房地产原值 − 累计折旧 − 减值准备",
       "category": "计算",
-      "source": "成本模式三区块净值（calcNetValue）",
+      "source": "成本模式净值合计由三区块期末现算：原值期末 − 折旧期末 − 减值期末（netValueTotal）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "useH3TransferEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3TransferEngine.ts"
+      "symbol": "netValueTotal",
+      "owner": "useH3AdjudicationCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3AdjudicationCost.ts"
     },
     {
       "id": "h3-1.fair-end-balance",
@@ -130,22 +130,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH3FormData.ts"
     },
     {
-      "id": "h3-1.cross-validation-diff",
-      "sheets": [
-        "H3-1"
-      ],
-      "order": 90,
-      "name": "H3-2 ↔ H3-1 交叉验证",
-      "formula": "H3-2 明细期末合计 − H3-1 审定合计",
-      "category": "logic_check",
-      "source": "明细勾稽（crossValidationDiff）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "crossValidationDiff",
-      "owner": "useH3DetailCost",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3DetailCost.ts"
-    },
-    {
       "id": "h3-1.h38-reconcile",
       "sheets": [
         "H3-1"
@@ -162,22 +146,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH3AdjudicationFair.ts"
     },
     {
-      "id": "h3-1.h31-dep-reconcile",
-      "sheets": [
-        "H3-1"
-      ],
-      "order": 110,
-      "name": "H3-1 ↔ H3-7 折旧勾稽",
-      "formula": "H3-1 累计折旧本期计提 − H3-7 折旧测算合计",
-      "category": "logic_check",
-      "source": "折旧勾稽（h31DepReconcile）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "h31DepReconcile",
-      "owner": "useH3Depreciation",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3Depreciation.ts"
-    },
-    {
       "id": "h3-2.use-h3-detail-cost",
       "sheets": [
         "H3-2"
@@ -186,7 +154,7 @@
       "name": "期末余额（成本模式）",
       "formula": "原值/折旧/减值各区块 期末 = 期初 + 增加 − 减少",
       "category": "计算",
-      "source": "成本明细期末（useH3DetailCost / calcNetValue）",
+      "source": "成本明细逐行期末现算（costEnd、netValue）",
       "template_ref": null,
       "expand": null,
       "symbol": "useH3DetailCost",
@@ -218,12 +186,12 @@
       "name": "净值",
       "formula": "原值 − 累计折旧 − 减值准备",
       "category": "计算",
-      "source": "成本明细净值（calcNetValue）",
+      "source": "成本明细逐行净值：期末原值 − 折旧期末 − 减值期末（netValue）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcNetValue",
-      "owner": "useH3TransferEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3TransferEngine.ts"
+      "symbol": "useH3DetailCost",
+      "owner": "useH3DetailCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3DetailCost.ts"
     },
     {
       "id": "h3-2.subtotal",
@@ -242,6 +210,22 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH3FormulaEngine.ts"
     },
     {
+      "id": "h3-1.cross-validation-diff",
+      "sheets": [
+        "H3-2"
+      ],
+      "order": 90,
+      "name": "H3-2 ↔ H3-1 交叉验证",
+      "formula": "H3-2 明细期末合计 − H3-1 审定合计",
+      "category": "logic_check",
+      "source": "明细期末原值审定合计与审定表审定数现算差额（crossValidationDiff）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "crossValidationDiff",
+      "owner": "useH3DetailCost",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3DetailCost.ts"
+    },
+    {
       "id": "h3-3.adjustment-sync",
       "sheets": [
         "H3-3"
@@ -250,12 +234,12 @@
       "name": "调整净额",
       "formula": "借方调整金额 − 贷方调整金额（1503/1504/1505 按科目归集）",
       "category": "计算",
-      "source": "调整回写（adjustmentSync）",
+      "source": "调整按科目归集汇总（syncSummary）",
       "template_ref": null,
       "expand": null,
-      "symbol": "adjustmentSync",
-      "owner": "useH3CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3CrossSheet.ts"
+      "symbol": "syncSummary",
+      "owner": "useH3Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3Adjustment.ts"
     },
     {
       "id": "h3-3.is-balanced",
@@ -274,6 +258,22 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH3FormulaEngine.ts"
     },
     {
+      "id": "h3-6.row-net-value",
+      "sheets": [
+        "H3-6"
+      ],
+      "order": 5,
+      "name": "净值（纯函数）",
+      "formula": "投资性房地产原值 − 累计折旧 − 减值准备",
+      "category": "计算",
+      "source": "互转行净值 = 原值 − 累计折旧 − 减值准备（netFull）",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "calcNetValue",
+      "owner": "useH3TransferEngine",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3TransferEngine.ts"
+    },
+    {
       "id": "h3-6.conversion-amount",
       "sheets": [
         "H3-6"
@@ -286,7 +286,7 @@
       "template_ref": null,
       "expand": null,
       "symbol": "calcSelfToInvestCost",
-      "owner": "useH3TransferEngine",
+      "owner": "useH3TransferReview",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useH3TransferEngine.ts"
     },
     {
@@ -298,28 +298,28 @@
       "name": "互转汇总取数",
       "formula": "读 H1 固定资产 / H2 在建工程 互转对方数",
       "category": "取数",
-      "source": "互转汇总（transferSummary）",
+      "source": "互转按方向汇总（totalSummary）",
       "template_ref": null,
       "expand": null,
-      "symbol": "transferSummary",
-      "owner": "useH3CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3CrossSheet.ts"
+      "symbol": "totalSummary",
+      "owner": "useH3TransferReview",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3TransferReview.ts"
     },
     {
-      "id": "h3-7.straight-line-depreciation",
+      "id": "h3-1.h31-dep-reconcile",
       "sheets": [
         "H3-7"
       ],
-      "order": 10,
-      "name": "直线法折旧",
-      "formula": "原值 × (1 − 残值率) ÷ 使用年限",
-      "category": "计算",
-      "source": "直线法月折旧 = 原值 × (1 − 残值率) ÷ 使用年限 ÷ 12；含减值分支按减值后账面重算（calcStraightLineDepreciation）",
+      "order": 110,
+      "name": "H3-1 ↔ H3-7 折旧勾稽",
+      "formula": "H3-1 累计折旧本期计提 − H3-7 折旧测算合计",
+      "category": "logic_check",
+      "source": "折旧勾稽差异现算（h31DepReconcile）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcStraightLineDepreciation",
-      "owner": "useH3FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3FormulaEngine.ts"
+      "symbol": "h31DepReconcile",
+      "owner": "useH3Depreciation",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3Depreciation.ts"
     },
     {
       "id": "h3-8.h38-reconcile",
@@ -330,12 +330,12 @@
       "name": "公允价值复核合计 ↔ H3-1",
       "formula": "H3-8 公允价值合计 − H3-1 公允审定",
       "category": "logic_check",
-      "source": "公允复核勾稽入 H3-1（h38Reconcile）",
+      "source": "公允复核差异现算（h31Reconcile）",
       "template_ref": null,
       "expand": null,
-      "symbol": "h38Reconcile",
-      "owner": "useH3AdjudicationFair",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3AdjudicationFair.ts"
+      "symbol": "h31Reconcile",
+      "owner": "useH3FairValueReview",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useH3FairValueReview.ts"
     },
     {
       "id": "h3-10.recoverable-amount",
@@ -410,7 +410,7 @@
       "name": "DCF 现值 / 终值 / WACC",
       "formula": "Σ(现金流/(1+r)^t) + 终值现值；税后 WACC 折现",
       "category": "计算",
-      "source": "预计未来现金流量按税后资本成本折现，终值按增长模型折现后加总（useH3Impairment、DcfResult）",
+      "source": "预计未来现金流量按税后资本成本折现，终值按增长模型折现后加总",
       "template_ref": null,
       "expand": null,
       "symbol": "useH3Impairment",
@@ -426,7 +426,7 @@
       "name": "应计租金",
       "formula": "租赁月数 × 月租金",
       "category": "计算",
-      "source": "应计租金（useH3RentalIncome）",
+      "source": "应计租金",
       "template_ref": null,
       "expand": null,
       "symbol": "useH3RentalIncome",

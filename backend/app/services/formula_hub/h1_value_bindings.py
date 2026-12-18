@@ -32,8 +32,12 @@ BINDINGS: tuple[Binding, ...] = tuple(
     for item, prefix, label in _ROWS
 )
 
-#: 元数据 id → 勾稽标识（H1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（``h1_extra_checks.CHECK_*``，守卫断言两边相等）
+CHECK_BINDINGS: dict[str, str] = {
+    "h1-1.triangle-reconciliation": "h1.triangle",
+    "h1-1.difference-rows": "h1.tb_diff",
+    "h1-1.adjustment-check": "h1.aje_rje_check",
+}
 
 _PAGE = "页面打开时按录入数据现算，后端没有存这个值"
 _DIFF = "差额由页面现算，后端没有存差额"
@@ -50,11 +54,8 @@ REALTIME: dict[str, str] = {
     "h1-1.subtotal": _PAGE,
     "h1-1.net-rows": _PAGE,
     "h1-1.change-rate": _PAGE,
-    "h1-1.triangle-reconciliation": _DIFF,
     "h1-1.sync-adjustments-from-h3": "调整分摊由页面按科目码与名称关键词分摊，后端没有存分摊结果",
     "h1-1.apply-category-prefill": "预填由页面按试算表子科目带入，后端没有存预填结果",
-    "h1-1.difference-rows": _DIFF,
-    "h1-1.adjustment-check": _DIFF,
     "h1-1.publish-to-tb": "审定数经中文二次确认走显式发布门回写试算表；公式中心只显示试算表现值",
     "h1-2.asset-end-balance": "明细逐行现算；后端只存了审定行明细审定数",
     "h1-2.recalc-detail-row": _PAGE,

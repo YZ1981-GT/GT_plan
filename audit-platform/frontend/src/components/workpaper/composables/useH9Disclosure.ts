@@ -48,7 +48,7 @@ function _parseH92Rows(map: Map<string, any>): any[] {
  * @sheet 附注上市
  * @id note.sum-reclass
  * @order 20
- * @source .rje（_sumReclass、_blockTotals）
+ * @source 附注披露各区块重分类合计（_sumReclass、_blockTotals）
  */
 function _sumReclass(h92: any[]): number {
   return amt(h92.reduce((s, r) => s + num(r?.reclassification), 0))
@@ -171,7 +171,7 @@ export function useH9ListedDisclosure(params: {
    * @sheet 附注上市
    * @id note.pull-from-sources
    * @order 10
-   * @source （pullFromSources）
+   * @source 从审定表与明细表带入分类金额、一年内到期与本期利息
    *
    * @formula 从 H9-1 带入租赁负债原值、未确认融资费用(期末/期初)，从 H9-2 带入一年内到期重分类
    * @name 从审定表/明细带入
@@ -179,7 +179,7 @@ export function useH9ListedDisclosure(params: {
    * @sheet 附注国企
    * @id note.pull-from-sources-2
    * @order 10
-   * @source （pullFromSources、_blockTotals）
+   * @source 从审定表与明细表带入租赁负债与一年内到期重分类（_blockTotals）
    */
   function pullFromSources(): { message: string } {
     const h91 = _parseH91Rows(allResponses.value)

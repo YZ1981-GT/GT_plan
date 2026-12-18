@@ -108,7 +108,7 @@ export function calcContraLiabilityEndBalance(begin: number, debit: number, cred
  * @sheet H9-1
  * @id h9-1.net-liability
  * @order 40
- * @source row18=row8−row13（calcNetLiability、netAudited）
+ * @source 租赁负债净额＝原值审定合计−未确认融资费用审定合计（calcNetLiability、netAudited）
  * @owner useH9Adjudication
  */
 export function calcNetLiability(liability: number, unearnedFinanceCost: number): number {
@@ -209,7 +209,7 @@ export function calcMaturityBucketsSum(
  * @sheet H9摊销表
  * @id h9-x.subtotal
  * @order 70
- * @source validation（calcSubtotal）
+ * @source 摊销参数逐列求和（calcSubtotal）
  * @owner useH9Amortization
  */
 export function calcSubtotal(arr: number[]): number {

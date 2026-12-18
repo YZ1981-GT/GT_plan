@@ -49,7 +49,7 @@ const ITEM_PREFIX_15 = 'H5-15'
  * @sheet H5-14
  * @id h5-14.recoverable-amount
  * @order 10
- * @source 可收回金额取录入的公允价值减处置费用净额与现金流量现值（useH5Impairment）
+ * @source 可收回金额取录入的公允价值减处置费用净额与现金流量现值
  *
  * @formula MAX(账面价值 − 可收回金额, 0)
  * @name 应计提减值
@@ -57,7 +57,7 @@ const ITEM_PREFIX_15 = 'H5-15'
  * @sheet H5-14
  * @id h5-14.required-provision
  * @order 20
- * @source 应计提减值 = 账面价值 − 可收回金额，不小于零（useH5Impairment、impairmentLoss）
+ * @source 应计提减值 = 账面价值 − 可收回金额，不小于零（impairmentLoss）
  *
  * @formula MAX(应计提 − 已计提, 0)
  * @name 本期应补提减值
@@ -65,7 +65,7 @@ const ITEM_PREFIX_15 = 'H5-15'
  * @sheet H5-14
  * @id h5-14.top-up-provision
  * @order 30
- * @source 本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回（useH5Impairment、additionalImpairment）
+ * @source 本期应补提减值 = 应计提 − 已计提，不小于零；减值不得转回（additionalImpairment）
  *
  * @formula H5-14 应计提 − H5-1 减值审定
  * @name 减值 ↔ 审定减值段勾稽
@@ -73,7 +73,7 @@ const ITEM_PREFIX_15 = 'H5-15'
  * @sheet H5-14
  * @id h5-14.impairment-reconcile
  * @order 40
- * @source H5-14 应计提合计与 H5-1 减值审定的勾稽差额（useH5Impairment）
+ * @source H5-14 应计提合计与 H5-1 减值审定的勾稽差额
  */
 export function useH5Impairment(opts: {
   allResponses: Ref<Map<string, ChecklistItem>>

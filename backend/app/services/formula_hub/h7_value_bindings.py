@@ -28,19 +28,16 @@ CHECK_BINDINGS: dict[str, str] = {}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
-    "h7-1.adjudication-vs-detail": '页面打开时按录入数据现算，后端没有存这个值',
+    "h7-2.adjudication-vs-detail": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.asset-end-balance": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.audited-amount": '页面打开时按录入数据现算，后端没有存这个值',
-    "h7-1.change-rate": '比率由页面现算，后端没有存比率值',
+    "h7-14.change-rate": '比率由页面现算，后端没有存比率值',
     "h7-1.contra-end-balance": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.depreciation-vs-adjudication": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.fair-end-balance": '页面打开时按录入数据现算，后端没有存这个值',
-    "h7-1.fair-value-diff-rate": '差额由页面现算，后端没有存差额',
     "h7-1.load-tb-data": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.net-value": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-1.publish-to-tb": '页面打开时按录入数据现算，后端没有存这个值',
-    "h7-1.subtotal": '页面打开时按录入数据现算，后端没有存这个值',
-    "h7-1.tb-check": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "h7-11.acc-dep": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-11.dep-after-impairment": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-11.monthly-dep": '页面打开时按录入数据现算，后端没有存这个值',
@@ -51,7 +48,6 @@ REALTIME: dict[str, str] = {
     "h7-14.transfer-diff-check": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "h7-2.fair-end-balance": '页面打开时按录入数据现算，后端没有存这个值',
     "h7-2.net-value": '页面打开时按录入数据现算，后端没有存这个值',
-    "h7-2.price-diff-rate": '差额由页面现算，后端没有存差额',
     "h7-2.subtotal": '页面打开时按录入数据现算，后端没有存这个值',
 }
 

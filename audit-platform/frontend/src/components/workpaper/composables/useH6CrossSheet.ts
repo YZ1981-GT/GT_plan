@@ -123,7 +123,7 @@ export function useH6CrossSheet(allResponses: Ref<Map<string, any>>) {
    * @sheet H6-1
    * @id h6-1.adjudication-vs-detail
    * @order 110
-   * @source 审定表 vs 明细表勾稽（键 H6-1-disposal-gain-loss / H6-2-subtotal-gain-loss）/审定表H6-1（adjudicationVsDetail）
+   * @source 审定表与明细表净损益勾稽/审定表H6-1（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheck> = computed(() => {
     const adjGainLoss = _getResponseNum(allResponses.value, 'H6-1-disposal-gain-loss')
@@ -189,7 +189,7 @@ export function useH6CrossSheet(allResponses: Ref<Map<string, any>>) {
    * @sheet H6-3
    * @id h6-3.h63-adjustment-sync
    * @order 10
-   * @source H6-3 调整分录汇总账项净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingAjeNet）
+   * @source 调整分录汇总账项净额/调整分录H6-3（h63AdjustmentSync）
    *
    * @formula 报表(重分类)调整净额 = Σ(借方 − 贷方)（类别=报表调整/RJE，科目1606）
    * @name 科目1606报表净额
@@ -197,7 +197,7 @@ export function useH6CrossSheet(allResponses: Ref<Map<string, any>>) {
    * @sheet H6-3
    * @id h6-3.h63-adjustment-sync-2
    * @order 20
-   * @source H6-3 调整分录汇总报表净额（.，键 H6-3-rows）/调整分录H6-3（h63AdjustmentSync、clearingRjeNet）
+   * @source 调整分录汇总报表净额/调整分录H6-3（h63AdjustmentSync）
    */
   const h63AdjustmentSync: ComputedRef<H63AdjustmentSync> = computed(() => {
     const resp = allResponses.value.get('H6-3-rows')

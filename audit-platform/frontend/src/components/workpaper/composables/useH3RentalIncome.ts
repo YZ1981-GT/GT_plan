@@ -289,7 +289,7 @@ export function sumMonthlyActual(row: RentalContractRow): number {
  * @sheet H3-14
  * @id h3-14.use-h3-rental-income
  * @order 10
- * @source 应计租金（useH3RentalIncome）
+ * @source 应计租金
  */
 export function useH3RentalIncome(params: {
   allResponses: Ref<Map<string, ChecklistItem>>

@@ -427,7 +427,7 @@ export function useH10Disclosure(options: {
    * @sheet 附注上市
    * @id note.pull-from-adjudication
    * @order 10
-   * @source 上市披露从审定表带入（pullFromAdjudication）
+   * @source 上市披露从审定表带入分类金额（pullFromAdjudication）
    *
    * @formula 披露主表各处置分项本期/上期金额取H10-1审定分项审定数；非经常性损益列默认取本期审定数
    * @name 披露主表从H10-1带入
@@ -435,7 +435,7 @@ export function useH10Disclosure(options: {
    * @sheet 附注国企
    * @id note.pull-from-adjudication-2
    * @order 10
-   * @source 国企披露从审定表带入（pullFromAdjudication）
+   * @source 国企披露从审定表带入分类金额（pullFromAdjudication）
    */
   function pullFromAdjudication(): void {
     if (options.isReadonly.value) return

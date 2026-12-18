@@ -1,0 +1,191 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "2.3 `h{c}_value_bindings.py` 逐科加 BINDINGS（行级前缀通配、标量精确键）、删已转正 REALTIME id；`value_source_field_names` 补新字段中文名（🔴 先 grep 同键防重复键覆盖，D4 教训）+ `test_value_source_labels_chinese` 守卫同步——**字段中文名已补 44 条目、守卫已扩 H 系 8 科 + PBT `_NAME_FIELDS` 补 name/category；BINDINGS 按宁缺勿造留空（真库 0 键，写入方刚建、等前端录入后再登记转正）**": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688273
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551691668
+      }
+    ],
+    "2.5 真库落地验证：【测试】安徽统一刷新后现扫 H 系值键数（预期从 15 涨），刷新 `tests/fixtures/value_source_keys/h{c}.txt`（现扫，不预写数字）——**刷新链路已通（8 科 linked，job 225ca88d），现扫 H 系 0 键（前端未录入 H2~H10 审定表），无键可钉夹具；H1 的 15 键在另一项目 wp dbd9cc36 不受影响；待前端录入后复扫**": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688337
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551691702
+      }
+    ],
+    "5.1 **H2~H10 九科** parity 守卫接 `standard_suite`（照 D4~D7 / F3~F5 的 `SuiteData` 装配；某科无 PIN 可钉则 `pin_min` 相应放宽并备注，不硬凑）": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688375
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551700701
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797572216926
+      }
+    ],
+    "5.2 **H1 最后接** `standard_suite`：若 1.3 确认骨架缺反向断言 ⇒ 给 `meta_parity_skeleton` 补共用判据（键清单非空 ⇒ BINDINGS∪CHECK∪REALTIME 覆盖全部 id 且互斥）+ 全科目跑一遍（D4~D7 等同步受益）；再装 H1 的 `SuiteData`": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688411
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551700733
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797572216900
+      }
+    ],
+    "5.3 `subject_guard_registry` 补 `H1_NO_COMPUTATION` ~ `H10_NO_COMPUTATION`（从各守卫页签清单减元数据覆盖 sheets 现算）；H 系守卫改读 registry": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688439
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551700758
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797572216947
+      }
+    ],
+    "5.4 `gen_formula_meta.CONFIGS` 补 H1~H10（逐科核对页签清单文件与 @expand；不适配科跳过并备注）；`--check` 全绿基线": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688465
+      },
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551700778
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797577248526
+      }
+    ],
+    "5.5 清 source 残留开发措辞（改前端 JSDoc `@source` → `gen --write`，diff 只含 source；2026-12-17 宽判据现扫 **40 条**，探针 `tmp_h_spec_review/count_source_module_names.py`）。🔴 残留分两类：`useXxx` 模块名 + `pullFromXxx`/`blockTotals` 等函数名，按骨架 `source_identifier_problems` 判据识别勿只 grep `use`；🔴 动了前端源码 ⇒ 重建离屏产物（`node node_modules/vite/bin/vite.js build --config tools/headless-disclosure/vite.config.ts`）并核对新鲜度": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688492
+      },
+      {
+        "executionId": "62d18908-2f42-4d9d-ac8b-86e0b63bc6c7",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797556069919
+      },
+      {
+        "executionId": "86e6d867-f5ce-42a4-b8de-61e80a87266c",
+        "chatSessionId": "sess_e7920692-2bd0-43f6-9d49-d8078834a586",
+        "timestamp": 1797589740335
+      }
+    ],
+    "5.6 棘轮守卫（按 1.3 结论做全局版或 H 系子集）+ 变异打红验证": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688518
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797565404860
+      },
+      {
+        "executionId": "f23d840a-5159-421f-af2e-2a63d491d9e3",
+        "chatSessionId": "sess_e7920692-2bd0-43f6-9d49-d8078834a586",
+        "timestamp": 1797584187906
+      }
+    ],
+    "6.1 回归差集：`formula_hub` + `formula_management` 全量 vs HEAD 基线（分离头 worktree），失败集合差集，新增红才修；已知环境红/并发会话产物不计（记录归属）": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688549
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797580221544
+      }
+    ],
+    "6.2 浏览器实测：无头脚本只读打开【测试】安徽 H1/H8 公式中心，带值 + 勾稽显示 + 0 console error；证据落 `tmp_h_formula_review/EVIDENCE.md`": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688576
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797580221578
+      },
+      {
+        "executionId": "86e6d867-f5ce-42a4-b8de-61e80a87266c",
+        "chatSessionId": "sess_e7920692-2bd0-43f6-9d49-d8078834a586",
+        "timestamp": 1797589740369
+      }
+    ],
+    "6.3 真实项目只读核查：重药安徽 0ec33ac9 H 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688612
+      },
+      {
+        "executionId": "c65161da-1b12-4d14-a447-d7565b8b5f86",
+        "chatSessionId": "sess_a3d5279b-3c84-4aa1-bdef-16501743fa13",
+        "timestamp": 1797580221607
+      }
+    ],
+    "6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法）；`git add` 后核对暂存计数；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore 提交；INDEX 活跃表登记本 spec 行": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688645
+      },
+      {
+        "executionId": "86e6d867-f5ce-42a4-b8de-61e80a87266c",
+        "chatSessionId": "sess_e7920692-2bd0-43f6-9d49-d8078834a586",
+        "timestamp": 1797589769981
+      }
+    ],
+    "6.5 memory.md 锚点更新（≤300 行硬约束：本 spec 收口后压缩为一行活跃记录）": [
+      {
+        "executionId": "5395f9b2-96da-4ecf-8777-6e889237b425",
+        "chatSessionId": "sess_822be95a-4c55-4d62-b4db-2c1f01e4563d",
+        "timestamp": 1797551688693
+      }
+    ]
+  }
+}

@@ -241,6 +241,17 @@ export function useH3AdjudicationCost(params: {
     audited: calcSubtotal(impairRows.value.map((r) => r.audited)),
   }))
 
+  /**
+   * 净值合计 = 原值期末 − 折旧期末 − 减值期末（三区块合计行现算，H3-1 审定页直接渲染）。
+   *
+   * @formula 投资性房地产原值 − 累计折旧 − 减值准备
+   * @name 净值（成本模式）
+   * @category 计算
+   * @sheet H3-1
+   * @id h3-1.net-value
+   * @order 20
+   * @source 成本模式净值合计由三区块期末现算：原值期末 − 折旧期末 − 减值期末（netValueTotal）
+   */
   const netValueTotal = computed(
     () => originalTotal.value.endBalance - depTotal.value.endBalance - impairTotal.value.endBalance,
   )

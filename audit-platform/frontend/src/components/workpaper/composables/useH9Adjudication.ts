@@ -295,7 +295,7 @@ export function useH9Adjudication(params: {
    * @sheet H9-1
    * @id h9-1.sync-aje-rje-from-adjustment
    * @order 100
-   * @source H9-4-rows（syncAjeRjeFromAdjustment）
+   * @source 从调整分录表带入租赁负债与未确认融资费用的调整额（syncAjeRjeFromAdjustment）
    */
   function syncAjeRjeFromAdjustment(ajeNet = 0, rjeNet = 0): {
     applied: boolean
@@ -506,7 +506,7 @@ export function useH9Adjudication(params: {
    * @sheet H9-1
    * @id h9-1.publish-adjudicated
    * @order 110
-   * @source 发布 substantive:adjudicated（publishAdjudicated、onWritebackTB）
+   * @source 审定合计回写试算平衡表（publishAdjudicated、onWritebackTB）
    */
   async function publishAdjudicated(): Promise<void> {
     if (onWritebackTB) {

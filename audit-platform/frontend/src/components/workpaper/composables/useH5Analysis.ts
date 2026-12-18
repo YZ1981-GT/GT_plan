@@ -44,7 +44,7 @@ const ITEM_PREFIX = 'H5-6'
  * @sheet H5-6
  * @id h5-6.material-change-flag
  * @order 20
- * @source 变动率超过 30% 标记异常项须说明（useH5Analysis）
+ * @source 变动率超过 30% 标记异常项须说明
  */
 export function useH5Analysis(opts: {
   allResponses: Ref<Map<string, ChecklistItem>>

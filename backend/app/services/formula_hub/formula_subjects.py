@@ -253,18 +253,22 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.g14_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("G14-",),
     ),  # 信用减值损失
-    # spec formula-center-subject-rollout 批 4：H1~H10 无展开维度、不读 checklist、无勾稽产出；
+    # spec formula-center-subject-rollout 批 4：H1~H10 无展开维度、不读 checklist；
     # H 系附注条目用 h{c}-note.* 各挂各表、不共用 ⇒ 无 shared_sheets 登记。
+    # spec h-cycle-formula-second-tier-closure R3：H1/H2/H5/H8 登记 check_producer（h{c}_extra_checks，
+    # warn=False 留痕级）；H3/H4/H6/H9/H10 无勾稽产出方（波次 1~3 裁决）、H7 审定表前端未实现 ⇒ 不登记。
     "H1": SubjectSpec(
         code="H1",
         sheet_resolver=f"{_HUB}.h1_formula_instance:resolve_h1_sheet_code",
         bindings=f"{_HUB}.h1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.h1_extra_checks:subject_checks",
         item_prefixes=("H1-",),
     ),  # 固定资产
     "H2": SubjectSpec(
         code="H2",
         sheet_resolver=f"{_HUB}.h2_formula_instance:resolve_h2_sheet_code",
         bindings=f"{_HUB}.h2_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.h2_extra_checks:subject_checks",
         item_prefixes=("H2-",),
     ),  # 在建工程
     "H3": SubjectSpec(
@@ -283,6 +287,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="H5",
         sheet_resolver=f"{_HUB}.h5_formula_instance:resolve_h5_sheet_code",
         bindings=f"{_HUB}.h5_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.h5_extra_checks:subject_checks",
         item_prefixes=("H5-",),
     ),  # 油气资产
     "H6": SubjectSpec(
@@ -301,6 +306,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="H8",
         sheet_resolver=f"{_HUB}.h8_formula_instance:resolve_h8_sheet_code",
         bindings=f"{_HUB}.h8_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.h8_extra_checks:subject_checks",
         item_prefixes=("H8-",),
     ),  # 使用权资产
     "H9": SubjectSpec(

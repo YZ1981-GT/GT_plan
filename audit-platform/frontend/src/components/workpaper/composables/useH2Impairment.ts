@@ -995,7 +995,7 @@ export function useH2Impairment(options: {
    * @sheet H2-15
    * @id h2-15.supplement-rows
    * @order 30
-   * @source CAS8 不得转回；减值 AJE 借 6701 / 贷 1604（ computed）（supplementRows）
+   * @source CAS8 资产减值不得转回；补提分录借 6701 / 贷 1604（supplementRows）
    */
   const supplementRows: ComputedRef<ImpairmentCalcRow[]> = computed(() =>
     calcRows.value.filter(r => r.periodAdjustment > 0.005),

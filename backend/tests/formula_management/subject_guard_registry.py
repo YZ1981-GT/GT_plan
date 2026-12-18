@@ -245,3 +245,23 @@ G13_NO_COMPUTATION: dict[str, str] = {
 G14_NO_COMPUTATION: dict[str, str] = {
     "G14A": "审计程序表：只记录程序执行状态与结论",
 }
+#: H 循环十科（spec h-cycle-formula-second-tier-closure 任务 5.3，2026-12-18 现算：
+#: 各守卫页签清单（*FormulaSheets.ts）减 h{c}.json 元数据覆盖 sheets 与 shared_sheets；
+#: 程序表 / 监盘等宿主分发键经守卫 _HOST_ONLY_KEYS 剔除、本就不进公式中心页签清单）。
+#: 十科元数据 @sheet 已全覆盖各自页签清单 ⇒ 「无计算」候选集全部为空；
+#: 按「registry 无就地空表」验收，以下登记为空表并注明依据，后续科目录入新页签时在此补登记。
+H1_NO_COMPUTATION: dict[str, str] = {}
+#: H1 例外：H1-4 / H1-5 在页签清单里但元数据无条目，登记在守卫文件本地（其闭包引用
+#: useH1FormulaEngine 共享计算模块，迁入 registry 会触发骨架共享模块判据，见守卫文件注释）。
+H2_NO_COMPUTATION: dict[str, str] = {}
+H3_NO_COMPUTATION: dict[str, str] = {}
+H4_NO_COMPUTATION: dict[str, str] = {}
+H5_NO_COMPUTATION: dict[str, str] = {}
+H6_NO_COMPUTATION: dict[str, str] = {}
+#: H7 例外：前端审定表未实现（extract Unavailable，spec 复核修订 #2），页签清单只含
+#: 已实现的 H7-1/H7-2/H7-11/H7-14 四表且元数据全覆盖，无「无计算」候选。
+H7_NO_COMPUTATION: dict[str, str] = {}
+H8_NO_COMPUTATION: dict[str, str] = {}
+#: H9 例外：审定值在 conclusion 列（spec 复核修订 #2），现算候选集为空。
+H9_NO_COMPUTATION: dict[str, str] = {}
+H10_NO_COMPUTATION: dict[str, str] = {}

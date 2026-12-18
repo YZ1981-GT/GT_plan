@@ -198,7 +198,7 @@ export function normalizeH9DetailRow(raw: any): H9DetailRow {
  * @sheet H9-2
  * @id h9-2.use-h9-detail
  * @order 20
- * @source （useH9Detail、_normalizeRow）
+ * @source 明细行归一后按行计算审定期初
  *
  * @formula 本期偿还 + 偿还AJE（J=C+G）
  * @name 审定偿还
@@ -206,7 +206,7 @@ export function normalizeH9DetailRow(raw: any): H9DetailRow {
  * @sheet H9-2
  * @id h9-2.use-h9-detail-2
  * @order 30
- * @source （useH9Detail、_normalizeRow）
+ * @source 明细行归一后按行计算审定偿还
  *
  * @formula 本期利息 + 利息AJE（K=D+H）
  * @name 审定利息
@@ -214,7 +214,7 @@ export function normalizeH9DetailRow(raw: any): H9DetailRow {
  * @sheet H9-2
  * @id h9-2.use-h9-detail-3
  * @order 40
- * @source （useH9Detail、_normalizeRow）
+ * @source 明细行归一后按行计算审定利息
  *
  * @formula 审定期末 − 重分类（N=L−M）
  * @name 最终审定
@@ -222,7 +222,7 @@ export function normalizeH9DetailRow(raw: any): H9DetailRow {
  * @sheet H9-2
  * @id h9-2.use-h9-detail-4
  * @order 60
- * @source （useH9Detail、_normalizeRow）
+ * @source 明细行归一后按行计算最终审定
  */
 export function useH9Detail(params: {
   wpId: Ref<string>
@@ -372,7 +372,7 @@ export function useH9Detail(params: {
    * @sheet H9-2
    * @id h9-2.persist
    * @order 80
-   * @source H9-1-initial-liability / H9-initial-recognition（_persist）
+   * @source 合同审定期初余额保存落库（_persist）
    */
   function _persist(): void {
     if (!onSave) return

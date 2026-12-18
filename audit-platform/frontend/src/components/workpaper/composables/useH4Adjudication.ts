@@ -49,7 +49,18 @@ export interface H4AdjudicationRow {
   isTotal?: boolean
 }
 
-/** 净值行（按分类派生：原值−减值） */
+/** 净值行（按分类派生：原值−减值）
+ *
+ * @formula 工程物资原值审定 − 减值准备审定
+ * @name 净值
+ * @category 计算
+ * @sheet H4-1
+ * @id h4-1.net-value
+ * @order 30
+ * @source 净值区逐分类与合计行的审定净值 = 原值审定 − 减值审定（netRows、netTotalRow）
+ * @symbol netRows
+ * @owner useH4Adjudication
+ */
 export interface H4NetValueRow {
   rowId: string
   name: string
@@ -349,7 +360,7 @@ function _parseJson(map: Map<string, any>, itemId: string): any {
  * @sheet H4-1
  * @id h4-1.net-identity-check
  * @order 50
- * @source 净值恒等校验：审定净值与原值审定减减值审定的差额（useH4Adjudication）
+ * @source 净值恒等校验：审定净值与原值审定减减值审定的差额
  */
 export function useH4Adjudication(params: {
   wpId: Ref<string>
@@ -573,7 +584,7 @@ export function useH4Adjudication(params: {
    * @sheet H4-1
    * @id h4-1.report-check
    * @order 70
-   * @source 与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对（fsCompareRows，涉在建工程科目）
+   * @source 与经审计财务报表核对：在建工程 + 工程物资审定合计与报表数比对，涉在建工程科目（fsCompareRows）
    */
   const fsCompareRows = computed(() => {
     const emEnd = netTotalRow.value.endAudited

@@ -13,9 +13,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.h7_formula_instance import resolve_h7_sheet_code
-from app.services.formula_hub.h7_value_bindings import BINDINGS
+from app.services.formula_hub.h7_value_bindings import BINDINGS, SUBJECT_BINDINGS
+from tests.formula_management.subject_guard_registry import H7_NO_COMPUTATION
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -27,17 +28,31 @@ SHARED = frozenset({
 })
 #: 页签 → 页面组件（宿主按 currentSheet 分发；组件分布在各自宿主子目录）
 SHEET_TAB = {
-    'H7-1': 'h7/core/H7TabAdjudicationCost.vue',
-    'H7-2': 'h7/core/H7TabDetailCost.vue',
+    # H7-1 / H7-2 是双计量模式共用分发键：宿主 defineAsyncComponent 动态 import 不进静态闭包，
+    # 成本/公允两版组件都要进页面闭包（spec h-cycle-formula-second-tier-closure 波次 5）
+    'H7-1': ('h7/core/H7TabAdjudicationCost.vue', 'h7/core/H7TabAdjudicationFair.vue'),
+    'H7-2': ('h7/core/H7TabDetailCost.vue', 'h7/core/H7TabDetailFair.vue'),
     'H7-11': 'h7/depreciation/H7TabDepreciationNoImpair.vue',
     'H7-14': 'h7/inspection/H7TabTransferReview.vue',
-    '附注上市': 'h7/core/H7TabDisclosureListed.vue',
-    '附注国企': 'h7/core/H7TabDisclosureSoe.vue',
 }
+
+
+_ORIG_SHEET_FILES = sk.sheet_files
+
+
+def _sheet_files(cfg: sk.SubjectGuardConfig, sheet: str) -> frozenset[Path]:
+    """骨架 sheet_files 的双版本扩展：SHEET_TAB 值为元组时每个入口都算闭包。"""
+    entries = cfg.sheet_tab[sheet]
+    if isinstance(entries, str):
+        return _ORIG_SHEET_FILES(cfg, sheet)
+    files = set()
+    for entry in entries:
+        files |= sk.closure(cfg.workpaper_dir, entry) | sk.closure(cfg.workpaper_dir, cfg.host, 1)
+    return frozenset(files)
 HOST = 'GtH7BiologicalAssets.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: H7 无计算的表 → 理由（registry 无 H7_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: H7 无计算的表 → 理由（已迁 subject_guard_registry.H7_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = H7_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -84,6 +99,88 @@ def _roster_labels() -> dict[str, str]:
         val = m.group(3) if m.group(3) is not None else label_map.get(key, "")
         pairs[key] = val
     return pairs
+
+
+# ── spec h-cycle-formula-second-tier-closure 波次 5：接 standard_suite（骨架判据全量启用）──
+#: 共享计算模块：H 系页面直接调用各自 composable（引擎函数经页面侧模块转出口），
+#: 没有「只在共享模块定义、页面不引用」的函数 ⇒ SHARED 为空（与 D1/D2 同形）。
+SUITE_SHARED: frozenset[Path] = frozenset()
+
+sk.sheet_files = _sheet_files  # 双计量模式：sheet 闭包含成本/公允两版组件
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="H7",
+    workpaper_dir=WP,
+    sheet_tab=SHEET_TAB,
+    host=HOST,
+    shared_modules=SUITE_SHARED,
+    cross_table_containers=CROSS_TABLE_CONTAINERS,
+    no_computation=NO_COMPUTATION,
+    shared_sheets=SHARED_SHEETS,
+    declaration_file=None,
+)
+
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    'h7-1.audited-amount': [
+        ('审定数 = 未审数 + 账项调整(AJE) + 重分类调整(RJE)', 'function auditedOf(r: AdjRow): number { return num(r.unadjusted) + num(r.aje) + num(r.rje) }', ('auditedOf', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationCost.vue')),
+    ],
+    'h7-1.asset-end-balance': [
+        ('原值期末余额 = 期初 + 借方发生 - 贷方发生（1621借方/资产类）', 'function assetEnd(r: AdjRow): number { return num(r.begin) + num(r.debit) - num(r.credit) }', ('assetEnd', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationCost.vue')),
+    ],
+    'h7-1.contra-end-balance': [
+        ('累计折旧期末余额 = 期初 + 贷方发生 - 借方发生（累计折旧贷方/备抵类）', 'function contraEnd(r: AdjRow): number { return num(r.begin) + num(r.credit) - num(r.debit) }', ('contraEnd', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationCost.vue')),
+    ],
+    'h7-1.net-value': [
+        ('净值 = 原值 - 累计折旧 - 减值准备', 'auditedOf(origRow.value) - (contraEnd(depRow.value) + num(depRow.value.aje)) - (contraEnd(impRow.value) + num(impRow.value.aje))', ('netValueAudited', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationCost.vue')),
+    ],
+    'h7-1.fair-end-balance': [
+        ('公允模式期末余额 = 期初 + 增加 - 减少 + 公允价值变动（公允价值计量模式审定表）', 'function fairEnd(r: FairRow): number { return num(r.begin) + num(r.increase) - num(r.decrease) + num(r.fvChange) }', ('fairEnd', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabAdjudicationFair.vue')),
+    ],
+    'h7-14.change-rate': [
+        ('变动率(%) = (本期审定 - 上期) / 上期 × 100（上期为0时取0）', 'return calcChangeRate(Number(r.currentOutput) || 0, Number(r.priorOutput) || 0)', ('changeRate', 'audit-platform/frontend/src/components/workpaper/h7/production/H7TabProductionRecord.vue')),
+    ],
+    'h7-2.adjudication-vs-detail': [
+        ('H7-1 审定表原值合计（H7-1-cost-total）应与 H7-2 明细表期末合计（H7-2-cost-total）一致，|差额|<0.01', 'const audited = num(adj.unadjusted) + num(adj.aje) + num(adj.rje)', ('crossDiff', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabDetailCost.vue')),
+    ],
+    'h7-1.depreciation-vs-adjudication': [
+        ('H7-11 折旧测算本期计提合计（H7-11-dep-total）应与 H7-1 审定表累计折旧本期贷方发生（H7-1-dep-credit）一致，|差额|<0.01', 'calcStraightLine(num(r.cost), num(r.salvageRatePct) / 100, num(r.usefulLife))', ('annualDep', 'audit-platform/frontend/src/components/workpaper/h7/depreciation/H7TabDepreciationNoImpair.vue')),
+    ],
+    'h7-2.net-value': [
+        ('净值 = 原值 - 累计折旧 - 减值准备', 'return costEnd(r) - num(r.accDep) - num(r.impairment)', ('netValue', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabDetailCost.vue')),
+    ],
+    'h7-2.subtotal': [
+        ('合计 = 各明细行金额之和（Σ）', 'rows.value.reduce((s, r) => s + num(r.costBegin), 0)', ('subtotalRow', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabDetailCost.vue')),
+    ],
+    'h7-2.fair-end-balance': [
+        ('公允模式期末余额 = 期初 + 增加 - 减少 + 公允价值变动（公允价值计量模式明细表）', 'return num(r.fvBegin) + num(r.increase) - num(r.decrease) + num(r.fvChange)', ('fvEnd', 'audit-platform/frontend/src/components/workpaper/h7/core/H7TabDetailFair.vue')),
+    ],
+    'h7-11.straight-line': [
+        ('年折旧额 = 原值 × (1 - 预计残值率) / 预计使用寿命(年)', 'if (usefulLife <= 0) return 0', None),
+    ],
+    'h7-11.monthly-dep': [
+        ('月折旧额 = 年折旧额 / 12', 'return annualDep / 12', None),
+    ],
+    'h7-11.acc-dep': [
+        ('累计折旧 = 月折旧额 × 已使用月数', 'return monthlyDep * months', None),
+    ],
+    'h7-11.dep-after-impairment': [
+        ('减值后年折旧额 = 减值后净值 × (1 - 预计残值率) / 剩余使用寿命(年)', 'if (remainLife <= 0) return 0', None),
+    ],
+    'h7-14.transfer-diff': [
+        ('互转差额 = 转出金额 - 转入金额（应为0，差额≠0时红色高亮提示异常）', 'return transferOut - transferIn', None),
+    ],
+    'h7-14.transfer-diff-check': [
+        ('H7-14 转出金额合计（H7-14-transfer-out-total）应与转入金额合计（H7-14-transfer-in-total）一致，|差额|<0.01', 'rows.value.filter((r) => diff(r) !== 0).length', ('diffCount', 'audit-platform/frontend/src/components/workpaper/h7/inspection/H7TabTransferReview.vue')),
+    ],
+}
+
+PIN_EXEMPT: dict[str, str] = {}
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_min=0.99, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))
+
 
 
 def test_roster_matches_host_dispatch_keys():

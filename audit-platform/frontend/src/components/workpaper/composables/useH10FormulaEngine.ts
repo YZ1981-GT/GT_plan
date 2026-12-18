@@ -34,7 +34,7 @@ export function calcAuditedAmount(unadjusted: number, aje: number, rje: number):
  * @category 计算
  * @sheet H10-1
  * @id h10-1.income-statement-net
- * @order 20
+ * @order 25
  * @source 资产处置收益发生额净额（calcIncomeStatementNet）
  */
 export function calcIncomeStatementNet(creditOccurrence: number, debitOccurrence: number): number {

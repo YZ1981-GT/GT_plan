@@ -9,23 +9,18 @@
 // ---------- 净值计算（Excel ①②③④ / ⑤⑥⑦⑧） ----------
 
 /**
- * 净值 = 原值 − 累计折旧/摊销 − 减值准备
+ * 净值 = 原值 − 累计折旧/摊销 − 减值准备（纯函数）。
+ * ⚠ 公式中心条目 h3-1.net-value / h3-2.net-value 不挂这里：H3-1 审定页与 H3-2 明细页都不 import 本函数，
+ * 各自的净值是页面侧现算（useH3AdjudicationCost.netValueTotal / useH3DetailCost 的 netValue），
+ * 标签与算式钉在那两处；本函数只被 H3-6 互转链路（useH3TransferReview）消费。
  *
  * @formula 投资性房地产原值 − 累计折旧 − 减值准备
- * @name 净值（成本模式）
+ * @name 净值（纯函数）
  * @category 计算
- * @sheet H3-1
- * @id h3-1.net-value
- * @order 20
- * @source 成本模式三区块净值（calcNetValue）
- *
- * @formula 原值 − 累计折旧 − 减值准备
- * @name 净值
- * @category 计算
- * @sheet H3-2
- * @id h3-2.net-value
- * @order 30
- * @source 成本明细净值（calcNetValue）
+ * @sheet H3-6
+ * @id h3-6.row-net-value
+ * @order 5
+ * @source 互转行净值 = 原值 − 累计折旧 − 减值准备（netFull）
  */
 export function calcNetValue(
   original: number,
@@ -58,6 +53,7 @@ export function applyConversionRatio(baseAmount: number, ratioPercent: number): 
  * @id h3-6.conversion-amount
  * @order 10
  * @source 四方向互转按转换比例结转：自用↔投资、在建↔投资、存货↔投资；公允模式差额计入公允价值变动损益或其他综合收益（calcSelfToInvestCost、calcInvestToSelfFair）
+ * @owner useH3TransferReview
  */
 export function calcSelfToInvestCost(netValue: number, ratioPercent = 100): number {
   return applyConversionRatio(netValue, ratioPercent)

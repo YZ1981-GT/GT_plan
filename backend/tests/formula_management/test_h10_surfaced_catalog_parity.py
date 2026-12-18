@@ -13,9 +13,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.h10_formula_instance import resolve_h10_sheet_code
-from app.services.formula_hub.h10_value_bindings import BINDINGS
+from app.services.formula_hub.h10_value_bindings import BINDINGS, SUBJECT_BINDINGS
+from tests.formula_management.subject_guard_registry import H10_NO_COMPUTATION
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -36,8 +37,8 @@ SHEET_TAB = {
 }
 HOST = 'GtH10AssetDisposalIncome.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: H10 无计算的表 → 理由（registry 无 H10_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: H10 无计算的表 → 理由（已迁 subject_guard_registry.H10_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = H10_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -84,6 +85,107 @@ def _roster_labels() -> dict[str, str]:
         val = m.group(3) if m.group(3) is not None else label_map.get(key, "")
         pairs[key] = val
     return pairs
+
+
+# ── spec h-cycle-formula-second-tier-closure 波次 5：接 standard_suite（骨架判据全量启用）──
+#: 共享计算模块：H 系页面直接调用各自 composable（引擎函数经页面侧模块转出口），
+#: 没有「只在共享模块定义、页面不引用」的函数 ⇒ SHARED 为空（与 D1/D2 同形）。
+SUITE_SHARED: frozenset[Path] = frozenset()
+
+SUITE_CFG = sk.SubjectGuardConfig(
+    subject="H10",
+    workpaper_dir=WP,
+    sheet_tab=SHEET_TAB,
+    host=HOST,
+    shared_modules=SUITE_SHARED,
+    cross_table_containers=CROSS_TABLE_CONTAINERS,
+    no_computation=NO_COMPUTATION,
+    shared_sheets=SHARED_SHEETS,
+    declaration_file=None,
+)
+
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    'h10-1.audited-amount': [
+        ('未审数 + 账项调整(AJE) + 重分类调整(RJE)', 'return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)', None),
+    ],
+    'h10-1.income-statement-net': [
+        ('贷方发生额 − 借方发生额（6115 贷方科目）', 'return parseNum(creditOccurrence) - parseNum(debitOccurrence)', None),
+    ],
+    'h10-1.change-amount': [
+        ('本期审定数 − 上期审定数', 'return currentAudited - priorAudited', None),
+    ],
+    'h10-1.change-rate': [
+        ('(本期审定数 − 上期审定数) ÷ |上期审定数|，上期为0时不计算；|变动率|>20%高亮并要求填写原因分析', 'if (priorAudited === 0) return null', None),
+    ],
+    'h10-1.variance': [
+        ('审定合计 − 试算平衡表数(6115)，差异>0.01高亮', 'const detailMismatch = computed(() =>', None),
+    ],
+    'h10-1.detail-cross-validation': [
+        ('H10-1审定合计 − H10-2明细处置损益合计，差异>0.01告警', 'if (!hasDetailData.value || !detailMismatch.value) return null', None),
+    ],
+    'h10-1.h10-vs-h6': [
+        ('H10-1固定资产处置审定数 − H6固定资产清理净损益，差异>0.01告警', "const h10FixedAssetTotal = readAdjRowAmount(storeRaw.value, 'fixed_asset_disposal')", None),
+    ],
+    'h10-1.source-wp-mismatches': [
+        ('按来源底稿(H1/H2/H5/H6/H7/H8/I1/DR/NM)分类：H10-2明细汇总 − H10-1对应审定分项，差异>0.01告警', "const detailRows = safeParseArray(opts.allResponses.value.get('H10-detail-rows')?.remark)", None),
+    ],
+    'h10-2.net-book-value': [
+        ('原值 − 累计折旧 − 减值准备', 'return parseNum(cost) - parseNum(accDep) - parseNum(impairment)', None),
+    ],
+    'h10-2.disposal-gain-loss': [
+        ('处置收入 − 净账面价值 − 处置费用 − 相关税费', 'return parseNum(income) - parseNum(netValue) - parseNum(expenses) - parseNum(tax)', None),
+    ],
+    'h10-2.gain-loss-rate': [
+        ('处置损益 ÷ 原值 × 100，原值为0或非有限数时不计算', 'const gl = parseNum(gainLoss)', None),
+    ],
+    'h10-2.stats-summary': [
+        ('各处置明细行处置收入合计、处置损益合计（含盈利/亏损笔数统计）', 'const list = rows.value', None),
+    ],
+    'h10-3.is-debit-credit-balanced': [
+        ('Σ借方调整金额 = Σ贷方调整金额（差异<0.01）', 'const d = debits.reduce((s, v) => s + parseNum(v), 0)', None),
+    ],
+    'h10-3.apply-adjustment-writeback': [
+        ('调整分录金额回写H10-1对应处置分项(默认fixed_asset_disposal)的账项调整(AJE)/重分类调整(RJE)', 'if (opts.isReadonly.value) return', None),
+    ],
+    'h10-4.sample-ratio': [
+        ('已挂凭证索引检查行数(或抽凭样本数) ÷ H10-2明细总体行数，低于20%告警', 'const pop = detailPopulation.value', None),
+    ],
+    'h10-4.compliance-rate': [
+        ('合规检查行数 ÷ 检查行总数', 'if (!rows.value.length) return 1', None),
+    ],
+    'h10-4.is-non-compliant': [
+        ('任一核对项(审批流程/评估依据/定价合理性/税务处理/会计期间/收入确认/费用归集/关联方)为不合规 → 该行不合规', "return CHECK_FIELDS.some((f) => row[f] === 'non_compliant')", None),
+    ],
+    'note.trial-net': [
+        ('试运行销售收入 − 试运行销售成本，回写披露主表「试运行销售损益」行（本期/上期）', 'return {', None),
+    ],
+    'note.change-amount': [
+        ('本期金额 − 上期金额；(本期 − 上期) ÷ |上期金额|', 'return currentAudited - priorAudited', None),
+    ],
+    'note.subtotal': [
+        ('各披露分项本期/上期金额之和（合计始终按全量行）', 'return values.reduce((s, v) => s + parseNum(v), 0)', None),
+    ],
+    'note.reconcile-diff': [
+        ('披露主表本期合计 − H10-1审定数，四舍五入至0.01', 'if (adjudicatedAmount.value == null) return null', None),
+    ],
+    'note.soe-non-recurring-diff': [
+        ('本期合计 − 非经常性损益合计，四舍五入至0.01', "if (variant !== 'soe') return null", None),
+    ],
+    'note.reconcile-diff-2': [
+        ('披露主表本期合计 − H10-1审定数', 'if (adjudicatedAmount.value == null) return null', None),
+    ],
+    'note.subtotal-2': [
+        ('各披露分项本期/上期/非经常性损益金额之和', 'return values.reduce((s, v) => s + parseNum(v), 0)', None),
+    ],
+}
+
+PIN_EXEMPT: dict[str, str] = {}
+
+globals().update(standard_suite(SuiteData(
+    cfg=SUITE_CFG, formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS,
+    pin_min=0.99, host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))
+
 
 
 def test_roster_matches_host_dispatch_keys():
