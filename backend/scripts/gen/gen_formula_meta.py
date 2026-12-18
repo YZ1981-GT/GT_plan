@@ -398,6 +398,125 @@ CONFIGS: dict[str, GenConfig] = {
         expands=(),
         output=META_DIR / "h10.json",
     ),
+    # spec l-cycle-formula-second-tier-closure 波次 5.3：L1~L8 进 CONFIGS。
+    # 代号后接 [A-Za-z] 防 L1 吃到将来的 L10；标签源分布照 GEN_GLOBS_PROBE 现扫——
+    # L1/L3 的 composable 另有一份在 src/composables（useL1*/useL3* 共 25 文件），其余科只在
+    # components/workpaper 侧；页签清单 l{c}FormulaSheets.ts 全在 components/workpaper/composables/。
+    # 八科 @formula 均无 @expand（现扫 l* 目录 @expand 用量 = 0）。
+    "L1": GenConfig(
+        subject="L1",
+        scan_globs=(
+            "components/workpaper/composables/useL1[A-Za-z]*.ts",
+            "components/workpaper/composables/l1[A-Za-z]*.ts",
+            "components/workpaper/l1/**/*.ts",
+            "components/workpaper/l1/**/*.vue",
+            "components/workpaper/GtL1ShortTermLoans.vue",
+            "composables/useL1[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/l1FormulaSheets.ts",
+        sheet_map_name="L1_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l1.json",
+    ),
+    "L2": GenConfig(
+        subject="L2",
+        scan_globs=(
+            "components/workpaper/composables/useL2[A-Za-z]*.ts",
+            "components/workpaper/composables/l2[A-Za-z]*.ts",
+            "components/workpaper/l2/**/*.ts",
+            "components/workpaper/l2/**/*.vue",
+            "components/workpaper/GtL2InterestPayable.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l2FormulaSheets.ts",
+        sheet_map_name="L2_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l2.json",
+    ),
+    "L3": GenConfig(
+        subject="L3",
+        scan_globs=(
+            "components/workpaper/composables/useL3[A-Za-z]*.ts",
+            "components/workpaper/composables/l3[A-Za-z]*.ts",
+            "components/workpaper/l3/**/*.ts",
+            "components/workpaper/l3/**/*.vue",
+            "components/workpaper/GtL3LongTermLoans.vue",
+            "composables/useL3[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/l3FormulaSheets.ts",
+        sheet_map_name="L3_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l3.json",
+    ),
+    "L4": GenConfig(
+        subject="L4",
+        scan_globs=(
+            "components/workpaper/composables/useL4[A-Za-z]*.ts",
+            "components/workpaper/composables/l4[A-Za-z]*.ts",
+            "components/workpaper/l4/**/*.ts",
+            "components/workpaper/l4/**/*.vue",
+            "components/workpaper/GtL4BondsPayable.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l4FormulaSheets.ts",
+        sheet_map_name="L4_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l4.json",
+    ),
+    "L5": GenConfig(
+        subject="L5",
+        scan_globs=(
+            "components/workpaper/composables/useL5[A-Za-z]*.ts",
+            "components/workpaper/composables/l5[A-Za-z]*.ts",
+            "components/workpaper/l5/**/*.ts",
+            "components/workpaper/l5/**/*.vue",
+            "components/workpaper/GtL5LongTermPayables.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l5FormulaSheets.ts",
+        sheet_map_name="L5_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l5.json",
+    ),
+    "L6": GenConfig(
+        subject="L6",
+        scan_globs=(
+            "components/workpaper/composables/useL6[A-Za-z]*.ts",
+            "components/workpaper/composables/l6[A-Za-z]*.ts",
+            "components/workpaper/l6/**/*.ts",
+            "components/workpaper/l6/**/*.vue",
+            "components/workpaper/GtL6SpecialPayables.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l6FormulaSheets.ts",
+        sheet_map_name="L6_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l6.json",
+    ),
+    "L7": GenConfig(
+        subject="L7",
+        scan_globs=(
+            "components/workpaper/composables/useL7[A-Za-z]*.ts",
+            "components/workpaper/composables/l7[A-Za-z]*.ts",
+            "components/workpaper/l7/**/*.ts",
+            "components/workpaper/l7/**/*.vue",
+            "components/workpaper/GtL7OtherNoncurrentLiabilities.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l7FormulaSheets.ts",
+        sheet_map_name="L7_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l7.json",
+    ),
+    "L8": GenConfig(
+        subject="L8",
+        scan_globs=(
+            "components/workpaper/composables/useL8[A-Za-z]*.ts",
+            "components/workpaper/composables/l8[A-Za-z]*.ts",
+            "components/workpaper/l8/**/*.ts",
+            "components/workpaper/l8/**/*.vue",
+            "components/workpaper/GtL8FinancialExpenses.vue",
+        ),
+        sheet_labels_file="components/workpaper/composables/l8FormulaSheets.ts",
+        sheet_map_name="L8_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "l8.json",
+    ),
 
 }
 _D1 = CONFIGS["D1"]

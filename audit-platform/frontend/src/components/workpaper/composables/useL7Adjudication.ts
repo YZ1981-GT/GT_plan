@@ -91,7 +91,7 @@ const DEFAULT_ROW_COUNT = 5
  * @sheet L7-1
  * @id l7-1.use-l7-adjudication
  * @order 50
- * @source 审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新（saveAndWriteback）
+ * @source 审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新
  */
 export function useL7Adjudication(
   formData: ReturnType<typeof useL7FormData>,

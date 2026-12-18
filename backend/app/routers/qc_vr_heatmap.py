@@ -40,7 +40,8 @@ _CYCLE_CHECK_MAP: dict[str, list[str]] = {
     "I": ["check_i_cycle_triangle_reconciliation"],
     "J": ["check_j_cycle_triangle_reconciliation"],
     "K": ["check_k_cycle_triangle_reconciliation"],
-    "L": ["check_l_cycle_triangle_reconciliation"],
+    # spec l-cycle-formula-second-tier-closure 波次 4：L 循环八科目统一分支（旧三角勾稽并存不退役）
+    "L": ["check_l_cycle_triangle_reconciliation", "check_l_cycle_hub_checks"],
     "M": ["check_m_cycle_triangle_reconciliation"],
     "N": ["check_n_cycle_triangle_reconciliation"],
 }

@@ -50,7 +50,7 @@ import { parseNum } from './useL8FormulaEngine'
  * @sheet L8-4
  * @id l8-4.aggregate-interest
  * @order 50
- * @source 订阅 l1/l3/l4/l5 利息事件汇总（aggregateInterest / interestFromLCycle）
+ * @source 订阅 l1/l3/l4/l5 利息事件汇总
  */
 export function aggregateInterest(l1: number, l3: number, l4: number, l5: number): number {
   return parseNum(l1) + parseNum(l3) + parseNum(l4) + parseNum(l5)
@@ -77,7 +77,7 @@ export function aggregateInterest(l1: number, l3: number, l4: number, l5: number
  * @sheet L8-4
  * @id l8-4.interest-diff
  * @order 60
- * @source |差额| < 100 元视为一致（calcInterestDiff / estimatedVsBooked）
+ * @source |差额| < 100 元视为一致
  * @owner useL8CrossSheet
  */
 export function calcInterestDiff(estimated: number, booked: number): number {

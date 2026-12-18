@@ -23,12 +23,14 @@ SUBJECT = "L2"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L2 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L2 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3，照 WAVE3_KEYS_VERIFIED §4）
+CHECK_BINDINGS: dict[str, str] = {
+    "l2-1.adjudication-vs-detail": "l2.adjudication_vs_detail",
+    "l2-3.current-balance-check": "l2.balance_check",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
-    "l2-1.adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l2-1.begin-audited": '按页面当前数据现算，后端没有存这个值',
     "l2-1.import-from-detail": '页面打开时按录入数据带入或汇总，后端没有存这个值',
     "l2-1.preferred-sub-keys": '按页面当前数据现算，后端没有存这个值',
@@ -43,7 +45,6 @@ REALTIME: dict[str, str] = {
     "l2-2.recalc-row-formulas": '按页面当前数据现算，后端没有存这个值',
     "l2-2.subtotal-by-source": '按页面当前数据现算，后端没有存这个值',
     "l2-3.aje-net-amount": '按页面当前数据现算，后端没有存这个值',
-    "l2-3.current-balance-check": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l2-3.submit-adjustment": '页面按当前数据算好后回写保存，后端不单独存这个值',
     "l2-4.checked-debit-total": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l2-4.debit-check-ratio": '比率由页面现算，后端没有存比率值',

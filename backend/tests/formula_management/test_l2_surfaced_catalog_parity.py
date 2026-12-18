@@ -14,9 +14,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l2_formula_instance import resolve_l2_sheet_code
-from app.services.formula_hub.l2_value_bindings import BINDINGS
+from app.services.formula_hub.l2_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L2_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -36,8 +37,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL2InterestPayable.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L2 无计算的表 → 理由（registry 无 L2_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L2 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L2_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L2_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -117,3 +118,80 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——候选逐条人工读前端钉片段（L2 已钉 15/15），覆盖率回铁律 1.00。
+_ADJ2 = "audit-platform/frontend/src/components/workpaper/composables/useL2Adjudication.ts"
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L2-1 审定表 ──
+    "l2-1.begin-audited": [
+        ("未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+         "const beginAudited = row.beginUnadjusted + row.beginAje + row.beginRje", None),
+        ("未审数 +", "const endAudited = row.endUnadjusted + row.endAje + row.endRje", None),
+    ],
+    "l2-1.preferred-sub-keys": [
+        ("工具1 + 工具2", "const PREFERRED_SUB_KEYS = ['tool1', 'tool2']", None),
+    ],
+    "l2-1.total-row": [
+        ("不含工具1/工具2子行", "TOTAL_ROW_KEYS.includes(r.rowKey)", None),
+    ],
+    "l2-1.unadj-change": [
+        ("期末−期初", "const unadjChange = row.endUnadjusted - row.beginUnadjusted", None),
+        ("变动额÷期初基数", "return change / base", ("calcRate", _ADJ2)),
+    ],
+    "l2-1.recon-rows": [
+        ("应付利息审定 + 应付股利审定 + 其他应付款审定", "const sumEnd = interestEnd + dividendEnd + otherEnd", None),
+        ("差异 = 合计 − 报表数", "sumEnd - reportEnd", None),
+    ],
+    "l2-1.adjudication-vs-detail": [
+        ("审定表期末合计 − 明细表期末审定合计",
+         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))", None),
+        ("明细表期末审定合计",
+         "detailTotal += parseNum(row.audited != null ? row.audited : row.endBalance)", None),
+    ],
+    # ── L2-2 明细表 ──
+    "l2-2.recalc-row-formulas": [
+        ("期初 + 本期计提 − 本期支付",
+         "calcLiabilityEndBalance(row.beginBalance, row.accrued, row.paid)", None),
+    ],
+    "l2-2.end-unadjusted": [
+        ("期末应付 + 被审计单位重分类", "const endUnadjusted = endBalance + row.entityReclass", None),
+    ],
+    "l2-2.audited": [
+        ("期末未审 + AJE + RJE", "const audited = endUnadjusted + row.aje + row.rje", None),
+    ],
+    "l2-2.adjusted-end": [
+        ("审定期初 + 审定计提 − 审定支付",
+         "calcLiabilityEndBalance(row.adjustedBegin, row.adjustedAccrued, row.adjustedPaid)", None),
+    ],
+    "l2-2.subtotal-by-source": [
+        ("按 source 分组 Σ 期末应付",
+         "result[row.source] = (result[row.source] || 0) + row.endBalance", None),
+    ],
+    # ── L2-3 调整分录 ──
+    "l2-3.current-balance-check": [
+        ("Σ 借方金额 = Σ 贷方金额", "return totalCredit - totalDebit", None),
+    ],
+    "l2-3.aje-net-amount": [
+        ("科目 2231", ".filter(e => e.accountCode === L2_GROSS_FALLBACK_STANDARD)", None),
+        ("贷方 − 借方", "return totalCredit - totalDebit", None),
+    ],
+    # ── L2-4 凭证检查 ──
+    "l2-4.checked-debit-total": [
+        ("Σ 凭证检查行 借方/贷方金额", "rows.value.reduce((s, r) => s + r.debitAmount, 0)", None),
+    ],
+    "l2-4.debit-check-ratio": [
+        ("检查合计 ÷ 本期发生额", "return base === 0 ? 0 : checkedDebitTotal.value / base", None),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L2", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

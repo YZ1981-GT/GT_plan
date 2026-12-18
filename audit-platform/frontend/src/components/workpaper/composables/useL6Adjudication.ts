@@ -86,7 +86,7 @@ export interface L6AdjudicationTotal {
  * @sheet L6-1
  * @id l6-1.use-l6-adjudication
  * @order 50
- * @source 审定保存后回写试算平衡表科目 2711，并发布审定事件通知下游刷新（saveAndWriteback）
+ * @source 审定保存后回写试算平衡表科目 2711，并发布审定事件通知下游刷新
  */
 export function useL6Adjudication(
   formData: ReturnType<typeof useL6FormData>,

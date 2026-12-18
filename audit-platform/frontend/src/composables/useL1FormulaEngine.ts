@@ -126,30 +126,9 @@ export function calcPledgeRatio(guaranteedLoan: number, assetNetValue: number): 
   return (guaranteedLoan / assetNetValue) * 100
 }
 
-// ─── 6. 征信倒轧余额 ───────────────────────────────────────
-
+// ─── 6. 征信倒轧余额（已退役） ───────────────────────────────
 /**
- * 计算报表日征信倒轧余额
- *
- * 公式：报表日倒轧余额 = 查询日余额 + 增加金额 - 减少金额
- * 来源：L1-4 征信核对表 xlsx 公式 P11: =J11+N11-O11
- *
- * 含义：征信报告查询日（如2025-01-15）到报表日（如2024-12-31）之间，
- * 用增减金额倒轧出报表日应有的余额，用于与账面对比。
- *
- * @param queryBalance - 征信查询日余额
- * @param increase - 查询日到报表日增加金额（贷方）
- * @param decrease - 查询日到报表日减少金额（借方）
- * @returns 报表日倒轧余额
- *
- * @formula 征信查询日余额 + 增加金额 − 减少金额
- * @name 报表日倒轧余额
- * @category 计算
- * @sheet L1-4
- * @id l1-4.credit-roll-forward
- * @order 10
- * @source 征信倒轧：查询日余额 + 期间增加 − 期间减少，对应源模板 P11=J11+N11−O11（calcCreditRollForward）
+ * 🔴 l1-4.credit-roll-forward 已退役（l-cycle spec 波次 5.2）：L1-4 征信核对页只有「查询日余额 vs 账面余额」
+ * 差异比对（calcCreditDiff），从未实现「增减金额倒轧报表日余额」——此函数是死函数，页面闭包不含它，
+ * parity 守卫 cited 判据打红。若将来补倒轧功能，按同公式（查询日余额+增加−减少）恢复并挂 L1-4 页面。
  */
-export function calcCreditRollForward(queryBalance: number, increase: number, decrease: number): number {
-  return queryBalance + increase - decrease
-}

@@ -691,6 +691,12 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         from app.services.formula_hub.f_cycle_registry import records_for
 
         out.extend(records_for(wp_code, wp_id, responses))
+    elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):
+        # L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2）按注册表分派；
+        # 行清单键真库全空不做行同步（KEYS_FINAL 终裁）
+        from app.services.formula_hub.l_cycle_registry import records_for
+
+        out.extend(records_for(wp_code, wp_id, responses))
     elif wp_code in ("G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11"):
         # G 循环审定结论键（spec g-cycle-formula-second-tier-closure 波次 3）按注册表分派；
         # 🔴 G1/G6 有意不登记（AUDITED_SOURCES 裁决 Unavailable，键从未写入）；行清单/披露键不做（ROI B2/B1）
@@ -729,6 +735,11 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
                       "D7-4-debit-rows", "D7-4-credit-rows", "D7-4-concentration", "D7-5-rows"])
     elif wp_code.startswith("F"):
         from app.services.formula_hub.f_cycle_registry import prune_items_for
+
+        items.extend(prune_items_for(wp_code))
+    elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):
+        # L 循环审定表锚点条目（🔴 L6 是双前缀键 L6-L6-1-total-audited，不得想当然写 L6-L6-1-tb-amount）
+        from app.services.formula_hub.l_cycle_registry import prune_items_for
 
         items.extend(prune_items_for(wp_code))
     elif wp_code in ("G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11"):

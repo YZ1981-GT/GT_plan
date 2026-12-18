@@ -105,7 +105,7 @@ export function calcInterestExpense(amortizedCost: number, eir: number): number 
  * @sheet L4-7
  * @id l4-7.end-amortized-cost-bullet
  * @order 20
- * @source 到期一次还本付息分支：利息全部资本化滚入期末摊余成本（calcEndAmortizedCost）
+ * @source 到期一次还本付息分支：利息全部资本化滚入期末摊余成本
  */
 export function calcEndAmortizedCost_Bullet(begin: number, interestExpense: number): number {
   return begin + interestExpense
@@ -136,7 +136,7 @@ export function calcEndAmortizedCost_Bullet(begin: number, interestExpense: numb
  * @sheet L4-7
  * @id l4-7.end-amortized-cost-installment
  * @order 30
- * @source 分期付息分支：期末摊余成本 = 期初 + 利息费用 − 票面利息（calcEndAmortizedCost）
+ * @source 分期付息分支：期末摊余成本 = 期初 + 利息费用 − 票面利息
  */
 export function calcEndAmortizedCost_Installment(
   begin: number,

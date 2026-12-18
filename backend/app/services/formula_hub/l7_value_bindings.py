@@ -23,19 +23,20 @@ SUBJECT = "L7"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L7 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L7 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3）
+CHECK_BINDINGS: dict[str, str] = {
+    "l7-1.validate-adjudication-vs-detail": "l7.adjudication_vs_detail",
+    "l7-3.current-balance": "l7.balance_check",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
     "l7-1.audited-amount": '按页面当前数据现算，后端没有存这个值',
     "l7-1.subtotal": '按页面当前数据现算，后端没有存这个值',
     "l7-1.use-l7-adjudication": '页面按当前数据算好后回写保存，后端不单独存这个值',
-    "l7-1.validate-adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l7-1.variance": '按页面当前数据现算，后端没有存这个值',
     "l7-1.variance-rate": '比率由页面现算，后端没有存比率值',
     "l7-2.detail-end-balance": '按页面当前数据现算，后端没有存这个值',
-    "l7-3.current-balance": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
 }
 
 #: L7 登记（登记进 ``formula_subjects.SUBJECTS["L7"].bindings`` 后指向这里）

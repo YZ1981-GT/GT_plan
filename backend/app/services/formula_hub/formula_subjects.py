@@ -467,48 +467,56 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="L1",
         sheet_resolver=f"{_HUB}.l1_formula_instance:resolve_l1_sheet_code",
         bindings=f"{_HUB}.l1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l1_subject_checks",
         item_prefixes=("L1-",),
     ),  # 短期借款
     "L2": SubjectSpec(
         code="L2",
         sheet_resolver=f"{_HUB}.l2_formula_instance:resolve_l2_sheet_code",
         bindings=f"{_HUB}.l2_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l2_subject_checks",
         item_prefixes=("L2-",),
     ),  # 应付利息
     "L3": SubjectSpec(
         code="L3",
         sheet_resolver=f"{_HUB}.l3_formula_instance:resolve_l3_sheet_code",
         bindings=f"{_HUB}.l3_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l3_subject_checks",
         item_prefixes=("L3-",),
     ),  # 长期借款
     "L4": SubjectSpec(
         code="L4",
         sheet_resolver=f"{_HUB}.l4_formula_instance:resolve_l4_sheet_code",
         bindings=f"{_HUB}.l4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l4_subject_checks",
         item_prefixes=("L4-",),
     ),  # 应付债券
     "L5": SubjectSpec(
         code="L5",
         sheet_resolver=f"{_HUB}.l5_formula_instance:resolve_l5_sheet_code",
         bindings=f"{_HUB}.l5_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l5_subject_checks",
         item_prefixes=("L5-",),
     ),  # 长期应付款
     "L6": SubjectSpec(
         code="L6",
         sheet_resolver=f"{_HUB}.l6_formula_instance:resolve_l6_sheet_code",
         bindings=f"{_HUB}.l6_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l6_subject_checks",
         item_prefixes=("L6-",),
     ),  # 专项应付款
     "L7": SubjectSpec(
         code="L7",
         sheet_resolver=f"{_HUB}.l7_formula_instance:resolve_l7_sheet_code",
         bindings=f"{_HUB}.l7_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l7_subject_checks",
         item_prefixes=("L7-",),
     ),  # 其他非流动负债
     "L8": SubjectSpec(
         code="L8",
         sheet_resolver=f"{_HUB}.l8_formula_instance:resolve_l8_sheet_code",
         bindings=f"{_HUB}.l8_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.l_extra_checks:l8_subject_checks",
         item_prefixes=("L8-",),
     ),  # 财务费用
     "M1": SubjectSpec(

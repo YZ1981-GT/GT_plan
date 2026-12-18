@@ -23,19 +23,20 @@ SUBJECT = "L6"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L6 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L6 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3）
+CHECK_BINDINGS: dict[str, str] = {
+    "l6-1.validate-adjudication-vs-detail": "l6.adjudication_vs_detail",
+    "l6-3.current-balance": "l6.balance_check",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
     "l6-1.audited-amount": '按页面当前数据现算，后端没有存这个值',
     "l6-1.subtotal": '按页面当前数据现算，后端没有存这个值',
     "l6-1.use-l6-adjudication": '页面按当前数据算好后回写保存，后端不单独存这个值',
-    "l6-1.validate-adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l6-1.variance": '按页面当前数据现算，后端没有存这个值',
     "l6-1.variance-rate": '比率由页面现算，后端没有存比率值',
     "l6-2.detail-end-balance": '按页面当前数据现算，后端没有存这个值',
-    "l6-3.current-balance": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l6-4.check-ratio": '比率由页面现算，后端没有存比率值',
 }
 

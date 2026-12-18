@@ -66,6 +66,22 @@
       "file": "audit-platform/frontend/src/composables/useL1Adjudication.ts"
     },
     {
+      "id": "l1-4.credit-vs-detail",
+      "sheets": [
+        "L1-1"
+      ],
+      "order": 45,
+      "name": "征信 ↔ 明细勾稽",
+      "formula": "Σ 征信倒轧余额 − Σ 明细期末余额",
+      "category": "logic_check",
+      "source": "|差额| ≤ 0.01 视为一致",
+      "template_ref": null,
+      "expand": null,
+      "symbol": "creditVsDetail",
+      "owner": "useL1CrossSheet",
+      "file": "audit-platform/frontend/src/composables/useL1CrossSheet.ts"
+    },
+    {
       "id": "l1-1.import-from-detail",
       "sheets": [
         "L1-1"
@@ -90,7 +106,7 @@
       "name": "TB 回写(2001)",
       "formula": "期末审定合计 → 回写 trial_balance 科目 2001",
       "category": "取数",
-      "source": "审定保存后回写试算平衡表科目 2001，并发布审定事件通知下游刷新（saveAndWriteback、accountCode）",
+      "source": "审定保存后回写试算平衡表科目 2001，并发布审定事件通知下游刷新",
       "template_ref": null,
       "expand": null,
       "symbol": "useL1Adjudication",
@@ -194,22 +210,6 @@
       "file": "audit-platform/frontend/src/composables/useL1Adjustment.ts"
     },
     {
-      "id": "l1-4.credit-roll-forward",
-      "sheets": [
-        "L1-4"
-      ],
-      "order": 10,
-      "name": "报表日倒轧余额",
-      "formula": "征信查询日余额 + 增加金额 − 减少金额",
-      "category": "计算",
-      "source": "征信倒轧：查询日余额 + 期间增加 − 期间减少，对应源模板 P11=J11+N11−O11（calcCreditRollForward）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcCreditRollForward",
-      "owner": "useL1FormulaEngine",
-      "file": "audit-platform/frontend/src/composables/useL1FormulaEngine.ts"
-    },
-    {
       "id": "l1-4.credit-diff",
       "sheets": [
         "L1-4"
@@ -224,22 +224,6 @@
       "symbol": "calcCreditDiff",
       "owner": "useL1CreditCheck",
       "file": "audit-platform/frontend/src/composables/useL1FormulaEngine.ts"
-    },
-    {
-      "id": "l1-4.credit-vs-detail",
-      "sheets": [
-        "L1-4"
-      ],
-      "order": 30,
-      "name": "征信 ↔ 明细勾稽",
-      "formula": "Σ 征信倒轧余额 − Σ 明细期末余额",
-      "category": "logic_check",
-      "source": "|差额| ≤ 0.01 视为一致（creditVsDetail）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "creditVsDetail",
-      "owner": "useL1CrossSheet",
-      "file": "audit-platform/frontend/src/composables/useL1CrossSheet.ts"
     },
     {
       "id": "l1-5.start-date",

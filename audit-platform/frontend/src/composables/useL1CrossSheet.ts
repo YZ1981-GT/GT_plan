@@ -117,14 +117,16 @@ export function useL1CrossSheet(
   /**
    * 征信倒轧余额合计 应= 明细表 endBalance 合计
    * 差额 = Σ(征信行.creditBalance) - Σ(明细行.endBalance)
+   * （本勾稽的真实消费页是 L1-1 审定页——跨表展示值；L1-4 检查表本身的
+   *   征信差异核对是 l1-4.credit-diff / calcCreditDiff，另一条目）
    *
    * @formula Σ 征信倒轧余额 − Σ 明细期末余额
    * @name 征信 ↔ 明细勾稽
    * @category logic_check
-   * @sheet L1-4
+   * @sheet L1-1
    * @id l1-4.credit-vs-detail
-   * @order 30
-   * @source |差额| ≤ 0.01 视为一致（creditVsDetail）
+   * @order 45
+   * @source |差额| ≤ 0.01 视为一致
    */
   const creditVsDetail: ComputedRef<CreditVsDetailResult> = computed(() => {
     // 征信核对表：各行 creditBalance 合计

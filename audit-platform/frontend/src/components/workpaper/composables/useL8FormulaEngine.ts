@@ -241,7 +241,7 @@ export function isChangeRateExceeding(rate: number | 'N/A', threshold: number): 
  * @sheet L8-1
  * @id l8-1.validate-adjudication-vs-detail
  * @order 70
- * @source |差额| < 0.01 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）
+ * @source |差额| < 0.01 视为匹配
  */
 export function validateAdjudicationVsDetail(
   adjTotal: number,

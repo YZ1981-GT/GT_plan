@@ -174,7 +174,7 @@ function netRow(gross: L5AdjTotalRow | L5AdjComputedRow, unrec: L5AdjTotalRow | 
  * @sheet L5-1
  * @id l5-1.use-l5-adjudication-2
  * @order 60
- * @source 原值审定与未确认融资费用审定分别回写双科目，并发布审定事件通知下游刷新（saveAndWriteback）
+ * @source 原值审定与未确认融资费用审定分别回写双科目，并发布审定事件通知下游刷新
  */
 export function useL5Adjudication(
   formData: ReturnType<typeof useL5FormData>,
@@ -233,7 +233,7 @@ export function useL5Adjudication(
    * @sheet L5-1
    * @id l5-1.computed-net-rows
    * @order 20
-   * @source 报表列报=面值−未确认=现值（computedNetRows，calcNetPayable）
+   * @source 报表列报=面值−未确认=现值
    */
   const computedNetRows: ComputedRef<L5AdjTotalRow[]> = computed(() => {
     return CATEGORIES.map(cat => {

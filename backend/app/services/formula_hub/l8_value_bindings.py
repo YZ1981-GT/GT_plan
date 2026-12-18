@@ -23,8 +23,11 @@ SUBJECT = "L8"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L8 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L8 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3；l8.balance_check 无元数据 id
+#: 只进 detail.checks 不登记，WAVE3_KEYS_VERIFIED §4）
+CHECK_BINDINGS: dict[str, str] = {
+    "l8-1.validate-adjudication-vs-detail": "l8.adjudication_vs_detail",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
@@ -34,7 +37,6 @@ REALTIME: dict[str, str] = {
     "l8-1.occurrence": '按页面当前数据现算，后端没有存这个值',
     "l8-1.total-row": '按页面当前数据现算，后端没有存这个值',
     "l8-1.use-l8-adjudication": '页面按当前数据算好后回写保存，后端不单独存这个值',
-    "l8-1.validate-adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l8-2.audited-amount": '按页面当前数据现算，后端没有存这个值',
     "l8-2.net-finance-expense": '按页面当前数据现算，后端没有存这个值',
     "l8-2.subtotal": '按页面当前数据现算，后端没有存这个值',

@@ -46,6 +46,17 @@ class SubjectGuardConfig:
     shared_sheets: Mapping[str, str]
     #: 声明文件（仓库根相对路径）；None = 本科目没有声明文件
     declaration_file: str | None
+    #: 纯数值清洗工具函数名：登记「无计算」的页面闭包引用它们不算证伪失败
+    #: （如 parseNum 只做「字符串 → number」转换，不派生新数值；spec g-cycle G1-9/G1-14 边界）
+    no_computation_tool_symbols: frozenset[str] = frozenset()
+    #: 页面组件用 ``@/`` 别名 import（L 系页面形态；False = 相对 import，I/F/G/H 系行为不变）。
+    #: True 时闭包走 :func:`closure_with_alias`（spec l-cycle 波次 5.2：骨架原 _IMPORT_RE 只认
+    #: 相对路径，L 系页面大范围 @/ 别名 ⇒ 判据 1 假红 48 例的根因）。
+    alias_imports: bool = False
+    #: 判据 1 豁免 id 集（跨表数据链条目：实现于共享 CrossSheet/Engine、结果写 checklist_responses
+    #: 由推送或跨表消费，无单页签挂点——数据链形态差异非缺陷，登记须附理由注释。
+    #: 照 source_identifier_problems 的 skip_ids 先例，spec l-cycle 波次 5.2）
+    cited_exempt: frozenset[str] = frozenset()
     repo: Path = REPO
 
 
@@ -104,7 +115,14 @@ def resolve_import(base: Path, spec: str) -> Path | None:
 
 
 @lru_cache(maxsize=None)
-def closure(workpaper_dir: Path, entry: str, depth: int = 2) -> frozenset[Path]:
+def closure(workpaper_dir: Path, entry: "str | tuple[str, ...]", depth: int = 2) -> frozenset[Path]:
+    """页面闭包。``entry`` 为元组 = 双入口页签（如 H3/H7 双计量模式的成本/公允两版组件），
+    取各入口闭包并集（spec h-cycle-formula-second-tier-closure 波次 5）。"""
+    if isinstance(entry, tuple):
+        out: frozenset[Path] = frozenset()
+        for one in entry:
+            out |= closure(workpaper_dir, one, depth)
+        return out
     start = (workpaper_dir / entry).resolve()
     seen = {start}
     frontier = [start]
@@ -120,14 +138,35 @@ def closure(workpaper_dir: Path, entry: str, depth: int = 2) -> frozenset[Path]:
     return frozenset(seen)
 
 
+def _sheet_closure(workpaper_dir: Path, entry, depth: int = 2) -> frozenset[Path]:
+    """页签入口闭包：``sheet_tab`` 值可为单入口字符串或**多入口元组**（双计量模式，如 H3-1/H7-1
+    的成本 / 公允两版组件都要进页面闭包，spec h-cycle-formula-second-tier-closure 波次 5）。
+    元组入口逐个算闭包再并起来，替代守卫侧 monkeypatch ``sheet_files`` 的写法——判据 1 走的
+    ``_files_for`` 不经过 ``sheet_files``，patch 不生效曾致 26 例 TypeError（2026-12-18 实测）。"""
+    if isinstance(entry, str):
+        return closure(workpaper_dir, entry, depth)
+    files: set[Path] = set()
+    for one in entry:
+        files |= closure(workpaper_dir, one, depth)
+    return frozenset(files)
+
+
 def sheet_files(cfg: SubjectGuardConfig, sheet: str) -> frozenset[Path]:
-    return closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]) | closure(cfg.workpaper_dir, cfg.host, 1)
+    return _sheet_closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]) | closure(cfg.workpaper_dir, cfg.host, 1)
+
+def _files_for(cfg: SubjectGuardConfig, sheet: str, with_host: bool = True) -> frozenset[Path]:
+    """页面闭包文件集：按 ``cfg.alias_imports`` 选相对 / 别名版（宿主一层闭包无别名问题，恒原版）。"""
+    page = (closure_with_alias(cfg.workpaper_dir, cfg.sheet_tab[sheet])
+            if cfg.alias_imports else _sheet_closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]))
+    if not with_host:
+        return page
+    return page | closure(cfg.workpaper_dir, cfg.host, 1)
 
 
 def used_in(cfg: SubjectGuardConfig, sheet: str, symbol: str, *, read: Reader = read_text) -> bool:
     pat = re.compile(rf"\b{re.escape(symbol)}\b")
     shared = {s.resolve() for s in cfg.shared_modules}
-    return any(pat.search(uses_only(read(f))) for f in sheet_files(cfg, sheet) if f not in shared)
+    return any(pat.search(uses_only(read(f))) for f in _files_for(cfg, sheet) if f not in shared)
 
 
 def cited_symbol_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: Reader = read_text,
@@ -138,9 +177,10 @@ def cited_symbol_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, 
     d3-formula-center-onboarding-pilot C7 / R8.3）；None = 读模块级 :data:`BACKEND_OWNED`。"""
     if backend_owned is None:
         backend_owned = BACKEND_OWNED
-    if entry["id"] in backend_owned:
+    if entry["id"] in backend_owned or entry["id"] in cfg.cited_exempt:
         return []
-    symbols = list(dict.fromkeys([*CAMEL_RE.findall(entry["source"] or ""), entry["symbol"]]))
+    symbols = list(dict.fromkeys(
+        [*CAMEL_RE.findall(entry["source"] or ""), *( [entry["symbol"]] if entry.get("symbol") else [] )]))
     return [f"{sheet} 页面代码里没有 {s}" for sheet in entry["sheets"] for s in symbols
             if not used_in(cfg, sheet, s, read=read)]
 
@@ -168,6 +208,8 @@ def owner_problems(cfg: SubjectGuardConfig, entry: Mapping[str, Any], *, read: R
         return [f"{meta_id}：@owner {owner} 在前端找不到对应模块"]
     if cfg.declaration_file and (cfg.repo / cfg.declaration_file).resolve() in {p.resolve() for p in modules}:
         return [f"{meta_id}：@owner 不能指回声明文件本身"]
+    if not symbol:
+        return []  # 取数类条目无 @symbol（L2-2 整批），owner 挂点存在即过
     pat = re.compile(rf"\b{re.escape(symbol)}\b")
     if any(pat.search(uses_only(read(p))) for p in modules):
         return []
@@ -190,7 +232,7 @@ def definition_block_in(texts: Mapping[str, str], symbol: str, file: str) -> str
     """函数 / computed 的定义块：前置 JSDoc + 定义起 80 行。``texts`` = {仓库根相对路径: 文件文本}，
     只取 ``texts[file]``，其余文件里有同名声明也不看 —— 通用名（``summaryRow``、``sumAmount``）因此不会取错文件
     （spec d1-formula-center-value-and-binding-closure R1.5）。"""
-    pat = re.compile(rf"(?:function\s*\*?\s*{re.escape(symbol)}\b|(?:const|let)\s+{re.escape(symbol)}\b)")
+    pat = re.compile(rf"(?:function\s*\*?\s*{re.escape(symbol)}\b|(?:export\s+)?(?:const|let)\s+{re.escape(symbol)}\b)")
     text = texts[file]
     m = pat.search(text)
     assert m, f"{file} 里找不到 {symbol} 的定义"
@@ -409,15 +451,20 @@ def sheet_coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str,
 
 
 def no_computation_hits(cfg: SubjectGuardConfig, sheet: str, *, read: Reader = read_text) -> list[str]:
-    """登记「无计算」的表：页面闭包（不含宿主、共享模块与跨表容器）引用到的共享计算模块导出函数。"""
+    """登记「无计算」的表：页面闭包（不含宿主、共享模块与跨表容器）引用到的共享计算模块导出函数。
+
+    ``cfg.no_computation_tool_symbols`` 里的纯清洗工具（如 parseNum）不算命中——它们不派生新数值，
+    只是「字符串 → number」转换（spec g-cycle G1-9/G1-14 边界）。"""
     exported: set[str] = set()
     for f in cfg.shared_modules:
         exported |= set(re.findall(r"export\s+(?:function|const)\s+(\w+)", read(f)))
     excluded = {s.resolve() for s in cfg.shared_modules}
     excluded |= {(cfg.workpaper_dir / c).resolve() for c in cfg.cross_table_containers}
+    page = (closure_with_alias(cfg.workpaper_dir, cfg.sheet_tab[sheet])
+            if cfg.alias_imports else closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]))
     return sorted({
-        sym for f in closure(cfg.workpaper_dir, cfg.sheet_tab[sheet]) if f not in excluded
-        for sym in exported if re.search(rf"\b{sym}\b", read(f))
+        sym for f in page if f not in excluded
+        for sym in exported - cfg.no_computation_tool_symbols if re.search(rf"\b{sym}\b", read(f))
     })
 
 
@@ -498,6 +545,64 @@ def binding_completeness_problems(subject: str, meta: Iterable[Mapping[str, Any]
                  for i in sorted(set(realtime) - set(ids))]
     problems += [f"Realtime_Registry 的 {i} 没写理由" for i, reason in sorted(realtime.items()) if not reason.strip()]
     return problems
+
+
+#: 底稿 / 子表编码（D4、D7-2、G10A）：审计员认得，不算代码标识符
+_REALTIME_CODE_RE = re.compile(r"[A-Z]{1,2}\d+(?:-\d+)?[A-Z]?")
+
+
+def binding_coverage_problems(subject: str, meta: Iterable[Mapping[str, Any]], bindings: Any, *,
+                              keys_fixture: Path | None = None,
+                              backend_owned: Mapping[str, Any] | None = None) -> list[str]:
+    """反向断言（rollout 复盘 P1-③，spec h-cycle 5.2）：键清单夹具非空时，三集合必须**覆盖全部**元数据 id。
+
+    各科目 parity 守卫的 ``if not keys: assert BINDINGS == ()`` 是单向的（键空 ⇒ 无绑定），写入方建好、
+    键清单刷新非空后，新增元数据 id 漏登记三集合不会有任何守卫报警。本判据补反方向：
+
+    - ``keys_fixture`` 为 None 或空文件 ⇒ 返回空清单（保持原单分支语义，写入方未建的科目不受影响）；
+    - 非空 ⇒ ``BINDINGS ∪ CHECK_BINDINGS ∪ REALTIME``（加 ``backend_owned`` 登记的后端实现条目）必须覆盖
+      元数据全部 id，缺口逐条点名；
+    - 互斥只查「同 id 同时有值绑定与勾稽绑定」这种真冲突（值与勾稽是两条独立展示链路）；
+      REALTIME 与绑定重叠已由 :func:`binding_completeness_problems` 查（过期登记），这里不重复。
+
+    2026-12-18 全 79 科目现扫（``tmp_h_task52/PROBE.txt``）：覆盖方向全部成立、真冲突 0 ⇒ 判据上线不制造新红。
+    """
+    if bindings is None:
+        from app.services.formula_hub.formula_value_bindings import subject_bindings
+
+        bindings = subject_bindings(subject)
+    if keys_fixture is None or not Path(keys_fixture).is_file():
+        return []
+    keys = [ln for ln in Path(keys_fixture).read_text("utf-8").splitlines() if ln.strip()]
+    if not keys:
+        return []
+    value_ids = {b.meta_id for b in bindings.bindings}
+    check_ids = set(bindings.check_bindings)
+    covered = value_ids | check_ids | set(bindings.realtime)
+    if backend_owned:
+        covered |= set(backend_owned)
+    ids = {e["id"] for e in meta}
+    problems = [f"{subject} 的 {i}：键清单 {keys_fixture.name} 非空（值来源已有记录），但既无值绑定、"
+                f"也无勾稽绑定、也不在 Realtime_Registry / BACKEND_OWNED（登记绑定或写明只在前端算的理由）"
+                for i in sorted(ids - covered)]
+    problems += [f"{subject} 的 {i}：同时有值绑定与勾稽绑定（一个条目只能走一条展示链路，删掉一边）"
+                 for i in sorted(value_ids & check_ids)]
+    return problems
+
+
+def realtime_reason_problems(realtime: Mapping[str, str]) -> list[str]:
+    """REALTIME 理由（value_hint 悬浮显示给审计员）：不写英文标识符 / 空理由。
+
+    允许 :data:`SOURCE_TERM_WHITELIST` 技术术语与底稿编码（``D4`` / ``D7-2`` / ``G10A``）；
+    函数名 / 设计稿档位术语 / design 编号 / 值来源键名都会以英文标识符形式被点名。
+    """
+    bad: dict[str, list[str] | str] = {}
+    for meta_id, reason in realtime.items():
+        words = [w for w in _SOURCE_WORD_RE.findall(reason)
+                 if w not in SOURCE_TERM_WHITELIST and not _REALTIME_CODE_RE.fullmatch(w)]
+        if words or not reason.strip():
+            bad[meta_id] = words or "空理由"
+    return [f"REALTIME 理由含英文标识符：{meta_id} → {detail}" for meta_id, detail in sorted(bad.items())]
 # ── 后端实现条目（spec d3-formula-center-onboarding-pilot C7 / R8.3）──────────
 
 #: 后端实现条目登记表：元数据 id → (``"模块:属性"``, 理由)。骨架本身不含科目数据——
@@ -539,3 +644,51 @@ def backend_owned_problems(meta: Iterable[Mapping[str, Any]],
         if not str(entry.get("owner") or "").startswith("backend:"):
             problems.append(f"{meta_id}：owner「{entry.get('owner')}」不以 backend: 开头（后端实现条目须写 backend:模块）")
     return problems
+
+#: @/ 别名 import（Vue tsconfig paths：@/ = src/）。骨架原版 _IMPORT_RE 只认相对路径
+#: （I/F/G 系页面全用相对 import），L 系页面（rollout 批 7 生成的）大范围用 @/ 别名
+#: ⇒ 闭包抓不到 composable，判据 1 会假红（2026-12-18 L 波次 5.2 实测 48f 根因）。
+_ALIAS_IMPORT_RE = re.compile(r"""from\s+['"]@/([^'"]+)['"]""")
+
+
+def _resolve_alias(src_dir: Path, spec: str) -> Path | None:
+    target = src_dir / spec
+    for cand in (target, target.with_suffix(".ts"), target.with_suffix(".vue"), target / "index.ts"):
+        if cand.is_file():
+            return cand
+    return None
+
+
+@lru_cache(maxsize=None)
+def closure_with_alias(workpaper_dir: Path, entry: "str | tuple[str, ...]", depth: int = 2) -> frozenset[Path]:
+    """照 :func:`closure`（元组 = 各入口闭包并集），另解 ``@/`` 别名 import（src 根 = workpaper_dir 的上两级）。"""
+    if isinstance(entry, tuple):
+        out: frozenset[Path] = frozenset()
+        for one in entry:
+            out |= closure_with_alias(workpaper_dir, one, depth)
+        return out
+    start = (workpaper_dir / entry).resolve()
+    src_root = workpaper_dir.parent.parent
+    seen = {start}
+    frontier = [start]
+    for _ in range(depth):
+        nxt = []
+        for f in frontier:
+            specs = _IMPORT_RE.findall(read_text(f)) + _ALIAS_IMPORT_RE.findall(read_text(f))
+            for spec in specs:
+                if spec.startswith("."):
+                    hit = resolve_import(f, spec)
+                else:
+                    hit = _resolve_alias(src_root, spec)
+                if hit and hit not in seen and hit.suffix in (".ts", ".vue"):
+                    seen.add(hit)
+                    nxt.append(hit)
+        frontier = nxt
+    return frozenset(seen)
+
+
+def sheet_files_with_alias(cfg: SubjectGuardConfig, sheet: str) -> frozenset[Path]:
+    """:func:`sheet_files` 的 @/ 别名版（L 系页面 import 形态；判据 1 /「无计算」证伪共用）。
+
+    不改 :func:`sheet_files` 本身——I/F/G/H 系页面全相对 import，行为不变；L 系守卫传本函数。"""
+    return closure_with_alias(cfg.workpaper_dir, cfg.sheet_tab[sheet]) | closure(cfg.workpaper_dir, cfg.host, 1)

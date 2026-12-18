@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -35,11 +36,18 @@ class SuiteData:
     declaration_registry: Mapping[str, str] = field(default_factory=dict)
     #: 宿主分发键（宿主 KNOWN_HTML_SHEETS 等，去掉主入口 / 目录）；None = 不比对
     host_sheet_keys: frozenset[str] | None = None
+    #: 键清单夹具（``tests/fixtures/value_source_keys/{code}.txt``）；非空 ⇒ 反向断言：
+    #: 三集合（+BACKEND_OWNED）必须覆盖全部元数据 id。None = 本科目没有夹具，跳过反向断言
+    keys_fixture: Path | None = None
+    #: 判据 1 豁免 id 集（透传 ``SubjectGuardConfig.cited_exempt``；跨表数据链条目，l-cycle 波次 5.2）
+    cited_exempt: frozenset[str] = frozenset()
     read: Callable[[Path], str] = sk.read_text
 
 
 def standard_suite(data: SuiteData) -> dict[str, Callable[..., None]]:
     cfg, code = data.cfg, data.cfg.subject
+    if data.cited_exempt and not cfg.cited_exempt:
+        cfg = dataclasses.replace(cfg, cited_exempt=data.cited_exempt)
 
     def meta() -> list[dict[str, Any]]:
         return sk.load_meta(code)
@@ -93,6 +101,17 @@ def standard_suite(data: SuiteData) -> dict[str, Callable[..., None]]:
         problems = sk.binding_completeness_problems(code, meta(), data.bindings.realtime, bindings=data.bindings)
         assert problems == [], "\n".join(problems)
 
+    def test_binding_coverage_when_keys_fixture_nonempty() -> None:
+        """键清单夹具非空 ⇒ 三集合（+BACKEND_OWNED）必须覆盖全部元数据 id 且无值/勾稽双登记（反向断言）。
+
+        键清单为空（写入方未建）时零产出，保持各守卫 ``if not keys`` 单分支的既有语义。"""
+        if data.keys_fixture is None:
+            pytest.skip("本科目没有键清单夹具")
+        problems = sk.binding_coverage_problems(code, meta(), data.bindings,
+                                                 keys_fixture=data.keys_fixture,
+                                                 backend_owned=data.backend_owned)
+        assert problems == [], "\n".join(problems)
+
     def test_realtime_reasons_are_for_auditors() -> None:
         """REALTIME 理由会作为「计算值」列的悬浮说明给审计员看：不写函数名 / 设计编号 / 开发备注
         （允许白名单术语与底稿编码如 D4、D7-2）——判据实现在骨架，与 D3 手写守卫共用一份规则。"""
@@ -124,21 +143,28 @@ def standard_suite(data: SuiteData) -> dict[str, Callable[..., None]]:
         """变异：每个钉住的 id 各改一次代码片段（片段后追加 `+ 1`）⇒ 该 id 必须被点名。"""
         missed = []
         meta_by = by_id()
-        for meta_id, pins in data.formula_pin.items():
+        for meta_id, pins in sorted(data.formula_pin.items()):
             _frag_f, frag_c, target = pins[0]
             sym, file = sk.pin_target(target, meta_by[meta_id])
             path = cfg.repo / file
             text = data.read(path)
             if frag_c not in text:
                 continue  # 片段跨行（规范化后才匹配），跳过该条变异
-            # 片段中间插一个记号、全文件替换（定义块里同一片段出现两次也都改掉）
             half = len(frag_c) // 2
             mutated = text.replace(frag_c, f"{frag_c[:half]}＠{frag_c[half:]}")
 
             def read(p: Path, _path=path.resolve(), _m=mutated) -> str:
                 return _m if Path(p).resolve() == _path else data.read(p)
 
-            problems = sk.pin_fragment_problems(cfg, {meta_id: meta_by[meta_id]}, {meta_id: pins}, read=read)
+            try:
+                problems = sk.pin_fragment_problems(cfg, {meta_id: meta_by[meta_id]}, {meta_id: pins}, read=read)
+            except AssertionError as ex:
+                # 变异把「定义块定位」本身弄失效（如往符号名里插字符，正则不再命中）＝代码已改，
+                # 断言文本「里找不到 {symbol} 的定义」即打红信号；但只认真正的定义定位断言，
+                # 别的 AssertionError（如文件不存在）照旧上抛。
+                if f"里找不到 {sym} 的定义" not in str(ex):
+                    raise
+                continue
             if not any(meta_id in p for p in problems):
                 missed.append(meta_id)
         assert not missed, f"代码片段被改却没打红：{missed}"

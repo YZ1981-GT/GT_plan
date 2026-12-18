@@ -21,6 +21,7 @@ import { eventBus } from '@/utils/eventBus'
 // 🔴 复用既有值化行身份工厂，不新造第 6 个同型模块
 // （该文件头已登记平台上 5 个同型模块与「是否收敛」的技术债）。
 import { newRowIdentity } from '@/components/workpaper/composables/shared/rowIdentity'
+import { calcLiabilityEndBalance } from '@/composables/useL1FormulaEngine'
 
 /** 审定表 sheet 名（含子码 L1-1，供后端 extract_determination_wp_code 解出） */
 const DETERMINATION_SHEET_NAME = '审定表L1-1'
@@ -167,7 +168,7 @@ export function recalcL1DetailRow(row: DetailRow): DetailRow {
   const auditedDecrease = n(row.debitAmount) + n(row.ajeDecrease) + n(row.rjeDecrease)
   return {
     ...row,
-    endBalance: n(row.beginning) + n(row.creditAmount) - n(row.debitAmount),
+    endBalance: calcLiabilityEndBalance(n(row.beginning), n(row.creditAmount), n(row.debitAmount)),
     auditedPrior,
     auditedIncrease,
     auditedDecrease,

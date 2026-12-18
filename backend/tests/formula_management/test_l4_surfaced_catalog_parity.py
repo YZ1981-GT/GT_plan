@@ -14,9 +14,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l4_formula_instance import resolve_l4_sheet_code
-from app.services.formula_hub.l4_value_bindings import BINDINGS
+from app.services.formula_hub.l4_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L4_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -36,8 +37,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL4BondsPayable.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L4 无计算的表 → 理由（registry 无 L4_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L4 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L4_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L4_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -117,3 +118,99 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——候选逐条人工读前端钉片段（L4 已钉），覆盖率回铁律 1.00。
+_ADJ4 = "audit-platform/frontend/src/components/workpaper/composables/useL4Adjudication.ts"
+_XS4 = "audit-platform/frontend/src/components/workpaper/composables/useL4CrossSheet.ts"
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L4-1 审定表（派生集中在 _derive）──
+    "l4-1.begin-audited": [
+        ("未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+         "const beginAudited = row.beginUnadjusted + row.beginAje + row.beginRje", ("_derive", _ADJ4)),
+        ("未审数 +", "const endAudited = row.endUnadjusted + row.endAje + row.endRje", ("_derive", _ADJ4)),
+    ],
+    "l4-1.use-l4-adjudication": [
+        ("审定数 − 减：一年内到期的应付债券", "endDisclosed: endAudited - row.endCurrent", ("_derive", _ADJ4)),
+    ],
+    "l4-1.build-subtotal": [
+        ("Σ 该品种(成本+利息调整+应计利息)叶子", "leaves.reduce((s, r) => s + f(r), 0)", None),
+    ],
+    "l4-1.total-row": [
+        ("Σ 全品种叶子", "const sum = (f: (r: L4AdjRow) => number) => all.reduce((s, r) => s + f(r), 0)", None),
+    ],
+    "l4-1.unadj-change": [
+        ("期末−期初", "const unadjChange = row.endUnadjusted - row.beginUnadjusted", ("_derive", _ADJ4)),
+        ("变动额÷期初基数", "return change / base", ("calcRate", _ADJ4)),
+        ("期末−期初", "const auditedChange = endAudited - beginAudited", ("_derive", _ADJ4)),
+    ],
+    "l4-1.adjudication-vs-detail": [
+        ("审定表合计 − 明细表(成本+利息调整+应计利息)期末合计",
+         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))",
+         ("adjudicationVsDetail", _XS4)),
+        ("明细表(成本+利息调整+应计利息)期末合计",
+         "detailTotal += endPrincipal + endInterestAdj + parseNum(row.endCostAccrued)",
+         ("adjudicationVsDetail", _XS4)),
+    ],
+    # ── L4-2 明细表 ──
+    "l4-2.liability-end-balance": [
+        ("各分项期末=期初+贷−借", "return beginning + credit - debit", None),
+    ],
+    # ── L4-5 负债/权益分拆 ──
+    "l4-5.liability-component": [
+        ("Σ 未来现金流 ÷ (1+市场利率)^期数", "pv += cashFlows[i] / Math.pow(1 + marketRate, i + 1)",
+         "calcLiabilityComponent"),
+        ("Σ 未来现金流 ÷", "sum += cf", "calcLiabilityComponent"),
+    ],
+    "l4-5.equity-component": [
+        ("发行总额 − 负债成分", "return totalProceeds - liabilityComponent", None),
+    ],
+    "l4-5.is-abnormal": [
+        ("权益成分 < 0", "equity < 0", None),
+    ],
+    # ── L4-6 初始计量 ──
+    "l4-6.initial-amount": [
+        ("发行价格 − 交易费用", "return issuePrice - transactionCost", None),
+    ],
+    "l4-6.premium-discount": [
+        ("初始入账金额 − 面值", "return initialAmount - faceValue", None),
+    ],
+    # ── L4-7 EIR 后续计量 ──
+    "l4-6.solve-eir": [
+        ("Σ 现金流现值 = 初始入账金额 的贴现率", "pv += cashFlows[i] / Math.pow(1 + rate, i + 1)", None),
+    ],
+    "l4-7.interest-expense": [
+        ("期初摊余成本 × 实际利率(EIR)", "return amortizedCost * eir", None),
+    ],
+    "l4-7.end-amortized-cost-bullet": [
+        ("期初 + 利息费用", "return begin + interestExpense", None),
+    ],
+    "l4-7.end-amortized-cost-installment": [
+        ("期初 + 利息费用 − 票面利息", "return begin + interestExpense - couponPaid", None),
+    ],
+    "l4-7.validate-schedule": [
+        ("|末期期末摊余成本 − 面值| < 1", "const tailDiff = lastRow.endCost - faceValue", None),
+    ],
+    # ── L4-8 账面核对（cited_exempt 跨表，仍为 PIN 候选）──
+    "l4-8.book-recon-vs-subsequent": [
+        ("L4-8 账面摊余成本 − L4-7 测算摊余成本", "const diff = parseFloat((bookCost - calcCost).toFixed(2))",
+         ("bookReconVsSubsequent", _XS4)),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L4", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    cited_exempt=frozenset({
+        # l4-8.book-recon-vs-subsequent：L4-8 页面用 bookRecon 区内计算（activeReconRows/
+        # bookAmortizedCost），useL4CrossSheet.bookReconVsSubsequent 的结果写 checklist 键
+        # L4-L4-8-book-amortized-cost 由推送消费——跨表数据链非缺陷（l-cycle 波次 5.2 现核）。
+        "l4-8.book-recon-vs-subsequent",
+    }),
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

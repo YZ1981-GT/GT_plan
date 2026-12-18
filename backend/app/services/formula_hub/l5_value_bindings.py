@@ -23,12 +23,15 @@ SUBJECT = "L5"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L5 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L5 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3；l5.balance_check 无元数据 id
+#: 只进 detail.checks 不登记，WAVE3_KEYS_VERIFIED §4）
+CHECK_BINDINGS: dict[str, str] = {
+    "l5-1.adjudication-vs-detail": "l5.adjudication_vs_detail",
+    "l5-3.unrecognized-vs-amortization": "l5.unrecognized_vs_amortization",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
-    "l5-1.adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l5-1.computed-net-rows": '按页面当前数据现算，后端没有存这个值',
     "l5-1.derive-row": '按页面当前数据现算，后端没有存这个值',
     "l5-1.gross-total": '按页面当前数据现算，后端没有存这个值',
@@ -37,7 +40,6 @@ REALTIME: dict[str, str] = {
     "l5-1.use-l5-adjudication-2": '页面按当前数据算好后回写保存，后端不单独存这个值',
     "l5-2.liability-end-balance": '按页面当前数据现算，后端没有存这个值',
     "l5-3.contra-liability-end-balance": '按页面当前数据现算，后端没有存这个值',
-    "l5-3.unrecognized-vs-amortization": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l5-5.amortization": '按页面当前数据现算，后端没有存这个值',
     "l5-5.end-cost": '按页面当前数据现算，后端没有存这个值',
     "l5-5.publish-amortization-calculated": '页面按当前数据算好后回写保存，后端不单独存这个值',

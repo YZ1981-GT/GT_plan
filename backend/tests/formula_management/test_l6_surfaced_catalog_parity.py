@@ -14,9 +14,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l6_formula_instance import resolve_l6_sheet_code
-from app.services.formula_hub.l6_value_bindings import BINDINGS
+from app.services.formula_hub.l6_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L6_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -34,8 +35,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL6SpecialPayables.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L6 无计算的表 → 理由（registry 无 L6_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L6 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L6_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L6_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -115,3 +116,49 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——八科候选逐条人工读前端钉片段（L6 先行），覆盖率回铁律 1.00。
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L6-1 审定表 ──
+    "l6-1.audited-amount": [("未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+                             "safe(unadjusted) + safe(aje) + safe(rje)", None)],
+    "l6-1.subtotal": [("Σ 各专项项目", "total += safe(a)", None)],
+    "l6-1.variance": [("期末审定 − 期初审定", "return safe(current) - safe(prior)", None)],
+    "l6-1.variance-rate": [
+        ("期初=0∧变动=0→0", "if (p === 0 && variance === 0) return 0", None),
+        ("期初=0∧变动>0→1", "if (p === 0 && variance > 0) return 1", None),
+        ("变动额÷期初", "return variance / p", None),
+    ],
+    "l6-1.validate-adjudication-vs-detail": [
+        ("审定表合计期末审定 −", "safe(adjTotal) - safe(detailTotal)", None),
+    ],
+    # ── L6-2 明细表 ──
+    "l6-2.detail-end-balance": [
+        ("期初 + 本期拨入 − 本期结转 − 本期返还",
+         "safe(begin) + safe(creditIn) - safe(carryForward) - safe(refund)", None),
+    ],
+    # ── L6-3 调整分录（页面显示走 currentBalance → _calcBalance，两处一并钉住）──
+    "l6-3.current-balance": [
+        ("Σ 借方调整金额 = Σ 贷方调整金额", "ajeBalance.value : rjeBalance.value", None),
+        ("Σ 借方调整金额 = Σ 贷方调整金额",
+         "const diff = parseFloat((totalDebit - totalCredit).toFixed(2))",
+         ("_calcBalance", "audit-platform/frontend/src/components/workpaper/composables/useL6Adjustment.ts")),
+    ],
+    # ── L6-4 检查表 ──
+    "l6-4.check-ratio": [
+        ("已检查金额 ÷ 本期发生额", "if (t === 0) return 0", None),
+        ("已检查金额 ÷ 本期发生额", "return c / t", None),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L6", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

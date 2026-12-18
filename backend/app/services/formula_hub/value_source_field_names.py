@@ -197,6 +197,16 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "G9-1-adjudicated-amount": {"value": "其他非流动金融资产审定合计"},
     "G10-1-adjudicated-amount": {"value": "交易性金融负债审定合计"},
     "G11-1-adjudicated-amount": {"value": "投资收益审定合计"},
+
+    # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
+    # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）
+    "L1-1-tb-amount": {"value": "L1-1 试算表2001期末余额"},
+    "L2-1-tb-amount": {"value": "L2-1 试算表2231期末余额"},
+    "L3-1-tb-amount": {"value": "L3-1 试算表2501期末余额"},
+    "L4-1-tb-amount": {"value": "L4-1 试算表2502期末余额"},
+    "L5-1-tb-amount": {"value": "L5-1 试算表2701期末余额"},
+    "L6-L6-1-total-audited": {"value": "L6-1 试算表2711期末余额"},
+    "L8-1-tb-amount": {"value": "L8-1 试算表6603本期发生额"},
 }
 
 

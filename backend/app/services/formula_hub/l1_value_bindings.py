@@ -23,12 +23,17 @@ SUBJECT = "L1"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L1 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3，照 WAVE3_KEYS_VERIFIED §4；
+#: l1.balance_check（``l1-3.current-balance``）之外的借贷平衡在 L1 有对应 id，见 REALTIME 删除记录）
+CHECK_BINDINGS: dict[str, str] = {
+    "l1-1.adjudication-vs-detail": "l1.adjudication_vs_detail",
+    "l1-3.current-balance": "l1.balance_check",
+    "l1-4.credit-diff": "l1.credit_diff",
+    "l1-5.interest-diff": "l1.interest_diff",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
-    "l1-1.adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l1-1.begin-audited": '按页面当前数据现算，后端没有存这个值',
     "l1-1.import-from-detail": '页面打开时按录入数据带入或汇总，后端没有存这个值',
     "l1-1.rate": '比率由页面现算，后端没有存比率值',
@@ -38,15 +43,11 @@ REALTIME: dict[str, str] = {
     "l1-2.liability-end-balance": '按页面当前数据现算，后端没有存这个值',
     "l1-2.total-end-balance": '按页面当前数据现算，后端没有存这个值',
     "l1-3.aje-net-amount": '按页面当前数据现算，后端没有存这个值',
-    "l1-3.current-balance": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l1-3.save-and-publish": '页面按当前数据算好后回写保存，后端不单独存这个值',
-    "l1-4.credit-diff": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
-    "l1-4.credit-roll-forward": '按页面当前数据现算，后端没有存这个值',
     "l1-4.credit-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l1-5.end-date": '按页面当前数据现算，后端没有存这个值',
     "l1-5.interest": '按页面当前数据现算，后端没有存这个值',
     "l1-5.interest-days": '按页面当前数据现算，后端没有存这个值',
-    "l1-5.interest-diff": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l1-5.publish-interest-calculated": '页面按当前数据算好后回写保存，后端不单独存这个值',
     "l1-5.start-date": '按页面当前数据现算，后端没有存这个值',
     "l1-7.overdue-level": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',

@@ -23,12 +23,13 @@ SUBJECT = "L3"
 #: 值绑定（共享库现扫 0 条记录、后端没有 L3 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（L3 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec l-cycle-formula-second-tier-closure 波次 3；L3 分录勾稽 A2 裁决不建）
+CHECK_BINDINGS: dict[str, str] = {
+    "l3-1.adjudication-vs-detail": "l3.adjudication_vs_detail",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
-    "l3-1.adjudication-vs-detail": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "l3-1.begin-audited": '按页面当前数据现算，后端没有存这个值',
     "l3-1.loan-type-to-row-key": '页面打开时按录入数据带入或汇总，后端没有存这个值',
     "l3-1.subtotal": '按页面当前数据现算，后端没有存这个值',

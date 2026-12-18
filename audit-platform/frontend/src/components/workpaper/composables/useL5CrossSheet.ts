@@ -119,7 +119,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * @sheet L5-1
    * @id l5-1.adjudication-vs-detail
    * @order 70
-   * @source |差额| < 1 视为匹配（adjudicationVsDetail）
+   * @source |差额| < 1 视为匹配
    */
   const adjudicationVsDetail: ComputedRef<AdjudicationVsDetailResult> = computed(() => {
     // 审定表合计：从 allResponses 读取审定表审定数合计
@@ -160,7 +160,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * @sheet L5-3
    * @id l5-3.unrecognized-vs-amortization
    * @order 20
-   * @source |差额| < 1 视为一致（unrecognizedVsAmortization）
+   * @source |差额| < 1 视为一致
    */
   const unrecognizedVsAmortization: ComputedRef<UnrecognizedVsAmortizationResult> = computed(() => {
     // L5-3 未确认融资费用余额合计
@@ -237,7 +237,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * @sheet L5-5
    * @id l5-5.publish-amortization-calculated
    * @order 40
-   * @source 本期摊销合计发布联动事件供财务费用表 L8（publishAmortizationCalculated）
+   * @source 本期摊销合计发布联动事件供财务费用表 L8
    */
   function publishAmortizationCalculated(): void {
     const result = amortizationToL8.value

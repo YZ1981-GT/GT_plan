@@ -14,9 +14,10 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l8_formula_instance import resolve_l8_sheet_code
-from app.services.formula_hub.l8_value_bindings import BINDINGS
+from app.services.formula_hub.l8_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L8_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -35,8 +36,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL8FinancialExpenses.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L8 无计算的表 → 理由（registry 无 L8_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L8 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L8_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L8_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -116,3 +117,93 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——候选逐条人工读前端钉片段（L8 已钉），覆盖率回铁律 1.00。
+_ADJ8 = "audit-platform/frontend/src/components/workpaper/composables/useL8Adjudication.ts"
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L8-1 财务费用审定表 ──
+    "l8-1.audited-amount": [
+        ("未审数(本期发生额) + 账项调整(AJE) + 重分类调整(RJE)",
+         "return parseNum(unadjusted) + parseNum(aje) + parseNum(rje)", None),
+    ],
+    "l8-1.occurrence": [
+        ("借方发生 − 贷方发生", "return parseNum(debitOccur) - parseNum(creditOccur)", None),
+    ],
+    "l8-1.total-row": [
+        ("利息费用总额−利息资本化−利息收入+未确认融资费用−未实现融资收益+承兑贴息+汇兑损失−汇兑收益−汇兑资本化+手续费及其他",
+         "currentAudited += row.sign * row.currentAudited", ("totalRow", _ADJ8)),
+    ],
+    "l8-1.change-amount": [
+        ("本期审定 − 上期发生额", "return parseNum(current) - parseNum(prior)", None),
+    ],
+    "l8-1.change-rate": [
+        ("(本期 − 上期) ÷ 上期 × 100", "return ((c - p) / p) * 100", None),
+    ],
+    "l8-1.validate-adjudication-vs-detail": [
+        ("审定表本期审定合计 − 明细表净财务费用合计",
+         "const d = parseNum(adjTotal) - parseNum(detailTotal)", None),
+    ],
+    # ── L8-2 明细表 ──
+    "l8-2.subtotal": [
+        ("Σ(1月 ~ 12月)", "total += parseNum(v)", None),
+    ],
+    "l8-2.audited-amount": [
+        ("本期未审合计 + AJE + RJE", "const periodAudited = calcAuditedAmount(periodUnadjusted, row.aje, row.rje)",
+         ("computeL8DetailRows", "audit-platform/frontend/src/components/workpaper/composables/useL8Detail.ts")),
+    ],
+    "l8-2.use-l8-detail": [
+        ("本行本期审定 ÷ 合计行本期审定 × 100", "ratio: row.periodAudited === 0 || total === 0 ? 0 : row.periodAudited / total",
+         "computeL8DetailRows"),
+    ],
+    "l8-2.net-finance-expense": [
+        ("利息支出 − 利息收入 + 汇兑损益 + 手续费 + 其他",
+         "return parseNum(interestExp) - parseNum(interestInc) + parseNum(fx) + parseNum(fee) + parseNum(other)", None),
+    ],
+    # ── L8-3 调整分录（借贷平衡在 _calcBalance 同型内联）──
+    "l8-3.use-l8-adjustment": [
+        ("Σ 借方金额 = Σ 贷方金额", "const diff = parseFloat((totalDebit - totalCredit).toFixed(2))",
+         ("_calcBalance", "audit-platform/frontend/src/components/workpaper/composables/useL8Adjustment.ts")),
+    ],
+    # ── L8-4 利息测算 ──
+    "l8-4.interest-days": [
+        ("(还款日−借款日)=365→365", "return diffDays === 365 ? 365 : diffDays + 1", "calcInterestDays"),
+        ("否则 (还款日−借款日)+1", "return diffDays === 365 ? 365 : diffDays + 1", "calcInterestDays"),
+    ],
+    "l8-4.accrued-interest": [
+        ("年利率 × 本金 ÷ 365 × 计息天数", "return parseNum(annualRate) * parseNum(principal) / 365 * parseNum(days)",
+         "calcAccruedInterest"),
+    ],
+    "l8-4.deductible-interest": [
+        ("本金 × 同期金融机构基准利率 × 天数 ÷ 360",
+         "return parseNum(principal) * parseNum(benchmarkRate) * parseNum(days) / 360", None),
+    ],
+    "l8-4.excess-interest": [
+        ("账载利息 − 可扣除利息", "return parseNum(booked) - parseNum(deductible)", None),
+    ],
+    "l8-4.interest-diff": [
+        ("L 循环测算利息合计 − 账面利息支出(L8-2)", "return parseNum(estimated) - parseNum(booked)",
+         "calcInterestDiff"),
+    ],
+    # ── L8-5 截止测试 ──
+    "l8-5.is-cross-period": [
+        ("应归属期间 ≠ 实际入账期间 → 跨期", "return attr !== book", None),
+    ],
+    "l8-5.cross-period-total": [
+        ("Σ 跨期条目金额", "total += parseNum(entry.amount)", None),
+    ],
+    "l8-5.cross-period-rate": [
+        ("跨期笔数 ÷ 窗口内总笔数 × 100", "return (parseNum(crossCount) / total) * 100", None),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L8", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

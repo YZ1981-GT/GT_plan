@@ -42,7 +42,7 @@
       "name": "合计",
       "formula": "Σ 各分类（质押/抵押/保证/信用）",
       "category": "计算",
-      "source": "合计行（buildTotalRow，calcSubtotal）",
+      "source": "合计行（Σ 各分类行求和）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcSubtotal",

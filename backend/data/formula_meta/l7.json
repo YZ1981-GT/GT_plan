@@ -74,7 +74,7 @@
       "name": "TB 回写(BS-071)",
       "formula": "期末审定合计 → 回写 trial_balance（报表行 BS-071，无专属科目码）",
       "category": "取数",
-      "source": "审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新（saveAndWriteback）",
+      "source": "审定保存后回写试算平衡表报表行 BS-071，并发布审定事件通知下游刷新",
       "template_ref": null,
       "expand": null,
       "symbol": "useL7Adjudication",

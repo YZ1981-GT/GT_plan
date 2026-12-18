@@ -1,0 +1,40 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "4.6 真库演练校准 blocking 白名单（【测试】安徽，回滚事务内写后核验，D1 教训）。✅ 2026-12-18 实施记录：①blocking 白名单初版**空集**（L 无 tb_diff），守卫 test_blocking_whitelist_is_empty_by_design 显式钉住「空集是有意初版」防永红静默；②三件套内 |新文件 `_l_checks.py`/`_l_gate_mixin.py`（JkChecksMixin 同型）+ `_gate.py` 挂 LCycleChecksMixin + `_impl.py` 薄方法+八科出口（两行紧凑形态）+ run_all 挂一行 + 旧三角勾稽函数头注释；③热力图 _CYCLE_CHECK_MAP['L'] 补 check_l_cycle_hub_checks（旧方法并存）；④test_consistency_gate_branches 计数 20→21；⑤行数门：_impl 2041→2219 （白名单同步上调，内含 jk 会话未提交块 ~+25 行，jk 收口时回调）。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797612087362
+      }
+    ],
+    "6.1 回归差集：formula_hub + formula_management 全量对 HEAD 基线 worktree，新增红才修，并发产物红记归属。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797613921576
+      }
+    ],
+    "6.2 真库实测：【测试】安徽统一刷新后现扫 L 系值键 + `detail.checks` 勾稽产出（note_direct entry_checks 接线自证）。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797615769463
+      }
+    ],
+    "6.3 浏览器实测：无头脚本只读打开【测试】安徽 L1 公式中心（带值/勾稽显示 + 0 console error），证据 `tmp_l_formula_review/EVIDENCE.md`。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797616138478
+      }
+    ],
+    "6.4 真实项目只读核查（重药安徽 0ec33ac9，已授权只读）：L 系值键与勾稽现状记录。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797616924448
+      }
+    ]
+  }
+}

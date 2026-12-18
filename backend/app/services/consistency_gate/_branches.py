@@ -113,6 +113,17 @@ BRANCHES: dict[str, BranchSpec] = {
     "i_cycle_hub_checks.i4.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
     "i_cycle_hub_checks.i6.nodata": BranchSpec(check="i_cycle_hub_checks", kind="missing"),
     "i_cycle_hub_checks.exception": BranchSpec(check="i_cycle_hub_checks", kind="exception"),
+    # spec l-cycle-formula-second-tier-closure 波次 4：L1~L8 八科目统一分支（每科目一个 .nodata；
+    # 异常是方法级 l_cycle_hub_checks.exception，由 @_guarded 产出）
+    "l_cycle_hub_checks.l1.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l2.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l3.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l4.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l5.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l6.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l7.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.l8.nodata": BranchSpec(check="l_cycle_hub_checks", kind="missing"),
+    "l_cycle_hub_checks.exception": BranchSpec(check="l_cycle_hub_checks", kind="exception"),
     "is_reconciliation.1.missing": BranchSpec(check="is_reconciliation", kind="missing"),
     "is_reconciliation.2.missing": BranchSpec(check="is_reconciliation", kind="missing"),
     "is_reconciliation.3.exception": BranchSpec(check="is_reconciliation", kind="exception"),

@@ -248,3 +248,32 @@ H8_NO_COMPUTATION: dict[str, str] = {}
 #: H9 例外：审定值在 conclusion 列（spec 复核修订 #2），现算候选集为空。
 H9_NO_COMPUTATION: dict[str, str] = {}
 H10_NO_COMPUTATION: dict[str, str] = {}
+
+
+#: L1 无计算的表 → 理由（spec l-cycle-formula-second-tier-closure 波次 5.1：
+#: 页签清单 − 元数据覆盖现算，八科候选全部只有程序表 L{c}A；宿主 GtL*.vue 程序表页签
+#: 经 CycleTabProcedure 共享组件渲染，闭包无计算函数引用）
+L1_NO_COMPUTATION: dict[str, str] = {
+    "L1A": "实质性程序表：只记录程序执行状态与结论",
+}
+L2_NO_COMPUTATION: dict[str, str] = {
+    "L2A": "实质性程序表：只记录程序执行状态与结论",
+}
+L3_NO_COMPUTATION: dict[str, str] = {
+    "L3A": "实质性程序表：只记录程序执行状态与结论",
+}
+L4_NO_COMPUTATION: dict[str, str] = {
+    "L4A": "实质性程序表：只记录程序执行状态与结论",
+}
+L5_NO_COMPUTATION: dict[str, str] = {
+    "L5A": "实质性程序表：只记录程序执行状态与结论",
+}
+L6_NO_COMPUTATION: dict[str, str] = {
+    "L6A": "实质性程序表：只记录程序执行状态与结论",
+}
+L7_NO_COMPUTATION: dict[str, str] = {
+    "L7A": "实质性程序表：只记录程序执行状态与结论",
+}
+L8_NO_COMPUTATION: dict[str, str] = {
+    "L8A": "实质性程序表：只记录程序执行状态与结论",
+}

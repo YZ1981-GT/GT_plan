@@ -14,16 +14,18 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l1_formula_instance import resolve_l1_sheet_code
-from app.services.formula_hub.l1_value_bindings import BINDINGS
+from app.services.formula_hub.l1_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L1_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
 COMPOSABLES = WP / "composables"
 
 #: 共享计算模块：只在这里「定义」的函数不算页面在用
-SHARED = frozenset({COMPOSABLES / "useL1FormulaEngine.ts",})
+#: 🔴 useL1FormulaEngine.ts 在 src/composables（非 components/workpaper/composables，L3 同名文件才有两份）
+SHARED = frozenset({REPO / "audit-platform/frontend/src/composables/useL1FormulaEngine.ts",})
 #: 页签 → 页面组件（宿主按 currentSheet 分发；组件分布在各自宿主子目录）
 SHEET_TAB = {
     'L1A': 'shared/CycleTabProcedure.vue',
@@ -39,8 +41,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL1ShortTermLoans.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L1 无计算的表 → 理由（registry 无 L1_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L1 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L1_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L1_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -120,3 +122,93 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——候选逐条人工读前端钉片段（L1 已钉 19/19），覆盖率回铁律 1.00。
+_ADJ1 = "audit-platform/frontend/src/composables/useL1Adjudication.ts"
+_XS1 = "audit-platform/frontend/src/composables/useL1CrossSheet.ts"
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L1-1 审定表 ──
+    "l1-1.begin-audited": [
+        ("未审数 + 账项调整(AJE) + 重分类调整(RJE)",
+         "cat.beginUnadjusted + cat.beginAje + cat.beginRje", None),
+        ("未审数 +", "cat.endUnadjusted + cat.endAje + cat.endRje", None),
+    ],
+    "l1-1.total-audited-amount": [
+        ("Σ 各分类期末审定数", "total.value.endAudited", None),
+    ],
+    "l1-1.unadj-change": [
+        ("期末未审 − 期初未审", "cat.endUnadjusted - cat.beginUnadjusted", None),
+        ("期末审定 − 期初审定", "endAudited - beginAudited", None),
+    ],
+    "l1-1.rate": [
+        ("变动额 ÷ 期初基数", "return change / base", None),
+    ],
+    # 真算式在宿主 useL1CrossSheet（页面是 inject 挂点，元数据 file 指向页面组件）
+    "l1-1.adjudication-vs-detail": [
+        ("审定表期末未审合计", "adjTotal += cat.endUnadjusted", ("adjudicationVsDetail", _XS1)),
+        ("明细表期末余额合计", "detailTotal += row.endBalance", ("adjudicationVsDetail", _XS1)),
+    ],
+    # ── L1-2 明细表 ──
+    "l1-2.liability-end-balance": [
+        ("期初 + 贷方发生(借入) − 借方发生(归还)", "return beginning + credit - debit", None),
+    ],
+    "l1-2.total-end-balance": [
+        ("Σ 各行期末余额", "calcSubtotal(computedRows.value.map(r => r.endBalance))", None),
+    ],
+    # ── L1-3 调整分录 ──
+    "l1-3.current-balance": [
+        ("Σ 借方金额 = Σ 贷方金额", "totalDebit - totalCredit", None),
+    ],
+    "l1-3.aje-net-amount": [
+        ("科目 2001", "ajeEntries.value.filter(e => e.accountCode === '2001')", None),
+        ("贷方 − 借方", "return credit - debit", None),
+    ],
+    # ── L1-4 征信核对 ──
+    "l1-4.credit-diff": [
+        ("征信倒轧余额 − 账面借款余额", "return creditBalance - bookBalance", None),
+    ],
+    "l1-4.credit-vs-detail": [
+        ("Σ 征信倒轧余额", "creditTotal += row.creditBalance", None),
+    ],
+    # ── L1-5 利息测算 ──
+    "l1-5.interest": [
+        ("本金 × 年利率 × 计息天数 ÷ 365", "return principal * annualRate * days / YEAR_DAYS", None),
+    ],
+    "l1-5.interest-days": [
+        ("=365→365", "if (diffDays === YEAR_DAYS) return YEAR_DAYS", None),
+        ("+1", "return diffDays + 1", None),
+    ],
+    "l1-5.interest-diff": [
+        ("测算利息 − 账载利息", "return calculated - booked", None),
+    ],
+    # ── L1-7 逾期检查 ──
+    "l1-7.use-l1-overdue-check": [
+        ("报告期截止日 − 借款到期日", "calcOverdueDays(dueDate, reportDate.value)", None),
+    ],
+    "l1-7.overdue-level": [
+        ("<30天", "computedOverdueDays < OVERDUE_LOW_DAYS", None),
+        ("30~90天", "computedOverdueDays <= OVERDUE_MEDIUM_DAYS", None),
+    ],
+    "l1-7.total-overdue-amount": [
+        ("Σ 逾期行 逾期金额", "computedRows.value.filter(r => r.isOverdue).map(r => r.overdueAmount)", None),
+    ],
+    # ── L1-8 担保检查 ──
+    "l1-8.pledge-ratio": [
+        ("抵质押贷款额 ÷ 资产账面净值 × 100", "return (guaranteedLoan / assetNetValue) * 100", None),
+    ],
+    "l1-8.use-l1-pledge-check": [
+        ("担保比例 > 100%", "computedPledgeRatio > RATIO_WARNING_THRESHOLD", None),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L1", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

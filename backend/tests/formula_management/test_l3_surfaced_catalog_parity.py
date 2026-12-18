@@ -14,15 +14,17 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.l3_formula_instance import resolve_l3_sheet_code
-from app.services.formula_hub.l3_value_bindings import BINDINGS
+from app.services.formula_hub.l3_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+from tests.formula_management.subject_guard_registry import L3_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import SuiteData, roster_keys, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
 COMPOSABLES = WP / "composables"
 
 #: 共享计算模块：只在这里「定义」的函数不算页面在用
+#: 🔴 指 canonical 实现文件（src/composables 同名文件只是 re-export barrel，`export {}` 块正则匹配不到导出 ⇒ 指它会让证伪判据空转）
 SHARED = frozenset({COMPOSABLES / "useL3FormulaEngine.ts",})
 #: 页签 → 页面组件（宿主按 currentSheet 分发；组件分布在各自宿主子目录）
 SHEET_TAB = {
@@ -39,8 +41,8 @@ SHEET_TAB = {
 }
 HOST = 'GtL3LongTermLoans.vue'
 CROSS_TABLE_CONTAINERS = frozenset({HOST})
-#: L3 无计算的表 → 理由（registry 无 L3_NO_COMPUTATION，就地空表；3 用例态不校验它）
-NO_COMPUTATION: dict[str, str] = {}
+#: L3 无计算的表 → 理由（波次 5.1 已迁 subject_guard_registry.L3_NO_COMPUTATION）
+NO_COMPUTATION: dict[str, str] = L3_NO_COMPUTATION
 #: 附注条目各挂各表（上市 / 国企组件不同），不共用
 SHARED_SHEETS: dict[str, str] = {}
 
@@ -120,3 +122,96 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+# ── 波次 5.2：standard_suite 接线（照 I 版模板；科目数据表沿用上方本地表）──────────────
+# PIN：l-cycle 波次 5.2 续——候选逐条人工读前端钉片段（L3 已钉 18/18），覆盖率回铁律 1.00。
+_ADJ3 = "audit-platform/frontend/src/composables/useL3Adjudication.ts"
+FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
+    # ── L3-1 审定表 ──
+    "l3-1.begin-audited": [
+        ("未审数 + 账项调整(AJE) + 重分类调整(RJE)", "beginUnadjusted + beginAje + beginRje", None),
+    ],
+    "l3-1.use-l3-adjudication": [
+        ("审定数 − 减：一年内到期的长期借款", "endDisclosed: endAudited - endCurrent", ("buildRow", _ADJ3)),
+    ],
+    "l3-1.subtotal": [
+        # 元数据 symbol=calcSubtotal（共享引擎同式实现）；L3-1 页面用 buildTotalRow 内联求和
+        # （cited_exempt 已登记跨表数据链形态），PIN 钉共享实现本身。
+        ("Σ 各分类（质押/抵押/保证/信用）", "total += a", None),
+    ],
+    "l3-1.unadj-change": [
+        ("期末−期初", "const unadjChange = endUnadjusted - beginUnadjusted", None),
+        ("变动额÷期初基数", "return change / base", ("calcRate", _ADJ3)),
+    ],
+    "l3-1.adjudication-vs-detail": [
+        ("审定表期末合计 − 明细表期末余额合计",
+         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))", None),
+        ("明细表期末余额合计", "detailTotal += parseNum(row.endBalance)", None),
+    ],
+    # ── L3-2 明细表 ──
+    "l3-2.liability-end-balance": [
+        ("期初 + 贷方发生(借入) − 借方发生(归还)", "return beginning + credit - debit", None),
+    ],
+    # ── L3-3 调整分录 / 重分类 ──
+    "l3-3.use-l3-adjustment": [
+        ("Σ 借方金额 = Σ 贷方金额", "totalDebit - totalCredit", None),
+    ],
+    "l3-3.current-portion": [
+        ("到期日 ≤ 报告日+1年 → 全额重分类；否则 0", "if (dueMs <= oneYearLaterMs)", None),
+    ],
+    "l3-3.build-reclass-entry": [
+        ("借：长期借款(2501)", "account: '长期借款'", None),
+        ("贷：一年内到期的非流动负债", "account: '一年内到期的非流动负债'", None),
+    ],
+    # ── L3-4 征信核对 ──
+    "l3-4.credit-diff": [
+        ("征信余额 − 账面借款余额", "return creditBalance - bookBalance", None),
+    ],
+    "l3-4.credit-vs-detail": [
+        ("Σ 征信余额 − Σ 明细期末余额", "const diff = parseFloat((creditTotal - detailTotal).toFixed(2))", None),
+    ],
+    # ── L3-5 利息测算 ──
+    "l3-5.interest": [
+        ("本金 × 年利率 × 计息天数 ÷ 365", "return principal * annualRate * days / YEAR_DAYS", None),
+    ],
+    "l3-5.interest-days": [
+        ("起算=max(报告起始,借款起始)", "const startMs = Math.max(reportStartMs, loanStartMs)", None),
+        ("截止=min(借款到期,报告截止)", "const endMs = Math.min(loanEndMs, reportEndMs)", None),
+        ("=365→365 否则+1", "return diffDays + 1", None),
+    ],
+    "l3-5.interest-diff": [
+        ("测算利息 − 账载利息", "return estimated - booked", None),
+    ],
+    # ── L3-8 担保检查 ──
+    "l3-8.pledge-ratio": [
+        ("担保借款额 ÷ 资产账面价值 × 100", "return (guaranteedLoan / bookValue) * 100", None),
+    ],
+    # ── L3-9 凭证检查 ──
+    "l3-9.checked-debit-total": [
+        ("Σ 凭证检查行 借方/贷方金额", "rows.value.reduce((s, r) => s + r.debitAmount, 0)", None),
+    ],
+    "l3-9.debit-check-ratio": [
+        ("检查合计 ÷ 本期发生额", "return base === 0 ? 0 : checkedDebitTotal.value / base", None),
+    ],
+    # ── 附注（L3-1 披露分类表）──
+    "note.classification-rows-2": [
+        ("小计 − 减：一年内到期(Σ currentPortion)", "endAmount: subEnd - curEnd", None),
+    ],
+}
+
+globals().update(standard_suite(SuiteData(
+    cfg=sk.SubjectGuardConfig(subject="L3", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,
+                                  shared_modules=frozenset(SHARED),
+                                  cross_table_containers=frozenset(CROSS_TABLE_CONTAINERS),
+                                  no_computation=NO_COMPUTATION, shared_sheets=SHARED_SHEETS,
+                                  declaration_file=None, alias_imports=True),
+    formula_pin=FORMULA_PIN, roster=_roster(), bindings=SUBJECT_BINDINGS, pin_exempt={},
+    pin_min=1.0,
+    cited_exempt=frozenset({
+        # l3-1.subtotal：L3-1 页面用 buildTotalRow 内联求和（Σ 各分类行），不引用共享 calcSubtotal；
+        # calcSubtotal 同式实现于 useL3FormulaEngine 供检查表页复用——符号在闭包外属数据链形态
+        # 非缺陷（l-cycle 波次 5.2 现核，与 l5 三条同型）。
+        "l3-1.subtotal",
+    }),
+    host_sheet_keys=_host_dispatch_keys(), read=_read,
+)))

@@ -166,7 +166,7 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * @sheet L4-8
    * @id l4-8.book-recon-vs-subsequent
    * @order 10
-   * @source |差额| < 1 视为匹配（bookReconVsSubsequent）
+   * @source |差额| < 1 视为匹配
    */
   const bookReconVsSubsequent: ComputedRef<BookReconVsSubsequentResult> = computed(() => {
     const bookResp = allResponses.value.get('L4-L4-8-book-amortized-cost')

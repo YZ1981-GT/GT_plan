@@ -72,7 +72,7 @@ export function calcLiabilityEndBalance(beginning: number, credit: number, debit
  * @sheet L3-1
  * @id l3-1.subtotal
  * @order 30
- * @source 合计行（buildTotalRow，calcSubtotal）
+ * @source 合计行（Σ 各分类行求和）
  */
 export function calcSubtotal(amounts: number[]): number {
   let total = 0

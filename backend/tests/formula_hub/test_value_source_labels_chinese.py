@@ -188,8 +188,18 @@ _OTHER_RESPONSES = _resp(**{
         "materialPurchaseNet": {"unadjusted": 200, "aje": 0},
         "closingMaterial": {"unadjusted": 50, "aje": 0},
         "directLabor": {"unadjusted": 30, "aje": 2}}},
+    # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
+    # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）
+    "L1-1-tb-amount": "0",
+    "L2-1-tb-amount": "0",
+    "L3-1-tb-amount": "0",
+    "L4-1-tb-amount": "0",
+    "L5-1-tb-amount": "0",
+    "L6-L6-1-total-audited": "0",
+    "L8-1-tb-amount": "1328.48",
 })
 CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5",
+                   "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8",
                    "G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11")
 
 #: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
@@ -251,7 +261,9 @@ def _meta_named(item: str, field: str) -> bool:
 
 def test_fixture_covers_every_checklist_code_and_writer():
     items = {_item_field(r[0])[0] for r in checklist_records()}
-    prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code != "D3"}
+    prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code not in ("D3", "L7")}
+    # L7 豁免理由：无现行推送规则 L7.tb_amount，L7-1-tb-amount 是历史存量不登记（KEYS_FINAL 1.1）
+    # 注册表登记 L7 但 _SCALARS 无条目（空产出合法，照 I5）
     assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
     assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
     writers = {_item_field(r[0])[0] for r in writer_records()}

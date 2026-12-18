@@ -255,7 +255,7 @@ export function calcCheckRatio(checked: number, total: number): number {
  * @sheet L6-1
  * @id l6-1.validate-adjudication-vs-detail
  * @order 60
- * @source 差额=0 视为匹配（validateAdjudicationVsDetail / adjudicationVsDetail）
+ * @source 差额=0 视为匹配（validateAdjudicationVsDetail）
  */
 export function validateAdjudicationVsDetail(
   adjTotal: number,

@@ -106,7 +106,7 @@ const CHANGE_RATE_THRESHOLD = 20
  * @sheet L8-1
  * @id l8-1.use-l8-adjudication
  * @order 60
- * @source 审定保存后回写试算平衡表科目 6603（发生额口径），并发布审定事件通知下游刷新（saveAndWriteback）
+ * @source 审定保存后回写试算平衡表科目 6603（发生额口径），并发布审定事件通知下游刷新
  */
 export function useL8Adjudication(
   formData: ReturnType<typeof useL8FormData>,

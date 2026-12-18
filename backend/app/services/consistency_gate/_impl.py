@@ -118,6 +118,11 @@ class ConsistencyGate:
         # spec g-cycle-formula-second-tier-closure R4: G1/G4/G5/G6 四科目统一勾稽（只读消费公式中心产出；
         # 旧体系 A check_g_cycle_triangle_reconciliation 并存不退役，4 条 VR 全保留见 GATE_RETIRE_TABLE.md）
         checks.extend(await self.check_g_cycle_hub_checks(project_id, year))
+        # spec l-cycle-formula-second-tier-closure 波次 4: L1~L8 八科目勾稽（只读消费公式中心产出；
+        # 旧体系 A check_l_cycle_triangle_reconciliation 并存不退役）
+        checks.extend(await self.check_l_cycle_hub_checks(project_id, year))
+
+
 
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
@@ -1485,6 +1490,7 @@ class ConsistencyGate:
         return checks
 
     @_guarded("l_cycle_triangle_reconciliation")
+    # 公式中心 L 系勾稽见 _l_checks / l_extra_checks，本函数三条 VR 为体系 A 独有口径保留（tasks 1.3）。
     async def check_l_cycle_triangle_reconciliation(
         self, project_id: UUID, year: int
     ) -> list[CheckItem]:
@@ -2245,5 +2251,87 @@ class ConsistencyGate:
         if code == "J1":
             return [_not_executed(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=empty)]
         return [_not_executed(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=empty)]
+    # spec l-cycle-formula-second-tier-closure 波次 4：L1~L8 八科目统一勾稽（体系 B 只读消费公式中心产出；
+    # 旧体系 A l_cycle_triangle_reconciliation 三条 VR 并存不退役，口径不同见 tasks 1.3）
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _L_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+    @_guarded("l_cycle_hub_checks")
+    async def check_l_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """L 循环八科目勾稽（spec l-cycle-formula-second-tier-closure 波次 4）
+        逐科目只读消费公式中心勾稽产出（``formula_subjects.SUBJECTS[code].check_producer``，与推送同一
+        check_producer）：金额型白名单（``L_CYCLE_BLOCKING_CHECK_IDS`` 初版空集——L 系无 tb_diff，
+        WAVE3 §0，白名单待波次 4.6 真库演练校准）不通过 ⇒ blocking；其余不通过 ⇒ warning；通过 ⇒
+        passed。「没有底稿 / 已裁剪」⇒ not_applicable；「未编制 / 空产出」⇒ not_executed（同用该科目
+        .nodata 分支，同 D1/D4/D-cycle/F/JK 先例）。实现细节见 :mod:`._l_checks`。分支 ID 字面量留在
+        这里（AST 双射守卫只扫 _impl.py），每科目分支 ≤ ~6 行。
+        """
+        from app.services.consistency_gate._l_checks import (
+            SUBJECT_NAMES, _load_entries, build_l_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            checks.extend(await self._l_cycle_subject_items(code, name, entries, reason,
+                                                            build_l_cycle_check, project_id, year))
+        return checks
+    async def _l_cycle_subject_items(self, code: str, name: str,
+                                     entries, reason: str, build, project_id, year) -> list[CheckItem]:
+        """单科目的分支出口（branch_id 字面量按科目各写一段；数据装配全部在伴生模块）。"""
+        if entries is None:
+            structural = reason.endswith(self._L_CYCLE_STRUCTURAL_SUFFIXES)
+            if code == "L1":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l1.nodata', reason=reason)]
+            if code == "L2":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l2.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l2.nodata', reason=reason)]
+            if code == "L3":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l3.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l3.nodata', reason=reason)]
+            if code == "L4":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l4.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l4.nodata', reason=reason)]
+            if code == "L5":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l5.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l5.nodata', reason=reason)]
+            if code == "L6":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l6.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l6.nodata', reason=reason)]
+            if code == "L7":
+                return [_not_applicable(name, branch_id='l_cycle_hub_checks.l7.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='l_cycle_hub_checks.l7.nodata', reason=reason)]
+            return [_not_applicable(name, branch_id='l_cycle_hub_checks.l8.nodata', reason=reason)] \
+                if structural else [
+                    _not_executed(name, branch_id='l_cycle_hub_checks.l8.nodata', reason=reason)]
+        results = await build(self.db, project_id, year, code, entries)
+        if results:
+            return results
+        empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+        if code == "L1":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l1.nodata', reason=empty)]
+        if code == "L2":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l2.nodata', reason=empty)]
+        if code == "L3":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l3.nodata', reason=empty)]
+        if code == "L4":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l4.nodata', reason=empty)]
+        if code == "L5":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l5.nodata', reason=empty)]
+        if code == "L6":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l6.nodata', reason=empty)]
+        if code == "L7":
+            return [_not_executed(name, branch_id='l_cycle_hub_checks.l7.nodata', reason=empty)]
+        return [_not_executed(name, branch_id='l_cycle_hub_checks.l8.nodata', reason=empty)]
+
+
 
 

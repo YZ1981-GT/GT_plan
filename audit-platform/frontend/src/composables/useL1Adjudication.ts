@@ -92,7 +92,7 @@ function calcRate(base: number, change: number): number {
  * @sheet L1-1
  * @id l1-1.use-l1-adjudication
  * @order 60
- * @source 审定保存后回写试算平衡表科目 2001，并发布审定事件通知下游刷新（saveAndWriteback、accountCode）
+ * @source 审定保存后回写试算平衡表科目 2001，并发布审定事件通知下游刷新
  */
 export function useL1Adjudication(formData: ReturnType<typeof useL1FormData>) {
   const { adjudicationData, detailRows, saveImmediate, writebackTB } = formData
