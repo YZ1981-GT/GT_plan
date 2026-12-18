@@ -778,7 +778,7 @@
 | 📦已归档 | [`k8-selling-expenses`](_archive/05-business-features/k8-selling-expenses/requirements.md) | 31/32 | Requirements Document: K8 销售费用底稿专属HTML精美组件 |
 | 📦已归档 | [`k9-admin-expenses`](_archive/05-business-features/k9-admin-expenses/requirements.md) | 32/32 | Requirements Document: K9 管理费用底稿专属HTML精美组件 |
 | 📦已归档 | [`l-cycle-extraction-formula-and-disclosure-completion`](_archive/08-disclosure-notes/l-cycle-extraction-formula-and-disclosure-completion/requirements.md) ⧉cycle | 26/26 | Requirements Document |
-| 🟢活跃 | [`l-cycle-formula-second-tier-closure`](l-cycle-formula-second-tier-closure/requirements.md) | 28/31 | L 循环公式管理第二档收口 — 需求 |
+| 🟢活跃 | [`l-cycle-formula-second-tier-closure`](l-cycle-formula-second-tier-closure/requirements.md) | 31/31 | L 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`l-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/l-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 21/21 | Requirements Document |
 | 📦已归档 | [`l-cycle-sync-foundation-and-first-canary`](_archive/17-2026-10-03-verified-batch/l-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 37/37 | L 循环双向回写地基与首张 canary — 需求 |
 | 📦已归档 | [`l-cycle-true-adapter-registration`](_archive/17-2026-10-03-verified-batch/l-cycle-true-adapter-registration/requirements.md) | 17/17 | L 循环真双向改线（adapter 注册）— 需求 |
@@ -806,7 +806,7 @@
 | 📦已归档 | [`m-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/m-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 76/85 | Requirements Document |
 | 📦已归档 | [`m-cycle-sync-foundation-and-first-canary`](_archive/26-workpaper-sync-cycle-lanes-kln/m-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 45/46 | M 循环双向回写地基与首张 canary — 需求 |
 | 📦已归档 | [`m-cycle-workpapers`](_archive/10-A~S-workpaper-all-cycles-complete/m-cycle-workpapers/requirements.md) | 46/46 | M 类底稿（股东权益循环）— 需求文档 |
-| 🟢活跃 | [`m-n-cycle-formula-second-tier-closure`](m-n-cycle-formula-second-tier-closure/requirements.md) | 25/34 | M/N 循环公式管理第二档收口 — 需求 |
+| 🟢活跃 | [`m-n-cycle-formula-second-tier-closure`](m-n-cycle-formula-second-tier-closure/requirements.md) | 33/33 | M/N 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`m1-dividends-payable`](_archive/05-business-features/m1-dividends-payable/requirements.md) | 31/31 | Requirements Document: M1 应付股利（利润）底稿专属HTML精美组件 |
 | 📦已归档 | [`m1-m5-m8-m9-mode-value-and-carrier-exceptions`](_archive/35-g5-m1-cycle-sync-lanes/m1-m5-m8-m9-mode-value-and-carrier-exceptions/requirements.md) ⧉cycle | 27/27 | M1 / M5 / M8 / M9 —— mode 取值与载体例外收口 · 需求 |
 | 📦已归档 | [`m10-other-equity-instruments`](_archive/05-business-features/m10-other-equity-instruments/requirements.md) | 31/31 | Requirements Document: M10 其他权益工具底稿专属HTML精美组件 |
