@@ -48,7 +48,7 @@
 - [x] 5.3 `subject_guard_registry` 补 `I1_NO_COMPUTATION` ~ `I6_NO_COMPUTATION`：✅ 六科都在 registry（I1A~I6A 程序表 + I3-8 + 本会话补 I4-6/I4-7 摊销测算表）；六守卫均改 `from tests.formula_management.subject_guard_registry import I{c}_NO_COMPUTATION` 读 registry（无就地空表）
 - [x] 5.4 `gen_formula_meta.CONFIGS` 补 I1~I6：✅ CONFIGS 含 I1~I6（glob 带 `[A-Za-z]` 防 I10 型前缀吞噬）；`gen --check --subject I1~I6` 全绿（I1 59 / I2 41 / I3 30 / I4 19 / I5 15 / I6 21 条，证据 `tmp_i_wave3_finish/genchk_i1.txt`）
 - [x] 5.5 棘轮守卫（I 系子集三方断言）：✅ 通用棘轮 `test_formula_meta_subject_ratchet.py`（g-cycle 波次 2 建，双向一致：formula_meta 文件集 ↔ SUBJECTS 键集 ↔ FORMULA_INSTANCE_SUBJECTS 开关串）已覆盖 I 系，**7 passed**（证据 `tmp_i_wave3_finish/pytest_ratchet.txt`）；I 系无专属棘轮（通用守卫已双向覆盖，无需重复）
-- [-] 5.6 离屏产物重建：**不适用**——`tools/headless-disclosure/` 目录在当前工作区不存在（git 未跟踪），离屏产物是 D1 公式中心实例驱动 spec（`_archive/211-`）的产物，非 I 循环第二档收口范围；本 spec 前端改动只触及 JSDoc 标签与 formula_meta json，不涉离屏产物新鲜度
+- [x] 5.6 离屏产物重建：**不适用**（✅ 2026-12-18 复核三证据钉死：①`tools/headless-disclosure/` 工作区不存在且 git ls-files 0 文件 ②design §7 原文「本 spec 不改前端逻辑 ⇒ 预计无需重建离屏产物」——波次 5 前端改动仅 JSDoc 标签 + formula_meta json 重生成，不涉离屏产物运行时输入 ③离屏产物属 D1 spec（_archive/211-）产物，重建命令与其 sha256 新鲜度机制归该 spec 维护。编排器豁免：任务体「仅在 X 条件下」条件不成立）————`tools/headless-disclosure/` 目录在当前工作区不存在（git 未跟踪），离屏产物是 D1 公式中心实例驱动 spec（`_archive/211-`）的产物，非 I 循环第二档收口范围；本 spec 前端改动只触及 JSDoc 标签与 formula_meta json，不涉离屏产物新鲜度
 
 ## 波次 6：验证、实测与收口（R5）
 
