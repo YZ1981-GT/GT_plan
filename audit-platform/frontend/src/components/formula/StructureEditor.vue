@@ -39,8 +39,8 @@
       <el-divider direction="vertical" />
       <!-- Sprint 3 Task 3.1: 加表 / 加列 -->
       <el-button-group size="small">
-        <el-button data-test="se-add-table" @click="openAddTableDialog">➕ 加表</el-button>
-        <el-button data-test="se-add-column" @click="openAddColumnDialog">➕ 加列</el-button>
+        <el-button data-test="se-add-table" @click="openAddTableDialog">加表</el-button>
+        <el-button data-test="se-add-column" @click="openAddColumnDialog">加列</el-button>
       </el-button-group>
       <el-divider direction="vertical" />
       <el-button size="small" @click="saveEdits" :loading="saving" type="primary">保存</el-button>
@@ -115,16 +115,16 @@
 
         <div class="help-section">
           <div class="help-subtitle">行列操作</div>
-          <div class="help-item">➕ <b>插入行/列</b> → 在选中位置前插入</div>
+          <div class="help-item"><b>插入行/列</b> → 在选中位置前插入</div>
           <div class="help-item"><b>删除行/列</b> → 删除选中的行或列</div>
-          <div class="help-item">💡 插入/删除后公式引用会自动调整偏移</div>
+          <div class="help-item">插入/删除后公式引用会自动调整偏移</div>
         </div>
 
         <div class="help-section">
           <div class="help-subtitle">保存与导出</div>
           <div class="help-item"><b>Ctrl+S</b> → 快捷保存（自动创建版本快照）</div>
           <div class="help-item">导出为 <b>Excel</b> 或 <b>Word</b>（致同三线表格式）</div>
-          <div class="help-item">🔄 <b>版本历史</b> → 查看/对比/回滚历史版本</div>
+          <div class="help-item"><b>版本历史</b> → 查看/对比/回滚历史版本</div>
         </div>
 
         <div class="help-section">
@@ -197,7 +197,7 @@
     <!-- Sprint 3 Task 3.1: 加表对话框 -->
     <el-dialog
       v-model="showAddTableDialog"
-      title="➕ 加表"
+      title="加表"
       width="520px"
       append-to-body
       data-test="se-add-table-dialog"
@@ -233,7 +233,7 @@
     <!-- Sprint 3 Task 3.1: 加列对话框 -->
     <el-dialog
       v-model="showAddColumnDialog"
-      title="➕ 加列"
+      title="加列"
       width="520px"
       append-to-body
       data-test="se-add-column-dialog"
@@ -283,7 +283,7 @@
       <el-tabs v-model="fmTab" type="border-card">
         <!-- Tab1: 已有公式列表 -->
         <el-tab-pane name="list">
-          <template #label>📋 已有公式 ({{ localFormulas.length }})</template>
+          <template #label>已有公式 ({{ localFormulas.length }})</template>
           <div style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center;">
             <el-button size="small" @click="fmTab = 'edit'">+ 新增公式</el-button>
             <el-button v-if="fmSelectedRows.length > 0" size="small" style="color: var(--gt-color-text-tertiary);" @click="onFmBatchDelete">删除选中 ({{ fmSelectedRows.length }})</el-button>
@@ -311,7 +311,7 @@
             <el-table-column label="分类" width="90">
               <template #default="{ row }">
                 <GtGridCell :value="row.category" kind="select">
-                  <template #display><span style="font-size: var(--gt-font-size-xs);">{{ ({ auto_calc: '', logic_check: '', reasonability: '💡' } as Record<string,string>)[row.category] || '' }}{{ ({ auto_calc: '自动', logic_check: '逻辑', reasonability: '合理' } as Record<string,string>)[row.category] || row.category }}</span></template>
+                  <template #display><span style="font-size: var(--gt-font-size-xs);">{{ ({ auto_calc: '', logic_check: '', reasonability: '' } as Record<string,string>)[row.category] || '' }}{{ ({ auto_calc: '自动', logic_check: '逻辑', reasonability: '合理' } as Record<string,string>)[row.category] || row.category }}</span></template>
                   <el-select v-model="row.category" size="small" style="width: 80px;">
                     <el-option label="自动" value="auto_calc" />
                     <el-option label="逻辑" value="logic_check" />
@@ -355,7 +355,7 @@
               <el-select v-model="editCategory" size="small" style="width: 120px;">
                 <el-option label="自动运算" value="auto_calc" />
                 <el-option label="逻辑审核" value="logic_check" />
-                <el-option label="💡 合理性" value="reasonability" />
+                <el-option label="合理性" value="reasonability" />
               </el-select>
               <span class="fm-edit-label" style="margin-left: 12px;">说明：</span>
               <el-input v-model="editDescription" size="small" placeholder="公式说明" style="flex: 1;" />
@@ -499,7 +499,7 @@ async function onSheetChange(idx: string | number) {
 const moduleLabel = computed(() => {
   const m: Record<string, string> = {
     disclosure_note: '附注', financial_report: '报表',
-    workpaper: '📋 底稿', trial_balance: '试算表',
+    workpaper: '底稿', trial_balance: '试算表',
     adjustment_summary: '调整汇总', consol_worksheet: '合并差额表',
   }
   return m[props.module || ''] || props.module || ''

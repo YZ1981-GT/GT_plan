@@ -2392,8 +2392,9 @@ class ConsistencyGate:
         self, project_id: UUID, year: int
     ) -> list[CheckItem]:
         """N 循环（税费）N4 勾稽（spec m-n-cycle-formula-second-tier-closure R3）
-        只读消费公式中心勾稽产出：白名单（``N_CYCLE_BLOCKING_CHECK_IDS`` 初版空集——唯一勾稽
-        单项目样本，tasks 4.4 演练后视情况升）⇒ N 系不通过恒 warning 留痕。「没有底稿 / 已裁剪」⇒
+        只读消费公式中心勾稽产出：白名单（``N_CYCLE_BLOCKING_CHECK_IDS`` 2026-12-19 真库演练
+        定稿 = 唯一勾稽 ``n4.detail_cross_validation``，不匹配样本拦截生效、真值现状三态不产出
+        零误伤，证据 tmp_n_whitelist_drill/out4.txt）。「没有底稿 / 已裁剪」⇒
         not_applicable；「未编制 / 空产出」⇒ not_executed。N1/N2/N3/N5 无勾稽产出方不扫。
         实现细节见 :mod:`app.services.consistency_gate._n_checks`。M/N 系勾稽不取试算表。
         """

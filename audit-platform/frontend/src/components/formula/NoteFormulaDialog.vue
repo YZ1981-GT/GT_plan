@@ -19,7 +19,7 @@
       <el-tabs v-model="activeCategory" style="margin-top: 12px">
         <el-tab-pane label="自动运算" name="auto_calc" />
         <el-tab-pane label="逻辑审核" name="logic_check" />
-        <el-tab-pane label="💡 合理性" name="reasonability" />
+        <el-tab-pane label="合理性" name="reasonability" />
       </el-tabs>
 
       <div class="gt-nf-edit-hint">双击公式 / 说明格修改，提交后自动保存</div>

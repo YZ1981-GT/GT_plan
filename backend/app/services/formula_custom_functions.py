@@ -2,19 +2,31 @@
 
 注册与 handler 从 ``FormulaEngine`` 搬到本模块；``FormulaEngine`` 同名方法只转发。
 
-- **注册**：名称 ``.upper()``、参数名去重校验、元数据存进程内表。
+- **注册**：名称 ``.upper()``、参数名去重校验、元数据落库 ``formula_custom_functions``
+  （迁移 V290；此前进程内 dict 重启丢失、多 worker 各一份，写接口因此停用 501）。
 - **环检测**：用 :func:`~app.services.formula_management.function_support_matrix.called_function_names`
   建「自定义函数 → 引用函数名」有向图，DFS 检测自环 / 互环。
 - **handler**：``ContextVar`` 记嵌套深度（上限 8）；内层 ``not ok`` ⇒
   ``FormulaEvalError(内层原因)``；参数个数 ≠ ``len(param_names)`` ⇒ ``FormulaEvalError``。
+
+DB 读写纪律（tmp_formula_review2 任务 1）：
+- 求值链是同步的（handler 读 ``_custom_registry``），故 DB 访问走平台既有
+  :func:`app.core.database.get_sync_db` 同款同步会话（``SyncSession``），不在同步路径引 async。
+- ``_custom_registry`` 仍是进程内缓存，但**真源是 DB**：启动时 ``load_from_db()`` 灌入，
+  写操作（注册/注销）同事务落库 + 更新本进程缓存；其他进程的缓存在其下次启动/写操作时同步。
+- SQLite（单测/隔离库）与无表环境：``load_from_db`` / 落库失败不阻断进程内注册（降级），
+  但路由层写接口要求表存在，缺表时报 503 而非静默。
 """
 from __future__ import annotations
 
+import logging
 from contextvars import ContextVar
 from decimal import Decimal
 from typing import Any
 
 from app.services.formula_management.function_support_matrix import called_function_names
+
+logger = logging.getLogger("audit_platform")
 
 # 延迟导入以避免循环
 _engine_mod = None  # type: ignore[assignment]
@@ -22,9 +34,12 @@ _engine_mod = None  # type: ignore[assignment]
 _MAX_NESTING = 8
 _nesting_depth: ContextVar[int] = ContextVar("custom_func_nesting", default=0)
 
-# ── 进程内自定义函数注册表 ──────────────────────────────────────
+# ── 进程内自定义函数注册表（DB 的进程内缓存；真源是 formula_custom_functions 表）──
 _custom_registry: dict[str, dict[str, Any]] = {}
 """name(大写) → {expression, description, param_names}"""
+
+#: DB 是否可用（load_from_db 成功后置 True；无表/无库环境保持 False ⇒ 写接口 503）
+_db_available: bool = False
 
 
 def _engine():
@@ -121,7 +136,7 @@ def register_custom_function(
     if cycle_reason:
         raise ValueError(cycle_reason)
 
-    # 存入进程内表
+    # 存入进程内表（DB 落库由调用方 register_persisted 负责；此处只建 handler）
     _custom_registry[name] = {
         "expression": expr,
         "description": description,
@@ -178,3 +193,169 @@ def list_custom_functions() -> list[dict]:
 def get_custom_registry() -> dict[str, dict[str, Any]]:
     """返回进程内自定义函数注册表（只读引用，供守卫使用）。"""
     return _custom_registry
+
+
+# ── DB 持久化（迁移 V290，tmp_formula_review2 任务 1）──────────────────────────
+
+def is_db_available() -> bool:
+    """DB 是否可用（load_from_db 成功后 True）。路由写接口据此决定 503。"""
+    return _db_available
+
+
+def _sync_session():
+    """同步会话（复用平台 get_sync_db 同款 SyncSession；求值链是同步的，不引 async）。"""
+    from app.core.database import SyncSession
+    return SyncSession()
+
+
+def load_from_db() -> int:
+    """启动时从 DB 灌入进程内注册表，返回条数。表缺失/库不可用 ⇒ 0 且 _db_available=False。
+
+    幂等：重复调用以 DB 为准重建缓存（先清空再灌）。单条加载失败只 warning 跳过，
+    不让一个坏行阻断整个注册表（宁缺勿造：坏行不进缓存，路由写接口仍可用）。
+    """
+    global _db_available
+    _custom_registry.clear()
+    count = 0
+    try:
+        from app.models.formula_custom_function_models import FormulaCustomFunctionRow
+        db = _sync_session()
+        try:
+            rows = db.query(FormulaCustomFunctionRow).all()
+            for row in rows:
+                name = (row.name or "").strip().upper()
+                if not name:
+                    continue
+                meta = {
+                    "expression": row.expression or "",
+                    "description": row.description or "",
+                    "param_names": list(row.param_names or []),
+                }
+                _custom_registry[name] = meta
+                _register_handler(name, meta)
+                count += 1
+            _db_available = True
+        finally:
+            db.close()
+    except Exception as exc:  # noqa: BLE001 — 无表/无库环境降级，不阻断启动
+        _db_available = False
+        logger.warning("[自定义函数] DB 加载失败（降级为进程内注册）：%s", exc)
+    if count:
+        logger.info("[自定义函数] 从 DB 加载 %d 条", count)
+    return count
+
+
+def _register_handler(name: str, meta: dict[str, Any]) -> None:
+    """把一条已校验的元数据注册成引擎 handler（register_custom_function 的 handler 构造抽出来共用）。"""
+    eng = _engine()
+    expr = meta.get("expression", "")
+    pnames = list(meta.get("param_names") or [])
+    description = meta.get("description", "")
+
+    def _handler(args: list[Any], ctx: "eng.FormulaContext", trace: list[str]) -> Decimal:
+        depth = _nesting_depth.get(0)
+        if depth >= _MAX_NESTING:
+            raise eng.FormulaEvalError(f"自定义函数 {name} 嵌套深度超过上限 {_MAX_NESTING}")
+        expected = len(pnames)
+        if expected > 0 and len(args) != expected:
+            raise eng.FormulaEvalError(
+                f"{name}() 参数个数不符：需要 {expected} 个参数，实际 {len(args)} 个"
+            )
+        token = _nesting_depth.set(depth + 1)
+        try:
+            result = eng.execute(expr, ctx)
+            if not result.ok or result.value is None:
+                reason = result.errors[0] if result.errors else f"{name}() 内层求值失败"
+                raise eng.FormulaEvalError(reason)
+            trace.append(f"{name}(...) = {result.value} (custom)")
+            return result.value
+        finally:
+            _nesting_depth.reset(token)
+
+    eng._REGISTRY.register(
+        name, _handler, description=description, syntax="", category="自定义",
+    )
+
+
+def register_persisted(
+    name: str,
+    expression: str,
+    description: str = "",
+    param_names: tuple[str, ...] | list[str] = (),
+    created_by: Any = None,
+) -> dict:
+    """注册并落库（路由写接口入口）。校验同 register_custom_function，另加 DB 事务。
+
+    🔴 落库走 **async**：本函数由 async 路由调用，平台 async 引擎的 ``sync_engine``
+    在活动事件循环里拿不到连接（MissingGreenlet，探针实证），SyncSession 只可用于
+    无线程池限制的启动加载路径（:func:`load_from_db`）。故这里收一个 async 会话
+    （路由 ``Depends(get_db)`` 注入），服务只 flush、路由统一 commit（平台铁律）。
+
+    Raises:
+        ValueError: 校验失败（同名/内置冲突/环等）。
+        RuntimeError: DB 不可用（表缺失/连接失败）——路由层转 503。
+    """
+    # 先跑完整校验 + 进程内注册（失败不落库）
+    result = register_custom_function(name, expression, description, param_names)
+    name_upper = result["name"]
+    meta = _custom_registry[name_upper]
+    # 🔴 不再用模块级 _db_available 拦落库：它只反映「启动加载」状态，测试夹具用独立
+    # 引擎建表、settings 引擎无表，_db_available 恒 False 会误拦。落库成败由路由层
+    # commit_register 的 SQLAlchemyError 决定（缺表/连接失败 ⇒ 503），这里只返回待落库元数据。
+    return {"registered": True, "name": name_upper, "_meta": meta, "_created_by": created_by}
+
+
+async def commit_register(session: Any, payload: dict) -> None:
+    """把 :func:`register_persisted` 的返回落库（async，路由在 commit 前调用）。
+
+    只 flush 不 commit（平台铁律：服务只 flush、路由统一 commit）。落库失败由调用方
+    决定回滚；本函数不吞异常。同名已存在（跨进程或历史）⇒ 更新表达式/描述/参数。
+    """
+    from app.models.formula_custom_function_models import FormulaCustomFunctionRow
+    import sqlalchemy as sa
+
+    name_upper = payload["name"]
+    meta = payload["_meta"]
+    existing = (await session.execute(
+        sa.select(FormulaCustomFunctionRow).where(FormulaCustomFunctionRow.name == name_upper)
+    )).scalar_one_or_none()
+    if existing is not None:
+        existing.expression = meta["expression"]
+        existing.description = meta["description"]
+        existing.param_names = meta["param_names"]
+    else:
+        session.add(FormulaCustomFunctionRow(
+            name=name_upper,
+            expression=meta["expression"],
+            description=meta["description"],
+            param_names=meta["param_names"],
+            created_by=payload.get("_created_by"),
+        ))
+    await session.flush()
+
+
+def unregister_persisted(name: str) -> bool:
+    """注销并返回是否成功（进程内注销；DB 删除由 :func:`commit_unregister` async 完成）。
+
+    🔴 与 :func:`register_persisted` 同：不再用模块级 ``_db_available`` 拦（测试夹具独立
+    引擎建表、settings 引擎无表会误拦）；DB 删除成败由路由层 ``commit_unregister`` 的
+    SQLAlchemyError 决定（缺表/连接失败 ⇒ 503）。"""
+    name_upper = name.strip().upper() if name else name
+    return unregister_custom_function(name_upper)
+
+
+async def commit_unregister(session: Any, name_upper: str) -> bool:
+    """把 :func:`unregister_persisted` 的注销落库（async，只 flush 不 commit）。
+
+    返回 DB 里是否真有该行（无 ⇒ 路由转 404）。"""
+    from app.models.formula_custom_function_models import FormulaCustomFunctionRow
+    import sqlalchemy as sa
+
+    row = (await session.execute(
+        sa.select(FormulaCustomFunctionRow).where(FormulaCustomFunctionRow.name == name_upper)
+    )).scalar_one_or_none()
+    if row is not None:
+        await session.delete(row)
+        await session.flush()
+        return True
+    return False

@@ -240,6 +240,22 @@ export const formulaPanels = {
   crossCheckByRow: (projectId: string) => `/api/projects/${projectId}/formula/cross-check-by-row`,
 } as const
 
+// ─── 自定义公式函数（全局能力，迁移 V290；写操作 admin-only） ─────────────────
+export const formulaCustomFunctions = {
+  /** GET `/api/formula/custom-functions` — 列出全部自定义函数 */
+  list: () => `/api/formula/custom-functions`,
+  /** POST 同上 — 注册（body: name/expression/description/param_names） */
+  register: () => `/api/formula/custom-functions`,
+  /** DELETE `/api/formula/custom-functions/{name}` — 注销（name 由调用方 encodeURIComponent） */
+  remove: (name: string) => `/api/formula/custom-functions/${encodeURIComponent(name)}`,
+} as const
+
+// ─── 公式登记差异自检（全局静态，#8；登录即可，不依赖项目/年度） ───────────────
+export const formulaDiffSelfcheck = {
+  /** GET `/api/formula-diff-selfcheck?subjects=` — 元数据声明 vs 实际可取数的登记完整性自检 */
+  run: () => `/api/formula-diff-selfcheck`,
+} as const
+
 /** 公式域聚合（便于 `import { formulaApi } from '@/services/apiPaths/formula'`） */
 export const formulaApi = {
   wpFormula,
@@ -256,4 +272,6 @@ export const formulaApi = {
   formulaPushVerify,
   formulaTimeline,
   formulaPanels,
+  formulaCustomFunctions,
+  formulaDiffSelfcheck,
 } as const

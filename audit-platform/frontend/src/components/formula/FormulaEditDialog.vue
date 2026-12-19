@@ -104,6 +104,10 @@
 
       <!-- 右栏：语法说明（抽为独立组件） -->
       <FormulaSyntaxHelp />
+      <!-- 自定义函数管理入口（全局能力，admin 可写；只读列表所有登录用户可见） -->
+      <div style="margin-top: 12px; border-top: 1px solid var(--gt-color-border, #ebeef5); padding-top: 8px;">
+        <el-button size="small" link type="primary" @click="cfmVisible = true">自定义函数管理</el-button>
+      </div>
     </div>
 
     <!-- spec: formula-ux-improvement-batch R1 — 调试面板常驻，公式变化防抖自动试算 -->
@@ -113,6 +117,9 @@
 
     <!-- P0-2：关联的表间审核规则（拆分为独立组件，避免主弹窗膨胀） -->
     <FormulaCrossCheckBadges :row-code="props.row?.row_code" :cross-check-by-row="crossCheckByRow" />
+
+    <!-- 自定义函数管理对话框（v-model:visible 控制显隐） -->
+    <CustomFunctionManager v-model:visible="cfmVisible" />
 
     <template #footer>
       <div style="display: flex; justify-content: flex-end; width: 100%;">
@@ -158,7 +165,7 @@
       </el-table-column>
     </el-table>
     <div style="margin-top: 8px; font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">
-      💡 点击任意行即可将引用插入到当前公式中
+      点击任意行即可将引用插入到当前公式中
     </div>
   </el-dialog>
 
@@ -197,7 +204,7 @@
     </div>
     <div v-else>
       <div style="margin-bottom: 8px; font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);">
-        💡 点击表格中的单元格，将其设为公式的写入目标位置
+        点击表格中的单元格，将其设为公式的写入目标位置
       </div>
       <!-- 自定义底稿：单元格 + 说明，整行可点选 -->
       <el-table
@@ -310,10 +317,14 @@ import FormulaDebugPanel from './FormulaDebugPanel.vue'
 import FormulaCrossCheckBadges from './FormulaCrossCheckBadges.vue'
 import FormulaSyntaxHelp from './FormulaSyntaxHelp.vue'
 import FormulaExpressionEditor from './FormulaExpressionEditor.vue'
+import CustomFunctionManager from './panels/CustomFunctionManager.vue'
 import { useFormulaSnippetLibrary } from './composables/useFormulaSnippetLibrary'
 import { validate } from '@/composables/formula/formulaSyntaxParser'
 
 const route = useRoute()
+
+/** 自定义函数管理对话框显隐（右栏「自定义函数管理」按钮触发） */
+const cfmVisible = ref(false)
 
 interface FormulaItem {
   expression: string
@@ -1015,9 +1026,9 @@ const sourceTreeData = computed(() => {
         children: parentNodes,
       })
     }
-    tree.push({ key: 'wp', label: '底稿', icon: '📋', _leafCount: totalLeaves, children: cycleNodes })
+    tree.push({ key: 'wp', label: '底稿', _leafCount: totalLeaves, children: cycleNodes })
   } else {
-    tree.push({ key: 'wp', label: '底稿', icon: '📋', _leafCount: 0, children: [{ key: 'wp_loading', label: '加载中…', icon: '⏳' }] })
+    tree.push({ key: 'wp', label: '底稿', _leafCount: 0, children: [{ key: 'wp_loading', label: '加载中…', icon: '⏳' }] })
   }
 
   // 5. 合并报表
@@ -1044,9 +1055,9 @@ const sourceTreeData = computed(() => {
   // 7. 去同年报
   tree.push({
     key: 'cross_check', label: '去同年报', icon: '', children: [
-      { key: 'cross_report_note', label: '报表 ↔ 附注', icon: '🔄', _type: 'cross_check', _code: 'report_note' },
-      { key: 'cross_report_wp', label: '报表 ↔ 底稿', icon: '🔄', _type: 'cross_check', _code: 'report_wp' },
-      { key: 'cross_note_wp', label: '附注 ↔ 底稿', icon: '🔄', _type: 'cross_check', _code: 'note_wp' },
+      { key: 'cross_report_note', label: '报表 ↔ 附注', _type: 'cross_check', _code: 'report_note' },
+      { key: 'cross_report_wp', label: '报表 ↔ 底稿', _type: 'cross_check', _code: 'report_wp' },
+      { key: 'cross_note_wp', label: '附注 ↔ 底稿', _type: 'cross_check', _code: 'note_wp' },
     ],
   })
 

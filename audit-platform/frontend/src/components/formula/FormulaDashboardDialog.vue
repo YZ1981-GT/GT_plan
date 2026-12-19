@@ -252,7 +252,7 @@ const filteredRows = computed(() => {
 const groupedData = computed(() => {
   const rows = filteredRows.value
   const groups: Record<string, { key: string; label: string; rows: any[]; _open: boolean }> = {}
-  const sourceLabels: Record<string, string> = { tb: '试算表', note: '附注', wp: '📋 底稿', row: '报表行次', other: '其他' }
+  const sourceLabels: Record<string, string> = { tb: '试算表', note: '附注', wp: '底稿', row: '报表行次', other: '其他' }
   for (const r of rows) {
     let gKey = ''; let gLabel = ''
     if (groupBy.value === 'domain') { gKey = r._domain || 'unknown'; gLabel = `${r._domainLabel || gKey}（${r._level || ''}）` }

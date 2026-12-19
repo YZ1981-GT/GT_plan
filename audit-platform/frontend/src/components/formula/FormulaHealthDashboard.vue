@@ -49,7 +49,7 @@
         <div class="gt-fhd-tags">
           <el-tag size="small" effect="plain">自动运算 {{ stats.report.by_category.auto_calc }}</el-tag>
           <el-tag size="small" type="warning" effect="plain">逻辑审核 {{ stats.report.by_category.logic_check }}</el-tag>
-          <el-tag size="small" type="success" effect="plain">💡 合理性 {{ stats.report.by_category.reasonability }}</el-tag>
+          <el-tag size="small" type="success" effect="plain">合理性 {{ stats.report.by_category.reasonability }}</el-tag>
           <el-tag size="small" type="info" effect="plain">⬜ 未配置 {{ stats.report.without_formula }}</el-tag>
         </div>
       </div>

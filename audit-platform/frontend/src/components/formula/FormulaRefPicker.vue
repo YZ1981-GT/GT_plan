@@ -41,7 +41,7 @@
       </el-tab-pane>
 
       <!-- 试算表引用 -->
-      <el-tab-pane label="📋 试算表科目" name="tb">
+      <el-tab-pane label="试算表科目" name="tb">
         <div class="gt-ref-filter">
           <el-input v-model="tbSearch" placeholder="搜索科目编码或名称..." size="small" clearable style="width: 250px" />
           <el-select v-model="tbColumn" size="small" style="width: 100px">

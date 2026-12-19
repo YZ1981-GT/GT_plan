@@ -121,3 +121,21 @@ async def formula_functions(
         if fn["name"] in _MULTI:
             fn["minArgs"], fn["maxArgs"] = _MULTI[fn["name"]]
     return {"total": len(functions), "functions": functions}
+
+
+# ── 差异自检（全局静态数据，登录即可；spec tmp_formula_review2 任务 2 / #8） ───────
+
+@router.get("/api/formula-diff-selfcheck")
+async def formula_diff_selfcheck(
+    subjects: str | None = Query(None, max_length=2000, description="逗号分隔科目代号筛选（缺省全部）"),
+    _user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """「元数据声明 vs 实际可取数」登记完整性自检（全局静态，不依赖项目/年度）。
+
+    三类判据（运行时可做、不依赖前端源码）：登记完备性 / REALTIME 理由措辞 / 说明措辞。
+    PIN 片段对拍依赖前端 AST，留开发侧（``tests/formula_management/meta_parity_skeleton.py``）。
+    ``subjects`` 缺省 = 全部已登记科目；返回逐科问题清单与按类计数。"""
+    from app.services.formula_diff_selfcheck import selfcheck_all
+
+    codes = [s.strip() for s in subjects.split(",") if s.strip()] if subjects else None
+    return selfcheck_all(codes)

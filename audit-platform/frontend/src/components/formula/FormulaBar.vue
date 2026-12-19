@@ -24,7 +24,7 @@
       <!-- 选择按钮 → 弹出取数辅助面板 -->
       <el-popover placement="bottom-end" :width="400" trigger="click" :teleported="true">
         <template #reference>
-          <el-button size="small" text title="公式辅助选择">📋 选择</el-button>
+          <el-button size="small" text title="公式辅助选择">选择</el-button>
         </template>
         <div class="qp-panel">
           <div class="qp-title">公式辅助输入</div>
@@ -67,7 +67,7 @@
               <el-button size="small" @click="quickInsert('MIN')" title="最小值">MIN</el-button>
             </div>
           </div>
-          <div class="qp-hint">💡 取数按钮会弹出数据源选择弹窗，运算符直接插入公式栏</div>
+          <div class="qp-hint">取数按钮会弹出数据源选择弹窗，运算符直接插入公式栏</div>
         </div>
       </el-popover>
     </div>

@@ -5,7 +5,7 @@
 <template>
   <div class="gt-fpv-panel">
     <div class="gt-fpv-header">
-      <el-button size="small" :loading="loading" @click="onVerify">🔄 反向校验</el-button>
+      <el-button size="small" :loading="loading" @click="onVerify">反向校验</el-button>
       <span v-if="data" class="gt-fpv-summary">
         <el-tag type="success" size="small">一致 {{ data.summary.consistent }}</el-tag>
         <el-tag v-if="data.summary.diverged" type="danger" size="small">偏差 {{ data.summary.diverged }}</el-tag>

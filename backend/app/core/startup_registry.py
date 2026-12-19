@@ -461,6 +461,13 @@ def _task_validate_grammar(_ctx: StartupContext) -> None:
     validate_grammar_on_startup()
 
 
+def _task_load_custom_functions(_ctx: StartupContext) -> None:
+    """自定义函数落库加载（迁移 V290）：DB → 进程内注册表。best_effort，失败不阻断启动。"""
+    from app.services.formula_custom_functions import load_from_db
+
+    load_from_db()
+
+
 async def _task_check_gin_index(_ctx: StartupContext) -> None:
     try:
         from app.core.database import async_session
@@ -921,6 +928,14 @@ STARTUP_TASKS: tuple[StartupTaskSpec, ...] = (
         phase="migration",
         criticality="critical",
         run=_task_migration_mark_complete,
+    ),
+    StartupTaskSpec(
+        # 自定义函数落库（迁移 V290）：启动时把 DB 里的自定义函数灌进进程内注册表。
+        # best_effort：表缺失/库不可用时降级为进程内注册（路由写接口会 503），不阻断启动。
+        name="load_custom_functions",
+        phase="seeds",
+        criticality="best_effort",
+        run=_task_load_custom_functions,
     ),
     StartupTaskSpec(
         name="acnr_redis_inject",

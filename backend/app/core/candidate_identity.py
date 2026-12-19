@@ -44,6 +44,7 @@ CANDIDATE_MODE_POLICY: dict[str, tuple[Action, str]] = {
     IDENTITY_TASK_NAME: ("run", "file_or_config_read"),
     "run_migrations": ("skip", "writes_shared_state"),
     "migration_mark_complete": ("run", "read_only_sql"),
+    "load_custom_functions": ("run", "read_only_sql"),
     "acnr_redis_inject": ("run", "passive_subscribe"),
     "register_event_handlers": ("run", "in_process_only"),
     "register_a13_event_handlers": ("run", "in_process_only"),

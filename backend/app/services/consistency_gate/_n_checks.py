@@ -7,10 +7,11 @@ spec m-n-cycle-formula-second-tier-closure R3（tasks 4.2）。照 :mod:`_m_chec
   N1/N2/N3/N5 无同口径勾稽产出方（CHECKS_FINAL §2：行级/申报侧/变动合计数据侧全空）⇒ 门禁只扫 N4；
 - entries = N4 底稿 ``checklist_responses`` 现值叠加层；N4 勾稽是 ``N4-1-rows`` JSON 行内交叉
   （Σaudited vs Σ(unadjusted+aje+rje)），不取试算表。
-**blocking 判据**：初版白名单空集——唯一勾稽 ``n4.detail_cross_validation`` 真库仅和平药房 1 项目
-有 JSON 样本（CHECKS_FINAL §5：单项目样本首版 warning，演练后视情况升 blocking）。空集 = N 系
-不通过恒 warning（留痕级），blocking 恒 0 不是缺陷而是数据现状（宁缺勿造，D1 教训反证：
-判据未演练前不擅自升 blocking）。
+**blocking 判据**：2026-12-19 真库演练定稿（tmp_n_whitelist_drill/out4.txt）——唯一勾稽
+``n4.detail_cross_validation`` 升 blocking：①不匹配样本（savepoint 注入，零持久）⇒ ok=False
+升级后判 blocking 拦截生效；②匹配样本 ⇒ ok=True 不拦截；③真值现状全库仅和平药房 1 项目有
+N4-1-rows 且 N4-2-subtotal 0 键 ⇒ 三态不产出、真实项目恒 not_executed，升级零误伤。
+空集时代结束：D1 教训（判据未演练不擅自升）已由演练闭环，现与 G/H/I/JK/M 先例一致。
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from uuid import UUID
 import sqlalchemy as sa
 
 from app.services.consistency_gate._models import CheckItem, _fail, _ok
+from app.services.formula_hub.n_extra_checks import CHECK_N4_DETAIL_CROSS
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +31,13 @@ SUBJECT_NAMES: dict[str, str] = {
     "N4": "N4 所得税费用明细勾稽",
 }
 
-#: 金额型硬勾稽白名单：初版空集（唯一勾稽单项目样本，tasks 4.4 演练后视情况升）。
-N_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset()
+#: 金额型硬勾稽白名单：**2026-12-19 真库演练定稿**（tmp_n_whitelist_drill/out4.txt）＝唯一勾稽
+#: ``n4.detail_cross_validation``。演练证据（savepoint 注入、零持久）：①不匹配样本（审定合计
+#: 150,000 vs 明细合计 149,500，差 500 > 容差 0.01）⇒ producer ok=False，升级后判 blocking
+#: 拦截生效；②匹配样本 ⇒ ok=True 不拦截（双向判据）；③真值现状：全库仅和平药房 1 项目有
+#: N4-1-rows 且 N4-2-subtotal 0 键 ⇒ 三态不产出、真实项目恒 not_executed，升级零误伤。
+#: 与 G/H/I/JK/M 先例一致（金额型跨表勾稽升 blocking，表内/行内核对留 warning）。
+N_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset({CHECK_N4_DETAIL_CROSS})
 
 
 async def _load_entries(db: Any, project_id: UUID, code: str) -> tuple[Mapping[str, Any] | None, str]:

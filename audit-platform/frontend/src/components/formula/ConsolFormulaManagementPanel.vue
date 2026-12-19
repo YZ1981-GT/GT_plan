@@ -17,7 +17,7 @@
         <template v-if="mode === 'report'">
           <div class="gt-cfmp-toolbar">
             <span><b>{{ reportTypeLabel(reportType) }}</b> · {{ consolidatedStandard }} · {{ reportRows.length }} 行 · {{ EDIT_HINT }}</span>
-            <el-button size="small" :loading="loading" data-testid="consol-report-formula-refresh" @click="load">🔄 刷新</el-button>
+            <el-button size="small" :loading="loading" data-testid="consol-report-formula-refresh" @click="load">刷新</el-button>
           </div>
           <!-- 公式 / 分类 / 说明格内编辑（spec excel-style-table-editing 5.5，替换「编辑 → 行内输入框 → 保存 / 取消」）：
                平时显示文字，双击 / F2 / 直接输入才挂编辑器；提交后攒成一批，确认一次模板级影响再逐行保存、推送一次 -->
@@ -65,7 +65,7 @@
           <el-alert type="info" :closable="false" show-icon class="gt-cfmp-source-note">
             <template #title>
               合并附注有两条取数路径：<b>公式计算</b>（本页维护，按试算表口径算含调整/抵销的合并数，附注页「按公式填入」触发；
-              「🔄 重新汇总」用它算各差额节点）· <b>📋 明细映射 / 🔄 重新汇总</b>（各子企业按确认过的对应规则从单体附注拉个别数，
+              「重新汇总」用它算各差额节点）· <b>明细映射 / 重新汇总</b>（各子企业按确认过的对应规则从单体附注拉个别数，
               差额节点按抵销分录算差额，再自下而上汇总到所选节点）。两者写入同一章节，以最后执行的为准；
               推送后与试算表变动后的自动刷新不覆盖从单体附注拉来的数，公式值有变化只标「待更新」。
             </template>
@@ -81,7 +81,7 @@
               <span>{{ noteRows.length }} 条公式<template v-if="canManage"> · {{ EDIT_HINT }}</template></span>
             </div>
             <div class="gt-cfmp-actions">
-              <el-button size="small" :loading="loading" @click="load">🔄 刷新</el-button>
+              <el-button size="small" :loading="loading" @click="load">刷新</el-button>
               <el-button v-if="canManage" size="small" :loading="saving" data-testid="consol-note-formula-reseed"
                 @click="reseed">重新种子化</el-button>
               <el-button v-if="canManage" size="small" type="primary" data-testid="consol-note-formula-add"

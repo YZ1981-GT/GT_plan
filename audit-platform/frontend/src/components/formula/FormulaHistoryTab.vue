@@ -18,7 +18,7 @@
       </el-select>
       <!-- 🔴 必须写成 loadHistory()：@click 会把 PointerEvent 当第一个实参传进去，
            直接绑 `loadHistory` 会让 `append` 收到一个真值 ⇒ 刷新变成追加（列表翻倍） -->
-      <el-button size="small" :loading="loading" @click="loadHistory()">🔄 刷新</el-button>
+      <el-button size="small" :loading="loading" @click="loadHistory()">刷新</el-button>
       <span class="gt-fh-count">
         共 {{ filteredEntries.length }} 条记录{{ hasMore ? '（还有更早的未加载）' : '' }}
       </span>

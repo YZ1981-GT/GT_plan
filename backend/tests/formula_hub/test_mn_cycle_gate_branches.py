@@ -11,7 +11,8 @@
 - 仪表盘归集单测：「M6 …勾稽」归 M、「N4 …勾稽」归 N
 - 组合类方法存在性 + 分支注册（含 helper 借用——tmp_i_gate 体系级缺陷回归守卫）
 
-observe/warning 语义：N 白名单空集 ⇒ N 不通过恒 warning（CHECKS_FINAL §5：单项目样本）。
+observe/warning 语义：N 白名单 2026-12-19 真库演练定稿升 blocking（唯一勾稽 n4.detail_cross_validation；
+不匹配样本拦截生效、匹配样本不拦截、真值现状三态不产出零误伤，证据 tmp_n_whitelist_drill/out4.txt）。
 """
 from __future__ import annotations
 
@@ -65,13 +66,22 @@ class TestToItems:
         """M 白名单不得为空（变异反证靶：空集 ⇒ blocking 恒 0 = 永红门禁等于没门禁）"""
         assert M_CYCLE_BLOCKING_CHECK_IDS == {"m6.adjudication_vs_detail"}
 
-    def test_n_whitelist_empty_is_data_reality(self):
-        """N 白名单初版空集（唯一勾稽单项目样本，演练后视情况升）——空集是裁决不是遗漏"""
-        assert N_CYCLE_BLOCKING_CHECK_IDS == frozenset()
+    def test_n_whitelist_promoted_after_drill(self):
+        """N 白名单 2026-12-19 真库演练定稿升为 {n4.detail_cross_validation}（不得回空集：
+        空集 ⇒ blocking 恒 0 = 永红门禁等于没门禁；演练证据 tmp_n_whitelist_drill/out4.txt）"""
+        assert N_CYCLE_BLOCKING_CHECK_IDS == {"n4.detail_cross_validation"}
 
-    def test_n_fail_is_warning(self):
-        """N 白名单空集 ⇒ 不通过恒 warning（留痕级）"""
-        items = n_to_items([{"check_id": "n4.detail_cross_validation", "ok": False, "diff": 5.0,
+    def test_n_whitelist_fail_is_blocking(self):
+        """N 白名单条不通过 ⇒ blocking（演练双向判据：不匹配样本拦截生效）"""
+        items = n_to_items([{"check_id": "n4.detail_cross_validation", "ok": False, "diff": 500.0,
+                             "message": "N4-1 审定合计与 N4-2 明细合计差 500.00，须查明", "warn": False}], "N4")
+        assert items[0].status == "failed"
+        assert items[0].severity == "blocking"
+        assert "500.00" in items[0].reason
+
+    def test_n_non_whitelist_fail_is_warning(self):
+        """N 白名单外条目不通过 ⇒ warning（观察级，防误升）"""
+        items = n_to_items([{"check_id": "n4.some_other_check", "ok": False, "diff": 5.0,
                              "message": "行内交叉不一致", "warn": False}], "N4")
         assert items[0].status == "failed"
         assert items[0].severity == "warning"
@@ -198,7 +208,7 @@ class TestWiring:
         from app.services.formula_hub.m_extra_checks import CHECK_M6_ADJ_VS_DETAIL
         from app.services.formula_hub.n_extra_checks import CHECK_N4_DETAIL_CROSS
         assert CHECK_M6_ADJ_VS_DETAIL in M_CYCLE_BLOCKING_CHECK_IDS
-        assert CHECK_N4_DETAIL_CROSS not in N_CYCLE_BLOCKING_CHECK_IDS  # N 空集裁决
+        assert CHECK_N4_DETAIL_CROSS in N_CYCLE_BLOCKING_CHECK_IDS  # 2026-12-19 演练定稿升级
 
     def test_producers_registered(self):
         from app.services.formula_hub.formula_subjects import SUBJECTS

@@ -18,7 +18,7 @@
     <!-- autoRun 下年度缺失不调度请求，只常驻提示 -->
     <div v-if="autoRunYearMissing" class="gt-fd-errors" data-testid="formula-debug-year-missing">
       <div class="gt-fd-error-item">
-        <span style="color: var(--gt-color-wheat);">💡</span> {{ MISSING_AUDIT_YEAR_MESSAGE }}，无法试算
+        <span style="color: var(--gt-color-wheat);"></span> {{ MISSING_AUDIT_YEAR_MESSAGE }}，无法试算
       </div>
     </div>
 
@@ -54,7 +54,7 @@
       <!-- 警告信息 -->
       <div v-if="result.warnings?.length" class="gt-fd-warnings">
         <div v-for="(w, i) in result.warnings" :key="i" class="gt-fd-warn-item">
-          <span style="color: var(--gt-color-wheat);">💡</span> {{ w }}
+          <span style="color: var(--gt-color-wheat);"></span> {{ w }}
         </div>
       </div>
 

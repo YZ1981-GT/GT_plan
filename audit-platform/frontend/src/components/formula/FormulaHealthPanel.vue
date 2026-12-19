@@ -65,7 +65,7 @@
 
       <!-- 6. 过期占比 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">🔄 报表过期率</div>
+        <div class="gt-fh-card-title">报表过期率</div>
         <div class="gt-fh-card-value" :style="{ color: stalePct > 20 ? 'var(--gt-color-danger)' : stalePct > 5 ? 'var(--gt-color-wheat)' : 'var(--gt-color-success)' }">
           {{ stalePct }}%
         </div>

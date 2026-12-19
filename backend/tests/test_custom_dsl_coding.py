@@ -361,22 +361,32 @@ class TestFormulaDSLAPI:
         assert "TB" in names
         assert "SUM_TB" in names
 
-    # spec formula-management-repair-closure R3.3：自定义函数只存进程内存（重启丢失、多进程不一致）、无界面入口 ⇒
-    # 写接口停用为 501，读接口保留；注册 / 注销的服务层行为由上方 TestFormulaEngine* 直接调用覆盖。
-    # （原 3 条 xfail 的理由「Router passes param_names…」早已由 formula-hub-integrity-closure 任务 33 修掉。）
+    # 自定义函数已落库（迁移 V290，tmp_formula_review2 任务 1）：写接口从 501 停用改为真注册/注销。
+    # 落库走 async（路由注入 get_db 会话），本用例的 SQLite 夹具建了 formula_custom_functions 表。
     @pytest.mark.asyncio
-    async def test_register_custom_function_api_is_retired(self, client):
-        from app.services.formula_custom_functions import get_custom_registry
-
+    async def test_register_custom_function_api_persists(self, client):
         resp = await client.post("/api/formula/custom-functions", json={
             "name": "MY_NET",
             "expression": "TB('1001', '期末余额') - TB('1001', '年初余额')",
             "description": "净变动",
             "param_names": [],
         })
-        assert resp.status_code == 501, resp.text
-        assert _error_code(resp) == "FORMULA_CUSTOM_FUNCTION_NOT_PERSISTED"
-        assert "MY_NET" not in get_custom_registry(), "停用后不得写进注册表"
+        assert resp.status_code == 200, resp.text
+        data = resp.json().get("data", resp.json())
+        assert data["registered"] is True
+        assert data["name"] == "MY_NET"
+        # 进程内注册表可见
+        from app.services.formula_custom_functions import get_custom_registry
+        assert "MY_NET" in get_custom_registry()
+
+    @pytest.mark.asyncio
+    async def test_register_custom_function_invalid_expression_422(self, client):
+        resp = await client.post("/api/formula/custom-functions", json={
+            "name": "BAD_FN", "expression": "import os", "param_names": [],
+        })
+        assert resp.status_code == 422, resp.text
+        detail = resp.json().get("detail") or resp.json().get("message")
+        assert detail.get("error_code") == "FORMULA_CUSTOM_FUNCTION_INVALID"
 
     @pytest.mark.asyncio
     async def test_list_custom_functions_api_still_works(self, client):
@@ -384,16 +394,16 @@ class TestFormulaDSLAPI:
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_unregister_custom_function_api_is_retired(self, client):
+    async def test_unregister_custom_function_api_persists(self, client):
         from app.services.formula_custom_functions import get_custom_registry, register_custom_function, \
             unregister_custom_function
 
-        register_custom_function(name="KEEP_ME", expression="1+1")  # 服务层注册（内部调用不受影响）
+        register_custom_function(name="KEEP_ME", expression="1+1")  # 服务层注册（进程内）
         try:
             resp = await client.delete("/api/formula/custom-functions/KEEP_ME")
-            assert resp.status_code == 501, resp.text
-            assert _error_code(resp) == "FORMULA_CUSTOM_FUNCTION_NOT_PERSISTED"
-            assert "KEEP_ME" in get_custom_registry(), "停用后接口不得删注册表"
+            # DB 无该行（仅进程内注册）⇒ 404（落库版语义：DB 是真源）
+            assert resp.status_code == 404, resp.text
+            assert "KEEP_ME" in get_custom_registry(), "404 时不得动进程内注册表"
         finally:
             unregister_custom_function("KEEP_ME")
 

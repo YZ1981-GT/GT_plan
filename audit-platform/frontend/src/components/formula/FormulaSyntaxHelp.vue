@@ -9,7 +9,7 @@
     <div class="gt-fe-help-content">
           <div class="gt-fe-help-group">取数函数（点击左侧按钮弹窗选择）</div>
           <div class="gt-fe-help-tip">
-            💡 公式结果自动写入<b>当前行</b>。例如在 BS-027（资产总计）行配置公式，计算结果就填入该行。
+            公式结果自动写入<b>当前行</b>。例如在 BS-027（资产总计）行配置公式，计算结果就填入该行。
           </div>
           <div class="gt-fe-help-item">
             <code>TB('1001','期末余额')</code>
@@ -40,7 +40,7 @@
             <span>取某科目审计调整净额（aje_net/rje_net）</span>
           </div>
 
-          <div class="gt-fe-help-group">➕ 求和公式（当前行 = 公式结果）</div>
+          <div class="gt-fe-help-group">求和公式（当前行 = 公式结果）</div>
           <div class="gt-fe-help-item">
             <code>SUM_ROW('BS-002','BS-010')</code>
             <span>连续行求和：BS-002 到 BS-010 之间所有行</span>
@@ -84,7 +84,7 @@
             <span>应收账款变动超30%需说明原因</span>
           </div>
 
-          <div class="gt-fe-help-group">💡 合理性检查</div>
+          <div class="gt-fe-help-group">合理性检查</div>
           <div class="gt-fe-help-item">
             <code>NOT_EMPTY('IS-002')</code>
             <span>营业收入 不能为空</span>

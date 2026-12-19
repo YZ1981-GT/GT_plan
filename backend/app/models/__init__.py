@@ -182,6 +182,8 @@ from app.models.formula_value_models import (  # noqa: F401
     FormulaValueProvenance,
     FormulaValueRun,
 )
+# 自定义公式函数落库（迁移 V290）
+from app.models.formula_custom_function_models import FormulaCustomFunctionRow  # noqa: F401
 # 合并推送运行记录 / 合并附注单元格公式（迁移 V172）
 from app.models.consol_push_models import (  # noqa: F401
     ConsolNoteFormula,
@@ -414,6 +416,8 @@ __all__ = [
     # --- 公式推送引擎 (chain-closure-phase2-formula-push-engine / V169) ---
     "FormulaPushRun",
     "FormulaPushState",
+    # --- 自定义公式函数落库 (tmp_formula_review2 任务 1 / V290) ---
+    "FormulaCustomFunctionRow",
     # --- 显示偏好 (platform-global-display-settings-closure / V250) ---
     "UserDisplayPreferences",
     # --- 高级查询运行记录与证据 (advanced-query-artifact-and-freshness / V267) ---

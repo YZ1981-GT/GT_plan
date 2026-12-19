@@ -103,7 +103,7 @@
                   :disabled="!selectedPageKey"
                   @click="openEditor(null)"
                 >
-                  ➕ 新建公式
+                  新建公式
                 </el-button>
               </div>
             </div>

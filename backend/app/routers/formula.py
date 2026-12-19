@@ -9,6 +9,7 @@ Validates: Requirements 2.9
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.formula_management.function_support_matrix import FormulaSupportViolation
@@ -69,37 +70,89 @@ async def list_custom_functions(redis=Depends(get_redis), current_user: User = D
     return engine.list_custom_functions()
 
 
-#: 自定义函数写接口停用说明（spec formula-management-repair-closure R3.3）
-_CUSTOM_FUNCTION_NOT_PERSISTED = {
-    "error_code": "FORMULA_CUSTOM_FUNCTION_NOT_PERSISTED",
-    "message": "自定义函数暂不支持新增或删除：注册只存在当前服务进程的内存里，重启即丢失、多个进程之间互不相同，"
-               "已停用写入。需要时请在公式里直接写完整表达式。",
+#: 自定义函数写接口：已落库（迁移 V290）。DB 不可用（表缺失/连接失败）时仍拒写，
+#: 但错误码改为可重试语义，不再宣称「暂不支持」。
+_CUSTOM_FUNCTION_DB_UNAVAILABLE = {
+    "error_code": "FORMULA_CUSTOM_FUNCTION_DB_UNAVAILABLE",
+    "message": "自定义函数存储暂不可用（数据表缺失或数据库连接失败），请稍后重试或联系管理员。",
 }
 
 
 @router.post("/custom-functions")
 async def register_custom_function(
     body: RegisterFunctionRequest,
+    db: AsyncSession = Depends(get_db),
     # Task 5.3 / ADR-FMC-06：自定义函数是**全局**能力（无项目维度）⇒ 门控保持 admin-only（非 admin 403）。
     current_user: User = Depends(require_role(["admin"])),
 ):
-    """注册自定义公式函数 —— 停用（501）。
+    """注册自定义公式函数（落库，迁移 V290）。
 
-    注册表 ``formula_custom_functions._custom_registry`` 是进程内 dict：没有落库、重启丢失、多 worker 各自一份，
-    而前端没有任何入口 ⇒ 写进去的函数在别的进程里不认识，同一公式时好时坏（spec formula-management-repair-closure
-    R3.3）。服务层函数保留（单测与内部调用不受影响）；落库方案另立需求。
+    校验失败（同名 / 内置冲突 / 参数重复 / 语法不合法 / 循环引用）⇒ 422；
+    存储不可用 ⇒ 503。服务层 ``register_persisted`` 同事务落库 + 更新进程内缓存。
     """
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=_CUSTOM_FUNCTION_NOT_PERSISTED)
+    from app.services.formula_custom_functions import register_persisted
+
+    try:
+        result = register_persisted(
+            name=body.name,
+            expression=body.expression,
+            description=body.description,
+            param_names=body.param_names,
+            created_by=current_user.id,
+        )
+        from app.services.formula_custom_functions import commit_register
+        await commit_register(db, result)
+        await db.commit()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"error_code": "FORMULA_CUSTOM_FUNCTION_INVALID", "message": str(exc)},
+        ) from exc
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_CUSTOM_FUNCTION_DB_UNAVAILABLE,
+        ) from exc
+    return {"registered": True, "name": result["name"]}
 
 
 @router.delete("/custom-functions/{name}")
 async def unregister_custom_function(
     name: str,
+    db: AsyncSession = Depends(get_db),
     # Task 5.3 / ADR-FMC-06：注销同注册，全局写操作限 admin（见上）。
     current_user: User = Depends(require_role(["admin"])),
 ):
-    """注销自定义函数 —— 停用（501），原因同注册。"""
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=_CUSTOM_FUNCTION_NOT_PERSISTED)
+    """注销自定义函数（落库删除，迁移 V290）。不存在 ⇒ 404；存储不可用 ⇒ 503。"""
+    from app.services.formula_custom_functions import unregister_persisted
+
+    name_upper = name.strip().upper()
+    try:
+        from app.models.formula_custom_function_models import FormulaCustomFunctionRow
+        import sqlalchemy as sa
+        row = (await db.execute(
+            sa.select(FormulaCustomFunctionRow).where(FormulaCustomFunctionRow.name == name_upper)
+        )).scalar_one_or_none()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"error_code": "FORMULA_CUSTOM_FUNCTION_NOT_FOUND",
+                        "message": f"自定义函数 {name} 不存在"},
+            )
+        unregister_persisted(name)
+        from app.services.formula_custom_functions import commit_unregister
+        await commit_unregister(db, name_upper)
+        await db.commit()
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_CUSTOM_FUNCTION_DB_UNAVAILABLE,
+        ) from exc
+    return {"deleted": True, "name": name_upper}
 
 
 @router.post("/execute", response_model=FormulaResult)

@@ -177,7 +177,7 @@
         <!-- 智能公式建议（复盘修复 #9：当前节点有系统预设但该行尚未配置公式时展示） -->
         <div v-if="!isConsolFormulaNode && formulaSuggestions.length" class="gt-fm-suggest-bar">
           <div class="gt-fm-suggest-header" @click="showSuggestions = !showSuggestions">
-            <span>💡 {{ formulaSuggestions.length }} 条公式建议</span>
+            <span>{{ formulaSuggestions.length }} 条公式建议</span>
             <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-left: 8px;">
               系统预设中有公式但当前行未配置
             </span>
@@ -335,6 +335,9 @@
           <el-tag v-if="surfacedCoverageSummary.noRecord" type="warning" size="small" effect="plain">
             {{ surfacedCoverageSummary.noRecord }} 条无记录（待填数或统一刷新）
           </el-tag>
+          <!-- #8 差异自检入口：元数据声明 vs 实际可取数的登记完整性（全局静态） -->
+          <el-button size="small" link type="primary" data-testid="fm-diff-selfcheck"
+            @click="diffSelfcheckRef?.open()">差异自检</el-button>
         </div>
         <el-alert v-if="wpFormulaError" :title="wpFormulaError" type="error" :closable="false" show-icon />
         <!-- spec formula-management-repair-closure R3.1：试算表科目明细公式只保存、不参与计算，原样显示后端说明 -->
@@ -616,6 +619,9 @@
       :project-id="projectId"
       :year="year"
     />
+
+    <!-- #8 差异自检（元数据声明 vs 实际可取数的登记完整性；覆盖度条「差异自检」按钮触发） -->
+    <FormulaDiffSelfcheckPanel ref="diffSelfcheckRef" />
   </el-dialog>
 </template>
 
@@ -643,6 +649,7 @@ import FormulaHistoryTab from './FormulaHistoryTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
+import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
 import {
   surfacedCheckBadge, surfacedDegradedTag, surfacedDescriptionText, surfacedDescriptionTitle,
@@ -1539,7 +1546,7 @@ const DOMAIN_TREE_META: Record<string, { label: string; icon: string }> = {
   tb: { label: '试算平衡表', icon: '' },
   report: { label: '报表', icon: '' },
   note: { label: '附注', icon: '' },
-  wp: { label: '底稿', icon: '📋' },
+  wp: { label: '底稿', icon: '' },
   aux: { label: '辅助余额', icon: '' },
 }
 
@@ -1900,10 +1907,10 @@ const treeData = computed(() => {
   // 与 crossCheckRulesMap 的 key 同源——避免树 key 与规则 map key 偏移致右栏恒空）
   acnrDrivenTree.push({
     key: 'cross_check', label: '表间审核', icon: '', children: [
-      { key: crossCheckNodeKey('report_note'), label: '报表 ↔ 附注', icon: '🔄', children: crossCheckItems.value.report_note },
-      { key: crossCheckNodeKey('report_wp'), label: '报表 ↔ 底稿', icon: '🔄', children: crossCheckItems.value.report_wp },
-      { key: crossCheckNodeKey('note_wp'), label: '附注 ↔ 底稿', icon: '🔄', children: crossCheckItems.value.note_wp },
-      { key: crossCheckNodeKey('consol'), label: '合并 ↔ 报表', icon: '🔄', children: [
+      { key: crossCheckNodeKey('report_note'), label: '报表 ↔ 附注', children: crossCheckItems.value.report_note },
+      { key: crossCheckNodeKey('report_wp'), label: '报表 ↔ 底稿', children: crossCheckItems.value.report_wp },
+      { key: crossCheckNodeKey('note_wp'), label: '附注 ↔ 底稿', children: crossCheckItems.value.note_wp },
+      { key: crossCheckNodeKey('consol'), label: '合并 ↔ 报表', children: [
         { key: 'cross_cr_1', label: '合并抵消分录 ↔ 合并试算表', icon: '' },
         { key: 'cross_cr_2', label: '模拟权益法 ↔ 净资产表', icon: '' },
         { key: 'cross_cr_3', label: '资本公积变动 ↔ 合并报表', icon: '' },
@@ -3212,6 +3219,8 @@ const surfacedCoverageSummary = computed(() => {
 // ── 选择 ──
 const selectedRows = ref<any[]>([])
 const formulaTableRef = ref<any>(null)
+// #8 差异自检面板实例引用（覆盖度条「差异自检」按钮触发 open()）
+const diffSelfcheckRef = ref<InstanceType<typeof FormulaDiffSelfcheckPanel> | null>(null)
 
 function onSelectionChange(rows: any[]) {
   selectedRows.value = rows

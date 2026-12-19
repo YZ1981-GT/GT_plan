@@ -19,7 +19,7 @@
 
     <!-- 二、统一刷新 -->
     <div class="gt-fhub-section">
-      <div class="gt-fhub-title"><span>🔄 统一刷新（唯一刷新入口，后台执行，可离开页面）</span></div>
+      <div class="gt-fhub-title"><span>统一刷新（唯一刷新入口，后台执行，可离开页面）</span></div>
       <el-checkbox-group v-model="pickedSteps" :disabled="!canEdit || hub.running.value" class="gt-fhub-steps">
         <el-checkbox v-for="s in hub.steps.value" :key="s.key" :value="s.key" :label="s.key" :data-testid="`hub-step-${s.key}`">
           {{ s.label }}<span v-if="s.depends_on.length" class="gt-fhub-dep">（依赖 {{ s.depends_on.map(stepLabel).join('、') }}）</span>
