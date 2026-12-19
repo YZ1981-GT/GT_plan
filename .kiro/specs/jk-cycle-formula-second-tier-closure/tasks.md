@@ -171,10 +171,11 @@
   `checklist_value_sources.records` 的 J/K 分派；补接线归 6.6/后续批（与 I/L/MN 同批更划算）。
 - [ ] 6.4b 工作区 `gen_formula_meta.py` 现与 HEAD 差异 = 删除 L1~L8 CONFIGS 块（120 行）+
   尾部换行 ⇒ 该工作区版本是某并发会话「把 L 块替换成 J/K 块」的残留，**不得再整文件提交**
-  （会删掉已入库的 L CONFIGS），须由 L 会话自行核实收口或还原。
+  （会删掉已入库的 L CONFIGS），须由 L 会话自行核实收口或还原。 —— 2026-12-19 复扫仍在（工作区版本仍缺 L 块：`git diff --stat -- backend/scripts/gen/gen_formula_meta.py` = 1 insertion / 120 deletions），归 L 会话，本 spec 不做。
 - [x] 6.5 push_version 推送（分离头 worktree；`$env:PYTHONIOENCODING='utf-8'`；版本说明含主要变动）。
   —— ✅ 2026-12-19：push_version v1.0.607 原子推送（分支 dev1.0 + 标签）。推送 3 个提交：e18f1f76b（J/K 第二档主批 42 文件）/0bb9c8b8d（6.4 勾选回写）/ 3bf5b9c08（INDEX 统计行 Active 17→18 自动修）；远端 dev1.0 = 3bf5b9c08，标签 v1.0.607 → 3bf5b9c08。分离头 worktree tmp_jk_wave6/push_wt 已用完清理。
-- [ ] 6.6 INDEX 状态行更新（chore 提交）；memory 锚点一句话归档。
+- [x] 6.6 INDEX 状态行更新（chore 提交）；memory 锚点一句话归档。
+  —— ✅ 2026-12-19：INDEX 状态行 31/34 → 33/34（含遗留两项）；tasks 6.4b 复扫仍在（归 L 会话）、2.7/2.8 保持 [ ]（条件不成立）；memory jk 锚点从「未提交」改写为收口态；chore 提交仅 3 文件（INDEX / tasks.md / memory.md）经分离头 worktree `tmp_jk_wave6/push_wt2` push_version v1.0.609 原子推送。
 
 ## 备注
 
