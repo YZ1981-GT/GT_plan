@@ -61,19 +61,31 @@
   **完全一致 ⇒ 新增红 0**（红全为 H 系 FIELD_NAMES 夹具属 H 会话、G10/G11 ascii 属 G 会话）。
   🔴 提交法：备份工作区完整版 → 写「HEAD + 仅 J/K hunk」→ add → commit → 还原完整版；
   `value_source_field_names.py` 只入 +40（不动 L 会话删除的 L 段；HEAD 的 L 段原样保留）。
-  ⏳ **绑定登记子项仍阻塞**（parity 守卫「夹具空 ⇒ BINDINGS==()」⇒ 须先有写入型刷新落库）。
-  🔴 **绑定裁决已钉死（2026-12-18 复核，`HANDOFF_WAVE2_REVIEW_DONE.md`）**：24 透传键中语义同口径可绑的
-  只有 2 条——`j2-1.tb-check`↔`J2-1-tb-amount`（照 I2 先例）+ `k1-1.build-net-rows`↔`K1-1-audited-receivable`
-  − `K1-1-audited-baddebt`（parts，元数据 formula 恰为两键之差）；其余不可绑（J/K 元数据无 tb-check 条目、
-  K1 audited_total 是合计非分类行、K3~K7 audited 真库全空、K7-1-audited-total 推送读侧无记录）。
-  `value_source_field_names` 24 条中文名已在（混 L/MN 并发块，提交挑 hunk）。
-  ⚠️ **登记时机**：parity 守卫「夹具空 ⇒ BINDINGS==()」⇒ 须等获授权的写入型刷新落库 → 现扫重生成夹具 →
-  同批登记 2 条 + 删对应 REALTIME id（与 2.8 空转登记闭环，不得先登记造成守卫红）。
-- [ ] 2.8 键清单夹具重生成：`tests/fixtures/value_source_keys/{j,k}*.txt` 从共享库现扫。
-  🔴 **空转登记**：波次 2 的真库演练是回滚事务（库里 0 键落地）⇒ 本步现扫大概率仍产空夹具 ⇒
-  「键清单非空 ⇒ 三视图全覆盖」反向断言（5.5）对空集恒真**零效力**；须在 tasks 与守卫注释
-  登记「空转待真实刷新（【测试】安徽，需授权）落地后复扫生效」，验收 1 的真实值来源记录
-  以那次刷新闭环为准，不得拿回滚演练当证据（D6「占位键待刷新替换」同型坑）。
+  —— ✅ **绑定登记已完成（2026-12-19）**，但裁决从 2 条修正为 **1 条**：
+  🔴 **上一棒裁决有误，已证伪**：`j2-1.tb-check`↔`J2-1-tb-amount`「照 I2 先例」不成立——
+  `i2-1.tb-check` formula=`TB('1704','期末余额')`（纯取数）可绑单键；而 `j2-1.tb-check`
+  formula=`审定合计 − 试算平衡表数(2705)`（**差额**），J2 写入方 `checklist_jk_sources._SCALARS["J2"]`
+  只记试算表数、**无审定合计键** ⇒ 绑上去显示的是减数不是差 ⇒ **保持 REALTIME 不绑**（宁缺勿造；
+  要转正须先给 J2 写入方补「审定合计」标量键）。
+  ✅ **唯一成立：`k1-1.build-net-rows`**（元数据=`应收原值审定 − 坏账准备审定`，写入方两键齐、
+  真库 receivable=269,885,933.03 − baddebt=0.00 = audited-net=269,885,933.03 ✅）：
+  `k1_value_bindings.BINDINGS` 登记两条 parts 绑定（`label=` 显式段名「应收原值审定 / 坏账准备审定」，
+  不用 `part=`——元数据 name「其他应收款净值」无「 / 」分段，`part` 仅供分段名取用），
+  并从 `REALTIME` 删 `"k1-1.build-net-rows"`（避免三集合重叠红）。
+  验证：`test_k1_surfaced_catalog_parity.py` **4 passed**；jk 三守卫 **62 passed**。
+  🔴 遗留（不阻塞本 spec）：`j2_value_bindings` 等科 docstring 仍写「共享库现扫 0 条」，与现扫
+  （J1=1/J2=1/K1=11/K2=2/K3,K5~K13 各 1）不符，属文档滞后，可后续小修。
+- [x] 2.8 键清单夹具重生成：`tests/fixtures/value_source_keys/{j,k}*.txt` 从共享库现扫。
+  —— ✅ **2026-12-19 已完成**：`tmp_jk_blocker/_gen_fixtures.py` 从共享库现扫写夹具（只读库）。
+  实产：j1=1 / j2=1 / k1=11 / k2=2 / k3,k5~k13 各 1；j3、k4 保持空（J3 不登记、K4 真库无行）。
+  格式 `<item>:_aggregate:value`。
+  🔴 **上一棒「共享库 J/K 值键 0 行」已被证伪**：那是探针 SQL 前缀写错（`item_id LIKE 'J-%'`
+  匹配不到真实形态 `J1-%` / `K1-%`）。实测共享库**已有 25 条真实 J/K 值键**（【测试】安徽
+  64a7549f / year=2025 / domain='wp'，2026-12-18 11:33 落库），且与「当前 responses 重跑产出」
+  **完全一致**（仅库中 0 条 / 仅重跑产 0 条，事务已 rollback 验证）⇒ **数据新鲜有效，
+  不需要再执行写入型刷新**（省掉一次写库风险）。
+  验证：`test_{j1,j2,j3}_surfaced_catalog_parity.py` **110 passed**；K 全科 parity **85 passed**。
+  夹具非空后 standard_suite 反向断言真正生效（此前对空集恒真、零效力——即 2.8 登记的空转风险已解除）。
 - [x] 2.9 新守卫 `test_checklist_jk_sources.py`（照 i 样板 ~11 例）+ 变异 2 例打红。
   —— ✅ 2026-12-18：**12 passed**（J1/J2 键值、K1 全 11 键、K2 四键+K10、K9 手输键数值才记、
   J3 不登记+D1 分派空、脏数据不记（read_number 拦 Infinity/NaN/not-a-number）、空 responses、

@@ -1,1 +1,11 @@
-
+K1-1-audited-baddebt:_aggregate:value
+K1-1-audited-net:_aggregate:value
+K1-1-audited-receivable:_aggregate:value
+K1-1-baddebt-r0-unadj:_aggregate:value
+K1-1-baddebt-r1-unadj:_aggregate:value
+K1-1-baddebt-r2-unadj:_aggregate:value
+K1-1-baddebt-r3-unadj:_aggregate:value
+K1-1-receivable-r0-unadj:_aggregate:value
+K1-1-receivable-r1-unadj:_aggregate:value
+K1-1-receivable-r2-unadj:_aggregate:value
+K1-1-receivable-r3-unadj:_aggregate:value

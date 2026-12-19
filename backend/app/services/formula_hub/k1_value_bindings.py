@@ -2,26 +2,36 @@
 
 经 ``formula_subjects.SUBJECTS["K1"].bindings`` 懒加载，类型与两个视图在 :mod:`formula_value_bindings`。
 
-只登记值来源库**已有记录**的同口径绑定。2026-12-17 现扫共享库 K1 的 wp 域值来源：**0 条**
-（键清单 ``tests/fixtures/value_source_keys/k1.txt`` 为空）⇒ ``BINDINGS = ()``，全部条目登记 REALTIME。
-
-写入方现状：K1 循环后端没有登记值来源写入方——底稿保存后后端不落任何 K1 值，
-公式中心只能显示页面实时算的值。库里有了记录后再按写入方口径登记绑定，并把对应 id 从
-REALTIME 删掉（宁缺勿造）。
+只登记值来源库**已有记录**的同口径绑定。2026-12-19 现扫共享库 K1 的 wp 域值来源：**11 条**
+（键清单 ``tests/fixtures/value_source_keys/k1.txt``，写入方 ``checklist_jk_sources`` 透传的锚点标量）
+⇒ 只有 ``k1-1.build-net-rows`` 语义同口径可绑（见下方 :data:`BINDINGS` 注释），其余保持 REALTIME。
 
 本模块只依赖标准库与同包纯标准库模块 :mod:`formula_value_bindings`（守卫 ``test_formula_subjects_registry``
 用 ast 断言）。
 """
 from __future__ import annotations
 
-from app.services.formula_hub.formula_value_bindings import Binding, SubjectBindings
+from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, Binding, SubjectBindings
 
 __all__ = ["BINDINGS", "CHECK_BINDINGS", "REALTIME", "SUBJECT", "SUBJECT_BINDINGS"]
 
 SUBJECT = "K1"
 
-#: 值绑定（共享库现扫 0 条记录、后端没有 K1 值来源写入方 ⇒ 一条不登记，宁缺勿造）
-BINDINGS: tuple[Binding, ...] = ()
+#: 值绑定（spec jk-cycle-formula-second-tier-closure 2.7）
+#:
+#: 共享库现扫 2026-12-19：【测试】安徽 wp 域已有 11 条 K1 值来源记录（``checklist_jk_sources._SCALARS["K1"]``
+#: 透传的锚点标量）。11 键逐一对照元数据，语义同口径可绑的只有 ``k1-1.build-net-rows``：
+#: 元数据 formula = 「应收原值审定 − 坏账准备审定」，写入方恰好同时记这两个标量
+#: （真库 receivable=269,885,933.03 / baddebt=0.00，差 = 写入方另记的 audited-net=269,885,933.03 ✅）。
+#: 其余条目不绑（宁缺勿造）：``k1-1.audited-amount`` 是逐分类行公式（未审+AJE+RJE），与
+#: ``audited-net/receivable`` 的合计口径不同；``k1-1.tb-reconciliation`` / ``fs-reconciliation`` 是核对
+#: **结果**条目 ⇒ 归 ``CHECK_BINDINGS``（波次 3 ``jk_extra_checks`` 承接）。
+BINDINGS: tuple[Binding, ...] = (
+    Binding("k1-1.build-net-rows", "K1-1-audited-receivable", AGGREGATE_ROW, "value",
+            label="应收原值审定", labels_source=False),
+    Binding("k1-1.build-net-rows", "K1-1-audited-baddebt", AGGREGATE_ROW, "value",
+            label="坏账准备审定", labels_source=False),
+)
 
 #: 元数据 id → 勾稽标识（spec jk-cycle-formula-second-tier-closure 波次 3：``jk_extra_checks`` 产出）
 CHECK_BINDINGS: dict[str, str] = {
@@ -36,7 +46,6 @@ REALTIME: dict[str, str] = {
     "k1-1.audited-amount": '按页面当前数据现算，后端没有存这个值',
     "k1-1.build-row": '按页面当前数据现算，后端没有存这个值',
     "k1-1.build-row-2": '按页面当前数据现算，后端没有存这个值',
-    "k1-1.build-net-rows": '按页面当前数据现算，后端没有存这个值',
     "k1-1.build-subtotal": '按页面当前数据现算，后端没有存这个值',
     "k1-1.change-amount": '按页面当前数据现算，后端没有存这个值',
     "k1-1.change-rate": '比率由页面现算，后端没有存比率值',
