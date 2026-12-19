@@ -154,17 +154,19 @@ async def _surfaced(monkeypatch, wp_code: str) -> list[dict]:
     return await wp_formula_router._build_surfaced_formulas(None, types.SimpleNamespace(id=None, project_id=None))
 
 
-async def test_i1_surfaced_keeps_static_catalog_and_adds_presets(monkeypatch):
-    """I 类分支只追加预设，静态公式目录（取数 / 计算 / 逻辑审核）照常给出（不得提前 return）。"""
+async def test_i1_surfaced_meta_instance_and_presets(monkeypatch):
+    """I1 已元数据化（spec formula-center-subject-rollout 批 3~5 / a8bb971f5）：
+    实例分支给出 59 条元数据条目（id 前缀 ``I1:``，静态目录 ``I1-surfaced-`` 已随
+    META_SUBJECTS 接管退役），I 类当前页预设仍照常追加（不得被实例分支短路）。"""
     rows = await _surfaced(monkeypatch, "I1")
     presets = [r for r in rows if r.get("formula_source") == sp.PRESET_SOURCE]
-    catalog = [r for r in rows if r["id"].startswith("I1-surfaced-")]
+    catalog = [r for r in rows if r["id"].startswith("I1:")]
     expected_catalog = sum(len(entries) for entries in CYCLE_SHEET_FORMULAS["I1"].values())
     assert presets and len(catalog) == expected_catalog
     assert {r["sheet_codes"][0] for r in presets if r["sheet_name"] == "审定表I1"} == {"I1"}
-    i11 = [r for r in catalog if r["id"].startswith("I1-surfaced-I1-1-")]
+    i11 = [r for r in catalog if r["row_code"] == "I1-1"]
     assert i11 and all(r["sheet_codes"] == ["I1-1", "I1"] for r in i11), "目录别名 I1-1 须补 ACNR 编码 I1"
-    i12 = [r for r in catalog if r["id"].startswith("I1-surfaced-I1-2-")]
+    i12 = [r for r in catalog if r["row_code"] == "I1-2"]
     assert i12 and all(r["sheet_codes"] == ["I1-2"] for r in i12)
 
 
