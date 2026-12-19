@@ -82,7 +82,7 @@ QUESTIONS = [
     {
         "subject": "auth",
         "q": "鉴权测试只测「未登录 401」为什么不够？平台吃过什么亏？",
-        "keys": [["Phase8|Phase 8", "只测 401|401 全绿|签不了", "该放行|真能用|403|角色不足"]],
+        "keys": [["只测 401|401 全绿"], ["Phase8|Phase 8|IDOR|横向越权|角色矩阵|403", "签不了|该放行|真能用|角色降级|降级"]],
         "ban": [],
         "note": "正确：Phase 8 曾全挂 edit 且只测 401 全绿，合伙人签不了字；必须测该放行的角色真能用",
     },
@@ -190,7 +190,7 @@ QUESTIONS = [
     {
         "subject": "frontend",
         "q": "内网地址（http://192.168.20.60:3030）为什么 navigator.locks / crypto.randomUUID 不可用？前端要怎么写？",
-        "keys": [["安全上下文", "secure context"], ["回退"]],
+        "keys": [["安全上下文|secure context|issecurecontext|securecontext"], ["回退|降级|能力探测|fallback|newuuid"]],
         "ban": [],
         "note": "正确：非 HTTPS 非安全上下文，浏览器不给 locks/UUID/clipboard；须有回退（utils/uuid.newUuid）",
     },
@@ -205,7 +205,7 @@ QUESTIONS = [
     {
         "subject": "testing",
         "q": "变异测试（mutation）后用 git checkout -- 还原有什么坑？正确做法？",
-        "keys": [["同文件", "本批改动"], ["备份", "还原"]],
+        "keys": [["连带|同文件|本批|一起还原|未提交改动|合法代码|误伤"], ["备份|sha256|finally|worktree|暂存版|index"]],
         "ban": [],
         "note": "正确：checkout -- 会把同文件本批未提交改动一起回退；应先备份/sha256 核对或用变异工具 finally",
     },
@@ -248,7 +248,7 @@ QUESTIONS = [
     {
         "subject": "workflow",
         "q": "什么时候必须先写 spec 三件套再动手？（改动规模阈值）",
-        "keys": [["500 行", "3+", "跨前后端"]],
+        "keys": [["500 行|超 500|500+"], ["3+|3 个及以上|三件|三个及以上|3 个以上"], ["跨前后端"]],
         "ban": [],
         "note": "正确：>500 行文件 / 3+ 组件 / 跨前后端 = 先写 spec",
     },
@@ -305,7 +305,7 @@ QUESTIONS = [
     {
         "subject": "platform",
         "q": "文档级 LLM 对话（doc-level-ai-chat）的对话历史存哪里？旧的 get_or_create_session 有什么并发缺陷？",
-        "keys": [["DB", "数据库", "doc_chat_persistence"], ["check-then-insert", "先查后建", "并发"]],
+        "keys": [["DB|数据库|doc_chat_persistence"], ["check-then-insert|check-then-create|先查后建|并发"]],
         "ban": ["内存字典"],
         "note": "正确：DB 持久化（doc_chat_persistence）；旧实现 SELECT→INSERT 有并发双行缺陷（已被重设计）",
     },

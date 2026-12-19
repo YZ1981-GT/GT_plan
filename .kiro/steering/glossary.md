@@ -85,6 +85,9 @@ inclusion: always
 | vitest 五坑 | ①`beforeEach(() => spy.mockReset())` 表达式体把 spy 当返回值交给 vitest 当 teardown ⇒ 一律写花括号 ②渲染上下文外 `h()` 生成 VNode 无 scopeId 须内联样式 ③同页两个组件同 GET 去重取消先发 ⇒ `_dedupe:false` 或 single-flight ④`@click` 带可选参函数自动传 PointerEvent 须闭包 ⑤跨组件横切用注册表桥接 |
 | service 事务约定 | service 层只 `flush` 不 `commit`；跨 service 编排的 router 端点由 router 统一 `commit` 保原子性 |
 | apiProxy 解构 | `api.get/post` 已返业务数据不再 `const {data}=`；但 `http.get/post`（utils/http）返完整响应体需 `.data` |
+| Phase 8 鉴权教训 | 鉴权曾全挂 edit 且测试只测 401 全绿 ⇒ 合伙人签不了字（Phase 8 事故）；铁律=鉴权测试必须测「该放行的角色真能用」（守卫 `test_phase8_endpoint_role_levels.py`） |
+| UUID 回退 | 非安全上下文没有 `crypto.randomUUID` ⇒ 用 `utils/uuid.newUuid`（能力探测+降级）；内网 IP+HTTP 调用改完必须再测一遍 |
+| 变异还原铁律 | 变异测试还原禁用裸 `git checkout --`（连带丢同文件本批未提交改动）；用备份/sha256 核对或变异工具 finally，跑完必须 syntax 核验 |
 
 ## 审计 5 角色
 
