@@ -147,7 +147,11 @@ def reset_resolve_metrics() -> None:
 _NON_WP_DOMAINS = {"tb", "report", "note", "aux"}
 _NON_WP_URI_PREFIXES = ("tb://", "report://", "note://", "aux://")
 _NON_WP_FORMULA_FUNCS = ("TB(", "ROW(", "SUM_ROW(", "SUM_TB(", "REPORT(", "NOTE(", "AUX(")
-_NON_WP_INDEX_NS = {"tb", "note", "adj", "att", "eqcr", "calc", "sample", "confirm"}
+_NON_WP_INDEX_NS = {"tb", "note", "aux", "adj", "att", "eqcr", "calc", "sample", "confirm",
+                    "formulainstance", "formulavaluekey"}
+# 外部命名空间登记（grammar_v1.json index_namespaces 标 external_module 的）走同一返回：
+# resolver 不在这里内联名单，统一经 grammar.external_namespace_meta 判定，
+# 新增登记只需改 grammar_v1.json（FormulaInstance/FormulaValueKey 2026-12-17 登记占位即此例）。
 
 
 # ─── Result Types ─────────────────────────────────────────────────────────────

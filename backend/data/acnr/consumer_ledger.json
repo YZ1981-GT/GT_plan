@@ -186,11 +186,22 @@
     {
       "id": "report-domain",
       "consumer": "报表",
-      "files": ["backend/app/services/acnr/resolver.py"],
-      "symbols": [{"file": "backend/app/services/acnr/resolver.py", "name": "_delegate_v1"}],
-      "status": "not_wired",
-      "target": "报表进 L1 或定义非底稿域身份（design §16 Q7）",
-      "notes": "报表域经 ACNR 委托 V1"
+      "files": [
+        "backend/app/services/acnr/resolver.py",
+        "backend/app/services/acnr/non_wp_verification.py",
+        "backend/app/services/formula_ref_check.py",
+        "backend/app/services/report_engine.py",
+        "backend/app/services/note_formula_generator.py"
+      ],
+      "symbols": [
+        {"file": "backend/app/services/acnr/resolver.py", "name": "_delegate_v1"},
+        {"file": "backend/app/services/acnr/non_wp_verification.py", "name": "verify_non_wp"},
+        {"file": "backend/app/services/report_engine.py", "name": "ReportEngine._resolve_row_refs_via_acnr"},
+        {"file": "backend/app/services/note_formula_generator.py", "name": "_resolve_cross_refs_via_acnr"}
+      ],
+      "status": "identity_wired",
+      "target": "报表进 L1 或定义非底稿域身份（design §16 Q7）；取值层接管另行裁决",
+      "notes": "2026-12-17 口径修正（原 not_wired 滞后于代码）：身份与存在性已接——full_resolve 非底稿域委托 V1 后经 non_wp_verification 按 formula_ref_check 核存在（与求值同口径）；report_engine ROW() 引用与附注跨表引用均经 full_resolve 建 canonical 身份 + 悬空探测（Req 16.3 / 17.2，值仍由各自缓存权威提供）；取值层未接管，Q7 未裁决"
     },
     {
       "id": "disclosure-notes",
@@ -200,9 +211,9 @@
         "audit-platform/frontend/src/views/composables/useNoteTree.ts"
       ],
       "symbols": [{"file": "audit-platform/frontend/src/views/composables/useNoteTree.ts", "name": "useNoteTree"}],
-      "status": "legacy_fallback",
-      "target": "同报表（Q7）",
-      "notes": "resolveIndex(note:...) 经 V1；订阅带项目（T27）"
+      "status": "identity_wired",
+      "target": "同报表（Q7）；取值层接管另行裁决",
+      "notes": "2026-12-17 口径修正（原 legacy_fallback 滞后于代码）：useNoteTree 叶子节点已带 indexRef 并经 useAcnr().resolveIndex（ACNR facade）解析跳转，NOTE 域按设计走 full_resolve V1 委托（Req 17.4，无需预登记 L1）；订阅带项目（T27）"
     },
     {
       "id": "consolidation",

@@ -68,7 +68,11 @@ BP2_EXCLUDED_FILES = {
     "backend/scripts/acnr/reconcile_v2_canonical.py": "V2 静态数据双读对账脚本：身份经 v2_canonical（T22）",
     "backend/scripts/acnr/gen_editor_save_inputs.py": "编辑器保存输入夹具生成器：身份经 v2_canonical（T21）",
 }
-LEDGER_STATUSES = ("migrated", "legacy_fallback", "not_wired")
+# migrated / identity_wired 均不参与「非 migrated 覆盖基线文件」的计数：
+# identity_wired = 身份/存在性判定已接 ACNR 但取值层未接管（如报表 / 附注域，design §16 Q7 未裁决），
+# 其登记文件不在绕过基线里，计入覆盖会稀释「基线文件须被非 migrated 条目登记」的约束。
+LEDGER_STATUSES = ("migrated", "identity_wired", "legacy_fallback", "not_wired")
+NON_MIGRATED_FOR_BASELINE_COVERAGE = ("legacy_fallback", "not_wired")
 BP_KEYS = ("bp1", "bp2", "bp3", "bp4")
 
 
@@ -330,9 +334,9 @@ def ledger_problems(ledger: dict, baseline: dict, ccr_readers: Counter, root: Pa
             all_files.add(f)
             if not (root / f).is_file():
                 problems.append(f"{eid}：文件不存在 {f}")
-        if status == "migrated":
+        if status in ("migrated", "identity_wired"):
             for f in sorted(set(files) & bfiles):
-                problems.append(f"{eid}：标为 migrated，但 {f} 仍在绕过基线里")
+                problems.append(f"{eid}：标为 {status}，但 {f} 仍在绕过基线里")
         else:
             covered_non_migrated.update(files)
         for sym in entry.get("symbols") or []:

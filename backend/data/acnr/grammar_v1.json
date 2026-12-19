@@ -171,6 +171,26 @@
       "label_zh": "函证",
       "next_step_zh": "请在「函证管理」按编号查看该函证",
       "notes": "外部模块（函证）；首期只登记不解析物理格（R11.4）。"
+    },
+    "FormulaInstance": {
+      "layer": 4,
+      "internal": false,
+      "exists": true,
+      "external_module": true,
+      "addr_id": "FormulaInstance/{code}:{sheet}:{meta_id}[:{instance_key}]",
+      "label_zh": "公式中心实例",
+      "next_step_zh": "请在对应底稿打开公式中心查看该公式条目",
+      "notes": "公式中心按科目实例化的条目稳定地址（formula_hub/formula_instance.stable_id，形如 D1:明细表D1-2:d1-1）。2026-12-17 登记占位：只登记不解析物理格，防止后续做公式条目影响分析/跨底稿追溯时地址不可寻址；解析接线另立 spec。"
+    },
+    "FormulaValueKey": {
+      "layer": 4,
+      "internal": false,
+      "exists": true,
+      "external_module": true,
+      "addr_id": "FormulaValueKey/{rows_key}:{field}",
+      "label_zh": "公式值来源键",
+      "next_step_zh": "请在对应底稿的值来源面板查看该计算值",
+      "notes": "检查表值来源库的键地址（formula_values / checklist_value_sources，形如 D5-2-rows:{rowId}:期末审定）。2026-12-17 登记占位：只登记不解析，将来值来源跨底稿追溯用；解析接线另立 spec。"
     }
   }
 }

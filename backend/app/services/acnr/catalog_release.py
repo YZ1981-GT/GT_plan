@@ -491,6 +491,7 @@ def _gate_ack(
         if not isinstance(covers, dict):
             out.append(GateViolation("ack", "", f"{kind} 豁免 covers 格式非法"))
             covers = {}
+        # 豁免 kind → 它所核实的 open_problems 池键（多 kind 共用同一 ccr 池时逐条目登记）
         covered = {
             "addr_ids": list(covers.get("addr_ids") or ([item["addr_id"]] if item.get("addr_id") else [])),
             "sheet_codes": list(covers.get("sheet_codes") or []),

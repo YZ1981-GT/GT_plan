@@ -96,6 +96,26 @@ def test_ledger_statuses_and_coverage():
         assert area in consumers, area
 
 
+def test_legacy_fallback_ratchet_only_decreases():
+    """棘轮（2026-12-17 立）：legacy_fallback 条目数只许降不许升。
+
+    legacy_fallback = 已接 ACNR 但保留 V1 回退路径的消费方（前端 BP-3/BP-4 与
+    common-api-v1 封装等）。没有棘轮时把 legacy_fallback 改回 not_wired / 新增
+    legacy_fallback 条目都无人拦截，回退路径会静默繁殖。迁移完成一个条目就把它
+    改 status 为 migrated / identity_wired 并同步下调本冻结值（注释记录下调原因）。
+    """
+    LEGACY_FALLBACK_FROZEN = 9  # 2026-12-17：10 → 9（disclosure-notes 口径修正为 identity_wired）
+    lf = [e["id"] for e in LEDGER["entries"] if e["status"] == "legacy_fallback"]
+    assert len(lf) <= LEGACY_FALLBACK_FROZEN, (
+        f"legacy_fallback 数量 {len(lf)} 超过冻结值 {LEGACY_FALLBACK_FROZEN}，"
+        "新增回退消费方须先迁移或经用户拍板抬冻结值"
+    )
+    # 已迁出的条目不得回流：这 2 个条目 2026-12-17 完成口径修正，status 只许继续前进
+    by_id = {e["id"]: e["status"] for e in LEDGER["entries"]}
+    assert by_id.get("report-domain") in ("identity_wired", "migrated"), "report-domain 不得回退"
+    assert by_id.get("disclosure-notes") in ("identity_wired", "migrated"), "disclosure-notes 不得回退"
+
+
 # ─── 变异：仓库临时副本 ───────────────────────────────────────────────────────
 
 

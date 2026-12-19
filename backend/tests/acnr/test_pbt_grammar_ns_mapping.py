@@ -34,10 +34,14 @@ sys.path.insert(0, str(_BACKEND_ROOT))
 EXPECTED_NAMESPACES = frozenset([
     "wp", "sheet", "cell", "Note", "TB",
     "Adj", "Att", "EQCR", "Calc", "Sample", "Confirm",
+    # 2026-12-17 登记占位：公式中心实例地址 / 值来源键命名空间（只登记不解析，
+    # 防将来影响分析/跨底稿追溯时地址不可寻址；解析接线另立 spec）。
+    "FormulaInstance", "FormulaValueKey",
 ])
-EXPECTED_COUNT = 11
+EXPECTED_COUNT = 13
 
-EXTERNAL_MODULES = frozenset(["Adj", "Att", "EQCR", "Calc", "Sample", "Confirm"])
+EXTERNAL_MODULES = frozenset(["Adj", "Att", "EQCR", "Calc", "Sample", "Confirm",
+                              "FormulaInstance", "FormulaValueKey"])
 INTERNAL_NAMESPACES = frozenset(["wp", "sheet", "cell", "Note", "TB"])
 
 # ---------------------------------------------------------------------------
