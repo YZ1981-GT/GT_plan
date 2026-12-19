@@ -100,7 +100,7 @@
 | 📦已归档 | [`formula-push-user-custom-cross-module`](_archive/23-formula-push-engine-complete/formula-push-user-custom-cross-module/requirements.md) | 11/11 | 需求：用户自定义公式 — 跨表格 / 跨科目 / 跨模块 |
 | 📦已归档 | [`formula-row-name-alignment-confirmation`](_archive/05-business-features/formula-row-name-alignment-confirmation/requirements.md) | 15/15 | Requirements Document |
 | 📦已归档 | [`formula-runtime-convergence`](_archive/04-infra-architecture/formula-runtime-convergence/requirements.md) | 18/18 | Requirements Document |
-| 🟢活跃 | [`formula-ux-improvement-batch`](formula-ux-improvement-batch/requirements.md) | 14/18 | 需求：公式管理前端体验批量改进 |
+| 🟢活跃 | [`formula-ux-improvement-batch`](formula-ux-improvement-batch/requirements.md) | 19/19 | 需求：公式管理前端体验批量改进 |
 | 📦已归档 | [`report-config-account-code-integrity`](_archive/04-infra-architecture/report-config-account-code-integrity/requirements.md) ⧉cycle | 12/12 | Requirements Document |
 | 📦已归档 | [`report-config-baseline`](_archive/04-infra-architecture/report-config-baseline/requirements.md) ⧉cycle | 12/12 | 需求文档：report-config-baseline（报表配置主模板回填 + 联动） |
 
