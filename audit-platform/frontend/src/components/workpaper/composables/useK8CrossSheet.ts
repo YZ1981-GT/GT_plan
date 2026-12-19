@@ -56,7 +56,7 @@ function getNumFromMap(map: Map<string, any>, key: string): number {
  * @sheet K8-4
  * @id k8-4.use-k8-cross-sheet
  * @order 90
- * @source 供分析↔明细勾稽（.）（useK8CrossSheet、analysisVsDetail）
+ * @source 供分析↔明细勾稽：分析合计与明细发生额合计核对，差异<0.01 视为一致（analysisVsDetail）
  */
 export function useK8CrossSheet(allResponses: Ref<Map<string, any>>): {
   adjudicationVsDetail: ComputedRef<CrossSheetCheckResult>

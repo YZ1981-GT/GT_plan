@@ -363,10 +363,13 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.i6_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("I6-",),
     ),  # 研发费用
+    # spec jk-cycle-formula-second-tier-closure 波次 3：J1/K1 结构化勾稽（jk_extra_checks，warn=False 留痕级）；
+    # J2/K2~K13 无同口径勾稽候选（CHECKS.md 裁决），不登记 check_producer。
     "J1": SubjectSpec(
         code="J1",
         sheet_resolver=f"{_HUB}.j1_formula_instance:resolve_j1_sheet_code",
         bindings=f"{_HUB}.j1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.jk_extra_checks:j1_subject_checks",
         item_prefixes=("J1-",),
     ),  # 应付职工薪酬
     "J2": SubjectSpec(
@@ -383,10 +386,13 @@ SUBJECTS: dict[str, SubjectSpec] = {
     ),  # 股份支付
     # spec formula-center-subject-rollout 批 6：K1~K13 无展开维度、不读 checklist、无勾稽产出；
     # 共享库 K 值来源现扫 0 条（2026-12-17）⇒ 全部 REALTIME，键清单为空即不登记绑定。
+    # spec jk-cycle-formula-second-tier-closure 波次 3：K1 补 check_producer（jk_extra_checks 四条），
+    # K2~K13 无同口径勾稽候选维持不登记（CHECKS.md 裁决）。
     "K1": SubjectSpec(
         code="K1",
         sheet_resolver=f"{_HUB}.k1_formula_instance:resolve_k1_sheet_code",
         bindings=f"{_HUB}.k1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.jk_extra_checks:k1_subject_checks",
         item_prefixes=("K1-",),
     ),  # 其他应收款
     "K2": SubjectSpec(

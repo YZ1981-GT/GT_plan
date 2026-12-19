@@ -23,8 +23,13 @@ SUBJECT = "K1"
 #: 值绑定（共享库现扫 0 条记录、后端没有 K1 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（K1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec jk-cycle-formula-second-tier-closure 波次 3：``jk_extra_checks`` 产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "k1-1.tb-reconciliation": "k1.tb_reconciliation",
+    "k1-1.fs-reconciliation": "k1.index_cross",
+    "k1-2.aging-mismatches": "k1.aging_check",
+    "k1-3.cross-validation": "k1.baddebt_cross",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由
 REALTIME: dict[str, str] = {
@@ -36,8 +41,6 @@ REALTIME: dict[str, str] = {
     "k1-1.change-amount": '按页面当前数据现算，后端没有存这个值',
     "k1-1.change-rate": '比率由页面现算，后端没有存比率值',
     "k1-1.triangle-reconciliation": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
-    "k1-1.tb-reconciliation": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
-    "k1-1.fs-reconciliation": '按页面当前数据现算，后端没有存这个值',
     "k1-1.variance-alerts": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "k1-1.combo-cross-check": '按页面当前数据现算，后端没有存这个值',
     "k1-1.sync-unadj-from-k12": '页面按当前数据带入、汇总或联动，后端没有存这个值',
@@ -48,13 +51,11 @@ REALTIME: dict[str, str] = {
     "k1-2.aging-total": '按页面当前数据现算，后端没有存这个值',
     "k1-2.update-row": '按页面当前数据现算，后端没有存这个值',
     "k1-2.over3-year-ratio": '比率由页面现算，后端没有存比率值',
-    "k1-2.aging-mismatches": '按页面当前数据现算，后端没有存这个值',
     "k1-3.recalc-k1-bad-debt-main-row": '按页面当前数据现算，后端没有存这个值',
     "k1-3.recalc-k1-bad-debt-main-row-2": '按页面当前数据现算，后端没有存这个值',
     "k1-3.recalc-k1-bad-debt-main-row-3": '按页面当前数据现算，后端没有存这个值',
     "k1-3.recompute-category-totals": '按页面当前数据现算，后端没有存这个值',
     "k1-3.recalc-stage-closing": '按页面当前数据现算，后端没有存这个值',
-    "k1-3.cross-validation": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "k1-3.sync-stage-from-main": '页面按当前数据带入、汇总或联动，后端没有存这个值',
     "k1-4.balance-check": '按页面当前数据现算，后端没有存这个值',
     "k1-4.receivable-aje-net": '按页面当前数据现算，后端没有存这个值',

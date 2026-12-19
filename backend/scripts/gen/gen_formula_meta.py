@@ -398,6 +398,208 @@ CONFIGS: dict[str, GenConfig] = {
         expands=(),
         output=META_DIR / "h10.json",
     ),
+    # spec jk-cycle-formula-second-tier-closure 波次 5.1：J1/J2/K1~K13 进 CONFIGS
+    # （J3 不登记——J3_RULING：组件目录存在但 0 个 @formula 标签、j3.json 0 条目）。
+    # 代号后接 [A-Za-z] 防 K1 吃到 K10~K13 / J1 吃到将来的 J10（数字边界防呆）。
+    # 宿主分布现扫钉死：J1 标签在 composables/workpaper/j1/ + components/workpaper/j1/；
+    # J2 只在 components/workpaper/j2/；K 系在 components/workpaper/k{c}/**，
+    # k1/k11/useK* 标签另在 components/workpaper/composables/ 下。
+    # 十五科 @formula 均无 @expand（现扫 j*/k* 目录 @expand 用量 = 0）。
+    "J1": GenConfig(
+        subject="J1",
+        scan_globs=(
+            "composables/workpaper/j1/useJ1[A-Za-z]*.ts",
+            "composables/workpaper/j1/j1*.ts",
+            "components/workpaper/j1/**/*.ts",
+            "components/workpaper/j1/**/*.vue",
+            "components/workpaper/composables/j1FormulaSheets.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/j1FormulaSheets.ts",
+        sheet_map_name="J1_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "j1.json",
+    ),
+    "J2": GenConfig(
+        subject="J2",
+        scan_globs=(
+            "components/workpaper/j2/**/*.ts",
+            "components/workpaper/j2/**/*.vue",
+            "components/workpaper/composables/j2FormulaSheets.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/j2FormulaSheets.ts",
+        sheet_map_name="J2_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "j2.json",
+    ),
+    "K1": GenConfig(
+        subject="K1",
+        scan_globs=(
+            "components/workpaper/composables/k1[A-Za-z]*.ts",
+            "components/workpaper/k1/**/*.ts",
+            "components/workpaper/k1/**/*.vue",
+            "components/workpaper/composables/useK1[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k1FormulaSheets.ts",
+        sheet_map_name="K1_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k1.json",
+    ),
+    "K2": GenConfig(
+        subject="K2",
+        scan_globs=(
+            "components/workpaper/composables/k2[A-Za-z]*.ts",
+            "components/workpaper/k2/**/*.ts",
+            "components/workpaper/k2/**/*.vue",
+            "components/workpaper/composables/useK2[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k2FormulaSheets.ts",
+        sheet_map_name="K2_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k2.json",
+    ),
+    "K3": GenConfig(
+        subject="K3",
+        scan_globs=(
+            "components/workpaper/composables/k3[A-Za-z]*.ts",
+            "components/workpaper/k3/**/*.ts",
+            "components/workpaper/k3/**/*.vue",
+            "components/workpaper/composables/useK3[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k3FormulaSheets.ts",
+        sheet_map_name="K3_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k3.json",
+    ),
+    "K4": GenConfig(
+        subject="K4",
+        scan_globs=(
+            "components/workpaper/composables/k4[A-Za-z]*.ts",
+            "components/workpaper/k4/**/*.ts",
+            "components/workpaper/k4/**/*.vue",
+            "components/workpaper/composables/useK4[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k4FormulaSheets.ts",
+        sheet_map_name="K4_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k4.json",
+    ),
+    "K5": GenConfig(
+        subject="K5",
+        scan_globs=(
+            "components/workpaper/composables/k5[A-Za-z]*.ts",
+            "components/workpaper/k5/**/*.ts",
+            "components/workpaper/k5/**/*.vue",
+            "components/workpaper/composables/useK5[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k5FormulaSheets.ts",
+        sheet_map_name="K5_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k5.json",
+    ),
+    "K6": GenConfig(
+        subject="K6",
+        scan_globs=(
+            "components/workpaper/composables/k6[A-Za-z]*.ts",
+            "components/workpaper/k6/**/*.ts",
+            "components/workpaper/k6/**/*.vue",
+            "components/workpaper/composables/useK6[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k6FormulaSheets.ts",
+        sheet_map_name="K6_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k6.json",
+    ),
+    "K7": GenConfig(
+        subject="K7",
+        scan_globs=(
+            "components/workpaper/composables/k7[A-Za-z]*.ts",
+            "components/workpaper/k7/**/*.ts",
+            "components/workpaper/k7/**/*.vue",
+            "components/workpaper/composables/useK7[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k7FormulaSheets.ts",
+        sheet_map_name="K7_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k7.json",
+    ),
+    "K8": GenConfig(
+        subject="K8",
+        scan_globs=(
+            "components/workpaper/composables/k8[A-Za-z]*.ts",
+            "components/workpaper/k8/**/*.ts",
+            "components/workpaper/k8/**/*.vue",
+            "components/workpaper/composables/useK8[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k8FormulaSheets.ts",
+        sheet_map_name="K8_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k8.json",
+    ),
+    "K9": GenConfig(
+        subject="K9",
+        scan_globs=(
+            "components/workpaper/composables/k9[A-Za-z]*.ts",
+            "components/workpaper/k9/**/*.ts",
+            "components/workpaper/k9/**/*.vue",
+            "components/workpaper/composables/useK9[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k9FormulaSheets.ts",
+        sheet_map_name="K9_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k9.json",
+    ),
+    "K10": GenConfig(
+        subject="K10",
+        scan_globs=(
+            "components/workpaper/composables/k10[A-Za-z]*.ts",
+            "components/workpaper/k10/**/*.ts",
+            "components/workpaper/k10/**/*.vue",
+            "components/workpaper/composables/useK10[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k10FormulaSheets.ts",
+        sheet_map_name="K10_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k10.json",
+    ),
+    "K11": GenConfig(
+        subject="K11",
+        scan_globs=(
+            "components/workpaper/composables/k11[A-Za-z]*.ts",
+            "components/workpaper/k11/**/*.ts",
+            "components/workpaper/k11/**/*.vue",
+            "components/workpaper/composables/useK11[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k11FormulaSheets.ts",
+        sheet_map_name="K11_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k11.json",
+    ),
+    "K12": GenConfig(
+        subject="K12",
+        scan_globs=(
+            "components/workpaper/composables/k12[A-Za-z]*.ts",
+            "components/workpaper/k12/**/*.ts",
+            "components/workpaper/k12/**/*.vue",
+            "components/workpaper/composables/useK12[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k12FormulaSheets.ts",
+        sheet_map_name="K12_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k12.json",
+    ),
+    "K13": GenConfig(
+        subject="K13",
+        scan_globs=(
+            "components/workpaper/composables/k13[A-Za-z]*.ts",
+            "components/workpaper/k13/**/*.ts",
+            "components/workpaper/k13/**/*.vue",
+            "components/workpaper/composables/useK13[A-Za-z]*.ts",
+        ),
+        sheet_labels_file="components/workpaper/composables/k13FormulaSheets.ts",
+        sheet_map_name="K13_FORMULA_SHEET_MAP",
+        expands=(),
+        output=META_DIR / "k13.json",
+    ),
     # spec l-cycle-formula-second-tier-closure 波次 5.3：L1~L8 进 CONFIGS。
     # 代号后接 [A-Za-z] 防 L1 吃到将来的 L10；标签源分布照 GEN_GLOBS_PROBE 现扫——
     # L1/L3 的 composable 另有一份在 src/composables（useL1*/useL3* 共 25 文件），其余科只在

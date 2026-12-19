@@ -118,16 +118,19 @@ class ConsistencyGate:
         # spec g-cycle-formula-second-tier-closure R4: G1/G4/G5/G6 四科目统一勾稽（只读消费公式中心产出；
         # 旧体系 A check_g_cycle_triangle_reconciliation 并存不退役，4 条 VR 全保留见 GATE_RETIRE_TABLE.md）
         checks.extend(await self.check_g_cycle_hub_checks(project_id, year))
+        # spec jk-cycle-formula-second-tier-closure R3: J1/K1 两科目勾稽（只读消费公式中心产出；
+        # 旧体系 A 三角勾稽并存不退役）
+        checks.extend(await self.check_jk_cycle_hub_checks(project_id, year))
+
         # spec l-cycle-formula-second-tier-closure 波次 4: L1~L8 八科目勾稽（只读消费公式中心产出；
         # 旧体系 A check_l_cycle_triangle_reconciliation 并存不退役）
         checks.extend(await self.check_l_cycle_hub_checks(project_id, year))
+
 
         # spec m-n-cycle-formula-second-tier-closure R3: M6/N4 勾稽（只读消费公式中心产出；
         # 旧体系 A check_m/n_cycle_triangle_reconciliation 并存不退役）
         checks.extend(await self.check_m_cycle_reconciliation(project_id, year))
         checks.extend(await self.check_n_cycle_reconciliation(project_id, year))
-
-
 
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
@@ -2256,6 +2259,8 @@ class ConsistencyGate:
         if code == "J1":
             return [_not_executed(name, branch_id='jk_cycle_hub_checks.j1.nodata', reason=empty)]
         return [_not_executed(name, branch_id='jk_cycle_hub_checks.k1.nodata', reason=empty)]
+
+
     # spec l-cycle-formula-second-tier-closure 波次 4：L1~L8 八科目统一勾稽（体系 B 只读消费公式中心产出；
     # 旧体系 A l_cycle_triangle_reconciliation 三条 VR 并存不退役，口径不同见 tasks 1.3）
     # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
@@ -2337,6 +2342,7 @@ class ConsistencyGate:
             return [_not_executed(name, branch_id='l_cycle_hub_checks.l7.nodata', reason=empty)]
         return [_not_executed(name, branch_id='l_cycle_hub_checks.l8.nodata', reason=empty)]
 
+
     _M_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
 
     @_guarded("m_cycle_reconciliation")
@@ -2410,6 +2416,3 @@ class ConsistencyGate:
             return results
         empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
         return [_not_executed(name, branch_id='n_cycle_reconciliation.n4.nodata', reason=empty)]
-
-
-

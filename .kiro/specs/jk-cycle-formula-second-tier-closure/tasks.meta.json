@@ -1,0 +1,12 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "6.4 提交：只挑本批文件；混合文件（checklist_value_sources / table_linkage / refresh /——交接 `tmp_jk_wave5/HANDOFF_COMMIT.md`（34 文件清单+挑 hunk 策略：_branches/_gate/_impl 整文件、formula_subjects.py 挑 jk hunk、_g_checks.py 随批、_l_checks/_l_gate_mixin 不 add）；INDEX/CATALOG 状态行已更新（守卫 27p 绿）": [
+      {
+        "executionId": "1bff218d-6c33-4ca6-b36b-eb4570acaaa9",
+        "chatSessionId": "sess_145457de-8089-496d-b91f-7232a3087b8f",
+        "timestamp": 1797637108301
+      }
+    ]
+  }
+}

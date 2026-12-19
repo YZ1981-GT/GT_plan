@@ -219,7 +219,7 @@ export function recalcAdjudicationRow(row: AdjudicationRow): AdjudicationRow {
  * @id j1-3.adjustment-writeback
  * @order 20
  * @source 监听调整分录创建事件，按科目累加账项调整与重分类调整回写审定表
- * @symbol adjustmentNets
+ * @symbol recalcAdjudicationRow
  */
 export function useJ1Adjudication(
   htmlData: Ref<Record<string, unknown>>,
@@ -331,7 +331,7 @@ export function useJ1Adjudication(
    * @id j1-1.subtotal
    * @order 30
    * @source 短期薪酬/离职后福利/辞退福利/其他长期 各分类小计（calcSubtotal）
-   * @symbol subtotalRow
+   * @symbol buildSubtotal
    *
    * @formula Σ 四分类小计（期初/期末 审定数）
    * @name 合计

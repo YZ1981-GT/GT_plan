@@ -2,11 +2,14 @@
 """K1 其他应收款公式元数据 parity 守卫（spec formula-center-subject-rollout 批 6，新建）。
 
 条目来自 ``backend/data/formula_meta/k1.json``（前端 JSDoc 标签生成），判据全部调骨架
-:mod:`meta_parity_skeleton`；本文件是 3 用例态（页签清单 / 回环 / 无绑定），不接 standard_suite。
+:mod:`meta_parity_skeleton`；本文件是 3 用例态（页签清单 / 回环 / 无绑定），不接 standard_suite
+（spec jk-cycle-formula-second-tier-closure 5.4：K1 以双向断言过渡，标准套件待 PIN 批次接入）。
 
 科目专有判据：
 - 页签解析 ``k1_formula_instance.resolve_k1_sheet_code`` 移植自宿主 ``currentSheet`` 判定；
 - 共享库 K1 值来源现扫 0 条（2026-12-17）⇒ 键清单为空时不得登记值绑定（宁缺勿造）。
+- 过渡期双向断言（5.4，jk spec）：键清单为空时「三集合 = 元数据全部 id 且互斥」的等式仍必须成立
+  （单向的「键空 ⇒ 无绑定」拦不住失效登记 / 漏覆盖），刷新落库后由 standard_suite 的反向断言接管。
 """
 from __future__ import annotations
 
@@ -14,6 +17,7 @@ import re
 from pathlib import Path
 
 from app.services.formula_hub.k1_formula_instance import resolve_k1_sheet_code
+from app.services.formula_hub.formula_value_bindings import subject_bindings
 from app.services.formula_hub.k1_value_bindings import BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
@@ -120,3 +124,25 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+
+def test_binding_triple_covers_every_meta_id_and_is_disjoint():
+    """过渡期双向断言（spec jk-cycle 5.4）：键清单为空时「值绑定 ∪ 勾稽绑定 ∪ REALTIME = 元数据全部 id
+    且两两互斥」的等式仍必须成立。
+
+    单向的「键空 ⇒ 无绑定」拦不住两类静默漂移：元数据删条目后 REALTIME 留下失效登记、
+    新条目漏登记三集合。写入方落库 + 夹具现扫非空后，standard_suite 的
+    ``binding_coverage_problems`` 反向断言接管覆盖方向，本条等式继续保留（成本为零）。
+    """
+    meta = sk.load_meta("K1")
+    ids = {e["id"] for e in meta}
+    bindings = subject_bindings("K1")
+    value_ids = {b.meta_id for b in bindings.bindings}
+    check_ids = set(bindings.check_bindings)
+    realtime_ids = set(bindings.realtime)
+    assert (value_ids | check_ids | realtime_ids) == ids, (
+        f"K1 三集合与元数据 id 不相等：漏覆盖 {sorted(ids - (value_ids | check_ids | realtime_ids))}，"
+        f"失效登记 {sorted((value_ids | check_ids | realtime_ids) - ids)}")
+    assert not (value_ids & check_ids), f"同 id 同时有值绑定与勾稽绑定：{sorted(value_ids & check_ids)}"
+    assert not (realtime_ids & value_ids) and not (realtime_ids & check_ids), \
+        f"REALTIME 与绑定重叠（过期登记）：{sorted((realtime_ids & value_ids) | (realtime_ids & check_ids))}"

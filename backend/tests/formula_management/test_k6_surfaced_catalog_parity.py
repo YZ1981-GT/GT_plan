@@ -15,6 +15,7 @@ from pathlib import Path
 
 from app.services.formula_hub.k6_formula_instance import resolve_k6_sheet_code
 from app.services.formula_hub.k6_value_bindings import BINDINGS
+from app.services.formula_hub.formula_value_bindings import subject_bindings
 from tests.formula_management import meta_parity_skeleton as sk
 from tests.formula_management.subject_guard_suite import roster_keys
 
@@ -114,3 +115,24 @@ def test_no_value_source_records_means_no_bindings():
             if ln.strip()]
     if not keys:
         assert BINDINGS == ()
+
+
+def test_binding_triple_covers_every_meta_id_and_is_disjoint():
+    """过渡期双向断言（spec jk-cycle 5.5）：键清单为空时「值绑定 ∪ 勾稽绑定 ∪ REALTIME = 元数据全部 id
+    且两两互斥」的等式仍必须成立。
+    单向的「键空 ⇒ 无绑定」拦不住两类静默漂移：元数据删条目后 REALTIME 留下失效登记、
+    新条目漏登记三集合。写入方落库 + 夹具现扫非空后，standard_suite 的
+    ``binding_coverage_problems`` 反向断言接管覆盖方向，本条等式继续保留（成本为零）。
+    """
+    meta = sk.load_meta("K6")
+    ids = {e["id"] for e in meta}
+    bindings = subject_bindings("K6")
+    value_ids = {b.meta_id for b in bindings.bindings}
+    check_ids = set(bindings.check_bindings)
+    realtime_ids = set(bindings.realtime)
+    assert (value_ids | check_ids | realtime_ids) == ids, (
+        f"K6 三集合与元数据 id 不相等：漏覆盖 {sorted(ids - (value_ids | check_ids | realtime_ids))}，"
+        f"失效登记 {sorted((value_ids | check_ids | realtime_ids) - ids)}")
+    assert not (value_ids & check_ids), f"K6 同 id 同时有值绑定与勾稽绑定：{sorted(value_ids & check_ids)}"
+    assert not (realtime_ids & value_ids) and not (realtime_ids & check_ids), \
+        f"K6 REALTIME 与绑定重叠（过期登记）：{sorted((realtime_ids & value_ids) | (realtime_ids & check_ids))}"

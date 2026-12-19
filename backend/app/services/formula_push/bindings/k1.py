@@ -312,3 +312,34 @@ class K1Binding:
         if aggregation is None or not aggregation.warning:
             return []
         return [aggregation.warning]
+
+    def entry_checks(self, entries: Mapping[str, Any]) -> list[dict]:
+        """结构化勾稽结果（进运行记录 ``detail.checks``）：按 ``SUBJECTS[wp_code].check_producer`` 产出，每项补 ``wp_code``。
+
+        与 :meth:`..balance_adj.BalanceAdjudicationBinding.entry_checks` 同语义；``tb_rows`` 与本类
+        :meth:`note_rows` 的 TB 快照同源（``code_note_rows``，试算表不可用时为 None ⇒ ``k1.tb_reconciliation``
+        不产出）。未登记 check_producer 的科目返回空。
+
+        spec jk-cycle-formula-second-tier-closure 波次 3：K1 勾稽（jk_extra_checks 四条）经此产出——
+        K1Binding 是独立类不在三族里，缺这个方法 = check_producer 登记了也永无出口（半截工程）。
+        """
+        from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+
+        spec = SUBJECTS.get(self.wp_code)
+        if spec is None or not spec.check_producer:
+            return []
+        from app.services.formula_push.bindings.note_direct import code_note_rows
+
+        tb = self._last_tb_data
+        tb_rows = None if tb is None else code_note_rows(
+            self.wp_code, _account_name(WP_CODE), self.account_prefixes, tb, None)
+        return [{**c, "wp_code": self.wp_code} for c in resolve(spec.check_producer)(entries, tb_rows)]
+
+
+def _account_name(wp_code: str) -> str:
+    """从 ``wp_account_mapping.json`` 读科目名（同 balance_adj._load_account_name）。"""
+    from app.services.formula_push.bindings.note_direct import _load_wp_mapping
+
+    mapping = _load_wp_mapping()
+    item = mapping.get(wp_code)
+    return item.get("account_name", wp_code) if item else wp_code

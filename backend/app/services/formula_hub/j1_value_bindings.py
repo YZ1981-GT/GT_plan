@@ -23,8 +23,10 @@ SUBJECT = "J1"
 #: 值绑定（共享库现扫 0 条记录、后端没有 J1 值来源写入方 ⇒ 一条不登记，宁缺勿造）
 BINDINGS: tuple[Binding, ...] = ()
 
-#: 元数据 id → 勾稽标识（J1 后端没有与页面同口径的核对结果，不登记）
-CHECK_BINDINGS: dict[str, str] = {}
+#: 元数据 id → 勾稽标识（spec jk-cycle-formula-second-tier-closure 波次 3：``jk_extra_checks`` 产出）
+CHECK_BINDINGS: dict[str, str] = {
+    "j1-7.closure-check": "j1.allocation_closure",
+}
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
@@ -62,7 +64,6 @@ REALTIME: dict[str, str] = {
     "j1-6.housing-fund-estimate": '页面打开时按录入数据现算，后端没有存这个值',
     "j1-6.insurance-estimate": '页面打开时按录入数据现算，后端没有存这个值',
     "j1-6.salary-estimate": '页面打开时按录入数据现算，后端没有存这个值',
-    "j1-7.closure-check": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "j1-7.column-totals": '页面打开时按录入数据现算，后端没有存这个值',
     "j1-7.row-total": '页面打开时按录入数据现算，后端没有存这个值',
     "j1-9.compliance": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',

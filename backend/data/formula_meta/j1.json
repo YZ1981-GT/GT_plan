@@ -29,7 +29,7 @@
       "source": "短期薪酬/离职后福利/辞退福利/其他长期 各分类小计（calcSubtotal）",
       "template_ref": null,
       "expand": null,
-      "symbol": "subtotalRow",
+      "symbol": "buildSubtotal",
       "owner": "useJ1Adjudication",
       "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Adjudication.ts"
     },
@@ -221,7 +221,7 @@
       "source": "监听调整分录创建事件，按科目累加账项调整与重分类调整回写审定表",
       "template_ref": null,
       "expand": null,
-      "symbol": "adjustmentNets",
+      "symbol": "recalcAdjudicationRow",
       "owner": "useJ1Adjudication",
       "file": "audit-platform/frontend/src/composables/workpaper/j1/useJ1Adjudication.ts"
     },

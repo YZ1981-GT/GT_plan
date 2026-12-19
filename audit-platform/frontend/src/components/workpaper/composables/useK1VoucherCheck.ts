@@ -186,6 +186,15 @@ function getNumFromMap(map: Map<string, any>, key: string): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/**
+ * @formula 按债务人逐行汇总 K1-1 审定表区块借/贷发生额；期末余额 = K1-2 明细合计，缺省取 K1-1 审定应收
+ * @name 从K1-1/K1-2带入发生额
+ * @category 取数
+ * @sheet K1-12
+ * @id k1-12.apply-from-k1-sheets
+ * @order 60
+ * @source （pullK1BookAmounts）
+ */
 /** 从 K1-1 审定表其他应收款区块汇总借/贷发生额，期末余额优先取 K1-2 合计 */
 export function pullK1BookAmounts(map: Map<string, any>): {
   debit: number
@@ -221,6 +230,15 @@ export function pullK1BookAmounts(map: Map<string, any>): {
   return { debit, credit, endBalance, relatedParties }
 }
 
+/**
+ * @formula 测试总体(借+贷发生额) − 特定样本
+ * @name 抽样总体
+ * @category 计算
+ * @sheet K1-12
+ * @id k1-12.k1-sampling-population
+ * @order 10
+ * @source （computeK1SamplingPopulation）
+ */
 /** 抽样总体 = 测试总体 − 特定样本（对齐 Excel 二、样本选取逻辑） */
 export function computeK1SamplingPopulation(criteria: Pick<
   K1SampleCriteria,
@@ -271,6 +289,17 @@ export function pullK1LargeAmountSpecifics(
   }
 }
 
+/**
+ * 凭证行五项核对是否全部勾选（长度 5 且全为 true）。
+ *
+ * @formula 凭证行五项核对是否全部勾选
+ * @name 五项核对完整性
+ * @category logic_check
+ * @sheet K1-12
+ * @id k1-12.is-k1-voucher-row-checks-complete
+ * @order 50
+ * @source 与表格勾选同源，卡片状态与未完成清单共用（isK1VoucherRowChecksComplete、evaluateK1VoucherChecks）
+ */
 export function isK1VoucherRowChecksComplete(row: K1VoucherRow): boolean {
   return row.checks.length === 5 && row.checks.every(Boolean)
 }
@@ -511,6 +540,15 @@ export function useK1VoucherCheck(opts: {
   }
 
   /** 从 K1-5 大额分析带入特定样本说明与数量/金额 */
+  /**
+   * @formula K1-5 大额户作为特定样本（全部测试）
+   * @name 大额带入特定样本
+   * @category 取数
+   * @sheet K1-12
+   * @id k1-12.apply-from-k1-large-amount
+   * @order 70
+   * @source （applyFromK1LargeAmount）
+   */
   function applyFromK1LargeAmount(threshold = 0.1): K1LargeAmountSpecifics & { filled: boolean } {
     const data = pullK1LargeAmountSpecifics(opts.allResponses.value, threshold)
     if (data.count > 0) {
@@ -533,6 +571,15 @@ export function useK1VoucherCheck(opts: {
   }
 
   /** 异常凭证 → K1-4 调整备忘草稿（金额待补） */
+  /**
+   * @formula 异常凭证生成 1221 调整备忘草稿
+   * @name 异常调整草稿
+   * @category logic_check
+   * @sheet K1-12
+   * @id k1-12.build-abnormal-adj-drafts
+   * @order 90
+   * @source （buildAbnormalAdjDrafts）
+   */
   function buildAbnormalAdjDrafts(): K1AbnormalAdjDraft[] {
     return abnormalRows.value.map((r) => {
       const amt = Math.abs(Number(r.debitAmount || r.creditAmount || 0))
@@ -554,6 +601,15 @@ export function useK1VoucherCheck(opts: {
   const occurrenceCreditChecked = computed(() => occurrenceRows.value.reduce((s, r) => s + (r.creditAmount || 0), 0))
   const postCollectionChecked = computed(() => postCollectionRows.value.reduce((s, r) => s + (r.creditAmount || 0), 0))
 
+  /**
+   * @formula 检查金额 ÷ 账面发生额（本期借方/贷方/期末余额）
+   * @name 检查比例表
+   * @category 计算
+   * @sheet K1-12
+   * @id k1-12.check-ratios
+   * @order 20
+   * @source （checkRatios）
+   */
   const checkRatios = computed<K1CheckRatioRow[]>(() => {
     const mk = (direction: string, book: number, checked: number): K1CheckRatioRow => ({
       direction, bookAmount: book, checkedAmount: checked,
@@ -567,11 +623,29 @@ export function useK1VoucherCheck(opts: {
   })
 
   /** 检查比例是否偏低（<30% 需扩样或说明）*/
+  /**
+   * @formula 检查比例 < 30% 且账面金额 > 0
+   * @name 比例偏低告警
+   * @category logic_check
+   * @sheet K1-12
+   * @id k1-12.low-ratio-warnings
+   * @order 30
+   * @source （lowRatioWarnings）
+   */
   const lowRatioWarnings = computed(() =>
     checkRatios.value.filter(r => r.ratio != null && r.ratio < 0.3 && r.bookAmount > 0),
   )
 
   /** 计划样本量 vs 实际检查笔数 */
+  /**
+   * @formula 实际检查笔数 < 计划样本量 → 需扩样
+   * @name 样本量偏差
+   * @category logic_check
+   * @sheet K1-12
+   * @id k1-12.sample-size-deviation
+   * @order 40
+   * @source （sampleSizeDeviation）
+   */
   const sampleSizeDeviation = computed<K1SampleSizeDeviation | null>(() => {
     const planned = criteria.value.sampleSize
     if (!planned) return null

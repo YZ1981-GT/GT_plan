@@ -538,7 +538,7 @@
       "name": "分析合计回写",
       "formula": "K8-4-analysis-total = Σ 本期金额",
       "category": "取数",
-      "source": "供分析↔明细勾稽（.）（useK8CrossSheet、analysisVsDetail）",
+      "source": "供分析↔明细勾稽：分析合计与明细发生额合计核对，差异<0.01 视为一致（analysisVsDetail）",
       "template_ref": null,
       "expand": null,
       "symbol": "useK8CrossSheet",
