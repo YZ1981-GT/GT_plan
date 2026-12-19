@@ -35,8 +35,8 @@
 ## 波次 4：收口
 
 - [x] 4.1 回归差集：`backend/tests/acnr` 全量 + 触碰到的服务测试（cross_cycle_breakage / linkage_graph_builder / formula_reverse_index）对 HEAD 基线做失败集合差集，新增红为 0（预存红按规约记基线不修）。
-- [-] 4.2 INDEX.md / CATALOG.md：本 spec 状态更新；归档时补 `build_spec_catalog.py` 的 OVERRIDES（否则落「未归类」，memory 已记该坑）。
-- [-] 4.3 提交推送：只挑本 spec 文件（工作区混并发会话脏文件）；`push_version.py push -c ...` 打版本号。
+- [x] 4.2 INDEX.md / CATALOG.md：本 spec 状态更新；归档时补 `build_spec_catalog.py` 的 OVERRIDES（否则落「未归类」，memory 已记该坑）。
+- [x] 4.3 提交推送：只挑本 spec 文件（工作区混并发会话脏文件）；`push_version.py push -c ...` 打版本号。
 
 **验收 4**：回归差集 0 新增红；INDEX/CATALOG 守卫绿；带版本号推送成功。
 

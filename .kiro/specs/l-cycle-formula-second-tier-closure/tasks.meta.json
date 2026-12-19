@@ -35,6 +35,13 @@
         "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
         "timestamp": 1797616924448
       }
+    ],
+    "6.7 收尾：INDEX.md 活跃表登记核对 + memory.md 锚点更新 + 探针 tmp 清理（meta_scan.py 删，FINDINGS/KEYS_FINAL/CHECKS_FINAL/EVIDENCE 留）。": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797622173076
+      }
     ]
   }
 }

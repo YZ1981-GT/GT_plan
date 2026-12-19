@@ -7,6 +7,25 @@
         "chatSessionId": "sess_145457de-8089-496d-b91f-7232a3087b8f",
         "timestamp": 1797637108301
       }
+    ],
+    "6.5 push_version 推送（分离头 worktree；`$env:PYTHONIOENCODING='utf-8'`；版本说明含主要变动）。": [
+      {
+        "executionId": "1bff218d-6c33-4ca6-b36b-eb4570acaaa9",
+        "chatSessionId": "sess_145457de-8089-496d-b91f-7232a3087b8f",
+        "timestamp": 1797639901402
+      },
+      {
+        "executionId": "1bff218d-6c33-4ca6-b36b-eb4570acaaa9",
+        "chatSessionId": "sess_145457de-8089-496d-b91f-7232a3087b8f",
+        "timestamp": 1797640811025
+      }
+    ],
+    "6.6 INDEX 状态行更新（chore 提交）；memory 锚点一句话归档。": [
+      {
+        "executionId": "1bff218d-6c33-4ca6-b36b-eb4570acaaa9",
+        "chatSessionId": "sess_145457de-8089-496d-b91f-7232a3087b8f",
+        "timestamp": 1797640831265
+      }
     ]
   }
 }

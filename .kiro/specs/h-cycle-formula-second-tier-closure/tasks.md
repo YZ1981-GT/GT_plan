@@ -49,7 +49,7 @@
 - [x] 6.1 回归差集：`formula_hub` + `formula_management` 全量 vs HEAD 基线（分离头 worktree），失败集合差集，新增红才修；已知环境红/并发会话产物不计（记录归属）
 - [x] 6.2 浏览器实测：无头脚本只读打开【测试】安徽 H1/H8 公式中心，带值 + 勾稽显示 + 0 console error；证据落 `tmp_h_formula_review/EVIDENCE.md`
 - [x] 6.3 真实项目只读核查：重药安徽 0ec33ac9 H 系值键/responses 现扫 → `REAL_PROJECT_READCHECK.md`（只读，不刷新）——**✅ 2026-12-18 完成（readonly 会话零写入）：H2~H10 值键 0 属预期（写入方刚建未刷新+前端未录入）；H1 已有 15 键（cost/dep/impair 各 5 行 detailAudited，12-16 table_linkage 写入）；🔴 口径纠正：dbd9cc36 就是重药安徽自己的 H1 底稿 id 非另一项目；另发现 H4/H5/H7/H8 在该项目整科软删除；responses 重药 21 条 vs【测试】安徽 9 条（后者仅 tb-amount 推送快照）；报告 `tmp_h_formula_review/REAL_PROJECT_READCHECK.md`**
-- [-] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法）；`git add` 后核对暂存计数；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore 提交；INDEX 活跃表登记本 spec 行
+- [x] 6.4 提交推送：只挑本 spec 文件（混合文件 hunk 法）；`git add` 后核对暂存计数；分离头 worktree 经 `push_version.py` 推 dev1.0；INDEX 统计行 Active +1 单独 chore 提交；INDEX 活跃表登记本 spec 行——**✅ 2026-12-18 完成：主提交 f505b68af（116 文件，hunk 法剔除 I 系 `_impl.py`/`_branches.py`/棘轮/INDEX 并发内容——I/L/JK/M-N 会话 hunk 留工作区）；INDEX 无 Active 计数速递行（唯一命中是 append-only 历史现扫），h-cycle 行状态改 28/28 随主提交；CATALOG h-cycle 行 28/28 同批；推送版本见下方收尾记录**
 - [x] 6.5 memory.md 锚点更新（≤300 行硬约束：本 spec 收口后压缩为一行活跃记录）
 
 ## 验收摘要（聚合）

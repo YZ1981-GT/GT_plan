@@ -49,6 +49,13 @@
         "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
         "timestamp": 1797627208859
       }
+    ],
+    "6.6 INDEX 活跃表登记本行 + CATALOG（若归档）；memory.md 锚点更新（≤300 行：收口后压缩为一行）": [
+      {
+        "executionId": "d18eeb16-7213-432d-9553-239ab542c3ec",
+        "chatSessionId": "sess_a198e00e-7ebd-4e67-96cb-fb01ad1ad78e",
+        "timestamp": 1797630164503
+      }
     ]
   }
 }
