@@ -3710,9 +3710,9 @@
       }
     ]
   },
-  "generated_at": "2026-12-14T02:32:46.060516+00:00",
+  "generated_at": "2026-12-19T06:46:40.223792+00:00",
   "info": {
-    "count": 117,
+    "count": 118,
     "items": [
       {
         "addr_id": "A18/A18",
@@ -4125,6 +4125,11 @@
         "reason": "前端 tab 伪键：工作簿目录页，无可寻址单元格（design §7.3）"
       },
       {
+        "alias": "G2-ECL",
+        "kind": "non_address_label",
+        "reason": "G2 册「坏账准备测算（预期信用损失）G2-ECL」页签，目录未收录（与 D2A 同口径）；g2SheetLabels.ts 由公式元数据生成器接入时列出（32af835bd），g2.json 的 g2-7.* 条目挂该表但页签非独立底稿 sheet"
+      },
+      {
         "alias": "G8-目录",
         "kind": "non_address_label",
         "reason": "前端 tab 伪键：工作簿目录页，无可寻址单元格（design §7.3）"
@@ -4528,6 +4533,7 @@
       "G12-目录",
       "G13-目录",
       "G14-目录",
+      "G2-ECL",
       "G8-目录",
       "G9-目录",
       "H10-目录",
@@ -4536,9 +4542,9 @@
       "附注国企"
     ]
   },
-  "registry_version": "20261214023245",
+  "registry_version": "20261219064639",
   "release": {
-    "catalog_sha256": "08b320d21463eaed415d3c0208ffd46143ceb7ea77454ff505e5a9a4faef49b1",
+    "catalog_sha256": "d8289d32d2447889e77a46d08d9a2506aa5066717eefe9e0e1d57baa873da666",
     "classification": {
       "path": "backend/data/acnr/sources/classification_cache.json",
       "record_count": 4640,
@@ -4558,7 +4564,7 @@
       },
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/d3SheetLabels.ts",
-        "sha256": "ec759cf725ae2078eb4e18dc620f7b04015dc70df18d9fee915765fc4e0e67e6"
+        "sha256": "75c5ea448e9ff184f6591dd2a387966aecb3a09f59081e0a647b451df8bad76b"
       },
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/d4SheetLabels.ts",
@@ -4602,7 +4608,7 @@
       },
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/g2SheetLabels.ts",
-        "sha256": "c20f9d98761bef73b9bcbda57091b7f652834730e5cb38f62006693857083f32"
+        "sha256": "a98ec2e08ce8905d4cc85af0f2a4a4811d2814d6d75502d1462e7b1b6fa2f6d8"
       },
       {
         "path": "audit-platform/frontend/src/components/workpaper/composables/g5SheetLabels.ts",
@@ -4621,8 +4627,8 @@
         "sha256": "165f455a9e6fad3b588519a84e20fc29a259271bdc0d31c6be7b7b1e4a91d742"
       },
       {
-        "path": "backend/data/acnr/catalog_snapshots/20261212063152.json",
-        "sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334"
+        "path": "backend/data/acnr/catalog_snapshots/20261214023245.json",
+        "sha256": "08b320d21463eaed415d3c0208ffd46143ceb7ea77454ff505e5a9a4faef49b1"
       },
       {
         "path": "backend/data/acnr/global_catalog.overrides.json",
@@ -4638,11 +4644,11 @@
       },
       {
         "path": "backend/data/acnr/sources/acknowledgements.json",
-        "sha256": "436a717ebd17f42313cbeaaa3c234f248e09b9da5256f48bea8d84fd4a442eaf"
+        "sha256": "ca17af9f9bb2159cadff38735f1d929ed09d31f8f9d82f36fde0013434ed060f"
       },
       {
         "path": "backend/data/acnr/sources/alias_policy.json",
-        "sha256": "425e0d3e0a5475a8a97e8c2256c54cf739f45f705e6ecac5836d8563b38cd7f5"
+        "sha256": "8510a0202c557f0be002a1b0241de5897d4b48903da9e60d4e0144211112601f"
       },
       {
         "path": "backend/data/acnr/sources/classification_cache.json",
@@ -4682,7 +4688,7 @@
       },
       {
         "path": "backend/data/acnr/sources/sheet_verdicts.json",
-        "sha256": "9b99227c94d86d3216e8287e2b1ef43ba539669c2b68a4ba0e4c39c481c66e85"
+        "sha256": "e9a830d3cea0036c096ea1423d19229348001aaa3b92622f0e96973599a81d4e"
       },
       {
         "path": "backend/data/c22_address_registry_seed.json",
@@ -4690,7 +4696,7 @@
       },
       {
         "path": "backend/data/cross_wp_references.json",
-        "sha256": "457cea4a952f7b53dd28c9ede7e56d528e77b32854e1971891f30719a2351156"
+        "sha256": "4b6ef8a9decfd72a61a336a1e5ab1233d549ddfda4a801c5b6115f8c92fab0b6"
       },
       {
         "path": "backend/data/d_address_registry_seed.json",
@@ -4753,17 +4759,17 @@
         "sha256": "cbf961c452215a1ed78bc0406755d9347b5e14dc7944269a253e4ea91ddd69ed"
       }
     ],
-    "inputs_fingerprint": "0e7eafee8f5cb5d32bdee23cd1fb15bb74a09410d3d4375d60720097b4c54ae8",
-    "previous_catalog_sha256": "01cbb436dd915d2d97e4bb580d4acae1eef758c75400285df097b50a6c5c1334",
-    "previous_version": "20261212063152",
-    "registry_version": "20261214023245",
+    "inputs_fingerprint": "dc44a6f357605d953da543fa9ae23127493f461260f13bc80690a6f869da7719",
+    "previous_catalog_sha256": "08b320d21463eaed415d3c0208ffd46143ceb7ea77454ff505e5a9a4faef49b1",
+    "previous_version": "20261214023245",
+    "registry_version": "20261219064639",
     "schema_sha256": "6f3ee9a5c1be46e1c2d290997320317ac3d1080ab25d7afbf3244a196580c896"
   },
   "summary": {
     "acknowledged": 118,
     "blocking": 0,
     "deprecated": 479,
-    "info": 117,
+    "info": 118,
     "total_cells": 542,
     "total_sheets": 1225
   }

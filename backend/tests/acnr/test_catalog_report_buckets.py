@@ -72,7 +72,7 @@ def test_open_problems_equal_generator_recompute(real):
     op = real["report"]["open_problems"]
     assert op["unregistered_alias_keys"] == sorted({u["sheet_code"] for u in base["unregistered_aliases"]})
     assert op["alias_conflict_members"] == {c["alias"]: sorted(c["sheet_codes"]) for c in base["alias_conflicts"]}
-    assert len(op["unregistered_alias_keys"]) == 29 and len(op["alias_conflicts"]) == 4
+    assert len(op["unregistered_alias_keys"]) == 30 and len(op["alias_conflicts"]) == 4
 
 
 def test_every_key_and_conflict_disposed_per_design(real):
@@ -84,7 +84,8 @@ def test_every_key_and_conflict_disposed_per_design(real):
     nal = [k for k, d in disp.items() if d == "non_address_label"]
     assert (sum(k.endswith("-目录") for k in nal), sum(k.endswith(("附注上市", "附注国企")) for k in nal)) == (12, 10)
     # D2A：2026-12-14 d2SheetLabels.ts（公式元数据生成器的页签表）把 D2 程序表 tab 带进标签源，与 D4A 同口径处置
-    assert {"D4-31T", "D4-访谈模板", "D4A", "D4-22A", "D2A", "参考中证协"} <= set(nal) and len(nal) == 28
+    # G2-ECL：2026-12-19 g2SheetLabels.ts（公式元数据生成器接入 G2 系）带进标签源，同口径 non_address_label
+    assert {"D4-31T", "D4-访谈模板", "D4A", "D4-22A", "D2A", "G2-ECL", "参考中证协"} <= set(nal) and len(nal) == 29
     for alias, members in op["alias_conflict_members"].items():
         in_cat = [m for m in members if m in codes]
         if in_cat:

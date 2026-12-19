@@ -88,6 +88,12 @@
       "reason": "D2 册程序表 tab，目录未收录（与 D4A 同口径）；d2SheetLabels.ts 为公式元数据生成器新增、把程序表 tab 一并列出（c3c38a7ec）"
     },
     {
+      "alias": "G2-ECL",
+      "disposition": "non_address_label",
+      "owner": "formula-center-subject-rollout",
+      "reason": "G2 册「坏账准备测算（预期信用损失）G2-ECL」页签，目录未收录（与 D2A 同口径）；g2SheetLabels.ts 由公式元数据生成器接入时列出（32af835bd），g2.json 的 g2-7.* 条目挂该表但页签非独立底稿 sheet"
+    },
+    {
       "alias": "D5-目录",
       "disposition": "non_address_label",
       "owner": "acnr-foundation-defect-closure",
