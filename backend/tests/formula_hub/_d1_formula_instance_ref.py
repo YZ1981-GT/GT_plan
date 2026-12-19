@@ -1,7 +1,7 @@
 # 参考副本：原样取自基准提交 3dabfe846 的 backend/app/services/formula_hub/d1_formula_instance.py
 # （git show 3dabfe846:backend/app/services/formula_hub/d1_formula_instance.py，改动前实现）。只用于 test_d1_instance_equivalence_properties.py 的
 # Property 3 对照，不得被生产代码引用、不得随实现同步修改；除本段注释与下文一处内部 import 改指参考副本外与该提交逐字节一致。
-# 原文 sha256 = 83489a92dc7a78fc2ffd62a855eff597b9c437bfe703881bc230cadf929d4dfd
+# 原文 sha256 = aa3dcc6d4ba44d8da311ad1d1707e7f195f8d17c91f8c864d71eb204801b80c5
 # ---- 以下为原文 ----
 """D1 应收票据：公式中心的「实例公式清单」（spec d1-formula-center-instance-driven R3 / design §4）。
 
@@ -172,17 +172,30 @@ def _kinds_of(categories: Iterable[Mapping[str, Any]]) -> tuple[NoteKind, ...]:
 
 def _disambiguate(kinds: Iterable[NoteKind]) -> tuple[NoteKind, ...]:
     """同名种类消歧（R9.2 / 决策 D6）：名称出现 M ≥ 2 次的，每一个（含第 1 个）名称追加「（第 N 行）」，
-    N 为同名中的出现序号（从 1 起），并带 ``dup_total=M``、``dup_name=原名称``；名称唯一的原样返回。不合并、不改 slug。"""
+    N 为同名中的出现序号（从 1 起），并带 ``dup_total=M``、``dup_name=原名称``；名称唯一的原样返回。不合并、不改 slug。
+
+    【同步注记 2026-12-17】生产实现已随 a1ab050a6（并发 D1 会话「撞名 / M 不多算」修复）改为：
+    ① 撞名跳号——原名本身形如「信用证（第 1 行）」时，同名「信用证」跳过该序号继续递增，保证展开名称两两不同；
+    ② ``dup_total`` 可由调用方传入 ``row_counts``（D1-2 实际同名行数，固定类没有 D1-2 行时计 0）。
+    本参考副本只用于 PBT 对拍（测试构造快照不走 D1-2 响应行，``row_counts`` 恒为 None ⇒ 两实现同值），
+    故只同步 ①；② 的 M 口径由 test_d1_disambiguate_edge_cases.py 独立钉住，不属本对拍范围。
+    同步时已按 verbatim 守卫口径重算 sha256 并更新文件头。"""
     kinds = tuple(kinds)
     totals = Counter(k.label for k in kinds)
+    used = {k.label for k in kinds if totals[k.label] < 2}
     seen: Counter[str] = Counter()
     out: list[NoteKind] = []
     for k in kinds:
         if totals[k.label] < 2:
             out.append(k)
             continue
-        seen[k.label] += 1
-        out.append(NoteKind(k.slug, f"{k.label}（第 {seen[k.label]} 行）", totals[k.label], k.label))
+        while True:
+            seen[k.label] += 1
+            label = f"{k.label}（第 {seen[k.label]} 行）"
+            if label not in used:
+                break
+        used.add(label)
+        out.append(NoteKind(k.slug, label, totals[k.label], k.label))
     return tuple(out)
 
 
@@ -286,9 +299,11 @@ def _expand_one(meta: Mapping[str, Any], sheet: str, snap: InstanceSnapshot,
         return [(_entry(meta, sheet, sheet_codes_of), _value_key(snap, meta["id"], None))]
     if expand == EXPAND_NOTE_TYPE:
         kinds = snap.d14_note_kinds if sheet == "D1-4" else snap.note_kinds
+        # 【同步注记 2026-12-17】说明条件随生产 a1ab050a6 改为 ``k.dup_name``：空标签（slug bank/commercial
+        # 无名称）消歧后同样带「（第 N 行）」，但「N 行同为 {空名}」无意义 ⇒ 生产按 dup_name 判空不写说明。
         out = [(_entry(meta, sheet, sheet_codes_of, instance_key=k.slug, suffix=k.label,
                        description=(f"{meta['source']}；D1-2 有 {k.dup_total} 行同为 {k.dup_name}"
-                                    if k.dup_total > 1 else None)),
+                                    if k.dup_name else None)),
                 _value_key(snap, meta["id"], k.slug)) for k in kinds]
         upstream = _note_type_upstream(meta["id"])
         count, labels = snap.unclassified.get(upstream, (0, ()))

@@ -34,9 +34,18 @@ _RP_TABLE = "D1-11 关联方票据检查"
 
 
 def _js_round(value: float, digits: int) -> float:
-    """``Math.round(x * 10^n) / 10^n``。"""
+    """``Math.round(x * 10^n) / 10^n``。非有限（入参或 ``x*10^n`` 溢出为 ±inf）不记。
+
+    与 ``_records_from`` 的「宁缺勿造：NaN / ±∞ 不记」同口径。🔴 溢出可能发生在 ``value * scale`` 这一步
+    （checked/book 是有限大数、乘 10^4 后超 float 上限 ⇒ inf），``math.floor(inf)`` 抛 ``OverflowError``；
+    入参有限也要在乘法后再判一次（2026-12-16 D1-13 反例：subnormal 分母把商推到 1.8e304）。"""
+    if not math.isfinite(value):
+        return math.nan
     scale = 10 ** digits
-    return math.floor(value * scale + 0.5) / scale
+    scaled = value * scale
+    if not math.isfinite(scaled):
+        return math.nan
+    return math.floor(scaled + 0.5) / scale
 
 
 def inventory_records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Record]:
@@ -94,7 +103,10 @@ def inspection_ratio_records(wp_id: Any, responses: Mapping[str, Mapping[str, An
         book_name, book, ref = books[key]
         if book == 0:
             continue  # 模板 G = IF(E=0, "", …)：账面为 0 时为空
-        out.append((wp_value_key(wp_id, VOUCHING_ITEM, AGGREGATE_ROW, field), _js_round(checked[key] / book, 4), [
+        ratio = _js_round(checked[key] / book, 4)
+        if not math.isfinite(ratio):
+            continue  # 宁缺勿造：账面极小 / 检查额极大把比例推到溢出 ⇒ 不记（与 _records_from 同口径）
+        out.append((wp_value_key(wp_id, VOUCHING_ITEM, AGGREGATE_ROW, field), ratio, [
             _amount_atom("WP_ROW", f"{direction}检查金额", checked[key]),
             _amount_atom("CROSS_SHEET", f"D1-2 合计{book_name}", book, ref)],
             f"D1-13 凭证检查 · {_field_label(VOUCHING_ITEM, field)}",
