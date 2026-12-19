@@ -216,6 +216,16 @@ export function enrichCheckSamples(rows: ContractCostCheckSample[]): EnrichedCon
   return rows.map(enrichCheckSample)
 }
 
+/**
+ * @formula 测试金额 Σ 与差错金额 Σ
+ * @name 检查样本统计
+ * @category logic_check
+ * @sheet F2-56
+ * @id f2-56.check-stats
+ * @order 10
+ * @source 检查样本逐笔凭证金额求和、差错金额求和并计笔数（证据勾稽逐笔判定）
+ * @owner useF2ContractCostCheckFormulas
+ */
 export function calcCheckStats(rows: EnrichedContractCostCheck[]): ContractCostCheckStats {
   const testedAmount = calcSubtotal(rows.map((r) => r.voucherAmount))
   const incorrectAmount = calcSubtotal(

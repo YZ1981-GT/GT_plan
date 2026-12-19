@@ -203,6 +203,16 @@ export function useF2CostComparison(options: {
 
   const yearLabels = computed(() => pack.value.yearLabels)
 
+  /**
+   * @formula 材料成本 = 材料 + 人工 + 制造费用；变动率 = (本期 − 上期) ÷ 上期 × 100%
+   * @name 年度成本比较与异常标记
+   * @category 计算
+   * @sheet F2-20
+   * @id f2-20.enriched-rows
+   * @order 10
+   * @source 按产品现算本期与上期成本合计及分项变动率，总变动率超阈值自动标异常（阈值可配，默认 20%）
+   * @owner useF2CostComparison
+   */
   const enrichedRows = computed(() => {
     const thr = pack.value.anomalyThreshold
     const thrPct = thr * 100

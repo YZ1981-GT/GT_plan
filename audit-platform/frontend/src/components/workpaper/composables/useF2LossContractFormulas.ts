@@ -115,6 +115,16 @@ export function resolveCompletionRate(row: LossContractProject): number {
   return Math.min(1, Math.max(0, row.completionRate))
 }
 
+/**
+ * @formula 预计损失 = 预计总成本 − 预计总收入；当期损益损失 = 预计损失 × 完工率
+ * @name 亏损合同预计损失
+ * @category 计算
+ * @sheet F2-58
+ * @id f2-58.estimated-loss
+ * @order 10
+ * @source 逐项目判定是否亏损合同并测算预计损失，按完工进度计算计入当期损益的金额（行内计算）
+ * @owner useF2LossContractFormulas
+ */
 export function calcContractEstimatedLoss(
   estimatedTotalRevenue: number,
   estimatedTotalCost: number,

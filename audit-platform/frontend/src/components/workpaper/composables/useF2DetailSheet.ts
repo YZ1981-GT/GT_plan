@@ -200,10 +200,10 @@ function templateUnitPrice(amount: number, qty: number): number {
  * @formula 期初金额 + 本期增加 − 本期减少
  * @name 期末金额
  * @category 计算
- * @sheet F2-3
+ * @sheet F2-3 F2-4 F2-5 F2-6 F2-7 F2-8 F2-9
  * @id f2-3.closing-amount
  * @order 10
- * @source 存货各类别明细期末结存金额（资产类）
+ * @source 存货各类别明细期末结存金额，资产类（F2-3~9 通用明细族共用同一条计算）
  */
 export function enrichRow(r: F2DetailRow, hasQuantity: boolean, segments: AgingSegment[]): F2DetailRow {
   const closingQty = hasQuantity
@@ -235,6 +235,17 @@ export function enrichRow(r: F2DetailRow, hasQuantity: boolean, segments: AgingS
     agingGt3: Number(aging.over3 ?? aging.over5 ?? 0),
   }
 }
+
+/**
+ * @formula 期后发出去向金额 ÷ 期后发出数量
+ * @name 期后结转单价
+ * @category 计算
+ * @sheet F2-4 F2-9
+ * @id f2-4.post-period-unit-price
+ * @order 25
+ * @source 材料采购、发出商品的期后结转测算（期后单价 = 期后金额 ÷ 期后数量；仅配置了期后结转列的表显示）
+ * @owner useF2DetailSheet
+ */
 
 function loadRows(
   map: Map<string, ChecklistResponse>,
@@ -403,7 +414,7 @@ export function useF2DetailSheet(opts: {
    * @formula Σ 该类别各明细行期末金额
    * @name 类别合计（取数）
    * @category 计算
-   * @sheet F2-3
+   * @sheet F2-3 F2-4 F2-5 F2-6 F2-7 F2-8 F2-9
    * @id f2-3.category-total
    * @order 20
    * @source 明细合计随明细行一起保存，供 F2-2 汇总、F2-1 审定表取数（totals）
@@ -434,6 +445,27 @@ export function useF2DetailSheet(opts: {
   /** 发出数量合计 − 销售台账出库数量 */
   const salesLedgerDiff = computed(() => totals.value.decreaseQty - salesLedgerQty.value)
 
+  /**
+   * @formula Σ 本期减少数量 − 销售台账出库数量
+   * @name 销售台账出库核对差异
+   * @category logic_check
+   * @sheet F2-8 F2-9
+   * @id f2-8.sales-ledger-diff
+   * @order 40
+   * @source 发出、库存商品出库数量与销售台账勾稽（差额不为 0 须说明；仅配置了台账勾稽列的表显示）
+   * @owner useF2DetailSheet
+   */
+
+  /**
+   * @formula Σ 账龄分档 ≠ Σ 期末金额 的行数
+   * @name 账龄分档勾稽
+   * @category logic_check
+   * @sheet F2-3 F2-4 F2-5 F2-6 F2-7 F2-8 F2-9
+   * @id f2-3.aging-mismatch
+   * @order 30
+   * @source 逐行校验账龄分档合计与期末金额一致，容差 0.01，不平的行须先调平再汇总（不平行数行内展示）
+   * @owner useF2DetailSheet
+   */
   const agingMismatch = computed(() =>
     rows.value.filter((r) => Math.abs(r.agingTotal - r.closingAmt) > 0.01),
   )

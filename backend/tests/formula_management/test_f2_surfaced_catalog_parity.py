@@ -128,55 +128,20 @@ CROSS_TABLE_CONTAINERS = frozenset({
 NO_COMPUTATION: dict[str, str] = F2_NO_COMPUTATION
 
 #: 「有计算、待搬标签」（第四态，骨架 pending_tag_migration）：页面闭包有共享引擎真实计算，
-#: @formula 标签未搬、元数据无条目。分六组，理由注明真实计算来源 composable；搬完标签生成条目后
-#: 须把键移出本表（骨架 sheet_coverage 判「待搬表有条目」红，防滞留）。
-PENDING_TAG_MIGRATION: dict[str, str] = {
-    # ── 通用明细表组（F2DetailSheet 共用 useF2DetailSheet 计算：小计/单价/期末额/期末余额）──
-    # F2-3 主表已搬标签有条目；4/6/8/9 共用同一页面组件未搬
-    "F2-4": "材料采购/在途物资明细：同 F2DetailSheet 引擎（hasPostPeriod 期后结转），标签未搬",
-    "F2-6": "自制半成品明细：同 F2DetailSheet 引擎，标签未搬",
-    "F2-8": "库存商品明细：同 F2DetailSheet 引擎（hasSalesOrderCols/hasSalesLedgerRecon），标签未搬",
-    "F2-9": "发出商品明细：同 F2DetailSheet 引擎（dispatched 身份列），标签未搬",
-    # ── 专用明细组（各自 Sheet composable 直接 import 主引擎计算）──
-    "F2-5": "周转材料明细：useF2DetailTurnover 用 calcSubtotal/calcUnitPrice 等，标签未搬",
-    "F2-7": "委托加工物资明细：useF2DetailOutsourced 用 calcUnitPrice/calcSubtotal，标签未搬",
-    "F2-10": "开发产品明细：useF2DevProductSheet 用 calcEndAmount/calcSubtotal/calcUnitPrice，标签未搬",
-    "F2-11": "开发成本明细：useF2DevCostSheet 用 calcEndAmount/calcSubtotal，标签未搬",
-    "F2-12": "合同履约成本明细：useF2ContractPerfSheet 用 calcEndAmount/calcSubtotal，标签未搬",
-    "F2-13": "消耗性生物资产明细：useF2BioAssetSheet 用 calcEndAmount/calcEndBalance/calcSubtotal，标签未搬",
-    # ── 监盘组（OCR 导入 parseNum 纯转换之外，F2-24/25/26 真无聚合 ⇒ 不在本表）──
-    # ── 截止测试组（useF2CutoffSheet 用 calcSubtotal 汇总样本金额）──
-    "F2-29": "截止测试-入库(账→单)：useF2CutoffSheet 用 calcSubtotal，标签未搬",
-    "F2-30": "截止测试-入库(单→账)：同上，标签未搬",
-    "F2-31": "截止测试-出库(账→单)：同上，标签未搬",
-    "F2-32": "截止测试-出库(单→账)：同上，标签未搬",
-    # ── 分析组（各自 composable 有变动率/周转率等真实派生）──
-    "F2-18": "存货总体分析表：useF2OverallAnalysis 用 calcTurnoverRate/calcChangeRate 等，标签未搬",
-    "F2-19": "产销量变动分析表：useF2ProductionSales 用 calcChangeRate/calcSubtotal，标签未搬",
-    "F2-20": "产品年度成本比较分析：useF2CostComparison 用 calcChangeRate/isChangeRateExceeding，标签未搬",
-    # ── 检查/核查组（useF2InspectionCheck 族用 parseNum+calcSubtotal）──
-    "F2-33": "存货采购入库检查表：useF2InspectionCheckFormulas 用 parseNum/calcSubtotal，标签未搬",
-    "F2-34": "材料领用检查表：同上，标签未搬",
-    "F2-35": "委托加工物资核查表：同上（经 useF2SubcontractCheck），标签未搬",
-    # ── 计价减值组（同引擎兄弟表 F2-38/40/41/44/47/48 已有条目，这几张共用同款计算未搬标签）──
-    "F2-39": "计价方法测试-先进先出：与 F2-38 同引擎（useF2ValuationTestFormulas 全符号），标签未搬",
-    "F2-42": "直接人工分析表：useF2DirectLaborMatrixFormulas 用 calcSubtotal/calcChangeRate，标签未搬",
-    "F2-43": "制造费用明细表：useF2OverheadMatrixFormulas 同上，标签未搬",
-    "F2-49": "跌价转回：useF2ImpairmentReversalFormulas 用 calcSubtotal（NRV 族来自兄弟表闭包），标签未搬",
-    "F2-52": "关联采购分析表：useF2RelatedPurchaseFormulas 用 calcPriceVariance/calcSubtotal，标签未搬",
-    # ── Special 组（各自 *Formulas composable import Spe 引擎）──
-    "F2-55": "合同履约成本构成明细：useF2ContractCostFormulas 用 calcAuditedAmount/calcSubtotal，标签未搬",
-    "F2-56": "合同履约成本检查表：useF2ContractCostCheckFormulas 用 calcSubtotal，标签未搬",
-    "F2-57": "合同履约成本减值测算：useF2ContractCostImpairmentFormulas 用 calcSubtotal，标签未搬",
-    "F2-58": "亏损合同预计损失测算：useF2LossContractFormulas 用 calcSubtotal/isLossContract，标签未搬",
-    "F2-61": "原材料采购价格分析表：useF2PurchasePriceFormulas 用 calcSubtotal，标签未搬",
-    # ── 附注两版（披露计算在 useF2DisclosureListed/Soe：parseNum/calcSubtotal/calcNetValue/calcAuditedEnd，
-    #    经 f2DataResourceInventory 组织披露数据）——E1 同型：纯展示组件挂披露同步链路，条目待搬 ──
-    "附注上市": "存货附注（上市模板）：useF2DisclosureListed 有披露小计/净值计算，标签未搬",
-    "附注国企": "存货附注（国企模板）：useF2DisclosureSoe 同上，标签未搬",
-    # F2-62 单价分析已有条目（f2.json 在册）；F2-64 单耗分析的自有公式层（useF2UnitConsumptionFormulas）
-    # 不经三引擎 ⇒ 都不在本表，真实缺口见文件尾注
-}
+#: @formula 标签未搬、元数据无条目。搬完标签生成条目后须把键移出本表（骨架 sheet_coverage
+#: 判「待搬表有条目」红，防滞留）。
+#: 🔴 **2026-12-19 f2-pending-tag-migration 全部波次已搬完，本表清空**：
+#: - 波次 1 通用明细（F2-4/6/8/9）：f2-3.closing-amount/category-total 扩 F2-3~9 七表
+#:   + f2-4.post-period-unit-price（F2-4/9）+ f2-8.sales-ledger-diff（F2-8/9）+ f2-3.aging-mismatch（七表）
+#: - 波次 2 专用明细（F2-10/11/12/13 + F2-7.processing-cost）：逐表新条目；F2-5 无专用公式（同构覆盖）
+#: - 波次 3 截止（F2-29~32）：f2-29.cutoff-summary / cross-period-panel 共条目扩四表
+#: - 波次 4 分析（F2-18/19/20）：f2-18.indicator-triplet / composition、f2-19.product-views、f2-20.enriched-rows
+#: - 波次 5 检查（F2-33/34/35）：f2-33.inspection-coverage（共条目两表）+ f2-35.sub-closing
+#: - 波次 6 估值（F2-39/42/43/49/52）：f2-38.* 五条扩 F2-39 + f2-42.labor-matrix / f2-43.overhead-matrix
+#:   / f2-49.reversal-total / f2-52.price-variance
+#: - 波次 7 Special（F2-55/56/57/58/61）：各自 Formulas composable 新条目
+#: - 波次 8 附注（附注上市/国企）：f2-note.listed-class-total / f2-note.soe-class-total
+PENDING_TAG_MIGRATION: dict[str, str] = {}
 
 SHARED_SHEETS: dict[str, str] = {}
 

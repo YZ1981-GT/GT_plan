@@ -70,6 +70,16 @@ function safeDiv(a: number, b: number): number {
   return a / b
 }
 
+/**
+ * @formula 人工合计 = Σ 1~12 月人工；产量合计 = Σ 1~12 月产量；单位人工成本 = 人工合计 ÷ 产量合计
+ * @name 直接人工合计与单位人工成本
+ * @category 计算
+ * @sheet F2-42
+ * @id f2-42.labor-matrix
+ * @order 10
+ * @source 按产品线逐行现算月度合计与单位人工成本，与上年度比并标异常（阈值 5%）
+ * @owner useF2DirectLaborMatrixFormulas
+ */
 export function enrichLaborProductLine(line: LaborProductLine): EnrichedLaborProductLine {
   const laborTotal = calcSubtotal(LABOR_MONTH_KEYS.map((k) => n(line.laborMonths[k])))
   const outputTotal = calcSubtotal(LABOR_MONTH_KEYS.map((k) => n(line.outputMonths[k])))

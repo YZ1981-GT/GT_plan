@@ -117,6 +117,16 @@ function migrateAging(raw: Partial<F2OutsourcedRow>, segments: AgingSegment[]): 
   return remapAgingData(base, segments)
 }
 
+/**
+ * @formula 委托加工成本 = 材料金额 + 加工费 + 运费 + 计入成本的税金
+ * @name 委托加工成本
+ * @category 计算
+ * @sheet F2-7
+ * @id f2-7.processing-cost
+ * @order 25
+ * @source 委托加工物资逐行加工成本归集（行内计算；期末金额与账龄分档同通用明细族算式）
+ * @owner useF2DetailOutsourced
+ */
 function enrichRow(r: F2OutsourcedRow, segments: AgingSegment[]): F2OutsourcedRow {
   const qty = parseNum(r.qty)
   const rawUp = r.unitPrice === '' || r.unitPrice == null ? NaN : Number(r.unitPrice)

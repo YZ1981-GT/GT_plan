@@ -150,6 +150,26 @@ export function normalizeDevProductRow(
   return { ...emptyRow(resolvedId), ...migrated, id: resolvedId }
 }
 
+/**
+ * @formula (期初金额 + 本期增加 − 本期减少) 及期末审定数 = 期末金额 + 账项调整 + 重分类调整
+ * @name 期末金额与期末审定数
+ * @category 计算
+ * @sheet F2-10
+ * @id f2-10.closing-amount
+ * @order 10
+ * @source 开发产品原值收发存与审定数逐行计算（单价 = 金额 ÷ 面积，净值 = 原值 − 跌价）
+ * @owner useF2DevProductSheet
+ */
+/**
+ * @formula 期初跌价 + 本期计提 − 本期结转
+ * @name 跌价准备期末数
+ * @category 计算
+ * @sheet F2-10
+ * @id f2-10.impairment-ending
+ * @order 20
+ * @source 跌价准备收发存逐行计算，净值 = 原值 − 跌价（行内净额列）
+ * @owner useF2DevProductSheet
+ */
 export function enrichRow(r: DevProductRow): DevProductEnriched {
   const openUnitCost = calcUnitPrice(r.openAmt, r.openArea)
   const openAudAmt = r.openAmt + r.openAdjAcct + r.openAdjReclass
@@ -261,6 +281,16 @@ export function useF2DevProductSheet(opts: {
 
   const enrichedRows = computed(() => rows.value.map(enrichRow))
 
+  /**
+   * @formula Σ 各行期末金额 / Σ 各行期末审定数
+   * @name 期末合计
+   * @category 计算
+   * @sheet F2-10
+   * @id f2-10.totals
+   * @order 30
+   * @source 明细合计随行保存，供 F2-1 审定表与 F2-2 汇总取数（跨表按原值收发存逐列合计）
+   * @owner useF2DevProductSheet
+   */
   const filteredRows = computed(() => {
     const q = searchText.value.trim().toLowerCase()
     if (!q) return enrichedRows.value

@@ -249,6 +249,16 @@ export function useF2ProductionSales(options: {
     { immediate: true },
   )
 
+  /**
+   * @formula 产销率 = 销量 ÷ 产量；变动率 = (本期 − 上期) ÷ 上期 × 100%
+   * @name 产销率与变动率
+   * @category 计算
+   * @sheet F2-19
+   * @id f2-19.product-views
+   * @order 10
+   * @source 按产品现算年度产量销量合计、产销率与同比变动率，变动超 20% 标异常（逐行展示）
+   * @owner useF2ProductionSales
+   */
   const productViews = computed(() =>
     pack.value.products.map((r) => {
       const prodTotal = monthTotal(r.prodMonths)

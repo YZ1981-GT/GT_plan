@@ -133,6 +133,16 @@ export function emptyInspectionRow(seq: number, sampleSource?: string): Purchase
   return emptyPurchaseInboundRow(seq, sampleSource)
 }
 
+/**
+ * @formula 抽查覆盖率 = 已抽查金额 ÷ 账面金额 × 100%
+ * @name 抽查覆盖率
+ * @category 计算
+ * @sheet F2-33 F2-34
+ * @id f2-33.inspection-coverage
+ * @order 10
+ * @source 按抽查样本金额与账面金额现算覆盖率，并按类别分档展示（分类覆盖表）
+ * @owner useF2InspectionCheckFormulas
+ */
 export function calcInspectionCoverage(checkedTotal: number, bookTotal: number): number {
   return bookTotal ? (checkedTotal / bookTotal) * 100 : 0
 }
@@ -439,6 +449,16 @@ export function emptySubSupplier2(seq: number): SubcontractSupplier2Row {
 }
 
 /** 期末 = 期初 + 增加 − 减少 */
+/**
+ * @formula 期末余额 = 期初 + 本期增加 − 本期减少
+ * @name 委托加工物资期末余额
+ * @category 计算
+ * @sheet F2-35
+ * @id f2-35.sub-closing
+ * @order 10
+ * @source 委托加工物资核查表逐行期末余额计算，与 F2-7 委托加工期末核对（收回成本与加工费交叉核对另算）
+ * @owner useF2InspectionCheckFormulas
+ */
 export function calcSubClosing(r: Pick<SubcontractBasicRow, 'opening' | 'increase' | 'decrease'>): number {
   return (Number(r.opening) || 0) + (Number(r.increase) || 0) - (Number(r.decrease) || 0)
 }

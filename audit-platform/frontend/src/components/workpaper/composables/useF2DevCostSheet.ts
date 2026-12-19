@@ -121,6 +121,16 @@ export function normalizeDevCostRow(
   return { ...emptyRow(resolvedId), ...partial, id: resolvedId }
 }
 
+/**
+ * @formula 期初未审 + 本期增加 − 本期减少；审定期末 = 审定期初 + 审定增加 − 审定减少
+ * @name 期末金额（未审与审定）
+ * @category 计算
+ * @sheet F2-11
+ * @id f2-11.closing-amount
+ * @order 10
+ * @source 开发成本收发存与审定数逐行计算，跌价准备同式另算（行内净额列）
+ * @owner useF2DevCostSheet
+ */
 export function enrichRow(r: DevCostRow): DevCostEnriched {
   const unaudClose = calcEndAmount(r.unaudOpen, r.unaudInc, r.unaudDec)
   const audOpen = r.unaudOpen
@@ -222,6 +232,16 @@ export function useF2DevCostSheet(opts: {
     )
   })
 
+  /**
+   * @formula Σ 各行审定期末金额
+   * @name 审定期末合计
+   * @category 计算
+   * @sheet F2-11
+   * @id f2-11.totals
+   * @order 20
+   * @source 明细合计随行保存，供 F2-1 审定表与 F2-2 汇总取数
+   * @owner useF2DevCostSheet
+   */
   const totals = computed(() => {
     const e = enrichedRows.value
     return {

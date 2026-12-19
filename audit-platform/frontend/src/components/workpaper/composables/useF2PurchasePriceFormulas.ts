@@ -154,6 +154,16 @@ export function pruneBlankPurchaseMaterials(
   return filled.length ? filled : [emptyPurchaseMaterial()]
 }
 
+/**
+ * @formula 采购单价 = 采购金额 ÷ 采购数量；逐月金额与数量合计另算
+ * @name 原材料采购单价
+ * @category 计算
+ * @sheet F2-61
+ * @id f2-61.purchase-unit-price
+ * @order 10
+ * @source 按材料逐行现算各月采购单价与合计，用于采购价格合理性分析（行内计算）
+ * @owner useF2PurchasePriceFormulas
+ */
 export function calcPurchaseUnitPrice(amount: number, qty: number): number | null {
   if (!qty) return null
   return amount / qty

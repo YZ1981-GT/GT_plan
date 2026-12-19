@@ -238,6 +238,17 @@ function loadClassRow(
   }
 }
 
+/**
+ * @formula 分类表期末数 = 审定链路（期初 + 增加 − 减少 + 调整）；净值 = 账面余额 − 跌价准备；
+ *         合计行 = Σ 各分类行
+ * @name 存货附注分类汇总
+ * @category 计算
+ * @sheet 附注上市
+ * @id f2-note.listed-class-total
+ * @order 10
+ * @source 上市版存货附注的分类表期末数与净值行内派生，合计行求和；数据经披露同步链路组织，条目管显示层计算
+ * @owner useF2DisclosureListed
+ */
 function totalClass(rows: F2ListedClassRow[], label = '合计'): F2ListedClassRow {
   return {
     rowKey: '__total__',

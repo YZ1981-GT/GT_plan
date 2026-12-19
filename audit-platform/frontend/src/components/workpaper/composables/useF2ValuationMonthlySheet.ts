@@ -33,7 +33,7 @@ function absRate(variance: number, book: number): number {
  * @formula 审计发出金额 − 账面发出金额
  * @name 计价差异
  * @category logic_check
- * @sheet F2-38
+ * @sheet F2-38 F2-39
  * @id f2-38.variance
  * @order 40
  * @source 重算发出金额与账面发出逐月核对，差异率超过阈值且差额不为 0 的月份计入超阈值笔数（useF2ValuationMonthlySheet、exceedCount）

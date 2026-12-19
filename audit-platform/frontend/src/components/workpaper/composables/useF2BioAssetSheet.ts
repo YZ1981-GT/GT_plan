@@ -161,6 +161,16 @@ export function normalizeBioAssetRow(
   return base
 }
 
+/**
+ * @formula 期初数量/金额 + 本期增加 − 本期减少；审定数按调整重分类另算
+ * @name 期末数量与期末金额
+ * @category 计算
+ * @sheet F2-13
+ * @id f2-13.closing-amount
+ * @order 10
+ * @source 消耗性生物资产收发存与审定数逐行计算，跌价准备与净值同式另算（行内净额列）
+ * @owner useF2BioAssetSheet
+ */
 export function enrichRow(r: BioAssetRow, segments: AgingSegment[]): BioAssetEnriched {
   const closeQty = calcEndBalance(r.openQty, r.incQty, r.decQty)
   const closeAmt = calcEndAmount(r.openAmt, r.incAmt, r.decAmt)
@@ -284,6 +294,16 @@ export function useF2BioAssetSheet(opts: {
     )
   })
 
+  /**
+   * @formula Σ 各行期末金额
+   * @name 期末合计
+   * @category 计算
+   * @sheet F2-13
+   * @id f2-13.totals
+   * @order 20
+   * @source 明细合计随行保存，供 F2-1 审定表与 F2-2 汇总取数
+   * @owner useF2BioAssetSheet
+   */
   const totals = computed(() => {
     const e = enrichedRows.value
     const closeAmt = calcSubtotal(e.map((r) => r.closeAmt))

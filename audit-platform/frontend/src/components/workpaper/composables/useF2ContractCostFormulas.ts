@@ -169,6 +169,16 @@ function quad(
   ]
 }
 
+/**
+ * @formula 期末余额 = 期初 + 本期增加 − 本期减少；审定数按账项调整与重分类调整另算
+ * @name 合同履约成本期末余额
+ * @category 计算
+ * @sheet F2-55
+ * @id f2-55.closing-amount
+ * @order 10
+ * @source 合同履约成本构成明细逐行按四要素（设备/成本/人工/其他）收发存计算（行内计算）
+ * @owner useF2ContractCostFormulas
+ */
 export function enrichContractCostProject(row: ContractCostProject): EnrichedContractCost {
   const [oe, oc, ol, oo] = quad('opening', row)
   const [ie, ic, il, io] = quad('increase', row)

@@ -149,6 +149,16 @@ export function calcRatio(part: number, whole: number): number {
   return part / whole
 }
 
+/**
+ * @formula 关联单价 = 关联金额 ÷ 关联数量；单价差异率 = (关联单价 − 非关联均价) ÷ 非关联均价
+ * @name 关联采购价差
+ * @category 计算
+ * @sheet F2-52
+ * @id f2-52.price-variance
+ * @order 10
+ * @source 逐行现算关联采购单价与非关联方均价的差异率，占比另算（关联交易占比 = 关联采购 ÷ 采购总量）
+ * @owner useF2RelatedPurchaseFormulas
+ */
 export function calcPriceVariance(relatedUnit: number, benchmark: number): number | null {
   if (!benchmark) return null
   return (relatedUnit - benchmark) / benchmark

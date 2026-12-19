@@ -70,6 +70,16 @@ function n(v: number): number {
   return Number.isFinite(v) ? v : 0
 }
 
+/**
+ * @formula 制造费用合计 = Σ 1~12 月各项费用；月末余额 = 期初 + 增加 − 结转
+ * @name 制造费用矩阵合计
+ * @category 计算
+ * @sheet F2-43
+ * @id f2-43.overhead-matrix
+ * @order 10
+ * @source 按费用项目逐行现算月度合计与年度总额，与折旧摊销等明细表勾稽（逐月列示）
+ * @owner useF2OverheadMatrixFormulas
+ */
 export function enrichOverheadMatrix(data: OverheadMatrixData): OverheadMatrixData {
   const itemRows = data.rows.filter((r) => r.kind === 'item')
   const monthTotals = Object.fromEntries(

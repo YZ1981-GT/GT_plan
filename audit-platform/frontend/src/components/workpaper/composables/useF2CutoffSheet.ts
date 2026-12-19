@@ -273,6 +273,16 @@ export function useF2CutoffSheet(opts: {
     buildCutoffCrossHints(rows.value, opts.allResponses.value),
   )
 
+  /**
+   * @formula 截止判定异常行数与异常金额 Σ（提前/推迟入账、跨期、缺单据、缺账、金额不符）
+   * @name 截止异常汇总
+   * @category logic_check
+   * @sheet F2-29 F2-30 F2-31 F2-32
+   * @id f2-29.cutoff-summary
+   * @order 10
+   * @source 逐行按单据日与记账日相对截止日判定，异常行金额求和展示（汇总随行保存供推送取数）
+   * @owner useF2CutoffSheet
+   */
   const cutoffSummary = computed(() => {
     const list = visibleRows.value
     const incorrect = list.filter((r) => !r.isCorrect)
@@ -521,6 +531,16 @@ export function useF2CutoffSheet(opts: {
     })
   })
 
+  /**
+   * @formula 跨期行笔数与金额 Σ
+   * @name 跨期勾稽面板
+   * @category logic_check
+   * @sheet F2-29 F2-30 F2-31 F2-32
+   * @id f2-29.cross-period-panel
+   * @order 20
+   * @source 汇总跨期行笔数与金额，另列日期间隔超阈值的提示行（跨期判定与异常汇总同一逐行判定）
+   * @owner useF2CutoffSheet
+   */
   /** 跨期勾稽面板数据（笔数/金额汇总） */
   const crossPeriodPanel = computed(() => {
     const crossRows = visibleRows.value.filter((r) => r.isCrossPeriod)

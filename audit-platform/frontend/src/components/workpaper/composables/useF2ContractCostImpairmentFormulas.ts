@@ -121,6 +121,16 @@ export function calcRequiredProvision(bookBalance: number, netRealizableValue: n
  * `IF(H>E, IF((H−E)>D, −D, −(H−E)), E−H)`，E = C − D。
  * 已计提准备非负时与 `max(0, C − H) − D` 相等；原实现用后者，已计提准备为负（冲回过头）时与模板不符。
  */
+/**
+ * @formula 应计提 = max(0, 账面余额 − 可变现净值)；可变现净值 = 剩余对价 − 估计尚需发生成本
+ * @name 减值准备测算
+ * @category 计算
+ * @sheet F2-57
+ * @id f2-57.measured-provision
+ * @order 10
+ * @source 合同履约成本减值按项目逐行测算应计提准备，与已计提比较得出应补提或转回（行内计算）
+ * @owner useF2ContractCostImpairmentFormulas
+ */
 export function calcMeasuredProvision(
   bookBalance: number,
   netRealizableValue: number,

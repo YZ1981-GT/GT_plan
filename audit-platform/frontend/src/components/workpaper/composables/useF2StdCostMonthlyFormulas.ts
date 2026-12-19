@@ -169,7 +169,7 @@ function enrichStdCostLine(
  * @formula 标准单价 × 标准数量
  * @name 标准成本
  * @category 计算
- * @sheet F2-38
+ * @sheet F2-38 F2-39
  * @id f2-38.standard-cost
  * @order 20
  * @source 本表（加权平均）不执行标准成本；标准成本在标准成本差异月度表按标准单价与数量相乘

@@ -219,6 +219,18 @@ function rateToNumber(r: number | '' | 'N/A'): number | null {
   return r
 }
 
+/**
+ * @formula 存货周转率 = 营业成本 ÷ 平均存货余额；周转天数 = 365 ÷ 周转率；
+ *         跌价占比 = 跌价准备 ÷ 存货余额；存货占流动资产比 = 平均存货 ÷ 平均流动资产；
+ *         报废率 = 报废额 ÷ 净额平均
+ * @name 存货指标族
+ * @category 计算
+ * @sheet F2-18
+ * @id f2-18.indicator-triplet
+ * @order 10
+ * @source 按年度现算五个存货管理指标并计算相邻年度变动率，与行业均值对比展示（三年并列）
+ * @owner useF2OverallAnalysis
+ */
 function calcIndicatorTriplet(
   inputs: F2IndicatorInputs,
   year: 0 | 1 | 2,
@@ -431,6 +443,16 @@ export function useF2OverallAnalysis(options: {
 
   const yearLabels = computed(() => pack.value.yearLabels)
 
+  /**
+   * @formula Σ 各构成项金额、占比 = 项金额 ÷ 构成合计
+   * @name 构成分析
+   * @category 计算
+   * @sheet F2-18
+   * @id f2-18.composition
+   * @order 20
+   * @source 按构成项现算金额合计与占比，异常标记行数另计（构成合计随行保存）
+   * @owner useF2OverallAnalysis
+   */
   const compositionRows = computed(() => {
     const rows = pack.value.composition
     const total0 = calcSubtotal(rows.map((r) => r.amt0))

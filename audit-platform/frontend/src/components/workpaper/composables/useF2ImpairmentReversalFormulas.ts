@@ -149,6 +149,16 @@ function n(v: number): number {
   return Number.isFinite(v) ? v : 0
 }
 
+/**
+ * @formula 应转回 = 本年发出数量 ÷ 期初结存数量 × 期初已计提；发出结构分摊至营业成本/研发费用等
+ * @name 跌价转回测算
+ * @category 计算
+ * @sheet F2-49
+ * @id f2-49.reversal-total
+ * @order 10
+ * @source 按发出数量占比对应转销期初已计提的跌价准备，转回金额按发出用途分摊进当期损益（逐行与合计两级）
+ * @owner useF2ImpairmentReversalFormulas
+ */
 export function calcReversalTotal(row: ImpairmentReversalItem): number {
   if (!row.separateProvision) return 0
   const openQty = n(row.openingQty)

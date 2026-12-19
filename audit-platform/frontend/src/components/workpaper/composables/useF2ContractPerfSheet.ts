@@ -124,6 +124,16 @@ export function normalizeContractPerfRow(
   return base
 }
 
+/**
+ * @formula 期初金额 + 本期增加 − 本期减少
+ * @name 期末金额
+ * @category 计算
+ * @sheet F2-12
+ * @id f2-12.closing-amount
+ * @order 10
+ * @source 合同履约成本收发存逐行计算，账龄分档另算（行内账龄列）
+ * @owner useF2ContractPerfSheet
+ */
 export function enrichRow(r: ContractPerfRow, segments: AgingSegment[]): ContractPerfEnriched {
   const closingAmt = calcEndAmount(r.openingAmt, r.increaseAmt, r.decreaseAmt)
   const aging = remapAgingData(r.aging || {}, segments)
@@ -221,6 +231,16 @@ export function useF2ContractPerfSheet(opts: {
     )
   })
 
+  /**
+   * @formula Σ 各行期末金额
+   * @name 期末合计
+   * @category 计算
+   * @sheet F2-12
+   * @id f2-12.totals
+   * @order 20
+   * @source 明细合计随行保存，供 F2-1 审定表与 F2-2 汇总取数
+   * @owner useF2ContractPerfSheet
+   */
   const totals = computed(() => {
     const e = enrichedRows.value
     const closingAmt = calcSubtotal(e.map((r) => r.closingAmt))
