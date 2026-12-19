@@ -770,6 +770,7 @@ declare module 'vue' {
     FormulaDefinitionEditDialog: typeof import('./components/formula/settings/FormulaDefinitionEditDialog.vue')['default']
     FormulaDependencyPanel: typeof import('./components/formula/panels/FormulaDependencyPanel.vue')['default']
     FormulaEditDialog: typeof import('./components/formula/FormulaEditDialog.vue')['default']
+    FormulaExpressionEditor: typeof import('./components/formula/FormulaExpressionEditor.vue')['default']
     FormulaGlobalScopeDialog: typeof import('./components/formula/FormulaGlobalScopeDialog.vue')['default']
     FormulaHealthDashboard: typeof import('./components/formula/FormulaHealthDashboard.vue')['default']
     FormulaHealthPanel: typeof import('./components/formula/FormulaHealthPanel.vue')['default']
