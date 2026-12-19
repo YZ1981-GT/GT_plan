@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-dialog
     v-model="visible"
     title="ƒx 公式管理中心"
@@ -37,7 +37,7 @@
             data-testid="formula-left-global-browse"
             title="浏览全平台地址树（跨全部域，非当前页）"
             @click="enterGlobalBrowse"
-          >🌐 全局浏览</el-button>
+          >全局浏览</el-button>
         </div>
         <!-- 缺当前页身份：fail-closed 显式告警（不列地址、不退全局） -->
         <el-alert
@@ -110,14 +110,14 @@
             </el-tag>
           </div>
           <div v-if="!isConsolFormulaNode" style="display: flex; gap: 6px; align-items: center;">
-            <el-button size="small" @click="showFormulaDashboard = true">📊 公式看板</el-button>
+            <el-button size="small" @click="showFormulaDashboard = true">公式看板</el-button>
             <!-- 🔴 2026-12-06：两个「健康度」是两个不同数字源，按钮/标题必须区分口径（spec 收口 P0-2）：
                  本按钮 → /api/projects/{pid}/formula-settings/health（报表覆盖率为主的口径）；
                  看板内的 FormulaHealthPanel → /api/formula-health/{pid}/{y}（六维度口径）。
                  曾两者都叫「健康度」，用户看到同一项目两个不同百分比无从判断谁对。 -->
-            <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">📈 公式健康度</el-button>
-            <el-button v-if="year" size="small" @click="showCoveragePanel = true">📊 覆盖率</el-button>
-            <el-button size="small" @click="onOpenGlobalScopeOverview">🌐 全局公式</el-button>
+            <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">公式健康度</el-button>
+            <el-button v-if="year" size="small" @click="showCoveragePanel = true">覆盖率</el-button>
+            <el-button size="small" @click="onOpenGlobalScopeOverview">全局公式</el-button>
             <!-- formula-global-settings-sync：全局设置 / 保存为模板 / 订阅模板（取代旧共享配置「公式审核配置」） -->
             <FormulaSettingsToolbar ref="settingsToolbarRef" :project-id="projectId" :domain="settingsDomain"
               :default-scope="settingsScope" :can-edit-global="canEditGlobal" :can-edit-project="!formulaReadOnly"
@@ -126,18 +126,18 @@
               :initial-template-domain="catalogSubscribeDomain || initialTemplateDomain"
               @navigate="visible = false"
               @changed="onFormulaSettingsChanged" />
-            <el-button size="small" @click="onImportPresetFormulas" :loading="loadingData">📥 导入预设</el-button>
-            <el-button size="small" @click="showTemplateCatalog = true">📚 模板目录</el-button>
-            <el-button size="small" @click="onExportFormulaTemplate">📤 导出模板</el-button>
+            <el-button size="small" @click="onImportPresetFormulas" :loading="loadingData">导入预设</el-button>
+            <el-button size="small" @click="showTemplateCatalog = true">模板目录</el-button>
+            <el-button size="small" @click="onExportFormulaTemplate">导出模板</el-button>
             <!-- spec formula-explainability-and-operability-closure R6：写动作在只读态必须禁用。
                  运行时 guardFormulaMutation 仍然保留（纵深防御）；这里解决的是「按钮可点、点了只弹提示」。 -->
             <el-button v-if="isNoteDomainNodeKey(selectedNodeKey)" size="small" type="primary" plain
               data-testid="fm-note-edit" :disabled="formulaReadOnly || !noteEditTarget"
-              :title="noteEditTarget ? '' : '请先在左侧选择具体的附注章节'" @click="openNoteFormulaEditor()">✏️ 编辑本章节公式</el-button>
+              :title="noteEditTarget ? '' : '请先在左侧选择具体的附注章节'" @click="openNoteFormulaEditor()">编辑本章节公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
-            <el-button size="small" :disabled="formulaReadOnly" @click="onSaveAllFormulas" :loading="applying">💾 保存</el-button>
-            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly" @click="onApplyFormulas" :loading="applying">⚡ 应用自动运算</el-button>
-            <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">📋 上次对比({{ lastExecutionDiffs.length }})</el-button>
+            <el-button size="small" :disabled="formulaReadOnly" @click="onSaveAllFormulas" :loading="applying">保存</el-button>
+            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly" @click="onApplyFormulas" :loading="applying">应用自动运算</el-button>
+            <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">上次对比({{ lastExecutionDiffs.length }})</el-button>
             <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
               当前账号只有公式查看权限，不能修改或执行公式
             </span>
@@ -178,7 +178,7 @@
         <div v-if="!isConsolFormulaNode && formulaSuggestions.length" class="gt-fm-suggest-bar">
           <div class="gt-fm-suggest-header" @click="showSuggestions = !showSuggestions">
             <span>💡 {{ formulaSuggestions.length }} 条公式建议</span>
-            <span style="font-size: 11px; color: var(--gt-color-text-tertiary); margin-left: 8px;">
+            <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-left: 8px;">
               系统预设中有公式但当前行未配置
             </span>
             <span style="flex: 1;" />
@@ -191,7 +191,7 @@
               <code class="gt-fm-suggest-formula">{{ s.formula }}</code>
               <el-button size="small" type="primary" link @click="onApplySuggestion(s)">应用</el-button>
             </div>
-            <div v-if="formulaSuggestions.length > 10" style="font-size: 11px; color: var(--gt-color-text-tertiary); padding: 4px 0;">
+            <div v-if="formulaSuggestions.length > 10" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); padding: 4px 0;">
               还有 {{ formulaSuggestions.length - 10 }} 条，请在公式看板中查看
             </div>
           </div>
@@ -202,20 +202,20 @@
             <template #label>全部 ({{ currentRows.length }})</template>
           </el-tab-pane>
           <el-tab-pane name="auto_calc">
-            <template #label>⚡ 自动运算 ({{ categoryCounts.auto_calc }})</template>
+            <template #label>自动运算 ({{ categoryCounts.auto_calc }})</template>
           </el-tab-pane>
           <el-tab-pane name="logic_check">
-            <template #label>🔍 逻辑审核 ({{ categoryCounts.logic_check }})</template>
+            <template #label>逻辑审核 ({{ categoryCounts.logic_check }})</template>
           </el-tab-pane>
           <el-tab-pane name="reasonability">
-            <template #label>💡 提示合理性 ({{ categoryCounts.reasonability }})</template>
+            <template #label>提示合理性 ({{ categoryCounts.reasonability }})</template>
           </el-tab-pane>
           <el-tab-pane name="no_formula">
-            <template #label>⬜ 未配置 ({{ missingFormulaCount }})</template>
+            <template #label>未配置 ({{ missingFormulaCount }})</template>
           </el-tab-pane>
           <!-- E1 Sprint 2 Task 2.34: 用户自定义公式 Tab -->
           <el-tab-pane name="user_formulas">
-            <template #label>✏️ 用户自定义 ({{ userFormulasList.length }})</template>
+            <template #label>用户自定义 ({{ userFormulasList.length }})</template>
             <div class="gt-fm-user-formulas">
               <el-alert v-if="userFormulaError" :title="userFormulaError" type="error" :closable="false" show-icon />
               <el-alert type="info" :closable="false" show-icon class="gt-fm-user-alert">
@@ -263,7 +263,7 @@
           </el-tab-pane>
           <!-- P2-3: 公式变更历史 Tab -->
           <el-tab-pane name="history">
-            <template #label>📜 历史</template>
+            <template #label>历史</template>
             <FormulaHistoryTab
               v-if="activeCategory === 'history' && projectId"
               :project-id="projectId"
@@ -280,7 +280,7 @@
           </el-tab-pane>
           <!-- chain-closure-phase2-formula-push-engine：公式推送（四表 / 试算表 / 调整分录 → 底稿 → 附注） -->
           <el-tab-pane v-if="projectId && year" name="formula_push">
-            <template #label>📤 公式推送</template>
+            <template #label>公式推送</template>
             <FormulaPushPanel
               v-if="activeCategory === 'formula_push' && pushWpCode"
               :project-id="projectId"
@@ -293,7 +293,7 @@
               <!-- formula-management-ux-improvements B3：改进空状态文案；没选底稿时先引导去选（R5 走查：原先一律说「本底稿尚未接入」） -->
               <el-empty :image-size="64">
                 <template #description>
-                  <p>{{ pushWpSelected ? '本底稿尚未接入自动推送' : '请先在左侧「📋 底稿」里选一张底稿（点工作簿或其中任一页）' }}</p>
+                  <p>{{ pushWpSelected ? '本底稿尚未接入自动推送' : '请先在左侧「底稿」里选一张底稿（点工作簿或其中任一页）' }}</p>
                   <p style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);">
                     {{ pushNotNeededReason || ('已接入：' + (pushWpCodes.length ? pushWpCodes.join('、') : '暂无')) }}
                   </p>
@@ -303,7 +303,7 @@
           </el-tab-pane>
           <!-- spec formula-hub-data-chain-closure：链路状态 + 唯一统一刷新入口 + 来源追溯（逻辑全在 FormulaHubPanel） -->
           <el-tab-pane v-if="projectId" name="data_chain">
-            <template #label>🔗 数据链路</template>
+            <template #label>数据链路</template>
             <FormulaHubPanel v-if="activeCategory === 'data_chain'" :project-id="projectId" :year="year ?? null"
               :can-edit="!formulaReadOnly" :target="hubSourceTarget" :source-prefixes="hubSourcePrefixes" :wp-id="wpId || null" :wp-code="wpCode || null"
               @refreshed="emit('applied')" />
@@ -313,10 +313,11 @@
         <!-- 批量操作栏 -->
         <div v-if="!isConsolFormulaNode && selectedRows.length > 0 && !isCrossCheckMode" class="gt-fm-batch-bar">
           <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);">已选 <b>{{ selectedRows.length }}</b> 条</span>
-          <el-button size="small" @click="onBatchApplyCategory('auto_calc')">⚡ 标记为自动运算</el-button>
-          <el-button size="small" @click="onBatchApplyCategory('logic_check')">🔍 标记为逻辑审核</el-button>
-          <el-button size="small" @click="onBatchApplyCategory('reasonability')">💡 标记为合理性</el-button>
+          <el-button size="small" @click="onBatchApplyCategory('auto_calc')">标记为自动运算</el-button>
+          <el-button size="small" @click="onBatchApplyCategory('logic_check')">标记为逻辑审核</el-button>
+          <el-button size="small" @click="onBatchApplyCategory('reasonability')">标记为合理性</el-button>
           <el-button size="small" style="color: var(--gt-color-text-tertiary);" @click="onBatchClearFormula">清除公式</el-button>
+          <el-button size="small" @click="onExportCsv">导出 CSV</el-button>
           <el-button size="small" style="color: var(--gt-color-text-tertiary);" @click="selectedRows = []">取消选择</el-button>
         </div>
 
@@ -327,7 +328,7 @@
           :closable="false" show-icon data-testid="fm-tb-detail-not-wired" />
         <el-alert v-if="wpSheetLocateMiss" :title="wpSheetLocateMiss" type="warning" :closable="false" show-icon />
         <el-table v-if="!isConsolFormulaNode && !isCrossCheckMode && !['user_formulas', 'history', 'formula_push', 'data_chain'].includes(activeCategory)" v-loading="wpFormulaLoading" ref="formulaTableRef" class="gt-fm-main-table" :data="filteredRows" size="small" border max-height="calc(100vh - 300px)" style="width: 100%"
-          :header-cell-style="{ background: '#edf3f9', fontSize: '12px', whiteSpace: 'nowrap' }"
+          :header-cell-style="{ background: 'var(--gt-bg-info)', fontSize: 'var(--gt-font-size-xs)', whiteSpace: 'nowrap' }"
           :row-class-name="getRowClassName"
           @selection-change="onSelectionChange"
           @row-click="onRowClick"
@@ -355,14 +356,14 @@
               </span>
             </template>
           </el-table-column>
-          <!-- V179: 调整列公式（审计调整 / 重分类调整） -->
-          <el-table-column label="AJE公式" min-width="180" show-overflow-tooltip>
+          <!-- V179: 调整列公式（审计调整 / 重分类调整）；无配置时整两列不渲染，减少空列噪音（spec formula-ux-improvement-batch R5） -->
+          <el-table-column v-if="hasAjeRjeFormulas" label="AJE公式" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <code v-if="row.aje_formula" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); word-break: break-all;">{{ row.aje_formula }}</code>
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">未配置（走默认推导）</span>
             </template>
           </el-table-column>
-          <el-table-column label="RJE公式" min-width="180" show-overflow-tooltip>
+          <el-table-column v-if="hasAjeRjeFormulas" label="RJE公式" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">
               <code v-if="row.rje_formula" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); word-break: break-all;">{{ row.rje_formula }}</code>
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">未配置（走默认推导）</span>
@@ -567,7 +568,7 @@
     />
 
     <!-- P2-8：公式执行前后值对比弹窗 -->
-    <el-dialog v-model="showExecutionDiffs" title="📋 公式执行前后对比" width="720px" append-to-body destroy-on-close>
+    <el-dialog v-model="showExecutionDiffs" title="公式执行前后对比" width="720px" append-to-body destroy-on-close>
       <div v-if="lastExecutionAt" style="font-size: 12px; color: var(--gt-color-text-tertiary); margin-bottom: 8px;">
         执行时间：{{ lastExecutionAt }}　共 {{ lastExecutionDiffs.length }} 处变动
       </div>
@@ -648,6 +649,7 @@ import { savedDefinitionVersion, wpFormulaBatchNotice, wpFormulaSaveNotice } fro
 import { useTbDetailFormulas } from './composables/useTbDetailFormulas'
 import { useCrossCheckRules } from './composables/useCrossCheckRules'
 import { issueRunForNode } from './formulaIssueHint'
+import { rowsToCsv } from './formulaCsvExport'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useAddressRegistry } from '@/stores/addressRegistry'
 import { useAcnr, type AcnrSheetEntry } from '@/services/acnr/useAcnr'
@@ -2370,7 +2372,7 @@ async function loadWpFormulas(wpCode: string, sheetCode: string, preloaded?: any
         formula: b.expression || '', formula_category: '取数', readonly: b.readonly === true, push_addr_id: b.push_addr_id || null,
         // 说明只写中文，规则编号放「说明」列悬浮（surfacedDescriptionTitle）
         push_rule_id: b.readonly ? (b.push_rule_id || null) : null,
-        formula_description: [b.readonly ? '由公式推送写入，在「公式推送」页改写；选中后在「🔗 数据链路」页签看来源' : (b.semantic || b.note || ''),
+        formula_description: [b.readonly ? '由公式推送写入，在「公式推送」页改写；选中后在「数据链路」页签看来源' : (b.semantic || b.note || ''),
           typeof b.value === 'number' ? `当前值 ${fmtAmount(b.value)}` : ''].filter(Boolean).join('；'),
         formula_source: b.readonly ? '公式推送' : '四表提取(Tier A)',
       })
@@ -3150,6 +3152,11 @@ function onApplySuggestion(s: { row_code: string; formula: string; formula_type?
   ElMessage.info(`已预填建议公式到编辑弹窗，确认后保存`)
 }
 
+// AJE/RJE 调整列显隐：当前筛选行任一有调整公式配置才渲染两列（spec formula-ux-improvement-batch R5）
+const hasAjeRjeFormulas = computed(() =>
+  filteredRows.value.some(r => r.aje_formula || r.rje_formula)
+)
+
 const filteredRows = computed(() => {
   let rows = currentRows.value
 
@@ -3231,6 +3238,28 @@ function onBatchClearFormula() {
   }
   ElMessage.success(`已清除 ${selectedRows.value.length} 条公式`)
   selectedRows.value = []
+}
+
+// ── 批量导出 CSV（spec formula-ux-improvement-batch R4）：导出当前筛选行 ──
+function onExportCsv() {
+  const rows = filteredRows.value.map((row: any) => ({
+    row_code: row.row_code || '',
+    row_name: row.row_name || '',
+    formula: row.formula || '',
+    formula_category: row.formula_category ? categoryLabel(row.formula_category) : '',
+    formula_source: row.formula_source || '',
+    computed: surfacedValueText(row as any, formulaResults.value) ?? '',
+  }))
+  const csv = rowsToCsv(rows)
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  const scopePart = props.wpCode || props.scope || '公式管理'
+  const date = new Date().toISOString().slice(0, 10)
+  a.href = url
+  a.download = `公式导出_${scopePart}_${date}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 // ── 编辑 ──
@@ -4440,7 +4469,7 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
   background: #fff;
   border-radius: 4px;
   border: 1px solid #e4e7ed;
-  font-size: 11px;
+  font-size: var(--gt-font-size-xs);
 }
 .gt-fm-suggest-code {
   font-weight: 600;
@@ -4462,7 +4491,7 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
   white-space: nowrap;
   color: var(--gt-color-text-regular);
   font-family: 'Consolas', monospace;
-  font-size: 11px;
+  font-size: var(--gt-font-size-xs);
 }
 .gt-fm-health-bar {
   display: flex;
@@ -4489,7 +4518,7 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
   font-weight: 700;
 }
 .gt-fm-health-desc {
-  font-size: 11px;
+  font-size: var(--gt-font-size-xs);
   color: var(--el-text-color-placeholder);
 }
 </style>

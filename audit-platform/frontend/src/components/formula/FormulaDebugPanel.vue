@@ -7,10 +7,19 @@
   <div class="gt-fd-panel">
     <div class="gt-fd-header">
       <span class="gt-fd-title">▶ 调试运行</span>
-      <el-button size="small" type="primary" :loading="running" @click="onRun" :disabled="!formula?.trim()">
+      <!-- autoRun 模式下面板自动试算，手动按钮冗余（spec formula-ux-improvement-batch D1） -->
+      <el-button v-if="!autoRun" size="small" type="primary" :loading="running" @click="onRun" :disabled="!formula?.trim()">
         {{ running ? '运行中...' : '▶ 调试运行' }}
       </el-button>
+      <el-tag v-if="autoRun && running" size="small" type="info">计算中...</el-tag>
       <el-button v-if="result" size="small" @click="result = null">清除结果</el-button>
+    </div>
+
+    <!-- autoRun 下年度缺失不调度请求，只常驻提示 -->
+    <div v-if="autoRunYearMissing" class="gt-fd-errors" data-testid="formula-debug-year-missing">
+      <div class="gt-fd-error-item">
+        <span style="color: var(--gt-color-wheat);">💡</span> {{ MISSING_AUDIT_YEAR_MESSAGE }}，无法试算
+      </div>
     </div>
 
     <!-- 输入区（可外部传入或手动输入） -->
@@ -81,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { api } from '@/services/apiProxy'
 import { formulaDebug } from '@/services/apiPaths/formula'
 import { formulaErrorText } from '@/composables/formula/useFormulaSettings'
@@ -96,6 +105,10 @@ const props = defineProps<{
   scope?: string
   /** 是否显示内置输入框（嵌入 FormulaEditDialog 时 = false，独立使用时 = true） */
   showInput?: boolean
+  /** spec formula-ux-improvement-batch R1：true 时公式变化防抖后自动试算（嵌入编辑对话框用） */
+  autoRun?: boolean
+  /** 自动试算的防抖毫秒数 */
+  debounceMs?: number
 }>()
 
 const emit = defineEmits<{
@@ -106,12 +119,33 @@ const localFormula = ref('')
 const running = ref(false)
 const result = ref<any>(null)
 
+// 自动试算的防抖 timer 与请求序号：卸载/新请求时清旧 timer，过期响应以序号判弃（spec formula-ux-improvement-batch D1）
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let reqSeq = 0
+
 // 外部 formula 变化时同步
 watch(() => props.formula, (v) => {
   if (v !== undefined) localFormula.value = v
 }, { immediate: true })
 
+// autoRun：公式变化时防抖调度自动试算（projectId / 年度 / 公式有效性在 onRun 内把关）
+// immediate：挂载即调度一次——编辑对话框打开时公式已有值，用户不改也应看到试算结果
+watch(() => [props.formula, props.autoRun, props.projectId, props.year] as const, () => {
+  if (!props.autoRun) return
+  if (debounceTimer) clearTimeout(debounceTimer)
+  // 年度缺失不调度：模板里常驻提示（autoRunYearMissing），避免每次编辑刷同一提示
+  if (props.year == null) return
+  debounceTimer = setTimeout(() => { debounceTimer = null; onRun() }, props.debounceMs ?? 800)
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
+
 const formula = computed(() => props.formula ?? localFormula.value)
+
+// autoRun 下年度缺失不调度（避免每次编辑都刷一次同样的提示），改由模板常驻说明文字告知
+const autoRunYearMissing = computed(() => !!props.autoRun && props.projectId && props.year == null)
 
 async function onRun() {
   const f = formula.value?.trim()
@@ -122,6 +156,7 @@ async function onRun() {
     return
   }
 
+  const my = ++reqSeq
   running.value = true
   result.value = null
   try {
@@ -132,11 +167,14 @@ async function onRun() {
       year: props.year,
       scope: props.scope || 'report',
     }, { _silent: true } as any)
+    // 期间又发了新请求 ⇒ 本响应已过期，丢弃（以最后一次输入为准）
+    if (my !== reqSeq) return
     result.value = data
     emit('ran', data)
   } catch (e: any) {
     // 原先写 handleApiError(e, { silent: true }) || '请求失败'：它的第二参是上下文文案、返回 void ⇒
     // 弹一条「[object Object]：…」提示，面板里永远只剩「请求失败」，真实原因丢了（spec formula-fetch-followup 7.2）
+    if (my !== reqSeq) return
     result.value = {
       ok: false,
       state: 'error',
@@ -144,7 +182,8 @@ async function onRun() {
       trace: [],
     }
   } finally {
-    running.value = false
+    // 只有最新请求负责收 running 状态，过期请求不覆盖
+    if (my === reqSeq) running.value = false
   }
 }
 

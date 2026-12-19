@@ -14,7 +14,21 @@
         <div class="gt-fe-section-title">
           <span>公式配置</span>
           <div style="display: flex; gap: 6px;">
-            <el-button size="small" @click="copyFormula">📋 复制{{ checkedCount ? `(${checkedCount})` : '' }}</el-button>
+            <!-- spec formula-ux-improvement-batch R4：公式片段库（localStorage 项目级） -->
+            <el-dropdown size="small" trigger="click" @command="onSnippetCommand">
+              <el-button size="small">片段</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item v-for="s in snippetLibrary.snippets.value" :key="s.id" :command="{ action: 'insert', id: s.id }">
+                    {{ s.name }}
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="!snippetLibrary.snippets.value.length" disabled>暂无片段</el-dropdown-item>
+                  <el-dropdown-item divided command="save">保存当前表达式为片段</el-dropdown-item>
+                  <el-dropdown-item command="clear" :disabled="!snippetLibrary.snippets.value.length">清空</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+            <el-button size="small" @click="copyFormula">复制{{ checkedCount ? `(${checkedCount})` : '' }}</el-button>
             <el-button size="small" @click="addFormula">+ 添加公式</el-button>
           </div>
         </div>
@@ -30,17 +44,17 @@
             <span class="gt-fe-drag-handle" title="拖拽排序">⠿</span>
             <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder); min-width: 20px;">{{ idx + 1 }}.</span>
             <el-select v-model="f.category" size="small" style="width: 120px;">
-              <el-option label="⚡ 自动运算" value="auto_calc" />
-              <el-option label="🔍 逻辑审核" value="logic_check" />
-              <el-option label="💡 合理性" value="reasonability" />
+              <el-option label="自动运算" value="auto_calc" />
+              <el-option label="逻辑审核" value="logic_check" />
+              <el-option label="合理性" value="reasonability" />
             </el-select>
             <el-input v-model="f.description" size="small" placeholder="公式说明（如：流动资产合计）" style="flex: 1;" />
             <el-button size="small" link style="color: var(--gt-color-text-tertiary);" @click="removeFormula(idx)" v-if="formulas.length > 1">删除</el-button>
           </div>
           <!-- 目标定位 -->
           <div class="gt-fe-target-bar">
-            <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); white-space: nowrap;">📍 写入目标：</span>
-            <el-button size="small" @click="openTargetPicker(idx)">🎯 点击定位</el-button>
+            <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); white-space: nowrap;">写入目标：</span>
+            <el-button size="small" @click="openTargetPicker(idx)">点击定位</el-button>
             <el-input
               v-model="f.target_cell"
               size="small"
@@ -50,62 +64,23 @@
             />
           </div>
           <div class="gt-fe-formula-input">
-            <FormulaInput
-              v-model="f.expression"
+            <FormulaExpressionEditor
+              :model-value="f.expression"
               :project-id="projectId"
               :report-rows="formulaInputReportRows"
               :wp-codes="formulaInputWpCodes"
               :year="props.year"
-              placeholder="输入公式，如 TB('1001','期末余额') 或 ROW('BS-001')+ROW('BS-002')"
+              :scope="props.scope || 'report'"
+              @update:model-value="(v: string) => { f.expression = v; activeFormulaIdx = idx }"
+              @quick="(fn: string) => onEditorQuick(idx, fn)"
             />
-            <div class="gt-fe-quick-btns">
-              <span class="gt-fe-btn-label">取数:</span>
-              <el-button size="small" title="从试算表取某科目金额，如 TB('1001','期末余额')" @click="insertRef(idx, 'TB')">TB</el-button>
-              <el-button size="small" title="引用同报表某一行金额，如 ROW('BS-002')" @click="insertRef(idx, 'ROW')">ROW</el-button>
-              <el-button size="small" title="连续行范围求和，如 SUM_ROW('BS-002','BS-010')" @click="insertRef(idx, 'SUM_ROW')">SUM_ROW</el-button>
-              <el-button size="small" title="按科目前缀汇总，如 SUM_TB('10','审定数') 汇总10开头科目" @click="insertRef(idx, 'SUM_TB')">SUM_TB</el-button>
-              <el-button size="small" title="引用附注表格数据（第一参是附注章节编号），如 NOTE('五、1','合计','期末')" @click="insertRef(idx, 'NOTE')">NOTE</el-button>
-              <el-button size="small" title="引用底稿审定表数据，如 WP('E1-1','审定数')" @click="insertRef(idx, 'WP')">WP</el-button>
-              <el-button size="small" title="跨表引用其他报表行金额，如 REPORT('BS-002','期末')" @click="insertRef(idx, 'REPORT')">REPORT</el-button>
-              <el-button size="small" title="从辅助余额表按维度取数，如 AUX('1122','客户A','期末')" @click="insertRef(idx, 'AUX')">AUX</el-button>
-              <el-button size="small" title="取上年同期数据，如 PREV('BS-002','期末') 取上年期末" @click="insertRef(idx, 'PREV')">PREV</el-button>
-              <el-button size="small" title="取调整分录净额，如 ADJ('6001','aje_net') 取审计调整净额" @click="insertRef(idx, 'ADJ')">ADJ</el-button>
-            </div>
-            <div class="gt-fe-quick-btns">
-              <span class="gt-fe-btn-label">比较:</span>
-              <el-button size="small" title="等于：左侧值应等于右侧值" @click="insertRef(idx, 'EQ')">=</el-button>
-              <el-button size="small" title="不等于：左侧值不应等于右侧值" @click="insertRef(idx, 'NEQ')">≠</el-button>
-              <el-button size="small" title="大于" @click="insertRef(idx, 'GT')">&gt;</el-button>
-              <el-button size="small" title="大于等于" @click="insertRef(idx, 'GTE')">≥</el-button>
-              <el-button size="small" title="小于" @click="insertRef(idx, 'LT')">&lt;</el-button>
-              <el-button size="small" title="小于等于" @click="insertRef(idx, 'LTE')">≤</el-button>
-            </div>
-            <div class="gt-fe-quick-btns">
-              <span class="gt-fe-btn-label">函数:</span>
-              <el-button size="small" title="条件判断：IF(条件, 真值, 假值)，条件成立返回真值否则假值" @click="insertRef(idx, 'IF')">IF</el-button>
-              <el-button size="small" title="取绝对值：ABS(值)，用于差异金额取绝对值比较" @click="insertRef(idx, 'ABS')">ABS</el-button>
-              <el-button size="small" title="四舍五入：ROUND(值, 小数位)，允许尾差场景" @click="insertRef(idx, 'ROUND')">ROUND</el-button>
-              <el-button size="small" title="最大值：MAX(值1, 值2)，取两个值中较大的" @click="insertRef(idx, 'MAX')">MAX</el-button>
-              <el-button size="small" title="最小值：MIN(值1, 值2)，取两个值中较小的" @click="insertRef(idx, 'MIN')">MIN</el-button>
-            </div>
-            <div class="gt-fe-quick-btns">
-              <span class="gt-fe-btn-label">审计:</span>
-              <el-button size="small" title="非空检查：该行不能为空值" @click="insertRef(idx, 'NOT_EMPTY')">非空</el-button>
-              <el-button size="small" title="非零检查：该行金额不能为零" @click="insertRef(idx, 'NOT_ZERO')">非零</el-button>
-              <el-button size="small" title="变动率检查：CHANGE_RATE('行次') < 阈值，超过阈值需说明" @click="insertRef(idx, 'CHANGE_RATE')">变动率</el-button>
-              <el-button size="small" title="区间判断：BETWEEN(值, 下限, 上限)，值应在区间内" @click="insertRef(idx, 'BETWEEN')">区间</el-button>
-              <el-button size="small" title="变动超阈值必须填写原因：REQUIRE_REASON('行次', 0.3)" @click="insertRef(idx, 'REQUIRE_REASON')">必填原因</el-button>
-              <el-button size="small" title="差异容差：TOLERANCE(值1, 值2, 容差)，差异在容差内视为一致（如允许1元尾差）" @click="insertRef(idx, 'TOLERANCE')">容差</el-button>
-              <el-button size="small" title="同比增长率：YOY_RATE('行次')，(本期-上期)/上期" @click="insertRef(idx, 'YOY_RATE')">同比</el-button>
-              <el-button size="small" title="占比计算：RATIO(分子行, 分母行)，计算某项占总额比例" @click="insertRef(idx, 'RATIO')">占比</el-button>
-            </div>
           </div>
         </div>
       </div>
 
       <!-- 中栏：数据源一览（复用公式管理中心左侧五域树结构） -->
       <div class="gt-fe-sources">
-        <div class="gt-fe-section-title">📋 数据源一览</div>
+        <div class="gt-fe-section-title">数据源一览</div>
         <div class="gt-fe-ref-panel">
           <el-tree
             :data="sourceTreeData"
@@ -131,23 +106,18 @@
       <FormulaSyntaxHelp />
     </div>
 
-    <!-- spec: formula-management-deep-optimization · R3 — 公式调试 -->
-    <div v-if="showDebugPanel" style="padding: 0 16px 8px;">
-      <FormulaDebugPanel :formula="currentEditFormula" :project-id="resolveProjectId()" :year="resolveYear()" :scope="props.scope || 'report'" />
+    <!-- spec: formula-ux-improvement-batch R1 — 调试面板常驻，公式变化防抖自动试算 -->
+    <div style="padding: 0 16px 8px;">
+      <FormulaDebugPanel :formula="currentEditFormula" :project-id="resolveProjectId()" :year="resolveYear()" :scope="props.scope || 'report'" :auto-run="true" />
     </div>
 
     <!-- P0-2：关联的表间审核规则（拆分为独立组件，避免主弹窗膨胀） -->
     <FormulaCrossCheckBadges :row-code="props.row?.row_code" :cross-check-by-row="crossCheckByRow" />
 
     <template #footer>
-      <div style="display: flex; justify-content: space-between; width: 100%;">
-        <el-button size="small" :type="showDebugPanel ? 'primary' : 'default'" @click="showDebugPanel = !showDebugPanel">
-          {{ showDebugPanel ? '收起调试' : '▶ 调试运行' }}
-        </el-button>
-        <div>
-          <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" :disabled="hasFormulaValidationError" @click="onSave">保存公式</el-button>
-        </div>
+      <div style="display: flex; justify-content: flex-end; width: 100%;">
+        <el-button @click="visible = false">取消</el-button>
+        <el-button type="primary" :disabled="hasFormulaValidationError" @click="onSave">保存公式</el-button>
       </div>
     </template>
   </el-dialog>
@@ -325,7 +295,7 @@
 import { cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
 import { ref, shallowRef, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { api } from '@/services/apiProxy'
 import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
@@ -339,7 +309,8 @@ import { ADDRESS_REGISTRY_FULL_LOAD_LIMIT } from '@/stores/addressRegistry'
 import FormulaDebugPanel from './FormulaDebugPanel.vue'
 import FormulaCrossCheckBadges from './FormulaCrossCheckBadges.vue'
 import FormulaSyntaxHelp from './FormulaSyntaxHelp.vue'
-import FormulaInput from './FormulaInput.vue'
+import FormulaExpressionEditor from './FormulaExpressionEditor.vue'
+import { useFormulaSnippetLibrary } from './composables/useFormulaSnippetLibrary'
 import { validate } from '@/composables/formula/formulaSyntaxParser'
 
 const route = useRoute()
@@ -410,7 +381,6 @@ const formulaValidationErrors = computed(() => formulas.value.flatMap((formula) 
 const hasFormulaValidationError = computed(() => formulaValidationErrors.value.length > 0)
 
 const initialDraftFingerprint = ref('')
-const showDebugPanel = ref(false)
 const currentEditFormula = computed(() => {
   try {
     const idx = activeFormulaIdx?.value ?? 0
@@ -478,6 +448,45 @@ function addFormula() {
 
 const checkedCount = computed(() => formulas.value.filter((f: any) => f._checked).length)
 
+// ── 公式片段库（spec formula-ux-improvement-batch R4）：projectId 为空时 composable 内部不读不写 ──
+const snippetLibrary = useFormulaSnippetLibrary(computed(() => props.projectId || (route.params.projectId as string) || ''))
+
+function insertSnippet(expression: string) {
+  const idx = activeFormulaIdx.value
+  if (idx < 0 || idx >= formulas.value.length) return
+  const f = formulas.value[idx]
+  f.expression = f.expression ? `${f.expression}${expression}` : expression
+}
+
+async function onSnippetCommand(command: any) {
+  if (typeof command === 'object' && command?.action === 'insert') {
+    const s = snippetLibrary.snippets.value.find((x) => x.id === command.id)
+    if (s) insertSnippet(s.expression)
+    return
+  }
+  if (command === 'save') {
+    const idx = activeFormulaIdx.value
+    const expr = (idx >= 0 ? formulas.value[idx]?.expression : '') || ''
+    if (!expr.trim()) {
+      ElMessage.info('当前公式为空，无需保存为片段')
+      return
+    }
+    try {
+      const { value } = await ElMessageBox.prompt('输入片段名称', '保存公式片段', {
+        confirmButtonText: '保存', cancelButtonText: '取消', inputValue: '',
+      })
+      const name = String(value || '').trim()
+      if (!name) return
+      snippetLibrary.save(name, expr)
+      ElMessage.success(`片段「${name}」已保存`)
+    } catch { /* 取消 */ }
+    return
+  }
+  if (command === 'clear') {
+    snippetLibrary.clear()
+  }
+}
+
 function copyFormula() {
   // 优先复制勾选的公式，无勾选则复制当前选中的
   const checked = formulas.value.filter((f: any) => f._checked)
@@ -527,43 +536,11 @@ function onDrop(idx: number) {
 // 需要弹窗选择的函数类型
 const PICKER_FUNCTIONS = ['TB', 'SUM_TB', 'ROW', 'SUM_ROW', 'NOTE', 'WP', 'REPORT', 'AUX', 'PREV']
 
-function insertRef(idx: number, fn: string) {
+/** 编辑器快捷按钮回调：仅承接需要弹窗选源的函数（模板拼接已由共享编辑器组件处理） */
+function onEditorQuick(idx: number, fn: string) {
   activeFormulaIdx.value = idx
-
-  // 取数类函数 → 弹出选择器让用户鼠标选
   if (PICKER_FUNCTIONS.includes(fn)) {
     openPickerForFunction(fn)
-    return
-  }
-
-  const templates: Record<string, string> = {
-    'EQ': " = ",
-    'NEQ': " != ",
-    'GT': " > ",
-    'GTE': " >= ",
-    'LT': " < ",
-    'LTE': " <= ",
-    'IF': "IF(条件, 真值, 假值)",
-    'ABS': "ABS()",
-    'ROUND': "ROUND(, 2)",
-    'MAX': "MAX(, )",
-    'MIN': "MIN(, )",
-    'BETWEEN': "BETWEEN(, 下限, 上限)",
-    'NOT_EMPTY': "NOT_EMPTY('')",
-    'NOT_ZERO': "NOT_ZERO('')",
-    'CHANGE_RATE': "CHANGE_RATE('') < 0.5",
-    'REQUIRE_REASON': "REQUIRE_REASON('', 0.3)",
-    'TOLERANCE': "TOLERANCE(, , 1)",
-    'YOY_RATE': "YOY_RATE('')",
-    'RATIO': "RATIO('', '')",
-    'ADJ': "ADJ('','aje_net')",
-  }
-  const tpl = templates[fn] || fn + '()'
-  const f = formulas.value[idx]
-  if (['EQ', 'NEQ', 'GT', 'GTE', 'LT', 'LTE'].includes(fn)) {
-    f.expression += tpl
-  } else {
-    f.expression += (f.expression ? ' + ' : '') + tpl
   }
 }
 
@@ -1392,27 +1369,6 @@ function confirmTargetCell() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-.gt-fe-quick-btns {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 3px;
-}
-.gt-fe-quick-btns .el-button {
-  font-size: var(--gt-font-size-xs);
-  padding: 2px 6px;
-  font-family: 'Cascadia Code', 'Fira Code', monospace;
-  height: 22px;
-  line-height: 1;
-}
-.gt-fe-btn-label {
-  font-size: 9px /* allow-px: special */;
-  color: var(--gt-color-text-tertiary);
-  margin-right: 2px;
-  white-space: nowrap;
-  min-width: 28px;
 }
 .gt-fe-help-content {
   display: flex;

@@ -20,9 +20,9 @@
       <!-- 公式来源选择器（三来源：预设 / 自定义 / 参照，Req 25.1） -->
       <el-form-item label="公式来源" prop="formula_source">
         <el-radio-group v-model="form.formula_source" class="gt-fe-source-group">
-          <el-radio-button value="preset">📦 预设</el-radio-button>
-          <el-radio-button value="custom">✏️ 自定义</el-radio-button>
-          <el-radio-button value="reference">🔗 参照已有</el-radio-button>
+          <el-radio-button value="preset">预设</el-radio-button>
+          <el-radio-button value="custom">自定义</el-radio-button>
+          <el-radio-button value="reference">参照已有</el-radio-button>
         </el-radio-group>
         <div class="gt-fe-type-hint">{{ sourceHint }}</div>
       </el-form-item>
@@ -60,9 +60,9 @@
       <!-- 公式类型选择器（三类型统一入口） -->
       <el-form-item label="公式类型" prop="formula_type">
         <el-radio-group v-model="form.formula_type">
-          <el-radio-button value="auto_calc">⚡ 自动运算</el-radio-button>
-          <el-radio-button value="logic_check">🔍 逻辑判断</el-radio-button>
-          <el-radio-button value="reasonability">💡 合理性提示</el-radio-button>
+          <el-radio-button value="auto_calc">自动运算</el-radio-button>
+          <el-radio-button value="logic_check">逻辑判断</el-radio-button>
+          <el-radio-button value="reasonability">合理性提示</el-radio-button>
         </el-radio-group>
         <div class="gt-fe-type-hint">{{ typeHint }}</div>
       </el-form-item>
@@ -78,15 +78,13 @@
         </el-form-item>
         <el-form-item label="计算表达式" prop="expression">
           <div class="gt-fe-expr-wrap">
-            <el-input
+            <FormulaExpressionEditor
               v-model="form.expression"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 8 }"
+              :report-rows="reportRows"
+              :show-quick-buttons="false"
               placeholder="如 TB('1001','期末余额') 或 ROW('BS-001')+ROW('BS-002')"
-              resize="none"
-              :input-style="monoInputStyle"
             />
-            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">🎯 插入引用</el-button>
+            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">插入引用</el-button>
           </div>
         </el-form-item>
       </template>
@@ -102,15 +100,13 @@
         </el-form-item>
         <el-form-item label="判断条件" prop="expression">
           <div class="gt-fe-expr-wrap">
-            <el-input
+            <FormulaExpressionEditor
               v-model="form.expression"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 8 }"
+              :report-rows="reportRows"
+              :show-quick-buttons="false"
               placeholder="如 ROW('BS-053') = ROW('BS-129')（条件成立视为通过）"
-              resize="none"
-              :input-style="monoInputStyle"
             />
-            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">🎯 插入引用</el-button>
+            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">插入引用</el-button>
           </div>
         </el-form-item>
         <el-form-item label="问题描述" prop="issue_description">
@@ -134,15 +130,13 @@
         </el-form-item>
         <el-form-item label="触发条件" prop="expression">
           <div class="gt-fe-expr-wrap">
-            <el-input
+            <FormulaExpressionEditor
               v-model="form.expression"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 8 }"
+              :report-rows="reportRows"
+              :show-quick-buttons="false"
               placeholder="如 CHANGE_RATE('BS-002') > 0.5（条件成立时给出提示）"
-              resize="none"
-              :input-style="monoInputStyle"
             />
-            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">🎯 插入引用</el-button>
+            <el-button size="small" class="gt-fe-pick-btn" @click="openRefPicker">插入引用</el-button>
           </div>
         </el-form-item>
         <el-form-item label="提示文案" prop="hint_text">
@@ -192,6 +186,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useAcnr } from '@/services/acnr/useAcnr'
 import { useCurrentProjectId } from '@/composables/useCurrentProjectId'
 import FormulaRefPicker from './FormulaRefPicker.vue'
+import FormulaExpressionEditor from './FormulaExpressionEditor.vue'
 import { useFormulaSource, type FormulaSource } from './useFormulaSource'
 
 export type FormulaType = 'auto_calc' | 'logic_check' | 'reasonability'
@@ -293,12 +288,6 @@ const showRestorePreset = computed(
     !!props.cellKey &&
     props.isPresetOverride,
 )
-
-const monoInputStyle = {
-  fontSize: 'var(--gt-display-font-size)',
-  fontFamily: 'Cascadia Code, Fira Code, Consolas, monospace',
-  lineHeight: '1.5',
-}
 
 // ── 表单状态 ──
 function emptyForm(): FormulaEditPayload {

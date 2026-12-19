@@ -1,0 +1,55 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.4 浏览器实测：【测试】安徽编辑公式自动出试算结果，截图存证 `tmp_formula_ux/`": [
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684684133
+      },
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684687139
+      }
+    ],
+    "5.3 浏览器视觉复核截图": [
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684684177
+      },
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684687111
+      }
+    ],
+    "6.1 formula 域 vitest 全量 + 与 HEAD 基线差集（新增红 0）": [
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684684213
+      },
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684687178
+      }
+    ],
+    "6.2 提交（只挑本批文件，工作区混并发脏文件须核对）+ push_version 推送": [
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684684256
+      }
+    ],
+    "6.3 INDEX 登记状态更新 + 归档拍板": [
+      {
+        "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
+        "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
+        "timestamp": 1797684684284
+      }
+    ]
+  }
+}

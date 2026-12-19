@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **854** = 活跃 **18** + 已归档 **836**；
+> **统计**：全部 spec **856** = 活跃 **20** + 已归档 **836**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,22 +16,22 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 67 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 68 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 132 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 513 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 514 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 27 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 30 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 158 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 159 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（67 个）
+## 公式管理 / 公式推送 / 取数链（68 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -100,6 +100,7 @@
 | 📦已归档 | [`formula-push-user-custom-cross-module`](_archive/23-formula-push-engine-complete/formula-push-user-custom-cross-module/requirements.md) | 11/11 | 需求：用户自定义公式 — 跨表格 / 跨科目 / 跨模块 |
 | 📦已归档 | [`formula-row-name-alignment-confirmation`](_archive/05-business-features/formula-row-name-alignment-confirmation/requirements.md) | 15/15 | Requirements Document |
 | 📦已归档 | [`formula-runtime-convergence`](_archive/04-infra-architecture/formula-runtime-convergence/requirements.md) | 18/18 | Requirements Document |
+| 🟢活跃 | [`formula-ux-improvement-batch`](formula-ux-improvement-batch/requirements.md) | 7/19 | 需求：公式管理前端体验批量改进 |
 | 📦已归档 | [`report-config-account-code-integrity`](_archive/04-infra-architecture/report-config-account-code-integrity/requirements.md) ⧉cycle | 12/12 | Requirements Document |
 | 📦已归档 | [`report-config-baseline`](_archive/04-infra-architecture/report-config-baseline/requirements.md) ⧉cycle | 12/12 | 需求文档：report-config-baseline（报表配置主模板回填 + 联动） |
 
@@ -408,7 +409,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（513 个）
+## A~S 循环底稿业务（科目/程序/检查表）（514 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -644,6 +645,7 @@
 | 📦已归档 | [`f2-inventory-special`](_archive/05-business-features/f2-inventory-special/requirements.md) | 71/71 | Requirements Document |
 | 📦已归档 | [`f2-inventory-stocktake`](_archive/05-business-features/f2-inventory-stocktake/requirements.md) | 40/40 | Requirements: F2 存货监盘专属 HTML 组件 |
 | 📦已归档 | [`f2-inventory-valuation-impairment`](_archive/05-business-features/f2-inventory-valuation-impairment/requirements.md) | 46/59 | Requirements Document |
+| 🟢活跃 | [`f2-pending-tag-migration`](f2-pending-tag-migration/requirements.md) ⧉platform | 25/25 | F2 存货待搬标签迁移（需求） |
 | 📦已归档 | [`f2-sync-coverage-four-entry-lanes`](_archive/34-f-cycle-sync-coverage/f2-sync-coverage-four-entry-lanes/requirements.md) ⧉cycle | 26/27 | Introduction |
 | 📦已归档 | [`f3-notes-payable`](_archive/05-business-features/f3-notes-payable/requirements.md) ⧉cycle | 39/39 | Requirements Document |
 | 📦已归档 | [`f3-sync-coverage-and-first-canary`](_archive/34-f-cycle-sync-coverage/f3-sync-coverage-and-first-canary/requirements.md) ⧉cycle | 19/20 | Requirements Document |
@@ -747,7 +749,7 @@
 | 📦已归档 | [`j2-defined-benefit-plan`](_archive/05-business-features/j2-defined-benefit-plan/requirements.md) | 37/37 | Requirements Document: J2 长期应付职工薪酬-设定受益计划净资产底稿专属HTML精美组件 |
 | 📦已归档 | [`j2-j3-non-entry-hosts-and-orphan-cleanup`](_archive/16-workpaper-sync-cycle-lanes/j2-j3-non-entry-hosts-and-orphan-cleanup/requirements.md) ⧉cycle | 19/19 | Requirements Document |
 | 📦已归档 | [`j3-share-based-payment`](_archive/05-business-features/j3-share-based-payment/requirements.md) | 33/33 | Requirements Document: J3 股份支付底稿专属HTML精美组件 |
-| 🟢活跃 | [`jk-cycle-formula-second-tier-closure`](jk-cycle-formula-second-tier-closure/requirements.md) | 32/37 | 需求：J/K 循环公式管理第二档收口 |
+| 🟢活跃 | [`jk-cycle-formula-second-tier-closure`](jk-cycle-formula-second-tier-closure/requirements.md) | 38/38 | 需求：J/K 循环公式管理第二档收口 |
 | 📦已归档 | [`k-admin-cycle-post-review-fix`](_archive/05-business-features/k-admin-cycle-post-review-fix/design.md) | 18/18 | K 管理循环实施后复盘修复 — Bugfix Design |
 | 📦已归档 | [`k-cycle-disclosure-alignment`](_archive/08-disclosure-notes/k-cycle-disclosure-alignment/requirements.md) ⧉cycle | 34/34 | Requirements Document |
 | 📦已归档 | [`k-cycle-extraction-formula-and-disclosure-closure`](_archive/08-disclosure-notes/k-cycle-extraction-formula-and-disclosure-closure/requirements.md) ⧉cycle | 25/25 | Requirements Document |
@@ -806,7 +808,7 @@
 | 📦已归档 | [`m-cycle-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/m-cycle-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 76/85 | Requirements Document |
 | 📦已归档 | [`m-cycle-sync-foundation-and-first-canary`](_archive/26-workpaper-sync-cycle-lanes-kln/m-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 45/46 | M 循环双向回写地基与首张 canary — 需求 |
 | 📦已归档 | [`m-cycle-workpapers`](_archive/10-A~S-workpaper-all-cycles-complete/m-cycle-workpapers/requirements.md) | 46/46 | M 类底稿（股东权益循环）— 需求文档 |
-| 🟢活跃 | [`m-n-cycle-formula-second-tier-closure`](m-n-cycle-formula-second-tier-closure/requirements.md) | 33/33 | M/N 循环公式管理第二档收口 — 需求 |
+| 🟢活跃 | [`m-n-cycle-formula-second-tier-closure`](m-n-cycle-formula-second-tier-closure/requirements.md) | 34/34 | M/N 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`m1-dividends-payable`](_archive/05-business-features/m1-dividends-payable/requirements.md) | 31/31 | Requirements Document: M1 应付股利（利润）底稿专属HTML精美组件 |
 | 📦已归档 | [`m1-m5-m8-m9-mode-value-and-carrier-exceptions`](_archive/35-g5-m1-cycle-sync-lanes/m1-m5-m8-m9-mode-value-and-carrier-exceptions/requirements.md) ⧉cycle | 27/27 | M1 / M5 / M8 / M9 —— mode 取值与载体例外收口 · 需求 |
 | 📦已归档 | [`m10-other-equity-instruments`](_archive/05-business-features/m10-other-equity-instruments/requirements.md) | 31/31 | Requirements Document: M10 其他权益工具底稿专属HTML精美组件 |
@@ -1087,7 +1089,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（158 个）
+## 平台基建 / 性能 / 治理 / 发布（159 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1143,6 +1145,7 @@
 | 📦已归档 | [`display-format-single-source`](_archive/05-business-features/display-format-single-source/requirements.md) | 12/13 | 显示格式化单一真源（金额/时间/百分比）— Requirements |
 | 📦已归档 | [`endpoint-fuzz-and-tracing`](_archive/04-infra-architecture/endpoint-fuzz-and-tracing/requirements.md) | 16/17 | Requirements: 端点自动巡检 + 全链路追踪 + 检索降级增强 |
 | 📦已归档 | [`environment-hygiene-deps-and-scratch-schemas`](_archive/17-2026-10-03-verified-batch/environment-hygiene-deps-and-scratch-schemas/requirements.md) | 22/22 | 环境卫生：依赖对齐、加密 fail-closed 与泄漏 scratch schema — 需求 |
+| 🟢活跃 | [`f2-pending-tag-migration`](f2-pending-tag-migration/requirements.md) ⧉platform | 25/25 | F2 存货待搬标签迁移（需求） |
 | 📦已归档 | [`f4-aging-enum-unification`](_archive/05-business-features/f4-aging-enum-unification/requirements.md) ⧉platform | 23/24 | Requirements Document |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`frontend-consistency-m1`](_archive/06-engineering-governance/frontend-consistency-m1/requirements.md) | 36/36 | Requirements Document |

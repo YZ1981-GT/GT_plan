@@ -277,7 +277,7 @@ describe('real FormulaManagerDialog page context', () => {
     await flushPromises()
 
     const row = state(w).currentRows.find((r: any) => r.row_code === 'D1-adj-tb-amount')
-    expect(row.formula_description).toContain('「🔗 数据链路」页签看来源')
+    expect(row.formula_description).toContain('「数据链路」页签看来源')
     state(w).onRowClick(row)
     expect(state(w).hubSourceTarget).toEqual({ domain: 'push', key: 'D1/D1-1/D1-adj-tb-amount', label: '试算平衡表数（期末）' })
     state(w).onRowClick({ row_code: 'x' })  // 没有推送地址、也不是报表行 ⇒ 清空
