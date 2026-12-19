@@ -368,6 +368,10 @@ EXPECTED_CHECKS: dict[str, tuple[bool, float | None]] = {
     "d1.pledge_vs_memo": (True, 0.0),
     "d1.ecl_actual_vs_d1_4": (True, 0.0),
     "d1.reversal_exceeds_provision": (True, None),
+    # 2026-12-16 136df2b0e D1 样板缺口修复：移植 3 条 REALTIME 勾稽到后端（备查簿核对 / 未到期背书贴现终止确认 / ECL 超重要性）；
+    # 本 fixtures 的备查簿期末差异 −20,359,198.18（与 D1-2 明细账有差）、未到期分桶无差异
+    "d1.memo_vs_ledger": (False, -20359198.18),
+    "d1.unexpired_vs_derecognition": (True, 0.0),
 }
 
 META = fi.load_meta()
@@ -491,7 +495,14 @@ def test_detail_totals_equal_adjudication(sample):
 
 def test_push_run_checks_match_hand_computation(sample):
     assert {k: (c["ok"], c["diff"]) for k, c in sample.checks.items()} == EXPECTED_CHECKS
+    # 基线上不产出的勾稽：``d1.exceeds_materiality`` 属三态宁缺勿造——fixture 无「重要性水平」响应键
+    # （``_materiality_threshold`` 遍历 key 含 materiality 的正值，取不到即不产出；见 d1_extra_checks）。
+    # 显式登记，缺一条或突然多产出一条都打红。
+    absent = set(CHECK_BINDINGS.values()) - set(sample.checks)
+    assert absent == {"d1.exceeds_materiality"}, absent
     for meta_id, check_id in CHECK_BINDINGS.items():
+        if check_id in absent:
+            continue
         status = sample.entries[fi.stable_id(next(m for m in META if m["id"] == meta_id)["sheets"][0], meta_id)]
         assert status["check_status"]["ok"] == EXPECTED_CHECKS[check_id][0], meta_id
         assert status["check_status"]["diff"] == EXPECTED_CHECKS[check_id][1], meta_id

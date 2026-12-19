@@ -76,7 +76,7 @@ def test_adjudication_summary_net_subtotal_and_change():
     assert v["D1-adj-summary:total-net:current-aud"] == 144 and v["D1-adj-summary:total-net:change"] == 54
     assert v["D1-adj-rows:gross-bank:change"] == 55 and v["D1-adj-rows:bd-bank:change"] == 1
     assert {k.rsplit(":", 1)[-1] for k in v if k.startswith("D1-adj-summary:total-gross:")} == {
-        f"{p}-{q}" for p in ("prior", "current") for q in ("unadj", "aje", "rje", "aud")} | {"change"}
+        f"{p}-{q}" for p in ("prior", "current") for q in ("unadj", "aje", "rje", "aud")} | {"change", "change-rate"}
 
 
 def test_detail_rows_audited_totals_net_provision_and_note_types():

@@ -78,12 +78,14 @@ def _is_registered_new_key(key: str) -> bool:
         return False
     item, row, field = hit["item"], hit["row"], hit["field"]
     return (item in _NEW_ITEMS or item.startswith("D1-note-")
-            or (item == m.ADJ_ROWS_KEY and field == "change")
+            or (item == m.ADJ_ROWS_KEY and field in ("change", "change-rate"))
             or (item in _DETAIL_ITEMS and field in ("prior-aud", "current-aud"))
             or (item == m.CAT_ROWS_KEY and row == "_aggregate")
             or (item == "D1-interest-rows" and row == "_aggregate")
             or (item == "D1-sampling-vouching-rows" and row == "_aggregate"
-                and field in ("checkedCount", "checkedAmountTotal")))
+                and field in ("checkedCount", "checkedAmountTotal",
+                              "debitInspectionRatio", "creditInspectionRatio",
+                              "endingInspectionRatio")))
 
 
 def _same(a: Any, b: Any) -> bool:
