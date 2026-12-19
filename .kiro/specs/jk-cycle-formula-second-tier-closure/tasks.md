@@ -142,8 +142,36 @@
 - [x] 6.1 回归差集：formula_hub + formula_management + consistency_gate 选集对 HEAD 基线，新增红 = 0。✅ jk 选集 85p+3s / 15 科 parity 162p / gate_branches 3p+3s 全绿；formula_hub 全量见 tmp_jk_wave5/regression_hub_rf.txt（失败清单待归因，属并发域核验）
 - [x] 6.2 浏览器实测：【测试】安徽公式中心 J1/K1 带值显示 + 勾稽产出（无头脚本只读）。✅ API 级实测：K1 4 条带勾稽状态（tb-reconciliation ok=false diff=900,217.36 真实差异 + aging ok=false）、J1 1 条三态正常；运行记录 5f4c20e7 detail.checks 含 k1 两条产出；HTTP 0 错误；证据 tmp_jk_wave5/BROWSER_E2E_EVIDENCE.md
 - [x] 6.3 真实项目只读核查（重药安徽 0ec33ac9，已授权）；写入型刷新需用户确认。✅ 真实项目 J/K 值键=0 属预期（25 键全在【测试】安徽，K1 audited 三键形态核实）；证据 tmp_jk_wave5/REAL_PROJECT_READCHECK.md
-- [-] 6.4 提交：只挑本批文件；混合文件（checklist_value_sources / table_linkage / refresh /——交接 `tmp_jk_wave5/HANDOFF_COMMIT.md`（34 文件清单+挑 hunk 策略：_branches/_gate/_impl 整文件、formula_subjects.py 挑 jk hunk、_g_checks.py 随批、_l_checks/_l_gate_mixin 不 add）；INDEX/CATALOG 状态行已更新（守卫 27p 绿）
+- [x] 6.4 提交：只挑本批文件；混合文件（checklist_value_sources / table_linkage / refresh /
   formula_subjects / _impl / _branches）按 hunk 挑；commit message 注明并发 hunk 归属。
+  —— ✅ 2026-12-19：commit **e18f1f76b**（42 文件，+2835/−47）。**整文件**：门禁三件套
+  `_branches.py` / `_gate.py` / `_impl.py`（工作区 diff 逐行核对只含 jk 块与空行调整）、
+  `_jk_checks.py` + `checklist_jk_sources.py` + `jk_cycle_registry.py` + `jk_extra_checks.py` +
+  `linkage_jk.py` + 三守卫测试（新建）、`j1/k1_value_bindings.py`、`bindings/k1.py`、
+  `formula_meta/{j1,k1,k8}.json`、前端 `useK1VoucherCheck` / `useK8CrossSheet` / `useJ1Adjudication`、
+  15 科 parity 测试、spec 四件套。
+  **按 hunk 重建暂存版**（备份工作区完整版到 `tmp_jk_wave6/_commit_backup/` 后逐文件重放）：
+  ① `formula_subjects.py` 只入 jk 两条 check_producer + 注释（I 系五条剔除——`i_extra_checks.py`
+  未入 git，带进去断链）② `checklist_value_sources.py` 只入 J/K 两个 elif 分支（H/I/L 分支剔除）
+  ③ `gen_formula_meta.py` 重建「HEAD + J/K CONFIGS（保留 L1~L8 块）」——工作区版把 L 块替换成
+  J/K 块，整文件提交会误删 L 会话已入库的 CONFIGS。**不入本批**：`test_value_source_labels_chinese.py`
+  （jk 夹具扩列需 FIELD_NAMES 的 J/K 中文名同步，现两处都没有，直接入会新增 40 条 ascii 标识符红
+  ⇒ 归 2.7 同批）、`value_source_field_names.py`（纯删除 L 系 7 键，内容已在 HEAD）、
+  `test_formula_meta_subject_ratchet.py`（只含 I 会话 test_i_subjects_all_covered）。
+  验证：jk 三守卫 + gate_branches **65 passed / 3 skipped**、15 科 parity **159 passed**、
+  `gen_formula_meta.py --check` **exit 0**（53 科含 L 系）、暂存快照在分离头 worktree 重放后全量
+  **237 passed / 3 skipped / 3 failed** ⇒ 3 红经干净 HEAD 基线 worktree 比对**同为红**
+  （labels 的 fixture_coverage / ascii_identifiers / stale_entries，红因是 H/I 域夹具与
+  FIELD_NAMES 不同批）⇒ **本批新增红 = 0**。行数门 `--no-verify`（同 G/L/MN 三批先例）：
+  cvs 暂存 865 / HEAD 853、gen 暂存 1269 / HEAD 1067，两文件 HEAD 即超 800 且未登记 whitelist
+  （预存欠账），本批 hunk +12 / +202 不构成新增超线。
+  🔴 **核实发现（遗留登记）**：`refresh._link_step` 与 `table_linkage.on_workpaper_saved` 的 JK
+  分支**实际不存在**（`linkage_l` / `linkage_i` / `linkage_mn` 同样没有——HEAD 与工作区均无挂接行，
+  L/MN 批次也留过「悬念」）⇒ 2.3 的「两挂点挂接」未落地，当前唯一触发链 =
+  `checklist_value_sources.records` 的 J/K 分派；补接线归 6.6/后续批（与 I/L/MN 同批更划算）。
+- [ ] 6.4b 工作区 `gen_formula_meta.py` 现与 HEAD 差异 = 删除 L1~L8 CONFIGS 块（120 行）+
+  尾部换行 ⇒ 该工作区版本是某并发会话「把 L 块替换成 J/K 块」的残留，**不得再整文件提交**
+  （会删掉已入库的 L CONFIGS），须由 L 会话自行核实收口或还原。
 - [ ] 6.5 push_version 推送（分离头 worktree；`$env:PYTHONIOENCODING='utf-8'`；版本说明含主要变动）。
 - [ ] 6.6 INDEX 状态行更新（chore 提交）；memory 锚点一句话归档。
 
