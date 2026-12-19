@@ -454,3 +454,11 @@ $env:PYTHONIOENCODING='utf-8'; python D:/GT_plan/.git-hooks/push_version.py push
 ```
 
   去掉 `--dry-run` 正式推。推前 `git ls-remote origin refs/heads/<工作分支>` 核远端头；不设 `PYTHONIOENCODING` 时 pre-push 打印 ✅ 在 gbk 控制台报错被判失败。
+
+### 判据表补注（2026-12-19 F-3 批）
+
+- **多宿主科目**：`SubjectGuardConfig.host` 支持传元组（一层闭包并集，F2 四宿主先例）。
+- **第四态「待搬标签」**：`pending_tag_migration`（表 → 理由）。页面闭包有共享引擎真实计算、
+  但 @formula 标签未搬、元数据无条目的表登记于此。反证伪：这些表**必须**命中引擎函数，命中为空即红；
+  搬完标签生成条目后须把键移出（`sheet_coverage_problems` 会点名「待搬表已有条目」）。
+  仅三态覆盖不到的过渡期科目用；能直接搬标签就不要登记第四态。

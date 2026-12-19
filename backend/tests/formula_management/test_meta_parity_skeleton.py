@@ -181,3 +181,35 @@ def test_declaration_problems_skips_backend_owned_ids():
     ]
     assert sk.declaration_problems(cfg, meta, {}, read=lambda p: text,
                                    backend_owned={"x9.ok": ("m:plan", "r")}) == []
+
+
+def test_pending_tag_migration_is_falsifiable(tmp_path: Path):
+    """第四态「待搬标签」双向可证伪：登记待搬的表闭包必须命中计算函数（没命中=登记失实）；
+    sheet_coverage 里待搬表有条目 / 不在待搬与无计算之外裸奔也要点名。"""
+    wp = tmp_path / "workpaper"
+    (wp / "x9").mkdir(parents=True)
+    shared = wp / "engine.ts"
+    shared.write_text("export function sumAll() {}\nexport function parseNum() {}\n", "utf-8")
+    page = wp / "x9" / "Calc.vue"
+    page.write_text("<script>import { sumAll } from '../engine'\nsumAll()\n</script>\n", "utf-8")
+    idle = wp / "x9" / "Idle.vue"
+    idle.write_text("<script>const a = 1</script>\n", "utf-8")
+    cfg = _cfg(workpaper_dir=wp, sheet_tab={"X9-1": "x9/Calc.vue", "X9-2": "x9/Idle.vue"},
+               shared_modules=frozenset({shared}), no_computation={}, cross_table_containers=frozenset(),
+               pending_tag_migration={"X9-1": "标签未搬", "X9-2": "失实登记"})
+    problems = sk.coverage_problems(cfg, [])
+    assert any("X9-2" in p and "没引用共享计算函数" in p for p in problems), problems
+    assert not any("X9-1" in p for p in problems), problems
+
+    # 搬完标签生成条目后：待搬登记必须移除，否则点名「已有条目请移出」
+    problems2 = sk.sheet_coverage_problems(cfg, [{"id": "x9.new", "sheets": ["X9-1"]}])
+    assert any("X9-1" in p and "移出待搬清单" in p for p in problems2), problems2
+
+    # 元组宿主（多宿主科目）：一层闭包并集挂每张表
+    cfg_t = _cfg(workpaper_dir=wp, sheet_tab={"X9-1": "x9/Calc.vue"},
+                 host=("H1.vue", "H2.vue"), shared_modules=frozenset({shared}),
+                 cross_table_containers=frozenset())
+    (wp / "H1.vue").write_text("export const H1Sym = sumAll\n", "utf-8")
+    (wp / "H2.vue").write_text("export const H2Sym = 1\n", "utf-8")
+    files = sk.sheet_files(cfg_t, "X9-1")
+    assert (wp / "H1.vue").resolve() in files and (wp / "H2.vue").resolve() in files

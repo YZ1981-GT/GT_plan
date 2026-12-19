@@ -15,7 +15,7 @@ from __future__ import annotations
 import importlib
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclasses_field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -34,8 +34,9 @@ class SubjectGuardConfig:
     workpaper_dir: Path
     #: 页签 → 页面组件（相对 workpaper_dir）
     sheet_tab: Mapping[str, str]
-    #: 宿主组件（相对 workpaper_dir）；它的一层闭包挂在每张表上
-    host: str
+    #: 宿主组件（相对 workpaper_dir）；它的一层闭包挂在每张表上。
+    #: 多宿主科目（如 F2 四宿主共用一个科目）传元组，一层闭包取并集。
+    host: str | tuple[str, ...]
     #: 共享计算模块：只在这里「定义」的函数不算页面在用
     shared_modules: frozenset[Path]
     #: 跨表容器（相对 workpaper_dir）：每张表都共用，「无计算」证伪时排除，「函数在用」仍算
@@ -57,6 +58,11 @@ class SubjectGuardConfig:
     #: 由推送或跨表消费，无单页签挂点——数据链形态差异非缺陷，登记须附理由注释。
     #: 照 source_identifier_problems 的 skip_ids 先例，spec l-cycle 波次 5.2）
     cited_exempt: frozenset[str] = frozenset()
+    #: 「有计算、待搬标签」登记：表 → 理由。与「无计算」相反的第四态——页面闭包**确实引用了**
+    #: 共享计算函数（明细/检查/分析页已实现计算），只是 @formula 标签尚未搬上、元数据没生成条目。
+    #: 可证伪反判据：这些表闭包**必须**命中计算函数，命中为空即红（防失实登记回潮）；
+    #: 搬完标签生成条目后，须把表从本登记移进正常覆盖（否则 sheet_coverage 判「登记待搬却有条目」红）。
+    pending_tag_migration: Mapping[str, str] = dataclasses_field(default_factory=dict)
     repo: Path = REPO
 
 
@@ -437,16 +443,20 @@ def declaration_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, An
 
 def sheet_coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]],
                             sheets: Iterable[str] | None = None) -> list[str]:
-    """``sheets``（缺省 = ``sheet_tab`` 的键）每张表都有元数据条目、或登记「无计算」、或共用别的表的条目。"""
+    """``sheets``（缺省 = ``sheet_tab`` 的键）每张表都有元数据条目、或登记「无计算」/「待搬标签」、或共用别的表的条目。"""
     sheets = set(cfg.sheet_tab if sheets is None else sheets)
     covered = {s for e in meta for s in e["sheets"]}
     problems = [f"共用表 {src} 指向的 {target} 没有元数据条目" for src, target in sorted(cfg.shared_sheets.items())
                 if target not in covered]
-    uncovered = sheets - covered - set(cfg.no_computation) - set(cfg.shared_sheets)
+    uncovered = (sheets - covered - set(cfg.no_computation) - set(cfg.pending_tag_migration)
+                 - set(cfg.shared_sheets))
     if uncovered:
-        problems.append(f"这些表在公式管理里既无条目也未登记「无计算」：{sorted(uncovered)}")
+        problems.append(f"这些表在公式管理里既无条目也未登记「无计算/待搬标签」：{sorted(uncovered)}")
     if covered & set(cfg.no_computation):
         problems.append(f"登记「无计算」的表却有元数据条目：{sorted(covered & set(cfg.no_computation))}")
+    if covered & set(cfg.pending_tag_migration):
+        problems.append(f"登记「待搬标签」的表已有元数据条目，请把它移出待搬清单："
+                        f"{sorted(covered & set(cfg.pending_tag_migration))}")
     return problems
 
 
@@ -470,12 +480,17 @@ def no_computation_hits(cfg: SubjectGuardConfig, sheet: str, *, read: Reader = r
 
 def coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]], *,
                       read: Reader = read_text) -> list[str]:
-    """表全覆盖 + 每张「无计算」表可证伪。"""
+    """表全覆盖 + 每张「无计算」表可证伪 + 每张「待搬标签」表反证伪（有计算才允许登记待搬）。"""
     problems = sheet_coverage_problems(cfg, list(meta))
     for sheet in sorted(cfg.no_computation):
         hits = no_computation_hits(cfg, sheet, read=read)
         if hits:
             problems.append(f"{sheet} 登记为无计算，但页面引用了共享计算函数 {hits}")
+    for sheet in sorted(cfg.pending_tag_migration):
+        hits = no_computation_hits(cfg, sheet, read=read)
+        if not hits:
+            problems.append(f"{sheet} 登记为待搬标签（有计算），但页面闭包没引用共享计算函数——"
+                            f"要么登记失实改回「无计算」，要么计算函数没进 shared_modules")
     return problems
 
 
