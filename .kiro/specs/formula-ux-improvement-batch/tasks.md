@@ -7,7 +7,7 @@
 - [x] 1.1 FormulaDebugPanel 加 `autoRun` / `debounceMs` props + 防抖调度 + 请求序号防过期响应 + 卸载清 timer
 - [x] 1.2 FormulaEditDialog 面板常驻（autoRun 开启），移除/保留手动按钮的裁决落地
 - [x] 1.3 FormulaDebugPanel 新增 vitest（防抖/开关/卸载/过期响应 4 组）
-- [ ] 1.4 浏览器实测：【测试】安徽编辑公式自动出试算结果，截图存证 `tmp_formula_ux/`
+- [-] 1.4 浏览器实测：【测试】安徽编辑公式自动出试算结果，截图存证 `tmp_formula_ux/`
 
 ## 波次 2：P1 共享内核（R2，带成本闸门）
 
