@@ -43,6 +43,8 @@ from tests.formula_hub.test_value_source_labels_chinese import (
     TERMS,
     WP,
     _D2_REMARKS,
+    _G_RESPONSES,
+    _N3_RESPONSES,
     _OTHER_RESPONSES,
     Record,
     ascii_identifiers,
@@ -96,6 +98,11 @@ _ROW_ID_KEYS = ("rowId", "id")
 _NAME_FIELDS = frozenset({
     "partyName", "customerName", "debtorName", "unitName", "debtor", "drawer", "accountNo",
     "voucherNo", "ticketNo", "itemName", "noteNumber", "accountName", "contractName",
+    # H 循环审定表行标签字段（spec h-cycle-formula-second-tier-closure 波次 2）：
+    # _row_label 在名称为空/缺失时回落行主键，模板行主键（h9r1 等）不在放行集 ⇒ 假反例
+    "name", "category",
+    # F4/F5 检查表行名称字段（spec f-cycle-formula-second-tier-closure R1）：同型假反例防护
+    "creditor", "supplierName", "product", "item", "label",
 })
 
 
@@ -162,6 +169,10 @@ def _vary_items(draw, template: Mapping[str, Any], user: set[str]) -> dict[str, 
 def label_case(draw):
     user: set[str] = set()
     checklist = {k: {"remark": v, "conclusion": None} for k, v in _vary_items(draw, _CHECKLIST_TEMPLATE, user).items()}
+    # G 系审定结论键 / N3 递延所得税键走 conclusion 列（_resp 只写 remark）⇒ 原样并入（不随机化），
+    # 否则删这些键的中文名后夹具无产出、变异守卫打不红（2026-12-19 归因）。
+    checklist.update(_G_RESPONSES)
+    checklist.update(_N3_RESPONSES)
     d2 = _vary_items(draw, _D2_TEMPLATE, user)
     tb = draw(st.one_of(st.none(), st.fixed_dictionaries({"unadjusted": _money, "opening": _money})))
     return checklist, d2, tb, draw(st.sampled_from(_SEGMENTS)), draw(st.sampled_from(("soe", "listed"))), \
@@ -169,7 +180,8 @@ def label_case(draw):
 
 
 #: 守卫夹具原样（不随机化、无用户录入串）：每个检查表字段都有记录，变异检验靠它确定性打红
-BASE = ({**_D1_RESPONSES, **_OTHER_RESPONSES}, dict(_D2_REMARKS), {"unadjusted": 1000, "opening": 800},
+BASE = ({**_D1_RESPONSES, **_OTHER_RESPONSES, **_G_RESPONSES, **_N3_RESPONSES}, dict(_D2_REMARKS),
+        {"unadjusted": 1000, "opening": 800},
         [("y1", "1年以内")], "soe", frozenset())
 
 

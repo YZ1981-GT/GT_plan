@@ -138,6 +138,26 @@ async def _link_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, A
 
     summary["g_checklist_sources"] = await run_g_checklist_sources(db, project_id, year,
                                                                    triggered_by=ctx["actor_id"])
+    # I 循环（I1~I6）同 F 循环：无审定表行同步，只记检查表派生值来源（循环清单见 i_cycle_registry）
+    from app.services.formula_hub.linkage_i import run_i_checklist_sources
+
+    summary["i_checklist_sources"] = await run_i_checklist_sources(db, project_id, year,
+                                                                   triggered_by=ctx["actor_id"])
+    # J/K 循环（J1/J2/K1~K13）同 F 循环：无审定表行同步，只记检查表派生值来源（循环清单见 jk_cycle_registry）
+    from app.services.formula_hub.linkage_jk import run_jk_checklist_sources
+
+    summary["jk_checklist_sources"] = await run_jk_checklist_sources(db, project_id, year,
+                                                                    triggered_by=ctx["actor_id"])
+    # L 循环（L1~L8）同 F 循环：无审定表行同步，只记检查表派生值来源（循环清单见 l_cycle_registry）
+    from app.services.formula_hub.linkage_l import run_l_checklist_sources
+
+    summary["l_checklist_sources"] = await run_l_checklist_sources(db, project_id, year,
+                                                                   triggered_by=ctx["actor_id"])
+    # M/N 循环（M1~M10/N1~N5）同 F 循环：无审定表行同步，只记检查表派生值来源（循环清单见 mn_cycle_registry）
+    from app.services.formula_hub.linkage_mn import run_mn_checklist_sources
+
+    summary["mn_checklist_sources"] = await run_mn_checklist_sources(db, project_id, year,
+                                                                     triggered_by=ctx["actor_id"])
     return _mark_linkage_partial(summary)
 
 

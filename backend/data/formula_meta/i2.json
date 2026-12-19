@@ -24,14 +24,14 @@
       ],
       "order": 20,
       "name": "期末余额",
-      "formula": "期初审定 + 本期增加(资本化) − 本期减少(转无形+转费用)",
+      "formula": "期末审定 = 期末未审 + 期末账项调整(AJE+RJE)",
       "category": "计算",
-      "source": "资产类借方科目期末余额（calcAssetEndBalance）",
+      "source": "审定表期末审定列（calcEndAudited）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcAssetEndBalance",
-      "owner": "useI2FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+      "symbol": "calcEndAudited",
+      "owner": "i2AdjudicationModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2AdjudicationModel.ts"
     },
     {
       "id": "i2-1.summarize-i2-adjudication",
@@ -200,14 +200,14 @@
       ],
       "order": 10,
       "name": "借贷平衡校验",
-      "formula": "Σ 借方合计 = Σ 贷方合计（容差 1e-6）",
+      "formula": "Σ 借方合计 = Σ 贷方合计（容差 0.01）",
       "category": "logic_check",
-      "source": "调整分录借贷平衡（calcDebitCreditBalance）",
+      "source": "调整分录借贷平衡（isBalanced）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcDebitCreditBalance",
-      "owner": "useI2FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+      "symbol": "isBalanced",
+      "owner": "useI2Adjustment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2Adjustment.ts"
     },
     {
       "id": "i2-4.cas-items",
@@ -475,12 +475,12 @@
       "name": "会计跨期判定",
       "formula": "单据日与记账日分居资产负债表日两侧 → 跨期",
       "category": "logic_check",
-      "source": "开发支出截止跨期判定（isCutoffPeriodCrossing）",
+      "source": "开发支出截止跨期判定（isCrossPeriod）",
       "template_ref": null,
       "expand": null,
-      "symbol": "isCutoffPeriodCrossing",
-      "owner": "useI2FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+      "symbol": "crossesByCutoffBoundary",
+      "owner": "useCycleCutoff",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/cutoffCanonical.ts"
     },
     {
       "id": "i2-13.cross-period-amount",
@@ -556,12 +556,12 @@
       "name": "应计提减值⑥",
       "formula": "MAX(账面② − 可收回⑤, 0)",
       "category": "计算",
-      "source": "减值金额有效性 ∈ [0, 账面]（calcImpairmentValid）",
+      "source": "减值行重算链路取非负差额",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcImpairmentValid",
-      "owner": "useI2FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI2FormulaEngine.ts"
+      "symbol": "calcI2RequiredImpairment",
+      "owner": "i2ImpairmentModel",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/i2ImpairmentModel.ts"
     },
     {
       "id": "i2-15.publish-impairment-to-parent",

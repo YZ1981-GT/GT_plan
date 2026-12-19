@@ -338,22 +338,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
     },
     {
-      "id": "i3-6.asset-alloc-cap",
-      "sheets": [
-        "I3-6"
-      ],
-      "order": 20,
-      "name": "其他资产分摊上限",
-      "formula": "MAX(0, 账面价值 − 可收回金额)",
-      "category": "计算",
-      "source": "CAS8 §23 抵减后不低于可收回金额（calcAssetAllocCap）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcAssetAllocCap",
-      "owner": "useI3FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3FormulaEngine.ts"
-    },
-    {
       "id": "i3-6.impairment-result",
       "sheets": [
         "I3-6"
@@ -418,22 +402,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
     },
     {
-      "id": "i3-7.wacc",
-      "sheets": [
-        "I3-7"
-      ],
-      "order": 30,
-      "name": "WACC",
-      "formula": "权益成本×权益比例 + 债务成本×债务比例×(1−税率)",
-      "category": "计算",
-      "source": "加权平均资本成本（calcWacc）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcWacc",
-      "owner": "useI3DcfEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
-    },
-    {
       "id": "i3-7.recoverable-amount",
       "sheets": [
         "I3-7"
@@ -446,22 +414,6 @@
       "template_ref": null,
       "expand": null,
       "symbol": "calcRecoverableAmount",
-      "owner": "useI3DcfEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
-    },
-    {
-      "id": "i3-7.sensitivity",
-      "sheets": [
-        "I3-7"
-      ],
-      "order": 50,
-      "name": "敏感性分析",
-      "formula": "折现率±1% / 增长率±0.5% 调整后现值",
-      "category": "计算",
-      "source": "敏感性测算（calcSensitivity）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcSensitivity",
       "owner": "useI3DcfEngine",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI3DcfEngine.ts"
     },

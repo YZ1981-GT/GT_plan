@@ -34,22 +34,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI4FormulaEngine.ts"
     },
     {
-      "id": "i4-1.change-rate",
-      "sheets": [
-        "I4-1"
-      ],
-      "order": 30,
-      "name": "变动率",
-      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
-      "category": "计算",
-      "source": "本期较上期变动率（calcChangeRate）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcChangeRate",
-      "owner": "useI4FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4FormulaEngine.ts"
-    },
-    {
       "id": "i4-1.seed-i4-adjudication-from-detail",
       "sheets": [
         "I4-1"
@@ -167,15 +151,15 @@
         "I4-2"
       ],
       "order": 10,
-      "name": "期末余额合计",
+      "name": "明细合计",
       "formula": "Σ 各行期末余额",
       "category": "计算",
-      "source": "供 I4-1 审定表交叉验证（.）（detailTotals、endBalance）",
+      "source": "明细表底部合计（表尾合计栏与跨表交叉验证共用）",
       "template_ref": null,
       "expand": null,
-      "symbol": "detailTotals",
-      "owner": "useI4CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+      "symbol": "subtotals",
+      "owner": "useI4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts"
     },
     {
       "id": "i4-2.detail-totals-2",
@@ -186,12 +170,12 @@
       "name": "本期摊销合计",
       "formula": "Σ 各行本期摊销",
       "category": "计算",
-      "source": "明细本期摊销聚合（detailTotals）",
+      "source": "明细表底部合计的摊销列（跨表交叉验证共用）",
       "template_ref": null,
       "expand": null,
-      "symbol": "detailTotals",
-      "owner": "useI4CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
+      "symbol": "subtotals",
+      "owner": "useI4Detail",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Detail.ts"
     },
     {
       "id": "i4-3.is-balanced",
@@ -208,22 +192,6 @@
       "symbol": "isBalanced",
       "owner": "useI4Adjustment",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI4Adjustment.ts"
-    },
-    {
-      "id": "i4-3.apply-aje-from-i43",
-      "sheets": [
-        "I4-3"
-      ],
-      "order": 20,
-      "name": "按项目汇总 AJE/RJE 回写审定表",
-      "formula": "账项调整→AJE / 报表调整→RJE，按项目名匹配",
-      "category": "取数",
-      "source": "回写 I4-1 审定表（applyAjeFromI43）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "applyAjeFromI43",
-      "owner": "useI4Adjudication",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/i4AdjudicationModel.ts"
     },
     {
       "id": "i4-4.cas-items",
@@ -272,38 +240,6 @@
       "symbol": "summarizeI4Targeted",
       "owner": "useI4TargetedCheck",
       "file": "audit-platform/frontend/src/components/workpaper/composables/i4TargetedCheckModel.ts"
-    },
-    {
-      "id": "i4-6.amortization-matrix",
-      "sheets": [
-        "I4-6"
-      ],
-      "order": 10,
-      "name": "12 月摊销矩阵",
-      "formula": "各项目按直线法生成 12 月摊销额",
-      "category": "计算",
-      "source": "直线法月摊销矩阵（amortizationMatrix）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "amortizationMatrix",
-      "owner": "useI4CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
-    },
-    {
-      "id": "i4-7.amortization-matrix",
-      "sheets": [
-        "I4-7"
-      ],
-      "order": 10,
-      "name": "12 月摊销矩阵",
-      "formula": "各项目按工作量法生成 12 月摊销额（年度合计均分或按工作量）",
-      "category": "计算",
-      "source": "工作量法月摊销矩阵（amortizationMatrix）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "amortizationMatrix",
-      "owner": "useI4CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI4CrossSheet.ts"
     },
     {
       "id": "note.aggregate-i4-detail-for-disclosure",

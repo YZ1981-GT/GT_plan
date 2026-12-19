@@ -40,9 +40,10 @@ from tests.formula_hub.test_d1_value_bindings import _D1_RESPONSES, _NOTE_RESPON
 Record = tuple[str, Any, list[dict[str, Any]], str, str]
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
-#: 领域术语白名单：H10 / M10 / G10 / G11 是 3 位底稿科目码（两位科目如 H1 / M1 / G1 不命中正则）；
+#: 领域术语白名单：H10 / M10 / G10 / G11 是 3 位底稿科目码（两位科目如 H1 / M1 / G1 不命中正则），
 #: 与 D5/D6 标签里的科目码同类
-TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF", "M10", "K10", "K11", "K12", "K13"})
+TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF",
+                   "H10", "M10", "G10", "G11", "K10", "K11", "K12", "K13"})
 MODULE_PATH = Path(vfn.__file__)
 
 
@@ -62,7 +63,6 @@ def ascii_identifiers(records: Iterable[Record]) -> list[str]:
 def _resp(**items) -> dict:
     return {k: {"remark": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False), "conclusion": None}
             for k, v in items.items()}
-
 
 
 #: N3 走 conclusion 列（N3Binding storage_field，读取列与其他科不同）⇒ 不能进 _resp（那只会写 remark）
@@ -147,6 +147,47 @@ _OTHER_RESPONSES = _resp(**{
                           "bookBalance": 3}],
     "D6-8-groups": [{"groupName": "账龄组合", "rows": [{"rowId": "g1", "agingBand": "1年以内",
                                                         "auditedBalance": 50, "lossRate": 0.1, "bookBalance": 2}]}],
+    # ── H 循环（spec h-cycle-formula-second-tier-closure R1 路径 B）──
+    "H2-1-rows": [{"rowId": "h2r1", "name": "办公楼", "endUnadjusted": 1000, "endAdjustment": 50}],
+    "H2-1-impair-rows": [{"rowId": "h2i1", "name": "减值准备", "endUnadjusted": -100, "endAdjustment": -10}],
+    "H2-1-materials": "200",
+    "H3-1-cost-original-rows": [{"rowId": "h3o1", "category": "房屋", "unadjusted": 500, "aje": 10, "rje": 5}],
+    "H3-1-cost-dep-rows": [{"rowId": "h3d1", "category": "累计折旧", "unadjusted": -100, "aje": -5, "rje": 0}],
+    "H3-1-cost-impair-rows": [{"rowId": "h3m1", "category": "减值准备", "unadjusted": -50, "aje": -2, "rje": 0}],
+    "H4-1-rows": [{"rowId": "h4r1", "name": "工程物资", "endUnadjusted": 300, "endAdjustment": 20}],
+    "H4-1-adjudicated-total": "320",
+    "H4-1-end-total": "320",
+    "H4-1-begin-total": "300",
+    "H5-1-cost-rows": [{"rowId": "h5c1", "category": "油气资产", "endUnadjusted": 800, "endAdjustment": 30}],
+    "H5-1-depletion-rows": [{"rowId": "h5d1", "category": "累计折耗", "endUnadjusted": -200, "endAdjustment": -10}],
+    "H5-1-impairment-rows": [{"rowId": "h5i1", "category": "减值准备", "endUnadjusted": -50, "endAdjustment": -5}],
+    "H5-1-cost-total": "830",
+    "H5-1-cost-debit": "50",
+    "H5-1-cost-credit": "30",
+    "H5-1-depletion-credit": "10",
+    "H6-1-rows": [{"rowId": "h6r1", "name": "清理固定资产", "endUnadjusted": 150, "endAdjustment": 10}],
+    "H6-1-end-balance-audited": "160",
+    "H6-1-begin-balance-audited": "150",
+    "H6-1-disposal-gain-loss": "160",
+    "H6-2-subtotal-gain-loss": "160",
+    "H8-1-cost-rows": [{"rowId": "h8c1", "category": "使用权资产", "endUnadjusted": 2000, "endAdjustment": 100}],
+    "H8-1-dep-rows": [{"rowId": "h8d1", "category": "累计折旧", "endUnadjusted": -500, "endAdjustment": -20}],
+    "H8-1-impair-rows": [{"rowId": "h8m1", "category": "减值准备", "endUnadjusted": -100, "endAdjustment": -5}],
+    "H8-1-cost-audited-total": "2100",
+    "H8-1-dep-audited-total": "520",
+    "H8-1-impair-audited-total": "105",
+    "H8-1-net-audited": "1475",
+    "H8-1-cost-begin-total": "2000",
+    "H8-1-dep-begin-total": "500",
+    "H8-1-dep-current-provision": "20",
+    "H8-1-cost-audited": "2100",
+    "H8-1-accdep-audited": "520",
+    "H9-1-rows": [{"rowId": "h9r1", "name": "租赁负债", "endUnadjusted": 1200, "endAdjustment": 50}],
+    "H9-1-liability-audited": "1250",
+    "H9-1-unearned-audited": "1300",
+    "H9-1-net-audited": "-50",
+    "H9-1-fs-amount": "1250",
+    "H10-1-adjudicated-amount": "500",
     "D7-3-rows": [{"rowId": "j1", "debitAmount": 10, "creditAmount": 10}],
     "D7-7-period-rows": [{"rowId": "k1", "isAbnormal": True}],
     "D7-7-post-rows": [{"rowId": "k2", "isAbnormal": False}],
@@ -193,6 +234,17 @@ _OTHER_RESPONSES = _resp(**{
         "materialPurchaseNet": {"unadjusted": 200, "aje": 0},
         "closingMaterial": {"unadjusted": 50, "aje": 0},
         "directLabor": {"unadjusted": 30, "aje": 2}}},
+    # ── I 循环审定锚点标量（spec i-cycle-formula-second-tier-closure 波次 2，checklist_i_sources）──
+    "I1-1-tb-cost": "4900426.62",
+    "I1-1-tb-amort": "820000",
+    "I1-1-tb-impair": "0",
+    "I2-1-tb-amount": "0",
+    "I3-1-tb-amount": "0",
+    "I4-1-tb-amount": "310000",
+    "I6-1-tb-amount": "0",
+    "I6-adj-audited-total": "800000",
+    "I6-adj-capitalized-i2": "200000",
+    "I6-adj-expected-total": "1000000",
     # ── J/K 循环审定锚点标量（spec jk-cycle-formula-second-tier-closure 波次 2，checklist_jk_sources）──
     # 写入方只记可解析数值 ⇒ 夹具给全 24 键样例保 FIELD_NAMES 覆盖（stale/变异守卫不误红）
     "J1-1-tb-amount": "123456.78",
@@ -233,7 +285,7 @@ _OTHER_RESPONSES = _resp(**{
     "K11-1-tb-amount": "0",
     "K12-1-tb-amount": "0",
     "K13-1-tb-amount": "0",
-    # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
+    # ── L 循环审定锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
     # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）
     "L1-1-tb-amount": "0",
     "L2-1-tb-amount": "0",
@@ -266,10 +318,12 @@ _OTHER_RESPONSES = _resp(**{
     "N5-1-tb-amount": "1084898.05",
 })
 CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5",
-                   "J1", "J2", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13",
+                   "H2", "H3", "H4", "H5", "H6", "H8", "H9", "H10", "I1", "I2", "I3", "I4", "I5", "I6",
+                   "J1", "J2",
                    "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8",
-                 "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
-                 "N1", "N2", "N3", "N4", "N5",
+                   "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13",
+                   "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
+                   "N1", "N2", "N3", "N4", "N5",
                    "G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11")
 
 #: D2 审定表写入方的明细 + 坏账区（与 ``test_d2_push_note`` 同形）
@@ -298,7 +352,7 @@ _D3_REMARKS = {"D3-det-rows": json.dumps(_D3_DETAIL, ensure_ascii=False)}
 
 
 def checklist_records() -> list[Record]:
-    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES, **_G_RESPONSES, **_N3_RESPONSES}
+    responses = {**_D1_RESPONSES, **_OTHER_RESPONSES, **_N3_RESPONSES, **_G_RESPONSES}
     out = [r for code in CHECKLIST_CODES for r in cvs.records(WP, responses, code)]
     # D2-7 覆盖率分母只在 save_and_prune 查 TB 后传入 ⇒ 这里补传一次，让 coverageRatio
     # 也进产出（否则中文名表登记它在产出里查不到，stale/变异守卫会误红）。
@@ -331,10 +385,11 @@ def _meta_named(item: str, field: str) -> bool:
 
 def test_fixture_covers_every_checklist_code_and_writer():
     items = {_item_field(r[0])[0] for r in checklist_records()}
-    prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code not in ("D3", "L7")}
-    # L7 豁免理由：无现行推送规则 L7.tb_amount，L7-1-tb-amount 是历史存量不登记（KEYS_FINAL 1.1）
+    prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code not in ("D3", "I5", "L7")}
+    # L7 豁免理由：无现行推送规则 L7.tb_amount，L7-1-tb-amount 是历史存量不登记（KEYS_FINAL 1.1），
     # 注册表登记 L7 但 _SCALARS 无条目（空产出合法，照 I5）
     # M/N 十五科夹具全有非 0 产出（写入方 0 值不记 ⇒ 全 0 科夹具给非 0 样例；N3 走 conclusion 列
+    # ⇒ _N3_RESPONSES），不再需要豁免组
     assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
     assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
     writers = {_item_field(r[0])[0] for r in writer_records()}

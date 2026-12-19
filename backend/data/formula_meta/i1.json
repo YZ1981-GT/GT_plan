@@ -778,12 +778,12 @@
       "name": "应计提减值⑥",
       "formula": "MAX(账面价值② − 可收回金额⑤, 0)",
       "category": "计算",
-      "source": "减值金额夹紧 [0, 账面]（calcImpairmentAmount）",
+      "source": "须测试时夹紧非负，无须测试为 0（calcI1RequiredImpairment）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcImpairmentAmount",
-      "owner": "useI1AmortizationEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+      "symbol": "recomputeI1ImpairmentRow",
+      "owner": "useI1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts"
     },
     {
       "id": "i1-12.impairment-amount-2",
@@ -794,12 +794,12 @@
       "name": "本期补提⑧",
       "formula": "MAX(应计提⑥ − 已入账⑦, 0)",
       "category": "计算",
-      "source": "本期补提减值取应计提与已入账减值的差（CAS8 减值不得转回）",
+      "source": "本期补提减值取应计提与已入账减值的差（calcI1ImpairmentSupplement）",
       "template_ref": null,
       "expand": null,
-      "symbol": "calcImpairmentAmount",
-      "owner": "useI1AmortizationEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1AmortizationEngine.ts"
+      "symbol": "recomputeI1ImpairmentRow",
+      "owner": "useI1Impairment",
+      "file": "audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts"
     },
     {
       "id": "i1-12.seed-from-detail",

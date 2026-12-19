@@ -36,6 +36,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from app.services.formula_hub import checklist_cycle_dispatch as cycle_dispatch  # 伴生模块（行数门禁拆分 2026-12-20）；本模块在函数内懒加载各 registry，伴生模块不反向顶层依赖本模块
+from app.services.formula_hub import checklist_e1_sources as e1_sources  # 伴生模块（E1 compute，行数门禁拆分 2026-12-20）
 from app.services.formula_hub.d2_value_sources import save as _d2_save
 from app.services.formula_push.js_compat import parse_num
 from app.services.formula_hub.value_provenance import wp_value_key
@@ -340,83 +342,8 @@ def _compute_d1_pledge(row: Mapping[str, Any]) -> list[tuple[str, float, list[di
     ]
 
 
-# ── E1 货币资金 compute（2026-12-12 扩展，spec 公式管理 E1/D1 缺口收口） ──
 
 
-def _compute_e1_cash_detail(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
-    """E1-2 现金明细：``endingFc`` / ``endingRmb`` / ``auditedRmb``。
-
-    权威实现 ``useE1CashDetail.recalcRow`` = ``useE1FormulaEngine.calcCashBalance``（期末原币 =
-    期初 + 增加 − 减少）→ ``calcFxConvert``（× 汇率）→ 审定 = 折算 + 调整×汇率。
-    计算字段不入库（前端 serializeRows 只存录入列），本层重算后入库供下钻。
-    """
-    opening = parse_num(row.get("opening"))
-    increase = parse_num(row.get("increase"))
-    decrease = parse_num(row.get("decrease"))
-    fx_rate = parse_num(row.get("fxRate"))
-    adjustment = parse_num(row.get("adjustment"))
-    ending_fc = opening + increase - decrease
-    ending_rmb = ending_fc * fx_rate
-    audited_rmb = ending_rmb + adjustment * fx_rate
-    return [
-        ("endingFc", round(ending_fc, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期初余额", opening),
-            _amount_atom("WP_ROW", "本期增加", increase),
-            _amount_atom("WP_ROW", "本期减少", decrease),
-        ]),
-        ("endingRmb", round(ending_rmb, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期末余额（原币）", ending_fc),
-            _amount_atom("WP_ROW", "期末汇率", fx_rate),
-        ]),
-        ("auditedRmb", round(audited_rmb, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "期末折算人民币", ending_rmb),
-            _amount_atom("WP_ROW", "审计调整（原币）", adjustment),
-            _amount_atom("WP_ROW", "期末汇率", fx_rate),
-        ]),
-    ]
-
-
-def _compute_e1_reconciliation(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
-    """E1-6 银行存款余额调节：两侧调节后余额与差额。
-
-    权威实现 ``useE1Reconciliation.recalcRow``：未变现项合计优先取行内四类数组 Σamount
-    （``sumItems``），数组缺失时回落旧版汇总字段 ``bankReceived`` 等（``legacyPlaceholder``
-    同型：数组不是 Array 才用旧字段）；调节后企业余额 = 账面 + 银收企未收 − 银付企未付、
-    调节后银行余额 = 对账单 + 企收银未收 − 企付银未付、diff = 企业侧 − 银行侧。
-    """
-    def items_sum(key: str, legacy: str) -> float:
-        raw = row.get(key)
-        if isinstance(raw, list):
-            return sum(parse_num(i.get("amount")) for i in raw if isinstance(i, Mapping))
-        # 旧版汇总字段：前端 legacyPlaceholder 在 |金额| ≤ 0.005 时不迁出明细 ⇒ 记 0
-        value = parse_num(row.get(legacy))
-        return value if abs(value) > 0.005 else 0.0
-
-    book_balance = parse_num(row.get("bookBalance"))
-    statement_balance = parse_num(row.get("statementBalance"))
-    company_received = items_sum("bankReceivedCompanyUnreceivedItems", "companyReceived")
-    company_paid = items_sum("bankPaidCompanyUnpaidItems", "companyPaid")
-    bank_received = items_sum("companyReceivedBankUnreceivedItems", "bankReceived")
-    bank_paid = items_sum("companyPaidBankUnpaidItems", "bankPaid")
-    reconciled_book = book_balance + company_received - company_paid
-    reconciled_statement = statement_balance + bank_received - bank_paid
-    diff = reconciled_book - reconciled_statement
-    return [
-        ("reconciledBook", round(reconciled_book, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "账面余额", book_balance),
-            _amount_atom("WP_ROW", "银行已收企业未收 Σ金额", company_received),
-            _amount_atom("WP_ROW", "银行已付企业未付 Σ金额", company_paid),
-        ]),
-        ("reconciledStatement", round(reconciled_statement, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "对账单余额", statement_balance),
-            _amount_atom("WP_ROW", "企业已收银行未收 Σ金额", bank_received),
-            _amount_atom("WP_ROW", "企业已付银行未付 Σ金额", bank_paid),
-        ]),
-        ("diff", round(diff, ROUND_AMOUNT), [
-            _amount_atom("WP_ROW", "调节后企业余额", reconciled_book),
-            _amount_atom("WP_ROW", "调节后银行余额", reconciled_statement),
-        ]),
-    ]
 
 
 def _compute_d5_fair_value(row: Mapping[str, Any]) -> list[tuple[str, float, list[dict[str, Any]]]]:
@@ -583,8 +510,9 @@ SPECS: dict[str, list[ChecklistSpec]] = {
     # E1 货币资金：检查表逐行派生值入值来源（2026-12-13）。只记页面真实算出并显示的值：E1-6 页面只有
     # 逐行分类合计、没有表级合计 / 全表平衡判定 ⇒ 不记表级聚合（宁缺勿造）。挂钩见 linkage_e1。
     "E1": [
-        ChecklistSpec("E1", "E1-cash-detail-rows", "E1-2 现金明细", "currency", _compute_e1_cash_detail),
-        ChecklistSpec("E1", "E1-reconciliation-rows", "E1-6 银行存款余额调节", "accountNo", _compute_e1_reconciliation),
+        # compute 在伴生模块 checklist_e1_sources（行数门禁拆分 2026-12-20）；SPECS 表留主文件
+        ChecklistSpec("E1", "E1-cash-detail-rows", "E1-2 现金明细", "currency", e1_sources._compute_e1_cash_detail),
+        ChecklistSpec("E1", "E1-reconciliation-rows", "E1-6 银行存款余额调节", "accountNo", e1_sources._compute_e1_reconciliation),
     ],
 }
 
@@ -686,36 +614,10 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
         from app.services.formula_hub.checklist_d7_details import records as d7_details  # 伴生模块（行数门禁），反向依赖本模块
 
         out.extend(d7_details(wp_id, responses))
-    elif wp_code.startswith("F"):
-        # F 循环（F2 / F3 …）按注册表分派；未登记的循环返回 []。懒加载：伴生模块反向依赖本模块
-        from app.services.formula_hub.f_cycle_registry import records_for
-
-        out.extend(records_for(wp_code, wp_id, responses))
-    elif wp_code in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
-                     "N1", "N2", "N3", "N4", "N5"):
-        # M/N 循环审定表锚点标量（spec m-n-cycle-formula-second-tier-closure 波次 2）按注册表分派；
-        # 行清单 / entries / disclosure JSON 整类不做（KEYS_FINAL 终裁），N3 走 conclusion 列
-        from app.services.formula_hub.mn_cycle_registry import records_for
-
-        out.extend(records_for(wp_code, wp_id, responses))
-    elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):
-        # L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2）按注册表分派；
-        # 行清单键真库全空不做行同步（KEYS_FINAL 终裁）
-        from app.services.formula_hub.l_cycle_registry import records_for
-
-        out.extend(records_for(wp_code, wp_id, responses))
-    elif wp_code in ("J1", "J2", "K1", "K2", "K3", "K4", "K5", "K6", "K7",
-                     "K8", "K9", "K10", "K11", "K12", "K13"):
-        # J/K 循环审定表锚点标量（spec jk-cycle-formula-second-tier-closure 波次 2）按注册表分派；
-        # 行清单不派生（PATHS 终裁）、K2 逐行动态键 K2-1-r-{randomId}-* 不登记、J3 不适用
-        from app.services.formula_hub.jk_cycle_registry import records_for
-        out.extend(records_for(wp_code, wp_id, responses))
-    elif wp_code in ("G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11"):
-        # G 循环审定结论键（spec g-cycle-formula-second-tier-closure 波次 3）按注册表分派；
-        # 🔴 G1/G6 有意不登记（AUDITED_SOURCES 裁决 Unavailable，键从未写入）；行清单/披露键不做（ROI B2/B1）
-        from app.services.formula_hub.g_cycle_registry import records_for
-
-        out.extend(records_for(wp_code, wp_id, responses))
+    else:
+        # F/H/I/L/M/N/J/K/G 九循环按注册表分派（伴生模块，行数门禁拆分 2026-12-20）。
+        # 各循环裁决注释放伴生模块；D1~E1 之外的码 registry 未登记 ⇒ records_for 返回 []。
+        out.extend(cycle_dispatch.records_for(wp_code, wp_id, responses))
     return out
 
 
@@ -750,29 +652,17 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
         from app.services.formula_hub.f_cycle_registry import prune_items_for
 
         items.extend(prune_items_for(wp_code))
-    elif wp_code in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
-                     "N1", "N2", "N3", "N4", "N5"):
-        # M/N 循环审定表锚点条目（spec m-n-cycle-formula-second-tier-closure 波次 2）
-        from app.services.formula_hub.mn_cycle_registry import prune_items_for
-
-        items.extend(prune_items_for(wp_code))
-    elif wp_code in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"):
-        # L 循环审定表锚点条目（🔴 L6 是双前缀键 L6-L6-1-total-audited，不得想当然写 L6-L6-1-tb-amount）
-        from app.services.formula_hub.l_cycle_registry import prune_items_for
-
-        items.extend(prune_items_for(wp_code))
-    elif wp_code in ("J1", "J2", "K1", "K2", "K3", "K4", "K5", "K6", "K7",
-                     "K8", "K9", "K10", "K11", "K12", "K13"):
-        # J/K 循环审定表锚点条目（spec jk-cycle-formula-second-tier-closure 波次 2）；
-        # 🔴 不含 K7-1-audited-total（推送读侧声明，写入方跳过、prune 不含）与 K2 动态行键
-        from app.services.formula_hub.jk_cycle_registry import prune_items_for
-        items.extend(prune_items_for(wp_code))
-    elif wp_code in ("G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11"):
-        # G 循环审定结论键条目（spec g-cycle-formula-second-tier-closure 波次 3）；
-        # 🔴 G1/G6 不登记（Unavailable）、G{c}-1-tb-amount 推送快照不 prune（B3，非本记录器所有）
-        from app.services.formula_hub.g_cycle_registry import prune_items_for
-
-        items.extend(prune_items_for(wp_code))
+    elif wp_code in ("H2", "H3", "H4", "H5", "H6", "H8", "H9", "H10",
+                     "I1", "I2", "I3", "I4", "I5", "I6",
+                     "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8",
+                     "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
+                     "N1", "N2", "N3", "N4", "N5",
+                     "J1", "J2", "K1", "K2", "K3", "K4", "K5", "K6", "K7",
+                     "K8", "K9", "K10", "K11", "K12", "K13",
+                     "G2", "G3", "G4", "G5", "G8", "G9", "G10", "G11"):
+        # H/I/L/M/N/J/K/G 七循环 prune 前缀走伴生分派表（行数门禁拆分 2026-12-20）；
+        # 裁决注（H1/I1 路径 A 不含、L6 双前缀、K7-1-audited-total / G{c}-1-tb-amount 不 prune 等）见伴生模块。
+        items.extend(cycle_dispatch.prune_items_for(wp_code))
     return [f"wp:{wp_id}:{item}:" for item in dict.fromkeys(items)]
 
 

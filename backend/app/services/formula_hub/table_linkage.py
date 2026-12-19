@@ -480,6 +480,41 @@ async def on_workpaper_saved(payload: Any) -> None:
 
         await on_g_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
         return
+    from app.services.formula_hub.i_cycle_registry import i_codes
+
+    if code in i_codes() and project_id and year and wp_id:
+        # I 循环同 F 循环：I2~I6 不在关联注册表里，保存后只记审定表 / 检查表值来源。
+        # 🔴 I1 例外：它同时在 wp_table_linkage.json（路径 A 审定表行同步）⇒ 记完来源后必须继续
+        #    往下走注册表分支，不能 return（否则丢掉 I1 的路径 A 同步）。
+        from app.services.formula_hub.linkage_i import on_i_saved
+
+        await on_i_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        if code not in load_registry():
+            return
+    from app.services.formula_hub.jk_cycle_registry import jk_codes
+
+    if code in jk_codes() and project_id and year and wp_id:
+        # J/K 循环同 F 循环：J1/J2/K1~K13 不在关联注册表里，保存后只记审定表 / 检查表值来源
+        from app.services.formula_hub.linkage_jk import on_jk_saved
+
+        await on_jk_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
+    from app.services.formula_hub.l_cycle_registry import l_codes
+
+    if code in l_codes() and project_id and year and wp_id:
+        # L 循环同 F 循环：L1~L8 不在关联注册表里，保存后只记审定表 / 检查表值来源
+        from app.services.formula_hub.linkage_l import on_l_saved
+
+        await on_l_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
+    from app.services.formula_hub.mn_cycle_registry import mn_codes
+
+    if code in mn_codes() and project_id and year and wp_id:
+        # M/N 循环同 F 循环：M1~M10/N1~N5 不在关联注册表里，保存后只记审定表 / 检查表值来源
+        from app.services.formula_hub.linkage_mn import on_mn_saved
+
+        await on_mn_saved(code, project_id, int(year), wp_id, getattr(payload, "actor_id", None))
+        return
     if not project_id or not year or code not in load_registry() or not wp_id:
         return
     from app.core.database import async_session

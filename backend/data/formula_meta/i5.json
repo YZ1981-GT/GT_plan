@@ -34,22 +34,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useI5FormulaEngine.ts"
     },
     {
-      "id": "i5-1.change-rate",
-      "sheets": [
-        "I5-1"
-      ],
-      "order": 30,
-      "name": "变动率",
-      "formula": "(本期审定 − 上期审定) ÷ 上期审定",
-      "category": "计算",
-      "source": "本期较上期变动率（calcChangeRate）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "calcChangeRate",
-      "owner": "useI5FormulaEngine",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useI5FormulaEngine.ts"
-    },
-    {
       "id": "i5-1.seed-i5-adjudication-from-detail",
       "sheets": [
         "I5-1"

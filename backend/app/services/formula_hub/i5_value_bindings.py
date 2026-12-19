@@ -32,7 +32,6 @@ REALTIME: dict[str, str] = {
     "i5-1.asset-end-balance": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "i5-1.build-i5-adjudication-cross-check": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',
     "i5-1.build-i5-three-layer-lead-from-detail": '页面打开时按录入数据现算，后端没有存这个值',
-    "i5-1.change-rate": '比率由页面现算，后端没有存比率值',
     "i5-1.recalc-i5-adjudication-row": '页面打开时按录入数据现算，后端没有存这个值',
     "i5-1.seed-i5-adjudication-from-detail": '页面打开时按录入数据现算，后端没有存这个值',
     "i5-1.tb-difference": '核对与勾稽结果由页面按当前数据现算，后端没有存结果',

@@ -61,6 +61,12 @@ def test_h_subjects_all_covered() -> None:
     assert expected <= _switch_codes(), f"开关默认串缺 H 系：{sorted(expected - _switch_codes())}"
 
 
+def test_i_subjects_all_covered() -> None:
+    """I1~I6 全在三个集合里（spec i-cycle-formula-second-tier-closure 波次 5.5；防空转）。"""
+    expected = {f"I{i}" for i in range(1, 7)}
+    assert expected <= _meta_codes(), f"formula_meta 缺 I 系文件：{sorted(expected - _meta_codes())}"
+    assert expected <= set(SUBJECTS), f"SUBJECTS 缺 I 系登记：{sorted(expected - set(SUBJECTS))}"
+    assert expected <= _switch_codes(), f"开关默认串缺 I 系：{sorted(expected - _switch_codes())}"
 
 
 def test_mn_subjects_all_covered() -> None:
@@ -69,6 +75,8 @@ def test_mn_subjects_all_covered() -> None:
     assert expected <= _meta_codes(), f"formula_meta 缺 M/N 系文件：{sorted(expected - _meta_codes())}"
     assert expected <= set(SUBJECTS), f"SUBJECTS 缺 M/N 系登记：{sorted(expected - set(SUBJECTS))}"
     assert expected <= _switch_codes(), f"开关默认串缺 M/N 系：{sorted(expected - _switch_codes())}"
+
+
 def test_l_subjects_all_covered() -> None:
     """L1~L8 全在三个集合里（spec l-cycle-formula-second-tier-closure 波次 5.4；防空转）。"""
     expected = {f"L{i}" for i in range(1, 9)}

@@ -1,1 +1,4 @@
-
+I6-1-tb-amount:_aggregate:value
+I6-adj-audited-total:_aggregate:value
+I6-adj-capitalized-i2:_aggregate:value
+I6-adj-expected-total:_aggregate:value

@@ -1873,11 +1873,18 @@ backend/tests/test_batch_project_import_closure.py  1180
 # savepoint锛夌Щ鍒?tests/services/note_conversion_fakes.py锛屼袱鏂囦欢鎸夈€岄瑙?/ 鍥炴粴 / 浜嬩欢銆嶄笌銆屾槧灏?/ 鍥炲～ / 褰掓。銆嶅悇鎷嗕袱浠姐€?
 backend/tests/test_note_conversion_preview_rollback.py  2009
 backend/tests/services/test_note_conversion_section_mapping_production.py  975
-# mn-cycle-formula-second-tier-closure 波次 4：M/N 循环门禁（两方法块 + run_all 挂载 4 行；基线 2337→2415）；
-#   J/K 段（check_jk_cycle_hub_checks 死代码 + run_all 挂载）归 jk 会话提交时各自实测回调基线；
-#   L 会话批注 2325→2419 的登记值按本批实测 2415 回调（L 净增部分见 git log 该行历史）
-backend/app/services/consistency_gate/_impl.py  2415
-# d-cycle-formula-second-tier-closure 任务 10：D 循环五科目统一分支 + 伴生出口方法（1965→2039，+74 行门禁方法）
+# formula-hub-integrity-closure锛?026-10-29 鏁村悎鍏ュ垎鏀級锛歝onsistency_gate/_impl.py 鈥斺€?鍘嗗彶澶ф枃浠?
+#   锛圚EAD 2359 琛屽嵆宸茶秴 800 涓婇檺涓旀鍓嶄粠鏈櫥璁帮紝浠讳綍鏀瑰姩閮戒細琚棬绂佹嫆锛夈€傛湰 spec 浠诲姟 37 鎶?16 涓鏌ユ柟娉曠殑
+#   浜旀€佸寲銆丂_guarded 淇濆瓨鐐瑰寘瑁呬笌宸ュ巶鍖栨瀯閫犲仛瀹屽悗鍑€鍑?328 琛?鈬?棣栨鐧昏鍙?*鏁村悎鍚庣殑鐪熷疄琛屾暟 2031**锛堟瘮 HEAD 鏇翠弗锛夛紝
+#   requirements 搂3銆屼互 HEAD 鐪熷疄琛屾暟棣栨鐧昏鍚庡彧璁稿噺灏戙€嶇収姝ゆ墽琛岋紝鍚庣画鍙涓嬭皟銆?
+#   鎷嗗垎鏂瑰悜锛?6 涓鏌ユ柟娉曟寜寰幆鍒嗙粍锛圓/B 鍩虹銆丏4 鏀跺叆銆丒1 鐜伴噾娴併€丗~N 涓夎鍕剧ń锛夊悇鎴愭ā鍧楋紝
+#   鏈枃浠跺彧鐣?ConsistencyGate 缂栨帓涓?run_all_checks銆?
+# l-cycle-formula-second-tier-closure 波次 4：L 循环八科目统一分支（薄方法 + 八科出口方法，2325→2419）
+#   🔴 2325（本批前）已含并发 jk 会话 _jk_cycle_subject_items ~+25 行与 mn 会话门禁块（均未提交）；
+#   本批 L 重建净增 +94 行（方法块 ~85 + run_all 挂载 6 + 三角函数头注释 1 + 空行），终值 2419 已登记；
+#   jk/mn 收口时若其净增更小应回调此基线（F 批已推 a39d1143e 未动此基线）
+backend/app/services/consistency_gate/_impl.py  2419
+# d-cycle-formula-second-tier-closure 任务 10：D 循环五科目统一分支 + 伴生出口方法（1965→2041，+76 行门禁方法）
 
 # S10 鍋囩豢淇锛氬垹闄?7 涓?xfail 鍚庣鐐规祴璇曟仮澶嶄负姝ｅ父鐢ㄤ緥锛?37 琛?
 # 鎷嗗垎鏂瑰悜锛歷erify-chain 绔偣娴嬭瘯鎷嗗埌 tests/audit_chain/test_verify_chain_endpoint.py
@@ -2092,3 +2099,7 @@ backend/tests/test_trial_balance.py 1013
 audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts  1686
 audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts  1797
 audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts  1797
+# 公式管理修复批（2026-12-20）：gen CONFIGS 补 G1~G14/I1~I6/J3 21 科（修复 v1.0.614 漏提交——
+#   json 已入库但 --check 不覆盖 G/I ⇒ 改前端标签不报 drift）。生成器按科分节、样板重复，
+#   21 科净增 ~310 行属登记型内容；拆分收益低（CONFIGS 是声明表），先例：无（首个 gen 白名单登记）。
+backend/scripts/gen/gen_formula_meta.py  1580

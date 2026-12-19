@@ -327,28 +327,34 @@ SUBJECTS: dict[str, SubjectSpec] = {
         bindings=f"{_HUB}.h10_value_bindings:SUBJECT_BINDINGS",
         item_prefixes=("H10-",),
     ),  # 资产处置收益
+    # spec i-cycle-formula-second-tier-closure R2：I1~I4/I6 各有结构化勾稽（i_extra_checks，warn=False 留痕级）；
+    # I5 后端没有与页面同口径的核对结果，不登记 check_producer。
     "I1": SubjectSpec(
         code="I1",
         sheet_resolver=f"{_HUB}.i1_formula_instance:resolve_i1_sheet_code",
         bindings=f"{_HUB}.i1_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.i_extra_checks:i1_subject_checks",
         item_prefixes=("I1-",),
     ),  # 无形资产
     "I2": SubjectSpec(
         code="I2",
         sheet_resolver=f"{_HUB}.i2_formula_instance:resolve_i2_sheet_code",
         bindings=f"{_HUB}.i2_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.i_extra_checks:i2_subject_checks",
         item_prefixes=("I2-",),
     ),  # 开发支出
     "I3": SubjectSpec(
         code="I3",
         sheet_resolver=f"{_HUB}.i3_formula_instance:resolve_i3_sheet_code",
         bindings=f"{_HUB}.i3_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.i_extra_checks:i3_subject_checks",
         item_prefixes=("I3-",),
     ),  # 商誉
     "I4": SubjectSpec(
         code="I4",
         sheet_resolver=f"{_HUB}.i4_formula_instance:resolve_i4_sheet_code",
         bindings=f"{_HUB}.i4_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.i_extra_checks:i4_subject_checks",
         item_prefixes=("I4-",),
     ),  # 长期待摊费用
     "I5": SubjectSpec(
@@ -361,6 +367,7 @@ SUBJECTS: dict[str, SubjectSpec] = {
         code="I6",
         sheet_resolver=f"{_HUB}.i6_formula_instance:resolve_i6_sheet_code",
         bindings=f"{_HUB}.i6_value_bindings:SUBJECT_BINDINGS",
+        check_producer=f"{_HUB}.i_extra_checks:i6_subject_checks",
         item_prefixes=("I6-",),
     ),  # 研发费用
     # spec jk-cycle-formula-second-tier-closure 波次 3：J1/K1 结构化勾稽（jk_extra_checks，warn=False 留痕级）；

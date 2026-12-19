@@ -1,1 +1,3 @@
-
+I1-1-tb-cost:_aggregate:value
+I1-1-tb-amort:_aggregate:value
+I1-1-tb-impair:_aggregate:value

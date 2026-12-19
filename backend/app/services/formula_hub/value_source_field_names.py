@@ -181,12 +181,32 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "H8-1-dep-current-provision": {"value": "折旧本期计提"},
     "H8-1-cost-audited": {"value": "原值审定数"},
     "H8-1-accdep-audited": {"value": "累计折旧审定数"},
+    # ── I / L 循环审定表锚点标量（spec i/l-cycle-formula-second-tier-closure 波次 2，checklist_i_sources / checklist_l_sources）──
+    # 键名即中文语义的锚点值（前端 onSave / 公式推送落库的 remark 原文），字段固定 value
+    "I1-1-tb-cost": {"value": "原值期末审定数"},
+    "I1-1-tb-amort": {"value": "摊销期末审定数"},
+    "I1-1-tb-impair": {"value": "减值期末审定数"},
+    "I2-1-tb-amount": {"value": "期末余额审定数"},
+    "I3-1-tb-amount": {"value": "期末余额审定数"},
+    "I4-1-tb-amount": {"value": "期末余额审定数"},
+    "I6-1-tb-amount": {"value": "本期发生额审定数"},
+    "I6-adj-audited-total": {"value": "审定合计"},
+    "I6-adj-capitalized-i2": {"value": "资本化金额"},
+    "I6-adj-expected-total": {"value": "预期总额"},
+    "L1-1-tb-amount": {"value": "期末余额审定数"},
+    "L2-1-tb-amount": {"value": "期末余额审定数"},
+    "L3-1-tb-amount": {"value": "期末余额审定数"},
+    "L4-1-tb-amount": {"value": "期末余额审定数"},
+    "L5-1-tb-amount": {"value": "期末余额审定数"},
+    "L6-L6-1-total-audited": {"value": "期末余额审定数"},
+    "L8-1-tb-amount": {"value": "本期发生额审定数"},
     "H9-1-rows": {"endAudited": "期末审定数"},
     "H9-1-liability-audited": {"value": "租赁负债审定合计"},
     "H9-1-unearned-audited": {"value": "未确认融资费用审定合计"},
     "H9-1-net-audited": {"value": "租赁负债净额审定"},
     "H9-1-fs-amount": {"value": "租赁负债报表数"},
-    "H10-1-adjudicated-amount": {"value": "审定合计"},
+    # H10 审定合计标签由记录器硬编码（「H10-1 审定合计 · 审定数」，不走查表）⇒ 不登记 FIELD_NAMES
+    # （登记了反而让「删表项 ⇒ 回落英文」的变异守卫打不红：H10 标签根本不查表）。
     # ── G 循环审定结论键（spec g-cycle-formula-second-tier-closure 波次 3，checklist_g_details）──
     # G1/G6 不登记（AUDITED_SOURCES 裁决 Unavailable，键从未写入）；G{c}-1-tb-amount 推送快照不做
     "G2-1-adjudicated-amount": {"value": "应收利息审定合计"},
@@ -219,7 +239,6 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "N3-1-end-balance-total": {"value": "N3-1 递延所得税负债期末审定合计"},
     "N4-1-tb-amount": {"value": "N4-1 试算表6403本期发生额"},
     "N5-1-tb-amount": {"value": "N5-1 试算表6801本期发生额"},
-
     # ── J/K 循环审定锚点标量（spec jk-cycle-formula-second-tier-closure 波次 2，checklist_jk_sources）──
     "J1-1-tb-amount": {"value": "J1-1 试算表2211期末"},
     "J2-1-tb-amount": {"value": "J2-1 试算表2705期末"},
@@ -259,16 +278,6 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "K11-1-tb-amount": {"value": "K11-1 试算表6701本期发生"},
     "K12-1-tb-amount": {"value": "K12-1 试算表6301本期发生"},
     "K13-1-tb-amount": {"value": "K13-1 试算表6711本期发生"},
-
-    # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
-    # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）
-    "L1-1-tb-amount": {"value": "L1-1 试算表2001期末余额"},
-    "L2-1-tb-amount": {"value": "L2-1 试算表2231期末余额"},
-    "L3-1-tb-amount": {"value": "L3-1 试算表2501期末余额"},
-    "L4-1-tb-amount": {"value": "L4-1 试算表2502期末余额"},
-    "L5-1-tb-amount": {"value": "L5-1 试算表2701期末余额"},
-    "L6-L6-1-total-audited": {"value": "L6-1 试算表2711期末余额"},
-    "L8-1-tb-amount": {"value": "L8-1 试算表6603本期发生额"},
 }
 
 
