@@ -42,7 +42,7 @@ Record = tuple[str, Any, list[dict[str, Any]], str, str]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 #: 领域术语白名单：H10 / M10 / G10 / G11 是 3 位底稿科目码（两位科目如 H1 / M1 / G1 不命中正则）；
 #: 与 D5/D6 标签里的科目码同类
-TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF", "M10"})
+TERMS = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUMIF", "M10", "K10", "K11", "K12", "K13"})
 MODULE_PATH = Path(vfn.__file__)
 
 
@@ -193,6 +193,46 @@ _OTHER_RESPONSES = _resp(**{
         "materialPurchaseNet": {"unadjusted": 200, "aje": 0},
         "closingMaterial": {"unadjusted": 50, "aje": 0},
         "directLabor": {"unadjusted": 30, "aje": 2}}},
+    # ── J/K 循环审定锚点标量（spec jk-cycle-formula-second-tier-closure 波次 2，checklist_jk_sources）──
+    # 写入方只记可解析数值 ⇒ 夹具给全 24 键样例保 FIELD_NAMES 覆盖（stale/变异守卫不误红）
+    "J1-1-tb-amount": "123456.78",
+    "J2-1-tb-amount": "0",
+    "K1-1-audited-net": "269885933.03",
+    "K1-1-audited-baddebt": "12345.67",
+    "K1-1-audited-receivable": "269898278.70",
+    "K1-1-receivable-r0-unadj": "1000000",
+    "K1-1-receivable-r1-unadj": "1791163.9",
+    "K1-1-receivable-r2-unadj": "0",
+    "K1-1-receivable-r3-unadj": "0",
+    "K1-1-baddebt-r0-unadj": "100",
+    "K1-1-baddebt-r1-unadj": "200",
+    "K1-1-baddebt-r2-unadj": "300",
+    "K1-1-baddebt-r3-unadj": "400",
+    "K2-1-tb-amount": "555",
+    "K2-1-hall-adj-ending": "0",
+    "K2-1-audited-net": "500",
+    "K2-1-audited-receivable": "555",
+    "K3-1-tb-amount": "0",
+    "K3-1-audited-net": "0",
+    "K3-1-audited-receivable": "0",
+    "K4-1-audited-net": "0",
+    "K4-1-audited-receivable": "0",
+    "K5-1-tb-amount": "0",
+    "K5-1-audited-net": "0",
+    "K5-1-audited-receivable": "0",
+    "K6-1-tb-amount": "0",
+    "K6-1-audited-asset": "0",
+    "K6-1-audited-liab": "0",
+    "K7-1-tb-amount": "0",
+    "K7-1-audited-net": "0",
+    "K7-1-audited-receivable": "0",
+    "K8-1-tb-amount": "133145053.19",
+    "K9-1-tb-amount": "28105794.13",
+    "K9-1-audited-total": "0",
+    "K10-1-tb-amount": "0",
+    "K11-1-tb-amount": "0",
+    "K12-1-tb-amount": "0",
+    "K13-1-tb-amount": "0",
     # ── L 循环审定表锚点标量（spec l-cycle-formula-second-tier-closure 波次 2，checklist_l_sources）──
     # L6 双前缀键 = 推送规则 L6.tb_amount 的正式 target；L7 不产（无现行推送规则）
     "L1-1-tb-amount": "0",
@@ -226,6 +266,7 @@ _OTHER_RESPONSES = _resp(**{
     "N5-1-tb-amount": "1084898.05",
 })
 CHECKLIST_CODES = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "E1", "F1", "F2", "F3", "F4", "F5",
+                   "J1", "J2", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13",
                    "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8",
                  "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10",
                  "N1", "N2", "N3", "N4", "N5",
