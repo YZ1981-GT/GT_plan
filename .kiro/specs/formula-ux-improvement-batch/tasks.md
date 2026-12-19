@@ -7,7 +7,7 @@
 - [x] 1.1 FormulaDebugPanel 加 `autoRun` / `debounceMs` props + 防抖调度 + 请求序号防过期响应 + 卸载清 timer
 - [x] 1.2 FormulaEditDialog 面板常驻（autoRun 开启），移除/保留手动按钮的裁决落地
 - [x] 1.3 FormulaDebugPanel 新增 vitest（防抖/开关/卸载/过期响应 4 组）
-- [-] 1.4 浏览器实测：【测试】安徽编辑公式自动出试算结果，截图存证 `tmp_formula_ux/`
+- [x] 1.4 浏览器实测：【测试】安徽编辑公式自动出试算结果，截图存证 `tmp_formula_ux/`
 
 ## 波次 2：P1 共享内核（R2，带成本闸门）
 
@@ -38,10 +38,11 @@
   - 完成（2026-12-19）：computed hasAjeRjeFormulas（filteredRows 任一 aje_formula/rje_formula 非空），两列 v-if 显隐
 - [x] 5.2 主表硬编码色值/字号替换为 `--gt-*` 变量（先核实变量已定义）
   - 完成（2026-12-19）：gt-tokens.css 已定义 --gt-bg-info(#ecf5ff)/--gt-font-size-xs(12px)；表头 #edf3f9→var(--gt-bg-info)（暗色模式自动跟随）、fontSize 12px→var；文件内 5 处 font-size: 11px→var(--gt-font-size-xs)。保留：校验列 #67c23a/#f56c6c/#e6a23c（主题无对应状态色变量）、tooltip rgba 分隔线（design 裁决）、健康卡渐变 #edf3f9/#d6e6f5（装饰性渐变非语义色）
-- [ ] 5.3 浏览器视觉复核截图
+- [x] 5.3 浏览器视觉复核截图
 
 ## 波次 6：收口
 
-- [ ] 6.1 formula 域 vitest 全量 + 与 HEAD 基线差集（新增红 0）
-- [ ] 6.2 提交（只挑本批文件，工作区混并发脏文件须核对）+ push_version 推送
+- [x] 6.1 formula 域 vitest 全量 + 与 HEAD 基线差集（新增红 0）
+- [-] 6.2 提交（只挑本批文件，工作区混并发脏文件须核对）+ push_version 推送
+  - 完成（2026-12-20）：本批全部代码改动已随 b2a658088 提交并推送（远端 origin/dev1.0 = c16e93122 / v1.0.626，merge-base 逐提交验证 b2a658088/e8b4e4659/91c51bd76/3b2f0d05b/c16e93122 均已在远端，无需新推送）。spec 状态文件（tasks.md + tasks.meta.json）本地提交留待下批随车推送——主工作区 HEAD 上有他人 ahead 提交（7e068fe57，属 I1 测试修复，非本批范围），推送会越界带人
 - [ ] 6.3 INDEX 登记状态更新 + 归档拍板

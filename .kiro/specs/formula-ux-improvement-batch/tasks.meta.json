@@ -16,6 +16,11 @@
         "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
         "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
         "timestamp": 1797685304909
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686307464
       }
     ],
     "5.3 浏览器视觉复核截图": [
@@ -28,6 +33,16 @@
         "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
         "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
         "timestamp": 1797684687111
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686310204
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686523735
       }
     ],
     "6.1 formula 域 vitest 全量 + 与 HEAD 基线差集（新增红 0）": [
@@ -45,6 +60,16 @@
         "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
         "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
         "timestamp": 1797685222704
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686526694
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686805536
       }
     ],
     "6.2 提交（只挑本批文件，工作区混并发脏文件须核对）+ push_version 推送": [
@@ -52,6 +77,11 @@
         "executionId": "1d24ad7d-86d1-4ca5-981f-014a5b63fc95",
         "chatSessionId": "sess_34b18a0d-7848-4331-a867-93e8aae45534",
         "timestamp": 1797684684256
+      },
+      {
+        "executionId": "360aad79-e28e-473a-ada4-1f8f9bb0f0ec",
+        "chatSessionId": "sess_5370574d-7b87-4d5d-939b-424858e38b5b",
+        "timestamp": 1797686811223
       }
     ],
     "6.3 INDEX 登记状态更新 + 归档拍板": [
