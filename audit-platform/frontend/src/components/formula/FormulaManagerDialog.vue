@@ -322,6 +322,20 @@
         </div>
 
         <!-- 公式表格（报表/附注/底稿） -->
+        <!-- spec 公式管理第二轮体检 #3：科目级后端覆盖度提示——本页公式条目的值来源状态一览，
+             「页面计算」= 后端不记录该值（公式中心悬浮可看逐条理由），让用户知道哪些数只在前端算。 -->
+        <div v-if="surfacedCoverageSummary" class="gt-fm-coverage-bar" data-testid="fm-surfaced-coverage">
+          <span>本页 {{ surfacedCoverageSummary.total }} 条公式：</span>
+          <el-tag v-if="surfacedCoverageSummary.withValue" type="success" size="small">
+            {{ surfacedCoverageSummary.withValue }} 条有后端值
+          </el-tag>
+          <el-tag v-if="surfacedCoverageSummary.realtime" type="info" size="small">
+            {{ surfacedCoverageSummary.realtime }} 条页面计算（后端不记录）
+          </el-tag>
+          <el-tag v-if="surfacedCoverageSummary.noRecord" type="warning" size="small" effect="plain">
+            {{ surfacedCoverageSummary.noRecord }} 条无记录（待填数或统一刷新）
+          </el-tag>
+        </div>
         <el-alert v-if="wpFormulaError" :title="wpFormulaError" type="error" :closable="false" show-icon />
         <!-- spec formula-management-repair-closure R3.1：试算表科目明细公式只保存、不参与计算，原样显示后端说明 -->
         <el-alert v-if="selectedNodeKey === 'tb_detail' && tbDetailNotWired" :title="tbDetailNotWired" type="warning"
@@ -420,7 +434,7 @@
                     </div>
                   </div>
                 </template>
-                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">⚠️</span>
+                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">⚠</span>
                 <span v-else style="cursor: help; color: var(--gt-color-success);">✅</span>
               </el-tooltip>
             </template>
@@ -1522,11 +1536,11 @@ const staticNoteTree = [
 // ── ACNR 五域导航树（动态构建，与地址坐标名称库一致） ──
 // 域标签与图标映射（五域 + 合并/表间/质量规则扩展）
 const DOMAIN_TREE_META: Record<string, { label: string; icon: string }> = {
-  tb: { label: '试算平衡表', icon: '📑' },
-  report: { label: '报表', icon: '📊' },
-  note: { label: '附注', icon: '📝' },
+  tb: { label: '试算平衡表', icon: '' },
+  report: { label: '报表', icon: '' },
+  note: { label: '附注', icon: '' },
   wp: { label: '底稿', icon: '📋' },
-  aux: { label: '辅助余额', icon: '📎' },
+  aux: { label: '辅助余额', icon: '' },
 }
 
 // WP 域循环中文标签：与程序裁剪页页签同一来源（原先各写一份，公式管理写成「G 生产循环 / J 投资循环 / L 人力循环」）
@@ -1857,13 +1871,13 @@ const treeData = computed(() => {
   // ── 扩展节点（非五域核心，保留合并/表间/数据质量规则） ──
   // 合并报表（收敛为 ACNR report 域子集；保留为独立入口方便审计师直达）
   acnrDrivenTree.push({
-    key: 'consol_report', label: '合并报表', icon: '🔗', children:
+    key: 'consol_report', label: '合并报表', icon: '', children:
       CONSOL_REPORT_TREE_ITEMS.map((item) => ({ ...item, icon: '' })),
   })
 
   // 合并附注公式（模板级单元格公式，独立于单体附注校验预设）
   acnrDrivenTree.push({
-    key: 'consol_note', label: '合并附注', icon: '📝',
+    key: 'consol_note', label: '合并附注', icon: '',
     children: consolNoteTreeChildren.value.length
       ? consolNoteTreeChildren.value
       : [{ key: 'consol_note_loading', label: '加载中…', icon: '⏳' }],
@@ -1871,7 +1885,7 @@ const treeData = computed(() => {
 
   // 合并工作底稿
   acnrDrivenTree.push({
-    key: 'consolidation', label: '合并工作底稿', icon: '🔗', children: [
+    key: 'consolidation', label: '合并工作底稿', icon: '', children: [
       { key: 'consol_info', label: '基本信息表', icon: '', _consolSheet: 'info' },
       { key: 'consol_cost', label: '投资明细-成本法和公允值', icon: '', _consolSheet: 'cost' },
       { key: 'consol_equity_inv', label: '投资明细-权益法', icon: '', _consolSheet: 'equity_inv' },
@@ -1885,27 +1899,27 @@ const treeData = computed(() => {
   // 表间审核（Task 6.2 / MEDIUM-2：父节点 key 一律经 crossCheckNodeKey 生成，
   // 与 crossCheckRulesMap 的 key 同源——避免树 key 与规则 map key 偏移致右栏恒空）
   acnrDrivenTree.push({
-    key: 'cross_check', label: '表间审核', icon: '🔗', children: [
+    key: 'cross_check', label: '表间审核', icon: '', children: [
       { key: crossCheckNodeKey('report_note'), label: '报表 ↔ 附注', icon: '🔄', children: crossCheckItems.value.report_note },
       { key: crossCheckNodeKey('report_wp'), label: '报表 ↔ 底稿', icon: '🔄', children: crossCheckItems.value.report_wp },
       { key: crossCheckNodeKey('note_wp'), label: '附注 ↔ 底稿', icon: '🔄', children: crossCheckItems.value.note_wp },
       { key: crossCheckNodeKey('consol'), label: '合并 ↔ 报表', icon: '🔄', children: [
-        { key: 'cross_cr_1', label: '合并抵消分录 ↔ 合并试算表', icon: '📌' },
-        { key: 'cross_cr_2', label: '模拟权益法 ↔ 净资产表', icon: '📌' },
-        { key: 'cross_cr_3', label: '资本公积变动 ↔ 合并报表', icon: '📌' },
+        { key: 'cross_cr_1', label: '合并抵消分录 ↔ 合并试算表', icon: '' },
+        { key: 'cross_cr_2', label: '模拟权益法 ↔ 净资产表', icon: '' },
+        { key: 'cross_cr_3', label: '资本公积变动 ↔ 合并报表', icon: '' },
       ]},
     ],
   })
 
   // 数据质量规则（外链）
   acnrDrivenTree.push({
-    key: 'data_quality', label: '数据质量规则', icon: '📐',
+    key: 'data_quality', label: '数据质量规则', icon: '',
     _isExternalLink: true,
     _externalRoute: '/ledger-import/validation-rules',
     children: [
-      { key: 'dq_l1', label: 'L1 基础格式校验', icon: '📌', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
-      { key: 'dq_l2', label: 'L2 逻辑一致性', icon: '📌', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
-      { key: 'dq_l3', label: 'L3 跨表核对', icon: '📌', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
+      { key: 'dq_l1', label: 'L1 基础格式校验', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
+      { key: 'dq_l2', label: 'L2 逻辑一致性', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
+      { key: 'dq_l3', label: 'L3 跨表核对', _isExternalLink: true, _externalRoute: '/ledger-import/validation-rules' },
     ],
   })
 
@@ -3180,6 +3194,20 @@ const categoryCounts = computed(() => ({
   logic_check: currentRows.value.filter(r => r.formula && r.formula_category === 'logic_check').length,
   reasonability: currentRows.value.filter(r => r.formula && r.formula_category === 'reasonability').length,
 }))
+
+// spec 公式管理第二轮体检 #3：科目级后端覆盖度（只看带 value_hint / current_value 的公式条目；
+// 只读投影行与无公式行不计入）。无公式条目可统计时返回 null（不显示提示条）。
+const surfacedCoverageSummary = computed(() => {
+  const rows = filteredRows.value.filter((r: any) =>
+    r.formula && !r.readonly && r.formula_source !== '底稿公式(wp_formula)'
+    && (r.value_hint || r.current_value != null || r.current_values || r.check_status))
+  if (!rows.length) return null
+  const withValue = rows.filter((r: any) => r.current_value != null || r.current_values || r.check_status).length
+  const hintRows = rows.filter((r: any) => r.value_hint && typeof r.value_hint === 'object')
+  const realtime = hintRows.filter((r: any) => r.value_hint?.text === '页面计算').length
+  const noRecord = hintRows.filter((r: any) => r.value_hint?.text === '无记录').length
+  return { total: rows.length, withValue, realtime, noRecord }
+})
 
 // ── 选择 ──
 const selectedRows = ref<any[]>([])
@@ -4649,5 +4677,13 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 }
 :deep(.el-table__row.gt-fm-user-new) {
   background: rgba(232, 244, 253, 0.5) !important;  /* 蓝色 */
+}
+.gt-fm-coverage-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--gt-font-size-xs);
+  color: var(--gt-color-text-secondary);
 }
 </style>

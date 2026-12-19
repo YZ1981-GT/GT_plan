@@ -7,7 +7,7 @@
   <div class="gt-fe-help">
     <div class="gt-fe-section-title">语法说明</div>
     <div class="gt-fe-help-content">
-          <div class="gt-fe-help-group">📐 取数函数（点击左侧按钮弹窗选择）</div>
+          <div class="gt-fe-help-group">取数函数（点击左侧按钮弹窗选择）</div>
           <div class="gt-fe-help-tip">
             💡 公式结果自动写入<b>当前行</b>。例如在 BS-027（资产总计）行配置公式，计算结果就填入该行。
           </div>
@@ -62,7 +62,7 @@
             <span>连续求和后减去某行（如扣除某项）</span>
           </div>
 
-          <div class="gt-fe-help-group">🔍 逻辑校验</div>
+          <div class="gt-fe-help-group">逻辑校验</div>
           <div class="gt-fe-help-item">
             <code>ROW('BS-053') = ROW('BS-129')</code>
             <span>资产总计 应等于 负债和权益总计</span>
@@ -102,7 +102,7 @@
             <span>变动超30%时必须填写原因</span>
           </div>
 
-          <div class="gt-fe-help-group">🔢 运算符</div>
+          <div class="gt-fe-help-group">运算符</div>
           <div class="gt-fe-help-item">
             <code>+ - * /</code>
             <span>加减乘除四则运算</span>

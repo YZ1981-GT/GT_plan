@@ -14,7 +14,7 @@
 <template>
   <el-dropdown trigger="click" @command="onCommand">
     <el-button size="small" :loading="busy" :data-testid="`fie-${mode}`">
-      {{ mode === 'package' ? '📦 公式包 ▾' : '导入导出 ▾' }}
+      {{ mode === 'package' ? '公式包 ▾' : '导入导出 ▾' }}
     </el-button>
     <template #dropdown>
       <el-dropdown-menu>
@@ -83,7 +83,35 @@ async function onFile(ev: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  const result = await ie.importData(file)
+
+  // 第一步：persist=false 校验预览（不入库，只看会导入什么）
+  const preview = await ie.importData(file, { persist: false })
+  if (!preview) return
+  if (!preview.imported_count) {
+    ElMessage.warning(`没有可导入的有效公式${preview.skipped_count ? `，跳过 ${preview.skipped_count} 条` : ''}`)
+    return
+  }
+
+  // 第二步：构造预览摘要让用户确认
+  const skippedLines = preview.skipped.slice(0, 8)
+    .map((s) => `第${s.row_number}行 ${s.page_key}/${s.target_cell}：${s.reason}`)
+  const summary = [
+    `校验通过 ${preview.imported_count} 条公式`,
+    preview.skipped_count ? `跳过 ${preview.skipped_count} 条（悬空/无效）` : '',
+    skippedLines.length ? `跳过明细（前${skippedLines.length}条）：\n${skippedLines.join('\n')}` : '',
+    '\n确认后将入库（与现有预设相同条目的会更新而非重复新增）。',
+  ].filter(Boolean).join('\n')
+
+  try {
+    await ElMessageBox.confirm(
+      h('div', { style: 'white-space: pre-line;' }, summary),
+      '导入预览',
+      { confirmButtonText: '确认导入', cancelButtonText: '取消', type: 'info' },
+    )
+  } catch { return } // 用户取消
+
+  // 第三步：实际入库
+  const result = await ie.importData(file, { persist: true })
   if (!result) return
   emit('imported', result)
   if (result.skipped_count > 0) {

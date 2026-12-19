@@ -12,7 +12,7 @@
   本面板 = 「公式健康度」，公式看板内嵌的那个 = 「项目健康度」。
 -->
 <template>
-  <el-dialog v-model="visible" title="📈 公式健康度" width="780px" top="4vh" append-to-body destroy-on-close>
+  <el-dialog v-model="visible" title="公式健康度" width="780px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fhd">
       <!-- 顶部总览卡片 -->
       <div class="gt-fhd-overview">
@@ -40,15 +40,15 @@
 
       <!-- 报表域详情 -->
       <div v-if="stats?.report" class="gt-fhd-section">
-        <div class="gt-fhd-section-title">📑 报表公式</div>
+        <div class="gt-fhd-section-title">报表公式</div>
         <div class="gt-fhd-bar-row">
           <span class="gt-fhd-bar-label">覆盖率</span>
           <el-progress :percentage="stats.report.coverage_percent" :color="overallColor" :stroke-width="12" style="flex: 1;" />
           <span class="gt-fhd-bar-num">{{ stats.report.with_formula }}/{{ stats.report.total }}</span>
         </div>
         <div class="gt-fhd-tags">
-          <el-tag size="small" effect="plain">⚡ 自动运算 {{ stats.report.by_category.auto_calc }}</el-tag>
-          <el-tag size="small" type="warning" effect="plain">🔍 逻辑审核 {{ stats.report.by_category.logic_check }}</el-tag>
+          <el-tag size="small" effect="plain">自动运算 {{ stats.report.by_category.auto_calc }}</el-tag>
+          <el-tag size="small" type="warning" effect="plain">逻辑审核 {{ stats.report.by_category.logic_check }}</el-tag>
           <el-tag size="small" type="success" effect="plain">💡 合理性 {{ stats.report.by_category.reasonability }}</el-tag>
           <el-tag size="small" type="info" effect="plain">⬜ 未配置 {{ stats.report.without_formula }}</el-tag>
         </div>
@@ -56,7 +56,7 @@
 
       <!-- 表间审核详情 -->
       <div v-if="stats?.cross_check" class="gt-fhd-section">
-        <div class="gt-fhd-section-title">🔗 表间审核</div>
+        <div class="gt-fhd-section-title">表间审核</div>
         <div class="gt-fhd-bar-row">
           <span class="gt-fhd-bar-label">通过率</span>
           <el-progress :percentage="stats.cross_check.pass_rate"
@@ -73,17 +73,17 @@
 
       <!-- 推送状态 -->
       <div v-if="stats?.push" class="gt-fhd-section">
-        <div class="gt-fhd-section-title">📤 公式推送</div>
+        <div class="gt-fhd-section-title">公式推送</div>
         <div class="gt-fhd-tags">
           <el-tag size="small" type="success" effect="plain">✅ 自动 {{ stats.push.auto }}</el-tag>
-          <el-tag size="small" type="info" effect="plain">✋ 人工 {{ stats.push.manual }}</el-tag>
-          <el-tag v-if="stats.push.conflict" size="small" type="danger" effect="plain">⚠️ 冲突 {{ stats.push.conflict }}</el-tag>
+          <el-tag size="small" type="info" effect="plain">人工 {{ stats.push.manual }}</el-tag>
+          <el-tag v-if="stats.push.conflict" size="small" type="danger" effect="plain">⚠冲突 {{ stats.push.conflict }}</el-tag>
         </div>
       </div>
 
       <!-- 各域公式位统计 -->
       <div v-if="domainEntries.length" class="gt-fhd-section">
-        <div class="gt-fhd-section-title">📊 各域公式位分布</div>
+        <div class="gt-fhd-section-title">各域公式位分布</div>
         <div class="gt-fhd-domain-grid">
           <div v-for="[domain, layers] in domainEntries" :key="domain" class="gt-fhd-domain-card">
             <div class="gt-fhd-domain-name">{{ domainLabels[domain] || domain }}</div>

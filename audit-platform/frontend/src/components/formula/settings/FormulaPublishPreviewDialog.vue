@@ -55,7 +55,7 @@
 
         <!-- P1-3：冲突项目高亮面板 -->
         <section v-if="conflictProjects.length" class="gt-fpp-gap">
-          <div class="gt-fpp-h" style="color: var(--el-color-danger);">⚠️ 冲突项目（{{ conflictProjects.length }} 个需处理）</div>
+          <div class="gt-fpp-h" style="color: var(--el-color-danger);">⚠冲突项目（{{ conflictProjects.length }} 个需处理）</div>
           <div class="gt-fpp-conflict-list">
             <div v-for="cp in conflictProjects" :key="cp.project_id" class="gt-fpp-conflict-item">
               <span class="gt-fpp-conflict-name">{{ cp.name }}</span>

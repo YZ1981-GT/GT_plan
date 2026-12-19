@@ -29,8 +29,10 @@
               <template #default="{ row }">
                 <GtGridCell :editable="!!row.id" :value="cellValue(row, 'formula')">
                   <template #display><code>{{ cellValue(row, 'formula') || '—' }}</code></template>
-                  <ElInput :model-value="String(cellValue(row, 'formula') ?? '')" size="small"
-                    placeholder="如 TB('1001','期末余额') 或 ROW('BS-001')" @change="(v: unknown) => onCellEdit(row, 'formula', v)" />
+                  <FormulaExpressionEditor
+                    :model-value="String(cellValue(row, 'formula') ?? '')" compact
+                    :project-id="projectId" :year="year"
+                    @update:model-value="(v: string) => onCellEdit(row, 'formula', v)" />
                 </GtGridCell>
               </template>
             </el-table-column>
@@ -62,7 +64,7 @@
         <template v-else>
           <el-alert type="info" :closable="false" show-icon class="gt-cfmp-source-note">
             <template #title>
-              合并附注有两条取数路径：<b>🧮 公式计算</b>（本页维护，按试算表口径算含调整/抵销的合并数，附注页「按公式填入」触发；
+              合并附注有两条取数路径：<b>公式计算</b>（本页维护，按试算表口径算含调整/抵销的合并数，附注页「按公式填入」触发；
               「🔄 重新汇总」用它算各差额节点）· <b>📋 明细映射 / 🔄 重新汇总</b>（各子企业按确认过的对应规则从单体附注拉个别数，
               差额节点按抵销分录算差额，再自下而上汇总到所选节点）。两者写入同一章节，以最后执行的为准；
               推送后与试算表变动后的自动刷新不覆盖从单体附注拉来的数，公式值有变化只标「待更新」。
@@ -81,7 +83,7 @@
             <div class="gt-cfmp-actions">
               <el-button size="small" :loading="loading" @click="load">🔄 刷新</el-button>
               <el-button v-if="canManage" size="small" :loading="saving" data-testid="consol-note-formula-reseed"
-                @click="reseed">🌱 重新种子化</el-button>
+                @click="reseed">重新种子化</el-button>
               <el-button v-if="canManage" size="small" type="primary" data-testid="consol-note-formula-add"
                 :disabled="!selectedSectionId" @click="openCreate">+ 新增公式</el-button>
             </div>
@@ -93,8 +95,10 @@
               <template #default="{ row }">
                 <GtGridCell :editable="canManage" :value="cellValue(row, 'formula')">
                   <template #display><code>{{ cellValue(row, 'formula') }}</code></template>
-                  <ElInput :model-value="String(cellValue(row, 'formula') ?? '')" size="small"
-                    @change="(v: unknown) => onCellEdit(row, 'formula', v)" />
+                  <FormulaExpressionEditor
+                    :model-value="String(cellValue(row, 'formula') ?? '')" compact
+                    :project-id="projectId" :year="year"
+                    @update:model-value="(v: string) => onCellEdit(row, 'formula', v)" />
                 </GtGridCell>
               </template>
             </el-table-column>
@@ -119,7 +123,7 @@
           </el-table>
         </template>
       </el-tab-pane>
-      <el-tab-pane name="push" label="📤 合并推送">
+      <el-tab-pane name="push" label="合并推送">
         <ConsolPushPanel v-if="panelTab === 'push'" ref="pushPanelRef" :project-id="projectId" :year="year" />
       </el-tab-pane>
     </el-tabs>
@@ -175,6 +179,7 @@ import { handleApiError } from '@/utils/errorHandler'
 import { formatTime, reportTypeLabel } from '@/components/consolidation/composables/consolTrialView'
 import ConsolPushPanel from '@/components/consolidation/ConsolPushPanel.vue'
 import GtGridCell from '@/components/grid/GtGridCell.vue'
+import FormulaExpressionEditor from './FormulaExpressionEditor.vue'
 import { ElInput, ElSelect } from '@/components/grid/adapters'
 
 defineOptions({ name: 'ConsolFormulaManagementPanel' })

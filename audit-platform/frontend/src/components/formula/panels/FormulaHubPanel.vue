@@ -3,7 +3,7 @@
     <!-- 一、链路状态 -->
     <div class="gt-fhub-section">
       <div class="gt-fhub-title">
-        <span>🔗 数据链路（四表 → 未审 → 调整 → 审定 → 报表 → 底稿 → 附注）</span>
+        <span>数据链路（四表 → 未审 → 调整 → 审定 → 报表 → 底稿 → 附注）</span>
         <el-button size="small" link type="primary" :loading="statusLoading" @click="loadStatus">刷新状态</el-button>
       </div>
       <el-alert v-if="statusError" :title="statusError" type="warning" :closable="false" show-icon />
@@ -61,7 +61,7 @@
     <!-- 三、本底稿的值来源（从底稿打开公式管理时） -->
     <div v-if="wpId" class="gt-fhub-section" data-testid="hub-wp-sources">
       <div class="gt-fhub-title">
-        <span>📄 本底稿的值来源（{{ wpSourceCode || wpCode || '当前底稿' }}，点一行在下方查看来源）</span>
+        <span>本底稿的值来源（{{ wpSourceCode || wpCode || '当前底稿' }}，点一行在下方查看来源）</span>
         <el-button size="small" link type="primary" :loading="wpSourcesLoading" @click="loadWpSources">刷新</el-button>
       </div>
       <el-alert v-if="wpSourcesError" :title="wpSourcesError" type="warning" :closable="false" show-icon />
@@ -89,7 +89,7 @@
 
     <!-- 四、查来源 -->
     <div class="gt-fhub-section">
-      <div class="gt-fhub-title"><span>🔎 查试算表科目来源</span></div>
+      <div class="gt-fhub-title"><span>查试算表科目来源</span></div>
       <div class="gt-fhub-actions">
         <el-select v-model="lookupCode" size="small" filterable allow-create default-first-option clearable
           placeholder="选择或输入标准科目码" style="width: 240px" :loading="tbAccountsLoading"

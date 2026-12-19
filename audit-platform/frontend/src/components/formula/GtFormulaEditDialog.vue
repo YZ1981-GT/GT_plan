@@ -53,7 +53,7 @@
           size="small"
           :loading="sourceApi.restoring.value"
           @click="onRestorePreset"
-        >↩️ 恢复预设公式</el-button>
+        >↩恢复预设公式</el-button>
         <span class="gt-fe-type-hint">删除该单元的自定义覆盖，回退到系统预设公式。</span>
       </el-form-item>
 

@@ -6,10 +6,10 @@
   `askApplyScope(domain, slotKeys)`：本项目保存成功后由宿主调用，弹出应用范围选择。
 -->
 <template>
-  <el-button size="small" data-testid="fm-global-settings" @click="openGlobalSettings">⚙ 全局设置</el-button>
+  <el-button size="small" data-testid="fm-global-settings" @click="openGlobalSettings">全局设置</el-button>
   <template v-if="projectId">
-    <el-button size="small" data-testid="fm-template-save" @click="showSave = true">📑 保存为模板</el-button>
-    <el-button v-if="canEditProject" size="small" data-testid="fm-template-subscribe" @click="showSubscribe = true">🔗 订阅模板</el-button>
+    <el-button size="small" data-testid="fm-template-save" @click="showSave = true">保存为模板</el-button>
+    <el-button v-if="canEditProject" size="small" data-testid="fm-template-subscribe" @click="showSubscribe = true">订阅模板</el-button>
     <!-- spec formula-governance-coverage-closure R4：本项目公式包（导出本项目适配 / 导入为本项目适配） -->
     <FormulaImportExportDropdown mode="package" :project-id="projectId" :can-edit-project="canEditProject"
       @package-applied="onPackageApplied" />

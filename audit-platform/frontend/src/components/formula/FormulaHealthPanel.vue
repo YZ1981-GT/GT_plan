@@ -22,14 +22,14 @@
     <div class="gt-fh-cards">
       <!-- 1. 推送覆盖率 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">📤 推送覆盖率</div>
+        <div class="gt-fh-card-title">推送覆盖率</div>
         <div class="gt-fh-card-value" :style="{ color: pctColor(pushCovPct) }">{{ pushCovPct }}%</div>
         <div class="gt-fh-card-desc">{{ pushCovDesc }}</div>
       </div>
 
       <!-- 2. 推送成功率 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">⚡ 推送成功率</div>
+        <div class="gt-fh-card-title">推送成功率</div>
         <div class="gt-fh-card-value" :style="{ color: pctColor(pushSuccPct) }">
           {{ data?.push_success_rate?.has_run ? pushSuccPct + '%' : '—' }}
         </div>
@@ -38,7 +38,7 @@
 
       <!-- 3. 公式配置率 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">📐 报表公式配置率</div>
+        <div class="gt-fh-card-title">报表公式配置率</div>
         <div class="gt-fh-card-value" :style="{ color: configPct == null ? 'var(--gt-color-text-tertiary)' : pctColor(configPct) }">
           {{ configPct == null ? '—' : `${configPct}%` }}
         </div>
@@ -47,7 +47,7 @@
 
       <!-- 4. 冲突待确认 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">⚠️ 冲突待确认</div>
+        <div class="gt-fh-card-title">⚠冲突待确认</div>
         <div class="gt-fh-card-value" :style="{ color: pendingCount > 0 ? 'var(--gt-color-danger)' : 'var(--gt-color-success)' }">
           {{ pendingCount }}
         </div>
@@ -56,7 +56,7 @@
 
       <!-- 5. 表间审核通过率 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">🔍 表间审核通过率</div>
+        <div class="gt-fh-card-title">表间审核通过率</div>
         <div class="gt-fh-card-value" :style="{ color: pctColor(crossCheckPct) }">
           {{ data?.cross_check_pass_rate?.has_results ? crossCheckPct + '%' : '—' }}
         </div>

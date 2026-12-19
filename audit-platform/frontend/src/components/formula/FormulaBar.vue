@@ -76,7 +76,7 @@
     <div class="formula-meta" v-if="hasFormula || isMerged || hasFetchRule">
       <el-tag v-if="hasFormula" size="small" :type="(formulaTypeColor) || undefined" effect="plain" title="公式类型">{{ formulaTypeLabel || '公式' }}</el-tag>
       <el-tag v-if="isMerged" size="small" type="warning" effect="plain">合并{{ mergeRange }}</el-tag>
-      <el-tag v-if="hasFetchRule" size="small" type="info" effect="plain">🔗取数</el-tag>
+      <el-tag v-if="hasFetchRule" size="small" type="info" effect="plain">取数</el-tag>
     </div>
   </div>
 

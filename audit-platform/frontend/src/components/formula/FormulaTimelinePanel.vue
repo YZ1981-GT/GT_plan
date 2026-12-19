@@ -6,7 +6,7 @@
 <template>
   <div v-loading="loading" class="gt-ftl-panel">
     <div class="gt-ftl-header">
-      <span class="gt-ftl-title">📜 公式版本时间轴</span>
+      <span class="gt-ftl-title">公式版本时间轴</span>
       <el-button size="small" @click="load">刷新</el-button>
       <span class="gt-ftl-muted">{{ events.length }} 条事件</span>
     </div>

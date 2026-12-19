@@ -16,7 +16,7 @@
     />
     <el-tabs v-model="activeTab">
       <!-- 报表引用 -->
-      <el-tab-pane label="📊 报表行" name="report">
+      <el-tab-pane label="报表行" name="report">
         <div class="gt-ref-filter">
           <el-input v-model="reportSearch" placeholder="搜索行次编码或名称..." size="small" clearable style="width: 250px" />
           <el-select v-model="reportPeriod" size="small" style="width: 100px">
@@ -71,7 +71,7 @@
       </el-tab-pane>
 
       <!-- 附注引用 -->
-      <el-tab-pane label="📝 其他附注" name="note">
+      <el-tab-pane label="其他附注" name="note">
         <div class="gt-ref-filter">
           <el-input v-model="noteSearch" placeholder="搜索章节..." size="small" clearable style="width: 250px" />
           <!-- 地址库条目按「章节 × 合计行 × 表头列」逐条登记，选哪一条就插哪一列；期间选择只给页面自带的章节列表用 -->
@@ -97,7 +97,7 @@
       </el-tab-pane>
 
       <!-- 底稿单元格引用（ACNR WP 域） -->
-      <el-tab-pane label="🧾 底稿单元格" name="wp">
+      <el-tab-pane label="底稿单元格" name="wp">
         <div class="gt-ref-filter">
           <el-select
             v-model="selectedWpSheetAddrId"

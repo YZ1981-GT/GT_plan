@@ -6,7 +6,7 @@
 -->
 <template>
   <div v-if="rules.length" class="gt-fcb">
-    <div class="gt-fcb-title">🔗 关联的表间审核（{{ rules.length }} 条）</div>
+    <div class="gt-fcb-title">关联的表间审核（{{ rules.length }} 条）</div>
     <div v-for="cc in rules" :key="cc.rule_id" class="gt-fcb-item">
       <span :style="{ color: cc.status === 'passed' ? 'var(--el-color-success, #67c23a)' : 'var(--el-color-danger, #f56c6c)' }">
         {{ cc.status === 'passed' ? '✅' : '❌' }}

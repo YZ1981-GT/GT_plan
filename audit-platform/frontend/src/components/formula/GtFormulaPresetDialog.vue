@@ -28,7 +28,7 @@
   >
     <el-tabs v-model="activeTab" class="gt-fpd-tabs">
       <!-- ─── 说明文档（单一源） ─── -->
-      <el-tab-pane label="📖 公式管理说明" name="doc">
+      <el-tab-pane label="公式管理说明" name="doc">
         <div v-loading="docLoading" class="gt-fpd-doc">
           <template v-if="doc">
             <div class="gt-fpd-doc-head">
@@ -49,7 +49,7 @@
       </el-tab-pane>
 
       <!-- ─── 预设浏览/编辑 ─── -->
-      <el-tab-pane label="🗂 预设浏览" name="browse">
+      <el-tab-pane label="预设浏览" name="browse">
         <div class="gt-fpd-browse">
           <!-- 左：页面清单 -->
           <div class="gt-fpd-pages" v-loading="pagesLoading">

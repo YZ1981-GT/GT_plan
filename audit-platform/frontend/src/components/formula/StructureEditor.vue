@@ -5,7 +5,7 @@
       <div class="se-header-left">
         <h3 class="se-title">表样编辑</h3>
         <div class="se-info-tags">
-          <span v-if="props.projectName" class="se-tag se-tag-unit">🏢 {{ props.projectName }}</span>
+          <span v-if="props.projectName" class="se-tag se-tag-unit">{{ props.projectName }}</span>
           <span v-if="props.templateType" class="se-tag se-tag-tpl">{{ props.templateType === 'listed' ? '上市版' : '国企版' }}</span>
           <span v-if="props.reportScope" class="se-tag se-tag-scope">{{ props.reportScope === 'consolidated' ? '合并' : '单体' }}</span>
           <span v-if="props.year" class="se-tag se-tag-year">{{ props.year }}年</span>
@@ -45,12 +45,12 @@
       <el-divider direction="vertical" />
       <el-button size="small" @click="saveEdits" :loading="saving" type="primary">保存</el-button>
       <el-button size="small" @click="runFormulas" :loading="calculating">执行公式</el-button>
-      <el-button size="small" @click="showFormulaManager = true">⚙️ 公式管理</el-button>
+      <el-button size="small" @click="showFormulaManager = true">公式管理</el-button>
       <el-divider direction="vertical" />
       <el-button size="small" @click="$emit('export-excel')">导出Excel</el-button>
       <el-button size="small" @click="$emit('export-word')">导出Word</el-button>
       <!-- Sprint 3 Task 3.4: 项目级自定义模板版本历史 -->
-      <el-button data-test="se-version-history" size="small" text @click="onOpenVersions">📜 版本历史</el-button>
+      <el-button data-test="se-version-history" size="small" text @click="onOpenVersions">版本历史</el-button>
       <el-divider direction="vertical" />
       <el-checkbox v-model="showFormulas" size="small">显示公式</el-checkbox>
       <el-checkbox v-model="showSources" size="small">显示数据源</el-checkbox>
@@ -93,56 +93,56 @@
 
       <!-- 右下：操作说明 -->
       <div class="help-area">
-        <div class="help-title">📖 操作说明</div>
+        <div class="help-title">操作说明</div>
 
         <div class="help-section">
           <div class="help-subtitle">基本操作</div>
-          <div class="help-item">🖱️ <b>单击</b>单元格 → 选中，查看公式和数据源</div>
-          <div class="help-item">🖱️ <b>双击</b>单元格 → 进入编辑模式，直接修改值</div>
-          <div class="help-item">⌨️ <b>Enter</b> → 确认编辑，移到下一行</div>
-          <div class="help-item">⌨️ <b>Esc</b> → 取消编辑</div>
-          <div class="help-item">⌨️ <b>Tab</b> → 跳到下一个单元格</div>
-          <div class="help-item">⌨️ <b>方向键</b> → 在单元格间导航</div>
+          <div class="help-item"><b>单击</b>单元格 → 选中，查看公式和数据源</div>
+          <div class="help-item"><b>双击</b>单元格 → 进入编辑模式，直接修改值</div>
+          <div class="help-item">⌨<b>Enter</b> → 确认编辑，移到下一行</div>
+          <div class="help-item">⌨<b>Esc</b> → 取消编辑</div>
+          <div class="help-item">⌨<b>Tab</b> → 跳到下一个单元格</div>
+          <div class="help-item">⌨<b>方向键</b> → 在单元格间导航</div>
         </div>
 
         <div class="help-section">
           <div class="help-subtitle">公式与取数</div>
-          <div class="help-item">📐 选中单元格后在顶部<b>公式栏</b>输入公式</div>
-          <div class="help-item">🔗 点击<b>执行公式</b>按钮运行所有公式并回填结果</div>
-          <div class="help-item">📊 <span class="help-badge auto">自动</span> 标记的单元格由公式自动计算</div>
-          <div class="help-item">✏️ <span class="help-badge manual">手动</span> 标记的单元格为用户手动输入</div>
+          <div class="help-item">选中单元格后在顶部<b>公式栏</b>输入公式</div>
+          <div class="help-item">点击<b>执行公式</b>按钮运行所有公式并回填结果</div>
+          <div class="help-item"><span class="help-badge auto">自动</span> 标记的单元格由公式自动计算</div>
+          <div class="help-item"><span class="help-badge manual">手动</span> 标记的单元格为用户手动输入</div>
         </div>
 
         <div class="help-section">
           <div class="help-subtitle">行列操作</div>
           <div class="help-item">➕ <b>插入行/列</b> → 在选中位置前插入</div>
-          <div class="help-item">➖ <b>删除行/列</b> → 删除选中的行或列</div>
+          <div class="help-item"><b>删除行/列</b> → 删除选中的行或列</div>
           <div class="help-item">💡 插入/删除后公式引用会自动调整偏移</div>
         </div>
 
         <div class="help-section">
           <div class="help-subtitle">保存与导出</div>
-          <div class="help-item">💾 <b>Ctrl+S</b> → 快捷保存（自动创建版本快照）</div>
-          <div class="help-item">📤 导出为 <b>Excel</b> 或 <b>Word</b>（致同三线表格式）</div>
+          <div class="help-item"><b>Ctrl+S</b> → 快捷保存（自动创建版本快照）</div>
+          <div class="help-item">导出为 <b>Excel</b> 或 <b>Word</b>（致同三线表格式）</div>
           <div class="help-item">🔄 <b>版本历史</b> → 查看/对比/回滚历史版本</div>
         </div>
 
         <div class="help-section">
           <div class="help-subtitle">可视化选项</div>
-          <div class="help-item">☑️ <b>显示公式</b> → 单元格下方显示公式文本</div>
-          <div class="help-item">☑️ <b>显示数据源</b> → 有取数绑定的格显示🔗图标</div>
-          <div class="help-item">☑️ <b>显示状态</b> → 左边框颜色标识单元格状态</div>
+          <div class="help-item"><b>显示公式</b> → 单元格下方显示公式文本</div>
+          <div class="help-item"><b>显示数据源</b> → 有取数绑定的格显示图标</div>
+          <div class="help-item"><b>显示状态</b> → 左边框颜色标识单元格状态</div>
         </div>
 
         <!-- 当前选中单元格信息 -->
         <div v-if="currentCellInfo" class="help-section" style="border-top: 1px solid var(--gt-color-border-purple); padding-top: 10px;">
-          <div class="help-subtitle">📍 当前选中</div>
+          <div class="help-subtitle">当前选中</div>
           <div class="help-item">地址：<code>{{ currentCellInfo.address }}</code></div>
           <div class="help-item" v-if="currentCellInfo.formula">公式：<code style="color: var(--gt-color-primary);">{{ currentCellInfo.formula }}</code></div>
           <div class="help-item">值：<b>{{ formatValue(currentCellInfo.value) || '-' }}</b></div>
           <div class="help-item" v-if="currentCellInfo.is_merged">合并范围：{{ currentCellInfo.merge?.range }}</div>
           <div class="help-item" v-if="currentCellInfo.fetch_rule_id">
-            <el-button size="small" text type="primary" @click="traceSource">🔗 查看数据来源</el-button>
+            <el-button size="small" text type="primary" @click="traceSource">查看数据来源</el-button>
           </div>
         </div>
       </div>
@@ -160,7 +160,7 @@
     <!-- 版本历史弹窗（Sprint 3 Task 3.4：自定义附注模板版本回滚） -->
     <el-dialog
       v-model="showVersions"
-      title="📜 自定义模板版本历史"
+      title="自定义模板版本历史"
       width="640px"
       append-to-body
       data-test="se-version-history-dialog"
@@ -311,7 +311,7 @@
             <el-table-column label="分类" width="90">
               <template #default="{ row }">
                 <GtGridCell :value="row.category" kind="select">
-                  <template #display><span style="font-size: var(--gt-font-size-xs);">{{ ({ auto_calc: '⚡', logic_check: '🔍', reasonability: '💡' } as Record<string,string>)[row.category] || '' }}{{ ({ auto_calc: '自动', logic_check: '逻辑', reasonability: '合理' } as Record<string,string>)[row.category] || row.category }}</span></template>
+                  <template #display><span style="font-size: var(--gt-font-size-xs);">{{ ({ auto_calc: '', logic_check: '', reasonability: '💡' } as Record<string,string>)[row.category] || '' }}{{ ({ auto_calc: '自动', logic_check: '逻辑', reasonability: '合理' } as Record<string,string>)[row.category] || row.category }}</span></template>
                   <el-select v-model="row.category" size="small" style="width: 80px;">
                     <el-option label="自动" value="auto_calc" />
                     <el-option label="逻辑" value="logic_check" />
@@ -335,11 +335,11 @@
 
         <!-- Tab2: 公式编辑（含辅助工具） -->
         <el-tab-pane name="edit">
-          <template #label>✏️ 编辑公式</template>
+          <template #label>编辑公式</template>
           <div class="fm-edit-panel">
             <!-- 目标定位 -->
             <div class="fm-edit-row">
-              <span class="fm-edit-label">📍 写入目标：</span>
+              <span class="fm-edit-label">写入目标：</span>
               <el-input v-model="editTarget" size="small" placeholder="如 B2 或 C5" style="width: 120px;" />
               <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-left: 4px;">（当前选中：{{ currentCellInfo?.address || '--' }}）</span>
             </div>
@@ -353,8 +353,8 @@
             <div class="fm-edit-row">
               <span class="fm-edit-label">分类：</span>
               <el-select v-model="editCategory" size="small" style="width: 120px;">
-                <el-option label="⚡ 自动运算" value="auto_calc" />
-                <el-option label="🔍 逻辑审核" value="logic_check" />
+                <el-option label="自动运算" value="auto_calc" />
+                <el-option label="逻辑审核" value="logic_check" />
                 <el-option label="💡 合理性" value="reasonability" />
               </el-select>
               <span class="fm-edit-label" style="margin-left: 12px;">说明：</span>
@@ -498,9 +498,9 @@ async function onSheetChange(idx: string | number) {
 
 const moduleLabel = computed(() => {
   const m: Record<string, string> = {
-    disclosure_note: '📝 附注', financial_report: '📊 报表',
-    workpaper: '📋 底稿', trial_balance: '📈 试算表',
-    adjustment_summary: '📑 调整汇总', consol_worksheet: '🔗 合并差额表',
+    disclosure_note: '附注', financial_report: '报表',
+    workpaper: '📋 底稿', trial_balance: '试算表',
+    adjustment_summary: '调整汇总', consol_worksheet: '合并差额表',
   }
   return m[props.module || ''] || props.module || ''
 })
@@ -1353,7 +1353,7 @@ async function loadSelectorData() {
 }
 /* 可视化维度：显示数据源 */
 .table-container.show-sources :deep(td[data-fetch-rule])::before {
-  content: "🔗"; position: absolute; top: 1px; left: 2px; font-size: var(--gt-font-size-xs);
+  content: ""; position: absolute; top: 1px; left: 2px; font-size: var(--gt-font-size-xs);
 }
 /* 可视化维度：显示状态 */
 .table-container.show-status :deep(td[data-formula]) { border-left: 3px solid var(--gt-color-wheat) !important; }

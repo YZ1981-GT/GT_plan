@@ -6,7 +6,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="📊 公式看板 — 全局审核公式总览"
+    title="公式看板 — 全局审核公式总览"
     width="95%"
     top="2vh"
     append-to-body
@@ -21,7 +21,7 @@
          是两个不同口径。标题必须区分，否则同一项目会看到两个不同的健康度百分比。 -->
     <details v-if="projectId && year" style="margin-bottom: 10px;">
       <summary style="cursor: pointer; font-weight: 600; font-size: var(--gt-font-size-sm); padding: 4px 0;">
-        📊 项目健康度（六维度）
+        项目健康度（六维度）
       </summary>
       <FormulaHealthPanel :project-id="projectId" :year="year" />
     </details>
@@ -252,7 +252,7 @@ const filteredRows = computed(() => {
 const groupedData = computed(() => {
   const rows = filteredRows.value
   const groups: Record<string, { key: string; label: string; rows: any[]; _open: boolean }> = {}
-  const sourceLabels: Record<string, string> = { tb: '📈 试算表', note: '📝 附注', wp: '📋 底稿', row: '📊 报表行次', other: '其他' }
+  const sourceLabels: Record<string, string> = { tb: '试算表', note: '附注', wp: '📋 底稿', row: '报表行次', other: '其他' }
   for (const r of rows) {
     let gKey = ''; let gLabel = ''
     if (groupBy.value === 'domain') { gKey = r._domain || 'unknown'; gLabel = `${r._domainLabel || gKey}（${r._level || ''}）` }

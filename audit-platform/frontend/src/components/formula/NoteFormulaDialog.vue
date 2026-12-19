@@ -17,8 +17,8 @@
 
       <!-- 分类 Tab -->
       <el-tabs v-model="activeCategory" style="margin-top: 12px">
-        <el-tab-pane label="⚡ 自动运算" name="auto_calc" />
-        <el-tab-pane label="🔍 逻辑审核" name="logic_check" />
+        <el-tab-pane label="自动运算" name="auto_calc" />
+        <el-tab-pane label="逻辑审核" name="logic_check" />
         <el-tab-pane label="💡 合理性" name="reasonability" />
       </el-tabs>
 
@@ -57,11 +57,18 @@
           <template #default="{ row }">
             <GtGridCell :value="row.formula" :text="row.formula || ''">
               <template #display><code style="font-size: var(--gt-font-size-xs)">{{ row.formula }}</code></template>
-              <ElInput :model-value="row.formula" size="small" @change="onFormulaCellCommit(row, 'formula', $event)">
-                <template #append>
-                  <el-button size="small" @click="openRefPicker(row)">引用</el-button>
-                </template>
-              </ElInput>
+              <div class="gt-nf-formula-cell">
+                <FormulaExpressionEditor
+                  :model-value="row.formula"
+                  compact
+                  :project-id="projectId"
+                  :year="year"
+                  :report-rows="refPickerData.reportRows"
+                  placeholder="如 TB('1001','期末余额')"
+                  @update:model-value="onFormulaCellCommit(row, 'formula', $event)"
+                />
+                <el-button size="small" @click="openRefPicker(row)">引用</el-button>
+              </div>
             </GtGridCell>
           </template>
         </el-table-column>
@@ -136,6 +143,7 @@ import type { AcnrResolveResult } from '@/services/acnr/useAcnr'
 import { formatRefIssue } from '@/utils/formulaRefIssues'
 import { showFormulaError } from '@/composables/formula/useFormulaSettings'
 import FormulaRefPicker from './FormulaRefPicker.vue'
+import FormulaExpressionEditor from './FormulaExpressionEditor.vue'
 import GtGridCell from '@/components/grid/GtGridCell.vue'
 import GtFormulaIssuePanel from './GtFormulaIssuePanel.vue'
 import { formulaOutcomeStatus, formulaCheckNumber, formulaCheckSeverity, type FormulaIssueItem, type FormulaCheckOutcome } from './formulaIssueHint'
@@ -736,4 +744,6 @@ onBeforeUnmount(() => {
 .gt-nf-target { display: flex; gap: 4px; }
 .gt-nf-target .el-select { flex: 1; min-width: 0; }
 .gt-nf-hint { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); }
+.gt-nf-formula-cell { display: flex; gap: 4px; align-items: flex-start; }
+.gt-nf-formula-cell > :first-child { flex: 1; min-width: 0; }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div class="gt-fvs" data-testid="formula-value-source">
     <div class="gt-fvs-head">
-      <span class="gt-fvs-title">🔎 数据来源</span>
+      <span class="gt-fvs-title">数据来源</span>
       <el-button v-if="trail.length > 1" size="small" link type="primary" data-testid="fvs-back" @click="back">↩ 返回上一级</el-button>
     </div>
     <el-breadcrumb v-if="trail.length > 1" separator="›" class="gt-fvs-trail">

@@ -61,19 +61,36 @@ describe('预设库模式', () => {
     expect(w.findAll('[data-command="export-package"]')).toHaveLength(0)
   })
 
-  it('合伙人导入：提交为全局候选，提示审核后生效（不说「成功导入」）', async () => {
+  it('合伙人导入：先预览校验、确认后提交为全局候选，提示审核后生效（不说「成功导入」）', async () => {
     const w = mountDd({ mode: 'preset', canImport: true })
     await (w.vm as any).$.setupState.onCommand('import')
     expect(clickSpy).toHaveBeenCalledTimes(1)
+    // 第一步：persist=false 校验预览
+    httpPost.mockResolvedValueOnce({ data: { ok: true, imported_count: 2, skipped_count: 0, imported: [], skipped: [] } })
+    // 确认框通过
+    confirm.mockResolvedValueOnce('confirm')
+    // 第二步：persist=true 实际入库
     httpPost.mockResolvedValueOnce({ data: { ok: true, imported_count: 2, skipped_count: 0, imported: [], skipped: [],
       pending_review: true, candidate: { id: 'c1', status: 'pending' } } })
     pickFile(w, '.xlsx', new File(['x'], 'f.xlsx'))
     await flushPromises()
+    expect(httpPost).toHaveBeenCalledTimes(2)
     expect(httpPost.mock.calls[0][0]).toBe('/api/formula-management/import-export/import-data')
-    expect(httpPost.mock.calls[0][2].params).toEqual({})
+    expect(httpPost.mock.calls[0][2].params).toEqual({ persist: false })
+    expect(httpPost.mock.calls[1][2].params).toEqual({ persist: true })
     expect(msg.success).toHaveBeenCalledWith(expect.stringContaining('提交为全局候选'))
     expect(msg.success.mock.calls[0][0]).not.toContain('成功导入')
     expect(w.emitted('imported')![0][0]).toMatchObject({ pending_review: true })
+  })
+
+  it('预览后取消：不发起第二次请求', async () => {
+    const w = mountDd({ mode: 'preset', canImport: true })
+    httpPost.mockResolvedValueOnce({ data: { ok: true, imported_count: 2, skipped_count: 0, imported: [], skipped: [] } })
+    confirm.mockRejectedValueOnce('cancel')
+    pickFile(w, '.xlsx', new File(['x'], 'f.xlsx'))
+    await flushPromises()
+    expect(httpPost).toHaveBeenCalledTimes(1) // 只有预览，没有入库
+    expect(msg.success).not.toHaveBeenCalled()
   })
 })
 

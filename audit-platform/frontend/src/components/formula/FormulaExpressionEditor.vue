@@ -17,7 +17,7 @@
       :placeholder="placeholder"
       @update:model-value="(v: string) => emit('update:modelValue', v)"
     />
-    <template v-if="showQuickButtons">
+    <template v-if="showQuickButtons && !compact">
       <div v-if="hasGroup('fetch')" class="gt-fe-quick-btns">
         <span class="gt-fe-btn-label">取数:</span>
         <el-button size="small" title="从试算表取某科目金额，如 TB('1001','期末余额')" @click="onQuick('TB', 'fetch')">TB</el-button>
@@ -60,7 +60,7 @@
         <el-button size="small" title="占比计算：RATIO(分子行, 分母行)，计算某项占总额比例" @click="onQuick('RATIO', 'audit')">占比</el-button>
       </div>
     </template>
-    <FormulaSyntaxHelp v-if="showSyntaxHelp" />
+    <FormulaSyntaxHelp v-if="showSyntaxHelp && !compact" />
   </div>
 </template>
 
@@ -80,6 +80,9 @@ const props = withDefaults(defineProps<{
   scope?: string
   placeholder?: string
   showQuickButtons?: boolean
+  /** 紧凑模式：表格单元格内使用（NoteFormulaDialog 等）——只留输入框（语法高亮 + 补全 + 校验），
+   *  隐藏快捷按钮组与语法帮助；引用选择等能力由宿主的「引用」按钮承接。 */
+  compact?: boolean
   /** 可选裁剪按钮组；缺省显示全部四组 */
   quickButtonGroups?: string[]
   /** 语法帮助面板（FormulaEditDialog 主布局已有常驻帮助时传 false） */
@@ -92,6 +95,7 @@ const props = withDefaults(defineProps<{
   scope: 'report',
   placeholder: "输入公式，如 TB('1001','期末余额') 或 ROW('BS-001')+ROW('BS-002')",
   showQuickButtons: true,
+  compact: false,
   quickButtonGroups: undefined,
   showSyntaxHelp: false,
 })

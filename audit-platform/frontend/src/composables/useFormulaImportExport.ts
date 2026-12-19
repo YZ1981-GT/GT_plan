@@ -251,6 +251,10 @@ export function useFormulaImportExport() {
       const data = (response.data?.data ?? response.data) as FormulaImportResult
 
       const skippedText = data.skipped_count > 0 ? `，跳过 ${data.skipped_count} 条（引用悬空/无效）` : ''
+      // persist=false（预览模式）时不弹消息，由调用方（确认框）自行展示
+      if (opts.persist === false) {
+        return data
+      }
       if (!data.imported_count) {
         ElMessage.warning(`没有可导入的有效公式${skippedText}`)
       } else if (data.pending_review) {

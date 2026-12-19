@@ -177,7 +177,7 @@
         class="gt-fe-report-type-item"
         @click="onPickReportType(opt)"
       >
-        📊 {{ opt.label }}
+        {{ opt.label }}
       </div>
     </div>
   </el-dialog>
@@ -938,7 +938,7 @@ const sourceTreeData = computed(() => {
 
   // 1. 试算平衡表域（对齐公式管理中心）
   tree.push({
-    key: 'trial_balance', label: '试算平衡表', icon: '📑', children: [
+    key: 'trial_balance', label: '试算平衡表', icon: '', children: [
       { key: 'tb_detail', label: '科目明细', icon: '', _type: 'tb', _code: 'detail' },
       { key: 'tb_summary', label: '试算平衡表', icon: '', _type: 'tb', _code: 'summary' },
     ],
@@ -946,7 +946,7 @@ const sourceTreeData = computed(() => {
 
   // 2. 报表域
   tree.push({
-    key: 'report', label: '报表', icon: '📊', _leafCount: 6, children: [
+    key: 'report', label: '报表', icon: '', _leafCount: 6, children: [
       { key: 'r_bs', label: '资产负债表', icon: '', _type: 'report', _code: 'BS' },
       { key: 'r_is', label: '利润表', icon: '', _type: 'report', _code: 'IS' },
       { key: 'r_cfs', label: '现金流量表', icon: '', _type: 'report', _code: 'CFS' },
@@ -960,12 +960,12 @@ const sourceTreeData = computed(() => {
   // 原先拿不到本项目附注时降级到 ACNR 的附注条目，用条目名（标题）拼 NOTE 第一参 —— 取不到数；而且 ACNR 目录
   // 实际没有附注域条目，降级结果恒为「加载中…」，附注未生成时也一直这样显示。现在如实显示空态。
   if (noteSourceChildren.value.length) {
-    tree.push({ key: 'note', label: '附注', icon: '📝', _leafCount: noteSourceChildren.value.reduce((n, ch) => n + (ch.children?.length || 0), 0), children: noteSourceChildren.value })
+    tree.push({ key: 'note', label: '附注', icon: '', _leafCount: noteSourceChildren.value.reduce((n, ch) => n + (ch.children?.length || 0), 0), children: noteSourceChildren.value })
   } else {
     const placeholder = noteSourceLoaded.value
       ? { key: 'n_empty', label: '本项目本年度附注尚未生成', icon: '' }
       : { key: 'n_loading', label: '加载中…', icon: '⏳' }
-    tree.push({ key: 'note', label: '附注', icon: '📝', _leafCount: 0, children: [placeholder] })
+    tree.push({ key: 'note', label: '附注', icon: '', _leafCount: 0, children: [placeholder] })
   }
 
   // 4. 底稿域（按 cycle → parent → sheet 三级，与公式管理中心一致）
@@ -1022,7 +1022,7 @@ const sourceTreeData = computed(() => {
 
   // 5. 合并报表
   tree.push({
-    key: 'consol_report', label: '合并报表', icon: '🔗', children: [
+    key: 'consol_report', label: '合并报表', icon: '', children: [
       { key: 'consol_report_bs', label: '合并资产负债表', icon: '', _type: 'consol_report', _code: 'BS' },
       { key: 'consol_report_is', label: '合并利润表', icon: '', _type: 'consol_report', _code: 'IS' },
     ],
@@ -1030,7 +1030,7 @@ const sourceTreeData = computed(() => {
 
   // 6. 合并工作底稿
   tree.push({
-    key: 'consolidation', label: '合并工作底稿', icon: '🔗', children: [
+    key: 'consolidation', label: '合并工作底稿', icon: '', children: [
       { key: 'consol_info', label: '基本信息表', icon: '', _type: 'consol', _code: 'info' },
       { key: 'consol_cost', label: '投资明细-成本法和公允值', icon: '', _type: 'consol', _code: 'cost' },
       { key: 'consol_equity_inv', label: '投资明细-权益法', icon: '', _type: 'consol', _code: 'equity_inv' },
@@ -1043,7 +1043,7 @@ const sourceTreeData = computed(() => {
 
   // 7. 去同年报
   tree.push({
-    key: 'cross_check', label: '去同年报', icon: '🔗', children: [
+    key: 'cross_check', label: '去同年报', icon: '', children: [
       { key: 'cross_report_note', label: '报表 ↔ 附注', icon: '🔄', _type: 'cross_check', _code: 'report_note' },
       { key: 'cross_report_wp', label: '报表 ↔ 底稿', icon: '🔄', _type: 'cross_check', _code: 'report_wp' },
       { key: 'cross_note_wp', label: '附注 ↔ 底稿', icon: '🔄', _type: 'cross_check', _code: 'note_wp' },
@@ -1052,10 +1052,10 @@ const sourceTreeData = computed(() => {
 
   // 8. 数据质量超期！
   tree.push({
-    key: 'data_quality', label: '数据质量超期！', icon: '📐', children: [
-      { key: 'dq_l1', label: 'L1 基础格式校验', icon: '📌', _type: 'data_quality', _code: 'l1' },
-      { key: 'dq_l2', label: 'L2 逻辑一致性', icon: '📌', _type: 'data_quality', _code: 'l2' },
-      { key: 'dq_l3', label: 'L3 跨表核对', icon: '📌', _type: 'data_quality', _code: 'l3' },
+    key: 'data_quality', label: '数据质量超期！', icon: '', children: [
+      { key: 'dq_l1', label: 'L1 基础格式校验', _type: 'data_quality', _code: 'l1' },
+      { key: 'dq_l2', label: 'L2 逻辑一致性', _type: 'data_quality', _code: 'l2' },
+      { key: 'dq_l3', label: 'L3 跨表核对', _type: 'data_quality', _code: 'l3' },
     ],
   })
 

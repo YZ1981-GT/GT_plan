@@ -7,7 +7,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="📚 公式模板目录"
+    title="公式模板目录"
     width="900px"
     top="4vh"
     append-to-body
@@ -24,7 +24,7 @@
         style="width: 260px;"
         @input="debouncedLoad"
       >
-        <template #prefix><span>🔍</span></template>
+        <template #prefix><span></span></template>
       </el-input>
       <el-select v-model="filterDomain" placeholder="全部域" clearable size="default" style="width: 150px;" @change="loadCatalog">
         <el-option label="全部域" value="" />
@@ -35,9 +35,9 @@
         <el-option v-for="s in scopeOptions" :key="s" :label="s" :value="s" />
       </el-select>
       <el-select v-model="sortBy" size="default" style="width: 130px;" @change="loadCatalog">
-        <el-option label="🔥 热度排序" value="subscribers" />
-        <el-option label="🕐 最近更新" value="updated" />
-        <el-option label="🔤 名称排序" value="name" />
+        <el-option label="热度排序" value="subscribers" />
+        <el-option label="最近更新" value="updated" />
+        <el-option label="名称排序" value="name" />
       </el-select>
     </div>
 
@@ -69,9 +69,9 @@
         </div>
         <div class="gt-tc-card-desc">{{ tpl.description || '暂无说明' }}</div>
         <div class="gt-tc-card-footer">
-          <span class="gt-tc-stat" title="订阅项目数">👥 {{ tpl.subscriber_count || 0 }} 个项目在用</span>
-          <span class="gt-tc-stat" title="版本数">📦 v{{ tpl.version }}（{{ tpl.version_count || 0 }} 个历史版本）</span>
-          <span class="gt-tc-stat" title="最近更新">🕐 {{ formatDate(tpl.updated_at) }}</span>
+          <span class="gt-tc-stat" title="订阅项目数">{{ tpl.subscriber_count || 0 }} 个项目在用</span>
+          <span class="gt-tc-stat" title="版本数">v{{ tpl.version }}（{{ tpl.version_count || 0 }} 个历史版本）</span>
+          <span class="gt-tc-stat" title="最近更新">{{ formatDate(tpl.updated_at) }}</span>
           <span style="flex: 1;" />
           <el-button v-if="tpl.can_manage" size="small" link type="info" @click="$emit('view-detail', tpl.id)">查看详情</el-button>
           <el-button
@@ -81,7 +81,7 @@
             :disabled="isSubscribed(tpl.id)"
             @click="$emit('subscribe', tpl)"
           >
-            {{ isSubscribed(tpl.id) ? '✓ 已订阅' : '📌 订阅' }}
+            {{ isSubscribed(tpl.id) ? '✓ 已订阅' : '订阅' }}
           </el-button>
         </div>
       </div>

@@ -207,8 +207,8 @@ REALTIME: dict[str, str] = {
     "d1-6.report-item": f"列报项目判定，{_TEXT}",
     "d1-7.derecognition-suggestion": f"终止确认建议，{_TEXT}",
     "d1-7.credit-rating-suggestion": f"信用评级建议，{_TEXT}；银行名单在前端常量",
-    "note.internal-checks": "多条表内勾稽在 d1DisclosureConsistency.ts，后端未移植",
-    "note.soe-portfolio-aging": "账龄段明细行按段名对应只在页面（buildD1SoeAgingRows）；小计与合计已由后端记录",
+    "note.internal-checks": "多条表内勾稽由页面现算，后端没有存勾稽结果",
+    "note.soe-portfolio-aging": "账龄段明细行按段名对应只在页面现算；小计与合计已由后端记录",
 }
 
 #: 元数据 id → 勾稽标识（R6 / C6）；值是 ``d1_disclosure_extract.CHECK_*`` 常量的字面量（本模块只依赖标准库，

@@ -5,7 +5,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="🌐 全局公式管理 — 跨作用域总览"
+    title="全局公式管理 — 跨作用域总览"
     width="88%"
     top="3vh"
     append-to-body
@@ -17,12 +17,12 @@
     </div>
     <el-alert type="info" :closable="false" show-icon
       title="报表 / 附注预设是模板级，不计入本页统计"
-      description="报表预设存于 report_config（按适用准则共用，报表引擎直接消费），附注校验预设存于附注预设集；两者不会被复制进项目。要查看或修改它们，用下面的按钮跳到对应节点，或打开「📊 公式看板」按域总览。"
+      description="报表预设存于 report_config（按适用准则共用，报表引擎直接消费），附注校验预设存于附注预设集；两者不会被复制进项目。要查看或修改它们，用下面的按钮跳到对应节点，或打开「公式看板」按域总览。"
       style="margin-bottom: 10px;" />
     <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-      <el-button size="small" plain @click="$emit('go-report-presets')">📄 查看报表预设（模板级）</el-button>
-      <el-button size="small" plain @click="$emit('go-note-presets')">📝 查看附注预设（模板级）</el-button>
-      <el-button size="small" plain @click="$emit('open-dashboard')">📊 打开公式看板</el-button>
+      <el-button size="small" plain @click="$emit('go-report-presets')">查看报表预设（模板级）</el-button>
+      <el-button size="small" plain @click="$emit('go-note-presets')">查看附注预设（模板级）</el-button>
+      <el-button size="small" plain @click="$emit('open-dashboard')">打开公式看板</el-button>
     </div>
 
     <!-- 项目级 vs 主模板差异 -->
@@ -84,9 +84,9 @@
         本项目尚无项目级公式。项目级公式在各底稿页新增，模板级预设请走上方按钮。
       </div>
       <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
-        <el-button type="primary" plain @click="$emit('go-report-presets')">📄 去报表预设（{{ reportPresetHint }}）</el-button>
-        <el-button type="primary" plain @click="$emit('materialize-presets')">📥 把报表预设落入项目</el-button>
-        <el-button plain @click="visible = false">✏️ 手动新增公式</el-button>
+        <el-button type="primary" plain @click="$emit('go-report-presets')">去报表预设（{{ reportPresetHint }}）</el-button>
+        <el-button type="primary" plain @click="$emit('materialize-presets')">把报表预设落入项目</el-button>
+        <el-button plain @click="visible = false">手动新增公式</el-button>
       </div>
     </div>
     <div v-else style="max-height: 72vh; overflow-y: auto;">

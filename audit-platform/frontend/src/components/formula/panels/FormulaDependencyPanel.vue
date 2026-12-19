@@ -3,7 +3,7 @@
 <template>
   <div v-if="visible && data" class="gt-fm-dep-panel" style="margin-top: 8px; padding: 10px; border: 1px solid var(--gt-color-border, #ebeef5); border-radius: 6px; background: var(--gt-bg-page, #fafafa);">
     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-      <span style="font-size: 13px; font-weight: 600;">📊 依赖关系</span>
+      <span style="font-size: 13px; font-weight: 600;">依赖关系</span>
       <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">{{ data.formula || '（无公式）' }}</span>
       <span style="flex: 1;" />
       <el-radio-group v-model="viewMode" size="small">

@@ -5,7 +5,7 @@
   嵌入 FormulaHealthDashboard 或独立弹窗使用。
 -->
 <template>
-  <el-dialog v-model="visible" title="📊 底稿公式覆盖率" width="800px" top="4vh" append-to-body destroy-on-close>
+  <el-dialog v-model="visible" title="底稿公式覆盖率" width="800px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fcv">
       <!-- 总览卡片 -->
       <div v-if="data" class="gt-fcv-overview">
@@ -18,8 +18,8 @@
         <div class="gt-fcv-stats">
           <div class="gt-fcv-stat"><span class="gt-fcv-num">{{ data.total }}</span> 总地址点</div>
           <div class="gt-fcv-stat"><el-tag type="success" size="small" effect="plain">✅ 自动 {{ data.auto }}</el-tag></div>
-          <div class="gt-fcv-stat"><el-tag type="info" size="small" effect="plain">✋ 人工 {{ data.manual }}</el-tag></div>
-          <div class="gt-fcv-stat" v-if="data.conflict"><el-tag type="danger" size="small" effect="plain">⚠️ 冲突 {{ data.conflict }}</el-tag></div>
+          <div class="gt-fcv-stat"><el-tag type="info" size="small" effect="plain">人工 {{ data.manual }}</el-tag></div>
+          <div class="gt-fcv-stat" v-if="data.conflict"><el-tag type="danger" size="small" effect="plain">⚠冲突 {{ data.conflict }}</el-tag></div>
         </div>
       </div>
 
@@ -28,13 +28,13 @@
         <div class="gt-fcv-h">按域分布</div>
         <div class="gt-fcv-domain-row">
           <div class="gt-fcv-domain-card">
-            <span class="gt-fcv-domain-name">📄 底稿域</span>
+            <span class="gt-fcv-domain-name">底稿域</span>
             <el-progress :percentage="data.by_domain.workpaper?.percent || 0" :stroke-width="10"
               :color="data.by_domain.workpaper?.percent >= 80 ? '#67c23a' : '#e6a23c'" />
             <span class="gt-fcv-domain-num">{{ data.by_domain.workpaper?.auto || 0 }}/{{ data.by_domain.workpaper?.total || 0 }}</span>
           </div>
           <div class="gt-fcv-domain-card">
-            <span class="gt-fcv-domain-name">📝 附注域</span>
+            <span class="gt-fcv-domain-name">附注域</span>
             <el-progress :percentage="data.by_domain.note?.percent || 0" :stroke-width="10"
               :color="data.by_domain.note?.percent >= 80 ? '#67c23a' : '#e6a23c'" />
             <span class="gt-fcv-domain-num">{{ data.by_domain.note?.auto || 0 }}/{{ data.by_domain.note?.total || 0 }}</span>

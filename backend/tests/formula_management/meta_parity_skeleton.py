@@ -498,7 +498,7 @@ def coverage_problems(cfg: SubjectGuardConfig, meta: Iterable[Mapping[str, Any]]
 
 #: 句中允许出现的英文词（至少 3 个字符才会被找出来）：技术术语与业务缩写，审计员认得；
 #: SUM 是模板单元格公式里的 Excel 函数（「模板 K = B + SUM(F:G) − SUM(H:J)」照抄模板，审计员在模板里见过）
-SOURCE_TERM_WHITELIST = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUM"})
+SOURCE_TERM_WHITELIST = frozenset({"TB", "AJE", "RJE", "ECL", "CAS", "MUS", "SQL", "PDF", "LLM", "API", "UUID", "SUM", "FV", "PD"})
 _SOURCE_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 #: 模板单元格地址（I20、A28、B100）：照抄模板坐标，不是代码标识符
 _CELL_REF_RE = re.compile(r"[A-Z]{1,3}\d{1,5}")

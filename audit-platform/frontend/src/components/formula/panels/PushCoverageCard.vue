@@ -3,7 +3,7 @@
 <template>
   <div v-if="coverage" class="gt-fm-coverage-section" style="margin-bottom: 12px; padding: 12px; background: var(--gt-bg-page, #fafafa); border-radius: 6px;">
     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-      <span style="font-size: 13px; font-weight: 600;">📤 推送覆盖率</span>
+      <span style="font-size: 13px; font-weight: 600;">推送覆盖率</span>
       <span :style="{ fontSize: '18px', fontWeight: 700, color: coverage.percentage >= 80 ? 'var(--gt-color-success)' : 'var(--gt-color-warning)' }">
         {{ coverage.percentage }}%
       </span>
