@@ -59,6 +59,10 @@ BRANCHES: dict[str, BranchSpec] = {
     "g_cycle_hub_checks.exception": BranchSpec(check="g_cycle_hub_checks", kind="exception"),
     "data_freshness.1.exception": BranchSpec(check="data_freshness", kind="exception"),
     "data_freshness.exception": BranchSpec(check="data_freshness", kind="exception"),
+    # D~N 域公式管理体检（2026-12-19）：E1 货币资金勾稽统一分支（E1 单科目一个 .nodata，
+    # 无底稿 / 未编制 / 勾稽空产出共用；异常是方法级 e1_cycle_hub_checks.exception，由 @_guarded 产出）
+    "e1_cycle_hub_checks.e1.nodata": BranchSpec(check="e1_cycle_hub_checks", kind="missing"),
+    "e1_cycle_hub_checks.exception": BranchSpec(check="e1_cycle_hub_checks", kind="exception"),
     "e1_cfs_reconciliation.1.missing": BranchSpec(check="e1_cfs_reconciliation", kind="missing"),
     "e1_cfs_reconciliation.2.exception": BranchSpec(check="e1_cfs_reconciliation", kind="exception"),
     "e1_cfs_reconciliation.3.missing": BranchSpec(check="e1_cfs_reconciliation", kind="missing"),

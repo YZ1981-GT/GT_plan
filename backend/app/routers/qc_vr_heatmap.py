@@ -31,7 +31,7 @@ _CYCLE_CHECK_MAP: dict[str, list[str]] = {
     # D 循环热力图改读公式中心勾稽（check_d4_revenue_hub_checks）
     # spec d-cycle-formula-second-tier-closure R3：补 D2/D3/D5/D6/D7 五科目统一分支
     "D": ["check_d4_revenue_hub_checks", "check_d_cycle_hub_checks"],
-    "E": ["check_e1_cfs_reconciliation"],
+    "E": ["check_e1_cfs_reconciliation", "check_e1_cycle_hub_checks"],
     # spec f-cycle-formula-second-tier-closure R3：F 循环四科目统一分支（旧三角勾稽并存不退役）
     "F": ["check_f5_f2_triangle_reconciliation", "check_f_cycle_hub_checks"],
     "G": ["check_g_cycle_triangle_reconciliation", "check_g_cycle_hub_checks"],

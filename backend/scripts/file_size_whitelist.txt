@@ -1883,7 +1883,10 @@ backend/tests/services/test_note_conversion_section_mapping_production.py  975
 #   🔴 2325（本批前）已含并发 jk 会话 _jk_cycle_subject_items ~+25 行与 mn 会话门禁块（均未提交）；
 #   本批 L 重建净增 +94 行（方法块 ~85 + run_all 挂载 6 + 三角函数头注释 1 + 空行），终值 2419 已登记；
 #   jk/mn 收口时若其净增更小应回调此基线（F 批已推 a39d1143e 未动此基线）
-backend/app/services/consistency_gate/_impl.py  2419
+backend/app/services/consistency_gate/_impl.py  2458
+# D~N 域公式管理体检（2026-12-19）：E1 货币资金勾稽接门禁（伴生 _e1_cycle_checks.py + _impl 单方法
+#   +40 行：_E1_CYCLE_STRUCTURAL_SUFFIXES + check_e1_cycle_hub_checks），2419→2458 已登记；
+#   L/mn/jk 各会话净增更小时应回调此基线（F 批已推 a39d1143e 未动此基线）
 # d-cycle-formula-second-tier-closure 任务 10：D 循环五科目统一分支 + 伴生出口方法（1965→2041，+76 行门禁方法）
 
 # S10 鍋囩豢淇锛氬垹闄?7 涓?xfail 鍚庣鐐规祴璇曟仮澶嶄负姝ｅ父鐢ㄤ緥锛?37 琛?

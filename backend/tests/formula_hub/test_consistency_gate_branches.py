@@ -117,17 +117,17 @@ class TestBranchBijection:
         }
         other_ids = impl_ids - method_exception_ids
 
-        # 方法异常 = check 方法数（26：16 原有 + d1_receivable_reconciliation + d_cycle_hub_checks
+        # 方法异常 = check 方法数（27：16 原有 + d1_receivable_reconciliation + d_cycle_hub_checks
         # + f_cycle_hub_checks + h_cycle_hub_checks + i_cycle_hub_checks + g_cycle_hub_checks
-        # + jk_cycle_hub_checks + l_cycle_hub_checks + m_cycle_reconciliation + n_cycle_reconciliation，
-        # spec g-cycle R4 / jk-cycle / l-cycle / mn-cycle 波次 4 补统一分支，谁后落地谁改此计数）
-        assert len(method_exception_ids) == 26, (
-            f"方法级异常分支应为 26，实为 {len(method_exception_ids)}"
+        # + jk_cycle_hub_checks + l_cycle_hub_checks + m_cycle_reconciliation + n_cycle_reconciliation
+        # + e1_cycle_hub_checks（D~N 体检补接线），谁后落地谁改此计数）
+        assert len(method_exception_ids) == 27, (
+            f"方法级异常分支应为 27，实为 {len(method_exception_ids)}"
         )
         # 其余分支（跳过 + 子检查异常）
         assert len(other_ids) > 0, "非方法级分支不应为空"
         # 总计
-        assert len(impl_ids) == len(other_ids) + 26
+        assert len(impl_ids) == len(other_ids) + 27
 
 
 # ---------------------------------------------------------------------------

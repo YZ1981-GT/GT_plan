@@ -132,6 +132,10 @@ class ConsistencyGate:
         checks.extend(await self.check_m_cycle_reconciliation(project_id, year))
         checks.extend(await self.check_n_cycle_reconciliation(project_id, year))
 
+        # D~N 域公式管理体检（2026-12-19）：E1 货币资金勾稽（只读消费公式中心产出，e1_extra_checks 四条；
+        # D~N 域唯一漏网科目补接线，白名单初版 1 条 e1.tb_diff）
+        checks.extend(await self.check_e1_cycle_hub_checks(project_id, year))
+
         # Property 10: overall="pass" iff all blocking checks passed
         has_blocking_failure = any(
             not c.passed and c.severity == "blocking" for c in checks
@@ -2416,3 +2420,39 @@ class ConsistencyGate:
             return results
         empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
         return [_not_executed(name, branch_id='n_cycle_reconciliation.n4.nodata', reason=empty)]
+
+    # D~N 域公式管理体检（2026-12-19，tmp_formula_audit/DN_AUDIT_REPORT.md）：E1 货币资金勾稽——
+    # e1_extra_checks 四条此前只进推送运行记录与公式中心，consistency_gate 无出口（D~N 唯一漏网科目）。
+    # 结构性不可用（没有底稿 / 已裁剪）⇒ not_applicable；未编制 / 空产出 ⇒ not_executed。
+    _E1_CYCLE_STRUCTURAL_SUFFIXES = ("底稿", "已裁剪或删除")
+
+    @_guarded("e1_cycle_hub_checks")
+    async def check_e1_cycle_hub_checks(
+        self, project_id: UUID, year: int
+    ) -> list[CheckItem]:
+        """E1 货币资金勾稽（只读消费公式中心勾稽产出）
+
+        ``formula_subjects.SUBJECTS["E1"].check_producer``（e1_extra_checks 四条，与推送同一
+        check_producer）：金额型白名单（``E1_CYCLE_BLOCKING_CHECK_IDS`` 初版 1 条 ``e1.tb_diff``，
+        与各循环 tb_diff 族同型）不通过 ⇒ blocking；其余三条表内/行内核对不通过 ⇒ warning；
+        通过 ⇒ passed。「没有底稿 / 已裁剪」⇒ not_applicable；「未编制 / 空产出」⇒ not_executed。
+        实现细节见 :mod:`app.services.consistency_gate._e1_cycle_checks`。E1 单科目无循环。
+        """
+        from app.services.consistency_gate._e1_cycle_checks import (
+            SUBJECT_NAMES, _load_entries, build_e1_cycle_check,
+        )
+        checks: list[CheckItem] = []
+        for code, name in SUBJECT_NAMES.items():
+            entries, reason = await _load_entries(self.db, project_id, code)
+            if entries is None:
+                structural = reason.endswith(self._E1_CYCLE_STRUCTURAL_SUFFIXES)
+                return [_not_applicable(name, branch_id='e1_cycle_hub_checks.e1.nodata', reason=reason)] \
+                    if structural else [
+                        _not_executed(name, branch_id='e1_cycle_hub_checks.e1.nodata', reason=reason)]
+            results = await build_e1_cycle_check(self.db, project_id, year, code, entries)
+            if results:
+                checks.extend(results)
+                continue
+            empty = f"{code} 勾稽两侧数据均不足，无可比项（宁缺勿造）"
+            checks.append(_not_executed(name, branch_id='e1_cycle_hub_checks.e1.nodata', reason=empty))
+        return checks
