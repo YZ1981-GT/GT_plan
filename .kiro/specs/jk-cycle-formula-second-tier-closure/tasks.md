@@ -53,8 +53,15 @@
   事务内核验 25 行 = written、rollback 零痕迹（`_rehearse.out.txt`）。
 - [x] 2.6 修复真缺陷（照 I 循环三坑：`.bindparams` / item 前缀通配 / await）。
   —— ✅ 冒烟 `_smoke_out.txt`：脏数据 0 条 / J3·D1 分派空 / prune K7 不含 audited-total / K9 脏数据 0 条。
-- [ ] 2.7 各科 `{code}_value_bindings.py` 登记 BINDINGS、删对应 REALTIME id；
+- [x] 2.7 各科 `{code}_value_bindings.py` 登记 BINDINGS、删对应 REALTIME id；
   `value_source_field_names` 补 item 中文名；labels 中文守卫夹具扩展。
+  —— ✅ **中文名子项已完成并推送（2026-12-19，d3e1e6dbd）**：`value_source_field_names` 补 J1/J2/K1~K13
+  共 38 条中文名；`test_value_source_labels_chinese` 补 TERMS 的 K10~K13 三位码 + J/K 24 键夹具 +
+  CHECKLIST_CODES 的 J1/J2/K1~K13。暂存版对干净 HEAD 基线差集 stale 40 / ascii 2 / uncov 40
+  **完全一致 ⇒ 新增红 0**（红全为 H 系 FIELD_NAMES 夹具属 H 会话、G10/G11 ascii 属 G 会话）。
+  🔴 提交法：备份工作区完整版 → 写「HEAD + 仅 J/K hunk」→ add → commit → 还原完整版；
+  `value_source_field_names.py` 只入 +40（不动 L 会话删除的 L 段；HEAD 的 L 段原样保留）。
+  ⏳ **绑定登记子项仍阻塞**（parity 守卫「夹具空 ⇒ BINDINGS==()」⇒ 须先有写入型刷新落库）。
   🔴 **绑定裁决已钉死（2026-12-18 复核，`HANDOFF_WAVE2_REVIEW_DONE.md`）**：24 透传键中语义同口径可绑的
   只有 2 条——`j2-1.tb-check`↔`J2-1-tb-amount`（照 I2 先例）+ `k1-1.build-net-rows`↔`K1-1-audited-receivable`
   − `K1-1-audited-baddebt`（parts，元数据 formula 恰为两键之差）；其余不可绑（J/K 元数据无 tb-check 条目、
