@@ -128,6 +128,16 @@ export function emptyI2AdjudicationRow(partial?: Partial<I2AdjudicationRow>): I2
  * @order 10
  * @source 期初/期末各行审定金额（recalcI2AdjudicationRow）
  * @owner useI2Adjudication
+ *
+ * @formula 期末审定 = 期末未审 + 期末账项调整(AJE+RJE)
+ * @name 期末余额
+ * @category 计算
+ * @sheet I2-1
+ * @id i2-1.asset-end-balance
+ * @order 20
+ * @source 审定表期末审定列（calcEndAudited）
+ * @symbol calcEndAudited
+ * @owner i2AdjudicationModel
  */
 export function recalcI2AdjudicationRow(row: I2AdjudicationRow): void {
   row.beginAudited = calcBeginAudited(row.beginUnadj, row.beginAdj)

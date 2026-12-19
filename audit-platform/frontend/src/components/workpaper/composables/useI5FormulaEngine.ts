@@ -52,14 +52,7 @@ export function calcSubtotal(arr: number[]): number {
 /**
  * 变动率 = (当期 - 前期) / 前期
  * 前期为0时返回null（无法计算变动率）
- *
- * @formula (本期审定 − 上期审定) ÷ 上期审定
- * @name 变动率
- * @category 计算
- * @sheet I5-1
- * @id i5-1.change-rate
- * @order 30
- * @source 本期较上期变动率（calcChangeRate）
+ * （页面执行模块走 calcI5Variance（i5AdjudicationModel，含 ×100 百分比口径），本函数无公式标签）
  */
 export function calcChangeRate(current: number, prior: number): number | null {
   if (prior === 0) return null

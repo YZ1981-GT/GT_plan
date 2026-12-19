@@ -105,7 +105,17 @@ export function calcI2ImpairmentRecoverable(
   return Math.max(_getNum(fairValueLessDisposal), _getNum(dcfValue))
 }
 
-/** ⑥ = needTest ? MAX(②−⑤, 0) : 0 */
+/**
+ * ⑥ 应计提减值：须测试时取 MAX(账面 − 可收回, 0)
+ *
+ * @formula MAX(账面② − 可收回⑤, 0)
+ * @name 应计提减值⑥
+ * @category 计算
+ * @sheet I2-15
+ * @id i2-15.impairment-valid
+ * @order 30
+ * @source 减值行重算链路取非负差额
+ */
 export function calcI2RequiredImpairment(
   bookValue: number,
   recoverableAmount: number,

@@ -268,7 +268,7 @@ export function calcCategoryScopeTotals(rows: PlanCategoryScopeRow[]): {
    * @sheet H2-8
    * @id h2-8.coverage-rate
    * @order 10
-   * @source 抽查覆盖率（summary.）（coverageRate）
+   * @source 抽查覆盖率＝已检查金额占盘点计划金额比例（coverageRate）
    * @owner useH2AdditionCheck
    */
   const coverageRate = netBookValue > 0 ? Math.round((planAmount / netBookValue) * 1000) / 10 : 0

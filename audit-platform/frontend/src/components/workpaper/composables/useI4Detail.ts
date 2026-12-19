@@ -592,6 +592,25 @@ export function useI4Detail(
     for (const row of rows.value) recalcI4DetailRow(row)
   }
 
+  /**
+   * 明细表底部合计：各列逐列求和（含 Σ 各行期末余额、Σ 各行本期摊销）。
+   *
+   * @formula Σ 各行期末余额
+   * @name 明细合计
+   * @category 计算
+   * @sheet I4-2
+   * @id i4-2.detail-totals
+   * @order 10
+   * @source 明细表底部合计（表尾合计栏与跨表交叉验证共用）
+   *
+   * @formula Σ 各行本期摊销
+   * @name 本期摊销合计
+   * @category 计算
+   * @sheet I4-2
+   * @id i4-2.detail-totals-2
+   * @order 20
+   * @source 明细表底部合计的摊销列（跨表交叉验证共用）
+   */
   const subtotals: ComputedRef<I4DetailSubtotals> = computed(() => {
     const r = rows.value
     const auditedOpening = calcSubtotal(r.map((x) => x.auditedOpening))

@@ -210,11 +210,11 @@ function _emptyCatMap(): Record<string, { aje: number; rje: number }> {
  * @formula 按 1601/1602/1603 + 名称关键词分摊至 H1-1 各分类
  * @name AJE/RJE 按科目分摊回写审定表
  * @category 取数
- * @sheet H1-3
+ * @sheet H1-1
  * @id h1-3.allocate-h3-adjustments-by-account
  * @order 20
- * @source 回写 H1-1（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）
- * @owner useH1Adjudication
+ * @source 回写 H1-1 审定表（allocateH3AdjustmentsByAccount / syncAdjustmentsFromH3）
+ * @owner h1CategoryClassify
  */
 export function allocateH3AdjustmentsByAccount(
   rows: Array<{

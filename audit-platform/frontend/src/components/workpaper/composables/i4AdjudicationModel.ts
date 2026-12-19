@@ -373,15 +373,6 @@ export function allocateI4Adjustments(
  * @order 50
  * @source 调整分录同步（applyAjeFromI43）
  * @owner useI4Adjudication
- *
- * @formula 账项调整→AJE / 报表调整→RJE，按项目名匹配
- * @name 按项目汇总 AJE/RJE 回写审定表
- * @category 取数
- * @sheet I4-3
- * @id i4-3.apply-aje-from-i43
- * @order 20
- * @source 回写 I4-1 审定表（applyAjeFromI43）
- * @owner useI4Adjudication
  */
 export function applyAjeFromI43(
   rows: I4AdjudicationRowModel[],

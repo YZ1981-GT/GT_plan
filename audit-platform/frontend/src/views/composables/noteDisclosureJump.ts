@@ -187,6 +187,32 @@ export const G9_DISCLOSURE_SHEET_SOE = '附注披露信息（国企）'
 export const G12_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
 export const G12_DISCLOSURE_SHEET_SOE = '附注披露信息（国企）'
 
+// ─── 2026-12-17 补正向跳转的 5 码 sheet 常量（tab 名逐字取自 note_workpaper_sync_registry.json，
+//     各循环括号全/半角不统一，错一字符 GtWpRenderer ?sheet= 精确匹配失败会回退底稿目录）────
+// H7 生产性生物资产（五、24 / 八、24）
+export const H7_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
+export const H7_DISCLOSURE_SHEET_SOE = '附注披露信息（国有企业）'
+
+// J2 长期应付职工薪酬（五、49 / 八、54）
+export const J2_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
+export const J2_DISCLOSURE_SHEET_SOE = '附注披露信息（国有企业）'
+
+// K12 营业外收入（五、79 / 八、76；注意 soe 是「国企」不是「国有企业」）
+export const K12_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
+export const K12_DISCLOSURE_SHEET_SOE = '附注披露信息（国企）'
+
+// L4 应付债券（五、46 / 八、50）——L 循环用「核对」命名
+export const L4_DISCLOSURE_SHEET_LISTED = '附注披露信息核对（上市公司）'
+export const L4_DISCLOSURE_SHEET_SOE = '附注披露信息核对（国企）'
+
+// L8 财务费用（五、67 / 八、68）
+export const L8_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
+export const L8_DISCLOSURE_SHEET_SOE = '附注披露信息（国企）'
+
+// M8 一般风险准备（五、60 / 八、94；金融企业专属）
+export const M8_DISCLOSURE_SHEET_LISTED = '附注披露信息（上市公司）'
+export const M8_DISCLOSURE_SHEET_SOE = '附注披露信息（国有企业）'
+
 export interface NoteDisclosureJumpTarget {
   /** 底稿 sheet 名（传给 ?sheet=） */
   sheet: string
@@ -198,7 +224,7 @@ export interface NoteDisclosureJumpTarget {
   reason: string
   /** 底稿族代码（ACNR 回退解析）。本文件内所有 `wpCode:` 字面量必须在本联合里 —— 原先漏了
    *  D2 / H5 / K2~K10 / L3 / L5 / L7 / M2~M7 / M9 / M10 共 22 个实际在用的族码。 */
-  wpCode?: 'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 'D7' | 'E1' | 'F1' | 'F2' | 'F3' | 'G1' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'H1' | 'H2' | 'H3' | 'H5' | 'H8' | 'H9' | 'H10' | 'I1' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'J1' | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K13' | 'L1' | 'L3' | 'L5' | 'L7' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M9' | 'M10' | 'N1' | 'N2' | 'N4' | 'N5'
+  wpCode?: 'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 'D7' | 'E1' | 'F1' | 'F2' | 'F3' | 'G1' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'H1' | 'H2' | 'H3' | 'H5' | 'H7' | 'H8' | 'H9' | 'H10' | 'I1' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'J1' | 'J2' | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12' | 'K13' | 'L1' | 'L3' | 'L4' | 'L5' | 'L7' | 'L8' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'M9' | 'M10' | 'N1' | 'N2' | 'N4' | 'N5'
 }
 
 function asRecord(raw: unknown): Record<string, unknown> | null {
@@ -430,7 +456,7 @@ export function isG13FairValueNoteSection(noteSection: string): boolean {
   if (!s) return false
   // 上市 五、75；「三、公允价值变动…」是 2026-10-16 按 Word 改挂前的旧编号（存量库改写前仍可能出现）
   if (s === '五、75' || s.startsWith('三、公允价值变动')) return true
-  if (s === '八、72' || s.startsWith('八、72')) return true
+  if (s === '八、72') return true
   return false
 }
 
@@ -440,7 +466,7 @@ export function isG14CreditImpairmentNoteSection(noteSection: string): boolean {
   if (!s) return false
   // 上市 五、76；「三、信用减值…」是改挂前的旧编号（含库里的截断形态）
   if (s === '五、76' || s.startsWith('三、信用减值')) return true
-  if (s === '八、73' || s.startsWith('八、73')) return true
+  if (s === '八、73') return true
   return false
 }
 
@@ -479,10 +505,8 @@ export function isDerivativeFinancialAssetNoteSection(noteSection: string): bool
 export function isG10TradingLiabilityNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、34' || s.startsWith('五、34')) return true
-  if (s === '八、34' || s.startsWith('八、34')) return true
-  if (s === '五、35' || s.startsWith('五、35')) return true
-  if (s === '八、35' || s.startsWith('八、35')) return true
+  if (s === '五、34' || s === '五、35') return true
+  if (s === '八、34' || s === '八、35') return true
   return false
 }
 
@@ -490,8 +514,8 @@ export function isG10TradingLiabilityNoteSection(noteSection: string): boolean {
 export function isG7EquityNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、18' || s.startsWith('五、18')) return true
-  if (s === '八、18' || s.startsWith('八、18')) return true
+  if (s === '五、18') return true
+  if (s === '八、18') return true
   if (s === '七' || s.startsWith('七、') || s.startsWith('七 ')) return true
   return false
 }
@@ -548,8 +572,8 @@ export function isH5OilGasAssetNoteSection(noteSection: string): boolean {
 export function isH8RouNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、25' || s.startsWith('五、25')) return true
-  if (s === '八、26' || s.startsWith('八、26')) return true
+  if (s === '五、25') return true
+  if (s === '八、26') return true
   if (s === '三、使用权资产' || s.startsWith('三、使用权')) return true
   if (s === '四、使用权资产' || s.startsWith('四、使用权')) return true
   if (s === '使用权资产' || (s.includes('使用权资产') && !s.includes('改良'))) return true
@@ -560,8 +584,8 @@ export function isH8RouNoteSection(noteSection: string): boolean {
 export function isH9LeaseLiabilityNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、47' || s.startsWith('五、47')) return true
-  if (s === '八、52' || s.startsWith('八、52')) return true
+  if (s === '五、47') return true
+  if (s === '八、52') return true
   if (s === '租赁负债' || (s.includes('租赁负债') && !s.includes('使用权'))) return true
   return false
 }
@@ -572,7 +596,7 @@ export function isH10AssetDisposalNoteSection(noteSection: string): boolean {
   if (!s) return false
   if (s === '五、78') return true // 上市（2026-10-16 按 Word 改挂到第五章）；纯编号精确匹配
   if (s === '三、资产处置收益' || s.startsWith('三、资产处置')) return true // 改挂前的旧编号（含截断形态）
-  if (s === '八、75' || s.startsWith('八、75')) return true
+  if (s === '八、75') return true
   if (s === '资产处置收益' || s === '资产处置损益' || (s.includes('资产处置') && !s.includes('清理'))) return true
   return false
 }
@@ -581,8 +605,8 @@ export function isH10AssetDisposalNoteSection(noteSection: string): boolean {
 export function isI1IntangibleNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、26' || s.startsWith('五、26')) return true
-  if (s === '八、27' || s.startsWith('八、27')) return true
+  if (s === '五、26') return true
+  if (s === '八、27') return true
   if (s === '三、无形资产' || s.startsWith('三、无形资产')) return true
   if (s === '四、无形资产' || s.startsWith('四、无形资产')) return true
   // 避免误伤「研发支出」等：仅精确/强匹配
@@ -603,7 +627,7 @@ export function isK11AssetImpairmentNoteSection(noteSection: string): boolean {
   if (s === '五、77') return true
   // 标题关键词（旧编号 / "加：资产减值损失" 等，不含"信用减值损失"）
   if (s.includes('资产减值损失')) return true
-  if (s === '八、74' || s.startsWith('八、74')) return true
+  if (s === '八、74') return true
   return false
 }
 
@@ -619,7 +643,7 @@ export function isK13NonOperatingExpenseNoteSection(noteSection: string): boolea
   // 精确排除"营业外收入"（K12），仅匹配"营业外支出"
   if (s.includes('营业外收入')) return false
   if (s.includes('营业外支出')) return true
-  if (s === '八、77' || s.startsWith('八、77')) return true
+  if (s === '八、77') return true
   return false
 }
 
@@ -633,13 +657,27 @@ export function isK7DeferredRevenueNoteSection(s: string): boolean { return s ==
 export function isK8SellingExpenseNoteSection(s: string): boolean { return s === '五、64' || s === '八、65' }
 export function isK9AdminExpenseNoteSection(s: string): boolean { return s === '五、65' || s === '八、66' }
 export function isK10OtherIncomeNoteSection(s: string): boolean { return s === '五、68' || s === '八、69' }
+export function isK12NonOperatingIncomeNoteSection(s: string): boolean { return s === '五、79' || s === '八、76' }
+
+// ─── 2026-12-17 补正向跳转的 5 码（H7/J2/L4/L8/M8；章节号权威 note_workpaper_sync_registry.json，
+//     精确===匹配；L2/M1/L6 是共章节设计不加独立分支，见 noteDisclosureReverseJump 注释）────
+/** H7 生产性生物资产（五、24 / 八、24） */
+export function isH7ProductiveBioAssetNoteSection(s: string): boolean { return s === '五、24' || s === '八、24' }
+/** J2 长期应付职工薪酬（五、49 / 八、54；区别于 J1 应付职工薪酬 五、40/八、40） */
+export function isJ2LongTermEmployeeBenefitsNoteSection(s: string): boolean { return s === '五、49' || s === '八、54' }
+/** L4 应付债券（五、46 / 八、50） */
+export function isL4BondsPayableNoteSection(s: string): boolean { return s === '五、46' || s === '八、50' }
+/** L8 财务费用（五、67 / 八、68） */
+export function isL8FinanceExpenseNoteSection(s: string): boolean { return s === '五、67' || s === '八、68' }
+/** M8 一般风险准备（五、60 / 八、94；金融企业专属） */
+export function isM8GeneralRiskReserveNoteSection(s: string): boolean { return s === '五、60' || s === '八、94' }
 
 /** 是否像 I5 其他非流动资产相关附注节 */
 export function isI5OtherNoncurrentNoteSection(noteSection: string): boolean {
   const s = String(noteSection || '').trim()
   if (!s) return false
-  if (s === '五、31' || s.startsWith('五、31')) return true
-  if (s === '八、32' || s.startsWith('八、32')) return true
+  if (s === '五、31') return true
+  if (s === '八、32') return true
   if (s === '其他非流动资产' || s.includes('其他非流动资产')) return true
   return false
 }
@@ -1015,6 +1053,19 @@ export function resolveNoteDisclosureJumpTarget(note: unknown): NoteDisclosureJu
     }
   }
 
+  // K12 营业外收入（五、79 / 八、76）——须在 K13 之后（K13 关键词已排除"营业外收入"，
+  // 纯编号 五、79/八、76 由 K12 认领）；须在通用「附注披露信息」sheet 回退之前。
+  if (isK12NonOperatingIncomeNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? K12_DISCLOSURE_SHEET_LISTED : K12_DISCLOSURE_SHEET_SOE,
+      wpId,
+      variant,
+      reason: `章节 ${section || '营业外收入'}`,
+      wpCode: 'K12',
+    }
+  }
+
   // ── 9 个专有章节科目（纯编号精确匹配，须在通用「附注披露信息」sheet 回退之前） ──
   if (isK1OtherReceivableNoteSection(section)) {
     const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
@@ -1375,22 +1426,15 @@ export function resolveNoteDisclosureJumpTarget(note: unknown): NoteDisclosureJu
 
   // 注意：不能用 syncedSheet 包含披露 sheet 名来判定 G10——G1/G10/E1/D1/F1/H1... 的披露 sheet
   // 名都叫「附注披露信息（上市公司/国企）」，用它判定会误伤所有循环。G10 仅靠章节号（五/八、34/35）判定。
-  if (section === '五、34' || section.startsWith('五、34') || section === '五、35' || section.startsWith('五、35')) {
+  // 上市章节（五、34 交易性金融负债 / 五、35 衍生金融负债）与国企章节（八、34）分开判，
+  // 避免国企项目被 listed sheet 抢占（章节判定统一走 isG10TradingLiabilityNoteSection 单一真源）。
+  if (isG10TradingLiabilityNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
     return {
-      sheet: G10_DISCLOSURE_SHEET_LISTED,
+      sheet: variant === 'listed' ? G10_DISCLOSURE_SHEET_LISTED : G10_DISCLOSURE_SHEET_SOE,
       wpId,
-      variant: 'listed',
+      variant,
       reason: section ? `章节 ${section}` : 'listed 准则',
-      wpCode: 'G10',
-    }
-  }
-
-  if (section === '八、34' || section.startsWith('八、34') || section === '八、35' || section.startsWith('八、35')) {
-    return {
-      sheet: G10_DISCLOSURE_SHEET_SOE,
-      wpId,
-      variant: 'soe',
-      reason: section ? `章节 ${section}` : 'soe 准则',
       wpCode: 'G10',
     }
   }
@@ -1408,6 +1452,48 @@ export function resolveNoteDisclosureJumpTarget(note: unknown): NoteDisclosureJu
       variant,
       reason: `章节 ${section}`,
       wpCode: 'G7',
+    }
+  }
+
+  // ── 2026-12-17 补正向跳转的 5 码（纯编号精确匹配，无章节抢占冲突，须在通用回退之前）──
+  // H7 生产性生物资产（五、24 / 八、24）
+  if (isH7ProductiveBioAssetNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? H7_DISCLOSURE_SHEET_LISTED : H7_DISCLOSURE_SHEET_SOE,
+      wpId, variant, reason: `章节 ${section || '生产性生物资产'}`, wpCode: 'H7',
+    }
+  }
+  // J2 长期应付职工薪酬（五、49 / 八、54；J1 是 五、40/八、40，编号不重叠）
+  if (isJ2LongTermEmployeeBenefitsNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? J2_DISCLOSURE_SHEET_LISTED : J2_DISCLOSURE_SHEET_SOE,
+      wpId, variant, reason: `章节 ${section || '长期应付职工薪酬'}`, wpCode: 'J2',
+    }
+  }
+  // L4 应付债券（五、46 / 八、50；L3 是 五、45/八、49、K4 是 五、44/八、48，均不重叠）
+  if (isL4BondsPayableNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? L4_DISCLOSURE_SHEET_LISTED : L4_DISCLOSURE_SHEET_SOE,
+      wpId, variant, reason: `章节 ${section || '应付债券'}`, wpCode: 'L4',
+    }
+  }
+  // L8 财务费用（五、67 / 八、68；K10 listed 五、68 与 L8 soe 八、68 编号相同但章前缀不同，精确匹配不冲突）
+  if (isL8FinanceExpenseNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? L8_DISCLOSURE_SHEET_LISTED : L8_DISCLOSURE_SHEET_SOE,
+      wpId, variant, reason: `章节 ${section || '财务费用'}`, wpCode: 'L8',
+    }
+  }
+  // M8 一般风险准备（五、60 / 八、94；金融企业专属，其余 M 码不覆盖这两个编号）
+  if (isM8GeneralRiskReserveNoteSection(section)) {
+    const variant = section.startsWith('八') || std.startsWith('soe') ? 'soe' : 'listed'
+    return {
+      sheet: variant === 'listed' ? M8_DISCLOSURE_SHEET_LISTED : M8_DISCLOSURE_SHEET_SOE,
+      wpId, variant, reason: `章节 ${section || '一般风险准备'}`, wpCode: 'M8',
     }
   }
 

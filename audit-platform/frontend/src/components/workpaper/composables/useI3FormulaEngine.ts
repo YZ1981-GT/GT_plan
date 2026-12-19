@@ -71,13 +71,7 @@ export function calcSubtotal(arr: number[]): number {
  * 单项其他资产可承担的最大减值（CAS8 §23）：
  * 抵减后账面不得低于可收回金额；未填可收回时上限=账面价值。
  *
- * @formula MAX(0, 账面价值 − 可收回金额)
- * @name 其他资产分摊上限
- * @category 计算
- * @sheet I3-6
- * @id i3-6.asset-alloc-cap
- * @order 20
- * @source CAS8 §23 抵减后不低于可收回金额（calcAssetAllocCap）
+ * （页面执行模块走 calcImpairmentAllocation 两步分摊，本函数只被它内部调用，无公式标签）
  */
 export function calcAssetAllocCap(
   bookValue: number,

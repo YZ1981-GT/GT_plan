@@ -116,7 +116,7 @@ export function buildH8ListedSubTableData(state: H8ListedSyncSnapshot): Record<s
    * @sheet H8-13
    * @id h8-13.rows
    * @order 10
-   * @source 简化处理费用登记（H8-13-rows）
+   * @source 简化处理费用登记
    * @owner useH8LeaseTerm
    */
   const rows: Record<string, unknown>[] = []

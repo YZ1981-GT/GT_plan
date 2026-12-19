@@ -74,6 +74,8 @@ export function calcTerminalValue(fcf: number, growthRate: number, discountRate:
 /**
  * 加权平均资本成本(WACC) — 比例口径（小数 0~1）
  * 保留供旧调用/PBT；新表请用 calcWaccAfterTax(D,E,Ke,Kd,t%)。
+ * （页面执行模块走 i3RecoverableModel ← i1RecoverableModel 的 calcEffectiveDiscountRate，
+ *  本函数无公式标签）
  *
  * @param equityRatio - 权益占比 E/V（如0.6表示60%）
  * @param debtRatio - 负债占比 D/V（如0.4表示40%）
@@ -81,14 +83,6 @@ export function calcTerminalValue(fcf: number, growthRate: number, discountRate:
  * @param costOfDebt - 债务成本 Rd（如0.05表示5%）
  * @param taxRate - 所得税税率 T（如0.25表示25%）
  * @returns WACC值
- *
- * @formula 权益成本×权益比例 + 债务成本×债务比例×(1−税率)
- * @name WACC
- * @category 计算
- * @sheet I3-7
- * @id i3-7.wacc
- * @order 30
- * @source 加权平均资本成本（calcWacc）
  */
 export function calcWacc(
   equityRatio: number,
@@ -127,20 +121,14 @@ export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse:
 /**
  * 敏感性分析：以基准PV为参照，按调整后的折现率重新计算PV
  * 用于 WACC±1% / 增长率±0.5% / 收入±10% 场景
+ * （I3-7 页面敏感性矩阵走 getSensitivityValue → calcI3RecoverableResult 现算，
+ *  本函数只有 PBT 引用，无公式标签）
  *
  * @param basePV - 基准现值（用于对比，本函数仅返回新PV）
  * @param cashFlows - 各期自由现金流数组
  * @param baseRate - 基准折现率
  * @param rateChange - 折现率变动量（如+0.01表示+1%，-0.01表示-1%）
  * @returns 调整后的现值；若调整后折现率≤0则返回0
- *
- * @formula 折现率±1% / 增长率±0.5% 调整后现值
- * @name 敏感性分析
- * @category 计算
- * @sheet I3-7
- * @id i3-7.sensitivity
- * @order 50
- * @source 敏感性测算（calcSensitivity）
  */
 export function calcSensitivity(
   basePV: number,

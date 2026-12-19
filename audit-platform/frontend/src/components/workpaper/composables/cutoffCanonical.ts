@@ -144,6 +144,15 @@ export function classifyCutoffBoundary(
  * cutoff-boundary 模式（I2/I6）：记账日与单据日分处截止日两侧（XOR）即跨期。
  * 等价 useI2FormulaEngine.isCutoffPeriodCrossing。任一日期非法 → false。
  * 由 classifyCutoffBoundary 派生（XOR 算术单一真源）。
+ *
+ * @formula 单据日与记账日分居资产负债表日两侧 → 跨期
+ * @name 会计跨期判定
+ * @category logic_check
+ * @sheet I2-13、I2-14
+ * @id i2-13.is-cutoff-period-crossing
+ * @order 10
+ * @source 开发支出截止跨期判定（isCrossPeriod）
+ * @owner useCycleCutoff
  */
 export function crossesByCutoffBoundary(
   bookDate: string,

@@ -304,6 +304,15 @@ export function useI2Adjustment(params: {
   const debitTotal = computed(() => rows.value.reduce((s, r) => s + r.debitAmount, 0))
   const creditTotal = computed(() => rows.value.reduce((s, r) => s + r.creditAmount, 0))
   const balanceDiff = computed(() => debitTotal.value - creditTotal.value)
+  /**
+   * @formula Σ 借方合计 = Σ 贷方合计（容差 0.01）
+   * @name 借贷平衡校验
+   * @category logic_check
+   * @sheet I2-3
+   * @id i2-3.debit-credit-balance
+   * @order 10
+   * @source 调整分录借贷平衡（isBalanced）
+   */
   const isBalanced = computed(() => Math.abs(balanceDiff.value) < BALANCE_TOLERANCE)
 
   const groupBalanceIssues = computed(() => {

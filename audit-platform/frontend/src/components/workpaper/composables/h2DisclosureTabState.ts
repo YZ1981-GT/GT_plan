@@ -165,7 +165,17 @@ export function useH2ListedDisclosureState() {
     return Boolean(hasData)
   }
 
-  /** 「从审定/明细取数」的计算部分：明细 / 重要项目 / 抵押取 H2-2，汇总在建工程行取 H2-1（没有则取明细合计） */
+  /**
+   * 「从审定/明细取数」的计算部分：明细 / 重要项目 / 抵押取 H2-2，汇总在建工程行取 H2-1（没有则取明细合计）
+   *
+   * @formula 汇总在建工程行期初/期末/减值取 H2-1 审定，明细/重要项目/抵押取 H2-2；H2-1 缺行时回落明细合计
+   * @name 附注变动表取数
+   * @category 取数
+   * @sheet 附注上市
+   * @id note.disclosure-auto-fill
+   * @order 10
+   * @source 附注取数（applySources）
+   */
   function applySources(responses: H2Responses): void {
     const { adj, det } = readH2PullSources(responses)
 
@@ -298,7 +308,17 @@ export function useH2SoeDisclosureState() {
     return Boolean(hasData)
   }
 
-  /** 「从审定/明细取数」的计算部分：明细 / 重要项目取 H2-2，汇总在建工程行取 H2-1（没有则取明细合计） */
+  /**
+   * 「从审定/明细取数」的计算部分：明细 / 重要项目取 H2-2，汇总在建工程行取 H2-1（没有则取明细合计）
+   *
+   * @formula 汇总在建工程行期初/期末/减值取 H2-1 审定，明细/重要项目取 H2-2；H2-1 缺行时回落明细合计
+   * @name 附注变动表取数
+   * @category 取数
+   * @sheet 附注国企
+   * @id note.disclosure-auto-fill-2
+   * @order 10
+   * @source 附注取数（applySources）
+   */
   function applySources(responses: H2Responses): void {
     const { adj, det } = readH2PullSources(responses)
 

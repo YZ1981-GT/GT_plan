@@ -58,7 +58,7 @@ export function useH4ListedDisclosureForm(opts: {
    * @sheet 附注上市
    * @id h4-note.disclosure-reconcile
    * @order 30
-   * @source 附注合计与 H4-1 审定合计勾稽，差异非零需说明（pullFromSources）
+   * @source 附注合计与 H4-1 审定合计勾稽，差异非零需说明
    */
   function pullFromSources(): void {
     applyMaterials(opts.disclosure.pullListedMaterials())

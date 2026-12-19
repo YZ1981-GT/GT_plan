@@ -18,14 +18,8 @@ export function calcAuditedAmount(unadj: number, aje: number, rje: number): numb
 
 /**
  * 资产类期末余额（借方科目开发支出）：期末 = 期初 + 借方发生 - 贷方发生
- *
- * @formula 期初审定 + 本期增加(资本化) − 本期减少(转无形+转费用)
- * @name 期末余额
- * @category 计算
- * @sheet I2-1
- * @id i2-1.asset-end-balance
- * @order 20
- * @source 资产类借方科目期末余额（calcAssetEndBalance）
+ * （页面执行模块：I2-2/I2-5 经 useI2Detail/useI2Analysis 调用；
+ * I2-1 审定行的同语义计算在 i2AdjudicationModel.calcEndAudited，标签钉那边）
  *
  * @formula 资本化期初 + 本期资本化增加 − 本期资本化减少
  * @name 资本化期末
@@ -85,14 +79,7 @@ export function calcVarianceFromExpected(actual: number, expected: number): numb
 /**
  * 借贷平衡校验
  * 比较借方合计与贷方合计，精度容差1e-6
- *
- * @formula Σ 借方合计 = Σ 贷方合计（容差 1e-6）
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet I2-3
- * @id i2-3.debit-credit-balance
- * @order 10
- * @source 调整分录借贷平衡（calcDebitCreditBalance）
+ * （页面执行模块是 useI2Adjustment 的 isBalanced 汇总，本函数为共享工具形态，无公式标签）
  */
 export function calcDebitCreditBalance(debits: number[], credits: number[]): {
   totalDebit: number
@@ -112,14 +99,7 @@ export function calcDebitCreditBalance(debits: number[], credits: number[]): {
 /**
  * 减值金额有效性校验：减值金额 ∈ [0, 账面价值]
  * impairment >= 0 且 impairment <= bookValue 时有效
- *
- * @formula MAX(账面② − 可收回⑤, 0)
- * @name 应计提减值⑥
- * @category 计算
- * @sheet I2-15
- * @id i2-15.impairment-valid
- * @order 30
- * @source 减值金额有效性 ∈ [0, 账面]（calcImpairmentValid）
+ * （页面执行模块是 i2ImpairmentModel 的 calcI2RequiredImpairment，本函数为共享工具形态）
  */
 export function calcImpairmentValid(impairment: number, bookValue: number): boolean {
   return impairment >= 0 && impairment <= bookValue
@@ -159,15 +139,7 @@ export function isCrossPeriod(recordDate: Date, documentDate: Date, thresholdDay
  * - 单据到账：单据≤截止 且 记账>截止 → 本期漏记
  * - 账到单据：记账≤截止 且 单据>截止 → 本期多记
  * 两侧任一方向跨过截止日均视为跨期。
- *
- * @formula 单据日与记账日分居资产负债表日两侧 → 跨期
- * @name 会计跨期判定
- * @category logic_check
- * @sheet I2-13、I2-14
- * @id i2-13.is-cutoff-period-crossing
- * @order 10
- * @source 开发支出截止跨期判定（isCutoffPeriodCrossing）
- *
+ * （页面执行模块是 useCycleCutoff，直接调 cutoffCanonical.crossesByCutoffBoundary；本封装无公式标签）
  */
 export function isCutoffPeriodCrossing(
   documentDate: Date,

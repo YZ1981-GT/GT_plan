@@ -2101,7 +2101,10 @@ backend/tests/test_trial_balance.py 1013
 #     将来瘦身完成后应移除并回落 ≤1500。
 audit-platform/frontend/src/components/workpaper/composables/useH1Impairment.ts  1686
 audit-platform/frontend/src/components/workpaper/composables/useH2Impairment.ts  1797
-audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts  1797
+audit-platform/frontend/src/components/workpaper/composables/useI1Impairment.ts  1813
+#   2026-12-19 批B 登记既有超大文件基线（1501 行，本轮 +152 七码跳转后现值；此前从未入白名单，按现状登记）
+audit-platform/frontend/src/views/composables/noteDisclosureJump.ts  1501
+#   2026-12-19 批B 公式标签治理 +16 行（@formula 应计提减值声明块），1797→1813
 # 公式管理修复批（2026-12-20）：gen CONFIGS 补 G1~G14/I1~I6/J3 21 科（修复 v1.0.614 漏提交——
 #   json 已入库但 --check 不覆盖 G/I ⇒ 改前端标签不报 drift）。生成器按科分节、样板重复，
 #   21 科净增 ~310 行属登记型内容；拆分收益低（CONFIGS 是声明表），先例：无（首个 gen 白名单登记）。

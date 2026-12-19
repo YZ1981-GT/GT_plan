@@ -143,14 +143,7 @@ export function validateVRI601(
  * @returns totalDebit: 借方合计
  * @returns totalCredit: 贷方合计
  * @returns isBalanced: 借贷差额<0.01视为平衡
- *
- * @formula Σ 借方合计 = Σ 贷方合计（容差 0.01）
- * @name 借贷平衡校验
- * @category logic_check
- * @sheet I6-3
- * @id i6-3.debit-credit-balance
- * @order 10
- * @source 调整分录借贷平衡（calcDebitCreditBalance）
+ * （页面执行模块是 useI6Adjustment 的 isBalanced 汇总，本函数为共享工具形态，无公式标签）
  */
 export function calcDebitCreditBalance(
   debits: number[],
@@ -172,14 +165,7 @@ export function calcDebitCreditBalance(
  * @param documentDate 单据日期
  * @param thresholdDays 阈值天数（默认5天，期末±5天）
  * @returns true=跨期（日期差>阈值），false=未跨期
- *
- * @formula 单据日与记账日分居资产负债表日两侧 → 跨期
- * @name 会计跨期判定
- * @category logic_check
- * @sheet I6-5
- * @id i6-5.is-cutoff-crossover
- * @order 10
- * @source 研发费用截止跨期判定（isCutoffPeriodCrossing / isCutoffCrossover）
+ * （页面执行模块走 useCycleCutoff → cutoffCanonical 跨期判定；本函数只有测试引用，无公式标签）
  */
 export function isCutoffCrossover(
   bookingDate: Date,

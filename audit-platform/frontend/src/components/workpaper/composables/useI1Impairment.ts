@@ -348,6 +348,22 @@ export function suggestI1ImpairmentConclusion(row: Pick<
  * @id i1-12.recompute-i1-impairment-row
  * @order 10
  * @source 减值测试账面价值（recomputeI1ImpairmentRow）
+ *
+ * @formula MAX(账面价值② − 可收回金额⑤, 0)
+ * @name 应计提减值⑥
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.impairment-amount
+ * @order 30
+ * @source 须测试时夹紧非负，无须测试为 0（calcI1RequiredImpairment）
+ *
+ * @formula MAX(应计提⑥ − 已入账⑦, 0)
+ * @name 本期补提⑧
+ * @category 计算
+ * @sheet I1-12
+ * @id i1-12.impairment-amount-2
+ * @order 40
+ * @source 本期补提减值取应计提与已入账减值的差（calcI1ImpairmentSupplement）
  */
 export function recomputeI1ImpairmentRow(row: I1ImpairmentTestRow): I1ImpairmentTestRow {
   const indefiniteLife = _yn(row.indefiniteLife)

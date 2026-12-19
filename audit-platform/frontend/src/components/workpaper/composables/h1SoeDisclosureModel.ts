@@ -394,7 +394,18 @@ function pickAud(row: Record<string, unknown>, audKey: string, legacyKey: string
   return n(row[legacyKey])
 }
 
-/** 从 H1-2 明细按分类聚合原值/折旧/减值（优先审定字段） */
+/**
+ * 从 H1-2 明细按分类聚合原值/折旧/减值（优先审定字段）
+ *
+ * @formula 原值/累计折旧/减值 期初/增加/减少/期末取自 H1-2 明细、H1-1 审定
+ * @name 附注变动表取数
+ * @category 取数
+ * @sheet 附注国企
+ * @id h1-note.soe-movement-pull
+ * @order 10
+ * @source 附注变动表原值/累计折旧/减值按国企分类取自 H1-2 明细审定字段（seedMovementFromDetailRows）
+ * @owner h1SoeDisclosureModel
+ */
 export function seedMovementFromDetailRows(detailRows: Record<string, unknown>[]): H1SoeLayerBlock[] {
   const layers = createEmptyLayers()
   const map = layerMap(layers)

@@ -162,22 +162,6 @@ export function calcRecoverableAmount(fairValueLessDisposal: number, valueInUse:
  * @param bookValue 账面净值（原值 - 累计摊销 - 已有减值）
  * @param recoverableAmount 可收回金额
  * @returns 应计提减值金额，范围 [0, bookValue]
- *
- * @formula MAX(账面价值② − 可收回金额⑤, 0)
- * @name 应计提减值⑥
- * @category 计算
- * @sheet I1-12
- * @id i1-12.impairment-amount
- * @order 30
- * @source 减值金额夹紧 [0, 账面]（calcImpairmentAmount）
- *
- * @formula MAX(应计提⑥ − 已入账⑦, 0)
- * @name 本期补提⑧
- * @category 计算
- * @sheet I1-12
- * @id i1-12.impairment-amount-2
- * @order 40
- * @source 本期补提减值取应计提与已入账减值的差（CAS8 减值不得转回）
  */
 export function calcImpairmentAmount(bookValue: number, recoverableAmount: number): number {
   const raw = bookValue - recoverableAmount

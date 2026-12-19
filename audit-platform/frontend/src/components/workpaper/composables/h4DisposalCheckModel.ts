@@ -196,21 +196,9 @@ export function normalizeDisposalMethod(raw: string): DisposalMethod {
 /**
  * 净值 = 原值 − 减值准备
  *
- * @formula 工程物资原值审定 − 减值准备审定
- * @name 净值
- * @category 计算
- * @sheet H4-1
- * @id h4-1.net-value
- * @order 30
- * @source 两区块净值（calcNetValue）
- *
- * @formula 原值 − 减值准备
- * @name 净值
- * @category 计算
- * @sheet H4-2
- * @id h4-2.net-value
- * @order 40
- * @source 明细净值（calcNetValue）
+ * （H4-1 / H4-2 的净值条目已改挂各自页面的真实实现：h4-1.net-value → useH4Adjudication.netRows、
+ * h4-2.net-value → useH4FormulaEngine.calcNetBookValue；本函数只被 H4-5 处置检查页经
+ * calcDisposalNetPl / recalcDisposalRow 消费，公式中心条目为 h4-5.disposal-net-pl）
  */
 export function calcNetValue(row: Pick<H4DisposalCheckRow, 'originalCost' | 'impairment'>): number {
   return Math.round((_num(row.originalCost) - _num(row.impairment)) * 100) / 100
