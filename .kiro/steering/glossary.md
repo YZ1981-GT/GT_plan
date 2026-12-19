@@ -54,6 +54,37 @@ inclusion: always
 | RTK | CLI token 压缩代理（shell 命令加 `rtk` 前缀） |
 | spec 三件套 | requirements.md + design.md + tasks.md |
 | PBT | Property-Based Testing（hypothesis 框架，max_examples=5） |
+| 公式中心 | 按科目动态生成公式条目的管理面板（`wp_formula._build_surfaced_formulas` + `formula_meta/*.json` 单一来源） |
+| 值来源 / value source | 公式条目的取数记录（`checklist_value_sources` 主文件 + 九循环伴生注册表分派 `checklist_cycle_dispatch`） |
+| BINDINGS / REALTIME / CHECK_BINDINGS | 值绑定三件套：Tier A 显式绑定 / 前端现算暂不落库（须中文理由）/ 勾稽条目→公式中心映射（见各科 `*_value_bindings.py`） |
+| 勾稽 | 公式中心结构化交叉核对条目（`*_extra_checks.py` 伴生模块，三态宁缺勿造、warn=False 留痕级） |
+| consistency_gate | 一致性门禁（签字/导出包前的检查汇总，`consistency_gate/_impl.py` + 各循环 `_x_checks.py` mixin，Combo 类须借齐 helper） |
+| blocking 白名单 | 门禁里金额型跨表勾稽的拦截清单（须真库演练校准，恒 0 = 没门禁） |
+| 宁缺勿造 | 取不到值就不记条目/不产出的平台铁律（区别于填 0 或造数） |
+| 三态 | 勾稽产出语义：通过/失败/数据不足不产出（not_executed），前两态才计分 |
+| gen --check | 公式元数据漂移检查（前端 JSDoc 标签 → `gen/gen_formula_meta.py` → `formula_meta/*.json`，exit 2 = 漂移） |
+| 棘轮 | 只进不退的守卫基线（计数/键集冻结，回退即红；如 REALTIME 棘轮、CCR 豁免棘轮） |
+| ACNR 批次 | 目录快照发布单元（`snapshots/<timestamp>`，新批次须同步钉死清单四处，见 memory 发布惯例） |
+| 行数门 | CI 文件行数上限守卫（超限须抽伴生模块或登记 `file_size_whitelist.txt`，不允许直接抬限） |
+| AST 双射 | 门禁分支与 `_impl.py` 方法的一一对应守卫（分支 ID 字面量必须留 `_impl.py`） |
+| 假绿 | 标 completed 但无实际证据（守卫恒绿/mock 掩盖/未实测），平台铁律禁止 |
+| 分离头 worktree | 推送用临时 detached worktree（`tmp_<任务>/verify_wt`，主树脏时经 push_version 推 HEAD:分支） |
+| push_version | 推送版本号工具（`.git-hooks/push_version.py`，自动取 `v1.0.N` + 附注标签 + `--atomic` 推） |
+| doc-level-ai-chat | 文档级 LLM 对话（`routers/doc_ai_chat.py` + `useDocAiChat` + `PlatformAiChatPanel`，6 种宿主 builder）；对话历史 DB 持久化（`doc_chat_persistence`），旧 `get_or_create_session` 是 SELECT→INSERT 先查后建，并发首轮会双行分裂（已被重设计修复）；AI 内容回写必经确认流（adopt） |
+| 模型桥 | gt-plan MCP 的 `model_bridge`（本地 LLM 单次/批量对话工具，走 19810 插件网关） |
+| llama-swap | 本地推理网关（`http://127.0.0.1:8100/v1`，apiKeys 在 `D:\llm\gateway\config.yaml`，源文件 `D:\llm\api-key.txt`）；评测脚本 `backend/scripts/analyze/eval_platform_knowledge.py` 走它 |
+| 前端唯一路径 | `audit-platform/frontend/`（仓库根无 `frontend/`；views/components/composables 在其 `src/` 下） |
+| spec 阈值 | >500 行文件 / 3+ 组件 / 跨前后端 = 改动前先写 spec 三件套 |
+| 假绿标法 | tasks.md 标 completed 必须有实际代码+测试通过证据；外部依赖/待环境如实标 `[ ]*` 并写「代码已改但未实测」 |
+| tmp_ 目录 | 一次性脚本/探针输出/验证 worktree 放仓库根 `tmp_<任务名>/`（gitignore）；脚本 `_` 前缀用完即删；不放仓库外 |
+| 项目级鉴权分级 | `assignment_service.ROLE_MAP`：合伙人/经理=edit，质控/EQCR=review，审计员/助理=edit；`require_project_access("edit")` 放行 edit+admin，`("review")` 放行 review 及以上+admin；编制/签署类挂 edit，纯复核/质控类挂 review |
+| 附注编辑门禁 | 附注写操作走 `require_note_edit_permission`（本项目 review 及以上 + EQCR 只读 + `note:edit` 能力），不走通用 require_project_access |
+| TB 回写发布门 | 审定数入 trial_balance 唯一走 `POST /api/workpapers/{wpId}/audit-determination/publish-to-tb`（二次确认）；禁在 watch/onMounted/debounce 回调内发布 |
+| get_active_filter 陷阱 | fail-open 路径失败时 `db.rollback()` 整事务回滚（非 savepoint），会撤销调用方已 flush 的写入 ⇒ 写入方事务内的查询必须传 `strict=True` |
+| 快照库守卫 | `fh_snap_` 前缀守卫钉死当年快照库的数据形态（gold 行/行名唯一性等），在新 TEMPLATE 快照库上跑会假红；全绿须历史快照库或 CI 固定库 |
+| vitest 五坑 | ①`beforeEach(() => spy.mockReset())` 表达式体把 spy 当返回值交给 vitest 当 teardown ⇒ 一律写花括号 ②渲染上下文外 `h()` 生成 VNode 无 scopeId 须内联样式 ③同页两个组件同 GET 去重取消先发 ⇒ `_dedupe:false` 或 single-flight ④`@click` 带可选参函数自动传 PointerEvent 须闭包 ⑤跨组件横切用注册表桥接 |
+| service 事务约定 | service 层只 `flush` 不 `commit`；跨 service 编排的 router 端点由 router 统一 `commit` 保原子性 |
+| apiProxy 解构 | `api.get/post` 已返业务数据不再 `const {data}=`；但 `http.get/post`（utils/http）返完整响应体需 `.data` |
 
 ## 审计 5 角色
 

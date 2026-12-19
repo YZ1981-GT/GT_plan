@@ -119,6 +119,9 @@ _dump_*.py
 tmp_*
 _wip_*
 
+# 平台知识评测结果（可再生成的运行产物，脚本本身入库）
+backend/scripts/analyze/eval_results/
+
 # 开发日志
 backend_dev.log
 frontend_dev.log
