@@ -117,6 +117,11 @@ class SyncFromWorkpaperResponse(BaseModel):
         default_factory=dict,
         description="按实际内容出行去掉的金额全空 / 全零行数 {表名: 行数}（spec disclosure-dynamic-rows-from-workpaper R8）",
     )
+    overridden_formula_sections: list[str] = Field(
+        default_factory=list,
+        description="本次底稿同步覆盖过的「原由公式推送驱动」的章节号（通道竞争可发现性，"
+                    "spec note-formula-disclosure-chain-closure R4；只回报不仲裁）",
+    )
 
 
 class SyncBatchItem(BaseModel):

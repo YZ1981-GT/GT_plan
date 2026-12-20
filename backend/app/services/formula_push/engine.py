@@ -950,6 +950,18 @@ async def _push_note(
     note_writer.sync_first_table_mirror(table_data)  # 旧格式写的是 _tables[0] ⇒ 顶层镜像跟着改
     note.table_data = table_data
     flag_modified(note, "table_data")
+    # spec note-formula-disclosure-chain-closure R4：通道竞争可发现性。
+    # 本次推送在覆写一个「最近由底稿同步（workpaper）」的章节 ⇒ 推送数据可能陈旧
+    # （底稿披露表已有更新的值，本次推送按规则旧值覆盖）。只做可发现性告警，不做自动仲裁。
+    # 判据：覆写前 last_sync_source=='workpaper' 且本次确实写入了值（wrote）——避免纯 unchanged 噪音。
+    _prior_source = note.last_sync_source
+    _prior_sync_at = note.last_sync_at
+    if wrote and _prior_source in ("workpaper", "workpaper_html"):
+        _prior_ts = _prior_sync_at.strftime("%Y-%m-%d %H:%M") if _prior_sync_at else "未知时间"
+        ctx.result.add_warning(
+            f"附注 {section}「{note.section_title or ''}」最近由底稿同步于 {_prior_ts}，"
+            f"本次公式推送在覆盖底稿数据（规则 {rule.rule_id}），请确认推送值未陈旧"
+        )
     note.last_sync_source = "formula_push"
     note.last_sync_wp_id = paper.id
     note.last_sync_at = ctx.now

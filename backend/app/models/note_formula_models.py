@@ -33,6 +33,9 @@ class NoteFormulaRun(Base):
     executed_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default=text("0"))
     updated_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default=text("0"))
     failed_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default=text("0"))
+    # V293 / spec note-formula-disclosure-chain-closure R2：设计性跳过计数（投影空行 / 行超界 /
+    # 循环引用 / 空行不算比例 / 审核类不回填等），与 failed_count（真缺陷）口径分离。
+    skipped_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default=text("0"))
     error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (

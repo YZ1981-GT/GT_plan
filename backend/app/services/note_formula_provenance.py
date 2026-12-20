@@ -190,6 +190,35 @@ def record_formula_last_value(
 _NOTE_RUN_LOCKS: weakref.WeakValueDictionary = weakref.WeakValueDictionary()
 
 
+# spec note-formula-disclosure-chain-closure R2：设计性跳过 reason 枚举（与
+# note_formula_generator.py / note_formula_tables.py 的 reason 字面量一一对应，
+# 守卫 test_note_formula_run_skip_taxonomy.py 钉死一致性，执行器加新 reason 须同步）。
+# 前缀匹配覆盖动态 reason（「章节没有第 N 张表」/「取不到 X」/「底稿披露表的值 … 不一致」）。
+_DESIGN_SKIPPED_REASONS: frozenset[str] = frozenset({
+    # note_formula_generator.py 静态 reason
+    "公式为空",
+    "公式之间循环引用",
+    "目标行超出表格",
+    "本行金额为空，不算比例",
+    "审核类公式不回填单元格",
+    "除数为 0",
+    "算式写法无法识别（支持 cell(行,列)、SUM(起:止, 列)、数字与 + - * / 括号及跨表取数）",
+    "引用的单元格都没有数",
+    # note_formula_tables.py evaluate() 动态 reason 的前缀
+    "章节没有第",       # f"章节没有第 {n} 张表"
+    "取不到",           # f"取不到 {'、'.join(missing)}"
+    "底稿披露表的值",   # f"底稿披露表的值 {old} 与预设公式结果 {new} 不一致，保留底稿值"
+    "找不到这一格",     # "找不到这一格在底稿披露表里的存储位置，未写入"
+})
+
+
+def _is_design_skip_reason(reason: str) -> bool:
+    """reason 是否命中设计性跳过枚举（精确或前缀）。"""
+    if not reason:
+        return False
+    return any(reason.startswith(prefix) for prefix in _DESIGN_SKIPPED_REASONS)
+
+
 def _note_run_lock(project_id: UUID, year: int, section: str) -> asyncio.Lock:
     key = (id(asyncio.get_running_loop()), str(project_id), int(year), section)
     lock = _NOTE_RUN_LOCKS.get(key)
@@ -200,11 +229,24 @@ def _note_run_lock(project_id: UUID, year: int, section: str) -> asyncio.Lock:
 
 
 async def _advisory_lock(db: AsyncSession, project_id: UUID, year: int, section: str) -> None:
+    """章节级 advisory 锁；与 note_section_write_kernel 同一命名空间与 key（spec
+    note-formula-disclosure-chain-closure R3）。
+
+    🔴 历史上本函数用独立 key ``note_formula:{pid}:{year}:{section}`` + 无 namespace 的
+    ``hashtextextended``，与 write_kernel 的 ``note_section:{pid}:{year}:{section}``
+    （namespace 0x6E6F7465）互不可见 —— 公式执行器与底稿同步/用户编辑三把锁各锁各的，
+    ``UPDATE disclosure_notes`` 结构性死锁（真库 25 次 failed 全是它）。统一进 write_kernel
+    的锁命名空间后，所有附注写者在同一把 advisory 上串行，锁序铁律 = 先 kernel advisory
+    → 再行锁 → 再写。
+    """
+    from app.services.disclosure.note_section_write_kernel import _ADVISORY_NAMESPACE
+
     if _dialect_name(db) != "postgresql":
         return
+    key = f"note_section:{project_id}:{year}:{section}"
     await db.execute(
-        sa.text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-        {"key": f"note_formula:{project_id}:{year}:{section}"},
+        sa.text("SELECT pg_advisory_xact_lock(:ns, hashtext(:key))"),
+        {"ns": _ADVISORY_NAMESPACE, "key": key},
     )
 
 
@@ -311,15 +353,32 @@ async def execute_with_run(
         rows = result.get("results") or []
         run.executed_count = int(result.get("executed") or 0)
         run.updated_count = int(result.get("updated") or 0)
-        run.failed_count = sum(
-            1 for item in rows
-            if item.get("status") in {"failed", "error"}
-            or (item.get("status") == "skipped" and item.get("reason") != "审核类公式不回填单元格")
-        )
+        # spec note-formula-disclosure-chain-closure R2：失败口径分层。
+        # failed_count 只计真缺陷（执行异常 / 死锁 / 回填失败 / 未知原因跳过）；
+        # 设计性跳过（_DESIGN_SKIPPED_* 枚举）计 skipped_count，不再混入失败。
+        # 重药安徽真库 36623 个「失败」单元大半是设计性不产出（投影空行 / 行超界 /
+        # 循环引用 / 空行不算比例 / 审核类不回填），与真缺陷混在一起无法治理。
+        failed = skipped = 0
+        for item in rows:
+            status = item.get("status")
+            if status in {"failed", "error"}:
+                failed += 1
+            elif status == "skipped":
+                reason = str(item.get("reason") or "")
+                if reason in _DESIGN_SKIPPED_REASONS or _is_design_skip_reason(reason):
+                    skipped += 1
+                else:
+                    failed += 1  # 未知原因保守计失败
+            elif status == "skipped_manual":
+                # 「当前值不是本执行器上次写入值，按人工值保留」是设计性保护，不是缺陷
+                skipped += 1
+        run.failed_count = failed
+        run.skipped_count = skipped
         run.status = "partial" if run.failed_count else "succeeded"
         run.finished_at = datetime.now(timezone.utc)
         await db.flush()
         result["run_id"] = str(run.id)
+        result["skipped"] = skipped
         return result
 
 

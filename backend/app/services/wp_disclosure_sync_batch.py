@@ -103,6 +103,11 @@ async def run_sync_batch_from_workpaper(
         "sections_synced": len(results),
         "rows_synced": sum(int(item.get("rows_synced") or 0) for item in results),
         "texts_synced": sum(int(item.get("texts_synced") or 0) for item in results),
+        # spec note-formula-disclosure-chain-closure R4：批量摘要汇总「被底稿同步接管的公式推送章节」，
+        # 前端/离屏链无需逐条翻 results 即可发现通道竞争（逐章明细仍在 results[i] 里）
+        "overridden_formula_sections": sorted({
+            sec for item in results for sec in (item.get("overridden_formula_sections") or [])
+        }),
         "results": results,
         "synced_at": results[-1]["synced_at"] if results else datetime.now(timezone.utc).isoformat(),
     }

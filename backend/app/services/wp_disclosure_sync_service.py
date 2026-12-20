@@ -1075,6 +1075,8 @@ async def sync_from_workpaper(
 
     # ── 公式推送写过的主表格保持推送值、逐格回报（ADR-3；spec note-pull-followup-closure R3） ──
     push_kept: list[dict[str, Any]] = []
+    # spec note-formula-disclosure-chain-closure R4：本次同步覆盖过 formula_push 章节的回报列表
+    overridden_formula_sections: list[str] = []
     # owner 以空集合放弃旧来源表时，派生主表仍会变化；此时也必须重放公式拥有格。
     if note is not None and (clean_sub_table_data or derived_tables):
         from app.services.note_push_ownership import reapply_pushed_cells
@@ -1196,6 +1198,8 @@ async def sync_from_workpaper(
                     "row_scope_unresolved": [],
                     "row_scope_unresolved_reasons": {},
                     "push_kept": [],
+                    # spec note-formula-disclosure-chain-closure R4：拦截分支未覆写任何来源，回报空列表保持键一致
+                    "overridden_formula_sections": [],
                 }
             # decision in ('auto_resolved', 'allow') → 继续走更新分支
         note.table_data = new_table_data
@@ -1228,6 +1232,14 @@ async def sync_from_workpaper(
                 #   原实现无条件置 None：多循环共章节时会清掉他循环刚推的说明，
                 #   也会清掉审计师在附注模块 AI 填充/手工编辑的正文。
                 pass
+        # spec note-formula-disclosure-chain-closure R4：通道竞争可发现性（反向）。
+        # 本次底稿同步在覆写一个「最近由公式推送（formula_push）」的章节 ⇒ 回报给调用方，
+        # 让前端/离屏链知道「这章原本是推送驱动的，被底稿同步接管了」。只回报不仲裁。
+        _overridden_formula = (
+            note.last_sync_source == "formula_push"
+        )
+        if _overridden_formula:
+            overridden_formula_sections.append(section_id)
         note.last_sync_source = "workpaper"
         note.last_sync_wp_id = wp_id
         note.last_sync_at = now
@@ -1273,6 +1285,9 @@ async def sync_from_workpaper(
         "row_scope_unresolved_reasons": row_scope_reasons,
         # additive：公式推送写过、本次同步来的值与之不同而保持推送值的格（以试算表审定数为准；R3）
         "push_kept": push_kept,
+        # additive（spec note-formula-disclosure-chain-closure R4）：本次底稿同步覆盖过的
+        # 「原由公式推送驱动」的章节号列表——让前端/离屏链知道这些章节被底稿同步接管了
+        "overridden_formula_sections": overridden_formula_sections,
         "blocked_writes": gate.blocked_writes,  # 写入归属被拒的格（design §13）
         "pruned_rows": pruned_rows,  # additive：按实际内容出行去掉的空行数 {表名: 行数}
     }

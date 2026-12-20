@@ -308,6 +308,10 @@ class TestCharacterizationMetadataKeys:
         #
         # 2026-11-04 再 additive 加 `blocked_writes`（spec formula-writer-ownership-and-stale §13）：写入归属被拒的格。
         # 本用例的国企 八、1 在交接域内，但没推送过、模板表格没有人工填写 ⇒ 恒为空，table_data 与原实现逐字节相同。
+        #
+        # 2026-12-20 再 additive 加 `overridden_formula_sections`（spec note-formula-disclosure-chain-closure R4）：
+        # 本次底稿同步覆盖过的「原由公式推送驱动」的章节号列表（通道竞争可发现性，只回报不仲裁）。
+        # 本用例章节没被公式推送驱动过 ⇒ 恒为空列表，table_data 与原实现逐字节相同。
         assert set(result) == {
             "success", "section_id", "synced_at", "rows_synced",
             "created", "revived", "blocked_by_manual_override", "texts_synced",
@@ -315,6 +319,8 @@ class TestCharacterizationMetadataKeys:
             "row_scope_unresolved_reasons", "push_kept", "blocked_writes",
             # 2026-12-03 additive `pruned_rows`（spec disclosure-dynamic-rows-from-workpaper R8）：按实际内容出行去掉的空行数
             "pruned_rows",
+            # 2026-12-20 additive `overridden_formula_sections`（spec note-formula-disclosure-chain-closure R4）
+            "overridden_formula_sections",
         }
         # 无 `_row_scope` 的载荷三者恒为空（Property 1 的另一面）
         assert result["row_scoped_tables"] == []
@@ -322,6 +328,7 @@ class TestCharacterizationMetadataKeys:
         assert result["row_scope_unresolved_reasons"] == {}
         assert result["push_kept"] == []
         assert result["blocked_writes"] == []
+        assert result["overridden_formula_sections"] == []
 
     async def test_metadata_keys_never_counted_as_rows(self):
         """`_` 前缀元数据键不计入 `rows_synced`。"""

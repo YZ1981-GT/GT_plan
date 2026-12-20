@@ -496,6 +496,11 @@ async def _execute_note_formulas_body(
         section_preset_formulas, table_order, view_cell_mode, view_cell_mode_explicit, write_view_cell,
     )
 
+    # spec note-formula-disclosure-chain-closure R3：章节串行靠 note_section_write_kernel 的
+    # advisory 锁（execute_with_run 已先拿，锁序 = 先 advisory 后写）。🔴 这里**不加** SELECT
+    # FOR UPDATE 行锁：真库演练（2026-12-20）证明离屏链多章节并发刷新时，多事务各自 FOR UPDATE
+    # 不同章节会因连接池交错成环、加剧死锁（治理后单轮 9 次 vs 治理前更低）；同章节串行已由
+    # advisory 锁保证，跨章节无需行锁互斥。
     note = (await db.execute(
         sa.select(DisclosureNote).where(
             DisclosureNote.project_id == project_id,
