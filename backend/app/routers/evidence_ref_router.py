@@ -75,7 +75,8 @@ class CreateRefRequest(BaseModel):
     target_version: int | None = None
     target_hash: str | None = None
     label: str | None = None
-    context: str | None = None
+    # context 列是 JSONB：接受 dict（结构化）或合法 JSON 字符串；纯文本会被服务层拒绝（422）。
+    context: dict[str, Any] | str | None = None
 
 
 class DeactivateRefRequest(BaseModel):

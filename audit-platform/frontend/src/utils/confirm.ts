@@ -405,3 +405,60 @@ export async function promptRejectReason(target: string): Promise<string> {
   )
   return (value ?? '').trim()
 }
+/**
+ * 证据豁免确认弹窗（spec adjustment-evidence-waiver-and-context-fix 需求 R6）
+ *
+ * 高风险调整分录批准时若要求证据但暂无，合伙人可选择「暂不关联证据、后续再补充」。
+ * 豁免是显式动作，必须填写理由（留审计轨迹）。返回用户填写的理由（去空白）。
+ *
+ * @param target 被豁免的分录描述，如 "分录 AJE-011" 或 "选中的 3 笔调整分录"
+ * @returns 豁免理由（已去空白，调用方保证非空）
+ */
+export async function confirmWaiveEvidence(target: string): Promise<string> {
+  const { value } = await ElMessageBox.prompt(
+    `${escapeHtml(target)}达到执行重要性或命中高风险事项，批准前通常须关联有效证据。\n\n` +
+    `选择「暂不关联、后续补充」将跳过证据门禁直接批准，分录随即计入试算表；证据可在批准后补挂。\n\n` +
+    `请填写豁免理由（将记入审计轨迹）：`,
+    '证据豁免确认',
+    {
+      confirmButtonText: '豁免并批准',
+      cancelButtonText: '取消',
+      type: 'warning',
+      inputPlaceholder: '豁免理由（必填，如：客户承诺后续补充凭证）',
+      inputValidator: (v: string) => (v && v.trim().length >= 2) || '豁免理由至少 2 个字符',
+    },
+  )
+  return (value ?? '').trim()
+}
+/**
+ * 证据豁免决策弹窗（spec adjustment-evidence-waiver-and-context-fix 需求 R6）
+ *
+ * 高风险调整分录批准时若要求证据，合伙人可选择豁免。本函数只问「是否豁免」：
+ * - 返回 true：用户选择豁免（调用方再走 confirmWaiveEvidence 填理由）
+ * - 返回 false：用户取消（去补证据再批准）
+ *
+ * @param target 被豁免的分录描述
+ * @param evidenceRequiredCount 要求证据的分录笔数
+ * @returns 是否选择豁免
+ */
+export async function confirmWaiverDecision(target: string, evidenceRequiredCount: number): Promise<boolean> {
+  try {
+    await ElMessageBox.confirm(
+      `确认通过${escapeHtml(target)}？其中 ${evidenceRequiredCount} 笔要求证据但可能暂无。\n\n` +
+      `您可以：\n` +
+      `• 取消本次批准，先补充证据再批准\n` +
+      `• 选择「豁免并批准」跳过证据门禁，分录随即计入试算表，证据后续补挂`,
+      '确认通过调整分录',
+      {
+        confirmButtonText: '豁免并批准',
+        cancelButtonText: '取消',
+        type: 'warning',
+        distinguishCancelAndClose: true,
+      },
+    )
+    return true
+  } catch (action) {
+    if (action === 'cancel') return false
+    throw action // close（点 X）时 reject，调用方按取消处理
+  }
+}

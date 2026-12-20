@@ -164,6 +164,8 @@ async def decide_task(
     actor_id: UUID,
     status: str,
     reason: str | None = None,
+    evidence_waived: bool = False,
+    waiver_reason: str | None = None,
 ) -> None:
     if status not in {"approved", "rejected"}:
         raise AdjustmentReviewTaskError("INVALID_TASK_STATUS", "复核任务只能批准或驳回")
@@ -172,6 +174,9 @@ async def decide_task(
     task.decided_at = datetime.now(timezone.utc)
     task.decision_reason = (reason or "").strip() or None
     task.revision += 1
+    # 证据豁免审计（需求 R5）：豁免时记理由，非豁免清空（避免旧值残留）
+    task.evidence_waived = evidence_waived
+    task.waiver_reason = (waiver_reason or "").strip() if evidence_waived else None
     await db.flush()
 
 

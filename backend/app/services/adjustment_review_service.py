@@ -202,6 +202,8 @@ async def review_groups(
     actor: Any,
     reason: str | None = None,
     reasons: dict[str, str] | None = None,
+    waive_evidence: bool = False,
+    waiver_reason: str | None = None,
 ) -> dict:
     """批量通过 / 驳回有效复核任务，逐笔保存点隔离并合并通知。"""
     if status not in (ReviewStatus.approved, ReviewStatus.rejected):
@@ -239,6 +241,8 @@ async def review_groups(
                     status=status,
                     actor=actor,
                     reason=decision_reason or None,
+                    waive_evidence=waive_evidence,
+                    waiver_reason=waiver_reason,
                 )
                 info = decision.info
                 publications.extend(decision.publications)

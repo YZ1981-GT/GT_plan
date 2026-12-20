@@ -22,6 +22,7 @@ Properties: P6 (EvidenceRef 完整性), P7 (EvidenceRef 幂等性)
 
 from __future__ import annotations
 
+import json
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -68,7 +69,9 @@ class CreateEvidenceRefRequest:
     target_version: int | None = None
     target_hash: str | None = None
     label: str | None = None
-    context: str | None = None
+    # context 列是 JSONB：接受 dict（序列化后存）或合法 JSON 字符串（原样存）；
+    # 纯文本字符串会被拒绝（422），不再直绑裸字符串导致 PG invalid input syntax 500。
+    context: dict[str, Any] | str | None = None
 
 
 @dataclass(frozen=True)
@@ -273,7 +276,7 @@ class EvidenceRefService:
                         else (target_resolved.target_hash if target_resolved else None)
                     ),
                     "label": request.label,
-                    "context": request.context,
+                    "context": _context_value(request.context),
                     "intent_hash": intent_hash,
                     "actor_type": actor.actor_type.value,
                     "actor_user_id": (
@@ -416,6 +419,35 @@ def _ver_str(value: object | None) -> str | None:
     which produced the false-green). ``None`` stays ``None``.
     """
     return None if value is None else str(value)
+
+
+def _context_value(value: dict[str, Any] | str | None) -> str | None:
+    """Coerce ``context`` to a JSON string for the JSONB ``evidence_refs.context`` column.
+
+    The column is JSONB, so binding a plain-text string raises PG
+    ``invalid input syntax for type json`` (HTTP 500). Accept:
+      - ``None`` → ``None``
+      - ``dict`` → canonical JSON string
+      - ``str`` that parses as JSON → re-serialized (normalizes whitespace/key order)
+      - plain-text ``str`` → rejected with a clean 422 (never a 500)
+    """
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except (json.JSONDecodeError, TypeError):
+            raise EvidenceGovernanceError(
+                EvidenceErrorCode.METADATA_INCOMPLETE,
+                "context must be a JSON object or a valid JSON string",
+            )
+        return json.dumps(parsed, ensure_ascii=False, sort_keys=True)
+    raise EvidenceGovernanceError(
+        EvidenceErrorCode.METADATA_INCOMPLETE,
+        "context must be a JSON object or a valid JSON string",
+    )
 
 
 def _compute_intent_hash(

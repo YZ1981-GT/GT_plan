@@ -37,10 +37,14 @@ class BatchReviewRequest(BaseModel):
     status: ReviewStatus
     reason: str | None = Field(default=None, max_length=1000)
     reasons: dict[str, str] | None = None
+    # 证据豁免（spec adjustment-evidence-waiver-and-context-fix 需求 R1）：
+    # 高风险调整合伙人批准时可显式豁免证据（暂不关联、后续补挂），豁免须填理由。
+    waive_evidence: bool = False
+    waiver_reason: str | None = Field(default=None, max_length=1000)
 
 
 def _http(e: review.ReviewFlowError) -> HTTPException:
-    if e.code in {"NOT_ASSIGNED_REVIEWER", "SELF_REVIEW_FORBIDDEN", "NOT_TASK_SUBMITTER", "PARTNER_APPROVAL_REQUIRED"}:
+    if e.code in {"NOT_ASSIGNED_REVIEWER", "SELF_REVIEW_FORBIDDEN", "NOT_TASK_SUBMITTER", "PARTNER_APPROVAL_REQUIRED", "EVIDENCE_WAIVER_PARTNER_REQUIRED"}:
         code = 403
     elif e.code in {"NO_REVIEWER", "PARTNER_REVIEWER_REQUIRED", "REVIEW_TASK_REQUIRED", "REVIEW_TASK_STALE", "GROUP_REVISION_INCONSISTENT"}:
         code = 409
@@ -188,6 +192,7 @@ async def review_adjustments_batch(
         result = await review.review_groups(
             db, project_id, group_ids=body.entry_group_ids, status=body.status, actor=user,
             reason=body.reason, reasons=body.reasons,
+            waive_evidence=body.waive_evidence, waiver_reason=body.waiver_reason,
         )
     except review.ReviewFlowError as e:
         raise _http(e)

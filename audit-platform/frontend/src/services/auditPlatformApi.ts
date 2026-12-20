@@ -507,6 +507,7 @@ export async function withdrawAdjustmentSubmission(projectId: string, groupId: s
 
 export async function reviewAdjustmentsBatch(projectId: string, body: {
   entry_group_ids: string[]; status: 'approved' | 'rejected'; reason?: string; reasons?: Record<string, string>
+  waive_evidence?: boolean; waiver_reason?: string
 }): Promise<AdjustmentFlowResult> {
   const { data } = await http.post(P_adj.reviewBatch(projectId), body, { _silent: true } as any)
   return data

@@ -596,3 +596,184 @@ async def test_material_adjustment_requires_partner_and_valid_evidence(db, world
     assert len(approved.json()["succeeded"]) == 1, approved.text
     assert approved.json()["succeeded"][0]["risk"]["required_level"] == "partner"
     assert approved.json()["succeeded"][0]["evidence"][0]["label"] == "重大调整支持文件"
+# ===========================================================================
+# 证据豁免审批（spec adjustment-evidence-waiver-and-context-fix 需求 R1~R8）
+# ===========================================================================
+
+
+async def _setup_material_world(db, world, partner: User) -> str:
+    """建重要性水平（overall=1000 / performance=100）+ 一笔达执行重要性的分录，返回 gid。
+
+    金额 100 ≥ performance 100 ⇒ required_level=partner + evidence_required=True。
+    """
+    w = world
+    db.add(Materiality(
+        project_id=w.pid, year=YEAR, benchmark_type="revenue",
+        benchmark_amount=Decimal("10000"), overall_percentage=Decimal("10"),
+        overall_materiality=Decimal("1000"), performance_ratio=Decimal("10"),
+        performance_materiality=Decimal("100"), trivial_ratio=Decimal("5"),
+        trivial_threshold=Decimal("50"), calculated_by=partner.id,
+    ))
+    await db.commit()
+    return await _entry(db, w, "100")
+
+
+@pytest.mark.asyncio
+async def test_partner_waives_evidence_and_approval_succeeds_with_audit(db, world):
+    """合伙人豁免证据批准成功：分录进 TB、审计记录（evidence_waived + waiver_reason）持久化。"""
+    w = world
+    partner = await _user(db, "partner_waiver", UserRole.partner)
+    await _member(db, w.pid, partner, "partner", PermissionLevel.edit)
+    gid = await _setup_material_world(db, w, partner)
+
+    w.current = w.preparer
+    submitted = await w.client.post(_url(w, "/submit-review"), json={
+        "entry_group_ids": [gid], "reviewer_ids": [str(partner.id)],
+    })
+    assert submitted.status_code == 200, submitted.text
+
+    # 无证据直接批准 → 被证据门禁拦下（前置确认豁免确有必要）
+    w.current = partner
+    blocked = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+    })
+    assert blocked.json()["failed"][0]["error_code"] == "ADJUSTMENT_EVIDENCE_REQUIRED"
+
+    # 合伙人显式豁免批准
+    approved = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+        "waive_evidence": True, "waiver_reason": "客户承诺后续补充凭证",
+    })
+    assert len(approved.json()["succeeded"]) == 1, approved.text
+    assert approved.json()["succeeded"][0]["evidence_waived"] is True
+    assert approved.json()["succeeded"][0]["waiver_reason"] == "客户承诺后续补充凭证"
+    assert await _status(db, gid) == ReviewStatus.approved
+
+    # 审计轨迹持久化在复核任务上
+    task = (await db.execute(sa.select(AdjustmentReviewTask).where(
+        AdjustmentReviewTask.entry_group_id == uuid.UUID(gid),
+    ))).scalar_one()
+    assert task.evidence_waived is True
+    assert task.waiver_reason == "客户承诺后续补充凭证"
+    assert task.status == "approved"
+
+
+@pytest.mark.asyncio
+async def test_partner_waiver_without_reason_rejected(db, world):
+    """合伙人豁免但缺理由 → 拒绝（WAIVER_REASON_REQUIRED），分录仍待复核。"""
+    w = world
+    partner = await _user(db, "partner_no_reason", UserRole.partner)
+    await _member(db, w.pid, partner, "partner", PermissionLevel.edit)
+    gid = await _setup_material_world(db, w, partner)
+
+    w.current = w.preparer
+    await w.client.post(_url(w, "/submit-review"), json={
+        "entry_group_ids": [gid], "reviewer_ids": [str(partner.id)],
+    })
+
+    w.current = partner
+    result = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+        "waive_evidence": True,  # 缺 waiver_reason
+    })
+    assert result.json()["failed"][0]["error_code"] == "WAIVER_REASON_REQUIRED"
+    assert await _status(db, gid) == ReviewStatus.pending_review
+
+
+@pytest.mark.asyncio
+async def test_partner_waiver_blank_reason_rejected(db, world):
+    """豁免理由为纯空白 → 同样拒绝（strip 后为空）。"""
+    w = world
+    partner = await _user(db, "partner_blank_reason", UserRole.partner)
+    await _member(db, w.pid, partner, "partner", PermissionLevel.edit)
+    gid = await _setup_material_world(db, w, partner)
+
+    w.current = w.preparer
+    await w.client.post(_url(w, "/submit-review"), json={
+        "entry_group_ids": [gid], "reviewer_ids": [str(partner.id)],
+    })
+
+    w.current = partner
+    result = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+        "waive_evidence": True, "waiver_reason": "   ",
+    })
+    assert result.json()["failed"][0]["error_code"] == "WAIVER_REASON_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_waiver_only_applies_when_evidence_required(db, world):
+    """waive_evidence 只在 evidence_required 时生效；普通（经理级）分录传豁免标记不改变行为。
+
+    低金额分录 required_level=manager、evidence_required=False ⇒ 走正常批准，
+    evidence_waived 保持 False（豁免标记不会误标到非证据分录上）。
+    """
+    w = world
+    # 不建重要性水平超阈值，用默认低金额（100 < 任何合理 performance）⇒ manager 级
+    gid = await _entry(db, w, "10")
+    w.current = w.preparer
+    await w.client.post(_url(w, "/submit-review"), json={
+        "entry_group_ids": [gid], "reviewer_ids": [str(w.reviewer.id)],
+    })
+
+    w.current = w.reviewer
+    approved = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+        "waive_evidence": True, "waiver_reason": "不应生效",
+    })
+    assert len(approved.json()["succeeded"]) == 1, approved.text
+    # 非证据分录：豁免标记不生效，evidence_waived 保持 False
+    assert approved.json()["succeeded"][0]["evidence_waived"] is False
+    task = (await db.execute(sa.select(AdjustmentReviewTask).where(
+        AdjustmentReviewTask.entry_group_id == uuid.UUID(gid),
+    ))).scalar_one()
+    assert task.evidence_waived is False
+    assert task.waiver_reason is None
+
+
+@pytest.mark.asyncio
+async def test_waived_entry_then_attach_evidence_succeeds(db, world):
+    """豁免批准（已进 TB）后补挂证据确认可行——事后补挂是独立动作，不受批准状态影响。"""
+    w = world
+    partner = await _user(db, "partner_attach_later", UserRole.partner)
+    await _member(db, w.pid, partner, "partner", PermissionLevel.edit)
+    gid = await _setup_material_world(db, w, partner)
+
+    w.current = w.preparer
+    await w.client.post(_url(w, "/submit-review"), json={
+        "entry_group_ids": [gid], "reviewer_ids": [str(partner.id)],
+    })
+
+    # 豁免批准
+    w.current = partner
+    approved = await w.client.post(_url(w, "/review-batch"), json={
+        "entry_group_ids": [gid], "status": "approved",
+        "waive_evidence": True, "waiver_reason": "后续补充",
+    })
+    assert len(approved.json()["succeeded"]) == 1
+    assert await _status(db, gid) == ReviewStatus.approved
+
+    # 事后补挂证据：直接写 EvidenceRef（模拟补挂链路），确认 active 证据可被读回
+    attachment_id, version_id = uuid.uuid4(), uuid.uuid4()
+    db.add(AttachmentVersion(
+        id=version_id, attachment_id=attachment_id, project_id=w.pid, audit_year=YEAR,
+        version_no=1, storage_type="paperless", storage_key="test/late.pdf",
+        media_type="application/pdf", byte_size=10, content_hash="c" * 64,
+        availability="available", actor_type="user", actor_user_id=w.preparer.id,
+    ))
+    db.add(EvidenceRef(
+        id=uuid.uuid4(), project_id=w.pid, audit_year=YEAR,
+        source_type="adjustment", source_id=gid, source_version="1",
+        evidence_type="attachment_version", evidence_id=str(version_id),
+        attachment_version_id=version_id, target_version="1", target_hash="c" * 64,
+        label="事后补挂", intent_hash="d" * 64, status="active",
+        actor_type="user", actor_user_id=w.preparer.id, created_by=w.preparer.id,
+    ))
+    await db.commit()
+
+    from app.services.adjustment_evidence_service import active_adjustment_evidence
+    evidence = await active_adjustment_evidence(
+        db, project_id=w.pid, year=YEAR, entry_group_id=uuid.UUID(gid),
+    )
+    assert len(evidence) == 1
+    assert evidence[0]["label"] == "事后补挂"

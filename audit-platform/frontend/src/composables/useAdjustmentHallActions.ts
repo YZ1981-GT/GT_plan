@@ -11,7 +11,8 @@ import { ElMessage } from 'element-plus'
 import { parseApiError } from '@/composables/useApiError'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { eventBus } from '@/utils/eventBus'
-import { confirmConvert, confirmDangerous, confirmDelete } from '@/utils/confirm'
+import { useRoleContextStore } from '@/stores/roleContext'
+import { confirmConvert, confirmDangerous, confirmDelete, confirmWaiverDecision, confirmWaiveEvidence } from '@/utils/confirm'
 import { operationHistory } from '@/utils/operationHistory'
 import * as P from '@/services/apiPaths'
 import {
@@ -216,7 +217,7 @@ export function useAdjustmentHallActions(opts: {
     return !!done
   }
 
-  async function review(rows: HallEntry[], status: 'approved' | 'rejected', payload: { reason?: string; reasons?: Record<string, string> } = {}): Promise<boolean> {
+  async function review(rows: HallEntry[], status: 'approved' | 'rejected', payload: { reason?: string; reasons?: Record<string, string>; waive_evidence?: boolean; waiver_reason?: string } = {}): Promise<boolean> {
     const verb = status === 'approved' ? '通过' : '驳回'
     const key = `${status === 'approved' ? 'approve' : 'reject'}:${rows.length === 1 ? rows[0].entry_group_id : 'batch'}`
     const result = await run(key, verb, () => reviewAdjustmentsBatch(opts.projectId.value, {
@@ -239,13 +240,41 @@ export function useAdjustmentHallActions(opts: {
     if (workpaperCount) effects.push(`${workpaperCount} 笔底稿来源分录批准后允许来源底稿显式发布，不会重复计入 AJE/RJE 列`)
     if (partnerCount) effects.push(`${partnerCount} 笔达到执行重要性或命中性质风险，必须由合伙人终审`)
     if (evidenceRequired) effects.push(`${evidenceRequired} 笔批准前必须已有有效证据引用`)
-    try {
-      await confirmDangerous({
-        title: rows.length === 1 ? '确认通过调整分录' : '批量通过',
-        confirmText: rows.length === 1 ? '确认通过' : `通过 ${rows.length} 笔`,
-        message: `确认通过${scope}？${effects.join('；')}。报表与附注由后台刷新，完成后各页面显示最新数，并通知编制人。`,
-      })
-    } catch { return false }
+
+    // 证据豁免（需求 R6）：有证据要求且当前用户是合伙人时，提供「暂不关联、后续补充」选项。
+    // 非合伙人看不到此选项（后端也会拒绝经理豁免，前端提前挡住避免无效尝试）。
+    const roleCtx = useRoleContextStore()
+    const canWaive = evidenceRequired > 0 && roleCtx.isPartner
+
+    let waiveEvidence = false
+    let waiverReason: string | undefined
+
+    if (canWaive) {
+      // 合伙人 + 有证据要求：先问是否豁免，豁免则填理由
+      try {
+        const wantsWaive = await confirmWaiverDecision(scope, evidenceRequired)
+        if (!wantsWaive) return false
+        waiverReason = await confirmWaiveEvidence(scope)
+        waiveEvidence = true
+      } catch {
+        // 用户取消或关闭 → 不批准
+        return false
+      }
+    } else {
+      // 无证据要求或非合伙人：走普通确认
+      try {
+        await confirmDangerous({
+          title: rows.length === 1 ? '确认通过调整分录' : '批量通过',
+          confirmText: rows.length === 1 ? '确认通过' : `通过 ${rows.length} 笔`,
+          message: `确认通过${scope}？${effects.join('；')}。报表与附注由后台刷新，完成后各页面显示最新数，并通知编制人。`,
+        })
+      } catch { return false }
+    }
+
+    // 只在真正豁免时传豁免字段；普通批准保持原请求体形状（向后兼容既有调用与测试）
+    if (waiveEvidence) {
+      return review(rows, 'approved', { waive_evidence: true, waiver_reason: waiverReason })
+    }
     return review(rows, 'approved')
   }
 

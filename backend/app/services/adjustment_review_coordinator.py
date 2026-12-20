@@ -110,6 +110,8 @@ class AdjustmentReviewCoordinator:
         status: ReviewStatus,
         actor: Any,
         reason: str | None = None,
+        waive_evidence: bool = False,
+        waiver_reason: str | None = None,
     ) -> AdjustmentDecisionResult:
         if status not in (ReviewStatus.approved, ReviewStatus.rejected):
             raise ValueError("复核决策只能批准或驳回")
@@ -132,12 +134,31 @@ class AdjustmentReviewCoordinator:
                 "重要性或风险判断在提交后发生变化，请重新提交复核",
             )
         evidence: list[dict[str, Any]] = []
+        evidence_waived = False
         if status == ReviewStatus.approved and risk["evidence_required"]:
-            from app.services.adjustment_evidence_service import require_adjustment_evidence
-            evidence = await require_adjustment_evidence(
-                self.db, project_id=project_id, year=int(rows[0].year),
-                entry_group_id=entry_group_id,
-            )
+            if waive_evidence:
+                # 豁免路径（需求 R2/R3）：合伙人显式同意「暂不关联证据、后续再补充」即放行。
+                # require_decidable_task 已对 required_level=partner 的任务强制合伙人级；
+                # 这里再校验一次防绕过（经理即便拿到 task 也不能豁免），并要求理由必填。
+                from app.services.project_permissions import resolve_project_context
+                context = await resolve_project_context(self.db, actor, project_id)
+                if context.system_role not in {"admin", "partner"} and context.project_role not in {"partner", "signing_partner"}:
+                    raise review_tasks.AdjustmentReviewTaskError(
+                        "EVIDENCE_WAIVER_PARTNER_REQUIRED",
+                        "证据豁免只允许项目合伙人或管理员",
+                    )
+                if not (waiver_reason or "").strip():
+                    raise review_tasks.AdjustmentReviewTaskError(
+                        "WAIVER_REASON_REQUIRED",
+                        "豁免证据必须填写理由",
+                    )
+                evidence_waived = True
+            else:
+                from app.services.adjustment_evidence_service import require_adjustment_evidence
+                evidence = await require_adjustment_evidence(
+                    self.db, project_id=project_id, year=int(rows[0].year),
+                    entry_group_id=entry_group_id,
+                )
 
         info = await self.adjustments.change_review_status(
             project_id,
@@ -155,6 +176,8 @@ class AdjustmentReviewCoordinator:
             actor_id=actor.id,
             status=status.value,
             reason=reason,
+            evidence_waived=evidence_waived,
+            waiver_reason=waiver_reason,
         )
         info["review_task_id"] = str(task.id)
         info["review_task_revision"] = task.revision
@@ -162,6 +185,9 @@ class AdjustmentReviewCoordinator:
             info["reason"] = reason
         info["risk"] = risk
         info["evidence"] = evidence
+        info["evidence_waived"] = evidence_waived
+        if evidence_waived:
+            info["waiver_reason"] = (waiver_reason or "").strip()
 
         if status == ReviewStatus.rejected:
             return AdjustmentDecisionResult(info, False, tuple(info["account_codes"]))

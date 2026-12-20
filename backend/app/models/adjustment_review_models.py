@@ -56,6 +56,12 @@ class AdjustmentReviewTask(Base, SoftDeleteMixin, TimestampMixin):
     decided_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     decision_reason: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     self_review_override_reason: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    # 证据豁免审计（spec adjustment-evidence-waiver-and-context-fix 需求 R5）：
+    # 高风险调整合伙人批准时可显式豁免证据（暂不关联、后续补挂），豁免须留痕。
+    evidence_waived: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=False, server_default=sa.text("false"),
+    )
+    waiver_reason: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
     __table_args__ = (
         sa.CheckConstraint(
