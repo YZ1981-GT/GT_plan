@@ -51,7 +51,7 @@ export type Recognition = 'recognize' | 'disclose' | 'ignore'
  * @sheet K5-6
  * @id k5-6.determine-recognition
  * @order 10
- * @source 诉讼三级判断 + recognition 派生（determineRecognition）
+ * @source 诉讼三级判断 + 确认派生（determineRecognition）
  */
 export function determineRecognition(level: LikelihoodLevel): Recognition {
   switch (level) {

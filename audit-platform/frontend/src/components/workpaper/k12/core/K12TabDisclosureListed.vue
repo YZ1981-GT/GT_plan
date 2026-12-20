@@ -216,7 +216,7 @@ function loadSavedData(): void {
  * @sheet 附注上市
  * @id note.apply-auto-fill
  * @order 10
- * @source 订阅 substantive:adjudicated 6301（applyAutoFill）
+ * @source 订阅审定事件 6301（applyAutoFill）
  */
 function applyAutoFill(silent = false): void {
   const res = applyK12AutoFill(disclosureRows.value, props.allResponses, handleRowChange)

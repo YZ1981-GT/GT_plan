@@ -48,7 +48,7 @@ export function calcAssetEndBalance(begin: number, debit: number, credit: number
  * @sheet K2-1
  * @id k2-1.triangle-reconciliation
  * @order 80
- * @source reconciliation（calcTriangleReconciliation）
+ * @source 三角勾稽（calcTriangleReconciliation）
  * @owner useK2Adjudication
  */
 export function calcTriangleReconciliation(begin: number, inc: number, dec: number, end: number): number {
@@ -64,7 +64,7 @@ export function calcTriangleReconciliation(begin: number, inc: number, dec: numb
  * @sheet K2-2
  * @id k2-2.subtotal
  * @order 20
- * @source subtotals（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK2Detail
  *
  * @formula Σ 各行(合同金额/期初/增/摊销/期末)
@@ -73,7 +73,7 @@ export function calcTriangleReconciliation(begin: number, inc: number, dec: numb
  * @sheet K2-4
  * @id k2-4.subtotal
  * @order 20
- * @source subtotals（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK2ContractCost
  *
  * @formula Σ 各行(成本/测算/累计/摊余/企业/差异)
@@ -82,7 +82,7 @@ export function calcTriangleReconciliation(begin: number, inc: number, dec: numb
  * @sheet K2-5
  * @id k2-5.subtotal
  * @order 50
- * @source subtotals（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK2Amortization
  */
 export function calcSubtotal(arr: number[]): number {

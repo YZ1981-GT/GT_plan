@@ -551,7 +551,7 @@ async function handleAiGenerate(): Promise<void> {
    * @sheet K8-8
    * @id k8-8.abnormal-rows
    * @order 60
-   * @source a13:push-misstatement（eventBus、abnormalRows）
+   * @source A13 错报推送（eventBus、abnormalRows）
    * @owner K8TabSellingCheck
    */
   const abnormalRows = rows.value.filter((r: any) => r.isEditable && isAbnormalRate(r.yoyChangeRate))

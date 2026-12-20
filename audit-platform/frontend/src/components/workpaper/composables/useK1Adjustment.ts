@@ -98,7 +98,7 @@ function parseAmt(v: unknown): number {
  * @sheet K1-10
  * @id k1-10.subtotal
  * @order 30
- * @source summary（calcSubtotal）
+ * @source 汇总（calcSubtotal）
  * @owner useK1OverdueCheck
  */
 function calcSubtotal(nums: number[]): number {
@@ -327,7 +327,7 @@ export function useK1Adjustment(params: {
    * @sheet K1-4
    * @id k1-4.balance-check
    * @order 10
-   * @source |diff|<0.01（balanceCheck）
+   * @source 借贷平衡差额<0.01（balanceCheck）
    */
   const balanceCheck = computed<K1BalanceCheck>(() => {
     const diff = balanceDiff.value
@@ -609,7 +609,7 @@ export function useK1Adjustment(params: {
    * @sheet K1-4
    * @id k1-4.push-to-a13
    * @order 60
-   * @source a13:push-misstatement（pushToA13、eventBus）
+   * @source 推送 A13 错报事件（pushToA13、eventBus）
    */
   function pushToA13(rowIds?: string[]): void {
     const targets = rowIds?.length

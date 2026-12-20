@@ -45,8 +45,11 @@ SUBJECT_NAMES: dict[str, str] = {
     "L8": "L8 财务费用勾稽",
 }
 
-#: 金额型硬勾稽白名单：不通过 ⇒ blocking。🔴 初版空集——L 系无 tb_diff（note_direct 族不传 TB，
-#: WAVE3 §0），金额型候选（各科 adjudication_vs_detail / balance_check）待波次 4.6 真库演练校准。
+#: 金额型硬勾稽白名单：不通过 ⇒ blocking。🔴 空集是演练定稿结论（2026-12-18 波次 4.6，
+#: drill_46.py 三项目只读演练 failed=0）——L 系无 tb_diff（note_direct 族不传 TB，WAVE3 §0），
+#: 金额型候选（各科 adjudication_vs_detail / balance_check）真库演练无失败 ⇒ 维持留痕级（warning）。
+#: 🔴 再演练触发条件：真实项目录入 L 系审定数（checklist_responses 有 L1~L8 现值）后复扫；
+#: 若届时出现金额型失败再定白名单，不擅自扩（D1 教训：恒 0 白名单 = 没门禁，但无数据时硬设也是假绿）。
 #: 守卫钉本集合与白名单成员 id 逐字等于 ``l_extra_checks`` 的产出常量。
 L_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset()
 

@@ -76,7 +76,7 @@ export function useK1CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @sheet K1-1
    * @id k1-1.adjudication-vs-detail
    * @order 160
-   * @source |diff|<0.01（adjudicationVsDetail）
+   * @source 审定与明细差额<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K1-1-audited-receivable')

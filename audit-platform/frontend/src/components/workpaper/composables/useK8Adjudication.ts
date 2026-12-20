@@ -348,7 +348,7 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
    * @sheet K8-1
    * @id k8-1.pull-from-detail
    * @order 70
-   * @source 复现源模板 SUMIF（ 读 K8-2-detail-rows）（pullFromDetail）
+   * @source 复现源模板 SUMIF（读 K8-2 明细行）（pullFromDetail）
    */
   function pullFromDetail(): { ok: boolean; message: string } {
     if (isReadonly?.value) return { ok: false, message: '只读模式' }

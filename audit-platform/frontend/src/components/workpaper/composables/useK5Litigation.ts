@@ -208,7 +208,7 @@ export function useK5Litigation(params: UseK5LitigationParams) {
    * @sheet K5-6
    * @id k5-6.recalc-row
    * @order 20
-   * @source 差异派生（.variance）（_recalcRow）
+   * @source 差异派生（_recalcRow）
    */
   function _recalcRow(row: K5LitigationRow): void {
     // 三级可能性→确认决策
@@ -236,7 +236,7 @@ export function useK5Litigation(params: UseK5LitigationParams) {
    * @sheet K5-6
    * @id k5-6.subtotals
    * @order 30
-   * @source 仅很可能败诉计入预计负债（subtotals.）（recognizedLoss）
+   * @source 仅很可能败诉计入预计负债（recognizedLoss）
    */
   const subtotals: ComputedRef<K5LitigationSubtotals> = computed(() => {
     const r = litigationRows.value

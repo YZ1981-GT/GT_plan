@@ -467,7 +467,7 @@ export function useK1BadDebt(opts: UseK1BadDebtOpts) {
    * @sheet K1-3
    * @id k1-3.cross-validation
    * @order 60
-   * @source |diff|<0.01（crossValidation）
+   * @source 交叉验证差额<0.01（crossValidation）
    */
   const crossValidation = computed<K1BadDebtCrossValidation>(() => {
     const calcProvision =

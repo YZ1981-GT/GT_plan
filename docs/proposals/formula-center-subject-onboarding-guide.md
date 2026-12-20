@@ -254,6 +254,14 @@ return [{"check_id": CHECK_TB_GAP, "ok": ok, "diff": diff, "warn": False,
 
 验收：每个勾稽一组「一致 / 不一致 / 一侧缺数」用例；SQLite 引擎级用例真跑本科目推送，断言 `detail.checks` 含该勾稽、`detail.warnings` 文字不变（D2：`test_d2_value_bindings.py`；D1：`test_d1_subject_checks_c9.py`、`test_d1_push_run_checks.py`）；方向性质照 `test_d1_subject_checks_direction_properties.py`。
 
+#### 勾稽设计性空洞（宁缺勿造，非漏做）
+
+🔴 **现状（2026-12-20 现扫）**：82 科中仅 18 科有 `*_extra_checks.py` 勾稽产出，其余 46 科勾稽为 0。这**不是遗漏，是宁缺勿造的设计空洞**——勾稽要求两侧数据都真实存在（审定数 + 试算表/明细行），很多科目真库没有明细行或审定数据，硬造勾稽=假绿（判据铁律：取不到值就不产出）。
+
+典型空洞科目：K2~K13 中多科（真库无明细行）、G7~G14 部分科、M/N 系部分科。**判断标准**：某科该做勾稽吗？先查真库 `checklist_responses` / `trial_balance` 有没有对应数据——没有就先不做，等真实项目录入审定数后再补（照 D1/D4 先例：先留 REALTIME 或空勾稽，真库有数据后转正）。
+
+**不要做的**：①为了「覆盖率好看」给无数据科目硬造勾稽（假绿）②把 REALTIME 页面现算强行搬成后端勾稽（两侧口径不一致会误报）。**该做的**：真实项目授权刷新后复扫值来源覆盖，有数据支撑的科目再补勾稽。
+
 ### 第 7 步 守卫
 
 把本科目 `test_{code}_surfaced_catalog_parity.py` 改成读生成物、判据全部调骨架 `meta_parity_skeleton.py`。🔴 科目专有判据保留，改读元数据（G16）——骨架之外的科目专有判据（如 D3 的 `REMOVED_SYMBOLS` 幽灵符号、O 列起算口径）不删，改为从生成物四字段取数据；本文件其余部分只留数据表与用例外壳：

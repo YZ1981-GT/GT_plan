@@ -65,7 +65,7 @@ export function useK2CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @sheet K2-1
    * @id k2-1.adjudication-vs-detail
    * @order 90
-   * @source |diff|<0.01（adjudicationVsDetail）
+   * @source 审定与明细差额<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<K2CrossSheetResult> = computed(() => {
     const adjTotal = getNum('K2-1-end-balance-total')
@@ -90,7 +90,7 @@ export function useK2CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @sheet K2-4
    * @id k2-4.contract-cost-vs-amort
    * @order 40
-   * @source |diff|<0.01（contractCostVsAmort）
+   * @source 合同成本与摊销差额<0.01（contractCostVsAmort）
    */
   const contractCostVsAmort: ComputedRef<K2CrossSheetResult> = computed(() => {
     const k4Amort = getNum('K2-4-amort-total')

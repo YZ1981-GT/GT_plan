@@ -250,7 +250,7 @@ function loadDynamicRows(): void {
  * @sheet 附注国企
  * @id note.build-adj-audited-map-2
  * @order 10
- * @source 订阅 substantive:adjudicated 6117（buildAdjAuditedMap、applyAutoFill）
+ * @source 订阅审定事件 6117（buildAdjAuditedMap、applyAutoFill）
  */
 function buildAdjAuditedMap(): Map<string, number> {
   const map = new Map<string, number>()

@@ -362,7 +362,7 @@
       "name": "处置组减值(测算)",
       "formula": "MAX(0, 账面 − 公允净额)",
       "category": "计算",
-      "source": "Part一处置组减值测算孰低（calcImpairment）",
+      "source": "部分处置组减值测算孰低（calcImpairment）",
       "template_ref": null,
       "expand": null,
       "symbol": "calcImpairment",

@@ -286,7 +286,7 @@ export function useK9Detail(params: UseK9DetailParams) {
    * @sheet K9-2
    * @id k9-2.persist
    * @order 70
-   * @source 供审定表/分析表跨 sheet 勾稽（_persist）
+   * @source 供审定表/分析表跨表勾稽（_persist）
    */
   function _persist(): void {
     if (!onSave) return

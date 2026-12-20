@@ -212,7 +212,7 @@ export function useK5Warranty(params: UseK5WarrantyParams) {
    * @sheet K5-4
    * @id k5-4.recalc-row
    * @order 20
-   * @source 测算与账面差异（.variance）（_recalcRow）
+   * @source 测算与账面差异（_recalcRow）
    */
   function _recalcRow(row: K5WarrantyRow): void {
     // 应计提金额=计提基数×计提比例

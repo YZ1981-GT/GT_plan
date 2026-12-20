@@ -127,7 +127,7 @@ export function calcWarrantyProvision(revenue: number, rate: number): number {
  * @sheet K5-5
  * @id k5-5.present-value
  * @order 10
- * @source 现值折现，rate/years<=0 兜底不折现（calcPresentValue）
+ * @source 现值折现，折现率/年数<=0 兜底不折现（calcPresentValue）
  */
 export function calcPresentValue(future: number, rate: number, years: number): number {
   const f = safeNum(future)

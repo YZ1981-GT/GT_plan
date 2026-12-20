@@ -386,7 +386,7 @@ export function useK8Detail(params: UseK8DetailParams) {
    * @sheet K8-2
    * @id k8-2.persist
    * @order 100
-   * @source 供审定表/分析表跨 sheet 勾稽（_persist）
+   * @source 供审定表/分析表跨表勾稽（_persist）
    */
   function _persist(): void {
     if (!onSave) return

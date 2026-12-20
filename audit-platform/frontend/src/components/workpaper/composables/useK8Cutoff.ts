@@ -298,7 +298,7 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
    * @sheet K8-6
    * @id k8-6.cutoff-summary
    * @order 70
-   * @source summary
+   * @source 截止汇总
    * @symbol summary
    */
   const summary: ComputedRef<K8CutoffSummary> = computed(() => {

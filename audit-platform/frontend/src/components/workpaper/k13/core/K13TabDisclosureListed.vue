@@ -248,7 +248,7 @@ function persistDynamicRow(row: DisclosureRow): void {
  * @sheet 附注上市
  * @id note.apply-auto-fill
  * @order 10
- * @source 订阅 substantive:adjudicated + adjustment:created K13（buildAdjAuditedMap、applyAutoFill）
+ * @source 订阅审定事件 + 调整创建事件 K13（buildAdjAuditedMap、applyAutoFill）
  */
 function applyAutoFill(silent = false): void {
   const res = applyK13AutoFill(disclosureRows.value, props.allResponses, VARIANT, {

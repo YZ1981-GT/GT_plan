@@ -217,7 +217,7 @@ const adjustableRows = computed<K9CutoffRow[]>(() =>
  * @sheet K9-8
  * @id k9-8.push-to-a13
  * @order 60
- * @source a13:push-misstatement（eventBus、pushToA13）
+ * @source A13 错报推送（eventBus、pushToA13）
  */
 function pushToA13(): void {
   const rows = adjustableRows.value

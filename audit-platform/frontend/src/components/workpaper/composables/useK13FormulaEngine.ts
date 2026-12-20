@@ -43,7 +43,7 @@ export function calcIncomeStatementOccurrence(debitOcc: number, creditOcc: numbe
  * @sheet K13-1
  * @id k13-1.yo-y-change
  * @order 40
- * @source 上期为 0 返 null（calcYoYChange）
+ * @source 上期为 0 返空值（calcYoYChange）
  *
  * @formula (本期审定 − 上期审定) ÷ 上期审定
  * @name 同比变动率
@@ -106,7 +106,7 @@ export function calcProportion(item: number, total: number): number | null {
  * @sheet K13-2
  * @id k13-2.subtotal-2
  * @order 70
- * @source subtotal→ K13-2-subtotal（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK13Detail
  */
 export function calcSubtotal(arr: number[]): number {

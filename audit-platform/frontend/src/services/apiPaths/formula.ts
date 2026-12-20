@@ -256,6 +256,18 @@ export const formulaDiffSelfcheck = {
   run: () => `/api/formula-diff-selfcheck`,
 } as const
 
+// ─── 公式片段库（项目级个人数据，迁移 V291；写操作 edit 级） ───────────────────
+export const formulaSnippets = {
+  /** GET `/api/formula/snippets/{projectId}` — 列出当前用户在某项目的片段 */
+  list: (projectId: string) => `/api/formula/snippets/${projectId}`,
+  /** POST 同上 — 保存（body: name/expression；同名覆盖） */
+  save: (projectId: string) => `/api/formula/snippets/${projectId}`,
+  /** DELETE `/api/formula/snippets/{projectId}/{snippetId}` — 删除本人某片段 */
+  remove: (projectId: string, snippetId: string) => `/api/formula/snippets/${projectId}/${snippetId}`,
+  /** DELETE `/api/formula/snippets/{projectId}` — 清空本人在某项目的全部片段 */
+  clear: (projectId: string) => `/api/formula/snippets/${projectId}`,
+} as const
+
 /** 公式域聚合（便于 `import { formulaApi } from '@/services/apiPaths/formula'`） */
 export const formulaApi = {
   wpFormula,
@@ -274,4 +286,5 @@ export const formulaApi = {
   formulaPanels,
   formulaCustomFunctions,
   formulaDiffSelfcheck,
+  formulaSnippets,
 } as const

@@ -127,7 +127,7 @@ export function useK2Check(
    * @sheet K2-6
    * @id k2-6.has-non-compliant
    * @order 20
-   * @source summary.（hasNonCompliant）
+   * @source 存在不合规项汇总（hasNonCompliant）
    * @symbol hasNonCompliant
    */
   const summary: ComputedRef<K2CheckSummary> = computed(() => {

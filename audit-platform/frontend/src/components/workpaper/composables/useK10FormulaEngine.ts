@@ -51,7 +51,7 @@ export function calcIncomeStatementOccurrence(creditOcc: number, debitOcc: numbe
  * @sheet K10-1
  * @id k10-1.yo-y-change
  * @order 40
- * @source 上期为 0 返 null（calcYoYChange）
+ * @source 上期为 0 返空值（calcYoYChange）
  */
 export function calcYoYChange(current: number, prior: number): number | null {
   const p = parseNum(prior)
@@ -80,7 +80,7 @@ export function calcYoYChange(current: number, prior: number): number | null {
  * @sheet K10-2
  * @id k10-2.subtotal
  * @order 30
- * @source 明细合计→ K10-2-subtotal（calcSubtotal）
+ * @source 明细合计（calcSubtotal）
  * @owner useK10Detail
  *
  * @formula Σ 各行(直接计入/新增/期初/摊销/返还/期末)

@@ -60,7 +60,7 @@ export function calcNetValue(receivable: number, badDebt: number): number {
  * @sheet K1-1
  * @id k1-1.triangle-reconciliation
  * @order 80
- * @source reconciliation（差<0.01 平衡）（calcTriangleReconciliation）
+ * @source 三角勾稽（差<0.01 平衡）（calcTriangleReconciliation）
  * @owner useK1Adjudication
  */
 export function calcTriangleReconciliation(begin: number, inc: number, dec: number, end: number): number {

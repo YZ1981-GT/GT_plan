@@ -282,7 +282,7 @@ export function useK8ContractAmortization(params: UseK8ContractAmortizationParam
    * @sheet K8-5
    * @id k8-5.computed-rows
    * @order 40
-   * @source 摊销核对差异（.diff）（computedRows）
+   * @source 摊销核对差异（computedRows）
    */
   const computedRows: ComputedRef<K8AmortRow[]> = computed(() =>
     rows.value.map((row) => {
@@ -318,7 +318,7 @@ export function useK8ContractAmortization(params: UseK8ContractAmortizationParam
    * @sheet K8-5
    * @id k8-5.totals
    * @order 70
-   * @source totals
+   * @source 合计
    */
   const totals = computed(() => ({
     contractAmount: computedRows.value.reduce((s, r) => s + parseNum(r.contractAmount), 0),

@@ -73,7 +73,7 @@ export function useK3CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @sheet K3-1
    * @id k3-1.adjudication-vs-detail
    * @order 90
-   * @source |diff|<0.01（adjudicationVsDetail）
+   * @source 审定与明细差额<0.01（adjudicationVsDetail）
    */
   const adjudicationVsDetail: ComputedRef<K3CrossSheetCheckResult> = computed(() => {
     const adjTotal = getNum('K3-1-audited-total')

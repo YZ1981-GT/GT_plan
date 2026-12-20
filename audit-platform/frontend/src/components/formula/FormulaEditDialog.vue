@@ -488,13 +488,13 @@ async function onSnippetCommand(command: any) {
       })
       const name = String(value || '').trim()
       if (!name) return
-      snippetLibrary.save(name, expr)
-      ElMessage.success(`片段「${name}」已保存`)
+      const ok = await snippetLibrary.save(name, expr)
+      if (ok) ElMessage.success(`片段「${name}」已保存`)
     } catch { /* 取消 */ }
     return
   }
   if (command === 'clear') {
-    snippetLibrary.clear()
+    await snippetLibrary.clear()
   }
 }
 

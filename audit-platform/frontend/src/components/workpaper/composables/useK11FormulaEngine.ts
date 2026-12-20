@@ -65,7 +65,7 @@ export function calcSourceVariance(k11Amount: number, sourceAmount: number): num
  * @sheet K11-2
  * @id k11-2.subtotal
  * @order 40
- * @source subtotal→ K11-2-total-occurrence（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK11Detail
  */
 export function calcSubtotal(arr: number[]): number {

@@ -8,6 +8,8 @@ Validates: Requirements 2.9
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +18,7 @@ from app.services.formula_management.function_support_matrix import FormulaSuppo
 
 from app.core.database import get_db
 from app.core.redis import get_redis
-from app.deps import assert_project_permission, get_current_user, require_role
+from app.deps import assert_project_permission, get_current_user, require_project_access, require_role
 from app.models.core import User
 from app.models.workpaper_schemas import FormulaRequest, FormulaResult
 from app.services.formula_budget import (
@@ -153,6 +155,101 @@ async def unregister_custom_function(
             detail=_CUSTOM_FUNCTION_DB_UNAVAILABLE,
         ) from exc
     return {"deleted": True, "name": name_upper}
+
+
+# ── 公式片段库（迁移 V291，公式管理体检 #2，2026-12-20）──
+
+
+class SaveSnippetRequest(BaseModel):
+    name: str
+    expression: str
+
+
+@router.get("/snippets/{project_id}")
+async def list_formula_snippets(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    """列出当前用户在某项目的公式片段（个人数据，只返本人片段）。"""
+    from app.services.formula_snippets import list_snippets
+    return {"snippets": await list_snippets(db, project_id, current_user.id)}
+
+
+@router.post("/snippets/{project_id}")
+async def save_formula_snippet(
+    project_id: uuid.UUID,
+    body: SaveSnippetRequest,
+    db: AsyncSession = Depends(get_db),
+    # 片段是编制类个人数据 ⇒ edit 级（审计员/助理/经理/合伙人可存，readonly 质控不可写）
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """保存公式片段：同项目同用户同名 ⇒ 覆盖；否则新增。存储不可用 ⇒ 503。"""
+    from app.services.formula_snippets import save_snippet
+    try:
+        result = await save_snippet(db, project_id, current_user.id, body.name, body.expression)
+        await db.commit()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"error_code": "FORMULA_SNIPPET_INVALID", "message": str(exc)},
+        ) from exc
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error_code": "FORMULA_SNIPPET_DB_UNAVAILABLE",
+                    "message": "公式片段存储暂不可用（数据表缺失或数据库连接失败），请稍后重试。"},
+        ) from exc
+    return {"saved": True, "snippet": result}
+
+
+@router.delete("/snippets/{project_id}/{snippet_id}")
+async def delete_formula_snippet(
+    project_id: uuid.UUID,
+    snippet_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """删除本人某片段（限本人项目内）。不存在 ⇒ 404；存储不可用 ⇒ 503。"""
+    from app.services.formula_snippets import delete_snippet
+    try:
+        deleted = await delete_snippet(db, project_id, current_user.id, snippet_id)
+        await db.commit()
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error_code": "FORMULA_SNIPPET_DB_UNAVAILABLE",
+                    "message": "公式片段存储暂不可用，请稍后重试。"},
+        ) from exc
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"error_code": "FORMULA_SNIPPET_NOT_FOUND", "message": "片段不存在或无权删除"},
+        )
+    return {"deleted": True}
+
+
+@router.delete("/snippets/{project_id}")
+async def clear_formula_snippets(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """清空当前用户在某项目的全部片段。"""
+    from app.services.formula_snippets import clear_snippets
+    try:
+        count = await clear_snippets(db, project_id, current_user.id)
+        await db.commit()
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error_code": "FORMULA_SNIPPET_DB_UNAVAILABLE",
+                    "message": "公式片段存储暂不可用，请稍后重试。"},
+        ) from exc
+    return {"cleared": count}
 
 
 @router.post("/execute", response_model=FormulaResult)

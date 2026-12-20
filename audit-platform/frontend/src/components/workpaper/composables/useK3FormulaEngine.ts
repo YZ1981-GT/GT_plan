@@ -77,7 +77,7 @@ export function calcLiabilityEndBalance(begin: number, credit: number, debit: nu
  * @sheet K3-1
  * @id k3-1.triangle-reconciliation
  * @order 70
- * @source reconciliation（calcTriangleReconciliation）
+ * @source 三角勾稽（calcTriangleReconciliation）
  * @owner useK3Adjudication
  */
 export function calcTriangleReconciliation(begin: number, inc: number, dec: number, end: number): number {
@@ -115,7 +115,7 @@ export function calcProportion(item: number, total: number): number | null {
  * @sheet K3-2
  * @id k3-2.subtotal
  * @order 30
- * @source subtotals（calcSubtotal）
+ * @source 合计（calcSubtotal）
  * @owner useK3Detail
  */
 export function calcSubtotal(arr: number[]): number {

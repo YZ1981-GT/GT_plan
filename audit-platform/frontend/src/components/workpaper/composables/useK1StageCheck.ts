@@ -560,7 +560,7 @@ export function useK1StageCheck(opts: UseK1StageCheckOpts) {
    * @sheet K1-7
    * @id k1-7.inconsistent-rows
    * @order 50
-   * @source summary.（inconsistentRows、inconsistentCount）
+   * @source 不一致行汇总（inconsistentRows、inconsistentCount）
    */
   const inconsistentRows = computed(() =>
     rows.value.filter(r => r.companyStage !== r.stage),

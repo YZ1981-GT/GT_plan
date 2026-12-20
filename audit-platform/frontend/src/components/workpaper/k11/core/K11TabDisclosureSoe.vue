@@ -197,7 +197,7 @@ function loadSavedData(): void {
  * @sheet 附注国企
  * @id note.apply-auto-fill-2
  * @order 10
- * @source 订阅 substantive:adjudicated 6701（buildRowsFromK11、applyAutoFill）
+ * @source 订阅审定事件 6701（buildRowsFromK11、applyAutoFill）
  */
 function applyAutoFill(): void {
   if (applyK11AutoFill(disclosureRows.value, props.allResponses) > 0) hasAutoData.value = true

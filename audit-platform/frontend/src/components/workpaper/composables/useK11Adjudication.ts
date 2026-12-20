@@ -143,7 +143,7 @@ const DEFAULT_PROJECTS: Array<{ name: string; sourceWp: string }> = [
  * @sheet K11-1
  * @id k11-1.change-rate
  * @order 60
- * @source 上期为 0 返 null（calcChangeRate）
+ * @source 上期为 0 返空值（calcChangeRate）
  */
 function calcChangeRate(current: number, prior: number): number | null {
   const pri = parseNum(prior)
@@ -497,7 +497,7 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
    * @sheet K11-1
    * @id k11-1.writeback
    * @order 90
-   * @source 损益借方回写发生额 + substantive:adjudicated 事件（writeback）
+   * @source 损益借方回写发生额 + 审定事件（writeback）
    */
   async function writeback(): Promise<void> {
     if (isReadonly?.value) return

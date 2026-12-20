@@ -149,7 +149,7 @@ export function useK3Checks(params: UseK3ChecksParams) {
    * @sheet K3-6
    * @id k3-6.related-party-rows
    * @order 30
-   * @source .conclusion（relatedPartyRows）
+   * @source 关联方结论（relatedPartyRows）
    */
   const relatedPartyRows = ref<K3RelatedPartyRow[]>([])
   /**

@@ -360,7 +360,7 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
    * @sheet K9-1
    * @id k9-1.fill-from-detail
    * @order 70
-   * @source 读 K9-2-detail-rows（fillFromDetail）
+   * @source 读 K9-2 明细行（fillFromDetail）
    */
   function fillFromDetail(): { ok: boolean; message: string } {
     if (isReadonly?.value) return { ok: false, message: '只读模式，无法带入' }

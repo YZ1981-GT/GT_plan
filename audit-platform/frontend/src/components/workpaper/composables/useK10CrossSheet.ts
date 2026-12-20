@@ -114,7 +114,7 @@ export function useK10CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @sheet K10-1
    * @id k10-1.reconcile-vs-k7
    * @order 80
-   * @source |diff|<0.01（reconcileVsK7）
+   * @source 与 K7 勾稽差额<0.01（reconcileVsK7）
    */
   const reconcileVsK7: ComputedRef<CrossSheetCheckResult> = computed(() => {
     const deferredInK10 = getNum('K10-4-deferred-amort-total')

@@ -313,7 +313,7 @@ export function useK1Detail(opts: UseK1DetailOpts) {
      * @sheet K1-2
      * @id k1-2.over3-year-ratio
      * @order 30
-     * @source stats.（over3YearRatio、calcProportion）
+     * @source 三账项占比（over3YearRatio、calcProportion）
      */
     const over3YearRatio = calcProportion(over3YearAmount, totalEndBalance)
     return { totalCount, totalEndBalance, over3YearRatio }

@@ -131,7 +131,7 @@ export function calcFairValuePriority(salesPrice: number, marketPrice: number, e
  * @sheet K6-6
  * @id k6-6.impairment
  * @order 10
- * @source Part一处置组减值测算孰低（calcImpairment）
+ * @source 部分处置组减值测算孰低（calcImpairment）
  */
 export function calcImpairment(bookValue: number, fairValueNet: number): number {
   return Math.max(0, safeNum(bookValue) - safeNum(fairValueNet))

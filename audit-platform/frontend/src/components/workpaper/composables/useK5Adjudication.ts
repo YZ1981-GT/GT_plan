@@ -275,7 +275,7 @@ export function useK5Adjudication(params: UseK5AdjudicationParams) {
    * @sheet K5-1
    * @id k5-1.audited-total
    * @order 80
-   * @source 审定合计回写 + substantive:adjudicated 事件（getAuditedTotal / publishAdjudicated）
+   * @source 审定合计回写 + 审定事件（getAuditedTotal / publishAdjudicated）
    */
   function getAuditedTotal(): number {
     return subtotalRow.value.audited

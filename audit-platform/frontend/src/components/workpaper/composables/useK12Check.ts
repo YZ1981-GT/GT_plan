@@ -82,7 +82,7 @@ const ITEM_PREFIX = 'K12-4'
  * @sheet K12-4
  * @id k12-4.default-check-items
  * @order 10
- * @source compliance 三态点选（ 13 项）（DEFAULT_CHECK_ITEMS）
+ * @source 合规三态点选（13 项）（DEFAULT_CHECK_ITEMS）
  */
 const DEFAULT_CHECK_ITEMS: Array<{ checkItem: string; description: string }> = [
   // ─── 真实性检查 ───

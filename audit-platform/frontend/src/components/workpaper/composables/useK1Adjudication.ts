@@ -733,7 +733,7 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
    * @sheet K1-1
    * @id k1-1.apply-adjudication-prefill
    * @order 140
-   * @source render（applyAdjudicationPrefill、adjudication_prefill）
+   * @source 审定数预填渲染（applyAdjudicationPrefill、adjudication_prefill）
    */
   function applyAdjudicationPrefill(prefill?: K1AdjudicationPrefill | null): boolean {
     if (!prefill) return false

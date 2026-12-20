@@ -204,7 +204,7 @@ export function useK9Cutoff(params: UseK9CutoffParams) {
    * @sheet K9-6
    * @id k9-6.cutoff-summary
    * @order 50
-   * @source summary
+   * @source 截止汇总
    * @symbol summary
    */
   const summary: ComputedRef<K9CutoffSummary> = computed(() => {

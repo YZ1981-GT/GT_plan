@@ -139,7 +139,7 @@ export function useK10Detail(params: UseK10DetailParams) {
      * @sheet K10-2
      * @id k10-2.rje
      * @order 20
-     * @source 上期审定（rje=0）（calcAuditedAmount）
+     * @source 上期审定（重分类为 0）（calcAuditedAmount）
      */
     const rje = parseNum(raw.rje)
     const audited = calcAuditedAmount(unadjusted, aje, rje)
