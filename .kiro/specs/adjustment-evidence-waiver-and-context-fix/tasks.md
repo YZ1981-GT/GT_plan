@@ -39,13 +39,13 @@
 - [x] 5.1 回归测试：`test_adjustment_review_flow.py` 全量 17 passed（12 既有 + 5 豁免）
 - [x] 5.2 回归测试：`test_evidence_ref_context_coercion.py` 9 passed + `test_evidence_ref_service_wave3_4_2.py`/`test_evidence_ref_schema.py` 28 passed
 - [x] 5.3 回归测试：`test_adjustment_booking_single_source.py` 4 passed（豁免不破坏既有）
-- [ ]* 5.4 真库验证：新建高风险分录 → 合伙人豁免批准 → 核 TB 变化 + 审计记录 → 补挂证据确认可行（**代码已改但待环境**：需开发服务器全量重启落 V292 后，用重药安徽 0ec33ac9 真实项目跑；单元测试已覆盖全链路逻辑）
-- [ ]* 5.5 context 真库验证：纯文本 422（**代码已改但待环境**：单元测试 `_context_value` 已钉死纯文本 → METADATA_INCOMPLETE 422；真库端点级验证待服务器重启后补）
+- [x] 5.4 真库验证：新建高风险分录 → 合伙人豁免批准 → 核 TB 变化 + 审计记录 → 补挂证据确认可行（**2026-12-20 真库完成**：开发服务器重启加载 v1.0.638 + V292 落库后，重药安徽走 HTTP 全链路——新建 AJE-017（10 万超重要性 257%）→ 无证据批准被拒 ADJUSTMENT_EVIDENCE_REQUIRED → 合伙人豁免批准成功（evidence_waived=True + 理由透传）→ TB 5601/2241 各 +100000 → adjustment_review_tasks 审计留痕（approved/partner/True/理由）→ 豁免后补挂凭证证据成功；空白理由拒 WAIVER_REASON_REQUIRED；经理路径被前置门禁拦截实证（PARTNER_REVIEWER_REQUIRED 提交环节 409 / NOT_ASSIGNED_REVIEWER），EVIDENCE_WAIVER_PARTNER_REQUIRED 属第三道纵深防御（任务层已确保经理不可决断，真库不可达——与 tasks 4 注一致）。证据 `tmp_role_setup/step2_waiver_out.txt` / `step2c_out.txt`）
+- [x] 5.5 context 真库验证：纯文本 422（**2026-12-20 真库完成**：端点级三态——纯文本 422 METADATA_INCOMPLETE（不再 500）/ dict 结构化 201 且 GET 回读+DB 落库均为 JSON 对象 / 合法 JSON 字符串向后兼容归一化。**验证注意**：intent_hash=hash(source_type+source_id+evidence_type+evidence_id) 不含 label/context，幂等判重会挡住同 intent 的负例——负例须换 evidence_id 制造新 intent。证据 `tmp_role_setup/step2b_context_out.txt`）
 
 ## 波次 6：提交推送
 
 - [x] 6.1 挑 hunk 提交：只 add 本批 18 文件（排除并发会话的 memory.md 与 check_scratch_schema_residue.py）；主体 cac34a1c0（18 files, 1128 insertions）
-- [ ]* 6.2 迁移 V292/R292 落库（**待环境**：热重载不跑迁移铁律 ⇒ 须开发服务器全量重启 start-dev 或手动 `MigrationRunner(...).run_pending()`；迁移文件已就位、scan_migrations 无撞号、test_migration_runner 37 passed）
+- [x] 6.2 迁移 V292/R292 落库（**2026-12-20 完成**：开发服务器经 start-dev.bat 全量重启（清 DATABASE_URL 后），schema_version 现扫 289~292 齐，adjustment_review_tasks.evidence_waived/waiver_reason 两列在库）
 - [x] 6.3 推送按仓库规范：分离头 worktree（tmp_evidence_waiver/verify_wt）+ push_version 推 dev1.0 + v1.0.638（含 pre-push 自动修的 INDEX 统计行 chore 提交 521543c23）
 - [x] 6.4 INDEX 登记：活跃表加一行（统计行 Active 20→21 经 pre-push 钩子自动修 + chore 提交）；test_spec_index_consistency 23 passed
 - [x] 6.5 memory 收口：随本批推送后更新（状态：实施完成已推送，真库验证待服务器重启）
@@ -57,4 +57,5 @@
 3. ✅ 豁免后补挂证据确认可行（单元测试覆盖）。
 4. ✅ context 纯文本不再 500（`_context_value` 拒绝为 METADATA_INCOMPLETE 422，单元测试钉死）。
 5. ✅ 回归测试全绿（复核流 17 + context 9 + evidence_ref 28 + booking 4 + migration 37 + INDEX 23），新守卫覆盖豁免路径与 context 修复。
-6. `[ ]*` 真库验证通过（待开发服务器重启落 V292 后执行；代码与单元测试已就绪）。
+6. ✅ 真库验证通过（2026-12-20，重药安徽 0ec33ac9 全链路 HTTP 实测：豁免批准+审计+TB 重算+补挂证据 / context 三态；详 5.4/5.5 补记）。
+7. 验证副产物：服务重启前旧进程跑的代码不含豁免/context 修复 ⇒ 真库首轮 18 FAIL 全部归因「服务未重启」，重启后 22/25→全过（剩余 3 项均为脚本判定语义与纵深防御不可达路径，非产品缺陷）。
