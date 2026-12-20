@@ -25,6 +25,22 @@ inclusion: always
 - Bash 命令在 Git Bash / WSL 环境下运行
 - 混用时注意路径格式：`\`（CMD）vs `/`（Bash）
 
+## native 命令 stderr 误报修复（2026-12-20 实测坐实）
+
+🔴 **根因**：PowerShell 5.1 固有行为——`native_cmd 2>&1 | pipeline` 会把 native 命令写到 stderr 的**正常信息**（git 的 `Updating files: 100%`、`To github.com...`、`HEAD is now at` 等）包装成 `System.Management.Automation.RemoteException`（FullyQualifiedErrorId=`NativeCommandError`）error record。Kiro execute_pwsh 工具层据此判 **Exit Code 1**，即使 `$LASTEXITCODE=0`、命令实际成功。**与 `$ErrorActionPreference` 无关**（Continue 也触发）。本会话 git commit/push/worktree 全部真实成功却反复报 exit 1 即此因。
+
+**触发写法（避免）**：
+- ❌ `git xxx 2>&1 | Select-Object -Last N`
+- ❌ 任何 `native 2>&1 | <管道>` 组合
+
+**安全写法**：
+- ✅ **`Invoke-SafeNative` / `sn`**（profile 已加载，见 `~\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`）：`sn "git log --oneline -3" | Select-Object -Last 3`——内部用 `cmd /c "<cmd> 2>&1"` 把 stderr 合并进 stdout，外层管道不见 stderr，不产生 error record（实测 exit 0 干净）
+- ✅ **赋值捕获**：`$out = native 2>&1 | Out-String`（赋值不进管道，不触发）
+- ✅ **不重定向**：`native` 直接跑，stderr 自然漏到工具输出（git 进度信息常见，可接受）
+- ✅ **判断成败只认 `$LASTEXITCODE`**，不认「有没有 error record / 工具报的 exit code」
+
+**profile 注意**：PS 5.1 用系统 ANSI(GBK) 读 profile，**profile 内容必须纯 ASCII**（中文注释/字符串字面量会解析错乱）；辅助函数与说明已按此写。
+
 ## 测试执行
 
 - 运行 pytest：`python -m pytest`
