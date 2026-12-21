@@ -418,7 +418,7 @@ async def auto_match(
 
     suggestions = await auto_suggest(project_id, db, year=year)
 
-    # Get existing mappings to skip
+    # Get existing mappings to skip（仅看未删的；软删行不挡重新映射）
     existing_result = await db.execute(
         select(AccountMapping.original_account_code).where(
             AccountMapping.project_id == project_id,
@@ -427,6 +427,15 @@ async def auto_match(
     )
     existing_codes = {row[0] for row in existing_result.all()}
 
+    # 同 code 软删行仍占唯一键（uq_..不含 is_deleted），直接 INSERT 撞约束 500 ⇒ 预查复用。
+    soft_rows = (await db.execute(
+        select(AccountMapping).where(
+            AccountMapping.project_id == project_id,
+            AccountMapping.is_deleted == True,  # noqa: E712
+        )
+    )).scalars().all()
+    soft_deleted_by_code = {row.original_account_code: row for row in soft_rows}
+
     saved = 0
     skipped = 0
     details: list[MappingSuggestion] = []
@@ -434,24 +443,25 @@ async def auto_match(
     for s in suggestions:
         if s.original_account_code in existing_codes:
             skipped += 1
-            # Still include in details for display
             details.append(s)
             continue
-
-        # Save mapping
         mapping_type = MappingType.auto_exact if s.confidence >= 0.92 else MappingType.auto_fuzzy
-        record = AccountMapping(
-            project_id=project_id,
-            original_account_code=s.original_account_code,
-            original_account_name=s.original_account_name,
-            standard_account_code=s.suggested_standard_code,
-            mapping_type=mapping_type,
-        )
-        db.add(record)
+        existing_soft = soft_deleted_by_code.get(s.original_account_code)
+        if existing_soft is not None:
+            # 复用软删行：恢复 + 更新映射（保审计轨迹，不物理删）
+            existing_soft.is_deleted = False
+            existing_soft.deleted_at = None
+            existing_soft.original_account_name = s.original_account_name
+            existing_soft.standard_account_code = s.suggested_standard_code
+            existing_soft.mapping_type = mapping_type
+        else:
+            db.add(AccountMapping(
+                project_id=project_id, original_account_code=s.original_account_code,
+                original_account_name=s.original_account_name,
+                standard_account_code=s.suggested_standard_code, mapping_type=mapping_type,
+            ))
         saved += 1
         details.append(s)
-
-    if saved > 0:
         await db.flush()
         await db.commit()
         await _publish_mapping_changed(project_id, db, account_codes=None, year=year)
@@ -469,6 +479,9 @@ async def auto_match(
         completion_rate=round(rate, 2),
         details=details,
     )
+
+
+from app.services.mapping_nature import same_account_nature as _same_account_nature
 
 
 def _extract_level1_code(code: str) -> str:
@@ -579,19 +592,30 @@ def _match_single(
     # （坏账准备二级码由上面的 Priority -1 按名称关键词处理）。
     if len(normalized) <= 4 and normalized in std_by_code:
         std = std_by_code[normalized]
-        return MappingSuggestion(
-            original_account_code=code,
-            original_account_name=name,
-            suggested_standard_code=std.account_code,
-            suggested_standard_name=std.account_name,
-            confidence=1.0,
-            match_method="exact_code",
-        )
+        # 🔴 同号不同义防护：客户与标准科目表各有一套编号，一级码相同不代表是同一个科目。
+        # 和平物流 2025 实测：客户 `4001 实收资本`（equity/credit）被精确命中标准 `4001 生产成本`
+        # （expense/debit）⇒ 2.15 亿实收资本灌进生产成本，`400101 直接材料` 期初成 -2.15 亿（方向相反取负），
+        # 试算表重算随即报「本级 0 与下级 -2.15 亿不一致，已按下级取数」把本级金额丢弃。同类还有 4101。
+        # 判据：category 或 direction 冲突时不认精确匹配，往下走名称匹配（Priority 2/2b/3），仍不中就不给建议。
+        if _same_account_nature(client, std):
+            return MappingSuggestion(
+                original_account_code=code,
+                original_account_name=name,
+                suggested_standard_code=std.account_code,
+                suggested_standard_name=std.account_name,
+                confidence=1.0,
+                match_method="exact_code",
+            )
+        # 性质冲突：不落这条码映射，但也不放弃——继续走名称匹配
+    else:
+        std = None
 
     # Priority 1a: First-4-digit prefix match (e.g. "640101" → "6401")
     # 注: prefix 已在上面计算
-
-    if prefix in std_by_code:
+    # 🔴 命中后也校验性质：下级码按前缀归到一级码时，那个一级码可能与客户科目性质冲突。
+    # 和平物流 `4001.01 实收资本_国有资本`（equity）曾按前缀命中标准 `4001 生产成本`（expense，conf 0.98），
+    # 只挡 Priority 0 挡不住这条 ⇒ 前缀/一级码两条路径都要过同一道性质校验。
+    if prefix in std_by_code and _same_account_nature(client, std_by_code[prefix]):
         std = std_by_code[prefix]
         return MappingSuggestion(
             original_account_code=code,
@@ -604,7 +628,7 @@ def _match_single(
 
     # Priority 1b: Level-1 code from separator (e.g. "6401.01" → "6401")
     level1 = _extract_level1_code(code)
-    if level1 != prefix and level1 in std_by_code:
+    if level1 != prefix and level1 in std_by_code and _same_account_nature(client, std_by_code[level1]):
         std = std_by_code[level1]
         return MappingSuggestion(
             original_account_code=code,

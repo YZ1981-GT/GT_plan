@@ -1075,7 +1075,7 @@ backend/app/routers/wp_render_config.py  1135
 #     鍘?2654 琛屾槸骞跺彂浼氳瘽鍦ㄩ鐨勪慨鏀圭粨鏋滐紝鏈?lane 鏈姝ゆ枃浠躲€?
 #     鎸夊綋鍓嶈鏁扮櫥璁帮紱闄嶇嚎灞炵嫭绔嬩换鍔°€?
 #     2026-10-05: +30琛岋紙_normalize_row_label/_get_binding_row 鍏叡褰掍竴鍖栧嚱鏁帮級
-backend/app/services/disclosure_engine.py  2798
+backend/app/services/disclosure_engine.py  2938
 #
 #   registry.py 鈥斺€?鏈?lane 鍦?DELIVERED_PER_ENTRY_CONTRACTS 杩藉姞 G2 涓€鏉?+ _ALLOWED_PROVIDER_MODULES
 #     杩藉姞妯″潡璺緞銆傚熀绾?1830鈫?938锛?108锛屽惈鏃㈡湁骞跺彂淇敼锛屾湰 lane 鍑€澧炵害 +20锛夈€傛洿鏂板熀绾裤€?
@@ -1834,7 +1834,7 @@ backend/tests/workpaper_sync/test_n_cycle_foundation_canary.py  1065
 # baseline 涓烘彁浜ゅ墠 HEAD 鐨?splitlines 鐪熷€硷紝涓嶅惈鏈疆澧為噺锛堢幇鍊煎垎鍒?1023/1064/3189/807锛屽潎鍦?+5% 鍐咃級銆?
 # 鏈疆鍙姞 options 閫忎紶 / active 绉戠洰鐗堟湰杩囨护 / staged 鍚堝苟鎺ョ嚎锛屽苟鎶婁富瑕侀€昏緫鏀炬柊妯″潡锛?
 # 鎷嗗垎鏂瑰悜锛歮apping_service 鎸夊缓璁?纭鎷嗭紝runner 鎸?legacy/v2 鎷嗭紝smart engine 鎸夎В鏋?鍐欏叆鎷嗭紝v2 router 鎸?detect/submit/jobs 鎷嗐€?
-backend/app/services/mapping_service.py  1013
+backend/app/services/mapping_service.py  1069
 #   2026-11-16 鍩虹嚎涓婅皟 1054 鈫?1136锛?*涓嶆槸鏈?spec 鐨勫閲?*锛夛細
 #     鈶?`372750954`锛?026-10-29锛岀湡澧為噺鍚堝苟锛夋妸 1055 鈫?1097锛?
 #     鈶?`01394c4a7` / `10c2bbc69`锛?026-11-15锛屽苟鍙戜細璇?attempt CAS 涓?activation-only 鎭㈠鍒ゅ畾锛?

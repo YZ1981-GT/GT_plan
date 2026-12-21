@@ -2184,6 +2184,8 @@ class DisclosureEngine:
                            else Verdict(False, "inactive_container", SYNC_WRITER))
                 gate.record(verdict, table=ANY_TABLE, field=FIELD_ROWS)
                 report.blocked_writes.extend(gate.blocked_writes)
+                # 投影容器章节无 binding 可算（数据来自底稿同步），记 no_source 供 finalize 清过期 stale
+                report.no_source_sections.append(section)
                 continue
             owned = await push_cache.cells(section, td) if gate.governed else {}
             # 推送写定的格（治理域外也查，遇到模板撤掉公式的格才查）：这些格的值归公式推送，不是本绑定写的，不清
