@@ -52,8 +52,21 @@
       · R2 口径分层真库生效：succeeded 章节 failed=0 / skipped=6793（治理前 188 全混 failed）
       · R3 死锁：发现 FOR UPDATE 加剧死锁（单轮 9 次）⇒ 回退 ⇒ 降至单轮 3 次（未根除，见 2.5）
       · 附注数据不回归（刷新 succeeded，八、1 等带值章节正常）
-- [ ] 4.3 提交推送（工作区 17 文件全是本 spec，无并发脏文件混入，无需挑 hunk）
+- [x] 4.3 提交推送（✅ 2026-12-21 现扫核实：实施主体已随 3d52da076 入库 dev1.0，17 文件含三件套/迁移 V293+R293/守卫 3 件/路由与服务改动；工作树干净无残留）
 
 ## 进度记录
 
 （实施时追加）
+
+- 2026-12-21 收口现扫（归档评估会话）：
+  · 任务 4.3 已随 3d52da076 入库（git log 核实 17 文件清单与任务描述一致），勾选补齐。
+  · 🔴 上一会话登记的「附注 Word 导出 template 模式导出空骨架 bug」经复现核查**定性推翻——非 bug**：
+    模板模式导出把每节内容包进 w:sdt 内容控件（DELIVERABLE_LINEAGE_CONTENT_CONTROL_ENABLED 默认开，
+    deliverable-lineage-content-control 设计特性），python-docx 的 doc.paragraphs/doc.tables 不下钻 sdt
+    ⇒ 探针读到「21 段 0 表」是口径假象。实证（tmp_word_diag/，华氏 a7fc75e5 真库）：
+    Word COM 打开 template 导出件 = 2164 段 / 47 表 / 18643 词（完整）；递归 XML 计数 all_p=1864/all_tbl=47；
+    关控件开关后 doc.paragraphs=481/tables=47（内容逐字节同，仅结构包裹不同）。
+    教训：**docx 计数判据必须区分「body 直接子级」与「递归全部」——sdt 包裹后 doc.paragraphs 恒小，
+    平台自己的测试早记载过这一行为（test_note_template_mode.py L87-91 / word_doc_utils.iter_all_paragraphs）**。
+  · 剩余 2 个 `[ ]*`（2.5 死锁根除 / 3.3 前端接线）与 1 个 pending 均外部依赖或后续批，
+    spec 保持活跃不归档（R3 死锁治理需另立并发模型 spec；R4 前端提示条属 UI 消费层接线）。
