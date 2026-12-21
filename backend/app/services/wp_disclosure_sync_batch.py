@@ -1,5 +1,11 @@
-"""底稿披露多章节同步的事务编排。"""
+"""底稿披露多章节同步的事务编排。
 
+锁序（spec note-stale-concurrency-deadlock-closure R2.3）：进入循环前**整批**按章节字符串
+排序取 advisory 锁。原因：``sync_from_workpaper`` 自身只在单章节入口取本章锁，批量路径若靠
+循环内逐个取，取锁顺序就变成 ``items`` 的给定顺序——两个批量事务各带交叉章节集合时又会成环
+（design §1.3 环型 2 的批量×批量变体）。整批一次排序取锁把这条路径也纳入全平台锁序；
+单章节入口的锁保留（事务级 advisory 重复取同一把是幂等的）。
+"""
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -10,6 +16,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.core import User
+from app.services.disclosure.note_section_lock_order import acquire_section_locks
 
 
 async def run_sync_batch_from_workpaper(
@@ -28,6 +35,16 @@ async def run_sync_batch_from_workpaper(
     """多章节一次事务同步；严格模式下任何语义性 no-op 也整批回滚。"""
     if not items:
         raise ValueError("items 不能为空")
+
+    # 批量锁序：整批按章节排序取 advisory 锁，与 items 给定顺序解耦。
+    # 年度此时尚未解析（各项目口径在 sync_one 内部派生），key 的 year 用调用方传入值；
+    # 无环性只要求「同一批事务对同一章节集合的取锁序列全序一致」，整批一次排序即满足。
+    await acquire_section_locks(
+        db,
+        project_id,
+        year,
+        [str(item.get("section_id") or "") for item in items],
+    )
 
     results: list[dict[str, Any]] = []
     try:
@@ -97,7 +114,6 @@ async def run_sync_batch_from_workpaper(
     except Exception:
         await db.rollback()
         raise
-
     return {
         "success": True,
         "sections_synced": len(results),

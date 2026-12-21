@@ -243,10 +243,10 @@
 | 📦已归档 | [`n1-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/n1-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 24/24 | Requirements Document |
 | 📦已归档 | [`n2-disclosure-and-extraction-alignment`](_archive/08-disclosure-notes/n2-disclosure-and-extraction-alignment/requirements.md) ⧉cycle | 19/19 | Requirements Document |
 | 📦已归档 | [`note-dynamic-tables-and-template-inheritance`](_archive/08-disclosure-notes/note-dynamic-tables-and-template-inheritance/requirements.md) | 166/182 | 附注模块全维度增强 — 需求文档 |
-| 🟢活跃 | [`note-formula-disclosure-chain-closure`](note-formula-disclosure-chain-closure/requirements.md) | 17/18 | 附注公式管理与披露表取数链路收口 — 需求 |
+| 🟢活跃 | [`note-formula-disclosure-chain-closure`](note-formula-disclosure-chain-closure/requirements.md) | 18/18 | 附注公式管理与披露表取数链路收口 — 需求 |
 | 📦已归档 | [`note-guidance-text-separation`](_archive/08-disclosure-notes/note-guidance-text-separation/requirements.md) | 44/44 | Requirements Document |
 | 📦已归档 | [`note-per-table-guidance`](_archive/08-disclosure-notes/note-per-table-guidance/requirements.md) | 23/23 | 附注多表格 per-table 提示文字治理 |
-| 🟢活跃 | [`note-stale-concurrency-deadlock-closure`](note-stale-concurrency-deadlock-closure/requirements.md) | 0/11 | 附注 stale 并发死锁根除 — 需求 |
+| 🟢活跃 | [`note-stale-concurrency-deadlock-closure`](note-stale-concurrency-deadlock-closure/requirements.md) | 11/11 | 附注 stale 并发死锁根除 — 需求 |
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |

@@ -160,6 +160,14 @@ class Settings(BaseSettings):
     LEDGER_IMPORT_OUTBOX_REPLAY_JITTER_RATIO: float = 0.2
     LEDGER_IMPORT_OUTBOX_REPLAY_LIMIT: int = 100
     LEDGER_IMPORT_OUTBOX_MAX_RETRY_ATTEMPTS: int = 20
+    # 附注同步端点死锁兜底（spec note-stale-concurrency-deadlock-closure R4）：
+    # 波次 2 已统一锁序，但离屏并发刷新下残余 ShareLock 仍可能出现（advisory 只串行化同章节，
+    # 跨章节交错时行锁仍可能成环）。同步是幂等的（同载荷重放结果一致），故有限退避重试；
+    # 超限如实 500，不假装成功。
+    NOTE_SYNC_DEADLOCK_RETRY_ENABLED: bool = True
+    NOTE_SYNC_DEADLOCK_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
+    NOTE_SYNC_DEADLOCK_BASE_BACKOFF_SECONDS: float = Field(default=0.05, gt=0, le=5)
+    NOTE_SYNC_DEADLOCK_MAX_BACKOFF_SECONDS: float = Field(default=0.5, gt=0, le=10)
     LEDGER_IMPORT_SLO_FAILURE_RATE_WARN_THRESHOLD: float = Field(default=0.05, ge=0.0, le=1.0)
     LEDGER_IMPORT_SLO_TIMEOUT_RATE_CRITICAL_THRESHOLD: float = Field(default=0.02, ge=0.0, le=1.0)
     LEDGER_IMPORT_SLO_P95_DURATION_SECONDS_WARN_THRESHOLD: int = Field(default=1800, ge=1)

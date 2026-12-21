@@ -14,6 +14,10 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.report_models import ContentType, DisclosureNote
+from app.services.disclosure.note_section_lock_order import (
+    acquire_section_locks,
+    dialect_is_pg,
+)
 
 
 class StaleSource(StrEnum):
@@ -90,6 +94,19 @@ def _ids_locked_in_order(conditions: list):
     ``DeadlockDetectedError … UPDATE disclosure_notes SET is_stale``）。
     ``UPDATE … WHERE id IN (SELECT id … ORDER BY id FOR UPDATE)``：带锁定子句的子查询
     不会被展开，按 id 顺序取锁 ⇒ 经本模块的写入方取锁顺序一致。SQLite 不渲染 FOR UPDATE。
+
+    ⚠️ 前提修正（spec note-stale-concurrency-deadlock-closure R1.1，2026-12-21 真库 EXPLAIN）：
+    旧 docstring 声称「Sort 在 LockRows 之上、加锁顺序=任意堆顺序」——**写反，已被推翻**。
+    实测（重药安徽 0ec33ac9，mark/clear 两形态）：过滤条件命中
+    ``uq_disclosure_notes_project_year_section`` 走 Bitmap/普通 Index Scan（不是 seq scan），
+    PG 把 LockRows 放在 Sort **之上** ⇒ 行按 id 排序后逐元组过 LockRows，实际加锁顺序 = id 序，
+    且对计划形态稳健（任何基扫描喂给 LockRows 的都是 id 有序流）。
+    因此批量 stale 写之间（mark×mark / mark×clear / clear×clear）按同一 id 序取行锁，不成环；
+    残余死锁来自**协议外**的行锁获取顺序——单章节 sync 事务按调用方给定顺序逐行
+    ``SELECT FOR UPDATE`` 与本模块 id 序批量交错（design §1.3 环型 2）。跨机制锁序统一由
+    本模块入口的 advisory 协议保证（见 ``note_section_lock_order.acquire_section_locks``，
+    R2.1/R2.3）。计划形态本身由 ``test_stale_lock_plan_guard.py`` 钉住（任务 2.2），
+    故本 SQL 保持现状不简化。
     """
     return (
         sa.select(DisclosureNote.id).where(*conditions)
@@ -107,6 +124,24 @@ def _base_conditions(project_id: UUID | str, year: int | None) -> list:
     return conditions
 
 
+# ``dialect_is_pg`` 从共享锁序模块 re-export：既有测试与调用方按 ``stale_state.dialect_is_pg``
+# 取用，保留名字不改调用点。
+_dialect_is_pg = dialect_is_pg
+
+async def _acquire_section_advisory_locks(
+    db: AsyncSession,
+    project_id: UUID | str,
+    year: int | None,
+    sections: Sequence[str],
+) -> None:
+    """R2.1 全局锁序统一：批量 stale 写前按章节排序逐把取章节级 advisory 锁。
+
+    实现委托 ``note_section_lock_order.acquire_section_locks``（R2.3 抽共享模块）：底稿同步
+    事务与 stale 批量写共用同一把锁序，才可能互相串行（design §1.3 环型 2 的修法）。
+    """
+    await acquire_section_locks(db, project_id, year, sections)
+
+
 async def mark_note_stale(
     db: AsyncSession,
     project_id: UUID | str,
@@ -120,10 +155,28 @@ async def mark_note_stale(
     纯文本章节（``content_type == text``）不参与标记：它们没有上游数据依赖，
     ``refresh_stale_sections`` 明确无法重算/清除 text_only 章节——标了就是
     永不消除的假过期。``content_type`` 为 NULL 的章节仍照常标记（可能含表）。
+
+    锁序（R2.1）：先按章节字符串排序逐把取 ``note_section:`` advisory 锁（与写入内核/
+    公式执行器/底稿同步同 ns 同 key，排序获取 ⇒ 跨事务无环），再执行行更新。
+    ``sections=None``（整项目）时章节集合来自本项目的全部非删除章节，同样排序后逐把取锁。
     """
     source_value = _source_value(source)
     if sections is not None and not sections:
         return 0
+
+    if sections is None:
+        # 整项目标记：先取章节集合（排序后逐把 advisory，见 _acquire_section_advisory_locks）。
+        section_rows = await db.execute(
+            sa.select(DisclosureNote.note_section).where(
+                *_base_conditions(project_id, year),
+                DisclosureNote.note_section.is_not(None),
+            )
+        )
+        await _acquire_section_advisory_locks(
+            db, project_id, year, [row[0] for row in section_rows.all()]
+        )
+    else:
+        await _acquire_section_advisory_locks(db, project_id, year, sections)
 
     conditions = _base_conditions(project_id, year)
     conditions.append(
@@ -152,10 +205,16 @@ async def clear_note_stale(
     year: int | None = None,
     preserve_sources: Sequence[str | StaleSource] = (),
 ) -> int:
-    """清除成功重算章节的 stale；``preserve_sources`` 用于跨阶段编排的粘性状态。"""
+    """清除成功重算章节的 stale；``preserve_sources`` 用于跨阶段编排的粘性状态。
+
+    锁序（R2.1）：与 ``mark_note_stale`` 相同——先按章节字符串排序逐把取
+    ``note_section:`` advisory 锁（同写入内核/公式执行器/底稿同步 ns/key），再执行行更新。
+    """
     unique_sections = list(dict.fromkeys(sections))
     if not unique_sections:
         return 0
+
+    await _acquire_section_advisory_locks(db, project_id, year, unique_sections)
 
     conditions = _base_conditions(project_id, year)
     conditions.extend([

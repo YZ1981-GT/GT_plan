@@ -49,6 +49,7 @@ from app.services.note_sub_table_projector import (
     sub_table_order,
 )
 from app.services.note_write_ownership import WriteGate, takeover_skip_result
+from app.services.disclosure.note_section_lock_order import acquire_section_locks
 from app.services.wp_disclosure_derived_tables import (
     rebuild_other_payables_summary,
 )
@@ -903,6 +904,13 @@ async def sync_from_workpaper(
     clean_sub_table_data = normalize_sub_table_data(clean_sub_table_data, sub_table_columns)
     rows_synced = _count_rows_synced(clean_sub_table_data)
 
+    # ─── 章节级 advisory 锁（spec note-stale-concurrency-deadlock-closure R2.3）───
+    # 🔴 必须在**任何行锁之前**取：本事务随后会 ``with_for_update()`` 锁本章行并写 table_data，
+    # 而 stale 批量写（``stale_state``）走 id 序行锁。两边都取行锁时，若 sync 按调用方给定
+    # 顺序、批量按 id 序，持有集相交即成 ShareLock 环（design §1.3 环型 2，2026-12-21 实测
+    # 单轮 3 次）。先按全平台统一 key 取 advisory 锁 ⇒ 与批量写、与另一个 sync 事务串行。
+    await acquire_section_locks(db, project_id, target_year, [section_id])
+
     # ─── 查现有记录 ───────────────────────────────────────────────────
     # 🔴 with_for_update()：串行前端同步与引擎写同一行，消除丢失更新（需求 5, ADR-P3-003）
     stmt = sa.select(DisclosureNote).where(
@@ -1386,6 +1394,9 @@ class WpDisclosureSyncService:
 
         # 2. 读 disclosure_notes 当前值（按项目审计年度定位，避免跨年度串记录）
         target_year = await _resolve_target_year(db, project_id, None)
+        # 章节级 advisory 锁（R2.3，同 sync_from_workpaper）：HTML 路径也会写 table_data +
+        # clear_note_stale，与批量 stale 写交错时同样需要在全平台锁序下排队。
+        await acquire_section_locks(db, project_id, target_year, [section_id])
         note = await self._get_note(db, project_id, section_id, year=target_year)
 
         if note is None:

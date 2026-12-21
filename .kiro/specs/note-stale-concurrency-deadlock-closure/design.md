@@ -16,6 +16,34 @@ advisory 协议只覆盖「同章节写」互斥；stale_state 的批量行锁**
 
 `stale_state.py` L84-107 docstring 声称「带锁定子句的子查询按 id 顺序取锁」。**PG 里不成立**：`SELECT ... ORDER BY id FOR UPDATE` 的行锁在扫描阶段逐元组获取；除非计划走有序索引扫描，Sort 节点在 LockRows 之上/扫描按堆顺序 ⇒ 实际加锁顺序=扫描/堆顺序，不保证 id 序。disclosure_notes 按 project/year/section 过滤行数少，优化器很可能选 seq scan ⇒ 批量 clear 的加锁顺序是任意堆顺序。**待 R1.1 真库 EXPLAIN 坐实**（这是设计阶段唯一未核实的前提）。
 
+#### R1.1 补记（2026-12-21/22）：真库 EXPLAIN 实测——id 序假设成立，§1.2 两处怀疑被推翻
+
+探针：`tmp_note_stale_deadlock/_probe_explain.py` / `_probe_explain2.py`（结果 `_explain_results.txt` / `_explain_results2.txt`）。库=共享 audit_platform，项目=重药安徽 0ec33ac9（2025，166 章节；全表 3227 行），普通 EXPLAIN 只读零加锁。
+
+**实测计划关键行**（真实外层 `UPDATE … WHERE id IN (SELECT … ORDER BY id FOR UPDATE)`，mark 形态）：
+
+```
+Update on disclosure_notes
+  ->  Nested Loop
+        ->  HashAggregate (Group Key: ANY_subquery.id)   ← 阻塞聚合：子查询全部执行完才向上供行
+              ->  Subquery Scan on "ANY_subquery"          ← 子查询未被展开（docstring 此半句成立）
+                    ->  LockRows
+                          ->  Sort (Sort Key: id)          ← Sort 在 LockRows 之下，不是之上
+                                ->  Bitmap Heap Scan       ← 非 Seq Scan
+                                      -> Bitmap Index Scan on uq_disclosure_notes_project_year_section
+```
+
+clear 形态（20 个真实章节 IN + is_stale）同构；`enable_bitmapscan=off` 退化形态走 `uq_…` 索引扫描 + Sort(id) + LockRows，形态不变。
+
+**结论（逐条对 §1.2）**：
+1. **不是 seq scan**——过滤条件命中 `uq_disclosure_notes_project_year_section`（project_id, year, note_section）走 Bitmap/普通 Index Scan；即使计划退化（关 bitmap）也走索引而非 Seq Scan。§1.2「优化器很可能选 seq scan」不成立。
+2. **id 序假设成立**——PG 把 LockRows 放在 Sort **之上**（设计原文「Sort 在 LockRows 之上」写反了）；行按 id 排序后逐元组过 LockRows ⇒ 实际加锁顺序 = id 序。且该性质对计划形态稳健：只要 ORDER BY id 存在，任何基扫描（含 PK 索引免排序）喂给 LockRows 的都是 id 有序流。**§1.2「批量 clear 加锁顺序=任意堆顺序」的核心怀疑被推翻。**
+3. 外层 HashAggregate 是阻塞节点：子查询（含全部行锁）完整执行后 UPDATE 才开始更新，且更新的行本事务已持有锁，不会再取锁 ⇒ 整条语句的取锁次序就是子查询 LockRows 的 id 序，无二次乱序。
+
+**对死锁归因的修正**：批量×批量（环型 1）在 id 序保证下**不应成环**——两个批量事务按同一 id 序取锁。已观测的 ShareLock 交叉（八、6/八、16）更可能来自环型 2/3：单行 FOR UPDATE 的 sync 长事务与批量事务持有集相交且获取时机交错，或 mark（整项目子集）与 clear（章节子集）在**行锁之外**还有元组级等待（UPDATE 自身对目标行的 xmax 等待）。R1.2 双事务复现脚本应把「批量×批量」列为预期**不复现**的对照组，重点复现「批量×单行 sync」与「mark×clear」。
+
+**对 D4（任务 2.2）的建议**：走 design §2 D4 第二分支的加强版——**保留 `_ids_locked_in_order` 现状（id 序实测成立），不改 SQL**；但补一条守卫钉住该计划依赖（对真实形态 SQL 跑 EXPLAIN，断言 LockRows 之下存在按 id 的 Sort 或走 PK 有序索引；计划退化如出现 LockRows 直接坐在无序扫描上即红）。D1 的 advisory 串行化仍然值得做——它统一的是**跨机制**（批量 vs 单行 sync vs mark/clear 交错）的锁序，而非批量内部的扫描序。
+
 ### 1.3 死锁成因链（ShareLock on transaction 交叉）
 
 `ShareLock on transaction` = 进程 A 要更新的行元组 xmax 指向未提交事务 B，A 等 B 结束。可成环组合：

@@ -25,6 +25,7 @@ import sqlalchemy as sa
 from app.core.database import get_db
 from app.deps import get_current_user, require_project_access
 from app.models.core import User
+from app.services.disclosure.note_sync_deadlock_retry import run_with_deadlock_retry
 from app.services.wp_disclosure_sync_service import (
     ConflictError,
     StandardMismatchError,
@@ -286,17 +287,22 @@ async def sync_disclosure_from_workpaper(
       不反向写回 C 类 sheet
     """
     try:
-        result = await sync_from_workpaper(
-            db,
-            project_id,
-            wp_id=body.wp_id,
-            sheet_name=body.sheet_name,
-            section_id=body.section_id,
-            sub_table_data=body.sub_table_data,
-            current_standard=body.current_standard,
-            user=current_user,
-            year=body.year,
-            sub_table_columns=body.columns,
+        # 死锁兜底（spec note-stale-concurrency-deadlock-closure R4）：同步幂等，
+        # PG 判环后 abort 的一方重放即可；超限如实失败不假装成功。
+        result = await run_with_deadlock_retry(
+            lambda: sync_from_workpaper(
+                db,
+                project_id,
+                wp_id=body.wp_id,
+                sheet_name=body.sheet_name,
+                section_id=body.section_id,
+                sub_table_data=body.sub_table_data,
+                current_standard=body.current_standard,
+                user=current_user,
+                year=body.year,
+                sub_table_columns=body.columns,
+            ),
+            label="sync-from-workpaper",
         )
     except StandardMismatchError as exc:
         raise _standard_mismatch_http(exc) from exc
@@ -351,15 +357,19 @@ async def sync_disclosure_batch_from_workpaper(
 ) -> SyncBatchFromWorkpaperResponse:
     """多章节一次事务同步（国企 G7 等跨章节编排器用）。"""
     try:
-        result = await sync_batch_from_workpaper(
-            db,
-            project_id,
-            wp_id=body.wp_id,
-            current_standard=body.current_standard,
-            items=[item.model_dump() for item in body.items],
-            user=current_user,
-            year=body.year,
-            require_all_applied=body.require_all_applied,
+        # 死锁兜底（同单章节端点口径）
+        result = await run_with_deadlock_retry(
+            lambda: sync_batch_from_workpaper(
+                db,
+                project_id,
+                wp_id=body.wp_id,
+                current_standard=body.current_standard,
+                items=[item.model_dump() for item in body.items],
+                user=current_user,
+                year=body.year,
+                require_all_applied=body.require_all_applied,
+            ),
+            label="sync-batch-from-workpaper",
         )
     except StandardMismatchError as exc:
         raise _standard_mismatch_http(exc) from exc

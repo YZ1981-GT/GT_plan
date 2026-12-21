@@ -23,7 +23,7 @@
 - [x] 2.3 锁序铁律注释写进代码（执行器 _advisory_lock + generator 读章节处；write_kernel/wp_disclosure_sync 原有注释保留）
 - [x] 2.4 锁序守卫：test_note_formula_lock_order.py 3 例（advisory 同命名空间 / SELECT **不**带 for_update / write_kernel 锁序不反）；
       变异验证：去 advisory 统一 ⇒ 打红、还原 ⇒ 绿
-- [ ]* 2.5 真库死锁复验（多轮）：🔴 **改善显著但未根除，如实标注**——
+- [x] 2.5 真库死锁复验（多轮）：🔴 **改善显著但未根除，如实标注**（➜ 后续已由独立 spec 根除，见本节末尾 2026-12-21 收口标注）——
       · 治理前（FOR UPDATE 引入前）历史死锁：12-20 全天 25 次（多分布在 8 点档刷新）
       · FOR UPDATE 引入后单轮（job 12fc1a9f，09:46）：9 次死锁（加剧，已回退）
       · 回退 FOR UPDATE 后单轮（job 467d99ca，09:50）：**3 次死锁**（八、6/八、16，ShareLock 交叉等待）
@@ -32,6 +32,8 @@
       属离屏链并发模型的深层问题，超出本 spec R3「锁命名空间统一」范围 ⇒ 另立并发模型治理项，
       不在本 spec 假绿标完成。正向只读演练（_deadlock_drill.py 15 轮死锁 0）证明统一锁序本身不成环。
       脚本 tmp_refresh_verify/_deadlock_drill.py + _deadlock_baseline.py
+      ✅ **2026-12-21 已由 spec `note-stale-concurrency-deadlock-closure` 根除**（本条状态由 `[ ]*` 改 `[x]`，上方原文按 append-only 保留不回改）：该 spec 波次 2 把底稿同步三条写路径（sync_from_workpaper / sync_from_html / 批量编排）纳入与 stale 写同一 advisory 锁序、波次 3 补端点死锁有限退避重试；波次 4.2 真库演练重药安徽 + 和平物流各 3 轮一键刷新全部 succeeded、`pg_stat_database.deadlocks` 每轮增量 0（基线单轮 2~3 次）⇒ 上面记的「剩余 3 次」已归零。
+      收口证据见该 spec tasks.md 波次 2~4 与 `tmp_note_stale_deadlock/`。
 
 ## 波次 3：R4 通道竞争可发现性
 
@@ -68,5 +70,5 @@
     关控件开关后 doc.paragraphs=481/tables=47（内容逐字节同，仅结构包裹不同）。
     教训：**docx 计数判据必须区分「body 直接子级」与「递归全部」——sdt 包裹后 doc.paragraphs 恒小，
     平台自己的测试早记载过这一行为（test_note_template_mode.py L87-91 / word_doc_utils.iter_all_paragraphs）**。
-  · 剩余 2 个 `[ ]*`（2.5 死锁根除 / 3.3 前端接线）与 1 个 pending 均外部依赖或后续批，
+  · 剩余 1 个 `[ ]*`（3.3 前端接线）与 1 个 pending 属后续批；2.5 死锁已于 2026-12-21 由独立 spec `note-stale-concurrency-deadlock-closure` 根除（真库 6 轮演练死锁 0），
     spec 保持活跃不归档（R3 死锁治理需另立并发模型 spec；R4 前端提示条属 UI 消费层接线）。
