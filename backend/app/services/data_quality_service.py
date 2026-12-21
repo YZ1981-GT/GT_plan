@@ -86,35 +86,25 @@ class DataQualityService:
         return result.scalar() or 0
 
     async def _check_debit_credit_balance(self, project_id: UUID, year: int) -> dict:
-        """借贷平衡：从 tb_balance v1 口径校验（与试算表页面同口径）。
+        """借贷平衡：从 tb_balance 原始数据校验（与入库数据同源）。
 
-        tb_balance.closing_balance 是 v1 口径（借正贷负），
-        正数=借方余额，负数=贷方余额。SUM 应≈0（完美平衡）。
+        closing_balance 有两种存储约定并存（v2 自然正数 + closing_direction ／ v1 借正贷负），
+        两组口径都算、取平衡的一组（见 tb_balance_rollup.pick_debit_credit_totals）。
         使用 get_active_filter 确保只查活跃数据集。
         """
         from app.models.audit_platform_models import TbBalance
         from app.services.dataset_query import get_active_filter
+        from app.services.tb_balance_rollup import (
+            closing_debit_credit_query,
+            pick_debit_credit_totals,
+        )
 
         tb = TbBalance.__table__
         active_filter = await get_active_filter(self.db, tb, project_id, year)
 
-        # v1 口径：正数=借方，负数=贷方，只取一级科目（level=1）防子科目双算
+        # 只取一级科目（level=1）防子科目双算
         result = await self.db.execute(
-            sa.select(
-                sa.func.coalesce(
-                    sa.func.sum(
-                        sa.case((tb.c.closing_balance > 0, tb.c.closing_balance), else_=sa.literal(0))
-                    ), 0
-                ).label("debit_total"),
-                sa.func.coalesce(
-                    sa.func.sum(
-                        sa.case((tb.c.closing_balance < 0, sa.func.abs(tb.c.closing_balance)), else_=sa.literal(0))
-                    ), 0
-                ).label("credit_total"),
-            ).where(
-                active_filter,
-                tb.c.level == 1,
-            )
+            closing_debit_credit_query(tb, active_filter, level_one_only=True)
         )
         row = result.first()
 
@@ -125,8 +115,7 @@ class DataQualityService:
                 "details": {},
             }
 
-        debit_total = Decimal(str(row.debit_total or 0))
-        credit_total = Decimal(str(row.credit_total or 0))
+        debit_total, credit_total, convention = pick_debit_credit_totals(row)
         diff = abs(debit_total - credit_total)
 
         if diff <= TOLERANCE:

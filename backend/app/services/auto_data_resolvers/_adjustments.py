@@ -147,21 +147,20 @@ async def _resolve_tb_check(db: AsyncSession, project_id: UUID, year: int, **kw)
     """
     from app.models.audit_platform_models import TbBalance
     from app.services.dataset_query import get_active_filter
+    from app.services.tb_balance_rollup import (
+        closing_debit_credit_query,
+        pick_debit_credit_totals,
+    )
     tb = TbBalance.__table__
     active_filter = await get_active_filter(db, tb, project_id, year)
-    bal_stmt = sa.select(
-        sa.func.coalesce(
-            sa.func.sum(sa.case((tb.c.closing_balance > 0, tb.c.closing_balance), else_=sa.literal(0))), 0
-        ).label("debit_total"),
-        sa.func.coalesce(
-            sa.func.sum(sa.case((tb.c.closing_balance < 0, sa.func.abs(tb.c.closing_balance)), else_=sa.literal(0))), 0
-        ).label("credit_total"),
-    ).where(active_filter, tb.c.level == 1)
-    bal_r = await db.execute(bal_stmt)
+    bal_r = await db.execute(
+        closing_debit_credit_query(tb, active_filter, level_one_only=True)
+    )
     bal_row = bal_r.first()
     if bal_row:
-        debit = float(bal_row.debit_total)
-        credit = float(bal_row.credit_total)
+        debit_d, credit_d, _conv = pick_debit_credit_totals(bal_row)
+        debit = float(debit_d)
+        credit = float(credit_d)
         diff = abs(debit - credit)
         if diff < 0.01:
             return {"summary": f"✓ 试算平衡（借=贷 ¥{debit:,.0f}）"}

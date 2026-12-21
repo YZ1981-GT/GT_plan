@@ -82,4 +82,31 @@ def resolve_account_direction(code: str, name: str = "") -> tuple[str, str]:
     return "debit", source
 
 
-__all__ = ["resolve_account_direction"]
+def resolve_direction_with_project_override(
+    code: str,
+    name: str,
+    project_direction: str | None,
+) -> str:
+    """项目标准科目表的 direction 是权威值，优先于按编码/名称推断。
+
+    trial_balance 生成层用：项目 account_chart 里某码若显式标了 direction（如 2602
+    未确认融资费用是租赁负债借方备抵 direction=debit），必须优先采信，避免通用
+    resolver 按编码大类猜错（2602 曾被按 2xxx→liability→credit 取反成负数）。
+    仅当项目表无该码 direction 时才回退 resolve_account_direction。
+
+    Args:
+        code: 科目编码
+        name: 科目名称
+        project_direction: 项目标准科目表的 direction（枚举或字符串，如 "debit"/"credit"；None=无）
+
+    Returns:
+        direction ∈ {"debit", "credit"}
+    """
+    if project_direction is not None:
+        # AccountDirection 枚举 → 字符串值（debit/credit）
+        return project_direction.value if hasattr(project_direction, "value") else str(project_direction)
+    resolved, _src = resolve_account_direction(code, name or "")
+    return resolved
+
+
+__all__ = ["resolve_account_direction", "resolve_direction_with_project_override"]

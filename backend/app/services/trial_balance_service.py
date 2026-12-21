@@ -24,7 +24,10 @@ from app.models.audit_platform_models import (
 )
 from app.models.audit_platform_schemas import EventPayload
 from app.services.dataset_query import get_active_filter
-from app.services.ledger_import.direction_resolver import resolve_account_direction
+from app.services.ledger_import.direction_resolver import (
+    resolve_account_direction,
+    resolve_direction_with_project_override,
+)
 from app.services.tb_balance_rollup import leaf_condition, period_movement_query, resolved_standard_code
 
 logger = logging.getLogger(__name__)
@@ -90,13 +93,9 @@ class TrialBalanceService:
         leaf_cond = leaf_condition(bal)
 
         # 1. 汇总查询：客户余额 → 映射 → 标准科目（仅叶子节点）
-        # 🔴 方向符号修复：tb_balance.closing_balance/opening_balance 在部分账套里存的是
-        #    "无符号绝对值"(贷方也是正数)，方向在 closing_direction/opening_direction 里。
-        #    若直接 SUM(closing_balance) 再对贷方类 abs()，同一父科目下"借方性质挂账"
-        #    (如 其他应付款-应付利润，direction='debit') 会被同号累加而非冲减 → 负债/资产虚增、
-        #    资产≠负债+权益。这里按方向归一到"借正贷负"有符号口径再求和：
-        #      debit  → +ABS(balance)   credit → -ABS(balance)   方向缺失 → 原值(兼容已有符号存储)。
-        #    下游 `if direction=='credit': closing=abs(closing)` 不变即自洽。
+        # 方向符号修复：tb_balance 余额在部分账套存"无符号绝对值"，方向在 *_direction 列；
+        # 直接 SUM 会让借方性质挂账同号累加 → 负债/资产虚增。按方向归一到借正贷负再求和
+        # （debit→+ABS / credit→−ABS / 方向缺失→原值兼容已有符号存储）。
         signed_closing = sa.case(
             (bal.c.closing_direction == "credit", -sa.func.abs(bal.c.closing_balance)),
             (bal.c.closing_direction == "debit", sa.func.abs(bal.c.closing_balance)),
@@ -108,14 +107,10 @@ class TrialBalanceService:
             else_=bal.c.opening_balance,
         )
 
-        # 🔴 映射口径根治（2026-07）：未映射叶子继承最近已映射父科目标准码。
-        #    根因：account_mapping 由 auto_match 生成，常出现「父科目已映射、部分子科目漏映射」
-        #    （如 1651 使用权资产→1641 已映射，但叶子 1651.02 使用权资产_房屋及建筑物 漏映射）。
-        #    原实现用 INNER JOIN 精确匹配 original_account_code == account_code，漏映射叶子被
-        #    静默丢弃 → 丢的资产≠丢的负债 → 报表资产≠负债+权益。
-        #    修复：按「最长前缀匹配」解析每个叶子的标准码——叶子自身有映射用自身，否则回退到
-        #    最近的已映射祖先（1651.02 → 祖先 1651 → 1641）。账户层级下子科目天然属于父科目
-        #    同一标准科目，此继承会计正确；无任何已映射祖先的叶子仍返回 NULL（保持原丢弃行为）。
+        # 映射口径根治（2026-07）：未映射叶子继承最近已映射父科目标准码。auto_match 常出现
+        # 「父科目已映射、部分子科目漏映射」（如 1651→1641 已映射，叶子 1651.02 漏映射），
+        # 原 INNER JOIN 精确匹配会静默丢弃漏映射叶子 → 丢的资产≠丢的负债 → 报表不平。
+        # 修复：按最长前缀匹配解析标准码（叶子自身有映射用自身，否则回退最近已映射祖先）。
         def _resolved_std_subq():
             return resolved_standard_code(bal)
 
@@ -185,8 +180,9 @@ class TrialBalanceService:
                             break
 
         # 2b. 兜底：从 AccountChart 标准科目表取名称（余额表没有的情况）
+        # direction 一并取出：项目标准科目表的 direction 是权威方向，优先于 resolver 按编码推断。
         std_q = (
-            sa.select(ac.c.account_code, ac.c.account_name, ac.c.category)
+            sa.select(ac.c.account_code, ac.c.account_name, ac.c.category, ac.c.direction)
             .where(
                 ac.c.project_id == project_id,
                 ac.c.source == AccountSource.standard.value,
@@ -204,6 +200,12 @@ class TrialBalanceService:
                 std_map[r.account_code] = r
             elif len(r.account_name or '') < len(existing.account_name or ''):
                 std_map[r.account_code] = r
+
+        # 方向判定：项目标准科目表 direction 权威，优先于 resolver；无则回退（伴生函数）。
+        def _direction_for(code_: str, name_: str) -> str:
+            std_row = std_map.get(code_)
+            return resolve_direction_with_project_override(
+                code_, name_ or "", getattr(std_row, "direction", None) if std_row is not None else None)
 
         # 3. 获取已有试算表行（批量加载）
         tb_q = sa.select(TrialBalance).where(
@@ -245,7 +247,7 @@ class TrialBalanceService:
                 if period:
                     total_dr = Decimal(str(period.total_debit))
                     total_cr = Decimal(str(period.total_credit))
-                    direction, _source = resolve_account_direction(code, name or "")
+                    direction = _direction_for(code, name or "")
                     if direction == "credit":
                         # 收入类（贷方正常）：取贷方发生额，存自然正数
                         closing = total_cr
@@ -254,7 +256,7 @@ class TrialBalanceService:
                         closing = total_dr
                 else:
                     # 无序时账发生额时 fallback 到 tb_balance.closing_balance abs
-                    direction, _source = resolve_account_direction(code, name or "")
+                    direction = _direction_for(code, name or "")
                     closing = abs(closing) if direction == "credit" else closing
                     # C-4: 有余额但发生额列为空 → 记录以供 warning
                     if closing != Decimal("0"):
@@ -263,7 +265,7 @@ class TrialBalanceService:
             else:
                 # 资产负债权益类：tb_balance.closing_balance 是"借正贷负"原始口径，
                 # 贷方类（负债/权益）需取绝对值转为 v2 自然正数。
-                direction, _source = resolve_account_direction(code, name or "")
+                direction = _direction_for(code, name or "")
                 if direction == "credit":
                     if agg is not None and not int(getattr(agg, "nodir_rows", 0) or 0):
                         # 叶子都带方向 ⇒ 汇总值是「借正贷负」有符号数：贷方类取反。借方余额的负债（应交税费留抵 /
@@ -539,6 +541,38 @@ class TrialBalanceService:
                 })
 
         return issues
+
+    async def leaf_coding_warnings(
+        self,
+        project_id: UUID,
+        year: int,
+        company_code: str = "001",
+    ) -> list[dict]:
+        """试算表体检的取数口径告警（2026-12-21 公式管理 D~N 体检 #7）。
+
+        把推送侧才暴露的「空科目骨架 / 父子不符」告警前置到试算表体检：判据与取数点
+        一致（``tb_leaf_codes.select_leaves``），不改变 ``check_consistency`` 的
+        ``consistent`` 判定（该字段仍只反映审定数公式一致性）。"""
+        from app.services.tb_leaf_codes import select_leaves
+
+        q = sa.select(TrialBalance).where(
+            TrialBalance.project_id == project_id,
+            TrialBalance.year == year,
+            TrialBalance.company_code == company_code,
+            TrialBalance.is_deleted == sa.false(),
+        )
+        result = await self.db.execute(q)
+        rows = list(result.scalars().all())
+        if not rows:
+            return []
+        selection = select_leaves(
+            rows,
+            lambda r: r.standard_account_code,
+            lambda r: r.audited_amount,
+            column="期末余额",
+            scope=f"{year} 年度试算表",
+        )
+        return list(selection.warnings)
 
     # ------------------------------------------------------------------
     # 获取试算表数据

@@ -107,3 +107,67 @@ async def aggregate_period_movement(
         r.standard_account_code: (Decimal(str(r.total_debit)), Decimal(str(r.total_credit)))
         for r in rows
     }
+
+
+# ---------------------------------------------------------------------------
+# 试算平衡：closing_balance 两种存储约定的借 / 贷合计
+# ---------------------------------------------------------------------------
+# tb_balance 里同一字段有两种约定并存（实测都存在于 active 数据集）：
+#   * v2 类别自然正数：余额存正数、方向另存在 closing_direction（和平物流等新导入）
+#   * v1 借正贷负：closing_balance 自带正负号（和平药房等历史数据）
+# 只按正负号判借贷会把 v2 数据的贷方全算进借方（贷方合计 = 0）→ 误报不平衡。
+# 故同时算出两组合计，取实际平衡的那一组（同 leaf_aggregation.resolve_leaf_totals 的自校验思路）。
+
+_BAL_CREDIT_TOLERANCE = Decimal("1")
+
+
+def closing_debit_credit_query(bal, balance_filter, *, level_one_only: bool = True):
+    """返回借 / 贷合计查询：``debit_stored/credit_stored``（按正负号）与 ``debit_dir/credit_dir``（按方向列）。"""
+    signed_stored = bal.c.closing_balance
+    signed_dir = sa.case(
+        (bal.c.closing_direction == "credit", -bal.c.closing_balance),
+        (bal.c.closing_direction == "debit", bal.c.closing_balance),
+        else_=bal.c.closing_balance,
+    )
+
+    def _dr(expr):
+        return sa.func.coalesce(
+            sa.func.sum(sa.case((expr > 0, expr), else_=sa.literal(0))), 0,
+        )
+
+    def _cr(expr):
+        return sa.func.coalesce(
+            sa.func.sum(sa.case((expr < 0, -expr), else_=sa.literal(0))), 0,
+        )
+
+    stmt = sa.select(
+        _dr(signed_stored).label("debit_stored"),
+        _cr(signed_stored).label("credit_stored"),
+        _dr(signed_dir).label("debit_dir"),
+        _cr(signed_dir).label("credit_dir"),
+    ).select_from(bal).where(balance_filter)
+    if level_one_only:
+        stmt = stmt.where(bal.c.level == 1)
+    return stmt
+
+
+def pick_debit_credit_totals(row, tolerance: Decimal = _BAL_CREDIT_TOLERANCE) -> tuple[Decimal, Decimal, str]:
+    """从两组口径合计里取平衡的一组。
+
+    返回 ``(debit_total, credit_total, convention)``，``convention`` ∈
+    ``{"v2_directional", "v1_as_stored", "ambiguous"}``。
+    两组都平衡时优先方向列口径（v2 是现行入库约定）。
+    """
+    d_stored = Decimal(str(getattr(row, "debit_stored", 0) or 0))
+    c_stored = Decimal(str(getattr(row, "credit_stored", 0) or 0))
+    d_dir = Decimal(str(getattr(row, "debit_dir", 0) or 0))
+    c_dir = Decimal(str(getattr(row, "credit_dir", 0) or 0))
+
+    if abs(d_dir - c_dir) <= tolerance:
+        return d_dir, c_dir, "v2_directional"
+    if abs(d_stored - c_stored) <= tolerance:
+        return d_stored, c_stored, "v1_as_stored"
+    # 都不平衡：取差额更小的一组（暴露真实差额，不掩盖问题）
+    if abs(d_dir - c_dir) <= abs(d_stored - c_stored):
+        return d_dir, c_dir, "v2_directional"
+    return d_stored, c_stored, "v1_as_stored"

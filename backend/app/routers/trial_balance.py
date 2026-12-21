@@ -271,39 +271,31 @@ async def check_trial_balance(
 ):
     """试算平衡校验：直接从 tb_balance 原始数据验证(保持与入库数据同源)。
 
-    tb_balance.closing_balance 是 v1 口径(借正贷负),SUM 应=0(完美平衡)。
-    trial_balance 经过 v2 变换(贷方取 abs + 损益取发生额)后不再保持算术平衡,
-    所以平衡校验必须用 tb_balance 原始数据而非 trial_balance。
+    tb_balance.closing_balance 有两种存储约定并存：
+      * v2 类别自然正数：余额存正数、方向另存 closing_direction（现行入库约定）
+      * v1 借正贷负：正数=借方，负数=贷方（历史数据）
+    只按正负号判借贷会把 v2 数据的贷方合计算成 0 误报不平衡，这里两组口径都算取平衡的一组。
 
-    返回 {debit_total, credit_total, diff, is_balanced, has_pnl_rows}。
+    返回 {debit_total, credit_total, diff, is_balanced, has_pnl_rows, convention}。
     """
-    import sqlalchemy as sa
     from decimal import Decimal
     from app.models.audit_platform_models import TbBalance, TrialBalance
     from app.services.dataset_query import get_active_filter
+    from app.services.tb_balance_rollup import (
+        closing_debit_credit_query,
+        pick_debit_credit_totals,
+    )
 
     tb = TbBalance.__table__
     active_filter = await get_active_filter(db, tb, project_id, year)
 
-    # 原始 tb_balance level=1 的借贷总和(v1:正=借方余额,负=贷方余额)
     result = await db.execute(
-        sa.select(
-            sa.func.coalesce(
-                sa.func.sum(sa.case((tb.c.closing_balance > 0, tb.c.closing_balance), else_=sa.literal(0))),
-                0
-            ).label("debit_total"),
-            sa.func.coalesce(
-                sa.func.sum(sa.case((tb.c.closing_balance < 0, sa.func.abs(tb.c.closing_balance)), else_=sa.literal(0))),
-                0
-            ).label("credit_total"),
-        ).where(
-            active_filter,
-            tb.c.level == 1,
-        )
+        closing_debit_credit_query(tb, active_filter, level_one_only=True)
     )
     row = result.first()
-    debit_total = float(row.debit_total) if row else 0
-    credit_total = float(row.credit_total) if row else 0
+    debit_dec, credit_dec, convention = pick_debit_credit_totals(row)
+    debit_total = float(debit_dec)
+    credit_total = float(credit_dec)
     diff = debit_total - credit_total
 
     # 检查是否含损益类
@@ -328,6 +320,7 @@ async def check_trial_balance(
         "diff": diff,
         "is_balanced": abs(diff) < 1.0,
         "has_pnl_rows": has_pnl,
+        "convention": convention,
     }
 
 
@@ -419,10 +412,16 @@ async def consistency_check(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("readonly")),
 ):
-    """数据一致性校验"""
+    """数据一致性校验
+
+    2026-12-21 公式管理 D~N 体检 #7：响应补 ``warnings`` —— 取数口径告警（空科目骨架 /
+    父子不符，判据与 ``tb_leaf_codes.select_leaves`` 一致）。原先只在 push_formulas 的
+    warnings 里暴露，用户以为是推送失败。``consistent`` 仍只看审定数公式一致性。
+    """
     svc = TrialBalanceService(db)
     issues = await svc.check_consistency(project_id, year, company_code)
-    return {"consistent": len(issues) == 0, "issues": issues}
+    warnings = await svc.leaf_coding_warnings(project_id, year, company_code)
+    return {"consistent": len(issues) == 0, "issues": issues, "warnings": warnings}
 
 
 # ─── TB Writeback 旧端点已删除（spec tb-writeback-explicit-publish-gate Task 19 / Req 9.3） ──
