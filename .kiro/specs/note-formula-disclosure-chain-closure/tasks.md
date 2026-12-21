@@ -39,7 +39,7 @@
       → engine.py `_push_note` 覆写 last_sync_source 前判「原来源 workpaper/workpaper_html 且本次 wrote」⇒ `ctx.result.add_warning`（进 detail.warnings + summary.warnings，一键刷新 push_formulas 步 warnings[:5] 可见）；纯 unchanged 不告警
 - [x] 3.2 workpaper 同步覆盖 formula_push 写过且底稿无对应披露数据的章节 ⇒ sync 结果回报 overridden_formula_sections
       → wp_disclosure_sync_service `sync_from_workpaper` 覆写前判原来源 formula_push ⇒ 收集 section_id 进单章返回值 + manual_override 拦截分支补空键保持集合一致 + batch 聚合顶层汇总（sorted 去重）+ router SyncFromWorkpaperResponse 模型声明字段（防 response_model 过滤）
-- [ ]* 3.3 前端附注页提示条补公式覆盖提示 → 🔴 裁决：后端回报已就绪（overridden_formula_sections 进返回值 + Response 模型 + batch 汇总），前端提示条属 UI 消费层接线，本 spec 聚焦后端链路治理，前端接线留后续批（如实标注不假绿；DisclosureEditor.vue last_sync_source 分支已有「此数据由底稿同步」提示条可挂）
+- [x] 3.3 前端附注页提示条补公式覆盖提示（✅ 2026-12-21 落地，4d6ecec6c）：后端回报的 `overridden_formula_sections` 经 `postHeadlessSyncPayload` 读入 `HeadlessSectionResult.overrodeFormulaPush`（仅有接管时挂键、常态不带多余键保键集合一致断言），`runHeadlessDisclosure` 透传到 `HeadlessSyncOutcome`，`describeWorkpaperPull` 汇总为中文提示行「以下章节原由公式推送维护、本次已改由底稿披露表接管」并入刷新提示。测试 4 文件 47 例全绿（noteWorkpaperPull / headlessFramework / useNoteRefresh / noteHeadlessDisclosure），vue-tsc 本批 0 错。
 - [x] 3.4 构造场景验证 → test_note_channel_race_disclosure.py 7 例（陈旧 warning 触发条件/wrote 保护/overridden 收集/拦截分支键一致/batch 汇总/router 声明/反向自检）全绿；变异验证：去 formula_push 检测 ⇒ 打红、去 sync 收集 ⇒ 打红、还原 ⇒ 绿
 - 回归：test_disclosure_sync_characterization（golden 键集合 +2 已登记）+ test_formula_push_batch_c_note + test_wp_disclosure_sync（返回键 +1 已登记）合跑 47 passed
 
