@@ -146,7 +146,7 @@ export async function runHeadlessDisclosure(
           if (s.error != null) outs.push({ wpCode: code, section: s.section, status: 'failed', message: s.error })
           else if (s.skipped === '') continue
           else if (s.skipped != null) outs.push({ wpCode: code, section: s.section, status: 'skipped', message: s.skipped })
-          else outs.push({ wpCode: code, section: s.section, status: 'synced', rows: s.rows, kept: s.kept ?? 0 })
+          else outs.push({ wpCode: code, section: s.section, status: 'synced', rows: s.rows, kept: s.kept ?? 0, overrodeFormulaPush: s.overrodeFormulaPush })
         }
         results[idx] = { kind: 'outcome', outs }
       } catch (err: any) {

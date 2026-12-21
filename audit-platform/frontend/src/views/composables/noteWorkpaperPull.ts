@@ -76,6 +76,8 @@ export interface HeadlessSyncOutcome {
   rows?: number
   /** 公式推送维护、保持试算表审定数的格数 */
   kept?: number
+  /** 本章节原由公式推送驱动、本次被底稿同步接管（spec note-formula-disclosure-chain-closure R4） */
+  overrodeFormulaPush?: boolean
   message?: string
 }
 
@@ -149,6 +151,12 @@ export function describeWorkpaperPull(
   if (kept.length) {
     const total = kept.reduce((n, h) => n + (h.kept ?? 0), 0)
     lines.push(`其中 ${total} 格由公式推送维护，已保持试算表审定数（${kept.slice(0, 4).map((h) => h.section).join('、')}${more(kept.length, 4)}）`)
+  }
+  // R4 通道竞争可发现性（spec note-formula-disclosure-chain-closure 3.3）：本章节原由公式推送驱动、本次被底稿同步接管
+  const overridden = synced.filter((h) => h.overrodeFormulaPush)
+  if (overridden.length) {
+    const secs = overridden.slice(0, 4).map((h) => h.section).join('、')
+    lines.push(`以下章节原由公式推送维护、本次已改由底稿披露表接管：${secs}${more(overridden.length, 4)}（如仍需公式推送请回底稿公式管理核对）`)
   }
   for (const h of skipped.slice(0, 3)) lines.push(`${h.wpCode}：${h.message}`)
   if (skipped.length > 3) lines.push(`另有 ${skipped.length - 3} 个章节未写入（原因同上类）`)

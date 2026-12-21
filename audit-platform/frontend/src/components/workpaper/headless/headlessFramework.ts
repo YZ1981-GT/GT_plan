@@ -45,6 +45,8 @@ export interface HeadlessSectionResult {
   rows: number
   /** 公式推送维护、本次保持试算表审定数的格数（R3 `push_kept`） */
   kept?: number
+  /** 本章节原由公式推送驱动、本次被底稿同步接管（spec note-formula-disclosure-chain-closure R4） */
+  overrodeFormulaPush?: boolean
   /** 没写的原因（空串 = 静默跳过） */
   skipped?: string
   /** 这一章节发送失败的原因（其他章节照常） */
@@ -147,11 +149,16 @@ export async function postHeadlessSyncPayload(projectId: string, payload: Headle
   }
   if (data?.skipped) return { section, rows: 0, skipped: SKIP_REASON[data.reason] || `章节未写入：${data.reason || '不适用'}` }
   if (data?.blocked_by_manual_override) return { section, rows: 0, skipped: `附注 ${section} 标记了整节人工覆盖，未写入` }
-  return {
+  const overridden = Array.isArray(data?.overridden_formula_sections) ? data.overridden_formula_sections : []
+  const result: HeadlessSectionResult = {
     section,
     rows: Number(data?.rows_synced ?? 0),
     kept: Array.isArray(data?.push_kept) ? data.push_kept.length : 0,
   }
+  // R4 通道竞争可发现性：后端回报本章节原由公式推送驱动、本次被底稿同步接管（只回报不仲裁）。
+  // 仅在有接管时挂键——常态不带多余键，既有「键集合一致」类断言不受影响。
+  if (overridden.length > 0) result.overrodeFormulaPush = true
+  return result
 }
 
 export function headlessErrorMessage(err: any): string {
