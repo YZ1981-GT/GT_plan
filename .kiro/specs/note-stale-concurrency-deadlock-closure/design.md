@@ -1,0 +1,69 @@
+# 附注 stale 并发死锁根除 — 设计
+
+## §1 事实清单（context-gatherer 调查，2026-12-21）
+
+### 1.1 三套锁机制并存、无全局锁序
+
+| 机制 | 位置 | 锁什么 | 取锁顺序保证 |
+|---|---|---|---|
+| advisory（`note_section:` key，ns=0x6E6F7465） | `note_formula_provenance._advisory_lock` / `note_section_write_kernel` | 同章节公式执行/内核写互斥 | 有（单 key，事务级） |
+| 单行 FOR UPDATE | `wp_disclosure_sync_service` L907-915 | 当前同步的 1 个章节行 | 有（单行） |
+| 批量 id FOR UPDATE | `stale_state._ids_locked_in_order` | mark/clear 的章节行集合 | **假设按 id 序——不成立（见 1.2）** |
+
+advisory 协议只覆盖「同章节写」互斥；stale_state 的批量行锁**不取任何 advisory 锁**——这是协议外大户。
+
+### 1.2 `_ids_locked_in_order` 的假前提（核心发现）
+
+`stale_state.py` L84-107 docstring 声称「带锁定子句的子查询按 id 顺序取锁」。**PG 里不成立**：`SELECT ... ORDER BY id FOR UPDATE` 的行锁在扫描阶段逐元组获取；除非计划走有序索引扫描，Sort 节点在 LockRows 之上/扫描按堆顺序 ⇒ 实际加锁顺序=扫描/堆顺序，不保证 id 序。disclosure_notes 按 project/year/section 过滤行数少，优化器很可能选 seq scan ⇒ 批量 clear 的加锁顺序是任意堆顺序。**待 R1.1 真库 EXPLAIN 坐实**（这是设计阶段唯一未核实的前提）。
+
+### 1.3 死锁成因链（ShareLock on transaction 交叉）
+
+`ShareLock on transaction` = 进程 A 要更新的行元组 xmax 指向未提交事务 B，A 等 B 结束。可成环组合：
+
+- **环型 1（批量 × 批量）**：事务 A=final refill `_finalize_refill_report`（note_wp_mapping_service L110-160）批量清 {S1..S30}（任意堆序）；事务 B=另一入口（refresh-from-workpapers/报表同步/mark）批量清重叠集合但堆序不同 ⇒ 互等。日志「八、6/八、16 ShareLock 交叉」吻合（空章节也触发=两个批量语句互等，非业务数据）。
+- **环型 2（批量 × 单行 sync）**：sync 事务先 `SELECT FOR UPDATE` 锁章节行（L913），同一长事务里跑自己的 clear 子查询；批量事务在任意堆序下先锁了 B 后续要等的行 ⇒ 持有集/等待集相交且顺序不一致即成环。sync 事务从锁到 commit 夹审计/SSE，持有时间长放大窗口。
+- **环型 3（mark × clear）**：调整审批 5 处理器并发 `mark_note_stale(sections=None)`（整项目）与 headless 批量 clear 同项目并发——`_ids_locked_in_order` 是它的历史修复，但 id 序保证不可靠 ⇒ 只降频未根除。
+
+### 1.4 前端并发模型与后端事务对应
+
+`noteHeadlessDisclosure.ts`：CONCURRENCY=4 + 并查集分组（共享 section 的 provider 归组、组内串行）。每 provider 一条 `sync-from-workpaper` = 后端一个独立事务。78 provider 约 59 有数据 ⇒ 一次 refresh_notes 最多 59 个事务串行化到 4 并发。后端另有 `MAX_CONCURRENT_RUNS=4`（渲染子进程）+ `JOB_CONCURRENCY=4`（项目 worker）⇒ 极端 4 项目 × 4 渲染 × 4 组并发事务流。并查集消除同组写竞争，但**不消除不同组事务间行锁死锁**。
+
+### 1.5 既有守卫覆盖
+
+`test_note_formula_lock_order.py` 3 例（执行器 advisory 复用 kernel 命名空间 / generator 读章节禁 FOR UPDATE / kernel advisory 先行）+ `test_stale_state.py`（SQL 形态）。**缺口**：无守卫钉 stale_state 批量锁的锁序真实性、无 sync 事务长度守卫。
+
+## §2 方案
+
+### D1 主方案：stale 写全局 advisory 锁序（R2）
+
+mark/clear 入口改为：
+1. 取章节集合，**按章节字符串排序**；
+2. 逐把 `pg_advisory_xact_lock(ns, hashtext("note_section:{pid}:{year}:{section}"))`（全局排序获取 ⇒ 无环）；
+3. 再执行行更新（此时单章节 advisory 已持有，批量 FOR UPDATE 的堆序问题被 advisory 串行化掩盖——同章节不会有两个事务同时走到行锁）。
+
+与既有执行器/kernel 同 key 同命名空间 ⇒ 全平台附注写者一把锁序。代价：批量 clear 多取 N 把 advisory 锁（事务级、无死锁检测、排序获取即安全）。
+
+### D2 备选/叠加：项目级 stale 串行锁（R3）
+
+若 D1 后仍有环（mark 整项目锁集与 clear 章节集在 advisory 获取顺序上仍可能交错），批量 stale 写前取 `note_stale:{pid}:{year}` 粗粒度 advisory 锁。stale 清理频次低，项目级串行代价小。**按 R1 结论决定是否需要**——D1 若已根除则不做（YAGNI）。
+
+### D3 兜底重试（R4）
+
+sync-from-workpaper 端点对 DeadlockDetectedError 有限退避重试（幂等：sync 是覆盖写，重放安全）。离屏 provider 侧已有失败回报，不重复重试。参数进配置。
+
+### D4 `_ids_locked_in_order` 处置（R2.2）
+
+按 R1.1 EXPLAIN 结论：
+- 若确为 seq scan 任意堆序 ⇒ D1 的 advisory 串行化已掩盖堆序问题，`_ids_locked_in_order` 可简化为普通 IN 子查询（去掉 FOR UPDATE，锁由 advisory 保证），并删除 docstring 的假前提；
+- 若计划实际走有序索引（id 序成立）⇒ 保留现状但补守卫钉住计划依赖（加 index hint 或注释警告）。
+
+## §3 不做（非目标）
+
+- 不改前端并发度/分组（写竞争守卫正确）。
+- 不动执行器既有 advisory 协议。
+- 不改 stale 语义。
+
+## §4 风险
+
+- advisory 锁事务级：批量 clear 持锁到 commit，若 commit 延迟会延长其它同章节写等待——但 stale 清理事务短（无重计算），可接受。
+- D3 重试掩盖真缺陷：重试只针对 DeadlockDetectedError 且限次，超限如实失败。

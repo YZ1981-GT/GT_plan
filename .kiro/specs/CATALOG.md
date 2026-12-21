@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **858** = 活跃 **4** + 已归档 **854**；
+> **统计**：全部 spec **859** = 活跃 **5** + 已归档 **854**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -17,7 +17,7 @@
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 81 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 133 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 134 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 517 | `backend/app/services/auto_data_resolvers` | — |
@@ -120,7 +120,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（133 个）
+## 附注 / 披露表 / 底稿→附注同步（134 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -246,6 +246,7 @@
 | 🟢活跃 | [`note-formula-disclosure-chain-closure`](note-formula-disclosure-chain-closure/requirements.md) | 17/18 | 附注公式管理与披露表取数链路收口 — 需求 |
 | 📦已归档 | [`note-guidance-text-separation`](_archive/08-disclosure-notes/note-guidance-text-separation/requirements.md) | 44/44 | Requirements Document |
 | 📦已归档 | [`note-per-table-guidance`](_archive/08-disclosure-notes/note-per-table-guidance/requirements.md) | 23/23 | 附注多表格 per-table 提示文字治理 |
+| 🟢活跃 | [`note-stale-concurrency-deadlock-closure`](note-stale-concurrency-deadlock-closure/requirements.md) | 0/11 | 附注 stale 并发死锁根除 — 需求 |
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |
