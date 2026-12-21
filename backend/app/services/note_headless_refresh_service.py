@@ -40,8 +40,11 @@ RUNNER_DIR = Path(__file__).resolve().parents[3] / "audit-platform" / "frontend"
 RUN_TIMEOUT_SECONDS = 300
 #: 令牌有效期 = 超时 + 余量（秒）
 TOKEN_GRACE_SECONDS = 60
-#: 全进程同时运行的子进程上限
-MAX_CONCURRENT_RUNS = 2
+#: 全进程同时运行的子进程上限（GT_HEADLESS_REFRESH_CONCURRENCY 覆盖，默认 4）。
+#: 每个离屏刷新是一个 Node 子进程（内有 78 provider 计算），并发过高会吃内存 ⇒ 与
+#: ``platform_job_worker.JOB_CONCURRENCY``（默认 4）同一量级：最多 4 家项目同时刷新。
+#: 超出仍拒绝（不排队），调用方 _notes_step 已带 Busy 等待重试（自动排队）。
+MAX_CONCURRENT_RUNS = max(1, int(os.environ.get("GT_HEADLESS_REFRESH_CONCURRENCY", "4") or 4))
 #: 令牌用途标记（操作日志 / 排查时认得出）
 TOKEN_PURPOSE = "headless_disclosure"
 #: 执行器退出码：未构建或构建产物已过期

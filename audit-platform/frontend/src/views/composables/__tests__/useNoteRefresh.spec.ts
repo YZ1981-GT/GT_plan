@@ -13,6 +13,12 @@ vi.mock('@/services/commonApi', () => ({
   refreshDisclosureFromWorkpapers: vi.fn(async () => ({ cells_updated: 0 })),
   refreshDisclosureSection: vi.fn(async () => ({ cells_updated: 0 })),
 }))
+vi.mock('@/services/apiProxy', () => ({
+  api: {
+    post: vi.fn(async () => ({ job_id: 'job-1', status: 'queued', steps: ['recalc_tb'] })),
+    get: vi.fn(async () => ({ job: { job_id: 'job-1', status: 'succeeded', result_ref: { status: 'completed', steps: {} } } })),
+  },
+}))
 vi.mock('@/utils/errorHandler', () => ({
   handleApiError: vi.fn(),
 }))
@@ -149,20 +155,50 @@ describe('useNoteRefresh 刷新先从底稿取数（spec note-pull-header-formul
     expect(msg.message).toContain('账龄配置读取失败')
   })
 
-  it('全部刷新：prepare → 全部 headless → push → 项目级重算，未接入 provider 的底稿写进提示', async () => {
+  it('全部刷新：走统一刷新入口（formula-hub/refresh 耐久任务），完成后清缓存 + 重拉树 + 重载当前节', async () => {
     const { api, order } = setup()
-    vi.mocked(pullFromWorkpapers).mockImplementation(async (...args) => { order.push(`pull:${args[3]}:${args[2]}`); return { result: pullResult(), error: null } })
-    vi.mocked(runHeadlessDisclosure).mockResolvedValue({ outcomes: [], pending: ['E1', 'F2'] })
-    vi.mocked(refreshDisclosureFromWorkpapers).mockImplementation(async () => { order.push('all'); return { cells_updated: 0 } as any })
+    const { api: apiProxy } = await import('@/services/apiProxy')
+    vi.mocked(apiProxy.post).mockResolvedValue({ job_id: 'job-1', status: 'queued', steps: ['recalc_tb'] } as any)
+    // 成功且步骤无摘要行 ⇒ 提示落到「统一刷新完成」并升级为 success
+    vi.mocked(apiProxy.get).mockResolvedValue({
+      job: { job_id: 'job-1', status: 'succeeded', result_ref: { status: 'completed', steps: {
+        recalc_tb: { label: '重算试算表', status: 'completed' },
+        refresh_notes: { label: '附注从底稿刷新', status: 'completed' },
+      } } },
+    } as any)
 
     await api.onRefreshAll()
 
-    expect(pullFromWorkpapers).toHaveBeenNthCalledWith(1, 'p1', 2025, null, 'prepare')
-    expect(pullFromWorkpapers).toHaveBeenNthCalledWith(2, 'p1', 2025, null, 'push')
-    expect(vi.mocked(runHeadlessDisclosure).mock.calls[0][1]).toEqual({ projectId: 'p1', year: 2025, allSections: true })
-    expect(order).toEqual(['pull:prepare:null', 'pull:push:null', 'all', 'tree', 'detail:八、5'])
+    // 不再走旧的 refresh-from-workpapers（那只是五步的最后一步），改提交统一刷新耐久任务
+    expect(refreshDisclosureFromWorkpapers).not.toHaveBeenCalled()
+    expect(apiProxy.post).toHaveBeenCalledWith(
+      '/api/projects/p1/formula-hub/refresh',
+      expect.objectContaining({ year: 2025, steps: null }),
+      expect.anything(),
+    )
+    expect(apiProxy.get).toHaveBeenCalledWith('/api/projects/p1/formula-hub/refresh/job-1', expect.anything())
+    expect(order).toEqual(['tree', 'detail:八、5'])
     const msg = vi.mocked(ElMessage).mock.calls.at(-1)?.[0] as any
-    expect(msg.message).toContain('底稿 E1、F2 的明细表需在底稿附注披露页保存一次后同步')
+    expect(msg.type).toBe('success')
+    expect(msg.message).toContain('统一刷新完成')
+    expect(api.refreshAllLoading.value).toBe(false)
+  })
+
+  it('全部刷新：统一任务失败时提示警告并写明原因，不冒充成功', async () => {
+    const { api } = setup()
+    const { api: apiProxy } = await import('@/services/apiProxy')
+    vi.mocked(apiProxy.post).mockResolvedValue({ job_id: 'job-1', status: 'queued' } as any)
+    vi.mocked(apiProxy.get).mockResolvedValue({
+      job: { job_id: 'job-1', status: 'succeeded', error_message: null, result_ref: { status: 'partially_failed', steps: {
+        push_formulas: { label: '公式推送', status: 'failed' },
+      } } },
+    } as any)
+
+    await api.onRefreshAll()
+
+    const msg = vi.mocked(ElMessage).mock.calls.at(-1)?.[0] as any
+    expect(msg.type).toBe('warning')
+    expect(msg.message).toContain('公式推送 失败')
     expect(api.refreshAllLoading.value).toBe(false)
   })
 

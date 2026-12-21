@@ -223,14 +223,19 @@ async def test_same_project_year_runs_one_at_a_time(runner, monkeypatch):
     # 互斥失效时第二次会拉起子进程并一直挂着：限时等待，失败即红、不挂死
     with pytest.raises(svc.HeadlessRefreshBusy, match="正在运行"):
         await asyncio.wait_for(_run(), timeout=2)
-    other = asyncio.create_task(_run(project_id=uuid.uuid4()))  # 别的项目照常
-    while len(child.calls) < 2:
+    # 不同项目占满并发上限（MAX_CONCURRENT_RUNS，默认 4）后再来一个才触发「上限」拒绝。
+    # 上限不写死 2：它随 GT_HEADLESS_REFRESH_CONCURRENCY 配置变化，写死会让改配置即红。
+    cap = svc.MAX_CONCURRENT_RUNS
+    others = [asyncio.create_task(_run(project_id=uuid.uuid4())) for _ in range(cap - 1)]
+    while len(child.calls) < cap:
         await asyncio.sleep(0)
     with pytest.raises(svc.HeadlessRefreshBusy, match="上限"):
         await asyncio.wait_for(_run(project_id=uuid.uuid4()), timeout=2)
     gate.set()
-    assert (await first)["ok"] is True and (await other)["ok"] is True
-    assert len(child.calls) == 2 and not svc._running
+    assert (await first)["ok"] is True
+    for other in others:
+        assert (await other)["ok"] is True
+    assert len(child.calls) == cap and not svc._running
 
 
 @pytest.mark.asyncio

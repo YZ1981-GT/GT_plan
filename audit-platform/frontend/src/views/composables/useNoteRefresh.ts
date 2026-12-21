@@ -7,12 +7,21 @@
 import { ref, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import { refreshDisclosureFromWorkpapers, refreshDisclosureSection, type RefreshFromWorkpapersResult } from '@/services/commonApi'
+import { api } from '@/services/apiProxy'
+import { formulaHub } from '@/services/apiPaths/formula'
+import { newUuid } from '@/utils/uuid'
 import { handleApiError } from '@/utils/errorHandler'
 import { describeWorkpaperPull, pullFromWorkpapers, type HeadlessSyncOutcome } from './noteWorkpaperPull'
 import { runHeadlessDisclosure } from './noteHeadlessDisclosure'
 
 /** 刷新回执里附注公式的差异计数（底稿投影表上预设公式与底稿值不一致、保留底稿值；spec note-chain-followup-optimizations）。 */
 type RefreshResultWithFormulaDiffers = RefreshFromWorkpapersResult & { formula_differs?: number }
+
+/** 统一刷新耐久任务的回执（`GET /formula-hub/refresh/{job_id}` 的 `job.result_ref`）。 */
+interface HubRefreshResultRef {
+  status?: string
+  steps?: Record<string, { label?: string; status?: string; summary?: Record<string, unknown>; reason?: string | null }>
+}
 // 复用「跳转至披露表」的同一套章节判定函数，消除跳转/刷新两套硬编码映射漂移（单一真源）
 import {
   isD1NotesReceivableNoteSection,
@@ -154,7 +163,7 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
         : extra.lines.join('；')
       duration = Math.max(duration, 6000)
       if (extra.warn) type = 'warning'
-      else if (type === 'info' && extra.lines.some((l) => l.startsWith('公式推送按审定数写入') || l.startsWith('已从底稿披露表同步'))) {
+      else if (type === 'info' && extra.lines.some((l) => l.startsWith('公式推送按审定数写入') || l.startsWith('已从底稿披露表同步') || l.startsWith('统一刷新完成'))) {
         type = 'success'
       }
     }
@@ -203,6 +212,61 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
     return _pullFromWorkpapersFor(projectId.value, year.value, section)
   }
 
+  // ── 统一刷新入口（欠账①：附注「全部刷新」接入 formula-hub/refresh 唯一入口）──
+  // 「全部刷新」不再只跑附注自己的 refresh-from-workpapers（那只是五步里的最后一步），而是提交统一刷新
+  // 耐久任务（recalc_tb → generate_reports → link_workpapers → push_formulas → refresh_notes），与公式管理
+  // 「数据链路」页签、批量执行同一套。任务在后台执行、可离开页面；前端按 job_id 轮询到终态再重载附注树。
+  const HUB_JOB_TERMINAL = new Set(['succeeded', 'failed', 'cancelled'])
+  const HUB_POLL_MS = 2000
+  /** 轮询上限：统一刷新五步实测 15~60s，留足余量（10 分钟）后按失败处理，不让按钮永远转圈。 */
+  const HUB_POLL_MAX_MS = 600000
+
+  /** 统一刷新的步骤结果 → 附注提示用的行集合 + warn（复用 showRefreshResultMessage 的文案口径）。 */
+  function _hubStepsToExtra(ref: HubRefreshResultRef | null | undefined): { lines: string[]; warn: boolean } {
+    const steps = ref?.steps || {}
+    const lines: string[] = []
+    let warn = false
+    for (const [key, step] of Object.entries(steps)) {
+      const label = step?.label || key
+      const status = step?.status
+      if (status === 'failed') { warn = true; lines.push(`${label} 失败`) }
+      else if (status === 'skipped') {
+        // 「依赖的步骤失败 / 底稿关联有冲突」这类跳过要让用户看见，不能静默
+        if (step?.reason) lines.push(`${label} 已跳过：${step.reason}`)
+        warn = true
+      }
+      const summary = step?.summary
+      if (summary && typeof summary === 'object') {
+        const written = Number(summary.written ?? 0)
+        if (written > 0) lines.push(`${label} 写入 ${written} 项`)
+        const providerCount = Number(summary.provider_count ?? 0)
+        if (providerCount > 0) lines.push(`${label} 覆盖 ${providerCount} 个底稿`)
+      }
+    }
+    return { lines, warn }
+  }
+
+  /** 提交统一刷新耐久任务并轮询到终态；返回任务回执与步骤级提示。失败 / 超时抛错，由调用方提示。 */
+  async function _submitHubRefresh(projectId: string, year: number): Promise<{ job: any; extra: { lines: string[]; warn: boolean } }> {
+    const submitted: any = await api.post(formulaHub.refresh(projectId), {
+      year, steps: null, runtime_scopes: [], confirm_overwrite: false, operation_id: newUuid(),
+    }, { _silent: true } as any)
+    const jobId = submitted?.job_id
+    if (!jobId) throw new Error('统一刷新任务提交失败')
+    const deadline = Date.now() + HUB_POLL_MAX_MS
+    let job: any = { job_id: jobId, status: submitted.status || 'queued' }
+    while (!HUB_JOB_TERMINAL.has(String(job.status))) {
+      if (Date.now() > deadline) throw new Error('统一刷新超时未完成，请稍后在公式管理查看任务状态')
+      await new Promise((resolve) => setTimeout(resolve, HUB_POLL_MS))
+      const snap: any = await api.get(formulaHub.refreshJob(projectId, jobId), { _silent: true, _dedupe: false } as any)
+      job = snap?.job ?? job
+    }
+    const ref: HubRefreshResultRef | null = job?.result_ref ?? null
+    const extra = _hubStepsToExtra(ref)
+    if (job?.status !== 'succeeded') extra.warn = true
+    return { job, extra }
+  }
+
   /**
    * 刷新（当前页面级）— 只重算并重载「当前正在查看的章节」。
    *
@@ -231,25 +295,30 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
   }
 
   /**
-   * 全部刷新 — 从底稿披露表起，刷新更新「全部」附注主要项目下的科目数据。
+   * 全部刷新 — 走统一刷新入口（formula-hub/refresh 耐久任务），刷新「全部」附注主要项目下的科目数据。
    *
-   * 后端项目级重算（refill_sections）本就覆盖所有映射章节；此处在其基础上
-   * 清空全部章节缓存 + 重拉整棵章节树 + 重载当前节，使每个附注章节（非仅当前节）
-   * 都立即反映最新科目数据。
+   * 欠账①：原实现只跑附注自己的 refresh-from-workpapers（五步里的最后一步），试算表 / 报表 / 底稿关联 /
+   * 公式推送都没跟着刷；批量执行与单项目一键刷新都已是统一五步，这里对齐为同一套，避免「附注全部刷新」
+   * 与「一键刷新」两条路径行为不一致。任务在后台执行、可离开页面；完成后清空全部章节缓存 + 重拉章节树 +
+   * 重载当前节，使每个附注章节（非仅当前节）都立即反映最新科目数据。
    */
   async function onRefreshAll() {
     refreshAllLoading.value = true
     try {
-      // 先从全部底稿取数（公式推送 + 离屏同步披露表）
-      const pulled = await _pullFromWorkpapers(null)
-      const result = await refreshDisclosureFromWorkpapers(projectId.value, year.value)
-      // 清空全部章节详情缓存，避免其它已缓存章节仍显示旧数据
+      const { job, extra } = await _submitHubRefresh(projectId.value, year.value)
+      // 统一刷新五步已把底稿取数 / 公式推送 / 附注刷新都做完；这里只需让前端缓存与树反映最新结果
       invalidateAllCache?.()
-      // 重拉章节树（含各章节完成度/stale 标记）
       await fetchTree()
-      // 重载当前正在查看的章节详情
       if (currentNote.value) await fetchDetail(currentNote.value.note_section)
-      showRefreshResultMessage(result, pulled)
+      if (job?.status === 'succeeded') {
+        showRefreshResultMessage(
+          { refreshed: 0, total_notes: 0, sections_recomputed: [], text_only_sections: [], errors: [], cells_updated: 0 } as RefreshFromWorkpapersResult,
+          { lines: extra.lines.length ? extra.lines : ['统一刷新完成'], warn: extra.warn },
+        )
+      } else {
+        const msg = job?.error_message || '统一刷新未全部成功'
+        ElMessage({ type: 'warning', message: `${msg}${extra.lines.length ? `：${extra.lines.slice(0, 3).join('；')}` : ''}`, duration: 6000, customClass: 'gt-msg-purple' })
+      }
     } catch (e) { handleApiError(e, '全部刷新附注') }
     finally { refreshAllLoading.value = false }
   }

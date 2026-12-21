@@ -195,16 +195,14 @@ async def run_once() -> bool:
     return True
 
 
-async def run(stop_event: asyncio.Event) -> None:
-    """启动时自动消费 queued/过期 running；停机后租约负责恢复。"""
-    # 延迟导入 executor 模块，避免 registry 与业务服务循环依赖。
-    from app.services.bulk_tab import durable_job_executor  # noqa: F401
-    from app.services import export_pack_executor  # noqa: F401
-    from app.services.consol_note_reaggregate_executor import execute_consol_note_reaggregate  # noqa: F401
-    from app.services.formula_push import durable_job_executor as formula_push_durable_job_executor  # noqa: F401
-    from app.services import note_headless_refresh_executor  # noqa: F401
-    from app.services.formula_hub import refresh_executor as formula_hub_refresh_executor  # noqa: F401
+#: 一个进程内并发消费的耐久任务数（GT_PLATFORM_JOB_CONCURRENCY 覆盖，默认 4）。
+#: claim_next 用 ``FOR UPDATE SKIP LOCKED`` 认领 + 每任务独立会话/租约，多路并发安全；
+#: 原先 ``run`` 一次只认领一个任务 ⇒ 多项目批量刷新（每项目一个 formula_hub_refresh 任务）
+#: 被串行排队，8 项目总耗时 ≈ 各项之和。并发后按最长任务计。
+JOB_CONCURRENCY = max(1, int(os.environ.get("GT_PLATFORM_JOB_CONCURRENCY", "4") or 4))
 
+
+async def _consume_loop(stop_event: asyncio.Event) -> None:
     while not stop_event.is_set():
         try:
             worked = await run_once()
@@ -221,3 +219,17 @@ async def run(stop_event: asyncio.Event) -> None:
                 await asyncio.wait_for(stop_event.wait(), timeout=POLL_SECONDS)
             except asyncio.TimeoutError:
                 pass
+
+
+async def run(stop_event: asyncio.Event) -> None:
+    """启动时自动消费 queued/过期 running；停机后租约负责恢复。"""
+    # 延迟导入 executor 模块，避免 registry 与业务服务循环依赖。
+    from app.services.bulk_tab import durable_job_executor  # noqa: F401
+    from app.services import export_pack_executor  # noqa: F401
+    from app.services.consol_note_reaggregate_executor import execute_consol_note_reaggregate  # noqa: F401
+    from app.services.formula_push import durable_job_executor as formula_push_durable_job_executor  # noqa: F401
+    from app.services import note_headless_refresh_executor  # noqa: F401
+    from app.services.formula_hub import refresh_executor as formula_hub_refresh_executor  # noqa: F401
+
+    # 并发消费（多项目批量刷新不再串行排队）；任一循环异常只影响自己，其余继续
+    await asyncio.gather(*(_consume_loop(stop_event) for _ in range(JOB_CONCURRENCY)))

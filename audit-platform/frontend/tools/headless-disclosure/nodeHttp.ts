@@ -86,9 +86,35 @@ function errorDetail(body: any, status: number): any {
   return { detail: typeof body === 'string' && body ? body : `HTTP ${status}` }
 }
 
+/**
+ * 离屏刷新期间给附注同步请求注入「跳过逐条自动校验」。
+ *
+ * 后端两个 sync 端点默认每次写完补跑一次全项目附注校验（实测单次 343~500ms）。离屏刷新一次连写几十条
+ * （和平物流 2025 实测 59 条 / 58 个底稿），逐条各跑一次就是几十次重复；而刷新末尾的
+ * `refresh-from-workpapers`（或单章节端点）本来就会统一校验一次 ⇒ 行为不丢，只从 N 次降到 1 次。
+ *
+ * 放在这一层而不是逐个 provider 改：sync 请求的构造散在框架默认 `postHeadlessSyncPayload`、
+ * G7 / L3 的批量分支等多处，浏览器端人工保存（各 `syncTo…`）则完全不经过这里、保持逐条校验不变。
+ */
+const SYNC_ENDPOINTS = [
+  '/disclosure-notes/sync-from-workpaper',
+  '/disclosure-notes/sync-batch-from-workpaper',
+]
+
+function withSkipAutoValidation(url: string, body: unknown): { url: string; body: unknown } {
+  if (!SYNC_ENDPOINTS.some((suffix) => url.includes(suffix))) return { url, body }
+  if (body === undefined || body === null || typeof body !== 'object') return { url, body }
+  const record = body as Record<string, unknown>
+  if (record.skip_auto_validation !== undefined) return { url, body }
+  return { url, body: { ...record, skip_auto_validation: true } }
+}
+
 async function send(method: string, url: string, data?: unknown, config?: RequestConfig): Promise<any> {
   const cfg = current
   if (!cfg) throw new Error('离屏执行器未配置 http（configureNodeHttp）')
+  const adjusted = method === 'GET' ? { url, body: data } : withSkipAutoValidation(url, data)
+  url = adjusted.url
+  data = adjusted.body
   const full = buildUrl(url, config?.params)
   if (method !== 'GET') {
     const req: InterceptedRequest = { method, url, body: data, params: config?.params }

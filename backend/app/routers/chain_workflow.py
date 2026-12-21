@@ -136,13 +136,19 @@ async def execute_full_chain(
         )
 
     # Parse steps
+    # 缺省 = 一键刷新的 DEFAULT_STEPS（与 formula-hub/refresh 同一套：recalc_tb → generate_reports →
+    # link_workpapers → push_formulas → refresh_notes）。原缺省用 ChainStep 全量（含 generate_workpapers /
+    # generate_notes 重操作且缺 link_workpapers / refresh_notes），与一键刷新步骤不一致；
+    # 显式传入的 steps 仍按调用方传的走（resolve_steps 补依赖 + 校验，非法值 400）。
+    from app.services.formula_hub.refresh import RefreshRequestError, resolve_steps
+
     if body.steps:
         try:
-            steps = [ChainStep(s).value for s in body.steps]
-        except ValueError as e:
+            steps = resolve_steps(body.steps)
+        except RefreshRequestError as e:
             raise HTTPException(status_code=400, detail=f"Invalid step: {e}")
     else:
-        steps = [s.value for s in ChainStep]
+        steps = resolve_steps(None)
 
     # spec formula-hub-data-chain-closure R1.5：统一刷新只有一套 —— 本入口改建公式管理数据中枢的耐久刷新任务
     # （原同步长请求 + 进程内锁 + 收不到事件的 SSE 已退役）；前端按 job_id 轮询 /formula-hub/refresh/{job_id}
@@ -613,6 +619,15 @@ async def batch_execute(
     global_year = body.year
     steps = body.steps
 
+    # 显式传入的 steps 先校验（与单项目 execute-full-chain 同一语义：非法步骤 400）。
+    from app.services.formula_hub.refresh import RefreshRequestError, resolve_steps
+
+    if steps:
+        try:
+            steps = resolve_steps(steps)
+        except RefreshRequestError as e:
+            raise HTTPException(status_code=400, detail=f"Invalid step: {e}")
+
     results: list[dict[str, Any]] = []
     success_count = 0
     failed_count = 0
@@ -641,9 +656,12 @@ async def batch_execute(
                     skipped_count += 1
                     continue
 
-                parsed_steps = (
-                    [ChainStep(s).value for s in steps] if steps else [s.value for s in ChainStep]
-                )
+                # 缺省步骤 = 一键刷新的 DEFAULT_STEPS（recalc_tb → generate_reports →
+                # link_workpapers → push_formulas → refresh_notes），与 formula-hub/refresh
+                # 同一套；原缺省用 ChainStep 全量含 generate_workpapers/generate_notes（重操作，
+                # 且会重新生成附注留下 report stale），缺 link_workpapers/refresh_notes 拿不到
+                # 最新值。explicit steps 仍按调用方传的走（enqueue_refresh 内 resolve_steps 补依赖）。
+                parsed_steps = list(steps) if steps else None
 
                 # spec formula-hub-data-chain-closure R1.5：逐项目建统一刷新任务（后台执行），不再同步跑全链
                 from app.services.formula_hub import refresh_jobs

@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -206,12 +207,25 @@ async def _runtime_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str
 
 async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
     from app.core.config import settings
-    from app.services.note_headless_refresh_service import loopback_api_base, run_headless_refresh
+    from app.services.note_headless_refresh_service import (
+        HeadlessRefreshBusy, loopback_api_base, run_headless_refresh,
+    )
 
     api_base = loopback_api_base(None, default_port=int(getattr(settings, "PORT", 9980)))
-    result = await run_headless_refresh(
-        project_id=project_id, year=year, user_id=ctx["actor_id"], section=None, api_base=api_base,
-    )
+    # 批量刷新并发时多个项目的 refresh_notes 同时起子进程，撞上离屏刷新并发上限
+    # （note_headless_refresh_service.MAX_CONCURRENT_RUNS）会直接拒 —— 改等待重试（上限 10 分钟），
+    # 别让并发把步骤打失败。
+    deadline = time.monotonic() + 600
+    while True:
+        try:
+            result = await run_headless_refresh(
+                project_id=project_id, year=year, user_id=ctx["actor_id"], section=None, api_base=api_base,
+            )
+            break
+        except HeadlessRefreshBusy:
+            if time.monotonic() >= deadline:
+                raise
+            await asyncio.sleep(2)
     if not result.get("ok"):
         raise RefreshRequestError(result.get("error") or "附注离屏刷新未全部成功")
     return {"elapsed_ms": result.get("elapsed_ms"), "provider_count": len(result.get("outcomes") or []),

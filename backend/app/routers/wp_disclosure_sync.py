@@ -82,6 +82,15 @@ class SyncFromWorkpaperRequest(BaseModel):
         None,
         description="审计年度（可选；不传时取当前年）",
     )
+    skip_auto_validation: bool = Field(
+        False,
+        description=(
+            "本次同步后不自动补跑全项目附注校验。只给「一次刷新要连写几十条」的调用方用"
+            "（离屏披露刷新逐章节同步 59 条，逐条各跑一次校验实测 343~500ms/次，"
+            "而刷新末尾的 refresh-from-workpapers 本来就会统一校验一次 ⇒ 逐条那次纯重复）。"
+            "单条人工保存保持默认 false，行为不变。"
+        ),
+    )
 
 
 class SyncFromWorkpaperResponse(BaseModel):
@@ -155,6 +164,10 @@ class SyncBatchFromWorkpaperRequest(BaseModel):
     require_all_applied: bool = Field(
         False,
         description="任一章节被跳过、人工覆盖拦截或行段未解析时整批回滚",
+    )
+    skip_auto_validation: bool = Field(
+        False,
+        description="同单条端点：批量写入后不自动补跑全项目校验（刷新末尾统一跑一次）",
     )
 
 
@@ -312,7 +325,10 @@ async def sync_disclosure_from_workpaper(
 
     # P0-4（附注联动复盘）：底稿同步成功（service 内已 commit）后自动补跑一次附注校验
     # 并落库，使 findings 在附注树/看板上可见。fail-open，不影响已提交的同步结果。
-    await _autorun_validation(db, project_id, body.year)
+    # 批量写入调用方（离屏披露刷新）显式跳过：刷新末尾 refresh-from-workpapers 会统一校验一次，
+    # 逐条各跑一次是纯重复（实测单次 343~500ms × 59 条）。
+    if not body.skip_auto_validation:
+        await _autorun_validation(db, project_id, body.year)
 
     return SyncFromWorkpaperResponse(**result)
 
@@ -366,7 +382,8 @@ async def sync_disclosure_batch_from_workpaper(
         if not item.get("blocked_by_manual_override") and not item.get("skipped")
     ]
     await _publish_note_saved(db, project_id, body.year, changed_sections, wp_id=body.wp_id)
-    await _autorun_validation(db, project_id, body.year)
+    if not body.skip_auto_validation:
+        await _autorun_validation(db, project_id, body.year)
 
     return SyncBatchFromWorkpaperResponse(**result)
 
