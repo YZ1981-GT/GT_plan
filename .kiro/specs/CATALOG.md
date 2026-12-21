@@ -9,29 +9,29 @@
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
 > **统计**：全部 spec **858** = 活跃 **4** + 已归档 **854**；
-> 功能域 **12**；未归类 **6**。
+> 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
 ## 一、功能域概览
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 66 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 81 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 133 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 510 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 517 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
-| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 28 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
+| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 27 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 30 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 159 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 158 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
-| [（未归类）](#domain-unclassified) | 6 | — | — |
+| （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（66 个）
+## 公式管理 / 公式推送 / 取数链（81 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -68,8 +68,23 @@
 | 📦已归档 | [`212-d1-formula-center-value-and-binding-closure`](_archive/212-d1-formula-center-value-and-binding-closure/requirements.md) ⧉cycle | 42/42 | Requirements Document |
 | 📦已归档 | [`213-formula-hub-data-chain-closure`](_archive/213-formula-hub-data-chain-closure/requirements.md) ⧉cycle | 47/47 | 需求：公式管理数据中枢收口（formula-hub-data-chain-closure） |
 | 📦已归档 | [`215-d6-value-coverage-and-crosscheck`](_archive/215-d6-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 7/7 | 需求：D6 公式管理第二档（带值转正 + 勾稽产出 + 门禁） |
+| 📦已归档 | [`216-adjustment-evidence-waiver-and-context-fix`](_archive/216-adjustment-evidence-waiver-and-context-fix/requirements.md) ⧉cycle | 27/27 | 需求：调整分录证据豁免审批 + evidence_refs.context 类型缺陷修复 |
 | 📦已归档 | [`218-d-cycle-formula-second-tier-closure`](_archive/218-d-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 11/11 | 需求：D 循环公式管理第二档统一收口（D2 / D3 / D5 / D6 / D7 + 门禁） |
+| 📦已归档 | [`219-d1-checks-consistency-gate`](_archive/219-d1-checks-consistency-gate/requirements.md) ⧉cycle | 7/7 | Requirements: D1 金额型勾稽接入 consistency_gate |
 | 📦已归档 | [`220-d3-formula-center-onboarding-pilot`](_archive/220-d3-formula-center-onboarding-pilot/requirements.md) ⧉cycle | 28/28 | Requirements Document |
+| 📦已归档 | [`221-d3-value-coverage-and-crosscheck`](_archive/221-d3-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 10/10 | D3 带值覆盖转正与勾稽口径收口（需求） |
+| 📦已归档 | [`222-d4-formula-second-tier`](_archive/222-d4-formula-second-tier/requirements.md) ⧉cycle | 9/9 | D4 公式管理第二档：后端勾稽伴生模块 + 截止日持久化（需求） |
+| 📦已归档 | [`223-d4-value-coverage-and-gate-closure`](_archive/223-d4-value-coverage-and-gate-closure/requirements.md) ⧉cycle | 17/17 | D4 公式管理比照 D1 差距修复（需求） |
+| 📦已归档 | [`224-f-cycle-formula-second-tier-closure`](_archive/224-f-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 12/12 | F 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`225-f2-pending-tag-migration`](_archive/225-f2-pending-tag-migration/requirements.md) ⧉cycle | 25/25 | F2 存货待搬标签迁移（需求） |
+| 📦已归档 | [`226-formula-center-subject-rollout`](_archive/226-formula-center-subject-rollout/requirements.md) ⧉cycle | 15/15 | 需求：公式中心按 D1 机制推广到 D4~N 全部科目 |
+| 📦已归档 | [`227-formula-ux-improvement-batch`](_archive/227-formula-ux-improvement-batch/requirements.md) ⧉cycle | 19/19 | 需求：公式管理前端体验批量改进 |
+| 📦已归档 | [`228-g-cycle-formula-second-tier-closure`](_archive/228-g-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 32/32 | 需求：G 循环公式管理第二档收口（g-cycle-formula-second-tier-closure） |
+| 📦已归档 | [`229-h-cycle-formula-second-tier-closure`](_archive/229-h-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 29/29 | H 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`230-i-cycle-formula-second-tier-closure`](_archive/230-i-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 31/31 | I 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`231-jk-cycle-formula-second-tier-closure`](_archive/231-jk-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 38/38 | 需求：J/K 循环公式管理第二档收口 |
+| 📦已归档 | [`232-l-cycle-formula-second-tier-closure`](_archive/232-l-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 31/31 | L 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`233-m-n-cycle-formula-second-tier-closure`](_archive/233-m-n-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 34/34 | M/N 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -408,7 +423,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（510 个）
+## A~S 循环底稿业务（科目/程序/检查表）（517 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -444,14 +459,21 @@
 | 📦已归档 | [`216-adjustment-evidence-waiver-and-context-fix`](_archive/216-adjustment-evidence-waiver-and-context-fix/requirements.md) ⧉cycle | 27/27 | 需求：调整分录证据豁免审批 + evidence_refs.context 类型缺陷修复 |
 | 📦已归档 | [`217-cross-wp-edge-addr-id`](_archive/217-cross-wp-edge-addr-id/requirements.md) ⧉cycle | 17/17 | 需求：跨底稿引用边 addr_id 化（cross_wp_references 统一身份） |
 | 📦已归档 | [`218-d-cycle-formula-second-tier-closure`](_archive/218-d-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 11/11 | 需求：D 循环公式管理第二档统一收口（D2 / D3 / D5 / D6 / D7 + 门禁） |
+| 📦已归档 | [`219-d1-checks-consistency-gate`](_archive/219-d1-checks-consistency-gate/requirements.md) ⧉cycle | 7/7 | Requirements: D1 金额型勾稽接入 consistency_gate |
 | 📦已归档 | [`220-d3-formula-center-onboarding-pilot`](_archive/220-d3-formula-center-onboarding-pilot/requirements.md) ⧉cycle | 28/28 | Requirements Document |
-| 📦已归档 | [`224-f-cycle-formula-second-tier-closure`](_archive/224-f-cycle-formula-second-tier-closure/requirements.md) | 12/12 | F 循环公式管理第二档收口 — 需求 |
-| 📦已归档 | [`228-g-cycle-formula-second-tier-closure`](_archive/228-g-cycle-formula-second-tier-closure/requirements.md) | 32/32 | 需求：G 循环公式管理第二档收口（g-cycle-formula-second-tier-closure） |
-| 📦已归档 | [`229-h-cycle-formula-second-tier-closure`](_archive/229-h-cycle-formula-second-tier-closure/requirements.md) | 29/29 | H 循环公式管理第二档收口 — 需求 |
-| 📦已归档 | [`230-i-cycle-formula-second-tier-closure`](_archive/230-i-cycle-formula-second-tier-closure/requirements.md) | 31/31 | I 循环公式管理第二档收口 — 需求 |
-| 📦已归档 | [`231-jk-cycle-formula-second-tier-closure`](_archive/231-jk-cycle-formula-second-tier-closure/requirements.md) | 38/38 | 需求：J/K 循环公式管理第二档收口 |
-| 📦已归档 | [`232-l-cycle-formula-second-tier-closure`](_archive/232-l-cycle-formula-second-tier-closure/requirements.md) | 31/31 | L 循环公式管理第二档收口 — 需求 |
-| 📦已归档 | [`233-m-n-cycle-formula-second-tier-closure`](_archive/233-m-n-cycle-formula-second-tier-closure/requirements.md) | 34/34 | M/N 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`221-d3-value-coverage-and-crosscheck`](_archive/221-d3-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 10/10 | D3 带值覆盖转正与勾稽口径收口（需求） |
+| 📦已归档 | [`222-d4-formula-second-tier`](_archive/222-d4-formula-second-tier/requirements.md) ⧉cycle | 9/9 | D4 公式管理第二档：后端勾稽伴生模块 + 截止日持久化（需求） |
+| 📦已归档 | [`223-d4-value-coverage-and-gate-closure`](_archive/223-d4-value-coverage-and-gate-closure/requirements.md) ⧉cycle | 17/17 | D4 公式管理比照 D1 差距修复（需求） |
+| 📦已归档 | [`224-f-cycle-formula-second-tier-closure`](_archive/224-f-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 12/12 | F 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`225-f2-pending-tag-migration`](_archive/225-f2-pending-tag-migration/requirements.md) ⧉cycle | 25/25 | F2 存货待搬标签迁移（需求） |
+| 📦已归档 | [`226-formula-center-subject-rollout`](_archive/226-formula-center-subject-rollout/requirements.md) ⧉cycle | 15/15 | 需求：公式中心按 D1 机制推广到 D4~N 全部科目 |
+| 📦已归档 | [`227-formula-ux-improvement-batch`](_archive/227-formula-ux-improvement-batch/requirements.md) ⧉cycle | 19/19 | 需求：公式管理前端体验批量改进 |
+| 📦已归档 | [`228-g-cycle-formula-second-tier-closure`](_archive/228-g-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 32/32 | 需求：G 循环公式管理第二档收口（g-cycle-formula-second-tier-closure） |
+| 📦已归档 | [`229-h-cycle-formula-second-tier-closure`](_archive/229-h-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 29/29 | H 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`230-i-cycle-formula-second-tier-closure`](_archive/230-i-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 31/31 | I 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`231-jk-cycle-formula-second-tier-closure`](_archive/231-jk-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 38/38 | 需求：J/K 循环公式管理第二档收口 |
+| 📦已归档 | [`232-l-cycle-formula-second-tier-closure`](_archive/232-l-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 31/31 | L 循环公式管理第二档收口 — 需求 |
+| 📦已归档 | [`233-m-n-cycle-formula-second-tier-closure`](_archive/233-m-n-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 34/34 | M/N 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -960,7 +982,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-attachment"></a>
-## 附件 / 证据 / 归档与交付件（28 个）
+## 附件 / 证据 / 归档与交付件（27 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -972,7 +994,6 @@
 | 📦已归档 | [`135-attachment-voucher-evidence-binding`](_archive/135-attachment-voucher-evidence-binding/requirements.md) ⧉attachment+cycle | 12/12 | 需求：抽凭证据绑定（attachment-voucher-evidence-binding） |
 | 📦已归档 | [`167-attachment-platform-cross-module-closure`](_archive/167-attachment-platform-cross-module-closure/requirements.md) | 31/31 | 需求：附件平台跨模块闭环 |
 | 📦已归档 | [`214-ocr-unified-source-closure`](_archive/214-ocr-unified-source-closure/requirements.md) | 10/10 | 需求：附件内容提取管线与 OCR 单一真源收口 |
-| 📦已归档 | [`216-adjustment-evidence-waiver-and-context-fix`](_archive/216-adjustment-evidence-waiver-and-context-fix/requirements.md) ⧉cycle | 27/27 | 需求：调整分录证据豁免审批 + evidence_refs.context 类型缺陷修复 |
 | 📦已归档 | [`29-chain-closure-phase4-deliverable-center-trio`](_archive/29-chain-closure-phase4-deliverable-center-trio/requirements.md) | 18/18 | 需求：全链条闭环 · 阶段四（交付中心三件套一键出具） |
 | 📦已归档 | [`51-deliverable-trio-generation-accuracy`](_archive/51-deliverable-trio-generation-accuracy/requirements.md) | 32/32 | 交付中心三件套生成准确性（审计报告正文 / 财务报表 / 附注） |
 | 📦已归档 | [`87-attachment-security-baseline`](_archive/87-attachment-security-baseline/requirements.md) | 12/12 | 需求文档：附件安全底线（attachment-security-baseline） |
@@ -1085,7 +1106,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（159 个）
+## 平台基建 / 性能 / 治理 / 发布（158 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1112,7 +1133,6 @@
 | 📦已归档 | [`191-formula-explainability-and-operability-closure`](_archive/191-formula-explainability-and-operability-closure/requirements.md) ⧉platform | 19/21 | 公式可解释性与可运维性收口 — 需求 |
 | 📦已归档 | [`194-platform-global-display-settings-closure`](_archive/194-platform-global-display-settings-closure/requirements.md) | 29/29 | 平台全局显示设置收口：需求 |
 | 📦已归档 | [`196-platform-capacity-acceptance-and-heavy-defect-closure`](_archive/196-platform-capacity-acceptance-and-heavy-defect-closure/requirements.md) | 13/13 | 平台容量验收与重任务残留缺陷收口 — 需求 |
-| 📦已归档 | [`225-f2-pending-tag-migration`](_archive/225-f2-pending-tag-migration/requirements.md) | 25/25 | F2 存货待搬标签迁移（需求） |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |
@@ -1274,19 +1294,5 @@
 | 📦已归档 | [`linkage-panorama-graph`](_archive/99-superseded/linkage-panorama-graph/requirements.md) ⧉platform | 5/27 | Requirements Document — 联动全景图 (Linkage Panorama Graph) |
 | 📦已归档 | [`template-library-coordination`](_archive/05-business-features/template-library-coordination/requirements.md) | 64/64 | 需求文档：全局模板库管理系统 |
 | 📦已归档 | [`template-library-formula-preset-custom`](_archive/05-business-features/template-library-formula-preset-custom/requirements.md) | 16/16 | Requirements Document |
-
-[↑ 返回概览](#top)
-
-<a id="domain-unclassified"></a>
-## 未归类（6 个）
-
-| 状态 | Spec | 需求标题 |
-| --- | --- | --- |
-| 📦已归档 | [`219-d1-checks-consistency-gate`](_archive/219-d1-checks-consistency-gate/requirements.md) | Requirements: D1 金额型勾稽接入 consistency_gate |
-| 📦已归档 | [`221-d3-value-coverage-and-crosscheck`](_archive/221-d3-value-coverage-and-crosscheck/requirements.md) | D3 带值覆盖转正与勾稽口径收口（需求） |
-| 📦已归档 | [`222-d4-formula-second-tier`](_archive/222-d4-formula-second-tier/requirements.md) | D4 公式管理第二档：后端勾稽伴生模块 + 截止日持久化（需求） |
-| 📦已归档 | [`223-d4-value-coverage-and-gate-closure`](_archive/223-d4-value-coverage-and-gate-closure/requirements.md) | D4 公式管理比照 D1 差距修复（需求） |
-| 📦已归档 | [`226-formula-center-subject-rollout`](_archive/226-formula-center-subject-rollout/requirements.md) | 需求：公式中心按 D1 机制推广到 D4~N 全部科目 |
-| 📦已归档 | [`227-formula-ux-improvement-batch`](_archive/227-formula-ux-improvement-batch/requirements.md) | 需求：公式管理前端体验批量改进 |
 
 [↑ 返回概览](#top)

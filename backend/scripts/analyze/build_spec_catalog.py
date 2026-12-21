@@ -362,6 +362,13 @@ OVERRIDES += [
     # 未登记；先补规则让「未归类=0」守卫绿，登记责任归其作者（可删本两行改走 DOMAINS）
     (r"^(?:\d{2,3}-)?d-cycle-formula-second-tier-closure\b", ["formula", "cycle"]),
     (r"^(?:\d{2,3}-)?cross-wp-edge-addr-id\b", ["acnr", "cycle"]),
+    # 2026-12-21 批量归档 216~233：NNN- 前缀干扰 DOMAINS 模式匹配，逐条补特例
+    (r"^21[6-9]-(?:adjustment-evidence-waiver-and-context-fix|cross-wp-edge-addr-id|d-cycle-formula-second-tier-closure|d1-checks-consistency-gate)\b",
+     ["formula", "cycle"]),
+    (r"^22[0-3]-(?:d3-formula-center-onboarding-pilot|d3-value-coverage-and-crosscheck|d4-formula-second-tier|d4-value-coverage-and-gate-closure)\b",
+     ["formula", "cycle"]),
+    (r"^2(2[4-9]|3[0-3])-(?:f-cycle-formula-second-tier-closure|f2-pending-tag-migration|formula-center-subject-rollout|formula-ux-improvement-batch|g-cycle-formula-second-tier-closure|h-cycle-formula-second-tier-closure|i-cycle-formula-second-tier-closure|jk-cycle-formula-second-tier-closure|l-cycle-formula-second-tier-closure|m-n-cycle-formula-second-tier-closure)\b",
+     ["formula", "cycle"]),
 ]
 
 
