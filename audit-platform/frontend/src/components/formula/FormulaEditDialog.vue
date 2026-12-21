@@ -975,7 +975,7 @@ const sourceTreeData = computed(() => {
   } else {
     const placeholder = noteSourceLoaded.value
       ? { key: 'n_empty', label: '本项目本年度附注尚未生成', icon: '' }
-      : { key: 'n_loading', label: '加载中…', icon: '⏳' }
+      : { key: 'n_loading', label: '加载中…', icon: '' }
     tree.push({ key: 'note', label: '附注', icon: '', _leafCount: 0, children: [placeholder] })
   }
 
@@ -1028,7 +1028,7 @@ const sourceTreeData = computed(() => {
     }
     tree.push({ key: 'wp', label: '底稿', _leafCount: totalLeaves, children: cycleNodes })
   } else {
-    tree.push({ key: 'wp', label: '底稿', _leafCount: 0, children: [{ key: 'wp_loading', label: '加载中…', icon: '⏳' }] })
+    tree.push({ key: 'wp', label: '底稿', _leafCount: 0, children: [{ key: 'wp_loading', label: '加载中…', icon: '' }] })
   }
 
   // 5. 合并报表

@@ -431,14 +431,14 @@
                 <template #content>
                   <div style="max-width: 320px; font-size: 12px; line-height: 1.6;">
                     <div v-for="rule in crossCheckByRow[row.row_code].rules" :key="rule.rule_id" style="padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
-                      <span :style="{ color: rule.status === 'passed' ? '#67c23a' : '#f56c6c' }">{{ rule.status === 'passed' ? '✅' : '❌' }}</span>
+                      <span :style="{ color: rule.status === 'passed' ? '#67c23a' : '#f56c6c' }">{{ rule.status === 'passed' ? '通过' : '未通过' }}</span>
                       {{ rule.description }}
                       <span v-if="rule.difference" style="color: #e6a23c;"> 差额: {{ rule.difference }}</span>
                     </div>
                   </div>
                 </template>
-                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">⚠</span>
-                <span v-else style="cursor: help; color: var(--gt-color-success);">✅</span>
+                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">!</span>
+                <span v-else style="cursor: help; color: var(--gt-color-success);">通过</span>
               </el-tooltip>
             </template>
           </el-table-column>
@@ -712,6 +712,8 @@ import {
   isReadonlyProjectionRow,
   resolveSaveDispatch,
 } from './formulaRowKind'
+// 分类口径归一（取数/计算 → auto_calc）：底稿 surfaced 行中文分类与 tab/过滤口径对齐
+import { canonicalFormulaCategory } from './formulaCategory'
 // Task 1.5 / ADR-FMC-02 改动点③：wp 公式行契约字段（category/description）映射单一真源。
 import { mapWpItemToRowFields } from './wpFormulaFields'
 // Task 3.2 / ADR-FMC-05：左栏当前页 anchors + fail-closed 告警 + location identity 单一真源。
@@ -1856,7 +1858,7 @@ const treeData = computed(() => {
     // 降级：ACNR 未加载时展示静态骨架
     acnrDrivenTree.push({
       key: 'workpaper', label: DOMAIN_TREE_META.wp.label, icon: DOMAIN_TREE_META.wp.icon, children: [
-        { key: 'wp_loading', label: '加载中…', icon: '⏳' },
+        { key: 'wp_loading', label: '加载中…', icon: '' },
       ],
     })
   }
@@ -1887,7 +1889,7 @@ const treeData = computed(() => {
     key: 'consol_note', label: '合并附注', icon: '',
     children: consolNoteTreeChildren.value.length
       ? consolNoteTreeChildren.value
-      : [{ key: 'consol_note_loading', label: '加载中…', icon: '⏳' }],
+      : [{ key: 'consol_note_loading', label: '加载中…', icon: '' }],
   })
 
   // 合并工作底稿
@@ -3193,13 +3195,13 @@ const filteredRows = computed(() => {
 
   if (activeCategory.value === 'all') return rows
   if (activeCategory.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
-  return rows.filter(r => r.formula && r.formula_category === activeCategory.value)
+  return rows.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === activeCategory.value)
 })
 
 const categoryCounts = computed(() => ({
-  auto_calc: currentRows.value.filter(r => r.formula && r.formula_category === 'auto_calc').length,
-  logic_check: currentRows.value.filter(r => r.formula && r.formula_category === 'logic_check').length,
-  reasonability: currentRows.value.filter(r => r.formula && r.formula_category === 'reasonability').length,
+  auto_calc: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'auto_calc').length,
+  logic_check: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'logic_check').length,
+  reasonability: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'reasonability').length,
 }))
 
 // spec 公式管理第二轮体检 #3：科目级后端覆盖度（只看带 value_hint / current_value 的公式条目；
@@ -3235,9 +3237,10 @@ function onRowClick(row: any) {
 }
 
 function getRowClassName({ row }: { row: any }) {
-  if (row.formula && row.formula_category === 'auto_calc') return 'gt-fm-row-auto'
-  if (row.formula && row.formula_category === 'logic_check') return 'gt-fm-row-logic'
-  if (row.formula && row.formula_category === 'reasonability') return 'gt-fm-row-reason'
+  const cat = canonicalFormulaCategory(row.formula_category)
+  if (row.formula && cat === 'auto_calc') return 'gt-fm-row-auto'
+  if (row.formula && cat === 'logic_check') return 'gt-fm-row-logic'
+  if (row.formula && cat === 'reasonability') return 'gt-fm-row-reason'
   if (!row.formula) return 'gt-fm-row-empty'
   return ''
 }
@@ -3583,8 +3586,10 @@ async function onApplyFormulas() {
     return
   }
 
-  // 收集当前节点所有带公式的行
-  const formulaRows = currentRows.value.filter((r: any) => r.formula && r.formula_category === 'auto_calc')
+  // 收集当前节点所有带公式的行（只读投影行除外：其 formula 是自然语言说明、非可执行表达式，
+  // 仅用于展示；分类归一后底稿 surfaced 的「计算」行会落入 auto_calc，须显式排除）
+  const formulaRows = currentRows.value.filter(
+    (r: any) => r.formula && !isReadonlyProjectionRow(r) && canonicalFormulaCategory(r.formula_category) === 'auto_calc')
   if (!formulaRows.length) {
     ElMessage.info('当前节点没有自动运算公式')
     return

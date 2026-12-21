@@ -13,14 +13,14 @@
       <el-button size="small" link @click="visible = false">关闭</el-button>
     </div>
     <div v-if="data.unavailable_domains?.length" style="font-size: 11px; color: var(--gt-color-warning); margin-bottom: 6px;">
-      ⚠ 以下域未列入：{{ data.unavailable_domains.map((d: any) => d.label).join('、') }}
+      以下域未列入：{{ data.unavailable_domains.map((d: any) => d.label).join('、') }}
     </div>
 
     <!-- 图形模式：upstream → 目标 → downstream -->
     <div v-if="viewMode === 'graph'" class="gt-dep-graph">
       <!-- 上游列 -->
       <div class="gt-dep-col gt-dep-col--upstream">
-        <div class="gt-dep-col-title">⬆ 引用了（{{ upstreamNodes.length }}）</div>
+        <div class="gt-dep-col-title">引用了（{{ upstreamNodes.length }}）</div>
         <div v-if="!upstreamNodes.length" class="gt-dep-empty">无上游</div>
         <div v-for="(node, i) in upstreamNodes" :key="node.addr_id" class="gt-dep-node"
           :class="`gt-dep-node--${node.type}`" :data-index="i">
@@ -49,7 +49,7 @@
 
       <!-- 下游列 -->
       <div class="gt-dep-col gt-dep-col--downstream">
-        <div class="gt-dep-col-title">⬇ 被引用（{{ downstreamNodes.length }}{{ data.downstream_total > 200 ? `，共 ${data.downstream_total}` : '' }}）</div>
+        <div class="gt-dep-col-title">被引用（{{ downstreamNodes.length }}{{ data.downstream_total > 200 ? `，共 ${data.downstream_total}` : '' }}）</div>
         <div v-if="!downstreamNodes.length" class="gt-dep-empty">无下游</div>
         <div v-for="(node, i) in downstreamNodes" :key="node.addr_id" class="gt-dep-node"
           :class="`gt-dep-node--${node.type}`" :data-index="i">
@@ -62,7 +62,7 @@
     <!-- 列表模式（保留原有展示） -->
     <div v-else style="display: flex; gap: 16px;">
       <div style="flex: 1;">
-        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--gt-color-text-secondary);">⬆ 引用了（{{ data.upstream?.length ?? 0 }}）</div>
+        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--gt-color-text-secondary);">引用了（{{ data.upstream?.length ?? 0 }}）</div>
         <div v-for="dep in data.upstream" :key="dep.addr_id" style="font-size: 11px; padding: 3px 0; border-bottom: 1px solid #f0f0f0;">
           <el-tag size="small" effect="plain" :type="typeTag(dep.type)">{{ typeLabel(dep.type) }}</el-tag>
           <span style="margin-left: 4px;">{{ dep.label }}</span>
@@ -70,7 +70,7 @@
         <div v-if="!data.upstream?.length" style="font-size: 11px; color: var(--gt-color-text-placeholder);">无上游依赖</div>
       </div>
       <div style="flex: 1;">
-        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--gt-color-text-secondary);">⬇ 被引用（{{ data.downstream?.length ?? 0 }}{{ data.downstream_total > 200 ? `，共 ${data.downstream_total}` : '' }}）</div>
+        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--gt-color-text-secondary);">被引用（{{ data.downstream?.length ?? 0 }}{{ data.downstream_total > 200 ? `，共 ${data.downstream_total}` : '' }}）</div>
         <div v-for="dep in data.downstream" :key="dep.addr_id" style="font-size: 11px; padding: 3px 0; border-bottom: 1px solid #f0f0f0;">
           <el-tag size="small" effect="plain" :type="typeTag(dep.type)">{{ typeLabel(dep.type) }}</el-tag>
           <span style="margin-left: 4px;">{{ dep.label }}</span>

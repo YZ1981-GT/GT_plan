@@ -6,10 +6,10 @@
 <template>
   <div class="gt-fd-panel">
     <div class="gt-fd-header">
-      <span class="gt-fd-title">▶ 调试运行</span>
+      <span class="gt-fd-title">调试运行</span>
       <!-- autoRun 模式下面板自动试算，手动按钮冗余（spec formula-ux-improvement-batch D1） -->
       <el-button v-if="!autoRun" size="small" type="primary" :loading="running" @click="onRun" :disabled="!formula?.trim()">
-        {{ running ? '运行中...' : '▶ 调试运行' }}
+        {{ running ? '运行中...' : '调试运行' }}
       </el-button>
       <el-tag v-if="autoRun && running" size="small" type="info">计算中...</el-tag>
       <el-button v-if="result" size="small" @click="result = null">清除结果</el-button>
@@ -42,12 +42,12 @@
       <!-- 错误信息 -->
       <div v-if="failureReason(result)" class="gt-fd-errors" data-testid="formula-debug-failure-reason">
         <div class="gt-fd-error-item">
-          <span style="color: var(--gt-color-danger);">⚠</span> 失败原因：{{ failureReason(result) }}
+          <span style="color: var(--gt-color-danger);">!</span> 失败原因：{{ failureReason(result) }}
         </div>
       </div>
       <div v-if="result.errors?.length" class="gt-fd-errors">
         <div v-for="(err, i) in result.errors" :key="i" class="gt-fd-error-item">
-          <span style="color: var(--gt-color-danger);">⚠</span> {{ err }}
+          <span style="color: var(--gt-color-danger);">!</span> {{ err }}
         </div>
       </div>
 

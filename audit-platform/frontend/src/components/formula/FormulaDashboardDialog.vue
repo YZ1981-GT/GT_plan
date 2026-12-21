@@ -162,6 +162,7 @@
 import { computed, ref } from 'vue'
 import PushCoverageCard from './panels/PushCoverageCard.vue'
 import FormulaHealthPanel from './FormulaHealthPanel.vue'
+import { canonicalFormulaCategory } from './formulaCategory'
 
 defineOptions({ name: 'FormulaDashboardDialog' })
 
@@ -221,7 +222,7 @@ const categorizedCount = computed(() => {
 const categoryOptions = computed(() => {
   const seen = new Map<string, string>()
   for (const r of props.rows) {
-    const key = r.formula_category || ''
+    const key = canonicalFormulaCategory(r.formula_category)
     if (!key || seen.has(key)) continue
     seen.set(key, props.categoryLabel(key))
   }
@@ -230,7 +231,7 @@ const categoryOptions = computed(() => {
 
 const filteredRows = computed(() => {
   let rows = props.rows
-  if (filterCategory.value) rows = rows.filter(r => r.formula_category === filterCategory.value)
+  if (filterCategory.value) rows = rows.filter(r => canonicalFormulaCategory(r.formula_category) === filterCategory.value)
   if (filterDomain.value) rows = rows.filter(r => r._domain === filterDomain.value)
   if (filterLevel.value) rows = rows.filter(r => r._level === filterLevel.value)
   if (filterCategorized.value === 'yes') rows = rows.filter(r => !!r.formula_category)
@@ -258,7 +259,7 @@ const groupedData = computed(() => {
     if (groupBy.value === 'domain') { gKey = r._domain || 'unknown'; gLabel = `${r._domainLabel || gKey}（${r._level || ''}）` }
     else if (groupBy.value === 'level') { gKey = r._level || 'unknown'; gLabel = r._level || gKey }
     else if (groupBy.value === 'report_type') { gKey = r._report_type || 'unknown'; gLabel = r._report_type_label || gKey }
-    else if (groupBy.value === 'category') { gKey = r.formula_category || 'none'; gLabel = props.categoryLabel(r.formula_category) }
+    else if (groupBy.value === 'category') { gKey = canonicalFormulaCategory(r.formula_category) || 'none'; gLabel = props.categoryLabel(r.formula_category) }
     else if (groupBy.value === 'source') {
       const formula = r.formula || ''
       if (formula.includes('TB(') || formula.includes('SUM_TB(')) gKey = 'tb'

@@ -13,7 +13,7 @@ vi.mock('@/services/apiProxy', () => ({ api: { post: (...a: any[]) => post(...a)
 vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 import { ElMessage } from 'element-plus'
-import { summarizePushStep, useChainExecution } from '../useChainExecution'
+import { summarizePushStep, summarizeSkipCategories, useChainExecution } from '../useChainExecution'
 
 const PUSH_SUMMARY = {
   written: 0, unchanged: 131, kept: 0, skipped: 126, note_sections: 0,
@@ -45,6 +45,14 @@ describe('公式推送步', () => {
     expect(text).toContain('跳过 126 项')
     expect(text).toContain('附注尚未生成「八、9 其他应收款」章节（80 项）')
     expect(summarizePushStep(null)).toBe('')
+  })
+
+  it('跳过原因分层摘要：设计性跳过 / 数据缺口 / 配置缺口', () => {
+    const text = summarizeSkipCategories({ skip_categories: { design: 10, data: 2, config: 3 } })
+    expect(text).toBe('设计性跳过 10 项，数据缺口 2 项，配置缺口 3 项')
+    expect(summarizeSkipCategories({})).toBe('')
+    expect(summarizeSkipCategories(null)).toBe('')
+    expect(summarizeSkipCategories({ skip_categories: {} })).toBe('')
   })
 
   it('任务结束时按推送步结果单独提示', async () => {

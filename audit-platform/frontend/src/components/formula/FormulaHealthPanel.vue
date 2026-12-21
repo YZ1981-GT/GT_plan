@@ -47,7 +47,7 @@
 
       <!-- 4. 冲突待确认 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">⚠冲突待确认</div>
+        <div class="gt-fh-card-title">冲突待确认</div>
         <div class="gt-fh-card-value" :style="{ color: pendingCount > 0 ? 'var(--gt-color-danger)' : 'var(--gt-color-success)' }">
           {{ pendingCount }}
         </div>
@@ -95,7 +95,7 @@
             <span v-if="row.missing?.length" style="color: var(--gt-color-text-tertiary); font-size: var(--gt-font-size-xs);">
               {{ row.missing.join('、') }}
             </span>
-            <span v-else-if="!row.not_needed" style="color: var(--gt-color-success);">全部接入 ✓</span>
+            <span v-else-if="!row.not_needed" style="color: var(--gt-color-success);">全部接入</span>
           </template>
         </el-table-column>
       </el-table>

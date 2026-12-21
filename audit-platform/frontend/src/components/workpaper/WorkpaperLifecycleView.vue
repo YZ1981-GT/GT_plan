@@ -109,7 +109,7 @@
                 {{ CHAIN_STEP_TEXT[s.status] }}<template v-if="s.durationMs"> · {{ (s.durationMs / 1000).toFixed(1) }} 秒</template>
               </span>
               <div v-if="s.key === 'push_formulas' && s.status === 'completed'" class="gt-wp-lc-chain-detail">
-                {{ summarizePushStep(s.summary) }}
+                {{ summarizePushStep(s.summary) }}<template v-if="summarizeSkipCategories(s.summary)">（{{ summarizeSkipCategories(s.summary) }}）</template>
               </div>
               <div v-if="s.error" class="gt-wp-lc-chain-detail is-error">{{ s.error }}</div>
             </li>
@@ -311,7 +311,7 @@ import http from '@/utils/http'
 import { handleApiError } from '@/utils/errorHandler'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectStore } from '@/stores/project'
-import { useChainExecution, summarizePushStep, type StepStatus } from '@/composables/useChainExecution'
+import { useChainExecution, summarizePushStep, summarizeSkipCategories, type StepStatus } from '@/composables/useChainExecution'
 
 interface WpItem {
   id: string

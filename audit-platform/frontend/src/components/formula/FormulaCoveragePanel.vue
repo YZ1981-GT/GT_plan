@@ -17,9 +17,9 @@
         </div>
         <div class="gt-fcv-stats">
           <div class="gt-fcv-stat"><span class="gt-fcv-num">{{ data.total }}</span> 总地址点</div>
-          <div class="gt-fcv-stat"><el-tag type="success" size="small" effect="plain">✅ 自动 {{ data.auto }}</el-tag></div>
+          <div class="gt-fcv-stat"><el-tag type="success" size="small" effect="plain">自动 {{ data.auto }}</el-tag></div>
           <div class="gt-fcv-stat"><el-tag type="info" size="small" effect="plain">人工 {{ data.manual }}</el-tag></div>
-          <div class="gt-fcv-stat" v-if="data.conflict"><el-tag type="danger" size="small" effect="plain">⚠冲突 {{ data.conflict }}</el-tag></div>
+          <div class="gt-fcv-stat" v-if="data.conflict"><el-tag type="danger" size="small" effect="plain">冲突 {{ data.conflict }}</el-tag></div>
         </div>
       </div>
 

@@ -50,7 +50,7 @@
           <el-tag size="small" effect="plain">自动运算 {{ stats.report.by_category.auto_calc }}</el-tag>
           <el-tag size="small" type="warning" effect="plain">逻辑审核 {{ stats.report.by_category.logic_check }}</el-tag>
           <el-tag size="small" type="success" effect="plain">合理性 {{ stats.report.by_category.reasonability }}</el-tag>
-          <el-tag size="small" type="info" effect="plain">⬜ 未配置 {{ stats.report.without_formula }}</el-tag>
+          <el-tag size="small" type="info" effect="plain">未配置 {{ stats.report.without_formula }}</el-tag>
         </div>
       </div>
 
@@ -64,7 +64,7 @@
           <span class="gt-fhd-bar-num">{{ stats.cross_check.passed }}/{{ stats.cross_check.total }}</span>
         </div>
         <div v-if="stats.cross_check.failed_rules.length" class="gt-fhd-failed">
-          <div class="gt-fhd-failed-title">❌ 失败规则（{{ stats.cross_check.failed }}）</div>
+          <div class="gt-fhd-failed-title">失败规则（{{ stats.cross_check.failed }}）</div>
           <el-tag v-for="r in stats.cross_check.failed_rules" :key="r.rule_id" size="small" type="danger" effect="plain" class="gt-fhd-failed-tag">
             {{ r.rule_id }}
           </el-tag>
@@ -75,9 +75,9 @@
       <div v-if="stats?.push" class="gt-fhd-section">
         <div class="gt-fhd-section-title">公式推送</div>
         <div class="gt-fhd-tags">
-          <el-tag size="small" type="success" effect="plain">✅ 自动 {{ stats.push.auto }}</el-tag>
+          <el-tag size="small" type="success" effect="plain">自动 {{ stats.push.auto }}</el-tag>
           <el-tag size="small" type="info" effect="plain">人工 {{ stats.push.manual }}</el-tag>
-          <el-tag v-if="stats.push.conflict" size="small" type="danger" effect="plain">⚠冲突 {{ stats.push.conflict }}</el-tag>
+          <el-tag v-if="stats.push.conflict" size="small" type="danger" effect="plain">冲突 {{ stats.push.conflict }}</el-tag>
         </div>
       </div>
 

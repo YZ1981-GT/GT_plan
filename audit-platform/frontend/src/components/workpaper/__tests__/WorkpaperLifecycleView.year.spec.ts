@@ -19,6 +19,7 @@ vi.mock('@/composables/useChainExecution', async () => {
   const { ref } = await import('vue')
   return {
     summarizePushStep: () => '',
+    summarizeSkipCategories: () => '',
     useChainExecution: () => {
       chainState.executing = ref(false)
       return { executing: chainState.executing, stepStates: ref([]), executeFullChain, cleanup: vi.fn() }

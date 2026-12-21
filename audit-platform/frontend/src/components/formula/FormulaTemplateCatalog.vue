@@ -81,7 +81,7 @@
             :disabled="isSubscribed(tpl.id)"
             @click="$emit('subscribe', tpl)"
           >
-            {{ isSubscribed(tpl.id) ? '✓ 已订阅' : '订阅' }}
+            {{ isSubscribed(tpl.id) ? '已订阅' : '订阅' }}
           </el-button>
         </div>
       </div>

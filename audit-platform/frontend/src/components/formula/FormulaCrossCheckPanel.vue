@@ -9,7 +9,7 @@
       <div style="display: flex; gap: 6px;">
         <!-- spec formula-governance-coverage-closure R3：平台各处校对规则的只读目录 -->
         <el-button size="small" data-testid="cc-open-catalog" @click="catalogVisible = true">全平台校对规则目录</el-button>
-        <el-button size="small" @click="onRun" :loading="running">▶ 执行校验</el-button>
+        <el-button size="small" @click="onRun" :loading="running">执行校验</el-button>
         <el-button size="small" type="primary" @click="onAdd">+ 新增规则</el-button>
       </div>
     </div>

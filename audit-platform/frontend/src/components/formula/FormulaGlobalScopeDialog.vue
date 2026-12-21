@@ -40,7 +40,7 @@
           {{ masterDiffLoaded ? '重新比对' : '开始比对' }}
         </el-button>
         <el-button v-if="masterDiffLoaded" size="small" link type="primary" :loading="masterDiffApplying"
-          @click="$emit('apply-master')">⬇ 同步主模板更新到本项目</el-button>
+          @click="$emit('apply-master')">同步主模板更新到本项目</el-button>
       </div>
       <div v-if="!masterDiffLoaded" class="gt-fm-master-diff__hint">
         比对本项目配置与主模板的公式差异：项目改对了可回流主模板，主模板更新了可同步下来。

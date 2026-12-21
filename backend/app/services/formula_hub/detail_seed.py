@@ -170,6 +170,23 @@ def enabled() -> bool:
                 and getattr(settings, "D_CYCLE_DETAIL_SEED_ENABLED", False))
 
 
+#: 明细表「四表没有可归集余额」时给用户的可操作指引（2026-12-21 公式管理 D~N 体检 #6）。
+#: 原先只写四表没有可归集的客户余额（no_aux_type），用户看不懂该去哪补数据。
+_AUX_REASON_HINTS: dict[str, str] = {
+    "no_aux_type": "处理：在账套导入的辅助余额表里给该科目挂上往来单位（客户/供应商）维度后重新导入；"
+                   "若已导入，检查该数据集是否为 active 且科目映射已指向此科目。",
+    "no_prefixes": "处理：检查报表行配置是否已解析出该循环的科目映射（无兜底码）。",
+    "no_active_dataset": "处理：先激活本项目本年度的账套数据集。",
+    "no_rows": "处理：四表库该科目暂无辅助余额明细，确认导入口径（明细行是否含往来单位）。",
+    "error": "处理：读取四表辅助余额时异常，查看后端日志排查。",
+}
+
+
+def aux_skip_hint(reason: str | None) -> str:
+    """把 ``no_aux_type`` 等归集空因翻译成可操作指引（未知 reason 返回空串）。"""
+    return _AUX_REASON_HINTS.get(str(reason or ""), "")
+
+
 async def side_session_call(db, fn):
     """另开一个只读会话执行 ``fn(session)``：共享取数件失败时会 rollback 整个会话（fail-open 设计给端点用），
     不能让它回滚刷新里的写入。没有 bind（测试替身）时直接用 ``db``。"""
@@ -199,7 +216,9 @@ async def seed_from_aux(db, project_id, year: int, remarks: Mapping[str, Any], w
         logger.warning("%s 跟随四表读取失败: %s", label, exc)
         return {}, {"skipped": f"读取四表辅助余额失败（已记日志），{label} 本次不跟随", "entries": 0}
     if not agg.entries:
-        return {}, {"skipped": f"四表没有可归集的辅助余额（{agg.reason}），{label} 不跟随", "entries": 0}
+        hint = aux_skip_hint(agg.reason)
+        msg = f"四表没有可归集的辅助余额（{agg.reason}），{label} 不跟随"
+        return {}, {"skipped": f"{msg}。{hint}" if hint else msg, "entries": 0}
     writes, report = writes_for(spec, remarks, agg.entries, width)
     report["entries"] = len(agg.entries)
     report["closing"] = round(sum(float(e.closing) for e in agg.entries), 2)

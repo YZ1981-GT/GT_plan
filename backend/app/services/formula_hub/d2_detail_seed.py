@@ -89,7 +89,9 @@ async def seed_detail(db, project_id: uuid.UUID, year: int, remarks: Mapping[str
         logging.getLogger(__name__).warning("D2-2 跟随四表读取失败: %s", exc)
         return {}, {"skipped": "读取四表客户余额失败（已记日志），D2-2 本次不跟随", "entries": 0}
     if not agg.entries:
-        return {}, {"skipped": f"四表没有可归集的客户余额（{agg.reason}），D2-2 不跟随", "entries": 0}
+        hint = core.aux_skip_hint(agg.reason)
+        msg = f"四表没有可归集的客户余额（{agg.reason}），D2-2 不跟随"
+        return {}, {"skipped": f"{msg}。{hint}" if hint else msg, "entries": 0}
     writes, report = core.writes_for(spec_for(segments), remarks, agg.entries, len(FOUR_TABLE_FIELDS))
     report["entries"] = len(agg.entries)
     report["closing"] = round(sum(float(e.closing) for e in agg.entries), 2)

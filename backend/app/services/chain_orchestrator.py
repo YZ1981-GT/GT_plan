@@ -769,6 +769,12 @@ class ChainOrchestrator:
             str(item.reason) for item in result.items
             if getattr(item, "action", None) == "skipped" and getattr(item, "reason", None)
         )
+        from app.services.formula_push.skip_classification import summarize_skip_categories
+
+        skip_categories = summarize_skip_categories(
+            [str(item.reason) for item in result.items
+             if getattr(item, "action", None) == "skipped" and getattr(item, "reason", None)]
+        )
         return {
             "written": summary["written_count"],
             "unchanged": summary["unchanged_count"],
@@ -776,6 +782,7 @@ class ChainOrchestrator:
             "skipped": summary["skipped_count"],
             "note_sections": len(summary["note_sections"]),
             "top_skip_reasons": [{"reason": r, "count": n} for r, n in reasons.most_common(5)],
+            "skip_categories": skip_categories,
             "warnings": summary["warnings"][:5],
             "detail_seed": detail_seed,
         }

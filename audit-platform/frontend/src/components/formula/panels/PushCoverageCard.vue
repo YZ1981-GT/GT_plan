@@ -23,14 +23,14 @@
         <template v-if="cy.not_needed">
           <span style="color: var(--gt-color-text-tertiary);">不需推送</span>
           <el-tooltip :content="cy.reason" placement="top">
-            <span style="cursor: help;">ℹ️</span>
+            <span style="cursor: help;">?</span>
           </el-tooltip>
         </template>
         <template v-else>
           <span :style="{ color: cy.percentage >= 100 ? 'var(--gt-color-success)' : 'var(--gt-color-warning)' }">
             {{ cy.connected }}/{{ cy.total }}
           </span>
-          <span v-if="cy.missing?.length" style="color: var(--gt-color-warning);">⚠</span>
+          <span v-if="cy.missing?.length" style="color: var(--gt-color-warning);">!</span>
         </template>
       </div>
     </div>
@@ -53,7 +53,7 @@
         </div>
       </template>
       <template v-else>
-        <span style="font-size: 11px; color: var(--gt-color-success);">✅ 该循环已全部接入</span>
+        <span style="font-size: 11px; color: var(--gt-color-success);">该循环已全部接入</span>
       </template>
     </div>
 
@@ -78,10 +78,10 @@
           <div v-if="stateCounts.pending_confirm" :style="{ width: pct(stateCounts.pending_confirm) + '%', background: '#909399' }" :title="`待确认 ${stateCounts.pending_confirm}`" />
         </div>
         <div style="display: flex; gap: 10px; margin-top: 3px; font-size: 10px; color: var(--gt-color-text-tertiary);">
-          <span v-if="stateCounts.auto">🟢 自动 {{ stateCounts.auto }}</span>
-          <span v-if="stateCounts.manual">🟡 人工 {{ stateCounts.manual }}</span>
-          <span v-if="stateCounts.locked">🔴 锁定 {{ stateCounts.locked }}</span>
-          <span v-if="stateCounts.pending_confirm">⚪ 待确认 {{ stateCounts.pending_confirm }}</span>
+          <span v-if="stateCounts.auto">自动 {{ stateCounts.auto }}</span>
+          <span v-if="stateCounts.manual">人工 {{ stateCounts.manual }}</span>
+          <span v-if="stateCounts.locked">锁定 {{ stateCounts.locked }}</span>
+          <span v-if="stateCounts.pending_confirm">待确认 {{ stateCounts.pending_confirm }}</span>
         </div>
       </div>
     </div>

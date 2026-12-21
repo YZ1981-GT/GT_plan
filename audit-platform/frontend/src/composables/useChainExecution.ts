@@ -66,6 +66,30 @@ export function summarizePushStep(summary: any): string {
   return parts.join('，') + (top?.reason ? `；跳过最多的原因：${top.reason}（${top.count} 项）` : '')
 }
 
+/** 跳过原因分层标签（后端 skip_classification.CATEGORY_LABELS 同口径） */
+const SKIP_CATEGORY_LABELS: Record<string, string> = {
+  design: '设计性跳过',
+  data: '数据缺口',
+  config: '配置缺口',
+  other: '其他',
+}
+
+/**
+ * 跳过原因分层摘要（2026-12-21 公式管理 D~N 体检 #5）：
+ * 把 skip 分「设计性跳过 / 数据缺口 / 配置缺口」，避免用户把正常跳过当故障排查。
+ * 无 skip_categories 时返回空串（向后兼容旧摘要体）。
+ */
+export function summarizeSkipCategories(summary: any): string {
+  const cats = summary?.skip_categories
+  if (!cats || typeof cats !== 'object') return ''
+  const entries = Object.entries(cats as Record<string, number>)
+    .filter(([, n]) => Number(n) > 0)
+  if (!entries.length) return ''
+  return entries
+    .map(([k, n]) => `${SKIP_CATEGORY_LABELS[k] || k} ${n} 项`)
+    .join('，')
+}
+
 export function useChainExecution(projectId: Ref<string>) {
   const executing = ref(false)
   const executionId = ref<string | null>(null)
@@ -212,7 +236,9 @@ export function useChainExecution(projectId: Ref<string>) {
     const summary = results?.push_formulas?.summary ?? (step?.status === 'completed' ? step.summary : null)
     const text = summarizePushStep(summary)
     if (!text) return
-    ElMessage.info({ message: `公式推送：${text}`, duration: 10000, showClose: true })
+    const cats = summarizeSkipCategories(summary)
+    const message = cats ? `公式推送：${text}（${cats}）` : `公式推送：${text}`
+    ElMessage.info({ message, duration: 10000, showClose: true })
   }
 
   /**
