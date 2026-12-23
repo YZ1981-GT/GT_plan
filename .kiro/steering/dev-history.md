@@ -6511,3 +6511,24 @@ instrumentation / 基线里**已有**的 sheet 粒度 digest（新增 sheet 是 
 - **变异锚点受换行符影响**：`consol_note_detail_templates.py` 是 CRLF，按字节串 replace 的锚点恒 0 匹配 ⇒ 变异脚本改按行定位（`split(nl)` + 行号区间替换），与仓库换行符无关。
 - **会话终端 cwd 残留**：`execute_pwsh` 的终端会残留上一条命令的工作目录（本轮跑到 `tmp_consol_realrun/phase6` 下），跑仓库脚本一律用绝对路径或显式 `cwd`。
 - **基线对照判预存红**：回归差集里的失败先 `git stash push -- <改动文件>` 跑基线，同红即预存，不属本批；pop 恢复后核对 `git status`。
+## 2026-12-23 Word 排版 B 组处置（B组-1 已修 / B组-2 不改 / C1 调查待拍板）
+
+承接 memory「B 组两项待用户点头」，用户 2026-12-23 点头后执行。
+
+### B组-1 模板模式正文表格非数字文字的西文字体（已修）
+
+- **根因**：克隆路径 `note_template_table_look._set_cell_text` 继承原型 run 的 rPr，真实模板数据行原型混有 28 处 `(仿宋_GB2312, 宋体, 仿宋_GB2312)` / `(仿宋, 仿宋, 仿宋)` 等不一致西文字体（探针 soe/listed 四套模板逐 run 统计），直接继承会让交付件里数字与拉丁字符用错字体。回退路径 `apply_template_table_look` 早已统一 Arial Narrow/仿宋，克隆路径缺这步。
+- **修法**：新增 `_normalize_run_fonts(rpr)`（ascii/hAnsi/cs = Arial Narrow、eastAsia = 仿宋_GB2312，只动字体族不动字号/加粗），`_set_cell_text` 写值 run 一律过它；表头行不经该函数、保留模板版式。
+- **验证**：`test_note_template_clone_path.py` 新增 4 例（统一字体 / 保留字号加粗 / 原型无 rPr 也写全 / 表头不改写），14 passed；变异 3/3 全红（M1 去调用 / M2 漏 cs / M3 eastAsia 错设）；回归 `test_note_word_visual_assertions` + `test_note_export_visual` + `test_note_word_unit_region` + `test_note_word_export_new_mh` + `test_note_multi_table_export` 91 passed。`test_note_template_block_fill.py` 5 红经 stash 对照 = 预存（SimpleNamespace 假 project_id 撞 ExportUnitPolicy 校验，与本轮无关）。
+
+### B组-2 无样例表时列宽分配（结论：不改）
+
+探针实测现状无样例表分支无真缺陷：总宽恒 8400 twip（与模板版心 A4 21cm − 左3 − 右3.18 一致）、首列保底 1300、10 列自动降 8pt、金额列从首列匀宽（`_fit_widths`）。权重 `[2]+[1]*(n-1)` 与规范 §7.2 比例表（2列60/40、3列60/20…）的差异属「规范大机制不照搬」范畴（memory 既有裁定），既有测试 `test_amount_columns_widen_from_label_column` 等已覆盖现状行为。改比例会破坏既有测试且无真实缺陷支撑。
+
+### C1 五-5-1 根节点公式（调查完成，待用户拍板口径）
+
+探针坐实三件事（只读，`tmp_word_spec_check/_probe_c1*.py`）：
+1. **「根=Σ叶子」现在本来就不成立，且不是公式缺失造成的**：7 家子公司期末账面余额之和 4,680,187,451.69 vs 项目级重新汇总 row4 4,679,228,328.97，差 959,122.72 恰是宜宾「未放置差额」（phase6 已报出待编制人核数）；医疗器械期初另有 9.79 亿未放置。差额不核数，任何公式都补不平。
+2. **根节点行不更新的直接原因是 incomplete 传播**：`_aggregate` 在下级不完整时拒绝在半截数据上汇总（设计行为），phase6 记录「根节点 skipped：下级医疗器械本章没算出」。旧残留 4,759,827,089.75（stale=no_formula）是 12-22 推送遗留。
+3. **补合计公式有口径障碍**：真库 BS-006「应收账款」= `TB('1122') − TB('1231-02')`（净额），五-5-1 账龄表只有账面余额/坏账准备列、没有账面价值列 ⇒ `plan_seed` 明确拒绝（宁缺不错，R6.7 既有裁决，skip 原因「报表行是净额，期末没有唯一的账面价值列」）。测试夹具快照 `consol_report_config_snapshot.json` 里 BS-006 还是毛额 `TB('1122')` 旧口径，与真库已分叉（`test_seed_counts_on_real_templates` 按夹具断言 `五-5-1 (4,1)=REPORT('BS-006')`，真库口径下不成立）。
+- **候选路径与代价**：①种毛额 `TB('1122')` 进账面余额列（与报表净额口径分叉）②种 `SUM_ROWS` 表内求和（与重新汇总的 Σ下级口径不同、重复）③等核数后走明细映射根节点汇总（phase6 建议的 C1 后续）。**需用户拍板，不擅自选。**

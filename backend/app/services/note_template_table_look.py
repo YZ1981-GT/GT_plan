@@ -228,8 +228,30 @@ def _norm_label(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text or ""))
 
 
+#: 交付件表格文字的西文 / 中文字体（与回退路径 ``apply_template_table_look`` 同口径，致同规范：
+#: 数字 / 拉丁字符走 w:ascii / w:hAnsi / w:cs，中文走 w:eastAsia）。
+_ASCII_FONT = "Arial Narrow"
+_EAST_ASIA_FONT = "仿宋_GB2312"
+
+
+def _normalize_run_fonts(rpr) -> None:
+    """把 rPr 的字体族统一为交付口径；字号 / 加粗等其余属性不动。
+
+    原型 run 的 rPr 可能带模板里不一致的西文字体（实测真实模板数据行原型有 28 处 宋体 / 仿宋），
+    直接继承会让交付件里数字与拉丁字符用错字体。
+    """
+    fonts = rpr.get_or_add_rFonts()
+    for attr in ("w:ascii", "w:hAnsi", "w:cs"):
+        fonts.set(qn(attr), _ASCII_FONT)
+    fonts.set(qn("w:eastAsia"), _EAST_ASIA_FONT)
+
+
 def _set_cell_text(tc, text: str, *, right: bool) -> None:
-    """把单元格正文换成 ``text``（保留首个 run 的字体 / 字号），对齐按 ``right``；多余段落 / run 清掉。"""
+    """把单元格正文换成 ``text``（保留首个 run 的字号 / 加粗等属性），对齐按 ``right``；多余段落 / run 清掉。
+
+    西文字体统一 Arial Narrow、中文 eastAsia 仿宋_GB2312（``_normalize_run_fonts``）；表头行不经本
+    函数，保留模板版式（不在本修复范围）。
+    """
     from docx.oxml.ns import qn as _qn
 
     paras = tc.findall(_qn("w:p"))
@@ -260,6 +282,7 @@ def _set_cell_text(tc, text: str, *, right: bool) -> None:
     run = OxmlElement("w:r")
     if proto_rpr is not None:
         run.append(proto_rpr)
+    _normalize_run_fonts(run.get_or_add_rPr())
     t = OxmlElement("w:t")
     t.text = text
     t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")

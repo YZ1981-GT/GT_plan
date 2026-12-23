@@ -212,6 +212,101 @@ def test_prototype_falls_back_to_total_then_first():
 # ── 金额格式与列宽继承 ─────────────────────────────────────────────────────────
 
 
+def _fonts_of(out_tbl, row_idx: int, cell_idx: int):
+    tc = _cells(out_tbl.findall(qn("w:tr"))[row_idx])[cell_idx][2]
+    rpr = tc.find(f"{W}p/{W}r/{W}rPr")
+    fonts = rpr.find(f"{W}rFonts") if rpr is not None else None
+    return fonts
+
+
+def _sample_with_bad_western_font(doc):
+    """原型数据行 run 带模板里实测存在的不一致西文字体（宋体 / 仿宋，2026-12-23 真实模板探针）。"""
+    sample = _flat_sample(doc, ["项目", "期末", "期初"])
+    for tr in sample.findall(qn("w:tr"))[1:]:
+        for tc in tr.findall(qn("w:tc")):
+            r = tc.find(f"{W}p/{W}r")
+            if r is None:
+                continue
+            rpr = r.get_or_add_rPr()
+            fonts = rpr.get_or_add_rFonts()
+            fonts.set(qn("w:ascii"), "宋体")
+            fonts.set(qn("w:hAnsi"), "宋体")
+            fonts.set(qn("w:eastAsia"), "仿宋_GB2312")
+            # 加粗与字号：克隆写值后必须保留
+            rpr.append(OxmlElement("w:b"))
+            sz = OxmlElement("w:sz")
+            sz.set(qn("w:val"), "21")
+            rpr.append(sz)
+    return sample
+
+
+def test_clone_path_normalizes_western_font_of_written_cells():
+    """B组-1：克隆路径写值的 run 西文字体统一 Arial Narrow / eastAsia 仿宋，不再继承原型的不一致字体。"""
+    doc = Document()
+    sample = _sample_with_bad_western_font(doc)
+    lib = _lib(["项目", "期末", "期初"],
+               [{"label": "银行存款", "values": [1234567.5, 2000.0]},
+                {"label": "合计", "values": [1234567.5, 2000.0]}])
+    out = tl.render_cloned_table(sample, lib, header_rows=1)
+    assert out is not None
+    rows = _tr(out)
+    for row_idx in (1, 2):  # 数据行全列（首列 label + 数值列）
+        for cell_idx in (0, 1, 2):
+            fonts = _fonts_of(out, row_idx, cell_idx)
+            assert fonts is not None
+            assert fonts.get(f"{W}ascii") == "Arial Narrow"
+            assert fonts.get(f"{W}hAnsi") == "Arial Narrow"
+            assert fonts.get(f"{W}cs") == "Arial Narrow"
+            assert fonts.get(f"{W}eastAsia") == "仿宋_GB2312"
+
+
+def test_clone_path_keeps_prototype_size_and_bold():
+    """字体统一只动字体族：原型 run 的字号 / 加粗保留（合计行加粗是版式要求）。"""
+    doc = Document()
+    sample = _sample_with_bad_western_font(doc)
+    lib = _lib(["项目", "期末", "期初"], [{"label": "银行存款", "values": [1.0, 2.0]}])
+    out = tl.render_cloned_table(sample, lib, header_rows=1)
+    assert out is not None
+    rpr = _cells(_tr(out)[1])[0][2].find(f"{W}p/{W}r/{W}rPr")
+    assert rpr.find(f"{W}b") is not None
+    assert rpr.find(f"{W}sz").get(f"{W}val") == "21"
+
+
+def test_clone_path_sets_fonts_when_prototype_has_no_rpr():
+    """原型 run 无 rPr（继承文档默认字体）时也要写全交付口径字体族。"""
+    doc = Document()
+    sample = _flat_sample(doc, ["项目", "期末"])
+    for tr in sample.findall(qn("w:tr"))[1:]:  # 去掉原型 rPr
+        for tc in tr.findall(qn("w:tc")):
+            r = tc.find(f"{W}p/{W}r")
+            if r is not None:
+                rpr = r.find(qn("w:rPr"))
+                if rpr is not None:
+                    r.remove(rpr)
+    lib = _lib(["项目", "期末"], [{"label": "银行存款", "values": [1.0]}])
+    out = tl.render_cloned_table(sample, lib, header_rows=1)
+    fonts = _fonts_of(out, 1, 1)
+    assert fonts is not None and fonts.get(f"{W}ascii") == "Arial Narrow"
+    assert fonts.get(f"{W}eastAsia") == "仿宋_GB2312"
+
+
+def test_clone_path_leaves_header_fonts_untouched():
+    """表头行保留模板版式（不经 ``_set_cell_text``），原型的不一致西文字体不被改写。"""
+    doc = Document()
+    sample = _sample_with_bad_western_font(doc)
+    # 表头行也打上坏字体，克隆后应原样保留
+    hdr_tc = _tr(sample)[0].findall(qn("w:tc"))[1]
+    hdr_rpr = hdr_tc.find(f"{W}p/{W}r").get_or_add_rPr()
+    hdr_fonts = hdr_rpr.get_or_add_rFonts()
+    hdr_fonts.set(qn("w:ascii"), "宋体")
+    hdr_fonts.set(qn("w:hAnsi"), "宋体")
+    lib = _lib(["项目", "期末", "期初"], [{"label": "银行存款", "values": [1.0, 2.0]}])
+    out = tl.render_cloned_table(sample, lib, header_rows=1)
+    assert out is not None
+    hdr_fonts_out = _cells(_tr(out)[0])[1][2].find(f"{W}p/{W}r/{W}rPr").find(f"{W}rFonts")
+    assert hdr_fonts_out.get(f"{W}ascii") == "宋体"
+
+
 def test_zero_and_empty_are_blank_and_text_passthrough():
     doc = Document()
     sample = _flat_sample(doc, ["项目", "期末", "期初"])
