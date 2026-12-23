@@ -351,6 +351,16 @@ WHERE l.project_id = :pid AND l.year = :yr
 - R001 是 no-op（基线回滚太危险，仅文档记录）
 - 当前已落地：V001~V006 / R001~R006
 
+### 新表准入规则（2026-12-23 死表盘点沉淀）
+
+建表前先查平台是否已有承载表，避免同义双表与死表累积：
+
+1. **建表前必 grep 复用**：先查 `backend/app/models/` 与 `docs/database/database-tables.md`，确认没有语义重合的既有表；有则复用或扩展，不新建。历史教训：`account_note_mapping` / `note_account_mappings` 同义双表、`budget_hours` / `risk_matrix_records` 建了 ORM 却零消费方。
+2. **新业务表必须三层一致**：迁移 `V*.sql` + 配对 `R*.sql` + ORM `__tablename__` 声明；有意不映射 ORM 的，必须在 `SchemaDriftDetector.KNOWN_ALLOWLIST` 登记并写明设计裁决理由（见 `docs/database/lazy-create-tables-inventory.md` 判据）。
+3. **禁止懒建**：业务表不得在路由/service 里 `CREATE TABLE IF NOT EXISTS`（H4 守卫 `test_cleanup_h4_lazy_table_scan.py` 卡点）。
+4. **一次性脚本的备份表同批处置**：一次性清理/迁移脚本建的备份表，删脚本时必须同批决定表的去留——脚本还在且支持 `--rollback` 的保留表 + 豁免；脚本已删（回滚能力已失）的，表与豁免条目一并删（先例：V295 删 MCP 死表、V296 删 `_note_ai_text_backup` / `_note_wrong_year_orphan_backup`）。「脚本用完即删」铁律不得只删脚本留表。
+5. **删表前必查三样**：真实数据量（`count(*)`）、生产代码引用（grep 表名 + ORM 类名）、回滚脚本依赖（R*.sql 是否读它）；有数据或依赖即不删，宁缺勿造反过来是宁留勿误删。
+
 
 ## Spec 目标设定规约（2026-05-11 沉淀）
 

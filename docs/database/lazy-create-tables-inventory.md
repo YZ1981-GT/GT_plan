@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 业务路由懒建（`KNOWN_LAZY_TABLES`） | 0 | 是 | 当前已全部收口/迁移，为空 |
 | 基础设施（`INFRA_TABLES`） | 3 | 否 | 迁移系统自身依赖，无法用迁移创建 |
-| 一次性运维脚本（`ONE_OFF_SCRIPT_TABLES`） | 3 | 否 | 仅人工执行脚本时建，生产路径永不触达 |
+| 一次性运维脚本（`ONE_OFF_SCRIPT_TABLES`） | 2 | 否 | 仅人工执行脚本时建，生产路径永不触达 |
 | 已迁移入 D6（`MIGRATED_TO_D6_TABLES`） | 4 | 已清 | V040/V041 收口 |
 | 已彻底消除（`ELIMINATED_LAZY_TABLES`） | 1 | 已清 | 收口哈希链后删除懒建 |
 
@@ -56,12 +56,11 @@
 
 | 表 | 建表脚本 | 性质 |
 |---|---|---|
-| `_note_ai_text_backup` | `backend/scripts/fix/_fix_clear_stale_ai_text_content.py` | 清理「已底稿同步章节的残留 AI 草稿 `text_content`」前的回滚备份 |
 | `_note_text_markdown_backup` | `backend/scripts/diagnose_note_text_markdown.py` | 清理 `text_content` 里 markdown 残留（`###`/`**`）前的回滚备份 |
 | `custom_query_templates` | `backend/scripts/_ensure_custom_query_tables.py` | 旧库/新环境缺表时的**幂等自愈**，非新建语义 |
 
-两张 `_note_*_backup` 的清理动作已完成，但脚本的 `--rollback` 分支依赖它们，故**保留不删**；
-两者均已在 `SchemaDriftDetector.KNOWN_ALLOWLIST` 登记（否则启动会报 `db_extra` 漂移噪音）。
+`_note_text_markdown_backup` 的清理动作已完成，但脚本的 `--rollback` 分支依赖它们，故**保留不删**；
+已在 `SchemaDriftDetector.KNOWN_ALLOWLIST` 登记（否则启动会报 `db_extra` 漂移噪音）。
 
 `custom_query_templates` 属特殊情形：它**本来就有迁移**（V033 建表 + V051 补 4 列 +
 V101 加 `shared_project_ids`），脚本只是为「模板功能报表不存在」这类单点故障提供快速自愈。
@@ -100,3 +99,7 @@ V101 加 `shared_project_ids`），脚本只是为「模板功能报表不存在
   `test_inventory_contains_all_known_tables` / `test_this_spec_tables_identified` /
   `test_formula_audit_log_delegated` 保证「登记的都写进了本文档」。
   只改一侧必然打红 —— 这是有意的。
+> 2026-12-23 死表盘点第二轮：`_note_ai_text_backup` 的建表脚本
+> `_fix_clear_stale_ai_text_content.py` 已不在仓库（回滚能力已失），表与豁免条目随
+> **V296** 删除；同批删除 `_note_wrong_year_orphan_backup`（脚本同样不在仓库，2026-07-26
+> 联动评审已写明使命完成可 drop）与 `_note_text_ch8_backup` 的死豁免条目（表已不在库）。

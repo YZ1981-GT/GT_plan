@@ -33,7 +33,7 @@ EXCLUDE_DIRS = {
     ".kiro",
 }
 
-# 已知的懒建表清单（与 docs/lazy-create-tables-inventory.md 一致）
+# 已知的懒建表清单（与 docs/database/lazy-create-tables-inventory.md 一致）
 # 注：account_note_mapping + consol_cell_comments 已由 Task 8 迁移入 D6（V040），
 # consol_worksheet_data + consol_note_data 已由复盘补充迁移入 D6（V041），
 # formula_audit_log 已由实施后复盘（2026-06-01）彻底收口哈希链（rollback 端点
@@ -74,8 +74,10 @@ INFRA_TABLES = {
 # 前两张是清理脚本的回滚备份表（`--rollback` 依赖它们，故清理完成后仍保留）；
 # 第三张是「表缺失时快速自愈」脚本，其列集/索引集显式声明与 ORM + V033/V051/V101
 # 对齐（见脚本头部 R10.5 单一真源约束）。
+# 🔴 _note_ai_text_backup 的建表脚本 _fix_clear_stale_ai_text_content.py 已不在仓库，
+#    表与豁免条目随 V296（2026-12-23）删除，登记项同批移除（本表只是清单登记，
+#    删脚本不改变「扫描不到 CREATE TABLE」的事实，移除是为避免指向不存在的脚本）。
 ONE_OFF_SCRIPT_TABLES = {
-    "_note_ai_text_backup": "backend/scripts/fix/_fix_clear_stale_ai_text_content.py",
     "_note_text_markdown_backup": "backend/scripts/diagnose_note_text_markdown.py",
     "custom_query_templates": "backend/scripts/_ensure_custom_query_tables.py",
 }
@@ -132,12 +134,12 @@ class TestH4LazyTableScan:
 
     def test_inventory_document_exists(self):
         """清单文档已创建。"""
-        inventory = REPO_ROOT / "docs" / "lazy-create-tables-inventory.md"
+        inventory = REPO_ROOT / "docs" / "database" / "lazy-create-tables-inventory.md"
         assert inventory.exists(), f"清单文档不存在: {inventory}"
 
     def test_inventory_contains_all_known_tables(self):
         """清单文档包含所有已知懒建表（含已迁移的）。"""
-        inventory = REPO_ROOT / "docs" / "lazy-create-tables-inventory.md"
+        inventory = REPO_ROOT / "docs" / "database" / "lazy-create-tables-inventory.md"
         content = inventory.read_text(encoding="utf-8")
         for table_name in KNOWN_LAZY_TABLES:
             assert table_name in content, (
@@ -197,7 +199,7 @@ class TestH4LazyTableScan:
 
     def test_this_spec_tables_identified(self):
         """本 spec 处理的表（account_note_mapping + consol_cell_comments）已标记。"""
-        inventory = REPO_ROOT / "docs" / "lazy-create-tables-inventory.md"
+        inventory = REPO_ROOT / "docs" / "database" / "lazy-create-tables-inventory.md"
         content = inventory.read_text(encoding="utf-8")
         for table_name in THIS_SPEC_TABLES:
             assert table_name in content, (
@@ -206,7 +208,7 @@ class TestH4LazyTableScan:
 
     def test_formula_audit_log_delegated(self):
         """formula_audit_log 已标记为 formula-engine-unification spec 处理。"""
-        inventory = REPO_ROOT / "docs" / "lazy-create-tables-inventory.md"
+        inventory = REPO_ROOT / "docs" / "database" / "lazy-create-tables-inventory.md"
         content = inventory.read_text(encoding="utf-8")
         assert "formula_audit_log" in content
         assert "formula-engine" in content.lower() or "formula-engine-unification" in content

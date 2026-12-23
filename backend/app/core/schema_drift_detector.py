@@ -219,20 +219,18 @@ class SchemaDriftDetector:
         # V219 分类 / 场景拆分前的原值快照；R219 只读它恢复（现值仍等于迁移结果的行），业务代码零读写，不建 ORM。
         "project_classification_v219_backup",
         "_note_guidance_split_backup",
-        "_note_text_ch8_backup",
         # 附注治理一次性清理脚本的回滚备份表（用完保留以支持 --rollback）：
-        # _note_ai_text_backup（清理 text_content 残留 AI 草稿）
-        # _note_wrong_year_orphan_backup（清理错误年度孤儿披露记录）
-        # _note_text_markdown_backup（清理 text_content 的 markdown 残留）
-        "_note_ai_text_backup",
-        "_note_wrong_year_orphan_backup",
+        # _note_text_markdown_backup（清理 text_content 的 markdown 残留；脚本与 --rollback 仍在）
+        # 🔴 _note_ai_text_backup / _note_wrong_year_orphan_backup 两条豁免已于 V296（2026-12-23）
+        #    删除：建表脚本已不在仓库、回滚能力已失，表本身随 V296 删除。
+        # 🔴 _note_text_ch8_backup 豁免条目同批移除：表已不在库（to_regclass=NULL），是死条目。
         "_note_text_markdown_backup",
         # checklist_responses: 裸 SQL 迁移建表，无独立 ORM 模型（数据通过 raw SQL 操作）
         "checklist_responses",
         # custom_account_packages: 裸 SQL 迁移建表
         "custom_account_packages",
         # ── V154 Excel 模板覆盖层版本台账（有意不做 ORM 映射）────────────────────
-        # 🔴 与下面 V149 那两张「未接通结构」不同：本表三层全接通
+        # 🔴 本表与 V149 那两张已删的 MCP 死表相反：三层全接通
         #    （迁移 V154 + services/wp_template_override.py 的 6 个 async 函数 +
         #     routers/wp_template_override_router.py 已注册进 router_registry）。
         #    不映射 ORM 是**设计裁决**，理由是表上的三条约束全靠 DB 承载：

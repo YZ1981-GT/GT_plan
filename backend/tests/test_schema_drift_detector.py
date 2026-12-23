@@ -283,6 +283,29 @@ class TestKnownAllowlist:
             "请从 KNOWN_ALLOWLIST 删除该条目"
         )
 
+    def test_dropped_dead_tables_not_in_allowlist(self):
+        """已删死表的豁免条目必须同步移除 —— 反向锁死（2026-12-23 死表盘点第二/三轮）。
+
+        与上面三条「在 allowlist 且无 ORM」相反，这条断言的是**不在**：V295 删了
+        ai_chat_mcp_call_log / ai_chat_mcp_token_revocations，V296 删了
+        _note_ai_text_backup / _note_wrong_year_orphan_backup，_note_text_ch8_backup
+        是表已不在库的死条目 —— 五个名字都不得再留在 KNOWN_ALLOWLIST。
+        变异检验坐实：无此守卫时把条目加回去全绿（allowlist 只是屏蔽噪音的清单，
+        没人断言它不膨胀）⇒ 死豁免会无声累积。
+        """
+        dropped = {
+            "ai_chat_mcp_call_log",          # V295
+            "ai_chat_mcp_token_revocations",  # V295
+            "_note_ai_text_backup",           # V296
+            "_note_wrong_year_orphan_backup",  # V296
+            "_note_text_ch8_backup",           # 表已不在库，死条目
+        }
+        leaked = dropped & {t.lower() for t in SchemaDriftDetector.KNOWN_ALLOWLIST}
+        assert not leaked, (
+            f"已删死表仍留在 KNOWN_ALLOWLIST: {sorted(leaked)} —— "
+            "删表/清死条目时必须同批移除豁免，否则豁免无声累积"
+        )
+
 
 class TestNonPgSkip:
     """非 PG 方言（SQLite 测试）退化为返回空。"""
