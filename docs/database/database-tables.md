@@ -639,8 +639,8 @@ AI 模型配置、对话会话/消息/运行、AI 产出与待确认记录、底
 
 | 表名 | 建表迁移 | 状态 | 用途 |
 |------|----------|------|------|
-| `ai_chat_mcp_call_log` | `V149__ai_chat_mcp_scoped_tokens.sql` | 存在 | AI 对话经 MCP 调用工具的日志 |
-| `ai_chat_mcp_token_revocations` | `V149__ai_chat_mcp_scoped_tokens.sql` | 存在 | MCP 作用域令牌的吊销记录 |
+| `ai_chat_mcp_call_log` | `V149__ai_chat_mcp_scoped_tokens.sql` | 已删除（V295__drop_ai_chat_mcp_dead_tables.sql） | AI 对话经 MCP 调用工具的日志（实现走 Redis + audit_log，DB 表从未写入） |
+| `ai_chat_mcp_token_revocations` | `V149__ai_chat_mcp_scoped_tokens.sql` | 已删除（V295__drop_ai_chat_mcp_dead_tables.sql） | MCP 作用域令牌的吊销记录（实现走 Redis SET + TTL） |
 | `app_audit_log` | `V050__audit_log_table.sql` | 存在 | 轻量操作审计（密码确认、EQCR 判断、质控报告导出等写入） |
 | `checklist_responses` | `V085__checklist_responses.sql` | 存在 | 底稿检查表 / HTML 表单逐项填写内容，按 (wp_id, item_id) 唯一；最初为 A1-15/A1-16 核对表建，现为各底稿通用 |
 | `consol_note_mapping_rule_template` | `V202__consol_note_mapping_reuse_and_reference.sql` | 已删除（V253__retire_consol_note_v202.sql） | 合并附注映射规则模板（已退役） |

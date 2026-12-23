@@ -247,17 +247,12 @@ class SchemaDriftDetector:
         #    本条与「无 ORM 模型」双向锁死，见 tests/test_schema_drift_detector.py
         #    的 test_v154_override_version_table_allowlisted_and_unmapped。
         "workpaper_template_override_version",
-        # ── V149 MCP scoped token（dsh-agent-panel-integration Task 25）────────────
-        # 🔴 这两张表当前是**未接通的结构**，不是历史残留：
-        #    V149 注释写「持久化，跨进程可见」，而实现 `services/ai_chat/mcp_token.py`
-        #    的撤销集与 `mcp_budget.py` 的配额都是**进程内 dict**（docstring 自述
-        #    「撤销通过 revocation set（内存，进程级）」）。全后端对这两张表零读写。
-        #    → 屏蔽 drift 噪音，但接通持久化（或回滚 V149）仍是待办；届时应删本条并
-        #      补 ORM 模型，而不是让它长期停留在 allowlist 里。
-        "ai_chat_mcp_call_log",
-        "ai_chat_mcp_token_revocations",
+        # ── V149 MCP 审计死表已删（V295，2026-12-20 死表盘点裁决「回滚删表」）────────
+        #    配额走 services/ai_chat/mcp_budget.py 的 Redis Lua、撤销走 mcp_token.py 的
+        #    Redis SET（带 TTL）、审计走 audit_log ⇒ 两张表 + ai_chat_runs 三列全后端零读写，
+        #    属实现与设计不符的残留，故删表而非接通，相应豁免同批删除。
         # ── V155 OO 内容修订号（有意不做 ORM 映射）──────────────────────────────
-        # 🔴 与上面 V149 那两张「未接通结构」不同：本表三层全接通
+        # 🔴 与上面 V149 那两张已删的 MCP 死表不同：本表三层全接通
         #    （迁移 V155 + services/onlyoffice_room_identity.py 的
         #     `_content_revision` 读 / `bump_oo_content_revision` 写，后者由 D2 的
         #     push_html_to_excel 在真的改写受管内容后调用）。
@@ -300,10 +295,6 @@ class SchemaDriftDetector:
         #    → 因此这两列**有意**只走裸 SQL，不是漏映射。
         ("working_paper", "content_revision"),
         ("working_paper", "current_content_version_id"),
-        # ── V149 ai_chat_runs 的 MCP 计量列（与上面两张 MCP 表同因，未接通）────────
-        ("ai_chat_runs", "mcp_token_issued"),
-        ("ai_chat_runs", "mcp_calls_used"),
-        ("ai_chat_runs", "mcp_total_bytes"),
     })
 
     # ORM 定义但 DB 可能不存在的列（graceful 降级场景，如 pgvector 扩展未安装）

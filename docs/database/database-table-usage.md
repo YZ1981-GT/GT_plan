@@ -1400,7 +1400,10 @@
 | `risk_assessments` / `workpaper_review_records` / `custom_workbook_unit_authorities` / `procedure_template_revisions` | —                             | 仅测试使用，业务代码未引用                                                                |
 | `budget_hours` / `risk_matrix_records`                                                                                | —                             | 仅前端字面量，无后端引用                                                                 |
 | `ai_analysis_item` / `ai_evidence_items`                                                                              | AI 分析条目 / AI 证据项              | 无后端引用（`ai_evidence_items` 被上面的链表外键引用）                                        |
-| `ai_chat_mcp_call_log` / `ai_chat_mcp_token_revocations` / `working_paper_oo_content_revision`                        | MCP 调用日志 / MCP 令牌撤销 / OO 内容修订 | 仅迁移中建表，没有 ORM 映射。`ai_chat_mcp_*` 在 `schema_drift_detector.py` 白名单中，注释说明是有意暂缓 |
+| `working_paper_oo_content_revision`                                                                                  | OO 内容修订                        | 仅迁移中建表，没有 ORM 映射；设计裁决保留（裸 SQL 原子自增，映射 ORM 会引竞态）         |
+
+> 注：`ai_chat_mcp_call_log` / `ai_chat_mcp_token_revocations` 曾在本表列出（V149 建、无 ORM 映射、后端零读写），
+> 2026-12-23 死表盘点裁决「回滚删表」已由 **V295** 删除两表 + `ai_chat_runs` 三个 MCP 计量列，`schema_drift_detector.py` 的相应豁免同批移除。
 
 > 注：以上清单来自第一轮静态扫描，个别结论（如 `ai_evidence_items` 是否真的无引用）在后续检查中有修正。删除任何表前，都要先查生产库是否有数据。
 
@@ -1791,41 +1794,6 @@
 | `confidence`    | 置信度   | （据字段名）                  | 金额（2 位小数） |     | 是   |                       |
 | `is_deleted`    | 是否已删除 | 通用字段，见文首                | 是 / 否     |     | 否   |                       |
 | `created_at`    | 创建时间  | 通用字段，见文首                | 时间        |     | 否   |                       |
-
-### `ai_chat_mcp_call_log`
-
-**字段**（来自建表迁移）：
-
-来源 `V149__ai_chat_mcp_scoped_tokens.sql`，无 ORM 映射（已在 schema 漂移白名单中）。
-
-| 字段             | 中文名    | 说明              | 类型         | 主键  | 可空  | 外键  |
-| -------------- | ------ | --------------- | ---------- | --- | --- | --- |
-| `id`           | 主键     | 记录编号            | 编号         | 是   | 否   |     |
-| `run_id`       | 执行编号   | 所属 AI 执行        | 编号         |     | 否   |     |
-| `tool_call_id` | 工具调用编号 | 本次工具调用的标识       | 文本（≤128 字） |     | 否   |     |
-| `tool_name`    | 工具名称   | 被调用的工具          | 文本（≤64 字）  |     | 否   |     |
-| `token_id`     | 令牌编号   | 使用的临时令牌         | 文本（≤32 字）  |     | 否   |     |
-| `user_id`      | 用户编号   | 发起人             | 编号         |     | 否   |     |
-| `project_id`   | 项目编号   | 所属项目            | 编号         |     | 否   |     |
-| `status`       | 状态     | 调用状态，默认 started | 文本（≤20 字）  |     | 否   |     |
-| `result_bytes` | 结果字节数  | 返回内容大小          | 整数         |     | 否   |     |
-| `duration_ms`  | 耗时（毫秒） | 调用耗时            | 整数         |     | 否   |     |
-| `error_code`   | 错误码    | 失败时的错误码         | 文本（≤64 字）  |     | 是   |     |
-| `created_at`   | 创建时间   | 通用字段            | 时间         |     | 否   |     |
-
-### `ai_chat_mcp_token_revocations`
-
-**字段**（来自建表迁移）：
-
-来源 `V149__ai_chat_mcp_scoped_tokens.sql`，无 ORM 映射。
-
-| 字段           | 中文名  | 说明                    | 类型        | 主键  | 可空  | 外键  |
-| ------------ | ---- | --------------------- | --------- | --- | --- | --- |
-| `token_id`   | 令牌编号 | 被撤销的令牌（主键）            | 文本（≤32 字） | 是   | 否   |     |
-| `run_id`     | 执行编号 | 所属 AI 执行              | 编号        |     | 否   |     |
-| `user_id`    | 用户编号 | 令牌所属用户                | 编号        |     | 否   |     |
-| `revoked_at` | 撤销时间 | 撤销的时间点                | 时间        |     | 否   |     |
-| `reason`     | 撤销原因 | 默认 run_terminal（执行结束） | 文本（≤64 字） |     | 否   |     |
 
 ### `working_paper_oo_content_revision`
 

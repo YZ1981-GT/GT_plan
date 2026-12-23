@@ -8138,37 +8138,6 @@
 
 ## 附：只在迁移 SQL 中建的表
 
-### `ai_chat_mcp_call_log`
-
-建表迁移：`V149__ai_chat_mcp_scoped_tokens.sql`。AI 对话经 MCP 调用工具的日志
-
-```sql
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid()
-  run_id UUID NOT NULL
-  tool_call_id VARCHAR(128) NOT NULL
-  tool_name VARCHAR(64) NOT NULL
-  token_id VARCHAR(32) NOT NULL
-  user_id UUID NOT NULL
-  project_id UUID NOT NULL
-  status VARCHAR(20) NOT NULL DEFAULT 'started'
-  result_bytes INTEGER NOT NULL DEFAULT 0
-  duration_ms INTEGER NOT NULL DEFAULT 0
-  error_code VARCHAR(64)
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-```
-
-### `ai_chat_mcp_token_revocations`
-
-建表迁移：`V149__ai_chat_mcp_scoped_tokens.sql`。MCP 作用域令牌的吊销记录
-
-```sql
-  token_id VARCHAR(32) PRIMARY KEY
-  run_id UUID NOT NULL
-  user_id UUID NOT NULL
-  revoked_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  reason VARCHAR(64) NOT NULL DEFAULT 'run_terminal'
-```
-
 ### `app_audit_log`
 
 建表迁移：`V050__audit_log_table.sql`。轻量操作审计（密码确认、EQCR 判断、质控报告导出等写入）
