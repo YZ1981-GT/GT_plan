@@ -351,3 +351,41 @@ class TestRetryableSemantics:
         result = await extract(str(docx_file), docx_file.name, ocr_call=FakeOcr())
         assert result.ok is True
         assert result.retryable is True
+
+
+class TestDamagedFilesAndMissingDependency:
+    """损坏文件 / 依赖没装：中文原因、不带库原文与临时路径、不可重试（2026-12-22 附件联动复盘修复）。
+
+    修复前 PyMuPDF 的 FileDataError（RuntimeError 子类）落进「依赖缺失」分支：英文原文带临时路径写进
+    失败原因，并按可重试白重试 3 次；损坏的 docx / xlsx 也按可重试处理。
+    """
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("name", "content", "label"),
+        [
+            ("坏.pdf", b"%PDF-1.4 corrupt garbage", "PDF"),
+            ("坏.docx", b"not a zip package", "Word"),
+            ("坏.xlsx", b"not a zip package", "Excel"),
+        ],
+    )
+    async def test_damaged_file_is_final_and_clean(self, tmp_path: Path, name: str, content: bytes, label: str):
+        p = tmp_path / name
+        p.write_bytes(content)
+        result = await extract(str(p), name, ocr_call=FakeOcr())
+        assert result.method == "failed" and result.text == ""
+        assert result.retryable is False
+        assert result.error.startswith(f"{label}文件已损坏")
+        assert str(tmp_path) not in result.error and "Failed" not in result.error
+
+    @pytest.mark.asyncio
+    async def test_missing_libreoffice_is_final(self, tmp_path: Path, monkeypatch):
+        import shutil
+
+        monkeypatch.setattr(shutil, "which", lambda _name: None)
+        p = tmp_path / "旧合同.doc"
+        p.write_bytes(b"legacy doc bytes")
+        result = await extract(str(p), p.name, ocr_call=FakeOcr())
+        assert result.method == "failed"
+        assert result.retryable is False
+        assert "LibreOffice" in result.error and "本机未安装" in result.error

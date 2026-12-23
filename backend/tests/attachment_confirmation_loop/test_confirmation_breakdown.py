@@ -185,7 +185,12 @@ async def test_family_without_confirmations_keeps_original_rule(world):
 
     assert await confirmation_breakdown(world.db, world.target.id, "D0") is None
     view = await AttachmentService(world.db).get_wp_attachments(wp.id)
-    assert view["evidence_requirements"] == [{"type": "confirmation", "label": "函证回函件", "satisfied": True}]
+    # 要求行另带级别 / 声明键 / 提供方 / 放行等字段（spec attachment-evidence-policy-closure R1~R3）；
+    # 本用例只钉「族内没登记函证 ⇒ 按整稿回函判定、可放行」
+    reqs = view["evidence_requirements"]
+    assert [(r["type"], r["label"], r["satisfied"], r["provided_by"], r["waivable"]) for r in reqs] == [
+        ("confirmation", "函证回函件", True, ["D0"], True),
+    ]
 
 
 async def test_breakdown_failure_is_unknown_not_false_ready(world, monkeypatch):

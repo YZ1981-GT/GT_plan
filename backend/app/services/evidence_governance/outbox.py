@@ -6,8 +6,9 @@ Design: §3.1 信任边界(§6 同事务), §5.4 stale/统一图, §7.1 outbox/i
 Properties: P25 (审计事件覆盖 — 同事务)
 
 - **outbox**：与业务变化 + command-root 审计 **同事务** 写入（facade 保证）；按 ``event_id``
-  幂等（``ON CONFLICT DO NOTHING``），worker 稍后读取并发布（外部 I/O 不占长事务，
-  design §3.1）。有界抖动退避 + dead-letter（``compute_backoff`` 复用 command_audit）。
+  幂等（``ON CONFLICT DO NOTHING``）。当前只做留痕、没有消费者（ADR-AEP-06，spec
+  attachment-evidence-policy-closure R6）；``claim_pending`` / ``mark_done`` / ``mark_failed``
+  （有界抖动退避 + dead-letter，``compute_backoff`` 复用 command_audit）留给将来的消费者。
 - **inbox**：按 ``event_id`` 幂等消费，避免重复副作用（P14/P25 语义支撑）。
 
 不 commit：本 service 只 ``add/flush``（facade 管理短事务边界）。事件 payload 只放脱敏可
@@ -95,7 +96,7 @@ class OutboxService:
     async def claim_pending(self, *, limit: int = 50) -> list[EvidenceOutbox]:
         """认领 due 的 pending 行（``FOR UPDATE SKIP LOCKED``），置为 processing。
 
-        供 outbox worker 使用；只 flush，事务由 worker 管理。
+        留给将来的消费者（当前生产没有调用方）；只 flush，事务由调用方管理。
         """
         now = datetime.now(timezone.utc)
         t = EvidenceOutbox

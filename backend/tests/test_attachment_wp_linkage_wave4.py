@@ -208,8 +208,8 @@ class TestGetWpAttachmentsEvidenceReq:
                 return_value={"wp_code": "E1", "project_id": seeded_db["project_id"], "prefill_stale": False, "audit_year": None},
             ),
             patch(
-                # 证据就绪度走严格版（EvidenceReadinessService._evaluate_strict 现场 import）
-                "app.services.workpaper_evidence_requirements.build_evidence_requirements_strict",
+                # 证据就绪度按组判定，逐类调用 item_satisfies_type（EvidenceReadinessService._evaluate_strict 现场 import）
+                "app.services.workpaper_evidence_requirements.item_satisfies_type",
                 side_effect=RuntimeError("boom"),
             ),
         ):

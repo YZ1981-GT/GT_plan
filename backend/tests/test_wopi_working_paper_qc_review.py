@@ -553,8 +553,9 @@ class TestQCEngine:
         blocking = [r for r in engine.rules if r.severity == "blocking"]
         warning = [r for r in engine.rules if r.severity == "warning"]
         info = [r for r in engine.rules if r.severity == "info"]
-        assert len(blocking) == 9
-        assert len(warning) == 10
+        # QC-17 证据充分性改为提示级（spec attachment-evidence-policy-closure ADR-AEP-05）：阻断 9→8、提示 10→11
+        assert len(blocking) == 8
+        assert len(warning) == 11
         assert len(info) == 1
 
     @pytest.mark.asyncio

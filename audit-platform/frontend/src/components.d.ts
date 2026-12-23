@@ -587,6 +587,7 @@ declare module 'vue' {
     EvidenceGroupExpand: typeof import('./components/workpaper/EvidenceGroupExpand.vue')['default']
     EvidenceLinkPanel: typeof import('./components/workpaper/EvidenceLinkPanel.vue')['default']
     EvidenceRefsTab: typeof import('./components/evidence-governance/EvidenceRefsTab.vue')['default']
+    EvidenceWaiverDialog: typeof import('./components/workpaper/EvidenceWaiverDialog.vue')['default']
     ExcelImportPreviewDialog: typeof import('./components/common/ExcelImportPreviewDialog.vue')['default']
     ExpenseAnalysisDialog: typeof import('./components/workpaper/ExpenseAnalysisDialog.vue')['default']
     ExportDialog: typeof import('./components/ExportDialog.vue')['default']

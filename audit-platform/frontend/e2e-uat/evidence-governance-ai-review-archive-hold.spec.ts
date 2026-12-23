@@ -14,9 +14,10 @@
  *            completion-block=true；读端点暴露 version/hash/确认/locator/is_stale。
  *   - UAT-12 归档完整性：clean 集合归档 preflight+build 成功、封存包离线验签通过、成功归档
  *            NOT 生成 blocking difference report；篡改封存包离线验签失败并给出机器可读差异。
- *   - UAT-13 删除清理覆盖无绕过（一票否决）：active hold 覆盖附件 → 覆盖(version-replace)
- *            返回 423 LEGAL_HOLD_ACTIVE 零效果；purge 四条件(hold active) → allowed=false
- *            delta=0 unmet=[hold_active]，即使 retention_expired=true 且主体具 purge 能力。
+ *   - UAT-13 删除清理覆盖无绕过（一票否决）：active hold 覆盖附件 → 删除附件(DELETE /api/attachments/{id})
+ *            返回 423 LEGAL_HOLD_ACTIVE 零效果（替换版本端点已下线，spec attachment-evidence-policy-closure
+ *            R8.6）；purge 四条件(hold active) → allowed=false delta=0 unmet=[hold_active]，即使
+ *            retention_expired=true 且主体具 purge 能力。
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * 设计边界（design §10.2）：Playwright 只验证「用户可见 / 浏览器可达的流程与网络契约」，
@@ -442,29 +443,35 @@ test.describe('UAT-12 归档完整性（失败才有 blocking report / 成功离
 
 // ─────────────────────────────────────────────────────────────────────────────
 // UAT-13 删除清理覆盖无绕过 (R13) — 一票否决
-//   active hold 覆盖附件 → 覆盖(version-replace)=423 零效果；purge 四条件(hold active)
+//   active hold 覆盖附件 → 删除附件=423 零效果；purge 四条件(hold active)
 //   → allowed=false delta=0，即使 retention_expired=true 且 admin 具 purge 能力，亦无绕过。
+//   替换版本端点已下线（spec attachment-evidence-policy-closure R8.6），保全下的破坏性操作改用删除附件。
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('UAT-13 删除清理覆盖无绕过（一票否决）', () => {
-  test('active hold 下 覆盖=423 LEGAL_HOLD_ACTIVE 零效果 + purge 四条件 allowed=false delta=0', async ({
+  test('active hold 下 删除附件=423 LEGAL_HOLD_ACTIVE 零效果 + purge 四条件 allowed=false delta=0', async ({
     request,
   }) => {
     const token = await login(request)
     const { projectId, year } = await pickProject(request, token)
 
-    // 0) 上传真实附件
-    const { attachmentId } = await uploadAttachment(request, token, projectId, year)
+    // 删除附件（进回收站）：DELETE /api/attachments/{id} 不在治理前缀下，api() 只封装了 get/post
+    const deleteAttachment = async (id: string): Promise<ApiResult> => {
+      const resp = await request.delete(`${API}/api/attachments/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const body = await resp.json().catch(() => ({}))
+      return { status: resp.status(), body, data: unwrap(body) }
+    }
 
-    // 1) 基线：无 hold 时覆盖成功（生成 v2）——证明覆盖端点本身可用，后续 423 确为 hold 否决
-    const baseRep = await api(
-      request,
-      'post',
-      base(projectId, year, `/attachments/${attachmentId}/versions`),
-      token,
-      { idempotent: true, data: { new_content_hash: 'a'.repeat(64), impact_confirmed: true } },
-    )
-    expect(baseRep.status, `baseline replace ${JSON.stringify(baseRep.body)}`).toBe(201)
-    expect(baseRep.data.new_version_no).toBe(2)
+    // 0) 上传两份真实附件：一份后面加保全，另一份做无保全的删除基线
+    const { attachmentId } = await uploadAttachment(request, token, projectId, year)
+    const { attachmentId: baselineId } = await uploadAttachment(request, token, projectId, year)
+
+    // 1) 基线：无 hold 时删除另一份附件成功——证明删除端点本身可用，后续 423 确为 hold 否决
+    const baseDel = await deleteAttachment(baselineId)
+    expect(baseDel.status, `baseline delete ${JSON.stringify(baseDel.body)}`).toBe(200)
+    expect(baseDel.data.deleted).toBe(true)
+    expect(baseDel.data.id).toBe(baselineId)
 
     // 2) 创建覆盖该附件的 Legal Hold（固化统一图闭包）
     const hold = await api(request, 'post', base(projectId, year, '/legal-holds'), token, {
@@ -477,18 +484,16 @@ test.describe('UAT-13 删除清理覆盖无绕过（一票否决）', () => {
     expect(hold.status, `create hold ${JSON.stringify(hold.body)}`).toBe(201)
     expect(hold.data.direct_count).toBeGreaterThanOrEqual(1)
 
-    // 3) 覆盖（version-replace）在 active hold 下 → 423 LEGAL_HOLD_ACTIVE（零效果，不新增版本）
-    const held = await api(
-      request,
-      'post',
-      base(projectId, year, `/attachments/${attachmentId}/versions`),
-      token,
-      { idempotent: true, data: { new_content_hash: 'b'.repeat(64), impact_confirmed: true } },
-    )
-    expect(held.status, 'overwrite under hold rejected with 423').toBe(423)
-    expect(held.body.error_code).toBe('LEGAL_HOLD_ACTIVE')
+    // 3) 删除附件在 active hold 下 → 423 LEGAL_HOLD_ACTIVE（零效果，附件不进回收站）。
+    //    这条 423 是路由抛的 HTTPException，错误体为 {code: 423, message: {error_code, message}}，
+    //    不是治理路由的顶层 error_code
+    const held = await deleteAttachment(attachmentId)
+    expect(held.status, `delete under hold ${JSON.stringify(held.body)}`).toBe(423)
+    expect(held.body.code).toBe(423)
+    expect(held.body.message?.error_code).toBe('LEGAL_HOLD_ACTIVE')
 
-    // 3b) 零效果确认：impact 端点显示 has_legal_hold=true 且当前版本仍为 2（覆盖未生效）
+    // 3b) 零效果确认：impact 端点显示 has_legal_hold=true 且当前版本仍为 1（不再生成新版本）；
+    //     impact 的 scope 守卫只认未软删附件，能取到即说明删除未生效
     const impact = await api(
       request,
       'get',
@@ -497,7 +502,7 @@ test.describe('UAT-13 删除清理覆盖无绕过（一票否决）', () => {
     )
     expect(impact.status).toBe(200)
     expect(impact.data.has_legal_hold, 'attachment under legal hold').toBe(true)
-    expect(impact.data.version_no, 'no new version created under hold').toBe(2)
+    expect(impact.data.version_no, 'no new version created under hold').toBe(1)
 
     // 4) purge 四条件门禁：hold active → allowed=false delta=0 unmet=[hold_active]
     //    即使 retention_expired=true 且 admin 具 retention.purge 能力，亦无绕过。

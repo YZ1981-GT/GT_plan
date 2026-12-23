@@ -35,7 +35,7 @@ export const EVIDENCE_TYPE_LABEL: Record<string, string> = Object.fromEntries(
   EVIDENCE_TYPE_OPTIONS.map((opt) => [opt.value, opt.label]),
 )
 
-/** 单个附件上传上限（与后端 `ATTACHMENT_MAX_UPLOAD_MB` 缺省 50MB 一致；超限后端回 413）。 */
+/** 单个附件上传上限（与后端 `ATTACHMENT_MAX_UPLOAD_BYTES` 缺省 50MB 一致；超限后端回 413）。 */
 export const EVIDENCE_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 /** ItemAttachment 槽位的位置键：表页 = sheetKey，单元格 = `item:{序号}`。 */

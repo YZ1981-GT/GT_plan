@@ -4,7 +4,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import ElementPlus, { ElMessage, ElMessageBox } from 'element-plus'
 import WorkpaperAttachmentsDrawer from '../WorkpaperAttachmentsDrawer.vue'
+import { useRoleContextStore } from '@/stores/roleContext'
 import {
   SOURCE_LABEL,
   resolveSourceKeys,
@@ -13,10 +15,12 @@ import {
 
 const mockGet = vi.fn()
 const mockDelete = vi.fn()
+const mockApiPost = vi.fn()
 vi.mock('@/services/apiProxy', () => ({
   api: {
     get: (...args: any[]) => mockGet(...args),
     delete: (...args: any[]) => mockDelete(...args),
+    post: (...args: any[]) => mockApiPost(...args),
   },
 }))
 
@@ -84,6 +88,16 @@ const globalStubs = {
     inheritAttrs: false,
   },
   'el-option': { template: '<option :value="value">{{ label }}</option>', props: ['label', 'value'] },
+  // 放行弹窗本身见 EvidenceWaiverDialog.spec；这里只看抽屉传了什么、收到 waived 后是否重新加载
+  EvidenceWaiverDialog: {
+    template: `<div v-if="modelValue" class="waiver-dialog-stub" :data-project="projectId" :data-wp="wpId"
+      :data-type="evidenceType" :data-label="label" :data-key="requirementKey" :data-level="level">
+      <button type="button" data-testid="stub-waived"
+        @click="$emit('waived', { requirement_key: requirementKey, evidence_type: evidenceType, waiver: null }); $emit('update:modelValue', false)">完成</button>
+    </div>`,
+    props: ['modelValue', 'projectId', 'wpId', 'evidenceType', 'label', 'requirementKey', 'level'],
+    emits: ['update:modelValue', 'waived'],
+  },
 }
 
 const sampleItems = [
@@ -265,7 +279,10 @@ describe('WorkpaperAttachmentsDrawer', () => {
     expect(panel.exists()).toBe(true)
     expect(panel.text()).toContain('银行对账单')
     expect(panel.text()).toContain('缺「银行询证函回函」证据')
-    expect(panel.text()).toContain('尚缺 1 类证据')
+    // 旧响应不带级别按必传（spec attachment-evidence-policy-closure R1.1）；原文案「不阻断编制」随 R4 改掉
+    expect(panel.find('[data-testid="evidence-summary"]').text())
+      .toBe('必传证据缺 1 类：签字、导出和归档前必须补齐或由合伙人标记')
+    expect(panel.text()).not.toContain('不阻断编制')
   })
 
   it('无 evidence_requirements 时不展示应收集清单', async () => {
@@ -686,5 +703,214 @@ describe('WorkpaperAttachmentsDrawer — 主列表失败态与请求生命周期
     await input.trigger('change')
     await flushPromises()
     expect(wrapper.find('[data-testid="wp-att-upload"]').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('WorkpaperAttachmentsDrawer — 证据级别、同组共用与合伙人放行（spec attachment-evidence-policy-closure 任务 4）', () => {
+  const WAIVED_AT = '2026-12-22T10:30:00+08:00'
+  // 本底稿 F2-3：盘点记录由组内别的 5 张提供；凭证由本底稿自己提供；签字件已放行；函证缺（阻断）；合同缺（建议）
+  const policyReqs = () => [
+    { type: 'stocktake', label: '存货盘点记录', level: 'required', requirement_key: 'F2', satisfied: true,
+      provided_by: ['F2-1', 'F2-10', 'F2-11', 'F2-5', 'F2-9'], waiver: null, waivable: true, blocking: false },
+    { type: 'confirmation', label: '函证回函件', level: 'required', requirement_key: 'F2', satisfied: false,
+      provided_by: [], waiver: null, waivable: true, blocking: true },
+    { type: 'signed', label: '签字件', level: 'required', requirement_key: 'F2', satisfied: false, provided_by: [],
+      waiver: { kind: 'offline', kind_label: '线下留存', reason: '签字原件存放于客户档案室备查', waived_role: 'partner',
+        waived_by: 'u-1', waived_at: WAIVED_AT },
+      waivable: true, blocking: false },
+    { type: 'contract', label: '合同或权属证明', level: 'recommended', requirement_key: 'F2', satisfied: false,
+      provided_by: [], waiver: null, waivable: true, blocking: false },
+    { type: 'voucher', label: '凭证 / 原始单据', level: 'recommended', requirement_key: 'F2', satisfied: true,
+      provided_by: ['F2-3'], waiver: null, waivable: true, blocking: false },
+  ]
+  const forbidden = () => Object.assign(new Error('403'), {
+    response: { status: 403, data: { detail: { error_code: 'EVIDENCE_WAIVER_PARTNER_REQUIRED', message: '证据放行只允许项目合伙人、签字合伙人或管理员操作' } } },
+  })
+
+  /** 后端在附件视图顶层下发的放行权限（与放行写路径同一判定）；抽屉的放行 / 撤销入口只认它 */
+  const CAN_WAIVE = { can_waive_evidence: true }
+
+  async function mountWith(reqs: unknown[], props: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) {
+    mockGet.mockResolvedValue({ items: sampleItems, evidence_requirements: reqs, ...extra })
+    const wrapper = mount(WorkpaperAttachmentsDrawer, {
+      props: { modelValue: true, wpId: 'wp-1', projectId: 'proj-1', wpCode: 'F2-3', ...props },
+      global: { stubs: globalStubs },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  const item = (wrapper: ReturnType<typeof mount>, type: string) =>
+    wrapper.find(`.wp-att-evidence-req__item[data-type="${type}"]`)
+  const dataTypes = (wrapper: ReturnType<typeof mount>, cls: string) =>
+    wrapper.findAll(`.${cls}`).map((b) => b.attributes('data-type'))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockDelete.mockResolvedValue({ requirement_key: 'F2', evidence_type: 'signed', revoked: true })
+  })
+
+  it('每行标「必传 / 建议」；组内别的底稿提供时写「已在 X 提供」；放行写方式、理由、角色与时间', async () => {
+    const wrapper = await mountWith(policyReqs())
+    expect(wrapper.findAll('.wp-att-evidence-req__level').map((t) => t.text())).toEqual(['必传', '必传', '必传', '建议', '建议'])
+
+    expect(item(wrapper, 'stocktake').text()).toContain('✓ 存货盘点记录')
+    expect(item(wrapper, 'stocktake').find('[data-testid="evidence-provided-by"]').text()).toBe('已在 F2-1、F2-10、F2-11 等 5 张提供')
+    // 本底稿自己提供的不写「已在 X 提供」
+    expect(item(wrapper, 'voucher').text()).toContain('✓ 凭证 / 原始单据')
+    expect(item(wrapper, 'voucher').find('[data-testid="evidence-provided-by"]').exists()).toBe(false)
+
+    const signed = item(wrapper, 'signed')
+    expect(signed.text()).toContain('签字件（已放行）')
+    expect(signed.find('[data-testid="evidence-waiver"]').text())
+      .toBe(`线下留存 · 签字原件存放于客户档案室备查 · 合伙人 · ${new Date(WAIVED_AT).toLocaleString('zh-CN')}`)
+    expect(signed.classes()).not.toContain('is-blocking')
+  })
+
+  it('必传缺的行醒目（阻断）、建议缺的行弱提示；顶部说明分两句', async () => {
+    const wrapper = await mountWith(policyReqs())
+    const confirmation = item(wrapper, 'confirmation')
+    expect(confirmation.classes()).toContain('is-blocking')
+    expect(confirmation.find('.wp-att-evidence-req__miss').text()).toBe('⚠ 缺「函证回函件」证据')
+    const contract = item(wrapper, 'contract')
+    expect(contract.classes()).not.toContain('is-blocking')
+    expect(contract.find('.wp-att-evidence-req__weak').text()).toBe('建议补充「合同或权属证明」')
+    expect(contract.find('.wp-att-evidence-req__miss').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="evidence-summary"]').text())
+      .toBe('必传证据缺 1 类：签字、导出和归档前必须补齐或由合伙人标记；建议补充 1 类，只提示')
+  })
+
+  it('只有建议项缺时只写「建议补充」；全部满足或已放行时没有顶部说明', async () => {
+    const reqs = policyReqs().filter((r) => r.type !== 'confirmation')
+    const suggestOnly = await mountWith(reqs)
+    expect(suggestOnly.find('[data-testid="evidence-summary"]').text()).toBe('建议补充 1 类，只提示')
+
+    const allDone = await mountWith(reqs.filter((r) => r.type !== 'contract'))
+    expect(allDone.find('[data-testid="evidence-summary"]').exists()).toBe(false)
+  })
+
+  it('已放行的不再给「上传此类证据」、也不作缺省上传类型；缺省优先预选必传缺的', async () => {
+    const wrapper = await mountWith(policyReqs(), { canEdit: true })
+    expect(dataTypes(wrapper, 'wp-att-evidence-req__upload')).toEqual(['confirmation', 'contract'])
+    expect(wrapper.find('[data-testid="evidence-type-select"]').attributes('data-value')).toBe('confirmation')
+
+    const recommendedFirst = [policyReqs()[3], policyReqs()[1]]
+    const second = await mountWith(recommendedFirst, { canEdit: true })
+    expect(second.find('[data-testid="evidence-type-select"]').attributes('data-value')).toBe('confirmation')
+  })
+
+  it('有放行权限时：未满足且可放行的行有「标记线下留存或不适用」，已放行的行有「撤销放行」；函证逐笔判定的行没有', async () => {
+    const reqs = [
+      ...policyReqs(),
+      { type: 'bank_statement', label: '银行对账单', level: 'required', requirement_key: 'F2', satisfied: false, provided_by: [],
+        waiver: null, waivable: false, blocking: true, breakdown: { total: 1, replied: 0, alternative: 0, missing: 1, missing_items: [] } },
+    ]
+    const wrapper = await mountWith(reqs, {}, CAN_WAIVE)
+    expect(dataTypes(wrapper, 'wp-att-evidence-req__waive')).toEqual(['confirmation', 'contract'])
+    expect(dataTypes(wrapper, 'wp-att-evidence-req__revoke')).toEqual(['signed'])
+  })
+
+  it('放行 / 撤销入口只认响应里的 can_waive_evidence：为 true 显示，false、缺省或非布尔值隐藏；不看前端角色上下文', async () => {
+    const roleCtx = useRoleContextStore()
+    const visible = (w: ReturnType<typeof mount>) => w.findAll('.wp-att-evidence-req__waive, .wp-att-evidence-req__revoke').length > 0
+    // 角色上下文故意给反的：跨项目最高角色是合伙人 / 管理员也不显示，审计员也照样显示（判定以后端为准）
+    for (const [extra, effectiveRole, expected] of [
+      [{ can_waive_evidence: true }, 'auditor', true],
+      [{ can_waive_evidence: false }, 'partner', false],
+      [{}, 'admin', false],
+      [{ can_waive_evidence: 'true' }, 'partner', false],
+    ] as const) {
+      roleCtx.effectiveRole = effectiveRole
+      roleCtx.projects = [{ project_id: 'proj-1', project_name: '', client_name: '', role: effectiveRole, permission_level: 'edit' }]
+      const wrapper = await mountWith(policyReqs(), {}, { ...extra })
+      expect({ extra, visible: visible(wrapper) }).toEqual({ extra, visible: expected })
+      wrapper.unmount()
+    }
+  })
+
+  it('重新加载失败时放行 / 撤销入口一并收起（不在过期的要求行上给操作）', async () => {
+    const wrapper = await mountWith(policyReqs(), {}, CAN_WAIVE)
+    expect(dataTypes(wrapper, 'wp-att-evidence-req__revoke')).toEqual(['signed'])
+    mockGet.mockRejectedValueOnce(Object.assign(new Error('500'), { response: { status: 500 } }))
+    await wrapper.find('.wp-att-evidence-req__waive[data-type="confirmation"]').trigger('click')
+    await wrapper.find('[data-testid="stub-waived"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="wp-att-load-error"]').exists()).toBe(true)
+    expect(wrapper.findAll('.wp-att-evidence-req__waive, .wp-att-evidence-req__revoke')).toHaveLength(0)
+  })
+
+  it('点「标记线下留存或不适用」打开放行弹窗并带上项目、底稿、证据类型、声明键与级别；标记完成后重新加载', async () => {
+    const wrapper = await mountWith(policyReqs(), {}, CAN_WAIVE)
+    expect(wrapper.find('.waiver-dialog-stub').exists()).toBe(false)
+    await wrapper.find('.wp-att-evidence-req__waive[data-type="confirmation"]').trigger('click')
+    const dialog = wrapper.find('.waiver-dialog-stub')
+    expect(dialog.exists()).toBe(true)
+    expect([dialog.attributes('data-project'), dialog.attributes('data-wp'), dialog.attributes('data-type'),
+      dialog.attributes('data-label'), dialog.attributes('data-key'), dialog.attributes('data-level')])
+      .toEqual(['proj-1', 'wp-1', 'confirmation', '函证回函件', 'F2', 'required'])
+    const before = mockGet.mock.calls.length
+    await dialog.find('[data-testid="stub-waived"]').trigger('click')
+    await flushPromises()
+    expect(mockGet.mock.calls.length).toBe(before + 1)
+    expect(mockGet.mock.calls.at(-1)![0]).toBe('/api/working-papers/wp-1/attachments')
+    expect(wrapper.find('.waiver-dialog-stub').exists()).toBe(false)
+  })
+
+  it('放行走真实弹窗：选方式、写理由后 POST 放行端点，成功后重新加载', async () => {
+    mockGet.mockResolvedValue({ items: sampleItems, evidence_requirements: policyReqs(), ...CAN_WAIVE })
+    mockApiPost.mockResolvedValueOnce({ requirement_key: 'F2', evidence_type: 'confirmation', waiver: null })
+    const wrapper = mount(WorkpaperAttachmentsDrawer, {
+      attachTo: document.body,
+      props: { modelValue: true, wpId: 'wp-1', projectId: 'proj-1', wpCode: 'F2-3' },
+      global: { plugins: [ElementPlus], stubs: { ...globalStubs, EvidenceWaiverDialog: false } },
+    })
+    await flushPromises()
+    await wrapper.find('.wp-att-evidence-req__waive[data-type="confirmation"]').trigger('click')
+    await flushPromises()
+    const radio = document.body.querySelector('[data-kind="offline"] input') as HTMLInputElement
+    radio.click()
+    const reasonEl = document.body.querySelector('[data-testid="evidence-waiver-reason"]') as HTMLElement
+    const box = (reasonEl.tagName === 'TEXTAREA' ? reasonEl : reasonEl.querySelector('textarea')) as HTMLTextAreaElement
+    box.value = '回函原件由客户寄回后存放于档案室'
+    box.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const before = mockGet.mock.calls.length
+    ;(document.body.querySelector('[data-testid="evidence-waiver-submit"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(mockApiPost).toHaveBeenCalledWith('/api/projects/proj-1/evidence-waivers', {
+      wp_id: 'wp-1', evidence_type: 'confirmation', kind: 'offline', reason: '回函原件由客户寄回后存放于档案室',
+    }, { _silent: true })
+    expect(mockGet.mock.calls.length).toBe(before + 1)
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('撤销放行：二次确认后 DELETE 放行端点（带底稿与证据类型），成功后重新加载', async () => {
+    const wrapper = await mountWith(policyReqs(), {}, CAN_WAIVE)
+    const before = mockGet.mock.calls.length
+    await wrapper.find('.wp-att-evidence-req__revoke[data-type="signed"]').trigger('click')
+    await flushPromises()
+    expect(ElMessageBox.confirm).toHaveBeenCalledTimes(1)
+    expect(mockDelete).toHaveBeenCalledWith('/api/projects/proj-1/evidence-waivers', {
+      params: { wp_id: 'wp-1', evidence_type: 'signed' }, _silent: true,
+    })
+    expect(ElMessage.success).toHaveBeenCalledWith('已撤销放行')
+    expect(mockGet.mock.calls.length).toBe(before + 1)
+  })
+
+  it('撤销：取消确认不发请求；后端拒绝时显示中文原因且不重新加载', async () => {
+    const wrapper = await mountWith(policyReqs(), {}, CAN_WAIVE)
+    ;(ElMessageBox.confirm as ReturnType<typeof vi.fn>).mockRejectedValueOnce('cancel')
+    await wrapper.find('.wp-att-evidence-req__revoke[data-type="signed"]').trigger('click')
+    await flushPromises()
+    expect(mockDelete).not.toHaveBeenCalled()
+
+    mockDelete.mockRejectedValueOnce(forbidden())
+    const before = mockGet.mock.calls.length
+    await wrapper.find('.wp-att-evidence-req__revoke[data-type="signed"]').trigger('click')
+    await flushPromises()
+    expect(mockDelete).toHaveBeenCalledTimes(1)
+    expect(ElMessage.error).toHaveBeenCalledWith('撤销放行失败：证据放行只允许项目合伙人、签字合伙人或管理员操作')
+    expect(mockGet.mock.calls.length).toBe(before)
   })
 })

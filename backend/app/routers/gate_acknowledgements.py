@@ -10,6 +10,8 @@
 - data-missing / check-exception 类需 edit 级
 - 列表需 review 级
 - observe 模式下 POST 确认返回 409
+- 证据放行（check_name 以 ``EVIDENCE-WAIVER:`` 开头）不走这里：创建 / 撤销一律 422，只能在底稿附件里由合伙人操作
+- 撤销只认本项目的记录（不存在或属于别的项目 ⇒ 404）
 """
 import os
 import uuid
@@ -21,14 +23,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import require_project_access
 from app.models.core import User
+from app.models.gate_acknowledgement_models import GateAcknowledgement
 from app.models.phase14_enums import GateSeverity
 from app.services import gate_acknowledgement_service as ack_svc
 from app.services.gate_acknowledgement_service import compute_result_fingerprint
+from app.services.workpaper_evidence_waivers import CHECK_PREFIX as EVIDENCE_WAIVER_PREFIX
 
 router = APIRouter()
 
 # ── 比较不通过类规则（需签字合伙人确认） ──────────────────────
 _COMPARISON_FAIL_RULES: frozenset[str] = frozenset({"R4-CROSS-CHECK"})
+# 本端点 edit 级即可写任意 check_name，且确认服务会自动撤销同键旧记录 ⇒ 不能让它写入 / 覆盖 / 撤销合伙人的证据放行
+_EVIDENCE_WAIVER_ONLY_IN_ATTACHMENTS = "证据放行只能在底稿附件里由合伙人操作"
 
 
 def _classify_check(check_name: str, status: str) -> str:
@@ -78,8 +84,11 @@ async def create_acknowledgement(
 ) -> dict:
     """新建确认
 
-    observe 模式下返回 409；comparison-fail 类仅 partner 可操作。
+    证据放行前缀一律 422（任何模式）；observe 模式下返回 409；comparison-fail 类仅 partner 可操作。
     """
+    if body.check_name.startswith(EVIDENCE_WAIVER_PREFIX):
+        raise HTTPException(422, _EVIDENCE_WAIVER_ONLY_IN_ATTACHMENTS)
+
     # observe 模式 → 409
     enforcement = os.environ.get("CONSISTENCY_GATE_ENFORCEMENT", "observe")
     if enforcement != "enforce":
@@ -130,7 +139,12 @@ async def revoke_acknowledgement(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_project_access("edit")),
 ) -> dict:
-    """撤销确认"""
+    """撤销确认：只认本项目的记录；证据放行不在这里撤销。"""
+    ack = await db.get(GateAcknowledgement, ack_id)
+    if ack is None or ack.project_id != project_id:
+        raise HTTPException(404, f"确认记录不存在: {ack_id}")
+    if (ack.check_name or "").startswith(EVIDENCE_WAIVER_PREFIX):
+        raise HTTPException(422, _EVIDENCE_WAIVER_ONLY_IN_ATTACHMENTS)
     try:
         result = await ack_svc.revoke(db, ack_id, user.id)
     except ValueError as e:

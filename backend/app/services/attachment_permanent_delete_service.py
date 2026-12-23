@@ -7,7 +7,9 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -42,6 +44,72 @@ async def _table_exists(db: AsyncSession, table_name: str) -> bool:
     connection = await db.connection()
     return await connection.run_sync(
         lambda sync_connection: sa.inspect(sync_connection).has_table(table_name)
+    )
+
+
+async def delete_unreferenced_blobs(
+    db: AsyncSession, blob_ids: Iterable[UUID | None],
+) -> tuple[int, set[tuple[str, str]]]:
+    """删掉已无人引用的资产块；返回（删除条数，仍被引用而保留的资产块位置 ``(storage_type, storage_key)``）。
+
+    改造前删版本不删资产块 ⇒ 每次永久删除都留一条孤儿 asset_blobs 行（spec attachment-evidence-policy-closure
+    实走发现）；同一文件夹再传同名、内容不同的文件时，资产块登记撞上旧行被拒，新附件在 M1 下静默缺治理版本。
+    资产块还可能被知识库文档、知识晋升、AI 运行资源引用（外键 RESTRICT）：逐条在保存点里删，外键拒绝就保留，
+    调用方据返回的位置保留字节。调用方：附件永久删除、项目永久删除；必须在删掉引用它的版本之后调用。
+    """
+    from app.models.asset_blob_models import AssetBlob
+
+    ids = sorted({blob_id for blob_id in blob_ids if blob_id is not None}, key=str)
+    if not ids or not await _table_exists(db, "asset_blobs"):
+        return 0, set()
+    deleted = 0
+    kept: set[tuple[str, str]] = set()
+    for blob_id in ids:
+        try:
+            async with db.begin_nested():
+                # ORM 条件按列类型绑定 UUID（裸 SQL 传 str 在 SQLite 上恒不命中）
+                result = await db.execute(sa.delete(AssetBlob).where(AssetBlob.id == blob_id))
+            deleted += int(result.rowcount or 0)
+        except IntegrityError:
+            row = (await db.execute(
+                sa.select(AssetBlob.storage_type, AssetBlob.storage_key).where(AssetBlob.id == blob_id)
+            )).first()
+            if row is not None:
+                kept.add((row.storage_type, row.storage_key))
+    return deleted, kept
+
+
+def drop_kept_blob_files(
+    file_refs: Iterable[StoredAttachmentRef], kept: set[tuple[str, str]],
+) -> list[StoredAttachmentRef]:
+    """保留的资产块的字节不能删：从提交后的文件清理清单里去掉同一位置的引用。"""
+    return [ref for ref in file_refs if (ref.storage_type, ref.storage_key) not in kept]
+
+
+async def version_blob_ids(db: AsyncSession, project_id: UUID) -> list[UUID]:
+    """项目治理版本所指的资产块。项目永久删除要在删版本之前取：资产块没有项目列，不在外键推导的删除范围里。"""
+    if not await _table_exists(db, "asset_blobs"):
+        return []
+    return list((await db.execute(
+        sa.select(AttachmentVersion.blob_id).where(
+            AttachmentVersion.project_id == project_id, AttachmentVersion.blob_id.is_not(None),
+        )
+    )).scalars().all())
+
+
+async def release_purged_blobs(db: AsyncSession, blob_ids: Iterable[UUID | None], result: Any) -> Any:
+    """项目永久删除之后清掉无人引用的资产块：删除条数记进 ``table_counts``，保留的资产块的字节从 ``file_refs`` 去掉。
+
+    ``result`` 是 ``project_purge_service.ProjectPurgeResult``（不在这里导入，免得两个模块互相导入）。
+    """
+    deleted, kept = await delete_unreferenced_blobs(db, blob_ids)
+    counts = dict(result.table_counts)
+    if deleted:
+        counts["asset_blobs"] = deleted
+    return replace(
+        result,
+        table_counts=dict(sorted(counts.items())),
+        file_refs=tuple(drop_kept_blob_files(result.file_refs, kept)),
     )
 
 
@@ -124,6 +192,7 @@ async def permanently_delete_attachment(
 
             await _delete_legacy_aliases(db, attachment_id)
 
+            blob_ids = [version.blob_id for version in versions]
             for version in versions:
                 await db.delete(version)
             if versions:
@@ -131,6 +200,9 @@ async def permanently_delete_attachment(
 
             await db.delete(attachment)
             await db.flush()
+            _, kept = await delete_unreferenced_blobs(db, blob_ids)
+            # 资产块仍被别处引用 ⇒ 字节也要留着（提交后的文件清理只看附件行与版本行）
+            file_refs = drop_kept_blob_files(file_refs, kept)
     except IntegrityError as exc:
         raise AttachmentPurgeBlocked() from exc
 

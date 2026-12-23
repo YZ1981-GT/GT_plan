@@ -134,6 +134,42 @@ def test_every_entrypoint_action_pair_is_registered() -> None:
     )
 
 
+def test_every_entrypoint_method_action_triple_is_registered() -> None:
+    """调用点写了 ``method=`` 字面量时，(entrypoint, method, action) 三维也必须登记。
+
+    method 同样是九维键的一维：2026-12-22 实测「确认识别结果」与「补齐证据属性」传
+    ``("attachment.read", "POST", "attach_read")``，矩阵只登记了 GET ⇒ 关联了底稿的附件对任何人恒 404。
+    只比 (entrypoint, action) 两维的旧守卫看不出来。
+    """
+    from app.services.wp_visibility.action_matrix import ActionMatrix
+
+    registered = {(e.key.entrypoint, e.key.method, e.key.action) for e in ActionMatrix.entries}
+    bad: list[str] = []
+    for path in _iter_py_files():
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        rel = path.relative_to(BACKEND_ROOT).as_posix()
+        if rel in _DYNAMIC_ALLOWLIST:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            if name not in _GATED_CALLS:
+                continue
+            ep = _literal_kwarg(node, "entrypoint")
+            method = _literal_kwarg(node, "method")
+            action = _literal_kwarg(node, "action")
+            if ep is None or method is None or action is None:
+                continue
+            if (ep, method, action) not in registered:
+                methods = sorted({m for e, m, a in registered if e == ep and a == action and m})
+                bad.append(f"{rel}:{node.lineno} ({ep!r}, {method!r}, {action!r}) → 矩阵登记的方法是 {methods}")
+    assert bad == [], "以下调用点的 method 未登记 ⇒ 九维键永不命中、恒 404：\n  " + "\n  ".join(bad)
+
+
 def test_dynamic_allowlist_entries_still_exist() -> None:
     """豁免清单不许留失效条目（文件已不存在或已无动态调用）。"""
     sites = _collect_call_sites()

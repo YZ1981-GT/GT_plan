@@ -17,7 +17,12 @@ import { downloadFile } from '@/utils/http'
 import { handleApiError } from '@/utils/errorHandler'
 import { View, Download, TopRight, Link } from '@element-plus/icons-vue'
 import AttachmentPreview from '@/components/extension/AttachmentPreview.vue'
+import EvidenceWaiverDialog from './EvidenceWaiverDialog.vue'
 import { SOURCE_LABEL, resolveSourceKeys, canUnlinkSources } from './workpaperAttachmentSources'
+import {
+  isBlockingRequirement, isRequiredLevel, providedElsewhereText, requirementSummary,
+  revokeEvidenceWaiver, waiverText, type EvidenceRequirementBase,
+} from './evidenceRequirementView'
 import {
   EVIDENCE_TYPE_LABEL,
   EVIDENCE_TYPE_OPTIONS,
@@ -41,8 +46,9 @@ type VoucherSamples = {
   truncated?: boolean
   missing_items?: Array<{ voucher_key: string; label: string; phase?: string | null; source?: string; reason?: string }>
 }
-type EvidenceRequirement = {
-  type: string; label: string; satisfied: boolean; breakdown?: ConfirmationBreakdown | null; samples?: VoucherSamples | null
+/** 级别 / 提供方 / 放行等公共字段见 evidenceRequirementView（spec attachment-evidence-policy-closure design §2.3） */
+type EvidenceRequirement = EvidenceRequirementBase & {
+  breakdown?: ConfirmationBreakdown | null; samples?: VoucherSamples | null
 }
 type EvidencePosition = {
   link_id: string; sheet_name: string | null; cell_ref: string | null; page_ref: string | null; voucher_key?: string | null
@@ -79,9 +85,17 @@ const rows = ref<any[]>([])
 const evidenceRequirements = ref<EvidenceRequirement[]>([])
 const staleInfo = ref<StaleInfo | null>(null)
 
-const missingEvidence = computed(() =>
-  evidenceRequirements.value.filter((r) => !r.satisfied),
-)
+/** 顶部说明：必传缺几类（签字 / 导出 / 归档前阻断）、建议补充几类（只提示） */
+const evidenceSummary = computed(() => requirementSummary(evidenceRequirements.value))
+
+/**
+ * 放行 / 撤销入口只认附件视图响应顶层的 `can_waive_evidence`：后端与放行写路径同一实现（项目编辑权限含归档 423
+ * + 合伙人级）。前端角色上下文是跨项目最高角色、换账号不重置，判不准；没有该字段或加载失败一律按 false。
+ */
+const canWaive = ref(false)
+const waiverVisible = ref(false)
+const waiverTarget = ref<EvidenceRequirement | null>(null)
+const revokingType = ref<string | null>(null)
 
 const showStaleTip = computed(() => !!staleInfo.value?.has_stale)
 
@@ -142,15 +156,15 @@ function breakdownHint(b: ConfirmationBreakdown): string {
     : '请在函证中心上传回函，或在替代程序页对应行上传单据'
 }
 
-/** 逐笔判定的声明不能靠整稿上传补齐（缺口在具体哪几笔函证上），不给「上传此类证据」、也不作缺省上传类型 */
+/** 逐笔判定的声明不能靠整稿上传补齐（缺口在具体哪几笔函证上），不给「上传此类证据」、也不作缺省上传类型；已放行的算已处理 */
 function canQuickUpload(req: EvidenceRequirement): boolean {
-  return !req.satisfied && KNOWN_TYPES.has(req.type) && !req.breakdown
+  return !req.satisfied && !req.waiver && KNOWN_TYPES.has(req.type) && !req.breakdown
 }
 
 function syncDefaultUploadType() {
   if (uploadTypeTouched.value) return
-  const firstMissing = missingEvidence.value.find(canQuickUpload)
-  uploadType.value = firstMissing?.type ?? ''
+  const pending = evidenceRequirements.value.filter(canQuickUpload)
+  uploadType.value = (pending.find(isBlockingRequirement) ?? pending[0])?.type ?? ''
 }
 
 function onUploadTypeChange(value: string) {
@@ -173,6 +187,7 @@ async function load() {
     rows.value = []
     evidenceRequirements.value = []
     staleInfo.value = null
+    canWaive.value = false
     loadStatus.value = 'empty'
     loadError.value = ''
     loadAbort = null
@@ -199,9 +214,11 @@ async function load() {
     staleInfo.value = envelope.stale_info && typeof envelope.stale_info === 'object'
       ? envelope.stale_info
       : null
+    canWaive.value = envelope.can_waive_evidence === true
     loadStatus.value = rows.value.length ? 'ready' : 'empty'
   } catch (error: any) {
     if (mine !== loadSeq || controller.signal.aborted) return
+    canWaive.value = false
     const status = Number(error?.response?.status || error?.status || 0)
     loadStatus.value = status === 403 ? 'forbidden' : 'error'
     loadError.value = status === 403 ? '你没有查看本底稿附件的权限' : '请检查网络或稍后重试'
@@ -291,6 +308,26 @@ async function unlink(row: any) {
     handleApiError(e, '解除关联')
   } finally {
     unlinkingId.value = null
+  }
+}
+
+/** 未满足、未放行、且不是函证逐笔判定的行，合伙人可以标线下留存 / 不适用 */
+function showWaive(req: EvidenceRequirement): boolean {
+  return canWaive.value && req.waivable === true && !req.satisfied && !req.waiver
+}
+
+function openWaiver(req: EvidenceRequirement) {
+  waiverTarget.value = req
+  waiverVisible.value = true
+}
+
+async function revokeWaiver(req: EvidenceRequirement) {
+  if (!canWaive.value || !req.waiver || revokingType.value) return
+  revokingType.value = req.type
+  try {
+    if (await revokeEvidenceWaiver(props.projectId, props.wpId, req)) await load()
+  } finally {
+    revokingType.value = null
   }
 }
 
@@ -425,7 +462,7 @@ function formatDate(d: string): string {
       >
         <template #title>
           <span v-if="staleInfo?.level === 'definite'">
-            存在明确失效的证据引用（{{ staleInfo?.items?.length || 0 }} 条）
+            存在明确失效或已有新版本的关联证据（{{ staleInfo?.items?.length || 0 }} 条）
           </span>
           <span v-else>关联证据/依赖可能已过期（保守提示）</span>
         </template>
@@ -454,10 +491,17 @@ function formatDate(d: string): string {
             v-for="req in evidenceRequirements"
             :key="req.type"
             class="wp-att-evidence-req__item"
+            :class="{ 'is-blocking': isBlockingRequirement(req) }"
+            :data-type="req.type"
             :data-satisfied="req.satisfied ? '1' : '0'"
           >
+            <el-tag size="small" effect="plain" :type="isRequiredLevel(req) ? 'danger' : 'info'" class="wp-att-evidence-req__level">{{ isRequiredLevel(req) ? '必传' : '建议' }}</el-tag>
             <span v-if="req.satisfied" class="wp-att-evidence-req__ok">✓ {{ req.label }}</span>
-            <span v-else class="wp-att-evidence-req__miss">⚠ 缺「{{ req.label }}」证据</span>
+            <span v-else-if="req.waiver" class="wp-att-evidence-req__ok">{{ req.label }}（已放行）</span>
+            <span v-else-if="isBlockingRequirement(req)" class="wp-att-evidence-req__miss">⚠ 缺「{{ req.label }}」证据</span>
+            <span v-else class="wp-att-evidence-req__weak">建议补充「{{ req.label }}」</span>
+            <span v-if="providedElsewhereText(req, wpCode)" class="wp-att-evidence-req__from" data-testid="evidence-provided-by">{{ providedElsewhereText(req, wpCode) }}</span>
+            <div v-if="req.waiver" class="wp-att-evidence-req__waiver" data-testid="evidence-waiver">{{ waiverText(req.waiver) }}</div>
             <div v-if="req.breakdown" class="wp-att-breakdown" data-testid="confirmation-breakdown">
               <div class="wp-att-breakdown__summary">
                 共 {{ req.breakdown.total }} 笔：已回函 {{ req.breakdown.replied }}、替代程序 {{ req.breakdown.alternative }}、缺证据 {{ req.breakdown.missing }}
@@ -491,15 +535,24 @@ function formatDate(d: string): string {
               :disabled="uploading"
               @click="pickUploadFile(req.type)"
             >上传此类证据</el-button>
+            <el-button
+              v-if="showWaive(req)" type="primary" link size="small" class="wp-att-evidence-req__waive"
+              :data-type="req.type" @click="openWaiver(req)"
+            >标记线下留存或不适用</el-button>
+            <el-button
+              v-else-if="canWaive && req.waiver" type="danger" link size="small" class="wp-att-evidence-req__revoke"
+              :data-type="req.type" :loading="revokingType === req.type" :disabled="!!revokingType" @click="revokeWaiver(req)"
+            >撤销放行</el-button>
           </li>
         </ul>
         <el-alert
-          v-if="missingEvidence.length"
-          type="warning"
+          v-if="evidenceSummary.text"
+          :type="evidenceSummary.blocking ? 'warning' : 'info'"
           :closable="false"
           show-icon
           class="wp-att-evidence-req__alert"
-          :title="`尚缺 ${missingEvidence.length} 类证据（不阻断编制，请尽快补齐）`"
+          data-testid="evidence-summary"
+          :title="evidenceSummary.text"
         />
       </div>
 
@@ -601,6 +654,11 @@ function formatDate(d: string): string {
       :type-hint="previewType"
       @close="previewVisible = false"
     />
+    <EvidenceWaiverDialog
+      v-model="waiverVisible" :project-id="projectId" :wp-id="wpId" :evidence-type="waiverTarget?.type || ''"
+      :label="waiverTarget?.label || ''" :requirement-key="waiverTarget?.requirement_key" :level="waiverTarget?.level"
+      @waived="load"
+    />
   </el-drawer>
 </template>
 
@@ -608,7 +666,7 @@ function formatDate(d: string): string {
 .wp-att-tip { margin-bottom: 12px; }
 .wp-att-actions-bar { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .wp-att-type-select { width: 170px; }
-.wp-att-evidence-req__upload { margin-left: 6px; }
+.wp-att-evidence-req__upload, .wp-att-evidence-req__waive, .wp-att-evidence-req__revoke { margin-left: 6px; }
 .wp-att-item__positions { margin-top: 2px; font-size: 12px; color: var(--gt-color-text-secondary, #606266); }
 .wp-att-file-input { display: none; }
 .wp-att-stale { margin-bottom: 12px; }
@@ -635,7 +693,10 @@ function formatDate(d: string): string {
   color: var(--gt-color-text-regular, #606266);
 }
 .wp-att-evidence-req__ok { color: var(--el-color-success, #67c23a); }
-.wp-att-evidence-req__miss { color: var(--el-color-warning, #e6a23c); font-weight: 600; }
+.wp-att-evidence-req__miss { color: var(--el-color-danger, #f56c6c); font-weight: 600; }
+.wp-att-evidence-req__weak, .wp-att-evidence-req__from, .wp-att-evidence-req__waiver { color: var(--gt-color-text-tertiary, #909399); }
+.wp-att-evidence-req__level { margin-right: 4px; }
+.wp-att-evidence-req__from { margin-left: 4px; }
 .wp-att-evidence-req__alert { margin-top: 8px; }
 .wp-att-breakdown { margin: 2px 0 4px; color: var(--gt-color-text-regular, #606266); }
 .wp-att-breakdown__missing {

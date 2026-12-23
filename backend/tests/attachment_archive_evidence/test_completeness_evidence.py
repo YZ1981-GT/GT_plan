@@ -54,6 +54,10 @@ async def test_missing_files_query_failure_blocks(world, monkeypatch):
 
 
 async def test_evidence_gaps_and_unreplied_dedup(world, monkeypatch):
+    # 必传项（H1 盘点记录）同组两张底稿缺失只列一次；建议项（F3 票据）不进归档
+    # （spec attachment-evidence-policy-closure R4.2/R4.3）
+    await add_wp(world, world.target, wp_code="H1-3")
+    await add_wp(world, world.target, wp_code="H1-4")
     f3 = await add_wp(world, world.target, wp_code="F3-5")
     await add_wp(world, world.target, wp_code="B1-1")  # 无声明：不出现
     signed_ok = await add_wp(world, world.target, wp_code="A16")
@@ -71,7 +75,7 @@ async def test_evidence_gaps_and_unreplied_dedup(world, monkeypatch):
 
     monkeypatch.setattr(confirmation_evidence_status, "confirmation_breakdown", breakdown)
     gaps, unreplied = await ace.check_evidence(world.db, world.target.id)
-    assert _rows(gaps) == [("F3-5", "F3-5 测试底稿", "缺票据影像")]
+    assert _rows(gaps) == [("H1-3", "H1-3 测试底稿", "缺固定资产盘点记录（同组 2 张底稿共用）")]
     assert _rows(unreplied) == [("D0", "D0 测试底稿", "4 笔未回函且无替代程序：客户0、客户1、客户2等")]
     assert f3.id is not None
 
@@ -112,7 +116,7 @@ async def test_report_blocks_on_declared_evidence_gaps_and_missing_files(world, 
     for name in ("_check_missing", "_check_unsigned", "_check_unresolved_reviews", "_check_stale",
                  "_check_sampling_records"):
         monkeypatch.setattr(acs, name, empty)
-    f3 = await add_wp(world, world.target, wp_code="F3-5")  # 已声明证据缺口：正式归档 fail-closed
+    f3 = await add_wp(world, world.target, wp_code="H1-3")  # 必传证据缺口：正式归档 fail-closed
     f3.file_path = ""  # 未生成文件 ≠ 缺件
     await world.db.flush()
     report = await acs.get_archive_completeness_report(world.db, world.target.id)

@@ -107,6 +107,7 @@
               <el-tag size="small" :type="typeTagType(row.file_type) || undefined" effect="plain">{{ row.file_type || '未知' }}</el-tag>
               <span class="gt-att-item-size">{{ formatSize(row.file_size) }}</span>
               <span class="gt-att-item-date">{{ formatDate(row.created_at) }}</span>
+              <span v-if="ocrErrorText(row)" class="gt-att-item-error" data-testid="ocr-error" :title="ocrErrorText(row)">{{ ocrErrorText(row) }}</span>
               <!-- 溯源：关联底稿 chip -->
               <button v-if="row.wp_code" type="button" class="gt-att-lineage-chip" @click="jumpToWorkpaper(row)" :aria-label="`打开底稿 ${row.wp_code}`">
                 📋 {{ row.wp_code }}
@@ -187,12 +188,8 @@
           </el-select>
         </el-form-item>
         <el-form-item label="关联类型">
-          <el-select v-model="associateType" style="width: 100%">
-            <el-option label="审计证据" value="evidence" />
-            <el-option label="支持文件" value="support" />
-            <el-option label="函证回函" value="confirmation" />
-            <el-option label="合同" value="contract" />
-            <el-option label="银行对账单" value="bank_statement" />
+          <el-select v-model="associateType" style="width: 100%" data-testid="associate-type">
+            <el-option v-for="opt in EVIDENCE_TYPE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="备注">
@@ -241,7 +238,7 @@ import { downloadFile } from '@/utils/http'
 import { api } from '@/services/apiProxy'
 import { subscribeProjectEvent, type ProjectEventSubscription } from '@/services/sse/projectEventStream'
 import { workpapers as P_wp, attachments as P_att } from '@/services/apiPaths'
-import { associateCandidates, type AssociateCandidate } from '@/components/attachment/workpaperEvidence'
+import { EVIDENCE_TYPE_OPTIONS, associateCandidates, type AssociateCandidate } from '@/components/attachment/workpaperEvidence'
 import { handleApiError } from '@/utils/errorHandler'
 import { clearAuthedObjectUrlCache } from '@/composables/useAuthedObjectUrl'
 import { ATTACHMENT_UPLOAD_BUSY_MESSAGE, acquireAttachmentUpload } from '@/composables/attachmentUploadGate'
@@ -595,6 +592,8 @@ function associateDialog(row: any) {
   if (!capabilities.value.associate) return
   associateAttachmentId.value = row.id
   associateWpId.value = ''
+  // 每次从「审计证据」开始：沿用上一份选的类型（如签字件）容易挂错，挂错的类型会直接满足同组底稿的必传证据
+  associateType.value = 'evidence'
   associateNotes.value = ''
   associateVisible.value = true
 }
@@ -757,6 +756,13 @@ function ocrTagType(s: string): '' | 'success' | 'warning' | 'info' | 'danger' |
 function ocrLabel(s: string): string {
   const m: Record<string, string> = { pending: '待识别', processing: '识别中', completed: '已完成', failed: '失败' }
   return m[s] || s || ''
+}
+
+/** 识别失败原因（后端 ocr_error；失败或等待自动重试时才有） */
+function ocrErrorText(row: any): string {
+  const reason = typeof row?.ocr_error === 'string' ? row.ocr_error.trim() : ''
+  if (!reason) return ''
+  return row.ocr_status === 'pending' ? `上次识别失败，稍后自动重试：${reason}` : `识别失败：${reason}`
 }
 
 /** 从索引芯片（GtIndexChip Layer-4）跳转过来时 ?id= 定位：高亮 + 滚动到目标附件 */
@@ -1002,6 +1008,13 @@ onUnmounted(() => {
   color: var(--gt-color-text-tertiary);
 }
 .gt-att-item-size { min-width: 50px; }
+.gt-att-item-error {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gt-color-coral, #FF5149);
+}
 
 /* 溯源跳转 chip */
 .gt-att-lineage-chip {

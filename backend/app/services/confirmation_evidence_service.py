@@ -437,10 +437,15 @@ async def _write_ocr_cache(
     attachment_id: uuid.UUID,
     comparison: dict[str, Any],
 ) -> None:
-    """将比对结果写入 attachment.ocr_fields_cache（不写 confirmations）。"""
+    """将比对结果写入 attachment.ocr_fields_cache（不写 confirmations）。
+
+    保留 worker 的 ``_extract_meta``（提取记录与租约令牌），整体替换会把它丢掉。
+    """
     attachment = await db.get(Attachment, attachment_id)
     if attachment is not None:
-        attachment.ocr_fields_cache = comparison
+        old = attachment.ocr_fields_cache if isinstance(attachment.ocr_fields_cache, dict) else {}
+        meta = old.get("_extract_meta")
+        attachment.ocr_fields_cache = {**comparison, "_extract_meta": meta} if isinstance(meta, dict) else comparison
         await db.flush()
 
 

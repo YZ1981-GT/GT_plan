@@ -587,6 +587,7 @@ class FormalOutputGate:
             )
 
         # Check 9: Pending propagation
+        # 当前没有生产方赋值 has_pending_propagation（事件箱只做留痕，spec attachment-evidence-policy-closure R6）
         if item.has_pending_propagation is True:
             reasons.append(
                 BlockingReason(

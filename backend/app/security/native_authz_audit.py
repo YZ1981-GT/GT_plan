@@ -49,9 +49,11 @@ REVIEWER = "visibility-isolation-go-live-hardening/task4-native-authz-auditor"
 #:
 #: 原 Task 4 基线为 72（gated 19 + justified 52 + worker 1）。2026-11-25：台账按代码重新对账后
 #: 冒出 45 条未审计入口，逐条审计为 gated 34（接门）+ justified 11；另删 2 条已失效 justified
-#: （归档路由已下线；onlyoffice/health 已改记 not_applicable）⇒ 116。改动分类表时必须同步本值
+#: （归档路由已下线；onlyoffice/health 已改记 not_applicable）⇒ 116。2026-12-22：治理「替换版本」
+#: POST .../evidence/attachments/{attachment_id}/versions 下线，删 1 条 gated ⇒ 115
+#: （spec attachment-evidence-policy-closure R8.6）。改动分类表时必须同步本值
 #: （快照判据：漏改即红，迫使变更是有意识的）。
-BASELINE_CLASSIFIED_TOTAL = 116
+BASELINE_CLASSIFIED_TOTAL = 115
 
 #: 统一同步端点的 scope 前缀（与 wp_sync_router.USER_SYNC_PREFIX 一致；审计表只是静态数据，不 import router）。
 _SYNC = "/api/projects/{project_id}/workpapers/{wp_id}/sync/entries/{entry_id:path}"
@@ -218,10 +220,7 @@ GATED_LEAK_RISK: dict[tuple[str, str], dict[str, str]] = {
         "reason": "证据附件字节读取返回附件正文（可为底稿证据）→ Leak_Risk；已在字节读取前接 enforce_attachment_wp_visibility(attach_download)。",
         "matrix": "attachment.download/attach_download",
     },
-    ("/api/projects/{project_id}/years/{year}/evidence/attachments/{attachment_id}/versions", "POST"): {
-        "reason": "替换证据附件内容（新版本）改写已挂底稿的证据 → Leak_Risk；已在替换前接 enforce_attachment_wp_visibility(attach_upload)。",
-        "matrix": "attachment.upload/attach_upload",
-    },
+    # POST .../evidence/attachments/{attachment_id}/versions 已下线（spec attachment-evidence-policy-closure R8.6）。
     ("/api/projects/{project_id}/years/{year}/evidence/attachments/{attachment_id}/impact", "GET"): {
         "reason": "影响评估列出附件的下游引用与正式产出 → Leak_Risk；已在 scope 校验后接 enforce_attachment_wp_visibility(attach_read)。",
         "matrix": "attachment.read/attach_read",

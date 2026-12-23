@@ -10,8 +10,8 @@ These tests prove the evidence-governance HTTP surfaces mounted in
 exercise the true scope/capability/facade path).
 
 Covered surfaces:
-  1. Attachment version-replace (POST .../attachments/{id}/versions) + impact (GET .../impact)
-     — Task 3.5 / R2 / R9 (newly wired here).
+  1. 附件影响评估（GET .../impact）— Task 3.5 / R2 / R9；替换版本端点（POST .../attachments/{id}/versions）
+     已下线（spec attachment-evidence-policy-closure R8.6），这里断言它不可达、不产生新版本。
   2. EvidenceRef create admin/partner bypass fix (POST .../refs/references) — R3/R4
      (in-scope create by admin → 201 persisted; foreign scope → clean 404).
   3. AI gate (register/eligibility/confirm) + FormalOutput preflight — R8.
@@ -203,13 +203,16 @@ async def _cleanup_refs(intent_hashes: list[str]) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Item 5 — Attachment version-replace + impact
+# Item 5 — 替换版本端点已下线 + impact
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-async def test_attachment_version_replace_creates_vn_plus_1_and_old_immutable(
-    admin_client, fresh_attachment
-):
+async def test_attachment_version_replace_endpoint_is_offline(admin_client, fresh_attachment):
+    """替换版本端点已下线（spec attachment-evidence-policy-closure R8.6）：POST 落不到任何路由，版本链不变。
+
+    该端点只收客户端给的哈希与存储键、不收字节，前端没有调用；影响评估端点（GET .../impact）保留。
+    路由清单与鉴权审计表的下线守卫在 ``tests/test_attachment_policy_router_fixes.py``，这里在完整应用上确认不可达。
+    """
     client, _ = admin_client
     att_id, v1_id = fresh_attachment
     base = f"/api/projects/{PROJECT_A}/years/{YEAR}/evidence/attachments"
@@ -219,35 +222,25 @@ async def test_attachment_version_replace_creates_vn_plus_1_and_old_immutable(
         json={"new_content_hash": "b" * 64, "new_media_type": "application/pdf",
               "new_byte_size": 200, "new_storage_key": "quarantine/v2"},
     )
-    assert resp.status_code == 201, resp.text
-    body = _data(resp)
-    assert body["new_version_no"] == 2
-    assert body["previous_version_id"] == v1_id
-    new_v2 = body["new_version_id"]
+    # 路径不匹配任何路由 ⇒ 404；同路径若有别的方法的路由则是 405，两种都算下线
+    assert resp.status_code in (404, 405), resp.text
 
-    # DB truth: v2 exists at version_no=2; v1 unchanged (immutable); current pointer moved.
+    # 库里真值：版本行数不变（仍只有 v1），当前版本指针与版本号都没动
     async with async_session() as db:
-        v2 = (
+        n = (
             await db.execute(
-                sa.text("SELECT version_no, content_hash FROM attachment_versions WHERE id=:id"),
-                {"id": new_v2},
+                sa.text("SELECT count(*) FROM attachment_versions WHERE attachment_id=:a"),
+                {"a": att_id},
             )
-        ).first()
-        v1 = (
-            await db.execute(
-                sa.text("SELECT version_no, content_hash FROM attachment_versions WHERE id=:id"),
-                {"id": v1_id},
-            )
-        ).first()
+        ).scalar()
         cur = (
             await db.execute(
                 sa.text("SELECT current_version_id, version FROM attachments WHERE id=:id"),
                 {"id": att_id},
             )
         ).first()
-    assert v2[0] == 2 and v2[1] == "b" * 64
-    assert v1[0] == 1 and v1[1] == "a" * 64  # old version untouched
-    assert str(cur[0]) == new_v2 and cur[1] == 2
+    assert n == 1
+    assert str(cur[0]) == v1_id and cur[1] == 1
 
 
 async def test_attachment_impact_endpoint_reachable(admin_client, fresh_attachment):
@@ -565,7 +558,6 @@ async def test_legal_hold_vetoes_destructive_and_purge_four_condition(
     client, _ = admin_client
     att_id, _ = fresh_attachment
     base = f"/api/projects/{PROJECT_A}/years/{YEAR}/evidence/legal-holds"
-    att_base = f"/api/projects/{PROJECT_A}/years/{YEAR}/evidence/attachments"
     hold_id = None
     try:
         # create hold seeded with the attachment node
@@ -582,14 +574,18 @@ async def test_legal_hold_vetoes_destructive_and_purge_four_condition(
         hold_id = cbody["legal_hold_id"]
         assert cbody["direct_count"] >= 1
 
-        # destructive: version replace under active hold → 423 zero-effect
-        repl = await client.post(
-            f"{att_base}/{att_id}/versions",
-            json={"new_content_hash": "c" * 64},
-        )
-        assert repl.status_code == 423, repl.text
-        assert repl.json()["error_code"] == "LEGAL_HOLD_ACTIVE"
-        # confirm no new version created (delta=0)
+        # 破坏性操作：保全下删除附件（进回收站）→ 423 零效果。替换版本端点已下线
+        # （spec attachment-evidence-policy-closure R8.6），改用同样受保全约束的删除附件。
+        # 删除经 attachment_destructive_guard.assert_destructible 判定，顺序是归档 423 → 保全 423 → 引用 409；
+        # 保全先于引用判定，且本夹具附件没有底稿 / 函证 / 证据链接 / 溯源 / 业务引用，不会先撞 409。
+        # 这条 423 是路由抛的 HTTPException(detail=LEGAL_HOLD_DETAIL)，经 http_exception_handler 成为
+        # {"code": 423, "message": {"error_code": ..., "message": ...}}，不是治理路由的顶层 error_code。
+        dele = await client.delete(f"/api/attachments/{att_id}")
+        assert dele.status_code == 423, dele.text
+        dbody = dele.json()
+        assert dbody["code"] == 423
+        assert dbody["message"]["error_code"] == "LEGAL_HOLD_ACTIVE"
+        # 零效果：附件没进回收站，版本数不变（delta=0）
         async with async_session() as db:
             n = (
                 await db.execute(
@@ -597,7 +593,14 @@ async def test_legal_hold_vetoes_destructive_and_purge_four_condition(
                     {"a": att_id},
                 )
             ).scalar()
+            is_deleted = (
+                await db.execute(
+                    sa.text("SELECT is_deleted FROM attachments WHERE id=:id"),
+                    {"id": att_id},
+                )
+            ).scalar()
         assert n == 1  # still only v1
+        assert is_deleted is False
 
         # purge four-condition: hold active + retention not expired → allowed=false, delta=0
         purge = await client.post(

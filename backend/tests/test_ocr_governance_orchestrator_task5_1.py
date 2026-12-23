@@ -110,6 +110,9 @@ class TestSubmitOcrJob:
 
         # _find_reusable_job returns None
         orch = OCRGovernanceOrchestrator(db)
+        # 归属 / 哈希校验另有真 ORM 用例（tests/test_attachment_policy_governance_ocr.py）；这里只测建 / 复用。
+        # 校验通过后返回版本登记的哈希，任务与幂等键按它建（复盘 B4）
+        orch._assert_submit_scope = AsyncMock(return_value="f" * 64)
 
         # Mock execute to return no existing job
         db.execute = AsyncMock()
@@ -158,6 +161,7 @@ class TestSubmitOcrJob:
         db.execute = AsyncMock(return_value=mock_result)
 
         orch = OCRGovernanceOrchestrator(db)
+        orch._assert_submit_scope = AsyncMock(return_value="a" * 64)  # 同上：本用例只测复用
         actor = _make_actor()
 
         job, created = await orch.submit_ocr_job(

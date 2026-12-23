@@ -171,3 +171,11 @@
 3. UAT-02/03/08/13/15 为一票否决；Playwright 只证明用户边界，不替代 PG、PBT、offline verifier 或 6000 VU。
 4. 实施迁移时动态取下一可用 V；回滚不删除 AttachmentVersion、EvidenceRef、OCR 决策、审计、Manifest 或 Hold。
 5. FormalOutput、archive、stale、hold、impact 共用统一依赖图；外部依赖失败、队列 pending/dead-letter、integrity 失败或 quarantined 均 fail-closed。
+
+## 实施后更新（2026-12-22，spec attachment-evidence-policy-closure）
+
+> 只追加，不改上文原文与勾选状态。
+
+- 任务 6.4 交付的 cursor 闭包 worker（`StaleClosureWorker`）从未接线：生产没有任何调用方，`evidence_outbox` 只写不读（2026-12-22 共享库 798 行全部 pending）。
+- 删除理由：事件名、payload、URI、边方向均与生产方不一致（生产方写 `attachment.version_replaced`，worker 只认 `attachment_version.created`；`evidence_ref.deactivated` 的 payload 只有 `ref_id`；`ATTACHMENT_VERSION:` URI 不被过期引擎处理；EvidenceRef 依赖边是「引用方 → 被引证据」，与闭包方向相反），下游也没有读取方，接上也传播不出去。按 ADR-AEP-06 删除 worker 及其事件名集合、URI 转换、同步阈值；统一图构建器保留（法定保全、归档清单在用），事件箱改为只做留痕。
+- 性质测试 `tests/test_evidence_governance_stale_review_properties_wave8_9_4.py` 去掉 worker 的 process_event 断言，只保留统一图闭包断言。

@@ -29,7 +29,8 @@ function indexedRowNo(cellRef: string | null | undefined): number | null {
  * 行没有稳定 id、按序号挂附件的表（位置 = `row:{序号}`，序号从 1 起）删掉第 `removedNo` 行之后调用：
  * 被删行的附件转为表页级（仍在本底稿附件里，不丢），其后各行的附件随行前移一位。
  * 不调整的话，删行后数据前移、附件不动，附件会显示在别的合同行上。
- * 逐条「先建新位置、再删旧位置」，单条失败不影响其余；返回失败条数（> 0 时调用方提示去右侧附件页签核对）。
+ * 逐条「先建新位置、再删旧位置」，单条失败不影响其余；返回失败条数（> 0 时调用方提示去右侧附件页签核对），
+ * 读不到现有链接时按 1 条失败返回。
  */
 export async function shiftIndexedRowEvidence(
   projectId: string | null | undefined,
@@ -42,7 +43,8 @@ export async function shiftIndexedRowEvidence(
   try {
     links = await loadWpEvidenceLinks(projectId, wpId, { force: true })
   } catch {
-    return 0
+    // 读不到链接就无法确认附件有没有跟着移动：按失败报（1 条），调用方提示去右侧附件页签核对
+    return 1
   }
   const affected = links
     .map((link) => ({ link, no: indexedRowNo(link.cell_ref) }))

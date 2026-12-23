@@ -29,6 +29,7 @@ from app.models.attachment_models import Attachment, AttachmentWorkingPaper
 from app.models.confirmation_models import Confirmation, ConfirmationActionLog, ConfirmationAttachmentLink
 from app.models.core import Project
 from app.models.evidence_governance_models import AttachmentVersion, LegalHold, LegalHoldScope
+from app.models.gate_acknowledgement_models import GateAcknowledgement
 from app.models.wp_optimization_models import EvidenceLink
 from app.models.workpaper_models import WorkingPaper, WpIndex
 from tests.authz_world import WORLD_TABLES, AuthzWorld, _index_statement, create_world_schema, pg_engine
@@ -38,6 +39,8 @@ EXTRA_TABLES: tuple[Table, ...] = (
     Confirmation.__table__, ConfirmationAttachmentLink.__table__, ConfirmationActionLog.__table__,
     EvidenceLink.__table__, AttachmentLineage.__table__, AttachmentVersion.__table__,
     LegalHold.__table__, LegalHoldScope.__table__,
+    # 证据放行复用门禁逐项确认表（spec attachment-evidence-policy-closure ADR-AEP-03）
+    GateAcknowledgement.__table__,
 )
 _ALL_NAMES = frozenset(t.name for t in (*WORLD_TABLES, *EXTRA_TABLES))
 

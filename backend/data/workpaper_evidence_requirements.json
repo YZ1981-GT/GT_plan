@@ -1,77 +1,77 @@
-{
-  "_comment": "底稿证据类型声明 — attachment-workpaper-linkage-convergence Req4。wp_code_prefix → 应收集证据类型；宁缺勿造，未列出的底稿不提示。匹配规则：exact / prefix- / prefix+字母后缀（如 E1A），多键命中取最长；键以 = 开头为精确匹配（如 =A16 只匹配 A16，不被 A16-1 继承），优先于前缀键（attachment-archive-and-a-class-evidence）。",
-  "=A10": [
-    { "type": "signed", "label": "与治理层沟通函签字件" }
-  ],
-  "A10-1": [
-    { "type": "signed", "label": "与治理层沟通函签字件" }
-  ],
-  "=A16": [
-    { "type": "signed", "label": "管理层声明书签字件" }
-  ],
-  "A17-6": [
-    { "type": "signed", "label": "总结会会议纪要签字件" }
-  ],
-  "A17-7": [
-    { "type": "signed", "label": "独立性声明书签字件" }
-  ],
-  "A18-1": [
-    { "type": "signed", "label": "审计小结报送函签字件" }
-  ],
-  "A18-2": [
-    { "type": "signed", "label": "与监管层沟通函签字件" }
-  ],
-  "A8-1": [
-    { "type": "signed", "label": "其他信息书面声明签字件" }
-  ],
-  "A9-1": [
-    { "type": "signed", "label": "内部控制缺陷沟通函（管理层）签字件" }
-  ],
-  "A9-2": [
-    { "type": "signed", "label": "内部控制缺陷沟通函（治理层）签字件" }
-  ],
-  "A12-1": [
-    { "type": "confirmation", "label": "律师询证函回函" }
-  ],
-  "D0": [
-    { "type": "confirmation", "label": "函证回函件" }
-  ],
-  "D2": [
-    { "type": "voucher", "label": "记账凭证/原始单据影像" }
-  ],
-  "D3": [
-    { "type": "voucher", "label": "记账凭证影像" }
-  ],
-  "D4": [
-    { "type": "contract", "label": "合同/协议影像" }
-  ],
-  "E0": [
-    { "type": "confirmation", "label": "银行函证回函件" }
-  ],
-  "E1": [
-    { "type": "bank_statement", "label": "银行对账单" },
-    { "type": "confirmation", "label": "银行询证函回函" }
-  ],
-  "F0": [
-    { "type": "confirmation", "label": "应付函证回函件" }
-  ],
-  "F1": [
-    { "type": "confirmation", "label": "预付函证回函件" }
-  ],
-  "F2": [
-    { "type": "stocktake", "label": "存货盘点/监盘记录" },
-    { "type": "contract", "label": "购销合同/入库单据" }
-  ],
-  "F3": [
-    { "type": "note", "label": "票据影像" }
-  ],
-  "F4": [
-    { "type": "contract", "label": "供应商合同/对账单" }
-  ],
-  "H1": [
-    { "type": "stocktake", "label": "固定资产盘点记录" }
-  ],
-  "H3": [
-    { "type": "contract", "label": "产权/权属证明" }
-  ]
-}
+{
+  "_comment": "底稿证据类型声明 — attachment-workpaper-linkage-convergence Req4。wp_code_prefix → 应收集证据类型；宁缺勿造，未列出的底稿不提示。匹配规则：exact / prefix- / prefix+字母后缀（如 E1A），多键命中取最长；键以 = 开头为精确匹配（如 =A16 只匹配 A16，不被 A16-1 继承），优先于前缀键（attachment-archive-and-a-class-evidence）。level：required=必传（签字件、函证回函、银行对账单、盘点记录；签字、导出包、归档前未满足且未放行即阻断），recommended=建议（凭证、合同或权属证明、票据；只提示），不写按 required。同一项目里命中同一个键的底稿算一组，组内任一张提供即满足（spec attachment-evidence-policy-closure ADR-AEP-01/02）。",
+  "=A10": [
+    { "type": "signed", "label": "与治理层沟通函签字件", "level": "required" }
+  ],
+  "A10-1": [
+    { "type": "signed", "label": "与治理层沟通函签字件", "level": "required" }
+  ],
+  "=A16": [
+    { "type": "signed", "label": "管理层声明书签字件", "level": "required" }
+  ],
+  "A17-6": [
+    { "type": "signed", "label": "总结会会议纪要签字件", "level": "required" }
+  ],
+  "A17-7": [
+    { "type": "signed", "label": "独立性声明书签字件", "level": "required" }
+  ],
+  "A18-1": [
+    { "type": "signed", "label": "审计小结报送函签字件", "level": "required" }
+  ],
+  "A18-2": [
+    { "type": "signed", "label": "与监管层沟通函签字件", "level": "required" }
+  ],
+  "A8-1": [
+    { "type": "signed", "label": "其他信息书面声明签字件", "level": "required" }
+  ],
+  "A9-1": [
+    { "type": "signed", "label": "内部控制缺陷沟通函（管理层）签字件", "level": "required" }
+  ],
+  "A9-2": [
+    { "type": "signed", "label": "内部控制缺陷沟通函（治理层）签字件", "level": "required" }
+  ],
+  "A12-1": [
+    { "type": "confirmation", "label": "律师询证函回函", "level": "required" }
+  ],
+  "D0": [
+    { "type": "confirmation", "label": "函证回函件", "level": "required" }
+  ],
+  "D2": [
+    { "type": "voucher", "label": "记账凭证/原始单据影像", "level": "recommended" }
+  ],
+  "D3": [
+    { "type": "voucher", "label": "记账凭证影像", "level": "recommended" }
+  ],
+  "D4": [
+    { "type": "contract", "label": "合同/协议影像", "level": "recommended" }
+  ],
+  "E0": [
+    { "type": "confirmation", "label": "银行函证回函件", "level": "required" }
+  ],
+  "E1": [
+    { "type": "bank_statement", "label": "银行对账单", "level": "required" },
+    { "type": "confirmation", "label": "银行询证函回函", "level": "required" }
+  ],
+  "F0": [
+    { "type": "confirmation", "label": "应付函证回函件", "level": "required" }
+  ],
+  "F1": [
+    { "type": "confirmation", "label": "预付函证回函件", "level": "required" }
+  ],
+  "F2": [
+    { "type": "stocktake", "label": "存货盘点/监盘记录", "level": "required" },
+    { "type": "contract", "label": "购销合同/入库单据", "level": "recommended" }
+  ],
+  "F3": [
+    { "type": "note", "label": "票据影像", "level": "recommended" }
+  ],
+  "F4": [
+    { "type": "contract", "label": "供应商合同/对账单", "level": "recommended" }
+  ],
+  "H1": [
+    { "type": "stocktake", "label": "固定资产盘点记录", "level": "required" }
+  ],
+  "H3": [
+    { "type": "contract", "label": "产权/权属证明", "level": "recommended" }
+  ]
+}

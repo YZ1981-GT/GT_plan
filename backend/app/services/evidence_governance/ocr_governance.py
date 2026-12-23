@@ -129,20 +129,21 @@ class OCRGovernanceOrchestrator:
 
         idempotency_key = f(attachment_version_id, content_hash, parse_config_hash)。
         同一 key 若已有非 failed 的 Job → 幂等复用，不重复消费或覆盖历史结果。
+        建任务（含复用）前先经 ``_assert_submit_scope`` 校验版本、附件归属与哈希。
         """
+        # 建任务前校验版本、附件归属与哈希（不满足不建任务，也不复用他人任务）。
+        # 任务与幂等键一律用版本登记的哈希：哈希按不区分大小写核对，若存提交原文，大写提交会让
+        # OCRWritebackService 按原文比对版本哈希误判「附件版本已变」，大小写不同的两次提交也会建出两个任务
+        content_hash = await self._assert_submit_scope(
+            project_id=project_id,
+            audit_year=audit_year,
+            attachment_id=attachment_id,
+            attachment_version_id=attachment_version_id,
+            content_hash=content_hash,
+        )
         idempotency_key = compute_idempotency_key(
             attachment_version_id, content_hash, parse_config
         )
-
-        # 预检版本存在：普通上传附件在资产投影关闭（M1 相位）时没有 attachment_versions 行，
-        # 直接 INSERT 会撞 ocr_jobs_attachment_version_id_fkey 变成 500。治理链只接受已有
-        # 不可变版本快照的附件——缺失时给 422 中文可行动提示，而不是 FK violation。
-        if not await self._version_exists(attachment_version_id):
-            raise EvidenceGovernanceError(
-                EvidenceErrorCode.METADATA_INCOMPLETE,
-                "该附件没有可用的不可变版本快照（attachment_versions），无法提交 OCR 任务；"
-                "请通过证据治理上传入口重新上传附件后再提交",
-            )
 
         # Check for existing active/completed job (R5.4)
         existing = await self._find_reusable_job(
@@ -399,13 +400,71 @@ class OCRGovernanceOrchestrator:
         result = await self._db.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def _version_exists(self, attachment_version_id: uuid.UUID) -> bool:
-        """attachment_versions 是否有该行（提交前预检，避免 FK violation 变 500）。"""
+    async def _assert_submit_scope(
+        self,
+        *,
+        project_id: uuid.UUID,
+        audit_year: int | None,
+        attachment_id: uuid.UUID,
+        attachment_version_id: uuid.UUID,
+        content_hash: str,
+    ) -> str:
+        """提交前校验，通过后返回版本登记的内容哈希（任务与幂等键按它建）。
+
+        按顺序判（spec attachment-evidence-policy-closure R7：共享库曾有任务挂在 A 项目、附件却属于 B 项目）：
+
+        1. 附件存在、属于本项目、未删除、年度一致 —— 任一不符一律脱敏 404 SCOPE_NOT_FOUND_OR_FORBIDDEN，
+           不区分哪一项不符、不泄露目标项目。先判附件：否则拿别的项目的附件也能从 422 / 404 的差别
+           探出某个版本 id 是否存在；
+        2. 版本存在 —— 普通上传附件在资产投影关闭（M1 相位）时没有 attachment_versions 行，直接 INSERT
+           会撞 ocr_jobs_attachment_version_id_fkey 变成 500 ⇒ 给 422 中文可行动提示（到这一步附件已确认
+           可访问；拿本项目附件仍能从 422 / 404 分辨某个版本 id 是否存在，版本 id 是随机 UUID，不再细分）；
+        3. 版本属于该附件 —— 否则同样脱敏 404；
+        4. 哈希一致 —— 两边去空白、转小写再比（PowerShell ``Get-FileHash`` 输出大写）；版本没有登记
+           哈希时无从核对，给 422 而不是报「不一致」。
+        """
+        from app.models.attachment_models import Attachment
         from app.models.evidence_governance_models import AttachmentVersion
 
-        return await self._db.scalar(
-            sa.select(AttachmentVersion.id).where(AttachmentVersion.id == attachment_version_id)
-        ) is not None
+        def _not_found() -> EvidenceGovernanceError:
+            return EvidenceGovernanceError(
+                EvidenceErrorCode.SCOPE_NOT_FOUND_OR_FORBIDDEN, "附件不存在或无权访问"
+            )
+
+        attachment = (await self._db.execute(
+            sa.select(Attachment.project_id, Attachment.is_deleted, Attachment.audit_year)
+            .where(Attachment.id == attachment_id)
+        )).first()
+        if (
+            attachment is None
+            or attachment.is_deleted
+            or str(attachment.project_id) != str(project_id)
+            or (attachment.audit_year is not None and attachment.audit_year != audit_year)
+        ):
+            raise _not_found()
+        version = (await self._db.execute(
+            sa.select(AttachmentVersion.attachment_id, AttachmentVersion.content_hash)
+            .where(AttachmentVersion.id == attachment_version_id)
+        )).first()
+        if version is None:
+            raise EvidenceGovernanceError(
+                EvidenceErrorCode.METADATA_INCOMPLETE,
+                "该附件没有可用的不可变版本快照（attachment_versions），无法提交 OCR 任务；"
+                "请通过证据治理上传入口重新上传附件后再提交",
+            )
+        if str(version.attachment_id) != str(attachment_id):
+            raise _not_found()
+        expected = (version.content_hash or "").strip().lower()
+        if not expected:
+            raise EvidenceGovernanceError(
+                EvidenceErrorCode.METADATA_INCOMPLETE,
+                "该附件版本没有内容哈希，无法核对，请重新上传后再提交",
+            )
+        if (content_hash or "").strip().lower() != expected:
+            raise EvidenceGovernanceError(
+                EvidenceErrorCode.VERSION_CONFLICT, "提交的内容哈希与附件版本不一致"
+            )
+        return version.content_hash
 
     async def _get_job_for_update(self, job_id: uuid.UUID) -> OcrJob:
         """Load Job with FOR UPDATE lock (prevents concurrent state changes)."""

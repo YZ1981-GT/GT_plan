@@ -1,28 +1,25 @@
-"""UnifiedGraphBuilder 与 StaleClosureWorker — Task 6.4 (Wave 5).
+"""统一证据图 UnifiedGraph / UnifiedGraphBuilder — Task 6.4 (Wave 5).
 
 Spec: attachment-ocr-ai-evidence-governance-hardening
 Requirements: R4, R9, R11, R13, R15
 Design: §4.4 EvidenceRef 与统一依赖图, §5.4 stale/Review 与统一图
-Properties: P20 (stale 传递闭包 — actual stale set = exact reachable downstream
-             closure in UnifiedGraph)
+Properties: P20（统一图闭包 = 同 scope 统一图中的精确可达下游）
 
 UnifiedGraph(scope) = ActiveEvidenceDependency(scope)
                     ∪ Normalize(ACNRActiveEdges(scope))
                     ∪ Normalize(LegacyActiveEdges(scope))
 
-Design invariants:
-  - Normalization produces stable node key, direction, and edge provenance.
-  - Same logical edge deduplicated by canonical edge hash.
-  - P20, impact queries, Legal Hold, Review reopen, and P23 manifest ALL use
-    the SAME UnifiedGraph builder — no single-table closure substitutes allowed.
-  - Worker constructs same-scope UnifiedGraph, uses stable sort and visited set
-    to compute full closure.
-  - Exceeding synchronous threshold → cursor-based async task, never truncates by depth.
-  - pending/dead-letter → scope marked `governance_degraded`, FormalOutput fail-closed.
-  - Stale clearing requires re-verifying ALL active in-edges; restoring one source
-    doesn't clear stale from other sources.
+统一证据图供法定保全、归档清单、影响查询使用：
+  - 规范化产出稳定节点键、边方向（source → target）与边来源；
+  - 同一逻辑边按 canonical edge hash 去重；
+  - 闭包用 visited 集合做 BFS，求全量下游，不按深度截断；不得用任一单表闭包替代。
 
-Reuses existing StalePropagationEngine for actual stale DB writes (adapter integration).
+事件箱（``evidence_outbox``）只做留痕。原消费者 ``StaleClosureWorker``（及其事件名集合、
+URI 转换、同步阈值）生产零调用，事件名、payload、URI、边方向均与生产方不一致，下游也没有
+读取方，按 ADR-AEP-06 删除（spec attachment-evidence-policy-closure R6）。将来补消费者须先统一
+契约：生产方写 ``attachment.version_replaced``、``evidence_ref.deactivated`` 的 payload 只有
+``ref_id``，``StalePropagationEngine`` 不处理 ``ATTACHMENT_VERSION:`` 形态的 URI。底稿关联附件
+「已有新版本」在读取时现算（``workpaper_attachment_stale._superseded_attachments``）。
 """
 
 from __future__ import annotations
@@ -252,10 +249,6 @@ def normalize_legacy_edge(row: dict[str, Any]) -> NormalizedEdge:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-#: Synchronous closure threshold (design §5.4: exceeding → cursor-based async).
-SYNC_CLOSURE_THRESHOLD = 500
-
-
 class UnifiedGraphBuilder:
     """Builds the UnifiedGraph for a given scope.
 
@@ -377,243 +370,15 @@ class UnifiedGraphBuilder:
             return []
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# StaleClosureWorker
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-#: Change source event types that trigger stale propagation (design §5.4).
-STALE_CHANGE_SOURCE_EVENTS: frozenset[str] = frozenset({
-    "attachment_version.created",
-    "ocr_confirmation.updated",
-    "knowledge_version.updated",
-    "evidence_ref.deactivated",
-    "citation_hash.changed",
-    "ai_content.confirmed_changed",
-})
-
-
-@dataclass
-class ClosureResult:
-    """Result of a stale closure computation."""
-
-    change_source_key: str
-    scope: GraphScope
-    direct_downstream: set[str] = field(default_factory=set)
-    transitive_downstream: set[str] = field(default_factory=set)
-    total_affected: int = 0
-    used_cursor: bool = False
-    degraded: bool = False
-
-
-class StaleClosureWorker:
-    """Consumes outbox events and computes stale closure via UnifiedGraph.
-
-    Design §5.4:
-      - Constructs same-scope UnifiedGraph
-      - Uses stable sort and visited set for full closure
-      - Exceeding sync threshold → cursor-based async continuation
-      - pending/dead-letter → scope marked governance_degraded, FormalOutput fail-closed
-      - Reuses existing StalePropagationEngine for actual stale writes
-    """
-
-    def __init__(self, db: AsyncSession) -> None:
-        self._db = db
-        self._builder = UnifiedGraphBuilder(db)
-
-    async def process_event(
-        self,
-        *,
-        event_type: str,
-        payload: dict[str, Any],
-        scope: GraphScope,
-    ) -> ClosureResult:
-        """Process an outbox event: build graph, compute closure, mark stale.
-
-        Returns ClosureResult describing what was affected.
-        """
-        # Determine the change source node key
-        change_source_key = self._extract_change_source_key(event_type, payload)
-        if not change_source_key:
-            return ClosureResult(
-                change_source_key="",
-                scope=scope,
-                degraded=True,
-            )
-
-        # Build the UnifiedGraph for this scope
-        graph = await self._builder.build(scope)
-
-        # Compute full transitive closure (BFS with visited, no depth truncation)
-        closure = graph.downstream_closure(change_source_key)
-
-        # Check if we exceed sync threshold → cursor-based async
-        used_cursor = len(closure) > SYNC_CLOSURE_THRESHOLD
-
-        # Separate direct vs transitive downstream
-        direct = set(graph.adjacency.get(change_source_key, []))
-        transitive = closure - direct
-
-        result = ClosureResult(
-            change_source_key=change_source_key,
-            scope=scope,
-            direct_downstream=direct,
-            transitive_downstream=transitive,
-            total_affected=len(closure),
-            used_cursor=used_cursor,
-        )
-
-        # Delegate actual stale writes to StalePropagationEngine (adapter reuse)
-        if closure:
-            await self._write_stale(closure, scope)
-
-        return result
-
-    async def clear_stale(
-        self,
-        *,
-        target_key: str,
-        scope: GraphScope,
-        verified_sources: set[str] | None = None,
-    ) -> bool:
-        """Clear stale for a target ONLY if ALL active in-edges are verified.
-
-        Design §5.4: restoring one source doesn't clear stale from other sources.
-        Must re-verify ALL active in-edges before clearing.
-
-        Args:
-            target_key: The node to potentially clear stale from.
-            scope: Project/year scope.
-            verified_sources: Set of source keys that have been re-verified.
-                             If None, re-fetches and checks all in-edges.
-
-        Returns:
-            True if stale was cleared, False if still stale (unverified in-edges remain).
-        """
-        graph = await self._builder.build(scope)
-        in_edges = graph.all_in_edges(target_key)
-
-        if not in_edges:
-            # No in-edges → can clear (no dependencies to be stale from)
-            return True
-
-        # All in-edge sources must be in the verified set
-        if verified_sources is None:
-            return False  # Caller must provide verified sources
-
-        all_sources = {edge.source_key for edge in in_edges}
-        unverified = all_sources - verified_sources
-
-        if unverified:
-            return False  # Still have unverified sources → remain stale
-
-        return True
-
-    async def detect_degraded(self, scope: GraphScope) -> bool:
-        """Check if scope should be marked governance_degraded.
-
-        Design §5.4: pending/dead-letter → scope marked governance_degraded,
-        FormalOutput fail-closed.
-        """
-        result = await self._db.execute(
-            sa.text("""
-                SELECT COUNT(*) FROM evidence_outbox
-                WHERE project_id = :pid
-                  AND (audit_year = :yr OR audit_year IS NULL)
-                  AND status IN ('pending', 'dead_letter')
-                  AND event_type IN :event_types
-            """),
-            {
-                "pid": str(scope.project_id),
-                "yr": scope.audit_year,
-                "event_types": tuple(STALE_CHANGE_SOURCE_EVENTS),
-            },
-        )
-        count = result.scalar() or 0
-        return count > 0
-
-    def _extract_change_source_key(
-        self, event_type: str, payload: dict[str, Any]
-    ) -> str:
-        """Extract the change source node key from an outbox event payload."""
-        # Derive from event type and payload content
-        source_type = payload.get("source_type", "")
-        source_id = payload.get("source_id", "")
-
-        if source_type and source_id:
-            return normalize_node_key(source_type, source_id)
-
-        # Fallback: try evidence_type/evidence_id
-        ev_type = payload.get("evidence_type", "")
-        ev_id = payload.get("evidence_id", "")
-        if ev_type and ev_id:
-            return normalize_node_key(ev_type, ev_id)
-
-        # Fallback: try attachment_version_id
-        av_id = payload.get("attachment_version_id", "")
-        if av_id:
-            return normalize_node_key("attachment_version", av_id)
-
-        return ""
-
-    async def _write_stale(self, affected_keys: set[str], scope: GraphScope) -> None:
-        """Delegate stale writes to existing StalePropagationEngine.
-
-        Reuses the engine's _mark_stale_by_uri for actual DB writes.
-        Converts our normalized keys back to URI format for compatibility.
-        """
-        try:
-            from app.services.stale_propagation_engine import stale_engine
-
-            # Convert normalized keys to URI format for StalePropagationEngine
-            uris = [_key_to_uri(k) for k in affected_keys]
-            uris = [u for u in uris if u]  # filter empty
-
-            if uris:
-                await stale_engine._mark_stale_by_uri(
-                    uris, scope.project_id, scope.audit_year
-                )
-        except Exception:
-            # If StalePropagationEngine fails, we're in degraded mode
-            pass
-
-
-def _key_to_uri(key: str) -> str:
-    """Convert a normalized node key back to URI format for StalePropagationEngine.
-
-    'attachment_version:abc-123' → 'WP:attachment_version:abc-123'
-    'acnr:WP:D2:D2-2:A1' → 'WP:D2:D2-2:A1'  (strip acnr prefix)
-    'legacy:WP:xxx' → 'WP:xxx'
-    """
-    if not key:
-        return ""
-    parts = key.split(":", 1)
-    if len(parts) < 2:
-        return key
-    node_type, node_id = parts
-    # ACNR edges already contain full URI in their ID
-    if node_type == "acnr":
-        return node_id
-    # Legacy edges already contain full URI
-    if node_type == "legacy":
-        return node_id
-    # For evidence_dependency edges, construct a WP-style URI
-    return f"{node_type.upper()}:{node_id}"
-
-
 __all__ = [
     "UnifiedGraphBuilder",
     "UnifiedGraph",
-    "StaleClosureWorker",
     "NormalizedEdge",
     "EdgeProvenance",
     "GraphScope",
-    "ClosureResult",
     "normalize_node_key",
     "compute_canonical_edge_hash",
     "normalize_evidence_dependency_edge",
     "normalize_acnr_edge",
     "normalize_legacy_edge",
-    "SYNC_CLOSURE_THRESHOLD",
-    "STALE_CHANGE_SOURCE_EVENTS",
 ]

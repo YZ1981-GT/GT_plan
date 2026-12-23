@@ -303,6 +303,7 @@ async def sync_disclosure_from_workpaper(
                 sub_table_columns=body.columns,
             ),
             label="sync-from-workpaper",
+            db=db,
         )
     except StandardMismatchError as exc:
         raise _standard_mismatch_http(exc) from exc
@@ -370,6 +371,7 @@ async def sync_disclosure_batch_from_workpaper(
                 require_all_applied=body.require_all_applied,
             ),
             label="sync-batch-from-workpaper",
+            db=db,
         )
     except StandardMismatchError as exc:
         raise _standard_mismatch_http(exc) from exc

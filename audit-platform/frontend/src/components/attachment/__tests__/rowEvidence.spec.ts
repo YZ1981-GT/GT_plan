@@ -91,6 +91,14 @@ describe('shiftIndexedRowEvidence（按序号挂附件的表删行）', () => {
     expect(await shiftIndexedRowEvidence('', 'w1', 'L1-6', 2)).toBe(0)
     expect(await shiftIndexedRowEvidence('p1', 'w1', 'L1-6', 0)).toBe(0)
   })
+
+  it('读不到现有链接：按 1 条失败报（无法确认附件有没有随行移动），不发任何写请求（spec attachment-evidence-policy-closure R8.5）', async () => {
+    mockGet.mockRejectedValueOnce(Object.assign(new Error('500'), { response: { status: 500 } }))
+    expect(await shiftIndexedRowEvidence('p1', 'w1', 'L1-6', 2)).toBe(1)
+    expect(mockGet).toHaveBeenCalledWith('/api/projects/p1/workpapers/w1/evidence', expect.objectContaining({ _silent: true }))
+    expect(mockPost).not.toHaveBeenCalled()
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
 })
 
 describe('识别 composable 的表单', () => {

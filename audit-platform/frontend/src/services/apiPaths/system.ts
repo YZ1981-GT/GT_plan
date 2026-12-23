@@ -328,6 +328,8 @@ export const attachments = {
   evidenceMetadataList: (pid: string) => `/api/projects/${pid}/attachment-evidence-metadata`,
   /** 补齐 / 修改附件证据属性（来源 / 取得日期 / 提供方 / 关键证据） */
   evidenceMetadata: (id: string) => `/api/attachments/${id}/evidence-metadata`,
+  /** 合伙人证据放行：POST 体 {wp_id, evidence_type, kind, reason} 标线下留存 / 不适用；DELETE（query wp_id、evidence_type）撤销 */
+  evidenceWaivers: (pid: string) => `/api/projects/${pid}/evidence-waivers`,
   /** 附件版本列表（AttachmentVersionsDialog 加载用） */
   versions: (id: string) => `/api/attachments/${id}/versions`,
   /** 回滚附件到指定版本（创建新版本复制旧版本内容） */

@@ -242,13 +242,13 @@ async def search_attachments(
 
 @router.get("/api/attachments/paperless-health")
 async def check_paperless_health(current_user: User = Depends(get_current_user)):
-    """检查 Paperless-ngx 服务是否可用"""
-    import os
+    """检查 Paperless-ngx 服务是否可用（地址 / 令牌读 Settings；未配置不再去探 localhost:8010）"""
     import httpx
+    from app.core.config import settings
 
-    paperless_url = os.environ.get("PAPERLESS_URL", "http://localhost:8010")
-    paperless_token = os.environ.get("PAPERLESS_TOKEN", "")
-
+    paperless_url, paperless_token = settings.PAPERLESS_URL, settings.PAPERLESS_TOKEN
+    if not paperless_url or not paperless_token:
+        return {"available": False, "configured": False, "url": "", "message": "未配置 Paperless"}
     try:
         async with httpx.AsyncClient(timeout=5, mounts={}, trust_env=False) as client:
             resp = await client.get(
@@ -315,7 +315,17 @@ async def get_wp_attachments(wp_id: UUID, db: AsyncSession = Depends(get_db), cu
         entrypoint="attachment.read", action="attach_read", method="GET",
         wp_id=wp_id, entry_family="attachment",
     )
-    return await svc.get_wp_attachments(wp_id)
+    result = await svc.get_wp_attachments(wp_id)
+    # 放行按钮只认这个字段：与放行写路径同一判定（项目编辑权限 + 合伙人级），只在有证据声明时才算
+    can_waive = False
+    if result.get("evidence_requirements"):
+        from app.models.workpaper_models import WorkingPaper
+        from app.services.workpaper_evidence_waivers import can_waive_evidence
+
+        wp = await db.get(WorkingPaper, wp_id)
+        can_waive = wp is not None and await can_waive_evidence(db, current_user, wp.project_id)
+    result["can_waive_evidence"] = can_waive
+    return result
 
 
 @router.delete("/api/working-papers/{wp_id}/attachments/{attachment_id}/link")
@@ -386,9 +396,11 @@ async def confirm_ocr(
     """核对后确认识别结果：base 与当前全文一致才写，否则 409 且库内不变。"""
     att = await load_attachment(db, attachment_id)
     await _ensure_project_access(db, current_user, att.project_id, "edit")
+    # 可见性探针按读族登记的 GET 查（与 ocr-status / retry-ocr 同口径），可写另由下一行判；
+    # 传 POST 时九维键永不命中 ⇒ 关联了底稿的附件对任何人（含 admin）恒 404。
     await enforce_attachment_wp_visibility(
         db, current_user, attachment_id=attachment_id,
-        action="attach_read", method="POST", entrypoint="attachment.read",
+        action="attach_read", method="GET", entrypoint="attachment.read",
     )
     await assert_linked_workpapers_writable(db, attachment_id)
     try:
@@ -462,19 +474,20 @@ async def _match_ocr_to_ledger(
     if not match_amount:
         return []
 
-    # 在序时账中按金额模糊匹配（容差 0.01 元）
-    from app.models.dataset_models import LedgerDataset, DatasetStatus
+    # 在序时账中按金额模糊匹配（容差 0.01 元）：年度取附件审计年度，缺省取项目年度；只匹配该年度的 active 数据集，
+    # 没有就不匹配（get_active_filter 取不到时退化成「项目 + 年度 + 未删」，会把 staged / superseded 的行带进来）
+    from app.models.attachment_models import Attachment
     from app.models.audit_platform_models import TbLedger
+    from app.services.dataset_query import get_active_dataset_id_or_none, get_filter_with_dataset_id
+    from app.services.project_audit_year import fetch_project_audit_year
     import sqlalchemy as sa
 
-    # 获取活跃数据集
-    ds_stmt = sa.select(LedgerDataset.id).where(
-        LedgerDataset.project_id == project_id,
-        LedgerDataset.status == DatasetStatus.active,
-    )
-    ds_result = await db.execute(ds_stmt)
-    dataset_id = ds_result.scalar_one_or_none()
-    if not dataset_id:
+    year = await db.scalar(sa.select(Attachment.audit_year).where(Attachment.id == attachment_id))
+    year = year or await fetch_project_audit_year(db, project_id)
+    if not year:
+        return []
+    dataset_id = await get_active_dataset_id_or_none(db, project_id, year)
+    if dataset_id is None:
         return []
 
     # 查序时账匹配
@@ -487,7 +500,7 @@ async def _match_ocr_to_ledger(
         TbLedger.credit_amount,
         TbLedger.account_code,
     ).where(
-        TbLedger.dataset_id == dataset_id,
+        get_filter_with_dataset_id(TbLedger.__table__, project_id, year, dataset_id),
         sa.or_(
             sa.func.abs(TbLedger.debit_amount - match_amount) <= tolerance,
             sa.func.abs(TbLedger.credit_amount - match_amount) <= tolerance,
@@ -622,9 +635,8 @@ async def download_attachment(
     )
     if plan.kind == "remote":
         doc_id = _paperless_document_id_from_path(plan.remote_locator or "")
-        import os
-        paperless_url = os.environ.get("PAPERLESS_URL", "http://localhost:8010")
-        paperless_token = os.environ.get("PAPERLESS_TOKEN", "")
+        from app.core.config import settings
+        paperless_url, paperless_token = settings.PAPERLESS_URL, settings.PAPERLESS_TOKEN
         try:
             async with httpx.AsyncClient(timeout=30, mounts={}, trust_env=False) as client:
                 resp = await client.get(
@@ -741,9 +753,8 @@ async def preview_attachment(
     )
     if plan.kind == "remote":
         doc_id = _paperless_document_id_from_path(plan.remote_locator or "")
-        import os
-        paperless_url = os.environ.get("PAPERLESS_URL", "http://localhost:8010")
-        paperless_token = os.environ.get("PAPERLESS_TOKEN", "")
+        from app.core.config import settings
+        paperless_url, paperless_token = settings.PAPERLESS_URL, settings.PAPERLESS_TOKEN
         endpoint = "download" if ext in {".doc", ".docx", ".xls", ".xlsx", ".csv"} else "preview"
         try:
             async with httpx.AsyncClient(timeout=30, mounts={}, trust_env=False) as client:

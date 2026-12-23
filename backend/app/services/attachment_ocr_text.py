@@ -42,6 +42,19 @@ def is_confirmed(att: Attachment) -> bool:
     return bool(confirmed) and confirmed == text_sha256(att.ocr_text)
 
 
+def ocr_error_of(att: Attachment) -> str | None:
+    """最近一次识别失败的原因（worker / 手工重试 / 底稿页识别写进 ``_extract_meta.last_error``）。
+
+    只在「失败」或「等待自动重试」（pending 且记过原因）时给出；识别成功后不再展示旧原因。
+    """
+    if att.ocr_status not in ("failed", "pending"):
+        return None
+    cache = att.ocr_fields_cache if isinstance(att.ocr_fields_cache, dict) else {}
+    meta = cache.get("_extract_meta")
+    error = meta.get("last_error") if isinstance(meta, dict) else None
+    return str(error) if error else None
+
+
 def ocr_summary(att: Attachment) -> dict[str, Any]:
     """列表 / 详情 / 底稿反查追加的识别文本字段（``ocr_text`` 本身仍是预览）。"""
     text = att.ocr_text or ""
@@ -53,6 +66,7 @@ def ocr_summary(att: Attachment) -> dict[str, Any]:
         "ocr_confirmed": is_confirmed(att),
         "ocr_confirmed_at": confirmed_at.isoformat() if confirmed_at else None,
         "ocr_confirmed_by": str(confirmed_by) if confirmed_by else None,
+        "ocr_error": ocr_error_of(att),
     }
 
 

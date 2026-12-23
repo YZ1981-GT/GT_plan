@@ -12,6 +12,13 @@
 
 advisory 协议只覆盖「同章节写」互斥；stale_state 的批量行锁**不取任何 advisory 锁**——这是协议外大户。
 
+> **⚠️ 实施后更新（2026-12-21 复盘，spec 已 11/11 收口 d367e7e09 / v1.0.657 → dev1.0）**
+>
+> 上表与其后一句是**立项时快照**，已被本 spec 自己的实施推翻/落地，以 **§1.2 R1.1 补记 + tasks.md 波次 2 备注**为准：
+>
+> 1. 表格第 3 行「批量 id FOR UPDATE … 取锁顺序保证：假设按 id 序——不成立」**是错的**——R1.1 真库 EXPLAIN 实测 id 序**成立**（LockRows 坐 Sort(Key:id) 之上、走 `uq_disclosure_notes_project_year_section` 索引非 seq scan，计划退化形态亦不变），详见同文件 §1.2「R1.1 补记」。死锁真凶不是批量内部乱序，而是环型 2（批量 id 序事务 × 单行 sync 长事务交错）+ 环型 3。
+> 2. 「协议外大户」与「单行 FOR UPDATE 无 advisory」已不成立——R2.1/R2.3 后 stale mark/clear 与 `sync_from_workpaper` / `sync_from_html` / 批量编排（`run_sync_batch_from_workpaper` **进循环前整批**取锁，否则锁序退化成 items 序）全部经共享模块 `backend/app/services/disclosure/note_section_lock_order.py` 纳入同一 advisory 锁序（ns 0x6E6F7465、key 形态同 `note_section_write_kernel`）。
+
 ### 1.2 `_ids_locked_in_order` 的假前提（核心发现）
 
 `stale_state.py` L84-107 docstring 声称「带锁定子句的子查询按 id 顺序取锁」。**PG 里不成立**：`SELECT ... ORDER BY id FOR UPDATE` 的行锁在扫描阶段逐元组获取；除非计划走有序索引扫描，Sort 节点在 LockRows 之上/扫描按堆顺序 ⇒ 实际加锁顺序=扫描/堆顺序，不保证 id 序。disclosure_notes 按 project/year/section 过滤行数少，优化器很可能选 seq scan ⇒ 批量 clear 的加锁顺序是任意堆顺序。**待 R1.1 真库 EXPLAIN 坐实**（这是设计阶段唯一未核实的前提）。

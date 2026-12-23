@@ -38,7 +38,6 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -372,24 +371,11 @@ async def read_attachment_version_content(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Version replace + impact (Task 3.5 / R2 / R9 — design §4.3 step 8, §5.1)
-#   ``AttachmentVersionManager`` was implemented (replace_version / assess_impact) but
-#   never routed. Wire the two missing surfaces so §6.2 Attachment row
-#   ("GET/POST /attachments/{id}/versions, GET content/impact") is reachable.
+# Impact (Task 3.5 / R2 / R9 — design §4.3 step 8, §5.1)
+#   ``AttachmentVersionManager.assess_impact`` 经 GET /{attachment_id}/impact 暴露。
+#   POST /{attachment_id}/versions（replace_attachment_version）已下线：只收客户端给的哈希与存储键、不收
+#   字节，前端无调用（spec attachment-evidence-policy-closure R8.6）；``AttachmentVersionManager`` 保留。
 # ─────────────────────────────────────────────────────────────────────────────
-
-
-class ReplaceVersionRequest(BaseModel):
-    """请求体：替换附件内容 → 生成新版本 vN+1（旧版本不可变，下游 stale）。"""
-
-    new_content_hash: str = Field(..., min_length=1, max_length=200)
-    new_storage_key: str | None = None
-    new_storage_type: str = Field(default="local", max_length=50)
-    new_media_type: str | None = Field(default=None, max_length=200)
-    new_byte_size: int | None = Field(default=None, ge=0)
-    config_snapshot: dict | None = None
-    expected_current_version: int | None = Field(default=None, ge=0)
-    impact_confirmed: bool = False
 
 
 def _impact_report_body(report: Any) -> dict[str, Any]:
@@ -423,72 +409,6 @@ def _impact_report_body(report: Any) -> dict[str, Any]:
             }
             for e in report.transitive_impacts
         ],
-    }
-
-
-@router.post("/{attachment_id}/versions", status_code=201)
-async def replace_attachment_version(
-    project_id: str,
-    year: int,
-    attachment_id: str,
-    body: ReplaceVersionRequest,
-    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
-    db: AsyncSession = Depends(get_db),
-    current_user: Any = Depends(get_current_user),
-):
-    """替换附件内容 → 生成新版本 vN+1（R2/R9；capability attachment.replace）。
-
-    委托 ``AttachmentVersionManager.replace_version``（经 facade：scope + capability +
-    object 归属重解析 + 短事务 + command-root + outbox stale 传播）：
-
-      1. ``SELECT attachments ... FOR UPDATE`` 锁父行，读当前 max version_no；
-      2. active Legal Hold → ``LEGAL_HOLD_ACTIVE``（零效果，只允许新增版本不覆盖历史）；
-      3. 当前版本被引用且未确认影响 → ``EVIDENCE_GATE_BLOCKED``（先看 impact）；
-      4. 生成 ``version_no = max + 1``，INSERT 新 AttachmentVersion（旧版本不可变，P4）；
-      5. 更新父 current_version_id，outbox ``attachment.version_replaced`` 使下游 stale。
-
-    跨项目/越权/不存在统一脱敏 ``SCOPE_NOT_FOUND_OR_FORBIDDEN``。
-    """
-    pid = _parse_uuid(project_id, "project_id")
-    aid = _parse_uuid(attachment_id, "attachment_id")
-    actor = ActorContext.for_user(current_user.id)
-    role = await _get_user_role(db, current_user, pid)
-
-    idem_key = idempotency_key or f"attachment:replace:{aid}:{body.new_content_hash}"
-
-    # 替换内容属于写：挂在底稿上的附件须对其中至少一份底稿可写见（上传口径）。
-    await enforce_attachment_wp_visibility(
-        db, current_user, attachment_id=aid,
-        action="attach_upload", method="POST", entrypoint="attachment.upload",
-    )
-
-    mgr = AttachmentVersionManager(db)
-    result = await mgr.replace_version(
-        attachment_id=aid,
-        new_content_hash=body.new_content_hash,
-        new_storage_key=body.new_storage_key,
-        new_storage_type=body.new_storage_type,
-        new_media_type=body.new_media_type,
-        new_byte_size=body.new_byte_size,
-        config_snapshot=body.config_snapshot,
-        actor=actor,
-        actor_role=role,
-        idempotency_key=idem_key,
-        project_id=pid,
-        audit_year=year,
-        expected_current_version=body.expected_current_version,
-        impact_confirmed=body.impact_confirmed,
-    )
-
-    return {
-        "attachment_id": str(result.attachment_id),
-        "new_version_id": str(result.new_version_id),
-        "new_version_no": result.new_version_no,
-        "previous_version_id": (
-            str(result.previous_version_id) if result.previous_version_id else None
-        ),
-        "content_hash": result.content_hash,
-        "command_root_id": str(result.command_root_id),
     }
 
 

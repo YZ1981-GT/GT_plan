@@ -27,7 +27,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.services.evidence_governance.unified_graph_builder import (
-    ClosureResult,
     EdgeProvenance,
     GraphScope,
     NormalizedEdge,

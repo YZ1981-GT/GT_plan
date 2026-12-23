@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **862** = 活跃 **8** + 已归档 **854**；
+> **统计**：全部 spec **863** = 活跃 **9** + 已归档 **854**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -22,7 +22,7 @@
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 518 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
-| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 27 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
+| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 28 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
@@ -987,7 +987,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-attachment"></a>
-## 附件 / 证据 / 归档与交付件（27 个）
+## 附件 / 证据 / 归档与交付件（28 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1003,6 +1003,7 @@
 | 📦已归档 | [`51-deliverable-trio-generation-accuracy`](_archive/51-deliverable-trio-generation-accuracy/requirements.md) | 32/32 | 交付中心三件套生成准确性（审计报告正文 / 财务报表 / 附注） |
 | 📦已归档 | [`87-attachment-security-baseline`](_archive/87-attachment-security-baseline/requirements.md) | 12/12 | 需求文档：附件安全底线（attachment-security-baseline） |
 | 📦已归档 | [`adjudication-export-template`](_archive/05-business-features/adjudication-export-template/requirements.md) ⧉attachment | 37/37 | Requirements Document |
+| 🟢活跃 | [`attachment-evidence-policy-closure`](attachment-evidence-policy-closure/requirements.md) | 10/10 | 需求：附件证据口径与治理收口 |
 | 📦已归档 | [`attachment-ocr-ai-evidence-governance-hardening`](_archive/06-engineering-governance/attachment-ocr-ai-evidence-governance-hardening/requirements.md) ⧉attachment+platform | 64/65 | Requirements Document |
 | 📦已归档 | [`attachment-workpaper-linkage-convergence`](_archive/05-business-features/attachment-workpaper-linkage-convergence/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`audit-evidence-attachment-preview-format-expansion`](_archive/05-business-features/audit-evidence-attachment-preview-format-expansion/requirements.md) ⧉cycle | 20/20 | Requirements Document |

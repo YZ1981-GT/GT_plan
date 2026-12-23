@@ -12,8 +12,9 @@ spec: attachment-workpaper-linkage-convergence Task 7.1
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,11 +76,12 @@ async def load_reusable_ocr(
         return None
     cache = att.ocr_fields_cache if isinstance(att.ocr_fields_cache, dict) else {}
     fields = cache.get("extracted_fields") if isinstance(cache.get("extracted_fields"), dict) else dict(cache)
-    # 去掉治理标记，避免污染 extracted_fields 视图
+    # 去掉治理标记与下划线元数据（如 worker 的 _extract_meta），避免污染 extracted_fields 视图
     fields = {
         k: v
         for k, v in (fields or {}).items()
         if k not in ("governed", "requires_human_confirmation", "extracted_fields", "ocr_text", "confidence")
+        and not str(k).startswith("_")
     }
     confidence = cache.get("confidence", 0.0)
     try:
@@ -97,6 +99,16 @@ async def load_reusable_ocr(
     }
 
 
+#: 底稿页识别没有得到文字时记进 ``_extract_meta.last_error`` 的原因（附件管理页展示）
+WORKPAPER_OCR_EMPTY = "底稿页识别没有得到文字（识别服务不可用，或原件没有可识别的文字）"
+
+
+def _extract_meta_of(cache: Any) -> dict[str, Any]:
+    if isinstance(cache, dict) and isinstance(cache.get("_extract_meta"), dict):
+        return dict(cache["_extract_meta"])
+    return {}
+
+
 async def writeback_ocr_to_linked_attachment(
     db: AsyncSession,
     *,
@@ -106,7 +118,15 @@ async def writeback_ocr_to_linked_attachment(
     extracted_fields: dict[str, Any] | None = None,
     confidence: float = 0.0,
 ) -> bool:
-    """回流 OCR 到已关联附件。未关联 / 失败 → False（fail-open）。"""
+    """回流 OCR 到已关联附件。未关联 / 失败 / 按保护规则不写 → False（fail-open）。
+
+    保护规则（与 ``attachment_ocr_worker`` 的人工确认保护同口径）：
+    - 识别文本已人工确认且确认后未改 ⇒ 不覆盖（否则确认会因全文 sha256 对不上而静默失效）；
+    - 本次没识别出文字、附件已有文本 ⇒ 保留原文本与状态（强制重识别失败不清空已有结果）；
+    - 写入时保留 ``_extract_meta``（尝试次数等），并把提取记录改为本次底稿页识别；
+    - 写入识别文字时换新租约令牌：后台 worker 写回前按 ``attachment_ocr_worker._lease_matches`` 比对
+      认领时的令牌，对不上就放弃，不会盖掉本次结果。只记失败原因时令牌不动，在途 worker 仍可交付提取结果。
+    """
     try:
         if not await is_attachment_linked_to_wp(db, attachment_id, wp_id):
             return False
@@ -122,6 +142,31 @@ async def writeback_ocr_to_linked_attachment(
         if att is None:
             return False
 
+        from app.services.attachment_ocr_text import is_confirmed
+
+        if is_confirmed(att):
+            logger.info(
+                "event=awp_ocr_writeback_skip_confirmed attachment_id=%s wp_id=%s", attachment_id, wp_id,
+            )
+            return False
+        text = ocr_text or ""
+        has_text = bool(text.strip())
+        if not has_text and (att.ocr_text or "").strip():
+            return False
+
+        meta = _extract_meta_of(att.ocr_fields_cache)
+        meta.pop("retry_at", None)
+        meta["source"] = "workpaper_ocr"
+        meta["extracted_at"] = datetime.now(timezone.utc).isoformat()
+        if has_text:
+            meta.pop("last_error", None)
+            meta.pop("engine", None)  # 路由未告知引擎，宁缺勿造
+            meta["method"] = "ocr"
+            # 换新令牌而不是删掉：_lease_matches 把「没有令牌」按兼容口径当作匹配，删掉反而放行在途 worker
+            meta["lease_token"] = uuid4().hex
+        else:
+            meta["last_error"] = WORKPAPER_OCR_EMPTY
+
         fields = dict(extracted_fields or {})
         # 人工确认闸门标记写入 cache（不落业务表）
         cache_payload = {
@@ -130,10 +175,11 @@ async def writeback_ocr_to_linked_attachment(
             "confidence": confidence,
             "governed": False,
             "requires_human_confirmation": True,
+            "_extract_meta": meta,
         }
-        att.ocr_text = ocr_text or ""
+        att.ocr_text = text
         att.ocr_fields_cache = cache_payload
-        att.ocr_status = "completed" if (ocr_text or "").strip() else "failed"
+        att.ocr_status = "completed" if has_text else "failed"
         await db.flush()
         return True
     except Exception:

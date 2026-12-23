@@ -7,18 +7,19 @@ Design: §4.4 EvidenceRef 与统一依赖图, §5.4 stale/Review 与统一图, �
         §10 真实 PG 铁律
 
 逐项属性:
-  * P20 统一图精确闭包 —— 图 PBT + worker 集成：actual stale set 精确等于变化源在
+  * P20 统一图精确闭包 —— 图 PBT + 统一图真库集成：actual stale set 精确等于变化源在
         同 scope UnifiedGraph（Active EvidenceDependency ∪ 规范化 ACNR/legacy 边）中的
         可达下游闭包；同一逻辑边按 canonical edge hash 去重；不得以任一单表闭包替代。
-        真实 PG16：StaleClosureWorker/UnifiedGraphBuilder 从 evidence_dependencies 载入
-        动态边并求闭包，结果与参考 BFS 完全一致（方向、去重、DB active partial unique）。
+        真实 PG16：UnifiedGraphBuilder 从 evidence_dependencies 载入动态边并求闭包，结果与
+        参考 BFS 完全一致（方向、去重、DB active partial unique）。原 StaleClosureWorker 未接线、
+        已删除（spec attachment-evidence-policy-closure R6），本文件只保留统一图闭包断言。
   * P21 Blocking Review 关闭门禁 —— 真值表 PBT：Blocking_Review 关闭 IFF
         （人工主体 ∧ 权限 ∧ 充分说明 ∧ 至少一个有效非 stale ref）四者同时满足。
   * P22 证据失效自动重开与 QC/EQCR 阻断 —— PBT：已关闭意见依据被替换/停用/stale
         后进入 re_review_required，并阻断 QC/EQCR/partner 完成；任一 re_review 阻断全部。
 
 真实 PG 铁律（design §10.1/§10.2）：evidence_dependencies active partial unique
-（同一逻辑边一条活动边）与 worker 从真实库构图求闭包必须在真实 PostgreSQL 16 验证；
+（同一逻辑边一条活动边）与统一图从真实库构图求闭包必须在真实 PostgreSQL 16 验证；
 SQLite 不得替代 → 无 PG 环境 skip。
 
 常规 PBT 使用全局 fast profile（conftest 注册，默认 max_examples=5，可由
@@ -47,7 +48,6 @@ from app.services.evidence_governance.unified_graph_builder import (
     EdgeProvenance,
     GraphScope,
     NormalizedEdge,
-    StaleClosureWorker,
     UnifiedGraph,
     UnifiedGraphBuilder,
     compute_canonical_edge_hash,
@@ -202,29 +202,13 @@ def test_property_p20_union_of_all_provenances_no_single_table_substitute(data):
     assert direct_targets <= (full_closure | {start_key})
 
 
-@given(edges=st.lists(_edge_st(), min_size=0, max_size=15),
-       t_type=_NODE_TYPE_ST, t_id=_NODE_ID_ST)
-def test_property_p20_clear_stale_requires_all_in_edges(edges, t_type, t_id):
-    """Feature: attachment-ocr-ai-evidence-governance-hardening, Property 20.
-
-    stale 清除必须重新验证全部活动入边：恢复单一 source 不清除其他 source 造成的 stale。
-
-    **Validates: Requirements 9.3**
-    """
-    graph = _build_graph(edges)
-    target_key = normalize_node_key(t_type, t_id)
-    in_edges = graph.all_in_edges(target_key)
-    all_sources = {edge.source_key for edge in in_edges}
-
-    if len(all_sources) > 1:
-        partial = {next(iter(all_sources))}
-        assert all_sources - partial, "部分验证时仍有未验证 source → 应保持 stale"
-    # 全部验证 → 可清除
-    assert not (all_sources - all_sources)
+# R9.3（stale 清除须重新验证全部活动入边）当前没有实现：StaleClosureWorker.clear_stale 已在
+# spec attachment-evidence-policy-closure 任务 5 删除，事件箱只做留痕（ADR-AEP-06）；原 P20 clear_stale
+# 用例只断言 `not (all_sources - all_sources)`、恒真，已一并删除。
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# P20 — worker 集成（真实 PG16：从 evidence_dependencies 构图求闭包）
+# P20 — 统一图集成（真实 PG16：从 evidence_dependencies 构图求闭包）
 # ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -354,19 +338,17 @@ async def _insert_dependency(session, *, project_id, year, user_id, edge):
 
 
 @pytest.mark.asyncio
-async def test_property_p20_worker_closure_from_real_pg_dependencies():
+async def test_property_p20_unified_graph_closure_from_real_pg_dependencies():
     """Feature: attachment-ocr-ai-evidence-governance-hardening, Property 20.
 
-    真实 PG16：UnifiedGraphBuilder 从 evidence_dependencies 载入活动动态边构图，
-    StaleClosureWorker 求闭包。断言：
+    真实 PG16：UnifiedGraphBuilder 从 evidence_dependencies 载入活动动态边构图并求闭包。断言：
       * downstream_closure(变化源) 恰等于参考 BFS 可达下游闭包（方向正确、DB 边确实载入）；
-      * 已知链 A→B→C→D 全部可达，且孤立节点 X 不可达；
-      * worker.process_event 的 total_affected 与闭包基数一致。
+      * 已知链 A→B→C→D 全部可达，且孤立节点 X 不可达。
 
     **Validates: Requirements 9.1, 9.2**
     """
     if not _pg_available():
-        pytest.skip("需真实 PostgreSQL 16（evidence_dependencies active partial unique + worker 构图）")
+        pytest.skip("需真实 PostgreSQL 16（evidence_dependencies active partial unique + 统一图构图）")
 
     import sqlalchemy as sa
 
@@ -423,7 +405,7 @@ async def test_property_p20_worker_closure_from_real_pg_dependencies():
             # 孤立节点不可达（方向正确，X→D 不使 X 成为 A 的下游）
             assert x_key not in closure
 
-            # 与参考 BFS（在真实构建的图上）完全一致 —— 证明 worker 闭包精确
+            # 与参考 BFS（在真实构建的图上）完全一致 —— 证明统一图闭包精确
             expected = _reference_bfs_closure(
                 [{**edge, "provenance": EdgeProvenance.EVIDENCE_DEPENDENCY} for edge in chain],
                 a_key,
@@ -431,17 +413,6 @@ async def test_property_p20_worker_closure_from_real_pg_dependencies():
             # graph 中可能含 ACNR/legacy provenance 的额外边；断言 chain 可达集为 closure 子集
             assert expected <= closure
             assert expected == {b_key, c_key, d_key, e_key}
-
-            # worker.process_event：total_affected 与闭包基数一致
-            worker = StaleClosureWorker(session)
-            result = await worker.process_event(
-                event_type="attachment_version.created",
-                payload={"source_type": a[0], "source_id": a[1]},
-                scope=scope,
-            )
-            assert result.change_source_key == a_key
-            assert result.total_affected == len(closure)
-            assert result.direct_downstream == set(graph.adjacency.get(a_key, []))
 
 
 @pytest.mark.asyncio

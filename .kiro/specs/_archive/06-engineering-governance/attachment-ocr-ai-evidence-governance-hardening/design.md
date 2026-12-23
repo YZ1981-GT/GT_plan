@@ -524,3 +524,12 @@ P0/P1 发布要求：R1–R15 对应验收通过、P1–P29 全绿、UAT-01～15
 ## 16. Implementation Boundary Summary
 
 新增范围仅为治理 facade、持久模型与约束、legacy alias、typed adapters、状态机、人工门禁、统一依赖图输入、outbox、manifest、健康门和验证体系。实现不得复制或分叉 `AttachmentService`、`UnifiedOCRService`、`KnowledgeIndexService`、`AiContentLog`、ACNR/`StalePropagationEngine`、deliverable center 或 `ArchiveOrchestrator`。前端所有角色与能力仅用于展示，后端 capability 和数据库约束共同构成最终真源。
+
+## 实施后更新（2026-12-22，spec attachment-evidence-policy-closure）
+
+> 只追加，不改上文原文。
+
+- §5.4 所写的「worker 消费 outbox、构造同 scope 统一图求闭包、超同步阈值转游标化异步、pending/dead-letter 时标记 governance_degraded」从未接线：任务 6.4 交付的 `StaleClosureWorker` 生产零调用，`OutboxService.claim_pending` 也没有生产调用方，`evidence_outbox` 只写不读（2026-12-22 共享库 798 行全部 pending）。
+- 消费侧契约与生产方不一致，接上也传播不出去：生产方写 `attachment.version_replaced`，消费者只认 `attachment_version.created`；`evidence_ref.deactivated` 的 payload 只有 `ref_id`，消费者要 source_* / evidence_* / attachment_version_id；`attachment_version:` 节点转出的 `ATTACHMENT_VERSION:` URI 不被 `StalePropagationEngine._mark_stale_by_uri` 处理；EvidenceRef 写入的依赖边是「引用方 → 被引证据」（如 adjustment → attachment_version），而闭包按「source 变化 → target 受影响」求下游，附件换版后顺边找不到引用方；下游也没有任何读取方。
+- 按 ADR-AEP-06 定为「事件箱只做留痕」：删除 `StaleClosureWorker`、`ClosureResult`、`STALE_CHANGE_SOURCE_EVENTS`、`_key_to_uri`、`SYNC_CLOSURE_THRESHOLD`；`UnifiedGraph`、`UnifiedGraphBuilder`、各 normalize 函数、`EdgeProvenance`、`GraphScope`、`NormalizedEdge` 保留，供法定保全、归档清单、影响查询使用。生产方与已有事件记录不动；FormalOutputGate 第 9 项（pending propagation）注明当前没有生产方赋值。
+- 底稿关联附件「已有新版本」改为读取时现算（`workpaper_attachment_stale._superseded_attachments`）。将来若要补消费者，须先统一上述四项契约，再另立 spec。

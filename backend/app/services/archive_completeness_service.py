@@ -200,7 +200,9 @@ async def get_archive_completeness_report(
     from app.services import archive_completeness_evidence as ace
 
     missing_file_items = await ace.check_missing_files(db, project_id)
-    evidence_gap_items, unreplied_items = await ace.check_evidence(db, project_id)
+    evidence_gap_items, unreplied_items, voucher_sample_items = await ace.check_evidence_detail(db, project_id)
+    # 抽凭样本缺凭证属于抽样记录不完整（非阻断，spec attachment-evidence-policy-closure R4.4）
+    sampling_items = [*sampling_items, *voucher_sample_items]
     ocr_items = await ace.check_unconfirmed_ocr(db, project_id)
     orphan_items = await ace.check_orphan_files(db, project_id)
 

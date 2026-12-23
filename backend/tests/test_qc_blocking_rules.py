@@ -140,7 +140,7 @@ class TestQCEngineIntegration:
         from app.services.qc_engine import QCEngine
         engine = QCEngine()
         blocking = [r for r in engine.rules if r.severity == "blocking"]
-        # Phase 12 新增 QC-15/QC-16/QC-17/QC-27，共 9 条阻断级规则
+        # Phase 12 新增 QC-15/QC-16/QC-17/QC-27；QC-17 已改为提示级（spec attachment-evidence-policy-closure ADR-AEP-05），不再计入阻断级
         assert len(blocking) >= 5
 
     def test_rule_ids_unique(self):

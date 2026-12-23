@@ -26,11 +26,15 @@ def _missing_label(req: dict[str, Any]) -> str:
 
 
 async def evidence_sufficiency_findings(db, wp_id: UUID) -> list[dict[str, Any]]:
-    """把统一四态证据事实映射为 QC-17 阻断项。``unknown`` 不能伪装成通过。"""
+    """把统一四态证据事实映射为 QC-17 提示。``unknown`` 不能伪装成通过。
+
+    QC-17 是提示级（spec attachment-evidence-policy-closure ADR-AEP-05）：编制阶段证据可能还在收集，
+    必传项在签字、导出包、归档前由就绪度门禁阻断；这里分「必传未齐」「建议补充」两段给出。
+    """
     from app.services.evidence_readiness import EvidenceReadinessService
 
     result = await EvidenceReadinessService(db).evaluate_workpaper(wp_id)
-    if result.status in {"ready", "not_declared"}:
+    if result.status == "not_declared":
         return []
     if result.status == "unknown":
         message = result.errors[0]["message"] if result.errors else "证据状态无法判断"
@@ -40,12 +44,22 @@ async def evidence_sufficiency_findings(db, wp_id: UUID) -> list[dict[str, Any]]
             "actual_value": "unknown",
         }]
     requirements = [dict(row) for row in result.requirements]
-    missing = [row for row in requirements if not row.get("satisfied")]
-    labels = [_missing_label(row) for row in missing]
+    required = [_missing_label(row) for row in requirements if row.get("blocking")]
     if "key_evidence_ocr_confirmation" in result.missing_types:
-        labels.append("关键证据识别结果未人工确认")
+        required.append("关键证据识别结果未人工确认")
+    suggested = [
+        _missing_label(row) for row in requirements
+        if not row.get("satisfied") and not row.get("waiver") and not row.get("blocking")
+    ]
+    parts: list[str] = []
+    if required:
+        parts.append("必传证据未齐（签字、导出和归档前须补齐或由合伙人标记）：" + "；".join(required))
+    if suggested:
+        parts.append("建议补充：" + "；".join(suggested))
+    if not parts:
+        return []
     return [{
-        "message": "应收集证据未齐：" + "；".join(labels),
+        "message": "。".join(parts),
         "expected_value": [row["type"] for row in requirements],
-        "actual_value": [row["type"] for row in requirements if row.get("satisfied")],
+        "actual_value": [row["type"] for row in requirements if row.get("satisfied") or row.get("waiver")],
     }]

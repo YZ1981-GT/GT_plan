@@ -23,6 +23,7 @@ vi.mock('@element-plus/icons-vue', () => {
 })
 
 import AttachmentManagement from '../AttachmentManagement.vue'
+import { EVIDENCE_TYPE_OPTIONS } from '@/components/attachment/workpaperEvidence'
 
 const pass = (name: string) => defineComponent({ name, setup: (_p, { slots }) => () => h('div', { class: name }, slots.default?.()) })
 const Button = defineComponent({
@@ -99,6 +100,25 @@ describe('AttachmentManagement 列表可靠性', () => {
     expect(wrapper.find('button[aria-label="重新识别 回函.pdf"]').exists()).toBe(false)
   })
 
+  it('识别失败显示后端给的原因；等待自动重试时注明会重试；没有原因不显示', async () => {
+    state.get.mockResolvedValue(envelope({
+      items: [
+        { id: 'a-1', file_name: '坏.pdf', file_type: 'pdf', file_size: 12, ocr_status: 'failed',
+          ocr_error: 'PDF文件已损坏或格式不正确，无法读取内容，请检查原件后重新上传', created_at: '2026-01-01' },
+        { id: 'a-2', file_name: '扫描.png', file_type: 'png', file_size: 12, ocr_status: 'pending',
+          ocr_error: '识别服务不可用', created_at: '2026-01-01' },
+        { id: 'a-3', file_name: '好.pdf', file_type: 'pdf', file_size: 12, ocr_status: 'completed',
+          ocr_error: null, created_at: '2026-01-01' },
+      ],
+    }))
+    const wrapper = await mountPage()
+    const errors = wrapper.findAll('[data-testid="ocr-error"]')
+    expect(errors).toHaveLength(2)
+    expect(errors[0].text()).toBe('识别失败：PDF文件已损坏或格式不正确，无法读取内容，请检查原件后重新上传')
+    expect(errors[0].attributes('title')).toBe(errors[0].text())
+    expect(errors[1].text()).toBe('上次识别失败，稍后自动重试：识别服务不可用')
+  })
+
   it('网络失败显示可重试错误，不伪装成“暂无附件”', async () => {
     state.get.mockRejectedValueOnce(Object.assign(new Error('offline'), { response: { status: 500 } }))
     const wrapper = await mountPage()
@@ -137,5 +157,60 @@ describe('AttachmentManagement 列表可靠性', () => {
     await flushPromises()
     expect(document.activeElement).toBe(preview.element)
     wrapper.unmount()
+  })
+})
+
+describe('AttachmentManagement 关联到底稿（spec attachment-evidence-policy-closure R5）', () => {
+  // 关联弹窗要渲染出来才能看选项：弹窗按 modelValue 渲染默认插槽与 footer，选项渲染值与文字
+  const Dialog = defineComponent({
+    props: { modelValue: Boolean }, inheritAttrs: false,
+    setup: (p, { slots }) => () => p.modelValue ? h('div', { class: 'el-dialog' }, [slots.default?.(), slots.footer?.()]) : null,
+  })
+  const Option = defineComponent({
+    props: { label: String, value: String },
+    setup: (p) => () => h('div', { class: 'el-option', 'data-value': p.value }, p.label),
+  })
+
+  it('关联类型与底稿证据类型一致（9 类，含凭证、盘点记录、票据、签字件），缺省审计证据，提交带所选类型', async () => {
+    const wrapper = mount(AttachmentManagement, {
+      global: { stubs: { ...stubs, 'el-dialog': Dialog, 'el-option': Option }, directives: { loading: () => {} } },
+    })
+    await flushPromises()
+    await wrapper.find('button[aria-label="将 回函.pdf 关联到底稿"]').trigger('click')
+    const options = wrapper.findAll('[data-testid="associate-type"] .el-option')
+    expect(options.map((o) => o.attributes('data-value'))).toEqual(EVIDENCE_TYPE_OPTIONS.map((o) => o.value))
+    expect(options.map((o) => o.text())).toEqual(EVIDENCE_TYPE_OPTIONS.map((o) => o.label))
+    expect(options).toHaveLength(9)
+    expect(options.map((o) => o.attributes('data-value'))).toEqual(
+      expect.arrayContaining(['voucher', 'stocktake', 'note', 'signed']),
+    )
+
+    const vm = wrapper.vm as any
+    expect(vm.associateType).toBe('evidence')
+    vm.associateWpId = 'wp-9'
+    vm.associateType = 'stocktake'
+    await flushPromises()
+    const submit = wrapper.findAll('.el-dialog button').find((b) => b.text() === '确认关联')!
+    await submit.trigger('click')
+    await flushPromises()
+    expect(state.post).toHaveBeenCalledWith('/api/attachments/a-1/associate', {
+      wp_id: 'wp-9', association_type: 'stocktake', notes: undefined,
+    })
+  })
+
+  it('再次打开关联弹窗时类型回到「审计证据」，不沿用上一份选的类型（挂错类型会直接满足同组必传证据）', async () => {
+    const wrapper = mount(AttachmentManagement, {
+      global: { stubs: { ...stubs, 'el-dialog': Dialog, 'el-option': Option }, directives: { loading: () => {} } },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as any
+    const open = () => wrapper.find('button[aria-label="将 回函.pdf 关联到底稿"]').trigger('click')
+    await open()
+    vm.associateType = 'signed'
+    vm.associateVisible = false
+    await flushPromises()
+    await open()
+    expect(vm.associateVisible).toBe(true)
+    expect(vm.associateType).toBe('evidence')
   })
 })

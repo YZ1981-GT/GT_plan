@@ -21,6 +21,7 @@ from app.core.time_utils import utcnow
 from app.models.attachment_models import Attachment
 from app.models.core import Project
 from app.models.evidence_governance_models import AttachmentVersion
+from app.services.attachment_permanent_delete_service import release_purged_blobs, version_blob_ids
 from app.services.attachment_storage_resolver import StoredAttachmentRef
 from app.services.evidence_governance.retention_legal_hold_service import (
     RetentionLegalHoldService,
@@ -124,6 +125,7 @@ class ProjectPurgeService:
 
     async def purge(self, project_id: UUID, *, actor_role: str) -> ProjectPurgeResult:
         prepared = await self._prepare(project_id, actor_role=actor_role)
+        blob_ids = await version_blob_ids(self._db, project_id)  # 资产块不在外键推导范围：删版本前先记下，删后清孤儿
         for item in prepared.cycle_breaks:
             await self._null_cycle_edge(prepared, item)
 
@@ -132,9 +134,7 @@ class ProjectPurgeService:
             table = prepared.tables[oid]
             predicate = self._scope_sql(oid, "t", prepared.tables, prepared.scopes)
             statement = sa.text(
-                f"DELETE FROM {self._qualified(table)} AS {self._quote('t')} "
-                f"WHERE {predicate}"
-            )
+                f"DELETE FROM {self._qualified(table)} AS {self._quote('t')} WHERE {predicate}")
             result = await self._db.execute(statement, {"pid": str(project_id)})
             actual[oid] = int(result.rowcount or 0)
             expected = prepared.expected_counts[oid]
@@ -144,7 +144,7 @@ class ProjectPurgeService:
                     "项目关联数据在删除期间发生变化，永久删除已取消",
                 )
         await self._db.flush()
-        return self._public_result(prepared, actual, dry_run=False)
+        return await release_purged_blobs(self._db, blob_ids, self._public_result(prepared, actual, dry_run=False))
 
     async def purge_one(self, project_id: UUID, *, actor_role: str, dry_run: bool = False) -> ProjectPurgeResult:
         """供后续回收站入口接线的稳定单项目接口。"""

@@ -2,6 +2,9 @@
 
 回归背景：QC-17 原按「底稿挂了几份整稿关联附件」计数 —— 没挂附件就阻断、挂一份无关附件就放行，
 行级证据与函证回函都不算，与附件抽屉「应收集证据」是两套口径。
+
+2026-12-22（spec attachment-evidence-policy-closure）：QC-17 改为提示级（ADR-AEP-05），结论分
+「必传证据未齐」「建议补充」两段；签字、导出包、归档的阻断由就绪度门禁负责。
 """
 from __future__ import annotations
 
@@ -16,6 +19,8 @@ from app.services.attachment_wp_view import evaluate_wp_evidence_requirements
 from app.services.qc_engine import AttachmentSufficiencyRule, QCContext
 from tests.attachment_security_baseline._world import add_attachment, add_wp, sqlite_attachment_world
 
+REQUIRED_PREFIX = "必传证据未齐（签字、导出和归档前须补齐或由合伙人标记）："
+
 
 @pytest_asyncio.fixture
 async def world(monkeypatch):
@@ -27,12 +32,16 @@ async def _qc17(world, wp):
     return [f.to_dict() for f in await AttachmentSufficiencyRule().check(QCContext(world.db, wp))]
 
 
+def _brief(reqs):
+    return [(r["type"], r["label"], r["level"], r["satisfied"], r["blocking"]) for r in reqs]
+
+
 def test_engine_registers_declaration_based_qc17():
     """QC 引擎里的 QC-17 就是这条按声明判定的规则（整引擎用例 test_wopi_working_paper_qc_review 走无声明的 B1-1）。"""
     from app.services.qc_engine import QCEngine
 
     rules = [r for r in QCEngine().rules if r.rule_id == "QC-17"]
-    assert len(rules) == 1 and type(rules[0]) is AttachmentSufficiencyRule and rules[0].severity == "blocking"
+    assert len(rules) == 1 and type(rules[0]) is AttachmentSufficiencyRule and rules[0].severity == "warning"
 
 
 async def test_undeclared_workpaper_no_requirements_no_finding(world):
@@ -43,14 +52,14 @@ async def test_undeclared_workpaper_no_requirements_no_finding(world):
 
 async def test_declared_unsatisfied_lists_missing_type(world):
     wp = await add_wp(world, world.target, wp_code="F3-5")
-    # 挂一份无关类型的整稿附件：改造前计数即放行，现在仍缺「票据影像」
+    # 挂一份无关类型的整稿附件：改造前计数即放行，现在仍缺「票据影像」（建议项，只提示）
     other = await add_attachment(world, world.target, file_name="无关.pdf", attachment_type="evidence")
     await world._add(AttachmentWorkingPaper(attachment_id=other.id, wp_id=wp.id, association_type="evidence"))
     reqs = await evaluate_wp_evidence_requirements(world.db, wp.id)
-    assert reqs == [{"type": "note", "label": "票据影像", "satisfied": False}]
+    assert _brief(reqs) == [("note", "票据影像", "recommended", False, False)]
     found = await _qc17(world, wp)
     assert [(f["rule_id"], f["severity"], f["message"]) for f in found] == [
-        ("QC-17", "blocking", "应收集证据未齐：票据影像"),
+        ("QC-17", "warning", "建议补充：票据影像"),
     ]
     assert (found[0]["expected_value"], found[0]["actual_value"]) == (["note"], [])
 
@@ -64,13 +73,14 @@ async def test_row_level_evidence_satisfies(world):
     view = await AttachmentService(world.db).get_wp_attachments(wp.id)
     reqs = await evaluate_wp_evidence_requirements(world.db, wp.id)
     # 与抽屉同一判定
-    assert reqs == view["evidence_requirements"] == [{"type": "note", "label": "票据影像", "satisfied": True}]
+    assert reqs == view["evidence_requirements"]
+    assert [(r["type"], r["satisfied"], r["provided_by"]) for r in reqs] == [("note", True, ["F3-5"])]
     assert await _qc17(world, wp) == []
 
 
 async def test_signed_copy_satisfies_a16(world):
     wp = await add_wp(world, world.target, wp_code="A16")
-    assert (await _qc17(world, wp))[0]["message"] == "应收集证据未齐：管理层声明书签字件"
+    assert (await _qc17(world, wp))[0]["message"] == REQUIRED_PREFIX + "管理层声明书签字件"
     signed = await add_attachment(world, world.target, file_name="声明书签字件.pdf", attachment_type="signed")
     await world._add(AttachmentWorkingPaper(attachment_id=signed.id, wp_id=wp.id, association_type="evidence"))
     assert await _qc17(world, wp) == []
@@ -92,18 +102,19 @@ async def test_confirmation_breakdown_decides(world, monkeypatch, missing, expec
     reqs = await evaluate_wp_evidence_requirements(world.db, wp.id)
     assert reqs[0]["satisfied"] is (missing == 0)
     assert reqs[0]["breakdown"]["missing"] == missing
+    assert reqs[0]["waivable"] is False  # 逐笔判定的函证不接受放行
     found = await _qc17(world, wp)
     if expect_finding:
-        assert found[0]["message"] == "应收集证据未齐：函证回函件（2 笔未回函且无替代程序）"
+        assert found[0]["message"] == REQUIRED_PREFIX + "函证回函件（2 笔未回函且无替代程序）"
     else:
         # 整稿挂了回函件 ⇒ 改造前也放行；逐笔判定全部回函 ⇒ 仍放行
         assert found == []
 
 
-async def test_evaluation_failure_is_unknown_and_blocks(world, monkeypatch):
+async def test_evaluation_failure_is_unknown_and_reported(world, monkeypatch):
     wp = await add_wp(world, world.target, wp_code="F3-5")
 
-    async def boom(self, wp_id, wp_meta, *, preloaded_items):
+    async def boom(self, wp_id, wp_meta, *, preloaded_items, **_kwargs):
         raise RuntimeError("db down")
 
     from app.services.evidence_readiness import EvidenceReadinessService
@@ -111,6 +122,6 @@ async def test_evaluation_failure_is_unknown_and_blocks(world, monkeypatch):
     monkeypatch.setattr(EvidenceReadinessService, "_evaluate_strict", boom)
     found = await _qc17(world, wp)
     assert len(found) == 1
-    assert found[0]["severity"] == "blocking"
+    assert found[0]["severity"] == "warning"
     assert found[0]["actual_value"] == "unknown"
     assert "无法判断" in found[0]["message"]

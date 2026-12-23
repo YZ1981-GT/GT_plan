@@ -3,7 +3,8 @@
 spec: attachment-workpaper-linkage-convergence Task 6.1
 
 分级：
-  - definite：该底稿作为 source 的 evidence_refs 已 inactive，或关联附件侧 ref 已 inactive
+  - definite：该底稿作为 source 的 evidence_refs 已 inactive，或关联附件侧 ref 已 inactive，
+    或关联附件已有更新版本而本底稿仍关联旧版本（读取时现算，见 ``_superseded_attachments``）
   - conservative：仅 working_paper.prefill_stale（无明确 ref 失效行）
 fail-open：查询失败返回 None（不附加 stale_info）。
 """
@@ -99,6 +100,16 @@ async def build_stale_info(
                 exc_info=True,
             )
 
+        if attachment_ids:
+            try:
+                items.extend(await _superseded_attachments(db, attachment_ids))
+            except Exception:
+                logger.warning(
+                    "event=awp_stale_superseded_fail_open wp_id=%s",
+                    wp_id,
+                    exc_info=True,
+                )
+
         seen: set[str] = set()
         deduped: list[dict[str, Any]] = []
         for it in items:
@@ -139,6 +150,63 @@ async def build_stale_info(
     except Exception:
         logger.warning("event=awp_stale_fail_open wp_id=%s", wp_id, exc_info=True)
         return None
+
+
+async def _superseded_attachments(db: AsyncSession, attachment_ids: list[str]) -> list[dict[str, Any]]:
+    """本底稿关联的附件已有更新版本，而本底稿没有关联到最新版本。
+
+    旧版本链里新版本 / 版本回退都是同链新行，底稿的关联仍挂在旧行上（``attachment.version_replaced``
+    事件写进治理事件箱，但事件箱没有消费者），所以在读取时现算。同链 = 同项目 + 同文件名 + 同
+    reference（含空值），与 ``AttachmentService._resolve_version_chain`` 同口径。
+    """
+    from sqlalchemy.orm import aliased
+
+    from app.models.attachment_models import Attachment
+
+    valid = [UUID(v) for v in attachment_ids if isinstance(v, str) and _SAFE_ID.match(v)]
+    linked = set(valid)
+    # 只对查询截断：底稿附件视图每次读取都现算，IN 列表封顶 100 控制开销（与 _inactive_refs_to_attachments
+    # 同上限）；「新版本是否也已关联」要按全部关联判，否则第 101 个起的新版本不算已关联、旧版本被误报
+    ids = valid[:100]
+    if not ids:
+        return []
+    newer = aliased(Attachment)
+    same_chain = sa.and_(
+        newer.project_id == Attachment.project_id,
+        newer.file_name == Attachment.file_name,
+        sa.or_(
+            sa.and_(newer.reference_id.is_(None), Attachment.reference_id.is_(None)),
+            newer.reference_id == Attachment.reference_id,
+        ),
+        sa.or_(
+            sa.and_(newer.reference_type.is_(None), Attachment.reference_type.is_(None)),
+            newer.reference_type == Attachment.reference_type,
+        ),
+        newer.version > Attachment.version,
+        newer.is_deleted == sa.false(),
+    )
+    rows = (
+        await db.execute(
+            sa.select(Attachment.id, Attachment.file_name, Attachment.version, newer.id, newer.version)
+            .join(newer, same_chain)
+            .where(Attachment.id.in_(ids), Attachment.is_deleted == sa.false())
+        )
+    ).all()
+    latest: dict[UUID, tuple[str, int, UUID, int]] = {}
+    for old_id, name, version, new_id, new_version in rows:
+        current = latest.get(old_id)
+        if current is None or new_version > current[3]:
+            latest[old_id] = (name, version, new_id, new_version)
+    return [
+        {
+            "kind": "attachment",
+            "id": str(old_id),
+            "reason": "attachment_superseded",
+            "label": f"关联附件「{name}」已有第 {new_version} 版，本底稿仍关联第 {version} 版，请核对是否改为关联新版本",
+        }
+        for old_id, (name, version, new_id, new_version) in latest.items()
+        if new_id not in linked
+    ]
 
 
 async def _inactive_refs_from_wp(

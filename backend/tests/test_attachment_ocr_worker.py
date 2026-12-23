@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -368,10 +369,11 @@ async def _make_governance_job(factory, tmp_path, content: str = "科目,金额\
         ))
         await db.commit()
     async with factory() as db:
+        # 任务哈希须等于原件字节哈希：worker 取件后核对，对不上按失败处理（spec attachment-evidence-policy-closure R7）
         job = OcrJob(
             id=uuid.uuid4(), project_id=project_id, audit_year=None,
             attachment_id=att_id, attachment_version_id=ver_id,
-            content_hash="0" * 64, idempotency_key="k-" + str(uuid.uuid4()),
+            content_hash=hashlib.sha256(p.read_bytes()).hexdigest(), idempotency_key="k-" + str(uuid.uuid4()),
             state="queued", progress=0, attempt_count=0, max_attempts=5,
             actor_type="service", actor_service_identity_id=sid,
         )
@@ -398,18 +400,54 @@ async def test_governance_job_success(factory, tmp_path):
 
 @pytest.mark.asyncio
 async def test_governance_job_failure_marks_failed(factory, tmp_path):
-    """变异方向：去 fail_job 会让 job 卡 running —— 本用例断言 failed 即守住。"""
+    """变异方向：去 fail_job 会让 job 卡 running —— 本用例断言 failed 即守住。
+
+    worker 按任务所绑版本的存储位置取原件（复盘 B2），所以让版本指向的文件消失来制造取件失败；
+    只改附件行 file_path 已不影响治理任务。
+    """
     job_id, att_id, ver_id, project_id = await _make_governance_job(factory, tmp_path)
-    async with factory() as db:
-        att = (await db.execute(sa.select(Attachment).where(Attachment.id == att_id))).scalar_one()
-        att.file_path = (tmp_path / "gone.csv").as_posix()
-        await db.commit()
+    (tmp_path / "gov.csv").unlink()
     status = await worker.process_governance_job(job_id, session_factory=factory)
     assert status == "failed"
     async with factory() as db:
         job = (await db.execute(sa.select(OcrJob).where(OcrJob.id == job_id))).scalar_one()
         assert job.state == "failed"
         assert job.error_message and "不存在" in job.error_message
+
+
+@pytest.mark.asyncio
+async def test_paperless_download_requests_original_file(monkeypatch):
+    """复盘 B3：Paperless-ngx 有归档版时默认下载归档 PDF/A，须带 original=true 才拿到上传的原件。"""
+    import httpx
+
+    from app.core import config as config_mod
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=b"original-bytes")
+
+    real_client = httpx.AsyncClient
+
+    class _RecordingClient(real_client):
+        def __init__(self, *args, **kwargs):
+            kwargs["transport"] = httpx.MockTransport(handler)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", _RecordingClient)
+    monkeypatch.setattr(config_mod.settings, "PAPERLESS_URL", "http://paperless.test", raising=False)
+    monkeypatch.setattr(config_mod.settings, "PAPERLESS_TOKEN", "tok-1", raising=False)
+
+    content = await worker.fetch_original_bytes(
+        storage_type="paperless", file_path="paperless://documents/42", paperless_document_id=42,
+    )
+
+    assert content == b"original-bytes"
+    assert len(seen) == 1
+    assert seen[0].url.path == "/api/documents/42/download/"
+    assert seen[0].url.params.get("original") == "true"
+    assert seen[0].headers["Authorization"] == "Token tok-1"
 
 
 @pytest.mark.asyncio

@@ -58,27 +58,44 @@ class OcrFieldsService:
         if not attachment:
             return {"detail": "附件不存在"}, 404
 
-        # 2. 若已完成且有缓存，直接返回
-        if attachment.ocr_status == "completed" and attachment.ocr_fields_cache:
+        # 缓存里下划线开头的键是元数据（worker 的 _extract_meta），不是字段：
+        # 只有它时按「没有字段」处理，否则 worker 提取过正文的附件永远拿不到字段。
+        cache = attachment.ocr_fields_cache if isinstance(attachment.ocr_fields_cache, dict) else {}
+        meta = cache.get("_extract_meta") if isinstance(cache.get("_extract_meta"), dict) else None
+        cached_fields = {k: v for k, v in cache.items() if not str(k).startswith("_")}
+
+        # 2. 若已完成且缓存里有字段，直接返回
+        if attachment.ocr_status == "completed" and cached_fields:
             return {
                 "status": "completed",
                 "attachment_id": str(attachment_id),
-                "fields": attachment.ocr_fields_cache,
+                "fields": cached_fields,
             }, 200
 
-        # 3. 若已完成但无缓存（旧数据），用 ocr_text 提取字段
+        # 3. 若已完成但没有字段（旧数据 / worker 只提取了正文），用 ocr_text 提取字段；保留 _extract_meta
+        #    （只写字段、不写文字 ⇒ 租约令牌原样保留：不放行、也不额外阻断在途 worker）
         if attachment.ocr_status == "completed" and attachment.ocr_text:
             fields = await self._extract_fields_from_text(
                 attachment.ocr_text, attachment.file_name
             )
             # 缓存结果
-            attachment.ocr_fields_cache = fields
+            attachment.ocr_fields_cache = {**fields, "_extract_meta": meta} if meta is not None else fields
             attachment.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await self.db.flush()
             return {
                 "status": "completed",
                 "attachment_id": str(attachment_id),
                 "fields": fields,
+            }, 200
+
+        # 3b. worker 已判定该类型不支持提取（已完成、无正文）：没有可提取的内容，不再触发识别
+        #     （触发会把它改成「失败」）
+        if attachment.ocr_status == "completed" and meta is not None and meta.get("method") == "unsupported":
+            return {
+                "status": "completed",
+                "attachment_id": str(attachment_id),
+                "fields": {},
+                "message": "该文件类型不支持提取文字和字段",
             }, 200
 
         # 4. 未完成，触发异步 OCR
@@ -187,12 +204,14 @@ class OcrFieldsService:
                     ocr_text, attachment.file_name
                 )
 
-                # 更新附件记录
+                # 更新附件记录。这里总会写 ocr_text（已人工确认时写回确认稿），与底稿页识别回写同口径换新
+                # 租约令牌（复盘 B6）：在途 worker 写回前比对令牌失配就放弃，不会盖掉本次写入的全文与字段。
+                # 整块重建的 meta 不带令牌时，_lease_matches 按兼容口径当作匹配，等于放行在途 worker。
                 attachment.ocr_status = "completed"
                 attachment.ocr_text = ocr_text
                 attachment.ocr_fields_cache = {
                     **fields,
-                    "_extract_meta": {**extract_meta, "extracted_at": _now_iso()},
+                    "_extract_meta": {**extract_meta, "extracted_at": _now_iso(), "lease_token": uuid.uuid4().hex},
                 }
                 attachment.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
                 await db.commit()
@@ -204,10 +223,11 @@ class OcrFieldsService:
 
         except Exception as exc:
             logger.exception("OCR async job failed: attachment_id=%s", attachment_id)
+            reason = failure_reason(exc)
             _ocr_jobs[job_id]["status"] = "failed"
-            _ocr_jobs[job_id]["error"] = str(exc)
+            _ocr_jobs[job_id]["error"] = reason
 
-            # 尝试将状态回退为 failed
+            # 尝试将状态回退为 failed，并把原因记进 _extract_meta.last_error（附件管理页展示）
             try:
                 from app.core.database import async_session
                 async with async_session() as db:
@@ -216,6 +236,11 @@ class OcrFieldsService:
                     )
                     att = result.scalar_one_or_none()
                     if att:
+                        cache = dict(att.ocr_fields_cache) if isinstance(att.ocr_fields_cache, dict) else {}
+                        meta = dict(cache["_extract_meta"]) if isinstance(cache.get("_extract_meta"), dict) else {}
+                        meta.pop("retry_at", None)
+                        meta.update({"last_error": reason, "extracted_at": _now_iso()})
+                        att.ocr_fields_cache = {**cache, "_extract_meta": meta}
                         att.ocr_status = "failed"
                         att.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
                         await db.commit()
@@ -297,3 +322,14 @@ class OcrFieldsService:
 def _now_iso() -> str:
     """当前 UTC 时间 ISO 格式"""
     return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+def failure_reason(exc: BaseException) -> str:
+    """识别失败原因（给用户看）：本服务与提取管线自己抛的中文原因原样保留（截 500 字）；
+    操作系统抛的文件错误、其他异常只给概括，不带文件路径等内部细节。"""
+    if isinstance(exc, OSError) and getattr(exc, "filename", None):
+        return "附件原件读取失败（文件不存在或无法访问）"
+    message = str(exc).strip()
+    if isinstance(exc, (RuntimeError, FileNotFoundError)) and message:
+        return message[:500]
+    return f"识别出错（{type(exc).__name__}）"

@@ -583,8 +583,8 @@ class DataReferenceConsistencyRule(QCRule):
 
 
 class AttachmentSufficiencyRule(QCRule):
-    """QC-17: 证据充分性 — 按底稿证据声明判定，无声明不出结论（见 qc_rule_attachment_sufficiency）。"""
-    severity = "blocking"
+    """QC-17: 证据充分性（提示级）— 编制与提交复核阶段只提示；签字、导出包、归档由就绪度门禁阻断（ADR-AEP-05）。"""
+    severity = "warning"
     rule_id = "QC-17"
 
     async def check(self, context: QCContext) -> list[QCFindingItem]:

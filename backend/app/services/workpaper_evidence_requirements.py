@@ -18,6 +18,13 @@ _CONFIG_PATH = (
 )
 
 
+#: 证据要求级别（spec attachment-evidence-policy-closure ADR-AEP-01）：必传未满足且未放行时阻断签字、导出包、
+#: 归档；建议只提示。声明不写级别按必传（与改造前一致）。
+REQUIRED = "required"
+RECOMMENDED = "recommended"
+LEVELS = frozenset({REQUIRED, RECOMMENDED})
+
+
 def _parse_evidence_requirements(raw: Any) -> dict[str, list[dict[str, str]]]:
     if not isinstance(raw, dict):
         raise ValueError("证据声明配置顶层必须是对象")
@@ -34,7 +41,10 @@ def _parse_evidence_requirements(raw: Any) -> dict[str, list[dict[str, str]]]:
             evidence_type = item.get("type")
             label = item.get("label")
             if isinstance(evidence_type, str) and evidence_type and isinstance(label, str) and label:
-                cleaned.append({"type": evidence_type, "label": label})
+                level = item.get("level", REQUIRED)
+                if level not in LEVELS:
+                    raise ValueError(f"证据声明 {key} 的 {evidence_type} 级别不合法：{level!r}")
+                cleaned.append({"type": evidence_type, "label": label, "level": level})
         if cleaned:
             out[key] = cleaned
     return out
@@ -76,18 +86,24 @@ def matches_wp_code_prefix(wp_code: str, prefix: str) -> bool:
 EXACT_KEY_PREFIX = "="
 
 
+def requirement_key_for(wp_code: str | None, cfg: dict[str, list[dict[str, str]]]) -> str | None:
+    """底稿编码命中的声明键（``=A10`` / ``F2``；没有声明为 None）。
+
+    同一项目里命中同一个键的底稿算一组，组内任一张提供证据即满足（ADR-AEP-02）。
+    """
+    if not wp_code:
+        return None
+    if cfg.get(EXACT_KEY_PREFIX + wp_code):
+        return EXACT_KEY_PREFIX + wp_code
+    hits = [p for p in cfg if not p.startswith(EXACT_KEY_PREFIX) and matches_wp_code_prefix(wp_code, p)]
+    return max(hits, key=len) if hits else None
+
+
 def _resolve_requirements(
     wp_code: str | None, cfg: dict[str, list[dict[str, str]]],
 ) -> list[dict[str, str]]:
-    if not wp_code:
-        return []
-    exact = cfg.get(EXACT_KEY_PREFIX + wp_code)
-    if exact:
-        return list(exact)
-    hits = [p for p in cfg if not p.startswith(EXACT_KEY_PREFIX) and matches_wp_code_prefix(wp_code, p)]
-    if not hits:
-        return []
-    return list(cfg[max(hits, key=len)])
+    key = requirement_key_for(wp_code, cfg)
+    return list(cfg[key]) if key else []
 
 
 def resolve_requirements_for_wp_code_strict(wp_code: str | None) -> list[dict[str, str]]:
@@ -131,6 +147,7 @@ def _build_from_declarations(
         {
             "type": row["type"],
             "label": row["label"],
+            "level": row.get("level", REQUIRED),
             "satisfied": any(item_satisfies_type(item, row["type"]) for item in items),
         }
         for row in declarations

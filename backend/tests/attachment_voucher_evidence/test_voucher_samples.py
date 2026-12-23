@@ -88,11 +88,13 @@ async def test_archive_chapter_lists_sample_evidence(world):
 
 
 async def test_completeness_lists_missing_samples(world):
-    from app.services.archive_completeness_evidence import check_evidence
+    """抽凭样本缺凭证进「抽样记录不完整」（非阻断，需求 6.2），不进阻断的证据缺口
+    （spec attachment-evidence-policy-closure R4.4；此前混进 evidence_gaps 会挡归档）。"""
+    from app.services.archive_completeness_evidence import check_evidence_detail
 
     await _scene(world)
-    gaps, unreplied = await check_evidence(world.db, world.target.id)
-    assert unreplied == []
-    assert [(g.wp_code, g.status) for g in gaps] == [
+    gaps, unreplied, samples = await check_evidence_detail(world.db, world.target.id)
+    assert unreplied == [] and gaps == []
+    assert [(g.wp_code, g.status) for g in samples] == [
         ("D2-4", "2 笔抽凭样本未取得凭证证据（共 4 笔）：2025-01-07 记-0004、记-0006"),
     ]

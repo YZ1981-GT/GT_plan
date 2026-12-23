@@ -28,7 +28,8 @@ class Attachment(Base):
     attachment_type: Mapped[str] = mapped_column(String(50), server_default=text("'general'"), nullable=False)
     reference_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     reference_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    storage_type: Mapped[str] = mapped_column(String(20), server_default=text("'paperless'"), nullable=False)
+    # 库默认值是 'local'（2026-12-22 共享库 information_schema 现查）；ORM 曾写 'paperless' 与库不一致
+    storage_type: Mapped[str] = mapped_column(String(20), server_default=text("'local'"), nullable=False)
     paperless_document_id: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     ocr_status: Mapped[str] = mapped_column(String(20), server_default=text("'pending'"), nullable=False)
     ocr_text: Mapped[str | None] = mapped_column(Text, nullable=True)

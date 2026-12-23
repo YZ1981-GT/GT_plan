@@ -43,14 +43,14 @@
     "detail": []
   },
   "summary": {
-    "entry_total": 2726,
-    "http_total": 2703,
-    "http_wp_bound": 905,
+    "entry_total": 2725,
+    "http_total": 2702,
+    "http_wp_bound": 904,
     "http_non_wp_bound": 1798,
     "worker_total": 23,
     "by_family": {
       "ai": 107,
-      "attachment": 14,
+      "attachment": 13,
       "background": 23,
       "bulk": 12,
       "callback": 3,
@@ -79,7 +79,7 @@
       "deferred_editor": 6,
       "editor_security.validate_editor_token(editor_read)": 1,
       "editor_security.verify_callback_preconditions + resolve_wp_binding_and_access(editor.file_write)": 1,
-      "gated": 817,
+      "gated": 816,
       "migrated": 6,
       "native_authz": 63,
       "not_applicable": 1829,
@@ -26216,26 +26216,6 @@
         "tests/visibility_go_live_hardening/test_task4_native_authz_audit.py::test_every_native_authz_entry_is_gated_or_allowlisted"
       ],
       "classification_reason": "影响评估列出附件的下游引用与正式产出 → Leak_Risk；已在 scope 校验后接 enforce_attachment_wp_visibility(attach_read)。",
-      "audit_classification": "gated",
-      "audit_reviewer": "visibility-isolation-go-live-hardening/task4-native-authz-auditor"
-    },
-    {
-      "kind": "http",
-      "entrypoint": "app.routers.evidence_governance.attachments_router:replace_attachment_version",
-      "callable": "replace_attachment_version",
-      "route": "/api/projects/{project_id}/years/{year}/evidence/attachments/{attachment_id}/versions",
-      "method": "POST",
-      "family": "attachment",
-      "action": "create",
-      "wp_bound": true,
-      "binding": "attachment_id",
-      "gate": "gated",
-      "matrix": "attachment.upload/attach_upload",
-      "test_ids": [
-        "tests/procedure_delegation_visibility/test_task16_coverage_guard.py::test_native_authz_ledger_entries_have_native_dependency",
-        "tests/visibility_go_live_hardening/test_task4_native_authz_audit.py::test_every_native_authz_entry_is_gated_or_allowlisted"
-      ],
-      "classification_reason": "替换证据附件内容（新版本）改写已挂底稿的证据 → Leak_Risk；已在替换前接 enforce_attachment_wp_visibility(attach_upload)。",
       "audit_classification": "gated",
       "audit_reviewer": "visibility-isolation-go-live-hardening/task4-native-authz-auditor"
     },

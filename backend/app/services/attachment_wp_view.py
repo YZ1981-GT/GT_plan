@@ -201,45 +201,57 @@ async def _apply_voucher_samples(
         req["samples"] = samples
 
 
-async def _collect_items(svc: "AttachmentService", wp_id: UUID, *, strict: bool = False) -> list[dict]:
-    """四个来源合并去重后的附件项（不含证据声明与失效信息）。"""
+async def collect_items_for_wps(
+    svc: "AttachmentService", wp_ids: Iterable[UUID | str], *, strict: bool = False,
+) -> dict[UUID, list[dict]]:
+    """多张底稿一次取四个来源（整稿关联 ∪ reference ∪ 函证挂载 ∪ 本底稿证据链接），按底稿分组、组内按附件去重。
+
+    证据声明按组判定时要取组内每张底稿的附件（spec attachment-evidence-policy-closure ADR-AEP-02），逐张查会让
+    项目级评估的查询数随组大小平方增长。结果不带 ``linked_wp_count`` 等展示字段，单张底稿视图走 :func:`_collect_items`。
+    """
     db = svc.db
-    by_id: dict[str, dict] = {}
+    ids = list(dict.fromkeys(UUID(str(wid)) for wid in wp_ids))
+    by_wp: dict[UUID, dict[str, dict]] = {wid: {} for wid in ids}
+    if not ids:
+        return {}
+
+    def bucket(wid) -> dict[str, dict]:
+        return by_wp.setdefault(UUID(str(wid)), {})
 
     # 1) 整稿关联（权威链表）
     link_rows = (await db.execute(
-        sa.select(Attachment, AttachmentWorkingPaper.association_type)
-        .join(AttachmentWorkingPaper, AttachmentWorkingPaper.attachment_id == Attachment.id)
-        .where(AttachmentWorkingPaper.wp_id == wp_id, Attachment.is_deleted == sa.false())
+        sa.select(AttachmentWorkingPaper.wp_id, Attachment, AttachmentWorkingPaper.association_type)
+        .join(Attachment, Attachment.id == AttachmentWorkingPaper.attachment_id)
+        .where(AttachmentWorkingPaper.wp_id.in_(ids), Attachment.is_deleted == sa.false())
     )).all()
-    for att, assoc_type in link_rows:
-        _add_source(by_id, svc, att, "associated")["association_type"] = assoc_type
+    for wid, att, assoc_type in link_rows:
+        _add_source(bucket(wid), svc, att, "associated")["association_type"] = assoc_type
 
     # 2) reference 关联（兼容路径）
     ref_atts = (await db.execute(
         sa.select(Attachment).where(
             Attachment.reference_type == "working_paper",
-            Attachment.reference_id == wp_id,
+            Attachment.reference_id.in_(ids),
             Attachment.is_deleted == sa.false(),
         )
     )).scalars().all()
     for att in ref_atts:
-        _add_source(by_id, svc, att, "referenced")
+        _add_source(bucket(att.reference_id), svc, att, "referenced")
 
     # 3) 函证只读纳入（wp → confirmations → confirmation_attachment_link）；异常跳过
     try:
         from app.models.confirmation_models import Confirmation, ConfirmationAttachmentLink
 
-        conf_atts = (await db.execute(
-            sa.select(Attachment)
+        conf_rows = (await db.execute(
+            sa.select(Confirmation.wp_id, Attachment)
             .join(ConfirmationAttachmentLink, ConfirmationAttachmentLink.attachment_id == Attachment.id)
             .join(Confirmation, Confirmation.id == ConfirmationAttachmentLink.confirmation_id)
-            .where(Confirmation.wp_id == wp_id, Attachment.is_deleted == sa.false())
-        )).scalars().unique().all()
-        for att in conf_atts:
-            _add_source(by_id, svc, att, "confirmation")
+            .where(Confirmation.wp_id.in_(ids), Attachment.is_deleted == sa.false())
+        )).all()
+        for wid, att in conf_rows:
+            _add_source(bucket(wid), svc, att, "confirmation")
     except Exception:
-        _fail_open("awp_confirmation_lookup_fail_open", wp_id=wp_id)
+        _fail_open("awp_confirmation_lookup_fail_open", wp_id=ids[0] if len(ids) == 1 else f"{len(ids)} 张底稿")
         if strict:
             raise
 
@@ -249,11 +261,11 @@ async def _collect_items(svc: "AttachmentService", wp_id: UUID, *, strict: bool 
     ev_rows = (await db.execute(
         sa.select(EvidenceLink, Attachment)
         .join(Attachment, Attachment.id == EvidenceLink.attachment_id)
-        .where(EvidenceLink.wp_id == wp_id, Attachment.is_deleted == sa.false())
+        .where(EvidenceLink.wp_id.in_(ids), Attachment.is_deleted == sa.false())
         .order_by(EvidenceLink.created_at, EvidenceLink.id)
     )).all()
     for link, att in ev_rows:
-        row = _add_source(by_id, svc, att, "evidence_link")
+        row = _add_source(bucket(link.wp_id), svc, att, "evidence_link")
         row.setdefault("evidence_positions", []).append({
             "link_id": str(link.id),
             "sheet_name": link.sheet_name,
@@ -264,10 +276,19 @@ async def _collect_items(svc: "AttachmentService", wp_id: UUID, *, strict: bool 
             "contract_key": link.contract_key,
         })
 
-    items = list(by_id.values())
-    for item in items:
-        item.setdefault("evidence_positions", [])
-    await annotate_linked_wp_count(db, items)
+    out: dict[UUID, list[dict]] = {}
+    for wid, by_id in by_wp.items():
+        items = list(by_id.values())
+        for item in items:
+            item.setdefault("evidence_positions", [])
+        out[wid] = items
+    return out
+
+
+async def _collect_items(svc: "AttachmentService", wp_id: UUID, *, strict: bool = False) -> list[dict]:
+    """四个来源合并去重后的附件项（不含证据声明与失效信息）。"""
+    items = (await collect_items_for_wps(svc, [wp_id], strict=strict)).get(UUID(str(wp_id)), [])
+    await annotate_linked_wp_count(svc.db, items)
     return items
 
 

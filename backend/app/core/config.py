@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     ATTACHMENT_PRIMARY_STORAGE: str = "local"
     ATTACHMENT_FALLBACK_TO_LOCAL: bool = True
     ATTACHMENT_LOCAL_STORAGE_ROOT: str = "./storage/attachments"
+    # 单个附件上传上限（字节）。作用范围：附件上传端点（routers/attachments.py）与底稿证据入口
+    # （services/workpaper_evidence_intake.max_upload_bytes）；超限回 413。与 MAX_UPLOAD_SIZE_MB
+    # （账表导入 / 数据导入 / 远程 OCR 用的上限）无关。前端 EVIDENCE_MAX_UPLOAD_BYTES 与此同值。
+    ATTACHMENT_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024
     # 查询证据存储（AQF §6.1）：缺省 {STORAGE_ROOT}/query_artifacts，首次导出时自动创建
     QUERY_ARTIFACT_ROOT: str = ""          # 空 = 自动从 STORAGE_ROOT 派生
     QUERY_ARTIFACT_RETENTION_DAYS: int = 30    # 证据保留天数（D1）

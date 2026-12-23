@@ -7,10 +7,9 @@
  *
  * 逐项覆盖：
  *   - UAT-04 附件版本/影响/stale（端到端）：治理安全上传形成不可变 AttachmentVersion(v1) + 按版本安全
- *            读取(version_no / SHA-256 绑定 / opaque locator) → 经 **已接线** 的版本替换写端点
- *            POST .../attachments/{attachment_id}/versions 生成 vN+1 → 断言 new_version_no=2、
- *            previous_version_id=v1、旧 v1 快照 bytes/hash 不变(immutable P4) → GET
- *            .../attachments/{attachment_id}/impact 反映 current version_no 从 1 升至 2（下游影响面）；
+ *            读取(version_no / SHA-256 绑定 / opaque locator) → 已下线的版本替换写端点
+ *            POST .../attachments/{attachment_id}/versions 不再可达（404/405）→ 旧 v1 快照 bytes/hash 不变 →
+ *            GET .../attachments/{attachment_id}/impact 仍为 version_no=1（见下方 2026-12-22 更新）；
  *            并经统一图 GET /evidence/refs/impact 验证被引用证据的下游可达 path。
  *   - UAT-05 EvidenceRef 重启持久与双向查询（正向落库）：admin 同 scope 创建 EvidenceRef → 201 持久 →
  *            source/evidence 双向查询一致(P8) + 单条详情脱敏 + 新会话(重启代理)按 id 再查
@@ -33,6 +32,11 @@
  *   (B) 已解除：create_ref 现遵循 admin/partner 全局可见（与 ProjectYearScopeGuard 一致的角色豁免），
  *       admin 对同 scope 的合法关联返回 201 并落库；跨项目/外部 scope 仍脱敏 404
  *       SCOPE_NOT_FOUND_OR_FORBIDDEN。UAT-05 正向创建→(重启代理)→双向一致现为真实断言。
+ *
+ * 2026-12-22 更新（spec attachment-evidence-policy-closure R8.6）：(A) 的替换写端点
+ *   POST .../evidence/attachments/{attachment_id}/versions 已下线（只收客户端给的哈希与存储键、不收字节，
+ *   前端无调用）；GET .../attachments/{attachment_id}/impact 保留。UAT-04 (d) 改为断言替换端点不再可达、
+ *   旧 v1 快照与影响面不变；openapi 契约断言改为「替换写端点不在路由表」。
  *
  * 环境：backend 9980 / frontend 3030（start-dev.bat）。登录 admin/admin123。
  * 运行：npx playwright test --config=playwright-uat.config.ts evidence-governance-attachment-ref-uat
@@ -190,11 +194,10 @@ async function readAttachmentImpact(
 }
 
 /**
- * 经 **已接线** 的版本替换写端点 POST .../attachments/{attachment_id}/versions 生成 vN+1。
- * 合成替换以 new_content_hash + new_storage_key 登记新版本元数据（父行 FOR UPDATE 递增、旧版本不可变）。
- * 返回 { status, body }。成功=201 且 body.new_version_no / body.previous_version_id。
+ * 探测 **已下线** 的版本替换写端点 POST .../attachments/{attachment_id}/versions（R8.6）。
+ * 请求体照旧（new_content_hash + new_storage_key），用来证明端点不再可达：期望 404 / 405，不得 2xx。
  */
-async function replaceVersion(
+async function postReplaceVersion(
   request: APIRequestContext,
   token: string,
   proj: { id: string; year: number },
@@ -265,11 +268,11 @@ test.describe('Task 10.2 前置 — 环境与附件/引用网络契约基线', (
       hasRoute(paths, (p) => p.includes('/evidence/refs/impact')).length,
       'EvidenceRef impact 路由已接入',
     ).toBeGreaterThan(0)
-    // 新接线（曾缺失，诚实门 A 现已解除）：附件版本替换写端点 + 附件影响面只读端点。
+    // 附件版本替换写端点已下线（R8.6），附件影响面只读端点保留。
     expect(
       hasRoute(paths, (p) => /\/evidence\/attachments\/\{attachment_id\}\/versions$/.test(p)).length,
-      '附件版本替换写端点 .../attachments/{attachment_id}/versions 已接入',
-    ).toBeGreaterThan(0)
+      '附件版本替换写端点 .../attachments/{attachment_id}/versions 已下线，不应出现在路由表',
+    ).toBe(0)
     expect(
       hasRoute(paths, (p) => /\/evidence\/attachments\/\{attachment_id\}\/impact$/.test(p)).length,
       '附件影响面只读端点 .../attachments/{attachment_id}/impact 已接入',
@@ -376,8 +379,8 @@ test.describe('UAT-04 附件版本/影响/stale', () => {
     expect(Array.isArray(hit.path) && hit.path.length >= 1, '下游节点应带非空影响 path').toBeTruthy()
   })
 
-  // (d) 完整 UAT-04 端到端（诚实门 A 已解除）：替换 → vN+1 → 旧 v1 快照不变 → impact 反映 version_no 升至 2。
-  test('替换附件 → vN+1(version_no=2) / 旧 v1 快照 bytes·hash 不变(immutable) / impact 反映变更（端到端）', async ({
+  // (d) 替换写端点已下线（R8.6）：POST .../versions 不再可达，旧 v1 快照与 impact 影响面都不变。
+  test('替换写端点已下线 → 404/405，旧 v1 快照 bytes·hash 不变 / impact 仍为 version_no=1', async ({
     request,
   }) => {
     const token = await login(request)
@@ -387,56 +390,36 @@ test.describe('UAT-04 附件版本/影响/stale', () => {
     // 1) 治理安全上传 → v1（version_no=1，hash=h1，可读字节）。
     const v1 = await uploadLegal(request, token, proj!, 'replace-v1')
 
-    // 2) 替换前影响面：current version_no 应为 1。
+    // 2) 影响面只读端点保留：current version_no 应为 1，报告形状完整。
     const impactBefore = await readAttachmentImpact(request, token, proj!, v1.attachmentId)
     expect(
       impactBefore.status,
-      `替换前 impact 应 200（当前 ${impactBefore.status}）。body: ${impactBefore.text}`,
+      `impact 应 200（当前 ${impactBefore.status}）。body: ${impactBefore.text}`,
     ).toBe(200)
-    expect(impactBefore.body.version_no, '替换前 current version_no 应为 1').toBe(1)
-    // 影响报告契约形状（直接+传递+阻断状态）。
+    expect(impactBefore.body.version_no, 'current version_no 应为 1').toBe(1)
     for (const k of ['direct_impacts', 'transitive_impacts', 'total_count', 'blocked']) {
       expect(impactBefore.body, `impact 报告应含 ${k}`).toHaveProperty(k)
     }
     expect(Array.isArray(impactBefore.body.direct_impacts), 'direct_impacts 应为数组').toBeTruthy()
 
-    // 3) 经已接线的版本替换写端点 → vN+1。
-    const rep = await replaceVersion(request, token, proj!, v1.attachmentId)
-    expect(
+    // 3) 已下线的替换写端点：不得生成新版本。
+    const rep = await postReplaceVersion(request, token, proj!, v1.attachmentId)
+    expect([404, 405], `替换写端点已下线，应 404/405（当前 ${rep.status}）。body: ${rep.text}`).toContain(
       rep.status,
-      `版本替换应 201（当前 ${rep.status}）。诚实门 A 已解除(端点已接线)。body: ${rep.text}`,
-    ).toBe(201)
-    expect(rep.body.new_version_no, '新版本 version_no 应为 2（vN+1，父行 FOR UPDATE 递增）').toBe(2)
-    expect(rep.body.previous_version_id, 'previous_version_id 应指向被替换的 v1').toBe(v1.versionId)
-    expect(String(rep.body.new_version_id), '应返回新版本 id').toMatch(/^[0-9a-f-]{36}$/)
-    expect(String(rep.body.content_hash), '新版本应绑定新 SHA-256 content_hash').toMatch(/^[0-9a-f]{64}$/)
-    expect(
-      rep.body.content_hash,
-      '新版本 hash 应不同于 v1 hash（内容已替换）',
-    ).not.toBe(v1.hash)
-    expect(String(rep.body.command_root_id), '替换应产生 command-root（审计根）').toMatch(/^[0-9a-f-]{36}$/)
+    )
 
-    // 4) 旧 v1 快照不可变：替换后重读 v1，version_no 仍为 1、hash 仍为 h1、locator 仍受控。
+    // 4) 旧 v1 快照不变：重读 v1，version_no 仍为 1、hash 仍为 h1、locator 仍受控。
     const v1After = await readVersion(request, token, proj!, v1.versionId)
-    expect(
-      v1After.status,
-      `替换后重读 v1 应仍 200（不可变快照，当前 ${v1After.status}）。body: ${v1After.text}`,
-    ).toBe(200)
-    expect(v1After.body.version_no, '旧 v1 version_no 应仍为 1（immutable P4）').toBe(1)
-    expect(v1After.body.content_hash, '旧 v1 hash 应与替换前完全一致（bytes 未被覆盖）').toBe(v1.hash)
-    expect(String(v1After.body.locator), '旧 v1 locator 仍应为受控 /api URL').toMatch(/^\/api\//)
-    expect(String(v1After.body.locator), '旧 v1 locator 不得泄露绝对路径').not.toMatch(/[A-Za-z]:\\/)
+    expect(v1After.status, `重读 v1 应 200（当前 ${v1After.status}）。body: ${v1After.text}`).toBe(200)
+    expect(v1After.body.version_no, 'v1 version_no 应仍为 1').toBe(1)
+    expect(v1After.body.content_hash, 'v1 hash 应与上传时一致').toBe(v1.hash)
+    expect(String(v1After.body.locator), 'v1 locator 仍应为受控 /api URL').toMatch(/^\/api\//)
+    expect(String(v1After.body.locator), 'v1 locator 不得泄露绝对路径').not.toMatch(/[A-Za-z]:\\/)
 
-    // 5) 影响面反映变更：替换后 current version_no 升至 2（下游影响面对齐最新版本）。
+    // 5) 影响面不变：current version_no 仍为 1。
     const impactAfter = await readAttachmentImpact(request, token, proj!, v1.attachmentId)
-    expect(
-      impactAfter.status,
-      `替换后 impact 应 200（当前 ${impactAfter.status}）。body: ${impactAfter.text}`,
-    ).toBe(200)
-    expect(
-      impactAfter.body.version_no,
-      'impact 应反映 current version_no 从 1 升至 2（替换生效 + 下游 stale 传播的用户可见面）',
-    ).toBe(2)
+    expect(impactAfter.status, `impact 应 200（当前 ${impactAfter.status}）。body: ${impactAfter.text}`).toBe(200)
+    expect(impactAfter.body.version_no, '替换端点下线后 current version_no 应仍为 1').toBe(1)
     expect(typeof impactAfter.body.blocked, 'impact.blocked 应为布尔').toBe('boolean')
   })
 })

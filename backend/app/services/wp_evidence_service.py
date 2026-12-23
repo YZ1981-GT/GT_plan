@@ -307,8 +307,9 @@ class WpEvidenceService:
         if readiness.status == "unknown":
             warnings.extend(dict(row) for row in readiness.errors)
         elif readiness.status == "not_ready":
+            # 只报阻断的必传项：已放行（线下留存 / 不适用）和建议项不算缺
             for requirement in readiness.requirements:
-                if not requirement.get("satisfied"):
+                if requirement.get("blocking"):
                     warnings.append({
                         "type": requirement["type"],
                         "message": f"缺少{requirement['label']}",
@@ -318,6 +319,12 @@ class WpEvidenceService:
                     "type": "key_evidence_ocr_confirmation",
                     "message": "关键证据识别结果未人工确认",
                 })
+        # 建议项未满足：ready / not_ready 都透出为不阻断提示（其他状态的 readiness.warnings 为空）
+        warnings.extend(
+            {"type": row["evidence_type"], "message": row["message"], "blocking": False}
+            for row in readiness.warnings
+            if row.get("error_code") == "EVIDENCE_RECOMMENDED_MISSING"
+        )
         return {
             "wp_id": str(wp_id),
             "status": readiness.status,

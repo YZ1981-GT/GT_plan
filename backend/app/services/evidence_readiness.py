@@ -2,6 +2,12 @@
 
 展示、QC、签发和归档只能把这里的四态映射成自己的严重度，不能重新以“附件数 > 0”
 等近似条件判断。``unknown`` 表示本次无法证明就绪，不等于无声明或已满足。
+
+判定口径（spec attachment-evidence-policy-closure）：
+- 同一项目里命中同一个声明键的底稿算一组，组内任一张提供某类证据，整组这一类都算满足（ADR-AEP-02）；
+- 必传项未满足且未放行 ⇒ ``not_ready``（阻断签字、导出包、归档）；建议项未满足只进 ``warnings``（ADR-AEP-01）；
+- 合伙人「线下留存 / 不适用」放行按已处理计（ADR-AEP-03/04）；声明组内任一工作簿登记了函证时，函证要求按
+  逐笔判定、不能放行（与放行写路径同一判定 ``workpaper_evidence_waivers._group_has_confirmations``）。
 """
 from __future__ import annotations
 
@@ -15,6 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 Status = Literal["ready", "not_ready", "not_declared", "unknown"]
 logger = logging.getLogger(__name__)
+
+
+def _uuid(value: Any) -> UUID:
+    return value if isinstance(value, UUID) else UUID(str(value))
+
+
+def _available(items: Any) -> list[dict[str, Any]]:
+    return [row for row in items or () if row.get("state", "available") == "available"]
 
 
 @dataclass(frozen=True)
@@ -65,6 +79,32 @@ class ProjectEvidenceReadiness:
         }
 
 
+@dataclass
+class _EvidenceContext:
+    """一次评估共用的事实：声明配置、本项目底稿编码与声明键、组内附件项、本年度放行、组内是否登记了函证。"""
+
+    cfg: dict[str, list[dict[str, str]]]
+    wp_codes: dict[UUID, str | None]
+    key_of: dict[UUID, str | None]
+    items: dict[UUID, list[dict[str, Any]]]
+    waivers: dict[tuple[str, str], dict[str, Any]]
+    #: 声明键 → 组内任一工作簿是否登记了函证；用到时才算，一次评估每个组只查一次
+    group_confirmations: dict[str, bool] = field(default_factory=dict)
+
+    def family(self, key: str) -> list[UUID]:
+        return [wid for wid, k in self.key_of.items() if k == key]
+
+    async def group_has_confirmations(self, db: AsyncSession, project_id: Any, key: str) -> bool:
+        """与放行写路径同一判定（``workpaper_evidence_waivers._group_has_confirmations``），按声明键缓存。"""
+        if key not in self.group_confirmations:
+            from app.services.workpaper_evidence_waivers import _group_has_confirmations
+
+            self.group_confirmations[key] = await _group_has_confirmations(
+                db, _uuid(project_id), key, wp_codes=self.wp_codes.values(), cfg=self.cfg,
+            )
+        return self.group_confirmations[key]
+
+
 class EvidenceReadinessService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -75,6 +115,7 @@ class EvidenceReadinessService:
         *,
         preloaded_items: list[dict[str, Any]] | None = None,
         wp_meta: dict[str, Any] | None = None,
+        context: _EvidenceContext | None = None,
     ) -> WorkpaperEvidenceReadiness:
         """在 SAVEPOINT 中严格判定；任一依赖失败收敛为 ``unknown``。"""
         project_id = wp_meta.get("project_id") if wp_meta else None
@@ -93,7 +134,7 @@ class EvidenceReadinessService:
             wp_name = wp_meta.get("wp_name")
             assignee = wp_meta.get("assigned_to")
             result = await self._evaluate_strict(
-                wp_id, wp_meta, preloaded_items=preloaded_items,
+                wp_id, wp_meta, preloaded_items=preloaded_items, context=context,
             )
             await savepoint.commit()
             return result
@@ -143,39 +184,112 @@ class EvidenceReadinessService:
             "audit_year": row.audit_year,
         }
 
+    async def _load_context(
+        self,
+        project_id: UUID,
+        cfg: dict[str, list[dict[str, str]]],
+        *,
+        family_key: str | None = None,
+        wp_id: UUID | None = None,
+        wp_code: str | None = None,
+        skip_own_items: bool = False,
+    ) -> _EvidenceContext:
+        """本项目底稿编码与声明键 + 附件项 + 本年度放行。
+
+        ``family_key`` 给定（单张评估）只取该组底稿的附件；不给（项目评估）一次取全部已声明底稿的附件。
+        """
+        from app.models.workpaper_models import WorkingPaper, WpIndex
+        from app.services.attachment_service import AttachmentService
+        from app.services.attachment_wp_view import collect_items_for_wps
+        from app.services.project_audit_year import fetch_project_audit_year
+        from app.services.workpaper_evidence_requirements import requirement_key_for
+        from app.services.workpaper_evidence_waivers import load_active_waivers
+
+        rows = (await self.db.execute(
+            sa.select(WorkingPaper.id, WpIndex.wp_code)
+            .join(WpIndex, WpIndex.id == WorkingPaper.wp_index_id)
+            .where(WorkingPaper.project_id == project_id, WorkingPaper.is_deleted == sa.false())
+        )).all()
+        wp_codes: dict[UUID, str | None] = {_uuid(wid): code for wid, code in rows}
+        me = _uuid(wp_id) if wp_id is not None else None
+        if me is not None:
+            wp_codes.setdefault(me, wp_code)
+        key_of = {wid: requirement_key_for(code, cfg) for wid, code in wp_codes.items()}
+        if family_key is None:
+            wanted = [wid for wid, key in key_of.items() if key]
+        else:
+            wanted = [
+                wid for wid, key in key_of.items()
+                if key == family_key and not (skip_own_items and wid == me)
+            ]
+        items = await collect_items_for_wps(AttachmentService(self.db), wanted, strict=True)
+        waivers: dict[tuple[str, str], dict[str, Any]] = {}
+        if family_key is not None or any(key_of.values()):  # 没有已声明底稿就用不到放行
+            year = await fetch_project_audit_year(self.db, project_id)
+            waivers = await load_active_waivers(self.db, _uuid(project_id), year)
+        return _EvidenceContext(cfg=cfg, wp_codes=wp_codes, key_of=key_of, items=items, waivers=waivers)
+
     async def _evaluate_strict(
         self,
         wp_id: UUID,
         wp_meta: dict[str, Any],
         *,
         preloaded_items: list[dict[str, Any]] | None,
+        context: _EvidenceContext | None = None,
     ) -> WorkpaperEvidenceReadiness:
-        from app.services.attachment_service import AttachmentService
         from app.services.attachment_wp_view import (
             _apply_confirmation_breakdown,
             _apply_voucher_samples,
-            _collect_items,
         )
         from app.services.workpaper_evidence_requirements import (
-            build_evidence_requirements_strict,
-            resolve_requirements_for_wp_code_strict,
+            REQUIRED,
+            item_satisfies_type,
+            load_evidence_requirements_config_strict,
+            requirement_key_for,
         )
 
         project_id = wp_meta["project_id"]
         wp_code = wp_meta.get("wp_code")
-        declarations = resolve_requirements_for_wp_code_strict(wp_code)
-        if not declarations:
+        cfg = context.cfg if context is not None else load_evidence_requirements_config_strict()
+        key = requirement_key_for(wp_code, cfg)
+        if key is None:
             return WorkpaperEvidenceReadiness(
                 wp_id=wp_id, project_id=project_id, wp_code=wp_code,
                 wp_name=wp_meta.get("wp_name"), assignee=wp_meta.get("assigned_to"),
                 status="not_declared",
             )
+        if context is None:
+            context = await self._load_context(
+                project_id, cfg, family_key=key, wp_id=wp_id, wp_code=wp_code,
+                skip_own_items=preloaded_items is not None,
+            )
 
-        items = preloaded_items
-        if items is None:
-            items = await _collect_items(AttachmentService(self.db), wp_id, strict=True)
-        available_items = [row for row in items if row.get("state", "available") == "available"]
-        requirements = build_evidence_requirements_strict(wp_code, available_items) or []
+        me = _uuid(wp_id)
+        own = _available(preloaded_items if preloaded_items is not None else context.items.get(me))
+        family = context.family(key)
+        if me not in family:
+            family.append(me)
+        pool = {wid: (own if wid == me else _available(context.items.get(wid))) for wid in family}
+
+        requirements: list[dict[str, Any]] = []
+        for decl in cfg[key]:
+            evidence_type = decl["type"]
+            providers = sorted({
+                str(context.wp_codes.get(wid) or "")
+                for wid, rows in pool.items()
+                if any(item_satisfies_type(row, evidence_type) for row in rows)
+            } - {""})
+            requirements.append({
+                "type": evidence_type,
+                "label": decl["label"],
+                "level": decl.get("level", REQUIRED),
+                "requirement_key": key,
+                "satisfied": bool(providers),
+                "provided_by": providers,
+                "waiver": None,
+                "waivable": True,
+                "blocking": False,
+            })
         await _apply_confirmation_breakdown(
             self.db, wp_id, wp_meta, requirements, strict=True,
         )
@@ -183,10 +297,28 @@ class EvidenceReadinessService:
             self.db, wp_id, wp_meta, requirements, strict=True,
         )
 
-        missing = [str(row["type"]) for row in requirements if not row.get("satisfied")]
+        # 声明组内任一工作簿登记了函证 ⇒ 函证按逐笔回函 / 替代程序判定，不能放行、也不认已有的放行记录。
+        # 与放行写路径同一判定；不能只看 breakdown：它按本底稿所在工作簿加，组可跨多个工作簿（如 E1 / E1A）
+        confirmation_locked = any(req["type"] == "confirmation" for req in requirements) and (
+            await context.group_has_confirmations(self.db, project_id, key)
+        )
         warnings: list[dict[str, Any]] = []
+        for req in requirements:
+            req["waivable"] = not (confirmation_locked and req["type"] == "confirmation")
+            req["waiver"] = context.waivers.get((key, req["type"])) if req["waivable"] else None
+            unmet = not req["satisfied"] and req["waiver"] is None
+            req["blocking"] = unmet and req["level"] == REQUIRED
+            if unmet and not req["blocking"]:
+                warnings.append({
+                    "evidence_type": req["type"],
+                    "error_code": "EVIDENCE_RECOMMENDED_MISSING",
+                    "message": f"建议补充：{req['label']}",
+                    "blocking": False,
+                })
+
+        missing = [str(req["type"]) for req in requirements if req["blocking"]]
         key_unconfirmed: list[str] = []
-        for item in available_items:
+        for item in own:
             has_ocr = bool(item.get("ocr_text_length")) or item.get("ocr_status") == "completed"
             if not has_ocr or item.get("ocr_confirmed"):
                 continue
@@ -219,19 +351,30 @@ class EvidenceReadinessService:
         )
 
     async def evaluate_project(self, project_id: UUID) -> ProjectEvidenceReadiness:
-        from app.models.workpaper_models import WorkingPaper
+        from app.models.core import Project
+        from app.models.workpaper_models import WorkingPaper, WpIndex
+        from app.services.workpaper_evidence_requirements import load_evidence_requirements_config_strict
 
         savepoint = None
         try:
             savepoint = await self.db.begin_nested()
-            wp_ids = list((await self.db.execute(
-                sa.select(WorkingPaper.id)
+            rows = (await self.db.execute(
+                sa.select(
+                    WorkingPaper.id,
+                    WpIndex.wp_code,
+                    WpIndex.wp_name,
+                    WorkingPaper.assigned_to,
+                    Project.audit_year,
+                )
+                .outerjoin(WpIndex, WpIndex.id == WorkingPaper.wp_index_id)
+                .outerjoin(Project, Project.id == WorkingPaper.project_id)
                 .where(
                     WorkingPaper.project_id == project_id,
                     WorkingPaper.is_deleted == sa.false(),
                 )
                 .order_by(WorkingPaper.id)
-            )).scalars().all())
+            )).all()
+            context = await self._load_context(project_id, load_evidence_requirements_config_strict())
             await savepoint.commit()
         except Exception as exc:
             if savepoint is not None:
@@ -252,7 +395,20 @@ class EvidenceReadinessService:
                 counts={"unknown": 1},
             )
 
-        results = tuple([await self.evaluate_workpaper(wp_id) for wp_id in wp_ids])
+        results_list: list[WorkpaperEvidenceReadiness] = []
+        for row in rows:
+            # 底稿索引缺失（孤儿行）走单张加载，收敛为 unknown，不悄悄当成无声明
+            meta = None if row.wp_code is None else {
+                "project_id": project_id,
+                "wp_code": row.wp_code,
+                "wp_name": row.wp_name,
+                "assigned_to": row.assigned_to,
+                "audit_year": row.audit_year,
+            }
+            results_list.append(await self.evaluate_workpaper(
+                row.id, wp_meta=meta, context=context if meta is not None else None,
+            ))
+        results = tuple(results_list)
         counts = {name: sum(row.status == name for row in results) for name in (
             "ready", "not_ready", "not_declared", "unknown",
         )}

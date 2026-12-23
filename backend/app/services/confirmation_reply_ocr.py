@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,10 +100,19 @@ async def ensure_reply_text(db: AsyncSession, attachment_id: UUID) -> str:
         if not text.strip():
             raise ReplyOcrFailed("原件里没有识别到文字（请确认是否为清晰的扫描件或照片）")
     except ReplyOcrFailed:
-        att.ocr_status = "failed"
+        att.ocr_status = "failed"  # 只记失败、令牌不动：在途 worker 仍可交付它的提取结果
         await db.flush()
         raise
     att.ocr_text = text
     att.ocr_status = "completed"
+    # 写入回函识别文字时换新租约令牌（与底稿页识别回写同口径，复盘 B6）：后台 worker 写回前按
+    # attachment_ocr_worker._lease_matches 比对认领时的令牌，对不上就放弃，不会盖掉这次写入的文字。
+    # 换新而不是删掉：没有令牌按兼容口径当作匹配。其余 _extract_meta 与缓存里的字段原样保留。
+    from app.services.attachment_ocr_writeback import _extract_meta_of
+
+    cache = att.ocr_fields_cache if isinstance(att.ocr_fields_cache, dict) else {}
+    meta = _extract_meta_of(cache)
+    meta["lease_token"] = uuid4().hex
+    att.ocr_fields_cache = {**cache, "_extract_meta": meta}
     await db.flush()
     return text

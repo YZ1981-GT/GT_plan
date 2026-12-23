@@ -23,7 +23,6 @@ from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
 from app.services.attachment_ocr_writeback import finalize_linked_ocr_writeback, parse_optional_uuid
-from app.services.attachment_service import AttachmentService
 from app.services.llm_client import chat_completion
 from app.services.unified_ocr_service import UnifiedOCRService
 from app.services.workpaper_evidence_intake import (
@@ -165,9 +164,10 @@ async def e1_account_list_ocr(
         ocr_text = ocr_result.get("text", "") or ""
     except Exception as e:  # noqa: BLE001
         logger.warning("E1 account-list OCR failed for %s: %s", wp_id, e)
-        if linked_att_id is not None:
-            await AttachmentService(db).update_ocr_status(linked_att_id, "failed", ocr_text="")
-            await db.commit()
+        await finalize_linked_ocr_writeback(
+            db, wp_id=wp_uuid, linked_att_id=linked_att_id, temp_id=out_attachment_id,
+            ocr_text="", extracted_fields={}, confidence=0.0,
+        )
         return E1AccountListOcrResponse(
             attachment_id=out_attachment_id,
             ocr_text="",
@@ -176,9 +176,10 @@ async def e1_account_list_ocr(
         )
 
     if not ocr_text.strip():
-        if linked_att_id is not None:
-            await AttachmentService(db).update_ocr_status(linked_att_id, "failed", ocr_text="")
-            await db.commit()
+        await finalize_linked_ocr_writeback(
+            db, wp_id=wp_uuid, linked_att_id=linked_att_id, temp_id=out_attachment_id,
+            ocr_text="", extracted_fields={}, confidence=0.0,
+        )
         return E1AccountListOcrResponse(
             attachment_id=out_attachment_id,
             ocr_text="",
@@ -202,9 +203,11 @@ async def e1_account_list_ocr(
         confidence = round(min(1.0, filled / 2 + min(len(accounts), 10) * 0.03), 2)
     except Exception as e:  # noqa: BLE001
         logger.warning("E1 account-list LLM extraction failed for %s: %s", wp_id, e)
-        if linked_att_id is not None:
-            await AttachmentService(db).update_ocr_status(linked_att_id, "failed", ocr_text=ocr_text)
-            await db.commit()
+        # 文字已识别出来、只是字段提取失败：文字照常回写附件，不标识别失败
+        await finalize_linked_ocr_writeback(
+            db, wp_id=wp_uuid, linked_att_id=linked_att_id, temp_id=out_attachment_id,
+            ocr_text=ocr_text, extracted_fields={}, confidence=0.0,
+        )
         return E1AccountListOcrResponse(
             attachment_id=out_attachment_id,
             ocr_text=ocr_text,

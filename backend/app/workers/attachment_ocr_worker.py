@@ -3,7 +3,7 @@
 两个队列、一份原件、一个提取管线（``attachment_content_extractor.extract``）：
 
 - **治理队列** ``ocr_jobs``（state=queued）：经 ``OCRGovernanceOrchestrator`` 冻结状态机
-  认领（acquire_lease queued→running）→ 取原件 → extract() → 写 ``OcrResult``
+  认领（acquire_lease queued→running）→ 取原件（sha256 须等于任务哈希）→ extract() → 写 ``OcrResult``
   （经 OCRConfirmationService.create_result，result_hash 由其统一计算）→
   complete_recognition（running→awaiting_confirmation）；失败 fail_job（中文原因）。
 - **附件队列** ``attachments``（ocr_status=pending / processing 超 15 分钟租约过期）：
@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import tempfile
@@ -151,7 +152,13 @@ async def fetch_original_bytes(
         async with httpx.AsyncClient(
             timeout=settings.PAPERLESS_TIMEOUT, mounts={}, trust_env=False
         ) as client:
-            resp = await client.get(url, headers={"Authorization": f"Token {settings.PAPERLESS_TOKEN}"})
+            # original=true：Paperless-ngx 有归档版时默认返回归档 PDF/A，字节与上传的原件不同，
+            # 治理任务按原件哈希核对必然对不上（复盘 B3；只认字符串 "true"）
+            resp = await client.get(
+                url,
+                params={"original": "true"},
+                headers={"Authorization": f"Token {settings.PAPERLESS_TOKEN}"},
+            )
         if resp.status_code != 200:
             raise RuntimeError(f"Paperless 下载原件失败（HTTP {resp.status_code}）")
         return resp.content
@@ -195,6 +202,48 @@ async def extract_attachment(file_name: str, content: bytes):
 # ---------------------------------------------------------------------------
 
 
+class _ContentMismatch(RuntimeError):
+    """读到的原件字节哈希与任务绑定的版本哈希不一致（失败原因原样落库，不加「提取失败」前缀）。"""
+
+
+async def _job_version_source(db: AsyncSession, job) -> tuple[Any, str | None, str, int | None]:
+    """任务所绑版本的原件位置：(附件行, 存储类型, 存储位置, Paperless 文档编号)；取不到抛 RuntimeError（中文）。
+
+    按版本取字节、不按附件当前文件（复盘 B2）：资产投影（``attachment_asset_projection``）把旧版本链的
+    新版本折叠到根附件上 —— ``AttachmentVersion(attachment_id=根, storage_key=新行的 file_path)``，
+    根附件 ``file_path`` 仍是第 1 版，按附件读必然哈希不符、任务永远失败。
+
+    存储位置与 ``archive_inventory.referenced_local_paths`` / ``project_purge_service._collect_file_refs``
+    同口径：治理上传 finalize 后以 ``config_snapshot['finalized_storage']`` 为准（版本行 storage_key 是
+    暂存定位符），否则用版本行自身的 storage_type / storage_key。不复用
+    ``secure_attachment_gateway._effective_storage``：它没有 finalized_storage 时回退到附件当前文件，
+    折叠版本正好读成第 1 版（网关读这类版本先走 blob；blob 读不了才走这条回退，再由版本哈希核对拒读）。
+    """
+    from types import SimpleNamespace
+
+    from app.models.attachment_models import Attachment
+    from app.models.evidence_governance_models import AttachmentVersion
+    from app.services.archive_inventory import _paperless_doc_id
+
+    att = await db.get(Attachment, job.attachment_id)
+    # 归属与网关 _load_read_target 同口径：存量任务可能早于提交校验，附件须属于任务所在项目
+    if att is None or att.is_deleted or att.project_id != job.project_id:
+        raise RuntimeError("附件不存在或已删除")
+    version = await db.get(AttachmentVersion, job.attachment_version_id)
+    if version is None or version.attachment_id != att.id:
+        raise RuntimeError("任务绑定的附件版本不存在，请重新提交识别")
+    snap = version.config_snapshot if isinstance(version.config_snapshot, dict) else {}
+    fin = snap.get("finalized_storage") if isinstance(snap.get("finalized_storage"), dict) else {}
+    storage_type = fin.get("storage_type") or version.storage_type
+    key = fin.get("storage_key") or fin.get("file_path") or version.storage_key
+    if not key:
+        raise RuntimeError("附件版本没有记录存储位置，无法取原件")
+    # Paperless 文档编号按 archive_inventory._paperless_doc_id 的约定（附件登记的编号优先，否则从
+    # paperless://documents/{id} 解析）；附件登记的编号只在版本就是附件当前文件时才算数——折叠版本是另一份文档
+    own_doc = att.paperless_document_id if key == att.file_path else None
+    return att, storage_type, key, _paperless_doc_id(SimpleNamespace(paperless_document_id=own_doc, file_path=key))
+
+
 async def _claim_queued_job(db: AsyncSession) -> uuid.UUID | None:
     """认领一份 queued 治理任务（FOR UPDATE SKIP LOCKED，PG 专属；SQLite 直接取）。"""
     from app.models.evidence_governance_models import OcrJob
@@ -217,7 +266,6 @@ async def process_governance_job(
     session_factory=None,
 ) -> str:
     """处理一份治理 OCR 任务；返回终态（completed/failed/skipped）。失败一律 fail_job 中文原因。"""
-    from app.models.attachment_models import Attachment
     from app.models.evidence_governance_models import OcrJob
     from app.services.evidence_governance.frozen_contracts import EvidenceGovernanceError
     from app.services.evidence_governance.ocr_confirmation_service import OCRConfirmationService
@@ -234,14 +282,14 @@ async def process_governance_job(
                 actor=actor,
                 lease_duration=_governance_lease_duration(),
             )
-            att = await db.get(Attachment, job.attachment_id)
-            if att is None or att.is_deleted:
-                raise RuntimeError("附件不存在或已删除")
+            att, storage_type, storage_key, doc_id = await _job_version_source(db, job)
             content = await fetch_original_bytes(
-                storage_type=att.storage_type,
-                file_path=att.file_path,
-                paperless_document_id=att.paperless_document_id,
+                storage_type=storage_type, file_path=storage_key, paperless_document_id=doc_id,
             )
+            # 任务绑定提交时的版本哈希；读到的字节对不上（附件已换内容）就不识别（spec attachment-evidence-policy-closure R7）
+            expected = (job.content_hash or "").strip().lower()
+            if expected and hashlib.sha256(content).hexdigest() != expected:
+                raise _ContentMismatch("附件内容与提交识别时的版本不一致，请重新提交")
             result = await extract_attachment(att.file_name or att.original_file_name or "attachment", content)
             if not result.ok:
                 raise RuntimeError(result.error or "提取失败")
@@ -264,10 +312,9 @@ async def process_governance_job(
             raise
         except Exception as exc:  # noqa: BLE001 — 治理失败必须落 failed，不留 running 僵尸
             reason = str(exc) or f"提取出错（{type(exc).__name__}）"
+            message = reason if isinstance(exc, _ContentMismatch) else f"附件内容提取失败：{reason}"
             try:
-                await orch.fail_job(
-                    job_id=job_id, actor=actor, error_message=f"附件内容提取失败：{reason}"
-                )
+                await orch.fail_job(job_id=job_id, actor=actor, error_message=message)
                 await db.commit()
             except Exception:  # noqa: BLE001 — 状态机拒收（如已 non-queued）时只记日志
                 await db.rollback()

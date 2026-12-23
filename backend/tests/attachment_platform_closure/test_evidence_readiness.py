@@ -36,20 +36,22 @@ async def world(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_four_state_baseline_and_compatibility_consumers_agree(world):
+    # 必传项（盘点记录）缺失才 not_ready；票据等建议项只提示（spec attachment-evidence-policy-closure R1）。
+    # 已满足的放在另一组（A16 签字件），免得同组共用证据把缺失那张也算满足（R2）。
     undeclared = await add_wp(world, world.target, wp_code="B1-1")
-    declared = await add_wp(world, world.target, wp_code="F3-5")
-    ready_wp = await add_wp(world, world.target, wp_code="F3-6")
+    declared = await add_wp(world, world.target, wp_code="H1-3")
+    ready_wp = await add_wp(world, world.target, wp_code="A16")
     evidence = await add_attachment(
-        world, world.target, file_name="票据.pdf", attachment_type="note",
+        world, world.target, file_name="声明书签字件.pdf", attachment_type="signed",
     )
     await world._add(AttachmentWorkingPaper(
-        attachment_id=evidence.id, wp_id=ready_wp.id, association_type="note",
+        attachment_id=evidence.id, wp_id=ready_wp.id, association_type="evidence",
     ))
 
     service = EvidenceReadinessService(world.db)
     assert (await service.evaluate_workpaper(undeclared.id)).status == "not_declared"
     missing = await service.evaluate_workpaper(declared.id)
-    assert missing.status == "not_ready" and missing.missing_types == ("note",)
+    assert missing.status == "not_ready" and missing.missing_types == ("stocktake",)
     ready = await service.evaluate_workpaper(ready_wp.id)
     assert ready.status == "ready" and ready.missing_types == ()
 
@@ -65,7 +67,7 @@ async def test_four_state_baseline_and_compatibility_consumers_agree(world):
 async def test_dependency_failure_becomes_unknown_and_all_formal_consumers_block(world, monkeypatch):
     wp = await add_wp(world, world.target, wp_code="F3-5")
 
-    async def fail(self, wp_id, wp_meta, *, preloaded_items):
+    async def fail(self, wp_id, wp_meta, *, preloaded_items, **_kwargs):
         raise RuntimeError("forced dependency failure")
 
     monkeypatch.setattr(EvidenceReadinessService, "_evaluate_strict", fail)
@@ -74,7 +76,8 @@ async def test_dependency_failure_becomes_unknown_and_all_formal_consumers_block
     qc = await AttachmentSufficiencyRule().check(QCContext(world.db, wp))
     assert result.status == "unknown"
     assert compat["status"] == "unknown" and compat["sufficient"] is False
-    assert len(qc) == 1 and qc[0].severity == "blocking"
+    # QC-17 改为提示级（ADR-AEP-05）：unknown 仍出结论；签字 / 导出 / 归档的阻断由就绪度门禁负责（下方用例）
+    assert len(qc) == 1 and qc[0].severity == "warning"
 
 
 @pytest.mark.asyncio

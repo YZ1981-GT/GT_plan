@@ -17,11 +17,14 @@ PDF 用 pymupdf 实测文字层、不信扩展名（design §2.2）。
 from __future__ import annotations
 
 import asyncio
+import importlib
 import logging
 import os
 import tempfile
+import zipfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +48,35 @@ _IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 
 #: OCR 注入接缝签名：(临时文件路径, 原始文件名) -> {"text": ..., "engine": ...}
 OcrCall = Callable[[str, str], Awaitable[dict[str, Any]]]
+
+
+class DependencyMissing(RuntimeError):
+    """外部依赖没装（如 LibreOffice）：自动重试没用，装好后再手工重试。"""
+
+
+#: 文件损坏提示里的类型名（按分流类型）
+_KIND_LABELS = {"pdf": "PDF", "docx": "Word", "xlsx": "Excel", "xls": "Excel"}
+
+
+@lru_cache(maxsize=1)
+def _damaged_file_errors() -> tuple[type[BaseException], ...]:
+    """读取库对「文件损坏 / 格式不对」抛的异常类型。
+
+    PyMuPDF 的 ``FileDataError`` 是 ``RuntimeError`` 子类，不单独接住会落进「依赖缺失」分支：
+    英文原文带临时路径写进失败原因，还按可重试白重试 3 次（2026-12-22 真库 17 条）。
+    """
+    errors: list[type[BaseException]] = [zipfile.BadZipFile]
+    for module, attr in (
+        ("fitz", "FileDataError"),
+        ("docx.opc.exceptions", "PackageNotFoundError"),
+        ("openpyxl.utils.exceptions", "InvalidFileException"),
+        ("xlrd", "XLRDError"),
+    ):
+        try:
+            errors.append(getattr(importlib.import_module(module), attr))
+        except Exception:  # noqa: BLE001 — 某个库没装就少判一类，不影响其他
+            continue
+    return tuple(errors)
 
 
 @dataclass(frozen=True)
@@ -198,7 +230,7 @@ def _convert_doc_via_libreoffice(path: str) -> str:
 
     soffice = shutil.which("soffice") or shutil.which("libreoffice")
     if not soffice:
-        raise RuntimeError("旧版 .doc 需要 LibreOffice 转换，本机未安装；请转存为 .docx 后重新上传")
+        raise DependencyMissing("旧版 .doc 需要 LibreOffice 转换，本机未安装；请转存为 .docx 后重新上传")
     with tempfile.TemporaryDirectory(prefix="gt_doc_conv_") as tmp:
         result = subprocess.run(
             [soffice, "--headless", "--convert-to", "docx", "--outdir", tmp, path],
@@ -398,8 +430,20 @@ async def extract(
             text="", method="failed", engine="",
             error="PDF 无可提取的文字层且无嵌入图像", retryable=False,
         )
+    except DependencyMissing as exc:
+        # 依赖没装：自动重试也装不上，直接终态失败，中文原因直达用户
+        return ExtractionResult(text="", method="failed", engine="", error=str(exc), retryable=False)
+    except _damaged_file_errors() as exc:
+        # 文件本身损坏 / 格式不对：重试没用；原因不带库的英文原文与临时路径
+        logger.warning("附件文件损坏 file=%s: %s", name, exc)
+        label = _KIND_LABELS.get(kind, "")
+        return ExtractionResult(
+            text="", method="failed", engine="",
+            error=f"{label}文件已损坏或格式不正确，无法读取内容，请检查原件后重新上传",
+            retryable=False,
+        )
     except RuntimeError as exc:
-        # 依赖缺失类（LibreOffice 等）如实失败，中文原因直达用户
+        # 识别服务不可用等运行期故障：中文原因直达用户，保持可重试
         return ExtractionResult(text="", method="failed", engine="", error=str(exc))
     except Exception as exc:  # noqa: BLE001 — 提取失败如实失败，不假成功
         logger.warning("附件提取失败 file=%s: %s", name, exc)
