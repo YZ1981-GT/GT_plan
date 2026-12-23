@@ -397,3 +397,37 @@ async def test_push_runner_replays_merged_fallback_actions_for_warning():
 
     assert result.status == "succeeded"
     assert push.await_args.kwargs["requested_actions"] == ("future_action",)
+
+
+@pytest.mark.asyncio
+async def test_push_runner_records_executed_steps_in_refs():
+    """refs.push_steps 记录本次实际执行步骤；stale 补偿据此跳过仅附注刷新的试算误标。"""
+    from app.services import consol_operation_runner as runner
+
+    pid, op_id = uuid.uuid4(), uuid.uuid4()
+    claim = service.OperationClaim(
+        operation_id=op_id, project_id=pid, year=YEAR, operation_type="push",
+        lease_owner=uuid.uuid4(), revision=1,
+    )
+    v = vector()
+    operation = SimpleNamespace(
+        id=op_id, trigger_source="formula_changed", triggered_by=None,
+        request_payload={"requested_actions": ["notes"]}, operation_type="push",
+        version_vector=v.model_dump(mode="json"),
+    )
+    push_result = SimpleNamespace(
+        run_id=uuid.uuid4(), status="succeeded", warnings=[],
+        steps=[{"project_id": str(pid), "step": "notes", "status": "succeeded"}],
+        pushed_projects=[str(pid)], report_run_ids={}, report_row_digests={},
+    )
+    complete = AsyncMock(return_value=True)
+    with patch("app.services.consol_push_service.push", new=AsyncMock(return_value=push_result)), \
+         patch.object(runner, "_post_vector", new=AsyncMock(return_value=v)), \
+         patch.object(runner, "complete_operation", new=complete):
+        await runner._execute_push(
+            AsyncMock(), operation, claim,
+            ConsolContext(project_id=pid, year=YEAR, run_id=op_id, tree_fingerprint="a" * 64),
+            SimpleNamespace(node_key="ROOT:consol"), 0.0,
+        )
+    refs = complete.await_args.kwargs["result_refs"]
+    assert refs["push_steps"] == [{"project_id": str(pid), "step": "notes"}]

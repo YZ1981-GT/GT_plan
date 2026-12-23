@@ -222,6 +222,12 @@ async def _execute_push(
     refs = {
         "push_run_id": str(result.run_id),
         "pushed_projects": list(result.pushed_projects),
+        # 本次实际执行的步骤（含多目标）：stale 补偿据此区分完整推送与仅附注刷新
+        "push_steps": [
+            {"project_id": str(step.get("project_id") or ""), "step": str(step.get("step") or "")}
+            for step in (result.steps or [])
+            if isinstance(step, dict) and step.get("step")
+        ],
         "post_version_vector": post.model_dump(mode="json"),
     }
     if result.report_run_ids:

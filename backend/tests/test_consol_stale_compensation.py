@@ -94,6 +94,51 @@ class TestCompensateUnit:
         assert _source_inputs_equal(before, dict(before))
         assert _changed_input_keys(before, dict(before)) == []
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("push_steps", "expect_skipped"),
+        [
+            pytest.param([{"step": "notes"}], True, id="notes_only"),
+            pytest.param([{"step": "notes"}, {"step": "trial"}], False, id="mixed"),
+            pytest.param([{"step": "worksheet"}, {"step": "trial"}, {"step": "report"}, {"step": "notes"}], False, id="full"),
+            pytest.param([], False, id="no_step_info_conservative"),
+        ],
+    )
+    async def test_trial_stale_scope_depends_on_executed_steps(self, push_steps, expect_skipped):
+        """仅附注步骤 ⇒ 试算不标 stale；完整/混合/无步骤信息 ⇒ 照旧标。
+
+        缺陷回放（2026-12-23 真实集团）：只跑附注的推送 + 输入版本变化 ⇒ 整个合并试算
+        被误标过期（216 行假 stale），金额并未变化。
+        """
+        from unittest.mock import AsyncMock
+
+        from app.services.consol_operation_stale_service import compensate
+
+        db = AsyncMock()
+        executed = db.execute.return_value
+        executed.rowcount = 3
+        refs = {
+            "pushed_projects": ["11111111-1111-1111-1111-111111111111"],
+            "report_run_ids": {},
+            "push_steps": push_steps,
+        }
+        summary = await compensate(
+            db,
+            project_id="00000000-0000-0000-0000-000000000000",
+            year=2025,
+            result_refs=refs,
+            changed_keys=["tb_digest"],
+        )
+        if expect_skipped:
+            assert summary["trial_stale_rows"] == 0
+            assert summary["trial_stale_skipped_notes_only"] is True
+            # 变异靶点：试算 UPDATE 一条都不许发（只看 pushed_projects 的实现会发）
+            assert db.execute.await_count == 0
+        else:
+            assert summary["trial_stale_rows"] == 3
+            assert "trial_stale_skipped_notes_only" not in summary
+            assert db.execute.await_count == 1
+
 
 class TestDeferBroadcast:
     """push() 的 defer_broadcast 参数阻止内部广播。"""

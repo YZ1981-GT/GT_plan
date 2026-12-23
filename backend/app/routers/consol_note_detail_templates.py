@@ -27,12 +27,13 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.deps import check_consol_lock, get_current_user, require_project_access
+from app.deps import assert_project_permission, check_consol_lock, get_current_user, require_project_access
 from app.models.core import User
 from app.services.consol_note_detail_template_service import (
     TemplateServiceError,
@@ -91,6 +92,74 @@ def _raise(exc: TemplateServiceError) -> None:
         "message": exc.message,
         "detail": exc.detail,
     })
+
+
+# ─── 模板写门禁（DFIX 八-8：模板 CRUD 端点原先只要求登录） ─────────────────────
+#
+# 模板本身不挂 project_id，项目经「绑定」关联：consol_note_template_binding.project_id
+# → template_version_id → version.template_id。写端点按模板反查绑定项目后走生产门禁
+# assert_project_permission（与绑定端点 require_project_access("edit") 同一实现）。
+# 未被任何项目绑定的模板（新建草稿 / firm 草稿）只许创建者本人或 admin 改——
+# 否则任何登录用户都能删别人还没绑定的模板。
+
+
+async def _bound_project_ids(db: AsyncSession, template_id: UUID) -> list[UUID]:
+    """模板被哪些项目绑定（经版本中转）。"""
+    from app.models.consol_note_mapping_models import (
+        ConsolNoteDetailTemplateVersion,
+        ConsolNoteTemplateBinding,
+    )
+
+    rows = await db.execute(
+        sa.select(ConsolNoteTemplateBinding.project_id)
+        .join(
+            ConsolNoteDetailTemplateVersion,
+            ConsolNoteDetailTemplateVersion.id == ConsolNoteTemplateBinding.template_version_id,
+        )
+        .where(ConsolNoteDetailTemplateVersion.template_id == template_id)
+        .distinct()
+    )
+    return [row[0] for row in rows.all()]
+
+
+async def _gate_template_write(
+    db: AsyncSession,
+    template_id: UUID,
+    user: User,
+    *,
+    min_permission: str = "edit",
+) -> None:
+    """模板写端点门禁：绑定项目 ⇒ 项目级判定；未绑定 ⇒ 仅创建者本人或 admin。
+
+    绑定项目可能不止一个（同一模板版本被多项目绑定），任一绑定项目放行即可——
+    与「模板是跨项目共享资产、绑定端点已按项目判权」的既有语义一致。
+    """
+    from app.models.consol_note_mapping_models import ConsolNoteDetailTemplate
+
+    tmpl = (await db.execute(
+        sa.select(ConsolNoteDetailTemplate).where(ConsolNoteDetailTemplate.id == template_id)
+    )).scalar_one_or_none()
+    if tmpl is None:
+        raise HTTPException(status_code=404, detail="模板不存在")
+
+    project_ids = await _bound_project_ids(db, template_id)
+    if not project_ids:
+        # 未绑定任何项目：只许创建者本人或 admin
+        if user.role.value == "admin" or (tmpl.created_by is not None and tmpl.created_by == user.id):
+            return
+        raise HTTPException(status_code=403, detail="该模板未绑定项目，仅创建者或管理员可修改")
+
+    # 任一绑定项目达到所需级别即放行
+    if user.role.value == "admin":
+        return
+    for pid in project_ids:
+        try:
+            await assert_project_permission(db, user, pid, min_permission)
+            return
+        except HTTPException as exc:
+            if exc.status_code != 403:
+                raise  # 归档 423 等非权限错误如实上抛
+    raise HTTPException(status_code=403, detail="权限不足")
 
 
 # ─── 模板 CRUD ───────────────────────────────────────────────────────────────
@@ -159,6 +228,7 @@ async def api_add_version(
     user: User = Depends(get_current_user),
 ):
     """追加模板新版本（不可变）。"""
+    await _gate_template_write(db, template_id, user)
     try:
         result = await add_version(
             db, template_id,
@@ -194,6 +264,7 @@ async def api_change_visibility(
     user: User = Depends(get_current_user),
 ):
     """修改模板可见范围。"""
+    await _gate_template_write(db, template_id, user)
     try:
         result = await change_visibility(db, template_id, visibility=body.visibility)
         await db.commit()
@@ -210,6 +281,7 @@ async def api_delete_template(
     user: User = Depends(get_current_user),
 ):
     """软删除模板。"""
+    await _gate_template_write(db, template_id, user)
     try:
         result = await soft_delete_template(db, template_id)
         await db.commit()
@@ -227,6 +299,7 @@ async def api_check_row_deletion(
     user: User = Depends(get_current_user),
 ):
     """检测删除模板行的影响（受影响规则数和企业数）。"""
+    await _gate_template_write(db, template_id, user, min_permission="readonly")
     return await check_row_deletion_impact(db, template_id, body.target_row_ids)
 
 
